@@ -38,3 +38,7 @@ Add procedural trampled and rippled sand and instanced shoreline deposits. No ga
 ## Weather shelter · 22 December 2026
 
 Added small shared roof volumes for clipping rain and attenuating ambient sound. Headless checks exercise three rotations, overlapping rooms, a canopy, height and doorway falloff. GPU verification pending integration.
+
+## Architecture · 22 December 2026
+
+Integrated reusable native frame construction, pane and wall shading and entrance lights. See standalone tests for rotated and translated buildings. These are visual treatments without collision.

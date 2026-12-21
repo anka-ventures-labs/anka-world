@@ -81,3 +81,7 @@ a sound attenuation weight. Call bind after adding the roofs. The matching
 shader include tests world-space rain positions while amount samples sound
 shelter at a listener position. This is a flat-roof approximation. No walls,
 diffraction or measured reverberation are modelled.
+
+## Architectural openings
+
+[Architecture](addons/anka_world/architecture/README.md) consumes metric façade records for window and door detailing, glass and plaster finishes, and entrance lighting. No game assets or locations are needed by the synthetic fixture.
