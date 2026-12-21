@@ -1,2 +1,23 @@
-# anka-world
-Reusable Godot systems and quality labs for free-roaming worlds. All rights reserved.
+# Anka World
+
+Reusable native Godot 4.7 systems for free-roaming games. Public source, all rights reserved. See LICENSE. The first consumer is Wanderlust. The engine runs independently of its games and of browser tooling.
+
+## Run the lab
+
+Set GODOT to the path of a Godot 4.7.2 executable or have godot on PATH, then run `tests/run.sh`. The tests run headless with no external content or network. The hosted Linux job verifies the engine download against the release digest before execution.
+
+## Consume a revision
+
+Copy the complete `addons/anka_world` tree from one reviewed Git commit into a game's Godot project. Pin the commit and keep the copy reproducible. Load modules by their res:// paths. No editor plugin, singleton, browser or game assets are needed.
+
+- `vehicles/chassis.gd` integrates sprung pitch, roll, heave and eye offsets. Supply seconds, signed metres per second, yaw in radians and centre-of-mass lever in metres. Vehicle forward is −Z. The caller owns tyres, contact and body position. Derived from the studio's Wanderlust chassis at fbd168e.
+- `lab/frame.gd` records camera pose, image size, display luma percentiles and clipping. Use the same camera, scale, exposure and time when comparing versions. Display codes cannot establish physical illumination or visual quality.
+
+## Contributing from a game
+
+1. Start with a playable case. Keep inputs, regional assets, story, tuning and game-specific adapters in the game.
+2. Isolate reusable mechanics, shaders or production tools here. Keep original assets portable. Record source, rights, scale, coordinate frame and conversion for any contributed asset. Private references and uncleared source material stay out.
+3. Exercise two distinct contexts. Record the costs, limitations, affected API and migration. A visual change needs in-motion evidence in a game and a lower-cost path.
+4. Review and test the engine change. Upgrade the consuming game with a separate pinned revision and run its integration suite. Other games keep their pins until validated.
+
+The visual standard is credible natural light, materials and motion against real-world references. Historical renderers can explain past work but do not set the acceptance threshold.
