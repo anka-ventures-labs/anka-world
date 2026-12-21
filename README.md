@@ -21,3 +21,9 @@ Copy the complete `addons/anka_world` tree from one reviewed Git commit into a g
 4. Review and test the engine change. Upgrade the consuming game with a separate pinned revision and run its integration suite. Other games keep their pins until validated.
 
 The visual standard is credible natural light, materials and motion against real-world references. Historical renderers can explain past work but do not set the acceptance threshold.
+
+Measure a local capture folder independently of the game. The command reads PNG, JPEG and WebP files without changing them.
+
+```sh
+godot --headless --no-header --path . --script res://tests/measure.gd -- /absolute/path/to/captures
+```
