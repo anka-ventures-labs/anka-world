@@ -72,3 +72,12 @@ A real rendering device and independent pixel checks are still required.
 ## Shore surfaces
 
 [Shore](addons/anka_world/shore/README.md) bakes tileable sand relief and places tide deposits using the shared environment field. Supply the datum, layers and local masks from the game. Shading does not change collision height.
+
+## Weather shelter
+
+`weather/shelter.gd` accepts up to eight static yaw-oriented roofs for a
+local scene. Supply the floor transform, full XZ span, ceiling height and
+a sound attenuation weight. Call bind after adding the roofs. The matching
+shader include tests world-space rain positions while amount samples sound
+shelter at a listener position. This is a flat-roof approximation. No walls,
+diffraction or measured reverberation are modelled.

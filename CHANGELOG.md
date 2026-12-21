@@ -34,3 +34,7 @@ Review correction. Use true 3D distances for the plant transition and actual cel
 ## Coastal surface · 22 December 2026
 
 Add procedural trampled and rippled sand and instanced shoreline deposits. No game data or additional assets. Includes headless and synthetic GPU checks.
+
+## Weather shelter · 22 December 2026
+
+Added small shared roof volumes for clipping rain and attenuating ambient sound. Headless checks exercise three rotations, overlapping rooms, a canopy, height and doorway falloff. GPU verification pending integration.
