@@ -64,3 +64,7 @@ A real rendering device and independent pixel checks are still required.
 ## Environment field
 
 [Environment](addons/anka_world/environment/README.md) computes local sky exposure and canopy shade. The consumer supplies meshes, canopy extents, regional tuning and sun direction. Test material conversion and data registration with tests/run.sh. Use tests/anka_environment_views.gd for separate GPU verification.
+
+## Near vegetation
+
+[Vegetation](addons/anka_world/vegetation/README.md) builds multi-plane shrubs and grass from atlas regions and places instanced ground cover using environment heights and an exclusion mask. The game supplies species, recipes, placements and surface roles. See tests/anka_vegetation_views.gd for synthetic Metal tests.

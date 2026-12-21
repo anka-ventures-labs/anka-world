@@ -24,3 +24,7 @@ Offscreen lab support for locked displays. The headless viewport test verifies s
 ## Environment field · 21 December 2026
 
 Added Fable’s reusable local occlusion, canopy and material conversion modules plus standalone fixtures. Regional data is excluded. Occlusion is approximate and does not simulate full indirect lighting.
+
+## Near vegetation · 22 December 2026
+
+Add deterministic plant assemblies, visibility ranges, debris recipes and masked ground cover. No game assets. The mask excludes registered static geometry only. Headless tests exercise data and shader loading.
