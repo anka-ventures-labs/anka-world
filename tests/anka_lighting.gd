@@ -1,0 +1,206 @@
+extends SceneTree
+# The shared lighting addon by itself. No Malibu data, scripts, saves or
+# renderer: run headless in any project that has res://addons/anka_world.
+# Two data-only regions exercise the same rig: a clear subtropical coast at
+# the equinox and a hazy subarctic winter.
+const DIR := "res://addons/anka_world/lighting/"
+const REGIONS := [
+	{
+		"name": "coast", "latitude": 34.0, "declination": 0.0,
+		"profile": {"atmosphere": {"aerosol_depth": 0.085}, "adaptation": 0.5},
+	},
+	{
+		"name": "north", "latitude": 64.0, "declination": -20.0,
+		"profile": {
+			"atmosphere": {"aerosol_depth": 0.25, "mie_anisotropy": 0.76},
+			"adaptation": 0.3, "sun_gain": 2.4,
+			"moon_direction": Vector3(0.3, 0.6, -0.2),
+		},
+	},
+]
+var failed := false
+
+
+func check(condition: bool, message: String) -> void:
+	if not condition:
+		push_error(message)
+		failed = true
+
+
+func _initialize():
+	run.call_deferred()
+
+
+func warmth(c: Vector3) -> float:
+	return c.x / maxf(c.z, 1e-9)
+
+
+func run():
+	# Nothing in the addon may reach outside it.
+	var sources := 0
+	for file in DirAccess.get_files_at(DIR):
+		if not file.get_extension() in ["gd", "gdshader", "gdshaderinc"]:
+			continue
+		sources += 1
+		var text := FileAccess.get_file_as_string(DIR + file)
+		var cursor := text.find("res://")
+		while cursor >= 0:
+			check(text.substr(cursor).begins_with(DIR), file + " reaches outside the addon")
+			cursor = text.find("res://", cursor + 1)
+		for word in ["pacific", "malibu", "pac1", "user://", "javascript"]:
+			check(not text.to_lower().contains(word), file + " mentions " + word)
+	check(sources == 5, "Expected five addon sources, found %d" % sources)
+
+	var Atmosphere = load(DIR + "atmosphere.gd")
+	var Rig = load(DIR + "light_rig.gd")
+
+	# Solar geometry. Declination zero is the path the game has always used.
+	for hour in [0.0, 6.0, 9.5, 12.0, 17.5, 21.0]:
+		var h: float = (hour - 12.0) * PI / 12.0
+		var lat := deg_to_rad(34.012294)
+		var legacy := Vector3(-sin(h), cos(lat) * cos(h), sin(lat) * cos(h))
+		var d: Vector3 = Atmosphere.sun_direction(34.012294, hour)
+		check(d.is_equal_approx(legacy) and is_equal_approx(d.length(), 1.0), "Equinox sun at %s" % hour)
+	var solstice: Vector3 = Atmosphere.sun_direction(34.0, 12.0, 23.44)
+	check(is_equal_approx(rad_to_deg(asin(solstice.y)), 90.0 - 34.0 + 23.44), "Solstice noon elevation")
+	check(Atmosphere.sun_direction(34.0, 8.0).x > 0.0 and Atmosphere.sun_direction(34.0, 16.0).x < 0.0, "Sun rises east")
+
+	# Clear air. Compare colours and ratios, not absolute radiance.
+	var air = Atmosphere.new({})
+	var previous := Vector3.ONE * 2.0
+	for elevation in [90.0, 60.0, 30.0, 10.0, 5.0, 2.0, 0.5]:
+		var t: Vector3 = air.direct(sin(deg_to_rad(elevation)))
+		check(t.x < previous.x and t.y < previous.y and t.z < previous.z, "Sun dims toward the horizon at %s" % elevation)
+		check(t.x > t.y and t.y > t.z, "Sun reddens at %s" % elevation)
+		previous = t
+	check(air.direct(sin(deg_to_rad(-1.0))) == Vector3.ZERO, "Sun below the horizon")
+	var high := Vector3(0.0, sin(deg_to_rad(60.0)), cos(deg_to_rad(60.0)))
+	var zenith: Vector3 = air.radiance(Vector3.UP, high)
+	check(zenith.z > 1.5 * zenith.x, "Blue zenith at midday")
+	var share: float = Atmosphere.luminance(air.skylight(high)) / (Atmosphere.luminance(air.direct(high.y)) * high.y)
+	check(share > 0.08 and share < 0.3, "Sky to sun ratio %s is outside a clear day" % share)
+	var low := Vector3(0.0, sin(deg_to_rad(1.0)), cos(deg_to_rad(1.0)))
+	var toward: Vector3 = air.radiance(Vector3(0.0, 0.035, 1.0).normalized(), low)
+	var away: Vector3 = air.radiance(Vector3(0.0, 0.035, -1.0).normalized(), low)
+	check(toward.x > 2.0 * toward.z, "Warm horizon under a low sun")
+	check(Atmosphere.luminance(toward) > 4.0 * Atmosphere.luminance(away), "Glow gathers around a low sun")
+	check(warmth(toward) > 2.0 * warmth(away), "Cooler sky opposite a low sun")
+	var dusk := Vector3(0.0, sin(deg_to_rad(-4.0)), cos(deg_to_rad(-4.0)))
+	var afterglow: Vector3 = air.radiance(Vector3(0.0, 0.035, 1.0).normalized(), dusk)
+	var blue_hour: Vector3 = air.radiance(Vector3.UP, dusk)
+	check(blue_hour.z > 2.0 * blue_hour.x and afterglow.x > afterglow.z, "Blue hour over a warm afterglow")
+	check(Atmosphere.luminance(blue_hour) < 0.05 * Atmosphere.luminance(zenith), "Twilight is dark")
+	var deep := Vector3(0.0, sin(deg_to_rad(-18.0)), cos(deg_to_rad(-18.0)))
+	check(Atmosphere.luminance(air.radiance(Vector3.UP, deep)) < 1e-6, "Astronomical night")
+	var sight: Vector3 = air.ground_extinction()
+	var unhazed: Vector3 = air.direct(low.y)
+	air.haze.x = 0.3
+	check(air.ground_extinction().y > sight.y + 0.29, "Haze shortens the view")
+	check(Atmosphere.luminance(air.direct(low.y)) < 0.5 * Atmosphere.luminance(unhazed), "Haze dims a low sun")
+	var thick = Atmosphere.new({"aerosol_depth": 0.3})
+	var clean = Atmosphere.new({"aerosol_depth": 0.03})
+	check(Atmosphere.luminance(thick.direct(high.y)) < Atmosphere.luminance(clean.direct(high.y)), "Aerosol dims the sun")
+	check(Atmosphere.luminance(thick.skylight(high)) > Atmosphere.luminance(clean.skylight(high)), "Aerosol brightens the sky")
+
+	var noon_energy := {}
+	for region in REGIONS:
+		var rig = Rig.new()
+		root.add_child(rig)
+		rig.setup(region.profile)
+		var label: String = region.name
+		check(rig.profile.version == 1 and rig.profile.sun_disc == Rig.DEFAULTS.sun_disc, label + " profile defaults")
+		var follower := ShaderMaterial.new()
+		rig.bind(follower)
+		var deck := ImageTexture.create_from_image(Image.create(4, 2, false, Image.FORMAT_RGB8))
+		rig.set_clouds(deck, Vector3(0.5, 0.0, 0.6366))
+		check(follower.get_shader_parameter("anka_cloud_map") == deck
+				and rig.sky_material.get_shader_parameter("anka_cloud_map") == deck, label + " cloud deck")
+		check(follower.get_shader_parameter("anka_sky_lut") == rig.lut.get_texture(), label + " shared table")
+		var peak := -1.0
+		var peak_gain := 0.0
+		var last_energy := -1.0
+		var last_gain := 0.0
+		var jump := 0.0
+		var night_seen := false
+		var day_seen := false
+		for step in 97:
+			var hour := step * 0.25
+			var dir: Vector3 = Atmosphere.sun_direction(region.latitude, hour, region.declination)
+			rig.sun_direction = dir
+			rig.update_light()
+			var env: Environment = rig.environment
+			check(rig.sun.visible == (rig.sun_energy > 0.001), label + " sun visibility at %s" % hour)
+			check(not rig.sun.visible or dir.y > -0.006, label + " sun shines from below the horizon at %s" % hour)
+			check(env.ambient_light_energy > 0.0 and env.ambient_light_energy <= 1.0, label + " ambient at %s" % hour)
+			check(rig.gain >= rig.profile.gain_range.x and rig.gain <= rig.profile.gain_range.y, label + " gain range")
+			# The sun's glancing rays must never point the shadow map sideways.
+			check(-rig.sun.global_basis.z.y < -0.1 or not rig.sun.is_inside_tree(), label + " shadow direction at %s" % hour)
+			if last_energy >= 0.0:
+				jump = maxf(jump, absf(rig.sun_energy - last_energy))
+				if dir.y > 0.02 and step <= 48:
+					check(rig.gain <= last_gain + 1e-6, label + " exposure closes as the sun climbs at %s" % hour)
+			last_energy = rig.sun_energy
+			last_gain = rig.gain
+			if dir.y > peak:
+				peak = dir.y
+				peak_gain = rig.gain
+				noon_energy[label] = rig.sun_energy
+			if dir.y < -0.35:
+				night_seen = true
+				check(rig.day == 0.0 and not rig.sun.visible, label + " night at %s" % hour)
+				check(env.ambient_light_color.b > env.ambient_light_color.r, label + " moonlit fill")
+			if dir.y > 0.06:
+				day_seen = true
+				check(rig.day == 1.0 and env.ambient_light_color.r > env.ambient_light_color.b, label + " daylight at %s" % hour)
+				var tint: Color = rig.sun.light_color
+				check(tint.r >= tint.g and tint.g >= tint.b, label + " sun colour at %s" % hour)
+		check(night_seen and day_seen, label + " has both day and night")
+		check(jump < 0.75 * float(rig.profile.sun_gain), label + " sun pops by %s between quarter hours" % jump)
+		if label == "north":
+			check(rad_to_deg(asin(peak)) < 7.0 and peak_gain > 1.5, "A low winter sun opens the exposure")
+		else:
+			check(peak_gain < 1.15, "Midday needs no extra exposure on the coast")
+
+		# Weather and sky refresh at a fixed afternoon.
+		var afternoon: Vector3 = Atmosphere.sun_direction(region.latitude, 12.5, region.declination)
+		rig.sun_direction = afternoon
+		rig.cover = 0.0
+		rig.update_light()
+		var clear_gain: float = rig.gain
+		var clear_energy: float = rig.sun_energy
+		rig.update_sky()
+		var drawn: int = rig.lut_updates
+		rig.time += 30.0
+		rig.update_sky()
+		check(rig.lut_updates == drawn, label + " redraws the table for cloud drift alone")
+		check(follower.get_shader_parameter("anka_sun_dir") == afternoon
+				and follower.get_shader_parameter("anka_cloud_yaw") == rig.sky_material.get_shader_parameter("anka_cloud_yaw"),
+				label + " follower out of step")
+		rig.sun_direction = Atmosphere.sun_direction(region.latitude, 13.5, region.declination)
+		rig.update_light()
+		rig.update_sky()
+		check(rig.lut_updates == drawn + 1, label + " table follows the sun")
+		rig.sun_direction = afternoon
+		rig.sun_access = 0.25
+		rig.update_light()
+		check(is_equal_approx(rig.sun_energy, clear_energy * 0.25), label + " terrain shadow")
+		rig.sun_access = 1.0
+		rig.haze = 1.0
+		rig.update_light()
+		check(rig.sun_energy < clear_energy, label + " haze dims the sun")
+		rig.update_sky()
+		check(rig.lut_updates == drawn + 2, label + " table follows the haze")
+		rig.haze = 0.0
+		rig.cover = 1.0
+		rig.update_light()
+		rig.update_sky()
+		check(not rig.sun.visible and rig.day == 1.0, label + " overcast is not night")
+		check(is_equal_approx(rig.gain, clear_gain * rig.profile.overcast_gain), label + " overcast exposure")
+		check(rig.overcast_light.y > 0.0 and rig.sky_material.get_shader_parameter("anka_overcast") == 1.0
+				and rig.sky_material.get_shader_parameter("anka_cloud_amount") == 0.0, label + " cloud deck")
+		check(rig.sky_material.get_shader_parameter("anka_sun_radiance") == Vector3.ZERO, label + " sun through full cloud")
+		rig.queue_free()
+	check(noon_energy.coast > noon_energy.north, "Regions share one result")
+	await process_frame
+	print("anka lighting ", "failed" if failed else "ok")
+	quit(1 if failed else 0)

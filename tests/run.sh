@@ -18,3 +18,7 @@ assert chart["samples"] == 15 and chart["mean_y"] == 102
 assert chart["p5_y"] == 0 and chart["p95_y"] == 255
 print("PASS capture folder and chart measurements")
 PYTHON
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script res://tests/anka_lighting.gd >"$work/lighting.log" 2>&1 || { cat "$work/lighting.log"; exit 1; }
+cat "$work/lighting.log"
+grep -q '^anka lighting ok' "$work/lighting.log"
+if grep -q 'ERROR:' "$work/lighting.log"; then exit 1; fi

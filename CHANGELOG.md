@@ -7,3 +7,10 @@ Extracted the independent chassis response and added a camera and image measurem
 The independent folder reader measured all 15 existing native capture frames using only the Godot executable. Output is anonymous display statistics keyed by filename.
 
 M1 review follow-up. Standalone smoke now verifies the capture-folder CLI against a generated chart. The notice explicitly identifies the Anka World addon. No runtime changes.
+
+## Atmosphere · 21 December 2026
+
+Add a reusable CPU atmosphere model, GPU sky table, lighting rig and
+two-region fixtures. Coefficients are Earth-like defaults, not site
+measurements. The model omits multiple scattering, volumetric cloud
+shadows and lunar phases. Keep the CPU and GPU equations in sync.

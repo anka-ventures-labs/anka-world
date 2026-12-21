@@ -27,3 +27,11 @@ Measure a local capture folder independently of the game. The command reads PNG,
 ```sh
 godot --headless --no-header --path . --script res://tests/measure.gd -- /absolute/path/to/captures
 ```
+
+## Native lighting
+
+[Atmosphere and lighting](addons/anka_world/lighting/README.md) supplies
+solar geometry, single scattering, sky, cloud lighting and exposure for
+Forward+. The two headless fixtures vary latitude and aerosol load. The
+rendered test uses synthetic cloud decks and no external content. The
+consumer supplies place, weather, time and any photographic inputs.

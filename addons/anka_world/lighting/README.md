@@ -1,0 +1,57 @@
+# anka_world lighting
+
+Sun, sky, ambient light and exposure for Godot 4.7 Forward+ from one clear-sky model. No dependency on a game, its data, its origin or JavaScript. Y is up. Metres and seconds outside, kilometres inside the atmosphere model. Region data is a plain Dictionary with a version number.
+
+| File | Role |
+| --- | --- |
+| `atmosphere.gd` | RefCounted clear-sky model and solar geometry. Runs headless. The tested reference. |
+| `sky_lut.gdshader` | The same model on the GPU. Writes a 192 × 48 half-float table: sun panel, moon panel. |
+| `sky.gdshaderinc` | Table lookup, sun and moon discs, stars, cloud decks and aerial perspective for sky and spatial shaders. |
+| `sky.gdshader` | Ready-made sky with level ground below the horizon. |
+| `light_rig.gd` | Node3D that owns the Sky, Environment, DirectionalLight3D and the table's SubViewport. |
+
+## Use
+
+```gdscript
+const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+var rig := Rig.new()
+
+func _ready():
+	add_child(rig)
+	rig.setup({"atmosphere": {"aerosol_depth": 0.1}})
+	var world := WorldEnvironment.new()
+	world.environment = rig.environment
+	add_child(world)
+
+func _process(_delta):
+	rig.sun_direction = Rig.Atmosphere.sun_direction(latitude, hour, declination)
+	rig.cover = overcast        # 0 to 1
+	rig.haze = low_haze         # 0 to 1
+	rig.sun_access = 1.0        # share of the disc terrain leaves visible
+	rig.time = seconds          # cloud drift
+	rig.update_light()          # every frame, cheap
+	if sky_should_change:
+		rig.update_sky()        # refreshes the radiance cubemap
+```
+
+`sun_direction` has X east, Y up and Z south. Rotate it if a region's axes differ. `update_light()` solves the model again only when the sun, haze or cover has moved. `update_sky()` redraws the table only when the sun or haze has moved, and otherwise just advances the clouds.
+
+A region that draws open water, surveyed ridge lines or anything else at the horizon writes its own `sky()` around the include and passes that shader as the second argument of `setup()`. Other materials that include `sky.gdshaderinc` call `rig.bind(material)` once and then read the same sky through `anka_sky()`, `anka_atmosphere()` and `anka_aerial()`.
+
+Cloud decks are any equirectangular image of the upper hemisphere. `set_clouds()` takes fair-weather cloud and `set_overcast()` a full deck. Coverage comes from how white a texel is and shading from its brightness, so one daytime photograph is relit at every hour. Without a deck the sky is cloudless.
+
+## Units
+
+Radiance is display referred. A white surface facing the sun has the radiance of the sun's `light_energy`, and the sky is in the same units, so the ratio between sunlight and skylight is the model's. `adaptation` then scales both the way an eye or camera would as the light falls, without touching local lamps. The profile keys and their defaults are documented where they are declared in `light_rig.gd` and `atmosphere.gd`.
+
+## What is modelled and what is not
+
+Rayleigh and aerosol single scattering with a spherical planet shadow, ozone as a thin shell, a tinted second-order term, an optional shallow haze layer, exposure adaptation, a fixed moon and procedural stars. Aerosol optical depth is the one number worth taking from a measurement for a new region.
+
+Not modelled: volumetric cloud or cloud shadow on the ground, light shafts, refraction at the horizon, moon phase or motion, date-accurate stars, altitude above a few hundred metres, and physical light units. The solar disc is far dimmer than the real one so glow filters keep working. Under full overcast the directional light is off.
+
+## Checks
+
+In the source repository, `godot/tests/anka_lighting.gd` runs the model and the rig for two data-only regions without a renderer. `godot/tests/anka_lighting_views.gd` renders both regions in an empty project that contains only this addon.
+
+A sky shader that reads `POSITION` has its radiance cubemap rebuilt every frame the camera moves. Pass eye height as a uniform, as `sky.gdshader` does.
