@@ -4,7 +4,7 @@ Reusable native Godot 4.7 systems for free-roaming games. Public source, all rig
 
 ## Run the lab
 
-Set GODOT to the path of a Godot 4.7.2 executable or have godot on PATH, then run `tests/run.sh`. The tests run headless with no external content or network. The hosted Linux job verifies the engine download against the release digest before execution.
+Set GODOT to the path of a Godot 4.7.2 executable or have godot on PATH, then run `tests/run.sh`. The tests use Python 3 to check the output JSON and run headless with no external content or network. The hosted Linux job verifies the engine download against the release digest before execution.
 
 ## Consume a revision
 

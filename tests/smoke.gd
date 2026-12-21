@@ -9,6 +9,9 @@ func run():
 	var chart := Image.create(20, 10, false, Image.FORMAT_RGB8)
 	chart.fill(Color.BLACK)
 	chart.fill_rect(Rect2i(10,0,10,10), Color.WHITE)
+	var args := OS.get_cmdline_user_args()
+	if args.size() == 1:
+		assert(chart.save_png(args[0].path_join("chart.png")) == OK)
 	var result := Frame.measure(chart, Rect2i(), 1)
 	assert(result.samples == 200 and result.mean_y == 127.5)
 	assert(result.p5_y == 0 and result.p95_y == 255)
