@@ -19,16 +19,16 @@ float anka_dither(vec2 pixel) {
 
 // Share of a plant rooted here that is still its far form: 1 beyond the
 // ring, 0 well inside it.
-float anka_stand_far(vec2 root) {
+float anka_stand_far(vec3 root) {
 	if (anka_stand_ring.x <= 0.0) {
 		return 1.0;
 	}
 	return smoothstep(anka_stand_ring.x - anka_stand_ring.y, anka_stand_ring.x,
-			distance(root, anka_stand_eye.xz));
+			distance(root, anka_stand_eye));
 }
 
 // A far form keeps this fragment. Its kit keeps exactly the others.
-bool anka_stand_far_keeps(vec2 root, vec2 pixel) {
+bool anka_stand_far_keeps(vec3 root, vec2 pixel) {
 	return anka_stand_far(root) > anka_dither(pixel);
 }
 

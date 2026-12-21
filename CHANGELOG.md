@@ -28,3 +28,5 @@ Added Fable’s reusable local occlusion, canopy and material conversion modules
 ## Near vegetation · 22 December 2026
 
 Add deterministic plant assemblies, visibility ranges, debris recipes and masked ground cover. No game assets. The mask excludes registered static geometry only. Headless tests exercise data and shader loading.
+
+Review correction. Use true 3D distances for the plant transition and actual cell bounds for culling. Check all corners after additional plants extend a cell.

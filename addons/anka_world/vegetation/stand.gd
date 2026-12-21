@@ -168,7 +168,6 @@ func _build_cell(key: Vector3i, id: StringName, records: PackedFloat32Array) -> 
 		]))
 		var box := AABB(Vector3(x - radius, records[at + 1], z - radius), Vector3(2.0 * radius, height, 2.0 * radius))
 		boxes[v] = box if boxes[v].size == Vector3.ZERO else boxes[v].merge(box)
-	var reach: float = profile.radius + profile.cell * 0.75
 	for v in variants:
 		var held := buffers[v].size() / 20
 		var node_key := "%d_%d_%s_%d" % [key.x, key.y, id, v]
@@ -193,7 +192,6 @@ func _build_cell(key: Vector3i, id: StringName, records: PackedFloat32Array) -> 
 			node = MultiMeshInstance3D.new()
 			node.name = node_key
 			node.material_override = kit.material
-			node.visibility_range_end = reach
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if profile.shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
 			_nodes[node_key] = node
@@ -201,3 +199,6 @@ func _build_cell(key: Vector3i, id: StringName, records: PackedFloat32Array) -> 
 		node.multimesh = multi
 		# Wind and the lift onto the measured ground move a plant a little.
 		node.custom_aabb = boxes[v].grow(0.5)
+		# Godot culls from the box centre in 3D. Keep every root inside
+		# the shader's sphere visible, including after a cell expands.
+		node.visibility_range_end = profile.radius + node.custom_aabb.size.length() * 0.5

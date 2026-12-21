@@ -55,7 +55,7 @@ void vertex() {
 	float height = length(MODEL_MATRIX[1].xyz);
 	detail = CUSTOM0;
 	cure = INSTANCE_CUSTOM.y;
-	far_share = anka_stand_far(root.xz);
+	far_share = anka_stand_far(root);
 	// Stand the kit on the measured ground where the field reaches.
 	vec2 reach = anka_field_reach(root);
 	if (reach.x > 0.0) {

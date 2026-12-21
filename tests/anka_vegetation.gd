@@ -49,7 +49,7 @@ func _initialize():
 			shaders += 1
 	check(shaders == 4, "expected four shaders, found %d" % shaders)
 	var far := Shader.new()
-	far.code = "shader_type spatial;\n#include \"%svegetation.gdshaderinc\"\n#include \"%scover.gdshaderinc\"\nvoid fragment(){ if (!anka_stand_far_keeps(vec2(0.0), FRAGCOORD.xy) || anka_cover_blocked(vec2(0.0)).x > 0.5) discard; }" % [DIR, DIR]
+	far.code = "shader_type spatial;\n#include \"%svegetation.gdshaderinc\"\n#include \"%scover.gdshaderinc\"\nvoid fragment(){ if (!anka_stand_far_keeps(vec3(0.0), FRAGCOORD.xy) || anka_cover_blocked(vec2(0.0)).x > 0.5) discard; }" % [DIR, DIR]
 	var names := far.get_shader_uniform_list().map(func(u): return u.name)
 	check(names.has("anka_stand_ring") and names.has("anka_cover_mask"), "a far form cannot include the ring and the mask")
 
@@ -120,7 +120,11 @@ func _initialize():
 		stand.bind(far_form)
 		for node in stand.get_children():
 			held += node.multimesh.instance_count
-			check(node.visibility_range_end > stand.profile.radius, "a cell is drawn to the ring's edge")
+			var radius: float = stand.profile.radius
+			for i in 8:
+				var corner: Vector3 = node.custom_aabb.get_endpoint(i)
+				var extent: float = node.custom_aabb.get_center().distance_to(corner)
+				check(node.visibility_range_end + .001 >= radius + extent, "premature slope cull")
 			for point in [o + Vector3(0.0, 0.2, 0.0), Vector3(o.x + 106.8, o.y + 4.1, o.z + 9.1)]:
 				if node.custom_aabb.has_point(point):
 					boxed += 1

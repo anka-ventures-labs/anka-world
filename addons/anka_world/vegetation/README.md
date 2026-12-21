@@ -72,7 +72,7 @@ The far form must give way inside the ring. Its shader includes
 ```glsl
 #include "res://addons/anka_world/vegetation/vegetation.gdshaderinc"
 // root_xz: any point of the plant on the ground, in world metres
-if (!anka_stand_far_keeps(root_xz, FRAGCOORD.xy)) discard;
+if (!anka_stand_far_keeps(root_xyz, FRAGCOORD.xy)) discard;
 ```
 
 Across the band at the ring's edge the two forms trade places pixel by pixel
@@ -185,3 +185,5 @@ In the Wanderlust repository:
 - Kits and far forms cross over on distance from the eye to the plant's
   root. A far form that passes its root per fragment and not per plant
   crosses over a few centimetres early or late across one card.
+
+The near and far shader functions take world XYZ in metres. This changed from XZ during review. Culling uses a 3D sphere plus the half diagonal of each populated cell, including elevation differences.
