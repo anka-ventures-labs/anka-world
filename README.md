@@ -60,3 +60,7 @@ the root world, copies antialiasing and scale settings and samples 1280×720
 without presenting a window frame. The render loop stays manual until exit.
 Do not attach it in gameplay. Headless tests cover configuration only.
 A real rendering device and independent pixel checks are still required.
+
+## Environment field
+
+[Environment](addons/anka_world/environment/README.md) computes local sky exposure and canopy shade. The consumer supplies meshes, canopy extents, regional tuning and sun direction. Test material conversion and data registration with tests/run.sh. Use tests/anka_environment_views.gd for separate GPU verification.

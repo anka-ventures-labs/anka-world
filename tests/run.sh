@@ -55,3 +55,7 @@ echo 'PASS camera registration and invalid frame rejection'
 cat "$log"
 grep -q '^PASS viewport configuration' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_environment.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^anka environment passed' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
