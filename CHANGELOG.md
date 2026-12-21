@@ -14,3 +14,7 @@ Add a reusable CPU atmosphere model, GPU sky table, lighting rig and
 two-region fixtures. Coefficients are Earth-like defaults, not site
 measurements. The model omits multiple scattering, volumetric cloud
 shadows and lunar phases. Keep the CPU and GPU equations in sync.
+
+## Matched capture studies · 21 December 2026
+
+Added headless comparisons of camera pose, weather, tier and image statistics. A real blank frame and synthetic pose and weather changes were rejected.

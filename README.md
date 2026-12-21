@@ -35,3 +35,18 @@ solar geometry, single scattering, sky, cloud lighting and exposure for
 Forward+. The two headless fixtures vary latitude and aerosol load. The
 rendered test uses synthetic cloud decks and no external content. The
 consumer supplies place, weather, time and any photographic inputs.
+
+## Compare matched renders
+
+Each build writes a JSON object keyed by pose ID. Include `calls` and
+`lab` from the draw counter and Frame.camera_record, plus `hour`, `rain`
+and `tier` where applicable. Compare the same tier and simulation tick.
+
+```sh
+godot --headless --no-header --path . --script tests/compare.gd -- /path/a/metrics.json /path/b/metrics.json
+```
+
+The lab reports candidate minus baseline in display codes and draw calls.
+It rejects blank or flat frames, different view sets, changed conditions
+and camera drift above 1 mm or 0.00001 per direction component. These
+diagnostics do not replace visual inspection, motion tests or real references.

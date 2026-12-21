@@ -22,3 +22,32 @@ PYTHON
 cat "$work/lighting.log"
 grep -q '^anka lighting ok' "$work/lighting.log"
 if grep -q 'ERROR:' "$work/lighting.log"; then exit 1; fi
+python3 - "$work" <<'PYTHON'
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+sample = dict(hour=14, rain=0, calls=1, tier="test", lab=dict(
+    eye_m=[0, 1, 2], forward=[0, 0, -1], up=[0, 1, 0], fov_degrees=60,
+    pixels=[20, 10], display=json.loads((root / "report.json").read_text())["chart.png"]))
+for key in ("original", "repeat", "eye_m", "hour", "rain", "tier", "blank"):
+    view = json.loads(json.dumps(sample))
+    if key == "eye_m":
+        view["lab"]["eye_m"][0] += 0.01
+    elif key == "blank":
+        view["lab"]["display"]["black_fraction"] = 1
+    elif key == "repeat":
+        view["calls"] = 2
+    elif key != "original":
+        view[key] = 99
+    (root / (key + ".json")).write_text(json.dumps({"view": view}))
+PYTHON
+compare() {
+  "${GODOT:-godot}" --headless --no-header --path . --script tests/compare.gd -- "$work/original.json" "$work/$1.json"
+}
+compare repeat >"$work/delta.json"
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["view"]["calls"] == 1' "$work/delta.json"
+for field in eye_m hour rain tier blank; do
+  if compare "$field" >"$log" 2>&1; then exit 1; fi
+  grep -q "Rejected view / $field" "$log"
+done
+echo 'PASS camera registration and invalid frame rejection'
