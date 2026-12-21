@@ -50,3 +50,13 @@ The lab reports candidate minus baseline in display codes and draw calls.
 It rejects blank or flat frames, different view sets, changed conditions
 and camera drift above 1 mm or 0.00001 per direction component. These
 diagnostics do not replace visual inspection, motion tests or real references.
+
+## Offscreen study viewport
+
+For dedicated lab processes, call `Capture.attach(get_tree().root)` once
+from a deferred setup, parent the study scene to the returned SubViewport,
+then `await Capture.draw(get_tree())` before reading its texture. It shares
+the root world, copies antialiasing and scale settings and samples 1280×720
+without presenting a window frame. The render loop stays manual until exit.
+Do not attach it in gameplay. Headless tests cover configuration only.
+A real rendering device and independent pixel checks are still required.

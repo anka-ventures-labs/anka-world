@@ -18,3 +18,5 @@ shadows and lunar phases. Keep the CPU and GPU equations in sync.
 ## Matched capture studies · 21 December 2026
 
 Added headless comparisons of camera pose, weather, tier and image statistics. A real blank frame and synthetic pose and weather changes were rejected.
+
+Offscreen lab support for locked displays. The headless viewport test verifies shared world, resolution, manual rendering and update mode. GPU validation remains with the game integration.

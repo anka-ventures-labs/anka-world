@@ -51,3 +51,7 @@ for field in eye_m hour rain tier blank; do
   grep -q "Rejected view / $field" "$log"
 done
 echo 'PASS camera registration and invalid frame rejection'
+"${GODOT:-godot}" --headless --path . --quit-after 6 --script tests/viewport.gd >"$log" 2>&1
+cat "$log"
+grep -q '^PASS viewport configuration' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
