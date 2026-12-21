@@ -68,3 +68,7 @@ A real rendering device and independent pixel checks are still required.
 ## Near vegetation
 
 [Vegetation](addons/anka_world/vegetation/README.md) builds multi-plane shrubs and grass from atlas regions and places instanced ground cover using environment heights and an exclusion mask. The game supplies species, recipes, placements and surface roles. See tests/anka_vegetation_views.gd for synthetic Metal tests.
+
+## Shore surfaces
+
+[Shore](addons/anka_world/shore/README.md) bakes tileable sand relief and places tide deposits using the shared environment field. Supply the datum, layers and local masks from the game. Shading does not change collision height.

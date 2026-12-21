@@ -63,3 +63,7 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA VEGETATION OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_shore.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^ANKA SHORE OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi

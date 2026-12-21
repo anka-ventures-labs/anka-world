@@ -30,3 +30,7 @@ Added Fable’s reusable local occlusion, canopy and material conversion modules
 Add deterministic plant assemblies, visibility ranges, debris recipes and masked ground cover. No game assets. The mask excludes registered static geometry only. Headless tests exercise data and shader loading.
 
 Review correction. Use true 3D distances for the plant transition and actual cell bounds for culling. Check all corners after additional plants extend a cell.
+
+## Coastal surface · 22 December 2026
+
+Add procedural trampled and rippled sand and instanced shoreline deposits. No game data or additional assets. Includes headless and synthetic GPU checks.
