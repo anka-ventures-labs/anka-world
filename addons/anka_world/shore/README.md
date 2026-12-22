@@ -1,4 +1,4 @@
-# Anka World shore
+# Atum World shore
 
 Loose dry sand that looks walked on and blown over, and what the last tides
 left on the beach, for any coast whose ground is a shader of the game's own.

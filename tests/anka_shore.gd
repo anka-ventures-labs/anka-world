@@ -1,5 +1,5 @@
 extends SceneTree
-# The Anka World shore addon without a GPU: its meshes are built the same
+# The Atum World shore addon without a GPU: its meshes are built the same
 # way twice, fit their unit and face the light, the relief and the strand
 # keep their books in two profiles, nothing reaches outside the addon and
 # every shader parses. Needs any project with res://addons/anka_world. No
@@ -40,7 +40,7 @@ func shape(mesh: ArrayMesh) -> Dictionary:
 
 
 func _initialize():
-	# Nothing in the addon may reach outside Anka World.
+	# Nothing in the addon may reach outside Atum World.
 	var shaders := 0
 	for file in DirAccess.get_files_at(DIR):
 		if file.ends_with(".uid") or file.ends_with(".import") or file.ends_with(".md"):

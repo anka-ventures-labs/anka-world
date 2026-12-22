@@ -1,6 +1,6 @@
-# Anka World
+# Atum World
 
-Reusable native Godot 4.7 systems for free-roaming games. Public source, all rights reserved. See LICENSE. The first consumer is Wanderlust. The engine runs independently of its games and of browser tooling.
+Atum World is the physical simulation foundation for the Atum ecosystem, built on Godot 4.7. Start with the [world-building and contribution playbook](PLAYBOOK.md). Public source, all rights reserved. See LICENSE. The first consumer is Wanderlust. The engine runs independently of its games and of browser tooling.
 
 ## Run the lab
 

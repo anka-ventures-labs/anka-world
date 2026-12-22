@@ -56,3 +56,7 @@ Encode the linear channel ratios once at the Light3D sRGB boundary. The peak ene
 Opt-in logarithmic daylight response with independent sky and fill energy interpolation. Two synthetic climates exercise the CPU model. GPU appearance remains unverified.
 
 The twilight regression now fails if either response reaches full day or night alone. Previously the test counted those samples without rejecting them.
+
+## Atum World · 22 December 2026
+
+Renamed the foundation and lab, preserving the addon path, rights and implementation. The world-building playbook describes reusable modules, per-project data, two-context checks and the upstream contribution cycle. Existing checkouts should update origin to https://github.com/anka-ventures-labs/atum-world.git.

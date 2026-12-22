@@ -1,4 +1,4 @@
-# Anka World vegetation
+# Atum World vegetation
 
 Plants near the eye drawn in the round, and the small things that lie on the
 ground between them, for regions whose vegetation is baked as crossed cards.
@@ -165,7 +165,7 @@ In the Wanderlust repository:
 
 - `godot/tests/anka_vegetation.gd` runs headless: recipes, determinism, the
   stand's and the cover's bookkeeping in two profiles and two places, that no
-  file reaches outside Anka World and that every shader parses.
+  file reaches outside Atum World and that every shader parses.
 - `godot/tests/anka_vegetation_views.gd` needs a renderer: a level place at
   the origin and a sloped one 5 km away, each with a slab, a wall and a wire.
   It reads the mask back, then counts from above where cover and kits are

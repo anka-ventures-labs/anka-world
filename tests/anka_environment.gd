@@ -1,5 +1,5 @@
 extends SceneTree
-# The Anka World environment addon without a GPU: the field's bookkeeping,
+# The Atum World environment addon without a GPU: the field's bookkeeping,
 # the standard-material conversion and that every shader parses. Needs any
 # project with res://addons/anka_world. No Malibu data or scripts.
 #   godot --headless --path <project> --script anka_environment.gd

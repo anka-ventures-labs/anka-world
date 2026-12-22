@@ -1,5 +1,5 @@
 extends SceneTree
-# The Anka World architecture module without a GPU: nothing reaches outside
+# The Atum World architecture module without a GPU: nothing reaches outside
 # the addon, its shaders parse, and frames, entrance lights and the light
 # of lit rooms are built
 # from the records of two invented buildings of different recipes and of
@@ -201,7 +201,7 @@ func _initialize():
 func run():
 	# Lights are counted where they show, which needs a running tree.
 	await process_frame
-	# Nothing in the module may reach outside Anka World or name a place.
+	# Nothing in the module may reach outside Atum World or name a place.
 	var shaders := 0
 	for file in DirAccess.get_files_at(DIR):
 		if file.ends_with(".uid") or file.ends_with(".import") or file.ends_with(".md"):

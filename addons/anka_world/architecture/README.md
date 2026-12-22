@@ -1,4 +1,4 @@
-# Anka World architecture
+# Atum World architecture
 
 Detail for buildings whose massing already exists: real frames in front of
 their glass, a rendered wall finish that knows its own edges, pane optics,

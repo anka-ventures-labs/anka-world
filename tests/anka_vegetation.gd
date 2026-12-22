@@ -1,5 +1,5 @@
 extends SceneTree
-# The Anka World vegetation addon without a GPU: kits are built the same
+# The Atum World vegetation addon without a GPU: kits are built the same
 # way twice and fit their dome, the stand and the cover keep their books in
 # two profiles and two places, nothing reaches outside the addon and every
 # shader parses. Needs any project with res://addons/anka_world. No Malibu
@@ -33,7 +33,7 @@ func check(condition: bool, message: String) -> void:
 
 
 func _initialize():
-	# Nothing in the addon may reach outside Anka World.
+	# Nothing in the addon may reach outside Atum World.
 	var shaders := 0
 	for file in DirAccess.get_files_at(DIR):
 		if file.ends_with(".uid") or file.ends_with(".import") or file.ends_with(".md"):

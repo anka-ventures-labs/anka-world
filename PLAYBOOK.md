@@ -1,0 +1,60 @@
+# Atum World · building another world
+
+**Every meaningful improvement should become reusable wherever physically appropriate.** Each project consumes a tested foundation and returns better systems, assets, recipes or tests. Success means another team can reproduce the result from authorized inputs, then change location or era without copying a game.
+
+This is a production process. The current modules cover parts of it. Generating a finished world from a location and date alone remains a goal.
+
+## 1. Define a small playable route
+
+Choose two contrasting sites, a route between them and one everyday action. Specify the era, season, weather range, supported hardware and lower-cost tier. Record what should be seen, heard and felt at human and vehicle speeds. Establish the previous approved build and real-world reference set before changing the scene.
+
+## 2. Assemble a versioned content pack in the consumer
+
+Record these inputs alongside the game's build recipe. Keep a stable ID for each entity across rebakes.
+
+| Input | Record |
+| --- | --- |
+| Geography and time | Geographic bounds, projection, local origin, units, vertical datum, road profiles, seasonal sun path, local clock and historical changes |
+| Sources | Creator, source URL or private reference ID, date, license and permitted uses, attribution, checksum, spatial alignment and uncertainty |
+| Subjects | Dimensions, pivots, material maps, interaction anchors, collision, animation, sound and level of detail |
+| Rules | Traffic side, accessibility, language, culture, era, game-specific tuning and narrative |
+| Reproduction | Engine SHA, Godot version, converter versions, ordered commands, deterministic seeds, asset digests and offline dependencies |
+
+Label each input as local measurement, proxy, inference or reference only. Give derived assets their source chain. Keep private material and restricted photos out of shared repositories and builds. Contribute reusable assets only where distribution and reuse rights are documented.
+
+## 3. Build from shared systems
+
+Copy the pinned addon as described in the [README](README.md). The stable Godot resource path remains `res://addons/anka_world/` across the repository rename. Run `GODOT=/absolute/path/to/godot tests/run.sh` from the engine root. Keep one geometry definition for the visible surface, contact, interaction and audio boundaries. Check the first playable route before filling out the district.
+
+| System | Reuse | Supply per project |
+| --- | --- | --- |
+| Lighting | Solar geometry, atmospheric scattering, sky tables, exposure and ambient response | Regional air, cloud registration, time and weather inputs |
+| Materials and environment | Surface response, canopy occlusion, foliage and ground shading | Local scans, palettes, material assignments, wear and placement |
+| Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
+| Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
+| Vehicles and weather | Chassis response and shelter volumes | Measured vehicle data, road surface and roof geometry |
+| Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
+
+Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, human motion, vehicle interiors and spatial audio still require consumer work. Extract each proven capability as its own module when it can run independently.
+
+## 4. Prove equal or better quality
+
+1. Regenerate twice from clean inputs. Compare IDs, transforms, asset digests and route accessibility. Move or rotate a site and reorder the input to expose hidden assumptions.
+2. Test the new region and a materially different earlier one. Walk, drive, stop, enter, interact, save and resume. Check foot and wheel contact, camera stability, braking, sound direction and transitions indoors.
+3. Capture matched views in daylight, advancing twilight, darkness and weather. Hold camera, clock and motion constant across builds. Compare to local references. Inspect reflections, silhouettes, material scale, temporal stability, sound and perceived control. Record any degradation separately from aggregate scores.
+4. Measure cold start, memory, package size, frame-time tails and stalls on target devices. Verify lower-cost settings and offline packages in isolated profiles. Reject blank frames and renderer errors. Keep failed evidence separate from valid runs.
+5. Require a playable review before promotion. Record the approved revision, exceptions and unresolved gaps. A successful model test alone cannot establish rendered or perceptual quality.
+
+## 5. Return improvements upstream
+
+For every change decide what travels. General equations, tools, portable recipes, rights-cleared assets and reusable regression fixtures belong upstream. Keep regional values and adapters with their game. If a capability stays local, record why and what second use would justify extracting it.
+
+Prove the change in two contexts, including a synthetic fixture without game content. Document interfaces, migration, fallback, costs, provenance and limitations. Review it independently. Pin the exact candidate in the consumer, rebuild and verify in play. Before merging a consumer update verify the landed engine SHA and rerun if it changed. Keep older projects on their tested pins until they pass their own checks. Feed any newly discovered failure back into a regression and update this playbook.
+
+### Handoff record
+
+- Consumer, route, baseline and candidate revisions
+- Reused modules and pack inputs, including measurements versus estimates
+- Upstream change and tests, or local reason and extraction trigger
+- Two-context evidence, performance, fallback and known regressions
+- Consumer pin, package verification, rollback revision and next decision

@@ -1,4 +1,4 @@
-# Anka World environment field
+# Atum World environment field
 
 Outdoor sky visibility and canopy shade around a moving focus, for surfaces
 that cannot work them out themselves: ground under card vegetation, the foot
