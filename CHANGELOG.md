@@ -75,3 +75,10 @@ the light due.
 `light_rig.gd` gains `local_level`, `sun_light()` and `sky_light()`; at the
 default level nothing changes. `grounding.gd` now converts blended glass and
 a masked detail layer. The lighting notes require lossless cloud decks.
+
+## Hidden windows · 22 December 2026
+
+The field, cover mask and room solver now wait for drawn frames through
+`environment/drawn.gd`. Before, a window hidden during a redraw came back
+with black ground until the sun moved a step, or for as long as the game was
+paused. The rendered checks update 60 to 200 times without drawing first.

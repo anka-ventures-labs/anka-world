@@ -318,6 +318,10 @@ func run():
 		var focus: Vector3 = place.at(0, 0, 1.6)
 		camera.position = place.at(26, 34, 7.5)
 		camera.look_at(place.at(2, -2, 1.0))
+		# A hidden window updates and draws nothing. No step may be lost.
+		for i in 60:
+			field.update(focus, SUN)
+		check(field.settling(focus), spec.name + " settled without drawing")
 		var waited := 0
 		while field.settling(focus) and waited < 60:
 			field.update(focus, SUN)

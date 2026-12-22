@@ -146,6 +146,14 @@ crown, a low slab, a retaining step, re-centring, a sun-only update, removal).
   surfaces read the previous picture, or an open sky on the first frames.
 - Dynamic objects are not registered. A parked car casts no field shade.
 
+## Hidden windows
+
+A minimised or covered window keeps processing and draws nothing. The field,
+the ground cover mask and the room solver each prepare a picture over several
+drawn frames, so they ask `drawn.gd` before every step and wait while nothing
+is drawn. New work of that kind should do the same: keep one instance and
+step only when `next()` is true.
+
 ## Rooms and canopies
 
 The field describes open ground under a sky. Indoors most light has bounced,

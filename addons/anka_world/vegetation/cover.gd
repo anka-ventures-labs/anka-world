@@ -59,6 +59,7 @@ var _live := 0
 var _centre := Vector2(INF, INF)
 var _next_centre := Vector2.ZERO
 var _stage := 0
+var _drawn := preload("../environment/drawn.gd").new()
 var _dirty := true
 var _eye := Vector3(INF, INF, INF)
 
@@ -251,6 +252,8 @@ func update(eye: Vector3) -> void:
 		_eye = eye
 		for material in _followers:
 			material.set_shader_parameter("anka_stand_eye", eye)
+	if not _drawn.next():
+		return
 	match _stage:
 		0:
 			var target := Vector2(snappedf(eye.x, profile.snap), snappedf(eye.z, profile.snap))

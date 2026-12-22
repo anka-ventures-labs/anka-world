@@ -203,6 +203,10 @@ func run():
 			records.append_array([p.x, p.y, p.z, 1.3, 2.2, 0.7, 1.0, 1.0, 1.0, 0.0])
 		stand.add_plants(&"mound", records)
 
+		for i in 60:
+			field.update(o, Vector3(0.4, 0.8, 0.3), 1.0)
+			cover.update(o)
+		check(cover.settling(o), "%s mask settled without drawing" % place.name)
 		var waited := 0
 		while waited < 120 and (waited < 12 or field.settling(o) or cover.settling(o) or stand.settling()):
 			field.update(o, Vector3(0.4, 0.8, 0.3), 1.0)
