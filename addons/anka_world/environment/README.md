@@ -177,6 +177,12 @@ Materials converted by `grounding.gd` read both the field and the volume.
 Inside a box the volume replaces sky ambient and sky reflection. Outside it
 nothing changes.
 
+A camera cut gives the current solve the rush budget through completion.
+A sudden change of ten default relight steps between updates, including a
+return after dark, discards unfinished lighting and keeps the geometry
+trace. Surfaces use the sky field until the replacement is ready. Gradual
+changes accumulate against the last solve so a moving sun allows progress.
+
 **Draw boxes to end inside the walls.** Probes stand half a step in from
 each side, so none is in a wall and light cannot cross one. Two boxes may
 meet inside the same wall. Give an open side a `fade_low` or `fade_high`

@@ -56,6 +56,7 @@ var _boxes: Array[Dictionary] = []
 var _atlas := Vector3i.ONE
 var _followers: Array[ShaderMaterial] = []
 var _shown := false
+var _published := false
 var _texture := Texture3DRD.new()
 
 var _rd: RenderingDevice
@@ -342,33 +343,48 @@ func _setup_bytes(light: Dictionary) -> PackedByteArray:
 func update(sun_direction: Vector3, sun: Vector3, sky: Vector3, lamps: Array = [], hurry := false) -> void:
 	if _rd == null:
 		return
-	_hurry = hurry or solved == 0
+	var previous := _light
 	_light = {"sun_dir": (transform.basis.inverse() * sun_direction).normalized(), "sun": sun, "sky": sky, "lamps": lamps}
-	if _stage == IDLE and _stale():
+	# Compare consecutive inputs, not the age of a slow solve. Ordinary sun
+	# motion must never keep restarting it. A jump of ten default steps in
+	# one update (including time spent out of reach) invalidates old light.
+	var jump := not previous.is_empty() and _changed(previous, true)
+	if jump and _published:
+		_published = false
+		show_light(_shown)
+	if jump or (_stage == IDLE and _changed(_solving)):
 		_solving = _light
-		_rd.buffer_update(_setup, 0, _setup_bytes(_solving).size(), _setup_bytes(_solving))
+		var data := _setup_bytes(_solving)
+		_rd.buffer_update(_setup, 0, data.size(), data)
+		# Tracing is independent of light. Keep its progress, but discard
+		# partial direct and bounce passes, including their warm start.
+		if _stage != TRACE:
+			_done = 0
+		if jump and _traced:
+			_rd.texture_clear(_maps[0], Color(0, 0, 0, 0), 0, 1, 0, 1)
 		_stage = DIRECT if _traced else TRACE
-		_done = 0
 		_pass = 0
 	if _stage != IDLE:
+		_hurry = _hurry or hurry or jump
 		_step()
 
 
-func _stale() -> bool:
-	if _solving.is_empty():
+func _changed(before: Dictionary, jump := false) -> bool:
+	if before.is_empty():
 		return true
-	if _solving.sun_dir.angle_to(_light.sun_dir) > float(profile.sun_step) and (_light.sun as Vector3).length() + (_solving.sun as Vector3).length() > 1e-4:
+	var angle: float = DEFAULTS.sun_step * 10.0 if jump else profile.sun_step
+	if before.sun_dir.angle_to(_light.sun_dir) > angle and (_light.sun as Vector3).length() + (before.sun as Vector3).length() > 1e-4:
 		return true
-	var scale := maxf(maxf((_solving.sky as Vector3).length(), (_solving.sun as Vector3).length() * 0.2), 0.002)
-	for lamp in _solving.lamps:
+	var scale := maxf(maxf((before.sky as Vector3).length(), (before.sun as Vector3).length() * 0.2), 0.002)
+	for lamp in before.lamps:
 		scale = maxf(scale, (lamp.light as Vector3).length() * 0.5)
-	var step: float = float(profile.light_step) * scale
-	if (_solving.sun as Vector3).distance_to(_light.sun) > step * 2.0 or (_solving.sky as Vector3).distance_to(_light.sky) > step:
+	var step: float = (DEFAULTS.light_step * 10.0 if jump else profile.light_step) * scale
+	if (before.sun as Vector3).distance_to(_light.sun) > step * 2.0 or (before.sky as Vector3).distance_to(_light.sky) > step:
 		return true
-	if _solving.lamps.size() != _light.lamps.size():
+	if before.lamps.size() != _light.lamps.size():
 		return true
 	for i in _light.lamps.size():
-		if (_solving.lamps[i].light as Vector3).distance_to(_light.lamps[i].light) > step:
+		if (before.lamps[i].light as Vector3).distance_to(_light.lamps[i].light) > step:
 			return true
 	return false
 
@@ -406,19 +422,21 @@ func _step() -> void:
 			if _pass >= due:
 				_rd.texture_copy(_maps[0], _live, Vector3.ZERO, Vector3.ZERO, Vector3(_atlas), 0, 0, 0, 0)
 				_stage = IDLE
+				_hurry = false
 				solved += 1
-				if solved == 1:
+				if not _published:
+					_published = true
 					show_light(_shown)
 
 
 ## True while the light on show is not yet for the last update().
 func settling() -> bool:
-	return _rd != null and (_stage != IDLE or _light.is_empty() or _stale())
+	return _rd != null and (_stage != IDLE or _light.is_empty() or _changed(_solving))
 
 
 ## Whether surfaces read the volume.
 func active() -> bool:
-	return _shown and solved > 0
+	return _shown and _published
 
 
 func show_light(on: bool) -> void:

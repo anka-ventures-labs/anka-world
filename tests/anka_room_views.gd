@@ -161,6 +161,28 @@ func run():
 	var middle := stage.get_texture().get_image().get_pixel(320, 180).srgb_to_linear()
 	print("sealed %.4f" % middle.r)
 	check(middle.r < 0.002, "Sky leaks into a sealed room")
+	# A moving sun must make progress even with a very fine relight step.
+	shut.bounce.profile.sun_step = 0.0001
+	for i in 48:
+		shut.update(camera.position, 0.0, Vector3.UP.rotated(Vector3.RIGHT, i * 0.002), Vector3.ONE, Vector3.ONE)
+		await frames(1)
+	check(shut.bounce.solved >= 3, "Moving sun starved the solver")
+	# Leave during a slow solve. On return at night, one cut frame must
+	# suffice to hurry the entire replacement and never publish the old one.
+	var count := shut.bounce.solved
+	check(shut.settling(), "Expected a daylight solve in progress")
+	shut.update(camera.position + Vector3.RIGHT * 500.0, 1.0, Vector3.DOWN, Vector3.ZERO, Vector3.ZERO)
+	for i in 7:
+		shut.update(camera.position, 1.0, Vector3.DOWN, Vector3.ZERO, Vector3.ZERO, i == 0)
+		check(not shut.settling() or not shut.bounce.active(), "Stale daylight on return")
+		await frames(1)
+	check(not shut.settling() and shut.bounce.active() and shut.bounce.solved == count + 1, "Night relight on cut")
+	for i in 7:
+		shut.update(camera.position, 1.0, Vector3.DOWN, Vector3.ZERO, Vector3.ONE * 0.0002, i == 0)
+		await frames(1)
+	check(not shut.settling() and shut.bounce.solved == count + 2, "One-frame cut lost its rush budget")
+	shut.update(camera.position, 0.0, Vector3.UP, Vector3.ONE, Vector3.ONE)
+	check(not shut.bounce.active() and shut.settling(), "Clock jump without a camera cut")
 	stage.free()
 	if failed:
 		quit(1)
