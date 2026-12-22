@@ -138,7 +138,8 @@ func setup(runs: Array, style: Dictionary) -> void:
 			# A light shines along its own -Z; a run faces its +Z.
 			light.transform = frame * Transform3D(Basis(Vector3.UP, PI),
 				Vector3(at.get_center().x, at.get_center().y, out))
-			light.light_color = Color(glow.r / peak, glow.g / peak, glow.b / peak)
+			# Light3D takes sRGB. Keep energy and the measured pane radiance linear.
+			light.light_color = Color(glow.r / peak, glow.g / peak, glow.b / peak).linear_to_srgb()
 			light.light_energy = 0.0
 			light.light_specular = _style.specular
 			light.shadow_enabled = shadows

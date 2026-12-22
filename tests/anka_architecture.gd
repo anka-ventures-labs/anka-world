@@ -141,7 +141,7 @@ func window_light(fixture: Dictionary, motion: Transform3D) -> void:
 				var s: Dictionary = WindowLight.stretches(owner, ws).filter(func(c): return c.at.has_point(Vector2(here.x, here.y)))[0]
 				var peak: float = s.radiance.r
 				check(here.distance_to(Vector3(s.at.get_center().x, s.at.get_center().y, here.z)) < 1e-3, "%s %s: the light is centred on its glass" % [name, kind])
-				check(is_equal_approx(light.light_color.r, 1.0) and is_equal_approx(light.light_color.g, s.radiance.g / peak), "%s %s: the light has its room's colour" % [name, kind])
+				check(light.light_color.srgb_to_linear().is_equal_approx(Color(1.0, s.radiance.g / peak, s.radiance.b / peak)), "%s %s: the light has its room's colour" % [name, kind])
 				check(not light.shadow_enabled and light.distance_fade_enabled and light.distance_fade_begin == ws.fade_begin, "%s %s: fades with distance, no shadow unless asked" % [name, kind])
 				if kind == "area":
 					var area := light as AreaLight3D
