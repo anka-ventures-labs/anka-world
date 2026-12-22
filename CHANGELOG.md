@@ -54,3 +54,5 @@ Encode the linear channel ratios once at the Light3D sRGB boundary. The peak ene
 ## Experimental twilight response · 22 December 2026
 
 Opt-in logarithmic daylight response with independent sky and fill energy interpolation. Two synthetic climates exercise the CPU model. GPU appearance remains unverified.
+
+The twilight regression now fails if either response reaches full day or night alone. Previously the test counted those samples without rejecting them.

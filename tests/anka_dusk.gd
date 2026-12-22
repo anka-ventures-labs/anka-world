@@ -202,9 +202,10 @@ func run():
 			var n: Dictionary = new[i]
 			same = same and o.gain == n.gain and o.sun == n.sun and o.sky == n.sky \
 					and o.direct == n.direct and o.skylight == n.skylight
-			if o.day == 1.0 or o.day == 0.0:
+			if o.day in [0.0, 1.0] or n.day in [0.0, 1.0]:
 				if n.day != o.day:
 					between += 1
+					ends = false
 				else:
 					ends = ends and is_equal_approx(o.energy, n.energy) and o.tint == n.tint \
 							and is_equal_approx(o.contribution, n.contribution) \
@@ -224,7 +225,7 @@ func run():
 		for i in range(index_at(new, -0.5), new.size() - 1):
 			monotone = monotone and new[i + 1].ambient <= new[i].ambient + 1e-7 and new[i + 1].day <= new[i].day
 		check(monotone, "%s twilight 2 only darkens once the sun is down" % label)
-		print("      %s samples where twilight 1 had already reached night and twilight 2 has not: %d of %d" % [
+		print("      %s samples with mismatched day or night endpoints: %d of %d" % [
 				label, between, old.size()])
 	print("\nanka_dusk " + ("FAILED" if failed else "passed"))
 	quit(1 if failed else 0)
