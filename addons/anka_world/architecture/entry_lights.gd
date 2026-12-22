@@ -2,7 +2,8 @@ extends Node3D
 ## Light fittings over entrance doors, and the light they give after dark.
 ##
 ## Each door gets a slim linear fitting on the band above its leaf and one
-## shadowless omni light a step in front of it. The fittings of a section
+## omni light a step in front of it, which casts shadows near the viewer
+## when the style gives a `shadow_range`. The fittings of a section
 ## are one mesh; whether a fitting is in use is in its vertex alpha, so a
 ## house whose people are out stays dark. Lights fade out with distance by
 ## the engine's own light fade. See README.md for the door record.
@@ -18,6 +19,7 @@ const DEFAULTS := {
 	"fade_length": 35.0,
 	"dusk": [0.25, 0.7],          # night level where lights come on, fully on
 	"away": 0.14,                 # share of doors left dark
+	"shadow_range": 0.0,          # lights nearer than this cast shadows; 0 for none
 }
 
 var lights: Array[OmniLight3D] = []
@@ -61,7 +63,9 @@ func setup(doors: Array, style: Dictionary, material: Material) -> void:
 		light.light_color = tint
 		light.light_energy = 0.0
 		light.light_specular = 0.35
-		light.shadow_enabled = false
+		# Without a shadow the light crosses whatever stands beside the door.
+		light.shadow_enabled = _style.shadow_range > 0.0
+		light.distance_fade_shadow = _style.shadow_range
 		light.distance_fade_enabled = true
 		light.distance_fade_begin = _style.fade_begin
 		light.distance_fade_length = _style.fade_length

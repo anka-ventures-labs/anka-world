@@ -1,6 +1,7 @@
 extends SceneTree
 # The Anka World architecture module without a GPU: nothing reaches outside
-# the addon, its shaders parse, and frames and entrance lights are built
+# the addon, its shaders parse, and frames, entrance lights and the light
+# of lit rooms are built
 # from the records of two invented buildings of different recipes and of
 # one of them moved and turned (architecture_fixture.json, written and
 # checked by architecture.mjs). Needs any project with
@@ -10,6 +11,7 @@ const DIR := "res://addons/anka_world/architecture/"
 const Kit := preload("res://addons/anka_world/architecture/kit.gd")
 const Frames := preload("res://addons/anka_world/architecture/frames.gd")
 const EntryLights := preload("res://addons/anka_world/architecture/entry_lights.gd")
+const WindowLight := preload("res://addons/anka_world/architecture/window_light.gd")
 var failed := false
 
 
@@ -61,6 +63,135 @@ func winds(kit: Kit) -> bool:
 
 func glass(run: Dictionary) -> Array:
 	return run.elements.filter(func(e): return e.kind == "glass")
+
+
+# The light of lit rooms, from the same records.
+func window_light(fixture: Dictionary, motion: Transform3D) -> void:
+	# Window light. The fixture's panes carry no room, as an older bake's
+	# do not, and so give the street nothing.
+	var w := WindowLight.profile({})
+	for name in ["villa", "moved", "house"]:
+		var none := WindowLight.new()
+		none.setup(fixture.contexts[name].runs, {})
+		check(none.lights.is_empty() and none.glass_area == 0.0, "%s: panes without a room give no light" % name)
+		none.free()
+	# Rooms by a rule of this test: lit, lit, dark along the villa's ground
+	# floor, lit upstairs; the house's pair lit, its lone window half lit
+	# and its end window dark.
+	var lit_rooms := func(context: Dictionary, rooms: Dictionary) -> Array:
+		var out: Array = context.runs.duplicate(true)
+		for run in out:
+			var given: Array = rooms[[int(run.level), glass(run).size()]]
+			var k := 0
+			for e in run.elements:
+				if e.kind == "glass":
+					e["room"] = given[k]
+					k += 1
+		return out
+	var villa_rooms := {[0, 3]: [0.9, 0.7, 0.2], [1, 2]: [0.6, 0.6]}
+	var house_rooms := {[0, 3]: [0.9, 0.9, 0.53], [0, 1]: [0.1]}
+	var steps := {"rooms": [{"above": 0.52, "radiance": [0.2, 0.1, 0.05]}, {"above": 0.54, "radiance": [0.3, 0.15, 0.06]}]}
+	var ws := WindowLight.profile(steps)
+	check(WindowLight.radiance(0.5, ws) == Color(0, 0, 0) and is_equal_approx(WindowLight.radiance(0.53, ws).r, 0.2) and is_equal_approx(WindowLight.radiance(1.0, ws).r, 0.3), "a pane takes the last row it reaches")
+	var villa_lit: Array = lit_rooms.call(fixture.contexts.villa, villa_rooms)
+	var moved_lit: Array = lit_rooms.call(fixture.contexts.moved, villa_rooms)
+	var house_lit: Array = lit_rooms.call(fixture.contexts.house, house_rooms)
+	for run in villa_lit:
+		var found := WindowLight.stretches(run, ws)
+		check(found.size() == 1, "the villa's level %s has one lit stretch, found %d" % [run.level, found.size()])
+		var at: Rect2 = found[0].at
+		var panes := glass(run)
+		if int(run.level) == 0:
+			# Two lit panes and the joint between them; the dark third ends it.
+			check(is_equal_approx(at.position.x, panes[0].u[0]) and is_equal_approx(at.end.x, panes[1].u[1]) and is_equal_approx(at.size.y, 2.1), "the stretch is the lit glass: %s" % at)
+			check(is_equal_approx(found[0].glass, 2 * 2.0 * 2.1) and found[0].radiance.r < 0.3 and found[0].radiance.r > 0.29, "joints dilute the glass a little: %s" % found[0].radiance)
+		check(WindowLight.stretches(run, WindowLight.profile(steps.merged({"levels": int(run.level)}))).is_empty(), "a storey above `levels` lights nothing")
+	var front: Dictionary = house_lit.filter(func(r): return glass(r).size() == 3)[0]
+	var apart := WindowLight.stretches(front, ws)
+	check(apart.size() == 2 and apart[0].radiance.r > apart[1].radiance.r and is_equal_approx(apart[1].radiance.r, 0.2), "a wide pier parts two stretches and a half-lit room is dimmer: %s" % [apart])
+	check(WindowLight.stretches(front, WindowLight.profile(steps.merged({"min_area": 3.0}))).size() == 1, "glass too small for a light is passed over")
+	check(WindowLight.stretches(front, WindowLight.profile(steps.merged({"max_span": 2.0}))).size() == 3, "a stretch is no wider than the style allows")
+	for kind in ["spot", "area"]:
+		for context in [["villa", villa_lit, 2], ["house", house_lit, 2]]:
+			var name: String = context[0]
+			var spill := WindowLight.new()
+			root.add_child(spill)
+			spill.setup(context[1], steps.merged({"kind": kind}))
+			check(spill.lights.size() == context[2] and spill.glass_area > 0.0, "%s %s: %d lights" % [name, kind, spill.lights.size()])
+			spill.set_night(0.0)
+			check(spill.lit() == 0, "%s %s: dark by day" % [name, kind])
+			spill.set_night(0.5)
+			var half: float = spill.lights[0].light_energy
+			spill.set_night(1.0)
+			check(spill.lit() == spill.lights.size() and half > 0.0 and is_equal_approx(spill.lights[0].light_energy, 2.0 * half), "%s %s: light follows the night level" % [name, kind])
+			for light in spill.lights:
+				# Every light stands on its own run, faces the way it does
+				# and carries the flux of its glass.
+				var owner: Dictionary = {}
+				var here := Vector3.ZERO
+				for run in context[1]:
+					var inverse := Frames.frame_of(run).affine_inverse()
+					var q: Vector3 = inverse * light.position
+					if absf(q.z) < 0.5 and q.x > -0.01 and q.y > -0.01 and q.y < 2.5 and (inverse.basis * -light.basis.z).z > 0.999:
+						owner = run
+						here = q
+				check(not owner.is_empty(), "%s %s: a light stands on no run" % [name, kind])
+				if owner.is_empty():
+					continue
+				var s: Dictionary = WindowLight.stretches(owner, ws).filter(func(c): return c.at.has_point(Vector2(here.x, here.y)))[0]
+				var peak: float = s.radiance.r
+				check(here.distance_to(Vector3(s.at.get_center().x, s.at.get_center().y, here.z)) < 1e-3, "%s %s: the light is centred on its glass" % [name, kind])
+				check(is_equal_approx(light.light_color.r, 1.0) and is_equal_approx(light.light_color.g, s.radiance.g / peak), "%s %s: the light has its room's colour" % [name, kind])
+				check(not light.shadow_enabled and light.distance_fade_enabled and light.distance_fade_begin == ws.fade_begin, "%s %s: fades with distance, no shadow unless asked" % [name, kind])
+				if kind == "area":
+					var area := light as AreaLight3D
+					check(area != null and area.area_size.is_equal_approx(s.at.size) and is_equal_approx(here.z, ws.offset) and is_equal_approx(area.light_energy, peak / PI), "%s: the rectangle is its glass, %s" % [name, area.area_size if area else null])
+				else:
+					var spot := light as SpotLight3D
+					check(spot != null and is_equal_approx(here.z, -ws.set_back) and is_equal_approx(spot.light_energy, peak * s.at.get_area() / PI) and spot.spot_angle_attenuation == 1.0, "%s: a cosine lobe with the glass's flux" % name)
+			spill.visible = false
+			check(spill.lit() == 0, "%s %s: a hidden section lights nothing" % [name, kind])
+			spill.free()
+	# Shadows on request bring a spot out in front of its frame, and a
+	# screen hung over the glass passes a share.
+	var cast := WindowLight.new()
+	cast.setup(villa_lit, steps.merged({"shadow_range": 12.0}))
+	var open: Dictionary = villa_lit.filter(func(r): return int(r.level) == 0)[0]
+	var first: Vector3 = Frames.frame_of(open).affine_inverse() * cast.lights.filter(func(l): return absf(l.position.y - (open.at[1] + 1.05)) < 0.01)[0].position
+	check(cast.lights[0].shadow_enabled and cast.lights[0].distance_fade_shadow == 12.0 and is_equal_approx(first.z, ws.offset), "a shadow-casting light stands clear of the frame: %s" % first)
+	cast.free()
+	var hung: Array = villa_lit.duplicate(true)
+	for run in hung:
+		run["screened"] = true
+	var plain := WindowLight.new()
+	var veiled := WindowLight.new()
+	plain.setup(villa_lit, steps)
+	veiled.setup(hung, steps)
+	plain.set_night(1.0)
+	veiled.set_night(1.0)
+	check(is_equal_approx(veiled.lights[0].light_energy, plain.lights[0].light_energy * ws.screened), "a screen passes its share")
+	plain.free()
+	veiled.free()
+	# Moved and turned, the villa lights the same street somewhere else.
+	var before := WindowLight.new()
+	var after := WindowLight.new()
+	before.setup(villa_lit, steps)
+	after.setup(moved_lit, steps)
+	check(before.lights.size() == after.lights.size() and absf(before.glass_area - after.glass_area) < 0.01, "the moved villa keeps its lights: %d and %d, %f and %f m2" % [before.lights.size(), after.lights.size(), before.glass_area, after.glass_area])
+	var drift := 0.0
+	var turn := 0.0
+	for a in before.lights:
+		var nearest := INF
+		for b in after.lights:
+			var d: float = (motion * a.position).distance_to(b.position)
+			if d < nearest:
+				nearest = d
+				turn = (motion.basis * a.basis.z).angle_to(b.basis.z)
+		drift = maxf(drift, nearest)
+	check(drift < 2e-3 and turn < 1e-3, "the moved villa's lights are %f m and %f rad from where the villa's would be" % [drift, turn])
+	before.free()
+	after.free()
+	check(WindowLight.burn(0.0, w) == 0.0 and WindowLight.burn(1.0, w) == 1.0 and is_equal_approx(WindowLight.burn(0.25, w), 0.25), "room lamps follow the glass in a line")
 
 
 func _initialize():
@@ -269,6 +400,14 @@ func run():
 		previous = early
 	check(EntryLights.burn(style.dusk[0], 0.0, style) == 0.0 and EntryLights.burn(style.dusk[1], 1.0, style) == 1.0, "all dark before dusk, all lit after it")
 	check(EntryLights.in_use({"seed": 0.5}, style) and not EntryLights.in_use({"seed": 0.01}, style), "a share of houses is away")
+	# A style can ask the lights near the viewer for shadows.
+	var shaded := EntryLights.new()
+	root.add_child(shaded)
+	shaded.setup(fixture.contexts.villa.doors, {"away": 0.0, "shadow_range": 22.0}, glow)
+	check(shaded.lights[0].shadow_enabled and shaded.lights[0].distance_fade_shadow == 22.0, "an entrance light casts shadows to the style's range")
+	shaded.free()
+
+	window_light(fixture, motion)
 
 	if failed:
 		quit(1)
