@@ -145,3 +145,67 @@ crown, a low slab, a retaining step, re-centring, a sun-only update, removal).
 - After a jump the field needs about 18 frames for both levels. Until then
   surfaces read the previous picture, or an open sky on the first frames.
 - Dynamic objects are not registered. A parked car casts no field shade.
+
+## Rooms and canopies
+
+The field describes open ground under a sky. Indoors most light has bounced,
+and under a canopy it comes up from the paving. `bounce.gd` works that out
+and `room.gd` wraps it with lamps and an adapting eye.
+
+| File | Role |
+| --- | --- |
+| `bounce.gd` | Grids of light probes in one to four boxes of air, traced on the GPU against the place's own meshes and relit when the sun, sky or lamps change |
+| `bounce_kernel.gd` | The compute kernel, as text so an export carries it |
+| `bounce.gdshaderinc` | What a surface shader reads: `anka_bounce_at()`, then `anka_bounce_light()` for any direction |
+| `room.gd` | One data record: boxes, lamps with day and night levels, the enclosed part and how far an eye adapts in it |
+
+```gdscript
+const Room := preload("res://addons/anka_world/environment/room.gd")
+var room := Room.new()
+add_child(room)
+room.setup(place, record)                     # rigid frame, plain Dictionary
+room.add_mesh(mesh, world_transform, albedo, tinted)   # opaque meshes, linear colour
+room.build()                                  # false where there is no device
+room.bind(material)                           # any material with the include
+# every frame
+rig.local_level = room.adapt(eye, delta, cut)
+rig.update_light()
+room.update(eye, night, rig.sun_direction, rig.sun_light(), rig.sky_light(), cut)
+```
+
+Materials converted by `grounding.gd` read both the field and the volume.
+Inside a box the volume replaces sky ambient and sky reflection. Outside it
+nothing changes.
+
+A camera cut gives the current solve the rush budget through completion.
+A sudden change of ten default relight steps between updates, including a
+return after dark, discards unfinished lighting and keeps the geometry
+trace. Surfaces use the sky field until the replacement is ready. Gradual
+changes accumulate against the last solve so a moving sun allows progress.
+
+**Draw boxes to end inside the walls.** Probes stand half a step in from
+each side, so none is in a wall and light cannot cross one. Two boxes may
+meet inside the same wall. Give an open side a `fade_low` or `fade_high`
+distance over which it hands back to the sky field.
+
+**What to add.** Everything opaque that a ray could meet, with its true
+diffuse colour. Leave out glass, foliage cards, decals and anything that
+glows. A drawn bulb gives no light: put a lamp in the record where it hangs.
+Triangles with no edge over `least` metres are dropped.
+
+**How it is checked.** `tests/anka_room_views.gd` compares the underside of
+two canopies, one turned and 4 km from the origin, with the form factor of
+the sunlit paving below: 0.85 to 0.99 of it. A coloured floor colours the
+soffit in proportion, and a sealed box under a white sky is black inside.
+
+**Limits.** Diffuse light only, at the spacing of the probes: reflections
+are a soft guess from the same data, not a picture of the room. Moving
+people and doors receive the light but do not block it. Lamps point straight
+down or all round. Sky is one colour per moment. One volume can be bound to
+a material at a time. Without a rendering device `build()` returns false and
+surfaces keep the field.
+
+**Why not the engine's voxel probe.** Tried first in the same test. VoxelGI
+returned about a quarter of the light due, changed with voxel size, passed
+sunlight through a 0.4 m roof and cost 4 to 12 ms a frame at 1280 x 720 on
+an M2. SDFGI had already failed on Metal.

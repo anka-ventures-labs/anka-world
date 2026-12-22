@@ -40,6 +40,8 @@ A region that draws open water, surveyed ridge lines or anything else at the hor
 
 Cloud decks are any equirectangular image of the upper hemisphere. `set_clouds()` takes fair-weather cloud and `set_overcast()` a full deck. Coverage comes from how white a texel is and shading from its brightness, so one daytime photograph is relit at every hour. Without a deck the sky is cloudless.
 
+Store a deck losslessly. Coverage is keyed on low colour saturation, so the chroma blocks of a lossy WebP or JPEG are drawn as square patches of cloud, at any quality setting.
+
 ## Units
 
 Radiance is display referred. A white surface facing the sun has the radiance of the sun's `light_energy`, and the sky is in the same units, so the ratio between sunlight and skylight is the model's. `adaptation` then scales both the way an eye or camera would as the light falls, without touching local lamps. The profile keys and their defaults are documented where they are declared in `light_rig.gd` and `atmosphere.gd`.
@@ -59,3 +61,7 @@ A sky shader that reads `POSITION` has its radiance cubemap rebuilt every frame 
 ## Twilight response
 
 The optional profile setting `twilight: 2` blends sky and fill energy separately over a logarithmic light meter. It affects all consumers of the daylight fraction, including stars and moonlight. Use a positive night meter. At zero ambient energy the rig retains the night sky fraction. The default remains version 1 until validation in motion. Run tests/anka_dusk.gd for clear equinox and hazy winter sweeps.
+
+## Indoors
+
+`local_level` is daylight where the eye is as a share of daylight outside, one by default. Below one, exposure opens by the same adaptation rule that follows the hour, and fades out at night when the lamps set the level everywhere. `environment/room.gd` supplies it. `sun_light()` and `sky_light()` report the light after `update_light()` for anything that solves its own bounce.

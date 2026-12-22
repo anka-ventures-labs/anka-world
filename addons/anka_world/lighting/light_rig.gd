@@ -83,6 +83,9 @@ var haze := 0.0
 var sun_access := 1.0
 ## Seconds, for cloud drift.
 var time := 0.0
+## Daylight where the eye is, relative to open ground. Below one, as in a
+## room, exposure opens by the same adaptation rule. room.gd supplies it.
+var local_level := 1.0
 
 ## Results of update_light(), for adapters and tests.
 var day := 1.0
@@ -242,13 +245,25 @@ func update_light() -> void:
 	else:
 		environment.ambient_light_sky_contribution = lerpf(share.x, share.y, day)
 		environment.ambient_light_energy = lerpf(bounce.x, 1.0, day)
-	environment.tonemap_exposure = lerpf(exposure.x, exposure.y, day)
+	environment.tonemap_exposure = lerpf(exposure.x, exposure.y, day) \
+			* pow(clampf(local_level, 0.01, 1.0), (float(profile.adaptation) - 1.0) * day)
 	var moonlight: Color = profile.moon_color
 	var tint: Color = profile.overcast_tint
 	moon_fill = Vector3(moonlight.r, moonlight.g, moonlight.b) * (float(profile.moon_sky) * 0.35 * (1.0 - day))
 	var deck: float = Atmosphere.luminance(_cloud_light) * maxf(sun_direction.y, 0.04) \
 			* float(profile.overcast_transmission) + Atmosphere.luminance(skylight) * 0.5
 	overcast_light = Vector3(tint.r, tint.g, tint.b) * (deck * level) + moon_fill * 0.6
+
+
+## What a white surface facing the sun, and a level one under the whole sky,
+## would show after update_light(). Linear, in the units of light_energy.
+func sun_light() -> Vector3:
+	var c := sun.light_color.srgb_to_linear()
+	return Vector3(c.r, c.g, c.b) * sun_energy
+
+
+func sky_light() -> Vector3:
+	return (skylight * (float(profile.sun_gain) * gain)).lerp(overcast_light, cover) + moon_fill
 
 
 ## Redraws the sky and its light probe. Call when the picture should

@@ -110,12 +110,25 @@ func _initialize():
 			and is_equal_approx(dressed.get_shader_parameter("alpha_scissor_threshold"), 0.42)
 			and dressed.get_shader_parameter("texture_normal") == wall.normal_texture
 			and is_equal_approx(dressed.get_shader_parameter("emission_energy"), 2.0), "wall parameters")
+	# Glass, and cloth with a second layer over a mask.
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.5, 0.8, 0.8, 0.14)
+	var pane := Grounding.convert(glass, shaders)
+	check(pane != null and pane.shader.code.contains("ANKA_ALPHA") and is_equal_approx((pane.get_shader_parameter("albedo") as Color).a, 0.14), "glass parameters")
+	var apron := StandardMaterial3D.new()
+	apron.detail_enabled = true
+	apron.detail_mask = wall.normal_texture
+	apron.detail_albedo = wall.normal_texture
+	var worn := Grounding.convert(apron, shaders)
+	check(worn != null and worn.shader.code.contains("ANKA_DETAIL") and worn.get_shader_parameter("detail_mask") == apron.detail_mask, "detail parameters")
 	for variant_code in shaders:
 		parses(variant_code, "anka_field_near", "surface variant")
 	# Anything the surface shader has no code for is refused, not guessed.
 	var refused := {
 		"shading_mode": func(m): m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED,
-		"transparency": func(m): m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA,
+		"transparency": func(m): m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS,
+		"detail": func(m): m.detail_enabled = true; m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_ADD,
 		"ao_enabled": func(m): m.ao_enabled = true,
 		"diffuse_mode": func(m): m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT,
 		"texture maps": func(m): m.roughness_texture = wall.normal_texture,
@@ -127,6 +140,6 @@ func _initialize():
 		var odd := StandardMaterial3D.new()
 		refused[reason].call(odd)
 		check(Grounding.obstacle(odd) == reason and Grounding.convert(odd, shaders) == null, "%s gave %s" % [reason, Grounding.obstacle(odd)])
-	check(shaders.size() == 2, "a refused material made a shader")
+	check(shaders.size() == 4, "a refused material made a shader")
 	print("anka environment ", "FAILED" if failed else "passed")
 	quit(1 if failed else 0)
