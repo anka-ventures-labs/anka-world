@@ -49,13 +49,6 @@ for made in (work / "a").iterdir():
 surface = np.asarray(Image.open(work / "a/face_surface.webp")).astype(float) / 255
 gloss, skin, hair = (surface[..., i] for i in range(3))
 raw_skin = skin_share(load(work / "face.png", n), spec["atlases"][0]["skin"])
-if not raw_skin[40:130, 40:470].any():
-    import person_maps as pm
-    rgb = load(work / "face.png", n)
-    flat = np.ones((n, n))
-    print("STAGES picture", rgb[80, 80], "luma", pm.luma(rgb)[80, 80], "outline", pm.inside(spec["atlases"][0]["skin"]["without"], n)[[80, 250], [80, 80]],
-          "blur of ones", pm.blur(flat, 2)[80, 80], pm.blur(flat, 1)[80, 80], "raw", raw_skin.max(), "numpy", np.__version__)
-    np.show_config()
 for i, name in enumerate(("light", "medium", "deep")):
     seen = surface[40:130, i * 170 + 40:i * 170 + 130]
     assert seen[..., 1].mean() > 0.95, f"{name} skin was missed: mean {seen.mean((0, 1))}, least {seen.min((0, 1))}, raw {raw_skin[40:130, i * 170 + 40:i * 170 + 130].min()}"

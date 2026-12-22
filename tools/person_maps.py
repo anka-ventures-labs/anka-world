@@ -13,7 +13,7 @@ gloss sources of one atlas and writes what people/person.gdshaderinc needs:
                      filtering at an edge blends hair with hair
 
 Usage: python3 tools/person_maps.py SPEC.json SOURCE_DIR OUT_DIR
-Needs numpy and Pillow. The same inputs give the same bytes with the same
+Needs numpy and Pillow, and numpy 2.3 or newer on Python 3.14. The same inputs give the same bytes with the same
 Pillow. SPEC.json lists atlases:
   {"atlases": [{"name": "ada_head", "color": "ada_head_color.tga",
     "normal": "ada_head_normal.tga", "gloss": "ada_head_specular.tga",
@@ -33,11 +33,14 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+# Python 3.14 counts references differently. Older numpy then takes named
+# arrays for spare ones and writes over them, which empties the masks.
+if sys.version_info >= (3, 14) and tuple(int(x) for x in np.__version__.split(".")[:2]) < (2, 3):
+    sys.exit(f"person_maps.py needs numpy 2.3 or newer on Python {sys.version.split()[0]}, not {np.__version__}")
+
 
 
 def luma(rgb):
-    """Written out rather than as a matrix product. That goes to the machine's
-    BLAS, and one build of it returned nothing usable on a CI runner."""
     return rgb[..., 0] * 0.2126 + rgb[..., 1] * 0.7152 + rgb[..., 2] * 0.0722
 
 
