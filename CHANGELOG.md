@@ -142,3 +142,7 @@ In progress. `props/` holds a slatted bench, a caged lamp, a cruising sloop and 
 ## Water surface · 23 December 2026
 
 Added `water/surface.gdshaderinc`: wind slope, ripples lost inside a pixel, mean Fresnel reflectance and a Cox and Munk sun mirror. Drawn in Malibu only so far.
+
+## Hands and keys · 23 December 2026
+
+`props/carry.gd` makes a half-litre bottle and a single-serve pouch in the hand's own frame. `vehicles/lens.gd` cuts a lamp's light out of the car's real lens. `interface/` draws keys, prompts and marks over things nearby. `tests/anka_craft.gd` checks these with the hulls, the follow boom and the tessellation, each in two unlike cases.
