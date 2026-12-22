@@ -86,6 +86,11 @@ diffraction or measured reverberation are modelled.
 
 [Architecture](addons/anka_world/architecture/README.md) consumes metric façade records for window and door detailing, glass and plaster finishes, and entrance lighting. No game assets or locations are needed by the synthetic fixture.
 
+## Display
+
+[Sharp pictures on dense panels](addons/anka_world/display/README.md) for
+the price of ordinary ones.
+
 ## People
 
 [Skin, hair, eyes and garments](addons/anka_world/people/README.md) for

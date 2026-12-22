@@ -100,3 +100,8 @@ skin sample no longer corrupts recoloured maps. Degenerate iris UVs and
 directly opposed view and light vectors avoid undefined shader arithmetic.
 The weave on a belt is measured round the body instead of assumed.
 Regression cases cover the bake, panel, iris, tint and belt failures.
+
+Display, 23 December 2026. `display/panel.gd` fills a dense screen with sharp
+pixels: the window takes the whole panel, 3D stays at one pixel a point and
+MetalFX spatial, or FSR 1, rebuilds the rest. About 2 to 3 ms on a MacBook
+Air M2. Nothing changes on ordinary screens.
