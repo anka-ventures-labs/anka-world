@@ -30,6 +30,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | --- | --- | --- |
 | Lighting | Solar geometry, atmospheric scattering, sky tables, exposure and ambient response | Regional air, cloud registration, time and weather inputs |
 | Materials and environment | Surface response, canopy occlusion, foliage and ground shading | Local scans, palettes, material assignments, wear and placement |
+| Rooms and canopies | Bounced light, lamps by day and night, and an eye that adapts at the door | One record per building type: boxes of air, lamp positions and levels, surface colours |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
 | Vehicles and weather | Chassis response and shelter volumes | Measured vehicle data, road surface and roof geometry |

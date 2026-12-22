@@ -15,7 +15,7 @@ const BODY := "res://addons/anka_world/environment/surface.gdshaderinc"
 const UNSUPPORTED := [
 	"ao_enabled", "rim_enabled", "clearcoat_enabled", "anisotropy_enabled",
 	"heightmap_enabled", "subsurf_scatter_enabled", "backlight_enabled",
-	"refraction_enabled", "detail_enabled", "no_depth_test", "use_point_size",
+	"refraction_enabled", "no_depth_test", "use_point_size",
 	"fixed_size", "grow", "proximity_fade_enabled", "vertex_color_is_srgb",
 	"albedo_texture_force_srgb", "albedo_texture_msdf", "uv2_triplanar",
 	"disable_receive_shadows", "shadow_to_opacity", "disable_ambient_light",
@@ -35,7 +35,7 @@ static func obstacle(m: BaseMaterial3D) -> String:
 	if m.depth_draw_mode != BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY: return "depth_draw_mode"
 	if m.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED: return "billboard_mode"
 	if m.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_DISABLED: return "distance_fade_mode"
-	if not m.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR]: return "transparency"
+	if not m.transparency in [BaseMaterial3D.TRANSPARENCY_DISABLED, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA]: return "transparency"
 	if not m.cull_mode in [BaseMaterial3D.CULL_BACK, BaseMaterial3D.CULL_DISABLED]: return "cull_mode"
 	if not m.texture_filter in [BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC]: return "texture_filter"
 	if not m.texture_repeat: return "texture_repeat"
@@ -44,6 +44,7 @@ static func obstacle(m: BaseMaterial3D) -> String:
 	if m.normal_enabled and m.normal_texture == null: return "normal_texture"
 	if m.uv1_triplanar and (not m.uv1_world_triplanar or m.uv1_triplanar_sharpness != 1.0): return "uv1_triplanar"
 	if m is ORMMaterial3D: return "ORMMaterial3D"
+	if m.detail_enabled and (m.detail_blend_mode != BaseMaterial3D.BLEND_MODE_MIX or m.detail_uv_layer != BaseMaterial3D.DETAIL_UV_1 or m.detail_normal or m.uv1_triplanar): return "detail"
 	return ""
 
 
@@ -52,10 +53,14 @@ static func variant(m: BaseMaterial3D) -> String:
 	var code := "shader_type spatial;\nrender_mode %s;\n" % ("cull_disabled" if m.cull_mode == BaseMaterial3D.CULL_DISABLED else "cull_back")
 	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		code += "#define ANKA_SCISSOR\n"
+	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+		code += "#define ANKA_ALPHA\n"
 	if m.uv1_triplanar:
 		code += "#define ANKA_TRIPLANAR\n"
 	if m.normal_enabled:
 		code += "#define ANKA_NORMAL\n"
+	if m.detail_enabled:
+		code += "#define ANKA_DETAIL\n"
 	if m.texture_filter == BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC:
 		code += "#define ANKA_SHARP\n"
 	return code + "#include \"%s\"\n" % BODY
@@ -95,5 +100,8 @@ static func refresh(target: ShaderMaterial, m: BaseMaterial3D) -> void:
 	if m.normal_enabled:
 		target.set_shader_parameter("texture_normal", m.normal_texture)
 		target.set_shader_parameter("normal_scale", m.normal_scale)
+	if m.detail_enabled:
+		target.set_shader_parameter("detail_albedo", m.detail_albedo)
+		target.set_shader_parameter("detail_mask", m.detail_mask)
 	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 		target.set_shader_parameter("alpha_scissor_threshold", m.alpha_scissor_threshold)

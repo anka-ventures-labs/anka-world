@@ -1,10 +1,12 @@
-// An opaque standard surface that stands in the environment field: the
+// A standard surface that stands in the environment field: the
 // part of BaseMaterial3D a baked place uses, with sky share and canopy
 // shade added. grounding.gd picks the variant and copies the parameters.
-// Variants: ANKA_SCISSOR, ANKA_TRIPLANAR (world space), ANKA_NORMAL,
+// Variants: ANKA_SCISSOR, ANKA_ALPHA (blended),
+// ANKA_DETAIL (mixed over by a mask), ANKA_TRIPLANAR (world space), ANKA_NORMAL,
 // ANKA_SHARP (anisotropic filtering). Parameter names follow the engine's
 // generated standard shader.
 #include "res://addons/anka_world/environment/field.gdshaderinc"
+#include "res://addons/anka_world/environment/bounce.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(1.0);
 #ifdef ANKA_SHARP
@@ -31,6 +33,11 @@ uniform float normal_scale = 1.0;
 #endif
 #ifdef ANKA_SCISSOR
 uniform float alpha_scissor_threshold : hint_range(0.0, 1.0) = 0.5;
+#endif
+
+#ifdef ANKA_DETAIL
+uniform sampler2D detail_albedo : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform sampler2D detail_mask : filter_linear_mipmap, repeat_enable, hint_default_white;
 #endif
 
 varying vec3 anka_place;
@@ -79,6 +86,10 @@ void fragment() {
 		base *= COLOR;
 	}
 	ALBEDO = albedo.rgb * base.rgb;
+#ifdef ANKA_DETAIL
+	vec4 detail = texture(detail_albedo, UV);
+	ALBEDO = mix(ALBEDO, detail.rgb, detail.a * texture(detail_mask, UV).r);
+#endif
 	METALLIC = metallic;
 	SPECULAR = specular;
 	ROUGHNESS = roughness;
@@ -91,6 +102,9 @@ void fragment() {
 	NORMAL_MAP_DEPTH = normal_scale;
 #endif
 	EMISSION = emission.rgb * emission_energy;
+#ifdef ANKA_ALPHA
+	ALPHA = albedo.a * base.a;
+#endif
 #ifdef ANKA_SCISSOR
 	ALPHA *= albedo.a * base.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_scissor_threshold;
@@ -99,4 +113,10 @@ void fragment() {
 	vec2 anka_cover = anka_field_occlusion(anka_light.x, anka_light.y);
 	AO = anka_cover.x;
 	AO_LIGHT_AFFECT = anka_cover.y;
+	// Inside a bounce volume the light is known, and replaces the sky.
+	vec3 anka_out = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	AnkaBounce anka_near = anka_bounce_at(anka_place, anka_out);
+	IRRADIANCE = vec4(anka_bounce_light(anka_near, anka_out), anka_near.weight);
+	RADIANCE = vec4(anka_bounce_light(anka_near, reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, anka_out)), anka_near.weight);
+	AO = mix(AO, 1.0, anka_near.weight);
 }

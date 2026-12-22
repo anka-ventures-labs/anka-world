@@ -62,3 +62,16 @@ The twilight regression now fails if either response reaches full day or night a
 Renamed the foundation and lab, preserving the addon path, rights and implementation. The world-building playbook describes reusable modules, per-project data, two-context checks and the upstream contribution cycle. Existing checkouts should update origin to https://github.com/anka-ventures-labs/atum-world.git.
 
 The world-building playbook now identifies authorized consumers and assigns regeneration checks to their project tooling. No license or addon changes.
+
+## Rooms and bounced light · 22 December 2026
+
+Add `environment/bounce.gd`, a grid of light probes inside boxes of air,
+traced on the GPU against a place's own meshes, and `environment/room.gd`,
+which adds lamps and an adapting eye from one data record. The rendered
+check holds two canopies to 0.85 to 0.99 of the form factor and a sealed
+room to black. Godot's VoxelGI was tried first and gave about a quarter of
+the light due.
+
+`light_rig.gd` gains `local_level`, `sun_light()` and `sky_light()`; at the
+default level nothing changes. `grounding.gd` now converts blended glass and
+a masked detail layer. The lighting notes require lossless cloud decks.
