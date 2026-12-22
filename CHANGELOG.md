@@ -132,3 +132,7 @@ kept the 1x window unchanged. Two Metal runs each matched 36 draws to
 The forced-only control drew 72 times both runs.
 
 `display/panel.gd` turns on SMAA before the upscaler. Without it a player saw stair steps on every bright edge.
+
+## Things people sit on, sail and look out of · 23 December 2026
+
+In progress. `props/` holds a slatted bench, a caged lamp, a cruising sloop and the finishes they are painted in. `water/float.gd` lets a hull ride the waves that are drawn, and `water/vessels.gdshaderinc` lets the water mirror it. `camera/boom.gd` follows a person through rooms without jumping. `interior/windows.gdshaderinc` lights a cabin only through its glass.
