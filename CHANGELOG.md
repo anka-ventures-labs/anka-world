@@ -105,3 +105,11 @@ Display, 23 December 2026. `display/panel.gd` fills a dense screen with sharp
 pixels: the window takes the whole panel, 3D stays at one pixel a point and
 MetalFX spatial, or FSR 1, rebuilds the rest. About 2 to 3 ms on a MacBook
 Air M2. Nothing changes on ordinary screens.
+
+## Honest frame times · 23 December 2026
+
+`lab/pace.gd` times an offscreen study viewport by drawing each frame exactly
+once. Forced draws could hide a second frame drawn by the main loop, which
+made a harmless light in Wanderlust's mirrors look like an 8 ms cost. No
+runtime change. Studies that timed `Capture.draw` across the main loop should
+be measured again. Loops of forced draws ending in a readback were sound.
