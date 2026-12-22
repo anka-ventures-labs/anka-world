@@ -26,26 +26,38 @@ static func plan(density: float, forward_plus: bool, metal_fx: bool) -> Dictiona
 static func frame(points: Vector2i, density: float, room: Rect2i) -> Rect2i:
 	var size := Vector2(points) * density
 	size *= minf(1.0, minf(room.size.x / size.x, room.size.y / size.y))
-	var whole := Vector2i(size.round())
+	var whole := Vector2i(size.round()).max(Vector2i.ONE)
 	return Rect2i(room.position + (room.size - whole) / 2, whole)
+
+
+# Godot 4.7 macOS uses the launch-time maximum for window coordinates,
+# backing layers and mouse deltas, even on a 1x display beside a 2x one.
+static func _density(window: Window) -> float:
+	if DisplayServer.get_name() == "macOS":
+		return DisplayServer.screen_get_max_scale()
+	return DisplayServer.screen_get_scale(window.current_screen)
 
 
 static func fit(window: Window, points: Vector2i) -> void:
 	if DisplayServer.get_name() == "headless": return
-	var density := DisplayServer.screen_get_scale(window.current_screen)
+	var density := _density(window)
 	# A project window size counts pixels, so it opens small on such a panel.
-	if density > 1.0 and window.mode == Window.MODE_WINDOWED:
+	if density > 1.0 and window.mode == Window.MODE_WINDOWED and points.x > 0 and points.y > 0:
 		var place := frame(points, density, DisplayServer.screen_get_usable_rect(window.current_screen))
 		window.size = place.size
 		window.position = place.position
-	_draw(window)
-	# The window may be dragged to a screen of another density.
-	window.dpi_changed.connect(_draw.bind(window))
+	if density > 1.0: _draw(window)
+	# macOS keeps its backing scale across moves. Elsewhere update 3D
+	# without resetting the player's window size or position.
+	if DisplayServer.get_name() != "macOS":
+		var redraw := _draw.bind(window)
+		if not window.dpi_changed.is_connected(redraw):
+			window.dpi_changed.connect(redraw)
 
 
 static func _draw(window: Window) -> void:
 	var device := RenderingServer.get_rendering_device()
-	var how := plan(DisplayServer.screen_get_scale(window.current_screen),
+	var how := plan(_density(window),
 		RenderingServer.get_current_rendering_method() == "forward_plus",
 		device != null and device.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL))
 	window.scaling_3d_mode = how.mode

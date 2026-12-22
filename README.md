@@ -95,8 +95,8 @@ diffraction or measured reverberation are modelled.
 
 ## Display
 
-[Sharp pictures on dense panels](addons/anka_world/display/README.md) for
-the price of ordinary ones.
+[Sharp pictures on dense panels](addons/anka_world/display/README.md) with a
+lower-resolution 3D pass.
 
 ## People
 

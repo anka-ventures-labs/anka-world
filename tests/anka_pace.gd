@@ -9,6 +9,12 @@ var draws := 0
 var steps := 0
 
 
+class Counter extends Node:
+	var ticks := 0
+	func _process(_delta: float) -> void:
+		ticks += 1
+
+
 func _initialize():
 	run.call_deferred()
 
@@ -24,23 +30,32 @@ func run():
 	var target := Capture.attach(root)
 	var camera := Camera3D.new()
 	target.add_child(camera)
-	RenderingServer.frame_post_draw.connect(func(): draws += 1)
+	var counter := Counter.new()
+	target.add_child(counter)
+	var order_errors := []
+	RenderingServer.frame_post_draw.connect(func():
+		draws += 1
+		if draws != counter.ticks or draws != steps: order_errors.append([draws, counter.ticks, steps])
+	)
 	var ok := true
-	for still in [true, false]:
+	for mode in ["still", "churn", "mixed"]:
+		counter.ticks = 0
 		draws = 0
 		steps = 0
-		var got: Dictionary = await Pace.measure(self, Callable() if still else churn, 30, 5)
-		# The last frame's own draw may still be on its way.
-		if draws < 36 or draws > 37 or (not still and steps != 36):
-			push_error("36 frames drew %d times" % draws)
+		var step := func():
+			if mode == "churn" or (mode == "mixed" and steps % 6 == 0): churn()
+			else: steps += 1
+		var got: Dictionary = await Pace.measure(self, step, 30, 5)
+		if draws != 36 or not order_errors.is_empty() or steps != 36:
+			push_error("36 frames drew %d times, out of order %s" % [draws, order_errors])
 			ok = false
 		if not (got.mean > 0.0 and got.median <= got.p95 and got.p95 <= got.worst):
 			push_error("Bad summary %s" % got)
 			ok = false
-		if not still and got.shared == 0:
+		if mode == "churn" and got.shared == 0:
 			push_error("The main loop never drew, so this proves nothing. Has Godot changed?")
 			ok = false
-		print("PACE ", "still" if still else "churn", " draws ", draws, " ", got)
+		print("PACE ", mode, " draws ", draws, " ", got)
 	draws = 0
 	for i in 36:
 		churn()

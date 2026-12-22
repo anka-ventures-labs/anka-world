@@ -113,3 +113,18 @@ once. Forced draws could hide a second frame drawn by the main loop, which
 made a harmless light in Wanderlust's mirrors look like an 8 ms cost. No
 runtime change. Studies that timed `Capture.draw` across the main loop should
 be measured again. Loops of forced draws ending in a readback were sound.
+
+## Sharp picture review · 23 December 2026
+
+Use Godot's fixed maximum backing scale on macOS. A 1x screen beside a
+2x one otherwise opened at half size or rendered four times the 3D pixels
+after a move. Keep repeated fits from adding a second listener, preserve
+ordinary startup settings and avoid zero-sized narrow frames. Physical
+mixed-display moves and Retina hardware still need a check.
+
+Pace now averages the middle pair and uses nearest-rank p95. Existing
+30-frame p95 values are maxima. Means are unchanged. The headless suite
+including character maps passed. On the M2, Forward+ and Compatibility
+kept the 1x window unchanged. Two Metal runs each matched 36 draws to
+36 steps and node ticks for still, mixed and continuous texture churn.
+The forced-only control drew 72 times both runs.

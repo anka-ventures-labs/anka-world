@@ -26,14 +26,23 @@ func _initialize() -> void:
 	check(Panel_.frame(Vector2i(1280, 720), 1.0, Rect2i(-1920, 30, 1920, 965)) == Rect2i(-1600, 152, 1280, 720), "Window on another screen")
 	var small := Panel_.frame(Vector2i(1280, 720), 2.0, Rect2i(0, 0, 2304, 1200))
 	check(small.size.x <= 2304 and small.size.y <= 1200 and absf(small.size.aspect() - 16.0 / 9.0) < 0.01, "The window leaves the screen")
-	if DisplayServer.get_name() != "headless":
+	check(Panel_.frame(Vector2i(1280, 480), 2.0, Rect2i(0, 0, 1, 2)).size == Vector2i.ONE, "Tiny window collapsed")
+	if DisplayServer.get_name() == "headless":
+		var before := root.size
+		Panel_.fit(root, Vector2i(640, 360))
+		check(root.size == before, "Changed a headless window")
+	else:
 		await process_frame
 		var before := root.size
 		Panel_.fit(root, Vector2i(640, 360))
+		var connections := root.dpi_changed.get_connections().size()
+		Panel_.fit(root, Vector2i(640, 360))
+		check(root.dpi_changed.get_connections().size() == connections, "Duplicate DPI listener")
 		for i in 5: await process_frame
 		var density := DisplayServer.screen_get_scale(root.current_screen)
+		if DisplayServer.get_name() == "macOS": density = DisplayServer.screen_get_max_scale()
 		check(root.size == before if density <= 1.0 else absf(root.size.x / density - 640.0) <= 1.0, "The window is %s at density %s" % [root.size, density])
-		check(absf(root.scaling_3d_scale * density - 1.0) < 1e-6, "3D is not one pixel a point")
+		check(absf(root.scaling_3d_scale * minf(density, 2.0) - 1.0) < 1e-6, "3D is not one pixel a point")
 		print("ANKA DISPLAY window ", root.size, " density ", density, " 3D ", root.scaling_3d_scale, " mode ", root.scaling_3d_mode)
 	if not failed: print("ANKA DISPLAY OK")
 	quit(1 if failed else 0)

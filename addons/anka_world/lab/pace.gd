@@ -11,10 +11,12 @@ extends RefCounted
 ## Compare means. Views that refresh in turn give a mix of short and long
 ## frames, and a median reports one of them.
 
-## step runs before every frame. Nodes process as usual. Returns
+## Start at process_frame. The synchronous step runs before nodes process.
+## Only the main loop and this function may draw during the study. Returns
 ## milliseconds: mean, median, p95 and worst, and how many frames the main
 ## loop drew.
 static func measure(tree: SceneTree, step := Callable(), frames := 60, settle := 8) -> Dictionary:
+	assert(frames > 0 and settle >= 0)
 	assert(not RenderingServer.render_loop_enabled, "Attach a capture viewport first")
 	var state := {"drawn": false}
 	var mark := func(): state.drawn = true
@@ -32,11 +34,19 @@ static func measure(tree: SceneTree, step := Callable(), frames := 60, settle :=
 		if i > settle: times.append((now - last) / 1000.0)
 		last = now
 	RenderingServer.frame_post_draw.disconnect(mark)
+	var result := _summary(times)
+	result["shared"] = shared
+	return result
+
+
+# Sort in place. Median averages the central pair, p95 uses nearest rank.
+static func _summary(times: Array[float]) -> Dictionary:
+	var frames := times.size()
 	var total := 0.0
 	for t in times: total += t
 	times.sort()
 	return {
-		"mean": total / frames, "median": times[frames / 2],
-		"p95": times[mini(ceili(frames * 0.95), frames - 1)], "worst": times[-1],
-		"shared": shared,
+		"mean": total / frames,
+		"median": (times[(frames - 1) / 2] + times[frames / 2]) * 0.5,
+		"p95": times[ceili(frames * 0.95) - 1], "worst": times[-1],
 	}

@@ -1,12 +1,12 @@
 # Display
 
-Sharp pictures on dense panels for the price of ordinary ones.
+Sharp pictures on dense panels with a lower-resolution 3D pass.
 
 A Retina Mac has two pixels to a point each way. With `allow_hidpi` off, the
 system stretches one pixel over four and everything looks soft: type, faces,
 distant buildings. Drawing every pixel takes two to three times as long.
 `panel.gd` gives the window the whole panel, draws 3D at one pixel a point as
-before, and rebuilds the rest with MetalFX spatial, or FSR 1 elsewhere. 2D
+before, and rebuilds the rest with MetalFX spatial, or FSR 1 on other Forward+ devices. The fallback is bilinear. 2D
 drawing is at full resolution. Ordinary screens are left alone.
 
 ```gdscript
@@ -22,18 +22,24 @@ Use `canvas_items` stretch so the interface keeps its size. Godot biases
 texture detail for the upscaler by itself. A viewport of your own, such as a
 mirror, keeps its own settings.
 
+On macOS, Godot 4.7 fixes the backing scale at the highest display scale
+present at launch. A window dragged to an ordinary monitor still uses that
+backing scale, as do mouse deltas. Restart after connecting a denser screen
+if it exceeds the launch maximum. See the [display server](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/macos/display_server_macos.mm#L1508-L1534)
+and [window delegate](https://github.com/godotengine/godot/blob/4.7.2-stable/platform/macos/godot_window_delegate.mm#L222-L251).
+
 ## Cost
 
-MacBook Air M2, 2560 x 1664, four Malibu views, median frame time against
-1280 x 720 stretched by the system, with other work running on the machine:
-1.6 to 3.1 ms more, of which about 1 ms is the taller picture. Every pixel
-drawn: 28 to 37 ms more. MetalFX temporal at the same scale costs 5 to 6 ms
-more. Its edges are calmer, but type and faces were softer.
+MacBook Air M2, four Malibu views, uncapped offscreen mean frame time
+on a busy machine. Rebuilding 2560 x 1664 from 1280 x 832 took 1.8 to
+3.5 ms more than drawing 1280 x 720. This includes the taller picture.
+The earlier measurements at native resolution and with temporal upscaling
+used a timer that could count extra draws. Repeat before comparing costs.
 
 ## Limits
 
 The upscaler sharpens what is there, including stair steps on very bright
-edges. More multisampling (4x) adds about 1 ms and helps little with those.
+edges. More multisampling (4x) added 1.1 to 3.6 ms at full quality and helps little with those.
 
 `tests/anka_display.gd` checks the plans headless, and a real window when
 there is a display.
