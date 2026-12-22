@@ -101,6 +101,8 @@ func _initialize() -> void:
 			check(c.b == 1.0, "An eyeball vertex is not marked")
 		check(open > 0.98, "A ball in the open is shaded: %.3f" % open)
 		check(absf(bend - 50.0) < 4.0, "Curvature of a 20 mm ball: %.1f per metre" % bend)
+		sphere[Mesh.ARRAY_TEX_UV].fill(Vector2.ZERO)
+		check(Bake.iris(sphere, colors, frame.ahead, unit) == Vector4.ZERO, "Zero UV scale sent to the cornea")
 		# Inside a closed shell there is no sky, and nothing curves outward.
 		var shell := ball(0.1, Vector3.ZERO, frame, true)
 		var closed := Body.new()
@@ -130,6 +132,10 @@ func _initialize() -> void:
 		var panel := []
 		for i in 30: panel.append([lerpf(1.3, 0.8, i / 29.0) * tall, 0.16 * tall])
 		var middle: Vector3 = frame.up * 1.05 * tall * unit
+		var even := Drape.new(trunk, frame.up, frame.ahead, unit)
+		even.panel(panel.slice(0, 2), middle, 20, 0.006, 1.03 * tall)
+		for p in even._at:
+			check(p.dot(frame.up) > 1.2 * tall * unit, "An even panel has a vertex at the origin")
 		drape.panel(panel, middle, 21, 0.006, 1.03 * tall)
 		var cut := drape._at.size()
 		drape.belt(middle, 1.03 * tall, 0.03, 0.008)
@@ -176,11 +182,15 @@ func _initialize() -> void:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ball(0.02, Vector3.ZERO, FRAMES[0]))
 	var count: int = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size()
-	var bytes := PackedByteArray()
-	bytes.resize(count * 4)
-	bytes.fill(128)
-	var shaded := Person.shaded(mesh, {"count": count, "colors": bytes})
+	var baked := Person.bake({"ball": {"mesh": mesh, "solid": true}}, NAMES, FRAMES[0], [], [])
+	var part: Dictionary = baked.parts.ball
+	var shaded := Person.shaded(mesh, part)
 	check(shaded != mesh and shaded.surface_get_arrays(0)[Mesh.ARRAY_COLOR].size() == count, "Baked colours are not applied")
+	var other := ArrayMesh.new()
+	other.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ball(0.03, Vector3.ZERO, FRAMES[0]))
+	check(Person.shaded(other, part) == other, "Different shape with same vertex count accepted")
+	part.colors = part.colors.slice(0, -1)
+	check(Person.shaded(mesh, part) == mesh, "Short colour array accepted")
 	var card := Person.material(true, {"albedo": GradientTexture2D.new()})
 	check(card.next_pass != null and card.shader != card.next_pass.shader, "Hair cards have no soft edge")
 	check(Person.material(false, {}).next_pass == null, "Skin has a second pass")

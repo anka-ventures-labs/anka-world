@@ -92,3 +92,10 @@ in two frames of reference and on seven characters in Wanderlust.
 The red edge of shadows and the weight given back to distant hair are kept
 mild, judged on lashes and eye sockets at portrait distance. Characters
 loaded at runtime need generated tangents. See the module notes.
+
+Review fixes for people, 23 December 2026. Rebuild character bakes for
+version 2. A surface fingerprint and array lengths catch mismatched bakes
+before shading. Even-width panels now straddle the centre. A flat or absent
+skin sample no longer corrupts recoloured maps. Degenerate iris UVs and
+directly opposed view and light vectors avoid undefined shader arithmetic.
+Regression cases cover the bake, panel, iris and tint failures.

@@ -161,7 +161,9 @@ float anka_gauss(float b, float x) {
 }
 
 void light() {
-	vec3 h = normalize(LIGHT + VIEW);
+	// Backlighting can put the view exactly opposite the light.
+	vec3 h = LIGHT + VIEW;
+	h *= inversesqrt(max(dot(h, h), 1e-12));
 	float vh = clamp(dot(VIEW, h), 0.0, 1.0);
 	float nv = max(dot(NORMAL, VIEW), 1e-3);
 	float nl = dot(NORMAL, LIGHT);
@@ -194,8 +196,8 @@ void light() {
 		float sv = clamp(dot(t, VIEW), -1.0, 1.0);
 		float cl = sqrt(1.0 - sl * sl);
 		float cv = sqrt(1.0 - sv * sv);
-		float cd = cos(0.5 * abs(asin(sv) - asin(sl)));
-		float cos_phi = dot(LIGHT - sl * t, VIEW - sv * t) / max(cl * cv, 1e-3);
+		float cd = max(cos(0.5 * abs(asin(sv) - asin(sl))), 1e-4);
+		float cos_phi = clamp(dot(LIGHT - sl * t, VIEW - sv * t) / max(cl * cv, 1e-3), -1.0, 1.0);
 		float half_phi = sqrt(clamp(0.5 + 0.5 * cos_phi, 0.0, 1.0));
 		float vl = dot(VIEW, LIGHT);
 		vec3 pigment = clamp(ALBEDO, vec3(0.004), vec3(0.95));

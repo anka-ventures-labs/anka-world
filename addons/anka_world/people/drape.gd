@@ -104,8 +104,10 @@ func _walk(middle: Vector3, radii: PackedFloat32Array, angles: PackedFloat32Arra
 		var i := 90
 		var here: Vector3 = place.call(i)
 		var run := 0.0
-		for step in range((wide - 1) / 2 + 1):
-			var want := half * metre * step / ((wide - 1) / 2.0)
+		# Even widths straddle the centre, odd widths share a centre vertex.
+		for step in range((wide + 1) / 2):
+			var offset := step + (0.5 if wide % 2 == 0 else 0.0)
+			var want := half * metre * offset / ((wide - 1) / 2.0)
 			while run < want and i + way >= 0 and i + way < angles.size():
 				var next: Vector3 = place.call(i + way)
 				var length := here.distance_to(next)
@@ -117,7 +119,7 @@ func _walk(middle: Vector3, radii: PackedFloat32Array, angles: PackedFloat32Arra
 					run += length
 					i += way
 			# Angles grow toward the character's own left, which is -side.
-			out[(wide - 1) / 2 - way * step] = here
+			out[roundi((wide - 1) * 0.5 - way * offset)] = here
 	return out
 
 

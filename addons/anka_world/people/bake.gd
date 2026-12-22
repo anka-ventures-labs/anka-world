@@ -115,7 +115,8 @@ static func iris(arrays: Array, colors: PackedColorArray, ahead: Vector3, metre:
 		if colors[v].b > 0.5 and uv[v].distance_to(uv[front]) < 0.04 and at[v].distance_to(at[front]) < 0.009 * metre:
 			run += uv[v].distance_to(uv[front])
 			span += at[v].distance_to(at[front]) / metre
-	var out := Vector4(uv[front].x, uv[front].y, run / maxf(span, 1e-6), radius)
+	if run <= 0.0 or span <= 1e-6: return Vector4.ZERO
+	var out := Vector4(uv[front].x, uv[front].y, run / span, radius)
 	for v in at.size():
 		if uv[v].distance_to(uv[front]) > out.z * 0.04: colors[v].b = 0.0
 	return out

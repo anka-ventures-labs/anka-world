@@ -33,6 +33,15 @@ spec = {"atlases": [
     {"name": "card", "color": "card.png", "cutout": True, "size": {"color": 512, "flow": 256}}]}
 (work / "spec.json").write_text(json.dumps(spec))
 tool = Path(__file__).parent.parent / "tools" / "person_maps.py"
+# A flat colour or an atlas without skin must not turn the image black.
+sys.path.insert(0, str(tool.parent))
+sys.dont_write_bytecode = True
+from person_maps import retone
+for tone in [(200., 135., 90.), (25., 42., 160.)]:
+    flat = np.full((64, 64, 3), tone)
+    retone(flat, flat.copy(), flat.copy(), {"area": [0, 0, .5, .5], "keep": []})
+    assert np.allclose(flat, tone), "Flat tint corrupted the atlas"
+
 for out in ("a", "b"):
     subprocess.run([sys.executable, str(tool), str(work / "spec.json"), str(work), str(work / out)], check=True, stdout=subprocess.DEVNULL)
 for made in (work / "a").iterdir():

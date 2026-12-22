@@ -60,10 +60,10 @@ static func bake(parts: Dictionary, names: Array, frame: Dictionary, eyes: Array
 	for id in parts:
 		if parts[id].solid: shape.add(parts[id].mesh.surface_get_arrays(0), names)
 	shape.finish()
-	var out := {"version": 1, "parts": {}, "iris": Vector4.ZERO}
+	var out := {"version": 2, "parts": {}, "iris": Vector4.ZERO}
 	for id in parts:
 		var arrays: Array = parts[id].mesh.surface_get_arrays(0)
-		var part := {}
+		var part := {"surface": _signature(arrays)}
 		if not parts[id].solid:
 			part.normals = Bake.scalp(shape, arrays, frame.metre)
 			arrays[Mesh.ARRAY_NORMAL] = part.normals
@@ -89,12 +89,23 @@ static func bake(parts: Dictionary, names: Array, frame: Dictionary, eyes: Array
 	return out
 
 
-## The mesh again with its baked colours, or the mesh itself with a warning
-## when the bake was made for another version of it.
+# A vertex count alone cannot distinguish a re-export with the same
+# topology but different vertex order, shape, UVs or skin weights.
+static func _signature(arrays: Array) -> int:
+	return hash([arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_TEX_UV],
+		arrays[Mesh.ARRAY_INDEX], arrays[Mesh.ARRAY_BONES], arrays[Mesh.ARRAY_WEIGHTS]])
+
+
+## The original mesh signals rejection. Callers must keep its original
+## material too: the shader interprets unbaked vertex colours as shade.
 static func shaded(mesh: ArrayMesh, part: Dictionary) -> ArrayMesh:
 	var arrays := mesh.surface_get_arrays(0)
-	if arrays[Mesh.ARRAY_VERTEX].size() != part.count:
-		push_warning("Bake this character again: %d vertices, %d colours" % [arrays[Mesh.ARRAY_VERTEX].size(), part.count])
+	var count: int = arrays[Mesh.ARRAY_VERTEX].size()
+	if mesh.get_surface_count() != 1 or mesh.get_blend_shape_count() != 0 \
+			or part.get("surface") != _signature(arrays) or part.get("count") != count \
+			or not part.get("colors") is PackedByteArray or part.colors.size() != count * 4 \
+			or (part.has("normals") and (not part.normals is PackedVector3Array or part.normals.size() != count)):
+		push_warning("Cannot apply character shade to this mesh. Check the source and bake again.")
 		return mesh
 	var colors := PackedColorArray()
 	var bytes: PackedByteArray = part.colors

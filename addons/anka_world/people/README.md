@@ -45,12 +45,19 @@ lean about 90 degrees the wrong way, with no warning.
 
 Four textures, one draw per part, one more for card edges and one for a
 garment. On an M2 at 1280 x 720, 1.1 ms over standard materials with one
-person filling the view, 0.4 ms with a few on a pier, nothing measurable on
+person filling the view, 0.5 ms with a few on a pier, nothing measurable on
 a street. The low tier should keep standard materials and need not load the
-bake. A bake made for another mesh is refused with a warning.
+bake. Version 2 records a surface fingerprint for each part. Rebuild older
+bakes. If `shaded` returns its input mesh, keep the original materials for the
+whole actor and skip its garment. Where only some actors with the same
+bake wear the garment, set the others’ body material `tuck` to zero.
 
 ## Limits
 
+- Supply one indexed triangle surface per part with normals, UVs, four or
+  eight weights, and a common skin bind order. Split multi-surface meshes
+  first. Blend shapes are unsupported. Regenerate after changing bind names,
+  frames or cuts, which are separate from the mesh fingerprint.
 - Shade is baked at rest. It does not change as an arm covers the chest.
 - Garments follow the bones. They do not swing.
 - The wrap past the edge of the light is lost where the shadow map already

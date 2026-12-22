@@ -146,11 +146,15 @@ def retone(color, base, tint, spec):
     skin = skin_share(base, {})
     area, keep = inside([spec["area"]], n), inside(spec["keep"], n)
     learn = (skin > 0.9) & (area < 0.5)
+    if not learn.any():
+        return
     here = (skin * area * (1 - keep))[..., None]
     out = np.empty_like(color[..., :3])
     for c in range(3):
         x, y = np.log(base[..., c][learn] + 1), np.log(tint[..., c][learn] + 1)
-        slope = ((x - x.mean()) * (y - y.mean())).mean() / x.var()
+        # A flat source can establish a tint shift but no contrast change.
+        variance = x.var()
+        slope = ((x - x.mean()) * (y - y.mean())).mean() / variance if variance > 1e-12 else 1.0
         shift = y.mean() - slope * x.mean()
         out[..., c] = np.exp(np.log(color[..., c] + 1) * slope + shift) - 1
     color[..., :3] += (out - color[..., :3]) * here
