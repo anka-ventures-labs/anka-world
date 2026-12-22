@@ -31,12 +31,13 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Lighting | Solar geometry, atmospheric scattering, sky tables, exposure and ambient response | Regional air, cloud registration, time and weather inputs |
 | Materials and environment | Surface response, canopy occlusion, foliage and ground shading | Local scans, palettes, material assignments, wear and placement |
 | Rooms and canopies | Bounced light, lamps by day and night, and an eye that adapts at the door | One record per building type: boxes of air, lamp positions and levels, surface colours |
+| People | Skin, hair, eyes and cloth shading, maps from a character's own textures, baked shade and garments cut to the body | Licensed characters, a map spec per character, clothing measurements and colours, animation and behaviour |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
 | Vehicles and weather | Chassis response and shelter volumes | Measured vehicle data, road surface and roof geometry |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 
-Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, human motion, vehicle interiors and spatial audio still require consumer work. Extract each proven capability as its own module when it can run independently.
+Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, character motion, vehicle interiors and spatial audio still require consumer work. Extract each proven capability as its own module when it can run independently.
 
 ## 4. Prove equal or better quality
 

@@ -84,6 +84,7 @@ var profile: Dictionary
 var levels: Array[Level] = []
 ## Completed redraws of any level, and of the sun term alone.
 var captures := 0
+var _drawn := preload("drawn.gd").new()
 var resolves := 0
 
 var _world := World3D.new()
@@ -335,7 +336,7 @@ func update(focus: Vector3, sun_direction: Vector3, sun_weight := 1.0) -> void:
 				level.stage = 5
 				_busy = i
 				break
-	if _busy >= 0:
+	if _busy >= 0 and _drawn.next():
 		_step(levels[_busy], _busy, sun_direction)
 
 

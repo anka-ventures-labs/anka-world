@@ -85,3 +85,10 @@ diffraction or measured reverberation are modelled.
 ## Architectural openings
 
 [Architecture](addons/anka_world/architecture/README.md) consumes metric façade records for window and door detailing, glass and plaster finishes, and entrance lighting. No game assets or locations are needed by the synthetic fixture.
+
+## People
+
+[Skin, hair, eyes and garments](addons/anka_world/people/README.md) for
+skinned characters with painted atlases. `tools/person_maps.py` prepares
+their textures and needs numpy and Pillow. The suite skips its test, and
+says so, where they are missing.

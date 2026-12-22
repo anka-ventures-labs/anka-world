@@ -161,6 +161,12 @@ func run():
 	var middle := stage.get_texture().get_image().get_pixel(320, 180).srgb_to_linear()
 	print("sealed %.4f" % middle.r)
 	check(middle.r < 0.002, "Sky leaks into a sealed room")
+	# Undrawn updates queue nothing for the GPU.
+	var idle := shut.bounce.solved
+	for i in 200:
+		shut.update(camera.position, 0.0, Vector3.UP.rotated(Vector3.RIGHT, i * 0.02), Vector3.ONE, Vector3.ONE)
+	check(shut.bounce.solved == idle, "Solved without drawing")
+	await frames(1)
 	# A moving sun must make progress even with a very fine relight step.
 	shut.bounce.profile.sun_step = 0.0001
 	for i in 48:

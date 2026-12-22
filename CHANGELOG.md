@@ -75,3 +75,30 @@ the light due.
 `light_rig.gd` gains `local_level`, `sun_light()` and `sky_light()`; at the
 default level nothing changes. `grounding.gd` now converts blended glass and
 a masked detail layer. The lighting notes require lossless cloud decks.
+
+## Hidden windows · 22 December 2026
+
+The field, cover mask and room solver now wait for drawn frames through
+`environment/drawn.gd`. Before, a window hidden during a redraw came back
+with black ground until the sun moved a step, or for as long as the game was
+paused. The rendered checks update 60 to 200 times without drawing first.
+
+## People · 23 December 2026
+
+Add skin, hair, eye and cloth shading for skinned characters, a tool that
+derives the maps it needs from a character's own textures, a bake of shade
+and curvature, and a cutter for skinned garments. Proven on made-up bodies
+in two frames of reference and on seven characters in Wanderlust.
+The red edge of shadows and the weight given back to distant hair are kept
+mild, judged on lashes and eye sockets at portrait distance. Characters
+loaded at runtime need generated tangents. See the module notes.
+
+Review fixes for people, 23 December 2026. Rebuild character bakes for
+version 2. A surface fingerprint and array lengths catch mismatched bakes
+before shading. Even-width panels now straddle the centre. A flat or absent
+skin sample no longer corrupts recoloured maps. Degenerate iris UVs and
+directly opposed view and light vectors avoid undefined shader arithmetic.
+The weave on a belt is measured round the body instead of assumed.
+Regression cases cover the bake, panel, iris, tint and belt failures.
+
+The character map test now reports the values it read when it fails, before and after the image is written. The map tool refuses numpy older than 2.3 on Python 3.14, where numpy overwrote its own inputs and returned empty skin masks. CI now installs 2.3.5.

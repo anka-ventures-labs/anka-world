@@ -57,6 +57,7 @@ var _atlas := Vector3i.ONE
 var _followers: Array[ShaderMaterial] = []
 var _shown := false
 var _published := false
+var _drawn := preload("drawn.gd").new()
 var _texture := Texture3DRD.new()
 
 var _rd: RenderingDevice
@@ -366,7 +367,9 @@ func update(sun_direction: Vector3, sun: Vector3, sky: Vector3, lamps: Array = [
 		_pass = 0
 	if _stage != IDLE:
 		_hurry = _hurry or hurry or jump
-		_step()
+		# Undrawn frames would pile up work for the first one that is.
+		if _drawn.next():
+			_step()
 
 
 func _changed(before: Dictionary, jump := false) -> bool:
