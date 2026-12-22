@@ -49,4 +49,27 @@ float anka_window_light(vec3 p, vec3 n, out vec3 from) {
 	from = normalize(from + n * 1e-4);
 	return min(sum, 1.0);
 }
+
+// Share of a distant light, such as the sun, that reaches p from direction d
+// through the glass. `soft` is the width of the edge in metres.
+float anka_window_ray(vec3 p, vec3 d, float soft) {
+	float light = 0.0;
+	for (int i = 0; i < anka_windows; i++) {
+		vec3 a = anka_window_corner[i * 4];
+		vec3 b = anka_window_corner[i * 4 + 1];
+		vec3 c = anka_window_corner[i * 4 + 2];
+		vec3 e = anka_window_corner[i * 4 + 3];
+		vec3 n = normalize(cross(c - a, e - b));
+		float slope = dot(n, d);
+		float t = dot(a - p, n) / (abs(slope) < 1e-4 ? 1e-4 : slope);
+		if (t <= 0.0) {
+			continue;
+		}
+		vec3 q = p + d * t;
+		float edge = min(min(dot(cross(n, normalize(b - a)), q - a), dot(cross(n, normalize(c - b)), q - b)),
+				min(dot(cross(n, normalize(e - c)), q - c), dot(cross(n, normalize(a - e)), q - e)));
+		light = max(light, smoothstep(-soft, soft, edge) * anka_window_pass[i]);
+	}
+	return light;
+}
 #endif

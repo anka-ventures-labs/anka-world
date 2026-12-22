@@ -7,6 +7,7 @@ const BODY := "res://addons/anka_world/people/person.gdshaderinc"
 const Bake := preload("res://addons/anka_world/people/bake.gd")
 const Body := preload("res://addons/anka_world/people/body.gd")
 const Drape := preload("res://addons/anka_world/people/drape.gd")
+const Refine := preload("res://addons/anka_world/people/refine.gd")
 
 static var _shaders := {}
 
@@ -55,15 +56,21 @@ static func bone_names(skin: Skin, rig: Skeleton3D) -> Array:
 ## Bake a whole character. parts maps a name to {mesh, solid}: solid parts
 ## shade the others, hair cards do not. frame gives up, ahead and metre in
 ## mesh space. cut, if given, is called with a Drape to lay clothes on `on`.
+## A part may ask to be rounded where it is seen close up, with
+## close: {region: [bone words], levels}.
 static func bake(parts: Dictionary, names: Array, frame: Dictionary, eyes: Array, limbs: Array, on := "", cut := Callable()) -> Dictionary:
 	var shape := Body.new()
+	var drawn := {}
 	for id in parts:
-		if parts[id].solid: shape.add(parts[id].mesh.surface_get_arrays(0), names)
+		drawn[id] = parts[id].mesh.surface_get_arrays(0)
+		if parts[id].has("close"): drawn[id] = Refine.surface(drawn[id], names, parts[id].close.region, parts[id].close.levels)
+		if parts[id].solid: shape.add(drawn[id], names)
 	shape.finish()
 	var out := {"version": 2, "parts": {}, "iris": Vector4.ZERO}
 	for id in parts:
-		var arrays: Array = parts[id].mesh.surface_get_arrays(0)
-		var part := {"surface": _signature(arrays)}
+		var arrays: Array = drawn[id]
+		var part := {"surface": _signature(parts[id].mesh.surface_get_arrays(0))}
+		if parts[id].has("close"): part.arrays = arrays.duplicate()
 		if not parts[id].solid:
 			part.normals = Bake.scalp(shape, arrays, frame.metre)
 			arrays[Mesh.ARRAY_NORMAL] = part.normals
@@ -75,12 +82,12 @@ static func bake(parts: Dictionary, names: Array, frame: Dictionary, eyes: Array
 		out.parts[id] = part
 	if cut.is_valid():
 		var trunk := Body.new()
-		trunk.add(parts[on].mesh.surface_get_arrays(0), names, limbs)
+		trunk.add(drawn[on], names, limbs)
 		trunk.finish()
 		var drape := Drape.new(trunk, frame.up, frame.ahead, frame.metre)
 		cut.call(drape)
 		out.garment = drape.arrays()
-		Drape.cover(out.garment, parts[on].mesh.surface_get_arrays(0), out.parts[on].colors, 0.03 * frame.metre)
+		Drape.cover(out.garment, drawn[on], out.parts[on].colors, 0.03 * frame.metre)
 	for id in out.parts:
 		var bytes := PackedByteArray()
 		for c in out.parts[id].colors:
@@ -100,9 +107,12 @@ static func _signature(arrays: Array) -> int:
 ## material too: the shader interprets unbaked vertex colours as shade.
 static func shaded(mesh: ArrayMesh, part: Dictionary) -> ArrayMesh:
 	var arrays := mesh.surface_get_arrays(0)
+	var known: bool = part.get("surface") == _signature(arrays)
+	if known and part.get("arrays") is Array and part.arrays.size() == Mesh.ARRAY_MAX and part.arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array:
+		arrays = part.arrays.duplicate()
 	var count: int = arrays[Mesh.ARRAY_VERTEX].size()
 	if mesh.get_surface_count() != 1 or mesh.get_blend_shape_count() != 0 \
-			or part.get("surface") != _signature(arrays) or part.get("count") != count \
+			or not known or part.get("count") != count \
 			or not part.get("colors") is PackedByteArray or part.colors.size() != count * 4 \
 			or (part.has("normals") and (not part.normals is PackedVector3Array or part.normals.size() != count)):
 		push_warning("Cannot apply character shade to this mesh. Check the source and bake again.")

@@ -26,10 +26,21 @@ const DEFAULTS := {
 	"ozone": Vector3(0.00065, 0.001881, 0.000085),
 	"ozone_center": 25.0,
 	"ozone_width": 15.0,
+	# Fine droplets some 20 km up: vertical optical depth, height and half
+	# thickness in km. Quiet years have 0.005, years after a large eruption
+	# 0.1 or more. They catch the reddened sun after it has set, which over
+	# blue twilight reads as violet. Left out of transmittance().
+	"stratosphere_depth": 0.0,
+	"stratosphere_height": 20.0,
+	"stratosphere_width": 5.0,
 	"multiple_scattering": 0.25,
 	# Second-order light comes from air this many km higher, which stays
 	# sunlit and less reddened after the ground has lost the sun.
 	"multiple_height": 14.0,
+	# A small share comes from far higher, and is what keeps the low sky
+	# from going black in twilight, when nothing below 20 km sees the sun.
+	"multiple_far_height": 36.0,
+	"multiple_far": 0.03,
 	"eye_altitude": 0.01,
 }
 
@@ -44,8 +55,13 @@ var mie_anisotropy: float
 var ozone: Vector3
 var ozone_center: float
 var ozone_width: float
+var stratosphere_scatter: float
+var stratosphere_height: float
+var stratosphere_width: float
 var multiple_scattering: float
 var multiple_height: float
+var multiple_far_height: float
+var multiple_far: float
 var multiple_tint: Vector3
 var eye_altitude: float
 ## Shallow aerosol layer: extinction per km at the ground, scale height in
@@ -66,8 +82,13 @@ func _init(profile: Dictionary = {}) -> void:
 	ozone = p.ozone
 	ozone_center = p.ozone_center
 	ozone_width = p.ozone_width
+	stratosphere_height = p.stratosphere_height
+	stratosphere_width = p.stratosphere_width
+	stratosphere_scatter = p.stratosphere_depth / p.stratosphere_width
 	multiple_scattering = p.multiple_scattering
 	multiple_height = p.multiple_height
+	multiple_far_height = p.multiple_far_height
+	multiple_far = p.multiple_far
 	multiple_tint = rayleigh / rayleigh.dot(LUMA)
 	eye_altitude = p.eye_altitude
 
@@ -145,6 +166,7 @@ func radiance(view: Vector3, light: Vector3) -> Vector3:
 	var phase_r := 0.0596831 * (1.0 + cosine * cosine)
 	var phase_m := 0.0795775 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * cosine, 1.5)
 	var phase_h := 0.0795775 * 0.36 / pow(1.64 - 1.6 * cosine, 1.5)
+	var phase_s := 0.0795775 * 0.51 / pow(1.49 - 1.4 * cosine, 1.5)
 	var optical := Vector3.ZERO
 	var sum := Vector3.ZERO
 	var previous := 0.0
@@ -164,14 +186,16 @@ func radiance(view: Vector3, light: Vector3) -> Vector3:
 		var dust := exp(-h / mie_height)
 		var mist := haze.x * exp(-h / haze.y)
 		var gas := maxf(0.0, 1.0 - absf(h - ozone_center) / ozone_width)
-		var extinction := rayleigh * air + Vector3.ONE * (mie_extinction * dust + mist) + ozone * gas
+		var droplets := stratosphere_scatter * maxf(0.0, 1.0 - absf(h - stratosphere_height) / stratosphere_width)
+		var extinction := rayleigh * air + Vector3.ONE * (mie_extinction * dust + mist + droplets) + ozone * gas
 		var through := _exp3(-(optical + extinction * dt * 0.5))
 		var lit := transmittance(h, mu_light)
 		var single := rayleigh * air * phase_r \
-				+ Vector3.ONE * (mie_scatter * dust * phase_m + mist * haze.z * phase_h)
+				+ Vector3.ONE * (mie_scatter * dust * phase_m + mist * haze.z * phase_h + droplets * phase_s)
 		var diffuse := (rayleigh * air + Vector3.ONE * (mie_scatter * dust + mist * haze.z)) \
 				* (0.0795775 * multiple_scattering)
-		var bounced := transmittance(h + multiple_height, mu_light) * multiple_tint
+		var bounced := (transmittance(h + multiple_height, mu_light) * (1.0 - multiple_far)
+				+ transmittance(h + multiple_far_height, mu_light) * multiple_far) * multiple_tint
 		sum += through * (lit * single + bounced * diffuse) * dt
 		optical += extinction * dt
 	return sum * PI
