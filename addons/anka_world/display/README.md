@@ -15,6 +15,9 @@ const Panel_ = preload("res://addons/anka_world/display/panel.gd")
 Panel_.fit(get_window(), Vector2i(1280, 720)) # window size in points
 ```
 
+A Mac export needs `application/high_res=true` in its preset as well. Either
+setting alone leaves the app stretched, and a run from the editor hides it.
+
 Use `canvas_items` stretch so the interface keeps its size. Godot biases
 texture detail for the upscaler by itself. A viewport of your own, such as a
 mirror, keeps its own settings.
