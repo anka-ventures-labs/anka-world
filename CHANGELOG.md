@@ -82,3 +82,11 @@ The field, cover mask and room solver now wait for drawn frames through
 `environment/drawn.gd`. Before, a window hidden during a redraw came back
 with black ground until the sun moved a step, or for as long as the game was
 paused. The rendered checks update 60 to 200 times without drawing first.
+
+## People · 23 December 2026
+
+Add skin, hair, eye and cloth shading for skinned characters, a tool that
+derives the maps it needs from a character's own textures, a bake of shade
+and curvature, and a cutter for skinned garments. Proven on made-up bodies
+in two frames of reference and on seven characters in Wanderlust.
+Characters loaded at runtime need generated tangents. See the module notes.

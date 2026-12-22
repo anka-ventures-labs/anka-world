@@ -1,0 +1,230 @@
+// A person: skin, hair, eyes and painted cloth from one atlas, told apart by
+// the maps tools/person_maps.py makes and the colours bake.gd leaves on the
+// vertices. person.gd picks the variant and binds everything.
+// Variants: ANKA_HAIR_CARD (cut out by alpha), ANKA_HAIR_FRINGE (the soft
+// edge of the same cards, blended over the cut).
+//
+// Skin   Light spreads sideways under the surface, further for red than for
+//        blue. Seen on a curved face this wraps it round the terminator by
+//        about free path over radius, so the bake supplies the curvature.
+//        Free paths from Jensen et al. 2001, table 2, skin1: 3.67, 1.37 and
+//        0.68 mm. Energy is kept: the wrapped cosine is divided by (1+w)^2.
+//        Two gloss lobes stand for the oil film and the skin under it.
+// Hair   The fibre lobes of Marschner et al. 2003 in Karis's 2016 real-time
+//        fit: a white highlight, a coloured one behind it, and light
+//        passing through from behind.
+// Eye    The cornea stands proud of the eyeball, so its highlight is sharper
+//        and moves differently from a ball's.
+#include "res://addons/anka_world/environment/field.gdshaderinc"
+#include "res://addons/anka_world/environment/bounce.gdshaderinc"
+
+uniform sampler2D texture_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+uniform sampler2D texture_normal : hint_roughness_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D texture_surface : filter_linear_mipmap, repeat_enable, hint_default_black;
+uniform sampler2D texture_flow : filter_linear_mipmap, repeat_enable, hint_default_black;
+uniform bool has_normal = false;
+uniform float normal_scale = 1.0;
+// Iris centre on the atlas, atlas per metre of eye, iris radius in metres.
+uniform vec4 iris = vec4(0.0, 0.0, 1.0, 0.0);
+uniform float cut = 0.4;
+// How far clothing tucks in under a garment laid over it, metres.
+uniform float tuck = 0.008;
+
+const vec3 FREE_PATH = vec3(0.00367, 0.00137, 0.00068);
+const float SHARPEST = 200.0;
+
+varying vec3 anka_place;
+varying vec4 anka_part;    // skin, hair, eye, cloth
+varying vec3 anka_smooth;  // the surface without its fine relief
+varying vec3 anka_strand;  // hair direction, view space
+varying vec3 anka_wrap;    // how far light spreads round the curve, by colour
+varying vec3 anka_misc;    // open share of the sky, how sure the strands are,
+                           // and how this strand differs from its neighbours
+
+void vertex() {
+	VERTEX -= NORMAL * COLOR.a * tuck;
+	anka_place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec4 base = texture(texture_albedo, UV);
+	vec4 surface = texture(texture_surface, UV);
+#if defined(ANKA_HAIR_CARD) || defined(ANKA_HAIR_FRINGE)
+	// A card is lit as the scalp under it, whichever side of it shows. The
+	// engine has turned the normal round on the back.
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;
+#endif
+	vec3 smooth_normal = normalize(NORMAL);
+	float gloss = surface.r;
+	float eye = smoothstep(0.4, 0.6, COLOR.b);
+#if defined(ANKA_HAIR_CARD) || defined(ANKA_HAIR_FRINGE)
+	float skin = 0.0;
+	float hair = 1.0;
+	// Averaging thins strands with distance. Give back what the mips take.
+	float a = clamp(base.a * (1.0 + 0.25 * max(textureQueryLod(texture_albedo, UV).x, 0.0)), 0.0, 1.0);
+#ifdef ANKA_HAIR_CARD
+	ALPHA = a;
+	ALPHA_SCISSOR_THRESHOLD = cut;
+#else
+	// Painted alpha is seldom quite zero between strands.
+	if (a >= cut || a < 0.1) {
+		discard;
+	}
+	ALPHA = smoothstep(0.1, cut, a);
+#endif
+#else
+	float skin = surface.g * (1.0 - eye);
+	float hair = surface.b * (1.0 - eye);
+#endif
+	float cloth = clamp(1.0 - skin - hair - eye, 0.0, 1.0);
+	ALBEDO = base.rgb;
+
+#if !defined(ANKA_HAIR_CARD) && !defined(ANKA_HAIR_FRINGE)
+	if (has_normal && eye < 0.5) {
+		vec3 n = texture(texture_normal, UV).rgb * 2.0 - 1.0;
+		n.xy *= normal_scale;
+		n.z = sqrt(max(1.0 - dot(n.xy, n.xy), 0.0));
+		NORMAL = normalize(TANGENT * n.x + BINORMAL * n.y + smooth_normal * n.z);
+	}
+#endif
+	if (eye >= 0.5 && iris.w > 0.0) {
+		// Metres across the front of the eye, from the middle of the iris.
+		vec2 off = (UV - iris.xy) / iris.z;
+		float r = length(off);
+		// The cornea is a cap of 7.8 mm on a ball of 12 mm.
+		float cap = 1.0 - smoothstep(iris.w * 0.85, iris.w * 1.2, r);
+		vec2 lean = off * (1.0 / 0.0078 - 1.0 / 0.012) * cap;
+		// The atlas runs down and the binormal runs up.
+		NORMAL = normalize(smooth_normal + TANGENT * lean.x - BINORMAL * lean.y);
+		// The white of an eye is wet tissue in the shade of its own lids.
+		ALBEDO *= mix(vec3(0.72, 0.68, 0.66), vec3(1.0), 1.0 - smoothstep(iris.w * 0.9, iris.w * 1.1, r));
+	}
+
+	vec2 turn = texture(texture_flow, UV).rg * 2.0 - 1.0;
+	// Half of the double angle. The sign of a strand does not matter.
+	vec2 along = normalize(vec2(1.0 + turn.x + 1e-4, turn.y));
+	along = turn.x < -0.98 ? vec2(0.0, 1.0) : along;
+	anka_strand = normalize(TANGENT * along.x - BINORMAL * along.y + 1e-5);
+	const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+	float strand = dot(base.rgb, luma);
+	float lock = dot(textureLod(texture_albedo, UV, textureQueryLod(texture_albedo, UV).x + 3.5).rgb, luma);
+	strand = clamp((sqrt(strand) - sqrt(lock)) / max(sqrt(lock), 0.05), -1.0, 1.0);
+	anka_misc = vec3(COLOR.r, texture(texture_flow, UV).b, strand);
+	anka_smooth = smooth_normal;
+	anka_part = vec4(skin, hair, eye, cloth);
+	float curve = COLOR.g * SHARPEST;
+	anka_wrap = clamp(FREE_PATH * max(curve, 12.0), vec3(0.0), vec3(0.55));
+
+	// Light and shadow are judged a little off the skin. Seen from the skin
+	// itself, the flat facets of the mesh shade one another in dots along
+	// the edge of the light.
+	LIGHT_VERTEX = VERTEX + smooth_normal * 0.012;
+
+	METALLIC = 0.0;
+	// Reflectance at normal incidence: skin 0.028, tears 0.025. Hair and cloth
+	// reflect the sky less than a smooth surface would, because fibres hide
+	// one another. Lamps and the sun use the fibre's own 0.046 in light().
+	SPECULAR = 0.418 * skin + 0.2 * hair + 0.395 * eye + 0.3 * cloth;
+	ROUGHNESS = mix(0.62, 0.36, smoothstep(0.02, 0.4, gloss)) * skin + 0.6 * hair + 0.07 * eye + mix(0.9, 0.42, smoothstep(0.08, 0.6, gloss)) * cloth;
+
+	vec3 out_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	vec2 light = anka_field_surface(anka_place, out_normal);
+	vec2 cover = anka_field_occlusion(light.x, light.y);
+	AnkaBounce near = anka_bounce_at(anka_place, out_normal);
+	IRRADIANCE = vec4(anka_bounce_light(near, out_normal), near.weight);
+	RADIANCE = vec4(anka_bounce_light(near, reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, out_normal)), near.weight);
+	// The place shades the sky, then the body shades itself.
+	float open = mix(cover.x, 1.0, near.weight);
+	float direct = mix(1.0 - cover.y * (1.0 - cover.x), 1.0, near.weight);
+	float self = mix(0.2, 1.0, COLOR.r);
+	direct *= mix(1.0, self, 0.3 + 0.4 * eye);
+	AO = open * self;
+	AO_LIGHT_AFFECT = clamp((1.0 - direct) / max(1.0 - AO, 1e-3), 0.0, 1.0);
+}
+
+float anka_ggx(float nh, float nv, float nl, float rough) {
+	float a = rough * rough;
+	float a2 = a * a;
+	float d = (nh * a2 - nh) * nh + 1.0;
+	float v = 0.5 / max(mix(2.0 * nl * nv, nl + nv, a), 1e-4);
+	return a2 / (PI * d * d) * v;
+}
+
+float anka_schlick(float f0, float c) {
+	float m = clamp(1.0 - c, 0.0, 1.0);
+	float m2 = m * m;
+	return f0 + (1.0 - f0) * m2 * m2 * m;
+}
+
+float anka_gauss(float b, float x) {
+	return exp(-0.5 * x * x / (b * b)) / (sqrt(TAU) * b);
+}
+
+void light() {
+	vec3 h = normalize(LIGHT + VIEW);
+	float vh = clamp(dot(VIEW, h), 0.0, 1.0);
+	float nv = max(dot(NORMAL, VIEW), 1e-3);
+	float nl = dot(NORMAL, LIGHT);
+	float soft_nl = dot(anka_smooth, LIGHT);
+	vec3 energy = LIGHT_COLOR * ATTENUATION;
+	vec3 diffuse = vec3(0.0);
+	vec3 shine = vec3(0.0);
+
+	if (anka_part.x > 0.01) {
+		// Relief blurs under the surface too, most of all in red.
+		vec3 c = mix(vec3(nl), vec3(soft_nl), vec3(0.65, 0.35, 0.15));
+		vec3 w = anka_wrap;
+		vec3 lit = max((c + w) / ((1.0 + w) * (1.0 + w)), 0.0);
+		// The edge of a shadow on skin is red for the same reason.
+		vec3 shade = pow(vec3(clamp(ATTENUATION, 0.0, 1.0)), vec3(0.78, 1.0, 1.06));
+		if (LIGHT_IS_DIRECTIONAL) {
+			diffuse += anka_part.x * lit * shade * LIGHT_COLOR / PI;
+		} else {
+			diffuse += anka_part.x * lit * energy / PI;
+		}
+		float c0 = max(nl, 0.0);
+		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
+		float film = anka_ggx(nh, nv, c0, ROUGHNESS * 0.72);
+		float under = anka_ggx(nh, nv, c0, min(ROUGHNESS * 1.25, 1.0));
+		shine += anka_part.x * mix(under, film, 0.35) * anka_schlick(0.028, vh) * c0 * energy;
+	}
+	if (anka_part.y > 0.01) {
+		vec3 t = anka_strand;
+		float sl = clamp(dot(t, LIGHT), -1.0, 1.0);
+		float sv = clamp(dot(t, VIEW), -1.0, 1.0);
+		float cl = sqrt(1.0 - sl * sl);
+		float cv = sqrt(1.0 - sv * sv);
+		float cd = cos(0.5 * abs(asin(sv) - asin(sl)));
+		float cos_phi = dot(LIGHT - sl * t, VIEW - sv * t) / max(cl * cv, 1e-3);
+		float half_phi = sqrt(clamp(0.5 + 0.5 * cos_phi, 0.0, 1.0));
+		float vl = dot(VIEW, LIGHT);
+		vec3 pigment = clamp(ALBEDO, vec3(0.004), vec3(0.95));
+		float b = 0.1;
+		// Neighbouring strands tilt a little differently, which breaks the
+		// highlight into threads.
+		// The first lobe is under its fitted 0.25, since a card is one flat
+		// sheet where real strands scatter it.
+		float tilt = 0.16 * anka_misc.z;
+		float first = anka_gauss(b, sl + sv + 0.07 + tilt) * 0.14 * half_phi * anka_schlick(0.046, sqrt(clamp(0.5 + 0.5 * vl, 0.0, 1.0)));
+		float f = anka_schlick(0.046, cd * 0.5);
+		vec3 second = anka_gauss(b * 2.0, sl + sv - 0.14 + tilt) * exp(17.0 * cos_phi - 16.78) * (1.0 - f) * (1.0 - f) * f * pow(pigment, vec3(0.8 / cd));
+		vec3 through = anka_gauss(b * 0.5 + 0.06, sl + sv - 0.035) * exp(-3.65 * cos_phi - 3.98) * (1.0 - f) * (1.0 - f) * pow(pigment, vec3(0.5 / cd));
+		// A head of hair is not one fibre: the side away from the light sits
+		// behind the rest of it.
+		float body = clamp((soft_nl + 0.35) / 1.35, 0.0, 1.0);
+		float sure = mix(0.35, 1.0, smoothstep(0.15, 0.6, anka_misc.y)) * anka_misc.x * clamp(1.0 + 0.9 * anka_misc.z, 0.15, 2.0);
+		shine += anka_part.y * sure * ((first + second) * body + through * 0.6) * energy;
+		diffuse += anka_part.y * clamp((mix(soft_nl, nl, 0.5) + 0.3) / 1.69, 0.0, 1.0) * mix(1.0, cl, 0.5) * energy / PI;
+	}
+	float rest = anka_part.z + anka_part.w;
+	if (rest > 0.01) {
+		float c0 = max(nl, 0.0);
+		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
+		float lit = mix(c0, max((soft_nl + 0.2) / 1.44, 0.0), anka_part.z);
+		diffuse += rest * lit * energy / PI;
+		float f0 = mix(0.032, 0.025, anka_part.z);
+		shine += rest * anka_ggx(nh, nv, c0, ROUGHNESS) * anka_schlick(f0, vh) * c0 * energy;
+	}
+	DIFFUSE_LIGHT += diffuse;
+	SPECULAR_LIGHT += shine * SPECULAR_AMOUNT;
+}

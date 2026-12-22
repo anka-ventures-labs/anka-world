@@ -82,3 +82,12 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA ROOM OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_people.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^ANKA PEOPLE OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+if python3 -c 'import numpy, PIL' 2>/dev/null; then
+  python3 tests/person_maps.py "$work"
+else
+  echo 'SKIP character maps: numpy and Pillow are not installed'
+fi
