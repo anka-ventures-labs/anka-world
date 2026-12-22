@@ -38,9 +38,20 @@ func _process(_delta):
 
 A region that draws open water, surveyed ridge lines or anything else at the horizon writes its own `sky()` around the include and passes that shader as the second argument of `setup()`. Other materials that include `sky.gdshaderinc` call `rig.bind(material)` once and then read the same sky through `anka_sky()`, `anka_atmosphere()` and `anka_aerial()`.
 
-Cloud decks are any equirectangular image of the upper hemisphere. `set_clouds()` takes fair-weather cloud and `set_overcast()` a full deck. Coverage comes from how white a texel is and shading from its brightness, so one daytime photograph is relit at every hour. Without a deck the sky is cloudless.
+`set_clouds(low, high)` takes two fair-weather decks seen from below, either of which may be null. Each drifts over the viewer with its own wind and height, and cloud forms and dissolves on the way, so the sky is never one picture sliding past. Sunlight reaches each deck through the air at its own height. Low cloud goes grey while high cloud is still lit from under the horizon, which is what makes a violet afterglow.
 
-Store a deck losslessly. Coverage is keyed on low colour saturation, so the chroma blocks of a lossy WebP or JPEG are drawn as square patches of cloud, at any quality setting.
+Make a deck from any HDR sky photograph with `tools/cloud_deck.py`, which flattens the dome and stores cover, shade and core in red, green and blue. Keep it lossless: the chroma blocks of a lossy WebP or JPEG speckle the edges.
+
+`set_overcast()` takes an equirectangular image of a full deck. Without decks the sky is cloudless.
+
+The clouds move on one global shader value, `anka_cloud_clock`. Declare it in `project.godot`, or shaders that load before the rig will not compile:
+
+```ini
+[shader_globals]
+anka_cloud_clock={"type": "float", "value": 0.0}
+```
+
+`glow_meter` lets the exposure heed a sunset as a camera pointed at it would. At 0 the ground alone sets it. At 1 the colour stays and the land goes darker.
 
 ## Units
 

@@ -36,17 +36,24 @@ func deck(seed: int, overcast: bool) -> Texture2D:
 	noise.seed = seed
 	noise.frequency = 0.012
 	noise.fractal_octaves = 5
+	if not overcast:
+		# A deck seen from below: cover, shade and core, repeating both ways.
+		noise.frequency = 0.02
+		var lumps := noise.get_seamless_image(256, 256)
+		var plan := Image.create(256, 256, false, Image.FORMAT_RGB8)
+		for y in 256:
+			for x in 256:
+				var cover := smoothstep(0.5, 0.72, lumps.get_pixel(x, y).r)
+				plan.set_pixel(x, y, Color(cover, 1.0 - 0.6 * cover, cover * cover))
+		plan.generate_mipmaps()
+		return ImageTexture.create_from_image(plan)
 	var image := Image.create(512, 128, false, Image.FORMAT_RGB8)
 	for y in 128:
 		for x in 512:
 			# Sample a cylinder so the picture wraps in azimuth.
 			var turn := TAU * x / 512.0
 			var n := 0.5 + 0.5 * noise.get_noise_3d(cos(turn) * 80.0, y * 1.6, sin(turn) * 80.0)
-			if overcast:
-				image.set_pixel(x, y, Color(0.2, 0.22, 0.25).lerp(Color(0.42, 0.44, 0.47), n))
-			else:
-				var cloud := smoothstep(0.52, 0.7, n)
-				image.set_pixel(x, y, Color(0.2, 0.42, 0.85).lerp(Color(0.6, 0.6, 0.62).lerp(Color.WHITE, n), cloud))
+			image.set_pixel(x, y, Color(0.2, 0.22, 0.25).lerp(Color(0.42, 0.44, 0.47), n))
 	return ImageTexture.create_from_image(image)
 
 
@@ -107,7 +114,7 @@ func run():
 		var rig = Rig.new()
 		root.add_child(rig)
 		rig.setup(region.profile)
-		rig.set_clouds(deck(7, false), Vector3(0.0, 0.0, 0.6366))
+		rig.set_clouds(deck(7, false), deck(19, false))
 		rig.set_overcast(deck(11, true), Vector3(0.0, 0.0, 0.6366), 0.32)
 		rig.sun.shadow_enabled = true
 		rig.sun.directional_shadow_max_distance = 140.0
