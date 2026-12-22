@@ -36,7 +36,7 @@ tool = Path(__file__).parent.parent / "tools" / "person_maps.py"
 # A flat colour or an atlas without skin must not turn the image black.
 sys.path.insert(0, str(tool.parent))
 sys.dont_write_bytecode = True
-from person_maps import retone
+from person_maps import load, retone, skin_share
 for tone in [(200., 135., 90.), (25., 42., 160.)]:
     flat = np.full((64, 64, 3), tone)
     retone(flat, flat.copy(), flat.copy(), {"area": [0, 0, .5, .5], "keep": []})
@@ -48,8 +48,10 @@ for made in (work / "a").iterdir():
     assert made.read_bytes() == (work / "b" / made.name).read_bytes(), f"{made.name} differs between runs"
 surface = np.asarray(Image.open(work / "a/face_surface.webp")).astype(float) / 255
 gloss, skin, hair = (surface[..., i] for i in range(3))
+raw_skin = skin_share(load(work / "face.png", n), spec["atlases"][0]["skin"])
 for i, name in enumerate(("light", "medium", "deep")):
-    assert skin[40:130, i * 170 + 40:i * 170 + 130].mean() > 0.95, f"{name} skin was missed"
+    seen = surface[40:130, i * 170 + 40:i * 170 + 130]
+    assert seen[..., 1].mean() > 0.95, f"{name} skin was missed: mean {seen.mean((0, 1))}, least {seen.min((0, 1))}, raw {raw_skin[40:130, i * 170 + 40:i * 170 + 130].min()}"
 assert skin[200:310].mean() < 0.05, "Cloth counts as skin"
 assert hair[380:480].mean() > 0.95 and hair[:300].mean() < 0.05, "Hair is in the wrong place"
 assert abs(gloss.mean() - 90 / 255) < 0.02, "Gloss changed"
