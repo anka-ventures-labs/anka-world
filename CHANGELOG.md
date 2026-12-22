@@ -102,3 +102,33 @@ The weave on a belt is measured round the body instead of assumed.
 Regression cases cover the bake, panel, iris, tint and belt failures.
 
 The character map test now reports the values it read when it fails, before and after the image is written. The map tool refuses numpy older than 2.3 on Python 3.14, where numpy overwrote its own inputs and returned empty skin masks. CI now installs 2.3.5.
+
+Display, 23 December 2026. `display/panel.gd` fills a dense screen with sharp
+pixels: the window takes the whole panel, 3D stays at one pixel a point and
+MetalFX spatial, or FSR 1, rebuilds the rest. About 2 to 3 ms on a MacBook
+Air M2. Nothing changes on ordinary screens.
+
+## Honest frame times · 23 December 2026
+
+`lab/pace.gd` times an offscreen study viewport by drawing each frame exactly
+once. Forced draws could hide a second frame drawn by the main loop, which
+made a harmless light in Wanderlust's mirrors look like an 8 ms cost. No
+runtime change. Studies that timed `Capture.draw` across the main loop should
+be measured again. Loops of forced draws ending in a readback were sound.
+
+## Sharp picture review · 23 December 2026
+
+Use Godot's fixed maximum backing scale on macOS. A 1x screen beside a
+2x one otherwise opened at half size or rendered four times the 3D pixels
+after a move. Keep repeated fits from adding a second listener, preserve
+ordinary startup settings and avoid zero-sized narrow frames. Physical
+mixed-display moves and Retina hardware still need a check.
+
+Pace now averages the middle pair and uses nearest-rank p95. Existing
+30-frame p95 values are maxima. Means are unchanged. The headless suite
+including character maps passed. On the M2, Forward+ and Compatibility
+kept the 1x window unchanged. Two Metal runs each matched 36 draws to
+36 steps and node ticks for still, mixed and continuous texture churn.
+The forced-only control drew 72 times both runs.
+
+`display/panel.gd` turns on SMAA before the upscaler. Without it a player saw stair steps on every bright edge.

@@ -61,6 +61,13 @@ without presenting a window frame. The render loop stays manual until exit.
 Do not attach it in gameplay. Headless tests cover configuration only.
 A real rendering device and independent pixel checks are still required.
 
+Time frames with `lab/pace.gd`, not with forced draws. With the render loop
+off, Godot 4.7 draws a second whole frame whenever GPU resources wait to be
+freed. In `tests/anka_pace.gd` 36 forced frames drew 72 times. `Pace.measure`
+draws each frame once and returns mean, median, p95 and worst milliseconds.
+Compare means, since views that refresh in turn alternate short and long
+frames. The test needs a graphics device.
+
 ## Environment field
 
 [Environment](addons/anka_world/environment/README.md) computes local sky exposure and canopy shade. The consumer supplies meshes, canopy extents, regional tuning and sun direction. Test material conversion and data registration with tests/run.sh. Use tests/anka_environment_views.gd for separate GPU verification.
@@ -85,6 +92,11 @@ diffraction or measured reverberation are modelled.
 ## Architectural openings
 
 [Architecture](addons/anka_world/architecture/README.md) consumes metric façade records for window and door detailing, glass and plaster finishes, and entrance lighting. No game assets or locations are needed by the synthetic fixture.
+
+## Display
+
+[Sharp pictures on dense panels](addons/anka_world/display/README.md) with a
+lower-resolution 3D pass.
 
 ## People
 
