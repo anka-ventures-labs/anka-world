@@ -1,8 +1,8 @@
 # Atum World · building another world
 
-**Every meaningful improvement should become reusable wherever physically appropriate.** Each project consumes a tested foundation and returns better systems, assets, recipes or tests. Success means another team can reproduce the result from authorized inputs, then change location or era without copying a game.
+**Every meaningful improvement should become reusable wherever physically appropriate.** Each project consumes a tested foundation and returns better systems, assets, recipes or tests. Success means another authorized team can reproduce the result from authorized inputs, then change location or era without copying a game.
 
-This is a production process. The current modules cover parts of it. Generating a finished world from a location and date alone remains a goal.
+This playbook is for studio projects and other consumers authorized by the rights holder. The [license](LICENSE) applies. The current modules cover parts of it. Generating a finished world from a location and date alone remains a goal.
 
 ## 1. Define a small playable route
 
@@ -38,6 +38,8 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, human motion, vehicle interiors and spatial audio still require consumer work. Extract each proven capability as its own module when it can run independently.
 
 ## 4. Prove equal or better quality
+
+Run these checks in each consuming project using its build tools. The foundation does not supply a universal world generator.
 
 1. Regenerate twice from clean inputs. Compare IDs, transforms, asset digests and route accessibility. Move or rotate a site and reorder the input to expose hidden assumptions.
 2. Test the new region and a materially different earlier one. Walk, drive, stop, enter, interact, save and resume. Check foot and wheel contact, camera stability, braking, sound direction and transitions indoors.

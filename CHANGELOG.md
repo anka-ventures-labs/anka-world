@@ -60,3 +60,5 @@ The twilight regression now fails if either response reaches full day or night a
 ## Atum World · 22 December 2026
 
 Renamed the foundation and lab, preserving the addon path, rights and implementation. The world-building playbook describes reusable modules, per-project data, two-context checks and the upstream contribution cycle. Existing checkouts should update origin to https://github.com/anka-ventures-labs/atum-world.git.
+
+The world-building playbook now identifies authorized consumers and assigns regeneration checks to their project tooling. No license or addon changes.
