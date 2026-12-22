@@ -1,0 +1,294 @@
+extends Node3D
+## Sun, sky, ambient light and exposure from one clear-sky model.
+##
+## A region adapter sets sun_direction, cover, haze, sun_access and time,
+## calls update_light() every frame and update_sky() when the sky should be
+## redrawn. Everything a region tunes is in the profile passed to setup().
+## No dependency on a game, its data or its coordinate origin.
+
+const Atmosphere := preload("atmosphere.gd")
+const LUT := Vector2i(96, 48)
+
+const DEFAULTS := {
+	"version": 1,
+	# Overrides for atmosphere.gd DEFAULTS.
+	"atmosphere": {},
+	# DirectionalLight3D energy of a sun with no air in the way.
+	"sun_gain": 3.1,
+	# Exposure follows the light the way an eye or camera does. Zero holds
+	# the picture equally bright at any hour. One never adapts.
+	"adaptation": 0.55,
+	"reference_elevation": 60.0,
+	"gain_range": Vector2(0.85, 600.0),
+	# Darkest metered light, relative to full sun. Sets how far exposure
+	# opens at night.
+	"night_meter": 2.0e-5,
+	# Solar disc radiance relative to a sunlit white surface. The real
+	# ratio is near 46,000 and would defeat any glow filter.
+	"sun_disc": 60.0,
+	"sun_size": 0.00465,
+	"min_shadow_elevation": 0.105,
+	# Extra extinction per km at full haze, with its scale height in km.
+	"haze_extinction": 0.12,
+	"haze_height": 0.35,
+	"moon_direction": Vector3(-0.8457, 0.3725, 0.3826),
+	# Display energy of the moonlit sky and of the moon's disc.
+	"moon_sky": 0.05,
+	"moon_disc": 2.4,
+	"moon_color": Color(0.62, 0.76, 1.0),
+	"night_glow": Color(0.0012, 0.0018, 0.0032),
+	"star_energy": 0.5,
+	"cloud_height": 1800.0,
+	"cloud_amount": 1.0,
+	# Radians per second.
+	"cloud_drift": 0.0005,
+	"overcast_drift": 0.003,
+	# Share of sunlight a full overcast deck passes on.
+	"overcast_transmission": 0.14,
+	# Exposure under full overcast relative to a clear sky at the same hour.
+	"overcast_gain": 1.3,
+	"overcast_tint": Color(0.86, 0.93, 1.0),
+	# Uniform fill standing in for light bounced off the ground.
+	"bounce_day": Color("eeca9e"),
+	"bounce_night": Color("a5b7dc"),
+	"bounce_energy": Vector2(0.14, 0.2),
+	"sky_contribution": Vector2(0.08, 0.86),
+	# How day hands over to night. 1 moves the Environment's two ambient
+	# settings along a linear light meter, as every profile so far has.
+	# 2 blends the sky's share and the fill themselves along the logarithm
+	# of the meter, so the hand-over spans the twilight it is keyed to.
+	# Sun, sky, exposure gain, noon and night are the same either way.
+	"twilight": 1,
+	"tonemap_mode": Environment.TONE_MAPPER_AGX,
+	"tonemap_white": 16.29,
+	"tonemap_contrast": 1.35,
+	"exposure": Vector2(1.22, 1.0),
+}
+
+var profile: Dictionary
+var model: Atmosphere
+var sun := DirectionalLight3D.new()
+var environment := Environment.new()
+var sky_material := ShaderMaterial.new()
+var lut := SubViewport.new()
+var lut_material := ShaderMaterial.new()
+
+## Inputs. World space, Y up.
+var sun_direction := Vector3(0.0, 0.8, 0.6)
+## Overcast from zero to one.
+var cover := 0.0
+## Shallow haze such as a marine layer, zero to one.
+var haze := 0.0
+## Share of the solar disc a region's terrain leaves visible.
+var sun_access := 1.0
+## Seconds, for cloud drift.
+var time := 0.0
+
+## Results of update_light(), for adapters and tests.
+var day := 1.0
+var gain := 1.0
+var direct := Vector3.ONE
+var skylight := Vector3.ZERO
+var sun_energy := 0.0
+## Display radiance under a full cloud deck and of a moonlit white surface.
+var overcast_light := Vector3.ZERO
+var moon_fill := Vector3.ZERO
+var lut_updates := 0
+
+var _followers: Array[ShaderMaterial] = []
+var _static := {}
+var _solved := Vector3(-9.0, -9.0, -9.0)
+var _drawn := Vector3(-9.0, -9.0, -9.0)
+var _cloud_light := Vector3.ONE
+var _reference := 1.0
+
+
+func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
+	profile = DEFAULTS.merged(overrides, true)
+	model = Atmosphere.new(profile.atmosphere)
+	model.haze.y = profile.haze_height
+	var e := deg_to_rad(profile.reference_elevation)
+	var reference := Vector3(0.0, sin(e), cos(e))
+	_reference = Atmosphere.luminance(model.direct(reference.y)) \
+			+ Atmosphere.luminance(model.skylight(reference))
+
+	lut.size = Vector2i(LUT.x * 2, LUT.y)
+	lut.disable_3d = true
+	lut.use_hdr_2d = true
+	lut.transparent_bg = false
+	lut.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(lut)
+	var canvas := ColorRect.new()
+	canvas.size = lut.size
+	lut_material.shader = preload("sky_lut.gdshader")
+	canvas.material = lut_material
+	lut.add_child(canvas)
+	for key in ["planet_radius", "atmosphere_height", "rayleigh", "rayleigh_height",
+			"mie_scatter", "mie_extinction", "mie_height", "mie_anisotropy", "ozone",
+			"ozone_center", "ozone_width", "multiple_scattering", "multiple_height",
+			"multiple_tint", "eye_altitude"]:
+		lut_material.set_shader_parameter(key, model.get(key))
+	lut_material.set_shader_parameter("panel_size", Vector2(LUT))
+
+	sky_material.shader = sky_shader if sky_shader else preload("sky.gdshader")
+	set_static("anka_sky_lut", lut.get_texture())
+	set_static("anka_lut_size", Vector2(LUT))
+	set_static("anka_sun_size", profile.sun_size)
+	set_static("anka_moon_dir", (profile.moon_direction as Vector3).normalized())
+	set_static("anka_scale_height", Vector2(model.rayleigh_height, model.mie_height) * 1000.0)
+	set_static("anka_cloud_height", profile.cloud_height)
+
+	add_child(sun)
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = Sky.new()
+	environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	environment.sky.sky_material = sky_material
+	# Diffuse and specular both sample the sky the player sees.
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = profile.tonemap_mode
+	environment.tonemap_white = profile.tonemap_white
+	environment.tonemap_agx_white = profile.tonemap_white
+	environment.tonemap_agx_contrast = profile.tonemap_contrast
+	# Distant geometry fades into the sky behind it.
+	environment.fog_aerial_perspective = 1.0
+	environment.fog_sky_affect = 0.0
+
+
+## A cloud deck photograph or painting. See sky.gdshaderinc for the frame.
+func set_clouds(map: Texture2D, frame: Vector3, key := Vector4(0.6, 0.82, 0.18, 0.62)) -> void:
+	set_static("anka_cloud_map", map)
+	set_static("anka_cloud_frame", frame)
+	set_static("anka_cloud_key", key)
+
+
+func set_overcast(map: Texture2D, frame: Vector3, mean := 0.3) -> void:
+	set_static("anka_overcast_map", map)
+	set_static("anka_overcast_frame", frame)
+	set_static("anka_overcast_mean", mean)
+
+
+## Set a uniform that does not change with the weather on the sky and on
+## every bound material.
+func set_static(parameter: String, value: Variant) -> void:
+	_static[parameter] = value
+	sky_material.set_shader_parameter(parameter, value)
+	for material in _followers:
+		material.set_shader_parameter(parameter, value)
+
+
+## Keep another material that includes sky.gdshaderinc in step.
+func bind(material: ShaderMaterial) -> void:
+	_followers.append(material)
+	for parameter in _static:
+		material.set_shader_parameter(parameter, _static[parameter])
+
+
+func _solve() -> void:
+	var s := sun_direction.y
+	var state := Vector3(s, haze, cover)
+	if absf(s - _solved.x) < 0.0004 and absf(haze - _solved.y) < 0.004 \
+			and absf(cover - _solved.z) < 0.004:
+		return
+	_solved = state
+	model.haze.x = haze * profile.haze_extinction
+	direct = model.direct(s, profile.sun_size)
+	skylight = model.skylight(sun_direction)
+	# Clouds keep the sun a little longer than the ground below them.
+	_cloud_light = model.transmittance(profile.cloud_height * 0.001, clampf(s, -0.02, 1.0)) \
+			* smoothstep(-0.035, 0.0, s)
+	# Meter the clear sky at this hour, then hold a set exposure under cloud.
+	var meter := Atmosphere.luminance(direct) + Atmosphere.luminance(skylight) \
+			+ float(profile.night_meter)
+	var range: Vector2 = profile.gain_range
+	gain = clampf(pow(meter / _reference, profile.adaptation - 1.0), range.x, range.y)
+	gain *= lerpf(1.0, profile.overcast_gain, cover)
+	var dark := float(profile.night_meter) * 2.0
+	var bright := float(profile.night_meter) * 400.0
+	if int(profile.twilight) == 2 and dark > 0.0:
+		# Twilight falls by a near-constant factor per degree of sun.
+		day = smoothstep(log(dark), log(bright), log(meter))
+	else:
+		day = smoothstep(dark, bright, meter)
+
+
+## Cheap. Call every frame after setting the inputs.
+func update_light() -> void:
+	_solve()
+	var open := (1.0 - cover) * (1.0 - cover)
+	var level: float = profile.sun_gain * gain
+	var peak := maxf(direct.x, maxf(direct.y, direct.z))
+	sun_energy = level * peak * open * sun_access
+	sun.visible = sun_energy > 0.001
+	if peak > 0.0:
+		var tint := direct / peak
+		sun.light_color = Color(tint.x, tint.y, tint.z).linear_to_srgb()
+	sun.light_energy = sun_energy
+	var aim := Vector3(sun_direction.x, maxf(sun_direction.y, profile.min_shadow_elevation), sun_direction.z)
+	if sun.is_inside_tree():
+		sun.look_at(sun.global_position - aim)
+	var bounce: Vector2 = profile.bounce_energy
+	var share: Vector2 = profile.sky_contribution
+	var exposure: Vector2 = profile.exposure
+	environment.ambient_light_color = (profile.bounce_night as Color).lerp(profile.bounce_day, day)
+	if int(profile.twilight) == 2:
+		# Ambient light is energy * (contribution * sky + (1 - contribution)
+		# * fill). Blending those two settings makes the fill swell to twice
+		# either end halfway. Blend the two products instead.
+		var from_sky := lerpf(share.x * bounce.x, share.y, day)
+		var from_fill := lerpf((1.0 - share.x) * bounce.x, 1.0 - share.y, day)
+		environment.ambient_light_energy = from_sky + from_fill
+		environment.ambient_light_sky_contribution = from_sky / (from_sky + from_fill) if from_sky + from_fill > 0.0 else share.x
+	else:
+		environment.ambient_light_sky_contribution = lerpf(share.x, share.y, day)
+		environment.ambient_light_energy = lerpf(bounce.x, 1.0, day)
+	environment.tonemap_exposure = lerpf(exposure.x, exposure.y, day)
+	var moonlight: Color = profile.moon_color
+	var tint: Color = profile.overcast_tint
+	moon_fill = Vector3(moonlight.r, moonlight.g, moonlight.b) * (float(profile.moon_sky) * 0.35 * (1.0 - day))
+	var deck: float = Atmosphere.luminance(_cloud_light) * maxf(sun_direction.y, 0.04) \
+			* float(profile.overcast_transmission) + Atmosphere.luminance(skylight) * 0.5
+	overcast_light = Vector3(tint.r, tint.g, tint.b) * (deck * level) + moon_fill * 0.6
+
+
+## Redraws the sky and its light probe. Call when the picture should
+## change, not every frame: each call refreshes the radiance cubemap.
+func update_sky() -> void:
+	_solve()
+	var elevation := asin(clampf(sun_direction.y, -1.0, 1.0))
+	if absf(elevation - _drawn.x) > 0.0006 or absf(haze - _drawn.y) > 0.004:
+		_drawn = Vector3(elevation, haze, 0.0)
+		var moon: Vector3 = (profile.moon_direction as Vector3).normalized()
+		lut_material.set_shader_parameter("sun_elevation", elevation)
+		lut_material.set_shader_parameter("moon_elevation", asin(moon.y))
+		lut_material.set_shader_parameter("haze", model.haze)
+		lut.render_target_update_mode = SubViewport.UPDATE_ONCE
+		lut_updates += 1
+	var open := (1.0 - cover) * (1.0 - cover)
+	var level: float = float(profile.sun_gain) * gain
+	var night := 1.0 - day
+	var moonlight: Color = profile.moon_color
+	var glow: Color = profile.night_glow
+	var moon_tint := Vector3(moonlight.r, moonlight.g, moonlight.b)
+	var dynamic := {
+		"anka_sun_dir": sun_direction,
+		"anka_sky_energy": level,
+		"anka_moon_light": moon_tint * (float(profile.moon_sky) * night * (1.0 - cover)),
+		"anka_night": Vector3(glow.r, glow.g, glow.b) * night,
+		"anka_sun_radiance": direct * (level * profile.sun_disc * open * sun_access),
+		"anka_moon_radiance": moon_tint * (float(profile.moon_disc) * night * open),
+		"anka_star_energy": profile.star_energy * night * open,
+		"anka_rayleigh": model.rayleigh * 0.001,
+		"anka_mie": (model.mie_extinction + model.haze.x) * 0.001,
+		"anka_cloud_yaw": time * profile.cloud_drift,
+		"anka_overcast_yaw": time * profile.overcast_drift,
+		"anka_cloud_amount": profile.cloud_amount * (1.0 - cover),
+		"anka_overcast": cover,
+		"anka_cloud_sun": _cloud_light * (level * open),
+		"anka_cloud_ambient": skylight * level + moon_fill,
+		"anka_overcast_light": overcast_light,
+	}
+	for parameter in dynamic:
+		sky_material.set_shader_parameter(parameter, dynamic[parameter])
+		for material in _followers:
+			material.set_shader_parameter(parameter, dynamic[parameter])

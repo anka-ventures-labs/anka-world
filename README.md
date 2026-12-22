@@ -1,2 +1,87 @@
-# anka-world
-Reusable Godot systems and quality labs for free-roaming worlds. All rights reserved.
+# Atum World
+
+Atum World is the physical simulation foundation for the Atum ecosystem, built on Godot 4.7. Start with the [world-building and contribution playbook](PLAYBOOK.md). Public source, all rights reserved. See LICENSE. The first consumer is Wanderlust. The engine runs independently of its games and of browser tooling.
+
+## Run the lab
+
+Set GODOT to the path of a Godot 4.7.2 executable or have godot on PATH, then run `tests/run.sh`. The tests use Python 3 to check the output JSON and run headless with no external content or network. The hosted Linux job verifies the engine download against the release digest before execution.
+
+## Consume a revision
+
+Copy the complete `addons/anka_world` tree from one reviewed Git commit into a game's Godot project. Pin the commit and keep the copy reproducible. Load modules by their res:// paths. No editor plugin, singleton, browser or game assets are needed.
+
+- `vehicles/chassis.gd` integrates sprung pitch, roll, heave and eye offsets. Supply seconds, signed metres per second, yaw in radians and centre-of-mass lever in metres. Vehicle forward is −Z. The caller owns tyres, contact and body position. Derived from the studio's Wanderlust chassis at fbd168e.
+- `lab/frame.gd` records camera pose, image size, display luma percentiles and clipping. Use the same camera, scale, exposure and time when comparing versions. Display codes cannot establish physical illumination or visual quality.
+
+## Contributing from a game
+
+1. Start with a playable case. Keep inputs, regional assets, story, tuning and game-specific adapters in the game.
+2. Isolate reusable mechanics, shaders or production tools here. Keep original assets portable. Record source, rights, scale, coordinate frame and conversion for any contributed asset. Private references and uncleared source material stay out.
+3. Exercise two distinct contexts. Record the costs, limitations, affected API and migration. A visual change needs in-motion evidence in a game and a lower-cost path.
+4. Review and test the engine change. Upgrade the consuming game with a separate pinned revision and run its integration suite. Other games keep their pins until validated.
+
+The visual standard is credible natural light, materials and motion against real-world references. Historical renderers can explain past work but do not set the acceptance threshold.
+
+Measure a local capture folder independently of the game. The command reads PNG, JPEG and WebP files without changing them.
+
+```sh
+godot --headless --no-header --path . --script res://tests/measure.gd -- /absolute/path/to/captures
+```
+
+## Native lighting
+
+[Atmosphere and lighting](addons/anka_world/lighting/README.md) supplies
+solar geometry, single scattering, sky, cloud lighting and exposure for
+Forward+. The two headless fixtures vary latitude and aerosol load. The
+rendered test uses synthetic cloud decks and no external content. The
+consumer supplies place, weather, time and any photographic inputs.
+
+## Compare matched renders
+
+Each build writes a JSON object keyed by pose ID. Include `calls` and
+`lab` from the draw counter and Frame.camera_record, plus `hour`, `rain`
+and `tier` where applicable. Compare the same tier and simulation tick.
+
+```sh
+godot --headless --no-header --path . --script tests/compare.gd -- /path/a/metrics.json /path/b/metrics.json
+```
+
+The lab reports candidate minus baseline in display codes and draw calls.
+It rejects blank or flat frames, different view sets, changed conditions
+and camera drift above 1 mm or 0.00001 per direction component. These
+diagnostics do not replace visual inspection, motion tests or real references.
+
+## Offscreen study viewport
+
+For dedicated lab processes, call `Capture.attach(get_tree().root)` once
+from a deferred setup, parent the study scene to the returned SubViewport,
+then `await Capture.draw(get_tree())` before reading its texture. It shares
+the root world, copies antialiasing and scale settings and samples 1280×720
+without presenting a window frame. The render loop stays manual until exit.
+Do not attach it in gameplay. Headless tests cover configuration only.
+A real rendering device and independent pixel checks are still required.
+
+## Environment field
+
+[Environment](addons/anka_world/environment/README.md) computes local sky exposure and canopy shade. The consumer supplies meshes, canopy extents, regional tuning and sun direction. Test material conversion and data registration with tests/run.sh. Use tests/anka_environment_views.gd for separate GPU verification.
+
+## Near vegetation
+
+[Vegetation](addons/anka_world/vegetation/README.md) builds multi-plane shrubs and grass from atlas regions and places instanced ground cover using environment heights and an exclusion mask. The game supplies species, recipes, placements and surface roles. See tests/anka_vegetation_views.gd for synthetic Metal tests.
+
+## Shore surfaces
+
+[Shore](addons/anka_world/shore/README.md) bakes tileable sand relief and places tide deposits using the shared environment field. Supply the datum, layers and local masks from the game. Shading does not change collision height.
+
+## Weather shelter
+
+`weather/shelter.gd` accepts up to eight static yaw-oriented roofs for a
+local scene. Supply the floor transform, full XZ span, ceiling height and
+a sound attenuation weight. Call bind after adding the roofs. The matching
+shader include tests world-space rain positions while amount samples sound
+shelter at a listener position. This is a flat-roof approximation. No walls,
+diffraction or measured reverberation are modelled.
+
+## Architectural openings
+
+[Architecture](addons/anka_world/architecture/README.md) consumes metric façade records for window and door detailing, glass and plaster finishes, and entrance lighting. No game assets or locations are needed by the synthetic fixture.

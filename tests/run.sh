@@ -1,0 +1,80 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+log="$work/smoke.log"
+trap 'rm -rf "$work"' EXIT
+if ! "${GODOT:-godot}" --headless --path . --quit-after 30 --script res://tests/smoke.gd -- "$work" >"$log" 2>&1; then
+  cat "$log"; exit 1
+fi
+cat "$log"
+! grep -q 'ERROR:' "$log" || exit 1
+grep -q '^PASS ' "$log"
+"${GODOT:-godot}" --headless --no-header --path . --script res://tests/measure.gd -- "$work" >"$work/report.json"
+python3 - "$work/report.json" <<'PYTHON'
+import json, sys
+chart = json.load(open(sys.argv[1]))["chart.png"]
+assert chart["samples"] == 15 and chart["mean_y"] == 102
+assert chart["p5_y"] == 0 and chart["p95_y"] == 255
+print("PASS capture folder and chart measurements")
+PYTHON
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script res://tests/anka_lighting.gd >"$work/lighting.log" 2>&1 || { cat "$work/lighting.log"; exit 1; }
+cat "$work/lighting.log"
+grep -q '^anka lighting ok' "$work/lighting.log"
+if grep -q 'ERROR:' "$work/lighting.log"; then exit 1; fi
+python3 - "$work" <<'PYTHON'
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+sample = dict(hour=14, rain=0, calls=1, tier="test", lab=dict(
+    eye_m=[0, 1, 2], forward=[0, 0, -1], up=[0, 1, 0], fov_degrees=60,
+    pixels=[20, 10], display=json.loads((root / "report.json").read_text())["chart.png"]))
+for key in ("original", "repeat", "eye_m", "hour", "rain", "tier", "blank"):
+    view = json.loads(json.dumps(sample))
+    if key == "eye_m":
+        view["lab"]["eye_m"][0] += 0.01
+    elif key == "blank":
+        view["lab"]["display"]["black_fraction"] = 1
+    elif key == "repeat":
+        view["calls"] = 2
+    elif key != "original":
+        view[key] = 99
+    (root / (key + ".json")).write_text(json.dumps({"view": view}))
+PYTHON
+compare() {
+  "${GODOT:-godot}" --headless --no-header --path . --script tests/compare.gd -- "$work/original.json" "$work/$1.json"
+}
+compare repeat >"$work/delta.json"
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["view"]["calls"] == 1' "$work/delta.json"
+for field in eye_m hour rain tier blank; do
+  if compare "$field" >"$log" 2>&1; then exit 1; fi
+  grep -q "Rejected view / $field" "$log"
+done
+echo 'PASS camera registration and invalid frame rejection'
+"${GODOT:-godot}" --headless --path . --quit-after 6 --script tests/viewport.gd >"$log" 2>&1
+cat "$log"
+grep -q '^PASS viewport configuration' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_environment.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^anka environment passed' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_vegetation.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^ANKA VEGETATION OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_shore.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^ANKA SHORE OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 30 --script tests/shelter.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^PASS rotated roof' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script res://tests/anka_architecture.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^Anka architecture passed' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --script res://tests/anka_dusk.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^anka_dusk passed' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi

@@ -1,0 +1,64 @@
+# Change log
+
+## Native foundation · 21 December 2026
+
+Extracted the independent chassis response and added a camera and image measurement lab. Godot 4.7.2 on Apple Silicon passed the headless chart, camera and two chassis fixtures. No world content included.
+
+The independent folder reader measured all 15 existing native capture frames using only the Godot executable. Output is anonymous display statistics keyed by filename.
+
+M1 review follow-up. Standalone smoke now verifies the capture-folder CLI against a generated chart. The notice explicitly identifies the Anka World addon. No runtime changes.
+
+## Atmosphere · 21 December 2026
+
+Add a reusable CPU atmosphere model, GPU sky table, lighting rig and
+two-region fixtures. Coefficients are Earth-like defaults, not site
+measurements. The model omits multiple scattering, volumetric cloud
+shadows and lunar phases. Keep the CPU and GPU equations in sync.
+
+## Matched capture studies · 21 December 2026
+
+Added headless comparisons of camera pose, weather, tier and image statistics. A real blank frame and synthetic pose and weather changes were rejected.
+
+Offscreen lab support for locked displays. The headless viewport test verifies shared world, resolution, manual rendering and update mode. GPU validation remains with the game integration.
+
+## Environment field · 21 December 2026
+
+Added Fable’s reusable local occlusion, canopy and material conversion modules plus standalone fixtures. Regional data is excluded. Occlusion is approximate and does not simulate full indirect lighting.
+
+## Near vegetation · 22 December 2026
+
+Add deterministic plant assemblies, visibility ranges, debris recipes and masked ground cover. No game assets. The mask excludes registered static geometry only. Headless tests exercise data and shader loading.
+
+Review correction. Use true 3D distances for the plant transition and actual cell bounds for culling. Check all corners after additional plants extend a cell.
+
+## Coastal surface · 22 December 2026
+
+Add procedural trampled and rippled sand and instanced shoreline deposits. No game data or additional assets. Includes headless and synthetic GPU checks.
+
+## Weather shelter · 22 December 2026
+
+Added small shared roof volumes for clipping rain and attenuating ambient sound. Headless checks exercise three rotations, overlapping rooms, a canopy, height and doorway falloff. GPU verification pending integration.
+
+## Architecture · 22 December 2026
+
+Integrated reusable native frame construction, pane and wall shading and entrance lights. See standalone tests for rotated and translated buildings. These are visual treatments without collision.
+
+## Street lighting · 22 December 2026
+
+Lit pane groups can now illuminate surrounding surfaces with spot or area lights. Entry lights optionally cast shadows within a supplied range. The standalone test covers two invented building recipes, rotation, radiance, grouping and distance limits. The cheaper spot approximation loses near-field accuracy. Shadowed glass is optional due to its cost.
+
+## Coloured window emission · 22 December 2026
+
+Encode the linear channel ratios once at the Light3D sRGB boundary. The peak energy stays linear. The two-recipe fixture now decodes all channels for both emitter types. It rejected the original dim, red-biased output and the full standalone suite passes after correction.
+
+## Experimental twilight response · 22 December 2026
+
+Opt-in logarithmic daylight response with independent sky and fill energy interpolation. Two synthetic climates exercise the CPU model. GPU appearance remains unverified.
+
+The twilight regression now fails if either response reaches full day or night alone. Previously the test counted those samples without rejecting them.
+
+## Atum World · 22 December 2026
+
+Renamed the foundation and lab, preserving the addon path, rights and implementation. The world-building playbook describes reusable modules, per-project data, two-context checks and the upstream contribution cycle. Existing checkouts should update origin to https://github.com/anka-ventures-labs/atum-world.git.
+
+The world-building playbook now identifies authorized consumers and assigns regeneration checks to their project tooling. No license or addon changes.
