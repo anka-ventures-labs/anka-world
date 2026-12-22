@@ -38,8 +38,22 @@ used a timer that could count extra draws. Repeat before comparing costs.
 
 ## Limits
 
-The upscaler sharpens what is there, including stair steps on very bright
-edges. More multisampling (4x) added 1.1 to 3.6 ms at full quality and helps little with those.
+The upscaler sharpens what is there. The first release gave it raw stair
+steps and a player saw them on every white railing and as outlines on water
+glitter. `fit()` now turns on SMAA, which Godot runs after the tone curve and
+before the upscaler, for 0 to 0.4 ms on an M2. With 4x multisampling as well,
+thin lines such as plank gaps stop breaking into dots, for 1.2 to 2.6 ms.
+
+Compared with a reference drawn at every pixel, while driving at 55 mph:
+
+| 3D picture | Detail, reference = 1 |
+| --- | --- |
+| 2x multisampling | 1.19, over-sharpened |
+| 4x and SMAA | 1.07 |
+| MetalFX temporal | 0.64, soft, faint ghosts of leaves |
+
+Temporal is the calmest in a still view and hides shadow sampling patterns.
+It costs 3 to 5 ms more and loses fine detail in motion.
 
 `tests/anka_display.gd` checks the plans headless, and a real window when
 there is a display.

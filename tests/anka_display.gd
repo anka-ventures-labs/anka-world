@@ -43,6 +43,7 @@ func _initialize() -> void:
 		if DisplayServer.get_name() == "macOS": density = DisplayServer.screen_get_max_scale()
 		check(root.size == before if density <= 1.0 else absf(root.size.x / density - 640.0) <= 1.0, "The window is %s at density %s" % [root.size, density])
 		check(absf(root.scaling_3d_scale * minf(density, 2.0) - 1.0) < 1e-6, "3D is not one pixel a point")
+		check((root.screen_space_aa != Viewport.SCREEN_SPACE_AA_DISABLED) == (density > 1.0), "The upscaler gets raw stair steps, or an ordinary screen changed")
 		print("ANKA DISPLAY window ", root.size, " density ", density, " 3D ", root.scaling_3d_scale, " mode ", root.scaling_3d_mode)
 	if not failed: print("ANKA DISPLAY OK")
 	quit(1 if failed else 0)

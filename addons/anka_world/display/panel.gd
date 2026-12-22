@@ -7,6 +7,11 @@ extends RefCounted
 ## with an upscaler. Type and other 2D drawing get the full panel. On an
 ## ordinary screen nothing changes.
 ##
+## The upscaler sharpens what it is given, stair steps included. Bright edges
+## keep theirs through multisampling, which averages before the tone curve.
+## SMAA runs after that curve and before the upscaler, so fit() turns it on
+## where the game chose no screen-space antialiasing of its own.
+##
 ## Turn on display/window/dpi/allow_hidpi in the project, then once at start:
 ##   Panel.fit(get_window(), Vector2i(1280, 720))
 
@@ -62,3 +67,5 @@ static func _draw(window: Window) -> void:
 		device != null and device.has_feature(RenderingDevice.SUPPORTS_METALFX_SPATIAL))
 	window.scaling_3d_mode = how.mode
 	window.scaling_3d_scale = how.scale
+	if how.scale < 1.0 and window.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED:
+		window.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA

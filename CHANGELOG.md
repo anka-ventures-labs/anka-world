@@ -128,3 +128,5 @@ including character maps passed. On the M2, Forward+ and Compatibility
 kept the 1x window unchanged. Two Metal runs each matched 36 draws to
 36 steps and node ticks for still, mixed and continuous texture churn.
 The forced-only control drew 72 times both runs.
+
+`display/panel.gd` turns on SMAA before the upscaler. Without it a player saw stair steps on every bright edge.
