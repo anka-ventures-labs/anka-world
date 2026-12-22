@@ -50,3 +50,7 @@ Lit pane groups can now illuminate surrounding surfaces with spot or area lights
 ## Coloured window emission · 22 December 2026
 
 Encode the linear channel ratios once at the Light3D sRGB boundary. The peak energy stays linear. The two-recipe fixture now decodes all channels for both emitter types. It rejected the original dim, red-biased output and the full standalone suite passes after correction.
+
+## Experimental twilight response · 22 December 2026
+
+Opt-in logarithmic daylight response with independent sky and fill energy interpolation. Two synthetic climates exercise the CPU model. GPU appearance remains unverified.

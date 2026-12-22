@@ -75,3 +75,6 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^Anka architecture passed' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --script res://tests/anka_dusk.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^anka_dusk passed' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi

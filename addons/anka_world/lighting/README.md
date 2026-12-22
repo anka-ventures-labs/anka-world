@@ -55,3 +55,7 @@ Not modelled: volumetric cloud or cloud shadow on the ground, light shafts, refr
 In the source repository, `godot/tests/anka_lighting.gd` runs the model and the rig for two data-only regions without a renderer. `godot/tests/anka_lighting_views.gd` renders both regions in an empty project that contains only this addon.
 
 A sky shader that reads `POSITION` has its radiance cubemap rebuilt every frame the camera moves. Pass eye height as a uniform, as `sky.gdshader` does.
+
+## Twilight response
+
+The optional profile setting `twilight: 2` blends sky and fill energy separately over a logarithmic light meter. It affects all consumers of the daylight fraction, including stars and moonlight. Use a positive night meter. At zero ambient energy the rig retains the night sky fraction. The default remains version 1 until validation in motion. Run tests/anka_dusk.gd for clear equinox and hazy winter sweeps.

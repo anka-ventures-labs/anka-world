@@ -53,6 +53,12 @@ const DEFAULTS := {
 	"bounce_night": Color("a5b7dc"),
 	"bounce_energy": Vector2(0.14, 0.2),
 	"sky_contribution": Vector2(0.08, 0.86),
+	# How day hands over to night. 1 moves the Environment's two ambient
+	# settings along a linear light meter, as every profile so far has.
+	# 2 blends the sky's share and the fill themselves along the logarithm
+	# of the meter, so the hand-over spans the twilight it is keyed to.
+	# Sun, sky, exposure gain, noon and night are the same either way.
+	"twilight": 1,
 	"tonemap_mode": Environment.TONE_MAPPER_AGX,
 	"tonemap_white": 16.29,
 	"tonemap_contrast": 1.35,
@@ -197,7 +203,13 @@ func _solve() -> void:
 	var range: Vector2 = profile.gain_range
 	gain = clampf(pow(meter / _reference, profile.adaptation - 1.0), range.x, range.y)
 	gain *= lerpf(1.0, profile.overcast_gain, cover)
-	day = smoothstep(float(profile.night_meter) * 2.0, float(profile.night_meter) * 400.0, meter)
+	var dark := float(profile.night_meter) * 2.0
+	var bright := float(profile.night_meter) * 400.0
+	if int(profile.twilight) == 2 and dark > 0.0:
+		# Twilight falls by a near-constant factor per degree of sun.
+		day = smoothstep(log(dark), log(bright), log(meter))
+	else:
+		day = smoothstep(dark, bright, meter)
 
 
 ## Cheap. Call every frame after setting the inputs.
@@ -219,8 +231,17 @@ func update_light() -> void:
 	var share: Vector2 = profile.sky_contribution
 	var exposure: Vector2 = profile.exposure
 	environment.ambient_light_color = (profile.bounce_night as Color).lerp(profile.bounce_day, day)
-	environment.ambient_light_sky_contribution = lerpf(share.x, share.y, day)
-	environment.ambient_light_energy = lerpf(bounce.x, 1.0, day)
+	if int(profile.twilight) == 2:
+		# Ambient light is energy * (contribution * sky + (1 - contribution)
+		# * fill). Blending those two settings makes the fill swell to twice
+		# either end halfway. Blend the two products instead.
+		var from_sky := lerpf(share.x * bounce.x, share.y, day)
+		var from_fill := lerpf((1.0 - share.x) * bounce.x, 1.0 - share.y, day)
+		environment.ambient_light_energy = from_sky + from_fill
+		environment.ambient_light_sky_contribution = from_sky / (from_sky + from_fill) if from_sky + from_fill > 0.0 else share.x
+	else:
+		environment.ambient_light_sky_contribution = lerpf(share.x, share.y, day)
+		environment.ambient_light_energy = lerpf(bounce.x, 1.0, day)
 	environment.tonemap_exposure = lerpf(exposure.x, exposure.y, day)
 	var moonlight: Color = profile.moon_color
 	var tint: Color = profile.overcast_tint
