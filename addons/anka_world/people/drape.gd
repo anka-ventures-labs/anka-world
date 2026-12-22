@@ -162,7 +162,9 @@ func belt(centre: Vector3, height: float, width: float, gap: float, steps := 72)
 			line.append(middle + (side * cos(angles[i]) + ahead * sin(angles[i])) * (radii[i] + gap * metre))
 		line.reverse()
 		grid.append(line)
-	_cloth(grid, centre, func(r, c): return Vector2(c * 0.012, r * width * 0.5), func(r, c): return width * 0.5 - absf((r - 1) * width * 0.5))
+	var run := PackedFloat32Array([0.0])
+	for i in steps: run.append(run[-1] + grid[1][i].distance_to(grid[1][i + 1]) / metre)
+	_cloth(grid, centre, func(r, c): return Vector2(run[c], r * width * 0.5), func(r, c): return width * 0.5 - absf((r - 1) * width * 0.5))
 
 
 # Triangles and measurements from a grid of points round a middle.

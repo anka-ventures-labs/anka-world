@@ -98,4 +98,5 @@ version 2. A surface fingerprint and array lengths catch mismatched bakes
 before shading. Even-width panels now straddle the centre. A flat or absent
 skin sample no longer corrupts recoloured maps. Degenerate iris UVs and
 directly opposed view and light vectors avoid undefined shader arithmetic.
-Regression cases cover the bake, panel, iris and tint failures.
+The weave on a belt is measured round the body instead of assumed.
+Regression cases cover the bake, panel, iris, tint and belt failures.

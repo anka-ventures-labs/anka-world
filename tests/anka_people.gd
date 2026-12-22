@@ -139,6 +139,9 @@ func _initialize() -> void:
 		drape.panel(panel, middle, 21, 0.006, 1.03 * tall)
 		var cut := drape._at.size()
 		drape.belt(middle, 1.03 * tall, 0.03, 0.008)
+		var round_waist := 0.0
+		for i in 72: round_waist += drape._at[cut + 73 + i].distance_to(drape._at[cut + 74 + i]) / unit
+		check(absf(drape._uv[cut + 73 + 72].x - round_waist) < 0.001, "The weave of the belt is stretched")
 		for s in [-1.0, 1.0]:
 			drape.strap(frame.up * 1.2 * tall * unit, PackedFloat32Array([s * 0.08, s * 0.07]), 0.024, deg_to_rad(27), deg_to_rad(230), 0.008)
 		var cloth := drape.arrays()
