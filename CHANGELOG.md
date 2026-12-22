@@ -89,4 +89,6 @@ Add skin, hair, eye and cloth shading for skinned characters, a tool that
 derives the maps it needs from a character's own textures, a bake of shade
 and curvature, and a cutter for skinned garments. Proven on made-up bodies
 in two frames of reference and on seven characters in Wanderlust.
-Characters loaded at runtime need generated tangents. See the module notes.
+The red edge of shadows and the weight given back to distant hair are kept
+mild, judged on lashes and eye sockets at portrait distance. Characters
+loaded at runtime need generated tangents. See the module notes.

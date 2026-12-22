@@ -61,7 +61,7 @@ void fragment() {
 	float skin = 0.0;
 	float hair = 1.0;
 	// Averaging thins strands with distance. Give back what the mips take.
-	float a = clamp(base.a * (1.0 + 0.25 * max(textureQueryLod(texture_albedo, UV).x, 0.0)), 0.0, 1.0);
+	float a = clamp(base.a * (1.0 + 0.12 * max(textureQueryLod(texture_albedo, UV).x, 0.0)), 0.0, 1.0);
 #ifdef ANKA_HAIR_CARD
 	ALPHA = a;
 	ALPHA_SCISSOR_THRESHOLD = cut;
@@ -176,7 +176,7 @@ void light() {
 		vec3 w = anka_wrap;
 		vec3 lit = max((c + w) / ((1.0 + w) * (1.0 + w)), 0.0);
 		// The edge of a shadow on skin is red for the same reason.
-		vec3 shade = pow(vec3(clamp(ATTENUATION, 0.0, 1.0)), vec3(0.78, 1.0, 1.06));
+		vec3 shade = pow(vec3(clamp(ATTENUATION, 0.0, 1.0)), vec3(0.86, 1.0, 1.04));
 		if (LIGHT_IS_DIRECTIONAL) {
 			diffuse += anka_part.x * lit * shade * LIGHT_COLOR / PI;
 		} else {
