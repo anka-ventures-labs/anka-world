@@ -101,4 +101,4 @@ directly opposed view and light vectors avoid undefined shader arithmetic.
 The weave on a belt is measured round the body instead of assumed.
 Regression cases cover the bake, panel, iris, tint and belt failures.
 
-The character map test now reports the values it read when it fails, before and after the image is written.
+The character map test now reports the values it read when it fails, before and after the image is written. The skin search no longer relies on the machine's matrix library, which returned an empty mask on a Linux runner.

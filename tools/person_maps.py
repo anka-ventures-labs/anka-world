@@ -33,7 +33,12 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-LUMA = np.array([0.2126, 0.7152, 0.0722])
+
+
+def luma(rgb):
+    """Written out rather than as a matrix product. That goes to the machine's
+    BLAS, and one build of it returned nothing usable on a CI runner."""
+    return rgb[..., 0] * 0.2126 + rgb[..., 1] * 0.7152 + rgb[..., 2] * 0.0722
 
 
 def step(x, lo, hi):
@@ -89,7 +94,7 @@ def skin_share(rgb, spec):
     hue = np.where(top == r, ((g - b) / chroma) * 60, 180)
     m = step(hue, -12, 0) * (1 - step(hue, 36, 46))
     m *= step(chroma / np.maximum(top, 1), 0.14, 0.24)
-    m *= step(rgb @ LUMA, *spec.get("light", [45, 80]))
+    m *= step(luma(rgb), *spec.get("light", [45, 80]))
     if "within" in spec:
         m *= inside(spec["within"], len(m))
     m *= 1 - blur(inside(spec.get("without", []), len(m)), len(m) / 256)
@@ -192,7 +197,7 @@ def surface(spec, source, picture, out):
     rgb = load(picture, n)
     skin = skin_share(rgb, spec.get("skin", {}))
     hair = inside(h.get("areas", []), n) * (1 - inside(h.get("without", []), n)) * (1 - skin)
-    hair *= 1 - step(rgb @ LUMA, *h.get("light", [150, 190]))
+    hair *= 1 - step(luma(rgb), *h.get("light", [150, 190]))
     gloss = load(Path(source) / spec["gloss"], n, "L") if "gloss" in spec else np.zeros((n, n))
     return save(np.stack([gloss, skin * 255, hair * 255], -1), out / f"{spec['name']}_surface.webp", 92)
 
@@ -221,9 +226,9 @@ def build(spec, source, out):
     if "surface" in sizes:
         sums["surface"] = surface(spec, source, picture, out)
     if "flow" in sizes:
-        light = load(picture, 1024) @ LUMA
+        light = luma(load(picture, 1024))
         if cutout:
-            light = spread(load(picture, 1024, "RGBA"))[..., :3] @ LUMA
+            light = luma(spread(load(picture, 1024, "RGBA")))
         sums["flow"] = save(flow(np.sqrt(light), sizes["flow"]), out / f"{name}_flow.webp", None)
     return sums
 
