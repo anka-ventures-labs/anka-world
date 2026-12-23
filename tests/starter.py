@@ -81,6 +81,24 @@ with tempfile.TemporaryDirectory() as work:
     run(sys.executable, place / "engine.py", "landed", engine, bad="is not on origin/main")
     run(sys.executable, place / "engine.py", "update", engine, first)
     assert (addon / "lab/pace.gd").exists() and not (addon / "lab/new.gd").exists()
+
+    # Assets come one at a time, stay with the pin and leave without a trace.
+    pin = ("engine.py", "add", engine)
+    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks")
+    decks = place / "game/assets/skies/decks"
+    assert (decks / "CREDITS.md").exists() and (decks / "low.webp").read_bytes() == (engine / "assets/skies/decks/low.webp").read_bytes()
+    (decks / "low.webp.import").write_text("Godot writes this")
+    run(sys.executable, place / "engine.py", "update", engine, first)
+    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/none", bad="has no assets/skies/none")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks", "game/addons/anka_world/lab", bad="overlaps")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks", "../out", bad="Refused")
+    (decks / "low.webp").write_bytes(b"0")
+    run(sys.executable, place / "engine.py", bad="was changed")
+    shutil.copy(engine / "assets/skies/decks/low.webp", decks / "low.webp")
+    run(sys.executable, place / "engine.py", "drop", "assets/skies/decks")
+    run(sys.executable, place / "engine.py", "drop", "tools", bad="is not something that was added")
+    assert not (decks / "low.webp").exists() and (addon / "LICENSE").exists()
+    run(sys.executable, place / "engine.py")
     print("PASS a new place, its pin, edits to the copy and an upgrade there and back")
 
     # The place's own tests, and tests that must not pass.

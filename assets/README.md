@@ -1,0 +1,26 @@
+# Shared assets
+
+Things that any place may use. Each folder has its `CREDITS.md`, and that travels with it.
+
+```sh
+python3 engine.py add ENGINE assets/cars/model_y     # into game/assets/cars/model_y, pinned like the engine
+python3 engine.py drop assets/cars/model_y
+```
+
+| Folder | What | Size | Read by |
+| --- | --- | --- | --- |
+| [cars/model_y](cars/model_y) | Tesla Model Y Performance 2025, inside and out, measured from 43 photographs. Built by [recipes/cars/model_y](../recipes/cars/model_y) | 19 MB | `vehicles/bodywork.gd`, `cabin.gd` |
+| [sounds/everyday](sounds/everyday) | 40 sounds from 51 recordings: sea, wind, rain, tyres, motor, doors, steps on four floors, cups, a till, a shutter | 7 MB | `audio/bank.gd` |
+| [skies/decks](skies/decks) | A low and a high layer of cloud from sky photographs | 4 MB | `lighting/light_rig.gd` `set_clouds()` |
+
+Scanned surfaces, props and skies are not stored here. `tools/polyhaven.py` brings any of them at full quality, with true size, credits and a
+hash, and `environment/scanned.gd` makes the material.
+
+## Adding one
+
+- Its rights allow passing it on, in a public repository. CC BY needs its credit shown in the game. Unclear terms stay out: keep the recipe that
+  makes it, as `tools/weapons` does.
+- Metres, Y up, forward -Z, and an origin that says where it stands.
+- `README.md` with how to use it, what is measured and what is a guess. `CREDITS.md` with maker, address, licence.
+- How it is made goes to `recipes/`, which places do not carry.
+- `tests/assets.gd` opens it.

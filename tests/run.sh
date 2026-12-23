@@ -129,6 +129,10 @@ else
   echo 'SKIP character maps: numpy and Pillow are not installed'
 fi
 python3 tests/starter.py
+python3 tests/polyhaven.py
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/assets.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ASSETS OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 3000 --script res://tests/anka_handling.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA HANDLING OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi

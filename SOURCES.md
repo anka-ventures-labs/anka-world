@@ -34,7 +34,7 @@ they change, and one collection can hold several. Record each use in the place's
 
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
-| [Poly Haven](https://polyhaven.com/license) | Scanned materials with real sizes, props, sky photographs | CC0 | Used for most surfaces, plants, props and every sky |
+| [Poly Haven](https://polyhaven.com/license) | Scanned materials with real sizes, props, sky photographs | CC0 | Used for most surfaces, plants, props and every sky. `tools/polyhaven.py` finds, brings, pins and credits them |
 | [ambientCG](https://docs.ambientcg.com/license) | Materials | CC0 | Not used yet. Some are scans and some are made, and only a scan is evidence |
 | [Khronos sample assets](https://github.com/KhronosGroup/glTF-Sample-Assets) | Test models | Per model | Used once |
 | Ready-made models from sharing sites | Cars, furniture | Per model, often unclear | Mostly rejected: wrong year, or terms that forbid passing on. Good as a yardstick for detail |
@@ -51,7 +51,7 @@ they change, and one collection can hold several. Record each use in the place's
 
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
-| [FSD50K](https://zenodo.org/records/4060432) | 51,000 labelled recordings | **Per clip**. Take the CC0 ones | Used for 51 sounds. Freesound itself refuses scripted downloads, this set is made for reuse |
+| [FSD50K](https://zenodo.org/records/4060432) | 51,000 labelled recordings | **Per clip**. Take the CC0 ones | Used for 51 sounds, shared in `assets/sounds/everyday`. Freesound itself refuses scripted downloads, this set is made for reuse |
 | Your own recordings | The place's real voice | Yours | Not used yet. Nothing else has the right street in it |
 
 ## Air, sun and sea

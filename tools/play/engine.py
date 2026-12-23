@@ -4,6 +4,8 @@
     python3 engine.py update ENGINE SHA             take a commit that is on the engine's main
     python3 engine.py candidate ENGINE SHA BRANCH   try a pushed commit of an open branch
     python3 engine.py landed ENGINE                 the pinned commit has reached main
+    python3 engine.py add ENGINE assets/cars/model_y [PLACE]   also carry this folder of the engine
+    python3 engine.py drop assets/cars/model_y      no longer carry it
 
 ENGINE is a clone of the engine. Files come from the commit, never from its working
 tree. atum.lock.json names the commit and the hash of every file. `trees` in it says
@@ -47,7 +49,7 @@ def held(trees):
         for path in ([top] if top.is_file() else top.rglob("*") if top.is_dir() else []):
             if path.is_symlink():
                 raise Pin(f"{path} is a link. The copy holds plain files only.")
-            if path.is_file() and path.suffix not in (".uid", ".pyc") and path.name != ".DS_Store":
+            if path.is_file() and path.suffix not in (".uid", ".pyc", ".import") and path.name != ".DS_Store":
                 found[path.relative_to(HERE).as_posix()] = digest(path.read_bytes())
     return found
 
@@ -74,18 +76,25 @@ def reader(engine, commit, branch, repository):
     url = git("remote", "get-url", "origin").decode().strip().removesuffix(".git")
     if url.replace("git@github.com:", "https://github.com/") != repository:
         raise Pin(f"{engine} is a clone of {url}, not of {repository}")
-    git("check-ref-format", "refs/heads/" + branch)
-    if subprocess.run(["git", "-C", str(engine), "merge-base", "--is-ancestor", commit,
+    if branch:
+        git("check-ref-format", "refs/heads/" + branch)
+    if branch and subprocess.run(["git", "-C", str(engine), "merge-base", "--is-ancestor", commit,
                        "refs/remotes/origin/" + branch], capture_output=True).returncode:
         raise Pin(f"{commit[:7]} is not on origin/{branch}. Push it, or fetch first.")
     return git
 
 
-def take(engine, commit, branch):
+def write(old, commit, trees, files):
+    LOCK.write_text(json.dumps({"version": 2, "repository": old["repository"], "commit": commit, "trees": trees,
+                                "files": {k: files[k] for k in sorted(files)}}, indent=1) + "\n")
+
+
+def take(engine, commit, branch, trees=None):
     old = verify() if LOCK.is_file() else {"trees": TREES, "files": {}, "repository": REPOSITORY}
+    trees = trees or old["trees"]
     git = reader(engine, commit, branch, old["repository"])
     files = {}
-    for source, place in old["trees"].items():
+    for source, place in trees.items():
         rows = [r for r in git("ls-tree", "-rz", commit, "--", source).decode().split("\0") if r]
         if not rows:
             raise Pin(f"{commit[:7]} has no {source}")
@@ -103,9 +112,31 @@ def take(engine, commit, branch):
     for name, data in files.items():
         (HERE / name).parent.mkdir(parents=True, exist_ok=True)
         (HERE / name).write_bytes(data)
-    LOCK.write_text(json.dumps({
-        "version": 2, "repository": old["repository"], "commit": commit, "trees": old["trees"],
-        "files": {k: digest(files[k]) for k in sorted(files)}}, indent=1) + "\n")
+    write(old, commit, trees, {k: digest(v) for k, v in files.items()})
+
+
+def add(engine, source, place):
+    pin = verify()
+    source = source.strip("/")
+    for path in (source, place):
+        if not path or path.startswith("/") or ".." in path.split("/"):
+            raise Pin(f"Refused {path}")
+    for held_place in pin["trees"].values():
+        if (place + "/").startswith(held_place + "/") or (held_place + "/").startswith(place + "/"):
+            raise Pin(f"{place} overlaps {held_place}")
+    take(engine, pin["commit"], None, {**pin["trees"], source: place})
+
+
+def drop(source):
+    pin = verify()
+    source = source.strip("/")
+    if source in TREES or source not in pin["trees"]:
+        raise Pin(f"{source} is not something that was added")
+    place = pin["trees"].pop(source) + "/"
+    for name in [n for n in pin["files"] if n.startswith(place)]:
+        (HERE / name).unlink()
+        del pin["files"][name]
+    write(pin, pin["commit"], pin["trees"], pin["files"])
 
 
 def main(args):
@@ -116,6 +147,10 @@ def main(args):
     elif args[:1] == ["landed"] and len(args) == 2:
         pin = verify()
         reader(args[1], pin["commit"], "main", pin["repository"])
+    elif args[:1] == ["add"] and len(args) in (3, 4):
+        add(args[1], args[2], args[3].strip("/") if len(args) == 4 else "game/" + args[2].strip("/"))
+    elif args[:1] == ["drop"] and len(args) == 2:
+        drop(args[1])
     elif args:
         raise Pin(__doc__)
     print("Atum World", verify()["commit"])

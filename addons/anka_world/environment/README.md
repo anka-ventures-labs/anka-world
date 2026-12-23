@@ -217,3 +217,7 @@ surfaces keep the field.
 returned about a quarter of the light due, changed with voxel size, passed
 sunlight through a 0.4 m roof and cost 4 to 12 ms a frame at 1280 x 720 on
 an M2. SDFGI had already failed on Metal.
+
+## Scanned surfaces
+
+`scanned.gd` makes a material from a folder that `tools/polyhaven.py` filled: `Scanned.open("res://assets/scans").surface("white_stucco")`. It is laid by place in the world at the size the scan really has, so walls and slabs that meet carry one unbroken surface. Pass `laid := true` for a mesh with a layout of its own in metres. A plain `StandardMaterial3D`, sampled three times a map for the three directions. The repeat shows on a surface many times larger than the scan: break it with a second scan, wear or things that stand on it.

@@ -218,6 +218,13 @@ with the same sun, sky and moon, from the profile's `land` reflectance. A place 
 
 Review fixes. The last ray stops at range or expiry and catches a crack just before impact. Shots starting inside a solid hit it immediately, so exclude the shooter. The model tool bounds reads to each buffer view, rejects missing part prefixes and corrects winding and tangent frames on mirrored parts and turned tubes. The GPU test creates its folder and checks for repeated frames and failed writes.
 
+## Shared assets · 23 December 2026
+
+`assets/` holds things that any place may use, each with its credits: the Model Y Performance with its cabin, 40 everyday sounds from 51 CC0 recordings, and two cloud decks, all from Wanderlust. `recipes/cars/model_y` builds the car from its measurements. `engine.py add` carries one of them into a place under the same pin and `drop` takes it out. Building the car again from here gave the same body but a slightly different cabin: the one that Wanderlust shipped was older than its own recipe. The cabin here is the rebuilt one, whose rear door trim runs smooth, and it passes that game's nine car tests.
+
+`tools/polyhaven.py` finds and brings any Poly Haven scan with its true size, makers and hash, and restores the same bytes elsewhere. `environment/scanned.gd` lays a surface at the size it was scanned. Wanderlust's own copies were shrunk for a browser and are not here for that reason.
+
+`tests/assets.gd` opens every shared asset and refuses one without credits. `tests/polyhaven.py` runs the tool against an invented library. A trial place showed the car on scanned asphalt between scanned walls. `check.py` now imports pictures before it runs tests.
 ## Measuring · 23 December 2026
 
 `addons/anka_world/measuring/` tells what a finger points at, holds a tape between two such points and judges whether a piece of furniture would fit; `tools/measuring/` makes the compact surfaces it reads. It comes from Mirasa's homes, without their furniture, words and buttons. `tests/measuring.py` compares a room and a yard, 150 rays each, with a ray caster of its own and judges 187 pieces of furniture from points 2 cm apart. The yard is turned, moved and nested and has a wall that follows no axis: the first version bent such a wall by up to 14 mm and moved a corner beside it along the wall. Both are fixed. Each guard was broken one at a time. The first round showed that two halves of a rectangle lying over each other passed for a whole one, and that 27 guards had no test. Now each is noticed. Random rooms, 13 sets with about 6,500 verdicts, showed that a narrow open side was judged by the nearest 5 cm cell, which may lie in the piece itself: now by the cells around the point where somebody would stand.
