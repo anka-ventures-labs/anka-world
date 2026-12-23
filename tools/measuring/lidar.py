@@ -19,13 +19,30 @@ import urllib.request
 import numpy as np
 
 EARTH = 6378137.0
+LARGEST = 256 << 20  # bytes of one answer
+MOST = 5000  # nodes of one question
+
+
+class Safe(urllib.request.HTTPRedirectHandler):
+    """A store may send us on, but not out of https."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def check(url):
+    if not url.startswith("https://"):
+        raise SystemExit(f"Refused {url}")
 
 
 def _read(url):
-    if not url.startswith("https://"):
-        raise SystemExit(f"Refused {url}")
-    with urllib.request.urlopen(url, timeout=60) as answer:
-        return answer.read()
+    check(url)
+    with urllib.request.build_opener(Safe).open(url, timeout=60) as answer:
+        data = answer.read(LARGEST + 1)
+    if len(data) > LARGEST:
+        raise SystemExit(f"{url} is larger than {LARGEST >> 20} MB")
+    return data
 
 
 def mercator(lon, lat):
@@ -45,7 +62,7 @@ def nodes(bounds, listing, boxes, workers=12):
         d, x, y, _ = map(int, key.split("-"))
         s = size / 2**d
         west, south = bounds[0] + x * s, bounds[1] + y * s
-        return any(west < b[2] and west + s > b[0] and south < b[3] and south + s > b[1] for b in boxes)
+        return any(west <= b[2] and west + s >= b[0] and south <= b[3] and south + s >= b[1] for b in boxes)
 
     found, seen, todo = {}, set(), ["0-0-0-0"]
     with concurrent.futures.ThreadPoolExecutor(workers) as pool:
@@ -63,6 +80,8 @@ def nodes(bounds, listing, boxes, workers=12):
                             todo.append(key)
                     elif count:
                         found[key] = count
+            if len(found) + len(seen) + len(todo) > MOST:
+                raise SystemExit(f"More than {MOST} nodes touch these boxes. Ask for less ground.")
     return found
 
 
@@ -87,6 +106,8 @@ def fetch(survey, boxes, workers=12):
         rest = (las.z, las.classification, las.return_number, las.intensity)
         return [x[keep], y[keep]] + [np.asarray(a)[keep] for a in rest]
 
+    if not keys:
+        raise SystemExit("The survey has nothing in these boxes. They are west, south, east, north in degrees.")
     with concurrent.futures.ThreadPoolExecutor(workers) as pool:
         x, y, z, kind, nth, light = map(np.concatenate, zip(*pool.map(points, keys)))
     lon, lat = degrees(x, y)

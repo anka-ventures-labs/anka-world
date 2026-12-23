@@ -40,6 +40,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.
   Test at 30, 55, 60 and 144.
 - **Feet stand on what is drawn.** A height rule and the drawn slab differed by 3 to 21 cm. Bake the footing from the drawn mesh.
+- **The surface of the sea is not ground.** Stones laid on it hung up to 1.1 m over the bed, and every picture looked right. Lay on the ground that is drawn and test the whole
+  lower side of a thing against it. When measured things then drown, the bed is what was invented.
 - **People do not move backwards in time.** Getting into a car is not getting out reversed. Watch footage, count seconds, then use captured motion.
 - **Ease the hand, not the key.** Keys drive a target, the wheel and the view follow.
 - **A camera should feel ahead.** Cutting between near and far at each obstacle was the most disliked thing in the café. Use `camera/boom.gd`.

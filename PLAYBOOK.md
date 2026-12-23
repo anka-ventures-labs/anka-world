@@ -32,7 +32,7 @@ it renews itself. The starter's own files are yours and do not change by themsel
 ```sh
 python3 engine.py add ENGINE assets/cars/model_y                                 # a car, 40 recorded sounds, cloud decks: see assets/README.md
 python3 atum/tools/polyhaven.py find pavement                                    # any scanned surface, thing or sky, with its true size
-python3 atum/tools/polyhaven.py get game/assets/scans pavement_02 asphalt_02
+python3 atum/tools/polyhaven.py get game/assets/scans pavement_02 asphalt_02 boulder_01
 python3 atum/tools/scan_model.py game/assets/scans game/assets/rocks boulder_01      # a scanned model of 60,000 triangles or more, made light
 godot --headless --path game --import
 ```

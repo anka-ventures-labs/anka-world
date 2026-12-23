@@ -27,35 +27,48 @@ const DEFAULTS := {
 	# picture holds the detail: at 1 a bank of 650 stones cost 5 ms and looked the same.
 	"detail": 0.2,
 	"reach": 600.0,
+	# A stone that does not rise over this height is left out: nobody sees one that the water covers.
+	"above": -INF,
 	"tide": -1000.0,
 	"splash": 0.5,
 }
 
-## Where each stone went: [Transform3D, name of its scan].
+## Where each stone went: [Transform3D, name of its scan, its row].
 var laid: Array = []
 ## What stands in the way: Vector4(x, z, radius, top of it).
 var solids: Array[Vector4] = []
 var materials: Array[ShaderMaterial] = []
 var _kinds := {}
-var _folder := ""
+var _wet := 0.0
 # Every instance of this script shares what it has read.
 static var _read := {}
 
 
-## Read a folder made by tools/scan_model.py.
-func open(folder: String) -> void:
-	_folder = folder
-	if _read.has(folder):
-		_kinds = _read[folder]
-		return
-	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json")))
+## Read a folder made by tools/scan_model.py. The next lay() takes its scans. False if it cannot be read, and then nothing changes.
+func open(folder: String) -> bool:
+	if not _read.has(folder):
+		var kinds := _load(folder)
+		if kinds.is_empty():
+			push_error("%s is no pack of scans" % folder)
+			return false
+		_read[folder] = kinds
+	_kinds = _read[folder]
+	return true
+
+
+static func _load(folder: String) -> Dictionary:
+	var kinds := {}
+	var sheet = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json")))
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
-	var error := doc.append_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("body.glb.bin")), "", state)
-	assert(error == OK, folder)
+	var body := FileAccess.get_file_as_bytes(folder.path_join("body.glb.bin"))
+	if not sheet is Dictionary or body.is_empty() or doc.append_from_buffer(body, "", state) != OK: return {}
 	for node in state.get_nodes():
 		var source: ImporterMesh = state.get_meshes()[node.mesh].mesh
 		var name := String(node.original_name)
+		var colour := _picture(folder.path_join(name + ".webp.bin"))
+		var relief := _picture(folder.path_join(name + "_relief.jpg.bin"))
+		if colour == null or relief == null or not sheet.has(name): return {}
 		var tool := SurfaceTool.new()
 		tool.create_from_arrays(source.get_surface_arrays(0))
 		tool.generate_tangents()
@@ -64,16 +77,16 @@ func open(folder: String) -> void:
 		full.generate_lods(25.0, 60.0, [])
 		var size: Array = sheet[name].size
 		var tone: Array = sheet[name].tone
-		_kinds[name] = {"mesh": full.get_mesh(), "size": Vector3(size[0], size[1], size[2]), "tone": Vector3(tone[0], tone[1], tone[2]),
-			"colour": _picture(folder.path_join(name + ".webp.bin")), "relief": _picture(folder.path_join(name + "_relief.jpg.bin"))}
-	_read[folder] = _kinds
+		var mesh := full.get_mesh()
+		kinds[name] = {"mesh": mesh, "size": Vector3(size[0], size[1], size[2]), "tone": Vector3(tone[0], tone[1], tone[2]),
+			"colour": colour, "relief": relief, "hull": mesh.create_convex_shape(true, false).points}
+	return kinds
 
 
 static func _picture(path: String) -> Texture2D:
 	var image := Image.new()
 	var data := FileAccess.get_file_as_bytes(path)
-	var error := image.load_webp_from_buffer(data) if path.contains(".webp") else image.load_jpg_from_buffer(data)
-	assert(error == OK, path)
+	if data.is_empty() or (image.load_webp_from_buffer(data) if path.contains(".webp") else image.load_jpg_from_buffer(data)) != OK: return null
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
 
@@ -81,12 +94,17 @@ static func _picture(path: String) -> Texture2D:
 ## Lay rows on `ground`, a Callable that takes x and z and returns a height. `with` changes DEFAULTS.
 ## Call it again for another heap with other tones.
 func lay(rows: Array, ground: Callable, with := {}) -> void:
+	assert(not _kinds.is_empty(), "open() a pack first")
+	if _kinds.is_empty(): return
 	var set: Dictionary = DEFAULTS.merged(with, true)
 	var made := {}
 	var heaps := {}
 	for row in rows:
-		var kind := nearest(row, set.stretch)
+		var kind := nearest(row, set)
 		var at := rest(row, ground, kind, set)
+		var top := -INF
+		for corner in _kinds[kind].hull: top = maxf(top, (at * corner).y)
+		if top <= set.above: continue
 		var luck := RandomNumberGenerator.new()
 		luck.seed = hash(Vector2(row[0], row[1]))
 		var tones: Array = set.tones
@@ -97,8 +115,8 @@ func lay(rows: Array, ground: Callable, with := {}) -> void:
 		var key := [cell, kind]
 		if not heaps.has(key): heaps[key] = []
 		heaps[key].append([at, tone])
-		laid.append([at, kind])
-		solids.append(Vector4(row[0], row[1], 0.42 * minf(row[2], row[3]) + 0.08 * maxf(row[2], row[3]), at.origin.y + at.basis.y.y * _kinds[kind].size.y))
+		laid.append([at, kind, row])
+		solids.append(Vector4(row[0], row[1], 0.42 * minf(row[2], row[3]) + 0.08 * maxf(row[2], row[3]), top))
 	for key in heaps:
 		var kind: String = key[1]
 		if not made.has(kind): made[kind] = _material(kind, set)
@@ -122,31 +140,38 @@ func lay(rows: Array, ground: Callable, with := {}) -> void:
 		add_child(node)
 
 
-## The scan that has to be pulled about the least to take a row's size.
-func nearest(row: Array, stretch: float) -> String:
+## A scan that takes a row's size without being drawn out too far, or the one that comes nearest to it.
+func nearest(row: Array, set := DEFAULTS) -> String:
 	var fits := []
 	for name in _kinds:
-		var s := _scale(row, _kinds[name].size, INF)
-		fits.append([maxf(s.x, maxf(s.y, s.z)) / minf(s.x, minf(s.y, s.z)), name])
+		var s := _pull(row, _kinds[name].size, set.buried)
+		fits.append([s[s.max_axis_index()] / s[s.min_axis_index()], name])
 	fits.sort()
-	# Several fit about as well. Neighbours then differ.
-	var near := fits.filter(func(f): return f[0] < maxf(fits[0][0] * 1.25, stretch))
+	# Several fit. Neighbours then differ.
+	var near := fits.filter(func(f): return f[0] <= maxf(fits[0][0], set.stretch))
 	return near[absi(hash(Vector2(row[1], row[0]))) % near.size()][1]
 
 
-static func _scale(row: Array, size: Vector3, stretch: float) -> Vector3:
-	# What the survey saw of the height is what stands out: lay() adds the buried part.
-	var s := Vector3(row[2] / size.x, row[4] / size.y, row[3] / size.z)
+# What a scan has to be drawn out by. The survey saw what stands out of the ground, and the buried part comes on top.
+static func _pull(row: Array, size: Vector3, buried: float) -> Vector3:
+	return Vector3(row[2] / size.x, row[4] / (1.0 - buried) / size.y, row[3] / size.z)
+
+
+# The same within bounds. The height gives way first, since nobody knows how deep a stone goes.
+static func _scale(row: Array, size: Vector3, set: Dictionary) -> Vector3:
+	var s := _pull(row, size, set.buried)
 	var middle := sqrt(s.x * s.z)
-	return s.clamp(Vector3.ONE * middle / sqrt(stretch), Vector3.ONE * middle * sqrt(stretch))
+	var most := sqrt(set.stretch)
+	s.x = clampf(s.x, middle / most, middle * most)
+	s.z = clampf(s.z, middle / most, middle * most)
+	s.y = clampf(s.y, maxf(s.x, s.z) / set.stretch, minf(s.x, s.z) * set.stretch)
+	return s
 
 
 ## Where one row's stone comes to lie.
 func rest(row: Array, ground: Callable, kind: String, set: Dictionary) -> Transform3D:
 	var size: Vector3 = _kinds[kind].size
-	var whole := row.duplicate()
-	whole[4] = row[4] / (1.0 - set.buried)
-	var s := _scale(whole, size, set.stretch)
+	var s := _scale(row, size, set)
 	var x: float = row[0]
 	var z: float = row[1]
 	var r: float = maxf(0.3, 0.25 * (row[2] + row[3]))
@@ -168,15 +193,17 @@ func _material(kind: String, set: Dictionary) -> ShaderMaterial:
 	mat.shader = SHADER
 	for key in ["colour", "relief", "tone"]: mat.set_shader_parameter(key, _kinds[kind][key])
 	for key in ["hue", "tide", "splash"]: mat.set_shader_parameter(key, set[key])
+	mat.set_shader_parameter("rain", _wet)
 	materials.append(mat)
 	return mat
 
 
 ## 0 dry to 1 streaming.
 func weather(wet: float) -> void:
+	_wet = wet
 	for mat in materials: mat.set_shader_parameter("rain", wet)
 
 
-## The mesh of one scan, as `laid` names it.
+## The mesh of one scan of the open pack, as `laid` names it.
 func mesh(kind: String) -> Mesh:
 	return _kinds[kind].mesh

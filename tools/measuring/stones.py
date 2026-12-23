@@ -70,11 +70,14 @@ def peaks(rise, least):
 
 
 def measure(at, height, outline, least=0.5, rise=0.25, soft=0.2, heap=False, step=STEP, reach=1.6):
-    """The stones inside an outline. `reach` is half the breadth of the widest one."""
+    """The stones inside an outline. `reach` is half the breadth of the widest one. None where the survey has too few points to say."""
+    outline = np.asarray(outline, float)
+    if outline.ndim != 2 or outline.shape[1] != 2 or len(outline) < 3:
+        raise ValueError("an outline needs three corners or more, each [x, z]")
     low, high = np.min(outline, 0) - 6, np.max(outline, 0) + 6
     keep = ((at >= low - 2) & (at <= high + 2)).all(1)
-    if keep.sum() < 10:
-        return []
+    if keep.sum() < 10 or np.linalg.matrix_rank(at[keep] - at[keep].mean(0), 0.1) < 2:
+        return None
     h = surface(at[keep], height[keep], low, high, step)
     # A bank slopes, and its stones stand out from the slope.
     slope = ndimage.gaussian_filter(h, 3.0 / step)
@@ -124,7 +127,15 @@ if __name__ == "__main__":
     points = dict(np.load(a.points))
     solid = ~np.isin(points["kind"], NOT_GROUND)
     at, height = place(points, plan["frame"])[solid], points["z"][solid]
-    found = {name: zone["rows"] if "rows" in zone else measure(at, height, **zone) for name, zone in plan["zones"].items()}
+    found = {}
+    for name, zone in plan["zones"].items():
+        try:
+            rows = zone["rows"] if "rows" in zone else measure(at, height, **zone)
+        except ValueError as wrong:
+            raise SystemExit(f"{name}: {wrong}")
+        if rows is None:
+            print(f"{name}: the survey has too few points here, so nothing is known about its stones")
+        found[name] = rows or []
     with open(a.out, "w") as f:
         kept = {k: plan[k] for k in ("survey", "rights") if k in plan}
         lines = ",\n".join(f"  {json.dumps(k)}: [\n   " + ",\n   ".join(map(json.dumps, v)) + "\n  ]" for k, v in found.items())

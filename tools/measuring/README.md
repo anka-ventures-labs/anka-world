@@ -20,7 +20,7 @@ python3 tools/measuring/stones.py plan.json points.npz stones.json
 5. Rocks further out are often missing, since the laser does not come back from water. Read those off the photograph as `rows`, and say so.
 
 **How good it is.** On invented ground with ten points a square metre and 2 cm of noise: places within 0.25 m, lengths and breadths within a quarter, heights within a fifth,
-directions within 15 degrees, level or on a slope. On a real bank nobody has measured the stones by hand. Where they lie against each other one ellipse may hold two, and what is under them
+level or on a slope. Directions within 15 degrees where a stone is 1.4 times as long as wide or more: a rounder one has no direction to speak of, and was up to 54 off. On a real bank nobody has measured the stones by hand. Where they lie against each other one ellipse may hold two, and what is under them
 is unknown.
 
 Needs numpy and scipy, and `lidar.py` also laspy and lazrs.

@@ -7,7 +7,7 @@ Lighter copies are made when they are read.
 stones.open("res://assets/stones/boulders")       # addons/anka_world/stones/stones.gd
 ```
 
-- **Measured:** shape, relief and colour, by photogrammetry, from Poly Haven. The thinned shapes are at most 7 to 15 mm away from the scans.
+- **Measured:** shape, relief and colour, by photogrammetry, from Poly Haven. The thinning was allowed errors of 6 to 15 mm. That is its own estimate: one corner of a scan was found 26 mm away.
 - They come from South Africa. For another place give `tones` read off its own stones: their grain stays and the rust of Namaqualand goes.
 - The ground side is open or roughly closed. Bury it.
 - Made by [recipes/stones/boulders](../../../recipes/stones/boulders/README.md).

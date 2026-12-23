@@ -30,6 +30,14 @@ found = lidar.nodes(bounds, listing, [(10, 10, 100, 100)])
 assert found == {"0-0-0-0": 9, "1-0-0-0": 8, "2-0-0-0": 6, "3-0-0-0": 5}, found
 assert asked == ["0-0-0-0", "2-0-0-0"]
 assert lidar.nodes(bounds, listing, [(900, 900, 910, 910)]) == {"0-0-0-0": 9, "1-1-1-0": 7}
+# A box that only touches a node takes it: points on the edge count as inside.
+assert "1-1-1-0" in lidar.nodes(bounds, listing, [(500, 500, 512, 512)])
+for url in ("http://example.org/a", "ftp://example.org/a", "file:///etc/hosts"):
+    try:
+        lidar.Safe().redirect_request(None, None, 302, "", {}, url)
+        raise AssertionError("went on to " + url)
+    except SystemExit:
+        pass
 lon, lat = lidar.degrees(*lidar.mercator(-118.66, 34.037))
 assert abs(lon + 118.66) < 1e-9 and abs(lat - 34.037) < 1e-9
 
@@ -69,7 +77,15 @@ single = stones.measure(at, bump, box, soft=0.1)
 assert len(row) == 4 == len(single), (row, single)
 assert np.allclose(sorted(r[0] for r in row), [-2.4, -0.8, 0.8, 2.4], atol=0.2), row
 assert np.mean([r[2] * r[3] for r in row]) > 1.1 * np.mean([r[2] * r[3] for r in single]), (row, single)
-assert stones.measure(np.zeros((3, 2)), np.zeros(3), outline) == []
+assert stones.measure(np.zeros((0, 2)), np.zeros(0), outline) is None
+assert stones.measure(np.c_[np.arange(20) / 4, np.zeros(20)], np.zeros(20), outline) is None, "points on one line are no ground"
+assert stones.measure(luck.uniform(-20, 20, (9000, 2)), np.zeros(9000), outline) == [], "bare ground has no stones"
+for wrong in ([], [(0, 0), (1, 1)]):
+    try:
+        stones.measure(at, bump, wrong)
+        raise AssertionError("took an outline without ground in it")
+    except ValueError:
+        pass
 frame = {"at": [-118.497, 34.011], "is": [15000, 3000], "metres": [90600, 111100]}
 spot = stones.place({"lon": np.array([-118.487]), "lat": np.array([34.021])}, frame)
 assert np.allclose(spot, [[15906, 1889]])
@@ -112,6 +128,27 @@ with tempfile.TemporaryDirectory() as work:
         "materials": [{"normalTexture": {"index": 1}, "pbrMetallicRoughness": {
             "baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 2}}}],
     }))
+    # The same scan with its picture places as whole numbers in a second file reads alike. One whose data ends too soon is refused.
+    from tools import scan_model
+
+    plain = scan_model.read(lump / "lump.gltf")
+    g = json.loads((lump / "lump.gltf").read_text())
+    (lump / "more.bin").write_bytes(np.round(uv * 65535).astype("u2").tobytes())
+    g["buffers"].append({"uri": "more.bin"})
+    g["bufferViews"][2] = {"buffer": 1, "byteLength": len(uv) * 4}
+    g["accessors"][2] |= {"componentType": 5123, "normalized": True}
+    (lump / "other.gltf").write_text(json.dumps(g))
+    for one, two in zip(plain[:4], scan_model.read(lump / "other.gltf")):
+        assert np.allclose(one, two, atol=1e-4)
+    for change in ({"count": len(uv) + 1}, {"sparse": {}}):
+        bad = json.loads(json.dumps(g))
+        bad["accessors"][2] |= change
+        (lump / "bad.gltf").write_text(json.dumps(bad))
+        try:
+            scan_model.read(lump / "bad.gltf")
+            raise AssertionError(f"read a scan with {change}")
+        except SystemExit:
+            pass
     out = Path(work) / "out"
     subprocess.run([sys.executable, ROOT / "tools/scan_model.py", lump.parent, out, "lump", "--triangles", "800", "--size", "32"], check=True)
     sheet = json.loads((out / "sheet.json").read_text())["lump"]

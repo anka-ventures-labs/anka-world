@@ -341,7 +341,7 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 Boulders measured one by one from a public laser survey, and scans to stand in their places.
 
 - `tools/measuring/lidar.py` reads the points of a few hundred metres out of a survey of 200 billion in seconds. `stones.py` finds each stone in them: place, length, breadth, height, direction.
-- `tools/scan_model.py` packs scanned models into one light file with two pictures each. Any Poly Haven model with one mesh will do, not only stones.
+- `tools/scan_model.py` packs scanned models into one light file with two pictures each. Any Poly Haven model with one plain mesh will do, not only stones. It refuses what it cannot read.
 - `assets/stones/boulders`: five scanned boulders, CC0, 5 MB.
 - `stones/stones.gd` lays them: the nearest scan takes the measured size, sinks, leans and points like the real one, has the place's tone and is dark up to the tide.
 - Tried on 727 stones that the survey shows in Malibu, a bank of boulders beside the pier and single ones on its sand and in its shallows, with nine more read off a photograph, and in tests on a flat and on a slope of invented ground.

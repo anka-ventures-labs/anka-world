@@ -25,7 +25,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 from vehicles.pack import thin
 
-TYPES = {5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+TYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}
 
 
@@ -33,22 +33,34 @@ def read(path):
     """Corners, directions, picture places and triangles of a glTF with one plain mesh, and its material's pictures."""
     path = Path(path)
     g = json.loads(path.read_text())
-    data = (path.parent / g["buffers"][0]["uri"]).read_bytes()
+
+    def need(ok, what):
+        if not ok:
+            raise SystemExit(f"{path}: {what}")
+
     parts = [p for m in g["meshes"] for p in m["primitives"]]
-    if len(parts) != 1 or any(set(n) & {"matrix", "rotation", "scale", "translation"} for n in g["nodes"]):
-        raise SystemExit(f"{path} has more than one plain mesh")
+    need(len(parts) == 1, "only one mesh of one material is read")
+    need(not any(set(n) & {"matrix", "rotation", "scale", "translation"} for n in g["nodes"]), "a mesh that is moved or turned is not read")
+    need(not g.get("extensionsRequired"), f"needs {g.get('extensionsRequired')}")
+    need(parts[0].get("mode", 4) == 4 and "indices" in parts[0], "only triangles with an index are read")
+    need(not any(b.get("uri", "data:").startswith("data:") for b in g["buffers"]), "its data has to lie in files beside it")
+    buffers = [(path.parent / b["uri"]).read_bytes() for b in g["buffers"]]
 
     def at(i):
         a = g["accessors"][i]
+        need("bufferView" in a and "sparse" not in a, "sparse data is not read")
         b = g["bufferViews"][a["bufferView"]]
         n = WIDE[a["type"]]
         kind = np.dtype(TYPES[a["componentType"]])
         step = b.get("byteStride", kind.itemsize * n)
         start = b.get("byteOffset", 0) + a.get("byteOffset", 0)
-        raw = np.lib.stride_tricks.as_strided(
-            np.frombuffer(data, np.uint8)[start:], (a["count"], kind.itemsize * n), (step, 1)
-        )
-        return np.ascontiguousarray(raw).view(kind).reshape(a["count"], n)
+        wide, data = kind.itemsize * n, buffers[b["buffer"]]
+        end = start + step * (a["count"] - 1) + wide
+        need(a["count"] > 0 and step >= wide and 0 <= start and end <= min(len(data), b.get("byteOffset", 0) + b["byteLength"]), f"accessor {i} reaches out of its data")
+        raw = np.lib.stride_tricks.as_strided(np.frombuffer(data, np.uint8)[start:], (a["count"], wide), (step, 1))
+        got = np.ascontiguousarray(raw).view(kind).reshape(a["count"], n)
+        # Whole numbers that stand for 0 to 1, or -1 to 1.
+        return np.maximum(got / np.iinfo(kind).max, -1).astype(np.float32) if a.get("normalized") else got
 
     p = parts[0]
     v, n, uv = (at(p["attributes"][k]).astype(np.float32) for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
@@ -58,6 +70,8 @@ def read(path):
         "relief": m["normalTexture"],
         "arm": m["pbrMetallicRoughness"].get("metallicRoughnessTexture"),
     }
+    for t in filter(None, pictures.values()):
+        need(not t.get("texCoord") and not t.get("extensions"), "only pictures laid out by the first set of places are read")
     where = lambda t: t and path.parent / g["images"][g["textures"][t["index"]]["source"]]["uri"]
     return v, n, uv, at(p["indices"]).reshape(-1, 3).astype(np.uint32), {k: where(t) for k, t in pictures.items()}
 
@@ -85,7 +99,8 @@ def stand(v, n):
 
 
 def lighten(v, n, f, want):
-    """The smallest loss of shape that leaves no more than `want` triangles. Returns them and the loss in metres."""
+    """The smallest loss of shape that leaves no more than `want` triangles. Returns them and the error that was allowed, in metres: the thinner's own
+    estimate, not a bound."""
     if not want or len(f) <= want:
         return f, 0.0
     shade = np.zeros((len(v), 1), np.float32)
@@ -178,6 +193,6 @@ if __name__ == "__main__":
         models[name] = v, n, uv, few
         tone = pictures(files, a.out, name, a.size, v, uv, f)
         sheet[name] = {"size": np.ptp(v, 0).astype(float).round(3).tolist(), "triangles": len(few), "tone": tone.round(4).tolist()}
-        print(f"{name}: {len(f)} to {len(few)} triangles, at most {loss * 1000:.1f} mm off, {sheet[name]['size']} m")
+        print(f"{name}: {len(f)} to {len(few)} triangles, {loss * 1000:.1f} mm allowed, {sheet[name]['size']} m")
     (a.out / "body.glb.bin").write_bytes(glb(models))
     (a.out / "sheet.json").write_text("{\n" + ",\n".join(f" {json.dumps(k)}: {json.dumps(v)}" for k, v in sheet.items()) + "\n}\n")

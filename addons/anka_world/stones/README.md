@@ -14,6 +14,7 @@ stones.weather(rain)
 ```
 
 A row is `[x, z, length, breadth, height, turn]`, in metres and radians, `height` being what stands out of the ground.
+The ground is the one that is drawn, below the water too. Give the water's surface instead and the stones hang over the bed.
 [tools/measuring/stones.py](../../../tools/measuring/README.md) measures rows from a public laser survey. The scan nearest in shape takes
 that size, sinks its hidden share into the ground, leans with the slope and points the way the real one does. Nothing is scattered. The same rows give the
 same place.
@@ -26,10 +27,11 @@ same place.
 | `lean` | 1.0 | 0 stands them upright on a slope |
 | `stretch` | 1.6 | No scan is drawn out further than this. One that would need more stays smaller |
 | `tide`, `splash` | none, 0.5 m | World height up to which the sea keeps them dark and green, and over how far that fades |
+| `above` | none | A stone that does not rise over this height is left out. Give it the height of the water |
 | `cell`, `reach` | 14 m, 600 m | Metres that are drawn and thinned as one, and after which they are hidden |
 | `detail` | 0.2 | How soon lighter copies are taken. 1 is the engine's own pace |
 
-`laid` says where each went, `solids` what stands in the way as `Vector4(x, z, radius, top)`, and `mesh(name)` gives a mesh to register as an occluder.
+`laid` says where each went, as `[transform, scan, row]`, `solids` what stands in the way as `Vector4(x, z, radius, top)`, and `mesh(name)` gives a mesh to register as an occluder.
 
 **Cost.** Lighter copies are made when a pack is read (about 60 ms for five scans). One draw per scan and cell. On an M2 Mac mini at 1280 by 720 a bank of 655 stones
 costs 1.0 to 1.2 ms seen whole and 0.7 ms from the middle of it, shadows included. With cells of 40 m and the engine's own pace of thinning it was 5.6 and 3.5 ms for
