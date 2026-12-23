@@ -228,4 +228,4 @@ A second review found seven more, one of them new: a tape could leave a desk for
 
 ## Weapon roster, picked and not built · 23 December 2026
 
-`tools/weapons/models.json` lists 43 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: `tools/weapons/HANDOFF.md` says what comes next.
+`tools/weapons/models.json` lists 44 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: `tools/weapons/HANDOFF.md` says what comes next.

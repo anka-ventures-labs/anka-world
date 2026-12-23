@@ -24,7 +24,7 @@ outside faces and normal maps. The last command needs a GPU and creates the pict
 
 ## Looking at a new model
 
-`models.json` lists 43 free models, their authors and pages, and where makers' names sit on those already looked at. `look.py` downloads
+`models.json` lists 44 free models, their authors and pages, and where makers' names sit on those already looked at. `look.py` downloads
 one by its id, lists its parts, unpacks its textures and shows pressed-in lettering. [HANDOFF.md](HANDOFF.md) says what is in progress.
 
 ## What a game gets

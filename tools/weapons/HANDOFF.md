@@ -18,7 +18,7 @@ A roster with the variety of GTA 6 (about 53 guns, 4 thrown, 7 to 9 melee, plus 
 
 - On main (pull request 20): `addons/anka_world/weapons/`, `dress.py`, the sniper rifle's recipe. Its model rebuilds in two minutes
   with the commands in [README.md](README.md).
-- On this branch: 42 models picked and one spare in [models.json](models.json), all CC BY 4.0. Six were downloaded, hashed, drawn in Godot and
+- On this branch: 42 roles picked and two spares in [models.json](models.json), all CC BY 4.0. Six were downloaded, hashed, drawn in Godot and
   found usable. `look.py` fetches them, lists parts, unpacks textures. The boxes under `marks` were checked by eye against colour and
   normal map; pressed-in names on the carbine's magazine and sight show only in the normal map.
 
