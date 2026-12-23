@@ -379,3 +379,10 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 - 655 stones cost about 1 ms (0.7 to 1.2) on an M2 Mac mini. The first version cost five times that and looked the same, see [LESSONS.md](LESSONS.md).
 - `tools/play/compare_views.py` says which fixed views a change has moved and shows them side by side. `check.py --together 4` runs a place's tests in four parts at once.
 - Existing places see no change.
+
+## Real heights of land and seabed · 24 December 2026
+
+- `tools/measuring/ground.py` reads land and seabed out of a published height model, over the network and only the part needed, onto a place's own grid. With the height of still
+  water it also gives the distance to the water's edge. It refuses a grid that reaches out of the model or over a hole in it.
+- Used for 6.5 km of Malibu: its road stood 2.3 m above the sea and belongs at 4.3 to 7.8. Tested on an invented coast in another projection.
+- Existing places see no change.
