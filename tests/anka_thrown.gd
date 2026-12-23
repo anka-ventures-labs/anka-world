@@ -418,6 +418,8 @@ func pile(place: Transform3D) -> void:
 	t.tick(1.0 / 60.0, space())
 	check(gone == [made[1], made[2], made[4]] and t.items.size() == 6, "the oldest duds and burnt-out ones go: %d" % gone.size())
 	check(gone.all(func(i): return i.state == "gone"), "and are gone")
+	made[3].dud = true # one that failed on impact and whose fuse still burns
+	made[3].fuse = made[3].time + 60.0
 	t.most = 0
 	t.tick(1.0 / 60.0, space())
 	check(t.items == [made[0], made[3], made[6], made[8]], "a live one never: %d left" % t.items.size())

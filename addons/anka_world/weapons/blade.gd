@@ -382,11 +382,11 @@ func _let_go(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D,
 		if held in _held and not _strike(held): return
 
 
-# False when the swing was ended by whoever heard of it.
+# False when the swing was ended by whoever heard of it. Somebody else may have done away with what was held.
 func _strike(held: Dictionary) -> bool:
 	var swing := _swing
 	_held.erase(held)
-	struck.emit(held)
+	if is_instance_valid(held.collider): struck.emit(held)
 	return doing == "swing" and _swing == swing
 
 

@@ -40,6 +40,7 @@ func run() -> void:
 	guard()
 	parry()
 	await aimed()
+	await gone_meanwhile()
 	await close_by()
 	await inside()
 	for place in [Transform3D.IDENTITY, Transform3D(Basis(Vector3.UP, 2.1) * Basis(Vector3.RIGHT, -0.4), Vector3(300, 1500, -80))]:
@@ -425,6 +426,35 @@ func inside() -> void:
 
 
 # The whole row, each swing asked for once the one before it runs.
+# Somebody else may kill him while the blade is in him. Then nobody is struck, and whoever stands there too still is.
+func gone_meanwhile() -> void:
+	var times := 0
+	for sheet in [KNIFE, SWORD, POLE]:
+		for kind in ["light", "heavy"]:
+			var him := person(Transform3D.IDENTITY, 0.55)
+			var other := person(Transform3D.IDENTITY, 0.6)
+			await physics_frame
+			await physics_frame
+			var b := Blade.new(sheet, sets)
+			var met := []
+			b.struck.connect(func(hit): met.append(hit.collider if is_instance_valid(hit.collider) else null))
+			for t in 2000: # the whole row, until a swing begins inside of him
+				if b.doing == "": b.attack(kind)
+				elif b.phase() > 0.6: b.attack(kind)
+				b.tick(1.0 / 240.0, Transform3D.IDENTITY, root.world_3d.direct_space_state)
+				if b._held.any(func(held): return held.collider == him): break
+			if b._held.any(func(held): return held.collider == him):
+				times += 1
+				met.clear()
+				him.free()
+				await physics_frame
+				_run(b, 2.0, 1.0 / 240.0, Transform3D.IDENTITY, root.world_3d.direct_space_state)
+				check(met == [other], "only who is still there: %s" % [met])
+			else: him.free()
+			other.free()
+	check(times >= 3, "freed while a blade was in him: %d" % times)
+
+
 func _meets(sheet: Dictionary, thing: StaticBody3D, what: String) -> void:
 	await physics_frame
 	await physics_frame

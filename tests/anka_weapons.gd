@@ -614,6 +614,23 @@ func kept() -> void:
 	d.restore(c.saved())
 	d.tick(1.0)
 	check(d.count() == 2 and d.ready(), "saved half way through a reload, it is loaded")
+	# Saved as the last case is on its way out, and a bolt rifle fired and not worked yet.
+	var e := Action.new(pistol, 1)
+	e.trigger()
+	e.tick(0.005)
+	var f := Action.new(pistol)
+	log = heard(f)
+	var dry := [0]
+	f.ran_dry.connect(func(): dry[0] += 1)
+	f.restore(JSON.parse_string(JSON.stringify(e.saved())))
+	f.tick(1.0)
+	check(log == ["case"] and f.open and dry[0] == 1, "the case still leaves, and it says that it is empty")
+	var g := Action.new(sheet)
+	g.trigger()
+	var h := Action.new(sheet)
+	h.restore(JSON.parse_string(JSON.stringify(g.saved())))
+	h.tick(5.0)
+	check(h.chamber == Action.Chamber.CASE and h.count() == 4 and h.work(), "a bolt waits for its hand")
 
 
 func volleys() -> void:

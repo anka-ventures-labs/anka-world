@@ -71,7 +71,9 @@ func restore(kept: Dictionary) -> void:
 	open = kept.open
 	mode = int(kept.mode)
 	shots = int(kept.shots)
-	if not _chambers() and chamber != Chamber.LIVE and magazine > 0: _begin("bolt")
+	# A bolt that was on its way comes home. One that waits for a hand goes on waiting.
+	if not _chambers() and (chamber == Chamber.CASE and sheet.feed.get("self_loading", false) or chamber == Chamber.EMPTY and magazine > 0):
+		_begin("bolt")
 
 
 func ready() -> bool:

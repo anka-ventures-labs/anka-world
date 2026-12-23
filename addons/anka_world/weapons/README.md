@@ -80,7 +80,7 @@ What a gun is follows from `feed`: `tube` (one round after the other, broken off
 `spread` or fixed `pattern`, and `load.reach` ends a shot early. `Cases.new(sheet.case, 60, 1, sheet.get("hull", {}))` gives shotgun shells their plastic.
 `moves.follow(gun, held)` does all that `pose` needs, once a frame.
 
-To reload by itself, listen to `ran_dry`. While `fired` goes out the gun is still busy and refuses. For a saved game `gun.saved()` and `gun.restore(data)` keep rounds, spent cases,
+To reload by itself, listen to `ran_dry`. While `fired` goes out a self-loading gun, a revolver or a launcher is still busy and refuses. For a saved game `gun.saved()` and `gun.restore(data)` keep rounds, spent cases,
 the selector and a bolt that stayed back. Connect methods, not lambdas that hold the gun or the blade: those would never be freed.
 
 ### Thrown and launched
@@ -100,7 +100,7 @@ var arc := thrown.path(hand.global_transform, aim, sheet.throw, 2.0, space, [me.
 `throw` fields: `speed`, `up`, `radius`, `bounce`, `grip`, `roll`, `fuse`, `impact {arm}`, `sticks`, `thrust {push, delay, time}`, `drag`, `nose`, `axis`, `stays`. `blast`: `core`, `radius`, `behind`.
 Each script's head explains them. A launcher has `feed` and `throw`: its `Round` flies as a thrown item. Sheets also name sounds: `sound` (the shot or the bang),
 `shot` (a launcher's), `loop` (while smoke pours), and `behind` is a rocket's burst `away` metres behind the node `Vent`. What lies or sticks rides lifts and trucks. `thrown.drop(item)` when one is picked up or its smoke is over; above
-`thrown.most` the oldest dud or burnt-out can goes by itself, never one that can still go off, and `lost` says so. For a flash call `Blast.dazzle` and not `reach`. `burst.veil(eye, target)` says how much smoke hides.
+`thrown.most`, 64, the oldest dud or can that went off goes by itself, even if a can still smokes, but never one that can still go off, and `lost` says so. For a flash call `Blast.dazzle` and not `reach`. `burst.veil(eye, target)` says how much smoke hides.
 
 ### Hand weapons
 
