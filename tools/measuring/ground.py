@@ -60,10 +60,10 @@ def metres(unit):
 def sample(model, frame, x, z):
     """Heights in metres of a height model at every crossing of x and z. Where the model has no data this refuses.
 
-    A grid much coarser than the model takes means over about half its step. A mean needs data under half of it at least: smaller holes count as filled.
+    A grid much coarser than the model takes means over about half its step. A mean is taken of what is there, and at least half has to be. All of the model under the grid is read for
+    it, so give a coarse copy of a very large one.
     """
     import rasterio
-    from rasterio.enums import Resampling
     from rasterio.warp import transform
     from rasterio.windows import Window
 
@@ -81,22 +81,29 @@ def sample(model, frame, x, z):
             c, r = ~d.transform * (e, n)
             col[k:k + 100], row[k:k + 100] = c.reshape(gx.shape), r.reshape(gx.shape)
         thin = max(1, int(min(np.ptp(col) / len(x), np.ptp(row) / len(z)) / 2))
-        # From here the middle of a cell counts, and between the outermost middles and the model's edge there is half a cell of its own.
-        rim = (thin - 1) / 2
-        if col.min() < rim or row.min() < rim or col.max() > d.width - rim or row.max() > d.height - rim:
+        if col.min() < 0 or row.min() < 0 or col.max() > d.width or row.max() > d.height:
             raise ValueError("the grid reaches out of the model")
+        # Cells of thin by thin pixels, whole ones only, from one before the grid to one after it.
         c0, r0 = (max(0, int(v.min()) - 2 * thin) for v in (col, row))
-        c1, r1 = (min(size, int(np.ceil(v.max())) + 2 * thin) for v, size in ((col, d.width), (row, d.height)))
-        shape = (-(-(r1 - r0) // thin), -(-(c1 - c0) // thin))
-        window = Window(c0, r0, c1 - c0, r1 - r0)
-        part = d.read(1, window=window, out_shape=shape, masked=True, resampling=Resampling.average).astype("f8")
-        there = d.read_masks(1, window=window, out_shape=shape, resampling=Resampling.average) >= 128
-    there &= ~np.ma.getmaskarray(part) & np.isfinite(part.filled(0))
-    at = [(row - r0) * shape[0] / (r1 - r0) - 0.5, (col - c0) * shape[1] / (c1 - c0) - 0.5]
-    missing = ndimage.map_coordinates((~there).astype("f8"), at, order=1, mode="nearest") > 1e-6
+        nc, nr = (min((size - first) // thin, int((v.max() - first) / thin) + 2) for v, first, size in ((col, c0, d.width), (row, r0, d.height)))
+        at = [(row - r0) / thin - 0.5, (col - c0) / thin - 0.5]
+        if thin > 1 and any(v.min() < 0 or v.max() > n - 1 for v, n in zip(at, (nr, nc))):
+            raise ValueError("the grid reaches out of the model, whose outermost half cell has no neighbour to go by")
+        total, count = np.zeros((2, nr, nc))
+        # The mean is taken here and not by the reader, which rounds whole numbers and overlooks missing ones. In strips, to keep little in memory.
+        some = max(1, 1000 // thin)
+        for k in range(0, nr, some):
+            n = min(some, nr - k)
+            part = d.read(1, window=Window(c0, r0 + k * thin, nc * thin, n * thin), masked=True)
+            there = ~np.ma.getmaskarray(part) & np.isfinite(part.data)
+            for out, what in ((total, np.where(there, part.data, 0).astype("f8")), (count, there.astype("f8"))):
+                out[k:k + n] = what.reshape(n, thin, nc, thin).sum((1, 3))
+    enough = count * 2 >= thin * thin
+    missing = ndimage.map_coordinates((~enough).astype("f8"), at, order=1, mode="nearest") > 1e-6
     if missing.any():
         raise ValueError(f"{missing.mean():.1%} of the grid has no data in the model")
-    return (ndimage.map_coordinates(np.where(there, part.filled(0), 0), at, order=1, mode="nearest") * scale + offset) * unit
+    mean = np.where(enough, total / np.maximum(count, 1), 0)
+    return (ndimage.map_coordinates(mean, at, order=1, mode="nearest") * scale + offset) * unit
 
 
 def ground(plan):

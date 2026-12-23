@@ -85,10 +85,10 @@ with tempfile.TemporaryDirectory() as work:
     fx, fz = ground.points(few)
     plain = Path(work) / "plain.tif"
 
-    def model_of(data, path=plain, nodata=None, mask=None, **about):
-        with rasterio.open(path, "w", driver="GTiff", width=400, height=400, count=1, dtype="float32", crs="EPSG:26911", nodata=nodata,
+    def model_of(data, path=plain, nodata=None, mask=None, dtype="float32", **about):
+        with rasterio.open(path, "w", driver="GTiff", width=400, height=400, count=1, dtype=dtype, crs="EPSG:26911", nodata=nodata,
                            transform=from_origin(e - 200, n + 200, 1, 1)) as out:
-            out.write(np.broadcast_to(data, (400, 400)).astype("f4"), 1)
+            out.write(np.broadcast_to(data, (400, 400)).astype(dtype), 1)
             for name, value in about.items():
                 setattr(out, name, (value,))
             if mask is not None:
@@ -117,6 +117,35 @@ with tempfile.TemporaryDirectory() as work:
     gap = np.array(np.broadcast_to(slope, (400, 400)))
     gap[190:215, 190:215] = -9999
     refuses("no data", lambda: ground.sample(model_of(gap, nodata=-9999), frame, wx, wz))
+    # Of every 16 pixels one is there: too little, however the model says so. Twelve are enough, and their mean is of them alone.
+    for some, enough in ((1, False), (12, True)):
+        here = np.zeros((4, 4), bool)
+        here.flat[:some] = True
+        here = np.tile(here, (100, 100))
+        with rasterio.Env(GDAL_TIFF_INTERNAL_MASK=False):
+            ways = [model_of(np.where(here, 7, -9999), nodata=-9999), model_of(np.where(here, 7, np.nan)),
+                    model_of(np.where(here, 7, 500), Path(work) / f"few{some}.tif", mask=here.astype("u1") * 255),
+                    model_of(np.where(here, 7, 500), Path(work) / f"ones{some}.tif", mask=here.astype("u1"))]
+        for way in ways:
+            if enough:
+                assert np.allclose(ground.sample(way, frame, wx, wz), 7), way
+            else:
+                refuses("no data", lambda: ground.sample(way, frame, wx, wz))
+    whole_numbers = ground.sample(model_of(across, dtype="int16"), frame, wx, wz)
+    assert abs(whole_numbers[0] - (np.array(col) - 0.5)).max() < 0.02, whole_numbers[0] - col
+    # Near the edge a coarse grid is right or refused, never shifted.
+    right = 0
+    for shift in range(0, 60, 3):
+        near = np.arange(12) * 20.0 + 160 - 200 - 6 + shift
+        try:
+            got = ground.sample(model_of(slope), frame, near, wz)
+        except ValueError as wrong:
+            assert "out of the model" in str(wrong), wrong
+            continue
+        want = [transform("EPSG:4326", "EPSG:26911", [-118.6 + (v - 160) / 92270], [34.03 - (wz[0] - 40) / 110920])[0][0] - e + 200 for v in near]
+        assert abs(got[0] - want).max() < 0.02, (shift, got[0] - want)
+        right += 1
+    assert 10 < right < 20, right
     # Up to the edge of the model, and not over it.
     rows = np.array([20.0, 21.0])
     first = transform("EPSG:4326", "EPSG:26911", [-118.6 - 199 / 92270] * 2, [34.03 + 20 / 110920, 34.03 + 19 / 110920])[0]

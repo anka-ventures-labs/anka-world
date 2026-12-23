@@ -384,7 +384,7 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 
 - `tools/measuring/ground.py` reads land and seabed out of a published height model, over the network and only the part needed, onto a place's own grid. With the height of still
   water it also gives the distance to the water's edge. It refuses a grid that reaches out of the model or over a hole in it.
-- An independent review found that its first version overlooked a mask in a file beside the model, took feet and scaled numbers for metres, and shifted the edge of coarse grids. Each
-  has a test now.
+- An independent review found that its first version overlooked a mask in a file beside the model, took feet and scaled numbers for metres, and shifted the edge of coarse grids. A second
+  look found that the reading library's own means round whole numbers and hide missing ones, so the tool takes them itself. Each has a test now, and CI installs rasterio to run them.
 - Used for 6.5 km of Malibu: its road stood 2.3 m above the sea and belongs at 4.3 to 7.8. Tested on an invented coast in another projection.
 - Existing places see no change.
