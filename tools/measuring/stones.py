@@ -4,13 +4,14 @@
 
 plan.json, all in the place's own metres, z to the south:
   frame   {"at": [lon, lat], "is": [x, z], "metres": [per degree east, per degree north]}
-  zones   {name: {"outline": [[x, z], ...], "least": 0.5, "rise": 0.25, "soft": 0.2}}
+  zones   {name: {"outline": [[x, z], ...], "least": 0.5, "rise": 0.25, "soft": 0.2, "heap": false}}
           traced around the stones on an aerial photograph
           {"rows": [...]}  for stones that only a photograph shows, read off by eye and passed on as they are
 
 Draw the outlines with care: whatever stands out of the ground inside one is taken for a stone, a person as well.
 `least` is the smallest breadth to keep and `rise` how far a stone has to stand out of the ground. Foam and wet sand look 0.2 m rough, so ask for
 more near the water. `soft` is how much detail is blurred away, in metres: less of it parts the stones of a heap, more of it steadies single ones.
+In a `heap` stones touch, and each reaches to where the next begins.
 A survey with ten points on a square metre shows stones from about 0.7 m.
 
 out.json: {"stones": {name: [[x, z, length, breadth, height, turn, foot], ...]}}
@@ -68,7 +69,7 @@ def peaks(rise, least):
     return np.unique(label, return_inverse=True)[1].reshape(n, m) if (label == 0).any() else label.reshape(n, m)
 
 
-def measure(at, height, outline, least=0.5, rise=0.25, soft=0.2, step=STEP, reach=1.6):
+def measure(at, height, outline, least=0.5, rise=0.25, soft=0.2, heap=False, step=STEP, reach=1.6):
     """The stones inside an outline. `reach` is half the breadth of the widest one."""
     low, high = np.min(outline, 0) - 6, np.max(outline, 0) + 6
     keep = ((at >= low - 2) & (at <= high + 2)).all(1)
@@ -88,8 +89,9 @@ def measure(at, height, outline, least=0.5, rise=0.25, soft=0.2, step=STEP, reac
         if box is None:
             continue
         mine = label[box] == k
-        # Its edge is where it has lost two thirds of its height: blurring has drawn its foot out.
-        mine &= out[box] > out[box][mine].max() * 0.35
+        # The edge of a single one is where it has lost two thirds of its height: blurring has drawn its foot out.
+        if not heap:
+            mine &= out[box] > out[box][mine].max() * 0.35
         zz, xx = np.nonzero(mine)
         x = low[0] + (xx + box[1].start) * step
         z = low[1] + (zz + box[0].start) * step

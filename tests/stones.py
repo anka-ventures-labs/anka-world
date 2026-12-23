@@ -59,6 +59,16 @@ for steep in (0.0, 0.5):
         if length > 1.4 * breadth:
             off = (g[5] - turn + np.pi / 2) % np.pi - np.pi / 2
             assert abs(off) < 0.25, (steep, g, turn)
+# In a heap, stones reach to their neighbours: four in a row, each 1.6 m wide, on ground that is not seen between them.
+at = luck.uniform((-10, -8), (10, 8), (9000, 2))
+across = (at[:, 0] + 3.2) / 1.6
+bump = np.where((across > 0) & (across < 4) & (abs(at[:, 1]) < 0.8), 0.4 + 0.5 * np.abs(np.sin(across * np.pi)) * np.cos(at[:, 1] * np.pi / 1.6), 0)
+box = [(-4, -2), (4, -2), (4, 2), (-4, 2)]
+row = stones.measure(at, bump, box, heap=True, soft=0.1)
+single = stones.measure(at, bump, box, soft=0.1)
+assert len(row) == 4 == len(single), (row, single)
+assert np.allclose(sorted(r[0] for r in row), [-2.4, -0.8, 0.8, 2.4], atol=0.2), row
+assert np.mean([r[2] * r[3] for r in row]) > 1.1 * np.mean([r[2] * r[3] for r in single]), (row, single)
 assert stones.measure(np.zeros((3, 2)), np.zeros(3), outline) == []
 frame = {"at": [-118.497, 34.011], "is": [15000, 3000], "metres": [90600, 111100]}
 spot = stones.place({"lon": np.array([-118.487]), "lat": np.array([34.021])}, frame)
@@ -115,4 +125,11 @@ with tempfile.TemporaryDirectory() as work:
     assert np.allclose(sheet["tone"], [0.456, 0.188, 0.045], atol=0.02), sheet
     relief = np.asarray(Image.open(out / "lump_relief.jpg.bin"))
     assert np.allclose(relief.mean((0, 1)), [128, 128, 200], atol=3), "slope in red and green, openness in blue"
+    # A shading picture for another layout: half of it is background.
+    wrong = np.full((64, 64, 3), (200, 230, 0), "u1")
+    wrong[:32, :, 0] = 0
+    Image.fromarray(wrong).save(lump / "arm.png")
+    said = subprocess.run([sys.executable, ROOT / "tools/scan_model.py", lump.parent, out, "lump", "--size", "32"], check=True, capture_output=True, text=True)
+    assert "Left out" in said.stdout, said.stdout
+    assert np.asarray(Image.open(out / "lump_relief.jpg.bin"))[..., 2].min() > 250
 print("SCAN MODEL OK")

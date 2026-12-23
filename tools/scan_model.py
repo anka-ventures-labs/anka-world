@@ -135,12 +135,26 @@ def glb(models):
     return struct.pack("<4sIII4s", b"glTF", 2, size, len(head), b"JSON") + head + struct.pack("<I4s", len(blob), b"BIN\0") + blob
 
 
-def pictures(files, out, name, size):
+def blind(v, uv, f, shade):
+    """The share of the surface to which a shading picture gives no light at all. On an open stone that is next to nothing, so more says that the
+    picture is laid out for other islands than the colour, and its background shows."""
+    area = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)
+    high, wide = shade.shape
+    u, w = (uv[f].mean(1) % 1).T
+    dark = shade[(w * high).astype(int).clip(0, high - 1), (u * wide).astype(int).clip(0, wide - 1)] < 10
+    return float(area[dark].sum() / area.sum())
+
+
+def pictures(files, out, name, size, v, uv, f):
     fit = lambda path: np.asarray(Image.open(path).convert("RGB").resize((size, size), Image.Resampling.BOX))
     colour = fit(files["colour"])
     Image.fromarray(colour).save(out / f"{name}.webp.bin", "WEBP", quality=88, method=6)
     relief = fit(files["relief"])
     open_sky = fit(files["arm"])[..., 0] if files["arm"] else np.full((size, size), 255, np.uint8)
+    lost = blind(v, uv, f, open_sky)
+    if lost > 0.03:
+        print(f"{name}: its shading picture leaves {lost:.0%} black and does not belong to this layout. Left out.")
+        open_sky = np.full((size, size), 255, np.uint8)
     Image.fromarray(np.dstack([relief[..., :2], open_sky])).save(out / f"{name}_relief.jpg.bin", "JPEG", quality=90, subsampling=0)
     c = colour.astype(float) / 255
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).mean((0, 1))
@@ -162,7 +176,7 @@ if __name__ == "__main__":
         v, n = stand(v, n)
         few, loss = lighten(v, n, f, a.triangles)
         models[name] = v, n, uv, few
-        tone = pictures(files, a.out, name, a.size)
+        tone = pictures(files, a.out, name, a.size, v, uv, f)
         sheet[name] = {"size": np.ptp(v, 0).astype(float).round(3).tolist(), "triangles": len(few), "tone": tone.round(4).tolist()}
         print(f"{name}: {len(f)} to {len(few)} triangles, at most {loss * 1000:.1f} mm off, {sheet[name]['size']} m")
     (a.out / "body.glb.bin").write_bytes(glb(models))

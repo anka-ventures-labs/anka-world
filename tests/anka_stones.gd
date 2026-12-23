@@ -59,7 +59,7 @@ func place(rows: Array, ground: Callable, slope: float, with: Dictionary) -> voi
 	var drawn := 0
 	for node: MultiMeshInstance3D in stones.get_children(): drawn += node.multimesh.instance_count
 	check(drawn == rows.size(), "every stone is drawn")
-	check(stones.get_child_count() <= (5 * 4 if with.has("cell") else 5 * 8), "%d heaps" % stones.get_child_count())
+	check(stones.get_child_count() <= (5 * 4 if with.has("cell") else 5 * 14), "%d heaps" % stones.get_child_count())
 	var again := Stones.new()
 	root.add_child(again)
 	again.open(PACK)

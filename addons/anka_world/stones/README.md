@@ -26,12 +26,14 @@ same place.
 | `lean` | 1.0 | 0 stands them upright on a slope |
 | `stretch` | 1.6 | No scan is drawn out further than this. One that would need more stays smaller |
 | `tide`, `splash` | none, 0.5 m | World height up to which the sea keeps them dark and green, and over how far that fades |
-| `cell`, `reach` | 24 m, 600 m | Metres that are drawn, thinned and hidden as one |
+| `cell`, `reach` | 14 m, 600 m | Metres that are drawn and thinned as one, and after which they are hidden |
+| `detail` | 0.2 | How soon lighter copies are taken. 1 is the engine's own pace |
 
 `laid` says where each went, `solids` what stands in the way as `Vector4(x, z, radius, top)`, and `mesh(name)` gives a mesh to register as an occluder.
 
-**Cost.** Lighter copies are made when a pack is read (about 60 ms for five scans). One draw per scan and cell. 706 stones in Malibu cost less than could be measured from
-the road, see the change log.
+**Cost.** Lighter copies are made when a pack is read (about 60 ms for five scans). One draw per scan and cell. On an M2 Mac mini at 1280 by 720 a bank of 655 stones
+costs 1 ms seen whole from 40 m and 0.7 ms from the middle of it, shadows included. With cells of 40 m and the engine's own pace of thinning it was 5.6 and 3.5 ms for
+the same picture.
 
 **Limits.** Stones do not move. A bank is one layer of stones on its ground, so give it ground that has the bank's slope. Scans are open below: a stone that a wave or a player
 can look under needs more of it `buried`. Fewer than five shapes in a heap show.

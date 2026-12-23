@@ -345,4 +345,5 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 - `assets/stones/boulders`: five scanned boulders, CC0, 5 MB.
 - `stones/stones.gd` lays them: the nearest scan takes the measured size, sinks, leans and points like the real one, has the place's tone and is dark up to the tide.
 - Tried on Malibu's bank of boulders beside the pier, on single stones on its sand and in its shallows, and in tests on a flat and on a slope of invented ground.
+- 655 stones cost 1 ms or less on an M2 Mac mini. The first version cost five times that and looked the same, see [LESSONS.md](LESSONS.md).
 - Existing places see no change.

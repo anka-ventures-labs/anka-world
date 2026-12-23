@@ -21,8 +21,11 @@ const DEFAULTS := {
 	"lean": 1.0,
 	# No scan is drawn out by more than this between its length, breadth and height.
 	"stretch": 1.6,
-	# Metres of country that are drawn, thinned and hidden as one.
-	"cell": 24.0,
+	# Metres of country that are drawn, thinned and hidden as one. A heap is as fine as its nearest stone needs.
+	"cell": 14.0,
+	# How soon lighter copies are taken, 1 being the engine's own pace. That goes by the length of edges, which says little where a relief
+	# picture holds the detail: at 1 a bank of 650 stones cost 5 ms and looked the same.
+	"detail": 0.2,
 	"reach": 600.0,
 	"tide": -1000.0,
 	"splash": 0.5,
@@ -115,6 +118,7 @@ func lay(rows: Array, ground: Callable, with := {}) -> void:
 		node.material_override = made[kind]
 		node.position = middle
 		node.visibility_range_end = set.reach
+		node.lod_bias = set.detail
 		add_child(node)
 
 

@@ -16,7 +16,7 @@ python3 tools/measuring/stones.py plan.json points.npz stones.json
 1. **Look at the aerial photograph first**, over the whole stretch and with the place's own coordinates drawn on it. It says where there are stones at all.
 2. Fetch the points. 700,000 of them for two beaches took 13 seconds.
 3. Trace each heap or stretch and write `plan.json`. Leave out walls, cars and the line of foam.
-4. Draw what was found as ellipses over the photograph and look at every zone. Correct outlines, `rise` and `soft`, not single stones.
+4. Draw what was found as ellipses over the photograph and look at every zone. Correct outlines, `rise`, `soft` and `heap`, not single stones.
 5. Rocks further out are often missing, since the laser does not come back from water. Read those off the photograph as `rows`, and say so.
 
 **How good it is.** On invented ground with ten points a square metre and 2 cm of noise: places within 0.25 m, lengths and breadths within a quarter, heights within a fifth,

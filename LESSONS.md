@@ -28,6 +28,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   `tools/polyhaven.py` writes the setting beside each picture.
 - **Do not spread real things evenly.** A stretched scan of a reef lay every 60 m along a beach that is clean sand in reality. Put the aerial photograph under the plan before
   asking for a better model: most of them had to go, and the ones that are there came out of a laser survey.
+- **Ask for the whole frame, not for the renderer's own clock.** On Metal its measured time left out most of the work, so boulders that cost 5 ms seemed free. Show and hide the
+  thing in turn and take the pace of whole frames, with `lab/pace.gd`.
+- **Godot thins by the length of edges.** Scans keep their detail in the relief picture, so a `lod_bias` of 0.2 looked the same and took four fifths off the cost.
 - **Invented ground finds what the eye does not.** Ellipses over the photograph looked right and were a third too wide, since blurring draws a foot out. A test with stones
   of known size showed it at once.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
