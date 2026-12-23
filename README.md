@@ -110,6 +110,13 @@ says so, where they are missing.
 [Doors, curtains, seats and things to pick up](addons/anka_world/handling/README.md)
 for rooms built elsewhere. The host keeps its own prompts and keys.
 
+## Room light
+
+[Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
+browser or a phone must show. It needs numpy, Pillow and embreex when a room
+is baked. [Two shaders](addons/anka_world/roomlight/README.md) read it. The
+suite skips its test, and says so, where embreex is missing.
+
 ## Closed solids
 
 [Solids](tools/solids/README.md) makes vessels, basins and handles a player

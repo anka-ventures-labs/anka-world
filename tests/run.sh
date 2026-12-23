@@ -4,6 +4,12 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 log="$work/smoke.log"
 trap 'rm -rf "$work"' EXIT
+# The longest test needs no Godot, so it runs beside the others.
+light=
+if python3 -c 'import numpy, PIL, embreex' 2>/dev/null; then
+  mkdir "$work/light"
+  python3 tests/roomlight.py "$work/light" >"$work/light.log" 2>&1 & light=$!
+fi
 if ! "${GODOT:-godot}" --headless --path . --quit-after 30 --script res://tests/smoke.gd -- "$work" >"$log" 2>&1; then
   cat "$log"; exit 1
 fi
@@ -109,4 +115,13 @@ if python3 -c 'import numpy' 2>/dev/null; then
   if grep -q 'ERROR:' "$log"; then exit 1; fi
 else
   echo 'SKIP solids: numpy is not installed'
+fi
+if [ -n "$light" ]; then
+  wait "$light" || { cat "$work/light.log"; exit 1; }
+  cat "$work/light.log"
+  "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_roomlight.gd -- "$work/light" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA ROOM LIGHT OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP room light: numpy, Pillow or embreex is not installed'
 fi
