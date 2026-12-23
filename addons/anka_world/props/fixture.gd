@@ -48,8 +48,13 @@ func part(name: String, on: bool) -> void:
 
 ## Where something of it is, in the parent's frame: a point of the sheet's `points`.
 func point(name: String) -> Vector3:
+	return transform * spot(name)
+
+
+## The same in its own frame.
+func spot(name: String) -> Vector3:
 	var at: Array = sheet.points[name]
-	return transform * Vector3(at[0], at[1], at[2])
+	return Vector3(at[0], at[1], at[2])
 
 
 ## `night` from 0 to 1. Lamps come on as it gets dark, and screens are always lit and turn down.

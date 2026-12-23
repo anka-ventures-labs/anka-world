@@ -9,8 +9,12 @@ var post := Fixture.new()
 add_child(post)
 post.open("res://assets/forecourt/charging_post")                 # {"without": ["mark"]} leaves the maker's name off
 post.light(rig.night)                                             # the lamp in its opening
-post.part("lead", false)                                          # while the cable is at a car: draw that from post.point("outlet")
+post.part("lead", false)                                          # while the cable is at a car
+post.part("plug", false)
 ```
+
+A cable at a car is `props/cable.gd` from `post.point("outlet")` out over `post.point("sill")`. The plug that belongs on its end is the part `plug`, with
+the points `grip`, where the cable enters it, and `tip`.
 
 It stands on y = 0, the top of the ground around it. Its concrete reaches 0.2 m below.
 

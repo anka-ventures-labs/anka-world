@@ -148,14 +148,14 @@ def build(out):
         ("post", "concrete"): [mesh(pad, (-0.52, -0.23, -0.26), (0.52, 0.02, 0.26), 0.005)],
         ("mark", "mark"): mark(-1) + mark(1),
         ("lead", "rubber"): cable(lead, 0.0125),
-        ("lead", "black"): cable(plug, [0.0145, 0.017, 0.0215, 0.0235, 0.022, 0.019]),
+        ("plug", "black"): cable(plug, [0.0145, 0.017, 0.0215, 0.0235, 0.022, 0.019]),
     }
     for k, L in groups.items():
         print(k, sum(len(q[2]) for q in L), flush=True)
     # Plain white under a wide sky shows a degree of direction and a fiftieth of shading.
     close = dict(white=0.008, red=0.005, steel=0.012)
     return pack.write(groups, out, error=dict(white=0.0004, steel=0.0004, red=0.0004, black=0.0006, concrete=0.0015, rubber=0.0008), turn=close, tone=close, seams=dict(white=0.007, red=0.005, steel=0.006),
-        shade=dict(reach=0.6, clear=["mark", "lamp"], alone=["lead"], samples=192), covered=0.12, kept="kept" in sys.argv, tmp="/tmp/charging_post")  # fmt: skip
+        shade=dict(reach=0.6, clear=["mark", "lamp"], alone=["lead", "plug"], samples=192), covered=0.12, kept="kept" in sys.argv, tmp="/tmp/charging_post")  # fmt: skip
 
 
 if __name__ == "__main__":
