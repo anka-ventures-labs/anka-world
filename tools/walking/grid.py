@@ -1,0 +1,125 @@
+"""Where a body can stand on one storey, and what it can reach from a start, as run lengths.
+
+A cell is walkable when the body fits there among the blocks that never move, on a floor, and a
+way without high steps joins it to the start. Doors and panels that move are left out. The player
+draws those as they stand.
+
+``mask`` alternates blocked and walkable run lengths, row by row (Z, then X), starting with
+blocked. ``clearance`` and ``floor`` hold value, count pairs over the same cells: whole cells to
+the nearest blocked one, capped, and the index into ``floors`` plus one.
+"""
+
+import math
+
+import numpy as np
+
+SCHEMA = "anka.walkgrid/1"
+HAIR = 1e-4  # metres. More than any rounding, here or in the player.
+REACH = 15  # cells. More room than this does not make a better path.
+
+
+def over(floor, x, z):
+    """The points above a floor. Its edge belongs to it, however it was rounded."""
+    (a, c), (b, d) = floor["min"], floor["max"]
+    return (x >= a - HAIR) & (x <= b + HAIR) & (z >= c - HAIR) & (z <= d + HAIR)
+
+
+def free(x, z, floors, blocks, radius):
+    """Where a body fits: the same rule as the player's, a hair farther from every block."""
+    out = np.zeros(np.shape(x), bool)
+    for f in floors:
+        out |= over(f, x, z)
+    for b in blocks:
+        dx, dz, turn = x - b["at"][0], z - b["at"][2], b.get("rotation", 0.0)
+        # About Y, a positive turn takes +Z to +X. This is its inverse.
+        along = math.cos(turn) * dx - math.sin(turn) * dz
+        across = math.sin(turn) * dx + math.cos(turn) * dz
+        out &= ~((abs(along) < b["size"][0] / 2 + radius + HAIR) & (abs(across) < b["size"][2] / 2 + radius + HAIR))
+    return out
+
+
+def flood(open_cells, height, step, seed):
+    """Cells joined to the seed by steps that a foot can take."""
+    seen = np.zeros(open_cells.shape, bool)
+    seen[seed] = open_cells[seed]
+    down = abs(np.diff(height, axis=0)) <= step + HAIR
+    right = abs(np.diff(height, axis=1)) <= step + HAIR
+    while True:
+        grown = seen.copy()
+        grown[1:] |= seen[:-1] & down
+        grown[:-1] |= seen[1:] & down
+        grown[:, 1:] |= seen[:, :-1] & right
+        grown[:, :-1] |= seen[:, 1:] & right
+        grown &= open_cells
+        if (grown == seen).all():
+            return seen
+        seen = grown
+
+
+def runs(values):
+    """[value, count, value, count ...] of a flat array."""
+    starts = np.r_[0, np.flatnonzero(np.diff(values)) + 1]
+    counts = np.diff(np.r_[starts, len(values)])
+    return np.stack([values[starts], counts], axis=1).ravel().astype(int).tolist()
+
+
+def clearances(walkable, reach=REACH):
+    """Whole cells from each open cell to the nearest closed one, by exact distance."""
+    wide = np.pad(~walkable, reach, constant_values=True)
+    best = np.full(walkable.shape, reach, float)
+    h, w = walkable.shape
+    for dz in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            d = math.hypot(dx, dz)
+            if 0 < d < reach:
+                hit = wide[reach + dz : reach + dz + h, reach + dx : reach + dx + w]
+                best[hit & (best > d)] = d
+    return np.where(walkable, np.maximum(1, np.floor(best)), 0).astype(int)
+
+
+def walk_grid(floors, blocks, start, moving=(), radius=0.184, step=0.2, cell=0.05):
+    """The grid of one storey.
+
+    ``floors``: dicts with ``id``, ``min`` and ``max`` as (x, z), and ``y``. Where two overlap
+    the first one counts. ``blocks``: dicts with ``id``, ``at`` (x, y, z), ``size`` and maybe
+    ``rotation`` about Y in radians. ``moving`` names the ones the player moves. ``start`` is an
+    (x, z) where a visitor begins."""
+    if not 0 < len(floors) < 256:
+        raise ValueError(f"A storey has 1 to 255 floors, not {len(floors)}")
+    unknown = set(moving) - {b["id"] for b in blocks}
+    if unknown:
+        raise ValueError(f"No such block: {', '.join(sorted(unknown))}")
+    if not (cell > 0 and radius >= cell and step >= 0):
+        raise ValueError("The cell must be positive and no larger than the body's radius")
+    low = [math.floor(min(f["min"][i] for f in floors) / cell) - 1 for i in (0, 1)]
+    high = [math.ceil(max(f["max"][i] for f in floors) / cell) + 1 for i in (0, 1)]
+    x, z = np.meshgrid(*(np.arange(low[i], high[i] + 1) * cell for i in (0, 1)))
+    fits = free(x, z, floors, [b for b in blocks if b["id"] not in set(moving)], radius)
+    which, height = np.zeros(fits.shape, int), np.zeros(fits.shape)
+    for i, f in reversed(list(enumerate(floors))):
+        inside = over(f, x, z)
+        which[inside], height[inside] = i + 1, f.get("y", 0.0)
+    seed = round(start[1] / cell) - low[1], round(start[0] / cell) - low[0]
+    if not (0 <= seed[0] < fits.shape[0] and 0 <= seed[1] < fits.shape[1] and fits[seed]):
+        raise ValueError(f"Nobody can stand at the start {tuple(start)}")
+    walkable = flood(fits, height, step, seed)
+    which[~walkable] = 0
+    mask = runs(walkable.ravel().astype(int))
+    return dict(
+        schema=SCHEMA, cell=cell, radius=radius, step=step,
+        origin=[round(v * cell, 6) for v in low],
+        dims=[x.shape[1], x.shape[0]],
+        floors=[dict(id=f["id"], y=f.get("y", 0.0)) for f in floors],
+        # The rim is never walkable, so the first run is a blocked one.
+        mask=mask[1::2],
+        clearance=runs(clearances(walkable).ravel()),
+        floor=runs(which.ravel()),
+    )  # fmt: skip
+
+
+def decode(grid):
+    """The three arrays of a grid, (z, x): walkable, clearance and floor number."""
+    w, h = grid["dims"]
+    mask = np.repeat(np.arange(len(grid["mask"])) % 2 == 1, grid["mask"])
+    pairs = (np.array(grid[k]).reshape(-1, 2) for k in ("clearance", "floor"))
+    return mask.reshape(h, w), *(np.repeat(p[:, 0], p[:, 1]).reshape(h, w) for p in pairs)
