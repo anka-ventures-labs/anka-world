@@ -15,6 +15,7 @@ import numpy as np
 
 SCHEMA = "anka.walkgrid/1"
 HAIR = 1e-4  # metres. More than any rounding, here or in the player.
+FAR = 1000  # metres. Beyond it the player's numbers are coarser than a hair.
 REACH = 15  # cells. More room than this does not make a better path.
 
 
@@ -38,12 +39,52 @@ def free(x, z, floors, blocks, radius):
     return out
 
 
-def flood(open_cells, height, step, seed):
+def ground(floors, x, z):
+    """The height of the floor, or NaN beside it. Where two overlap the first one counts."""
+    out = np.full(np.shape(x), np.nan)
+    for f in reversed(floors):
+        out[over(f, x, z)] = f.get("y", 0.0)
+    return out
+
+
+def level(floors, along, other, axis, step):
+    """Which neighbours along X (0) or Z (1) have floor all the way between them and no high edge.
+
+    Looks once between every two edges, like the player, so no crack or kerb is too thin."""
+    cuts = sorted({v for f in floors for v in (f["min"][axis] - HAIR, f["max"][axis] + HAIR)})
+    spots, first = [], []
+    for a, b in zip(along, along[1:]):
+        ends = [a, *(c for c in cuts if a < c < b), b]
+        first.append(len(spots))
+        spots += [a, *((p + q) / 2 for p, q in zip(ends, ends[1:])), b]
+    s, o = np.meshgrid(spots, other, indexing="ij")
+    height = ground(floors, *((s, o) if axis == 0 else (o, s)))
+    fine = np.ones(height.shape, bool)
+    fine[:-1] = abs(np.diff(height, axis=0)) <= step + HAIR
+    fine[np.array(first[1:], int) - 1] = True  # from one pair to the next
+    return np.logical_and.reduceat(fine, first, axis=0)
+
+
+def crosses(b, x, z, dx, dz, radius):
+    """Whether the way from (x, z) by (dx, dz) touches a block that the body's radius has grown."""
+    turn = b.get("rotation", 0.0)
+    c, s = math.cos(turn), math.sin(turn)
+    px, pz = x - b["at"][0], z - b["at"][2]
+    low, high = np.zeros(np.shape(x)), np.ones(np.shape(x))
+    for size, p, d in ((b["size"][0], c * px - s * pz, c * dx - s * dz), (b["size"][2], s * px + c * pz, s * dx + c * dz)):
+        half = size / 2 + radius + HAIR
+        if abs(d) < 1e-9:
+            high = np.where(abs(p) < half, high, -1)
+            continue
+        ends = (-half - p) / d, (half - p) / d
+        low, high = np.maximum(low, np.minimum(*ends)), np.minimum(high, np.maximum(*ends))
+    return low < high
+
+
+def flood(open_cells, right, down, seed):
     """Cells joined to the seed by steps that a foot can take."""
     seen = np.zeros(open_cells.shape, bool)
     seen[seed] = open_cells[seed]
-    down = abs(np.diff(height, axis=0)) <= step + HAIR
-    right = abs(np.diff(height, axis=1)) <= step + HAIR
     while True:
         grown = seen.copy()
         grown[1:] |= seen[:-1] & down
@@ -91,18 +132,30 @@ def walk_grid(floors, blocks, start, moving=(), radius=0.184, step=0.2, cell=0.0
         raise ValueError(f"No such block: {', '.join(sorted(unknown))}")
     if not (cell > 0 and radius >= cell and step >= 0):
         raise ValueError("The cell must be positive and no larger than the body's radius")
+    if any(abs(v) > FAR for f in floors for v in (*f["min"], *f["max"])):
+        raise ValueError(f"Keep a storey within {FAR} m of the origin of its own node")
     low = [math.floor(min(f["min"][i] for f in floors) / cell) - 1 for i in (0, 1)]
     high = [math.ceil(max(f["max"][i] for f in floors) / cell) + 1 for i in (0, 1)]
-    x, z = np.meshgrid(*(np.arange(low[i], high[i] + 1) * cell for i in (0, 1)))
-    fits = free(x, z, floors, [b for b in blocks if b["id"] not in set(moving)], radius)
-    which, height = np.zeros(fits.shape, int), np.zeros(fits.shape)
+    across, along = (np.arange(low[i], high[i] + 1) * cell for i in (0, 1))
+    x, z = np.meshgrid(across, along)
+    still = [b for b in blocks if b["id"] not in set(moving)]
+    fits = free(x, z, floors, still, radius)
+    which = np.zeros(fits.shape, int)
     for i, f in reversed(list(enumerate(floors))):
-        inside = over(f, x, z)
-        which[inside], height[inside] = i + 1, f.get("y", 0.0)
-    seed = round(start[1] / cell) - low[1], round(start[0] / cell) - low[0]
-    if not (0 <= seed[0] < fits.shape[0] and 0 <= seed[1] < fits.shape[1] and fits[seed]):
+        which[over(f, x, z)] = i + 1
+    # The cell nearest to the start in which one can stand: the start itself lies between cells.
+    if not free(np.array(start[0]), np.array(start[1]), floors, still, radius):
         raise ValueError(f"Nobody can stand at the start {tuple(start)}")
-    walkable = flood(fits, height, step, seed)
+    away = np.where(fits, np.hypot(x - start[0], z - start[1]), np.inf)
+    seed = np.unravel_index(away.argmin(), away.shape)
+    if away[seed] > 2 * cell:
+        raise ValueError(f"The start {tuple(start)} is too narrow for cells of {cell} m")
+    right = level(floors, across, along, 0, step).T
+    down = level(floors, along, across, 1, step)
+    for b in (b for b in still if b.get("rotation", 0.0)):
+        right &= ~crosses(b, x[:, :-1], z[:, :-1], cell, 0, radius)
+        down &= ~crosses(b, x[:-1], z[:-1], 0, cell, radius)
+    walkable = flood(fits, right, down, seed)
     which[~walkable] = 0
     mask = runs(walkable.ravel().astype(int))
     return dict(

@@ -20,14 +20,16 @@ var eye_height := 1.57
 # One footstep in metres. `phase` runs from 0 to 2 over a left and a right one.
 var step_length := 0.62
 var phase := 0.0
+# What the eye still has to rise, or to sink if negative, after an edge.
+var rise := 0.0
 var reduced_motion := false
 
 
 # Without a grid there is no walking to a point, and all else works.
 func setup(on, grid := {}, leaves := {}) -> void:
 	ground = on
-	if grid.is_empty(): return
 	way.setup(on, grid, leaves)
+	if not way.ready: return
 	radius = way.radius
 	step_height = way.step
 
@@ -36,6 +38,7 @@ func place(at: Vector3) -> void:
 	# A jump. The body stands still afterwards, on the floor if there is one.
 	stop()
 	stride.reset()
+	rise = 0.0
 	var y: float = ground.floor_height_at(at)
 	body = Vector3(at.x, at.y if is_nan(y) else y, at.z)
 
@@ -75,7 +78,7 @@ func step(dt: float, wish: Vector2, yaw: float, pace: float) -> float:
 	body = advance(body, change)
 	var y: float = ground.floor_height_at(body)
 	if not is_nan(y):
-		stride.climb(y - body.y, dt)
+		rise = (rise + y - body.y) * exp(-16.0 * dt)
 		body.y = y
 	var did := Vector2(body.x - was.x, body.z - was.z).length()
 	stride.moved(Vector3(body.x - was.x, 0, body.z - was.z), dt)
@@ -85,12 +88,11 @@ func step(dt: float, wish: Vector2, yaw: float, pace: float) -> float:
 
 
 func opens(from: Vector3, to: Vector3) -> bool:
-	if not Ground.level(ground, from, to, step_height): return false
+	if not ground.level(from, to, step_height): return false
 	for b in ground.blocks.values():
 		if not Ground.crosses(b, from, to, radius): continue
-		# Someone who already stands in a block may leave it by the short way.
-		var deep := Ground.inside(b, from, radius)
-		if deep <= 0.0 or Ground.inside(b, to, radius) >= deep: return false
+		# Someone who already stands in a block may leave it.
+		if Ground.inside(b, from, radius) <= 0.0 or not Ground.leaves(b, from, to, radius): return false
 	return true
 
 
@@ -111,7 +113,7 @@ func advance(from: Vector3, change: Vector3) -> Vector3:
 
 func eye(yaw: float) -> Vector3:
 	# Lowest as each foot lands, which is when a step sounds. Collision never sees this.
-	var at := body + Vector3.UP * (eye_height + stride.step_offset)
+	var at := body + Vector3.UP * (eye_height - rise)
 	if reduced_motion: return at
 	var side := Vector3.RIGHT.rotated(Vector3.UP, yaw)
 	return at + stride.stride * (Vector3.UP * -BOB.y * cos(TAU * phase) + side * BOB.x * sin(PI * phase))

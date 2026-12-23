@@ -1,6 +1,6 @@
 extends RefCounted
 # What a walker can stand on and what stops them: level floors as rectangles, and boxes. One
-# storey, in metres, Y up. A host with its own ground needs only `blocks` and floor_height_at().
+# storey, in metres, Y up, within 1000 m of the origin: numbers there have no finer steps than HAIR.
 
 # Rounding neither makes a step too high nor puts someone on the very edge beside the floor.
 const HAIR := 1e-4
@@ -25,6 +25,17 @@ static func inside(b: Dictionary, p: Vector3, radius: float) -> float:
 	return maxf(0.0, minf(b.size.x * 0.5 + radius - absf(q.x), b.size.z * 0.5 + radius - absf(q.z)))
 
 
+static func leaves(b: Dictionary, from: Vector3, to: Vector3, radius: float) -> bool:
+	# Whether someone who stands in a box is on the way out, on the side where they are. Without
+	# that, one long step takes them through a thin door.
+	if inside(b, to, radius) >= inside(b, from, radius): return false
+	var turn: float = -b.get("rotation", 0.0)
+	var p: Vector3 = (from - b.at).rotated(Vector3.UP, turn)
+	var q: Vector3 = (to - b.at).rotated(Vector3.UP, turn)
+	var axis := 0 if b.size.x * 0.5 - absf(q.x) < b.size.z * 0.5 - absf(q.z) else 2
+	return p[axis] * q[axis] >= 0.0
+
+
 static func crosses(b: Dictionary, from: Vector3, to: Vector3, radius: float) -> bool:
 	# The whole way against the grown box, not samples along it.
 	var turn: float = -b.get("rotation", 0.0)
@@ -45,12 +56,19 @@ static func crosses(b: Dictionary, from: Vector3, to: Vector3, radius: float) ->
 	return true
 
 
-static func level(ground, from: Vector3, to: Vector3, step: float) -> bool:
-	# Floor all the way, and no edge higher than a step.
-	var parts := maxi(1, ceili(Vector2(to.x - from.x, to.z - from.z).length() / 0.025))
-	var last: float = ground.floor_height_at(from)
-	for i in range(parts + 1):
-		var y: float = ground.floor_height_at(from.lerp(to, float(i) / parts))
-		if is_nan(y) or absf(y - last) > step + HAIR: return false
+func level(from: Vector3, to: Vector3, step: float) -> bool:
+	# Floor all the way, and no edge higher than a step. Looks once between every two edges, so
+	# neither a crack nor a kerb is too thin to count.
+	var cuts := [0.0, 1.0]
+	for f in floors:
+		for edge in [[0, f.min_x - HAIR], [0, f.max_x + HAIR], [2, f.min_z - HAIR], [2, f.max_z + HAIR]]:
+			var d := to[edge[0]] - from[edge[0]]
+			var t: float = (edge[1] - from[edge[0]]) / d if absf(d) > 1e-9 else -1.0
+			if t > 0.0 and t < 1.0: cuts.append(t)
+	cuts.sort()
+	var last := floor_height_at(from)
+	for i in range(1, cuts.size()):
+		var y := floor_height_at(from.lerp(to, (cuts[i - 1] + cuts[i]) * 0.5))
+		if is_nan(y) or is_nan(last) or absf(y - last) > step + HAIR: return false
 		last = y
 	return true

@@ -1,4 +1,4 @@
-"""The walking grid against a walker that is moved point by point, in two unlike places.
+"""The walking grid against a walker that is moved point by point, in unlike places.
 
 python3 tests/walking.py WORK     writes WORK/walking.json for the Godot test
 """
@@ -38,7 +38,42 @@ def yard():
         floors=[dict(id="ledge", min=[-15, -2.9], max=[-14, -1.2], y=0.4), dict(id="platform", min=[-13, -4], max=[-11, -2], y=0.6), dict(id="terrace", min=[-20, -9], max=[-14, 3], y=0.2),
                 dict(id="grass", min=[-14, -9], max=[-5, 3], y=0.0)],
         blocks=[block("crate", -9, -3, 3, 0.8, 0.7, "furniture"), block("gate", -14, 1, 0.1, 4, kind="slider"), block("hedge", -14, -6, 0.5, 6)],
-        moving=["gate"], start=(-6, 2), radius=0.3, step=0.2, cell=0.1,
+        moving=["gate"], start=(-6, 2), radius=0.3, step=0.25, cell=0.1,
+    )  # fmt: skip
+
+
+def cracks(turned=False):
+    """Far from the origin: a crack in the floor with a bridge, and a kerb thinner than any cell with a way round."""
+    x, z = 700, -900
+
+    def floor(id, a, c, b, d, y=0.0):
+        a, b = ((c, a), (d, b)) if turned else ((a, c), (b, d))
+        return dict(id=id, min=[x + a[0], z + a[1]], max=[x + b[0], z + b[1]], y=y)
+
+    return dict(
+        floors=[floor("kerb", 3.003, 0.8, 3.018, 2, 0.4), floor("near", 0, 0, 1, 2), floor("bridge", 0.9, 0, 1.1, 0.5), floor("moat", 4.503, 0, 4.518, 2, 0.4), floor("far", 1.035, 0, 4.503, 2), floor("island", 4.518, 0, 5.5, 2)],
+        blocks=[], moving=[], start=(x + 1, z + 0.5) if turned else (x + 0.5, z + 1), radius=0.184, step=0.2, cell=0.05,
+    )  # fmt: skip
+
+
+def narrow(turned=False):
+    """A corridor that only the tip of a turned board closes, between two cells."""
+    board = block("board", 0.135, 1.471, 0.02, 0.44, 0.79) if turned else block("board", 1.48, 0.168, 0.02, 0.5, 0.72)
+    size, start = ([0.58, 3], (0.29, 0.5)) if turned else ([3, 0.62], (0.5, 0.31))
+    return dict(floors=[dict(id="corridor", min=[0, 0], max=size)], blocks=[board], moving=[], start=start, radius=0.184, step=0.2, cell=0.05)
+
+
+def lone(floors, blocks=(), moving=(), start=(0.5, 1.0)):
+    return dict(floors=floors, blocks=list(blocks), moving=list(moving), start=start, radius=0.184, step=0.2, cell=0.05)
+
+
+def small():
+    """One case each, only for the player."""
+    room = [dict(id="room", min=[0, 0], max=[3, 3])]
+    return dict(
+        panel=lone(room, [block("panel", 2.5, 0.1, 0.04, 1, kind="slider")], ["panel"]),
+        three=lone(room, [block("stuck", 1.5, 0.5, 0.04, 1, kind="slider"), block("wall", 1.5, 1.5, 0.1, 1), block("door", 1.5, 2.5, 0.04, 1, kind="door")], ["stuck", "door"]),
+        step=lone([dict(id="up", min=[1, 0], max=[3, 2], y=0.2), dict(id="down", min=[0, 0], max=[1, 2])]),
     )  # fmt: skip
 
 
@@ -60,6 +95,15 @@ def stands(place, x, z):
     return y
 
 
+def joined(place, height, a, b, at):
+    """Walks from one cell to the next. Where the floors are cut up, a millimetre at a time."""
+    if height.get(a) is None or height.get(b) is None:
+        return False
+    spots = np.linspace(at(a), at(b), 51 if place["floors"][0]["id"] in ("kerb", "corridor") else 2)
+    ys = [stands(place, *p) for p in spots]
+    return all(p is not None and q is not None and abs(p - q) < place["step"] + 0.001 for p, q in zip(ys, ys[1:]))
+
+
 def against_a_walker(place):
     grid = walk_grid(**place)
     mask, room, floor = decode(grid)
@@ -71,7 +115,7 @@ def against_a_walker(place):
     while todo:
         i, j = todo.popleft()
         for n in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
-            if n not in seen and height.get(n) is not None and abs(height[n] - height[i, j]) < place["step"] + 0.001:
+            if n not in seen and joined(place, height, (i, j), n, lambda c_: (ox + c_[0] * c, oz + c_[1] * c)):
                 seen.add(n)
                 todo.append(n)
     want = np.zeros((h, w), bool)
@@ -93,8 +137,9 @@ def against_a_walker(place):
 def refused():
     good = flat()
     for why, change in (
-        ("start", dict(start=(1.8, 1.4))), ("start", dict(start=(90, 0))), ("No such block", dict(moving=["gate"])),
-        ("floors", dict(floors=[])), ("radius", dict(radius=0.01)), ("cell", dict(cell=0)),
+        ("start", dict(start=(1.8, 1.4))), ("start", dict(start=(90, 0))), ("start", dict(start=(1.12, 1.4))), ("No such block", dict(moving=["gate"])),
+        ("floors", dict(floors=[])), ("radius", dict(radius=0.01)), ("cell", dict(cell=0)), ("too narrow", dict(floors=[dict(id="slot", min=[0.51, 0], max=[0.54, 3])], blocks=[], moving=[], start=(0.52, 1))),
+        ("1000 m", dict(floors=[dict(id="hall", min=[1200, 0], max=[1204, 3])])),
     ):  # fmt: skip
         try:
             walk_grid(**{**good, **change})
@@ -106,11 +151,17 @@ def refused():
 
 if __name__ == "__main__":
     out = {}
-    for name, make, reached in (("flat", flat, {"hall", "study"}), ("yard", yard, {"ledge", "terrace", "grass"})):
+    for name, make, reached in (("flat", flat, {"hall", "study"}), ("yard", yard, {"ledge", "terrace", "grass"}), ("cracks", cracks, {"near", "bridge", "far"}),
+                                ("cracks turned", lambda: cracks(True), {"near", "bridge", "far"}), ("narrow", narrow, {"corridor"}), ("narrow turned", lambda: narrow(True), {"corridor"})):  # fmt: skip
         place = make()
         grid, ids = against_a_walker(place)
         assert ids == reached, ids
+        assert not name.startswith("narrow") or decode(grid)[0].sum() < 400, "Round the board"
         out[name] = dict(place, grid=grid)
+    for name, place in small().items():
+        out[name] = dict(place, grid=walk_grid(**place))
+    # A place where one can stand, though not in the cell it rounds to.
+    assert decode(walk_grid(**dict(flat(), start=(6.19, 2.8))))[0].sum() == decode(out["flat"]["grid"])[0].sum()
     refused()
     (Path(sys.argv[1]) / "walking.json").write_text(json.dumps(out))
-    print("PASS walking grid: two rooms and a yard with steps and turned blocks, cell by cell")
+    print("PASS walking grid: two rooms, a yard with steps and turned blocks, and cracks far away, cell by cell")

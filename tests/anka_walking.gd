@@ -7,6 +7,8 @@ const Wayfinder := preload("res://addons/anka_world/walking/wayfinder.gd")
 var failed := false
 var results := []
 var gate_shut := false
+# A leaf that is no door to open, whatever its state.
+var mute := ""
 
 
 func check(ok: bool, label: String) -> void:
@@ -18,10 +20,14 @@ func check(ok: bool, label: String) -> void:
 func _initialize() -> void:
 	var folder: String = OS.get_cmdline_user_args()[0]
 	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "/walking.json"))
-	for title in places:
+	for title in ["flat", "yard", "cracks"]:
 		the_grid(title, places[title])
 	rooms(places.flat)
 	yard(places.yard)
+	cracks(places.cracks, false)
+	cracks(places["cracks turned"], true)
+	small(places)
+	caught()
 	feet()
 	if not failed: print("ANKA WALKING OK")
 	quit(int(failed))
@@ -36,7 +42,7 @@ func build(place: Dictionary, walks := true) -> Walker:
 		if b.has("rotation"): ground.blocks[b.id].rotation = b.rotation
 	var w := Walker.new()
 	var leaves := {}
-	for id in place.moving: leaves[id] = func() -> bool: return gate_shut
+	for id in place.moving: leaves[id] = func() -> bool: return gate_shut and id != mute
 	w.setup(ground, place.grid if walks else {}, leaves)
 	w.way.finished.connect(func(r): results.append(r))
 	w.place(Vector3(place.start[0], 0, place.start[1]))
@@ -85,9 +91,9 @@ func tips(w: Walker, block: Dictionary, label: String) -> void:
 	var tried := 0
 	for i in way.mask.size():
 		var p := way.point_of(i)
-		if not way.walkable(i) or absf(p.x - block.at.x) > 3 or absf(p.z - block.at.z) > 3: continue
+		if not way.open[i] or absf(p.x - block.at.x) > 3 or absf(p.z - block.at.z) > 3: continue
 		for j in [i + 1, i + way.width, i + way.width + 1, i + way.width - 1]:
-			if not way.onto(i, j): continue
+			if not way.open[j] or (way.care[i] and not way.onto(i, j)): continue
 			tried += 1
 			if Ground.crosses(block, p, way.point_of(j), w.radius):
 				check(false, "%s: a step through its tip from %s to %s" % [label, p, way.point_of(j)])
@@ -101,7 +107,7 @@ func near(p: Vector3, x: float, z: float, by: float) -> bool:
 
 func the_grid(title: String, place: Dictionary) -> void:
 	var w := build(place)
-	check(w.way.ready and w.radius == place.radius, title + ": the grid is read")
+	check(w.way.ready and w.radius == place.radius and w.step_height == place.step, title + ": the grid is read")
 	var count := 0
 	for i in w.way.mask.size():
 		if not w.way.mask[i]: continue
@@ -340,6 +346,151 @@ func yard(place: Dictionary) -> void:
 	check(far > 0.9 and inside(w) == "", "It slides along the crate: %.2f m to %s" % [far, w.body])
 
 
+func cracks(place: Dictionary, turned: bool) -> void:
+	# Both ways round, by a tap and by keys, however short a frame is.
+	var from := Vector3(700, 0, -900)
+	var spot := func(x: float, z: float) -> Vector3: return from + (Vector3(z, 0, x) if turned else Vector3(x, 0, z))
+	var along := func(w: Walker) -> float: return w.body.z - from.z if turned else w.body.x - from.x
+	var on := PI if turned else -PI / 2
+	for rates in [[1 / 20.0], [1 / 60.0], [1 / 144.0]]:
+		var w := build(place)
+		var goal: Vector3 = spot.call(2.5, 1)
+		check(w.go(goal), "Behind the crack")
+		var far := follow(w, "Over the bridge", Callable(), 1.25, rates)
+		check(results == ["arrived"] and far > 2.2 and near(w.body, goal.x, goal.z, 0.06), "Over the bridge: %s at %s" % [results, w.body])
+		whole(w, "Over the bridge")
+		goal = spot.call(3.6, 1.6)
+		check(w.go(goal), "Behind the kerb")
+		follow(w, "Round the kerb", Callable(), 1.25, rates)
+		check(results == ["arrived"] and near(w.body, goal.x, goal.z, 0.06), "Round the kerb: %s at %s" % [results, w.body])
+		check(not w.go(spot.call(5, 1)), "Nor over the moat")
+		press(w, Vector2(0, 1), on + PI, 2.0, rates[0])
+		check(along.call(w) > 3.017, "Not over the kerb: %.3f" % along.call(w))
+		w.place(spot.call(0.5, 1))
+		press(w, Vector2(0, 1), on, 2.0, rates[0])
+		check(along.call(w) > 0.9 and along.call(w) < 1.001, "Nor over the crack: %.3f" % along.call(w))
+
+
+# Out of a turned box by the side where one stands, never through it.
+func caught() -> void:
+	for turn in [0.0, 0.6, 2.2]:
+		for size in [Vector3(0.1, 2, 3), Vector3(3, 2, 0.1)]:
+			var w := Walker.new()
+			var ground := Ground.new()
+			ground.floors = [{"min_x": -5.0, "max_x": 5.0, "min_z": -5.0, "max_z": 5.0, "y": 0.0}]
+			ground.blocks.board = {"at": Vector3(0.5, 1, 0.3), "size": size, "rotation": turn}
+			w.setup(ground)
+			var out := (Vector3.RIGHT if size.x < 1 else Vector3.BACK).rotated(Vector3.UP, turn)
+			for side in [-1.0, 1.0]:
+				var start: Vector3 = Vector3(0.5, 0, 0.3) + out * side * 0.02
+				check(not w.opens(start, start - out * side * 0.06), "Not through a board turned by %.1f" % turn)
+				check(w.opens(start, start + out * side * 0.06), "But away from it")
+				for along in [-0.06, 0.06]:
+					check(w.opens(start, start + out * side * 0.01 + out.cross(Vector3.UP) * along), "also at a slant")
+
+
+func small(places: Dictionary) -> void:
+	# A thing that slides over the goal does not carry it along.
+	gate_shut = false
+	var w := build(places.panel)
+	var panel: Dictionary = w.ground.blocks.panel
+	panel.kind = "furniture"
+	check(w.go(Vector3(2.5, 0, 1)), "In the way of the panel")
+	follow(w, "A panel over the goal", func(i): panel.at.z = 0.1 + 1.2 * minf(1.0, i / 60.0))
+	check(results == ["arrived"] and near(w.body, 2.5, 1, 0.45), "No farther from the tap than it may be: %s" % w.body)
+	# While one moves, nothing is judged: a search that takes one frame, and one that takes many.
+	for cells in [2500, 100]:
+		w = build(places.panel)
+		panel = w.ground.blocks.panel
+		panel.size.z = 6.0
+		panel.at.x = 1.5
+		w.way.per_frame = cells
+		check(w.go(Vector3(2.6, 0, 1)), "Behind a panel on its way")
+		follow(w, "A panel on its way", func(i): panel.at.z = 1.5 + 0.03 * mini(i, 160))
+		check(results == ["arrived"], "It is waited for: %s" % [results])
+	# Nor when it passes over the very point.
+	w = build(places.panel)
+	panel = w.ground.blocks.panel
+	check(w.go(Vector3(2.5, 0, 1)), "Where the panel will pass")
+	follow(w, "A panel over the tap", func(i): panel.at.z = 0.1 + 0.05 * mini(i, 100))
+	check(results == ["arrived"] and near(w.body, 2.5, 1, 0.06), "It lets it pass: %s at %s" % [results, w.body])
+	# One that moves elsewhere stops nobody.
+	w = build(places.panel)
+	panel = w.ground.blocks.panel
+	panel.at.x = 1.5
+	w.go(Vector3(2.5, 0, 2.5))
+	var stops := [0]
+	follow(w, "A panel elsewhere", func(i):
+		if i == 5: panel.at.z = -5.0
+		if i > 5:
+			panel.at.z -= 0.01
+			stops[0] += int(w.way.state != Wayfinder.WALK))
+	check(results == ["arrived"] and stops[0] == 0, "Nobody stops for it: %d" % stops[0])
+	# Also one that sets out when the walker has.
+	w = build(places.panel)
+	panel = w.ground.blocks.panel
+	panel.size.z = 6.0
+	panel.at = Vector3(1.5, 1, 6.5)
+	w.go(Vector3(2.6, 0, 1))
+	follow(w, "There and back", func(i): panel.at.z = 1.5 + absf(5.0 - 0.1 * mini(i, 100)))
+	check(results == ["arrived"], "There and back: %s" % [results])
+
+	# A body on the threshold does not go through the door that shuts on it.
+	for rate in [1 / 20.0, 1 / 60.0, 1 / 144.0]:
+		for z in [0.5, 1.0]:
+			w = build(places.panel)
+			panel = w.ground.blocks.panel
+			panel.at = Vector3(1.5, 1, 9)
+			w.place(Vector3(0.5, 0, z))
+			while w.body.x < 1.46: w.step(rate, Vector2(0, 1), -PI / 2, 1.25)
+			check(w.body.x < 1.53, "On the threshold: %s" % w.body)
+			var side := signf(w.body.x - 1.5)
+			panel.at.z = z
+			panel.size.z = 2.9
+			for i in 100: w.step(rate, Vector2(0, 1), -PI / 2 if side < 0 else PI / 2, 1.25)
+			check((w.body.x - 1.5) * side > 0, "Not through the door: %s" % w.body)
+			for i in roundi(1.0 / rate): w.step(rate, Vector2(0, 1), PI / 2 if side < 0 else -PI / 2, 1.25)
+			check((w.body.x - 1.5) * side > 0.2, "But back out of it: %s" % w.body)
+
+	# Three ways: a panel nobody can open, a wall, and a shut door. The door is the one to name.
+	gate_shut = true
+	mute = "stuck"
+	w = build(places.three)
+	check(w.go(Vector3(2.5, 0, 0.5)), "Behind the panel")
+	follow(w, "Three ways")
+	check(results == ["door"] and w.way.closed_door == "door", "The door that helps: %s %s" % [results, w.way.closed_door])
+	# It opens while the walker still asks what is in the way.
+	var door: Dictionary = w.ground.blocks.door
+	w.way.per_frame = 100
+	w.go(Vector3(2.5, 0, 0.5))
+	var asked := [0]
+	follow(w, "It opens just then", func(_i):
+		if w.way.state == Wayfinder.ASK and not asked[0]:
+			asked[0] = 1
+			gate_shut = false
+			door.at.z = 9.0)
+	check(asked[0] and results == ["arrived"], "So the way is free: %s" % [results])
+	# The clock ends a frame's share too.
+	w.way.per_frame = 2500
+	w.way.frame_usec = 0
+	w.go(Vector3(0.5, 0, 2.5))
+	var before := w.way.expansions
+	w.way.think(w.body)
+	check(w.way.expansions - before == 64 and w.way.state == Wayfinder.SEARCH, "A slow computer searches less in a frame: %d" % w.way.expansions)
+	mute = ""
+
+	# To the edge of a step is up the step.
+	for rate in [1 / 20.0, 1 / 60.0, 1 / 144.0]:
+		w = build(places.step)
+		check(w.go(Vector3(1.01, 0, 1)), "The edge")
+		follow(w, "Up to the edge", Callable(), 1.25, [rate])
+		check(results == ["arrived"] and absf(w.body.y - 0.2) < 1e-5, "On the upper floor: %s at %s" % [results, w.body])
+	# Set up again without a grid, it forgets the old one.
+	w.go(Vector3(2.5, 0, 1))
+	w.setup(w.ground)
+	check(not w.way.active() and not w.go(Vector3(2.5, 0, 1)), "No way without a grid")
+
+
 func feet() -> void:
 	var w := Walker.new()
 	w.setup(Ground.new())
@@ -357,7 +508,7 @@ func feet() -> void:
 		check(Ground.crosses(post, Vector3(x, 0, -3), Vector3(x, 0, 3), 0.2) == (x < 0.7), "Past a post at %.2f m" % x)
 	var split := Ground.new()
 	split.floors = [{"min_x": 0.0, "max_x": 1.0, "min_z": 0.0, "max_z": 1.0, "y": 0.0}, {"min_x": 1.1, "max_x": 2.0, "min_z": 0.0, "max_z": 1.0, "y": 0.0}]
-	check(not Ground.level(split, Vector3(0.5, 0, 0.5), Vector3(1.5, 0, 0.5), 0.2), "A gap in the floor")
+	check(not split.level(Vector3(0.5, 0, 0.5), Vector3(1.5, 0, 0.5), 0.2), "A gap in the floor")
 	w.place(Vector3.ZERO)
 	var steps := 0
 	var before := w.phase
@@ -375,6 +526,21 @@ func feet() -> void:
 	check(absf(high - low - 0.02) < 0.002, "The eye bobs by 2 cm: %.4f" % (high - low))
 	w.reduced_motion = true
 	check(w.eye(0.0) == w.body + Vector3.UP * w.eye_height, "and not with reduced motion")
+	# A step higher than most: the eye still follows in several frames.
+	w.ground.floors.push_front({"min_x": 0.0, "max_x": 50.0, "min_z": -50.0, "max_z": 50.0, "y": 3.35})
+	w.step_height = 0.35
+	w.place(Vector3(-0.3, 0, 0))
+	var from := w.eye(0.0).y
+	var most := 0.0
+	for i in 60:
+		w.step(1 / 60.0, Vector2(1, 0), 0.0, 1.25)
+		most = maxf(most, absf(w.eye(0.0).y - from))
+		from = w.eye(0.0).y
+	check(w.body.y > 3.3 and most < 0.1 and absf(from - 3.35 - w.eye_height) < 0.001, "Up 35 cm: %.3f in a frame" % most)
+	w.place(Vector3(-0.1, 0, 0))
+	while w.body.y < 3.3: w.step(1 / 60.0, Vector2(1, 0), 0.0, 1.25)
+	w.place(Vector3(-3, 0, 0))
+	check(w.eye(0.0) == w.body + Vector3.UP * w.eye_height, "A jump leaves nothing to rise")
 	# Looking the way it goes, at a pace nobody gets dizzy from.
 	var yaw := 0.0
 	var fastest := 0.0

@@ -24,7 +24,8 @@ func _process(dt):
 func _on_floor_tapped(point): walker.go(point)                    # false: nobody can stand there
 ```
 
-Metres, Y up, and yaw 0 looks along -Z. All of it lives in one space, which may be a node that stands anywhere.
+Metres, Y up, and yaw 0 looks along -Z. All of it lives in the space of one node, which may stand anywhere. Within it, keep a storey less than
+1000 m from the origin: farther out, a number is coarser than a tenth of a millimetre.
 
 ## The grid
 
@@ -50,18 +51,20 @@ get there from `start`.
 | --- | --- |
 | `walker.gd` | The body. `place()`, `step()`, `go()`, `stop()`, `face()`, `eye()` |
 | `wayfinder.gd` | The way to a point, for a host that moves its own body |
-| `ground.gd` | Floors and blocks. A host may pass its own object with `blocks` and `floor_height_at(point)`, which returns NAN beside the floor |
+| `ground.gd` | Floors and blocks. Both may be the host's own arrays and dictionaries |
 | `stride.gd` | Momentum, gait, turning and the jump, from Wanderlust. `walker.gd` does not jump |
 
 ## What it takes care of
 
 - A tap means the nearest place to stand within 0.4 m, on the same floor. It may lie beside a table (`kind` "furniture"), never behind a
   `wall`, `door`, `slider`, `window`, `fixed glass` or `rail`. A block without a kind is a wall.
-- The way keeps 5 cm more than the body needs where there is room. If a leaf moves into it, it is planned once more.
-- `"door"` means that a leaf whose function returned true is what stands in the way. `way.closed_door` names it.
-- The search does at most 2,500 cells a frame and 40,000 in all (`per_frame`, `limit`).
+- The way keeps 5 cm more than the body needs where there is room. If a leaf moves into it, it is planned again. While a leaf
+  moves, a search waits and no way is given up. Held up by something else, it tries once more and then says `"blocked"`.
+- `"door"` means that the way would be free if the leaves whose function returns true were open. `way.closed_door` names the first one on it.
+- The search ends its share of a frame after 6 ms or 2,500 cells, and gives up after 40,000 (`frame_usec`, `per_frame`, `limit`).
 - Every step is tested along its whole length, against every block as it stands now. Frames longer than 66 ms are cut to that.
-- Someone who stands inside a block, because it was put there, can leave it by the short way but not go deeper.
+- No crack in the floor and no kerb is too thin to count, at any frame rate.
+- Someone who stands inside a block, because it was put there, can leave it on their side but neither go deeper nor through it.
 - An edge up to `step` high is taken at once by the feet and in several frames by the eye. A higher one is a wall, also downward.
 
 ## Costs and limits
@@ -70,7 +73,9 @@ get there from `start`.
 - Blocks stop a walker at any height. Leave out what hangs above a head.
 - Each step looks at every block: 0.12 ms with 100 of them on an M2, 0.7 ms with 1,000. With 10,000 it takes 11 ms, so pass only the near ones.
 - Two rooms of 7 x 3 m in 5 cm cells are 14 KB as JSON, a yard of 15 x 12 m in 10 cm cells 30 KB.
-- Searching for a way that does not exist takes twice as long, because it is repeated without the leaves to name the door.
+- A cell takes about 6 microseconds to search on an M2. The way across a home is found within a few frames.
+- Searching for a way that does not exist takes twice as long, because it is repeated without the shut doors to name one.
+- A leaf that never stops moving, such as a fan, is waited for for ever. Leave it out of `moving` and out of the blocks.
 
 `tests/walking.py` compares the grid cell by cell with a walker written separately. `tests/anka_walking.gd` walks two unlike places at
 uneven frame rates and fails if the body is ever inside a block.
@@ -78,4 +83,5 @@ uneven frame rates and fails if the body is ever inside a block.
 ## Provenance
 
 `stride.gd` was written for Wanderlust. The rest was written for Mirasa's homes in December 2026. New here: steps between floors, turned blocks
-in the grid, leaving a block, the whole step tested instead of its end, and a failed search that no longer holds up a frame.
+in the grid, leaving a block, the whole step tested instead of its end, waiting for a door that moves, and a search that ends its share
+of a frame by the clock.

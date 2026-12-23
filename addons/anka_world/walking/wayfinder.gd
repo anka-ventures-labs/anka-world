@@ -6,7 +6,7 @@ extends RefCounted
 # "arrived", "blocked", or "door" when `closed_door` is what stands in the way.
 signal finished(result: String)
 
-enum { IDLE, SEARCH, WALK, ASK }
+enum { IDLE, SEARCH, WALK, ASK, WAIT }
 const Ground := preload("ground.gd")
 # Paths keep this much more than the body's radius where there is room for it.
 const MARGIN := 0.05
@@ -17,15 +17,19 @@ const TURN := 1.2
 const SOLID := ["wall", "door", "slider", "fixed glass", "window", "rail"]
 const COSTS := [1.0, 1.0, 1.0, 1.0, sqrt(2.0), sqrt(2.0), sqrt(2.0), sqrt(2.0)]
 
-# How far beside a tap to look for a place to stand, and how many cells to try in all and per frame.
+# How far beside a tap to look for a place to stand, and how many cells to try in all. A frame ends
+# its share of the search after so many cells or microseconds.
 var reach := 0.4
 var limit := 40000
 var per_frame := 2500
+var frame_usec := 6000
 
 var ground
 var leaves := {}
 var ready := false
 var state := IDLE
+# The point that was asked for, and the place to stand near it.
+var wanted := Vector3.ZERO
 var goal := Vector3.ZERO
 var path := []
 var index := 0
@@ -43,13 +47,17 @@ var mask := PackedByteArray()
 var clearance := PackedByteArray()
 # Height of the floor in every cell.
 var floor_y := PackedFloat32Array()
-var live := PackedByteArray()
+# The mask without the cells that a leaf covers now.
+var open := PackedByteArray()
 var stamp = null
-# The tip of a turned block can lie between two free cells. Around those, steps are tested exactly.
-var tips := PackedByteArray()
-var fixed_tips := PackedByteArray()
+# Between two free cells can lie the tip of a turned block, a crack or a kerb. Steps from the cells
+# around those are tested exactly.
+var care := PackedByteArray()
+var fixed_care := PackedByteArray()
 var turned := []
 var turned_leaves := []
+# Shut doors that the search takes for open, to learn which one is in the way.
+var gone := []
 
 var start_cell := -1
 var goal_cell := -1
@@ -58,8 +66,9 @@ var came := PackedInt32Array()
 var shut := PackedByteArray()
 var heap_keys := PackedFloat32Array()
 var heap := PackedInt32Array()
-var ignore_live := false
 var stuck := 0.0
+# Frames since a leaf last moved.
+var calm := 2
 
 
 # `leaves` names the moving blocks. Each value is a function that says whether the leaf is closed.
@@ -68,6 +77,9 @@ func setup(on, grid: Dictionary, moving := {}) -> void:
 	ground = on
 	leaves = moving
 	stamp = null
+	gone = []
+	ready = false
+	if grid.is_empty(): return
 	width = int(grid.dims[0])
 	height = int(grid.dims[1])
 	cell = grid.cell
@@ -75,28 +87,27 @@ func setup(on, grid: Dictionary, moving := {}) -> void:
 	step = grid.step
 	origin = Vector2(grid.origin[0], grid.origin[1])
 	mask = PackedByteArray()
-	var open := 0
+	var bit := 0
 	for count in grid.mask:
 		var run := PackedByteArray()
 		run.resize(int(count))
-		run.fill(open)
+		run.fill(bit)
 		mask.append_array(run)
-		open = 1 - open
+		bit = 1 - bit
 	clearance = expand(grid.clearance)
-	live = PackedByteArray()
-	live.resize(width * height)
 	floor_y = PackedFloat32Array()
 	floor_y.resize(width * height)
 	var ids := expand(grid.floor)
 	for i in ids.size():
 		if ids[i]: floor_y[i] = grid.floors[ids[i] - 1].y
-	fixed_tips = PackedByteArray()
-	fixed_tips.resize(width * height)
+	fixed_care = PackedByteArray()
+	fixed_care.resize(width * height)
+	for f in ground.floors: outline(f)
 	turned = []
 	for id in ground.blocks:
 		if id in leaves or ground.blocks[id].get("rotation", 0.0) == 0.0: continue
 		turned.append(ground.blocks[id])
-		draw(ground.blocks[id], fixed_tips, cell)
+		draw(ground.blocks[id], fixed_care, cell * 1.5, 1)
 	ready = mask.size() == width * height
 	if not ready: push_error("The walking grid does not have the size it states")
 
@@ -128,7 +139,7 @@ func point_of(i: int) -> Vector3:
 func clear(from: Vector3, to: Vector3, room := radius) -> bool:
 	for b in ground.blocks.values():
 		if Ground.crosses(b, from, to, room): return false
-	return Ground.level(ground, from, to, step)
+	return ground.level(from, to, step)
 
 
 func refresh() -> bool:
@@ -139,34 +150,43 @@ func refresh() -> bool:
 		now.append(null if b == null else [b.at, b.size, b.get("rotation", 0.0)])
 	if now == stamp: return false
 	stamp = now
-	live.fill(0)
-	tips = fixed_tips.duplicate()
+	open = mask.duplicate()
+	care = fixed_care.duplicate()
 	turned_leaves = []
 	for id in leaves:
 		var b = ground.blocks.get(id)
-		if b == null: continue
-		draw(b, live, 0.0)
+		if b == null or id in gone: continue
+		draw(b, open, 0.0, 0)
 		if b.get("rotation", 0.0) != 0.0:
 			turned_leaves.append(b)
-			draw(b, tips, cell)
+			draw(b, care, cell * 1.5, 1)
 	return true
 
 
-func draw(b: Dictionary, cells: PackedByteArray, more: float) -> void:
-	# Mark the cells where a body would touch a block, or come within `more` of that.
-	var far := Vector2(b.size.x, b.size.z).length() * 0.5 + (radius + more) * 1.5
-	var x0 := maxi(0, floori((b.at.x - far - origin.x) / cell))
-	var x1 := mini(width - 1, ceili((b.at.x + far - origin.x) / cell))
-	var z0 := maxi(0, floori((b.at.z - far - origin.y) / cell))
-	var z1 := mini(height - 1, ceili((b.at.z + far - origin.y) / cell))
+func outline(f: Dictionary) -> void:
+	# Mark the cells from which a step may cross the edge of a floor.
+	var far := cell * 1.5
+	for z in range(maxi(0, ceili((f.min_z - far - origin.y) / cell)), mini(height - 1, floori((f.max_z + far - origin.y) / cell)) + 1):
+		var at := origin.y + z * cell
+		var whole: bool = at - f.min_z < far or f.max_z - at < far
+		for side in [[f.min_x - far, f.max_x + far]] if whole else [[f.min_x - far, f.min_x + far], [f.max_x - far, f.max_x + far]]:
+			for x in range(maxi(0, ceili((side[0] - origin.x) / cell)), mini(width - 1, floori((side[1] - origin.x) / cell)) + 1):
+				fixed_care[z * width + x] = 1
+
+
+func draw(b: Dictionary, cells: PackedByteArray, more: float, value: int) -> void:
+	# Fill the cells where a body would touch a block, or come within `more` of that.
+	var turn := Vector2.from_angle(b.get("rotation", 0.0)).abs()
+	var wide: float = (b.size.x * turn.x + b.size.z * turn.y) * 0.5 + (radius + more) * (turn.x + turn.y)
+	var deep: float = (b.size.x * turn.y + b.size.z * turn.x) * 0.5 + (radius + more) * (turn.x + turn.y)
+	var x0 := maxi(0, floori((b.at.x - wide - origin.x) / cell))
+	var x1 := mini(width - 1, ceili((b.at.x + wide - origin.x) / cell))
+	var z0 := maxi(0, floori((b.at.z - deep - origin.y) / cell))
+	var z1 := mini(height - 1, ceili((b.at.z + deep - origin.y) / cell))
 	for z in range(z0, z1 + 1):
 		for x in range(x0, x1 + 1):
 			var i := z * width + x
-			if Ground.inside(b, point_of(i), radius + more) > 0.0: cells[i] = 1
-
-
-func walkable(i: int) -> bool:
-	return mask[i] == 1 and (ignore_live or live[i] == 0)
+			if Ground.inside(b, point_of(i), radius + more) > 0.0: cells[i] = value
 
 
 func nearest(p: Vector3) -> int:
@@ -174,22 +194,22 @@ func nearest(p: Vector3) -> int:
 	var from := cell_at(p)
 	var y: float = ground.floor_height_at(p)
 	if from < 0 or is_nan(y): return -1
-	var best := -1
-	var distance := reach + 0.001
 	var n := ceili(reach / cell)
 	var flat := Vector3(p.x, 0, p.z)
+	var near := []
 	for dz in range(-n, n + 1):
 		for dx in range(-n, n + 1):
 			var x := from % width + dx
 			@warning_ignore("integer_division")
 			var z := from / width + dz
-			if x < 0 or z < 0 or x >= width or z >= height or not walkable(z * width + x): continue
-			var q := point_of(z * width + x)
-			var d := q.distance_to(flat)
-			if d >= distance or absf(floor_y[z * width + x] - y) > 0.005 or not sees(flat, q): continue
-			distance = d
-			best = z * width + x
-	return best
+			if x < 0 or z < 0 or x >= width or z >= height: continue
+			var i := z * width + x
+			var d := point_of(i).distance_to(flat)
+			if open[i] and d <= reach + 0.001 and absf(floor_y[i] - y) <= 0.005: near.append([d, i])
+	near.sort()
+	for spot in near:
+		if sees(flat, point_of(spot[1])): return spot[1]
+	return -1
 
 
 func sees(from: Vector3, to: Vector3) -> bool:
@@ -208,12 +228,15 @@ func go(from: Vector3, to: Vector3) -> bool:
 	if not ready: return false
 	closed_door = null
 	replans = 0
+	calm = 2
 	return plan(from, to)
 
 
 func plan(from: Vector3, to: Vector3) -> bool:
+	if gone.size(): stamp = null
+	gone = []
 	refresh()
-	ignore_live = false
+	wanted = to
 	start_cell = nearest(from)
 	goal_cell = nearest(to)
 	if goal_cell < 0 or start_cell < 0:
@@ -286,6 +309,7 @@ func pop() -> int:
 
 func search(budget: int) -> int:
 	# 1 found, 0 still looking, -1 no way, or too far. Eight neighbours, no cut corners.
+	var until := Time.get_ticks_usec() + frame_usec
 	var steps := [1, -1, width, -width, 1 + width, 1 - width, -1 + width, -1 - width]
 	while heap.size():
 		if budget <= 0: return 0
@@ -296,16 +320,19 @@ func search(budget: int) -> int:
 		budget -= 1
 		expansions += 1
 		if expansions > limit: return -1
+		if expansions % 64 == 0 and Time.get_ticks_usec() >= until: budget = 0
 		var x := i % width
 		# Nothing on the rim of a grid is walkable, but one from elsewhere could be wrong.
 		if x == 0 or x == width - 1 or i < width or i >= width * (height - 1): continue
-		var side := [onto(i, i + 1), onto(i, i - 1), onto(i, i + width), onto(i, i - width)]
+		var careful := care[i] == 1
+		var side := [open[i + 1] and (not careful or onto(i, i + 1)), open[i - 1] and (not careful or onto(i, i - 1)),
+			open[i + width] and (not careful or onto(i, i + width)), open[i - width] and (not careful or onto(i, i - width))]
 		for k in 8:
 			var j: int = i + steps[k]
+			if shut[j]: continue
 			if k < 4:
 				if not side[k]: continue
-			elif not side[0 if k < 6 else 1] or not side[2 if k % 2 == 0 else 3] or not onto(i, j): continue
-			if shut[j]: continue
+			elif not open[j] or not side[0 if k < 6 else 1] or not side[2 if k % 2 == 0 else 3] or (careful and not onto(i, j)): continue
 			# Room to spare costs nothing. Hugging a jamb costs up to twice the distance.
 			var cost: float = score[i] + COSTS[k] * (1.0 + maxf(0.0, TIGHT - clearance[j]) / TIGHT)
 			if cost < score[j]:
@@ -316,16 +343,13 @@ func search(budget: int) -> int:
 
 
 func onto(i: int, j: int) -> bool:
-	if not walkable(j) or absf(floor_y[j] - floor_y[i]) > step + Ground.HAIR: return false
-	if not tips[i] and not tips[j]: return true
+	# One step between neighbours, from a cell that needs care.
 	var from := point_of(i)
 	var to := point_of(j)
-	for b in turned:
-		if Ground.crosses(b, from, to, radius): return false
-	if not ignore_live:
-		for b in turned_leaves:
+	for list in [turned, turned_leaves]:
+		for b in list:
 			if Ground.crosses(b, from, to, radius): return false
-	return true
+	return ground.level(from, to, step)
 
 
 func trail() -> Array:
@@ -376,43 +400,50 @@ func active() -> bool:
 
 func think(body: Vector3) -> void:
 	# Once per frame, before steer(). The work per frame is bounded, so a tap never stalls the picture.
-	if state == SEARCH:
-		if refresh():
-			# Results against a leaf that has moved since are worthless.
-			if not plan(body, goal): fail(body)
-			return
-		var found := search(per_frame)
-		if found < 0: fail(body)
-		if found != 1: return
-		path = smooth(body, trail())
-		index = 0
-		stuck = 0.0
-		state = WALK
-	elif state == ASK:
-		var found := search(per_frame)
-		if found: over(leaf_on(trail()) if found == 1 else null)
-	elif state == WALK and refresh():
-		var at := Vector3(body.x, 0, body.z)
-		for i in range(index, path.size()):
-			if not clear(at, path[i]):
-				again(body)
+	if state == IDLE: return
+	var moved := refresh()
+	calm = 0 if moved else calm + 1
+	match state:
+		WAIT:
+			if not plan(body, wanted): fail(body)
+		WALK:
+			if moved and not still_clear(body) and not plan(body, wanted): fail(body)
+		SEARCH, ASK:
+			if moved:
+				# What was found beside a leaf that has moved since is worthless.
+				if not plan(body, wanted): fail(body)
 				return
-			at = path[i]
+			var found := search(per_frame)
+			if state == ASK and found: over(leaf_on(trail()) if found == 1 else null)
+			elif found < 0: fail(body)
+			elif found:
+				path = smooth(body, trail())
+				index = 0
+				stuck = 0.0
+				state = WALK
 
 
-func again(body: Vector3) -> void:
-	# One new plan per walk, then give up.
-	replans += 1
-	if replans > 1 or not plan(body, goal): fail(body)
+func still_clear(body: Vector3) -> bool:
+	var at := Vector3(body.x, 0, body.z)
+	for i in range(index, path.size()):
+		if not clear(at, path[i]): return false
+		at = path[i]
+	return true
 
 
 func fail(body: Vector3) -> void:
-	# Look for the way again as if every leaf were gone. A closed one on it is the reason.
-	ignore_live = true
-	start_cell = nearest(body)
-	goal_cell = nearest(goal)
 	path = []
-	if start_cell < 0 or goal_cell < 0 or not leaves.keys().any(shut_now):
+	if calm < 2:
+		# A leaf is moving. Nobody knows yet what it will leave open.
+		state = WAIT
+		return
+	# Look for the way again as if every shut door were open. The first one on it is the reason.
+	gone = leaves.keys().filter(shut_now)
+	stamp = null
+	refresh()
+	start_cell = nearest(body)
+	goal_cell = nearest(wanted)
+	if gone.is_empty() or start_cell < 0 or goal_cell < 0:
 		over(null)
 		return
 	begin()
@@ -431,8 +462,8 @@ func shut_now(id) -> bool:
 
 func leaf_on(way: Array):
 	for i in way.size():
-		for id in leaves:
-			if shut_now(id) and Ground.crosses(ground.blocks[id], way[maxi(0, i - 1)], way[i], radius): return id
+		for id in gone:
+			if ground.blocks.has(id) and Ground.crosses(ground.blocks[id], way[maxi(0, i - 1)], way[i], radius): return id
 	return null
 
 
@@ -442,14 +473,21 @@ func steer(body: Vector3) -> Vector3:
 	var at := Vector3(body.x, 0, body.z)
 	while index < path.size() - 1:
 		var near := at.distance_to(path[index])
-		if near < 0.06 or (near < 0.35 and clear(at, path[index + 1])): index += 1
+		if near < 0.005 or (near < 0.35 and clear(at, path[index + 1])): index += 1
 		else: break
 	var d: Vector3 = path[index] - at
-	if index == path.size() - 1 and d.length() < 0.05:
+	# Close by is good enough, but not at the foot of the step below.
+	if index == path.size() - 1 and (d.length() < 0.002 or (d.length() < 0.05 and absf(ground.floor_height_at(at) - goal.y) < 0.005)):
 		cancel()
 		finished.emit("arrived")
 		return Vector3.ZERO
 	return d.normalized()
+
+
+func again(body: Vector3) -> void:
+	# Held up by something that is not on the grid. One new plan per walk, then give up.
+	replans += 1
+	if replans > 1 or not plan(body, wanted): fail(body)
 
 
 func walked(body: Vector3, wanted: float, did: float, dt: float) -> void:
