@@ -281,3 +281,6 @@ The starter is a whole small game now, so that a new place writes none of this a
 - `streets/footing.gd` has `bodies`: cars that nobody walks through. The light rig no longer warns when the sun stands straight overhead, as it does in the tropics.
 - `starter/`: `main.gd`, `hud.gd` and `ears.gd` use them. Places that exist already keep their own files and can take over what they want.
 - `vehicles/glass_rain.gd` `follow(speed)`: for a game that steps its own wipers, so that a save or a pause holds them.
+- After review: a save that is damaged, from a newer version, not readable or not movable is never lost, and one that lacks something is filled up from what the game would save
+  now. A car whose files are gone stays in the save. Nobody gets out into a wall, a post or another car (`footing.gd` `room`), and no car is set down on somebody or in the traffic.
+  Cars without doors or screen, held keys with Shift, and radio pieces that ended while they faded work too.

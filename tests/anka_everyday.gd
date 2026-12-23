@@ -70,6 +70,19 @@ func keys() -> void:
 		Input.parse_input_event(up)
 	Input.flush_buffered_events()
 	check(k.way("walk", "foot") == Vector2.ZERO, "and let go")
+	var two := Keys.new([
+		{"id": "slow", "keys": [KEY_W, KEY_A, KEY_S, KEY_D], "says": "Walk", "shift": false},
+		{"id": "fast", "keys": [KEY_W, KEY_A, KEY_S, KEY_D], "says": "Run", "shift": true}])
+	for shift in [false, true]:
+		if shift: Input.parse_input_event(press(KEY_SHIFT))
+		Input.parse_input_event(press(KEY_W, shift))
+		Input.flush_buffered_events()
+		check(two.held("fast", "") == shift and two.held("slow", "") != shift and two.way("fast", "").y == float(shift) and two.way("slow", "").y == float(not shift), "held with Shift or without")
+	for code in [KEY_W, KEY_SHIFT]:
+		var up := press(code)
+		up.pressed = false
+		Input.parse_input_event(up)
+	Input.flush_buffered_events()
 	var legend := Legend.new()
 	legend.show_rows(k.hint("foot", ["E", "Order"]))
 	check(legend.text == "E Order\nWASD Walk   F Get in   ? All keys", "the hint says what works here: " + legend.text)
@@ -113,6 +126,25 @@ func saves(folder: String) -> void:
 	keep.write("trip", {"hour": 4.0, "coins": 1})
 	check(old.read("trip").is_empty() and old.trouble != "" and not old.write("trip", {"hour": 0.0}) and keep.read("trip").coins == 1, "a newer one is neither read nor lost")
 	check(not Keep.new(at, 1).write("trip", {}), "not even by a game that has not read it")
+	# Left by a crash between two renames, it is only in reserve.
+	DirAccess.rename_absolute(at + ".trip", at + ".trip.old")
+	for i in 2: check(not Keep.new(at, 1).write("trip", {}), "nor from the reserve")
+	check(keep.read("trip").coins == 1, "it is still there")
+	# What cannot be opened is not lost to the next save, and neither is what cannot be moved out of the way.
+	keep.write("shut", {"n": 1})
+	FileAccess.set_unix_permissions(at + ".shut", 0)
+	check(keep.read("shut").is_empty() and keep.trouble != "" and not keep.write("shut", {"n": 2}) and keep.trouble != "", "a save that cannot be opened")
+	FileAccess.set_unix_permissions(at + ".shut", FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
+	check(keep.read("shut") == {"n": 1}, "is as it was")
+	DirAccess.make_dir_recursive_absolute(at + ".shut.old/full")
+	check(not keep.write("shut", {"n": 2}) and keep.trouble != "" and keep.read("shut") == {"n": 1}, "nor one that cannot be moved")
+	# A save that lacks something, or has it as something else.
+	keep.write("part", {"hour": 9.0, "rain": "wet", "at": Vector3(NAN, 0, 0), "ride": {"seated": true}, "coins": 3})
+	var now := {"hour": 1.0, "held": false, "rain": 0.0, "at": Vector3.ONE, "ride": {"seated": false, "outside": true}}
+	check(keep.read("part", now) == {"hour": 9.0, "held": false, "rain": 0.0, "at": Vector3.ONE, "ride": {"seated": true, "outside": true}, "coins": 3}, "is filled up, %s" % keep.read("part", now))
+	check(keep.trouble != "" and FileAccess.file_exists(at + ".part.damaged"), "says so, and what it was is kept")
+	keep.write("part", {"hour": 9.0})
+	check(keep.read("part", now).at == Vector3.ONE and keep.trouble == "", "an older game had less to keep, and that is no damage")
 	# By itself.
 	var made := [0]
 	var make := func():
@@ -238,6 +270,16 @@ func radio() -> void:
 		if r.current == 0: break
 		await create_timer(0.01).timeout
 	check(r.current == 0, "after the last piece the first")
+	r.fade = 30.0
+	r.play(2)
+	for i in 5: r._process(1 / 60.0)
+	r.play(1)
+	for i in 300:
+		if not r._players.has(2): break
+		await create_timer(0.01).timeout
+	r.play(2)
+	check(r._players[2].playing, "one that ended as it faded can be heard again")
+	r.fade = 0.9
 	r.play(-1)
 	for i in 100: r._process(1 / 60.0)
 	check(r._players.is_empty() and r.line() == "" and not r.is_processing(), "off again")

@@ -2,7 +2,7 @@ extends RefCounted
 ## Saved games that survive a crash, a full disk and the next version of the game.
 ##
 ##   var keep := Keep.new("user://my-place", 2, func(from, data): if from < 2: data.coins = 0; return data)
-##   var data := keep.read("auto")              # {} if there is none
+##   var data := keep.read("auto", snapshot())  # {} if there is none
 ##   keep.write("auto", {"car": car.transform, "hour": clock.hour})
 ##   func _process(dt): keep.tick(dt, snapshot) # every `every` seconds into "auto"
 ##   func _notification(what): if what == NOTIFICATION_WM_CLOSE_REQUEST: keep.write("auto", snapshot())
@@ -11,6 +11,7 @@ extends RefCounted
 ## newer version of the game is never read and never written over.
 
 const MARK := "ATUMKEEP"
+const NEWER := "This save belongs to a newer version of the game"
 
 var every := 12.0
 ## Why the last read or write did not do what was asked, for the player to read. Empty if all is well.
@@ -18,7 +19,6 @@ var trouble := ""
 var _path: String
 var _version: int
 var _upgrade: Callable
-var _newer := {}
 var _since := 0.0
 
 
@@ -34,48 +34,75 @@ func file(slot: String) -> String: return "%s.%s" % [_path, slot]
 func write(slot: String, data: Dictionary) -> bool:
 	trouble = ""
 	var path := file(slot)
-	if _newer.has(slot) or _look(path).get("version", 0) > _version:
-		_newer[slot] = true
-		trouble = "This save belongs to a newer version of the game"
-		return false
+	# Nothing is put in the place of what this game cannot read.
+	for name in [path, path + ".old"]:
+		var there := _look(name)
+		if there.get("locked", false): return _fail("The save on this disk cannot be opened, so it was left as it is")
+		if there.get("version", 0) > _version: return _fail(NEWER)
 	var body := var_to_bytes(data)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var out := FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	if out:
-		out.store_buffer(MARK.to_ascii_buffer())
-		out.store_32(_version)
-		out.store_buffer(_sum(body))
-		out.store_buffer(body)
-		out.flush()
-		var fine := out.get_error() == OK
-		out.close()
-		if fine and _look(path + ".tmp").get("data") != null:
-			# A damaged one is no reserve.
-			if _look(path).get("data") != null: DirAccess.rename_absolute(path, path + ".old")
-			if DirAccess.rename_absolute(path + ".tmp", path) == OK: return true
-	trouble = "Could not save"
+	if not out: return _fail()
+	out.store_buffer(MARK.to_ascii_buffer())
+	out.store_32(_version)
+	out.store_buffer(_sum(body))
+	out.store_buffer(body)
+	out.flush()
+	var fine := out.get_error() == OK
+	out.close()
+	if not fine or _look(path + ".tmp").get("data") == null: return _fail()
+	# A damaged one is no reserve, but somebody may still get something out of it.
+	if FileAccess.file_exists(path) and DirAccess.rename_absolute(path, path + (".old" if _look(path).get("data") != null else ".damaged")) != OK: return _fail()
+	return DirAccess.rename_absolute(path + ".tmp", path) == OK or _fail()
+
+
+func _fail(why := "Could not save") -> bool:
+	trouble = why
 	return false
 
 
-func read(slot: String) -> Dictionary:
+## What was saved, or {}. `like` is what the game would save now: whatever the file lacks, or has as something else, is taken from there, so that a game which
+## has learned to keep more still reads its old saves. What the file has besides is kept.
+func read(slot: String, like := {}) -> Dictionary:
 	trouble = ""
 	var path := file(slot)
 	for name in [path, path + ".old"]:
 		var found := _look(name)
 		if found.get("version", 0) > _version:
-			_newer[slot] = true
-			trouble = "This save belongs to a newer version of the game"
+			trouble = NEWER
 			return {}
 		if found.get("data") == null:
-			if FileAccess.file_exists(name) and name == path:
+			if found.get("locked", false): trouble = "The save on this disk cannot be opened"
+			elif FileAccess.file_exists(name) and name == path:
 				trouble = "The last save was damaged"
-				# Somebody may still get something out of it.
 				DirAccess.copy_absolute(name, path + ".damaged")
 			continue
 		var data: Dictionary = found.data
 		if found.version < _version and _upgrade.is_valid(): data = _upgrade.call(found.version, data)
+		if _odd(data, like):
+			trouble = "Part of the last save could not be read"
+			DirAccess.copy_absolute(name, path + ".damaged")
 		return data
 	return {}
+
+
+# Completes `data`, and says whether anything in it was of the wrong kind.
+static func _odd(data: Dictionary, like: Dictionary) -> bool:
+	var odd := false
+	for key in like:
+		if not data.has(key): data[key] = like[key]
+		elif like[key] is Dictionary and data[key] is Dictionary: odd = _odd(data[key], like[key]) or odd
+		elif not _same_kind(data[key], like[key]):
+			data[key] = like[key]
+			odd = true
+	return odd
+
+
+static func _same_kind(a, b) -> bool:
+	if a is int and b is float: return true
+	if typeof(a) != typeof(b): return false
+	if a is float: return is_finite(a)
+	return a.is_finite() if a is Vector2 or a is Vector3 or a is Transform3D or a is Basis or a is Quaternion else true
 
 
 func has(slot: String) -> bool:
@@ -97,10 +124,11 @@ static func _sum(body: PackedByteArray) -> PackedByteArray:
 	return hash.finish()
 
 
-# { version, data }, where data is null if the file is no whole save.
+# { version, data }, where data is null if the file is no whole save, or { locked } if it cannot be opened.
 func _look(path: String) -> Dictionary:
 	var from := FileAccess.open(path, FileAccess.READ)
-	if not from or from.get_length() < MARK.length() + 36 or from.get_buffer(MARK.length()).get_string_from_ascii() != MARK: return {}
+	if not from: return {"locked": true} if FileAccess.file_exists(path) else {}
+	if from.get_length() < MARK.length() + 36 or from.get_buffer(MARK.length()).get_string_from_ascii() != MARK: return {}
 	var out := {"version": from.get_32(), "data": null}
 	var sum := from.get_buffer(32)
 	var body := from.get_buffer(from.get_length() - from.get_position())

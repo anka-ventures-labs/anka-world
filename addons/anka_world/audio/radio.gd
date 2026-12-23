@@ -43,7 +43,7 @@ func play(index: int) -> void:
 		player.bus = bus
 		player.set_meta("share", 0.0)
 		player.volume_linear = 0.0
-		player.finished.connect(_over.bind(index))
+		player.finished.connect(_over.bind(index, player))
 		add_child(player)
 		_players[index] = player
 		player.play()
@@ -63,10 +63,15 @@ func next() -> void:
 
 
 # One that does not loop gives way to the next, and the only one begins again.
-func _over(index: int) -> void:
-	if index != current: return
-	if pieces.size() == 1: _players[index].play()
-	else: play((index + 1) % pieces.size())
+func _over(index: int, player: AudioStreamPlayer) -> void:
+	if _players.get(index) != player: return
+	if index == current and pieces.size() == 1:
+		player.play()
+		return
+	# It has ended, though it may still be fading. Whoever asks for it again gets it from the start.
+	_players.erase(index)
+	player.queue_free()
+	if index == current: play((index + 1) % pieces.size())
 
 
 func _loud() -> float: return 0.0 if muted else volume * volume

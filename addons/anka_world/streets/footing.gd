@@ -110,15 +110,15 @@ func standing(near: Vector3, radius := 0.184, step := 0.2) -> Vector3:
 		var count := maxi(1, ring * 6)
 		for i in count:
 			var p := near + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / count)
-			if known.has(Vector2i(roundi(p.x), roundi(p.z))) or is_nan(floor_height_at(p)) or hit(p, p, radius) >= 0: continue
+			if known.has(Vector2i(roundi(p.x), roundi(p.z))) or not room(p, radius): continue
 			tried += 1
-			if _gets_out(p, radius, step, known): return Vector3(p.x, floor_height_at(p), p.z)
+			if gets_out(p, radius, step, known): return Vector3(p.x, floor_height_at(p), p.z)
 			if tried > 400: return Vector3.INF
 	return Vector3.INF
 
 
-# Whether somebody gets from there to the nearest public street, in paces of a metre. `known` collects where one does not.
-func _gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> bool:
+## Whether somebody gets from there to the nearest public street, in paces of a metre. `known` collects where one does not.
+func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> bool:
 	if _streets.is_empty(): return true
 	var here := Vector2(from.x, from.z)
 	var street := Vector2(INF, INF)
@@ -177,9 +177,9 @@ func hit(from: Vector3, to: Vector3, radius: float) -> int:
 				var pair := Geometry2D.get_closest_points_between_segments(a, b, w[0], w[1])
 				var d := pair[0].distance_to(pair[1])
 				if d >= least: continue
-				# On the way out of it.
+				# On the way out of it. Who only stands there is not.
 				var now := Geometry2D.get_closest_point_to_segment(a, w[0], w[1]).distance_to(a)
-				if d >= now - HAIR and Geometry2D.get_closest_point_to_segment(b, w[0], w[1]).distance_to(b) >= now - HAIR and d > 0.0: continue
+				if a != b and d >= now - HAIR and Geometry2D.get_closest_point_to_segment(b, w[0], w[1]).distance_to(b) >= now - HAIR and d > 0.0: continue
 				if gaps.any(func(g): return Vector2(g.at.x, g.at.z).distance_to(pair[1]) < g.width * 0.5 - radius): continue
 				least = d
 				best = i
@@ -188,6 +188,11 @@ func hit(from: Vector3, to: Vector3, radius: float) -> int:
 
 func opens(from: Vector3, to: Vector3, radius: float, step: float, without := []) -> bool:
 	return hit(from, to, radius) < 0 and super(from, to, radius, step, without) and passes(bodies, from, to, radius, without)
+
+
+## Whether somebody has room to stand there, among walls, blocks and cars.
+func room(at: Vector3, radius := 0.184) -> bool:
+	return not is_nan(floor_height_at(at)) and hit(at, at, radius) < 0 and passes(blocks, at, at, radius) and passes(bodies, at, at, radius)
 
 
 ## Where a step ends that goes along the wall in its way.

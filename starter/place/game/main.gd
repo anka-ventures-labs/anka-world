@@ -41,6 +41,8 @@ var hud: Hud
 var ears: Ears
 var keep: Keep
 var saves := "user://game"
+# The last save as it was read, with what this place has no use for today.
+var kept := {}
 var _sky := 0.0
 
 
@@ -74,7 +76,7 @@ func _ready() -> void:
 	add_child(hud)
 	hud.setup(self)
 	keep = Keep.new(saves)
-	restore(keep.read("auto"))
+	restore(keep.read("auto", snapshot()))
 	if keep.trouble: hud.say(keep.trouble)
 
 
@@ -120,7 +122,11 @@ func drive_in(start: Vector3) -> void:
 		ride.free()
 		ride = null
 		return
-	ride.park(start)
+	if not ride.park(start):
+		push_warning("No room for a car within 150 m of the start")
+		ride.free()
+		ride = null
+		return
 	dash = Dash.new()
 	dash.setup(ride)
 
@@ -167,7 +173,7 @@ func act(id: String) -> void:
 		"leave":
 			var at := ride.leave()
 			if at == Vector3.INF:
-				hud.say("Stop first")
+				hud.say("Stop first" if absf(ride.driver.speed()) > 0.6 else "No room to get out")
 				return
 			walker.place(at)
 			look(ride.car.rotation.y)
@@ -228,19 +234,21 @@ func _notification(what: int) -> void:
 
 
 func snapshot() -> Dictionary:
-	return {"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else {}}
+	# A car that is not there today, because its files are not, is still in the save tomorrow.
+	return kept.merged({"hour": clock.hour, "held": clock.held, "rain": rain, "at": walker.body, "yaw": yaw, "ride": ride.state() if ride else kept.get("ride", {})}, true)
 
 
 func restore(from: Dictionary) -> void:
 	if from.is_empty(): return
+	kept = from
 	clock.hour = from.hour
 	clock.held = from.held
 	rain = from.rain
 	yaw = from.yaw
-	# Streets may have changed since.
+	if ride: ride.restore(from.ride, from.at)
+	# Streets may have changed since, or be gone.
 	var at: Vector3 = town.footing.standing(from.at) if town else from.at
-	if at.is_finite(): walker.place(at)
-	if ride: ride.restore(from.ride)
+	if at.is_finite() and not is_nan(walker.ground.floor_height_at(at)): walker.place(at)
 	if town: town.fill(walker.body)
 	light(true)
 

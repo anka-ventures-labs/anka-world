@@ -25,8 +25,10 @@ var _boxes: Array[Rect2] = []
 
 func setup(ride) -> void:
 	_ride = ride
-	if not ride.car.screen: return
-	ride.car.screen.add_child(self)
+	visible = ride.car.screen != null
+	# A car without a screen keeps it, and nothing is drawn.
+	(ride.car.screen if visible else ride).add_child(self)
+	if not visible: return
 	for id in ride.traffic.net.at.size():
 		var line := PackedVector2Array()
 		for p: Vector3 in ride.traffic.net.at[id]: line.append(Vector2(p.x, p.z))
@@ -43,7 +45,7 @@ func gear() -> String:
 
 ## `now`: `hour`, `music`, `dark` if the rig knows better than the clock.
 func show_now(now := {}) -> void:
-	if not _ride or not is_inside_tree(): return
+	if not _ride or not visible or not is_inside_tree(): return
 	_now = now
 	var hour: float = now.get("hour", 12.0)
 	_dark = now.get("dark", hour < 6.0 or hour >= 18.5)

@@ -138,8 +138,98 @@ func trip(folder: String, name: String) -> void:
 	check(ground.body_clear(ride.driver.pose, ride._half) and not ride.seated, name + "never in a house")
 
 	if name.begins_with("town_right"): hear(ride)
+	tight(ride, name)
 	ride.free()
+	check(ground.bodies.is_empty(), name + "nothing of it is left behind")
+	plain(town, folder.get_base_dir().path_join("plain"), name)
 	town.free()
+
+
+# Out of the car where there is hardly any room, and nobody in anybody's way.
+func tight(ride: Ride, name: String) -> void:
+	var ground := ride.town.footing
+	var traffic := ride.traffic
+	for v in traffic.vehicles.duplicate(): traffic.remove(v)
+	var size := Vector2(1.9, 4.7)
+	var out := func(what: String) -> Vector3:
+		ride.seated = true
+		var at := ride.leave()
+		check(at.is_finite() and ride.away(at) > 0.2 and ground.room(at) and traffic.touched(Transform3D(Basis(), Vector3(at.x, 0, at.z)), Vector2.ONE * 0.18).is_empty(), name + what + ", %s" % [ride.car.global_transform.affine_inverse() * at])
+		return at
+	# In the middle of a street.
+	var middle := Transform3D()
+	var net := traffic.net
+	for id in net.lanes.size():
+		if net.is_turn(id) or net.length(id) < 40.0: continue
+		middle = Ride.Traffic.flat(Transform3D(Basis.looking_at(net.way(id, 20.0)), net.point(id, 20.0)))
+		if ground.body_clear(middle, Vector2(3.2, 8.0)): break
+	ride.set_down(middle)
+	out.call("out in an empty street")
+	var shut := []
+	for p in [Vector3(-1, 0, 0), Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 0, 1)]:
+		var gap: Vector3 = p * Vector3(ride._half.x + size.x * 0.5 + 0.1, 0, ride._half.y + size.y * 0.5 + 0.1)
+		shut.append(traffic.add_loose({"length": size.y, "width": size.x, "axles": 2.8}, middle * Transform3D(Basis(), gap)))
+	out.call("out from between four others")
+	for v in shut: traffic.remove(v)
+	var door: Vector3 = middle * Vector3(ride._side * (ride._half.x + 0.5), 0, 0.23)
+	ground.blocks.post = {"at": door, "size": Vector3(0.2, 1, 0.2)}
+	check(out.call("out past a post at the door").distance_to(door) > 0.28, name + "not into it")
+	ground.blocks.erase("post")
+	# As near to a wall as a car can stand.
+	var tried := 0
+	for i in ground._walls.size() / 5:
+		var w := ground.wall(i)
+		if w[0].distance_to(w[1]) < 8.0: continue
+		var along: Vector2 = (w[1] - w[0]).normalized()
+		for side in [-1, 1]:
+			var at: Vector2 = (w[0] + w[1]) * 0.5 + along.orthogonal() * side * (ride._half.x + 0.14)
+			var pose := Transform3D(Basis(Vector3.UP, atan2(-along.x, -along.y)), Vector3(at.x, 0, at.y))
+			if not ground.body_clear(pose, ride._half): continue
+			ride.set_down(pose)
+			var spot: Vector3 = out.call("out beside a wall")
+			check(ground.hit(pose.origin, spot, 0.01) < 0, name + "and not through it")
+			tried += 1
+		if tried > 5: break
+	check(tried > 0, name + "beside a wall")
+	# Got out while it goes dark: the car stays where it is.
+	ride.set_down(middle)
+	ride.enter()
+	out.call("out")
+	ride.rescue()
+	check(ride.driver.pose.is_equal_approx(middle), name + "nobody is run over in the dark")
+	var other := traffic.add_loose({"length": size.y, "width": size.x, "axles": 2.8}, middle)
+	ride.set_down(middle)
+	check(other.away and traffic.touched(middle, ride._half).is_empty(), name + "nobody stands where a saved car comes back")
+	check(ride.park(middle.origin) and ride.away(middle.origin) >= 0.5, name + "nobody is parked on")
+
+
+# A car without doors that open and without a screen.
+func plain(town: Town, folder: String, name: String) -> void:
+	DirAccess.make_dir_recursive_absolute(folder.path_join("scans"))
+	var own := "res://assets/cars/model_y/"
+	for file in DirAccess.get_files_at(own + "scans"): DirAccess.copy_absolute(own + "scans/" + file, folder.path_join("scans").path_join(file))
+	for file in ["body.glb.bin", "cabin.glb.bin"]: DirAccess.copy_absolute(own + file, folder.path_join(file))
+	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(own + "sheet.json"))
+	for key in sheet.parts:
+		if sheet.parts[key].role == "door": sheet.parts[key].role = "fixed"
+	sheet.cabin.erase("display")
+	FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE).store_string(JSON.stringify(sheet))
+	var ride := Ride.new()
+	root.add_child(ride)
+	check(ride.setup(town, {"own": folder, "with": {"probe": false}, "models": [{"folder": folder}]}) and ride.park(Vector3.ZERO), name + "a plain car")
+	var dash := Dash.new()
+	dash.setup(ride)
+	ride.enter()
+	for i in 60: ride.step(1 / 60.0)
+	dash.show_now({"hour": 9.0})
+	check(ride.car.doors.is_empty(), name + "no doors")
+	var parts := [ride.car, ride.fleet, dash]
+	ride.free()
+	check(not parts.any(func(n): return is_instance_valid(n)), name + "gone with all it had")
+	var unused := Ride.new()
+	parts = [unused.car, unused.fleet]
+	unused.free()
+	check(not parts.any(func(n): return is_instance_valid(n)), name + "and so is one that nobody could drive")
 
 
 # Which sounds are to be heard, and how loud they are beside each other.

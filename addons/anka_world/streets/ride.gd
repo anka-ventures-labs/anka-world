@@ -43,6 +43,7 @@ var _since := 1.0
 var _chase := Transform3D()
 var _cut := true
 var _door := 9.0
+var _handle := ""
 
 
 ## `own` is the player's car folder. The rest may be left out: `with` for its car.gd, `drive` for its drive.gd, `models` as in fleet.gd (its own
@@ -60,6 +61,11 @@ func setup(on: Town, what: Dictionary) -> bool:
 	car.open(what.own, {"inside": true, "kerb": -1 if net.side == "left" else 1}.merged(what.get("with", {}), true))
 	_half = Vector2(car.sheet.size[1], car.sheet.size[0]) * 0.5
 	_side = signf(car.sheet.cabin.eye[0])
+	for key in car.sheet.parts:
+		var part: Dictionary = car.sheet.parts[key]
+		if part.role == "door" and signf(part.pivot[0]) == _side:
+			_handle = key
+			break
 	driver.setup(town.footing, traffic, what.get("drive", {}), {"length": car.sheet.size[0], "width": car.sheet.size[1], "axles": car.axle})
 	driver.stuck.connect(stuck.emit)
 	driver.arrived.connect(arrived.emit)
@@ -70,7 +76,16 @@ func setup(on: Town, what: Dictionary) -> bool:
 	return true
 
 
-## Beside the nearest lane, out of the way of others if there is room, and facing as they do. False if there is no place within 150 m.
+# Nothing of it stays behind in the town.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE: return
+	if is_instance_valid(town) and town.footing: town.footing.bodies = {}
+	for node in [car, fleet]:
+		if is_instance_valid(node) and not node.get_parent(): node.free()
+
+
+## Beside the lane nearest to somebody, not on top of them, out of the way of others if there is room, and facing as they do. False if there is no
+## place within 150 m.
 func park(near_: Vector3) -> bool:
 	var net := traffic.net
 	var kerb := 1.0 if net.side == "right" else -1.0
@@ -92,6 +107,7 @@ func park(near_: Vector3) -> bool:
 			var out: float = off * (net.lanes[place[1]].width * 0.5 + _half.x)
 			var there := Traffic.flat(Transform3D(Basis.looking_at(way), net.point(place[1], place[2]) + right * out))
 			if off > 0.0 and _in_a_lane(there, off): continue
+			if _gap(there, near_) < 0.5: continue
 			if not town.footing.body_clear(there, _half + Vector2(0.15, 0.3)) or traffic.touched(there, _half + Vector2.ONE * 0.5): continue
 			set_down(there)
 			return true
@@ -111,14 +127,18 @@ func _in_a_lane(at: Transform3D, off: float) -> bool:
 ## Exactly there, as from a saved game.
 func set_down(at: Transform3D) -> void:
 	driver.place(at.origin, at.basis.get_euler().y)
+	for v in traffic.touched(driver.pose, _half + Vector2.ONE * 0.3): traffic.send_off(v)
 	car.transform = driver.stand(0.0)
 	_cut = true
 	_solid(Vector3.INF)
 
 
 ## Metres from the side of the car to somebody.
-func away(from: Vector3) -> float:
-	var p := driver.pose.affine_inverse() * Vector3(from.x, 0, from.z)
+func away(from: Vector3) -> float: return _gap(driver.pose, from)
+
+
+func _gap(at: Transform3D, from: Vector3) -> float:
+	var p := Traffic.flat(at).affine_inverse() * Vector3(from.x, 0, from.z)
 	return Vector2(maxf(absf(p.x) - _half.x, 0.0), maxf(absf(p.z) - _half.y, 0.0)).length()
 
 
@@ -131,25 +151,40 @@ func enter(camera: Camera3D = null) -> void:
 	_begin(camera)
 
 
-## Out, to the place that it returns: at the driver's door, or wherever else one can stand. INF while the car moves.
+## Out, to the place that it returns: at the driver's door, or wherever else one can stand. INF while the car moves, or if there is no such place.
 func leave() -> Vector3:
 	if absf(driver.speed()) > 0.6: return Vector3.INF
-	var ground := town.footing
 	var at := Vector3.INF
 	for p in [Vector2(_side, 0.1), Vector2(-_side, 0.1), Vector2(_side, 0.8), Vector2(-_side, 0.8), Vector2(0, 1.0), Vector2(0, -1.0)]:
-		var beside: Vector3 = driver.pose * Vector3(p.x * (_half.x + 0.5), 0, p.y * (_half.y + (0.5 if p.x == 0.0 else 0.0)))
-		var y := ground.floor_height_at(beside)
-		if is_nan(y) or ground.hit(beside, beside, 0.2) >= 0 or not traffic.touched(Transform3D(Basis(), beside), Vector2.ONE * 0.3).is_empty(): continue
-		at = Vector3(beside.x, y, beside.z)
+		var side := Vector3(p.x * _half.x, 0, p.y * _half.y)
+		var beside: Vector3 = driver.pose * (side + Vector3(p.x, 0, p.y if p.x == 0.0 else 0.0) * 0.5)
+		# Not through a wall either.
+		if not _free(beside) or town.footing.hit(driver.pose * side, beside, 0.05) >= 0: continue
+		at = beside
 		break
-	if at == Vector3.INF: at = ground.standing(driver.pose.origin)
+	if at == Vector3.INF: at = _somewhere()
 	if at == Vector3.INF: return at
+	at.y = town.footing.floor_height_at(at)
 	driver.release()
 	driver.drive.stop()
 	seated = false
 	_begin(null)
 	_solid(at)
 	return at
+
+
+func _free(at: Vector3) -> bool:
+	return _gap(driver.pose, at) > 0.25 and town.footing.room(at) and traffic.touched(Transform3D(Basis(), Vector3(at.x, 0, at.z)), Vector2.ONE * 0.3).is_empty()
+
+
+# Shut in on all sides: the nearest free place from which one gets to a street.
+func _somewhere() -> Vector3:
+	var shut := {}
+	for ring in range(2, 60):
+		for i in ring * 6:
+			var p := driver.pose.origin + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / (ring * 6))
+			if _free(p) and not shut.has(Vector2i(roundi(p.x), roundi(p.z))) and town.footing.gets_out(p, 0.184, 0.2, shut): return p
+	return Vector3.INF
 
 
 func _begin(camera: Camera3D) -> void:
@@ -176,8 +211,9 @@ func wander() -> bool:
 	return places.any(func(place): return go(place[1]))
 
 
-## Out of any trouble. Do it in the dark.
+## Out of any trouble. Do it in the dark. Whoever has got out by then has no more trouble, and may stand where it would go.
 func rescue() -> void:
+	if not seated: return
 	driver.rescue()
 	car.transform = driver.stand(0.0)
 	_cut = true
@@ -199,15 +235,8 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 	_door += left
 	# Open, and shut again, while somebody gets in or out.
 	var open := smoothstep(0.0, 0.35, _door) * (1.0 - smoothstep(0.55, 0.95, _door))
-	car.doors[_driver_door()] = open
+	if _handle: car.doors[_handle] = open
 	_solid(walker)
-
-
-func _driver_door() -> String:
-	for key in car.sheet.parts:
-		var part: Dictionary = car.sheet.parts[key]
-		if part.role == "door" and signf(part.pivot[0]) == _side: return key
-	return ""
 
 
 # Cars are in the way of whoever walks, but not of each other's drivers, who look for themselves.
@@ -254,10 +283,14 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 func state() -> Dictionary: return {"pose": driver.pose, "seated": seated, "outside": outside}
 
 
-func restore(from: Dictionary) -> void:
+## `walker` is where whoever got out of it stands.
+func restore(from: Dictionary, walker := Vector3.INF) -> void:
 	if not from.get("pose") is Transform3D: return
 	set_down(from.pose)
 	seated = from.get("seated", false)
 	outside = from.get("outside", false)
 	# The town may have changed since.
-	if not town.footing.body_clear(driver.pose, _half): rescue()
+	if not town.footing.body_clear(driver.pose, _half) and (seated or not park(walker if walker.is_finite() else driver.pose.origin)):
+		driver.rescue()
+		car.transform = driver.stand(0.0)
+	_solid(walker)

@@ -240,7 +240,7 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
   ln -s "$PWD/assets/sounds/everyday" "$play/assets/sounds/everyday"
   "${GODOT:-godot}" --headless --path "$play" --quit-after 3000 --script start.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
-  grep '^START OK' "$log"
+  grep '^START OK, on foot and at the wheel' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
   wait "$drive" || { drive=; cat "$work/right.log"; exit 1; }
   drive=

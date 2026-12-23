@@ -63,15 +63,19 @@ func pressed(event: InputEvent, state: String) -> String:
 	return ""
 
 
+static func _shifted(row: Dictionary) -> bool:
+	return not row.has("shift") or row.shift == Input.is_physical_key_pressed(KEY_SHIFT)
+
+
 func held(id: String, state: String) -> bool:
 	var row := _row(id)
-	return not row.is_empty() and _works(row, state) and row["keys"].any(Input.is_physical_key_pressed)
+	return not row.is_empty() and _works(row, state) and _shifted(row) and row["keys"].any(Input.is_physical_key_pressed)
 
 
 ## For four keys, given as forward, left, back, right: x to the right and y forward, from -1 to 1.
 func way(id: String, state: String) -> Vector2:
 	var row := _row(id)
-	if row.is_empty() or not _works(row, state): return Vector2.ZERO
+	if row.is_empty() or not _works(row, state) or not _shifted(row): return Vector2.ZERO
 	var on: Array = row["keys"].map(func(k): return int(Input.is_physical_key_pressed(k)))
 	return Vector2(on[3] - on[1], on[0] - on[2])
 
