@@ -45,7 +45,7 @@ Start each visible thing from a photograph, a scan, a survey or a published dime
 
 ### Cars from photographs
 
-A car can be built from specifications and pictures, as scenery is. The first one, a Model Y in Malibu, took some 30 photographs under open licences, 23 of them with solved cameras, and the maker's published sizes. `tools/vehicles/` does the measuring and the modelling, and `addons/anka_world/vehicles/` paints, glazes, lights and moves the result. The tools' [README](tools/vehicles/README.md) gives the order of work.
+A car can be built from specifications and pictures, as scenery is. The first one, a Model Y in Malibu, was measured from 43 photographs under open licences, 23 of them with solved cameras, and the maker's published sizes. `tools/vehicles/` does the measuring and the modelling, and `addons/anka_world/vehicles/` paints, glazes, lights and moves the result. The tools' [README](tools/vehicles/README.md) gives the order of work.
 
 1. **Collect.** Many cars, many angles: both sides, both ends, high, low, and at least two nearly head-on from far away, since only those fix sideways positions. Record URL and licence for each. Photographs are references. Keep them out of the repository and the build.
 2. **Same state.** Check in every photograph whether doors, mirrors, suspension and trim are the same. Folded mirrors mixed with open ones, or a mid-year facelift, give shapes that match nothing.
@@ -54,7 +54,8 @@ A car can be built from specifications and pictures, as scenery is. The first on
 5. **Carve closed parts.** Mirrors, lamps and handles have outlines, not lines. Take outlines from all round.
 6. **Check against numbers that were not used.** Overall width with the mirrors, door height, wheel size. Then draw the model through each photograph's own camera and compare at the same scale, corner by corner.
 7. **Shut lines are holes.** A gap needs its published width after the edges are rounded, walls that go in, and a dark finish on those walls. Painted walls read as white lines.
-8. **Shade is traced.** Bake how much sky each point sees, for the body and through the glass for the cabin.
+8. **Shade is traced.** Bake how much sky each point sees, for the body and through the glass for the cabin. Turn screen-space bounce light off inside: against bright windows it leaves dark specks on dim linings.
+9. **Look for daylight from inside.** Send rays from every place a head can be, with the doors and windows shut. Hand-made linings always leave a few slits, and a slit of road is the first thing a player sees.
 
 A car that is hit should behave as people expect in a drive: see `vehicles/contact.gd` and `vehicles/way_back.gd`. Others are shoved aside, walls and rails are slid along, and a self-driving car plans its own way back into the lane. The game supplies what is solid and, as a last resort, a fade to a clear place.
 

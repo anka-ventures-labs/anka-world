@@ -53,8 +53,11 @@ void vertex() {
 }
 
 void fragment() {
-	float open = COLOR.r;
-	vec3 p = at;
+	// At the rim of a sliver a sample may lie outside its triangle, and what
+	// the corners carry is drawn out past them.
+	vec3 traced = clamp(COLOR.rgb, 0., 1.);
+	float open = traced.r;
+	vec3 p = clamp(at, -99., 99.);
 	vec3 side = FRONT_FACING ? vec3(1.) : vec3(-1.);
 	// Across a hair-thin fold opposite directions can cancel. One pixel
 	// without a direction would spoil the light the whole picture shares.
@@ -96,7 +99,7 @@ void fragment() {
 	float level = anka_window_light(p, n, from);
 	// The trace knows how much; the relief only turns toward or away from it.
 	float turned = clamp((windows + .04) / (level + .04), .4, 1.8);
-	vec3 day = skylight * COLOR.g * COLOR.g + groundlight * COLOR.b * COLOR.b;
+	vec3 day = skylight * traced.g * traced.g + groundlight * traced.b * traced.b;
 	sun_pass = sun.w > 0. ? anka_window_exit(p, sun.xyz) * sun.w : 0.;
 	// What sunlit seats and floor hand on to the rest.
 	vec3 passed = sunlight * sun.w * .035 * open;

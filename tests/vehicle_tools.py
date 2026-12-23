@@ -270,6 +270,15 @@ assert size[1] > 2 * size[0], f"tone keeps a soft shadow round: {size}"
 corner, way = pack.mend(v, bent, tri, kept)
 assert (way[..., 1] > 0.98).all(), "a thinned face keeps its own direction, not its hem's"
 
+# A corner under another part takes its shade from outside, not from its darkness.
+under = np.hypot(v[:, 0], v[:, 2]) < 0.05
+dark = np.where(under, 0.0, 0.8)[:, None] * np.ones(2)
+lit = pack._uncover(v, n, dark, under)
+assert np.allclose(lit, 0.8), "no stain round a part that lies on it"
+assert np.allclose(pack._uncover(v, -n, dark, under & False), dark), "nothing hidden, nothing changed"
+far = pack._uncover(np.vstack([v, v]), np.vstack([n, -n]), np.vstack([dark, dark * 0.25]), np.tile(under, 2))
+assert np.allclose(far[len(v) :], 0.2, atol=0.02), "each side of a sheet asks its own side"
+
 with tempfile.TemporaryDirectory() as folder:
     tmp = folder + "/t"
     groups = {("body", "paint"): [floor, wall], ("door", "glass"): [(*wall[:2], wall[2])]}

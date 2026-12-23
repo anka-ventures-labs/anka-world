@@ -18,7 +18,7 @@ float height(vec2 p) {
 void vertex() { at = VERTEX; }
 
 void fragment() {
-	float open = COLOR.r;
+	float open = clamp(COLOR.r, 0., 1.);
 	vec3 n = normalize(NORMAL);
 	if (!FRONT_FACING) n = -n;
 	if (stipple > 0.) {

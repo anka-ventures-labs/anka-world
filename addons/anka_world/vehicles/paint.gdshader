@@ -14,7 +14,7 @@ void vertex() { at = VERTEX; }
 
 void fragment() {
 	// What share of the sky a point sees: the car's own gaps and hollows are dark.
-	float open = COLOR.r;
+	float open = clamp(COLOR.r, 0., 1.);
 	// Flakes are about 0.4 mm here, finer than any pixel past arm's length,
 	// where they stop being points and become the coat's own sheen.
 	vec2 st = (at.xy + at.z * vec2(.47, .82)) * 2400.;

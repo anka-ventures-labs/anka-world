@@ -93,8 +93,31 @@ def _soften(v, n, a, turn, wide, spread, k):
     return a
 
 
-def openness(raw, tmp, shade, kept=False):
-    """How much of its surroundings each vertex sees. `shade` is occlude.py's plan."""
+def _uncover(v, n, a, hidden, reach=0.12):
+    """A corner that sees nothing is inside another part. Nobody looks at it, but
+    its triangle reaches out from under that part, and would carry a dark stain
+    with it. It takes the shade of the nearest corners in the open that face the
+    same way."""
+    if hidden.all() or not hidden.any():
+        return a
+    a = a.copy()
+    at = np.c_[v, n * 0.05]
+    clear = np.flatnonzero(~hidden)
+    d, i = cKDTree(at[clear]).query(at[hidden], k=min(6, len(clear)), distance_upper_bound=reach)
+    if d.ndim == 1:
+        d, i = d[:, None], i[:, None]
+    near = np.isfinite(d)
+    w = near / np.maximum(np.where(near, d, 1), 1e-4)
+    from_ = a[clear][np.where(near, i, 0)]
+    some = near.any(1)
+    took = (from_ * w[..., None]).sum(1)[some] / w.sum(1)[some, None]
+    a[np.flatnonzero(hidden)[some]] = took
+    return a
+
+
+def openness(raw, tmp, shade, kept=False, covered=0.0):
+    """How much of its surroundings each vertex sees. `shade` is occlude.py's plan.
+    Corners that see no more than `covered` count as hidden, if it is above 0."""
     if not kept:
         _save(raw, tmp + "-raw.npz")
         Path(tmp + "-open.json").write_text(json.dumps(shade))
@@ -104,6 +127,8 @@ def openness(raw, tmp, shade, kept=False):
         k = f"{m}.{g}"
         if k not in baked:
             continue
+        if covered:
+            baked[k] = _uncover(v, n, baked[k][:, None].astype(float), baked[k] <= covered)[:, 0]
         soft = _soften(v, n, baked[k][:, None].astype(float), 0.02, 0.012, 0.006, 12)[:, 0]
         # Only open places are softened: a gap keeps its dark line.
         b = np.clip((baked[k] - 0.45) / 0.15, 0, 1)
@@ -111,8 +136,9 @@ def openness(raw, tmp, shade, kept=False):
     return out
 
 
-def daylight(raw, shell, plan, tmp, kept=False):
-    """Shares of the sky's and the ground's light each vertex gets, by skylit.py."""
+def daylight(raw, shell, plan, tmp, kept=False, hidden={}):
+    """Shares of the sky's and the ground's light each vertex gets, by skylit.py.
+    `hidden` marks the corners of each part that lie inside another."""
     if not kept:
         _save(raw, tmp + "-raw.npz")
         Path(tmp + "-sky.json").write_text(json.dumps(plan))
@@ -126,6 +152,8 @@ def daylight(raw, shell, plan, tmp, kept=False):
             continue
         # The soft shadows of a room are centimetres wide.
         a = np.c_[z[k + "_sky"], z[k + "_ground"]].astype(float)
+        if (g, m) in hidden:
+            a = _uncover(v, n, a, hidden[g, m])
         out[g, m] = _soften(v, n, a, 0.03, 0.03, 0.012, 24).astype(np.float32)
     return out
 
@@ -206,6 +234,7 @@ def write(
     shade={},
     sun=None,
     kept=False,
+    covered=0.0,
     tmp="/tmp/pack",
 ):
     """One GLB. Returns the triangle count of each node.
@@ -213,11 +242,16 @@ def write(
     error, usual: how far a finish may move, in metres. turn: how much its reflections
     count. tone: how much its baked shading does. rounded: finishes that are curved all over and keep the directions they have.
     mapped: finishes that keep their pattern places. sun: `shell` and `plan` for
-    skylit.py. kept: use the bakes already beside `tmp`.
+    skylit.py. kept: use the bakes already beside `tmp`. covered: corners that see no
+    more than this are inside another part, and take their shade from their neighbours.
     """
     raw = {k: join(L) for k, L in sorted(groups.items())}
-    shades = openness(raw, tmp, shade, kept)
-    lit = daylight(raw, tmp=tmp, kept=kept, **sun) if sun else {}
+    shades = openness(raw, tmp, shade, kept, covered)
+    hidden = {}
+    if covered and sun:
+        seen = np.load(tmp + "-open.npz")
+        hidden = {(g, m): seen[f"{m}.{g}"] <= covered for g, m in raw if f"{m}.{g}" in seen.files}
+    lit = daylight(raw, tmp=tmp, kept=kept, hidden=hidden, **sun) if sun else {}
     rows, count = [], {}
     for (g, m), (v, n, f, t) in raw.items():
         seen = shades.get((g, m))
