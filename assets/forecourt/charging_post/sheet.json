@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "id": "charging_post",
+ "units": "metres, X right, Y up, front to -Z, origin on top of its concrete in the middle",
+ "size": [0.932, 1.683, 0.413],
+ "finishes": {
+  "white": {"kind": "paint", "pigment": "#e9eae8", "metal": 0.0, "flake": 0.0, "rough": 0.4},
+  "steel": {"kind": "trim", "pigment": "#c8c5be", "rough": 0.34, "metal": 1.0},
+  "red": {"kind": "paint", "pigment": "#b80f16", "metal": 0.0, "flake": 0.0, "rough": 0.4},
+  "black": {"kind": "trim", "pigment": "#101113", "rough": 0.5, "stipple": 0.4},
+  "rubber": {"kind": "trim", "pigment": "#0d0d0e", "rough": 0.62},
+  "concrete": {"kind": "trim", "pigment": "#8d8a83", "rough": 0.95, "stipple": 1.0},
+  "mark": {"kind": "trim", "pigment": "#b80f16", "rough": 0.35},
+  "lamp": {"kind": "lamp", "pigment": "#d8d8d4", "glow": "#fff6e8", "rough": 0.3}
+ },
+ "lights": {"lamp": [0.0, 6.0]},
+ "points": {"outlet": [0.166, 1.235, 0.0], "holster": [-0.165, 1.15, 0.0]},
+ "solid": [[-0.40, 0.0, -0.12], [0.40, 1.683, 0.12]]
+}

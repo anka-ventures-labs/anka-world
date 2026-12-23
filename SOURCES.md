@@ -24,7 +24,7 @@ they change, and one collection can hold several. Record each use in the place's
 
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
-| [Wikimedia Commons](https://commons.wikimedia.org/) and [Openverse](https://openverse.org/) | Photographs of nearly everything from many sides | Per picture | Used: 43 of them measured the Model Y. Full size keeps the lens data |
+| [Wikimedia Commons](https://commons.wikimedia.org/) and [Openverse](https://openverse.org/) | Photographs of nearly everything from many sides | Per picture | Used: 43 of them measured the Model Y, 8 a charging post and a petrol pump. Full size keeps the lens data. Their servers refuse a hurried reader: one request every few seconds, and 1280 pixels where that is enough |
 | [Mapillary](https://www.mapillary.com/) | Street pictures with position and direction | CC BY-SA. Data derived from it carries conditions of its own | Not used yet. Good for frontages, widths and signs |
 | Your own pictures and video | Exactly what is missing, at a known distance with a ruler in view | Yours. Faces and number plates stay private | Best of all. Film a walk and a drive for pace, cadence and light |
 | Makers' specifications and owner's manuals | Sizes, tyre marks, clearances | Facts may be used. Their pictures may not be passed on | Used. Three known lengths fix the scale of a set of photographs |
