@@ -20,8 +20,9 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 | Tool, in a place under `atum/tools/play/` | Does |
 | --- | --- |
 | `engine.py`, at the root of a place | Pins a commit of the engine, takes a newer one, notices edits to the copy |
-| `check.py` | Runs a list of Godot tests in a copy with its own user folder, in thirds if wanted. Catches silent script errors and hangs |
+| `check.py` | Runs a list of Godot tests in a copy with its own user folder, several parts side by side if wanted. Catches silent script errors and hangs |
 | `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
+| `compare_views.py` | Says how far a change moved each fixed view, shows those side by side, and fails if one moved that should not |
 | `package_mac.py` | A signed Mac app with everybody's credits and licences beside it, and a list of files it would lack |
 
 A place started before 24 December 2026 takes the new `engine.py` once by hand after its next upgrade: `cp atum/tools/play/engine.py engine.py`. From then on

@@ -2,7 +2,8 @@ extends SceneTree
 # Measured stones laid on a flat beach and on a bank, from the shared pack: each where it was measured, as large, resting on the ground.
 const Stones := preload("res://addons/anka_world/stones/stones.gd")
 const PACK := "res://assets/stones/boulders"
-const OTHER := "user://one_stone"
+# A folder of this run alone, so that cleaning up can only take what it made.
+var spare := OS.get_temp_dir().path_join("anka_stones_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 var failed := false
 
 
@@ -104,19 +105,19 @@ func drowned() -> void:
 
 # Two packs do not run into each other, and one that is broken changes nothing.
 func packs() -> void:
-	DirAccess.make_dir_recursive_absolute(OTHER)
-	for file in DirAccess.get_files_at(PACK): DirAccess.copy_absolute(PACK.path_join(file), OTHER.path_join(file))
+	DirAccess.make_dir_recursive_absolute(spare)
+	for file in DirAccess.get_files_at(PACK): DirAccess.copy_absolute(PACK.path_join(file), spare.path_join(file))
 	var one := Stones.new()
-	check(one.open(PACK) and one.open(OTHER), "both open")
-	check(Stones._read[PACK] != null and not is_same(Stones._read[PACK], Stones._read[OTHER]), "each pack has its own scans")
+	check(one.open(PACK) and one.open(spare), "both open")
+	check(Stones._read[PACK] != null and not is_same(Stones._read[PACK], Stones._read[spare]), "each pack has its own scans")
 	one._kinds.erase("boulder_01")
 	var two := Stones.new()
 	two.open(PACK)
 	check(two._kinds.size() == 5 and one._kinds.size() == 4, "a pack is not changed by the next")
-	DirAccess.remove_absolute(OTHER.path_join("boulder_01.webp.bin"))
-	Stones._read.erase(OTHER)
-	check(Stones._load(OTHER).is_empty(), "a broken pack is refused")
-	for file in DirAccess.get_files_at(OTHER): DirAccess.remove_absolute(OTHER.path_join(file))
-	DirAccess.remove_absolute(OTHER)
+	DirAccess.remove_absolute(spare.path_join("boulder_01.webp.bin"))
+	Stones._read.erase(spare)
+	check(Stones._load(spare).is_empty(), "a broken pack is refused")
+	for file in DirAccess.get_files_at(spare): DirAccess.remove_absolute(spare.path_join(file))
+	DirAccess.remove_absolute(spare)
 	one.free()
 	two.free()
