@@ -1,8 +1,9 @@
 extends "../walking/ground.gd"
 ## The ground of a town for walker.gd: how high it is, and the walls of houses. Rooms go into `floors`
-## and `gaps` lets somebody through a wall into them.
+## and `gaps` lets somebody through a wall into them. The same walls stop a car.
 
 enum {NOTHING, FLUSH, RAISED, HOUSE, WET}
+const Contact := preload("../vehicles/contact.gd")
 const BLOCK := 8.0
 
 ## Openings in outer walls: { at: Vector3, width }.
@@ -131,3 +132,56 @@ func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector
 	var way := along * along.dot(Vector2(change.x, change.z))
 	var to := from + Vector3(way.x, 0, way.y)
 	return to if opens(from, to, radius, step) else from
+
+
+## Whether a body, half as wide and long as `half`, stands clear of houses, water, the edge of the map and `blocks`.
+func body_clear(pose: Transform3D, half: Vector2) -> bool:
+	var back := pose.affine_inverse()
+	for x in [-1, 0, 1]:
+		for z in [-1, 0, 1]:
+			var p := pose * Vector3(x * half.x, 0, z * half.y)
+			if kind(p.x, p.z) in [NOTHING, HOUSE, WET]: return false
+	var reach := half.length()
+	var seen := {}
+	for i in range(floori((pose.origin.x - reach) / BLOCK), floori((pose.origin.x + reach) / BLOCK) + 1):
+		for j in range(floori((pose.origin.z - reach) / BLOCK), floori((pose.origin.z + reach) / BLOCK) + 1):
+			for n in _near.get(Vector2i(i, j), PackedInt32Array()):
+				if seen.has(n): continue
+				seen[n] = true
+				var w := wall(n)
+				var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
+				var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
+				if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
+	for b in blocks.values():
+		var size_: Vector3 = b.size
+		if Vector2(b.at.x - pose.origin.x, b.at.z - pose.origin.z).length() > reach + Vector2(size_.x, size_.z).length() * 0.5: continue
+		if Contact.overlap(pose, Transform3D(Basis(Vector3.UP, b.get("rotation", 0.0)), b.at), half, Vector2(size_.x, size_.z) * 0.5).depth > 0.0: return false
+	return true
+
+
+# Whether a line meets a box around the origin.
+static func _crosses(a: Vector2, b: Vector2, half: Vector2) -> bool:
+	var low := 0.0
+	var high := 1.0
+	for k in 2:
+		var d := b[k] - a[k]
+		if absf(d) < 1e-9:
+			if absf(a[k]) > half[k]: return false
+			continue
+		var t0 := (-half[k] - a[k]) / d
+		var t1 := (half[k] - a[k]) / d
+		low = maxf(low, minf(t0, t1))
+		high = minf(high, maxf(t0, t1))
+	return low <= high
+
+
+## The same pose on the ground, tilted as its four wheels stand.
+func ride(pose: Transform3D, axles: float, width: float) -> Transform3D:
+	var y := PackedFloat32Array()
+	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
+		var p := pose * (corner * Vector3(width, 0, axles) * 0.5)
+		var h := floor_height_at(p)
+		y.append(base(p.x, p.z) if is_nan(h) else h)
+	var ahead := -pose.basis.z * axles + Vector3.UP * (y[0] + y[1] - y[2] - y[3]) * 0.5
+	var right := pose.basis.x * width + Vector3.UP * (y[1] + y[3] - y[0] - y[2]) * 0.5
+	return Transform3D(Basis.looking_at(ahead, right.cross(ahead)), Vector3(pose.origin.x, (y[0] + y[1] + y[2] + y[3]) * 0.25, pose.origin.z))

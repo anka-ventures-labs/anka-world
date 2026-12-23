@@ -74,6 +74,18 @@ func way(id: int, s: float) -> Vector3:
 	return (at[id][i + 1] - at[id][i]).normalized()
 
 
+## { s, off, away }: the place on that lane nearest to a point, how far to the right of it and how far from it.
+func project(id: int, p: Vector3) -> Dictionary:
+	var best := {"away": INF}
+	for i in at[id].size() - 1:
+		var a := at[id][i]
+		var b := at[id][i + 1]
+		var on := Geometry3D.get_closest_point_to_segment(p, a, b)
+		var d := on.distance_to(p)
+		if d < best.away: best = {"s": along[id][i] + a.distance_to(on), "off": (p - on).dot((b - a).normalized().cross(Vector3.UP)), "away": d}
+	return best
+
+
 ## { lane, s, off }: the lane nearest to a point, `off` metres to the right of it. With a heading, only
 ## lanes that go that way.
 func nearest(p: Vector3, heading := Vector3.ZERO, within := 40.0) -> Dictionary:

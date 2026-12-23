@@ -7,10 +7,16 @@ extends RefCounted
 ##   traffic.setup(town.network(), 7)
 ##   traffic.fill(40, [{"length": 4.5, "width": 1.85}, {"length": 1.9, "width": 0.7, "share": 3.0}])
 ##   traffic.step(dt, [{"at": walker.body, "radius": 0.4}])
+##
+## A vehicle that is shoved rolls aside, waits a moment and finds its own way back into a lane.
 
 signal turned_up(vehicle: Dictionary)
+## It cannot get back into a lane by itself, or has no lane that leads where it wants to go.
+signal lost(vehicle: Dictionary)
 
 const Network := preload("network.gd")
+const Contact := preload("../vehicles/contact.gd")
+const WayBack := preload("../vehicles/way_back.gd")
 # What a kind may say, and what it is otherwise. `free` is how far it moves sideways within its lane.
 const KIND := {"length": 4.5, "width": 1.85, "axles": 2.8, "pull": 1.8, "brake": 2.4, "pace": 1.0, "gap": 1.6, "headway": 1.3, "share": 1.0, "narrow": 1.0}
 const HARD := 7.0
@@ -20,6 +26,9 @@ const PATIENCE := 8.0
 const CLEAR := 3.0
 # How far ahead a way is decided, in metres.
 const SIGHT := 60.0
+# Seconds a shoved vehicle stands before it drives on, and how often it looks for a way back.
+const REST := 1.3
+const TRIES := 4
 
 var net: Network
 var vehicles: Array[Dictionary] = []
@@ -27,10 +36,15 @@ var clock := 0.0
 var _frame := 0
 ## Whether nobody would see something appear there.
 var unseen := func(_at: Vector3) -> bool: return true
+## What is solid, for vehicles that have left their lane: footing.gd, or whatever has its body_clear() and ride().
+var ground
 var _random := RandomNumberGenerator.new()
 var _on := {}
 var _held := {}
 var _alive := {}
+var _bodies := []
+var _count := 0
+var _thinks := false
 
 
 func setup(network: Network, seed_ := 1) -> void:
@@ -67,12 +81,34 @@ func fits(id: int, k: Dictionary) -> bool:
 func add(said: Dictionary, lane: int, s: float, route := PackedInt32Array()) -> Dictionary:
 	var k := kind(said)
 	var v := {"kind": k, "lane": lane, "s": s, "v": net.lanes[lane].speed * 0.6, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
-		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "id": vehicles.size()}
+		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "loose": {}, "id": _count}
 	_index()
 	if not _room(v, lane, s): return {}
 	choose(v)
+	_count += 1
 	vehicles.append(v)
 	return v
+
+
+## One that stands anywhere, and drives to its lane first.
+## With `to`, a lane, and a place on it in metres it looks for lanes that lead there and stops there.
+func add_loose(said: Dictionary, at: Transform3D, speed := 0.0, to := -1, metres := 0.0) -> Dictionary:
+	var v := {"kind": kind(said), "lane": 0, "s": 0.0, "v": speed, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
+		"route": PackedInt32Array(), "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": INF, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "loose": {}, "id": _count}
+	if to >= 0: v.merge({"to": to, "to_s": metres})
+	_count += 1
+	_set_loose(v, at)
+	v.loose.rest = REST
+	vehicles.append(v)
+	return v
+
+
+func remove(v: Dictionary) -> void:
+	for id in v.holds.duplicate(): _release(v, id)
+	for i in vehicles.size():
+		if is_same(vehicles[i], v):
+			vehicles.remove_at(i)
+			return
 
 
 func fill(count: int, kinds: Array) -> int:
@@ -106,7 +142,7 @@ func fill(count: int, kinds: Array) -> int:
 func _index() -> void:
 	_on.clear()
 	for v in vehicles:
-		if v.away: continue
+		if v.away or v.loose: continue
 		for id in [v.lane] + Array(v.tail):
 			if not _on.has(id): _on[id] = []
 			_on[id].append(v)
@@ -335,7 +371,24 @@ func step(dt: float, others := []) -> void:
 	clock += dt
 	_frame += 1
 	_index()
-	for v in vehicles: _drive(v, dt, others)
+	_thinks = false
+	_bodies = others.filter(func(o): return o.has("pose"))
+	# Whoever drives sees a long body as three round ones. Out of their lanes, vehicles are such bodies too.
+	var seen := others.filter(func(o): return not o.has("pose"))
+	for o in _bodies: seen.append_array(_round(o.pose, o.half, o.get("velocity", Vector3.ZERO)))
+	for v in vehicles:
+		if v.loose and not v.away: seen.append_array(_round(v.loose.pose, _half(v), v.loose.velocity))
+	for v in vehicles:
+		if v.loose and not v.away: _stray(v, dt)
+		else: _drive(v, dt, seen)
+
+
+static func _half(v: Dictionary) -> Vector2:
+	return Vector2(v.kind.width, v.kind.length) * 0.5
+
+
+static func _round(at: Transform3D, half: Vector2, velocity: Vector3) -> Array:
+	return [-1, 0, 1].map(func(i): return {"at": at.origin + at.basis.z * i * (half.y - half.x), "radius": half.x, "velocity": velocity})
 
 
 # How hard to pull or to brake, from everything it sees.
@@ -375,7 +428,7 @@ func _judge(v: Dictionary, dt: float, others: Array) -> float:
 	elif not _leaves(v): push = minf(push, _follow(v, want, maxf(ends - k.length * 0.5, 0.0), 0.0))
 	for o in others:
 		var gap := _reach(v, o, far)
-		if gap < INF: push = minf(push, _follow(v, want, gap, 0.0))
+		if gap < INF: push = minf(push, _follow(v, want, gap, maxf(o.get("velocity", Vector3.ZERO).dot(net.way(v.lane, v.s)), 0.0)))
 	return maxf(push, -HARD)
 
 
@@ -393,6 +446,8 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 	var push: float = v.push
 	var lead: Dictionary = v.lead
 	var want: float = net.lanes[v.lane].speed * k.pace
+	# Still half beside its lane.
+	if k.width > k.narrow and absf(v.side) > 0.4 and v.v > 3.0: push = minf(push, -1.0)
 	v.brake = push < -0.6 or v.v < 0.1
 	v.v = maxf(v.v + push * dt, 0.0)
 	if v.v > 0.5 and not net.is_turn(v.lane): v.wait = maxf(v.wait - dt * 4.0, 0.0)
@@ -403,6 +458,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 		went = minf(went, maxf(lead.gap - 0.15, 0.0))
 		lead.gap -= went
 	v.s += went
+	v.twist *= exp(-went * 0.35)
 	while v.s > net.length(v.lane):
 		if v.plan.is_empty() or (contested(v.plan[0]) and not v.holds.has(v.plan[0])):
 			if v.plan.is_empty() and _leaves(v): _again(v)
@@ -414,6 +470,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 		v.tail.insert(0, v.lane)
 		v.lane = v.plan[0]
 		v.plan.remove_at(0)
+		if v.get("to", -1) == v.lane: v.stop = v.to_s
 		choose(v)
 	# The tail is off the lanes behind once it is past them, and clear of a turn a little later.
 	var behind: float = v.s - k.length * 0.5
@@ -443,15 +500,15 @@ func _again(v: Dictionary) -> void:
 	v.tail = PackedInt32Array()
 	v.v = 0.0
 	if not v.away:
-		v.s = net.length(v.lane)
-		if not unseen.call(net.point(v.lane, v.s)): return
+		if not v.loose: v.s = net.length(v.lane)
+		if not unseen.call(pose(v).origin): return
 		v.away = true
 	var doors := range(net.lanes.size()).filter(func(id): return net.lanes[id].get("enter", false) and fits(id, v.kind))
 	if doors.is_empty(): return
 	v.side = 0.0
 	var id: int = doors[_random.randi() % doors.size()]
 	if not _room(v, id, v.kind.length * 0.5) or not unseen.call(net.point(id, 0.0)): return
-	v.merge({"lane": id, "s": v.kind.length * 0.5, "v": net.lanes[id].speed * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
+	v.merge({"loose": {}, "twist": 0.0, "lane": id, "s": v.kind.length * 0.5, "v": net.lanes[id].speed * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
 	choose(v)
 	if not _on.has(id): _on[id] = []
 	_on[id].append(v)
@@ -477,6 +534,7 @@ func _filter(v: Dictionary, lead: Dictionary, want: float, dt: float, looks: boo
 		if v.side == v.goal: pass
 		elif _clear_beside(v, v.goal): v.side = move_toward(v.side, v.goal, minf(0.9, v.v * 0.25) * dt)
 		else: v.goal = v.side
+	elif v.side != 0.0: v.side = move_toward(v.side, 0.0, minf(1.2, v.v * 0.3) * dt)
 	v.drift = lerpf(v.drift, (v.side - before) / maxf(v.v * dt, 0.02) if v.v > 0.3 else 0.0, minf(dt * 6.0, 1.0))
 
 
@@ -525,10 +583,172 @@ func along(v: Dictionary, metres: float) -> Vector3:
 
 ## Where it stands and which way it faces, both axles on its lane.
 func pose(v: Dictionary) -> Transform3D:
+	if v.loose: return ground.ride(v.loose.pose, v.kind.axles, v.kind.width) if ground else v.loose.pose
 	var front := along(v, v.kind.axles * 0.5)
 	var back := along(v, -v.kind.axles * 0.5)
 	var way := front - back
 	if way.length() < 0.01: way = net.way(v.lane, v.s)
 	way = way.normalized()
 	way = (way + way.cross(Vector3.UP) * clampf(v.drift, -0.3, 0.3)).normalized()
-	return Transform3D(Basis.looking_at(way), (front + back) * 0.5)
+	return Transform3D(Basis.looking_at(way).rotated(Vector3.UP, v.twist), (front + back) * 0.5)
+
+
+static func flat(at: Transform3D) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, atan2(at.basis.z.x, at.basis.z.z)), Vector3(at.origin.x, 0, at.origin.z))
+
+
+## Puts it out of sight at once, behind a dark screen for instance. It turns up again elsewhere.
+func send_off(v: Dictionary) -> void:
+	for id in v.holds.duplicate(): _release(v, id)
+	v.away = true
+
+
+## The vehicles that this body would touch.
+func touched(at: Transform3D, half: Vector2, except := {}) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for v in vehicles:
+		if v.away or is_same(v, except): continue
+		var there := pose(v)
+		if Vector2(there.origin.x - at.origin.x, there.origin.z - at.origin.z).length() > half.length() + _half(v).length(): continue
+		if Contact.overlap(at, flat(there), half, _half(v)).depth > 0.0: found.append(v)
+	return found
+
+
+## Something that cannot be stopped comes along `way` and wants this place. The vehicle goes aside or on ahead, with whatever
+## is in its own way. False if it is pinned. `blow` comes from Contact.impact.
+func shove(v: Dictionary, by: Transform3D, half: Vector2, way: Vector3, pace: float, blow := {}, depth := 0, first := []) -> bool:
+	if depth == 0: first = [by, half]
+	var mine := _half(v)
+	var room := Contact.push_aside(by, way, pace, flat(pose(v)), half, func(p):
+		return _solid_free(p, mine) and (depth == 0 or Contact.overlap(p, first[0], mine, first[1]).depth <= 0.0), mine)
+	if room.is_empty(): return false
+	for o in touched(room.pose, mine, v):
+		if depth == 3 or not shove(o, room.pose, mine, room.velocity.normalized(), pace * 0.6, {}, depth + 1, first): return false
+	_set_loose(v, room.pose)
+	v.loose.velocity = room.velocity
+	v.loose.spin = room.spin
+	if blow:
+		v.loose.velocity = room.velocity * 0.4 + blow.velocity
+		if absf(blow.spin) > absf(room.spin): v.loose.spin = blow.spin
+	return true
+
+
+func _solid_free(p: Transform3D, half: Vector2) -> bool:
+	return ground == null or ground.body_clear(p, half)
+
+
+func _set_loose(v: Dictionary, at: Transform3D) -> void:
+	for id in v.holds.duplicate(): _release(v, id)
+	v.merge({"tail": PackedInt32Array(), "plan": PackedInt32Array(), "side": 0.0, "goal": 0.0, "drift": 0.0, "twist": 0.0, "blink": 2, "brake": true,
+		"loose": {"pose": flat(at), "velocity": Vector3.ZERO, "spin": 0.0, "rest": 0.0, "back": null, "tries": 0, "held": 0.0, "lane": -1}}, true)
+
+
+# Out of its lane: rolling, standing, thinking, and on its way back.
+func _stray(v: Dictionary, dt: float) -> void:
+	var out: Dictionary = v.loose
+	var half := _half(v)
+	if out.velocity.length() > 0.05:
+		if out.velocity.length() > 0.5:
+			# What it rolls into is pushed along in turn, but never the one that began it.
+			var next := Transform3D(out.pose.basis, out.pose.origin + out.velocity * dt)
+			for o in touched(next, half, v): shove(o, next, half, out.velocity.normalized(), out.velocity.length() * 0.8, {}, 2, [_bodies[0].pose, _bodies[0].half] if _bodies else [next, half])
+		out.pose = Contact.coast(out.pose, out, dt, func(p): return _solid_free(p, half) and _none_there(v, p, half))
+		out.rest = 0.0
+		out.back = null
+		v.v = 0.0
+		return
+	out.velocity = Vector3.ZERO
+	out.rest += dt
+	if out.rest < REST: return
+	if out.back == null:
+		if _thinks: return
+		out.lane = _lane_for(v)
+		if out.lane < 0:
+			_give_up(v)
+			return
+		var on := net.project(out.lane, _on_lane(out))
+		var low: float = minf(half.y, net.length(out.lane) * 0.5)
+		var goal := clampf(on.s + 2.0, low, net.length(out.lane) - low)
+		out.back = WayBack.new()
+		out.back.start(out.pose, flat(Transform3D(Basis.looking_at(net.way(out.lane, goal)), net.point(out.lane, goal))), 0.6 + 0.3 * out.tries,
+			func(p): return _solid_free(p, half), func(p): return not _none_there(v, p, half))
+	var back: WayBack = out.back
+	if not back.ready:
+		# One at a time, or a pile-up would cost a frame.
+		if not _thinks: back.think(8)
+		_thinks = true
+		return
+	if back.plan.is_empty():
+		var there := net.project(out.lane, _on_lane(out))
+		var yaw := angle_difference(atan2(-net.way(out.lane, there.s).x, -net.way(out.lane, there.s).z), out.pose.basis.get_euler().y)
+		if there.away < 1.8 and absf(yaw) < 0.4 and _leads(v, out.lane, there.s): _rejoin(v, there, yaw)
+		else: _once_more(v)
+		return
+	var now := back.drive(out.pose, v.v, dt)
+	if not _solid_free(now.pose, half) or not _none_there(v, now.pose, half):
+		v.v = 0.0
+		out.held += dt
+		if out.held > 1.5: _once_more(v)
+		return
+	out.held = 0.0
+	out.pose = now.pose
+	v.v = now.speed
+	v.curve = now.curve
+
+
+func _once_more(v: Dictionary) -> void:
+	v.loose.tries += 1
+	v.loose.held = 0.0
+	v.loose.back = null
+	v.v = 0.0
+	# Whoever is in the way may have left a little later.
+	v.loose.rest = REST - 0.5 * v.loose.tries
+	if v.loose.tries >= TRIES: _give_up(v)
+
+
+func _give_up(v: Dictionary) -> void:
+	v.loose.tries = 0
+	v.loose.rest = -4.0
+	lost.emit(v)
+	if not v.has("to") and unseen.call(v.loose.pose.origin): _again(v)
+
+
+func _rejoin(v: Dictionary, there: Dictionary, yaw: float) -> void:
+	var id: int = v.loose.lane
+	v.merge({"loose": {}, "lane": id, "s": there.s, "side": there.off, "twist": yaw, "wait": 0.0, "lead": {"gap": 0.0, "v": 0.0}}, true)
+	if v.has("to"):
+		v.route = net.route(id, v.to, v.kind.width + 0.3)
+		v.stop = v.to_s if id == v.to else INF
+	choose(v)
+	_index()
+
+
+func _on_lane(out: Dictionary) -> Vector3:
+	var p: Vector3 = out.pose.origin
+	return Vector3(p.x, ground.base(p.x, p.z), p.z) if ground and ground.has_method("base") else p
+
+
+func _none_there(v: Dictionary, p: Transform3D, half: Vector2) -> bool:
+	return not _bodies.any(func(o): return Contact.overlap(p, flat(o.pose), half, o.half).depth > 0.0) and touched(p, half, v).is_empty()
+
+
+# The lane to go back to: near, going its way, and leading to where it wants.
+func _lane_for(v: Dictionary) -> int:
+	var here := _on_lane(v.loose)
+	var way: Vector3 = -v.loose.pose.basis.z
+	var found := []
+	for id in net.lanes.size():
+		if net.is_turn(id) or not fits(id, v.kind): continue
+		var on := net.project(id, here)
+		if on.away > 24.0: continue
+		if _leads(v, id, on.s): found.append([on.away + 5.0 * (1.0 - way.dot(net.way(id, on.s))), id])
+	found.sort()
+	# The best one twice, then others.
+	return found[maxi(0, v.loose.tries - 1) % found.size()][1] if found else -1
+
+
+# Whether it can get from there to where it wants. Past the place on the same lane it cannot.
+func _leads(v: Dictionary, id: int, s: float) -> bool:
+	if not v.has("to"): return true
+	if id == v.to: return s < v.to_s + 1.0
+	return not net.route(id, v.to, v.kind.width + 0.3).is_empty()
