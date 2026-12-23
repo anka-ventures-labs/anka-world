@@ -72,6 +72,7 @@ if __name__ == "__main__":
     assert river.interiors and river.bounds[2] - river.bounds[0] < 1200, river.bounds
     assert sum(t.get("natural") == "tree" for t in town.tags.values()) == 1
 
+    made = None
     try: import rasterio, pyproj
     except ImportError: print("SKIP heights: rasterio or pyproj is missing")
     else:
@@ -84,5 +85,5 @@ if __name__ == "__main__":
         assert heights.compare([(99, 110)]) == dict(compared=0)
     if len(sys.argv) > 1:
         report = build.build(work, work / "town", dict(side="left"), made)
-        assert report["buildings"] == 13 and report["heights_known"] == 10 and report["heights_estimated"] == 2, report
+        assert report["buildings"] == 13 and report["heights_known"] == 10 and report["heights_estimated"] == (2 if made else 0), report
     print("PASS street sources: shared points, split ways, long rivers, heights compared and refused beyond the raster")
