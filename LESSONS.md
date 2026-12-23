@@ -125,3 +125,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A free licence is only as good as who gave it.** A model with a clean label carried the file names of a well known game. Read the names inside every file, and what cannot be
   proved is not used.
 - **Marks hide.** Makers' names sat on hand stops, magazine floors, grips and in normal maps alone, and one was smeared and not gone. Draw every side near, in light that does not burn out.
+- **A test script that does not compile can still print OK.** Godot went on with what it had, no check ran, and the last line said all is well. Look for `ERROR:` in the output before the word OK.
+- **Right numbers can play flat.** Bullets, kick and drop were within a percent, and a sniper shot felt like a click. What was missing lay between: the wait, the wander, the eye that loses the picture, and something to see where it
+  lands. Film the whole act from the player's eye, not the parts.
+- **Let the player see the hit.** A bolt that works itself after the shot takes the eye away just when the bullet arrives. It is worked when the button is let go.

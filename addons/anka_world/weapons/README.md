@@ -2,13 +2,18 @@
 
 Guns, launchers, thrown things and hand weapons for a game: bullets that take time and fall, actions with rounds in them, blasts with cover,
 swings that chain and are parried. No models, sounds, keys or damage. The game says what a hit does. No weapon is named in the scripts: each is a
-data sheet, 45 of them in `sheets/`. Models are made with [tools/weapons](../../../tools/weapons/README.md) in the source repository.
+data sheet, 47 of them in `sheets/`. Models are made with [tools/weapons](../../../tools/weapons/README.md) in the source repository.
 
 | File | Does |
 | --- | --- |
 | `flight.gd` | Bullets in the air, traced along the way they really take. Also zeroes a sight, spreads a group and says when the crack is heard |
 | `action.gd` | Chamber, magazine, bolt, pump, lever or self-loading, single, burst or automatic fire, tubes loaded one by one, revolvers and break-open guns, barrels that spin up |
 | `recoil.gd` | How far the gun comes back and the muzzle rises, from momentum |
+| `aim.gd` | How somebody holds the gun: brings it to the eye, breathes, wanders, holds the breath, lags behind a turn, is kicked |
+| `scope.gd`, `scope.gdshader` | The picture through a telescopic sight: true marks, power, turrets that click, the shadow when the eye is off |
+| `wake.gd`, `wake.gdshader` | The bent air behind a bullet, seen from behind the gun |
+| `impact.gd`, `surfaces.json`, `impact.gdshader`, `impact_mark.gdshader` | What one sees where a shot or a blade lands: dust, chips, sparks, a column of water, and a mark that stays |
+| `report.gd` | How a shot is heard: one's own, somebody else's near or far, the crack before the bang, automatic fire, and what was hit |
 | `moves.gd` | Every working part of a model, moved to match the action, by tracks in the sheet |
 | `thrown.gd` | Grenades, launched rounds and rockets: arcs, bounces, rolling, sticking, fuses, thrust, and the arc for an aiming line |
 | `blast.gd` | Who is reached by a blast and how much cover helps, and whom a flash blinds |
@@ -72,6 +77,65 @@ these under `moves` for the model it was set on, and `eject` there for `Cases.aw
 `tools/weapons/` in the source repository makes such a model from an openly licensed one.
 
 Metres, seconds, kilograms and radians, +Y up. `bc` is the ballistic coefficient as printed on the box, in lb/in2.
+
+### How it feels
+
+```gdscript
+var aim := Aim.new(sheet, model)                       # the model has Eye, Grip and Shoulder
+var scope := Scope.new(sheet.scope); canvas_layer.add_child(scope)      # if sheet.has("scope")
+# each frame. `turned`: how far the player turned the look this frame, right and up, in radians
+aim.aiming = right_button; aim.stance = Aim.RESTED; aim.speed = walking_speed
+aim.tick(dt, turned)
+var by := aim.moved(); yaw -= by.x; pitch += by.y      # the part of a climb that stays
+scope.look(camera, aim, 75.0, dt)                      # without a scope: camera.fov = aim.field(75.0, 50.0)
+camera.global_transform = head * aim.through(scope.shown)               # without: aim.view()
+model.global_transform = head * aim.gun()
+model.visible = scope.shown < 0.5
+# when the gun fires, before anything else moves
+var place := head * aim.gun()
+var way := scope.bore(place.basis, zero)               # zero = flight.zero(sheet.load, sheet.body.zero, sheet.body.sight)
+wake.follow(flight.fire(place * (aim.points.Eye - Vector3(0, sheet.body.sight, 0)), way, sheet.load))
+aim.fire(randf_range(-0.6, 0.6))
+```
+
+`aim.steady = true` holds the breath: the wander falls to an eighth for six seconds, then it goes by itself with a gasp, and `aim.air` says what is left. It says `held` and `let_go(spent)`.
+Aim replaces a `Recoil` of your own, do not tick both. `aim.nudge(Vector2(0.35, -0.25))` is a hand that works a bolt. `aim.feel` is how much more a kick shows than momentum
+gives, from `hold.feel` in the sheet: a screen cannot push a shoulder. `Scope.clicks_for(flight, sheet, metres, crosswind)` gives the clicks up and right for a distance.
+`scope.zoom(1)`, `scope.dial(1)`. Work a bolt when the player lets go of the button and not at the shot: then whoever holds it sees the hit through the scope.
+
+`tools/weapons/range.gd` in the source repository is a range to play on with all of it.
+
+### Where it lands
+
+```gdscript
+Impact.prepare()                                       # while loading: the picture of noise it shares with Burst
+var impact := Impact.new(); add_child(impact)          # one for the whole scene
+func _on_struck(_shot, hit):                           # flight.struck. hit.kind of a blade as a last argument: cut, thrust, blunt
+	impact.strike(hit.position, hit.normal, hit.direction, hit.energy, surface_of(hit.collider), hit.collider)
+```
+
+`surfaces.json` has stone, concrete, brick, plaster, metal (sheet), steel (a thick plate), wood, earth, soil, sand, grass, water, glass and cloth_body, which is dust and cloth and no blood.
+A game adds its own: `impact.surfaces.tile = {"like": "plaster"}`. An unknown name looks like stone and warns once. Lengths and counts grow with the cube root of the energy.
+Marks follow the body that was hit and go with it, 160 at most, the oldest first. They are quads and not Decals, which the Compatibility renderer does not draw. `impact.wind`, `impact.ground` (the
+mask of what bits fall on), `impact.clear()`. For slow motion `set_process(false)` after `add_child`, and `tick(dt)`.
+
+### How it sounds
+
+```gdscript
+var report := Report.new(); add_child(report); report.setup(bank)      # in this order. assets/sounds/guns is such a bank
+report.air = flight.air; report.prepare(sheet)         # while loading
+report.listen(camera.global_transform)                 # each drawn frame
+report.shot(sheet, muzzle, way, own)                   # own: the player's
+report.strike(surface, place, energy, glance)          # each hit. glance 0 to 1 is optional, for a ricochet
+report.near("bolt_open"); report.at("case_fall", place)                 # nothing happens for a name the bank lacks
+report.room = 0.0                                      # open field, to 1 in a narrow street or a hall
+report.walls = func(place): return 0.0                 # to 1 behind a shut house
+report.duck(&"Birds")                                  # a bus of the game that goes quiet for a moment after a loud shot. Not Master
+```
+
+Everything comes when its sound arrives: a hit after the way back, and beside the way of a fast bullet its crack before the bang. Far shots lose their treble. `report.played` says what
+starts now, for subtitles and for creatures that hear. It runs by itself; for slow motion `set_process(false)` and `tick(dt)`. If walls should stop a crack, set `report.cracks = false` and connect
+`flight.cracked` to `report.crack`.
 
 ### Other actions
 
@@ -167,6 +231,13 @@ About 6 µs per bullet and frame on an M2, and 2 ms to zero a sight at 800 m, so
 - Exclude the shooter's own bodies. A shot inside a solid shape hits it at once, with a zero normal.
 - The last ray ends at `reach` metres or `life` seconds, whichever comes first.
 - `hold`, bolt and reload times are estimates and marked so. How a stance moves the shooter is for the game to say.
-- The sight does not sway or breathe yet.
+- How much a gun wanders, how long a breath lasts, how a kick shakes and how strong the marks and the wake are drawn are ESTIMATES. Nobody has judged them on a real screen yet.
+- The picture through a scope is the whole screen. Beside the eyepiece it is black, where a real eye still sees the world. Two pictures at once would cost the scene twice.
+- The marks of the scope hold at every power. Its picture copies the screen once a frame, and so does the wake.
+- Hands are not drawn.
+- Sound: 20 to 230 µs a shot and 20 to 50 µs a frame for one automatic gun, 1 ms for thirty at once with single frames up to 8 ms, headless on a cloud machine. `prepare` takes 1 ms for a rifle and 17 ms for turning
+  barrels. The order of crack and bang is held to field recordings within 4 ms. All levels are ESTIMATES and nobody has listened yet. How loud a sound is is set when it starts. There is no ricochet, silenced gun or .50 in the bank.
+- Impacts: 0.9 to 1.5 ms of script for nine pellets in one frame, 0.4 to 1.2 ms a frame under automatic fire and 5 µs at rest, on a busy cloud machine. Four draws at most. The graphics card was not measured.
+  All but the size of holes in stone is an ESTIMATE by eye. Bits know one ground and fly through other walls, wood is taken to be grained upwards, and a mark sinks in where the drawn mesh stands proud of its collider.
 
 First used in Veil of the Mandate, where it replaced an instant ray.

@@ -366,3 +366,21 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 - `tools/solids/measured.py` solves cameras and measures together and flattens a face into a drawing. `field.py` makes closed bodies from rules, with finer steps where asked, and `tube.py`
   has `cable()`.
 - `tools/vehicles/pack.py`: `seams`. Thinning weighs shading by area and gave up the narrow dark row along a gap, so its dark ran across the next wide triangle. Off by default: cars come out as before.
+
+## How a shot feels · 24 December 2026
+
+The weapons had right numbers and played flat. This is what lies between the trigger and the hit, with a sniper rifle as the first example.
+
+- `weapons/aim.gd`: how somebody holds a gun. To the eye, breath, wander by stance and effort, holding the breath, the lag behind a quick turn, steps, and a kick that comes from momentum alone, so a pistol
+  and a .50 need no tuning of their own.
+- `weapons/scope.gd`: the picture through a telescopic sight, with marks of true angles, power, turrets that click, and the shadow that closes in when a kick takes the eye from the tube.
+- `weapons/wake.gd`: the bent air behind a bullet, which shows where a miss went.
+- `weapons/impact.gd` and `surfaces.json`: dust, chips, sparks, a column of water and marks that stay, on fourteen kinds of surface, by energy.
+- `weapons/report.gd`: a shot as it is heard at the muzzle, beside the way of the bullet and far off, and what it hits, each when the sound arrives.
+- `tools/weapons/range.gd`: a range to play on with every gun that was built. `tests/weapon_ranges.py` lets each gun shoot steel on it.
+- Five models: a 9 mm service pistol, which the roster lacked, and better ones for the sawn-off shotgun, the .50, the hunting rifle and the police submachine gun. Chosen from the metadata of all 798,759 models
+  of the collection. For these five `models.json` quotes what the makers say of the origin. That is still to be done for the others.
+- 19 more sounds in `assets/sounds/guns`, all CC0: heavy rifles and .45 pistols in an open field, the crack of real bullets, hits, breath and handling. Several are stand-ins, and its README says which.
+- Two new fields in the sheets: `hold.feel`, how much more a kick shows than momentum gives, and `scope`.
+- `tools/weapons/build.py` builds the sniper rifle with all others, as `bolt_300wm`.
+- Existing places see no change until they use these.

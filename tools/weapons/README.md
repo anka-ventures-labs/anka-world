@@ -1,6 +1,6 @@
 # Weapon models
 
-[ROSTER.md](ROSTER.md) lists all 46 weapons, whom to credit for each, and which are weak.
+[ROSTER.md](ROSTER.md) lists all 47 weapons, whom to credit for each, and which are weak.
 
 Many good guns are free to use, and most look like toys in a game: one flat colour per finish, paint marked as bare metal, a
 maker's name on the side. `dress.py` keeps the shape of such a model and paints it again. It also names the parts that move,
@@ -23,6 +23,16 @@ The rifle above takes two minutes on an M2. Needs numpy, scipy and Pillow, no Bl
 builds or copies. The recipe refuses a different file or a part prefix that matches nothing. Mirrored parts keep their
 outside faces and normal maps. The pictures need a GPU, or Mesa's software Vulkan (`apt-get install mesa-vulkan-drivers`) under `xvfb-run -a`.
 
+## A range to play on
+
+```sh
+python3 tools/weapons/build.py WORK OUT
+godot --path . --script tools/weapons/range.gd -- "$PWD/OUT" bolt_300wm
+```
+
+Steel from 25 to 800 m, a wall of each surface, wind, slow motion, and every gun on Q and E. The keys are on the screen. The brackets make the kick stronger or weaker: that number belongs into the
+sheet as `hold.feel`. What a shot feels like can only be judged here, with a mouse and ears.
+
 ## What it does
 
 - **Wear follows the shape.** Paint leaves the outside corners, dirt sits in the inside ones. Both come from how sharply the
@@ -41,7 +51,7 @@ outside faces and normal maps. The pictures need a GPU, or Mesa's software Vulka
 
 ## Looking at a new model
 
-`models.json` lists 44 free models, their authors and pages, and where makers' names sit on those already looked at. `look.py` downloads
+`models.json` lists the free models that were looked at, their authors and pages, and where makers' names sit on those already looked at. `look.py` downloads
 one by its id, lists its parts and the separate bodies in a joined mesh (`loose`), unpacks its textures and shows pressed-in lettering. 
 Then draw it with `inspect.gd` and read both sheets, enlarged. Lettering hides under rails, on magazine floors and on the back of a grip, and some of it exists only in the
 normal map. On the carbine two marks were missed at first.

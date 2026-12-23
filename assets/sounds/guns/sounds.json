@@ -178,6 +178,50 @@
     "stereo": false
    }
   ],
+  "bolt_close": [
+   {
+    "at": 2134648,
+    "bytes": 5376,
+    "frames": 13230.0,
+    "from": "148836",
+    "loop": false,
+    "peak": 0.085,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2140024,
+    "bytes": 5464,
+    "frames": 13451.0,
+    "from": "148836",
+    "loop": false,
+    "peak": 0.066,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "bolt_open": [
+   {
+    "at": 2124248,
+    "bytes": 4496,
+    "frames": 11025.0,
+    "from": "148836",
+    "loop": false,
+    "peak": 0.075,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2128744,
+    "bytes": 5904,
+    "frames": 14553.0,
+    "from": "148836",
+    "loop": false,
+    "peak": 0.174,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
   "bow_release": [
    {
     "at": 1297144,
@@ -196,6 +240,60 @@
     "from": "394178",
     "loop": false,
     "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "breath_in": [
+   {
+    "at": 2170648,
+    "bytes": 15376,
+    "frames": 37926.0,
+    "from": "399291",
+    "loop": false,
+    "peak": 0.355,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2186024,
+    "bytes": 14672,
+    "frames": 36162.0,
+    "from": "65621",
+    "loop": false,
+    "peak": 0.196,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "breath_out": [
+   {
+    "at": 2200696,
+    "bytes": 18776,
+    "frames": 46305.0,
+    "from": "399291",
+    "loop": false,
+    "peak": 0.232,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2219472,
+    "bytes": 16256,
+    "frames": 40131.0,
+    "from": "65619",
+    "loop": false,
+    "peak": 0.162,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2235728,
+    "bytes": 12880,
+    "frames": 31752.0,
+    "from": "340984",
+    "loop": false,
+    "peak": 0.129,
     "rate": 44100.0,
     "stereo": false
    }
@@ -292,6 +390,58 @@
     "stereo": false
    }
   ],
+  "cloth": [
+   {
+    "at": 2248608,
+    "bytes": 11272,
+    "frames": 27783.0,
+    "from": "396429",
+    "loop": false,
+    "peak": 0.408,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2259880,
+    "bytes": 9832,
+    "frames": 24255.0,
+    "from": "97167",
+    "loop": false,
+    "peak": 0.299,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2269712,
+    "bytes": 12528,
+    "frames": 30870.0,
+    "from": "97167",
+    "loop": false,
+    "peak": 0.411,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2282240,
+    "bytes": 8600,
+    "frames": 21168.0,
+    "from": "332538",
+    "loop": false,
+    "peak": 0.101,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2290840,
+    "bytes": 8952,
+    "frames": 22050.0,
+    "from": "264653",
+    "loop": false,
+    "peak": 0.21,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
   "club_hit": [
    {
     "at": 1275656,
@@ -318,6 +468,78 @@
     "bytes": 10736,
     "frames": 26460.0,
     "from": "386226",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "crack": [
+   {
+    "at": 1737952,
+    "bytes": 968,
+    "frames": 2337.0,
+    "from": "ipod_mic1",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1738920,
+    "bytes": 968,
+    "frames": 2337.0,
+    "from": "ipod_mic1",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1739888,
+    "bytes": 968,
+    "frames": 2337.0,
+    "from": "ipod_mic1",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1740856,
+    "bytes": 952,
+    "frames": 2293.0,
+    "from": "ipod_mic1",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1741808,
+    "bytes": 952,
+    "frames": 2293.0,
+    "from": "ipod_mic1",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1742760,
+    "bytes": 1080,
+    "frames": 2602.0,
+    "from": "ipod_mic1",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1743840,
+    "bytes": 1080,
+    "frames": 2602.0,
+    "from": "ipod_mic1",
     "loop": false,
     "peak": 0.027,
     "rate": 44100.0,
@@ -476,6 +698,302 @@
     "stereo": false
    }
   ],
+  "hit_earth": [
+   {
+    "at": 1946712,
+    "bytes": 5408,
+    "frames": 13319.0,
+    "from": "386007",
+    "loop": false,
+    "peak": 0.03,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1952120,
+    "bytes": 5392,
+    "frames": 13275.0,
+    "from": "386007",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1957512,
+    "bytes": 8048,
+    "frames": 19845.0,
+    "from": "389630",
+    "loop": false,
+    "peak": 0.097,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "hit_glass": [
+   {
+    "at": 2032928,
+    "bytes": 12880,
+    "frames": 31752.0,
+    "from": "422633",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2045808,
+    "bytes": 14200,
+    "frames": 35060.0,
+    "from": "127543",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2060008,
+    "bytes": 32096,
+    "frames": 79248.0,
+    "from": "173606",
+    "loop": false,
+    "peak": 0.03,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2092104,
+    "bytes": 32144,
+    "frames": 79380.0,
+    "from": "173581",
+    "loop": false,
+    "peak": 0.049,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "hit_metal": [
+   {
+    "at": 1862736,
+    "bytes": 10776,
+    "frames": 26549.0,
+    "from": "319529",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1873512,
+    "bytes": 4984,
+    "frames": 12260.0,
+    "from": "96134",
+    "loop": false,
+    "peak": 0.036,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1878496,
+    "bytes": 9744,
+    "frames": 24035.0,
+    "from": "176227",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1888240,
+    "bytes": 9768,
+    "frames": 24097.0,
+    "from": "176227",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "hit_stone": [
+   {
+    "at": 1898008,
+    "bytes": 5960,
+    "frames": 14685.0,
+    "from": "344438",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1903968,
+    "bytes": 5960,
+    "frames": 14685.0,
+    "from": "344438",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1909928,
+    "bytes": 5960,
+    "frames": 14686.0,
+    "from": "344438",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1915888,
+    "bytes": 5960,
+    "frames": 14685.0,
+    "from": "344438",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1921848,
+    "bytes": 5960,
+    "frames": 14685.0,
+    "from": "344438",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "hit_water": [
+   {
+    "at": 1965560,
+    "bytes": 10920,
+    "frames": 26901.0,
+    "from": "50623",
+    "loop": false,
+    "peak": 0.035,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1976480,
+    "bytes": 10920,
+    "frames": 26901.0,
+    "from": "50623",
+    "loop": false,
+    "peak": 0.033,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1987400,
+    "bytes": 10920,
+    "frames": 26901.0,
+    "from": "50623",
+    "loop": false,
+    "peak": 0.033,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1998320,
+    "bytes": 10920,
+    "frames": 26901.0,
+    "from": "50623",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2009240,
+    "bytes": 11624,
+    "frames": 28665.0,
+    "from": "164595",
+    "loop": false,
+    "peak": 0.099,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2020864,
+    "bytes": 12064,
+    "frames": 29767.0,
+    "from": "364700",
+    "loop": false,
+    "peak": 0.039,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "hit_wood": [
+   {
+    "at": 1927808,
+    "bytes": 992,
+    "frames": 2382.0,
+    "from": "34708",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1928800,
+    "bytes": 6080,
+    "frames": 14994.0,
+    "from": "386224",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1934880,
+    "bytes": 6456,
+    "frames": 15876.0,
+    "from": "386223",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1941336,
+    "bytes": 5376,
+    "frames": 13230.0,
+    "from": "406277",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "magazine_in": [
+   {
+    "at": 2156224,
+    "bytes": 6808,
+    "frames": 16758.0,
+    "from": "52286",
+    "loop": false,
+    "peak": 0.131,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "magazine_out": [
+   {
+    "at": 2145488,
+    "bytes": 10736,
+    "frames": 26460.0,
+    "from": "379037",
+    "loop": false,
+    "peak": 0.47,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
   "pump_back": [
    {
     "at": 933552,
@@ -516,6 +1034,58 @@
     "from": "159705",
     "loop": false,
     "peak": 0.099,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "scope_click": [
+   {
+    "at": 2163032,
+    "bytes": 1888,
+    "frames": 4630.0,
+    "from": "414763",
+    "loop": false,
+    "peak": 0.031,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2164920,
+    "bytes": 1432,
+    "frames": 3484.0,
+    "from": "353108",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2166352,
+    "bytes": 1432,
+    "frames": 3484.0,
+    "from": "353108",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2167784,
+    "bytes": 1432,
+    "frames": 3484.0,
+    "from": "353108",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 2169216,
+    "bytes": 1432,
+    "frames": 3484.0,
+    "from": "353108",
+    "loop": false,
+    "peak": 0.029,
     "rate": 44100.0,
     "stereo": false
    }
@@ -662,6 +1232,68 @@
     "from": "79e3a045_v0",
     "loop": false,
     "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_45": [
+   {
+    "at": 1483312,
+    "bytes": 3168,
+    "frames": 7762.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1486480,
+    "bytes": 3168,
+    "frames": 7762.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1489648,
+    "bytes": 3168,
+    "frames": 7762.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1492816,
+    "bytes": 3168,
+    "frames": 7762.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1495984,
+    "bytes": 3168,
+    "frames": 7762.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1499152,
+    "bytes": 3168,
+    "frames": 7762.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.025,
     "rate": 44100.0,
     "stereo": false
    }
@@ -832,6 +1464,130 @@
     "stereo": false
    }
   ],
+  "shot_heavy": [
+   {
+    "at": 1464336,
+    "bytes": 3144,
+    "frames": 7718.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1467480,
+    "bytes": 3144,
+    "frames": 7718.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1470624,
+    "bytes": 3200,
+    "frames": 7850.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1473824,
+    "bytes": 3144,
+    "frames": 7718.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1476968,
+    "bytes": 3144,
+    "frames": 7718.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1480112,
+    "bytes": 3200,
+    "frames": 7850.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_roll": [
+   {
+    "at": 1502320,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.084,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1541592,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.084,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1580864,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.049,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1620136,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.052,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1659408,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.041,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1698680,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "ipod_mic4",
+    "loop": false,
+    "peak": 0.1,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
   "slide_rack": [
    {
     "at": 977632,
@@ -926,6 +1682,38 @@
     "from": "234882",
     "loop": false,
     "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "steel": [
+   {
+    "at": 1744920,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "391492",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1784192,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "391493",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1823464,
+    "bytes": 39272,
+    "frames": 97020.0,
+    "from": "391494",
+    "loop": false,
+    "peak": 0.028,
     "rate": 44100.0,
     "stereo": false
    }
@@ -1094,11 +1882,23 @@
    "page": "https://freesound.org/s/118799/",
    "title": "8_Knife_Slash_H.wav"
   },
+  "127543": {
+   "by": "romulofs",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/127543/",
+   "title": "Glass-Hit.wav"
+  },
   "13bfab79_v0": {
    "by": "Ruksana Kabealo and Steven J. Wyatt",
    "license": "CC-BY-4.0",
    "page": "https://zenodo.org/records/7004819",
    "title": "Gunshot/Gunfire Audio Dataset, 13bfab79-9198-4558-a1bf-4f8aedd4d6f9_chan0_v0"
+  },
+  "148836": {
+   "by": "cedarstudios",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/148836/",
+   "title": "12gauge gunside.mp3"
   },
   "159704": {
    "by": "AnthonyChan0",
@@ -1130,11 +1930,35 @@
    "page": "https://freesound.org/s/160793/",
    "title": "120527 10 Firecracker 5.WAV"
   },
+  "164595": {
+   "by": "Adam_N",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/164595/",
+   "title": "Water splash 6.wav"
+  },
   "172983": {
    "by": "dwareing",
    "license": "CC0-1.0",
    "page": "https://freesound.org/s/172983/",
    "title": "Maroon.wav"
+  },
+  "173581": {
+   "by": "gevaroy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/173581/",
+   "title": "007.wav"
+  },
+  "173606": {
+   "by": "gevaroy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/173606/",
+   "title": "010.wav"
+  },
+  "176227": {
+   "by": "markgia",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/176227/",
+   "title": "Clank2.wav"
   },
   "1bff3ff9_v0": {
    "by": "Ruksana Kabealo and Steven J. Wyatt",
@@ -1166,6 +1990,12 @@
    "page": "https://freesound.org/s/251759/",
    "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav"
   },
+  "264653": {
+   "by": "Michael Klier",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/264653/",
+   "title": "Bundeswehr Bag, Light, Heavy Movement, PROCESSED, 24bit96kHz_003.wav"
+  },
   "264879": {
    "by": "Mafon2",
    "license": "CC0-1.0",
@@ -1177,6 +2007,12 @@
    "license": "CC0-1.0",
    "page": "https://freesound.org/s/271979/",
    "title": "Small Explosion"
+  },
+  "319529": {
+   "by": "Vehicle",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/319529/",
+   "title": "metal-hammer-hit-01.wav"
   },
   "325157": {
    "by": "DLTBGYD",
@@ -1208,6 +2044,12 @@
    "page": "https://freesound.org/s/326851/",
    "title": "Sword_Clash (38).wav"
   },
+  "332538": {
+   "by": "jeffdutton10",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/332538/",
+   "title": "Unzip, dig through bag, zip"
+  },
   "332602": {
    "by": "vckhaze",
    "license": "CC0-1.0",
@@ -1219,6 +2061,18 @@
    "license": "CC0-1.0",
    "page": "https://freesound.org/s/337233/",
    "title": "bullet shells - single - consolidated.wav"
+  },
+  "340984": {
+   "by": "SoundsAreGr8",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/340984/",
+   "title": "Exhale"
+  },
+  "344438": {
+   "by": "thiagoriedel",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/344438/",
+   "title": "Crashing wall with a hammer.aif"
   },
   "34708": {
    "by": "Jon285",
@@ -1232,6 +2086,24 @@
    "page": "https://freesound.org/s/348767/",
    "title": "road flare ignite burns.wav"
   },
+  "353108": {
+   "by": "Kinoton",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/353108/",
+   "title": "Analog Stopwatch Winding"
+  },
+  "364700": {
+   "by": "alegemaate",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/364700/",
+   "title": "Water Splash"
+  },
+  "379037": {
+   "by": "13FPanska_Stewart_Gerron",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/379037/",
+   "title": "Odepnuti pasu v aute.wav"
+  },
   "380642": {
    "by": "jameswrowles",
    "license": "CC0-1.0",
@@ -1244,11 +2116,53 @@
    "page": "https://freesound.org/s/380643/",
    "title": "Thump 5.wav"
   },
+  "386007": {
+   "by": "kessir",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/386007/",
+   "title": "Rabbit Thump on Soil"
+  },
+  "386223": {
+   "by": "ldezem",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/386223/",
+   "title": "Wood - Chopping 1"
+  },
+  "386224": {
+   "by": "ldezem",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/386224/",
+   "title": "Wood - Chopping 1 snappy"
+  },
   "386226": {
    "by": "ldezem",
    "license": "CC0-1.0",
    "page": "https://freesound.org/s/386226/",
    "title": "Wood - Steel on Wood 1"
+  },
+  "389630": {
+   "by": "_stubb",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/389630/",
+   "title": "Thump 2"
+  },
+  "391492": {
+   "by": "megashroom",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/391492/",
+   "title": "Shovel Gong 170504_1500.wav"
+  },
+  "391493": {
+   "by": "megashroom",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/391493/",
+   "title": "Shovel Gong 170504_1498.wav"
+  },
+  "391494": {
+   "by": "megashroom",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/391494/",
+   "title": "Shovel Gong 170504_1497.wav"
   },
   "394178": {
    "by": "saturdaysoundguy",
@@ -1268,17 +2182,47 @@
    "page": "https://freesound.org/s/396240/",
    "title": "Welding_Electric Sparks.wav"
   },
+  "396429": {
+   "by": "SoundEffEcks",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/396429/",
+   "title": "ClothingEquip.mp3"
+  },
+  "399291": {
+   "by": "chestnutjam",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/399291/",
+   "title": "breathe in, breathe out"
+  },
   "404816": {
    "by": "straget",
    "license": "CC0-1.0",
    "page": "https://freesound.org/s/404816/",
    "title": "Gunshot.wav"
   },
+  "406277": {
+   "by": "Anthousai",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/406277/",
+   "title": "hit - wooden 05.wav"
+  },
   "411743": {
    "by": "neilsher",
    "license": "CC0-1.0",
    "page": "https://freesound.org/s/411743/",
    "title": "Knife Stab.wav"
+  },
+  "414763": {
+   "by": "michorvath",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/414763/",
+   "title": "Click"
+  },
+  "422633": {
+   "by": "Aurelon",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/422633/",
+   "title": "Break something (ice/glass/...)"
   },
   "431822": {
    "by": "moosegravy",
@@ -1297,6 +2241,18 @@
    "license": "CC-BY-4.0",
    "page": "https://zenodo.org/records/7004819",
    "title": "Gunshot/Gunfire Audio Dataset, 4a7d254f-44ac-4f83-b931-c1d683486577_chan0_v0"
+  },
+  "50623": {
+   "by": "vibe_crc",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/50623/",
+   "title": "water_splash_10shots.wav"
+  },
+  "52286": {
+   "by": "trip2000",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/52286/",
+   "title": "open door seat belt.aif"
   },
   "5f196719_v0": {
    "by": "Ruksana Kabealo and Steven J. Wyatt",
@@ -1370,6 +2326,18 @@
    "page": "https://freesound.org/s/60030/",
    "title": "Swosh / Whoosh / Air Cut"
   },
+  "65619": {
+   "by": "otherthings",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/65619/",
+   "title": "Exhale_10115a.wav"
+  },
+  "65621": {
+   "by": "otherthings",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/65621/",
+   "title": "Inhale_10115b.wav"
+  },
   "67470": {
    "by": "qubodup",
    "license": "CC0-1.0",
@@ -1406,6 +2374,18 @@
    "page": "https://zenodo.org/records/7004819",
    "title": "Gunshot/Gunfire Audio Dataset, 83f9faea-4b8b-4b8f-be70-99eedb0f3ac9_chan0_v0"
   },
+  "96134": {
+   "by": "BMacZero",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/96134/",
+   "title": "Clink1.wav"
+  },
+  "97167": {
+   "by": "Ryding",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/97167/",
+   "title": "Skinnjacka.wav"
+  },
   "a39107e3_v0": {
    "by": "Ruksana Kabealo and Steven J. Wyatt",
    "license": "CC-BY-4.0",
@@ -1429,8 +2409,20 @@
    "license": "CC-BY-4.0",
    "page": "https://zenodo.org/records/7004819",
    "title": "Gunshot/Gunfire Audio Dataset, dd9aa26c-2b08-41fe-85e3-fbc36613ebb0_chan0_v0"
+  },
+  "ipod_mic1": {
+   "by": "Seth Cooper and Steven Shaw",
+   "license": "CC0-1.0",
+   "page": "https://zenodo.org/records/3997406",
+   "title": "Gunshots recorded in an open field using iPod Touch devices, mic1raw.wav"
+  },
+  "ipod_mic4": {
+   "by": "Seth Cooper and Steven Shaw",
+   "license": "CC0-1.0",
+   "page": "https://zenodo.org/records/3997406",
+   "title": "Gunshots recorded in an open field using iPod Touch devices, mic4raw.wav"
   }
  },
  "name": "sounds",
- "recipe": "4061b2a9f6ae87bbbadfa18cd7e4419d3f0b819a91565ab94c845d1f146e4f2a"
+ "recipe": "26d164ff235615d9caeae98b6d58065e04de067e9503be3fbc764040a487179f"
 }

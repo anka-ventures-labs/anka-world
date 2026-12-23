@@ -4,7 +4,8 @@
 Steven Wyatt and others, https://zenodo.org/records/7004819, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 Changed: single channel taken, cut, low rumble filtered out, levelled, loudest instant rounded off, faded, packed.
 
-Everything else is CC0 and needs no credit. The makers are named because they earned it. Those files come from
+Everything else is CC0 and needs no credit. The makers are named because they earned it. Seth Cooper and Steven Shaw's recordings are CC0 by their own record on Zenodo.
+The others come from
 [FSD50K](https://zenodo.org/records/4060432), whose metadata gives the licence of each one. Changed: cut, filtered, some cleaned of hiss,
 levelled, faded, packed.
 
@@ -77,3 +78,37 @@ nothing here is from a game or a film's sound track. `explosion` was recorded by
 | [road flare ignite burns.wav](https://freesound.org/s/348767/) | frankelmedico | CC0 1.0 | `smoke_hiss` |
 | [Stove electric ignition](https://freesound.org/s/234882/) | leosalom | CC0 1.0 | `spark` |
 | [Welding_Electric Sparks.wav](https://freesound.org/s/396240/) | weaveofkev | CC0 1.0 | `arc_crackle` |
+| [Gunshots recorded in an open field using iPod Touch devices, mic4raw.wav](https://zenodo.org/records/3997406) | Seth Cooper and Steven Shaw | CC0 1.0 | `shot_heavy`, `shot_45`, `shot_roll` |
+| [Gunshots recorded in an open field using iPod Touch devices, mic1raw.wav](https://zenodo.org/records/3997406) | Seth Cooper and Steven Shaw | CC0 1.0 | `crack` |
+| [Shovel Gong 170504_1500.wav](https://freesound.org/s/391492/) | megashroom | CC0 1.0 | `steel` |
+| [Shovel Gong 170504_1498.wav](https://freesound.org/s/391493/) | megashroom | CC0 1.0 | `steel` |
+| [Shovel Gong 170504_1497.wav](https://freesound.org/s/391494/) | megashroom | CC0 1.0 | `steel` |
+| [metal-hammer-hit-01.wav](https://freesound.org/s/319529/) | Vehicle | CC0 1.0 | `hit_metal` |
+| [Clink1.wav](https://freesound.org/s/96134/) | BMacZero | CC0 1.0 | `hit_metal` |
+| [Clank2.wav](https://freesound.org/s/176227/) | markgia | CC0 1.0 | `hit_metal` |
+| [Crashing wall with a hammer.aif](https://freesound.org/s/344438/) | thiagoriedel | CC0 1.0 | `hit_stone` |
+| [Wood - Chopping 1 snappy](https://freesound.org/s/386224/) | ldezem | CC0 1.0 | `hit_wood` |
+| [Wood - Chopping 1](https://freesound.org/s/386223/) | ldezem | CC0 1.0 | `hit_wood` |
+| [hit - wooden 05.wav](https://freesound.org/s/406277/) | Anthousai | CC0 1.0 | `hit_wood` |
+| [Rabbit Thump on Soil](https://freesound.org/s/386007/) | kessir | CC0 1.0 | `hit_earth` |
+| [Thump 2](https://freesound.org/s/389630/) | _stubb | CC0 1.0 | `hit_earth` |
+| [water_splash_10shots.wav](https://freesound.org/s/50623/) | vibe_crc | CC0 1.0 | `hit_water` |
+| [Water splash 6.wav](https://freesound.org/s/164595/) | Adam_N | CC0 1.0 | `hit_water` |
+| [Water Splash](https://freesound.org/s/364700/) | alegemaate | CC0 1.0 | `hit_water` |
+| [Break something (ice/glass/...)](https://freesound.org/s/422633/) | Aurelon | CC0 1.0 | `hit_glass` |
+| [Glass-Hit.wav](https://freesound.org/s/127543/) | romulofs | CC0 1.0 | `hit_glass` |
+| [010.wav](https://freesound.org/s/173606/) | gevaroy | CC0 1.0 | `hit_glass` |
+| [007.wav](https://freesound.org/s/173581/) | gevaroy | CC0 1.0 | `hit_glass` |
+| [12gauge gunside.mp3](https://freesound.org/s/148836/) | cedarstudios | CC0 1.0 | `bolt_open`, `bolt_close` |
+| [Odepnuti pasu v aute.wav](https://freesound.org/s/379037/) | 13FPanska_Stewart_Gerron | CC0 1.0 | `magazine_out` |
+| [open door seat belt.aif](https://freesound.org/s/52286/) | trip2000 | CC0 1.0 | `magazine_in` |
+| [Click](https://freesound.org/s/414763/) | michorvath | CC0 1.0 | `scope_click` |
+| [Analog Stopwatch Winding](https://freesound.org/s/353108/) | Kinoton | CC0 1.0 | `scope_click` |
+| [breathe in, breathe out](https://freesound.org/s/399291/) | chestnutjam | CC0 1.0 | `breath_in`, `breath_out` |
+| [Inhale_10115b.wav](https://freesound.org/s/65621/) | otherthings | CC0 1.0 | `breath_in` |
+| [Exhale_10115a.wav](https://freesound.org/s/65619/) | otherthings | CC0 1.0 | `breath_out` |
+| [Exhale](https://freesound.org/s/340984/) | SoundsAreGr8 | CC0 1.0 | `breath_out` |
+| [ClothingEquip.mp3](https://freesound.org/s/396429/) | SoundEffEcks | CC0 1.0 | `cloth` |
+| [Skinnjacka.wav](https://freesound.org/s/97167/) | Ryding | CC0 1.0 | `cloth` |
+| [Unzip, dig through bag, zip](https://freesound.org/s/332538/) | jeffdutton10 | CC0 1.0 | `cloth` |
+| [Bundeswehr Bag, Light, Heavy Movement, PROCESSED, 24bit96kHz_003.wav](https://freesound.org/s/264653/) | Michael Klier | CC0 1.0 | `cloth` |

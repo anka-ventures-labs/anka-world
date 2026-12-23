@@ -6,7 +6,7 @@
 	"hold": { "shoulder": 28.0, "aim": 12.0, "lever": 0.05 },
 	"flash": [0.2, 0.8],
 	"case": [[0, 0.00724], [0.0016, 0.00724], [0.0017, 0.0062], [0.039, 0.0058], [0.0435, 0.00427], [0.0537, 0.00427]],
-	"sound": "shot_308",
+	"sound": "shot_heavy",
 	"moves": { "lift": 0.0, "draw": 0.1, "drop": 0.24, "rock": 24.0, "pull": 12.0, "eject": [3.0, 1.5, -2.0] },
 	"sources": {
 		"load.mass": "7N1 bullet, 152 gr, https://www.luckygunner.com/7-62x54r-152-gr-fmj-7n1-russian-surplus-440-round. All pages here as quoted by a search, not opened",
@@ -24,7 +24,7 @@
 		"body.group": "ESTIMATE",
 		"flash": "ESTIMATE. Metres and strength",
 		"case": "Length 53.72 mm, https://www.wikiwand.com/en/articles/7.62x53mmR, rim 14.48 mm, https://guns.fandom.com/wiki/7.62%C3%9754mmR. The rest is ESTIMATE",
-		"sound": "STAND-IN. Another rifle cartridge of the same bore, .308",
+		"sound": "STAND-IN. Two .308 rifles in an open field, Cooper and Shaw, CC0",
 		"moves": "For the model of tools/weapons/recipes/marksman.json. ESTIMATE, set by how far the parts can go",
 		"hold": "ESTIMATE. One shot raises the muzzle by 0.5 degrees. Set by eye against film before calling it finished"
 	}
