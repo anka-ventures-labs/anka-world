@@ -132,7 +132,34 @@
    "metal": 0.0
   }
  },
- "plates": [],
+ "plates": [
+  {
+   "center": [
+    0,
+    0.42,
+    -2.139
+   ],
+   "size": [
+    0.305,
+    0.152
+   ],
+   "tilt": 0.091,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.78,
+    1.942
+   ],
+   "size": [
+    0.305,
+    0.152
+   ],
+   "tilt": -0.007,
+   "front": false
+  }
+ ],
  "lights": {
   "own_turns": [
    "f"
