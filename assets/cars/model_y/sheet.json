@@ -2,6 +2,11 @@
  "version": 1,
  "id": "model_y",
  "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  4.81,
+  1.95,
+  1.61
+ ],
  "parts": {
   "wheel-fl": {
    "role": "wheel",
@@ -117,7 +122,8 @@
   "lens": {
    "kind": "glass",
    "passes": 0.88,
-   "tint": "#ffffff"
+   "tint": "#ffffff",
+   "lamp": true
   },
   "pane-l": {
    "kind": "glass",
@@ -241,7 +247,8 @@
   "smoke": {
    "kind": "glass",
    "passes": 0.42,
-   "tint": "#ffffff"
+   "tint": "#ffffff",
+   "lamp": true
   },
   "in-white": {
    "kind": "inside",
@@ -2147,7 +2154,112 @@
     1.4592,
     -0.377
    ]
-  }
+  },
+  "rain": {
+   "wipers": [
+    [
+     -0.6,
+     -0.03,
+     0.19,
+     0.85
+    ],
+    [
+     -0.01,
+     -0.034,
+     0.17,
+     0.678
+    ]
+   ],
+   "arc": [
+    0.054,
+    0.729
+   ],
+   "panes": [
+    {
+     "part": "door-fl",
+     "finish": "pane-l",
+     "across": [
+      0,
+      0,
+      1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "drift": -0.91,
+     "opens": true
+    },
+    {
+     "part": "door-fr",
+     "finish": "pane-r",
+     "across": [
+      0,
+      0,
+      1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "drift": -0.91,
+     "opens": true
+    },
+    {
+     "part": "body",
+     "finish": "tint",
+     "across": [
+      0,
+      0,
+      1
+     ],
+     "up": [
+      0,
+      1,
+      0
+     ],
+     "drift": -0.91
+    },
+    {
+     "part": "body",
+     "finish": "roof",
+     "across": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      0,
+      1
+     ],
+     "drift": 0.0,
+     "flat": true
+    },
+    {
+     "part": "body",
+     "finish": "rearscreen",
+     "across": [
+      1,
+      0,
+      0
+     ],
+     "up": [
+      0,
+      0,
+      -1.1
+     ],
+     "drift": -0.6
+    }
+   ]
+  },
+  "eye": [
+   -0.394,
+   1.34,
+   0.132
+  ]
  },
  "plates": [
   {
@@ -2163,5 +2275,28 @@
    "tilt": 0.0,
    "about": "The place supplies the picture"
   }
- ]
+ ],
+ "lights": {
+  "beam": {
+   "at": [
+    0,
+    0.62,
+    -2.42
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.86,
+    0.76,
+    -2.2
+   ],
+   "rear": [
+    0.86,
+    1.0,
+    2.2
+   ]
+  }
+ }
 }

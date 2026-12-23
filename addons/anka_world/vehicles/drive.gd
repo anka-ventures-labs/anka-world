@@ -45,6 +45,7 @@ func stop(yaw := heading) -> void:
 
 ## `wet` from 0 to 1. Above `limit` it slows down by itself, as with a tired driver or a flat battery.
 func step(pose: Transform3D, pedal: float, wheel: float, hand: bool, dt: float, wet := 0.0, limit := INF) -> Transform3D:
+	if dt <= 0.0: return pose
 	var rate := 20.0 if wheel == 0.0 else (14.0 if steer * wheel < 0.0 else 8.0)
 	steer = wheel + (steer - wheel) * exp(-rate * dt)
 	var v := absf(speed)

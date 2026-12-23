@@ -11,6 +11,9 @@ the recordings, the recipe and the events. Nothing here is synthesised.
 | `voices.gd` | Short sounds from a fixed set of players, quieter by 6 dB for each doubling of distance |
 | `passes.gd` | Recorded cars going by, started so that the loudest moment falls when the car is nearest |
 | `outdoors.gd` | One bus for everything outside, with a low-pass that closes behind glass and walls |
+| `car_sound.gd` | Everything a car sounds like, inside and beside it: tyres dry and wet, wind, motor, rain on the roof, doors, windows, wipers, indicators, knocks. It watches a `vehicles/car.gd` |
+| `air_sound.gd` | Wind, rain, leaves and crickets, as loud as it blows and rains |
+| `radio.gd` | Music, one piece at a time, with a soft change that does not dip and the credit that its licence asks for |
 | `footfall.gd` | When a drawn shoe lands, from the pose and not from a timer |
 
 ## Make a bank

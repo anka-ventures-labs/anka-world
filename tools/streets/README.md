@@ -18,7 +18,8 @@ brings the [Overture](https://docs.overturemaps.org/) edition from an open bucke
 It has no lane counts, turn bans or pavement tags. In a quarter of Hanoi it had 5,845 buildings of which OpenStreetMap knew 1,759.
 
 Keep `sources/map` with the place, `map.osm` included. The map changes every day, and a place must be able to be built again from what it
-was built from. The same input gives the same files. The town gets a folder of its own: `build` refuses one that holds something else.
+was built from. The same input gives the same files. The town gets a folder of its own: `build` refuses one that holds something else,
+and knows its own by the mark in `town.json`.
 
 ## Real before guessed
 
@@ -48,7 +49,10 @@ five. Good for a skyline, not for a house that somebody stands in front of. It n
 report counts them apart from what is known.
 
 Give it as the fourth word to `build`. A name that the map does not have is an error, so nothing is corrected in vain.
-`broken` in the report names streets and houses of which the extract holds only a part: a gap is left there, and a yard may be built over. Whatever is right for
+`corners` names turns that a car cannot make because of a house, though the streets are wide enough. Cars then stay out of them, which can cut off a street:
+correct the outline or the lane if real cars turn there. `overlap` names streets that the map draws closer together than their lanes are wide, as the two halves of an
+avenue often are. Those who drive there pass through each other's sides. Where the streets are really narrower, measure their `width`. Where the map's lines are too
+close, only moving them helps, best in OpenStreetMap itself: `placement` is not read yet. `broken` in the report names streets and houses of which the extract holds only a part: a gap is left there, and a yard may be built over. Whatever is right for
 everybody is better corrected in OpenStreetMap itself.
 
 | Tag | Means |

@@ -8,6 +8,7 @@ Sun, sky, ambient light and exposure for Godot 4.7 Forward+ from one clear-sky m
 | `sky_lut.gdshader` | The same model on the GPU. Writes a 192 × 48 half-float table: sun panel, moon panel. |
 | `sky.gdshaderinc` | Table lookup, sun and moon discs, stars, cloud decks and aerial perspective for sky and spatial shaders. |
 | `sky.gdshader` | Ready-made sky with level ground below the horizon, lit by the rig. The profile's `land` is its reflectance. |
+| `clock.gd` | The time at a latitude and season. It passes faster than in life and slower while the sun is low, and `next()` goes on to the next light worth seeing. |
 | `light_rig.gd` | Node3D that owns the Sky, Environment, DirectionalLight3D and the table's SubViewport. |
 
 ## Use
@@ -34,7 +35,9 @@ func _process(_delta):
 		rig.update_sky()        # refreshes the radiance cubemap
 ```
 
-`sun_direction` has X east, Y up and Z south. Rotate it if a region's axes differ. `update_light()` solves the model again only when the sun, haze or cover has moved. `update_sky()` redraws the table only when the sun or haze has moved, and otherwise just advances the clouds.
+`sun_direction` has X east, Y up and Z south. Rotate it if a region's axes differ. `update_light()` solves the model again only when the sun, haze or cover has moved. `update_sky()` redraws the table only when the sun or haze has moved, and otherwise just advances the clouds. A place whose light never changes calls both once.
+
+`bounce_day` is the light that sunlit surroundings send back into the shade. Under cloud the rig dims it and turns it grey.
 
 A region that draws open water, surveyed ridge lines or anything else at the horizon writes its own `sky()` around the include and passes that shader as the second argument of `setup()`. Other materials that include `sky.gdshaderinc` call `rig.bind(material)` once and then read the same sky through `anka_sky()`, `anka_atmosphere()` and `anka_aerial()`.
 
@@ -42,7 +45,7 @@ A region that draws open water, surveyed ridge lines or anything else at the hor
 
 Make a deck from any HDR sky photograph with `tools/cloud_deck.py`, which flattens the dome and stores cover, shade and core in red, green and blue. Keep it lossless: the chroma blocks of a lossy WebP or JPEG speckle the edges.
 
-`set_overcast()` takes an equirectangular image of a full deck. Without decks the sky is cloudless.
+`set_overcast()` takes an equirectangular image of a full deck. Without one an overcast sky is the plain grey of the CIE standard overcast sky. Without fair-weather decks a clear sky is cloudless.
 
 The clouds move on one global shader value, `anka_cloud_clock`. Declare it in `project.godot`, or shaders that load before the rig will not compile:
 

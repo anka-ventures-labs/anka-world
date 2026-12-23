@@ -105,6 +105,8 @@ class Map:
         """The polygon of a closed way or of a relation with holes, or None."""
         if name in self.ways:
             p = self.line(name)
+            # Walls between the corners that are left would be made up.
+            if len(p) < len(self.ways[name]): return None
             if len(p) < 4 or self.ways[name][0] != self.ways[name][-1]:
                 # A path of its own may be a line. A house may not.
                 if "building" in self.tags.get(name, {}): self.broken.add(name)
@@ -114,7 +116,8 @@ class Map:
             rings = {"outer": [], "inner": []}
             for member, role in self.relations[name]:
                 if member.startswith("way/") and member not in self.ways: self.broken.add(name)
-                if member in self.ways and len(self.line(member)) > 1: rings["inner" if role == "inner" else "outer"].append(LineString(self.line(member)))
+                if member in self.ways and len(self.line(member)) < len(self.ways[member]): self.broken.add(name)
+                elif member in self.ways and len(self.line(member)) > 1: rings["inner" if role == "inner" else "outer"].append(LineString(self.line(member)))
             made = {}
             for k, v in rings.items():
                 whole, *rest = polygonize_full(unary_union(v)) if v else [shapely.GeometryCollection()]
@@ -378,18 +381,45 @@ def lanes(town, rules):
     return dict(roads=roads, junctions=junctions, skipped=skipped)
 
 
-def curve(a, along, b, on, n=12):
+# Half of a family car, its body and the distance of its axles, for the room that it needs round a corner.
+BODY, AXLES = 2.375, 1.445
+# What it wants from wall to wall, with a hand's breadth on either side.
+CAR = 2.25
+
+
+def swept(before, points, after, houses):
+    """How wide a car may be that goes along there: its body cuts a corner that the line itself goes round."""
+    if houses is None: return 9.0
+    whole = np.concatenate([before, points, after])
+    whole = whole[np.r_[True, np.hypot(*np.diff(whole, axis=0).T) > 1e-6]]
+    line, inner = LineString(whole), LineString(points)
+    start = LineString(np.concatenate([before, points[:1]])).length if len(before) else 0.0
+    # Where the lanes beside it are longer than the car, it is measured from its first touch to its last.
+    middle = np.arange(max(start - BODY, 0.0), min(start + inner.length + BODY, line.length) + 0.25, 0.25)
+    def at(s):
+        out = shapely.get_coordinates(shapely.line_interpolate_point(line, np.clip(s, 0, line.length)))
+        first, last = heading(whole, 0), heading(whole, -1)
+        return out + np.minimum(s, 0)[:, None] * first + np.maximum(s - line.length, 0)[:, None] * last
+    front, back = at(middle + AXLES), at(middle - AXLES)
+    way = (front - back) / np.maximum(np.hypot(*(front - back).T), 1e-6)[:, None]
+    centre = (front + back) / 2
+    bodies = shapely.linestrings(np.stack([centre - way * BODY, centre + way * BODY], axis=1))
+    near = houses.query_nearest(bodies, max_distance=4.5, return_distance=True, all_matches=False)[1]
+    return round(min(near.min() if len(near) else 4.5, 4.5) * 2, 2)
+
+
+def curve(a, along, b, on, n=12, early=0.39, late=0.39):
     """From a in one direction to b in another."""
-    k = 0.39 * np.hypot(*(b - a))
+    far = np.hypot(*(b - a))
     t = np.linspace(0, 1, n)[:, None]
-    return (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * (a + along * k) + 3 * (1 - t) * t * t * (b - on * k) + t ** 3 * b
+    return (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * (a + along * early * far) + 3 * (1 - t) * t * t * (b - on * late * far) + t ** 3 * b
 
 
 def network(town, made, rules, solid):
     """Lanes with a direction, and the ways from one to the next across a junction."""
     side = 1 if rules["side"] == "right" else -1
-    walls = STRtree(list(polygons(solid)))
     rows, ends, starts = [], {}, {}
+    houses = None if solid.is_empty else STRtree(list(polygons(solid)))
     for r, road in sorted(made["roads"].items()):
         if road.foot: continue
         road.drawn = []
@@ -414,7 +444,8 @@ def network(town, made, rules, solid):
             row = dict(id=len(rows), points=points, width=round(wide, 2), speed=round((limit or rules["speeds"].get(road.kind, 30)) / 3.6, 2),
                        road=r, to=i, on=on, name=road.name, kind=road.kind, order=shift if on else -shift, rank=len(RANK) - RANK.index(road.kind) if road.kind in RANK else 0, who=who, arrow=arrow, next=[])
             path = LineString(points)
-            row["clear"] = round(min((path.distance(walls.geometries[k]) for k in walls.query(path, "dwithin", 9.0)), default=9.0) * 2, 2) if len(walls) else 9.0
+            row["clear"] = round(min((path.distance(houses.geometries[k]) for k in houses.query(path, "dwithin", 9.0)), default=9.0) * 2, 2) if houses else 9.0
+            row["swept"] = swept(points[:0], points, points[:0], houses)
             rows.append(row)
             ends.setdefault(i, {}).setdefault(r, []).append(row)
             starts.setdefault(o, {}).setdefault(r, []).append(row)
@@ -430,13 +461,20 @@ def network(town, made, rules, solid):
         pairs = [(a, b) for a, b in junction["movements"] if a in come and b in go]
         # Whoever cannot go on turns round.
         back = [(r, r) for r in sorted(come) if r in go and not any(a == r for a, _ in pairs) and not come[r][0]["leave"]]
-        for a, b in pairs + back:
+        def lead(a, b, arrows_too):
             ins, outs = sorted(come[a], key=lambda l: l["order"]), sorted(go[b], key=lambda l: l["order"])
             turn = turning(ins[0], outs[0]) if (a, b) not in back else "round"
-            if turn == "straight": use = {(ins[min(k * len(ins) // len(outs), len(ins) - 1)]["id"], outs[k]["id"]) for k in range(len(outs))} | {(ins[k]["id"], outs[min(k, len(outs) - 1)]["id"]) for k in range(len(ins))}
-            elif turn == "right": use = {(ins[-1]["id"], outs[-1]["id"])}
-            else: use = {(ins[0]["id"], outs[0]["id"])}
-            for one, two in sorted(use): steps.setdefault(one, []).append((two, (a, b) in back))
+            # Of several lanes with arrows, those that point there. The next road takes them side by side.
+            meant = [l for l in ins if l["arrow"] and turn in l["arrow"]] if arrows_too else []
+            use, n, m = meant or ins, len(meant or ins), len(outs)
+            if turn == "straight": return {(use[min(k * n // m, n - 1)]["id"], outs[k]["id"]) for k in range(m)} | {(use[k]["id"], outs[min(k, m - 1)]["id"]) for k in range(n)}
+            if turn == "right": return {(l["id"], outs[max(k - n + m, 0)]["id"]) for k, l in enumerate(use) if meant or k == n - 1}
+            return {(l["id"], outs[min(k, m - 1)]["id"]) for k, l in enumerate(use) if meant or k == 0}
+        ways = [(one, two, (a, b) in back) for a, b in pairs + back for one, two in sorted(lead(a, b, True))]
+        # A lane whose arrow leads nowhere on this map goes where it would without one.
+        some = {one for one, _, _ in ways}
+        ways += [(one, two, (a, b) in back) for a, b in pairs + back for one, two in sorted(lead(a, b, False)) if one not in some]
+        for one, two, around in ways: steps.setdefault(one, []).append((two, around))
     inner = {row["id"] for row in rows if made["roads"][row["road"]].inner}
     def through(one):
         """Every lane outside that can be reached across the junction, over at most six pieces inside it."""
@@ -474,17 +512,25 @@ def network(town, made, rules, solid):
                 a, b = first["points"][-1], second["points"][0]
                 points = around_end(a, d0, b, side) if around else curve(a, d0, b, heading(second["points"], 0))
                 if np.hypot(*np.diff(points, axis=0).T).sum() < 0.05: points = np.array([a, a + d0 * 0.05])
+                room = swept(first["points"], points, second["points"], houses)
+                if room < CAR and not around:
+                    # Tight, so wide out before the corner or late behind it, as drivers do.
+                    for early, late in ((0.6, 0.39), (0.39, 0.6), (0.6, 0.6), (0.8, 0.3), (0.3, 0.8), (0.8, 0.8), (0.2, 0.2)):
+                        other = curve(a, d0, b, heading(second["points"], 0), early=early, late=late)
+                        more = swept(first["points"], other, second["points"], houses)
+                        if more > room: room, points = more, other
                 # Across the oncoming side one gives way to those who go on.
                 yields = first["rank"] - (0.5 if turn in ("round", "left" if side > 0 else "right") else 0.25 if turn != "straight" else 0)
                 rows.append(dict(id=len(rows), points=points, width=min(first["width"], second["width"]), speed=min(first["speed"], second["speed"], 14.0 if turn == "straight" else 2.5 if around else 6.0),
-                                 name="", kind=first["kind"], junction=g, turn=turn, rank=yields, phase=phase, next=[two], cross=[], clear=9.0, who=[w for w in first["who"] if w in second["who"]], **{"from": first["id"]}))
+                                 name="", kind=first["kind"], junction=g, turn=turn, rank=yields, phase=phase, next=[two], cross=[], clear=round(min(LineString(points).distance(solid), 4.5) * 2, 2) if houses is not None else 9.0, swept=room, who=[w for w in first["who"] if w in second["who"]], **{"from": first["id"]}))
                 first["next"].append(rows[-1]["id"])
     across = {}
     for row in rows[lanes_:]: across.setdefault(row["junction"], []).append(row)
     for there in across.values():
         for k, a in enumerate(there):
             for b in there[k + 1:]:
-                if a["from"] != b["from"] and LineString(a["points"]).distance(LineString(b["points"])) < (a["width"] + b["width"]) * 0.42:
+                near = (a["width"] + b["width"]) * 0.42
+                if LineString(a["points"]).distance(LineString(b["points"])) < near if a["from"] != b["from"] else meets_again(a["points"], b["points"], near):
                     a["cross"].append(b["id"])
                     b["cross"].append(a["id"])
     for row in rows[:lanes_]: row.pop("order"), row.pop("to"), row.pop("arrow")
@@ -495,6 +541,17 @@ def network(town, made, rules, solid):
         row["id"], row["next"] = new[row["id"]], [new[n] for n in row["next"]]
         if "from" in row: row["from"], row["cross"] = new[row["from"]], [new[c] for c in row["cross"]]
     return kept
+
+
+def meets_again(a, b, near):
+    """Whether two ways that begin as one part and come together again further on, as they can in a wide junction."""
+    one, two = LineString(a), LineString(b)
+    parted = False
+    for s in np.arange(0.0, one.length + 0.5, 0.5):
+        away = one.interpolate(s).distance(two)
+        if parted and away < near: return True
+        parted = parted or away > near * 1.3
+    return False
 
 
 def pull_back(made, rows):
@@ -521,6 +578,20 @@ def pull_back(made, rows):
             road.trim[k] += min(deep, room)
             moved = True
     return moved
+
+
+def narrow(rows):
+    """Streets drawn closer together than their lanes are wide, as the two halves of an avenue often are: who drives there brushes the others."""
+    drive = [r for r in rows if "junction" not in r and r["width"] > 2]
+    lines = [LineString(r["points"]) for r in drive]
+    found = {}
+    for i, k in zip(*STRtree(lines).query(lines, predicate="dwithin", distance=3.5)) if lines else ():
+        a, b = drive[i], drive[k]
+        if i >= k or a["road"] == b["road"]: continue
+        want = (a["width"] + b["width"]) / 2
+        beside = lines[i].intersection(lines[k].buffer(want - 0.4, cap_style="flat")).length
+        if beside > 5: found[tuple(sorted((a["road"], b["road"])))] = dict(names=sorted({a["name"], b["name"]}), metres=round(beside), apart=round(lines[i].distance(lines[k]), 1), want=round(want, 1))
+    return list(found.values())
 
 
 def turning(first, second):

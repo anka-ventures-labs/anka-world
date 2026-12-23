@@ -1,0 +1,216 @@
+{
+ "version": 1,
+ "id": "porsche_930",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  4.292,
+  1.775,
+  1.311
+ ],
+ "ends": [
+  2.054,
+  2.238
+ ],
+ "parts": {
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.748,
+    0.3145,
+    1.136
+   ],
+   "radius": 0.3145
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.7295,
+    0.3145,
+    -1.126
+   ],
+   "radius": 0.3145
+  },
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.7295,
+    0.3145,
+    -1.146
+   ],
+   "radius": 0.3145
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.748,
+    0.3145,
+    1.136
+   ],
+   "radius": 0.3145
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#c9cbcc",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.42
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#08080a",
+   "rough": 0.24,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#8f9295",
+   "rough": 0.32,
+   "metal": 0.9
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#d4d6d8",
+   "rough": 0.1,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.251,
+    -1.984
+   ],
+   "size": [
+    0.305,
+    0.152
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.414,
+    2.155
+   ],
+   "size": [
+    0.305,
+    0.152
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": false,
+  "beam": {
+   "at": [
+    0,
+    0.637,
+    -2.074
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.743,
+    0.512,
+    -1.529
+   ],
+   "rear": [
+    0.674,
+    0.538,
+    2.026
+   ]
+  }
+ },
+ "paints": [
+  "#9d140e",
+  "#b4b8bb",
+  "#111214",
+  "#e4e2da",
+  "#24324e",
+  "#4a2a1c"
+ ],
+ "share": 0.25,
+ "credit": "\"FREE 1975 Porsche 911 (930) Turbo\" by lionsharp (Lionsharp Studios), sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed"
+}

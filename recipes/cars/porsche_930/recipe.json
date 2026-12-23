@@ -1,0 +1,201 @@
+{
+ "id": "porsche_930",
+ "name": "Porsche 911 Turbo (930), 1975",
+ "source": {
+  "title": "FREE 1975 Porsche 911 (930) Turbo",
+  "author": "lionsharp (Lionsharp Studios)",
+  "page": "https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e",
+  "file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-042/8568d9d14a994b9cae59499f0dbed21e.glb",
+  "licence": "CC-BY-4.0",
+  "sha256": "ad7cb84e3bcf65eee57fdf99316f8fe0985906d876faa7581b2b169c2298885e"
+ },
+ "forward": "+z",
+ "wheelbase": 2.272,
+ "size": [
+  4.291,
+  1.775,
+  1.311
+ ],
+ "fit": "xy",
+ "drop": [
+  "\\|(coat|material_0|930_wunderbaum|930_stickers|930_lights_refraction)$"
+ ],
+ "rules": [
+  [
+   "\\|plate",
+   "plate"
+  ],
+  [
+   "Circle.060|Circle.035",
+   "beam"
+  ],
+  [
+   "\\|930_lights",
+   {
+    "red": "tail",
+    "amber": "turn",
+    "clear": "lens"
+   }
+  ],
+  [
+   "\\|paint",
+   "paint"
+  ],
+  [
+   "\\|glass",
+   "tint"
+  ],
+  [
+   "\\|930_rim",
+   "rim"
+  ],
+  [
+   "\\|930_tire",
+   "rubber"
+  ],
+  [
+   "Cube.006_50\\|930_chr",
+   "mirror"
+  ],
+  [
+   "\\|930_chromes",
+   "chrome"
+  ],
+  [
+   "\\|930_plastics",
+   "trim"
+  ],
+  [
+   "\\|black",
+   "black"
+  ]
+ ],
+ "tyres": "\\|930_tire",
+ "turns": "\\|930_(tire|rim)",
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": false
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#c9cbcc",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.42
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#08080a",
+   "rough": 0.24,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#8f9295",
+   "rough": 0.32,
+   "metal": 0.9
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.38,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#d4d6d8",
+   "rough": 0.1,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#6a0906",
+   "rough": 0.12,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  }
+ },
+ "paints": [
+  "#9d140e",
+  "#b4b8bb",
+  "#111214",
+  "#e4e2da",
+  "#24324e",
+  "#4a2a1c"
+ ],
+ "share": 0.25
+}

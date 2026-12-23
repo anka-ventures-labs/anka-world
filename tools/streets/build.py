@@ -5,7 +5,6 @@ comes out. The same input gives the same files.
 """
 import json
 import math
-import re
 import sys
 import tempfile
 from pathlib import Path
@@ -17,9 +16,10 @@ from shapely.strtree import STRtree
 
 from tools.solids.glb import save
 from .ground import Mesh, Slope, compose, kerb_line, kerbs, paint, picture
-from .town import HERE, Map, buildings, cut, lanes, less, network, only, polygons, pull_back
+from .town import HERE, Map, buildings, cut, lanes, less, narrow, network, only, polygons, pull_back
 
 VERSION = 1
+MADE = "atum-world tools/streets"
 
 
 def merged(base, more):
@@ -47,13 +47,17 @@ def fronts(houses, streets):
 
 
 def made_here(out):
-    return [p for p in out.iterdir() if re.fullmatch(r"(town|network|buildings)\.json|(levels|walls)\.bin|s_-?\d+_-?\d+\.glb\.bin", p.name)]
+    """The files of an earlier town in that folder, or None if there is none. Its own town.json says so, and names them."""
+    try: plan = json.loads((out / "town.json").read_text())
+    except (OSError, ValueError): return None
+    if not isinstance(plan, dict) or plan.get("made") != MADE: return None
+    return [p for name in ("town.json", "network.json", "buildings.json", "levels.bin", "walls.bin", *(s["id"] + ".glb.bin" for s in plan["sections"])) if (p := out / name).is_file()]
 
 
 def ready(out, folder):
     """The folder above, if a town may go there. Nothing that is not an earlier town is touched."""
     if out.resolve() == folder.resolve(): raise SystemExit("The town needs a folder of its own")
-    if out.exists() and (not out.is_dir() or (any(out.iterdir()) and not (out / "town.json").exists())): raise SystemExit(f"{out} holds something else")
+    if out.exists() and (not out.is_dir() or (any(out.iterdir()) and made_here(out) is None)): raise SystemExit(f"{out} holds something else")
     out.parent.mkdir(parents=True, exist_ok=True)
     return out.parent
 
@@ -76,6 +80,7 @@ def build(folder, out, more=None, changes=None):
         if not pull_back(made, rows): break
         rows = network(town, made, rules, ground["solid"])
     for row in rows: row.pop("on", None)
+    overlap = narrow(rows)
     lines = paint(town, made, rules, ground["road"])
     for finish, shape in lines.items(): ground["layers"]["road"] = less(ground["layers"]["road"], shape)
     ground["layers"].update(lines)
@@ -149,13 +154,19 @@ def build(folder, out, more=None, changes=None):
         broken=sorted(town.broken),
         # A car cannot pass here. Either the outline or the width is wrong, or it is an alley.
         tight=[dict(lane=r["id"], name=r["name"], way=made["roads"][r["road"]].ways, clear=r["clear"]) for r in drive if r["clear"] < 2.2],
+        # Nor round this corner, though the streets on both sides of it are wide enough.
+        corners=[dict(turn=r["id"], names=[rows[r["from"]]["name"], rows[r["next"][0]]["name"]], clear=r["swept"]) for r in rows if "junction" in r and r["swept"] < 2.2 <= min(rows[r["from"]]["swept"], rows[r["next"][0]]["swept"])],
+        # The map draws two streets side by side with less between them than their lanes are wide.
+        overlap=overlap,
         stuck=[r["id"] for r in drive if not r["next"] and not r["leave"]])
     write(out / "town.json", dict(
-        version=VERSION, latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
+        version=VERSION, made=MADE, latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
         slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], y=np.round(slope.y, 3).ravel().tolist()),
         sections=sections, trees=trees, report=report, rules=rules, changes=changes or {}, map=source))
     target.mkdir(exist_ok=True)
-    for old in made_here(target): old.unlink()
+    old = made_here(target) or []
+    if any((target / new.name).exists() and target / new.name not in old for new in out.iterdir()): raise SystemExit(f"{target} holds other files with the names of a town. The new one is in {out}")
+    for one in old: one.unlink()
     for new in out.iterdir(): new.rename(target / new.name)
     out.rmdir()
     return report

@@ -67,7 +67,9 @@ func setup(data: Dictionary) -> void:
 ## or beside it, each keeps to a lane as wide as itself. `who` is "car", "motorcycle" or "bus".
 func takes(id: int, width: float, who := "") -> bool:
 	var lane: Dictionary = lanes[id]
-	if lane.clear < width + 0.3 or not (who == "" or lane.get("who", [who]).has(who)): return false
+	# A long body needs more room round a corner than the line that it follows.
+	var room: float = lane.clear if width <= 1.0 else minf(lane.clear, lane.get("swept", INF))
+	if room < width + 0.3 or not (who == "" or lane.get("who", [who]).has(who)): return false
 	return is_turn(id) or lane.alone or lane.width >= width + 0.1
 
 

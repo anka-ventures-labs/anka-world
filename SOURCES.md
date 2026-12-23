@@ -38,7 +38,7 @@ they change, and one collection can hold several. Record each use in the place's
 | [Poly Haven](https://polyhaven.com/license) | Scanned materials with real sizes, props, sky photographs | CC0 | Used for most surfaces, plants, props and every sky. `tools/polyhaven.py` finds, brings, pins and credits them |
 | [ambientCG](https://docs.ambientcg.com/license) | Materials | CC0 | Not used yet. Some are scans and some are made, and only a scan is evidence |
 | [Khronos sample assets](https://github.com/KhronosGroup/glTF-Sample-Assets) | Test models | Per model | Used once |
-| Ready-made models from sharing sites | Cars, furniture | Per model, often unclear | Mostly rejected: wrong year, or terms that forbid passing on. Good as a yardstick for detail |
+| [Sketchfab](https://sketchfab.com/), and its open models by [Objaverse](https://huggingface.co/datasets/allenai/objaverse) without an account | Cars, furniture, nearly anything | Per model. Take CC0 and CC BY only | Used for five cars in traffic. Of some twenty looked at, most were left: ripped from a game or put together from others' work under a free licence that was not theirs to give, or poor. The names of parts and materials tell. Sizes are off by up to a fifth: scale by a published length |
 
 ## People and motion
 

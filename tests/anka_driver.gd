@@ -24,19 +24,102 @@ func _initialize() -> void:
 
 func run(args: PackedStringArray) -> void:
 	wheels()
+	# A third word names the only towns to try, so that several can be tried beside each other.
+	var some: PackedStringArray = args[2].split(",") if args.size() > 2 else PackedStringArray(["town_right", "town_left", "town_high"])
 	for name in ["town_right", "town_left"]:
+		if not some.has(name): continue
 		var town := Town.new()
 		root.add_child(town)
 		town.open(args[0].path_join(name) if DirAccess.dir_exists_absolute(args[0].path_join(name)) else args[0])
 		for seed_ in range(1, int(args[1]) + 1 if args.size() > 1 else 4): careless(town, name, seed_)
 		town.free()
+	for name in ["town_right", "town_left", "town_high"]:
+		if some.has(name) and DirAccess.dir_exists_absolute(args[0].path_join(name)): everywhere(args[0].path_join(name), name)
 	check(hits > 0, "nobody was hit, so nothing was tried")
 	if failed == 0: print("ANKA DRIVER OK")
 	quit(mini(failed, 1))
 
 
+# To the very end of every lane, on empty streets, and never through a house. Then what must not be left behind.
+func everywhere(folder: String, name: String) -> void:
+	var town := Town.new()
+	town.open(folder)
+	var net := town.network()
+	var traffic := Traffic.new()
+	var driver := Driver.new()
+	var state := {"there": 0, "stuck": 0}
+	driver.arrived.connect(func(): state.there += 1)
+	driver.stuck.connect(func(): state.stuck += 1)
+	traffic.setup(net, 1)
+	driver.setup(town.footing, traffic)
+	var lanes := range(net.lanes.size()).filter(func(id): return not net.is_turn(id) and net.length(id) > 16.0 and traffic.fits(id, driver.kind))
+	var tried := 0
+	for id in lanes:
+		var from: int = lanes[(tried * 7 + 3) % lanes.size()]
+		if from == id or net.route(from, id, 1.92, "car").is_empty(): continue
+		tried += 1
+		driver.place(net.point(from, 8), atan2(-net.way(from, 8).x, -net.way(from, 8).z))
+		var before: int = state.there
+		var goal := net.point(id, net.length(id))
+		check(driver.go(goal), "%s: a way from %d to %d" % [name, from, id])
+		var inside := 0
+		for i in 60 * 120:
+			driver.step(1 / 60.0)
+			traffic.step(1 / 60.0, driver.seen())
+			for x in [-1, 0, 1]:
+				for z in [-1, 0, 1]:
+					var p := driver.pose * Vector3(x * driver._half.x, 0, z * driver._half.y)
+					inside += int(town.footing.kind(p.x, p.z) == town.footing.HOUSE)
+			if not driver.driving_itself(): break
+		check(inside == 0, "%s: from %d to %d through a house" % [name, from, id])
+		check(state.there == before + 1 and driver.pose.origin.distance_to(Vector3(goal.x, 0, goal.z)) < 7.0, "%s: to the end of lane %d, %.1f m short" % [name, id, driver.pose.origin.distance_to(Vector3(goal.x, 0, goal.z))])
+	check(tried > 4 and state.stuck == 0, "%s: %d trips, stuck %d times" % [name, tried, state.stuck])
+	# A wall across the only way: darkness three times at most, and then it is there.
+	var long: int = lanes.filter(func(id): return net.length(id) > 60.0)[0]
+	driver.place(net.point(long, 6), atan2(-net.way(long, 6).x, -net.way(long, 6).z))
+	town.footing.blocks = {}
+	var person := [{"at": net.point(long, 25.0), "radius": 0.4}]
+	state.stuck = 0
+	driver.go(net.point(long, 50.0))
+	for i in 60 * 400:
+		var was: int = state.stuck
+		driver.step(1 / 60.0)
+		traffic.step(1 / 60.0, driver.seen() + person)
+		if state.stuck > was: driver.rescue()
+		if not driver.driving_itself(): break
+	check(not driver.driving_itself() and state.stuck <= 3, "%s: it gives up asking after %d times" % [name, state.stuck])
+	# Whoever comes along sees the player's car, however high the ground lies.
+	driver.place(net.point(long, 40), atan2(-net.way(long, 40).x, -net.way(long, 40).z))
+	var other := traffic.add({}, long, 5.0)
+	var worst := -INF
+	for i in 60 * 15:
+		driver.step(1 / 60.0)
+		traffic.step(1 / 60.0, driver.seen())
+		worst = maxf(worst, Contact.overlap(driver.pose, Traffic.flat(traffic.pose(other)), driver._half, Vector2(other.kind.width, other.kind.length) * 0.5).depth)
+	check(worst <= 0.0, "%s: somebody drives %.2f m into a standing car" % [name, worst])
+	# A new game while it drives itself, and many short trips.
+	driver.go(net.point(long, 50.0))
+	driver.step(0.1)
+	traffic.setup(net, 1)
+	check(not driver.driving_itself(), "a new traffic has no old driver")
+	driver.step(0.1)
+	driver.setup(town.footing, traffic)
+	check(not driver.driving_itself() and traffic.vehicles.is_empty() and traffic.lost.get_connections().size() == 1, "and a new driver no old trip")
+	driver.place(net.point(long, 6), 0)
+	var count := 0
+	for i in 60:
+		if i == 10: count = Performance.get_monitor(Performance.OBJECT_COUNT)
+		driver.go(net.point(long, 40.0))
+		for k in 100: traffic.step(1 / 60.0)
+		driver.release()
+	check(Performance.get_monitor(Performance.OBJECT_COUNT) <= count + 2, "trips leave %d things behind" % (Performance.get_monitor(Performance.OBJECT_COUNT) - count))
+	town.free()
+
+
 # What a car does on an empty square.
 func wheels() -> void:
+	var still := Drive.new()
+	check(still.step(Transform3D(), 1, 1, false, 0.0).is_finite() and still.step(Transform3D(), 1, 1, false, 0.1).is_finite(), "no time passes, and nothing breaks")
 	for rate in [30, 60, 144]:
 		var drive := Drive.new()
 		var pose := Transform3D()
@@ -117,6 +200,7 @@ func careless(town: Town, name: String, seed_: int) -> void:
 		if not driver.driving_itself(): continue
 		asked += 1
 		var before: int = state.there
+		var through := 0
 		var t := 0.0
 		while state.there == before and t < 240.0:
 			var was := driver.pose
@@ -124,10 +208,15 @@ func careless(town: Town, name: String, seed_: int) -> void:
 			traffic.step(1 / 60.0, driver.seen())
 			t += 1 / 60.0
 			worst = maxf(worst, driver.pose.origin.distance_to(was.origin))
+			for z in [-1, 0, 1]:
+				for x in [-1, 1]:
+					var p := driver.pose * Vector3(x * driver._half.x, 0, z * driver._half.y)
+					through += int(town.footing.kind(p.x, p.z) == town.footing.HOUSE)
 			if driver.pose.origin.distance_to(was.origin) > 1.3: print("LEAP ", was.origin, driver.pose.origin, driver.me)
 			if state.stuck > rescued:
 				rescued = state.stuck
 				driver.rescue()
+		check(through == 0, said + "through a house by itself")
 		if state.there == before: print(driver.pose.origin, " ", goal, " ", driver.me)
 		check(state.there > before, said + "self-driving did not arrive in 4 minutes")
 		if state.there > before: check(driver.pose.origin.distance_to(Vector3(goal.x, 0, goal.z)) < 6.0, said + "arrived %.1f m away" % driver.pose.origin.distance_to(Vector3(goal.x, 0, goal.z)))

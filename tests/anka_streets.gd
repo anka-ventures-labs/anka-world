@@ -36,8 +36,21 @@ func run(work: String) -> void:
 		crowded(town, name)
 		town.queue_free()
 		await process_frame
+	enclosed(work)
+	forked()
 	if failed == 0: print("ANKA STREETS OK")
 	quit(mini(failed, 1))
+
+
+# A yard in which one can walk 90 metres is still a yard.
+func enclosed(work: String) -> void:
+	var town := Town.new()
+	town.open(work.path_join("town_yard"))
+	var middle := Vector3(52, 0, -52)
+	check(town.footing.kind(middle.x, middle.z) in [1, 2], "the middle of the yard is open ground")
+	var spot := town.footing.standing(middle)
+	check(spot.is_finite() and (spot.x < 10 or spot.x > 95 or spot.z > -20 or spot.z < -82), "and nobody starts in it: %s" % spot)
+	town.free()
 
 
 func loading(town: Town) -> void:
@@ -204,11 +217,53 @@ func crowded(town: Town, name: String) -> void:
 	check(last[0] == last[1], name + ": the same traffic again")
 
 
+# Behind a junction the road forks at once. One way is 3 m long and shut, so whoever waits there still stands in front of the fork.
+func forked() -> void:
+	var lanes := []
+	var lane := func(from: Vector2, to: Vector2, next: Array, more := {}): lanes.append({"id": lanes.size(), "width": 3.0, "speed": 8.0, "road": lanes.size(), "name": "", "kind": "residential", "rank": 3, "who": ["car"],
+		"next": next, "clear": 9.0, "swept": 9.0, "enter": false, "leave": next.is_empty(), "points": [from.x, 0, from.y, to.x, 0, to.y]}.merged(more, true))
+	lane.call(Vector2(-60, 0), Vector2(-8, 0), [1])
+	lane.call(Vector2(-8, 0), Vector2(0, 0), [2], {"junction": 0, "turn": "straight", "from": 0, "phase": -1, "cross": [8]})
+	lane.call(Vector2(0, 0), Vector2(13, 0), [3, 5])
+	lane.call(Vector2(13, 0), Vector2(14, 0.3), [4], {"junction": 1, "turn": "right", "from": 2, "phase": -1, "cross": []})
+	lane.call(Vector2(14, 0.3), Vector2(17, 1.2), [9])
+	lane.call(Vector2(13, 0), Vector2(14, -0.3), [6], {"junction": 1, "turn": "left", "from": 2, "phase": -1, "cross": []})
+	lane.call(Vector2(14, -0.3), Vector2(90, -30), [])
+	lane.call(Vector2(-4, 40), Vector2(-4, 4), [8])
+	lane.call(Vector2(-4, 4), Vector2(-4, -4), [11], {"junction": 0, "turn": "straight", "from": 7, "phase": -1, "cross": [1]})
+	lane.call(Vector2(17, 1.2), Vector2(25, 3), [10], {"junction": 2, "turn": "straight", "from": 4, "phase": 9, "cross": []})
+	lane.call(Vector2(25, 3), Vector2(60, 10), [])
+	lane.call(Vector2(-4, -4), Vector2(-4, -60), [])
+	var net := Network.new()
+	net.setup({"side": "right", "lanes": lanes})
+	var traffic := Traffic.new()
+	traffic.setup(net, 1)
+	traffic.unseen = func(_at): return false
+	traffic.add({}, 0, 48.0, PackedInt32Array([0, 1, 2, 3, 4, 9, 10]))
+	for i in 60 * 10: traffic.step(1 / 60.0)
+	for s in [45.0, 35.0, 25.0]: traffic.add({}, 0, s, PackedInt32Array([0, 1, 2, 5, 6]))
+	for i in 60 * 20: traffic.step(1 / 60.0)
+	check(traffic.vehicles.filter(func(v): return v.lane == 0).size() == 2, "one more has room in front of the fork, and two wait before the junction")
+	var across := traffic.add({}, 7, 10.0, PackedInt32Array([7, 8, 11]))
+	for i in 60 * 20: traffic.step(1 / 60.0)
+	check(across.lane == 11 or across.away, "nobody stands on the crossing, so the others get across")
+
+
 func manners(town: Town) -> void:
 	var net := town.network()
 	var long := range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Long Road" and net.length(id) > 60.0)[0] as int
 	var traffic := Traffic.new()
 	traffic.setup(net, 2)
+	for id in traffic.net.lanes.size():
+		if not traffic.fits(id, Traffic.kind({})): check(traffic.add({}, id, 1.0).is_empty(), "no car where none fits")
+	# Somebody who waits in the middle of the town stays there while anybody can see it.
+	var before := traffic.unseen
+	traffic.unseen = func(_at): return false
+	var waits := traffic.add({}, long, 6.0)
+	for i in 10 * 120: traffic.step(0.1, [{"at": traffic.net.point(long, 20.0), "radius": 0.4}])
+	check(not waits.away and waits.s < 20.0, "it waits, and does not vanish")
+	traffic.remove(waits)
+	traffic.unseen = before
 	var car := traffic.add({}, long, 5.0)
 	check(traffic.add({}, long, 6.0).is_empty(), "no car on top of another")
 	var person := {"at": net.point(long, 50.0), "radius": 0.4}

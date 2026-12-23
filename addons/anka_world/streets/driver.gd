@@ -40,6 +40,9 @@ var _hit := {}
 var _rubs := false
 var _anchor := Vector3.INF
 var _still := 0.0
+var _waits := 0.0
+# How often it had to be rescued on its way to one goal.
+var _rescues := 0
 var _told := false
 var _drawn := Transform3D()
 var _fresh := true
@@ -47,6 +50,8 @@ var _fresh := true
 
 ## `sheet` is for drive.gd, `size` for the traffic: length, width, axles.
 func setup(on, among: Traffic, sheet := {}, size := {}) -> void:
+	release()
+	if traffic and traffic.lost.is_connected(_lost): traffic.lost.disconnect(_lost)
 	ground = on
 	traffic = among
 	traffic.ground = on
@@ -68,8 +73,13 @@ func speed() -> float:
 	return drive.speed
 
 
+## What its indicators say while it drives itself: -1 left, 1 right.
+func blink() -> int:
+	return me.blink if driving_itself() else 0
+
+
 func driving_itself() -> bool:
-	return not me.is_empty()
+	return not me.is_empty() and not me.has("gone")
 
 
 ## Self-driving to the lane nearest to a point. False if no lane leads there.
@@ -84,6 +94,7 @@ func go(to: Vector3) -> bool:
 		release()
 		return false
 	_calm()
+	_rescues = 0
 	return true
 
 
@@ -98,9 +109,10 @@ func _end(to: Vector3) -> Dictionary:
 			best = away
 			lane = id
 	if lane < 0: return {}
-	# Short of the end of the lane by as much as anybody keeps there, or it would wait for ever a few metres away.
-	var last := maxf(traffic.net.length(lane) - _half.y - kind.gap - 0.4, _half.y)
-	return {"lane": lane, "s": clampf(traffic.net.project(lane, to).s, _half.y, last)}
+	# Nobody stops with the nose over the end of a lane.
+	var long: float = traffic.net.length(lane)
+	var last: float = long - _half.y - kind.gap - 0.4
+	return {"lane": lane, "s": clampf(traffic.net.project(lane, to).s, minf(_half.y, last), last) if last > 0.0 else long * 0.5}
 
 
 func release() -> void:
@@ -108,13 +120,20 @@ func release() -> void:
 	me = {}
 
 
+func _on_ground() -> Transform3D:
+	var at := pose
+	if ground.has_method("base"): at.origin.y = ground.base(at.origin.x, at.origin.z)
+	return at
+
+
 ## What the traffic must know of it.
 func seen() -> Array:
-	return [] if me else [{"pose": pose, "half": _half, "velocity": Drive.forward(drive.heading) * drive.speed}]
+	return [] if driving_itself() else [{"pose": _on_ground(), "half": _half, "velocity": Drive.forward(drive.heading) * drive.speed}]
 
 
 func step(dt: float, pedal := 0.0, wheel := 0.0, hand := false, wet := 0.0) -> void:
 	if dt <= 0.0: return
+	if me and me.has("gone"): me = {}
 	if me:
 		if pedal == 0.0 and wheel == 0.0 and not hand:
 			_ride_along(dt)
@@ -140,7 +159,9 @@ func _ride_along(dt: float) -> void:
 	var went := (pose.origin - was.origin).length()
 	if went > 0.001: wheel_angle = lerpf(wheel_angle, atan(clampf(turned / went, -0.25, 0.25) * drive.car.axle) * (1.0 if went * me.v >= 0.0 else -1.0), 1.0 - exp(-10.0 * dt))
 	if me.loose: return
-	if me.lane == me.to and me.v < 0.05 and me.to_s - me.s < 2.5:
+	# Somebody may be standing where it wanted to stop.
+	_waits = _waits + dt if me.lane == me.to and me.v < 0.05 else 0.0
+	if _waits > 0.0 and me.to_s - me.s < (2.5 if _waits < 6.0 else 8.0):
 		release()
 		drive.stop()
 		arrived.emit()
@@ -222,11 +243,14 @@ func _lost(v: Dictionary) -> void:
 ## Onto the nearest free place in a lane that goes its way. Do it while nobody sees, for others may have to vanish. With `to` onto one that
 ## leads there, and off: for when go() said that no lane near it does.
 func rescue(to := Vector3.INF) -> void:
-	if to == Vector3.INF and me: to = goal
+	if to == Vector3.INF and driving_itself(): to = goal
+	var tries := _rescues + 1
 	release()
 	var net := traffic.net
 	var at := pose.origin
-	if ground.has_method("base"): at.y = ground.base(at.x, at.z)
+	# Twice it may try again from where it stands. After that it is set down where it wanted to go, or it could go on for ever.
+	if to != Vector3.INF and tries > 2: at = to
+	elif ground.has_method("base"): at.y = ground.base(at.x, at.z)
 	var asks := {"kind": kind}
 	if to != Vector3.INF:
 		var end := _end(to)
@@ -249,7 +273,9 @@ func rescue(to := Vector3.INF) -> void:
 			if pass_ < 2 and others: continue
 			for v in others: traffic.send_off(v)
 			place(there.origin, there.basis.get_euler().y)
-			if to != Vector3.INF: go(to)
+			if to != Vector3.INF:
+				go(to)
+				_rescues = tries
 			return
 
 

@@ -1,0 +1,202 @@
+{
+ "version": 1,
+ "id": "vw_t1",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  4.223,
+  1.72,
+  1.94
+ ],
+ "ends": [
+  2.168,
+  2.056
+ ],
+ "parts": {
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.6609,
+    0.316,
+    -1.2
+   ],
+   "radius": 0.316
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.6609,
+    0.316,
+    -1.2
+   ],
+   "radius": 0.316
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.6609,
+    0.316,
+    1.2
+   ],
+   "radius": 0.316
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.6609,
+    0.316,
+    1.2
+   ],
+   "radius": 0.316
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#2f8f96",
+   "metal": 0.0,
+   "flake": 0.0,
+   "rough": 0.45
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#d4d6d8",
+   "rough": 0.1,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "whitewall": {
+   "kind": "trim",
+   "pigment": "#d9d6cc",
+   "rough": 0.7,
+   "metal": 0.0
+  },
+  "paint-top": {
+   "kind": "paint",
+   "pigment": "#ebe7db",
+   "metal": 0.0,
+   "flake": 0.0,
+   "rough": 0.45
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.42,
+    -2.139
+   ],
+   "size": [
+    0.305,
+    0.152
+   ],
+   "tilt": 0.091,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.78,
+    1.942
+   ],
+   "size": [
+    0.305,
+    0.152
+   ],
+   "tilt": -0.007,
+   "front": false
+  }
+ ],
+ "lights": {
+  "own_turns": [
+   "f"
+  ],
+  "day": false,
+  "beam": {
+   "at": [
+    0,
+    0.728,
+    -2.188
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.726,
+    1.008,
+    -2.046
+   ],
+   "rear": [
+    0.562,
+    0.666,
+    2.046
+   ]
+  }
+ },
+ "paints": [
+  "#2f8f96",
+  "#a8352a",
+  "#6f8f7a",
+  "#4d6f94"
+ ],
+ "share": 0.12,
+ "credit": "\"VW Van\" by jesseroberts, sketchfab.com/3d-models/vw-van-718f8f0185bb4ce1b34242796b19418c, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed"
+}

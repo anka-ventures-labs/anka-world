@@ -12,6 +12,7 @@ Copy the complete `addons/anka_world` tree from one reviewed Git commit into a g
 
 - `vehicles/chassis.gd` integrates sprung pitch, roll, heave and eye offsets. Supply seconds, signed metres per second, yaw in radians and centre-of-mass lever in metres. Vehicle forward is −Z. The caller owns tyres, contact and body position. Derived from the studio's Wanderlust chassis at fbd168e.
 - `vehicles/drive.gd` is how a car answers pedal, wheel and handbrake. It proposes a pose on flat ground, -Z forward, and `streets/driver.gd` takes it through a town.
+- `vehicles/car.gd` opens a whole car from its folder and `streets/fleet.gd` draws traffic with such cars. See [vehicles](addons/anka_world/vehicles/README.md) and, for rain and wet ground, [weather](addons/anka_world/weather/README.md).
 - `vehicles/bodywork.gd` dresses a car model from a data sheet, `cabin.gd` its interior, `windscreen.gd` its rain and blades, `surroundings.gd` its reflections. `tools/vehicles/` builds such models from photographs and published sizes, see its README.
 - `vehicles/contact.gd` and `vehicles/way_back.gd` decide what happens when a driven car touches something and how a stranded one gets back to its lane. Metres, seconds, yaw in radians, −Z forward, flat ground. The caller says which poses are clear.
 - `lab/frame.gd` records camera pose, image size, display luma percentiles and clipping. Use the same camera, scale, exposure and time when comparing versions. Display codes cannot establish physical illumination or visual quality.

@@ -14,6 +14,8 @@ uniform vec2 axis;
 uniform float travel;
 // Below this line, a + b z, the pane is inside the door.
 uniform vec2 belt = vec2(-10., 0.);
+// As in paint.gdshader. The far windows of an empty car would be drawn over the near one from inside.
+uniform bool lined;
 varying vec3 at;
 
 void vertex() {
@@ -26,7 +28,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (at.y < belt.x + belt.y * at.z) discard;
+	if (at.y < belt.x + belt.y * at.z || (lined && !FRONT_FACING)) discard;
 	vec3 water = beads(at, wet);
 	vec3 n = normalize(NORMAL);
 	bool within = !FRONT_FACING;

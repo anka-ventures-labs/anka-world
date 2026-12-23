@@ -41,7 +41,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Never trap the player.** When a thing moves in an update, an older save can stand inside it. On load, step to the nearest open place.
 - **Two polite cars wait for ever.** A departure that waits for a gap needs a plan for the car that is already beside it.
 - **Nobody enters a junction without room behind it.** With one car standing in the middle, a town locks within two minutes. Plan as far as the next place to stand, and
-  count everybody who was let in before, from every side.
+  count everybody who was let in before, from every side. Count those too whose front has gone on and whose tail has not: one car on a side branch of 3 m closed a ring
+  round a whole block.
 - **Give a recovery a run-up.** A reset beside the goal counted as an arrival on the wrong side of the road.
 
 ## Sound
@@ -79,9 +80,33 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Check a thing against the world, not against itself.** All house walls faced inwards, and pictures still looked like a town. A test compared their winding with their
   own normals, which were wrong as well. The one that holds asks whether there is a house behind the wall and a street in front.
 - **Run a crowd for half an hour, with nobody allowed to vanish.** Traffic that passed for 150 seconds locked a whole town after eleven minutes.
-- **A tool that empties its output folder will one day get the wrong one.** Remove only what the tool itself has made.
+- **A fault can hide another one.** Cars that vanished in plain sight kept a town flowing. Once they stayed, it locked. After a repair, run the long checks again.
+- **Set it once and look again.** Each trial drew the light every frame, as games do. A place with a fixed hour set it once, and its shade was black: the sky had been
+  read before its table was drawn.
+- **Switch things off one by one.** Brown walls in the rain were blamed on the land's colour for a day. Grey cards in an empty world, and taking away one light after another, found a
+  fixed fill of sunlight that stayed when the sun went.
+- **Read what is left behind at exit.** Each car in traffic left two lamps in memory that it never used. Only the list of leaked objects showed it.
+- **A tool that empties its output folder will one day get the wrong one.** Remove only what the tool itself has made, and know that from a mark in
+  the file. Going by the name alone still deleted somebody else's `town.json`.
+- **A path may be clear and the car on it not.** A line went round every house, and the body of the car cut the corner through one. Sweep the
+  body, not its middle.
+- **Test the ends.** Trips to a point 10 m into a street always arrived. Trips to the end of one never did, and called for rescue again and again.
 - **Build the second town mirrored.** The same quarter turned, on a slope and with traffic on the left finds what one tidy grid hides.
+- **Read what is drawn, not what should be.** A test of steering worked out the right angle by itself and compared it with itself. It passed with the steering taken out.
+- **Take each optional thing away.** "Leave out what a car lacks" stood in the manual before anybody had left something out. A reviewer did, and four cuts broke the car.
+- **Showing one line of a log hides the rest.** Two tests printed errors into a file of which only the line with PASS was shown. Look for errors in all of it.
+- **What cannot be read must not be written over.** A save lost one entry, the game stopped halfway through reading it, and twelve seconds later saved over the rest. Fill in what
+  is missing, keep what is not understood, and put away what is damaged.
+- **An exception for walking off made a question about standing blind.** Whoever is too near a wall may step away from it, so a test of one point, which goes nowhere, always
+  passed. People got out of the car into walls and into other cars.
+- **Ask again after the wait.** Between the key and the dark screen the driver had got out, and the car was set down on them.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
+
+- **What fills a gap must not show.** The dark block that stands in for a missing cabin came 4 cm through the doors of one car of five, which looked like a car with black doors.
+- **Paint shows a dent of a third of a millimetre.** Thinning at 0.8 mm was invisible on every other surface.
+- **Look at a thing from every distance that it is seen from.** At three metres the paint of a car was perfect. At eight its lighter copy let scraps of the inner panel through as black specks.
+- **Glass in one mesh is drawn in the order of its triangles.** From outside, the far windows of an empty car were drawn over the near ones and looked like shards. They are left out.
+- **Large triangles smear.** Shade is stored at corners. A door of two triangles spreads the dark of its gap over the whole panel, and a pane whose corners are hidden counts as hidden.
 
 ## Sources
 
@@ -95,4 +120,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.
 - **Cut the map at the box.** It hands out whole streets, and one ran for kilometres past the edge.
 - **Terms decide first.** The most detailed free cars forbade passing them on, or were another model year.
+- **A free licence can be a mistake.** A model may be offered as open by somebody who does not own it. Parts named after another car or a game, or an interior of another make, leave open where it came from. Take one whose origin is clear.
+  Leave it, however good it looks.
+- **Published sizes find the maker's slips.** Of five shared car models none had the right height and width at once. One was too low by a tenth.
 - **A car, and most things, can be built from pictures and published sizes.** Cameras first, then lines, then surfaces. See `tools/vehicles/README.md`.

@@ -3,21 +3,15 @@
 A car to drive, sit in and stand beside. 4.812 m long, 2.146 m wide over the mirrors, 1.614 m high.
 
 ```gdscript
-const Bodywork := preload("res://addons/anka_world/vehicles/bodywork.gd")
-const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
-const AT := "res://assets/cars/model_y/"
+const Car := preload("res://addons/anka_world/vehicles/car.gd")
 
-var car := Bodywork.new()
-car.scan_folder = AT + "scans"
-var sheet = JSON.parse_string(FileAccess.get_file_as_string(AT + "sheet.json"))
-var body := Bodywork.read(AT + "body.glb.bin")      # X right, Y up, forward -Z, on the ground between the axles
-car.setup(body, sheet)
-var inside := Bodywork.read(AT + "cabin.glb.bin")
-car.setup(inside, sheet)
-Cabin.seat(car, sheet.cabin.seats)
-var cabin := Cabin.new()
-cabin.setup(car, sheet.cabin)                        # then cabin.daylight(...) whenever the light changes
+var car := Car.new()
+add_child(car)
+car.open("res://assets/cars/model_y", {"inside": true, "pigment": "#20304a"})      # without `inside` a car to look at, or for traffic
 ```
+
+`car.move` rolls, steers and springs it, `car.show_at` works its lamps, mirrors, wipers and wet glass, and `car.view()` is the driver's eye: see
+`addons/anka_world/vehicles/README.md`.
 
 The files end in `.bin` so that Godot leaves them alone. Add `assets/*.bin` to the export preset's `include_filter`.
 

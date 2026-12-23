@@ -259,3 +259,57 @@ quarter of 5,839 buildings in 2,080 sections took more than nine minutes without
 ## Looking through the photograph · 23 December 2026
 
 `tools/vehicles/look.py` draws a car from ten sides and through the solved camera of each photograph, beside and over it. It takes about a minute on a software renderer.
+Review corrections. Two independent reviews found 27 faults, which the entry above already takes into account. The last ones: the builder now knows its own towns by a
+mark in `town.json`, a car stays out of corners where its body would cut through a house, self-driving reaches the end of every lane and cannot ask for rescue for ever,
+traffic sees the player's car at any height above the sea, nobody who waits in view vanishes, a walk never starts in a closed yard of any size, houses with a missing corner
+are left out and named, and several lanes with the same arrow all turn. Each has a test that failed before.
+The author's long runs after that showed two more, which nobody else has checked: a car on a short side branch whose tail still filled the lane behind it was not counted,
+which closed a ring round a block in Amsterdam, and two turns from one lane that part and cross again inside a wide junction did not know of each other.
+
+## Whole cars, rain and drawn traffic · 23 December 2026
+
+A new place gets a car, traffic and rain from these without writing any. All come from Wanderlust, freed from its coast and tested with a second, made-up car.
+
+- `vehicles/car.gd` opens a car folder as one node: wheels that roll and steer round one point, springs, doors, windows, lamps, and for the player's own the cabin, mirrors, screen, wipers and wet
+  glass. `lights.gd`, `mirrors.gd`, `wipers.gd` and `glass_rain.gd` read what they need from the sheet, which gains `size`, `lights`, `cabin.eye` and `cabin.rain`.
+- `streets/fleet.gd` draws traffic with such cars. Their wheels and springs go with the steps of the traffic, so they move alike at any frame rate. `driver.gd` gains `blink()`.
+- `weather/rain.gd`, `wet.gd` and `wet.gdshaderinc`: falling rain, wet surfaces made from any standard material, puddles.
+- `lighting`: a covered sky without a picture is the CIE standard overcast sky. It was black. Light that is set only once is drawn with its own sky table: shade was nearly black before. The fixed warm fill of
+  `bounce_day` now dims and turns grey under cloud. Clear skies look as before. **A game that shows rain will look cooler and a little darker in the shade: compare its rain views when it takes this.**
+- `tests/run.sh` runs four parts beside each other, in 1 minute 20 instead of 7 on an M2. `tests/run.sh streets` runs one. Nothing was taken out. An `ERROR:` in
+  any part now fails the run, whoever prints it, and a run that is stopped takes all its processes with it. A car can be opened
+  again as another one, and wet copies take up pictures that are still being made.
+
+## What every game needs · 23 December 2026
+
+The starter is a whole small game now, so that a new place writes none of this again. All of it comes from Wanderlust, freed from its trip.
+
+- `interface/`: `keys.gd` (one list for keys, hints and guide), `keep.gd` (saves), `photo.gd`, `dial.gd` (time and rain), `curtain.gd`. `lighting/clock.gd`. `audio/radio.gd`, `car_sound.gd`, `air_sound.gd`.
+- `streets/ride.gd` puts car, driver, traffic and their drawing together: a car parked at the kerb, somebody who gets in and out, the seat and the view from behind, self-driving, rescue, saving.
+  `streets/dash.gd` draws the car's screen with a map of the streets around.
+- `streets/footing.gd` has `bodies`: cars that nobody walks through. The light rig no longer warns when the sun stands straight overhead, as it does in the tropics.
+- `starter/`: `main.gd`, `hud.gd` and `ears.gd` use them. Places that exist already keep their own files and can take over what they want.
+- `vehicles/glass_rain.gd` `follow(speed)`: for a game that steps its own wipers, so that a save or a pause holds them.
+- After review: a save that is damaged, from a newer version, not readable or not movable is never lost, and one that lacks something is filled up from what the game would save
+  now. A car whose files are gone stays in the save. Nobody gets out into a wall, a post or another car (`footing.gd` `room`), and no car is set down on somebody or in the traffic.
+  Nothing is saved over a save that this game did not get to read, and no traffic drives into town where a car is parked.
+  Cars without doors or screen, held keys with Shift, and radio pieces that ended while they faded work too.
+
+## Real cars in the traffic · 23 December 2026
+
+The other cars on the road were copies of the player's, or shapes made by hand. Now they are five real models by people who share their work.
+
+- `tools/vehicles/adopt.py` turns an openly licensed car model into a car folder: true size, wheels that roll and steer, lamps by side, dark cabin, hidden parts gone, shade baked. A car is a
+  recipe in `recipes/cars`, without code. It refuses another file, a licence that forbids changes or sale, a part without a rule and a wrong size.
+- `assets/cars/`: `volvo_s90`, `porsche_930`, `defender_110`, `vw_t1`, `wrangler_jk`. All CC BY 4.0. **A game that carries one must show its credit:** `fleet.credits()`, which the starter shows
+  beside its guide.
+- `streets/fleet.gd`: `beside()` puts every car that lies beside the player's into the traffic, and `ride.gd` uses it. `dress()` and `show_rows()` draw cars that a game moves by its own rules.
+- `vehicles/lights.gd`: `own_turns` for indicators that are lamps of their own, `day` for cars from before daytime lamps. Cars without a cabin are dark inside (`lined`), and
+  their far windows no longer show through the near ones, which also clears the glass of a Model Y in traffic.
+- `tools/vehicles/plates.py` draws a country's number plates, and every car in the traffic wears another one. `adopt.py` lays a plate flat against a car that has no place for one.
+- Existing places see no change until they add a car.
+- `sheet.json` has `ends`: how far the car reaches ahead of the middle of its axles and behind it. The traffic keeps the same room on both sides of a point, so `fleet.gd` now sets the middle
+  of the body there. Before, a Defender stood 31 cm too far back in its room. `show_rows` takes that point too.
+- After review: a car that a saved game put elsewhere reckoned its speed from the jump, −2,216 m/s in one case, and bowed and lit its brake lamps. `car.put(speed)` sets it down
+  at rest on its springs, and `fleet.settle()` does so for all: a game that puts its traffic back from a save calls it. Two cars could wear one number if their ids were words. A credit names the address of the licence too, and stands above the starter's hints. The credits travel
+  inside the app: **add `*CREDITS.md` to the `include_filter` of a place that exists already.** `package_mac.py` says so. `adopt.py` checks a file before it reads it, and says what is wrong with it.

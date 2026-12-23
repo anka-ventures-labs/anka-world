@@ -30,7 +30,8 @@ def left_out(project, preset):
     for path in sorted(project.rglob("*")):
         name = path.relative_to(project).as_posix()
         if not path.is_file() or name.startswith((".godot/", "tests/")): continue
-        if path.suffix in OWN | QUIET or path.name in QUIET or path.name == "LICENSE": continue
+        # Licences ask that the credits come along.
+        if path.suffix in OWN | QUIET and path.name != "CREDITS.md" or path.name in QUIET or path.name == "LICENSE": continue
         if path.with_name(path.name + ".import").exists(): continue
         # Godot's star also crosses folders.
         if not any(fnmatch(name, f) for f in filters): lost.append(name)

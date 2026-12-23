@@ -6,6 +6,8 @@ uniform float metal : hint_range(0, 1);
 uniform float rough : hint_range(0, 1) = .6;
 // The leather-like stipple of a textured moulding, about 1 mm across.
 uniform float stipple : hint_range(0, 1);
+// As in paint.gdshader.
+uniform bool lined;
 varying vec3 at;
 
 float height(vec2 p) {
@@ -34,4 +36,8 @@ void fragment() {
 	SPECULAR = .5 * open;
 	AO = open;
 	AO_LIGHT_AFFECT = .35;
+	if (lined && !FRONT_FACING) {
+		ALBEDO = vec3(.004);
+		METALLIC = SPECULAR = 0.;
+	}
 }

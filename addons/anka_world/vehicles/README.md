@@ -1,33 +1,62 @@
 # vehicles
 
-Cars as `tools/vehicles` makes them: how they look, move, touch and light up. The head of every file says how to call it.
+Cars as whole things: drawn, lit, sprung, rained on, driven and knocked about. Metres, X right, Y up, -Z forward, seconds, yaw in radians. A car is a folder with
+`body.glb.bin`, `sheet.json` and, for whoever may sit in it, `cabin.glb.bin` and `scans/`. `assets/cars/model_y` is one. `tools/vehicles/` builds others, from
+photographs or from somebody's openly licensed model.
+
+Want traffic, a driver and somebody who gets in as well? Then begin with `../streets/ride.gd`, which uses all this.
+
+```gdscript
+const Car := preload("res://addons/anka_world/vehicles/car.gd")
+
+var car := Car.new()
+
+func _ready():
+	add_child(car)
+	car.open("res://assets/cars/model_y", {"inside": true, "pigment": "#20304a", "plate": picture})   # the player's own
+	# {"kerb": -1} as well where people drive on the left: the low beam then rises to that side.
+	parked.open("res://assets/cars/model_y", {"throws": false})                                        # one to look at
+
+func _physics_process(dt):
+	car.transform = driver.stand(dt)                       # streets/driver.gd, or whatever moves it
+	car.move(dt, driver.speed(), driver.wheel_angle, rain) # wheels, springs, wipers
+
+func _process(dt):
+	car.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "turn": driver.blink(), "inside": seated, "cut": jumped})
+	car.light(rig)                                         # daylight in the cabin
+	if seated: camera.global_transform = car.global_transform * car.view(yaw, pitch)
+```
+
+`car.doors["door-fl"] = 0.6` opens a door, `car.windows["pane-l"] = 0.5` a window, `car.wiper_mode` is one of `wipers.gd`'s MODES. Draw what the screen shows into
+`car.screen`. A second car of the same folder copies the first, so it opens at once. Without `inside` its glass is dark, as nobody sits behind it.
+`open` again makes another car of it.
 
 | File | Is |
 | --- | --- |
-| `motorcar.gd` | One whole car from its folder: body, cabin, wheels that roll and steer, springs, lamps, headlights, doors and the driver's eye |
-| `fleet.gd` | A street full of them. The nearest are whole cars, all others of one model are one draw with paint and lamps of their own |
-| `instrument.gd` | The screen in the dashboard: speed, gear, the lanes around, and the picture behind while reversing |
-| `mirrors.gd` | Three mirrors, drawn in turn, only those in sight |
-| `plates.gd` | Number plates for a whole street in one draw, with invented numbers in the pattern of the place |
-| `drive.gd` | How a car answers pedal, wheel and handbrake |
-| `chassis.gd` | The sprung body over planted wheels |
-| `contact.gd`, `way_back.gd` | What happens when two touch, and the way back into the lane |
-| `bodywork.gd`, `cabin.gd` | Finishes of a model, and the light inside |
-| `surroundings.gd`, `lens.gd`, `windscreen.gd` | What paint mirrors, indicators cut from a lens, rain and wipers |
+| `car.gd` | All of the below for one folder |
+| `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
+| `bodywork.gd`, `paint`, `trim`, `glazing`, `lamp` | Finishes by name, from the sheet |
+| `cabin.gd`, `upholstery` | The light that comes in through the glass, seats, steering wheel, screen |
+| `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
+| `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
+| `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
+| `chassis.gd`, `surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
+| `drive.gd`, `contact.gd`, `way_back.gd` | How it moves, what a knock does, how it gets back to a lane |
 
-```gdscript
-var car := Motorcar.new()
-add_child(car)
-car.open("res://assets/cars/model_y")
-car.mirror_street()                                  # for the player's car only
-fleet.add("van", "res://assets/cars/van")            # needs sheet.json, far.glb.bin and body.glb.bin
-fleet.show_vehicles(dt, camera.position, vehicles)
-```
+## What the sheet holds
 
-- `far.glb.bin` is a light copy of about 6,000 triangles: `python3 -m tools.vehicles.far assets/cars/van`. Without it the whole body is used for the distance as well, which is slow.
-- A sheet may give `paints` ({name: {pigment, metal, flake}}), `cabin.eye`, `plates` ([{center, tilt, front}]) and, for two wheels, `rider.hip`. Lamps are
-  finishes named `drl`, `beam`, `tail`, `brake`, `reverse` and `turn-l`, `turn-r` or `turn-fl`, `turn-fr`, `turn-rl`, `turn-rr`.
-- Lamps of others glow and light nothing. Only the player's car throws a beam.
-- Call `Motorcar.forget()` when the place closes: files that were read are kept for the next car of that model.
+`parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `ends` (how far it reaches ahead of the origin and behind; without it half of `size` each), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
+`glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `paints` and `share` for traffic, `credit` that
+a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
+A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A car made for the other side has an `arc` that starts on the left and a
+stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
 
-`tests/anka_vehicle.gd`, `tests/anka_contact.gd` and `tests/anka_street_life.gd` use made-up vans.
+## Costs
+
+On an M2 at 1280 x 720, 24 Model Y in a street of Naples take 5.8 ms of a frame, with their shadows. Further ones use lighter copies by themselves. The first car takes 0.4 to 0.7 s to
+read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
+
+## Not here
+
+Drivers in the other cars, a filled boot, tyre smoke, damage, a rear camera. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
+The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.
