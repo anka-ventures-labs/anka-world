@@ -1,7 +1,7 @@
 """Second labelling pass, once the body is known: sleeves by nearest body part, waistband by colour."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; from seg import *; from scipy.spatial import cKDTree
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); v,f,t,g=load(KEY,mk['stem']); l=np.load(ROOT+KEY+'/labels.npy').copy()
+KEY=sys.argv[1]; mk=settings(KEY); v,f,t,g=load(KEY,mk['stem']); l=np.load(ROOT+KEY+'/labels.npy').copy()
 w=np.load(ROOT+KEY+'/wrap.npz',allow_pickle=True); X,part=w['X'],w['part']; near=part[cKDTree(X).query(v,workers=-1)[1]]
 c=vcolor(KEY,v,f,t,g); A=adj(f,len(v)); lum=(c@[.3,.59,.11]).astype(np.float32); D=np.asarray(A.sum(1)).ravel()+1e-9
 sat=(c.max(1)-c.min(1)).astype(np.float32)

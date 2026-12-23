@@ -1,7 +1,7 @@
 """Move the fitted head, neck and chest onto the captured skin with a smooth offset."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; import igl,scipy.sparse as sp,scipy.sparse.linalg as sl; from seg import adj,vote
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); v,f,_,_=load(KEY,mk['stem']); lab=np.load(ROOT+KEY+'/labels.npy')
+KEY=sys.argv[1]; mk=settings(KEY); v,f,_,_=load(KEY,mk['stem']); lab=np.load(ROOT+KEY+'/labels.npy')
 b=dict(np.load(ROOT+KEY+'/body3.npz',allow_pickle=True)); P,F,part=b['P'].astype(float),b['F'],b['part']; n0=normals(P,F)
 L=np.load(ROOT+KEY+'/mhr_landmarks.npz'); q=np.load(ROOT+KEY+'/marks.npz')['scan'][L['index']]; ok=~np.isnan(q[:,0]); tri,bary,q,idx=L['tri'][ok],L['bary'][ok],q[ok],L['index'][ok]
 EYES=[33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7,263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249]; LIPS=[61,146,91,181,84,17,314,405,321,375,291,185,40,39,37,0,267,269,270,409,78,95,88,178,87,14,317,402,318,324,308,191,80,81,82,13,312,311,310,415]
@@ -23,7 +23,7 @@ fg=f[good[f].all(1)]; used=np.unique(fg); re=-np.ones(len(v),int); re[used]=np.a
 N=len(P); M=adj(F,N).astype(float); lap=sp.diags(np.asarray(M.sum(1)).ravel())-M; lap=sp.diags(1/np.asarray(M.sum(1)).ravel())@lap; Q=lap.T@lap
 move=np.isin(part,['head','neck'])|((part=='trunk')&(P[:,1]>mk['chest']))|((part=='arm')&(P[:,1]>mk['chest']+.12))
 base=np.load('mhr/assets/lod1.npz')['base_shape']/100.; front=base[:,2]>base[part=='head'][:,2].max()-.083; may=move&((part!='head')|front)
-E=np.load('lab/mhr_eyes.npz'); lr=[];lt=[]
+E=np.load('data/mhr_eyes.npz'); lr=[];lt=[]
 def arc(p,k): s_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))]; return np.stack([np.interp(k*s_[-1],s_,p[:,i]) for i in range(3)],1)
 for name,ids in (('r',EYES[:16]),('l',EYES[16:])):
     lp=E['loop_'+name]; r=ring(ids); B0=base[lp]

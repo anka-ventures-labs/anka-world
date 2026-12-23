@@ -1,7 +1,7 @@
 """Head and hand textures from the scan: hair taken off the skin, covered parts filled from the other side."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from bake import *; from seg import adj; import scipy.sparse as sp
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); S=Source(KEY,mk); W=dict(np.load(ROOT+KEY+'/wrap.npz',allow_pickle=True)); X,F,part=W['X'],W['F'],W['part']; N=normals(X,F)
+KEY=sys.argv[1]; mk=settings(KEY); S=Source(KEY,mk); W=dict(np.load(ROOT+KEY+'/wrap.npz',allow_pickle=True)); X,F,part=W['X'],W['F'],W['part']; N=normals(X,F)
 q=np.load('mhr/assets/lod1.npz'); base=q['base_shape']/100.; uv,uf=q['texcoords'].astype(float),q['texcoord_faces']; fine=np.load(ROOT+KEY+'/fine.npz')['scan']
 # where the scan shows clean skin, 0..1, per scan vertex: away from hair, cloth and the eyeballs
 A=adj(S.f,len(S.v)); D=np.asarray(A.sum(1)).ravel()+1e-9; ok=(S.lab==0).astype(np.float32)

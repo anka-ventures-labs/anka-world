@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; import cv2,scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components as cc
 SKIN,HAIR,TOP,LEGS,SHOE,JUNK=range(6); NAMES='skin hair top legs shoe junk'.split()

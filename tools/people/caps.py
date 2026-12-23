@@ -1,7 +1,7 @@
 """Template facts, found once: eye cap faces and lid loops of the MHR mesh."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; from collections import defaultdict,Counter
-d=np.load('mhr/assets/lod1.npz'); P,F=d['base_shape']/100.,d['faces']; L=np.load(ROOT+KEY+'/mhr_landmarks.npz'); B=(P[L['tri']]*L['bary'][...,None]).sum(1); ix=list(L['index'])
+d=np.load('mhr/assets/lod1.npz'); P,F=d['base_shape']/100.,d['faces']; KEY=sys.argv[2]; L=np.load(ROOT+KEY+'/mhr_landmarks.npz'); B=(P[L['tri']]*L['bary'][...,None]).sum(1); ix=list(L['index'])
 fn=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); fn/=np.linalg.norm(fn,axis=1,keepdims=True); E=defaultdict(list)
 for i,t in enumerate(F):
     for a,b in((0,1),(1,2),(2,0)): E[tuple(sorted((t[a],t[b])))].append(i)
@@ -29,7 +29,7 @@ for name,(o,i) in dict(r=(33,133),l=(263,362)).items():
         s.append(q[0])
         if len(s)>300: break
     print(name,'faces',len(g),'loop',len(lp),'ordered',len(s),'interior',len(set(F[g].ravel())-set(s)),'size mm',np.ptp(P[s],axis=0)*1000); out['cap_'+name]=g; out['loop_'+name]=np.array(s)
-np.savez('lab/mhr_eyes.npz',**out)
+np.savez('data/mhr_eyes.npz',**out)
 import gl; from PIL import ImageDraw
 ims=[]
 for n in 'rl':

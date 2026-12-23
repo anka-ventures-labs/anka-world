@@ -1,9 +1,9 @@
 """Curl the fingers like the captured relaxed hand, and give the other hand the same pose."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; import gl,mediapipe as mp,torch,itertools; from mhr import MHR; from scipy.spatial import cKDTree
 from mediapipe.tasks.python import vision,BaseOptions
-D=vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(base_options=BaseOptions('lab/hand.task'),num_hands=1,min_hand_detection_confidence=.2,min_hand_presence_confidence=.2))
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); side=mk['hand']; other={'l':'r','r':'l'}[side]
+D=vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(base_options=BaseOptions('data/hand.task'),num_hands=1,min_hand_detection_confidence=.2,min_hand_presence_confidence=.2))
+KEY=sys.argv[1]; mk=settings(KEY); side=mk['hand']; other={'l':'r','r':'l'}[side]
 v,f,t,g=load(KEY,mk['stem']); lab=np.load(ROOT+KEY+'/labels2.npy'); b=dict(np.load(ROOT+KEY+'/body2.npz',allow_pickle=True)); part=b['part']
 sg=1 if side=='l' else -1; k=(lab==0)&(v[:,1]<1.)&(v[:,0]*sg>0); at=v[k].mean(0); S=900; h=.11
 near=np.linalg.norm(v-at,axis=1)<.16; only=near&(lab!=3); fk=f[only[f].all(1)]; gk=g[only[f].all(1)]

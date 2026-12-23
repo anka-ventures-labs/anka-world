@@ -1,0 +1,11 @@
+{
+ "bodies": {"mara": "HSR0028-058", "owen": "HSR0040-037"},
+ "garments": {
+  "blouse": {"from": "HSR0028-058", "name": "top", "slot": "top"},
+  "blue_jeans": {"from": "HSR0028-058", "name": "legs", "slot": "legs", "rough": 0.82},
+  "trainers": {"from": "HSR0028-058", "name": "shoe", "slot": "feet", "rough": 0.7},
+  "sweater": {"from": "HSR0040-037", "name": "top", "slot": "top", "rough": 0.9},
+  "worn_jeans": {"from": "HSR0040-037", "name": "legs", "slot": "legs", "rough": 0.82},
+  "boots": {"from": "HSR0040-037", "name": "shoe", "slot": "feet", "rough": 0.7}
+ }
+}

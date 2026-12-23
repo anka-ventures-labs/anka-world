@@ -1,5 +1,5 @@
 """Skin below the head: chest, forearms, hands. The better hand serves both."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from skin import *; from scipy.spatial import cKDTree
 SZ=4096; R=ROOT+KEY+'/'; side=1 if mk['hand']=='l' else -1; Z=np.load(R+'head_raw.npz'); rest=np.ones(len(F),bool); rest[Z['ff']]=False
 b=uv[uf[rest]].reshape(-1,2); u2=uv.copy(); P,n,B,m=layout(X,N,base,F[rest],u2,uf[rest],SZ); idx=np.where(m)

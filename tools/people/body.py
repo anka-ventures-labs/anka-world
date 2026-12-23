@@ -1,7 +1,7 @@
 """Fit the MHR body under a clothed scan. Skin is matched, clothes only bound it."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; import torch,time; from scipy.spatial import cKDTree; from mhr import MHR
-KEY=sys.argv[1]; marks=json.load(open(f'lab/{KEY}.json'))
+KEY=sys.argv[1]; marks=settings(KEY)
 v,f,_,_=load(KEY,marks['stem']); n=normals(v,f); lab=np.load(ROOT+KEY+'/labels.npy'); v=v*100
 rig=np.load('mhr/assets/rig.npz'); J=[str(x) for x in rig['joint_names']]; PN=[str(x) for x in rig['parameter_names']][:204]
 m=MHR.from_files(folder='mhr/assets',device=torch.device('cpu'),lod=1); F=m.character_torch.mesh.faces.numpy()

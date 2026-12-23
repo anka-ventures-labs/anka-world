@@ -1,8 +1,8 @@
 """One skinned character: head, limbs, eyes and garments on the MHR joints, bound in the captured pose."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from bake import *; from seg import adj; from scipy.spatial import cKDTree; from scipy.spatial.transform import Rotation as Ro; import scipy.sparse as sp,pygltflib as G
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); R=ROOT+KEY+'/'; W=dict(np.load(R+'wrap.npz',allow_pickle=True)); X,F,part=W['X'].copy(),W['F'],W['part']; rig=np.load('mhr/assets/rig.npz'); JN=[str(x) for x in rig['joint_names']]; PA=rig['joint_parents']; q=np.load('mhr/assets/lod1.npz'); uv,uf=q['texcoords'].astype(float),q['texcoord_faces']; si,sw=q['skin_indices'].astype(int),q['skin_weights'].astype(float)
-nj=len(JN); J=W['state'][:,:3]/100; B=np.zeros((len(X),nj)); np.add.at(B,(np.arange(len(X))[:,None],si),sw); B/=B.sum(1,keepdims=True); E=np.load(R+'eyes.npz'); caps=np.load('lab/mhr_eyes.npz')
+KEY=sys.argv[1]; mk=settings(KEY); R=ROOT+KEY+'/'; W=dict(np.load(R+'wrap.npz',allow_pickle=True)); X,F,part=W['X'].copy(),W['F'],W['part']; rig=np.load('mhr/assets/rig.npz'); JN=[str(x) for x in rig['joint_names']]; PA=rig['joint_parents']; q=np.load('mhr/assets/lod1.npz'); uv,uf=q['texcoords'].astype(float),q['texcoord_faces']; si,sw=q['skin_indices'].astype(int),q['skin_weights'].astype(float)
+nj=len(JN); J=W['state'][:,:3]/100; B=np.zeros((len(X),nj)); np.add.at(B,(np.arange(len(X))[:,None],si),sw); B/=B.sum(1,keepdims=True); E=np.load(R+'eyes.npz'); caps=np.load('data/mhr_eyes.npz')
 # lids rest on the ball
 for s in 'rl':
     c=E['c_'+s]; L=caps['loop_'+s]; near=np.where(np.linalg.norm(X-c,axis=1)<.03)[0]; d=X[near]-c; r=np.linalg.norm(d,axis=1); lo=.0121+.00035; k=(r<lo)&(d[:,2]>0); X[near[k]]=c+d[k]/r[k,None]*lo; print('lid points lifted',k.sum())

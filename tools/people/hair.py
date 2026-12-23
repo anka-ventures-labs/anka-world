@@ -1,5 +1,5 @@
 """Hair from the captured hair: strand directions read from the photographs, ribbons grown along them, photographed strands on the ribbons."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from cloth import *; from seg import adj
 rng=np.random.default_rng(7); hv=S.lab==1; part_=np.array(mk['parting'],float)
 def smooth(V,T,k):

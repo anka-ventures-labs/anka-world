@@ -1,5 +1,5 @@
 """Carry colour and relief from a scan onto another mesh's UV layout."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; import gl,cv2,igl,moderngl
 UVP=gl.ctx.program(vertex_shader='''#version 330
 in vec2 u; in vec3 p; in vec3 n; in vec3 a; out vec3 P,N,A; void main(){gl_Position=vec4(u*2-1,0,1);P=p;N=n;A=a;}''',fragment_shader='''#version 330

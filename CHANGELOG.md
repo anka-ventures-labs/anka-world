@@ -171,3 +171,11 @@ people module nor any shipped character yet. No scans, textures or models are
 included. Checked by eye in Godot 4.8 on one complete person. There are no
 automated tests, and swapping clothes or hair is not supported. See its README
 for sources, licences and known faults.
+
+## People: one rest pose and parts that can be swapped · 23 December 2026
+
+Checkpoint. Two scanned people now share a rest pose, a 75-bone skeleton and a
+part format. Garments are rebuilt as clean surfaces in that pose and fitted to
+either body. Rocketbox and CMU clips are retargeted to it. `run.sh` replaces
+`all.sh`, and the scripts run from the repository instead of a copy. Checked
+only at rest and in pictures. No game code uses it yet.

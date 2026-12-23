@@ -1,8 +1,8 @@
 """The same 478 face landmarks on any head, in 3D."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; import gl,mediapipe as mp
 from mediapipe.tasks.python import vision,BaseOptions
-D=vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=BaseOptions('lab/face.task'),num_faces=1,min_face_detection_confidence=.2,min_face_presence_confidence=.2))
+D=vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=BaseOptions('data/face.task'),num_faces=1,min_face_detection_confidence=.2,min_face_presence_confidence=.2))
 def find(meshes,v,f,at,half=.17,S=900,views=((0,0),(.45,0),(-.45,0),(0,.3),(0,-.3)),save=None):
     got=[];ims=[]
     for yaw,pit in views:
@@ -18,7 +18,7 @@ def find(meshes,v,f,at,half=.17,S=900,views=((0,0),(.45,0),(-.45,0),(0,.3),(0,-.
     if save: gl.sheet(ims[:3],save)
     return o
 if __name__=='__main__':
-    KEY=sys.argv[1]; FINE=len(sys.argv)>2; b=np.load(ROOT+KEY+'/body.npz',allow_pickle=True); s=json.load(open(f'lab/{KEY}.json')); v,f,t,g=load(KEY,s['stem'])
+    KEY=sys.argv[1]; FINE=len(sys.argv)>2; b=np.load(ROOT+KEY+'/body.npz',allow_pickle=True); s=settings(KEY); v,f,t,g=load(KEY,s['stem'])
     at=b['P'][b['part']=='head'].mean(0)+[0,-.01,0]; tx=gl.tex(Image.open(ROOT+KEY+'/color8k.jpg'))
     if FINE: A=find([gl.mesh(v,f,t=t,g=g,tx=tx,lit=.0)],v,f,at,S=1800,half=.13,views=((0,0),(.25,0),(-.25,0))); np.savez(ROOT+KEY+'/fine.npz',scan=A); sys.exit()
     A=find([gl.mesh(v,f,t=t,g=g,tx=tx,lit=.0)],v,f,at,save='o1.png')

@@ -30,9 +30,13 @@ def draw(ms,yaw,at,half,size=(600,900),pitch=0.):
         if tx: tx.use()
         va.render()
     im=Image.frombytes('RGB',(w*2,h*2),fb.read(components=3)).transpose(Image.FLIP_TOP_BOTTOM).resize((w,h),Image.LANCZOS); fb.release(); return im
-def sheet(ims,out):
-    W=Image.new('RGB',(sum(i.width for i in ims),max(i.height for i in ims))); x=0
-    for i in ims: W.paste(i,(x,0)); x+=i.width
+def sheet(ims,out,cols=99):
+    """Pictures side by side, in rows of `cols`."""
+    rows=[ims[i:i+cols] for i in range(0,len(ims),cols)]; W=Image.new('RGB',(max(sum(i.width for i in r) for r in rows),sum(max(i.height for i in r) for r in rows))); y=0
+    for r in rows:
+        x=0
+        for i in r: W.paste(i,(x,y)); x+=i.width
+        y+=max(i.height for i in r)
     W.save(out)
 FP=ctx.program(vertex_shader=VS,fragment_shader='''#version 330
 in vec3 N,C; in vec2 T; out vec4 o; void main(){o=vec4(C,1);}''')

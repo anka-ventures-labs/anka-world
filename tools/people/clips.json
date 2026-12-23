@@ -1,0 +1,17 @@
+{
+ "Idle": {"from": "box:?_idle_neutral_01", "loop": true, "ease": 20},
+ "Walk": {"from": "box:?_walk_neutral_01", "loop": true, "stride": true},
+ "Run": {"from": "box:?_run_neutral_01", "loop": true, "stride": true, "ease": 2},
+ "Sit": {"from": "box:?_sit_chair_idle_neutral_01", "loop": true, "ease": 20},
+ "Seat": {"from": "box:?_sit_table_idle_neutral_01", "loop": true, "ease": 20},
+ "SitDown": {"from": "box:?_sit_down_chair_01"},
+ "Rise": {"from": "box:?_sit_stand_up_chair_01"},
+ "Drink": {"from": "box:?_drink_drinking"},
+ "TurnLeft": {"from": "box:?_turn_left_90"},
+ "TurnRight": {"from": "box:?_turn_right_90"},
+ "Door": {"from": "box:?_try_door_outwards"},
+ "BoardIn": {"from": "box:?_sit_down_table_right"},
+ "BoardOut": {"from": "box:?_sit_stand_up_table_left"},
+ "Jump": {"from": "cmu:16_01"},
+ "Leap": {"from": "cmu:16_05"}
+}

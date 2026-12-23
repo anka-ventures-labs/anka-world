@@ -1,7 +1,7 @@
 """Eyeballs behind the captured lids: 12 mm balls, gaze through the captured irises, iris read from the scan."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from bake import *; from scipy.optimize import least_squares
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); R=ROOT+KEY+'/'; S=Source(KEY,mk); W=dict(np.load(R+'wrap.npz',allow_pickle=True)); X=W['X']; E=np.load('lab/mhr_eyes.npz'); fine=np.load(R+'fine.npz')['scan']
+KEY=sys.argv[1]; mk=settings(KEY); R=ROOT+KEY+'/'; S=Source(KEY,mk); W=dict(np.load(R+'wrap.npz',allow_pickle=True)); X=W['X']; E=np.load('data/mhr_eyes.npz'); fine=np.load(R+'fine.npz')['scan']
 RAD=.0121; out={}; pol=[]
 for s,i in (('r',468),('l',473)):
     L=X[E['loop_'+s]]; ir=np.nanmean(fine[i:i+5],0); c0=L.mean(0)-[0,0,.009]

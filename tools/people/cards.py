@@ -1,7 +1,7 @@
 """Ribbons along the hair guides, with photographed strands and cut-out edges, over an opaque base."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from bake import *; from seg import adj; from scipy.spatial import cKDTree; import fast_simplification as fs,xatlas
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); S=Source(KEY,mk); R=ROOT+KEY+'/'; W=dict(np.load(R+'wrap.npz',allow_pickle=True)); X=W['X']; JN=[str(x) for x in np.load('mhr/assets/rig.npz')['joint_names']]; J=W['state'][:,:3]/100
+KEY=sys.argv[1]; mk=settings(KEY); S=Source(KEY,mk); R=ROOT+KEY+'/'; W=dict(np.load(R+'wrap.npz',allow_pickle=True)); X=W['X']; JN=[str(x) for x in np.load('mhr/assets/rig.npz')['joint_names']]; J=W['state'][:,:3]/100
 Z=np.load(R+'guides.npz'); H,T,Hn,d=Z['H'],Z['T'],Z['Hn'],Z['d']; G=np.split(Z['P'],np.cumsum(Z['n'])[:-1]); layer=Z['layer']; tree=cKDTree(H); rng=np.random.default_rng(11); WID=mk['hair']['width']
 skull_=W['part']=='head'; SK=X[skull_]; SN=normals(X,W['F'])[skull_]; skull=cKDTree(SK)
 def on(p):

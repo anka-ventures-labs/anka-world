@@ -1,7 +1,7 @@
 """Finish the head texture: colour, normal and surface maps from the raw bake."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from bake import *; from scipy.spatial import cKDTree
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); R=ROOT+KEY+'/'; Z=np.load(R+'head_raw.npz'); C=np.load(R+'head_C.npy').astype(np.float32); G=np.load(R+'head_G.npy').astype(np.float32); B=np.load(R+'head_B.npy'); rel=np.load(R+'head_rel.npy').astype(np.float32)
+KEY=sys.argv[1]; mk=settings(KEY); R=ROOT+KEY+'/'; Z=np.load(R+'head_raw.npz'); C=np.load(R+'head_C.npy').astype(np.float32); G=np.load(R+'head_G.npy').astype(np.float32); B=np.load(R+'head_B.npy'); rel=np.load(R+'head_rel.npy').astype(np.float32)
 W=dict(np.load(R+'wrap.npz',allow_pickle=True)); X,F,part=W['X'],W['F'],W['part']; N=normals(X,F); q=np.load('mhr/assets/lod1.npz'); base=q['base_shape']/100.; uv,uf=q['texcoords'].astype(float),q['texcoord_faces']; ab,ff=Z['ab'],Z['ff']; u2=(uv-ab[:2])/(ab[2:]-ab[:2]); SZ=C.shape[0]
 Tg=tangents(X,N,F[ff],u2,uf[ff]); cor=np.full((len(uv),3),0.); cor[uf[ff].ravel()]=N[F[ff].ravel()]
 # frames per texel (the split mesh has one frame per texture corner)
@@ -39,9 +39,9 @@ nk=(T>.95)&(B[...,1]<np.percentile(hd[:,1],12)); nk=np.median(C[nk],0) if nk.sum
 mo=[int(k*SZ) for k in mk['uv_mouth']]; yy,xx=np.mgrid[0:SZ,0:SZ]; e=((xx-(mo[0]+mo[2])/2)/((mo[2]-mo[0])/2))**2+((yy-(mo[1]+mo[3])/2)/((mo[3]-mo[1])/2))**2; k=np.clip((1.05-e)/.35,0,1)[...,None]*(1-T[...,None]); out=out*(1-k)+np.array([70,28,28],np.float32)*k
 # scalp: hair roots over skin, faded in from the hairline
 hair=np.load(R+'labels2.npy')==1; v=load(KEY,mk['stem'])[0]; hv=v[hair]; hv=hv[hv[:,1]>X[part=='head'][:,1].min()]
-s4=8; dh=cKDTree(hv[::3]).query(P[::s4,::s4].reshape(-1,3),workers=-1)[0].reshape(SZ//s4,SZ//s4).astype(np.float32); zs,ys=z[::s4,::s4],y[::s4,::s4]; near=np.clip((np.where(ys<top-.085,.006,np.interp(zs,[front-.12,front-.07],[.020,.0075]))-dh)/.005,0,1); line=np.interp(zs,[front-.16,front-.12],[top-.17,top-.135]); up=np.clip((ys-line)/.012,0,1)*np.clip((front-.112-zs)/.02,0,1); sc=np.maximum(up,near*np.clip((ys-top+.17)/.02,0,1))*(m[::s4,::s4]); fr=zs>front-.075; sc=np.where(fr,np.minimum(sc,sc[:,::-1]),sc); sc=np.where(ear[::s4,::s4]&(ys<top-.10),0,sc); sc*=np.clip((np.interp(ys,[top-.2,top-.09],[.071,.09])-x[::s4,::s4])/.006,0,1); mk_=m[::s4,::s4].astype(np.float32); b_=lambda r:cv2.GaussianBlur(sc,(0,0),r*px/s4)/np.maximum(cv2.GaussianBlur(mk_,(0,0),r*px/s4),.02); sc=np.clip(b_(11)*1.15-.12,0,1); sc=cv2.resize(sc.astype(np.float32),(SZ,SZ)).clip(0,1); sc*=1-np.clip(T*1.2-.2,0,1)*np.clip((.03-0)/.03,0,1)*.9
+s4=8; dh=cKDTree(hv[::3]).query(P[::s4,::s4].reshape(-1,3),workers=-1)[0].reshape(SZ//s4,SZ//s4).astype(np.float32); zs,ys=z[::s4,::s4],y[::s4,::s4]; near=np.clip((np.where(ys<top-.085,.006,np.interp(zs,[front-.12,front-.07],[.020,.0075]))-dh)/.005,0,1); line=np.interp(zs,[front-.16,front-.12],[top-.17,top-.135]); up=np.clip((ys-line)/.012,0,1)*np.clip((front-.112-zs)/.02,0,1); sc=np.maximum(up,near*np.clip((ys-top+.17)/.02,0,1))*(m[::s4,::s4]); fr=zs>front-.075; sc=np.where(fr,np.minimum(sc,sc[:,::-1]),sc); sc=np.where(ear[::s4,::s4]&(ys<top-.10),0,sc); sc*=np.clip((np.interp(ys,[top-.2,top-.09],[.071,.09])-x[::s4,::s4])/.006,0,1); mk_=m[::s4,::s4].astype(np.float32); b_=lambda r:cv2.GaussianBlur(sc,(0,0),r*px/s4)/np.maximum(cv2.GaussianBlur(mk_,(0,0),r*px/s4),.02); sc=np.clip(b_(11)*1.15-.12,0,1); n2,c2,s2,_=cv2.connectedComponentsWithStats((sc>.02).astype(np.uint8)); sc=sc*np.isin(c2,np.where(s2[:,4]>sc.size*.01)[0]); sc=cv2.resize(sc.astype(np.float32),(SZ,SZ)).clip(0,1); sc*=1-np.clip(T*1.2-.2,0,1)*np.clip((.03-0)/.03,0,1)*.9
 hc=np.median(S_:=np.load(R+'vcol.npy')[hair],0)*255 if os.path.exists(R+'vcol.npy') else np.array(mk['hair'].get('scalp',[50,36,29])); print('hair colour',hc)
-rng=np.random.default_rng(3); no=cv2.GaussianBlur(rng.normal(size=(SZ,SZ)).astype(np.float32),(0,0),1.2); no/=no.std(); st_=cv2.GaussianBlur((rng.random((SZ,SZ))>.985).astype(np.float32),(0,0),sigmaX=1.1,sigmaY=7); st_/=st_.std(); no=no*.3+st_*.9; k=np.clip(sc*(1+.30*no*np.clip(1.6-sc*1.6,0,1)),0,1)[...,None]*.9; out=out*(1-k)+hc*k*.8
+rng=np.random.default_rng(3); no=cv2.GaussianBlur(rng.normal(size=(SZ,SZ)).astype(np.float32),(0,0),1.2); no/=no.std(); st_=cv2.GaussianBlur((rng.random((SZ,SZ))>.985).astype(np.float32),(0,0),sigmaX=1.1,sigmaY=7); st_/=st_.std(); no=no*.3+st_*.9; kr=k=np.clip(sc*(1+.30*no*np.clip(1.6-sc*1.6,0,1)),0,1)[...,None]*.9; out=out*(1-k)+hc*k*.8
 out=np.clip(np.where(m[...,None],out,fill(out,m.astype(np.float32))),0,255)
 # relief: the scan's own shape, and pores read from the fine tone
 Nn/=np.linalg.norm(Nn,axis=-1,keepdims=True)+1e-9; Tt/=np.linalg.norm(Tt,axis=-1,keepdims=True)+1e-9; Bt=np.cross(Nn,Tt)*sgn
@@ -50,7 +50,7 @@ out=out.astype(np.float32); L=out@np.array([.3,.59,.11],np.float32); h1=np.clip(
 nm=np.stack([r[...,0]-gx,r[...,1]+gy],-1)*(1-sc[...,None]*.7); nz=np.sqrt(np.clip(1-(nm**2).sum(-1),.05,1)); nm=np.dstack([nm,nz]); nm=np.where(m[...,None],nm,[0,0,1])
 # gloss: oilier brow, nose and chin; wet lips
 lips=np.clip((out[...,0]-out[...,1]-58)/22,0,1)*(yy>mo[1]-60*px)*(yy<mo[3]+60*px)*(np.abs(xx-SZ/2)<130*px); glo=.13+.07*np.clip(1-x/.045,0,1)*(z>front-.06); glo=np.maximum(glo*(1-.5*sc),lips*.33); glo=glo+np.clip(h1*1.5,-.05,.05)
-sur=np.dstack([np.clip(glo,0,1)*255,np.full((SZ,SZ),255),np.zeros((SZ,SZ))])
+sur=np.dstack([np.clip(glo,0,1)*255,255-255*kr[...,0],255*kr[...,0]])      # gloss, skin, hair roots
 os.makedirs(R+'out',exist_ok=True); sv=lambda a,n,s: Image.fromarray(np.clip(a+.5,0,255).astype(np.uint8)).resize((s,s),Image.LANCZOS).save(R+'out/'+n)
 sv(out,'head_albedo.png',4096); sv((nm*.5+.5)*255,'head_normal.png',4096); sv(sur,'head_surface.png',1024)
 Image.fromarray(np.hstack([out,(nm*.5+.5)*255,np.repeat(sc[...,None]*255,3,2)]).astype(np.uint8)).resize((2700,900)).save('o1.png')

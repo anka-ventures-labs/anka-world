@@ -1,5 +1,5 @@
 """Captured motion (BVH, T-pose rest) onto a character bound in its own captured pose."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from scan import *; from scipy.spatial.transform import Rotation as Ro
 KEY=sys.argv[1]; R=ROOT+KEY+'/'; M=ROOT+'motion/'; W=dict(np.load(R+'wrap.npz',allow_pickle=True)); rig=np.load('mhr/assets/rig.npz'); JN=[str(x) for x in rig['joint_names']]; PA=rig['joint_parents']; S,R0=W['state'],W['rstate']; J=S[:,:3]/100; ix=JN.index
 def bvh(p):

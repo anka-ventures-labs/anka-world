@@ -1,7 +1,7 @@
 """First labels for the grey-haired man in the sweater."""
-import sys; sys.path.insert(0,'lab')
+import sys
 from seg import *
-KEY=sys.argv[1]; mk=json.load(open(f'lab/{KEY}.json')); v,f,t,g=load(KEY,mk['stem']); c=vcolor(KEY,v,f,t,g)
+KEY=sys.argv[1]; mk=settings(KEY); v,f,t,g=load(KEY,mk['stem']); c=vcolor(KEY,v,f,t,g)
 hsv=cv2.cvtColor((c[None]*255).astype('uint8'),cv2.COLOR_RGB2HSV)[0].astype(float); h,s,val=hsv.T; h*=2; y=v[:,1]; lum=c@[.3,.59,.11]; r,gg,b=c.T
 l=np.full(len(v),TOP); hem=mk['hem']; arm=(np.abs(v[:,0]-mk['mid'])>.2)
 l[(y<hem)&~arm]=LEGS; l[y<.8]=LEGS
