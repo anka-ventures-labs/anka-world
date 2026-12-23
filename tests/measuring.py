@@ -171,7 +171,7 @@ def covers(b, x, z, grow=0.0):
 
 
 def grid(x0, x1, z0, z1, cell=0.02):
-    return np.meshgrid(np.arange(x0 + cell / 2, x1, cell), np.arange(z0 + cell / 2, z1, cell))
+    return np.meshgrid(np.linspace(x0, x1, math.ceil((x1 - x0) / cell) + 1), np.linspace(z0, z1, math.ceil((z1 - z0) / cell) + 1))
 
 
 def height(w, x, z):
@@ -202,7 +202,7 @@ def answer(w, piece, at, quarter, slack):
             turn = d["angle"] * k / 180
             dx, dz = d["at"][0] - d["pivot"][0], d["at"][2] - d["pivot"][2]
             c, s = math.cos(turn), math.sin(turn)
-            if covers(dict(at=[d["pivot"][0] + c * dx + s * dz, 0, d["pivot"][2] - s * dx + c * dz], size=d["size"], rotation=turn), x, z).any():
+            if covers(dict(at=[d["pivot"][0] + c * dx + s * dz, 0, d["pivot"][2] - s * dx + c * dz], size=d["size"], rotation=turn), x, z, 0.01).any():
                 return "no", "door"
     for p in w["panels"]:
         for k in range(101):
@@ -235,7 +235,10 @@ def answer(w, piece, at, quarter, slack):
         x_, z_ = grid(x0 if sx == 0 else (x1 if sx > 0 else x0 - d), x1 if sx == 0 else (x1 + d if sx > 0 else x0), z0 if sz == 0 else (z1 if sz > 0 else z0 - d), z1 if sz == 0 else (z1 + d if sz > 0 else z0))
         if not (abs(height(w, x_, z_) - y0) < 0.005).all() or any(inside(t, y0, y0 + 1.9) and covers(t, x_, z_).any() for t in w["things"]):
             continue
-        if seen[round((z_.mean() + 1) / 0.05), round((x_.mean() + 1) / 0.05)]:
+        # Before the middle of that side, as far off as a body needs, in one of the four cells around.
+        off = max(d / 2, 0.184)
+        gx, gz = ((at[0] + sx * (a / 2 + slack + off) + 1) / 0.05, (at[1] + sz * (b / 2 + slack + off) + 1) / 0.05)
+        if any(seen[j, i] for i in (math.floor(gx), math.ceil(gx)) for j in (math.floor(gz), math.ceil(gz)) if max(i, j) < 141):
             return "fits", ""
     return "tight", "access"
 
@@ -260,7 +263,7 @@ def furniture(count):
         for _ in range(12):
             piece = dict(size=[r.uniform(0.4, 2), r.uniform(0.4, 2)], height=r.uniform(0.4, 1.2), clearance=r.uniform(0.3, 0.8), access=r.choice((["front"], ["left", "right"], ["back"])))
             at, quarter = [r.uniform(-0.2, 5), r.uniform(-0.2, 5)], r.randint(0, 3)
-            answers = {answer(w, piece, at, quarter, s) for s in (-0.025, 0, 0.025)}
+            answers = {answer(w, piece, at, quarter, s) for s in (-0.025, -0.01, 0, 0.01, 0.025)}
             if len(answers) == 1:
                 (state, reason) = answers.pop()
                 found[reason or state] = found.get(reason or state, 0) + 1

@@ -201,7 +201,7 @@ func furniture(worlds: Array) -> void:
 			var got := fit.judge(t.piece, Vector3(t.at[0], 0, t.at[1]), int(t.quarter))
 			seen[t.reason] = seen.get(t.reason, 0) + 1
 			check(got.state == t.state and got.reason == t.reason, "%s %s instead of %s %s for %s" % [got.state, got.reason, t.state, t.reason, t])
-			check((got.reason == "taken" or got.reason == "headroom" and w.ceiling > 2) == got.has("by"), "It names the thing in the way")
+			check((got.reason == "taken" or got.reason == "headroom" and t.piece.height + 0.02 <= w.ceiling) == got.has("by"), "It names the thing in the way")
 	check(seen.size() == 6 and seen.values().all(func(n): return n >= 12), "Every verdict: %s" % seen)
 
 
@@ -253,6 +253,32 @@ func settling() -> void:
 	fit.things.append({"at": Vector3(1.7, 1, 3), "size": Vector3(0.2, 1, 0.2)})
 	fit.changed()
 	check(fit.judge(bed, at).state == "tight", "Not any more")
+	# A narrow open side in an empty yard: the verdict does not depend on the centimetre.
+	for i in 25:
+		var spot := Vector3(1.5 + 0.004 * i, 0, 1.5 + 0.003 * i)
+		var clear := Fit.new()
+		clear.floors = fit.floors
+		clear.entrance = fit.entrance
+		check(clear.judge({"size": [0.8, 0.5], "height": 0.5, "clearance": 0.3 + 0.01 * i, "access": ["front"]}, spot).state == "fits", "A narrow open side at %s" % spot)
+	# Too narrow for a body, also right beside the entrance.
+	for i in 10:
+		var tight := Fit.new()
+		tight.floors = fit.floors
+		tight.entrance = Vector3(2, 0, 2)
+		tight.things = [{"at": Vector3(2, 1, 2.4 + 0.01 * i), "size": Vector3(3, 1, 0.1)}]
+		check(tight.judge({"size": [0.8, 0.5], "height": 0.5, "clearance": 0.33, "access": ["front"]}, Vector3(2, 0, 1.75 + 0.01 * i)).state == "tight", "35 cm are no way in: %d" % i)
+	# As much floor in front as the piece asks for.
+	var hall := Fit.new()
+	hall.floors = [{"min_x": 0.0, "max_x": 2.0, "min_z": 0.0, "max_z": 5.0, "y": 0.0}]
+	hall.entrance = Vector3(0.3, 0, 0.3)
+	hall.things = [{"at": Vector3(1.4, 0.5, 2.8), "size": Vector3(1.2, 1, 0.1)}]
+	for want in [0.4, 0.6]:
+		check(hall.judge({"size": [1, 0.5], "height": 0.5, "clearance": want, "access": ["front"]}, Vector3(1.4, 0, 2)).state == ("fits" if want < 0.5 else "tight"), "50 cm in front, %.1f wanted" % want)
+	# Nobody squeezes past the piece itself to get behind it.
+	hall.things = []
+	hall.changed()
+	for wide in [1.9, 1.2]:
+		check(hall.judge({"size": [wide, 0.5], "height": 0.5, "access": ["front"]}, Vector3(wide * 0.5, 0, 2.5)).state == ("tight" if wide > 1.5 else "fits"), "Past %.1f m of furniture" % wide)
 	# The strip is free, but the only way to it is shut now.
 	fit.things.pop_back()
 	fit.changed()

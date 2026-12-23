@@ -123,7 +123,7 @@ func judge(piece: Dictionary, at: Vector3, quarter := 0) -> Dictionary:
 		var way := toward(side, quarter)
 		var strip := Rect2(Vector2.ZERO, Vector2(depth, r.size.y) if way.x != 0.0 else Vector2(r.size.x, depth))
 		strip.position = r.get_center() + way * (h + Vector2.ONE * depth * 0.5) - strip.size * 0.5
-		if on_floor(strip, y) and hits(strip, y, y + HEAD).is_empty() and reaches(r, strip.get_center()):
+		if on_floor(strip, y) and hits(strip, y, y + HEAD).is_empty() and reaches(r, r.get_center() + way * (h + Vector2.ONE * maxf(depth * 0.5, radius))):
 			return {"state": "fits", "reason": "", "strip": strip}
 	return {"state": "tight", "reason": "access"}
 
@@ -204,10 +204,14 @@ func reaches(r: Rect2, to: Vector2) -> bool:
 	var seen := PackedByteArray()
 	seen.resize(y.size())
 	fill(g, seen, r.grow(radius), func(_was): return 1)
-	var start: int = roundi((to.y - g.z) / CELL) * g.w + roundi((to.x - g.x) / CELL)
-	if seen[start] or is_nan(y[start]): return false
-	var stack := PackedInt32Array([start])
-	seen[start] = 1
+	# From the cells around the point: the nearest one alone may lie in the piece.
+	var stack := PackedInt32Array()
+	for z in [floori((to.y - g.z) / CELL), ceili((to.y - g.z) / CELL)]:
+		for x in [floori((to.x - g.x) / CELL), ceili((to.x - g.x) / CELL)]:
+			var i: int = z * g.w + x
+			if seen[i] or is_nan(y[i]): continue
+			seen[i] = 1
+			stack.append(i)
 	var w: int = g.w
 	while stack.size():
 		var i := stack[stack.size() - 1]

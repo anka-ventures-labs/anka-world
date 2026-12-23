@@ -54,9 +54,9 @@ snaps to 16 mm. This happens in the space of the node: one that is scaled up by 
 ## When a piece fits
 
 1. It has room: nothing stands in it or hangs into it, and the whole piece is on one level of the floor.
-2. No door or sliding panel touches it anywhere on its way.
+2. No door comes within 1 cm of it and no sliding panel touches it, anywhere on their way.
 3. In front of one side in `access`, `clearance` metres of floor are free up to 1.9 m.
-4. Somebody can walk there from `entrance`, round the piece and over low steps, with every door open.
+4. Somebody can walk from `entrance` to the middle of that side, round the piece and over low steps, with every door open.
 
 `"no"` breaks 1 or 2, with the reason `"floor"`, `"headroom"`, `"taken"` or `"door"` and the thing in `by`. `"tight"` breaks 3 or 4.
 Call `changed()` after changing floors or things.
