@@ -77,4 +77,50 @@ with tempfile.TemporaryDirectory() as work:
     hole[190:210, 190:210] = -9999
     write(hole)
     refuses("no data", lambda: ground.ground(said))
+
+    # What a model says about itself: a scale, a unit, a mask in a file beside it.
+    from rasterio.enums import MaskFlags
+
+    few = {"at": [130, 10], "step": 1, "size": [30, 30]}
+    fx, fz = ground.points(few)
+    plain = Path(work) / "plain.tif"
+
+    def model_of(data, path=plain, nodata=None, mask=None, **about):
+        with rasterio.open(path, "w", driver="GTiff", width=400, height=400, count=1, dtype="float32", crs="EPSG:26911", nodata=nodata,
+                           transform=from_origin(e - 200, n + 200, 1, 1)) as out:
+            out.write(np.broadcast_to(data, (400, 400)).astype("f4"), 1)
+            for name, value in about.items():
+                setattr(out, name, (value,))
+            if mask is not None:
+                out.write_mask(mask)
+        return str(path)
+
+    assert np.allclose(ground.sample(model_of(10, scales=0.1, offsets=-2.0), frame, fx, fz), -1)
+    assert np.allclose(ground.sample(model_of(10, units="ft"), frame, fx, fz), 3.048)
+    refuses("heights in", lambda: ground.sample(model_of(10, units="fathom"), frame, fx, fz))
+    holed = np.full((400, 400), 255, "u1")
+    holed[180:205, 180:205] = 0
+    with rasterio.Env(GDAL_TIFF_INTERNAL_MASK=False):
+        beside = model_of(np.where(holed, 5, 9999), Path(work) / "beside.tif", mask=holed)
+    assert Path(beside + ".msk").exists()
+    with rasterio.open(beside) as d:
+        assert MaskFlags.per_dataset in d.mask_flag_enums[0]
+    refuses("no data", lambda: ground.sample(beside, frame, fx, fz))
+
+    # A grid far coarser than the model, on a slope: no shift anywhere, and a hole under a point is seen.
+    wide = {"at": [10, -100], "step": 20, "size": [15, 14]}
+    wx, wz = ground.points(wide)
+    slope = across + 0.5
+    col = [transform("EPSG:4326", "EPSG:26911", [-118.6 + (v - 160) / 92270], [34.03 - (wz[0] - 40) / 110920])[0][0] - e + 200 for v in wx]
+    got = ground.sample(model_of(slope), frame, wx, wz)
+    assert abs(got[0] - col).max() < 0.02, got[0] - col
+    gap = np.array(np.broadcast_to(slope, (400, 400)))
+    gap[190:215, 190:215] = -9999
+    refuses("no data", lambda: ground.sample(model_of(gap, nodata=-9999), frame, wx, wz))
+    # Up to the edge of the model, and not over it.
+    rows = np.array([20.0, 21.0])
+    first = transform("EPSG:4326", "EPSG:26911", [-118.6 - 199 / 92270] * 2, [34.03 + 20 / 110920, 34.03 + 19 / 110920])[0]
+    first = 160 - 199 - (min(first) - e + 200) + 0.1  # a tenth of a metre inside the model, nearer than the middle of its first cell
+    assert abs(ground.sample(model_of(7), frame, first + np.arange(3), rows) - 7).max() < 1e-6
+    refuses("out of the model", lambda: ground.sample(model_of(7), frame, first - 0.5 + np.arange(3), rows))
 print("GROUND OK, a height model")
