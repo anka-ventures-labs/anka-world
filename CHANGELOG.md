@@ -158,3 +158,7 @@ Added `water/surface.gdshaderinc`: wind slope, ripples lost inside a pixel, mean
 ## Closed solids · 23 December 2026
 
 `tools/solids/` makes cups, vases, basins, boards and handles as closed bodies, and `check()` finds the ones a player could see through. It comes from Mirasa's home kit (revision `9a282a1`), where a picked-up vase showed the room through its opening. `tests/solids.py` checks six solid and six hollow bodies, nineteen broken on purpose and five refused; `tests/solids.gd` opens a mug in Godot, looks into it and checks which way its faces turn. An independent review found four ways past the first version of the check; each is now a test. Mirasa still uses its own copy; moving it to this one is the next step. Darkness inside a vessel is not checked here.
+
+## Handling · 23 December 2026
+
+`handling/` opens doors, slides panels and sashes, draws curtains, runs taps, seats the walker and lets them pick things up. It comes from Mirasa's homes, without their screen, button and texture names: a host adds kinds of its own by extending the script. `tests/anka_handling.gd` plays two invented rooms. The second one is turned and raised, and showed that aiming only worked in rooms in line with the world. That is fixed.

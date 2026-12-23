@@ -105,6 +105,11 @@ skinned characters with painted atlases. `tools/person_maps.py` prepares
 their textures and needs numpy and Pillow. The suite skips its test, and
 says so, where they are missing.
 
+## Handling
+
+[Doors, curtains, seats and things to pick up](addons/anka_world/handling/README.md)
+for rooms built elsewhere. The host keeps its own prompts and keys.
+
 ## Closed solids
 
 [Solids](tools/solids/README.md) makes vessels, basins and handles a player
