@@ -38,15 +38,25 @@ func run() -> void:
 	flash = JSON.parse_string(FileAccess.get_file_as_string(SHEETS % "grenade_flash"))
 	smoke = JSON.parse_string(FileAccess.get_file_as_string(SHEETS % "grenade_smoke"))
 	pack = JSON.parse_string(FileAccess.get_file_as_string(SHEETS % "charge"))
+	check(Burst._noise == null, "nothing made before it is asked for")
+	Burst.prepare()
+	var made: Texture2D = Burst._noise
+	var first := Burst.new(frag.burst)
+	check(made != null and Burst._noise == made, "the noise picture is ready before the first burst")
+	first.free()
 	ways()
+	between()
 	for place in PLACES:
 		await grenade(place)
 		await slopes(place)
 		await room(place)
 		await rocket(place)
 		await sticks(place)
+		await hands(place)
+		await pile(place)
 		await cover(place)
 		await dazzle(place)
+	await carried()
 	await bursts()
 	if not failed: print("ANKA THROWN OK")
 	quit(int(failed))
@@ -119,6 +129,26 @@ func ways() -> void:
 	near(line[-1].y, 0.0, 0.5, "comes down after 6.4 seconds")
 
 
+# Wind on it, and what is drawn between two steps.
+func between() -> void:
+	var t := Thrown.new()
+	t.wind = Vector3(8, 0, 0)
+	var item := t.throw(Transform3D.IDENTITY, Vector3.FORWARD, {"speed": 0.0, "drag": 0.05})
+	t.tick(20.0, null)
+	near(item.velocity.x, 8.0, 0.01, "in the end it goes with the wind")
+	near(-item.velocity.y, sqrt(9.80665 / 0.05), 0.01, "and falls as fast as its drag lets it")
+	near(t.path(Transform3D.IDENTITY, Vector3.FORWARD, {"speed": 0.0, "drag": 0.05}, 20.0)[-1].x, item.at.x, 0.01, "the line knows the wind")
+	t = Thrown.new()
+	for dt: float in [1.0 / 144.0, 1.0 / 90.0, 0.013]:
+		item = t.throw(Transform3D.IDENTITY, Vector3.FORWARD, {"speed": 100.0, "spin": [6, 0, 0]})
+		for k in 100:
+			t.tick(dt, null)
+			var now: float = dt * (k + 1)
+			var far: float = item.place.origin.distance_to(Vector3(0, -0.5 * 9.80665 * now * now, -100.0 * now))
+			check(far < 0.001, "drawn where it is at that moment, %.3f m off" % far)
+			near(item.place.basis.get_rotation_quaternion().angle_to(Quaternion(Vector3.RIGHT, 6.0 * now)), 0.0, 0.002, "and turned as far")
+
+
 func grenade(place: Transform3D) -> void:
 	var floor_ := box(place, Vector3(0, -2.3, 0), Vector3(90, 1, 90))
 	await settle()
@@ -176,6 +206,14 @@ func grenade(place: Transform3D) -> void:
 	check(worst < 0.001 and line.size() > 40, "the line is the way, %.4f m off" % worst)
 	near(line[-1].distance_to(item.at), 0.0, 0.001, "and ends where it goes off")
 	check(told[0] > 3, "the real one does tell")
+	# In the middle of a hop it still knows the floor. High up it does not.
+	for case in [[0.4, true], [1.5, false]]:
+		var hop := Thrown.new()
+		var normals := []
+		hop.went_off.connect(func(_i, _at, n): normals.append(n))
+		hop.throw(place * Transform3D(Basis.IDENTITY, Vector3(0, case[0] - 1.8, 0)), place.basis * Vector3.FORWARD, {"speed": 1.0, "radius": 0.03, "fuse": 0.05})
+		for k in 10: hop.tick(1.0 / 60.0, space())
+		check(normals.size() == 1 and normals[0].is_equal_approx(Vector3.UP if case[1] else Vector3.ZERO), "the floor %.1f m below: %s" % [case[0], normals])
 	# Smoke goes on rolling after it starts. A held grenade goes off sooner. The thrower is not in the way.
 	var me := box(place, Vector3(0, 0, 0), Vector3(0.6, 1.8, 0.6))
 	await settle()
@@ -335,6 +373,128 @@ func sticks(place: Transform3D) -> void:
 	roof.free()
 
 
+# The hand is in a wall of 10 cm, or through it, or in the open.
+func hands(place: Transform3D) -> void:
+	var wall := box(place, Vector3(0, 0, -0.45), Vector3(6, 6, 0.1))
+	var floor_ := box(place, Vector3(0, -2, 0), Vector3(20, 1, 20))
+	await settle()
+	var sheet := without(frag.throw, ["fuse"])
+	var eye := place.origin
+	for reach in [0.2, 0.39, 0.45, 0.6]:
+		for dt in FRAMES:
+			var t := Thrown.new()
+			var hand := place * Transform3D(Basis.IDENTITY, Vector3(0.1, -0.1, -reach))
+			var line := t.path(hand, place.basis * Vector3.FORWARD, sheet, 6.0, space(), [], Vector3.ZERO, eye)
+			var item := t.throw(hand, place.basis * Vector3.FORWARD, sheet, [], Vector3.ZERO, eye)
+			if reach == 0.2 and dt < 0.01:
+				t.tick(1e-6, space())
+				check(item.at.distance_to(hand.origin) < 0.3, "in the open it starts from the hand")
+			for k in ceili(6.0 / dt):
+				t.tick(dt, space())
+				if (place.affine_inverse() * item.at).z < -0.4: break
+			check((place.affine_inverse() * item.at).z > -0.4 and item.state == "resting", "a hand %.2f m ahead, a wall at 0.4: it stays on this side" % reach)
+			check(line[-1].distance_to(item.at) < 0.002, "and the line says so")
+	wall.free()
+	floor_.free()
+
+
+# Duds, burnt-out cans and live ones lying about, more than there is room for.
+func pile(place: Transform3D) -> void:
+	var floor_ := box(place, Vector3(0, -1, 0), Vector3(60, 1, 60))
+	await settle()
+	var t := Thrown.new()
+	var gone := []
+	t.lost.connect(func(i): gone.append(i))
+	var made := []
+	var can := without(smoke.throw, []).merged({"fuse": 0.5}, true)
+	var dud := without(ROCKET, ["fuse", "thrust"]).merged({"speed": 3.0}, true)
+	for sheet in [pack.throw, can, dud, pack.throw, can, dud, frag.throw.merged({"fuse": 100.0}, true), can, pack.throw]:
+		made.append(t.throw(place * Transform3D(Basis.IDENTITY, Vector3(made.size() * 0.5, 0, 0)), place.basis * Vector3.FORWARD, sheet))
+	t.tick(0.1, space())
+	check(gone.is_empty() and t.items.size() == 9, "none is taken away while it flies")
+	for k in 400: t.tick(1.0 / 60.0, space())
+	check(gone.is_empty(), "nor while there is room")
+	t.most = 6
+	t.tick(1.0 / 60.0, space())
+	check(gone == [made[1], made[2], made[4]] and t.items.size() == 6, "the oldest duds and burnt-out ones go: %d" % gone.size())
+	check(gone.all(func(i): return i.state == "gone"), "and are gone")
+	t.most = 0
+	t.tick(1.0 / 60.0, space())
+	check(t.items == [made[0], made[3], made[6], made[8]], "a live one never: %d left" % t.items.size())
+	check(t.set_off(made[0]) and made[6].state == "resting", "it can still be set off")
+	# Lying there costs no more than looking whether its floor moved. Counted by the clock against one in the air.
+	var cost := []
+	for sheet in [{"speed": 2.0, "radius": 0.03}, {"speed": 2.0, "radius": 0.03, "bounce": 1.0, "grip": 1.0}]:
+		var many := Thrown.new()
+		for i in 60: many.throw(place * Transform3D(Basis.IDENTITY, Vector3(i * 0.3 - 9.0, 1, 0)), Vector3.UP, sheet)
+		for k in 200: many.tick(1.0 / 60.0, space())
+		var least := INF
+		for again in 9:
+			var begin := Time.get_ticks_usec()
+			for k in 5: many.tick(1.0 / 60.0, space())
+			least = minf(least, (Time.get_ticks_usec() - begin) / 300.0)
+		cost.append(least)
+	check(cost[0] < cost[1] * 0.35, "one at rest takes %.1f us, one in the air %.1f" % cost)
+	floor_.free()
+
+
+# Lifts, a truck and a bed that tips, all at once in both places, since moving bodies need real physics frames. Things are dropped
+# on them while they move, or lie there before they start.
+func carried() -> void:
+	var usual := Engine.physics_ticks_per_second
+	for ticks: int in [24, 60, 144]:
+		Engine.physics_ticks_per_second = ticks
+		Engine.max_fps = ticks # or the loop would turn many times for each physics frame
+		for k in 3: await process_frame # physics steps already begun still have the old length
+		var t := Thrown.new()
+		var decks := []
+		for place in PLACES:
+			for case in [[1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [-2.0, 0.0], [1.0, 1.0], [2.0, 1.0], [3.0, 1.0], [-3.0, 1.0], ["truck", 1.0], ["tip", 1.0]]:
+				var shape := BoxShape3D.new()
+				shape.size = Vector3(4, 0.4, 4)
+				var deck := AnimatableBody3D.new()
+				deck.sync_to_physics = false
+				var home: Transform3D = place * Transform3D(Basis.IDENTITY, Vector3(decks.size() % 10 * 60.0, 0, 0))
+				solid(home, Transform3D.IDENTITY, shape, deck)
+				decks.append({"body": deck, "home": home, "does": case[0], "from": case[1], "item": null, "still": null})
+		await settle()
+		for d in decks:
+			d.item = t.throw(d.home * Transform3D(Basis.IDENTITY, Vector3(0, 0.6, 0)), d.home.basis * Vector3(1, 0, 0), {"speed": 0.4, "radius": 0.03, "bounce": 0.3})
+		for k in ceili(2.4 * ticks):
+			var now: float = float(k) / ticks
+			for d in decks:
+				var on := maxf(now - d.from, 0.0)
+				if d.does is float: d.body.global_transform = d.home * Transform3D(Basis.IDENTITY, Vector3(0, d.does * on, 0))
+				elif d.does == "truck": d.body.global_transform = d.home * Transform3D(Basis(Vector3.UP, 0.8 * on), Vector3(3, 0, 15) * on)
+				else: d.body.global_transform = d.home * Transform3D(Basis(Vector3.RIGHT, minf(on, 0.6)), Vector3.ZERO)
+			await physics_frame
+			t.tick(1.0 / ticks, space())
+			for d in decks:
+				var local: Transform3D = d.body.global_transform.affine_inverse() * d.item.place
+				if now < 0.9 or d.does is String and d.does == "tip": continue
+				if d.still == null: d.still = local
+				if d.from > 0.0: check(d.item.state == "resting" and local.origin.distance_to(d.still.origin) < 0.003 and local.basis.is_equal_approx(d.still.basis),
+					"it rides on %s at %d ticks, %.3f m off" % [d.does, ticks, local.origin.distance_to(d.still.origin)])
+		for d in decks:
+			var local: Vector3 = d.body.global_transform.affine_inverse() * d.item.place.origin
+			if d.does is String and d.does == "tip":
+				check(d.item.state != "resting" and local.z > 0.5, "a bed that tips throws it off: %.2f m, %s" % [local.z, d.item.state])
+				continue
+			check(d.item.state == "resting", "it lies on %s, met at %.0f s, at %d ticks: %s" % [d.does, d.from, ticks, d.item.state])
+			near(local.y, 0.23, 0.003, "on the deck of %s" % d.does)
+			d.body.free()
+		await physics_frame
+		t.tick(1.0 / ticks, space())
+		for d in decks:
+			if d.does is String and d.does == "tip":
+				d.body.free()
+				continue
+			check(d.item.state == "flying", "it falls when %s is gone" % d.does)
+			near(d.item.velocity.length(), absf(d.does) if d.does is float else Vector3(3, 0, 15).length(), 2.5, "with the speed of %s" % d.does)
+	Engine.physics_ticks_per_second = usual
+	Engine.max_fps = 0
+
+
 func person(place: Transform3D, at: Vector3) -> CollisionObject3D:
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.3
@@ -383,6 +543,33 @@ func cover(place: Transform3D) -> void:
 	check(twice.size() == 1, "once for each body")
 	var built := Blast.reach(space(), at, blast).filter(func(r): return r.collider == house)
 	check(built.size() == 1 and absf(built[0].distance - 5.0) < 0.01, "a house counts from its wall")
+	# A shape that sits beside its body's middle, and one made of points: by hand from where they are. Hitboxes only when asked for.
+	var aside := StaticBody3D.new()
+	var off := CollisionShape3D.new()
+	off.shape = BoxShape3D.new()
+	off.transform = Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(0, 0, -5))
+	off.shape.size = Vector3(1, 1, 3)
+	aside.add_child(off)
+	root.add_child(aside)
+	aside.global_transform = place * Transform3D(Basis.IDENTITY, Vector3(-3, 0, -3))
+	var points := ConvexPolygonShape3D.new()
+	points.points = PackedVector3Array([Vector3(4, 0, 0), Vector3(5, 0, 0), Vector3(4, 1, 0), Vector3(4, 0, 1), Vector3(5, 1, 1)])
+	var stone := solid(place, Transform3D(Basis.IDENTITY, Vector3(-1, 0, -9)), points)
+	var hitbox := Area3D.new()
+	var skull := SphereShape3D.new()
+	skull.radius = 0.25
+	solid(place, Transform3D(Basis.IDENTITY, Vector3(3, 0.5, -4)), skull, hitbox)
+	await settle()
+	var seen := {}
+	for found in Blast.reach(space(), at, blast): seen[found.collider] = found
+	check(seen.has(aside) and seen.has(stone) and not seen.has(hitbox), "a shape beside its body and one of points are found, an area is not")
+	if seen.has(aside) and seen.has(stone):
+		near(seen[aside].distance, Vector3(1.5, 0.35, 7.5).length(), 0.01, "the way to where the shape is")
+		near(seen[stone].distance, Vector3(3, 0.85, 8).length(), 0.01, "the way to the points")
+	var parts := Blast.reach(space(), at, blast, 0xFFFFFFFF, [], 0xFFFFFFFF, 128, true).filter(func(found): return found.collider == hitbox)
+	check(parts.size() == 1, "an area is found when asked for")
+	if parts: near(parts[0].distance, Vector3(2.75, 1.1, 3.75).length(), 0.01, "where it is")
+	for body in [aside, stone, hitbox]: body.free()
 	for body in [floor_, close, half, hidden, far, pair, house] + walls: body.free()
 
 

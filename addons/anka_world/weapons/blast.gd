@@ -10,8 +10,10 @@ const RAYS := 4 # 4 x 4 over the body as the blast sees it, so half a body behin
 # distance, share: 0 to 1, open: how much of it is not covered, way: from the blast to its middle, for a push}, the
 # most hurt first. Bodies fully covered are left out. Meshes and height maps of the ground have no size here and are left out too.
 # `most` counts shapes: give a `mask` with what can be hurt, or a city's walls fill it up.
+# With `areas` it also finds hitboxes made of Area3D, one entry for each. Only bodies give cover, and the body that wears the
+# hitboxes would hide them: leave it out by `cover` or `exclude`.
 static func reach(space: PhysicsDirectSpaceState3D, at: Vector3, blast: Dictionary, mask := 0xFFFFFFFF, exclude: Array[RID] = [],
-		cover := 0xFFFFFFFF, most := 128) -> Array:
+		cover := 0xFFFFFFFF, most := 128, areas := false) -> Array:
 	if blast.radius <= 0.0: return []
 	var ball := SphereShape3D.new()
 	ball.radius = blast.radius
@@ -20,18 +22,22 @@ static func reach(space: PhysicsDirectSpaceState3D, at: Vector3, blast: Dictiona
 	query.transform.origin = at
 	query.collision_mask = mask
 	query.exclude = exclude
+	query.collide_with_areas = areas
 	# One box in the body's own axes around those of its shapes that are near.
 	var boxes := {}
 	var owners := {}
 	for found in space.intersect_shape(query, most):
-		var size := _size(PhysicsServer3D.body_get_shape(found.rid, found.shape))
+		var area := found.collider is Area3D
+		var size := _size(PhysicsServer3D.area_get_shape(found.rid, found.shape) if area else PhysicsServer3D.body_get_shape(found.rid, found.shape))
 		if size.size == Vector3.ZERO: continue
-		var box := PhysicsServer3D.body_get_shape_transform(found.rid, found.shape) * size
+		var box: AABB = (PhysicsServer3D.area_get_shape_transform(found.rid, found.shape) if area
+			else PhysicsServer3D.body_get_shape_transform(found.rid, found.shape)) * size
 		boxes[found.rid] = boxes[found.rid].merge(box) if boxes.has(found.rid) else box
 		owners[found.rid] = found.collider
 	var reached := []
 	for rid: RID in boxes:
-		var place: Transform3D = PhysicsServer3D.body_get_state(rid, PhysicsServer3D.BODY_STATE_TRANSFORM)
+		var place: Transform3D = (PhysicsServer3D.area_get_transform(rid) if owners[rid] is Area3D
+			else PhysicsServer3D.body_get_state(rid, PhysicsServer3D.BODY_STATE_TRANSFORM))
 		var here := place.affine_inverse() * at
 		var box: AABB = boxes[rid]
 		var near := place * here.clamp(box.position, box.end)

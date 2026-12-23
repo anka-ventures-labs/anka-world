@@ -52,6 +52,12 @@ var _start := Vector3.ZERO
 var _rng := RandomNumberGenerator.new()
 
 
+# Call it once while loading. It makes the one noise picture that all bursts share, about 10 ms, which the first `Burst.new` of a
+# game would otherwise take in the middle of a fight. What the graphics card needs for its first burst is not covered.
+static func prepare() -> void:
+	_cloud()
+
+
 func _init(data: Dictionary, seed := 0) -> void:
 	settings = data
 	if seed: _rng.seed = seed
