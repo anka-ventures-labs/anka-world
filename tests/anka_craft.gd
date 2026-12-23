@@ -118,6 +118,9 @@ func boom() -> void:
 			if last != Vector3.INF: worst = maxf(worst, eye.distance_to(last))
 			last = eye
 			check(eye.is_finite() and eye.distance_to(focus) < 2.75, "Arm length")
+		var held := arm.length
+		arm.place(room, Vector3(0, 1.5, 0), Vector3.BACK, 2.6, Vector3.RIGHT, 0.4, 0.0)
+		check(arm.length == held, "Asking twice in one frame does not cut")
 		check(worst < 0.22, "The view moved %f m in one frame" % worst)
 	near(Boom.reach(func(p): return p.z < 1.3, Vector3.ZERO, Vector3.BACK, 3.0), 1.3, 0.01, "Reach finds the wall")
 	near(Boom.reach(func(_p): return true, Vector3.ZERO, Vector3.BACK, 3.0), 3.0, 1e-5, "Open air")

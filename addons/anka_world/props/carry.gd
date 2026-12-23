@@ -88,4 +88,26 @@ static func pouch(film := Color("d9a441"), stripe := Color("f4ead6")) -> ArrayMe
 	mat.metallic = 0.25
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	pack.add_to(mesh, mat)
+	# Curled crisps, heaped to just under the torn edge.
+	var heap := Shapes.new()
+	var roll := RandomNumberGenerator.new()
+	roll.seed = 28
+	for i in 26:
+		var a := i * 2.39996
+		var r := sqrt(i / 26.0)
+		var tilt := Basis.from_euler(Vector3(roll.randf_range(-0.8, 0.8), roll.randf() * TAU, roll.randf_range(-0.8, 0.8)))
+		var at := Transform3D(tilt, Vector3(cos(a) * r * 0.026, 0.046 + roll.randf_range(-0.012, 0.006), sin(a) * r * 0.017))
+		var rings := []
+		for j in 4:
+			var ring := PackedVector3Array()
+			for k in 13:
+				var t := TAU * k / 12
+				var x := cos(t) * 0.0155 * j / 3.0
+				var z := sin(t) * 0.0125 * j / 3.0
+				ring.append(at * Vector3(x, 14.0 * (x * x - z * z), z))
+			rings.append(ring)
+		heap.skin(rings, Color("e0ac4c").lerp(Color("c98a34"), roll.randf()), true)
+	var crisp := _plain(0.62)
+	crisp.cull_mode = BaseMaterial3D.CULL_DISABLED
+	heap.add_to(mesh, crisp)
 	return mesh
