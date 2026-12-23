@@ -170,6 +170,7 @@ fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, meshoptimizer' 2>/dev/null; then
   python3 tests/vehicle_tools.py
   python3 tests/adopt_car.py
+  python3 tests/plates.py
 else
   echo 'SKIP vehicle tools: numpy, scipy, shapely, mapbox_earcut or meshoptimizer is not installed'
 fi

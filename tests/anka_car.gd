@@ -398,6 +398,17 @@ func own_rules(folder: String) -> void:
 	drawn.dress(shelf)
 	check(drawn.credits().count("\n") == shelf.size() - 2 and drawn.credits().contains("CC BY"), "and says whom to thank")
 	check(shelf.size() == DirAccess.get_directories_at("res://assets/cars").size() and shelf.all(func(r): return r.paints.size() > 1 and r.share > 0.0), "every shared car joins, %d" % shelf.size())
+	# Number plates by tools/vehicles/plates.py: as large as that country has them, and another on each car.
+	var two := Image.create(20, 20, false, Image.FORMAT_RGB8)
+	two.fill_rect(Rect2i(0, 10, 20, 10), Color.WHITE)
+	var there := folder.get_base_dir()
+	FileAccess.open(there.path_join("plates.png.bin"), FileAccess.WRITE).store_buffer(two.save_png_to_buffer())
+	FileAccess.open(there.path_join("plates.json"), FileAccess.WRITE).store_string('{"size": [0.5, 0.25], "count": 2}')
+	drawn.dress([{"folder": folder}.merged(Fleet.plates(there))], range(2).map(func(i): return {"id": i, "model": 0}))
+	var shown := range(2).map(func(i): return drawn.cars[i]._model.find_child("plate*", true, false))
+	check(shown.all(func(p): return is_equal_approx(p.mesh.size.x, 0.5) and is_equal_approx(p.mesh.size.y, 0.25)), "plates of this country's size")
+	var lit := shown.map(func(p): return p.get_child(0).material_override.albedo_texture.get_image().get_pixel(5, 5).r)
+	check(lit == [0.0, 1.0], "each its own number %s" % [lit])
 	drawn.queue_free()
 	await process_frame
 

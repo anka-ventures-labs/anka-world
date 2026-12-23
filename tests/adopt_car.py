@@ -189,6 +189,14 @@ with contextlib.redirect_stdout(io.StringIO()):
 assert w[g][..., 1].min() > 0.99 and len(g) == 4, "scraps"
 pack.openness = real
 
+# A plate leans with the panel, and nothing sticks through it.
+v, n, f = box([0, 0.5, 0], [1.6, 0.6, 4.0])
+v[:, 2] -= (v[:, 1] - 0.5) * 0.1 * np.sign(v[:, 2])
+knob = box([0.1, 0.52, 2.0], [0.02, 0.02, 0.02])
+for front, z in ((True, -2.004), (False, 2.018)):
+    row = adopt.lay({("body", "paint"): [(v, n, f), knob]}, [0, 0.5], front)
+    assert abs(row["center"][2] - z) < 0.006 and abs(row["tilt"] + np.arctan(0.1)) < 0.03, row
+
 # A tube drawn in flat faces turns round, with its rims still sharp.
 v, n, f = wheel([0, 1, 0], 0.35, 0.11)
 face = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])

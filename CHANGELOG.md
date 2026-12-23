@@ -297,4 +297,5 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
 - `streets/fleet.gd`: `beside()` puts every car that lies beside the player's into the traffic, and `ride.gd` uses it. `dress()` and `show_rows()` draw cars that a game moves by its own rules.
 - `vehicles/lights.gd`: `own_turns` for indicators that are lamps of their own, `day` for cars from before daytime lamps. Cars without a cabin are dark inside (`lined`), and
   their far windows no longer show through the near ones, which also clears the glass of a Model Y in traffic.
+- `tools/vehicles/plates.py` draws a country's number plates, and every car in the traffic wears another one. `adopt.py` lays a plate flat against a car that has no place for one.
 - Existing places see no change until they add a car.

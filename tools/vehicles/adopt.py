@@ -16,6 +16,7 @@ car is another recipe and no code:
              picture on the model. "turn" becomes turn-fl, turn-rr and so on by where it is. "plate" marks where plates go, and is not drawn
   tyres      pattern of the tyres. The four that touch the ground are the wheels
   turns      pattern of what turns with a tyre, and `still` of what sits inside it and does not, such as a caliper
+  plates     where a number plate hangs if the model has none: {"at": [x, y], "front": true}. It is laid flat against the body
   paints     colours that the real one came in, and `share`, how often it is met beside an ordinary car (1.0)
   finishes   as in any sheet, and `lights` what lights.gd should know, such as own_turns
 
@@ -443,7 +444,7 @@ def sheet_of(recipe, groups, plates, found, box):
         if p := lamp(key):
             p = np.vstack(p)
             lights.setdefault("glow", {})[end] = [round(float(x), 3) for x in p.mean(0) + [0.05, 0, -0.1 if end == "front" else 0.1]]
-    hung = recipe.get("plates", [])
+    hung = [lay(groups, row["at"], row["front"]) if "at" in row else row for row in recipe.get("plates", [])]
     if not hung and plates:
         for front in (True, False):
             p = [q for q in plates if (q[:, 2].mean() < 0) == front]
@@ -456,6 +457,37 @@ def sheet_of(recipe, groups, plates, found, box):
         size=[round(float(x), 3) for x in box], parts=parts, finishes=recipe["finishes"], plates=hung, lights=lights,
         paints=recipe.get("paints", [recipe["finishes"]["paint"]["pigment"]]), share=recipe.get("share", 1.0), credit=credit(recipe["source"]),
     )  # fmt: skip
+
+
+def lay(groups, at, front, size=(0.305, 0.152)):
+    """A number plate at this x, y, flat against whatever is outermost there."""
+    t = np.vstack([v[f] for (g, _), L in groups.items() if g == "body" for v, _, f in L]).astype(float)
+    out = -1 if front else 1
+    t = t[t[:, :, 2].mean(1) * out > 0]
+    a, b, c = t[:, 0], t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
+    flat = b[:, 0] * c[:, 1] - b[:, 1] * c[:, 0]
+    a, b, c, flat = (q[np.abs(flat) > 1e-9] for q in (a, b, c, flat))
+    found = []
+    for y in np.linspace(-0.5, 0.5, 7) * size[1] + at[1]:
+        depth = []
+        for x in np.linspace(-0.5, 0.5, 9) * size[0] + at[0]:
+            p = np.array([x, y]) - a[:, :2]
+            s, u = (p[:, 0] * c[:, 1] - p[:, 1] * c[:, 0]) / flat, (b[:, 0] * p[:, 1] - b[:, 1] * p[:, 0]) / flat
+            on = (s >= 0) & (u >= 0) & (s + u <= 1)
+            if on.any():
+                depth.append(((a[:, 2] + s * b[:, 2] + u * c[:, 2])[on] * out).max())
+        if depth:
+            found.append((y, max(depth) * out))
+    assert len(found) > 1, f"Nothing to hang a plate on at {at}"
+    y, z = np.array(found).T
+    # Brackets make up for a slanting bumper.
+    lean = np.clip(np.polyfit(y, z, 1)[0], -0.14, 0.14)
+    # Small things between the rays stand out too.
+    p = t.reshape(-1, 3)
+    p = p[(np.abs(p[:, :2] - at) < np.array(size) / 2).all(1)]
+    z = at[1] * lean + out * (out * (np.r_[z, p[:, 2]] - np.r_[y, p[:, 1]] * lean)).max()
+    # car.gd turns it about X, after half a turn about Y for a front one.
+    return dict(center=[at[0], at[1], round(float(z) + 0.004 * out, 3)], size=list(size), tilt=round(float(np.arctan(lean * out)), 3), front=front)
 
 
 def credit(source):

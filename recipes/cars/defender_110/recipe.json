@@ -107,7 +107,22 @@
   ],
   "day": false
  },
- "plates": [],
+ "plates": [
+  {
+   "at": [
+    0,
+    0.57
+   ],
+   "front": true
+  },
+  {
+   "at": [
+    -0.62,
+    1.0
+   ],
+   "front": false
+  }
+ ],
  "finishes": {
   "paint": {
    "kind": "paint",

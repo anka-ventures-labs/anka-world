@@ -52,7 +52,7 @@ var _shades := true
 static var _read := {}
 
 
-## `with`: `inside` for the player's own, `pigment` for its paint, `plates` true or false with `plate` a picture, `kerb` -1 where people
+## `with`: `inside` for the player's own, `pigment` for its paint, `plates` true or false with `plate` a picture and `plate_size` its metres if not those of the sheet, `kerb` -1 where people
 ## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky. Opened again it is
 ## another car.
 func open(folder: String, with := {}) -> void:
@@ -72,7 +72,9 @@ func open(folder: String, with := {}) -> void:
 	add_child(_model)
 	body.setup(_model, sheet)
 	if with.get("plate") and with.get("plates", true):
-		for row in sheet.get("plates", []): _model.add_child(plate(row, with.plate))
+		for row in sheet.get("plates", []):
+			if with.get("plate_size"): row = row.merged({"size": [with.plate_size.x, with.plate_size.y]}, true)
+			_model.add_child(plate(row, with.plate))
 	Surroundings.adopt(_model)
 	axle = axles(sheet)
 	lights = Lights.new()

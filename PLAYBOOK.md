@@ -130,7 +130,7 @@ python3 engine.py add ENGINE assets/cars/volvo_s90      # and it is in the traff
 
 Every car folder beside the player's own joins the traffic, as often and in the colours that its sheet says. [assets](assets/README.md) lists what there is. For a car that is
 missing, look for an openly licensed model and write a recipe: [tools/vehicles](tools/vehicles/README.md). Then add it to the engine, not to the place, so that the next place has it
-too. Traffic is a large part of what tells one country from another: count what passes in a street video of the place before choosing.
+too. `tools/vehicles/plates.py` draws the number plates of your country. Traffic is a large part of what tells one country from another: count what passes in a street video of the place before choosing.
 
 ### Cars from photographs
 

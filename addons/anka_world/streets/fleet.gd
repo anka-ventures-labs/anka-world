@@ -9,7 +9,8 @@ extends Node3D
 ##   func _process(dt):
 ##       fleet.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
 ##
-## A vehicle whose kind has no `model`, such as a rider, is not drawn here. `plate` in a model is the picture on its number plates.
+## A vehicle whose kind has no `model`, such as a rider, is not drawn here. `plate` in a model is the picture on its number plates,
+## and `plates` are several, of which each car gets one: see `plates()`.
 
 const Car := preload("../vehicles/car.gd")
 const Traffic := preload("traffic.gd")
@@ -36,7 +37,7 @@ static func kinds(models: Array) -> Array:
 		var sheet: Dictionary = Car.sheet_of(row.folder)
 		var kind := {"model": i, "length": sheet.size[0], "width": sheet.size[1], "axles": Car.axles(sheet)}
 		for key in row:
-			if key not in ["folder", "paints", "plate"]: kind[key] = row[key]
+			if key not in ["folder", "paints", "plate", "plates", "plate_size"]: kind[key] = row[key]
 		out.append(kind)
 	return out
 
@@ -65,6 +66,21 @@ func credits() -> String:
 	return "\n".join(out)
 
 
+## What tools/vehicles/plates.py made, to be merged into a model: the number plates of this country, all different.
+static func plates(folder: String) -> Dictionary:
+	var about: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("plates.json")))
+	var sheet := Image.new()
+	sheet.load_png_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("plates.png.bin")))
+	sheet.convert(Image.FORMAT_RGB8)
+	var high := sheet.get_height() / int(about.count)
+	var out := []
+	for i in int(about.count):
+		var one := sheet.get_region(Rect2i(0, i * high, sheet.get_width(), high))
+		one.generate_mipmaps()
+		out.append(ImageTexture.create_from_image(one))
+	return {"plates": out, "plate_size": Vector2(about.size[0], about.size[1])}
+
+
 func setup(traffic: Traffic, models: Array) -> void:
 	dress(models)
 	_traffic = traffic
@@ -90,7 +106,8 @@ func dress(models: Array, rows := []) -> void:
 func _car(id, model: int) -> Car:
 	if cars.has(id): return cars[id]
 	var row: Dictionary = _models[model]
-	var with := {"throws": false, "plate": row.get("plate")}
+	var with := {"throws": false, "plate": row.get("plate"), "plate_size": row.get("plate_size")}
+	if row.get("plates"): with.plate = row.plates[(id if id is int else hash(id)) % row.plates.size()]
 	# The same number has the same colour every time.
 	if row.get("paints"): with.pigment = row.paints[hash(id) % row.paints.size()]
 	var car := Car.new()

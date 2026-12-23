@@ -23,6 +23,11 @@ the car to -Z, finds wheels, lamps and plates, checks the size, throws away what
 3. **Look** by day and at night, from the front, the rear and the side, 3 m away. Lamps on the wrong side of a lens, chrome that is a mirror, and panels made inside out show at once.
 4. **Credit.** `README.md` and `CREDITS.md` beside it. `sheet.json` carries the line that a game must show: `fleet.credits()`.
 
+## Number plates
+
+`python3 tools/vehicles/plates.py LAYOUT.json game/data/plates` draws the plates of a country from their sizes and a pattern, all different: see the head of
+[plates.py](plates.py). `ride.setup(town, {..., "plates": "res://data/plates"})` hangs them on the traffic. Take a pattern that the country never issues.
+
 # Cars from photographs
 
 Measure a car in ordinary photographs and build it, with numbers for everything that
