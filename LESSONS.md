@@ -85,6 +85,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 ## Sources
 
+- **A height raster is not a height.** Google's 2.5D buildings gave every tower of a Hanoi quarter 97 m, with 25 or with 38 floors, and low houses half as much again as
+  they have. Compare any such source with buildings that somebody counted before one number of it is used. `tools/streets/storeys.py` does.
+
 - **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
 - **Expiring addresses.** Dated map snapshots vanish. Keep the original bytes and their hash.
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.

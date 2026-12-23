@@ -15,6 +15,7 @@ import shapely
 import shapely.ops
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.ops import polygonize_full, unary_union
+from shapely.strtree import STRtree
 
 HERE = Path(__file__).resolve().parent
 FOOT = {"Footway", "SharedUse"}
@@ -246,7 +247,7 @@ def buildings(town, rules):
         if tags["building"] in ("no", "roof") or not shape.intersects(town.box): continue
         if (number(tags.get("min_height")) or 0) > 2 or (number(tags.get("building:min_level")) or 0) >= 1: continue
         high, levels = number(tags.get("height")), number(tags.get("building:levels"))
-        said = "height" if high else "levels" if levels else "guess"
+        said = tags.get("height:from") or ("height" if high else "levels" if levels else "guess")
         if not high:
             if not levels:
                 low, top = rules["small_storeys" if shape.area < rules["small_area"] else "storeys"]
@@ -387,6 +388,7 @@ def curve(a, along, b, on, n=12):
 def network(town, made, rules, solid):
     """Lanes with a direction, and the ways from one to the next across a junction."""
     side = 1 if rules["side"] == "right" else -1
+    walls = STRtree(list(polygons(solid)))
     rows, ends, starts = [], {}, {}
     for r, road in sorted(made["roads"].items()):
         if road.foot: continue
@@ -411,7 +413,8 @@ def network(town, made, rules, solid):
             i, o = (road.ends[1], road.ends[0]) if on else (road.ends[0], road.ends[1])
             row = dict(id=len(rows), points=points, width=round(wide, 2), speed=round((limit or rules["speeds"].get(road.kind, 30)) / 3.6, 2),
                        road=r, to=i, on=on, name=road.name, kind=road.kind, order=shift if on else -shift, rank=len(RANK) - RANK.index(road.kind) if road.kind in RANK else 0, who=who, arrow=arrow, next=[])
-            row["clear"] = round(min(LineString(points).distance(solid), 9.0) * 2, 2) if not solid.is_empty else 9.0
+            path = LineString(points)
+            row["clear"] = round(min((path.distance(walls.geometries[k]) for k in walls.query(path, "dwithin", 9.0)), default=9.0) * 2, 2) if len(walls) else 9.0
             rows.append(row)
             ends.setdefault(i, {}).setdefault(r, []).append(row)
             starts.setdefault(o, {}).setdefault(r, []).append(row)
@@ -435,18 +438,25 @@ def network(town, made, rules, solid):
             else: use = {(ins[0]["id"], outs[0]["id"])}
             for one, two in sorted(use): steps.setdefault(one, []).append((two, (a, b) in back))
     inner = {row["id"] for row in rows if made["roads"][row["road"]].inner}
-    def through(one, seen=()):
-        """Every lane outside that can be reached across the junction, however many parts it has."""
-        for two, back in steps.get(one, []):
-            if two not in inner: yield two, back
-            elif two not in seen and len(seen) < 6: yield from through(two, (*seen, two))
+    def through(one):
+        """Every lane outside that can be reached across the junction, over at most six pieces inside it."""
+        found, seen, front = set(), {one}, [one]
+        for _ in range(7):
+            on = [step for here in front for step in steps.get(here, [])]
+            found |= {(two, back) for two, back in on if two not in inner}
+            front = sorted({two for two, _ in on if two in inner} - seen)
+            seen |= set(front)
+        return found
+    bound = {}
+    for row in rows[:lanes_]:
+        if row["id"] not in inner: bound.setdefault(row["to"], []).append(row)
     for g, parts in sorted(groups.items()):
         ids = {j["id"] for j in parts}
         lit = any(j["control"] == "Signalled" for j in parts)
-        ins = [row for row in rows[:lanes_] if row["id"] not in inner and row["to"] in ids]
+        ins = sorted((row for i in ids for row in bound.get(i, [])), key=lambda row: row["id"])
         axis = None
         for first in ins:
-            ways = dict(sorted(set(through(first["id"])), reverse=True))
+            ways = dict(sorted(through(first["id"]), reverse=True))
             # Back the way one came only if there is no other.
             back = {two for two in ways if ways[two] or (len(parts) > 1 and turning(first, rows[two]) == "round")}
             if len(back) < len(ways): ways = {two: False for two in sorted(ways) if two not in back}

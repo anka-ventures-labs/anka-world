@@ -171,6 +171,7 @@ else
 fi
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/streets.py "$work"
+  python3 tests/streets_sources.py build
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_streets.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA STREETS OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi

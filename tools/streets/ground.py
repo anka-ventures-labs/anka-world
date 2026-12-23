@@ -201,16 +201,21 @@ class Mesh:
                  [(0, low[0]), (long, low[1]), (long, high[1]), (0, high[0])], [(0, 1, 2), (0, 2, 3)])
 
 
+def kerb_line(ground):
+    """Where raised ground ends at a road."""
+    return ground["raised"].boundary.intersection(ground["road"].buffer(0.03)).difference(ground["solid"].buffer(0.05))
+
+
 def kerbs(ground, slope, cell):
-    """The upright faces: from a to b with the road on the right."""
-    edge = ground["raised"].boundary.intersection(ground["road"].buffer(0.03)).difference(ground["solid"].buffer(0.05)).intersection(cell)
+    """The upright faces: from a to b with the road on the right. `ground` holds its kerb_line as `edge`."""
+    edge, road = ground["edge"].intersection(cell), ground["road"].intersection(cell.buffer(1))
     for line in [l for l in (edge.geoms if hasattr(edge, "geoms") else [edge]) if l.geom_type == "LineString"]:
         line = shapely.segmentize(line, slope.cell if slope.flat else slope.cell / 4)
         for a, b in zip(line.coords, line.coords[1:]):
             a, b = np.array(a), np.array(b)
             if np.hypot(*(b - a)) < 1e-3: continue
             right = np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a)) * 0.02
-            yield (a, b) if ground["road"].distance(Point((a + b) / 2 + right)) < ground["road"].distance(Point((a + b) / 2 - right)) + 1e-9 else (b, a)
+            yield (a, b) if road.distance(Point((a + b) / 2 + right)) < road.distance(Point((a + b) / 2 - right)) + 1e-9 else (b, a)
 
 
 def picture(ground, tile, cell):

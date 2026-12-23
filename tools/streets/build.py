@@ -11,12 +11,13 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import shapely
 from shapely.geometry import LineString, box
 from shapely.strtree import STRtree
 
 from tools.solids.glb import save
-from .ground import Mesh, Slope, compose, kerbs, paint, picture
-from .town import HERE, Map, buildings, cut, lanes, less, network, polygons, pull_back
+from .ground import Mesh, Slope, compose, kerb_line, kerbs, paint, picture
+from .town import HERE, Map, buildings, cut, lanes, less, network, only, polygons, pull_back
 
 VERSION = 1
 
@@ -94,7 +95,11 @@ def build(folder, out, more=None, changes=None):
         ring = np.array([p for g in polygons(house["shape"]) for p in g.exterior.coords])
         house["foot"], house["top"] = float(slope(*ring.T).min()) - 0.3, float(slope(c.x, c.y)) + rules["kerb"] + house["height"]
     cells = {h["section"] for h in houses} | {(i, j) for i in range(math.floor(x0 / size), math.ceil(x1 / size)) for j in range(math.floor(z0 / size), math.ceil(z1 / size))}
+    whole, there, at = ground, {}, None
+    whole["edge"] = kerb_line(whole)
+    for house in houses: there.setdefault(house["section"], []).append(house)
     for i, j in sorted(cells):
+        if i != at: at, ground = i, column(whole, i * size, (i + 1) * size)
         tile, meshes, top = box(i * size, j * size, (i + 1) * size, (j + 1) * size), {}, 0.0
         for finish, shape in sorted(ground["layers"].items()):
             part = cut(shape, tile)
@@ -105,8 +110,7 @@ def build(folder, out, more=None, changes=None):
             low = [float(slope(*p)) for p in (a, b)]
             meshes.setdefault("kerb", Mesh()).wall(a, b, low, [y + rules["kerb"] for y in low])
         first = len(walls)
-        for house in houses:
-            if house["section"] != (i, j): continue
+        for house in there.get((i, j), []):
             top = max(top, house["top"])
             for p in polygons(house["shape"]):
                 # Outlines run so that the outside is on the right.
@@ -139,7 +143,7 @@ def build(folder, out, more=None, changes=None):
     drive = [r for r in rows if "junction" not in r]
     report = dict(
         streets=len({r["road"] for r in drive}), lanes=len(drive), turns=len(rows) - len(drive), buildings=len(houses),
-        heights_known=sum(h["known"] != "guess" for h in houses), triangles=sum(s["triangles"] for s in sections),
+        heights_known=sum(h["known"] not in ("guess", "estimate") for h in houses), heights_estimated=sum(h["known"] == "estimate" for h in houses), triangles=sum(s["triangles"] for s in sections),
         other_levels=made["skipped"], widths_known=sum(r.known for r in made["roads"].values()),
         # The extract lacks a part of these.
         broken=sorted(town.broken),
@@ -164,6 +168,14 @@ class Part(tuple):
         made = super().__new__(cls, p[1:])
         made.finish = p[0]
         return made
+
+
+def column(ground, x0, x1):
+    """The ground between two lines, so that a section is not cut out of the whole town. Exact, so that sections still meet."""
+    _, z0, _, z1 = shapely.union_all([ground["whole"].envelope, ground["solid"].envelope]).bounds
+    strip = box(x0 - 2, z0 - 2, x1 + 2, z1 + 2)
+    near = lambda shape: only(shapely.intersection(shape, strip))
+    return {**ground, "layers": {k: near(v) for k, v in ground["layers"].items()}, "edge": shapely.intersection(ground["edge"], strip), **{k: near(ground[k]) for k in ("raised", "road", "solid", "wet")}}
 
 
 def write(path, what): path.write_text(json.dumps(what, ensure_ascii=False, separators=(",", ":")) + "\n")

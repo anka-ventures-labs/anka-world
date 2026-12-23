@@ -13,6 +13,10 @@ python3 -m tools.streets.build ../sources/map ../game/data/town ../sources/map/r
 
 The starter's game stands in that town as soon as `game/data/town` exists. `addons/anka_world/streets/README.md` shows, walks and drives it.
 
+Where OpenStreetMap has streets but few houses, or Overpass cannot be reached, `python3 -m tools.streets.overture` takes the same words as `fetch` and
+brings the [Overture](https://docs.overturemaps.org/) edition from an open bucket, with outlines by Google and Microsoft where OpenStreetMap has none (needs pyarrow).
+It has no lane counts, turn bans or pavement tags. In a quarter of Hanoi it had 5,845 buildings of which OpenStreetMap knew 1,759.
+
 Keep `sources/map` with the place, `map.osm` included. The map changes every day, and a place must be able to be built again from what it
 was built from. The same input gives the same files. The town gets a folder of its own: `build` refuses one that holds something else.
 
@@ -37,6 +41,10 @@ corrections, by the name that the map gives the thing:
   "tags": {"way/123": {"width": "3.4", "sidewalk:both:width": "1.1"}, "way/456": {"height": "11.2"}, "way/789": {"building:levels": "4"}}
 }
 ```
+
+In Africa, Latin America, South and South-East Asia `python3 -m tools.streets.storeys ../sources/map changes.json [counted.json]` estimates storeys from Google's
+height raster (needs rasterio and pyproj). It calibrates on the buildings of the same map whose storeys are known and prints how often it is right: in Hanoi exactly in 71 %, within one storey in 96 %
+of 48 buildings. It names what is too tall for the raster, which stops near 100 m. `heights_estimated` in the report counts them apart from what is known.
 
 Give it as the fourth word to `build`. A name that the map does not have is an error, so nothing is corrected in vain.
 `broken` in the report names streets and houses of which the extract holds only a part: a gap is left there, and a yard may be built over. Whatever is right for
