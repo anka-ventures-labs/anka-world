@@ -3,6 +3,7 @@
     GODOT=... python3 check.py tests/checks.json              all of them
     GODOT=... python3 check.py tests/checks.json --shard 1/3  a third, for three at once
     GODOT=... python3 check.py tests/checks.json --only walk  one
+    GODOT=... python3 check.py tests/checks.json --together 4 all, in four shards side by side
 
 checks.json:
     {"project": "../game",
@@ -16,6 +17,7 @@ change the exit code. All rows run even if one fails. Rows with one name stay in
 shard and in order, since one may write the save that the next reads.
 """
 import argparse
+import concurrent.futures
 import json
 import os
 import re
@@ -57,13 +59,27 @@ def run(godot, project, folder, row, seconds):
     return out, None
 
 
+def together(parts, checks, project=None):
+    """All shards at once, each in a copy of its own. Their words come out one after the other. 1 if any of them failed."""
+    command = [sys.executable, __file__, str(checks), *(["--project", str(project)] if project else [])]
+    running = [subprocess.Popen([*command, "--shard", f"{i + 1}/{parts}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+               for i in range(parts)]
+    with concurrent.futures.ThreadPoolExecutor(parts) as pool:
+        for said, _ in pool.map(lambda one: one.communicate(), running):
+            print(said, end="", flush=True)
+    return int(any(one.returncode for one in running))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("checks", type=Path)
     parser.add_argument("--project", type=Path, help="a built project to use in place of the one in the json")
     parser.add_argument("--shard", default="1/1")
     parser.add_argument("--only")
+    parser.add_argument("--together", type=int, default=1, help="how many shards at once; each holds the whole place in memory")
     args = parser.parse_args()
+    if args.together > 1 and not args.only and args.shard == "1/1":
+        raise SystemExit(together(args.together, args.checks, args.project))
     spec = json.loads(args.checks.read_text())
     folder = args.checks.resolve().parent
     project = (args.project or folder / spec["project"]).resolve()

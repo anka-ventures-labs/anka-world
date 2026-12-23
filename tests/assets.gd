@@ -5,7 +5,7 @@ const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
-const KINDS := ["cars", "forecourt", "people", "sounds", "skies"]
+const KINDS := ["cars", "forecourt", "people", "sounds", "skies", "stones"]
 const Fixture := preload("res://addons/anka_world/props/fixture.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
 
@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "skies", "sounds"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]

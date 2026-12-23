@@ -1,0 +1,190 @@
+{
+ "boulder_01": {
+  "title": "Boulder 01",
+  "by": [
+   "Rico Cilliers"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/boulder_01",
+  "kind": "models",
+  "size": "2k",
+  "files": {
+   "boulder_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/boulder_01/boulder_01_2k.gltf",
+    "sha256": "52d118b56748a18509e4ec0075d07b254d72a0401793f22363c0bb3a682e7361"
+   },
+   "textures/boulder_01_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_nor_gl_2k.jpg",
+    "sha256": "5174b318712ac7725cbcb55d422607f9c66d7f8d035c5412ab897b5939e2db6b"
+   },
+   "textures/boulder_01_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_diff_2k.jpg",
+    "sha256": "90bbaa17c1fe0254d2b0b6e5148264fa834953a72724d566f14af029eebe3ca3"
+   },
+   "boulder_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/boulder_01/boulder_01.bin",
+    "sha256": "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7"
+   },
+   "textures/boulder_01_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/boulder_01/boulder_01_arm_2k.jpg",
+    "sha256": "ab52859dde519b4822111aa60916b6d21f8a6966c67b6cec44d1cd0775b8a86a"
+   }
+  },
+  "metres": [
+   1.2727,
+   1.8307,
+   1.0039
+  ]
+ },
+ "namaqualand_boulder_03": {
+  "title": "Namaqualand Boulder 03",
+  "by": [
+   "Dario Barresi",
+   "Jenelle van Heerden"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/namaqualand_boulder_03",
+  "kind": "models",
+  "size": "2k",
+  "files": {
+   "namaqualand_boulder_03.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/namaqualand_boulder_03/namaqualand_boulder_03_2k.gltf",
+    "sha256": "5d135c8e3a74edf7f53ae04d41deed19582ed6ced6d629d5d51e730319ed0dcb"
+   },
+   "textures/namaqualand_boulder_03_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_03/namaqualand_boulder_03_arm_2k.jpg",
+    "sha256": "24f443dd1c1da875a3653f0820d02e3140319fe199123765987d166ada3d1ddc"
+   },
+   "namaqualand_boulder_03.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_boulder_03/namaqualand_boulder_03.bin",
+    "sha256": "d24151021ed310fe3207f1b5964bff22b583e77d2617427a88b5dcbc0447a475"
+   },
+   "textures/namaqualand_boulder_03_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_03/namaqualand_boulder_03_nor_gl_2k.jpg",
+    "sha256": "e83ccfe677a6c82aadd56d1e5138aa97823a23cde32573dd65dafb321fffeb33"
+   },
+   "textures/namaqualand_boulder_03_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_03/namaqualand_boulder_03_diff_2k.jpg",
+    "sha256": "d7bfae01eed80a6318679f13a8be14253fa0f6338b93f6e2126946f86bea4f82"
+   }
+  },
+  "metres": [
+   2.4077,
+   3.0654,
+   1.4737
+  ]
+ },
+ "namaqualand_boulder_04": {
+  "title": "Namaqualand Boulder 04",
+  "by": [
+   "Jenelle van Heerden"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/namaqualand_boulder_04",
+  "kind": "models",
+  "size": "2k",
+  "files": {
+   "namaqualand_boulder_04.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/namaqualand_boulder_04/namaqualand_boulder_04_2k.gltf",
+    "sha256": "199a6ff206a09086a82542238dbdc0e024832d8662c3f5648dd4b6bbf3e3c724"
+   },
+   "textures/namaqualand_boulder_04_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_04/namaqualand_boulder_04_nor_gl_2k.jpg",
+    "sha256": "3621233d2c493167b7897fb339ca935d50a1c2f8b9f700a8c8a7b0cc765ae464"
+   },
+   "textures/namaqualand_boulder_04_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_04/namaqualand_boulder_04_arm_2k.jpg",
+    "sha256": "72e2bb7b3272ff6c7d2eaaccecd9c96b03a900d19b5782c2dfb7c24a484cf890"
+   },
+   "textures/namaqualand_boulder_04_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_04/namaqualand_boulder_04_diff_2k.jpg",
+    "sha256": "26f69446ee57722c402b45d22240a08ffc6b272fe3d3a42aaa733093f3eb6f50"
+   },
+   "namaqualand_boulder_04.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_boulder_04/namaqualand_boulder_04.bin",
+    "sha256": "99ba28ddc8da9ba24e1a419e69ed05f14c4b483bf06268a8a77495545985318a"
+   }
+  },
+  "metres": [
+   2.5232,
+   2.5007,
+   1.9043
+  ]
+ },
+ "namaqualand_boulder_05": {
+  "title": "Namaqualand Boulder 05",
+  "by": [
+   "Dario Barresi",
+   "Jenelle van Heerden"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/namaqualand_boulder_05",
+  "kind": "models",
+  "size": "2k",
+  "files": {
+   "namaqualand_boulder_05.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/namaqualand_boulder_05/namaqualand_boulder_05_2k.gltf",
+    "sha256": "d2e1f687c01176703e76b6c6d9ff7a98c868a3c6402c7d97bc17a613e9c64fcc"
+   },
+   "textures/namaqualand_boulder_05_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_05/namaqualand_boulder_05_arm_2k.jpg",
+    "sha256": "ee4c689c7e2f33942b2bccd8a231f300236a30eb4b465ccf1bc73c5bd8a2bdff"
+   },
+   "textures/namaqualand_boulder_05_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_05/namaqualand_boulder_05_nor_gl_2k.jpg",
+    "sha256": "c06189c42343caf3985cda8e123423414e6f7f777c46363c6a39e8164158cf2e"
+   },
+   "namaqualand_boulder_05.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_boulder_05/namaqualand_boulder_05.bin",
+    "sha256": "a60ade71de8612c873f9112159ed5d93dcba58979007a0915bc10d551a9ed03c"
+   },
+   "textures/namaqualand_boulder_05_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_05/namaqualand_boulder_05_diff_2k.jpg",
+    "sha256": "2645ed1fb098c26edd1e578cf21168f35ae99dfb91125cc0984bb48290741cd1"
+   }
+  },
+  "metres": [
+   1.364,
+   0.7487,
+   0.5383
+  ]
+ },
+ "namaqualand_boulder_06": {
+  "title": "Namaqualand Boulder 06",
+  "by": [
+   "Greg Zaal",
+   "Jenelle van Heerden"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/namaqualand_boulder_06",
+  "kind": "models",
+  "size": "2k",
+  "files": {
+   "namaqualand_boulder_06.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/namaqualand_boulder_06/namaqualand_boulder_06_2k.gltf",
+    "sha256": "405f95c207f1b48b1d3f84a04e9458e62f4d4269ff62f32b1ee870a8b4471dea"
+   },
+   "textures/namaqualand_boulder_06_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_06/namaqualand_boulder_06_nor_gl_2k.jpg",
+    "sha256": "d4a8317d2a081439121f7f1ad37af55714826e70d55a7dc51b4b5444c362a663"
+   },
+   "textures/namaqualand_boulder_06_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_06/namaqualand_boulder_06_diff_2k.jpg",
+    "sha256": "f0420241be612a043e2afbecf46e2681743ee6bba58a85d5a32a424a3a849aaa"
+   },
+   "textures/namaqualand_boulder_06_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_boulder_06/namaqualand_boulder_06_arm_2k.jpg",
+    "sha256": "0dff7558c398075629cdbe927e7df2af17236e4ad4d626c62dd952617a227e41"
+   },
+   "namaqualand_boulder_06.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_boulder_06/namaqualand_boulder_06.bin",
+    "sha256": "c74e1f84fd9b48ba86420263804da0899d4d2d2f470276be801ef450ac5e08f3"
+   }
+  },
+  "metres": [
+   0.6751,
+   1.2133,
+   0.6519
+  ]
+ }
+}
