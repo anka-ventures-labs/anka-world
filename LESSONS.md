@@ -27,6 +27,12 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Scans glitter without smaller copies.** Godot makes no mipmaps for pictures it was not told about, so asphalt sparkled from ten metres on.
   `tools/polyhaven.py` writes the setting beside each picture.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
+- **The nearest point smears past every edge.** Where clean cloth ended, its last colour ran on for a centimetre as rays. Take a colour only from straight underneath.
+- **Choose pieces together, not texel by texel.** Picking the best of five captures for each point gave confetti. A graph cut that charges for visible seams gave cloth.
+- **Continue a pattern, do not paste it.** Stripes are one number, how far through the pattern. Read it round a gap and solve for it inside, and they meet on all sides.
+- **A body under loose clothes is a guess.** Two people looked muscular and wasp-waisted for a day. Shoulders were not the fault, the unseen trunk was too thin. Fit one identity to several
+  captures, one with bare arms, and check the volume against the stated weight.
+- **Cloth that is not drawn must hide nothing.** A shirt ended in a torn edge above the trousers because the trousers still hid it with a part that was left out.
 
 ## Motion and feel
 
@@ -44,6 +50,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   count everybody who was let in before, from every side. Count those too whose front has gone on and whose tail has not: one car on a side branch of 3 m closed a ring
   round a whole block.
 - **Give a recovery a run-up.** A reset beside the goal counted as an arrival on the wrong side of the road.
+- **Blend shapes need whole normals.** Godot cannot store a normal of zero length, so a shape stored as a difference darkens the whole face at every blink.
+- **Closing a loop by drawing the end toward the start brakes every walk once a cycle.** Look for the best loop and share the gap out over all of it.
+- **Measure a contact after it has settled.** A hand read as 80 mm inside a thigh was a hand still on its way.
 
 ## Sound
 

@@ -1,0 +1,211 @@
+"""tools/people/fit.py on made-up bodies: a sleeve moves from a thin arm to a
+thick one, keeps its folds, ends up outside the skin and takes the right bones.
+Needs numpy, scipy and libigl. No scan and no body model."""
+import os
+import sys
+import numpy as np
+from scipy.spatial import cKDTree
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'people'))
+import itertools
+from fit import belted, clear, closed, depth, facing, follow, loops, nearest, sewn_up, standoff, transfer, tuck, unfrayed
+from trimath import normals
+
+
+def limb(radius, length, rows=48, around=40, start=0.):
+    """A tube along y with its outside outwards."""
+    y = np.linspace(start, start+length, rows); a = np.linspace(0, 2*np.pi, around, endpoint=False)
+    r = radius(y) if callable(radius) else np.full(rows, radius)
+    V = np.stack([np.outer(r, np.sin(a)), np.repeat(y[:, None], around, 1), np.outer(r, np.cos(a))], 2).reshape(-1, 3)
+    i = np.arange(rows*around).reshape(rows, around); j = np.roll(i, -1, 1)
+    F = np.vstack([np.c_[i[:-1].ravel(), j[:-1].ravel(), i[1:].ravel()], np.c_[j[:-1].ravel(), j[1:].ravel(), i[1:].ravel()]])
+    out = normals(V, F)[:, [0, 2]]*V[:, [0, 2]]
+    return V, F if out.sum() > 0 else F[:, ::-1]
+
+
+for thick, bend in ((.065, 0.), (.04, .012)):          # a stouter wearer and one with a bulge
+    slim, F = limb(.045, .6)
+    wearer, _ = limb(lambda y: thick+bend*np.sin(np.pi*y/.6)**2, .6)
+    joint = np.clip((slim[:, 1]-.25)/.1, 0, 1); W = np.c_[1-joint, joint]       # two bones, the joint in the middle
+    sleeve, SF = limb(lambda y: .052+.004*np.sin(y*90), .4, 60, 44, .1)
+    SW, sure = transfer(sleeve, SF, slim, F, W)
+    assert sure.mean() > .95, sure.mean()
+    want = np.clip((sleeve[:, 1]-.25)/.1, 0, 1)
+    assert np.abs(SW[:, 1]-want).max() < .12, np.abs(SW[:, 1]-want).max()
+    moved = follow(sleeve, W, SW, slim, wearer)
+    fitted, left = clear(moved, SF, wearer, F, .003)
+    d, _, _, c = nearest(fitted, wearer, F)
+    radius = np.linalg.norm(fitted[:, [0, 2]], axis=1); skin = np.linalg.norm(c[:, [0, 2]], axis=1)
+    assert left < 1e-4 and (radius-skin).min() > .002, (left, (radius-skin).min())
+    assert (radius-skin).max() < .016, (radius-skin).max()
+    fold = radius.reshape(60, 44).mean(1)-skin.reshape(60, 44).mean(1)
+    assert np.ptp(fold) > .005, np.ptp(fold)                                    # the folds are still there
+    # cloth pushed into the body comes out again
+    sunk, left = clear(fitted-normals(fitted, SF)*.012, SF, wearer, F, .003)
+    d, _, _, c = nearest(sunk, wearer, F)
+    assert (np.linalg.norm(sunk[:, [0, 2]], axis=1)-np.linalg.norm(c[:, [0, 2]], axis=1)).min() > .002
+# how far cloth lies off the skin, and a coat that runs outside a shirt
+skin, F = limb(.05, .6); shirt, _ = limb(lambda y: .058+.006*np.sin(np.pi*(y-.1)/.4), .4, 60, 44, .1); every = np.ones(len(skin), bool)
+off = standoff(shirt, skin, F, every); at = (skin[:, 1] > .13) & (skin[:, 1] < .47)
+assert .0075 < off[at].min() and .012 < off[at].max() < .0155, (off[at].min(), off[at].max())
+coat, CF = limb(.054, .4, 60, 44, .1)
+at = np.linalg.norm(coat[:, None]-skin[None], axis=2).argmin(1); over, left = clear(coat, CF, skin, F, off[at]+.003)
+gap = np.linalg.norm(over[:, [0, 2]], axis=1)-np.linalg.norm(shirt[:, [0, 2]], axis=1)
+assert gap[(coat[:, 1] > .13) & (coat[:, 1] < .47)].min() > .0005, gap.min()
+aside = (skin[:, 1] > .55) & (skin[:, 1] < .575); assert off[aside].max() < .001 < standoff(shirt, skin, F, every, 4)[aside].min()
+# a sheet with a flap that hangs on by a 6 mm bridge loses the flap and nothing else
+i = np.arange(101*61).reshape(101, 61); SV = np.stack([(i//61)*.002, (i%61)*.002, i*0.], 2).reshape(-1, 3); q = np.c_[i[:-1, :-1].ravel(), i[1:, :-1].ravel(), i[1:, 1:].ravel(), i[:-1, 1:].ravel()]; ST = np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+at = SV[ST].mean(1); gone_ = (at[:, 0] > .12) & (at[:, 0] < .14) & (np.abs(at[:, 1]-.06) > .003); UV, UT = unfrayed(SV, ST[~gone_], .006)
+assert UV[:, 0].max() < .13 and UV[:, 0].min() == 0 and np.ptp(UV[:, 1]) > .118, (UV.min(0), UV.max(0))
+area = lambda v, t: np.linalg.norm(np.cross(v[t[:, 1]]-v[t[:, 0]], v[t[:, 2]]-v[t[:, 0]]), axis=1).sum()/2; assert .97 < area(UV, UT)/(.12*.12) < 1.01, area(UV, UT)
+# the inside of a turned collar is known by the way it looks, the outside and cloth far from an edge are not
+out_, OF = limb(.06, .3, 60, 44, .15); in_, IF = limb(.056, .02, 5, 44, .43); y_ = np.arange(44); ring = np.c_[out_.shape[0]-44+y_, out_.shape[0]-44+np.roll(y_, -1), len(out_)+176+y_]; ring2 = np.c_[out_.shape[0]-44+np.roll(y_, -1), len(out_)+176+np.roll(y_, -1), len(out_)+176+y_]
+CV = np.vstack([out_, in_]); CT = np.vstack([OF, IF[:, ::-1]+len(out_), ring, ring2]); f_ = facing(CV, CT, skin, F, .03)
+assert f_[len(out_):len(out_)+88].all() and not f_[:len(out_)-132].any(), (f_[len(out_):].mean(), f_[:len(out_)].mean())
+# skin missed under a garment counts as covered, a neckline stays open
+under = (skin[:, 1] > .1) & (skin[:, 1] < .4); holes = under.copy(); holes[[900, 901, 940]] = False
+assert under[[900, 901, 940]].all() and closed(holes, F)[under].all() and not closed(holes, F)[~under].any()
+# how deep inside falls to nothing where cover ends, even far from the garment's own edge
+deep = depth(under, np.full(len(skin), .1), skin); assert deep[~under].max() == 0 and deep[under].min() < .015 and .09 < deep.max() <= .1
+
+# a shirt that fits already keeps its size when its owner is measured again and turns out stouter
+from fit import settle, clearance, finer, harmonic, blend_weights
+old, F = limb(.045, .6); new, _ = limb(.055, .6); joint = np.clip((old[:, 1]-.25)/.1, 0, 1); W = np.c_[1-joint, joint]; part = np.full(len(old), 'arm')
+a = dict(X=old, true=old, J=np.array([[0, 0, 0], [0, .3, 0.]]), B=W, part=part); b = {**a, 'X': new, 'true': new, 'J': a['J']+[[0, 0, 0], [0, .02, 0]]}
+shirt, SF = limb(.06, .4, 60, 44, .1); SW, _ = transfer(shirt, SF, old, F, W); on = settle(shirt, SF, SW, a, b)
+assert np.abs(np.linalg.norm(on[:, [0, 2]], axis=1)-.06).max() < .001 and abs((on[:, 1]-shirt[:, 1]).max()-.02) < .002, 'the shirt grew with the body or did not go with the bones'
+b['X'] = new*[.9, 1, .9]; on = settle(shirt, SF, SW, a, b); assert np.linalg.norm(on[:, [0, 2]], axis=1).mean() < .0565, 'the shirt did not follow the skin where it was moved'
+# how far cloth stands off, also between the corners of a coarse body, and only where there is cloth
+n = old*[1, 0, 1]; n /= np.linalg.norm(n, axis=1, keepdims=True); h, there = clearance(old, n, shirt, SF); y = old[:, 1]
+assert np.abs(h[(y > .12) & (y < .48)]-.015).max() < .0008 and there[(y > .12) & (y < .48)].all() and not there[(y < .07) | (y > .53)].any(), 'clearance'
+V2, F2, halves = finer(old, F); assert len(F2) == 4*len(F) and np.allclose(V2[len(old):], old[halves].mean(1)) and np.linalg.norm(np.cross(V2[F2[:, 1]]-V2[F2[:, 0]], V2[F2[:, 2]]-V2[F2[:, 0]]), axis=1).min() > 0
+from trimath import adjacency
+known = (y < .01) | (y > .59); run = harmonic(adjacency(F, len(old)), np.where(y > .3, 1., 0.), known); assert np.abs(run-y/.6).max() < .06, 'the unknown is not spread evenly'
+# weights found from poses alone: a skin made with known weights gives them back
+rng = np.random.default_rng(0); from scipy.spatial.transform import Rotation as Ro
+M = np.zeros((30, 3, 3, 4)); M[:, :, :3, :3] = np.eye(3)
+for k in range(30):
+    for j, at in ((1, .3), (2, .45)): R = Ro.from_rotvec(rng.normal(0, .6, 3)).as_matrix(); M[k, j, :, :3] = R; M[k, j, :, 3] = np.array([0, at, 0])-R@[0, at, 0]
+true = np.c_[1-joint, joint*.7, joint*.3]; Q = np.einsum('kvab,vb->kva', np.einsum('vj,kjab->kvab', true, M), np.c_[old, np.ones(len(old))])
+C = np.tile([0, 1, 2], (len(old), 1)); got = blend_weights(old, M, Q, C, np.full((len(old), 3), 1/3), rounds=600)
+made = np.einsum('kvab,vb->kva', np.einsum('vj,kjab->kvab', got, M), np.c_[old, np.ones(len(old))]); assert np.linalg.norm(made-Q, axis=2).max() < .002 and np.allclose(got.sum(1), 1) and got.min() >= 0, np.linalg.norm(made-Q, axis=2).max()
+# a loop is found where the motion comes back, and closes without slowing down
+from loops import close, window
+t = np.arange(400)/30; beat = 2*np.pi/1.7
+x = np.stack([np.stack([np.sin(beat*t+j), np.cos(beat*t*1.0+2*j), 0*t], 1)*.2 for j in range(4)], 1); x[:60] += .5*np.sin(np.arange(60)[:, None, None])        # restless at first
+way = np.stack([0*t, 0*t, t*1.1], 1); apart, a, b = window(x, way, 30, 1., 2.5, 8, least=.5)
+assert a >= 58 and abs((b-a)/30-1.7) < .04 and apart < .06, (apart, a, b)
+assert window(x, way*0, 30, 1., 2.5, 8, least=.5)[0] > 8, 'a walk on the spot is no walk'
+assert window(x, way, 30, 1., 2.5, 8, climb=-.2)[0] > 8, 'level ground is no flight of stairs'
+from scipy.spatial.transform import Rotation as Ro
+turn = np.linspace(0, 1.9*np.pi, 60); q = Ro.from_euler('y', turn[:, None]).as_quat(); c = close(q, 12); left = np.array([(Ro.from_quat(c[i+1])*Ro.from_quat(c[i]).inv()).magnitude() for i in range(59)])
+assert (Ro.from_quat(c[-1])*Ro.from_quat(c[0]).inv()).magnitude() < 1e-6
+assert left.min() > .8*left[0] and left.max() < 1.6*left[0], (left.min(), left.max(), left[0])
+
+# a loose shirt goes into trousers: free above the waist, close to the skin below it, sleeves untouched
+body, BF = limb(lambda y: .13+.02*np.sin(6*y), .9, 90, 60); shirt, SF = limb(.18, .6, 60, 60, .2); names = ['Spine', 'LeftUpperArm']; W = np.tile([1., 0], (len(shirt), 1))
+V, line = tuck(shirt, SF, W, body, BF, names, .45, .3); off = np.linalg.norm(V[:, [0, 2]], axis=1)-(.13+.02*np.sin(6*V[:, 1])); y = shirt[:, 1]
+assert off[y > .56].min() > .02 and .002 < off[y < .45].min() and off[y < .45].max() < .006 and (line < 0)[y > .31].all() and (line > 0)[y < .29].all(), (off[y > .56].min(), off[y < .45].min(), off[y < .45].max())
+V, _ = tuck(shirt, SF, W[:, ::-1], body, BF, names, .45, .3); assert np.abs(V-shirt).max() < 1e-3, 'a sleeve was drawn in'
+# trousers that stood off are drawn in to the same distance all round, and their edge is level
+legs, LF = limb(lambda y: .2+.03*np.cos(9*y), .5, 50, 60); legs[:, 0] *= 1.15; way = np.arctan2(legs[:, 0], legs[:, 2]); above = legs[:, 1]-.42; legs[:, 1] += .015*np.cos(way)
+V = belted(legs, LF, None, body, BF, above, .44); off = np.linalg.norm(V[:, [0, 2]], axis=1)-(.13+.02*np.sin(6*V[:, 1])); edge = np.abs(above) < .006; band = (above > -.034) & (above < .002)
+assert np.ptp(V[edge, 1]) < .012 and abs(V[edge, 1].mean()-.44) < .006, V[edge, 1]
+assert .007 < off[band].min() and off[band].max() < .011 and off[above < -.25].min() > .02, (off[band].min(), off[band].max(), off[above < -.25].min())
+# a slit is sewn up, a cuff stays open
+tube, F = limb(.05, .4); hole = np.isin(np.arange(len(F)), [900, 901, 902, 2780, 2781, 2782]); V, T = sewn_up(tube, F[~hole], .12); assert len(loops(F)) == 2 and len(loops(F[~hole])) > 2 and len(loops(T)) == 2, (len(loops(F[~hole])), len(loops(T)))
+
+# which piece of cloth goes where: the cut is the cheapest there is
+from lend import LUMA, Stripes, evenly, quilt, spread, swap
+rng = np.random.default_rng(0)
+for _ in range(20):
+    n = 9; e = np.array([(i, j) for i in range(n) for j in range(i+1, n) if rng.random() < .35]); now, new = rng.random(n)*2, rng.random(n)*2; both = rng.random(len(e)); first, second = both*.5+rng.random(len(e)), both*.5+rng.random(len(e))
+    cost = lambda x: np.where(x, new, now).sum()+np.where(x[e[:, 0]] & x[e[:, 1]], 0, np.where(x[e[:, 0]], second, np.where(x[e[:, 1]], first, both))).sum()
+    assert cost(swap(now.copy(), new.copy(), both, first, second, e)) < min(cost(np.array(x)) for x in itertools.product((False, True), repeat=n))+.01
+# a seam runs where two pieces look alike, not where each happens to be worth a little more
+row = np.arange(60); tone = np.stack([np.where((row > 25) & (row < 40), 0., .5), np.where((row > 25) & (row < 40), 1., .5)], 1); alone = np.stack([row*.02, 1.2-row*.02], 1); alone[:5, 1] = alone[55:, 0] = 5
+use = quilt(alone, tone, np.stack([row[:-1], row[1:]], 1)); at = np.flatnonzero(np.diff(use)); assert len(at) == 1 and not 24 < at[0] < 40, at
+# stripes across a hole: a tube striped along its length and twisted, a third of it unseen, compared with the truth
+tube, F = limb(.0516, .5, 160, 100); N = normals(tube, F); turn_ = np.arctan2(tube[:, 0], tube[:, 2]); u = (turn_/(2*np.pi)*6+tube[:, 1]*14) % 1; truth = np.where((u < .3)[:, None], [40., 50, 90], np.where(((u > .5) & (u < .62))[:, None], [250., 215, 210], [240., 238, 235]))
+hole = (np.abs(turn_) < 1.1) & (tube[:, 1] > .12) & (tube[:, 1] < .4); few = evenly(tube, N, .005); P, n = tube[few], N[few]; seen = ~hole[few]; ax = np.tile([0., 1, 0], (len(few), 1)); seen_c = np.where(seen[:, None], truth[few], 128)
+S = Stripes(P, n, ax, seen_c.astype(np.float32), seen, 1/np.hypot(6/(2*np.pi*.0516), 14)); got = S.color(tube[hole], N[hole]); right = ((got@LUMA < 140) == (truth[hole]@LUMA < 140)).mean(); assert right > .9, right
+assert np.abs(spread((P, n), P[:, 1], tube, N)-tube[:, 1]).max() < .006
+
+# --- hair and lids: tools/people/strands.py ---
+from strands import buried, close as shut, closed_top, eased, height, over, rims, thinned, tidy, tucked
+from trimath import adjacency
+
+
+def dome(radius, down, rows, around, first=0.):
+    """A cap of a ball, open below, and at the top too where first > 0."""
+    t = np.linspace(first, down, rows); a = np.linspace(0, 2*np.pi, around, endpoint=False)
+    V = np.stack([np.outer(np.sin(t), np.sin(a)), np.repeat(np.cos(t)[:, None], around, 1), np.outer(np.sin(t), np.cos(a))], 2).reshape(-1, 3)*radius
+    i = np.arange(rows*around).reshape(rows, around); j = np.roll(i, -1, 1); F = np.vstack([np.c_[i[:-1].ravel(), i[1:].ravel(), j[:-1].ravel()], np.c_[j[:-1].ravel(), i[1:].ravel(), j[1:].ravel()]])
+    c = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); F = F[np.linalg.norm(c, axis=1) > 1e-12]; c = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]])
+    return V, F if (c*V[F].mean(1)).sum() > 0 else F[:, ::-1]
+
+
+skull, SF_ = dome(.09, 2.6, 80, 120, 1e-4)
+# a hole in the crown is closed at the height the hair has there, facing out, and the hem stays open
+for high, wide_ in ((.010, .30), (.004, .15)):
+    H, T = dome(.09+high, 1.4, 40, 60, wide_); D = np.tile([0., -1, 0], (len(H), 1)); H2, T2, D2 = closed_top(H, T, D, skull, SF_)
+    assert len(rims(T)) == 120 and len(rims(T2)) == 60 and len(D2) == len(H2), (len(rims(T)), len(rims(T2)))
+    off_ = height(H2[len(H):], skull, SF_)[0]; assert np.abs(off_-high).max() < .0025, (off_.min(), off_.max())
+    c = np.cross(H2[T2[:, 1]]-H2[T2[:, 0]], H2[T2[:, 2]]-H2[T2[:, 0]]); assert ((c*H2[T2].mean(1)).sum(1) > 0).all()
+# wide faces cut across a round skull: afterwards no point of any face is under it, and the shell stays near
+shell, ST = dome(.0915, 1.2, 5, 9, 1e-4); mid = lambda V: height(V[ST].mean(1), skull, SF_)[0]; assert mid(shell).min() < -.002
+up_ = over(shell, ST, skull, SF_, .0); assert mid(up_).min() > .0010 and height(up_, skull, SF_)[0].max() < .012, (mid(up_).min(), height(up_, skull, SF_)[0].max())
+# hair that ran deep under the shoulder goes, with its crumbs. A lock that was always small stays
+tube, TF = limb(.05, .6); lock, LF = limb(.004, .03, 4, 8, .1); lock[:, 0] += .1; V = np.vstack([tube, lock]); F_ = np.vstack([TF, LF+len(tube)])
+h_ = np.where((V[:, 1] > .2) & (V[:, 1] < .3), -.02, .01); h_[(np.abs(V[:, 1]-.25) < .008) & (V[:, 0] > .045) & (V[:, 0] < .06)] = .01
+keep = buried(V, F_, h_, V[:, 1] < .5); y_ = V[F_].mean(1)[:, 1]; assert keep[len(TF):].all() and not keep[:len(TF)][(y_[:len(TF)] > .21) & (y_[:len(TF)] < .29)].any() and keep[:len(TF)][(y_[:len(TF)] < .18) | (y_[:len(TF)] > .32)].all()
+assert buried(V, F_, h_, V[:, 1] < 0).all()
+# a strand pushed off a shoulder bends before it, and still clears it
+row = 40; y_ = np.linspace(.4, 0, row); card = np.stack([np.repeat(np.c_[y_*0, y_*0+.01], 1, 1), np.repeat(y_[:, None], 2, 1), np.zeros((row, 2))], 2).reshape(-1, 3); push = np.zeros_like(card); push[card[:, 1] < .2, 2] = .03
+bent = eased(np.vstack([card, card]), np.vstack([push, push*0]), [row, row]); z_ = bent[:2*row:2, 2]; assert (z_ >= push[::2, 2]-1e-6).all() and np.abs(np.diff(z_)).max() < .006 and z_[0] < 1e-3 and (bent[2*row:] == card).all(), np.abs(np.diff(z_)).max()
+# cut-out hair by its size: a narrow parting closes, a forehead does not, shreds and scraps go
+g_ = np.arange(0, .12, .0005); px_ = np.stack(np.meshgrid(g_, g_), 2).reshape(-1, 2); p_ = np.c_[px_, px_[:, :1]*0]; x_, y_ = px_.T
+al_ = np.ones(len(p_)); al_[(y_ > .06) & (np.abs(x_-.03) < .003)] = 0; al_[(y_ > .06) & (x_ > .06)] = 0          # above: a parting and a forehead
+al_[(y_ < .05) & (x_ > .05)] = 0; shred = (y_ < .05) & (x_ > .05) & (x_ < .08) & (np.abs(y_-.02) < .002); scrap = (np.hypot(x_-.10, y_-.02) < .008); al_[shred | scrap] = 1; al_[(y_ < .05) & (x_ > .05) & ~shred & ~scrap] = .2
+out_ = tidy(p_, al_, np.array([[-1., 0, 0]]), y_ > .06, y_ < .05, y_ < .05); assert (out_[(y_ > .065) & (x_ < .055)] == 1).all() and (out_[(y_ > .06) & (x_ > .072)] == 0).all()
+assert (out_[(x_ > .058) & (y_ < .045)] == 0).all() and (out_[(x_ < .045) & (y_ < .045)] == 1).all(), (out_[shred].mean(), out_[scrap].mean())
+
+
+# lids over a ball, one with a heavy fold hanging over it: they meet, nothing enters the ball and the fold stays in front
+for fold in (0., .006):
+    n_, m_ = 60, 34; a_ = np.linspace(0, 2*np.pi, n_, endpoint=False); k_ = np.linspace(0, 1, m_); rx, ry = .013+.024*k_, .0045+.030*k_; ex, ey_ = np.outer(rx, np.cos(a_)), np.outer(ry, np.sin(a_)); r_ = .0128
+    deep_ = np.sqrt(np.maximum((r_+.004*k_[:, None])**2-(ex*.6)**2-np.minimum(np.abs(ey_), .0105)**2, 1e-6)); lift_ = np.maximum(np.sin(a_), 0)[None]*np.exp(-((k_-.25)/.1)**2)[:, None]*fold
+    X_ = np.stack([ex*.6, ey_-lift_*.8, deep_+lift_], 2).reshape(-1, 3); i = np.arange(n_*m_).reshape(m_, n_); j = np.roll(i, -1, 1); FF = np.vstack([np.c_[i[:-1].ravel(), i[1:].ravel(), j[:-1].ravel()], np.c_[j[:-1].ravel(), i[1:].ravel(), j[1:].ravel()]])
+    ring = i[0]; c0 = np.zeros(3); mv = np.zeros_like(X_); high_ = np.sin(a_) > .5; mv[i[0]] = np.c_[a_*0, -np.maximum(np.sin(a_), 0)*.007, a_*0]
+    got = shut(X_, mv, c0, FF, ring); P_ = X_+got; R_, R0 = np.linalg.norm(P_, axis=1), np.linalg.norm(X_, axis=1); near_ = (np.linalg.norm(X_, axis=1) < .028)
+    lo_ = np.sin(a_) < -1e-6; o_ = np.argsort(P_[ring][lo_][:, 0]); gap_ = P_[ring][high_][:, 1]-np.interp(P_[ring][high_][:, 0], P_[ring][lo_][o_][:, 0], P_[ring][lo_][o_][:, 1])
+    assert gap_.max() < 0 and gap_.min() > -.0025, (gap_.min(), gap_.max()); assert np.linalg.norm(got, axis=1).max() < .016, np.linalg.norm(got, axis=1).max()
+    faces_ = FF[np.linalg.norm(X_[FF].mean(1), axis=1) < .02]; start_ = np.linalg.norm(X_[faces_].mean(1), axis=1).min()          # the ball stays behind the lid all the way down, between the corners of a face too
+    for part_ in (.25, .5, .75, 1.): mid_ = np.linalg.norm((X_+got*part_)[faces_].mean(1), axis=1).min(); assert mid_ > min(start_, .0122), (fold, part_, mid_)
+    if fold: gone_ = tucked(X_, FF, ring); assert gone_.max() == 1 and gone_[np.abs(X_[:, 1]) > .03].max() == 0, gone_.max()
+# single hairs at the edge of the hair are see-through, the body of the hair stays solid
+al_ = np.ones(len(p_)); al_[x_ > .05] = 0; al_[(x_ > .05) & (np.abs(y_-.05) < .0006)] = 1; out_ = thinned(p_, al_, np.array([[-1., 0, 0]]), x_ > .02); assert (out_[(x_ > .053) & (al_ == 1)] < .39).all() and (out_[x_ < .048] == 1).all()
+# --- the mouth: tools/people/mouth.py, in a ball with lips and a jaw ---
+from mouth import build, picture, within
+
+
+def talker(radius, turn):
+    """A ball that has a pocket of skin behind a slit for a mouth, and a jaw below it that turns about its ears."""
+    V, F = dome(radius, np.pi-1e-4, 91, 180, 1e-4); row = np.arange(len(V))//180; k = int(np.abs(np.cos(np.linspace(1e-4, np.pi-1e-4, 91))*radius+.040).argmin()); V = V.copy(); lips = (V[:, 2] > 0) & (np.abs(V[:, 0]) < .019) & ((row == k) | (row == k+1)); V[lips, 2] -= .006
+    w = (row > k)*np.clip((.060-np.abs(V[:, 0]))/.040, 0, 1)*np.clip(V[:, 2]/.03, 0, 1); a = np.radians(turn); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); at = np.array([0, .01, 0.]); return V, F, ((V-at)@R.T+at-V)*w[:, None], lambda P: (P-at)@R.T+at
+
+
+for radius, turn_ in ((.092, 11.), (.102, 14.)):          # two heads, two jaws
+    X_, F_, jaw_, really = talker(radius, turn_); rise_ = np.zeros_like(X_); rise_[:, 1] = .002*np.exp(-(np.linalg.norm(X_-[0, -.04, .08], axis=1)/.03)**2); gone_, in_ = build(X_, F_, {'jaw': jaw_, 'smile': rise_}, show=2.2)
+    assert jaw_[:, 1].min() < -.008 and len(gone_) > 6 and sum(len(q['F']) for q in in_.values()) < 1300
+    for name in ('lower', 'gum_lower', 'tongue'): q = in_[name]; assert np.abs(q['V']+q['shape']['jaw']-really(q['V'])).max() < 6e-4, (name, np.abs(q['V']+q['shape']['jaw']-really(q['V'])).max())          # with the chin, stiff
+    for name in ('upper', 'gum_upper'): assert np.abs(in_[name]['shape']['jaw']).max() == 0 and np.abs(in_[name]['shape']['smile']).max() == 0
+    for name in ('upper', 'lower', 'gum_upper', 'gum_lower', 'tongue'): assert within(in_[name]['V'], X_, F_).min() > .001, name          # lips shut, nothing shows
+    up_, low_ = in_['upper']['V'], in_['lower']['V']; assert low_[:, 1].max() > up_[:, 1].min()+.001 and low_[:, 2].max() < up_[:, 2].max()-.002 and .050 < np.ptp(up_[:, 0]) < .064          # they overlap like a bite
+    edge_ = X_[F_[gone_]].reshape(-1, 3); near_ = cKDTree(in_['hollow']['V']+in_['hollow']['shape']['jaw']).query((X_+jaw_)[np.unique(F_[gone_])])[0]; assert near_.max() < 1e-9, near_.max()          # the hollow stays sewn to the lips
+try:
+    import cv2
+    colours, _ = picture((76, 1, 14)); tooth = colours[60:180, 60:200].reshape(-1, 3).mean(0); assert 165 < tooth[0] < 215 and 8 < tooth[0]-tooth[2] < 60, tooth
+except ImportError: print('SKIP colour of the teeth: OpenCV is not installed')
+print('PASS teeth, gums and tongue in two made-up heads')
+print('PASS crown, parting, shoulder and lids of made-up heads')
+print('PEOPLE TOOLS OK')

@@ -1,0 +1,9 @@
+{
+ "stem": "HSR0028-Body-093_LOD0",
+ "labels": "runner",
+ "joints": {"l_eye": [-0.08, 1.477, 0.32], "r_eye": [-0.141, 1.477, 0.32], "l_uparm": [0.047, 1.247, 0.198], "r_uparm": [-0.257, 1.247, 0.202], "l_lowarm": [0.074, 1.002, 0.164], "r_lowarm": [-0.352, 1.072, 0.033], "l_wrist": [0.017, 1.051, 0.354], "r_wrist": [-0.283, 0.871, 0.143], "l_lowleg": [0.017, 0.47, -0.047], "r_lowleg": [-0.137, 0.47, 0.065], "l_foot": [-0.021, 0.407, -0.357], "r_foot": [-0.101, 0.132, 0.008]},
+ "chest": 1.2,
+ "face": {"low": 1.36, "back": 0.2},
+ "cloth": {"top": [0.25, 0.5], "legs": [0.3, 0.25]},
+ "garments": {"top": {"label": 2, "parts": ["trunk", "arm", "neck"], "gap": 0.008, "depth": 9, "tris": 12000, "size": 4096, "reach": 0.012, "span": {"arm": [-9, 0.24], "leg": [-9, 0.05]}, "trunk": [-0.12, 1.35], "open": [{"axis": ["LeftUpperArm", "LeftLowerArm"], "from": 0.15, "to": 0.95, "wide": 0.085, "in": 0.002}, {"axis": ["UpperChest", "Head"], "from": -0.35, "to": 0.6, "wide": 0.098, "order": 3, "unseen": 0.67}, {"axis": ["Chest", "Hips"], "from": 0.4, "to": 2, "wide": 0.4, "order": 3}], "shy": 0.036, "dark": 0.6, "spread": 30, "print": {"least": 0.028, "boxes": [[0.05, 1.1, -0.3, 0.4, 1.6, 0.3], [-0.4, 1.1, -0.3, -0.05, 1.6, 0.3]]}, "cool": 1.02, "level": 0.8, "longer": [0.04, 0.115], "carry": false, "unfray": 0.007, "skin": -1}}
+}

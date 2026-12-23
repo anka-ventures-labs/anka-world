@@ -232,7 +232,59 @@ Review fixes. The last ray stops at range or expiry and catches a crack just bef
 Review correction. An independent review found twelve faults. For anyone who measures: a wall that is 2 cm out of line on 2 m was flattened, thin strips and rods could vanish, a tape could be straightened onto glass, and a slanted wall within 3 cm was not always found. For furniture: somebody could come in through a wall within a metre of the entrance or up a high step there, a door's tip came closer than 1 cm, a piece pushed up a step kept the lower height, a narrow open side depended on the millimetre, a floor's end was read past its edge, a low ceiling was no obstacle, and quarters did not count down. A model hidden as a whole still answered, one below a plain node failed, and the example in the README did not run. All are fixed and have a test, which also runs the example word for word. Doors do not count for the way to a piece, and a table's outer edge is no corner: the README says so.
 
 A second review found seven more, one of them new: a tape could leave a desk for a wall that does not touch it. A high step right beside the entrance still let people up, a narrow open side still depended on the millimetre and the end of a floor was still read past its edge, a thin rail vanished beside another one, a sliver passed for half a rectangle, cloth answered for a hidden model, and a node that had been removed broke the next ray. All are fixed and have a test. The tests now also throw rays at heaps of small and thin things. Nobody but the author has checked this last round. 126 lines were broken one at a time and each was noticed, and random rooms gave another 3,700 verdicts without a fault.
+## Photographed people, checkpoint · 23 December 2026
 
+`tools/people` holds the scripts that turn a full-body scan into a skinned
+character with separate skin, eyes, hair and garments. Replaces neither the
+people module nor any shipped character yet. No scans, textures or models are
+included. Checked by eye in Godot 4.8 on one complete person. There are no
+automated tests, and swapping clothes or hair is not supported. See its README
+for sources, licences and known faults.
+
+## People: one rest pose and parts that can be swapped · 23 December 2026
+
+Checkpoint. Two scanned people now share a rest pose, a 75-bone skeleton and a
+part format. Garments are rebuilt as clean surfaces in that pose and fitted to
+either body. Rocketbox and CMU clips are retargeted to it. `run.sh` replaces
+`all.sh`, and the scripts run from the repository instead of a copy. Checked
+only at rest and in pictures. No game code uses it yet.
+
+## People: hair, a wardrobe, actions and a runtime API · 23 December 2026
+
+**Unfinished checkpoint, handed over.** `people/people.gd` makes a person from a
+description: body, hair, colours, garments and accessories. `people/actor.gd`
+plays captured clips and then solves contacts: soles, seat, wheel, pedals, cup
+and lips, plus gaze and blinks. `tools/people` gained swappable hair, a sewn
+tank top and T-shirt, glasses, a cap, a watch, a bag, a picture stage and a
+contact report. `run.sh` now runs `rest` before the steps that read its result.
+`tests/anka_actor.gd` and `tests/people_tools.py` use made bodies only. The tank
+top and T-shirt end ragged above the waistband, the cap does not fit, and cost
+is not measured. No game uses any of it. `tools/people/HANDOFF.md` lists the
+rest.
+
+## People: shirts tuck into trousers · 23 December 2026
+
+The tank top and T-shirt ended in a torn edge with a see-through gap above the
+jeans, because the jeans hid the shirt under made-up cloth that was not drawn.
+Trousers now keep that cloth in a surface of its own, `band`, and say what they
+hide with and without it. Both shirts reach further down. Libraries packed
+before this must be packed again. `tests/anka_actor.gd` has the case and fails on
+the old code. In Atum World: all of it, since any made-up part of a garment has
+the same trouble. The people themselves stay private.
+
+## People: a blazer, a white shirt and chinos, and clothes without holes · 23 December 2026
+
+A person can now lend only clothes: `donor.py` runs the short chain and
+`library.py fit` moves the garments to every body. That gave a blazer for the
+slot `over`, a polo shirt made white, and chinos. `cloth.py` no
+longer trusts colour from places where layers touched in the scan, and fills
+them from elsewhere on the same garment, which removes the dark holes in the
+blouse and the sweater. Dyes are laid over cloth with its captured light divided
+out. Outer garments are moved outside what is worn under them, open edges are
+turned in, straps make room, and `wear.py` has a new cap, watch and bag.
+In Atum World: all of it, tested on made bodies in `tests/anka_garments.gd` and
+`tests/people_tools.py`. The garments themselves come from scans of people and
+stay private. The chinos have no waistband, because a shirt hid it.
 ## Weapon roster, picked and not built · 23 December 2026
 
 `tools/weapons/models.json` lists 44 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: A handoff, since replaced by `tools/weapons/ROSTER.md`, said what came next.
@@ -287,6 +339,18 @@ traffic sees the player's car at any height above the sea, nobody who waits in v
 are left out and named, and several lanes with the same arrow all turn. Each has a test that failed before.
 The author's long runs after that showed two more, which nobody else has checked: a car on a short side branch whose tail still filled the lane behind it was not counted,
 which closed a ring round a block in Amsterdam, and two turns from one lane that part and cross again inside a wide junction did not know of each other.
+## People: 174 motions, and faces that keep their light · 23 December 2026
+
+Clips for talking, listening, waiting, greeting, dancing, telephoning, housework,
+eating, crouching, lying down, stairs, turns, starts and stops, for both sets,
+from Rocketbox (MIT) and CMU. `actor.gd` turns and moves with a clip by root
+motion, sits down on a chair and gets up, steps its feet from one stance to the
+next, lays sunken hands on the thighs, keeps somebody busy without repeats
+(`mingle`), and moves a face by degrees (`feel`, `speaking`). Blinking and every
+expression used to darken the face; that is fixed in `people.gd`. Grips no longer
+sink thumb and palm into wheel and cup. `seeclips.py` and `stage.gd --headless`
+draw motion in seconds without a GPU. Clip libraries must be made and packed
+again. Everything here is shared; no game uses it yet.
 
 ## Whole cars, rain and drawn traffic · 23 December 2026
 
@@ -336,6 +400,18 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
   at rest on its springs, and `fleet.settle()` does so for all: a game that puts its traffic back from a save calls it. Two cars could wear one number if their ids were words. A credit names the address of the licence too, and stands above the starter's hints. The credits travel
   inside the app: **add `*CREDITS.md` to the `include_filter` of a place that exists already.** `package_mac.py` says so. `adopt.py` checks a file before it reads it, and says what is wrong with it.
 
+## People: cloth from several captures, and a shirt that tucks in · 23 December 2026
+
+- `tools/people/again.py` and `lend.py`: a garment takes what its capture did not see from other captures of the same person in the same clothes. The blouse is now 64 % real cloth in its own
+  place, from five captures. Before, 60 % was called seen, but a part of that was colour smeared past the edge of what was seen. Its stripes are carried on over the rest and meet the real ones.
+- `cloth.py`: a colour counts only when it lies straight under the garment; gaps are filled with few large pieces chosen by a graph cut and lit like their surroundings; slits are sewn up; the
+  front of a coat is cut along a line.
+- `tailor.py`: a made waistband, fly, button, loops and pockets for trousers whose top nobody saw. `fit.py`: `tuck` and `belted`. So the white shirt is there tucked in as well (`shirt_in`), and the
+  chinos can be worn without a top over them.
+- `people.gd`: a collar beside the lapel of an open coat is no longer drawn in unevenly.
+- All of it went into Atum World, with tests on made-up tubes and sheets. The captures and what is made from them stay in the private data. Next use: any striped or patterned garment with a
+  second capture, and any trousers under a long shirt.
+- Not solved: the blouse has no relief where its stripes were carried on, and the filling step costs 5 GB at 4096.
 ## People at the wheel · 24 December 2026
 
 The cars of the traffic had dark glass and nobody in them. Now ten different people drive them, and one sees them through the windscreen and the front windows.
@@ -353,6 +429,12 @@ The cars of the traffic had dark glass and nobody in them. Now ten different peo
 - `tools/play/package_mac.py` puts `NOTICES.txt` beside the app: the place's list of sources, the credits and licences of everything in it, and Godot's own. Nobody could open what is packed inside.
 - An independent review found that last one, a crash on car sheets from before today, and a person whose limbs are quite straight at rest coming out broken. Each has a test now.
 
+## People: what is open, where it came from, and tests that run everywhere · 23 December 2026
+
+`tools/people/HANDOFF.md` is rewritten to what is true now. The older route (`export.py`, `motion.py`, `stage/shot.*`) is gone. `SOURCES.md`, `PLAYBOOK.md` and
+`LESSONS.md` know about the people, the scans and the body model. The checks on GitHub install libigl, so `people_tools.py` runs there too. Notes for single
+games and the measurements of the persons moved to the private data folder. An independent review by a fresh session asked for these; its findings in the
+running code are fixed separately.
 ## Things on the forecourt · 24 December 2026
 
 A charging post and a petrol pump measured from photographs, and the tools that did it, for whatever stands in a street.
@@ -366,3 +448,14 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 - `tools/solids/measured.py` solves cameras and measures together and flattens a face into a drawing. `field.py` makes closed bodies from rules, with finer steps where asked, and `tube.py`
   has `cable()`.
 - `tools/vehicles/pack.py`: `seams`. Thinning weighs shading by area and gave up the narrow dark row along a gap, so its dark ran across the next wide triangle. Off by default: cars come out as before.
+
+## People: they stand as they stood, and can be interrupted · 23 December 2026
+
+- Everybody stood with the head pushed forward and the back rounded, because the clips kept the posture of the avatar they were made for. Clips now stand as each person stands in their
+  own capture. **Clip libraries must be made again.**
+- From the independent review: getting up no longer jumps when it is broken off, hands let go of a wheel that is left, hands no longer cancel one another in silence, long hair hangs at a
+  steady pace and in a car at any frame rate, feet find their own step, people with the same body no longer blink together, things keep their size in the hand, a freed chair stops nobody,
+  a missing set of clips gives nobody instead of a broken person, and a paused game holds the pose. The actor and hair tests cover these; nobody else has yet broken each one again to see them fail.
+- `people.prepare(look)` loads without stopping the game, and `pack.gd` writes compressed pictures. Drawn beside the plain ones a face differs by 0.3 of 255 on average.
+- Not measured: the cost of many people on a real machine. This change was finished by another hand than began it: the builder's session ended before its own last comparison and report.
+- All of it is in Atum World, since any person in any place needs it. The people stay private.

@@ -45,8 +45,10 @@ they change, and one collection can hold several. Record each use in the place's
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
 | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets and packs | Bodies, hair, clothes, teeth, eyes | CC0 for the packs used. Community add-ons differ | Used |
-| [CMU motion capture](http://mocap.cs.cmu.edu/faqs.php) | Walking, running, sitting | Free to use and change | Used for walking and running |
-| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and captured clips: sitting down, standing up, turning, opening a door | MIT | Used for the cast, for getting in and out of a car, and for the drivers in `assets/people/rocketbox` |
+| [HSRD-100](https://huggingface.co/datasets/digitalrealitylab/HSRD-100) by Digital Reality Lab | 100 full-body scans of ten people, clothed, with photographs, height and weight | CC BY 4.0 for the data. Whether the persons' releases cover an altered likeness in a game must be asked in writing | Used for two people and their clothes. Nothing made from it is in this repository. Take two captures of a person, one with bare arms |
+| [MHR](https://github.com/facebookresearch/MHR) body model | One adjustable adult body with skeleton and face shapes. Joints for teeth, but no teeth | Apache 2.0 | Used under every photographed person |
+| [CMU motion capture](http://mocap.cs.cmu.edu/faqs.php), as [BVH](https://github.com/una-dinosauria/cmu-mocap) | Walking, running, sitting, stairs, lying down, eating, housework | Free to use and change | Used for 36 clips. Wrists are noisy and fingers are missing |
+| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and 471 captured clips: talking, waiting, phoning, waving, dancing, crouching, sitting, turning | MIT | Used for the cast, for 138 clips of `people/actor.gd`, for getting in and out of a car, and for the drivers in `assets/people/rocketbox` |
 
 ## Sound
 

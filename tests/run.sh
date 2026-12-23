@@ -132,6 +132,15 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA PEOPLE OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --fixed-fps 60 --script tests/anka_actor.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA ACTOR OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_garments.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA GARMENTS OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --script tests/anka_hair.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA HAIR OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 fi
 if part things; then
 "${GODOT:-godot}" --headless --path . --quit-after 100 --script tests/anka_display.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
@@ -207,6 +216,12 @@ if python3 -c 'import numpy, PIL, scipy' 2>/dev/null; then
   grep -E '^(PASS|SKIP) ' "$log"
 else
   echo 'SKIP weapon model: numpy, Pillow or scipy is not installed'
+fi
+people_python=${ATUM_HUMANS_PYTHON:-python3}
+if "$people_python" -c 'import numpy, scipy, igl' 2>/dev/null; then
+  "$people_python" tests/people_tools.py
+else
+  echo 'SKIP people tools: numpy, scipy and libigl are not installed'
 fi
 if python3 -c 'import numpy' 2>/dev/null; then
   python3 tests/solids.py "$work"
