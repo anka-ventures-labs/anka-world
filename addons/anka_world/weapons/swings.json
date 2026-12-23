@@ -1,7 +1,7 @@
 {
 	"about": {
 		"note": "Movements of hand weapons for blade.gd. A key is [seconds, x, y, z, up, left, roll]: the grip as seen from the eye in metres (right, up, back), then degrees the tip points up and to the left and the roll about the blade (YXZ order). At roll 0 the edge is down, at 90 to the right. Mirror one with -x, -left, -roll",
-		"times": "`hit` is when it strikes, `chain` when the next pull goes on to the next swing, `end` when it is back at `idle`. The way into the first key starts from wherever the weapon is. `early` is how long before `chain` a press is remembered. `thrust` marks a swing that goes in with the point, `hands` which weapons of a pair strike: 0, 1 or both. Times are for a weapon of `inertia` (kg m2 about the grip); others are slower or faster, see blade.gd",
+		"times": "`hit` is when it strikes, `chain` when the next pull goes on to the next swing, `end` when it is back at `idle`. The way into the first key starts from wherever the weapon is. `early` is how long before `chain` a press is remembered. `shaft` is where before the grip, in metres, the part begins that strikes blunt when somebody stands inside the reach of the blade: in front of the front hand. `from` is the distance from the eye, in metres, from which on every swing meets somebody straight ahead, 0.5 if not given. In `guard`, `raise` is how long it takes to come up, `parry` how long it then turns blows aside, `rest` how long after lowering it the next can do so, `arc` degrees to either side. `thrust` marks a swing that goes in with the point, `hands` which weapons of a pair strike: 0, 1 or both. Times are for a weapon of `inertia` (kg m2 about the grip); others are slower or faster, see blade.gd",
 		"sources": {
 			"all times and poses": "ESTIMATE, set by eye and held to the speeds below",
 			"knife slash": "Fastest of 87 people 14.88 m/s, 95 in 100 below 9.89 m/s. Bleetman, Horsfall and others, Journal of Clinical Forensic Medicine. As quoted by a search, page not opened",
@@ -21,7 +21,8 @@
 			"pose": [0.24, -0.3, -0.46, 36, 80, 80],
 			"raise": 0.14,
 			"arc": 65,
-			"parry": 0.2
+			"parry": 0.2,
+			"rest": 0.5
 		},
 		"light": [
 			{
@@ -65,7 +66,7 @@
 			},
 			{
 				"name": "thrust",
-				"hit": [0.17, 0.3],
+				"hit": [0.193, 0.3],
 				"chain": [0.36, 0.6],
 				"end": 0.74,
 				"keys": [
@@ -103,7 +104,8 @@
 			"pose": [0.06, -0.16, -0.38, 34, 82, 81],
 			"raise": 0.1,
 			"arc": 45,
-			"parry": 0.18
+			"parry": 0.18,
+			"rest": 0.5
 		},
 		"light": [
 			{
@@ -124,7 +126,7 @@
 				"chain": [0.225, 0.44],
 				"end": 0.54,
 				"keys": [
-					[0.1, -0.2, -0.2, -0.36, 12, 61, 92],
+					[0.1, -0.28, -0.2, -0.35, 12, 61, 92],
 					[0.15, -0.06, -0.18, -0.56, 6, 27, 86],
 					[0.195, 0.15, -0.2, -0.6, 0, -14, 82],
 					[0.265, 0.33, -0.24, -0.44, -3, -53, 83]
@@ -132,7 +134,7 @@
 			},
 			{
 				"name": "stab",
-				"hit": [0.11, 0.21],
+				"hit": [0.128, 0.21],
 				"chain": [0.24, 0.44],
 				"end": 0.54,
 				"keys": [
@@ -146,7 +148,7 @@
 		"heavy": [
 			{
 				"name": "lunge",
-				"hit": [0.28, 0.4],
+				"hit": [0.302, 0.4],
 				"chain": [0.46, 0.68],
 				"end": 0.84,
 				"keys": [
@@ -161,6 +163,7 @@
 	"club": {
 		"note": "One hand, or both on a long one: weight at the far end, 0.5 to 0.9 m",
 		"inertia": 0.12,
+		"from": 0.7,
 		"early": 0.32,
 		"idle": {
 			"pose": [0.26, -0.36, -0.42, 60, -6, -5]
@@ -169,7 +172,8 @@
 			"pose": [0.24, -0.24, -0.44, 21, 83, 82],
 			"raise": 0.17,
 			"arc": 55,
-			"parry": 0.17
+			"parry": 0.17,
+			"rest": 0.5
 		},
 		"light": [
 			{
@@ -231,6 +235,7 @@
 	"pole": {
 		"note": "Both hands on a shaft of 1.6 to 2.4 m. The grip is the rear hand; the front one is 0.35 to 0.45 m before it and slides in a thrust",
 		"inertia": 2.4,
+		"shaft": 0.5,
 		"early": 0.35,
 		"idle": {
 			"pose": [0.24, -0.42, -0.2, 20, 10, 0]
@@ -239,7 +244,8 @@
 			"pose": [0.38, -0.42, -0.3, 41, 56, 48],
 			"raise": 0.18,
 			"arc": 60,
-			"parry": 0.2
+			"parry": 0.2,
+			"rest": 0.5
 		},
 		"light": [
 			{
@@ -270,7 +276,7 @@
 			},
 			{
 				"name": "thrust",
-				"hit": [0.22, 0.38],
+				"hit": [0.249, 0.38],
 				"chain": [0.46, 0.74],
 				"end": 0.98,
 				"keys": [
@@ -310,7 +316,8 @@
 			"second": [-0.17, -0.24, -0.48, 46, -73, -70],
 			"raise": 0.12,
 			"arc": 70,
-			"parry": 0.2
+			"parry": 0.2,
+			"rest": 0.5
 		},
 		"light": [
 			{

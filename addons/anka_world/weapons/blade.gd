@@ -3,6 +3,9 @@ extends RefCounted
 # damage: those follow the signals and `pose()`. `swings.json` holds the movements. Metres, seconds, kilograms, +Y up.
 #
 # The weapon has its origin at the grip, its tip to -Z and its cutting edge to -Y.
+#
+# Bodies are struck. A game whose hitboxes are Area3D sets `areas` and gives `tick` a mask that holds only those, or
+# triggers and rooms are struck too.
 
 signal began(kind: String, index: int) # a swing starts, for the voice and the body
 signal swung(speed: float, hand: int) # it comes through. Top speed of the tip in m/s, for the sound of the air
@@ -19,6 +22,7 @@ const REBOUND := 0.2 # share of its speed a stopped weapon comes back with. ESTI
 
 var sheet: Dictionary
 var swings: Dictionary # the set this weapon uses
+var areas := false # strike Area3D as well as bodies
 var pace := 1.0 # all times of the set are multiplied by this. From the weight, and the game may change it
 var doing := "" # "", "swing", "recoil" or "guard"
 var clock := 0.0 # seconds since that began
@@ -37,8 +41,14 @@ var _apart := 0.0 # seconds between two
 var _fast := [0.0, 0.0] # top speed of each tip in it
 var _was := [Transform3D.IDENTITY, Transform3D.IDENTITY] # the weapons at the last look, in the world,
 var _last := -1.0 # and when that was. -1 before the first
-var _met := {} # what this swing has struck
+var _shown := 0.0 # what `clock` was when the last frame was drawn
+var _met := {} # what this swing has struck,
+var _held: Array[Dictionary] = [] # and what it began inside of and strikes yet
 var _holder = null
+var _time := 0.0 # of all ticks,
+var _rested := 0.0 # and when the guard may parry again
+var _asked := false # the guard was pressed for and has not been up since
+var _parries := false # this one may
 
 
 # `sheet` needs `set`, `kind`, `blade` {"base", "tip"} in metres before the grip, and `body` {"mass", "length",
@@ -81,11 +91,12 @@ func attack(what := "light") -> bool:
 func guard(on: bool) -> void:
 	if on == guarding: return
 	guarding = on
+	_asked = on
 	if on:
 		_next = ""
 		if doing != "swing" or clock < _swing.hit[0] * pace or clock > _swing.hit[1] * pace: _raise()
 	elif doing == "guard":
-		_go("", [[_carried("idle", 0, swings.guard.raise)], [_carried("idle", 1, swings.guard.raise)]])
+		_go("", [[_carried("idle", 0, _guard("raise"))], [_carried("idle", 1, _guard("raise"))]])
 
 
 # Is a blow met that comes from this way? `from` points from the holder to where it comes from, in the world.
@@ -95,9 +106,11 @@ func blocks(from: Vector3) -> bool:
 	return ahead.angle_to(from) <= deg_to_rad(_guard("arc"))
 
 
-# In the first moments of the guard, when a blow it blocks is turned aside.
+# In the first `parry` seconds once the guard is up, `raise` after the press, when a blow it blocks is turned aside. Only for
+# a guard that was pressed for, and not within `rest` seconds of lowering one that had been up: tapping gains nothing.
 func parrying() -> bool:
-	return doing == "guard" and clock < _guard("parry")
+	var since := clock - _guard("raise")
+	return doing == "guard" and _parries and since >= 0.0 and since < _guard("parry")
 
 
 # The weapon met something that does not give way, or a guard was hit. A swing ends and springs back, a guard gives a little.
@@ -137,6 +150,8 @@ func tick(dt: float, holder: Transform3D, space: PhysicsDirectSpaceState3D = nul
 	var from: Transform3D = holder if _holder == null else _holder
 	_holder = holder
 	var left := dt
+	_shown = clock
+	var before := _time
 	# A long frame may hold several looks, the end of a swing and the start of the next.
 	while true:
 		var due := _due()
@@ -144,12 +159,14 @@ func tick(dt: float, holder: Transform3D, space: PhysicsDirectSpaceState3D = nul
 		if clock + left < due:
 			clock += left
 			left = 0.0
+			_time = before + dt
 			# One more look where the frame ends, so that nothing is drawn beyond what it has met.
-			if looking and _seen > 0: left = _look(from, holder, 1.0, dt, space, mask, exclude)
+			if looking and _seen > 0: left = _look(from, holder, 1.0, dt, space, mask, exclude, true)
 			if left <= 0.0: return
 			continue
 		left -= due - clock
 		clock = due
+		_time = before + dt - left
 		if looking:
 			_seen += 1
 			left += _look(from, holder, 1.0 - left / dt, dt, space, mask, exclude)
@@ -183,6 +200,7 @@ func _start(what: String, which: int) -> void:
 	_hands = _swing.get("hands", [0]).map(func(hand): return int(hand)) # JSON has no whole numbers
 	_next = ""
 	_met = {}
+	_held = []
 	_seen = 0
 	_last = -1.0
 	var roads := [[], []]
@@ -213,17 +231,21 @@ func _top() -> Array:
 
 
 func _raise() -> void:
-	var up: float = swings.guard.raise
+	var up := _guard("raise")
+	_parries = _asked and _time >= _rested
+	_asked = false
 	_go("guard", [[_carried("guard", 0, up)], [_carried("guard", 1, up)]])
 
 
-# Follows points of the striking part from the last look to `clock`, and looks along it. The holder went `share` of the way
-# in this frame. Gives back the time that is left over when the swing was stopped on the way.
-func _look(from: Transform3D, to: Transform3D, share: float, dt: float, space: PhysicsDirectSpaceState3D, mask: int, exclude: Array[RID]) -> float:
+# Follows points of the striking part, and in a cut or a blow of the shaft before it, from the last look to `clock`, and
+# looks along them. The holder went `share` of the way in this frame, and `between` is a look for
+# the end of a frame. Gives back the time that is left over when the swing was stopped on the way.
+func _look(from: Transform3D, to: Transform3D, share: float, dt: float, space: PhysicsDirectSpaceState3D, mask: int, exclude: Array[RID], between := false) -> float:
 	var holder := from.interpolate_with(to, share)
 	var due := clock
 	var first := _last < 0.0
 	var span := 0.0 if first else due - _last
+	var before := _last
 	var was := _was
 	_was = [holder * _place(0, due), holder * _place(1, due)]
 	_last = due
@@ -232,66 +254,181 @@ func _look(from: Transform3D, to: Transform3D, share: float, dt: float, space: P
 	if space == null or doing != "swing": return 0.0
 	var ray := PhysicsRayQueryParameters3D.new()
 	ray.collision_mask = mask
+	ray.collide_with_areas = areas
 	var skip := exclude.duplicate()
 	for rid in _met: skip.append(rid)
-	var points := ceili((sheet.blade.tip - sheet.blade.base) / APART)
+	# The striking part, and in a cut or a blow the shaft from in front of the hands. A thrust slides along its shaft.
+	var base: float = sheet.blade.base
+	var parts := [[base, sheet.blade.tip, true]]
+	if swings.has("shaft") and swings.shaft < base and not _swing.get("thrust", false): parts.append([swings.shaft, base, false])
 	var now := _was
+	if first:
+		for hand in _hands: _hold(space, ray, now[hand], skip, hand, holder, from, to, dt)
+		_let_go(space, ray, exclude, holder, from, to, dt)
+		return 0.0
 	while true: # once more after a hit, for what stands behind it
 		ray.exclude = skip
 		var found := {}
 		for hand in _hands:
-			# On the first look from the grip, so that something closer than the blade is met too.
-			var start: float = 0.0 if first else sheet.blade.base
-			_ray(space, ray, now[hand] * Vector3(0, 0, -start), now[hand] * Vector3(0, 0, -sheet.blade.tip), hand, true, found)
-			if first: continue
-			for i in points + 1:
-				var spot := Vector3(0, 0, -lerpf(sheet.blade.base, sheet.blade.tip, float(i) / points))
-				_ray(space, ray, was[hand] * spot, now[hand] * spot, hand, false, found)
-		if found.is_empty(): return 0.0
+			for part in parts:
+				_ray(space, ray, now[hand] * Vector3(0, 0, -part[0]), now[hand] * Vector3(0, 0, -part[1]), hand, part, true, found)
+				var points := ceili((part[1] - part[0]) / APART)
+				for i in points + 1:
+					var spot := Vector3(0, 0, -lerpf(part[0], part[1], float(i) / points))
+					_ray(space, ray, was[hand] * spot, now[hand] * spot, hand, part, false, found)
+		if found.is_empty(): break
 		var hits := found.values()
 		hits.sort_custom(func(a, b): return a.share < b.share)
 		for hit in hits:
+			# The blade may still come before the shaft in the whole of this look, so it is taken again with the rest.
+			if between and not hit.part[2]:
+				_was = was
+				_last = before
+				return 0.0
 			_met[hit.rid] = true
 			skip.append(hit.rid)
 			clock = due - (1.0 - hit.share) * span
+			_describe(hit, holder, from, to, dt)
+			clock = maxf(clock, _shown) # never back to before what was drawn
 			var over := due - clock
 			var swing := _swing
-			_describe(hit, holder, from, to, dt)
+			# What is held nearer along the weapon comes first: it may be a wall, and this behind it.
+			for held in _held.duplicate():
+				if held.hand == hit.hand and held.reach >= hit.along: continue
+				_describe(held, holder, from, to, dt)
+				if not _strike(held): return over
 			struck.emit(hit)
 			if doing != "swing" or _swing != swing: return over
 			clock = due
+	if not between and not _held.is_empty(): _let_go(space, ray, exclude, holder, from, to, dt)
 	return 0.0
 
 
-func _ray(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, from: Vector3, to: Vector3, hand: int, along: bool, found: Dictionary) -> void:
+# What the weapon is in as the window opens is not struck by a weapon that hardly moves yet. It is held, with the point of
+# the weapon that is in it, until that point goes as fast as it will, or leaves. Even the hand may be in it, so a ray that
+# starts inside counts too.
+func _hold(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, now: Transform3D, skip: Array[RID], hand: int, holder: Transform3D, from: Transform3D, to: Transform3D, dt: float) -> void:
+	var base: float = sheet.blade.base
+	var tip: float = sheet.blade.tip
+	var blade := _along(space, ray, now, base, tip, skip)
+	var all := _along(space, ray, now, 0.0, tip, skip)
+	var back := _along(space, ray, now, tip, 0.0, skip)
+	all.merge(blade) # a sharp corner may be met by one ray and not the other
+	for rid in all:
+		if _met.has(rid): continue
+		_met[rid] = true
+		var hit: Dictionary = all[rid]
+		# The blade goes before the shaft, and right behind the blade of a short weapon is the hand.
+		hit.part = [base, tip, true] if blade.has(rid) or not swings.has("shaft") else [minf(swings.shaft, base), base, false]
+		hit.hand = hand
+		hit.along = clampf(blade[rid].reach if blade.has(rid) else hit.reach, hit.part[0], hit.part[1])
+		# Where the blade begins inside it, it cuts with as much of itself as is in there: up to where it comes out.
+		if blade.has(rid) and blade[rid].normal == Vector3.ZERO and back.has(rid): hit.along = clampf(back[rid].reach, base, tip)
+		hit.share = 1.0
+		# At which look that point is fastest.
+		hit.best = 0
+		var top := 0.0
+		for look in _looks + 1:
+			var speed := _own(hand, hit.along, _swing.hit[0] * pace + look * _apart).length()
+			if speed > top * 1.0001:
+				top = speed
+				hit.best = look
+		if hit.normal == Vector3.ZERO: # the hand is in it: the place is where the weapon comes out, or the point if it does not
+			var out: Dictionary = back.get(rid, hit)
+			hit.position = out.position if out.normal != Vector3.ZERO else now * Vector3(0, 0, -hit.along)
+			hit.normal = out.normal if out.normal != Vector3.ZERO else now.basis.z
+		_describe(hit, holder, from, to, dt)
+		_held.append(hit)
+	_held.sort_custom(func(a, b): return a.reach < b.reach)
+
+
+# Everything a weapon goes through between two places on it, each with the place where it goes in.
+func _along(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, now: Transform3D, start: float, end: float, skip: Array[RID]) -> Dictionary:
+	var all := {}
+	var without := skip.duplicate()
+	ray.from = now * Vector3(0, 0, -start)
+	ray.to = now * Vector3(0, 0, -end)
+	ray.hit_from_inside = true
+	while true:
+		ray.exclude = without
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty(): break
+		hit.reach = start + signf(end - start) * ray.from.distance_to(hit.position)
+		all[hit.rid] = hit
+		without.append(hit.rid)
+	ray.hit_from_inside = false
+	return all
+
+
+# Strikes what has been held long enough, the nearest first. Whatever is still held when a swing is stopped was behind
+# that and is safe.
+func _let_go(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, exclude: Array[RID], holder: Transform3D, from: Transform3D, to: Transform3D, dt: float) -> void:
+	var touched := {}
+	for hand in _hands: touched[hand] = _along(space, ray, _was[hand], 0.0, sheet.blade.tip, exclude)
+	var due := []
+	for held in _held:
+		var still: bool = touched[held.hand].has(held.rid)
+		if still:
+			var place: Dictionary = touched[held.hand][held.rid]
+			if place.normal != Vector3.ZERO: # else the hand is in it, and the skin is where it was
+				held.position = place.position
+				held.normal = place.normal
+			_describe(held, holder, from, to, dt)
+		if not still or _seen > held.best: due.append(held)
+	for held in due:
+		for nearer in _held.duplicate():
+			if nearer.hand != held.hand or nearer.reach >= held.reach: continue
+			if not _strike(nearer): return
+		if held in _held and not _strike(held): return
+
+
+# False when the swing was ended by whoever heard of it.
+func _strike(held: Dictionary) -> bool:
+	var swing := _swing
+	_held.erase(held)
+	struck.emit(held)
+	return doing == "swing" and _swing == swing
+
+
+# `along` marks a ray that looks along the weapon, not after a point of it. The nearest is kept for each thing, but the
+# blade goes before the shaft.
+func _ray(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, from: Vector3, to: Vector3, hand: int, part: Array, along: bool, found: Dictionary) -> void:
 	ray.from = from
 	ray.to = to
 	var hit := space.intersect_ray(ray)
 	if hit.is_empty(): return
-	hit.share = 1.0 if along else from.distance_to(hit.position) / maxf(from.distance_to(to), 1e-6)
+	var way := from.distance_to(hit.position)
+	hit.share = 1.0 if along else way / maxf(from.distance_to(to), 1e-6)
 	hit.hand = hand
-	if not found.has(hit.rid) or found[hit.rid].share > hit.share: found[hit.rid] = hit
+	hit.part = part
+	var other = found.get(hit.rid)
+	if other == null or (part[2] and not other.part[2]) or (part[2] == other.part[2] and hit.share < other.share): found[hit.rid] = hit
 
 
 # How fast the weapon goes at the point that struck, and the mass behind it there. A free body hit off its centre gives
 # way by turning, so the tip strikes with less than the whole weight and a thrust with all of it.
 func _describe(hit: Dictionary, holder: Transform3D, from: Transform3D, to: Transform3D, dt: float) -> void:
 	var there := holder * _place(hit.hand, clock)
-	var far := clampf((hit.position - there.origin).dot(-there.basis.z), sheet.blade.base, sheet.blade.tip)
-	var spot := Vector3(0, 0, -far)
-	var here := _place(hit.hand, clock) * spot
+	if not hit.has("along"): hit.along = clampf((hit.position - there.origin).dot(-there.basis.z), hit.part[0], hit.part[1])
+	var here := _place(hit.hand, clock) * Vector3(0, 0, -hit.along)
 	# Its own way, and what the holder's walking and turning add.
-	var speed: Vector3 = holder.basis * (_place(hit.hand, clock + 0.001) * spot - _place(hit.hand, clock - 0.001) * spot) / 0.002
+	var speed: Vector3 = holder.basis * _own(hit.hand, hit.along, clock)
 	speed += (to.origin - from.origin + to.basis * here - from.basis * here) / dt
 	hit.speed = speed.length()
 	hit.direction = speed.normalized()
-	hit.along = far
-	var arm: Vector3 = -there.basis.z * (far - sheet.body.balance)
+	var arm: Vector3 = -there.basis.z * (hit.along - sheet.body.balance)
 	hit.mass = 1.0 / (1.0 / sheet.body.mass + arm.cross(hit.direction).length_squared() / _inertia())
 	hit.energy = 0.5 * hit.mass * speed.length_squared()
 	var kinds: Array = sheet.kind if sheet.kind is Array else [sheet.kind]
-	hit.kind = "thrust" if _swing.get("thrust", false) and "thrust" in kinds else kinds[0]
+	if not hit.part[2]: hit.kind = "blunt"
+	else: hit.kind = "thrust" if _swing.get("thrust", false) and "thrust" in kinds else kinds[0]
 	hit.swing = _swing.name
+
+
+# The way of a point of the weapon in m/s, as the holder sees it.
+func _own(hand: int, along: float, time: float) -> Vector3:
+	var spot := Vector3(0, 0, -along)
+	return (_place(hand, time + 0.001) * spot - _place(hand, time - 0.001) * spot) / 0.002
 
 
 func _inertia() -> float:
@@ -312,6 +449,7 @@ func _carried(what: String, hand: int, time := 0.0) -> Array:
 # --- The way of a hand: smooth through its knots in place and speed, and never past them.
 
 func _go(what: String, roads: Array, starts := []) -> void:
+	if doing == "guard" and what != "guard" and clock >= _guard("raise"): _rested = _time + _guard("rest")
 	for hand in 2:
 		if roads[hand].is_empty(): # stays where it is
 			var now := _state(hand, clock)
@@ -321,6 +459,7 @@ func _go(what: String, roads: Array, starts := []) -> void:
 		_roads[hand] = _road(_state(hand, clock) if starts.is_empty() else starts[hand], knots)
 	doing = what
 	clock = 0.0
+	_shown = 0.0
 
 
 # [time, x, y, z, up, left, roll] in seconds, metres and degrees to [time, place, turn].

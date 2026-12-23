@@ -118,6 +118,8 @@ A sheet has `set`, `kind`, `blade {base, tip}` and `body {mass, length, balance}
 - In cuts and blows a pole's shaft strikes too, `blunt` and with less energy. If blade and shaft meet somebody in the same look, the blade counts.
 - `parrying()` is true for a moment once the guard is up, 0.10 to 0.18 s after the press. It needs a press, and half a second's rest before the next one, so tapping does not
   parry everything. A held guard blocks.
+- Whoever a swing begins inside of is struck once, when the point that is in him goes fastest, so a stab at arm's length has its force. What is nearer along the weapon is
+  struck first: a wall before whoever stands behind it, if the game calls `stop()`.
 - Hitboxes that are `Area3D`: set `blade.areas = true` and give `tick` a mask that holds only them.
 
 ## How it works
