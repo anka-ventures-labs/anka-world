@@ -110,6 +110,14 @@ says so, where they are missing.
 [Doors, curtains, seats and things to pick up](addons/anka_world/handling/README.md)
 for rooms built elsewhere. The host keeps its own prompts and keys.
 
+## Walking
+
+[A body on foot](addons/anka_world/walking/README.md): keys, a tap on the floor
+that finds its way round furniture and through open doors, low steps and an
+eye that moves with the feet. The [grid](tools/walking/grid.py) for the way is
+made ahead with numpy. The suite skips its test, and says so, where numpy is
+missing.
+
 ## Room light
 
 [Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
