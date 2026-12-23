@@ -81,12 +81,20 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   own normals, which were wrong as well. The one that holds asks whether there is a house behind the wall and a street in front.
 - **Run a crowd for half an hour, with nobody allowed to vanish.** Traffic that passed for 150 seconds locked a whole town after eleven minutes.
 - **A fault can hide another one.** Cars that vanished in plain sight kept a town flowing. Once they stayed, it locked. After a repair, run the long checks again.
+- **Set it once and look again.** Each trial drew the light every frame, as games do. A place with a fixed hour set it once, and its shade was black: the sky had been
+  read before its table was drawn.
+- **Switch things off one by one.** Brown walls in the rain were blamed on the land's colour for a day. Grey cards in an empty world, and taking away one light after another, found a
+  fixed fill of sunlight that stayed when the sun went.
+- **Read what is left behind at exit.** Each car in traffic left two lamps in memory that it never used. Only the list of leaked objects showed it.
 - **A tool that empties its output folder will one day get the wrong one.** Remove only what the tool itself has made, and know that from a mark in
   the file. Going by the name alone still deleted somebody else's `town.json`.
 - **A path may be clear and the car on it not.** A line went round every house, and the body of the car cut the corner through one. Sweep the
   body, not its middle.
 - **Test the ends.** Trips to a point 10 m into a street always arrived. Trips to the end of one never did, and called for rescue again and again.
 - **Build the second town mirrored.** The same quarter turned, on a slope and with traffic on the left finds what one tidy grid hides.
+- **Read what is drawn, not what should be.** A test of steering worked out the right angle by itself and compared it with itself. It passed with the steering taken out.
+- **Take each optional thing away.** "Leave out what a car lacks" stood in the manual before anybody had left something out. A reviewer did, and four cuts broke the car.
+- **Showing one line of a log hides the rest.** Two tests printed errors into a file of which only the line with PASS was shown. Look for errors in all of it.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
 
 ## Sources

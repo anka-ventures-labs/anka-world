@@ -256,3 +256,17 @@ traffic sees the player's car at any height above the sea, nobody who waits in v
 are left out and named, and several lanes with the same arrow all turn. Each has a test that failed before.
 The author's long runs after that showed two more, which nobody else has checked: a car on a short side branch whose tail still filled the lane behind it was not counted,
 which closed a ring round a block in Amsterdam, and two turns from one lane that part and cross again inside a wide junction did not know of each other.
+
+## Whole cars, rain and drawn traffic · 23 December 2026
+
+A new place gets a car, traffic and rain from these without writing any. All come from Wanderlust, freed from its coast and tested with a second, made-up car.
+
+- `vehicles/car.gd` opens a car folder as one node: wheels that roll and steer round one point, springs, doors, windows, lamps, and for the player's own the cabin, mirrors, screen, wipers and wet
+  glass. `lights.gd`, `mirrors.gd`, `wipers.gd` and `glass_rain.gd` read what they need from the sheet, which gains `size`, `lights`, `cabin.eye` and `cabin.rain`.
+- `streets/fleet.gd` draws traffic with such cars. Their wheels and springs go with the steps of the traffic, so they move alike at any frame rate. `driver.gd` gains `blink()`.
+- `weather/rain.gd`, `wet.gd` and `wet.gdshaderinc`: falling rain, wet surfaces made from any standard material, puddles.
+- `lighting`: a covered sky without a picture is the CIE standard overcast sky. It was black. Light that is set only once is drawn with its own sky table: shade was nearly black before. The fixed warm fill of
+  `bounce_day` now dims and turns grey under cloud. Clear skies look as before. **A game that shows rain will look cooler and a little darker in the shade: compare its rain views when it takes this.**
+- `tests/run.sh` runs four parts beside each other, in 1 minute 20 instead of 7 on an M2. `tests/run.sh streets` runs one. Nothing was taken out. An `ERROR:` in
+  any part now fails the run, whoever prints it, and a run that is stopped takes all its processes with it. A car can be opened
+  again as another one, and wet copies take up pictures that are still being made.

@@ -72,6 +72,11 @@ func speed() -> float:
 	return drive.speed
 
 
+## What its indicators say while it drives itself: -1 left, 1 right.
+func blink() -> int:
+	return me.blink if driving_itself() else 0
+
+
 func driving_itself() -> bool:
 	return not me.is_empty() and not me.has("gone")
 

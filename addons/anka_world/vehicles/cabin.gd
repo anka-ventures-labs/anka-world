@@ -16,7 +16,7 @@ var passing := PackedFloat32Array()
 ## [[from, to]...] and display {center, right, up, size}.
 func setup(body: Bodywork, cabin: Dictionary) -> void:
 	plan = cabin
-	for pane in plan.openings:
+	for pane in plan.get("openings", []):
 		passing.append(pane[0])
 		for i in 4: corners.append(vector(pane[i + 1]))
 	var from := PackedVector3Array()
