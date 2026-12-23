@@ -268,4 +268,5 @@ A new place gets a car, traffic and rain from these without writing any. All com
 - `lighting`: a covered sky without a picture is the CIE standard overcast sky. It was black. Light that is set only once is drawn with its own sky table: shade was nearly black before. The fixed warm fill of
   `bounce_day` now dims and turns grey under cloud. Clear skies look as before. **A game that shows rain will look cooler and a little darker in the shade: compare its rain views when it takes this.**
 - `tests/run.sh` runs four parts beside each other, in 1 minute 20 instead of 7 on an M2. `tests/run.sh streets` runs one. Nothing was taken out. An `ERROR:` in
-  any part now fails the run, whoever prints it, and a run that is stopped takes all its processes with it.
+  any part now fails the run, whoever prints it, and a run that is stopped takes all its processes with it. A car can be opened
+  again as another one, and wet copies take up pictures that are still being made.

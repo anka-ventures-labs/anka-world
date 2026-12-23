@@ -53,7 +53,7 @@ func run(work: String) -> void:
 	await fleet(folder)
 	wipers()
 	rain()
-	wet()
+	await wet()
 	overcast()
 	if failed == 0: print("ANKA CAR OK")
 	quit(mini(failed, 1))
@@ -217,6 +217,13 @@ func glass(car: Car, name: String) -> void:
 	check(is_equal_approx(car.body.finishes.paint.get_shader_parameter("wet"), 0.8), name + "wet paint")
 	for i in 600: car.move(1 / 60.0, 10.0, 0.0, 0.0)
 	car.show_at(1 / 60.0, eye, {"rain": 0.8, "inside": true})
+	car.show_at(1 / 60.0, eye, {"rain": 0.3, "inside": false})
+	car.windows["pane-r"] = 0.4
+	car.show_at(0.0, eye, {"rain": 0.6, "inside": true})
+	check(car.glass.panes.all(func(p): return p.visible and is_equal_approx(p.material_override.get_shader_parameter("rain"), 0.6)), name + "back inside it rains as it does now")
+	check(car.glass._side.any(func(r): return is_equal_approx(r.mat.get_shader_parameter("open"), 0.4)), name + "and the water has gone down with the window")
+	car.windows.clear()
+	car.body.window("pane-r", 0.0)
 	car.show_at(1 / 60.0, eye, {"rain": 0.8, "inside": false})
 	check(car.glass.panes.all(func(p): return not p.visible), name + "seen from the street at once without it")
 	car.show_at(1 / 60.0, eye, {})
@@ -276,7 +283,9 @@ func less(folder: String) -> void:
 		out.close()
 		for inside in [true, false]:
 			one.open(folder, {"inside": inside, "plate": PlaceholderTexture2D.new(), "plates": inside})
+			check(one.wiper_mode == 0 and one._braking == 0.0 and one.windows.is_empty(), "as good as new")
 			one.windows["pane-r"] = 0.75
+			one.wiper_mode = 5
 			one.doors["door-fr"] = 0.5
 			for i in 3:
 				one.move(1 / 60.0, 5.0, 0.1, 0.6)
@@ -342,6 +351,9 @@ func fleet(folder: String) -> void:
 	eye.position = Vector3(1000, 2, 0)
 	drawn.show_at(1 / 60.0, eye, {})
 	check(not car.visible, "far away nothing is drawn")
+	eye.position = Vector3(0, 2, 0)
+	drawn.show_at(1 / 60.0, eye, {})
+	check(car.visible and car.wheel_angle == 0.0 and wheel(car, "wheel-fl").basis.x.is_equal_approx(Vector3.RIGHT), "back again, its wheels know no old bend")
 	eye.position = Vector3(0, 2, 140)
 	drawn.show_at(1 / 60.0, eye, {})
 	check(car.visible and car.body.parts.body[0].cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "nor its shadow")
@@ -430,6 +442,19 @@ func wet() -> void:
 	from.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 	from.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	check(town.over(from).get_shader_parameter("texture_arm") == from.ao_texture, "a scan is read as it is")
+	# A picture that is still being made.
+	var late := StandardMaterial3D.new()
+	late.metallic = 0.3
+	late.roughness_texture = NoiseTexture2D.new()
+	late.roughness_texture.width = 16
+	late.roughness_texture.height = 16
+	late.roughness_texture.noise = FastNoiseLite.new()
+	var soon := town.over(late)
+	for i in 200:
+		if late.roughness_texture.get_image(): break
+		await create_timer(0.01).timeout
+	await process_frame
+	check(soon.get_shader_parameter("texture_arm") != null and soon.get_shader_parameter("texture_arm").get_image().get_size() == Vector2i(16, 16), "noise is taken up when it is there")
 	var many := []
 	for rate in [30, 144]:
 		town.step(0.0, 0.0, true)

@@ -28,7 +28,7 @@ func over(from: StandardMaterial3D, how := {}) -> ShaderMaterial:
 	mat.set_shader_parameter("albedo", from.albedo_color)
 	mat.set_shader_parameter("texture_albedo", from.albedo_texture)
 	mat.set_shader_parameter("texture_normal", from.normal_texture if from.normal_enabled else null)
-	mat.set_shader_parameter("texture_arm", _arm(from))
+	mat.set_shader_parameter("texture_arm", _arm(from, mat))
 	mat.set_shader_parameter("roughness", from.roughness)
 	mat.set_shader_parameter("metallic", from.metallic)
 	mat.set_shader_parameter("specular", from.metallic_specular)
@@ -42,7 +42,7 @@ func over(from: StandardMaterial3D, how := {}) -> ShaderMaterial:
 
 # Occlusion, roughness and metal of a scan lie in one picture, and are read as they are. Others are put into one, so that a wet surface needs no more
 # reads than a dry one. A missing one is white.
-static func _arm(from: StandardMaterial3D) -> Texture2D:
+static func _arm(from: StandardMaterial3D, mat: ShaderMaterial) -> Texture2D:
 	var maps := [[from.ao_texture if from.ao_enabled else null, from.ao_texture_channel], [from.roughness_texture, from.roughness_texture_channel], [from.metallic_texture, from.metallic_texture_channel]]
 	var first: Texture2D = null
 	var as_scanned := true
@@ -60,6 +60,10 @@ static func _arm(from: StandardMaterial3D) -> Texture2D:
 	for i in 3:
 		if maps[i][0] == null: continue
 		var image: Image = maps[i][0].get_image()
+		if image == null:
+			# Such as noise that is still being made: take it up once it is there.
+			maps[i][0].changed.connect(func(): mat.set_shader_parameter("texture_arm", _arm(from, mat)), CONNECT_ONE_SHOT)
+			continue
 		if image.is_compressed(): image.decompress()
 		image.convert(Image.FORMAT_RGBA8)
 		if image.get_size() != size: image.resize(size.x, size.y)

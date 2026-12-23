@@ -16,6 +16,7 @@ var front: MeshInstance3D
 var panes: Array[MeshInstance3D] = []
 var _side: Array[Dictionary] = []
 var _drawn := INF
+var _wind := 0.0
 ## Whether the eye is in the car.
 var inside := false
 
@@ -50,19 +51,7 @@ func setup(body, screen: Dictionary, plan: Dictionary) -> void:
 func step(dt: float, mode: int, rain: float, speed: float) -> void:
 	state.advance(dt, mode, rain, speed)
 	_sweep()
-	var wind := minf(1.0, absf(speed) * 0.041)
-	if not inside or rain <= 0.0: return
-	var water: ShaderMaterial = front.material_override
-	water.set_shader_parameter("travel_phase", state.front_travel)
-	water.set_shader_parameter("sweep", Vector4(state.phase, state.rate, state.park_age, state.last_rate))
-	water.set_shader_parameter("drift", lerpf(-0.74, 1.36, wind))
-	for row in _side:
-		# On a roof only the wind moves it.
-		row.mat.set_shader_parameter("travel_phase", state.wind_seconds if row.flat else state.seconds * row.drift)
-		if row.flat: row.mat.set_shader_parameter("drift", wind)
-	for mat in [water] + _side.map(func(r): return r.mat):
-		mat.set_shader_parameter("seconds", state.seconds)
-		mat.set_shader_parameter("rain", rain)
+	_wind = minf(1.0, absf(speed) * 0.041)
 
 
 ## Every drawn frame. From the street the glass shows its own beads.
@@ -70,9 +59,19 @@ func show_at(seated: bool, rain: float) -> void:
 	inside = seated
 	for pane in panes: pane.visible = inside and rain > 0.0
 	if not inside or rain <= 0.0: return
+	var water: ShaderMaterial = front.material_override
+	water.set_shader_parameter("travel_phase", state.front_travel)
+	water.set_shader_parameter("sweep", Vector4(state.phase, state.rate, state.park_age, state.last_rate))
+	water.set_shader_parameter("drift", lerpf(-0.74, 1.36, _wind))
 	for row in _side:
+		# On a roof only the wind moves it.
+		row.mat.set_shader_parameter("travel_phase", state.wind_seconds if row.flat else state.seconds * row.drift)
+		if row.flat: row.mat.set_shader_parameter("drift", _wind)
 		var open = row.body.finishes[row.finish].get_shader_parameter("open")
 		row.mat.set_shader_parameter("open", open if open != null else 0.0)
+	for mat in [water] + _side.map(func(r): return r.mat):
+		mat.set_shader_parameter("seconds", state.seconds)
+		mat.set_shader_parameter("rain", rain)
 
 
 func _water(unswept: bool) -> ShaderMaterial:

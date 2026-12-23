@@ -99,6 +99,9 @@ func _clear() -> void:
 	speed = 0.0
 	wheel_angle = 0.0
 	_thrust = 0.0
+	_braking = 0.0
+	_sat = false
+	wiper_mode = 0
 	_shades = true
 
 
@@ -209,7 +212,10 @@ static func plate(row: Dictionary, picture: Texture2D) -> MeshInstance3D:
 
 ## Once a step of the simulation, after the car has got its place. `lever` is the height of its weight over the axles.
 func move(dt: float, to_speed: float, wheels: float, rain := 0.0, lever := 0.56) -> void:
-	if dt <= 0.0: return
+	if dt <= 0.0:
+		wheel_angle = wheels
+		_place(0.0)
+		return
 	_thrust = lerpf(_thrust, (to_speed - speed) / dt, 1.0 - exp(-12.0 * dt))
 	speed = to_speed
 	wheel_angle = wheels

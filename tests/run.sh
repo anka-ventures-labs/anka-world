@@ -91,7 +91,8 @@ compare() {
 compare repeat >"$work/delta.json"
 python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["view"]["calls"] == 1' "$work/delta.json"
 for field in eye_m hour rain tier blank; do
-  if compare "$field" >"$log" 2>&1; then exit 1; fi
+  if compare "$field" >"$log" 2>&1; then cat "$log"; exit 1; fi
+  if grep 'ERROR:' "$log"; then exit 1; fi
   grep -q "Rejected view / $field" "$log"
 done
 echo 'PASS camera registration and invalid frame rejection'
@@ -183,6 +184,7 @@ grep '^ANKA WEAPONS OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 if python3 -c 'import numpy, PIL, scipy' 2>/dev/null; then
   python3 tests/weapon_dress.py "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  if grep 'ERROR:' "$log"; then exit 1; fi
   grep '^PASS ' "$log"
 else
   echo 'SKIP weapon model: numpy, Pillow or scipy is not installed'
