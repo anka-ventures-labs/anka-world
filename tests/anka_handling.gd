@@ -9,6 +9,10 @@ var failed := false
 # A kind of the host's own.
 class Bells extends "res://addons/anka_world/handling/handling.gd":
 	var rung := 0
+	var poured := []
+	func flow(a, t) -> void:
+		poured.append(t)
+		super(a, t)
 	func describe(a) -> String: return "Ring" if a.kind == "bell" else ""
 	func act(_a) -> void: rung += 1
 
@@ -34,6 +38,7 @@ func run() -> void:
 		var room_node: Node3D = h.get_parent()
 		freed(h)
 		room_node.free()
+	askew()
 	bare()
 	if not failed: print("ANKA HANDLING OK")
 	quit(int(failed))
@@ -154,6 +159,57 @@ func leaves(h, k: float) -> void:
 	if door.on: h.use(door)
 	ticks(h, 1.5)
 	check(door.progress == 0.0, "And closes behind them")
+	# Nobody sits down where a leaf is, moving or not, however early in its swing.
+	var seat_there := {"kind": "sit", "eye": [0.25, 1.1, -2 * k - 0.3], "target": [0, 1, 0]}
+	var hidden := 0
+	for wait in range(0, 26, 3):
+		h.use(door)
+		ticks(h, 1)
+		h.use(door)
+		for i in wait: h.tick(DT, true)
+		if h.taken(seat_there):
+			hidden += 1
+			# Not offered either, though one looks straight at it.
+			h.items.append(seat_there.merged({"point": h.v(seat_there.eye)}))
+			var was: Transform3D = h.camera.transform
+			stand(h, h.v(seat_there.eye) + Vector3(1, 0.3, -0.6), h.v(seat_there.eye))
+			var offered = h.pick(h.camera.get_viewport().get_visible_rect().size / 2)
+			check(offered == null or offered.kind != "sit", "A seat in a door's way is not offered")
+			h.camera.transform = was
+			h.items.pop_back()
+		h.use(seat_there)
+		var turns := 0
+		for i in 60:
+			var way: bool = door.on
+			h.tick(DT, true)
+			turns += int(way != door.on)
+			var b: Dictionary = h.blockers.leaf
+			var q: Vector3 = Basis(Vector3.UP, -b.rotation) * (h.camera.position - b.at)
+			if absf(q.x) < 0.4 and absf(q.z) < 0.02: turns = 99
+		check(turns < 2 and door.progress in [0.0, 1.0], "Never sitting in a leaf, %d ticks into its swing" % wait)
+		h.leave()
+		if door.on: h.use(door)
+		ticks(h, 1.5)
+	check(hidden > 0, "The swing passes the seat")
+	# The place to get up to and the body count as much as the eye.
+	h.use(door)
+	ticks(h, 1)
+	for who in ["return", "body"]:
+		stand(h, Vector3(0, 1.5, -2 * k), Vector3(0, 1.5, 0))
+		var clear := Transform3D(Basis.IDENTITY, Vector3(1, 1.5, 1))
+		if who == "return":
+			h.seated = {"eye": [1, 1.5, 1]}
+			h.return_pose = h.camera.transform
+		else: h.body = h.camera.position
+		h.camera.transform = clear
+		door.on = false
+		ticks(h, 1.5)
+		check(door.progress == 1.0 and door.on, "The door keeps off the %s position" % who)
+		h.seated = null
+		h.body = null
+	h.camera.transform = from
+	h.use(door)
+	ticks(h, 1)
 	var panel := find(h, "slider")
 	check(h.label(panel) == "Close sliding door" and not h.blockers.has("panel"), "A parked panel is open and stops nobody")
 	h.use(panel)
@@ -189,8 +245,12 @@ func leaves(h, k: float) -> void:
 		low = minf(low, h.drop(tap, i, 0.0).origin.y)
 		high = maxf(high, h.drop(tap, i, 0.0).origin.y)
 	check(high < 1.101 and high > 1.05 and low >= 0.8 and low < 0.85 and h.drop(tap, 3, 0.0) != h.drop(tap, 3, 0.1), "Falling from the spout to the basin")
+	var before: int = h.poured.size()
+	ticks(h, 0.1)
+	check(h.poured.size() == before + 4, "It keeps running")
 	h.use(tap)
-	check(not tap.water.visible, "Water stops")
+	ticks(h, 0.1)
+	check(not tap.water.visible and h.poured.size() == before + 4, "Water stops")
 	var bell := find(h, "bell")
 	h.use(bell)
 	check(h.rung == 1 and h.label(bell) == "Ring", "A host adds a kind of its own")
@@ -265,7 +325,37 @@ func lifting(h, _k: float) -> void:
 	h.use(null)
 	h.tick(DT, true)
 	check(mug.mesh.transform == rest and h.settling.is_empty(), "Nothing flies through a wall")
+	# Nor through one into the hand.
+	stand(h, Vector3(1, 1.5, 1.2), Vector3(1, 0.85, 0.2))
+	h.use(mug)
+	h.tick(DT, true)
+	check(h.lift == 1.0 and (mug.mesh.transform * mug.point).z > 0.75, "It is at once on this side")
 	h.blockers.erase("screen")
+	h.leave()
+	# A pane right in front of a surface: not reached through, at any distance from it.
+	for z in [0.67, 0.7, 0.8, 1.0]:
+		h.use(mug)
+		stand(h, Vector3(1, 1.5, 1.5), Vector3(1, 0.8, 0.6))
+		h.blockers.pane = {"at": Vector3(1, 1.2, z), "size": Vector3(9, 2.4, 0.02), "kind": "fixed glass"}
+		for i in 60:
+			h.tick(DT, true)
+			check(h.placement == null, "Glass covers what is behind it")
+			if i == 40: h.use(null)
+			var solid: AABB = mug.mesh.transform * mug.mesh.get_aabb()
+			if solid.position.z < z + 0.01 and solid.end.z > z - 0.01: check(false, "Glass at %s stays whole" % z)
+		check(mug.mesh.transform == rest, "And the thing goes back")
+		h.blockers.erase("pane")
+	posts(h, mug)
+	# A post between hand and surface stops it on the way.
+	h.use(mug)
+	stand(h, Vector3(1, 1.5, 1.5), Vector3(1, 0.8, 0.6))
+	h.blockers.post = {"at": Vector3(1.09, 1, 0.9), "size": Vector3(0.05, 2, 0.05), "kind": "wall"}
+	for i in 60:
+		h.tick(DT, true)
+		if i == 40: h.use(null)
+		if h.held != null or h.settling: check(not (mug.mesh.transform * mug.mesh.get_aabb()).intersects(AABB(Vector3(1.075, 0, 0.885), Vector3(0.03, 2, 0.03))), "Round the post or not at all")
+	h.blockers.erase("post")
+	if mug.mesh.transform != rest: mug.mesh.transform = rest
 	# A surface too near a wall is not offered.
 	h.use(mug)
 	stand(h, Vector3(1, 1.5, 1.5), Vector3(1, 0.8, 0.6))
@@ -299,6 +389,65 @@ func lifting(h, _k: float) -> void:
 	h.use(mug)
 	h.leave()
 	check(h.prompt == "" and h.selected == null, "And offers nothing from the old view")
+
+
+# A post beside the way: the middle of the thing would pass it, its side would not.
+func posts(h, mug: Dictionary) -> void:
+	var rest: Transform3D = mug.mesh.transform
+	var spots: Array = h.surfaces
+	h.surfaces = []
+	stand(h, Vector3(1, 1.5, 1.2), Vector3(1, 0.85, 0.2))
+	h.use(mug)
+	ticks(h, 1)
+	var palm: Vector3 = mug.mesh.transform * mug.point
+	h.leave()
+	var way: Vector3 = palm - rest * mug.point
+	for side in [-0.035, 0.035]:
+		var at: Vector3 = rest * mug.point + way * 0.4 + Vector3(way.z, 0, -way.x).normalized() * side
+		var post := AABB(at - Vector3(0.01, 1, 0.01), Vector3(0.02, 2, 0.02))
+		h.blockers.post = {"at": at, "size": post.size, "kind": "wall"}
+		h.use(mug)
+		var met := false
+		for i in 40:
+			h.tick(DT, true)
+			met = met or (mug.mesh.transform * mug.mesh.get_aabb()).intersects(post.grow(-0.008))
+			if i == 20: h.use(null)
+		check(not met and mug.mesh.transform == rest, "Its side stays out of a post, up and down")
+	h.blockers.erase("post")
+	# Thin glass is no way through, however fast it goes.
+	h.use(mug)
+	ticks(h, 1)
+	h.held.from_grip = palm + way
+	h.held.from_basis = Basis.IDENTITY
+	h.blockers.beside = {"at": Vector3(0.92, 0.9, 0.2), "size": Vector3(0.1, 0.3, 0.3), "kind": "wall"}
+	check(h.glides(rest), "What stood against a wall may go back to it")
+	for i in range(1, 20):
+		h.blockers.pane = {"at": Vector3(1, 1.2, lerpf(0.3, palm.z, i / 20.0)), "size": Vector3(9, 2.4, 0.002), "kind": "fixed glass"}
+		check(not h.glides(rest), "No gliding through thin glass")
+	h.blockers.erase("pane")
+	h.blockers.erase("beside")
+	h.leave()
+	h.surfaces = spots
+	# Glass before the hand but not before the eye: it does not go out to the surface through it.
+	stand(h, Vector3(1, 1.5, 1.5), Vector3(1, 0.8, 0.6))
+	h.use(mug)
+	ticks(h, 1)
+	check(h.placement != null and h.snap == 1.0, "Out to the surface")
+	h.leave()
+	for part in [[0.045, 0.002], [0.06, 0.02], [0.08, 0.02]]:
+		for i in range(1, 12):
+			var z := lerpf(0.68, 0.98, i / 12.0)
+			h.blockers.pane = {"at": Vector3(1 + part[0] + 0.5, 1.2, z), "size": Vector3(1, 2.4, part[1]), "kind": "fixed glass"}
+			var pane := AABB(h.blockers.pane.at - h.blockers.pane.size / 2, h.blockers.pane.size)
+			h.use(mug)
+			h.lift = 1.0
+			for n in 30:
+				h.tick(DT, true)
+				var solid: AABB = mug.mesh.transform * mug.mesh.get_aabb()
+				if solid.intersects(pane) or solid.end.x > pane.position.x + 0.01 and solid.position.z < z and h.snap > 0.0 and h.snap < 1.0 and mug.mesh.transform * mug.point != h.preview and solid.get_center().x > pane.position.x:
+					check(false, "Not through the glass before the hand, at %s" % z)
+			h.leave()
+	h.blockers.erase("pane")
 
 
 func seat(h, _k: float) -> void:
@@ -336,6 +485,15 @@ func seat(h, _k: float) -> void:
 
 
 func cloth(h) -> void:
+	for hang in [["cloth", 1, -1], ["veil", -1, 1]]:
+		# Seen from both sides: every corner of the grid has a face each way.
+		var mesh: Mesh = h.get_parent().get_child(0).find_child(hang[0], false, false).mesh
+		var faces := mesh.get_faces()
+		var toward := [0, 0]
+		for i in range(0, faces.size(), 3):
+			var n := (faces[i + 2] - faces[i]).cross(faces[i + 1] - faces[i])
+			toward[int((n.x if hang[0] == "veil" else n.z) > 0)] += 1
+		check(toward == [4608, 4608], "Cloth has two sides")
 	var rail := find_curtain(h)
 	check(h.label(rail) == "Draw curtains" and h.panels.size() == 2, "Curtains hang open")
 	for i in 2:
@@ -362,12 +520,40 @@ func find_curtain(h) -> Dictionary:
 func freed(h) -> void:
 	var mug := find(h, "move", "mug")
 	stand(h, Vector3(1, 1.5, 1.2), Vector3(1, 0.85, 0.2))
+	var jar := find(h, "move", "jar")
 	var rest: Transform3D = mug.mesh.transform
+	var stood: Transform3D = jar.mesh.transform
+	h.use(jar)
+	ticks(h, 0.4)
+	h.use(null)
+	ticks(h, 0.05)
 	h.use(mug)
 	ticks(h, 0.1)
+	check(h.settling == [jar] and h.held == mug and jar.mesh.transform != stood, "One on its way back, one in the hand")
 	h.get_parent().remove_child(h)
-	check(mug.mesh.transform == rest, "Taken away in the middle, it leaves things in place")
+	check(mug.mesh.transform == rest and jar.mesh.transform == stood, "Taken away in the middle, it leaves things in place")
 	h.free()
+
+
+# A collider that was given turned, for a leaf that hangs askew in the room.
+func askew() -> void:
+	var room := Node3D.new()
+	root.add_child(room)
+	var model := Node3D.new()
+	model.add_child(box(Vector3(0.8, 2, 0.04), Vector3(0, 1, 0), "leaf"))
+	var eye := Camera3D.new()
+	eye.position = Vector3(0, 1.5, 9)
+	var h := Handling.new()
+	for n in [model, eye, h]: room.add_child(n)
+	var blocks := {"leaf": {"at": Vector3(0, 1, 0), "size": Vector3(0.8, 2, 0.04), "kind": "door", "rotation": 0.5}}
+	h.setup(model, {"interactions": [{"kind": "door", "node": "leaf", "block": "leaf", "at": [0, 1, 0], "handle": [0, 1, 0], "pivot": [-0.4, 0, 0], "angle": 1.0}]}, blocks, eye)
+	h.use(h.items[0])
+	ticks(h, 1)
+	check(is_equal_approx(blocks.leaf.rotation, 1.5), "It turns on from there")
+	h.use(h.items[0])
+	ticks(h, 1)
+	check(is_equal_approx(blocks.leaf.rotation, 0.5), "And back to it")
+	room.free()
 
 
 func bare() -> void:

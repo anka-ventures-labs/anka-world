@@ -63,6 +63,8 @@ var ticked := -1000
 var from_grip := Vector3.ZERO
 var from_basis := Basis.IDENTITY
 var preview := Vector3.ZERO
+# It touched a wall where it was picked up.
+var flush := false
 var settling := []
 var surfaces := []
 var placement = null
@@ -89,6 +91,7 @@ func setup(model, data, blocks, eye):
 		match a.kind:
 			"door":
 				a.original=blocks[a.block].at
+				a.yaw=blocks[a.block].get("rotation",0.)
 				a.point=v(a.handle)
 			"slider":
 				a.block=a.node
@@ -119,8 +122,9 @@ func setup(model, data, blocks, eye):
 		var front=(Vector3.RIGHT if c.axis=="z" else Vector3.BACK)*c.front*.17
 		items.append({"kind":"curtain","point":panel.position+front+Vector3.UP*1.3,"span":c.span})
 
-## A gathered curtain for `drape.gdshader`: a flat grid from the gathered edge along the rail.
-static func curtain_mesh(axis: String, side: int, height: float, material: Material = null) -> ArrayMesh:
+## A gathered curtain for `drape.gdshader`: a flat grid from the gathered edge along the rail, seen
+## from both sides. `axis`, `side` and `height` as in the data.
+static func curtain_mesh(axis: String, side: int, height: float, material: BaseMaterial3D = null) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	const ACROSS := 96
@@ -133,8 +137,9 @@ static func curtain_mesh(axis: String, side: int, height: float, material: Mater
 	for y in DOWN:
 		for x in ACROSS:
 			var a := y*(ACROSS+1)+x
-			for k in [a,a+1,a+ACROSS+1,a+1,a+ACROSS+2,a+ACROSS+1]: tool.add_index(k)
-	tool.generate_normals()
+			var up := a+ACROSS+1
+			# The shader gives the normal, so both faces share their corners.
+			for k in [a,a+1,up,a+1,up+1,up, a,up,a+1,a+1,up,up+1]: tool.add_index(k)
 	tool.set_material(material if material else StandardMaterial3D.new())
 	return tool.commit()
 
@@ -200,6 +205,7 @@ func pick(pixel,aim=false):
 	# The camera answers in the world, and everything here is in the room's own space.
 	var ray=camera.basis*(camera.global_basis.inverse()*camera.project_ray_normal(pixel))
 	for a in items:
+		if taken(a): continue
 		var p=point_for(a)
 		var delta=p-camera.position
 		var dist=delta.length()
@@ -337,6 +343,7 @@ func lift_up(a):
 	held=a
 	from_grip=a.mesh.transform*a.point
 	from_basis=a.mesh.transform.basis
+	flush=touches(a.mesh.transform,GRAZE)
 	lift=0.
 	snap=0.
 	reach=.54
@@ -351,11 +358,27 @@ func set_down():
 		target=Transform3D(Basis.IDENTITY,placement)
 	held.target=target
 	# With a wall in the way, as from the next room, it is simply back.
-	held.settled=0. if clear_travel(held.mesh.transform*held.point,target*held.point,0.) else 1.
 	held.from_grip=held.mesh.transform*held.point
 	held.from_basis=held.mesh.transform.basis
+	held.settled=0. if glides(target) else 1.
 	settling.append(held)
 	release()
+
+## Whether the held thing can ease from the hand to its landing place without touching anything.
+func glides(target: Transform3D) -> bool:
+	if not clear_travel(held.from_grip,target*held.point,0.): return false
+	# What stands against a wall touches it at the end anyway.
+	if touches(target,GRAZE): return true
+	# In steps of half its width at most, so nothing slips between two of them.
+	var size: Vector3=held.mesh.get_aabb().size
+	var way: float=held.from_grip.distance_to(target*held.point)
+	var steps:=clampi(ceili(way*3./maxf(.01,size[size.min_axis_index()])),4,48)
+	return range(1,steps).all(func(i): return not touches(eased(held,target,float(i)/steps),GRAZE))
+
+func eased(a,target,share) -> Transform3D:
+	var e=smoothstep(0.,1.,share)
+	var basis=Basis(a.from_basis.slerp(target.basis,e))
+	return Transform3D(basis,a.from_grip.lerp(target*a.point,e)+Vector3.UP*.04*sin(PI*e)-basis*a.point)
 
 func settle(step):
 	for a in settling.duplicate():
@@ -366,9 +389,7 @@ func settle(step):
 			a.erase("target")
 			settling.erase(a)
 			continue
-		var e=smoothstep(0.,1.,a.settled)
-		var arc=Vector3.UP*.04*sin(PI*e)
-		pose(a,a.from_grip.lerp(a.target*a.point,e)+arc,a.from_basis.slerp(a.target.basis,e))
+		a.mesh.transform=eased(a,a.target,a.settled)
 
 ## Whether the held thing would stand there clear of the others and of every wall and leaf.
 func stands(at: Transform3D) -> bool:
@@ -421,13 +442,24 @@ func carry(step):
 		if best!=null:break
 	if best!=null:
 		# Come in at once, go back out smoothly.
-		reach=minf(best[0],reach+step*.8)
-		var grip=hand(reach)
+		var out=minf(best[0],reach+step*.8)
+		reach=out if fits(hand(out),best[1]) else best[0]
 		if placement!=null:preview=placement+held.point+Vector3.UP*.065
-		snap=move_toward(snap,1. if placement!=null else 0.,step/.18)
-		if snap>0.:grip=grip.lerp(preview,smoothstep(0.,1.,snap))
+		var grip=hand(reach)
+		# Out to the surface as far as nothing is in between.
+		var was=snap
+		snap=0.
+		for share in [move_toward(was,1. if placement!=null else 0.,step/.18),was]:
+			var to=hand(reach).lerp(preview,smoothstep(0.,1.,share))
+			if share>0. and clear_travel(hand(reach),to,0.) and not touches(Transform3D(best[1],to-best[1]*held.point)):
+				snap=share
+				grip=to
+				break
 		var e=smoothstep(0.,1.,lift)
 		pose(held,from_grip.lerp(grip,e)+Vector3.UP*.04*sin(PI*e),from_basis.slerp(best[1].orthonormalized(),e))
+		if lift<1. and not flush and touches(held.mesh.transform,GRAZE):
+			lift=1.
+			pose(held,grip,best[1])
 	# Otherwise nothing fits here, and the prop waits in its last safe pose.
 
 func _input(e):
@@ -466,7 +498,7 @@ func use(a):
 	match a.kind:
 		"curtain":closed=not closed
 		"sit","lie":
-			sit(a)
+			if not taken(a): sit(a)
 		"move":
 			lift_up(a)
 		"tap","shower":
@@ -475,9 +507,22 @@ func use(a):
 		"door","window","slider":a.on=not a.on
 		_:act(a)
 
-## Everywhere the walker is or will be: the eye, the body, and where they stood before sitting down.
+## Everywhere the walker is or will be: where they stand, and while seated the seat and the place
+## they get up to.
 func people() -> Array:
-	return [camera.position,standing()]+([return_pose.origin] if seated!=null else [])
+	return [standing()]+([v(seated.eye),return_pose.origin] if seated!=null else [])
+
+## Whether a walker there would stand in this door or panel, whatever their height.
+func swept(b, at) -> bool:
+	var off=Basis(Vector3.UP,-b.get("rotation",0.))*(at-b.at)
+	return absf(off.x)<b.size.x*.5+girth and absf(off.z)<b.size.z*.5+girth
+
+## A seat that a door or panel stands or swings in right now.
+func taken(a) -> bool:
+	if a.kind not in ["sit","lie"]: return false
+	for leaf in items:
+		if leaf.kind in ["door","slider"] and blockers.has(leaf.block) and swept(blockers[leaf.block],v(a.eye)): return true
+	return false
 
 func animate_leaf(a,p):
 	var tr=Transform3D.IDENTITY
@@ -485,13 +530,11 @@ func animate_leaf(a,p):
 		tr.basis=Basis(Vector3.UP,a.angle*p)
 		var pivot=v(a.pivot)
 		tr.origin=pivot-tr.basis*pivot
-		var center=tr*a.original
 		var b=blockers[a.block]
-		for at in people():
-			var offset=tr.basis.transposed()*(at-center)
-			if absf(offset.x)<b.size.x*.5+girth and absf(offset.z)<b.size.z*.5+girth:return false
-		b.at=center
-		b.rotation=a.angle*p
+		var next={"at":tr*a.original,"size":b.size,"rotation":a.yaw+a.angle*p}
+		if people().any(func(at): return swept(next,at)): return false
+		b.at=next.at
+		b.rotation=next.rotation
 	else:
 		tr.origin=v(a.delta)*p
 		if a.kind=="slider":
@@ -503,9 +546,9 @@ func animate_leaf(a,p):
 				# The parked panel is already covered by fixed glass.
 				blockers.erase(a.block)
 			else:
-				for at in people():
-					if box.grow(girth).has_point(at):return false
-				blockers[a.block]={"at":middle,"size":box.size,"kind":"slider"}
+				var next={"at":middle,"size":box.size,"kind":"slider"}
+				if people().any(func(at): return swept(next,at)): return false
+				blockers[a.block]=next
 	a.mesh.transform=tr
 	a.progress=p
 	return true
@@ -545,9 +588,10 @@ func tick(dt,enabled):
 			var delta=point-camera.position
 			var miss=delta.cross(ray).length()
 			if delta.dot(ray)<0 or delta.length()>2.5 or miss>=best:continue
-			if not clear_path(point,""):continue
 			var foot=point-Vector3(held.point.x,held.base,held.point.z)
-			if not stands(Transform3D(Basis.IDENTITY,foot)):continue
+			var there=Transform3D(Basis.IDENTITY,foot)
+			# The whole way to it: a pane right in front counts too.
+			if not stands(there) or not clear_travel(camera.position,there*held.mesh.get_aabb().get_center(),0.):continue
 			best=miss
 			placement=foot
 		carry(step)
