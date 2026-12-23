@@ -1,0 +1,68 @@
+# Weapon roster: where it stands
+
+23 December 2026, branch `feat/weapon-roster`, no pull request yet. Written so that a session on another machine can go on with
+nothing but this repository. Delete this file in the pull request that finishes batch 1.
+
+## What was asked
+
+A roster with the variety of GTA 6 (about 53 guns, 4 thrown, 7 to 9 melee, plus attachments), reusable by several games. The owner's rules:
+
+- The look matters more than hard real-world fidelity. Adopt mechanics others have solved; no deeper ballistics without a new ask.
+- **Modern guns first.** Then Chinese weapons (dao, straight sword, polearms, crossbow), the remaining guns and attachments,
+  grenades and launchers, modern melee.
+- No makers' names on a gun and none in engine code. Built models stay out of Git.
+- One independent review for the whole batch, by a different model family than the one that built it. Then one pull request, checks
+  green on its exact head, and the owner's yes before the merge.
+
+## Done
+
+- On main (pull request 20): `addons/anka_world/weapons/`, `dress.py`, the sniper rifle's recipe. Its model rebuilds in two minutes
+  with the commands in [README.md](README.md).
+- On this branch: 42 roles picked and two spares in [models.json](models.json), all CC BY 4.0. Six were downloaded, hashed, drawn in Godot and
+  found usable. `look.py` fetches them, lists parts, unpacks textures. The boxes under `marks` were checked by eye against colour and
+  normal map; pressed-in names on the carbine's magazine and sight show only in the normal map.
+
+## Not started
+
+No recipe, engine change, sound or flash for the five guns exists. The sniper also still lacks a spent case, a flash and sounds.
+
+## Batch 1: pistol, submachine gun, pump shotgun, carbine, AK
+
+1. Teach `dress.py` five things, each with a case in `tests/weapon_dress.py`:
+   - Keep a material's own colour, roughness and normal pictures when it has no `finishes`, still applying `blank`, with an optional
+     lift for the submachine gun's near-black colour. These sources are painted well; the sniper's was not.
+   - Turn specular/gloss materials into metal/rough ones (pistol).
+   - Cut a merged mesh into loose pieces (weld by position, then connected components in scipy) and pick them by boxes in the recipe:
+     bolt, trigger, magazine and pump of the submachine gun, shotgun and carbine.
+   - Make up missing tangents (the pistol's glass).
+   - Pass through see-through, untextured and glowing materials (sight glass, dot, lamp, front sight).
+2. Five recipes. Scale from the real length with its source beside it. Same nodes as the sniper: `Muzzle`, `Eye`, `Ejection`, `Grip`,
+   `Fore`, `Shoulder`, and `Slide`, `Bolt` or `Pump` to move. The pistol's sight, suppressor and lamp are the first attachments: own nodes.
+   Still to look at: the lettering on both loose shotgun shells (one reads FEDERAL PREMIUM TACTICAL in colour, not in `marks`).
+   The AK shows no maker's name; its selector letters, the round counts on magazines and the click values on the sight may stay.
+3. Engine: automatic and burst fire, pump action, shells loaded one at a time and interruptible, several pellets a shot, a data sheet each.
+4. Muzzle flash, and spent cases thrown from `Ejection`.
+5. Sounds through `addons/anka_world/audio/` and `tools/sound_bank.py`, not a second system. Known source: Zenodo 7004819, gunshots,
+   CC BY 4.0; which guns it holds is unchecked.
+6. README files, PLAYBOOK table, change log, credits. Then the review.
+
+## Working from the cloud
+
+```sh
+git fetch origin && git switch feat/weapon-roster
+python3 -m pip install numpy==2.3.5 pillow==11.3.0 scipy==1.16.3
+python3 tools/weapons/look.py fetch  ~/weapons pistol smg shotgun carbine ak
+python3 tools/weapons/look.py parts  ~/weapons/carbine.glb
+python3 tools/weapons/look.py sheets ~/weapons/carbine.glb
+python3 tools/weapons/look.py marks  ~/weapons/carbine.glb
+```
+
+- Godot 4.7.2 for Linux with its hash: copy the step in `.github/workflows/native.yml`, which also lists the packages for the full `tests/run.sh`.
+- The network must allow huggingface.co and the CDN it redirects to (us.aws.cdn.hf.co when tried), GitHub release downloads and PyPI.
+  sketchfab.com only for reading a model's page; zenodo.org for the sounds.
+- **Looking at a gun needs a GPU.** `tests/anka_weapons_views.gd` has only run on an M2. Mesa's software Vulkan under `xvfb-run` may
+  do for stills; nobody has tried. If it does not, do the tool, recipes, engine and headless tests there and leave the final look, which
+  "done" requires, for a machine with a GPU.
+- Built models on a cloud disk vanish with it. The recipe is what must be pushed.
+
+Next step: point 1, first case, on the carbine.

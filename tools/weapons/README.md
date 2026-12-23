@@ -22,6 +22,11 @@ outside faces and normal maps. The last command needs a GPU and creates the pict
 - **Brands go.** `blank` boxes are filled from what lies round them, in colour, surface and shape.
 - **Parts.** Pieces are gathered by name into nodes whose origins are where they turn. `turned` adds a tube the source lacks.
 
+## Looking at a new model
+
+`models.json` lists 44 free models, their authors and pages, and where makers' names sit on those already looked at. `look.py` downloads
+one by its id, lists its parts, unpacks its textures and shows pressed-in lettering. [HANDOFF.md](HANDOFF.md) says what is in progress.
+
 ## What a game gets
 
 Metres, muzzle to -Z, +Y up, the origin on the bore above the trigger. Plain glTF materials, so any Godot renderer draws them.
