@@ -1,0 +1,46 @@
+{
+	"name": "Lever rifle",
+	"source": {
+		"credit": "\"Marlin 30-30 Lever Action Rifle\" (https://sketchfab.com/3d-models/marlin-30-30-lever-action-rifle-b75f67e50c1e4d1987323b81b4df66bc) by Yasmany Batista (https://sketchfab.com/Yazz_ll), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled, scaled, parts separated, lenses made clear, an emblem removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-115/b75f67e50c1e4d1987323b81b4df66bc.glb",
+		"sha256": "a91d105a6b79d24a4f060305a3d2d3ee4c526bb6a275a757f66ba66f7877fc1f"
+	},
+	"about": "ESTIMATE of the scale. The maker laid the rifle down 24 degrees nose up and rolled 32 degrees, `turn` levels it by the centre lines of barrel, magazine tube and scope. At 0.96 m a unit it is 1,062 mm long without the suppressor, inside the published 978 to 1,080, https://en.wikipedia.org/wiki/Marlin_Model_336 as quoted by a search, page not opened. The scope's tube then measures 29 mm, 30 is a usual size, and butt to trigger 341 mm. Its barrel, 645 mm from the bolt face, is longer than the 610 made. The origin is on the bore above the trigger. `Scope` and `Suppressor` can be hidden: use `Muzzle` without the suppressor and `SuppressedMuzzle` with it.",
+	"scale": 0.96,
+	"turn": [[-0.199788, 0.476102, 0.856394], [-0.356613, 0.778743, -0.516127], [-0.91264, -0.408518, 0.014201]],
+	"origin": [0, 0.01616, 0.16896],
+	"leave": [
+		{"from": "sphere_low", "faces": true, "low": [-0.0145, 0.0313, -0.0422], "high": [0.0145, 0.0603, -0.0356]},
+		{"from": "sphere_low", "faces": true, "low": [-0.0145, 0.0313, -0.0796], "high": [0.0145, 0.0603, -0.073]}
+	],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"parts": ["socket_low", "cape_low"], "at": [0.0, 0.0, -0.0538]},
+		"Lever": {"parts": ["lever_low"], "at": [0.0, -0.049, -0.0553]},
+		"Trigger": {"parts": ["trigger_low"], "at": [0.0, -0.0384, 0.0048]},
+		"Hammer": {"parts": ["hammer_low"], "at": [0.0, -0.023, 0.0144]},
+		"Scope": {"parts": ["scope_low", "sphere_low", "riges_low", "nobes_low", "scopedetail_low", "scopeclamp_low", "thelid_low", "ScopeInside"], "at": [0.0, 0.0458, -0.0634]},
+		"Suppressor": {"parts": ["supra_low"], "at": [0.0, 0.0, -0.7204]},
+		"Muzzle": {"at": [0.0, 0.0, -0.7205]},
+		"SuppressedMuzzle": {"at": [0.0, 0.0, -0.8648]},
+		"Eye": {"at": [0.0, 0.0458, 0.167]},
+		"Ejection": {"at": [0.0115, 0.0, -0.0874]},
+		"Grip": {"at": [0.0, -0.0576, 0.0614]},
+		"Fore": {"at": [0.0, -0.0326, -0.2842]},
+		"Shoulder": {"at": [0.0, -0.1104, 0.3415]}
+	},
+	"turned": [{"name": "ScopeInside", "finish": "black", "centre": [0, 0.0458], "profile": [[-0.1572, 0.0143], [-0.0077, 0.0143], [0.0058, 0.0184], [0.0747, 0.0189]]}],
+	"reach": 0.004,
+	"dirt": [60, 52, 42],
+	"finishes": {
+		"black": {"from": [42, 42, 42], "colour": [20, 20, 21], "rough": 0.8, "metal": 0, "mottle": 0.05, "grain": 0.01}
+	},
+	"glass": {"loose": [
+		{"from": "thelid_low", "low": [-0.0189, 0.0268, 0.0744], "high": [0.0189, 0.0646, 0.0756]},
+		{"from": "scope_low", "faces": true, "low": [-0.0149, 0.0309, -0.1636], "high": [0.0149, 0.0607, -0.157]}
+	], "colour": [0.05, 0.08, 0.08, 0.12]},
+	"materials": {
+		"lambert4": {"blank": [[946, 136, 1024, 140], [946, 132, 1024, 136], [946, 128, 1024, 132], [946, 124, 1024, 128], [946, 120, 1024, 124], [946, 116, 1024, 120], [946, 112, 1024, 116], [946, 108, 1024, 112], [946, 104, 1024, 108], [946, 100, 1024, 104], [946, 96, 1024, 100], [946, 92, 1024, 96], [946, 88, 1024, 92], [946, 84, 1024, 88]]},
+		"ScopeInside": {"size": 256, "finishes": ["black"]}
+	}
+}

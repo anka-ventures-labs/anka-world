@@ -18,12 +18,13 @@ var _rng := RandomNumberGenerator.new()
 
 
 # `profile` is [metres from the base, radius] from base to mouth. The oldest of `most` cases goes when a new one needs room.
-func _init(profile: Array, most := 60, seed := 1) -> void:
+# `hull` {from, colour} makes everything more than `from` metres from the base plastic, as on a shotgun's shell.
+func _init(profile: Array, most := 60, seed := 1, hull := {}) -> void:
 	_rng.seed = seed
 	top_level = true
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = lathe(profile)
+	multimesh.mesh = lathe(profile, 14, hull)
 	multimesh.instance_count = most
 	places.resize(most)
 	multimesh.visible_instance_count = 0
@@ -83,7 +84,22 @@ func flying() -> int:
 
 
 # Turned from its profile, mouth to -Z and open, the origin half way.
-static func lathe(profile: Array, sides := 14) -> ArrayMesh:
+static func lathe(profile: Array, sides := 14, hull := {}) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.78, 0.6, 0.3)
+	brass.metallic = 1.0
+	brass.roughness = 0.32
+	_turn(mesh, profile, sides, 0.0, hull.get("from", INF), brass)
+	if hull:
+		var plastic := StandardMaterial3D.new()
+		plastic.albedo_color = Color(hull.colour[0], hull.colour[1], hull.colour[2])
+		plastic.roughness = 0.45
+		_turn(mesh, profile, sides, hull.from, INF, plastic)
+	return mesh
+
+
+static func _turn(mesh: ArrayMesh, profile: Array, sides: int, from: float, to: float, look: StandardMaterial3D) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var middle: float = profile[-1][0] / 2.0
@@ -91,6 +107,7 @@ static func lathe(profile: Array, sides := 14) -> ArrayMesh:
 	for r in rows.size() - 1:
 		var a: Array = rows[r]
 		var b: Array = rows[r + 1]
+		if (a[0] + b[0]) / 2.0 < from or (a[0] + b[0]) / 2.0 >= to: continue
 		var lean := Vector2(b[0] - a[0], a[1] - b[1]).normalized() # outward, and towards the base as -Z runs forward
 		for s in sides:
 			var p := []
@@ -101,10 +118,6 @@ static func lathe(profile: Array, sides := 14) -> ArrayMesh:
 			for v in p:
 				tool.set_normal(v[1])
 				tool.add_vertex(v[0])
-	var brass := StandardMaterial3D.new()
-	brass.albedo_color = Color(0.78, 0.6, 0.3)
-	brass.metallic = 1.0
-	brass.roughness = 0.32
-	brass.cull_mode = BaseMaterial3D.CULL_DISABLED # one looks into the mouth
-	tool.set_material(brass)
-	return tool.commit()
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED # one looks into the mouth
+	tool.set_material(look)
+	tool.commit(mesh)

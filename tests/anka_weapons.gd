@@ -701,6 +701,13 @@ func cases() -> void:
 	var tall := Cases.lathe(carbine.case).get_aabb()
 	near(tall.size.z, 0.0447, 1e-6, "length of the case")
 	near(tall.size.x, 0.0096, 1e-6, "width of its rim")
+	var shell := Cases.lathe([[0, 0.011], [0.001, 0.011], [0.0012, 0.0102], [0.016, 0.0102], [0.065, 0.01]], 14, {"from": 0.016, "colour": [0.5, 0.05, 0.04]})
+	check(shell.get_surface_count() == 2 and Cases.lathe(pistol).get_surface_count() == 1, "a hull of its own, only where there is one")
+	near(shell.surface_get_material(1).albedo_color.r, 0.5, 1e-3, "in its colour")
+	near(shell.get_aabb().size.z, 0.065, 1e-6, "and whole")
+	var ends := [INF, -INF]
+	for v in shell.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]: ends = [minf(ends[0], v.z), maxf(ends[1], v.z)]
+	near(ends[1] - ends[0], 0.049, 1e-6, "from where the brass ends to the mouth")
 	var mesh := Cases.lathe(pistol).surface_get_arrays(0)
 	for i in range(0, mesh[Mesh.ARRAY_VERTEX].size(), 3):
 		var out: Vector3 = mesh[Mesh.ARRAY_VERTEX][i] * Vector3(1, 1, 0)

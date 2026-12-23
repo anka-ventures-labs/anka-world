@@ -134,7 +134,7 @@ func run() -> void:
 	var long := maxf(all.size.z, 0.3)
 	var flash := Flash.new(sheet.get("flash", [0.16, 0.6])[0], sheet.get("flash", [0.16, 0.6])[1])
 	muzzle.add_child(flash)
-	var brass := Cases.new(sheet.get("case", [[0, 0.005], [0.02, 0.005]]))
+	var brass := Cases.new(sheet.get("case", [[0, 0.005], [0.02, 0.005]]), 60, 1, sheet.get("hull", {}))
 	root.add_child(brass)
 	if sheet.moves.has("eject"): brass.away = Vector3(sheet.moves.eject[0], sheet.moves.eject[1], sheet.moves.eject[2])
 	var bank := Bank.open("res://assets/sounds/guns/sounds.json", "res://assets/sounds/guns/sounds.bin")

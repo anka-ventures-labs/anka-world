@@ -1,0 +1,42 @@
+{
+	"title": "Sawn-off double-barrel shotgun, 12 gauge",
+	"load": {"mass": 0.003486, "pellets": 9, "spread": 110.0, "speed": 260.0, "bc": 0.04, "drag": "G1", "powder": 0.0019, "gas": 1.75},
+	"feed": {"rounds": 2, "bolt_time": 0.12, "reload_time": 2.2, "throw": 0.27, "chambers": true, "modes": [1, 2]},
+	"body": {"mass": 1.3, "length": 0.35, "barrel": 0.061, "sight": 0.0135, "group": 20.0, "zero": 10.0},
+	"hold": {"shoulder": 38.0, "aim": 10.0, "lever": 0.03},
+	"flash": [0.42, 1.0],
+	"case": [[0, 0.0112], [0.0018, 0.0112], [0.0019, 0.0103], [0.016, 0.0103], [0.0161, 0.0101], [0.0695, 0.0101]],
+	"hull": { "from": 0.016, "colour": [0.42, 0.03, 0.025] },
+	"sound": "shot_12ga",
+	"moves": {
+		"pull": 14.0,
+		"eject": [0.4, 1.6, 1.6],
+		"parts": {
+			"Lever": [{"on": "reload", "turn": [0, 28, 0], "out": [0.0, 0.07], "back": [0.8, 0.86]}],
+			"Barrels": [{"on": "reload", "turn": [-42, 0, 0], "out": [0.06, 0.24], "back": [0.7, 0.84]}]
+		}
+	},
+	"sources": {
+		"hull": "ESTIMATE. Red plastic over a brass base, as on many buckshot shells",
+		"load.mass": "One pellet of 00 buck, 53.8 gr, https://en.wikipedia.org/wiki/Shot_(pellet). All pages here as quoted by a search, not opened",
+		"load.spread": "ESTIMATE, about four times that of a full barrel. No pattern was found for one this short",
+		"load.bc": "ESTIMATE. A lead ball of 8.4 mm against the standard bullet. No published figure was found",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare barrel",
+		"feed.rounds": "A dealer's page for one with an 18 in barrel, 6 and 1. Others hold 4 or 5",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play. `bolt_time` is the wait before the other barrel",
+		"body.mass": "ESTIMATE",
+		"body.sight": "MEASURED on the same model, bore to just above the rib. It has no bead",
+		"body.group": "ESTIMATE, the wandering of the whole load",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE. Metres and strength. Most of the powder burns outside a barrel this short",
+		"case": "Metres from the base, radius. ESTIMATE from the usual size of a 70 mm shell: no source was found",
+		"moves": "For the model of tools/weapons/recipes/shotgun_sawn.json. ESTIMATE, set by how far the parts can go",
+		"load.pellets": "The usual load of 00 buck, https://www.remington.com/shotshell/29-20411.html",
+		"load.speed": "ESTIMATE. The same load leaves a full barrel at 404 m/s. Nothing was found for one of 6 cm",
+		"feed.rounds, feed.modes": "Two barrels, one after the other or both on one pull",
+		"body.length": "ESTIMATE, muzzle to behind the wrist that holds it, for the kick. The gun is 0.23 m long",
+		"body.barrel": "MEASURED on the model of tools/weapons/recipes/shotgun_sawn.json"
+	}
+}

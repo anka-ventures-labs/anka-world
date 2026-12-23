@@ -1,0 +1,36 @@
+{
+	"title": "Lever-action rifle, .30-30, with scope",
+	"load": {"mass": 0.01102, "speed": 671.0, "bc": 0.254, "drag": "G1", "powder": 0.0019, "gas": 1.75},
+	"feed": {"rounds": 6, "bolt_time": 0.75, "reload_time": 0.6, "throw": 0.42, "tube": true},
+	"body": {"mass": 3.9, "length": 1.062, "barrel": 0.645, "sight": 0.0458, "group": 3.0, "zero": 100.0},
+	"hold": {"shoulder": 28.0, "aim": 12.0, "lever": 0.055},
+	"flash": [0.18, 0.7],
+	"case": [[0, 0.0064], [0.0016, 0.0064], [0.0017, 0.0053], [0.0366, 0.0051], [0.0395, 0.0042], [0.0518, 0.0042]],
+	"sound": "shot_556",
+	"moves": {
+		"pull": 12.0,
+		"eject": [2.8, 1.8, 0.6],
+		"parts": {
+			"Lever": [{"on": "bolt", "turn": [56, 0, 0], "out": [0.06, 0.42], "back": [0.52, 0.94]}],
+			"Bolt": [{"on": "bolt", "move": [0, 0, 0.074], "out": [0.12, 0.42], "back": [0.52, 0.88]}],
+			"Hammer": [{"on": "bolt", "turn": [30, 0, 0], "out": [0.16, 0.36], "back": [0.9, 1.0]}]
+		}
+	},
+	"sources": {
+		"load.mass, load.speed, load.bc": "170 gr at 2,200 ft/s, G1 0.254, https://shooterscalculator.com/cartridges/30-30-winchester as quoted by a search, page not opened. Others give 0.24 to 0.31",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare rifle. Use 0 with the suppressor",
+		"feed.rounds": "https://www.midwayusa.com/product/1020141429, 6 and 1, as quoted by a search",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play. `reload_time` is for one round",
+		"body.mass": "7 lb, same page, and an ESTIMATE of 0.7 kg for scope, mounts and rounds. Without the suppressor",
+		"body.length, body.barrel": "MEASURED on the model of tools/weapons/recipes/lever.json without its suppressor. The scale is an estimate",
+		"body.sight": "MEASURED on the same model, bore to the middle of the scope",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE. Metres and strength",
+		"case": "Metres from the base, radius. Length 51.8 mm, rim 12.85, shoulder 10.2, neck 8.4, https://gunmagwarehouse.com/blog/30-30-winchester-gunmagopedia/ as quoted by a search. Rim thickness, base and where the shoulder lies are ESTIMATE",
+		"sound": "STAND-IN. Another calibre",
+		"moves": "For the model of tools/weapons/recipes/lever.json. ESTIMATE, set by how far the parts can go"
+	}
+}
