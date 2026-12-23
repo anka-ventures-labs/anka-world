@@ -81,6 +81,11 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   own normals, which were wrong as well. The one that holds asks whether there is a house behind the wall and a street in front.
 - **Run a crowd for half an hour, with nobody allowed to vanish.** Traffic that passed for 150 seconds locked a whole town after eleven minutes.
 - **A fault can hide another one.** Cars that vanished in plain sight kept a town flowing. Once they stayed, it locked. After a repair, run the long checks again.
+- **Set it once and look again.** Each trial drew the light every frame, as games do. A place with a fixed hour set it once, and its shade was black: the sky had been
+  read before its table was drawn.
+- **Switch things off one by one.** Brown walls in the rain were blamed on the land's colour for a day. Grey cards in an empty world, and taking away one light after another, found a
+  fixed fill of sunlight that stayed when the sun went.
+- **Read what is left behind at exit.** Each car in traffic left two lamps in memory that it never used. Only the list of leaked objects showed it.
 - **A tool that empties its output folder will one day get the wrong one.** Remove only what the tool itself has made, and know that from a mark in
   the file. Going by the name alone still deleted somebody else's `town.json`.
 - **A path may be clear and the car on it not.** A line went round every house, and the body of the car cut the corner through one. Sweep the

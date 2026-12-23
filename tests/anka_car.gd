@@ -1,0 +1,371 @@
+extends SceneTree
+# A whole car from its folder, its glass in the rain, and the weather round it: the shared Model Y, and a made-up van with the wheel on the
+# right that the test itself writes to disk.  godot --headless --script tests/anka_car.gd -- WORK
+
+const Car := preload("res://addons/anka_world/vehicles/car.gd")
+const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
+const Traffic := preload("res://addons/anka_world/streets/traffic.gd")
+const Network := preload("res://addons/anka_world/streets/network.gd")
+const Wipers := preload("res://addons/anka_world/vehicles/wipers.gd")
+const Rain := preload("res://addons/anka_world/weather/rain.gd")
+const Wet := preload("res://addons/anka_world/weather/wet.gd")
+const Shelter := preload("res://addons/anka_world/weather/shelter.gd")
+const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+
+var failed := 0
+var eye := Camera3D.new()
+
+
+func check(good: bool, what: String) -> void:
+	if good: return
+	failed += 1
+	printerr("FAIL ", what)
+
+
+func _initialize() -> void: run.call_deferred(OS.get_cmdline_user_args()[0])
+
+
+func run(work: String) -> void:
+	root.add_child(eye)
+	eye.current = true
+	var folder := work.path_join("van")
+	van(folder)
+	for row in [["res://assets/cars/model_y", 1], [folder, -1]]:
+		var car := Car.new()
+		root.add_child(car)
+		car.open(row[0], {"inside": true, "pigment": "#7a1f1f", "kerb": row[1], "plate": ImageTexture.create_from_image(Image.create(4, 2, false, Image.FORMAT_RGB8))})
+		var name: String = car.sheet.id + ": "
+		rolls(car, name)
+		stays_down(car, name)
+		lamps(car, name)
+		seat(car, name)
+		glass(car, name)
+		mirrors(car, name)
+		parts(car, name)
+		var other := Car.new()
+		root.add_child(other)
+		other.open(row[0], {"pigment": "#102030", "throws": false})
+		copies(car, other, name)
+		car.queue_free()
+		other.queue_free()
+		await process_frame
+	await fleet(folder)
+	wipers()
+	rain()
+	wet()
+	overcast()
+	if failed == 0: print("ANKA CAR OK")
+	quit(mini(failed, 1))
+
+
+func van(folder: String) -> void:
+	DirAccess.make_dir_recursive_absolute(folder)
+	var made := func(file: String, names: Dictionary):
+		var top := Node3D.new()
+		for name in names:
+			var part := MeshInstance3D.new()
+			part.name = name
+			var box := BoxMesh.new()
+			box.size = names[name][1]
+			var solid := ArrayMesh.new()
+			var arrays := box.get_mesh_arrays()
+			for i in arrays[Mesh.ARRAY_VERTEX].size(): arrays[Mesh.ARRAY_VERTEX][i] += names[name][0]
+			solid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			part.mesh = solid
+			top.add_child(part)
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		doc.append_from_scene(top, state)
+		var out := FileAccess.open(folder.path_join(file), FileAccess.WRITE)
+		out.store_buffer(doc.generate_buffer(state))
+		out.close()
+		top.free()
+	var wheels := {}
+	var sheet := {"id": "van", "size": [5.0, 1.9, 2.0], "parts": {
+			"door-fr": {"role": "door", "pivot": [0.9, 0.5, -1.2], "angle": 1.1},
+			"steer": {"role": "steering", "pivot": [0.4, 1.3, -0.9], "axis": [0, 0.5, 0.866]}},
+		"finishes": {"paint": {"kind": "paint", "pigment": "#204060"}, "rubber": {"kind": "trim"}, "mirror": {"kind": "trim"}, "cloth": {"kind": "inside", "pigment": "#806040", "rough": 0.9},
+			"pane-r": {"kind": "glass", "passes": 0.7, "axis": [0.0, 0.2], "travel": 0.4, "belt": [1.1, 0.0]},
+			"drl": {"kind": "lamp"}, "beam": {"kind": "lamp"}, "tail": {"kind": "lamp"}, "turn-fl": {"kind": "lamp"}, "turn-fr": {"kind": "lamp"}, "turn-rl": {"kind": "lamp"}, "turn-rr": {"kind": "lamp"}},
+		"plates": [{"center": [0, 0.6, -2.5], "size": [0.5, 0.11], "front": true}],
+		"lights": {"beam": {"at": [0, 0.8, -2.5], "reach": 20.0, "low": 0.2}, "glow": {"front": [0.8, 0.8, -2.5]}},
+		"cabin": {"eye": [0.4, 1.7, 0.0], "seats": [[0.4, 0, 0.1], [-0.4, 0, 0.1]], "openings": [[0.7, [-0.8, 1.2, -1.9], [0.8, 1.2, -1.9], [0.7, 2.0, -1.5], [-0.7, 2.0, -1.5]],
+				[0.5, [0.9, 1.2, -1.2], [0.9, 1.2, -0.2], [0.8, 1.9, -0.2], [0.8, 1.9, -1.0]]], "lines": [[[-0.7, 1.1, -1.6], [0.7, 1.1, -1.6]]],
+			"mirrors": [{"part": "door-fr", "center": [1.1, 1.3, -1.0], "span": [0.2, 0.3], "yaw": 15, "tilt": -5, "fov": 30, "toe": -0.4}],
+			"rain": {"wipers": [[0.6, -0.03, 0.1, 0.7]], "arc": [0.1, 0.6], "panes": [{"part": "door-fr", "finish": "pane-r", "across": [0, 0, 1], "up": [0, 1, 0], "drift": -0.9, "opens": true}]}}}
+	for side in [-1, 1]:
+		for z in [-1.6, 1.4]:
+			var key := "wheel-%s%s" % ["f" if z < 0 else "r", "l" if side < 0 else "r"]
+			sheet.parts[key] = {"role": "wheel", "pivot": [0.8 * side, 0.4, z], "radius": 0.4}
+			wheels[key + "_rubber"] = [Vector3(0.8 * side, 0.4, z), Vector3(0.2, 0.8, 0.8)]
+	var glass := []
+	for j in 5:
+		for i in 9: glass.append_array([(i / 4.0 - 1) * lerpf(0.8, 0.6, j / 4.0), 1.2 + 0.15 * j, -1.9 + 0.2 * j])
+	sheet.cabin.windscreen = {"across": 9, "up": 5, "points": glass}
+	var body := {"body_paint": [Vector3(0, 1.2, 0), Vector3(1.8, 1.6, 5)], "door-fr_paint": [Vector3(0.9, 0.9, -0.7), Vector3(0.05, 0.8, 1)], "door-fr_pane-r": [Vector3(0.9, 1.5, -0.7), Vector3(0.01, 0.6, 1)],
+		"door-fr_mirror": [Vector3(1.1, 1.3, -1.0), Vector3(0.2, 0.3, 0.01)]}
+	for lamp in ["drl", "beam", "tail", "turn-fl", "turn-fr", "turn-rl", "turn-rr"]: body["body_" + lamp] = [Vector3(0, 0.8, -2.5), Vector3(0.2, 0.1, 0.1)]
+	made.call("body.glb.bin", body.merged(wheels))
+	made.call("cabin.glb.bin", {"cabin_cloth": [Vector3(0, 0.6, 0), Vector3(1.6, 0.1, 2)], "seat_cloth": [Vector3(0, 0.8, 0), Vector3(0.5, 0.5, 0.5)], "steer_rubber": [Vector3(0.4, 1.3, -0.9), Vector3(0.4, 0.4, 0.05)]})
+	var out := FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE)
+	out.store_string(JSON.stringify(sheet))
+	out.close()
+
+
+func wheel(car: Car, key: String) -> Transform3D: return car.global_transform.affine_inverse() * (car.body.parts[key][0] as Node3D).global_transform
+
+
+# A wheel rolls as far as the ground under it goes by, and in a bend all of them turn round one point.
+func rolls(car: Car, name: String) -> void:
+	var pivot := func(key): var p = car.sheet.parts[key].pivot; return Vector3(p[0], p[1], p[2])
+	for i in 60: car.move(1 / 60.0, 1.0, 0.0)
+	var part: Dictionary = car.sheet.parts["wheel-fl"]
+	var turned := wheel(car, "wheel-fl").basis
+	check(turned.is_equal_approx(Basis(Vector3.RIGHT, -1.0 / part.radius)), name + "after a metre the front of the wheel has gone down by a metre of tread")
+	var before := car._spin.duplicate()
+	var lock := 0.4
+	for i in 15: car.move(1 / 60.0, 2.0, lock)
+	var went := func(key): return angle_difference(before[key], car._spin[key]) * -car.sheet.parts[key].radius
+	# Left lock: the car goes round a point on its left, on the line of the rear axle.
+	var rear: Vector3 = pivot.call("wheel-rl")
+	var centre := Vector3(-car.axle / tan(lock), 0, rear.z)
+	for key in ["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"]:
+		var at: Vector3 = pivot.call(key)
+		var flat := Vector3(at.x, 0, at.z) - centre
+		var heading := Basis(Vector3.UP, atan2(tan(lock) if at.z < 0 else 0.0, 1.0 + at.x * tan(lock) / car.axle)) * Vector3.FORWARD
+		check(absf(heading.dot(flat.normalized())) < 0.03, name + key + " stands at right angles to the middle of the bend, %.3f" % heading.dot(flat.normalized()))
+		check(absf(went.call(key) - flat.length() * 0.5 * tan(lock) / car.axle) < 0.02, name + key + " goes as far as its own circle, %.2f of %.2f" % [went.call(key), flat.length() * 0.5 * tan(lock) / car.axle])
+	check(car.body.parts["steer"][0].basis.is_equal_approx(Basis(car.Cabin.vector(car.sheet.parts.steer.axis).normalized(), Car.rim_angle(lock))), name + "the rim follows")
+
+
+# The body dives and leans. The wheels stay where the road is.
+func stays_down(car: Car, name: String) -> void:
+	for i in 30: car.move(1 / 60.0, 20.0, 0.0)
+	var low := 0.0
+	for i in 40:
+		car.move(1 / 60.0, 20.0 - i * 0.14, 0.0)
+		low = maxf(low, absf(car.springs.pitch))
+		for key in ["wheel-fl", "wheel-rr"]:
+			var at: Vector3 = car.Cabin.vector(car.sheet.parts[key].pivot)
+			if not (wheel(car, key) * at).is_equal_approx(at):
+				check(false, name + key + " has left the road")
+				return
+	check(low > 0.005, name + "it dives when it brakes, %.4f" % low)
+
+
+func lamps(car: Car, name: String) -> void:
+	var power := func(finish): return car.body.finishes[finish].get_shader_parameter("power")
+	for i in 40: car.move(1 / 60.0, 15.0, 0.0)
+	for i in 60: car.show_at(1 / 60.0, eye, {})
+	check(power.call("drl") > 1.0 and power.call("beam") == 0.0 and not car.lights.beam.visible, name + "by day the daytime lamps")
+	var tail: float = power.call("tail")
+	for i in 20: car.move(1 / 60.0, 15.0 - 0.05 * i, 0.0)
+	car.show_at(1 / 60.0, eye, {})
+	check(power.call("tail") > tail * 2.0, name + "it brakes, and shows it")
+	for i in 40: car.move(1 / 60.0, 14.0, 0.0)
+	for i in 60: car.show_at(1 / 60.0, eye, {"daylight": 0.0})
+	check(is_equal_approx(power.call("tail"), tail) and car.lights.beam.visible and power.call("beam") > 1.0, name + "at night the headlamps")
+	car.show_at(1 / 60.0, eye, {"daylight": 0.0, "lamps": 2})
+	check(not car.lights.beam.visible, name + "switched off")
+	var on := 0
+	for i in 780:
+		car.show_at(0.01, eye, {"turn": 1})
+		if car.lights.ticking: on += 1
+		check(power.call("turn-fl") == power.call("drl"), name + "the other side does not blink")
+	check(on > 400 and on < 450, name + "the indicator is lit for part of each beat, %d" % on)
+	car.show_at(1 / 60.0, eye, {"awake": false})
+	check(power.call("drl") == 0.0 and power.call("tail") == 0.0, name + "parked it is dark")
+	# The cut-off rises to the side of the kerb.
+	var image: Image = car.lights.beam.light_projector.get_image()
+	var kerb := 1 if car.sheet.id == "model_y" else -1
+	check((image.get_pixel(128 + 70 * kerb, 122).r - image.get_pixel(128 - 70 * kerb, 122).r) > 0.2, name + "the lamps do not dazzle the oncoming side")
+
+
+func seat(car: Car, name: String) -> void:
+	for i in 300: car.move(1 / 60.0, 0.0, 0.0)
+	var from := Car.Cabin.vector(car.sheet.cabin.eye)
+	var ahead := car.view()
+	check(ahead.origin.distance_to(from) < 0.03 and -ahead.basis.z.z > 0.0 == false and ahead.basis.z.z > 0.9, name + "the eye sits in its seat and looks ahead")
+	var side := -signf(from.x)
+	var back := car.view(PI * -side)
+	check((back.origin.x - from.x) * side > 0.1, name + "looking back it leans to the middle of the car")
+	check(car.cabin != null and car.find_children("seat*", "MeshInstance3D", true, false).size() >= 2, name + "seats")
+
+
+func glass(car: Car, name: String) -> void:
+	var angle := car.glass.state.angle
+	var least := INF
+	var most := -INF
+	for i in 300:
+		car.move(1 / 60.0, 10.0, 0.0, 0.8)
+		car.show_at(1 / 60.0, eye, {"rain": 0.8, "inside": true})
+		least = minf(least, car.glass.state.angle)
+		most = maxf(most, car.glass.state.angle)
+	check(absf(least - car.glass.state.park) < 0.05 and most > least + 1.0, name + "the wipers start by themselves")
+	check(car.glass.panes.all(func(p): return p.visible), name + "water on every pane")
+	check(is_equal_approx(car.body.finishes.paint.get_shader_parameter("wet"), 0.8), name + "wet paint")
+	for i in 600: car.move(1 / 60.0, 10.0, 0.0, 0.0)
+	car.show_at(1 / 60.0, eye, {})
+	check(is_equal_approx(car.glass.state.angle, angle) and car.glass.panes.all(func(p): return not p.visible), name + "and rest when it is dry")
+
+
+func mirrors(car: Car, name: String) -> void:
+	var view: Dictionary = car.mirrors.views[0]
+	car.show_at(0.0, eye, {"inside": true, "cut": true})
+	check(view.pane.material_override == view.glass, name + "from the seat a mirror shows what is behind")
+	var behind: Vector3 = -view.camera.global_basis.z
+	check(behind.dot(car.global_basis.z) > 0.85, name + "it looks back")
+	for i in 120: car.show_at(1 / 60.0, eye, {"inside": true, "reversing": true, "cut": i == 119})
+	check((-view.camera.global_basis.z).y < behind.y - 0.1, name + "and down to the kerb in reverse")
+	car.show_at(0.0, eye, {"inside": false})
+	check(view.pane.material_override == view.plain, name + "from the street it is a mirror like others")
+
+
+func parts(car: Car, name: String) -> void:
+	var door: Node3D = car.body.parts["door-fr"][0]
+	car.doors["door-fr"] = 1.0
+	car.windows["pane-r"] = 0.5
+	car.move(1 / 60.0, 0.0, 0.0)
+	car.show_at(1 / 60.0, eye, {})
+	var row: Dictionary = car.sheet.parts["door-fr"]
+	var hinge := Car.Cabin.vector(row.pivot)
+	check((door.transform * hinge).is_equal_approx(hinge) and (door.transform * (hinge + Vector3.BACK)).x > hinge.x + 0.5, name + "the door opens outward on its hinge")
+	check(is_equal_approx(car.body.finishes["pane-r"].get_shader_parameter("open"), 0.5), name + "half a window")
+	var plates := car._model.get_children().filter(func(n): return String(n.name).begins_with("plate"))
+	check(plates.size() == car.sheet.plates.size() and (plates[0].basis.z.z < 0) == car.sheet.plates[0].get("front", false), name + "a plate that faces out")
+
+
+func copies(car: Car, other: Car, name: String) -> void:
+	check(car.body.parts.body[0].mesh == other.body.parts.body[0].mesh, name + "the shape is kept once")
+	check(car.body.finishes.paint.get_shader_parameter("pigment") != other.body.finishes.paint.get_shader_parameter("pigment"), name + "each has its own paint")
+	check(other.cabin == null and other.lights.beam == null and not other.probe, name + "and only the player's has a cabin")
+	other.move(1 / 60.0, 5.0, 0.2)
+	other.show_at(1 / 60.0, eye, {"daylight": 0.0, "turn": 2, "rain": 0.5})
+	check(other.body.finishes.beam.get_shader_parameter("power") > 1.0, name + "its lamps shine")
+
+
+# Two kinds of car and a rider in a ring road.
+func fleet(folder: String) -> void:
+	var ring := []
+	for i in 65: ring.append_array([40 * sin(TAU * i / 64), 0, 40 * cos(TAU * i / 64)])
+	var net := Network.new()
+	net.setup({"side": "right", "lanes": [
+		{"id": 0, "width": 3.2, "speed": 8.0, "road": 0, "name": "Ring", "kind": "residential", "rank": 3, "who": ["car", "motorcycle"], "next": [1], "clear": 9.0, "swept": 9.0, "enter": false, "leave": false, "points": ring.slice(0, 99)},
+		{"id": 1, "width": 3.2, "speed": 8.0, "name": "", "kind": "residential", "junction": 0, "turn": "straight", "from": 0, "phase": -1, "cross": [], "rank": 3, "who": ["car", "motorcycle"], "next": [0], "clear": 9.0, "swept": 9.0, "points": ring.slice(96)}]})
+	var models := [{"folder": "res://assets/cars/model_y", "paints": ["#202020", "#e0e0e0"], "share": 2.0}, {"folder": folder, "paints": ["#804020"]}]
+	var kinds := Fleet.kinds(models)
+	check(kinds.size() == 2 and is_equal_approx(kinds[0].axles, 2.89) and kinds[1].length == 5.0 and kinds[0].share == 2.0, "a kind for each model, by its sheet, %s" % [kinds])
+	var traffic := Traffic.new()
+	traffic.setup(net, 5)
+	var first := traffic.add(kinds[0], 0, 5.0)
+	var second := traffic.add(kinds[1], 0, 20.0)
+	var rider := traffic.add({"length": 1.9, "width": 0.7, "axles": 1.3}, 0, 35.0)
+	var drawn := Fleet.new()
+	root.add_child(drawn)
+	drawn.setup(traffic, models)
+	check(drawn.cars.size() == 2 and not drawn.cars.has(rider.id), "two cars, and the rider is somebody else's")
+	eye.position = Vector3(0, 2, 0)
+	for i in 240:
+		traffic.step(1 / 60.0)
+		drawn.show_at(1 / 60.0, eye, {})
+	var car: Car = drawn.cars[first.id]
+	check(car.transform.is_equal_approx(traffic.pose(first)) and absf(car.speed - first.v) < 0.1, "it stands where the traffic has it")
+	check(absf(absf(car.wheel_angle) - atan(car.axle / 40.0)) < 0.02 and signf(car.wheel_angle) == signf(traffic.pose(first).basis.x.dot(traffic.pose(first).origin)), "and its wheels follow the bend, %.3f" % car.wheel_angle)
+	check(car.body.finishes.windscreen.get_shader_parameter("passes") < 0.1, "nobody sees that it is empty")
+	eye.position = Vector3(1000, 2, 0)
+	drawn.show_at(1 / 60.0, eye, {})
+	check(not car.visible, "far away nothing is drawn")
+	eye.position = Vector3(0, 2, 140)
+	drawn.show_at(1 / 60.0, eye, {})
+	check(car.visible and car.body.parts.body[0].cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "nor its shadow")
+	eye.position = Vector3(0, 2, 0)
+	drawn.show_at(1 / 60.0, eye, {})
+	check(car.body.node("body", "paint").cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and car.body.node("body", "windscreen").cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "until one is near, and glass never throws one")
+	traffic.remove(second)
+	traffic.send_off(first)
+	var third := traffic.add(kinds[0], 1, 5.0)
+	drawn.show_at(1 / 60.0, eye, {})
+	check(drawn.cars.has(third.id) and not drawn.cars.has(second.id) and not car.visible, "one that comes is drawn, one that is gone is not")
+	await process_frame
+	check(drawn.get_child_count() == 2, "and nothing is left of it")
+	drawn.free()
+
+
+func wipers() -> void:
+	# The same strokes at any frame rate.
+	var ends := []
+	for rate in [30.0, 60.0, 144.0]:
+		var w := Wipers.new()
+		var strokes := 0
+		var was := 0.0
+		for i in int(60 * rate):
+			w.advance(1 / rate, 2, 0.0, 0.0)
+			if w.phase < was: strokes += 1
+			was = w.phase
+		ends.append(strokes)
+	check(ends[0] == ends[1] and ends[1] == ends[2] and ends[0] > 8, "intermittent wipers wipe as often at any frame rate, %s" % [ends])
+	var w := Wipers.new()
+	for i in 20: w.advance(1 / 60.0, 5, 1.0, 0.0)
+	check(w.phase > 0.0, "fast")
+	for i in 120: w.advance(1 / 60.0, Wipers.OFF, 1.0, 0.0)
+	check(w.phase == 0.0, "switched off they finish the stroke")
+
+
+func rain() -> void:
+	var falls := []
+	for rate in [30, 120]:
+		var r := Rain.new()
+		root.add_child(r)
+		r.setup(null, 50)
+		for i in rate * 10: r.sync(1.0 / rate, Vector3(i * 0.1, 1.6, 0), 0.7)
+		check(r.visible and r.custom_aabb.has_point(Vector3((rate * 10 - 1) * 0.1, 1.6, 0)), "it rains round the eye")
+		falls.append(r.drops.get_shader_parameter("fallen"))
+		# Whoever drives at 12 m/s sees drops come towards them, and a cut of the camera is no wind.
+		check(absf(r.drops.get_shader_parameter("going").x - rate * 0.1) < 0.1, "drops slant with the drive")
+		r.sync(1.0 / rate, Vector3(5000, 1.6, 0), 0.7)
+		check(r.drops.get_shader_parameter("going").length() < 13.0, "a jump is no storm")
+		r.sync(1.0 / rate, Vector3.ZERO, 0.0)
+		check(not r.visible, "dry")
+		r.free()
+	check(absf(falls[0].y - falls[1].y) < 0.01, "rain falls as fast at any frame rate, %s" % [falls])
+
+
+func wet() -> void:
+	var from := StandardMaterial3D.new()
+	from.albedo_color = Color(0.4, 0.3, 0.2)
+	from.roughness = 0.7
+	from.uv1_triplanar = true
+	from.uv1_scale = Vector3.ONE * 0.5
+	var roofs := Shelter.new()
+	roofs.add(Transform3D(), Vector2(4, 4), 3.0, 1.0)
+	var town := Wet.new()
+	var road := town.over(from, {"level": true})
+	town.shelter(roofs)
+	var wall := town.over(from, {"puddles": 0.0})
+	check(road.get_shader_parameter("albedo") == from.albedo_color and road.get_shader_parameter("roughness") == from.roughness and road.get_shader_parameter("lies") == 2 and wall.get_shader_parameter("lies") == 1, "the look of the material it was")
+	check(road.get_shader_parameter("shelter_count") == 1 and wall.get_shader_parameter("shelter_count") == 1, "both know the roof")
+	var many := []
+	for rate in [30, 144]:
+		town.step(0.0, 0.0, true)
+		for i in rate * 12: town.step(1.0 / rate, 1.0)
+		many.append(town.amount)
+	check(absf(many[0] - many[1]) < 0.01 and many[0] > 0.5 and many[0] < 0.9, "it soaks as fast at any frame rate, %s" % [many])
+	check(is_equal_approx(road.get_shader_parameter("wet"), town.amount) and wall.get_shader_parameter("falling") == 1.0, "every surface")
+	var peak := town.amount
+	for i in 12 * 60: town.step(1 / 60.0, 0.0)
+	check(town.amount > peak * 0.7, "and dries slowly")
+	for i in 60 * 1200: town.step(1 / 60.0, 0.0)
+	check(town.amount == 0.0 and road.get_shader_parameter("wet") == 0.0 and road.get_shader_parameter("falling") == 0.0, "until it is dry")
+
+
+func overcast() -> void:
+	var rig := Rig.new()
+	root.add_child(rig)
+	rig.setup()
+	var shows := func(): return rig.sky_material.get_shader_parameter("anka_overcast_drawn")
+	check(shows.call() != true, "without a picture an overcast sky is a plain grey, not black")
+	rig.set_overcast(PlaceholderTexture2D.new(), Vector3.ZERO)
+	check(shows.call() == true, "with one it is that picture")
+	rig.set_overcast(null, Vector3.ZERO)
+	check(shows.call() == false, "and grey again")
+	rig.free()

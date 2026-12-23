@@ -1,0 +1,54 @@
+# vehicles
+
+Cars as whole things: drawn, lit, sprung, rained on, driven and knocked about. Metres, X right, Y up, -Z forward, seconds, yaw in radians. A car is a folder with
+`body.glb.bin`, `sheet.json` and, for whoever may sit in it, `cabin.glb.bin` and `scans/`. `assets/cars/model_y` is one. `tools/vehicles/` builds others.
+
+```gdscript
+const Car := preload("res://addons/anka_world/vehicles/car.gd")
+
+var car := Car.new()
+
+func _ready():
+	add_child(car)
+	car.open("res://assets/cars/model_y", {"inside": true, "pigment": "#20304a", "plate": picture})   # the player's own
+	parked.open("res://assets/cars/model_y", {"throws": false})                                        # one to look at
+
+func _physics_process(dt):
+	car.transform = driver.stand(dt)                       # streets/driver.gd, or whatever moves it
+	car.move(dt, driver.speed(), driver.wheel_angle, rain) # wheels, springs, wipers
+
+func _process(dt):
+	car.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "turn": driver.blink(), "inside": seated, "cut": jumped})
+	car.light(rig)                                         # daylight in the cabin
+	if seated: camera.global_transform = car.global_transform * car.view(yaw, pitch)
+```
+
+`car.doors["door-fl"] = 0.6` opens a door, `car.windows["pane-l"] = 0.5` a window, `car.wiper_mode` is one of `wipers.gd`'s MODES. Draw what the screen shows into
+`car.screen`. A second car of the same folder copies the first, so it opens at once. Without `inside` its glass is dark, as nobody sits behind it.
+
+| File | Is |
+| --- | --- |
+| `car.gd` | All of the below for one folder |
+| `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
+| `bodywork.gd`, `paint`, `trim`, `glazing`, `lamp` | Finishes by name, from the sheet |
+| `cabin.gd`, `upholstery` | The light that comes in through the glass, seats, steering wheel, screen |
+| `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
+| `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
+| `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
+| `chassis.gd`, `surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
+| `drive.gd`, `contact.gd`, `way_back.gd` | How it moves, what a knock does, how it gets back to a lane |
+
+## What the sheet holds
+
+`parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
+`glow`: the corner lamps), and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
+Leave out what a car lacks. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
+
+## Costs
+
+On an M2 at 1280 x 720, 24 Model Y in a street of Naples take 5.8 ms of a frame, with their shadows. Further ones use lighter copies by themselves. The first car takes 0.4 to 0.7 s to
+read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
+
+## Not here
+
+Drivers in the other cars, a filled boot, tyre smoke, damage, a dashboard's pages. Parking and turning round are still in Wanderlust: see PLAYBOOK.md.

@@ -1,16 +1,41 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+# Four parts that share nothing run beside each other, each in a folder of its own. `tests/run.sh streets` runs one.
+parts='picture things streets light'
+if [ $# = 0 ]; then
+  logs=$(mktemp -d)
+  ids=
+  trap 'for id in $ids; do kill "$id" 2>/dev/null || :; done; wait; rm -rf "$logs"' EXIT
+  trap 'exit 1' INT TERM
+  for p in $parts; do
+    { s=$(date +%s); r=0; sh tests/run.sh "$p" || r=$?; echo "-- $p: $(($(date +%s) - s)) s"; exit $r; } >"$logs/$p" 2>&1 & ids="$ids $!"
+  done
+  bad=0
+  set -- $parts
+  for id in $ids; do
+    wait "$id" || { bad=1; echo "FAILED: $1"; }
+    cat "$logs/$1"
+    shift
+  done
+  ids=
+  exit $bad
+fi
+case " $parts " in *" $1 "*) ;; *) echo "No part called $1. There are: $parts"; exit 1;; esac
+part() { [ "$1" = "$only" ]; }
+only=$1
 work=$(mktemp -d)
 log="$work/smoke.log"
 light=
 # An early end stops the test beside it before its folder goes.
-trap 'if [ -n "$light" ]; then kill "$light" 2>/dev/null || :; wait "$light" 2>/dev/null || :; fi; rm -rf "$work"' EXIT
+drive=
+trap 'for id in $light $drive; do kill "$id" 2>/dev/null || :; wait "$id" 2>/dev/null || :; done; rm -rf "$work"' EXIT
 # The longest test needs no Godot, so it runs beside the others.
-if python3 -c 'import numpy, PIL, embreex' 2>/dev/null; then
+if part light && python3 -c 'import numpy, PIL, embreex' 2>/dev/null; then
   mkdir "$work/light"
   python3 tests/roomlight.py "$work/light" >"$work/light.log" 2>&1 & light=$!
 fi
+if part picture; then
 if ! "${GODOT:-godot}" --headless --path . --quit-after 30 --script res://tests/smoke.gd -- "$work" >"$log" 2>&1; then
   cat "$log"; exit 1
 fi
@@ -93,6 +118,8 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA PEOPLE OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+fi
+if part things; then
 "${GODOT:-godot}" --headless --path . --quit-after 100 --script tests/anka_display.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
 grep -q '^ANKA DISPLAY OK' "$log"
@@ -104,6 +131,10 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_vehicle.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
 grep -q '^anka vehicle passed' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_car.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^ANKA CAR OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_contact.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
@@ -128,7 +159,6 @@ if python3 -c 'import numpy, PIL' 2>/dev/null; then
 else
   echo 'SKIP character maps: numpy and Pillow are not installed'
 fi
-python3 tests/starter.py
 python3 tests/polyhaven.py
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/assets.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ASSETS OK' "$log"
@@ -169,17 +199,27 @@ if python3 -c 'import numpy' 2>/dev/null; then
 else
   echo 'SKIP measuring: numpy is not installed'
 fi
+fi
+if part streets; then
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/streets.py "$work"
+  "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 town_right >"$work/right.log" 2>&1 & drive=$!
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_streets.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA STREETS OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
-  "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 >"$log" 2>&1 || { cat "$log"; exit 1; }
-  grep '^ANKA DRIVER OK' "$log"
-  if grep -q 'ERROR:' "$log"; then exit 1; fi
+  wait "$drive" || { drive=; cat "$work/right.log"; exit 1; }
+  drive=
+  "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 town_left,town_high >"$log" 2>&1 || { cat "$log"; exit 1; }
+  for l in "$log" "$work/right.log"; do
+    grep '^ANKA DRIVER OK' "$l"
+    if grep -q 'ERROR:' "$l"; then exit 1; fi
+  done
 else
   echo 'SKIP streets: numpy, shapely, mapbox_earcut or Pillow is not installed, or npm ci --prefix tools/streets was not run'
 fi
+fi
+if part light; then
+python3 tests/starter.py
 if [ -n "$light" ]; then
   wait "$light" || { light=; cat "$work/light.log"; exit 1; }
   light=
@@ -189,4 +229,5 @@ if [ -n "$light" ]; then
   if grep -q 'ERROR:' "$log"; then exit 1; fi
 else
   echo 'SKIP room light: numpy, Pillow or embreex is not installed'
+fi
 fi

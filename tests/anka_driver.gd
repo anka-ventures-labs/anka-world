@@ -24,14 +24,17 @@ func _initialize() -> void:
 
 func run(args: PackedStringArray) -> void:
 	wheels()
+	# A third word names the only towns to try, so that several can be tried beside each other.
+	var some: PackedStringArray = args[2].split(",") if args.size() > 2 else PackedStringArray(["town_right", "town_left", "town_high"])
 	for name in ["town_right", "town_left"]:
+		if not some.has(name): continue
 		var town := Town.new()
 		root.add_child(town)
 		town.open(args[0].path_join(name) if DirAccess.dir_exists_absolute(args[0].path_join(name)) else args[0])
 		for seed_ in range(1, int(args[1]) + 1 if args.size() > 1 else 4): careless(town, name, seed_)
 		town.free()
 	for name in ["town_right", "town_left", "town_high"]:
-		if DirAccess.dir_exists_absolute(args[0].path_join(name)): everywhere(args[0].path_join(name), name)
+		if some.has(name) and DirAccess.dir_exists_absolute(args[0].path_join(name)): everywhere(args[0].path_join(name), name)
 	check(hits > 0, "nobody was hit, so nothing was tried")
 	if failed == 0: print("ANKA DRIVER OK")
 	quit(mini(failed, 1))

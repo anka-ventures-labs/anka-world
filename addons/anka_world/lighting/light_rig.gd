@@ -194,8 +194,10 @@ func set_clouds(low: Texture2D, high: Texture2D = null) -> void:
 	set_static("anka_high_map", high)
 
 
+## A photographed full deck. Without one an overcast sky is a plain grey, brighter overhead.
 func set_overcast(map: Texture2D, frame: Vector3, mean := 0.3) -> void:
 	set_static("anka_overcast_map", map)
+	set_static("anka_overcast_drawn", map != null)
 	set_static("anka_overcast_frame", frame)
 	set_static("anka_overcast_mean", mean)
 
@@ -277,7 +279,6 @@ func update_light() -> void:
 	var bounce: Vector2 = profile.bounce_energy
 	var share: Vector2 = profile.sky_contribution
 	var exposure: Vector2 = profile.exposure
-	environment.ambient_light_color = (profile.bounce_night as Color).lerp(profile.bounce_day, day)
 	if int(profile.twilight) == 2:
 		# Ambient light is energy * (contribution * sky + (1 - contribution)
 		# * fill). Blending those two settings makes the fill swell to twice
@@ -297,6 +298,16 @@ func update_light() -> void:
 	var deck: float = Atmosphere.luminance(_cloud_light[1]) * maxf(sun_direction.y, 0.04) \
 			* float(profile.overcast_transmission) + Atmosphere.luminance(skylight) * 0.5
 	overcast_light = Vector3(tint.r, tint.g, tint.b) * (deck * level) + moon_fill * 0.6
+	# What sunlit surroundings send back goes when clouds take the sun, and turns grey with them.
+	var back := (profile.bounce_day as Color).srgb_to_linear()
+	if cover > 0.0:
+		var fair: float = profile.sun_gain * gain / lerpf(1.0, profile.overcast_gain, cover)
+		var low: Vector3 = direct * (sun_access * maxf(sun_direction.y, 0.0))
+		var left := Atmosphere.luminance(low * (level * open) + sky_light()) / maxf(Atmosphere.luminance((low + skylight) * fair + moon_fill), 1e-6)
+		var dull: Vector3 = (profile.land as Vector3) * overcast_light
+		dull *= back.get_luminance() / maxf(Atmosphere.luminance(dull), 1e-6)
+		back = back.lerp(Color(dull.x, dull.y, dull.z), 1.0 - open) * left
+	environment.ambient_light_color = (profile.bounce_night as Color).lerp(back.linear_to_srgb(), day)
 
 
 ## What a white surface facing the sun, and a level one under the whole sky,
@@ -314,6 +325,11 @@ static func _scaled(lights: PackedVector3Array, by: float) -> PackedVector3Array
 	return PackedVector3Array([lights[0] * by, lights[1] * by, lights[2] * by])
 
 
+# Whatever is set anew, the light probe is made again.
+func _look_again() -> void:
+	sky_material.set_shader_parameter("anka_sky_energy", sky_material.get_shader_parameter("anka_sky_energy"))
+
+
 ## Redraws the sky and its light probe. Call when the picture should
 ## change, not every frame: each call refreshes the radiance cubemap.
 func update_sky() -> void:
@@ -327,6 +343,8 @@ func update_sky() -> void:
 		lut_material.set_shader_parameter("haze", model.haze)
 		lut.render_target_update_mode = SubViewport.UPDATE_ONCE
 		lut_updates += 1
+		# The picture may be drawn before the table is. Then shade would stay nearly black where nobody asks again.
+		if not RenderingServer.frame_post_draw.is_connected(_look_again): RenderingServer.frame_post_draw.connect(_look_again, CONNECT_ONE_SHOT)
 	var open := (1.0 - cover) * (1.0 - cover)
 	var level: float = float(profile.sun_gain) * gain
 	var night := 1.0 - day
