@@ -34,9 +34,27 @@ func _process(dt):
 | `network.gd` | Lanes and turns. `nearest(point, heading)` finds the lane somebody is in, `route(from, to, wide)` the quickest way |
 | `traffic.gd` | Who drives. No drawing, no nodes |
 | `driver.gd` | The player's car: by hand, by itself, and out of trouble |
+| `ride.gd` | All of it as one thing, with the cars drawn: parked at a kerb, walked up to, entered, driven, left again, saved. Start with this one |
+| `dash.gd` | The car's screen: speed, gear, indicators, the streets around, the time, the music |
 
 The start of a walk comes from `town.footing.standing(near)`: the nearest place from which one can walk to a public street, so not in a house, a pond or a
 closed yard, however large.
+
+## A car to get into
+
+```gdscript
+ride.setup(town, {"own": "res://assets/cars/model_y", "cars": 24})      # after add_child. `models` for other cars, `kinds` for riders
+ride.park(walker.body)
+if ride.near(walker.body): ride.enter(camera)
+
+func _process(dt):
+	ride.step(dt, wish, handbrake, rain, walker.body)                   # traffic as well
+	if ride.seated: camera.global_transform = ride.eye(dt, yaw, pitch)  # `outside` for the view from behind
+	ride.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
+```
+
+`ride.wander()` drives to some far place, `ride.go(point)` to one of yours. `ride.leave()` gives the place beside the car where whoever gets out stands, or INF while it moves. Nobody
+walks through cars: those near by are in `town.footing.bodies`. The starter's `main.gd` does all this in some twenty lines.
 
 ## The player's car
 

@@ -8,6 +8,8 @@ const BLOCK := 8.0
 
 ## Openings in outer walls: { at: Vector3, width }.
 var gaps: Array = []
+## What moves and stops only those who walk, such as cars: name -> { at, size, rotation }, as in `blocks`.
+var bodies := {}
 var kerb := 0.0
 var cell := 0.1
 var size := 64.0
@@ -185,7 +187,7 @@ func hit(from: Vector3, to: Vector3, radius: float) -> int:
 
 
 func opens(from: Vector3, to: Vector3, radius: float, step: float, without := []) -> bool:
-	return hit(from, to, radius) < 0 and super(from, to, radius, step, without)
+	return hit(from, to, radius) < 0 and super(from, to, radius, step, without) and passes(bodies, from, to, radius, without)
 
 
 ## Where a step ends that goes along the wall in its way.

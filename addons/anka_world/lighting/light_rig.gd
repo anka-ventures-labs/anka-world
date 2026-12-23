@@ -275,7 +275,8 @@ func update_light() -> void:
 	sun.light_energy = sun_energy
 	var aim := Vector3(sun_direction.x, maxf(sun_direction.y, profile.min_shadow_elevation), sun_direction.z)
 	if sun.is_inside_tree():
-		sun.look_at(sun.global_position - aim)
+		# In the tropics it stands straight overhead at times.
+		sun.look_at(sun.global_position - aim, Vector3.UP if Vector2(aim.x, aim.z).length() > 0.001 * aim.y else Vector3.FORWARD)
 	var bounce: Vector2 = profile.bounce_energy
 	var share: Vector2 = profile.sky_contribution
 	var exposure: Vector2 = profile.exposure

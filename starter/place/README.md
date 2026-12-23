@@ -3,12 +3,15 @@
 A place on [Atum World](https://github.com/anka-ventures-labs/atum-world). Needs Godot 4.7.2 and Python 3.
 
 ```sh
-$GODOT --path game        # W A S D to walk, mouse to look, Escape lets the mouse go
+$GODOT --path game        # W A S D to walk, mouse to look, H for all keys, Escape lets the mouse go
 ```
+
+It starts between two stand-in walls. Three steps make it a town with a car, traffic and sound: a map (`atum/PLAYBOOK.md`, "Real streets"), then
+`python3 engine.py add ENGINE assets/cars/model_y` and `python3 engine.py add ENGINE assets/sounds/everyday`.
 
 | Where | What |
 | --- | --- |
-| `game/` | The Godot project. `data/place.json` holds the facts of the place, `data/views.json` the fixed views |
+| `game/` | The Godot project. `main.gd` puts the place together, `hud.gd` has the keys and what is written, `ears.gd` what is heard. `data/place.json` holds the facts of the place, `data/views.json` the fixed views |
 | `game/addons/anka_world/`, `atum/` | The engine, its tools and its rules, pinned by `atum.lock.json` |
 | `tests/` | Tests and `checks.json`, the list of them |
 | `sources/` | What the place was built from: the map with its rules and corrections, heights, measurements |
