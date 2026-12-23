@@ -7,7 +7,7 @@ Sun, sky, ambient light and exposure for Godot 4.7 Forward+ from one clear-sky m
 | `atmosphere.gd` | RefCounted clear-sky model and solar geometry. Runs headless. The tested reference. |
 | `sky_lut.gdshader` | The same model on the GPU. Writes a 192 × 48 half-float table: sun panel, moon panel. |
 | `sky.gdshaderinc` | Table lookup, sun and moon discs, stars, cloud decks and aerial perspective for sky and spatial shaders. |
-| `sky.gdshader` | Ready-made sky with level ground below the horizon. |
+| `sky.gdshader` | Ready-made sky with level ground below the horizon, lit by the rig. The profile's `land` is its reflectance. |
 | `light_rig.gd` | Node3D that owns the Sky, Environment, DirectionalLight3D and the table's SubViewport. |
 
 ## Use

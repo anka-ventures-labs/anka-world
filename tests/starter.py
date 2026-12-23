@@ -1,0 +1,166 @@
+"""Start a place, run its own checks, change its engine copy, upgrade it, and judge pictures."""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE / "tools/play"))
+import check
+import package_mac
+
+
+def run(*words, cwd=None, bad=None):
+    done = subprocess.run([str(w) for w in words], cwd=cwd, capture_output=True, text=True)
+    text = done.stdout + done.stderr
+    assert (done.returncode != 0) == (bad is not None), text
+    assert bad is None or bad in text, f"expected {bad!r} in: {text}"
+    return text.strip()
+
+
+def git(folder, *words):
+    return run("git", "-C", folder, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+               "-c", "core.hooksPath=/dev/null", *words)
+
+
+with tempfile.TemporaryDirectory() as work:
+    work = Path(work).resolve()
+    engine = work / "engine"
+    # The working tree as a commit of its own, so that the test sees what is about to be committed.
+    names = run("git", "-C", HERE, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
+    for name in filter(None, names):
+        if (HERE / name).is_file():
+            (engine / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(HERE / name, engine / name)
+
+    def commit(ref):
+        git(engine, "add", "-A")
+        git(engine, "commit", "-qm", "test")
+        head = git(engine, "rev-parse", "HEAD")
+        git(engine, "update-ref", "refs/remotes/origin/" + ref, head)
+        return head
+    run("git", "init", "-q", engine)
+    git(engine, "remote", "add", "origin", "git@github.com:anka-ventures-labs/atum-world.git")
+    first = commit("main")
+
+    place = work / "place"
+    run(sys.executable, engine / "starter/new.py", "Đồi Gió 2", place)
+    run(sys.executable, engine / "starter/new.py", "Again", place, bad="is not empty")
+    assert 'config/name="Đồi Gió 2"' in (place / "game/project.godot").read_text()
+    assert "world.atum.doi-gio-2" in (place / "game/export_presets.cfg").read_text()
+    left = [p for p in place.rglob("*") if p.is_file() and "atum" not in p.parts and b"__NAME__" in p.read_bytes()]
+    assert not left, left
+    assert first in run(sys.executable, place / "engine.py")
+    run(sys.executable, place / "engine.py", "landed", engine)
+
+    # The copy is the engine's. An edit, a missing file and an extra one are all noticed.
+    addon = place / "game/addons/anka_world"
+    kept = (addon / "LICENSE").read_text()
+    for spoil in (lambda: (addon / "LICENSE").write_text(kept + " "), lambda: (addon / "LICENSE").unlink(),
+                  lambda: (addon / "mine.gd").write_text("extends Node\n")):
+        spoil()
+        run(sys.executable, place / "engine.py", bad="was changed")
+        run(sys.executable, place / "engine.py", "update", engine, first, bad="was changed")
+        (addon / "LICENSE").write_text(kept)
+        (addon / "mine.gd").unlink(missing_ok=True)
+    (addon / "lab/frame.gd.uid").write_text("uid://a")
+    run(sys.executable, place / "engine.py")
+
+    # A newer engine drops a file and brings one. A file of the place that stands in the way is safe.
+    (engine / "addons/anka_world/lab/pace.gd").unlink()
+    (engine / "addons/anka_world/lab/new.gd").write_text("extends RefCounted\n")
+    second = commit("feat/next")
+    run(sys.executable, place / "engine.py", "update", engine, second, bad="is not on origin/main")
+    git(engine, "remote", "set-url", "origin", "https://github.com/somebody/atum-world")
+    run(sys.executable, place / "engine.py", "candidate", engine, second, "feat/next", bad="is a clone of")
+    git(engine, "remote", "set-url", "origin", "https://github.com/anka-ventures-labs/atum-world.git")
+    run(sys.executable, place / "engine.py", "candidate", engine, second, "feat/next")
+    assert (addon / "lab/new.gd").exists() and not (addon / "lab/pace.gd").exists()
+    run(sys.executable, place / "engine.py", "landed", engine, bad="is not on origin/main")
+    run(sys.executable, place / "engine.py", "update", engine, first)
+    assert (addon / "lab/pace.gd").exists() and not (addon / "lab/new.gd").exists()
+    print("PASS a new place, its pin, edits to the copy and an upgrade there and back")
+
+    # The place's own tests, and tests that must not pass.
+    tool = place / "atum/tools/play/check.py"
+    checks = place / "tests/checks.json"
+    assert "1 checks passed" in run(sys.executable, tool, checks)
+    scripts = {
+        "quiet": "\tquit(0)", "code": "\tprint('OK')\n\tquit(3)", "error": "\tprint('OK')\n\tpush_error('no')\n\tquit(0)",
+        "hang": "\tprint('OK')", "save": "\tprint(OS.get_user_data_dir())\n\tprint('OK')\n\tquit(0)"}
+    for name, body in scripts.items():
+        (place / f"tests/{name}.gd").write_text("extends SceneTree\nfunc _initialize():\n" + body + "\n")
+    spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", "seconds": 8} for n in scripts]}
+    checks.write_text(json.dumps(spec))
+    text = run(sys.executable, tool, checks, bad="Failed: quiet, code, error, hang")
+    for why in ("quiet 0 s: never said", "left with 3", "printed an error", "ran out of time"):
+        assert why in text, why
+    rows = [{"name": n} for n in "aabcadb"]
+    parts = [check.chosen(rows, f"{i}/3") for i in (1, 2, 3)]
+    assert sum(map(len, parts)) == len(rows)
+    assert not {r["name"] for r in parts[0]} & {r["name"] for r in parts[1]}
+    print("PASS tests that fail silently, by code, by error and by time")
+
+    # A file the preset forgets is named before an app is made without it.
+    game = place / "game"
+    preset = (game / "export_presets.cfg").read_text()
+    assert package_mac.left_out(game, preset) == []
+    (game / "data/roads.png.bin").write_bytes(b"1")
+    (game / "data/sound.ogg.raw").write_bytes(b"1")
+    assert package_mac.left_out(game, preset) == ["data/sound.ogg.raw"]
+    print("PASS files that an app would lack")
+
+    try:
+        from PIL import Image
+        import verify_views
+    except ImportError:
+        print("SKIP judged pictures: Pillow is not installed")
+        raise SystemExit
+    shots = work / "shots"
+    shots.mkdir()
+    (shots / "views.json").write_text(json.dumps([{"id": "a", "hour": 9}, {"id": "b", "hour": 21}]))
+
+    def picture(name, colours, record):
+        image = Image.new("RGB", (64, 48))
+        image.putdata([colours[(x // 8 + y // 8) % len(colours)] for y in range(48) for x in range(64)])
+        image.save(shots / (name + ".png"))
+        samples, mean = verify_views.sample_luma(image)
+        luma = sorted(round(0.2126 * r + 0.7152 * g + 0.0722 * b) for r, g, b in colours)
+        return {**record, "lab": {"pixels": [64, 48], "display": {
+            "samples": samples, "mean_y": mean, "black_fraction": 0.0, "p5_y": luma[0], "p95_y": luma[-1]}}}
+
+    def judge(bad=None, **change):
+        good = {"a": picture("a", [(90, 120, 200), (40, 60, 20)], {"hour": 9, "trees": {"drawn": 4}}),
+                "b": picture("b", [(20, 20, 50), (200, 160, 90)], {"hour": 21, "trees": {"drawn": 2}})}
+        good.update(change)
+        good = {k: v for k, v in good.items() if v}
+        (shots / "metrics.json").write_text(json.dumps(good))
+        try:
+            verify_views.verify(shots / "views.json", shots, ["trees.drawn"])
+        except ValueError as error:
+            assert bad and bad in str(error), error
+        else:
+            assert not bad, bad
+    judge()
+    judge("Capture IDs", b=None)
+    judge("unexpected hour", b=picture("b", [(20, 20, 50), (200, 160, 90)], {"hour": 20, "trees": {"drawn": 2}}))
+    judge("missing measurement", b=picture("b", [(20, 20, 50), (200, 160, 90)], {"hour": 21}))
+    flat = picture("b", [(9, 9, 9)], {"hour": 21, "trees": {"drawn": 2}})
+    good = {"a": picture("a", [(90, 120, 200), (40, 60, 20)], {"hour": 9, "trees": {"drawn": 4}}), "b": flat}
+    (shots / "metrics.json").write_text(json.dumps(good))
+    try:
+        verify_views.verify(shots / "views.json", shots)
+        raise SystemExit("a flat picture passed")
+    except ValueError as error:
+        assert "flat" in str(error)
+    shutil.copy(shots / "a.png", shots / "b.png")
+    good["b"] = {**good["a"], "hour": 21}
+    (shots / "metrics.json").write_text(json.dumps(good))
+    try:
+        verify_views.verify(shots / "views.json", shots)
+        raise SystemExit("one picture passed as two")
+    except ValueError as error:
+        assert "same picture" in str(error)
+    print("PASS pictures that are flat, swapped, missing or unmeasured")

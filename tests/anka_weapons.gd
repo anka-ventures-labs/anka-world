@@ -1,0 +1,377 @@
+extends SceneTree
+# Bullets, actions, recoil and moving parts in two unlike cases: a long rifle in cool sea-level air, and a
+# small pistol round in hot thin air in a place that is turned and raised. Headless.
+# Trajectories are held to py-ballisticcalc 3.1.1, run apart from this code, and to a published
+# supersonic range.
+const Flight := preload("res://addons/anka_world/weapons/flight.gd")
+const Action := preload("res://addons/anka_world/weapons/action.gd")
+const Recoil := preload("res://addons/anka_world/weapons/recoil.gd")
+const Moves := preload("res://addons/anka_world/weapons/moves.gd")
+const SMALL := {"mass": 0.00804, "speed": 360.0, "bc": 0.150, "drag": "G1", "powder": 0.0004, "gas": 1.5}
+var failed := false
+var sheet: Dictionary
+
+
+func check(ok: bool, label: String) -> void:
+	if ok: return
+	failed = true
+	push_error(label)
+
+
+func near(a: float, b: float, by: float, label: String) -> void:
+	check(absf(a - b) <= by, "%s: %.5f, not %.5f" % [label, a, b])
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	sheet = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/bolt_300wm.json"))
+	air()
+	trajectories()
+	sights()
+	groups()
+	for place in [Transform3D.IDENTITY, Transform3D(Basis(Vector3.UP, 2.1), Vector3(300, 1500, -80))]:
+		await walls(place)
+		await cracks(place)
+	await frames()
+	await last_step()
+	bolt()
+	self_loading()
+	recoil()
+	moves()
+	if not failed: print("ANKA WEAPONS OK")
+	quit(int(failed))
+
+
+func air() -> void:
+	var sea := Flight.air_at()
+	near(sea.density, 1.225, 0.001, "standard density")
+	near(sea.sound, 340.29, 0.05, "standard speed of sound")
+	var high := Flight.air_at(35, 850, 0.4)
+	near(high.density, 0.9515, 0.002, "hot, high and humid density")
+	near(Flight.air_at(35, 850).sound, 351.905, 0.05, "hot and dry sound")
+	near(Flight.air_at(20, 1013.25, 1.0).sound - Flight.air_at(20).sound, 1.26, 0.05, "what damp adds")
+	near(Flight.drag_at("G7", 1.0), 0.3803, 1e-6, "table point")
+	near(Flight.drag_at("G7", 0.9875), 0.3398, 1e-4, "between table points")
+	near(Flight.drag_at("G1", 9.0), Flight.DRAG.G1[1][-1], 1e-9, "past the table")
+
+
+func trajectories() -> void:
+	var f := Flight.new()
+	# distance, time, speed, drop, drift in 4 m/s
+	for row in [[100, 0.11857, 818.564, -0.06758, NAN], [300, 0.37866, 722.478, -0.66169, 0.13373],
+			[500, 0.67440, 633.224, -2.01236, NAN], [800, 1.20176, 511.027, -5.98213, 1.12467],
+			[1200, 2.12590, 366.907, -16.99059, 2.98005]]:
+		var r := f.solve(sheet.load, row[0], 0.0, 4.0 if not is_nan(row[4]) else 0.0)
+		near(r.time, row[1], row[1] * 0.003, "rifle time at %d" % row[0])
+		near(r.speed, row[2], row[2] * 0.003, "rifle speed at %d" % row[0])
+		near(r.height, row[3], absf(row[3]) * 0.005 + 0.0005, "rifle drop at %d" % row[0])
+		if not is_nan(row[4]): near(r.drift, row[4], row[4] * 0.01, "rifle drift at %d" % row[0])
+	# JBM and Litz: supersonic for 1286 to 1289 m in standard air.
+	near(f.solve(sheet.load, 1287.5).speed, f.air.sound, 1.0, "end of the supersonic range")
+	f.air = Flight.air_at(35, 850, 0.4)
+	for row in [[100, 0.30047, 311.668, -0.42239], [200, 0.63876, 281.817, -1.85212]]:
+		var r := f.solve(SMALL, row[0])
+		near(r.time, row[1], row[1] * 0.004, "pistol time at %d" % row[0])
+		near(r.speed, row[2], row[2] * 0.004, "pistol speed at %d" % row[0])
+		near(r.height, row[3], absf(row[3]) * 0.008, "pistol drop at %d" % row[0])
+	check(f.solve(SMALL, 50000.0).is_empty(), "a pistol does not reach 50 km")
+
+
+func sights() -> void:
+	var f := Flight.new()
+	for case in [[sheet.load, 100.0, 0.06], [sheet.load, 900.0, 0.06], [SMALL, 25.0, 0.015]]:
+		var up: float = f.zero(case[0], case[1], case[2])
+		near(f.solve(case[0], case[1], up).height, case[2], 0.0005, "zero at %d" % case[1])
+	check(is_nan(f.zero(SMALL, 50000.0)), "no zero out of reach")
+
+
+func groups() -> void:
+	var rng := RandomNumberGenerator.new()
+	for aim in [Vector3.FORWARD, Vector3(0.1, 1, 0).normalized()]:
+		rng.seed = 7
+		var total := 0.0
+		for g in 2000:
+			var five := []
+			for i in 5: five.append(Flight.scatter(aim, 2.0, rng))
+			var widest := 0.0
+			for a in five:
+				for b in five: widest = maxf(widest, a.distance_to(b))
+			total += rad_to_deg(widest) * 60.0
+		near(total / 2000.0, 2.0, 0.05, "five-shot group")
+
+
+func wall(place: Transform3D, at: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	body.add_child(shape)
+	root.add_child(body)
+	body.global_transform = place * Transform3D(Basis.IDENTITY, at)
+	return body
+
+
+func shoot(f: RefCounted, dt: float, limit := 6.0) -> void:
+	var t := 0.0
+	while f.shots.size() > 0 and t < limit:
+		f.tick(dt, root.world_3d.direct_space_state)
+		t += dt
+
+
+func walls(place: Transform3D) -> void:
+	# 5 mm of board, far off and struck late: found, at the right time, height and energy.
+	var board := wall(place, Vector3(0, 0, -400.0025), Vector3(8, 8, 0.005))
+	await physics_frame
+	await physics_frame
+	var f := Flight.new()
+	var hits := []
+	var gone := []
+	f.struck.connect(func(_s, h): hits.append(h))
+	f.spent.connect(func(s): gone.append(s))
+	var ahead := place.basis * Vector3.FORWARD
+	f.fire(place.origin, ahead, sheet.load)
+	shoot(f, 1.0 / 60.0)
+	check(hits.size() == 1 and gone.is_empty(), "one hit on a thin board")
+	if hits:
+		var want := f.solve(sheet.load, 400.0)
+		var local: Vector3 = place.affine_inverse() * hits[0].position
+		near(local.y, want.height, 0.002, "height of the hole")
+		near(hits[0].time, want.time, 0.0005, "time of the hit")
+		near(hits[0].distance, 400.0, 0.02, "distance of the hit")
+		near(hits[0].speed, want.speed, 0.3, "speed at the hit")
+		near(hits[0].energy, 0.5 * 0.01426 * want.speed ** 2, 3.0, "energy at the hit")
+		check(hits[0].collider == board and hits[0].direction.dot(ahead) > 0.999, "what was hit, and from where")
+	# Not its own gun, and not what the mask leaves out.
+	hits.clear()
+	f.fire(place.origin, ahead, sheet.load, 0xFFFFFFFF, [board.get_rid()])
+	f.fire(place.origin, ahead, sheet.load, 2)
+	f.reach = 700.0
+	shoot(f, 1.0 / 60.0)
+	# From a moving gun.
+	var moving := f.fire(place.origin, ahead, sheet.load, 0, [], place.basis * Vector3(6, 0, 0))
+	near((place.basis.inverse() * moving.velocity).x, 6.0, 1e-3, "the gun's own speed")
+	f.shots.clear()
+	check(hits.is_empty() and gone.size() == 2 and f.shots.is_empty(), "passed over and spent")
+	board.free()
+
+
+func cracks(place: Transform3D) -> void:
+	var f := Flight.new()
+	var heard := []
+	f.cracked.connect(func(s, at, wait): heard.append([s.time + wait, place.affine_inverse() * at]))
+	var ahead := place.basis * Vector3.FORWARD
+	# Beside the way, 300 m on and 40 m off. The cone's angle at that speed says where it left.
+	f.ear = place * Vector3(40, 0, -300)
+	f.fire(place.origin, ahead, sheet.load, 0)
+	shoot(f, 1.0 / 60.0, 1.5)
+	check(heard.size() == 1, "one crack")
+	if heard:
+		var left: float = -heard[0][1].z
+		var there := f.solve(sheet.load, left)
+		near(left, 300.0 - 40.0 / sqrt((there.speed / f.air.sound) ** 2 - 1.0), 1.0, "where the crack left")
+		near(heard[0][0], there.time + Vector2(40, 300.0 - left).length() / f.air.sound, 0.002, "when it was heard")
+		check(heard[0][0] < f.lag(place.origin, f.ear), "the crack comes before the muzzle")
+	heard.clear()
+	f.shots.clear()
+	# Behind the gun, past a wall it never reached, and from a slow bullet there is none.
+	f.ear = place * Vector3(3, 0, 30)
+	f.fire(place.origin, ahead, sheet.load, 0)
+	shoot(f, 1.0 / 60.0, 1.5)
+	f.shots.clear()
+	var stop := wall(place, Vector3(0, 0, -100), Vector3(8, 8, 1))
+	await physics_frame
+	await physics_frame
+	f.ear = place * Vector3(5, 0, -300)
+	f.fire(place.origin, ahead, sheet.load)
+	shoot(f, 1.0 / 60.0, 1.5)
+	stop.free()
+	var slow: Dictionary = sheet.load.duplicate()
+	slow.speed = 310.0
+	f.ear = place * Vector3(5, 0, -100)
+	f.fire(place.origin, ahead, slow, 0)
+	shoot(f, 1.0 / 60.0, 1.5)
+	# Nor past the point where a fast one has slowed below sound.
+	f.reach = 1600.0
+	f.ear = place * Vector3(5, -20, -1500)
+	f.fire(place.origin, ahead, sheet.load, 0)
+	shoot(f, 1.0 / 60.0)
+	check(heard.is_empty(), "no crack where there is none")
+
+
+func frames() -> void:
+	# The same shot at 24, 60 and 144 frames, and in one long stall.
+	var board := wall(Transform3D.IDENTITY, Vector3(0, 0, -700.5), Vector3(40, 40, 1))
+	await physics_frame
+	await physics_frame
+	var ends := []
+	for dt in [1.0 / 24.0, 1.0 / 60.0, 1.0 / 144.0, 2.0]:
+		var f := Flight.new()
+		f.struck.connect(func(_s, h): ends.append(h))
+		f.wind = Vector3(5, 0, 0)
+		f.fire(Vector3.ZERO, Vector3.FORWARD, sheet.load)
+		shoot(f, dt)
+	check(ends.size() == 4, "hit at every frame rate")
+	near(ends[1].position.x, Flight.new().solve(sheet.load, 700.0, 0.0, 5.0).drift, 0.005, "blown sideways")
+	for e in ends:
+		check(e.position.distance_to(ends[1].position) < 0.003, "same hole at every frame rate")
+		near(e.time, ends[1].time, 0.0003, "same time at every frame rate")
+	board.free()
+
+
+func last_step() -> void:
+	var board := wall(Transform3D.IDENTITY, Vector3(0, 0, -11.5), Vector3(4, 4, 1))
+	await physics_frame
+	await physics_frame
+	for dt in [1.0 / 60.0, 1.0 / 240.0, 0.5]:
+		var f := Flight.new()
+		var hits := []
+		var gone := []
+		var heard := []
+		f.struck.connect(func(_s, h): hits.append(h))
+		f.spent.connect(func(s): gone.append(s))
+		f.cracked.connect(func(_s, at, _wait): heard.append(at))
+		f.reach = 10.0
+		f.fire(Vector3.ZERO, Vector3.FORWARD, sheet.load)
+		shoot(f, dt)
+		check(hits.is_empty() and gone.size() == 1 and absf(gone[0].travelled - 10.0) < 0.001, "no hit past reach")
+		gone.clear()
+		hits.clear()
+		f.reach = 100.0
+		f.life = 0.01
+		f.fire(Vector3.ZERO, Vector3.FORWARD, sheet.load)
+		shoot(f, dt)
+		check(hits.is_empty() and gone.size() == 1 and is_equal_approx(gone[0].time, f.life), "no hit past life")
+		f.life = 1.0
+		f.ear = Vector3(1, 0, -10)
+		f.fire(Vector3.ZERO, Vector3.FORWARD, sheet.load)
+		shoot(f, dt)
+		check(heard.size() == 1 and absf(heard[0].z + 9.57) < 0.05, "crack just before impact")
+		hits.clear()
+		f.fire(board.position, Vector3.FORWARD, sheet.load)
+		f.fire(board.position, Vector3.FORWARD, sheet.load, 0xFFFFFFFF, [board.get_rid()])
+		shoot(f, dt)
+		check(hits.size() == 1 and hits[0].distance == 0.0, "starting inside hits immediately unless excluded")
+	board.free()
+
+
+func bolt() -> void:
+	var a := Action.new(sheet)
+	var log := []
+	a.fired.connect(func(): log.append("fired"))
+	a.clicked.connect(func(): log.append("click"))
+	a.ejected.connect(func(live): log.append("live" if live else "case"))
+	a.fed.connect(func(): log.append("fed"))
+	a.loaded.connect(func(n): log.append(n))
+	check(a.count() == 5 and a.ready(), "five to begin with")
+	check(a.trigger() and not a.trigger() and log == ["fired", "click"], "one pull, one shot")
+	check(a.work() and not a.work() and not a.trigger(), "busy with the bolt")
+	a.tick(0.3)
+	check(log.size() == 2 and a.phase() > 0.2, "case still in")
+	a.tick(0.3)
+	check(log[-1] == "case" and not a.ready(), "case out")
+	a.tick(0.6)
+	check(log[-1] == "fed" and a.ready() and a.count() == 4 and a.phase() == 0.0, "next round in")
+	# A round is kept in the chamber, and none is lost or made.
+	var reserve := a.reload(12)
+	check(reserve == 10 and a.reload(reserve) == reserve and not a.trigger(), "magazine change")
+	check(a.count() == 6, "nothing lost half way")
+	a.tick(5.0)
+	check(a.count() == 6 and a.ready() and a.reload(9) == 9, "full, with one in the chamber")
+	var before := log.size()
+	a.work()
+	a.tick(0.3)
+	check(log.size() == before, "every stroke takes its time")
+	a.tick(5.0)
+	check(log[-2] == "live" and a.count() == 5, "a live round thrown away")
+	while a.count() > 0:
+		a.trigger()
+		a.work()
+		a.tick(5.0)
+	check(a.chamber == Action.Chamber.EMPTY and not a.trigger() and a.reload(0) == 0 and a.doing == "", "empty")
+	check(a.reload(3) == 0, "a short magazine")
+	a.tick(10.0)
+	check(a.count() == 3 and a.ready(), "a long frame loads and closes the bolt")
+	check(log.slice(-2) == [3, "fed"], "magazine, then round, and nothing thrown from an empty chamber")
+
+
+func self_loading() -> void:
+	var a := Action.new({"feed": {"rounds": 15, "bolt_time": 0.06, "reload_time": 1.8, "self_loading": true}})
+	var shots := 0
+	for i in 60 * 5:
+		shots += int(a.trigger())
+		a.tick(1.0 / 60.0)
+	check(shots == 15 and a.count() == 0, "fires itself empty")
+
+
+func recoil() -> void:
+	# SAAMI by hand: 14.26 g and 4.7 g of powder at 869 m/s, rifle of 7.95 kg.
+	var bare: Dictionary = sheet.load.duplicate()
+	bare.gas = 1.75
+	near(Recoil.impulse(bare), 19.54, 0.01, "momentum without suppressor")
+	var share: float = (Recoil.impulse(sheet.load) / Recoil.impulse(bare)) ** 2
+	near(share, 0.4, 0.01, "recoil energy the suppressor leaves")
+	var peaks := []
+	for dt in [1.0 / 30.0, 1.0 / 240.0]:
+		var r := Recoil.new(sheet.hold)
+		r.kick(sheet.load, sheet.body.mass, sheet.body.length)
+		var top := 0.0
+		for i in int(1.0 / dt / 30.0): r.tick(dt)
+		top = r.back
+		peaks.append([r.back, r.rise])
+		check(top > 0.01 and top < 0.03 and r.rise > 0.0 and r.turn == 0.0, "a push of centimetres")
+		for i in int(2.0 / dt): r.tick(dt)
+		check(absf(r.back) < 1e-5 and absf(r.rise) < 1e-5, "comes to rest")
+	near(peaks[0][0], peaks[1][0], 1e-6, "same kick at every frame rate")
+	near(peaks[0][1], peaks[1][1], 1e-6, "same rise at every frame rate")
+	# By hand: a rod about the shoulder, and a critically damped spring at its peak.
+	var free := Recoil.new({"shoulder": 30.0, "aim": 12.0, "lever": 0.03})
+	free.kick(sheet.load, 7.95, 1.18, 0.5)
+	for i in 5: free.tick(1.0 / 60.0)
+	near(free.rise, 12.392 * 0.03 / (7.95 * 1.18 ** 2 / 3.0) / 12.0 / exp(1.0), 1e-5, "how far the muzzle rises")
+	near(free.turn, free.rise * 0.5, 1e-7, "and turns")
+	var small := Recoil.new({"shoulder": 20.0, "aim": 14.0, "lever": 0.04})
+	small.kick(SMALL, 0.9, 0.2, -0.5)
+	small.tick(0.02)
+	check(small.turn < 0.0 and small.rise > 0.05, "a light pistol flips and leans")
+
+
+func moves() -> void:
+	var model := Node3D.new()
+	for part in [["Bolt", Vector3(0, 0, -0.09)], ["Magazine", Vector3(0, -0.055, -0.1)], ["Trigger", Vector3(0, -0.055, 0)]]:
+		var node := Node3D.new()
+		node.name = part[0]
+		node.position = part[1]
+		model.add_child(node)
+	var rig := Moves.new(model, {"lift": 60.0, "draw": 0.1, "drop": 0.2, "pull": 12.0})
+	var bolt: Node3D = model.get_node("Bolt")
+	var gun := Action.new(sheet)
+	gun.trigger()
+	gun.work()
+	rig.pose(gun.doing, gun.phase())
+	check(model.get_node("Trigger").rotation.x < -0.2 and rig.shift("Bolt") == Vector3.ZERO, "the trigger is back before the bolt moves")
+	var far := [0.0]
+	gun.ejected.connect(func(_live): far[0] = -1.0)
+	var top := 0.0
+	var last := 0.0
+	while gun.doing == "bolt":
+		gun.tick(sheet.feed.bolt_time / 200.0)
+		rig.pose(gun.doing, gun.phase())
+		if far[0] < 0.0: far[0] = rig.shift("Bolt").z # the case leaves with the bolt fully back
+		if rig.shift("Bolt").z > 0.001: check(bolt.rotation.z > deg_to_rad(59.0), "the bolt slides only when lifted")
+		check(absf(rig.shift("Bolt").z - last) < 0.006, "the bolt never jumps")
+		last = rig.shift("Bolt").z
+		top = maxf(top, last)
+	near(far[0], 0.1, 0.02, "drawn when the case leaves")
+	near(top, 0.1, 0.01, "drawn all the way")
+	check(bolt.transform.is_equal_approx(Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.09))), "the bolt closes")
+	rig.pose("reload", 0.5)
+	near(rig.shift("Magazine").y, -0.2, 1e-3, "the magazine is out")
+	rig.pose("", 0.0)
+	check(rig.shift("Magazine") == Vector3.ZERO and rig.shift("Sling") == Vector3.ZERO, "and back in")
+	model.free()
+	var bare := Node3D.new()
+	Moves.new(bare, {}).pose("bolt", 0.5)
+	bare.free()

@@ -1,0 +1,62 @@
+{
+	"name": "ChassisRifle",
+	"source": {
+		"title": "Sniper Rifle",
+		"credit": "\"Sniper Rifle\" by awakov_dawid (sketchfab.com/awakov_dawid), CC BY 4.0, changed: see tools/weapons/README.md",
+		"page": "https://sketchfab.com/3d-models/sniper-rifle-e5930a4ddbec4cae9909706e29c8d55a",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/e5930a4ddbec4cae9909706e29c8d55a.glb",
+		"licence": "https://creativecommons.org/licenses/by/4.0/",
+		"sha256": "18dbff3159ff17cc75a50186a103c39be94523643c1d76ce7a50f510a76a9048"
+	},
+	"scale": 0.256,
+	"turn": [[0, 0, -1], [0.0836778, 0.9964929, 0], [0.9964929, -0.0836778, 0]],
+	"origin": [0, 0.2088, 0.276],
+	"reach": 0.0014,
+	"dirt": [70, 59, 46],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"parts": ["Shutter."], "at": [0, 0, -0.09]},
+		"Magazine": {"parts": ["Cartridge.", "Bullet."], "at": [0, -0.055, -0.1]},
+		"Trigger": {"parts": ["Spusk.2"], "at": [0, -0.055, 0.001]},
+		"Scope": {"parts": ["Scope.", "Bolts.1_", "Bolts.2_", "Bolts.3_"], "at": [0, 0.0716, -0.1]},
+		"Bipod": {"parts": ["Soshki.1_", "Soshki.2_", "Soshki.3_", "Soshki.4_", "Soshki.5_", "Soshki.6_", "Soshki.7_", "Soshki.8_", "Soshki.15_", "Soshki.16_"], "at": [0, -0.0758, -0.431]},
+		"Suppressor": {"parts": ["Suppressor"], "at": [0, 0, -0.788]},
+		"Muzzle": {"at": [0, 0, -0.91]},
+		"SuppressedMuzzle": {"at": [0, 0, -1.0]},
+		"Eye": {"at": [0, 0.0716, 0.13]},
+		"Ejection": {"at": [0.019, 0.004, -0.1]},
+		"Grip": {"at": [0, -0.115, 0.075]},
+		"Fore": {"at": [0, -0.034, -0.27]},
+		"Shoulder": {"at": [0, -0.068, 0.3515]}
+	},
+	"turned": [{
+		"name": "Suppressor", "finish": "black", "centre": [0, 0],
+		"profile": [[-0.788, 0.0152], [-0.788, 0.019], [-0.7895, 0.0205], [-0.803, 0.0205], [-0.8035, 0.0197], [-0.8055, 0.0197], [-0.806, 0.0205], [-0.812, 0.0205], [-0.8125, 0.0197], [-0.8145, 0.0197], [-0.815, 0.0205], [-0.985, 0.0205], [-0.9855, 0.0198], [-0.9875, 0.0198], [-0.988, 0.0205], [-0.9985, 0.0205], [-1.0, 0.019], [-1.0, 0.0056], [-0.96, 0.0056]]
+	}],
+	"finishes": {
+		"tan": {"from": [186, 164, 139], "colour": [146, 126, 101], "rough": 0.6, "metal": 0, "mottle": 0.13, "grain": 0.012, "dirt": 0.6, "worn": {"colour": [128, 124, 118], "rough": 0.42, "metal": 0.85, "bend": 380, "much": 0.85, "marks": 0.45}},
+		"black": {"from": [42, 42, 42], "colour": [38, 38, 39], "rough": 0.52, "metal": 0, "mottle": 0.1, "grain": 0.014, "dirt": 0.35, "worn": {"colour": [120, 119, 118], "rough": 0.36, "metal": 0.95, "bend": 550, "much": 0.75, "marks": 0.4}},
+		"plastic": {"from": [35, 35, 35], "colour": [36, 36, 36], "rough": 0.66, "metal": 0, "mottle": 0.06, "grain": 0.03, "dirt": 0.45, "worn": {"colour": [62, 61, 59], "rough": 0.5, "metal": 0, "bend": 800, "much": 0.6, "marks": 0.5}},
+		"rubber": {"from": [18, 19, 21], "colour": [30, 30, 30], "rough": 0.82, "metal": 0, "smudge": 0.9, "grain": 0.03, "dirt": 0.5, "worn": {"colour": [52, 50, 47], "rough": 0.7, "metal": 0, "bend": 900, "much": 0.6, "marks": 0.2}},
+		"steel": {"from": [133, 131, 141], "colour": [150, 148, 145], "rough": 0.33, "metal": 1, "mottle": 0.05, "smudge": 0.8, "grain": 0.006, "dirt": 0.4},
+		"screw": {"from": [90, 91, 93], "colour": [92, 91, 90], "rough": 0.42, "metal": 1, "mottle": 0.1, "grain": 0.008, "dirt": 0.5, "worn": {"colour": [160, 158, 155], "rough": 0.32, "metal": 1, "bend": 900, "much": 0.6}},
+		"trigger": {"from": [74, 75, 77], "colour": [70, 70, 71], "rough": 0.4, "metal": 0.8, "mottle": 0.1, "grain": 0.008, "dirt": 0.4, "worn": {"colour": [150, 148, 145], "rough": 0.3, "metal": 1, "bend": 900, "much": 0.7}},
+		"bare": {"from": [188, 188, 188], "colour": [120, 119, 117], "rough": 0.4, "metal": 1, "grain": 0.008, "dirt": 0.5},
+		"tube": {"from": [42, 37, 36], "colour": [41, 40, 40], "rough": 0.5, "metal": 0, "mottle": 0.08, "smudge": 0.7, "grain": 0.012, "dirt": 0.3, "worn": {"colour": [118, 116, 114], "rough": 0.4, "metal": 0.9, "bend": 900, "much": 0.6, "marks": 0.25}},
+		"ring": {"from": [27, 25, 25], "colour": [33, 33, 33], "rough": 0.44, "metal": 0, "mottle": 0.1, "smudge": 0.7, "grain": 0.01, "dirt": 0.3, "worn": {"colour": [112, 111, 110], "rough": 0.36, "metal": 0.9, "bend": 900, "much": 0.6, "marks": 0.25}},
+		"lens": {"from": [26, 34, 35], "colour": [14, 20, 27], "rough": 0.04, "metal": 0.55, "mottle": 0, "smudge": 0},
+		"lettering": {"from": [240, 240, 240], "colour": [205, 203, 196], "rough": 0.6, "metal": 0},
+		"brass": {"from": [189, 174, 112], "colour": [196, 160, 88], "rough": 0.3, "metal": 1, "mottle": 0.12, "grain": 0.004, "dirt": 0.3},
+		"copper": {"from": [167, 116, 100], "colour": [184, 116, 84], "rough": 0.28, "metal": 1, "mottle": 0.08, "grain": 0.004, "dirt": 0.2}
+	},
+	"materials": {
+		"Base": {"size": 2048, "finishes": ["tan", "black", "screw", "bare"], "scratches": 260, "blank": [[898, 285, 934, 562], [802, 432, 842, 714], [6, 408, 30, 616]]},
+		"Zoom": {"size": 2048, "finishes": ["tube", "ring", "lens", "screw", "lettering"], "scratches": 160, "blank": [[306, 515, 410, 560], [306, 660, 410, 703]]},
+		"Barrel": {"size": 2048, "finishes": ["black", "steel"], "scratches": 160},
+		"Butt": {"size": 2048, "finishes": ["tan", "plastic", "rubber"], "scratches": 200},
+		"Handle_Spusk": {"size": 2048, "finishes": ["rubber", "trigger"], "scratches": 30},
+		"Cartridge": {"size": 1024, "finishes": ["tan", "black", "brass", "copper", "steel"], "scratches": 120},
+		"Soshki": {"size": 1024, "finishes": ["black", "screw"], "scratches": 80},
+		"Suppressor": {"size": 1024, "finishes": ["black"], "scratches": 60}
+	}
+}

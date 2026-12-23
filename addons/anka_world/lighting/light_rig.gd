@@ -71,6 +71,9 @@ const DEFAULTS := {
 	"bounce_night": Color("a5b7dc"),
 	"bounce_energy": Vector2(0.14, 0.2),
 	"sky_contribution": Vector2(0.08, 0.86),
+	# Linear reflectance of the level land that sky.gdshader draws below the
+	# horizon. It is lit by the same sun, sky and moon as everything else.
+	"land": Vector3(0.21, 0.19, 0.16),
 	# How day hands over to night. 1 moves the Environment's two ambient
 	# settings along a linear light meter, as every profile so far has.
 	# 2 blends the sky's share and the fill themselves along the logarithm
@@ -349,6 +352,8 @@ func update_sky() -> void:
 		"anka_cloud_ambient": skylight * level + moon_fill,
 		"anka_overcast_light": overcast_light,
 	}
+	var land := direct * (level * open * sun_access * maxf(sun_direction.y, 0.0)) + sky_light()
+	sky_material.set_shader_parameter("anka_ground_radiance", (profile.land as Vector3) * land)
 	for parameter in dynamic:
 		sky_material.set_shader_parameter(parameter, dynamic[parameter])
 		for material in _followers:

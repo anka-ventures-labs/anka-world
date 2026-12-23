@@ -4,6 +4,44 @@
 
 This playbook is for studio projects and other consumers authorized by the rights holder. The [license](LICENSE) applies. The current modules cover parts of it. Generating a finished world from a location and date alone remains a goal.
 
+The [standing rules](AGENTS.md) hold in every place without being repeated. Read them first, then the [lessons](LESSONS.md) and the [sources](SOURCES.md).
+
+## 0. Start the place
+
+```sh
+git -C atum-world fetch origin
+python3 atum-world/starter/new.py "Name of the place" FOLDER
+```
+
+That gives a small game that runs, walks, is lit from its latitude and can be photographed, tested and packaged. It carries a pinned copy of the
+engine, of `tools/` and of these rules, so a new session needs no briefing. Its `AGENTS.md` says what to read and which checks to run.
+
+| Tool, in a place under `atum/tools/play/` | Does |
+| --- | --- |
+| `engine.py`, at the root of a place | Pins a commit of the engine, takes a newer one, notices edits to the copy |
+| `check.py` | Runs a list of Godot tests in a copy with its own user folder, in thirds if wanted. Catches silent script errors and hangs |
+| `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
+| `package_mac.py` | A signed Mac app, with a list of files it would lack |
+
+### Not here yet
+
+These work in Wanderlust (Malibu) and are on their way here. Until a row is gone, do not write a second one from nothing: read the first, and move
+the general part here with the place that needs it. Say so in a pull request first, since several projects build here.
+
+| Need | Where it works today | What must change on the way |
+| --- | --- | --- |
+| Streets, pavements, buildings and ground from map data | `geodata/extract.py`, `geodata/blockNetwork.py`, `src/builder/`, `godot/architecture.mjs` | Written for California and partly for a browser. The result has one main road |
+| Loading a place in sections while moving | `godot/malibu/scenery.gd` | Knows Malibu's tile names and finishes |
+| Traffic that gives way, parks, turns, and self-driving | `godot/malibu/flow.gd`, `road.gd`, `motor.gd`, `recovery.gd` | One road measured by the distance along it, on the right. No junctions, no motorbikes |
+| Steps, kerbs, slopes, jumping and climbing on drawn ground | `godot/footing.gd`, `godot/malibu/traversal.gd`, `plant_feet.gd` | Belongs in `walking/` |
+| People: bodies, clothes, captured clips, sitting, buying, getting in and out | `godot/people.mjs`, `boarding.mjs`, `godot/malibu/people.gd` | Seats and counters are written in the code. The bake needs Node |
+| Rain on the road and on glass, puddles, wipers | `godot/malibu/pacific.gd`, `pavement.gdshader`, `vehicles/windscreen.gd` is here | Mixed with the coast |
+| Drawn mirrors, dashboard, lights of a car | `godot/malibu/mirrors.gd`, `dashboard.gd`, `vehicle_lights.gd` | Small. Needs a second car |
+| Saves, key guide, photographs, radio | `godot/malibu/game.gd`, `hud.gd`, `music.gd` | Mixed with the trip |
+| The Model Y, cleared scans, recordings with credits | `godot/vehicles/`, `src/assets/`, `godot/sound/` | A shared pack of assets |
+
+Nobody has made a dense street grid, swarms of motorbikes, rows of narrow houses, overhead wires or crowds on a pavement yet.
+
 ## 1. Define a small playable route
 
 Choose two contrasting sites, a route between them and one everyday action. Specify the era, season, weather range, supported hardware and lower-cost tier. Record what should be seen, heard and felt at human and vehicle speeds. Establish the previous approved build and real-world reference set before changing the scene.
@@ -35,19 +73,37 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
-| Vehicles and weather | Chassis response and shelter volumes | Measured vehicle data, road surface and roof geometry |
+| Vehicles and weather | Cars built from photographs, their finishes, glass and reflections, chassis response, contact and recovery, and shelter volumes | Photographs and published sizes, a sheet of parts and finishes, what is solid, road surface and roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
 | Cabins, cameras and keys | Light through measured glass, a follow boom for rooms, prompts and key lists | Glass corners, wall tests, words and actions |
 | Handling | Doors, sliding panels, curtains, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |
 | Walking | A body moved by keys or by a tap on the floor, its way round things and through doors, low steps, gait and an eye that follows | Floors, blocks, the moving leaves, the start, the keys and where the eye looks |
 | Measuring | What a finger points at, a tape that finds corners and straightens, and a verdict on furniture: room, doors, the open side and the way to it | The model's triangles by thing, floors, things, doors and panels, the pieces on offer, the words and the buttons |
 | Baked room light | Sky, lamps and all bounces in two pictures per page, for browsers and phones, and the shader that reads them | Surfaces with their colours, lamp places, the sky, and which things move |
+| Weapons | Bullets with drag, drop, wind and travel time, zeroed sights, actions and recoil from momentum, moving parts, and a tool that repaints open gun models | A data sheet per weapon with sources, what a hit does, sounds, models and the stance |
 | Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
+| Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, and outdoors heard through glass | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 
 Start each visible thing from a photograph, a scan, a survey or a published dimension, and write the source beside the number. The first playtest of Malibu found that the parts players called odd (hovering boats, a sitter inside a bench, a plastic cabin, a still sky) were the parts made by eye. Compare drawn frames with photographs of the same kind of place before calling them finished.
 
-Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, character motion, vehicle interiors and spatial audio still require consumer work. Extract each proven capability as its own module when it can run independently.
+### Cars from photographs
+
+A car can be built from specifications and pictures, as scenery is. The first one, a Model Y in Malibu, was measured from 43 photographs under open licences, 23 of them with solved cameras, and the maker's published sizes. `tools/vehicles/` does the measuring and the modelling, and `addons/anka_world/vehicles/` paints, glazes, lights and moves the result. The tools' [README](tools/vehicles/README.md) gives the order of work.
+
+1. **Collect.** Many cars, many angles: both sides, both ends, high, low, and at least two nearly head-on from far away, since only those fix sideways positions. Record URL and licence for each. Photographs are references. Keep them out of the repository and the build.
+2. **Same state.** Check in every photograph whether doors, mirrors, suspension and trim are the same. Folded mirrors mixed with open ones, or a mid-year facelift, give shapes that match nothing.
+3. **Cameras first.** Mark the same corners everywhere, add three or more published lengths, solve, and look at what misses. A photograph that is 10 mm out near the part you need is registered again on marks close to that part, or left out.
+4. **Lines before surfaces.** Trace seams, creases and glass edges in several photographs and solve them in space. Then fit few large smooth sheets, cut panels from them, and let every panel keep its sheet's normals.
+5. **Carve closed parts.** Mirrors, lamps and handles have outlines, not lines. Take outlines from all round.
+6. **Check against numbers that were not used.** Overall width with the mirrors, door height, wheel size. Then draw the model through each photograph's own camera and compare at the same scale, corner by corner.
+7. **Shut lines are holes.** A gap needs its published width after the edges are rounded, walls that go in, and a dark finish on those walls. Painted walls read as white lines.
+8. **Shade is traced.** Bake how much sky each point sees, for the body and through the glass for the cabin. Turn screen-space bounce light off inside: against bright windows it leaves dark specks on dim linings.
+9. **Look for daylight from inside.** Send rays from every place a head can be, with the doors and windows shut. Hand-made linings always leave a few slits, and a slit of road is the first thing a player sees.
+
+A car that is hit should behave as people expect in a drive: see `vehicles/contact.gd` and `vehicles/way_back.gd`. Others are shoved aside, walls and rails are slid along, and a self-driving car plans its own way back into the lane. The game supplies what is solid and, as a last resort, a fade to a clear place.
+
+Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, character motion and vehicle interiors still require consumer work. Extract each proven capability as its own module when it can run independently.
 
 ## 4. Prove equal or better quality
 

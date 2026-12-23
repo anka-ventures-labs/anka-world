@@ -177,6 +177,47 @@ Review correction. An independent review found twelve faults. A tap's goal could
 
 A second review found nine more: near the tip of a turned door someone could still pass, the first cell of a way could lie across a crack, a walker arrived 2 mm below a step, a door that shut over the tapped point was not named, the grid could begin on the wrong floor, a way could end on an edge that was too high, a frame could search longer than its share, a walker set up without a grid kept the old step height, and no test noticed a step height written into the search. All are fixed. Since both reviews had found places nobody had thought of, `tests/walking.py` now also makes 30 random worlds off the grid, with steps, cracks, turned blocks and a door that shuts on the walker. More than 1,000 such worlds in the search for faults showed two more, both at the edges of steps: a walker could drift off an edge between two points of the way, and stop at the inner corner of an L-shaped step. Nobody but the author has checked this last round. 91 lines were broken one at a time and each was noticed.
 
+## Recorded sound · 23 December 2026
+
+`audio/` plays real recordings: banks that carry their credits, continuous beds, short sounds with distance, passing cars whose loudest moment meets the drawn car's nearest one, footsteps taken from the pose and one outdoor bus that closes behind glass. `tools/sound_bank.py` makes the bank from a recipe. Levels are written in dB(A), and a limiter catches the sum. Both have tests that need no recordings. Malibu is the first consumer, and its recordings stay with it.
+
+## Cars from photographs · 23 December 2026
+
+`tools/vehicles/` measures a car in ordinary photographs and builds it: camera solving with mirrored marks and published lengths, seams traced in several pictures, smooth body sheets, panels with true shut gaps, closed parts carved from outlines, sewn covers, wheels, traced shade and daylight, and one thinned GLB. `vehicles/bodywork.gd` dresses the result from a data sheet with layered paint, scanned trim and covers, real glass with sinking panes, lamps, rain, and blades that wipe it. `vehicles/surroundings.gd` photographs what stands round the car once, for its reflections. No car is named in the engine. A Tesla Model Y in Wanderlust is the first; `tests/vehicle_tools.py` and `tests/anka_vehicle.gd` use invented ones.
+
+`vehicles/contact.gd` shoves cars aside, slides along walls and rounds posts. `vehicles/way_back.gd` plans the few arcs, ahead and astern, that bring a stranded car back into its lane. Both ask the game what is solid. A car hit square on also leaves to one side, so it is not ploughed along. Bodies are flat rectangles, so nothing rolls over or climbs.
+
+`tools/vehicles/pack.py` takes `tone` per finish: how much the baked shading counts when a mesh is thinned. Light paint needs more of it, or each large triangle shows its own shade. Thinned corners more than 18° off their face take the face's direction, which keeps the light on tight shoulders smooth. `covered` finds corners that lie inside another part and shades them like their neighbours in the open, so a sun visor leaves no stain on the lining round it. Baked shades are clamped in the shaders, because multisampling reads past the corners of slivers and one such pixel glowed.
+
+The tools need numpy, scipy, shapely, mapbox_earcut and meshoptimizer, and Blender for traced light. `tests/run.sh` skips their test and says so when these are missing.
+
+`interior/windows.gd` works out each pane's plane and edges once, and `anka_window_pair()` lights a surface and its relief together. At the wheel of the Model Y a frame fell from 30.8 to 28.8 ms on an M2 at full quality, with the picture unchanged. Light copies for the car's shadow and mirrors were tried too: a fifth of the triangles saved 0.3 ms, so they were left out.
+
+Review follow-up. `audio/passes.gd` forgets sources that have left or were silenced, and after a silence hears a car that is still on its way in. `tools/sound_bank.py` writes the recipe's SHA-256 into the bank and refuses gaps under 0.02 s, which it could search for ever.
+
+## Starting another place · 23 December 2026
+
+What Malibu taught is now written down and handed to every new place without a briefing.
+
+- [AGENTS.md](AGENTS.md): the standing rules. Shared engines first, real photographs, video and data used and not looked at, improvements given back, evidence.
+- [LESSONS.md](LESSONS.md) and [SOURCES.md](SOURCES.md): what went wrong and why, and where real things come from, with terms.
+- `starter/new.py` writes a place that runs, walks, is photographed, tested and packaged, with a pinned copy of the engine, its tools and these rules.
+- `tools/play/`: the pin, the test runner, the picture check and the Mac package, from Wanderlust. The pin tool is new in Python and also carries `tools/` and the rules. Wanderlust keeps its own version 1 pin.
+- The playbook lists what still lives only in Wanderlust and what stops each part moving.
+
+`tests/starter.py` starts a place from the working tree, edits, upgrades and downgrades its engine copy, and gives the runner and the picture check things they must refuse.
+
+The first new place showed a pale strip under the horizon at night: `sky.gdshader` drew the land there with a constant. The rig now lights it
+with the same sun, sky and moon, from the profile's `land` reflectance. A place with its own `sky()` is unchanged.
+
+## Weapons · 23 December 2026
+
+`weapons/` fires a shot: a bullet slowed by measured drag, pulled down, blown sideways and traced along its real way; a sight zeroed for it; a bolt-action or self-loading action that neither loses nor makes rounds; recoil from momentum; and the supersonic crack for one listener. The first data sheet is a suppressed .300 Winchester Magnum sniper rifle with a source or the word ESTIMATE beside each number. `tests/anka_weapons.gd` compares two unlike loads with an independent calculator and one with a published supersonic range. 54 lines were broken one at a time; one went unnoticed because it only saves work. A trial in Veil of the Mandate replaced its instant ray and showed that a game saved during a reload lost the magazine, which is fixed and tested. Bullets still stop at the first thing they meet.
+
+`tools/weapons/dress.py` turns an openly licensed gun model into an asset: metres, a level barrel, named moving parts, no brands, and new surfaces whose wear and dirt follow the shape. The first recipe is a bolt-action rifle in a chassis by awakov_dawid, CC BY 4.0; the built model stays out of the repository. `weapons/moves.gd` works its bolt, magazine and trigger from the action. A trial in the first Veil of the Mandate put it in the player's hands and on his back in place of boxes. `tests/weapon_dress.py` runs the tool on a block made in the test, and `tests/anka_weapons_views.gd` draws a model under the repository's own sky.
+
+Review fixes. The last ray stops at range or expiry and catches a crack just before impact. Shots starting inside a solid hit it immediately, so exclude the shooter. The model tool bounds reads to each buffer view, rejects missing part prefixes and corrects winding and tangent frames on mirrored parts and turned tubes. The GPU test creates its folder and checks for repeated frames and failed writes.
+
 ## Measuring · 23 December 2026
 
 `addons/anka_world/measuring/` tells what a finger points at, holds a tape between two such points and judges whether a piece of furniture would fit; `tools/measuring/` makes the compact surfaces it reads. It comes from Mirasa's homes, without their furniture, words and buttons. `tests/measuring.py` compares a room and a yard, 150 rays each, with a ray caster of its own and judges 187 pieces of furniture from points 2 cm apart. The yard is turned, moved and nested and has a wall that follows no axis: the first version bent such a wall by up to 14 mm and moved a corner beside it along the wall. Both are fixed. Each guard was broken one at a time. The first round showed that two halves of a rectangle lying over each other passed for a whole one, and that 27 guards had no test. Now each is noticed. Random rooms, 13 sets with about 6,500 verdicts, showed that a narrow open side was judged by the nearest 5 cm cell, which may lie in the piece itself: now by the cells around the point where somebody would stand.

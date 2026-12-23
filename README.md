@@ -1,6 +1,6 @@
 # Atum World
 
-Atum World is the physical simulation foundation for the Atum ecosystem, built on Godot 4.7. Start with the [world-building and contribution playbook](PLAYBOOK.md). Public source, all rights reserved. See LICENSE. The first consumer is Wanderlust. The engine runs independently of its games and of browser tooling.
+Atum World is the physical simulation foundation for the Atum ecosystem, built on Godot 4.7. Read the [standing rules](AGENTS.md), then the [playbook](PLAYBOOK.md). [Lessons](LESSONS.md) and [sources](SOURCES.md) come from the places made so far. `python3 starter/new.py "Name" FOLDER` starts another. Public source, all rights reserved. See LICENSE. The first consumer is Wanderlust. The engine runs independently of its games and of browser tooling.
 
 ## Run the lab
 
@@ -11,6 +11,8 @@ Set GODOT to the path of a Godot 4.7.2 executable or have godot on PATH, then ru
 Copy the complete `addons/anka_world` tree from one reviewed Git commit into a game's Godot project. Pin the commit and keep the copy reproducible. Load modules by their res:// paths. No editor plugin, singleton, browser or game assets are needed.
 
 - `vehicles/chassis.gd` integrates sprung pitch, roll, heave and eye offsets. Supply seconds, signed metres per second, yaw in radians and centre-of-mass lever in metres. Vehicle forward is −Z. The caller owns tyres, contact and body position. Derived from the studio's Wanderlust chassis at fbd168e.
+- `vehicles/bodywork.gd` dresses a car model from a data sheet, `cabin.gd` its interior, `windscreen.gd` its rain and blades, `surroundings.gd` its reflections. `tools/vehicles/` builds such models from photographs and published sizes, see its README.
+- `vehicles/contact.gd` and `vehicles/way_back.gd` decide what happens when a driven car touches something and how a stranded one gets back to its lane. Metres, seconds, yaw in radians, −Z forward, flat ground. The caller says which poses are clear.
 - `lab/frame.gd` records camera pose, image size, display luma percentiles and clipping. Use the same camera, scale, exposure and time when comparing versions. Display codes cannot establish physical illumination or visual quality.
 
 ## Contributing from a game
@@ -125,6 +127,13 @@ finger points at, the distance between two such points, and whether a piece
 has room, clears every door and can be reached. The
 [surfaces](tools/measuring/surfaces.py) are made ahead with numpy. The suite
 skips its test, and says so, where numpy is missing.
+
+## Weapons
+
+[Bullets, actions and recoil](addons/anka_world/weapons/README.md) from
+published dimensions and measured drag. The host decides what a hit does.
+[Gun models](tools/weapons/README.md) are dressed from openly licensed ones:
+parts named, brands off, surfaces repainted.
 
 ## Room light
 
