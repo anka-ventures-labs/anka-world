@@ -18,9 +18,13 @@ var _levels := PackedByteArray()
 var _open := {}
 var _walls := PackedFloat32Array()
 var _near := {}
+var _folder := ""
+# The middle of every lane, in metres.
+var _streets := {}
 
 
 func open(plan: Dictionary, folder: String) -> void:
+	_folder = folder
 	kerb = plan.kerb
 	cell = plan.cell
 	size = plan.section
@@ -94,9 +98,11 @@ func level(from: Vector3, to: Vector3, step: float) -> bool:
 	return true
 
 
-## The nearest place to stand from which one can walk some way: not in a house, in water or in a closed yard. INF if there is none.
-func standing(near: Vector3, radius := 0.184, step := 0.2, far := 30.0) -> Vector3:
+## The nearest place to stand from which one can walk to a public street: not in a house, in water or in a closed yard. INF if there is
+## none.
+func standing(near: Vector3, radius := 0.184, step := 0.2) -> Vector3:
 	var known := {}
+	if _streets.is_empty(): _find_streets()
 	var tried := 0
 	for ring in 800:
 		var count := maxi(1, ring * 6)
@@ -104,26 +110,53 @@ func standing(near: Vector3, radius := 0.184, step := 0.2, far := 30.0) -> Vecto
 			var p := near + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / count)
 			if known.has(Vector2i(roundi(p.x), roundi(p.z))) or is_nan(floor_height_at(p)) or hit(p, p, radius) >= 0: continue
 			tried += 1
-			if _roams(p, radius, step, far, known): return Vector3(p.x, floor_height_at(p), p.z)
+			if _gets_out(p, radius, step, known): return Vector3(p.x, floor_height_at(p), p.z)
 			if tried > 400: return Vector3.INF
 	return Vector3.INF
 
 
-# Whether somebody gets that far from there, in paces of a metre. `known` collects where one does not.
-func _roams(from: Vector3, radius: float, step: float, far: float, known: Dictionary) -> bool:
-	var ways: Array[Vector3] = [from]
+# Whether somebody gets from there to the nearest public street, in paces of a metre. `known` collects where one does not.
+func _gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> bool:
+	if _streets.is_empty(): return true
+	var here := Vector2(from.x, from.z)
+	var street := Vector2(INF, INF)
+	for p: Vector2i in _streets:
+		if here.distance_squared_to(p) < here.distance_squared_to(street): street = p
+	# Those nearest to it first, so that a way out is found long before a whole square has been paced off.
+	var ways := {0: [from]}
 	var been := {Vector2i(roundi(from.x), roundi(from.z)): true}
 	while not ways.is_empty():
-		var at: Vector3 = ways.pop_back()
+		var least: int = ways.keys().min()
+		var at: Vector3 = ways[least].pop_back()
+		if ways[least].is_empty(): ways.erase(least)
 		for i in 8:
 			var to := at + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8)
 			var key := Vector2i(roundi(to.x), roundi(to.z))
 			if been.has(key) or not opens(at, to, radius, step): continue
-			if to.distance_to(from) > far: return true
+			if _streets.has(key): return true
+			var left := street.distance_to(Vector2(to.x, to.z))
 			been[key] = true
-			ways.append(to)
+			if not ways.has(int(left)): ways[int(left)] = []
+			ways[int(left)].append(to)
 	known.merge(been)
 	return false
+
+
+# Points along the lanes, without the drives and yards that belong to a house.
+func _find_streets() -> void:
+	var net = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("network.json")))
+	if not net is Dictionary: return
+	var drives := {}
+	for row in net.lanes:
+		if row.has("junction"): continue
+		var of: Dictionary = drives if row.kind in ["service", "track"] else _streets
+		var last := Vector2.INF
+		for i in range(0, row.points.size(), 3):
+			var p := Vector2(row.points[i], row.points[i + 2])
+			var paces := ceili(p.distance_to(last)) if last != Vector2.INF else 1
+			for k in paces: of[Vector2i((p.lerp(last, k / float(paces)) if k else p).round())] = true
+			last = p
+	if _streets.is_empty(): _streets = drives
 
 
 ## The first wall in the way of a body, or -1.

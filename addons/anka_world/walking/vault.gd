@@ -18,10 +18,12 @@ var time := 0.0
 var whole := 0.0
 
 
-## `over` is how high the feet have to come. It is at least a little above both ends.
+## `over` is how high the feet have to come. It is at least a little above both ends. False, and nothing changes, if that is too
+## high or somebody is already on the way.
 func start(a: Vector3, b: Vector3, over := -INF) -> bool:
-	crest = maxf(over, maxf(a.y, b.y) + 0.3)
-	if crest - a.y > HIGHEST: return false
+	var top := maxf(over, maxf(a.y, b.y) + 0.3)
+	if active or top - a.y > HIGHEST: return false
+	crest = top
 	from = a
 	to = b
 	time = 0.0

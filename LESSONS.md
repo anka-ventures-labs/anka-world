@@ -41,7 +41,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Never trap the player.** When a thing moves in an update, an older save can stand inside it. On load, step to the nearest open place.
 - **Two polite cars wait for ever.** A departure that waits for a gap needs a plan for the car that is already beside it.
 - **Nobody enters a junction without room behind it.** With one car standing in the middle, a town locks within two minutes. Plan as far as the next place to stand, and
-  count everybody who was let in before, from every side.
+  count everybody who was let in before, from every side. Count those too whose front has gone on and whose tail has not: one car on a side branch of 3 m closed a ring
+  round a whole block.
 - **Give a recovery a run-up.** A reset beside the goal counted as an arrival on the wrong side of the road.
 
 ## Sound
@@ -79,7 +80,12 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Check a thing against the world, not against itself.** All house walls faced inwards, and pictures still looked like a town. A test compared their winding with their
   own normals, which were wrong as well. The one that holds asks whether there is a house behind the wall and a street in front.
 - **Run a crowd for half an hour, with nobody allowed to vanish.** Traffic that passed for 150 seconds locked a whole town after eleven minutes.
-- **A tool that empties its output folder will one day get the wrong one.** Remove only what the tool itself has made.
+- **A fault can hide another one.** Cars that vanished in plain sight kept a town flowing. Once they stayed, it locked. After a repair, run the long checks again.
+- **A tool that empties its output folder will one day get the wrong one.** Remove only what the tool itself has made, and know that from a mark in
+  the file. Going by the name alone still deleted somebody else's `town.json`.
+- **A path may be clear and the car on it not.** A line went round every house, and the body of the car cut the corner through one. Sweep the
+  body, not its middle.
+- **Test the ends.** Trips to a point 10 m into a street always arrived. Trips to the end of one never did, and called for rescue again and again.
 - **Build the second town mirrored.** The same quarter turned, on a slope and with traffic on the left finds what one tidy grid hides.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
 

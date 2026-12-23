@@ -9,15 +9,16 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from shapely import STRtree, box
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.streets import build as builder
 from tools.streets.fetch import query
 from tools.streets.ground import FLUSH, HOUSE, RAISED, WET, Slope
-from tools.streets.town import Plane
+from tools.streets.town import Plane, meets_again, swept
 
 
-def quarter(folder, lat, lon, turn):
+def quarter(folder, lat, lon, turn, yard=0):
     """A main road crossed by a street with lights, an alley, a one-way street, houses, a yard, a park and a pond."""
     plane, c, s = Plane(lat, lon), math.cos(math.radians(turn)), math.sin(math.radians(turn))
     nodes, ways, relations, spot = [], [], [], {}
@@ -47,8 +48,9 @@ def quarter(folder, lat, lon, turn):
     house(-50, 10, 20, 12, building__levels="3")                                                             # 7
     house(12, 14, 20, 20)                                                                                    # 8
     house(-60, 51.7, 16, 6)                                                                                  # 9: its corner narrows the alley
-    way([(10, -60), (50, -60), (50, -20), (10, -20), (10, -60)])                                             # 10, outer
-    way([(20, -50), (40, -50), (40, -30), (20, -30), (20, -50)])                                             # 11, inner
+    e, n = 50 + yard, -60 - yard / 2
+    way([(10, n), (e, n), (e, -20), (10, -20), (10, n)])                                                     # 10, outer
+    way([(20, n + 10), (e - 10, n + 10), (e - 10, -30), (20, -30), (20, n + 10)])                            # 11, inner
     way([(-90, -80), (-20, -80), (-20, -12), (-90, -12), (-90, -80)], leisure="park")                        # 12
     way([(-70, -60), (-50, -60), (-50, -40), (-70, -40), (-70, -60)], natural="water")                       # 13
     node(-30, -30, natural="tree")
@@ -209,6 +211,10 @@ def messy(work):
     all_ = lanes_of(made)
     turns = {all_[n]["turn"] for l in on("Long Road") for n in l["next"] if len(l["next"]) == 1 and all_[n]["phase"] >= 0}
     assert "straight" not in turns and {"left", "right"} <= turns, turns
+    with_("arrows", (long, long + '<tag k="oneway" v="yes"/><tag k="turn:lanes" v="left|left"/>'))
+    all_ = lanes_of(made)
+    ways = [sorted(all_[n]["turn"] for n in l["next"]) for l in on("Long Road") if any(all_[n]["phase"] >= 0 for n in l["next"])]
+    assert ways == [["left"], ["left"]], ways
     # Nobody turns left from the main road into the cross street.
     free = [l for l in builder_turns(builder.build(work / "level", made, right) and lanes_of(made), "Long Road", "Cross Street") if l["turn"] == "left"]
     with_("no left", ("</osm>", '<relation id="9" version="1"><member type="way" ref="1" role="from"/><member type="node" ref="1" role="via"/><member type="way" ref="2" role="to"/>'
@@ -224,6 +230,12 @@ def messy(work):
     report = with_("hole", (node, ""))
     assert {"way/1", "way/2"} <= set(report["broken"]), report["broken"]
     assert not any(l["points"][0] * l["points"][-3] < 0 for l in on("Long Road")), "a street was made up"
+    # The corner of a house is missing: no wall is made up across it.
+    ring = text[text.index('<way id="6"'):]
+    lost = ring[ring.index('ref="', ring.index("<nd", ring.index("<nd") + 3)) + 5:]
+    node = text[text.index(f'<node id="{lost[:lost.index(chr(34))]}" '):]
+    assert "way/6" in with_("hole", (node[:node.index("</node>") + 7], ""))["broken"]
+    assert "way/6" not in [h["id"] for h in json.loads((made / "buildings.json").read_text())]
     # A yard whose outline is not closed.
     ring = text[text.index('<way id="11"'):]
     ring = ring[:ring.index("</way>")]
@@ -234,12 +246,22 @@ def messy(work):
     assert builder.build(work / "odd", made, right)["lanes"] == 2
     (work / "odd/map.osm").write_text(plain(""))
     refuses(lambda: builder.build(work / "odd", made, right), "no street")
+    # A line round a corner may be clear of the house in it, and the car on that line not. A rider is.
+    walls = STRtree([box(-9, 1.3, -1.3, 9)])
+    a, b, c = np.array([[-9.0, 0], [-1, 0]]), np.array([[-1.0, 0], [0, 0], [0, 1]]), np.array([[0, 1.0], [0, 9]])
+    # Two ways out of one lane that part and cross later, and two that only part.
+    wide, plain = [(0, 0), (10, 6), (30, 6), (40, -6)], [(0, 0), (40, 0)]
+    assert meets_again(wide, plain, 2.5) and meets_again(plain, wide, 2.5) and not meets_again([(0, 0), (10, 6), (30, 8)], plain, 2.5)
+    assert swept(a, b, c, walls) < 1.8 and abs(swept(a[:0], a, a[:0], walls) - 2.6) < 0.01, (swept(a, b, c, walls), swept(a[:0], a, a[:0], walls))
     # What is not an earlier town stays.
     kept = work / "kept"
     shutil.rmtree(kept, ignore_errors=True)
     kept.mkdir()
     (kept / "notes.txt").write_text("mine")
     refuses(lambda: builder.build(work / "level", kept, right), "something else")
+    for name in ("town.json", "network.json", "buildings.json"): (kept / name).write_text('{"mine": 1}')
+    refuses(lambda: builder.build(work / "level", kept, right), "something else")
+    assert all((kept / n).read_text() == '{"mine": 1}' for n in ("town.json", "network.json", "buildings.json"))
     refuses(lambda: builder.build(work / "level", work / "level", right), "folder of its own")
     (made / "notes.txt").write_text("mine")
     builder.build(work / "level", made, right)
@@ -267,4 +289,11 @@ if __name__ == "__main__":
     changed = builder.build(work / "level", work / "none", dict(side="right"), dict(remove=["way/9"], tags={"way/8": {"height": "7"}}))
     assert changed["buildings"] == 4 and changed["heights_known"] == 4 and not changed["tight"], changed
     messy(work)
+    # The same quarter a hundred metres up, and one with a yard so large that one can walk about in it for long.
+    high = work / "high"
+    shutil.copytree(work / "level", high, dirs_exist_ok=True)
+    (high / "heights.json").write_text(json.dumps(dict(cell=8, x=-240, z=-240, columns=61, rows=61, y=[100.0] * 3721)))
+    builder.build(high, work / "town_high", dict(side="right"))
+    quarter(work / "large", 12.0, 30.0, 0, yard=45)
+    builder.build(work / "large", work / "town_yard", dict(side="right"))
     print("PASS streets: one owner for every spot, measured widths, both sides of the road, slopes, corrections, messy maps")

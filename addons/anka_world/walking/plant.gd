@@ -58,7 +58,8 @@ func apply(figure: Node3D, feet: Vector3, floor_at: Callable, dt: float, stride:
 	supports = heights
 	_at = feet
 	low = minf(heights[0], heights[1])
-	figure.global_position.y += low - feet.y
+	# Set and not added, so that it is the same whether or not the caller put the figure back first.
+	figure.global_position.y = low
 	for i in 2: lift(rig, legs[i], rig.global_basis.inverse() * forward, heights[i] - low)
 
 

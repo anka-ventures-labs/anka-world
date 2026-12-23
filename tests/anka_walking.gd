@@ -731,6 +731,8 @@ func leaps() -> void:
 		check(absf(top - 0.41) < 0.03 and w.body.y == 0.0 and t < 0.85, "%d Hz: up %.2f m for %.2f s" % [rate, top, t])
 		for i in rate * 3: w.step(1.0 / rate, Vector2(0, 1), 0.0, 1.3)
 		check(w.body.z > -2.01 and w.body.y == 0.0, "A wall of 34 cm is no step")
+		w.place(Vector3(0, 0, 40))
+		check(not w.jump(), "Nobody jumps off nothing")
 		w.place(Vector3(0, 0, -0.9))
 		w.jump()
 		var worst := 0.0
@@ -743,6 +745,7 @@ func leaps() -> void:
 		var vault := Vault.new()
 		check(not vault.start(Vector3.ZERO, Vector3(0, 0, -2), 3.0), "Nobody jumps over three metres")
 		vault.start(Vector3.ZERO, Vector3(0, 0, -2), 1.2)
+		check(not vault.start(Vector3.ZERO, Vector3(5, 100, 1)) and vault.active and vault.crest == 1.2, "Who is in the air already stays on the way")
 		var at := Vector3.ZERO
 		top = 0.0
 		while vault.active:
@@ -769,8 +772,8 @@ func leaps() -> void:
 	plant.setup(rig, names)
 	# The left foot over the kerb, the right one over the road.
 	var kerb := func(p: Vector3) -> float: return 0.13 if p.x > 0.0 else 0.0
+	figure.position = Vector3(0, 0.13, 0)
 	for i in 60:
-		figure.position = Vector3(0, 0.13, 0)
 		for b in rig.get_bone_count(): rig.reset_bone_pose(b)
 		plant.apply(figure, Vector3(0, 0.13, 0), kerb, 1 / 60.0)
 	for leg in [[names[0], 0.13], [names[1], 0.0]]:

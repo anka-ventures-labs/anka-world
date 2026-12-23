@@ -60,7 +60,7 @@ func stop() -> void:
 
 # On the spot, or over whatever is no higher than the feet get. False if the body has no ground under it.
 func jump() -> bool:
-	return stride.press()
+	return not is_nan(ground.floor_height_at(body)) and stride.press()
 
 
 func face(yaw: float, dt: float) -> float:

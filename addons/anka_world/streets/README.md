@@ -33,7 +33,8 @@ func _process(dt):
 | `traffic.gd` | Who drives. No drawing, no nodes |
 | `driver.gd` | The player's car: by hand, by itself, and out of trouble |
 
-The start of a walk comes from `town.footing.standing(near)`: the nearest place that is not in a house, a pond or a closed yard.
+The start of a walk comes from `town.footing.standing(near)`: the nearest place from which one can walk to a public street, so not in a house, a pond or a
+closed yard, however large.
 
 ## The player's car
 
@@ -53,6 +54,9 @@ along, water and the edge of the map stop it. `bumped(closing, normal)` is for t
 `driver.go(point)` drives by itself until a key is pressed: out of a corner in a few moves, into the nearest lane that leads there, then as one of the traffic, and
 `arrived` at the end. It returns false when no lane leads there, as in a street cut off by the edge of the map. `stuck` comes after 2.6 s of pushing without getting
 anywhere, or 45 s of standing by itself. Then darken the picture, call `driver.rescue()`, which finds a free place in a lane, and lighten it.
+
+After two rescues on one trip the third sets it down at the goal. It stops with its nose behind the end of a lane, so up to 4.4 m short of a point at the very end. It
+does not go round corners where its body would touch a house, which can leave narrow old streets without a way.
 
 In `tests/anka_driver.gd` a careless player holds random keys for half a minute, asks to be driven somewhere, and does so six times in a row. In the two invented quarters
 and on the maps of Naples, London, Amsterdam and Saigon it always arrived.
@@ -79,8 +83,10 @@ Whoever has waited 25 seconds for room tries another turn. After 90 seconds one 
 so keep that edge out of sight.
 
 On an M2, a step costs 0.3 to 0.7 ms for 25 to 60 vehicles and 1.2 ms for 120. Checked in the invented quarter of `tests/streets.py`, right-hand and left-hand, with
-nobody touching, and for 15 to 30 minutes on five real maps with as many vehicles as they hold: no town locks. In the fullest one, 40 cars on 97 streets of
-Amsterdam of which few lead out, one car once waited seven minutes. In Saigon two of 60 brushed mirrors.
+nobody touching, and for 30 minutes on five real maps with as many vehicles as they hold and nobody allowed to vanish inside the town: none locks. The longest anybody
+stood was 35 s in Naples, between two and four minutes in London, Amsterdam and Saigon, and six in Malibu with 120 cars. Where vehicles may leave out of sight it is 90 s.
+In Saigon they pass through each other's sides on two avenues whose halves the map draws too close together, which the builder reports as `overlap`. In London one turning car
+came 0.2 m into the corner of one that waited.
 
 ## Not here
 

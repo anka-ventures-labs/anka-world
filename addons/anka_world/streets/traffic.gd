@@ -23,7 +23,9 @@ const HARD := 7.0
 const GREEN := 14.0
 const AMBER := 3.5
 const PATIENCE := 8.0
+# Metres from a turn to the tail of whoever has left it, and of whoever has to stop right behind it.
 const CLEAR := 3.0
+const OUT := 1.5
 # How far ahead a way is decided, in metres.
 const SIGHT := 60.0
 # Seconds a shoved vehicle stands before it drives on, and how often it looks for a way back.
@@ -53,6 +55,7 @@ var _thinks := false
 func setup(network: Network, seed_ := 1) -> void:
 	net = network
 	_random.seed = seed_
+	for v in vehicles: _let_go(v)
 	vehicles.clear()
 	_held.clear()
 	_alive.clear()
@@ -87,9 +90,10 @@ func fits(id: int, k: Dictionary) -> bool:
 	return _alive[sort].has(id)
 
 
-## Puts one on a lane, or returns nothing if there is no room.
+## Puts one on a lane, or returns nothing if there is no room or that lane does not take it.
 func add(said: Dictionary, lane: int, s: float, route := PackedInt32Array()) -> Dictionary:
 	var k := kind(said)
+	if not fits(lane, k): return {}
 	var v := {"kind": k, "lane": lane, "s": s, "v": net.lanes[lane].speed * 0.6, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
 		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "id": _count}
 	_index()
@@ -114,11 +118,19 @@ func add_loose(said: Dictionary, at: Transform3D, speed := 0.0, to := -1, metres
 
 
 func remove(v: Dictionary) -> void:
-	for id in v.holds.duplicate(): _release(v, id)
+	_let_go(v)
 	for i in vehicles.size():
 		if is_same(vehicles[i], v):
 			vehicles.remove_at(i)
 			return
+
+
+# It is no longer part of the traffic, whoever still holds it.
+func _let_go(v: Dictionary) -> void:
+	for id in v.holds.duplicate(): _release(v, id)
+	v.gone = true
+	# What thinks about its way back asks about the vehicle itself, and neither would ever be freed.
+	if v.loose: v.loose.back = null
 
 
 func fill(count: int, kinds: Array) -> int:
@@ -300,20 +312,37 @@ func _room_left(v: Dictionary, lanes: Array, free: float) -> float:
 			break
 		there.append(id)
 		metres += net.length(id)
+		# Beyond a fork each goes its own way, and one that cannot get on over there still stands here.
+		if metres > v.kind.length + v.kind.gap + 1.0 and net.lanes[id].next.size() > 1 and not net.is_turn(id):
+			ends = true
+			break
 	if there.is_empty(): return INF
 	# Out of town nobody queues. Where the plan ends for want of sight, there is room enough.
 	if not ends: metres = INF
 	var side: float = 0.0 if v.kind.width > v.kind.narrow else v.side
+	var beyond := {}
 	for o in vehicles:
 		if is_same(o, v) or o.away or o.loose or not _beside(o, side, v.kind.width): continue
 		var needs: float = o.kind.length + o.kind.gap
+		if ends and not there.has(o.lane) and Array(o.tail).any(func(id): return there.has(id)): beyond[o.lane] = maxf(beyond.get(o.lane, 0.0), needs - _to_line(o))
 		if there.has(o.lane):
 			metres -= needs
 			if o.v >= 2.0: free -= needs
 		elif Array(o.holds).any(func(id): return there.has(net.lanes[id].next[0])):
 			metres -= needs
 			free -= needs
+	# Whoever has left with its front only, and must stop before its tail is out as well.
+	for id in beyond: metres -= maxf(beyond[id], 0.0)
 	return minf(metres, free)
+
+
+# Metres from the start of its lane to where it has to stop next.
+func _to_line(v: Dictionary) -> float:
+	var metres := net.length(v.lane)
+	for id in v.plan:
+		if contested(id): return INF if v.holds.has(id) else metres
+		metres += net.length(id)
+	return INF
 
 
 func _free(v: Dictionary, id: int, room: float) -> bool:
@@ -327,6 +356,8 @@ func _free(v: Dictionary, id: int, room: float) -> bool:
 	for c in turn.cross:
 		if not green(c): continue
 		var other: Dictionary = net.lanes[c]
+		# From the same lane whoever is in front goes first.
+		if other.from == turn.from: continue
 		for o in _on.get(int(other.from), []):
 			if o.lane != int(other.from) or o.plan.is_empty() or o.plan[0] != c or is_same(o, v): continue
 			var left: float = net.length(o.lane) - o.s - o.kind.length * 0.5
@@ -506,7 +537,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 	v.ease = v.ease.move_toward(Vector3.ZERO, minf(1.5, v.v * 0.5) * dt)
 	while v.s > net.length(v.lane):
 		if v.plan.is_empty() or (contested(v.plan[0]) and not v.holds.has(v.plan[0])):
-			if v.plan.is_empty() and _leaves(v): _again(v)
+			if v.plan.is_empty() and _leaves(v): _again(v, true)
 			else:
 				v.s = net.length(v.lane)
 				v.v = 0.0
@@ -520,7 +551,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 	# The tail is off the lanes behind once it is past them, and clear of a turn a little later.
 	var behind: float = v.s - k.length * 0.5
 	for i in v.tail.size():
-		if behind > CLEAR:
+		if behind > (CLEAR if v.v > 0.1 else OUT):
 			for id in v.tail.slice(i): _release(v, id)
 			v.tail.resize(i)
 			break
@@ -551,11 +582,12 @@ func _leaves(v: Dictionary) -> bool:
 	return v.route.is_empty() and not net.is_turn(last) and net.lanes[last].leave and net.lanes[last].next.is_empty()
 
 
-# Out at one edge of the town, and in at another where there is room and nobody looks.
-func _again(v: Dictionary) -> void:
+# Out at one edge of the town, and in at another where there is room and nobody looks. At the very end of the map it leaves in any
+# case, `out`, or a whole town would wait behind it.
+func _again(v: Dictionary, out := false) -> void:
 	if not v.away:
-		# Where the map ends it leaves in any case, or a whole town would wait behind it.
-		if (v.loose or not _leaves(v)) and not unseen.call(pose(v).origin): return
+		if not out and not unseen.call(pose(v).origin): return
+		if v.loose: v.loose.back = null
 		v.away = true
 		v.v = 0.0
 	for id in v.holds.duplicate(): _release(v, id)
@@ -613,7 +645,8 @@ func _clear_beside(v: Dictionary, side: float) -> bool:
 # Metres to somebody in the way, or INF.
 func _reach(v: Dictionary, o: Dictionary, far: float) -> float:
 	var here := net.point(v.lane, v.s)
-	if here.distance_to(o.at) > far + 4.0: return INF
+	# Whoever calls may not know how high the ground is.
+	if Vector2(here.x - o.at.x, here.z - o.at.z).length() > far + 4.0: return INF
 	var wide: float = v.kind.width * 0.5 + o.get("radius", 0.4) + 0.25
 	var d := 0.0
 	while d < far:
