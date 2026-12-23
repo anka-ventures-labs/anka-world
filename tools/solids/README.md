@@ -25,16 +25,22 @@ save("mug.glb", "Mug", mug, dict(glaze=(.1, .2, .4, .3, 0), white=(.8, .8, .78, 
 A surface of revolution without an inside looks right on a table. Picked up, one sees through its opening. Drawing both sides
 of the surface only hides that. `check` casts rays through the mouth and walks into the wall from every part of the inside:
 
-- **S1** nothing leaves through the wall, and nothing foreign shows inside. Pass the triangles of neighbours as `others`.
-- **S2** one watertight surface, normals outward, no flat triangles, no overlap.
+- **S1** nothing leaves through the wall, and nothing else lies in the mouth or shows inside. Pass the triangles of
+  neighbours as `others`, in the same frame.
+- **S2** one watertight surface, normals outward, no flat triangles, no overlap. Check each body by itself: a mug and its
+  handle are two.
 - **S3** wall, lip and floor keep their thickness (1.5 mm at least), and the mouth is open.
 
 Leaves, sails and curtains are open on purpose. Do not check those.
 
 ## Costs and limits
 
-- A vessel has 600 to 5000 triangles, about twice the shell without an inside. The check takes about half a second for one,
-  in a build step, never at run time.
+- A mug has 728 triangles, a smooth vase 2300 and a fine one 5600: about twice the shell without an inside. The check takes
+  from half a second for the mug to four for the last one, in a build step, never at run time.
+- `ratio` squeezes the wall with the vessel: 4 mm at 0.4 leaves 1.2 mm in places, which the check refuses. Start thicker.
+- A turned body stands on y = 0. A `prism` is centred on its origin.
+- An open box such as a sink is a `receptacle` made of closed boards. Its `along` and `across` reach to the walls, and a wall
+  may lie 1 cm behind that.
 - `describe` is for an upright vessel where it was made. After `placed`, move `mouth` and `floor` with the same map, and turn
   `along` and `across`.
 - No decals, no handles joined into the body: a handle is a second closed body that reaches into the wall.

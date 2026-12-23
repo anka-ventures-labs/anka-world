@@ -36,9 +36,7 @@ for name, shape in dict(
     cup=dict(m="glaze", outer=[(0.022, 0), (0.035, 0.042)], wall=0.0035), mug=dict(m="glaze", outer=MUG, wall=0.0035),
 ).items():
     pieces, vessel = hollow_lathe(**shape)
-    body = describe(name, vessel)
-    body["across"] = [0, 0, vessel.bore * shape.get("ratio", 1)]
-    found = check(body, pieces)[0]
+    found = check(describe(name, vessel), pieces)[0]
     assert not found, found
 
 # Each way to break a vase is noticed, and for the right reason.
@@ -62,15 +60,69 @@ stone = np.concatenate([p[0][p[3].reshape(-1, 3)] for p in ball(0.05, 0.1, 0.05)
 assert codes(body, whole, stone) == {"S1"}
 assert codes(body, whole, stone + [1, 0, 0]) == set()
 
+
+def triangles(pieces):
+    return np.concatenate([p[0][p[3].reshape(-1, 3)] for p in pieces])
+
+
+def moved(pieces, *offset, T=np.eye(3)):
+    return [p.placed(T, np.array(offset, float), 1, None) for p in pieces]
+
+
+# Neither a rod that crosses the cavity with both ends outside nor a lid of another body goes unseen.
+cup, vessel = hollow_lathe("glaze", [(0.04, 0), (0.04, 0.1)])
+body = describe("cup", vessel)
+table = triangles(prism(1, 0.02, 1, [0] * 4)) - [0, 0.02, 0]
+assert codes(body, cup, table) == set()
+for name, other in (("rod", tube([[-0.1, 0.05, 0], [0.1, 0.05, 0]], 0.009)), ("thread", tube([[-0.1, 0.05, 0.011], [0.1, 0.05, 0.011]], 0.0004)),
+                    ("lid", moved(disc(0.045, 0.004), 0, 0.1, 0)), ("thick lid", moved(disc(0.045, 0.03), 0, 0.1, 0))):
+    assert codes(body, cup, triangles(other)) == {"S1"}, name
+# A wall that thins toward the floor is measured where it is thinnest.
+thin, vessel = hollow_lathe("glaze", [(0.04, 0), (0.04, 0.1)], inner=[(0.036, 0.1), (0.0395, 0.006)])
+problems, measured = check(describe("thin", vessel), thin)
+assert {c for c, _ in problems} == {"S3"} and abs(measured["min_wall_mm"] - 0.5) < 0.05, (problems, measured)
+# Two bodies in one, the second inside out.
+pair = disc(0.04, 0.1) + [flipped(p) for p in moved(ball(0.002, 0.002, 0.002), 0.1, 0, 0)]
+assert codes(dict(label="pair", kind="solid"), pair) == {"S2"}
+# A basin of five boards holds. Without its walls or with a gap it does not, whatever lies below.
+size = dict(mouth=[0, 0.2, 0], floor=[0, 0.02, 0], along=[0.25, 0, 0], across=[0, 0, 0.15])
+floor = moved(prism(0.6, 0.02, 0.4, [0] * 4), 0, 0.01, 0)
+walls = [moved(prism(w, 0.2, d, [0] * 4), x, 0.1, z) for w, d, x, z in
+         ((0.05, 0.4, 0.275, 0), (0.05, 0.4, -0.275, 0), (0.6, 0.05, 0, 0.175), (0.6, 0.05, 0, -0.175))]
+basin = dict(label="basin", kind="receptacle", **size)
+assert codes(basin, sum(walls, floor)) == set(), check(basin, sum(walls, floor))
+assert codes(basin, floor) == {"S1"}
+assert codes(basin, sum(walls[1:], floor)) == {"S1"}
+assert codes(basin, floor + [flipped(p) for p in walls[0]] + sum(walls[1:], [])) == {"S1"}
+assert codes(basin, sum(walls, floor) + [flipped(p) for p in moved(ball(0.01, 0.01, 0.01), 1, 0, 0)]) == {"S2"}
+
+# Placing keeps the outside outside, however often, mirrored or squeezed, and whatever faces a piece has.
+mirror, squeeze = np.diag([-1.0, 1, 1]), np.diag([1.2, 1, 0.8])
+for T in ((mirror,), (mirror, np.eye(3)), (mirror, mirror), (squeeze, mirror, squeeze)):
+    for pieces in (disc(0.04, 0.02), whole, tube([[0, 0, 0], [0.06, 0.06, 0]], 0.01)):
+        for step in T:
+            pieces = moved(pieces, 0.1, 0, 0, T=step)
+        found = check(dict(label=str(T), kind="solid"), pieces)[0]
+        assert not found, found
+assert "S2" in codes(dict(label="hole", kind="solid"), moved(hole, 0, 0, 0, T=mirror))
+# A bar that turns into its own side keeps whole normals.
+for p in tube([[0, 0, 0], [0.04, 0, 0], [0, 0.04, 0]], 0.005):
+    assert np.allclose(np.linalg.norm(p[1], axis=1), 1, atol=1e-5)
+
 # A builder refuses what cannot be made.
 for shape in (dict(outer=VASE, wall=0.001), dict(outer=[(0.03, 0), (0.03, 0.005)]),
-              dict(outer=VASE, inner=[(0.05, 0.27), (0, 0.001)])):
+              dict(outer=VASE, inner=[(0.05, 0.27), (0, 0.001)]), dict(outer=VASE, inner=[(0.06, 0.27), (0, 0.01)])):
     try:
         hollow_lathe("glaze", **shape)
     except ValueError:
         continue
     raise AssertionError(f"accepted {shape}")
+try:
+    tube([[0, 0, 0], [0.04, 0, 0], [0, 0, 0], [0.04, 0, 0]], 0.005)
+    raise AssertionError("accepted a path that turns straight back")
+except ValueError:
+    pass
 
 mug, vessel = hollow_lathe("glaze", MUG, wall=0.0035, liner="white")
 save(Path(sys.argv[1]) / "mug.glb", "Mug", mug, dict(glaze=(0.1, 0.2, 0.4, 0.3, 0), white=(0.8, 0.8, 0.78, 0.3, 0)))
-print("PASS solids: 6 solid and 6 hollow bodies, 7 broken ones noticed, 3 refused")
+print("PASS solids: 6 solid and 6 hollow bodies, 18 broken ones noticed, 5 refused")

@@ -11,12 +11,13 @@ be solid or hollow. Darkness inside a vessel is a matter of its light, not check
 
 import numpy as np
 
-from .piece import MIN_WALL
+from .piece import MIN_WALL, norm
 
 WELD = 5e-6  # metres. Far below any wall, just above float32 noise at 16 m.
 # Zero area means a height under half a micron, whatever the triangle's length.
 MIN_HEIGHT = 5e-7
-EXTERIOR_RAYS = 2000
+SLACK = 0.01  # metres that a basin's wall may lie behind its declared opening
+LID = 0.005  # metres above a mouth that must be free too
 
 
 def merge(pieces):
@@ -99,8 +100,11 @@ def topology(p, n, tri):
     a, b, c = (p[solid[:, k]] for k in range(3))
     face = np.cross(b - a, c - a)
     face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-20)
+    # Two bodies in one hide each other's faults, such as one turned inside out.
+    whole = join(np.arange(size), np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])
     middle = p.mean(0)
-    volume = float((np.cross(a - middle, b - middle) * (c - middle)).sum() / 6)
+    volume = np.bincount(whole[t[:, 0]], (np.cross(a - middle, b - middle) * (c - middle)).sum(1) / 6)
+    volume = volume[np.unique(whole[t[:, 0]])] if len(t) else np.zeros(1)
     lengths = np.linalg.norm(n[np.unique(tri)], axis=1)
     against = int(((n[solid] * face[:, None]).sum(2) <= 0).sum())
     return dict(
@@ -108,7 +112,8 @@ def topology(p, n, tri):
         open_edges=open_edges,
         shared_edges=repeated,
         pinched=pinched,
-        volume=volume,
+        bodies=len(volume),
+        volume=float(volume.min()),
         bad_normals=int((~np.isfinite(lengths) | (abs(lengths - 1) > 1e-3)).sum())
         + against,
     )
@@ -146,18 +151,6 @@ def cast(start, d, p, tri, every=False):
             (far, k, np.where(np.isfinite(far), np.sign(det[row, k]), 0).astype(int))
         )
     return [np.concatenate(x) for x in zip(*out)]
-
-
-def exterior(p, tri, count=EXTERIOR_RAYS, seed=7):
-    """Deterministic rays from a surrounding sphere toward points inside the bounds."""
-    rng = np.random.default_rng(seed)
-    used = p[np.unique(tri)]
-    low, high = used.min(0), used.max(0)
-    d = rng.normal(size=(count, 3))
-    d /= np.linalg.norm(d, axis=1, keepdims=True)
-    target = rng.uniform(low, high, (count, 3))
-    _, _, facing = cast(target - d * 4 * np.linalg.norm(high - low), d, p, tri)
-    return dict(hits=int((facing != 0).sum()), back=int((facing < 0).sum()))
 
 
 def crossings(p, tri, count=300, seed=11):
@@ -219,16 +212,23 @@ def check_vessel(body, m, bad, seen):
     axial, met, face = cast((mouth - down * 1e-4)[None], down[None], p, tri)
     if not np.isfinite(axial[0]) or face[0] < 0 or abs(axial[0] - depth) > 0.002:
         bad("S3", f"mouth is not clear down to the declared floor ({axial[0]:.4f} m)")
-    # Thickness: walk into the material from every triangle of the liner, lip and base.
-    centre = p[tri].mean(1)
+    # Thickness: walk into the material from the middle of every triangle of the liner, lip and
+    # base, and from beside every corner of the liner and floor, where a sloping wall is thinnest.
+    # Lip and base may meet their neighbours at a sharp edge, so their corners say nothing.
     face = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
     face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-20)
     pick = np.flatnonzero(np.isin(role, ["liner", "floor", "rim", "base"]))
-    pick = pick[:: max(1, len(pick) // 1500)]
     if not len(pick):
         bad("S3", "no lip, liner or floor at all")
         return
-    thick, _, out = cast(centre[pick], -face[pick], p, tri)
+    inner = np.flatnonzero(np.isin(role, ["liner", "floor"]))
+    _, first = np.unique(tri[inner], return_index=True)
+    at, corner = inner[first // 3], first % 3
+    share = np.full((len(at), 3), 0.002)
+    share[np.arange(len(at)), corner] = 0.996
+    spots = np.r_[p[tri[pick]].mean(1), (p[tri[at]] * share[..., None]).sum(1)]
+    pick = np.r_[pick, at]
+    thick, _, out = cast(spots, -face[pick], p, tri)
     if (out >= 0).any():
         bad("S3", "an inward ray does not leave through the far side of the wall")
     seen["min_wall_mm"] = round(float(thick.min()) * 1000, 2)
@@ -272,36 +272,77 @@ def check_receptacle(body, m, bad, seen):
             d.append((target - start[-1][0])[None])
     start, d = np.concatenate(start), np.concatenate(d)
     d = d / np.linalg.norm(d, axis=1, keepdims=True)
-    _, _, facing = cast(start, d, m["p"], m["tri"])
+    far, _, facing = cast(start, d, m["p"], m["tri"])
     seen["mouth_rays"] = len(d)
-    if (facing <= 0).any():
-        bad("S1", f"{int((facing <= 0).sum())} of {len(d)} rays leak from the basin")
+    # What stops a ray must be the basin's own wall or floor, not something behind a gap in it.
+    met = start + d * np.where(facing > 0, far, 0)[:, None] - mouth
+    past = np.stack([abs(met @ norm(a)) - np.linalg.norm(a) for a in (along, across)] + [met @ down - np.linalg.norm(floor - mouth)], 1)
+    leaks = (facing <= 0) | (past > SLACK).any(1)
+    if leaks.any():
+        bad("S1", f"{int(leaks.sum())} of {len(d)} rays leak from the basin")
+
+
+def clip(corners, low, high):
+    """The part of one triangle inside a box, as a polygon."""
+    shape = list(corners)
+    for axis in range(3):
+        for side, sign in ((low, 1), (high, -1)):
+            inside = [sign * (q[axis] - side[axis]) for q in shape]
+            kept = []
+            for k, q in enumerate(shape):
+                a, b = inside[k - 1], inside[k]
+                if (a < 0) != (b < 0):
+                    kept.append(shape[k - 1] + (q - shape[k - 1]) * a / (a - b))
+                if b >= 0:
+                    kept.append(q)
+            shape = kept
+            if not shape:
+                return np.empty((0, 3))
+    return np.array(shape)
 
 
 def foreign(body, m, corners):
-    """How many triangles of other things a look into the mouth reveals. ``corners`` is (n, 3, 3)."""
+    """How many triangles of other things lie in the mouth or show in the cavity. ``corners`` is (n, 3, 3)."""
     mouth, floor, along, across = (np.array(body[k], float) for k in ("mouth", "floor", "along", "across"))
+    corners = np.asarray(corners, float).reshape(-1, 3, 3)
+    down = norm(floor - mouth)
     used = m["p"][np.unique(m["tri"])]
-    low, high = used.min(0), used.max(0)
-    spots = corners[((corners > low) & (corners < high)).all(2).any(1)].mean(1)
-    if not len(spots):
+    low, high = np.minimum(used.min(0), mouth - down * LID), np.maximum(used.max(0), mouth - down * LID)
+    corners = corners[((corners.max(1) >= low) & (corners.min(1) <= high)).all(1)]
+    if not len(corners):
         return 0
-    down = (floor - mouth) / np.linalg.norm(floor - mouth)
-    seen = np.zeros(len(spots), bool)
-    for ring, turns in ((0, 1), (0.8, 8)):
-        for a in np.linspace(0, 2 * np.pi, turns, endpoint=False):
-            eye = mouth + ring * (np.cos(a) * along + np.sin(a) * across) - down * 1e-4
-            d = spots - eye
-            far = np.linalg.norm(d, axis=1)
-            hit, _, _ = cast(np.broadcast_to(eye, d.shape), d / far[:, None], m["p"], m["tri"])
-            seen |= (hit > far) & (d @ down > 0)
-    return int(seen.sum())
+    found = np.zeros(len(corners), bool)
+    # A lid: straight down from just above the opening.
+    rings = [(0, 1), (0.4, 8), (0.8, 16)]
+    spots = np.array([mouth + r * (np.cos(a) * along + np.sin(a) * across) for r, turns in rings for a in np.linspace(0, 2 * np.pi, turns, endpoint=False)])
+    start, d = spots - down * LID, np.broadcast_to(down, spots.shape)
+    own, _, _ = cast(start, d, m["p"], m["tri"])
+    far, hit, _ = cast(start, d, corners.reshape(-1, 3), np.arange(len(corners) * 3).reshape(-1, 3))
+    found[hit[far < own - 1e-6]] = True
+    # Anything else: look from the opening at the part of each triangle that is near the vessel.
+    aims, owner = [], []
+    for k in np.flatnonzero(~found):
+        part = clip(corners[k], low, high)
+        if len(part):
+            middle = part.mean(0)
+            aims += [middle, *(middle + (part - middle) * 0.98)]
+            owner += [k] * (len(part) + 1)
+    if aims:
+        aims, owner = np.array(aims), np.array(owner)
+        for ring, turns in ((0, 1), (0.8, 8)):
+            for a in np.linspace(0, 2 * np.pi, turns, endpoint=False):
+                eye = mouth + ring * (np.cos(a) * along + np.sin(a) * across) - down * 1e-4
+                d = aims - eye
+                far = np.maximum(np.linalg.norm(d, axis=1), 1e-9)
+                hit, _, _ = cast(np.broadcast_to(eye, d.shape), d / far[:, None], m["p"], m["tri"])
+                found[owner[(hit > far) & (d @ down > 0)]] = True
+    return int(found.sum())
 
 
 def describe(label, vessel):
     """The ``body`` of an upright vessel as ``hollow_lathe`` made it, before it is placed."""
     return dict(label=label, kind="vessel", mouth=[0, vessel.mouth, 0], floor=[0, vessel.floor, 0],
-                along=[vessel.bore, 0, 0], across=[0, 0, vessel.bore], base=vessel.base)
+                along=[vessel.bore, 0, 0], across=[0, 0, vessel.bore * vessel.ratio], base=vessel.base)
 
 
 def check(body, pieces, others=None):
@@ -315,16 +356,20 @@ def check(body, pieces, others=None):
     def bad(code, text):
         problems.append((code, f"{body['label']}: {text}"))
 
-    if body["kind"] == "receptacle":
+    found = topology(m["p"], m["n"], m["tri"])
+    seen["triangles"] = len(m["tri"])
+    # A basin is assembled from closed bodies that touch, so their edges may be shared.
+    basin = body["kind"] == "receptacle"
+    for key in ("zero_area", "open_edges", "bad_normals") + (() if basin else ("shared_edges", "pinched")):
+        if found[key]:
+            bad("S2", f"{found[key]} {key.replace('_', ' ')}")
+    if found["volume"] <= 0:
+        bad("S2", f"signed volume {found['volume']:.3g}")
+    if basin:
         check_receptacle(body, m, bad, seen)
     else:
-        found = topology(m["p"], m["n"], m["tri"])
-        seen["triangles"] = len(m["tri"])
-        for key in ("zero_area", "open_edges", "shared_edges", "pinched", "bad_normals"):
-            if found[key]:
-                bad("S2", f"{found[key]} {key.replace('_', ' ')}")
-        if found["volume"] <= 0:
-            bad("S2", f"signed volume {found['volume']:.3g}")
+        if found["bodies"] > 1:
+            bad("S2", f"{found['bodies']} separate bodies in one: check each by itself")
         crossed = crossings(m["p"], m["tri"])
         if crossed:
             bad("S2", f"{crossed} lines find overlapping or inverted walls")
@@ -333,5 +378,5 @@ def check(body, pieces, others=None):
     if others is not None and body["kind"] != "solid":
         count = foreign(body, m, others)
         if count:
-            bad("S1", f"{count} triangles of something else show inside")
+            bad("S1", f"{count} triangles of something else lie in the mouth or show inside")
     return problems, seen
