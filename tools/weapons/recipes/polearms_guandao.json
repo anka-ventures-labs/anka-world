@@ -1,0 +1,36 @@
+{
+	"name": "Guandao",
+	"source": {
+		"credit": "\"10 Polearms\" (https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by Gintoki1234 (https://sketchfab.com/Gintoki1234), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of ten taken out, turned, made 6 percent smaller, repainted.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-057/31f7cd2d75914dc2af54a360039a1a05.glb",
+		"sha256": "6871baccbc8475fff421a947d12a833d78ee91b68e1ec4b7e753ef2b3d21c670"
+	},
+	"about": "Metres. A crescent blade on a pole (yanyuedao or guandao) as on the stage and in Guan Yu's pictures: hook and notches on the back, a tassel on a ring. Scaled to 2.02 m after a 19th century one, https://liveauctioneers.com/item/67357665_chinese-yanyuedao-or-guandao-19th-century, as quoted by a search, page not opened; drawn 2.15 m by its author. Second dimension, MEASURED on the model: the shaft is 32 to 35 mm thick, which a hand can hold; the blade is 16 mm thick, about twice too much. Colours are new and an ESTIMATE. The flower on the blade is an ornament, no writing. `Tassel` has its origin at its ring, so that a game can let it swing; at rest it points back along the shaft. The grip is the rear hand, 0.55 m from the end.",
+	"scale": 0.94143,
+	"turn": [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]],
+	"origin": [-7.2e-05, -0.377682, -0.55],
+	"only": ["Guan"],
+	"reach": 0.0014,
+	"dirt": [62, 52, 42],
+	"finishes": {
+		"steel": {"from": [71, 71, 71], "colour": [134, 132, 128], "rough": 0.36, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [186, 184, 180], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.35}},
+		"line": {"from": [170, 170, 170], "colour": [158, 156, 152], "rough": 0.34, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [186, 184, 180], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.35}},
+		"cap": {"from": [200, 200, 200], "colour": [150, 148, 144], "rough": 0.36, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [186, 184, 180], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.35}},
+		"wood": {"from": [73, 54, 46], "colour": [82, 48, 34], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [102, 60, 42], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
+		"wood light": {"from": [88, 64, 55], "colour": [100, 62, 44], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [125, 77, 55], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
+		"brass": {"from": [122, 101, 39], "colour": [150, 116, 58], "rough": 0.4, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [206, 172, 100], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.3}},
+		"red": {"from": [150, 45, 70], "colour": [104, 22, 20], "rough": 0.6, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [130, 27, 25], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
+		"silk": {"from": [178, 70, 75], "colour": [126, 16, 14], "rough": 0.85, "metal": 0, "mottle": 0.25, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [150, 30, 24], "rough": 0.8, "metal": 0, "bend": 700, "much": 0.2}}
+	},
+	"rest": "Body",
+	"nodes": {
+		"Tassel": {"loose": [{"from": "Guan", "low": [-0.0307, 0.057, -1.1357], "high": [0.0308, 0.1184, -0.9529]}], "at": [0.0, 0.0788, -1.1311]},
+		"Base": {"at": [0.0, 0.0, -1.0]},
+		"Tip": {"at": [0.0, 0.1155, -1.4723]},
+		"Grip": {"at": [0.0, 0.0, 0.0]},
+		"Fore": {"at": [0.0, 0.0, -0.42]}
+	},
+	"materials": {
+		"Guan_dao": {"alpha": "MASK", "size": 1024, "blank": [[36, 828, 106, 1010], [150, 828, 220, 1010], [360, 826, 430, 1008], [474, 826, 545, 1008]], "under": "silk", "finishes": ["steel", "line", "cap", "wood", "wood light", "brass", "red", "silk"], "scratches": 60}
+	}
+}

@@ -37,6 +37,7 @@ func run() -> void:
 		smooth(sheet)
 		row(sheet)
 	guard()
+	await aimed()
 	for place in [Transform3D.IDENTITY, Transform3D(Basis(Vector3.UP, 2.1) * Basis(Vector3.RIGHT, -0.4), Vector3(300, 1500, -80))]:
 		for case in [[SWORD, 0.95], [KNIFE, 0.68], [POLE, 1.4]]: await cuts(case[0], place, case[1])
 		await thrusts(place)
@@ -205,6 +206,29 @@ func guard() -> void:
 
 
 # 5 mm of board stood in the way of a cut: struck once, on the near side, at the same place and speed at any frame rate.
+# Every swing of every set meets a post as narrow as a person's neck and shoulders, straight ahead at the range it is made for.
+func aimed() -> void:
+	for name in ["knife", "sword", "club", "pole", "twin"]:
+		for tip in {"knife": [0.12, 0.18], "sword": [0.45, 0.85], "club": [0.5, 0.75], "pole": [1.25, 1.55], "twin": [0.35, 0.5]}[name]:
+			var sheet := {"set": name, "kind": ["cut", "thrust"], "blade": {"base": tip * 0.7, "tip": tip}, "body": {"mass": 1.0, "length": tip + 0.2, "balance": tip * 0.3}}
+			var far := clampf(0.35 + tip * 0.8, 0.5, 1.7)
+			var post := board(Transform3D.IDENTITY, Vector3(0, -0.67, -far - 0.12), Vector3(0.24, 1.9, 0.24))
+			await physics_frame
+			await physics_frame
+			for kind in ["light", "heavy"]:
+				var b := Blade.new(sheet, sets)
+				var met := {}
+				b.struck.connect(func(hit): met[hit.swing] = met.get(hit.swing, 0) + 1)
+				var begun := [0]
+				b.began.connect(func(_kind, _index): begun[0] += 1)
+				var asked := 0
+				for t in 1500: # the whole row, each asked for once the one before it runs
+					if asked == begun[0] and asked < sets[name][kind].size() and b.attack(kind): asked += 1
+					b.tick(1.0 / 120.0, Transform3D.IDENTITY, root.world_3d.direct_space_state)
+				for swing in sets[name][kind]: check(met.has(swing.name), "%s of %.2f m: %s misses what is straight ahead" % [name, tip, swing.name])
+			post.free()
+
+
 func cuts(sheet: Dictionary, place: Transform3D, far: float) -> void:
 	var thin := board(place, Vector3(0.05, -0.3, -far), Vector3(0.005, 1.0, 0.16))
 	var small := board(place, Vector3(-0.1, -0.3, -far), Vector3(0.005, 1.0, 0.045))

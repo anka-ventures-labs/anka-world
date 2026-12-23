@@ -1,0 +1,34 @@
+{
+	"name": "Spear",
+	"source": {
+		"credit": "\"10 Polearms\" (https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by Gintoki1234 (https://sketchfab.com/Gintoki1234), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of ten taken out, turned, made slimmer, repainted.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-057/31f7cd2d75914dc2af54a360039a1a05.glb",
+		"sha256": "6871baccbc8475fff421a947d12a833d78ee91b68e1ec4b7e753ef2b3d21c670"
+	},
+	"about": "Metres. A plain leaf-headed spear on a pale shaft. Much like a short Chinese qiang but not of a certain people or time: no tassel, and a head twice as broad as usual ones. ESTIMATE: 2.10 m, the size its author drew it at; a qiang in the Horniman Museum has 7 ft 0.8 in (2.15 m), https://www.horniman.ac.uk/object/8.12.67/6, as quoted by a search, page not opened. The shaft was 47 mm thick: everything but the length is made 0.72 as large, which gives a shaft of 33 mm and a head of 84 mm. Colours are new and an ESTIMATE after white waxwood. The grip is the rear hand, 0.5 m from the end.",
+	"scale": 1.0,
+	"turn": [[0.0, 0.0, 0.72], [-0.72, 0.0, 0.0], [0.0, -1.0, 0.0]],
+	"origin": [0.0, -1.849733, -0.5],
+	"only": ["Spear"],
+	"reach": 0.0014,
+	"dirt": [62, 52, 42],
+	"finishes": {
+		"steel": {"from": [155, 155, 155], "colour": [142, 141, 137], "rough": 0.36, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [186, 184, 180], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.35}},
+		"socket": {"from": [110, 108, 105], "colour": [104, 102, 98], "rough": 0.46, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [186, 184, 180], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.35}},
+		"wood": {"from": [150, 80, 44], "colour": [172, 140, 95], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [215, 175, 118], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
+		"wood dark": {"from": [137, 70, 39], "colour": [158, 124, 82], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [197, 155, 102], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
+		"wood light": {"from": [162, 93, 54], "colour": [184, 153, 108], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [230, 191, 135], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
+		"wood pale": {"from": [180, 122, 84], "colour": [194, 166, 122], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [242, 207, 152], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
+		"cord": {"from": [93, 47, 25], "colour": [96, 34, 24], "rough": 0.8, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [120, 42, 30], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}}
+	},
+	"rest": "Body",
+	"nodes": {
+		"Base": {"at": [0.0, 0.0, -1.25]},
+		"Tip": {"at": [-0.0005, 0.0018, -1.5954]},
+		"Grip": {"at": [0.0, 0.0, 0.0]},
+		"Fore": {"at": [0.0, 0.0, -0.42]}
+	},
+	"materials": {
+		"Spear": {"size": 1024, "finishes": ["steel", "socket", "wood", "wood dark", "wood light", "wood pale", "cord"], "scratches": 60}
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"name": "Jian",
+	"source": {
+		"credit": "\"Ancient Chinese Sword\" (https://sketchfab.com/3d-models/ancient-chinese-sword-acd5ac4cca104805a5afa43c43480dec) by Johanes Chendra (https://sketchfab.com/venombite), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned upright, the scabbard put on the blade.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-102/acd5ac4cca104805a5afa43c43480dec.glb",
+		"sha256": "af618e0b573d01904e1185dcb93843425b84b4a6be29a832434f2fac24b708be"
+	},
+	"about": "Metres. Not the slim iron or steel jian of later centuries but a bronze sword of the late Spring and Autumn period: lattice pattern, turquoise in the guard, disc pommel. It follows the sword of Goujian, without its inscription. Scaled to that sword's 55.7 cm, https://www.hbww.org.cn/p/5253.html. Second dimension, MEASURED on the model: the blade is 42 mm wide, published as 46 mm, 8 percent too slim. The wooden scabbard is the author's; it lay beside the sword and is put on the blade here. `Scabbard` has its origin at the mouth: hide it, or hang it on the holder, when the sword is drawn. Both edges cut.",
+	"scale": 0.98309,
+	"turn": [[-0.132967, -0.503531, 0.853684], [0.724503, 0.538378, 0.430399], [-0.676324, 0.675726, 0.293223]],
+	"origin": [-0.072303, -0.004489, 0.184377],
+	"moved": [
+		{"pick": "Scabbard_", "turn": [-23.1362, -17.9933, 0.8905], "by": [-0.129069, 0.067086, -0.081987]}
+	],
+	"rest": "Body",
+	"nodes": {
+		"Scabbard": {"parts": ["Scabbard_"], "at": [0.0, 0.0, -0.0535]},
+		"Base": {"at": [0.0, 0.0, -0.06]},
+		"Tip": {"at": [0.0, 0.0, -0.5079]},
+		"Grip": {"at": [0.0, 0.0, 0.0]}
+	},
+	"materials": {}
+}

@@ -1,0 +1,15 @@
+{
+	"title": "Butterfly swords, a pair",
+	"set": "twin",
+	"kind": ["cut", "thrust"],
+	"blade": { "base": 0.08, "tip": 0.384 },
+	"body": { "mass": 0.7, "length": 0.452, "balance": 0.125 },
+	"sounds": { "air": "whoosh_light", "hit": "blade_hit_soft" },
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/butterfly_swords.json, metres before the grip",
+		"body.mass": "Each. COMPUTED from the volumes of the model's parts, 0.72 kg. Antiques: 684 and 711 g, https://mandarinmansion.com/item/signed-hudiedao-set, as quoted by a search, page not opened",
+		"body.length": "The model. Antiques are about 0.60 m, see the recipe",
+		"body.balance": "COMPUTED from the volumes of the model's parts: 6 cm before the guard. Broad antiques have 7 cm, https://mandarinmansion.com/item/antique-wide-bladed-hudiedao, as quoted by a search, page not opened",
+		"sounds": "STAND-IN. Shared recordings, not of this weapon"
+	}
+}

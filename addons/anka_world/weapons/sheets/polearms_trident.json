@@ -1,0 +1,15 @@
+{
+	"title": "Trident",
+	"set": "pole",
+	"kind": ["blunt", "thrust"],
+	"blade": { "base": 1.25, "tip": 1.505 },
+	"body": { "mass": 2.6, "length": 2.005, "balance": 0.57 },
+	"sounds": { "air": "whoosh_heavy", "hit": "blade_hit_soft" },
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/polearms_trident.json, metres before the grip. Only the middle prong is followed: something met by an outer prong alone is missed",
+		"body.mass": "ESTIMATE. A Chinese tiger fork with a head twice as wide has 3067 g, https://atarn.mandarinmansion.com/item/chinese-tiger-fork, as quoted by a search, page not opened",
+		"body.length": "The model. No published length of a whole one was found",
+		"body.balance": "ESTIMATE from a shaft of 1.2 kg, a head of 0.9 kg and a ball of 0.5 kg on the model's lengths",
+		"sounds": "STAND-IN. Shared recordings, not of this weapon"
+	}
+}
