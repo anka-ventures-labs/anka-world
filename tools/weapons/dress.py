@@ -388,6 +388,11 @@ def write(path, nodes, pictures, recipe):
         doc["materials"].append(dict(name=name, normalTexture=at[2], occlusionTexture=at[1], pbrMetallicRoughness=dict(
             baseColorTexture=at[0], metallicRoughnessTexture=at[1])))
 
+    if recipe.get("glass"):
+        index["Glass"] = len(doc["materials"])
+        doc["materials"].append(dict(name="Glass", alphaMode="BLEND", doubleSided=True, pbrMetallicRoughness=dict(
+            baseColorFactor=recipe["glass"]["colour"], roughnessFactor=.03, metallicFactor=0)))
+
     for name, (pivot, pieces) in nodes.items():
         node = dict(name=name, translation=list(map(float, pivot)))
         if pieces:
@@ -443,9 +448,16 @@ def main(plan, source, out):
         pictures[extra["name"]] = [Image.new("RGB", (64, 64), c) for c in
                                    (tuple(recipe["finishes"][extra["finish"]]["from"]), (255, 128, 0), (128, 128, 255))]
 
-    cut = tuple({box["from"] for node in recipe["nodes"].values() for box in node.get("loose", ())})
+    lenses = recipe.get("glass", {}).get("loose", [])
+    cut = tuple({box["from"] for node in (*recipe["nodes"].values(), dict(loose=lenses)) for box in node.get("loose", ())})
     if cut:
         pieces = [part for p in pieces for part in (loose(p) if p["name"].startswith(cut) else [p])]
+    for box in lenses:  # drawn solid by the maker, seen through here
+        panes = [p for p in pieces if within(p, box)]
+        if not panes:
+            sys.exit(f"No loose piece in the box {box} for the glass.")
+        for pane in panes:
+            pane["material"] = "Glass"
     nodes, left = {}, list(pieces)
     for name, node in recipe["nodes"].items():
         starts = tuple(node.get("parts", ()))

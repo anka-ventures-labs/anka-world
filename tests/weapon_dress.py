@@ -206,6 +206,21 @@ assert kept["surface"][..., 0].min() > 250  # no shade given is no shade, not da
 assert kept["surface"][25:35, 15:30, 1].max() < 70
 assert abs(kept["surface"][:, 100, 1] - rough[:, 100, 1] * .5).max() < 4  # the maker's factor is worked in
 
+# A piece can be glass, whatever its maker painted on it, and stays with its part.
+second["glass"] = dict(colour=[.1, .2, .2, .1], loose=[{"from": "Joined", "low": [-.03, -.1, -.05], "high": [.03, -.04, .01]}])
+plan.write_text(json.dumps(second))
+dress.main(plan, source, work / "gun/joined.gltf")
+clear = json.loads((work / "gun/joined.gltf").read_text())
+nodes = {node["name"]: node for node in clear["nodes"]}
+look = {name: clear["materials"][clear["meshes"][nodes[name]["mesh"]]["primitives"][0]["material"]] for name in ("Magazine", "Body")}
+assert look["Magazine"]["alphaMode"] == "BLEND" and look["Magazine"]["pbrMetallicRoughness"]["baseColorFactor"][3] == .1
+assert "alphaMode" not in look["Body"] and len(clear["meshes"][nodes["Body"]["mesh"]]["primitives"]) == 1
+second["glass"]["loose"][0]["low"][1] = -.05
+plan.write_text(json.dumps(second))
+with np.testing.assert_raises_regex(SystemExit, "glass"):
+    dress.main(plan, source, work / "gun/joined.gltf")
+del second["glass"]
+
 # An optional lift multiplies light, not the number in the picture.
 second["materials"]["Own"]["lift"] = 2
 plan.write_text(json.dumps(second))

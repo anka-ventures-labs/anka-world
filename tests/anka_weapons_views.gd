@@ -40,8 +40,14 @@ func run() -> void:
 	for part: MeshInstance3D in gun.find_children("*", "MeshInstance3D", true, false):
 		length = length.merge(part.global_transform * part.get_aabb())
 		for i in part.mesh.get_surface_count():
-			part.mesh.surface_get_material(i).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			var surface: Material = part.mesh.surface_get_material(i)
+			surface.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			if surface.resource_name == "Glass":
+				var lens := ShaderMaterial.new()
+				lens.shader = preload("res://addons/anka_world/weapons/dot.gdshader")
+				part.set_surface_override_material(i, lens)
 	if length.size.z < 0.1 or length.size.z > 2.5 or length.size.z < length.size.x: push_error("Not a gun in metres, muzzle to -Z.")
+	var size := length.size.z / 1.352 # the views were set on a rifle of this length
 	var rig := Rig.new()
 	stage.add_child(rig)
 	rig.setup()
@@ -59,8 +65,12 @@ func run() -> void:
 	stage.add_child(camera)
 	var moves := Moves.new(gun, {"lift": 50.0, "draw": 0.1, "drop": 0.2, "pull": 12.0})
 	var previous: Image
-	for view in VIEWS:
-		camera.look_at_from_position(VIEWS[view][0], VIEWS[view][1])
+	var eye := gun.find_child("Eye", true, false) as Node3D
+	for view in VIEWS.keys() + (["eye"] if eye else []):
+		if view == "eye":
+			camera.fov = 45
+			camera.look_at_from_position(eye.global_position, eye.global_position + Vector3.FORWARD)
+		else: camera.look_at_from_position(VIEWS[view][0] * size, VIEWS[view][1] * size)
 		moves.pose("bolt" if view == "bolt" else "", 0.42)
 		for i in 6:
 			await process_frame
