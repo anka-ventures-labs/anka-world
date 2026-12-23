@@ -38,6 +38,10 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Vehicles and weather | Cars built from photographs, their finishes, glass and reflections, chassis response, contact and recovery, and shelter volumes | Photographs and published sizes, a sheet of parts and finishes, what is solid, road surface and roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
 | Cabins, cameras and keys | Light through measured glass, a follow boom for rooms, prompts and key lists | Glass corners, wall tests, words and actions |
+| Handling | Doors, sliding panels, curtains, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |
+| Walking | A body moved by keys or by a tap on the floor, its way round things and through doors, low steps, gait and an eye that follows | Floors, blocks, the moving leaves, the start, the keys and where the eye looks |
+| Baked room light | Sky, lamps and all bounces in two pictures per page, for browsers and phones, and the shader that reads them | Surfaces with their colours, lamp places, the sky, and which things move |
+| Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
 | Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, and outdoors heard through glass | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 

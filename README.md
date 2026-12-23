@@ -107,6 +107,33 @@ skinned characters with painted atlases. `tools/person_maps.py` prepares
 their textures and needs numpy and Pillow. The suite skips its test, and
 says so, where they are missing.
 
+## Handling
+
+[Doors, curtains, seats and things to pick up](addons/anka_world/handling/README.md)
+for rooms built elsewhere. The host keeps its own prompts and keys.
+
+## Walking
+
+[A body on foot](addons/anka_world/walking/README.md): keys, a tap on the floor
+that finds its way round furniture and through open doors, low steps and an
+eye that moves with the feet. The [grid](tools/walking/grid.py) for the way is
+made ahead with numpy. The suite skips its test, and says so, where numpy is
+missing.
+
+## Room light
+
+[Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
+browser or a phone must show. It needs numpy, Pillow and embreex when a room
+is baked. [Two shaders](addons/anka_world/roomlight/README.md) read it. The
+suite skips its test, and says so, where embreex is missing.
+
+## Closed solids
+
+[Solids](tools/solids/README.md) makes vessels, basins and handles a player
+can look into, and checks that nothing shows through. It needs numpy when a
+model is built and nothing at run time. The suite skips its test, and says
+so, where numpy is missing.
+
 ## Props, water, cabins, cameras and keys
 
 [Props](addons/anka_world/props/README.md) built from published dimensions,

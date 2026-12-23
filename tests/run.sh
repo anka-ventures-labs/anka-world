@@ -3,7 +3,14 @@ set -eu
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 log="$work/smoke.log"
-trap 'rm -rf "$work"' EXIT
+light=
+# An early end stops the test beside it before its folder goes.
+trap 'if [ -n "$light" ]; then kill "$light" 2>/dev/null || :; wait "$light" 2>/dev/null || :; fi; rm -rf "$work"' EXIT
+# The longest test needs no Godot, so it runs beside the others.
+if python3 -c 'import numpy, PIL, embreex' 2>/dev/null; then
+  mkdir "$work/light"
+  python3 tests/roomlight.py "$work/light" >"$work/light.log" 2>&1 & light=$!
+fi
 if ! "${GODOT:-godot}" --headless --path . --quit-after 30 --script res://tests/smoke.gd -- "$work" >"$log" 2>&1; then
   cat "$log"; exit 1
 fi
@@ -120,4 +127,33 @@ if python3 -c 'import numpy, PIL' 2>/dev/null; then
   python3 tests/person_maps.py "$work"
 else
   echo 'SKIP character maps: numpy and Pillow are not installed'
+fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script res://tests/anka_handling.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA HANDLING OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+if python3 -c 'import numpy' 2>/dev/null; then
+  python3 tests/solids.py "$work"
+  "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/solids.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA SOLIDS OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP solids: numpy is not installed'
+fi
+if python3 -c 'import numpy' 2>/dev/null; then
+  python3 tests/walking.py "$work"
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_walking.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA WALKING OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP walking: numpy is not installed'
+fi
+if [ -n "$light" ]; then
+  wait "$light" || { light=; cat "$work/light.log"; exit 1; }
+  light=
+  cat "$work/light.log"
+  "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_roomlight.gd -- "$work/light" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA ROOM LIGHT OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP room light: numpy, Pillow or embreex is not installed'
 fi
