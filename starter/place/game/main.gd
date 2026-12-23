@@ -1,14 +1,17 @@
 extends Node3D
 # The smallest place that runs: light from its latitude, a ground, walls and somebody to walk.
+# With a town from atum/tools/streets in data/town it stands in the real streets instead.
 #   -- --capture FOLDER   draws data/views.json into FOLDER and leaves
 
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Ground := preload("res://addons/anka_world/walking/ground.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
+const Town := preload("res://addons/anka_world/streets/town.gd")
 const Panel_ := preload("res://addons/anka_world/display/panel.gd")
 const Frame := preload("res://addons/anka_world/lab/frame.gd")
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const WALK := 1.35      # metres a second, a usual walking speed
+const TOWN := "res://data/town"
 
 var place: Dictionary
 var hour := 12.0
@@ -17,6 +20,7 @@ var pitch := 0.0
 var rig := Rig.new()
 var walker := Walker.new()
 var camera := Camera3D.new()
+var town: Town
 
 
 func _ready() -> void:
@@ -44,6 +48,16 @@ func _ready() -> void:
 func build() -> void:
 	# One definition draws a thing and stops the walker.
 	var ground := Ground.new()
+	if FileAccess.file_exists(TOWN + "/town.json"):
+		town = Town.new()
+		add_child(town)
+		town.open(TOWN)
+		ground = town.footing
+		# Real streets need no stand-ins.
+		place.floors = place.floors.filter(func(f): return f.from != "stand-in")
+		for name in place.blocks.keys():
+			if place.blocks[name].from == "stand-in": place.blocks.erase(name)
+		name_the_map()
 	ground.floors = place.floors
 	for f in place.floors:
 		box(Vector3((f.min_x + f.max_x) * 0.5, f.y - 0.1, (f.min_z + f.max_z) * 0.5),
@@ -53,8 +67,25 @@ func build() -> void:
 		ground.blocks[name] = {"at": vector(b.at), "size": vector(b.size)}
 		box(vector(b.at), vector(b.size), Color(0.62, 0.55, 0.42))
 	walker.setup(ground)
-	walker.place(vector(place.start.at))
+	var start := vector(place.start.at)
+	if town: start = town.footing.standing(start)
+	if not start.is_finite():
+		push_error("Nobody can stand anywhere near the start")
+		start = Vector3.ZERO
+	walker.place(start)
 	yaw = place.start.yaw
+	if town: town.fill(start)
+
+
+# Its licence asks for this wherever the town is shown.
+func name_the_map() -> void:
+	var said := Label.new()
+	said.text = town.credit()
+	said.add_theme_font_size_override("font_size", 12)
+	said.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	var layer := CanvasLayer.new()
+	layer.add_child(said)
+	add_child(layer)
 
 
 static func vector(v: Array) -> Vector3:
@@ -90,6 +121,7 @@ func _process(dt: float) -> void:
 	var wish := Vector2(int(Input.is_physical_key_pressed(KEY_D)) - int(Input.is_physical_key_pressed(KEY_A)),
 		int(Input.is_physical_key_pressed(KEY_W)) - int(Input.is_physical_key_pressed(KEY_S)))
 	walker.step(dt, wish, yaw, WALK)
+	if town: town.follow(walker.body)
 	camera.position = walker.eye(yaw)
 	camera.rotation = Vector3(pitch, yaw, 0)
 
@@ -107,6 +139,7 @@ func capture(folder: String) -> void:
 	for view in JSON.parse_string(FileAccess.get_file_as_string("res://data/views.json")):
 		hour = view.hour
 		camera.look_at_from_position(vector(view.at), vector(view.look))
+		if town: town.fill(camera.position)
 		# The sky's light on surfaces and the shadows need a few frames after a jump in time.
 		for i in 12:
 			light()

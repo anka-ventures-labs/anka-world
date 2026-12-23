@@ -55,6 +55,9 @@ with tempfile.TemporaryDirectory() as work:
     assert set(lock["wall"]["files"]) == {"wall_diff.jpg", "wall_nor_gl.jpg", "wall_arm.jpg"}
     assert (folder / "chair/textures/c_t.jpg").is_file() and (folder / "sky/sky.hdr").is_file()
 
+    told = (folder / "wall/wall_nor_gl.jpg.import").read_text()
+    assert "mipmaps/generate=true" in told and "normal_map=1" in told and "normal_map=0" in (folder / "wall/wall_diff.jpg.import").read_text()
+
     (folder / "wall/wall_arm.jpg").unlink()
     (folder / "chair/c.bin").write_bytes(b"spoilt")
     said = io.StringIO()

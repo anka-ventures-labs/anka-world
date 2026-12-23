@@ -1,6 +1,7 @@
 .godot/
 *.uid
 __pycache__/
+node_modules/
 .DS_Store
 # Photographs that carry measurements but may not be passed on, and everything rebuilt from sources.
 /private/

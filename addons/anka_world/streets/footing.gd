@@ -1,0 +1,252 @@
+extends "../walking/ground.gd"
+## The ground of a town for walker.gd: how high it is, and the walls of houses. Rooms go into `floors`
+## and `gaps` lets somebody through a wall into them. The same walls stop a car.
+
+enum {NOTHING, FLUSH, RAISED, HOUSE, WET}
+const Contact := preload("../vehicles/contact.gd")
+const BLOCK := 8.0
+
+## Openings in outer walls: { at: Vector3, width }.
+var gaps: Array = []
+var kerb := 0.0
+var cell := 0.1
+var size := 64.0
+var slope := {}
+var _heights := PackedFloat32Array()
+var _rows := {}
+var _levels := PackedByteArray()
+var _open := {}
+var _walls := PackedFloat32Array()
+var _near := {}
+var _folder := ""
+# The middle of every lane, in metres.
+var _streets := {}
+
+
+func open(plan: Dictionary, folder: String) -> void:
+	_folder = folder
+	kerb = plan.kerb
+	cell = plan.cell
+	size = plan.section
+	if plan.slope:
+		slope = plan.slope
+		_heights = PackedFloat32Array(slope.y)
+	for row in plan.sections: _rows[Vector2i(roundi(row.at[0] / size), roundi(row.at[1] / size))] = row
+	_levels = FileAccess.get_file_as_bytes(folder.path_join("levels.bin"))
+	_walls = FileAccess.get_file_as_bytes(folder.path_join("walls.bin")).to_float32_array()
+	for i in _walls.size() / 5:
+		var a := wall(i)
+		for x in range(floori(minf(a[0].x, a[1].x) / BLOCK), floori(maxf(a[0].x, a[1].x) / BLOCK) + 1):
+			for z in range(floori(minf(a[0].y, a[1].y) / BLOCK), floori(maxf(a[0].y, a[1].y) / BLOCK) + 1):
+				var key := Vector2i(x, z)
+				if not _near.has(key): _near[key] = PackedInt32Array()
+				_near[key].append(i)
+
+
+func wall(i: int) -> Array:
+	return [Vector2(_walls[i * 5], _walls[i * 5 + 1]), Vector2(_walls[i * 5 + 2], _walls[i * 5 + 3])]
+
+
+## What lies there: one of the words above.
+func kind(x: float, z: float) -> int:
+	var key := Vector2i(floori(x / size), floori(z / size))
+	if not _rows.has(key): return NOTHING
+	var n := roundi(size / cell)
+	if not _open.has(key):
+		var part: Array = _rows[key].levels
+		_open[key] = _levels.slice(int(part[0]), int(part[0] + part[1])).decompress(n * n, FileAccess.COMPRESSION_DEFLATE)
+		# A town unpacked in full is large. The last few are enough.
+		if _open.size() > 16: _open.erase(_open.keys()[0])
+	return _open[key][clampi(int((z - key.y * size) / cell), 0, n - 1) * n + clampi(int((x - key.x * size) / cell), 0, n - 1)]
+
+
+## The ground without its kerbs, also where no one may stand.
+func base(x: float, z: float) -> float:
+	if slope.is_empty(): return 0.0
+	var w := int(slope.columns)
+	var u: float = (x - slope.x) / slope.cell
+	var v: float = (z - slope.z) / slope.cell
+	var i := clampi(floori(u), 0, w - 2)
+	var j := clampi(floori(v), 0, int(slope.rows) - 2)
+	u = clampf(u - i, 0, 1)
+	v = clampf(v - j, 0, 1)
+	var a := _heights[j * w + i]
+	var b := _heights[j * w + i + 1]
+	var c := _heights[j * w + w + i]
+	var d := _heights[j * w + w + i + 1]
+	return a + (b - a) * u + (c - a) * v if u + v <= 1.0 else d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
+
+
+func floor_height_at(p: Vector3) -> float:
+	var y := height(floors, p)
+	if not is_nan(y): return y
+	match kind(p.x, p.z):
+		FLUSH: return base(p.x, p.z)
+		RAISED: return base(p.x, p.z) + kerb
+	return NAN
+
+
+func level(from: Vector3, to: Vector3, step: float) -> bool:
+	var last := floor_height_at(from)
+	var count := maxi(1, ceili(Vector2(to.x - from.x, to.z - from.z).length() / (cell * 0.5)))
+	for i in range(1, count + 1):
+		var y := floor_height_at(from.lerp(to, float(i) / count))
+		# Someone who stands where nobody can may step out of it.
+		if is_nan(y): return false
+		if not is_nan(last) and absf(y - last) > step + HAIR: return false
+		last = y
+	return true
+
+
+## The nearest place to stand from which one can walk to a public street: not in a house, in water or in a closed yard. INF if there is
+## none.
+func standing(near: Vector3, radius := 0.184, step := 0.2) -> Vector3:
+	var known := {}
+	if _streets.is_empty(): _find_streets()
+	var tried := 0
+	for ring in 800:
+		var count := maxi(1, ring * 6)
+		for i in count:
+			var p := near + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / count)
+			if known.has(Vector2i(roundi(p.x), roundi(p.z))) or is_nan(floor_height_at(p)) or hit(p, p, radius) >= 0: continue
+			tried += 1
+			if _gets_out(p, radius, step, known): return Vector3(p.x, floor_height_at(p), p.z)
+			if tried > 400: return Vector3.INF
+	return Vector3.INF
+
+
+# Whether somebody gets from there to the nearest public street, in paces of a metre. `known` collects where one does not.
+func _gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> bool:
+	if _streets.is_empty(): return true
+	var here := Vector2(from.x, from.z)
+	var street := Vector2(INF, INF)
+	for p: Vector2i in _streets:
+		if here.distance_squared_to(p) < here.distance_squared_to(street): street = p
+	# Those nearest to it first, so that a way out is found long before a whole square has been paced off.
+	var ways := {0: [from]}
+	var been := {Vector2i(roundi(from.x), roundi(from.z)): true}
+	while not ways.is_empty():
+		var least: int = ways.keys().min()
+		var at: Vector3 = ways[least].pop_back()
+		if ways[least].is_empty(): ways.erase(least)
+		for i in 8:
+			var to := at + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8)
+			var key := Vector2i(roundi(to.x), roundi(to.z))
+			if been.has(key) or not opens(at, to, radius, step): continue
+			if _streets.has(key): return true
+			var left := street.distance_to(Vector2(to.x, to.z))
+			been[key] = true
+			if not ways.has(int(left)): ways[int(left)] = []
+			ways[int(left)].append(to)
+	known.merge(been)
+	return false
+
+
+# Points along the lanes, without the drives and yards that belong to a house.
+func _find_streets() -> void:
+	var net = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("network.json")))
+	if not net is Dictionary: return
+	var drives := {}
+	for row in net.lanes:
+		if row.has("junction"): continue
+		var of: Dictionary = drives if row.kind in ["service", "track"] else _streets
+		var last := Vector2.INF
+		for i in range(0, row.points.size(), 3):
+			var p := Vector2(row.points[i], row.points[i + 2])
+			var paces := ceili(p.distance_to(last)) if last != Vector2.INF else 1
+			for k in paces: of[Vector2i((p.lerp(last, k / float(paces)) if k else p).round())] = true
+			last = p
+	if _streets.is_empty(): _streets = drives
+
+
+## The first wall in the way of a body, or -1.
+func hit(from: Vector3, to: Vector3, radius: float) -> int:
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	var best := -1
+	var least := radius
+	var seen := {}
+	for x in range(floori((minf(a.x, b.x) - radius) / BLOCK), floori((maxf(a.x, b.x) + radius) / BLOCK) + 1):
+		for z in range(floori((minf(a.y, b.y) - radius) / BLOCK), floori((maxf(a.y, b.y) + radius) / BLOCK) + 1):
+			for i in _near.get(Vector2i(x, z), PackedInt32Array()):
+				if seen.has(i): continue
+				seen[i] = true
+				var w := wall(i)
+				var pair := Geometry2D.get_closest_points_between_segments(a, b, w[0], w[1])
+				var d := pair[0].distance_to(pair[1])
+				if d >= least: continue
+				# On the way out of it.
+				var now := Geometry2D.get_closest_point_to_segment(a, w[0], w[1]).distance_to(a)
+				if d >= now - HAIR and Geometry2D.get_closest_point_to_segment(b, w[0], w[1]).distance_to(b) >= now - HAIR and d > 0.0: continue
+				if gaps.any(func(g): return Vector2(g.at.x, g.at.z).distance_to(pair[1]) < g.width * 0.5 - radius): continue
+				least = d
+				best = i
+	return best
+
+
+func opens(from: Vector3, to: Vector3, radius: float, step: float, without := []) -> bool:
+	return hit(from, to, radius) < 0 and super(from, to, radius, step, without)
+
+
+## Where a step ends that goes along the wall in its way.
+func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
+	var i := hit(from, from + change, radius)
+	if i < 0: return from
+	var w := wall(i)
+	var along: Vector2 = (w[1] - w[0]).normalized()
+	var way := along * along.dot(Vector2(change.x, change.z))
+	var to := from + Vector3(way.x, 0, way.y)
+	return to if opens(from, to, radius, step) else from
+
+
+## Whether a body, half as wide and long as `half`, stands clear of houses, water, the edge of the map and `blocks`.
+func body_clear(pose: Transform3D, half: Vector2) -> bool:
+	var back := pose.affine_inverse()
+	for x in [-1, 0, 1]:
+		for z in [-1, 0, 1]:
+			var p := pose * Vector3(x * half.x, 0, z * half.y)
+			if kind(p.x, p.z) in [NOTHING, HOUSE, WET]: return false
+	var reach := half.length()
+	var seen := {}
+	for i in range(floori((pose.origin.x - reach) / BLOCK), floori((pose.origin.x + reach) / BLOCK) + 1):
+		for j in range(floori((pose.origin.z - reach) / BLOCK), floori((pose.origin.z + reach) / BLOCK) + 1):
+			for n in _near.get(Vector2i(i, j), PackedInt32Array()):
+				if seen.has(n): continue
+				seen[n] = true
+				var w := wall(n)
+				var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
+				var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
+				if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
+	for b in blocks.values():
+		var size_: Vector3 = b.size
+		if Vector2(b.at.x - pose.origin.x, b.at.z - pose.origin.z).length() > reach + Vector2(size_.x, size_.z).length() * 0.5: continue
+		if Contact.overlap(pose, Transform3D(Basis(Vector3.UP, b.get("rotation", 0.0)), b.at), half, Vector2(size_.x, size_.z) * 0.5).depth > 0.0: return false
+	return true
+
+
+# Whether a line meets a box around the origin.
+static func _crosses(a: Vector2, b: Vector2, half: Vector2) -> bool:
+	var low := 0.0
+	var high := 1.0
+	for k in 2:
+		var d := b[k] - a[k]
+		if absf(d) < 1e-9:
+			if absf(a[k]) > half[k]: return false
+			continue
+		var t0 := (-half[k] - a[k]) / d
+		var t1 := (half[k] - a[k]) / d
+		low = maxf(low, minf(t0, t1))
+		high = minf(high, maxf(t0, t1))
+	return low <= high
+
+
+## The same pose on the ground, tilted as its four wheels stand.
+func ride(pose: Transform3D, axles: float, width: float) -> Transform3D:
+	var y := PackedFloat32Array()
+	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
+		var p := pose * (corner * Vector3(width, 0, axles) * 0.5)
+		var h := floor_height_at(p)
+		y.append(base(p.x, p.z) if is_nan(h) else h)
+	var ahead := -pose.basis.z * axles + Vector3.UP * (y[0] + y[1] - y[2] - y[3]) * 0.5
+	var right := pose.basis.x * width + Vector3.UP * (y[1] + y[3] - y[0] - y[2]) * 0.5
+	return Transform3D(Basis.looking_at(ahead, right.cross(ahead)), Vector3(pose.origin.x, (y[0] + y[1] + y[2] + y[3]) * 0.25, pose.origin.z))

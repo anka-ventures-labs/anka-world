@@ -50,6 +50,20 @@ def wanted(kind, files, name, size):
     return {f"{name}.gltf": main, **main.get("include", {})}
 
 
+# Without smaller copies a surface glitters from ten metres on. Godot makes them only when it is told to.
+IMPORT = """[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[params]
+
+compress/mode=2
+compress/normal_map={}
+mipmaps/generate=true
+"""
+
+
 def save(folder, name, data):
     parts = PurePosixPath(name).parts
     if PurePosixPath(name).is_absolute() or ".." in parts or "\\" in name:
@@ -57,6 +71,9 @@ def save(folder, name, data):
     path = folder.joinpath(*parts)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
+    told = path.with_name(path.name + ".import")
+    if path.suffix in (".jpg", ".png") and not told.exists():
+        told.write_text(IMPORT.format(int("nor_gl" in path.name)))
 
 
 def get(folder, ids, size):

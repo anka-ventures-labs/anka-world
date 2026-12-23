@@ -11,6 +11,7 @@ $GODOT --path game        # W A S D to walk, mouse to look, Escape lets the mous
 | `game/` | The Godot project. `data/place.json` holds the facts of the place, `data/views.json` the fixed views |
 | `game/addons/anka_world/`, `atum/` | The engine, its tools and its rules, pinned by `atum.lock.json` |
 | `tests/` | Tests and `checks.json`, the list of them |
+| `sources/` | What the place was built from: the map with its rules and corrections, heights, measurements |
 | `CREDITS.md` | Every source with its licence |
 | `STATE.md` | Where the work stands |
 

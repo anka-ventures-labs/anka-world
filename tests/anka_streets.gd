@@ -1,0 +1,309 @@
+extends SceneTree
+# The two invented towns of tests/streets.py as a player meets them: godot --script tests/anka_streets.gd -- WORK
+
+const Town := preload("res://addons/anka_world/streets/town.gd")
+const Network := preload("res://addons/anka_world/streets/network.gd")
+const Traffic := preload("res://addons/anka_world/streets/traffic.gd")
+const Walker := preload("res://addons/anka_world/walking/walker.gd")
+const Contact := preload("res://addons/anka_world/vehicles/contact.gd")
+const BIKE := {"length": 1.9, "width": 0.7, "axles": 1.3, "pull": 2.5, "gap": 0.8, "headway": 0.9}
+
+var failed := 0
+
+
+func check(good: bool, what: String) -> void:
+	if good: return
+	failed += 1
+	print("FAIL ", what)
+
+
+func _initialize() -> void:
+	var work := OS.get_cmdline_user_args()[0]
+	run.call_deferred(work)
+
+
+func run(work: String) -> void:
+	for name in ["town_right", "town_left"]:
+		var town := Town.new()
+		root.add_child(town)
+		check(town.open(work.path_join(name)), name + " opens")
+		check(town.credit() == "Nobody, it is invented", "whoever drew the map is named")
+		await loading(town)
+		ground(town)
+		if name == "town_right": walking(town)
+		for load in [[12, []], [26, [BIKE.merged({"share": 2.0})]]]: driving(town, name, load[0], load[1])
+		manners(town)
+		crowded(town, name)
+		town.queue_free()
+		await process_frame
+	enclosed(work)
+	forked()
+	if failed == 0: print("ANKA STREETS OK")
+	quit(mini(failed, 1))
+
+
+# A yard in which one can walk 90 metres is still a yard.
+func enclosed(work: String) -> void:
+	var town := Town.new()
+	town.open(work.path_join("town_yard"))
+	var middle := Vector3(52, 0, -52)
+	check(town.footing.kind(middle.x, middle.z) in [1, 2], "the middle of the yard is open ground")
+	var spot := town.footing.standing(middle)
+	check(spot.is_finite() and (spot.x < 10 or spot.x > 95 or spot.z > -20 or spot.z < -82), "and nobody starts in it: %s" % spot)
+	town.free()
+
+
+func loading(town: Town) -> void:
+	town.reach = 70.0
+	var at := Vector3(80, 0, 0)
+	for i in 600:
+		town.follow(at)
+		if town.complete(at): break
+		await process_frame
+	check(town.complete(at) and not town.shown.is_empty(), "what is near arrives by itself")
+	var few := town.shown.size()
+	check(few < town.plan.sections.size(), "and nothing else")
+	at.x = -500
+	town.follow(at)
+	check(town.shown.is_empty(), "what is far goes")
+	town.reach = 1000.0
+	town.fill(Vector3.ZERO)
+	check(town.shown.size() == town.plan.sections.size(), "all of it at once")
+	town.materials.road = StandardMaterial3D.new()
+	town.close()
+	town.open(town.folder)
+	town.fill(Vector3.ZERO)
+	var mine := 0
+	for node in town.shown.values():
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			for i in mesh.mesh.get_surface_count(): mine += int(mesh.get_active_material(i) == town.materials.road)
+	check(mine > 3, "a place brings its own asphalt")
+
+
+# Feet stand on what is drawn.
+func ground(town: Town) -> void:
+	var faces := PackedVector3Array()
+	for node in town.shown.values():
+		for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			for i in mesh.mesh.get_surface_count():
+				if mesh.mesh.surface_get_material(i).resource_name in ["wall", "roof", "water"]: continue
+				var a := mesh.mesh.surface_get_arrays(i)
+				for k in a[Mesh.ARRAY_INDEX]: faces.append(a[Mesh.ARRAY_VERTEX][k])
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
+	var tried := 0
+	var off := 0
+	for n in 400:
+		var p := Vector3(random.randf_range(-100, 100), 0, random.randf_range(-85, 85))
+		var y := town.footing.floor_height_at(p)
+		if is_nan(y): continue
+		tried += 1
+		var top := -INF
+		for i in range(0, faces.size(), 3):
+			if minf(faces[i].x, minf(faces[i + 1].x, faces[i + 2].x)) > p.x or maxf(faces[i].x, maxf(faces[i + 1].x, faces[i + 2].x)) < p.x: continue
+			var hit = Geometry3D.ray_intersects_triangle(Vector3(p.x, 100, p.z), Vector3.DOWN, faces[i], faces[i + 1], faces[i + 2])
+			if hit == null: hit = Geometry3D.ray_intersects_triangle(Vector3(p.x, -100, p.z), Vector3.UP, faces[i], faces[i + 1], faces[i + 2])
+			if hit != null: top = maxf(top, hit.y)
+		if absf(top - y) > 0.012: off += 1
+	# One in a hundred may lie on the very edge of a kerb.
+	check(tried > 250 and off <= 4, "feet and picture agree, %d of %d do not" % [off, tried])
+
+
+func walking(town: Town) -> void:
+	var walker := Walker.new()
+	walker.setup(town.footing)
+	walker.place(Vector3(-70, 0, 0))
+	check(walker.body.y == 0.0, "on the road")
+	for i in 60 * 6: walker.step(1 / 60.0, Vector2(0, 1), PI, 1.3)
+	check(absf(walker.body.y - 0.13) < 1e-4 and walker.body.z > 7.0, "up the kerb")
+	for i in 60 * 6: walker.step(1 / 60.0, Vector2(0, 1), PI, 1.3)
+	check(absf(walker.body.z - (10 - walker.radius)) < 0.05, "a house stops a body at %.2f" % walker.body.z)
+	var x := walker.body.x
+	for i in 60 * 3: walker.step(1 / 60.0, Vector2(0, 1), PI - 0.7, 1.3)
+	check(absf(walker.body.x - x) > 1.5 and walker.body.z < 10, "and lets it slide along")
+	# A door in the wall, and a room behind it.
+	town.footing.gaps = [{"at": Vector3(-75, 0, 10), "width": 1.0}]
+	town.footing.floors = [{"min_x": -78.0, "max_x": -72.0, "min_z": 9.8, "max_z": 14.0, "y": 0.2}]
+	walker.place(Vector3(-75, 0, 8))
+	for i in 60 * 4: walker.step(1 / 60.0, Vector2(0, 1), PI, 1.3)
+	check(walker.body.z > 12 and absf(walker.body.y - 0.2) < 1e-4, "through a door into a room")
+	walker.place(Vector3(-74.2, 0, 8))
+	for i in 60 * 4: walker.step(1 / 60.0, Vector2(0, 1), PI, 1.3)
+	check(walker.body.z < 10, "not through the wall beside it")
+	town.footing.gaps = []
+	town.footing.floors = []
+	walker.place(Vector3(-60, 0, -36))
+	for i in 60 * 6: walker.step(1 / 60.0, Vector2(0, 1), 0, 1.3)
+	check(walker.body.z > -40.2, "nobody walks into a pond")
+	check(is_nan(town.footing.floor_height_at(Vector3(900, 0, 0))), "nor off the map")
+	# Who starts in a house, in its closed yard or in the pond begins in the street all the same.
+	for at in [Vector3(-75, 0, 16), Vector3(30, 0, -40), Vector3(-60, 0, -50)]:
+		var spot := town.footing.standing(at)
+		walker.place(spot)
+		check(spot.is_finite() and not is_nan(town.footing.floor_height_at(spot)) and town.footing.hit(spot, spot, walker.radius) < 0, "a place to stand near %s" % at)
+		var most := 0.0
+		for i in 8:
+			walker.place(spot)
+			for k in 60 * 4: walker.step(1 / 60.0, Vector2(0, 1), i * TAU / 8, 1.3)
+			most = maxf(most, walker.body.distance_to(spot))
+		check(most > 3.0 and town.footing.kind(spot.x, spot.z) in [1, 2] and spot.distance_to(at) < 60.0, "with a way out, %.1f m" % most)
+
+
+func driving(town: Town, name: String, count: int, more: Array) -> void:
+	var net := town.network()
+	var said := "%s, %d vehicles: " % [name, count]
+	var traffic := Traffic.new()
+	traffic.setup(net, 11)
+	check(traffic.fill(count, [{}] + more) >= count - 3, said + "room for them")
+	var went := {}
+	var was := {}
+	# Out at one edge and in at another is no leap.
+	traffic.turned_up.connect(func(v): was.erase(v.id))
+	var touching := 0
+	var leaps := 0
+	var red := 0
+	var lane := {}
+	for f in 60 * 150:
+		traffic.step(1 / 60.0)
+		for v in traffic.vehicles:
+			if lane.get(v.id, v.lane) != v.lane and net.is_turn(v.lane) and not traffic.green(v.lane) and v.v > 0.0 and v.s < 0.5:
+				# Whoever was let in on green may still be crossing the line.
+				red += int(not traffic.green_before(v.lane, Traffic.AMBER))
+			lane[v.id] = v.lane
+		if f % 6: continue
+		var poses := traffic.vehicles.map(func(v): return traffic.pose(v))
+		for i in poses.size():
+			var v: Dictionary = traffic.vehicles[i]
+			if v.away: continue
+			if was.has(i):
+				var d: float = poses[i].origin.distance_to(was[i])
+				if d < 4.0: went[i] = went.get(i, 0.0) + d
+				elif d < 40.0: leaps += 1
+			was[i] = poses[i].origin
+			for j in range(i + 1, poses.size()):
+				var o: Dictionary = traffic.vehicles[j]
+				if o.away or poses[i].origin.distance_to(poses[j].origin) > 6.0: continue
+				var deep: float = Contact.overlap(poses[i], poses[j], Vector2(v.kind.width, v.kind.length) * 0.5, Vector2(o.kind.width, o.kind.length) * 0.5).depth
+				# Two riders may brush elbows.
+				if deep > (0.05 if v.kind.width + o.kind.width > 1.5 else 0.25): touching += 1
+	check(touching == 0, said + "touched %d times" % touching)
+	check(leaps == 0, said + "%d leaps" % leaps)
+	check(red == 0, said + "%d went at red" % red)
+	check(went.size() == traffic.vehicles.size() and went.values().min() > (100.0 if more.is_empty() else 50.0), said + "all of them get on, the least %.0f m" % went.values().min())
+
+
+# Far more than fit. Somebody always gets on.
+func crowded(town: Town, name: String) -> void:
+	var net := town.network()
+	var last := []
+	for go in 2:
+		var traffic := Traffic.new()
+		# The same number gives the same traffic, also where some drove before.
+		if go == 1:
+			traffic.setup(net, 5)
+			traffic.fill(9, [{}])
+			for i in 77: traffic.step(0.05)
+		traffic.setup(net, 11)
+		traffic.unseen = func(p): return p.length() > 80.0
+		traffic.fill(45, [{}])
+		var jam := 0.0
+		var worst := 0.0
+		for i in 20 * (600 if go == 0 else 20):
+			traffic.step(0.05)
+			jam = jam + 0.05 if traffic.vehicles.all(func(v): return v.away or v.v < 0.1) else 0.0
+			worst = maxf(worst, jam)
+			if i == 399: last.append(traffic.vehicles.map(func(v): return [v.lane, v.s, v.v]))
+		check(worst < 45.0, name + ": %d cars all stand for %.0f s" % [traffic.vehicles.size(), worst])
+	check(last[0] == last[1], name + ": the same traffic again")
+
+
+# Behind a junction the road forks at once. One way is 3 m long and shut, so whoever waits there still stands in front of the fork.
+func forked() -> void:
+	var lanes := []
+	var lane := func(from: Vector2, to: Vector2, next: Array, more := {}): lanes.append({"id": lanes.size(), "width": 3.0, "speed": 8.0, "road": lanes.size(), "name": "", "kind": "residential", "rank": 3, "who": ["car"],
+		"next": next, "clear": 9.0, "swept": 9.0, "enter": false, "leave": next.is_empty(), "points": [from.x, 0, from.y, to.x, 0, to.y]}.merged(more, true))
+	lane.call(Vector2(-60, 0), Vector2(-8, 0), [1])
+	lane.call(Vector2(-8, 0), Vector2(0, 0), [2], {"junction": 0, "turn": "straight", "from": 0, "phase": -1, "cross": [8]})
+	lane.call(Vector2(0, 0), Vector2(13, 0), [3, 5])
+	lane.call(Vector2(13, 0), Vector2(14, 0.3), [4], {"junction": 1, "turn": "right", "from": 2, "phase": -1, "cross": []})
+	lane.call(Vector2(14, 0.3), Vector2(17, 1.2), [9])
+	lane.call(Vector2(13, 0), Vector2(14, -0.3), [6], {"junction": 1, "turn": "left", "from": 2, "phase": -1, "cross": []})
+	lane.call(Vector2(14, -0.3), Vector2(90, -30), [])
+	lane.call(Vector2(-4, 40), Vector2(-4, 4), [8])
+	lane.call(Vector2(-4, 4), Vector2(-4, -4), [11], {"junction": 0, "turn": "straight", "from": 7, "phase": -1, "cross": [1]})
+	lane.call(Vector2(17, 1.2), Vector2(25, 3), [10], {"junction": 2, "turn": "straight", "from": 4, "phase": 9, "cross": []})
+	lane.call(Vector2(25, 3), Vector2(60, 10), [])
+	lane.call(Vector2(-4, -4), Vector2(-4, -60), [])
+	var net := Network.new()
+	net.setup({"side": "right", "lanes": lanes})
+	var traffic := Traffic.new()
+	traffic.setup(net, 1)
+	traffic.unseen = func(_at): return false
+	traffic.add({}, 0, 48.0, PackedInt32Array([0, 1, 2, 3, 4, 9, 10]))
+	for i in 60 * 10: traffic.step(1 / 60.0)
+	for s in [45.0, 35.0, 25.0]: traffic.add({}, 0, s, PackedInt32Array([0, 1, 2, 5, 6]))
+	for i in 60 * 20: traffic.step(1 / 60.0)
+	check(traffic.vehicles.filter(func(v): return v.lane == 0).size() == 2, "one more has room in front of the fork, and two wait before the junction")
+	var across := traffic.add({}, 7, 10.0, PackedInt32Array([7, 8, 11]))
+	for i in 60 * 20: traffic.step(1 / 60.0)
+	check(across.lane == 11 or across.away, "nobody stands on the crossing, so the others get across")
+
+
+func manners(town: Town) -> void:
+	var net := town.network()
+	var long := range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Long Road" and net.length(id) > 60.0)[0] as int
+	var traffic := Traffic.new()
+	traffic.setup(net, 2)
+	for id in traffic.net.lanes.size():
+		if not traffic.fits(id, Traffic.kind({})): check(traffic.add({}, id, 1.0).is_empty(), "no car where none fits")
+	# Somebody who waits in the middle of the town stays there while anybody can see it.
+	var before := traffic.unseen
+	traffic.unseen = func(_at): return false
+	var waits := traffic.add({}, long, 6.0)
+	for i in 10 * 120: traffic.step(0.1, [{"at": traffic.net.point(long, 20.0), "radius": 0.4}])
+	check(not waits.away and waits.s < 20.0, "it waits, and does not vanish")
+	traffic.remove(waits)
+	traffic.unseen = before
+	var car := traffic.add({}, long, 5.0)
+	check(traffic.add({}, long, 6.0).is_empty(), "no car on top of another")
+	var person := {"at": net.point(long, 50.0), "radius": 0.4}
+	var least := INF
+	for i in 60 * 20:
+		traffic.step(1 / 60.0, [person])
+		least = minf(least, traffic.pose(car).origin.distance_to(person.at))
+	check(car.v < 0.05 and least > car.kind.length * 0.5 + 0.4 and least < 8.0, "a car waits for somebody in the road, %.1f m" % least)
+	check(car.brake, "with its lights on")
+	for i in 60 * 10: traffic.step(1 / 60.0)
+	check(traffic.pose(car).origin.distance_to(person.at) > 15.0, "and goes on")
+	# A bicycle finds its way past a parked van. A car does not.
+	traffic.setup(net, 2)
+	var van := traffic.add({"width": 1.9, "length": 5.0}, long, 40.0)
+	van.stop = 40.0
+	van.v = 0.0
+	van.side = 1.1
+	var rider := traffic.add(BIKE, long, 5.0)
+	for i in 60 * 14: traffic.step(1 / 60.0)
+	check(rider.lane != long or rider.s > 45.0, "a rider passes a van at the side, %.1f" % rider.s)
+	# A way to a place, and the end of it.
+	var alley := range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Cross Street" and not net.is_turn(id))
+	var way := net.route(long, alley[-1])
+	check(way.size() > 2 and way[0] == long and way[-1] == alley[-1], "there is a way")
+	check(net.route(long, range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Alley")[0], 1.85).is_empty() , "but none for a car through the alley")
+	# Two streets as wide as before, but only 3.4 m of road: no place for two cars to meet, and enough for riders.
+	var thin := Network.new()
+	thin.open(town.folder)
+	for row in thin.lanes: if row.name == "Long Road": row.width = 1.7
+	var few := Traffic.new()
+	few.setup(thin, 1)
+	check(not few.fits(long, few.kind({})) and few.fits(long, few.kind(BIKE)), "a car stays out where two cannot pass")
+	for row in thin.lanes: if row.name == "Long Road": row.who = ["car"]
+	few.setup(thin, 1)
+	check(not few.fits(long, few.kind(BIKE)), "and a rider where riding is forbidden")
+	traffic.setup(net, 2)
+	var guest := traffic.add({}, long, 5.0, way)
+
+	for i in 60 * 90: traffic.step(1 / 60.0)
+	check(guest.lane == alley[-1] and guest.v < 0.05, "it arrives and stands")
+	var here := net.point(long, 20.0)
+	var found := net.nearest(here + net.way(long, 20.0).cross(Vector3.UP) * 0.5, net.way(long, 20.0))
+	check(found.lane == long and absf(found.s - 20.0) < 0.1 and absf(found.off - 0.5) < 0.05, "which lane somebody is in")
