@@ -99,6 +99,9 @@ if python3 -c 'import numpy, PIL' 2>/dev/null; then
 else
   echo 'SKIP character maps: numpy and Pillow are not installed'
 fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script res://tests/anka_handling.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA HANDLING OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 if python3 -c 'import numpy' 2>/dev/null; then
   python3 tests/solids.py "$work"
   "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/solids.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }

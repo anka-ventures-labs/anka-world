@@ -38,6 +38,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Vehicles and weather | Chassis response and shelter volumes | Measured vehicle data, road surface and roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
 | Cabins, cameras and keys | Light through measured glass, a follow boom for rooms, prompts and key lists | Glass corners, wall tests, words and actions |
+| Handling | Doors, sliding panels, curtains, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |
 | Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 
