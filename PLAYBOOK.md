@@ -40,7 +40,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Cabins, cameras and keys | Light through measured glass, a follow boom for rooms, prompts and key lists | Glass corners, wall tests, words and actions |
 | Handling | Doors, sliding panels, curtains, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |
 | Baked room light | Sky, lamps and all bounces in two pictures per page, for browsers and phones, and the shader that reads them | Surfaces with their colours, lamp places, the sky, and which things move |
-| Weapons | Bullets with drag, drop, wind and travel time, zeroed sights, actions and recoil from momentum | A data sheet per weapon with sources, what a hit does, sounds, models and the stance |
+| Weapons | Bullets with drag, drop, wind and travel time, zeroed sights, actions and recoil from momentum, moving parts, and a tool that repaints open gun models | A data sheet per weapon with sources, what a hit does, sounds, models and the stance |
 | Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 

@@ -1,11 +1,12 @@
 extends SceneTree
-# Bullets, actions and recoil in two unlike cases: a long rifle in cool sea-level air, and a
+# Bullets, actions, recoil and moving parts in two unlike cases: a long rifle in cool sea-level air, and a
 # small pistol round in hot thin air in a place that is turned and raised. Headless.
 # Trajectories are held to py-ballisticcalc 3.1.1, run apart from this code, and to a published
 # supersonic range.
 const Flight := preload("res://addons/anka_world/weapons/flight.gd")
 const Action := preload("res://addons/anka_world/weapons/action.gd")
 const Recoil := preload("res://addons/anka_world/weapons/recoil.gd")
+const Moves := preload("res://addons/anka_world/weapons/moves.gd")
 const SMALL := {"mass": 0.00804, "speed": 360.0, "bc": 0.150, "drag": "G1", "powder": 0.0004, "gas": 1.5}
 var failed := false
 var sheet: Dictionary
@@ -38,6 +39,7 @@ func run() -> void:
 	bolt()
 	self_loading()
 	recoil()
+	moves()
 	if not failed: print("ANKA WEAPONS OK")
 	quit(int(failed))
 
@@ -297,3 +299,42 @@ func recoil() -> void:
 	small.kick(SMALL, 0.9, 0.2, -0.5)
 	small.tick(0.02)
 	check(small.turn < 0.0 and small.rise > 0.05, "a light pistol flips and leans")
+
+
+func moves() -> void:
+	var model := Node3D.new()
+	for part in [["Bolt", Vector3(0, 0, -0.09)], ["Magazine", Vector3(0, -0.055, -0.1)], ["Trigger", Vector3(0, -0.055, 0)]]:
+		var node := Node3D.new()
+		node.name = part[0]
+		node.position = part[1]
+		model.add_child(node)
+	var rig := Moves.new(model, {"lift": 60.0, "draw": 0.1, "drop": 0.2, "pull": 12.0})
+	var bolt: Node3D = model.get_node("Bolt")
+	var gun := Action.new(sheet)
+	gun.trigger()
+	gun.work()
+	rig.pose(gun.doing, gun.phase())
+	check(model.get_node("Trigger").rotation.x < -0.2 and rig.shift("Bolt") == Vector3.ZERO, "the trigger is back before the bolt moves")
+	var far := [0.0]
+	gun.ejected.connect(func(_live): far[0] = -1.0)
+	var top := 0.0
+	var last := 0.0
+	while gun.doing == "bolt":
+		gun.tick(sheet.feed.bolt_time / 200.0)
+		rig.pose(gun.doing, gun.phase())
+		if far[0] < 0.0: far[0] = rig.shift("Bolt").z # the case leaves with the bolt fully back
+		if rig.shift("Bolt").z > 0.001: check(bolt.rotation.z > deg_to_rad(59.0), "the bolt slides only when lifted")
+		check(absf(rig.shift("Bolt").z - last) < 0.006, "the bolt never jumps")
+		last = rig.shift("Bolt").z
+		top = maxf(top, last)
+	near(far[0], 0.1, 0.02, "drawn when the case leaves")
+	near(top, 0.1, 0.01, "drawn all the way")
+	check(bolt.transform.is_equal_approx(Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.09))), "the bolt closes")
+	rig.pose("reload", 0.5)
+	near(rig.shift("Magazine").y, -0.2, 1e-3, "the magazine is out")
+	rig.pose("", 0.0)
+	check(rig.shift("Magazine") == Vector3.ZERO and rig.shift("Sling") == Vector3.ZERO, "and back in")
+	model.free()
+	var bare := Node3D.new()
+	Moves.new(bare, {}).pose("bolt", 0.5)
+	bare.free()

@@ -114,6 +114,8 @@ for rooms built elsewhere. The host keeps its own prompts and keys.
 
 [Bullets, actions and recoil](addons/anka_world/weapons/README.md) from
 published dimensions and measured drag. The host decides what a hit does.
+[Gun models](tools/weapons/README.md) are dressed from openly licensed ones:
+parts named, brands off, surfaces repainted.
 
 ## Room light
 

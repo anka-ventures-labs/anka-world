@@ -8,6 +8,7 @@ models, sounds, keys or damage. The game says what a hit does. No weapon is name
 | `flight.gd` | Bullets in the air, traced along the way they really take. Also zeroes a sight, spreads a group and says when the crack is heard |
 | `action.gd` | Chamber, magazine, bolt or self-loading, reload |
 | `recoil.gd` | How far the gun comes back and the muzzle rises, from momentum |
+| `moves.gd` | Bolt, magazine and trigger of a model, moved to match the action |
 | `sheets/bolt_300wm.json` | A suppressed bolt-action sniper rifle in .300 Winchester Magnum, with the source of every number |
 
 ```gdscript
@@ -32,6 +33,16 @@ func _on_trigger():
 	var bore := (-eye.z).rotated(eye.x, elevation)
 	flight.fire(camera.global_position - eye.y * sheet.body.sight, Flight.scatter(bore, sheet.body.group, rng), sheet.load, mask)
 ```
+
+A model with nodes named `Bolt`, `Magazine` and `Trigger` follows the action:
+
+```gdscript
+var moves := Moves.new(model, {"lift": 50.0, "draw": 0.1, "drop": 0.2, "pull": 12.0})   # degrees and metres
+moves.pose(gun.doing, gun.phase())                    # every frame
+left_hand.position = rest + moves.shift("Magazine")   # a hand that goes with it
+```
+
+`tools/weapons/` in the source repository makes such a model from an openly licensed one.
 
 Metres, seconds, kilograms and radians, +Y up. `bc` is the ballistic coefficient as printed on the box, in lb/in2.
 
