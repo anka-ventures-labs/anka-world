@@ -1,0 +1,31 @@
+{
+	"title": "Submachine gun, 9 x 19 mm, single and automatic",
+	"load": {"mass": 0.00804, "speed": 400.0, "bc": 0.145, "drag": "G1", "powder": 0.0004, "gas": 1.75},
+	"feed": {"rounds": 30, "bolt_time": 0.075, "reload_time": 2.3, "throw": 0.4, "self_loading": true, "modes": [1, 0]},
+	"body": {"mass": 3.1, "length": 0.7, "barrel": 0.225, "sight": 0.0812, "group": 5.0, "zero": 50.0},
+	"hold": {"shoulder": 30.0, "aim": 14.0, "lever": 0.045},
+	"flash": [0.1, 3.0],
+	"case": [[0, 0.00498], [0.0009, 0.00498], [0.001, 0.0044], [0.0025, 0.0044], [0.003, 0.00497], [0.01915, 0.00483]],
+	"sound": "shot_9mm",
+	"moves": {"lift": 0.0, "draw": 0.036, "drop": 0.24, "rock": 14.0, "pull": 12.0, "select": [45.0, 58.0], "eject": [3.0, 1.6, 0.6]},
+	"sources": {
+		"load.mass": "124 gr, the usual full metal jacket",
+		"load.speed": "400 m/s, https://army.gov.au/equipment/small-arms/mp5-9mm. All pages here as quoted by a search, page not opened",
+		"load.bc, load.drag": "G1 0.145, Hornady 124 gr FMJ, https://www.sportsmans.com/shooting-gear-gun-supplies/reloading-equipment-supplies/bullets/hornady-9mm-fmj-rn-124gr-reloading-bullets-500-count/p/1663011. Other makers print 0.152 and 0.154",
+		"load.powder": "ESTIMATE. No published charge was looked for",
+		"load.gas": "SAAMI, for a bare rifle. STAND-IN for a pistol cartridge. The model's thick front tube looks like a suppressor: use 0, and about 285 m/s, if a game treats it as one",
+		"feed.rounds, feed.bolt_time": "30, and 800 rounds a minute, https://webarchive.library.unt.edu/web/20210120081058/https://en.wikipedia.org/wiki/Heckler_%26_Koch_MP5",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"feed.modes": "One round, or for as long as it is held",
+		"body.mass": "3.1 kg with a sliding stock, page of feed.rounds. Whether loaded is not said",
+		"body.length": "700 mm with the stock out, same page",
+		"body.barrel": "225 mm, ESTIMATE from memory of the same family, no page seen",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/smg.json, bore to the maker's own reticle",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"flash": "ESTIMATE, by eye",
+		"case": "Rim 9.96, base 9.93, neck 9.65, length 19.15 mm, https://en.wikipedia.org/wiki/9%C3%9719mm_Parabellum. Groove ESTIMATE",
+		"moves": "For the model of tools/weapons/recipes/smg.json. ESTIMATE, set by how far the parts can go. Only safe and one fire mark are painted on it, so both fire places of the selector lie by that mark",
+		"hold": "ESTIMATE. Set by eye against film before calling it finished"
+	}
+}

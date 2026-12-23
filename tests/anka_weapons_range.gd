@@ -72,6 +72,11 @@ func solid(size: Vector3, at: Vector3, colour: Color) -> void:
 	root.add_child(body)
 
 
+# Where the gun's origin is when it is aimed.
+func head_place(eye: Vector3) -> Vector3:
+	return Vector3(0, 1.5, 0) - eye
+
+
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var doc := GLTFDocument.new()
@@ -117,9 +122,16 @@ func run() -> void:
 			lens.shader = preload("res://addons/anka_world/weapons/dot.gdshader")
 			part.set_surface_override_material(i, lens)
 	var eye := (gun.find_child("Eye", true, false) as Node3D).position
-	var muzzle := gun.find_child("Muzzle", true, false) as Node3D
+	var muzzle := gun.find_child("SuppressedMuzzle" if sheet.load.get("gas", 1.75) == 0.0 else "Muzzle", true, false) as Node3D
+	if not muzzle: muzzle = gun.find_child("Muzzle", true, false) as Node3D
 	var port := gun.find_child("Ejection", true, false) as Node3D
-	var long := absf(muzzle.position.z) / 0.43 # the side view was set on a gun this long ahead of its trigger
+	var bare := gun.find_child("Suppressor", true, false) as Node3D
+	if bare and sheet.load.get("gas", 1.75) != 0.0: bare.hide()
+	var all := AABB()
+	for part: MeshInstance3D in gun.find_children("*", "MeshInstance3D", true, false):
+		if part.is_visible_in_tree(): all = part.transform * part.get_aabb() if all.size == Vector3.ZERO else all.merge(part.transform * part.get_aabb())
+	var middle := head_place(eye) + all.get_center()
+	var long := maxf(all.size.z, 0.3)
 	var flash := Flash.new(sheet.get("flash", [0.16, 0.6])[0], sheet.get("flash", [0.16, 0.6])[1])
 	muzzle.add_child(flash)
 	var brass := Cases.new(sheet.get("case", [[0, 0.005], [0.02, 0.005]]))
@@ -212,7 +224,7 @@ func run() -> void:
 			camera.global_transform = Transform3D(Basis(Vector3.UP, -kick.turn * 0.6) * Basis(Vector3.RIGHT, kick.rise * 0.6), head)
 		else:
 			camera.fov = 42
-			camera.look_at_from_position(head + Vector3(0.8, 0.1, 0.2) * long, head + Vector3(0.05, -0.12, -0.25) * long)
+			camera.look_at_from_position(middle + Vector3(1.15, 0.28, 0.5) * long, middle + Vector3(0.0, -0.08, -0.1) * long)
 		await process_frame
 		time += DT
 	print(count, " in the gun ", action.count(), ", coming ", action.coming, ", spare ", spare[0])

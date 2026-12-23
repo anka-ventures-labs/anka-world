@@ -1,0 +1,77 @@
+{
+	"name": "ModernSMG",
+	"source": {
+		"credit": "\"KRSV VECTOR\" (https://sketchfab.com/3d-models/krsv-vector-609166faf8e5416f957c88e0af657e09) by h1ggs (https://sketchfab.com/h1ggs), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, parts separated, brands removed, a bolt added behind the ejection port.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-085/609166faf8e5416f957c88e0af657e09.glb",
+		"sha256": "e8e0d14d4b8274a1a496d436bae76da89d5ce920660a885e2902f5a8bf771ec5"
+	},
+	"about": "Metres. ESTIMATE of size: drawn 609.6 mm long, 24 in, as two reviews give for the real one with its stock out, https://pewpewtactical.com/kriss-vector-review. The model is not to scale in itself: the slots of its rail then repeat every 6.2 mm, not 10.0. The origin is on the bore above the trigger. The upper tube is a light, the lower one the barrel. The bolt is a plain tube made here, ESTIMATE: the source has nothing behind the port.",
+	"scale": 0.0212352,
+	"turn": [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+	"origin": [0.01402, 0.10207, 0.20173],
+	"rest": "Body",
+	"reach": 0.004,
+	"dirt": [40, 38, 34],
+	"finishes": {"steel": {"from": [128, 128, 128], "colour": [112, 110, 106], "rough": 0.42, "metal": 0.95}},
+	"turned": [{"name": "Bolt_tube", "finish": "steel", "centre": [0, 0.0176], "profile": [[-0.1225, 0], [-0.1225, 0.0071], [-0.1734, 0.0071], [-0.1734, 0]]}],
+	"nodes": {
+		"Bolt": {"parts": ["Bolt_tube"], "at": [0.0, 0.0176, -0.1416]},
+		"Magazine": {"loose": [{"from": "defaultMaterial", "low": [-0.0168, -0.2346, -0.1566], "high": [0.0168, -0.0133, -0.0395]}], "at": [0.0, -0.0667, -0.1168]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.0036, -0.0119, -0.0177], "high": [0.0042, 0.026, 0.0175]}], "at": [0.0, 0.0232, 0.0014]},
+		"Selector": {
+			"loose": [
+				{"from": "defaultMaterial", "low": [-0.0232, 0.0296, -0.0904], "high": [-0.0159, 0.0421, -0.0663]},
+				{"from": "defaultMaterial", "low": [0.0159, 0.0296, -0.0904], "high": [0.0232, 0.0421, -0.0663]}
+			],
+			"at": [0.0, 0.0363, -0.0842]
+		},
+		"Sight": {
+			"loose": [
+				{"from": "defaultMaterial", "low": [-0.0134, 0.0466, -0.0001], "high": [0.0113, 0.087, 0.0229]},
+				{"from": "defaultMaterial", "low": [-0.0134, 0.0466, -0.2615], "high": [0.0113, 0.087, -0.2385]}
+			],
+			"at": [0.0, 0.0522, -0.1168]
+		},
+		"Light": {
+			"loose": [
+				{"from": "defaultMaterial", "low": [-0.0156, 0.0156, -0.3012], "high": [0.0156, 0.047, -0.266]},
+				{"from": "defaultMaterial", "low": [0.0056, -0.0801, -0.2223], "high": [0.0234, 0.0446, -0.1832]}
+			],
+			"at": [0.0, 0.0314, -0.2725]
+		},
+		"Foregrip": {"loose": [{"from": "defaultMaterial", "low": [-0.0141, -0.1011, -0.2691], "high": [0.0171, -0.0202, -0.1852]}], "at": [0.0, -0.0242, -0.2124]},
+		"Muzzle": {"at": [0.0, 0.0, -0.3047]},
+		"Eye": {"at": [0.0, 0.0821, 0.0956]},
+		"Ejection": {"at": [0.02, 0.0197, -0.1416]},
+		"Grip": {"at": [0.0, -0.0313, 0.0566]},
+		"Fore": {"at": [0.0, -0.0702, -0.2124]},
+		"Shoulder": {"at": [0.0, -0.0454, 0.3049]}
+	},
+	"materials": {
+		"KSVR": {
+			"blank": [
+				[300, 8, 313, 97],
+				[300, 344, 322, 409],
+				[541, 396, 553, 480],
+				[846, 95, 857, 111],
+				[856, 92, 864, 117],
+				[863, 83, 873, 118],
+				[921, 488, 932, 504],
+				[931, 485, 939, 510],
+				[938, 476, 948, 511],
+				[385, 853, 396, 868],
+				[395, 851, 403, 873],
+				[402, 843, 411, 876],
+				[628, 866, 632, 872],
+				[628, 871, 636, 884],
+				[624, 882, 636, 890],
+				[622, 888, 640, 898],
+				[638, 882, 648, 894],
+				[429, 830, 459, 842],
+				[699, 820, 730, 831],
+				[632, 648, 690, 661]
+			]
+		},
+		"Bolt_tube": {"size": 256, "scratches": 60, "finishes": ["steel"]}
+	}
+}

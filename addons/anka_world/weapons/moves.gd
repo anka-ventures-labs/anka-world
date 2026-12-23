@@ -7,7 +7,9 @@ extends RefCounted
 #
 # Any other part, or one of these that moves otherwise, goes under `parts`, by name: a list of tracks that add up.
 #   on    what it follows: "bolt", "reload", "trigger", "open" (the bolt stays back), "shots" (a step each shot)
-#         or "barrels" (turning barrels)
+#         "barrels" (turning barrels) or "empty" (a gun with `chambers` has nothing left in them: there by the end of `out`
+#         in the last shot's stroke, and back by the end of `back` in the reload, like a crossbow's string)
+#         or "mode" (a selector that turns about another axis than sideways: `at` has its share for each mode)
 #   move  metres and `turn` degrees about x, y and z, at the far end. For "shots" and "barrels", per shot and per turn
 #   out   from and to, as shares of the stroke, when it goes there, and `back` when it returns. Without `back` it stays
 #         there until the stroke ends. A stroke that ends with the bolt held open stays out
@@ -18,6 +20,7 @@ var parts := {}
 var rest := {}
 var mode := -1 # as in the action. -1 leaves the selector as the model has it
 var open := false # the bolt is held back
+var empty := false # nothing left in the chambers
 var shots := 0
 var turned := 0.0
 var _was_open := false
@@ -36,6 +39,7 @@ func _init(model: Node, moves: Dictionary) -> void:
 func follow(gun: RefCounted, held := false) -> void:
 	mode = gun.mode
 	open = gun.open
+	empty = gun.sheet.feed.get("chambers", false) and gun.magazine == 0
 	shots = gun.shots
 	turned = gun.turned
 	pose(gun.doing, gun.phase(), gun.sheet.feed.get("throw", 0.4), held)
@@ -72,6 +76,11 @@ func _follow_tracks(part: String, doing: String, phase: float, throw: float, pul
 		match track.on:
 			"trigger": share = pull
 			"open": share = float(open)
+			"empty":
+				share = float(empty)
+				if empty and doing == "bolt": share = _step(phase, track.out[0], track.out[1])
+				if empty and doing == "reload": share = 1.0 - _step(phase, track.back[0], track.back[1])
+			"mode": share = track.at[mode] if mode >= 0 else 0.0
 			"barrels": share = fposmod(turned, 1.0)
 			"shots": # turns while the action works, and is there when it is done
 				share = shots - (1.0 - _step(phase, 0.0, track.get("out", [0.0, 0.6])[1]) if doing == "bolt" else 0.0)

@@ -513,6 +513,22 @@ func volleys() -> void:
 			middle += p.velocity.normalized() / 1800.0
 	check(widest > deg_to_rad(0.8) and widest < deg_to_rad(2.5), "spread")
 	near(middle.angle_to(Vector3.FORWARD), 0.0, 0.001, "about the bore")
+	var darts := buck.merged({"pellets": 2, "pattern": [[0, 0], [2, -8]], "reach": 5.0}, true)
+	for way in [Vector3.FORWARD, Vector3(1, 0.2, 0.3).normalized()]:
+		var two := f.volley(Vector3.ZERO, way, darts, 0.0, rng)
+		check(two[0].velocity.normalized().is_equal_approx(way), "the first goes straight")
+		var side: Vector3 = way.cross(Vector3.UP).normalized()
+		near(rad_to_deg(asin(two[1].velocity.normalized().dot(side))), 2.0, 0.05, "the second to the right")
+		near(rad_to_deg(asin(two[1].velocity.normalized().dot(side.cross(way)))), -8.0, 0.05, "and below")
+	var gone := []
+	f.shots.clear()
+	f.spent.connect(func(s): gone.append(s.travelled))
+	f.volley(Vector3.ZERO, Vector3.FORWARD, darts, 0.0, rng, 0)
+	f.volley(Vector3.ZERO, Vector3.FORWARD, SMALL, 0.0, rng, 0)
+	for i in 6: f.tick(1.0 / 60.0, root.world_3d.direct_space_state)
+	check(gone.size() == 2 and f.shots.size() == 1, "what has a reach of its own ends there, the rest flies on")
+	if gone: near(gone[0], 5.0, 0.01, "and just there")
+	f.shots.clear()
 	check(f.volley(Vector3.ZERO, Vector3.FORWARD, SMALL, 2.0, rng).size() == 1, "a bullet is one")
 	near(Recoil.impulse(buck), 400.0 * (9 * 0.0035 + 0.002 * 1.75), 1e-6, "all pellets kick")
 
@@ -556,6 +572,29 @@ func tracks() -> void:
 		last = rig.shift("Slide").z
 		if gun.doing == "reload" and gun.phase() > 0.4 and gun.phase() < 0.6: near(rig.shift("Cylinder").x, -0.03, 1e-5, "swung out")
 	near(last, 0.0, 1e-6, "closed")
+	# A string: stays let go after the last of two shots, and is drawn while loading.
+	var bow := Node3D.new()
+	var string := Node3D.new()
+	string.name = "String"
+	bow.add_child(string)
+	var tension := Moves.new(bow, {"parts": {"String": [{"on": "empty", "move": [0, 0, -0.2], "out": [0.0, 0.5], "back": [0.1, 0.7]}]}})
+	var arrows := Action.new({"feed": {"rounds": 2, "bolt_time": 0.1, "reload_time": 1.0, "chambers": true, "caseless": true}})
+	var was := 0.0
+	for want in [0.0, -0.2, 0.0]:
+		if want == 0.0 and arrows.count() == 0: arrows.reload(2)
+		else: arrows.trigger()
+		while arrows.doing != "":
+			arrows.tick(0.0005)
+			tension.follow(arrows)
+			check(absf(tension.shift("String").z - was) < 0.005, "a string never jumps")
+			was = tension.shift("String").z
+		near(was, want, 1e-6, "where the string is left")
+	bow.free()
+	rig.sheet.parts["Bolt"] = [{"on": "mode", "turn": [0, 90, 0], "at": [0.5, 1.0]}]
+	for case in [[0, 45.0], [1, 90.0], [-1, 0.0]]:
+		rig.mode = case[0]
+		rig.pose("", 0.0)
+		near(model.get_node("Bolt").rotation.y, deg_to_rad(case[1]), 1e-4, "a flat selector")
 	rig.turned = 7.25
 	rig.pose("", 0.0)
 	near(model.get_node("Barrels").rotation.z, deg_to_rad(90), 1e-4, "a quarter turn")

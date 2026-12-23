@@ -57,8 +57,8 @@ def gun(sheet, name):
     check(select is None or len(select) == len(feed.get("modes", [1])), f"{name}: a place of the selector for each mode")
     for part, tracks in sheet.get("moves", {}).get("parts", {}).items():
         for track in tracks:
-            check(track.get("on") in ("bolt", "reload", "trigger", "open", "shots", "barrels"), f"{name}: {part} follows nothing")
-            check(track.get("on") not in ("bolt", "reload") or "out" in track, f"{name}: {part} does not say when")
+            check(track.get("on") in ("bolt", "reload", "trigger", "open", "shots", "barrels", "empty", "mode"), f"{name}: {part} follows nothing")
+            check(track.get("on") not in ("bolt", "reload", "empty") or "out" in track, f"{name}: {part} does not say when")
 
 
 banks = json.loads((root / "assets/sounds/guns/sounds.json").read_text())["clips"]
@@ -83,6 +83,7 @@ for model in models["models"]:
         check(recipe["name"] not in ("", None) and recipe.get("about"), f"{name}: says nothing about its size")
         # A box says where; it must be one, lowest corner first.
         boxes = [b for node in recipe["nodes"].values() for b in node.get("loose", ())] + recipe.get("glass", {}).get("loose", [])
+        boxes = [b for b in boxes if isinstance(b, dict)]
         check(all(all(l < h for l, h in zip(b["low"], b["high"])) for b in boxes), f"{name}: a box with its corners the wrong way round")
         if not (sheets / f"{name}.json").exists():
             check(False, f"{name}: no sheet")

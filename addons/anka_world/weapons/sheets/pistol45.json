@@ -1,0 +1,37 @@
+{
+	"title": "Classic service pistol, .45 ACP",
+	"load": { "mass": 0.0149, "speed": 253.0, "bc": 0.184, "drag": "G1", "powder": 0.00035, "gas": 1.75 },
+	"feed": { "rounds": 7, "bolt_time": 0.12, "reload_time": 1.9, "throw": 0.4, "self_loading": true, "holds_open": true },
+	"body": { "mass": 1.25, "length": 0.216, "barrel": 0.128, "sight": 0.0162, "group": 6.0, "zero": 25.0 },
+	"hold": { "shoulder": 34.0, "aim": 14.0, "lever": 0.013 },
+	"flash": [0.1, 0.5],
+	"case": [[0, 0.0061], [0.0012, 0.0061], [0.0013, 0.0051], [0.0025, 0.0051], [0.0031, 0.00605], [0.0228, 0.006]],
+	"sound": "shot_9mm",
+	"moves": { "pull": 0.0, "eject": [2.2, 2.0, 1.2], "parts": {
+		"Slide": [{ "on": "bolt", "move": [0, 0, 0.0494], "out": [0, 0.35], "back": [0.45, 1] }],
+		"Barrel": [{ "on": "bolt", "turn": [2, 0, 0], "out": [0, 0.15], "back": [0.75, 1] }],
+		"Hammer": [{ "on": "bolt", "turn": [-63, 0, 0], "out": [0, 0.02], "back": [0.06, 0.3] }, { "on": "open", "turn": [63, 0, 0] }],
+		"SlideStop": [{ "on": "open", "turn": [-8.4, 0, 0] }],
+		"Trigger": [{ "on": "trigger", "move": [0, 0, 0.003] }],
+		"Magazine": [{ "on": "reload", "move": [0, -0.2, 0.051], "out": [0.08, 0.36], "back": [0.6, 0.86] }]
+	} },
+	"sources": {
+		"load.mass": "230 gr, https://en.wikipedia.org/wiki/.45_ACP. All pages here as quoted by a search, not opened",
+		"load.speed": "830 ft/s, 253 m/s, https://en.wikipedia.org/wiki/M1911_pistol",
+		"load.bc": "G1 0.184 for a round-nosed 230 gr bullet, https://www.grafs.com/catalog/product/productId/6549. Other makers give up to 0.213",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare barrel",
+		"feed.rounds, body.length, body.barrel": "7, 8.5 in and 5.03 in, page of load.speed. Another copy of the page has 8.25 in",
+		"feed.bolt_time": "ESTIMATE. A real slide is there and back in about half of it, too fast to be seen",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"body.mass": "39 oz with an empty magazine, page of load.speed, and an ESTIMATE of 150 g for 7 rounds",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/pistol45.json, bore to between the tip of the front sight (14.8 mm) and the top of the rear one (17.3 mm)",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. The lever is smaller than the bore really stands above the hand, because the arms behind it are not in the sum. One shot raises the muzzle by about 4 degrees. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE",
+		"case": "Metres from the base, radius. Length 22.8, rim 12.2 across and 1.2 thick, base 12.1, mouth 12.0 mm, page of load.mass. The groove is an ESTIMATE",
+		"sound": "STAND-IN. A 9 mm pistol. A .45 is deeper",
+		"moves": "Slide, barrel, hammer and slide stop MEASURED on the open copy in the source of tools/weapons/recipes/pistol45.json. `eject`, trigger and magazine ESTIMATE"
+	}
+}

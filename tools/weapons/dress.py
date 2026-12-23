@@ -18,7 +18,7 @@ A pick is the start of a source piece's name, or a box in the recipe's metres:
 lie wholly inside, and with "faces": true the triangles that do, for a part that
 is fused to its neighbour. Picks are used by ``only`` and ``leave`` (what is built),
 ``moved`` (parts shown apart: "turn" degrees about x, y, z in turn, "about" a place,
-then "by" metres), ``glass`` and each node's ``parts`` and ``loose``. A pick that finds nothing is an error.
+then "by" metres), ``copied`` (the same, and the first stays: rounds for a cylinder), ``glass`` and each node's ``parts`` and ``loose``. A pick that finds nothing is an error.
 ``most`` is the most triangles to keep.
 """
 
@@ -597,7 +597,7 @@ def main(plan, source, out):
     for name in set(plans) - {m["name"] for m in doc["materials"]} - {t["name"] for t in recipe.get("turned", ())}:
         sys.exit(f"The source has no material {name}.")
     lenses = recipe.get("glass", {}).get("loose", [])
-    picks = [*recipe.get("only", ()), *recipe.get("leave", ()), *lenses, *(how["pick"] for how in recipe.get("moved", ()))]
+    picks = [*recipe.get("only", ()), *recipe.get("leave", ()), *lenses, *(how["pick"] for how in (*recipe.get("moved", ()), *recipe.get("copied", ())))]
     pieces = split(pieces, [p for p in picks if isinstance(p, dict)])
     if "only" in recipe:
         pieces = [p for p, yes in zip(pieces, picked(pieces, recipe["only"], "only")) if yes]
@@ -607,6 +607,9 @@ def main(plan, source, out):
             p["material"] = "Glass"
     for how in recipe.get("moved", ()):
         pieces = [moved(p, how) if yes else p for p, yes in zip(pieces, picked(pieces, [how["pick"]], "moved"))]
+    first = list(pieces)
+    for how in recipe.get("copied", ()):
+        pieces += [moved(p, how) for p, yes in zip(first, picked(first, [how["pick"]], "copied")) if yes]
     if "most" in recipe:
         pieces = fewer(pieces, recipe["most"])
     used = {p["material"] for p in pieces}

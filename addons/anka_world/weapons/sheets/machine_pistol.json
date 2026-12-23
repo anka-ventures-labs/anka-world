@@ -1,0 +1,32 @@
+{
+	"title": "Machine pistol, 9 x 19 mm, single and automatic",
+	"load": {"mass": 0.00804, "speed": 360.0, "bc": 0.145, "drag": "G1", "powder": 0.0004, "gas": 1.75},
+	"feed": {"rounds": 32, "bolt_time": 0.06, "reload_time": 2.0, "throw": 0.4, "self_loading": true, "modes": [1, 0]},
+	"body": {"mass": 1.9, "length": 0.27, "barrel": 0.127, "sight": 0.0238, "group": 8.0, "zero": 25.0},
+	"hold": {"shoulder": 24.0, "aim": 18.0, "lever": 0.032},
+	"flash": [0.12, 3.0],
+	"case": [[0, 0.00498], [0.0009, 0.00498], [0.001, 0.0044], [0.0025, 0.0044], [0.003, 0.00497], [0.01915, 0.00483]],
+	"sound": "shot_9mm",
+	"moves": {"lift": 0.0, "draw": 0.065, "drop": 0.2, "pull": 12.0, "eject": [3.0, 1.8, 0.4]},
+	"sources": {
+		"load.mass": "124 gr, the usual full metal jacket",
+		"load.speed": "360 m/s, https://www.globalmilitary.net/firearms/intratec-tec-dc9. All pages here as quoted by a search, not opened",
+		"load.bc, load.drag": "G1 0.145, Hornady 124 gr FMJ, https://www.sportsmans.com/shooting-gear-gun-supplies/reloading-equipment-supplies/bullets/hornady-9mm-fmj-rn-124gr-reloading-bullets-500-count/p/1663011. Other makers print 0.152 and 0.154",
+		"load.powder": "ESTIMATE. No published charge was looked for",
+		"load.gas": "SAAMI, for a bare rifle. STAND-IN for a pistol cartridge",
+		"feed.rounds": "32, one of the usual magazines, https://www.wikipedia.com/wiki/KG-9",
+		"feed.bolt_time": "STAND-IN. 1,000 rounds a minute is the submachine gun the pistol came from, https://en.wikipedia.org/wiki/Interdynamic_MP-9",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"feed.modes": "The game's choice: the usual pistol of this shape fires single rounds only",
+		"body.mass": "ESTIMATE. 1.4 kg empty, page of load.speed, another says 1.23, and about 0.5 kg of magazine and rounds",
+		"body.length": "MEASURED on the model, from the grip to the muzzle: there is no stock, so it turns in the hands. 317 mm over all",
+		"body.barrel": "127 mm, page of load.speed",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/machine_pistol.json, bore to the middle between rear notch and tip of the front post, which stand 3.5 mm apart in height",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"flash": "ESTIMATE, by eye",
+		"case": "Rim 9.96, base 9.93, neck 9.65, length 19.15 mm, https://en.wikipedia.org/wiki/9%C3%9719mm_Parabellum. Groove ESTIMATE",
+		"moves": "For the model of tools/weapons/recipes/machine_pistol.json. ESTIMATE, set by how far the parts can go. Its lever lies on fire and has only two marks, so it does not follow the mode",
+		"hold": "ESTIMATE, held in both hands. Set by eye against film before calling it finished"
+	}
+}

@@ -1,0 +1,44 @@
+{
+	"name": "SMG",
+	"source": {
+		"credit": "\"HK MP5 (9mm submachine gun)\" (https://sketchfab.com/3d-models/hk-mp5-9mm-submachine-gun-c503d96157614fb78b5953d49e643b78) by quick_loop (https://sketchfab.com/so_O), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, parts separated, brands removed, lenses made clear, brightened.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-043/c503d96157614fb78b5953d49e643b78.glb",
+		"sha256": "b1973b0e8cd6900c95cdae1917ec40a827e7f2bccb94a17da16ffbace60d3a8a"
+	},
+	"about": "Metres. ESTIMATE of size: the stock is the author's own, so the whole is drawn 700 mm long, as published for the gun with its stock out, https://webarchive.library.unt.edu/web/20210120081058/https://en.wikipedia.org/wiki/Heckler_%26_Koch_MP5. Then the two sights stand 334 mm apart, published as 340 mm (https://old.weaponsystems.net/weaponsystem/AA02%20-%20MP5.html), another page has 260. The origin is on the bore above the trigger. The selector lies on safe.",
+	"scale": 0.0062984,
+	"turn": [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
+	"origin": [0.0, 0.09353, -0.03149],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"loose": [{"from": "Object_", "low": [0.0075, 0.0133, -0.1202], "high": [0.0164, 0.0251, -0.0835]}], "at": [0.012, 0.0192, -0.102]},
+		"Magazine": {"loose": [{"from": "Object_", "low": [-0.0072, -0.2315, -0.1741], "high": [0.0072, -0.0375, -0.0756]}], "at": [0.0, -0.062, -0.0976]},
+		"Trigger": {"loose": [{"from": "Object_", "low": [-0.0037, -0.1047, -0.0098], "high": [0.0037, -0.0697, 0.0049]}], "at": [0.0, -0.0709, -0.0013]},
+		"Selector": {"loose": [{"from": "Object_", "low": [-0.0187, -0.0516, 0.0069], "high": [-0.0137, -0.0207, 0.0349]}], "at": [-0.0154, -0.0411, 0.0173]},
+		"Sight": {
+			"loose": [
+				{"from": "Object_", "low": [-0.018, 0.0567, -0.0381], "high": [0.018, 0.0993, 0.0082]},
+				{"from": "Object_", "low": [-0.018, 0.0521, -0.0381], "high": [-0.0069, 0.0646, 0.0082]},
+				{"from": "Object_", "low": [0.0067, 0.0521, -0.0381], "high": [0.018, 0.0646, 0.0082]},
+				{"from": "Object_", "low": [-0.018, 0.0521, -0.0381], "high": [0.018, 0.0993, -0.0374]},
+				{"from": "Object_2", "low": [-0.018, 0.0521, -0.0025], "high": [0.018, 0.0993, 0.0082]}
+			],
+			"at": [0.0, 0.0539, -0.0151]
+		},
+		"Foregrip": {"loose": [{"from": "Object_", "low": [-0.0105, -0.1069, -0.2553], "high": [0.0105, -0.0198, -0.2337]}], "at": [0.0, -0.0305, -0.2444]},
+		"Muzzle": {"at": [0.0, 0.0, -0.2935]},
+		"Eye": {"at": [0.0, 0.0812, 0.1071]},
+		"Ejection": {"at": [0.0189, 0.023, -0.102]},
+		"Grip": {"at": [0.0, -0.1187, 0.0661]},
+		"Fore": {"at": [0.0, -0.0809, -0.2444]},
+		"Shoulder": {"at": [0.0, -0.0463, 0.3878]}
+	},
+	"glass": {
+		"colour": [0.05, 0.08, 0.08, 0.12],
+		"loose": [
+			{"from": "Object_", "low": [-0.0165, 0.0658, -0.0347], "high": [0.0169, 0.0981, -0.0328]},
+			{"from": "Object_", "low": [-0.0165, 0.0658, -0.006], "high": [0.0169, 0.0981, 0.0006]}
+		]
+	},
+	"materials": {"Scene_-_Root": {"lift": 8, "blank": [[440, 4, 494, 50], [531, 2, 582, 50], [219, 146, 241, 200]]}}
+}

@@ -332,7 +332,10 @@ assert clear["alphaMode"] == "BLEND" and "alphaMode" not in lit
 pane = Image.open(work / "gun" / made["images"][made["textures"][clear["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]]["uri"])
 assert pane.mode == "RGBA" and np.asarray(pane)[..., 3].max() == 64
 assert "emissiveFactor" not in third(dict(materials=dict(Lit=dict(glow=False))))[0]["materials"][1]
-for change, word in ((dict(only=["Rale"]), "only"), (dict(moved=[dict(pick="Spare", by=[0, 0, 0])]), "moved"),
+made, nodes = third(dict(copied=[dict(pick="Lamp", by=[0, .1, 0]), dict(pick="Lamp", by=[0, .2, 0])]))
+assert np.allclose(box("Lamp"), [[-.02, .08, -.1], [.02, .32, .1]], atol=1e-6), "two more, each from the first"
+assert made["accessors"][made["meshes"][nodes["Lamp"]["mesh"]]["primitives"][0]["indices"]]["count"] == 3 * 36
+for change, word in ((dict(only=["Rale"]), "only"), (dict(copied=[dict(pick="Spare", by=[0, 0, 0])]), "copied"), (dict(moved=[dict(pick="Spare", by=[0, 0, 0])]), "moved"),
                      (dict(materials=dict(Cleer={})), "Cleer")):
     with np.testing.assert_raises_regex(SystemExit, word):
         third(change)

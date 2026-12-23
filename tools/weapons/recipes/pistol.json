@@ -1,0 +1,38 @@
+{
+	"name": "Pistol",
+	"source": {
+		"credit": "\"FN 502 Tactical .22 LR\" (https://sketchfab.com/3d-models/fn-502-tactical-22-lr-f765da52ced747d4bcc3215a03225b62) by raimeiyonke (https://sketchfab.com/raimeiyonke), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts regrouped, hammer cocked, brands removed, lens made clear.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-035/f765da52ced747d4bcc3215a03225b62.glb",
+		"sha256": "a58dd800615a13a4ff4682fad1908780c05e9e60e0bad887dc1253fa21db7fab"
+	},
+	"about": "Centimetres. MEASURED: the barrel is 116.9 mm long, published as 4.6 in (116.8), and the bare gun 190.9 mm with the hammer as the maker had it, published as 7.6 in (193), https://en.wikipedia.org/wiki/FN_502 as quoted by a search, page not opened. The origin is on the bore above the trigger. The hammer lay forward in the source and is turned 55 degrees back here, ready to fire. The suppressor, the light and the red-dot sight can be hidden; the rear iron sight stays on the slide",
+	"scale": 0.01,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [0, -0.00135, 0.1],
+	"leave": ["red_dot_holo"],
+	"moved": [{"pick": {"from": "controls_gun", "low": [-0.006, -0.021, 0.065], "high": [0.006, 0.013, 0.089]}, "turn": [55, 0, 0], "about": [0, -0.016, 0.0791]}],
+	"rest": "Body",
+	"nodes": {
+		"Sight": {"loose": [{"from": "holo_holo", "low": [-0.015, 0.009, 0.01], "high": [0.015, 0.035, 0.06]}, {"from": "holo_glass", "low": [-0.015, 0.009, 0.01], "high": [0.015, 0.035, 0.06]}], "at": [0, 0.012, 0.036]},
+		"Slide": {"parts": ["slide_gun", "holo_holo"], "at": [0, 0, 0]},
+		"Hammer": {"loose": [{"from": "controls_gun", "low": [-0.006, -0.03, 0.065], "high": [0.006, 0.013, 0.12]}], "at": [0, -0.016, 0.0791]},
+		"Trigger": {"loose": [{"from": "controls_gun", "low": [-0.005, -0.055, -0.012], "high": [0.005, -0.016, 0.022]}], "at": [0, -0.02, -0.007]},
+		"Magazine": {"parts": ["mag_gun", "bullet_gun"], "at": [0, -0.02, 0.03]},
+		"Suppressor": {"parts": ["suppressor"], "at": [0, 0, -0.1]},
+		"Light": {"parts": ["flashlight"], "at": [0, -0.043, -0.06]},
+		"Muzzle": {"at": [0, 0, -0.1013]},
+		"SuppressedMuzzle": {"at": [0, 0, -0.1742]},
+		"Eye": {"at": [0, 0.0238, 0.35]},
+		"Ejection": {"at": [0.013, 0.004, -0.002]},
+		"Grip": {"at": [0, -0.065, 0.055]},
+		"Fore": {"at": [0, -0.065, 0.03]}
+	},
+	"glass": {"colour": [0.05, 0.08, 0.08, 0.12], "loose": [{"from": "holo_glass", "low": [-0.015, 0.009, 0.01], "high": [0.015, 0.035, 0.06]}]},
+	"materials": {
+		"material": {"blank": [[20, 92, 64, 142], [221, 92, 267, 142], [793, 252, 838, 318], [398, 553, 450, 620], [510, 752, 592, 848], [100, 768, 114, 860], [121, 772, 135, 882], [500, 668, 580, 700]]},
+		"holo": {"blank": [[113, 18, 147, 172], [478, 18, 514, 172], [578, 228, 620, 314]]},
+		"light": {"blank": [[33, 58, 92, 192], [303, 36, 367, 202], [188, 303, 262, 328]]},
+		"light_glass": {"alpha": "BLEND"},
+		"suppressor": {"blank": [[233, 108, 332, 302]]}
+	}
+}

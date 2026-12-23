@@ -1,0 +1,32 @@
+{
+	"name": "Pistol .45",
+	"source": {
+		"credit": "\"M1911 pistol\" (https://sketchfab.com/3d-models/m1911-pistol-80a0b8a6c4314da4a7b3a7cfe6cec1d4) by egorbelous (https://sketchfab.com/egorbelous), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, one of its two copies kept, parts regrouped, hammer cocked, brands removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-093/80a0b8a6c4314da4a7b3a7cfe6cec1d4.glb",
+		"sha256": "49ed5744d2a72494158d21aae2194f4a7e7101a76f17abf54263f2990e2c6093"
+	},
+	"about": "Metres, drawn 4 percent small. MEASURED: scaled so that the barrel is 127.8 mm, published as 5.03 in, https://en.wikipedia.org/wiki/M1911_pistol as quoted by a search, page not opened. The whole is then 218.7 mm, published as 8.5 in (215.9) and elsewhere as 8.625 (219.1). The origin is on the bore above the trigger. The source holds the pistol twice, closed and open. The closed one is kept, and how far slide, hammer, slide stop, safety and barrel go was read from the open one: 49.4 mm, 63, 8.4, 11 and 2 degrees. The hammer lay forward and is cocked here, the safety is off.",
+	"scale": 1.041,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [0, 0.12041, -0.205],
+	"only": ["bushing_barrel_low.001", "housing_mainspring_low.001", "safety_grip_low.001", "plunger_recoil_sprin_low.001", "sight_front_low.001", "slide_stop_low.001", "pad_trigger_low.001", "pin_firing_low.001", "sight rear_low.001", "firing_pin_stop_low.001", "slide_low.001", "barrel_low.001", "hammer_low.001", "extractor_low.001", "lock_safety_low.001", "grips_bolts_low.001", "grips_low.001", "magazine_realiser_low.001", "magazine_low.001", "plunger_low.001", "base_low.001", "ejector_low.001", "plunger_tube_low.001", "follower_low.001"],
+	"moved": [{"pick": "hammer_low.001", "turn": [63, 0, 0], "about": [0, -0.01817, 0.05608]}, {"pick": "lock_safety_low.001", "turn": [-11, 0, 0], "about": [0, -0.02368, 0.06596]}],
+	"rest": "Body",
+	"nodes": {
+		"Slide": {"parts": ["slide_low.001", "bushing_barrel_low.001", "sight_front_low.001", "firing_pin_stop_low.001", "pin_firing_low.001", "extractor_low.001", "plunger_recoil_sprin_low.001", "sight rear_low.001"], "at": [0, 0, 0]},
+		"Barrel": {"parts": ["barrel_low.001"], "at": [0, -0.01329, -0.09557]},
+		"Hammer": {"parts": ["hammer_low.001"], "at": [0, -0.01817, 0.05608]},
+		"SlideStop": {"parts": ["slide_stop_low.001"], "at": [0, -0.01878, -0.0196]},
+		"Trigger": {"parts": ["pad_trigger_low.001"], "at": [0, -0.04, -0.005]},
+		"Magazine": {"parts": ["magazine_low.001", "follower_low.001"], "at": [0, -0.05, 0.03]},
+		"Muzzle": {"at": [0, 0, -0.1317]},
+		"Eye": {"at": [0, 0.0162, 0.35]},
+		"Ejection": {"at": [0.012, 0.006, -0.0214]},
+		"Grip": {"at": [0, -0.065, 0.044]},
+		"Fore": {"at": [0, -0.065, 0.02]}
+	},
+	"materials": {
+		"set1": {"blank": [[503, 292, 536, 516], [503, 568, 536, 694], [584, 266, 613, 358], [852, 712, 896, 754]]},
+		"set2": {"blank": [[357, 297, 380, 392]]}
+	}
+}
