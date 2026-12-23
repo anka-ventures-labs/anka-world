@@ -1,7 +1,50 @@
 # Handoff: people for atum-world
 
 Written 23 December 2026 for someone with this repository and a copy of the
-data folder, and nothing else. Branch `t3/human-asset-system`.
+data folder, and nothing else. Branch `feat/photo-humans`. No pull request yet.
+Delete this file in the pull request that finishes the work.
+
+## Start here in a cloud session
+
+The session needs two repositories: this one, and the private
+`anka-ventures-labs/atum-world-assets`, which **is** the data folder.
+
+```sh
+git -C atum-world fetch origin && git -C atum-world switch feat/photo-humans
+git clone https://github.com/anka-ventures-labs/atum-world-assets ~/humans   # 0.7 GB
+export ATUM_HUMANS=~/humans
+sh ~/humans/fetch.sh          # body model, 0.7 GB, checked against its SHA-256
+sh ~/humans/fetch.sh scans    # original scans, only to redo skin, cloth or hair
+```
+
+Then follow "Setting up" and "Linux without a GPU" below. Godot for Linux with
+its hash is in `.github/workflows/native.yml` on main. The network must allow
+github.com and its release downloads, huggingface.co and the CDN it redirects to,
+pypi.org, files.pythonhosted.org and download.pytorch.org.
+
+- **Push results before the session ends.** Code goes here. Anything made from a
+  scan, pictures included, goes to `atum-world-assets` and nowhere else.
+- First find out whether a picture can be drawn at all (lavapipe under
+  `xvfb-run`). If not, do tools, engine and headless tests there, and leave
+  every "looks right" for a machine with a GPU.
+- `origin/main` has moved on since this branch began (weapons, cars, recorded
+  sound, walking, measuring, a starter). Merge it early and rerun `tests/run.sh`.
+  Tried on 23 December: only `CHANGELOG.md` and `tests/run.sh` conflict, both
+  because each side added lines. Keep both sides.
+- `library/game` was packed with Godot 4.8; the workflow on main uses 4.7.2. Use
+  4.8 for this work, or pack again if an older engine refuses the files.
+
+## Open besides the slices
+
+- **Owner's rule for finishing:** one independent review of the whole batch by a
+  different model family than the builder (Codex Astra; Claude built this), which
+  also fixes what it finds. Then one pull request, checks green on its exact head.
+- **Likeness:** somebody must write to Digital Reality Lab. Not sent.
+- **The man:** the dataset has no young, dark-haired, fair-skinned man. He is a
+  50-year-old with his hair made dark, until a closer capture is found or shot.
+- **MetaHuman is retired** by the owner (23 December 2026). Wanderlust still says
+  otherwise in `art/metahuman/README.md` and `HANDOFF.md`. Needs its own small
+  change there.
 
 ## What the owner asked for
 
@@ -329,8 +372,8 @@ None of this has been tried.
 
 ## Where the data came from
 
-**No script fetches anything.** All files were downloaded by hand with `curl` or
-`remotezip`. Check with `shasum -a 256`.
+`fetch.sh` in the data folder downloads the MHR model and the scans. Everything
+else is already in that repository, or was downloaded by hand from here. Check with `shasum -a 256`.
 
 | File in `$H` | URL | Licence | SHA-256 |
 | --- | --- | --- | --- |
