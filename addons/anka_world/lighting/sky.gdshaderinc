@@ -211,8 +211,8 @@ vec3 anka_sky(vec3 view, bool probe) {
 		float shade = dot(texel, vec3(0.2126, 0.7152, 0.0722)) / anka_overcast_mean;
 		vec3 grey = anka_overcast_light * mix(vec3(shade), texel / anka_overcast_mean, 0.5) * deck.x;
 		if (!anka_overcast_drawn) grey = anka_overcast_light * (1.0 + 2.0 * max(dir.y, 0.0)) * 3.0 / 7.0;
-		// Rain and mist close the gap between cloud base and horizon.
-		grey = mix(anka_overcast_light * 0.86, grey, smoothstep(-0.02, 0.16, dir.y));
+		// Rain and mist close the gap between a photographed cloud base and the horizon.
+		else grey = mix(anka_overcast_light * 0.86, grey, smoothstep(-0.02, 0.16, dir.y));
 		float covered = 1.0 - (1.0 - anka_overcast) * (1.0 - anka_overcast);
 		c = mix(c, grey, covered);
 		veil = max(veil, covered);

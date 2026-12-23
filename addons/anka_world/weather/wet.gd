@@ -19,7 +19,7 @@ var _time := 0.0
 var _roofs: Shelter
 
 
-## Dry, it looks as the standard material did. `how`: `level` for ground that is only seen from above, which is cheaper to draw, `puddles`
+## Dry, it looks as the standard material did: its colour, relief, occlusion, roughness and metal. Emission, cut-outs and other extras are left out. `how`: `level` for ground that is only seen from above, which is cheaper to draw, `puddles`
 ## from 0 to 1, `porous` 0 for what does not darken.
 func over(from: StandardMaterial3D, how := {}) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
@@ -28,10 +28,9 @@ func over(from: StandardMaterial3D, how := {}) -> ShaderMaterial:
 	mat.set_shader_parameter("albedo", from.albedo_color)
 	mat.set_shader_parameter("texture_albedo", from.albedo_texture)
 	mat.set_shader_parameter("texture_normal", from.normal_texture if from.normal_enabled else null)
-	# Occlusion, roughness and metal of a scan lie in one picture.
-	mat.set_shader_parameter("texture_arm", from.roughness_texture)
+	mat.set_shader_parameter("texture_arm", _arm(from))
 	mat.set_shader_parameter("roughness", from.roughness)
-	mat.set_shader_parameter("metallic", from.metallic if from.metallic_texture or not from.roughness_texture else 0.0)
+	mat.set_shader_parameter("metallic", from.metallic)
 	mat.set_shader_parameter("specular", from.metallic_specular)
 	mat.set_shader_parameter("repeats", from.uv1_scale)
 	mat.set_shader_parameter("lies", 0 if not from.uv1_triplanar else 2 if how.get("level", false) else 1)
@@ -39,6 +38,40 @@ func over(from: StandardMaterial3D, how := {}) -> ShaderMaterial:
 	mat.set_shader_parameter("porous", how.get("porous", 1.0))
 	adopt(mat)
 	return mat
+
+
+# Occlusion, roughness and metal of a scan lie in one picture, and are read as they are. Others are put into one, so that a wet surface needs no more
+# reads than a dry one. A missing one is white.
+static func _arm(from: StandardMaterial3D) -> Texture2D:
+	var maps := [[from.ao_texture if from.ao_enabled else null, from.ao_texture_channel], [from.roughness_texture, from.roughness_texture_channel], [from.metallic_texture, from.metallic_texture_channel]]
+	var first: Texture2D = null
+	var as_scanned := true
+	for i in 3:
+		var map: Texture2D = maps[i][0]
+		if map and first == null: first = map
+		if map == null or map != first or maps[i][1] != i: as_scanned = false
+	if first == null or as_scanned: return first
+	var size := Vector2i.ONE
+	for row in maps:
+		if row[0]: size = size.max(Vector2i(row[0].get_size()))
+	var out := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
+	out.fill(Color.WHITE)
+	var data := out.get_data()
+	for i in 3:
+		if maps[i][0] == null: continue
+		var image: Image = maps[i][0].get_image()
+		if image.is_compressed(): image.decompress()
+		image.convert(Image.FORMAT_RGBA8)
+		if image.get_size() != size: image.resize(size.x, size.y)
+		image.clear_mipmaps()
+		var given := image.get_data()
+		var channel: int = maps[i][1]
+		for p in size.x * size.y:
+			var at := p * 4
+			data[p * 3 + i] = given[at + channel] if channel < 4 else (given[at] + given[at + 1] + given[at + 2]) / 3
+	out = Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGB8, data)
+	out.generate_mipmaps()
+	return ImageTexture.create_from_image(out)
 
 
 func adopt(mat: ShaderMaterial) -> void:

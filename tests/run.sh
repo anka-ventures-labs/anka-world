@@ -3,33 +3,45 @@ set -eu
 cd "$(dirname "$0")/.."
 # Four parts that share nothing run beside each other, each in a folder of its own. `tests/run.sh streets` runs one.
 parts='picture things streets light'
-if [ $# = 0 ]; then
+if [ -z "${ANKA_PART:-}" ]; then
+  for p in "$@"; do
+    case " $parts " in *" $p "*) ;; *) echo "No part called $p. There are: $parts"; exit 1;; esac
+  done
+  [ $# = 0 ] || parts=$*
   logs=$(mktemp -d)
   ids=
-  trap 'for id in $ids; do kill "$id" 2>/dev/null || :; done; wait; rm -rf "$logs"' EXIT
-  trap 'exit 1' INT TERM
+  # Each part leads a group of processes, so that whatever it has started ends with it.
+  halt() { for id in $ids; do kill -s "$1" -- "-$id" 2>/dev/null || kill -s "$1" "$id" 2>/dev/null || :; done; }
+  trap 'halt TERM; wait; rm -rf "$logs"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM HUP
   for p in $parts; do
-    { s=$(date +%s); r=0; sh tests/run.sh "$p" || r=$?; echo "-- $p: $(($(date +%s) - s)) s"; exit $r; } >"$logs/$p" 2>&1 & ids="$ids $!"
+    ANKA_PART=$p python3 -c 'import os, sys; os.setpgrp(); os.execvp(sys.argv[1], sys.argv[1:])' sh tests/run.sh >"$logs/$p" 2>&1 & ids="$ids $!"
   done
   bad=0
   set -- $parts
   for id in $ids; do
-    wait "$id" || { bad=1; echo "FAILED: $1"; }
+    said=
+    wait "$id" || said=failed
+    # Whatever printed an error has not passed, whoever printed it and however it ended.
+    if grep -q 'ERROR:' "$logs/$1"; then said=failed; fi
     cat "$logs/$1"
+    [ -z "$said" ] || { bad=1; echo "FAILED: $1"; }
     shift
   done
   ids=
   exit $bad
 fi
-case " $parts " in *" $1 "*) ;; *) echo "No part called $1. There are: $parts"; exit 1;; esac
 part() { [ "$1" = "$only" ]; }
-only=$1
+only=$ANKA_PART
+began=$(date +%s)
 work=$(mktemp -d)
 log="$work/smoke.log"
 light=
 # An early end stops the test beside it before its folder goes.
 drive=
-trap 'for id in $light $drive; do kill "$id" 2>/dev/null || :; wait "$id" 2>/dev/null || :; done; rm -rf "$work"' EXIT
+trap 'for id in $light $drive; do kill "$id" 2>/dev/null || :; wait "$id" 2>/dev/null || :; done; rm -rf "$work"; echo "-- $only: $(($(date +%s) - began)) s"' EXIT
+trap 'exit 143' INT TERM HUP
 # The longest test needs no Godot, so it runs beside the others.
 if part light && python3 -c 'import numpy, PIL, embreex' 2>/dev/null; then
   mkdir "$work/light"

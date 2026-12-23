@@ -15,7 +15,7 @@ const LINE := Color(1.0, 0.42, 0.16)
 const BEAT := 0.78
 const LIT := 0.425
 
-## Only with `throws`.
+## Only with `throws` and a `beam` in the sheet.
 var beam: SpotLight3D
 var bounce: OmniLight3D
 var glows := {}
@@ -44,11 +44,28 @@ static func pattern() -> Image:
 ## `kerb` is 1 where people drive on the right. Rows of a crowd of cars leave `throws` off: their lamps shine, but light nothing.
 func setup(plan: Dictionary, kerb := 1, throws := true) -> void:
 	if not throws: return
-	var from := Vector3(plan.beam.at[0], plan.beam.at[1], plan.beam.at[2])
+	if plan.has("beam"): _throw(plan.beam, kerb)
+	for end in plan.get("glow", {}):
+		for side in ["l", "r"]:
+			var at: Array = plan.glow[end]
+			var glow := OmniLight3D.new()
+			glow.light_color = AMBER
+			glow.light_energy = 0.06
+			# A point's mirror image on the paint is not the lamp's.
+			glow.light_specular = 0.0
+			glow.omni_range = 2.4
+			glow.position = Vector3(-at[0] if side == "l" else at[0], at[1], at[2])
+			glow.visible = false
+			add_child(glow)
+			glows[end.left(1) + side] = glow
+
+
+func _throw(plan: Dictionary, kerb: int) -> void:
+	var from := Vector3(plan.at[0], plan.at[1], plan.at[2])
 	beam = SpotLight3D.new()
 	add_child(beam)
 	beam.position = from
-	beam.rotation.x = atan2(plan.beam.low - from.y, plan.beam.reach + from.z)
+	beam.rotation.x = atan2(plan.low - from.y, plan.reach + from.z)
 	beam.spot_angle = rad_to_deg(0.59)
 	beam.spot_range = 84.0
 	beam.spot_attenuation = 1.24
@@ -65,19 +82,6 @@ func setup(plan: Dictionary, kerb := 1, throws := true) -> void:
 	bounce.omni_range = 3.2
 	bounce.omni_attenuation = 1.0
 	bounce.visible = false
-	for end in plan.get("glow", {}):
-		for side in ["l", "r"]:
-			var at: Array = plan.glow[end]
-			var glow := OmniLight3D.new()
-			glow.light_color = AMBER
-			glow.light_energy = 0.06
-			# A point's mirror image on the paint is not the lamp's.
-			glow.light_specular = 0.0
-			glow.omni_range = 2.4
-			glow.position = Vector3(-at[0] if side == "l" else at[0], at[1], at[2])
-			glow.visible = false
-			add_child(glow)
-			glows[end.left(1) + side] = glow
 
 
 static func _mirrored() -> ImageTexture:

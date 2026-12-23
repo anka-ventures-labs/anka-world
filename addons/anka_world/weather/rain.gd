@@ -50,6 +50,7 @@ func sync(dt: float, eye: Vector3, amount: float, daylight := 1.0) -> void:
 	visible = amount > 0.015
 	if not visible:
 		_eye = Vector3.INF
+		_going = Vector3.ZERO
 		return
 	_time += dt
 	# A jump of the camera is no wind.

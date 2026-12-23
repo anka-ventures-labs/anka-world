@@ -55,7 +55,7 @@ func _finish(row: Dictionary) -> Material:
 	var mat := ShaderMaterial.new()
 	mat.shader = {"paint": Paint, "trim": Trim, "glass": Glazing, "lamp": Lamp, "inside": Upholstery}[row.kind]
 	for key in row:
-		if key == "kind": continue
+		if key in ["kind", "lamp"]: continue
 		var value = row[key]
 		if key == "scan":
 			mat.set_shader_parameter(key, scan(value))

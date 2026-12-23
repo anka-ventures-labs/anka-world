@@ -9,7 +9,7 @@ extends Node3D
 ##       car.transform = driver.stand(dt)
 ##       car.move(dt, driver.speed(), driver.wheel_angle)
 ##   func _process(dt):
-##       car.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "awake": true, "turn": driver.blink()})
+##       car.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "awake": true, "turn": driver.blink()})   # streets/driver.gd
 ##       car.light(rig)
 
 const Bodywork := preload("bodywork.gd")
@@ -25,7 +25,7 @@ const SHADOWLESS := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 var body := Bodywork.new()
 var sheet: Dictionary
 var springs := Chassis.new()
-var lights := Lights.new()
+var lights: Lights
 ## Only with "inside": the player's own.
 var cabin: Cabin
 var mirrors: Mirrors
@@ -53,28 +53,53 @@ static var _read := {}
 
 
 ## `with`: `inside` for the player's own, `pigment` for its paint, `plates` true or false with `plate` a picture, `kerb` -1 where people
-## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky.
+## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky. Opened again it is
+## another car.
 func open(folder: String, with := {}) -> void:
+	_clear()
 	sheet = sheet_of(folder)
 	if with.has("pigment"): sheet.finishes.paint.pigment = with.pigment
 	if not with.get("inside", false):
 		# There is nobody and nothing behind the glass.
-		var panes: Array = ["windscreen"] + sheet.get("cabin", {}).get("rain", {}).get("panes", []).map(func(p): return p.finish)
-		for finish in panes:
-			if sheet.finishes.has(finish): sheet.finishes[finish].passes = minf(sheet.finishes[finish].get("passes", 1.0), 0.08)
+		for finish in sheet.finishes.values():
+			if finish.kind == "glass" and not finish.get("lamp", false): finish.passes = minf(finish.get("passes", 1.0), 0.08)
 	body.scan_folder = folder.path_join("scans")
 	var inside: bool = with.get("inside", false)
 	_model = _part(folder.path_join("body.glb.bin"))
 	_model.name = "body"
 	add_child(_model)
 	body.setup(_model, sheet)
-	if with.get("plate"):
+	if with.get("plate") and with.get("plates", true):
 		for row in sheet.get("plates", []): _model.add_child(plate(row, with.plate))
 	Surroundings.adopt(_model)
 	axle = axles(sheet)
+	lights = Lights.new()
 	add_child(lights)
 	lights.setup(sheet.get("lights", {"beam": {"at": [0, 0.62, -axle * 0.5 - 0.9], "reach": 26.0, "low": 0.21}}), with.get("kerb", 1), with.get("throws", true))
 	if inside: _furnish(folder, with)
+
+
+func _clear() -> void:
+	for node in [_model, lights, mirrors, probe, screen]:
+		if node:
+			remove_child(node)
+			node.queue_free()
+	_model = null
+	lights = null
+	mirrors = null
+	probe = null
+	screen = null
+	glass = null
+	cabin = null
+	body = Bodywork.new()
+	springs = Chassis.new()
+	doors = {}
+	windows = {}
+	_spin = {}
+	speed = 0.0
+	wheel_angle = 0.0
+	_thrust = 0.0
+	_shades = true
 
 
 func _furnish(folder: String, with: Dictionary) -> void:
@@ -83,10 +108,10 @@ func _furnish(folder: String, with: Dictionary) -> void:
 	_model.add_child(room)
 	body.setup(room, sheet)
 	var plan: Dictionary = sheet.cabin
-	Cabin.seat(body, plan.seats)
+	Cabin.seat(body, plan.get("seats", [[0, 0, 0]]))
 	cabin = Cabin.new()
 	cabin.setup(body, plan)
-	if plan.has("rain"):
+	if plan.has("rain") and plan.has("windscreen"):
 		glass = GlassRain.new()
 		_model.add_child(glass)
 		glass.setup(body, plan.windscreen, plan.rain)
@@ -238,7 +263,7 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	for finish in windows: body.window(finish, windows[finish])
 	lights.sync(body, dt, awake, awake and slowing, now.get("turn", 0), daylight, now.get("rain", 0.0), now.get("lamps", 0), inside)
 	if cabin: lights.inside_glow(cabin, awake, daylight, now.get("page", 0.85))
-	if glass: glass.inside = inside
+	if glass: glass.show_at(inside, now.get("rain", 0.0))
 	if mirrors: mirrors.sync(global_transform, camera, inside, now.get("reversing", speed < -0.1), dt, now.get("cut", false), daylight)
 	if probe: probe.sync(daylight, now.get("cut", false))
 	_sat = inside

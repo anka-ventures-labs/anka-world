@@ -37,9 +37,10 @@ float sweep_age(vec2 pos, vec4 pivot) {
 	vec2 d = pos - pivot.xy;
 	float r = length(d);
 	if (r < pivot.z || r > pivot.w) return 20.0;
-	float a = atan(d.y, d.x);
-	if (a < arc.x || a > arc.x + 2.0 * arc.y) return 20.0;
-	float pass_phase = acos(clamp(1.0 - (a - arc.x) / arc.y, -1.0, 1.0));
+	// How far along its stroke, 0 to 2, whichever way it goes.
+	float a = (mod(atan(d.y, d.x) - arc.x + PI, TAU) - PI) / arc.y;
+	if (a < 0.0 || a > 2.0) return 20.0;
+	float pass_phase = acos(clamp(1.0 - a, -1.0, 1.0));
 	if (sweep.y < 0.1 || sweep.x < pass_phase) return sweep.z + pass_phase / sweep.w;
 	float last = sweep.x < TAU - pass_phase ? pass_phase : TAU - pass_phase;
 	return (sweep.x - last) / sweep.y;

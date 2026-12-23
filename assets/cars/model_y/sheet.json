@@ -122,7 +122,8 @@
   "lens": {
    "kind": "glass",
    "passes": 0.88,
-   "tint": "#ffffff"
+   "tint": "#ffffff",
+   "lamp": true
   },
   "pane-l": {
    "kind": "glass",
@@ -246,7 +247,8 @@
   "smoke": {
    "kind": "glass",
    "passes": 0.42,
-   "tint": "#ffffff"
+   "tint": "#ffffff",
+   "lamp": true
   },
   "in-white": {
    "kind": "inside",

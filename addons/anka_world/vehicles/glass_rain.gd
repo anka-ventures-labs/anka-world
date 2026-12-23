@@ -2,7 +2,7 @@ extends Node3D
 ## The wipers of a car and the water that whoever sits in it looks through.
 ## What is on which pane stands in the car's sheet, under cabin.rain:
 ##   wipers  [[spindle x, y, rubber from, to], ...] in metres on the windscreen's chart
-##   arc     [resting angle, half stroke]
+##   arc     [resting angle, half stroke], radians from the right. Below zero the stroke goes clockwise, as on a car made for the other side
 ##   panes   [{part, finish, across, up, drift, opens}], `across` and `up` say how a point becomes metres on the pane
 
 const Wipers := preload("wipers.gd")
@@ -15,20 +15,24 @@ var front: MeshInstance3D
 # Every sheet of water, on the pane it runs down.
 var panes: Array[MeshInstance3D] = []
 var _side: Array[Dictionary] = []
-var _drawn := -1.0
+var _drawn := INF
+## Whether the eye is in the car.
+var inside := false
 
 
 func setup(body, screen: Dictionary, plan: Dictionary) -> void:
 	glass.setup(screen)
-	state.park = plan.arc[0]
-	state.throw = plan.arc[1]
-	var water := _water(false)
-	for i in 2:
+	if plan.has("arc"):
+		state.park = plan.arc[0]
+		state.throw = plan.arc[1]
+	var water := _water(not plan.get("wipers", []))
+	# Without a wiper nothing is swept.
+	for i in 2 if plan.get("wipers", []) else 0:
 		var row: Array = plan.wipers[mini(i, plan.wipers.size() - 1)]
 		water.set_shader_parameter(["left_pivot", "right_pivot"][i], Vector4(row[0], row[1], row[2], row[3]))
 	water.set_shader_parameter("arc", Vector2(state.park, state.throw))
 	front = _sheet(self, glass.sheet_mesh(), water)
-	for row in plan.wipers: add_child(glass.wiper(Vector4(row[0], row[1], row[2], row[3])))
+	for row in plan.get("wipers", []): add_child(glass.wiper(Vector4(row[0], row[1], row[2], row[3])))
 	for row in plan.get("panes", []):
 		var pane: MeshInstance3D = body.node(row.part, row.finish)
 		assert(pane, "No pane %s_%s" % [row.part, row.finish])
@@ -42,12 +46,11 @@ func setup(body, screen: Dictionary, plan: Dictionary) -> void:
 	_sweep()
 
 
-## Call once a step of the simulation. `mode` is one of Wipers.MODES.
+## Once a step of the simulation. `mode` is one of Wipers.MODES.
 func step(dt: float, mode: int, rain: float, speed: float) -> void:
 	state.advance(dt, mode, rain, speed)
 	_sweep()
 	var wind := minf(1.0, absf(speed) * 0.041)
-	for pane in panes: pane.visible = inside and rain > 0.0
 	if not inside or rain <= 0.0: return
 	var water: ShaderMaterial = front.material_override
 	water.set_shader_parameter("travel_phase", state.front_travel)
@@ -57,15 +60,19 @@ func step(dt: float, mode: int, rain: float, speed: float) -> void:
 		# On a roof only the wind moves it.
 		row.mat.set_shader_parameter("travel_phase", state.wind_seconds if row.flat else state.seconds * row.drift)
 		if row.flat: row.mat.set_shader_parameter("drift", wind)
-		var open = row.body.finishes[row.finish].get_shader_parameter("open")
-		row.mat.set_shader_parameter("open", open if open != null else 0.0)
 	for mat in [water] + _side.map(func(r): return r.mat):
 		mat.set_shader_parameter("seconds", state.seconds)
 		mat.set_shader_parameter("rain", rain)
 
 
-## Whether the eye is in the car. From the street the glass shows its own beads.
-var inside := false
+## Every drawn frame. From the street the glass shows its own beads.
+func show_at(seated: bool, rain: float) -> void:
+	inside = seated
+	for pane in panes: pane.visible = inside and rain > 0.0
+	if not inside or rain <= 0.0: return
+	for row in _side:
+		var open = row.body.finishes[row.finish].get_shader_parameter("open")
+		row.mat.set_shader_parameter("open", open if open != null else 0.0)
 
 
 func _water(unswept: bool) -> ShaderMaterial:

@@ -49,6 +49,7 @@ func run(work: String) -> void:
 		car.queue_free()
 		other.queue_free()
 		await process_frame
+	await less(folder)
 	await fleet(folder)
 	wipers()
 	rain()
@@ -92,7 +93,7 @@ func van(folder: String) -> void:
 		"cabin": {"eye": [0.4, 1.7, 0.0], "seats": [[0.4, 0, 0.1], [-0.4, 0, 0.1]], "openings": [[0.7, [-0.8, 1.2, -1.9], [0.8, 1.2, -1.9], [0.7, 2.0, -1.5], [-0.7, 2.0, -1.5]],
 				[0.5, [0.9, 1.2, -1.2], [0.9, 1.2, -0.2], [0.8, 1.9, -0.2], [0.8, 1.9, -1.0]]], "lines": [[[-0.7, 1.1, -1.6], [0.7, 1.1, -1.6]]],
 			"mirrors": [{"part": "door-fr", "center": [1.1, 1.3, -1.0], "span": [0.2, 0.3], "yaw": 15, "tilt": -5, "fov": 30, "toe": -0.4}],
-			"rain": {"wipers": [[0.6, -0.03, 0.1, 0.7]], "arc": [0.1, 0.6], "panes": [{"part": "door-fr", "finish": "pane-r", "across": [0, 0, 1], "up": [0, 1, 0], "drift": -0.9, "opens": true}]}}}
+			"rain": {"wipers": [[0.6, -0.03, 0.1, 0.7]], "arc": [PI - 0.1, -0.6], "panes": [{"part": "door-fr", "finish": "pane-r", "across": [0, 0, 1], "up": [0, 1, 0], "drift": -0.9, "opens": true}]}}}
 	for side in [-1, 1]:
 		for z in [-1.6, 1.4]:
 			var key := "wheel-%s%s" % ["f" if z < 0 else "r", "l" if side < 0 else "r"]
@@ -132,8 +133,9 @@ func rolls(car: Car, name: String) -> void:
 	for key in ["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"]:
 		var at: Vector3 = pivot.call(key)
 		var flat := Vector3(at.x, 0, at.z) - centre
-		var heading := Basis(Vector3.UP, atan2(tan(lock) if at.z < 0 else 0.0, 1.0 + at.x * tan(lock) / car.axle)) * Vector3.FORWARD
-		check(absf(heading.dot(flat.normalized())) < 0.03, name + key + " stands at right angles to the middle of the bend, %.3f" % heading.dot(flat.normalized()))
+		# Its own axle, as drawn, points at the middle of the bend.
+		var points := wheel(car, key).basis.x.normalized().dot(flat.normalized())
+		check(points > 0.9995, name + key + " has its axle on the middle of the bend, %.4f" % points)
 		check(absf(went.call(key) - flat.length() * 0.5 * tan(lock) / car.axle) < 0.02, name + key + " goes as far as its own circle, %.2f of %.2f" % [went.call(key), flat.length() * 0.5 * tan(lock) / car.axle])
 	check(car.body.parts["steer"][0].basis.is_equal_approx(Basis(car.Cabin.vector(car.sheet.parts.steer.axis).normalized(), Car.rim_angle(lock))), name + "the rim follows")
 
@@ -201,10 +203,22 @@ func glass(car: Car, name: String) -> void:
 		car.show_at(1 / 60.0, eye, {"rain": 0.8, "inside": true})
 		least = minf(least, car.glass.state.angle)
 		most = maxf(most, car.glass.state.angle)
-	check(absf(least - car.glass.state.park) < 0.05 and most > least + 1.0, name + "the wipers start by themselves")
+	var rests := least if car.glass.state.throw > 0.0 else most
+	check(absf(rests - car.glass.state.park) < 0.05 and most > least + 1.0, name + "the wipers start by themselves")
+	var on := 0
+	for row in car.sheet.cabin.rain.wipers:
+		for i in 400:
+			var way: Vector2 = Vector2.from_angle(car.glass.state.park + car.glass.state.throw * 2.0 * (i % 20) / 19.0) * lerpf(row[2], row[3], i / 20 / 19.0)
+			var p: Vector2 = Vector2(row[0], row[1]) + way
+			var v := p.y / car.glass.glass.size.z
+			if v > -0.08 and v < 1.02 and absf(p.x) < lerpf(car.glass.glass.size.x, car.glass.glass.size.y, clampf(v, 0, 1)) * 1.02: on += 1
+	check(on > 390 * car.sheet.cabin.rain.wipers.size(), name + "their blades stay on the glass, %d" % on)
 	check(car.glass.panes.all(func(p): return p.visible), name + "water on every pane")
 	check(is_equal_approx(car.body.finishes.paint.get_shader_parameter("wet"), 0.8), name + "wet paint")
 	for i in 600: car.move(1 / 60.0, 10.0, 0.0, 0.0)
+	car.show_at(1 / 60.0, eye, {"rain": 0.8, "inside": true})
+	car.show_at(1 / 60.0, eye, {"rain": 0.8, "inside": false})
+	check(car.glass.panes.all(func(p): return not p.visible), name + "seen from the street at once without it")
 	car.show_at(1 / 60.0, eye, {})
 	check(is_equal_approx(car.glass.state.angle, angle) and car.glass.panes.all(func(p): return not p.visible), name + "and rest when it is dry")
 
@@ -244,6 +258,44 @@ func copies(car: Car, other: Car, name: String) -> void:
 	check(other.body.finishes.beam.get_shader_parameter("power") > 1.0, name + "its lamps shine")
 
 
+# A car may lack anything but its wheels, and be opened again as another one.
+func less(folder: String) -> void:
+	var whole: Dictionary = Car.sheet_of(folder)
+	var kept := FileAccess.get_file_as_string(folder.path_join("sheet.json"))
+	var cuts := [["lights", "beam"], ["lights"], ["plates"], ["cabin", "seats"], ["cabin", "openings"], ["cabin", "lines"], ["cabin", "mirrors"], ["cabin", "windscreen"], ["cabin", "rain"], ["cabin", "rain", "wipers"],
+		["cabin", "rain", "panes"], ["cabin", "rain", "arc"], ["parts", "steer"], ["finishes", "none"]]
+	var one := Car.new()
+	root.add_child(one)
+	for cut in cuts:
+		var sheet: Dictionary = whole.duplicate(true)
+		var at := sheet
+		for key in cut.slice(0, -1): at = at[key]
+		at.erase(cut[-1])
+		var out := FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE)
+		out.store_string(JSON.stringify(sheet))
+		out.close()
+		for inside in [true, false]:
+			one.open(folder, {"inside": inside, "plate": PlaceholderTexture2D.new(), "plates": inside})
+			one.windows["pane-r"] = 0.75
+			one.doors["door-fr"] = 0.5
+			for i in 3:
+				one.move(1 / 60.0, 5.0, 0.1, 0.6)
+				one.show_at(1 / 60.0, eye, {"inside": inside, "rain": 0.6, "daylight": 0.2, "turn": 2})
+			if inside: one.view(0.4, 0.1)
+			check(inside or one.body.finishes["pane-r"].get_shader_parameter("passes") < 0.1, "without %s: nobody looks into an empty car" % ".".join(cut))
+			check(inside or one._model.find_children("plate*", "", true, false).is_empty(), "no plates if none are wanted")
+			if inside and one.glass and one.glass._side: check(one.glass._side[0].mat.get_shader_parameter("open") == 0.75, "the water sinks with the window")
+	await process_frame
+	check(one.find_children("body", "", true, false).size() == 1 and one.find_children("cabin", "", true, false).is_empty() and one.get_child_count() == 2, "opened again, nothing of the last one is left, %s" % [one.get_children()])
+	one.free()
+	var out := FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE)
+	out.store_string(kept)
+	out.close()
+	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
+	for i in 5: Car.new().free()
+	check(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) == orphans, "one that was never opened leaves nothing")
+
+
 # Two kinds of car and a rider in a ring road.
 func fleet(folder: String) -> void:
 	var ring := []
@@ -271,6 +323,21 @@ func fleet(folder: String) -> void:
 	var car: Car = drawn.cars[first.id]
 	check(car.transform.is_equal_approx(traffic.pose(first)) and absf(car.speed - first.v) < 0.1, "it stands where the traffic has it")
 	check(absf(absf(car.wheel_angle) - atan(car.axle / 40.0)) < 0.02 and signf(car.wheel_angle) == signf(traffic.pose(first).basis.x.dot(traffic.pose(first).origin)), "and its wheels follow the bend, %.3f" % car.wheel_angle)
+	# Two pictures for each step, and three steps for each picture.
+	var lean := 0.0
+	for i in 120:
+		if i % 2: traffic.step(1 / 60.0)
+		drawn.show_at(1 / 120.0, eye, {})
+		check(absf(car.speed - first.v) < 0.15, "its wheels roll as fast at any frame rate, %.2f of %.2f" % [car.speed, first.v])
+		lean = maxf(lean, absf(car.springs.roll))
+	var before := lean
+	lean = 0.0
+	for i in 60:
+		for k in 3: traffic.step(1 / 60.0)
+		drawn.show_at(1 / 20.0, eye, {})
+		check(absf(car.speed - first.v) < 0.3, "nor slower, %.2f of %.2f" % [car.speed, first.v])
+		lean = maxf(lean, absf(car.springs.roll))
+	check(lean < before * 1.3 + 0.002 and before < lean * 1.3 + 0.002, "and it leans no more, %.4f and %.4f" % [before, lean])
 	check(car.body.finishes.windscreen.get_shader_parameter("passes") < 0.1, "nobody sees that it is empty")
 	eye.position = Vector3(1000, 2, 0)
 	drawn.show_at(1 / 60.0, eye, {})
@@ -294,16 +361,16 @@ func fleet(folder: String) -> void:
 func wipers() -> void:
 	# The same strokes at any frame rate.
 	var ends := []
-	for rate in [30.0, 60.0, 144.0]:
+	for rate in [30.0, 60.0, 120.0, 144.0]:
 		var w := Wipers.new()
 		var strokes := 0
 		var was := 0.0
-		for i in int(60 * rate):
-			w.advance(1 / rate, 2, 0.0, 0.0)
+		for i in int(600 * rate):
+			w.advance(1 / rate, 3, 0.0, 0.0)
 			if w.phase < was: strokes += 1
 			was = w.phase
 		ends.append(strokes)
-	check(ends[0] == ends[1] and ends[1] == ends[2] and ends[0] > 8, "intermittent wipers wipe as often at any frame rate, %s" % [ends])
+	check(ends.max() == ends.min() and ends[0] == floori(600.0 / (TAU / 4.15 + 1.4) + 1.4 / (TAU / 4.15 + 1.4)), "intermittent wipers wipe as often at any frame rate, %s" % [ends])
 	var w := Wipers.new()
 	for i in 20: w.advance(1 / 60.0, 5, 1.0, 0.0)
 	check(w.phase > 0.0, "fast")
@@ -326,6 +393,10 @@ func rain() -> void:
 		check(r.drops.get_shader_parameter("going").length() < 13.0, "a jump is no storm")
 		r.sync(1.0 / rate, Vector3.ZERO, 0.0)
 		check(not r.visible, "dry")
+		for i in rate: r.sync(1.0 / rate, Vector3(5000 + i, 1.6, 0), 0.7)
+		r.sync(1.0 / rate, Vector3.ZERO, 0.0)
+		r.sync(1.0 / rate, Vector3.ZERO, 0.7)
+		check(r.drops.get_shader_parameter("going").length() < 0.1, "a new shower knows nothing of an old drive")
 		r.free()
 	check(absf(falls[0].y - falls[1].y) < 0.01, "rain falls as fast at any frame rate, %s" % [falls])
 
@@ -344,6 +415,21 @@ func wet() -> void:
 	var wall := town.over(from, {"puddles": 0.0})
 	check(road.get_shader_parameter("albedo") == from.albedo_color and road.get_shader_parameter("roughness") == from.roughness and road.get_shader_parameter("lies") == 2 and wall.get_shader_parameter("lies") == 1, "the look of the material it was")
 	check(road.get_shader_parameter("shelter_count") == 1 and wall.get_shader_parameter("shelter_count") == 1, "both know the roof")
+	# Every picture where a standard material may have it.
+	var dot := func(colour): var i := Image.create(4, 4, false, Image.FORMAT_RGBA8); i.fill(colour); return ImageTexture.create_from_image(i)
+	from.metallic = 0.8
+	from.roughness_texture = dot.call(Color(0.25, 1, 1))
+	from.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	var steel: ShaderMaterial = town.over(from)
+	var arm: Color = steel.get_shader_parameter("texture_arm").get_image().get_pixel(1, 1)
+	check(is_equal_approx(steel.get_shader_parameter("metallic"), 0.8) and arm.r == 1.0 and absf(arm.g - 0.25) < 0.01 and arm.b == 1.0, "metal stays metal, and roughness comes from its own channel, %s" % arm)
+	from.ao_enabled = true
+	from.ao_texture = dot.call(Color(0.5, 0.6, 0.7))
+	from.roughness_texture = from.ao_texture
+	from.metallic_texture = from.ao_texture
+	from.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	from.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	check(town.over(from).get_shader_parameter("texture_arm") == from.ao_texture, "a scan is read as it is")
 	var many := []
 	for rate in [30, 144]:
 		town.step(0.0, 0.0, true)

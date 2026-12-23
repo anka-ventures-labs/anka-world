@@ -11,6 +11,7 @@ var car := Car.new()
 func _ready():
 	add_child(car)
 	car.open("res://assets/cars/model_y", {"inside": true, "pigment": "#20304a", "plate": picture})   # the player's own
+	# {"kerb": -1} as well where people drive on the left: the low beam then rises to that side.
 	parked.open("res://assets/cars/model_y", {"throws": false})                                        # one to look at
 
 func _physics_process(dt):
@@ -25,6 +26,7 @@ func _process(dt):
 
 `car.doors["door-fl"] = 0.6` opens a door, `car.windows["pane-l"] = 0.5` a window, `car.wiper_mode` is one of `wipers.gd`'s MODES. Draw what the screen shows into
 `car.screen`. A second car of the same folder copies the first, so it opens at once. Without `inside` its glass is dark, as nobody sits behind it.
+`open` again makes another car of it.
 
 | File | Is |
 | --- | --- |
@@ -42,7 +44,8 @@ func _process(dt):
 
 `parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
 `glow`: the corner lamps), and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
-Leave out what a car lacks. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
+A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A car made for the other side has an `arc` that starts on the left and a
+stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
 
 ## Costs
 

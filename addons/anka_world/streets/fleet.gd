@@ -22,6 +22,7 @@ var _traffic: Traffic
 var _models: Array
 var _was := {}
 var _bend := {}
+var _clock := 0.0
 
 
 ## What traffic.fill wants: one kind for each model, as long and wide as its sheet says. `share`, `pace` and so on may be added.
@@ -43,6 +44,7 @@ func setup(traffic: Traffic, models: Array) -> void:
 	_was.clear()
 	_bend.clear()
 	_traffic = traffic
+	_clock = traffic.clock
 	_models = models
 	if not traffic.vehicles.is_empty() and not traffic.vehicles.any(func(v): return v.kind.has("model")):
 		push_warning("No vehicle has a model, so none is drawn. Fill the traffic with Fleet.kinds(models)")
@@ -67,36 +69,41 @@ func _car(v: Dictionary) -> Car:
 ## Every drawn frame, after the traffic has moved. `now` as in car.gd: `daylight`, `rain`, `lamps`.
 func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	var there := {}
+	# Pictures and steps of the traffic need not come at the same rate. Wheels and springs go with the steps.
+	var step := maxf(0.0, _traffic.clock - _clock)
+	_clock = _traffic.clock
 	var made := false
 	for v in _traffic.vehicles:
 		there[v.id] = true
 		if v.away or not v.kind.has("model"):
 			if cars.has(v.id): cars[v.id].visible = false
 			_was.erase(v.id)
+			_bend.erase(v.id)
 			continue
 		var at := _traffic.pose(v)
 		var away := at.origin.distance_to(camera.global_position)
 		if away > reach:
 			if cars.has(v.id): cars[v.id].visible = false
 			_was.erase(v.id)
+			_bend.erase(v.id)
 			continue
 		if not cars.has(v.id):
 			if made: continue
 			made = true
 		var car := _car(v)
 		var speed: float = v.v
-		if _was.has(v.id) and dt > 0.0:
+		if _was.has(v.id) and step > 0.0:
 			var from: Transform3D = _was[v.id]
 			var went := (at.origin - from.origin).dot(-at.basis.z)
-			speed = went / dt
+			speed = went / step
 			# Wheels stand as the bend asks that it has just driven.
 			if absf(went) > 0.002:
 				var turned := angle_difference(from.basis.get_euler().y, at.basis.get_euler().y)
-				_bend[v.id] = lerpf(_bend.get(v.id, 0.0), clampf(atan(turned * car.axle / went), -0.6, 0.6), 1.0 - exp(-8.0 * dt))
+				_bend[v.id] = lerpf(_bend.get(v.id, 0.0), clampf(atan(turned * car.axle / went), -0.6, 0.6), 1.0 - exp(-8.0 * step))
 		_was[v.id] = at
 		car.visible = true
 		car.transform = at
-		car.move(dt, speed, _bend.get(v.id, 0.0), now.get("rain", 0.0))
+		car.move(step, speed, _bend.get(v.id, 0.0), now.get("rain", 0.0))
 		car.shadows(away < shade)
 		car.show_at(dt, camera, now.merged({"turn": v.blink, "slowing": v.brake}, true))
 	for id in cars.keys():
