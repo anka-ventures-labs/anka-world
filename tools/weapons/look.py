@@ -2,6 +2,7 @@
 
     python3 tools/weapons/look.py fetch  WORK pistol ak      download into WORK, checked against models.json where a hash is known
     python3 tools/weapons/look.py parts  WORK/pistol.glb     nodes, materials, triangles and bounds
+    python3 tools/weapons/look.py loose  RECIPE WORK/pistol.glb  the separate bodies in each mesh, in the recipe's metres, for `loose`
     python3 tools/weapons/look.py sheets WORK/pistol.glb     WORK/pistol_sheets/: every texture, and a relief picture of each
                                                              normal map, where pressed-in lettering shows up
     python3 tools/weapons/look.py marks  WORK/pistol.glb     one picture of every noted mark, to check the boxes
@@ -54,6 +55,16 @@ def parts(path):
             walk(child, here)
     for root in doc["scenes"][0]["nodes"]:
         walk(root, np.eye(4))
+
+
+def loose(plan, path):
+    """A recipe of `turn`, `scale` and `origin` is enough. Its boxes must hold a body wholly, so add half a millimetre."""
+    doc, blob = dress.read(Path(path).read_bytes())
+    for piece in dress.parts(doc, blob, json.loads(Path(plan).read_text())):
+        bodies = sorted(dress.loose(piece), key=lambda b: -len(b["face"]))
+        print(f"{piece['name']}: {len(bodies)}")
+        for body in bodies:
+            print(f"  {len(body['face']):6} {body['spot'].min(0).round(4)} {body['spot'].max(0).round(4)}")
 
 
 def pictures(path):
@@ -122,4 +133,4 @@ def marks(path):
 
 
 if __name__ == "__main__":
-    {"fetch": fetch, "parts": parts, "sheets": sheets, "marks": marks}[sys.argv[1]](*sys.argv[2:])
+    {"fetch": fetch, "parts": parts, "loose": loose, "sheets": sheets, "marks": marks}[sys.argv[1]](*sys.argv[2:])

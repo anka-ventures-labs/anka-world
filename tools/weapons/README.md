@@ -20,7 +20,11 @@ outside faces and normal maps. The last command needs a GPU and creates the pict
   surface turns, measured between neighbours in space, so they cross the cuts in the texture. Noise in space breaks them up.
 - **Paint is paint.** Each flat colour of the source becomes a finish with its own colour, roughness, metal, grain and wear.
 - **Brands go.** `blank` boxes are filled from what lies round them, in colour, surface and shape.
+- **Good paint stays.** A material without `finishes` keeps its maker's pictures at their own size, less its `blank` boxes. `lift` brightens one
+  that is too dark. Judge the paint in a render, not in the texture: the carbine's looks flat there and is not.
 - **Parts.** Pieces are gathered by name into nodes whose origins are where they turn. `turned` adds a tube the source lacks.
+- **Parts of a joined mesh.** `loose` picks separate bodies out of one mesh by a box in metres that holds them wholly. A box that holds nothing is refused.
+- **Glass.** `glass` picks lenses the maker painted solid and makes them clear. Give the surface named `Glass` the shader `weapons/dot.gdshader`.
 
 ## Looking at a new model
 
@@ -39,6 +43,18 @@ Metres, muzzle to -Z, +Y up, the origin on the bore above the trigger. Plain glT
 
 In a Godot project set the pictures' import to VRAM compression with mipmaps, and the `_normal` ones as normal maps. Godot does
 that by itself only when the editor first draws them.
+
+## The carbine
+
+41,600 triangles, 0.76 m with the stock in, four 1K materials, fifteen seconds to build. `carbine.json`. Nodes as above, without a bipod or a
+suppressor, and with `Sight`, which can be hidden. Made from:
+
+> "SLR AR-15" (https://sketchfab.com/3d-models/slr-ar-15-429b6ef8516b46dca8992e78c4bf7a55) by AlexFinsher (https://sketchfab.com/AlexFinsher),
+> licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned, parts separated, brands removed, lenses made clear.
+
+**A game that ships it must show that credit.** Its size is MEASURED: the slots of its rail repeat every 10.0 mm, the standard says 10.008. Its barrel is about
+11 in, shorter than the 14.5 in on the data sheet `carbine_556.json`, whose bullet is therefore a little too fast for it. Round counts, selector signs and the sight's click
+values are still on it. It has not been compared with a photograph.
 
 ## The chassis rifle
 

@@ -9,7 +9,8 @@ Set GODOT to the Godot executable. Needs numpy. Writes OUT_DIR/NAME.bin and
 NAME.json, which holds the SHA-256 of the recipe it came from as "recipe", so
 a build can tell when a bank is out of date. The same recordings and recipe give the same bytes with the same
 Godot. A recording missing from SOURCES is downloaded when the recipe has an
-address for it, and must match its recorded SHA-256.
+address for it, and must match its recorded SHA-256. When the address is a .zip, "member" names the
+recording inside, and only that part of the archive is fetched.
 
 RECIPE.json:
   {"name": "sounds",
@@ -35,6 +36,7 @@ Every clip may set
   rate    samples per second, 44100 by default
 """
 import hashlib
+import io
 import json
 import os
 import subprocess
@@ -42,6 +44,7 @@ import sys
 import tempfile
 import urllib.request
 import wave
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -51,6 +54,18 @@ PEAK = 0.97
 
 
 def read(path):
+    raw = Path(path).read_bytes()
+    at = 12
+    while raw[:4] == b"RIFF" and at + 8 <= len(raw):  # 32-bit float, which Python's own reader refuses
+        size = int.from_bytes(raw[at + 4:at + 8], "little")
+        if raw[at:at + 4] == b"fmt ":
+            kind, channels, rate = (int.from_bytes(raw[at + a:at + b], "little") for a, b in ((8, 10), (10, 12), (12, 16)))
+            if kind != 3 or raw[at + 22:at + 24] != b"\x20\0":
+                break
+        elif raw[at:at + 4] == b"data":
+            x = np.frombuffer(raw[at + 8:at + 8 + size // (4 * channels) * 4 * channels], "<f4").astype(float)
+            return x.reshape(-1, channels).mean(1), rate
+        at += 8 + size + size % 2
     with wave.open(str(path)) as w:
         size, channels, rate = w.getsampwidth(), w.getnchannels(), w.getframerate()
         raw = w.readframes(w.getnframes())
@@ -203,9 +218,54 @@ def cut(x, rate, spec):
         yield p, to, round(float(power.argmax()) / to, 3)
 
 
+class Remote(io.RawIOBase):
+    """A file on a server, read piece by piece, for one recording out of a large archive."""
+
+    def __init__(self, url):
+        self.url, self.at = url, 0
+        with self.ask("bytes=0-0") as answer:
+            if answer.status != 206:
+                raise SystemExit(f"{url} does not give out parts of the file")
+            self.size = int(answer.headers["Content-Range"].split("/")[1])
+
+    def ask(self, part):
+        return urllib.request.urlopen(urllib.request.Request(self.url, headers={
+            "User-Agent": "atum-world-sound-bank", "Range": part}), timeout=120)
+
+    def seekable(self):
+        return True
+
+    def readable(self):
+        return True
+
+    def tell(self):
+        return self.at
+
+    def seek(self, by, start=0):
+        self.at = by + (0, self.at, self.size)[start]
+        return self.at
+
+    def readinto(self, room):
+        end = min(self.at + len(room), self.size)
+        if end <= self.at:
+            return 0
+        with self.ask(f"bytes={self.at}-{end - 1}") as answer:
+            got = answer.read()
+        room[:len(got)] = got
+        self.at += len(got)
+        return len(got)
+
+
+ARCHIVES = {}
+
+
 def fetch(key, source, folder):
     path = folder / (key + ".wav")
-    if not path.exists() and source.get("url"):
+    if not path.exists() and source.get("member"):
+        if source["url"] not in ARCHIVES:
+            ARCHIVES[source["url"]] = zipfile.ZipFile(io.BufferedReader(Remote(source["url"]), 1 << 19))
+        path.write_bytes(ARCHIVES[source["url"]].read(source["member"]))
+    elif not path.exists() and source.get("url"):
         request = urllib.request.Request(source["url"], headers={"User-Agent": "atum-world-sound-bank"})
         path.write_bytes(urllib.request.urlopen(request, timeout=120).read())
     if not path.exists():

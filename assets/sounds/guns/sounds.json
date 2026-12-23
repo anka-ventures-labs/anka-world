@@ -1,0 +1,208 @@
+{
+ "clips": {
+  "case_fall": [
+   {
+    "at": 150080,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.046,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 163136,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.048,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 176192,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.046,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 189248,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.045,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 202304,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.046,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 215360,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 228416,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.344,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 241472,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.055,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 254528,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.047,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_556": [
+   {
+    "at": 0,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "0495b86d_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 21440,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "0495b86d_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 42880,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "0495b86d_v1",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 64320,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "1bff3ff9_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 85760,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "dd9aa26c_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 107200,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "dd9aa26c_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 128640,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "a39107e3_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ]
+ },
+ "credits": {
+  "0495b86d_v0": {
+   "by": "Ruksana Kabealo, Steven Wyatt and others",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v0"
+  },
+  "0495b86d_v1": {
+   "by": "Ruksana Kabealo, Steven Wyatt and others",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v1"
+  },
+  "1bff3ff9_v0": {
+   "by": "Ruksana Kabealo, Steven Wyatt and others",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 1bff3ff9-3bb6-43f3-96cd-abbbf7d84b46_chan0_v0"
+  },
+  "337233": {
+   "by": "Anthousai",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/337233/",
+   "title": "bullet shells - single - consolidated.wav"
+  },
+  "a39107e3_v0": {
+   "by": "Ruksana Kabealo, Steven Wyatt and others",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, a39107e3-e899-458f-bc52-1340d67fbbb4_chan0_v0"
+  },
+  "dd9aa26c_v0": {
+   "by": "Ruksana Kabealo, Steven Wyatt and others",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, dd9aa26c-2b08-41fe-85e3-fbc36613ebb0_chan0_v0"
+  }
+ },
+ "name": "sounds",
+ "recipe": "7c68a52895044784058a5eb3471cecc6075c0e68e85c400be2da39902d37196b"
+}

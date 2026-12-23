@@ -7,6 +7,8 @@ const Flight := preload("res://addons/anka_world/weapons/flight.gd")
 const Action := preload("res://addons/anka_world/weapons/action.gd")
 const Recoil := preload("res://addons/anka_world/weapons/recoil.gd")
 const Moves := preload("res://addons/anka_world/weapons/moves.gd")
+const Cases := preload("res://addons/anka_world/weapons/cases.gd")
+const Flash := preload("res://addons/anka_world/weapons/flash.gd")
 const SMALL := {"mass": 0.00804, "speed": 360.0, "bc": 0.150, "drag": "G1", "powder": 0.0004, "gas": 1.5}
 var failed := false
 var sheet: Dictionary
@@ -42,6 +44,8 @@ func run() -> void:
 	automatic()
 	recoil()
 	moves()
+	await cases()
+	await flash()
 	if not failed: print("ANKA WEAPONS OK")
 	quit(int(failed))
 
@@ -436,3 +440,60 @@ func moves() -> void:
 	var bare := Node3D.new()
 	Moves.new(bare, {}).pose("bolt", 0.5)
 	bare.free()
+
+
+func cases() -> void:
+	var carbine: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/carbine_556.json"))
+	var pistol := [[0.0, 0.005], [0.019, 0.0048]]
+	var tall := Cases.lathe(carbine.case).get_aabb()
+	near(tall.size.z, 0.0447, 1e-6, "length of the case")
+	near(tall.size.x, 0.0096, 1e-6, "width of its rim")
+	var mesh := Cases.lathe(pistol).surface_get_arrays(0)
+	for i in range(0, mesh[Mesh.ARRAY_VERTEX].size(), 3):
+		var out: Vector3 = mesh[Mesh.ARRAY_VERTEX][i] * Vector3(1, 1, 0)
+		if absf(mesh[Mesh.ARRAY_NORMAL][i].z) < 0.5: check(out.dot(mesh[Mesh.ARRAY_NORMAL][i]) > 0.0, "the outside faces out")
+	# Two guns, two places, two floors, one of them turned: all come down on the right and lie on the floor.
+	for case in [[carbine.case, Transform3D.IDENTITY, 1.4], [pistol, Transform3D(Basis(Vector3.UP, 2.1), Vector3(40, 200, -9)), 0.9]]:
+		var place: Transform3D = case[1]
+		var floor_ := wall(place, Vector3(0, -case[2] - 0.5, 0), Vector3(30, 1, 30))
+		await physics_frame
+		await physics_frame
+		for dt in [1.0 / 24.0, 1.0 / 60.0, 1.0 / 144.0]:
+			var brass := Cases.new(case[0], 8)
+			root.add_child(brass)
+			var rings := []
+			brass.landed.connect(func(_at, speed): rings.append(speed))
+			for i in 5: brass.throw(place)
+			check(brass.flying() == 5 and brass.multimesh.visible_instance_count == 5, "five in the air")
+			for i in roundi(4.0 / dt): brass.tick(dt, root.world_3d.direct_space_state)
+			check(brass.flying() == 0, "all at rest after four seconds")
+			check(rings.size() >= 10 and rings.max() > 3.0, "each rings more than once")
+			for i in 5:
+				var lies: Vector3 = place.affine_inverse() * brass.places[i].origin
+				near(lies.y, brass.radius - case[2], 0.002, "on the floor, not in it")
+				check(lies.x > 0.8 and lies.x < 4.0, "to the right, %.2f m" % lies.x)
+				near(brass.places[i].basis.z.y, 0.0, 0.01, "on its side")
+			for i in 6: brass.throw(place)
+			check(brass.multimesh.visible_instance_count == 8 and brass.flying() == 6, "the oldest make room")
+			for i in 6: brass.throw(place)
+			check(brass.flying() == 8, "even one still in the air, and it falls once")
+			brass.free()
+		floor_.free()
+
+
+func flash() -> void:
+	var bright := Flash.new(0.2)
+	var quiet := Flash.new(0.2, 0.0)
+	for f in [bright, quiet]:
+		root.add_child(f)
+		check(not f.visible, "dark before the shot")
+		f.fire()
+	check(bright.visible and bright.light.light_energy > 1.0 and not quiet.visible, "lit at once, and not through a suppressor")
+	bright._process(0.5)
+	check(bright.visible and bright.light.light_energy > 1.0, "drawn once even in a long frame")
+	bright._process(0.017)
+	check(bright.light.light_energy < 1.0, "mostly gone a frame later")
+	bright._process(0.017)
+	check(not bright.visible, "gone after three")
+	bright.free()
+	quiet.free()

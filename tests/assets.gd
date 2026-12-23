@@ -80,7 +80,11 @@ func sounds(at: String) -> void:
 	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "recipe.json"))
 	var credits := FileAccess.get_file_as_string(at + "CREDITS.md")
 	for id in recipe.sources:
-		check(recipe.sources[id].license == "CC0-1.0" and credits.contains(recipe.sources[id].page), at + " does not credit " + id)
+		var source: Dictionary = recipe.sources[id]
+		check(credits.contains(source.page), at + " does not credit " + id)
+		# CC BY asks for the maker, the licence's address and word of what was changed. Nothing stricter is let in.
+		check(source.license == "CC0-1.0" or (source.license == "CC-BY-4.0" and credits.contains(source.by)
+			and credits.contains("https://creativecommons.org/licenses/by/4.0/") and credits.contains("Changed: ")), at + " lacks what the licence of " + id + " asks for")
 	var bank = Bank.open(at + "sounds.json", at + "sounds.bin")
 	for name in index.clips:
 		var stream: AudioStreamWAV = bank.stream(name)
