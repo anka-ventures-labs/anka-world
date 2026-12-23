@@ -74,3 +74,5 @@ shapes and cuts one garment to two bodies in different frames and units.
 `tests/anka_people_views.gd` needs a GPU: skin returns what paint does, the
 edge of the light is red, hair shines across its strands, and a card looks
 the same from behind.
+
+`refine.gd` rounds a part seen close up, such as hands on a wheel, by Phong tessellation. It splits the neighbouring triangles too, so the skin does not crack.

@@ -24,8 +24,13 @@ uniform float ozone_width = 15.0;
 // A shallow aerosol layer such as marine haze. x: extinction per km at
 // the ground. y: scale height in km. z: single-scatter albedo.
 uniform vec3 haze = vec3(0.0, 0.35, 0.92);
+uniform float stratosphere_scatter = 0.0;
+uniform float stratosphere_height = 20.0;
+uniform float stratosphere_width = 5.0;
 uniform float multiple_scattering = 0.25;
 uniform float multiple_height = 14.0;
+uniform float multiple_far_height = 36.0;
+uniform float multiple_far = 0.03;
 uniform vec3 multiple_tint = vec3(0.436, 1.018, 2.485);
 uniform float eye_altitude = 0.01;
 uniform float sun_elevation = 0.8;
@@ -90,6 +95,7 @@ vec3 scatter(vec3 view, vec3 light) {
 	float phase_m = 0.0795775 * (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * cosine, 1.5);
 	// Haze droplets are larger and scatter further forward.
 	float phase_h = 0.0795775 * 0.36 / pow(1.64 - 1.6 * cosine, 1.5);
+	float phase_s = 0.0795775 * 0.51 / pow(1.49 - 1.4 * cosine, 1.5);
 	vec3 optical = vec3(0.0);
 	vec3 sum = vec3(0.0);
 	float previous = 0.0;
@@ -109,14 +115,16 @@ vec3 scatter(vec3 view, vec3 light) {
 		float dust = exp(-h / mie_height);
 		float mist = haze.x * exp(-h / haze.y);
 		float gas = max(0.0, 1.0 - abs(h - ozone_center) / ozone_width);
-		vec3 extinction = rayleigh * air + vec3(mie_extinction * dust + mist) + ozone * gas;
+		float droplets = stratosphere_scatter * max(0.0, 1.0 - abs(h - stratosphere_height) / stratosphere_width);
+		vec3 extinction = rayleigh * air + vec3(mie_extinction * dust + mist + droplets) + ozone * gas;
 		vec3 through = exp(-(optical + extinction * dt * 0.5));
 		vec3 lit = light_transmittance(h, mu_light);
 		vec3 single = rayleigh * air * phase_r
-				+ vec3(mie_scatter * dust * phase_m + mist * haze.z * phase_h);
+				+ vec3(mie_scatter * dust * phase_m + mist * haze.z * phase_h + droplets * phase_s);
 		vec3 diffuse = (rayleigh * air + vec3(mie_scatter * dust + mist * haze.z))
 				* (0.0795775 * multiple_scattering);
-		vec3 bounced = light_transmittance(h + multiple_height, mu_light) * multiple_tint;
+		vec3 bounced = mix(light_transmittance(h + multiple_height, mu_light),
+				light_transmittance(h + multiple_far_height, mu_light), multiple_far) * multiple_tint;
 		sum += through * (lit * single + bounced * diffuse) * dt;
 		optical += extinction * dt;
 	}

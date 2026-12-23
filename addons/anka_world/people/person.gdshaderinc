@@ -17,6 +17,7 @@
 //        and moves differently from a ball's.
 #include "res://addons/anka_world/environment/field.gdshaderinc"
 #include "res://addons/anka_world/environment/bounce.gdshaderinc"
+#include "res://addons/anka_world/interior/windows.gdshaderinc"
 
 uniform sampler2D texture_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2D texture_normal : hint_roughness_normal, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -29,6 +30,12 @@ uniform vec4 iris = vec4(0.0, 0.0, 1.0, 0.0);
 uniform float cut = 0.4;
 // How far clothing tucks in under a garment laid over it, metres.
 uniform float tuck = 0.008;
+// In a car or a small cabin: set the openings of windows.gdshaderinc, the
+// way from the world into their space, the light on level white outside,
+// and what the cabin itself passes on. anka_windows = 0 is the open air.
+uniform mat4 cabin = mat4(1.0);
+uniform vec3 cabin_sky = vec3(0.0);
+uniform vec3 cabin_fill = vec3(0.0);
 
 const vec3 FREE_PATH = vec3(0.00367, 0.00137, 0.00068);
 const float SHARPEST = 200.0;
@@ -136,6 +143,18 @@ void fragment() {
 	// The place shades the sky, then the body shades itself.
 	float open = mix(cover.x, 1.0, near.weight);
 	float direct = mix(1.0 - cover.y * (1.0 - cover.x), 1.0, near.weight);
+	if (anka_windows > 0) {
+		vec3 p = (cabin * vec4(anka_place, 1.0)).xyz;
+		vec3 from;
+		vec3 in_cabin = normalize(mat3(cabin) * out_normal);
+		float seen = anka_window_light(p, in_cabin, from);
+		vec3 mirror = mat3(cabin) * reflect(-(INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, out_normal);
+		float clear = mix(anka_window_ray(p, normalize(mirror), 0.05), seen, clamp(ROUGHNESS * 1.15, 0.0, 1.0));
+		IRRADIANCE = vec4(cabin_sky * seen + cabin_fill, 1.0);
+		RADIANCE = vec4(cabin_fill * 0.5, 1.0 - clear);
+		open = 1.0;
+		direct = 1.0;
+	}
 	float self = mix(0.2, 1.0, COLOR.r);
 	direct *= mix(1.0, self, 0.3 + 0.4 * eye);
 	AO = open * self;
@@ -168,7 +187,11 @@ void light() {
 	float nv = max(dot(NORMAL, VIEW), 1e-3);
 	float nl = dot(NORMAL, LIGHT);
 	float soft_nl = dot(anka_smooth, LIGHT);
-	vec3 energy = LIGHT_COLOR * ATTENUATION;
+	float through_glass = 1.0;
+	if (LIGHT_IS_DIRECTIONAL && anka_windows > 0) {
+		through_glass = anka_window_ray((cabin * vec4(anka_place, 1.0)).xyz, mat3(cabin) * (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz, 0.012);
+	}
+	vec3 energy = LIGHT_COLOR * ATTENUATION * through_glass;
 	vec3 diffuse = vec3(0.0);
 	vec3 shine = vec3(0.0);
 
@@ -180,7 +203,7 @@ void light() {
 		// The edge of a shadow on skin is red for the same reason.
 		vec3 shade = pow(vec3(clamp(ATTENUATION, 0.0, 1.0)), vec3(0.86, 1.0, 1.04));
 		if (LIGHT_IS_DIRECTIONAL) {
-			diffuse += anka_part.x * lit * shade * LIGHT_COLOR / PI;
+			diffuse += anka_part.x * lit * shade * through_glass * LIGHT_COLOR / PI;
 		} else {
 			diffuse += anka_part.x * lit * energy / PI;
 		}

@@ -104,3 +104,11 @@ lower-resolution 3D pass.
 skinned characters with painted atlases. `tools/person_maps.py` prepares
 their textures and needs numpy and Pillow. The suite skips its test, and
 says so, where they are missing.
+
+## Props, water, cabins, cameras and keys
+
+[Props](addons/anka_world/props/README.md) built from published dimensions,
+[water](addons/anka_world/water/README.md) with boats that ride it, light
+through [cabin glass](addons/anka_world/interior/README.md), a
+[follow camera](addons/anka_world/camera/README.md) for rooms and the
+[prompts and key lists](addons/anka_world/interface/README.md) over them.

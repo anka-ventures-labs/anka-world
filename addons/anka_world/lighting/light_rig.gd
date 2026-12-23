@@ -8,6 +8,10 @@ extends Node3D
 
 const Atmosphere := preload("atmosphere.gd")
 const LUT := Vector2i(96, 48)
+## Global shader parameter for the drift of the clouds. Shaders that include
+## sky.gdshaderinc need it before they compile, so name it in project.godot
+## under [shader_globals]. setup() adds it where that was left out.
+const CLOCK := "anka_cloud_clock"
 
 const DEFAULTS := {
 	"version": 1,
@@ -20,6 +24,10 @@ const DEFAULTS := {
 	"adaptation": 0.55,
 	"reference_elevation": 60.0,
 	"gain_range": Vector2(0.85, 600.0),
+	# How much the meter heeds the sky below a low sun. Zero exposes for the
+	# ground alone. One keeps the colour in a sunset, as a camera pointed at
+	# it would, and lets the land go darker.
+	"glow_meter": 0.0,
 	# Darkest metered light, relative to full sun. Sets how far exposure
 	# opens at night.
 	"night_meter": 2.0e-5,
@@ -38,10 +46,20 @@ const DEFAULTS := {
 	"moon_color": Color(0.62, 0.76, 1.0),
 	"night_glow": Color(0.0012, 0.0018, 0.0032),
 	"star_energy": 0.5,
+	# Fair-weather cloud, and the ice or ripple cloud far above it. Metres,
+	# share of the photographed cover, wind over the ground in metres per
+	# second (x, z), seconds from forming to dissolving, and the bearing the
+	# photograph starts from.
 	"cloud_height": 1800.0,
 	"cloud_amount": 1.0,
-	# Radians per second.
-	"cloud_drift": 0.0005,
+	"cloud_wind": Vector2(13.0, 4.0),
+	"cloud_life": 110.0,
+	"cloud_yaw": 0.0,
+	"high_height": 9000.0,
+	"high_amount": 0.8,
+	"high_wind": Vector2(36.0, 14.0),
+	"high_life": 210.0,
+	"high_yaw": 0.0,
 	"overcast_drift": 0.003,
 	# Share of sunlight a full overcast deck passes on.
 	"overcast_transmission": 0.14,
@@ -102,11 +120,14 @@ var _followers: Array[ShaderMaterial] = []
 var _static := {}
 var _solved := Vector3(-9.0, -9.0, -9.0)
 var _drawn := Vector3(-9.0, -9.0, -9.0)
-var _cloud_light := Vector3.ONE
+var _cloud_light := PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3.ONE])
+var _high_light := PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3.ONE])
 var _reference := 1.0
 
 
 func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
+	if not ProjectSettings.has_setting("shader_globals/" + CLOCK) and not StringName(CLOCK) in RenderingServer.global_shader_parameter_get_list():
+		RenderingServer.global_shader_parameter_add(CLOCK, RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
 	profile = DEFAULTS.merged(overrides, true)
 	model = Atmosphere.new(profile.atmosphere)
 	model.haze.y = profile.haze_height
@@ -114,6 +135,7 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	var reference := Vector3(0.0, sin(e), cos(e))
 	_reference = Atmosphere.luminance(model.direct(reference.y)) \
 			+ Atmosphere.luminance(model.skylight(reference))
+	_reference = _metered(_reference, reference)
 
 	lut.size = Vector2i(LUT.x * 2, LUT.y)
 	lut.disable_3d = true
@@ -128,18 +150,23 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	lut.add_child(canvas)
 	for key in ["planet_radius", "atmosphere_height", "rayleigh", "rayleigh_height",
 			"mie_scatter", "mie_extinction", "mie_height", "mie_anisotropy", "ozone",
-			"ozone_center", "ozone_width", "multiple_scattering", "multiple_height",
+			"ozone_center", "ozone_width", "stratosphere_scatter", "stratosphere_height",
+			"stratosphere_width", "multiple_scattering", "multiple_height", "multiple_far_height", "multiple_far",
 			"multiple_tint", "eye_altitude"]:
 		lut_material.set_shader_parameter(key, model.get(key))
 	lut_material.set_shader_parameter("panel_size", Vector2(LUT))
 
-	sky_material.shader = sky_shader if sky_shader else preload("sky.gdshader")
+	sky_material.shader = sky_shader if sky_shader else load(get_script().resource_path.get_base_dir() + "/sky.gdshader")
 	set_static("anka_sky_lut", lut.get_texture())
 	set_static("anka_lut_size", Vector2(LUT))
 	set_static("anka_sun_size", profile.sun_size)
 	set_static("anka_moon_dir", (profile.moon_direction as Vector3).normalized())
 	set_static("anka_scale_height", Vector2(model.rayleigh_height, model.mie_height) * 1000.0)
-	set_static("anka_cloud_height", profile.cloud_height)
+	for deck in ["cloud", "high"]:
+		var wind: Vector2 = profile[deck + "_wind"] / float(profile[deck + "_height"])
+		set_static("anka_%s_height" % deck, profile[deck + "_height"])
+		set_static("anka_%s_wind" % deck, Vector3(wind.x, wind.y, profile[deck + "_life"]))
+		set_static("anka_%s_yaw" % deck, profile[deck + "_yaw"])
 
 	add_child(sun)
 	environment.background_mode = Environment.BG_SKY
@@ -158,11 +185,10 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	environment.fog_sky_affect = 0.0
 
 
-## A cloud deck photograph or painting. See sky.gdshaderinc for the frame.
-func set_clouds(map: Texture2D, frame: Vector3, key := Vector4(0.6, 0.82, 0.18, 0.62)) -> void:
-	set_static("anka_cloud_map", map)
-	set_static("anka_cloud_frame", frame)
-	set_static("anka_cloud_key", key)
+## Cloud decks from tools/cloud_deck.py, with mipmaps. Either may be null.
+func set_clouds(low: Texture2D, high: Texture2D = null) -> void:
+	set_static("anka_cloud_map", low)
+	set_static("anka_high_map", high)
 
 
 func set_overcast(map: Texture2D, frame: Vector3, mean := 0.3) -> void:
@@ -187,6 +213,17 @@ func bind(material: ShaderMaterial) -> void:
 		material.set_shader_parameter(parameter, _static[parameter])
 
 
+# What the meter reads: the light on the land, and the glow eight degrees up
+# under the sun. The glow counts for three times the land at the most, so that
+# exposure still opens steadily as the last band of it lingers.
+func _metered(land: float, light: Vector3) -> float:
+	if float(profile.glow_meter) <= 0.0: return land
+	var flat := Vector2(light.x, light.z).normalized()
+	var ratio := float(profile.glow_meter) / land \
+			* Atmosphere.luminance(model.radiance(Vector3(flat.x * 0.9903, 0.1392, flat.y * 0.9903), light))
+	return land * (1.0 + ratio / (1.0 + 0.33 * ratio))
+
+
 func _solve() -> void:
 	var s := sun_direction.y
 	var state := Vector3(s, haze, cover)
@@ -197,14 +234,17 @@ func _solve() -> void:
 	model.haze.x = haze * profile.haze_extinction
 	direct = model.direct(s, profile.sun_size)
 	skylight = model.skylight(sun_direction)
-	# Clouds keep the sun a little longer than the ground below them.
-	_cloud_light = model.transmittance(profile.cloud_height * 0.001, clampf(s, -0.02, 1.0)) \
-			* smoothstep(-0.035, 0.0, s)
+	# Clouds keep the sun for longer than the ground below them, the higher
+	# the longer, and what reaches them then has crossed the most air.
+	for i in 3:
+		var there := sin(asin(clampf(s, -1.0, 1.0)) + (i - 1) * 0.02)
+		_cloud_light[i] = model.transmittance(profile.cloud_height * 0.001, there)
+		_high_light[i] = model.transmittance(profile.high_height * 0.001, there)
 	# Meter the clear sky at this hour, then hold a set exposure under cloud.
 	var meter := Atmosphere.luminance(direct) + Atmosphere.luminance(skylight) \
 			+ float(profile.night_meter)
 	var range: Vector2 = profile.gain_range
-	gain = clampf(pow(meter / _reference, profile.adaptation - 1.0), range.x, range.y)
+	gain = clampf(pow(_metered(meter, sun_direction) / _reference, profile.adaptation - 1.0), range.x, range.y)
 	gain *= lerpf(1.0, profile.overcast_gain, cover)
 	var dark := float(profile.night_meter) * 2.0
 	var bright := float(profile.night_meter) * 400.0
@@ -218,6 +258,7 @@ func _solve() -> void:
 ## Cheap. Call every frame after setting the inputs.
 func update_light() -> void:
 	_solve()
+	RenderingServer.global_shader_parameter_set(CLOCK, time)
 	var open := (1.0 - cover) * (1.0 - cover)
 	var level: float = profile.sun_gain * gain
 	var peak := maxf(direct.x, maxf(direct.y, direct.z))
@@ -250,7 +291,7 @@ func update_light() -> void:
 	var moonlight: Color = profile.moon_color
 	var tint: Color = profile.overcast_tint
 	moon_fill = Vector3(moonlight.r, moonlight.g, moonlight.b) * (float(profile.moon_sky) * 0.35 * (1.0 - day))
-	var deck: float = Atmosphere.luminance(_cloud_light) * maxf(sun_direction.y, 0.04) \
+	var deck: float = Atmosphere.luminance(_cloud_light[1]) * maxf(sun_direction.y, 0.04) \
 			* float(profile.overcast_transmission) + Atmosphere.luminance(skylight) * 0.5
 	overcast_light = Vector3(tint.r, tint.g, tint.b) * (deck * level) + moon_fill * 0.6
 
@@ -264,6 +305,10 @@ func sun_light() -> Vector3:
 
 func sky_light() -> Vector3:
 	return (skylight * (float(profile.sun_gain) * gain)).lerp(overcast_light, cover) + moon_fill
+
+
+static func _scaled(lights: PackedVector3Array, by: float) -> PackedVector3Array:
+	return PackedVector3Array([lights[0] * by, lights[1] * by, lights[2] * by])
 
 
 ## Redraws the sky and its light probe. Call when the picture should
@@ -295,11 +340,12 @@ func update_sky() -> void:
 		"anka_star_energy": profile.star_energy * night * open,
 		"anka_rayleigh": model.rayleigh * 0.001,
 		"anka_mie": (model.mie_extinction + model.haze.x) * 0.001,
-		"anka_cloud_yaw": time * profile.cloud_drift,
 		"anka_overcast_yaw": time * profile.overcast_drift,
-		"anka_cloud_amount": profile.cloud_amount * (1.0 - cover),
+		"anka_cloud_amount": profile.cloud_amount * (1.0 - cover) if _static.get("anka_cloud_map") else 0.0,
+		"anka_high_amount": profile.high_amount * (1.0 - cover) if _static.get("anka_high_map") else 0.0,
 		"anka_overcast": cover,
-		"anka_cloud_sun": _cloud_light * (level * open),
+		"anka_cloud_sun": _scaled(_cloud_light, level * open),
+		"anka_high_sun": _scaled(_high_light, level * open),
 		"anka_cloud_ambient": skylight * level + moon_fill,
 		"anka_overcast_light": overcast_light,
 	}

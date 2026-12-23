@@ -35,6 +35,12 @@ func warmth(c: Vector3) -> float:
 	return c.x / maxf(c.z, 1e-9)
 
 
+func brightness(rows) -> float:
+	var sum := 0.0
+	for row in rows: sum += row.x + row.y + row.z
+	return sum
+
+
 func run():
 	# Nothing in the addon may reach outside it.
 	var sources := 0
@@ -112,7 +118,9 @@ func run():
 		var follower := ShaderMaterial.new()
 		rig.bind(follower)
 		var deck := ImageTexture.create_from_image(Image.create(4, 2, false, Image.FORMAT_RGB8))
-		rig.set_clouds(deck, Vector3(0.5, 0.0, 0.6366))
+		var high_deck := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
+		rig.set_clouds(deck, high_deck)
+		check(follower.get_shader_parameter("anka_high_map") == high_deck, label + " high deck")
 		check(follower.get_shader_parameter("anka_cloud_map") == deck
 				and rig.sky_material.get_shader_parameter("anka_cloud_map") == deck, label + " cloud deck")
 		check(follower.get_shader_parameter("anka_sky_lut") == rig.lut.get_texture(), label + " shared table")
@@ -174,7 +182,8 @@ func run():
 		rig.update_sky()
 		check(rig.lut_updates == drawn, label + " redraws the table for cloud drift alone")
 		check(follower.get_shader_parameter("anka_sun_dir") == afternoon
-				and follower.get_shader_parameter("anka_cloud_yaw") == rig.sky_material.get_shader_parameter("anka_cloud_yaw"),
+				and follower.get_shader_parameter("anka_cloud_sun") == rig.sky_material.get_shader_parameter("anka_cloud_sun")
+				and follower.get_shader_parameter("anka_high_sun") == rig.sky_material.get_shader_parameter("anka_high_sun"),
 				label + " follower out of step")
 		rig.sun_direction = Atmosphere.sun_direction(region.latitude, 13.5, region.declination)
 		rig.update_light()
@@ -199,6 +208,32 @@ func run():
 		check(rig.overcast_light.y > 0.0 and rig.sky_material.get_shader_parameter("anka_overcast") == 1.0
 				and rig.sky_material.get_shader_parameter("anka_cloud_amount") == 0.0, label + " cloud deck")
 		check(rig.sky_material.get_shader_parameter("anka_sun_radiance") == Vector3.ZERO, label + " sun through full cloud")
+		# A deck high above the ground keeps the sun after it has set below.
+		rig.cover = 0.0
+		var gone := Vector3(cos(deg_to_rad(-2.0)), sin(deg_to_rad(-2.0)), 0.0)
+		rig.sun_direction = gone
+		rig.update_light()
+		rig.update_sky()
+		var low_sun = rig.sky_material.get_shader_parameter("anka_cloud_sun")
+		var high_sun = rig.sky_material.get_shader_parameter("anka_high_sun")
+		check(brightness(high_sun) > brightness(low_sun) and brightness(high_sun) > 0.0, label + " high cloud stays lit after sunset")
+		# Metering on the glow closes the exposure, never opens it.
+		# At -2 degrees the range already caps some regions, so look at 1 too.
+		var closed := false
+		for degrees in [1.0, -2.0]:
+			var dusk_sun := Vector3(cos(deg_to_rad(degrees)), sin(deg_to_rad(degrees)), 0.0)
+			var gains := []
+			for amount in [0.0, 1.0]:
+				# A rig solves again only when its sun or weather moves.
+				rig.profile.glow_meter = amount
+				rig.sun_direction = Vector3(0.6, 0.8, 0.0)
+				rig.update_light()
+				rig.sun_direction = dusk_sun
+				rig.update_light()
+				gains.append(rig.gain)
+			check(gains[1] <= gains[0] + 1e-6, label + " glow meter opens the exposure")
+			closed = closed or gains[1] < gains[0] * 0.95
+		check(closed, label + " glow meter does nothing")
 		rig.queue_free()
 	check(noon_energy.coast > noon_energy.north, "Regions share one result")
 	await process_frame

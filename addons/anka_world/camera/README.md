@@ -1,0 +1,3 @@
+# camera
+
+`boom.gd` follows a person through rooms. It feels to both sides of the arm, so it shortens before a corner arrives instead of when it crosses, and it eases length and shoulder offset. While the view turns it feels further round in that direction, by as much as the easing lags, and it measures along the line to the shoulder eye, so neither a window nor a door post ends up in front of the lens. Call `place()` once per drawn frame with a function that says whether a camera fits at a point. Call `reset()` before a cut. A `dt` of zero asks for the same eye again without moving on. When `length` drops below about 0.7 m the eye is in the person's back: draw them as a shadow only until there is room.

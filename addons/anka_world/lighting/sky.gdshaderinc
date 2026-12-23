@@ -21,24 +21,33 @@ uniform vec3 anka_rayleigh = vec3(5.8e-6, 13.6e-6, 33.1e-6);
 uniform float anka_mie = 8.3e-5;
 uniform vec2 anka_scale_height = vec2(8000.0, 1200.0);
 
-// Cloud decks are equirectangular photographs or paintings of the upper
-// hemisphere. Coverage comes from how white a texel is and shading from
-// its brightness, so one daytime deck can be relit at any hour.
-// Frame: u at azimuth zero, v at the horizon, v per radian of elevation.
-uniform sampler2D anka_cloud_map : source_color, filter_linear, repeat_enable, hint_default_black;
-uniform vec3 anka_cloud_frame = vec3(0.0, 0.0, 0.6366);
-// Whiteness from x to y becomes coverage. Luminance from z to w is shade.
-uniform vec4 anka_cloud_key = vec4(0.6, 0.82, 0.18, 0.62);
+// Cloud decks made by tools/cloud_deck.py from photographs of the sky: red
+// cover, green shade, blue core. Two decks at their own heights drift on
+// their own winds, so near cloud passes under far cloud.
+uniform sampler2D anka_cloud_map : filter_linear_mipmap, repeat_enable, hint_default_black;
+uniform sampler2D anka_high_map : filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform float anka_cloud_yaw = 0.0;
+uniform float anka_high_yaw = 0.0;
 uniform float anka_cloud_amount = 0.0;
+uniform float anka_high_amount = 0.0;
 uniform float anka_cloud_height = 1800.0;
+uniform float anka_high_height = 9000.0;
+// Drift over the ground in deck heights per second, xz, and how many
+// seconds a cloud lasts from forming to dissolving.
+uniform vec3 anka_cloud_wind = vec3(0.007, 0.002, 110.0);
+uniform vec3 anka_high_wind = vec3(0.004, 0.0015, 210.0);
+// Seconds. Global, so that clouds move every frame while the light probe,
+// which is redrawn whenever a sky uniform changes, does not have to.
+global uniform float anka_cloud_clock;
 uniform sampler2D anka_overcast_map : source_color, filter_linear, repeat_enable, hint_default_black;
 uniform vec3 anka_overcast_frame = vec3(0.0, 0.0, 0.6366);
 uniform float anka_overcast_yaw = 0.0;
 uniform float anka_overcast_mean = 0.3;
 uniform float anka_overcast = 0.0;
-// Light on the sunward and shaded sides of a cloud and under a full deck.
-uniform vec3 anka_cloud_sun = vec3(1.0);
+// Sunlight at each deck, where the sun stands 0.02 radians lower than here,
+// as here and 0.02 higher. Cloud far to the west keeps the sun for longer.
+uniform vec3 anka_cloud_sun[3];
+uniform vec3 anka_high_sun[3];
 uniform vec3 anka_cloud_ambient = vec3(0.2);
 uniform vec3 anka_overcast_light = vec3(0.4);
 
@@ -114,6 +123,63 @@ vec2 anka_deck(vec3 texel, vec4 key) {
 	return vec2(covered, smoothstep(key.z, key.w, luminance));
 }
 
+vec3 anka_cloud_texel(sampler2D map, vec2 ground, float yaw, float lod) {
+	float rise = atan(1.0, length(ground)) / (0.5 * ANKA_PI);
+	return textureLod(map, vec2(0.5 - (atan(ground.x, ground.y) - yaw) / (2.0 * ANKA_PI), clamp(1.0 - rise, 0.002, 0.998)), lod).rgb;
+}
+
+// x cover, y shade, z core. A flat deck is carried by the wind in two
+// overlapping lives. Each forms from its cores outward, drifts and
+// dissolves the same way, then returns as another part of the sky.
+vec3 anka_drift(sampler2D map, float base, vec3 wind, vec3 dir, float lod) {
+	vec2 ground = dir.xz / max(dir.y, 0.015);
+	// Toward the sun by about a cloud's depth, for the side it lights.
+	vec2 ahead = anka_sun_dir.xz * 0.11 * (1.0 + 0.5 * length(ground));
+	vec3 both = vec3(0.0);
+	float share = 1.0e-4;
+	for (int i = 0; i < 2; i++) {
+		float life = anka_cloud_clock / wind.z + 0.5 * float(i) + 0.5;
+		float turn = floor(life);
+		float age = life - turn;
+		float grown = smoothstep(0.0, 0.7, 1.0 - abs(2.0 * age - 1.0));
+		if (grown <= 0.0) {
+			continue;
+		}
+		vec2 at = ground - wind.xy * wind.z * (age - 0.5);
+		float yaw = base + 2.39996 * turn + 1.3 * float(i);
+		vec3 texel = anka_cloud_texel(map, at, yaw, lod);
+		float edge = (1.0 - grown) * 0.95;
+		float hidden = texel.r * mix(smoothstep(edge, edge + 0.22, texel.b), 1.0, smoothstep(0.85, 1.0, grown));
+		float tone = texel.g;
+		if (lod < 1.0) {
+			tone += 0.45 * (texel.b - anka_cloud_texel(map, at + ahead, yaw, 2.0).b);
+		}
+		both.x = 1.0 - (1.0 - both.x) * (1.0 - hidden);
+		both.yz += vec2(tone, texel.b) * hidden;
+		share += hidden;
+	}
+	return vec3(both.x, both.yz / share);
+}
+
+// One deck over what lies behind it. thin is one for ice cloud, which
+// lets most light through and glows around the sun.
+vec3 anka_cloud_deck(vec3 behind, vec3 air, vec3 dir, vec3 deck, float amount, float height, vec3 low, vec3 here, vec3 far, float thin, inout float veil) {
+	float facing = max(0.0, dot(dir, anka_sun_dir));
+	float path = min(height / max(dir.y, 0.01), 300000.0);
+	float later = clamp(path * dot(dir.xz, normalize(anka_sun_dir.xz + 1.0e-5)) / 6.37e6 / 0.02, -1.0, 1.0);
+	vec3 sunlight = later > 0.0 ? mix(here, far, later) : mix(here, low, -later);
+	float covered = deck.x * amount * smoothstep(0.004, 0.07, dir.y) * mix(1.0, 0.45 + 0.4 * deck.z, thin);
+	float bright = smoothstep(0.12, 0.78, deck.y);
+	// Thin edges forward scatter. Thick cloud facing away from a low sun
+	// keeps only the skylight.
+	float lining = pow(facing, mix(10.0, 5.0, thin)) * (1.0 - mix(0.7, 0.35, thin) * deck.z);
+	float side = mix(1.0, 0.35 + 0.65 * facing, 1.0 - smoothstep(0.05, 0.4, anka_sun_dir.y));
+	vec3 lit = sunlight * (bright * side * (0.5 + 0.5 * bright) + mix(1.6, 1.1, thin) * lining)
+			+ anka_cloud_ambient * (0.55 + 0.45 * bright);
+	veil = max(veil, covered);
+	return mix(behind, anka_aerial_height(lit, air, dir, height), covered);
+}
+
 // Everything above the horizon. Probes leave out the solar disc, which
 // the directional light already supplies, and the stars.
 vec3 anka_sky(vec3 view, bool probe) {
@@ -121,7 +187,6 @@ vec3 anka_sky(vec3 view, bool probe) {
 	vec3 air = anka_atmosphere(dir);
 	vec3 c = air;
 	float to_sun = distance(dir, anka_sun_dir);
-	float facing = max(0.0, dot(dir, anka_sun_dir));
 	float veil = 0.0;
 	if (!probe) {
 		c += anka_stars(dir);
@@ -129,17 +194,14 @@ vec3 anka_sky(vec3 view, bool probe) {
 		float rise = smoothstep(0.0, 0.05, anka_moon_dir.y);
 		c += anka_moon_radiance * rise * (1.0 - smoothstep(0.0048, 0.0058, to_moon) + 0.03 * exp(-to_moon * 16.0));
 	}
+	float lod = probe ? 3.0 : 0.0;
+	if (anka_high_amount > 0.0) {
+		vec3 deck = anka_drift(anka_high_map, anka_high_yaw, anka_high_wind, dir, lod);
+		c = anka_cloud_deck(c, air, dir, deck, anka_high_amount, anka_high_height, anka_high_sun[0], anka_high_sun[1], anka_high_sun[2], 1.0, veil);
+	}
 	if (anka_cloud_amount > 0.0) {
-		vec2 deck = anka_deck(anka_deck_texel(anka_cloud_map, anka_cloud_frame, anka_cloud_yaw, dir), anka_cloud_key);
-		// Thin edges forward scatter. Thick cloud facing away from a low
-		// sun keeps only the skylight.
-		float covered = deck.x * anka_cloud_amount * smoothstep(0.004, 0.07, dir.y);
-		float lining = pow(facing, 10.0) * (1.0 - 0.7 * deck.x);
-		float side = mix(1.0, 0.35 + 0.65 * facing, 1.0 - smoothstep(0.05, 0.4, anka_sun_dir.y));
-		vec3 lit = anka_cloud_sun * (deck.y * side * (0.55 + 0.45 * deck.y) + 1.6 * lining)
-				+ anka_cloud_ambient * (0.6 + 0.4 * deck.y);
-		c = mix(c, anka_aerial_height(lit, air, dir, anka_cloud_height), covered);
-		veil = covered;
+		vec3 deck = anka_drift(anka_cloud_map, anka_cloud_yaw, anka_cloud_wind, dir, lod);
+		c = anka_cloud_deck(c, air, dir, deck, anka_cloud_amount, anka_cloud_height, anka_cloud_sun[0], anka_cloud_sun[1], anka_cloud_sun[2], 0.0, veil);
 	}
 	if (anka_overcast > 0.0) {
 		vec3 texel = anka_deck_texel(anka_overcast_map, anka_overcast_frame, anka_overcast_yaw, dir);
