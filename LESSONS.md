@@ -95,10 +95,21 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Read what is drawn, not what should be.** A test of steering worked out the right angle by itself and compared it with itself. It passed with the steering taken out.
 - **Take each optional thing away.** "Leave out what a car lacks" stood in the manual before anybody had left something out. A reviewer did, and four cuts broke the car.
 - **Showing one line of a log hides the rest.** Two tests printed errors into a file of which only the line with PASS was shown. Look for errors in all of it.
+- **What cannot be read must not be written over.** A save lost one entry, the game stopped halfway through reading it, and twelve seconds later saved over the rest. Fill in what
+  is missing, keep what is not understood, and put away what is damaged.
+- **An exception for walking off made a question about standing blind.** Whoever is too near a wall may step away from it, so a test of one point, which goes nowhere, always
+  passed. People got out of the car into walls and into other cars.
+- **Ask again after the wait.** Between the key and the dark screen the driver had got out, and the car was set down on them.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
 - **Break the check, not only the code.** A test said that every credit was held, and passed with a false maker in it. Ask of each promise which false thing it would let through.
 - **Let a handler call back.** Rounds were counted right through thousands of random runs, and doubled as soon as a game pulled the trigger from one of the gun's own signals.
 - **Ask the thing to meet what it is aimed at.** A pole swing with good numbers passed beside its target, and through anybody who stood near.
+
+- **What fills a gap must not show.** The dark block that stands in for a missing cabin came 4 cm through the doors of one car of five, which looked like a car with black doors.
+- **Paint shows a dent of a third of a millimetre.** Thinning at 0.8 mm was invisible on every other surface.
+- **Look at a thing from every distance that it is seen from.** At three metres the paint of a car was perfect. At eight its lighter copy let scraps of the inner panel through as black specks.
+- **Glass in one mesh is drawn in the order of its triangles.** From outside, the far windows of an empty car were drawn over the near ones and looked like shards. They are left out.
+- **Large triangles smear.** Shade is stored at corners. A door of two triangles spreads the dark of its gap over the whole panel, and a pane whose corners are hidden counts as hidden.
 
 ## Sources
 
@@ -107,6 +118,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.
 - **Cut the map at the box.** It hands out whole streets, and one ran for kilometres past the edge.
 - **Terms decide first.** The most detailed free cars forbade passing them on, or were another model year.
+- **A free licence can be a mistake.** A model may be offered as open by somebody who does not own it. Parts named after another car or a game, or an interior of another make, leave open where it came from. Take one whose origin is clear.
+  Leave it, however good it looks.
+- **Published sizes find the maker's slips.** Of five shared car models none had the right height and width at once. One was too low by a tenth.
 - **A car, and most things, can be built from pictures and published sizes.** Cameras first, then lines, then surfaces. See `tools/vehicles/README.md`.
 - **A free licence is only as good as who gave it.** A model with a clean label carried the file names of a well known game. Read the names inside every file, and what cannot be
   proved is not used.

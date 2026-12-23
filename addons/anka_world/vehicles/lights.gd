@@ -3,6 +3,8 @@ extends Node3D
 ## (bodywork.gd). The sheet's "lights" says where the light starts:
 ##   beam  {at, reach, low}        between the headlamps, and how far ahead and how high the cut-off meets the road
 ##   glow  {front, rear}           right-hand corner lamps, for the amber on the road beside them. The left is its mirror image
+##   own_turns ["f", "r"]          ends whose indicators are lamps of their own, dark until they blink. Otherwise the daytime or tail lamp blinks
+##   day false                     a car from before daytime lamps: drl, and by day the tail lamps, are off
 
 const Surroundings := preload("surroundings.gd")
 const LOW_BEAM := 506.0 / PI
@@ -24,6 +26,8 @@ var lit := {}
 ## True while an indicator is lit, for its tick.
 var ticking := false
 var _clock := 0.0
+var _own := []
+var _day := true
 static var _pattern: ImageTexture
 
 
@@ -43,6 +47,8 @@ static func pattern() -> Image:
 
 ## `kerb` is 1 where people drive on the right. Rows of a crowd of cars leave `throws` off: their lamps shine, but light nothing.
 func setup(plan: Dictionary, kerb := 1, throws := true) -> void:
+	_own = plan.get("own_turns", [])
+	_day = plan.get("day", true)
 	if not throws: return
 	if plan.has("beam"): _throw(plan.beam, kerb)
 	for end in plan.get("glow", {}):
@@ -102,16 +108,17 @@ func sync(body, dt: float, awake: bool, slowing: bool, turn: int, daylight: floa
 	if mode == 1: power = maxf(power, LOW_BEAM * 0.35)
 	elif mode == 2: power = 0.0
 	var burns := awake and power > 0.001
+	var shows := burns or (awake and _day)
 	lit = {
-		"drl": [2.2 if awake else 0.0, WHITE],
+		"drl": [2.2 if shows else 0.0, WHITE],
 		"beam": [5.0 if burns else 0.0, WHITE],
-		"tail": [2.4 if slowing else (0.8 if awake else 0.0), RED],
+		"tail": [2.4 if slowing else (0.8 if shows else 0.0), RED],
 	}
 	for side in ["l", "r"]:
 		var on := ticking and (turn == 2 or turn == (-1 if side == "l" else 1))
 		# The daytime lamp gives way to the indicator while it is signalling.
-		lit["turn-f" + side] = [3.0, AMBER] if on else lit.drl
-		lit["turn-r" + side] = [3.0, AMBER] if on else lit.tail
+		lit["turn-f" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "f" in _own else lit.drl)
+		lit["turn-r" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "r" in _own else lit.tail)
 		for end in ["f", "r"]:
 			if glows.has(end + side): glows[end + side].visible = on
 	lit["in-strip"] = [0.9 if awake else 0.0, LINE]

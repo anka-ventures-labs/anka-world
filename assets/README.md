@@ -10,6 +10,7 @@ python3 engine.py drop assets/cars/model_y
 | Folder | What | Size | Read by |
 | --- | --- | --- | --- |
 | [cars/model_y](cars/model_y) | Tesla Model Y Performance 2025, inside and out, measured from 43 photographs. Built by [recipes/cars/model_y](../recipes/cars/model_y) | 19 MB | `vehicles/bodywork.gd`, `cabin.gd` |
+| [cars/volvo_s90](cars/volvo_s90), [cars/porsche_930](cars/porsche_930), [cars/defender_110](cars/defender_110), [cars/vw_t1](cars/vw_t1), [cars/wrangler_jk](cars/wrangler_jk) | Other cars for the road, from openly licensed models, at published sizes. No cabins. **CC BY 4.0: the game must show their credits.** Built by [recipes/cars](../recipes/cars) | 2 to 12 MB each | `vehicles/car.gd`, `streets/fleet.gd` |
 | [sounds/everyday](sounds/everyday) | 40 sounds from 51 recordings: sea, wind, rain, tyres, motor, doors, steps on four floors, cups, a till, a shutter | 7 MB | `audio/bank.gd` |
 | [sounds/guns](sounds/guns) | 27 sounds: real rifle, pistol, revolver and shotgun shots, cases, explosions, and for hand weapons the air, hits and a draw. **Four are CC BY 4.0: show the credit** | 1.5 MB | `audio/bank.gd` |
 | [skies/decks](skies/decks) | A low and a high layer of cloud from sky photographs | 4 MB | `lighting/light_rig.gd` `set_clouds()` |

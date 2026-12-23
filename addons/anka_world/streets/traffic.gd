@@ -598,7 +598,8 @@ func _again(v: Dictionary, out := false) -> void:
 	var id: int = doors[_random.randi() % doors.size()]
 	if not _room(v, id, v.kind.length * 0.5) or not unseen.call(net.point(id, 0.0)): return
 	var way := net.way(id, 0.0)
-	if not touched(flat(Transform3D(Basis.looking_at(way), net.point(id, v.kind.length * 0.5))), _half(v) + Vector2(0.2, 1.5)).is_empty(): return
+	# Nor onto a car that is not in the traffic, such as the player's, parked there.
+	if not _none_there(v, flat(Transform3D(Basis.looking_at(way), net.point(id, v.kind.length * 0.5))), _half(v) + Vector2(0.2, 1.5)): return
 	v.merge({"loose": {}, "twist": 0.0, "ease": Vector3.ZERO, "lane": id, "s": v.kind.length * 0.5, "v": net.lanes[id].speed * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
 	choose(v)
 	if not _on.has(id): _on[id] = []

@@ -52,7 +52,7 @@ var _shades := true
 static var _read := {}
 
 
-## `with`: `inside` for the player's own, `pigment` for its paint, `plates` true or false with `plate` a picture, `kerb` -1 where people
+## `with`: `inside` for the player's own, `pigment` for its paint, `plates` true or false with `plate` a picture and `plate_size` its metres if not those of the sheet, `kerb` -1 where people
 ## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky. Opened again it is
 ## another car.
 func open(folder: String, with := {}) -> void:
@@ -62,7 +62,9 @@ func open(folder: String, with := {}) -> void:
 	if not with.get("inside", false):
 		# There is nobody and nothing behind the glass.
 		for finish in sheet.finishes.values():
-			if finish.kind == "glass" and not finish.get("lamp", false): finish.passes = minf(finish.get("passes", 1.0), 0.08)
+			if finish.kind == "glass" and finish.get("lamp", false): continue
+			if finish.kind == "glass": finish.passes = minf(finish.get("passes", 1.0), 0.08)
+			if finish.kind in ["paint", "trim", "glass"]: finish.lined = true
 	body.scan_folder = folder.path_join("scans")
 	var inside: bool = with.get("inside", false)
 	_model = _part(folder.path_join("body.glb.bin"))
@@ -70,7 +72,9 @@ func open(folder: String, with := {}) -> void:
 	add_child(_model)
 	body.setup(_model, sheet)
 	if with.get("plate") and with.get("plates", true):
-		for row in sheet.get("plates", []): _model.add_child(plate(row, with.plate))
+		for row in sheet.get("plates", []):
+			if with.get("plate_size"): row = row.merged({"size": [with.plate_size.x, with.plate_size.y]}, true)
+			_model.add_child(plate(row, with.plate))
 	Surroundings.adopt(_model)
 	axle = axles(sheet)
 	lights = Lights.new()
@@ -160,6 +164,12 @@ static func axles(of: Dictionary) -> float:
 	return at.max() - at.min()
 
 
+## How far the body reaches ahead of its origin and behind it. Few cars have their axles in the middle.
+static func ends(of: Dictionary) -> Vector2:
+	var out: Array = of.get("ends", [of.size[0] * 0.5, of.size[0] * 0.5])
+	return Vector2(out[0], out[1])
+
+
 ## Whether it throws a shadow. One far away need not.
 func shadows(on: bool) -> void:
 	if on == _shades: return
@@ -208,6 +218,16 @@ static func plate(row: Dictionary, picture: Texture2D) -> MeshInstance3D:
 	node.position = Vector3(row.center[0], row.center[1], row.center[2])
 	node.rotation = Vector3(row.get("tilt", 0.0), PI if row.get("front", false) else 0.0, 0)
 	return node
+
+
+## It is here now and drives this fast, however it came: a new car, one out of a saved game, or one that was moved. Nothing pushed it, so
+## its springs rest and no brake lamp lights. Set its transform first.
+func put(at_speed: float) -> void:
+	speed = at_speed
+	_thrust = 0.0
+	_braking = 0.0
+	springs.reset()
+	_place(0.0)
 
 
 ## Once a step of the simulation, after the car has got its place. `lever` is the height of its weight over the axles.

@@ -1,7 +1,10 @@
 # vehicles
 
 Cars as whole things: drawn, lit, sprung, rained on, driven and knocked about. Metres, X right, Y up, -Z forward, seconds, yaw in radians. A car is a folder with
-`body.glb.bin`, `sheet.json` and, for whoever may sit in it, `cabin.glb.bin` and `scans/`. `assets/cars/model_y` is one. `tools/vehicles/` builds others.
+`body.glb.bin`, `sheet.json` and, for whoever may sit in it, `cabin.glb.bin` and `scans/`. `assets/cars/model_y` is one. `tools/vehicles/` builds others, from
+photographs or from somebody's openly licensed model.
+
+Want traffic, a driver and somebody who gets in as well? Then begin with `../streets/ride.gd`, which uses all this.
 
 ```gdscript
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
@@ -42,8 +45,9 @@ func _process(dt):
 
 ## What the sheet holds
 
-`parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
-`glow`: the corner lamps), and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
+`parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `ends` (how far it reaches ahead of the origin and behind; without it half of `size` each), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
+`glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `paints` and `share` for traffic, `credit` that
+a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
 A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A car made for the other side has an `arc` that starts on the left and a
 stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
 
@@ -54,4 +58,5 @@ read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
 
 ## Not here
 
-Drivers in the other cars, a filled boot, tyre smoke, damage, a dashboard's pages. Parking and turning round are still in Wanderlust: see PLAYBOOK.md.
+Drivers in the other cars, a filled boot, tyre smoke, damage, a rear camera. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
+The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.
