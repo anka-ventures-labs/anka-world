@@ -1,0 +1,76 @@
+# What earlier places taught
+
+Each of these cost hours or was found by a player. Add yours in the change that fixes it: what was seen,
+the cause, what to do. The places so far are Malibu (Wanderlust, a coast road with a car and a café) and Mirasa (homes to
+walk through).
+
+## Looks
+
+- **Players name the parts made by eye.** In one sitting the owner called out hovering boats, a sitter inside a bench, a plastic
+  cabin, a still sky and an odd wing mirror. Every one was a stand-in. Nothing measured was on the list.
+- **Take the material before the light.** The pier looked wrong in every light until its boards got the
+  reflectance read from an overcast photograph with a white thing in it for scale.
+- **Haze was hiding the place.** A value left from an older renderer took 0.15 % of the light for each metre. The real one was near a sixth of it.
+- **Judge light at four hours.** Noon, low sun, twilight and night, dry and wet. A fix for one hour broke another three times.
+- **Colour of light through several steps.** Emission was read as if it were already linear and came out dim and red. Test a known colour through
+  the whole chain.
+- **Keep data pictures lossless.** A cloud map saved as lossy WebP gave a blocky sky, because its colour channels are numbers.
+- **Generated tangents turn normal maps.** Skin and cloth were lit from 90 degrees away until tangents came from the texture layout.
+- **Sharpening needs smooth edges first.** An upscaler makes stair steps clearer. Give it SMAA and 4x multisampling.
+- **Average what is smaller than a pixel.** Ripples, leaves and boards alias into gravel and sparkle. Widen roughness by the slope that was lost.
+- **Mirrors and glass show what is there.** Trim that reflects an open sky in a closed cabin looks like plastic. Let light in only through the measured
+  windows.
+- **Global bounce light is not free.** Godot's SDFGI broke leaf cards and drew wrong depths on Metal, and VoxelGI was rejected with measurements. The room solver in
+  `environment/` costs under 1 ms. Screen-space bounce leaves dark specks on dim linings.
+- **Lamps with moving shadows are dear.** Rectangle lights with shadows cost 12 ms in a street of lit windows, a plain lobe 0.2 ms.
+- **Do not use a tiled scan for prints and stains.** The repeat shows on an open beach. Place each one.
+- **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
+
+## Motion and feel
+
+- **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.
+  Test at 30, 55, 60 and 144.
+- **Feet stand on what is drawn.** A height rule and the drawn slab differed by 3 to 21 cm. Bake the footing from the drawn mesh.
+- **People do not move backwards in time.** Getting into a car is not getting out reversed. Watch footage, count seconds, then use captured motion.
+- **Ease the hand, not the key.** Keys drive a target, the wheel and the view follow.
+- **A camera should feel ahead.** Cutting between near and far at each obstacle was the most disliked thing in the café. Use `camera/boom.gd`.
+- **A person who is in the way steps aside, and so do two of them.** Walkers that reversed on contact locked for good after half an hour. Run crowds for 30
+  simulated minutes and count turns.
+- **Never trap the player.** When a thing moves in an update, an older save can stand inside it. On load, step to the nearest open place.
+- **Two polite cars wait for ever.** A departure that waits for a gap needs a plan for the car that is already beside it.
+- **Give a recovery a run-up.** A reset beside the goal counted as an arrival on the wrong side of the road.
+
+## Sound
+
+- **Synthesised sounds are heard as fake at once.** Recordings, placed by dB(A) at the ear from published measurements.
+- **Tie a sound to what is drawn.** The step when the shoe lands, the pass when the car is nearest, the breaker when the swell breaks.
+- **Silence is a state.** Pause, mute, teleport and a despawned car each left something playing or remembered.
+
+## Speed
+
+- **Count each frame once.** A timer that counted two frames as one blamed 8 ms on mirrors that cost nothing. Use `lab/pace.gd`.
+- **Swap one thing at a time.** 3.6 ms in the driver's seat was one shader working out each window twice. Fewer triangles saved 0.3 ms.
+- **Look at draw calls after adding a second face.** Backs meant for road signs also went on 981 contact shadows and doubled the café's count.
+- **A busy Mac lies.** Under heavy swap Metal timed out, frames came back black and tests hung. Repeat on a quiet machine before
+  believing a failure or a saving. Run one job on the graphics device at a time.
+- **Release the importer's data.** Freeing the glTF state as soon as the scene exists cut the peak by 134 MB for one model.
+
+## Tests and builds
+
+- **Godot leaves with 0 after a script error.** Look for `ERROR:` in the output and for a line that says it passed. `tools/play/check.py` does.
+- **An awaited test that breaks hangs.** Always bound the time.
+- **Test in a copy with its own user folder.** Or a test writes over a real trip.
+- **A trimmed copy hides needs.** A test passed by hand on the full game and failed in the runner, which left out the scenery.
+- **Black pictures pass by eye in a folder of fifteen.** Let `verify_views.py` refuse flat, equal and mismatched ones.
+- **Old caches come back.** An older scenery cache drew the browser's car inside the new one. Let a build refuse what it cannot use, and write
+  the hash of the recipe into the result.
+- **Test the packaged app.** Data that the export filter leaves out works in every other run.
+- **Two settings make a Mac picture sharp,** one in the project and one in the preset. With either missing the app is stretched, and the editor does not show it.
+- **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
+
+## Sources
+
+- **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
+- **Expiring addresses.** Dated map snapshots vanish. Keep the original bytes and their hash.
+- **Terms decide first.** The most detailed free cars forbade passing them on, or were another model year.
+- **A car, and most things, can be built from pictures and published sizes.** Cameras first, then lines, then surfaces. See `tools/vehicles/README.md`.

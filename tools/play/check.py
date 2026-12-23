@@ -1,0 +1,104 @@
+"""Run a place's Godot tests on a copy that shares nothing with anybody's saved game.
+
+    GODOT=... python3 check.py tests/checks.json              all of them
+    GODOT=... python3 check.py tests/checks.json --shard 1/3  a third, for three at once
+    GODOT=... python3 check.py tests/checks.json --only walk  one
+
+checks.json:
+    {"project": "../game",
+     "tests": [{"name": "walk", "args": ["--slow"], "passed": "^WALK OK"}],
+     "seconds": 240}
+
+Every row is `tests/NAME.gd` beside the json, a SceneTree script that ends with quit(0) or
+quit(1). `passed` is a line it must print. A row fails on its exit code, on a missing line,
+when time runs out, and on any ERROR that Godot prints, because a script error does not
+change the exit code. All rows run even if one fails. Rows with one name stay in one
+shard and in order, since one may write the save that the next reads.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+
+def chosen(tests, shard="1/1", only=None):
+    names = list(dict.fromkeys(row["name"] for row in tests))
+    if only:
+        if only not in names:
+            raise SystemExit(f"No test named {only}")
+        return [row for row in tests if row["name"] == only]
+    part, parts = map(int, shard.split("/"))
+    if not 1 <= part <= parts:
+        raise SystemExit("Use --shard 1/3")
+    return [row for row in tests if names.index(row["name"]) % parts == part - 1]
+
+
+def run(godot, project, folder, row, seconds):
+    command = [godot, "--headless", "--path", str(project), "--script", f"res://tests/{row['name']}.gd",
+               "--", *row.get("args", [])]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=row.get("seconds", seconds))
+        out, code = done.stdout + done.stderr, done.returncode
+    except subprocess.TimeoutExpired as late:
+        out = "".join((s if isinstance(s, str) else s.decode(errors="replace")) for s in (late.stdout, late.stderr) if s)
+        return out, "ran out of time"
+    if "ERROR:" in out:
+        return out, "printed an error"
+    if code:
+        return out, f"left with {code}"
+    if not re.search(row.get("passed", ""), out, re.M):
+        return out, f"never said {row['passed']}"
+    return out, None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("checks", type=Path)
+    parser.add_argument("--project", type=Path, help="a built project to use in place of the one in the json")
+    parser.add_argument("--shard", default="1/1")
+    parser.add_argument("--only")
+    args = parser.parse_args()
+    spec = json.loads(args.checks.read_text())
+    folder = args.checks.resolve().parent
+    project = (args.project or folder / spec["project"]).resolve()
+    rows = chosen(spec["tests"], args.shard, args.only)
+    godot = os.environ.get("GODOT", "godot")
+    failed = []
+    with tempfile.TemporaryDirectory(prefix="atum-check-") as work:
+        copy = Path(work) / "game"
+        # A clone where the disk can do that, so that gigabytes of scenery cost nothing.
+        clone = ["cp", "-Rc" if sys.platform == "darwin" else "-R", str(project), str(copy)]
+        subprocess.run(clone, check=True)
+        shutil.copytree(folder, copy / "tests", dirs_exist_ok=True)
+        settings = (copy / "project.godot").read_text()
+        # Another name is another user:// folder, so a test can never touch a real trip.
+        settings = re.sub(r"(?m)^(config/name|config/custom_user_dir_name|config/use_custom_user_dir)=.*\n", "", settings)
+        settings = settings.replace("[application]\n", f'[application]\nconfig/name="{Path(work).name}"\n', 1)
+        if Path(work).name not in settings:
+            raise SystemExit("project.godot has no [application] section")
+        (copy / "project.godot").write_text(settings)
+        for row in rows:
+            began = time.time()
+            out, why = run(godot, copy, folder, row, spec.get("seconds", 240))
+            label = " ".join([row["name"], *row.get("args", [])])
+            print(f"{'FAIL' if why else 'ok  '} {label} {time.time() - began:.0f} s" + (f": {why}" if why else ""), flush=True)
+            if why:
+                print(out[-6000:], flush=True)
+                failed.append(label)
+    user = Path.home() / ("Library/Application Support/Godot/app_userdata" if sys.platform == "darwin"
+                          else ".local/share/godot/app_userdata") / Path(work).name
+    if Path(work).name.startswith("atum-check-") and user.is_dir():
+        shutil.rmtree(user)
+    if failed:
+        raise SystemExit("Failed: " + ", ".join(failed))
+    print(f"{len(rows)} checks passed")
+
+
+if __name__ == "__main__":
+    main()

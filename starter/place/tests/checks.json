@@ -1,0 +1,1 @@
+{"project": "../game", "seconds": 120, "tests": [{"name": "start", "passed": "^START OK"}]}
