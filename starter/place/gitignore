@@ -1,0 +1,8 @@
+.godot/
+*.uid
+__pycache__/
+.DS_Store
+# Photographs that carry measurements but may not be passed on, and everything rebuilt from sources.
+/private/
+/build/
+.env

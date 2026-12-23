@@ -1,6 +1,6 @@
 # Atum World
 
-Atum World is the physical simulation foundation for the Atum ecosystem, built on Godot 4.7. Start with the [world-building and contribution playbook](PLAYBOOK.md). Public source, all rights reserved. See LICENSE. The first consumer is Wanderlust. The engine runs independently of its games and of browser tooling.
+Atum World is the physical simulation foundation for the Atum ecosystem, built on Godot 4.7. Read the [standing rules](AGENTS.md), then the [playbook](PLAYBOOK.md). [Lessons](LESSONS.md) and [sources](SOURCES.md) come from the places made so far. `python3 starter/new.py "Name" FOLDER` starts another. Public source, all rights reserved. See LICENSE. The first consumer is Wanderlust. The engine runs independently of its games and of browser tooling.
 
 ## Run the lab
 

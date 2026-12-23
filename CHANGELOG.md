@@ -195,6 +195,21 @@ The tools need numpy, scipy, shapely, mapbox_earcut and meshoptimizer, and Blend
 
 Review follow-up. `audio/passes.gd` forgets sources that have left or were silenced, and after a silence hears a car that is still on its way in. `tools/sound_bank.py` writes the recipe's SHA-256 into the bank and refuses gaps under 0.02 s, which it could search for ever.
 
+## Starting another place · 23 December 2026
+
+What Malibu taught is now written down and handed to every new place without a briefing.
+
+- [AGENTS.md](AGENTS.md): the standing rules. Shared engines first, real photographs, video and data used and not looked at, improvements given back, evidence.
+- [LESSONS.md](LESSONS.md) and [SOURCES.md](SOURCES.md): what went wrong and why, and where real things come from, with terms.
+- `starter/new.py` writes a place that runs, walks, is photographed, tested and packaged, with a pinned copy of the engine, its tools and these rules.
+- `tools/play/`: the pin, the test runner, the picture check and the Mac package, from Wanderlust. The pin tool is new in Python and also carries `tools/` and the rules. Wanderlust keeps its own version 1 pin.
+- The playbook lists what still lives only in Wanderlust and what stops each part moving.
+
+`tests/starter.py` starts a place from the working tree, edits, upgrades and downgrades its engine copy, and gives the runner and the picture check things they must refuse.
+
+The first new place showed a pale strip under the horizon at night: `sky.gdshader` drew the land there with a constant. The rig now lights it
+with the same sun, sky and moon, from the profile's `land` reflectance. A place with its own `sky()` is unchanged.
+
 ## Weapons · 23 December 2026
 
 `weapons/` fires a shot: a bullet slowed by measured drag, pulled down, blown sideways and traced along its real way; a sight zeroed for it; a bolt-action or self-loading action that neither loses nor makes rounds; recoil from momentum; and the supersonic crack for one listener. The first data sheet is a suppressed .300 Winchester Magnum sniper rifle with a source or the word ESTIMATE beside each number. `tests/anka_weapons.gd` compares two unlike loads with an independent calculator and one with a published supersonic range. 54 lines were broken one at a time; one went unnoticed because it only saves work. A trial in Veil of the Mandate replaced its instant ray and showed that a game saved during a reload lost the magazine, which is fixed and tested. Bullets still stop at the first thing they meet.

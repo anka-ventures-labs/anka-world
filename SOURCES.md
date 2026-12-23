@@ -1,0 +1,72 @@
+# Where real things come from
+
+What earlier places used, how, and under which terms. Read the terms again at the address before the first use:
+they change, and one collection can hold several. Record each use in the place's `CREDITS.md`.
+
+**Used** means a place shipped with it. **Not used yet** means the terms were looked up in December 2026 and nobody here has worked with it.
+
+## Ground, roads and buildings
+
+| Source | Gives | Terms | Experience |
+| --- | --- | --- | --- |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright), as vector tiles from [OpenFreeMap](https://openfreemap.org/) | Streets with class, direction, bridge and tunnel level, building outlines, water, parks, names, everywhere | ODbL: credit, and share a derived database alike | Used. Zoom 14 tiles hold about 0.6 m of detail. Dated snapshots expire, so keep the tiles you built from. Heights are mostly guesses |
+| [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) | Outlines, some heights | CDLA Permissive 2.0 for the release used. Check yours | Used where OpenStreetMap was empty |
+| [Google Open Buildings](https://sites.research.google/open-buildings/) | Outlines in Africa, Latin America, South and South-East Asia | CC BY 4.0 or ODbL, your choice | Not used yet. Its height product is a separate dataset. Check its terms and cover |
+| [Overture Maps](https://docs.overturemaps.org/guides/buildings) buildings | OpenStreetMap, Microsoft, Google and Esri outlines in one | ODbL | Not used yet. Height only where a source had it. Outlines from pictures are less exact |
+| [USGS 3DEP](https://www.usgs.gov/3d-elevation-program) | Bare ground at 1 m and lidar points, United States | Public domain | Used. The best ground there is. Other countries' mapping agencies may have the like |
+| [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Heights everywhere, 10 to 30 m | Mixed, see its [credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Used for far ridges. Too coarse for a street |
+| [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/) | Heights at 30 m, nearly everywhere | Free under its own licence, with a notice to print | Not used yet. It is the top of roofs and trees, not the ground. In a dense city it is no street level |
+| [PLATEAU](https://www.mlit.go.jp/plateau/) | Measured city models of Japan | Public Data License 1.0 | Tried on one district |
+| National orthophotos, such as [USGS imagery](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) | Colour of the ground, roof shapes, what stands where | Per publisher | Used for hill colour and for placing things |
+
+## Photographs that measure
+
+| Source | Gives | Terms | Experience |
+| --- | --- | --- | --- |
+| [Wikimedia Commons](https://commons.wikimedia.org/) and [Openverse](https://openverse.org/) | Photographs of nearly everything from many sides | Per picture | Used: 43 of them measured the Model Y. Full size keeps the lens data |
+| [Mapillary](https://www.mapillary.com/) | Street pictures with position and direction | CC BY-SA. Data derived from it carries conditions of its own | Not used yet. Good for frontages, widths and signs |
+| Your own pictures and video | Exactly what is missing, at a known distance with a ruler in view | Yours. Faces and number plates stay private | Best of all. Film a walk and a drive for pace, cadence and light |
+| Makers' specifications and owner's manuals | Sizes, tyre marks, clearances | Facts may be used. Their pictures may not be passed on | Used. Three known lengths fix the scale of a set of photographs |
+| Standards and building codes | Kerbs, rails, steps, signs, lamp posts, lane paint | Facts | Used. Each country has its own |
+| Stock footage pages | How people move, time and lean | Usually view only | Used to time getting in and out of a car |
+
+## Surfaces, things and skies
+
+| Source | Gives | Terms | Experience |
+| --- | --- | --- | --- |
+| [Poly Haven](https://polyhaven.com/license) | Scanned materials with real sizes, props, sky photographs | CC0 | Used for most surfaces, plants, props and every sky |
+| [ambientCG](https://docs.ambientcg.com/license) | Materials | CC0 | Not used yet. Some are scans and some are made, and only a scan is evidence |
+| [Khronos sample assets](https://github.com/KhronosGroup/glTF-Sample-Assets) | Test models | Per model | Used once |
+| Ready-made models from sharing sites | Cars, furniture | Per model, often unclear | Mostly rejected: wrong year, or terms that forbid passing on. Good as a yardstick for detail |
+
+## People and motion
+
+| Source | Gives | Terms | Experience |
+| --- | --- | --- | --- |
+| [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets and packs | Bodies, hair, clothes, teeth, eyes | CC0 for the packs used. Community add-ons differ | Used |
+| [CMU motion capture](http://mocap.cs.cmu.edu/faqs.php) | Walking, running, sitting | Free to use and change | Used for walking and running |
+| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and captured clips: sitting down, standing up, turning, opening a door | MIT | Used for the cast and for getting in and out of a car |
+
+## Sound
+
+| Source | Gives | Terms | Experience |
+| --- | --- | --- | --- |
+| [FSD50K](https://zenodo.org/records/4060432) | 51,000 labelled recordings | **Per clip**. Take the CC0 ones | Used for 51 sounds. Freesound itself refuses scripted downloads, this set is made for reuse |
+| Your own recordings | The place's real voice | Yours | Not used yet. Nothing else has the right street in it |
+
+## Air, sun and sea
+
+| Source | Gives | Experience |
+| --- | --- | --- |
+| Latitude and date | Sun and twilight, solved by `lighting/atmosphere.gd` | Used |
+| [AERONET](https://aeronet.gsfc.nasa.gov/) | Haze as aerosol depth, by month, near most big cities | Not used yet. Haze is the one number about the air worth measuring for a new region |
+| Published measurements | Wave slopes, water reflectance, traffic noise in dB(A) | Used, named in the modules |
+| Tide tables and buoys | Swell height, period, tide | Per agency |
+
+## How a source becomes part of a place
+
+1. Read the terms at the maker's own page. Free to download settles nothing.
+2. Save the original outside Git with its SHA-256, and a row in `CREDITS.md`.
+3. Align it: its own frame, units, datum and date, then the place's metres.
+4. Sample it with a script that anybody can run again. Commit script and result.
+5. Check the result against a number that was not used to make it.

@@ -4,6 +4,44 @@
 
 This playbook is for studio projects and other consumers authorized by the rights holder. The [license](LICENSE) applies. The current modules cover parts of it. Generating a finished world from a location and date alone remains a goal.
 
+The [standing rules](AGENTS.md) hold in every place without being repeated. Read them first, then the [lessons](LESSONS.md) and the [sources](SOURCES.md).
+
+## 0. Start the place
+
+```sh
+git -C atum-world fetch origin
+python3 atum-world/starter/new.py "Name of the place" FOLDER
+```
+
+That gives a small game that runs, walks, is lit from its latitude and can be photographed, tested and packaged. It carries a pinned copy of the
+engine, of `tools/` and of these rules, so a new session needs no briefing. Its `AGENTS.md` says what to read and which checks to run.
+
+| Tool, in a place under `atum/tools/play/` | Does |
+| --- | --- |
+| `engine.py`, at the root of a place | Pins a commit of the engine, takes a newer one, notices edits to the copy |
+| `check.py` | Runs a list of Godot tests in a copy with its own user folder, in thirds if wanted. Catches silent script errors and hangs |
+| `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
+| `package_mac.py` | A signed Mac app, with a list of files it would lack |
+
+### Not here yet
+
+These work in Wanderlust (Malibu) and are on their way here. Until a row is gone, do not write a second one from nothing: read the first, and move
+the general part here with the place that needs it. Say so in a pull request first, since several projects build here.
+
+| Need | Where it works today | What must change on the way |
+| --- | --- | --- |
+| Streets, pavements, buildings and ground from map data | `geodata/extract.py`, `geodata/blockNetwork.py`, `src/builder/`, `godot/architecture.mjs` | Written for California and partly for a browser. The result has one main road |
+| Loading a place in sections while moving | `godot/malibu/scenery.gd` | Knows Malibu's tile names and finishes |
+| Traffic that gives way, parks, turns, and self-driving | `godot/malibu/flow.gd`, `road.gd`, `motor.gd`, `recovery.gd` | One road measured by the distance along it, on the right. No junctions, no motorbikes |
+| Steps, kerbs, slopes, jumping and climbing on drawn ground | `godot/footing.gd`, `godot/malibu/traversal.gd`, `plant_feet.gd` | Belongs in `walking/` |
+| People: bodies, clothes, captured clips, sitting, buying, getting in and out | `godot/people.mjs`, `boarding.mjs`, `godot/malibu/people.gd` | Seats and counters are written in the code. The bake needs Node |
+| Rain on the road and on glass, puddles, wipers | `godot/malibu/pacific.gd`, `pavement.gdshader`, `vehicles/windscreen.gd` is here | Mixed with the coast |
+| Drawn mirrors, dashboard, lights of a car | `godot/malibu/mirrors.gd`, `dashboard.gd`, `vehicle_lights.gd` | Small. Needs a second car |
+| Saves, key guide, photographs, radio | `godot/malibu/game.gd`, `hud.gd`, `music.gd` | Mixed with the trip |
+| The Model Y, cleared scans, recordings with credits | `godot/vehicles/`, `src/assets/`, `godot/sound/` | A shared pack of assets |
+
+Nobody has made a dense street grid, swarms of motorbikes, rows of narrow houses, overhead wires or crowds on a pavement yet.
+
 ## 1. Define a small playable route
 
 Choose two contrasting sites, a route between them and one everyday action. Specify the era, season, weather range, supported hardware and lower-cost tier. Record what should be seen, heard and felt at human and vehicle speeds. Establish the previous approved build and real-world reference set before changing the scene.
