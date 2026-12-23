@@ -158,3 +158,11 @@ Added `water/surface.gdshaderinc`: wind slope, ripples lost inside a pixel, mean
 ## Recorded sound · 23 December 2026
 
 `audio/` plays real recordings: banks that carry their credits, continuous beds, short sounds with distance, passing cars whose loudest moment meets the drawn car's nearest one, footsteps taken from the pose and one outdoor bus that closes behind glass. `tools/sound_bank.py` makes the bank from a recipe. Levels are written in dB(A), and a limiter catches the sum. Both have tests that need no recordings. Malibu is the first consumer, and its recordings stay with it.
+
+## Vehicle finishes · 23 December 2026
+
+Added a body reader that dresses a photo-built car from a data sheet (paint,
+trim, real glass with sinking panes, lamps, wetness) and a one-shot
+reflection probe that photographs the car's real surroundings. Parts, pivots
+and finishes come from the sheet, so no car is named in the engine. Work in
+progress: fixtures and the building tools follow in the same branch.
