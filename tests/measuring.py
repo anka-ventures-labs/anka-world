@@ -1,0 +1,282 @@
+"""Surfaces and furniture that fits, against slow and separately written answers.
+
+python3 tests/measuring.py WORK     writes WORK/measuring.json and .bin for the Godot test
+"""
+
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+
+from measuring import pack, reduce  # noqa: E402
+
+
+# ---------- shapes ----------
+
+
+def sheet(corner, u, v, cell=0.1):
+    """A rectangle drawn as a grid of small ones, two triangles each, as a baked room has them."""
+    corner, u, v = (np.array(a, float) for a in (corner, u, v))
+    n, m = (max(1, round(np.linalg.norm(a) / cell)) for a in (u, v))
+    at = lambda i, j: corner + u * i / n + v * j / m  # noqa: E731
+    return np.array([t for i in range(n) for j in range(m) for t in
+                     ([at(i, j), at(i + 1, j), at(i + 1, j + 1)], [at(i, j), at(i + 1, j + 1), at(i, j + 1)])])  # fmt: skip
+
+
+def box(low, high, cell=0.1):
+    (a, b, c), (d, e, f) = low, high
+    x, y, z = (d - a, 0, 0), (0, e - b, 0), (0, 0, f - c)
+    return np.concatenate([sheet((a, b, c), x, z, cell), sheet((a, e, c), x, z, cell), sheet((a, b, c), x, y, cell), sheet((a, b, f), x, y, cell),
+                           sheet((a, b, c), y, z, cell), sheet((d, b, c), y, z, cell)])  # fmt: skip
+
+
+def about_y(t, turn, move=(0, 0, 0), scale=1.0):
+    """What a Godot node with this rotation, scale and place does to its points."""
+    c, s = math.cos(turn), math.sin(turn)
+    return np.asarray(t) * scale @ np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]) + move
+
+
+def ball(at, r):
+    p = lambda i, j: (math.sin(math.pi * i / 12) * math.cos(math.tau * j / 24), math.cos(math.pi * i / 12), math.sin(math.pi * i / 12) * math.sin(math.tau * j / 24))  # noqa: E731, E501
+    return np.array(at) + r * np.array([t for i in range(12) for j in range(24) for t in ([p(i, j), p(i + 1, j), p(i + 1, j + 1)], [p(i, j), p(i + 1, j + 1), p(i, j + 1)])])
+
+
+def cast(o, d, t):
+    """Distance along a ray to the nearest of many triangles, by Moeller and Trumbore."""
+    e1, e2 = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]
+    p = np.cross(d, e2)
+    det = (e1 * p).sum(1)
+    with np.errstate(all="ignore"):
+        s = o - t[:, 0]
+        u = (s * p).sum(1) / det
+        q = np.cross(s, e1)
+        v = (q @ d) / det
+        w = (e2 * q).sum(1) / det
+        hit = (abs(det) > 1e-14) & (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (w > 1e-6)
+    return np.where(hit, w, np.inf)
+
+
+# ---------- two places ----------
+
+
+def places():
+    """node: (owner, glass, triangles in the node, turn, place, scale of the node)."""
+    still = (0.0, (0, 0, 0), 1.0)
+    flat = box((0, 0, 0), (4, 2.7, 3))
+    room = [
+        ("shell", "", False, flat, *still),
+        ("shell", "table", False, box((1, 0, 1), (2, 0.75, 1.6)), *still),
+        ("cabinet", "cabinet", False, box((-0.4, 0, -0.2), (0.4, 1.8, 0.2)), 0.5, (3.2, 0, 0.7), 1.0),
+        ("lamp", "lamp", False, ball((0, 0, 0), 0.5), 0.0, (2, 2.2, 2), 0.4),
+        ("pane", "", True, sheet((0.02, 0.9, 1), (0, 0, 1), (0, 1, 0)), *still),
+    ]
+    c, s = math.cos(0.7), math.sin(0.7)
+    yard = [
+        ("ground", "", False, np.concatenate([sheet((-9, 0, -9), (8, 0, 0), (0, 0, 9), 1), sheet((-1, 0.3, -9), (6, 0, 0), (0, 0, 9), 1), sheet((-1, 0, -9), (0, 0.3, 0), (0, 0, 9), 1)]), *still),
+        # A wall in its true direction within the node, so nothing in the numbers lies along an axis.
+        ("ground", "wall", False, sheet((-7, 0, -7), (4 * c, 0, 4 * s), (0, 2, 0), 5), *still),
+        ("gate", "gate", False, box((0, 0, -0.03), (1.2, 1.4, 0.03), 0.4), 2.2, (-3, 0, -2), 1.0),
+        ("gate", "ball", False, ball((1.2, 1.5, 0), 0.12), 2.2, (-3, 0, -2), 1.0),
+        ("ground", "ramp", False, sheet((2, 0.3, -3), (0, 0, 2), (1, 1, 0), 2), *still),
+        ("ground", "shelf", False, sheet((2, 1, -6), (2, 0, 0), (0, 0, 1)), *still),
+        ("ground", "", True, sheet((4, 0.3, -8), (0, 0, 2), (0, 1, 0)), *still),
+    ]  # fmt: skip
+    return dict(room=(room, (0.5, 0.2, 0.2), (3.5, 2.5, 2.8)), yard=(yard, (-8, 0.4, -8), (4, 2.2, -1)))
+
+
+def pointing(name, parts, low, high, count):
+    seen = [(node, owner, glass, about_y(t, turn, at, scale)) for node, owner, glass, t, turn, at, scale in parts]
+    data, index = pack([(node, owner, glass, t) for node, owner, glass, t, *_ in parts])
+    drawn = sum(len(p[3]) for p in parts)
+    kept = len(data) // 36
+    assert kept < drawn * 0.6, f"{name}: {kept} of {drawn} triangles"
+    soup = np.frombuffer(data, "<f4").reshape(-1, 3, 3)
+    where = {node: (turn, at, scale) for node, *_, turn, at, scale in parts}
+    r = random.Random(name)
+    rays = []
+    while len(rays) < count:
+        o = np.array([r.uniform(a, b) for a, b in zip(low, high)])
+        d = np.array([r.gauss(0, 1) for _ in range(3)])
+        d /= np.linalg.norm(d)
+        spans = [cast(o, d, t).min() for *_, t in seen]
+        k = int(np.argmin(spans))
+        if not np.isfinite(spans[k]):
+            continue
+        near = sorted(spans)[1] - spans[k]
+        after = min(cast(o, d, about_y(soup[c["first"] // 3 : (c["first"] + c["count"]) // 3], *where[c["node"]])).min() for c in index["chunks"])
+        round_ = seen[k][1] in ("lamp", "ball")
+        # Along a face, a rounding of 0.1 mm moves the hit by more than that.
+        t = seen[k][3][int(cast(o, d, seen[k][3]).argmin())]
+        n = np.cross(t[1] - t[0], t[2] - t[0])
+        slack = 0.015 if round_ else 0.0002 + 0.0002 / max(0.01, abs(n @ d) / np.linalg.norm(n))
+        if near > 0.03 and abs(after - spans[k]) > slack and not graze(seen, o, d, spans[k]):
+            raise AssertionError(f"{name}: {after} instead of {spans[k]} at {seen[k][:2]}")
+        if near > 0.03 and not graze(seen, o, d, spans[k]):
+            rays.append(dict(o=o.tolist(), d=d.tolist(), distance=float(spans[k]), owner=seen[k][1], node=seen[k][0], glass=seen[k][2], slack=slack, normal=None if round_ else (-np.sign(n @ d) * n / np.linalg.norm(n)).tolist()))
+    return dict(index=index, rays=rays, nodes={n: dict(turn=t, at=a, scale=s) for n, (t, a, s) in where.items()}), data
+
+
+def graze(seen, o, d, span):
+    """A ray along an edge: a hair beside it the answer is another."""
+    side = np.cross(d, [0.3, 0.5, 0.8])
+    side /= np.linalg.norm(side)
+    up = np.cross(d, side)
+    for n in range(8):
+        shift = 0.02 * (math.cos(n * math.pi / 4) * side + math.sin(n * math.pi / 4) * up)
+        if abs(min(cast(o + shift, d, t).min() for *_, t in seen) - span) > 0.1 * span + 0.05:
+            return True
+    return False
+
+
+def halves():
+    # One half of a cell drawn twice is not the whole cell. Triangles without area are dropped.
+    t = np.array([[[0, 0, 0], [1, 0, 0], [1, 0, 1]]], float)
+    r = reduce(np.concatenate([t, t]))
+    assert np.isinf(cast(np.array([0.2, 1, 0.8]), np.array([0.0, -1, 0]), r)).all() and np.isfinite(cast(np.array([0.8, 1, 0.2]), np.array([0.0, -1, 0]), r)).any()
+    assert len(reduce(np.zeros((3, 3, 3)))) == 0 and pack([("a", "", False, np.zeros((1, 3, 3)))])[0] == b""
+    # Nor are two halves that lie over each other, though they have all four corners and its area.
+    r = reduce(np.array([[[0, 0, 0], [1, 0, 0], [1, 0, 1]], [[0, 0, 0], [1, 0, 0], [0, 0, 1]]], float))
+    assert np.isinf(cast(np.array([0.5, 1, 0.9]), np.array([0.0, -1, 0]), r)).all() and np.isfinite(cast(np.array([0.5, 1, 0.1]), np.array([0.0, -1, 0]), r)).any()
+    # Nor a half and a sliver that ends in the middle of the far side.
+    r = reduce(np.array([[[0, 0, 0], [1, 0, 0], [1, 0, 1]], [[0, 0, 0], [1, 0, 1], [0.5, 0, 1]]], float))
+    assert np.isinf(cast(np.array([0.1, 1, 0.9]), np.array([0.0, -1, 0]), r)).all()
+    # What is round and fine becomes coarser, by less than a cell of the grid.
+    r = np.linalg.norm(reduce(ball((0, 0, 0), 0.12)).reshape(-1, 3), axis=1)
+    assert len(r) < 0.8 * 3 * 576 and r.min() > 0.118 and r.max() < 0.1201, (len(r), r.min(), r.max())
+    # A triangle without area does no harm to the rest.
+    assert len(reduce(np.concatenate([t, np.zeros((1, 3, 3))]))) == 1
+    # The two faces of a thin board that follows no axis stay where they are.
+    board = np.concatenate([sheet((0, 0, 0), (0.6, 0, 0.8), (0, 2, 0), 5), sheet((-0.0064, 0, 0.0048), (0.6, 0, 0.8), (0, 2, 0), 5)])
+    assert np.array_equal(np.unique(reduce(board).reshape(-1, 3), axis=0), np.unique(board.reshape(-1, 3), axis=0))
+    # An L of cells becomes a few rectangles over exactly the same floor.
+    ell = np.concatenate([sheet((0, 0.3, 0), (0.8, 0, 0), (0, 0, 0.9)), sheet((0.8, 0.3, 0), (0.4, 0, 0), (0, 0, 0.4))])
+    out = reduce(ell)
+    area = lambda t: np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum() / 2  # noqa: E731
+    assert len(out) <= 6 and abs(area(out) - area(ell)) < 1e-9 and (out[..., 1] == 0.3).all()
+
+
+# ---------- furniture ----------
+
+
+def covers(b, x, z, grow=0.0):
+    """Which points lie in a turned box, seen from above."""
+    c, s = math.cos(b.get("rotation", 0.0)), math.sin(b.get("rotation", 0.0))
+    dx, dz = x - b["at"][0], z - b["at"][2]
+    return (abs(c * dx - s * dz) < b["size"][0] / 2 + grow) & (abs(s * dx + c * dz) < b["size"][2] / 2 + grow)
+
+
+def grid(x0, x1, z0, z1, cell=0.02):
+    return np.meshgrid(np.arange(x0 + cell / 2, x1, cell), np.arange(z0 + cell / 2, z1, cell))
+
+
+def height(w, x, z):
+    y = np.full(np.shape(x), np.nan)
+    for f in w["floors"]:
+        y[(x >= f["min_x"]) & (x <= f["max_x"]) & (z >= f["min_z"]) & (z <= f["max_z"])] = f["y"]
+    return y
+
+
+def answer(w, piece, at, quarter, slack):
+    """The verdict from points 2 cm apart, for a piece that is larger by ``slack`` on each side."""
+    y0 = float(height(w, np.array(at[0]), np.array(at[1])))
+    if math.isnan(y0):
+        return "no", "floor"
+    a, b = (piece["size"][::-1] if quarter % 2 else piece["size"])
+    x0, x1, z0, z1 = at[0] - a / 2 - slack, at[0] + a / 2 + slack, at[1] - b / 2 - slack, at[1] + b / 2 + slack
+    if piece["height"] + 0.02 > w["ceiling"]:
+        return "no", "headroom"
+    x, z = grid(x0, x1, z0, z1)
+    inside = lambda t, low, high: t["at"][1] + t["size"][1] / 2 > low + 0.03 and t["at"][1] - t["size"][1] / 2 < high  # noqa: E731
+    for t in w["things"]:
+        if inside(t, y0, y0 + piece["height"] + 0.02) and covers(t, x, z).any():
+            return "no", "headroom" if t["at"][1] - t["size"][1] / 2 > y0 + 0.3 else "taken"
+    if not (abs(height(w, x, z) - y0) < 0.005).all():
+        return "no", "floor"
+    for d in w["doors"]:
+        for k in range(181):
+            turn = d["angle"] * k / 180
+            dx, dz = d["at"][0] - d["pivot"][0], d["at"][2] - d["pivot"][2]
+            c, s = math.cos(turn), math.sin(turn)
+            if covers(dict(at=[d["pivot"][0] + c * dx + s * dz, 0, d["pivot"][2] - s * dx + c * dz], size=d["size"], rotation=turn), x, z).any():
+                return "no", "door"
+    for p in w["panels"]:
+        for k in range(101):
+            if covers(dict(p, at=[p["at"][0] + p["along"][0] * k / 100, 0, p["at"][2] + p["along"][2] * k / 100]), x, z).any():
+                return "no", "door"
+    # On foot: 5 cm cells, everything grown by the body.
+    gx, gz = np.meshgrid(np.arange(-1, 6.0001, 0.05), np.arange(-1, 6.0001, 0.05))
+    y = height(w, gx, gz)
+    for t in w["things"]:
+        foot, top = t["at"][1] - t["size"][1] / 2, t["at"][1] + t["size"][1] / 2
+        y[covers(t, gx, gz, 0.184) & (foot < y + 1.9) & (top > y + 0.03)] = np.nan
+    y[(gx > x0 - 0.184) & (gx < x1 + 0.184) & (gz > z0 - 0.184) & (gz < z1 + 0.184)] = np.nan
+    seen = ~np.isnan(y) & (np.hypot(gx - w["entrance"][0], gz - w["entrance"][2]) < 1)
+    while True:
+        more = seen.copy()
+        for axis in (0, 1):
+            step = abs(np.diff(y, axis=axis)) <= 0.2001
+            first, second = (slice(None, -1), slice(1, None))
+            i, j = ((first, slice(None)), (second, slice(None))) if axis == 0 else ((slice(None), first), (slice(None), second))
+            more[j] |= seen[i] & step
+            more[i] |= seen[j] & step
+        if (more == seen).all():
+            break
+        seen = more
+    for side in piece["access"]:
+        sx, sz = {"front": (0, 1), "back": (0, -1), "left": (-1, 0), "right": (1, 0)}[side]
+        for _ in range(quarter):
+            sx, sz = sz, -sx
+        d = piece["clearance"]
+        x_, z_ = grid(x0 if sx == 0 else (x1 if sx > 0 else x0 - d), x1 if sx == 0 else (x1 + d if sx > 0 else x0), z0 if sz == 0 else (z1 if sz > 0 else z0 - d), z1 if sz == 0 else (z1 + d if sz > 0 else z0))
+        if not (abs(height(w, x_, z_) - y0) < 0.005).all() or any(inside(t, y0, y0 + 1.9) and covers(t, x_, z_).any() for t in w["things"]):
+            continue
+        if seen[round((z_.mean() + 1) / 0.05), round((x_.mean() + 1) / 0.05)]:
+            return "fits", ""
+    return "tight", "access"
+
+
+def furniture(count):
+    r = random.Random(7)
+    worlds, found = [], {}
+    while min([found.get(k, 0) for k in ("fits", "access", "taken", "floor", "door", "headroom")]) < count:
+        split = r.uniform(1.5, 3.5)
+        w = dict(floors=[dict(min_x=0, max_x=split, min_z=0, max_z=5, y=0), dict(min_x=split, max_x=5, min_z=0, max_z=5, y=r.choice((0, 0, 0.15, 0.4)))],
+                 ceiling=r.choice((2.7, 2.7, 1.0)), entrance=[0.5, 0, 0.5], things=[], doors=[], panels=[])  # fmt: skip
+        for _ in range(r.randint(0, 5)):
+            foot = r.choice((0, 0, 0, 1.0, 2.2))
+            tall = r.uniform(0.2, 1.5)
+            w["things"].append(dict(at=[r.uniform(0, 5), foot + tall / 2, r.uniform(0, 5)], size=[r.uniform(0.05, 1.5), tall, r.uniform(0.1, 1.5)], rotation=r.choice((0, r.uniform(-3, 3)))))
+        wide = r.uniform(0.6, 1)
+        p = [r.uniform(1, 4), 0, r.uniform(1, 4)]
+        w["doors"].append(dict(pivot=p, at=[p[0] + wide / 2, 1, p[2]], size=[wide, 2, 0.04], angle=r.choice((-1, 1)) * r.uniform(1, 2)))
+        turn = r.choice((0, math.pi / 2, r.uniform(0, 3)))
+        w["panels"].append(dict(at=[r.uniform(0, 4), 1, r.uniform(0, 4)], size=[0.8, 2, 0.06], rotation=turn, along=[0.8 * math.cos(turn), 0, -0.8 * math.sin(turn)]))
+        tries = []
+        for _ in range(12):
+            piece = dict(size=[r.uniform(0.4, 2), r.uniform(0.4, 2)], height=r.uniform(0.4, 1.2), clearance=r.uniform(0.3, 0.8), access=r.choice((["front"], ["left", "right"], ["back"])))
+            at, quarter = [r.uniform(-0.2, 5), r.uniform(-0.2, 5)], r.randint(0, 3)
+            answers = {answer(w, piece, at, quarter, s) for s in (-0.025, 0, 0.025)}
+            if len(answers) == 1:
+                (state, reason) = answers.pop()
+                found[reason or state] = found.get(reason or state, 0) + 1
+                tries.append(dict(piece=piece, at=at, quarter=quarter, state=state, reason=reason))
+        worlds.append(dict(w, tries=tries))
+    return worlds, found
+
+
+if __name__ == "__main__":
+    work = Path(sys.argv[1])
+    with np.errstate(all="raise"):
+        halves()
+    out, blob = {}, b""
+    for name, (parts, low, high) in places().items():
+        out[name], data = pointing(name, parts, low, high, 150)
+        (work / f"measuring_{name}.bin").write_bytes(data)
+    out["furniture"], found = furniture(12)
+    (work / "measuring.json").write_text(json.dumps(out))
+    print(f"PASS measuring surfaces: a room and a yard, {sum(found.values())} pieces of furniture judged by points")

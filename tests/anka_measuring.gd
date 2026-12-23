@@ -1,0 +1,310 @@
+extends SceneTree
+# Pointing, the tape and furniture that fits, against the answers of tests/measuring.py.
+# godot --headless --path . --script tests/anka_measuring.gd -- WORK
+const Surfaces := preload("res://addons/anka_world/measuring/surfaces.gd")
+const Tape := preload("res://addons/anka_world/measuring/tape.gd")
+const Fit := preload("res://addons/anka_world/measuring/fit.gd")
+const Marks := preload("res://addons/anka_world/measuring/marks.gd")
+var failed := false
+var folder := ""
+
+
+func check(ok: bool, label: String) -> void:
+	if ok: return
+	failed = true
+	push_error(label)
+
+
+func v(a) -> Vector3: return Vector3(a[0], a[1], a[2])
+
+
+func _initialize() -> void:
+	run.call_deferred()
+
+
+func run() -> void:
+	folder = OS.get_cmdline_user_args()[0]
+	var all: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "/measuring.json"))
+	var room := model("room", all.room, Transform3D.IDENTITY)
+	pointing("room", room, all.room.rays)
+	taping(room)
+	hiding(room)
+	# The yard hangs in a node that is turned, moved and has another node between.
+	var yard := model("yard", all.yard, Transform3D(Basis(Vector3.UP, 1.1), Vector3(40, 3, -7)))
+	pointing("yard", yard, all.yard.rays)
+	aiming(yard)
+	slanted(yard)
+	furniture(all.furniture)
+	settling()
+	standing()
+	drawing()
+	if not failed: print("ANKA MEASURING OK")
+	quit(int(failed))
+
+
+func model(title: String, data: Dictionary, at: Transform3D) -> Surfaces:
+	var top := Node3D.new()
+	top.transform = at
+	root.add_child(top)
+	var between := Node3D.new()
+	between.name = "between"
+	between.position = Vector3(1, 2, 3)
+	top.add_child(between)
+	for id in data.nodes:
+		var n := Node3D.new()
+		n.name = id
+		var d: Dictionary = data.nodes[id]
+		n.transform = Transform3D(Basis(Vector3.UP, d.turn).scaled(Vector3.ONE * d.scale), v(d.at) - between.position)
+		between.add_child(n)
+	var s := Surfaces.new()
+	s.setup(top, data.index, "%s/measuring_%s.bin" % [folder, title])
+	check(s.ready() and s.read_ms == 0.0, title + ": nothing is read before the first ray")
+	return s
+
+
+func pointing(title: String, s: Surfaces, rays: Array) -> void:
+	for r in rays:
+		var hit := s.ray(v(r.o), v(r.d) * 3.0)
+		if hit.is_empty() or absf(hit.distance - r.distance) > r.slack + 1e-4 or hit.owner != r.owner or hit.node != r.node or hit.glass != r.glass:
+			check(false, "%s: %s instead of %s" % [title, hit, r])
+			return
+		check(hit.position.distance_to(v(r.o) + v(r.d) * r.distance) < r.slack + 2e-4 and (hit.normal.dot(v(r.d)) < 0.0 if r.normal == null else hit.normal.distance_to(v(r.normal)) < 0.002) and absf(hit.normal.length() - 1.0) < 1e-4, title + ": where it hits, facing the eye")
+		check(s.ray(v(r.o), v(r.d), r.distance - r.slack - 0.001).is_empty(), title + ": nothing nearer")
+	check(rays.size() == 150 and s.read_ms > 0.0, title + ": enough rays")
+
+
+func aiming(s: Surfaces) -> void:
+	# From a pixel of a camera in the world to a point in the turned model.
+	var view := SubViewport.new()
+	view.size = Vector2i(640, 360)
+	root.add_child(view)
+	var camera := Camera3D.new()
+	view.add_child(camera)
+	var into := s.root.global_transform
+	camera.global_transform = into * Transform3D(Basis.looking_at(Vector3(0.5, -1, 0.7)), Vector3(-6, 1.6, -3))
+	var hit := s.at_pixel(camera, Vector2(320, 180))
+	var want := Vector3(-6, 1.6, -3) + Vector3(0.5, -1, 0.7) * 1.6
+	check(hit.get("position", Vector3.ZERO).distance_to(want) < 0.001, "The middle of the picture: %s, not %s" % [hit, want])
+	check(not hit.floor, "Nobody said where the floor is")
+	s.floor_height = func(p: Vector3) -> float: return 0.0 if p.x < -1 else 0.3
+	check(s.at_pixel(camera, Vector2(320, 180)).floor, "It is the floor")
+	check(s.ray(Vector3(2, 2, -4), Vector3.DOWN).floor and not s.ray(Vector3(-1.1, 0.1, -4), Vector3.RIGHT).floor, "So is the upper one, but not its edge")
+	s.floor_height = func(_p) -> float: return NAN
+	check(not s.ray(Vector3(2, 2, -4), Vector3.DOWN).floor, "No floor there")
+	view.free()
+
+
+func hiding(s: Surfaces) -> void:
+	var from := Vector3(3.2, 2.5, 0.7)
+	var cabinet: Node3D = s.root.find_child("cabinet", true, false)
+	check(s.ray(from, Vector3.DOWN).owner == "cabinet", "On the cabinet")
+	s.unseen = [cabinet]
+	check(s.ray(from, Vector3.DOWN).owner == "", "Through the thing in the hand")
+	s.unseen = []
+	cabinet.visible = false
+	check(s.ray(from, Vector3.DOWN).owner == "", "and through a hidden one")
+	cabinet.visible = true
+	cabinet.get_parent().visible = false
+	check(s.ray(from, Vector3.DOWN).is_empty(), "or one in something hidden")
+	cabinet.get_parent().visible = true
+	# It moves, and so does what one can point at.
+	cabinet.position.x -= 1.0
+	check(s.ray(from, Vector3.DOWN).owner == "" and s.ray(from + Vector3.LEFT, Vector3.DOWN).owner == "cabinet", "It is where it stands now")
+	cabinet.position.x += 1.0
+	s.soft = func() -> Array: return [{"name": "curtain", "box": AABB(Vector3(3, 0, 2), Vector3(0.2, 2.5, 0.5))}]
+	var hit := s.ray(Vector3(2, 1, 2.2), Vector3.RIGHT * 3.0)
+	check(hit.soft and hit.node == "curtain" and absf(hit.distance - 1.0) < 1e-4 and hit.normal == Vector3.LEFT, "Cloth stops a ray: %s" % hit)
+	check(not s.ray(Vector3(3.5, 1, 2.2), Vector3.RIGHT).soft, "but not behind the eye")
+	check(s.ray(Vector3(3.5, 1, 2.2), Vector3.LEFT, 0.2).is_empty(), "nor beyond the reach")
+	s.soft = func() -> Array: return [{"name": "curtain", "box": AABB(Vector3(1.2, 0, 1.2), Vector3(0.2, 0.7, 0.2))}]
+	check(s.ray(Vector3(1.3, 2, 1.3), Vector3.DOWN).owner == "table", "nor one that hangs behind something")
+	var tape := Tape.new()
+	tape.surfaces = s
+	s.soft = func() -> Array: return [{"name": "curtain", "box": AABB(Vector3(3, 0, 2), Vector3(0.2, 2.5, 0.5))}]
+	check(tape.corner(s.ray(Vector3(2.98, 1, 2.2), Vector3.DOWN)).is_equal_approx(Vector3(2.98, 0, 2.2)), "Cloth has no corner")
+	s.floor_height = func(_p) -> float: return 0.0
+	check(not s.ray(Vector3(2, 0.01, 2.5), Vector3.LEFT).floor and s.ray(Vector3(2, 1, 2.5), Vector3.DOWN).floor, "The foot of a wall is not the floor")
+	s.floor_height = Callable()
+	s.soft = Callable()
+
+
+func taping(s: Surfaces) -> void:
+	var tape := Tape.new()
+	tape.surfaces = s
+	# From one wall to the other, neither point quite on the line.
+	check(tape.add(s.ray(Vector3(2, 1.8, 2.5), Vector3.LEFT)).is_empty() and tape.pending != null, "One point is no line")
+	var line := tape.add(s.ray(Vector3(2, 1.81, 2.51), Vector3.RIGHT))
+	check(tape.pending == null and absf(tape.length(line) - 4.0) < 0.0003, "Wall to wall: %.4f m" % tape.length(line))
+	check(line.sb.is_equal_approx(Vector3(4, 1.8, 2.5)), "straight across: %s" % line.sb)
+	tape.snap = false
+	check(absf(tape.length(line) - Vector3(4, 0.01, 0.01).length()) < 0.0003 and tape.ends(line)[1].is_equal_approx(line.b), "Or just as it was pointed at")
+	tape.snap = true
+	# 2 cm from a corner means the corner, 4 cm does not. The third face counts too.
+	var up := func(x, z) -> Dictionary: return s.ray(Vector3(x, 1, z), Vector3.DOWN)
+	check(tape.corner(up.call(0.02, 2.98)).is_equal_approx(Vector3(0, 0, 3)), "Into the corner: %s" % tape.corner(up.call(0.02, 2.98)))
+	check(tape.corner(up.call(0.02, 2.5)).is_equal_approx(Vector3(0, 0, 2.5)), "To the wall")
+	check(tape.corner(up.call(0.04, 2.5)).is_equal_approx(Vector3(0.04, 0, 2.5)), "Too far from it")
+	# A line that is meant to be slanted stays so, and none is bent off the face it ends on.
+	tape.add(up.call(0.5, 2.5))
+	line = tape.add(up.call(1.5, 2.44))
+	check(line.sb.is_equal_approx(line.b), "6 cm off is meant")
+	tape.add(up.call(0.5, 2.5))
+	line = tape.add(up.call(0.7, 2.48))
+	check(line.sb.is_equal_approx(line.b), "So are 6 degrees")
+	tape.add(up.call(1.2, 1.59))
+	var top := up.call(1.9, 1.59) as Dictionary
+	line = tape.add(top)
+	check(top.owner == "table" and line.owners == ["table", "table"] and absf(line.sa.y - 0.75) < 2e-4, "On the table")
+	tape.add(up.call(1.5, 1.61))
+	line = tape.add(up.call(1.51, 0.5))
+	check(absf(line.sb.x - 1.5) < 2e-4, "Past the table on the floor: %s" % line.sb)
+	# The pane is seen but not used as a corner.
+	var pane := s.ray(Vector3(1, 1.5, 1.5), Vector3.LEFT)
+	check(pane.glass and absf(pane.distance - 0.98) < 2e-4, "Glass says so")
+
+
+func slanted(s: Surfaces) -> void:
+	# A wall that follows no axis keeps its place, and a corner with it is found.
+	s.floor_height = Callable()
+	var along := Vector3(cos(0.7), 0, sin(0.7))
+	var out := Vector3(-sin(0.7), 0, cos(0.7))
+	var foot := Vector3(-7, 0, -7) + along * 2.0
+	var tape := Tape.new()
+	tape.surfaces = s
+	var got := tape.corner(s.ray(foot + out * 0.02 + Vector3.UP, Vector3.DOWN))
+	check(got.distance_to(foot) < 0.0005, "At the foot of the slanted wall: %s, not %s" % [got, foot])
+	# Where a ramp begins is no corner that can be told this way, and at a pane there is none.
+	for p in [Vector3(1.98, 0.3, -2), Vector3(3.98, 0.3, -7)]:
+		check(tape.corner(s.ray(p + Vector3.UP * 0.2, Vector3.DOWN)).distance_to(p) < 2e-4, "No corner at %s" % p)
+	# Straight up from the ground would end beside the shelf.
+	tape.add(s.ray(Vector3(3, 0.6, -4.985), Vector3.DOWN))
+	var line := tape.add(s.ray(Vector3(3, 1.5, -5.01), Vector3.DOWN))
+	check(line.owners == ["", "shelf"] and line.sb.is_equal_approx(line.b), "It stays on the shelf: %s" % line)
+
+
+func world(w: Dictionary) -> Fit:
+	var fit := Fit.new()
+	fit.floors = w.floors
+	fit.ceiling = w.ceiling
+	fit.entrance = v(w.entrance)
+	for t in w.things: fit.things.append({"at": v(t.at), "size": v(t.size), "rotation": t.rotation})
+	for d in w.doors: fit.doors.append({"pivot": v(d.pivot), "at": v(d.at), "size": v(d.size), "angle": d.angle})
+	for p in w.panels: fit.panels.append({"at": v(p.at), "size": v(p.size), "along": v(p.along)})
+	return fit
+
+
+func furniture(worlds: Array) -> void:
+	var seen := {}
+	for w in worlds:
+		var fit := world(w)
+		for t in w.tries:
+			var got := fit.judge(t.piece, Vector3(t.at[0], 0, t.at[1]), int(t.quarter))
+			seen[t.reason] = seen.get(t.reason, 0) + 1
+			check(got.state == t.state and got.reason == t.reason, "%s %s instead of %s %s for %s" % [got.state, got.reason, t.state, t.reason, t])
+			check((got.reason == "taken" or got.reason == "headroom" and w.ceiling > 2) == got.has("by"), "It names the thing in the way")
+	check(seen.size() == 6 and seen.values().all(func(n): return n >= 12), "Every verdict: %s" % seen)
+
+
+func settling() -> void:
+	var fit := Fit.new()
+	fit.floors = [{"min_x": 0.0, "max_x": 4.0, "min_z": 0.0, "max_z": 4.0, "y": 0.5}]
+	fit.entrance = Vector3(3.5, 0, 3.5)
+	var turn := 0.4
+	fit.things = [{"at": Vector3(-0.05, 1.5, 2), "size": Vector3(0.1, 2, 4), "flush": true}, {"at": Vector3(2, 1.5, -0.05), "size": Vector3(4, 2, 0.1), "flush": true},
+		{"at": Vector3(3, 1, 1), "size": Vector3(1, 1, 0.4), "rotation": turn}]
+	var bed := {"size": [1.6, 2.0], "height": 0.5, "clearance": 0.6, "access": ["left", "right"]}
+	# 10 cm into a wall is against it, also into two of them. 20 cm is a mistake to show.
+	var at := fit.settle(bed, Vector3(0.7, 0, 0.95))
+	check(absf(at.x - 0.809) < 0.0015 and absf(at.z - 1.009) < 0.0015 and at.y == 0.5, "Into the corner: %s" % at)
+	check(fit.judge(bed, at).state == "fits", "There it fits")
+	at = fit.settle(bed, Vector3(0.6, 0, 1.5))
+	check(at == Vector3(0.6, 0.5, 1.5) and fit.judge(bed, at).reason == "taken", "Too far into the wall: %s" % at)
+	at = fit.settle(bed, Vector3(1.5, 0, 2.5))
+	check(at == Vector3(1.5, 0.5, 2.5), "Free already")
+	# Against a turned box: out by the shortest way.
+	var stool := {"size": [0.4, 0.4], "height": 0.5, "clearance": 0.3, "access": ["front"]}
+	at = fit.settle(stool, Vector3(3.1, 0, 1.42))
+	var moved := Vector2(at.x - 3.1, at.z - 1.42)
+	check(moved.length() > 0.01 and moved.length() < 0.15 and moved.normalized().dot(Vector2(sin(turn), cos(turn))) > 0.999 and fit.hits(Rect2(at.x - 0.2, at.z - 0.2, 0.4, 0.4), 0.5, 1.0).is_empty(), "Beside the turned box: %s" % moved)
+	at = fit.settle(stool, Vector3(2.9, 0, 0.58))
+	check(Vector2(at.x - 2.9, at.z - 0.58).normalized().dot(Vector2(sin(turn), cos(turn))) < -0.999, "And on the other side: %s" % at)
+	# A wall of six boards, each 2 cm proud of the next: out of the thickest first.
+	var wall := Fit.new()
+	wall.floors = fit.floors
+	for i in 6: wall.things.append({"at": Vector3(0.06 - 0.01 * i, 1, 0.1 + 0.2 * i), "size": Vector3(0.12 - 0.02 * i, 1, 0.2)})
+	at = wall.settle({"size": [0.4, 1.2], "height": 0.5}, Vector3(0.2, 0, 0.6))
+	check(absf(at.x - 0.321) < 0.0015 and absf(at.z - 0.6) < 1e-5, "Before the thickest: %s" % at)
+	# What hangs over a piece is told apart from what stands there, on any floor.
+	for foot in [0.0, 0.29, 0.31, 0.5]:
+		wall.things = [{"at": Vector3(2, 0.5 + foot + 0.5, 2), "size": Vector3(0.5, 1, 0.5)}]
+		var says := wall.judge({"size": [1, 1], "height": 0.6}, Vector3(2, 0, 2))
+		check(says.reason == ("headroom" if foot > 0.3 else "taken") and says.by == wall.things[0], "%.2f m up: %s" % [foot, says])
+	# A panel sweeps its whole way and nothing behind it.
+	wall.things = []
+	wall.panels = [{"at": Vector3(1, 1.5, 2), "size": Vector3(0.8, 2, 0.06), "along": Vector3(0.8, 0, 0)}]
+	for x in [0.45, 0.75, 2.05, 2.35]:
+		check((wall.judge({"size": [0.2, 0.2], "height": 0.5}, Vector3(x, 0, 2)).reason == "door") == (x > 0.5 and x < 2.3), "A panel and a box at %.2f m" % x)
+	# A quarter turn swaps the sides, and the front goes from +Z to +X.
+	check(Fit.half(bed, 1) == Vector2(1.0, 0.8) and Fit.toward("front", 1).is_equal_approx(Vector2(1, 0)) and Fit.toward("left", 3).is_equal_approx(Vector2(0, -1)), "Turned by quarters")
+	# Something new stands in the way to the bed.
+	bed.access = ["left"]
+	at = Vector3(2.9, 0, 2.6)
+	check(fit.judge(bed, at).state == "fits", "Free on the left")
+	fit.things.append({"at": Vector3(1.7, 1, 3), "size": Vector3(0.2, 1, 0.2)})
+	fit.changed()
+	check(fit.judge(bed, at).state == "tight", "Not any more")
+	# The strip is free, but the only way to it is shut now.
+	fit.things.pop_back()
+	fit.changed()
+	check(fit.judge(bed, at).state == "fits" and is_same(fit.ground(), fit.ground()), "Free again, looked at once")
+	fit.entrance = Vector3(0.2, 0, 3.8)
+	fit.things.append({"at": Vector3(1.2, 1, 2), "size": Vector3(0.05, 1, 4)})
+	fit.changed()
+	check(fit.judge(bed, at).state == "tight", "Behind a wall: %s" % fit.judge(bed, at))
+
+
+func standing() -> void:
+	# Where a body can stand, against boxes turned by the engine itself.
+	var fit := Fit.new()
+	fit.floors = [{"min_x": 0.0, "max_x": 4.0, "min_z": 0.0, "max_z": 4.0, "y": 0.2}]
+	# In the way: a turned one, a straight one and a lamp at 1.8 m. Not in the way: a rug and a lamp at 2 m.
+	var solid := [[Vector3(1, 0.7, 1), Vector3(1.2, 1, 0.1), 0.5], [Vector3(3, 0.7, 1), Vector3(0.3, 1, 1.1), 0.0], [Vector3(1, 2.2, 3), Vector3(0.4, 0.4, 0.4), -1.0]]
+	for b in solid + [[Vector3(3, 0.21, 3), Vector3(1, 0.02, 1), 0.0], [Vector3(3, 2.4, 3), Vector3(0.4, 0.4, 0.4), 0.0]]:
+		fit.things.append({"at": b[0], "size": b[1], "rotation": b[2]})
+	var g := fit.ground()
+	var wrong := 0
+	var free := 0
+	for z in 81:
+		for x in 81:
+			var p := Vector3(x * 0.05, 0, z * 0.05)
+			var beside := INF
+			for b in solid:
+				var q: Vector3 = Basis(Vector3.UP, b[2]).inverse() * (p - b[0])
+				beside = minf(beside, maxf(absf(q.x) - b[1].x * 0.5, absf(q.z) - b[1].z * 0.5) - fit.radius)
+			if absf(beside) < 0.001: continue
+			var got: float = g.y[roundi((p.z - g.z) / Fit.CELL) * g.w + roundi((p.x - g.x) / Fit.CELL)]
+			wrong += int(is_nan(got) == (beside > 0.0))
+			free += int(beside > 0.0)
+	check(wrong == 0 and free > 4000 and free < 6400, "Where a body can stand: %d of 6561 wrong, %d free" % [wrong, free])
+
+
+func drawing() -> void:
+	var marks := Marks.new()
+	marks.layer = 16
+	root.add_child(marks)
+	var line := marks.tape(Vector3(1, 0, 0), Vector3(1, 0, 3), "3.00 m")
+	var bar: MeshInstance3D = line.get_child(0)
+	check(line.get_child_count() == 4 and bar.position == Vector3(1, 0, 1.5) and absf((bar.transform * bar.get_aabb()).size.z - 3.0) < 1e-3, "A bar, two caps and the words")
+	check(line.get_child(3).text == "3.00 m" and marks.tape(Vector3.ONE, Vector3.ONE, "0").get_child_count() == 1, "Without a length only the words")
+	check(marks.tape(Vector3.ZERO, Vector3.UP * 2, "2").get_child(0).transform.basis.determinant() > 0.999, "Straight up")
+	var ghost := marks.piece(Vector3(2, 0.3, 1), Vector2(0.8, 1), 0.5, {"state": "fits", "strip": Rect2(2.8, 0, 0.6, 2)})
+	check(ghost.get_child_count() == 14 and ghost.position == Vector3(2, 0.3, 1), "A box, its edges and the open floor")
+	check((ghost.get_child(13).position + ghost.position).is_equal_approx(Vector3(3.1, 0.304, 1)), "The floor beside it")
+	var all := AABB(ghost.get_child(0).position, Vector3.ZERO)
+	for n in ghost.get_children(): if n != ghost.get_child(13): all = all.merge(n.transform * n.get_aabb())
+	check(all.position.distance_to(Vector3(-0.806, -0.006, -1.006)) < 1e-3 and all.size.distance_to(Vector3(1.612, 0.512, 2.012)) < 1e-3, "As large as the piece: %s" % all)
+	for i in range(1, 13):
+		var out: Vector3 = (ghost.get_child(i).position - Vector3(0, 0.25, 0)).abs() / Vector3(0.8, 0.25, 1)
+		check(absf(out.x + out.y + out.z - 2.0) < 1e-5 and absf(maxf(out.x, maxf(out.y, out.z)) - 1.0) < 1e-5, "Along an edge: %s" % out)
+	for n in marks.find_children("*", "VisualInstance3D", true, false): check(n.layers == 16, "On its own layer")
+	check(marks.pin(Vector3.ONE).position == Vector3.ONE, "A pin")
