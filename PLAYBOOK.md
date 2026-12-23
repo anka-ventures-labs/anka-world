@@ -40,6 +40,20 @@ kerb.material_override = scans.surface("pavement_02")     # laid out at the size
 A trial place had the car standing between a plaster and a brick wall on cracked asphalt within a few minutes. A library scan is a stand-in until a
 photograph of the real street says that it looks like this.
 
+### Real streets
+
+```sh
+cd atum && npm ci --prefix tools/streets
+python3 -m tools.streets.fetch ../sources/map SOUTH WEST NORTH EAST
+echo '{"side": "left"}' > ../sources/map/rules.json
+python3 -m tools.streets.build ../sources/map ../game/data/town ../sources/map/rules.json
+```
+
+The starter then stands in the mapped town: streets with kerbs, pavements, paint and crossings, buildings in their outlines, a ground to walk on, and
+lanes for traffic. Tried on parts of Naples, Malibu, London, Saigon and Amsterdam. The map gives the plan. Widths, heights and every house front still have to
+be measured from photographs: [tools/streets](tools/streets/README.md) says in which order and where the numbers go, and
+[streets](addons/anka_world/streets/README.md) how to show, walk and drive it.
+
 ### Not here yet
 
 These work in Wanderlust (Malibu) and are on their way here. Until a row is gone, do not write a second one from nothing: read the first, and move
@@ -47,17 +61,16 @@ the general part here with the place that needs it. Say so in a pull request fir
 
 | Need | Where it works today | What must change on the way |
 | --- | --- | --- |
-| Streets, pavements, buildings and ground from map data | `geodata/extract.py`, `geodata/blockNetwork.py`, `src/builder/`, `godot/architecture.mjs` | Written for California and partly for a browser. The result has one main road |
-| Loading a place in sections while moving | `godot/malibu/scenery.gd` | Knows Malibu's tile names and finishes |
-| Traffic that gives way, parks, turns, and self-driving | `godot/malibu/flow.gd`, `road.gd`, `motor.gd`, `recovery.gd` | One road measured by the distance along it, on the right. No junctions, no motorbikes |
-| Steps, kerbs, slopes, jumping and climbing on drawn ground | `godot/footing.gd`, `godot/malibu/traversal.gd`, `plant_feet.gd` | Belongs in `walking/` |
+| The player's own car on a street network, self-driving, parking | `godot/malibu/flow.gd`, `road.gd`, `motor.gd`, `recovery.gd` | One road measured by the distance along it, on the right. `streets/network.gd` has lanes and routes, `vehicles/way_back.gd` the way back into one |
+| Steps, jumping and climbing on drawn ground | `godot/footing.gd`, `godot/malibu/traversal.gd`, `plant_feet.gd` | Belongs in `walking/` |
 | People: bodies, clothes, captured clips, sitting, buying, getting in and out | `godot/people.mjs`, `boarding.mjs`, `godot/malibu/people.gd` | Seats and counters are written in the code. The bake needs Node |
 | Rain on the road and on glass, puddles, wipers | `godot/malibu/pacific.gd`, `pavement.gdshader`, `vehicles/windscreen.gd` is here | Mixed with the coast |
 | Drawn mirrors, dashboard, lights of a car | `godot/malibu/mirrors.gd`, `dashboard.gd`, `vehicle_lights.gd` | Small. Needs a second car |
 | Saves, key guide, photographs, radio | `godot/malibu/game.gd`, `hud.gd`, `music.gd` | Mixed with the trip |
 | Plants and trees as shapes, café and pier props | `src/assets/trees/`, `godot/malibu/flora.gd`, `waterfront.gd` | Cut for one coast. Scanned plants are a `tools/polyhaven.py` away |
 
-Nobody has made a dense street grid, swarms of motorbikes, rows of narrow houses, overhead wires or crowds on a pavement yet.
+Nobody has made rows of narrow houses from photographs, overhead wires, street stalls or crowds on a pavement yet. Riders of motorbikes have lanes and manners in
+`streets/traffic.gd`, but no bodies.
 
 ## 1. Define a small playable route
 
@@ -88,6 +101,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Rooms and canopies | Bounced light, lamps by day and night, and an eye that adapts at the door | One record per building type: boxes of air, lamp positions and levels, surface colours |
 | People | Skin, hair, eyes and cloth shading, maps from a character's own textures, baked shade and garments cut to the body | Licensed characters, a map spec per character, clothing measurements and colours, animation and behaviour |
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
+| Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, and traffic that gives way | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
 | Vehicles and weather | Cars built from photographs, their finishes, glass and reflections, chassis response, contact and recovery, and shelter volumes | Photographs and published sizes, a sheet of parts and finishes, what is solid, road surface and roof geometry |

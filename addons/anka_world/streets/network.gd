@@ -1,0 +1,117 @@
+extends RefCounted
+## Lanes, and the turns between them. Both are lines with a direction, called lanes here.
+
+const LATERAL := 2.2     # metres a second squared that people accept in a bend
+
+var side := "right"
+var lanes: Array = []
+var at: Array[PackedVector3Array] = []
+var along: Array[PackedFloat32Array] = []
+## For every turn: the other turns from the same lane, and for how many metres they are still one path.
+var forks: Array[Dictionary] = []
+
+
+func open(folder: String) -> void:
+	setup(JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("network.json"))))
+
+
+func setup(data: Dictionary) -> void:
+	side = data.side
+	lanes = data.lanes
+	at.clear()
+	along.clear()
+	for row in lanes:
+		var p := PackedVector3Array()
+		for i in range(0, row.points.size(), 3): p.append(Vector3(row.points[i], row.points[i + 1], row.points[i + 2]))
+		var s := PackedFloat32Array([0.0])
+		for i in range(1, p.size()): s.append(s[i - 1] + p[i].distance_to(p[i - 1]))
+		at.append(p)
+		along.append(s)
+		row.next = PackedInt32Array(row.next)
+		if row.has("cross"): row.cross = PackedInt32Array(row.cross)
+		row.erase("points")
+		row.speed = minf(row.speed, _bend(p))
+	forks.assign(lanes.map(func(_row): return {}))
+	for row in lanes:
+		if row.has("junction"): continue
+		for a in row.next:
+			for b in row.next:
+				if a == b: continue
+				var apart: float = (lanes[a].width + lanes[b].width) * 0.42
+				var s := 0.0
+				while s < minf(length(a), length(b)) and point(a, s).distance_to(point(b, s)) < apart: s += 0.5
+				forks[a][b] = s
+
+
+static func _bend(p: PackedVector3Array) -> float:
+	# The tightest bend sets the pace of a whole lane, unless it is only a corner of a long one.
+	var least := INF
+	for i in range(1, p.size() - 1):
+		var a := p[i] - p[i - 1]
+		var b := p[i + 1] - p[i]
+		var turn := absf(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)))
+		if turn > 0.02: least = minf(least, maxf((a.length() + b.length()) * 0.5, 4.0) / turn)
+	return maxf(sqrt(LATERAL * least), 2.0) if least < INF else INF
+
+
+func length(id: int) -> float:
+	return along[id][-1]
+
+
+func is_turn(id: int) -> bool:
+	return lanes[id].has("junction")
+
+
+func point(id: int, s: float) -> Vector3:
+	var a := along[id]
+	var i := clampi(a.bsearch(s) - 1, 0, a.size() - 2)
+	return at[id][i].lerp(at[id][i + 1], clampf((s - a[i]) / maxf(a[i + 1] - a[i], 1e-6), 0, 1))
+
+
+func way(id: int, s: float) -> Vector3:
+	var a := along[id]
+	var i := clampi(a.bsearch(s) - 1, 0, a.size() - 2)
+	return (at[id][i + 1] - at[id][i]).normalized()
+
+
+## { lane, s, off }: the lane nearest to a point, `off` metres to the right of it. With a heading, only
+## lanes that go that way.
+func nearest(p: Vector3, heading := Vector3.ZERO, within := 40.0) -> Dictionary:
+	var best := {}
+	for id in at.size():
+		if is_turn(id): continue
+		for i in at[id].size() - 1:
+			var a := at[id][i]
+			var b := at[id][i + 1]
+			var on := Geometry3D.get_closest_point_to_segment(p, a, b)
+			var d := on.distance_to(p)
+			if d >= within or (heading != Vector3.ZERO and heading.dot(b - a) <= 0.0): continue
+			within = d
+			best = {"lane": id, "s": along[id][i] + a.distance_to(on), "off": (p - on).dot((b - a).normalized().cross(Vector3.UP))}
+	return best
+
+
+## The quickest lanes and turns from one lane to another, both included. Empty if there is no way. `wide` leaves out
+## what is too narrow.
+func route(from: int, to: int, wide := 0.0) -> PackedInt32Array:
+	var cost := {from: 0.0}
+	var back := {}
+	var open_ := [from]
+	while not open_.is_empty():
+		var k := 0
+		for i in open_.size():
+			if cost[open_[i]] < cost[open_[k]]: k = i
+		var here: int = open_.pop_at(k)
+		if here == to:
+			var found := PackedInt32Array([to])
+			while back.has(found[-1]): found.append(back[found[-1]])
+			found.reverse()
+			return found
+		for n in lanes[here].next:
+			if wide > 0.0 and lanes[n].clear < wide: continue
+			var c: float = cost[here] + length(n) / lanes[n].speed + (1.5 if is_turn(n) else 0.0)
+			if c < cost.get(n, INF):
+				if not open_.has(n): open_.append(n)
+				cost[n] = c
+				back[n] = here
+	return PackedInt32Array()

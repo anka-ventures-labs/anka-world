@@ -232,3 +232,16 @@ Review fixes. The last ray stops at range or expiry and catches a crack just bef
 Review correction. An independent review found twelve faults. For anyone who measures: a wall that is 2 cm out of line on 2 m was flattened, thin strips and rods could vanish, a tape could be straightened onto glass, and a slanted wall within 3 cm was not always found. For furniture: somebody could come in through a wall within a metre of the entrance or up a high step there, a door's tip came closer than 1 cm, a piece pushed up a step kept the lower height, a narrow open side depended on the millimetre, a floor's end was read past its edge, a low ceiling was no obstacle, and quarters did not count down. A model hidden as a whole still answered, one below a plain node failed, and the example in the README did not run. All are fixed and have a test, which also runs the example word for word. Doors do not count for the way to a piece, and a table's outer edge is no corner: the README says so.
 
 A second review found seven more, one of them new: a tape could leave a desk for a wall that does not touch it. A high step right beside the entrance still let people up, a narrow open side still depended on the millimetre and the end of a floor was still read past its edge, a thin rail vanished beside another one, a sliver passed for half a rectangle, cloth answered for a hidden model, and a node that had been removed broke the next ray. All are fixed and have a test. The tests now also throw rays at heaps of small and thin things. Nobody but the author has checked this last round. 126 lines were broken one at a time and each was noticed, and random rooms gave another 3,700 verdicts without a fault.
+
+## Streets from the map · 23 December 2026
+
+`tools/streets` turns a piece of OpenStreetMap into streets, kerbs, pavements, paint, crossings, buildings, footing and lanes, on either side of the road
+and on slopes. Corrections by map name replace stock widths and heights, and the report counts what is still a guess. `streets/` shows it in sections, walks on
+it and runs traffic with junctions, lights and narrow vehicles that filter. A new place stands in its streets as soon as `data/town` exists.
+Malibu's own extractor and one-road traffic stay where they are.
+
+- `walking/walker.gd` slides along walls that are not boxes when its ground offers `slide()`. Nothing changes for other grounds.
+- `tools/polyhaven.py` tells Godot to make smaller copies of each scan. Without them surfaces glittered from ten metres on. Folders brought earlier: remove the
+  surface's folder and get it again.
+- `engine.py` overlooks `node_modules`, which npm puts beside the pinned tools. A place started earlier has its own copy of `engine.py`: take the new one from
+  `atum/tools/play/engine.py`.

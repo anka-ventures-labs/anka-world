@@ -91,6 +91,12 @@ shader include tests world-space rain positions while amount samples sound
 shelter at a listener position. This is a flat-roof approximation. No walls,
 diffraction or measured reverberation are modelled.
 
+## Streets
+
+[Streets](addons/anka_world/streets/README.md) shows a town that [tools/streets](tools/streets/README.md) made from OpenStreetMap: roads with kerbs, paint and
+crossings, buildings in their outlines, ground for a walker, and lanes with traffic that gives way, on either side of the road. The consumer supplies the box, regional
+rules, measured widths and heights, finishes and house fronts.
+
 ## Architectural openings
 
 [Architecture](addons/anka_world/architecture/README.md) consumes metric façade records for window and door detailing, glass and plaster finishes, and entrance lighting. No game assets or locations are needed by the synthetic fixture.

@@ -66,6 +66,8 @@ with tempfile.TemporaryDirectory() as work:
         (addon / "LICENSE").write_text(kept)
         (addon / "mine.gd").unlink(missing_ok=True)
     (addon / "lab/frame.gd.uid").write_text("uid://a")
+    (place / "atum/tools/streets/node_modules/a").mkdir(parents=True)
+    (place / "atum/tools/streets/node_modules/a/index.js").write_text("")
     run(sys.executable, place / "engine.py")
 
     # A newer engine drops a file and brings one. A file of the place that stands in the way is safe.

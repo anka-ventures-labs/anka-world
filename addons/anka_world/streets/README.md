@@ -1,0 +1,59 @@
+# streets
+
+A town made by `tools/streets`: shown in sections, walked on and driven through. Metres, Y up, north is -Z, seconds. No town is in here.
+
+```gdscript
+const Town := preload("res://addons/anka_world/streets/town.gd")
+const Traffic := preload("res://addons/anka_world/streets/traffic.gd")
+
+func _ready():
+	town = Town.new()
+	add_child(town)
+	town.materials = {"road": scans.surface("asphalt_02"), "wall": plaster}    # by finish. The rest gets a plain colour
+	town.open("res://data/town")
+	town.fill(start)                          # all that is near, at once
+	walker.setup(town.footing)                # walking/walker.gd: kerbs, slopes, house walls to slide along, no walks into water
+	traffic.setup(town.network(), 7)          # the same number gives the same traffic
+	traffic.fill(40, [{"length": 4.75, "width": 1.92}, {"length": 1.9, "width": 0.7, "axles": 1.3, "share": 3.0}])
+	label.text = town.credit()                # the map's licence asks for it
+
+func _process(dt):
+	town.follow(camera.position)              # fetches the next section on another thread, drops far ones
+	traffic.step(dt, [{"at": walker.body, "radius": 0.4}])
+	for i in traffic.vehicles.size():
+		cars[i].transform = traffic.pose(traffic.vehicles[i])
+		cars[i].visible = not traffic.vehicles[i].away
+```
+
+| File | Is |
+| --- | --- |
+| `town.gd` | The picture. `came(id, node)` and `left(id)` tell when a section is there, to dress it with fronts, trees and lamps |
+| `footing.gd` | The ground for a walker. `kind(x, z)` says what lies there. A room inside a house is a rectangle in `floors`, and its door an opening in `gaps` |
+| `network.gd` | Lanes and turns. `nearest(point, heading)` finds the lane somebody is in, `route(from, to, wide)` the quickest way |
+| `traffic.gd` | Who drives. No drawing, no nodes |
+
+## Traffic
+
+Everybody keeps a distance that grows with speed, slows for bends, gives way by rank and by who came first, obeys lights, and does not enter a junction before
+there is room behind it. Narrow vehicles pass wide ones where the lane leaves room, and gather in front at a red light. Whoever stands in the road is waited for:
+name them in the second argument of `step`, the player's car as well, with a `radius`.
+
+A kind of vehicle is a dictionary: `length`, `width`, `axles` apart, `pull` and `brake` in m/s², `pace` against the limit, `gap` and `headway`, and its
+`share` of the crowd. The numbers in `KIND` suit an ordinary car. **Count a film of the real street** for the shares, the gaps and the pace: how people drive
+is most of what makes a place recognisable.
+
+A vehicle has, for the drawing: `v` in m/s, `blink` (-1 left, 1 right), `brake`, `away`. For a taxi or a bus, `add(kind, lane, s, route)` and `stop`, a
+place on its lane in metres. One that leaves at an edge of the town turns up at another where `unseen` says that nobody looks:
+
+```gdscript
+traffic.unseen = func(at): return at.distance_to(camera.position) > 120.0 or not camera.is_position_in_frustum(at)
+```
+
+On an M2, a step costs 0.3 to 0.6 ms for 25 to 60 vehicles and 1.2 ms for 120. Checked for 150 seconds in the invented quarter of `tests/streets.py`, right-hand and
+left-hand, with nobody touching. In four minutes on real maps 40 to 60 vehicles met 0 to 8 times in tenths of a second, mostly where `fill` had
+put two of them on crossing turns.
+
+## Not here
+
+Overtaking on the other side, changing lanes between junctions, roundabout manners beyond giving way, parking, trams, people who cross. No lights or wheels
+are drawn: see `vehicles/`. A tap on the ground (`walker.go`) needs the grid of `tools/walking`, which is made for rooms, not for towns.

@@ -100,6 +100,10 @@ func advance(from: Vector3, change: Vector3) -> Vector3:
 		if part != Vector3.ZERO and opens(at, at + part): at += part
 	# One axis at a time stops dead on a block that stands at an angle. Slide along it then.
 	if change.length() < 1e-5 or at.distance_to(from) > change.length() * 0.7: return at
+	# Ground with walls that are not boxes knows its own way along them.
+	if ground.has_method("slide"):
+		var beside: Vector3 = ground.slide(from, change, radius, step_height)
+		if beside.distance_to(from) > at.distance_to(from) + 1e-6: at = beside
 	for b in ground.blocks.values():
 		if not b.has("rotation") or not Ground.crosses(b, from, from + change, radius): continue
 		for axis in [Vector3.RIGHT, Vector3.BACK]:

@@ -1,0 +1,133 @@
+extends "../walking/ground.gd"
+## The ground of a town for walker.gd: how high it is, and the walls of houses. Rooms go into `floors`
+## and `gaps` lets somebody through a wall into them.
+
+enum {NOTHING, FLUSH, RAISED, HOUSE, WET}
+const BLOCK := 8.0
+
+## Openings in outer walls: { at: Vector3, width }.
+var gaps: Array = []
+var kerb := 0.0
+var cell := 0.1
+var size := 64.0
+var slope := {}
+var _heights := PackedFloat32Array()
+var _rows := {}
+var _levels := PackedByteArray()
+var _open := {}
+var _walls := PackedFloat32Array()
+var _near := {}
+
+
+func open(plan: Dictionary, folder: String) -> void:
+	kerb = plan.kerb
+	cell = plan.cell
+	size = plan.section
+	if plan.slope:
+		slope = plan.slope
+		_heights = PackedFloat32Array(slope.y)
+	for row in plan.sections: _rows[Vector2i(roundi(row.at[0] / size), roundi(row.at[1] / size))] = row
+	_levels = FileAccess.get_file_as_bytes(folder.path_join("levels.bin"))
+	_walls = FileAccess.get_file_as_bytes(folder.path_join("walls.bin")).to_float32_array()
+	for i in _walls.size() / 5:
+		var a := wall(i)
+		for x in range(floori(minf(a[0].x, a[1].x) / BLOCK), floori(maxf(a[0].x, a[1].x) / BLOCK) + 1):
+			for z in range(floori(minf(a[0].y, a[1].y) / BLOCK), floori(maxf(a[0].y, a[1].y) / BLOCK) + 1):
+				var key := Vector2i(x, z)
+				if not _near.has(key): _near[key] = PackedInt32Array()
+				_near[key].append(i)
+
+
+func wall(i: int) -> Array:
+	return [Vector2(_walls[i * 5], _walls[i * 5 + 1]), Vector2(_walls[i * 5 + 2], _walls[i * 5 + 3])]
+
+
+## What lies there: one of the words above.
+func kind(x: float, z: float) -> int:
+	var key := Vector2i(floori(x / size), floori(z / size))
+	if not _rows.has(key): return NOTHING
+	var n := roundi(size / cell)
+	if not _open.has(key):
+		var part: Array = _rows[key].levels
+		_open[key] = _levels.slice(int(part[0]), int(part[0] + part[1])).decompress(n * n, FileAccess.COMPRESSION_DEFLATE)
+		# A town unpacked in full is large. The last few are enough.
+		if _open.size() > 16: _open.erase(_open.keys()[0])
+	return _open[key][clampi(int((z - key.y * size) / cell), 0, n - 1) * n + clampi(int((x - key.x * size) / cell), 0, n - 1)]
+
+
+## The ground without its kerbs, also where no one may stand.
+func base(x: float, z: float) -> float:
+	if slope.is_empty(): return 0.0
+	var w := int(slope.columns)
+	var u: float = (x - slope.x) / slope.cell
+	var v: float = (z - slope.z) / slope.cell
+	var i := clampi(floori(u), 0, w - 2)
+	var j := clampi(floori(v), 0, int(slope.rows) - 2)
+	u = clampf(u - i, 0, 1)
+	v = clampf(v - j, 0, 1)
+	var a := _heights[j * w + i]
+	var b := _heights[j * w + i + 1]
+	var c := _heights[j * w + w + i]
+	var d := _heights[j * w + w + i + 1]
+	return a + (b - a) * u + (c - a) * v if u + v <= 1.0 else d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
+
+
+func floor_height_at(p: Vector3) -> float:
+	var y := height(floors, p)
+	if not is_nan(y): return y
+	match kind(p.x, p.z):
+		FLUSH: return base(p.x, p.z)
+		RAISED: return base(p.x, p.z) + kerb
+	return NAN
+
+
+func level(from: Vector3, to: Vector3, step: float) -> bool:
+	var last := floor_height_at(from)
+	var count := maxi(1, ceili(Vector2(to.x - from.x, to.z - from.z).length() / (cell * 0.5)))
+	for i in range(1, count + 1):
+		var y := floor_height_at(from.lerp(to, float(i) / count))
+		# Someone who stands where nobody can may step out of it.
+		if is_nan(y): return false
+		if not is_nan(last) and absf(y - last) > step + HAIR: return false
+		last = y
+	return true
+
+
+## The first wall in the way of a body, or -1.
+func hit(from: Vector3, to: Vector3, radius: float) -> int:
+	var a := Vector2(from.x, from.z)
+	var b := Vector2(to.x, to.z)
+	var best := -1
+	var least := radius
+	var seen := {}
+	for x in range(floori((minf(a.x, b.x) - radius) / BLOCK), floori((maxf(a.x, b.x) + radius) / BLOCK) + 1):
+		for z in range(floori((minf(a.y, b.y) - radius) / BLOCK), floori((maxf(a.y, b.y) + radius) / BLOCK) + 1):
+			for i in _near.get(Vector2i(x, z), PackedInt32Array()):
+				if seen.has(i): continue
+				seen[i] = true
+				var w := wall(i)
+				var pair := Geometry2D.get_closest_points_between_segments(a, b, w[0], w[1])
+				var d := pair[0].distance_to(pair[1])
+				if d >= least: continue
+				# On the way out of it.
+				var now := Geometry2D.get_closest_point_to_segment(a, w[0], w[1]).distance_to(a)
+				if d >= now - HAIR and Geometry2D.get_closest_point_to_segment(b, w[0], w[1]).distance_to(b) >= now - HAIR and d > 0.0: continue
+				if gaps.any(func(g): return Vector2(g.at.x, g.at.z).distance_to(pair[1]) < g.width * 0.5 - radius): continue
+				least = d
+				best = i
+	return best
+
+
+func opens(from: Vector3, to: Vector3, radius: float, step: float, without := []) -> bool:
+	return hit(from, to, radius) < 0 and super(from, to, radius, step, without)
+
+
+## Where a step ends that goes along the wall in its way.
+func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
+	var i := hit(from, from + change, radius)
+	if i < 0: return from
+	var w := wall(i)
+	var along: Vector2 = (w[1] - w[0]).normalized()
+	var way := along * along.dot(Vector2(change.x, change.z))
+	var to := from + Vector3(way.x, 0, way.y)
+	return to if opens(from, to, radius, step) else from

@@ -24,6 +24,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   `environment/` costs under 1 ms. Screen-space bounce leaves dark specks on dim linings.
 - **Lamps with moving shadows are dear.** Rectangle lights with shadows cost 12 ms in a street of lit windows, a plain lobe 0.2 ms.
 - **Do not use a tiled scan for prints and stains.** The repeat shows on an open beach. Place each one.
+- **Scans glitter without smaller copies.** Godot makes no mipmaps for pictures it was not told about, so asphalt sparkled from ten metres on.
+  `tools/polyhaven.py` writes the setting beside each picture.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
 
 ## Motion and feel
@@ -38,6 +40,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   simulated minutes and count turns.
 - **Never trap the player.** When a thing moves in an update, an older save can stand inside it. On load, step to the nearest open place.
 - **Two polite cars wait for ever.** A departure that waits for a gap needs a plan for the car that is already beside it.
+- **Nobody enters a junction without room behind it.** With one car standing in the middle, a town locks within two minutes. Plan as far as the next place to stand.
 - **Give a recovery a run-up.** A reset beside the goal counted as an arrival on the wrong side of the road.
 
 ## Sound
@@ -72,11 +75,15 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   agreed that they could come through the wall. Write the check from what is true, not from how the code does it.
 - **Never judge from the nearest cell alone.** Rounded to a grid, a point on the floor can lie in the wall, across a crack or a step higher.
   Look at the cells around it and test the way there.
+- **Check which way a face looks.** All house walls were drawn inside out, and pictures still looked like a town. A test on the winding found it.
+- **Build the second town mirrored.** The same quarter turned, on a slope and with traffic on the left finds what one tidy grid hides.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
 
 ## Sources
 
 - **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
 - **Expiring addresses.** Dated map snapshots vanish. Keep the original bytes and their hash.
+- **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.
+- **Cut the map at the box.** It hands out whole streets, and one ran for kilometres past the edge.
 - **Terms decide first.** The most detailed free cars forbade passing them on, or were another model year.
 - **A car, and most things, can be built from pictures and published sizes.** Cameras first, then lines, then surfaces. See `tools/vehicles/README.md`.

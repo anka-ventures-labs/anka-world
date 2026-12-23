@@ -1,0 +1,89 @@
+# Streets from the map
+
+One piece of a real town, from OpenStreetMap to streets, kerbs, pavements, lane paint, crossings, buildings, and lanes that traffic can follow.
+Anywhere in the world, on either side of the road. Python 3.11 or later with numpy, shapely, mapbox_earcut and Pillow, and Node 20 or later for the lanes.
+
+```sh
+cd atum                                                                          # in a place. In this repository, its root
+npm ci --prefix tools/streets                                                    # once
+python3 -m tools.streets.fetch ../sources/map 40.8495 14.2555 40.8525 14.2605    # south west north east
+echo '{"side": "right"}' > ../sources/map/rules.json
+python3 -m tools.streets.build ../sources/map ../game/data/town ../sources/map/rules.json
+```
+
+The starter's game stands in that town as soon as `game/data/town` exists. `addons/anka_world/streets/README.md` shows, walks and drives it.
+
+Keep `sources/map` with the place, `map.osm` included. The map changes every day, and a place must be able to be built again from what it
+was built from. The same input gives the same files.
+
+## Real before guessed
+
+The map knows where things are. It rarely knows how wide and how high. The report at the end counts both:
+
+```
+{"streets": 94, "lanes": 202, "buildings": 149, "heights_known": 8, "widths_known": 0, "tight": 9, ...}
+tight: Example Lane (way/123) leaves 2.0 m between buildings
+```
+
+What it does not know becomes a stock number from `rules.json`, and **a stock number is a stand-in**. Replace it with a measurement, in the
+order in which a player notices: the width of the streets they use, the heights of the houses in them, then the rest. Measure on an aerial
+photograph with a known scale, in street pictures with solved cameras (`tools/vehicles/photos.py`), or with a tape. Each goes into a file of
+corrections, by the name that the map gives the thing:
+
+```json
+{
+  "about": "Widths off the national orthophoto of 2024, 0.1 m a pixel. Heights from photographs 3, 7 and 12",
+  "remove": ["way/77"],
+  "tags": {"way/123": {"width": "3.4", "sidewalk:both:width": "1.1"}, "way/456": {"height": "11.2"}, "way/789": {"building:levels": "4"}}
+}
+```
+
+Give it as the fourth word to `build`. A name that the map does not have is an error, so nothing is corrected in vain. Whatever is right for
+everybody is better corrected in OpenStreetMap itself.
+
+| Tag | Means |
+| --- | --- |
+| `width` on a street | Kerb to kerb, all lanes and parking together |
+| `sidewalk:left:width`, `:right:`, `:both:` | The pavement alone |
+| `height`, or `building:levels` | To the roof's edge, in metres, or storeys of `storey` metres |
+| `lanes`, `oneway`, `turn:lanes`, `maxspeed`, `parking:both` | As [described](https://wiki.openstreetmap.org/wiki/Key:highway) |
+
+`rules.json` holds what is usual in a region: the driving side, which has no default, kerb height, storey, usual widths and speeds, paint, how
+round a corner is. A place gives only what differs. Look the numbers up in the country's road standard and write down which one it was.
+
+## Ground that is not level
+
+Put `heights.json` beside the map: `{"cell": 8, "x": -240, "z": -240, "columns": 61, "rows": 61, "y": [...]}`. Metres east and south of the
+middle of the box, rows from north to south, and the grid covers the box. Take bare ground, not the tops of roofs. See SOURCES.md. Data at 30 m is
+no street level in a dense town: level ground is then the better guess.
+
+## What comes out
+
+| File | Holds |
+| --- | --- |
+| `town.json` | The sections, the slope, trees, the rules and corrections used, the report, and who made the map |
+| `s_X_Z.glb.bin` | One section of 64 m, one mesh for each finish: `road`, `pavement`, `path`, `kerb`, `line_centre`, `zebra`, `wall`, `roof`, `grass`, `water`, `ground` and so on. The layout is in metres |
+| `levels.bin`, `walls.bin` | What every square decimetre is, and the outer walls, for feet |
+| `network.json` | Lanes and turns with direction, width, speed, right of way, phase of the lights, and which turns cross |
+| `buildings.json` | Each building with height, where that number came from, and `fronts`: every wall that faces a street, left to right as seen from it, with the street's name |
+
+`fronts` is where a real house front belongs. The walls themselves are plain. Photograph the row, take its proportions and materials from there, and put
+the front on the segment. A real front made for one wall is worth more than a pattern repeated over a street.
+
+## Limits
+
+- One level. Bridges over water are flat and have no parapet, other bridges and tunnels are left out and counted as `other_levels`.
+- Flat roofs, no `building:part`, no arcades. Buildings that start above the ground are left out.
+- No overhead wires, street furniture or parked cars. Trees are listed, not planted.
+- About 4 km on a side at most in one go, and 12 seconds to build a large one.
+
+## How it is made, and why so
+
+[osm2streets](https://github.com/a-b-street/osm2streets) (Apache 2.0, pinned in `package-lock.json`, not copied here) knows how lanes and junctions are tagged
+in many countries. It is asked for that alone: it uses stock widths, and always drives on the side of the country it finds. Every shape is therefore made
+here, from the widths in the tags, corrections and rules. [OSM2World](https://github.com/tordanik/OSM2World) (MIT) makes finished models of whole
+towns. It was not used because the same definition must also carry feet and traffic. Overpass serves the map.
+
+The map is © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright). Show that credit in the game. What this tool writes is a
+database derived from it: whoever gets the game may ask for it under the same licence. Keeping `sources/map` and the result public settles that. Do not mix in
+data whose terms forbid it.
