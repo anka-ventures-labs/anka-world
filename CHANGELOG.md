@@ -165,4 +165,6 @@ Added `water/surface.gdshaderinc`: wind slope, ripples lost inside a pixel, mean
 
 `vehicles/contact.gd` shoves cars aside, slides along walls and rounds posts. `vehicles/way_back.gd` plans the few arcs, ahead and astern, that bring a stranded car back into its lane. Both ask the game what is solid. Bodies are flat rectangles, so nothing rolls over or climbs.
 
+`tools/vehicles/pack.py` takes `tone` per finish: how much the baked shading counts when a mesh is thinned. Light paint needs more of it, or each large triangle shows its own shade.
+
 The tools need numpy, scipy, shapely, mapbox_earcut and meshoptimizer, and Blender for traced light. `tests/run.sh` skips their test and says so when these are missing.

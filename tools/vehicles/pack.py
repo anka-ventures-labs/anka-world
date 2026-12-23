@@ -130,8 +130,9 @@ def daylight(raw, shell, plan, tmp, kept=False):
     return out
 
 
-def thin(v, n, f, shade, error, turn=0.004):
-    """Drop what the eye cannot find. `error` in metres, `turn` weighs normals."""
+def thin(v, n, f, shade, error, turn=0.004, tone=0.0005):
+    """Drop what the eye cannot find. `error` in metres; `turn` weighs directions and
+    `tone` the shading, which on light paint shows every triangle it is spread over."""
     idx, dst = f.ravel(), np.zeros(f.size, np.uint32)
     a = np.c_[n, shade].astype(np.float32)
     r = _slim(
@@ -143,7 +144,7 @@ def thin(v, n, f, shade, error, turn=0.004):
         12,
         a,
         16,
-        np.array([turn, turn, turn, 0.0005], np.float32),
+        np.array([turn, turn, turn, tone], np.float32),
         4,
         None,
         3,
@@ -197,6 +198,7 @@ def write(
     error={},
     usual=0.0002,
     turn={},
+    tone={},
     rounded=(),
     mapped=(),
     shade={},
@@ -207,7 +209,7 @@ def write(
     """One GLB. Returns the triangle count of each node.
 
     error, usual: how far a finish may move, in metres. turn: how much its reflections
-    count. rounded: finishes that are curved all over and keep the directions they have.
+    count. tone: how much its baked shading does. rounded: finishes that are curved all over and keep the directions they have.
     mapped: finishes that keep their pattern places. sun: `shell` and `plan` for
     skylit.py. kept: use the bakes already beside `tmp`.
     """
@@ -224,6 +226,7 @@ def write(
             seen if seen is not None else np.ones(len(v), np.float32),
             error.get(m, usual),
             turn.get(m, 0.004),
+            tone.get(m, 0.0005),
         )
         t_, near = (i.reshape(-1, 3), n[i.reshape(-1, 3)]) if m in rounded else mend(v, n, f, i)
         q = np.c_[t_.ravel(), np.round(near.reshape(-1, 3) / 0.002)]

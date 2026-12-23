@@ -264,6 +264,9 @@ assert len(joined[0]) == 3600 and len(joined[2]) == len(tri), "pieces weld"
 v, bent, tri = v.astype(np.float32), bent.astype(np.float32), tri.astype(np.uint32)
 kept = pack.thin(v, bent, tri, np.ones(len(v), np.float32), 0.0005, 0.0)
 assert len(kept) < tri.size / 10
+spot = np.exp(-((np.hypot(v[:, 0], v[:, 2]) / 0.12) ** 2)).astype(np.float32)
+size = [len(pack.thin(v, bent, tri, spot, 0.0005, 0.0, tone)) for tone in (0.0005, 0.02)]
+assert size[1] > 2 * size[0], f"tone keeps a soft shadow round: {size}"
 corner, way = pack.mend(v, bent, tri, kept)
 assert (way[..., 1] > 0.98).all(), "a thinned face keeps its own direction, not its hem's"
 
