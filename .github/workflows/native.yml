@@ -17,5 +17,5 @@ jobs:
           curl --fail --location --retry 2 -o "$RUNNER_TEMP/engine.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/$file.zip"
           echo "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  $RUNNER_TEMP/engine.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/engine.zip" -d "$RUNNER_TEMP/engine"
-          python3 -m pip install --quiet --user --break-system-packages numpy==2.3.5 pillow==11.3.0 embreex==4.4.0.post1
+          python3 -m pip install --quiet --user --break-system-packages numpy==2.3.5 pillow==11.3.0 embreex==4.4.0.post1 scipy==1.16.3 shapely==2.1.2 mapbox_earcut==2.0.0 meshoptimizer==0.2.30a0
           GODOT="$RUNNER_TEMP/engine/$file" tests/run.sh
