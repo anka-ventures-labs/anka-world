@@ -55,8 +55,11 @@ def gun(sheet, name):
     check("sound" in sheet, f"{name}: no sound")
     select = sheet.get("moves", {}).get("select")
     check(select is None or len(select) == len(feed.get("modes", [1])), f"{name}: a place of the selector for each mode")
-    for part, tracks in sheet.get("moves", {}).get("parts", {}).items():
-        for track in tracks:
+
+
+def tracks(sheet, name):
+    for part, rows in sheet.get("moves", {}).get("parts", {}).items():
+        for track in rows:
             check(track.get("on") in ("bolt", "reload", "trigger", "open", "shots", "barrels", "empty", "mode"), f"{name}: {part} follows nothing")
             check(track.get("on") not in ("bolt", "reload", "empty") or "out" in track, f"{name}: {part} does not say when")
 
@@ -90,6 +93,7 @@ for model in models["models"]:
             continue
         sheet = json.loads((sheets / f"{name}.json").read_text())
         sourced(sheet, name)
+        tracks(sheet, name)
         if "feed" in sheet:
             gun(sheet, name)
             check("Muzzle" in recipe["nodes"] and "Eye" in recipe["nodes"], f"{name}: no muzzle or no eye")

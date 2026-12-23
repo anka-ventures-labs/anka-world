@@ -1,0 +1,15 @@
+{
+	"title": "Combat knife, clip point, leather handle",
+	"set": "knife",
+	"kind": ["cut", "thrust"],
+	"blade": {"base": 0.05, "tip": 0.2228},
+	"body": {"mass": 0.318, "length": 0.3016, "balance": 0.035},
+	"sounds": {"air": "whoosh_light", "hit": "blade_hit_soft"},
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/knife.json, from its grip",
+		"body.mass": "0.70 lb, 317 g on another page, https://knife-depot.com/products/kbar-usmc-fighting-util-7-w-shth-pl. As quoted by a search, page not opened",
+		"body.length": "11 7/8 in, https://tomarskabars.com/product/ka-bar-1217-u-s-m-c-straight-edge-fighting-utility-knife/. As quoted by a search, page not opened",
+		"body.balance": "ESTIMATE, a little behind the guard",
+		"sounds": "ESTIMATE: a light blade, by kind"
+	}
+}

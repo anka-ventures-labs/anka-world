@@ -595,6 +595,12 @@ func tracks() -> void:
 		rig.mode = case[0]
 		rig.pose("", 0.0)
 		near(model.get_node("Bolt").rotation.y, deg_to_rad(case[1]), 1e-4, "a flat selector")
+	rig.sheet.parts["Bolt"] = [{"on": "open", "turn": [180, 0, 0]}]
+	for case in [[false, 1.0], [0.5, 0.0], [true, -1.0]]:
+		rig.open = case[0]
+		rig.pose("", 0.0)
+		near(model.get_node("Bolt").basis.z.z, case[1], 1e-4, "a blade half way open")
+	rig.open = false
 	rig.turned = 7.25
 	rig.pose("", 0.0)
 	near(model.get_node("Barrels").rotation.z, deg_to_rad(90), 1e-4, "a quarter turn")

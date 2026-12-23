@@ -1,0 +1,14 @@
+{
+	"title": "Side-handle baton, one fixed length",
+	"set": "club",
+	"kind": ["blunt", "thrust"],
+	"blade": {"base": 0.18, "tip": 0.532},
+	"body": {"mass": 0.68, "length": 0.6096, "balance": 0.2},
+	"sounds": {"air": "whoosh_heavy", "hit": "club_hit"},
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/baton.json, from its grip. The base is where the side handle ends",
+		"body.mass, body.length": "24 oz and 24 in for a rigid one of polycarbonate, https://lapolicegear.com/monadnock-1001-pr-24s-side-handle-poly-baton.html. As quoted by a search, page not opened. One of aluminium has 26 oz",
+		"body.balance": "ESTIMATE: an even shaft has its middle 0.227 m before the grip, the side handle brings it back a little",
+		"sounds": "ESTIMATE, by kind"
+	}
+}

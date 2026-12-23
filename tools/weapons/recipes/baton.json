@@ -1,0 +1,38 @@
+{
+	"name": "Baton",
+	"source": {
+		"credit": "\"Police Baton\" (https://sketchfab.com/3d-models/police-baton-fcb66e56da374ddaadfd4ab57b2f944e) by milacetious (https://sketchfab.com/milacetious), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled and scaled, a police badge removed, painted plain black.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-097/fcb66e56da374ddaadfd4ab57b2f944e.glb",
+		"sha256": "3c01c7a921c440b473eb6121392886acd8fefd01e441812c71745c1af59a01f0"
+	},
+	"about": "A side-handle baton of one fixed length, not telescopic. MEASURED: set to 609.6 mm, published as 24 in; its shaft is then 31.5 mm thick, published 1.25 in, 31.75 mm, https://batonwarehouse.com/products/monadnockpr-24-rigid-side-handle-black-polycarbonate-baton (as quoted by a search, page not opened). Its picture of glow is black all over and its picture of how solid it is says solid all over, so neither is kept. It is held like a club by the ribbed short end, the side handle up, away from the blow.",
+	"scale": 0.00116385,
+	"turn": [[-0.377932, -0.925833, -0.0], [-0.925833, 0.377932, 0.0], [0.0, 0.0, -1.0]],
+	"origin": [-0.01568, -0.06337, 0.29678],
+	"rest": "Body",
+	"nodes": {"Base": {"at": [0, 0, -0.18]}, "Tip": {"at": [0, 0, -0.532]}, "Grip": {"at": [0, 0, 0]}},
+	"materials": {
+		"DefaultMaterial": {
+			"glow": false,
+			"size": 1024,
+			"finishes": ["polymer"],
+			"scratches": 120,
+			"blank": [[0, 0, 256, 940], [262, 0, 392, 275], [488, 8, 562, 78], [256, 780, 1024, 1024], [836, 0, 1024, 780], [576, 278, 630, 356], [576, 496, 632, 574], [790, 398, 834, 476], [637, 348, 760, 406]]
+		}
+	},
+	"reach": 0.0016,
+	"dirt": [60, 54, 46],
+	"finishes": {
+		"polymer": {
+			"from": [33, 33, 33],
+			"colour": [34, 34, 35],
+			"rough": 0.5,
+			"metal": 0,
+			"mottle": 0.1,
+			"smudge": 0.5,
+			"grain": 0.012,
+			"dirt": 0.4,
+			"worn": {"colour": [74, 73, 71], "rough": 0.42, "metal": 0, "bend": 900, "much": 0.6, "marks": 0.5}
+		}
+	}
+}

@@ -1,0 +1,20 @@
+{
+	"name": "Switchblade",
+	"source": {
+		"credit": "\"Switchblade\" (https://sketchfab.com/3d-models/switchblade-87f95a3ddbb44a75b3ad86a61b6a88e6) by Mitchell Bekke (https://sketchfab.com/MitchellBekke), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, blade and button made parts of their own.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/87f95a3ddbb44a75b3ad86a61b6a88e6.glb",
+		"sha256": "74e9582562415d4a67234e441befe520f16cba20f61003b321ec0cc6ee0e7e01"
+	},
+	"about": "A stiletto whose blade folds: it swings out of the handle by a spring. It lies OPEN, ready to use; moves.open folds it away. MEASURED: set to 228.6 mm open, published as 9 in; the blade is then 102.8 mm before the bolster and the handle 125.8, published 4 and 5 in, http://www.weapons-universe.com/Knives/Switchblades/Italian_Stiletto_Switchblade-9_inches-White.shtml (as quoted by a search, page not opened). The whetted side, whose bevel runs the whole length, is down, and the button on the left, under a right thumb.",
+	"scale": 0.036207,
+	"turn": [[0.0, 0.0, -1.0], [0.0, 1.0, 0.0], [1.0, -0.0, -0.0]],
+	"origin": [-0.04998, 0.09378, 0.05141],
+	"rest": "Body",
+	"nodes": {
+		"Blade": {"loose": [{"from": "defaultMaterial", "low": [-0.0021, -0.008, -0.163], "high": [0.002, 0.0073, -0.0474]}], "at": [0, 0, -0.05105]},
+		"Lock": {"loose": [{"from": "defaultMaterial", "low": [-0.0114, -0.005, -0.0035], "high": [-0.0063, 0.0056, 0.0071]}], "at": [-0.0088, 0.0003, 0.0018]},
+		"Base": {"at": [0, 0, -0.0598]},
+		"Tip": {"at": [0, 0, -0.1625]},
+		"Grip": {"at": [0, 0, 0]}
+	}
+}

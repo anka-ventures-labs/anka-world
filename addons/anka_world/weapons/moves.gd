@@ -19,7 +19,7 @@ var sheet: Dictionary
 var parts := {}
 var rest := {}
 var mode := -1 # as in the action. -1 leaves the selector as the model has it
-var open := false # the bolt is held back
+var open = false # the bolt is held back. For a folding blade the game may set a share, 0 to 1, that runs over time
 var empty := false # nothing left in the chambers
 var shots := 0
 var turned := 0.0
