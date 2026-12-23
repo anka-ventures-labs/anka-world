@@ -2,7 +2,7 @@
 
 A drawn room has several hundred thousand triangles, mostly to hold light. A finger needs far
 fewer. Flat rectangles become two triangles again, flat faces of any other shape stay as they are,
-and curved cloth and small parts snap to a 16 mm grid. So a tape between two walls reads what the
+and curved cloth and small parts snap to a 16 mm grid, unless they are too thin for it. So a tape between two walls reads what the
 model holds.
 """
 
@@ -11,6 +11,7 @@ import numpy as np
 SCHEMA = "anka.surfaces/1"
 GRID = 0.016
 STEP = 2.0**-13  # 0.12 mm. Rounded floats compress, and stay far inside what a finger can point at.
+FLAT = 5e-5  # metres that a corner may lie off the plane of a rectangle.
 LARGE = 0.0025  # square metres. The typical triangle of a flat face that is worth its exact place.
 
 
@@ -34,31 +35,55 @@ def merge(low, high):
 
 def flatten(t, n):
     """Large rectangles for a coplanar grid of small ones, or None if it is another shape."""
-    if len(t) % 2 or abs(n).max() < 0.9999:
-        return None
     k = int(np.argmax(abs(n)))
     i, j = (k + 1) % 3, (k + 2) % 3
-    # Two consecutive triangles are taken for one cell of the grid. Each must have three of its
-    # corners, and the corners that they lack must lie opposite each other.
-    quad = t.reshape(-1, 6, 3)[:, :, [i, j]]
-    low, high = quad.min(1), quad.max(1)
-    upper = abs(quad - high[:, None]) < 1e-5
-    if not (upper | (abs(quad - low[:, None]) < 1e-5)).all():
-        return None
-    lacks = 6 - (upper @ [1, 2]).reshape(-1, 2, 3).sum(2)
-    if (lacks.sum(1) != 3).any():
-        return None
     level = np.median(t[:, :, k])
+    if len(t) % 2 or (abs(t[:, :, k] - level) > FLAT).any():
+        return None
+    # Half a cell has three corners of its own bounds. The other half has the same bounds, wherever
+    # it is in the list, and lacks the corner opposite.
+    p = t[:, :, [i, j]]
+    low, high = p.min(1), p.max(1)
+    upper = abs(p - high[:, None]) < 1e-5
+    if not (upper | (abs(p - low[:, None]) < 1e-5)).all():
+        return None
+    lacks = 6 - (upper @ [1, 2]).sum(1)
+    _, cell = np.unique(np.round(np.c_[low, high], 5), axis=0, return_inverse=True)
+    cell = cell.ravel()
+    has = np.zeros((cell.max() + 1, 4), bool)
+    has[cell, lacks] = True
+    if not (has[:, 0] & has[:, 3] | has[:, 1] & has[:, 2]).all():
+        return None
     out = []
     for a, b, c, d in merge(low, high):
-        p = np.full((4, 3), level)
-        p[:, i], p[:, j] = (a, b, b, a), (c, c, d, d)
-        out += [p[[0, 1, 2]], p[[0, 2, 3]]]
+        q = np.full((4, 3), level)
+        q[:, i], q[:, j] = (a, b, b, a), (c, c, d, d)
+        out += [q[[0, 1, 2]], q[[0, 2, 3]]]
     return np.array(out)
 
 
 def areas(t):
     return np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2
+
+
+def cluster(t):
+    """The triangles between the middles of the cells of a coarse grid that their corners lie in."""
+    p = t.reshape(-1, 3)
+    _, cell = np.unique(np.floor(p / GRID).astype("i8"), axis=0, return_inverse=True)
+    cell = cell.ravel()
+    mean = np.stack([np.bincount(cell, p[:, k]) for k in range(3)], axis=1)
+    mean /= np.bincount(cell)[:, None]
+    tri = cell.reshape(-1, 3)
+    whole = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])
+    _, once = np.unique(np.sort(tri[whole], axis=1), axis=0, return_index=True)
+    return mean[tri[whole][once]]
+
+
+def blocks(a, b):
+    """Which block of eight cells each triangle of two lists lies in, by its middle."""
+    where = np.floor(np.concatenate([a, b]).mean(1) / (8 * GRID)).astype("i8")
+    block, at = np.unique(where, axis=0, return_inverse=True)
+    return block, at.ravel()[: len(a)], at.ravel()[len(a) :]
 
 
 def reduce(t):
@@ -85,15 +110,11 @@ def reduce(t):
             rest.append(ids)
     if rest:
         soup = t[np.concatenate(rest)]
-        p = soup.reshape(-1, 3)
-        _, cell = np.unique(np.floor(p / GRID).astype("i8"), axis=0, return_inverse=True)
-        cell = cell.ravel()
-        mean = np.stack([np.bincount(cell, p[:, k]) for k in range(3)], axis=1)
-        mean /= np.bincount(cell)[:, None]
-        tri = cell.reshape(-1, 3)
-        whole = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])
-        _, once = np.unique(np.sort(tri[whole], axis=1), axis=0, return_index=True)
-        out.append(mean[tri[whole][once]])
+        small = cluster(soup)
+        # What is thinner than the grid falls together. Where much is lost, it stays as it was.
+        block, old, new = blocks(soup, small)
+        lost = np.bincount(new, areas(small), len(block)) < 0.4 * np.bincount(old, areas(soup), len(block))
+        out += [small, soup[lost[old]]]
     return np.concatenate(out)
 
 

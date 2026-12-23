@@ -16,7 +16,8 @@ var doors: Array = []
 var panels: Array = []
 # Above the floor, or INF for the open air.
 var ceiling := INF
-# Where people come in. Furniture that nobody can walk up to from there does not fit.
+# Where people come in, a point where somebody can stand. Furniture that nobody can walk up to from
+# there does not fit.
 var entrance := Vector3.ZERO
 var radius := 0.184
 var step := 0.2
@@ -43,7 +44,7 @@ static func half(piece: Dictionary, quarter: int) -> Vector2:
 static func toward(side: String, quarter: int) -> Vector2:
 	var d: Vector2 = {"front": Vector2(0, 1), "back": Vector2(0, -1), "left": Vector2(-1, 0), "right": Vector2(1, 0)}[side]
 	# A quarter turn about Y takes +Z to +X.
-	for i in quarter % 4: d = Vector2(d.y, -d.x)
+	for i in posmod(quarter, 4): d = Vector2(d.y, -d.x)
 	return d
 
 
@@ -89,18 +90,20 @@ func on_floor(r: Rect2, y: float) -> bool:
 # The place near a tap where a piece stands free: a finger is not precise enough to set a bed flush
 # against a wall, so up to 15 cm of overlap mean "against it".
 func settle(piece: Dictionary, spot: Vector3, quarter := 0) -> Vector3:
-	var y := floor_height_at(spot)
 	var from := Vector2(spot.x, spot.z)
 	var at := from
 	var h := half(piece, quarter)
-	for i in 4:
+	for i in 5:
+		# It may have gone up or down a step.
+		var y := floor_height_at(Vector3(at.x, 0, at.y))
+		if is_nan(y) or at.distance_to(from) > 0.15: break
 		var push := Vector2.ZERO
 		for item in hits(Rect2(at - h, h * 2.0), y, y + piece.height):
 			if item[1].length() > push.length(): push = item[1]
-		if push == Vector2.ZERO: break
+		if push == Vector2.ZERO: return Vector3(at.x, y, at.y)
 		at += push * (1.0 + 0.001 / push.length())
-		if at.distance_to(from) > 0.15: return Vector3(from.x, y, from.y)
-	return Vector3(at.x, y, at.y)
+	var was := floor_height_at(spot)
+	return Vector3(spot.x, spot.y if is_nan(was) else was, spot.z)
 
 
 # `piece`: { size: [width, depth], height, clearance, access: the sides of which one must stay open }
@@ -119,7 +122,8 @@ func judge(piece: Dictionary, at: Vector3, quarter := 0) -> Dictionary:
 	if not on_floor(r, y): return {"state": "no", "reason": "floor"}
 	if swept(r, y, y + piece.height): return {"state": "no", "reason": "door"}
 	var depth: float = piece.get("clearance", 0.6)
-	for side in piece.get("access", ["front"]):
+	# Nobody walks where a head has no room.
+	for side in piece.get("access", ["front"]) if ceiling >= HEAD else []:
 		var way := toward(side, quarter)
 		var strip := Rect2(Vector2.ZERO, Vector2(depth, r.size.y) if way.x != 0.0 else Vector2(r.size.x, depth))
 		strip.position = r.get_center() + way * (h + Vector2.ONE * depth * 0.5) - strip.size * 0.5
@@ -139,9 +143,9 @@ func swept(r: Rect2, low: float, high: float) -> bool:
 		if overlap(r, p.at + way * 0.5, Vector3(maxf(size.x, size.z) + way.length(), size.y, minf(size.x, size.z)), turn) != Vector2.ZERO: return true
 	for d in doors:
 		if d.at.y + d.size.y * 0.5 <= low + 0.03 or d.at.y - d.size.y * 0.5 >= high: continue
-		var far: float = Vector2(d.at.x - d.pivot.x, d.at.z - d.pivot.z).length() + Vector2(d.size.x, d.size.z).length() * 0.5
+		# The leaf is 1 cm fatter: that much is asked for, and as far its edge can be from the nearest look.
+		var far: float = 0.01 + Vector2(d.at.x - d.pivot.x, d.at.z - d.pivot.z).length() + Vector2(d.size.x, d.size.z).length() * 0.5
 		if not Rect2(d.pivot.x - far, d.pivot.z - far, far * 2.0, far * 2.0).intersects(r): continue
-		# The leaf is 1 cm fatter, as far as its edge can be from the nearest look.
 		var looks := maxi(1, ceili(absf(d.angle) * far / 0.02))
 		for i in looks + 1:
 			var turn: float = d.angle * i / looks
@@ -154,7 +158,7 @@ func swept(r: Rect2, low: float, high: float) -> bool:
 
 
 func ground() -> Dictionary:
-	# Where somebody can stand, with every door taken as open.
+	# Where somebody can stand, with every door out of the way.
 	if walks.size(): return walks
 	var low := Vector2(INF, INF)
 	var high := -low
@@ -171,6 +175,15 @@ func ground() -> Dictionary:
 		var foot: float = t.at.y - t.size.y * 0.5
 		block(g, y, t.at, t.size, t.get("rotation", 0.0), func(was): return NAN if foot < was + HEAD and top > was + 0.03 else was)
 	g.y = y
+	# The cell of the entrance, or the nearest one within a metre where somebody can stand.
+	g.home = -1
+	var least := 1.0
+	for i in y.size():
+		@warning_ignore("integer_division")
+		var off := Vector2(g.x + (i % g.w) * CELL - entrance.x, g.z + (i / g.w) * CELL - entrance.z).length()
+		if off < least and not is_nan(y[i]):
+			least = off
+			g.home = i
 	walks = g
 	return g
 
@@ -204,20 +217,21 @@ func reaches(r: Rect2, to: Vector2) -> bool:
 	var seen := PackedByteArray()
 	seen.resize(y.size())
 	fill(g, seen, r.grow(radius), func(_was): return 1)
-	# From the cells around the point: the nearest one alone may lie in the piece.
+	# From the four cells around the point: the nearest one alone may lie in the piece.
 	var stack := PackedInt32Array()
-	for z in [floori((to.y - g.z) / CELL), ceili((to.y - g.z) / CELL)]:
-		for x in [floori((to.x - g.x) / CELL), ceili((to.x - g.x) / CELL)]:
+	var x0 := floori((to.x - g.x) / CELL)
+	var z0 := floori((to.y - g.z) / CELL)
+	for z in range(maxi(0, z0), mini(g.h, z0 + 2)):
+		for x in range(maxi(0, x0), mini(g.w, x0 + 2)):
 			var i: int = z * g.w + x
-			if seen[i] or is_nan(y[i]): continue
+			if seen[i]: continue
 			seen[i] = 1
 			stack.append(i)
 	var w: int = g.w
 	while stack.size():
 		var i := stack[stack.size() - 1]
 		stack.resize(stack.size() - 1)
-		@warning_ignore("integer_division")
-		if Vector2(g.x + (i % w) * CELL - entrance.x, g.z + (i / w) * CELL - entrance.z).length() < 1.0: return true
+		if i == g.home: return true
 		for j: int in [i + 1, i - 1, i + w, i - w]:
 			# NAN is never within a step of anything.
 			if seen[j] == 0 and absf(y[j] - y[i]) <= step + 1e-4:

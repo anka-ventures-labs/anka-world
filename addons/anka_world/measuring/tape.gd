@@ -35,22 +35,32 @@ func length(line: Dictionary) -> float:
 
 
 func corner(hit: Dictionary) -> Vector3:
-	# The line where two faces meet, if the finger is within 3 cm of it.
+	# The foot of a face that stands on this one, if it is within 3 cm, or the point where two meet.
 	var p: Vector3 = hit.position
-	var out: Vector3 = hit.normal * 0.006
+	var from: Vector3 = p + hit.normal * 0.006
 	var side: Vector3 = hit.normal.cross(Vector3.UP if absf(hit.normal.y) < 0.9 else Vector3.RIGHT).normalized()
-	for along: Vector3 in [side, side.cross(hit.normal).normalized()]:
-		var best := NEAR
-		var step := Vector3.ZERO
-		for d: Vector3 in [along, -along]:
-			var wall: Dictionary = surfaces.ray(p + out, d, best)
-			if wall.is_empty() or wall.glass or wall.soft or absf(wall.normal.dot(hit.normal)) > 0.1: continue
-			best = wall.distance
-			# Straight at the wall, which may stand at an angle to the way it was found.
-			var at: Vector3 = wall.normal.slide(hit.normal).normalized()
-			step = at * (d * best).dot(at)
-		p += step
-	return p
+	var found := []
+	for i in 8:
+		# A little farther than 3 cm, as a wall may lie between two looks.
+		var seen: Dictionary = surfaces.ray(from, side.rotated(hit.normal, i * PI / 4), NEAR * 1.1)
+		if not upright(seen, hit.normal): continue
+		# Straight at it now, for its true distance.
+		var way: Vector3 = -seen.normal.slide(hit.normal).normalized()
+		var wall: Dictionary = surfaces.ray(from, way, NEAR)
+		if upright(wall, hit.normal): found.append([wall.distance, way])
+	if found.is_empty(): return p
+	found.sort_custom(func(a, b): return a[0] < b[0])
+	var first: Vector3 = found[0][1]
+	for other in found:
+		var along: Vector3 = other[1].slide(first)
+		if along.length() < 0.4: continue
+		var more: float = (other[0] - found[0][0] * first.dot(other[1])) / along.length()
+		if absf(more) <= NEAR: return p + first * found[0][0] + along.normalized() * more
+	return p + first * found[0][0]
+
+
+static func upright(wall: Dictionary, normal: Vector3) -> bool:
+	return not wall.is_empty() and not wall.glass and not wall.soft and absf(wall.normal.dot(normal)) <= 0.1
 
 
 func straight(a: Vector3, hit: Dictionary) -> Vector3:
@@ -63,5 +73,6 @@ func straight(a: Vector3, hit: Dictionary) -> Vector3:
 		if off < 1e-5 or off > NEAR or line.length() < 1e-3 or atan2(off, line.length()) > STRAIGHT: continue
 		var there := a + line
 		var again: Dictionary = surfaces.ray(there + hit.normal * 0.02, -hit.normal, 0.03)
-		if again.get("owner", "?") == hit.owner and absf(again.distance - 0.02) < 0.001: return there
+		if again.is_empty() or again.glass or again.soft or again.owner != hit.owner: continue
+		if absf(again.distance - 0.02) < 0.001 and again.normal.dot(hit.normal) > 0.999: return there
 	return hit.fine

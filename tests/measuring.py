@@ -80,6 +80,7 @@ def places():
         ("ground", "", False, np.concatenate([sheet((-9, 0, -9), (8, 0, 0), (0, 0, 9), 1), sheet((-1, 0.3, -9), (6, 0, 0), (0, 0, 9), 1), sheet((-1, 0, -9), (0, 0.3, 0), (0, 0, 9), 1)]), *still),
         # A wall in its true direction within the node, so nothing in the numbers lies along an axis.
         ("ground", "wall", False, sheet((-7, 0, -7), (4 * c, 0, 4 * s), (0, 2, 0), 5), *still),
+        ("ground", "wall", False, sheet((-7, 0, -7), (3, 0, 0), (0, 2, 0), 5), *still),
         ("gate", "gate", False, box((0, 0, -0.03), (1.2, 1.4, 0.03), 0.4), 2.2, (-3, 0, -2), 1.0),
         ("gate", "ball", False, ball((1.2, 1.5, 0), 0.12), 2.2, (-3, 0, -2), 1.0),
         ("ground", "ramp", False, sheet((2, 0.3, -3), (0, 0, 2), (1, 1, 0), 2), *still),
@@ -94,7 +95,7 @@ def pointing(name, parts, low, high, count):
     data, index = pack([(node, owner, glass, t) for node, owner, glass, t, *_ in parts])
     drawn = sum(len(p[3]) for p in parts)
     kept = len(data) // 36
-    assert kept < drawn * 0.6, f"{name}: {kept} of {drawn} triangles"
+    assert kept < drawn * dict(room=0.05, yard=0.3)[name], f"{name}: {kept} of {drawn} triangles"
     soup = np.frombuffer(data, "<f4").reshape(-1, 3, 3)
     where = {node: (turn, at, scale) for node, *_, turn, at, scale in parts}
     r = random.Random(name)
@@ -134,6 +135,7 @@ def graze(seen, o, d, span):
 
 
 def halves():
+    area = lambda t: np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum() / 2  # noqa: E731
     # One half of a cell drawn twice is not the whole cell. Triangles without area are dropped.
     t = np.array([[[0, 0, 0], [1, 0, 0], [1, 0, 1]]], float)
     r = reduce(np.concatenate([t, t]))
@@ -150,13 +152,30 @@ def halves():
     assert len(r) < 0.8 * 3 * 576 and r.min() > 0.118 and r.max() < 0.1201, (len(r), r.min(), r.max())
     # A triangle without area does no harm to the rest.
     assert len(reduce(np.concatenate([t, np.zeros((1, 3, 3))]))) == 1
+    # What only nearly follows an axis keeps its slant: 2 cm on 2 m.
+    r = reduce(np.array([[[0, 0, 0], [2, 0, 0.02], [2, 1, 0.02]], [[0, 0, 0], [2, 1, 0.02], [0, 1, 0]]], float))
+    assert abs(cast(np.array([0.1, 0.5, 1]), np.array([0.0, 0, -1]), r).min() - 0.999) < 1e-9
+    # The order of the triangles does not matter, and no thin part vanishes.
+    strip = sheet((0, 0, 0), (0.1, 0, 0), (0, 0, 0.008), 0.05)
+    assert len(strip) == 4 and all(abs(area(reduce(strip[list(o)])) - 8e-4) < 1e-9 for o in ([0, 1, 2, 3], [0, 2, 1, 3], [3, 0, 1, 2], [1, 3, 2, 0]))
+    for k in range(6):
+        turn, tip = 0.4 * k, 0.3 + 0.2 * k
+        along = np.array([math.cos(turn) * math.sin(tip), math.cos(tip), math.sin(turn) * math.sin(tip)])
+        u = np.cross(along, [0.3, 0.1, 0.9])
+        u /= np.linalg.norm(u)
+        v = np.cross(along, u)
+        ring = [0.003 * (math.cos(n * math.pi / 3) * u + math.sin(n * math.pi / 3) * v) for n in range(7)]
+        rod = np.array([t for a, b in zip(ring, ring[1:]) for n in range(12) for c, d in [(along * n / 20, along * (n + 1) / 20)] for t in ([a + c, b + c, b + d], [a + c, b + d, a + d])])
+        out = reduce(rod)
+        for n in range(1, 24):
+            look = math.cos(n) * u + math.sin(n) * v
+            assert np.isfinite(cast(along * n / 40 - look, look, out).min()), f"through a rod of 6 mm at {n}, {k}"
     # The two faces of a thin board that follows no axis stay where they are.
     board = np.concatenate([sheet((0, 0, 0), (0.6, 0, 0.8), (0, 2, 0), 5), sheet((-0.0064, 0, 0.0048), (0.6, 0, 0.8), (0, 2, 0), 5)])
     assert np.array_equal(np.unique(reduce(board).reshape(-1, 3), axis=0), np.unique(board.reshape(-1, 3), axis=0))
     # An L of cells becomes a few rectangles over exactly the same floor.
     ell = np.concatenate([sheet((0, 0.3, 0), (0.8, 0, 0), (0, 0, 0.9)), sheet((0.8, 0.3, 0), (0.4, 0, 0), (0, 0, 0.4))])
     out = reduce(ell)
-    area = lambda t: np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1).sum() / 2  # noqa: E731
     assert len(out) <= 6 and abs(area(out) - area(ell)) < 1e-9 and (out[..., 1] == 0.3).all()
 
 
@@ -214,8 +233,10 @@ def answer(w, piece, at, quarter, slack):
     for t in w["things"]:
         foot, top = t["at"][1] - t["size"][1] / 2, t["at"][1] + t["size"][1] / 2
         y[covers(t, gx, gz, 0.184) & (foot < y + 1.9) & (top > y + 0.03)] = np.nan
+    # In at the nearest place to stand, if the piece leaves it free.
+    away = np.where(np.isnan(y), 9, np.hypot(gx - w["entrance"][0], gz - w["entrance"][2]))
     y[(gx > x0 - 0.184) & (gx < x1 + 0.184) & (gz > z0 - 0.184) & (gz < z1 + 0.184)] = np.nan
-    seen = ~np.isnan(y) & (np.hypot(gx - w["entrance"][0], gz - w["entrance"][2]) < 1)
+    seen = ~np.isnan(y) & (away == away.min()) & (away < 1) & (w["ceiling"] >= 1.9)
     while True:
         more = seen.copy()
         for axis in (0, 1):
@@ -249,7 +270,7 @@ def furniture(count):
     while min([found.get(k, 0) for k in ("fits", "access", "taken", "floor", "door", "headroom")]) < count:
         split = r.uniform(1.5, 3.5)
         w = dict(floors=[dict(min_x=0, max_x=split, min_z=0, max_z=5, y=0), dict(min_x=split, max_x=5, min_z=0, max_z=5, y=r.choice((0, 0, 0.15, 0.4)))],
-                 ceiling=r.choice((2.7, 2.7, 1.0)), entrance=[0.5, 0, 0.5], things=[], doors=[], panels=[])  # fmt: skip
+                 ceiling=r.choice((2.7, 2.7, 1.0)), entrance=[0.513, 0, 0.531], things=[], doors=[], panels=[])  # fmt: skip
         for _ in range(r.randint(0, 5)):
             foot = r.choice((0, 0, 0, 1.0, 2.2))
             tall = r.uniform(0.2, 1.5)

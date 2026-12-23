@@ -18,7 +18,7 @@ var file := ""
 var read_ms := 0.0
 
 
-# `index` is what tools/measuring returned, `path` the file with its bytes.
+# `model` must be in the tree. `index` is what tools/measuring returned, `path` the file with its bytes.
 func setup(model: Node3D, index: Dictionary, path: String) -> void:
 	root = model
 	file = path
@@ -48,13 +48,11 @@ func triangles(c: Dictionary) -> TriangleMesh:
 
 
 func place_of(node: Node3D):
-	# Where a node stands in the root, or null while it is hidden.
-	var at := Transform3D.IDENTITY
-	while node != root:
-		if not node.visible or node in unseen: return null
-		at = node.transform * at
-		node = node.get_parent()
-	return at
+	# Where a node stands in the root, or null while nobody sees it.
+	if not node.is_visible_in_tree(): return null
+	for other: Node in unseen:
+		if other == node or other.is_ancestor_of(node): return null
+	return root.global_transform.affine_inverse() * node.global_transform
 
 
 # The first surface on the way, or nothing: { position, normal towards the eye, distance, owner, node,
@@ -91,6 +89,6 @@ func ray(from: Vector3, along: Vector3, reach := FAR) -> Dictionary:
 	return best
 
 
-func at_pixel(camera: Camera3D, pixel: Vector2) -> Dictionary:
+func at_pixel(camera: Camera3D, pixel: Vector2, reach := FAR) -> Dictionary:
 	var into := root.global_transform.affine_inverse()
-	return ray(into * camera.project_ray_origin(pixel), into.basis * camera.project_ray_normal(pixel))
+	return ray(into * camera.project_ray_origin(pixel), into.basis * camera.project_ray_normal(pixel), reach)
