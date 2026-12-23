@@ -206,3 +206,6 @@ What Malibu taught is now written down and handed to every new place without a b
 - The playbook lists what still lives only in Wanderlust and what stops each part moving.
 
 `tests/starter.py` starts a place from the working tree, edits, upgrades and downgrades its engine copy, and gives the runner and the picture check things they must refuse.
+
+The first new place showed a pale strip under the horizon at night: `sky.gdshader` drew the land there with a constant. The rig now lights it
+with the same sun, sky and moon, from the profile's `land` reflectance. A place with its own `sky()` is unchanged.

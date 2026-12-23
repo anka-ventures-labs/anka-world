@@ -131,11 +131,14 @@ func run():
 		var jump := 0.0
 		var night_seen := false
 		var day_seen := false
+		var land := {}
 		for step in 97:
 			var hour := step * 0.25
 			var dir: Vector3 = Atmosphere.sun_direction(region.latitude, hour, region.declination)
 			rig.sun_direction = dir
 			rig.update_light()
+			rig.update_sky()
+			land[hour] = Atmosphere.luminance(rig.sky_material.get_shader_parameter("anka_ground_radiance"))
 			var env: Environment = rig.environment
 			check(rig.sun.visible == (rig.sun_energy > 0.001), label + " sun visibility at %s" % hour)
 			check(not rig.sun.visible or dir.y > -0.006, label + " sun shines from below the horizon at %s" % hour)
@@ -163,6 +166,8 @@ func run():
 				var tint: Color = rig.sun.light_color
 				check(tint.r >= tint.g and tint.g >= tint.b, label + " sun colour at %s" % hour)
 		check(night_seen and day_seen, label + " has both day and night")
+		# The land under the horizon is lit by what lights everything else.
+		check(land[0.0] > 0.0 and land[0.0] < 0.05 * land[12.0], label + " land goes dark at night: %s of %s" % [land[0.0], land[12.0]])
 		check(jump < 0.75 * float(rig.profile.sun_gain), label + " sun pops by %s between quarter hours" % jump)
 		if label == "north":
 			check(rad_to_deg(asin(peak)) < 7.0 and peak_gain > 1.5, "A low winter sun opens the exposure")

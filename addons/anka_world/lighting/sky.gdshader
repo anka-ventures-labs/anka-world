@@ -5,6 +5,7 @@ render_mode disable_fog;
 // same include.
 #include "res://addons/anka_world/lighting/sky.gdshaderinc"
 
+// Set by the rig from the light and the profile's `land`.
 uniform vec3 anka_ground_radiance = vec3(0.1);
 // Metres above the ground. A uniform, not POSITION: a sky shader that reads
 // POSITION has its light probe rebuilt every frame the camera moves.
