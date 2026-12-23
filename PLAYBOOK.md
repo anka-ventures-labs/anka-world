@@ -64,11 +64,9 @@ the general part here with the place that needs it. Say so in a pull request fir
 
 | Need | Where it works today | What must change on the way |
 | --- | --- | --- |
-| Parking in a bay, turning round in a narrow road, a gear display, battery and range | `godot/malibu/motor.gd`, `road.gd`, `game.gd` | Bays are written into the one road |
+| Parking in a bay, turning round in a narrow road, a dashboard with gear, battery and range | `godot/malibu/motor.gd`, `road.gd`, `game.gd` | Bays are written into the one road |
 | Ground under shoes baked from any drawn mesh, such as rocks or a pier | `godot/footing.gd` | Rows along one road. `streets/footing.gd` reads a grid, `walking/plant.gd` sets the shoes |
 | People: bodies, clothes, captured clips, sitting, buying, getting in and out | `godot/people.mjs`, `boarding.mjs`, `godot/malibu/people.gd` | Seats and counters are written in the code. The bake needs Node |
-| Rain on the road and on glass, puddles, wipers | `godot/malibu/pacific.gd`, `pavement.gdshader`, `vehicles/windscreen.gd` is here | Mixed with the coast |
-| Drawn mirrors, dashboard, lights of a car | `godot/malibu/mirrors.gd`, `dashboard.gd`, `vehicle_lights.gd` | Small. Needs a second car |
 | Saves, key guide, photographs, radio | `godot/malibu/game.gd`, `hud.gd`, `music.gd` | Mixed with the trip |
 | Plants and trees as shapes, café and pier props | `src/assets/trees/`, `godot/malibu/flora.gd`, `waterfront.gd` | Cut for one coast. Scanned plants are a `tools/polyhaven.py` away |
 
@@ -107,7 +105,8 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
-| Vehicles and weather | Cars built from photographs, their finishes, glass and reflections, chassis response, contact and recovery, and shelter volumes | Photographs and published sizes, a sheet of parts and finishes, what is solid, road surface and roof geometry |
+| Cars | A whole car from its folder: paint, glass, lamps, springs, cabin, mirrors, wipers and wet glass, contact and recovery, and traffic drawn with such cars. See [vehicles](addons/anka_world/vehicles/README.md) | Photographs and published sizes, a sheet of parts and finishes, paints that are common there, a number plate |
+| Rain | Falling drops, ground and walls that get wet and dry, puddles, an overcast sky, roofs that shelter. See [weather](addons/anka_world/weather/README.md) | When and how hard it rains, which surfaces drain, roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
 | Cabins, cameras and keys | Light through measured glass, a follow boom for rooms, prompts and key lists | Glass corners, wall tests, words and actions |
 | Handling | Doors, sliding panels, curtains, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |

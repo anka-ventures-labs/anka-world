@@ -25,6 +25,8 @@ func _process(dt):
 		cars[i].visible = not traffic.vehicles[i].away
 ```
 
+`fleet.gd` does the last three lines with whole cars: `traffic.fill(30, Fleet.kinds(models))`, `fleet.setup(traffic, models)`, `fleet.show_at(dt, camera, {"daylight": rig.day})`.
+
 | File | Is |
 | --- | --- |
 | `town.gd` | The picture. `came(id, node)` and `left(id)` tell when a section is there, to dress it with fronts, trees and lamps |
