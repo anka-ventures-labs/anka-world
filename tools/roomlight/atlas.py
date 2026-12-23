@@ -41,6 +41,16 @@ def norm(v):
 # ---------- one surface ----------
 
 
+def same_faces(one, two):
+    """Whether two indices list the same triangles, whatever comes first."""
+    def order(i):
+        i = np.asarray(i).reshape(-1, 3)
+        i = np.take_along_axis(i, (i.argmin(1)[:, None] + np.arange(3)) % 3, 1)
+        return i[np.lexsort(i.T)]
+
+    return np.array_equal(order(one), order(two))
+
+
 class Patch:
     """One piece of the scene, parametrised in metres.
 
@@ -96,7 +106,7 @@ class Patch:
             no("corners and normals must be two (n, 3) arrays")
         if not (np.isfinite(self.p).all() and np.isfinite(self.n).all()):
             no("a corner or normal is not a number")
-        if abs(self.p).max() > FARTHEST:
+        if np.linalg.norm(self.p, axis=1).max() > FARTHEST:
             no(f"farther than {FARTHEST:.0f} m from the origin. Bake the room near it and place the result")
         if abs(np.linalg.norm(self.n, axis=1) - 1).max() > 0.01:
             no("normals must have length one")
@@ -106,11 +116,11 @@ class Patch:
             if w < 2 or count % w or count < 2 * w:
                 no(f"{count} corners are no grid of {w} per row")
             j = np.arange(count).reshape(-1, w)[:-1, :-1].reshape(-1, 1)
-            if not any(np.array_equal(i, (j + o).ravel()) for o in ([0, 1, w, 1, 1 + w, w], [1, 0, w, 1 + w, 1, w])):
+            if not any(same_faces(i, j + o) for o in ([0, 1, w, 1, 1 + w, w], [1, 0, w, 1 + w, 1, w])):
                 no("its triangles are not those of a grid, see the README")
         else:
             j = np.arange(1, count - 1)
-            if not any(np.array_equal(i, np.stack([j * 0, a, b], 1).ravel()) for a, b in ((j, j + 1), (j + 1, j))):
+            if not any(same_faces(i, np.stack([j * 0, a, b], 1)) for a, b in ((j, j + 1), (j + 1, j))):
                 no("its triangles are not those of a fan, see the README")
             if np.linalg.norm(self.p[1] - self.p[-1]) > 1e-4:
                 no("the rim of a fan must end where it begins")

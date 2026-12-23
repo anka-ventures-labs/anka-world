@@ -21,11 +21,13 @@ pages = made.public()               # page of every group, and light_scale of ev
 
 ## What goes in
 
-Metres, Y up, within 2 km of the origin. A **piece** is `(corners, normals, anything, triangle index)`, all numpy arrays:
+Metres, Y up, every corner within 2 km of the origin. A **piece** is `(corners, normals, anything, triangle index)`, all numpy arrays:
 
 - a grid with its `width` as an attribute, the corners per row. Its faces are `[0, 1, w, 1, w+1, w]` per cell, or
   `[1, 0, w, w+1, 1, w]` where it is mirrored;
 - or a fan round corner 0 with `width` 0, whose first and last rim corner coincide.
+
+The triangles may come in any order, each from any of its corners.
 
 The builders of [solids](../solids/README.md) make such pieces. Optional attributes: `wall`, the thickness behind the piece,
 which keeps rays out of thin walls, and `body`, one object shared by all pieces of a solid.
@@ -70,12 +72,13 @@ A surface shows `rho * (tint * (sky * sky_light + lamps * lamp_light) + pools * 
   of that, a draft is coarser. Finer shadows blur.
 - Groups share up to eight pages, and a group never spans two. More is refused.
 - Fixed: a downlight's lens of 7 cm, contact shade up to 35 cm, rays that start 4 mm off a surface and 2 cm off its joints.
-- Input that would give a wrong light is refused with a reason: shapes, normals, colours, lamps, page sizes.
+- Malformed shapes, normals, colours, lamps and page sizes are refused with a reason. Not every wrong scene can be: see above for
+  single sheets.
 
 `python3 tests/roomlight.py WORK` compares it with cases that have a known answer: open ground, white things in white fog, the
 exact share of a window, the falloff under a lamp, and the light that a closed room must keep. The example above is run too.
 
 ## Provenance
 
-Written for Mirasa's homes in December 2026. The move here changed no byte of two drafts. An independent review then found six
-faults, among them lost energy in coloured light, so pictures made before that differ from what this makes.
+Written for Mirasa's homes in December 2026. The move here changed no byte of two drafts. Two independent reviews then found
+nine faults, among them lost energy in coloured light, so pictures made before that differ from what this makes.

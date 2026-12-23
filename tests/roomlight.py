@@ -48,9 +48,9 @@ def patches(*parts):
     return [Patch(q, group, finish, moving) for pieces, finish, group, moving in parts for q in pieces]
 
 
-def light(found, draft=True, **options):
+def light(found, draft=True, structure=None, **options):
     options.setdefault("tiers", DRAFT if draft else SMALL)
-    return lightmap(found, [True] * len(found), [q.flat for q in found], WHITE, draft=draft, say=lambda _: None, **options)
+    return lightmap(found, [True] * len(found), structure or [q.flat for q in found], WHITE, draft=draft, say=lambda _: None, **options)
 
 
 def at(made, k, places):
@@ -63,6 +63,15 @@ def at(made, k, places):
     turn = np.linalg.lstsq(np.c_[p[:, flat], np.ones(len(p))], uv, rcond=None)[0]
     places = np.array(places, float)
     return made.read(c.page, np.c_[places[:, flat], np.ones(len(places))] @ turn, tier)
+
+
+def cap(radius, y, sides=16):
+    """A round lid that faces up."""
+    turn = np.r_[0, np.linspace(0, 2 * np.pi, sides + 1)]
+    p = np.stack([radius * np.sin(turn), turn * 0 + y, radius * np.cos(turn)], 1)
+    p[0], p[-1] = [0, y, 0], p[1]
+    n, j = np.tile([0, 1, 0], (len(p), 1)), np.arange(1, sides + 1)
+    return Piece(p.astype("f4"), n.astype("f4"), np.zeros((len(p), 2), "f4"), np.stack([j * 0, j, j + 1], 1).ravel(), width=0)
 
 
 def fog(d):
@@ -230,22 +239,75 @@ def beam():
         kept = [light(ground, spots=[place], spot=dict(SPOT, angle=5.0), adaptive=a)[1][0]["web"][0][:, atlas.POOL] for a in (True, False)]
         assert kept[1].max() > 1, "The lamp shines"
         near(kept[0].max(), kept[1].max(), 0.01, "A narrow beam")
+    # Nor may it hide between the samples of a grid that widens, or on a steep board.
+    p = np.array([[0, 0, 0], [1, 0, 0], [0, 0, 1], [1, 0, 2.0]], "f4")
+    fanned = Piece(p, np.tile([0, 1, 0], (4, 1)).astype("f4"), p[:, :2], np.array([1, 0, 2, 3, 1, 2]), width=2)
+    for piece, place in ((fanned, [0.17032968, 0.101, 0.16015625]), (quad((0, 0, 0), [0, 0, 1], [1, 0.04, 0]), [0.5078, 0.2, 0.5078]),
+                         (quad((0, 0, 1), [1, 0, 0], [0, 1, -0.04]), [0.5078, 1.1, 0.98])):  # fmt: skip
+        scene = patches(([piece], "grey", "Room", False))
+        kept = [light(scene, spots=[place], spot=dict(SPOT, angle=5.0), draft=False, adaptive=a)[1][0]["native"][0][:, atlas.POOL]
+                for a in (True, False)]  # fmt: skip
+        assert kept[1].max() > 1, "The lamp shines"
+        near(kept[0].max(), kept[1].max(), 0.01, "A narrow beam")
     made, _ = light(patches(([quad((0, 0, 3), [3, 0, 0], [0, 0, -3])], "grey", "Room", False)), sky=fog)
     assert made.facts["traced"] < 0.5 * made.facts["texels"], "Plain floors take few samples"
 
 
+def lids():
+    """A lid so small that all its samples lie beside the rim gets its light, unless it is covered."""
+    for radius, draft in ((0.004, False), (0.024, True)):
+        lid = patches(([cap(radius, 0.15)], "grey", "Pin", False))
+        _, (made, _, _) = light(lid, draft=draft, structure=[False], sky=fog, spots=[[0, 0.58, 0]])
+        for values, *_ in made.values():
+            assert len(values) <= 4, "Too large to miss the lid"
+            near(values[:, atlas.SKY], 1, 0.01, "On a small lid")
+            near(values[:, atlas.POOL], 1 / 0.4**2, 0.03, "Its lamp")
+        _, (made, _, _) = light(lid + patches((box((-1, 0, -1), (1, 1, 1)), "grey", "Block", False)), draft=draft, structure=[False] * 7, sky=fog)
+        assert all(not good[: starts[1]].any() for _, good, starts, _ in made.values()), "A covered lid counted as measured"
+
+
+def coloured_lamp():
+    """The pages of a closed red room hold as much bounce as they must."""
+    scene = [Patch(q, "Room", "half", False) for q in room(False)]
+    made, _ = lightmap(scene, [True] * 6, [True] * 6, dict(half=[0.5, 0.05, 0.05]), spots=[[1.5, 2.43, 1.5]], draft=True, tiers=DRAFT, say=lambda _: None)
+    k = (np.arange(40) + 0.5) / 40
+    x, y = (v.ravel()[:, None] for v in np.meshgrid(k, k))
+    pool = bounced = 0
+    for c in made.charts:
+        a, b, d, _ = c.uv("web", 1024).astype("f8")
+        got = made.read(c.page, a + (b - a) * x + (d - a) * y, "web")
+        area = c.patch.size.prod()
+        pool, bounced = pool + area * got[:, 5].mean(), bounced + area * (got[:, :3] * got[:, 4:5]).mean(0)
+    near(bounced[0] / pool, 1, 0.08, "Red that bounces")
+    near(bounced[1] / pool, 0.05 / 0.95, 0.12, "Green that bounces")
+
+
 def uneven():
-    """Two floors whose corners lie unevenly meet at the same places."""
-    def grid(x, zs):
+    """Two floors whose corners lie unevenly meet at the same places, whichever way their rows run."""
+    for back in (False, True):
+        uneven_floors(back)
+
+
+def uneven_floors(back):
+    def grid(x, zs, back=False):
+        if back:
+            p = np.array([[a, 0, z] for zz in list(zip(*zs))[::-1] for a, z in zip(x, zz)], "f4")
+            return Piece(p, np.tile([0, 1, 0], (6, 1)).astype("f4"), np.zeros((6, 2), "f4"), np.array([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]), width=2)
         p = np.array([[a, 0, z] for zz in zip(*zs) for a, z in zip(x, zz)], "f4")
         return Piece(p, np.tile([0, 1, 0], (6, 1)).astype("f4"), np.zeros((6, 2), "f4"), np.array([1, 0, 2, 3, 1, 2, 3, 2, 4, 5, 3, 4]), width=2)
 
-    parts = [grid((-1, 0), ([0, 0.8, 1], [0, 0.2, 1])), grid((0, 1), ([0, 0.2, 1], [0, 0.2, 1]))]
+    parts = [grid((-1, 0), ([0, 0.8, 1], [0, 0.2, 1])), grid((0, 1), ([0, 0.2, 1], [0, 0.2, 1]), back)]
     scene = patches((parts, "grey", "Room", False))
     _, (made, _, pairs) = light(scene, spots=[[0, 0.43, 0.2]])
     assert len(pairs) == 1
     values, _, starts, shapes = made["web"]
     i, side, k, j, other, l = pairs[0]
+    places = []
+    for chart, end, run in ((i, side, k), (j, other, l)):
+        q, run = scene[chart], np.asarray(run)
+        s, t = {0: (run, 0), 1: (run, 1), 2: (0, run), 3: (1, run)}[end]
+        places.append(q.at(s * q.size[0] + 0 * run, t * q.size[1] + 0 * run)[0])
+    assert abs(places[0] - places[1]).max() < 1e-5, ("Knots lie apart", *places)
     lines = []
     for chart, end, run in ((i, side, k), (j, other, l)):
         line = values[starts[chart] + atlas.side_index(shapes[chart], end), atlas.POOL]
@@ -289,19 +351,26 @@ def refused():
     bad("length one", n=n * 0)
     bad("not a number", p=p * np.nan)
     bad("origin", p=p + 200000)
+    bad("origin", p=p + np.array([1500, 0, 1500], "f4"))
     bad("does not fit", i=np.array([0, 1, 2, 1, 3, -2]))
     bad("not those of a grid", i=np.array([0, 1, 3, 0, 3, 2]))
     bad("no grid", width=3)
     bad("not those of a fan", width=0)
     Patch(Piece(p, n, uv, i.reshape(-1, 3), width=2), "Room", "grey")
+    # The same triangles in another order are the same piece.
+    lid = cap(0.1, 0)
+    for faces in (lid[3].reshape(-1, 3)[:, [2, 0, 1]], lid[3].reshape(-1, 3)[::-1]):
+        Patch(Piece(*lid[:3], faces.ravel(), width=0), "Room", "grey")
+    expect("not those of a fan", lambda: Patch(Piece(*lid[:3], lid[3][3:], width=0), "Room", "grey"))
     one = patches(([good], "grey", "Room", False))
     whole = dict(web=dict(size=256, gutter=2))
     for why, options in (
         ("as many", dict(lit_=[True, True])), ("rho of grey", dict(rho={})), ("rho of grey", dict(rho=dict(grey=[2, 0, 0]))),
         ("tier web alone", dict(draft=True, tiers=SMALL)), ("web and native", dict(tiers=whole)),
         ("gutter", dict(draft=True, tiers=dict(web=dict(size=256, gutter=0)))), ("even size", dict(draft=True, tiers=dict(web=dict(size=255, gutter=2)))),
-        ("angle", dict(spot=dict(SPOT, angle=0.0))), ("three finite", dict(spots=[[0, 1]])),
+        ("angle", dict(spot=dict(SPOT, angle=4.999))), ("angle", dict(spot=dict(SPOT, range=np.inf))), ("three finite", dict(spots=[[0, 1]])),
         ("facing", dict(strips=[{"from": [0, 1, 0], "to": [1, 1, 0], "facing": [0, 0, 0], "reach": 1, "power": 1}])),
+        ("power", dict(strips=[{"from": [0, 1, 0], "to": [1, 1, 0], "facing": [0, -1, 0], "reach": 1, "power": np.nan}])),
     ):  # fmt: skip
         settings = dict(lit_=[True], structure=[True], rho=WHITE, say=lambda _: None) | options
         expect(why, lambda settings=settings: lightmap(one, **settings))
@@ -309,11 +378,12 @@ def refused():
 
 def readme():
     """The example in the README runs as it stands."""
-    text = (Path(__file__).resolve().parents[1] / "tools/roomlight/README.md").read_text()
-    code = text.split("```python\n")[1].split("```")[0].replace("tools.roomlight", "roomlight")
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root))
+    code = (root / "tools/roomlight/README.md").read_text().split("```python\n")[1].split("```")[0]
     with tempfile.TemporaryDirectory() as folder:
         found = dict(pieces=[quad((0, 0, 1), [1, 0, 0], [0, 0, -1])], folder=Path(folder))
-        exec(code.replace("lightmap(patches", "lightmap(patches, draft=True"), found)
+        exec(code, found)
         assert (Path(folder) / "light0.png").exists() and len(found["uv2"]) == 1
 
 
@@ -416,7 +486,7 @@ def stop(*_):
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, stop)
     work = Path(sys.argv[1])
-    checks = (give, window, round_tower, open_ground, white_in_fog, lamp, bounce, moving, joints, roof, beam, uneven, openness, refused, readme,
+    checks = (give, window, round_tower, open_ground, white_in_fog, lamp, bounce, moving, joints, roof, beam, lids, coloured_lamp, uneven, openness, refused, readme,
               atlas_rules)  # fmt: skip
     with ProcessPoolExecutor(3) as pool:
         for job in [pool.submit(check, *([work] if check is give else [])) for check in checks]:

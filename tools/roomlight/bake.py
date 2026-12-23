@@ -551,7 +551,7 @@ def expose(room, scope, items, charts, spots, strips, rays, adaptive):
         busy |= gap[..., 2] > 0.03 * mean[..., 2] + 2e-4
         busy |= gap[..., 3] > 0.03 + 4 * noise[..., 2]
         busy |= ~(g[:-1, :-1] & g[1:, :-1] & g[:-1, 1:] & g[1:, 1:])
-        busy |= beams(charts[i].patch, t[::2], s[::2], spots, room.spot)
+        busy |= beams(held[i][2].p.reshape(*shape, 3), s[2] + t[2], spots, room.spot)
         pad = np.pad(busy, 1)
         busy = pad[1:-1, 1:-1] | pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
         busy[[0, -1]], busy[:, [0, -1]] = True, True
@@ -594,6 +594,12 @@ def expose(room, scope, items, charts, spots, strips, rays, adaptive):
             row, column = np.divmod(lost, w)
             values[lost], good[lost] = measure([Points(q, s[column], t[row], CLOSE)])
             traced += len(lost)
+        if not q.w and not good.any():
+            # On a tiny cap every sample may lie beside the rim. Its middle speaks for it.
+            one, sure = measure([Points(q, q.middle[:1], q.middle[1:], CLOSE)])
+            traced += 1
+            if sure[0]:
+                values[:], good[:] = one, True
         values, good = values.reshape(h, w, -1), good.reshape(h, w)
         if not good.any():
             made.append((i, None, good))
@@ -612,25 +618,25 @@ def expose(room, scope, items, charts, spots, strips, rays, adaptive):
     return made, traced
 
 
-def beams(patch, t, s, spots, spot):
-    """Cells of a flat chart that a lamp could light between their corners, unseen by all four."""
-    found = np.zeros((len(t) - 1, len(s) - 1), bool)
-    step = max(t[1] - t[0], s[1] - s[0])
-    for at in spots:
-        at = np.array(at) - [0, 0.03, 0]
-        slope = patch.n[0, 1]
-        if slope < 0.05:
-            continue
-        # The beam falls straight down. Where does it meet the plane, and how wide is it there?
-        fall = (at - patch.p[0]) @ patch.n[0] / slope
-        wide = fall * np.tan(np.radians(min(spot["angle"], 80)))
-        if fall <= 0 or wide > 3 * step:
-            continue
-        # Local metres run evenly over a flat patch.
-        plane = np.linalg.lstsq(np.c_[patch.p - patch.p[0], np.ones(len(patch.p))], patch.local, rcond=None)[0]
-        x, y = np.r_[at - [0, fall, 0] - patch.p[0], 1] @ plane
-        reach = wide / slope + step
-        found |= (abs((t[1:] + t[:-1]) / 2 - y) < reach)[:, None] & (abs((s[1:] + s[:-1]) / 2 - x) < reach)
+def beams(p, step, spots, spot):
+    """Cells between coarse samples that a lamp could light while all four corners miss it.
+
+    ``p`` are the samples in the room, (rows, columns, 3). No point of a cell is farther than
+    ``step`` from its first corner, however the piece is divided or leans."""
+    p = p[:-1, :-1]
+    found = np.zeros(p.shape[:2], bool)
+    if not len(spots):
+        return found
+    at = np.array(spots, "f8") - [0, 0.03, 0]
+    slack = step + LENS + PULL + LIFT
+    spread = np.tan(np.radians(min(spot["angle"], 80)))
+    # Lamps under or far beside the whole piece need no closer look.
+    low, high = p.min((0, 1)), p.max((0, 1))
+    beside = np.linalg.norm(np.maximum(np.maximum(low - at, at - high), 0)[:, [0, 2]], axis=1)
+    for x, y, z in at[(at[:, 1] > low[1] - slack) & (beside < 4 * slack)]:
+        # The beam falls straight down. How wide is it at the lowest place of the cell?
+        wide = (y - p[..., 1] + slack) * spread
+        found |= (wide > 0) & (wide < 3 * slack) & (np.hypot(p[..., 0] - x, p[..., 2] - z) < wide + slack)
     return found
 
 
@@ -725,13 +731,14 @@ def accept(patches, lit_, structure, rho, spots, strips, draft, tiers, spot):
     for tier, spec in tiers.items():
         if spec["size"] % 2 or spec["gutter"] < 1:
             raise ValueError(f"{tier}: a page needs an even size, and a gutter of 1 or more between its charts")
-    if not (NARROWEST <= spot["angle"] <= 90 and spot["range"] > 0 and spot["taper"] > 0):
+    if not (NARROWEST <= spot["angle"] <= 90 and 0 < spot["range"] < np.inf and 0 < spot["taper"] < np.inf):
         raise ValueError(f"A downlight needs an angle from {NARROWEST} to 90 degrees, a range and a taper")
     places = [*spots, *(x for item in strips for x in (item["from"], item["to"], item["facing"]))]
     if places and not (np.array(places, float).shape[1:] == (3,) and np.isfinite(np.array(places, float)).all()):
         raise ValueError("Lamps need three finite numbers for every place")
-    if any(abs(np.linalg.norm(item["facing"]) - 1) > 0.01 or item["reach"] <= 0 or item["power"] < 0 for item in strips):
-        raise ValueError("A strip needs a facing of length one, a reach, and a power that is not negative")
+    for item in strips:
+        if not (abs(np.linalg.norm(item["facing"]) - 1) < 0.01 and 0 < item["reach"] < np.inf and 0 <= item["power"] < np.inf):
+            raise ValueError("A strip needs a facing of length one, a reach, and a power that is not negative")
 
 
 def lightmap(patches, lit_, structure, rho, spots=(), strips=(), draft=False, say=print, adaptive=True,
