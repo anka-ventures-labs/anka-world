@@ -1,0 +1,49 @@
+# Gun models
+
+Many good guns are free to use, and most look like toys in a game: one flat colour per finish, paint marked as bare metal, a
+maker's name on the side. `dress.py` keeps the shape of such a model and paints it again. It also names the parts that move,
+levels the barrel and brings the whole to metres. A recipe holds what is particular to one model.
+
+```sh
+curl -L -o source.glb "$(python3 -c 'import json; print(json.load(open("tools/weapons/chassis_rifle.json"))["source"]["file"])')"
+python3 tools/weapons/dress.py tools/weapons/chassis_rifle.json source.glb out/chassis_rifle.gltf
+godot --path . --audio-driver Dummy --script tests/anka_weapons_views.gd -- "$PWD/out/chassis_rifle.gltf" pictures
+```
+
+Two minutes on an M2. Needs numpy, scipy and Pillow, and no Blender. The model stays out of this repository: 14 MB that a game
+builds or copies. The recipe refuses a different file or a part prefix that matches nothing. Mirrored parts keep their
+outside faces and normal maps. The last command needs a GPU and creates the pictures folder for six views.
+
+## What it does
+
+- **Wear follows the shape.** Paint leaves the outside corners, dirt sits in the inside ones. Both come from how sharply the
+  surface turns, measured between neighbours in space, so they cross the cuts in the texture. Noise in space breaks them up.
+- **Paint is paint.** Each flat colour of the source becomes a finish with its own colour, roughness, metal, grain and wear.
+- **Brands go.** `blank` boxes are filled from what lies round them, in colour, surface and shape.
+- **Parts.** Pieces are gathered by name into nodes whose origins are where they turn. `turned` adds a tube the source lacks.
+
+## What a game gets
+
+Metres, muzzle to -Z, +Y up, the origin on the bore above the trigger. Plain glTF materials, so any Godot renderer draws them.
+
+| Node | |
+| --- | --- |
+| `Body`, `Scope`, `Suppressor`, `Bipod` | Hide what is not fitted. `Bipod` turns about X to fold forward; its legs stay spread |
+| `Bolt`, `Magazine`, `Trigger` | Moved by `addons/anka_world/weapons/moves.gd` |
+| `Muzzle`, `SuppressedMuzzle`, `Eye`, `Ejection`, `Grip`, `Fore`, `Shoulder` | Empty, to put flashes, cases, cameras and hands on |
+
+In a Godot project set the pictures' import to VRAM compression with mipmaps, and the `_normal` ones as normal maps. Godot does
+that by itself only when the editor first draws them.
+
+## The chassis rifle
+
+45,000 triangles, 21,000 of them in the bipod, 1.35 m with the suppressor. Made from:
+
+> "Sniper Rifle" (https://sketchfab.com/3d-models/sniper-rifle-e5930a4ddbec4cae9909706e29c8d55a) by awakov_dawid
+> (https://sketchfab.com/awakov_dawid), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled
+> and levelled, parts regrouped, brands removed, all surfaces repainted, a suppressor added.
+
+**A game that ships it must show that credit.** The file used is the copy in Objaverse, which has 1K textures. The author
+describes modelling it by hand. Its size is an ESTIMATE: the original is a .50 rifle, drawn here at 0.256 instead of 0.295 m a
+unit so that it suits a .300, and its length comes from the picture, not from a drawing. Not the rifle on the data sheet
+`bolt_300wm.json`, only of its kind.

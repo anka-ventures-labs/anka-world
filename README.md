@@ -120,6 +120,13 @@ eye that moves with the feet. The [grid](tools/walking/grid.py) for the way is
 made ahead with numpy. The suite skips its test, and says so, where numpy is
 missing.
 
+## Weapons
+
+[Bullets, actions and recoil](addons/anka_world/weapons/README.md) from
+published dimensions and measured drag. The host decides what a hit does.
+[Gun models](tools/weapons/README.md) are dressed from openly licensed ones:
+parts named, brands off, surfaces repainted.
+
 ## Room light
 
 [Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
