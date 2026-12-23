@@ -1,0 +1,134 @@
+extends RefCounted
+## Cars parked along the streets of a town: the same ones at every visit, worked out where somebody comes near.
+##
+##   var parked := Parked.new()
+##   parked.setup(town.network(), town.footing, 7, {"residential": 0.35, "service": 0.2}, [{"length": 4.5, "width": 1.85, "share": 1.0, "model": "van"}])
+##   parked.follow(camera.position)         # when it returns true, `cars` has changed: [{"id", "kind", "at": Transform3D, "pick": 0..1}]
+##
+## They stand half on the pavement, clear of whoever drives in the lane, and away from corners, trees and doors in `clear`.
+
+const Contact := preload("../vehicles/contact.gd")
+const REACH := 260.0
+const CELL := 64.0
+
+var net
+var ground
+var cars: Array[Dictionary] = []
+var share := {}
+var kinds: Array = []
+## Metres between the side of a car that drives in the middle of its lane and that of a parked one.
+var room := 0.45
+## Points that nothing may cover, such as trees, with a radius.
+var clear: Array = []
+## Metres from the ends of a lane that stay free.
+var corner := 9.0
+var _seed := 1
+var _rows := {}
+var _near := {}
+var _at := Vector3.INF
+var _things := {}
+var _total := 0.0
+var _lanes := {}
+var _left: Array = []
+var _new := false
+
+
+func setup(network, footing, seed_: int, share_: Dictionary, sorts: Array) -> void:
+	net = network
+	ground = footing
+	share = share_
+	kinds = sorts
+	_seed = seed_
+	_total = 0.0
+	for k in kinds: _total += k.get("share", 1.0)
+	for id in net.lanes.size():
+		if net.is_turn(id) or share.get(net.lanes[id].get("kind", ""), 0.0) <= 0.0 or net.length(id) < corner * 2.0 + 6.0: continue
+		for s in range(0, int(net.length(id)), 32):
+			var p: Vector3 = net.point(id, s)
+			var cell := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+			if not _near.has(cell): _near[cell] = {}
+			_near[cell][id] = true
+	for q in clear:
+		var cell := Vector2i(floori(q[0].x / 8.0), floori(q[0].z / 8.0))
+		if not _things.has(cell): _things[cell] = []
+		_things[cell].append(q)
+
+
+## Call it every frame. Lanes that nobody has looked at yet are worked out two at a time, so that no frame waits for a whole quarter. With
+## `at_once` they all are, behind a curtain.
+func follow(eye: Vector3, at_once := false) -> bool:
+	if _at.distance_to(eye) >= 24.0 or at_once:
+		_at = eye
+		_lanes.clear()
+		var n := ceili(REACH / CELL)
+		var middle := Vector2i(floori(eye.x / CELL), floori(eye.z / CELL))
+		for i in range(-n, n + 1):
+			for j in range(-n, n + 1): _lanes.merge(_near.get(middle + Vector2i(i, j), {}))
+		_left = _lanes.keys().filter(func(id): return not _rows.has(id))
+		_new = true
+	if not _new: return false
+	for i in _left.size() if at_once else mini(2, _left.size()): row(_left.pop_back())
+	if _left: return false
+	_new = false
+	cars.clear()
+	for id in _lanes:
+		for car in _rows[id]:
+			if car.at.origin.distance_to(eye) < REACH: cars.append(car)
+	return true
+
+
+## Those along one lane.
+func row(id: int) -> Array:
+	if _rows.has(id): return _rows[id]
+	var out := []
+	_rows[id] = out
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([_seed, id])
+	var full: float = share[net.lanes[id].kind]
+	var right: float = 1.0 if net.side == "right" else -1.0
+	var s := corner + random.randf() * 4.0
+	# Cars stand in groups: near a door that people go to, and none for a while after.
+	var here := random.randf() < full
+	while s < net.length(id) - corner:
+		if random.randf() < 0.22: here = random.randf() < full
+		var pick := random.randf() * _total
+		var kind: Dictionary = kinds[-1]
+		for k in kinds:
+			pick -= k.get("share", 1.0)
+			if pick < 0.0:
+				kind = k
+				break
+		var step: float = kind.length + random.randf_range(0.7, 1.8)
+		if here and s + kind.length < net.length(id) - corner:
+			var middle: float = s + kind.length * 0.5
+			var way: Vector3 = net.way(id, middle)
+			var off: float = 0.95 + room + kind.width * 0.5 + random.randf_range(0.0, 0.12)
+			var p: Vector3 = net.point(id, middle) + way.cross(Vector3.UP) * off * right
+			var flat := Transform3D(Basis.looking_at(way).rotated(Vector3.UP, random.randf_range(-0.02, 0.02)), Vector3(p.x, 0, p.z))
+			if _free(flat, Vector2(kind.width, kind.length) * 0.5, id) and not _touches(flat, kind, out):
+				out.append({"id": "%d/%d" % [id, out.size()], "kind": kind, "flat": flat, "at": ground.ride(flat, kind.get("axles", kind.length * 0.6), kind.width), "pick": random.randf()})
+		s += step
+	return out
+
+
+# Round a bend the next one may reach into the last.
+func _touches(at: Transform3D, kind: Dictionary, row_: Array) -> bool:
+	return not row_.is_empty() and Contact.overlap(at, row_[-1].flat, Vector2(kind.width, kind.length) * 0.5, Vector2(row_[-1].kind.width, row_[-1].kind.length) * 0.5).depth > 0.0
+
+
+func _free(at: Transform3D, half: Vector2, id: int) -> bool:
+	if not ground.body_clear(at, half + Vector2(0.15, 0.2)): return false
+	var cell := Vector2i(floori(at.origin.x / 8.0), floori(at.origin.z / 8.0))
+	var back := at.affine_inverse()
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for q in _things.get(cell + Vector2i(i, j), []):
+				var p: Vector3 = back * Vector3(q[0].x, at.origin.y, q[0].z)
+				if absf(p.x) < half.x + q[1] and absf(p.z) < half.y + q[1]: return false
+	# All of it is nearer to its own lane than to any other. So no two streets put a car in one place, in whatever order they are asked, and it
+	# stands in nobody else's lane.
+	for x in [-1, 1]:
+		for z in [-1, 0, 1]:
+			var on: Dictionary = net.nearest(at * Vector3(half.x * x, 0, half.y * z), Vector3.ZERO, 8.0)
+			if on.is_empty() or on.lane != id: return false
+	return true

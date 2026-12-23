@@ -1,0 +1,368 @@
+extends RefCounted
+## Street furniture out of numbers: every maker takes a style over its defaults and returns one mesh in metres.
+## The origin is on the ground, +Z faces the street or the user. COLOR.a is what ware.gdshader reads as roughness.
+
+const Shapes := preload("../props/shapes.gd")
+const GLASS := 0.0
+const STEEL := 0.25
+
+
+static func tone(name: String, rough := 0.55) -> Color:
+	var c := Color(name)
+	c.a = rough
+	return c
+
+
+static func _done(s: Shapes) -> ArrayMesh:
+	var mesh := ArrayMesh.new()
+	s.add_to(mesh)
+	return mesh
+
+
+static func _pole(s: Shapes, at: Vector3, high: float, foot: float, top: float, colour: Color, sides := 10) -> void:
+	s.tube(PackedVector3Array([at, at + Vector3(0, high * 0.5, 0), at + Vector3(0, high, 0)]), PackedFloat32Array([foot, (foot + top) * 0.5, top]), sides, colour)
+
+
+static func _box(s: Shapes, middle: Vector3, size: Vector3, colour: Color, turn := Basis.IDENTITY, bevel := 0.006) -> void:
+	s.bar(Transform3D(turn, middle), size, colour, bevel)
+
+
+## A lamp post with one or two arms over the road (+Z). `head` is the LED plate, and `lamp_at` below says where its light starts.
+const LAMP := {"height": 8.0, "foot": 0.085, "top": 0.045, "arms": 1, "arm": 1.4, "rise": 0.35, "tone": "8f9496", "rough": 0.45, "head": Vector3(0.26, 0.09, 0.62), "base": 0.36, "globe": 0.0}
+
+static func lamp(style := {}) -> ArrayMesh:
+	var p := LAMP.merged(style, true)
+	var s := Shapes.new()
+	var c := tone(p.tone, p.rough)
+	_box(s, Vector3(0, 0.02, 0), Vector3(p.base, 0.04, p.base), c)
+	_pole(s, Vector3.ZERO, 0.55, p.foot * 1.35, p.foot * 1.3, c, 8)
+	_pole(s, Vector3.ZERO, p.height, p.foot, p.top, c, 8)
+	if p.globe > 0.0:
+		s.turned(Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, p.height, 0)), PackedVector2Array([Vector2(0.03, 0), Vector2(p.globe * 0.8, p.globe * 0.35), Vector2(p.globe, p.globe), Vector2(p.globe * 0.7, p.globe * 1.7), Vector2(0.0, p.globe * 2)]), 10, tone("ffffff", GLASS))
+		return _done(s)
+	for k in int(p.arms):
+		var way := 1.0 if k == 0 else -1.0
+		var foot := Vector3(0, p.height - 0.25, 0)
+		var tip := Vector3(0, p.height + p.rise, way * p.arm)
+		s.tube(PackedVector3Array([foot, foot.lerp(tip, 0.4) + Vector3(0, p.rise * 0.35, 0), tip]), PackedFloat32Array([p.top * 0.9, p.top * 0.7, p.top * 0.6]), 6, c)
+		var tilt := Basis(Vector3.RIGHT, -way * 0.12)
+		_box(s, tip + Vector3(0, 0, way * p.head.z * 0.4), p.head, tone("4a4d50", 0.5), tilt, 0.02)
+		_box(s, tip + Vector3(0, -p.head.y * 0.52, way * p.head.z * 0.45), Vector3(p.head.x * 0.78, 0.012, p.head.z * 0.6), tone("ffffff", GLASS), tilt, 0.002)
+	return _done(s)
+
+
+static func lamp_at(style := {}, arm := 0) -> Vector3:
+	var p := LAMP.merged(style, true)
+	if p.globe > 0.0: return Vector3(0, p.height + p.globe, 0)
+	return Vector3(0, p.height + p.rise - 0.1, (1.0 if arm == 0 else -1.0) * (p.arm + p.head.z * 0.4))
+
+
+## A traffic light: three lamps on the post and three over the lanes on an arm toward -X (over the road from the kerb on the right).
+const SIGNAL := {"height": 6.2, "arm": 5.5, "tone": "b9bcbd", "low": 2.6}
+
+static func signal_post(style := {}) -> ArrayMesh:
+	var p := SIGNAL.merged(style, true)
+	var s := Shapes.new()
+	var c := tone(p.tone, 0.4)
+	_pole(s, Vector3.ZERO, p.height, 0.11, 0.075, c)
+	s.tube(PackedVector3Array([Vector3(0, p.height - 0.2, 0), Vector3(-p.arm * 0.5, p.height + 0.1, 0), Vector3(-p.arm, p.height + 0.15, 0)]), PackedFloat32Array([0.07, 0.055, 0.04]), 8, c)
+	for at in signal_lamps(p): _signal_box(s, at)
+	return _done(s)
+
+
+static func signal_lamps(style := {}) -> Array[Vector3]:
+	var p := SIGNAL.merged(style, true)
+	return [Vector3(0, p.low + 0.45, 0.17), Vector3(-p.arm + 0.2, p.height - 0.35, 0.12)]
+
+
+static func _signal_box(s: Shapes, at: Vector3) -> void:
+	_box(s, at, Vector3(0.36, 1.02, 0.18), tone("16181a", 0.6), Basis.IDENTITY, 0.02)
+	for k in 3:
+		var hood := at + Vector3(0, 0.32 - 0.32 * k, 0.09)
+		s.tube(PackedVector3Array([hood, hood + Vector3(0, 0, 0.16)]), PackedFloat32Array([0.145, 0.15]), 10, tone("16181a", 0.7))
+
+
+## A post for plates at the kerb.
+static func post(high := 2.75, radius := 0.038, banded := false) -> ArrayMesh:
+	var s := Shapes.new()
+	if banded:
+		var n := roundi(high / 0.25)
+		for k in n: _pole(s, Vector3(0, high * k / n, 0), high / n, radius, radius, tone("c41f26" if k % 2 else "ecebe6", 0.5), 8)
+	else: _pole(s, Vector3.ZERO, high, radius, radius, tone("a9adaf", 0.4), 8)
+	return _done(s)
+
+
+## A waiting shelter: roof on two posts, a bench, a side board. Its glass is `shelter_glass`.
+const SHELTER := {"long": 3.6, "deep": 1.5, "high": 2.55, "tone": "e8ebea", "trim": "14785a", "seat": "b9bdbc"}
+
+static func shelter(style := {}) -> ArrayMesh:
+	var p := SHELTER.merged(style, true)
+	var s := Shapes.new()
+	var c := tone("5c6164", 0.45)
+	for x in [-1.0, 1.0]:
+		_box(s, Vector3(x * (p.long * 0.5 - 0.25), p.high * 0.5, -p.deep * 0.5 + 0.12), Vector3(0.1, p.high, 0.1), c)
+		_box(s, Vector3(x * (p.long * 0.5 - 0.25), p.high - 0.08, 0.0), Vector3(0.07, 0.1, p.deep * 0.9), c)
+	_box(s, Vector3(0, p.high + 0.03, 0.02), Vector3(p.long, 0.09, p.deep), tone(p.tone, 0.5), Basis(Vector3.RIGHT, 0.05), 0.02)
+	_box(s, Vector3(0, p.high + 0.02, p.deep * 0.5 + 0.02), Vector3(p.long, 0.2, 0.03), tone(p.trim, 0.45))
+	_box(s, Vector3(0, 0.45, -p.deep * 0.5 + 0.38), Vector3(p.long * 0.62, 0.05, 0.36), tone(p.seat, 0.5), Basis.IDENTITY, 0.012)
+	for x in [-1.0, 1.0]: _box(s, Vector3(x * p.long * 0.24, 0.22, -p.deep * 0.5 + 0.38), Vector3(0.06, 0.44, 0.3), c)
+	_box(s, Vector3(p.long * 0.5 - 0.07, 1.25, 0.05), Vector3(0.09, 1.9, 1.1), tone("3a3f42", 0.5), Basis.IDENTITY, 0.02)
+	_box(s, Vector3(0, p.high - 0.02, 0), Vector3(p.long * 0.6, 0.02, 0.08), tone("ffffff", GLASS))
+	return _done(s)
+
+
+static func bin(style := {}) -> ArrayMesh:
+	var p := {"tones": ["2f7d3b", "d08a1e"], "high": 0.98}.merged(style, true)
+	var s := Shapes.new()
+	for k in p.tones.size():
+		var x: float = (k - (p.tones.size() - 1) * 0.5) * 0.46
+		_box(s, Vector3(x, p.high * 0.46, 0), Vector3(0.4, p.high * 0.7, 0.36), tone(p.tones[k], 0.55), Basis.IDENTITY, 0.03)
+		_box(s, Vector3(x, p.high * 0.86, 0), Vector3(0.43, 0.09, 0.39), tone("3d4144", 0.5), Basis.IDENTITY, 0.03)
+		_box(s, Vector3(x, p.high * 0.72, 0.182), Vector3(0.28, 0.1, 0.01), tone("141516", 0.8))
+	for x in [-1.0, 1.0]: _box(s, Vector3(x * 0.46, p.high * 0.5, -0.05), Vector3(0.05, p.high, 0.05), tone("585d60", 0.45))
+	return _done(s)
+
+
+## A car charger: a tall cabinet with a screen and two leads. The screen's plate is laid on by the place.
+static func charger(style := {}) -> ArrayMesh:
+	var p := {"high": 1.95, "wide": 0.62, "deep": 0.5, "tone": "eef0f0", "trim": "1aa784"}.merged(style, true)
+	var s := Shapes.new()
+	_box(s, Vector3(0, 0.06, 0), Vector3(p.wide + 0.2, 0.12, p.deep + 0.2), tone("8d8c88", 0.85))
+	_box(s, Vector3(0, 0.12 + p.high * 0.5, 0), Vector3(p.wide, p.high, p.deep), tone(p.tone, 0.4), Basis.IDENTITY, 0.04)
+	_box(s, Vector3(0, p.high * 0.94, p.deep * 0.5), Vector3(p.wide * 0.92, 0.1, 0.02), tone(p.trim, 0.4))
+	for x in [-1.0, 1.0]:
+		var a := Vector3(x * (p.wide * 0.5 + 0.02), 1.25, 0.1)
+		s.tube(PackedVector3Array([a, a + Vector3(x * 0.1, -0.35, 0.05), a + Vector3(x * 0.1, -0.85, 0.05), a + Vector3(x * 0.03, -0.95, 0.12), a + Vector3(x * 0.02, -0.3, 0.16)]), PackedFloat32Array([0.018]), 6, tone("17191a", 0.7))
+		_box(s, a + Vector3(x * 0.03, -0.15, 0.17), Vector3(0.07, 0.22, 0.08), tone("26292b", 0.6))
+	return _done(s)
+
+
+## A round iron cover that lies in the road, and a grate at the kerb.
+static func manhole(style := {}) -> ArrayMesh:
+	var p := {"radius": 0.36, "tone": "4f4a45"}.merged(style, true)
+	var s := Shapes.new()
+	var flat := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO)
+	s.turned(flat, PackedVector2Array([Vector2(p.radius + 0.09, 0.0), Vector2(p.radius + 0.08, 0.007), Vector2(p.radius, 0.008)]), 20, tone("8b8880", 0.9))
+	s.turned(flat, PackedVector2Array([Vector2(p.radius, 0.004), Vector2(p.radius - 0.03, 0.009), Vector2(0.0, 0.009)]), 20, tone(p.tone, 0.42))
+	for k in 7:
+		var x: float = (k - 3) * p.radius * 0.26
+		_box(s, Vector3(x, 0.01, 0), Vector3(0.03, 0.006, 2.0 * sqrt(maxf(pow(p.radius * 0.84, 2) - x * x, 0.0))), tone(p.tone, 0.36), Basis.IDENTITY, 0.001)
+	return _done(s)
+
+
+static func drain(style := {}) -> ArrayMesh:
+	var p := {"long": 0.8, "wide": 0.36, "tone": "55504a"}.merged(style, true)
+	var s := Shapes.new()
+	_box(s, Vector3(0, 0.003, 0), Vector3(p.long, 0.006, p.wide), tone("121212", 0.95), Basis.IDENTITY, 0.001)
+	for z in [-1.0, 1.0]: _box(s, Vector3(0, 0.006, z * p.wide * 0.5), Vector3(p.long, 0.012, 0.04), tone(p.tone, 0.45), Basis.IDENTITY, 0.001)
+	for k in 11: _box(s, Vector3((k - 5) * p.long / 10.0, 0.006, 0), Vector3(0.028, 0.011, p.wide), tone(p.tone, 0.45), Basis.IDENTITY, 0.001)
+	return _done(s)
+
+
+static func bollard(style := {}) -> ArrayMesh:
+	var p := {"high": 0.7, "radius": 0.075, "tone": "9a9c9b"}.merged(style, true)
+	var s := Shapes.new()
+	_pole(s, Vector3.ZERO, p.high, p.radius, p.radius, tone(p.tone, 0.55), 12)
+	s.turned(Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, p.high, 0)), PackedVector2Array([Vector2(p.radius, 0), Vector2(p.radius * 0.7, 0.04), Vector2(0, 0.055)]), 12, tone(p.tone, 0.55))
+	return _done(s)
+
+
+static func planter(style := {}) -> ArrayMesh:
+	var p := {"size": Vector3(1.4, 0.55, 0.7), "tone": "c9c5bc"}.merged(style, true)
+	var s := Shapes.new()
+	for z in [-1.0, 1.0]: _box(s, Vector3(0, p.size.y * 0.5, z * (p.size.z * 0.5 - 0.03)), Vector3(p.size.x, p.size.y, 0.06), tone(p.tone, 0.85))
+	for x in [-1.0, 1.0]: _box(s, Vector3(x * (p.size.x * 0.5 - 0.03), p.size.y * 0.5, 0), Vector3(0.06, p.size.y, p.size.z - 0.12), tone(p.tone, 0.85))
+	_box(s, Vector3(0, p.size.y - 0.08, 0), Vector3(p.size.x - 0.1, 0.02, p.size.z - 0.1), tone("40321f", 0.95))
+	return _done(s)
+
+
+## A guard's booth with windows on all sides.
+static func booth(style := {}) -> ArrayMesh:
+	var p := {"size": Vector3(1.6, 2.5, 1.6), "tone": "e9e7e0", "roof": "6d3b2c"}.merged(style, true)
+	var s := Shapes.new()
+	var h: Vector3 = p.size
+	_box(s, Vector3(0, 0.55, 0), Vector3(h.x, 1.1, h.z), tone(p.tone, 0.6))
+	_box(s, Vector3(0, 1.55, 0), Vector3(h.x - 0.12, 0.95, h.z - 0.12), tone("1c2a30", 0.31))
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]: _box(s, Vector3(x * (h.x * 0.5 - 0.05), 1.6, z * (h.z * 0.5 - 0.05)), Vector3(0.1, 1.05, 0.1), tone(p.tone, 0.6))
+	_box(s, Vector3(0, 2.2, 0), Vector3(h.x, 0.26, h.z), tone(p.tone, 0.6))
+	_box(s, Vector3(0, h.y, 0), Vector3(h.x + 0.5, 0.12, h.z + 0.5), tone(p.roof, 0.6))
+	return _done(s)
+
+
+## A lift gate whose arm reaches toward -X, closed or up.
+static func lift_gate(style := {}) -> ArrayMesh:
+	var p := {"arm": 3.4, "up": 0.0}.merged(style, true)
+	var s := Shapes.new()
+	_box(s, Vector3(0, 0.5, 0), Vector3(0.32, 1.0, 0.3), tone("d97a18", 0.5), Basis.IDENTITY, 0.02)
+	var turn := Basis(Vector3.BACK, -p.up)
+	var n := 8
+	for k in n: _box(s, Vector3(0, 0.88, 0.19) + turn * Vector3(-p.arm * (k + 0.5) / n, 0, 0), Vector3(p.arm / n, 0.1, 0.045), tone("c5222a" if k % 2 else "efeee9", 0.5), turn, 0.002)
+	return _done(s)
+
+
+## A lounger, its head at -Z.
+static func lounger(style := {}) -> ArrayMesh:
+	var p := {"tone": "f2f0ea", "frame": "8a6a48"}.merged(style, true)
+	var s := Shapes.new()
+	for x in [-1.0, 1.0]:
+		_box(s, Vector3(x * 0.3, 0.26, 0.15), Vector3(0.05, 0.07, 1.85), tone(p.frame, 0.7))
+		for z in [-0.6, 0.9]: _box(s, Vector3(x * 0.3, 0.12, z), Vector3(0.05, 0.24, 0.05), tone(p.frame, 0.7))
+	_box(s, Vector3(0, 0.33, 0.42), Vector3(0.62, 0.08, 1.3), tone(p.tone, 0.9), Basis.IDENTITY, 0.03)
+	_box(s, Vector3(0, 0.53, -0.48), Vector3(0.62, 0.08, 0.72), tone(p.tone, 0.9), Basis(Vector3.RIGHT, 0.65), 0.03)
+	return _done(s)
+
+
+## A parasol of cloth, or of palm leaf with a steeper and ragged cone.
+static func parasol(style := {}) -> ArrayMesh:
+	var p := {"radius": 1.35, "high": 2.35, "drop": 0.5, "tone": "f4f1e8", "thatch": false}.merged(style, true)
+	var s := Shapes.new()
+	_pole(s, Vector3.ZERO, p.high, 0.025 if not p.thatch else 0.06, 0.022 if not p.thatch else 0.05, tone("e4e2dc" if not p.thatch else "7a5c3d", 0.6), 8)
+	var c := tone(p.tone, 0.95)
+	var rows := []
+	var n := 8 if not p.thatch else 20
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4
+	for r in [[0.0, 0.0], [0.5, 0.42], [1.0, 1.0], [0.985, 1.22 if not p.thatch else 1.18]]:
+		var ring := PackedVector3Array()
+		for k in n + 1:
+			var a := TAU * k / n
+			var out: float = p.radius * r[0] * (1.0 if not p.thatch else 1.0 + 0.05 * sin(k * 7.0) * r[0])
+			ring.append(Vector3(cos(a) * out, p.high + 0.08 - p.drop * r[1], sin(a) * out))
+		rows.append(ring)
+	s.skin(rows, c, true, [], -1.0)
+	var under := []
+	for row: PackedVector3Array in rows:
+		var ring := PackedVector3Array()
+		for v in row: ring.append(v - Vector3(0, 0.012, 0))
+		under.append(ring)
+	s.skin(under, c.darkened(0.25), true, [], 1.0)
+	return _done(s)
+
+
+## One bay of a railing along X.
+static func railing(style := {}) -> ArrayMesh:
+	var p := {"long": 2.0, "high": 1.05, "tone": "c8cbcb", "bars": 0.12, "rails": 0}.merged(style, true)
+	var s := Shapes.new()
+	var c := tone(p.tone, 0.4)
+	_box(s, Vector3(-p.long * 0.5, p.high * 0.5, 0), Vector3(0.06, p.high, 0.06), c)
+	_box(s, Vector3(0, p.high, 0), Vector3(p.long, 0.05, 0.06), c)
+	_box(s, Vector3(0, 0.14, 0), Vector3(p.long, 0.035, 0.03), c, Basis.IDENTITY, 0.002)
+	if p.rails: for k in int(p.rails): _box(s, Vector3(0, lerpf(0.14, p.high, (k + 1.0) / (p.rails + 1)), 0), Vector3(p.long, 0.025, 0.025), c, Basis.IDENTITY, 0.002)
+	else: for k in range(1, int(p.long / p.bars)): _box(s, Vector3(-p.long * 0.5 + k * p.bars, p.high * 0.57, 0), Vector3(0.016, p.high * 0.86, 0.016), c, Basis.IDENTITY, 0.001)
+	return _done(s)
+
+
+## Posts and rails of a court fence, one bay along X. The mesh between them is `pane`.
+static func fence(style := {}) -> ArrayMesh:
+	var p := {"long": 3.0, "high": 4.0, "tone": "1f5c3c"}.merged(style, true)
+	var s := Shapes.new()
+	var c := tone(p.tone, 0.5)
+	_pole(s, Vector3(-p.long * 0.5, 0, 0), p.high, 0.035, 0.035, c, 6)
+	for y in [0.08, p.high * 0.5, p.high - 0.03]: _box(s, Vector3(0, y, 0), Vector3(p.long, 0.035, 0.035), c, Basis.IDENTITY, 0.002)
+	return _done(s)
+
+
+## An upright pane whose layout runs in metres, for mesh_fence.gdshader or a plate.
+static func pane(wide: float, high: float, low := 0.0, unit := false) -> ArrayMesh:
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	var w := wide * 0.5
+	data[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-w, low + high, 0), Vector3(w, low + high, 0), Vector3(w, low, 0), Vector3(-w, low, 0)])
+	data[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	data[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]) if unit else PackedVector2Array([Vector2(0, high), Vector2(wide, high), Vector2(wide, 0), Vector2(0, 0)])
+	data[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	return mesh
+
+
+## A basketball stand, its board facing +Z. The ring hangs at 3.05 m.
+static func hoop() -> ArrayMesh:
+	var s := Shapes.new()
+	var c := tone("2b4d86", 0.45)
+	_box(s, Vector3(0, 0.15, -1.6), Vector3(0.9, 0.3, 1.2), tone("2d3134", 0.6))
+	s.tube(PackedVector3Array([Vector3(0, 0.2, -1.5), Vector3(0, 2.5, -1.35), Vector3(0, 3.2, -0.5), Vector3(0, 3.35, -0.05)]), PackedFloat32Array([0.09, 0.08, 0.06, 0.05]), 8, c)
+	_box(s, Vector3(0, 3.43, 0), Vector3(1.8, 1.05, 0.04), tone("f0f1ef", 0.35))
+	_box(s, Vector3(0, 3.28, 0.022), Vector3(0.6, 0.46, 0.006), tone("c5222a", 0.5))
+	_box(s, Vector3(0, 3.28, 0.026), Vector3(0.52, 0.38, 0.006), tone("f0f1ef", 0.4))
+	var ring := PackedVector3Array()
+	for k in 17: ring.append(Vector3(cos(TAU * k / 16) * 0.23, 3.05, 0.38 + sin(TAU * k / 16) * 0.23))
+	s.tube(ring, PackedFloat32Array([0.01]), 5, tone("d9541e", 0.5))
+	return _done(s)
+
+
+## A football goal, its mouth facing +Z.
+static func goal(wide := 3.0, high := 2.0) -> ArrayMesh:
+	var s := Shapes.new()
+	var c := tone("f1f1ee", 0.45)
+	for x in [-1.0, 1.0]:
+		_box(s, Vector3(x * wide * 0.5, high * 0.5, 0), Vector3(0.08, high, 0.08), c)
+		s.tube(PackedVector3Array([Vector3(x * wide * 0.5, high, 0), Vector3(x * wide * 0.5, 0.05, -1.0)]), PackedFloat32Array([0.025]), 5, c)
+	_box(s, Vector3(0, high, 0), Vector3(wide + 0.08, 0.08, 0.08), c)
+	_box(s, Vector3(0, 0.04, -1.0), Vector3(wide, 0.05, 0.05), c)
+	return _done(s)
+
+
+## Two posts of a net across a court.
+static func net_posts(wide: float, high: float) -> ArrayMesh:
+	var s := Shapes.new()
+	for x in [-1.0, 1.0]: _pole(s, Vector3(x * wide * 0.5, 0, 0), high, 0.04, 0.04, tone("23303a", 0.5), 8)
+	_box(s, Vector3(0, high - 0.03, 0), Vector3(wide, 0.06, 0.02), tone("f1f1ee", 0.8), Basis.IDENTITY, 0.002)
+	return _done(s)
+
+
+## A climbing tower with a slide and a roof, and a pair of swings: what stands on a playground.
+static func play_tower() -> ArrayMesh:
+	var s := Shapes.new()
+	for x in [-0.6, 0.6]:
+		for z in [-0.6, 0.6]: _pole(s, Vector3(x, 0, z), 2.9, 0.05, 0.05, tone("2f6fb3", 0.45), 8)
+	_box(s, Vector3(0, 1.3, 0), Vector3(1.25, 0.08, 1.25), tone("d99a1c", 0.6))
+	for x in [-1.0, 1.0]: _box(s, Vector3(x * 0.32, 2.98, 0), Vector3(0.85, 0.05, 1.5), tone("c23a2c", 0.5), Basis(Vector3.BACK, -x * 0.6))
+	for z in [-0.6]: _box(s, Vector3(0, 1.72, z), Vector3(1.2, 0.7, 0.04), tone("3a9a4c", 0.5))
+	var path := []
+	for k in 9:
+		var t := k / 8.0
+		var y := lerpf(1.36, 0.28, smoothstep(0.0, 0.95, t))
+		var row := PackedVector3Array()
+		for q in [Vector2(-0.26, 0.22), Vector2(-0.2, 0.02), Vector2(0, 0), Vector2(0.2, 0.02), Vector2(0.26, 0.22)]: row.append(Vector3(q.x, y + q.y, 0.62 + t * 2.3))
+		path.append(row)
+	s.skin(path, tone("e2b01f", 0.35))
+	s.skin(path, tone("e2b01f", 0.35), false, [], -1.0)
+	for k in 5: _box(s, Vector3(-0.95 + 0.07 * k, 0.24 + 0.26 * k, 0), Vector3(0.05, 0.05, 0.9), tone("d99a1c", 0.5))
+	return _done(s)
+
+
+static func swings() -> ArrayMesh:
+	var s := Shapes.new()
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]: s.tube(PackedVector3Array([Vector3(x * 1.7, 0, z * 0.8), Vector3(x * 1.55, 2.3, 0)]), PackedFloat32Array([0.04]), 8, tone("c23a2c", 0.45))
+	_box(s, Vector3(0, 2.32, 0), Vector3(3.2, 0.08, 0.08), tone("2f6fb3", 0.45))
+	for x in [-0.7, 0.7]:
+		for k in [-0.2, 0.2]: s.tube(PackedVector3Array([Vector3(x + k, 2.3, 0), Vector3(x + k, 0.5, 0)]), PackedFloat32Array([0.008]), 4, tone("707577", 0.4))
+		_box(s, Vector3(x, 0.48, 0), Vector3(0.46, 0.035, 0.18), tone("1d1f21", 0.8))
+	return _done(s)
+
+
+## A concrete pole that carries cables, square and narrower at the top, with its cross arm.
+static func cable_pole(style := {}) -> ArrayMesh:
+	var p := {"high": 8.5, "foot": 0.3, "top": 0.19, "tone": "a5a199"}.merged(style, true)
+	var s := Shapes.new()
+	s.tube(PackedVector3Array([Vector3.ZERO, Vector3(0, p.high, 0)]), PackedFloat32Array([p.foot * 0.7, p.top * 0.7]), 4, tone(p.tone, 0.9))
+	for y in [p.high - 0.3, p.high - 1.4]: _box(s, Vector3(0, y, 0), Vector3(1.3, 0.07, 0.07), tone("6b6e6f", 0.6))
+	for x in [-0.55, 0.0, 0.55]: _pole(s, Vector3(x, p.high - 0.27, 0), 0.16, 0.035, 0.03, tone("8f4a32", 0.35), 6)
+	_box(s, Vector3(0.22, 3.4, 0), Vector3(0.35, 0.55, 0.22), tone("7f8486", 0.5))
+	return _done(s)
+
+
+## Cables from pole to pole that sag, as one mesh of thin strips. `spans` are pairs of points.
+static func cables(spans: Array, sag := 0.02, thick := 0.022) -> ArrayMesh:
+	var s := Shapes.new()
+	for span in spans:
+		var line := PackedVector3Array()
+		var far: float = span[0].distance_to(span[1])
+		for k in 7:
+			var t := k / 6.0
+			line.append(span[0].lerp(span[1], t) - Vector3(0, 4.0 * t * (1.0 - t) * sag * far, 0))
+		s.tube(line, PackedFloat32Array([thick]), 3, tone("1a1b1c", 0.7))
+	return _done(s)

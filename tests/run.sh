@@ -128,6 +128,11 @@ if python3 -c 'import numpy, PIL' 2>/dev/null; then
 else
   echo 'SKIP character maps: numpy and Pillow are not installed'
 fi
+if python3 -c 'import numpy, PIL, meshoptimizer' 2>/dev/null; then
+  python3 tests/crowd.py "$work" | grep '^PASS crowd'
+else
+  echo 'SKIP crowd: numpy, Pillow or meshoptimizer is not installed'
+fi
 python3 tests/starter.py
 python3 tests/polyhaven.py
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/assets.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
@@ -177,6 +182,9 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   if grep -q 'ERROR:' "$log"; then exit 1; fi
   "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA DRIVER OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+  "${GODOT:-godot}" --headless --path . --script tests/anka_street_life.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA STREET LIFE OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
 else
   echo 'SKIP streets: numpy, shapely, mapbox_earcut or Pillow is not installed, or npm ci --prefix tools/streets was not run'

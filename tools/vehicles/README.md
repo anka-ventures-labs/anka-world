@@ -20,8 +20,11 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Drawings | `photos.flatten` | A photograph and its camera | A flat side, front or wheel view to trace at a known scale |
 | Seams and edges | `photos.line` | One line traced in two or more photographs | The line in space |
 | Body | `sheet.Sheet` | Points and lines | A smooth surface with few knots |
+| Shapes without marks | `skim.fit` | A sheet and outlines against the background | The sheet pushed out or in until it just touches them |
+| Pressed creases | `crease.Creased` | A sheet, lines on it, how far they stand out | The same sheet with folds, for the steps below |
 | Creases | `blend.Blend` | Two sheets that meet badly | One curve across their seam |
 | Panels | `panels.faces`, `panels.panel` | A sheet and the lines on it | Panels with rounded edges, true gaps and walls that go in |
+| Traffic beyond 40 m | `panels.bare` | The same faces | Panels without rims in few triangles |
 | Mirrors, lamps, handles | `carve.fit`, `carve.piece` | Outlines from all round | A closed body, cut into parts |
 | Trim | `shapes` | Measured rails and outlines | Skins, tubes, slabs, thread |
 | Seats and covers | `upholstery.Cover` | A flat pattern and its seams | Puffed panels, tucks and stitches |

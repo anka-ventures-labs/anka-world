@@ -1,0 +1,89 @@
+"""Pressed creases on a smooth sheet.
+
+A maker folds a line into a door that is otherwise smooth over a metre. Knots close enough to
+draw it would make the whole sheet wavy, so the fold is added on top: highest on its line, gone
+at `wide` on each side, where it meets the sheet without an edge.
+
+    side = Creased(sheet, [dict(line=flat_points, high=0.006, wide=(0.10, 0.25))])
+    panels.cut(side, Flat(side), ...)            # wherever a Sheet was used
+
+line: places in panels.Flat metres, from one end of the crease to the other. high: metres the
+line stands out (negative: sunk), one number or one per point; let it end at 0 for a crease that
+dies away. wide: metres to its left and right, seen along the line, each one number or one per
+point. sharp: radius of the fold.
+"""
+
+import numpy as np
+from scipy.spatial import cKDTree
+
+from .panels import Flat
+
+
+class Creased:
+    def __init__(self, sheet, folds):
+        self.base, self.flat0, self.folds = sheet, Flat(sheet), []
+        for q in folds:
+            p = np.asarray(q["line"], float)
+            s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+            t = np.linspace(0, s[-1], max(60, int(s[-1] / 0.004)))
+            at = np.stack([np.interp(t, s, p[:, k]) for k in (0, 1)], 1)
+            way = np.gradient(at, axis=0)
+            way /= np.linalg.norm(way, axis=1)[:, None]
+            each = lambda a: np.interp(t, s, np.broadcast_to(np.asarray(a, float), len(p)))
+            self.folds.append((at, way, each(q["high"]), each(q["wide"][0]), each(q["wide"][1]), q.get("sharp", 0.003), cKDTree(at)))
+        self.grid()
+
+    def __getattr__(self, name):
+        if name == "base":
+            raise AttributeError(name)
+        return getattr(self.base, name)
+
+    def rise(self, p):
+        """How far each flat place stands out of the sheet."""
+        out = np.zeros(len(p))
+        for at, way, high, left, right, sharp, tree in self.folds:
+            _, i = tree.query(p)
+            w = p - at[i]
+            along = (w * way[i]).sum(1)
+            d = way[i][:, 0] * w[:, 1] - way[i][:, 1] * w[:, 0]
+            wide = np.where(d > 0, left[i], right[i])
+            # Beyond an end only its own height, fading with the distance from it.
+            far = np.hypot(d, np.where((i == 0) | (i == len(at) - 1), along, 0))
+            r = np.sqrt(far**2 + sharp**2) - sharp
+            out += high[i] * np.clip(1 - r / wide, 0, 1) ** 2
+        return out
+
+    def eval(self, u, v):
+        return self.base.eval(u, v) + self.base.frame(u, v)[2] * self.rise(self.flat0.to(u, v))[:, None]
+
+    def frame(self, u, v):
+        b = self.base
+        e = []
+        for k, (x, t) in enumerate(((u, b.tu), (v, b.tv))):
+            h = 0.0012 / (np.linalg.norm(b.frame(u, v)[k], axis=1) + 1e-9)
+            lo, hi = np.maximum(x - h, t[0]), np.minimum(x + h, t[-1])
+            a = (self.eval(hi, v) - self.eval(lo, v)) if k == 0 else (self.eval(u, hi) - self.eval(u, lo))
+            e.append(a / np.maximum(hi - lo, 1e-9)[:, None])
+        n = np.cross(*e)
+        return e[0], e[1], b.sign * n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)
+
+    def grid(self):
+        self.P = self.eval(self.base.U, self.base.V)
+        self.N = self.frame(self.base.U, self.base.V)[2]
+        self.tree = cKDTree(self.P)
+        return self.P, self.N
+
+    def foot(self, X, it=6):
+        """(u, v, distance) of the nearest place, as Sheet.foot gives it."""
+        X = np.asarray(X, float)
+        _, i = self.tree.query(X)
+        b, u, v = self.base, self.base.U[i].copy(), self.base.V[i].copy()
+        for _ in range(it):
+            r = X - self.eval(u, v)
+            a, c, _n = self.frame(u, v)
+            E, F, G = (a * a).sum(1), (a * c).sum(1), (c * c).sum(1)
+            p, q = (r * a).sum(1), (r * c).sum(1)
+            D = E * G - F * F + 1e-12
+            u = np.clip(u + np.clip((G * p - F * q) / D, -0.02, 0.02), b.tu[0], b.tu[-1])
+            v = np.clip(v + np.clip((E * q - F * p) / D, -0.05, 0.05), b.tv[0], b.tv[-1])
+        return u, v, np.linalg.norm(X - self.eval(u, v), axis=1)

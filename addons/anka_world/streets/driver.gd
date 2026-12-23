@@ -19,12 +19,13 @@ signal bumped(closing: float, normal: Vector3)
 const Contact := preload("../vehicles/contact.gd")
 const Drive := preload("../vehicles/drive.gd")
 const Traffic := preload("traffic.gd")
-# Seconds without getting anywhere, with the pedal down and by itself.
+# Seconds without getting anywhere, with the pedal down.
 const HELD := 2.6
-const QUEUED := 45.0
 
 var ground
 var traffic: Traffic
+## The same while it drives itself. Longer than the longest queue of the place, or it will be lifted out of an honest one.
+var queued := 45.0
 var drive: Drive
 var kind := {}
 ## On flat ground. For the drawing, stand().
@@ -74,6 +75,20 @@ func driving_itself() -> bool:
 ## Self-driving to the lane nearest to a point. False if no lane leads there.
 func go(to: Vector3) -> bool:
 	release()
+	var end := _end(to)
+	if end.is_empty(): return false
+	goal = to
+	me = traffic.add_loose(kind, pose, maxf(drive.speed, 0.0), end.lane, end.s)
+	# Whether any lane near it leads there is known at once.
+	if traffic._lane_for(me) < 0:
+		release()
+		return false
+	_calm()
+	return true
+
+
+# Where to stop for a point: {lane, s} on the nearest lane that it fits.
+func _end(to: Vector3) -> Dictionary:
 	var lane := -1
 	var best := INF
 	for id in traffic.net.lanes.size():
@@ -82,15 +97,10 @@ func go(to: Vector3) -> bool:
 		if away < best:
 			best = away
 			lane = id
-	if lane < 0: return false
-	goal = to
-	me = traffic.add_loose(kind, pose, maxf(drive.speed, 0.0), lane, clampf(traffic.net.project(lane, to).s, _half.y, traffic.net.length(lane) - 0.5))
-	# Whether any lane near it leads there is known at once.
-	if traffic._lane_for(me) < 0:
-		release()
-		return false
-	_calm()
-	return true
+	if lane < 0: return {}
+	# Short of the end of the lane by as much as anybody keeps there, or it would wait for ever a few metres away.
+	var last := maxf(traffic.net.length(lane) - _half.y - kind.gap - 0.4, _half.y)
+	return {"lane": lane, "s": clampf(traffic.net.project(lane, to).s, _half.y, last)}
 
 
 func release() -> void:
@@ -135,7 +145,7 @@ func _ride_along(dt: float) -> void:
 		drive.stop()
 		arrived.emit()
 		return
-	_watch(dt, true, QUEUED)
+	_watch(dt, true, queued)
 
 
 # Whoever is in the way goes out of it. False if somebody is pinned.
@@ -209,17 +219,18 @@ func _lost(v: Dictionary) -> void:
 		stuck.emit()
 
 
-## Onto the nearest free place in a lane that goes its way. Do it while nobody sees, for others may have to vanish.
-func rescue() -> void:
-	var to := goal if me else Vector3.INF
+## Onto the nearest free place in a lane that goes its way. Do it while nobody sees, for others may have to vanish. With `to` onto one that
+## leads there, and off: for when go() said that no lane near it does.
+func rescue(to := Vector3.INF) -> void:
+	if to == Vector3.INF and me: to = goal
 	release()
 	var net := traffic.net
 	var at := pose.origin
 	if ground.has_method("base"): at.y = ground.base(at.x, at.z)
 	var asks := {"kind": kind}
 	if to != Vector3.INF:
-		var end := net.nearest(to, Vector3.ZERO, INF)
-		asks.merge({"to": end.lane, "to_s": end.s})
+		var end := _end(to)
+		if end: asks.merge({"to": end.lane, "to_s": end.s})
 	var places := []
 	for id in net.lanes.size():
 		if net.is_turn(id) or not traffic.fits(id, kind): continue

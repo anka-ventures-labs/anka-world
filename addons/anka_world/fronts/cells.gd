@@ -1,0 +1,271 @@
+extends RefCounted
+## One cell of a front as geometry: a wall with an opening, what lies in it and what stands out of it.
+## Every point is `share * size + metres`, so one mesh fits every width and height and a rail keeps its thickness.
+## Local x runs to the right as seen from outside, y up, z out of the wall.
+
+# What may be said of a kind, in the order in which the shaders read it: four numbers a row.
+const TABLE := [
+	["left", "right", "sill", "head"],                      # the opening, metres in from each edge of the cell
+	["deep", "out", "rail", "rail_high"],                   # its depth, how far the balcony stands out
+	["door_left", "door_right", "door_sill", "door_head"],  # the glass in the back of the opening
+	["panes", "transom", "frame", "arch"],
+	["back", "wall", "inner", "room"],                      # what is in the back, and the slots of wall and reveal
+	["band", "band_out", "hood", "hood_out"],               # a course along the floor, a sign or lintel over the opening
+	["fin", "fin_out", "lit", "slab"],
+	["spandrel", "ac", "body", "hood_slot"],
+	["cope", "cope_out", "surround", "leaves"],              # a course along the top, a raised border and open shutters round the opening
+	["facet", "facet_wide", "facet_high", "shelves"]]       # panes folded into diamonds: the slope and size. Share of shops with shelves
+const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 0.0, "out": 0.0, "rail": 0, "rail_high": 1.15,
+	"door_left": 0.0, "door_right": 0.0, "door_sill": 0.0, "door_head": 0.0, "panes": 1, "transom": 0.0, "frame": 0.05, "arch": 0.0,
+	"back": 0, "wall": 0, "inner": 0, "room": 4.5, "band": 0.0, "band_out": 0.03, "hood": 0.0, "hood_out": 0.1,
+	"fin": 0.0, "fin_out": 0.0, "lit": 1.0, "slab": 0.16, "spandrel": 0.0, "ac": 0.0, "body": 0, "hood_slot": 2,
+	"cope": 0.0, "cope_out": 0.12, "surround": 0.0, "leaves": 0.0,
+	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5}
+const WORDS := {
+	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4},
+	"back": {"glass": 0, "louvre": 1, "shutter": 2, "blind": 3, "open": 4},
+	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5}}
+const SLOTS := {"wall": 0, "accent": 1, "trim": 2, "frame": 3, "rail": 4, "base": 5, "roof": 6, "sign": 7, "door": 8, "louvre": 9,
+	"glass": 10, "clear": 11, "deck": 12, "plant": 13, "steel": 14}
+# Things that only some cells have: the shader folds them away by dice.
+const ALWAYS := 0
+const AC := 1
+
+
+## A kind as the shaders read it, ten rows of four.
+static func numbers(kind: Dictionary) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for row in TABLE:
+		for key in row: out.append(said(kind, key))
+	return out
+
+
+static func said(kind: Dictionary, key: String) -> float:
+	var v = kind.get(key, DEFAULTS[key])
+	if not v is String: return float(v)
+	if WORDS.has(key): return WORDS[key][v]
+	return SLOTS[v]
+
+
+var _at := PackedVector3Array()
+var _normal := PackedVector3Array()
+var _anchor := PackedFloat32Array()
+var _index := PackedInt32Array()
+
+
+# Four corners in turn, each as share and metres, seen from the side to which `normal` points.
+func quad(p: Array, normal: Vector3, slot: int, option := ALWAYS) -> void:
+	var first := _at.size()
+	var probe := Vector3(30.0, 30.0, 30.0)
+	var real := p.map(func(c): return c[0] * probe + c[1])
+	var turned: bool = (real[2] - real[0]).cross(real[3] - real[1]).dot(normal) > 0.0      # by its diagonals, as two corners may fall together
+	for c in p:
+		_at.append(c[1])
+		_normal.append(normal)
+		_anchor.append_array([c[0].x, c[0].y, c[0].z, slot + option * 32.0])
+	# The engine shows the side from which corners run clockwise.
+	_index.append_array([first, first + 2, first + 1, first, first + 3, first + 2] if turned else [first, first + 1, first + 2, first, first + 2, first + 3])
+
+
+# An upright rectangle facing out, from its lower left corner to its upper right.
+func face(a0: Vector3, o0: Vector3, a1: Vector3, o1: Vector3, slot: int, option := ALWAYS) -> void:
+	quad([[a0, o0], [Vector3(a1.x, a0.y, a0.z), Vector3(o1.x, o0.y, o0.z)], [a1, o1], [Vector3(a0.x, a1.y, a1.z), Vector3(o0.x, o1.y, o1.z)]], Vector3.BACK, slot, option)
+
+
+## A box between two corners. `sides` names the faces that anybody can see: r l t b f k.
+func box(a0: Vector3, o0: Vector3, a1: Vector3, o1: Vector3, slot: int, sides := "rltbf", option := ALWAYS) -> void:
+	var c := func(x: int, y: int, z: int) -> Array:
+		return [Vector3(a1.x if x else a0.x, a1.y if y else a0.y, a1.z if z else a0.z), Vector3(o1.x if x else o0.x, o1.y if y else o0.y, o1.z if z else o0.z)]
+	if "f" in sides: quad([c.call(0, 0, 1), c.call(1, 0, 1), c.call(1, 1, 1), c.call(0, 1, 1)], Vector3.BACK, slot, option)
+	if "k" in sides: quad([c.call(0, 0, 0), c.call(1, 0, 0), c.call(1, 1, 0), c.call(0, 1, 0)], Vector3.FORWARD, slot, option)
+	if "r" in sides: quad([c.call(1, 0, 0), c.call(1, 0, 1), c.call(1, 1, 1), c.call(1, 1, 0)], Vector3.RIGHT, slot, option)
+	if "l" in sides: quad([c.call(0, 0, 0), c.call(0, 0, 1), c.call(0, 1, 1), c.call(0, 1, 0)], Vector3.LEFT, slot, option)
+	if "t" in sides: quad([c.call(0, 1, 0), c.call(1, 1, 0), c.call(1, 1, 1), c.call(0, 1, 1)], Vector3.UP, slot, option)
+	if "b" in sides: quad([c.call(0, 0, 0), c.call(1, 0, 0), c.call(1, 0, 1), c.call(0, 0, 1)], Vector3.DOWN, slot, option)
+
+
+func surface() -> Array:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _at
+	arrays[Mesh.ARRAY_NORMAL] = _normal
+	arrays[Mesh.ARRAY_CUSTOM0] = _anchor
+	arrays[Mesh.ARRAY_INDEX] = _index
+	return arrays
+
+
+## The mesh of a kind: surface 0 is solid, surface 1 its clear rails, if it has any.
+static func mesh(kind: Dictionary) -> ArrayMesh:
+	var solid := new()
+	var clear := new()
+	var v := func(key: String) -> float: return said(kind, key)
+	if v.call("body") > 0: _body(solid, kind)
+	else: _cell(solid, clear, v)
+	var made := ArrayMesh.new()
+	for part in [solid, clear]:
+		if part._at.size():
+			made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part.surface(), [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return made
+
+
+static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
+	var l: float = v.call("left"); var r: float = v.call("right"); var sill: float = v.call("sill"); var head: float = v.call("head")
+	var deep: float = v.call("deep"); var out: float = v.call("out"); var arch: float = v.call("arch")
+	var wall := int(v.call("wall")); var inner := int(v.call("inner")); var back := int(v.call("back"))
+	var o := Vector3.ZERO; var x := Vector3.RIGHT; var y := Vector3.UP; var xy := Vector3(1, 1, 0)
+	var at := func(a: float, b: float, c := 0.0) -> Vector3: return Vector3(a, b, c)
+	if back == 3:
+		s.face(o, o, xy, o, wall)
+	else:
+		if l > 0.0: s.face(o, o, y, at.call(l, 0), wall)
+		if r > 0.0: s.face(x, at.call(-r, 0), xy, o, wall)
+		if sill > 0.0: s.face(o, at.call(l, 0), x, at.call(-r, sill), wall)
+		if head > 0.0: s.face(y, at.call(l, -head), xy, at.call(-r, 0), wall)
+		if arch > 0.0:
+			# The wall over a round head, and the round itself.
+			var points := []
+			for i in 9:
+				var t := i / 8.0
+				points.append([Vector3(t, 1, 0), Vector3(l * (1.0 - t) - r * t, -head - arch * (1.0 - sqrt(maxf(0.0, 1.0 - pow(2.0 * t - 1.0, 2.0)))), 0.0)])
+			for i in 8:
+				var a: Array = points[i]; var b: Array = points[i + 1]
+				s.quad([a, b, [b[0], Vector3(b[1].x, -head, 0)], [a[0], Vector3(a[1].x, -head, 0)]], Vector3.BACK, wall)
+				var t := (i + 0.5) / 4.0 - 1.0
+				s.quad([a, b, [b[0], b[1] + Vector3(0, 0, -deep)], [a[0], a[1] + Vector3(0, 0, -deep)]], Vector3(-t, -0.7, 0).normalized(), inner)
+		if deep > 0.02:
+			s.quad([[o, at.call(l, sill)], [y, at.call(l, -head)], [y, at.call(l, -head, -deep)], [o, at.call(l, sill, -deep)]], Vector3.RIGHT, inner)
+			s.quad([[x, at.call(-r, sill)], [xy, at.call(-r, -head)], [xy, at.call(-r, -head, -deep)], [x, at.call(-r, sill, -deep)]], Vector3.LEFT, inner)
+			s.quad([[o, at.call(l, sill)], [x, at.call(-r, sill)], [x, at.call(-r, sill, -deep)], [o, at.call(l, sill, -deep)]], Vector3.UP, 12 if sill < 0.05 else 2)
+			if arch <= 0.0: s.quad([[y, at.call(l, -head)], [xy, at.call(-r, -head)], [xy, at.call(-r, -head, -deep)], [y, at.call(l, -head, -deep)]], Vector3.DOWN, inner)
+		var bl: float = l + v.call("door_left"); var br: float = r + v.call("door_right")
+		var bs: float = sill + v.call("door_sill"); var bh: float = head + v.call("door_head")
+		if bl > l: s.face(o, at.call(l, sill, -deep), y, at.call(bl, -head, -deep), inner)
+		if br > r: s.face(x, at.call(-br, sill, -deep), xy, at.call(-r, -head, -deep), inner)
+		if bs > sill: s.face(o, at.call(bl, sill, -deep), x, at.call(-br, bs, -deep), inner)
+		if bh > head: s.face(y, at.call(bl, -bh, -deep), xy, at.call(-br, -head, -deep), inner)
+		var glass := -deep - 0.04
+		if back == 0:
+			var spandrel: float = v.call("spandrel")
+			s.face(o, at.call(bl, bs, glass), xy, at.call(-br, -bh, glass), 10)
+			var f: float = v.call("frame")
+			if f > 0.0:
+				var z0 := -deep - 0.03
+				var z1 := -deep + 0.03
+				s.box(o, at.call(bl, bs, z0), y, at.call(bl + f, -bh, z1), 3, "rf")
+				s.box(x, at.call(-br - f, bs, z0), xy, at.call(-br, -bh, z1), 3, "lf")
+				s.box(o, at.call(bl + f, bs, z0), x, at.call(-br - f, bs + f, z1), 3, "tf")
+				s.box(y, at.call(bl + f, -bh - f, z0), xy, at.call(-br - f, -bh, z1), 3, "bf")
+				var panes := int(v.call("panes"))
+				for i in range(1, panes):
+					var t := float(i) / panes
+					var mid := bl * (1.0 - t) - br * t
+					s.box(at.call(t, 0), at.call(mid - f * 0.5, bs + f, z0), at.call(t, 1), at.call(mid + f * 0.5, -bh - f, z1), 3, "rlf")
+				var transom: float = v.call("transom")
+				if transom > 0.0: s.box(o, at.call(bl + f, transom, z0), x, at.call(-br - f, transom + f, z1), 3, "tbf")
+				if spandrel > 0.0: s.box(o, at.call(bl + f, bs + spandrel, z0), x, at.call(-br - f, bs + spandrel + f, z1), 3, "tbf")
+		elif back == 1: s.face(o, at.call(bl, bs, -deep), xy, at.call(-br, -bh, -deep), 9)
+		elif back == 2: s.face(o, at.call(bl, bs, -deep), xy, at.call(-br, -bh, -deep), 8)
+		if sill > 0.3 and out <= 0.0 and back == 0 and l > 0.0: s.box(o, at.call(l - 0.05, sill - 0.06), x, at.call(-r + 0.05, sill, 0.06), 2, "rltbf")
+	var slab: float = v.call("slab")
+	if out > 0.0:
+		s.box(o, at.call(l, -slab), x, at.call(-r, 0.02, out), 2, "rlbf")
+		s.quad([[o, at.call(l, 0.021)], [x, at.call(-r, 0.021)], [x, at.call(-r, 0.021, out)], [o, at.call(l, 0.021, out)]], Vector3.UP, 12)
+	var rail := int(v.call("rail"))
+	if rail:
+		var high: float = v.call("rail_high")
+		var z := out - 0.06 if out > 0.0 else -0.08
+		var from := maxf(l, 0.0)
+		var low := sill if out <= 0.0 else 0.02
+		var part: RefCounted = s if rail == 3 else clear           # bars are gaps in a sheet, which only blending draws calmly
+		var slot: int = {1: 11, 2: 4, 3: 4, 4: 4}[rail]
+		var kept := {2: 16, 4: 17}.get(rail, slot) as int          # drawn with gaps
+		if rail == 3:
+			s.box(o, at.call(from, low, z), x, at.call(-r, low + high, z + 0.1), slot, "rltfk")
+		else:
+			for turned in [Vector3.BACK]:
+				part.quad([[o, at.call(from, low + 0.06, z)], [x, at.call(-r, low + 0.06, z)], [x, at.call(-r, low + high, z)], [o, at.call(from, low + high, z)]], turned, kept)
+			s.box(o, at.call(from, low + high - 0.02, z - 0.025), x, at.call(-r, low + high + 0.03, z + 0.025), 4, "tbfk")
+			if rail == 2 or rail == 4: s.box(o, at.call(from, low + 0.05, z - 0.02), x, at.call(-r, low + 0.09, z + 0.02), 4, "tfk")
+		if out > 0.0:
+			for side in [0, 1]:
+				var a := x if side else o
+				var at_x := -r - 0.05 if side else l + 0.05
+				var normal := Vector3.RIGHT if side else Vector3.LEFT
+				if rail == 3: s.box(a, at.call(at_x - 0.05, low), a, at.call(at_x + 0.05, low + high, z), slot, "rlt")
+				else:
+					for turned in [normal]:
+						part.quad([[a, at.call(at_x, low + 0.06)], [a, at.call(at_x, low + 0.06, z)], [a, at.call(at_x, low + high, z)], [a, at.call(at_x, low + high)]], turned, kept)
+					s.box(a, at.call(at_x - 0.025, low + high - 0.02), a, at.call(at_x + 0.025, low + high + 0.03, z), 4, "rlt")
+	var band: float = v.call("band")
+	if band > 0.0: s.box(o, at.call(0, 0), x, at.call(0, band, v.call("band_out")), 2, "tbf")
+	var cope: float = v.call("cope")
+	if cope > 0.0: s.box(y, at.call(0, -cope), xy, at.call(0, 0, v.call("cope_out")), 2, "tbf")
+	var border: float = v.call("surround")
+	if border > 0.0 and back != 3:
+		var top := -head
+		s.box(o, at.call(l - border, sill), y, at.call(l, top, 0.045), 2, "rlf")
+		s.box(x, at.call(-r, sill), xy, at.call(-r + border, top, 0.045), 2, "rlf")
+		if arch <= 0.0: s.box(y, at.call(l - border, top), xy, at.call(-r + border, top + border * 1.3, 0.07), 2, "rltbf")
+		elif arch > 0.0:
+			for i in 8:
+				var bow := func(t: float, more: float) -> Array:
+					return [Vector3(t, 1, 0), Vector3(l * (1.0 - t) - r * t + (2.0 * t - 1.0) * more, -head - arch * (1.0 - sqrt(maxf(0.0, 1.0 - pow(2.0 * t - 1.0, 2.0)))) + more, 0.045)]
+				s.quad([bow.call(i / 8.0, 0.0), bow.call((i + 1) / 8.0, 0.0), bow.call((i + 1) / 8.0, border), bow.call(i / 8.0, border)], Vector3.BACK, 2)
+	var leaves: float = v.call("leaves")
+	if leaves > 0.0:
+		s.box(o, at.call(l - border - leaves, sill + 0.02), y, at.call(l - border - 0.02, -head - arch, 0.05), 8, "rltbf")
+		s.box(x, at.call(-r + border + 0.02, sill + 0.02), xy, at.call(-r + border + leaves, -head - arch, 0.05), 8, "rltbf")
+	var hood: float = v.call("hood")
+	if hood > 0.0:
+		var hang: float = v.call("hood_out")
+		s.box(y, at.call(maxf(l - 0.1, 0.0), -head - arch * 0.0), xy, at.call(-maxf(r - 0.1, 0.0), -head + hood, hang), int(v.call("hood_slot")), "rltbf")
+	var fin: float = v.call("fin")
+	if fin > 0.0: s.box(o, at.call(-fin * 0.5, 0), y, at.call(fin * 0.5, 0, v.call("fin_out")), 2, "rlf")
+	if v.call("ac") > 0.0:
+		# The outdoor half of a split unit: on the balcony's floor, or on brackets under the window.
+		var floor_ := deep > 0.7 or out > 0.7
+		var fz := -deep + 0.45 if deep > 0.7 else (0.42 if out > 0.7 else 0.36)
+		var foot := 0.08 + (0.02 if out > 0.7 else sill) if floor_ else maxf(sill - 0.85, 0.25)
+		var fx := l + 0.12
+		s.box(o, at.call(fx, foot, fz - 0.3), o, at.call(fx + 0.8, foot + 0.56, fz), 18, "rltbf", AC)
+
+
+static func _body(s: RefCounted, kind: Dictionary) -> void:
+	var o := Vector3.ZERO; var one := Vector3.ONE
+	var slot := int(said({"wall": kind.get("slot", "wall")}, "wall"))
+	match kind.body:
+		"box": s.box(o, o, one, o, slot, "rltfk")
+		"hip":
+			# The ridge lies along x, `inset` of the length in from each end. 0 is a gable.
+			var inset: float = kind.inset
+			var e := 0.16
+			var a := [Vector3(0, 0, 0), o]; var b := [Vector3(1, 0, 0), o]; var c := [Vector3(1, 0, 1), o]; var d := [Vector3(0, 0, 1), o]
+			var p := [Vector3(inset, 1, 0.5), o]; var q := [Vector3(1.0 - inset, 1, 0.5), o]
+			s.quad([d, c, q, p], Vector3(0, 1, 0.8).normalized(), 6)
+			s.quad([b, a, p, q], Vector3(0, 1, -0.8).normalized(), 6)
+			s.quad([a, d, p, p], Vector3(-1, 1, 0).normalized(), 6 if inset > 0.0 else 0)
+			s.quad([c, b, q, q], Vector3(1, 1, 0).normalized(), 6 if inset > 0.0 else 0)
+			# The eaves have a thickness and an underside.
+			s.box(o, Vector3(0, -e, 0), Vector3(1, 0, 1), o, 2, "rlbfk")
+		"shed":
+			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, 1, 0.3).normalized(), slot)
+			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, -1, -0.3).normalized(), slot)
+		"canopy":
+			# A sheet roof on four posts, as over a roof terrace.
+			for turned in [1, -1]:
+				s.quad([[Vector3(0, 1, 1), Vector3(-0.3, -0.35, 0.3)], [Vector3(1, 1, 1), Vector3(0.3, -0.35, 0.3)], [Vector3(1, 1, 0), Vector3(0.3, 0, -0.2)], [Vector3(0, 1, 0), Vector3(-0.3, 0, -0.2)]], Vector3(0, turned, 0.15 * turned).normalized(), slot)
+			for i in 4:
+				var a := Vector3(i % 2, 0, i / 2)
+				var shift := Vector3(0.1 if i % 2 == 0 else -0.1, 0, 0.1 if i < 2 else -0.1)
+				s.box(a, shift - Vector3(0.04, 0, 0.04), a + Vector3.UP, shift + Vector3(0.04, -0.2 if i < 2 else -0.36, 0.04), 14, "rlfk")
+		"tank":
+			# A steel water tank lying on its frame.
+			var n := 12
+			for i in n:
+				var a0 := TAU * i / n; var a1 := TAU * (i + 1) / n
+				var ring := func(t: float, x: float) -> Array: return [Vector3(x, 0.6 + 0.4 * sin(t), 0.5 + 0.5 * cos(t)), o]
+				var m := (a0 + a1) * 0.5
+				s.quad([ring.call(a0, 0.0), ring.call(a0, 1.0), ring.call(a1, 1.0), ring.call(a1, 0.0)], Vector3(0, sin(m), cos(m)), 14)
+				for x in [0.0, 1.0]:
+					s.quad([ring.call(a0, x), ring.call(a1, x), [Vector3(x, 0.6, 0.5), Vector3(-0.12 + 0.24 * x, 0, 0)], [Vector3(x, 0.6, 0.5), Vector3(-0.12 + 0.24 * x, 0, 0)]], Vector3(-1.0 + 2.0 * x, 0, 0), 14)
+			for x in [0.15, 0.85]: s.box(Vector3(x, 0, 0.1), Vector3(-0.03, 0, 0), Vector3(x, 0.35, 0.9), Vector3(0.03, 0, 0), 14, "rlfk")

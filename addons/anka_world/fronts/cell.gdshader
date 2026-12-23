@@ -1,0 +1,101 @@
+shader_type spatial;
+render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
+// A cell of a front as geometry. Vertices are shares of the cell's size plus metres: see cells.gd.
+#include "front.gdshaderinc"
+
+varying vec3 v_cell;          // where in the cell, metres
+varying vec3 v_size;
+varying flat ivec3 v_what;    // slot, palette, kind
+varying flat float v_seed;
+varying vec2 v_along;         // metres along the wall and up
+varying vec3 v_world;
+varying flat vec3 v_right;      // along the wall, in the world. In a fragment MODEL_MATRIX lacks the instance's turn
+
+void vertex() {
+	vec3 size = INSTANCE_CUSTOM.xyz;
+	int what = int(CUSTOM0.w + 0.5), option = what / 32;
+	int kind = int(COLOR.r + 0.5);
+	vec4 last = texelFetch(anka_front_kinds, ivec2(7, kind), 0);
+	v_seed = INSTANCE_CUSTOM.w;
+	v_what = ivec3(what - option * 32, int(COLOR.g + 0.5), kind);
+	VERTEX += CUSTOM0.xyz * size;
+	v_cell = VERTEX;
+	v_size = size;
+	vec3 along = normalize(MODEL_MATRIX[0].xyz);
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_along = vec2(dot(v_world, along), v_world.y);
+	if (last.z < 0.5) {
+		// Cells far from the eye are drawn by the shell.
+		vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
+		bool gone = distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > anka_front_near;
+		gone = gone || (option == 1 && anka_dice(vec2(v_seed * 771.0, 4.0)) > last.y);
+		if (gone) VERTEX = vec3(0.0);
+	}
+	v_right = normalize(MODEL_MATRIX[0].xyz);
+	COLOR = vec4(1.0);
+}
+
+void fragment() {
+	int slot = v_what.x, palette = v_what.y;
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	vec3 n = NORMAL;
+	float level = abs(dot(n, up));
+	vec2 m = level > 0.75 ? v_world.xz : vec2(dot(v_world, normalize(cross((INV_VIEW_MATRIX * vec4(up, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + vec3(1e-5))), v_world.y);
+	float pixel = max(length(dFdx(v_world)), length(dFdy(v_world)));
+	vec4 t0 = texelFetch(anka_front_kinds, ivec2(0, v_what.z), 0), t4 = texelFetch(anka_front_kinds, ivec2(4, v_what.z), 0), t6 = texelFetch(anka_front_kinds, ivec2(6, v_what.z), 0), t7 = texelFetch(anka_front_kinds, ivec2(7, v_what.z), 0);
+	if (slot == 18) {
+		ALBEDO = vec3(0.70, 0.70, 0.68);
+		vec2 c = v_cell.xy - vec2(t0.x + 0.12, 0.0);
+		// The fan's grille, wherever the unit hangs.
+		if (n.z > 0.5 || abs(dot(n, up)) < 0.2) {
+			float around = length(vec2(c.x - 0.32, fract((v_cell.y - (t0.z > 0.3 ? max(t0.z - 0.85, 0.25) : t0.z + 0.08)) / 0.6) * 0.6 - 0.28));
+			ALBEDO *= mix(1.0, 0.25 + 0.35 * step(0.5, fract(around * 28.0)), step(around, 0.23));
+		}
+		ROUGHNESS = 0.45;
+	} else if (slot == 10) {
+		vec3 T = normalize((VIEW_MATRIX * vec4(v_right, 0.0)).xyz);
+		vec3 d = vec3(-dot(VIEW, T), -dot(VIEW, up), dot(VIEW, n));
+		vec4 tint = texelFetch(anka_front_paint, ivec2(10, palette), 0);
+		vec4 t3 = texelFetch(anka_front_kinds, ivec2(3, v_what.z), 0);
+		vec4 t9 = texelFetch(anka_front_kinds, ivec2(9, v_what.z), 0);
+		vec2 fold = t9.x > 0.0 ? anka_facet(v_along, t9.x, t9.yz) : vec2(0.0);
+		bool dark = v_cell.y < t0.z + t7.x && t7.x > 0.0;
+		float share = anka_front_lit * t6.z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r;
+		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share);
+		// A mirror as strong as the glass and its coating are, seen straight on. What passes comes back from the room.
+		ALBEDO = vec3(tint.a);
+		METALLIC = 1.0;
+		EMISSION = dark ? anka_front_outside * tint.rgb * 0.03 : room * tint.rgb * (1.0 - tint.a);
+		// No two panes hang quite alike.
+		vec2 pane = floor(vec2((v_cell.x - t0.x) / max((v_size.x - t0.x - t0.y) / max(t3.x, 1.0), 0.3), dark ? 1.0 : 0.0)) + v_seed * 97.0;
+		NORMAL = normalize(n + T * (fold.x + (anka_dice(pane) - 0.5) * 0.02) + up * (fold.y + (anka_dice(pane + 3.0) - 0.5) * 0.02));
+		ROUGHNESS = 0.06;
+	} else {
+		AnkaPaint p = anka_paint(slot, palette, m, pixel);
+		if (slot == 9) {
+			float slat = fract(v_cell.y / 0.09);
+			float seen = 1.0 - smoothstep(0.02, 0.06, pixel);
+			p.color *= mix(0.6, 0.35 + 0.65 * slat, seen);
+			NORMAL = normalize(n + up * 0.6 * seen);
+		} else if (slot == 8) {
+			float rib = fract(v_cell.y / 0.08);
+			p.color *= mix(0.9, 0.75 + 0.25 * smoothstep(0.0, 0.3, rib), 1.0 - smoothstep(0.02, 0.06, pixel));
+		} else if (slot == 7) {
+			// Signs: one colour a shop, lettering is not attempted beyond bars that read as writing from the road.
+			float a = anka_dice(vec2(v_seed * 311.0, 2.0)), b = anka_dice(vec2(v_seed * 311.0, 5.0));
+			vec3 board = a < 0.3 ? vec3(0.55, 0.03, 0.03) : (a < 0.5 ? vec3(0.02, 0.12, 0.35) : (a < 0.65 ? vec3(0.02, 0.25, 0.10) : (a < 0.8 ? vec3(0.75, 0.42, 0.02) : vec3(0.75))));
+			p.color = board;
+			EMISSION = board * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * step(b, 0.8) * 0.9;
+			p.rough = 0.4;
+		}
+		ALBEDO = p.color * (slot == 0 || slot == 1 || slot == 2 || slot == 5 ? anka_grime(v_along, texelFetch(anka_front_paint, ivec2(15, palette), 0).g) : 1.0);
+		ROUGHNESS = p.rough;
+		METALLIC = p.metal;
+		vec3 side = normalize(cross(up, n) + vec3(1e-5));
+		NORMAL = normalize(NORMAL + (side * p.tilt.x + (level > 0.75 ? cross(n, side) : up) * p.tilt.y) * 0.7);
+		// Corners where a slab meets a wall stay darker than the open sky would have them.
+		float depth = max(-v_cell.z, 0.0);
+		AO = depth > 0.05 ? mix(1.0, 0.55, smoothstep(0.0, 1.5, depth)) : 1.0;
+		AO_LIGHT_AFFECT = 0.0;
+	}
+}

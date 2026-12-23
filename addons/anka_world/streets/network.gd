@@ -9,6 +9,10 @@ var at: Array[PackedVector3Array] = []
 var along: Array[PackedFloat32Array] = []
 ## For every turn: the other turns from the same lane, and for how many metres they are still one path.
 var forks: Array[Dictionary] = []
+# Lanes by the ground that each of their stretches covers.
+const CELL := 32.0
+var _cells := {}
+var _before: Array[PackedInt32Array] = []
 
 
 func open(folder: String) -> void:
@@ -20,6 +24,8 @@ func setup(data: Dictionary) -> void:
 	lanes = data.lanes
 	at.clear()
 	along.clear()
+	_cells.clear()
+	_before.clear()
 	for row in lanes:
 		var p := PackedVector3Array()
 		for i in range(0, row.points.size(), 3): p.append(Vector3(row.points[i], row.points[i + 1], row.points[i + 2]))
@@ -31,6 +37,16 @@ func setup(data: Dictionary) -> void:
 		if row.has("cross"): row.cross = PackedInt32Array(row.cross)
 		row.erase("points")
 		row.speed = minf(row.speed, _bend(p))
+	for id in at.size():
+		if is_turn(id): continue
+		for i in at[id].size() - 1:
+			var a := at[id][i]
+			var b := at[id][i + 1]
+			for x in range(floori(minf(a.x, b.x) / CELL), floori(maxf(a.x, b.x) / CELL) + 1):
+				for z in range(floori(minf(a.z, b.z) / CELL), floori(maxf(a.z, b.z) / CELL) + 1):
+					var cell := Vector2i(x, z)
+					if not _cells.has(cell): _cells[cell] = {}
+					_cells[cell][id] = true
 	var beside := {}
 	for row in lanes:
 		if row.has("road"): beside[row.road] = beside.get(row.road, 0) + 1
@@ -106,12 +122,42 @@ func project(id: int, p: Vector3) -> Dictionary:
 	return best
 
 
+## The lanes, without turns, of which some part may be within that many metres of a point, in order.
+func around(p: Vector3, within: float) -> Array:
+	if within > 160.0: return range(at.size()).filter(func(id): return not is_turn(id))
+	var found := {}
+	for x in range(floori((p.x - within) / CELL), floori((p.x + within) / CELL) + 1):
+		for z in range(floori((p.z - within) / CELL), floori((p.z + within) / CELL) + 1): found.merge(_cells.get(Vector2i(x, z), {}))
+	var ids := found.keys()
+	ids.sort()
+	return ids
+
+
+## All lanes from which one gets to that one, itself included. The turns are among them.
+func leading(to: int, wide := 0.0, who := "") -> Dictionary:
+	if _before.is_empty():
+		_before.resize(lanes.size())
+		for id in lanes.size(): _before[id] = PackedInt32Array()
+		for id in lanes.size():
+			for n in lanes[id].next: _before[n].append(id)
+	var found := {to: true}
+	var open_ := [to]
+	while not open_.is_empty():
+		var here: int = open_.pop_back()
+		# Whoever stands on a lane may leave it. To come onto it one must fit.
+		if not takes(here, wide, who): continue
+		for b in _before[here]:
+			if found.has(b): continue
+			found[b] = true
+			open_.append(b)
+	return found
+
+
 ## { lane, s, off }: the lane nearest to a point, `off` metres to the right of it. With a heading, only
 ## lanes that go that way.
 func nearest(p: Vector3, heading := Vector3.ZERO, within := 40.0) -> Dictionary:
 	var best := {}
-	for id in at.size():
-		if is_turn(id): continue
+	for id in around(p, within):
 		for i in at[id].size() - 1:
 			var a := at[id][i]
 			var b := at[id][i + 1]

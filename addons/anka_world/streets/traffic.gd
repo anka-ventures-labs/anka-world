@@ -45,6 +45,7 @@ var _random := RandomNumberGenerator.new()
 var _on := {}
 var _held := {}
 var _alive := {}
+var _leading := {}
 var _bodies := []
 var _count := 0
 var _thinks := false
@@ -56,6 +57,7 @@ func setup(network: Network, seed_ := 1) -> void:
 	vehicles.clear()
 	_held.clear()
 	_alive.clear()
+	_leading.clear()
 	_on.clear()
 	_bodies.clear()
 	_count = 0
@@ -69,13 +71,13 @@ static func kind(said: Dictionary) -> Dictionary:
 	return k
 
 
-## Whether that lane takes it and does not lead into a dead end for good.
+## Whether that lane takes it and does not lead into a dead end for good. A kind with `roads`, such as ["tertiary"], keeps to those.
 func fits(id: int, k: Dictionary) -> bool:
-	var sort := "%s %.2f" % [k.as, k.width]
+	var sort := "%s %.2f %s" % [k.as, k.width, k.get("roads", "")]
 	if not _alive.has(sort):
 		var good := {}
 		for i in net.lanes.size():
-			if net.takes(i, k.width, k.as): good[i] = true
+			if net.takes(i, k.width, k.as) and (not k.has("roads") or k.roads.has(net.lanes[i].get("kind", ""))): good[i] = true
 		var fewer := true
 		while fewer:
 			fewer = false
@@ -489,6 +491,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 	if k.width > k.narrow and absf(v.side) > 0.4 and v.v > 3.0: push = minf(push, -1.0)
 	v.brake = push < -0.6 or v.v < 0.1
 	v.still = v.get("still", 0.0) + dt if v.v < 0.1 else 0.0
+	v.bold = 5.0 if v.still > 5.0 else maxf(v.get("bold", 0.0) - dt, 0.0)
 	if v.v > 1.0: v.balked = 0.0
 	if v.still > WEARY and v.route.is_empty() and v.stop == INF and not v.has("to"):
 		_again(v)
@@ -614,13 +617,14 @@ func _clear_beside(v: Dictionary, side: float) -> bool:
 func _reach(v: Dictionary, o: Dictionary, far: float) -> float:
 	var here := net.point(v.lane, v.s)
 	if here.distance_to(o.at) > far + 4.0: return INF
-	var wide: float = v.kind.width * 0.5 + o.get("radius", 0.4) + 0.25
+	# Whoever stands at the kerb and does not come is passed after a while, slowly and with less room.
+	var wide: float = v.kind.width * 0.5 + o.get("radius", 0.4) + (0.15 if v.get("bold", 0.0) > 0.0 else 0.75)
 	var d := 0.0
 	while d < far:
 		var p := along(v, d)
 		# Where they are going counts as well.
 		var there: Vector3 = o.at + o.get("velocity", Vector3.ZERO) * minf(d / maxf(v.v, 1.0), 1.5)
-		if Vector2(p.x - there.x, p.z - there.z).length() < wide + 0.5: return maxf(d - v.kind.length * 0.5 - o.get("radius", 0.4) - 0.5, 0.0)
+		if Vector2(p.x - there.x, p.z - there.z).length() < wide: return maxf(d - v.kind.length * 0.5 - o.get("radius", 0.4) - 0.5, 0.0)
 		d += 1.0
 	return INF
 
@@ -799,8 +803,8 @@ func _lane_for(v: Dictionary) -> int:
 	var here := _on_lane(v.loose)
 	var way: Vector3 = -v.loose.pose.basis.z
 	var found := []
-	for id in net.lanes.size():
-		if net.is_turn(id) or not fits(id, v.kind): continue
+	for id in net.around(here, 24.0):
+		if not fits(id, v.kind): continue
 		var on := net.project(id, here)
 		if on.away > 24.0: continue
 		if _leads(v, id, on.s): found.append([on.away + 5.0 * (1.0 - way.dot(net.way(id, on.s))), id])
@@ -813,4 +817,9 @@ func _lane_for(v: Dictionary) -> int:
 func _leads(v: Dictionary, id: int, s: float) -> bool:
 	if not v.has("to"): return true
 	if id == v.to: return s < v.to_s + 1.0
-	return not net.route(id, v.to, v.kind.width, v.kind.as).is_empty()
+	var ask := "%d %s %.2f" % [v.to, v.kind.as, v.kind.width]
+	if not _leading.has(ask):
+		# A handful of goals are asked for again and again.
+		if _leading.size() > 48: _leading.clear()
+		_leading[ask] = net.leading(v.to, v.kind.width, v.kind.as)
+	return _leading[ask].has(id)

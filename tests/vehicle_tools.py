@@ -13,7 +13,7 @@ import numpy as np
 import shapely.geometry as sg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
-from vehicles import blend, carve, pack, panels, photos, shapes, tuck, upholstery, wheels
+from vehicles import blend, carve, crease, pack, panels, photos, shapes, skim, tuck, upholstery, wheels
 from vehicles.sheet import Sheet
 
 rng = np.random.default_rng(7)
@@ -328,4 +328,40 @@ with tempfile.TemporaryDirectory() as folder:
     else:
         print("SKIP traced shade: Blender is not installed")
 print("PASS packing and traced light")
+# A roof known only by its edge and by its outline in three photographs from one side.
+roof = lambda x, z: 1.4 - 0.25 * x**2 - 0.12 * z**2 + 0.03 * np.sin(2 * z)
+half = Sheet(np.linspace(-1.5, 1.5, 8), np.linspace(0, 0.8, 5), lambda u, v: np.c_[v, 1.2 + 0 * u, u])
+z = np.linspace(-1.4, 1.4, 30)
+rim = np.c_[0 * z + 0.75, roof(0.75, z), z]
+g = np.stack(np.meshgrid(np.linspace(-0.8, 0.8, 300), np.linspace(-1.5, 1.5, 600)), -1).reshape(-1, 2)
+seen = []
+for at in ((-6, 1.1, 0.3), (-5, 1.2, -4), (-4, 1.0, 6)):
+    eye = photos.Camera.rough(at, (0, 1.2, 0), 1500, (1500, 1000))
+    q = eye.project(np.c_[g[:, 0], roof(*g.T), g[:, 1]])[0]
+    across = np.arange(q[:, 0].min() + 60, q[:, 0].max() - 60, 30)
+    seen.append(skim.planes(eye, [[x, q[np.abs(q[:, 0] - x) < 4, 1].min()] for x in across], (750, 900)))
+miss, past = skim.fit(half, rim, planes=seen, stiff=1e-2, centre=("v0",))
+ridge = half.P[(half.P[:, 0] < 0.02) & (np.abs(half.P[:, 2]) < 1.2)]
+off = np.abs(ridge[:, 1] - roof(ridge[:, 0], ridge[:, 2])).max()
+assert miss.max() < 0.004 and max(np.nanmax(np.abs(p)) for p in past) < 0.012 and off < 0.012, f"a ridge from outlines alone: {off:.3f}"
+print("PASS a sheet that touches outlines")
+
+# A door with one crease that dies away: smooth beside it, folded on it, and cut like any sheet.
+door = Sheet(np.linspace(0, 1, 6), np.linspace(0, 0.6, 5), lambda u, v: np.c_[0.9 - 0.1 * (v - 0.3) ** 2, v + 0.4, u], 160, 90)
+lay_ = panels.Flat(door)
+fold = crease.Creased(door, [dict(line=lay_.to(np.linspace(0.1, 0.9, 9), np.full(9, 0.3)), high=[0.008] * 7 + [0.004, 0], wide=(0.1, 0.2), sharp=0.002)])
+u, v = np.full(5, 0.4), np.array([0.05, 0.295, 0.3, 0.305, 0.45])
+up = np.linalg.norm(fold.eval(u, v) - door.eval(u, v), axis=1)
+assert np.allclose(up[[0, 2, 4]], [0, 0.008, 0], atol=2e-4), up
+turn = lambda a, b: np.degrees(np.arccos((fold.frame(np.array([0.4]), np.array([a]))[2] * fold.frame(np.array([0.4]), np.array([b]))[2]).sum()))
+assert 11 < turn(0.293, 0.307) < 15 and turn(0.44, 0.454) < 0.5, "it turns on its line and nowhere else"
+u1, v1, d1 = fold.foot(fold.eval(u, v) + fold.frame(u, v)[2] * 0.004)
+assert np.abs(d1 - 0.004).max() < 2e-4
+m = panels.cut(fold, panels.Flat(fold), sg.box(0.05, 0.05, 0.6, 0.5), cell=0.02)
+wound(*m)
+few = panels.bare(fold, panels.Flat(fold), sg.box(0.05, 0.05, 0.6, 0.5), cell=0.2, step=0.15)
+wound(*few)
+assert len(few[2]) < 40 < len(m[2]) and np.abs(np.ptp(few[0], axis=0)[1:] - np.ptp(m[0], axis=0)[1:]).max() < 0.02, "a light copy of the same panel"
+print("PASS a crease on a sheet")
+
 print("VEHICLE TOOLS OK")

@@ -1,0 +1,309 @@
+extends Node3D
+## The fronts and roofs of a whole town, from the records of tools/fronts/bake.py.
+##
+##   var fronts := Fronts.new()
+##   add_child(fronts)
+##   fronts.setup(styles, "res://data/fronts", scans)      # styles: the dictionary that the records were made with
+##   fronts.fill(camera.position)                          # everything near, at once
+##   fronts.follow(camera.position)                        # every frame
+##   fronts.light(rig.sky_light() + rig.sun_light() * 0.3, rig.sun_direction, 0.4)
+##
+## Every strip of a front is there twice: as one quad on which a shader works out windows with rooms behind them, and,
+## within `near` metres across the ground, as cells of real geometry. The same record makes both, and the shaders agree
+## strip by strip about which of them is drawn, so nothing overlaps and nothing is missing.
+
+const Cells := preload("cells.gd")
+const FIELDS := 20
+const SKINS := 12
+const HERE := "res://addons/anka_world/fronts/"
+
+## Metres across the ground to where geometry ends.
+var near := 110.0:
+	set(value):
+		near = value
+		tell("anka_front_near", near)
+var index := {}
+var shown := {}
+var counted := {"tiles": 0, "far_triangles": 0, "near_triangles": 0, "near_nodes": 0}
+var _records := PackedFloat32Array()
+var _kinds: Array[ArrayMesh] = []
+var _bodies := {}                 # kinds that are bodies, by number
+var _solid := ShaderMaterial.new()
+var _clear := ShaderMaterial.new()
+var _shell := ShaderMaterial.new()
+var _deck := ShaderMaterial.new()
+var _task := -1
+var _loading: Dictionary
+var _made := {}
+var _looked := Vector3.INF         # where nothing was missing
+
+
+func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool:
+	var read = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("index.json")))
+	if not read is Dictionary or read.get("version") != 1.0 or read.fields != FIELDS:
+		push_error("No fronts of version 1 in " + folder)
+		return false
+	index = read
+	if Array(index.kinds) != styles.kinds.keys() or Array(index.palettes) != styles.palettes.keys():
+		push_error("The records in %s were made with other styles. Run tools/fronts/bake.py again" % folder)
+		return false
+	_records = FileAccess.get_file_as_bytes(folder.path_join("records.bin")).to_float32_array()
+	for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
+		pair[0].shader = load(HERE + pair[1] + ".gdshader")
+	_tables(styles, scans)
+	near = near
+	for i in index.kinds.size():
+		var kind: Dictionary = styles.kinds[index.kinds[i]]
+		_kinds.append(Cells.mesh(kind))
+		if kind.has("body"): _bodies[i] = true
+	_far(FileAccess.get_file_as_bytes(folder.path_join("roofs.bin")).to_float32_array())
+	return true
+
+
+func _exit_tree() -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+
+
+func tell(key: String, value: Variant) -> void:
+	for mat in [_solid, _clear, _shell, _deck]: mat.set_shader_parameter(key, value)
+
+
+## Light on level ground outside in display units, the way to the sun, the share of rooms with a lamp on.
+func light(outside: Vector3, sun: Vector3, lit: float) -> void:
+	tell("anka_front_outside", outside)
+	tell("anka_front_sun", sun)
+	tell("anka_front_lit", lit)
+
+
+func _tables(styles: Dictionary, scans: RefCounted) -> void:
+	var names: Array = styles.skins.keys()
+	var paint := Image.create_empty(16, styles.palettes.size(), false, Image.FORMAT_RGBAF)
+	var row := 0
+	for key in styles.palettes:
+		var palette := palette_of(styles.palettes, key)
+		for slot in Cells.SLOTS:
+			if not palette.has(slot): continue
+			var said: Array = palette[slot]
+			var color := Color(said[0]).srgb_to_linear()
+			# Glass has no skin. It says what share it mirrors instead.
+			color.a = float(said[1]) if slot in ["glass", "clear"] else float(names.find(said[1]))
+			if color.a < 0.0: push_error("Palette %s wants the skin %s, which is not there" % [key, said[1]])
+			paint.set_pixel(Cells.SLOTS[slot], row, color)
+		# The last column holds numbers: how much of the house is lived in, and how old its paint is.
+		paint.set_pixel(15, row, Color(palette.get("lived", 1.0), palette.get("age", 0.15), 0.0, 0.0))
+		row += 1
+	tell("anka_front_paint", ImageTexture.create_from_image(paint))
+	var table := Image.create_empty(Cells.TABLE.size(), styles.kinds.size(), false, Image.FORMAT_RGBAF)
+	row = 0
+	for key in styles.kinds:
+		var n := Cells.numbers(styles.kinds[key])
+		for i in Cells.TABLE.size(): table.set_pixel(i, row, Color(n[i * 4], n[i * 4 + 1], n[i * 4 + 2], n[i * 4 + 3]))
+		row += 1
+	tell("anka_front_kinds", ImageTexture.create_from_image(table))
+	var skins := PackedVector4Array()
+	var means := PackedVector4Array()
+	var colors: Array[Image] = []
+	var reliefs: Array[Image] = []
+	for key in names:
+		var skin: Dictionary = styles.skins[key]
+		var layer := -1.0
+		if skin.has("scan") and scans:
+			var color := _picture(scans, skin.scan, "diff")
+			var relief := _picture(scans, skin.scan, "nor_gl")
+			if color and relief:
+				layer = colors.size()
+				colors.append(color)
+				reliefs.append(relief)
+		skins.append(Vector4(skin.get("metres", 1.0), skin.get("rough", 0.8), skin.get("metal", 0.0), skin.get("own", 0.0)))
+		var mean: Array = skin.get("mean", [1.0, 1.0, 1.0])
+		means.append(Vector4(mean[0], mean[1], mean[2], layer))
+	skins.resize(SKINS)
+	means.resize(SKINS)
+	tell("anka_front_skins", skins)
+	tell("anka_front_means", means)
+	if colors.size():
+		for pair in [["anka_front_skin", colors], ["anka_front_relief", reliefs]]:
+			var layers := Texture2DArray.new()
+			if layers.create_from_images(pair[1]) == OK: tell(pair[0], layers)
+
+
+func _picture(scans: RefCounted, name: String, part: String) -> Image:
+	var texture: Texture2D = scans._picture(name, part)
+	return texture.get_image() if texture else null
+
+
+## A palette with what it takes over from another.
+static func palette_of(all: Dictionary, key: String) -> Dictionary:
+	var own: Dictionary = all[key]
+	return palette_of(all, own.like).merged(own, true) if own.has("like") else own
+
+
+func _box(row: Dictionary) -> AABB:
+	var low := Vector3(row.low[0], row.low[1], row.low[2])
+	return AABB(low, Vector3(row.high[0], row.high[1], row.high[2]) - low)
+
+
+func _instances(mesh: Mesh, buffer: PackedFloat32Array, box: AABB, material: Material) -> MultiMeshInstance3D:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.use_custom_data = true
+	many.mesh = mesh
+	many.instance_count = buffer.size() / FIELDS
+	many.buffer = buffer
+	many.custom_aabb = box
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.custom_aabb = box
+	node.material_override = material
+	return node
+
+
+# What is always there, in tiles: a quad for each strip, the bodies on the roofs, the flat roofs.
+func _far(flats: PackedFloat32Array) -> void:
+	var sheet := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO, Vector3.RIGHT, Vector3(1, 1, 0), Vector3.UP])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN])
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
+	sheet.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var tiles := {}
+	for row in index.sections:
+		var key := Vector2i(row.tile[0], row.tile[1])
+		if not tiles.has(key): tiles[key] = {"box": _box(row), "strips": PackedFloat32Array(), "bodies": {}, "at": PackedVector3Array(), "code": PackedVector2Array()}
+		var tile: Dictionary = tiles[key]
+		tile.box = tile.box.merge(_box(row))
+		tile.strips.append_array(_records.slice(row.strips[0] * FIELDS, (row.strips[0] + row.strips[1]) * FIELDS))
+		for run in _runs(row.blocks):
+			var there: PackedFloat32Array = tile.bodies.get(run[0], PackedFloat32Array())
+			there.append_array(_records.slice(run[1] * FIELDS, run[2] * FIELDS))
+			tile.bodies[run[0]] = there
+		for i in range(int(row.flats[0]) * 4, int(row.flats[0] + row.flats[1]) * 4, 4):
+			tile.at.append(Vector3(flats[i], flats[i + 1], flats[i + 2]))
+			tile.code.append(Vector2(flats[i + 3], 0))
+	for tile in tiles.values():
+		if tile.strips.size():
+			add_child(_instances(sheet, tile.strips, tile.box, _shell))
+			counted.far_triangles += tile.strips.size() / FIELDS * 2
+		for kind in tile.bodies:
+			add_child(_instances(_kinds[kind], tile.bodies[kind], tile.box, _solid))
+			counted.far_triangles += tile.bodies[kind].size() / FIELDS * _triangles(kind)
+		if tile.at.size():
+			var up := PackedVector3Array()
+			up.resize(tile.at.size())
+			up.fill(Vector3.UP)
+			arrays = []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = tile.at
+			arrays[Mesh.ARRAY_NORMAL] = up
+			arrays[Mesh.ARRAY_TEX_UV] = tile.code
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			var node := MeshInstance3D.new()
+			node.mesh = mesh
+			node.material_override = _deck
+			add_child(node)
+			counted.far_triangles += tile.at.size() / 3
+	counted.tiles = tiles.size()
+
+
+func _triangles(kind: int) -> int:
+	var all := 0
+	for i in _kinds[kind].get_surface_count(): all += _kinds[kind].surface_get_array_index_len(i) / 3
+	return all
+
+
+# Records lie sorted by kind: [kind, first, end] for each run.
+func _runs(span: Array) -> Array:
+	var out := []
+	var end := int(span[0] + span[1])
+	var i := int(span[0])
+	while i < end:
+		var kind := int(_records[i * FIELDS + 12])
+		var j := i + 1
+		while j < end and int(_records[j * FIELDS + 12]) == kind: j += 1
+		out.append([kind, i, j])
+		i = j
+	return out
+
+
+func _away(row: Dictionary, at: Vector3) -> float:
+	return Vector2(maxf(maxf(row.low[0] - at.x, at.x - row.high[0]), 0.0), maxf(maxf(row.low[2] - at.z, at.z - row.high[2]), 0.0)).length()
+
+
+## Builds the nearest missing section on another thread, one at a time, and lets go of far ones.
+func follow(at: Vector3) -> void:
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task): return
+		_finish()
+	elif at.distance_to(_looked) < 4.0: return
+	for id in shown.keys():
+		if _away(shown[id].row, at) > near * 1.25: _drop(id)
+	var best := {}
+	var least := near
+	for row in index.get("sections", []):
+		if shown.has(row.id): continue
+		var d := _away(row, at)
+		if d < least:
+			least = d
+			best = row
+	_looked = Vector3.INF if best else at
+	if best:
+		_loading = best
+		_task = WorkerThreadPool.add_task(func(): _made = cells(best))
+
+
+func fill(at: Vector3) -> void:
+	while true:
+		if _task >= 0: _finish()
+		follow(at)
+		if _task < 0: return
+
+
+## A section's strips as cells: {kind: buffer for a MultiMesh}. Runs on any thread.
+func cells(row: Dictionary) -> Dictionary:
+	var out := {}
+	for run in _runs(row.strips):
+		var buffer := PackedFloat32Array()
+		var at := 0
+		for i in range(run[1], run[2]):
+			var one := _records.slice(i * FIELDS, (i + 1) * FIELDS)
+			var y := one[7]
+			var high := one[17]
+			var seed_ := one[19]
+			for storey in int(one[14]):
+				one[7] = y + storey * high
+				one[19] = fposmod(seed_ + storey * 0.61803, 1.0)
+				buffer.append_array(one)
+				at += FIELDS
+		out[run[0]] = buffer
+	return out
+
+
+func _finish() -> void:
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	var node := Node3D.new()
+	node.name = _loading.id
+	var triangles := 0
+	for kind in _made:
+		var part := _instances(_kinds[kind], _made[kind], _box(_loading), null)
+		var mesh := _kinds[kind]
+		for i in mesh.get_surface_count(): mesh.surface_set_material(i, _clear if i else _solid)
+		node.add_child(part)
+		triangles += _made[kind].size() / FIELDS * _triangles(kind)
+	add_child(node)
+	shown[_loading.id] = {"node": node, "row": _loading, "triangles": triangles}
+	counted.near_triangles += triangles
+	counted.near_nodes += node.get_child_count()
+	_made = {}
+
+
+func _drop(id: String) -> void:
+	counted.near_triangles -= shown[id].triangles
+	counted.near_nodes -= shown[id].node.get_child_count()
+	shown[id].node.queue_free()
+	shown.erase(id)

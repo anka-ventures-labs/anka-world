@@ -1,0 +1,65 @@
+# fronts
+
+Fronts and roofs for every building of a town, from outlines and heights alone: balconies, recessed windows, rooms behind the glass that light up at night, shops, party
+walls, tiled roofs, tanks and plant rooms. Metres, y up. No style, colour, name or place is in here: they are data. `tools/fronts` makes the records.
+
+```gdscript
+const Fronts := preload("res://addons/anka_world/fronts/fronts.gd")
+
+func _ready():
+	fronts = Fronts.new()
+	add_child(fronts)
+	fronts.setup(styles, "res://data/fronts", scans)     # styles: the dictionary that the records were made with. scans: environment/scanned.gd, or null
+	fronts.fill(camera.position)                         # everything near, at once
+
+func _process(_dt):
+	fronts.follow(camera.position)                       # builds the next section on another thread, drops far ones
+
+func new_hour():
+	fronts.light(rig.sky_light() + rig.sun_light() * 0.25, rig.sun_direction, 0.5)    # the last is the share of rooms with a lamp on
+```
+
+A town by `streets/town.gd` draws plain walls and roofs in the same places. Take the finishes `wall` and `roof` out of each section that `came`, or both will flicker.
+Feet and cars keep the town's outlines: balconies stop nobody.
+
+## How it works
+
+| File | Is |
+| --- | --- |
+| `fronts.gd` | What is shown where |
+| `cells.gd` | One cell as geometry: a wall, its opening, frame, glass, slab, rail. Also the bodies on roofs |
+| `cell.gdshader`, `clear.gdshader` | Draw those cells. Rails are blended, everything else is solid |
+| `shell.gdshader` | Draws a whole strip as one quad and works out each cell, with the depth of its opening |
+| `front.gdshaderinc` | Paint, scanned skins, grime, rooms and shops behind glass |
+
+A wall is cut into upright **strips**, each one **kind** of cell repeated up some storeys. A record of 20 numbers holds a strip: place, kind, palette, storeys, size and a
+seed. It serves twice. The whole town is always there as one quad a strip, 2 triangles, with parallax rooms. Within `near` metres across the ground (110 unless set)
+the strips are cells of real geometry, about 60 to 200 triangles each. Both shaders measure the distance to the foot of the strip, so exactly one of the two is
+drawn, also in the shadow pass. Windows, curtains and lamps come from the same seed on both sides and stay when somebody comes closer.
+
+Every point of a cell is a share of its size plus metres. So a kind has one mesh for every width and height, and a frame stays 5 cm wide.
+
+## Styles
+
+One dictionary, usually a JSON file:
+
+- `skins`: how a finish reflects. `metres`, `rough`, `metal`, and with `scan` a surface of `tools/polyhaven.py`, `own` being the share of its own colour that shows and `mean` its mean linear colour, so that paint keeps the colour that was measured. At most 12.
+- `palettes`: for each slot a colour (sRGB as a hex text) and a skin. Slots: `wall accent trim frame rail base roof sign door louvre glass clear deck plant steel`. Glass and clear name no skin. Glass says what share it mirrors seen straight on: 0.12 for two plain panes, 0.3 for a coated curtain wall. `lived` from 0 to 1 is how many of its rooms ever have a light on, `age` from 0 to 1 how long rain has run down its paint. `like` takes over from another palette.
+- `kinds`: cells. `left right sill head` cut the opening, `deep` sets it back, `out` hangs a balcony in front, `rail` is `glass`, `bars`, `solid` or `balusters`, `back` is `glass`, `louvre`, `shutter` or `blind`, which is a plain wall. `cells.gd` lists the rest with what is usual. With `body` a kind is a thing on a roof: `box`, `hip` (`inset` 0 is a gable), `shed`, `canopy`, `tank`.
+- `styles`: see `tools/fronts/README.md`.
+
+A `room` deeper than 7 m is drawn as a shop or an office, less as a home. `shelves` is the share of them with goods.
+
+## Limits
+
+- Flat walls only. A leaning or curved wall needs its own model. `facet` folds panes into flat diamonds by their normals, which mirrors show and outlines do not.
+- Beyond `near` a balcony that hangs out is drawn as if it were set in.
+- Signs are plain boards. No lettering is attempted.
+- A room behind glass is one cell wide, and its lamps throw no light on the street. `architecture/window_light.gd` does that for a few windows.
+- Glass mirrors the sky, not the house across the street.
+- A new set of kinds or palettes needs the records made again. `setup` says so.
+
+## Checked
+
+`tests/fronts.py` and `tests/anka_fronts.gd`: a terrace on a slope and a turned glass block with a yard, both invented. Strips cover the walls to a thousandth, look away
+from their house, repeat byte for byte, have no window against a neighbour, every triangle of every kind shows its face at three sizes, and far sections go.

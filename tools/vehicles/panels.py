@@ -358,6 +358,20 @@ def panel(
     return V, NN, np.concatenate(F)
 
 
+def bare(s, flat, poly, gap=0.0, cell=0.25, step=0.12, inset=0.0):
+    """The face of a panel alone, in few triangles, for a car that is seen from afar. It has no rim, so
+    nothing bends its reflections, and neighbours cut with the same lines still meet."""
+    poly = big(poly.buffer(-gap / 2, join_style="mitre", mitre_limit=3) if gap else poly)
+    x = poly.simplify(step * 0.06)
+    L = evenc(np.array(x.exterior.coords)[:-1], step)
+    L = L if area(L) > 0 else L[::-1]
+    P, T = mesh2d(L, [evenc(np.array(h.coords)[:-1], step) for h in x.interiors if abs(area(np.array(h.coords)[:-1])) > step**2 / 4], cell)
+    u, v = flat.back(P)
+    X, N = s.eval(u, v), s.frame(u, v)[2]
+    g = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]])
+    return X - N * (inset(P)[:, None] if callable(inset) else inset), N, T if (g * N[T[:, 0]]).sum() > 0 else T[:, ::-1]
+
+
 def on(s, flat, P, n=200, ext=0.0):
     """A measured 3-D line laid onto the sheet, in flat metres.
     `ext` runs its ends on a little so that it crosses its neighbours."""
