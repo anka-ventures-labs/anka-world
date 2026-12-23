@@ -1,0 +1,305 @@
+"""Finished meshes into one GLB: joined, shaded where closed in, and thinned.
+
+    write({(part, finish): [(v, n, f) or (v, n, f, uv), ...]}, "out.glb",
+          shade=dict(reach=0.7, ground=[-0.95, -2.3, 0.95, 2.35]))
+
+Nodes are named <part>_<finish>. How much of its surroundings each vertex sees
+goes into COLOR_0.r. For a room, the square roots of its shares of sky and ground
+light go into g and b. Both are traced by Blender (`BLENDER` names the program).
+"""
+
+import ctypes
+import json
+import os
+import struct
+import subprocess
+from pathlib import Path
+
+import meshoptimizer as mo
+import numpy as np
+from meshoptimizer._loader import lib
+from scipy.spatial import cKDTree
+
+_a = lambda t: np.ctypeslib.ndpointer(t, flags="C")
+_n = ctypes.c_size_t
+_slim = lib.meshopt_simplifyWithAttributes
+_slim.restype = _n
+_slim.argtypes = [
+    _a(np.uint32),
+    _a(np.uint32),
+    _n,
+    _a(np.float32),
+    _n,
+    _n,
+    _a(np.float32),
+    _n,
+    _a(np.float32),
+    _n,
+    ctypes.c_void_p,
+    _n,
+    ctypes.c_float,
+    ctypes.c_uint,
+    ctypes.c_void_p,
+]
+
+
+def join(pieces):
+    """One mesh with one vertex per place, direction and pattern point."""
+    V, N, F, T, o = [], [], [], [], 0
+    for piece in pieces:
+        v, n, f = piece[:3]
+        t = piece[3] if len(piece) > 3 else np.zeros((len(v), 2))
+        used, inv = np.unique(f, return_inverse=True)
+        V.append(v[used])
+        N.append(n[used])
+        T.append(t[used])
+        F.append(inv.reshape(-1, 3) + o)
+        o += len(used)
+    v, n, f, t = np.vstack(V), np.vstack(N), np.vstack(F), np.vstack(T)
+    mid = np.abs(v[:, 0]) < 2e-4
+    v[mid, 0] = 0
+    n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    q = np.c_[np.round(v / 2e-6), np.round(n / 0.002), np.round(t / 1e-5)]
+    _, i, inv = np.unique(q, axis=0, return_index=True, return_inverse=True)
+    f = inv.ravel()[f.astype(int)].astype(np.uint32)
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+    return v[i].astype(np.float32), n[i].astype(np.float32), f, t[i].astype(np.float32)
+
+
+def _blender(script, *files, log):
+    here = Path(__file__).resolve().parent
+    command = [os.environ.get("BLENDER", "blender"), "-b", "--factory-startup", "--python-exit-code", "1"]
+    with open(log, "w") as out:
+        subprocess.run(
+            [*command, "-P", str(here / script), "--", *files],
+            stdout=out,
+            stderr=subprocess.STDOUT,
+            check=True,
+        )
+
+
+def _save(raw, path):
+    np.savez(path, **{f"{m}.{g}_{k}": a for (g, m), t in raw.items() for k, a in zip("vnf", t)})
+
+
+def _soften(v, n, a, turn, wide, spread, k):
+    """Average a grainy bake with neighbours that face the same way."""
+    at = np.c_[v, n * turn]
+    d, i = cKDTree(at).query(at, k=min(k, len(v)), distance_upper_bound=wide)
+    near = np.isfinite(d)
+    w = np.exp(-((np.where(near, d, 0) / spread) ** 2)) * near
+    for _ in range(3):
+        a = (np.vstack([a, np.zeros((1, a.shape[1]))])[i] * w[..., None]).sum(1) / w.sum(1)[:, None]
+    return a
+
+
+def openness(raw, tmp, shade, kept=False):
+    """How much of its surroundings each vertex sees. `shade` is occlude.py's plan."""
+    if not kept:
+        _save(raw, tmp + "-raw.npz")
+        Path(tmp + "-open.json").write_text(json.dumps(shade))
+        _blender("occlude.py", tmp + "-raw.npz", tmp + "-open.json", tmp + "-open.npz", log=tmp + "-bake.log")
+    baked, out = dict(np.load(tmp + "-open.npz")), {}
+    for (g, m), (v, n, f, _) in raw.items():
+        k = f"{m}.{g}"
+        if k not in baked:
+            continue
+        soft = _soften(v, n, baked[k][:, None].astype(float), 0.02, 0.012, 0.006, 12)[:, 0]
+        # Only open places are softened: a gap keeps its dark line.
+        b = np.clip((baked[k] - 0.45) / 0.15, 0, 1)
+        out[g, m] = (baked[k] * (1 - b) + soft * b).astype(np.float32)
+    return out
+
+
+def daylight(raw, shell, plan, tmp, kept=False):
+    """Shares of the sky's and the ground's light each vertex gets, by skylit.py."""
+    if not kept:
+        _save(raw, tmp + "-raw.npz")
+        Path(tmp + "-sky.json").write_text(json.dumps(plan))
+        _blender(
+            "skylit.py", tmp + "-raw.npz", shell, tmp + "-sky.json", tmp + "-sky.npz", log=tmp + "-sky.log"
+        )
+    z, out = np.load(tmp + "-sky.npz"), {}
+    for (g, m), (v, n, f, _) in raw.items():
+        k = f"{m}.{g}"
+        if k + "_sky" not in z.files:
+            continue
+        # The soft shadows of a room are centimetres wide.
+        a = np.c_[z[k + "_sky"], z[k + "_ground"]].astype(float)
+        out[g, m] = _soften(v, n, a, 0.03, 0.03, 0.012, 24).astype(np.float32)
+    return out
+
+
+def thin(v, n, f, shade, error, turn=0.004):
+    """Drop what the eye cannot find. `error` in metres, `turn` weighs normals."""
+    idx, dst = f.ravel(), np.zeros(f.size, np.uint32)
+    a = np.c_[n, shade].astype(np.float32)
+    r = _slim(
+        dst,
+        idx,
+        len(idx),
+        v,
+        len(v),
+        12,
+        a,
+        16,
+        np.array([turn, turn, turn, 0.0005], np.float32),
+        4,
+        None,
+        3,
+        error,
+        mo.SIMPLIFY_ERROR_ABSOLUTE,
+        None,
+    )
+    return dst[:r]
+
+
+def mend(v, n, f, i, sharp=0.985):
+    """Give corners back their own direction. Thinning can leave a face with
+    the direction of the hem or wall beside it, which mirrors as a black
+    spike. `i` are the kept triangles of v, n; returns (corners, normals)."""
+    t = i.reshape(-1, 3)
+    face = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]).astype(float)
+    face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-12)
+    face *= np.where((n[t] * face[:, None]).sum((1, 2)) < 0, -1, 1)[:, None]
+    wrong = np.argwhere((n[t] * face[:, None]).sum(2) < sharp)
+    if not len(wrong):
+        return t, n[t]
+    near = n[t].copy()
+    at = t[wrong[:, 0], wrong[:, 1]]
+    want = face[wrong[:, 0]]
+    # Ask just inside the triangle, past the rounded edge its corner is on.
+    way = v[t[wrong[:, 0]]].mean(1) - v[at]
+    far = np.linalg.norm(way, axis=1, keepdims=True)
+    d, k = cKDTree(v).query(
+        v[at] + way / np.maximum(far, 1e-9) * np.minimum(0.006, far * 0.5),
+        k=min(24, len(v)),
+        distance_upper_bound=0.008,
+    )
+    good = np.where(
+        np.isfinite(d),
+        (n[np.where(np.isfinite(d), k, 0)] * want[:, None]).sum(2) - np.where(np.isfinite(d), d, 0) * 2,
+        -2,
+    )
+    best = good.argmax(1)
+    r = np.arange(len(at))
+    have = (n[at] * want).sum(1)
+    better = good[r, best] > have + 0.01
+    lost = np.maximum(good[r, best], have) < 0.75
+    fix = np.where(better[:, None], n[np.where(better, k[r, best], 0)], n[at])
+    near[wrong[:, 0], wrong[:, 1]] = np.where(lost[:, None], want, fix)
+    return t, near
+
+
+def write(
+    groups,
+    out,
+    error={},
+    usual=0.0002,
+    turn={},
+    rounded=(),
+    mapped=(),
+    shade={},
+    sun=None,
+    kept=False,
+    tmp="/tmp/pack",
+):
+    """One GLB. Returns the triangle count of each node.
+
+    error, usual: how far a finish may move, in metres. turn: how much its reflections
+    count. rounded: finishes that are curved all over and keep the directions they have.
+    mapped: finishes that keep their pattern places. sun: `shell` and `plan` for
+    skylit.py. kept: use the bakes already beside `tmp`.
+    """
+    raw = {k: join(L) for k, L in sorted(groups.items())}
+    shades = openness(raw, tmp, shade, kept)
+    lit = daylight(raw, tmp=tmp, kept=kept, **sun) if sun else {}
+    rows, count = [], {}
+    for (g, m), (v, n, f, t) in raw.items():
+        seen = shades.get((g, m))
+        i = thin(
+            v,
+            n,
+            f,
+            seen if seen is not None else np.ones(len(v), np.float32),
+            error.get(m, usual),
+            turn.get(m, 0.004),
+        )
+        t_, near = (i.reshape(-1, 3), n[i.reshape(-1, 3)]) if m in rounded else mend(v, n, f, i)
+        q = np.c_[t_.ravel(), np.round(near.reshape(-1, 3) / 0.002)]
+        _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True)
+        used = t_.ravel()[first]
+        rows.append(
+            (
+                g,
+                m,
+                v[used],
+                near.reshape(-1, 3)[first],
+                inv.reshape(-1, 3),
+                t[used] if m in mapped else None,
+                None if seen is None else seen[used],
+                lit[g, m][used] if (g, m) in lit else None,
+            )
+        )
+        count[g + "_" + m] = len(i) // 3
+    data, acc, views, meshes, nodes = bytearray(), [], [], [], []
+    mats = sorted({m for _, m, *_ in rows})
+
+    def put(a, target, kind, form, box=False):
+        views.append(dict(buffer=0, byteOffset=len(data), byteLength=a.nbytes, target=target))
+        data.extend(a.tobytes())
+        data.extend(b"\0" * (-len(data) % 4))
+        d = dict(
+            bufferView=len(views) - 1,
+            componentType=form,
+            count=a.size if kind == "SCALAR" else len(a),
+            type=kind,
+        )
+        if box:
+            d.update(min=a.min(0).tolist(), max=a.max(0).tolist())
+        acc.append(d)
+        return len(acc) - 1
+
+    for g, m, v, n, f, t, seen, day in rows:
+        at = dict(
+            POSITION=put(v.astype("<f4"), 34962, "VEC3", 5126, True),
+            NORMAL=put(n.astype("<f4"), 34962, "VEC3", 5126),
+        )
+        if t is not None:
+            at["TEXCOORD_0"] = put(t.astype("<f4"), 34962, "VEC2", 5126)
+        if seen is not None:
+            c = np.repeat((seen * 255).round().astype(np.uint8)[:, None], 4, 1)
+            c[:, 3] = 255
+            if day is not None:
+                c[:, 1:3] = (np.sqrt(np.clip(day, 0, 1)) * 255).round()
+            at["COLOR_0"] = put(c, 34962, "VEC4", 5121)
+            acc[-1]["normalized"] = True
+        small = len(v) < 65536
+        i = put(f.astype("<u2" if small else "<u4").ravel(), 34963, "SCALAR", 5123 if small else 5125)
+        meshes.append(
+            dict(name=f"{g}_{m}", primitives=[dict(attributes=at, indices=i, material=mats.index(m))])
+        )
+        nodes.append(dict(name=f"{g}_{m}", mesh=len(meshes) - 1))
+    J = dict(
+        asset=dict(version="2.0", generator="Atum World vehicles"),
+        scene=0,
+        scenes=[dict(nodes=list(range(len(nodes))))],
+        nodes=nodes,
+        meshes=meshes,
+        materials=[dict(name=m) for m in mats],
+        accessors=acc,
+        bufferViews=views,
+        buffers=[dict(byteLength=len(data))],
+    )
+    j = json.dumps(J, separators=(",", ":")).encode()
+    j += b" " * (-len(j) % 4)
+    with open(out, "wb") as file:
+        file.write(
+            struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(data))
+            + struct.pack("<I4s", len(j), b"JSON")
+            + j
+            + struct.pack("<I4s", len(data), b"BIN\0")
+            + bytes(data)
+        )
+    print(out, sum(count.values()), "triangles", len(rows), "nodes", round(len(data) / 1e6, 1), "MB")
+    return count

@@ -159,10 +159,10 @@ Added `water/surface.gdshaderinc`: wind slope, ripples lost inside a pixel, mean
 
 `audio/` plays real recordings: banks that carry their credits, continuous beds, short sounds with distance, passing cars whose loudest moment meets the drawn car's nearest one, footsteps taken from the pose and one outdoor bus that closes behind glass. `tools/sound_bank.py` makes the bank from a recipe. Levels are written in dB(A), and a limiter catches the sum. Both have tests that need no recordings. Malibu is the first consumer, and its recordings stay with it.
 
-## Vehicle finishes · 23 December 2026
+## Cars from photographs · 23 December 2026
 
-Added a body reader that dresses a photo-built car from a data sheet (paint,
-trim, real glass with sinking panes, lamps, wetness) and a one-shot
-reflection probe that photographs the car's real surroundings. Parts, pivots
-and finishes come from the sheet, so no car is named in the engine. Work in
-progress: fixtures and the building tools follow in the same branch.
+`tools/vehicles/` measures a car in ordinary photographs and builds it: camera solving with mirrored marks and published lengths, seams traced in several pictures, smooth body sheets, panels with true shut gaps, closed parts carved from outlines, sewn covers, wheels, traced shade and daylight, and one thinned GLB. `vehicles/bodywork.gd` dresses the result from a data sheet with layered paint, scanned trim and covers, real glass with sinking panes, lamps, rain, and blades that wipe it. `vehicles/surroundings.gd` photographs what stands round the car once, for its reflections. No car is named in the engine. A Tesla Model Y in Wanderlust is the first; `tests/vehicle_tools.py` and `tests/anka_vehicle.gd` use invented ones.
+
+`vehicles/contact.gd` shoves cars aside, slides along walls and rounds posts. `vehicles/way_back.gd` plans the few arcs, ahead and astern, that bring a stranded car back into its lane. Both ask the game what is solid. Bodies are flat rectangles, so nothing rolls over or climbs.
+
+The tools need numpy, scipy, shapely, mapbox_earcut and meshoptimizer, and Blender for traced light. `tests/run.sh` skips their test and says so when these are missing.

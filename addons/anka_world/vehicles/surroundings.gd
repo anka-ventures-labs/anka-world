@@ -2,8 +2,10 @@ extends ReflectionProbe
 ## What a moving object's paint and glass mirror: the real street around it,
 ## photographed again as it goes. One face a frame, small, without shadows.
 ## Only what is on `LAYER` uses it, and nothing on `LAYER` is in the picture.
+## A cabin goes on `INSIDE`: it lights itself, and is not in the picture either.
 
 const LAYER := 1 << 9
+const INSIDE := 1 << 1
 ## Metres travelled, or share of light changed, before the picture is stale.
 var stride := 1.2
 var _at := Vector3.INF
@@ -26,14 +28,14 @@ func setup(extent: Vector3, middle: Vector3) -> void:
 	ambient_mode = AMBIENT_ENVIRONMENT
 	blend_distance = 0.2
 	update_mode = UPDATE_ONCE
-	cull_mask = 0xFFFFF & ~LAYER
+	cull_mask = 0xFFFFF & ~(LAYER | INSIDE)
 	reflection_mask = LAYER
 
 
 ## Put a model on the layer that uses this picture.
-static func adopt(root: Node3D) -> void:
+static func adopt(root: Node3D, layer := LAYER) -> void:
 	for node in root.find_children("*", "MeshInstance3D", true, false):
-		node.layers = LAYER
+		node.layers = layer
 
 
 ## Call each frame. `light` is any measure of how bright the scene is.

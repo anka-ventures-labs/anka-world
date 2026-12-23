@@ -35,13 +35,28 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
-| Vehicles and weather | Chassis response and shelter volumes | Measured vehicle data, road surface and roof geometry |
+| Vehicles and weather | Cars built from photographs, their finishes, glass and reflections, chassis response, contact and recovery, and shelter volumes | Photographs and published sizes, a sheet of parts and finishes, what is solid, road surface and roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
 | Cabins, cameras and keys | Light through measured glass, a follow boom for rooms, prompts and key lists | Glass corners, wall tests, words and actions |
 | Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, and outdoors heard through glass | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 
 Start each visible thing from a photograph, a scan, a survey or a published dimension, and write the source beside the number. The first playtest of Malibu found that the parts players called odd (hovering boats, a sitter inside a bench, a plastic cabin, a still sky) were the parts made by eye. Compare drawn frames with photographs of the same kind of place before calling them finished.
+
+### Cars from photographs
+
+A car can be built from specifications and pictures, as scenery is. The first one, a Model Y in Malibu, took some 30 photographs under open licences, 23 of them with solved cameras, and the maker's published sizes. `tools/vehicles/` does the measuring and the modelling, and `addons/anka_world/vehicles/` paints, glazes, lights and moves the result. The tools' [README](tools/vehicles/README.md) gives the order of work.
+
+1. **Collect.** Many cars, many angles: both sides, both ends, high, low, and at least two nearly head-on from far away, since only those fix sideways positions. Record URL and licence for each. Photographs are references. Keep them out of the repository and the build.
+2. **Same state.** Check in every photograph whether doors, mirrors, suspension and trim are the same. Folded mirrors mixed with open ones, or a mid-year facelift, give shapes that match nothing.
+3. **Cameras first.** Mark the same corners everywhere, add three or more published lengths, solve, and look at what misses. A photograph that is 10 mm out near the part you need is registered again on marks close to that part, or left out.
+4. **Lines before surfaces.** Trace seams, creases and glass edges in several photographs and solve them in space. Then fit few large smooth sheets, cut panels from them, and let every panel keep its sheet's normals.
+5. **Carve closed parts.** Mirrors, lamps and handles have outlines, not lines. Take outlines from all round.
+6. **Check against numbers that were not used.** Overall width with the mirrors, door height, wheel size. Then draw the model through each photograph's own camera and compare at the same scale, corner by corner.
+7. **Shut lines are holes.** A gap needs its published width after the edges are rounded, walls that go in, and a dark finish on those walls. Painted walls read as white lines.
+8. **Shade is traced.** Bake how much sky each point sees, for the body and through the glass for the cabin.
+
+A car that is hit should behave as people expect in a drive: see `vehicles/contact.gd` and `vehicles/way_back.gd`. Others are shoved aside, walls and rails are slid along, and a self-driving car plans its own way back into the lane. The game supplies what is solid and, as a last resort, a fade to a clear place.
 
 Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, character motion and vehicle interiors still require consumer work. Extract each proven capability as its own module when it can run independently.
 

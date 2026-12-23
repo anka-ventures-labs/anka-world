@@ -8,6 +8,7 @@ const Paint := preload("paint.gdshader")
 const Glazing := preload("glazing.gdshader")
 const Trim := preload("trim.gdshader")
 const Lamp := preload("lamp.gdshader")
+const Upholstery := preload("upholstery.gdshader")
 
 ## part -> its nodes
 var parts := {}
@@ -27,6 +28,7 @@ static func read(path: String) -> Node3D:
 	return doc.generate_scene(state)
 
 
+## May be called again for another model of the same car, such as its cabin.
 func setup(root: Node3D, plan: Dictionary) -> void:
 	sheet = plan
 	for node in root.find_children("*", "MeshInstance3D", true, false):
@@ -51,14 +53,33 @@ func node(part: String, finish: String) -> MeshInstance3D:
 
 func _finish(row: Dictionary) -> Material:
 	var mat := ShaderMaterial.new()
-	mat.shader = {"paint": Paint, "trim": Trim, "glass": Glazing, "lamp": Lamp}[row.kind]
+	mat.shader = {"paint": Paint, "trim": Trim, "glass": Glazing, "lamp": Lamp, "inside": Upholstery}[row.kind]
 	for key in row:
 		if key == "kind": continue
 		var value = row[key]
+		if key == "scan":
+			mat.set_shader_parameter(key, scan(value))
+			continue
 		if value is String: value = Color(value)
 		elif value is Array: value = Vector2(value[0], value[1])
 		mat.set_shader_parameter(key, value)
 	return mat
+
+
+## Where scanned reliefs are kept, one <name>.scan.bin each, by
+## tools/scan_pack.py. Read once and shared.
+var scan_folder := ""
+var _scans := {}
+
+
+func scan(id: String) -> Texture2D:
+	if not _scans.has(id):
+		var image := Image.new()
+		var error := image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(scan_folder.path_join(id + ".scan.bin")))
+		assert(error == OK, "No scan called " + id)
+		image.generate_mipmaps()
+		_scans[id] = ImageTexture.create_from_image(image)
+	return _scans[id]
 
 
 func weather(wet: float) -> void:

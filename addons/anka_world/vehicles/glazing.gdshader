@@ -29,16 +29,24 @@ void fragment() {
 	if (at.y < belt.x + belt.y * at.z) discard;
 	vec3 water = beads(at, wet);
 	vec3 n = normalize(NORMAL);
-	if (!FRONT_FACING) n = -n;
+	bool within = !FRONT_FACING;
+	if (dot(n, VIEW) < 0.) n = -n;
 	NORMAL = normalize(n + vec3(water.xy * water.z * 1.4, 0.));
 	// Both faces reflect, and the light crosses more glass at a slant.
 	float slant = clamp(dot(n, VIEW), .05, 1.);
 	float mirror = .04 + .96 * pow(1. - slant, 5.);
 	float through = pow(max(passes, .001), .5 + .5 / sqrt(1. - (1. - slant * slant) / 2.31)) * (1. - mirror);
+	if (within) {
+		// From the seats the glass mirrors only the dim cabin, and the eye
+		// has opened to the light that it passes.
+		mirror *= .12;
+		through = pow(max(passes, .001), .35) * (1. - mirror);
+	}
 	ALBEDO = tint * .004;
 	METALLIC = 0.;
-	SPECULAR = .72;
-	ROUGHNESS = mix(.02, .06, wet);
+	SPECULAR = within ? .06 : .72;
+	// Rough enough that the sun's highlight fits in a picture.
+	ROUGHNESS = within ? .3 : mix(.035, .06, wet);
 	ALPHA = clamp(1. - through + .15 * water.z, 0., 1.);
 	PREMUL_ALPHA_FACTOR = 1.;
 }

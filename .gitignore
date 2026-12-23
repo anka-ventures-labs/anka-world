@@ -1,3 +1,4 @@
 .godot/
 *.uid
 .DS_Store
+__pycache__/

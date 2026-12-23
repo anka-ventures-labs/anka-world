@@ -188,7 +188,7 @@ void light() {
 	float nl = dot(NORMAL, LIGHT);
 	float soft_nl = dot(anka_smooth, LIGHT);
 	float through_glass = 1.0;
-	if (LIGHT_IS_DIRECTIONAL && anka_windows > 0) {
+	if (anka_windows > 0) {
 		through_glass = anka_window_ray((cabin * vec4(anka_place, 1.0)).xyz, mat3(cabin) * (INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz, 0.012);
 	}
 	vec3 energy = LIGHT_COLOR * ATTENUATION * through_glass;
