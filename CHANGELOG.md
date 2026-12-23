@@ -220,7 +220,7 @@ Review fixes. The last ray stops at range or expiry and catches a crack just bef
 
 ## Shared assets · 23 December 2026
 
-`assets/` holds things that any place may use, each with its credits: the Model Y Performance with its cabin, 40 everyday sounds from 51 CC0 recordings, and two cloud decks, all from Wanderlust. `recipes/cars/model_y` builds the car from its measurements. `engine.py add` carries one of them into a place under the same pin and `drop` takes it out.
+`assets/` holds things that any place may use, each with its credits: the Model Y Performance with its cabin, 40 everyday sounds from 51 CC0 recordings, and two cloud decks, all from Wanderlust. `recipes/cars/model_y` builds the car from its measurements. `engine.py add` carries one of them into a place under the same pin and `drop` takes it out. Building the car again from here gave the same body but a slightly different cabin: the one that Wanderlust shipped was older than its own recipe. The cabin here is the rebuilt one, whose rear door trim runs smooth, and it passes that game's nine car tests.
 
 `tools/polyhaven.py` finds and brings any Poly Haven scan with its true size, makers and hash, and restores the same bytes elsewhere. `environment/scanned.gd` lays a surface at the size it was scanned. Wanderlust's own copies were shrunk for a browser and are not here for that reason.
 
