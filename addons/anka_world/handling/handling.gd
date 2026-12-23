@@ -23,8 +23,9 @@ var reaches := {}
 const REACH := 2.75
 ## Half the walker's width. A leaf stops rather than sweep through them.
 var girth := .184
-## The height of a sliding panel's collider.
-var panel_height := 2.4
+## Thinnest collider of a sliding panel, and how far a thing may graze a wall it stands against.
+const PANEL := .09
+const GRAZE := .005
 ## Cloth that a curtain's plain materials are woven from, and the material names drawn sheer.
 var weave: Texture2D
 var sheer := ["sheer"]
@@ -97,27 +98,45 @@ func setup(model, data, blocks, eye):
 		items.append(a)
 	for c in data.get("curtains",[]):
 		var panel=model.find_child(c.name,false,false)
-		# ``inward`` is signed in the wall's own frame, which is mirrored for a wall of constant x.
-		var facing=float(-c.inward if c.axis=="z" else c.inward)
 		# Shader vertices travel beyond the gathered mesh bounds.
 		panel.extra_cull_margin=c.span+.05
 		for i in panel.mesh.get_surface_count():
 			var original=panel.mesh.surface_get_material(i)
+			if original==null: original=StandardMaterial3D.new()
 			var fabric=ShaderMaterial.new()
 			fabric.shader=preload("drape.gdshader")
 			fabric.set_shader_parameter("tint",original.albedo_color)
 			fabric.set_shader_parameter("weave",original.albedo_texture if original.albedo_texture else weave)
 			fabric.set_shader_parameter("extent",c.span)
 			fabric.set_shader_parameter("side",float(c.side))
-			fabric.set_shader_parameter("depth",facing)
+			fabric.set_shader_parameter("depth",float(c.front))
 			fabric.set_shader_parameter("vertical",c.axis=="z")
 			fabric.set_shader_parameter("height",c.height)
 			fabric.set_shader_parameter("sheer",original.resource_name in sheer)
 			panel.set_surface_override_material(i,fabric)
 			panels.append(fabric)
 		# The panel starts on the wall's middle line, and the cloth hangs in front of the wall.
-		var front=(Vector3.RIGHT if c.axis=="z" else Vector3.BACK)*facing*.17
+		var front=(Vector3.RIGHT if c.axis=="z" else Vector3.BACK)*c.front*.17
 		items.append({"kind":"curtain","point":panel.position+front+Vector3.UP*1.3,"span":c.span})
+
+## A gathered curtain for `drape.gdshader`: a flat grid from the gathered edge along the rail.
+static func curtain_mesh(axis: String, side: int, height: float, material: Material = null) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const ACROSS := 96
+	const DOWN := 24
+	for y in DOWN+1:
+		for x in ACROSS+1:
+			var along := -side*.56*x/ACROSS
+			tool.set_uv(Vector2(float(x)/ACROSS,float(y)/DOWN))
+			tool.add_vertex(Vector3(along if axis=="x" else 0.,height*y/DOWN,along if axis=="z" else 0.))
+	for y in DOWN:
+		for x in ACROSS:
+			var a := y*(ACROSS+1)+x
+			for k in [a,a+1,a+ACROSS+1,a+1,a+ACROSS+2,a+ACROSS+1]: tool.add_index(k)
+	tool.generate_normals()
+	tool.set_material(material if material else StandardMaterial3D.new())
+	return tool.commit()
 
 func water(a):
 	var stream=MultiMeshInstance3D.new()
@@ -142,18 +161,20 @@ func water(a):
 	return stream
 
 func flow(a,t):
+	for i in a.water.multimesh.instance_count: a.water.multimesh.set_instance_transform(i,drop(a,i,t))
+
+## One drop of a running tap or shower: it falls freely from `start` to the height of `end`.
+func drop(a,i,t) -> Transform3D:
 	var start=v(a.get("start",a.at))
 	var length=start.y-a.end[1]
 	var shower=a.kind=="shower"
-	var mm=a.water.multimesh
-	for i in mm.instance_count:
-		var jet=i%24 if shower else 0
-		var f=fposmod(t*sqrt(4.905/length)+jet*.618034+floorf(i/24.)/8. if shower else t*sqrt(4.905/length)+i/25.,1.)
-		var r=(.024+.085*fmod(jet*.414,1.))*(1.+.75*f*f) if shower else .001
-		var pos=start+Vector3(cos(jet*2.4)*r,-length*f*f,sin(jet*2.4)*r)
-		var w=.005 if shower else .012
-		var h=minf(.025+(.23 if shower else .06)*f,2*length*(1.-f*f))
-		mm.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(w,h,w)),pos))
+	var jet=i%24 if shower else 0
+	var f=fposmod(t*sqrt(4.905/length)+jet*.618034+floorf(i/24.)/8. if shower else t*sqrt(4.905/length)+i/25.,1.)
+	var r=(.024+.085*fmod(jet*.414,1.))*(1.+.75*f*f) if shower else .001
+	var pos=start+Vector3(cos(jet*2.4)*r,-length*f*f,sin(jet*2.4)*r)
+	var w=.005 if shower else .012
+	var h=minf(.025+(.23 if shower else .06)*f,2*length*(1.-f*f))
+	return Transform3D(Basis.from_scale(Vector3(w,h,w)),pos)
 
 func point_for(a):
 	if a.kind=="door": return a.mesh.transform*v(a.handle)
@@ -229,13 +250,13 @@ func arrive():
 	easing=null
 	done.call()
 
-func clear_travel(from, to):
+func clear_travel(from, to, margin=EYE):
 	# The whole straight way, against the same walls, leaves and panes that stop a prop.
 	for id in blockers:
 		var b=blockers[id]
 		if b.kind not in CARRIED:continue
 		var rot=Basis(Vector3.UP,-b.get("rotation",0.))
-		if AABB(-b.size*.5,b.size).grow(EYE).intersects_segment(rot*(from-b.at),rot*(to-b.at))!=null:return false
+		if AABB(-b.size*.5,b.size).grow(margin).intersects_segment(rot*(from-b.at),rot*(to-b.at))!=null:return false
 	return true
 
 func ease_pose(step):
@@ -280,7 +301,23 @@ func leave():
 		a.mesh.transform=a.target
 		a.erase("target")
 	settling.clear()
+	offer(null)
 	left.emit()
+
+func offer(a):
+	selected=a
+	var text=label(a)
+	if text!=prompt:
+		prompt=text
+		prompt_changed.emit(text)
+
+func _exit_tree():
+	# Whoever frees this in the middle of a move finds everything standing where it belongs.
+	if held!=null and is_instance_valid(held.mesh): held.mesh.transform=held.rest
+	for a in settling:
+		if is_instance_valid(a.mesh): a.mesh.transform=a.target
+	release()
+	settling.clear()
 
 func release():
 	held=null
@@ -310,10 +347,11 @@ func lift_up(a):
 func set_down():
 	# Look again at the landing spot: something may have moved since the last frame.
 	var target=held.rest
-	if placement!=null and spot_free(placement+Vector3(held.point.x,held.base,held.point.z)):
+	if placement!=null and stands(Transform3D(Basis.IDENTITY,placement)):
 		target=Transform3D(Basis.IDENTITY,placement)
 	held.target=target
-	held.settled=0.
+	# With a wall in the way, as from the next room, it is simply back.
+	held.settled=0. if clear_travel(held.mesh.transform*held.point,target*held.point,0.) else 1.
 	held.from_grip=held.mesh.transform*held.point
 	held.from_basis=held.mesh.transform.basis
 	settling.append(held)
@@ -332,29 +370,34 @@ func settle(step):
 		var arc=Vector3.UP*.04*sin(PI*e)
 		pose(a,a.from_grip.lerp(a.target*a.point,e)+arc,a.from_basis.slerp(a.target.basis,e))
 
-func spot_free(point):
-	for obj in items:
-		if obj.kind=="move" and obj!=held and point_for(obj).distance_to(point)<.24:
-			return false
-	return true
+## Whether the held thing would stand there clear of the others and of every wall and leaf.
+func stands(at: Transform3D) -> bool:
+	var bounds: AABB=at*held.mesh.get_aabb()
+	for a in items:
+		if a.kind!="move" or a==held: continue
+		var other: Transform3D=a.target if a.has("target") else a.mesh.transform
+		if (other*a.mesh.get_aabb()).grow(.01).intersects(bounds): return false
+	return not touches(at,GRAZE)
 
-func fits(grip,basis):
-	# The prop's turned bounds stay ahead of the near plane and out of walls and leaves.
-	var bounds=held.mesh.get_aabb()
-	var at=Transform3D(basis,grip-basis*held.point)
-	var corners=[]
-	for i in 8:
-		var c=at*bounds.get_endpoint(i)
-		if (c-camera.position).dot(-camera.basis.z)<camera.near+.015:return false
-		corners.append(c)
+## Whether the held thing would reach into a wall, a leaf or a pane.
+func touches(at: Transform3D, graze:=0.) -> bool:
+	var bounds: AABB=held.mesh.get_aabb()
 	for id in blockers:
 		var b=blockers[id]
 		if b.kind not in CARRIED:continue
 		var rot=Basis(Vector3.UP,-b.get("rotation",0.))
-		var box=AABB(rot*(corners[0]-b.at),Vector3.ZERO)
-		for c in corners:box=box.expand(rot*(c-b.at))
-		if AABB(-b.size*.5,b.size).intersects(box):return false
-	return true
+		var box=AABB(rot*(at*bounds.get_endpoint(0)-b.at),Vector3.ZERO)
+		for i in range(1,8):box=box.expand(rot*(at*bounds.get_endpoint(i)-b.at))
+		if AABB(-b.size*.5,b.size).intersects(box.grow(-graze)):return true
+	return false
+
+func fits(grip,basis):
+	# The prop's turned bounds stay ahead of the near plane, on this side of every wall and leaf.
+	var bounds=held.mesh.get_aabb()
+	var at=Transform3D(basis,grip-basis*held.point)
+	for i in 8:
+		if (at*bounds.get_endpoint(i)-camera.position).dot(-camera.basis.z)<camera.near+.015:return false
+	return clear_travel(camera.position,at*bounds.get_center(),0.) and not touches(at)
 
 func hand(distance):
 	# Hold it nearer the middle on an upright phone, where the full offset leaves the screen.
@@ -362,14 +405,15 @@ func hand(distance):
 	return camera.position-camera.basis.z*distance-camera.basis.y*.17+camera.basis.x*.13*clampf(view.x/view.y,.35,1.)
 
 func carry(step):
-	lift=minf(1.,lift+step/LIFT_TIME)
+	# Nothing flies through a wall into the hand: then it is there at once.
+	lift=minf(1.,lift+step/LIFT_TIME) if clear_travel(from_grip,hand(reach),0.) else 1.
 	tilt=lerpf(tilt,tilt_goal,1.-exp(-step*16.))
 	if absf(tilt-tilt_goal)<.0005:tilt=tilt_goal
 	var upright=held.rest.basis
 	# Too close to a wall: draw the prop in, then lean it less, before letting it clip.
 	var best=null
 	for lean in [tilt,tilt*.5,0.]:
-		for distance in [.54,.46,.38,.31]:
+		for distance in [.54,.46,.38,.31,.24,.18,.12]:
 			var turned=Basis(camera.basis.x,lean)*upright
 			if fits(hand(distance),turned):
 				best=[distance,turned]
@@ -431,6 +475,10 @@ func use(a):
 		"door","window","slider":a.on=not a.on
 		_:act(a)
 
+## Everywhere the walker is or will be: the eye, the body, and where they stood before sitting down.
+func people() -> Array:
+	return [camera.position,standing()]+([return_pose.origin] if seated!=null else [])
+
 func animate_leaf(a,p):
 	var tr=Transform3D.IDENTITY
 	if a.kind=="door":
@@ -439,33 +487,32 @@ func animate_leaf(a,p):
 		tr.origin=pivot-tr.basis*pivot
 		var center=tr*a.original
 		var b=blockers[a.block]
-		# Match the walker's expanded footprint at the proposed rotation.
-		# Keep a clear return position if the user sits during a swing.
-		var player=return_pose.origin if seated!=null else standing()
-		var offset=tr.basis.transposed()*(player-center)
-		if absf(offset.x)<b.size.x*.5+girth and absf(offset.z)<b.size.z*.5+girth:
-			return false
+		for at in people():
+			var offset=tr.basis.transposed()*(at-center)
+			if absf(offset.x)<b.size.x*.5+girth and absf(offset.z)<b.size.z*.5+girth:return false
 		b.at=center
 		b.rotation=a.angle*p
 	else:
 		tr.origin=v(a.delta)*p
 		if a.kind=="slider":
-			var dir=v(a.delta).normalized().abs()
-			var size=dir*a.width+Vector3(dir.z,0,dir.x)*.09+Vector3.UP*panel_height
-			var center=a.point-v(a.delta).normalized()*(a.width*.5-.06)+tr.origin
+			var box: AABB=tr*a.mesh.get_aabb()
+			var middle=box.get_center()
+			box.size=box.size.max(Vector3.ONE*PANEL)
+			box.position=middle-box.size*.5
 			if p==0.:
 				# The parked panel is already covered by fixed glass.
 				blockers.erase(a.block)
 			else:
-				var player=return_pose.origin if seated!=null else standing()
-				if AABB(center-size*.5,size).grow(girth).has_point(player):return false
-				blockers[a.block]={"at":center,"size":size,"kind":"slider"}
+				for at in people():
+					if box.grow(girth).has_point(at):return false
+				blockers[a.block]={"at":middle,"size":box.size,"kind":"slider"}
 	a.mesh.transform=tr
 	a.progress=p
 	return true
 
 func tick(dt,enabled):
 	if not enabled:
+		selected=null
 		if prompt!="":
 			prompt=""
 			prompt_changed.emit("")
@@ -499,12 +546,9 @@ func tick(dt,enabled):
 			var miss=delta.cross(ray).length()
 			if delta.dot(ray)<0 or delta.length()>2.5 or miss>=best:continue
 			if not clear_path(point,""):continue
-			if not spot_free(point):continue
+			var foot=point-Vector3(held.point.x,held.base,held.point.z)
+			if not stands(Transform3D(Basis.IDENTITY,foot)):continue
 			best=miss
-			placement=point-Vector3(held.point.x,held.base,held.point.z)
+			placement=foot
 		carry(step)
-	selected=null if quiet or easing!=null else pick(get_viewport().get_visible_rect().size*.5,true)
-	var text=label(selected)
-	if text!=prompt:
-		prompt=text
-		prompt_changed.emit(text)
+	offer(null if quiet or easing!=null else pick(get_viewport().get_visible_rect().size*.5,true))

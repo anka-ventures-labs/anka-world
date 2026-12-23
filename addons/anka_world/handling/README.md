@@ -8,47 +8,57 @@ walker. It draws no interface and reads no keys, except for one drag that tips a
 const Handling := preload("res://addons/anka_world/handling/handling.gd")
 var hands := Handling.new()
 
-room.add_child(hands)                         # the camera and the model are children of the same node
-hands.setup(model, data, blocks, camera)
-hands.prompt_changed.connect(show_prompt)     # "Open door", or "" for nothing
-func _process(dt): hands.tick(dt, true)
+func _ready():
+	room.add_child(hands)                     # the camera and the model are children of the same node
+	hands.prompt_changed.connect(show_prompt) # "Open door", or "" for nothing
+	hands.setup(model, data, blocks, camera)
+func _process(dt): hands.tick(dt, not paused)
 func _on_use(): hands.use(hands.selected)     # or hands.use(hands.pick(tap_position))
 ```
 
-Everything is in metres, Y up, in the space of the node that holds camera, model and `hands`. That node may stand anywhere,
-turned as well. Vertices carry their place, so every node of the model starts at zero.
+Everything is in metres, Y up, in the space of the node that holds camera, model and `hands`. That node may stand anywhere
+and turned, but not scaled. Vertices carry their place, so every node of the model starts at zero. Curtains are the exception.
 
 ## Data
 
-`interactions` lists what can be used. `node` names a direct child of the model, `at` is the point that is aimed at.
+`interactions` lists what can be used. Each has a `kind`, `node`, the name of a direct child of the model, and `at`, the point
+that is aimed at. Points are arrays of three numbers.
 
-| `kind` | Also |
-| --- | --- |
-| `door` | `block` (its collider), `handle`, `pivot`, `angle` in radians, `shut: false` if it was drawn standing open |
-| `window` | `delta`, how far the sash slides, `shut` as above |
-| `slider` | `delta`, `width`. Drawn parked open. Its collider exists only while it is drawn across |
-| `move` | `base`, the height of its underside. `at` is where the hand closes |
-| `sit`, `lie` | `eye` and `target` |
-| `tap`, `shower` | `end`, where the water lands, and `start` if that is not `at` |
+| `kind` | Also needs | Optional |
+| --- | --- | --- |
+| `door` | `block`, the name of its collider. `handle`, aimed at instead of `at`. `pivot`. `angle` in radians | `shut: false` if drawn standing open |
+| `window` | `delta`, how far the sash slides | `shut`, as above |
+| `slider` | `delta`. Drawn parked open. Its collider is made from its mesh, named after `node`, and exists only while it is not parked | |
+| `move` | `base`, the height of its underside. `at` is where the hand closes | |
+| `sit`, `lie` | `eye` and `target` | |
+| `tap`, `shower` | `end`. Only its height counts, and it must lie below the start | `start`, if water leaves from another point than `at` |
 
-`curtains`: `name`, `axis` of the wall's normal (`x` or `z`), `inward` (1 or -1), `side` it gathers to, `span`, `height`. The
-mesh is a flat grid that `drape.gdshader` folds. `surfaces` are points where a carried thing may stand.
+`curtains` lists `name`, `axis`, `front`, `side`, `span` and `height`, all required. The rail runs along `axis`, `x` or `z`.
+`front` is 1 if the room lies toward positive Z (for a rail along X) or positive X (for a rail along Z), otherwise -1. `side`, 1 or
+-1, is the end of the rail where the cloth gathers. The node stands on the floor below that end, in the middle of the wall: cloth
+hangs 0.17 m in front of it. Its mesh is the flat grid that `Handling.curtain_mesh(axis, side, height, material)` returns. All
+curtains of a model move together. A material whose name is in `sheer` is drawn see-through.
 
-`blocks` maps a name to `at`, `size` and `kind`. The script moves the entries of doors and panels, so the walker must read the
-same dictionary. `wall`, `door`, `window`, `fixed glass` and `slider` block sight and carried things. Others stop only the
-walker.
+`surfaces` are points where a carried thing may stand. This list may be empty.
+
+`blocks` maps a name to `at` (`Vector3`, the middle), `size` (`Vector3`), `kind` and optionally `rotation` about Y in radians.
+The script moves the entries of doors and sliders, so the walker must read the same dictionary. `wall`, `door`, `window`,
+`fixed glass` and `slider` block sight and carried things. Others stop only the walker.
 
 ## What it takes care of
 
-- A leaf stops at the walker and swings back, also while they sit.
-- A carried thing comes nearer at a wall, and leans less, before it would go in.
-- Put back, it lands on the exact transform it had, however often. It will not land where something stands.
+- A door or slider stops at the walker and goes back, also when they sit, and never closes over the place they get up to.
+- A carried thing comes nearer at a wall, and leans less, before it would go in. If nothing fits, it waits where it last did.
+- Put back, it lands on the exact transform it had, however often. It will not land in a wall or where another movable thing
+  stands. If a wall is between, it is back at once. Fixed furniture is not checked, so choose `surfaces` that are free.
 - Sitting down and getting up take 0.4 s, freeze while the host is paused and cut when a wall is in the way.
   `pose_time = 0` is for reduced motion.
-- `leave()` before a jump ends everything at once.
+- `leave()` before a jump ends sitting, carrying and settling at once. Doors, curtains and water go on. Freeing the node
+  returns a carried thing too.
 
-`words`, `radius`, `reaches`, `girth` and `panel_height` can be changed. For a kind of your own extend the script and write
-`describe(a)` and `act(a)`.
+Set `body` to the walker's eye without bob or lean if the camera has either. Set `quiet` while taps mean something else.
+`words`, `radius`, `reaches`, `girth` and `weave` can be changed; set `sheer` and `weave` before `setup()`. For a kind of your
+own extend the script and write `describe(a)` and `act(a)`.
 
 ## Costs and limits
 
