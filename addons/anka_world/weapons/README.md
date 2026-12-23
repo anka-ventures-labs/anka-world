@@ -86,17 +86,21 @@ the selector and a bolt that stayed back. Connect methods, not lambdas that hold
 ### Thrown and launched
 
 ```gdscript
-var item := thrown.throw(hand.global_transform, aim, sheet.throw, [me.get_rid()], my_velocity)   # then thrown.tick(dt, space)
+Burst.prepare()                                        # once while loading: the picture of noise all bursts share, about 10 ms
+# The last place is one surely in the open: a hand that is inside a wall then throws from this side of it. Then thrown.tick(dt, space).
+var item := thrown.throw(hand.global_transform, aim, sheet.throw, [me.get_rid()], my_velocity, eye.global_position)
+thrown.lost.connect(func(item): free_the_model_of(item))
 model.global_transform = item.place                                                             # each frame
 thrown.went_off.connect(func(item, at, normal):
 	var look := Burst.new(sheet.burst); add_child(look); look.go(at, normal)
 	for hit in Blast.reach(space, at + normal * 0.05, sheet.blast, bodies_mask): hurt(hit.collider, hit.share))
-var arc := thrown.path(from, aim, sheet.throw, 2.0, space)                                       # for an aiming line, not every frame
+var arc := thrown.path(hand.global_transform, aim, sheet.throw, 2.0, space, [me.get_rid()], my_velocity, eye.global_position)   # an aiming line, not every frame
 ```
 
 `throw` fields: `speed`, `up`, `radius`, `bounce`, `grip`, `roll`, `fuse`, `impact {arm}`, `sticks`, `thrust {push, delay, time}`, `drag`, `nose`, `axis`, `stays`. `blast`: `core`, `radius`, `behind`.
 Each script's head explains them. A launcher has `feed` and `throw`: its `Round` flies as a thrown item. Sheets also name sounds: `sound` (the shot or the bang),
-`shot` (a launcher's), `loop` (while smoke pours), and `behind` is a rocket's burst `away` metres behind the node `Vent`. For a flash call `Blast.dazzle` and not `reach`. `burst.veil(eye, target)` says how much smoke hides.
+`shot` (a launcher's), `loop` (while smoke pours), and `behind` is a rocket's burst `away` metres behind the node `Vent`. What lies or sticks rides lifts and trucks. `thrown.drop(item)` when one is picked up or its smoke is over; above
+`thrown.most` the oldest dud or burnt-out can goes by itself, never one that can still go off, and `lost` says so. For a flash call `Blast.dazzle` and not `reach`. `burst.veil(eye, target)` says how much smoke hides.
 
 ### Hand weapons
 
@@ -110,6 +114,11 @@ blade.guard(on)                                        # blade.blocks(their_plac
 ```
 
 A sheet has `set`, `kind`, `blade {base, tip}` and `body {mass, length, balance}`. The model lies with its grip at the origin, tip to -Z and edge to -Y. Heavier weapons swing slower.
+
+- In cuts and blows a pole's shaft strikes too, `blunt` and with less energy. If blade and shaft meet somebody in the same look, the blade counts.
+- `parrying()` is true for a moment once the guard is up, 0.10 to 0.18 s after the press. It needs a press, and half a second's rest before the next one, so tapping does not
+  parry everything. A held guard blocks.
+- Hitboxes that are `Area3D`: set `blade.areas = true` and give `tick` a mask that holds only them.
 
 ## How it works
 
@@ -128,7 +137,7 @@ within 0.4 percent, drop within 0.8 percent, wind within 1 percent. The rifle go
 
 `tests/anka_weapons_range.gd` fires a dressed model through all of it, down the sight and from the side, and records a film with its sound.
 It fails unless rounds, bullets, holes and cases agree. `tests/anka_blades_range.gd` and `tests/anka_thrown_range.gd` do the same for the others.
-`tests/anka_blades.gd` holds that every swing of every set meets what is straight ahead, and `tests/anka_thrown.gd` that a throw lands in the same place at
+`tests/anka_blades.gd` holds that every swing of every weapon meets somebody straight ahead, from 0.5 m away (clubs 0.7 m) to the reach it is made for, and `tests/anka_thrown.gd` that a throw lands in the same place at
 24, 60 and 144 frames a second and in one long stall.
 
 ## Cost and limits
@@ -138,11 +147,12 @@ shadows, for a frame. Neither has been measured on a Mac or a phone.
 
 - The rate of fire is right at any frame rate, but rounds that fall in the same frame leave from the same place.
 - A reload takes the same time whether the chamber is empty or not.
-- Bullets meet bodies, not `Area3D`. For hitboxes made of areas use bodies on a layer of their own.
+- What lies on a truck never slides, however hard it brakes. A moving deck made of a triangle mesh can pass over a thing in the air.
+- Bullets meet bodies, not `Area3D`, and a blast finds areas only if asked to (the last argument of `Blast.reach`). For hitboxes made of areas use bodies on a layer of their own.
 - Turning barrels held on the sky for ten seconds keep some 470 bullets in the air, 6 ms a frame on a busy cloud machine. Shorten `flight.reach` or `life` for them.
 - A belt, its links and its box are not drawn, and there is no recording for spinning barrels.
-- Thrown things: 17 to 36 µs an item and frame, a prediction 3 to 5 ms, a burst 0.1 to 0.3 ms, on a busy cloud machine. Every ground bounces alike. Smoke casts no shadow.
-- Hand weapons: 1 µs at rest, up to 0.14 ms a frame while a swing can hit. Things thinner than 4 cm can slip through. The poses are ESTIMATES, no film was compared.
+- Thrown things: 14 to 36 µs an item and frame in the air and 3 µs at rest, a prediction 2 to 5 ms, a burst 0.1 to 0.3 ms, on a busy cloud machine. Every ground bounces alike. Smoke casts no shadow.
+- Hand weapons: 1 µs at rest, up to 0.2 ms a frame while a swing can hit. Things thinner than 4 cm can slip through. The poses are ESTIMATES, no film was compared.
   A person made of several bodies is struck once on each.
 - How cases are thrown, how they bounce and how the flash looks are by eye. No photograph or film has been compared yet.
 
