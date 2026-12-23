@@ -12,7 +12,8 @@ python3 tools/weapons/dress.py tools/weapons/chassis_rifle.json source.glb out/c
 godot --path . --audio-driver Dummy --script tests/anka_weapons_views.gd -- "$PWD/out/chassis_rifle.gltf" pictures
 ```
 
-`python3 tools/weapons/build.py WORK OUT` builds the rest, or those named after it. To look at one from every side, with its parts moved:
+`python3 tools/weapons/build.py WORK OUT` builds the rest, or those named after it, and
+`python3 tests/weapon_ranges.py OUT` then fires, swings and throws them all in ten seconds, without drawing. To look at one from every side, with its parts moved:
 
 ```sh
 godot --path . --audio-driver Dummy --script tools/weapons/inspect.gd -- OUT/ak.gltf pictures/ak res://addons/anka_world/weapons/sheets/ak.json
