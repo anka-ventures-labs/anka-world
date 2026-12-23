@@ -1,0 +1,331 @@
+"""Checks tools/vehicles on made-up shapes with known answers."""
+
+import contextlib
+import io
+import json
+import shutil
+import struct
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import shapely.geometry as sg
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from vehicles import blend, carve, pack, panels, photos, shapes, tuck, upholstery, wheels
+from vehicles.sheet import Sheet
+
+rng = np.random.default_rng(7)
+
+
+def wound(v, n, f):
+    """Share of triangles that face the way their corners do."""
+    f = np.asarray(f, int)
+    g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    return ((g * n[f].sum(1)).sum(1) > 0).mean()
+
+
+# Photographs. Marks on an invented van, seen by four cameras that are then lost.
+half = {"lamp": (0.7, 0.8, -2.0), "sill": (0.8, 0.3, -1.0), "seam": (0.85, 0.9, 0.0), "roof": (0.6, 1.8, 0.3),
+        "tail": (0.75, 1.0, 1.9), "glass": (0.62, 1.7, -0.9), "arch": (0.86, 0.35, -0.7), "hinge": (0.84, 1.2, 0.9)}  # fmt: skip
+true = {k + "_r": np.array(p) for k, p in half.items()}
+true |= {k + "_l": np.array(p) * [-1, 1, 1] for k, p in half.items()}
+true["badge"] = np.array((0, 0.75, -2.1))
+size = (3000, 2000)
+stand = dict(left=((-5, 1.6, -4), 3200), front=((0.8, 1.4, -7), 3600), right=((5.5, 1.9, -3), 3000), high=((-3, 3.4, -5), 2800))  # fmt: skip
+real = {}
+for v, (at, focal) in stand.items():
+    c = photos.Camera.rough(at, (0, 0.9, -0.3), focal, size)
+    c.c[7:] = -0.06, 0.01
+    real[v] = c
+some = rng.uniform((-0.8, 0.3, -2), (0.8, 1.8, 2), (40, 3))
+way = real["left"].sight(real["left"].project(some)[0])
+ideal = some - real["left"].place
+assert ((way * ideal).sum(1) / np.linalg.norm(ideal, axis=1)).min() > 1 - 1e-10, "sight undoes project"
+
+rough = {k: p + rng.normal(0, 0.06, 3) for k, p in true.items()}
+marks = {
+    k: (rough[k], {v: c.project(p)[0][0] + rng.normal(0, 0.5, 2) for v, c in real.items()})
+    for k, p in true.items()
+}
+guess = {
+    v: photos.Camera.rough(np.add(at, rng.normal(0, 0.3, 3)), (0.1, 0.8, -0.2), focal * 1.08, size)
+    for v, (at, focal) in stand.items()
+}
+twins = [(k + "_l", k + "_r") for k in half]
+spec = [("lamp_l", "tail_l", float(np.linalg.norm(true["lamp_l"] - true["tail_l"])))]
+# One mark is on the wrong thing in one photo.
+marks["roof_l"][1]["high"] += [60, -45]
+cameras, points, miss = photos.solve(marks, guess, twins, spec, {"badge": true["badge"]})
+off = {k: np.linalg.norm(points[k] - p) for k, p in true.items()}
+# What no mark can tell: the whole car sliding or tipping about the badge. Take that out.
+P, Q = np.array([points[k] for k in true]), np.array(list(true.values()))
+U, _, Vt = np.linalg.svd((P - P.mean(0)).T @ (Q - Q.mean(0)))
+turn = U @ np.diag([1, 1, np.sign(np.linalg.det(U @ Vt))]) @ Vt
+left = np.linalg.norm((P - P.mean(0)) @ turn + Q.mean(0) - Q, axis=1)
+assert left.max() < 0.006, f"marks come back within 6 mm: {left.max():.4f}"
+assert np.degrees(np.arccos((np.trace(turn) - 1) / 2)) < 90
+worst = max((e, v, k) for v, m in miss.items() for k, e in m.items())
+assert worst[1:] == ("high", "roof_l"), f"the wrong mark stands out: {worst}"
+for wrong in ({"mark": (np.zeros(3), {"nobody": (1, 1)})}, {k: marks[k] for k in ("badge", "roof_l")}):
+    try:
+        photos.solve(wrong, guess, (), spec)
+        raise SystemExit("solve took marks it cannot use")
+    except ValueError:
+        pass
+
+X, gap = photos.meet({v: c.project(some[:1])[0] for v, c in real.items()}, real)
+assert np.linalg.norm(X - some[0]) < 1e-5 and gap < 1e-5, "sight lines meet"
+
+t = np.linspace(0, 1, 200)
+arch = np.c_[
+    0.85 + 0.03 * np.sin(np.pi * t), 0.35 + 0.42 * np.sin(np.pi * t), -1.3 - 0.42 * np.cos(np.pi * t)
+]
+traces = {v: real[v].project(arch[5:-5:12])[0] + rng.normal(0, 0.4, (16, 2)) for v in ("right", "front")}
+traces["left"] = real["left"].project(arch[5:-5:12] * [-1, 1, 1])[0]
+found, missed = photos.line(traces, real, arch[[0, 50, 100, 150, 199]] + [0.03, -0.02, 0.02], mirrored=True)
+d = np.linalg.norm(found[:, None] - arch[None], axis=2).min(1)
+assert d[12:-12].max() < 0.004 and max(missed.values()) < 1.5, f"an arch in space: {d.max():.4f} {missed}"
+
+# A wall painted with its own ruler reads the same once laid flat.
+small = photos.Camera(np.r_[real["left"].c[:6], np.log(320), -0.06, 0.01], (300, 200))
+x, y = np.meshgrid(np.arange(300) + 0.5, np.arange(200) + 0.5)
+ray = small.sight(np.c_[x.ravel(), y.ravel()])
+hit = small.place + ray * ((-0.8 - small.place[0]) / ray[:, 0])[:, None]
+photo = np.clip(np.c_[120 + 60 * hit[:, 2], 40 + 100 * hit[:, 1]], 0, 255).reshape(200, 300, 2)
+flat = photos.flatten(photo, small, (-0.8, 0, 0), (0, 0, 1), (0, 1, 0), (-0.8, 0.8), (0.3, 1.3), 100)
+a, b = -0.8 + np.arange(160) / 100, 1.3 - np.arange(100) / 100
+assert np.abs(flat[..., 0] - (120 + 60 * a)).max() < 3 and np.abs(flat[..., 1].T - (40 + 100 * b)).max() < 3
+print("PASS cameras, marks, lines and flat drawings from photographs")
+
+# A bonnet: a sheet over scattered points, cut along a line into two panels.
+crown = lambda x, z: 0.9 - 0.12 * x**2 - 0.05 * (z + 1.5) ** 2
+cloud = rng.uniform((0, -2), (0.8, -1), (900, 2))
+cloud = np.c_[cloud[:, 0], crown(*cloud.T), cloud[:, 1]]
+s = Sheet(np.linspace(0, 0.8, 5), np.linspace(-2, -1, 5), lambda u, v: np.c_[u, 0.8 + 0 * u, v], 60, 60)
+missed = s.fit(cloud + rng.normal(0, 0.0005, cloud.shape), centre=("u0",))
+s.sign = int(np.sign(s.frame(np.array([0.4]), np.array([-1.5]))[2][0, 1])) * s.sign
+s.grid()
+assert (s.N[:, 1] > 0.9).all() and np.abs(s.P[:, 1] - crown(s.P[:, 0], s.P[:, 2])).max() < 0.0015
+edge = s.frame(np.zeros(20), np.linspace(-1.95, -1.05, 20))
+assert np.abs(s.eval(np.zeros(20), np.linspace(-2, -1, 20))[:, 0]).max() < 1e-4, "it reaches the centre plane"
+assert np.abs(edge[2][:, 0]).max() < 1e-3, "and crosses it squarely"
+f = panels.Flat(s)
+assert f.sym == [(0, 0.0)]
+x = np.linspace(0, 0.8, 60)
+shut = panels.on(s, f, np.c_[x, crown(x, -1.45 + 0.1 * x), -1.45 + 0.1 * x], ext=0.02)
+rim = [[(f.pu[a], f.pv[b]) for a, b in q] for q in (((0, 0), (-1, 0)), ((-1, 0), (-1, -1)), ((-1, -1), (0, -1)), ((0, -1), (0, 0)))]  # fmt: skip
+F = panels.faces([*rim, shut])
+assert len(F) == 2
+two = [panels.cut(s, f, panels.face(F, p), gap=0.004) for p in ((0.4, 0.2), (0.4, 0.8))]
+for v, n, tri in two:
+    assert wound(v, n, tri) > 0.999 and np.abs(np.linalg.norm(n[tri], axis=2) - 1).max() < 1e-6
+    assert v[:, 0].min() > -1e-3
+    face = n[:, 1] > 0.9
+    assert np.abs(v[face, 1] - crown(v[face, 0], v[face, 2])).max() < 0.004
+face = [v[n[:, 1] > 0.35] for v, n, _ in two]
+face = [v[(v[:, 0] > 0.1) & (v[:, 0] < 0.7)] for v in face]
+apart = np.linalg.norm(face[0][:, None] - face[1][None], axis=2).min()
+assert 0.0035 < apart < 0.0055, f"the shut gap is even: {apart:.4f}"
+eye = np.array([1.0, 3.0, -4.0])
+aim = np.array([[0.3, crown(0.3, -1.4), -1.4], [0.6, crown(0.6, -1.7), -1.7]])
+way = (aim - eye) / np.linalg.norm(aim - eye, axis=1, keepdims=True)
+place = s.eval(*panels.lay(eye, way, s).T)
+assert np.linalg.norm(place - aim, axis=1).max() < 0.002, "a photo's pixel lands on the sheet"
+print("PASS a fitted sheet, its shut line and its panels")
+
+# Two flat sheets that meet at a ridge become one curve; a lip on one of them follows.
+z, r = np.linspace(-0.3, 0.3, 61), np.linspace(0, 0.06, 25)
+grids = [np.stack([np.broadcast_to(k * r, (61, 25)), np.broadcast_to(-0.8 * r * (k > 0), (61, 25)), np.broadcast_to(z[:, None], (61, 25))], -1) for k in (0.6, -1.0)]  # fmt: skip
+fade = np.clip((0.2 - np.abs(z)) / 0.1, 0, 1)
+b = blend.Blend(*[blend.steps(q, 25, 0.055) for q in grids], fade)
+mid = b.new[30]
+bend = np.degrees(np.arccos(np.clip((shapes.nrm(np.diff(mid, axis=0))[1:] * shapes.nrm(np.diff(mid, axis=0))[:-1]).sum(1), -1, 1)))  # fmt: skip
+assert bend.max() < 4, f"no crease: {bend.max():.1f}"
+assert (
+    np.abs(b.new[[0, -1]] - b.old[[0, -1]]).max() < 1e-4
+    and np.abs(b.new[:, [0, -1]] - b.old[:, [0, -1]]).max() < 1e-9
+)
+d = np.r_[0, 0.01, 0.03, 0.054, 0.08]
+up = np.tile([[0.0, 1.0, 0.0]], (5, 1))
+flat = np.c_[-d, 0 * d, 0 * d]
+moved, way = b.carry(flat, up, 1, np.full(5, 30.0), d, up)
+lip, _ = b.carry(flat - up * 0.01, up, 1, np.full(5, 30.0), d, up)
+slope = shapes.nrm(np.array([[0.8, 0.6, 0.0]]))
+under, other = b.carry(np.zeros((1, 3)), slope, -1, np.array([30.0]), np.zeros(1), slope)
+assert np.allclose(moved[0], under[0]) and (way[0] * other[0]).sum() > 0.9999, "one seam, one direction"
+assert np.allclose(np.linalg.norm(lip - moved, axis=1), 0.01) and np.allclose(moved[-1], flat[-1])
+assert moved[0, 1] < -0.004 and np.abs(moved[3] - flat[3]).max() < 2e-4
+print("PASS a crease becomes a curve")
+
+# Wheels.
+v, n, tri = wheels.orient(wheels.tyre(235, 45, 18, 0.203, -0.11), lambda v: np.c_[v[:, 0] * 0, v[:, 1:]])
+reach = np.hypot(v[:, 1], v[:, 2])
+assert abs(reach.max() * 2 - (18 * 0.0254 + 2 * 0.235 * 0.45)) < 0.001, "a tyre's size is on its wall"
+assert abs(np.ptp(v[:, 0]) - 0.235) < 0.002 and wound(v, n, tri) > 0.98
+star = sg.Point(0, 0).buffer(0.05).union(sg.box(0, -0.02, 0.2, 0.02))
+v, n, tri = wheels.relief(star, lambda q: -0.1 * np.hypot(*q.T), wall=0.03)
+assert abs(v[:, 0].max()) < 2e-3 and v[:, 0].min() < -0.045 and wound(v, n, tri) > 0.99
+v, n, tri = wheels.disc()
+assert abs(np.hypot(v[:, 1], v[:, 2]).max() - 0.1775) < 1e-6
+print("PASS tyre, spoke and disc")
+
+# Trim and covers.
+path = np.c_[np.linspace(-0.5, 0.5, 40), 0.9 + 0.05 * np.cos(np.linspace(-1.5, 1.5, 40)), np.zeros(40)]
+v, n, tri = shapes.tube(path, shapes.oval(0.01, 0.006))
+assert wound(v, n, tri) > 0.999
+v, n, tri = shapes.plate(sg.box(0, 0, 0.1, 0.06), lambda p, h: np.c_[p[:, 0], h, -p[:, 1]], 0.01)
+assert abs(np.ptp(v[:, 1]) - 0.01) < 1e-6 and abs(np.ptp(v[:, 0]) - 0.1) < 1e-4
+assert n[np.argmax(v[:, 1]), 1] > 0.99 and wound(v, n, tri) > 0.999
+ring = sg.box(0, 0, 0.1, 0.06).difference(sg.box(0.03, 0.02, 0.07, 0.04))
+v, n, tri = shapes.plate(ring, lambda p, h: np.c_[p[:, 0], h, -p[:, 1]], 0.01)
+wall = np.abs(v[:, 1] + 0.01) < 1e-9
+hole = wall & (np.abs(v[:, 0] - 0.05) < 0.03) & (np.abs(v[:, 2] + 0.03) < 0.015)
+assert abs(np.ptp(v[wall, 0]) - 0.1) < 1e-4 and abs(np.ptp(v[hole, 0]) - 0.04) < 1e-4, "edges roll outwards"
+dome = lambda p: np.c_[p[:, 0], 0.5 - 0.4 * (p**2).sum(1), p[:, 1]]
+cover = upholstery.Cover(
+    sg.box(-0.25, -0.2, 0.25, 0.2), dome, [dict(line=np.array([[0, -0.3], [0, 0.3]]), twin=0.006)]
+)
+cover.face(np.zeros((1, 2)), (0, 2, 0))
+pieces = cover.panels()
+assert len(pieces) == 2
+for piece in pieces:
+    v, n, tri, p = cover.mesh(piece)
+    assert wound(v, n, tri) > 0.99 and n[:, 1].min() > 0.3
+    up = v[:, 1] - dome(p)[:, 1]
+    assert (
+        up[np.abs(p[:, 0]) < 1e-6].max() < -0.002 < 0.003 < up[np.abs(np.abs(p[:, 0]) - 0.12) < 0.02].min()
+    ), "a tuck and a puff"
+v, n, tri = cover.thread()
+rows = np.abs(v[:, 0])
+assert len(v) > 1500 and 0.004 < rows.min() and rows.max() < 0.008, "two rows beside the seam"
+print("PASS trim, covers, seams and thread")
+
+# A rounded box carved from its outlines alone, one photograph misplaced by 5 mm.
+R, box = 0.02, np.array([0.10, 0.06, 0.04])
+hull = lambda d: (np.abs(d) * (box - R)).sum(1) + R
+middle = np.array([-0.9, 1.1, -0.6])
+origin, normal, photo = [], [], []
+slip = np.array([0.0, 0.005, 0.0])
+for i, way in enumerate(rng.normal(size=(14, 3))):
+    way /= np.linalg.norm(way)
+    a = np.cross(way, [0.0, 1.0, 0.0])
+    a /= np.linalg.norm(a)
+    turn = np.linspace(0, 2 * np.pi, 120, endpoint=False)
+    d = np.cos(turn)[:, None] * a + np.sin(turn)[:, None] * np.cross(way, a)
+    origin.append(middle + d * hull(d)[:, None] + (slip if i == 4 else 0))
+    normal.append(d)
+    photo += [f"p{i}"] * len(d)
+u, reach, miss, moves = carve.fit(np.vstack(origin), np.vstack(normal), photo, middle, slack=0.004, bend=1e-6)
+looked = (u @ np.vstack(normal).T).max(1) > np.cos(0.05)
+off = np.abs(reach - hull(u))[looked].max()
+assert off < 0.004, f"the box comes back where a photograph looked: {off:.4f}"
+assert np.argmax([np.linalg.norm(m) for m in moves.values()]) == 4, "and the misplaced photograph is named"
+v, n, tri = carve.Body(middle, u, reach).mesh(k=5)
+assert wound(v, n, tri) > 0.999 and np.abs(np.ptp(v, axis=0) - 2 * box).max() < 0.008
+cap, tray = [
+    carve.piece(v, n, tri, [((lambda q, s=s: s * (q[:, 1] - middle[1]) - 0.0015), 0.002)]) for s in (1, -1)
+]
+assert abs(cap[0][:, 1].min() - tray[0][:, 1].max() - 0.003) < 1e-3, "a 3 mm gap between two halves"
+assert wound(*cap) > 0.98 and wound(*tray) > 0.98
+six = np.vstack([np.eye(3), -np.eye(3)])
+u, reach = carve.opened(six, np.tile(box, 2), R)
+assert np.abs(reach - hull(u)).max() < 1e-6, "planes alone give a box with one edge radius"
+print("PASS a part carved from outlines")
+
+# Nothing inside pokes through the skin.
+u, w = np.meshgrid(np.linspace(0, np.pi, 90), np.linspace(0, 2 * np.pi, 180), indexing="ij")
+ball = np.stack([np.sin(u) * np.cos(w), np.cos(u), np.sin(u) * np.sin(w)], -1)
+v, n, tri = shapes.face(shapes.grid(ball), (0, 0, 0))
+v, n, tri = v, v / np.linalg.norm(v, axis=1, keepdims=True), tri
+skin = tuck.Skin([(v, n, tri, 0.01)], step=0.02, middle=(0, 0, 0))
+way = rng.normal(size=(300, 3))
+way /= np.linalg.norm(way, axis=1, keepdims=True)
+inside = way * rng.uniform(0.5, 0.97, 300)[:, None]
+kept, moved = skin.tuck(inside)
+assert np.abs(kept - inside).max() < 1e-12 and moved == 0
+outside, moved = skin.tuck(way * rng.uniform(0.995, 1.05, 300)[:, None])
+assert np.linalg.norm(outside, axis=1).max() < 0.992 and moved > 0.04
+print("PASS the skin holds its inside")
+
+# Packing: weld, thin, mend, shade, write.
+g = np.linspace(-0.5, 0.5, 60)
+a, b = np.meshgrid(g, g, indexing="ij")
+floor = shapes.face(shapes.grid(np.stack([a, a * 0, b], -1)), (0, 1, 0))
+wall = shapes.face(shapes.grid(np.stack([a, b + 0.5, a * 0 - 0.5], -1)), (0, 0.5, 1))
+v, n, tri = floor
+hem = np.abs(v[:, 0]) > 0.499
+bent = n.copy()
+bent[hem] = shapes.nrm(np.c_[np.sign(v[hem, 0]) * 2, np.ones(hem.sum()), np.zeros(hem.sum())])
+half = tri.reshape(2, -1, 3)
+joined = pack.join([(v, n, half[0]), (v, n, half[1])])
+assert len(joined[0]) == 3600 and len(joined[2]) == len(tri), "pieces weld"
+v, bent, tri = v.astype(np.float32), bent.astype(np.float32), tri.astype(np.uint32)
+kept = pack.thin(v, bent, tri, np.ones(len(v), np.float32), 0.0005, 0.0)
+assert len(kept) < tri.size / 10
+spot = np.exp(-((np.hypot(v[:, 0], v[:, 2]) / 0.12) ** 2)).astype(np.float32)
+size = [len(pack.thin(v, bent, tri, spot, 0.0005, 0.0, tone)) for tone in (0.0005, 0.02)]
+assert size[1] > 2 * size[0], f"tone keeps a soft shadow round: {size}"
+corner, way = pack.mend(v, bent, tri, kept)
+assert (way[..., 1] > 0.98).all(), "a thinned face keeps its own direction, not its hem's"
+
+# A corner under another part takes its shade from outside, not from its darkness.
+under = np.hypot(v[:, 0], v[:, 2]) < 0.05
+dark = np.where(under, 0.0, 0.8)[:, None] * np.ones(2)
+lit = pack._uncover(v, n, dark, under)
+assert np.allclose(lit, 0.8), "no stain round a part that lies on it"
+assert np.allclose(pack._uncover(v, -n, dark, under & False), dark), "nothing hidden, nothing changed"
+far = pack._uncover(np.vstack([v, v]), np.vstack([n, -n]), np.vstack([dark, dark * 0.25]), np.tile(under, 2))
+assert np.allclose(far[len(v) :], 0.2, atol=0.02), "each side of a sheet asks its own side"
+
+with tempfile.TemporaryDirectory() as folder:
+    tmp = folder + "/t"
+    groups = {("body", "paint"): [floor, wall], ("door", "glass"): [(*wall[:2], wall[2])]}
+    blender = shutil.which("blender")
+    if not blender:
+        raw = {k: pack.join(q) for k, q in sorted(groups.items())}
+        np.savez(tmp + "-open.npz", **{"paint.body": np.full(len(raw["body", "paint"][0]), 0.5, np.float32)})
+    with contextlib.redirect_stdout(io.StringIO()):
+        count = pack.write(groups, folder + "/a.glb", shade=dict(reach=0.6, samples=48, clear=["glass"]), kept=not blender, tmp=tmp)  # fmt: skip
+    data = Path(folder + "/a.glb").read_bytes()
+    magic, version, length = struct.unpack("<4sII", data[:12])
+    size = struct.unpack("<I", data[12:16])[0]
+    doc = json.loads(data[20 : 20 + size])
+    assert magic == b"glTF" and length == len(data)
+    assert [q["name"] for q in doc["nodes"]] == ["body_paint", "door_glass"] == list(count)
+    tints = [("COLOR_0" in q["primitives"][0]["attributes"]) for q in doc["meshes"]]
+    assert tints == [True, False], "glass is not shaded"
+    box = doc["accessors"][doc["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
+    assert np.allclose(box["min"], [-0.5, 0, -0.5], atol=1e-3) and np.allclose(
+        box["max"], [0.5, 1, 0.5], atol=1e-3
+    )
+    if blender:
+        raw = np.load(tmp + "-raw.npz")
+        seen, at = np.load(tmp + "-open.npz")["paint.body"], raw["paint.body_v"]
+        up = raw["paint.body_n"][:, 1] > 0.9
+        mid = np.abs(at[:, 0]) < 0.3
+        foot, open_ = seen[up & mid & (at[:, 2] < -0.45)].mean(), seen[up & mid & (at[:, 2] > 0.4)].mean()
+        assert foot < 0.75 and open_ > 0.93, f"a corner is dark: {foot:.2f} {open_:.2f}"
+        # A room with one window: the sill sees sky, the far floor little.
+        shell = {}
+        for name, (a, b, c) in dict(back=((-0.5, 0, 0.5), (1, 0, 0), (0, 1, 0)), left=((-0.5, 0, -0.5), (0, 0, 1), (0, 1, 0)), right=((0.5, 0, -0.5), (0, 0, 1), (0, 1, 0)), top=((-0.5, 1, -0.5), (1, 0, 0), (0, 0, 1)), pane=((-0.5, 0, -0.5), (1, 0, 0), (0, 1, 0))).items():  # fmt: skip
+            a, b, c = map(np.array, (a, b, c))
+            shell[name + "_v"], shell[name + "_f"] = (
+                np.array([a, a + b, a + b + c, a + c], float),
+                np.array([[0, 1, 2], [0, 2, 3]]),
+            )
+        np.savez(folder + "/shell.npz", **shell)
+        raw = {("room", "carpet"): pack.join([(floor[0] * 0.98 + [0, 0.01, 0], floor[1], floor[2])])}
+        plan = dict(colour={"carpet": [0.1, 0.1, 0.1]}, passes={"pane": 0.7}, samples=48)
+        lit = pack.daylight(raw, folder + "/shell.npz", plan, tmp)["room", "carpet"]
+        z = raw["room", "carpet"][0][:, 2]
+        near, far = lit[z < -0.35, 0].mean(), lit[z > 0.35, 0].mean()
+        assert 0.1 < near < 0.4 and far < near / 2, f"daylight falls away from a window: {near:.2f} {far:.2f}"
+        assert lit[:, 1].max() < lit[:, 0].max() / 3, (
+            "a floor below the sill gets little light from the ground"
+        )
+    else:
+        print("SKIP traced shade: Blender is not installed")
+print("PASS packing and traced light")
+print("VEHICLE TOOLS OK")
