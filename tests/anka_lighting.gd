@@ -226,7 +226,7 @@ func run():
 			for amount in [0.0, 1.0]:
 				# A rig solves again only when its sun or weather moves.
 				rig.profile.glow_meter = amount
-				rig.sun_direction = Vector3.UP
+				rig.sun_direction = Vector3(0.6, 0.8, 0.0)
 				rig.update_light()
 				rig.sun_direction = dusk_sun
 				rig.update_light()
