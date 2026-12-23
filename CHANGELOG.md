@@ -280,3 +280,4 @@ The starter is a whole small game now, so that a new place writes none of this a
   `streets/dash.gd` draws the car's screen with a map of the streets around.
 - `streets/footing.gd` has `bodies`: cars that nobody walks through. The light rig no longer warns when the sun stands straight overhead, as it does in the tropics.
 - `starter/`: `main.gd`, `hud.gd` and `ears.gd` use them. Places that exist already keep their own files and can take over what they want.
+- `vehicles/glass_rain.gd` `follow(speed)`: for a game that steps its own wipers, so that a save or a pause holds them.
