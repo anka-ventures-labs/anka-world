@@ -42,11 +42,15 @@ static func impact(a: Transform3D, way: Vector3, speed: float, mass: float,
 	var arm := (b.origin - a.origin) * 0.5
 	var leverage := arm.x * normal.z - arm.z * normal.x
 	var ahead := maxf(0.0, signf(speed) * way.dot(normal))
+	# Off to one side as well, or it would ride along on the bonnet for ever.
+	var right := way.cross(Vector3.UP) * signf(speed)
+	var side := 1.0 if (b.origin - a.origin).dot(right) >= 0 else -1.0
+	var aside := right * side * maxf(2.4, kick * 0.25) if ahead > 0.5 and closing > 0.0 else Vector3.ZERO
 	var loss := minf(absf(speed) * 0.26, ahead * impulse / mass * 0.48)
 	return {
 		"closing": closing,
 		"speed": speed - signf(speed) * loss,
-		"velocity": velocity * minf(0.45, 10.0 / maxf(1.0, velocity.length())) + normal * kick,
+		"velocity": velocity * minf(0.45, 10.0 / maxf(1.0, velocity.length())) + normal * kick + aside,
 		"spin": clampf(leverage * kick * 0.36, -2.4, 2.4),
 		"yaw": clampf(leverage * impulse / mass * 0.09, -0.44, 0.44),
 	}

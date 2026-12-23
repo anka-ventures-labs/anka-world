@@ -46,6 +46,7 @@ func _initialize() -> void:
 			check(hit.speed * speed > 0 and absf(hit.speed) >= 0.739 * absf(speed), "Never stopped or turned back")
 			check(absf(hit.speed) <= absf(speed), "Never sped up")
 			if hit.closing > 0.1: check(hit.velocity.dot(o.normal) > other.dot(o.normal) * 0.45, "Shoved away")
+			if hit.closing > 0.1: check(hit.velocity.dot(Vector3.RIGHT) > 0.5, "And off to the side it was on")
 			var free := beside(3.0)
 			var out := Contact.push_aside(pose(0, 0), Vector3.FORWARD * signf(speed), speed, ahead, HALF, free)
 			check(not out.is_empty() and Contact.overlap(pose(0, 0), out.pose, HALF).depth < 0, "Out of the way")

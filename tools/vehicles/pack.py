@@ -155,10 +155,12 @@ def thin(v, n, f, shade, error, turn=0.004, tone=0.0005):
     return dst[:r]
 
 
-def mend(v, n, f, i, sharp=0.985):
+def mend(v, n, f, i, sharp=0.95):
     """Give corners back their own direction. Thinning can leave a face with
     the direction of the hem or wall beside it, which mirrors as a black
-    spike. `i` are the kept triangles of v, n; returns (corners, normals)."""
+    spike. A shoulder drawn with large triangles turns up to 18 degrees and
+    keeps its own. `i` are the kept triangles of v, n; returns (corners,
+    normals)."""
     t = i.reshape(-1, 3)
     face = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]).astype(float)
     face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-12)
