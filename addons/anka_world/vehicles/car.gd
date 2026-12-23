@@ -57,17 +57,19 @@ static var _read := {}
 
 
 ## `with`: `inside` for the player's own, `pigment` for its paint, `plates` true or false with `plate` a picture and `plate_size` its metres if not those of the sheet, `kerb` -1 where people
-## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky, `driver` a folder of somebody who sits at the wheel. Opened again it is
-## another car.
+## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky, `driver` a folder of somebody who sits at the wheel. A sheet that does
+## not say where the eyes are stays a car with dark glass and nobody in it. Opened again it is another car.
 func open(folder: String, with := {}) -> void:
 	_clear()
 	sheet = sheet_of(folder)
 	if with.has("pigment"): sheet.finishes.paint.pigment = with.pigment
+	var eyes: Array = sheet.get("driver", sheet.get("cabin", {}).get("eye", []))
+	var driven: bool = with.get("driver") and not eyes.is_empty()
 	if not with.get("inside", false):
 		# Behind the glass there is a driver, if any, and nothing else.
 		for finish in sheet.finishes.values():
 			if finish.kind == "glass" and finish.get("lamp", false): continue
-			if finish.kind == "glass" and not with.get("driver"):
+			if finish.kind == "glass" and not driven:
 				finish.passes = minf(finish.get("passes", 1.0), 0.08)
 				finish.erase("ahead")
 			if finish.kind in ["paint", "trim", "glass", "lamp"]: finish.lined = true
@@ -81,7 +83,7 @@ func open(folder: String, with := {}) -> void:
 		for row in sheet.get("plates", []):
 			if with.get("plate_size"): row = row.merged({"size": [with.plate_size.x, with.plate_size.y]}, true)
 			_model.add_child(plate(row, with.plate))
-	if with.get("driver"): _drive(with.driver, with.get("kerb", 1))
+	if driven: _drive(with.driver, Cabin.vector(eyes), with.get("kerb", 1))
 	Surroundings.adopt(_model)
 	axle = axles(sheet)
 	lights = Lights.new()
@@ -91,8 +93,7 @@ func open(folder: String, with := {}) -> void:
 
 
 # Their eyes are where the sheet says, on the side that the country drives from. An empty seat stands beside them.
-func _drive(folder: String, kerb: int) -> void:
-	var eyes: Vector3 = Cabin.vector(sheet.driver if sheet.has("driver") else sheet.cabin.eye)
+func _drive(folder: String, eyes: Vector3, kerb: int) -> void:
 	eyes.x = -absf(eyes.x) * kerb
 	driver = Seated.new()
 	driver.open(folder)

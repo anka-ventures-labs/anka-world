@@ -39,15 +39,8 @@ for mesh in [q for q in bpy.data.objects if q.type == "MESH" and q.find_armature
     M.append(np.array([len(materials) + t.material_index for t in data.loop_triangles]))
     materials += [m.name for m in data.materials]
     o += len(v)
-n = np.vstack(N)
 w = np.vstack(W)
-# Some corners come without a direction. They take that of their triangle.
-v, f, size = np.vstack(V), np.vstack(F), np.linalg.norm(n, axis=1, keepdims=True)
-flat = np.zeros_like(n)
-np.add.at(flat, f, np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])[:, None])
-n = np.where(size > 1e-6, n, flat)
-n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 np.savez(
-    out, v=np.vstack(V), n=n, f=np.vstack(F), uv=np.vstack(T), of=np.hstack(M), weight=w / w.sum(1, keepdims=True),
+    out, v=np.vstack(V), n=np.vstack(N), f=np.vstack(F), uv=np.vstack(T), of=np.hstack(M), weight=w / w.sum(1, keepdims=True),
     at=at, parent=parent, names=[b.name for b in bones], materials=materials,
 )  # fmt: skip

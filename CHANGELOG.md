@@ -317,4 +317,7 @@ The cars of the traffic had dark glass and nobody in them. Now ten different peo
   the left.
 - `sheet.json`: `driver` says where the eyes are, and `ahead` of a glass how clear it is in front of a pillar, so that the back of a car stays as dark as before.
 - Tail lamps no longer glow into the cabin of a car without one.
-- Existing places see no change until they add the people. Without them the glass is as dark as before.
+- Existing places see no change until they add the people. Without them the glass is as dark as before. A car whose `sheet.json` does not say where the
+  eyes are stays dark and empty as well.
+- `tools/play/package_mac.py` puts `NOTICES.txt` beside the app: the place's list of sources, the credits and licences of everything in it, and Godot's own. Nobody could open what is packed inside.
+- An independent review found that last one, a crash on car sheets from before today, and a person whose limbs are quite straight at rest coming out broken. Each has a test now.

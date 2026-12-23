@@ -14,13 +14,13 @@ BOX = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], f
 SIDES = np.array([[0, 1, 3], [0, 3, 2], [4, 7, 5], [4, 6, 7], [0, 5, 1], [0, 4, 5], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
 
 
-def person(tall):
-    """Stands with the arms out, faces +Z, left is +X. Each bone carries one block, at its middle."""
+def person(tall, bent=0.01):
+    """Stands with the arms out, faces +Z, left is +X. Each bone carries one block, at its middle. Elbows and knees are off a straight line by `bent`."""
     bones = {"Pelvis": (None, [0, 1.0, 0]), "Spine": ("Pelvis", [0, 1.1, 0]), "Spine1": ("Spine", [0, 1.2, 0]), "Spine2": ("Spine1", [0, 1.33, 0]),
         "Neck": ("Spine2", [0, 1.5, 0]), "Head": ("Neck", [0, 1.58, 0.01]), "LEye": ("Head", [0.03, 1.66, 0.09]), "REye": ("Head", [-0.03, 1.66, 0.09])}  # fmt: skip
     for s, x in (("L", 1), ("R", -1)):
-        bones |= {f"{s} UpperArm": ("Neck", [x * 0.18, 1.45, 0]), f"{s} Forearm": (f"{s} UpperArm", [x * 0.46, 1.45, -0.01]), f"{s} Hand": (f"{s} Forearm", [x * 0.72, 1.45, 0]),
-            f"{s} Thigh": ("Pelvis", [x * 0.1, 0.95, 0]), f"{s} Calf": (f"{s} Thigh", [x * 0.1, 0.52, 0.01]), f"{s} Foot": (f"{s} Calf", [x * 0.1, 0.09, 0])}  # fmt: skip
+        bones |= {f"{s} UpperArm": ("Neck", [x * 0.18, 1.45, 0]), f"{s} Forearm": (f"{s} UpperArm", [x * 0.46, 1.45, -bent]), f"{s} Hand": (f"{s} Forearm", [x * 0.72, 1.45, 0]),
+            f"{s} Thigh": ("Pelvis", [x * 0.1, 0.95, 0]), f"{s} Calf": (f"{s} Thigh", [x * 0.1, 0.52, bent]), f"{s} Foot": (f"{s} Calf", [x * 0.1, 0.09, 0])}  # fmt: skip
         for k in range(5):
             # The palms look down, the thumb is in front.
             for j, joint in enumerate(("", "1", "2")):
@@ -40,10 +40,11 @@ def where(z, v, name):
 
 
 wheel = dict(at=[0, -0.31, -0.46], tilt=24, radius=0.175, tube=0.0155, hands=[-58, 58])
-for tall in (0.95, 1.08):
-    z = person(tall)
+for tall, bent in ((0.95, 0.01), (1.08, 0.01), (1.0, 0.0), (1.0, 1e-9)):
+    z = person(tall, bent)
     v, n, goes, spots, short = seat.seat(z, dict(lean=24, head=2, feet=[[-0.17, -0.86, -0.86], [0.17, -0.86, -0.86]], wheel=wheel))
     at = lambda name: where(z, v, name)
+    assert np.isfinite(v).all() and np.isfinite(n).all(), "stretched limbs bend as well"
     assert np.allclose((at("LEye") + at("REye")) / 2, 0, atol=1e-6), "the origin is between the eyes"
     assert at("LEye")[0] < 0 < at("REye")[0] and at("Head")[2] > 0, "they look ahead, with the left on the left"
     assert max(short.values()) < 0.01, short
@@ -81,6 +82,16 @@ for tall in (0.95, 1.08):
     v, _, _, _, short = seat.seat(z, lap)
     assert np.allclose(where(z, v, "L Hand"), [-0.12, -0.58, -0.25], atol=0.01) and max(short.values()) < 0.01, (where(z, v, "L Hand"), short)
     assert seat.seat(z, lap | dict(hands=[[-0.12, -0.58, -1.6], [0.12, -0.58, -0.25]]))[4]["L hand"] > 0.3, "it tells what is out of reach"
+
+# Corners without a direction, or with a broken one, take that of their triangles. The others keep theirs.
+away = BOX / 3**0.5
+holes = away.copy()
+holes[1], holes[6] = 0, np.nan
+mended = seat.directions(BOX, SIDES, holes)
+assert np.allclose(np.linalg.norm(mended, axis=1), 1) and np.array_equal(np.delete(mended, [1, 6], 0), np.delete(away / np.linalg.norm(away, axis=1, keepdims=True), [1, 6], 0)), mended
+way = np.zeros((8, 3))
+np.add.at(way, SIDES, np.cross(BOX[SIDES[:, 1]] - BOX[SIDES[:, 0]], BOX[SIDES[:, 2]] - BOX[SIDES[:, 0]])[:, None])
+assert (np.einsum("ij,ij->i", mended, way)[[1, 6]] > 0).all(), "out of the triangle"
 
 # Triangles go round as those of a block do, or the wheel and the seat would be seen from inside.
 ways = []

@@ -22,7 +22,7 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 | `engine.py`, at the root of a place | Pins a commit of the engine, takes a newer one, notices edits to the copy |
 | `check.py` | Runs a list of Godot tests in a copy with its own user folder, in thirds if wanted. Catches silent script errors and hangs |
 | `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
-| `package_mac.py` | A signed Mac app, with a list of files it would lack |
+| `package_mac.py` | A signed Mac app with everybody's credits and licences beside it, and a list of files it would lack |
 
 A place started before 24 December 2026 takes the new `engine.py` once by hand after its next upgrade: `cp atum/tools/play/engine.py engine.py`. From then on
 it renews itself. The starter's own files are yours and do not change by themselves: compare your `game/` with `starter/place/game/` of the newer engine and take over what you want.

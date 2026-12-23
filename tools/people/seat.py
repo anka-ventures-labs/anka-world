@@ -39,7 +39,18 @@ def read(source, name, tmp):
     script = Path(__file__).resolve().parent / "read_fbx.py"
     command = [os.environ.get("BLENDER", "blender"), "-b", "--factory-startup", "--python-exit-code", "1", "-P", str(script), "--", str(source), str(out)]
     subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
-    return dict(np.load(out))
+    z = dict(np.load(out))
+    z["n"] = directions(z["v"], z["f"], z["n"])
+    return z
+
+
+def directions(v, f, n):
+    """Some corners come without a direction, or with one that is no number. They take that of their triangles."""
+    size = np.linalg.norm(n, axis=1, keepdims=True)
+    flat = np.zeros_like(n)
+    np.add.at(flat, f, np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])[:, None])
+    n = np.where(size > 1e-6, n, flat)
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 
 
 def about(axis, angle):
@@ -94,6 +105,9 @@ class Rig:
         end = self.at[a] + ahead * far
         # The way it bends at rest stays the inside of the elbow or knee.
         hinge = np.cross(self.rest[b] - self.rest[a], self.rest[c] - self.rest[b])
+        if np.linalg.norm(hinge) < 1e-4 * upper * lower:
+            # Stretched at rest. Elbows are behind the arm and knees ahead of the leg, as `pole` is.
+            hinge = np.cross([0, 0, np.sign(pole[2])], self.rest[c] - self.rest[a])
         now = np.cross(knee - self.at[a], end - knee)
         self.set(bones[0], frame(knee - self.at[a], now) @ frame(self.rest[b] - self.rest[a], hinge).T)
         self.set(bones[1], frame(end - knee, now) @ frame(self.rest[c] - self.rest[b], hinge).T)

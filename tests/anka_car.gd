@@ -463,6 +463,22 @@ func people() -> void:
 			car.open(folder)
 			check(not car.driver, folder + " lets them out")
 			car.free()
+	# A sheet from before there were drivers says nothing of eyes. Such a car stays dark and empty.
+	var old := "user://old_car"
+	DirAccess.make_dir_recursive_absolute(old)
+	var bare: Dictionary = Car.sheet_of("res://assets/cars/volvo_s90")
+	bare.erase("driver")
+	bare.erase("cabin")
+	FileAccess.open(old + "/sheet.json", FileAccess.WRITE).store_string(JSON.stringify(bare))
+	FileAccess.open(old + "/body.glb.bin", FileAccess.WRITE).store_buffer(FileAccess.get_file_as_bytes("res://assets/cars/volvo_s90/body.glb.bin"))
+	var before := Car.new()
+	root.add_child(before)
+	before.open(old, {"driver": cast[0]})
+	check(not before.driver and before.body.finishes.tint.get_shader_parameter("passes") < 0.1 and before.body.finishes.tint.get_shader_parameter("ahead") == null, "an older sheet is dark and empty")
+	before.show_at(0.05, eye, {})
+	before.free()
+	for file in ["sheet.json", "body.glb.bin"]: DirAccess.remove_absolute(old + "/" + file)
+	DirAccess.remove_absolute(old)
 	# The same car has the same driver every time, and not all have the same.
 	var rows := range(12).map(func(i): return {"id": i, "model": 0, "at": Transform3D(Basis(), Vector3(i * 3, 0, 0)), "v": 0.0})
 	var seen := []
@@ -558,7 +574,7 @@ func older() -> void:
 	check(power.call("turn-fl") > 1.0 and power.call("turn-rl") > 1.0 and power.call("turn-fr") == 0.0, "but it signals")
 	car.show_at(1 / 60.0, eye, {"daylight": 0.0})
 	check(power.call("beam") > 1.0 and power.call("turn-fl") == 0.0 and power.call("turn-rl") > 0.5, "and at night has headlamps and tail lamps")
-	check(car.body.finishes.paint.get_shader_parameter("lined") == true and car.body.finishes.tint.get_shader_parameter("lined") == true, "its empty inside is dark")
+	check(["paint", "tint", "turn-rl", "beam"].all(func(f): return car.body.finishes[f].get_shader_parameter("lined") == true), "its inside is dark, behind the lamps as well")
 	car.queue_free()
 
 
