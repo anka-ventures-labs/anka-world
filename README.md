@@ -110,6 +110,11 @@ says so, where they are missing.
 [Doors, curtains, seats and things to pick up](addons/anka_world/handling/README.md)
 for rooms built elsewhere. The host keeps its own prompts and keys.
 
+## Weapons
+
+[Bullets, actions and recoil](addons/anka_world/weapons/README.md) from
+published dimensions and measured drag. The host decides what a hit does.
+
 ## Room light
 
 [Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
