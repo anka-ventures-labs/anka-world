@@ -23,8 +23,19 @@ func run() -> void:
 		push_error("Give a model and a folder for the pictures.")
 		quit(1)
 		return
+	if DirAccess.make_dir_recursive_absolute(args[1]) != OK:
+		push_error("Cannot create " + args[1])
+		quit(1)
+		return
+	# Like anka_people_views, render offscreen even when the window is covered.
+	var stage := SubViewport.new()
+	stage.size = Vector2i(1600, 900)
+	stage.own_world_3d = true
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	stage.msaa_3d = Viewport.MSAA_4X
+	root.add_child(stage)
 	var gun := doc.generate_scene(state)
-	root.add_child(gun)
+	stage.add_child(gun)
 	var length := AABB()
 	for part: MeshInstance3D in gun.find_children("*", "MeshInstance3D", true, false):
 		length = length.merge(part.global_transform * part.get_aabb())
@@ -32,7 +43,7 @@ func run() -> void:
 			part.mesh.surface_get_material(i).texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if length.size.z < 0.1 or length.size.z > 2.5 or length.size.z < length.size.x: push_error("Not a gun in metres, muzzle to -Z.")
 	var rig := Rig.new()
-	root.add_child(rig)
+	stage.add_child(rig)
 	rig.setup()
 	rig.sun_direction = Vector3(-0.55, 0.62, 0.55).normalized()
 	rig.sun.shadow_enabled = true
@@ -41,18 +52,27 @@ func run() -> void:
 	rig.update_sky()
 	var world := WorldEnvironment.new()
 	world.environment = rig.environment
-	root.add_child(world)
-	root.size = Vector2i(1600, 900)
-	root.msaa_3d = Viewport.MSAA_4X
+	stage.add_child(world)
 	var camera := Camera3D.new()
 	camera.fov = 30
 	camera.near = 0.01
-	root.add_child(camera)
+	stage.add_child(camera)
 	var moves := Moves.new(gun, {"lift": 50.0, "draw": 0.1, "drop": 0.2, "pull": 12.0})
+	var previous: Image
 	for view in VIEWS:
 		camera.look_at_from_position(VIEWS[view][0], VIEWS[view][1])
 		moves.pose("bolt" if view == "bolt" else "", 0.42)
-		for i in 12: await process_frame
-		root.get_texture().get_image().save_png(args[1].path_join(view + ".png"))
+		for i in 6:
+			await process_frame
+			RenderingServer.force_draw(false)
+		var image := stage.get_texture().get_image()
+		if previous and image.get_data() == previous.get_data():
+			push_error("Repeated frame at " + view)
+			quit(1)
+			return
+		previous = image
+		if image.save_png(args[1].path_join(view + ".png")) != OK:
+			quit(1)
+			return
 	print("ANKA WEAPONS VIEWS OK")
 	quit()

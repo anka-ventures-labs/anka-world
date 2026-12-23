@@ -51,7 +51,7 @@ for raw in images:
 prim = dict(attributes=dict(POSITION=0, NORMAL=1, TANGENT=2, TEXCOORD_0=3), indices=4, material=0)
 doc = dict(asset=dict(version="2.0"), scenes=[dict(nodes=[0])], meshes=[dict(primitives=[prim])],
            nodes=[dict(children=[1, 2]), dict(name="stock", mesh=0),
-                  dict(name="handle", mesh=0, translation=[0, 1, 0], scale=[.1, .5, .5])],
+                  dict(name="handle", mesh=0, translation=[0, 1, 0], scale=[-.1, .5, .5])],
            materials=[dict(name="Paint", normalTexture=dict(index=2), pbrMetallicRoughness=dict(
                baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)))],
            textures=[dict(source=i) for i in range(3)], images=[dict(bufferView=5 + i) for i in range(3)],
@@ -78,6 +78,28 @@ made = json.loads((work / "gun/block.gltf").read_text())
 nodes = {node["name"]: node for node in made["nodes"]}
 assert list(nodes) == ["Block", "Body", "Bolt", "Tube", "Muzzle"] and "mesh" not in nodes["Muzzle"]
 assert made["asset"]["copyright"] == "made here"
+
+# Interleaved rows stay within their own view, even when the next view holds more data.
+layout = dict(accessors=[dict(items[0], count=2, byteOffset=4)], bufferViews=[dict(byteLength=32, byteStride=16)])
+assert dress.accessor(layout, blob, 0).shape == (2, 3)
+for length, stride in [(31, 16), (32, -4)]:
+    layout["bufferViews"][0].update(byteLength=length, byteStride=stride)
+    with np.testing.assert_raises(ValueError):
+        dress.accessor(layout, blob, 0)
+
+# Read back the mirrored handle and the turned tube. The triangle faces out and
+# cross(normal, tangent) * w points along increasing texture V on both.
+binary = (work / "gun/block.bin").read_bytes()
+for name in ("Body", "Bolt", "Tube"):
+    surface = made["meshes"][nodes[name]["mesh"]]["primitives"][0]
+    pos, n, t, tex = [dress.accessor(made, binary, surface["attributes"][k])
+                      for k in ("POSITION", "NORMAL", "TANGENT", "TEXCOORD_0")]
+    i, j, k = dress.accessor(made, binary, surface["indices"]).reshape(-1, 3).T
+    assert (np.sum(np.cross(pos[j] - pos[i], pos[k] - pos[i]) * n[i], axis=1) > 0).all(), name
+    over = np.cross(n[i], t[i, :3]) * t[i, 3:]
+    for other in (j, k):
+        dv = tex[other, 1] - tex[i, 1]
+        assert ((np.sum(over * (pos[other] - pos[i]), axis=1) * dv)[dv != 0] > 0).all(), name
 
 
 def box(name):
@@ -112,6 +134,12 @@ owner = np.zeros((128, 128), int)
 assert abs(np.median(dress.bend(way * .002, way, owner, .001, 0)) - 500) < 10
 assert abs(np.median(dress.bend(way * .002, -way, owner, .001, 0)) + 500) < 10
 
+recipe["nodes"]["Bolt"]["parts"].append("absent")
+plan.write_text(json.dumps(recipe))
+with np.testing.assert_raises_regex(SystemExit, "absent"):
+    dress.main(plan, source, work / "gun/block.gltf")
+recipe["nodes"]["Bolt"]["parts"].pop()
+plan.write_text(json.dumps(recipe))
 source.write_bytes(source.read_bytes() + b"\0")
 try:
     dress.main(plan, source, work / "gun/block.gltf")

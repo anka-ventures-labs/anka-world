@@ -36,6 +36,7 @@ func run() -> void:
 		await walls(place)
 		await cracks(place)
 	await frames()
+	await last_step()
 	bolt()
 	self_loading()
 	recoil()
@@ -217,6 +218,42 @@ func frames() -> void:
 	for e in ends:
 		check(e.position.distance_to(ends[1].position) < 0.003, "same hole at every frame rate")
 		near(e.time, ends[1].time, 0.0003, "same time at every frame rate")
+	board.free()
+
+
+func last_step() -> void:
+	var board := wall(Transform3D.IDENTITY, Vector3(0, 0, -11.5), Vector3(4, 4, 1))
+	await physics_frame
+	await physics_frame
+	for dt in [1.0 / 60.0, 1.0 / 240.0, 0.5]:
+		var f := Flight.new()
+		var hits := []
+		var gone := []
+		var heard := []
+		f.struck.connect(func(_s, h): hits.append(h))
+		f.spent.connect(func(s): gone.append(s))
+		f.cracked.connect(func(_s, at, _wait): heard.append(at))
+		f.reach = 10.0
+		f.fire(Vector3.ZERO, Vector3.FORWARD, sheet.load)
+		shoot(f, dt)
+		check(hits.is_empty() and gone.size() == 1 and absf(gone[0].travelled - 10.0) < 0.001, "no hit past reach")
+		gone.clear()
+		hits.clear()
+		f.reach = 100.0
+		f.life = 0.01
+		f.fire(Vector3.ZERO, Vector3.FORWARD, sheet.load)
+		shoot(f, dt)
+		check(hits.is_empty() and gone.size() == 1 and is_equal_approx(gone[0].time, f.life), "no hit past life")
+		f.life = 1.0
+		f.ear = Vector3(1, 0, -10)
+		f.fire(Vector3.ZERO, Vector3.FORWARD, sheet.load)
+		shoot(f, dt)
+		check(heard.size() == 1 and absf(heard[0].z + 9.57) < 0.05, "crack just before impact")
+		hits.clear()
+		f.fire(board.position, Vector3.FORWARD, sheet.load)
+		f.fire(board.position, Vector3.FORWARD, sheet.load, 0xFFFFFFFF, [board.get_rid()])
+		shoot(f, dt)
+		check(hits.size() == 1 and hits[0].distance == 0.0, "starting inside hits immediately unless excluded")
 	board.free()
 
 

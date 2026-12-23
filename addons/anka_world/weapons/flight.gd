@@ -172,14 +172,22 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 
 
 func _advance(shot: Dictionary, h: float, space: PhysicsDirectSpaceState3D) -> bool:
+	if shot.travelled >= reach or shot.time >= life:
+		spent.emit(shot)
+		return false
 	var a: Vector3 = shot.position
+	h = minf(h, life - shot.time)
 	var next := step(shot.load, a, shot.velocity, h, air, wind, gravity)
-	var ray := PhysicsRayQueryParameters3D.create(a, next[0], shot.mask, shot.exclude)
+	var length := a.distance_to(next[0])
+	var remaining: float = reach - shot.travelled
+	var part := remaining / length if length > remaining else 1.0
+	var end: Vector3 = a.lerp(next[0], part) if part < 1.0 else next[0]
+	var ray := PhysicsRayQueryParameters3D.create(a, end, shot.mask, shot.exclude)
+	ray.hit_from_inside = true
 	var hit := space.intersect_ray(ray)
-	var part := 1.0
-	if hit: part = a.distance_to(hit.position) / maxf(a.distance_to(next[0]), 1e-9)
+	if hit: part = a.distance_to(hit.position) / maxf(length, 1e-9)
 	shot.velocity = shot.velocity.lerp(next[1], part)
-	shot.position = hit.position if hit else next[0]
+	shot.position = hit.position if hit else end
 	shot.time += h * part
 	shot.travelled += a.distance_to(shot.position)
 	if shot.loud: _listen(shot)
@@ -191,7 +199,7 @@ func _advance(shot: Dictionary, h: float, space: PhysicsDirectSpaceState3D) -> b
 		hit.time = shot.time
 		struck.emit(shot, hit)
 		return false
-	if shot.travelled > reach or shot.time > life:
+	if length >= remaining or shot.time >= life:
 		spent.emit(shot)
 		return false
 	return true
@@ -207,8 +215,12 @@ func _listen(shot: Dictionary) -> void:
 	shot.times.append(shot.time)
 	if ear == null: return
 	var n: int = shot.trail.size()
-	var last: float = shot.times[n - 1] + lag(shot.trail[n - 1], ear)
-	if last <= shot.times[n - 2] + lag(shot.trail[n - 2], ear): return
+	# Arrival can reach its minimum and start rising within a single step, even
+	# the one that hits a wall. Check its slope at the end of the step.
+	var offset: Vector3 = ear - shot.position
+	var segment: Vector3 = shot.position - shot.trail[n - 2]
+	var elapsed: float = shot.time - shot.times[n - 2]
+	if segment.dot(offset) > air.sound * elapsed * offset.length(): return
 	var low := maxf(0.0, n - 3.0)
 	var high := n - 1.0
 	for i in 24:

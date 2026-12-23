@@ -36,12 +36,13 @@ def accessor(doc, blob, index):
     item = doc["accessors"][index]
     view = doc["bufferViews"][item["bufferView"]]
     kind, wide = np.dtype(KINDS[item["componentType"]]), WIDE[item["type"]]
-    start = view.get("byteOffset", 0) + item.get("byteOffset", 0)
-    step = view.get("byteStride") or kind.itemsize * wide
-    rows = np.lib.stride_tricks.as_strided(
-        np.frombuffer(blob, "u1", (item["count"] - 1) * step + kind.itemsize * wide, start),
-        (item["count"], kind.itemsize * wide), (step, 1))
-    return np.ascontiguousarray(rows).view(kind).reshape(-1, wide)
+    start = view.get("byteOffset", 0)
+    data = memoryview(blob)[start:start + view["byteLength"]]
+    step = view.get("byteStride", kind.itemsize * wide)
+    if step < kind.itemsize * wide:
+        raise ValueError("Invalid accessor stride")
+    return np.ndarray((item["count"], wide), dtype=kind, buffer=data,
+                      offset=item.get("byteOffset", 0), strides=(step, kind.itemsize))
 
 
 def matrix(node):
@@ -74,13 +75,17 @@ def parts(doc, blob, recipe):
             line = turn @ here[:3, :3]
             tangent = accessor(doc, blob, at["TANGENT"])
             spot = accessor(doc, blob, at["POSITION"]) @ line.T + turn @ here[:3, 3]
+            face = accessor(doc, blob, prim["indices"]).reshape(-1, 3).astype(int)
+            # Baking a reflection into vertices reverses both winding and the tangent frame.
+            line = line * recipe["scale"]
+            hand = np.sign(np.linalg.det(line))
             out.append(dict(
                 name=node["name"], material=doc["materials"][prim["material"]]["name"],
                 spot=spot * recipe["scale"] - np.array(recipe["origin"]),
                 normal=unit(accessor(doc, blob, at["NORMAL"]) @ np.linalg.inv(line)),
-                tangent=np.c_[unit(tangent[:, :3] @ line.T), tangent[:, 3]],
+                tangent=np.c_[unit(tangent[:, :3] @ line.T), tangent[:, 3] * hand],
                 uv=accessor(doc, blob, at["TEXCOORD_0"]).astype(float),
-                face=accessor(doc, blob, prim["indices"]).reshape(-1, 3).astype(int)))
+                face=face[:, ::-1] if hand < 0 else face))
         for child in node.get("children", ()):
             walk(child, here)
 
@@ -102,7 +107,7 @@ def turned(recipe):
             ring = np.c_[np.cos(around), np.sin(around), np.zeros(sides)]
             spot.append(ring * end[1] + np.array(recipe["centre"] + [0]) + np.array([0, 0, end[0]]))
             normal.append(ring * -out[0] + np.array([0, 0, out[1]]))
-            tangent.append(np.c_[-np.sin(around), np.cos(around), np.zeros(sides), np.ones(sides)])
+            tangent.append(np.c_[-np.sin(around), np.cos(around), np.zeros(sides), -np.ones(sides)])
             uv.append(np.c_[around / (2 * np.pi), np.full(sides, .01 + .98 * far / along[-1])])
         i = base + np.arange(sides - 1)
         face += [np.c_[i, i + sides, i + 1], np.c_[i + 1, i + sides, i + sides + 1]]
@@ -378,19 +383,21 @@ def main(plan, source, out):
         pictures[extra["name"]] = [Image.new("RGB", (64, 64), c) for c in
                                    (tuple(recipe["finishes"][extra["finish"]]["from"]), (255, 128, 0), (128, 128, 255))]
 
+    nodes, left = {}, list(pieces)
+    for name, node in recipe["nodes"].items():
+        starts = tuple(node.get("parts", ()))
+        for start in starts:
+            if not any(p["name"].startswith(start) for p in left):
+                sys.exit(f"No piece starting with {start} left for {name}.")
+        mine = [p for p in left if p["name"].startswith(starts)]
+        left = [p for p in left if not p["name"].startswith(starts)]
+        nodes[name] = (np.array(node.get("at", (0, 0, 0)), float), mine)
+    nodes = {recipe["rest"]: (np.zeros(3), left), **nodes}
+
     painted = {}
     for seed, (name, old) in enumerate(pictures.items()):
         painted[name] = paint(name, [p for p in pieces if p["material"] == name], old, recipe, seed)
         print("painted", name, flush=True)
-
-    nodes, left = {}, list(pieces)
-    for name, node in recipe["nodes"].items():
-        mine = [p for p in left if any(p["name"].startswith(start) for start in node.get("parts", ()))]
-        if node.get("parts") and not mine:
-            sys.exit(f"No piece of the source belongs to {name}.")
-        left = [p for p in left if not any(p is q for q in mine)]
-        nodes[name] = (np.array(node.get("at", (0, 0, 0)), float), mine)
-    nodes = {recipe["rest"]: (np.zeros(3), left), **nodes}
     write(out, nodes, painted, recipe)
     every = np.concatenate([p["spot"] for p in pieces])
     print(f"{Path(out).name}: {sum(len(p['face']) for p in pieces)} triangles, "

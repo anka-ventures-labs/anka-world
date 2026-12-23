@@ -11,7 +11,8 @@ godot --path . --audio-driver Dummy --script tests/anka_weapons_views.gd -- "$PW
 ```
 
 Two minutes on an M2. Needs numpy, scipy and Pillow, and no Blender. The model stays out of this repository: 14 MB that a game
-builds or copies. The recipe carries the digest of its source and refuses any other file.
+builds or copies. The recipe refuses a different file or a part prefix that matches nothing. Mirrored parts keep their
+outside faces and normal maps. The last command needs a GPU and creates the pictures folder for six views.
 
 ## What it does
 
