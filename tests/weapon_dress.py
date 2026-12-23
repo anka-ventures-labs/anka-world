@@ -15,6 +15,14 @@ import dress  # noqa: E402
 work = Path(sys.argv[1])
 TAN, WHITE = (186, 164, 139), (250, 250, 250)
 
+
+def glb(doc, blob):
+    text = json.dumps(doc).encode()
+    text += b" " * (-len(text) % 4)
+    return (struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text
+            + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+
+
 # A block 2 x 0.4 x 0.4 along the source's X, each face in its own cell of a 3 x 2 atlas.
 spot, normal, tangent, uv, face = [], [], [], [], []
 for index in range(6):
@@ -56,11 +64,8 @@ doc = dict(asset=dict(version="2.0"), scenes=[dict(nodes=[0])], meshes=[dict(pri
                baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)))],
            textures=[dict(source=i) for i in range(3)], images=[dict(bufferView=5 + i) for i in range(3)],
            accessors=items, bufferViews=views, buffers=[dict(byteLength=len(blob))])
-text = json.dumps(doc).encode()
-text += b" " * (-len(text) % 4)
 source = work / "block.glb"
-source.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text
-                   + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+source.write_bytes(glb(doc, blob))
 
 recipe = dict(
     name="Block", source=dict(credit="made here", sha256=hashlib.sha256(source.read_bytes()).hexdigest()),
@@ -147,4 +152,68 @@ except SystemExit:
     pass
 else:
     raise AssertionError("painted a file the recipe does not know")
-print("PASS weapon model: parts, metres, brand and wear")
+# A second gun, painted well by its maker and joined into one mesh: a body with a small bolt and a magazine that share its
+# material. Its own pictures stay, brands go, and the pieces are found by where they lie.
+rng = np.random.default_rng(3)
+own = np.repeat(np.clip(rng.normal(70, 6, (256, 256, 1)), 0, 255), 3, 2)
+own[:, 128:] += 60  # two tones that no list of finishes knows
+own = own.astype("u1")
+own[50:70, 30:60] = WHITE
+rough = np.zeros((128, 128, 3), "u1")  # red is empty: this maker keeps no shade there
+rough[..., 1], rough[..., 2] = np.linspace(80, 200, 128)[None], 230
+rough[25:35, 15:30, 1] = 255  # the brand again, in a picture half the size
+places = [((0, 0, 0), (1, 1, 1)), ((.3, .5, 0), (.1, .4, .4)), ((-.2, -.7, 0), (.2, 1, .5))]
+rows = [(np.concatenate([np.array(spot) * size + at for at, size in places]), "<f4", 5126, "VEC3"),
+        (np.tile(normal, (3, 1)), "<f4", 5126, "VEC3"), (np.tile(tangent, (3, 1)), "<f4", 5126, "VEC4"),
+        (np.tile(uv, (3, 1)), "<f4", 5126, "VEC2"),
+        (np.concatenate([np.array(face) + 24 * k for k in range(3)]).ravel(), "<u4", 5125, "SCALAR")]
+blob, views, items = b"", [], []
+for array, kind, code, wide in rows:
+    raw = np.asarray(array).astype(kind).tobytes()
+    items.append(dict(bufferView=len(views), componentType=code, count=len(array), type=wide))
+    views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw)))
+    blob += raw
+for picture in (own, rough, bump):
+    raw = io.BytesIO()
+    Image.fromarray(picture).save(raw, "PNG")
+    views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw.getvalue())))
+    blob += raw.getvalue() + bytes(-len(raw.getvalue()) % 4)
+joined = dict(doc, nodes=[dict(name="Joined", mesh=0)], accessors=items, bufferViews=views, buffers=[dict(byteLength=len(blob))],
+              materials=[dict(name="Own", normalTexture=dict(index=2), pbrMetallicRoughness=dict(
+                  baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1), roughnessFactor=.5))])
+source = work / "joined.glb"
+source.write_bytes(glb(joined, blob))
+second = dict(
+    name="Joined", source=dict(credit="made here", sha256=hashlib.sha256(source.read_bytes()).hexdigest()),
+    scale=.1, turn=[[0, 0, -1], [0, 1, 0], [1, 0, 0]], origin=[0, 0, 0], rest="Body",
+    nodes=dict(Bolt=dict(loose=[{"from": "Joined", "low": [-.02, .03, .01], "high": [.02, .07, .05]}], at=[0, .05, .03]),
+               Magazine=dict(loose=[{"from": "Joined", "low": [-.03, -.1, -.05], "high": [.03, -.04, .01]}])),
+    materials=dict(Own=dict(blank=[[28, 48, 62, 72]])))
+plan = work / "joined.json"
+plan.write_text(json.dumps(second))
+dress.main(plan, source, work / "gun/joined.gltf")
+made = json.loads((work / "gun/joined.gltf").read_text())
+nodes = {node["name"]: node for node in made["nodes"]}
+assert np.allclose(box("Bolt"), [[-.008, -.008, -.01], [.008, .008, .01]], atol=1e-6)
+assert np.allclose(box("Magazine"), [[-.01, -.09, -.04], [.01, -.05, 0]], atol=1e-6)
+assert np.allclose(box("Body"), [[-.02, -.02, -.1], [.02, .02, .1]], atol=1e-6)
+assert sum(made["accessors"][made["meshes"][nodes[n]["mesh"]]["primitives"][0]["indices"]]["count"] for n in ("Body", "Bolt", "Magazine")) == 108
+kept = {tag: np.asarray(Image.open(work / f"gun/joined_own_{tag}.jpg")).astype(float) for tag in ("colour", "surface", "normal")}
+assert kept["colour"].shape[0] == 256 and kept["surface"].shape[0] == 128  # each at its own size
+assert abs(kept["colour"][90:] - own[90:]).mean() < 4 and kept["colour"][90:, 140:].mean() - kept["colour"][90:, :120].mean() > 55
+assert kept["colour"][48:72, 28:62].max() < 110 and kept["normal"][50:70, 30:60, 0].max() < 140  # the brand, in colour and shape
+assert kept["surface"][..., 0].min() > 250  # no shade given is no shade, not darkness
+assert kept["surface"][25:35, 15:30, 1].max() < 70
+assert abs(kept["surface"][:, 100, 1] - rough[:, 100, 1] * .5).max() < 4  # the maker's factor is worked in
+
+# An optional lift multiplies light, not the number in the picture.
+second["materials"]["Own"]["lift"] = 2
+plan.write_text(json.dumps(second))
+dress.main(plan, source, work / "gun/joined.gltf")
+lifted = np.asarray(Image.open(work / "gun/joined_own_colour.jpg")).astype(float)
+assert abs(dress.linear(lifted[90:, :120]).mean() / dress.linear(kept["colour"][90:, :120]).mean() - 2) < .05
+second["nodes"]["Bolt"]["loose"][0]["high"][1] = .045  # cuts through the bolt: nothing lies wholly inside
+plan.write_text(json.dumps(second))
+with np.testing.assert_raises_regex(SystemExit, "Bolt"):
+    dress.main(plan, source, work / "gun/joined.gltf")
+print("PASS weapon model: parts, metres, brand, wear, own paint and loose pieces")

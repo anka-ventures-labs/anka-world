@@ -16,10 +16,14 @@ var magazine := 0
 var doing := "" # "", "bolt" or "reload"
 var clock := 0.0
 var coming := 0
+var mode := 0 # which of `sheet.feed.modes` the selector is on
+var owed := 0 # rounds still to come from this pull, -1 for as long as it is held
 
 
 # `sheet.feed` needs `rounds`, `bolt_time` and `reload_time`, and `self_loading` for an action the
-# gas works. `throw` is the share of `bolt_time` at which the case leaves.
+# gas works. `throw` is the share of `bolt_time` at which the case leaves. `modes` lists what one
+# pull of a self-loading gun fires: 1 round, 3 for a burst, 0 for as long as it is held. The next
+# comes after each `bolt_time`, so that is 60 over the rounds a minute.
 func _init(data: Dictionary, rounds := -1, chambered := true) -> void:
 	sheet = data
 	magazine = data.feed.rounds if rounds < 0 else rounds
@@ -42,16 +46,22 @@ func phase() -> float:
 	return 0.0 if doing == "" else clampf(clock / _length(), 0.0, 1.0)
 
 
-# True if a bullet left.
+# Pulls the trigger. True if a bullet left at once. The later rounds of a burst come from `tick`, so
+# a gun with more than single fire is followed by `fired`, and needs `release` when it is let go.
 func trigger() -> bool:
+	if doing == "bolt" and owed == 0 and _pull() != 1: owed = _pull() # held while the next round comes in
 	if doing != "": return false
 	if chamber != Chamber.LIVE:
 		clicked.emit()
 		return false
-	chamber = Chamber.CASE
-	fired.emit()
-	if sheet.feed.get("self_loading", false): work()
+	owed = _pull()
+	_fire()
 	return true
+
+
+# Lets the trigger go. A burst that has begun finishes.
+func release() -> void:
+	owed = maxi(owed, 0)
 
 
 # Throws out what is in the chamber and feeds the next round. By hand for a bolt.
@@ -94,6 +104,20 @@ func tick(dt: float) -> void:
 			magazine -= 1
 			chamber = Chamber.LIVE
 			fed.emit()
+			if owed != 0: _fire()
+		else: owed = 0
+
+
+func _pull() -> int:
+	var rounds := int(sheet.feed.get("modes", [1])[mode])
+	return rounds if rounds > 0 else -1
+
+
+func _fire() -> void:
+	chamber = Chamber.CASE
+	if owed > 0: owed -= 1
+	fired.emit()
+	if sheet.feed.get("self_loading", false): work()
 
 
 func _length() -> float:

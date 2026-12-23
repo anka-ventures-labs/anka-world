@@ -39,6 +39,7 @@ func run() -> void:
 	await last_step()
 	bolt()
 	self_loading()
+	automatic()
 	recoil()
 	moves()
 	if not failed: print("ANKA WEAPONS OK")
@@ -306,6 +307,64 @@ func self_loading() -> void:
 	check(shots == 15 and a.count() == 0, "fires itself empty")
 
 
+func automatic() -> void:
+	# Two unlike guns: a carbine with single, burst and automatic, and a slow one that only runs.
+	var carbine := {"feed": {"rounds": 30, "bolt_time": 0.075, "reload_time": 2.0, "self_loading": true, "modes": [1, 3, 0]}}
+	var slow := {"feed": {"rounds": 100, "bolt_time": 0.12, "reload_time": 5.0, "self_loading": true, "modes": [0]}}
+	for case in [[carbine, 2, 14], [slow, 0, 9]]: # rounds in the first second: one at once, then one each bolt_time
+		for dt in [1.0 / 24.0, 1.0 / 60.0, 1.0 / 144.0, 0.5]:
+			var a := Action.new(case[0])
+			var shots := [0]
+			a.fired.connect(func(): shots[0] += 1)
+			a.mode = case[1]
+			check(a.trigger(), "the first round at once")
+			for i in roundi(1.0 / dt): a.tick(dt)
+			check(shots[0] == case[2], "%d rounds a second at any frame rate, not %d" % [case[2], shots[0]])
+			a.release()
+			a.tick(1.0)
+			check(shots[0] == case[2] and a.ready(), "stops when let go, the next round in")
+			check(a.count() == case[0].feed.rounds - case[2], "each round counted once")
+	var gun := Action.new(carbine)
+	var log := []
+	gun.fired.connect(func(): log.append("fired"))
+	gun.clicked.connect(func(): log.append("click"))
+	# One a pull however long it is held, then three a pull, let go or not.
+	gun.trigger()
+	gun.tick(1.0)
+	check(log.size() == 1, "single fire is single")
+	gun.mode = 1
+	gun.trigger()
+	gun.release()
+	gun.tick(1.0)
+	check(log.size() == 4, "a burst finishes")
+	gun.trigger()
+	gun.tick(0.01)
+	check(not gun.trigger() and log.size() == 5, "a pull during a burst adds nothing")
+	gun.tick(1.0)
+	check(log.size() == 7, "three again")
+	# Held until empty: no clicking by itself. A fresh magazine does not fire until pulled again.
+	gun.mode = 2
+	gun.trigger()
+	gun.tick(5.0)
+	check(gun.count() == 0 and log.size() == 30 and not log.has("click"), "runs dry quietly")
+	gun.reload(60)
+	gun.tick(5.0)
+	check(gun.count() == 30 and log.size() == 30, "does not go off on reloading")
+	# Held again while the bolt still runs: goes off as soon as the round is in, and not after letting go.
+	for held in [true, false]:
+		log.clear()
+		gun.trigger()
+		gun.release()
+		gun.tick(0.02)
+		check(not gun.trigger() and log.size() == 1, "not yet")
+		if not held: gun.release()
+		gun.tick(0.06)
+		check(log.size() == 1 + int(held), "as soon as the round is in")
+		gun.release()
+		gun.tick(1.0)
+		check(log.size() == 1 + int(held), "and no more")
+
+
 func recoil() -> void:
 	# SAAMI by hand: 14.26 g and 4.7 g of powder at 869 m/s, rifle of 7.95 kg.
 	var bare: Dictionary = sheet.load.duplicate()
@@ -367,6 +426,8 @@ func moves() -> void:
 	near(far[0], 0.1, 0.02, "drawn when the case leaves")
 	near(top, 0.1, 0.01, "drawn all the way")
 	check(bolt.transform.is_equal_approx(Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.09))), "the bolt closes")
+	rig.pose("", 0.0, 0.4, true)
+	near(model.get_node("Trigger").rotation.x, deg_to_rad(-12.0), 1e-4, "a held trigger stays back")
 	rig.pose("reload", 0.5)
 	near(rig.shift("Magazine").y, -0.2, 1e-3, "the magazine is out")
 	rig.pose("", 0.0)

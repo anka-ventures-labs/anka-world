@@ -8,6 +8,10 @@ and its shading of corners, and paints the rest again from the recipe. Wear
 follows the shape: paint leaves the outside corners first, dirt stays in the
 inside ones, and both are found from the model itself. The .bin and the pictures
 are written beside the .gltf. Needs numpy, scipy and Pillow.
+
+A model its maker painted well keeps its own pictures: a material without
+``finishes`` only loses its brands and, with ``lift``, its darkness. Parts of a
+gun that was joined into one mesh are picked by boxes: see ``loose``.
 """
 
 import hashlib
@@ -20,6 +24,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 KINDS = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}
@@ -92,6 +98,27 @@ def parts(doc, blob, recipe):
     for root in doc["scenes"][doc.get("scene", 0)]["nodes"]:
         walk(root, np.eye(4))
     return out
+
+
+def loose(piece):
+    """The separate bodies in one mesh. Corners at the same place are one, whatever their normals and texture."""
+    _, weld = np.unique(np.round(piece["spot"], 6), axis=0, return_inverse=True)
+    face = weld.ravel()[piece["face"]]
+    count = face.max() + 1
+    joins = coo_matrix((np.ones(2 * len(face)), (face[:, :2].T.ravel(), face[:, 1:].T.ravel())), (count, count))
+    body = connected_components(joins, directed=False)[1][face[:, 0]]
+    order = np.argsort(body, kind="stable")
+    out = []
+    for mine in np.split(piece["face"][order], np.flatnonzero(np.diff(body[order])) + 1):
+        used, again = np.unique(mine, return_inverse=True)
+        out.append({**piece, "face": again.reshape(-1, 3), **{k: piece[k][used] for k in ("spot", "normal", "tangent", "uv")}})
+    return out
+
+
+def within(piece, box):
+    """Whether a loose piece belongs to the part a recipe describes: from this node, and wholly inside this box in metres."""
+    return (piece["name"].startswith(box["from"]) and (piece["spot"].min(0) >= box["low"]).all()
+            and (piece["spot"].max(0) <= box["high"]).all())
 
 
 def turned(recipe):
@@ -225,9 +252,31 @@ def scratches(size, count, seed):
     return ndimage.gaussian_filter(np.asarray(image, float) / 255, .5)
 
 
+def heal(picture, box):
+    """Fills a box with what lies round it, small marks such as lettering smoothed out."""
+    x0, y0, x1, y1 = box
+    top, left = max(y0 - 24, 0), max(x0 - 24, 0)
+    patch = ndimage.median_filter(picture[top:y1 + 24, left:x1 + 24], (41, 41, 1))
+    picture[y0:y1, x0:x1] = patch[y0 - top:y1 - top, x0 - left:x1 - left]
+
+
+def keep(plan, pictures):
+    """The maker's own pictures, without the brands. ``blank`` counts in the pixels of the colour picture."""
+    colour, orm, bump = (np.asarray(p.convert("RGB")).copy() for p in pictures)
+    for picture in (colour, orm, bump):
+        share = np.array(picture.shape[1::-1] * 2) / np.array(colour.shape[1::-1] * 2)
+        for box in plan.get("blank", ()):
+            heal(picture, np.round(box * share).astype(int))
+    if "lift" in plan:
+        colour = (screen(linear(colour) * plan["lift"]) + .5).astype("u1")
+    return colour, orm, bump
+
+
 def paint(name, pieces, pictures, recipe, seed):
     """New colour, surface and normal pictures for one material."""
     plan = recipe["materials"][name]
+    if "finishes" not in plan:
+        return keep(plan, pictures)
     size = plan["size"]
     colour, orm, bump = (np.asarray(p.convert("RGB")).copy() for p in pictures)
     old = colour.shape[0]
@@ -236,9 +285,7 @@ def paint(name, pieces, pictures, recipe, seed):
         # what lay under a brand: the finish round it, and the shape with the lettering smoothed out
         boxes[y0:y1, x0:x1] = True
         for picture in (orm, bump):
-            top, left = max(y0 - 24, 0), max(x0 - 24, 0)
-            patch = ndimage.median_filter(picture[top:y1 + 24, left:x1 + 24], (41, 41, 1))
-            picture[y0:y1, x0:x1] = patch[y0 - top:y1 - top, x0 - left:x1 - left]
+            heal(picture, (x0, y0, x1, y1))
     colour, orm, bump = grown(colour, size), grown(orm, size) / 255, grown(bump, size)
     boxes = np.asarray(Image.fromarray(boxes).resize((size, size)))
 
@@ -364,6 +411,25 @@ def write(path, nodes, pictures, recipe):
     path.write_text(json.dumps(doc, indent=1) + "\n")
 
 
+def drawn(doc, blob, material):
+    """A material's colour, surface (shade, roughness, metal) and normal pictures, its factors worked in."""
+    def picture(slot):
+        view = doc["bufferViews"][doc["images"][doc["textures"][slot["index"]]["source"]]["bufferView"]]
+        start = view.get("byteOffset", 0)
+        return Image.open(io.BytesIO(blob[start:start + view["byteLength"]])).convert("RGB")
+
+    surface = material["pbrMetallicRoughness"]
+    colour, orm = picture(surface["baseColorTexture"]), picture(surface["metallicRoughnessTexture"])
+    tint = np.array(surface.get("baseColorFactor", (1, 1, 1, 1))[:3], float)
+    if (tint != 1).any():
+        colour = Image.fromarray((screen(linear(colour) * tint) + .5).astype("u1"))
+    level = np.asarray(orm).astype(float)
+    level[..., 1:] *= surface.get("roughnessFactor", 1), surface.get("metallicFactor", 1)
+    shade = material.get("occlusionTexture")  # often the red of the surface picture, but red means nothing unless said
+    level[..., 0] = np.asarray(picture(shade).resize(orm.size))[..., 0] if shade else 255
+    return colour, Image.fromarray((level + .5).astype("u1")), picture(material["normalTexture"])
+
+
 def main(plan, source, out):
     recipe = json.loads(Path(plan).read_text())
     raw = Path(source).read_bytes()
@@ -371,26 +437,27 @@ def main(plan, source, out):
         sys.exit("This is not the source file the recipe was written for.")
     doc, blob = read(raw)
     pieces = parts(doc, blob, recipe)
-    pictures = {}
-    for material in doc["materials"]:
-        surface = material["pbrMetallicRoughness"]
-        slots = surface["baseColorTexture"], surface["metallicRoughnessTexture"], material["normalTexture"]
-        images = [doc["images"][doc["textures"][s["index"]]["source"]] for s in slots]
-        pictures[material["name"]] = [Image.open(io.BytesIO(blob[(v := doc["bufferViews"][i["bufferView"]]).get("byteOffset", 0):]
-                                                            [:v["byteLength"]])) for i in images]
+    pictures = {m["name"]: drawn(doc, blob, m) for m in doc["materials"]}
     for extra in recipe.get("turned", ()):
         pieces.append(turned(extra))
         pictures[extra["name"]] = [Image.new("RGB", (64, 64), c) for c in
                                    (tuple(recipe["finishes"][extra["finish"]]["from"]), (255, 128, 0), (128, 128, 255))]
 
+    cut = tuple({box["from"] for node in recipe["nodes"].values() for box in node.get("loose", ())})
+    if cut:
+        pieces = [part for p in pieces for part in (loose(p) if p["name"].startswith(cut) else [p])]
     nodes, left = {}, list(pieces)
     for name, node in recipe["nodes"].items():
         starts = tuple(node.get("parts", ()))
         for start in starts:
             if not any(p["name"].startswith(start) for p in left):
                 sys.exit(f"No piece starting with {start} left for {name}.")
-        mine = [p for p in left if p["name"].startswith(starts)]
-        left = [p for p in left if not p["name"].startswith(starts)]
+        for box in node.get("loose", ()):
+            if not any(within(p, box) for p in left):
+                sys.exit(f"No loose piece in the box {box} left for {name}.")
+        chosen = [p["name"].startswith(starts) or any(within(p, box) for box in node.get("loose", ())) for p in left]
+        mine = [p for p, yes in zip(left, chosen) if yes]
+        left = [p for p, yes in zip(left, chosen) if not yes]
         nodes[name] = (np.array(node.get("at", (0, 0, 0)), float), mine)
     nodes = {recipe["rest"]: (np.zeros(3), left), **nodes}
 
