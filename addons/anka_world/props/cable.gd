@@ -19,6 +19,8 @@ var spacing := 0.09
 var slack := 1.03
 ## The tightest it bends, metres.
 var bend := 0.09
+## How strongly it straightens, 0 for a rope to 0.5 for thick rubber.
+var stiff := 0.2
 var sides := 9
 var resting := true
 
@@ -94,6 +96,12 @@ func _fall() -> void:
 		if p.y < _ground.call(p) + _radius + 0.0005: v = Vector3(v.x * 0.7, v.y, v.z * 0.7)
 		_was[i] = p
 		_at[i] = p + v + Vector3.DOWN * (GRAVITY * STEP * STEP)
+	# Bending has its own moment: a bead goes towards the line between its neighbours, and they the other way.
+	for i in range(1, n - 1):
+		var off := ((_at[i - 1] + _at[i + 1]) * 0.5 - _at[i]) * (stiff * 0.25)
+		if i > 1 and i < n - 2: _at[i] += off
+		if i > 2: _at[i - 1] -= off * 0.5
+		if i < n - 3: _at[i + 1] -= off * 0.5
 	var fold := 2.0 * _link * cos(minf(_link / (2.0 * bend), 1.4))
 	for pass_ in 3:
 		# From either end in turn, or the far one would hang lower.

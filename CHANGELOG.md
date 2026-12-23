@@ -329,6 +329,7 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 - `assets/forecourt/charging_post` and `assets/forecourt/fuel_dispenser`: no downloaded mesh, no photograph and no credit to show. The pump's prices, number, colours and name are
   pictures that `recipes/forecourt/fuel_dispenser/picture.py` draws for a place.
 - `props/cable.gd`: a cable or hose between two ends that falls, lies on the ground and comes to rest.
+- The Model Y's sheet has its charging port: the front piece of the left tail lamp, where the owner's manual has it.
 - `props/fixture.gd` stands them: `without`, `pigments`, `pictures`, `part()`, `point()` and `light()`. Copies share their meshes.
 - `vehicles/bodywork.gd` has a finish `print`: a picture that is lit where its alpha is low. Cars see no change.
 - `tools/solids/measured.py` solves cameras and measures together and flattens a face into a drawing. `field.py` makes closed bodies from rules, with finer steps where asked, and `tube.py`

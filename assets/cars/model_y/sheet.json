@@ -2276,6 +2276,19 @@
    "about": "The place supplies the picture"
   }
  ],
+ "port": {
+  "at": [
+   -0.816,
+   0.985,
+   2.035
+  ],
+  "out": [
+   -0.91,
+   0.28,
+   0.31
+  ],
+  "about": "The piece of the left tail lamp that is its door. It does not open"
+ },
  "lights": {
   "beam": {
    "at": [

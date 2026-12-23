@@ -32,6 +32,10 @@ func _initialize():
 		check(beads[i].y > kerb.call(beads[i]) + 0.012, "bead %d is in the ground" % i)
 		if beads[i].y < kerb.call(beads[i]) + 0.03: lying += 1
 	check(most < 0.03, "stretched by %.3f" % most)
+	# Without kinks: no two stretches further apart in direction than the tightest bend allows.
+	var kink := 0.0
+	for i in range(3, beads.size() - 2): kink = maxf(kink, (beads[i] - beads[i - 1]).angle_to(beads[i - 1] - beads[i - 2]))
+	check(kink < 2.0 * lead._link / (2.0 * lead.bend) + 0.05, "a kink of %.2f" % kink)
 	check(lying > beads.size() / 3, "only %d of %d beads lie on the ground" % [lying, beads.size()])
 	check(not lead.advance(1.0), "at rest it costs nothing")
 	var twin := Cable.new()
@@ -45,6 +49,7 @@ func _initialize():
 	var line := Cable.new()
 	root.add_child(line)
 	line.slack = 1.01
+	line.stiff = 0.0
 	line.spacing = 0.2
 	line.lay([Vector3(5, 3, 0), Vector3(5, 3, 6)], 0.004, func(_p): return 0.0)
 	line.settle()
@@ -58,5 +63,5 @@ func _initialize():
 		if (c - a).cross(b - a).dot(arrays[Mesh.ARRAY_NORMAL][arrays[Mesh.ARRAY_INDEX][t]]) < 0.0:
 			check(false, "inside out")
 			break
-	if not failed: print("ANKA CABLE OK: %d beads, rest after %.1f s, %.2f ms a frame until then, stretched by %.1f%%, a line hangs by %.2f m" % [beads.size(), frames / 60.0, each, most * 100, sag])
+	if not failed: print("ANKA CABLE OK: %d beads, rest after %.1f s, %.2f ms a frame until then, stretched by %.1f%%, sharpest turn %.2f, a line hangs by %.2f m" % [beads.size(), frames / 60.0, each, most * 100, kink, sag])
 	quit(1 if failed else 0)
