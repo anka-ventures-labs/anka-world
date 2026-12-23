@@ -1,0 +1,1436 @@
+{
+ "clips": {
+  "arc_crackle": [
+   {
+    "at": 1425768,
+    "bytes": 38568,
+    "frames": 95256.0,
+    "from": "396240",
+    "loop": true,
+    "peak": 0.0,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "blade_draw": [
+   {
+    "at": 1212224,
+    "bytes": 14288,
+    "frames": 35280.0,
+    "from": "245204",
+    "loop": false,
+    "peak": 0.277,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1226512,
+    "bytes": 16080,
+    "frames": 39690.0,
+    "from": "245204",
+    "loop": false,
+    "peak": 0.222,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1242592,
+    "bytes": 16080,
+    "frames": 39690.0,
+    "from": "245204",
+    "loop": false,
+    "peak": 0.316,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1258672,
+    "bytes": 16984,
+    "frames": 41896.0,
+    "from": "245204",
+    "loop": false,
+    "peak": 0.526,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "blade_hit_metal": [
+   {
+    "at": 1079136,
+    "bytes": 23232,
+    "frames": 57330.0,
+    "from": "118796",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1102368,
+    "bytes": 23232,
+    "frames": 57330.0,
+    "from": "118799",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1125600,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "326841",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1140800,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "326851",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1156000,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "326800",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1171200,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "326795",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "blade_hit_soft": [
+   {
+    "at": 1186400,
+    "bytes": 3408,
+    "frames": 8379.0,
+    "from": "411743",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1189808,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "411743",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1193392,
+    "bytes": 3944,
+    "frames": 9702.0,
+    "from": "411743",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1197336,
+    "bytes": 5024,
+    "frames": 12348.0,
+    "from": "411743",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1202360,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "411743",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1205944,
+    "bytes": 6280,
+    "frames": 15435.0,
+    "from": "411743",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "bow_release": [
+   {
+    "at": 1297144,
+    "bytes": 3232,
+    "frames": 7938.0,
+    "from": "394185",
+    "loop": false,
+    "peak": 0.031,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1300376,
+    "bytes": 4264,
+    "frames": 10452.0,
+    "from": "394178",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "case_fall": [
+   {
+    "at": 150080,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.046,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 163136,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.048,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 176192,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.046,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 189248,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.045,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 202304,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.046,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 215360,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 228416,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.344,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 241472,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.055,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 254528,
+    "bytes": 13056,
+    "frames": 32193.0,
+    "from": "337233",
+    "loop": false,
+    "peak": 0.047,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "club_hit": [
+   {
+    "at": 1275656,
+    "bytes": 5376,
+    "frames": 13230.0,
+    "from": "380642",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1281032,
+    "bytes": 5376,
+    "frames": 13230.0,
+    "from": "380643",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1286408,
+    "bytes": 10736,
+    "frames": 26460.0,
+    "from": "386226",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "explosion": [
+   {
+    "at": 666216,
+    "bytes": 50888,
+    "frames": 125685.0,
+    "from": "251759",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 717104,
+    "bytes": 20184,
+    "frames": 49832.0,
+    "from": "271979",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "explosion_far": [
+   {
+    "at": 785360,
+    "bytes": 33936,
+    "frames": 83790.0,
+    "from": "172983",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 819296,
+    "bytes": 57128,
+    "frames": 141120.0,
+    "from": "160790",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 876424,
+    "bytes": 57128,
+    "frames": 141120.0,
+    "from": "160793",
+    "loop": false,
+    "peak": 0.025,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "explosion_m67": [
+   {
+    "at": 737288,
+    "bytes": 21088,
+    "frames": 52031.0,
+    "from": "67470",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 758376,
+    "bytes": 26984,
+    "frames": 66597.0,
+    "from": "67474",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "grenade_bounce": [
+   {
+    "at": 1304640,
+    "bytes": 2528,
+    "frames": 6174.0,
+    "from": "264879",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1307168,
+    "bytes": 3944,
+    "frames": 9702.0,
+    "from": "264879",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1311112,
+    "bytes": 6280,
+    "frames": 15435.0,
+    "from": "264879",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "hammer_click": [
+   {
+    "at": 974048,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "159704",
+    "loop": false,
+    "peak": 0.026,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "hammer_cock": [
+   {
+    "at": 956336,
+    "bytes": 5904,
+    "frames": 14553.0,
+    "from": "34708",
+    "loop": false,
+    "peak": 0.141,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 962240,
+    "bytes": 5904,
+    "frames": 14553.0,
+    "from": "34708",
+    "loop": false,
+    "peak": 0.156,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 968144,
+    "bytes": 5904,
+    "frames": 14553.0,
+    "from": "34708",
+    "loop": false,
+    "peak": 0.145,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "pump_back": [
+   {
+    "at": 933552,
+    "bytes": 6456,
+    "frames": 15876.0,
+    "from": "159710",
+    "loop": false,
+    "peak": 0.121,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 940008,
+    "bytes": 4848,
+    "frames": 11908.0,
+    "from": "159705",
+    "loop": false,
+    "peak": 0.099,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "pump_forward": [
+   {
+    "at": 944856,
+    "bytes": 6808,
+    "frames": 16758.0,
+    "from": "159710",
+    "loop": false,
+    "peak": 0.118,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 951664,
+    "bytes": 4672,
+    "frames": 11466.0,
+    "from": "159705",
+    "loop": false,
+    "peak": 0.099,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_12ga": [
+   {
+    "at": 449984,
+    "bytes": 11096,
+    "frames": 27342.0,
+    "from": "805e6b14_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 461080,
+    "bytes": 11096,
+    "frames": 27342.0,
+    "from": "805e6b14_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 472176,
+    "bytes": 11096,
+    "frames": 27342.0,
+    "from": "cad6cdd9_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 483272,
+    "bytes": 11096,
+    "frames": 27342.0,
+    "from": "cad6cdd9_v1",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 494368,
+    "bytes": 11096,
+    "frames": 27342.0,
+    "from": "cad6cdd9_v1",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_308": [
+   {
+    "at": 505464,
+    "bytes": 25016,
+    "frames": 61740.0,
+    "from": "231245",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 530480,
+    "bytes": 25016,
+    "frames": 61740.0,
+    "from": "231245",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 555496,
+    "bytes": 25016,
+    "frames": 61740.0,
+    "from": "231245",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_38": [
+   {
+    "at": 358784,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "090f69a9_v0",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 373984,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "090f69a9_v1",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 389184,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "090f69a9_v2",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 404384,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "814dbe25_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 419584,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "814dbe25_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 434784,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "79e3a045_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_556": [
+   {
+    "at": 0,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "0495b86d_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 21440,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "0495b86d_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 42880,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "0495b86d_v1",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 64320,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "1bff3ff9_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 85760,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "dd9aa26c_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 107200,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "dd9aa26c_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 128640,
+    "bytes": 21440,
+    "frames": 52920.0,
+    "from": "a39107e3_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_9mm": [
+   {
+    "at": 267584,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "5f196719_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 282784,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "097daac2_v0",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 297984,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "097daac2_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 313184,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "13bfab79_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 328384,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "4a7d254f_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 343584,
+    "bytes": 15200,
+    "frames": 37485.0,
+    "from": "83f9faea_v0",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "shot_far": [
+   {
+    "at": 580512,
+    "bytes": 28568,
+    "frames": 70560.0,
+    "from": "431822",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 609080,
+    "bytes": 28568,
+    "frames": 70560.0,
+    "from": "431828",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 637648,
+    "bytes": 28568,
+    "frames": 70560.0,
+    "from": "404816",
+    "loop": false,
+    "peak": 0.029,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "slide_rack": [
+   {
+    "at": 977632,
+    "bytes": 16984,
+    "frames": 41895.0,
+    "from": "325157",
+    "loop": false,
+    "peak": 0.474,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "smoke_hiss": [
+   {
+    "at": 1332856,
+    "bytes": 71408,
+    "frames": 176400.0,
+    "from": "348767",
+    "loop": true,
+    "peak": 0.0,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "smoke_pop": [
+   {
+    "at": 1317392,
+    "bytes": 15464,
+    "frames": 38147.0,
+    "from": "332602",
+    "loop": false,
+    "peak": 0.064,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "spark": [
+   {
+    "at": 1404264,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "234882",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1407848,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "234882",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1411432,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "234882",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1415016,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "234882",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1418600,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "234882",
+    "loop": false,
+    "peak": 0.028,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1422184,
+    "bytes": 3584,
+    "frames": 8820.0,
+    "from": "234882",
+    "loop": false,
+    "peak": 0.027,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "whoosh_heavy": [
+   {
+    "at": 1037712,
+    "bytes": 6872,
+    "frames": 16912.0,
+    "from": "60023",
+    "loop": false,
+    "peak": 0.091,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1044584,
+    "bytes": 9960,
+    "frames": 24576.0,
+    "from": "60024",
+    "loop": false,
+    "peak": 0.196,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1054544,
+    "bytes": 9528,
+    "frames": 23498.0,
+    "from": "60027",
+    "loop": false,
+    "peak": 0.193,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1064072,
+    "bytes": 7248,
+    "frames": 17853.0,
+    "from": "60029",
+    "loop": false,
+    "peak": 0.139,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1071320,
+    "bytes": 7816,
+    "frames": 19264.0,
+    "from": "60030",
+    "loop": false,
+    "peak": 0.133,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "whoosh_light": [
+   {
+    "at": 994616,
+    "bytes": 7248,
+    "frames": 17853.0,
+    "from": "60001",
+    "loop": false,
+    "peak": 0.087,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1001864,
+    "bytes": 7440,
+    "frames": 18324.0,
+    "from": "60002",
+    "loop": false,
+    "peak": 0.088,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1009304,
+    "bytes": 7816,
+    "frames": 19264.0,
+    "from": "60003",
+    "loop": false,
+    "peak": 0.059,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1017120,
+    "bytes": 6872,
+    "frames": 16912.0,
+    "from": "60004",
+    "loop": false,
+    "peak": 0.081,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1023992,
+    "bytes": 8000,
+    "frames": 19735.0,
+    "from": "60007",
+    "loop": false,
+    "peak": 0.066,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1031992,
+    "bytes": 5720,
+    "frames": 14090.0,
+    "from": "60009",
+    "loop": false,
+    "peak": 0.073,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ]
+ },
+ "credits": {
+  "0495b86d_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v0"
+  },
+  "0495b86d_v1": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v1"
+  },
+  "090f69a9_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v0"
+  },
+  "090f69a9_v1": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v1"
+  },
+  "090f69a9_v2": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v2"
+  },
+  "097daac2_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 097daac2-8bc8-4c8f-a4ec-e1e6ba5735b7_chan0_v0"
+  },
+  "118796": {
+   "by": "lmbubec",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/118796/",
+   "title": "5_Knife_Slash_E.wav"
+  },
+  "118799": {
+   "by": "lmbubec",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/118799/",
+   "title": "8_Knife_Slash_H.wav"
+  },
+  "13bfab79_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 13bfab79-9198-4558-a1bf-4f8aedd4d6f9_chan0_v0"
+  },
+  "159704": {
+   "by": "AnthonyChan0",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/159704/",
+   "title": "Bryco Arms Model 38 - 1 shot, then dryfire"
+  },
+  "159705": {
+   "by": "AnthonyChan0",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/159705/",
+   "title": "Mossberg 500A - 1 shot and pump alt"
+  },
+  "159710": {
+   "by": "AnthonyChan0",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/159710/",
+   "title": "Mossberg 500A - 1 shot and pump"
+  },
+  "160790": {
+   "by": "Evan Cruder",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/160790/",
+   "title": "120527 03 Firecracker 3.WAV"
+  },
+  "160793": {
+   "by": "Evan Cruder",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/160793/",
+   "title": "120527 10 Firecracker 5.WAV"
+  },
+  "172983": {
+   "by": "dwareing",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/172983/",
+   "title": "Maroon.wav"
+  },
+  "1bff3ff9_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 1bff3ff9-3bb6-43f3-96cd-abbbf7d84b46_chan0_v0"
+  },
+  "231245": {
+   "by": "AugustSandberg",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/231245/",
+   "title": "FN SCAR-H 7.62x51mm NATO Rifle"
+  },
+  "234882": {
+   "by": "leosalom",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/234882/",
+   "title": "Stove electric ignition"
+  },
+  "245204": {
+   "by": "Mafon2",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/245204/",
+   "title": "Machette drawn from a sheath"
+  },
+  "251759": {
+   "by": "misosound",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/251759/",
+   "title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav"
+  },
+  "264879": {
+   "by": "Mafon2",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/264879/",
+   "title": "Three dull thumps with hammer"
+  },
+  "271979": {
+   "by": "Polytest",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/271979/",
+   "title": "Small Explosion"
+  },
+  "325157": {
+   "by": "DLTBGYD",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/325157/",
+   "title": "BB Gas Hand Gun.mp3"
+  },
+  "326795": {
+   "by": "JohnBuhr",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/326795/",
+   "title": "Sword_Clash (46).wav"
+  },
+  "326800": {
+   "by": "JohnBuhr",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/326800/",
+   "title": "Sword_Clash (50).wav"
+  },
+  "326841": {
+   "by": "JohnBuhr",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/326841/",
+   "title": "Sword_Clash (2).wav"
+  },
+  "326851": {
+   "by": "JohnBuhr",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/326851/",
+   "title": "Sword_Clash (38).wav"
+  },
+  "332602": {
+   "by": "vckhaze",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/332602/",
+   "title": "Smoke Bomb"
+  },
+  "337233": {
+   "by": "Anthousai",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/337233/",
+   "title": "bullet shells - single - consolidated.wav"
+  },
+  "34708": {
+   "by": "Jon285",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/34708/",
+   "title": "44_black_powder.wav"
+  },
+  "348767": {
+   "by": "frankelmedico",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/348767/",
+   "title": "road flare ignite burns.wav"
+  },
+  "380642": {
+   "by": "jameswrowles",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/380642/",
+   "title": "Thump 6.wav"
+  },
+  "380643": {
+   "by": "jameswrowles",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/380643/",
+   "title": "Thump 5.wav"
+  },
+  "386226": {
+   "by": "ldezem",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/386226/",
+   "title": "Wood - Steel on Wood 1"
+  },
+  "394178": {
+   "by": "saturdaysoundguy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/394178/",
+   "title": "Longbow Release 1.wav"
+  },
+  "394185": {
+   "by": "saturdaysoundguy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/394185/",
+   "title": "Arrow  Loose.wav"
+  },
+  "396240": {
+   "by": "weaveofkev",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/396240/",
+   "title": "Welding_Electric Sparks.wav"
+  },
+  "404816": {
+   "by": "straget",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/404816/",
+   "title": "Gunshot.wav"
+  },
+  "411743": {
+   "by": "neilsher",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/411743/",
+   "title": "Knife Stab.wav"
+  },
+  "431822": {
+   "by": "moosegravy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/431822/",
+   "title": "Distant shotgun 1.wav"
+  },
+  "431828": {
+   "by": "moosegravy",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/431828/",
+   "title": "Very distant shot.wav"
+  },
+  "4a7d254f_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 4a7d254f-44ac-4f83-b931-c1d683486577_chan0_v0"
+  },
+  "5f196719_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 5f196719-60e8-4771-b3a1-62d26c577473_chan0_v0"
+  },
+  "60001": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60001/",
+   "title": "Air Cutting 14"
+  },
+  "60002": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60002/",
+   "title": "Swoosh 15 Windy"
+  },
+  "60003": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60003/",
+   "title": "Loud Swosh 16"
+  },
+  "60004": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60004/",
+   "title": "Fast Sword Swing Sound"
+  },
+  "60007": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60007/",
+   "title": "Swipe Whoosh"
+  },
+  "60009": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60009/",
+   "title": "swosh-22.flac"
+  },
+  "60023": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60023/",
+   "title": "swosh windy 36.flac"
+  },
+  "60024": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60024/",
+   "title": "swosh swinging sword 37.flac"
+  },
+  "60027": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60027/",
+   "title": "Slow Swosh 40"
+  },
+  "60029": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60029/",
+   "title": "swosh-42.flac"
+  },
+  "60030": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/60030/",
+   "title": "Swosh / Whoosh / Air Cut"
+  },
+  "67470": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/67470/",
+   "title": "m67_fragmentation_grenade_explosion_2.flac"
+  },
+  "67474": {
+   "by": "qubodup",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/67474/",
+   "title": "m67_fragmentation_grenade_explosion_4.flac"
+  },
+  "79e3a045_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 79e3a045-8093-4614-9ea1-ad5643d61a1e_chan0_v0"
+  },
+  "805e6b14_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 805e6b14-ad2f-4802-902b-53518cc81464_chan0_v0"
+  },
+  "814dbe25_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 814dbe25-dbb4-4e80-b032-b6b23916a92a_chan0_v0"
+  },
+  "83f9faea_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, 83f9faea-4b8b-4b8f-be70-99eedb0f3ac9_chan0_v0"
+  },
+  "a39107e3_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, a39107e3-e899-458f-bc52-1340d67fbbb4_chan0_v0"
+  },
+  "cad6cdd9_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v0"
+  },
+  "cad6cdd9_v1": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v1"
+  },
+  "dd9aa26c_v0": {
+   "by": "Ruksana Kabealo and Steven J. Wyatt",
+   "license": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/7004819",
+   "title": "Gunshot/Gunfire Audio Dataset, dd9aa26c-2b08-41fe-85e3-fbc36613ebb0_chan0_v0"
+  }
+ },
+ "name": "sounds",
+ "recipe": "4061b2a9f6ae87bbbadfa18cd7e4419d3f0b819a91565ab94c845d1f146e4f2a"
+}

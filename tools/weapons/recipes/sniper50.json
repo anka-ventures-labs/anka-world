@@ -1,0 +1,51 @@
+{
+	"name": "HeavySniper",
+	"source": {
+		"credit": "\"Barrett M82 .50 BMG sniper rifle.\" (https://sketchfab.com/3d-models/barrett-m82-50-bmg-sniper-rifle-69d12bfd535248838e245afb66f94836) by Aid (https://sketchfab.com/aid2901), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled and scaled, box and loose rounds left out, parts separated, repainted, lenses made clear.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-070/69d12bfd535248838e245afb66f94836.glb",
+		"sha256": "ee63fa0b3a2fce919dd7b5124bde8843d30b78e4cf4c4302c96f3134f6896f0c"
+	},
+	"about": "A solid ball filled the scope: it is cut open and a turned ring, made up here, gives the opening its round shape. The source leans the rifle in its open box: `turn` levels it, from the barrel's axis and the flat of the receiver, MEASURED. Scaled to 57 in, https://en.wikipedia.org/wiki/Barrett_M82 as quoted by a search, page not opened. Its own loose cases are then 95 mm long where 99.3 is published, 4 percent short, and the slots of its rails repeat every 8.6 mm, not 10.0: they are drawn too fine. The source has no bipod and no sights but the scope. A ball inside the scope is cut open so that one can look through. Its paint had white edges on one side only and pure black grips: the receiver, grip and scope are painted again. The barrel slides back when it fires, so it is a node of its own. The origin is on the bore above the trigger.",
+	"scale": 0.082702,
+	"turn": [[0.723118, 0.687447, 0.067208], [-0.690724, 0.719687, 0.07036], [0, -0.0973, 0.995255]],
+	"origin": [0.120251, 0.225988, 0.3129],
+	"only": [{"from": "defaultMaterial", "low": [-0.0525, -0.1685, -1.048], "high": [0.0525, 0.1245, 0.402]}],
+	"leave": [{"from": "defaultMaterial", "low": [-0.0178, 0.0518, -0.131], "high": [0.0178, 0.0874, -0.075], "faces": true}],
+	"turned": [{"name": "EyeRing", "finish": "receiver", "centre": [0, 0.0696], "profile": [[-0.135, 0.0175], [-0.135, 0.0085], [-0.068, 0.0085], [-0.068, 0.0175]]}],
+	"reach": 0.0014,
+	"dirt": [70, 59, 46],
+	"finishes": {
+		"receiver": {"from": [43, 43, 43], "colour": [36, 36, 36], "rough": 0.42, "metal": 0.3, "mottle": 0.1, "smudge": 0.0, "grain": 0.002, "dirt": 0.12,
+			"worn": {"colour": [112, 111, 109], "rough": 0.34, "metal": 0.95, "bend": 300, "much": 0.75, "marks": 0.5}},
+		"polymer": {"from": [0, 0, 0], "colour": [21, 21, 22], "rough": 0.55, "metal": 0.0, "mottle": 0.06, "smudge": 0.0, "grain": 0.003, "dirt": 0.1,
+			"worn": {"colour": [52, 51, 50], "rough": 0.45, "metal": 0.0, "bend": 500, "much": 0.6, "marks": 0.4}}
+	},
+	"rest": "Body",
+	"nodes": {
+		"Barrel": {"loose": [
+			{"from": "defaultMaterial", "low": [-0.0395, -0.0188, -1.048], "high": [0.0395, 0.0186, -0.948]},
+			{"from": "defaultMaterial", "low": [-0.015, -0.015, -0.971], "high": [0.015, 0.015, -0.24]}
+		], "at": [0, 0, -0.241]},
+		"Bolt": {"loose": [
+			{"from": "defaultMaterial", "low": [-0.0315, -0.026, -0.205], "high": [0.0306, 0.0264, 0.012]},
+			{"from": "defaultMaterial", "low": [0.0159, -0.0025, -0.2058], "high": [0.0448, 0.038, -0.1884]}
+		], "at": [0, 0, -0.1]},
+		"Magazine": {"loose": [{"from": "defaultMaterial", "low": [-0.0178, -0.168, -0.183], "high": [0.0178, -0.0174, -0.0398]}], "at": [0, -0.06, -0.17]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.0034, -0.09, -0.0071], "high": [0.0035, -0.0543, 0.0071]}], "at": [0, -0.057, 0]},
+		"Scope": {"parts": ["EyeRing"], "loose": [
+			{"from": "defaultMaterial", "low": [-0.0525, 0.0345, -0.3256], "high": [0.0525, 0.1245, 0.0817]},
+			{"from": "defaultMaterial", "low": [-0.0234, 0.028, -0.1643], "high": [0.0234, 0.07, -0.044]}
+		], "at": [0, 0.0696, -0.1]},
+		"Muzzle": {"at": [0, 0, -1.047]},
+		"Eye": {"at": [0, 0.0696, 0.165]},
+		"Ejection": {"at": [0.03, 0.01, -0.12]},
+		"Grip": {"at": [0, -0.1, 0.06]},
+		"Fore": {"at": [0, -0.045, -0.31]},
+		"Shoulder": {"at": [0, -0.045, 0.4]}
+	},
+	"glass": {"colour": [0.05, 0.08, 0.08, 0.12], "loose": [
+		{"from": "defaultMaterial", "low": [-0.0333, 0.036, -0.3228], "high": [0.0347, 0.1039, -0.3114]},
+		{"from": "defaultMaterial", "low": [-0.0218, 0.049, 0.0703], "high": [0.0203, 0.0911, 0.0777]}
+	]},
+	"materials": {"EyeRing": {"size": 256, "finishes": ["receiver"]}, "lambert1": {"size": 2048, "finishes": ["receiver", "polymer"], "scratches": 200, "double": true}, "bolt": {}, "material": {"double": true}}
+}

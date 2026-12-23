@@ -1,0 +1,21 @@
+{
+	"name": "Hand grenade",
+	"source": {
+		"credit": "\"220703 PBR Hand grenade\" (https://sketchfab.com/3d-models/220703-pbr-hand-grenade-b7cd832647214f91a55b14242f40f103) by dwightnovaky (https://sketchfab.com/dwightnovaky), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, pin and lever separated, lettering removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-043/b7cd832647214f91a55b14242f40f103.glb",
+		"sha256": "ab56badad8538a9fd03718e54ea7ae1c693f094d4d35ad309023115e99b697f9"
+	},
+	"about": "Scaled to the 59 mm across its real kind is published with, https://military-history.fandom.com/wiki/Mk_2_grenade as quoted by a search. MEASURED then: 116 mm high with the lever, published as 111 mm there and 114 elsewhere. The origin is in the middle of the iron body.",
+	"scale": 0.02714,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [0, -0.0138, 0],
+	"rest": "Body",
+	"nodes": {
+		"Lever": {"loose": [{"from": "Object_2", "low": [-0.018, -0.0345, -0.012], "high": [0.0382, 0.0717, 0.012]}], "at": [-0.012, 0.066, 0]},
+		"Pin": {"loose": [
+			{"from": "Object_2", "low": [-0.0055, 0.0246, 0.0095], "high": [0.0313, 0.0608, 0.0205]},
+			{"from": "Object_2", "low": [0.0104, 0.0505, -0.0143], "high": [0.0175, 0.067, -0.0092]}
+		], "at": [0.014, 0.0588, 0.012]}
+	},
+	"materials": {"Material.001": {"blank": [[474, 50, 615, 135, "out"]]}}
+}

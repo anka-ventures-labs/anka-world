@@ -1,0 +1,15 @@
+{
+	"title": "Oxtail sabre, late Qing",
+	"set": "sword",
+	"kind": ["cut", "thrust"],
+	"blade": { "base": 0.12, "tip": 0.845 },
+	"body": { "mass": 1.2, "length": 0.94, "balance": 0.165 },
+	"sounds": { "air": "whoosh_light", "hit": "blade_hit_soft" },
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/sabre.json, metres before the grip",
+		"body.mass": "COMPUTED from the volumes of the model's parts, steel and wood. Antiques: 1018 g at 92 cm, https://mandarinmansion.com/item/early-form-niuweidao, and 1284 g at 94 cm, https://atarn.mandarinmansion.com/item/niuweidao-guangxu-mark, as quoted by a search, page not opened",
+		"body.length": "The second of these",
+		"body.balance": "COMPUTED from the volumes of the model's parts: 6 cm before the guard, whose thick ring and pommel weigh much. The antique of 1284 g has 17 cm",
+		"sounds": "STAND-IN. Shared recordings, not of this weapon"
+	}
+}

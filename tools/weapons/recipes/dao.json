@@ -1,0 +1,19 @@
+{
+	"name": "Dao",
+	"source": {
+		"credit": "\"Willow Leaf Saber (Liu Ye Dao)\" (https://sketchfab.com/3d-models/willow-leaf-saber-liu-ye-dao-fcab57f916cc456f8d114f7027644033) by Arnold Konrad (https://sketchfab.com/akonrad), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned upright, the grip at the origin.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-053/fcab57f916cc456f8d114f7027644033.glb",
+		"sha256": "29c048a8878de6ce60247d5376126f503a445e1af14ecf7de63606d89ee40114"
+	},
+	"about": "Metres. A willow-leaf sabre (liuyedao), Ming to Qing, with a disc guard and a cord-wrapped green grip. ESTIMATE: 0.925 m, the size its author drew it at; such sabres are given as 36 to 39 in (0.91 to 0.99 m), https://www.stronghold-nation.com/history/ref/chinese-liuyedao-sword, as quoted by a search, page not opened. Antiques sold today are often shorter, 0.77 to 0.81 m. Second dimension, MEASURED on the model: the blade is 35 mm wide and an even 5 mm thick, its edge is only painted on by the normal map. The line from the grip to the point lies on -Z, so the belly hangs 54 mm below it. No scabbard in the source.",
+	"scale": 1.0,
+	"turn": [[5.2e-05, 0.000121, 1.0], [0.407758, 0.91309, -0.000132], [-0.91309, 0.407758, -2e-06]],
+	"origin": [2.2e-05, 0.148503, 0.123948],
+	"rest": "Body",
+	"nodes": {
+		"Base": {"at": [0.0, 0.0, -0.1]},
+		"Tip": {"at": [0.0, 0.0, -0.8267]},
+		"Grip": {"at": [0.0, 0.0, 0.0]}
+	},
+	"materials": {}
+}

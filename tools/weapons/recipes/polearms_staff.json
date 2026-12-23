@@ -1,0 +1,21 @@
+{
+	"name": "Staff",
+	"source": {
+		"credit": "\"10 Polearms\" (https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by Gintoki1234 (https://sketchfab.com/Gintoki1234), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of ten taken out, turned, made slimmer.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-057/31f7cd2d75914dc2af54a360039a1a05.glb",
+		"sha256": "6871baccbc8475fff421a947d12a833d78ee91b68e1ec4b7e753ef2b3d21c670"
+	},
+	"about": "Metres. A staff with iron sleeves and studs on both ends and gilt patterns between them. Fancy: nearest to the Chinese wolf-tooth club (langyabang), which has one studded head. ESTIMATE: 1.82 m, the size its author drew it at, about as high as a man. Everything but the length is made 0.78 as large: the middle was 42 mm thick and is 33 mm now, the ends 52 mm over the studs. The grip is the rear hand, 0.5 m from the end; the far end strikes, a blow with the near end is not in the set of swings.",
+	"scale": 1.0,
+	"turn": [[0.0, 0.0, 0.78], [-0.78, 0.0, 0.0], [0.0, -1.0, 0.0]],
+	"origin": [0.0, 1e-06, -0.5],
+	"only": ["Battle"],
+	"rest": "Body",
+	"nodes": {
+		"Base": {"at": [0.0, 0.0, -0.86]},
+		"Tip": {"at": [0.0046, 0.0, -1.3164]},
+		"Grip": {"at": [0.0, 0.0, 0.0]},
+		"Fore": {"at": [0.0, 0.0, -0.42]}
+	},
+	"materials": {}
+}

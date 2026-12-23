@@ -1,0 +1,35 @@
+{
+	"name": "Pump shotgun",
+	"source": {
+		"credit": "\"Remington 870 Police Magnum 12 Gauge Shotgun\" (https://sketchfab.com/3d-models/remington-870-police-magnum-12-gauge-shotgun-eea11de7e9d24b6683962b8388c319eb) by 8sianDude (https://sketchfab.com/haoliu95), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts separated, two loose shells left out, brands removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-091/eea11de7e9d24b6683962b8388c319eb.glb",
+		"sha256": "f58cf070ab2f9884568702b2e274a49c3bc911bd8bc145cd7ad3322b133bc284"
+	},
+	"about": "ESTIMATE of the scale: a tenth of a metre a unit makes it 974 mm long, and 470 mm from bolt face to muzzle, 18.5 in. The real one comes with 18 to 18.5 in and is 946 to 991 mm long, https://en.wikipedia.org/wiki/Remington_Model_870 and a dealer's page, both as quoted by a search, not opened. The receiver comes out 33 mm wide. The origin is on the bore above the trigger.",
+	"scale": 0.1,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [0.0002, 0.0604, 0.128],
+	"leave": ["Object_2", "Object_3"],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"loose": [
+			{"from": "Object_4", "low": [-0.0125, -0.0125, -0.1545], "high": [0.0145, 0.0125, -0.0765]},
+			{"from": "Object_4", "low": [0.008, -0.002, -0.1596], "high": [0.0145, 0.002, -0.1465]},
+			{"from": "Object_4", "low": [0.011, -0.0015, -0.1482], "high": [0.0136, 0.0015, -0.145]}
+		], "at": [0, 0, -0.115]},
+		"Pump": {"loose": [
+			{"from": "Object_4", "low": [-0.0215, -0.052, -0.438], "high": [0.0212, -0.005, -0.267]},
+			{"from": "Object_4", "low": [-0.0148, -0.0455, -0.2747], "high": [0.0144, -0.012, -0.0985]}
+		], "at": [0, -0.028, -0.352]},
+		"Trigger": {"loose": [{"from": "Object_4", "low": [-0.0032, -0.066, -0.009], "high": [0.0028, -0.0376, 0.0082]}], "at": [0, -0.041, 0.004]},
+		"Muzzle": {"at": [0, 0, -0.624]},
+		"Eye": {"at": [0, 0.0175, 0.12]},
+		"Ejection": {"at": [0.02, 0.002, -0.118]},
+		"Grip": {"at": [0, -0.1, 0.06]},
+		"Fore": {"at": [0, -0.05, -0.352]},
+		"Shoulder": {"at": [0, -0.1, 0.35]}
+	},
+	"materials": {
+		"R870": {"called": "Gun", "blank": [[130, 424, 160, 488], [130, 524, 160, 680], [558, 348, 584, 446], [602, 466, 624, 586], [912, 472, 954, 592]]}
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"title": "Bronze jian, straight and sharp on both edges",
+	"set": "sword",
+	"kind": ["cut", "thrust"],
+	"blade": { "base": 0.06, "tip": 0.508 },
+	"body": { "mass": 0.875, "length": 0.557, "balance": 0.22 },
+	"sounds": { "air": "whoosh_light", "hit": "blade_hit_soft" },
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/jian.json, metres before the grip",
+		"body.mass": "The sword of Goujian, 875 g, https://en.wikipedia.org/wiki/Sword_of_Goujian, as quoted by a search, page not opened",
+		"body.length": "The same sword, 55.7 cm, Hubei Provincial Museum, https://www.hbww.org.cn/p/5253.html, as quoted by a search, page not opened. Another page has 55.6",
+		"body.balance": "COMPUTED from the volumes of the model's parts, all bronze. No published figure was found",
+		"sounds": "STAND-IN. Shared recordings, not of this weapon"
+	}
+}

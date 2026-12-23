@@ -1,0 +1,36 @@
+{
+	"title": "Rimfire training pistol, .22 LR",
+	"load": { "mass": 0.00259, "speed": 325.0, "bc": 0.13, "drag": "G1", "powder": 0.0001, "gas": 1.75 },
+	"feed": { "rounds": 15, "bolt_time": 0.1, "reload_time": 1.8, "throw": 0.4, "self_loading": true, "holds_open": true },
+	"body": { "mass": 0.74, "length": 0.193, "barrel": 0.117, "sight": 0.0238, "group": 6.0, "zero": 25.0 },
+	"hold": { "shoulder": 34.0, "aim": 16.0, "lever": 0.012 },
+	"flash": [0.05, 0.35],
+	"case": [[0, 0.0035], [0.0011, 0.0035], [0.0012, 0.0029], [0.0155, 0.0029]],
+	"sound": "shot_9mm",
+	"moves": { "pull": 14.0, "eject": [2.4, 1.6, 0.6], "parts": {
+		"Slide": [{ "on": "bolt", "move": [0, 0, 0.04], "out": [0, 0.35], "back": [0.45, 1] }],
+		"Sight": [{ "on": "bolt", "move": [0, 0, 0.04], "out": [0, 0.35], "back": [0.45, 1] }],
+		"Hammer": [{ "on": "bolt", "turn": [-55, 0, 0], "out": [0, 0.02], "back": [0.06, 0.3] }, { "on": "open", "turn": [55, 0, 0] }],
+		"Magazine": [{ "on": "reload", "move": [0, -0.2, 0.05], "out": [0.08, 0.36], "back": [0.6, 0.86] }]
+	} },
+	"sources": {
+		"load.mass": "40 gr, the usual bullet, https://www.cci-ammunition.com/rimfire/cci/mini-mag/6-30.html. All pages here as quoted by a search, not opened",
+		"load.speed": "ESTIMATE. The same cartridge gives 1,123 ft/s from a barrel of 6 7/8 in, https://www.chuckhawks.com/rimfire_handgun_chronograph_results.htm. Nothing was found for 4.6 in. 325 is 1,066 ft/s",
+		"load.bc": "0.130, page of load.mass. It does not say which table; taken as G1",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare barrel. Use 0 with the suppressor",
+		"feed.rounds": "15, https://en.wikipedia.org/wiki/FN_502",
+		"feed.bolt_time": "ESTIMATE. A real slide is there and back in about half of it, too fast to be seen",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"body.mass": "23.7 oz, page of feed.rounds, and an ESTIMATE of 70 g for 15 rounds. Without suppressor, light and red-dot sight, whose weights are not known",
+		"body.length, body.barrel": "7.6 and 4.6 in, page of feed.rounds",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/pistol.json, bore to the middle of the glass. The iron sights stand 20.5 mm above it",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. The lever is smaller than the bore really stands above the hand, because the arms behind it are not in the sum. One shot raises the muzzle by about 1.5 degrees. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE. A small load",
+		"case": "Metres from the base, radius. Length 15.6, rim 7.1 across and 1.1 thick, base 5.7 mm, https://en.wikipedia.org/wiki/.22_Long_Rifle. Drawn straight",
+		"sound": "STAND-IN. A 9 mm pistol, which is louder and deeper",
+		"moves": "For the model of tools/weapons/recipes/pistol.json. ESTIMATE, set by how far the parts can go"
+	}
+}

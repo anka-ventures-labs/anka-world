@@ -1,10 +1,15 @@
 """Checks tools/sound_bank.py on made-up recordings with known answers."""
 import hashlib
+import http.server
+import io
 import json
 import os
+import struct
 import sys
 import tempfile
+import threading
 import wave
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -92,4 +97,40 @@ with tempfile.TemporaryDirectory() as work:
             raise AssertionError("accepted a wrong recipe")
         except SystemExit:
             pass
+
+# A float recording, from inside an archive on a server, of which only a part is sent.
+class Server(http.server.BaseHTTPRequestHandler):
+    sent = 0
+
+    def do_GET(self):
+        a, b = (int(v) for v in self.headers["Range"][6:].split("-"))
+        part = archive[a:b + 1]
+        Server.sent += len(part)
+        self.send_response(206)
+        self.send_header("Content-Range", f"bytes {a}-{a + len(part) - 1}/{len(archive)}")
+        self.send_header("Content-Length", str(len(part)))
+        self.end_headers()
+        self.wfile.write(part)
+
+    def log_message(self, *_):
+        pass
+
+
+wide = np.stack([walk, walk * 0.5], 1).astype("<f4").tobytes()
+sound = (b"RIFF" + struct.pack("<I", 48 + len(wide)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 3, 2, rate, rate * 8, 8, 32)
+         + b"LIST" + struct.pack("<I", 3) + b"odd\0" + b"data" + struct.pack("<I", len(wide)) + wide)
+packed = io.BytesIO()
+with zipfile.ZipFile(packed, "w") as z:
+    z.writestr("before.bin", rng.bytes(6_000_000))
+    z.writestr("in/shot.wav", sound)
+archive = packed.getvalue()
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Server)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+with tempfile.TemporaryDirectory() as work:
+    path = bank.fetch("shot", {"url": f"http://127.0.0.1:{server.server_port}/a.zip", "member": "in/shot.wav",
+                               "sha256": hashlib.sha256(sound).hexdigest()}, Path(work))
+    x, found = bank.read(path)
+assert found == rate and len(x) == len(walk) and np.allclose(x, walk * 0.75, atol=1e-6)
+assert Server.sent < len(archive) * 0.6, "fetched the whole archive"
+server.shutdown()
 print("PASS sound bank")

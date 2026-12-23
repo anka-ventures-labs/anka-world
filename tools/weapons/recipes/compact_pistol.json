@@ -1,0 +1,29 @@
+{
+	"name": "Compact pistol",
+	"source": {
+		"credit": "\"Bulgarian Makarov\" (https://sketchfab.com/3d-models/bulgarian-makarov-77bfd0cdde5a405e86c5c44cf1c8dfcc) by Adrian Kozioł (https://sketchfab.com/adrian.koziol23041999), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts regrouped, hammer cocked, loose round left out, factory mark removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-001/77bfd0cdde5a405e86c5c44cf1c8dfcc.glb",
+		"sha256": "181b0017f71b978dae3f3a8befa6c1ecabc4d9d3aabc174616c343c3055df3f9"
+	},
+	"about": "Millimetres. MEASURED: 161.0 mm from muzzle to the back of the frame, published as 161.5, and the barrel 91.8 mm, published as 93.5, https://en.wikipedia.org/wiki/Makarov_pistol as quoted by a search, page not opened. The origin is on the bore above the trigger. The hammer lay forward and is cocked here by an ESTIMATE of 50 degrees.",
+	"scale": 0.001,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [0, 0.0596, -0.0215],
+	"leave": ["bullet_low"],
+	"moved": [{"pick": "hammer_low", "turn": [50, 0, 0], "about": [0, -0.0156, 0.0795]}],
+	"rest": "Body",
+	"nodes": {
+		"Slide": {"parts": ["slide_low", "sights_low", "extractor_", "safety_low"], "at": [0, 0, 0]},
+		"Hammer": {"parts": ["hammer_low"], "at": [0, -0.0156, 0.0795]},
+		"Trigger": {"parts": ["trigger_low"], "at": [0, -0.0225, 0.0065]},
+		"Magazine": {"parts": ["magazine_low", "magspring_low", "follower"], "at": [0, -0.05, 0.045]},
+		"Muzzle": {"at": [0, 0, -0.0713]},
+		"Eye": {"at": [0, 0.0142, 0.33]},
+		"Ejection": {"at": [0.011, 0.006, 0.009]},
+		"Grip": {"at": [0, -0.058, 0.057]},
+		"Fore": {"at": [0, -0.058, 0.033]}
+	},
+	"materials": {
+		"makarov": {"called": "Gun", "blank": [[390, 667, 411, 687]]}
+	}
+}

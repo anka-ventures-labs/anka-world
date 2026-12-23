@@ -1,0 +1,27 @@
+{
+	"name": "Sawn-off",
+	"source": {
+		"credit": "\"Extremely Sawed Off Shotgun\" (https://sketchfab.com/3d-models/extremely-sawed-off-shotgun-d74308827c8948c1a0fcf1208b174f14) by Brendan (https://sketchfab.com/Brendan52), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned level, scaled, barrels set on a hinge, shells left out, a mark removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-056/d74308827c8948c1a0fcf1208b174f14.glb",
+		"sha256": "fc43e1d98b50601f570666a8e607473674aa4a6102e286ce073bbb23b2839f51"
+	},
+	"about": "ESTIMATE of the scale, by the shells the maker drew with it: at 70 mm a unit they are 70 mm long with a rim of 22 mm, as 12 gauge shells are, and the bores measure 18 mm, 18.5 is right. The whole is then 0.23 m long. An invented gun: its barrels are shorter than a shell, whose front stuck out of the muzzle, so the shells are left out. The maker laid it down with the bores 18.2 degrees off level. The origin lies between the bores, above the triggers. `Barrels` turns about the front screw, `Lever` is the thumb piece on top.",
+	"scale": 0.07,
+	"turn": [[-1, 0, 0], [0, 0.949972, 0.312335], [0, 0.312335, -0.949972]],
+	"origin": [0, 0.05555, 0.0462],
+	"leave": ["shell1_low", "polySurface2"],
+	"rest": "Body",
+	"nodes": {
+		"Barrels": {"parts": ["Barrels_low"], "at": [0.0, -0.023, -0.0953]},
+		"Lever": {"parts": ["Lever_low", "bigbolt_low"], "at": [0.0, 0.0086, -0.0332]},
+		"Trigger": {"parts": ["Trigger1_low", "Trigger2_low"], "at": [0.0, -0.0377, 0.0002]},
+		"Muzzle": {"at": [0.0, 0.001, -0.1028]},
+		"Eye": {"at": [0, 0.0135, 0.3]},
+		"Ejection": {"at": [0.0, 0.002, -0.042]},
+		"Grip": {"at": [0.0, -0.0606, 0.07]},
+		"Fore": {"at": [0.0, -0.0393, -0.0777]}
+	},
+	"materials": {
+		"lambert1": {"blank": [[930, 946, 964, 964]]}
+	}
+}

@@ -1,0 +1,42 @@
+{
+	"name": "MachineGun",
+	"source": {
+		"credit": "\"M249 light machine gun\" (https://sketchfab.com/3d-models/m249-light-machine-gun-75cacc16a52640c7adb100d7294da244) by AK (https://sketchfab.com/skaf13), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, parts separated, second cocking handle left out, cover lowered, lenses made clear.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-096/75cacc16a52640c7adb100d7294da244.glb",
+		"sha256": "76ddd485fe3a136a8046732fe7f78745db642a5c5b51e41ca3feb793422e0d20"
+	},
+	"about": "The box for 200 rounds is made up here, ESTIMATE; the source has none, and no belt. About millimetres. Scaled so that the slots of the top rail repeat every 9.99 mm, MEASURED, the standard says 10.008. It is then 890 mm long, where 36 in, 914 mm, is published with the stock out, https://fnamerica.com/products/machine-guns/fn-m249-para/ as quoted by a search, page not opened. The side rails are drawn 6 percent wider. The source has no belt and no belt box, and no case port. Its cover hung 5 mm above the receiver and is lowered onto it. `Cover` and `Scope` turn about the same hinge at the front. `Bipod` turns about X: -90 degrees folds it back. The origin is on the bore above the trigger.",
+	"scale": 0.000924,
+	"turn": [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
+	"origin": [0, 0.1056, 0.11],
+	"leave": [{"from": "defaultMaterial", "low": [-0.0515, -0.02, -0.03], "high": [-0.0305, 0.008, 0.02], "faces": true}],
+	"moved": [{"pick": {"from": "defaultMaterial", "low": [-0.0335, 0.0015, -0.13], "high": [0.0335, 0.12, 0.1545]}, "by": [0, -0.005, 0]}],
+	"blocks": [
+		{"name": "Box", "material": "Box", "finish": "drab", "size": [0.104, 0.118, 0.106], "round": 0.007, "at": [-0.004, -0.0885, -0.0955]},
+		{"name": "BoxLid", "material": "Box", "finish": "drab", "size": [0.11, 0.016, 0.112], "round": 0.004, "at": [-0.004, -0.0285, -0.0955]},
+		{"name": "BoxNeck", "material": "Box", "finish": "drab", "size": [0.03, 0.05, 0.062], "round": 0.005, "at": [-0.038, -0.002, -0.0955]}
+	],
+	"reach": 0.004,
+	"dirt": [70, 59, 46],
+	"finishes": {"drab": {"from": [70, 74, 52], "colour": [61, 63, 46], "rough": 0.68, "metal": 0, "mottle": 0.12, "grain": 0.02, "dirt": 0.5, "worn": {"colour": [104, 104, 86], "rough": 0.6, "metal": 0, "bend": 150, "much": 0.6, "marks": 0.4}}},
+	"rest": "Body",
+	"nodes": {
+		"Magazine": {"parts": ["Box"], "at": [0, -0.03, -0.0955]},
+		"Cover": {"loose": [{"from": "defaultMaterial", "low": [-0.0335, -0.0035, -0.13], "high": [0.0335, 0.0645, 0.1545]}], "at": [0, 0.023, -0.12]},
+		"Scope": {"loose": [{"from": "defaultMaterial", "low": [-0.0225, 0.041, -0.067], "high": [0.0225, 0.1145, 0.1235]}], "at": [0, 0.023, -0.12]},
+		"Handle": {"loose": [{"from": "defaultMaterial", "low": [-0.0325, -0.0165, -0.03], "high": [0.051, 0.0065, 0.0705]}], "at": [0.03, -0.01, -0.01]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.005, -0.1095, -0.0347], "high": [0.005, -0.0723, 0.0332]}], "at": [0, -0.076, 0.0]},
+		"Bipod": {"loose": [{"from": "defaultMaterial", "low": [-0.2162, -0.3445, -0.4111], "high": [0.2162, -0.0738, -0.3862]}], "at": [0, -0.08, -0.3985]},
+		"Muzzle": {"at": [0, 0, -0.555]},
+		"Eye": {"at": [0, 0.0851, 0.19]},
+		"Ejection": {"at": [0.032, -0.02, -0.05]},
+		"Grip": {"at": [0, -0.125, 0.075]},
+		"Fore": {"at": [0, -0.068, -0.23]},
+		"Shoulder": {"at": [0, -0.045, 0.334]}
+	},
+	"glass": {"colour": [0.05, 0.08, 0.08, 0.12], "loose": [
+		{"from": "defaultMaterial", "low": [-0.0145, 0.0755, 0.1178], "high": [0.0145, 0.1045, 0.1188], "faces": true},
+		{"from": "defaultMaterial", "low": [-0.0155, 0.0743, -0.0639], "high": [0.0155, 0.1053, -0.0631], "faces": true}
+	]},
+	"materials": {"Box": {"size": 1024, "finishes": ["drab"], "scratches": 120}, "M249.001": {"called": "Gun", "double": true}}
+}

@@ -1,0 +1,48 @@
+{
+	"name": "BullpupSMG",
+	"source": {
+		"credit": "\"Modular P90 Tactical\" (https://sketchfab.com/3d-models/modular-p90-tactical-080897fc0366455884b1a916684313fe) by doomsentinel (https://sketchfab.com/doomsentinel), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, parts separated, brands removed, lenses made clear.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-026/080897fc0366455884b1a916684313fe.glb",
+		"sha256": "ca96040c53f37126e7adbd55e5384cd6c6cbbf397570ad17f7745a3d05de59cf"
+	},
+	"about": "Metres. MEASURED: from the end of the barrel to the butt drawn 505 mm, as published, https://fnherstal.com/app/uploads/sites/2/technical-data-fn-p90_0.pdf as quoted by a search, page not opened. The slots of its rails then repeat every 10.05 mm, the standard says 10.008. 730 mm over all with the suppressor. The origin is on the bore above the trigger. SuppressedMuzzle is the tip of the suppressor, as drawn. Muzzle is where the fore end stops, for when Suppressor is hidden: the short barrel lies inside it.",
+	"scale": 0.00059133,
+	"turn": [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
+	"origin": [0.0, -0.00331, -0.01183],
+	"rest": "Body",
+	"nodes": {
+		"Magazine": {"parts": ["MagazineLPB001", "MagBody"], "at": [0.0, 0.0293, -0.0686]},
+		"Trigger": {"loose": [{"from": "P90Low003", "low": [-0.0057, -0.0556, -0.0181], "high": [0.0057, -0.0136, 0.0467]}], "at": [0.0, -0.0322, 0.0177]},
+		"Selector": {"loose": [{"from": "P90Low003", "low": [-0.0132, -0.0552, 0.0059], "high": [0.0132, -0.0475, 0.0361]}], "at": [0.0, -0.0511, 0.026]},
+		"Handle": {
+			"loose": [
+				{"from": "P90Low003", "low": [-0.0244, -0.0112, -0.0861], "high": [-0.0131, 0.0097, -0.057]},
+				{"from": "P90Low003", "low": [0.0131, -0.0112, -0.0861], "high": [0.0244, 0.0097, -0.057]}
+			],
+			"at": [0.0, -0.0008, -0.071]
+		},
+		"Sight": {"parts": ["ColimatorLP001"], "at": [0.0, 0.0852, -0.0473]},
+		"Light": {"parts": ["FlashlightLow001"], "at": [0.0457, 0.0037, -0.1656]},
+		"Foregrip": {"parts": ["ForegripLP001"], "at": [0.0, -0.0177, -0.1597]},
+		"Suppressor": {"parts": ["SilencerLP001"], "at": [0.0, 0.0, -0.1107]},
+		"SuppressedMuzzle": {"at": [0.0, 0.0, -0.3404]},
+		"Muzzle": {"at": [0.0, 0.0, -0.23]},
+		"Eye": {"at": [0.0, 0.134, 0.2129]},
+		"Ejection": {"at": [0.0, -0.07, 0.1951]},
+		"Grip": {"at": [0.0, -0.044, 0.065]},
+		"Fore": {"at": [0.0, -0.0416, -0.1585]},
+		"Shoulder": {"at": [0.0, -0.0144, 0.3897]}
+	},
+	"glass": {
+		"colour": [0.05, 0.08, 0.08, 0.12],
+		"loose": [
+			{"from": "ColimatorLP001", "low": [-0.0173, 0.1224, -0.0729], "high": [0.0173, 0.1456, -0.0694]},
+			{"from": "ColimatorLP001", "low": [-0.0173, 0.1224, -0.0654], "high": [0.0173, 0.1456, -0.062]}
+		]
+	},
+	"materials": {
+		"P90Body": {"called": "Shell", "blank": [[667, 456, 709, 496], [474, 516, 514, 670], [296, 211, 311, 270]]},
+		"Magazine": {"alpha": "BLEND", "blank": [[12, 500, 748, 534]]},
+		"FlashLight": {"alpha": "BLEND"}
+	}
+}

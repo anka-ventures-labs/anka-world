@@ -1,0 +1,27 @@
+{
+	"name": "AK",
+	"source": {
+		"credit": "\"AK-74M Assault Rifle\" (https://sketchfab.com/3d-models/ak-74m-assault-rifle-9084c3bae8224d338103997bc3101480) by FJH (https://sketchfab.com/FJH), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled and scaled, loose round and case left out.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-075/9084c3bae8224d338103997bc3101480.glb",
+		"sha256": "6b6a6d53592d5ac3bce8e688f3d07816f14e7c242d4be2f9db76404da3101ca8"
+	},
+	"about": "Centimetres. MEASURED: 942.8 mm from muzzle to butt, published as 943 mm, https://en.wikipedia.org/wiki/AK-74. The origin is on the bore above the trigger. Front post and rear notch both stand 48.4 mm above the bore. The selector lies on safe.",
+	"scale": 0.01,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [-0.00804, 0.00424, 0.1],
+	"leave": ["Round_", "Shell_"],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"parts": ["Shutter_"], "at": [0, 0.012, -0.1]},
+		"Magazine": {"parts": ["Magazine_"], "at": [0, -0.012, -0.17]},
+		"Trigger": {"parts": ["Trigger_"], "at": [0, -0.027, 0.003]},
+		"Selector": {"parts": ["ModeSwitch_"], "at": [0.022, -0.0078, 0.0326]},
+		"Muzzle": {"at": [0, 0, -0.604]},
+		"Eye": {"at": [0, 0.0484, 0.12]},
+		"Ejection": {"at": [0.02, 0.016, -0.1]},
+		"Grip": {"at": [0, -0.09, 0.057]},
+		"Fore": {"at": [0, -0.037, -0.25]},
+		"Shoulder": {"at": [0, -0.044, 0.339]}
+	},
+	"materials": {"Scene_-_Root": {}}
+}

@@ -233,6 +233,37 @@ Review correction. An independent review found twelve faults. For anyone who mea
 
 A second review found seven more, one of them new: a tape could leave a desk for a wall that does not touch it. A high step right beside the entrance still let people up, a narrow open side still depended on the millimetre and the end of a floor was still read past its edge, a thin rail vanished beside another one, a sliver passed for half a rectangle, cloth answered for a hidden model, and a node that had been removed broke the next ray. All are fixed and have a test. The tests now also throw rays at heaps of small and thin things. Nobody but the author has checked this last round. 126 lines were broken one at a time and each was noticed, and random rooms gave another 3,700 verdicts without a fault.
 
+## Weapon roster, picked and not built · 23 December 2026
+
+`tools/weapons/models.json` lists 44 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: A handoff, since replaced by `tools/weapons/ROSTER.md`, said what came next.
+
+## A carbine that fires · 23 December 2026
+
+Into Atum World: `dress.py` keeps a maker's own paint, picks parts out of a joined mesh by boxes and makes painted lenses clear. `action.gd` has single, burst and automatic fire, at the same rate at any frame rate. New are `flash.gd`, `cases.gd` and `dot.gdshader`, the sheet `carbine.json`, the recipe `carbine.json` and `assets/sounds/guns`. `tools/sound_bank.py` reads 32-bit float recordings and takes one file out of a large archive on a server. Existing callers of `trigger()` and `pose()` need no change, and the sniper rifle builds to the same bytes as before.
+
+Checked: `tests/anka_weapons.gd` and `tests/weapon_dress.py`, with faults put in by hand, and `tests/anka_weapons_range.gd`: 28 rounds, 28 holes, 28 cases. Pictures were drawn with Mesa's software Vulkan. A close look found two makers' marks that the first survey had missed. Not checked: a real graphics card, the lower quality level, the sound by ear, and flash, cases and gun against photographs. No independent review yet.
+
+## An AK · 23 December 2026
+
+Into Atum World: the recipe `ak.json` and the sheet `ak.json`. `moves.gd` rocks a magazine out and turns a selector, `cases.gd` can throw forward, and `dress.py` leaves out pieces shown beside a gun. All are settings, and without them nothing changes. `tests/anka_weapons_range.gd` now also changes the magazine and counts that no round is lost.
+
+Checked: both rifles through the whole range, tests with faults put in by hand, and a close look at every side for makers' names. Its shot is the .223 recording as a STAND-IN. The same is unchecked as for the carbine.
+
+## The whole weapon roster · 23 December 2026
+
+45 weapons for all 42 roles: pistols, submachine guns, shotguns, rifles, machine guns, launchers, grenades, knives, clubs and Chinese swords and polearms. `tools/weapons/ROSTER.md` lists them with their makers, and says which are weak and what is missing.
+
+Into Atum World: `blade.gd` with `swings.json` (hand weapons), `thrown.gd`, `blast.gd`, `burst.gd` (grenades, launched rounds, rockets and how they go off). `action.gd` has tubes, revolvers, break-open guns and barrels that spin up. `moves.gd` moves any part by tracks in the sheet. `flight.gd` fires pellets and patterns. `cases.gd` has hulls. `dress.py` reads every kind of source met so far, picks, moves, copies, thins, and makes simple blocks. `build.py` builds all, `inspect.gd` draws one from every side. 25 more sounds in `assets/sounds/guns`. `tests/assets.gd` lets in CC BY sounds that show their credit.
+
+For anyone who uses it: new settings only, except that `Moves.open` may be a share, and that `tests/weapon_roster.py` holds every recipe and sheet to a credit and a source for each number. The sniper rifle of pull request 20 built to the same bytes when last compared.
+
+An independent review reproduced twelve faults in the engine. A game that pulled the trigger from `fed` got two bullets a round, turning the selector did not stop automatic fire, a reload asked for from `fired` ended differently on four guns, poles passed through anybody within a metre, a grenade fell through a rising lift and out through a wall, tapping the guard parried everything. All of these are fixed and have a test. A second look found that the fixes let a blade strike somebody who had been freed meanwhile, and a gun saved with its last case half out come back stuck: fixed too. For existing callers one order changed: a self-loading gun is already busy when `fired` goes out.
+
+A second reviewer held credits, marks, data and tools against the sources and found no wrong credit or licence. The test that should have noticed one could not: it does now. Lettering that had only been smeared was filled, makers' names left the names inside the built files, and `build.py` survives a broken download.
+
+Found on the way: a survey by name and licence is not enough. One model with a clean licence carried the file names of a well known game and was refused. Makers' marks hide under rails, on magazine floors and in normal maps. A heavy chop with a pole passed fifteen centimetres beside what was aimed at, until a test asked every swing to meet it. Thinning a mesh that its maker had cut in pieces opened cracks.
+
+Not checked: see `tools/weapons/ROSTER.md`.
 ## Streets from the map · 23 December 2026
 
 `tools/streets` turns a piece of OpenStreetMap into streets, kerbs, pavements, paint, crossings, buildings, footing and lanes, on either side of the road

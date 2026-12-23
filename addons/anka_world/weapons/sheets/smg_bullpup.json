@@ -1,0 +1,44 @@
+{
+	"title": "Bullpup submachine gun, 5.7 x 28 mm, with suppressor, single and automatic",
+	"load": {"mass": 0.002, "speed": 715.0, "bc": 0.08, "drag": "G7", "powder": 0.0004, "gas": 0.0},
+	"feed": {"rounds": 50, "bolt_time": 0.0667, "reload_time": 2.8, "throw": 0.4, "self_loading": true, "modes": [1, 0]},
+	"body": {"mass": 3.8, "length": 0.73, "barrel": 0.264, "sight": 0.134, "group": 4.0, "zero": 100.0},
+	"hold": {"shoulder": 30.0, "aim": 14.0, "lever": 0.06},
+	"flash": [0.04, 0.5],
+	"case": [[0, 0.0039], [0.0011, 0.0039], [0.0012, 0.0034], [0.0025, 0.0034], [0.003, 0.00398], [0.0205, 0.0039], [0.0215, 0.00319], [0.0289, 0.00319]],
+	"sound": "shot_9mm",
+	"moves": {
+		"eject": [0.1, -2.2, 0.3],
+		"parts": {
+			"Trigger": [{"on": "trigger", "move": [0, 0, 0.005]}],
+			"Selector": [{"on": "mode", "turn": [0, -60, 0], "at": [0.5, 1.0]}],
+			"Handle": [{"on": "reload", "move": [0, 0, 0.045], "out": [0.88, 0.93], "back": [0.94, 0.98]}],
+			"Magazine": [
+				{"on": "reload", "move": [-0.16, -0.12, 0], "out": [0.26, 0.36], "back": [0.6, 0.7]},
+				{"on": "reload", "turn": [-9, 0, 0], "out": [0.06, 0.12], "back": [0.8, 0.86]},
+				{"on": "reload", "move": [0, 0, 0.34], "out": [0.12, 0.3], "back": [0.66, 0.82]}
+			]
+		}
+	},
+	"sources": {
+		"load.mass, load.speed": "SS190, 31 gr or 2.0 g, 715 m/s, https://www.wikipedia.com/wiki/5.7mm. All pages here as quoted by a search, not opened",
+		"load.bc, load.drag": "ESTIMATE. No published figure was found. The bullet's sectional density, 0.088, over a guessed form factor of 1.1",
+		"load.powder": "ESTIMATE. No published charge was looked for",
+		"load.gas": "0: the suppressor holds the gas back. 1.75 without it, SAAMI",
+		"feed.rounds": "50, engraved on the model's own magazine",
+		"feed.bolt_time": "900 rounds a minute, inside the published 850 to 1,100, https://www.wikipedia.com/wiki/FN_P90",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"feed.modes": "One round, or for as long as it is held, same page",
+		"body.mass": "ESTIMATE. 3.0 kg loaded, same page, and about 0.8 kg of suppressor, light, sight and rails",
+		"body.length": "MEASURED on the model with its suppressor. 505 mm without, https://fnherstal.com/app/uploads/sites/2/technical-data-fn-p90_0.pdf",
+		"body.barrel": "264 mm, same page",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/smg_bullpup.json, bore to the middle of the glass. High, since the sight stands on a riser",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"flash": "ESTIMATE, by eye: little is left with a suppressor",
+		"sound": "STAND-IN. A bare 9 mm: neither this calibre nor a suppressor has been recorded, so play it much quieter",
+		"case": "Rim 7.80, base 7.95, https://gunmagwarehouse.com/blog/5-7x28mm-gunmagopedia/. Neck 6.38 and length 28.9 mm, page of load.mass. Shoulder and groove ESTIMATE",
+		"moves": "For the model of tools/weapons/recipes/smg_bullpup.json. ESTIMATE, set by how far the parts can go. The cases fall out below. The selector lies flat below the trigger and does not turn",
+		"hold": "ESTIMATE. Set by eye against film before calling it finished"
+	}
+}

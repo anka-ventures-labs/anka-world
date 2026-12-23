@@ -1,0 +1,38 @@
+{
+	"name": "Bat",
+	"source": {
+		"credit": "\"Baseball bat\" (https://sketchfab.com/3d-models/baseball-bat-2669cf86386747449611396c0409db47) by Koyshem (https://sketchfab.com/koyshem), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled and scaled, wood and tape painted again so that they are no metal.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-022/2669cf86386747449611396c0409db47.glb",
+		"sha256": "b0caf645b70462541271b3701f97d00d40d9c4a1e15dbd24729beb6fb73c6c34"
+	},
+	"about": "Maker's file says metres and 1.03 long. MEASURED: set to 34 in, 863.6 mm, the longest bat softball allows; it is then 57 mm at its thickest, and softball allows 2.25 in, 57.2 mm, https://open.online.uga.edu/softball/chapter/equipment/ (as quoted by a search, page not opened). A baseball bat may be 66 mm thick, so this is the slim kind. The origin is where the lower hand holds it, 75 mm from the end of the knob; the upper hand goes to Fore. The source marks its wood as 60 percent metal: eight tones taken from its own picture keep the grain without that.",
+	"scale": 0.838447,
+	"turn": [[0.0, 0.0, 1.0], [0.0, -1.0, 0.0], [1.0, -0.0, -0.0]],
+	"origin": [0.33538, -0.7546, 0.18911],
+	"reach": 0.003,
+	"dirt": [58, 44, 32],
+	"finishes": {
+		"wood1": {"from": [116, 74, 47], "colour": [116, 74, 47], "rough": 0.45, "metal": 0, "mottle": 0.06, "smudge": 0.7, "dirt": 0.3},
+		"wood2": {"from": [136, 89, 59], "colour": [136, 89, 59], "rough": 0.45, "metal": 0, "mottle": 0.06, "smudge": 0.7, "dirt": 0.3},
+		"wood3": {"from": [148, 99, 67], "colour": [148, 99, 67], "rough": 0.45, "metal": 0, "mottle": 0.06, "smudge": 0.7, "dirt": 0.3},
+		"wood4": {"from": [158, 108, 74], "colour": [158, 108, 74], "rough": 0.45, "metal": 0, "mottle": 0.06, "smudge": 0.7, "dirt": 0.3},
+		"wood5": {"from": [168, 117, 81], "colour": [168, 117, 81], "rough": 0.45, "metal": 0, "mottle": 0.06, "smudge": 0.7, "dirt": 0.3},
+		"wood6": {"from": [179, 127, 89], "colour": [179, 127, 89], "rough": 0.45, "metal": 0, "mottle": 0.06, "smudge": 0.7, "dirt": 0.3},
+		"wood7": {"from": [192, 139, 99], "colour": [192, 139, 99], "rough": 0.45, "metal": 0, "mottle": 0.06, "smudge": 0.7, "dirt": 0.3},
+		"wood8": {"from": [207, 153, 111], "colour": [207, 153, 111], "rough": 0.45, "metal": 0, "mottle": 0.06, "smudge": 0.7, "dirt": 0.3},
+		"tape": {
+			"from": [0, 0, 0],
+			"colour": [27, 26, 25],
+			"rough": 0.8,
+			"metal": 0,
+			"mottle": 0.12,
+			"smudge": 0.3,
+			"grain": 0.05,
+			"dirt": 0.4,
+			"worn": {"colour": [62, 59, 55], "rough": 0.85, "metal": 0, "bend": 700, "much": 0.5, "marks": 0.3}
+		}
+	},
+	"rest": "Body",
+	"nodes": {"Base": {"at": [0, 0, -0.4]}, "Tip": {"at": [0, 0, -0.7886]}, "Grip": {"at": [0, 0, 0]}, "Fore": {"at": [0, 0, -0.09]}},
+	"materials": {"Scene_-_Root": {"size": 1024, "finishes": ["wood1", "wood2", "wood3", "wood4", "wood5", "wood6", "wood7", "wood8", "tape"], "scratches": 0}}
+}

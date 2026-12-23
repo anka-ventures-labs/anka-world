@@ -1,0 +1,39 @@
+{
+	"title": "Pump shotgun, 12 gauge",
+	"load": { "mass": 0.003486, "pellets": 9, "spread": 31.0, "speed": 404.0, "bc": 0.04, "drag": "G1", "powder": 0.0019, "gas": 1.75 },
+	"feed": { "rounds": 6, "bolt_time": 0.55, "reload_time": 0.55, "throw": 0.42, "tube": true },
+	"body": { "mass": 3.6, "length": 0.974, "barrel": 0.47, "sight": 0.0175, "group": 6.0, "zero": 25.0 },
+	"hold": { "shoulder": 26.0, "aim": 11.0, "lever": 0.07 },
+	"flash": [0.26, 0.9],
+	"case": [[0, 0.0112], [0.0018, 0.0112], [0.0019, 0.0103], [0.016, 0.0103], [0.0161, 0.0101], [0.0695, 0.0101]],
+	"hull": { "from": 0.016, "colour": [0.42, 0.03, 0.025] },
+	"sound": "shot_12ga",
+	"moves": {
+		"pull": 14.0, "eject": [3.4, 1.2, 0.8],
+		"parts": {
+			"Pump": [{ "on": "bolt", "move": [0, 0, 0.085], "out": [0.06, 0.44], "back": [0.52, 0.94] }],
+			"Bolt": [{ "on": "bolt", "move": [0, 0, 0.085], "out": [0.08, 0.44], "back": [0.52, 0.92] }]
+		}
+	},
+	"sources": {
+		"sound": "A pump shotgun in 12 gauge",
+		"hull": "ESTIMATE. Red plastic over a brass base, as on many buckshot shells",
+		"load.mass": "One pellet of 00 buck, 53.8 gr, https://en.wikipedia.org/wiki/Shot_(pellet). All pages here as quoted by a search, not opened",
+		"load.pellets, load.speed": "9 at 1,325 ft/s, https://www.remington.com/shotshell/29-20411.html",
+		"load.spread": "From an average of 10 in at 25 yards, https://athlonoutdoors.com/article/00-buckshot-ammo-test/. That is 38 minutes across nine pellets, 31 for the five this number stands for",
+		"load.bc": "ESTIMATE. A lead ball of 8.4 mm against the standard bullet. No published figure was found",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare barrel",
+		"feed.rounds": "A dealer's page for one with an 18 in barrel, 6 and 1. Others hold 4 or 5",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play. `reload_time` is for one shell",
+		"body.mass": "Upper end of 3.2 to 3.6 kg, https://en.wikipedia.org/wiki/Remington_Model_870",
+		"body.length, body.barrel": "MEASURED on the model of tools/weapons/recipes/shotgun.json, whose scale is an estimate",
+		"body.sight": "MEASURED on the same model, bore to the middle of the bead",
+		"body.group": "ESTIMATE, the wandering of the whole load",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE. Metres and strength, a short wide barrel",
+		"case": "Metres from the base, radius. ESTIMATE from the usual size of a 70 mm shell: no source was found",
+		"moves": "For the model of tools/weapons/recipes/shotgun.json. ESTIMATE, set by how far the parts can go"
+	}
+}

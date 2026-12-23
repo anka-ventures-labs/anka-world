@@ -1,0 +1,22 @@
+{
+	"title": "Folding knife with two handles",
+	"set": "knife",
+	"kind": ["cut", "thrust"],
+	"blade": {"base": 0.052, "tip": 0.1543},
+	"body": {"mass": 0.142, "length": 0.227, "balance": 0.02},
+	"sounds": {"air": "whoosh_light", "hit": "blade_hit_soft"},
+	"moves": {
+		"parts": {
+			"Blade": [{"on": "open", "turn": [-180, 0, 0]}],
+			"Handle2": [{"on": "open", "move": [0, 0.02669, 0]}],
+			"Lock": [{"on": "open", "move": [0, 0.02669, 0], "turn": [180, 0, 0]}]
+		}
+	},
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/balisong.json, from its grip",
+		"body.mass, body.length": "142 g and 227 mm, https://m65-casual.ru/catalog/nozh-babochka-noks-balisong-stal-440-pok-satin-ruk-black-g10/. As quoted by a search, page not opened. Other shops say 141 to 145 g",
+		"body.balance": "ESTIMATE: near the pins",
+		"moves": "For the model of tools/weapons/recipes/balisong.json. MEASURED: the distance of the two pins, from the round ends of the handles",
+		"sounds": "ESTIMATE: a light blade, by kind"
+	}
+}
