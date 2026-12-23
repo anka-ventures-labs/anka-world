@@ -1,7 +1,7 @@
 {
 	"name": "Compact pistol",
 	"source": {
-		"credit": "\"Bulgarian Makarov\" (https://sketchfab.com/3d-models/bulgarian-makarov-77bfd0cdde5a405e86c5c44cf1c8dfcc) by adrian.koziol23041999 (https://sketchfab.com/adrian.koziol23041999), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts regrouped, hammer cocked, loose round left out, factory mark removed.",
+		"credit": "\"Bulgarian Makarov\" (https://sketchfab.com/3d-models/bulgarian-makarov-77bfd0cdde5a405e86c5c44cf1c8dfcc) by Adrian Kozioł (https://sketchfab.com/adrian.koziol23041999), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts regrouped, hammer cocked, loose round left out, factory mark removed.",
 		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-001/77bfd0cdde5a405e86c5c44cf1c8dfcc.glb",
 		"sha256": "181b0017f71b978dae3f3a8befa6c1ecabc4d9d3aabc174616c343c3055df3f9"
 	},
@@ -24,6 +24,6 @@
 		"Fore": {"at": [0, -0.058, 0.033]}
 	},
 	"materials": {
-		"makarov": {"blank": [[390, 667, 411, 687]]}
+		"makarov": {"called": "Gun", "blank": [[390, 667, 411, 687]]}
 	}
 }

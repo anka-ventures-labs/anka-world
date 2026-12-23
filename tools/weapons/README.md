@@ -18,7 +18,7 @@ godot --path . --audio-driver Dummy --script tests/anka_weapons_views.gd -- "$PW
 godot --path . --audio-driver Dummy --script tools/weapons/inspect.gd -- OUT/ak.gltf pictures/ak res://addons/anka_world/weapons/sheets/ak.json
 ```
 
-The rifle above takes two minutes on an M2. Needs numpy, scipy and Pillow, and no Blender. The model stays out of this repository: 14 MB that a game
+The rifle above takes two minutes on an M2. Needs numpy, scipy and Pillow, no Blender, and meshoptimizer for the four recipes with `most`. The model stays out of this repository: 14 MB that a game
 builds or copies. The recipe refuses a different file or a part prefix that matches nothing. Mirrored parts keep their
 outside faces and normal maps. The pictures need a GPU, or Mesa's software Vulkan (`apt-get install mesa-vulkan-drivers`) under `xvfb-run -a`.
 
@@ -27,7 +27,8 @@ outside faces and normal maps. The pictures need a GPU, or Mesa's software Vulka
 - **Wear follows the shape.** Paint leaves the outside corners, dirt sits in the inside ones. Both come from how sharply the
   surface turns, measured between neighbours in space, so they cross the cuts in the texture. Noise in space breaks them up.
 - **Paint is paint.** Each flat colour of the source becomes a finish with its own colour, roughness, metal, grain and wear.
-- **Brands go.** `blank` boxes are filled from what lies round them, in colour, surface and shape.
+- **Brands go.** `blank` boxes are smoothed over from what lies round them, in colour, surface and shape. A fifth entry "out" fills a box from outside alone, for dense
+  lettering that smoothing would only smear. `called` gives a material named after a maker another name in the result.
 - **Good paint stays.** A material without `finishes` keeps its maker's pictures at their own size, less its `blank` boxes. `lift` brightens one
   that is too dark. Judge the paint in a render, not in the texture: the carbine's looks flat there and is not.
 - **Parts.** Pieces are gathered by name into nodes whose origins are where they turn. `turned` adds a tube the source lacks.

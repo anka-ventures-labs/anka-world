@@ -1,7 +1,7 @@
 {
 	"name": "Flash grenade",
 	"source": {
-		"credit": "\"M84 Stun Grenade \\\"Flashbang\\\"\" (https://sketchfab.com/3d-models/m84-stun-grenade-flashbang-3dbda8fe68ff4efdbf59f7d414c5619c) by Vanillatography (https://sketchfab.com/vanillatography), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of three copies kept, scaled, pin and lever separated, lettering removed.",
+		"credit": "\"M84 Stun Grenade \"Flashbang\"\" (https://sketchfab.com/3d-models/m84-stun-grenade-flashbang-3dbda8fe68ff4efdbf59f7d414c5619c) by Vanillatography (https://sketchfab.com/vanillatography), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of three copies kept, scaled, pin and lever separated, lettering removed.",
 		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-002/3dbda8fe68ff4efdbf59f7d414c5619c.glb",
 		"sha256": "627bf730c4e7f0a183da5b9fd2ea84f4b3876ef71f4cb18bf915f6396f86edcc"
 	},

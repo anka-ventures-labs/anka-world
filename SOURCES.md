@@ -39,6 +39,7 @@ they change, and one collection can hold several. Record each use in the place's
 | [ambientCG](https://docs.ambientcg.com/license) | Materials | CC0 | Not used yet. Some are scans and some are made, and only a scan is evidence |
 | [Khronos sample assets](https://github.com/KhronosGroup/glTF-Sample-Assets) | Test models | Per model | Used once |
 | Ready-made models from sharing sites | Cars, furniture | Per model, often unclear | Mostly rejected: wrong year, or terms that forbid passing on. Good as a yardstick for detail |
+| [Sketchfab](https://sketchfab.com) through [Objaverse](https://huggingface.co/datasets/allenai/objaverse) | 800,000 models of single things, with maker, page and licence inside each file | **Per model**. Take CC BY 4.0, show the credit, and look for signs that a maker gave away what was not theirs | Used for 41 sources of the weapons, `tools/weapons`. Textures are 1K. Sketchfab itself refuses scripts |
 
 ## People and motion
 

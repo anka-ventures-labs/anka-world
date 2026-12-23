@@ -17,6 +17,7 @@
 		}
 	},
 	"sources": {
+		"sound": "STAND-IN. A pump shotgun in 12 gauge",
 		"hull": "ESTIMATE. Red plastic over a brass base, as on many buckshot shells",
 		"load.mass": "One pellet of 00 buck, 53.8 gr, https://en.wikipedia.org/wiki/Shot_(pellet). All pages here as quoted by a search, not opened",
 		"load.pellets, load.speed": "9 at 1,325 ft/s, https://www.remington.com/shotshell/29-20411.html",
@@ -24,7 +25,6 @@
 		"load.bc": "ESTIMATE. A lead ball of 8.4 mm against the standard bullet. No published figure was found",
 		"load.powder": "ESTIMATE. No published charge was found",
 		"load.gas": "SAAMI, for a bare barrel",
-		"feed.rounds": "A dealer's page for one with an 18 in barrel, 6 and 1. Others hold 4 or 5",
 		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play. `bolt_time` is the wait before the other barrel",
 		"body.mass": "6.5 lb, https://www.gunbuyer.com/stoeger-12ga-coach-20-blue-sto31400-d.html. Others give 6.3 to 7",
 		"body.sight": "MEASURED on the same model, bore to just above the breech. It has no bead",

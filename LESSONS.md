@@ -88,6 +88,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Test the ends.** Trips to a point 10 m into a street always arrived. Trips to the end of one never did, and called for rescue again and again.
 - **Build the second town mirrored.** The same quarter turned, on a slope and with traffic on the left finds what one tidy grid hides.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
+- **Break the check, not only the code.** A test said that every credit was held, and passed with a false maker in it. Ask of each promise which false thing it would let through.
+- **Let a handler call back.** Rounds were counted right through thousands of random runs, and doubled as soon as a game pulled the trigger from one of the gun's own signals.
+- **Ask the thing to meet what it is aimed at.** A pole swing with good numbers passed beside its target, and through anybody who stood near.
 
 ## Sources
 
@@ -97,3 +100,6 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Cut the map at the box.** It hands out whole streets, and one ran for kilometres past the edge.
 - **Terms decide first.** The most detailed free cars forbade passing them on, or were another model year.
 - **A car, and most things, can be built from pictures and published sizes.** Cameras first, then lines, then surfaces. See `tools/vehicles/README.md`.
+- **A free licence is only as good as who gave it.** A model with a clean label carried the file names of a well known game. Read the names inside every file, and what cannot be
+  proved is not used.
+- **Marks hide.** Makers' names sat on hand stops, magazine floors, grips and in normal maps alone, and one was smeared and not gone. Draw every side near, in light that does not burn out.

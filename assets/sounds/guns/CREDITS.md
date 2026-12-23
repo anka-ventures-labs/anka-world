@@ -13,25 +13,25 @@ nothing here is from a game or a film's sound track. `explosion` was recorded by
 
 | Recording | By | Licence | In |
 | --- | --- | --- | --- |
-| [Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_556` |
-| [Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v1](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_556` |
-| [Gunshot/Gunfire Audio Dataset, 1bff3ff9-3bb6-43f3-96cd-abbbf7d84b46_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_556` |
-| [Gunshot/Gunfire Audio Dataset, dd9aa26c-2b08-41fe-85e3-fbc36613ebb0_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_556` |
-| [Gunshot/Gunfire Audio Dataset, a39107e3-e899-458f-bc52-1340d67fbbb4_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_556` |
+| [Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_556` |
+| [Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v1](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_556` |
+| [Gunshot/Gunfire Audio Dataset, 1bff3ff9-3bb6-43f3-96cd-abbbf7d84b46_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_556` |
+| [Gunshot/Gunfire Audio Dataset, dd9aa26c-2b08-41fe-85e3-fbc36613ebb0_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_556` |
+| [Gunshot/Gunfire Audio Dataset, a39107e3-e899-458f-bc52-1340d67fbbb4_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_556` |
 | [bullet shells - single - consolidated.wav](https://freesound.org/s/337233/) | Anthousai | CC0 1.0 | `case_fall` |
-| [Gunshot/Gunfire Audio Dataset, 5f196719-60e8-4771-b3a1-62d26c577473_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_9mm` |
-| [Gunshot/Gunfire Audio Dataset, 097daac2-8bc8-4c8f-a4ec-e1e6ba5735b7_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_9mm` |
-| [Gunshot/Gunfire Audio Dataset, 13bfab79-9198-4558-a1bf-4f8aedd4d6f9_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_9mm` |
-| [Gunshot/Gunfire Audio Dataset, 4a7d254f-44ac-4f83-b931-c1d683486577_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_9mm` |
-| [Gunshot/Gunfire Audio Dataset, 83f9faea-4b8b-4b8f-be70-99eedb0f3ac9_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_9mm` |
-| [Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_38` |
-| [Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v1](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_38` |
-| [Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v2](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_38` |
-| [Gunshot/Gunfire Audio Dataset, 814dbe25-dbb4-4e80-b032-b6b23916a92a_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_38` |
-| [Gunshot/Gunfire Audio Dataset, 79e3a045-8093-4614-9ea1-ad5643d61a1e_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_38` |
-| [Gunshot/Gunfire Audio Dataset, 805e6b14-ad2f-4802-902b-53518cc81464_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_12ga` |
-| [Gunshot/Gunfire Audio Dataset, cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_12ga` |
-| [Gunshot/Gunfire Audio Dataset, cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v1](https://zenodo.org/records/7004819) | Ruksana Kabealo, Steven Wyatt and others | CC BY 4.0 | `shot_12ga` |
+| [Gunshot/Gunfire Audio Dataset, 5f196719-60e8-4771-b3a1-62d26c577473_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_9mm` |
+| [Gunshot/Gunfire Audio Dataset, 097daac2-8bc8-4c8f-a4ec-e1e6ba5735b7_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_9mm` |
+| [Gunshot/Gunfire Audio Dataset, 13bfab79-9198-4558-a1bf-4f8aedd4d6f9_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_9mm` |
+| [Gunshot/Gunfire Audio Dataset, 4a7d254f-44ac-4f83-b931-c1d683486577_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_9mm` |
+| [Gunshot/Gunfire Audio Dataset, 83f9faea-4b8b-4b8f-be70-99eedb0f3ac9_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_9mm` |
+| [Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_38` |
+| [Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v1](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_38` |
+| [Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v2](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_38` |
+| [Gunshot/Gunfire Audio Dataset, 814dbe25-dbb4-4e80-b032-b6b23916a92a_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_38` |
+| [Gunshot/Gunfire Audio Dataset, 79e3a045-8093-4614-9ea1-ad5643d61a1e_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_38` |
+| [Gunshot/Gunfire Audio Dataset, 805e6b14-ad2f-4802-902b-53518cc81464_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_12ga` |
+| [Gunshot/Gunfire Audio Dataset, cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v0](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_12ga` |
+| [Gunshot/Gunfire Audio Dataset, cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v1](https://zenodo.org/records/7004819) | Ruksana Kabealo and Steven J. Wyatt | CC BY 4.0 | `shot_12ga` |
 | [FN SCAR-H 7.62x51mm NATO Rifle](https://freesound.org/s/231245/) | AugustSandberg | CC0 1.0 | `shot_308` |
 | [Distant shotgun 1.wav](https://freesound.org/s/431822/) | moosegravy | CC0 1.0 | `shot_far` |
 | [Very distant shot.wav](https://freesound.org/s/431828/) | moosegravy | CC0 1.0 | `shot_far` |

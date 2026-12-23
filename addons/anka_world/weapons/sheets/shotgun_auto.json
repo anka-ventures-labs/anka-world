@@ -15,6 +15,7 @@
 		"eject": [3.8, 1.6, 1.2]
 	},
 	"sources": {
+		"sound": "STAND-IN. A pump shotgun in 12 gauge",
 		"hull": "ESTIMATE. Red plastic over a brass base, as on many buckshot shells",
 		"load.mass": "One pellet of 00 buck, 53.8 gr, https://en.wikipedia.org/wiki/Shot_(pellet). All pages here as quoted by a search, not opened",
 		"load.pellets, load.speed": "9 at 1,325 ft/s, https://www.remington.com/shotshell/29-20411.html",

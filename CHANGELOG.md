@@ -235,7 +235,7 @@ A second review found seven more, one of them new: a tape could leave a desk for
 
 ## Weapon roster, picked and not built · 23 December 2026
 
-`tools/weapons/models.json` lists 44 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: `tools/weapons/HANDOFF.md` says what comes next.
+`tools/weapons/models.json` lists 44 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: A handoff, since replaced by `tools/weapons/ROSTER.md`, said what came next.
 
 ## A carbine that fires · 23 December 2026
 
@@ -258,6 +258,8 @@ Into Atum World: `blade.gd` with `swings.json` (hand weapons), `thrown.gd`, `bla
 For anyone who uses it: new settings only, except that `Moves.open` may be a share, and that `tests/weapon_roster.py` holds every recipe and sheet to a credit and a source for each number. The sniper rifle of pull request 20 built to the same bytes when last compared.
 
 An independent review reproduced twelve faults in the engine. A game that pulled the trigger from `fed` got two bullets a round, turning the selector did not stop automatic fire, a reload asked for from `fired` ended differently on four guns, poles passed through anybody within a metre, a grenade fell through a rising lift and out through a wall, tapping the guard parried everything. All of these are fixed and have a test. For existing callers one order changed: a self-loading gun is already busy when `fired` goes out.
+
+A second reviewer held credits, marks, data and tools against the sources and found no wrong credit or licence. The test that should have noticed one could not: it does now. Lettering that had only been smeared was filled, makers' names left the names inside the built files, and `build.py` survives a broken download.
 
 Found on the way: a survey by name and licence is not enough. One model with a clean licence carried the file names of a well known game and was refused. Makers' marks hide under rails, on magazine floors and in normal maps. A heavy chop with a pole passed fifteen centimetres beside what was aimed at, until a test asked every swing to meet it. Thinning a mesh that its maker had cut in pieces opened cracks.
 

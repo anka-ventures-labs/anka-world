@@ -1,6 +1,6 @@
 {
 	"title": "Charge that sticks and is set off by hand",
-	"body": { "mass": 1.5, "length": 0.176, "width": 0.1235 },
+	"body": { "mass": 1.5, "length": 0.188, "width": 0.1235 },
 	"throw": { "speed": 6.0, "up": 10.0, "radius": 0.022, "bounce": 0.0, "grip": 0.0, "drag": 0.01, "sticks": true, "spin": [0, 3, 0] },
 	"blast": { "core": 2.5, "radius": 12.0 },
 	"sound": "explosion",

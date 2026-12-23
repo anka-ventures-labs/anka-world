@@ -19,7 +19,8 @@ lie wholly inside, and with "faces": true the triangles that do, for a part that
 is fused to its neighbour. Picks are used by ``only`` and ``leave`` (what is built),
 ``moved`` (parts shown apart: "turn" degrees about x, y, z in turn, "about" a place,
 then "by" metres), ``copied`` (the same, and the first stays: rounds for a cylinder), ``glass`` and each node's ``parts`` and ``loose``. A pick that finds nothing is an error.
-``turned`` and ``blocks`` add round and square things made here, several of one "material" if they are alike; a source with "made": true has nothing else. ``most`` is the most triangles to keep. A material with "double" is seen from both sides, for a scope one looks into.
+``turned`` and ``blocks`` add round and square things made here, several of one "material" if they are alike; a source with "made": true has nothing else. ``most`` is the most triangles to keep. A material with "double" is seen from both sides, for a scope one looks into,
+and "called" names it in the result. A ``blank`` box [x0, y0, x1, y1] is smoothed; with "out" as a fifth it is filled from what lies round it alone.
 """
 
 import hashlib
@@ -383,7 +384,16 @@ def scratches(size, count, seed):
 
 def heal(picture, box):
     """Fills a box with what lies round it, small marks such as lettering smoothed out."""
-    x0, y0, x1, y1 = box
+    x0, y0, x1, y1 = (int(v) for v in box[:4])
+    if len(box) > 4:  # "out": from outside alone, for lettering too dense to be smoothed away
+        top, left = max(y0 - 24, 0), max(x0 - 24, 0)
+        patch = picture[top:y1 + 24, left:x1 + 24].astype(float)
+        known = np.ones(patch.shape[:2])
+        known[y0 - top:y1 - top, x0 - left:x1 - left] = 0
+        wide = max(6, min(x1 - x0, y1 - y0) / 4)
+        near = ndimage.gaussian_filter(patch * known[..., None], (wide, wide, 0)) / (ndimage.gaussian_filter(known, wide)[..., None] + 1e-9)
+        picture[y0:y1, x0:x1] = near[y0 - top:y1 - top, x0 - left:x1 - left].round()
+        return
     top, left = max(y0 - 24, 0), max(x0 - 24, 0)
     patch = ndimage.median_filter(picture[top:y1 + 24, left:x1 + 24], (41, 41, 1))
     picture[y0:y1, x0:x1] = patch[y0 - top:y1 - top, x0 - left:x1 - left]
@@ -395,7 +405,7 @@ def keep(plan, pictures):
     for picture in (colour, orm, bump):
         share = np.array(picture.shape[1::-1] * 2) / np.array(colour.shape[1::-1] * 2)
         for box in plan.get("blank", ()):
-            heal(picture, np.round(box * share).astype(int))
+            heal(picture, [*np.round(np.array(box[:4]) * share).astype(int), *box[4:]])
     if "lift" in plan:
         colour = (screen(linear(colour) * plan["lift"]) + .5).astype("u1")
     size = plan.get("size", 1 << 14)
@@ -411,11 +421,12 @@ def paint(name, pieces, pictures, recipe, seed):
     colour, orm, bump = (np.asarray(p.convert("RGB")).copy() for p in pictures)
     old = colour.shape[0]
     boxes = np.zeros((old, old), bool)
-    for x0, y0, x1, y1 in plan.get("blank", ()):
+    for box in plan.get("blank", ()):
+        x0, y0, x1, y1 = box[:4]
         # what lay under a brand: the finish round it, and the shape with the lettering smoothed out
         boxes[y0:y1, x0:x1] = True
         for picture in (orm, bump):
-            heal(picture, (x0, y0, x1, y1))
+            heal(picture, box)
     colour, orm, bump = grown(colour, size), grown(orm, size) / 255, grown(bump, size)
     boxes = np.asarray(Image.fromarray(boxes).resize((size, size)))
 
@@ -507,31 +518,32 @@ def write(path, nodes, pictures, recipe, more):
 
     index = {}
     for name, (colour, orm, bump) in pictures.items():
-        at = []
+        at, own = [], name
+        name = recipe.get("materials", {}).get(own, {}).get("called", own)  # some are named after a maker or a model
         for tag, picture, quality in (("colour", colour, 92), ("surface", orm, 90), ("normal", bump, 90)):
             file = f"{path.stem}_{name}_{tag}.jpg".lower()
-            if tag == "colour" and "alpha" in more[name]:
+            if tag == "colour" and "alpha" in more[own]:
                 file, whole = file[:-3] + "png", Image.fromarray(picture)
-                whole.putalpha(more[name]["alpha"][1].resize(whole.size))
+                whole.putalpha(more[own]["alpha"][1].resize(whole.size))
                 whole.save(path.parent / file, optimize=True)
             else:
                 Image.fromarray(picture).save(path.parent / file, quality=quality, subsampling=0, optimize=True)
             doc["images"].append(dict(name=f"{name}_{tag}", uri=file, mimeType="image/" + ("png" if file.endswith("png") else "jpeg")))
             doc["textures"].append(dict(sampler=0, source=len(doc["images"]) - 1))
             at.append(dict(index=len(doc["textures"]) - 1))
-        index[name] = len(doc["materials"])
+        index[own] = len(doc["materials"])
         doc["materials"].append(dict(name=name, normalTexture=at[2], occlusionTexture=at[1], pbrMetallicRoughness=dict(
             baseColorTexture=at[0], metallicRoughnessTexture=at[1])))
-        if recipe.get("materials", {}).get(name, {}).get("double"):
+        if recipe.get("materials", {}).get(own, {}).get("double"):
             doc["materials"][-1].update(doubleSided=True)
-        if "alpha" in more[name]:
-            doc["materials"][-1].update(alphaMode=more[name]["alpha"][0])
-        if "glow" in more[name]:
+        if "alpha" in more[own]:
+            doc["materials"][-1].update(alphaMode=more[own]["alpha"][0])
+        if "glow" in more[own]:
             file = f"{path.stem}_{name}_glow.jpg".lower()
-            more[name]["glow"][0].save(path.parent / file, quality=90)
+            more[own]["glow"][0].save(path.parent / file, quality=90)
             doc["images"].append(dict(name=f"{name}_glow", uri=file, mimeType="image/jpeg"))
             doc["textures"].append(dict(sampler=0, source=len(doc["images"]) - 1))
-            doc["materials"][-1].update(emissiveTexture=dict(index=len(doc["textures"]) - 1), emissiveFactor=more[name]["glow"][1])
+            doc["materials"][-1].update(emissiveTexture=dict(index=len(doc["textures"]) - 1), emissiveFactor=more[own]["glow"][1])
 
     if recipe.get("glass"):
         index["Glass"] = len(doc["materials"])

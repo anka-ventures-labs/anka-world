@@ -26,13 +26,17 @@ def numbers(value, at=""):
     if isinstance(value, dict):
         for key, inner in value.items():
             yield from numbers(inner, f"{at}.{key}" if at else key)
-    elif isinstance(value, (int, float)) and not isinstance(value, bool):
+    elif isinstance(value, (int, float)) and not isinstance(value, bool) or isinstance(value, list) and any(True for v in value for _ in numbers(v, "x")):
+        yield at
+    elif at in ("sound", "shot", "loop"):  # a recording says what it is, or what it stands in for
         yield at
 
 
 def sourced(sheet, name):
     """Each number is named under `sources`, by itself or by the block it stands in."""
-    said = {part.strip() for key in sheet["sources"] for part in key.split(",")}
+    names = [part.strip() for key in sheet["sources"] for part in key.split(",")]
+    said = set(names)
+    check(len(names) == len(said), f"{name}: two sources for {', '.join(sorted({n for n in names if names.count(n) > 1}))}")
     for path in numbers({k: v for k, v in sheet.items() if k != "sources"}):
         pieces = path.split(".")
         check(any(".".join(pieces[:n]) in said for n in range(1, len(pieces) + 1)), f"{name}: no source for {path}")
@@ -70,10 +74,9 @@ for model in models["models"]:
     name = model["id"]
     if name in SPARE:
         continue
-    plans = [recipes / f"{name}.json"] if (recipes / f"{name}.json").exists() else sorted(recipes.glob(f"{name}_*.json"))
-    if not plans:
-        missing.append(name)
-        continue
+    plans = [recipes / f"{own}.json" for own in model.get("recipes", [name])]
+    missing += [plan.stem for plan in plans if not plan.exists()]
+    plans = [plan for plan in plans if plan.exists()]
     for plan in plans:
         recipe, name = json.loads(plan.read_text()), plan.stem
         source = recipe["source"]
@@ -82,10 +85,17 @@ for model in models["models"]:
             check("this repository" in credit and "file" not in source, f"{name}: made here, or not?")
         else:
             check(re.fullmatch("[0-9a-f]{64}", source.get("sha256", "")), f"{name}: no hash")
-            check(model.get("sha256", source["sha256"]) == source["sha256"], f"{name}: another file than the one listed")
+            check(model.get("sha256") == source["sha256"], f"{name}: another file than the one listed")
             check(source["file"] == models["mirror"] + model["path"], f"{name}: another address than the one listed")
-            check("https://sketchfab.com/" in credit and "creativecommons.org/licenses/by/4.0" in credit and "Changed:" in credit,
-                  f"{name}: the credit lacks page, licence or what was changed")
+            # The page is that of the very file, the maker the one it was listed under, and the licence no other.
+            told = re.fullmatch(r'"(.+)" \((https://sketchfab\.com/3d-models/\S+)\) by (.+?) \(https://sketchfab\.com/(\S+)\), '
+                                r"CC BY 4\.0 \(http://creativecommons\.org/licenses/by/4\.0/\)\. Changed: .+", credit)
+            check(told, f"{name}: the credit is not whole: title, page, maker, licence and what was changed")
+            check(set(re.findall(r"licenses/([\w./-]+?)[).]*(?:\s|$)", credit)) <= {"by/4.0/", "by/4.0"}, f"{name}: the credit names another licence")
+            if told:
+                check(told[1] == model["title"], f"{name}: the credit has another title")
+                check(told[2].split("/")[-1].split("-")[-1] == Path(model["path"]).stem == model["page"].split("/")[-1], f"{name}: the credit has another page")
+                check(told[4].lower() == model["author"].lower(), f"{name}: the credit has another maker")
         check(recipe["name"] not in ("", None) and recipe.get("about"), f"{name}: says nothing about its size")
         # A box says where; it must be one, lowest corner first.
         boxes = [b for node in recipe["nodes"].values() for b in node.get("loose", ())] + recipe.get("glass", {}).get("loose", [])
@@ -105,22 +115,24 @@ for model in models["models"]:
         rows.append((model["role"], name, sheet["title"], credit, maker[1] if maker else ""))
 
 
-def model_name(credit):
-    return re.match(r'"(.+?)" \(', credit)[1].replace("|", "/")
+def line(role, name, title, credit):
+    link = re.search(r"https://sketchfab.com/3d-models/[^ )]+", credit)
+    maker = re.search(r"\) by (.+?) \((https://sketchfab.com/[^)]+)\)", credit)
+    by = f"[{re.match(chr(34) + '(.+)' + chr(34) + ' [(]', credit)[1].replace('|', '/')}]({link[0]}) by [{maker[1]}]({maker[2]})" if link and maker else credit
+    return f"| {role} | `{name}` | {title} | {by} |"
 
 
 if sys.argv[1:] == ["table"]:
-    for role, name, title, credit, _ in rows:
-        link = re.search(r"https://sketchfab.com/3d-models/[^ )]+", credit)
-        maker = re.search(r"\) by (.+?) \((https://sketchfab.com/[^)]+)\)", credit)
-        by = f"[{model_name(credit)}]({link[0]}) by [{maker[1]}]({maker[2]})" if link and maker else credit
-        print(f"| {role} | `{name}` | {title} | {by} |")
+    print("\n".join(line(*row[:4]) for row in rows))
     sys.exit()
-listed = (root / "tools/weapons/ROSTER.md").read_text()
-for role, name, title, credit, _ in rows:
-    check(f"| {role} | `{name}` | {title} |" in listed, f"{name}: ROSTER.md says something else. Paste the output of `table`")
+listed = [row for row in (root / "tools/weapons/ROSTER.md").read_text().splitlines() if re.match(r"\| .+ \| `\w+` \| .+ \| .+ \|", row)]
+check(listed == [line(*row[:4]) for row in rows], "ROSTER.md says something else. Paste the output of `table`")
+check(not missing, f"missing: {' '.join(missing)}")
+known = {row[1] for row in rows}
+for plan in recipes.glob("*.json"):
+    check(plan.stem in known, f"{plan.stem}: a recipe for nothing in models.json")
 for fault in faults:
     print("FAULT", fault)
 if faults:
     sys.exit(1)
-print(f"PASS weapon roster: {len(rows)} weapons with recipe, sheet and credit" + (f", {len(missing)} still open: {' '.join(missing)}" if missing else ""))
+print(f"PASS weapon roster: {len(rows)} weapons with recipe, sheet and credit")

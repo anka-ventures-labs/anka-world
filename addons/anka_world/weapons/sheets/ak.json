@@ -14,6 +14,7 @@
 		"load.powder": "ESTIMATE. No published charge was found",
 		"load.gas": "ESTIMATE. The rifle has a large muzzle brake. 1.75 without one",
 		"feed.rounds, feed.bolt_time": "30, and 650 rounds a minute, published as 600 to 650, first page",
+		"feed.modes": "Single and automatic, as its selector shows",
 		"feed.reload_time, feed.throw": "ESTIMATE for play",
 		"body.mass": "Loaded, https://www.army-technology.com/projects/ak-74m-assault-rifle-russian-army-military/. 3.4 kg empty",
 		"body.length, body.barrel": "First page",

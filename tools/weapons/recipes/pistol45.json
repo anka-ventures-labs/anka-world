@@ -1,7 +1,7 @@
 {
 	"name": "Pistol .45",
 	"source": {
-		"credit": "\"M1911 pistol\" (https://sketchfab.com/3d-models/m1911-pistol-80a0b8a6c4314da4a7b3a7cfe6cec1d4) by egorbelous (https://sketchfab.com/egorbelous), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, one of its two copies kept, parts regrouped, hammer cocked, brands removed.",
+		"credit": "\"M1911 pistol\" (https://sketchfab.com/3d-models/m1911-pistol-80a0b8a6c4314da4a7b3a7cfe6cec1d4) by e.belous (https://sketchfab.com/egorbelous), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, one of its two copies kept, parts regrouped, hammer cocked, brands removed.",
 		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-093/80a0b8a6c4314da4a7b3a7cfe6cec1d4.glb",
 		"sha256": "49ed5744d2a72494158d21aae2194f4a7e7101a76f17abf54263f2990e2c6093"
 	},

@@ -9,6 +9,7 @@ const Moves := preload("res://addons/anka_world/weapons/moves.gd")
 const TILE := Vector2i(640, 400)
 var stage := SubViewport.new()
 var camera := Camera3D.new()
+var failed := false
 
 
 func _initialize() -> void:
@@ -21,6 +22,14 @@ func run() -> void:
 	var state := GLTFState.new()
 	if args.size() < 2 or doc.append_from_file(args[0], state) != OK:
 		push_error("Give a model and the beginning of the pictures' names.")
+		quit(1)
+		return
+	if args.size() > 2 and not JSON.parse_string(FileAccess.get_file_as_string(args[2])) is Dictionary:
+		push_error("No data sheet at " + args[2])
+		quit(1)
+		return
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(args[1]).get_base_dir()) != OK:
+		push_error("Cannot make the folder for " + args[1])
 		quit(1)
 		return
 	stage.size = TILE
@@ -43,6 +52,9 @@ func run() -> void:
 	print("whole: %s to %s, %s m" % [all.position.snappedf(0.0001), all.end.snappedf(0.0001), all.size.snappedf(0.0001)])
 	await close(args[1], all)
 	await look(args[1], all, model, args[2] if args.size() > 2 else "")
+	if failed:
+		quit(1)
+		return
 	print("INSPECTED")
 	quit()
 
@@ -70,7 +82,9 @@ func save(rows: Array, path: String) -> void:
 		for x in rows[y].size():
 			rows[y][x].convert(Image.FORMAT_RGB8)
 			sheet.blit_rect(rows[y][x], Rect2i(Vector2i.ZERO, TILE), Vector2i(x, y) * TILE)
-	sheet.save_png(path)
+	if sheet.save_png(path) != OK:
+		push_error("Cannot write " + path)
+		failed = true
 
 
 func close(out: String, all: AABB) -> void:
@@ -83,7 +97,7 @@ func close(out: String, all: AABB) -> void:
 	world.environment.ambient_light_energy = 1.2
 	stage.add_child(world)
 	var lamp := DirectionalLight3D.new()
-	lamp.light_energy = 5.0
+	lamp.light_energy = 2.5 # more burns out what faces up, and lettering with it
 	stage.add_child(lamp)
 	camera.fov = 30
 	var tiles := clampi(ceili(all.size.z / maxf(all.size.y, all.size.x) / 1.4), 2, 4)

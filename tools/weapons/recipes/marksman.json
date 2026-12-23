@@ -27,5 +27,5 @@
 		"Fore": {"at": [0, -0.025, -0.36]},
 		"Shoulder": {"at": [0, -0.055, 0.32]}
 	},
-	"materials": {"SVD_Mat": {}}
+	"materials": {"SVD_Mat": {"called": "Rifle"}}
 }

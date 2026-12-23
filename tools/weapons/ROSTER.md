@@ -4,15 +4,14 @@
 `addons/anka_world/weapons/sheets/` under the same name. `build.py` makes the models. They are not in this repository.
 
 **A game shows the credit of every model it ships.** The full text, with what was changed, is `source.credit` in the recipe, and Godot keeps it as the
-model's copyright. All models but one are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by their makers on their own pages, and all were
-changed: scaled, parts separated, makers' marks removed. Four gun shots in `assets/sounds/guns` need a credit too.
+model's copyright. All models but one are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by their makers, and all were changed, each in its own way. Four gun shots in `assets/sounds/guns` need a credit too.
 
 | Role | Name | What it is | Model |
 | --- | --- | --- | --- |
-| Service pistol | `pistol` | Service pistol, .22 LR | [FN 502 Tactical .22 LR](https://sketchfab.com/3d-models/fn-502-tactical-22-lr-f765da52ced747d4bcc3215a03225b62) by [raimeiyonke](https://sketchfab.com/raimeiyonke) |
-| Classic .45 pistol | `pistol45` | Classic service pistol, .45 ACP | [M1911 pistol](https://sketchfab.com/3d-models/m1911-pistol-80a0b8a6c4314da4a7b3a7cfe6cec1d4) by [egorbelous](https://sketchfab.com/egorbelous) |
+| Rimfire pistol | `pistol` | Rimfire training pistol, .22 LR | [FN 502 Tactical .22 LR](https://sketchfab.com/3d-models/fn-502-tactical-22-lr-f765da52ced747d4bcc3215a03225b62) by [raimeiyonke](https://sketchfab.com/raimeiyonke) |
+| Classic .45 pistol | `pistol45` | Classic service pistol, .45 ACP | [M1911 pistol](https://sketchfab.com/3d-models/m1911-pistol-80a0b8a6c4314da4a7b3a7cfe6cec1d4) by [e.belous](https://sketchfab.com/egorbelous) |
 | Heavy pistol | `heavy_pistol` | Heavy self-loading pistol, .44 Magnum | [Desert Eagle](https://sketchfab.com/3d-models/desert-eagle-334462df58b942759122567fa0b81113) by [Minte Elseviers](https://sketchfab.com/Minte_Elseviers) |
-| Compact pistol | `compact_pistol` | Compact service pistol, 9 x 18 mm | [Bulgarian Makarov](https://sketchfab.com/3d-models/bulgarian-makarov-77bfd0cdde5a405e86c5c44cf1c8dfcc) by [adrian.koziol23041999](https://sketchfab.com/adrian.koziol23041999) |
+| Compact pistol | `compact_pistol` | Compact service pistol, 9 x 18 mm | [Bulgarian Makarov](https://sketchfab.com/3d-models/bulgarian-makarov-77bfd0cdde5a405e86c5c44cf1c8dfcc) by [Adrian Kozioł](https://sketchfab.com/adrian.koziol23041999) |
 | Revolver | `revolver` | Revolver, .357 Magnum, six shots | [Revolver .357 Magnum](https://sketchfab.com/3d-models/revolver-357-magnum-360c6276282e48109fcca66f31004d81) by [Artem Goyko](https://sketchfab.com/Artem.Goyko) |
 | Machine pistol | `machine_pistol` | Machine pistol, 9 x 19 mm, single and automatic | [Submachine Gun](https://sketchfab.com/3d-models/submachine-gun-85d319704eba40678af7e64df81ec58d) by [J.J.West](https://sketchfab.com/jw202471) |
 | Police SMG | `smg` | Submachine gun, 9 x 19 mm, single and automatic | [HK MP5 (9mm submachine gun)](https://sketchfab.com/3d-models/hk-mp5-9mm-submachine-gun-c503d96157614fb78b5953d49e643b78) by [quick_loop](https://sketchfab.com/so_O) |
@@ -36,7 +35,7 @@ changed: scaled, parts separated, makers' marks removed. Four gun shots in `asse
 | Grenade launcher | `launcher_grenade` | Grenade launcher, 40 x 46 mm, single shot, tip-up barrel | [Game Ready PBR Grenade Launcher GL-06](https://sketchfab.com/3d-models/game-ready-pbr-grenade-launcher-gl-06-c06031637904402c85179bfce8b73e28) by [Leo_Newman](https://sketchfab.com/Leo_Newman) |
 | Rocket launcher | `launcher_rocket` | Rocket launcher, shoulder fired, 40 mm tube | [RPG-7](https://sketchfab.com/3d-models/rpg-7-01c0fa7bb9e0439cac27264b3119a3fd) by [Tactical_Gamer](https://sketchfab.com/Tactical_Beard) |
 | Frag grenade | `grenade_frag` | Hand grenade, fragmentation | [220703 PBR Hand grenade](https://sketchfab.com/3d-models/220703-pbr-hand-grenade-b7cd832647214f91a55b14242f40f103) by [dwightnovaky](https://sketchfab.com/dwightnovaky) |
-| Flash grenade | `grenade_flash` | Hand grenade, flash | [M84 Stun Grenade \"Flashbang\"](https://sketchfab.com/3d-models/m84-stun-grenade-flashbang-3dbda8fe68ff4efdbf59f7d414c5619c) by [Vanillatography](https://sketchfab.com/vanillatography) |
+| Flash grenade | `grenade_flash` | Hand grenade, flash | [M84 Stun Grenade "Flashbang"](https://sketchfab.com/3d-models/m84-stun-grenade-flashbang-3dbda8fe68ff4efdbf59f7d414c5619c) by [Vanillatography](https://sketchfab.com/vanillatography) |
 | Sticky charge | `charge` | Charge that sticks and is set off by hand | Made for this repository, from nothing but this recipe. |
 | Smoke grenade | `grenade_smoke` | Hand grenade, red smoke | [M18 Smoke Grenade](https://sketchfab.com/3d-models/m18-smoke-grenade-46343925ad0e47cf927e66da7953c372) by [Vanillatography](https://sketchfab.com/vanillatography) |
 | Combat knife | `knife` | Combat knife, clip point, leather handle | [Fighting Ka-Bar knifes](https://sketchfab.com/3d-models/fighting-ka-bar-knifes-b3c3a8c7c28349268f6631567cf01d8a) by [vitvitskyi](https://sketchfab.com/vitvitskyi) |
@@ -61,7 +60,9 @@ changed: scaled, parts separated, makers' marks removed. Four gun shots in `asse
   post, and grenades and launchers went off where the aiming line said.
 - **Not done:** a real graphics card and the lower quality level, the cost on a Mac or a phone, a comparison with photographs or film, and an ear on the sounds.
 - Published sizes and speeds were quoted by a web search. Nearly none of the pages could be opened. Each sheet says so, and what is a STAND-IN or an ESTIMATE.
-- Only the names inside the files and what their makers say speak for where the models come from. One was refused over it: see `charge` in `models.json`.
+- **Where the models come from** rests on what stands inside each file: maker, page and licence, written there by Sketchfab. The live pages were not read, for the site refuses
+  scripts, and nobody has proved that every maker made what they gave away. The names inside all files were read for signs of a game or a film. One was refused over it: see
+  `charge` in `models.json`. Look at the page of a model before a game that is sold ships it.
 
 ## Weak ones, first to replace
 
@@ -70,7 +71,8 @@ changed: scaled, parts separated, makers' marks removed. Four gun shots in `asse
 | `shotgun_sawn` | A fantasy gun: its barrels are 6 cm long, shorter than a shell |
 | `sniper50` | Plain and drawn out of scale in places, repainted, no bipod |
 | `hunting` | The maker painted its receiver as wood. Turned steel rings cover it |
-| `smg` | Too thin a magazine, and its thick front tube looks like a suppressor |
+| `smg` | A thin trail of origin: the first to replace. Also too thin a magazine, and its thick front tube looks like a suppressor |
+| `pistol` | A good model, but a .22 for training, with a third of the punch of a service pistol. A 9 mm service pistol is still missing |
 | `polearms_trident`, `polearms_staff` | A fishing trident and a studded staff, not Chinese weapons |
 | `heavy_pistol`, `shotgun_double`, `dao` | Good from the player's eye, plain or low in triangles up close |
 

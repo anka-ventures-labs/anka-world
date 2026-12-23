@@ -9,6 +9,7 @@
 	"sound": "shot_9mm",
 	"moves": {"lift": 0.0, "draw": 0.065, "drop": 0.2, "pull": 12.0, "eject": [3.0, 1.8, 0.4]},
 	"sources": {
+		"sound": "A 9 mm pistol, the same cartridge",
 		"load.mass": "124 gr, the usual full metal jacket",
 		"load.speed": "360 m/s, https://www.globalmilitary.net/firearms/intratec-tec-dc9. All pages here as quoted by a search, not opened",
 		"load.bc, load.drag": "G1 0.145, Hornady 124 gr FMJ, https://www.sportsmans.com/shooting-gear-gun-supplies/reloading-equipment-supplies/bullets/hornady-9mm-fmj-rn-124gr-reloading-bullets-500-count/p/1663011. Other makers print 0.152 and 0.154",

@@ -1,5 +1,5 @@
 {
-	"title": "Service pistol, .22 LR",
+	"title": "Rimfire training pistol, .22 LR",
 	"load": { "mass": 0.00259, "speed": 325.0, "bc": 0.13, "drag": "G1", "powder": 0.0001, "gas": 1.75 },
 	"feed": { "rounds": 15, "bolt_time": 0.1, "reload_time": 1.8, "throw": 0.4, "self_loading": true, "holds_open": true },
 	"body": { "mass": 0.74, "length": 0.193, "barrel": 0.117, "sight": 0.0238, "group": 6.0, "zero": 25.0 },

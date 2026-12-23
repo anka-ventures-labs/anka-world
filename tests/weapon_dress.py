@@ -340,6 +340,45 @@ for change, word in ((dict(only=["Rale"]), "only"), (dict(copied=[dict(pick="Spa
                      (dict(materials=dict(Cleer={})), "Cleer")):
     with np.testing.assert_raises_regex(SystemExit, word):
         third(change)
+# Lettering so dense that smoothing would keep it is filled from outside alone, and a material gets a name of our own.
+page = np.full((200, 200, 3), 90, "u1") + np.random.default_rng(2).integers(0, 6, (200, 200, 3), "u1")
+page[60:140, 40:160] = 240
+same = page.copy()
+dress.heal(page, [38, 58, 162, 142, "out"])
+assert page[58:142, 38:162].max() < 100 and (page[:50] == same[:50]).all()
+made, nodes = third(dict(materials=dict(Lit=dict(called="Lamp"))))
+assert [m["name"] for m in made["materials"]] == ["Old", "Lamp", "Clear"] and not any("lit" in i["uri"] for i in made["images"])
+
+# A download that is cut short is tried again, a wrong file in the folder is replaced, and what cannot be had leaves nothing behind.
+import http.server  # noqa: E402
+import threading  # noqa: E402
+import build  # noqa: E402
+
+good, asked = b"model" * 500, []
+
+
+class Server(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        asked.append(self.path)
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(good)))
+        self.end_headers()
+        self.wfile.write(good if self.path == "/late.glb" and len(asked) > 2 else good[:100])
+
+    def log_message(self, *_):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Server)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+shelf = work / "shelf"
+shelf.mkdir(exist_ok=True)
+(shelf / "late.glb").write_bytes(b"cut")
+want = dict(file=f"http://127.0.0.1:{server.server_port}/late.glb", sha256=hashlib.sha256(good).hexdigest())
+assert build.fetched(want, shelf, wait=0).read_bytes() == good and len(asked) == 3
+assert not build.fetched(dict(want, file=want["file"].replace("late", "never")), shelf, wait=0).exists()
+server.shutdown()
+
 # Boxes made here, one turned: closed, facing outward, of the size asked for, and a recipe that needs no source at all.
 for size, turn in (((.1, .04, .2), (0, 0, 0)), ((.01, .03, .02), (0, 0, 90))):
     crate = dress.block(dict(name="Crate", size=size, round=.003, at=[.01, .02, .03], turn=turn))

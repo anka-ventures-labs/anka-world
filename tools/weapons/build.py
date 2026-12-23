@@ -5,6 +5,8 @@
 
 WORK keeps the sources, OUT gets NAME.gltf with its .bin and pictures. Four at a time; the whole roster takes a few minutes.
 Needs numpy, scipy, Pillow, and meshoptimizer for a few. ROSTER.md says whom to credit for each."""
+import hashlib
+import http.client
 import json
 import subprocess
 import sys
@@ -16,16 +18,24 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def fetched(source, work):
+def right(path, source):
+    return path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() == source["sha256"]
+
+
+def fetched(source, work, wait=2):
+    """The source, whole and the very one, or a path where there is nothing."""
     path = work / source["file"].split("/")[-1]
     for attempt in range(4):
-        if path.exists():
-            break
+        if right(path, source):
+            return path
+        path.unlink(missing_ok=True)  # cut short, or another file
         try:
             request = urllib.request.Request(source["file"], headers={"User-Agent": "asset-survey/1.0"})
             path.write_bytes(urllib.request.urlopen(request, timeout=300).read())
-        except OSError:
-            time.sleep(2 << attempt)
+        except (OSError, http.client.HTTPException):
+            time.sleep(wait << attempt)
+    if not right(path, source):
+        path.unlink(missing_ok=True)
     return path
 
 
@@ -34,7 +44,7 @@ def build(plan, work, out):
     made = source.get("made")  # nothing to fetch
     source = "-" if made else fetched(source, work)
     if not made and not source.exists():
-        return f"FAULT {plan.stem}: its source could not be fetched"
+        return f"FAULT {plan.stem}: its source could not be fetched whole. Is {source.name} still what the recipe was written for?"
     done = subprocess.run([sys.executable, HERE / "dress.py", plan, source, out / f"{plan.stem}.gltf"], capture_output=True, text=True)
     lines = (done.stdout if done.returncode == 0 else done.stderr).strip().splitlines()
     return ("" if done.returncode == 0 else f"FAULT {plan.stem}: ") + (lines[-1] if lines else "nothing was said")
@@ -49,6 +59,9 @@ if __name__ == "__main__":
     plans = sorted((HERE / "recipes").glob("*.json"))
     if sys.argv[3:]:
         plans = [HERE / "recipes" / f"{name}.json" for name in sys.argv[3:]]
+        unknown = [plan.stem for plan in plans if not plan.exists()]
+        if unknown:
+            sys.exit(f"No recipe for {', '.join(unknown)}. ROSTER.md has the names.")
     fetchers = {}  # recipes that share a source must not fetch it twice at once
     for plan in plans:
         source = json.loads(plan.read_text())["source"]

@@ -113,6 +113,8 @@ def sheets(path):
 
 def marks(path):
     model, have, tiles = entry(Path(path).stem), pictures(path), []
+    if not model.get("marks"):
+        raise SystemExit(f"No marks are noted for {Path(path).stem}. Its recipe has them, as `blank`.")
     for material, boxes in model["marks"].items():
         colour = have.get((material, "colour")) or have.get((material, "diffuse"))
         for box in boxes:
