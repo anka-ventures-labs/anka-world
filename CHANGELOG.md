@@ -321,3 +321,17 @@ The cars of the traffic had dark glass and nobody in them. Now ten different peo
   eyes are stays dark and empty as well.
 - `tools/play/package_mac.py` puts `NOTICES.txt` beside the app: the place's list of sources, the credits and licences of everything in it, and Godot's own. Nobody could open what is packed inside.
 - An independent review found that last one, a crash on car sheets from before today, and a person whose limbs are quite straight at rest coming out broken. Each has a test now.
+
+## Things on the forecourt · 24 December 2026
+
+A charging post and a petrol pump measured from photographs, and the tools that did it, for whatever stands in a street.
+
+- `assets/forecourt/charging_post` and `assets/forecourt/fuel_dispenser`: no downloaded mesh, no photograph and no credit to show. The pump's prices, number, colours and name are
+  pictures that `recipes/forecourt/fuel_dispenser/picture.py` draws for a place.
+- `props/cable.gd`: a cable or hose between two ends that falls, lies on the ground and comes to rest. `around()` finds its way past a car.
+- The Model Y's sheet has its charging port: the front piece of the left tail lamp, where the owner's manual has it.
+- `props/fixture.gd` stands them: `without`, `pigments`, `pictures`, `part()`, `point()` and `light()`. Copies share their meshes.
+- `vehicles/bodywork.gd` has a finish `print`: a picture that is lit where its alpha is low. Cars see no change.
+- `tools/solids/measured.py` solves cameras and measures together and flattens a face into a drawing. `field.py` makes closed bodies from rules, with finer steps where asked, and `tube.py`
+  has `cable()`.
+- `tools/vehicles/pack.py`: `seams`. Thinning weighs shading by area and gave up the narrow dark row along a gap, so its dark ran across the next wide triangle. Off by default: cars come out as before.

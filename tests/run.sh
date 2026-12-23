@@ -154,6 +154,9 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA EVERYDAY OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_cable.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA CABLE OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_contact.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
 grep -q '^anka contact passed' "$log"
@@ -172,6 +175,7 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, meshoptimizer' 2>/de
   python3 tests/adopt_car.py
   python3 tests/plates.py
   python3 tests/seat_person.py
+  python3 tests/measured.py
 else
   echo 'SKIP vehicle tools: numpy, scipy, shapely, mapbox_earcut or meshoptimizer is not installed'
 fi

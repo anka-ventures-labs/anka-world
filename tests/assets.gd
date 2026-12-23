@@ -5,7 +5,8 @@ const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
-const KINDS := ["cars", "people", "sounds", "skies"]
+const KINDS := ["cars", "forecourt", "people", "sounds", "skies"]
+const Fixture := preload("res://addons/anka_world/props/fixture.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
 
 var failed := false
@@ -22,7 +23,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "people", "skies", "sounds"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "skies", "sounds"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -30,6 +31,7 @@ func run() -> void:
 				check(FileAccess.get_file_as_string(at.path_join(file)).length() > 100, "%s has no %s" % [at, file])
 			check(FileAccess.get_file_as_string("res://assets/README.md").contains("%s/%s" % [kind, name]), at + " is not in the list")
 	for name in DirAccess.get_directories_at("res://assets/cars"): car("res://assets/cars/%s/" % name)
+	for name in DirAccess.get_directories_at("res://assets/forecourt"): fixture("res://assets/forecourt/%s" % name)
 	for name in DirAccess.get_directories_at("res://assets/people"): people("res://assets/people/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/sounds"): sounds("res://assets/sounds/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/skies"): decks("res://assets/skies/%s/" % name)
@@ -48,6 +50,44 @@ func bounds(from: Node3D) -> AABB:
 			up = up.get_parent()
 		out = box if out.size == Vector3.ZERO else out.merge(box)
 	return out
+
+
+func fixture(at: String) -> void:
+	var post := Fixture.new()
+	root.add_child(post)
+	post.open(at)
+	# On the ground, of its published size, and as deep in front as behind. What reaches into the ground does not count.
+	var size := bounds(post)
+	for axis in [0, 1, 2]:
+		var top: float = size.end[axis] if axis == 1 else size.size[axis]
+		check(absf(top - post.sheet.size[axis]) < 0.02, "%s is %.3f m along %d" % [at, top, axis])
+	check(size.position.y <= 0.001 and absf(size.get_center().z) < 0.03, at + " does not stand in its middle")
+	var sheet: Dictionary = post.sheet
+	check(sheet.finishes.keys().all(func(finish): return post.body.finishes.has(finish)), at + " has a finish that nothing wears")
+	var painted: Array = sheet.finishes.keys().filter(func(finish): return sheet.finishes[finish].kind == "print")
+	for finish in painted: check(post.body.finishes[finish].get_shader_parameter("picture").get_width() > 256, at + " has no picture on " + finish)
+	# Another in a place of its own: turned round, without a part, in other colours, and darker by day than at night.
+	var other := Fixture.new()
+	other.transform = Transform3D(Basis(Vector3.UP, 1.1), Vector3(4, 0.5, -7))
+	root.add_child(other)
+	var part: String = "mark" if post.body.parts.has("mark") else "lead-back"
+	var with := {"without": [part], "pigments": {"steel": "#334455"}}
+	if painted: with.pictures = {painted[0]: ImageTexture.create_from_image(Image.create(300, 8, false, Image.FORMAT_RGBA8))}
+	other.open(at, with)
+	check(other.body.parts[part].all(func(node): return not node.visible) and post.body.parts[part].all(func(node): return node.visible), at + " cannot leave a part out of one copy")
+	check(other.body.finishes.steel.get_shader_parameter("pigment") != post.body.finishes.steel.get_shader_parameter("pigment"), at + " shares its colours with a copy")
+	if painted: check(other.body.finishes[painted[0]].get_shader_parameter("picture").get_width() == 300, at + " does not take a place's picture")
+	check(other.body.parts.values()[0][0].mesh == post.body.parts.values()[0][0].mesh, at + " reads its meshes again for a copy")
+	for name in sheet.points:
+		var here := other.transform.affine_inverse() * other.point(name)
+		check(size.grow(0.05).has_point(here), "%s of %s is not on it" % [name, at])
+	for finish in sheet.lights:
+		other.light(0.0)
+		var day: float = other.body.finishes[finish].get_shader_parameter("power")
+		other.light(1.0)
+		check(is_equal_approx(day, sheet.lights[finish][0]) and is_equal_approx(other.body.finishes[finish].get_shader_parameter("power"), sheet.lights[finish][1]), at + " does not follow the night")
+	post.free()
+	other.free()
 
 
 func car(at: String) -> void:

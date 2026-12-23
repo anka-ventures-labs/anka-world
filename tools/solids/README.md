@@ -20,6 +20,22 @@ problems, measured = check(describe("mug", vessel), mug)   # [] and the thinnest
 save("mug.glb", "Mug", mug, dict(glaze=(.1, .2, .4, .3, 0), white=(.8, .8, .78, .3, 0)))
 ```
 
+## Things measured from photographs
+
+For a post, a pump, a letter box: what stands in a street and is moulded, pressed or cast. `recipes/forecourt` made two this way. These need SciPy too.
+
+| Call | Does |
+| --- | --- |
+| `measured.solve(photographs, points, start, held)` | Finds where pictures were taken and the measures of what is in them, at once, from marked corners. Says how well each is held |
+| `measured.flat(picture, camera, ...)` | The picture of a face as a drawing to scale. Read places off it |
+| `field.mesh(rule, low, high, step, fine)` | A closed body from a rule: how far a point is from its surface. `cut` and `join` round every edge, `slab` is a flat shape by its corners |
+| `field.bar(corners, r, rows)` | An upright bar, such as a column. A rule would waste triangles on it |
+| `tube.cable(points, radius)` | A hose or cable that goes smoothly through a few points |
+| `fixture_view.gd` | Pictures of the result from four sides, or through the solved cameras beside the photographs |
+
+`tools/vehicles/pack.py` shades and thins them. Give plain light finishes `seams=`, or the dark of a gap runs far into them.
+`addons/anka_world/props/fixture.gd` stands them in a place.
+
 ## Why a check
 
 A surface of revolution without an inside looks right on a table. Picked up, one sees through its opening. Drawing both sides
