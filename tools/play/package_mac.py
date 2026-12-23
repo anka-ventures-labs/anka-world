@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 # What Godot packs by itself, and what never belongs in an app.
-OWN = {".gd", ".tscn", ".tres", ".gdshader", ".gdshaderinc", ".gdextension", ".import", ".uid", ".cfg", ".godot"}
+OWN = {".gd", ".json", ".tscn", ".tres", ".gdshader", ".gdshaderinc", ".gdextension", ".import", ".uid", ".cfg", ".godot"}
 QUIET = {".md", ".DS_Store", ".gitignore", ".gdignore"}
 
 
