@@ -4,6 +4,8 @@ extends RefCounted
 # switched off afterwards.
 
 const NEAR := 0.03
+# A floor may end that far from the wall.
+const GAP := 0.004
 const STRAIGHT := deg_to_rad(3.0)
 
 var surfaces
@@ -47,7 +49,8 @@ func corner(hit: Dictionary) -> Vector3:
 		# Straight at it now, for its true distance.
 		var way: Vector3 = -seen.normal.slide(hit.normal).normalized()
 		var wall: Dictionary = surfaces.ray(from, way, NEAR)
-		if upright(wall, hit.normal): found.append([wall.distance, way])
+		# It may stand beyond the edge of the thing that was pointed at.
+		if upright(wall, hit.normal) and meets(p + way * (wall.distance - GAP), hit.normal): found.append([wall.distance, way])
 	if found.is_empty(): return p
 	found.sort_custom(func(a, b): return a[0] < b[0])
 	var first: Vector3 = found[0][1]
@@ -55,8 +58,15 @@ func corner(hit: Dictionary) -> Vector3:
 		var along: Vector3 = other[1].slide(first)
 		if along.length() < 0.4: continue
 		var more: float = (other[0] - found[0][0] * first.dot(other[1])) / along.length()
-		if absf(more) <= NEAR: return p + first * found[0][0] + along.normalized() * more
+		var both: Vector3 = p + first * found[0][0] + along.normalized() * more
+		if absf(more) <= NEAR and meets(both - (first + other[1]) * GAP, hit.normal): return both
 	return p + first * found[0][0]
+
+
+func meets(at: Vector3, normal: Vector3) -> bool:
+	# Whether the face that was pointed at still is there.
+	var under: Dictionary = surfaces.ray(at + normal * 0.006, -normal, 0.01)
+	return not under.is_empty() and absf(under.distance - 0.006) < 0.001
 
 
 static func upright(wall: Dictionary, normal: Vector3) -> bool:

@@ -349,6 +349,14 @@ func limits() -> void:
 		fit.floors = [{"min_x": 0.0, "max_x": 0.7, "min_z": 0.0, "max_z": 4.0, "y": 0.0}, {"min_x": 0.7, "max_x": 4.0, "min_z": 0.0, "max_z": 4.0, "y": y}]
 		fit.changed()
 		check(fit.judge(stool, Vector3(3, 0, 2)).state == ("fits" if y < 0.3 else "tight"), "A step of %.1f m just behind it" % y)
+	# An entrance right at the foot of the step is not on it.
+	for i in 12:
+		fit.entrance.x = 0.58 + 0.01 * i
+		check(fit.judge(stool, Vector3(3, 0, 2)).state == "tight", "An entrance at the foot of a step: %.2f" % fit.entrance.x)
+	# It may move without another word.
+	fit.entrance.x = 1.5
+	check(fit.judge(stool, Vector3(3, 0, 2)).state == "fits", "Upstairs already")
+	fit.entrance.x = 0.3
 	fit.ceiling = 1.2
 	fit.floors[1].y = 0.0
 	fit.changed()
@@ -358,15 +366,34 @@ func limits() -> void:
 	fit.doors = [{"pivot": Vector3(1, 0, 2), "at": Vector3(1.5, 1, 2), "size": Vector3(1, 2, 0.04), "angle": PI / 2}]
 	for gap in [0.005, 0.015]:
 		check(fit.judge(stool, Vector3(2.2 + gap, 0, 2)).reason == ("door" if gap < 0.01 else ""), "%.3f m from the tip of a door" % gap)
+	# The leaf may be turned on its hinge: this one lies along Z and swings to X.
+	fit.doors = [{"pivot": Vector3(1, 0, 2), "at": Vector3(1, 1, 1.5), "size": Vector3(1, 2, 0.04), "rotation": PI / 2, "angle": -PI / 2}]
+	for x in [0.775, 0.765]: check(fit.judge(stool, Vector3(x, 0, 1.2)).reason == ("door" if x > 0.77 else ""), "%.3f m, beside a door along Z" % x)
+	for gap in [0.005, 0.015]:
+		check(fit.judge(stool, Vector3(2.2 + gap, 0, 2)).reason == ("door" if gap < 0.01 else ""), "%.3f m from where its tip ends" % gap)
+	# A lamp at 1.5 m over the edge of the open side.
+	fit.doors = []
+	fit.things = [{"at": Vector3(1.66, 1.6, 2.4), "size": Vector3(0.3, 0.2, 0.3)}]
+	for y in [1.6, 2.1]:
+		fit.things[0].at.y = y
+		fit.changed()
+		check(fit.judge(stool, Vector3(2, 0, 2)).state == ("tight" if y < 2 else "fits"), "A lamp at %.1f m" % y)
 	# Every place on the floor has an answer, and in the open the same one.
 	fit = make.call(4.0, 4.0)
 	stool = {"size": [0.5, 0.5], "height": 0.5, "clearance": 0.3, "access": ["front"]}
-	for i in 100: check(fit.judge(stool, Vector3(2, 0, 1 + 0.001 * i)).state == "fits", "In the open at %.3f m" % (1 + 0.001 * i))
+	for i in 1000: check(fit.judge(stool, Vector3(2, 0, 1 + 0.001 * i)).state == "fits", "In the open at %.3f m" % (1 + 0.001 * i))
 	stool.access = ["right"]
-	for i in 100: check(fit.judge(stool, Vector3(1 + 0.001 * i, 0, 2)).state == "fits", "In the open to the right at %.3f m" % (1 + 0.001 * i))
+	for i in 300: check(fit.judge(stool, Vector3(1 + 0.001 * i, 0, 2)).state == "fits", "In the open to the right at %.3f m" % (1 + 0.001 * i))
 	stool.access = ["front"]
 	stool.clearance = 0.05
-	check(fit.judge(stool, Vector3(2, 0, 3.69)).state == "tight", "At the end of the floor")
+	for i in 60:
+		stool.clearance = 0.05 + 0.002 * i
+		for side in ["front", "right", "back", "left"]:
+			stool.access = [side]
+			var end: Vector3 = Vector3(2, 0, 2) + Vector3(Fit.toward(side, 0).x, 0, Fit.toward(side, 0).y) * (1.75 - stool.clearance - 0.0001)
+			check(fit.judge(stool, end).state == "tight", "At the end of the floor: %s" % end)
+	stool.access = ["front"]
+	stool.clearance = 0.05
 	# Quarters may count down.
 	fit.things = [{"at": Vector3(2, 0.5, 2.5), "size": Vector3(4, 1, 0.1)}]
 	fit.changed()
@@ -383,7 +410,10 @@ func limits() -> void:
 # Walls as a list of [normal towards the finger, distance, glass], for corners that are hard to build.
 class Walls:
 	var walls := []
-	func ray(_from: Vector3, along: Vector3, reach: float) -> Dictionary:
+	# How far the floor is under a point.
+	var floor_at := func(_p: Vector3) -> float: return 0.0
+	func ray(from: Vector3, along: Vector3, reach: float) -> Dictionary:
+		if along.y < -0.9: return {"distance": from.y + floor_at.call(from), "normal": Vector3.UP, "glass": false, "soft": false, "owner": ""}
 		var best := {}
 		for w in walls:
 			var towards: float = -along.dot(w[0])
@@ -403,10 +433,13 @@ func corners() -> void:
 			["one wall that is not quite flat", [at.call(0.0, 0.01), at.call(1e-4, 0.010001)], one],
 			["the other side of a slot", [at.call(0.0, 0.01), at.call(PI, 0.029)], one],
 			["walls that meet too far away", [at.call(0.0, 0.01), at.call(2.44, 0.029)], one],
-			["walls that meet close by", [at.call(0.0, 0.01), at.call(PI / 2, 0.02)], Vector3(0.01, 0, 0.02)]]:
+			["walls that meet close by", [at.call(0.0, 0.01), at.call(PI / 2, 0.02)], Vector3(0.01, 0, 0.02)],
+			["a floor without its corner", [at.call(0.0, 0.01), at.call(PI / 2, 0.02)], one, func(p: Vector3) -> float: return 1.0 if p.x + p.z > 0.02 else 0.0],
+			["a floor 3 mm lower before the wall", [at.call(0.0, 0.02)], Vector3.ZERO, func(p: Vector3) -> float: return 0.003 if p.x > 0.01 else 0.0]]:
 		var tape := Tape.new()
 		tape.surfaces = Walls.new()
 		tape.surfaces.walls = c[1]
+		if c.size() > 3: tape.surfaces.floor_at = c[3]
 		var got := tape.corner({"position": Vector3.ZERO, "normal": Vector3.UP})
 		check(got.distance_to(c[2]) < 1e-5, "At %s: %s, not %s" % [c[0], got, c[2]])
 
@@ -439,15 +472,33 @@ func nested() -> void:
 	# The normal of what is stretched unevenly and mirrored.
 	leaf.scale = Vector3(-2, 1, 1)
 	check(look.call().normal.distance_to(Vector3(0.25, 0, 1).normalized()) < 1e-4, "Stretched: %s" % look.call())
-	for hidden in [top, leaf]:
+	var between := Node3D.new()
+	top.add_child(between)
+	leaf.reparent(between)
+	for hidden in [top, between, leaf]:
 		s.unseen = [hidden]
 		check(look.call().is_empty(), "Unseen: %s" % hidden.name)
 	s.unseen = []
+	# Cloth goes with the model.
+	s.soft = func() -> Array: return [{"name": "cloth", "box": AABB(Vector3(-1, -1, 7), Vector3(2, 2, 0.1))}]
+	check(look.call().soft, "Cloth before it")
+	s.unseen = [top]
+	check(look.call().is_empty(), "Unseen with its cloth")
+	s.unseen = []
+	top.visible = false
+	check(look.call().is_empty(), "Hidden with its cloth")
+	top.visible = true
+	s.soft = Callable()
 	leaf.top_level = false
 	top.visible = false
 	check(look.call().is_empty(), "Hidden with its model")
 	top.visible = true
 	check(s.ray(Vector3(0, 0, 50), Vector3.FORWARD).is_empty() and s.ray(Vector3(0, 0, 50), Vector3.FORWARD, 60.0).has("owner"), "As far as one asks")
+	# What has been removed is not there any more, also if it was in the hand.
+	s.unseen = [leaf]
+	leaf.free()
+	check(s.ray(Vector3(0, 0, 9), Vector3.FORWARD).is_empty(), "Removed")
+	s.unseen = []
 	# Straightening ends neither on glass nor on another thing nor on a face that leans.
 	var tape := Tape.new()
 	tape.surfaces = s
@@ -466,6 +517,22 @@ func nested() -> void:
 		tape.add(down.call(-0.7, 0.01))
 		var line := tape.add(down.call(0.3, -0.01))
 		check(absf(line.sb.z - (0.01 if kind == "same" else -0.01)) < 1e-4, "Straight on the %s: %s" % [kind, line.sb])
+	# A desk that stands 2 cm before a wall ends before it, at any angle. Pushed against it, it ends at the wall.
+	for i in 16:
+		for gap in [0.02, 0.0]:
+			var turn := Basis(Vector3.UP, i * 0.41)
+			for id in ["desk", "wall"]:
+				var n := Node3D.new()
+				n.name = "%s%d%d" % [id, i, int(gap * 100)]
+				# The sheet leans by 0.5 in x: undo that, then lay it down or set it up.
+				var flat := Basis(Vector3(1, 0, -0.5), Vector3(0, 1, 0), Vector3(0, 0, 1))
+				if id == "desk": n.transform = Transform3D(turn * Basis(Vector3.RIGHT, -PI / 2) * flat, Vector3.ZERO)
+				else: n.transform = Transform3D(turn * Basis(Vector3.UP, PI / 2) * flat, turn * Vector3(1.0 + gap, 0, 0))
+				top.add_child(n)
+			s.setup(top, {"chunks": [part.call("desk%d%d" % [i, int(gap * 100)], "desk"), part.call("wall%d%d" % [i, int(gap * 100)], "")]}, file)
+			var p := turn * Vector3(0.995, 0, 0.1)
+			var got := tape.corner(s.ray(p + Vector3.UP * 0.5, Vector3.DOWN))
+			check(got.distance_to(p if gap > 0 else turn * Vector3(1, 0, 0.1)) < 1e-4, "A desk and a wall, %.2f m between: %s from %s" % [gap, got, p])
 	top.free()
 
 

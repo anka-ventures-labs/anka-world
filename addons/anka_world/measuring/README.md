@@ -53,14 +53,14 @@ Write `data` to a file that the player can read and keep `index` as JSON. `node`
 whether it is shown, is asked at every ray, so a door is measured where it is now. `owner` names the thing for the host.
 
 Flat rectangles along the axes are drawn again with as few triangles as possible and other large flat faces are kept, both within 0.1 mm.
-Everything else snaps to 16 mm, except where a part is so thin that most of it would vanish. This happens in the space of the node: one that is scaled up by 2 becomes twice as coarse.
+Everything else snaps to 16 mm, except where something thinner would vanish. This happens in the space of the node: one that is scaled up by 2 becomes twice as coarse.
 
 ## Files
 
 | File | Does |
 | --- | --- |
 | `surfaces.gd` | The first surface along a ray or under a pixel. `unseen` skips nodes, `soft` adds boxes for cloth that a shader moves |
-| `tape.gd` | Two points become a line. Within 3 cm it takes the foot of a face that stands on the one pointed at, or the corner of two, within 3 cm and 3 degrees the straight line. `snap` switches both off, also afterwards |
+| `tape.gd` | Two points become a line. Within 3 cm it takes the foot of a face that stands on the one pointed at, or the corner of two (a gap of 4 mm between them is overlooked), within 3 cm and 3 degrees the straight line. `snap` switches both off, also afterwards |
 | `fit.gd` | `settle()` and `judge()` a piece among `things`, `doors`, `panels` and `floors` |
 | `marks.gd` | Draws both, on a visual layer of its own |
 
@@ -73,13 +73,14 @@ Everything else snaps to 16 mm, except where a part is so thin that most of it w
    a ceiling of at least 1.9 m. Doors do not count for the way: people move them aside.
 
 `"no"` breaks 1 or 2, with the reason `"floor"`, `"headroom"`, `"taken"` or `"door"` and the thing in `by`. `"tight"` breaks 3 or 4.
-Call `changed()` after changing floors or things.
+Call `changed()` after changing floors, things or the radius. The entrance may move freely; its height is that of the floor under it.
 
 ## Costs and limits
 
-- A home of 217,000 triangles becomes 115,000, 4.2 MB before compression and 0.7 after. A chunk is read when a ray first meets its box: 10 ms
+- A home of 217,000 triangles becomes 102,000, 3.7 MB before compression and 0.7 after. A chunk is read when a ray first meets its box: 10 ms
   for the largest and 50 ms for all of them together on an idle M2, three times that on a busy one.
 - A piece turns by quarters only. Things and doors may stand at any angle.
+- A bar thinner than about 2 cm that stands at an angle may become a flat ribbon. One ray in several hundred goes past it.
 - Chunks are named by node, so a node's name must be unique within the model.
 - Things are boxes. A round table takes the corners too.
 - The walk to the entrance uses 5 cm cells. A gap that is just wide enough may count as closed, and a crack in the floor that is

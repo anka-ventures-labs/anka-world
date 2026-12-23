@@ -47,7 +47,10 @@ def flatten(t, n):
     upper = abs(p - high[:, None]) < 1e-5
     if not (upper | (abs(p - low[:, None]) < 1e-5)).all():
         return None
-    lacks = 6 - (upper @ [1, 2]).sum(1)
+    corner = np.sort(upper @ [1, 2], axis=1)
+    if (np.diff(corner, axis=1) == 0).any():
+        return None
+    lacks = 6 - corner.sum(1)
     _, cell = np.unique(np.round(np.c_[low, high], 5), axis=0, return_inverse=True)
     cell = cell.ravel()
     has = np.zeros((cell.max() + 1, 4), bool)
@@ -67,23 +70,24 @@ def areas(t):
 
 
 def cluster(t):
-    """The triangles between the middles of the cells of a coarse grid that their corners lie in."""
+    """The triangles between the middles of the cells of a coarse grid that their corners lie in.
+
+    A triangle whose corners share a cell becomes a line or a point. If no other triangle has that
+    line or point, the thing is thinner than the grid there and the triangle stays as it was."""
     p = t.reshape(-1, 3)
     _, cell = np.unique(np.floor(p / GRID).astype("i8"), axis=0, return_inverse=True)
     cell = cell.ravel()
+    count = cell.max() + 1
     mean = np.stack([np.bincount(cell, p[:, k]) for k in range(3)], axis=1)
     mean /= np.bincount(cell)[:, None]
-    tri = cell.reshape(-1, 3)
-    whole = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])
-    _, once = np.unique(np.sort(tri[whole], axis=1), axis=0, return_index=True)
-    return mean[tri[whole][once]]
-
-
-def blocks(a, b):
-    """Which block of eight cells each triangle of two lists lies in, by its middle."""
-    where = np.floor(np.concatenate([a, b]).mean(1) / (8 * GRID)).astype("i8")
-    block, at = np.unique(where, axis=0, return_inverse=True)
-    return block, at.ravel()[: len(a)], at.ravel()[len(a) :]
+    tri = np.sort(cell.reshape(-1, 3), axis=1)
+    line = lambda a, b: a * count + b  # noqa: E731
+    whole = (tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2])
+    # In a sorted triangle that has fallen together, the first and the last cell are its ends.
+    ends = line(tri[~whole, 0], tri[~whole, 2])
+    good = np.unique(tri[whole], axis=0)
+    lines = np.concatenate([line(good[:, a], good[:, b]) for a, b in ((0, 1), (1, 2), (0, 2), (0, 0), (1, 1), (2, 2))])
+    return np.concatenate([mean[good], t[~whole][~np.isin(ends, lines)]])
 
 
 def reduce(t):
@@ -109,12 +113,7 @@ def reduce(t):
         else:
             rest.append(ids)
     if rest:
-        soup = t[np.concatenate(rest)]
-        small = cluster(soup)
-        # What is thinner than the grid falls together. Where much is lost, it stays as it was.
-        block, old, new = blocks(soup, small)
-        lost = np.bincount(new, areas(small), len(block)) < 0.4 * np.bincount(old, areas(soup), len(block))
-        out += [small, soup[lost[old]]]
+        out.append(cluster(t[np.concatenate(rest)]))
     return np.concatenate(out)
 
 

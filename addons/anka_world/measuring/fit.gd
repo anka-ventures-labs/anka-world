@@ -25,7 +25,7 @@ var step := 0.2
 var walks := {}
 
 
-# Call it when floors or things have changed.
+# Call it when floors, things or the radius have changed.
 func changed() -> void:
 	walks = {}
 
@@ -127,7 +127,7 @@ func judge(piece: Dictionary, at: Vector3, quarter := 0) -> Dictionary:
 		var way := toward(side, quarter)
 		var strip := Rect2(Vector2.ZERO, Vector2(depth, r.size.y) if way.x != 0.0 else Vector2(r.size.x, depth))
 		strip.position = r.get_center() + way * (h + Vector2.ONE * depth * 0.5) - strip.size * 0.5
-		if on_floor(strip, y) and hits(strip, y, y + HEAD).is_empty() and reaches(r, r.get_center() + way * (h + Vector2.ONE * maxf(depth * 0.5, radius))):
+		if on_floor(strip, y) and hits(strip, y, y + HEAD).is_empty() and reaches(r, r.get_center() + way * (h + Vector2.ONE * maxf(depth * 0.5, radius + 0.005))):
 			return {"state": "fits", "reason": "", "strip": strip}
 	return {"state": "tight", "reason": "access"}
 
@@ -175,15 +175,6 @@ func ground() -> Dictionary:
 		var foot: float = t.at.y - t.size.y * 0.5
 		block(g, y, t.at, t.size, t.get("rotation", 0.0), func(was): return NAN if foot < was + HEAD and top > was + 0.03 else was)
 	g.y = y
-	# The cell of the entrance, or the nearest one within a metre where somebody can stand.
-	g.home = -1
-	var least := 1.0
-	for i in y.size():
-		@warning_ignore("integer_division")
-		var off := Vector2(g.x + (i % g.w) * CELL - entrance.x, g.z + (i / g.w) * CELL - entrance.z).length()
-		if off < least and not is_nan(y[i]):
-			least = off
-			g.home = i
 	walks = g
 	return g
 
@@ -210,10 +201,29 @@ func block(g: Dictionary, cells, at: Vector3, size: Vector3, turn: float, value:
 			if absf(q.x) < a and absf(q.y) < b: cells[z * g.w + x] = value.call(cells[z * g.w + x])
 
 
+func home(g: Dictionary) -> int:
+	# The cell of the entrance, or the nearest one within a metre where somebody can stand. Never one
+	# on another level.
+	var level := floor_height_at(entrance)
+	var least := 1.0
+	var found := -1
+	var middle := Vector2i(roundi((entrance.x - g.x) / CELL), roundi((entrance.z - g.z) / CELL))
+	var far := ceili(least / CELL)
+	for z in range(maxi(0, middle.y - far), mini(g.h, middle.y + far + 1)):
+		for x in range(maxi(0, middle.x - far), mini(g.w, middle.x + far + 1)):
+			var y: float = g.y[z * g.w + x]
+			var off := Vector2(g.x + x * CELL - entrance.x, g.z + z * CELL - entrance.z).length()
+			if is_nan(y) or off >= least or absf(y - level) > 0.005: continue
+			least = off
+			found = z * g.w + x
+	return found
+
+
 func reaches(r: Rect2, to: Vector2) -> bool:
 	# Is there a way from the open side of the piece to the entrance, with the piece standing there?
 	var g := ground()
 	var y: PackedFloat32Array = g.y
+	var goal := home(g)
 	var seen := PackedByteArray()
 	seen.resize(y.size())
 	fill(g, seen, r.grow(radius), func(_was): return 1)
@@ -224,14 +234,14 @@ func reaches(r: Rect2, to: Vector2) -> bool:
 	for z in range(maxi(0, z0), mini(g.h, z0 + 2)):
 		for x in range(maxi(0, x0), mini(g.w, x0 + 2)):
 			var i: int = z * g.w + x
-			if seen[i]: continue
+			if seen[i] or is_nan(y[i]): continue
 			seen[i] = 1
 			stack.append(i)
 	var w: int = g.w
 	while stack.size():
 		var i := stack[stack.size() - 1]
 		stack.resize(stack.size() - 1)
-		if i == g.home: return true
+		if i == goal: return true
 		for j: int in [i + 1, i - 1, i + w, i - w]:
 			# NAN is never within a step of anything.
 			if seen[j] == 0 and absf(y[j] - y[i]) <= step + 1e-4:

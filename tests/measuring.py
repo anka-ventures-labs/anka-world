@@ -83,7 +83,7 @@ def places():
         ("ground", "wall", False, sheet((-7, 0, -7), (3, 0, 0), (0, 2, 0), 5), *still),
         ("gate", "gate", False, box((0, 0, -0.03), (1.2, 1.4, 0.03), 0.4), 2.2, (-3, 0, -2), 1.0),
         ("gate", "ball", False, ball((1.2, 1.5, 0), 0.12), 2.2, (-3, 0, -2), 1.0),
-        ("ground", "ramp", False, sheet((2, 0.3, -3), (0, 0, 2), (1, 1, 0), 2), *still),
+        ("ground", "ramp", False, sheet((2, 0.3, -3), (0, 0, 2), (1, 1.5, 0), 2), *still),
         ("ground", "shelf", False, sheet((2, 1, -6), (2, 0, 0), (0, 0, 1)), *still),
         ("ground", "", True, sheet((4, 0.3, -8), (0, 0, 2), (0, 1, 0)), *still),
     ]  # fmt: skip
@@ -170,6 +170,14 @@ def halves():
         for n in range(1, 24):
             look = math.cos(n) * u + math.sin(n) * v
             assert np.isfinite(cast(along * n / 40 - look, look, out).min()), f"through a rod of 6 mm at {n}, {k}"
+    # What is finer than the grid all over, such as a small ball, still becomes few triangles.
+    assert len(reduce(ball((0, 0, 0), 0.02))) < 100
+    # Two slats in one block of the grid, each on its own.
+    slat = lambda c: sheet((c, 0, c), (0.006, 0, 0.006), (0, 0.1, 0), 1)  # noqa: E731
+    assert abs(area(reduce(np.concatenate([slat(0.004), slat(0.077)]))) - area(slat(0)) * 2) < 1e-9
+    # A sliver beside half a cell is not the other half.
+    r = reduce(np.array([[[0, 0, 0], [1, 0, 0], [0, 1, 0]], [[0, 0, 0], [1, 1, 0], [0.999995, 1, 0]]], float))
+    assert np.isinf(cast(np.array([0.8, 0.7, 1]), np.array([0.0, 0, -1]), r)).all()
     # The two faces of a thin board that follows no axis stay where they are.
     board = np.concatenate([sheet((0, 0, 0), (0.6, 0, 0.8), (0, 2, 0), 5), sheet((-0.0064, 0, 0.0048), (0.6, 0, 0.8), (0, 2, 0), 5)])
     assert np.array_equal(np.unique(reduce(board).reshape(-1, 3), axis=0), np.unique(board.reshape(-1, 3), axis=0))
@@ -177,6 +185,38 @@ def halves():
     ell = np.concatenate([sheet((0, 0.3, 0), (0.8, 0, 0), (0, 0, 0.9)), sheet((0.8, 0.3, 0), (0.4, 0, 0), (0, 0, 0.4))])
     out = reduce(ell)
     assert len(out) <= 6 and abs(area(out) - area(ell)) < 1e-9 and (out[..., 1] == 0.3).all()
+
+
+def clutter(seed, count):
+    """Heaps of small and thin things, some drawn finely, turned anyhow. Whatever the drawn heap
+    shows of itself must be found again, but for one ray in a hundred: a thin bar at an angle may become a ribbon."""
+    r = random.Random(seed)
+    asked = missed = 0
+    for _ in range(count):
+        parts = []
+        for _ in range(r.randint(2, 6)):
+            size = [r.choice((0.004, 0.01, 0.05, 0.3)) * r.uniform(0.7, 1.3) for _ in range(3)]
+            t = box([-v / 2 for v in size], [v / 2 for v in size], r.choice((0.02, 0.1, 1)))
+            q, _ = np.linalg.qr(np.array([[r.gauss(0, 1) for _ in range(3)] for _ in range(3)]))
+            parts.append((t if r.random() < 0.3 else t @ q.T) + [r.uniform(0, 0.3) for _ in range(3)])
+        t = np.concatenate(parts)
+        t = t[r.sample(range(len(t)), len(t))]
+        out = reduce(t)
+        for _ in range(25):
+            aim = t[r.randrange(len(t))].mean(0)
+            d = np.array([r.gauss(0, 1) for _ in range(3)])
+            d /= np.linalg.norm(d)
+            before, after = cast(aim - 2 * d, d, t).min(), cast(aim - 2 * d, d, out).min()
+            side = np.cross(d, [0.3, 0.5, 0.8])
+            side /= np.linalg.norm(side)
+            up = np.cross(d, side)
+            around = [cast(aim - 2 * d + 0.017 * (math.cos(k) * side + math.sin(k) * up), d, t).min() for k in range(7)]
+            if np.isfinite(around).all() and max(around) - min(around) < 0.05:
+                asked += 1
+                missed += abs(after - before) > 0.05
+        # Every corner that is left was near one that was there.
+        assert max(np.linalg.norm(t.reshape(-1, 3) - p, axis=1).min() for p in np.unique(out.reshape(-1, 3), axis=0)) < 0.028
+    assert asked > 3 * count and missed <= 0.01 * asked, f"{missed} of {asked} rays go through small things"
 
 
 # ---------- furniture ----------
@@ -233,8 +273,9 @@ def answer(w, piece, at, quarter, slack):
     for t in w["things"]:
         foot, top = t["at"][1] - t["size"][1] / 2, t["at"][1] + t["size"][1] / 2
         y[covers(t, gx, gz, 0.184) & (foot < y + 1.9) & (top > y + 0.03)] = np.nan
-    # In at the nearest place to stand, if the piece leaves it free.
-    away = np.where(np.isnan(y), 9, np.hypot(gx - w["entrance"][0], gz - w["entrance"][2]))
+    # In at the nearest place to stand on the level of the entrance, if the piece leaves it free.
+    level = float(height(w, np.array(w["entrance"][0]), np.array(w["entrance"][2])))
+    away = np.where(~(abs(y - level) < 0.005), 9, np.hypot(gx - w["entrance"][0], gz - w["entrance"][2]))
     y[(gx > x0 - 0.184) & (gx < x1 + 0.184) & (gz > z0 - 0.184) & (gz < z1 + 0.184)] = np.nan
     seen = ~np.isnan(y) & (away == away.min()) & (away < 1) & (w["ceiling"] >= 1.9)
     while True:
@@ -257,7 +298,7 @@ def answer(w, piece, at, quarter, slack):
         if not (abs(height(w, x_, z_) - y0) < 0.005).all() or any(inside(t, y0, y0 + 1.9) and covers(t, x_, z_).any() for t in w["things"]):
             continue
         # Before the middle of that side, as far off as a body needs, in one of the four cells around.
-        off = max(d / 2, 0.184)
+        off = max(d / 2, 0.189)
         gx, gz = ((at[0] + sx * (a / 2 + slack + off) + 1) / 0.05, (at[1] + sz * (b / 2 + slack + off) + 1) / 0.05)
         if any(seen[j, i] for i in (math.floor(gx), math.ceil(gx)) for j in (math.floor(gz), math.ceil(gz)) if max(i, j) < 141):
             return "fits", ""
@@ -270,7 +311,7 @@ def furniture(count):
     while min([found.get(k, 0) for k in ("fits", "access", "taken", "floor", "door", "headroom")]) < count:
         split = r.uniform(1.5, 3.5)
         w = dict(floors=[dict(min_x=0, max_x=split, min_z=0, max_z=5, y=0), dict(min_x=split, max_x=5, min_z=0, max_z=5, y=r.choice((0, 0, 0.15, 0.4)))],
-                 ceiling=r.choice((2.7, 2.7, 1.0)), entrance=[0.513, 0, 0.531], things=[], doors=[], panels=[])  # fmt: skip
+                 ceiling=r.choice((2.7, 2.7, 1.0)), entrance=[r.uniform(0.2, 4.8), 0, r.uniform(0.2, 1)], things=[], doors=[], panels=[])  # fmt: skip
         for _ in range(r.randint(0, 5)):
             foot = r.choice((0, 0, 0, 1.0, 2.2))
             tall = r.uniform(0.2, 1.5)
@@ -282,7 +323,7 @@ def furniture(count):
         w["panels"].append(dict(at=[r.uniform(0, 4), 1, r.uniform(0, 4)], size=[0.8, 2, 0.06], rotation=turn, along=[0.8 * math.cos(turn), 0, -0.8 * math.sin(turn)]))
         tries = []
         for _ in range(12):
-            piece = dict(size=[r.uniform(0.4, 2), r.uniform(0.4, 2)], height=r.uniform(0.4, 1.2), clearance=r.uniform(0.3, 0.8), access=r.choice((["front"], ["left", "right"], ["back"])))
+            piece = dict(size=[r.uniform(0.4, 2), r.uniform(0.4, 2)], height=r.uniform(0.4, 1.2), clearance=r.uniform(0.05, 0.8), access=r.choice((["front"], ["left", "right"], ["back"])))
             at, quarter = [r.uniform(-0.2, 5), r.uniform(-0.2, 5)], r.randint(0, 3)
             answers = {answer(w, piece, at, quarter, s) for s in (-0.025, -0.01, 0, 0.01, 0.025)}
             if len(answers) == 1:
@@ -297,6 +338,7 @@ if __name__ == "__main__":
     work = Path(sys.argv[1])
     with np.errstate(all="raise"):
         halves()
+    clutter(1, 120)
     out, blob = {}, b""
     for name, (parts, low, high) in places().items():
         out[name], data = pointing(name, parts, low, high, 150)

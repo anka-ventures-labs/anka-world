@@ -47,17 +47,21 @@ func triangles(c: Dictionary) -> TriangleMesh:
 	return c.mesh
 
 
-func place_of(node: Node3D):
+func hides(node: Node3D) -> bool:
+	if not node.is_visible_in_tree(): return true
+	return unseen.any(func(other): return is_instance_valid(other) and (other == node or other.is_ancestor_of(node)))
+
+
+func place_of(node):
 	# Where a node stands in the root, or null while nobody sees it.
-	if not node.is_visible_in_tree(): return null
-	for other: Node in unseen:
-		if other == node or other.is_ancestor_of(node): return null
+	if not is_instance_valid(node) or hides(node): return null
 	return root.global_transform.affine_inverse() * node.global_transform
 
 
 # The first surface on the way, or nothing: { position, normal towards the eye, distance, owner, node,
 # glass, soft, floor }. Glass and cloth stop a ray, though nobody can hold a tape to them.
 func ray(from: Vector3, along: Vector3, reach := FAR) -> Dictionary:
+	if hides(root): return {}
 	along = along.normalized()
 	var best := {}
 	var distance := reach
