@@ -47,7 +47,7 @@ var _handle := ""
 
 
 ## `own` is the player's car folder. The rest may be left out: `with` for its car.gd, `drive` for its drive.gd, `models` as in fleet.gd (every
-## car that lies beside its own), `plates` a folder by tools/vehicles/plates.py, `kinds` of traffic besides, `cars` how many, `number` the seed. False if nothing drives in this town.
+## car that lies beside its own), `plates` a folder by tools/vehicles/plates.py, `drivers` as in fleet.gd (everybody in assets/people), `kinds` of traffic besides, `cars` how many, `number` the seed. False if nothing drives in this town.
 func setup(on: Town, what: Dictionary) -> bool:
 	town = on
 	var net := town.network()
@@ -73,6 +73,7 @@ func setup(on: Town, what: Dictionary) -> bool:
 	driver.stuck.connect(stuck.emit)
 	driver.arrived.connect(arrived.emit)
 	driver.bumped.connect(func(closing, _normal): bumped.emit(closing))
+	fleet.drivers = what.get("drivers", Fleet.people("res://assets/people"))
 	add_child(fleet)
 	if what.get("cars", 0) > 0: traffic.fill(what.cars, Fleet.kinds(models) + what.get("kinds", []))
 	fleet.setup(traffic, models)

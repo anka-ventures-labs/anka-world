@@ -241,7 +241,7 @@ def write(
 
     error, usual: how far a finish may move, in metres. turn: how much its reflections
     count. tone: how much its baked shading does. rounded: finishes that are curved all over and keep the directions they have.
-    mapped: finishes that keep their pattern places. sun: `shell` and `plan` for
+    mapped: finishes that keep their pattern places. A third column beside u and v goes into COLOR_0.g. sun: `shell` and `plan` for
     skylit.py. kept: use the bakes already beside `tmp`. covered: corners that see no
     more than this are inside another part, and take their shade from their neighbours.
     """
@@ -305,12 +305,14 @@ def write(
             NORMAL=put(n.astype("<f4"), 34962, "VEC3", 5126),
         )
         if t is not None:
-            at["TEXCOORD_0"] = put(t.astype("<f4"), 34962, "VEC2", 5126)
+            at["TEXCOORD_0"] = put(t[:, :2].astype("<f4"), 34962, "VEC2", 5126)
         if seen is not None:
             c = np.repeat((seen * 255).round().astype(np.uint8)[:, None], 4, 1)
             c[:, 3] = 255
             if day is not None:
                 c[:, 1:3] = (np.sqrt(np.clip(day, 0, 1)) * 255).round()
+            elif t is not None and t.shape[1] > 2:
+                c[:, 1] = (np.clip(t[:, 2], 0, 1) * 255).round()
             at["COLOR_0"] = put(c, 34962, "VEC4", 5121)
             acc[-1]["normalized"] = True
         small = len(v) < 65536

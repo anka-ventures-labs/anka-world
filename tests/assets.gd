@@ -5,7 +5,8 @@ const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
-const KINDS := ["cars", "sounds", "skies"]
+const KINDS := ["cars", "people", "sounds", "skies"]
+const Seated := preload("res://addons/anka_world/people/seated.gd")
 
 var failed := false
 
@@ -21,7 +22,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "skies", "sounds"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "people", "skies", "sounds"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -29,6 +30,7 @@ func run() -> void:
 				check(FileAccess.get_file_as_string(at.path_join(file)).length() > 100, "%s has no %s" % [at, file])
 			check(FileAccess.get_file_as_string("res://assets/README.md").contains("%s/%s" % [kind, name]), at + " is not in the list")
 	for name in DirAccess.get_directories_at("res://assets/cars"): car("res://assets/cars/%s/" % name)
+	for name in DirAccess.get_directories_at("res://assets/people"): people("res://assets/people/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/sounds"): sounds("res://assets/sounds/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/skies"): decks("res://assets/skies/%s/" % name)
 	surfaces()
@@ -96,6 +98,34 @@ func adopted(at: String, sheet: Dictionary, dressed: Bodywork) -> void:
 	check(sheet.lights.beam.at[2] < bounds(dressed.node("body", "paint").get_parent()).position.z, at + " shines from behind its own nose")
 	check(sheet.paints == recipe.paints and sheet.paints.size() > 1 and sheet.share == recipe.share, at + " is not what its recipe says")
 	for what in [recipe.source.author, recipe.source.title, recipe.source.page.trim_prefix("https://")]: check(sheet.credit.contains(what), at + " tells no game to credit " + what)
+
+
+# People by tools/people/seat.py. The origin is between their eyes.
+func people(at: String) -> void:
+	var credits := FileAccess.get_file_as_string(at + "CREDITS.md")
+	for name in DirAccess.get_directories_at(at):
+		var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recipes/people/%s/%s/recipe.json" % [at.get_base_dir().get_file(), name]))
+		for what in [recipe.source.author, recipe.source.page, recipe.source.commit, "Permission is hereby granted"]: check(credits.contains(what), at + " does not credit " + what)
+		check(credits.contains(recipe.source.title.right(2)), at + " does not name " + name)
+		var one := Seated.new()
+		root.add_child(one)
+		one.open(at + name)
+		var box := one.get_aabb()
+		check(box.position.x < -0.2 and box.end.x > 0.2 and box.end.y > 0.05 and box.end.y < 0.25 and box.position.z < -0.4, "%s%s sits oddly: %s" % [at, name, box])
+		check(one.mesh.get_surface_count() == 1 and one.mesh.get_faces().size() / 3 < 8000, name + " is too heavy")
+		var colour: PackedColorArray = one.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var points: PackedVector3Array = one.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var turned := 0
+		for i in points.size():
+			if points[i].y > 0.03: check(colour[i].g > 0.95, "%s leaves some of the head behind at %s" % [name, points[i]])
+			if points[i].y < -0.3: check(colour[i].g < 0.05, "%s turns more than the head at %s" % [name, points[i]])
+			turned += int(colour[i].g > 0.95)
+		check(turned > 200, name + " has no head to turn")
+		check((one.material_override.get_shader_parameter("hair") == null) == (not recipe.files.has("hair")), name + " wears the wrong hair")
+		var chair := Seated.chair(at + name)
+		check(chair != null, name + " has no seat")
+		if chair: chair.free()
+		one.free()
 
 
 func sounds(at: String) -> void:

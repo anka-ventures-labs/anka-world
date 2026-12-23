@@ -304,3 +304,17 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
 - After review: a car that a saved game put elsewhere reckoned its speed from the jump, −2,216 m/s in one case, and bowed and lit its brake lamps. `car.put(speed)` sets it down
   at rest on its springs, and `fleet.settle()` does so for all: a game that puts its traffic back from a save calls it. Two cars could wear one number if their ids were words. A credit names the address of the licence too, and stands above the starter's hints. The credits travel
   inside the app: **add `*CREDITS.md` to the `include_filter` of a place that exists already.** `package_mac.py` says so. `adopt.py` checks a file before it reads it, and says what is wrong with it.
+
+## People at the wheel · 24 December 2026
+
+The cars of the traffic had dark glass and nobody in them. Now ten different people drive them, and one sees them through the windscreen and the front windows.
+
+- `assets/people/rocketbox`: five women and five men of Microsoft Rocketbox in a driving pose, 0.35 MB and about 5,000 triangles each, in one draw. **MIT: the notice in its `CREDITS.md` must
+  come with the game.**
+- `tools/people/seat.py` puts any person of that skeleton at a wheel, at handlebars or on a chair, from a recipe with points in metres. Hands close round what they hold.
+- `people/seated.gd` draws them. The head follows the bend, and glances at the mirror every seven seconds.
+- `streets/fleet.gd`: `drivers`, `kerb` and `people(folder)`. `streets/ride.gd` uses everybody in `assets/people` by itself. `vehicles/car.gd`: `{"driver": folder}`, on the right where people drive on
+  the left.
+- `sheet.json`: `driver` says where the eyes are, and `ahead` of a glass how clear it is in front of a pillar, so that the back of a car stays as dark as before.
+- Tail lamps no longer glow into the cabin of a car without one.
+- Existing places see no change until they add the people. Without them the glass is as dark as before.

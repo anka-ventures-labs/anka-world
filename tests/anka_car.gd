@@ -52,6 +52,7 @@ func run(work: String) -> void:
 	await less(folder)
 	await fleet(folder)
 	await own_rules(folder)
+	people()
 	older()
 	wipers()
 	rain()
@@ -415,6 +416,73 @@ func motion(folder: String) -> void:
 		most = maxf(most, box.end.z)
 	check(absf(least + most) < 0.02 and most - least > 4.9, "from %.3f to %.3f m" % [least, most])
 	drawn.free()
+
+
+# Somebody sits at the wheel, on the side that the country drives from, and looks where the car goes.
+func people() -> void:
+	var cast := Fleet.people("res://assets/people")
+	check(cast.size() > 5 and Fleet.people(cast[0]) == [cast[0]] and Fleet.people("res://nobody").is_empty(), "%d people on the shelf" % cast.size())
+	eye.position = Vector3(0, 2, 5)
+	for folder in ["res://assets/cars/volvo_s90", "res://assets/cars/model_y"]:
+		var sheet: Dictionary = Car.sheet_of(folder)
+		var eyes: Array = sheet.driver if sheet.has("driver") else sheet.cabin.eye
+		var glass := "tint" if sheet.finishes.has("tint") else "windscreen"
+		var empty := Car.new()
+		root.add_child(empty)
+		empty.open(folder)
+		check(not empty.driver and empty.body.finishes[glass].get_shader_parameter("passes") < 0.1, folder + " is dark without a driver")
+		check(empty.body.finishes[glass].get_shader_parameter("ahead") == null, folder + " is dark ahead as well")
+		empty.free()
+		for kerb in [1, -1]:
+			var car := Car.new()
+			root.add_child(car)
+			car.open(folder, {"driver": cast[0], "kerb": kerb})
+			var at := car.driver.position
+			check(at.is_equal_approx(Vector3(-absf(eyes[0]) * kerb, eyes[1], eyes[2])), folder + " seats them at %s" % at)
+			var size := AABB(Vector3(-sheet.size[1] / 2, 0, -10), Vector3(sheet.size[1], sheet.size[2], 20))
+			check(size.encloses(car.driver.transform * car.driver.get_aabb()), folder + " has room for them")
+			var chairs := car._model.get_children().filter(func(n): return n is MeshInstance3D and n.material_override == car.driver.material_override and n != car.driver)
+			check(chairs.size() == 2 and is_equal_approx(chairs[0].position.x, -chairs[1].position.x), folder + " has two seats in front")
+			var pass_: Variant = car.body.finishes[glass].get_shader_parameter("ahead")
+			check(car.body.finishes[glass].get_shader_parameter("passes") > 0.1 or pass_ is Vector2 and pass_.y > 0.5 and pass_.x > eyes[2], folder + " lets one see them")
+			# Straight on they look ahead between two glances, and into a bend.
+			var most := 0.0
+			var calm := 0
+			for i in 200:
+				car.show_at(0.05, eye, {})
+				most = maxf(most, absf(car.driver._turned))
+				calm += int(car.driver._turned == 0.0)
+				check(car.driver._turned * at.x <= 0.0, "a glance goes to the mirror on their own door")
+			check(most > 0.4 and most < 0.6 and calm > 150, "they glance, %.2f, %d of 200 still" % [most, calm])
+			for turn in [0.3, -0.3]:
+				car.wheel_angle = turn
+				car._time = 3.0
+				car.show_at(0.05, eye, {})
+				check(signf(car.driver._turned) == signf(turn), "and into the bend")
+			# The same car opened again without them is empty.
+			car.open(folder)
+			check(not car.driver, folder + " lets them out")
+			car.free()
+	# The same car has the same driver every time, and not all have the same.
+	var rows := range(12).map(func(i): return {"id": i, "model": 0, "at": Transform3D(Basis(), Vector3(i * 3, 0, 0)), "v": 0.0})
+	var seen := []
+	for i in 2:
+		var drawn := Fleet.new()
+		root.add_child(drawn)
+		drawn.drivers = cast
+		drawn.dress([{"folder": "res://assets/cars/volvo_s90"}], rows)
+		seen.append(range(12).map(func(id): return drawn.cars[id].driver.mesh.get_rid()))
+		drawn.free()
+	check(seen[0] == seen[1], "the same people")
+	var different := {}
+	for id in seen[0]: different[id] = true
+	var chosen := Fleet.new()
+	root.add_child(chosen)
+	chosen.drivers = cast
+	chosen.dress([{"folder": "res://assets/cars/volvo_s90", "driver": cast[1]}, {"folder": "res://assets/cars/volvo_s90", "driver": ""}], [rows[0], {"id": 1, "model": 1}])
+	check(chosen.cars[0].driver.mesh == Car.Seated._seen[cast[1]][0] and not chosen.cars[1].driver, "a place chooses who drives which car, or nobody")
+	chosen.free()
+	check(different.size() > 3, "%d different ones in twelve cars" % different.size())
 
 
 # A game that moves its cars by rules of its own.

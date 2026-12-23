@@ -126,6 +126,7 @@ Start each visible thing from a photograph, a scan, a survey or a published dime
 
 ```sh
 python3 engine.py add ENGINE assets/cars/volvo_s90      # and it is in the traffic
+python3 engine.py add ENGINE assets/people/rocketbox    # and people drive the cars
 ```
 
 Every car folder beside the player's own joins the traffic, as often and in the colours that its sheet says. [assets](assets/README.md) lists what there is. For a car that is

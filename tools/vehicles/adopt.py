@@ -18,6 +18,8 @@ car is another recipe and no code:
   turns      pattern of what turns with a tyre, and `still` of what sits inside it and does not, such as a caliper
   plates     where a number plate hangs if the model has none: {"at": [x, y], "front": true}. It is laid flat against the body
   paints     colours that the real one came in, and `share`, how often it is met beside an ordinary car (1.0)
+  driver     where the driver's eyes are, by the wheel and the seat. `"ahead": [z, passes]` in `tint` makes the panes ahead of z clear, so that they
+             are seen, while the rear ones stay dark
   finishes   as in any sheet, and `lights` what lights.gd should know, such as own_turns
 
 A pattern is a regular expression, looked for in "node|material". What nobody can see from outside, cabin included, is thrown away.
@@ -483,11 +485,12 @@ def sheet_of(recipe, groups, plates, found, box):
                 p = np.vstack(p)
                 z = p[:, 2].min() - 0.004 if front else p[:, 2].max() + 0.004
                 hung.append(dict(center=[0, round(float(np.ptp(p[:, 1]) / 2 + p[:, 1].min()), 3), round(float(z), 3)], size=list(USUAL), tilt=0.0, front=front))
+    where = {"driver": recipe["driver"]} if "driver" in recipe else {}
     reach = np.vstack([v[np.unique(f)] for L in groups.values() for v, _, f in L])[:, 2]
     return dict(
         version=1, id=recipe["id"], units="metres, X right, Y up, -Z forward, origin on the ground between the axles",
         size=[round(float(x), 3) for x in box], ends=[round(float(-reach.min()), 3), round(float(reach.max()), 3)], parts=parts, finishes=recipe["finishes"], plates=hung, lights=lights,
-        paints=recipe.get("paints", [recipe["finishes"]["paint"]["pigment"]]), share=recipe.get("share", 1.0), credit=credit(recipe["source"]),
+        paints=recipe.get("paints", [recipe["finishes"]["paint"]["pigment"]]), share=recipe.get("share", 1.0), credit=credit(recipe["source"]), **where,
     )  # fmt: skip
 
 
