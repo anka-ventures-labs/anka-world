@@ -222,6 +222,17 @@ def mend(v, n, f, i, sharp=0.95):
     return t, near
 
 
+def inside(v, n, a, t, near, reach):
+    """The shade of each triangle's corners, read `reach` inside it. Thinning counts by area, so it gives up the narrow row of corners
+    beside a dark seam, and the wide triangle that is left would carry the dark far into the open. Returns (corners by 3) shades."""
+    way = v[t].mean(1)[:, None] - v[t]
+    far = np.linalg.norm(way, axis=2, keepdims=True)
+    at = v[t] + way / np.maximum(far, 1e-9) * np.minimum(reach, far * 0.5)
+    d, k = cKDTree(np.c_[v, n * 0.02]).query(np.concatenate([at, near * 0.02], 2).reshape(-1, 6), k=min(4, len(v)))
+    w = 1 / np.maximum(d, 1e-4)
+    return ((a[k] * w).sum(1) / w.sum(1)).reshape(-1, 3)
+
+
 def write(
     groups,
     out,
@@ -235,15 +246,17 @@ def write(
     sun=None,
     kept=False,
     covered=0.0,
+    seams={},
     tmp="/tmp/pack",
 ):
     """One GLB. Returns the triangle count of each node.
 
     error, usual: how far a finish may move, in metres. turn: how much its reflections
     count. tone: how much its baked shading does. rounded: finishes that are curved all over and keep the directions they have.
-    mapped: finishes that keep their pattern places. sun: `shell` and `plan` for
+    mapped: finishes that keep their pattern places. A third column beside u and v goes into COLOR_0.g. sun: `shell` and `plan` for
     skylit.py. kept: use the bakes already beside `tmp`. covered: corners that see no
     more than this are inside another part, and take their shade from their neighbours.
+    seams: finishes whose gaps stay narrow however wide the triangles beside them, and how far in their shade is read, as 0.006.
     """
     raw = {k: join(L) for k, L in sorted(groups.items())}
     shades = openness(raw, tmp, shade, kept, covered)
@@ -265,7 +278,10 @@ def write(
             tone.get(m, 0.0005),
         )
         t_, near = (i.reshape(-1, 3), n[i.reshape(-1, 3)]) if m in rounded else mend(v, n, f, i)
+        own = inside(v, n, seen, t_, near, seams[m]).ravel() if m in seams and seen is not None else None
         q = np.c_[t_.ravel(), np.round(near.reshape(-1, 3) / 0.002)]
+        if own is not None:
+            q = np.c_[q, np.round(own / 0.02)]
         _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True)
         used = t_.ravel()[first]
         rows.append(
@@ -276,7 +292,7 @@ def write(
                 near.reshape(-1, 3)[first],
                 inv.reshape(-1, 3),
                 t[used] if m in mapped else None,
-                None if seen is None else seen[used],
+                None if seen is None else seen[used] if own is None else own[first].astype(np.float32),
                 lit[g, m][used] if (g, m) in lit else None,
             )
         )
@@ -305,12 +321,14 @@ def write(
             NORMAL=put(n.astype("<f4"), 34962, "VEC3", 5126),
         )
         if t is not None:
-            at["TEXCOORD_0"] = put(t.astype("<f4"), 34962, "VEC2", 5126)
+            at["TEXCOORD_0"] = put(t[:, :2].astype("<f4"), 34962, "VEC2", 5126)
         if seen is not None:
             c = np.repeat((seen * 255).round().astype(np.uint8)[:, None], 4, 1)
             c[:, 3] = 255
             if day is not None:
                 c[:, 1:3] = (np.sqrt(np.clip(day, 0, 1)) * 255).round()
+            elif t is not None and t.shape[1] > 2:
+                c[:, 1] = (np.clip(t[:, 2], 0, 1) * 255).round()
             at["COLOR_0"] = put(c, 34962, "VEC4", 5121)
             acc[-1]["normalized"] = True
         small = len(v) < 65536

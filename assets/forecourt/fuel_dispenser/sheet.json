@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "id": "fuel_dispenser",
+ "units": "metres, X right, Y up, front to -Z, origin on top of its island in the middle",
+ "size": [1.365, 2.477, 0.938],
+ "finishes": {
+  "face": {"kind": "print", "picture": "face.webp.bin", "rough": 0.42},
+  "panel": {"kind": "print", "picture": "panel.webp.bin", "rough": 0.3},
+  "crown": {"kind": "print", "picture": "crown.webp.bin", "rough": 0.3},
+  "steel": {"kind": "trim", "pigment": "#c3c1bb", "rough": 0.36, "metal": 1.0},
+  "black": {"kind": "trim", "pigment": "#131416", "rough": 0.42, "stipple": 0.3},
+  "rubber": {"kind": "trim", "pigment": "#101011", "rough": 0.6},
+  "chrome": {"kind": "trim", "pigment": "#d2d1cd", "rough": 0.24, "metal": 1.0}
+ },
+ "lights": {"face": [0.55, 0.9], "crown": [0.0, 0.0], "panel": [0.0, 0.0]},
+ "points": {"nozzle-front": [-0.42, 0.80, -0.47], "nozzle-back": [0.42, 0.80, 0.47], "screen-front": [0.0, 1.27, -0.41]},
+ "solid": [[-0.57, 0.0, -0.44], [0.57, 2.48, 0.44]]
+}

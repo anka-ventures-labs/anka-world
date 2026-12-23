@@ -335,3 +335,34 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
 - After review: a car that a saved game put elsewhere reckoned its speed from the jump, −2,216 m/s in one case, and bowed and lit its brake lamps. `car.put(speed)` sets it down
   at rest on its springs, and `fleet.settle()` does so for all: a game that puts its traffic back from a save calls it. Two cars could wear one number if their ids were words. A credit names the address of the licence too, and stands above the starter's hints. The credits travel
   inside the app: **add `*CREDITS.md` to the `include_filter` of a place that exists already.** `package_mac.py` says so. `adopt.py` checks a file before it reads it, and says what is wrong with it.
+
+## People at the wheel · 24 December 2026
+
+The cars of the traffic had dark glass and nobody in them. Now ten different people drive them, and one sees them through the windscreen and the front windows.
+
+- `assets/people/rocketbox`: five women and five men of Microsoft Rocketbox in a driving pose, 0.35 MB and about 5,000 triangles each, in one draw. **MIT: the notice in its `CREDITS.md` must
+  come with the game.**
+- `tools/people/seat.py` puts any person of that skeleton at a wheel, at handlebars or on a chair, from a recipe with points in metres. Hands close round what they hold.
+- `people/seated.gd` draws them. The head follows the bend, and glances at the mirror every seven seconds.
+- `streets/fleet.gd`: `drivers`, `kerb` and `people(folder)`. `streets/ride.gd` uses everybody in `assets/people` by itself. `vehicles/car.gd`: `{"driver": folder}`, on the right where people drive on
+  the left.
+- `sheet.json`: `driver` says where the eyes are, and `ahead` of a glass how clear it is in front of a pillar, so that the back of a car stays as dark as before.
+- Tail lamps no longer glow into the cabin of a car without one.
+- Existing places see no change until they add the people. Without them the glass is as dark as before. A car whose `sheet.json` does not say where the
+  eyes are stays dark and empty as well.
+- `tools/play/package_mac.py` puts `NOTICES.txt` beside the app: the place's list of sources, the credits and licences of everything in it, and Godot's own. Nobody could open what is packed inside.
+- An independent review found that last one, a crash on car sheets from before today, and a person whose limbs are quite straight at rest coming out broken. Each has a test now.
+
+## Things on the forecourt · 24 December 2026
+
+A charging post and a petrol pump measured from photographs, and the tools that did it, for whatever stands in a street.
+
+- `assets/forecourt/charging_post` and `assets/forecourt/fuel_dispenser`: no downloaded mesh, no photograph and no credit to show. The pump's prices, number, colours and name are
+  pictures that `recipes/forecourt/fuel_dispenser/picture.py` draws for a place.
+- `props/cable.gd`: a cable or hose between two ends that falls, lies on the ground and comes to rest. `around()` finds its way past a car.
+- The Model Y's sheet has its charging port: the front piece of the left tail lamp, where the owner's manual has it.
+- `props/fixture.gd` stands them: `without`, `pigments`, `pictures`, `part()`, `point()` and `light()`. Copies share their meshes.
+- `vehicles/bodywork.gd` has a finish `print`: a picture that is lit where its alpha is low. Cars see no change.
+- `tools/solids/measured.py` solves cameras and measures together and flattens a face into a drawing. `field.py` makes closed bodies from rules, with finer steps where asked, and `tube.py`
+  has `cable()`.
+- `tools/vehicles/pack.py`: `seams`. Thinning weighs shading by area and gave up the narrow dark row along a gap, so its dark ran across the next wide triangle. Off by default: cars come out as before.

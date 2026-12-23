@@ -59,7 +59,11 @@
   },
   "tint": {
    "kind": "glass",
-   "passes": 0.3
+   "passes": 0.3,
+   "ahead": [
+    0.16,
+    0.7
+   ]
   },
   "lens": {
    "kind": "glass",
@@ -236,5 +240,10 @@
   "#111214"
  ],
  "share": 0.3,
- "credit": "\"Land Rover Defender 110\" by meeww, sketchfab.com/3d-models/land-rover-defender-110-5773ec04488b46148816b5f7a9f3f44f, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed"
+ "credit": "\"Land Rover Defender 110\" by meeww, sketchfab.com/3d-models/land-rover-defender-110-5773ec04488b46148816b5f7a9f3f44f, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed",
+ "driver": [
+  -0.42,
+  1.6,
+  -0.05
+ ]
 }

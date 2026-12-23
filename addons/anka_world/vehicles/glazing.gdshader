@@ -5,6 +5,8 @@ render_mode cull_disabled, depth_draw_never, blend_premul_alpha, shadows_disable
 #include "wet.gdshaderinc"
 // Visible light passed, as printed on the pane.
 uniform float passes : hint_range(0, 1) = .7;
+// Ahead of ahead.x the panes pass ahead.y instead, where one finish covers clear front windows and dark rear ones.
+uniform vec2 ahead = vec2(-1000., 1.);
 uniform vec3 tint : source_color = vec3(.80, .90, .86);
 uniform float wet : hint_range(0, 1);
 // A side window sinks by `open` along its own curve: about this axis, which
@@ -29,6 +31,7 @@ void vertex() {
 
 void fragment() {
 	if (at.y < belt.x + belt.y * at.z || (lined && !FRONT_FACING)) discard;
+	float passed = max(at.z < ahead.x ? ahead.y : passes, .001);
 	vec3 water = beads(at, wet);
 	vec3 n = normalize(NORMAL);
 	bool within = !FRONT_FACING;
@@ -37,12 +40,12 @@ void fragment() {
 	// Both faces reflect, and the light crosses more glass at a slant.
 	float slant = clamp(dot(n, VIEW), .05, 1.);
 	float mirror = .04 + .96 * pow(1. - slant, 5.);
-	float through = pow(max(passes, .001), .5 + .5 / sqrt(1. - (1. - slant * slant) / 2.31)) * (1. - mirror);
+	float through = pow(passed, .5 + .5 / sqrt(1. - (1. - slant * slant) / 2.31)) * (1. - mirror);
 	if (within) {
 		// From the seats the glass mirrors only the dim cabin, and the eye
 		// has opened to the light that it passes.
 		mirror *= .12;
-		through = pow(max(passes, .001), .35) * (1. - mirror);
+		through = pow(passed, .35) * (1. - mirror);
 	}
 	ALBEDO = tint * .004;
 	METALLIC = 0.;

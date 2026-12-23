@@ -21,6 +21,10 @@ const ORDINARY := ["#dfe1e2", "#1b1c1e", "#6d7174", "#20304a", "#7a1418"]
 ## Metres within which cars are drawn, and within which they throw shadows.
 var reach := 260.0
 var shade := 90.0
+## Folders of people, one of whom sits at the wheel of each car: see `people()`. Set it before `setup` or `dress`. Empty for dark glass.
+var drivers := []
+## -1 where people drive on the left and sit on the right. `setup` asks the traffic.
+var kerb := 1
 var cars := {}
 var _traffic: Traffic
 var _models: Array
@@ -29,6 +33,15 @@ var _bend := {}
 var _model_of := {}
 var _plate_of := {}
 var _clock := 0.0
+
+
+## Everybody who lies in this folder, or in the collections in it, ready to drive.
+static func people(shelf: String) -> Array:
+	if FileAccess.file_exists(shelf.path_join("person.glb.bin")): return [shelf]
+	var out := []
+	if DirAccess.dir_exists_absolute(shelf):
+		for name in DirAccess.get_directories_at(shelf): out += people(shelf.path_join(name))
+	return out
 
 
 ## What traffic.fill wants: one kind for each model, as long and wide as its sheet says. `share`, `pace` and so on may be added.
@@ -87,6 +100,7 @@ static func plates(folder: String) -> Dictionary:
 
 
 func setup(traffic: Traffic, models: Array) -> void:
+	kerb = -1 if traffic.net.side == "left" else 1
 	dress(models)
 	_traffic = traffic
 	_clock = traffic.clock
@@ -126,10 +140,12 @@ func _car(id, model: int) -> Car:
 		if _model_of[id] == model: return cars[id]
 		_drop(id)
 	var row: Dictionary = _models[model]
-	var with := {"throws": false, "plate": row.get("plate"), "plate_size": row.get("plate_size")}
+	var with := {"throws": false, "kerb": kerb, "plate": row.get("plate"), "plate_size": row.get("plate_size")}
 	if row.get("plates"):
 		with.plate = _plate(id, row.plates)
 		_plate_of[id] = with.plate
+	if row.has("driver"): with.driver = row.driver
+	elif drivers: with.driver = drivers[hash([id, "who"]) % drivers.size()]
 	# The same number has the same colour every time.
 	if row.get("paints"): with.pigment = row.paints[hash(id) % row.paints.size()]
 	var car := Car.new()

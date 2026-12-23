@@ -8,6 +8,7 @@ const Paint := preload("paint.gdshader")
 const Glazing := preload("glazing.gdshader")
 const Trim := preload("trim.gdshader")
 const Lamp := preload("lamp.gdshader")
+const Print := preload("print.gdshader")
 const Upholstery := preload("upholstery.gdshader")
 
 ## part -> its nodes
@@ -38,7 +39,7 @@ func setup(root: Node3D, plan: Dictionary) -> void:
 		assert(sheet.finishes.has(finish), "No finish called " + finish)
 		if not parts.has(part): parts[part] = []
 		parts[part].append(node)
-		if not finishes.has(finish): finishes[finish] = _finish(sheet.finishes[finish])
+		if not finishes.has(finish): finishes[finish] = _finish(finish, sheet.finishes[finish])
 		node.material_override = finishes[finish]
 		var kind: String = sheet.finishes[finish].kind
 		if kind == "glass":
@@ -51,19 +52,35 @@ func node(part: String, finish: String) -> MeshInstance3D:
 	return null
 
 
-func _finish(row: Dictionary) -> Material:
+func _finish(finish: String, row: Dictionary) -> Material:
 	var mat := ShaderMaterial.new()
-	mat.shader = {"paint": Paint, "trim": Trim, "glass": Glazing, "lamp": Lamp, "inside": Upholstery}[row.kind]
+	mat.shader = {"paint": Paint, "trim": Trim, "glass": Glazing, "lamp": Lamp, "print": Print, "inside": Upholstery}[row.kind]
 	for key in row:
 		if key in ["kind", "lamp"]: continue
 		var value = row[key]
+		if key == "picture": continue
 		if key == "scan":
 			mat.set_shader_parameter(key, scan(value))
 			continue
 		if value is String: value = Color(value)
 		elif value is Array: value = Vector2(value[0], value[1])
 		mat.set_shader_parameter(key, value)
+	if row.kind == "print": mat.set_shader_parameter("picture", picture(finish, row.picture))
 	return mat
+
+
+## Pictures of a place's own by finish, in place of those that lie in `picture_folder`.
+var pictures := {}
+var picture_folder := ""
+
+
+func picture(finish: String, file: String) -> Texture2D:
+	if pictures.has(finish): return pictures[finish]
+	var image := Image.new()
+	var error := image.load_webp_from_buffer(FileAccess.get_file_as_bytes(picture_folder.path_join(file)))
+	assert(error == OK, "No picture called " + file)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
 
 
 ## Where scanned reliefs are kept, one <name>.scan.bin each, by

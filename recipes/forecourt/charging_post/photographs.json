@@ -1,0 +1,53 @@
+{
+ "height": {
+  "value": "5 ft 6 1/4 in (1.683 m)",
+  "source": "published drawings of the post, as reported by InsideEVs"
+ },
+ "photographs": [
+  {
+   "name": "athens_front",
+   "title": "Tesla Supercharger stall in Athens 01.png",
+   "page": "https://commons.wikimedia.org/wiki/File:Tesla_Supercharger_stall_in_Athens_01.png",
+   "by": "Panagiotis Katoikos",
+   "licence": "CC BY-SA 4.0",
+   "sha1": "4d99169477c5db0f4ca9a415a1c274e8511af796",
+   "taken": "2026-12-24"
+  },
+  {
+   "name": "supercharger",
+   "title": "Tesla Supercharger.png",
+   "page": "https://commons.wikimedia.org/wiki/File:Tesla_Supercharger.png",
+   "by": "Panagiotis Katoikos",
+   "licence": "CC BY-SA 4.0",
+   "sha1": "5f8a2a6cefb1bab964625e8b3606d15601593198",
+   "taken": "2026-12-24"
+  },
+  {
+   "name": "athens_side",
+   "title": "Tesla Supercharger in Athens.png",
+   "page": "https://commons.wikimedia.org/wiki/File:Tesla_Supercharger_in_Athens.png",
+   "by": "Panagiotis Katoikos",
+   "licence": "CC BY-SA 4.0",
+   "sha1": "edacc461338cb312f8cec5c20834d2afea493053",
+   "taken": "2026-12-24"
+  },
+  {
+   "name": "san_mateo",
+   "title": "Tesla Supercharger station, West Hillsdale Blvd, San Mateo.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Tesla_Supercharger_station,_West_Hillsdale_Blvd,_San_Mateo.jpg",
+   "by": "Mliu92",
+   "licence": "CC BY-SA 3.0",
+   "sha1": "995dbbe028388570123175b4fa85ffbfbd296e70",
+   "taken": "2026-12-24"
+  },
+  {
+   "name": "san_mateo_4",
+   "title": "Tesla Supercharger station, West Hillsdale Blvd, San Mateo 4.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Tesla_Supercharger_station,_West_Hillsdale_Blvd,_San_Mateo_4.jpg",
+   "by": "Mliu92",
+   "licence": "CC BY-SA 3.0",
+   "sha1": "e72465b5902da41ae63cc7038ad03e931e77ef1e",
+   "taken": "2026-12-24"
+  }
+ ]
+}

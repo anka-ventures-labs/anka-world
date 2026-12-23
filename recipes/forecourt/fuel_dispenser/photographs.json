@@ -1,0 +1,43 @@
+{
+ "scale": {
+  "value": "96 in (2.44 m) high",
+  "source": "https://energitechservices.com/product/encore-na0-500s-3-0-blender-dispenser/",
+  "note": "a dealer's listing of a sister model, 48 x 48 x 96 in without saying which is which; no drawing of the maker's was found"
+ },
+ "depths": {
+  "title": "Gas pump",
+  "by": "alvaro932",
+  "page": "https://sketchfab.com/3d-models/gas-pump-cd89c52aeaf1406cb0944100d4ed6776",
+  "licence": "CC BY 4.0",
+  "use": "cross-sections of column, door, bezel and crown were read off it; none of its mesh or texture is used"
+ },
+ "photographs": [
+  {
+   "name": "loves",
+   "title": "Love's Gas Pump.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Love's_Gas_Pump.jpg",
+   "by": "TaurusEmerald",
+   "licence": "CC BY-SA 4.0",
+   "sha1": "9fad9082fca1cf1b06f7139206a2e4a06fd081ad",
+   "taken": "2026-12-24"
+  },
+  {
+   "name": "sunoco",
+   "title": "Sunoco Gas Pump.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sunoco_Gas_Pump.jpg",
+   "by": "TaurusEmerald",
+   "licence": "CC BY-SA 4.0",
+   "sha1": "47f8a69eb0c3c6407f62c0879ff0c077df42fb06",
+   "taken": "2026-12-24"
+  },
+  {
+   "name": "nozzle",
+   "title": "Gas Pump in Truck.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Gas_Pump_in_Truck.jpg",
+   "by": "Tony Webster",
+   "licence": "CC BY 2.0",
+   "sha1": "c68b6008c5e8b009288077f23f6587ae5ad05130",
+   "taken": "2026-12-24"
+  }
+ ]
+}
