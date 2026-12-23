@@ -1,0 +1,1 @@
+K=$1; P="m/bin/python -W ignore"; for s in ${2:-hands wrap relabel cloth skin face limbs eyes hair cards export}; do echo "== $s"; $P lab/$s.py $K 2>&1 | grep -v -e UNS -e '^[WI]0000' -e INFO -e 'twist' -e '^worst' -e '^\[' -e '^ (' || true; done

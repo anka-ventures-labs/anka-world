@@ -1,0 +1,1 @@
+{"beside": {"dir": "WORK/rb/out", "glb": "WORK/stage/pf/f03.glb", "name": "pf", "at": [0.36, 0, 0]}, "shots": {"b1": {"size": [1100, 1100], "fov": 32, "from": [0.0, 1.35, 3.4], "at": [0, 0.86, 0], "clip": "idle", "time": 2}, "b2": {"size": [1500, 1100], "fov": 22, "from": [0, 1.5, 1.9], "at": [0, 1.44, 0], "clip": "idle", "time": 2}}}
