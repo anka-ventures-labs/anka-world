@@ -218,10 +218,22 @@ func run():
 		var high_sun = rig.sky_material.get_shader_parameter("anka_high_sun")
 		check(brightness(high_sun) > brightness(low_sun) and brightness(high_sun) > 0.0, label + " high cloud stays lit after sunset")
 		# Metering on the glow closes the exposure, never opens it.
-		var plain: float = rig.gain
-		rig.profile.glow_meter = 1.0
-		rig.update_light()
-		check(rig.gain <= plain + 1e-6, label + " glow meter")
+		# At -2 degrees the range already caps some regions, so look at 1 too.
+		var closed := false
+		for degrees in [1.0, -2.0]:
+			var dusk_sun := Vector3(cos(deg_to_rad(degrees)), sin(deg_to_rad(degrees)), 0.0)
+			var gains := []
+			for amount in [0.0, 1.0]:
+				# A rig solves again only when its sun or weather moves.
+				rig.profile.glow_meter = amount
+				rig.sun_direction = Vector3.UP
+				rig.update_light()
+				rig.sun_direction = dusk_sun
+				rig.update_light()
+				gains.append(rig.gain)
+			check(gains[1] <= gains[0] + 1e-6, label + " glow meter opens the exposure")
+			closed = closed or gains[1] < gains[0] * 0.95
+		check(closed, label + " glow meter does nothing")
 		rig.queue_free()
 	check(noon_energy.coast > noon_energy.north, "Regions share one result")
 	await process_frame

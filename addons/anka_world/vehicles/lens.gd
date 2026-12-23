@@ -14,7 +14,9 @@ static func cut(root: Node3D, box: AABB, wanted: Callable, lift := 0.002) -> Arr
 		while node != root:
 			to = node.transform * to
 			node = node.get_parent()
+		if part.mesh == null: continue
 		for s in part.mesh.get_surface_count():
+			if part.mesh is ArrayMesh and part.mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES: continue
 			if not wanted.call(part.get_active_material(s)): continue
 			var arrays: Array = part.mesh.surface_get_arrays(s)
 			var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

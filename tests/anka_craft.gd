@@ -122,6 +122,8 @@ func boom() -> void:
 		arm.place(room, Vector3(0, 1.5, 0), Vector3.BACK, 2.6, Vector3.RIGHT, 0.4, 0.0)
 		check(arm.length == held, "Asking twice in one frame does not cut")
 		check(worst < 0.22, "The view moved %f m in one frame" % worst)
+	var still := Boom.new()
+	check(still.place(corridor, Vector3(0, 1.5, 0), Vector3.BACK, 0.0, Vector3.RIGHT, 0.0, 1.0 / 60.0).is_finite(), "An arm of no length")
 	near(Boom.reach(func(p): return p.z < 1.3, Vector3.ZERO, Vector3.BACK, 3.0), 1.3, 0.01, "Reach finds the wall")
 	near(Boom.reach(func(_p): return true, Vector3.ZERO, Vector3.BACK, 3.0), 3.0, 1e-5, "Open air")
 
@@ -136,6 +138,16 @@ func lenses() -> void:
 		panel.material_override = red
 		panel.transform = Transform3D(Basis(Vector3.UP, turned), Vector3(2, 0, 0))
 		car.add_child(panel)
+		# A holder with no mesh yet, and a wire drawn in the lens's material.
+		car.add_child(MeshInstance3D.new())
+		var wire := MeshInstance3D.new()
+		wire.mesh = ArrayMesh.new()
+		var ends := []
+		ends.resize(Mesh.ARRAY_MAX)
+		ends[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(2, 0, 0), Vector3(2.1, 0, 0)])
+		wire.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, ends)
+		wire.material_override = red
+		car.add_child(wire)
 		var lens := Lens.cut(car, AABB(Vector3(1, -1, -1), Vector3(2, 2, 2)), func(m): return m == red, 0.01)
 		check(lens.get_surface_count() == 1, "Lens found")
 		var points: PackedVector3Array = lens.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

@@ -125,6 +125,7 @@ func _along(clear: Callable, focus: Vector3, ray: Vector3, side: Vector3, degree
 	var turn := deg_to_rad(degrees)
 	var line := ray.rotated(Vector3.UP, turn) * most + side.rotated(Vector3.UP, turn) * out
 	var full := line.length()
+	if full < 0.001: return most
 	return most * reach(clear, focus, line / full, full) / full
 
 
