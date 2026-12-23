@@ -1,0 +1,30 @@
+{
+	"title": "Self-loading carbine, 5.56 x 45 mm, single and automatic",
+	"load": { "mass": 0.00402, "speed": 880.0, "bc": 0.149, "drag": "G7", "powder": 0.0017, "gas": 1.75 },
+	"feed": { "rounds": 30, "bolt_time": 0.075, "reload_time": 2.2, "throw": 0.4, "self_loading": true, "modes": [1, 0] },
+	"body": { "mass": 3.52, "length": 0.838, "barrel": 0.368, "sight": 0.065, "group": 3.0, "zero": 100.0 },
+	"hold": { "shoulder": 30.0, "aim": 14.0, "lever": 0.03 },
+	"sound": "shot_556",
+	"case": [[0, 0.0048], [0.0011, 0.0048], [0.0012, 0.0042], [0.003, 0.0042], [0.0035, 0.00478], [0.0365, 0.0045], [0.0396, 0.00321], [0.0447, 0.00321]],
+	"moves": { "lift": 0.0, "draw": 0.095, "drop": 0.2, "pull": 10.0 },
+	"sources": {
+		"load.mass": "M855, 62 gr, https://online.flippingbook.com/view/895403448/",
+		"load.speed": "M855 from the 14.5 in barrel, 2,887 ft/s, https://en.wikipedia.org/wiki/M4_carbine as quoted by a search, page not opened. Others say 2,900 to 2,920",
+		"load.bc": "STAND-IN. G7 0.149 is Bryan Litz's figure for the M855A1, second hand from https://www.ar15.com/forums/AR-15/M855A1-Accuracy/16-773487/. None was found for the M855",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare rifle. Use 0 with a suppressor",
+		"feed.rounds": "Standard box magazine",
+		"feed.bolt_time": "800 rounds a minute, inside the published 700 to 950, same page as load.speed",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"feed.modes": "One round, or for as long as it is held. A burst gun lists 3",
+		"body.mass": "7.75 lb with a loaded magazine and sling, same page. Others give 6.9 lb: they differ in what is fitted",
+		"body.length, body.barrel": "33 in with the stock out, 14.5 in, https://fnamerica.com/?p=2687",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/carbine.json, bore to the middle of the glass",
+		"body.zero": "The game's choice",
+		"sound": "A .223 rifle, the same class of cartridge",
+		"body.group": "STAND-IN. The older M193's acceptance limit is about 3 minutes, https://ar15.com/ammo-oracle/history/milammo.html",
+		"case": "Metres from the base, radius. Length 44.7 mm, rim 9.60, base 9.55, shoulder 8.99, neck 6.43, the table for .223 Remington in https://en.wikipedia.org/wiki/5_mm_caliber as quoted by a search. Where the shoulder lies and the groove are ESTIMATE",
+		"moves": "For the model of tools/weapons/recipes/carbine.json. ESTIMATE, set by how far the parts can go",
+		"hold": "ESTIMATE. Set by eye against film before calling it finished"
+	}
+}

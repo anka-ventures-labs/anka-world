@@ -20,8 +20,9 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 | Tool, in a place under `atum/tools/play/` | Does |
 | --- | --- |
 | `engine.py`, at the root of a place | Pins a commit of the engine, takes a newer one, notices edits to the copy |
-| `check.py` | Runs a list of Godot tests in a copy with its own user folder, in thirds if wanted. Catches silent script errors and hangs |
+| `check.py` | Runs a list of Godot tests in a copy with its own user folder, several parts side by side if wanted. Catches silent script errors and hangs |
 | `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
+| `compare_views.py` | Says how far a change moved each fixed view, shows those side by side, and fails if one moved that should not |
 | `package_mac.py` | A signed Mac app with everybody's credits and licences beside it, and a list of files it would lack |
 
 A place started before 24 December 2026 takes the new `engine.py` once by hand after its next upgrade: `cp atum/tools/play/engine.py engine.py`. From then on
@@ -32,7 +33,8 @@ it renews itself. The starter's own files are yours and do not change by themsel
 ```sh
 python3 engine.py add ENGINE assets/cars/model_y                                 # a car, 40 recorded sounds, cloud decks: see assets/README.md
 python3 atum/tools/polyhaven.py find pavement                                    # any scanned surface, thing or sky, with its true size
-python3 atum/tools/polyhaven.py get game/assets/scans pavement_02 asphalt_02
+python3 atum/tools/polyhaven.py get game/assets/scans pavement_02 asphalt_02 boulder_01
+python3 atum/tools/scan_model.py game/assets/scans game/assets/rocks boulder_01      # a scanned model of 60,000 triangles or more, made light
 godot --headless --path game --import
 ```
 
@@ -107,6 +109,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
+| Stones | Scanned boulders at measured places and sizes, wet up to the tide | Rows from a laser survey or a photograph, the ground, the tones of the local stone |
 | Cars | A whole car from its folder: paint, glass, lamps, springs, cabin, mirrors, wipers and wet glass, contact and recovery, and traffic drawn with such cars. See [vehicles](addons/anka_world/vehicles/README.md) | Photographs and published sizes, a sheet of parts and finishes, paints that are common there, a number plate |
 | Rain | Falling drops, ground and walls that get wet and dry, puddles, an overcast sky, roofs that shelter. See [weather](addons/anka_world/weather/README.md) | When and how hard it rains, which surfaces drain, roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
@@ -115,7 +118,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Walking | A body moved by keys or by a tap on the floor, its way round things and through doors, low steps, jumps, shoes on uneven ground, gait and an eye that follows | Floors, blocks, the moving leaves, the start, the keys and where the eye looks |
 | Measuring | What a finger points at, a tape that finds corners and straightens, and a verdict on furniture: room, doors, the open side and the way to it | The model's triangles by thing, floors, things, doors and panels, the pieces on offer, the words and the buttons |
 | Baked room light | Sky, lamps and all bounces in two pictures per page, for browsers and phones, and the shader that reads them | Surfaces with their colours, lamp places, the sky, and which things move |
-| Weapons | Bullets with drag, drop, wind and travel time, zeroed sights, actions and recoil from momentum, moving parts, and a tool that repaints open gun models | A data sheet per weapon with sources, what a hit does, sounds, models and the stance |
+| Weapons | 45 weapons and what they need: bullets, pellets, rockets and grenades with travel time, blasts lessened by cover, smoke that hides, single to automatic fire, every kind of action and reload, recoil, moving parts, flash and cases, and swings of hand weapons that chain, strike and are parried. Tools that dress open models | What a hit does, hands and stance, keys, and the credit of every model shipped. [ROSTER.md](tools/weapons/ROSTER.md) says which are weak |
 | Fixtures | A charging post and a petrol pump, and one script that stands such things in a place, with parts that come and go, pictures of the place's own and lamps that follow the night. See [assets](assets/README.md) | Where they stand, prices and names, who uses them |
 | Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
 | Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, and outdoors heard through glass | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
@@ -152,6 +155,13 @@ too. `tools/vehicles/plates.py` draws the number plates of your country. Traffic
 A quarter of a few thousand houses with a hundred vehicles asks for more than the starter sets. All of it is off until you ask: `town.block`, `town.together` and `town.without` for fewer draws, `fleet.near` for one draw
 for all far cars of a kind, `footing.furnish()` for posts and trunks ([streets](addons/anka_world/streets/README.md)), and `scattering` 2 with the haze of your city from AERONET ([lighting](addons/anka_world/lighting/README.md)).
 Measure draws before and after in the same street views, with each part of the scene hidden in turn. Hanoi is the example.
+
+### Rocks where they really are
+
+Rocks are not decoration to scatter. An aerial photograph says where there are any, and a public laser survey of ten points a square metre shows each one. In Malibu
+727 stones came out of 13 seconds of download, and they showed that 20 of the 23 reefs once spread evenly along the sand lay where there is no stone at all.
+
+[tools/measuring](tools/measuring/README.md) has the steps, [stones](addons/anka_world/stones/README.md) lays them. The same points hold walls, kerbs, posts and steps.
 
 ### Cars from photographs
 

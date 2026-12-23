@@ -1,0 +1,36 @@
+{
+	"name": "CompactRifle",
+	"source": {
+		"credit": "\"LR-300 ML-A Assault Rifle\" (https://sketchfab.com/3d-models/lr-300-ml-a-assault-rifle-ac375d2498bd4a59a23a878312b6ac43) by Icaro Arrigoni (https://sketchfab.com/IcaroArrigoni), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts separated, sights set to one line, brands removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-155/ac375d2498bd4a59a23a878312b6ac43.glb",
+		"sha256": "5f404776126ac3e72eda5191a367f189d4f781b1786bac6de2043bbbf7a6ac47"
+	},
+	"about": "About metres, 28 percent too large. Scaled to 820 mm with the stock out, the 11.5 in kind in http://modernfirearms.net/en/assault-rifles/u-s-a-assault-rifles/z-m-weapons-lr-300-eng/ as quoted by a search, page not opened. MEASURED: the slots of the top rail then repeat every 10.05 mm, the standard says 10.008. The rear aperture stood 6.5 mm below the front post: the aperture is raised by 4 mm and the post lowered by 2.5, and both are now 74.3 mm above the bore. The origin is on the bore above the trigger. The selector lies on single.",
+	"scale": 0.7795,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [-0.0018, 0.0571, 0.0479],
+	"moved": [
+		{"pick": {"from": "defaultMaterial", "low": [-0.002, 0.069, -0.353], "high": [0.002, 0.078, -0.348]}, "by": [0, -0.0025, 0]},
+		{"pick": {"from": "defaultMaterial", "low": [-0.0045, 0.0612, -0.0972], "high": [0.0045, 0.0745, -0.0818]}, "by": [0, 0.004, 0]}
+	],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"loose": [{"from": "defaultMaterial", "low": [-0.0095, -0.0105, -0.101], "high": [0.009, 0.0075, -0.0165]}], "at": [0, 0, -0.06]},
+		"Magazine": {"loose": [{"from": "defaultMaterial", "low": [-0.0105, -0.194, -0.1215], "high": [0.0112, -0.0305, -0.0365]}], "at": [0, -0.05, -0.075]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.0032, -0.078, -0.0085], "high": [0.0033, -0.0478, 0.0082]}], "at": [0, -0.05, 0]},
+		"Selector": {"loose": [
+			{"from": "defaultMaterial", "low": [-0.0155, -0.0573, 0.0318], "high": [-0.0106, -0.0381, 0.0383]},
+			{"from": "defaultMaterial", "low": [-0.0119, -0.0436, 0.0278], "high": [-0.0095, -0.0275, 0.042]}
+		], "at": [-0.012, -0.0366, 0.0349]},
+		"Muzzle": {"at": [0, 0, -0.458]},
+		"Eye": {"at": [0, 0.0743, 0.07]},
+		"Ejection": {"at": [0.02, 0.0, -0.062]},
+		"Grip": {"at": [0, -0.105, 0.058]},
+		"Fore": {"at": [0, -0.027, -0.22]},
+		"Shoulder": {"at": [0, -0.045, 0.362]}
+	},
+	"materials": {
+		"LR_300_1": {"called": "Front", "blank": [[190, 282, 262, 354], [281, 288, 291, 352], [580, 390, 606, 458], [920, 300, 936, 348]]},
+		"LR_300_2": {"called": "Rear", "blank": [[340, 348, 404, 402], [468, 348, 532, 402]]}
+	}
+}

@@ -1,0 +1,26 @@
+{
+	"name": "Rocket launcher",
+	"source": {
+		"credit": "\"RPG-7\" (https://sketchfab.com/3d-models/rpg-7-01c0fa7bb9e0439cac27264b3119a3fd) by Tactical_Gamer (https://sketchfab.com/Tactical_Beard), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned, scaled, rocket and trigger separated, a tail added to the rocket, lettering removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-045/01c0fa7bb9e0439cac27264b3119a3fd.glb",
+		"sha256": "6aedbeaaaacb65b69afa7e2d694e6f1d1591cc6434f2f851e6e06b146793bb79"
+	},
+	"about": "Scaled so that the tube is the published 950 mm long, https://en.wikipedia.org/wiki/RPG-7 as quoted by a search. MEASURED then: the rocket's head is 72 mm across, and rounds from 40 to 105 mm are listed. The origin is on the bore above the trigger. The source has only the front of the rocket: its tail is made here, a plain rod.",
+	"scale": 0.63477,
+	"turn": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]],
+	"origin": [0.0001, 0.0317, -0.2095],
+	"finishes": {"steel": {"from": [96, 98, 92]}},
+	"turned": [{"name": "Tail", "finish": "steel", "centre": [0, 0], "profile": [[-0.12, 0.0145], [0.1, 0.0145], [0.1, 0.018], [0.125, 0.018], [0.125, 0]]}],
+	"rest": "Body",
+	"nodes": {
+		"Round": {"parts": ["Tail"], "loose": [{"from": "defaultMaterial", "low": [-0.037, -0.037, -0.426], "high": [0.037, 0.037, -0.093]}], "at": [0, 0, -0.15]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.003, -0.0535, -0.0075], "high": [0.003, -0.0325, 0.0073]}], "at": [0, -0.034, 0]},
+		"Muzzle": {"at": [0, 0, -0.106]},
+		"Vent": {"at": [0, 0, 0.845]},
+		"Eye": {"at": [-0.0129, 0.073, 0.36]},
+		"Grip": {"at": [0, -0.112, 0.035]},
+		"Fore": {"at": [-0.041, -0.055, 0.168]},
+		"Shoulder": {"at": [0, -0.057, 0.36]}
+	},
+	"materials": {"Rpg_Mat": {"called": "Launcher", "blank": [[801, 254, 828, 298], [801, 375, 828, 417]]}}
+}

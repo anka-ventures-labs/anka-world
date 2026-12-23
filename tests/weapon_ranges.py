@@ -1,0 +1,39 @@
+"""Sends every built weapon through its range without drawing: guns fire and reload, hand weapons swing, grenades and rockets go off.
+
+    GODOT=/path/to/godot python3 tests/weapon_ranges.py OUT          OUT is where tools/weapons/build.py put the models
+    GODOT=/path/to/godot python3 tests/weapon_ranges.py OUT ak dao   only these
+
+Ten seconds for all. Not part of run.sh, since the models are not in the repository. The heads of the *_range.gd scripts say how to
+film one."""
+import json
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SHEETS = "addons/anka_world/weapons/sheets"
+
+
+def shoot(out, name):
+    sheet = json.loads((ROOT / SHEETS / f"{name}.json").read_text())
+    kind = "thrown" if "throw" in sheet else "weapons" if "feed" in sheet else "blades"
+    done = subprocess.run([os.environ.get("GODOT", "godot"), "--headless", "--path", ROOT, "--audio-driver", "Dummy", "--fixed-fps", "30",
+                           "--script", f"tests/anka_{kind}_range.gd", "--", out / f"{name}.gltf", f"res://{SHEETS}/{name}.json",
+                           *([] if kind == "blades" else [sheet["sound"]])], capture_output=True, text=True, timeout=280)
+    said = done.stdout + done.stderr
+    wrong = [line for line in said.splitlines() if "ERROR:" in line]
+    if done.returncode or wrong or "RANGE OK" not in said:
+        return f"FAULT {name}: {wrong[0] if wrong else 'it did not finish'}"
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    out = Path(sys.argv[1]).resolve()
+    names = sys.argv[2:] or sorted(p.stem for p in (ROOT / "tools/weapons/recipes").glob("*.json"))
+    with ThreadPoolExecutor(3) as pool:
+        faults = [fault for fault in pool.map(lambda name: shoot(out, name), names) if fault]
+    print("\n".join(faults) or f"PASS weapon ranges: {len(names)} weapons fired, swung or thrown")
+    sys.exit(bool(faults))

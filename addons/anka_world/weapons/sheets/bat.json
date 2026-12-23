@@ -1,0 +1,15 @@
+{
+	"title": "Bat of wood, taped grip",
+	"set": "club",
+	"kind": ["blunt", "thrust"],
+	"blade": {"base": 0.4, "tip": 0.7886},
+	"body": {"mass": 0.88, "length": 0.8636, "balance": 0.51},
+	"sounds": {"air": "whoosh_heavy", "hit": "club_hit"},
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/bat.json, from the lower hand. The base is where it starts to be thick",
+		"body.mass": "31 oz for a wooden bat of 34 in, https://sabr.org/journal/article/bat-performance-standards-in-ncaa-baseball/. As quoted by a search, page not opened. That is a thicker baseball bat, so STAND-IN",
+		"body.length": "34 in, the choice of size in the recipe's about",
+		"body.balance": "A wooden bat of 34 in balances about 23 in from the knob, https://digital.wpi.edu/downloads/12579t846. As quoted by a search, file not opened. Less the 75 mm to the hand",
+		"sounds": "ESTIMATE, by kind"
+	}
+}

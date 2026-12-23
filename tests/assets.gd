@@ -5,7 +5,7 @@ const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
-const KINDS := ["cars", "forecourt", "people", "sounds", "skies"]
+const KINDS := ["cars", "forecourt", "people", "sounds", "skies", "stones"]
 const Fixture := preload("res://addons/anka_world/props/fixture.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
 
@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "skies", "sounds"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -174,7 +174,11 @@ func sounds(at: String) -> void:
 	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "recipe.json"))
 	var credits := FileAccess.get_file_as_string(at + "CREDITS.md")
 	for id in recipe.sources:
-		check(recipe.sources[id].license == "CC0-1.0" and credits.contains(recipe.sources[id].page), at + " does not credit " + id)
+		var source: Dictionary = recipe.sources[id]
+		check(credits.contains(source.page), at + " does not credit " + id)
+		# CC BY asks for the maker, the licence's address and word of what was changed. Nothing stricter is let in.
+		check(source.license == "CC0-1.0" or (source.license == "CC-BY-4.0" and credits.contains(source.by)
+			and credits.contains("https://creativecommons.org/licenses/by/4.0/") and credits.contains("Changed: ")), at + " lacks what the licence of " + id + " asks for")
 	var bank = Bank.open(at + "sounds.json", at + "sounds.bin")
 	for name in index.clips:
 		var stream: AudioStreamWAV = bank.stream(name)

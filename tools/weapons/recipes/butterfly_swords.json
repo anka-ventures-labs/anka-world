@@ -1,0 +1,21 @@
+{
+	"name": "ButterflySword",
+	"source": {
+		"credit": "\"Wing Chun Butterfly Knife (BAAT CHAM DAO八斩刀)\" (https://sketchfab.com/3d-models/wing-chun-butterfly-knife-baat-cham-dao-386b6deea56f47be8b0f825c4bec4101) by leeeck (https://sketchfab.com/leeeck), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of the pair kept, turned upright, fewer triangles.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-047/386b6deea56f47be8b0f825c4bec4101.glb",
+		"sha256": "c5eb4410eb3442defa3a0fe10f62684f2205b0f7483ea49e0010b9c140786604"
+	},
+	"about": "Millimetres. One of a pair of butterfly swords (hudiedao, baat jaam do) of the kind used in Wing Chun today: short, broad, with a knuckle bow and a hook. ESTIMATE: 0.452 m, the size its author drew it at. Antiques are longer and slimmer, about 0.60 m with blades of 0.45 to 0.50 m, https://mandarinmansion.com/item/southern-chinese-hudiedao-set, as quoted by a search, page not opened. Second dimension, MEASURED on the model: the blade is 313 mm long and 57 mm wide. The game draws it twice, once for each hand; the source holds two, both alike. The line from the grip to the point lies on -Z. The steel has no normal map.",
+	"scale": 0.001,
+	"turn": [[-0.00663, -0.999576, 0.028368], [0.999734, -0.007252, -0.021879], [0.022075, 0.028215, 0.999358]],
+	"origin": [-0.00838, -0.004044, 0.176042],
+	"only": ["Object_3", "Object_5", {"from": "Object_2", "low": [-0.0118, -0.007, -0.0368], "high": [0.0117, 0.0137, 0.0359]}],
+	"most": 30000,
+	"rest": "Body",
+	"nodes": {
+		"Base": {"at": [0.0, 0.0, -0.08]},
+		"Tip": {"at": [0.0, 0.0, -0.3839]},
+		"Grip": {"at": [0.0, 0.0, 0.0]}
+	},
+	"materials": {}
+}

@@ -1,0 +1,15 @@
+{
+	"title": "Staff with studded iron ends",
+	"set": "pole",
+	"kind": ["blunt"],
+	"blade": { "base": 0.86, "tip": 1.316 },
+	"body": { "mass": 3.0, "length": 1.816, "balance": 0.41 },
+	"sounds": { "air": "whoosh_heavy", "hit": "club_hit" },
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/polearms_staff.json, metres before the grip",
+		"body.mass": "ESTIMATE. Modern wolf-tooth clubs of 1.9 to 2.0 m have 5 to 8.2 lb (2.3 to 3.7 kg), https://wle.com/products/wolf-teeth-club and https://www.kungfudirect.com/tlw018-wolf-teeth-mace, as quoted by a search, page not opened",
+		"body.length": "The model",
+		"body.balance": "Its middle, both ends being alike",
+		"sounds": "STAND-IN. Shared recordings, not of this weapon"
+	}
+}

@@ -1,0 +1,29 @@
+{
+	"name": "Revolver",
+	"source": {
+		"credit": "\"Revolver .357 Magnum\" (https://sketchfab.com/3d-models/revolver-357-magnum-360c6276282e48109fcca66f31004d81) by Artem Goyko (https://sketchfab.com/Artem.Goyko), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, parts separated, hammer cocked, its loose round put in all six chambers, badge removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-118/360c6276282e48109fcca66f31004d81.glb",
+		"sha256": "24364ccf54952a9f0b71054b35d0a2461ea6380f37e648cf5c951a51bdf8555b"
+	},
+	"about": "Along X in the source. MEASURED: scaled to 250.7 mm over all, published as 9.87 in for a revolver of this kind with a 4.25 in barrel, https://www.ammoland.com/2025/10/smith-wesson-model-19-classic-combat-magnum-review as quoted by a search, page not opened. The barrel is then 102.7 mm (4.0 in), the cylinder 41.7 mm across and the rim of its loose round 11.4 mm, published as 11.2. The origin is on the bore above the trigger. Cylinder, crane and hammer are separate bodies in the source. The hammer lay forward and is cocked here by an ESTIMATE of 35 degrees. The cylinder stood 17.5 degrees off in the source and is turned so that a chamber meets the bore. The loose round is 12 percent thicker than the chambers: its case is hidden in the walls.",
+	"scale": 0.12535,
+	"turn": [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
+	"origin": [0, 0.02608, 0.0116],
+	"moved": [{"pick": {"from": "defaultMaterial", "low": [-0.005, -0.018, 0.0285], "high": [0.005, 0.0085, 0.0625]}, "turn": [35, 0, 0], "about": [0, -0.0164, 0.0463]}, {"pick": {"from": "defaultMaterial", "low": [-0.0215, -0.0345, -0.0345], "high": [0.0215, 0.0085, 0.0147]}, "turn": [0, 0, 17.5], "about": [0, -0.01273, 0]}, {"pick": {"from": "defaultMaterial", "low": [-0.01, 0.06, -0.05], "high": [0.01, 0.09, 0.03]}, "by": [-6e-05, -0.07885, -0.0002]}],
+	"copied": [{"pick": {"from": "defaultMaterial", "low": [-0.0065, -0.0072, -0.0305], "high": [0.0065, 0.0058, 0.0136]}, "turn": [0, 0, 60], "about": [0, -0.01273, 0]}, {"pick": {"from": "defaultMaterial", "low": [-0.0065, -0.0072, -0.0305], "high": [0.0065, 0.0058, 0.0136]}, "turn": [0, 0, 120], "about": [0, -0.01273, 0]}, {"pick": {"from": "defaultMaterial", "low": [-0.0065, -0.0072, -0.0305], "high": [0.0065, 0.0058, 0.0136]}, "turn": [0, 0, 180], "about": [0, -0.01273, 0]}, {"pick": {"from": "defaultMaterial", "low": [-0.0065, -0.0072, -0.0305], "high": [0.0065, 0.0058, 0.0136]}, "turn": [0, 0, 240], "about": [0, -0.01273, 0]}, {"pick": {"from": "defaultMaterial", "low": [-0.0065, -0.0072, -0.0305], "high": [0.0065, 0.0058, 0.0136]}, "turn": [0, 0, 300], "about": [0, -0.01273, 0]}],
+	"rest": "Body",
+	"nodes": {
+		"Cylinder": {"loose": [{"from": "defaultMaterial", "low": [-0.0215, -0.0345, -0.0345], "high": [0.0215, 0.0085, 0.0147]}], "at": [0, -0.01273, -0.0105]},
+		"Crane": {"loose": [{"from": "defaultMaterial", "low": [-0.0095, -0.042, -0.0552], "high": [0.006, -0.0075, -0.0333]}, {"from": "defaultMaterial", "low": [-0.005, -0.0172, -0.0955], "high": [0.005, -0.008, -0.054]}], "at": [-0.0039, -0.0372, -0.045]},
+		"Hammer": {"loose": [{"from": "defaultMaterial", "low": [-0.005, -0.04, 0.02], "high": [0.005, 0.018, 0.085]}], "at": [0, -0.0164, 0.0463]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.0045, -0.076, -0.0105], "high": [0.0045, -0.039, 0.0185]}], "at": [0, -0.046, 0.002]},
+		"Muzzle": {"at": [0, 0, -0.137]},
+		"Eye": {"at": [0, 0.0195, 0.36]},
+		"Ejection": {"at": [-0.028, -0.033, 0.02]},
+		"Grip": {"at": [0, -0.094, 0.08]},
+		"Fore": {"at": [0, -0.094, 0.055]}
+	},
+	"materials": {
+		"Material_008": {"blank": [[736, 824, 767, 863]]}
+	}
+}

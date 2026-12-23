@@ -1,0 +1,15 @@
+{
+	"title": "Spear",
+	"set": "pole",
+	"kind": ["cut", "thrust"],
+	"blade": { "base": 1.25, "tip": 1.595 },
+	"body": { "mass": 1.15, "length": 2.095, "balance": 0.72 },
+	"sounds": { "air": "whoosh_heavy", "hit": "blade_hit_soft" },
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/polearms_spear.json, metres before the grip",
+		"body.mass": "ESTIMATE. The shaft of the model in light wood, 0.72 kg, and a head of about 0.4 kg: antiques have 356 and 407 g, https://LiveAuctioneers.com/item/176768872_chinese-iron-and-bronze-spearhead-qing-period and https://mandarinmansion.com/item/antique-chinese-spearhead-2, as quoted by a search, page not opened",
+		"body.length": "The model. One in a museum has 2.15 m, see the recipe",
+		"body.balance": "ESTIMATE from the same two weights",
+		"sounds": "STAND-IN. Shared recordings, not of this weapon"
+	}
+}

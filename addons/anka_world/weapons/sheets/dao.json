@@ -1,0 +1,15 @@
+{
+	"title": "Willow-leaf sabre",
+	"set": "sword",
+	"kind": ["cut", "thrust"],
+	"blade": { "base": 0.1, "tip": 0.827 },
+	"body": { "mass": 0.95, "length": 0.925, "balance": 0.23 },
+	"sounds": { "air": "whoosh_light", "hit": "blade_hit_soft" },
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/dao.json, metres before the grip",
+		"body.mass": "ESTIMATE. Given as 2 to 3 lb (0.9 to 1.4 kg), https://swordis.com/?p=4765. A shorter antique of 0.78 m has 1 lb 14 oz (0.85 kg), https://worcester.emuseum.com/objects/47885/officers-willowleaf-saber-liuyedao-of-the-late-qing-pe. Both as quoted by a search, page not opened",
+		"body.length": "The model. 36 to 39 in (0.91 to 0.99 m) in books, see the recipe",
+		"body.balance": "14 cm before the guard, which lies 9 cm before the grip. Antiques have 11.8 to 14.6 cm, https://mandarinmansion.com/item/silver-overlaid-peidao and https://mandarinmansion.com/item/southern-chinese-saber, as quoted by a search, page not opened",
+		"sounds": "STAND-IN. Shared recordings, not of this weapon"
+	}
+}

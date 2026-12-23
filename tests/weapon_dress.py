@@ -15,6 +15,14 @@ import dress  # noqa: E402
 work = Path(sys.argv[1])
 TAN, WHITE = (186, 164, 139), (250, 250, 250)
 
+
+def glb(doc, blob):
+    text = json.dumps(doc).encode()
+    text += b" " * (-len(text) % 4)
+    return (struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text
+            + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+
+
 # A block 2 x 0.4 x 0.4 along the source's X, each face in its own cell of a 3 x 2 atlas.
 spot, normal, tangent, uv, face = [], [], [], [], []
 for index in range(6):
@@ -56,11 +64,8 @@ doc = dict(asset=dict(version="2.0"), scenes=[dict(nodes=[0])], meshes=[dict(pri
                baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1)))],
            textures=[dict(source=i) for i in range(3)], images=[dict(bufferView=5 + i) for i in range(3)],
            accessors=items, bufferViews=views, buffers=[dict(byteLength=len(blob))])
-text = json.dumps(doc).encode()
-text += b" " * (-len(text) % 4)
 source = work / "block.glb"
-source.write_bytes(struct.pack("<4sII", b"glTF", 2, 28 + len(text) + len(blob)) + struct.pack("<I4s", len(text), b"JSON") + text
-                   + struct.pack("<I4s", len(blob), b"BIN\0") + blob)
+source.write_bytes(glb(doc, blob))
 
 recipe = dict(
     name="Block", source=dict(credit="made here", sha256=hashlib.sha256(source.read_bytes()).hexdigest()),
@@ -134,6 +139,21 @@ owner = np.zeros((128, 128), int)
 assert abs(np.median(dress.bend(way * .002, way, owner, .001, 0)) - 500) < 10
 assert abs(np.median(dress.bend(way * .002, -way, owner, .001, 0)) + 500) < 10
 
+# Display pieces beside a gun are left out, by the start of their names. One that is not there is refused.
+recipe["leave"] = ["handle"]
+part = recipe["nodes"].pop("Bolt")
+plan.write_text(json.dumps(recipe))
+dress.main(plan, source, work / "gun/left.gltf")
+left = json.loads((work / "gun/left.gltf").read_text())
+assert [node["name"] for node in left["nodes"]] == ["Block", "Body", "Tube", "Muzzle"]
+assert left["accessors"][left["meshes"][0]["primitives"][0]["indices"]]["count"] == 36
+recipe["leave"] = ["hondle"]
+plan.write_text(json.dumps(recipe))
+with np.testing.assert_raises_regex(SystemExit, "hondle"):
+    dress.main(plan, source, work / "gun/left.gltf")
+del recipe["leave"]
+recipe["nodes"]["Bolt"] = part
+
 recipe["nodes"]["Bolt"]["parts"].append("absent")
 plan.write_text(json.dumps(recipe))
 with np.testing.assert_raises_regex(SystemExit, "absent"):
@@ -147,4 +167,254 @@ except SystemExit:
     pass
 else:
     raise AssertionError("painted a file the recipe does not know")
-print("PASS weapon model: parts, metres, brand and wear")
+# A second gun, painted well by its maker and joined into one mesh: a body with a small bolt and a magazine that share its
+# material. Its own pictures stay, brands go, and the pieces are found by where they lie.
+rng = np.random.default_rng(3)
+own = np.repeat(np.clip(rng.normal(70, 6, (256, 256, 1)), 0, 255), 3, 2)
+own[:, 128:] += 60  # two tones that no list of finishes knows
+own = own.astype("u1")
+own[50:70, 30:60] = WHITE
+rough = np.zeros((128, 128, 3), "u1")  # red is empty: this maker keeps no shade there
+rough[..., 1], rough[..., 2] = np.linspace(80, 200, 128)[None], 230
+rough[25:35, 15:30, 1] = 255  # the brand again, in a picture half the size
+places = [((0, 0, 0), (1, 1, 1)), ((.3, .5, 0), (.1, .4, .4)), ((-.2, -.7, 0), (.2, 1, .5))]
+rows = [(np.concatenate([np.array(spot) * size + at for at, size in places]), "<f4", 5126, "VEC3"),
+        (np.tile(normal, (3, 1)), "<f4", 5126, "VEC3"), (np.tile(tangent, (3, 1)), "<f4", 5126, "VEC4"),
+        (np.tile(uv, (3, 1)), "<f4", 5126, "VEC2"),
+        (np.concatenate([np.array(face) + 24 * k for k in range(3)]).ravel(), "<u4", 5125, "SCALAR")]
+blob, views, items = b"", [], []
+for array, kind, code, wide in rows:
+    raw = np.asarray(array).astype(kind).tobytes()
+    items.append(dict(bufferView=len(views), componentType=code, count=len(array), type=wide))
+    views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw)))
+    blob += raw
+for picture in (own, rough, bump):
+    raw = io.BytesIO()
+    Image.fromarray(picture).save(raw, "PNG")
+    views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw.getvalue())))
+    blob += raw.getvalue() + bytes(-len(raw.getvalue()) % 4)
+joined = dict(doc, nodes=[dict(name="Joined", mesh=0)], accessors=items, bufferViews=views, buffers=[dict(byteLength=len(blob))],
+              materials=[dict(name="Own", normalTexture=dict(index=2), pbrMetallicRoughness=dict(
+                  baseColorTexture=dict(index=0), metallicRoughnessTexture=dict(index=1), roughnessFactor=.5))])
+source = work / "joined.glb"
+source.write_bytes(glb(joined, blob))
+second = dict(
+    name="Joined", source=dict(credit="made here", sha256=hashlib.sha256(source.read_bytes()).hexdigest()),
+    scale=.1, turn=[[0, 0, -1], [0, 1, 0], [1, 0, 0]], origin=[0, 0, 0], rest="Body",
+    nodes=dict(Bolt=dict(loose=[{"from": "Joined", "low": [-.02, .03, .01], "high": [.02, .07, .05]}], at=[0, .05, .03]),
+               Magazine=dict(loose=[{"from": "Joined", "low": [-.03, -.1, -.05], "high": [.03, -.04, .01]}])),
+    materials=dict(Own=dict(blank=[[28, 48, 62, 72]])))
+plan = work / "joined.json"
+plan.write_text(json.dumps(second))
+dress.main(plan, source, work / "gun/joined.gltf")
+made = json.loads((work / "gun/joined.gltf").read_text())
+nodes = {node["name"]: node for node in made["nodes"]}
+assert np.allclose(box("Bolt"), [[-.008, -.008, -.01], [.008, .008, .01]], atol=1e-6)
+assert np.allclose(box("Magazine"), [[-.01, -.09, -.04], [.01, -.05, 0]], atol=1e-6)
+assert np.allclose(box("Body"), [[-.02, -.02, -.1], [.02, .02, .1]], atol=1e-6)
+assert sum(made["accessors"][made["meshes"][nodes[n]["mesh"]]["primitives"][0]["indices"]]["count"] for n in ("Body", "Bolt", "Magazine")) == 108
+kept = {tag: np.asarray(Image.open(work / f"gun/joined_own_{tag}.jpg")).astype(float) for tag in ("colour", "surface", "normal")}
+assert kept["colour"].shape[0] == 256 and kept["surface"].shape[0] == 128  # each at its own size
+assert abs(kept["colour"][90:] - own[90:]).mean() < 4 and kept["colour"][90:, 140:].mean() - kept["colour"][90:, :120].mean() > 55
+assert kept["colour"][48:72, 28:62].max() < 110 and kept["normal"][50:70, 30:60, 0].max() < 140  # the brand, in colour and shape
+assert kept["surface"][..., 0].min() > 250  # no shade given is no shade, not darkness
+assert kept["surface"][25:35, 15:30, 1].max() < 70
+assert abs(kept["surface"][:, 100, 1] - rough[:, 100, 1] * .5).max() < 4  # the maker's factor is worked in
+
+# A piece can be glass, whatever its maker painted on it, and stays with its part.
+second["glass"] = dict(colour=[.1, .2, .2, .1], loose=[{"from": "Joined", "low": [-.03, -.1, -.05], "high": [.03, -.04, .01]}])
+plan.write_text(json.dumps(second))
+dress.main(plan, source, work / "gun/joined.gltf")
+clear = json.loads((work / "gun/joined.gltf").read_text())
+nodes = {node["name"]: node for node in clear["nodes"]}
+look = {name: clear["materials"][clear["meshes"][nodes[name]["mesh"]]["primitives"][0]["material"]] for name in ("Magazine", "Body")}
+assert look["Magazine"]["alphaMode"] == "BLEND" and look["Magazine"]["pbrMetallicRoughness"]["baseColorFactor"][3] == .1
+assert "alphaMode" not in look["Body"] and len(clear["meshes"][nodes["Body"]["mesh"]]["primitives"]) == 1
+second["glass"]["loose"][0]["low"][1] = -.05
+plan.write_text(json.dumps(second))
+with np.testing.assert_raises_regex(SystemExit, "glass"):
+    dress.main(plan, source, work / "gun/joined.gltf")
+del second["glass"]
+
+# An optional lift multiplies light, not the number in the picture.
+second["materials"]["Own"]["lift"] = 2
+plan.write_text(json.dumps(second))
+dress.main(plan, source, work / "gun/joined.gltf")
+lifted = np.asarray(Image.open(work / "gun/joined_own_colour.jpg")).astype(float)
+assert abs(dress.linear(lifted[90:, :120]).mean() / dress.linear(kept["colour"][90:, :120]).mean() - 2) < .05
+second["nodes"]["Bolt"]["loose"][0]["high"][1] = .045  # cuts through the bolt: nothing lies wholly inside
+plan.write_text(json.dumps(second))
+with np.testing.assert_raises_regex(SystemExit, "Bolt"):
+    dress.main(plan, source, work / "gun/joined.gltf")
+# A third source with everything the others lack: no tangents, no pictures, the older way to write a material, a pane that is
+# half clear and a lamp that glows, a part shown apart and turned, and a bolt fused to its neighbour.
+block = [np.array(spot), np.array(normal), np.array(uv), np.array(face)]
+piece = dict(name="b", material="m", spot=block[0], normal=block[1], uv=block[2], face=block[3])
+found = dress.along(piece)
+assert np.allclose(found, np.array(tangent), atol=1e-6)
+piece["uv"] = block[2] * (-1, 1)  # a mirrored texture turns both
+assert np.allclose(dress.along(piece), -np.array(tangent), atol=1e-6)
+piece["uv"] = block[2] * 0
+assert np.allclose(np.linalg.norm(dress.along(piece)[:, :3], axis=1), 1) and abs((dress.along(piece)[:, :3] * block[1]).sum(1)).max() < 1e-9
+
+
+one = dict(spot=np.eye(3), normal=np.eye(3), tangent=np.c_[np.eye(3), np.ones(3)])
+assert np.allclose(dress.moved(one, dict(turn=[0, 0, 90], by=[0, 0, 1]))["spot"], [[0, 1, 1], [-1, 0, 1], [0, 0, 2]])
+assert np.allclose(dress.moved(one, dict(turn=[90, 90, 0]))["normal"], [[0, 0, -1], [1, 0, 0], [0, -1, 0]]), "about x first, then y"
+
+
+def third(change=None, build=True):
+    rng = np.random.default_rng(5)
+    paint = np.zeros((32, 32, 3), "u1") + np.array([90, 60, 40], "u1")
+    paint[:, 16:] = 0  # left is paint, right is metal: no colour of its own, a bright mirror
+    mirror = np.zeros((32, 32, 4), "u1") + np.array([56, 56, 56, 102], "u1")
+    mirror[:, 16:] = (200, 170, 100, 204)
+    lamp = np.zeros((16, 16, 3), "u1") + 200
+    clear = np.full((16, 16, 4), 128, "u1")
+    long = np.array([[x, y, z] for x in np.linspace(-1, 1, 41) for y, z in ((-.2, -.2), (.2, -.2), (.2, .2), (-.2, .2))])
+    side = np.array([[4 * i + k, 4 * i + (k + 1) % 4, 4 * i + 4 + k] for i in range(40) for k in range(4)]
+                    + [[4 * i + (k + 1) % 4, 4 * i + 4 + (k + 1) % 4, 4 * i + 4 + k] for i in range(40) for k in range(4)])
+    out = dress.unit(long * (0, 1, 1))
+    flat = np.c_[(long[:, 0] + 1) / 2, np.tile([0, .3, .6, .9], 41)]
+    rows = [(long, "<f4", 5126, "VEC3"), (out, "<f4", 5126, "VEC3"), (flat, "<f4", 5126, "VEC2"), (side.ravel(), "<u4", 5125, "SCALAR"),
+            (block[0], "<f4", 5126, "VEC3"), (block[1], "<f4", 5126, "VEC3"), (block[2], "<f4", 5126, "VEC2"), (block[3].ravel(), "<u4", 5125, "SCALAR")]
+    blob, views, items = b"", [], []
+    for array, kind, code, wide in rows:
+        raw = np.asarray(array).astype(kind).tobytes()
+        items.append(dict(bufferView=len(views), componentType=code, count=len(array), type=wide))
+        views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw)))
+        blob += raw
+    for picture in (paint, mirror, lamp, clear):
+        raw = io.BytesIO()
+        Image.fromarray(picture).save(raw, "PNG")
+        views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw.getvalue())))
+        blob += raw.getvalue() + bytes(-len(raw.getvalue()) % 4)
+    mesh = lambda first, material: dict(primitives=[dict(attributes=dict(POSITION=first, NORMAL=first + 1, TEXCOORD_0=first + 2),
+                                                        indices=first + 3, material=material)])
+    old = dict(diffuseTexture=dict(index=0), specularGlossinessTexture=dict(index=1))
+    doc = dict(asset=dict(version="2.0"), scenes=[dict(nodes=[0, 1, 2, 3])], meshes=[mesh(0, 0), mesh(4, 1), mesh(4, 2), mesh(4, 3)],
+               nodes=[dict(name="Rail", mesh=0), dict(name="Lamp", mesh=1, translation=[0, 3, 0]),
+                      dict(name="Pane", mesh=2, translation=[0, 6, 0]), dict(name="Spare", mesh=3, translation=[0, 9, 0])],
+               materials=[dict(name="Old", extensions=dict(KHR_materials_pbrSpecularGlossiness=old)),
+                          dict(name="Lit", emissiveFactor=[1, .5, 0], emissiveTexture=dict(index=2), pbrMetallicRoughness=dict(baseColorFactor=[.2, .2, .2, 1], roughnessFactor=.5, metallicFactor=0)),
+                          dict(name="Clear", alphaMode="BLEND", pbrMetallicRoughness=dict(baseColorTexture=dict(index=3), baseColorFactor=[1, 1, 1, .5])),
+                          dict(name="Unused")],
+               textures=[dict(source=i) for i in range(4)], images=[dict(bufferView=8 + i) for i in range(4)],
+               accessors=items, bufferViews=views, buffers=[dict(byteLength=len(blob))])
+    source = work / "third.glb"
+    source.write_bytes(glb(doc, blob))
+    recipe = dict(name="Third", source=dict(credit="made here", sha256=hashlib.sha256(source.read_bytes()).hexdigest()),
+                  scale=.1, turn=np.eye(3).tolist(), origin=[0, 0, 0], rest="Body", only=["Rail", "Lamp", "Pane"],
+                  moved=[dict(pick="Lamp", about=[0, .3, 0], turn=[0, 90, 0], by=[0, -.2, 0])],
+                  materials=dict(Clear=dict(alpha="BLEND"), Lit=dict(double=True)),
+                  nodes=dict(Bolt=dict(loose=[{"from": "Rail", "low": [.0499, -1, -1], "high": [1, 1, 1], "faces": True}]), Lamp=dict(parts=["Lamp"])))
+    recipe.update(change or {})
+    (work / "third.json").write_text(json.dumps(recipe))
+    dress.main(work / "third.json", source, work / "gun/third.gltf")
+    made = json.loads((work / "gun/third.gltf").read_text())
+    return made, {node["name"]: node for node in made["nodes"]}
+
+
+made, nodes = third()
+assert [m["name"] for m in made["materials"]] == ["Old", "Lit", "Clear"], "an unused material is left out"
+assert np.allclose(box("Bolt"), [[.05, -.02, -.02], [.1, .02, .02]], atol=1e-6)  # a quarter of the fused rail
+assert np.allclose(box("Lamp"), [[-.02, .08, -.1], [.02, .12, .1]], atol=1e-6)  # turned about its own middle, then brought near
+count = {n: sum(made["accessors"][p["indices"]]["count"] // 3 for p in made["meshes"][nodes[n]["mesh"]]["primitives"]) for n in ("Body", "Bolt", "Lamp")}
+assert count == dict(Body=240 + 12, Bolt=80, Lamp=12), count
+old = {tag: np.asarray(Image.open(work / f"gun/third_old_{tag}.jpg")).astype(float) for tag in ("colour", "surface", "normal")}
+assert old["surface"][:, :12, 2].max() < 12 and old["surface"][:, 20:, 2].min() > 240, "paint is no metal, and metal is"
+assert abs(old["surface"][:, :12, 1] - 153).max() < 6 and abs(old["surface"][:, 20:, 1] - 51).max() < 6, "gloss is roughness upside down"
+assert abs(old["colour"][16, 26] - (200, 170, 100)).max() < 6 and abs(old["colour"][16, 5] - (90, 60, 40)).max() < 6
+assert abs(old["normal"] - (128, 128, 255)).max() < 3, "no relief is flat"
+lit, clear = made["materials"][1:]
+assert lit["doubleSided"] and "doubleSided" not in clear and "doubleSided" not in made["materials"][0]
+assert lit["emissiveFactor"] == [1, .5, 0] and "emissiveTexture" in lit and "emissiveTexture" not in clear
+assert clear["alphaMode"] == "BLEND" and "alphaMode" not in lit
+pane = Image.open(work / "gun" / made["images"][made["textures"][clear["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]]["uri"])
+assert pane.mode == "RGBA" and np.asarray(pane)[..., 3].max() == 64
+assert "emissiveFactor" not in third(dict(materials=dict(Lit=dict(glow=False))))[0]["materials"][1]
+made, nodes = third(dict(copied=[dict(pick="Lamp", by=[0, .1, 0]), dict(pick="Lamp", by=[0, .2, 0])]))
+assert np.allclose(box("Lamp"), [[-.02, .08, -.1], [.02, .32, .1]], atol=1e-6), "two more, each from the first"
+assert made["accessors"][made["meshes"][nodes["Lamp"]["mesh"]]["primitives"][0]["indices"]]["count"] == 3 * 36
+for change, word in ((dict(only=["Rale"]), "only"), (dict(copied=[dict(pick="Spare", by=[0, 0, 0])]), "copied"), (dict(moved=[dict(pick="Spare", by=[0, 0, 0])]), "moved"),
+                     (dict(materials=dict(Cleer={})), "Cleer")):
+    with np.testing.assert_raises_regex(SystemExit, word):
+        third(change)
+# Lettering so dense that smoothing would keep it is filled from outside alone, and a material gets a name of our own.
+page = np.full((200, 200, 3), 90, "u1") + np.random.default_rng(2).integers(0, 6, (200, 200, 3), "u1")
+page[60:140, 40:160] = 240
+same = page.copy()
+dress.heal(page, [38, 58, 162, 142, "out"])
+assert page[58:142, 38:162].max() < 100 and (page[:50] == same[:50]).all()
+made, nodes = third(dict(materials=dict(Lit=dict(called="Lamp"))))
+assert [m["name"] for m in made["materials"]] == ["Old", "Lamp", "Clear"] and not any("lit" in i["uri"] for i in made["images"])
+
+# A download that is cut short is tried again, a wrong file in the folder is replaced, and what cannot be had leaves nothing behind.
+import http.server  # noqa: E402
+import threading  # noqa: E402
+import build  # noqa: E402
+
+good, asked = b"model" * 500, []
+
+
+class Server(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        asked.append(self.path)
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(good)))
+        self.end_headers()
+        self.wfile.write(good if self.path == "/late.glb" and len(asked) > 2 else good[:100])
+
+    def log_message(self, *_):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Server)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+shelf = work / "shelf"
+shelf.mkdir(exist_ok=True)
+(shelf / "late.glb").write_bytes(b"cut")
+want = dict(file=f"http://127.0.0.1:{server.server_port}/late.glb", sha256=hashlib.sha256(good).hexdigest())
+assert build.fetched(want, shelf, wait=0).read_bytes() == good and len(asked) == 3
+assert not build.fetched(dict(want, file=want["file"].replace("late", "never")), shelf, wait=0).exists()
+server.shutdown()
+
+# Boxes made here, one turned: closed, facing outward, of the size asked for, and a recipe that needs no source at all.
+for size, turn in (((.1, .04, .2), (0, 0, 0)), ((.01, .03, .02), (0, 0, 90))):
+    crate = dress.block(dict(name="Crate", size=size, round=.003, at=[.01, .02, .03], turn=turn))
+    want = np.array(size) if turn[2] == 0 else np.array(size)[[1, 0, 2]]
+    assert np.allclose(np.ptp(crate["spot"], axis=0), want) and np.allclose(crate["spot"].min(0) + want / 2, [.01, .02, .03])
+    a, b, c = (crate["spot"][crate["face"][:, k]] for k in range(3))
+    way = np.cross(b - a, c - a)
+    whole = np.linalg.norm(way, axis=1) > 1e-12
+    assert ((way * crate["normal"][crate["face"][:, 0]]).sum(1)[whole] > 0).all()
+    volume = ((a - [.01, .02, .03]) * np.cross(b - [.01, .02, .03], c - [.01, .02, .03])).sum() / 6
+    assert .9 * np.prod(size) < volume < np.prod(size), "closed, less its rounded edges"
+own = dict(name="Own", source=dict(made=True, credit="Made for this repository."), rest="Body", reach=.002, dirt=[60, 50, 40],
+           blocks=[dict(name="Crate", finish="green", size=[.1, .04, .2], at=[0, 0, 0])], nodes=dict(Middle=dict(at=[0, 0, 0])),
+           finishes=dict(green={"from": [0, 200, 0], "colour": [60, 90, 50], "rough": .7, "metal": 0}), materials=dict(Crate=dict(size=128, finishes=["green"])))
+(work / "own.json").write_text(json.dumps(own))
+dress.main(work / "own.json", "-", work / "gun/own.gltf")
+made = json.loads((work / "gun/own.gltf").read_text())
+nodes = {node["name"]: node for node in made["nodes"]}
+assert np.allclose(box("Body"), [[-.05, -.02, -.1], [.05, .02, .1]], atol=1e-6)
+try:
+    import meshoptimizer  # noqa: F401
+except ImportError:
+    print("SKIP fewer triangles: meshoptimizer is not installed")
+else:
+    # A curved sheet cut into two objects of one material: thinned together, both still end in the same points along the cut.
+    x, y = np.meshgrid(np.linspace(-1, 1, 41), np.linspace(-1, 1, 41))
+    bowl = np.stack([x, y, .3 * np.sin(3 * x) * np.cos(4 * y)], -1).reshape(-1, 3)
+    grid = np.array([[41 * r + c + k for k in q] for r in range(40) for c in range(40) for q in ((0, 1, 41), (1, 42, 41))])
+    whole = dict(name="s", material="m", spot=bowl, normal=bowl * 0 + [0, 0, 1], tangent=np.c_[bowl * 0 + [1, 0, 0], np.ones(len(bowl))], uv=bowl[:, :2], face=grid)
+    left = bowl[grid][:, :, 0].mean(1) < 0
+    halves = dress.fewer([dress.kept(whole, grid[left]), dress.kept(whole, grid[~left])], 500)
+    assert sum(len(h["face"]) for h in halves) <= 500
+    edge = [{tuple(np.round(p, 6)) for p in h["spot"] if abs(p[0]) < 1e-9} for h in halves]
+    assert edge[0] == edge[1] and len(edge[0]) > 2, "a crack along the cut"
+    made, nodes = third(dict(most=120, nodes={}, only=["Rail"], moved=[], materials={}))
+    left = made["accessors"][made["meshes"][0]["primitives"][0]["indices"]]["count"] // 3
+    assert left <= 120 and np.allclose(box("Body"), [[-.1, -.02, -.02], [.1, .02, .02]], atol=1e-6), left
+
+print("PASS weapon model: parts, metres, brand, wear, own paint, loose pieces and every kind of source")

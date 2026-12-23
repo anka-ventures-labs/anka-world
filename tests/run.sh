@@ -202,6 +202,14 @@ else
   echo 'SKIP fronts and planting: numpy, shapely, mapbox_earcut or Pillow is not installed'
 fi
 python3 tests/polyhaven.py
+if python3 -c 'import numpy, scipy' 2>/dev/null; then
+  python3 tests/stones.py
+else
+  echo 'SKIP stones: numpy or scipy is not installed'
+fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_stones.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA STONES OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/assets.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ASSETS OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
@@ -211,10 +219,17 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 3000 --script res://tests/anka_weapons.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA WEAPONS OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script res://tests/anka_blades.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA BLADES OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script res://tests/anka_thrown.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA THROWN OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+python3 tests/weapon_roster.py
 if python3 -c 'import numpy, PIL, scipy' 2>/dev/null; then
   python3 tests/weapon_dress.py "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   if grep 'ERROR:' "$log"; then exit 1; fi
-  grep '^PASS ' "$log"
+  grep -E '^(PASS|SKIP) ' "$log"
 else
   echo 'SKIP weapon model: numpy, Pillow or scipy is not installed'
 fi

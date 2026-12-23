@@ -1,0 +1,37 @@
+{
+	"title": "Crossbow, steel bow, wound by hand",
+	"load": { "mass": 0.0813, "speed": 69.3, "bc": 0.1, "drag": "G1", "powder": 0.0, "gas": 0.0 },
+	"feed": { "rounds": 1, "bolt_time": 0.3, "reload_time": 5.0, "throw": 0.4, "chambers": true, "caseless": true, "modes": [1] },
+	"body": { "mass": 5.0, "length": 0.86, "sight": 0.055, "group": 12.0, "zero": 25.0 },
+	"hold": { "shoulder": 26.0, "aim": 11.0, "lever": 0.035 },
+	"flash": [0.1, 0.0],
+	"sound": "bow_release",
+	"moves": {
+		"pull": 7.0,
+		"parts": {
+			"LimbLeft": [{ "on": "empty", "turn": [0, -5.6, 0], "out": [0, 0.08], "back": [0.1, 0.6] }],
+			"LimbRight": [{ "on": "empty", "turn": [0, 5.6, 0], "out": [0, 0.08], "back": [0.1, 0.6] }],
+			"StringLeft": [{ "on": "empty", "turn": [0, 17.4, 0], "move": [-0.0132, 0, -0.0277], "out": [0, 0.08], "back": [0.1, 0.6] }],
+			"StringRight": [{ "on": "empty", "turn": [0, -17.4, 0], "move": [0.0132, 0, -0.0277], "out": [0, 0.08], "back": [0.1, 0.6] }],
+			"Nut": [{ "on": "empty", "turn": [-50, 0, 0], "out": [0, 0.08], "back": [0.54, 0.6] }],
+			"Crank": [{ "on": "reload", "turn": [-1440, 0, 0], "out": [0.08, 0.6] }],
+			"Round": [{ "on": "empty", "hide": true, "move": [0, 0.05, -0.12], "out": [0, 0.02], "back": [0.68, 0.88] }]
+		}
+	},
+	"sources": {
+		"load.mass, load.speed": "81.3 g at 69.3 m/s, a maker's copy of an old one, https://myarmoury.com/talk/viewtopic.php?p=331759 or a page beside it. Some there doubt it; another copy gave 50 m/s to 43 g. All pages here as quoted by a search, not opened",
+		"load.bc": "ESTIMATE. A rod of 11.6 mm with twice the pull of the air on its cross-section. No published figure was found",
+		"load.powder, load.gas": "It has none",
+		"feed.rounds, feed.modes": "One bolt, one pull",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play. Winding a real one takes several times as long",
+		"body.mass": "ESTIMATE between two in a museum, 3.8 and 8.7 kg, https://www.metmuseum.org/art/collection/search/33739 and /33744",
+		"body.length": "MEASURED on the model of tools/weapons/recipes/crossbow.json, whose size is an ESTIMATE. The end of the stock to the front of the groove",
+		"body.sight": "MEASURED on the same model, bolt to the eye. It has no sights: one looks along the bolt",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"hold": "`lever` MEASURED on the same model. The rest ESTIMATE. Set by eye against film before calling it finished",
+		"flash": "It has none",
+		"sound": "STAND-IN, a longbow. A crossbow has a shorter, harder snap",
+		"moves": "For the same model. The bow and the string are as the model has them when it is loosed. The rest ESTIMATE"
+	}
+}

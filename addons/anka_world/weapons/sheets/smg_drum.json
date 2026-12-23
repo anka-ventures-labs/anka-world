@@ -1,0 +1,43 @@
+{
+	"title": "Drum-fed submachine gun of the 1920s, .45 ACP, single and automatic",
+	"load": {"mass": 0.0149, "speed": 280.0, "bc": 0.196, "drag": "G1", "powder": 0.00035, "gas": 1.0},
+	"feed": {"rounds": 50, "bolt_time": 0.0923, "reload_time": 3.6, "throw": 0.4, "self_loading": true, "modes": [1, 0]},
+	"body": {"mass": 6.7, "length": 0.838, "barrel": 0.267, "sight": 0.0265, "group": 6.0, "zero": 50.0},
+	"hold": {"shoulder": 26.0, "aim": 12.0, "lever": 0.07},
+	"flash": [0.14, 3.0],
+	"case": [[0, 0.0061], [0.0012, 0.0061], [0.0013, 0.0053], [0.003, 0.0053], [0.0035, 0.00605], [0.0228, 0.006]],
+	"sound": "shot_38",
+	"moves": {
+		"pull": 14.0,
+		"eject": [1.6, 2.4, 0.3],
+		"parts": {
+			"Bolt": [{"on": "bolt", "move": [0, 0, -0.05], "out": [0, 0.25], "back": [0.35, 0.85]}],
+			"Magazine": [
+				{"on": "reload", "move": [-0.2, 0, 0], "out": [0.08, 0.28], "back": [0.68, 0.88]},
+				{"on": "reload", "move": [-0.05, -0.25, 0], "out": [0.24, 0.38], "back": [0.56, 0.72]}
+			]
+		}
+	},
+	"sources": {
+		"load.mass": "230 gr, the standard military load, https://wikipedia.com/wiki/.45ACP. All pages here as quoted by a search, not opened",
+		"load.speed": "920 ft/s, TM 9-1215 as given by https://koreanwaronline.com/arms/thompson.htm. https://boisegunclub.com/handbook/thompson-submachine-gun has 935",
+		"load.bc, load.drag": "G1 0.196, Sellier & Bellot 230 gr full metal jacket, https://www.sellierbellot.us/products/pistol-and-revolver-ammunition/pistol-and-revolver-cartridges/pdf/297/. Others print 0.184 and 0.205",
+		"load.powder": "ESTIMATE. No published charge was looked for",
+		"load.gas": "ESTIMATE. 1.75 is SAAMI's for a bare rifle, and this one has a muzzle brake",
+		"feed.rounds": "50, the smaller of its two drums, https://www.americanrifleman.org/content/war-drums-the-thompson-drum-magazine-in-combat/",
+		"feed.bolt_time": "650 rounds a minute, inside the published 600 to 725, second page of load.speed",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"feed.modes": "One round, or for as long as it is held",
+		"body.mass": "About 10.1 lb empty, https://www.imfdb.org/wiki/M1928_Thompson, and 4.75 lb of loaded drum, page of feed.rounds",
+		"body.length": "33 in with the brake, see the recipe",
+		"body.barrel": "10.5 in, without the brake",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/smg_drum.json, bore to just over the rear ring, where the tip of the front blade shows",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"flash": "ESTIMATE, by eye",
+		"sound": "STAND-IN. A .38 Special revolver. No .45 has been recorded",
+		"case": "Rim 12.2, base 12.1, neck 12.0, length 22.8 mm, page of load.mass. Groove ESTIMATE",
+		"moves": "For the model of tools/weapons/recipes/smg_drum.json. ESTIMATE, set by how far the parts can go. It fires from an open bolt: the knob rests back, runs forward with the shot and returns. The drum goes out to the left",
+		"hold": "ESTIMATE. The butt lies well below the bore. Set by eye against film before calling it finished"
+	}
+}

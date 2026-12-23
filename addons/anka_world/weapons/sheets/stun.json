@@ -1,0 +1,33 @@
+{
+	"title": "Stun gun, one cartridge with two darts on wires",
+	"load": { "mass": 0.0016, "pellets": 2, "pattern": [[0, 0], [0, -8]], "speed": 50.0, "bc": 0.01, "drag": "G1", "powder": 0.0, "gas": 0.0, "reach": 4.6 },
+	"feed": { "rounds": 1, "bolt_time": 0.5, "reload_time": 2.0, "throw": 0.4, "chambers": true, "caseless": true },
+	"body": { "mass": 0.227, "length": 0.133, "barrel": 0.02, "sight": 0.0208, "group": 30.0, "zero": 4.0 },
+	"hold": { "shoulder": 34.0, "aim": 16.0, "lever": 0.003 },
+	"flash": [0.02, 0.0],
+	"sound": "spark",
+	"moves": { "pull": 0.0, "parts": {
+		"Trigger": [{ "on": "trigger", "move": [0, 0, 0.003] }],
+		"Magazine": [
+			{ "on": "reload", "move": [0, 0, -0.05], "out": [0.08, 0.25], "back": [0.7, 0.86] },
+			{ "on": "reload", "move": [0, -0.2, -0.05], "out": [0.2, 0.42], "back": [0.55, 0.74] }
+		]
+	} },
+	"sources": {
+		"load": "ESTIMATE. A light dart that slows quickly. None was found for the weight of the darts or their speed",
+		"load.pellets, load.pattern": "Two darts, the first straight and the second 8 degrees below it, https://www.policemag.com/news/video-taser-videos-slowed-down-to-28500-frames-per-second as quoted by a search, page not opened",
+		"load.reach": "15 ft, https://taser.com/pages/pulse-series as quoted by a search, page not opened. The wires end there",
+		"feed.rounds": "One cartridge, same page",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play",
+		"body.mass": "8 oz, same page",
+		"body.length": "5.25 in, same page",
+		"body.barrel": "ESTIMATE, the depth of the cartridge",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/stun.json, middle of the cartridge to just under the sights (21.1 mm)",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice, inside its reach",
+		"hold": "ESTIMATE. It hardly kicks: about 0.5 degrees",
+		"flash": "None: gas drives the darts. The size is a dummy",
+		"sound": "STAND-IN. A gas stove's lighter, one spark: play it some 15 to 20 times a second, see assets/sounds/guns/README.md",
+		"moves": "For the model of tools/weapons/recipes/stun.json. The cartridge leaves to the front. ESTIMATE"
+	}
+}

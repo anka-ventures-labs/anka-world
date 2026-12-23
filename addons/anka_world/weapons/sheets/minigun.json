@@ -1,0 +1,37 @@
+{
+	"title": "Six-barrelled machine gun turned by a motor, 7.62 x 51 mm, automatic, carried by hand",
+	"load": { "mass": 0.00965, "speed": 853.0, "bc": 0.2, "drag": "G7", "powder": 0.003, "gas": 1.75 },
+	"feed": { "rounds": 500, "bolt_time": 0.02, "reload_time": 7.0, "throw": 0.4, "self_loading": true, "modes": [0], "spin_up": 0.7, "barrels": 6 },
+	"body": { "mass": 32.0, "length": 0.91, "barrel": 0.559, "sight": 0.24, "group": 12.0, "zero": 50.0 },
+	"hold": { "shoulder": 16.0, "aim": 10.0, "lever": 0.05 },
+	"flash": [0.3, 1.0],
+	"case": [[0, 0.00597], [0.0013, 0.00597], [0.0014, 0.0052], [0.003, 0.0052], [0.0038, 0.00592], [0.0396, 0.00568], [0.0434, 0.00429], [0.0511, 0.00429]],
+	"sound": "shot_308",
+	"moves": {
+		"pull": 10.0, "eject": [2.6, -0.8, 0.2],
+		"parts": { "Barrels": [{ "on": "barrels", "turn": [0, 0, 360] }] }
+	},
+	"sources": {
+		"load.mass": "9.65 g, https://www.navweaps.com/Weapons/WNUS_30-cal_GAU17.php. All pages here as quoted by a search, not opened",
+		"load.speed": "853 m/s, https://en.wikipedia.org/wiki/M134_Minigun",
+		"load.bc": "ESTIMATE. No G7 figure for the M80 ball was found",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare rifle",
+		"feed.rounds": "The game's choice. The model has neither belt nor box",
+		"feed.bolt_time": "3,000 rounds a minute, one kind's only rate, same page as load.speed, which has 2,000 to 6,000 for all",
+		"feed.reload_time, feed.throw, feed.spin_up": "ESTIMATE for play",
+		"feed.modes": "It has automatic fire only",
+		"feed.barrels": "The real one's number, and the model's",
+		"body.mass": "ESTIMATE. 19 kg for the light kind, same page as load.speed, and 13 kg for frame, motor's battery and 500 rounds. The real one is 39 kg and nobody carries it",
+		"body.length": "MEASURED on the model of tools/weapons/recipes/minigun.json, with its frame",
+		"body.barrel": "Same page as load.speed",
+		"body.sight": "ESTIMATE. It has no sights: this is where the eye of somebody who holds it at the hip is put for the view over it",
+		"body.zero": "The game's choice",
+		"body.group": "ESTIMATE",
+		"flash": "ESTIMATE. Metres and strength",
+		"case": "Length 51.05, rim 11.94, base 11.84, shoulder 11.35 and neck 8.58 mm, https://en.wikipedia.com/wiki/7.62x51mm. Where the shoulder lies and the groove are ESTIMATE",
+		"sound": "Recorded from a rifle of this calibre. STAND-IN: 50 single shots a second are not the drone of the real one, and nothing sounds like its motor",
+		"moves": "For the model of tools/weapons/recipes/minigun.json. The barrels turn once for six shots",
+		"hold": "ESTIMATE. One shot raises the muzzle by 0.15 degrees, and they add up to about 2 degrees. Set by eye against film before calling it finished"
+	}
+}

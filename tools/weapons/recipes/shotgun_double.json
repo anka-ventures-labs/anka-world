@@ -1,0 +1,27 @@
+{
+	"name": "Double barrel",
+	"source": {
+		"credit": "\"Double Barrel Shotgun\" (https://sketchfab.com/3d-models/double-barrel-shotgun-04741a40f2224cffafc343b0236d5bbe) by Pepego (https://sketchfab.com/Pepego), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned, scaled, barrels and forearm set on a hinge.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-007/04741a40f2224cffafc343b0236d5bbe.glb",
+		"sha256": "5853117045574685482c2f644011e211328da1404021e491ab6e8d8418dd8de8"
+	},
+	"about": "MEASURED: scaled to 927 mm, 36.5 in, the length of a side-by-side with 20 in barrels, https://en.wikipedia.org/wiki/Stoeger_Coach_Gun as quoted by a search, page not opened. The barrels then measure 513 mm, 20.2 in. The bores come out at 17.0 mm and should be 18.5. The model names no maker, so which gun it follows is a guess. The origin lies between the two bores, above the trigger. `Barrels` turns about the pin at the front of the receiver, `Lever` is the thumb piece on top.",
+	"scale": 0.5561,
+	"turn": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]],
+	"origin": [0, 0.0592, 0.1334],
+	"rest": "Body",
+	"nodes": {
+		"Barrels": {"parts": ["barrel_low", "forearm_low"], "at": [0.0, -0.0219, -0.0989]},
+		"Lever": {"parts": ["release_low"], "at": [0.0, 0.0103, -0.0378]},
+		"Trigger": {"parts": ["trigger_low"], "at": [0.0, -0.0403, -0.0099]},
+		"Muzzle": {"at": [0.0, 0.0, -0.563]},
+		"Eye": {"at": [0.0, 0.0184, 0.1224]},
+		"Ejection": {"at": [0.0, 0.0103, -0.0444]},
+		"Grip": {"at": [0.0, -0.0481, 0.0668]},
+		"Fore": {"at": [0.0, -0.0258, -0.2001]},
+		"Shoulder": {"at": [0.0, -0.0926, 0.3639]}
+	},
+	"materials": {
+
+	}
+}

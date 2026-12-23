@@ -1,0 +1,35 @@
+{
+	"name": "Balisong",
+	"source": {
+		"credit": "\"Butterfly Knife NOX Balisong | НОКС Балисонг\" (https://sketchfab.com/3d-models/butterfly-knife-nox-balisong-e2b7ed11b1b443c69bb6b3d7ce9aeed8) by Frobin_G (https://sketchfab.com/frobin), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, blade, second handle and latch made parts of their own, names of maker, designer and model removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-020/e2b7ed11b1b443c69bb6b3d7ce9aeed8.glb",
+		"sha256": "a7c02e80fe132158cfe117fecbe06dca869d55cfaaf06d9136c41fe2cf582148"
+	},
+	"about": "A knife with two handles that close over the blade from both sides. It lies OPEN, ready to use; moves.open folds it away. MEASURED: set to 227 mm open, the published length of the knife it shows; the blade is then 88.4 mm to its cross pin, published 89, https://m65-casual.ru/catalog/nozh-babochka-noks-balisong-stal-440-pok-satin-ruk-black-g10/ (as quoted by a search, page not opened). Body is the handle the hand keeps, the one on the blunt side of the blade; Handle2 is the one the edge folds into, and carries the latch, Lock. The whetted side is down.",
+	"scale": 0.1134887,
+	"turn": [[0.49597, -0.865473, 0.070506], [-0.639862, -0.309373, 0.703467], [-0.587019, -0.394012, -0.707222]],
+	"origin": [0.00188, 0.00724, 0.04086],
+	"rest": "Body",
+	"nodes": {
+		"Blade": {
+			"loose": [
+				{"from": "defaultMaterial", "low": [-0.003, -0.0257, -0.1549], "high": [0.0023, 0.0112, -0.0311]},
+				{"from": "defaultMaterial", "low": [-0.0078, -0.0101, -0.0665], "high": [0.0072, -0.0045, -0.0608]},
+				{"from": "defaultMaterial", "low": [-0.0059, -0.0091, -0.0406], "high": [0.0055, -0.0044, -0.0361]}
+			],
+			"at": [0, 0, -0.04704]
+		},
+		"Handle2": {
+			"loose": [
+				{"from": "defaultMaterial", "low": [-0.0069, -0.0245, -0.0523], "high": [0.0069, -0.0062, 0.0731]},
+				{"from": "defaultMaterial", "low": [-0.0039, -0.0166, 0.0652], "high": [0.0042, -0.0118, 0.0701]}
+			],
+			"at": [0, -0.01335, -0.04704]
+		},
+		"Lock": {"loose": [{"from": "defaultMaterial", "low": [-0.0041, -0.0171, 0.0614], "high": [0.0045, 0.0075, 0.0706]}], "at": [0, -0.01428, 0.06764]},
+		"Base": {"at": [0, -0.0072, -0.0518]},
+		"Tip": {"at": [0, -0.0032, -0.1543]},
+		"Grip": {"at": [0, 0, 0]}
+	},
+	"materials": {"03___Default": {"blank": [[64, 126, 121, 146], [229, 109, 283, 141], [74, 209, 106, 310], [243, 213, 266, 316]]}}
+}

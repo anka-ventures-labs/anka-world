@@ -1,0 +1,31 @@
+{
+	"name": "Marksman",
+	"source": {
+		"credit": "\"SVD (Dragunov) *Updated*\" (https://sketchfab.com/3d-models/svd-dragunov-updated-d4a9412275aa4974b146ad8ce9dc5fc2) by WillyG99 (https://sketchfab.com/WillyG99), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, parts separated.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-003/d4a9412275aa4974b146ad8ce9dc5fc2.glb",
+		"sha256": "11f09e20f9a016bbc7e91a7cf593483f6edda70657e79d0e8fc6f35c06a83200"
+	},
+	"about": "Units of about 3 m, turned to look along -Z. Scaled to 1,225 mm from the end of the bare barrel to the butt, https://en.wikipedia.org/wiki/SVD_(rifle) as quoted by a search, page not opened. MEASURED on the model: 587 mm between front post and rear notch, both 41 mm above the bore. The source has iron sights and no scope. Its bones and two animations are left out. The suppressor is a plain tube: hide the node for the bare rifle. The origin is on the bore above the trigger.",
+	"scale": 0.3278,
+	"turn": [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+	"origin": [0.0387, 1.07495, -0.175],
+	"rest": "Body",
+	"nodes": {
+		"Suppressor": {"parts": ["SVD_Obj.001_0"], "at": [0, 0, -0.9008]},
+		"Bolt": {"loose": [{"from": "SVD_Obj_0", "low": [-0.013, -0.0125, -0.2105], "high": [0.0285, 0.015, -0.0975]}], "at": [0, 0, -0.15]},
+		"Magazine": {"loose": [
+			{"from": "SVD_Obj_0", "low": [-0.0134, -0.1327, -0.186], "high": [0.0133, -0.012, -0.09]},
+			{"from": "SVD_Obj_0", "low": [-0.0129, -0.0461, -0.1826], "high": [0.0127, -0.0036, -0.0947]}
+		], "at": [0, -0.04, -0.18]},
+		"Trigger": {"loose": [{"from": "SVD_Obj_0", "low": [-0.0025, -0.0769, -0.0067], "high": [0.0025, -0.0446, 0.0069]}], "at": [0, -0.047, 0.001]},
+		"Selector": {"loose": [{"from": "SVD_Obj_0", "low": [0.0121, -0.0384, -0.1082], "high": [0.0217, -0.0111, -0.0014]}], "at": [0.0165, -0.0247, -0.0135]},
+		"Muzzle": {"at": [0, 0, -0.9008]},
+		"SuppressedMuzzle": {"at": [0, 0, -1.0555]},
+		"Eye": {"at": [0, 0.041, 0.13]},
+		"Ejection": {"at": [0.015, 0.006, -0.155]},
+		"Grip": {"at": [0, -0.085, 0.04]},
+		"Fore": {"at": [0, -0.025, -0.36]},
+		"Shoulder": {"at": [0, -0.055, 0.32]}
+	},
+	"materials": {"SVD_Mat": {"called": "Rifle"}}
+}

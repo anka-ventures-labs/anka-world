@@ -1,0 +1,39 @@
+{
+	"title": "Belt-fed light machine gun, 5.56 x 45 mm, automatic",
+	"load": { "mass": 0.00402, "speed": 890.0, "bc": 0.149, "drag": "G7", "powder": 0.0017, "gas": 1.75 },
+	"feed": { "rounds": 200, "bolt_time": 0.08, "reload_time": 6.5, "throw": 0.4, "self_loading": true, "modes": [0] },
+	"body": { "mass": 10.3, "length": 0.914, "barrel": 0.414, "sight": 0.0851, "group": 6.0, "zero": 200.0 },
+	"hold": { "shoulder": 30.0, "aim": 12.0, "lever": 0.06 },
+	"flash": [0.2, 0.8],
+	"case": [[0, 0.0048], [0.0011, 0.0048], [0.0012, 0.0042], [0.003, 0.0042], [0.0035, 0.00478], [0.0365, 0.0045], [0.0396, 0.00321], [0.0447, 0.00321]],
+	"sound": "shot_556",
+	"moves": {
+		"pull": 12.0, "eject": [2.4, -0.4, 0.4],
+		"parts": {
+			"Cover": [{ "on": "reload", "move": [0, 0, 0], "turn": [-62, 0, 0], "out": [0.06, 0.18], "back": [0.72, 0.82] }],
+			"Scope": [{ "on": "reload", "move": [0, 0, 0], "turn": [-62, 0, 0], "out": [0.06, 0.18], "back": [0.72, 0.82] }],
+			"Handle": [{ "on": "reload", "move": [0, 0, 0.055], "out": [0.86, 0.91], "back": [0.93, 0.98] }]
+		}
+	},
+	"sources": {
+		"load.mass": "M855, 62 gr, as carbine.json",
+		"load.speed": "ESTIMATE. 880 m/s is published for the same round from 14.5 in and 915 m/s for this gun's long barrel, https://www.wikipedia.org/wiki/M249. This one is 16.3 in. All pages here as quoted by a search, not opened",
+		"load.bc": "STAND-IN. The figure of carbine.json, which is for the M855A1",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare rifle",
+		"feed.rounds": "A belt of 200, https://www.usord.com/weapons/m249-para",
+		"feed.bolt_time": "750 rounds a minute, the lower setting of its regulator, same page as load.speed. The higher is 1,000",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"feed.modes": "It has automatic fire only",
+		"body.mass": "ESTIMATE. 15.95 lb empty, https://fnamerica.com/products/machine-guns/fn-m249-para/, and about 3.1 kg for the full belt in its box",
+		"body.length, body.barrel": "36 in with the stock out and 16.3 in, same page. Another page has 349 mm for the barrel",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/lmg.json, bore to the middle of the scope. The iron sights stand 64 mm above the bore",
+		"body.zero": "The game's choice",
+		"body.group": "ESTIMATE",
+		"flash": "ESTIMATE. Metres and strength",
+		"case": "As carbine.json, which says where from. The links of the belt are not thrown",
+		"sound": "Recorded from a rifle of this calibre, but not this gun",
+		"moves": "For the model of tools/weapons/recipes/lmg.json. ESTIMATE, set by how far the parts can go",
+		"hold": "ESTIMATE. One shot raises the muzzle by 0.2 degrees, and they add up. Set by eye against film before calling it finished"
+	}
+}

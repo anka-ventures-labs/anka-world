@@ -1,0 +1,32 @@
+{
+	"title": "Self-loading service rifle with scope, lamp and foregrip, 5.56 x 45 mm, single and automatic",
+	"load": { "mass": 0.00402, "speed": 858.0, "bc": 0.149, "drag": "G7", "powder": 0.0017, "gas": 1.75 },
+	"feed": { "rounds": 30, "bolt_time": 0.08, "reload_time": 2.4, "throw": 0.4, "self_loading": true, "holds_open": true, "modes": [1, 0] },
+	"body": { "mass": 5.0, "length": 0.78, "barrel": 0.33, "sight": 0.0775, "group": 2.0, "zero": 100.0 },
+	"hold": { "shoulder": 30.0, "aim": 14.0, "lever": 0.056 },
+	"flash": [0.18, 0.7],
+	"case": [[0, 0.0048], [0.0011, 0.0048], [0.0012, 0.0042], [0.003, 0.0042], [0.0035, 0.00478], [0.0365, 0.0045], [0.0396, 0.00321], [0.0447, 0.00321]],
+	"sound": "shot_556",
+	"moves": { "lift": 0.0, "draw": 0.075, "drop": 0.26, "pull": 10.0, "select": [38.0, 128.0] },
+	"sources": {
+		"load.mass": "M855, 62 gr, as carbine.json. The rifle fires 5.56 x 45 mm, https://en.wikipedia.org/wiki/Howa_Type_20. All pages here as quoted by a search, not opened. Its own country's bullet differs a little: STAND-IN",
+		"load.speed": "ESTIMATE. Half way between 837 m/s from 11.5 in, rifle_compact.json, and 880 from 14.5 in, carbine.json. The barrel is 13 in",
+		"load.bc": "STAND-IN. The figure of carbine.json, which is for the M855A1",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare rifle",
+		"feed.rounds": "Standard box magazine",
+		"feed.bolt_time": "750 rounds a minute, the middle of the published 650 to 850, same page",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"feed.modes": "The three signs at the model's selector: safe, single, automatic",
+		"body.mass": "ESTIMATE. 3.5 kg, same page, and about 1.5 kg for full magazine, scope, lamp and laser",
+		"body.length, body.barrel": "780 mm with the stock in and 330 mm, same page. 850 mm with it out",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/rifle_battle.json, bore to the middle of the scope",
+		"body.zero": "The game's choice",
+		"body.group": "ESTIMATE",
+		"flash": "ESTIMATE. Metres and strength",
+		"case": "As carbine.json, which says where from",
+		"sound": "Recorded from a rifle of this calibre, but not this one",
+		"moves": "For the model of tools/weapons/recipes/rifle_battle.json. ESTIMATE, set by how far the parts can go. The selector's angles are MEASURED from the lever to the signs",
+		"hold": "ESTIMATE. One shot raises the muzzle by 0.5 degrees. Set by eye against film before calling it finished"
+	}
+}

@@ -1,0 +1,25 @@
+{
+	"title": "Hand grenade, flash",
+	"body": { "mass": 0.374, "length": 0.133, "width": 0.044 },
+	"throw": { "speed": 18.0, "up": 12.0, "radius": 0.02, "bounce": 0.35, "grip": 0.6, "roll": 0.35, "fuse": 1.6, "drag": 0.007, "axis": [0, 1, 0] },
+	"blast": { "core": 1.5, "radius": 15.0, "behind": 0.15 },
+	"sound": "explosion",
+	"burst": {
+		"flash": 3.0,
+		"light": { "energy": 40.0, "range": 25.0, "time": 0.09, "colour": [1.0, 0.97, 0.9] },
+		"smoke": { "volume": 9.0, "pour": 0.12, "last": 5.0, "rise": 0.25, "dense": 0.55, "colour": [0.62, 0.62, 0.6], "puffs": 14 }
+	},
+	"sources": {
+		"body": "13.2 oz, 5.25 in long, 1.73 in across, https://en.wikipedia.org/wiki/M84_stun_grenade. Copies of the page also have 8.33 oz. All pages here as quoted by a search, not opened",
+		"throw.fuse": "1.0 to 2.3 s, same page and a manual of 2001. The middle of it",
+		"throw.speed, throw.up": "ESTIMATE. As hard as the fragmentation grenade",
+		"throw.bounce, throw.grip, throw.roll": "ESTIMATE, a metal can on hard ground. No measurement was found",
+		"throw.drag": "ESTIMATE, a tumbling can of this size",
+		"throw.radius": "MEASURED on the model of tools/weapons/recipes/grenade_flash.json: six-sided, 19 mm to a side and 22 to a corner",
+		"throw.axis": "The long side of a model that stands up along +Y",
+		"blast.core": "The published light and sound are given for 5 ft around it, same page",
+		"blast.radius, blast.behind": "ESTIMATE for play. For `Blast.dazzle`, not for harm",
+		"sound": "STAND-IN. A fireball in a forest and a small charge outdoors. A flash grenade is a sharper crack",
+		"burst": "BY EYE. No photograph or film has been compared yet"
+	}
+}
