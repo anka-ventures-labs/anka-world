@@ -270,3 +270,18 @@ A new place gets a car, traffic and rain from these without writing any. All com
 - `tests/run.sh` runs four parts beside each other, in 1 minute 20 instead of 7 on an M2. `tests/run.sh streets` runs one. Nothing was taken out. An `ERROR:` in
   any part now fails the run, whoever prints it, and a run that is stopped takes all its processes with it. A car can be opened
   again as another one, and wet copies take up pictures that are still being made.
+
+## What every game needs · 23 December 2026
+
+The starter is a whole small game now, so that a new place writes none of this again. All of it comes from Wanderlust, freed from its trip.
+
+- `interface/`: `keys.gd` (one list for keys, hints and guide), `keep.gd` (saves), `photo.gd`, `dial.gd` (time and rain), `curtain.gd`. `lighting/clock.gd`. `audio/radio.gd`, `car_sound.gd`, `air_sound.gd`.
+- `streets/ride.gd` puts car, driver, traffic and their drawing together: a car parked at the kerb, somebody who gets in and out, the seat and the view from behind, self-driving, rescue, saving.
+  `streets/dash.gd` draws the car's screen with a map of the streets around.
+- `streets/footing.gd` has `bodies`: cars that nobody walks through. The light rig no longer warns when the sun stands straight overhead, as it does in the tropics.
+- `starter/`: `main.gd`, `hud.gd` and `ears.gd` use them. Places that exist already keep their own files and can take over what they want.
+- `vehicles/glass_rain.gd` `follow(speed)`: for a game that steps its own wipers, so that a save or a pause holds them.
+- After review: a save that is damaged, from a newer version, not readable or not movable is never lost, and one that lacks something is filled up from what the game would save
+  now. A car whose files are gone stays in the save. Nobody gets out into a wall, a post or another car (`footing.gd` `room`), and no car is set down on somebody or in the traffic.
+  Nothing is saved over a save that this game did not get to read, and no traffic drives into town where a car is parked.
+  Cars without doors or screen, held keys with Shift, and radio pieces that ended while they faded work too.

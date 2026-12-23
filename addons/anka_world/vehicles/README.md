@@ -3,6 +3,8 @@
 Cars as whole things: drawn, lit, sprung, rained on, driven and knocked about. Metres, X right, Y up, -Z forward, seconds, yaw in radians. A car is a folder with
 `body.glb.bin`, `sheet.json` and, for whoever may sit in it, `cabin.glb.bin` and `scans/`. `assets/cars/model_y` is one. `tools/vehicles/` builds others.
 
+Want traffic, a driver and somebody who gets in as well? Then begin with `../streets/ride.gd`, which uses all this.
+
 ```gdscript
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 
@@ -54,4 +56,5 @@ read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
 
 ## Not here
 
-Drivers in the other cars, a filled boot, tyre smoke, damage, a dashboard's pages. Parking and turning round are still in Wanderlust: see PLAYBOOK.md.
+Drivers in the other cars, a filled boot, tyre smoke, damage, a rear camera. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
+The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.

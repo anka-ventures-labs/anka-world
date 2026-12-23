@@ -55,7 +55,7 @@ func run():
 			cursor = text.find("res://", cursor + 1)
 		for word in ["pacific", "malibu", "pac1", "user://", "javascript"]:
 			check(not text.to_lower().contains(word), file + " mentions " + word)
-	check(sources == 5, "Expected five addon sources, found %d" % sources)
+	check(sources >= 5, "Only %d sources were read" % sources)
 
 	var Atmosphere = load(DIR + "atmosphere.gd")
 	var Rig = load(DIR + "light_rig.gd")

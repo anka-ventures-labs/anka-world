@@ -40,7 +40,8 @@ log="$work/smoke.log"
 light=
 # An early end stops the test beside it before its folder goes.
 drive=
-trap 'for id in $light $drive; do kill "$id" 2>/dev/null || :; wait "$id" 2>/dev/null || :; done; rm -rf "$work"; echo "-- $only: $(($(date +%s) - began)) s"' EXIT
+ride=
+trap 'for id in $light $drive $ride; do kill "$id" 2>/dev/null || :; wait "$id" 2>/dev/null || :; done; rm -rf "$work"; echo "-- $only: $(($(date +%s) - began)) s"' EXIT
 trap 'exit 143' INT TERM HUP
 # The longest test needs no Godot, so it runs beside the others.
 if part light && python3 -c 'import numpy, PIL, embreex' 2>/dev/null; then
@@ -149,6 +150,10 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA CAR OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_everyday.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^ANKA EVERYDAY OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_contact.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
 grep -q '^anka contact passed' "$log"
@@ -218,8 +223,24 @@ if part streets; then
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/streets.py "$work"
   "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 town_right >"$work/right.log" 2>&1 & drive=$!
+  "${GODOT:-godot}" --headless --path . --script tests/anka_ride.gd -- "$work" >"$work/ride.log" 2>&1 & ride=$!
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_streets.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA STREETS OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+  wait "$ride" || { ride=; cat "$work/ride.log"; exit 1; }
+  ride=
+  grep '^ANKA RIDE OK' "$work/ride.log"
+  if grep 'ERROR:' "$work/ride.log"; then exit 1; fi
+  # The starter in a town, with the shared car and sounds.
+  play="$work/play"
+  mkdir -p "$play/addons" "$play/assets/cars" "$play/assets/sounds"
+  cp -R starter/place/game/. starter/place/tests/start.gd "$play"
+  cp -R "$work/town_left" "$play/data/town"
+  ln -s "$PWD/addons/anka_world" "$play/addons/anka_world"
+  ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
+  ln -s "$PWD/assets/sounds/everyday" "$play/assets/sounds/everyday"
+  "${GODOT:-godot}" --headless --path "$play" --quit-after 3000 --script start.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^START OK, on foot and at the wheel' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
   wait "$drive" || { drive=; cat "$work/right.log"; exit 1; }
   drive=

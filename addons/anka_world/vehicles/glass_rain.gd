@@ -50,6 +50,11 @@ func setup(body, screen: Dictionary, plan: Dictionary) -> void:
 ## Once a step of the simulation. `mode` is one of Wipers.MODES.
 func step(dt: float, mode: int, rain: float, speed: float) -> void:
 	state.advance(dt, mode, rain, speed)
+	follow(speed)
+
+
+## For a game that steps `state` itself, or puts its own there: afterwards, instead of `step`.
+func follow(speed: float) -> void:
 	_sweep()
 	_wind = minf(1.0, absf(speed) * 0.041)
 
