@@ -15,6 +15,7 @@ python3 engine.py drop assets/cars/model_y
 | [forecourt/charging_post](forecourt/charging_post), [forecourt/fuel_dispenser](forecourt/fuel_dispenser) | A fast charger's post and a petrol pump, measured from photographs, with cables, hoses and lit screens. Built by [recipes/forecourt](../recipes/forecourt) | 1 MB each | `props/fixture.gd` |
 | [sounds/everyday](sounds/everyday) | 40 sounds from 51 recordings: sea, wind, rain, tyres, motor, doors, steps on four floors, cups, a till, a shutter | 7 MB | `audio/bank.gd` |
 | [skies/decks](skies/decks) | A low and a high layer of cloud from sky photographs | 4 MB | `lighting/light_rig.gd` `set_clouds()` |
+| [stones/boulders](stones/boulders) | Five scanned boulders of 1.2 to 3 m, for banks, beaches and slopes. Built by [recipes/stones/boulders](../recipes/stones/boulders) | 5 MB | `stones/stones.gd` |
 
 Scanned surfaces, props and skies are not stored here. `tools/polyhaven.py` brings any of them at full quality, with true size, credits and a
 hash, and `environment/scanned.gd` makes the material.

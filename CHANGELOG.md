@@ -335,3 +335,14 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 - `tools/solids/measured.py` solves cameras and measures together and flattens a face into a drawing. `field.py` makes closed bodies from rules, with finer steps where asked, and `tube.py`
   has `cable()`.
 - `tools/vehicles/pack.py`: `seams`. Thinning weighs shading by area and gave up the narrow dark row along a gap, so its dark ran across the next wide triangle. Off by default: cars come out as before.
+
+## Stones where they lie · 24 December 2026
+
+Boulders measured one by one from a public laser survey, and scans to stand in their places.
+
+- `tools/measuring/lidar.py` reads the points of a few hundred metres out of a survey of 200 billion in seconds. `stones.py` finds each stone in them: place, length, breadth, height, direction.
+- `tools/scan_model.py` packs scanned models into one light file with two pictures each. Any Poly Haven model with one mesh will do, not only stones.
+- `assets/stones/boulders`: five scanned boulders, CC0, 5 MB.
+- `stones/stones.gd` lays them: the nearest scan takes the measured size, sinks, leans and points like the real one, has the place's tone and is dark up to the tide.
+- Tried on Malibu's bank of boulders beside the pier, on single stones on its sand and in its shallows, and in tests on a flat and on a slope of invented ground.
+- Existing places see no change.

@@ -33,6 +33,7 @@ it renews itself. The starter's own files are yours and do not change by themsel
 python3 engine.py add ENGINE assets/cars/model_y                                 # a car, 40 recorded sounds, cloud decks: see assets/README.md
 python3 atum/tools/polyhaven.py find pavement                                    # any scanned surface, thing or sky, with its true size
 python3 atum/tools/polyhaven.py get game/assets/scans pavement_02 asphalt_02
+python3 atum/tools/scan_model.py game/assets/scans game/assets/rocks boulder_01      # a scanned model of 60,000 triangles or more, made light
 godot --headless --path game --import
 ```
 
@@ -107,6 +108,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
+| Stones | Scanned boulders at measured places and sizes, wet up to the tide | Rows from a laser survey or a photograph, the ground, the tones of the local stone |
 | Cars | A whole car from its folder: paint, glass, lamps, springs, cabin, mirrors, wipers and wet glass, contact and recovery, and traffic drawn with such cars. See [vehicles](addons/anka_world/vehicles/README.md) | Photographs and published sizes, a sheet of parts and finishes, paints that are common there, a number plate |
 | Rain | Falling drops, ground and walls that get wet and dry, puddles, an overcast sky, roofs that shelter. See [weather](addons/anka_world/weather/README.md) | When and how hard it rains, which surfaces drain, roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
@@ -146,6 +148,13 @@ python3 engine.py add ENGINE assets/people/rocketbox    # and people drive the c
 Every car folder beside the player's own joins the traffic, as often and in the colours that its sheet says. [assets](assets/README.md) lists what there is. For a car that is
 missing, look for an openly licensed model and write a recipe: [tools/vehicles](tools/vehicles/README.md). Then add it to the engine, not to the place, so that the next place has it
 too. `tools/vehicles/plates.py` draws the number plates of your country. Traffic is a large part of what tells one country from another: count what passes in a street video of the place before choosing.
+
+### Rocks where they really are
+
+Rocks are not decoration to scatter. An aerial photograph says where there are any, and a public laser survey of ten points a square metre shows each one. In Malibu
+706 stones came out of 13 seconds of download, and they showed that 20 of the 23 reefs once spread evenly along the sand lay where there is no stone at all.
+
+[tools/measuring](tools/measuring/README.md) has the steps, [stones](addons/anka_world/stones/README.md) lays them. The same points hold walls, kerbs, posts and steps.
 
 ### Cars from photographs
 

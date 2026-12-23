@@ -26,6 +26,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Do not use a tiled scan for prints and stains.** The repeat shows on an open beach. Place each one.
 - **Scans glitter without smaller copies.** Godot makes no mipmaps for pictures it was not told about, so asphalt sparkled from ten metres on.
   `tools/polyhaven.py` writes the setting beside each picture.
+- **Do not spread real things evenly.** A stretched scan of a reef lay every 60 m along a beach that is clean sand in reality. Put the aerial photograph under the plan before
+  asking for a better model: most of them had to go, and the ones that are there came out of a laser survey.
+- **Invented ground finds what the eye does not.** Ellipses over the photograph looked right and were a third too wide, since blurring draws a foot out. A test with stones
+  of known size showed it at once.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
 
 ## Motion and feel
