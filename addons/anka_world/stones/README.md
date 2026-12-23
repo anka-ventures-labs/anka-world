@@ -32,7 +32,7 @@ same place.
 `laid` says where each went, `solids` what stands in the way as `Vector4(x, z, radius, top)`, and `mesh(name)` gives a mesh to register as an occluder.
 
 **Cost.** Lighter copies are made when a pack is read (about 60 ms for five scans). One draw per scan and cell. On an M2 Mac mini at 1280 by 720 a bank of 655 stones
-costs 1 ms seen whole from 40 m and 0.7 ms from the middle of it, shadows included. With cells of 40 m and the engine's own pace of thinning it was 5.6 and 3.5 ms for
+costs 1.0 to 1.2 ms seen whole and 0.7 ms from the middle of it, shadows included. With cells of 40 m and the engine's own pace of thinning it was 5.6 and 3.5 ms for
 the same picture.
 
 **Limits.** Stones do not move. A bank is one layer of stones on its ground, so give it ground that has the bank's slope. Scans are open below: a stone that a wave or a player
