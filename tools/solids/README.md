@@ -36,13 +36,14 @@ Leaves, sails and curtains are open on purpose. Do not check those.
 ## Costs and limits
 
 - A mug has 728 triangles, a smooth vase 2300 and a fine one 5600: about twice the shell without an inside. The check takes
-  from half a second for the mug to four for the last one, in a build step, never at run time.
+  from a third of a second for the mug to three for the last one, in a build step, never at run time.
 - `ratio` squeezes the wall with the vessel: 4 mm at 0.4 leaves 1.2 mm in places, which the check refuses. Start thicker.
 - A turned body stands on y = 0. A `prism` is centred on its origin.
 - An open box such as a sink is a `receptacle` made of closed boards. Its `along` and `across` reach to the walls, and a wall
   may lie 1 cm behind that.
 - `describe` is for an upright vessel where it was made. After `placed`, move `mouth` and `floor` with the same map, and turn
   `along` and `across`.
+- A bend of a `tube` of more than about 120° can fold its skin, and the check refuses that. Give the path a point or two more.
 - No decals, no handles joined into the body: a handle is a second closed body that reaches into the wall.
 - How dark the inside is depends on the game's light and is not checked here.
 

@@ -167,6 +167,27 @@ def crossings(p, tri, count=300, seed=11):
     return int(((winding < 0) | (winding > 1)).any(1).sum())
 
 
+def gap(p, one, other):
+    """Shortest way from the corners of some triangles to the surface of others."""
+    if not len(one) or not len(other):
+        return np.inf
+    spots, corners, least = p[np.unique(one)], p[other], np.inf
+    edges = np.roll(corners, -1, axis=1) - corners
+    normal = np.cross(edges[:, 0], edges[:, 1])
+    normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-20)
+    inward = np.cross(normal[:, None], edges)
+    size = np.maximum((edges**2).sum(2), 1e-20)
+    step = max(1, 500_000 // len(other))
+    for j in range(0, len(spots), step):
+        away = spots[j : j + step, None, None] - corners[None]
+        along = np.clip((away * edges).sum(3) / size, 0, 1)
+        least = min(least, float(np.linalg.norm(away - along[..., None] * edges, axis=3).min()))
+        over = ((away * inward).sum(3) >= 0).all(2)
+        if over.any():
+            least = min(least, float(abs((away[:, :, 0] * normal).sum(2))[over].min()))
+    return least
+
+
 def mouth_rays(mouth, along, across, down, inset=0.85):
     """Axial, radial, oblique and grazing rays through an inset opening."""
     start, d = [], []
@@ -212,28 +233,23 @@ def check_vessel(body, m, bad, seen):
     axial, met, face = cast((mouth - down * 1e-4)[None], down[None], p, tri)
     if not np.isfinite(axial[0]) or face[0] < 0 or abs(axial[0] - depth) > 0.002:
         bad("S3", f"mouth is not clear down to the declared floor ({axial[0]:.4f} m)")
-    # Thickness: walk into the material from the middle of every triangle of the liner, lip and
-    # base, and from beside every corner of the liner and floor, where a sloping wall is thinnest.
-    # Lip and base may meet their neighbours at a sharp edge, so their corners say nothing.
+    # Thickness: walk into the material from the middle of every triangle of the liner, lip and base.
+    centre = p[tri].mean(1)
     face = np.cross(p[tri[:, 1]] - p[tri[:, 0]], p[tri[:, 2]] - p[tri[:, 0]])
     face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-20)
     pick = np.flatnonzero(np.isin(role, ["liner", "floor", "rim", "base"]))
     if not len(pick):
         bad("S3", "no lip, liner or floor at all")
         return
-    inner = np.flatnonzero(np.isin(role, ["liner", "floor"]))
-    _, first = np.unique(tri[inner], return_index=True)
-    at, corner = inner[first // 3], first % 3
-    share = np.full((len(at), 3), 0.002)
-    share[np.arange(len(at)), corner] = 0.996
-    spots = np.r_[p[tri[pick]].mean(1), (p[tri[at]] * share[..., None]).sum(1)]
-    pick = np.r_[pick, at]
-    thick, _, out = cast(spots, -face[pick], p, tri)
+    thick, _, out = cast(centre[pick], -face[pick], p, tri)
     if (out >= 0).any():
         bad("S3", "an inward ray does not leave through the far side of the wall")
-    seen["min_wall_mm"] = round(float(thick.min()) * 1000, 2)
-    if thick.min() < MIN_WALL:
-        bad("S3", f"wall thins to {thick.min() * 1000:.2f} mm")
+    # A slope or a ridge is thinnest at a corner, across to the nearest point of the other side.
+    inside, outside = tri[np.isin(role, ["liner", "floor"])], tri[np.isin(role, ["outer", "base"])]
+    wall = min(float(thick.min()), gap(p, inside, outside), gap(p, outside, inside))
+    seen["min_wall_mm"] = round(wall * 1000, 2)
+    if wall < MIN_WALL:
+        bad("S3", f"wall thins to {wall * 1000:.2f} mm")
     base = thick[role[pick] == "floor"]
     if not len(base):
         bad("S3", "no floor under the cavity")

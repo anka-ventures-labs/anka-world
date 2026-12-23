@@ -81,6 +81,13 @@ for name, other in (("rod", tube([[-0.1, 0.05, 0], [0.1, 0.05, 0]], 0.009)), ("t
 thin, vessel = hollow_lathe("glaze", [(0.04, 0), (0.04, 0.1)], inner=[(0.036, 0.1), (0.0395, 0.006)])
 problems, measured = check(describe("thin", vessel), thin)
 assert {c for c, _ in problems} == {"S3"} and abs(measured["min_wall_mm"] - 0.5) < 0.05, (problems, measured)
+# So is one that thins at a ridge, and a sharp lip on parallel walls is no fault.
+ridge, vessel = hollow_lathe("glaze", [(0.04, 0), (0.04, 0.1)], inner=[(0.02, 0.1), (0.02, 0.055), (0.0395, 0.05), (0.02, 0.045), (0.02, 0.006)])
+problems, measured = check(describe("ridge", vessel), ridge)
+assert {c for c, _ in problems} == {"S3"} and abs(measured["min_wall_mm"] - 0.5) < 0.05, (problems, measured)
+cone, vessel = hollow_lathe("glaze", [(0.04, 0), (0.02, 0.1)], inner=[(0.016, 0.1), (0.0348, 0.006)])
+problems, measured = check(describe("cone", vessel), cone)
+assert not problems and 3.6 < measured["min_wall_mm"] < 4, (problems, measured)
 # Two bodies in one, the second inside out.
 pair = disc(0.04, 0.1) + [flipped(p) for p in moved(ball(0.002, 0.002, 0.002), 0.1, 0, 0)]
 assert codes(dict(label="pair", kind="solid"), pair) == {"S2"}
@@ -125,4 +132,4 @@ except ValueError:
 
 mug, vessel = hollow_lathe("glaze", MUG, wall=0.0035, liner="white")
 save(Path(sys.argv[1]) / "mug.glb", "Mug", mug, dict(glaze=(0.1, 0.2, 0.4, 0.3, 0), white=(0.8, 0.8, 0.78, 0.3, 0)))
-print("PASS solids: 6 solid and 6 hollow bodies, 18 broken ones noticed, 5 refused")
+print("PASS solids: 6 solid and 6 hollow bodies, 19 broken ones noticed, 5 refused")
