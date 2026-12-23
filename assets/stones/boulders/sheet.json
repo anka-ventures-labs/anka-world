@@ -1,0 +1,7 @@
+{
+ "boulder_01": {"size": [1.854, 1.004, 1.26], "triangles": 3998, "tone": [0.1773, 0.1181, 0.0766]},
+ "namaqualand_boulder_03": {"size": [3.043, 1.473, 2.379], "triangles": 3901, "tone": [0.1719, 0.1009, 0.0492]},
+ "namaqualand_boulder_04": {"size": [2.793, 1.9, 2.105], "triangles": 3952, "tone": [0.1906, 0.103, 0.0516]},
+ "namaqualand_boulder_05": {"size": [1.367, 0.538, 0.709], "triangles": 3992, "tone": [0.3859, 0.2714, 0.1588]},
+ "namaqualand_boulder_06": {"size": [1.219, 0.652, 0.659], "triangles": 3953, "tone": [0.1927, 0.1042, 0.0489]}
+}

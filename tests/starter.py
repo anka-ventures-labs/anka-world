@@ -125,6 +125,9 @@ with tempfile.TemporaryDirectory() as work:
     text = run(sys.executable, tool, checks, bad="Failed: quiet, code, error, hang")
     for why in ("quiet 0 s: never said", "left with 3", "printed an error", "ran out of time"):
         assert why in text, why
+    # Side by side: every test once, and a failure in any part is a failure.
+    text = run(sys.executable, tool, checks, "--together", 2, bad="Failed: ")
+    assert all(text.count(f"FAIL {n} ") == 1 for n in ("quiet", "code", "error", "hang")) and text.count("ok   save ") == 1, text
     rows = [{"name": n} for n in "aabcadb"]
     parts = [check.chosen(rows, f"{i}/3") for i in (1, 2, 3)]
     assert sum(map(len, parts)) == len(rows)
@@ -202,3 +205,17 @@ with tempfile.TemporaryDirectory() as work:
     except ValueError as error:
         assert "same picture" in str(error)
     print("PASS pictures that are flat, swapped, missing or unmeasured")
+
+    # What a change moved: one view on purpose, one not.
+    compare = HERE / "tools/play/compare_views.py"
+    for side, colours in (("before", (90, 90, 90)), ("after", (90, 130, 93))):
+        (work / side).mkdir()
+        for name, grey in zip("abc", colours):
+            Image.new("RGB", (64, 36), (grey,) * 3).save(work / side / f"{name}.png")
+    text = run(sys.executable, compare, work / "before", work / "after", "--sheet", work / "sheet.png", "--expect", "b", bad="Moved without being meant to: c")
+    assert " 40.00 of 255 100.00% of points" in text and "2 views on" in text, text
+    assert Image.open(work / "sheet.png").size == (1600, 900)
+    run(sys.executable, compare, work / "before", work / "after", "--expect", "b", "c")
+    (work / "after/c.png").unlink()
+    run(sys.executable, compare, work / "before", work / "after", bad="Not the same views in both: ['c.png']")
+    print("PASS what a change did to the fixed views")
