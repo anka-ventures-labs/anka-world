@@ -175,6 +175,18 @@ func tight(ride: Ride, name: String) -> void:
 	ground.blocks.post = {"at": door, "size": Vector3(0.2, 1, 0.2)}
 	check(out.call("out past a post at the door").distance_to(door) > 0.28, name + "not into it")
 	ground.blocks.erase("post")
+	# Shut into a yard, before anybody has asked where the streets are.
+	ground._streets = {}
+	for i in 4:
+		var turn := i * PI * 0.5
+		var off: float = (ride._half.y if i % 2 == 0 else ride._half.x) + 1.0
+		ground.blocks["yard%d" % i] = {"at": middle * Vector3(0, 0, off).rotated(Vector3.UP, turn), "size": Vector3(8, 1, 0.12), "rotation": middle.basis.get_euler().y + turn}
+	for p in [Vector2(1, 0.1), Vector2(-1, 0.1), Vector2(1, 0.8), Vector2(-1, 0.8), Vector2(0, 1), Vector2(0, -1)]:
+		ground.blocks["post%s" % p] = {"at": middle * Vector3(p.x * (ride._half.x + 0.5), 0, p.y * ride._half.y + (p.y * 0.5 if p.x == 0 else 0.0)), "size": Vector3(0.05, 1, 0.05)}
+	var outside: Vector3 = out.call("out of a yard")
+	ground._find_streets()
+	check(ground.gets_out(outside, 0.184, 0.2, {}), name + "and free to go from there")
+	ground.blocks.clear()
 	# As near to a wall as a car can stand.
 	var tried := 0
 	for i in ground._walls.size() / 5:
@@ -200,6 +212,18 @@ func tight(ride: Ride, name: String) -> void:
 	var other := traffic.add_loose({"length": size.y, "width": size.x, "axles": 2.8}, middle)
 	ride.set_down(middle)
 	check(other.away and traffic.touched(middle, ride._half).is_empty(), name + "nobody stands where a saved car comes back")
+	# A door of the town, with a car parked in it that nobody may drive out of.
+	for id in net.lanes.size():
+		if not net.lanes[id].get("enter", false) or not traffic.fits(id, other.kind): continue
+		var gate := Ride.Traffic.flat(Transform3D(Basis.looking_at(net.way(id, 0.0)), net.point(id, 3.4)))
+		ride.set_down(gate)
+		var others := []
+		for i in 6: others.append(traffic.add_loose({"length": size.y, "width": size.x, "axles": 2.8}, gate))
+		ride.set_down(gate)
+		for i in 240: ride.step(1 / 60.0, Vector2.ZERO, false, 0.0, gate * Vector3(5, 0, 0))
+		check(traffic.touched(gate, ride._half).is_empty(), name + "nobody drives into town where it is parked")
+		for v in others: traffic.remove(v)
+	ride.set_down(middle)
 	check(ride.park(middle.origin) and ride.away(middle.origin) >= 0.5, name + "nobody is parked on")
 
 

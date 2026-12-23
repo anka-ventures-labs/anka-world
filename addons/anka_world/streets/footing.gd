@@ -104,7 +104,6 @@ func level(from: Vector3, to: Vector3, step: float) -> bool:
 ## none.
 func standing(near: Vector3, radius := 0.184, step := 0.2) -> Vector3:
 	var known := {}
-	if _streets.is_empty(): _find_streets()
 	var tried := 0
 	for ring in 800:
 		var count := maxi(1, ring * 6)
@@ -119,6 +118,7 @@ func standing(near: Vector3, radius := 0.184, step := 0.2) -> Vector3:
 
 ## Whether somebody gets from there to the nearest public street, in paces of a metre. `known` collects where one does not.
 func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> bool:
+	if _streets.is_empty(): _find_streets()
 	if _streets.is_empty(): return true
 	var here := Vector2(from.x, from.z)
 	var street := Vector2(INF, INF)

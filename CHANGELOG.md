@@ -283,4 +283,5 @@ The starter is a whole small game now, so that a new place writes none of this a
 - `vehicles/glass_rain.gd` `follow(speed)`: for a game that steps its own wipers, so that a save or a pause holds them.
 - After review: a save that is damaged, from a newer version, not readable or not movable is never lost, and one that lacks something is filled up from what the game would save
   now. A car whose files are gone stays in the save. Nobody gets out into a wall, a post or another car (`footing.gd` `room`), and no car is set down on somebody or in the traffic.
+  Nothing is saved over a save that this game did not get to read, and no traffic drives into town where a car is parked.
   Cars without doors or screen, held keys with Shift, and radio pieces that ended while they faded work too.

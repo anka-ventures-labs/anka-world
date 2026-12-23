@@ -135,7 +135,9 @@ func saves(folder: String) -> void:
 	FileAccess.set_unix_permissions(at + ".shut", 0)
 	check(keep.read("shut").is_empty() and keep.trouble != "" and not keep.write("shut", {"n": 2}) and keep.trouble != "", "a save that cannot be opened")
 	FileAccess.set_unix_permissions(at + ".shut", FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER)
-	check(keep.read("shut") == {"n": 1}, "is as it was")
+	for i in 2: check(not keep.write("shut", {"n": 3}), "is not lost either once it can be opened again")
+	check(keep.read("shut") == {"n": 1} and keep.write("shut", {"n": 1}) and keep.read("shut") == {"n": 1}, "until it has been read")
+	DirAccess.remove_absolute(at + ".shut.old")
 	DirAccess.make_dir_recursive_absolute(at + ".shut.old/full")
 	check(not keep.write("shut", {"n": 2}) and keep.trouble != "" and keep.read("shut") == {"n": 1}, "nor one that cannot be moved")
 	# A save that lacks something, or has it as something else.
@@ -143,7 +145,8 @@ func saves(folder: String) -> void:
 	var now := {"hour": 1.0, "held": false, "rain": 0.0, "at": Vector3.ONE, "ride": {"seated": false, "outside": true}}
 	check(keep.read("part", now) == {"hour": 9.0, "held": false, "rain": 0.0, "at": Vector3.ONE, "ride": {"seated": true, "outside": true}, "coins": 3}, "is filled up, %s" % keep.read("part", now))
 	check(keep.trouble != "" and FileAccess.file_exists(at + ".part.damaged"), "says so, and what it was is kept")
-	keep.write("part", {"hour": 9.0})
+	var typed: Dictionary[String, float] = {"hour": 9.0}
+	keep.write("part", typed)
 	check(keep.read("part", now).at == Vector3.ONE and keep.trouble == "", "an older game had less to keep, and that is no damage")
 	# By itself.
 	var made := [0]

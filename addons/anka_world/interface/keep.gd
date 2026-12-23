@@ -11,6 +11,7 @@ extends RefCounted
 ## newer version of the game is never read and never written over.
 
 const MARK := "ATUMKEEP"
+const SHUT := "The last save cannot be opened. It is left as it is, and nothing is saved over it"
 const NEWER := "This save belongs to a newer version of the game"
 
 var every := 12.0
@@ -20,6 +21,8 @@ var _path: String
 var _version: int
 var _upgrade: Callable
 var _since := 0.0
+# Slots with something in them that this game has not got to see, and why.
+var _shut := {}
 
 
 func _init(path: String, version := 1, upgrade := Callable()) -> void:
@@ -34,11 +37,12 @@ func file(slot: String) -> String: return "%s.%s" % [_path, slot]
 func write(slot: String, data: Dictionary) -> bool:
 	trouble = ""
 	var path := file(slot)
-	# Nothing is put in the place of what this game cannot read.
+	# Nothing is put in the place of what this game could not read, not even once it could: whoever plays began without it. Read it first.
+	if _shut.has(slot): return _fail(_shut[slot])
 	for name in [path, path + ".old"]:
 		var there := _look(name)
-		if there.get("locked", false): return _fail("The save on this disk cannot be opened, so it was left as it is")
-		if there.get("version", 0) > _version: return _fail(NEWER)
+		if there.get("locked", false): return _bar(slot, SHUT)
+		if there.get("version", 0) > _version: return _bar(slot, NEWER)
 	var body := var_to_bytes(data)
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var out := FileAccess.open(path + ".tmp", FileAccess.WRITE)
@@ -56,6 +60,11 @@ func write(slot: String, data: Dictionary) -> bool:
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK or _fail()
 
 
+func _bar(slot: String, why: String) -> bool:
+	_shut[slot] = why
+	return _fail(why)
+
+
 func _fail(why := "Could not save") -> bool:
 	trouble = why
 	return false
@@ -65,19 +74,21 @@ func _fail(why := "Could not save") -> bool:
 ## has learned to keep more still reads its old saves. What the file has besides is kept.
 func read(slot: String, like := {}) -> Dictionary:
 	trouble = ""
+	_shut.erase(slot)
 	var path := file(slot)
 	for name in [path, path + ".old"]:
 		var found := _look(name)
 		if found.get("version", 0) > _version:
-			trouble = NEWER
+			_bar(slot, NEWER)
 			return {}
 		if found.get("data") == null:
-			if found.get("locked", false): trouble = "The save on this disk cannot be opened"
+			if found.get("locked", false): _bar(slot, SHUT)
 			elif FileAccess.file_exists(name) and name == path:
 				trouble = "The last save was damaged"
 				DirAccess.copy_absolute(name, path + ".damaged")
 			continue
-		var data: Dictionary = found.data
+		# Without the types that a typed one insists on.
+		var data := {}.merged(found.data)
 		if found.version < _version and _upgrade.is_valid(): data = _upgrade.call(found.version, data)
 		if _odd(data, like):
 			trouble = "Part of the last save could not be read"
@@ -91,7 +102,9 @@ static func _odd(data: Dictionary, like: Dictionary) -> bool:
 	var odd := false
 	for key in like:
 		if not data.has(key): data[key] = like[key]
-		elif like[key] is Dictionary and data[key] is Dictionary: odd = _odd(data[key], like[key]) or odd
+		elif like[key] is Dictionary and data[key] is Dictionary:
+			data[key] = {}.merged(data[key])
+			odd = _odd(data[key], like[key]) or odd
 		elif not _same_kind(data[key], like[key]):
 			data[key] = like[key]
 			odd = true
