@@ -1,0 +1,34 @@
+{
+	"title": "Heavy self-loading pistol, .44 Magnum",
+	"load": { "mass": 0.01555, "speed": 412.0, "bc": 0.205, "drag": "G1", "powder": 0.0015, "gas": 1.75 },
+	"feed": { "rounds": 8, "bolt_time": 0.15, "reload_time": 2.2, "throw": 0.4, "self_loading": true, "holds_open": true },
+	"body": { "mass": 2.2, "length": 0.273, "barrel": 0.152, "sight": 0.0205, "group": 5.0, "zero": 25.0 },
+	"hold": { "shoulder": 30.0, "aim": 12.0, "lever": 0.022 },
+	"flash": [0.2, 0.9],
+	"case": [[0, 0.00653], [0.0015, 0.00653], [0.0016, 0.0058], [0.0328, 0.0058]],
+	"sound": "shot_38",
+	"moves": { "pull": 12.0, "eject": [1.6, 2.6, 1.6], "parts": {
+		"Slide": [{ "on": "bolt", "move": [0, 0, 0.046], "out": [0, 0.35], "back": [0.45, 1] }],
+		"Hammer": [{ "on": "bolt", "turn": [-45, 0, 0], "out": [0, 0.02], "back": [0.06, 0.3] }, { "on": "open", "turn": [45, 0, 0] }],
+		"Magazine": [{ "on": "reload", "move": [0, -0.22, 0.036], "out": [0.08, 0.36], "back": [0.6, 0.86] }]
+	} },
+	"sources": {
+		"load.mass": "240 gr, the usual bullet, https://www.luckygunner.com/44-magnum-240-grain-jhp-remington-core-lokt-20-rounds. All pages here as quoted by a search, not opened",
+		"load.speed": "ESTIMATE. 1,220 ft/s from a test barrel of 4 in, same page, and about 1,450 from 6.5 in for an early load. 412 is 1,350 ft/s",
+		"load.bc": "G1 0.205, a hollow point of 240 gr, https://ammoforsale.com/hornady-44-mag-ammo-for-sale-44mag240jhpxtphornady-200. Another bullet is put at 0.175",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare barrel. The model has slots at the muzzle, which would take some of it away: not counted",
+		"feed.rounds, body.length, body.barrel": "8, 10.75 in and 6 in, https://shopkahrfirearmsgroup.com/mri-technical-data",
+		"feed.bolt_time": "ESTIMATE. A real slide is there and back sooner, too fast to be seen",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"body.mass": "70.6 oz, a shop's figure from the same search, and an ESTIMATE of 200 g for 8 rounds",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/heavy_pistol.json, bore to just under the tips of both sights (20.7 mm)",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. The lever is smaller than the bore really stands above the hand, because the arms behind it are not in the sum. One shot raises the muzzle by about 5.3 degrees. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE",
+		"case": "Metres from the base, radius. Rim 13.06, body 11.61, length 32.78 mm, the table in https://en.wikipedia.org/wiki/10_mm_caliber. The rim thickness is an ESTIMATE",
+		"sound": "STAND-IN. A .38 revolver, much weaker",
+		"moves": "For the model of tools/weapons/recipes/heavy_pistol.json. ESTIMATE, set by how far the parts can go"
+	}
+}

@@ -1,0 +1,38 @@
+{
+	"name": "Carbine",
+	"source": {
+		"credit": "\"SLR AR-15\" (https://sketchfab.com/3d-models/slr-ar-15-429b6ef8516b46dca8992e78c4bf7a55) by AlexFinsher (https://sketchfab.com/AlexFinsher), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned, parts separated, brands removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-105/429b6ef8516b46dca8992e78c4bf7a55.glb",
+		"sha256": "69f4f38194756975d03ae5e254b821865306c8d804f9916d818ce78e5b054f9e"
+	},
+	"about": "Metres already. MEASURED: the slots of its rail repeat every 10.0 mm, the standard says 10.008. Turned to look along -Z. The origin is on the bore above the trigger.",
+	"scale": 1,
+	"turn": [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+	"origin": [0, 0, -0.083],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"loose": [
+			{"from": "UpperReciever_low_UpperReciever", "low": [-0.0125, -0.0098, -0.1103], "high": [0.0125, 0.0235, 0.051]},
+			{"from": "UpperReciever_low_None.003", "low": [-0.005, -0.005, -0.0935], "high": [0.005, 0.005, -0.034]}
+		], "at": [0, 0, -0.06]},
+		"Magazine": {"parts": ["UpperReciever_low_None.003"], "at": [0, -0.04, -0.075]},
+		"Trigger": {"loose": [{"from": "UpperReciever_low_None.002", "low": [-0.007, -0.078, -0.011], "high": [0.007, -0.044, 0.012]}], "at": [0, -0.046, 0]},
+		"Sight": {"parts": ["UpperReciever_low_TT_checker"], "at": [0, 0.0265, -0.0705]},
+		"Muzzle": {"at": [0, 0, -0.432]},
+		"Eye": {"at": [0, 0.0649, 0.11]},
+		"Ejection": {"at": [0.02, 0.003, -0.059]},
+		"Grip": {"at": [0, -0.1, 0.055]},
+		"Fore": {"at": [0, -0.029, -0.22]},
+		"Shoulder": {"at": [0, -0.045, 0.33]}
+	},
+	"glass": {"colour": [0.05, 0.08, 0.08, 0.12], "loose": [
+		{"from": "UpperReciever_low_TT_checker", "low": [-0.014, 0.0515, -0.095], "high": [0.014, 0.0782, -0.0946]},
+		{"from": "UpperReciever_low_TT_checker", "low": [-0.01, 0.0547, -0.0458], "high": [0.01, 0.075, -0.0452]}
+	]},
+	"materials": {
+		"UpperReciever": {"blank": [[50, 48, 146, 72], [548, 990, 640, 1014], [928, 310, 945, 503], [914, 523, 958, 539], [818, 160, 856, 176], [828, 686, 872, 710], [628, 518, 652, 532], [248, 626, 277, 642], [200, 227, 248, 243], [200, 382, 248, 397]]},
+		"None.002": {"blank": [[536, 562, 622, 582]]},
+		"None.003": {"blank": [[622, 604, 650, 712], [402, 742, 430, 848], [824, 426, 946, 458], [766, 984, 888, 1014]]},
+		"TT_checker_1024x1024_UV_GRID.001": {"blank": [[810, 768, 920, 826], [826, 916, 908, 932]]}
+	}
+}

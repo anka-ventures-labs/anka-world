@@ -1,0 +1,205 @@
+{
+ "name": "sounds",
+ "about": "Recordings of real guns, explosions and hand weapons. README.md says what each clip really is.",
+ "sources": {
+  "0495b86d_v0": {"title": "Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/ruger_ar_556_dot223_caliber/0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v0.wav", "sha256": "3ea8945c2e7d3dcb69f0a4f23ab4ae008634a63a45aea6b8735e7faa5d92b899"},
+  "0495b86d_v1": {"title": "Gunshot/Gunfire Audio Dataset, 0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v1", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/ruger_ar_556_dot223_caliber/0495b86d-2f39-4912-916b-0cfbc160cf3d_chan0_v1.wav", "sha256": "d33d8afe93531c0541152390fb559e3e000f3a9f7ecb3f6e27c608cce3d5923a"},
+  "1bff3ff9_v0": {"title": "Gunshot/Gunfire Audio Dataset, 1bff3ff9-3bb6-43f3-96cd-abbbf7d84b46_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/ruger_ar_556_dot223_caliber/1bff3ff9-3bb6-43f3-96cd-abbbf7d84b46_chan0_v0.wav", "sha256": "006618bffc16ad2b780e70cfca16b38540770e5b3b2f3d40a95bc36bc5a18e69"},
+  "dd9aa26c_v0": {"title": "Gunshot/Gunfire Audio Dataset, dd9aa26c-2b08-41fe-85e3-fbc36613ebb0_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/ruger_ar_556_dot223_caliber/dd9aa26c-2b08-41fe-85e3-fbc36613ebb0_chan0_v0.wav", "sha256": "cb85ef00c63ebc0ee4c7c79a9b8503310a14c4b74ca59025148b1ae4b8f5de2b"},
+  "a39107e3_v0": {"title": "Gunshot/Gunfire Audio Dataset, a39107e3-e899-458f-bc52-1340d67fbbb4_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/ruger_ar_556_dot223_caliber/a39107e3-e899-458f-bc52-1340d67fbbb4_chan0_v0.wav", "sha256": "8c0630ad570a4d790a4d21e9f7d9d330e7e80967631fcabf9975e0575bdab6fe"},
+  "337233": {"title": "bullet shells - single - consolidated.wav", "by": "Anthousai", "license": "CC0-1.0", "page": "https://freesound.org/s/337233/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/337233.wav", "sha256": "3453f1f25af8befbf2268a87b04ddde9f91bdefa1414cf969c15372574b9a93c"},
+  "5f196719_v0": {"title": "Gunshot/Gunfire Audio Dataset, 5f196719-60e8-4771-b3a1-62d26c577473_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/glock_17_9mm_caliber/5f196719-60e8-4771-b3a1-62d26c577473_chan0_v0.wav", "sha256": "25b8fa36d03c2620e501af02454934e5aecc2fae2197d0b6074e10c74df059f7"},
+  "097daac2_v0": {"title": "Gunshot/Gunfire Audio Dataset, 097daac2-8bc8-4c8f-a4ec-e1e6ba5735b7_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/glock_17_9mm_caliber/097daac2-8bc8-4c8f-a4ec-e1e6ba5735b7_chan0_v0.wav", "sha256": "001ed9d874e0d36d3223d6ad51aedf0d2f729e15d80603fcaf3c5282b914f439"},
+  "13bfab79_v0": {"title": "Gunshot/Gunfire Audio Dataset, 13bfab79-9198-4558-a1bf-4f8aedd4d6f9_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/glock_17_9mm_caliber/13bfab79-9198-4558-a1bf-4f8aedd4d6f9_chan0_v0.wav", "sha256": "68b48428155600f00613b3f8485bb0163bf6667a4064d0d1ed3da11b1414aa2e"},
+  "4a7d254f_v0": {"title": "Gunshot/Gunfire Audio Dataset, 4a7d254f-44ac-4f83-b931-c1d683486577_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/glock_17_9mm_caliber/4a7d254f-44ac-4f83-b931-c1d683486577_chan0_v0.wav", "sha256": "97a19440630e79c51a3135b1628aeb36511f1d372a1e4fdcd981d8b886ce97bd"},
+  "83f9faea_v0": {"title": "Gunshot/Gunfire Audio Dataset, 83f9faea-4b8b-4b8f-be70-99eedb0f3ac9_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/glock_17_9mm_caliber/83f9faea-4b8b-4b8f-be70-99eedb0f3ac9_chan0_v0.wav", "sha256": "bff5738be3f4d7f99a3c0c7ed910835826612c43d2ab2fc791ba7aa3a6512029"},
+  "090f69a9_v0": {"title": "Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/38s&ws_dot38_caliber/090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v0.wav", "sha256": "4a876d43e94526c4959442703f7fe9fade704a0a4f75e8b972427739269c2201"},
+  "090f69a9_v1": {"title": "Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v1", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/38s&ws_dot38_caliber/090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v1.wav", "sha256": "81dc83b36f9f6fc2e72157a264f9086239c0abf33ad0a76792f51e0bb7afd111"},
+  "090f69a9_v2": {"title": "Gunshot/Gunfire Audio Dataset, 090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v2", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/38s&ws_dot38_caliber/090f69a9-885c-45fb-a807-f2661aaeb165_chan0_v2.wav", "sha256": "a3be71e34008b9b46ea94a1b8d1b9e0e72617267f86b762829dd6862b7e977b3"},
+  "814dbe25_v0": {"title": "Gunshot/Gunfire Audio Dataset, 814dbe25-dbb4-4e80-b032-b6b23916a92a_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/38s&ws_dot38_caliber/814dbe25-dbb4-4e80-b032-b6b23916a92a_chan0_v0.wav", "sha256": "42bbe30b54598bc56aee74722e47711ee003da68ef0322331d3ad1ae4ba42e3d"},
+  "79e3a045_v0": {"title": "Gunshot/Gunfire Audio Dataset, 79e3a045-8093-4614-9ea1-ad5643d61a1e_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/38s&ws_dot38_caliber/79e3a045-8093-4614-9ea1-ad5643d61a1e_chan0_v0.wav", "sha256": "f58a351438458109f39146fc681f652cf3ed719b679568c00fa3f92b5578d523"},
+  "805e6b14_v0": {"title": "Gunshot/Gunfire Audio Dataset, 805e6b14-ad2f-4802-902b-53518cc81464_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/remington_870_12_gauge/805e6b14-ad2f-4802-902b-53518cc81464_chan0_v0.wav", "sha256": "5500e5f568af8dd5bb46a213f1552048c340fc6837073f8cca4ddca8dfeada28"},
+  "cad6cdd9_v0": {"title": "Gunshot/Gunfire Audio Dataset, cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v0", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/remington_870_12_gauge/cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v0.wav", "sha256": "9f287e7654f04336872537df1c1597d8c6c9ff7307a180e852e0875e74d9ff2c"},
+  "cad6cdd9_v1": {"title": "Gunshot/Gunfire Audio Dataset, cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v1", "by": "Ruksana Kabealo and Steven J. Wyatt", "license": "CC-BY-4.0", "page": "https://zenodo.org/records/7004819", "url": "https://zenodo.org/api/records/7004819/files/edge-collected-gunshot-audio.zip/content", "member": "edge-collected-gunshot-audio/remington_870_12_gauge/cad6cdd9-faca-4577-95f4-4be31f757b0c_chan0_v1.wav", "sha256": "3dbc9ec3d82e1a3c6572ce5b820cb468bcd0922ef892559cdd3f1e3b84b19dc8"},
+  "231245": {"title": "FN SCAR-H 7.62x51mm NATO Rifle", "by": "AugustSandberg", "license": "CC0-1.0", "page": "https://freesound.org/s/231245/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/231245.wav", "sha256": "b95a7beb2ee130c3b632341d9410ca0556f8735d5e8402567eff042806a04a15"},
+  "431822": {"title": "Distant shotgun 1.wav", "by": "moosegravy", "license": "CC0-1.0", "page": "https://freesound.org/s/431822/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/431822.wav", "sha256": "79a9ee76ca74e143cab3a75caceb808132ae38cfc677bf387f9a7f52014c7b8a"},
+  "431828": {"title": "Very distant shot.wav", "by": "moosegravy", "license": "CC0-1.0", "page": "https://freesound.org/s/431828/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/431828.wav", "sha256": "41267e29d5d87b1c6d9b7c499293d2ec8d85d568e60c832faaf45a02645440be"},
+  "404816": {"title": "Gunshot.wav", "by": "straget", "license": "CC0-1.0", "page": "https://freesound.org/s/404816/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/404816.wav", "sha256": "1abbf64cf32d8fd8bc8e4acdb9794355e5f57a9501e7202b1c1dddab54e2f50f"},
+  "251759": {"title": "BOOMING PUNCHY EXPLOSION - close, big SCHOEPS MK41.wav", "by": "misosound", "license": "CC0-1.0", "page": "https://freesound.org/s/251759/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/251759.wav", "sha256": "1ad21e4aa5e8c4bf451fd60b7782b671841fc5f15abc13deecfa5a007a2675df"},
+  "271979": {"title": "Small Explosion", "by": "Polytest", "license": "CC0-1.0", "page": "https://freesound.org/s/271979/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/271979.wav", "sha256": "25f1f69cff825035a91afb328450f2a46539a713a0d006659ea8ad55c087e9ce"},
+  "67470": {"title": "m67_fragmentation_grenade_explosion_2.flac", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/67470/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/67470.wav", "sha256": "f3042fd788ba6c7183a8bf65435e62c5d66db5485d3a09f4e6c9e3a383c8ce89"},
+  "67474": {"title": "m67_fragmentation_grenade_explosion_4.flac", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/67474/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/67474.wav", "sha256": "beb1f389662dcd9619dd051bfe2a42744dcba182b5b29ff0ba94f2db27799f72"},
+  "172983": {"title": "Maroon.wav", "by": "dwareing", "license": "CC0-1.0", "page": "https://freesound.org/s/172983/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/172983.wav", "sha256": "85dd112d6a19b17cbd45baa988e006a79144f7483025f0a22bcc4e766dd20cec"},
+  "160790": {"title": "120527 03 Firecracker 3.WAV", "by": "Evan Cruder", "license": "CC0-1.0", "page": "https://freesound.org/s/160790/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/160790.wav", "sha256": "7b2381ce414e72973894ac6ef7f725bdf9f1cdfa12c166e45c6a17fb97fe621f"},
+  "160793": {"title": "120527 10 Firecracker 5.WAV", "by": "Evan Cruder", "license": "CC0-1.0", "page": "https://freesound.org/s/160793/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/160793.wav", "sha256": "c50a0c6c4e45d7f3a01c5cc4cd3815cde3b127dbd2ae7a62ae056861f050f595"},
+  "159710": {"title": "Mossberg 500A - 1 shot and pump", "by": "AnthonyChan0", "license": "CC0-1.0", "page": "https://freesound.org/s/159710/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/159710.wav", "sha256": "b4cb9f8c4ca696471e45da130d5ca5a855cc3ce03fbfb03666230e1f81a9cf0d"},
+  "159705": {"title": "Mossberg 500A - 1 shot and pump alt", "by": "AnthonyChan0", "license": "CC0-1.0", "page": "https://freesound.org/s/159705/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/159705.wav", "sha256": "11e13eb29b5c7ade00d890e8fc047a0dd5144bf1bc11a4ffc5290ee878c4dcb3"},
+  "34708": {"title": "44_black_powder.wav", "by": "Jon285", "license": "CC0-1.0", "page": "https://freesound.org/s/34708/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/34708.wav", "sha256": "b26f18843ca6e7be1ad7071fff985a0c24475e6963b8680f48e61a37b52243c8"},
+  "159704": {"title": "Bryco Arms Model 38 - 1 shot, then dryfire", "by": "AnthonyChan0", "license": "CC0-1.0", "page": "https://freesound.org/s/159704/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/159704.wav", "sha256": "3ba25ff390ee425bcdea2ecf81fe1df39dcd091eb5e53856b1aaf00348d5d74f"},
+  "325157": {"title": "BB Gas Hand Gun.mp3", "by": "DLTBGYD", "license": "CC0-1.0", "page": "https://freesound.org/s/325157/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/325157.wav", "sha256": "1f1a7e4fea49167b9fa23451a6b5c609bfe48deb560679e51aefa2e12656deda"},
+  "60001": {"title": "Air Cutting 14", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60001/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60001.wav", "sha256": "0ba02a2b580d7de8f3c0a9f5223fd83cb3a6375ec3f3ac75d307f73a43bb2d3f"},
+  "60002": {"title": "Swoosh 15 Windy", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60002/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60002.wav", "sha256": "95549117c843291a48681568349fe84b9ba9dfce166dc6f99e12c026c8d4053f"},
+  "60003": {"title": "Loud Swosh 16", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60003/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60003.wav", "sha256": "1b3eebaad4ca89085c13e5f8dfa9951a515af6cea8283e6c6af1f749aae747df"},
+  "60004": {"title": "Fast Sword Swing Sound", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60004/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60004.wav", "sha256": "55bb3ceee391e3b569555c6e3e0563aedcc934fbc2fbd821d1340950694847f4"},
+  "60007": {"title": "Swipe Whoosh", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60007/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60007.wav", "sha256": "0e61a027d5d0c2a9c5353ce81305ceb2829f3296631501125619feb694553e16"},
+  "60009": {"title": "swosh-22.flac", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60009/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60009.wav", "sha256": "3f4198cfb300ad36d9720f9786f32f191df147478740f201f820b4cdece2dbb7"},
+  "60023": {"title": "swosh windy 36.flac", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60023/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60023.wav", "sha256": "51ad7c6fe266ac3e57ef287bffceaa501da50b9faa70698789b1a1c09b950a3c"},
+  "60024": {"title": "swosh swinging sword 37.flac", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60024/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60024.wav", "sha256": "363f80d5b2abfa6c655275de517d7267aec1696df78730cd673d1ad9caed5267"},
+  "60027": {"title": "Slow Swosh 40", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60027/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60027.wav", "sha256": "2c00b60a34c27198abde94691e42a0c67e6fc9ae2649bc4e8722516de16f8c9c"},
+  "60029": {"title": "swosh-42.flac", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60029/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60029.wav", "sha256": "b62333dee74fc4cb71f60bf3fe5f0d8703eae3e28e3c19083b512dbdee8e65d6"},
+  "60030": {"title": "Swosh / Whoosh / Air Cut", "by": "qubodup", "license": "CC0-1.0", "page": "https://freesound.org/s/60030/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/60030.wav", "sha256": "9e38e9bc49091e59ec585274f9789da5799dc942ba792d1db64365165ba3327c"},
+  "118796": {"title": "5_Knife_Slash_E.wav", "by": "lmbubec", "license": "CC0-1.0", "page": "https://freesound.org/s/118796/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/118796.wav", "sha256": "5fcd83c11c1369a7c9c5a33d8ece567f8f6d0cbc0a4c86f7912fa86690f5ed38"},
+  "118799": {"title": "8_Knife_Slash_H.wav", "by": "lmbubec", "license": "CC0-1.0", "page": "https://freesound.org/s/118799/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/118799.wav", "sha256": "aefa64acaf5a6db94506ea606be1ce219f0ffb0139c75da3a7c3e2c60d16b40f"},
+  "326841": {"title": "Sword_Clash (2).wav", "by": "JohnBuhr", "license": "CC0-1.0", "page": "https://freesound.org/s/326841/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/326841.wav", "sha256": "ca725f34f056f5ca5ad0a286beb60fb8310b56ee7461b3f61d1fac257fe42d30"},
+  "326851": {"title": "Sword_Clash (38).wav", "by": "JohnBuhr", "license": "CC0-1.0", "page": "https://freesound.org/s/326851/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/326851.wav", "sha256": "b93db8aaafa57ba7697d88a6eaf14562d73e58c637691c31e23665fb907dcbd8"},
+  "326800": {"title": "Sword_Clash (50).wav", "by": "JohnBuhr", "license": "CC0-1.0", "page": "https://freesound.org/s/326800/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/326800.wav", "sha256": "f73509b811f7a973d031bf34dfd15cd13de8c13d6f2e082285c206716b3ca9b3"},
+  "326795": {"title": "Sword_Clash (46).wav", "by": "JohnBuhr", "license": "CC0-1.0", "page": "https://freesound.org/s/326795/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/326795.wav", "sha256": "1ed43d2c342edbd3e66f40e3885a13cf2c5b9fa8d4325ca5e028e109f67fe37c"},
+  "411743": {"title": "Knife Stab.wav", "by": "neilsher", "license": "CC0-1.0", "page": "https://freesound.org/s/411743/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/411743.wav", "sha256": "513e091da2bb120a3e579cfc808a44f22404e9ce255a5bc3762a4b8012f25fe2"},
+  "245204": {"title": "Machette drawn from a sheath", "by": "Mafon2", "license": "CC0-1.0", "page": "https://freesound.org/s/245204/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/245204.wav", "sha256": "310838351a4df1ab7d6d8d8376025b5204b945c382ecf2157b2599ed5cc2c2ce"},
+  "380642": {"title": "Thump 6.wav", "by": "jameswrowles", "license": "CC0-1.0", "page": "https://freesound.org/s/380642/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/380642.wav", "sha256": "048eddac428d57e40a270714dde254db7c9a64a683d434a2e84be0e9a0eeb3ca"},
+  "380643": {"title": "Thump 5.wav", "by": "jameswrowles", "license": "CC0-1.0", "page": "https://freesound.org/s/380643/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/380643.wav", "sha256": "15aa2d7f366e416163916c3a3be07920c067e3b794554c6f667271ae93b5ab25"},
+  "386226": {"title": "Wood - Steel on Wood 1", "by": "ldezem", "license": "CC0-1.0", "page": "https://freesound.org/s/386226/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/386226.wav", "sha256": "16c8504491d78825a4f487a963634821985f86c009e4c9e9e76568bac5f43bb3"},
+  "394185": {"title": "Arrow  Loose.wav", "by": "saturdaysoundguy", "license": "CC0-1.0", "page": "https://freesound.org/s/394185/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/394185.wav", "sha256": "daf7de4701599315d5d74bddc02002701f6a7391358d75a26c4a93f0e4dd6d0b"},
+  "394178": {"title": "Longbow Release 1.wav", "by": "saturdaysoundguy", "license": "CC0-1.0", "page": "https://freesound.org/s/394178/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/394178.wav", "sha256": "03a2b8e2e2482bdca08f787b854b22b4ce3826b0dee3870f33b55c121da0e835"},
+  "264879": {"title": "Three dull thumps with hammer", "by": "Mafon2", "license": "CC0-1.0", "page": "https://freesound.org/s/264879/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/264879.wav", "sha256": "6b846d976b0004c7f18a14953bb031efcedd6534f361f02a18612656e097a849"},
+  "332602": {"title": "Smoke Bomb", "by": "vckhaze", "license": "CC0-1.0", "page": "https://freesound.org/s/332602/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/332602.wav", "sha256": "0035e026eeb20a9622bcdc7694382043d59383e6ec3cad694ba61346ff4e7484"},
+  "348767": {"title": "road flare ignite burns.wav", "by": "frankelmedico", "license": "CC0-1.0", "page": "https://freesound.org/s/348767/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/348767.wav", "sha256": "7a9fb7b393af3c5c05f2e8273061508522c7f6af59af9761fe279791d6ace500"},
+  "234882": {"title": "Stove electric ignition", "by": "leosalom", "license": "CC0-1.0", "page": "https://freesound.org/s/234882/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/234882.wav", "sha256": "46fe339bca365fce5406c169f9de2e302d71a4109b31e6e9ee00a03456153159"},
+  "396240": {"title": "Welding_Electric Sparks.wav", "by": "weaveofkev", "license": "CC0-1.0", "page": "https://freesound.org/s/396240/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/396240.wav", "sha256": "93366afe329a7331f6533d30c72fc3cdfdc3736b5a87b753261aa50a00e918e6"}
+ },
+ "clips": {
+  "shot_556": [
+   {"from": "0495b86d_v0", "at": [1.746, 2.946], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "0495b86d_v0", "at": [3.004, 4.204], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "0495b86d_v1", "at": [1.746, 2.946], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "1bff3ff9_v0", "at": [1.746, 2.946], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "dd9aa26c_v0", "at": [1.746, 2.946], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "dd9aa26c_v0", "at": [3.505, 4.705], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "a39107e3_v0", "at": [2.208, 3.408], "low": 25, "fade": [0.001, 0.4]}
+  ],
+  "case_fall": {"from": "337233", "hits": 9, "gap": 1.0, "length": 0.7, "low": 150},
+  "shot_9mm": [
+   {"from": "5f196719_v0", "at": [1.746, 2.596], "low": 25, "fade": [0.001, 0.5]},
+   {"from": "097daac2_v0", "at": [0.302, 1.152], "low": 25, "fade": [0.001, 0.5]},
+   {"from": "097daac2_v0", "at": [1.831, 2.681], "low": 25, "fade": [0.001, 0.5]},
+   {"from": "13bfab79_v0", "at": [1.746, 2.596], "low": 25, "fade": [0.001, 0.5]},
+   {"from": "4a7d254f_v0", "at": [2.548, 3.398], "low": 25, "fade": [0.001, 0.5]},
+   {"from": "83f9faea_v0", "at": [1.59, 2.44], "low": 25, "fade": [0.001, 0.5]}
+  ],
+  "shot_38": [
+   {"from": "090f69a9_v0", "at": [1.746, 2.596], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "090f69a9_v1", "at": [3.917, 4.767], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "090f69a9_v2", "at": [2.698, 3.548], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "814dbe25_v0", "at": [1.746, 2.596], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "814dbe25_v0", "at": [3.107, 3.957], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "79e3a045_v0", "at": [1.318, 2.168], "low": 25, "fade": [0.001, 0.4]}
+  ],
+  "shot_12ga": [
+   {"from": "805e6b14_v0", "at": [1.746, 2.366], "low": 25, "fade": [0.001, 0.35]},
+   {"from": "805e6b14_v0", "at": [2.793, 3.413], "low": 25, "fade": [0.001, 0.35]},
+   {"from": "cad6cdd9_v0", "at": [1.746, 2.366], "low": 25, "fade": [0.001, 0.35]},
+   {"from": "cad6cdd9_v1", "at": [1.745, 2.365], "low": 25, "fade": [0.001, 0.35]},
+   {"from": "cad6cdd9_v1", "at": [4.084, 4.704], "low": 25, "fade": [0.001, 0.35]}
+  ],
+  "shot_308": [
+   {"from": "231245", "at": [0.645, 2.045], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "231245", "at": [5.967, 7.367], "low": 25, "fade": [0.001, 0.4]},
+   {"from": "231245", "at": [8.01, 9.41], "low": 25, "fade": [0.001, 0.4]}
+  ],
+  "shot_far": [
+   {"from": "431822", "at": [0.315, 1.915], "low": 25, "fade": [0.001, 0.7]},
+   {"from": "431828", "at": [1.47, 3.07], "low": 25, "clean": 12, "fade": [0.001, 0.7]},
+   {"from": "404816", "at": [0.121, 1.721], "low": 25, "clean": 12, "fade": [0.001, 0.7]}
+  ],
+  "explosion": [
+   {"from": "251759", "at": [0.095, 2.945], "low": 20, "fade": [0.001, 1.0]},
+   {"from": "271979", "at": [0, 1.13], "low": 20, "fade": [0.001, 0.4]}
+  ],
+  "explosion_m67": [
+   {"from": "67470", "low": 20, "fade": [0.001, 0.4]},
+   {"from": "67474", "low": 20, "fade": [0.001, 0.4]}
+  ],
+  "explosion_far": [
+   {"from": "172983", "at": [0.084, 1.984], "low": 20, "clean": 12, "fade": [0.001, 0.9]},
+   {"from": "160790", "at": [0, 3.2], "low": 20, "clean": 12, "fade": [0.001, 1.2]},
+   {"from": "160793", "at": [0, 3.2], "low": 20, "clean": 12, "fade": [0.001, 1.2]}
+  ],
+  "pump_back": [
+   {"from": "159710", "at": [1.2, 1.56], "low": 150},
+   {"from": "159705", "at": [1.39, 1.66], "low": 150}
+  ],
+  "pump_forward": [
+   {"from": "159710", "at": [1.6, 1.98], "low": 150},
+   {"from": "159705", "at": [2.74, 3.0], "low": 150}
+  ],
+  "hammer_cock": [
+   {"from": "34708", "at": [5.86, 6.19], "low": 200, "clean": 15},
+   {"from": "34708", "at": [9.64, 9.97], "low": 200, "clean": 15},
+   {"from": "34708", "at": [13.27, 13.6], "low": 200, "clean": 15}
+  ],
+  "hammer_click": {"from": "159704", "at": [3.036, 3.236], "low": 100, "clean": 12, "fade": [0.001, 0.08]},
+  "slide_rack": {"from": "325157", "at": [0.1, 1.05], "low": 60},
+  "whoosh_light": [
+   {"from": "60001", "low": 60},
+   {"from": "60002", "low": 60},
+   {"from": "60003", "low": 60},
+   {"from": "60004", "low": 60},
+   {"from": "60007", "low": 60},
+   {"from": "60009", "low": 60}
+  ],
+  "whoosh_heavy": [
+   {"from": "60023", "low": 60},
+   {"from": "60024", "low": 60},
+   {"from": "60027", "low": 60},
+   {"from": "60029", "low": 60},
+   {"from": "60030", "low": 60}
+  ],
+  "blade_hit_metal": [
+   {"from": "118796", "at": [0.084, 1.384], "low": 100, "fade": [0.001, 0.4]},
+   {"from": "118799", "at": [0.011, 1.311], "low": 100, "fade": [0.001, 0.4]},
+   {"from": "326841", "at": [0, 0.85], "low": 100, "fade": [0.001, 0.3]},
+   {"from": "326851", "at": [0, 0.85], "low": 100, "fade": [0.001, 0.3]},
+   {"from": "326800", "at": [0, 0.85], "low": 100, "fade": [0.001, 0.3]},
+   {"from": "326795", "at": [0, 0.85], "low": 100, "fade": [0.001, 0.3]}
+  ],
+  "blade_hit_soft": [
+   {"from": "411743", "at": [0.281, 0.471], "low": 60, "fade": [0.001, 0.06]},
+   {"from": "411743", "at": [0.481, 0.681], "low": 60, "fade": [0.001, 0.06]},
+   {"from": "411743", "at": [0.705, 0.925], "low": 60, "fade": [0.001, 0.06]},
+   {"from": "411743", "at": [0.954, 1.234], "low": 60, "fade": [0.001, 0.06]},
+   {"from": "411743", "at": [1.262, 1.462], "low": 60, "fade": [0.001, 0.06]},
+   {"from": "411743", "at": [1.701, 2.051], "low": 60, "fade": [0.001, 0.06]}
+  ],
+  "blade_draw": [
+   {"from": "245204", "at": [1.05, 1.85], "low": 100, "fade": [0.02, 0.25]},
+   {"from": "245204", "at": [2.6, 3.5], "low": 100, "fade": [0.02, 0.25]},
+   {"from": "245204", "at": [4.4, 5.3], "low": 100, "fade": [0.02, 0.25]},
+   {"from": "245204", "at": [5.6, 6.55], "low": 100, "fade": [0.02, 0.25]}
+  ],
+  "club_hit": [
+   {"from": "380642", "at": [0, 0.3], "low": 40, "fade": [0.001, 0.1]},
+   {"from": "380643", "at": [0, 0.3], "low": 40, "fade": [0.001, 0.1]},
+   {"from": "386226", "at": [0, 0.6], "low": 40, "fade": [0.001, 0.2]}
+  ],
+  "bow_release": [
+   {"from": "394185", "at": [0.085, 0.265], "low": 60, "fade": [0.002, 0.05]},
+   {"from": "394178", "at": [0.063, 0.3], "low": 60, "fade": [0.002, 0.08]}
+  ],
+  "grenade_bounce": [
+   {"from": "264879", "at": [0.5, 0.64], "low": 60, "fade": [0.001, 0.06]},
+   {"from": "264879", "at": [1.27, 1.49], "low": 60, "fade": [0.001, 0.06]},
+   {"from": "264879", "at": [2.293, 2.643], "low": 60, "fade": [0.001, 0.06]}
+  ],
+  "smoke_pop": {"from": "332602", "at": [0.085, 0.95], "low": 30, "fade": [0.002, 0.4]},
+  "smoke_hiss": {"from": "348767", "at": [0.6, 5.8], "low": 100, "loop": 1.2},
+  "spark": [
+   {"from": "234882", "at": [1.109, 1.309], "low": 200, "fade": [0.0005, 0.08]},
+   {"from": "234882", "at": [1.43, 1.63], "low": 200, "fade": [0.0005, 0.08]},
+   {"from": "234882", "at": [1.751, 1.951], "low": 200, "fade": [0.0005, 0.08]},
+   {"from": "234882", "at": [2.071, 2.271], "low": 200, "fade": [0.0005, 0.08]},
+   {"from": "234882", "at": [2.391, 2.591], "low": 200, "fade": [0.0005, 0.08]},
+   {"from": "234882", "at": [3.032, 3.232], "low": 200, "fade": [0.0005, 0.08]}
+  ],
+  "arc_crackle": {"from": "396240", "at": [1.72, 4.28], "low": 100, "loop": 0.4}
+ }
+}

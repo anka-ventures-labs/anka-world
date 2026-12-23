@@ -1,0 +1,27 @@
+{
+	"name": "Sabre",
+	"source": {
+		"credit": "\"Chinese Sword Dao of Qing Dynasty\" (https://sketchfab.com/3d-models/chinese-sword-dao-of-qing-dynasty-34739e194ac246dc84b736f04f8a567b) by leeeck (https://sketchfab.com/leeeck), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned upright, fewer triangles, the scabbard put on the blade.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-005/34739e194ac246dc84b736f04f8a567b.glb",
+		"sha256": "f3de6746b85a66397153303aac9ffe014ad974571338a02cd0105668cf070608"
+	},
+	"about": "Millimetres. An oxtail sabre (niuweidao), a civilian type of the late Qing, 19th century, that widens before the point; the source only says Dao of the Qing dynasty. Scaled to 0.94 m after one dated 1895, https://atarn.mandarinmansion.com/item/niuweidao-guangxu-mark, as quoted by a search, page not opened; drawn 0.957 m long by its author. Second dimension, MEASURED on the model: the blade is 0.74 m from guard to point, on that one 0.73 m. The line from the grip to the point lies on -Z. The scabbard lay under the sword and is turned and put on the blade here. `Scabbard` has its origin at the mouth: hide it, or hang it on the holder, when the sabre is drawn; it carries two thirds of the triangles. The metal has no normal map. `most` is 55000: with fewer the shine on the grip breaks up and the rosette in it crumples.",
+	"scale": 0.00098171,
+	"turn": [[-0.001822, -0.999998, -0.001258], [0.826578, -0.002214, 0.562817], [-0.562819, -1.5e-05, 0.82658]],
+	"origin": [-0.038351, 0.049767, 0.397316],
+	"moved": [
+		{"pick": "Object_3", "turn": [34.346, 0, 0], "by": [-0.02106, -0.21045, -0.1186]},
+		{"pick": "Object_6", "turn": [34.346, 0, 0], "by": [-0.02106, -0.21045, -0.1186]},
+		{"pick": "Object_7", "turn": [34.346, 0, 0], "by": [-0.02106, -0.21045, -0.1186]},
+		{"pick": {"from": "Object_8", "low": [0.0053, -0.2782, -0.7403], "high": [0.0367, 0.1911, -0.0787]}, "turn": [34.346, 0, 0], "by": [-0.02106, -0.21045, -0.1186]}
+	],
+	"most": 55000,
+	"rest": "Body",
+	"nodes": {
+		"Scabbard": {"parts": ["Object_3", "Object_6", "Object_7"], "loose": [{"from": "Object_8", "low": [-0.0157, -0.0833, -0.8672], "high": [0.0157, 0.0342, -0.1051]}], "at": [0.0, 0.0, -0.1048]},
+		"Base": {"at": [0.0, 0.0, -0.12]},
+		"Tip": {"at": [0.0, 0.0, -0.8455]},
+		"Grip": {"at": [0.0, 0.0, 0.0]}
+	},
+	"materials": {}
+}

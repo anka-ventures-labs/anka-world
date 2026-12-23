@@ -1,0 +1,16 @@
+{
+	"title": "Switchblade, stiletto",
+	"set": "knife",
+	"kind": ["cut", "thrust"],
+	"blade": {"base": 0.06, "tip": 0.1625},
+	"body": {"mass": 0.119, "length": 0.2286, "balance": 0.02},
+	"sounds": {"air": "whoosh_light", "hit": "blade_hit_soft"},
+	"moves": {"parts": {"Blade": [{"on": "open", "turn": [-180, 0, 0]}], "Lock": [{"on": "open", "move": [0.0008, 0, 0]}]}},
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/switchblade.json, from its grip",
+		"body.mass, body.length": "4.2 oz and 9 in, https://slash2gash.com/products/diablo-stiletto-automatic-knife-milano-switchblade-9-14-colors. As quoted by a search, page not opened",
+		"body.balance": "ESTIMATE: near the bolster",
+		"moves": "For the model of tools/weapons/recipes/switchblade.json, about the pin of the blade. MEASURED for the blade, ESTIMATE for the button",
+		"sounds": "ESTIMATE: a light blade, by kind"
+	}
+}

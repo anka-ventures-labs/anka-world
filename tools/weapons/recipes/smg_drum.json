@@ -1,0 +1,24 @@
+{
+	"name": "DrumSMG",
+	"source": {
+		"credit": "\"Thompson submachine gun\" (https://sketchfab.com/3d-models/thompson-submachine-gun-5fe11dfebf734b4aa49c43545397abd1) by Artem Goyko (https://sketchfab.com/Artem.Goyko), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, parts separated.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-024/5fe11dfebf734b4aa49c43545397abd1.glb",
+		"sha256": "9a637b4700dbec9a7e89ffa9cb0e372bf429d365d6ee1ab99357bdfe7549f59f"
+	},
+	"about": "Metres. Drawn 838 mm long, 33 in with the brake on the muzzle, as quoted by a search that names no one page (https://www.imfdb.org/wiki/M1928A1_Thompson, https://boisegunclub.com/handbook/thompson-submachine-gun and others). MEASURED against it: the barrel with its brake is then 309 mm, published as 12 to 12.5 in, 305 to 318. The origin is on the bore above the trigger. No maker's name was found on it.",
+	"scale": 0.419,
+	"turn": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]],
+	"origin": [-0.00269, 0.06874, 0.01796],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"loose": [{"from": "defaultMaterial", "low": [-0.0088, 0.0139, 0.0485], "high": [0.0088, 0.0326, 0.0653]}], "at": [0.0, 0.0148, 0.0569]},
+		"Magazine": {"loose": [{"from": "defaultMaterial", "low": [-0.0739, -0.1559, -0.0896], "high": [0.0793, -0.0028, -0.0437]}], "at": [0.0, -0.0793, -0.0625]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.003, -0.0689, -0.014], "high": [0.0049, -0.0425, 0.0138]}], "at": [0.0, -0.0423, 0.0]},
+		"Muzzle": {"at": [0.0, 0.0, -0.437]},
+		"Eye": {"at": [0.0, 0.0265, 0.2714]},
+		"Ejection": {"at": [0.0087, 0.0141, -0.0668]},
+		"Grip": {"at": [0.0, -0.0887, 0.0619]},
+		"Fore": {"at": [0.0, -0.0887, -0.2175]},
+		"Shoulder": {"at": [0.0, -0.1037, 0.401]}
+	}
+}

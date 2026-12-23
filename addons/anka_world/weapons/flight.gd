@@ -159,6 +159,23 @@ func fire(from: Vector3, direction: Vector3, load: Dictionary, mask := 0xFFFFFFF
 	return shot
 
 
+# One pull: the group's chance for the whole load, and for shot `load.pellets` of them, each of `load.mass`, spread by
+# `load.spread` minutes of angle about it, or at the fixed places of `load.pattern`: degrees [right, up] for each. Every bullet or pellet comes back as from `fire`.
+func volley(from: Vector3, direction: Vector3, load: Dictionary, moa: float, rng: RandomNumberGenerator, mask := 0xFFFFFFFF,
+		exclude: Array[RID] = [], carried := Vector3.ZERO) -> Array[Dictionary]:
+	var way := scatter(direction.normalized(), moa, rng)
+	var out: Array[Dictionary] = []
+	var right := way.cross(Vector3.UP if absf(way.y) < 0.99 else Vector3.BACK).normalized()
+	for i in int(load.get("pellets", 1)):
+		var one := way
+		if load.has("pattern"):
+			one = way.rotated(right, deg_to_rad(load.pattern[i][1])).rotated(right.cross(way), -deg_to_rad(load.pattern[i][0]))
+		elif load.has("spread"): one = scatter(way, load.spread, rng)
+		out.append(fire(from, one, load, mask, exclude, carried))
+		if i > 0: out[i].loud = false # a load of pellets is heard as one crack
+	return out
+
+
 # Once per physics frame, with `get_world_3d().direct_space_state`.
 func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 	for shot in shots.duplicate():
@@ -172,14 +189,15 @@ func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 
 
 func _advance(shot: Dictionary, h: float, space: PhysicsDirectSpaceState3D) -> bool:
-	if shot.travelled >= reach or shot.time >= life:
+	var most: float = shot.load.get("reach", reach)
+	if shot.travelled >= most or shot.time >= life:
 		spent.emit(shot)
 		return false
 	var a: Vector3 = shot.position
 	h = minf(h, life - shot.time)
 	var next := step(shot.load, a, shot.velocity, h, air, wind, gravity)
 	var length := a.distance_to(next[0])
-	var remaining: float = reach - shot.travelled
+	var remaining: float = most - shot.travelled
 	var part := remaining / length if length > remaining else 1.0
 	var end: Vector3 = a.lerp(next[0], part) if part < 1.0 else next[0]
 	var ray := PhysicsRayQueryParameters3D.create(a, end, shot.mask, shot.exclude)

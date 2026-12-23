@@ -1,0 +1,16 @@
+{
+	"name": "Knife",
+	"source": {
+		"credit": "\"Fighting Ka-Bar knifes\" (https://sketchfab.com/3d-models/fighting-ka-bar-knifes-b3c3a8c7c28349268f6631567cf01d8a) by vitvitskyi (https://sketchfab.com/vitvitskyi), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one knife of three used, levelled and scaled, names removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-111/b3c3a8c7c28349268f6631567cf01d8a.glb",
+		"sha256": "c1028931df8627d35b8dfd9317069ba7baa612bcaa8d2c7daab76f7856dd00d1"
+	},
+	"about": "The leather-handled one of three knives of one shape. MEASURED: 301.6 mm long, published as 11 7/8 in, https://tomarskabars.com/product/ka-bar-1217-u-s-m-c-straight-edge-fighting-utility-knife/ (as quoted by a search, page not opened). At that scale the blade is 172.5 mm before the guard, published 177.8, so 3 percent short, and 4.3 mm thick, published 4.2 to 4.3. The origin is in the handle, 50 mm behind the guard.",
+	"scale": 0.0318372,
+	"turn": [[-0.159932, -0.984706, -0.069103], [-0.972897, 0.169084, -0.157738], [0.16701, 0.042003, -0.98506]],
+	"origin": [0.00254, 0.10038, 0.09233],
+	"only": ["Object_2"],
+	"rest": "Body",
+	"nodes": {"Base": {"at": [0, 0, -0.0503]}, "Tip": {"at": [0, 0.0072, -0.2228]}, "Grip": {"at": [0, 0, 0]}},
+	"materials": {"Classic": {"blank": [[774, 670, 826, 758], [45, 860, 88, 952]]}}
+}

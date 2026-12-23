@@ -1,0 +1,51 @@
+{
+	"name": "Hunting rifle",
+	"source": {
+		"credit": "\"Hunting Rifle\" (https://sketchfab.com/3d-models/hunting-rifle-5df7cc598b134b1cb19d41669df05c4b) by Charlie Tinley (https://sketchfab.com/Tnkii), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts separated, lenses made clear, receiver covered in steel.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-157/5df7cc598b134b1cb19d41669df05c4b.glb",
+		"sha256": "98a0077d9c7cdb6ce0a2d225de732cf6408f11a77d156092951f40936b9b15dd"
+	},
+	"about": "MEASURED: scaled to 1,092 mm, the length of the military rifle it follows, https://www.militaryfactory.com/smallarms/detail.php?smallarms_id=87 as quoted by a search, page not opened. The barrel then measures 610 mm, published as 24 in. The maker painted the receiver as wood in one body with the stock: two turned steel rings cover it and the wooden bridge between them is cut away, a STAND-IN for its shape. The origin is on the bore above the trigger.",
+	"scale": 0.546,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [-0.00049, 0.03882, 0.2184],
+	"leave": [{"from": "defaultMaterial", "faces": true, "low": [-0.0148, 0.0126, -0.1545], "high": [0.0135, 0.0215, -0.0202]}],
+	"rest": "Body",
+	"nodes": {
+		"Bolt": {"loose": [
+			{"from": "defaultMaterial", "low": [-0.0111, -0.02, -0.1548], "high": [0.0209, 0.0121, 0.0193]},
+			{"from": "defaultMaterial", "low": [0.0162, -0.0253, -0.0123], "high": [0.0245, -0.0166, -0.0049]}
+		], "at": [-0.0, 0.0, -0.0546]},
+		"Magazine": {"loose": [{"from": "defaultMaterial", "low": [-0.0075, -0.0918, -0.1565], "high": [0.0076, -0.0458, -0.1026]}], "at": [-0.0, -0.0497, -0.1294]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.0014, -0.0764, -0.0112], "high": [0.0014, -0.0508, 0.0133]}], "at": [-0.0, -0.0525, 0.0027]},
+		"Scope": {"loose": [
+			{"from": "defaultMaterial", "low": [-0.0208, 0.016, -0.2984], "high": [0.0209, 0.0577, 0.0687]},
+			{"from": "defaultMaterial", "low": [0.0141, 0.026, -0.1396], "high": [0.0176, 0.0471, -0.0311]},
+			{"from": "defaultMaterial", "low": [-0.0045, 0.015, -0.141], "high": [0.004, 0.0276, -0.0299]}
+		], "at": [-0.0, 0.0371, -0.0819]},
+		"Muzzle": {"at": [-0.0, 0.0, -0.7644]},
+		"Eye": {"at": [0.0001, 0.0373, 0.1529]},
+		"Ejection": {"at": [0.0125, 0.0049, -0.0874]},
+		"Grip": {"at": [-0.0, -0.0716, 0.0874]},
+		"Fore": {"at": [-0.0, -0.0443, -0.3003]},
+		"Shoulder": {"at": [-0.0, -0.0743, 0.3276]}
+	},
+	"turned": [
+		{"name": "RingFront", "finish": "steel", "centre": [0, 0], "profile": [[-0.1158, 0.01], [-0.1158, 0.0149], [-0.1164, 0.0155], [-0.1536, 0.0155], [-0.1542, 0.0149], [-0.1542, 0.01], [-0.1158, 0.01]]},
+		{"name": "RingRear", "finish": "steel", "centre": [0, 0], "profile": [[-0.021, 0.01], [-0.021, 0.0149], [-0.0216, 0.0155], [-0.0573, 0.0155], [-0.0579, 0.0149], [-0.0579, 0.01], [-0.021, 0.01]]}
+	],
+	"reach": 0.004,
+	"dirt": [60, 52, 42],
+	"finishes": {
+		"steel": {"from": [120, 120, 122], "colour": [62, 62, 66], "rough": 0.4, "metal": 0.9, "mottle": 0.08, "grain": 0.012}
+	},
+	"glass": {"loose": [
+		{"from": "defaultMaterial", "low": [-0.0172, 0.0201, -0.2984], "high": [0.0172, 0.0545, -0.2919]},
+		{"from": "defaultMaterial", "low": [-0.0147, 0.0226, 0.0642], "high": [0.0148, 0.0521, 0.0687]}
+	], "colour": [0.05, 0.08, 0.08, 0.12]},
+	"materials": {
+		"initialShadingGroup": {},
+		"RingFront": {"size": 512, "finishes": ["steel"], "scratches": 20},
+		"RingRear": {"size": 512, "finishes": ["steel"], "scratches": 20}
+	}
+}

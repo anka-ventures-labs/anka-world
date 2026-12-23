@@ -1,0 +1,34 @@
+{
+	"title": "Compact service pistol, 9 x 18 mm",
+	"load": { "mass": 0.0061, "speed": 315.0, "bc": 0.1, "drag": "G1", "powder": 0.00025, "gas": 1.75 },
+	"feed": { "rounds": 8, "bolt_time": 0.1, "reload_time": 2.1, "throw": 0.4, "self_loading": true, "holds_open": true },
+	"body": { "mass": 0.81, "length": 0.161, "barrel": 0.0935, "sight": 0.0142, "group": 8.0, "zero": 25.0 },
+	"hold": { "shoulder": 34.0, "aim": 16.0, "lever": 0.007 },
+	"flash": [0.08, 0.45],
+	"case": [[0, 0.005], [0.0012, 0.005], [0.0013, 0.0043], [0.0025, 0.0043], [0.003, 0.00498], [0.0181, 0.00495]],
+	"sound": "shot_9mm",
+	"moves": { "pull": 14.0, "eject": [2.2, 1.8, 0.8], "parts": {
+		"Slide": [{ "on": "bolt", "move": [0, 0, 0.036], "out": [0, 0.35], "back": [0.45, 1] }],
+		"Hammer": [{ "on": "bolt", "turn": [-50, 0, 0], "out": [0, 0.02], "back": [0.06, 0.3] }, { "on": "open", "turn": [50, 0, 0] }],
+		"Magazine": [{ "on": "reload", "move": [0, -0.18, 0.025], "out": [0.08, 0.36], "back": [0.6, 0.86] }]
+	} },
+	"sources": {
+		"load.mass": "6 g for the service loads and 95 gr (6.16 g) for the usual one, https://en.wikipedia.org/wiki/9×18mm_Makarov. All pages here as quoted by a search, not opened",
+		"load.speed": "315 m/s, https://en.wikipedia.org/wiki/Makarov_pistol",
+		"load.bc": "ESTIMATE. A short round-nosed bullet; the 9 mm ones of 115 gr are given about 0.145",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare barrel",
+		"feed.rounds, body.length, body.barrel": "8, 161.5 mm and 93.5 mm, page of load.speed",
+		"feed.bolt_time": "ESTIMATE. A real slide is there and back in about half of it, too fast to be seen",
+		"feed.reload_time, feed.throw": "ESTIMATE for play. The catch is at the heel, so slower than the others",
+		"body.mass": "730 g, page of load.speed, and an ESTIMATE of 80 g for 8 rounds",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/compact_pistol.json, bore to between the tip of the front sight (13.5 mm) and the top of the rear one (14.9 mm)",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. The lever is smaller than the bore really stands above the hand, because the arms behind it are not in the sum. One shot raises the muzzle by about 2.7 degrees. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE",
+		"case": "Metres from the base, radius. Length 18.1, rim and base 9.95 mm, page of load.mass. Rim thickness and groove are ESTIMATE",
+		"sound": "A 9 mm pistol, but of the longer 9 x 19 mm: STAND-IN",
+		"moves": "For the model of tools/weapons/recipes/compact_pistol.json. ESTIMATE, set by how far the parts can go"
+	}
+}

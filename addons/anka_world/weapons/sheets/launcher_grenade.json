@@ -1,0 +1,55 @@
+{
+	"title": "Grenade launcher, 40 x 46 mm, single shot, tip-up barrel",
+	"load": { "mass": 0.23, "speed": 76.0, "powder": 0.0003, "gas": 1.75 },
+	"feed": { "rounds": 1, "bolt_time": 0.3, "reload_time": 3.2, "throw": 0.3, "chambers": true, "modes": [1] },
+	"body": { "mass": 2.28, "length": 0.59, "barrel": 0.279, "sight": 0.0465 },
+	"hold": { "shoulder": 45.0, "aim": 14.0, "lever": 0.045 },
+	"flash": [0.14, 0.35],
+	"case": [[0, 0.0219], [0.0025, 0.0219], [0.0026, 0.0203], [0.046, 0.0203]],
+	"sound": "explosion",
+	"shot": "shot_12ga",
+	"throw": { "speed": 76.0, "radius": 0.02, "nose": true, "bounce": 0.2, "grip": 0.5, "impact": { "arm": 14.0 }, "drag": 0.00114 },
+	"blast": { "core": 2.0, "radius": 8.0 },
+	"burst": {
+		"flash": 1.6,
+		"light": { "energy": 16.0, "range": 18.0, "time": 0.12 },
+		"fireball": { "size": 1.0, "time": 0.13 },
+		"dust": { "high": 2.8, "wide": 3.0, "last": 4.0, "puffs": 22 },
+		"smoke": { "volume": 20.0, "pour": 0.15, "last": 5.0, "rise": 0.5, "dense": 0.75, "colour": [0.15, 0.147, 0.143], "puffs": 20 }
+	},
+	"moves": {
+		"pull": 14.0,
+		"eject": [0.4, 1.6, 1.9],
+		"parts": {
+			"Barrels": [{ "on": "reload", "turn": [-24, 0, 0], "out": [0.06, 0.24], "back": [0.7, 0.86] }],
+			"Round": [
+				{ "on": "empty", "hide": true, "out": [0, 0.01], "back": [0.46, 0.62] },
+				{ "on": "reload", "move": [0, 0.0532, -0.0215], "turn": [-24, 0, 0], "out": [0.06, 0.24], "back": [0.7, 0.86] },
+				{ "on": "reload", "move": [0, 0, 0.09], "out": [0.0, 0.05], "back": [0.48, 0.62] }
+			]
+		}
+	},
+	"sources": {
+		"load.mass": "0.503 lb, the projectile, https://en.wikipedia.org/wiki/United_States_40_mm_grenades. A report has 0.53, https://apps.dtic.mil/sti/tr/pdf/ADA074239.pdf. All pages here as quoted by a search, not opened. `load` is here for the kick alone, `throw` flies it",
+		"load.speed, throw.speed": "76 m/s, https://en.wikipedia.org/wiki/M203_grenade_launcher",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI's figure for a rifle, for a bare barrel",
+		"feed.rounds, feed.modes": "One round, one pull",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play",
+		"body.mass": "2.05 kg empty and a round, https://en.wikipedia.org/wiki/Br%C3%BCgger_%26_Thomet_GL06",
+		"body.length": "590 mm with the stock out, same page",
+		"body.barrel, body.sight": "MEASURED on the model of tools/weapons/recipes/launcher_grenade.json. The barrel is published as 280 mm",
+		"hold": "`lever` MEASURED on the same model, bore above the middle of the butt. The rest ESTIMATE. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE. Metres and strength, a weak load",
+		"case": "Metres from the base, radius. 46 mm long, same page as load.mass. The rim is ESTIMATE",
+		"shot": "STAND-IN, a shotgun. A real one is a dull thump",
+		"sound": "STAND-IN, a fireball in a forest and a small charge outdoors, for where it lands",
+		"throw.radius": "Half of 40 mm",
+		"throw.impact": "Goes off after 14 m, https://www.scribd.com/document/414354103/40mm-Low-Velocity-Grenades",
+		"throw.bounce, throw.grip": "ESTIMATE, for one that met something too soon",
+		"throw.drag": "Fitted so that the best shot goes 400 m, its published range, same page as load.speed",
+		"blast": "ESTIMATE. The effect falls evenly and is half at 5 m, the published radius, same page as throw.impact",
+		"burst": "BY EYE. No photograph or film has been compared yet",
+		"moves": "For the model of tools/weapons/recipes/launcher_grenade.json. The barrel's rear end tips up, https://modernfirearms.net/en/grenade-launchers/switzerland-grenade-launchers/bt-gl-06-eng/. How far is ESTIMATE"
+	}
+}

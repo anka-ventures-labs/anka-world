@@ -1,0 +1,24 @@
+{
+	"name": "Smoke grenade",
+	"source": {
+		"credit": "\"M18 Smoke Grenade\" (https://sketchfab.com/3d-models/m18-smoke-grenade-46343925ad0e47cf927e66da7953c372) by Vanillatography (https://sketchfab.com/vanillatography), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of three copies kept, scaled, pin and lever separated, type names removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-056/46343925ad0e47cf927e66da7953c372.glb",
+		"sha256": "6d26099553dcc99e2a3bdc1ffe8535e55bc6c37589b2b1e81e807e02e6de22e1"
+	},
+	"about": "Scaled to the published 146 mm, https://home.army.mil/bliss/download_file/view/738/366 as quoted by a search. MEASURED then: the can is 60 mm across, published as 64, so it is drawn a little slim. The origin is in the middle of the can.",
+	"scale": 0.02506,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [0, 0.0618, 0],
+	"only": ["SM_SmokeGrenade_PainterExport_"],
+	"rest": "Body",
+	"nodes": {
+		"Lever": {"loose": [
+			{"from": "SM_", "low": [-0.0095, -0.0112, -0.0336], "high": [0.0095, 0.0858, 0.018]}
+		], "at": [0, 0.0835, 0.0148]},
+		"Pin": {"loose": [
+			{"from": "SM_", "low": [0.0081, 0.0452, -0.0299], "high": [0.0358, 0.0783, 0.0057]},
+			{"from": "SM_", "low": [-0.012, 0.0727, -0.0118], "high": [-0.0083, 0.0781, -0.0091]}
+		], "at": [0.009, 0.0753, -0.0105]}
+	},
+	"materials": {"SmokeGrenade": {"blank": [[128, 68, 292, 140], [462, 808, 566, 868], [215, 420, 518, 466, "out"]]}}
+}

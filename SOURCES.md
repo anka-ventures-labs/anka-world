@@ -38,7 +38,7 @@ they change, and one collection can hold several. Record each use in the place's
 | [Poly Haven](https://polyhaven.com/license) | Scanned materials with real sizes, props, sky photographs | CC0 | Used for most surfaces, plants, props and every sky. `tools/polyhaven.py` finds, brings, pins and credits them |
 | [ambientCG](https://docs.ambientcg.com/license) | Materials | CC0 | Not used yet. Some are scans and some are made, and only a scan is evidence |
 | [Khronos sample assets](https://github.com/KhronosGroup/glTF-Sample-Assets) | Test models | Per model | Used once |
-| [Sketchfab](https://sketchfab.com/), and its open models by [Objaverse](https://huggingface.co/datasets/allenai/objaverse) without an account | Cars, furniture, nearly anything | Per model. Take CC0 and CC BY only | Used for five cars in traffic. Of some twenty looked at, most were left: ripped from a game or put together from others' work under a free licence that was not theirs to give, or poor. The names of parts and materials tell. Sizes are off by up to a fifth: scale by a published length |
+| [Sketchfab](https://sketchfab.com/), and its open models by [Objaverse](https://huggingface.co/datasets/allenai/objaverse) without an account | Cars, furniture, nearly anything | Per model. Take CC0 and CC BY only | Used for five cars in traffic and 41 sources of the weapons, `tools/weapons`. Maker, page and licence stand inside each file, textures are 1K, and Sketchfab itself refuses scripts. Of some twenty cars looked at, most were left: ripped from a game or put together from others' work under a free licence that was not theirs to give, or poor. One of 40 weapons carried a game's file names and was left too. The names of parts and materials tell. Sizes are off by up to a fifth: scale by a published length |
 
 ## People and motion
 
@@ -53,6 +53,7 @@ they change, and one collection can hold several. Record each use in the place's
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
 | [FSD50K](https://zenodo.org/records/4060432) | 51,000 labelled recordings | **Per clip**. Take the CC0 ones | Used for 51 sounds, shared in `assets/sounds/everyday`. Freesound itself refuses scripted downloads, this set is made for reuse |
+| [Gunshot/Gunfire Audio Dataset](https://zenodo.org/records/7004819) | Pistol, revolver, pump shotgun and .223 rifle, 2,100 clips from many microphones | CC BY 4.0 | Used for all four, in `assets/sounds/guns`. The phones are clipped, the MiniDSP array mostly not, but many of its takes cut to silence 20 to 200 ms after the shot. 1.6 GB in one archive, from which `tools/sound_bank.py` takes single files |
 | Your own recordings | The place's real voice | Yours | Not used yet. Nothing else has the right street in it |
 
 ## Air, sun and sea

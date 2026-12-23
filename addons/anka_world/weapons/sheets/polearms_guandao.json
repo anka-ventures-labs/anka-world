@@ -1,0 +1,15 @@
+{
+	"title": "Guandao, a crescent blade on a pole",
+	"set": "pole",
+	"kind": ["cut", "thrust"],
+	"blade": { "base": 1.0, "tip": 1.472 },
+	"body": { "mass": 2.5, "length": 2.022, "balance": 0.8 },
+	"sounds": { "air": "whoosh_heavy", "hit": "blade_hit_soft" },
+	"sources": {
+		"blade": "MEASURED on the model of tools/weapons/recipes/polearms_guandao.json, metres before the grip",
+		"body.mass": "ESTIMATE. One with a longer blade and a short shaft, 0.96 m in all, has 2365 g, https://mandarinmansion.com/item/southern-chinese-yanyuedao, as quoted by a search, page not opened",
+		"body.length": "79 5/8 in, a 19th century one, see the recipe",
+		"body.balance": "ESTIMATE from a shaft of 0.95 kg, a blade of 1.2 kg and fittings of 0.35 kg on the model's lengths",
+		"sounds": "STAND-IN. Shared recordings, not of this weapon"
+	}
+}
