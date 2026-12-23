@@ -122,6 +122,16 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 
 Start each visible thing from a photograph, a scan, a survey or a published dimension, and write the source beside the number. The first playtest of Malibu found that the parts players called odd (hovering boats, a sitter inside a bench, a plastic cabin, a still sky) were the parts made by eye. Compare drawn frames with photographs of the same kind of place before calling them finished.
 
+### The other cars on the road
+
+```sh
+python3 engine.py add ENGINE assets/cars/volvo_s90      # and it is in the traffic
+```
+
+Every car folder beside the player's own joins the traffic, as often and in the colours that its sheet says. [assets](assets/README.md) lists what there is. For a car that is
+missing, look for an openly licensed model and write a recipe: [tools/vehicles](tools/vehicles/README.md). Then add it to the engine, not to the place, so that the next place has it
+too. Traffic is a large part of what tells one country from another: count what passes in a street video of the place before choosing.
+
 ### Cars from photographs
 
 A car can be built from specifications and pictures, as scenery is. The first one, a Model Y in Malibu, was measured from 43 photographs under open licences, 23 of them with solved cameras, and the maker's published sizes. `tools/vehicles/` does the measuring and the modelling, and `addons/anka_world/vehicles/` paints, glazes, lights and moves the result. The tools' [README](tools/vehicles/README.md) gives the order of work.

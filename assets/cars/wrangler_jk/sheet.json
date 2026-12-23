@@ -1,0 +1,180 @@
+{
+ "version": 1,
+ "id": "wrangler_jk",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  4.061,
+  1.872,
+  1.804
+ ],
+ "parts": {
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.8333,
+    0.4285,
+    1.21
+   ],
+   "radius": 0.4285
+  },
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.8396,
+    0.4285,
+    -1.21
+   ],
+   "radius": 0.4285
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.8459,
+    0.4285,
+    -1.213
+   ],
+   "radius": 0.4285
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.8396,
+    0.4285,
+    1.213
+   ],
+   "radius": 0.4285
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#c9cbcc",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.42
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#8f9295",
+   "rough": 0.32,
+   "metal": 0.9
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.38,
+   "metal": 1.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.608,
+    -1.938
+   ],
+   "size": [
+    0.305,
+    0.152
+   ],
+   "tilt": 0.0,
+   "front": true
+  }
+ ],
+ "lights": {
+  "own_turns": [
+   "f"
+  ],
+  "day": false,
+  "beam": {
+   "at": [
+    0,
+    1.036,
+    -2.041
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.532,
+    0.841,
+    -1.812
+   ],
+   "rear": [
+    0.73,
+    1.031,
+    1.912
+   ]
+  }
+ },
+ "paints": [
+  "#e4e5e3",
+  "#7d1a12",
+  "#17181a",
+  "#5c6165",
+  "#4d5641",
+  "#1f3a5f"
+ ],
+ "share": 0.6,
+ "credit": "\"Jeep Wrangler 3D Model\" by Suyogmodak, sketchfab.com/3d-models/jeep-wrangler-3d-model-531f120594d946be8cd9d87b5095f856, CC BY 4.0, changed"
+}

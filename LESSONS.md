@@ -102,6 +102,12 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Ask again after the wait.** Between the key and the dark screen the driver had got out, and the car was set down on them.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
 
+- **What fills a gap must not show.** The dark block that stands in for a missing cabin came 4 cm through the doors of one car of five, which looked like a car with black doors.
+- **Paint shows a dent of a third of a millimetre.** Thinning at 0.8 mm was invisible on every other surface.
+- **Look at a thing from every distance that it is seen from.** At three metres the paint of a car was perfect. At eight its lighter copy let scraps of the inner panel through as black specks.
+- **Glass in one mesh is drawn in the order of its triangles.** From outside, the far windows of an empty car were drawn over the near ones and looked like shards. They are left out.
+- **Large triangles smear.** Shade is stored at corners. A door of two triangles spreads the dark of its gap over the whole panel, and a pane whose corners are hidden counts as hidden.
+
 ## Sources
 
 - **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
@@ -109,4 +115,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.
 - **Cut the map at the box.** It hands out whole streets, and one ran for kilometres past the edge.
 - **Terms decide first.** The most detailed free cars forbade passing them on, or were another model year.
+- **A free licence can be a mistake.** A model may be offered as open by somebody who took it out of a game. Parts named after another car, or an interior of another make, give it away.
+  Leave it, however good it looks.
+- **Published sizes find the maker's slips.** Of five shared car models none had the right height and width at once. One was too low by a tenth.
 - **A car, and most things, can be built from pictures and published sizes.** Cameras first, then lines, then surfaces. See `tools/vehicles/README.md`.

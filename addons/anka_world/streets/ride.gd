@@ -46,8 +46,8 @@ var _door := 9.0
 var _handle := ""
 
 
-## `own` is the player's car folder. The rest may be left out: `with` for its car.gd, `drive` for its drive.gd, `models` as in fleet.gd (its own
-## kind in ordinary colours), `kinds` of traffic besides, `cars` how many, `number` the seed. False if nothing drives in this town.
+## `own` is the player's car folder. The rest may be left out: `with` for its car.gd, `drive` for its drive.gd, `models` as in fleet.gd (every
+## car that lies beside its own), `kinds` of traffic besides, `cars` how many, `number` the seed. False if nothing drives in this town.
 func setup(on: Town, what: Dictionary) -> bool:
 	town = on
 	var net := town.network()
@@ -56,7 +56,7 @@ func setup(on: Town, what: Dictionary) -> bool:
 	traffic.ground = town.footing
 	traffic.unseen = func(at: Vector3) -> bool:
 		return not _camera or at.distance_to(_camera.global_position) > 160.0 or (at.distance_to(_camera.global_position) > 25.0 and not _camera.is_position_in_frustum(at + Vector3.UP))
-	var models: Array = what.get("models", [{"folder": what.own, "paints": ["#dfe1e2", "#1b1c1e", "#6d7174", "#20304a", "#7a1418"]}])
+	var models: Array = what.get("models", Fleet.beside(what.own))
 	add_child(car)
 	car.open(what.own, {"inside": true, "kerb": -1 if net.side == "left" else 1}.merged(what.get("with", {}), true))
 	_half = Vector2(car.sheet.size[1], car.sheet.size[0]) * 0.5

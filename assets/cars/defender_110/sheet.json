@@ -1,0 +1,209 @@
+{
+ "version": 1,
+ "id": "defender_110",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  4.554,
+  1.879,
+  1.962
+ ],
+ "parts": {
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.7966,
+    0.3849,
+    1.3925
+   ],
+   "radius": 0.3849
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.7966,
+    0.3849,
+    1.4015
+   ],
+   "radius": 0.3849
+  },
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.7966,
+    0.3895,
+    -1.4015
+   ],
+   "radius": 0.3895
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.7966,
+    0.3895,
+    -1.3925
+   ],
+   "radius": 0.3895
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#c9cbcc",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.42
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#0c0c0d",
+   "rough": 0.42,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#dcd9d0",
+   "rough": 0.45,
+   "metal": 0.0
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.38,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#6a0906",
+   "rough": 0.12,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "drl-off": {
+   "kind": "trim",
+   "pigment": "#c4c7ca",
+   "rough": 0.15,
+   "metal": 0.0
+  },
+  "paint-roof": {
+   "kind": "paint",
+   "pigment": "#e6e3da",
+   "metal": 0.0,
+   "flake": 0.0,
+   "rough": 0.5
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  }
+ },
+ "plates": [],
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": false,
+  "beam": {
+   "at": [
+    0,
+    0.944,
+    -1.983
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.856,
+    1.04,
+    -1.845
+   ],
+   "rear": [
+    0.843,
+    0.883,
+    2.352
+   ]
+  }
+ },
+ "paints": [
+  "#46523f",
+  "#e2ddd0",
+  "#24382e",
+  "#5f6f78",
+  "#111214"
+ ],
+ "share": 0.3,
+ "credit": "\"Land Rover Defender 110\" by meeww, sketchfab.com/3d-models/land-rover-defender-110-5773ec04488b46148816b5f7a9f3f44f, CC BY 4.0, changed"
+}

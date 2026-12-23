@@ -51,8 +51,15 @@ func setup(for_game) -> void:
 		said.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 		said.add_theme_constant_override("outline_size", 4)
 	# The map's licence asks for this wherever the town is shown.
-	if game.town: credit.text = game.town.credit()
+	credit.text = thanks()
 	if game.ride: game.ride.stuck.connect(func(): curtain.across(game.ride.rescue))
+
+
+# The map's makers always, the cars' beside the guide.
+func thanks() -> String:
+	var out: String = game.town.credit() if game.town else ""
+	if guide.visible and game.ride: out = game.ride.fleet.credits() + "\n" + out
+	return out
 
 
 func say(words: String) -> void:
@@ -66,7 +73,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		"": return
 		"photo": photo.take([self])
 		"hide": hint.visible = not hint.visible
-		"guide": guide.visible = not guide.visible
+		"guide":
+			guide.visible = not guide.visible
+			credit.text = thanks()
 		"dial":
 			dial.visible = not dial.visible
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if dial.visible else Input.MOUSE_MODE_CAPTURED

@@ -25,6 +25,9 @@ func _process(dt):
 		cars[i].visible = not traffic.vehicles[i].away
 ```
 
+`Fleet.beside(folder)` makes `models` of every car that lies beside this one, and `ride.gd` does so unasked: another `engine.py add ENGINE assets/cars/...` and it drives there.
+Show `fleet.credits()` somewhere in the game. If the game moves its cars by rules of its own, use `fleet.dress(models)` and `fleet.show_rows(rows, …)`.
+
 `fleet.gd` does the last three lines with whole cars: `traffic.fill(30, Fleet.kinds(models))`, `fleet.setup(traffic, models)`, `fleet.show_at(dt, camera, {"daylight": rig.day})`.
 
 | File | Is |

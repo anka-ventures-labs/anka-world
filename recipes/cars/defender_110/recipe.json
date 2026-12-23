@@ -1,0 +1,242 @@
+{
+ "id": "defender_110",
+ "name": "Land Rover Defender 110 Station Wagon",
+ "source": {
+  "title": "Land Rover Defender 110",
+  "author": "meeww",
+  "page": "https://sketchfab.com/3d-models/land-rover-defender-110-5773ec04488b46148816b5f7a9f3f44f",
+  "file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-016/5773ec04488b46148816b5f7a9f3f44f.glb",
+  "licence": "CC-BY-4.0",
+  "sha256": "bf4ee0ac0b810050756ea1ced596cfb35b5cd1e823c0ffa4b325c375c4a42115"
+ },
+ "forward": "+z",
+ "wheelbase": 2.794,
+ "size": [
+  4.6,
+  1.791,
+  2.032
+ ],
+ "error": {
+  "black": 0.0025,
+  "trim": 0.0015
+ },
+ "drop": [
+  "Plane.072|\\|(seat|redplastic|Material.012|Material.014)$",
+  "Cube.0(3[6789]|40)|Plane.0(1[2-9]|2[0-3])|Cylinder"
+ ],
+ "rules": [
+  [
+   "frontrightheadlight_211|frontleftheadlightcover_182",
+   "beam"
+  ],
+  [
+   "front(left|right)headlight(cover)?_(177|214)",
+   "lens"
+  ],
+  [
+   "headlight1cover|turnlightcover|light1cover",
+   "turn"
+  ],
+  [
+   "headlight2cover",
+   "drl"
+  ],
+  [
+   "frontleftfoglightcover",
+   "lens"
+  ],
+  [
+   "(brakelight|foglight)cover",
+   "reflector"
+  ],
+  [
+   "lightcover_(33|55)",
+   "tail"
+  ],
+  [
+   "trailerlightcover",
+   "drl-off"
+  ],
+  [
+   "lightcover_(216|268)",
+   "trim"
+  ],
+  [
+   "\\|glass",
+   "tint"
+  ],
+  [
+   "\\|mirror",
+   "mirror"
+  ],
+  [
+   "\\|Material.005",
+   "paint"
+  ],
+  [
+   "(rim|tire).*\\|(Material|Material.001|black_chrome)$",
+   "rim"
+  ],
+  [
+   "\\|Material$",
+   "paint-roof"
+  ],
+  [
+   "\\|Material.002",
+   "rubber"
+  ],
+  [
+   "\\|(chrome|Material.001|Material.003|Material.008)$",
+   "metal"
+  ],
+  [
+   "\\|black_chrome",
+   "black"
+  ],
+  [
+   "\\|(matteblack|blackplastic|rubber|plastic_mesh|material_0)$",
+   "trim"
+  ]
+ ],
+ "tyres": "tire",
+ "turns": "tire|rim|wheelbolts_",
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": false
+ },
+ "plates": [],
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#c9cbcc",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.42
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#0c0c0d",
+   "rough": 0.42,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#dcd9d0",
+   "rough": 0.45,
+   "metal": 0.0
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.38,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#d4d6d8",
+   "rough": 0.1,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#6a0906",
+   "rough": 0.12,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "drl-off": {
+   "kind": "trim",
+   "pigment": "#c4c7ca",
+   "rough": 0.15,
+   "metal": 0.0
+  },
+  "paint-roof": {
+   "kind": "paint",
+   "pigment": "#e6e3da",
+   "metal": 0.0,
+   "flake": 0.0,
+   "rough": 0.5
+  }
+ },
+ "paints": [
+  "#46523f",
+  "#e2ddd0",
+  "#24382e",
+  "#5f6f78",
+  "#111214"
+ ],
+ "share": 0.3
+}

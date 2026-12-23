@@ -52,26 +52,47 @@ func car(at: String) -> void:
 	var dressed := Bodywork.new()
 	dressed.scan_folder = at + "scans"
 	var body := Bodywork.read(at + "body.glb.bin")
-	var inside := Bodywork.read(at + "cabin.glb.bin")
-	for model in [body, inside]:
-		root.add_child(model)
-		dressed.setup(model, sheet)
-	Cabin.seat(dressed, sheet.cabin.seats)
-	var cabin := Cabin.new()
-	cabin.setup(dressed, sheet.cabin)
-	cabin.daylight(Vector3.ONE, Vector3.ONE * 3, Vector3(0.4, 0.8, 0.2), true)
+	root.add_child(body)
+	dressed.setup(body, sheet)
 	var size := bounds(body)
 	check(absf(size.position.y) < 0.02, at + " does not stand on the ground: %.3f" % size.position.y)
-	check(size.size.z > 3 and size.size.z < 6 and size.size.x > 1.4 and size.size.x < 2.4 and size.size.y > 1 and size.size.y < 2.2,
+	check(size.size.z > 3 and size.size.z < 6 and size.size.x > 1.4 and size.size.x < 2.4 and size.size.y > 1 and size.size.y < 2.4,
 		at + " has the size of no car: %s" % size.size)
-	check(size.grow(0.02).encloses(bounds(inside)), at + " cabin reaches outside its body")
+	if FileAccess.file_exists(at + "cabin.glb.bin"):
+		var inside := Bodywork.read(at + "cabin.glb.bin")
+		root.add_child(inside)
+		dressed.setup(inside, sheet)
+		Cabin.seat(dressed, sheet.cabin.seats)
+		var cabin := Cabin.new()
+		cabin.setup(dressed, sheet.cabin)
+		cabin.daylight(Vector3.ONE, Vector3.ONE * 3, Vector3(0.4, 0.8, 0.2), true)
+		check(size.grow(0.02).encloses(bounds(inside)), at + " cabin reaches outside its body")
+		inside.free()
+	else: adopted(at, sheet, dressed)
 	for finish in sheet.finishes:
 		if sheet.finishes[finish].has("scan"):
 			check(FileAccess.file_exists(at + "scans/" + sheet.finishes[finish].scan + ".scan.bin"), at + " lacks the scan of " + finish)
 	for plate in sheet.get("plates", []): check(not plate.has("picture"), at + " brings one region's number plate")
 	print("%s %.3f x %.3f x %.3f m" % [at.get_base_dir().get_file(), size.size.x, size.size.y, size.size.z])
 	body.free()
-	inside.free()
+
+
+# Somebody else's model, by tools/vehicles/adopt.py: its recipe names the source, and the credits pass it on.
+func adopted(at: String, sheet: Dictionary, dressed: Bodywork) -> void:
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recipes/cars/%s/recipe.json" % sheet.id))
+	var credits := FileAccess.get_file_as_string(at + "CREDITS.md")
+	for what in [recipe.source.author, recipe.source.page, recipe.source.title]: check(credits.contains(what), at + " does not credit " + what)
+	for i in 3: check(absf(sheet.size[i] / recipe.size[i] - 1.0) < recipe.get("slack", 0.05), at + " is not as large as the real one")
+	for end in ["fl", "fr", "rl", "rr"]:
+		var wheel: Dictionary = sheet.parts["wheel-" + end]
+		var tyre := dressed.node("wheel-" + end, "rubber")
+		check(tyre and absf(tyre.get_aabb().position.y) < 0.015 and absf(tyre.get_aabb().get_center().z - wheel.pivot[2]) < 0.01, at + " has no wheel standing at " + end)
+		check(dressed.finishes.has("turn-" + end), at + " cannot signal at " + end)
+	check(absf(sheet.parts["wheel-rl"].pivot[2] + sheet.parts["wheel-fl"].pivot[2]) < 0.02, at + " does not have its origin between the axles")
+	check(dressed.finishes.has("beam"), at + " has no headlamps")
+	check(sheet.lights.beam.at[2] < bounds(dressed.node("body", "paint").get_parent()).position.z, at + " shines from behind its own nose")
+	check(sheet.paints == recipe.paints and sheet.paints.size() > 1 and sheet.share == recipe.share, at + " is not what its recipe says")
+	for what in [recipe.source.author, recipe.source.title, recipe.source.page.trim_prefix("https://")]: check(sheet.credit.contains(what), at + " tells no game to credit " + what)
 
 
 func sounds(at: String) -> void:

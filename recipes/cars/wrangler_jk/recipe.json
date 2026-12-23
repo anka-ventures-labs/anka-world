@@ -1,0 +1,202 @@
+{
+ "id": "wrangler_jk",
+ "name": "Jeep Wrangler JK, two doors, 2010s",
+ "source": {
+  "title": "Jeep Wrangler 3D Model",
+  "author": "Suyogmodak",
+  "page": "https://sketchfab.com/3d-models/jeep-wrangler-3d-model-531f120594d946be8cd9d87b5095f856",
+  "file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-083/531f120594d946be8cd9d87b5095f856.glb",
+  "licence": "CC-BY-4.0",
+  "sha256": "d893fb4031671d0f63a05e23a8c5babac945baa121b6a1738c2b75c91467d3be"
+ },
+ "forward": "+z",
+ "wheelbase": 2.423,
+ "size": [
+  4.173,
+  1.872,
+  1.801
+ ],
+ "measured": "paint|trim",
+ "fit": "x",
+ "drop": [
+  "pCylinder18",
+  "polySurface853"
+ ],
+ "rules": [
+  [
+   "\\|numberplate",
+   "plate"
+  ],
+  [
+   "pSphere3",
+   "beam"
+  ],
+  [
+   "polySurface825",
+   "lens"
+  ],
+  [
+   "pTorus1",
+   "chrome"
+  ],
+  [
+   "pCylinder10|pCube34",
+   "turn"
+  ],
+  [
+   "pCube30",
+   "lens"
+  ],
+  [
+   "pCube26|pCube32|phong1",
+   "tint"
+  ],
+  [
+   "\\|aiCarPaint1",
+   "paint"
+  ],
+  [
+   "\\|.*aiStandardSurface4$",
+   "rubber"
+  ],
+  [
+   "\\|blinn12",
+   "rim"
+  ],
+  [
+   "\\|(aiStandardSurface(5|11|13)|.*aiStandardSurface3)$",
+   "metal"
+  ],
+  [
+   "\\|(blinn5|blinn3|blinn15|aiStandardSurface12)$",
+   "trim"
+  ]
+ ],
+ "tyres": "aiStandardSurface4$",
+ "turns": "aiStandardSurface4$|\\|blinn12|\\|aiStandardSurface5",
+ "lights": {
+  "own_turns": [
+   "f"
+  ],
+  "day": false
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#c9cbcc",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.42
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#08080a",
+   "rough": 0.24,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#8f9295",
+   "rough": 0.32,
+   "metal": 0.9
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.38,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#d4d6d8",
+   "rough": 0.1,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#6a0906",
+   "rough": 0.12,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  }
+ },
+ "paints": [
+  "#e4e5e3",
+  "#7d1a12",
+  "#17181a",
+  "#5c6165",
+  "#4d5641",
+  "#1f3a5f"
+ ],
+ "share": 0.6
+}

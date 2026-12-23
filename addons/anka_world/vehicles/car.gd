@@ -62,7 +62,9 @@ func open(folder: String, with := {}) -> void:
 	if not with.get("inside", false):
 		# There is nobody and nothing behind the glass.
 		for finish in sheet.finishes.values():
-			if finish.kind == "glass" and not finish.get("lamp", false): finish.passes = minf(finish.get("passes", 1.0), 0.08)
+			if finish.kind == "glass" and finish.get("lamp", false): continue
+			if finish.kind == "glass": finish.passes = minf(finish.get("passes", 1.0), 0.08)
+			if finish.kind in ["paint", "trim", "glass"]: finish.lined = true
 	body.scan_folder = folder.path_join("scans")
 	var inside: bool = with.get("inside", false)
 	_model = _part(folder.path_join("body.glb.bin"))

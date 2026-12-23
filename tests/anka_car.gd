@@ -51,6 +51,8 @@ func run(work: String) -> void:
 		await process_frame
 	await less(folder)
 	await fleet(folder)
+	await own_rules(folder)
+	older()
 	wipers()
 	rain()
 	await wet()
@@ -368,6 +370,53 @@ func fleet(folder: String) -> void:
 	await process_frame
 	check(drawn.get_child_count() == 2, "and nothing is left of it")
 	drawn.free()
+
+
+# A game that moves its cars by rules of its own.
+func own_rules(folder: String) -> void:
+	var drawn := Fleet.new()
+	root.add_child(drawn)
+	var row := func(id, x, z): return {"id": id, "model": id % 2, "at": Transform3D(Basis(), Vector3(x, 0, z)), "v": 12.0, "turn": 0}
+	var picture := ImageTexture.create_from_image(Image.create(4, 2, false, Image.FORMAT_RGB8))
+	drawn.dress([{"folder": folder, "paints": ["#804020"], "plate": picture}, {"folder": folder, "paints": ["#2040c0"]}], [row.call(0, 0, 0), row.call(1, 5, 0)])
+	check(drawn.cars.size() == 2, "both are made at once")
+	check(drawn.cars[0].body.finishes.paint.get_shader_parameter("pigment") == Color("#804020") and drawn.cars[1].body.finishes.paint.get_shader_parameter("pigment") == Color("#2040c0"), "each in its colour")
+	check(drawn.cars[0]._model.find_children("plate*", "", true, false).size() == 1 and drawn.cars[1]._model.find_children("plate*", "", true, false).is_empty(), "with a number where the place gives one")
+	eye.position = Vector3(0, 2, 5)
+	for i in 60: drawn.show_rows([row.call(0, 0, -0.2 * i), row.call(1, 5, -0.2 * i)], 1 / 60.0, 1 / 60.0, eye)
+	check(absf(drawn.cars[0].speed - 12.0) < 0.01, "wheels roll with the ground")
+	var stopped: Dictionary = row.call(0, 0, -11.8)
+	stopped.merge({"turn": -1, "slowing": true}, true)
+	drawn.show_rows([stopped, row.call(1, 5, 900).merged({"away": true}, true)], 0.0, 0.05, eye)
+	var power := func(finish): return drawn.cars[0].body.finishes[finish].get_shader_parameter("power")
+	check(power.call("tail") > 2.0 and power.call("turn-fl") > power.call("turn-fr"), "lamps as the row says")
+	check(not drawn.cars[1].visible, "away")
+	# Whatever lies on the shelf is in the traffic.
+	var shelf := Fleet.beside(folder)
+	check(shelf[0].folder == folder and shelf[0].paints == Fleet.ORDINARY and shelf[0].share == 1.0, "a car alone, in ordinary colours")
+	shelf = Fleet.beside("res://assets/cars/model_y")
+	drawn.dress(shelf)
+	check(drawn.credits().count("\n") == shelf.size() - 2 and drawn.credits().contains("CC BY"), "and says whom to thank")
+	check(shelf.size() == DirAccess.get_directories_at("res://assets/cars").size() and shelf.all(func(r): return r.paints.size() > 1 and r.share > 0.0), "every shared car joins, %d" % shelf.size())
+	drawn.queue_free()
+	await process_frame
+
+
+# Lamps from before daytime lights: indicators of their own, and nothing lit by day.
+func older() -> void:
+	var car := Car.new()
+	root.add_child(car)
+	car.open("res://assets/cars/vw_t1", {"throws": false})
+	var power := func(finish): return car.body.finishes[finish].get_shader_parameter("power")
+	for i in 60: car.move(1 / 60.0, 15.0, 0.0)
+	for i in 30: car.show_at(1 / 60.0, eye, {})
+	check(power.call("beam") == 0.0 and power.call("turn-fl") == 0.0 and power.call("turn-rl") == 0.0, "an old car by day shows no lamp")
+	car.show_at(1 / 60.0, eye, {"turn": -1})
+	check(power.call("turn-fl") > 1.0 and power.call("turn-rl") > 1.0 and power.call("turn-fr") == 0.0, "but it signals")
+	car.show_at(1 / 60.0, eye, {"daylight": 0.0})
+	check(power.call("beam") > 1.0 and power.call("turn-fl") == 0.0 and power.call("turn-rl") > 0.5, "and at night has headlamps and tail lamps")
+	check(car.body.finishes.paint.get_shader_parameter("lined") == true and car.body.finishes.tint.get_shader_parameter("lined") == true, "its empty inside is dark")
+	car.queue_free()
 
 
 func wipers() -> void:

@@ -1,0 +1,202 @@
+{
+ "id": "vw_t1",
+ "name": "Volkswagen Type 2 T1 bus, 1960s",
+ "source": {
+  "title": "VW Van",
+  "author": "jesseroberts",
+  "page": "https://sketchfab.com/3d-models/vw-van-718f8f0185bb4ce1b34242796b19418c",
+  "file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-063/718f8f0185bb4ce1b34242796b19418c.glb",
+  "licence": "CC-BY-4.0",
+  "sha256": "c0f7fca4fbf57df2d1c8c7c481376cd9aa3e444e28c8bc73a4fb229512463168"
+ },
+ "forward": "+z",
+ "wheelbase": 2.4,
+ "size": [
+  4.28,
+  1.72,
+  1.94
+ ],
+ "fit": "xy",
+ "drop": [],
+ "rules": [
+  [
+   "polySurface24[1-4]\\|White",
+   "whitewall"
+  ],
+  [
+   "Bottom\\|tire",
+   "trim"
+  ],
+  [
+   "\\|tire",
+   "rubber"
+  ],
+  [
+   "Mirror\\|window",
+   "mirror"
+  ],
+  [
+   "\\|window",
+   "tint"
+  ],
+  [
+   "\\|(yellow_light|blinn4)",
+   "turn"
+  ],
+  [
+   "\\|headlight",
+   "beam"
+  ],
+  [
+   "\\|Metal",
+   "chrome"
+  ],
+  [
+   "\\|White",
+   "paint-top"
+  ],
+  [
+   "\\|Body_Bottom",
+   "paint"
+  ]
+ ],
+ "tyres": "polySurface24[1-4]\\|tire",
+ "turns": "polySurface24[1-4]\\||\\|Metal",
+ "lights": {
+  "own_turns": [
+   "f"
+  ],
+  "day": false
+ },
+ "plates": [],
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#2f8f96",
+   "metal": 0.0,
+   "flake": 0.0,
+   "rough": 0.45
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#08080a",
+   "rough": 0.24,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#8f9295",
+   "rough": 0.32,
+   "metal": 0.9
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.38,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#d4d6d8",
+   "rough": 0.1,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#6a0906",
+   "rough": 0.12,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "whitewall": {
+   "kind": "trim",
+   "pigment": "#d9d6cc",
+   "rough": 0.7,
+   "metal": 0.0
+  },
+  "paint-top": {
+   "kind": "paint",
+   "pigment": "#ebe7db",
+   "metal": 0.0,
+   "flake": 0.0,
+   "rough": 0.45
+  }
+ },
+ "paints": [
+  "#2f8f96",
+  "#a8352a",
+  "#6f8f7a",
+  "#4d6f94"
+ ],
+ "share": 0.12
+}

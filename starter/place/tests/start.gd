@@ -57,6 +57,7 @@ func run() -> void:
 	scene.hud.dial.rain_changed.emit(0.7)
 	for i in 5: await process_frame
 	check(scene.hud.guide.visible and scene.hud.dial.visible and scene.drops.visible and scene.wet.amount > 0.0, "Keys, guide, rain")
+	if scene.ride: check(scene.ride.fleet.credits() != "" and scene.hud.credit.text.contains(scene.ride.fleet.credits()), "Who made the cars stands beside the guide")
 	press(scene, "guide")
 	press(scene, "dial")
 	press(scene, "radio")

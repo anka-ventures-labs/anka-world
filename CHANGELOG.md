@@ -285,3 +285,16 @@ The starter is a whole small game now, so that a new place writes none of this a
   now. A car whose files are gone stays in the save. Nobody gets out into a wall, a post or another car (`footing.gd` `room`), and no car is set down on somebody or in the traffic.
   Nothing is saved over a save that this game did not get to read, and no traffic drives into town where a car is parked.
   Cars without doors or screen, held keys with Shift, and radio pieces that ended while they faded work too.
+
+## Real cars in the traffic · 23 December 2026
+
+The other cars on the road were copies of the player's, or shapes made by hand. Now they are five real models by people who share their work.
+
+- `tools/vehicles/adopt.py` turns an openly licensed car model into a car folder: true size, wheels that roll and steer, lamps by side, dark cabin, hidden parts gone, shade baked. A car is a
+  recipe in `recipes/cars`, without code. It refuses another file, a licence that forbids changes or sale, a part without a rule and a wrong size.
+- `assets/cars/`: `volvo_s90`, `porsche_930`, `defender_110`, `vw_t1`, `wrangler_jk`. All CC BY 4.0. **A game that carries one must show its credit:** `fleet.credits()`, which the starter shows
+  beside its guide.
+- `streets/fleet.gd`: `beside()` puts every car that lies beside the player's into the traffic, and `ride.gd` uses it. `dress()` and `show_rows()` draw cars that a game moves by its own rules.
+- `vehicles/lights.gd`: `own_turns` for indicators that are lamps of their own, `day` for cars from before daytime lamps. Cars without a cabin are dark inside (`lined`), and
+  their far windows no longer show through the near ones, which also clears the glass of a Model Y in traffic.
+- Existing places see no change until they add a car.

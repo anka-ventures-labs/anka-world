@@ -1,0 +1,233 @@
+{
+ "version": 1,
+ "id": "volvo_s90",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  5.001,
+  1.876,
+  1.42
+ ],
+ "parts": {
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.8148,
+    0.3626,
+    -1.4701
+   ],
+   "radius": 0.3626
+  },
+  "hub-fl": {
+   "role": "hub",
+   "pivot": [
+    -0.8148,
+    0.3626,
+    -1.4701
+   ]
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.8148,
+    0.3595,
+    -1.4709
+   ],
+   "radius": 0.3595
+  },
+  "hub-fr": {
+   "role": "hub",
+   "pivot": [
+    0.8148,
+    0.3595,
+    -1.4709
+   ]
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.8148,
+    0.3595,
+    1.4705
+   ],
+   "radius": 0.3595
+  },
+  "hub-rl": {
+   "role": "hub",
+   "pivot": [
+    -0.8148,
+    0.3595,
+    1.4705
+   ]
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.8148,
+    0.3595,
+    1.4705
+   ],
+   "radius": 0.3595
+  },
+  "hub-rr": {
+   "role": "hub",
+   "pivot": [
+    0.8148,
+    0.3595,
+    1.4705
+   ]
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "pigment": "#c9cbcc",
+   "metal": 0.05,
+   "flake": 0.3,
+   "rough": 0.42
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.3
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.86,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#1b1c1e",
+   "rough": 0.6,
+   "metal": 0.0,
+   "stipple": 0.6
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#08080a",
+   "rough": 0.24,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#8f9295",
+   "rough": 0.32,
+   "metal": 0.9
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.38,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#d4d6d8",
+   "rough": 0.1,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#6a0906",
+   "rough": 0.12,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8a8d91",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#5a0604",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#b4520c",
+   "glow": "#ff5c05",
+   "rough": 0.2
+  },
+  "drl-off": {
+   "kind": "trim",
+   "pigment": "#c4c7ca",
+   "rough": 0.15,
+   "metal": 0.0
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  }
+ },
+ "plates": [],
+ "lights": {
+  "own_turns": [
+   "f"
+  ],
+  "beam": {
+   "at": [
+    0,
+    0.729,
+    -2.395
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.989,
+    0.943,
+    -0.97
+   ],
+   "rear": [
+    0.756,
+    0.744,
+    2.442
+   ]
+  }
+ },
+ "paints": [
+  "#c9cbcc",
+  "#e6e7e6",
+  "#2a2d31",
+  "#101113",
+  "#3c4a5a",
+  "#5b4a3f"
+ ],
+ "share": 1.0,
+ "credit": "\"Volvo S90 Recharge (Free)\" by lazercar, sketchfab.com/3d-models/volvo-s90-recharge-free-9462b07c10244fd4a28d86846dc9e3a9, CC BY 4.0, changed"
+}

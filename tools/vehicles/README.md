@@ -1,3 +1,28 @@
+# Cars
+
+Two ways to a car folder that `addons/anka_world/vehicles/car.gd` opens:
+
+| For | Way | Effort |
+| --- | --- | --- |
+| The player's own: to sit in and look at from 30 cm | Measured from photographs, below | Days |
+| The others on the road | Somebody's openly licensed model, by `adopt.py` | A recipe of 40 lines, about an hour with choosing and looking |
+
+## Taking in somebody's model
+
+```sh
+python3 tools/vehicles/adopt.py recipes/cars/porsche_930/recipe.json MODEL.glb assets/cars/porsche_930
+```
+
+The head of [adopt.py](adopt.py) explains every line of a recipe, and [recipes/cars](../../recipes/cars) has five. The tool scales by the published wheelbase, turns
+the car to -Z, finds wheels, lamps and plates, checks the size, throws away what nobody sees, joins flat faces, thins, bakes shade and writes `body.glb.bin` and
+`sheet.json`. It takes half a minute to three minutes and needs Blender. Then:
+
+1. **Choose.** Find a year and body style that is met in your place. Read the licence at the author's page, and look whether it can be the author's own: names of
+   materials and parts that belong to another car or a game mean that it is not. Leave such a model.
+2. **Name.** Run it with the rules of a similar car. It stops at every part that no rule covers and lists them.
+3. **Look** by day and at night, from the front, the rear and the side, 3 m away. Lamps on the wrong side of a lens, chrome that is a mirror, and panels made inside out show at once.
+4. **Credit.** `README.md` and `CREDITS.md` beside it. `sheet.json` carries the line that a game must show: `fleet.credits()`.
+
 # Cars from photographs
 
 Measure a car in ordinary photographs and build it, with numbers for everything that
