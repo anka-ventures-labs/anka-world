@@ -80,6 +80,9 @@ What a gun is follows from `feed`: `tube` (one round after the other, broken off
 `spread` or fixed `pattern`, and `load.reach` ends a shot early. `Cases.new(sheet.case, 60, 1, sheet.get("hull", {}))` gives shotgun shells their plastic.
 `moves.follow(gun, held)` does all that `pose` needs, once a frame.
 
+To reload by itself, listen to `ran_dry`. While `fired` goes out the gun is still busy and refuses. For a saved game `gun.saved()` and `gun.restore(data)` keep rounds, spent cases,
+the selector and a bolt that stayed back. Connect methods, not lambdas that hold the gun or the blade: those would never be freed.
+
 ### Thrown and launched
 
 ```gdscript
@@ -135,6 +138,8 @@ shadows, for a frame. Neither has been measured on a Mac or a phone.
 
 - The rate of fire is right at any frame rate, but rounds that fall in the same frame leave from the same place.
 - A reload takes the same time whether the chamber is empty or not.
+- Bullets meet bodies, not `Area3D`. For hitboxes made of areas use bodies on a layer of their own.
+- Turning barrels held on the sky for ten seconds keep some 470 bullets in the air, 6 ms a frame on a busy cloud machine. Shorten `flight.reach` or `life` for them.
 - A belt, its links and its box are not drawn, and there is no recording for spinning barrels.
 - Thrown things: 17 to 36 µs an item and frame, a prediction 3 to 5 ms, a burst 0.1 to 0.3 ms, on a busy cloud machine. Every ground bounces alike. Smoke casts no shadow.
 - Hand weapons: 1 µs at rest, up to 0.14 ms a frame while a swing can hit. Things thinner than 4 cm can slip through. The poses are ESTIMATES, no film was compared.

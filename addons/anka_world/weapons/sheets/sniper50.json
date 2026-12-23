@@ -9,7 +9,7 @@
 	"sound": "shot_308",
 	"moves": {
 		"lift": 0.0, "draw": 0.13, "drop": 0.28, "rock": 18.0, "pull": 10.0, "eject": [3.6, 1.8, 1.0],
-		"parts": { "Barrel": [{ "on": "bolt", "move": [0, 0, 0.025], "out": [0.0, 0.12], "back": [0.2, 0.6] }] }
+		"parts": { "Barrel": [{ "on": "bolt", "move": [0, 0, 0.025], "out": [0.0, 0.12], "back": [0.2, 0.6], "held": false }] }
 	},
 	"sources": {
 		"load.mass": "M33 ball, 661 gr, https://www.eurooptic.com/barrett-50-m33-ball-ammunition-80-round-case-ammo-m33-80.aspx. All pages here as quoted by a search, not opened",

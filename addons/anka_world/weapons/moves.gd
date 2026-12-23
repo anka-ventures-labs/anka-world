@@ -13,7 +13,7 @@ extends RefCounted
 #         or "mode" (a selector that turns about another axis than sideways: `at` has its share for each mode)
 #   move  metres and `turn` degrees about x, y and z, at the far end. For "shots" and "barrels", per shot and per turn
 #   out   from and to, as shares of the stroke, when it goes there, and `back` when it returns. Without `back` it stays
-#         there until the stroke ends. A stroke that ends with the bolt held open stays out
+#         there until the stroke ends. A stroke that ends with the bolt held open stays out, unless "held" is false
 # For example {"Slide": [{"on": "bolt", "move": [0, 0, 0.045], "out": [0, 0.35], "back": [0.45, 1]}]}
 
 var sheet: Dictionary
@@ -91,7 +91,7 @@ func _follow_tracks(part: String, doing: String, phase: float, throw: float, pul
 			_:
 				if doing == track.on: share = _step(phase, track.out[0], track.out[1])
 				if doing == track.on and track.has("back"): share -= _step(phase, track.back[0], track.back[1])
-				if track.on == "bolt" and open and (doing != "bolt" or phase >= throw or _was_open): share = 1.0
+				if track.on == "bolt" and open and track.get("held", true) and (doing != "bolt" or phase >= throw or _was_open): share = 1.0
 		var by: Array = track.get("move", [0, 0, 0])
 		var turn: Array = track.get("turn", [0, 0, 0])
 		var angles := Vector3(turn[0], turn[1], turn[2]) * share * PI / 180.0

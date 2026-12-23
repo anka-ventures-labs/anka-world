@@ -8,6 +8,7 @@ signal ejected(live: bool) # a case leaves, or a round that was never fired
 signal fed # a round went into the chamber
 signal loaded(rounds: int) # a magazine is in, or one more round
 signal spare(rounds: int) # rounds that were meant to go in and go back to the reserve
+signal ran_dry # at rest with nothing left: the place to reload by itself. While `fired` goes out the gun is still busy
 
 enum Chamber { EMPTY, LIVE, CASE }
 
@@ -17,7 +18,11 @@ var magazine := 0
 var doing := "" # "", "bolt" or "reload"
 var clock := 0.0
 var coming := 0
-var mode := 0 # which of `sheet.feed.modes` the selector is on
+var mode := 0: # which of `sheet.feed.modes` the selector is on. Turning it ends what this pull still owed
+	set(value):
+		value = clampi(value, 0, sheet.feed.get("modes", [1]).size() - 1)
+		if value != mode: owed = 0
+		mode = value
 var owed := 0 # rounds still to come from this pull, -1 for as long as it is held
 var open := false # the bolt stays back on an empty magazine
 var spin := 0.0 # 0 to 1, how fast turning barrels run
@@ -48,6 +53,25 @@ func _init(data: Dictionary, rounds := -1, chambered := true) -> void:
 # What the gun holds, and the magazine on its way in, so that a game saved now loses nothing.
 func count() -> int:
 	return magazine + coming + int(chamber == Chamber.LIVE)
+
+
+# All there is to a gun for a saved game, and back. A reload that was going on counts as done.
+func saved() -> Dictionary:
+	return {"magazine": magazine + coming, "chamber": chamber, "spent": 0 if doing == "reload" and coming > 0 else _spent,
+		"open": open and coming == 0, "mode": mode, "shots": shots}
+
+
+func restore(kept: Dictionary) -> void:
+	doing = ""
+	owed = 0
+	coming = 0
+	magazine = int(kept.magazine)
+	chamber = int(kept.chamber) as Chamber
+	_spent = int(kept.spent)
+	open = kept.open
+	mode = int(kept.mode)
+	shots = int(kept.shots)
+	if not _chambers() and chamber != Chamber.LIVE and magazine > 0: _begin("bolt")
 
 
 func ready() -> bool:
@@ -120,13 +144,23 @@ func tick(dt: float) -> void:
 		if done == "reload": _loaded()
 		elif _chambers():
 			if owed != 0 and magazine > 0: _fire()
-			else: owed = 0
+			else: _rest()
 		elif magazine > 0:
 			magazine -= 1
 			chamber = Chamber.LIVE
 			fed.emit()
-			if owed != 0: _fire()
-		else: owed = 0
+			# Whoever heard that may have pulled the trigger already.
+			if owed != 0 and doing == "" and _live() and spin >= _needs_spin(): _fire()
+		else: _rest()
+
+
+func _rest() -> void:
+	owed = 0
+	if count() == 0: ran_dry.emit()
+
+
+func _needs_spin() -> float:
+	return 1.0 if sheet.feed.has("spin_up") else 0.0
 
 
 # What leaves the gun part of the way through a stroke or a reload.
@@ -147,22 +181,24 @@ func _loaded() -> void:
 	if sheet.feed.get("tube", false):
 		magazine += 1
 		coming -= 1
-		loaded.emit(magazine)
 		if coming > 0:
-			_begin("reload")
+			_begin("reload") # before the signal, so that whoever hears it finds the gun busy
+			loaded.emit(magazine)
 			return
+		loaded.emit(magazine)
 	else:
 		magazine = coming
 		coming = 0
 		loaded.emit(magazine)
-	if not _chambers() and chamber != Chamber.LIVE: _begin("bolt")
+	if doing == "" and not _chambers() and chamber != Chamber.LIVE: _begin("bolt")
 
 
 # The round in hand goes back with the rest.
 func _stop_loading() -> void:
+	var back := coming
 	doing = ""
-	spare.emit(coming)
 	coming = 0
+	spare.emit(back)
 
 
 # Speeds the barrels up or lets them run down. Returns what is left of the frame once they are fast enough to fire.
@@ -203,8 +239,8 @@ func _fire() -> void:
 		fired.emit()
 		return
 	chamber = Chamber.CASE
+	if sheet.feed.get("self_loading", false): _begin("bolt")
 	fired.emit()
-	if sheet.feed.get("self_loading", false): work()
 
 
 func _length() -> float:

@@ -172,6 +172,7 @@ func volley(from: Vector3, direction: Vector3, load: Dictionary, moa: float, rng
 			one = way.rotated(right, deg_to_rad(load.pattern[i][1])).rotated(right.cross(way), -deg_to_rad(load.pattern[i][0]))
 		elif load.has("spread"): one = scatter(way, load.spread, rng)
 		out.append(fire(from, one, load, mask, exclude, carried))
+		if i > 0: out[i].loud = false # a load of pellets is heard as one crack
 	return out
 
 

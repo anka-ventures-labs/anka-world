@@ -46,6 +46,9 @@ func run() -> void:
 	one_by_one()
 	chambers()
 	barrels()
+	call_back()
+	selector()
+	kept()
 	volleys()
 	recoil()
 	moves()
@@ -498,6 +501,121 @@ func barrels() -> void:
 	check(ready.spin == 1.0 and ready.count() == 500 and ready.trigger(), "kept running, it fires at once")
 
 
+# Games call back into the gun from its own signals. No round is made or lost by it.
+func call_back() -> void:
+	var auto := {"feed": {"rounds": 30, "bolt_time": 0.075, "reload_time": 1.0, "self_loading": true, "modes": [0, 3], "holds_open": true}}
+	for mode in [0, 1]:
+		var a := Action.new(auto)
+		a.mode = mode
+		var log := heard(a)
+		var at := [a] # a gun whose own handler holds it would never be freed
+		a.fed.connect(func(): at[0].trigger()) # the trigger is still held
+		a.trigger()
+		for i in 600: a.tick(1.0 / 60.0)
+		check(log.count("fired") == 30 and log.count("case") == 30, "one bullet a round when pulled from `fed`: %d" % log.count("fired"))
+		at.clear()
+	# A reload asked for as the last round goes off is refused alike by every gun; `ran_dry` is the place for it.
+	for feed in [auto.feed, {"rounds": 5, "bolt_time": 0.2, "reload_time": 0.5, "self_loading": true, "tube": true},
+			{"rounds": 6, "bolt_time": 0.25, "reload_time": 1.0, "chambers": true}, {"rounds": 5, "bolt_time": 0.8, "reload_time": 1.0}]:
+		for dt in [1.0 / 60.0, 3.0]:
+			var a := Action.new({"feed": feed})
+			var log := heard(a)
+			var reserve := [40]
+			var dry := [0]
+			a.spare.connect(func(n): reserve[0] += n)
+			var at := [a]
+			a.fired.connect(func(): if at[0].count() == 0: check(not feed.has("self_loading") and not feed.has("chambers") or at[0].reload(40) == 40, "too early"))
+			a.ran_dry.connect(func():
+				dry[0] += 1
+				reserve[0] = at[0].reload(reserve[0]))
+			for i in 4000:
+				if a.ready(): a.trigger()
+				elif not feed.get("self_loading", false) and a.doing == "": a.work()
+				a.release()
+				a.tick(dt)
+				if dry[0] > 0 and a.ready(): break
+			check(dry[0] == 1 and a.ready(), "says once that it is empty, and is loaded from there")
+			check(a.count() + reserve[0] == 40 and log.count("click") == 0, "%d and %d left of 40" % [a.count(), reserve[0]])
+			check(not a.open, "closed again")
+			at.clear()
+	# Round by round: asking again or breaking off from `loaded`, and what `spare` finds.
+	var tube := {"feed": {"rounds": 7, "bolt_time": 0.5, "reload_time": 0.6, "tube": true}}
+	var b := Action.new(tube, 1)
+	var left := [20]
+	var at_b := [b]
+	b.loaded.connect(func(_n): left[0] = at_b[0].reload(left[0]))
+	left[0] = b.reload(left[0])
+	b.tick(20.0)
+	check(b.magazine == 7 and b.count() + left[0] == 1 + 20, "asked again at each round")
+	at_b.clear()
+	var c := Action.new(tube, 3)
+	var seen := []
+	var at_c := [c]
+	c.loaded.connect(func(n): if n == 3: at_c[0].work())
+	c.spare.connect(func(n): seen.append(at_c[0].count() + n))
+	c.reload(20)
+	c.tick(0.61)
+	check(c.doing == "bolt" and c.coming == 0 and seen == [2 + 1 + 5 + 0], "broken off by a stroke: %s" % [seen])
+	c.tick(5.0)
+	check(c.ready() and c.count() == 3, "and the next round is up")
+	at_c.clear()
+
+
+func selector() -> void:
+	var a := Action.new({"feed": {"rounds": 30, "bolt_time": 0.075, "reload_time": 1.0, "self_loading": true, "modes": [1, 0]}})
+	var log := heard(a)
+	a.mode = 1
+	a.trigger()
+	a.tick(0.2)
+	var many := log.count("fired")
+	a.mode = 0
+	a.tick(2.0)
+	check(log.count("fired") == many, "single is single at once, the trigger still held")
+	a.mode = 7
+	check(a.mode == 1, "no further than its last place")
+	var plain := Action.new({"feed": {"rounds": 5, "bolt_time": 0.06, "reload_time": 1.0, "self_loading": true}})
+	plain.mode = 1
+	check(plain.mode == 0 and plain.trigger(), "a gun without a selector has one place")
+	# Turning barrels that stand still do not fire because a round comes in.
+	var mini := Action.new({"feed": {"rounds": 100, "bolt_time": 0.02, "reload_time": 1.0, "self_loading": true, "modes": [0], "spin_up": 0.6}}, 0, false)
+	log = heard(mini)
+	mini.reload(100)
+	while mini.doing != "bolt": mini.tick(0.005)
+	mini.trigger()
+	mini.tick(0.1)
+	check(log.count("fired") == 0 and mini.spin > 0.0, "not before the barrels run")
+	mini.tick(0.6)
+	check(log.count("fired") > 0, "then they do")
+
+
+# Written down and read back, through JSON as a saved game is.
+func kept() -> void:
+	var revolver := {"feed": {"rounds": 6, "bolt_time": 0.25, "reload_time": 1.0, "chambers": true}}
+	var a := Action.new(revolver)
+	for i in 3:
+		a.trigger()
+		a.tick(0.3)
+	var b := Action.new(revolver)
+	b.restore(JSON.parse_string(JSON.stringify(a.saved())))
+	var log := heard(b)
+	b.reload(10)
+	b.tick(2.0)
+	check(log == ["case", "case", "case", 6] and b.shots == 3, "its three cases are still in it")
+	var pistol := {"feed": {"rounds": 2, "bolt_time": 0.06, "reload_time": 1.0, "self_loading": true, "holds_open": true}}
+	var c := Action.new(pistol)
+	for i in 2:
+		c.trigger()
+		c.tick(0.1)
+	var d := Action.new(pistol)
+	d.restore(JSON.parse_string(JSON.stringify(c.saved())))
+	check(d.open and d.count() == 0, "a slide that stayed back")
+	c.reload(2)
+	c.tick(0.4)
+	d.restore(c.saved())
+	d.tick(1.0)
+	check(d.count() == 2 and d.ready(), "saved half way through a reload, it is loaded")
+
+
 func volleys() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
@@ -511,6 +629,15 @@ func volleys() -> void:
 		for p in shot:
 			widest = maxf(widest, p.velocity.normalized().angle_to(Vector3.FORWARD))
 			middle += p.velocity.normalized() / 1800.0
+	f.shots.clear()
+	f.ear = Vector3(3, 0, -40)
+	var cracks := [0]
+	f.cracked.connect(func(_s, _at, _wait): cracks[0] += 1)
+	f.volley(Vector3.ZERO, Vector3.FORWARD, buck.merged({"speed": 500.0}, true), 0.0, rng, 0)
+	for i in 30: f.tick(1.0 / 60.0, root.world_3d.direct_space_state)
+	check(cracks[0] == 1, "one crack for one shell, not %d" % cracks[0])
+	f.ear = null
+	f.shots.clear()
 	check(widest > deg_to_rad(0.8) and widest < deg_to_rad(2.5), "spread")
 	near(middle.angle_to(Vector3.FORWARD), 0.0, 0.001, "about the bore")
 	var darts := buck.merged({"pellets": 2, "pattern": [[0, 0], [2, -8]], "reach": 5.0}, true)
@@ -572,6 +699,14 @@ func tracks() -> void:
 		last = rig.shift("Slide").z
 		if gun.doing == "reload" and gun.phase() > 0.4 and gun.phase() < 0.6: near(rig.shift("Cylinder").x, -0.03, 1e-5, "swung out")
 	near(last, 0.0, 1e-6, "closed")
+	# A barrel that kicks back with the bolt but does not stay there with it.
+	rig.sheet.parts["Barrels"] = [{"on": "bolt", "move": [0, 0, 0.02], "out": [0.0, 0.2], "back": [0.3, 0.8], "held": false}]
+	rig.open = true
+	rig.pose("", 0.0)
+	near(rig.shift("Barrels").z, 0.0, 1e-6, "a barrel goes back to its place")
+	near(rig.shift("Slide").z, 0.045, 1e-6, "while the slide stays")
+	rig.open = false
+	rig.sheet.parts["Barrels"] = [{"on": "barrels", "turn": [0, 0, 360]}]
 	# A string: stays let go after the last of two shots, and is drawn while loading.
 	var bow := Node3D.new()
 	var string := Node3D.new()
@@ -752,6 +887,10 @@ func cases() -> void:
 			check(brass.multimesh.visible_instance_count == 8 and brass.flying() == 6, "the oldest make room")
 			for i in 6: brass.throw(place)
 			check(brass.flying() == 8, "even one still in the air, and it falls once")
+			brass.throw(place, place.basis * Vector3(0, 0, -20))
+			var fast: int = brass._flying[-1].i
+			for k in roundi(0.25 / dt): brass.tick(dt, root.world_3d.direct_space_state)
+			check((place.affine_inverse() * brass.places[fast].origin).z < -3.5, "carried on by a gun that moves")
 			brass.away = Vector3(3, 1, -3)
 			brass.throw(place)
 			var i: int = brass._flying[-1].i
