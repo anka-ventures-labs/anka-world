@@ -13,6 +13,7 @@ models, sounds, keys or damage. The game says what a hit does. No weapon is name
 | `cases.gd` | Spent cases: thrown, falling, bouncing, lying there. One mesh for all, no bodies |
 | `dot.gdshader` | The glass of a red-dot sight. The dot lies on the bore's line wherever the eye is |
 | `sheets/carbine_556.json` | A carbine in 5.56 x 45 mm, single and automatic. Several numbers are stand-ins and say so |
+| `sheets/rifle_545.json` | A rifle in 5.45 x 39 mm, single and automatic. Several numbers are stand-ins and say so |
 | `sheets/bolt_300wm.json` | A suppressed bolt-action sniper rifle in .300 Winchester Magnum, with the source of every number |
 
 ```gdscript
@@ -61,6 +62,9 @@ var moves := Moves.new(model, {"lift": 50.0, "draw": 0.1, "drop": 0.2, "pull": 1
 moves.pose(gun.doing, gun.phase(), 0.4, held)         # every frame. held keeps the trigger back
 left_hand.position = rest + moves.shift("Magazine")   # a hand that goes with it
 ```
+
+A magazine that rocks out takes `rock`, degrees. A `Selector` follows `moves.mode = gun.mode` with `select`, degrees for each mode. A sheet may carry
+these under `moves` for the model it was set on, and `eject` there for `Cases.away`: some guns throw their cases forward.
 
 `tools/weapons/` in the source repository makes such a model from an openly licensed one.
 

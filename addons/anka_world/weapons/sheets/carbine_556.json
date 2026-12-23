@@ -5,6 +5,7 @@
 	"body": { "mass": 3.52, "length": 0.838, "barrel": 0.368, "sight": 0.065, "group": 3.0, "zero": 100.0 },
 	"hold": { "shoulder": 30.0, "aim": 14.0, "lever": 0.03 },
 	"case": [[0, 0.0048], [0.0011, 0.0048], [0.0012, 0.0042], [0.003, 0.0042], [0.0035, 0.00478], [0.0365, 0.0045], [0.0396, 0.00321], [0.0447, 0.00321]],
+	"moves": { "lift": 0.0, "draw": 0.095, "drop": 0.2, "pull": 10.0 },
 	"sources": {
 		"load.mass": "M855, 62 gr, https://online.flippingbook.com/view/895403448/",
 		"load.speed": "M855 from the 14.5 in barrel, 2,887 ft/s, https://en.wikipedia.org/wiki/M4_carbine as quoted by a search, page not opened. Others say 2,900 to 2,920",
@@ -20,6 +21,7 @@
 		"body.sight": "MEASURED on the model of tools/weapons/carbine.json, bore to the middle of the glass",
 		"body.group": "STAND-IN. The older M193's acceptance limit is about 3 minutes, https://ar15.com/ammo-oracle/history/milammo.html",
 		"case": "Metres from the base, radius. Length 44.7 mm, rim 9.60, base 9.55, shoulder 8.99, neck 6.43, the table for .223 Remington in https://en.wikipedia.org/wiki/5_mm_caliber as quoted by a search. Where the shoulder lies and the groove are ESTIMATE",
+		"moves": "For the model of tools/weapons/carbine.json. ESTIMATE, set by how far the parts can go",
 		"hold": "ESTIMATE. Set by eye against film before calling it finished"
 	}
 }

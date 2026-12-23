@@ -24,6 +24,7 @@ outside faces and normal maps. The last command needs a GPU and creates the pict
   that is too dark. Judge the paint in a render, not in the texture: the carbine's looks flat there and is not.
 - **Parts.** Pieces are gathered by name into nodes whose origins are where they turn. `turned` adds a tube the source lacks.
 - **Parts of a joined mesh.** `loose` picks separate bodies out of one mesh by a box in metres that holds them wholly. A box that holds nothing is refused.
+- **Leaving out.** `leave` names pieces shown beside a gun, such as a loose round.
 - **Glass.** `glass` picks lenses the maker painted solid and makes them clear. Give the surface named `Glass` the shader `weapons/dot.gdshader`.
 
 ## Looking at a new model
@@ -55,6 +56,18 @@ suppressor, and with `Sight`, which can be hidden. Made from:
 **A game that ships it must show that credit.** Its size is MEASURED: the slots of its rail repeat every 10.0 mm, the standard says 10.008. Its barrel is about
 11 in, shorter than the 14.5 in on the data sheet `carbine_556.json`, whose bullet is therefore a little too fast for it. Round counts, selector signs and the sight's click
 values are still on it. It has not been compared with a photograph.
+
+## The AK
+
+16,800 triangles, 0.94 m, one 1K material, seconds to build. `ak.json`. It has a `Selector`, which lies on safe until `moves.gd` turns it. Made from:
+
+> "AK-74M Assault Rifle" (https://sketchfab.com/3d-models/ak-74m-assault-rifle-9084c3bae8224d338103997bc3101480) by FJH
+> (https://sketchfab.com/FJH), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled and scaled, loose round
+> and case left out.
+
+**A game that ships it must show that credit.** MEASURED: 942.8 mm long, published as 943 mm, and both sights 48.4 mm above the bore. No maker's name was
+found on any side. A serial number and the selector's letters are still on it. One 1K picture for the whole gun is thin close to the eye. The stock does not fold.
+Not compared with a photograph.
 
 ## The chassis rifle
 

@@ -436,6 +436,27 @@ func moves() -> void:
 	near(rig.shift("Magazine").y, -0.2, 1e-3, "the magazine is out")
 	rig.pose("", 0.0)
 	check(rig.shift("Magazine") == Vector3.ZERO and rig.shift("Sling") == Vector3.ZERO, "and back in")
+	# A magazine that rocks and a selector, on a second model in another place.
+	var rocker := Node3D.new()
+	for part in ["Magazine", "Selector"]:
+		var node := Node3D.new()
+		node.name = part
+		node.position = Vector3(0.02, -0.01, -0.17)
+		rocker.add_child(node)
+	var second := Moves.new(rocker, {"drop": 0.25, "rock": 30.0, "select": [-26.0, -13.0]})
+	var foot := func(): return rocker.get_node("Magazine").transform * Vector3(0, -0.2, 0)
+	var still: Vector3 = foot.call()
+	second.pose("reload", 0.17)
+	check(foot.call().z < still.z - 0.03 and second.shift("Magazine").y > -0.02, "its foot swings forward before it falls")
+	second.pose("reload", 0.5)
+	near(second.shift("Magazine").y, -0.25, 1e-3, "then it is out")
+	check(rocker.get_node("Selector").rotation == Vector3.ZERO, "the selector stays as the model has it")
+	for case in [[0, -26.0], [1, -13.0]]:
+		second.mode = case[0]
+		second.pose("", 0.0)
+		near(rocker.get_node("Selector").rotation.x, deg_to_rad(case[1]), 1e-4, "the selector shows the mode")
+	check(foot.call().is_equal_approx(still), "and the magazine is back in")
+	rocker.free()
 	model.free()
 	var bare := Node3D.new()
 	Moves.new(bare, {}).pose("bolt", 0.5)
@@ -477,6 +498,11 @@ func cases() -> void:
 			check(brass.multimesh.visible_instance_count == 8 and brass.flying() == 6, "the oldest make room")
 			for i in 6: brass.throw(place)
 			check(brass.flying() == 8, "even one still in the air, and it falls once")
+			brass.away = Vector3(3, 1, -3)
+			brass.throw(place)
+			var i: int = brass._flying[-1].i
+			for k in roundi(0.2 / dt): brass.tick(dt, root.world_3d.direct_space_state)
+			check((place.affine_inverse() * brass.places[i].origin).z < -0.3, "thrown forward when told to")
 			brass.free()
 		floor_.free()
 

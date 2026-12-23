@@ -442,6 +442,10 @@ def main(plan, source, out):
         sys.exit("This is not the source file the recipe was written for.")
     doc, blob = read(raw)
     pieces = parts(doc, blob, recipe)
+    for start in recipe.get("leave", ()):
+        if not any(p["name"].startswith(start) for p in pieces):
+            sys.exit(f"No piece starting with {start} to leave out.")
+    pieces = [p for p in pieces if not p["name"].startswith(tuple(recipe.get("leave", ())))]
     pictures = {m["name"]: drawn(doc, blob, m) for m in doc["materials"]}
     for extra in recipe.get("turned", ()):
         pieces.append(turned(extra))

@@ -9,6 +9,7 @@ const BOUNCE := 0.35 # ESTIMATE, brass on concrete
 const GRIP := 0.6 # what is left of the speed along the ground after a bounce. ESTIMATE
 
 var mask := 0xFFFFFFFF
+var away := Vector3(2.9, 1.25, 0.35) # m/s to the right, up and back. ESTIMATE. Some guns throw forward
 var radius := 0.0
 var places: Array[Transform3D] = [] # where each case is, for saving or picking up
 var _flying: Array[Dictionary] = []
@@ -34,8 +35,7 @@ func _init(profile: Array, most := 60, seed := 1) -> void:
 # `port` is the model's `Ejection` node in the world, its -Z along the barrel. `carried` is the gun's own speed.
 func throw(port: Transform3D, carried := Vector3.ZERO) -> void:
 	var b := port.basis.orthonormalized()
-	# ESTIMATE: 3 m/s to the right, some up and a little back, no two alike.
-	var way := b * Vector3(_rng.randf_range(2.4, 3.4), _rng.randf_range(0.9, 1.6), _rng.randf_range(-0.2, 0.9))
+	var way := b * (away + Vector3(_rng.randf_range(-0.5, 0.5), _rng.randf_range(-0.35, 0.35), _rng.randf_range(-0.55, 0.55)))
 	var spin := b * Vector3(_rng.randf_range(-6, 6), _rng.randf_range(15, 35), _rng.randf_range(-6, 6))
 	var i := _next % multimesh.instance_count
 	_next += 1

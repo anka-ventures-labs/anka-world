@@ -1,5 +1,5 @@
 extends SceneTree
-# Fires a dressed gun through the whole chain on a small range: selector, action, moving parts, flash, cases, recoil, bullets,
+# Fires a dressed gun through the whole chain on a small range: selector, action, moving parts, magazine change, flash, cases, recoil, bullets,
 # holes and sound. Seen down the sight and then from the side. Records it, sound included:
 #   godot --path . --audio-driver Dummy --fixed-fps 30 --write-movie OUT.avi --script tests/anka_weapons_range.gd -- MODEL.gltf SHEET.json SOUND
 # SOUND is the shot's name in assets/sounds/guns. Fails if rounds, bullets, holes, cases and sounds do not add up.
@@ -15,7 +15,8 @@ const Voices := preload("res://addons/anka_world/audio/voices.gd")
 const DT := 1.0 / 30.0
 # seconds, what the hand does, and from where it is seen
 const PLAN := [[0.6, "one", "eye"], [1.3, "one", "eye"], [2.0, "hold", "eye"], [2.8, "let go", "eye"],
-	[4.0, "one", "side"], [4.7, "hold", "side"], [5.7, "let go", "side"], [8.0, "end", "side"]]
+	[4.0, "one", "side"], [4.7, "hold", "side"], [5.7, "let go", "side"], [6.4, "reload", "side"], [9.4, "end", "side"]]
+const SPARE := 60
 var sheet: Dictionary
 var count := {"fired": 0, "struck": 0, "cases": 0, "rings": 0}
 
@@ -87,10 +88,12 @@ func run() -> void:
 	var eye := (gun.find_child("Eye", true, false) as Node3D).position
 	var muzzle := gun.find_child("Muzzle", true, false) as Node3D
 	var port := gun.find_child("Ejection", true, false) as Node3D
+	var long := absf(muzzle.position.z) / 0.43 # the side view was set on a gun this long ahead of its trigger
 	var flash := Flash.new(0.16, 0.6)
 	muzzle.add_child(flash)
 	var brass := Cases.new(sheet.case)
 	root.add_child(brass)
+	if sheet.moves.has("eject"): brass.away = Vector3(sheet.moves.eject[0], sheet.moves.eject[1], sheet.moves.eject[2])
 	var bank := Bank.open("res://assets/sounds/guns/sounds.json", "res://assets/sounds/guns/sounds.bin")
 	var voices := Voices.new()
 	root.add_child(voices)
@@ -102,7 +105,7 @@ func run() -> void:
 	camera.make_current()
 
 	var action := Action.new(sheet)
-	var moves := Moves.new(gun, {"lift": 0.0, "draw": 0.095, "drop": 0.2, "pull": 10.0})
+	var moves := Moves.new(gun, sheet.moves)
 	var kick := Recoil.new(sheet.hold)
 	var flight := Flight.new()
 	var rng := RandomNumberGenerator.new()
@@ -111,6 +114,7 @@ func run() -> void:
 	voices.listener = head
 	var up := flight.zero(sheet.load, 25.0, sheet.body.sight)
 	var held := false
+	var reserve := SPARE
 	action.fired.connect(func():
 		count.fired += 1
 		flash.fire()
@@ -155,10 +159,12 @@ func run() -> void:
 				"let go":
 					held = false
 					action.release()
+				"reload": reserve = action.reload(SPARE)
 				"end": break
 			step += 1
 		action.tick(DT)
 		kick.tick(DT)
+		moves.mode = action.mode
 		moves.pose(action.doing, action.phase(), sheet.feed.throw, held)
 		var aim := Basis(Vector3.UP, -kick.turn) * Basis(Vector3.RIGHT, kick.rise)
 		gun.global_transform = Transform3D(aim, head - aim * eye + aim.z * kick.back)
@@ -169,12 +175,12 @@ func run() -> void:
 			camera.global_transform = Transform3D(Basis(Vector3.UP, -kick.turn * 0.6) * Basis(Vector3.RIGHT, kick.rise * 0.6), head)
 		else:
 			camera.fov = 42
-			camera.look_at_from_position(head + Vector3(0.8, 0.1, 0.2), head + Vector3(0.05, -0.12, -0.25))
+			camera.look_at_from_position(head + Vector3(0.8, 0.1, 0.2) * long, head + Vector3(0.05, -0.12, -0.25) * long)
 		await process_frame
 		time += DT
 	print(count)
 	var want: int = count.fired
-	if want < 20 or count.struck != want or count.cases != want or count.rings < want or action.count() != sheet.feed.rounds - want:
+	if want < 20 or count.struck != want or count.cases != want or count.rings < want or action.count() + reserve != sheet.feed.rounds + SPARE - want or action.magazine != sheet.feed.rounds:
 		push_error("The range does not add up.")
 		quit(1)
 		return

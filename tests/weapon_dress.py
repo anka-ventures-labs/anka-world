@@ -139,6 +139,21 @@ owner = np.zeros((128, 128), int)
 assert abs(np.median(dress.bend(way * .002, way, owner, .001, 0)) - 500) < 10
 assert abs(np.median(dress.bend(way * .002, -way, owner, .001, 0)) + 500) < 10
 
+# Display pieces beside a gun are left out, by the start of their names. One that is not there is refused.
+recipe["leave"] = ["handle"]
+part = recipe["nodes"].pop("Bolt")
+plan.write_text(json.dumps(recipe))
+dress.main(plan, source, work / "gun/left.gltf")
+left = json.loads((work / "gun/left.gltf").read_text())
+assert [node["name"] for node in left["nodes"]] == ["Block", "Body", "Tube", "Muzzle"]
+assert left["accessors"][left["meshes"][0]["primitives"][0]["indices"]]["count"] == 36
+recipe["leave"] = ["hondle"]
+plan.write_text(json.dumps(recipe))
+with np.testing.assert_raises_regex(SystemExit, "hondle"):
+    dress.main(plan, source, work / "gun/left.gltf")
+del recipe["leave"]
+recipe["nodes"]["Bolt"] = part
+
 recipe["nodes"]["Bolt"]["parts"].append("absent")
 plan.write_text(json.dumps(recipe))
 with np.testing.assert_raises_regex(SystemExit, "absent"):
