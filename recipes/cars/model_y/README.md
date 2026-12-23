@@ -13,6 +13,7 @@ Everything needed to build it again is here, except the photographs.
 | [build.sh](build.sh) | Runs them in order in a folder of your choice |
 
 ```sh
+cp -R assets/cars/model_y ~/car-new       # the build keeps the finishes in its sheet.json
 PYTHON=~/car-env/bin/python BLENDER=/path/to/Blender ASSET=~/car-new sh recipes/cars/model_y/build.sh ~/car-build
 ```
 
