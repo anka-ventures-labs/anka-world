@@ -1,0 +1,25 @@
+{
+	"name": "Stun gun",
+	"source": {
+		"credit": "\"Pulse Taser (Project Breakdown)\" (https://sketchfab.com/3d-models/pulse-taser-project-breakdown-f4ec395c27f84f319822efee1b205f18) by Zachary Godbey (https://sketchfab.com/ZachGodbey), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts separated, brands, lettering and lit signs removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-124/f4ec395c27f84f319822efee1b205f18.glb",
+		"sha256": "e281ca0f2390f0e65e5d646b7aa35b11a00dbfdea2f8adc2ae2bb6e83424d9c9"
+	},
+	"about": "Metres, drawn 12 percent large. MEASURED: scaled to 133.4 mm long, published as 5.25 in, https://taser.com/pages/pulse-series as quoted by a search, page not opened. It is then 31.7 mm wide, published as 1.25 in (31.8), and 113 mm high, published as 4.75 in (121): its grip is short. The origin is on the middle of the cartridge above the trigger.",
+	"scale": 0.889,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [0, 0.0356, 0.0107],
+	"rest": "Body",
+	"nodes": {
+		"Magazine": {"loose": [{"from": "defaultMaterial", "low": [-0.013, -0.021, -0.0775], "high": [0.013, 0.019, -0.0565]}], "at": [0, 0, -0.065]},
+		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.0052, -0.0426, -0.0123], "high": [0.005, -0.021, 0.0017]}], "at": [0, -0.032, -0.005]},
+		"Muzzle": {"at": [0, 0, -0.078]},
+		"Eye": {"at": [0, 0.0208, 0.33]},
+		"Ejection": {"at": [0, 0, -0.078]},
+		"Grip": {"at": [0, -0.055, 0.032]},
+		"Fore": {"at": [0, -0.055, 0.012]}
+	},
+	"materials": {
+		"blinn1": {"glow": false, "blank": [[20, 38, 252, 292], [20, 38, 252, 292], [246, 150, 270, 228], [12, 186, 32, 266], [374, 538, 592, 792], [374, 538, 592, 792], [356, 650, 380, 742], [590, 565, 614, 745], [498, 52, 586, 140], [530, 0, 558, 205], [72, 316, 166, 346], [456, 818, 554, 848], [648, 40, 716, 252]]}
+	}
+}

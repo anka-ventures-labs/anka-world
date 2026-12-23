@@ -1,0 +1,23 @@
+{
+	"name": "Minigun",
+	"source": {
+		"credit": "\"M134 handheld (Minigun)\" (https://sketchfab.com/3d-models/m134-handheld-minigun-8f008c3e18934707a834cde8c72364f5) by Alexander_Borisevich (https://sketchfab.com/boriseviav), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned and scaled, parts separated.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-151/8f008c3e18934707a834cde8c72364f5.glb",
+		"sha256": "c0dffc48528e5a1a18c20c93e5b2bf1cb904a2a87cdce6d325bb6f6feedc4631"
+	},
+	"about": "Millimetres. MEASURED: its barrels are 564 mm long, where 559 is published, https://en.wikipedia.org/wiki/M134_Minigun as quoted by a search, page not opened. The whole is 910 mm, 108 more than the gun by itself, because of the frame and grip for carrying it, which are the maker's own idea. The origin is on the axis the barrels turn about, above the trigger, which here is at the top of the rear grip. It has no sights: `Eye` looks over the grip. It has no belt and no box. Muzzle is on the axis, though the real one fires from one side of it.",
+	"scale": 0.001,
+	"turn": [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+	"origin": [0.00289, 0.0763, 0.2985],
+	"rest": "Body",
+	"nodes": {
+		"Barrels": {"parts": ["stvol_low", "kozhuh_low", "block_stvolov_low"], "at": [0, 0, -0.55]},
+		"Trigger": {"parts": ["kurok_low"], "at": [0, 0.13, 0.008]},
+		"Muzzle": {"at": [0, 0, -0.847]},
+		"Eye": {"at": [0, 0.24, 0.3]},
+		"Ejection": {"at": [0.09, -0.07, -0.12]},
+		"Grip": {"at": [0, 0.09, 0.028]},
+		"Fore": {"at": [0, 0.135, -0.31]}
+	},
+	"materials": {"m134": {}}
+}

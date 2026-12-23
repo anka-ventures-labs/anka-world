@@ -87,11 +87,12 @@ func run() -> void:
 		return
 	sheet = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
 	make_plan()
+	var far := minf(25.0, sheet.load.get("reach", INF) * 0.6) # metres to the target
 	root.msaa_3d = Viewport.MSAA_4X
 	solid(Vector3(60, 1, 60), Vector3(0, -0.5, -25), Color(0.36, 0.35, 0.33))
-	solid(Vector3(12, 6, 0.3), Vector3(0, 3, -27), Color(0.42, 0.36, 0.28))
-	solid(Vector3(1.2, 1.2, 0.05), Vector3(0, 1.5, -25), Color(0.78, 0.75, 0.68))
-	solid(Vector3(0.25, 0.25, 0.01), Vector3(0, 1.5, -24.965), Color(0.08, 0.08, 0.08))
+	solid(Vector3(12, 6, 0.3), Vector3(0, 3, -far - 2.0), Color(0.42, 0.36, 0.28))
+	solid(Vector3(1.2, 1.2, 0.05), Vector3(0, 1.5, -far), Color(0.78, 0.75, 0.68))
+	solid(Vector3(0.25, 0.25, 0.01), Vector3(0, 1.5, 0.035 - far), Color(0.08, 0.08, 0.08))
 	var rig := Rig.new()
 	root.add_child(rig)
 	rig.setup()
@@ -156,7 +157,7 @@ func run() -> void:
 	rng.seed = 5
 	var head := Vector3(0, 1.5, 0)
 	voices.listener = head
-	var up := flight.zero(sheet.load, 25.0, sheet.body.sight)
+	var up := flight.zero(sheet.load, far, sheet.body.sight)
 	var held := false
 	var worked := -1.0
 	var by_hand: bool = not sheet.feed.get("self_loading", false) and not sheet.feed.get("chambers", false)

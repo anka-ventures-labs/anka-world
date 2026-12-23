@@ -19,7 +19,7 @@ lie wholly inside, and with "faces": true the triangles that do, for a part that
 is fused to its neighbour. Picks are used by ``only`` and ``leave`` (what is built),
 ``moved`` (parts shown apart: "turn" degrees about x, y, z in turn, "about" a place,
 then "by" metres), ``copied`` (the same, and the first stays: rounds for a cylinder), ``glass`` and each node's ``parts`` and ``loose``. A pick that finds nothing is an error.
-``most`` is the most triangles to keep.
+``most`` is the most triangles to keep. A material with "double" is seen from both sides, for a scope one looks into.
 """
 
 import hashlib
@@ -196,17 +196,27 @@ def moved(piece, how):
 
 
 def fewer(pieces, most):
-    """Fewer triangles, taken where they are missed least. Edges in the texture and outlines stay."""
+    """Fewer triangles, taken where they are missed least. Edges in the texture and outlines stay. Pieces of one material are taken
+    together: exporters cut a large mesh into several, and each cut thinned by itself opens cracks along the cuts."""
     from meshoptimizer import simplify
     share = most / sum(len(p["face"]) for p in pieces)
+    if share >= 1:
+        return pieces
     out = []
-    for p in pieces:
-        face = p["face"].ravel().astype("u4")
-        if share < 1 and len(face) > 300:
+    for name in dict.fromkeys(p["material"] for p in pieces):
+        mine = [p for p in pieces if p["material"] == name]
+        start = np.cumsum([0] + [len(p["spot"]) for p in mine])
+        face = np.concatenate([p["face"].ravel() + s for p, s in zip(mine, start)]).astype("u4")
+        if len(face) > 300:
             small = np.zeros_like(face)
-            count = simplify(small, face, p["spot"].astype("f4").copy(order="C"), target_index_count=int(len(face) * share) // 3 * 3, target_error=.02)
-            p = kept(p, small[:count].reshape(-1, 3))
-        out.append(p)
+            spot = np.concatenate([p["spot"] for p in mine]).astype("f4").copy(order="C")
+            face = small[:simplify(small, face, spot, target_index_count=int(len(face) * share) // 3 * 3, target_error=.02)]
+        face = face.reshape(-1, 3).astype(int)
+        owner = np.searchsorted(start, face, side="right") - 1
+        for k, p in enumerate(mine):
+            here = (owner == k).all(1)
+            if here.any():
+                out.append(kept(p, face[here] - start[k]))
     return out
 
 
@@ -482,6 +492,8 @@ def write(path, nodes, pictures, recipe, more):
         index[name] = len(doc["materials"])
         doc["materials"].append(dict(name=name, normalTexture=at[2], occlusionTexture=at[1], pbrMetallicRoughness=dict(
             baseColorTexture=at[0], metallicRoughnessTexture=at[1])))
+        if recipe.get("materials", {}).get(name, {}).get("double"):
+            doc["materials"][-1].update(doubleSided=True)
         if "alpha" in more[name]:
             doc["materials"][-1].update(alphaMode=more[name]["alpha"][0])
         if "glow" in more[name]:

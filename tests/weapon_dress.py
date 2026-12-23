@@ -306,7 +306,7 @@ def third(change=None, build=True):
     recipe = dict(name="Third", source=dict(credit="made here", sha256=hashlib.sha256(source.read_bytes()).hexdigest()),
                   scale=.1, turn=np.eye(3).tolist(), origin=[0, 0, 0], rest="Body", only=["Rail", "Lamp", "Pane"],
                   moved=[dict(pick="Lamp", about=[0, .3, 0], turn=[0, 90, 0], by=[0, -.2, 0])],
-                  materials=dict(Clear=dict(alpha="BLEND")),
+                  materials=dict(Clear=dict(alpha="BLEND"), Lit=dict(double=True)),
                   nodes=dict(Bolt=dict(loose=[{"from": "Rail", "low": [.0499, -1, -1], "high": [1, 1, 1], "faces": True}]), Lamp=dict(parts=["Lamp"])))
     recipe.update(change or {})
     (work / "third.json").write_text(json.dumps(recipe))
@@ -327,6 +327,7 @@ assert abs(old["surface"][:, :12, 1] - 153).max() < 6 and abs(old["surface"][:, 
 assert abs(old["colour"][16, 26] - (200, 170, 100)).max() < 6 and abs(old["colour"][16, 5] - (90, 60, 40)).max() < 6
 assert abs(old["normal"] - (128, 128, 255)).max() < 3, "no relief is flat"
 lit, clear = made["materials"][1:]
+assert lit["doubleSided"] and "doubleSided" not in clear and "doubleSided" not in made["materials"][0]
 assert lit["emissiveFactor"] == [1, .5, 0] and "emissiveTexture" in lit and "emissiveTexture" not in clear
 assert clear["alphaMode"] == "BLEND" and "alphaMode" not in lit
 pane = Image.open(work / "gun" / made["images"][made["textures"][clear["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]]["uri"])
@@ -344,6 +345,16 @@ try:
 except ImportError:
     print("SKIP fewer triangles: meshoptimizer is not installed")
 else:
+    # A curved sheet cut into two objects of one material: thinned together, both still end in the same points along the cut.
+    x, y = np.meshgrid(np.linspace(-1, 1, 41), np.linspace(-1, 1, 41))
+    bowl = np.stack([x, y, .3 * np.sin(3 * x) * np.cos(4 * y)], -1).reshape(-1, 3)
+    grid = np.array([[41 * r + c + k for k in q] for r in range(40) for c in range(40) for q in ((0, 1, 41), (1, 42, 41))])
+    whole = dict(name="s", material="m", spot=bowl, normal=bowl * 0 + [0, 0, 1], tangent=np.c_[bowl * 0 + [1, 0, 0], np.ones(len(bowl))], uv=bowl[:, :2], face=grid)
+    left = bowl[grid][:, :, 0].mean(1) < 0
+    halves = dress.fewer([dress.kept(whole, grid[left]), dress.kept(whole, grid[~left])], 500)
+    assert sum(len(h["face"]) for h in halves) <= 500
+    edge = [{tuple(np.round(p, 6)) for p in h["spot"] if abs(p[0]) < 1e-9} for h in halves]
+    assert edge[0] == edge[1] and len(edge[0]) > 2, "a crack along the cut"
     made, nodes = third(dict(most=120, nodes={}, only=["Rail"], moved=[], materials={}))
     left = made["accessors"][made["meshes"][0]["primitives"][0]["indices"]]["count"] // 3
     assert left <= 120 and np.allclose(box("Body"), [[-.1, -.02, -.02], [.1, .02, .02]], atol=1e-6), left

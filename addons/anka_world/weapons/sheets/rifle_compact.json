@@ -1,0 +1,31 @@
+{
+	"title": "Compact self-loading rifle with a folding stock, 5.56 x 45 mm, single and automatic",
+	"load": { "mass": 0.00402, "speed": 837.0, "bc": 0.149, "drag": "G7", "powder": 0.0017, "gas": 1.75 },
+	"feed": { "rounds": 30, "bolt_time": 0.0632, "reload_time": 2.3, "throw": 0.4, "self_loading": true, "holds_open": true, "modes": [1, 0] },
+	"body": { "mass": 3.55, "length": 0.82, "barrel": 0.292, "sight": 0.0743, "group": 3.0, "zero": 100.0 },
+	"hold": { "shoulder": 30.0, "aim": 14.0, "lever": 0.045 },
+	"flash": [0.22, 0.9],
+	"case": [[0, 0.0048], [0.0011, 0.0048], [0.0012, 0.0042], [0.003, 0.0042], [0.0035, 0.00478], [0.0365, 0.0045], [0.0396, 0.00321], [0.0447, 0.00321]],
+	"sound": "shot_556",
+	"moves": { "lift": 0.0, "draw": 0.078, "drop": 0.24, "pull": 10.0, "select": [0.0, 90.0] },
+	"sources": {
+		"load.mass": "M855, 62 gr, https://online.flippingbook.com/view/895403448/ as in carbine.json",
+		"load.speed": "M855 from an 11.5 in barrel, 2,745 ft/s, one chronograph, https://gunmagwarehouse.com/blog/m855-vs-m193-mr-guns-n-gear/. All pages here as quoted by a search, not opened",
+		"load.bc": "STAND-IN. The figure of carbine.json, which is for the M855A1",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare rifle. Use 0 with a suppressor",
+		"feed.rounds": "Standard box magazine",
+		"feed.bolt_time": "950 rounds a minute, https://en.wikipedia.org/wiki/LR-300",
+		"feed.reload_time, feed.throw, feed.modes": "ESTIMATE for play. The model's selector shows single and automatic",
+		"body.mass": "ESTIMATE. 3.1 kg empty, same page, and a full magazine of about 0.45 kg. Another page has 2.54 kg for the short barrel",
+		"body.length, body.barrel": "820 mm and 11.5 in, http://modernfirearms.net/en/assault-rifles/u-s-a-assault-rifles/z-m-weapons-lr-300-eng/",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/rifle_compact.json, bore to the middle of the rear aperture and the tip of the front post, both of which were moved there",
+		"body.zero": "The game's choice",
+		"body.group": "STAND-IN, as carbine.json",
+		"flash": "ESTIMATE. Metres and strength, larger than the carbine's for the shorter barrel",
+		"case": "As carbine.json, which says where from",
+		"sound": "Recorded from a rifle of this calibre, but not this one",
+		"moves": "For the model of tools/weapons/recipes/rifle_compact.json. ESTIMATE, set by how far the parts can go. The selector's signs lie a quarter turn apart, MEASURED",
+		"hold": "ESTIMATE. One shot raises the muzzle by 0.5 degrees. Set by eye against film before calling it finished"
+	}
+}

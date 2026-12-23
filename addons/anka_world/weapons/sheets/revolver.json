@@ -1,0 +1,39 @@
+{
+	"title": "Revolver, .357 Magnum, six shots",
+	"load": { "mass": 0.01024, "speed": 378.0, "bc": 0.18, "drag": "G1", "powder": 0.0009, "gas": 1.75 },
+	"feed": { "rounds": 6, "bolt_time": 0.4, "reload_time": 3.4, "throw": 0.36, "chambers": true },
+	"body": { "mass": 1.11, "length": 0.251, "barrel": 0.103, "sight": 0.0195, "group": 5.0, "zero": 25.0 },
+	"hold": { "shoulder": 34.0, "aim": 13.0, "lever": 0.016 },
+	"flash": [0.16, 0.8],
+	"case": [[0, 0.0056], [0.0015, 0.0056], [0.0016, 0.0048], [0.033, 0.0048]],
+	"sound": "shot_38",
+	"moves": { "pull": 14.0, "eject": [-0.2, 0.3, 1.1], "parts": {
+		"Hammer": [{ "on": "bolt", "turn": [-35, 0, 0], "out": [0, 0.03], "back": [0.35, 0.9] }],
+		"Cylinder": [
+			{ "on": "reload", "move": [-0.0284, 0, 0], "out": [0.05, 0.19], "back": [0.82, 0.95] },
+			{ "on": "reload", "move": [0, -0.0206, 0], "out": [0.1, 0.24], "back": [0.77, 0.9] },
+			{ "on": "reload", "turn": [0, 0, 90], "out": [0.05, 0.24], "back": [0.77, 0.95] },
+			{ "on": "shots", "turn": [0, 0, 60], "out": [0, 0.8] }
+		],
+		"Crane": [{ "on": "reload", "turn": [0, 0, 90], "out": [0.05, 0.24], "back": [0.77, 0.95] }]
+	} },
+	"sources": {
+		"load.mass, load.speed": "158 gr at 1,240 ft/s from a vented test barrel of 4 in, https://stmarysindoorshootingcentre.com.au/product/federal-a-e-357mag-158gr-jsp-50pk/. All pages here as quoted by a search, not opened",
+		"load.bc": "ESTIMATE. None was found",
+		"load.powder": "ESTIMATE. No published charge was found",
+		"load.gas": "SAAMI, for a bare barrel",
+		"feed.rounds": "MEASURED: six chambers in the model",
+		"feed.bolt_time": "ESTIMATE for play: a thumb brings the hammer back and the cylinder on",
+		"feed.reload_time, feed.throw": "ESTIMATE for play. Six rounds at once, from a loader",
+		"body.mass": "36 oz empty, https://en.wikipedia.org/wiki/Smith_%26_Wesson_Model_19, and an ESTIMATE of 90 g for six rounds",
+		"body.length, body.barrel": "9.87 in, https://www.ammoland.com/2025/10/smith-wesson-model-19-classic-combat-magnum-review. The barrel MEASURED on the model of tools/weapons/recipes/revolver.json",
+		"body.sight": "MEASURED on the same model, bore to between the groove at the back (16.9 mm) and the tip of the front sight (21.6 mm). A real one is regulated so that this slope does not show",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. The lever is smaller than the bore really stands above the hand, because the arms behind it are not in the sum. One shot raises the muzzle by about 5 degrees. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE",
+		"case": "Metres from the base, radius. Length 33, rim 11.2 across and 1.5 thick, body 9.6 mm, https://en.wikipedia.org/wiki/.357_Magnum",
+		"sound": "STAND-IN. A .38 revolver, which fires the same bullet slower",
+		"moves": "For the model of tools/weapons/recipes/revolver.json. How far the crane swings follows from where its hinge is. The rest ESTIMATE"
+	}
+}
