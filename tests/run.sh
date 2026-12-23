@@ -185,6 +185,14 @@ else
   echo 'SKIP character maps: numpy and Pillow are not installed'
 fi
 python3 tests/polyhaven.py
+if python3 -c 'import numpy, scipy' 2>/dev/null; then
+  python3 tests/stones.py
+else
+  echo 'SKIP stones: numpy or scipy is not installed'
+fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_stones.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA STONES OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/assets.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ASSETS OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi

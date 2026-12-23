@@ -24,6 +24,7 @@ python3 engine.py
 GODOT=... python3 atum/tools/play/check.py tests/checks.json
 mkdir -p build/views && $GODOT --path game --audio-driver Dummy -- --capture "$PWD/build/views"
 python3 atum/tools/play/verify_views.py game/data/views.json build/views
+python3 atum/tools/play/compare_views.py build/before build/views --sheet build/changed.png    # with views kept from before the change
 ```
 
 Then look at the pictures beside photographs of the real place.
