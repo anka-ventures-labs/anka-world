@@ -344,6 +344,6 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 - `tools/scan_model.py` packs scanned models into one light file with two pictures each. Any Poly Haven model with one mesh will do, not only stones.
 - `assets/stones/boulders`: five scanned boulders, CC0, 5 MB.
 - `stones/stones.gd` lays them: the nearest scan takes the measured size, sinks, leans and points like the real one, has the place's tone and is dark up to the tide.
-- Tried on Malibu's bank of boulders beside the pier, on single stones on its sand and in its shallows, and in tests on a flat and on a slope of invented ground.
+- Tried on 727 stones that the survey shows in Malibu, a bank of boulders beside the pier and single ones on its sand and in its shallows, with nine more read off a photograph, and in tests on a flat and on a slope of invented ground.
 - 655 stones cost about 1 ms (0.7 to 1.2) on an M2 Mac mini. The first version cost five times that and looked the same, see [LESSONS.md](LESSONS.md).
 - Existing places see no change.
