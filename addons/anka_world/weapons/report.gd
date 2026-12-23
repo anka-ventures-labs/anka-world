@@ -70,6 +70,7 @@ var _rows: Array[Dictionary] = [] # guns firing now
 var _plain: Array[Node] = []
 var _placed: Array[Node] = []
 var _ducks := {} # bus -> its AudioEffectAmplify
+var _out := [] # the buses it ducked when it was taken out of the tree
 var _down := 0.0
 var _hold := 0.0
 var _ways := {}
@@ -79,6 +80,7 @@ var _tears := {}
 func setup(source: Bank) -> void:
 	bank = source
 	Bank.protect()
+	var there := AudioServer.get_bus_index(ROOM) >= 0
 	_bus(ROOM, &"Master")
 	_bus(CLOSE, ROOM)
 	var low := AudioEffectLowPassFilter.new()
@@ -92,7 +94,10 @@ func setup(source: Bank) -> void:
 		filter.db = AudioEffectFilter.FILTER_12DB
 		filter.resonance = 0.3
 		_bus(_band(i), ROOM, filter if i > 0 else null)
-	_room()
+	# One echo for all: a second Report takes over what the first one set.
+	if there and room == 0.0 and AudioServer.get_bus_effect_count(AudioServer.get_bus_index(ROOM)):
+		room = _heard_room()
+	else: _room()
 	for i in NEAR:
 		_plain.append(AudioStreamPlayer.new())
 		add_child(_plain[i])
@@ -125,7 +130,20 @@ func _exit_tree() -> void:
 		if i < 0: continue
 		for k in range(AudioServer.get_bus_effect_count(i) - 1, -1, -1):
 			if AudioServer.get_bus_effect(i, k) == _ducks[bus]: AudioServer.remove_bus_effect(i, k)
+	_out = _ducks.keys()
 	_ducks.clear()
+
+
+func _enter_tree() -> void:
+	for bus in _out: duck(bus)
+	_out = []
+
+
+# A menu over a paused game is heard as loud as ever.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PAUSED: return
+	_down = 0.0
+	_quieten()
 
 
 func listen(place: Transform3D) -> void:
@@ -532,6 +550,11 @@ func _bus(name: StringName, to: StringName, effect: AudioEffect = null) -> void:
 
 func _band(i: int) -> StringName:
 	return StringName("Report%d" % i)
+
+
+func _heard_room() -> float:
+	var i := AudioServer.get_bus_index(ROOM)
+	return pow(AudioServer.get_bus_effect(i, 0).wet / 0.4, 2.0) if AudioServer.is_bus_effect_enabled(i, 0) else 0.0
 
 
 func _room() -> void:

@@ -96,7 +96,7 @@ for model in models["models"]:
                 check(told[1] == model["title"], f"{name}: the credit has another title")
                 check(told[2].split("/")[-1].split("-")[-1] == Path(model["path"]).stem == model["page"].split("/")[-1], f"{name}: the credit has another page")
                 check(told[4].lower() == model["author"].lower(), f"{name}: the credit has another maker")
-        check(recipe["name"] not in ("", None) and recipe.get("about"), f"{name}: says nothing about its size")
+        check(recipe["name"] not in ("", None) and len(recipe.get("about", "").split()) > 8, f"{name}: says nothing about its size")
         # A box says where; it must be one, lowest corner first.
         boxes = [b for node in recipe["nodes"].values() for b in node.get("loose", ())] + recipe.get("glass", {}).get("loose", [])
         boxes = [b for b in boxes if isinstance(b, dict)]

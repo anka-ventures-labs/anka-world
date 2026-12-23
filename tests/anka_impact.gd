@@ -31,6 +31,7 @@ func run() -> void:
 		await falls(place)
 		await water(place)
 		await moves(place)
+	await air()
 	names()
 	blades()
 	cap()
@@ -243,6 +244,32 @@ func moves(place: Transform3D) -> void:
 	impact.clear()
 	check(impact.marks() == 0 and impact.busy() == Vector2i.ZERO and impact._free.size() == impact.most, "and all of them when it is cleared")
 	impact.free()
+
+
+# Dust goes with the wind, and without a ground nothing is looked for.
+func air() -> void:
+	var ends := []
+	for blow in [Vector3.ZERO, Vector3(5, 0, 0)]:
+		var impact := fresh()
+		impact.wind = blow
+		impact.strike(Vector3(0, 1, 0), Vector3.BACK, Vector3.FORWARD, 3000.0, "stone")
+		for i in 40: impact.tick(1.0 / 60.0)
+		var middle := 0.0
+		for i in impact.busy().x: middle += where(impact._dust, i).origin.x / impact.busy().x
+		ends.append(middle)
+		impact.free()
+	check(ends[1] > ends[0] + 1.0, "dust goes with the wind: %s" % [ends])
+	var floor := solid(Transform3D.IDENTITY, Vector3(0, -0.5, 0), Vector3(6, 1, 6))
+	await physics_frame
+	await physics_frame
+	for mask in [0xFFFFFFFF, 0]:
+		var impact := fresh()
+		impact.ground = mask
+		impact.strike(Vector3(0, 1, 0), Vector3.BACK, Vector3.FORWARD, 480.0, "stone")
+		impact.tick(0.1)
+		check((where(impact._bits, 0).basis.y.x < 1e5) == (mask != 0), "bits fall on what `ground` names, and on nothing when it is 0")
+		impact.free()
+	floor.free()
 
 
 func names() -> void:

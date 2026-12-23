@@ -318,6 +318,27 @@ func ducks() -> void:
 		AudioServer.set_bus_volume_db(birds, -7.3)
 		r.free()
 		check(AudioServer.get_bus_effect_count(birds) == 1 and AudioServer.get_bus_effect(birds, 0) is AudioEffectChorus, "Something stays on the game's bus")
+	# A pause menu is not to be quiet because of the last shot, and a Report that was taken out and put back goes on ducking.
+	var r := ears()
+	r.process_mode = Node.PROCESS_MODE_PAUSABLE
+	r.shot(RIFLE, Vector3.ZERO, Vector3.FORWARD, true)
+	check(r.ducked() > 3.0, "The world is not ducked before the pause")
+	paused = true
+	check(r.ducked() == 0.0 and not AudioServer.is_bus_effect_enabled(birds, 1), "The world stays down in a pause")
+	paused = false
+	root.remove_child(r)
+	check(AudioServer.get_bus_effect_count(birds) == 1, "Something stays on the bus of a Report that is out")
+	root.add_child(r)
+	pass_time(r, 1.0)
+	r.shot(RIFLE, Vector3.ZERO, Vector3.FORWARD, true)
+	check(AudioServer.get_bus_effect_count(birds) == 2 and AudioServer.is_bus_effect_enabled(birds, 1), "A Report put back does not duck: %d, %.2f" % [AudioServer.get_bus_effect_count(birds), r.ducked()])
+	r.room = 0.8
+	var wet: float = AudioServer.get_bus_effect(AudioServer.get_bus_index(Report.ROOM), 0).wet
+	var other := ears()
+	check(AudioServer.get_bus_effect(AudioServer.get_bus_index(Report.ROOM), 0).wet == wet and is_equal_approx(other.room, r.room), "A second Report takes the echo away: %s %s, %s %s" % [AudioServer.get_bus_effect(AudioServer.get_bus_index(Report.ROOM), 0).wet, wet, other.room, r.room])
+	r.room = 0.0
+	other.free()
+	r.free()
 	near(back[24.0], back[144.0], 1.0 / 24.0 + 0.01, "How long the world is down")
 	check(back[60.0] > 0.2 and back[60.0] < 1.5, "The world is down for %.2f s" % back[60.0])
 	check(AudioServer.get_bus_effect_count(0) == 1, "More than one limiter on Master")

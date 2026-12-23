@@ -26,7 +26,7 @@ func _init() -> void:
 
 func follow(shot: Dictionary) -> void:
 	if _trails.size() >= most: _trails.pop_front()
-	_trails.append({"shot": shot, "points": PackedVector3Array([shot.position]), "ages": PackedFloat32Array([0.0]), "still": 0.0})
+	_trails.append({"shot": shot, "points": PackedVector3Array([shot.position]), "ages": PackedFloat32Array([0.0]), "last": shot.position})
 
 
 func count() -> int:
@@ -39,7 +39,8 @@ func tick(dt: float, camera: Camera3D, wind := Vector3.ZERO) -> void:
 		for i in n:
 			t.ages[i] += dt
 			t.points[i] += wind * dt
-		if t.shot.position.distance_to(t.points[n - 1]) > 0.01:
+		if t.shot.position != t.last: # by the bullet's own place: the wind moves the points when it has long stopped
+			t.last = t.shot.position
 			# A long step is cut up, so that every part has its own age.
 			var a: Vector3 = t.points[n - 1]
 			var parts := clampi(ceili(a.distance_to(t.shot.position) / 8.0), 1, 12)

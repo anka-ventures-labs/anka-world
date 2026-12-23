@@ -83,6 +83,7 @@ Metres, seconds, kilograms and radians, +Y up. `bc` is the ballistic coefficient
 ```gdscript
 var aim := Aim.new(sheet, model)                       # the model has Eye, Grip and Shoulder
 var scope := Scope.new(sheet.scope); canvas_layer.add_child(scope)      # if sheet.has("scope")
+var wake := Wake.new(); add_child(wake)                # one for the whole scene
 # each frame. `turned`: how far the player turned the look this frame, right and up, in radians
 aim.aiming = right_button; aim.stance = Aim.RESTED; aim.speed = walking_speed
 aim.tick(dt, turned)
@@ -91,14 +92,16 @@ scope.look(camera, aim, 75.0, dt)                      # without a scope: camera
 camera.global_transform = head * aim.through(scope.shown)               # without: aim.view()
 model.global_transform = head * aim.gun()
 model.visible = scope.shown < 0.5
+wake.tick(dt, camera, flight.wind)                     # after flight.tick
 # when the gun fires, before anything else moves
 var place := head * aim.gun()
 var way := scope.bore(place.basis, zero)               # zero = flight.zero(sheet.load, sheet.body.zero, sheet.body.sight)
+# without a scope: var way := (-place.basis.z).rotated(place.basis.x, zero)
 wake.follow(flight.fire(place * (aim.points.Eye - Vector3(0, sheet.body.sight, 0)), way, sheet.load))
 aim.fire(randf_range(-0.6, 0.6))
 ```
 
-`aim.steady = true` holds the breath: the wander falls to an eighth for six seconds, then it goes by itself with a gasp, and `aim.air` says what is left. It says `held` and `let_go(spent)`.
+`aim.steady = true` holds the breath: the wander falls to about a fifth for six seconds, then it goes by itself with a gasp and is not held again before `steady` was false. `aim.stance` and `aim.effort` count too, and `aim.air` says what is left. It says `held` and `let_go(spent)`.
 Aim replaces a `Recoil` of your own, do not tick both. `aim.nudge(Vector2(0.35, -0.25))` is a hand that works a bolt. `aim.feel` is how much more a kick shows than momentum
 gives, from `hold.feel` in the sheet: a screen cannot push a shoulder. `Scope.clicks_for(flight, sheet, metres, crosswind)` gives the clicks up and right for a distance.
 `scope.zoom(1)`, `scope.dial(1)`. Work a bolt when the player lets go of the button and not at the shot: then whoever holds it sees the hit through the scope.

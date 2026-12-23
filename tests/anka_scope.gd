@@ -105,14 +105,29 @@ func shadow() -> void:
 	var aim := holder(data)
 	for i in 120: aim.tick(1.0 / 60.0)
 	check(aim.off_eye().length() < 0.003, "the eye is behind the tube")
+	var camera := Camera3D.new()
+	var scope := Scope.new({"power": [5, 25]})
+	scope.look(camera, aim, 70.0)
 	aim.fire()
 	var most := Vector3.ZERO
 	for i in 30:
 		aim.tick(1.0 / 60.0)
 		most = most.max(aim.off_eye().abs())
+		scope.look(camera, aim, 70.0)
+		var off: Vector3 = aim.off_eye()
+		var told: Vector2 = scope.material.get_shader_parameter("eye")
+		# The picture's own up is down. The light goes away from the eye, both ways.
+		check(told.distance_to(Vector2(off.x, -off.y) / (scope.pupil / scope.power)) < 1e-4, "the shadow comes from the right side: %s for %s" % [told, off])
+		check(absf(scope.material.get_shader_parameter("tangent") - tan(deg_to_rad(camera.fov) / 2.0)) < 1e-6, "the marks measure true angles")
 	check(most.z > 0.004 and most.y > 0.001, "a kick moves the tube against the eye: %s" % most)
 	for i in 180: aim.tick(1.0 / 60.0)
 	check(aim.off_eye().length() < 0.003, "and it comes back")
+	var said := []
+	scope.clicked.connect(func(_turret, mil): said.append(mil))
+	for i in 100: scope.dial(-1)
+	check(is_equal_approx(scope.up, -5.0) and said.size() == 50, "a turret stops, and is silent there: %.1f, %d" % [scope.up, said.size()])
+	camera.free()
+	scope.free()
 
 
 func trails() -> void:
@@ -135,7 +150,7 @@ func trails() -> void:
 	check(wake.mesh.get_surface_count() == wake.most, "drawn")
 	for i in 90:
 		flight.tick(1.0 / 60.0, space)
-		wake.tick(1.0 / 60.0, camera)
+		wake.tick(1.0 / 60.0, camera, Vector3(6, 0, 0)) # the wind goes on when the bullet has stopped
 	check(wake.count() == 0 and wake.mesh.get_surface_count() == 0, "and gone")
 	wake.queue_free()
 	camera.queue_free()

@@ -46,7 +46,7 @@ nothing here is from a game or a film's sound track. `explosion` was recorded by
 | [120527 10 Firecracker 5.WAV](https://freesound.org/s/160793/) | Evan Cruder | CC0 1.0 | `explosion_far` |
 | [Mossberg 500A - 1 shot and pump](https://freesound.org/s/159710/) | AnthonyChan0 | CC0 1.0 | `pump_back`, `pump_forward` |
 | [Mossberg 500A - 1 shot and pump alt](https://freesound.org/s/159705/) | AnthonyChan0 | CC0 1.0 | `pump_back`, `pump_forward` |
-| [44_black_powder.wav](https://freesound.org/s/34708/) | Jon285 | CC0 1.0 | `hammer_cock` |
+| [44_black_powder.wav](https://freesound.org/s/34708/) | Jon285 | CC0 1.0 | `hammer_cock`, `hit_wood` |
 | [Bryco Arms Model 38 - 1 shot, then dryfire](https://freesound.org/s/159704/) | AnthonyChan0 | CC0 1.0 | `hammer_click` |
 | [BB Gas Hand Gun.mp3](https://freesound.org/s/325157/) | DLTBGYD | CC0 1.0 | `slide_rack` |
 | [Air Cutting 14](https://freesound.org/s/60001/) | qubodup | CC0 1.0 | `whoosh_light` |

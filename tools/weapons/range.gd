@@ -73,6 +73,7 @@ var clock := 0.0
 var waits: Array = [] # [seconds, what to do]
 var count := {"fired": 0, "struck": 0, "steel": 0}
 var ended := false
+var caught := false # the mouse
 
 
 func _initialize() -> void:
@@ -94,7 +95,7 @@ func start() -> void:
 	var first: String = args[1] if args.size() > 1 and guns.has(args[1]) else guns[0]
 	take(first)
 	if filming: plan()
-	else: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else: catch()
 	root.window_input.connect(on_input)
 	process_frame.connect(frame)
 
@@ -267,6 +268,10 @@ func build_world() -> void:
 
 func take(id: String) -> void:
 	if gun:
+		# Lets go of everything first: a gun put away while firing would go on by itself.
+		gun.action.release()
+		gun.aim.aiming = false
+		gun.aim.steady = false
 		gun.model.hide()
 		if gun.scope: gun.scope.hide()
 	if not kept.has(id):
@@ -385,17 +390,22 @@ func fire(on: bool) -> void:
 	if on: gun.action.trigger()
 	else:
 		gun.action.release()
-		if not gun.sheet.feed.get("self_loading", false) and not gun.sheet.feed.get("chambers", false): by_hand = 0.22
+		if gun.action.chamber == Action.Chamber.CASE and not gun.sheet.feed.get("self_loading", false): by_hand = 0.22
+
+
+func catch() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	caught = true
 
 
 func on_input(event: InputEvent) -> void:
-	if filming: return
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if filming or ended: return
+	if event is InputEventMouseMotion and caught:
 		# As fast on the picture whatever the power.
 		turned += Vector2(event.relative.x, -event.relative.y) * 0.0022 * tan(deg_to_rad(camera.fov) / 2.0) / tan(deg_to_rad(WIDE) / 2.0)
 	elif event is InputEventMouseButton:
-		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if not caught:
+			catch()
 			return
 		match event.button_index:
 			MOUSE_BUTTON_LEFT: fire(event.pressed)
@@ -412,8 +422,9 @@ func on_input(event: InputEvent) -> void:
 		if event.echo: return
 		match event.keycode:
 			KEY_R:
+				var busy: bool = gun.action.doing == "reload"
 				gun.spare = gun.action.reload(gun.spare)
-				if gun.action.doing == "reload": report.near("magazine_out")
+				if gun.action.doing == "reload" and not busy: report.near("magazine_out")
 			KEY_B: gun.action.mode = (gun.action.mode + 1) % gun.sheet.feed.get("modes", [1]).size()
 			KEY_C: stance = (stance + 1) % 3
 			KEY_E: take(guns[(guns.find(gun.id) + 1) % guns.size()])
@@ -429,7 +440,7 @@ func on_input(event: InputEvent) -> void:
 
 # How far it is to what lies under the middle.
 func distance() -> float:
-	var h := head()
+	var h := camera.global_transform # and not the head: the cross wanders
 	var ray := PhysicsRayQueryParameters3D.create(h.origin, h.origin - h.basis.z * 1500.0)
 	var hit := root.world_3d.direct_space_state.intersect_ray(ray)
 	return h.origin.distance_to(hit.position) if hit else 0.0
@@ -456,8 +467,7 @@ func frame() -> void:
 		walk = Vector2(float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)), float(Input.is_key_pressed(KEY_W)) - float(Input.is_key_pressed(KEY_S)))
 		var shift := Input.is_key_pressed(KEY_SHIFT)
 		run = shift and not gun.aim.aiming and stance == 0
-		if not shift or not gun.aim.aiming: gun.aim.steady = false
-		elif not gun.aim.holding and gun.aim.air > 0.9: gun.aim.steady = true
+		gun.aim.steady = shift and gun.aim.aiming
 	var speed: float = [4.5 if run else 1.5, 1.0, 0.4][stance] * walk.limit_length().length()
 	var step := Basis(Vector3.UP, yaw) * Vector3(walk.x, 0, -walk.y).limit_length() * speed * dt
 	eye.x = clampf(eye.x + step.x, -28.0, 28.0)
@@ -542,6 +552,7 @@ func plan() -> void:
 
 # Lets go of what holds each other, so that nothing is reported as left behind.
 func leave() -> void:
+	if ended and not gun: return
 	ended = true
 	waits.clear()
 	for g: Gun in kept.values():

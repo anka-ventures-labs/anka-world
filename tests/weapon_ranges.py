@@ -4,7 +4,7 @@ then shoot steel on the range one plays on, tools/weapons/range.gd, held, aimed 
     GODOT=/path/to/godot python3 tests/weapon_ranges.py OUT          OUT is where tools/weapons/build.py put the models
     GODOT=/path/to/godot python3 tests/weapon_ranges.py OUT ak dao   only these
 
-Half a minute for all. Not part of run.sh, since the models are not in the repository. The heads of the *_range.gd scripts say how to
+A minute for all. Not part of run.sh, since the models are not in the repository. The heads of the *_range.gd scripts say how to
 film one."""
 import json
 import os
@@ -47,5 +47,8 @@ if __name__ == "__main__":
     names = sys.argv[2:] or ["bolt_300wm", *sorted(p.stem for p in (ROOT / "tools/weapons/recipes").glob("*.json"))]
     with ThreadPoolExecutor(3) as pool:
         faults = [fault for fault in pool.map(lambda name: shoot(out, name), names) if fault]
+    if {"bolt_300wm", "ak"} <= set(names):  # the keys and the mouse, once
+        fault = run("keys", "--fixed-fps", "60", "--script", "tests/anka_range_keys.gd", "--", out, "bolt_300wm")
+        faults += [fault] if fault else []
     print("\n".join(faults) or f"PASS weapon ranges: {len(names)} weapons fired, swung or thrown")
     sys.exit(bool(faults))

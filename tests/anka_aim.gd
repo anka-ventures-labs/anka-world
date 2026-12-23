@@ -46,6 +46,8 @@ func _initialize() -> void:
 		kicked(case[0], case[1])
 		turning(case[0], case[1])
 	scale_of_kicks()
+	shows()
+	every_gun()
 	if not failed: print("ANKA AIM OK")
 	quit(int(failed))
 
@@ -144,10 +146,30 @@ func breath(data: Dictionary, long: bool) -> void:
 	run(a, 5.9)
 	check(said.size() == 3, "six seconds")
 	run(a, 0.3)
-	check(said[-1] == "spent" and not a.steady and a.effort > 0.6, "then it goes by itself, with a gasp")
+	check(said[-1] == "spent" and not a.holding and a.effort > 0.6, "then it goes by itself, with a gasp")
+	# A game may write the key's state every frame. The breath is not held again until the key was let go.
+	for i in 600:
+		a.steady = true
+		a.tick(1.0 / 60.0)
+	check(said.size() == 4, "not again while the key stays down: %s" % [said])
+	a.steady = false
+	run(a, 0.1)
 	a.steady = true
 	run(a, 0.5)
-	check(said.size() == 4, "not at once again")
+	check(said.size() == 5 and a.holding, "but after letting go")
+	# How much quieter: a fifth of the wander, taken over many places.
+	var sums := [0.0, 0.0]
+	for i in 2:
+		var b := made(data, long)
+		b.aiming = true
+		run(b, 1.5)
+		b.steady = i == 1
+		run(b, 1.2)
+		for k in 240:
+			b.tick(1.0 / 60.0)
+			sums[i] += b.wander().length_squared()
+	var part := sqrt(sums[1] / sums[0])
+	check(part > 0.1 and part < 0.3, "holding the breath leaves a fifth: %.2f" % part)
 
 
 func kicked(data: Dictionary, long: bool) -> void:
@@ -226,3 +248,56 @@ func scale_of_kicks() -> void:
 		mini.fire(0.3)
 		mini.tick(0.02)
 		check(mini.shake <= 1.6 and mini.recoil.rise < 0.4, "held for two seconds it stays bearable")
+
+
+# What a kick shows: more by `feel`, less when rested, the head goes with the gun, the field opens, and a hand moves the gun.
+func shows() -> void:
+	var rows := []
+	for case in [[1.0, Aim.STANDING], [2.0, Aim.STANDING], [1.0, Aim.RESTED]]:
+		var data := rifle.duplicate(true)
+		data.hold.feel = case[0]
+		var a := made(data, true)
+		a.aiming = true
+		a.stance = case[1]
+		run(a, 2.0)
+		var still := made(data, true)
+		still.aiming = true
+		still.stance = case[1]
+		run(still, 2.0)
+		a.fire()
+		var top := 0.0
+		var head := 0.0
+		var open := 0.0
+		for i in 12:
+			a.tick(1.0 / 60.0)
+			still.tick(1.0 / 60.0)
+			top = maxf(top, (a.gun().basis * Vector3.FORWARD).y - (still.gun().basis * Vector3.FORWARD).y)
+			head += (a.view().basis * Vector3.FORWARD).y - (still.view().basis * Vector3.FORWARD).y
+			open = maxf(open, a.field(70.0, 40.0) - still.field(70.0, 40.0))
+		rows.append([top, a.moved().y])
+		check(head > 0.0 and open > 0.3, "the head goes up with it and the field opens: %.4f, %.2f" % [head, open])
+	near(rows[1][0] / rows[0][0], 2.0, 0.02, "`feel` makes a kick show more")
+	near(rows[1][1] / rows[0][1], 2.0, 0.02, "and the climb with it")
+	near(rows[2][1] / rows[0][1], 0.5, 0.02, "half the climb when rested")
+	var a := made(rifle, true)
+	var b := made(rifle, true)
+	a.nudge(Vector2(0.4, 0.0))
+	run(a, 0.1)
+	run(b, 0.1)
+	check(a.gun().basis.z.angle_to(b.gun().basis.z) > 0.004, "a hand on the bolt moves the gun")
+
+
+# No sheet with a trigger is left out, a launcher neither.
+func every_gun() -> void:
+	var tried := 0
+	for file in DirAccess.get_files_at("res://addons/anka_world/weapons/sheets"):
+		var data := sheet(file.get_basename())
+		if not data.has("feed"): continue
+		var a := made(data, true)
+		a.aiming = true
+		run(a, 0.5)
+		a.fire(0.3)
+		run(a, 0.2)
+		check(a.gun().is_finite() and a.view().is_finite() and a.ready > 0.0, file)
+		tried += 1
+	check(tried > 28, "only %d guns" % tried)

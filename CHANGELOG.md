@@ -371,8 +371,8 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 
 The weapons had right numbers and played flat. This is what lies between the trigger and the hit, with a sniper rifle as the first example.
 
-- `weapons/aim.gd`: how somebody holds a gun. To the eye, breath, wander by stance and effort, holding the breath, the lag behind a quick turn, steps, and a kick that comes from momentum alone, so a pistol
-  and a .50 need no tuning of their own.
+- `weapons/aim.gd`: how somebody holds a gun. To the eye, breath, wander by stance and effort, holding the breath, the lag behind a quick turn, steps, and a kick that comes from momentum, so a pistol
+  and a .50 differ without tuning. The three scoped rifles show more of it by `hold.feel`, set by eye.
 - `weapons/scope.gd`: the picture through a telescopic sight, with marks of true angles, power, turrets that click, and the shadow that closes in when a kick takes the eye from the tube.
 - `weapons/wake.gd`: the bent air behind a bullet, which shows where a miss went.
 - `weapons/impact.gd` and `surfaces.json`: dust, chips, sparks, a column of water and marks that stay, on fourteen kinds of surface, by energy.

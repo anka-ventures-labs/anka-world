@@ -5,7 +5,7 @@
 		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-062/e77855f0c3ea4340a4d67a4ece4b87ac.glb",
 		"sha256": "33e586288d32af2d55f936999171b835dba0907569618de96dfbaba35b972da8"
 	},
-	"about": "ABOUT",
+	"about": "MEASURED: scaled to 1,118 mm, 44 in, https://www.gunsandammo.com/editorial/rigby-highland-stalker-review/365615 as quoted by a search, page not opened. Trigger to butt is then 370 mm, published as 362. The origin is on the bore above the trigger. The scope stood 0.38 degrees off the bore and is turned level. Names and monograms are smoothed over, which leaves one smooth patch under the stock; the gold engraving is the maker's own and stays. The magazine is a fixed box, so there is no node for it. The bolt lifts and draws with its safety",
 	"scale": 4.9143,
 	"turn": [[-0.860921, 0.243849, 0.44649], [0.164052, 0.963826, -0.210065], [-0.481562, -0.107602, -0.869781]],
 	"origin": [-3.5347, 0.88711, 1.19011],

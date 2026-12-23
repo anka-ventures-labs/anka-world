@@ -50,10 +50,11 @@ func zoom(steps: float) -> void:
 
 # Turns a turret by whole clicks.
 func dial(clicks_up: int, clicks_right := 0) -> void:
+	var was := Vector2(up, right)
 	up = snappedf(clampf(up + clicks_up * click, -5.0, 30.0), click)
 	right = snappedf(clampf(right + clicks_right * click, -10.0, 10.0), click)
-	if clicks_up: clicked.emit("up", up)
-	if clicks_right: clicked.emit("right", right)
+	if up != was.x: clicked.emit("up", up)
+	if right != was.y: clicked.emit("right", right)
 
 
 # The clicks that bring the middle of the cross onto a target at `distance`: [up, right]. None if it does not get there.
@@ -87,7 +88,7 @@ func look(camera: Camera3D, aim: RefCounted, wide: float, dt := 1.0 / 60.0) -> v
 	var disc := pupil / _power # metres: a stronger picture forgives less
 	_paint.set_shader_parameter("tangent", tan(deg_to_rad(camera.fov) / 2.0))
 	_paint.set_shader_parameter("shown", shown)
-	_paint.set_shader_parameter("eye", Vector2(off.x, off.y) / disc)
+	_paint.set_shader_parameter("eye", Vector2(off.x, -off.y) / disc) # a picture's y goes down
 	_paint.set_shader_parameter("close_in", clampf(absf(off.z) * 11.0, 0.0, 0.6))
 	_paint.set_shader_parameter("blur", clampf(aim.shake - 0.05, 0.0, 1.2))
 	_paint.set_shader_parameter("mirage", mirage * _power * 0.00002)

@@ -5,8 +5,8 @@ extends RefCounted
 #   camera.global_transform = look * aim.view()          look: the head, turned where the player points it
 #   model.global_transform = look * aim.gun()            and that is where a bullet goes, not where the camera looks
 #
-# The strength of a kick comes from the sheet's momentum and mass alone, so a pistol, a rifle and a .50 need no tuning of
-# their own. The wander, the breath and the shake are ESTIMATES, set by eye and not yet judged by a player.
+# How strong a kick is comes from the sheet's momentum and mass, so a pistol, a rifle and a .50 differ without tuning. A sheet may
+# show more of it by `hold.feel`, set by eye. The wander, the breath and the shake are ESTIMATES, set by eye and not yet judged by a player.
 const Recoil := preload("res://addons/anka_world/weapons/recoil.gd")
 
 signal held # the breath is held
@@ -17,9 +17,10 @@ const WANDER := [15.0, 7.0, 2.0] # minutes of angle about the middle, by stance
 const BREATH := 6.0 # seconds it can be held
 const FILL := 5.0 # seconds to get it back
 const STEP := 1.0 / 120.0
+const HOLD := {"shoulder": 30.0, "aim": 14.0, "lever": 0.03} # for a sheet without `hold`: a launcher that hardly kicks
 
 var aiming := false # wants the sight at the eye
-var steady := false # wants to hold the breath
+var steady := false # wants to hold the breath. May be set every frame: after a gasp it has to be false once
 var stance := STANDING
 var speed := 0.0 # of the feet, m/s
 var ready := 0.0 # 0 at the hip, 1 at the eye
@@ -43,13 +44,16 @@ var _walk := 0.0
 var _stay := Vector2.ZERO
 var _punch := 0.0
 var _side := 1.0
+var _hold: Dictionary
+var _spent := false
 
 
 # `model` has the nodes `Eye`, and `Shoulder` or `Grip`.
 func _init(data: Dictionary, model: Node) -> void:
 	sheet = data
-	recoil = Recoil.new(data.hold)
-	feel = data.hold.get("feel", 1.0)
+	_hold = data.get("hold", HOLD)
+	recoil = Recoil.new(_hold)
+	feel = _hold.get("feel", 1.0)
 	for name in ["Eye", "Grip", "Shoulder"]:
 		var node := model.find_child(name, true, false) as Node3D
 		if node: points[name] = _within(node, model)
@@ -87,8 +91,8 @@ func fire(chance := 0.0) -> void:
 	_punch = minf(_punch + push * 0.011, 0.08)
 	_side = signf(chance) if chance != 0.0 else -_side
 	# Part of the climb stays, and the player brings the sight back.
-	var peak: float = Recoil.impulse(sheet.load) * sheet.hold.lever / (sheet.body.mass * sheet.body.length ** 2 / 3.0) / (sheet.hold.aim * 2.718)
-	_stay += Vector2(chance * 0.3, 1.0) * peak * feel * sheet.hold.get("stay", 0.2) * (0.5 if stance == RESTED else 1.0)
+	var peak: float = Recoil.impulse(sheet.load) * _hold.lever / (sheet.body.mass * sheet.body.length ** 2 / 3.0) / (_hold.aim * 2.718)
+	_stay += Vector2(chance * 0.3, 1.0) * peak * feel * _hold.get("stay", 0.2) * (0.5 if stance == RESTED else 1.0)
 
 
 # What a kick has moved the look by for good since the last call: right and up, in radians. Add it to where the player looks.
@@ -124,7 +128,8 @@ func _step(dt: float, turning: Vector2) -> void:
 
 
 func _breathe(dt: float) -> void:
-	if steady and not holding and ready > 0.6 and air > 0.25:
+	if not steady: _spent = false
+	if steady and not holding and not _spent and ready > 0.6 and air > 0.25:
 		holding = true
 		held.emit()
 	elif holding and (not steady or ready < 0.4 or air <= 0.0):
@@ -133,7 +138,7 @@ func _breathe(dt: float) -> void:
 		# Kept too long: a few gasps. The player has to let go before trying again.
 		if air <= 0.0:
 			effort = maxf(effort, 0.7)
-			steady = false
+			_spent = true
 	air = clampf(air + dt * (-1.0 / BREATH if holding else 1.0 / FILL), 0.0, 1.0)
 	_calm = lerpf(_calm, 0.12 if holding else 1.0, 1.0 - exp(-dt * (7.0 if holding else 3.0)))
 	# Some fourteen breaths a minute, and up to forty after a run.
@@ -145,7 +150,7 @@ func _breathe(dt: float) -> void:
 func wander() -> Vector2:
 	var breath := Vector2(0.35 * sin(TAU * _phase * 0.5), 0.75 * sin(TAU * _phase)) * _calm
 	var unrest := Vector2(sin(_time * 1.31) + 0.6 * sin(_time * 2.93 + 1.0) + 0.3 * sin(_time * 6.7 + 2.0),
-			sin(_time * 1.13 + 4.0) + 0.6 * sin(_time * 2.57 + 2.0) + 0.3 * sin(_time * 7.3)) / 1.9 * 0.5 * lerpf(0.3, 1.0, _calm)
+			sin(_time * 1.13 + 4.0) + 0.6 * sin(_time * 2.57 + 2.0) + 0.3 * sin(_time * 7.3)) / 1.9 * 0.5 * lerpf(0.15, 1.0, _calm)
 	var beat := fposmod(_time * lerpf(1.15, 2.4, effort), 1.0)
 	var heart := Vector2(0.02, 0.07) * exp(-beat * 9.0) * sin(beat * 22.0)
 	return (breath + unrest + heart) * deg_to_rad(WANDER[STANDING] / 60.0) * _wander
