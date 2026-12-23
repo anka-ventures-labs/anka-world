@@ -169,6 +169,8 @@ else
 fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, meshoptimizer' 2>/dev/null; then
   python3 tests/vehicle_tools.py
+  python3 tests/adopt_car.py
+  python3 tests/plates.py
 else
   echo 'SKIP vehicle tools: numpy, scipy, shapely, mapbox_earcut or meshoptimizer is not installed'
 fi
@@ -238,6 +240,7 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   cp -R "$work/town_left" "$play/data/town"
   ln -s "$PWD/addons/anka_world" "$play/addons/anka_world"
   ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
+  ln -s "$PWD/assets/cars/vw_t1" "$play/assets/cars/vw_t1"
   ln -s "$PWD/assets/sounds/everyday" "$play/assets/sounds/everyday"
   "${GODOT:-godot}" --headless --path "$play" --quit-after 3000 --script start.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^START OK, on foot and at the wheel' "$log"

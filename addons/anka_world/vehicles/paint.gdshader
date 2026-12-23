@@ -7,6 +7,8 @@ uniform vec3 pigment : source_color = vec3(.8);
 uniform float metal : hint_range(0, 1) = .1;
 uniform float flake : hint_range(0, 1) = .3;
 uniform float rough : hint_range(0, 1) = .45;
+// The back of a panel is dark lining. For a car that nobody sits in and whose cabin is not drawn.
+uniform bool lined;
 uniform float wet : hint_range(0, 1);
 varying vec3 at;
 
@@ -34,4 +36,10 @@ void fragment() {
 	AO_LIGHT_AFFECT = 1. - smoothstep(.3, .7, open);
 	CLEARCOAT = smoothstep(.1, .5, open);
 	CLEARCOAT_ROUGHNESS = mix(.03, .015, wet);
+	if (lined && !FRONT_FACING) {
+		ALBEDO = vec3(.004);
+		METALLIC = 0.;
+		ROUGHNESS = .9;
+		SPECULAR = CLEARCOAT = 0.;
+	}
 }

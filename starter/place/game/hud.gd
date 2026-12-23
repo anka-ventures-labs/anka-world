@@ -51,8 +51,15 @@ func setup(for_game) -> void:
 		said.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
 		said.add_theme_constant_override("outline_size", 4)
 	# The map's licence asks for this wherever the town is shown.
-	if game.town: credit.text = game.town.credit()
+	credit.text = thanks()
 	if game.ride: game.ride.stuck.connect(func(): curtain.across(game.ride.rescue))
+
+
+# The map's makers always, the cars' beside the guide.
+func thanks() -> String:
+	var out: String = game.town.credit() if game.town else ""
+	if guide.visible and game.ride: out = game.ride.fleet.credits() + "\n" + out
+	return out
 
 
 func say(words: String) -> void:
@@ -66,7 +73,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		"": return
 		"photo": photo.take([self])
 		"hide": hint.visible = not hint.visible
-		"guide": guide.visible = not guide.visible
+		"guide":
+			guide.visible = not guide.visible
+			credit.text = thanks()
 		"dial":
 			dial.visible = not dial.visible
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if dial.visible else Input.MOUSE_MODE_CAPTURED
@@ -87,4 +96,10 @@ func show_now(dt: float) -> void:
 	guide.position = (room - guide.size) * 0.5
 	dial.position = Vector2(room.x - dial.size.x - 18, 18)
 	notice.position = Vector2((room.x - notice.size.x) * 0.5, room.y * 0.16)
-	credit.position = room - credit.size - Vector2(10, 6)
+	# In the corner, or over the hint where the lines are long. Longer ones than the window is wide are broken.
+	var wide := credit.get_theme_font("font").get_multiline_string_size(credit.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 6.0
+	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide > room.x - 20 else TextServer.AUTOWRAP_OFF
+	credit.size = Vector2(minf(wide, room.x - 20), 0)
+	var foot := room.y - 6
+	if hint.visible and room.x - 10 - credit.size.x < hint.position.x + hint.size.x: foot = hint.position.y - 6
+	credit.position = Vector2(room.x - 10 - credit.size.x, foot - credit.size.y)
