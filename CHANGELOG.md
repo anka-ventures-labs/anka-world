@@ -313,3 +313,21 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
 - After review: a car that a saved game put elsewhere reckoned its speed from the jump, −2,216 m/s in one case, and bowed and lit its brake lamps. `car.put(speed)` sets it down
   at rest on its springs, and `fleet.settle()` does so for all: a game that puts its traffic back from a save calls it. Two cars could wear one number if their ids were words. A credit names the address of the licence too, and stands above the starter's hints. The credits travel
   inside the app: **add `*CREDITS.md` to the `include_filter` of a place that exists already.** `package_mac.py` says so. `adopt.py` checks a file before it reads it, and says what is wrong with it.
+
+## One fleet, fewer draws, hazy skies · 23 December 2026
+
+A second look at what the first large town asks of an engine: Vinhomes Ocean Park in Hanoi, 5,800 houses, 75 vehicles moving and 130 parked. Its own copies of `car.gd`, `dash.gd` and the number plates never reached
+main and are gone.
+
+- `streets/fleet.gd`: set `near`, and past it all cars of one folder are one draw, with paint, lamps, blinkers and number (`vehicles/distant.gd`). `standing` for cars at the kerb, `riders` for whoever sits on two
+  wheels, which lean, `size` for a shape borrowed from another car. Bodies are read on another thread. **Nothing changes for whoever does not set `near`.**
+- `tools/vehicles/far.py` makes the far copies. It first leaves out what nobody sees from outside and then never strays more than 15 mm, 4 mm on paint: the first version let grilles and chrome grow into white shards across
+  the doors. The six shared cars have one now.
+- `tools/vehicles/plates.py`: `front` for countries whose front plate has another shape and the same number, `fine` for smaller pictures. `Fleet.plates()` gives images now, not textures. `car.open` takes both.
+- `streets/ride.gd`: a stalk that goes back by itself, hazard lights, a view over the bonnet, a camera arm that eases past walls, hands that take a moment, a soft way out, `rescue(to)`, traffic that the game set up. `dash.gd` shows what
+  is behind in reverse, and a goal by name. `lights.gd` knows a third brake lamp, reversing lamps and lamps for a whole side.
+- `streets/town.gd`: `block`, `together`, `without`. Sixteen sections are one mesh, and with `paving.together()` all level ground in it is one draw. In four street views of Ocean Park 2,765, 2,814, 2,022 and 648 draws became
+  1,258, 1,133, 631 and 357, shadows included.
+- `streets/footing.gd`: `furnish()` for posts, benches and trunks by the ten thousand. `streets/buses.gd`: buses on a round of stops.
+- `lighting`: `scattering` 2 and `aerosol_angstrom` for haze, checked against photons counted one by one (`tests/sky_photons.py`), and `distance` with `rig.toward` and
+  `anka_distance()` to draw the same air before everything else. A sky with an aerosol depth of 0.45 was a third as bright as it should be in red. **Clear skies look as before: 1 stays the default.** `mie_extinction` and `mie_scatter` of `atmosphere.gd` are colours now, no single numbers.

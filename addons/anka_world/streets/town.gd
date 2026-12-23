@@ -20,6 +20,17 @@ const PLAIN := {
 	"line_centre": Color(0.72, 0.72, 0.7), "line_lane": Color(0.72, 0.72, 0.7), "line_stop": Color(0.72, 0.72, 0.7)}
 
 var materials := {}
+## Fewer draws for a large town. Sections come in squares of so many metres, a multiple of theirs, and each square is one mesh for each finish.
+## Set it before open(). 0 shows every section by itself.
+var block := 0.0
+## Finishes that lie in one mesh with one material, whatever they are: {"material": Material, "marks": {finish: Color}}. The Color of its finish is in
+## CUSTOM0 of every corner, for the material to tell them apart: see paving.gd `together()`. Only with `block`.
+var together := {}
+## Finishes among those that throw a shadow, and to how many metres. Level ground throws none on itself.
+var throws := ["kerb"]
+var throws_to := 90.0
+## Finishes that the place draws itself, and nobody reads here.
+var without := []
 ## Metres around the point that follow() gets, to the edge of a section.
 var reach := 320.0
 var folder := ""
@@ -42,9 +53,22 @@ func open(at: String) -> bool:
 		return false
 	plan = read
 	for row in plan.sections: _rows[row.id] = row
+	if block > 0.0: _in_blocks()
 	footing = Footing.new()
 	footing.open(plan, at)
 	return true
+
+
+func _in_blocks() -> void:
+	var all := {}
+	for row in plan.sections:
+		var id := "block_%d_%d" % [floori(row.at[0] / block), floori(row.at[1] / block)]
+		if not all.has(id): all[id] = {"id": id, "low": row.low.duplicate(), "high": row.high.duplicate(), "of": []}
+		all[id].of.append(row.id)
+		for i in 3:
+			all[id].low[i] = minf(all[id].low[i], row.low[i])
+			all[id].high[i] = maxf(all[id].high[i], row.high[i])
+	_rows = all
 
 
 func close() -> void:
@@ -113,7 +137,14 @@ func complete(at: Vector3) -> bool:
 func _start(id: String) -> void:
 	_loading = id
 	var path := folder.path_join(id + ".glb.bin")
-	_task = WorkerThreadPool.add_task(func(): _made = _read(path))
+	if not _rows[id].has("of"):
+		_task = WorkerThreadPool.add_task(func(): _made = _read(path))
+		return
+	var paths: Array = _rows[id].of.map(func(one): return folder.path_join(one + ".glb.bin"))
+	var marks: Dictionary = together.get("marks", {})
+	var not_these := without.duplicate()
+	var cast := throws.duplicate()
+	_task = WorkerThreadPool.add_task(func(): _made = _join(paths, marks, not_these, cast))
 
 
 static func _read(path: String) -> Node3D:
@@ -121,6 +152,60 @@ static func _read(path: String) -> Node3D:
 	var state := GLTFState.new()
 	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state) != OK: return null
 	return doc.generate_scene(state)
+
+
+# Many sections as one: a mesh called "level" for all that have a mark, one for each other finish, and "cast" for what throws a shadow.
+static func _join(paths: Array, marks: Dictionary, not_these: Array, cast: Array) -> Node3D:
+	var parts := {}
+	for path in paths:
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state) != OK: return null
+		var names := state.get_materials().map(func(m): return m.resource_name)
+		for one in state.get_meshes():
+			var mesh: ImporterMesh = one.mesh
+			for i in mesh.get_surface_count():
+				var material := mesh.get_surface_material(i)
+				var finish: String = material.resource_name if material else names[0]
+				if finish in not_these: continue
+				_lay(parts, "level" if marks.has(finish) else finish, mesh.get_surface_arrays(i), marks.get(finish))
+				if marks.has(finish) and finish in cast: _lay(parts, "cast", mesh.get_surface_arrays(i), null)
+	var out := Node3D.new()
+	for name in parts:
+		var part: Dictionary = parts[name]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = part.at
+		arrays[Mesh.ARRAY_NORMAL] = part.normal
+		if part.uv.size() == part.at.size(): arrays[Mesh.ARRAY_TEX_UV] = part.uv
+		arrays[Mesh.ARRAY_INDEX] = part.index
+		if part.mark: arrays[Mesh.ARRAY_CUSTOM0] = part.mark
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT if part.mark else 0)
+		var node := MeshInstance3D.new()
+		node.name = name
+		node.mesh = mesh
+		out.add_child(node)
+	return out
+
+
+static func _lay(parts: Dictionary, name: String, arrays: Array, mark) -> void:
+	if not parts.has(name): parts[name] = {"at": PackedVector3Array(), "normal": PackedVector3Array(), "uv": PackedVector2Array(), "index": PackedInt32Array(), "mark": PackedByteArray()}
+	var part: Dictionary = parts[name]
+	var from: int = part.at.size()
+	var count: int = arrays[Mesh.ARRAY_VERTEX].size()
+	part.at.append_array(arrays[Mesh.ARRAY_VERTEX])
+	part.normal.append_array(arrays[Mesh.ARRAY_NORMAL])
+	if arrays[Mesh.ARRAY_TEX_UV]: part.uv.append_array(arrays[Mesh.ARRAY_TEX_UV])
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX].duplicate()
+	for i in index.size(): index[i] += from
+	part.index.append_array(index)
+	if mark is Color:
+		var one := PackedByteArray([mark.r8, mark.g8, mark.b8, mark.a8])
+		var all := PackedByteArray()
+		all.resize(count * 4)
+		for i in count * 4: all[i] = one[i & 3]
+		part.mark.append_array(all)
 
 
 func _wait() -> void:
@@ -136,7 +221,16 @@ func _finish() -> void:
 		push_error("Unreadable section " + _loading)
 		_rows.erase(_loading)
 		return
+	var joined: bool = _rows[_loading].has("of")
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		if joined:
+			mesh.material_override = together.material if mesh.name == "level" else null if mesh.name == "cast" else material(mesh.name)
+			if mesh.name == "level": mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mesh.name == "cast":
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+				# Measured to the middle of the square.
+				mesh.visibility_range_end = throws_to + block * 0.71
+			continue
 		for i in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(i, material(mesh.mesh.surface_get_material(i).resource_name))
 	node.name = _loading

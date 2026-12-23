@@ -108,6 +108,14 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Glass in one mesh is drawn in the order of its triangles.** From outside, the far windows of an empty car were drawn over the near ones and looked like shards. They are left out.
 - **Large triangles smear.** Shade is stored at corners. A door of two triangles spreads the dark of its gap over the whole panel, and a pane whose corners are hidden counts as hidden.
 
+- **A guess that fits clear air is wrong in haze.** The sky of Hanoi was deep blue with an aerosol depth of 0.45, and the number was in use all along. One term stood for all light that is scattered twice, tinted
+  blue. An afternoon of counting photons in 60 lines of Python showed what was missing. Hold a model against a slow and simple one that cannot be wrong in the same way.
+- **Two parts, one air.** The sky knew the haze, the distance had a fog of its own from another file, and both looked right alone.
+- **Hide it and count.** Level ground cost two thirds of all draws, because it came in 64 m pieces of five finishes each and threw shadows on itself. Nobody had asked which part of the picture costs what.
+- **Thinning ends in shards.** With one error for all, chrome strips and grilles grew into triangles across the doors. Leave out what nobody sees, hold paint tighter than the rest, and look at the far copy
+  from as near as it is ever drawn, beside the whole one.
+- **Never pack a scene on another thread while the main one waits for it.** Godot asks the main thread for something, and both wait for ever. Read there, pack here.
+
 ## Sources
 
 - **A height raster is not a height.** Google's 2.5D buildings gave every tower of a Hanoi quarter 97 m, with 25 or with 38 floors, a glass tower of 186 m only 60, and halls of 21 m 33.

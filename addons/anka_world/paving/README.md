@@ -21,4 +21,4 @@ stretches of some metres differ), `joint` [length, width, gap, shift of each cou
 - What is finer than a pixel becomes roughness or its mean, so nothing glitters in the distance.
 
 **Limits.** Sixteen rows. All scans of one table have one size. Relief only on level ground. Wear follows rules, not photographs of this street. One material for
-each finish: a dozen texture reads a pixel, 17 on streets. `wet` darkens and polishes everywhere alike, without puddles.
+each finish, or one for all with `together()`, which `../streets/town.gd` lays into one mesh: a dozen texture reads a pixel, 17 on streets. `wet` darkens and polishes everywhere alike, without puddles.

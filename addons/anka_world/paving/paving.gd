@@ -95,5 +95,29 @@ func material(name: String, paint := Color.BLACK, left := 0.0) -> ShaderMaterial
 	return mat
 
 
+## All finishes of a town in one mesh with one material, for town.gd: town.together = paving.together({"road": ["road"], "ground": [""],
+## "line_centre": ["road", Color("c79a2a"), 0.7]}). Each row is what material() takes.
+func together(finishes: Dictionary) -> Dictionary:
+	var mat := material("")
+	var paints := PackedVector4Array([Vector4.ZERO])
+	var marks := {}
+	for finish in finishes:
+		var said: Array = finishes[finish]
+		var at := 0
+		if said.size() > 1:
+			var c: Color = said[1].srgb_to_linear()
+			var coat := Vector4(c.r, c.g, c.b, said[2])
+			at = paints.find(coat)
+			if at < 0:
+				at = paints.size()
+				paints.append(coat)
+		marks[finish] = Color8(names.find(said[0]) + 1 if said[0] else 0, at, 0, 0)
+	if paints.size() > 8: push_error("More than seven paints")
+	paints.resize(8)
+	mat.set_shader_parameter("marked", true)
+	mat.set_shader_parameter("paints", paints)
+	return {"material": mat, "marks": marks}
+
+
 func weather(wet: float) -> void:
 	for mat in _made: mat.set_shader_parameter("wet", wet)

@@ -56,6 +56,27 @@ anka_cloud_clock={"type": "float", "value": 0.0}
 
 `glow_meter` lets the exposure heed a sunset as a camera pointed at it would. At 0 the ground alone sets it. At 1 the colour stays and the land goes darker.
 
+## Haze
+
+Clear air is what the defaults are for. Over a city or a plain with an aerosol depth above 0.2 they draw a sky that is far too dark and too blue, because light that haze scatters more than
+once is only guessed. Ask for the real thing:
+
+```gdscript
+rig.setup({"distance": 1.0, "land": Vector3(0.17, 0.17, 0.13), "atmosphere": {"scattering": 2, "aerosol_depth": 0.55, "aerosol_angstrom": 1.34,
+	"aerosol_albedo": 0.84, "mie_anisotropy": 0.65, "mie_height": 0.8, "ground": Vector3(0.17, 0.17, 0.13)}})
+```
+
+- `scattering` 2 follows light through air, haze and off the land as often as it goes, solved at nine heights at once. It costs 0.2 s when the place opens, on one core of a server, and nothing afterwards.
+- `aerosol_angstrom` is how much more haze takes from blue than from red. City smoke has 1.2 to 1.6. AERONET gives it beside the depth, the albedo and the asymmetry.
+- `mie_height` in km: a shallow layer of the same depth is thicker at the ground. One sees 3.9 times `mie_height / aerosol_depth` kilometres.
+- `distance` 1 draws the same air between the eye and everything else, as Godot's fog. That has one density for all colours and one colour for the whole picture: that of the horizon where
+  the eye looks, so set `rig.toward = -camera.global_basis.z` each frame. A material of your own that reaches the horizon, such as wide fields, does it exactly: include `sky.gdshaderinc`, call `rig.bind(material)`, and
+  `FOG = anka_distance((INV_VIEW_MATRIX * vec4(VERTEX, 0.0)).xyz, length(VERTEX))`.
+
+`tests/sky_photons.py` counts photons one by one for the same air. With the sun at 32° and a depth of 0.45 the default model has 0.3 of the red and 0.5 of the green low in the sky at right angles to the sun. Scattering 2
+is within 15 % everywhere outside the glow of the sun, and within 5 % on the mean. At a depth of 0.55 it is within 21 % of the count with the sun at 32° or 12°. Within some 45° of the sun and near the horizon it is up to 28 % too dark. With the sun
+at 4° red at the horizon is up to 45 % too bright, but there the count, over flat land, is no judge either. Twilight was not compared.
+
 ## Units
 
 Radiance is display referred. A white surface facing the sun has the radiance of the sun's `light_energy`, and the sky is in the same units, so the ratio between sunlight and skylight is the model's. `adaptation` then scales both the way an eye or camera would as the light falls, without touching local lamps. The profile keys and their defaults are documented where they are declared in `light_rig.gd` and `atmosphere.gd`.

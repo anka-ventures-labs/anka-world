@@ -1,10 +1,12 @@
 extends Node2D
-## What the screen of the player's car shows: speed, gear, indicators, the streets around it and the way it drives itself, the time and the music.
+## What the screen of the player's car shows: speed, gear, indicators, the streets around it and the way it drives itself, the time and the music, and in
+## reverse what is behind.
 ##
 ##   dash.setup(ride)                                            # streets/ride.gd. It goes into ride.car.screen by itself
 ##   dash.show_now({"hour": clock.hour, "music": radio.line()})  # every frame. Draws only when something has changed
 ##   ride.show_at(dt, camera, {"page": dash.page()})             # so that the picture lights the cabin
 
+const Surroundings := preload("../vehicles/surroundings.gd")
 const LIT := Color("25c26b")
 const ACCENT := Color("2d82f2")
 
@@ -14,6 +16,11 @@ var unit_name := "km/h"
 var gears := ["P", "R", "N", "D"]
 ## Metres from the car to the top of the map.
 var reach := 170.0
+## In reverse the picture of a camera at its tail. It has no lines for the way: those belong to one car's own.
+var rear := true
+var _behind: SubViewport
+var _tail: Camera3D
+var _looks := 0
 var _ride
 var _now := {}
 var _said := []
@@ -39,23 +46,43 @@ func setup(ride) -> void:
 
 
 func gear() -> String:
-	if not _ride.seated: return gears[0]
-	return gears[1] if _ride.driver.speed() < -0.1 else gears[3]
+	return gears["PRND".find(_ride.gear())]
 
 
-## `now`: `hour`, `music`, `dark` if the rig knows better than the clock.
+## `now`: `hour`, `music`, `dark` if the rig knows better than the clock, `to` a point to mark and `name` what it is called.
 func show_now(now := {}) -> void:
 	if not _ride or not visible or not is_inside_tree(): return
 	_now = now
 	var hour: float = now.get("hour", 12.0)
 	_dark = now.get("dark", hour < 6.0 or hour >= 18.5)
 	var at: Vector3 = _ride.car.position
-	var key := [roundi(absf(_ride.driver.speed()) / unit), gear(), _ride.driver.blink(), _ride.car.lights.ticking, _ride.driver.driving_itself(), int(hour * 60), now.get("music", ""), _dark,
+	var back: bool = rear and gear() == gears[1]
+	if back: _look_back()
+	elif _behind: _behind.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var key := [roundi(absf(_ride.driver.speed()) / unit), gear(), _ride.blink(), _ride.car.lights.ticking, _ride.driver.driving_itself(), int(hour * 60), now.get("music", ""), _dark, now.get("name", ""),
 		roundi(at.x * 0.5), roundi(at.z * 0.5), roundi(_ride.car.rotation.y * 40.0)]
-	if key == _said: return
+	if key == _said and not back: return
 	_said = key
 	queue_redraw()
 	_ride.car.screen.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _look_back() -> void:
+	if not _behind:
+		_behind = SubViewport.new()
+		_behind.size = Vector2i(_ride.car.screen.size) - Vector2i(270, 58)
+		_behind.world_3d = _ride.get_world_3d()
+		_ride.car.add_child(_behind)
+		_tail = Camera3D.new()
+		_tail.fov = 82.0
+		_tail.near = 0.1
+		_tail.far = 400.0
+		_tail.cull_mask = 0xFFFFF & ~(Surroundings.INSIDE | Surroundings.LAYER)
+		_behind.add_child(_tail)
+	var end: float = _ride.car.ends(_ride.car.sheet).y
+	_tail.global_transform = _ride.car.global_transform * Transform3D(Basis.from_euler(Vector3(-0.42, PI, 0)), Vector3(0, 0.95, end + 0.02))
+	_behind.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_looks += 1
 
 
 ## How light the picture is, 1 for white.
@@ -72,13 +99,19 @@ func _draw() -> void:
 	var foot := room.y - 58.0
 	var ink := Color("eef3f6") if _dark else Color("18242f")
 	var quiet := Color("a0afbd") if _dark else Color("596876")
-	_map(Rect2(270, 0, room.x - 270, foot))
+	var frame := Rect2(270, 0, room.x - 270, foot)
+	# As in a mirror, once there is a picture.
+	if _looks > 1 and gear() == gears[1]:
+		draw_set_transform(Vector2(frame.end.x, 0), 0.0, Vector2(-1, 1))
+		draw_texture_rect(_behind.get_texture(), Rect2(Vector2.ZERO, frame.size), false)
+		draw_set_transform(Vector2.ZERO)
+	else: _map(frame)
 	draw_rect(Rect2(0, 0, 270, room.y), Color("202930") if _dark else Color("f4f7f8"))
 	for i in gears.size(): _text(gears[i], 24 + i * 28, 38, 20, ACCENT if gears[i] == gear() else quiet)
 	_text("%d" % roundi(absf(_ride.driver.speed()) / unit), 0, 150, 92, ink, 270, HORIZONTAL_ALIGNMENT_CENTER)
 	_text(unit_name, 0, 182, 20, quiet, 270, HORIZONTAL_ALIGNMENT_CENTER)
 	for side in [-1, 1]:
-		if _ride.driver.blink() not in [2, side] or not _ride.car.lights.ticking: continue
+		if _ride.blink() not in [2, side] or not _ride.car.lights.ticking: continue
 		var tip := Vector2(135 + side * 112, 116)
 		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 22, -18), tip + Vector2(-side * 22, 18)]), LIT)
 	# The car between the lines of its lane, blue while it drives itself.
@@ -109,10 +142,14 @@ func _map(on: Rect2) -> void:
 		for line in near:
 			draw_polyline(line, look[1], look[0], true)
 			for end in [line[0], line[-1]]: draw_circle(end, look[0] * 0.5, look[1])
-	var goal: Vector3 = _ride.driver.goal
-	if _ride.driver.driving_itself() and goal.is_finite():
+	var goal: Vector3 = _ride.driver.goal if _ride.driver.driving_itself() else _now.get("to", Vector3.INF)
+	if goal.is_finite():
 		var there := (turn * Vector2(goal.x, goal.z)).clamp(on.position + Vector2.ONE * 16, on.end - Vector2.ONE * 16)
 		draw_circle(there, 11, Color.WHITE)
 		draw_circle(there, 7, Color("d8453b"))
+	if _now.get("name", ""):
+		var wide := ThemeDB.fallback_font.get_string_size(_now.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+		draw_rect(Rect2(on.position + Vector2(12, 12), Vector2(wide + 24, 38)), Color("202930") if _dark else Color("f4f7f8"))
+		_text(_now.name, on.position.x + 24, 39, 22, Color("eef3f6") if _dark else Color("18242f"))
 	draw_circle(middle, 15, Color.WHITE)
 	draw_colored_polygon(PackedVector2Array([middle + Vector2(0, -10), middle + Vector2(8, 8), middle + Vector2(0, 4), middle + Vector2(-8, 8)]), ACCENT)

@@ -18,7 +18,7 @@ uniform float anka_sun_size = 0.00465;
 uniform float anka_star_energy = 0.0;
 // Extinction per metre at the ground and the layer scale heights.
 uniform vec3 anka_rayleigh = vec3(5.8e-6, 13.6e-6, 33.1e-6);
-uniform float anka_mie = 8.3e-5;
+uniform vec3 anka_mie = vec3(8.3e-5);
 uniform vec2 anka_scale_height = vec2(8000.0, 1200.0);
 
 // Cloud decks made by tools/cloud_deck.py from photographs of the sky: red
@@ -78,6 +78,14 @@ vec3 anka_aerial(vec3 radiance, vec3 dir, float path) {
 	vec3 through = exp(-(anka_rayleigh + anka_mie) * path);
 	vec3 level = normalize(vec3(dir.x, max(dir.y, 0.012), dir.z));
 	return radiance * through + anka_atmosphere(level) * (1.0 - through);
+}
+
+// For FOG in a spatial shader: the air along a level path, with the colour that the sky has just there. The fog that light_rig.gd sets for all
+// other materials has one colour for the whole picture. `view` points away from the eye, in the world.
+vec4 anka_distance(vec3 view, float path) {
+	vec3 level = normalize(vec3(view.x, max(view.y, 0.012), view.z));
+	vec3 air = mix(anka_atmosphere(level), anka_overcast_light * 0.43, 1.0 - (1.0 - anka_overcast) * (1.0 - anka_overcast));
+	return vec4(air, 1.0 - exp(-dot(anka_rayleigh + anka_mie, vec3(0.2126, 0.7152, 0.0722)) * path));
 }
 
 // The same for something at a height above the observer, such as cloud.

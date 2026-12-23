@@ -1,5 +1,5 @@
 extends SceneTree
-# Traffic around an eye, cars at the kerb, people on footways, plates and whole cars, in the invented towns of tests/streets.py:
+# Traffic around an eye, cars at the kerb, people on footways, and more cars and riders than can be drawn whole, in the invented towns of tests/streets.py:
 # godot --script tests/anka_street_life.gd -- WORK
 
 const Town := preload("res://addons/anka_world/streets/town.gd")
@@ -8,8 +8,9 @@ const Around := preload("res://addons/anka_world/streets/around.gd")
 const Parked := preload("res://addons/anka_world/streets/parked.gd")
 const Strollers := preload("res://addons/anka_world/streets/strollers.gd")
 const Contact := preload("res://addons/anka_world/vehicles/contact.gd")
-const Plates := preload("res://addons/anka_world/vehicles/plates.gd")
-const Motorcar := preload("res://addons/anka_world/vehicles/motorcar.gd")
+const Buses := preload("res://addons/anka_world/streets/buses.gd")
+const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
+const OWN := "res://assets/cars/volvo_s90"
 const CAR := {"length": 4.4, "width": 1.8, "axles": 2.7}
 const BIKE := {"length": 1.9, "width": 0.7, "axles": 1.3, "gap": 0.8, "headway": 0.9, "share": 2.0}
 
@@ -27,8 +28,6 @@ func _initialize() -> void:
 
 
 func run(args: PackedStringArray) -> void:
-	plates()
-	motorcar()
 	for name in ["town_right", "town_left"]:
 		var town := Town.new()
 		root.add_child(town)
@@ -36,6 +35,8 @@ func run(args: PackedStringArray) -> void:
 		around(town, name)
 		parked(town, name)
 		strollers(town, name)
+		round_of_stops(town, name)
+		if name == "town_right": crowded(town, args[0])
 		town.free()
 	if failed == 0: print("ANKA STREET LIFE OK")
 	quit(mini(failed, 1))
@@ -147,67 +148,129 @@ func strollers(town: Town, name: String) -> void:
 	check(slides < 0.03, "%s: feet slide by %.3f of a round" % [name, slides])
 
 
-func plates() -> void:
-	var random := RandomNumberGenerator.new()
-	random.seed = 2
-	var says := Plates.invent({"places": ["29"], "series": "K", "digits": 5}, random)
-	check(says.length() == 8 and says.begins_with("29K") and says.right(5).is_valid_int(), "a car's number: " + says)
-	check(Plates.invent({"places": ["29"], "series": "K", "second": true, "digits": 5}, random).length() == 9, "a motorbike's has a digit more")
-	check(Plates.encode("0AZ") == [1, 11, 36, 0, 0, 0, 0, 0, 0], "signs and what is left over")
-	# Two signs share a number that a half float holds exactly.
-	check(36 * 40 + 36 < 2048, "too many signs for one number")
-	var page := Plates.alphabet(ThemeDB.fallback_font)
-	var full := 0
-	for i in 36:
-		var dark := 0
-		for y in range(0, 128, 4):
-			for x in range(0, 80, 4): dark += int(page.get_pixel(i % 8 * 80 + x, i / 8 * 128 + y).r > 0.5)
-		if dark > 25: full += 1
-	check(full == 36, "%d signs of 36 are drawn" % full)
+# Two buses from stop to stop, each of which they stand at for a while.
+func round_of_stops(town: Town, name: String) -> void:
+	var traffic := Traffic.new()
+	traffic.setup(town.network(), 3)
+	traffic.ground = town.footing
+	var kind := {"length": 7.0, "width": 2.2, "axles": 4.0, "as": "bus"}
+	var stops := []
+	for id in traffic.net.lanes.size():
+		if traffic.net.is_turn(id) or traffic.net.length(id) < 30.0 or not traffic.fits(id, Traffic.kind(kind)) or stops.size() == 3: continue
+		# Only where one gets to from the last, and back to the first.
+		if stops and traffic.net.route(stops[-1].lane, id, 2.2, "bus").is_empty() or not stops.is_empty() and traffic.net.route(id, stops[0].lane, 2.2, "bus").is_empty(): continue
+		var s: float = traffic.net.length(id) * 0.5
+		var at := traffic.net.point(id, s)
+		stops.append({"lane": id, "s": s, "at": [at.x, at.z]})
+	check(stops.size() >= 2 or name != "town_right", "%s: %d stops for a bus" % [name, stops.size()])
+	if stops.size() < 2: return
+	var buses := Buses.new()
+	check(buses.setup(traffic, kind, stops, 2, 5.0, 4) and buses.all.size() > 0, name + ": buses")
+	var served := 0
+	var stood := 0.0
+	for i in 30 * 240:
+		var was := buses.all.map(func(b): return b.next)
+		buses.step(1.0 / 30)
+		traffic.step(1.0 / 30)
+		for k in buses.all.size():
+			var v: Dictionary = buses.all[k].v
+			if buses.all[k].next != was[k]:
+				served += 1
+				check(absf(v.s - stops[was[k]].s) < 4.0 and v.lane == stops[was[k]].lane, "%s: it left from a stop, %.1f m off" % [name, v.s - stops[was[k]].s])
+			if v.v < 0.05: stood += 1.0 / 30
+	check(served >= 4 and stood > served * 4.0, "%s: %d stops served, %.0f s stood" % [name, served, stood])
 
 
-# A made-up van in a folder of its own, steered from the right.
-func motorcar() -> void:
-	var folder := OS.get_user_data_dir().path_join("anka_van")
-	DirAccess.make_dir_recursive_absolute(folder)
+# Sixty cars and scooters, and a row at the kerb: the nearest are whole, the rest are one draw for each shape.
+func crowded(town: Town, work: String) -> void:
+	var moped := work.path_join("moped")
+	DirAccess.make_dir_recursive_absolute(moped)
 	var scene := Node3D.new()
-	for name in ["body_paint", "body_tail", "wheel-fl_rubber", "wheel-rl_rubber", "wheel-fr_rubber", "door-fr_paint"]:
+	for name in ["body_paint", "body_tail", "body_rubber"]:
 		var part := MeshInstance3D.new()
 		part.name = name
 		part.mesh = BoxMesh.new()
 		scene.add_child(part)
-		part.owner = scene
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	doc.append_from_scene(scene, state)
-	doc.write_to_filesystem(state, folder.path_join("van.glb"))
-	DirAccess.rename_absolute(folder.path_join("van.glb"), folder.path_join("body.glb.bin"))
+	FileAccess.open(moped.path_join("far.glb.bin"), FileAccess.WRITE).store_buffer(doc.generate_buffer(state))
 	scene.free()
-	var sheet := {"parts": {"wheel-fl": {"role": "wheel", "pivot": [-0.8, 0.35, -1.5], "radius": 0.35}, "wheel-fr": {"role": "wheel", "pivot": [0.8, 0.35, -1.5], "radius": 0.35}, "wheel-rl": {"role": "wheel", "pivot": [-0.8, 0.35, 1.5], "radius": 0.35},
-			"door-fr": {"role": "door", "pivot": [0.9, 0.5, -1.2], "angle": 1.1}},
-		"finishes": {"paint": {"kind": "paint", "pigment": "#204060"}, "rubber": {"kind": "trim"}, "tail": {"kind": "lamp"}}, "paints": {"red": {"pigment": "#aa1010"}}}
-	FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE).store_string(JSON.stringify(sheet))
-	var car := Motorcar.new()
-	root.add_child(car)
-	check(not car.open(folder.path_join("nobody")), "a folder without a car")
-	check(car.open(folder), "a folder with one")
-	check(absf(car.axle - 3.0) < 0.001 and absf(car.track - 1.6) < 0.001, "axles and track come from the wheels")
-	car.paint("red")
-	check(car.body.finishes.paint.get_shader_parameter("pigment").is_equal_approx(Color("#aa1010")), "another colour by name")
-	for i in 60: car.roll(1.0 / 60, 3.0, 0.3, 0.0)
-	var left: Node3D = car.body.parts["wheel-fl"][0]
-	var right: Node3D = car.body.parts["wheel-fr"][0]
-	var rear: Node3D = car.body.parts["wheel-rl"][0]
-	check(absf(car.spin["wheel-rl"]) > 6.0 or car.spin["wheel-rl"] != 0.0, "wheels turn")
-	# Turning left, the left wheel is the inner one and stands sharper.
-	var angle := func(node: Node3D) -> float: return absf(asin(clampf(node.basis.x.z, -1.0, 1.0)))
-	check(angle.call(left) > angle.call(right) and angle.call(right) > 0.1 and angle.call(rear) < 0.05, "inner %.2f, outer %.2f, rear %.2f" % [angle.call(left), angle.call(right), angle.call(rear)])
-	car.doors["door-fr"] = 1.0
-	car.roll(0.01, 0.0, 0.0, 0.0)
-	check(absf(car.body.parts["door-fr"][0].basis.get_euler().y - 1.1) < 0.01, "the door is open")
-	car.lamps({"on": true, "slow": true, "night": 1.0, "throw": false})
-	check(car.beam == null and car.body.finishes.tail.get_shader_parameter("power") > 2.0, "it brakes, and its lamps throw no light")
-	car.lamps({"on": true, "night": 1.0})
-	check(car.beam != null and car.beam.visible, "now they do")
-	car.free()
-	Motorcar.forget()
+	FileAccess.open(moped.path_join("sheet.json"), FileAccess.WRITE).store_string(JSON.stringify({"size": [1.9, 0.7, 1.1], "finishes": {"paint": {"kind": "paint"}, "tail": {"kind": "lamp"}, "rubber": {"kind": "trim"}},
+		"rider": {"hip": [0, 0.8, 0.2]}, "plates": [{"center": [0, 0.5, 0.9], "size": [0.2, 0.15]}]}))
+	var numbers := []
+	for i in 40:
+		var one := Image.create(8, 4, false, Image.FORMAT_RGB8)
+		one.fill(Color8(i * 6, 0, 0))
+		numbers.append(one)
+	var models := [
+		{"folder": OWN, "paints": [{"pigment": "#aa1010", "metal": 0.2, "flake": 0.5}, "#102030"], "plates": numbers.slice(0, 20), "plate_size": Vector2(0.33, 0.165), "fronts": numbers.slice(20), "front_size": Vector2(0.52, 0.11), "share": 1.0},
+		{"folder": OWN, "size": [3.2, 1.7, 1.65], "paints": ["#20b0b0"], "share": 1.0},
+		{"folder": moped, "axles": 1.3, "share": 2.0, "gap": 0.7, "headway": 1.0, "riders": {"cast": 4, "two": 0.4, "helmet": 1.0, "helmets": ["#ff0000", "#00ff00"]}}]
+	var kinds := Fleet.kinds(models)
+	check(is_equal_approx(kinds[1].length, 3.2) and absf(kinds[1].axles - 2.9405 * 3.2 / 5.001) < 0.001 and kinds[2].width == 0.7 and not kinds[2].has("riders"), "a borrowed shape is as long as it is said to be, %s" % [kinds[1]])
+	var traffic := Traffic.new()
+	traffic.setup(town.network(), 5)
+	traffic.ground = town.footing
+	traffic.fill(60, kinds)
+	var fleet := Fleet.new()
+	fleet.near = 60.0
+	fleet.most = 4
+	root.add_child(fleet)
+	fleet.setup(traffic, models)
+	check(fleet.cars.is_empty(), "none is made at once")
+	fleet.prepare()
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	eye.position = traffic.pose(traffic.vehicles[0]).origin + Vector3.UP * 1.6
+	var there := Transform3D(Basis(), eye.position + Vector3(4, -1.6, 0))
+	fleet.standing = [{"id": "kerb", "model": 0, "at": there, "awake": false}, {"id": "bike", "model": 2, "at": there.translated(Vector3(3, 0, 0)), "awake": false, "empty": true, "lean": 0.14}]
+	var most := 0
+	var worst := 0
+	var flips := 0
+	var was := {}
+	var lean := 0.0
+	for i in 60 * 30:
+		traffic.step(1.0 / 60)
+		fleet.show_at(1.0 / 60, eye, {"daylight": 1.0})
+		most = maxi(most, fleet.cars.size())
+		var drawn: int = fleet.cars.size()
+		for folder in fleet.distant.models: drawn += fleet.distant.models[folder].rows.size()
+		worst = maxi(worst, absi(drawn - traffic.vehicles.filter(func(v): return not v.away).size() - 2))
+		for id in fleet.cars:
+			if not was.has(id): flips += 1
+		was = fleet.cars.duplicate()
+		for id in fleet._lean: lean = maxf(lean, absf(fleet._lean[id]))
+	check(most == 4, "%d whole cars at once" % most)
+	check(worst == 0, "each is drawn once, whole or far, %d too many or too few" % worst)
+	check(flips < 60, "none flickers between the two, %d changes in half a minute" % flips)
+	check(fleet.find_children("*", "MultiMeshInstance3D", true, false).size() == 3, "one draw for each shape, and one for the plates")
+	check(lean > 0.02 and lean < 0.61, "riders lean into bends, %.2f" % lean)
+	var riding := traffic.vehicles.filter(func(v): return v.kind.model == 2 and not v.away)
+	check(fleet.riders.size() >= riding.size() and fleet.riders.size() < riding.size() * 2, "%d people on %d scooters, and nobody on the one at the kerb" % [fleet.riders.size(), riding.size()])
+	var first: Dictionary = fleet.riders[0]
+	check(first.clip == "ride" and first.who < 4 and first.helmet and first.at.origin.distance_to(eye.position) < 900.0, "a rider as the crowd wants one")
+	# Near and far the same number, and the front shows the one that belongs to it.
+	var car: Fleet.Car = fleet.cars.get("kerb")
+	check(car != null and car._braking >= 0.0 and car.body.finishes.drl.get_shader_parameter("power") == 0.0, "one at the kerb is whole and dark")
+	if car:
+		var own = fleet._plate_of.kerb
+		var shown := func(front): return car._model.get_children().filter(func(n): return n is MeshInstance3D and n.mesh is BoxMesh and (n.basis.z.z < 0) == front)[0]
+		var red := func(node): return roundi(node.get_child(0).material_override.albedo_texture.get_image().get_pixel(2, 2).r * 255.0)
+		check(red.call(shown.call(false)) == numbers.find(own) * 6 and red.call(shown.call(true)) == (numbers.find(own) + 20) * 6 and is_equal_approx(shown.call(true).mesh.size.x, 0.52), "both its plates have one number")
+		var paint: Dictionary = fleet._paint("kerb", models[0])
+		check(car.body.finishes.paint.get_shader_parameter("pigment") == Color(paint.pigment), "its own paint")
+		fleet.near = 0.1
+		fleet.show_at(1.0 / 60, eye, {})
+		check(fleet.cars.is_empty() and fleet._plate_of.kerb == own and fleet._paint("kerb", models[0]) == paint, "the same car from afar")
+	# Lamps of far ones.
+	var lit := func(row: Dictionary, now: Dictionary) -> int:
+		fleet.show_rows([{"id": 1, "model": 0, "at": there, "v": 0.0}.merged(row, true)], 0.0, 0.0, eye, now)
+		return fleet.distant.models[OWN].rows[0][2]
+	check(lit.call({}, {}) == 1 and lit.call({"slowing": true}, {"daylight": 0.0}) == 19 and lit.call({"awake": false}, {"daylight": 0.0}) == 0, "far ones show their lamps too")
+	check(fleet.distant._signs.size() == 2, "and their plates")
+	# Nothing flies off, whatever comes and goes.
+	fleet.show_rows([], 0.0, 0.0, eye)
+	check(fleet._known.is_empty() and fleet._plate_of.is_empty() and fleet.riders.is_empty(), "nobody left")
+	fleet.free()
+	eye.free()

@@ -52,6 +52,7 @@ func run(work: String) -> void:
 	await less(folder)
 	await fleet(folder)
 	await own_rules(folder)
+	thirds(folder)
 	older()
 	wipers()
 	rain()
@@ -475,6 +476,35 @@ func own_rules(folder: String) -> void:
 	drawn.queue_free()
 	await process_frame
 	await motion(folder)
+
+
+# A third brake lamp, lamps for a whole side and for driving back, a paint with metal in it, and a longer plate in front.
+func thirds(folder: String) -> void:
+	var sheet: Dictionary = Car.sheet_of(folder)
+	sheet.finishes.brake = sheet.finishes.tail
+	var lights := Car.Lights.new()
+	var book := FakeBody.new()
+	book.finishes = sheet.finishes
+	lights.setup({}, 1, false)
+	lights.back = true
+	lights.sync(book, 0.1, true, true, -1, 1.0, 0.0)
+	check(book.power.brake > 2.0 and book.power.tail < 1.0 and book.power.reverse > 2.0 and book.power["turn-l"] > 2.0 and book.power["turn-r"] == 0.0, "each lamp for itself, %s" % [book.power])
+	lights.free()
+	var car := Car.new()
+	root.add_child(car)
+	var one := ImageTexture.create_from_image(Image.create(4, 2, false, Image.FORMAT_RGB8))
+	var two := ImageTexture.create_from_image(Image.create(8, 2, false, Image.FORMAT_RGB8))
+	car.open(folder, {"plate": one, "plate_size": Vector2(0.33, 0.165), "front": two, "front_size": Vector2(0.52, 0.11), "paint": {"pigment": "#336699", "metal": 0.6, "flake": 0.4}})
+	var ahead := car._model.find_child("plate*", true, false)
+	check(ahead.get_child(0).material_override.albedo_texture == two and is_equal_approx(ahead.mesh.size.x, 0.52), "the front plate")
+	check(is_equal_approx(car.body.finishes.paint.get_shader_parameter("metal"), 0.6) and car.body.finishes.paint.get_shader_parameter("pigment") == Color("#336699"), "paint with metal in it")
+	car.free()
+
+
+class FakeBody:
+	var finishes := {}
+	var power := {}
+	func light(finish: String, much: float, _colour: Color) -> void: power[finish] = much
 
 
 # Lamps from before daytime lights: indicators of their own, and nothing lit by day.

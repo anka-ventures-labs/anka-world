@@ -38,6 +38,7 @@ func _process(dt):
 | `bodywork.gd`, `paint`, `trim`, `glazing`, `lamp` | Finishes by name, from the sheet |
 | `cabin.gd`, `upholstery` | The light that comes in through the glass, seats, steering wheel, screen |
 | `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
+| `distant.gd`, `distant_plate` | All cars of a folder that are some way off in one draw, with paint, lamps and number. `fleet.gd` uses it |
 | `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
 | `chassis.gd`, `surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
@@ -46,17 +47,19 @@ func _process(dt):
 ## What the sheet holds
 
 `parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `ends` (how far it reaches ahead of the origin and behind; without it half of `size` each), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
-`glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `paints` and `share` for traffic, `credit` that
+`glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `paints` (colours, or names with pigment, metal and flake) and `share` for traffic, `rider` with the `hip` of whoever sits on it, for two wheels, `credit` that
 a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
 A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A car made for the other side has an `arc` that starts on the left and a
-stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
+stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. Finishes `brake`, `reverse`, `turn-l` and
+`turn-r` are lamps of their own where a car has them. `far.glb.bin`, made by `tools/vehicles/far.py`, is what `distant.gd` draws: the shared cars have one, of 6,000 to 15,000 triangles
+and up to 15 mm off. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
 
 ## Costs
 
 On an M2 at 1280 x 720, 24 Model Y in a street of Naples take 5.8 ms of a frame, with their shadows. Further ones use lighter copies by themselves. The first car takes 0.4 to 0.7 s to
-read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
+read, the cabin included. A cabin adds 1 to 2 ms at the wheel. Another car of a folder that is open already takes 0.5 to 2 ms on one core of a server.
 
 ## Not here
 
-Drivers in the other cars, a filled boot, tyre smoke, damage, a rear camera. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
+Drivers in the other cars, a filled boot, tyre smoke, damage. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
 The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.

@@ -30,6 +30,11 @@ the car to -Z, finds wheels, lamps and plates, checks the size, throws away what
 recipe: a point for each, and `adopt.py` lays the plate flat against the body there. `size` beside the point is for plates that are
 not 305 by 152 mm, such as `[0.52, 0.11]`. Take a pattern that the country never issues.
 
+## For a full street
+
+`python3 -m tools.vehicles.far assets/cars/ID` writes `far.glb.bin`, the copy that `fleet.near` draws beyond some 34 m: what nobody sees from outside is left out, and the rest is up to 15 mm off, paint 4 mm.
+Six thousand triangles are the aim. Put it beside the whole car at 36 m before you believe it.
+
 # Cars from photographs
 
 Measure a car in ordinary photographs and build it, with numbers for everything that

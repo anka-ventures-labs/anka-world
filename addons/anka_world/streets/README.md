@@ -32,6 +32,11 @@ far from where it was drives on from there without a jolt. After loading a save 
 
 `Fleet.plates(folder)` reads the number plates that `tools/vehicles/plates.py` drew for your country. `ride.gd` takes the folder as `plates`.
 
+A street with more than some thirty of them: `fleet.near = 34.0` before `setup`. Then the `most` nearest, eight if you do not say, are whole cars, and all others of a
+folder that has a `far.glb.bin` are **one draw**, with paint, lamps, blinkers and number. Bodies are read on another thread. `fleet.prepare()` waits for them, for a picture. `fleet.standing` are
+rows for cars at the kerb. A model may borrow another's shape at its own `size`, and one whose sheet has a `rider` leans into bends and is ridden:
+`crowd.show_people(eye, strollers.people + fleet.riders)`. A folder may even have a far copy and no body.
+
 `fleet.gd` does the last three lines with whole cars: `traffic.fill(30, Fleet.kinds(models))`, `fleet.setup(traffic, models)`, `fleet.show_at(dt, camera, {"daylight": rig.day})`.
 
 | File | Is |
@@ -45,6 +50,7 @@ far from where it was drives on from there without a jolt. After loading a save 
 | `dash.gd` | The car's screen: speed, gear, indicators, the streets around, the time, the music |
 | `around.gd` | Keeps the traffic near whoever looks, in a town far larger than anybody sees |
 | `parked.gd` | Cars along the kerb, the same ones at every visit |
+| `buses.gd` | Buses that go round from stop to stop |
 | `strollers.gd` | People on the footways of the map, who wait at crossings and go round each other |
 
 The start of a walk comes from `town.footing.standing(near)`: the nearest place from which one can walk to a public street, so not in a house, a pond or a
@@ -65,6 +71,24 @@ func _process(dt):
 
 `ride.wander()` drives to some far place, `ride.go(point)` to one of yours. `ride.leave()` gives the place beside the car where whoever gets out stands, or INF while it moves. Nobody
 walks through cars: those near by are in `town.footing.bodies`. The starter's `main.gd` does all this in some twenty lines.
+
+More that a game may want: `ride.indicate(-1)` for its stalk, which goes back by itself after the bend, and 2 for the hazard lights. `ride.hands = 2.6` for keys, so that the wheel takes a moment.
+`ride.bonnet` looks from over the bonnet, `ride.walk_out(dt, from, to)` brings the eye out of the car as softly as it went in, `ride.rescue(point)` sets it down where a
+way leads there, for when `go` found none. A game with traffic of its own gives it as `traffic`, with `models` [] if something else draws the others. In reverse the screen shows what is behind.
+
+## Fewer draws
+
+A town of 64 m sections is some 900 draws of level ground in a street view, and 600 more for shadows that level ground throws on itself. In Ocean Park this took them to 21 and 13:
+
+```gdscript
+town.block = 256.0                                       # sixteen sections are one mesh for each finish, read on another thread
+town.together = paving.together({"road": ["road"], "ground": [""], "line_lane": ["road", Color.WHITE, 0.7]})      # and all of these are one
+town.without = ["wall", "roof", "water"]                 # drawn by fronts/ and lagoon/
+```
+
+Set them before `open`. Only kerbs throw shadows then, near the eye (`throws`, `throws_to`). `came` and `left` tell of squares instead of sections.
+
+`footing.furnish(boxes, rounds)` stands posts, benches and trunks in the way of feet and wheels, by the ten thousand: only those within a few metres are looked at.
 
 ## The player's car
 

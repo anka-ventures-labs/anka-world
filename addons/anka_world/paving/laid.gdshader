@@ -8,6 +8,10 @@ const int ROWS = 16;
 uniform sampler2DArray scans : filter_linear_mipmap_anisotropic, repeat_enable;
 // Which row this surface is. Below zero, `land` says so for each spot.
 uniform int row = 0;
+// Many finishes in one mesh: the row, plus one, and which of `paints` are in CUSTOM0. See paving.gd, together().
+uniform bool marked = false;
+uniform vec4 paints[8];
+varying flat vec2 mark;
 // Layer, metres of the scan, how strong its light and dark are, how strong its relief is.
 uniform vec4 lay[ROWS];
 // Colour of the scan's dark and light spots, linear.
@@ -52,6 +56,7 @@ vec3 read(int r, vec2 p, out vec2 slope) {
 void vertex() {
 	at = VERTEX;
 	up = NORMAL;
+	mark = CUSTOM0.xy * 255.0;
 }
 
 void fragment() {
@@ -62,7 +67,9 @@ void fragment() {
 	// The edge between two kinds of plain ground is never a staircase.
 	vec2 loose = p + (vec2(anka_patch(p, 1.7, 3u), anka_patch(p, 1.7, 4u)) - 0.5) * 3.4 + (vec2(anka_patch(p, 0.35, 5u), anka_patch(p, 0.35, 6u)) - 0.5) * 0.9;
 	vec2 plan = texture(land, (loose - town.xy) / town.zw).rg * 255.0;
-	int r = row >= 0 ? row : int(plan.x + 0.5);
+	int own = marked ? int(mark.x + 0.5) - 1 : row;
+	vec4 coat = marked ? paints[int(mark.y + 0.5)] : paint;
+	int r = own >= 0 ? own : int(plan.x + 0.5);
 	if (r > 254) {
 		float inner = min(lie.g * 6.4 - split.x, lie.b * 8.0 - split.y);
 		r = abs(inner) < 0.07 ? split_rows.z : inner < 0.0 ? split_rows.x : split_rows.y;
@@ -115,9 +122,9 @@ void fragment() {
 		// Grime and moss where feet do not go: along walls.
 		colour *= mix(vec3(0.72, 0.72, 0.66), vec3(1.0), smoothstep(0.05, 0.9, lie.b * 8.0 + 0.4 * (patch_ - 0.5)));
 	}
-	if (paint.a > 0.0) {
-		float left = smoothstep(0.02, 0.2, paint.a * 1.15 - 0.75 * anka_patch(p, 1.3, 61u) * (1.0 - paint.a) - 0.65 * smoothstep(0.45, 0.8, light) * (1.0 - paint.a));
-		colour = mix(colour, paint.rgb * (0.86 + 0.28 * (light - 0.5)) * mix(0.82, 1.0, patch_), left);
+	if (coat.a > 0.0) {
+		float left = smoothstep(0.02, 0.2, coat.a * 1.15 - 0.75 * anka_patch(p, 1.3, 61u) * (1.0 - coat.a) - 0.65 * smoothstep(0.45, 0.8, light) * (1.0 - coat.a));
+		colour = mix(colour, coat.rgb * (0.86 + 0.28 * (light - 0.5)) * mix(0.82, 1.0, patch_), left);
 		rough = mix(rough, 0.62, left);
 		slope *= mix(1.0, 0.6, left);
 	}

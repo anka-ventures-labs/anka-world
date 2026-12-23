@@ -63,6 +63,10 @@ const DEFAULTS := {
 	"overcast_drift": 0.003,
 	# Share of sunlight a full overcast deck passes on.
 	"overcast_transmission": 0.14,
+	# How much of the air between the eye and what it sees is drawn on
+	# everything, from the same haze as the sky. 0 leaves fog to the region.
+	# Set `toward` each frame, and things fade into the horizon behind them.
+	"distance": 0.0,
 	# Exposure under full overcast relative to a clear sky at the same hour.
 	"overcast_gain": 1.3,
 	"overcast_tint": Color(0.86, 0.93, 1.0),
@@ -108,6 +112,9 @@ var time := 0.0
 ## room, exposure opens by the same adaptation rule. room.gd supplies it.
 var local_level := 1.0
 
+## Where the eye looks, for the colour of the distance.
+var toward := Vector3.FORWARD
+
 ## Results of update_light(), for adapters and tests.
 var day := 1.0
 var gain := 1.0
@@ -126,6 +133,9 @@ var _drawn := Vector3(-9.0, -9.0, -9.0)
 var _cloud_light := PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3.ONE])
 var _high_light := PackedVector3Array([Vector3.ONE, Vector3.ONE, Vector3.ONE])
 var _reference := 1.0
+# The horizon from under the sun round to the other side.
+const ROUND := 7
+var _horizon := PackedVector3Array()
 
 
 func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
@@ -155,9 +165,11 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 			"mie_scatter", "mie_extinction", "mie_height", "mie_anisotropy", "ozone",
 			"ozone_center", "ozone_width", "stratosphere_scatter", "stratosphere_height",
 			"stratosphere_width", "multiple_scattering", "multiple_height", "multiple_far_height", "multiple_far",
-			"multiple_tint", "eye_altitude"]:
+			"multiple_tint", "eye_altitude", "thin_scatter", "thin_extinction"]:
 		lut_material.set_shader_parameter(key, model.get(key))
 	lut_material.set_shader_parameter("panel_size", Vector2(LUT))
+	lut_material.set_shader_parameter("follows", not model.again.is_empty())
+	if model.again: lut_material.set_shader_parameter("again", model.again)
 
 	sky_material.shader = sky_shader if sky_shader else load(get_script().resource_path.get_base_dir() + "/sky.gdshader")
 	set_static("anka_sky_lut", lut.get_texture())
@@ -184,8 +196,9 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	environment.tonemap_agx_white = profile.tonemap_white
 	environment.tonemap_agx_contrast = profile.tonemap_contrast
 	# Distant geometry fades into the sky behind it.
-	environment.fog_aerial_perspective = 1.0
+	environment.fog_aerial_perspective = 0.0 if profile.distance > 0.0 else 1.0
 	environment.fog_sky_affect = 0.0
+	environment.fog_enabled = profile.distance > 0.0
 
 
 ## Cloud decks from tools/cloud_deck.py, with mipmaps. Either may be null.
@@ -239,6 +252,10 @@ func _solve() -> void:
 	model.haze.x = haze * profile.haze_extinction
 	direct = model.direct(s, profile.sun_size)
 	skylight = model.skylight(sun_direction)
+	if profile.distance > 0.0:
+		var flat := Vector3(sun_direction.x, 0.0, sun_direction.z).normalized()
+		_horizon.clear()
+		for i in ROUND: _horizon.append(model.radiance((flat if flat else Vector3.BACK).rotated(Vector3.UP, i * PI / (ROUND - 1)) + Vector3.UP * 0.012, sun_direction))
 	# Clouds keep the sun for longer than the ground below them, the higher
 	# the longer, and what reaches them then has crossed the most air.
 	for i in 3:
@@ -308,7 +325,24 @@ func update_light() -> void:
 		var dull: Vector3 = (profile.land as Vector3) * overcast_light
 		dull *= back.get_luminance() / maxf(Atmosphere.luminance(dull), 1e-6)
 		back = back.lerp(Color(dull.x, dull.y, dull.z), 1.0 - open) * left
+	if profile.distance > 0.0:
+		environment.fog_density = Atmosphere.luminance(model.ground_extinction()) * 0.001 * profile.distance
+		var glow: Color = profile.night_glow
+		var far := _toward() * level + (moon_fill * 0.9 + Vector3(glow.r, glow.g, glow.b) * 2.6) * (1.0 - day)
+		far = far.lerp(overcast_light * 0.43, 1.0 - open)
+		environment.fog_light_color = Color(far.x, far.y, far.z).linear_to_srgb()
 	environment.ambient_light_color = (profile.bounce_night as Color).lerp(back.linear_to_srgb(), day)
+
+
+# The horizon where the eye looks, a mean over what a picture takes in.
+func _toward() -> Vector3:
+	var sum := Vector3.ZERO
+	var sun_at := atan2(sun_direction.x, sun_direction.z)
+	for off: float in [-0.4, 0.0, 0.4]:
+		var turn := absf(angle_difference(sun_at, atan2(toward.x, toward.z) + off)) / PI * (ROUND - 1)
+		var i := mini(int(turn), ROUND - 2)
+		sum += _horizon[i].lerp(_horizon[i + 1], turn - i)
+	return sum / 3.0
 
 
 ## What a white surface facing the sun, and a level one under the whole sky,
@@ -361,7 +395,7 @@ func update_sky() -> void:
 		"anka_moon_radiance": moon_tint * (float(profile.moon_disc) * night * open),
 		"anka_star_energy": profile.star_energy * night * open,
 		"anka_rayleigh": model.rayleigh * 0.001,
-		"anka_mie": (model.mie_extinction + model.haze.x) * 0.001,
+		"anka_mie": (model.mie_extinction + Vector3.ONE * model.haze.x) * 0.001,
 		"anka_overcast_yaw": time * profile.overcast_drift,
 		"anka_cloud_amount": profile.cloud_amount * (1.0 - cover) if _static.get("anka_cloud_map") else 0.0,
 		"anka_high_amount": profile.high_amount * (1.0 - cover) if _static.get("anka_high_map") else 0.0,

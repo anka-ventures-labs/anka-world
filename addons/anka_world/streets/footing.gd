@@ -10,6 +10,8 @@ const BLOCK := 8.0
 var gaps: Array = []
 ## What moves and stops only those who walk, such as cars: name -> { at, size, rotation }, as in `blocks`.
 var bodies := {}
+## Posts, benches and the like stand in here once for all, for whoever walks and for cars: see furnish().
+var _things := {}
 var kerb := 0.0
 var cell := 0.1
 var size := 64.0
@@ -43,6 +45,33 @@ func open(plan: Dictionary, folder: String) -> void:
 				var key := Vector2i(x, z)
 				if not _near.has(key): _near[key] = PackedInt32Array()
 				_near[key].append(i)
+
+
+## Whatever stands in a town by the thousand. `boxes` are rows of x, z, half along its x, half along its z, turn, and `rounds` of x, z, radius.
+## Only those within a few metres are ever looked at.
+func furnish(boxes: Array, rounds := []) -> void:
+	for row in boxes: _put({"at": Vector3(row[0], 0, row[1]), "size": Vector3(row[2] * 2.0, 1, row[3] * 2.0), "rotation": row[4]})
+	# A square of the same area.
+	for row in rounds: _put({"at": Vector3(row[0], 0, row[1]), "size": Vector3(row[2] * 1.77, 1, row[2] * 1.77)})
+
+
+func _put(thing: Dictionary) -> void:
+	var reach := Vector2(thing.size.x, thing.size.z).length() * 0.5
+	for x in range(floori((thing.at.x - reach) / BLOCK), floori((thing.at.x + reach) / BLOCK) + 1):
+		for z in range(floori((thing.at.z - reach) / BLOCK), floori((thing.at.z + reach) / BLOCK) + 1):
+			var key := Vector2i(x, z)
+			if not _things.has(key): _things[key] = {}
+			_things[key][_things[key].size()] = thing
+
+
+## The things in the way of a body between two points.
+func _stands(from: Vector3, to: Vector3, radius: float, without := []) -> bool:
+	if _things.is_empty(): return false
+	for x in range(floori((minf(from.x, to.x) - radius) / BLOCK), floori((maxf(from.x, to.x) + radius) / BLOCK) + 1):
+		for z in range(floori((minf(from.z, to.z) - radius) / BLOCK), floori((maxf(from.z, to.z) + radius) / BLOCK) + 1):
+			var there = _things.get(Vector2i(x, z))
+			if there and not passes(there, from, to, radius, without): return true
+	return false
 
 
 func wall(i: int) -> Array:
@@ -187,18 +216,18 @@ func hit(from: Vector3, to: Vector3, radius: float) -> int:
 
 
 func opens(from: Vector3, to: Vector3, radius: float, step: float, without := []) -> bool:
-	return hit(from, to, radius) < 0 and super(from, to, radius, step, without) and passes(bodies, from, to, radius, without)
+	return hit(from, to, radius) < 0 and super(from, to, radius, step, without) and passes(bodies, from, to, radius, without) and not _stands(from, to, radius)
 
 
 ## Whether somebody has room to stand there, among walls, blocks and cars.
 func room(at: Vector3, radius := 0.184) -> bool:
-	return not is_nan(floor_height_at(at)) and hit(at, at, radius) < 0 and passes(blocks, at, at, radius) and passes(bodies, at, at, radius)
+	return not is_nan(floor_height_at(at)) and hit(at, at, radius) < 0 and passes(blocks, at, at, radius) and passes(bodies, at, at, radius) and not _stands(at, at, radius)
 
 
-## Where a step ends that goes along the wall in its way.
+## Where a step ends that goes along the wall or the bench in its way.
 func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
 	var i := hit(from, from + change, radius)
-	if i < 0: return from
+	if i < 0: return _past_things(from, change, radius, step)
 	var w := wall(i)
 	var along: Vector2 = (w[1] - w[0]).normalized()
 	var way := along * along.dot(Vector2(change.x, change.z))
@@ -206,7 +235,19 @@ func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector
 	return to if opens(from, to, radius, step) else from
 
 
-## Whether a body, half as wide and long as `half`, stands clear of houses, water, the edge of the map and `blocks`.
+func _past_things(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
+	var best := from
+	if _things.is_empty(): return best
+	for b in _things.get(Vector2i(floori((from.x + change.x) / BLOCK), floori((from.z + change.z) / BLOCK)), {}).values():
+		if not b.has("rotation") or not crosses(b, from, from + change, radius): continue
+		for axis in [Vector3.RIGHT, Vector3.BACK]:
+			var along: Vector3 = axis.rotated(Vector3.UP, b.rotation)
+			var to := from + along * change.dot(along)
+			if to.distance_to(from) > best.distance_to(from) + 1e-6 and opens(from, to, radius, step): best = to
+	return best
+
+
+## Whether a body, half as wide and long as `half`, stands clear of houses, water, the edge of the map, `blocks` and furniture.
 func body_clear(pose: Transform3D, half: Vector2) -> bool:
 	var back := pose.affine_inverse()
 	for x in [-1, 0, 1]:
@@ -224,7 +265,12 @@ func body_clear(pose: Transform3D, half: Vector2) -> bool:
 				var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
 				var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
 				if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
-	for b in blocks.values():
+	var solid := blocks.values()
+	if _things:
+		for i in range(floori((pose.origin.x - reach) / BLOCK), floori((pose.origin.x + reach) / BLOCK) + 1):
+			for j in range(floori((pose.origin.z - reach) / BLOCK), floori((pose.origin.z + reach) / BLOCK) + 1):
+				if _things.has(Vector2i(i, j)): solid.append_array(_things[Vector2i(i, j)].values())
+	for b in solid:
 		var size_: Vector3 = b.size
 		if Vector2(b.at.x - pose.origin.x, b.at.z - pose.origin.z).length() > reach + Vector2(size_.x, size_.z).length() * 0.5: continue
 		if Contact.overlap(pose, Transform3D(Basis(Vector3.UP, b.get("rotation", 0.0)), b.at), half, Vector2(size_.x, size_.z) * 0.5).depth > 0.0: return false

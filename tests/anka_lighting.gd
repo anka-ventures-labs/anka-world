@@ -108,6 +108,27 @@ func run():
 	check(Atmosphere.luminance(thick.direct(high.y)) < Atmosphere.luminance(clean.direct(high.y)), "Aerosol dims the sun")
 	check(Atmosphere.luminance(thick.skylight(high)) > Atmosphere.luminance(clean.skylight(high)), "Aerosol brightens the sky")
 
+	# A hazy winter morning against photons counted one by one, tests/sky_photons.py: at right angles to the sun and away from it.
+	var smog = Atmosphere.new({"aerosol_depth": 0.45, "aerosol_angstrom": 1.34, "aerosol_albedo": 0.85, "mie_anisotropy": 0.65, "mie_height": 0.8, "scattering": 2})
+	check(air.again.is_empty() and air.mie_extinction == Vector3.ONE * (0.1 / 1.2), "Nothing changes for whoever does not ask")
+	var morning := Vector3(0.0, sin(deg_to_rad(32.0)), cos(deg_to_rad(32.0)))
+	var counted := [
+		[0.117, Vector3(0.155, 0.146, 0.141), Vector3(0.101, 0.107, 0.105)], [0.317, Vector3(0.12, 0.137, 0.172), Vector3(0.078, 0.105, 0.131)],
+		[0.517, Vector3(0.093, 0.118, 0.158), Vector3(0.058, 0.084, 0.124)], [0.817, Vector3(0.072, 0.095, 0.135), Vector3(0.046, 0.066, 0.104)],
+		[0.983, Vector3(0.07, 0.093, 0.128), Vector3(0.056, 0.077, 0.113)]]
+	var mean := Vector3.ZERO
+	for row in counted:
+		for i in 2:
+			var turn: float = [PI * 0.5, deg_to_rad(172.0)][i]
+			var out := sqrt(1.0 - row[0] * row[0])
+			var share_: Vector3 = smog.radiance(Vector3(sin(turn) * out, row[0], cos(turn) * out), morning) / row[1 + i]
+			mean += share_ / 10.0
+			check(share_[share_.min_axis_index()] > 0.82 and share_[share_.max_axis_index()] < 1.15, "Hazy sky at %s: %s of what was counted" % [row[0], share_])
+	check(mean[mean.min_axis_index()] > 0.92 and mean[mean.max_axis_index()] < 1.05, "Hazy sky, on the whole %s" % mean)
+	var sunk: Vector3 = smog.direct(morning.y) * morning.y
+	check((sunk - Vector3(0.252, 0.175, 0.102)).length() < 0.015, "Sun through haze %s" % sunk)
+	check(smog.ground_extinction().z > smog.ground_extinction().x * 1.7, "Blue is lost first")
+
 	var noon_energy := {}
 	for region in REGIONS:
 		var rig = Rig.new()

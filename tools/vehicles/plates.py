@@ -11,8 +11,11 @@ LAYOUT describes one plate, in millimetres from its upper left corner:
             [KLM] one of these, anything else as it stands
   holes     [[x, y], ...] of the screws
   count     how many plates, and `seed`
+  fine      pixels a millimetre, 2 if not said, which is sharp to a metre away. A country with several kinds of plate does with 1
+  front     where the front one has another shape: a layout of its own with `size`, `lines` and so on, whose lines have `same`, a text in which
+            {0} is what the first line of the other says and {1} the second. What it leaves out is as on the other
 
-Choose a pattern that is never issued, so that no plate is somebody's. OUT gets plates.png.bin, one below the other, and plates.json. In the
+Choose a pattern that is never issued, so that no plate is somebody's. OUT gets plates.png.bin, one below the other, plates.json, and front.png.bin if there is a `front`. In the
 game `Fleet.plates("res://data/plates")` reads them. Fonts stay where they are: only drawn letters go into the picture.
 """
 
@@ -23,9 +26,6 @@ import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
-
-FINE = 2.0  # pixels a millimetre, which is sharp to a metre away
-
 
 def number(pattern, dice):
     out = ""
@@ -49,7 +49,7 @@ def numbers(layout):
 
 def draw(layout, words, folder):
     rough = 3  # drawn larger and brought down, for smooth edges
-    k = FINE * rough
+    k = layout.get("fine", 2.0) * rough
     wide, high = (round(n * k) for n in layout["size"])
     plate = Image.new("RGB", (wide, high), layout["colour"])
     pen = ImageDraw.Draw(plate)
@@ -74,16 +74,26 @@ def draw(layout, words, folder):
     return plate.resize((wide // rough, high // rough), Image.Resampling.LANCZOS)
 
 
-def main(layout_path, out):
-    layout = json.loads(Path(layout_path).read_text())
-    rows = [draw(layout, words, Path(layout_path).parent) for words in numbers(layout)]
+def keep(rows, path):
     sheet = Image.new("RGB", (rows[0].width, rows[0].height * len(rows)))
     for i, row in enumerate(rows):
         sheet.paste(row, (0, i * row.height))
+    sheet.quantize(64, dither=Image.Dither.NONE).save(path, "PNG", optimize=True)
+
+
+def main(layout_path, out):
+    layout, folder = json.loads(Path(layout_path).read_text()), Path(layout_path).parent
+    words = numbers(layout)
+    rows = [draw(layout, w, folder) for w in words]
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    sheet.quantize(64, dither=Image.Dither.NONE).save(out / "plates.png.bin", "PNG", optimize=True)
-    (out / "plates.json").write_text(json.dumps({"size": [n / 1000 for n in layout["size"]], "count": len(rows)}) + "\n")
+    keep(rows, out / "plates.png.bin")
+    about = {"size": [n / 1000 for n in layout["size"]], "count": len(rows)}
+    if "front" in layout:
+        front = {**layout, "holes": [], **layout["front"]}
+        keep([draw(front, [line["same"].format(*w) for line in front["lines"]], folder) for w in words], out / "front.png.bin")
+        about["front"] = [n / 1000 for n in front["size"]]
+    (out / "plates.json").write_text(json.dumps(about) + "\n")
     return rows
 
 

@@ -22,6 +22,8 @@ const Driver := preload("driver.gd")
 const Fleet := preload("fleet.gd")
 const Town := preload("town.gd")
 const Traffic := preload("traffic.gd")
+const Footing := preload("footing.gd")
+const Boom := preload("../camera/boom.gd")
 # Metres round somebody on foot within which cars are solid.
 const NEAR := 9.0
 
@@ -33,6 +35,14 @@ var fleet := Fleet.new()
 var seated := false
 ## The view from behind instead of from the seat.
 var outside := false
+## From over the bonnet, without the cabin. `outside` goes first.
+var bonnet := false
+## What the hand has set: -1 left, 1 right, 2 both, 0 none. It goes off after a turn. See indicate().
+var signals := 0
+## Whoever drives has chosen to go back. Only gear() and the screen heed it.
+var backing := false
+## How fast keys turn the wheel, in 1/s from the middle to the end. 0 is at once, for a stick.
+var hands := 0.0
 ## Metres from the car at which one can get in.
 var arm := 1.1
 var _half := Vector2.ONE
@@ -40,21 +50,29 @@ var _side := -1.0
 var _camera: Camera3D
 var _from := Transform3D()
 var _since := 1.0
-var _chase := Transform3D()
+var _boom := Boom.new()
+var _trail := 0.0
+var _was := 0.0
 var _cut := true
+var _rests := true
+var _bent := false
+var _hand := 0.0
+var _out := 1.0
 var _door := 9.0
 var _handle := ""
 
 
 ## `own` is the player's car folder. The rest may be left out: `with` for its car.gd, `drive` for its drive.gd, `models` as in fleet.gd (every
-## car that lies beside its own), `plates` a folder by tools/vehicles/plates.py, `kinds` of traffic besides, `cars` how many, `number` the seed. False if nothing drives in this town.
+## car that lies beside its own), `plates` a folder by tools/vehicles/plates.py, `kinds` of traffic besides, `cars` how many, `number` the seed. A game that has its own `traffic`, set up already, gives it,
+## and `models` [] if it draws the others itself. False if nothing drives in this town.
 func setup(on: Town, what: Dictionary) -> bool:
 	town = on
 	var net := town.network()
 	if net.lanes.is_empty(): return false
-	traffic.setup(net, what.get("number", 1))
+	if what.has("traffic"): traffic = what.traffic
+	else: traffic.setup(net, what.get("number", 1))
 	traffic.ground = town.footing
-	traffic.unseen = func(at: Vector3) -> bool:
+	if not what.has("traffic"): traffic.unseen = func(at: Vector3) -> bool:
 		return not _camera or at.distance_to(_camera.global_position) > 160.0 or (at.distance_to(_camera.global_position) > 25.0 and not _camera.is_position_in_frustum(at + Vector3.UP))
 	var models: Array = what.get("models", Fleet.beside(what.own))
 	if what.has("plates"):
@@ -75,7 +93,8 @@ func setup(on: Town, what: Dictionary) -> bool:
 	driver.bumped.connect(func(closing, _normal): bumped.emit(closing))
 	add_child(fleet)
 	if what.get("cars", 0) > 0: traffic.fill(what.cars, Fleet.kinds(models) + what.get("kinds", []))
-	fleet.setup(traffic, models)
+	if models: fleet.setup(traffic, models)
+	driver.arrived.connect(func(): _rests = true)
 	return true
 
 
@@ -151,6 +170,7 @@ func near(from: Vector3) -> bool: return not seated and away(from) < arm
 ## The eye goes over from where the camera is.
 func enter(camera: Camera3D = null) -> void:
 	seated = true
+	_rests = true
 	_begin(camera)
 
 
@@ -171,9 +191,37 @@ func leave() -> Vector3:
 	driver.release()
 	driver.drive.stop()
 	seated = false
+	signals = 0
+	backing = false
 	_begin(null)
+	_out = 0.0
 	_solid(at)
 	return at
+
+
+## The eye of whoever has just got out goes over to `to`, where it is on foot. `from` is where the camera was in the car.
+func walk_out(dt: float, from: Transform3D, to: Transform3D) -> Transform3D:
+	_out += dt
+	return from.interpolate_with(to, smoothstep(0.0, 0.75, _out)) if _out < 0.75 else to
+
+
+## An indicator, or with 2 both, on, and off with the same call again.
+func indicate(side: int) -> void:
+	signals = 0 if signals == side else side
+	_bent = false
+
+
+## What its indicators say, whoever drives: -1 left, 1 right, 2 both.
+func blink() -> int:
+	return signals if signals == 2 or not driver.driving_itself() else driver.blink()
+
+
+## P, R or D.
+func gear() -> String:
+	if not seated: return "P"
+	if driver.speed() < -0.1: return "R"
+	if absf(driver.speed()) < 0.5 and backing: return "R"
+	return "P" if _rests else "D"
 
 
 func _free(at: Vector3) -> bool:
@@ -198,7 +246,10 @@ func _begin(camera: Camera3D) -> void:
 
 
 ## Drives there by itself until a key is pressed. False if no way leads there.
-func go(to: Vector3) -> bool: return seated and driver.go(to)
+func go(to: Vector3) -> bool:
+	if not seated or not driver.go(to): return false
+	_rests = false
+	return true
 
 
 ## Drives to some place far off, for whoever only wants to look out of the window. False if no way leads anywhere.
@@ -214,10 +265,12 @@ func wander() -> bool:
 	return places.any(func(place): return go(place[1]))
 
 
-## Out of any trouble. Do it in the dark. Whoever has got out by then has no more trouble, and may stand where it would go.
-func rescue() -> void:
+## Out of any trouble. Do it in the dark. Whoever has got out by then has no more trouble, and may stand where it would go. With `to` onto a
+## lane that leads there, and off: for when go() found none, as in a yard.
+func rescue(to := Vector3.INF) -> void:
 	if not seated: return
-	driver.rescue()
+	driver.rescue(to)
+	_rests = not driver.driving_itself()
 	car.transform = driver.stand(0.0)
 	_cut = true
 
@@ -228,6 +281,14 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 	if left <= 0.0: return
 	var all := people.duplicate()
 	if not seated and walker != Vector3.INF: all.append({"at": walker, "radius": 0.4})
+	# Hands that still ease back to the middle are no wish to take over.
+	if hands > 0.0:
+		_hand = move_toward(_hand, wish.x, left * hands * (2.0 if wish.x == 0.0 or wish.x * _hand < 0.0 else 1.0))
+		if wish.x == 0.0 and (driver.driving_itself() or absf(_hand) < 0.02): _hand = 0.0
+		wish.x = _hand
+	if seated and (wish.y != 0.0 or absf(driver.speed()) > 0.5):
+		_rests = false
+		if driver.speed() > 0.5: backing = false
 	var parts := ceili(left * 30.0 - 0.01)
 	for i in parts:
 		var part := left / parts
@@ -235,6 +296,11 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 		traffic.step(part, all + driver.seen())
 	car.transform = driver.stand(left)
 	car.move(left, driver.speed(), driver.wheel_angle, rain)
+	if absf(signals) == 1:
+		# A finished turn puts the stalk back.
+		var turned := -driver.wheel_angle * signals
+		if turned > 0.12: _bent = true
+		elif _bent and turned < 0.03: signals = 0
 	_door += left
 	# Open, and shut again, while somebody gets in or out.
 	var open := smoothstep(0.0, 0.35, _door) * (1.0 - smoothstep(0.55, 0.95, _door))
@@ -256,34 +322,49 @@ func _solid(walker: Vector3) -> void:
 
 ## Where whoever sits in it looks from.
 func eye(dt: float, yaw := 0.0, pitch := 0.0) -> Transform3D:
-	var to := _behind(dt, yaw, pitch) if outside else car.global_transform * car.view(yaw, pitch)
+	var to := _behind(dt, yaw, pitch) if outside else _over(yaw, pitch) if bonnet else car.global_transform * car.view(yaw, pitch)
 	_since += dt
 	return _from.interpolate_with(to, smoothstep(0.0, 0.75, _since)) if _since < 0.75 else to
 
 
+# The foot of the windscreen, or where a sheet has its cabin.bonnet.
+func _over(yaw: float, pitch: float) -> Transform3D:
+	var at: Array = car.sheet.cabin.get("bonnet", [0, 1.22, -car.axle * 0.33])
+	return car.global_transform * car.springs.body() * Transform3D(Basis.from_euler(Vector3(pitch - 0.05, yaw, 0)), Vector3(at[0], at[1], at[2]))
+
+
 func _behind(dt: float, yaw: float, pitch: float) -> Transform3D:
-	var middle := car.global_position + Vector3.UP * 1.25
-	var turned := Basis(Vector3.UP, car.global_rotation.y + yaw) * Basis(Vector3.RIGHT, clampf(pitch - 0.16, -1.2, 0.25))
+	var points := car.global_rotation.y
+	if _cut:
+		_boom.reset()
+		_trail = 0.0
+		_was = points
 	# It swings round a little later than the car.
-	var share := 1.0 if _cut else 1.0 - exp(-7.0 * dt)
-	_chase.basis = _chase.basis.orthonormalized().slerp(turned, share)
-	var back := 6.4
-	while back > 2.0 and town.footing.hit(middle, middle + _chase.basis.z * back, 0.3) >= 0: back -= 0.4
-	_chase.origin = middle + _chase.basis.z * back
-	_chase.origin.y = maxf(_chase.origin.y, town.footing.base(_chase.origin.x, _chase.origin.z) + 0.5)
-	return _chase
+	_trail = lerp_angle(_trail, 0.0, 1.0 - exp(-4.5 * dt)) + clampf(angle_difference(_was, points), -0.2, 0.2) * 0.85
+	_was = points
+	var turn := points + yaw - _trail
+	var tilt := clampf(pitch - 0.2, -1.3, 0.12)
+	var side := Vector3.RIGHT.rotated(Vector3.UP, turn)
+	var ray := Vector3.BACK.rotated(Vector3.RIGHT, tilt).rotated(Vector3.UP, turn)
+	var clear := func(p: Vector3) -> bool: return _open(p + side * 0.3) and _open(p - side * 0.3)
+	var at := _boom.place(clear, car.global_position + Vector3.UP * 1.25, ray, 6.4 + minf(1.0, absf(driver.speed()) * 0.03), side, 0.0, dt)
+	at.y = maxf(at.y, town.footing.base(at.x, at.z) + 0.35)
+	return Transform3D(Basis.from_euler(Vector3(tilt, turn, 0)), at)
+
+
+func _open(p: Vector3) -> bool: return town.footing.kind(p.x, p.z) != Footing.HOUSE
 
 
 ## Every drawn frame, after the camera has got its place. `now` as in car.gd.
 func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	_camera = camera
-	fleet.show_at(dt, camera, now)
-	car.show_at(dt, camera, {"awake": seated, "inside": seated and not outside and _since > 0.4, "turn": driver.blink(), "cut": _cut}.merged(now))
+	if fleet._models: fleet.show_at(dt, camera, now)
+	car.show_at(dt, camera, {"awake": seated or signals == 2, "inside": seated and not outside and not bonnet and _since > 0.4, "turn": blink(), "cut": _cut, "reversing": seated and gear() == "R"}.merged(now))
 	_cut = false
 
 
 ## For a saved game, and back.
-func state() -> Dictionary: return {"pose": driver.pose, "seated": seated, "outside": outside}
+func state() -> Dictionary: return {"pose": driver.pose, "seated": seated, "outside": outside, "bonnet": bonnet}
 
 
 ## `walker` is where whoever got out of it stands.
@@ -292,6 +373,7 @@ func restore(from: Dictionary, walker := Vector3.INF) -> void:
 	set_down(from.pose)
 	seated = from.get("seated", false)
 	outside = from.get("outside", false)
+	bonnet = from.get("bonnet", false)
 	# The town may have changed since.
 	if not town.footing.body_clear(driver.pose, _half) and (seated or not park(walker if walker.is_finite() else driver.pose.origin)):
 		driver.rescue()

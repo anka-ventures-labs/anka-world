@@ -50,14 +50,18 @@ var _sat := false
 var _shades := true
 # Parsing a model takes a while, so a second car of the same kind copies the first. Meshes are shared, finishes are not.
 static var _read := {}
+static var _fetched := {}
+static var _lock := Mutex.new()
 
 
-## `with`: `inside` for the player's own, `pigment` for its paint, `plates` true or false with `plate` a picture and `plate_size` its metres if not those of the sheet, `kerb` -1 where people
+## `with`: `inside` for the player's own, `pigment` for its paint, or `paint` with pigment, metal and flake as in a sheet, `front` and `front_size` where the front plate is
+## another one, `plates` true or false with `plate` a picture and `plate_size` its metres if not those of the sheet, `kerb` -1 where people
 ## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky. Opened again it is
 ## another car.
 func open(folder: String, with := {}) -> void:
 	_clear()
 	sheet = sheet_of(folder)
+	if with.get("paint"): sheet.finishes.paint.merge(with.paint, true)
 	if with.has("pigment"): sheet.finishes.paint.pigment = with.pigment
 	if not with.get("inside", false):
 		# There is nobody and nothing behind the glass.
@@ -73,8 +77,10 @@ func open(folder: String, with := {}) -> void:
 	body.setup(_model, sheet)
 	if with.get("plate") and with.get("plates", true):
 		for row in sheet.get("plates", []):
-			if with.get("plate_size"): row = row.merged({"size": [with.plate_size.x, with.plate_size.y]}, true)
-			_model.add_child(plate(row, with.plate))
+			var ahead: bool = row.get("front", false) and with.get("front") != null
+			var size = with.get("front_size" if ahead else "plate_size")
+			if size: row = row.merged({"size": [size.x, size.y]}, true)
+			_model.add_child(plate(row, with.front if ahead else with.plate))
 	Surroundings.adopt(_model)
 	axle = axles(sheet)
 	lights = Lights.new()
@@ -181,23 +187,52 @@ func shadows(on: bool) -> void:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else SHADOWLESS
 
 
+## Reads the body in that folder, on any thread. That is what takes long.
+static func fetch(folder: String) -> void:
+	var path := folder.path_join("body.glb.bin")
+	var node := Bodywork.read(path)
+	_lock.lock()
+	var other = _fetched.get(path)
+	_fetched[path] = node
+	_lock.unlock()
+	if other: other.free()
+
+
+## Keeps the shape of the cars in that folder for as long as somebody has what this returns. Then the first opens as fast as the second.
+static func keep(folder: String) -> PackedScene: return _first(folder.path_join("body.glb.bin"))
+
+
+static func _first(path: String) -> PackedScene:
+	var known = _read.get(path)
+	var first: PackedScene = known.get_ref() if known else null
+	if first: return first
+	_lock.lock()
+	var node: Node3D = _fetched.get(path)
+	_fetched.erase(path)
+	_lock.unlock()
+	if not node: node = Bodywork.read(path)
+	for child in node.find_children("*", "", true, false): child.owner = node
+	first = PackedScene.new()
+	first.pack(node)
+	node.free()
+	_read[path] = weakref(first)
+	return first
+
+
 static func _part(path: String) -> Node3D:
-	if not _read.has(path): _read[path] = weakref(null)
-	var first: PackedScene = _read[path].get_ref()
-	if first == null:
-		var node := Bodywork.read(path)
-		for child in node.find_children("*", "", true, false): child.owner = node
-		first = PackedScene.new()
-		first.pack(node)
-		node.free()
-		_read[path] = weakref(first)
+	var first := _first(path)
 	var out := first.instantiate()
 	out.set_meta("kind", first)          # kept as long as one of them is there
 	return out
 
 
-## A pressed sheet with the place's own picture on it.
-static func plate(row: Dictionary, picture: Texture2D) -> MeshInstance3D:
+## A pressed sheet with the place's own picture on it, a Texture2D or an Image. Hundreds of plates would fill the memory of a small graphics card, so
+## Fleet.plates() keeps images, and only cars that are drawn whole have theirs there.
+static func plate(row: Dictionary, picture) -> MeshInstance3D:
+	if picture is Image:
+		var fine: Image = picture.duplicate()
+		fine.generate_mipmaps()
+		picture = ImageTexture.create_from_image(fine)
 	var node := MeshInstance3D.new()
 	node.name = "plate"
 	node.mesh = BoxMesh.new()
@@ -276,7 +311,7 @@ static func rim_angle(wheels: float, lock := 0.54) -> float:
 
 
 ## Every drawn frame. `now`: `awake` with somebody at the wheel, `turn` -1 left, 1 right or 2 both, `daylight` and `rain` from 0 to 1,
-## `lamps` 0 by itself, 1 on, 2 off, `inside` while the eye is in the car, `reversing`, `slowing` if the caller knows better,
+## `lamps` 0 by itself, 1 on, 2 off, `inside` while the eye is in the car, `reversing` for the lamps and the mirrors, `slowing` if the caller knows better,
 ## `cut` when the eye has just jumped, `page` for how light the screen's picture is.
 func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	var awake: bool = now.get("awake", true)
@@ -286,6 +321,7 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	_braking = 0.29 if _thrust * signf(speed) < -1.0 or absf(speed) < 0.1 else maxf(0.0, _braking - dt)
 	var slowing: bool = now.get("slowing", _braking > 0.0)
 	body.weather(now.get("rain", 0.0))
+	lights.back = awake and now.get("reversing", speed < -0.1)
 	for finish in windows: body.window(finish, windows[finish])
 	lights.sync(body, dt, awake, awake and slowing, now.get("turn", 0), daylight, now.get("rain", 0.0), now.get("lamps", 0), inside)
 	if cabin: lights.inside_glow(cabin, awake, daylight, now.get("page", 0.85))

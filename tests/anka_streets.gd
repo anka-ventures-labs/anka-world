@@ -36,10 +36,62 @@ func run(work: String) -> void:
 		crowded(town, name)
 		town.queue_free()
 		await process_frame
+	joined(work)
 	enclosed(work)
 	forked()
 	if failed == 0: print("ANKA STREETS OK")
 	quit(mini(failed, 1))
+
+
+# The same town in squares of four sections: as many triangles of every finish, in far fewer meshes.
+func joined(work: String) -> void:
+	var counts := []
+	var meshes := []
+	var marks := {}
+	var i := 0
+	for finish in ["road", "pavement", "kerb", "ground", "line_centre", "line_lane", "line_stop", "zebra", "grass", "path"]:
+		marks[finish] = Color8(i + 1, i % 3, 0, 0)
+		i += 1
+	for whole in [false, true]:
+		var town := Town.new()
+		root.add_child(town)
+		town.reach = 5000.0
+		if whole:
+			town.block = 128.0
+			town.together = {"material": StandardMaterial3D.new(), "marks": marks}
+			town.without = ["roof"]
+		town.open(work.path_join("town_right"))
+		town.fill(Vector3.ZERO)
+		var by := {}
+		var nodes := town.find_children("*", "MeshInstance3D", true, false)
+		for node: MeshInstance3D in nodes:
+			for k in node.mesh.get_surface_count():
+				var arrays := node.mesh.surface_get_arrays(k)
+				var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+				if not whole:
+					var finish: String = node.mesh.surface_get_material(k).resource_name
+					by[finish] = by.get(finish, 0) + index.size() / 3
+				elif node.name == "level":
+					var mark: PackedByteArray = arrays[Mesh.ARRAY_CUSTOM0]
+					for t in range(0, index.size(), 3):
+						var is_: Color = Color8(mark[index[t] * 4], mark[index[t] * 4 + 1], 0, 0)
+						by[marks.find_key(is_)] = by.get(marks.find_key(is_), 0) + 1
+					check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and node.material_override == town.together.material, "level ground throws no shadow")
+				elif node.name == "cast":
+					by.shadow = by.get("shadow", 0) + index.size() / 3
+					check(node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "kerbs do")
+				else: by[String(node.name)] = by.get(String(node.name), 0) + index.size() / 3
+		counts.append(by)
+		meshes.append(nodes.size())
+		check(town.complete(Vector3.ZERO), "all of it is there")
+		town.reach = 10.0
+		town.follow(Vector3(9000, 0, 0))
+		check(town.shown.is_empty(), "and gone")
+		town.free()
+	check(counts[1].get("shadow", 0) == counts[0].kerb and not counts[1].has("roof"), "a kerb's shadow, and no roofs")
+	for finish in counts[0]:
+		if finish != "roof": check(counts[0][finish] == counts[1].get(finish, 0), "%s: %d triangles, joined %d" % [finish, counts[0][finish], counts[1].get(finish, 0)])
+	check(meshes[1] < meshes[0], "%d meshes instead of %d" % [meshes[1], meshes[0]])
 
 
 # A yard in which one can walk 90 metres is still a yard.

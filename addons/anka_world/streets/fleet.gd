@@ -9,11 +9,22 @@ extends Node3D
 ##   func _process(dt):
 ##       fleet.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
 ##
-## A vehicle whose kind has no `model`, such as a rider, is not drawn here. `plate` in a model is the picture on its number plates,
+## A vehicle whose kind has no `model`, such as a tram, is not drawn here. `plate` in a model is the picture on its number plates,
 ## and `plates` are several, of which each car gets one: see `plates()`.
+##
+## In a street with more than some thirty of them set `near` before setup: past it, all cars of a folder with a far.glb.bin are one draw.
+##
+## More that a model may say: `paints` with {pigment, metal, flake} instead of colours, `size` [long, wide, high] for one whose shape is
+## borrowed from another car, and for a folder whose sheet has a `rider`, `riders` {cast, two, helmet, helmets}: how many characters
+## people/crowd.gd has, the share with somebody behind, with a helmet, and the helmets' colours. Give `riders` to the crowd each frame.
 
 const Car := preload("../vehicles/car.gd")
+const Distant := preload("../vehicles/distant.gd")
+const Lights := preload("../vehicles/lights.gd")
 const Traffic := preload("traffic.gd")
+const NOT_KIND := ["folder", "paints", "plate", "plates", "plate_size", "front", "fronts", "front_size", "size", "riders"]
+# Where the hips are in the pose of people/crowd.gd.
+const HIP := Vector3(0, 0.90, 0.17)
 
 ## For a car whose sheet names no `paints` of its own.
 const ORDINARY := ["#dfe1e2", "#1b1c1e", "#6d7174", "#20304a", "#7a1418"]
@@ -21,14 +32,44 @@ const ORDINARY := ["#dfe1e2", "#1b1c1e", "#6d7174", "#20304a", "#7a1418"]
 ## Metres within which cars are drawn, and within which they throw shadows.
 var reach := 260.0
 var shade := 90.0
+## Metres past which a car is one of many in a single draw, if its folder has a far copy. Whole ones go back a little farther out, so
+## that none flickers. INF, and all are whole, as far as `reach`.
+var near := INF
+## Whole cars at once where `near` is set, the nearest ones.
+var most := 8
+## Metres past which far ones are not drawn, and past which they have no number.
+var far_reach := 900.0
+var sign_reach := 60.0
+## Rows as for show_rows() that show_at() draws besides the traffic, such as cars at the kerb.
+var standing := []
+## After show_at() or show_rows(): whoever sits on two wheels, as people/crowd.gd wants them.
+var riders := []
 var cars := {}
+## Draws those past `near`. Only there if that is set.
+var distant: Distant
 var _traffic: Traffic
 var _models: Array
 var _was := {}
 var _bend := {}
 var _model_of := {}
 var _plate_of := {}
+var _yaw := {}
+var _lean := {}
+var _crew := {}
+var _known := {}
 var _clock := 0.0
+var _beat := 0.0
+# By folder: sheets, bodies that are read, and those that another thread reads now.
+var _sheets := {}
+var _ready := {}
+var _tasks := {}
+
+
+func _exit_tree() -> void:
+	for folder in _tasks:
+		WorkerThreadPool.wait_for_task_completion(_tasks[folder])
+		Car.keep(folder)
+	_tasks.clear()
 
 
 ## What traffic.fill wants: one kind for each model, as long and wide as its sheet says. `share`, `pace` and so on may be added.
@@ -37,9 +78,10 @@ static func kinds(models: Array) -> Array:
 	for i in models.size():
 		var row: Dictionary = models[i]
 		var sheet: Dictionary = Car.sheet_of(row.folder)
-		var kind := {"model": i, "length": sheet.size[0], "width": sheet.size[1], "axles": Car.axles(sheet)}
+		var size: Array = row.get("size", sheet.get("size", [4.5, 1.85, 1.5]))
+		var kind := {"model": i, "length": size[0], "width": size[1], "axles": row.axles if row.has("axles") else Car.axles(sheet) * size[0] / sheet.size[0]}
 		for key in row:
-			if key not in ["folder", "paints", "plate", "plates", "plate_size"]: kind[key] = row[key]
+			if key not in NOT_KIND: kind[key] = row[key]
 		out.append(kind)
 	return out
 
@@ -54,9 +96,14 @@ static func beside(own: String) -> Array:
 		if folder != own and FileAccess.file_exists(folder.path_join("sheet.json")): out.append({"folder": folder})
 	for row in out:
 		var sheet: Dictionary = Car.sheet_of(row.folder)
-		row.paints = sheet.get("paints", ORDINARY)
+		row.paints = paints_of(sheet)
 		row.share = sheet.get("share", 1.0)
 	return out
+
+
+static func paints_of(sheet: Dictionary) -> Array:
+	var all = sheet.get("paints", ORDINARY)
+	return all.values() if all is Dictionary else all
 
 
 ## What the licences of these cars ask a game to show, a line for each. Empty if none asks. Without `links` where there is little room: then
@@ -71,19 +118,24 @@ func credits(links := true) -> String:
 	return "\n".join(out)
 
 
-## What tools/vehicles/plates.py made, to be merged into a model: the number plates of this country, all different.
+## What tools/vehicles/plates.py made, to be merged into a model: the number plates of this country, all different. Where the front one is
+## of another shape, both show the same number.
 static func plates(folder: String) -> Dictionary:
 	var about: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("plates.json")))
+	var out := {"plates": _cut(folder.path_join("plates.png.bin"), about), "plate_size": Vector2(about.size[0], about.size[1])}
+	if about.has("front"): out.merge({"fronts": _cut(folder.path_join("front.png.bin"), about), "front_size": Vector2(about.front[0], about.front[1])})
+	return out
+
+
+static func _cut(path: String, about: Dictionary) -> Array:
 	var sheet := Image.new()
-	sheet.load_png_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("plates.png.bin")))
+	sheet.load_png_from_buffer(FileAccess.get_file_as_bytes(path))
 	sheet.convert(Image.FORMAT_RGB8)
 	var high := sheet.get_height() / int(about.count)
 	var out := []
 	for i in int(about.count):
-		var one := sheet.get_region(Rect2i(0, i * high, sheet.get_width(), high))
-		one.generate_mipmaps()
-		out.append(ImageTexture.create_from_image(one))
-	return {"plates": out, "plate_size": Vector2(about.size[0], about.size[1])}
+		out.append(sheet.get_region(Rect2i(0, i * high, sheet.get_width(), high)))
+	return out
 
 
 func setup(traffic: Traffic, models: Array) -> void:
@@ -94,31 +146,98 @@ func setup(traffic: Traffic, models: Array) -> void:
 		push_warning("No vehicle has a model, so none is drawn. Fill the traffic with Fleet.kinds(models)")
 	# All at once behind the first picture, and one a frame later on.
 	for v in traffic.vehicles:
-		if v.kind.has("model"): _car(v.id, v.kind.model)
+		if v.kind.has("model") and not _has_far(v.kind.model): _car(v.id, v.kind.model)
 
 
 ## Without traffic.gd: a game that moves its cars by its own rules gives the models here, and rows to `show_rows`. The cars of `rows`, if
 ## any, are made at once, behind the first picture.
 func dress(models: Array, rows := []) -> void:
 	for id in cars: cars[id].queue_free()
-	for kept in [cars, _was, _bend, _model_of, _plate_of]: kept.clear()
+	for kept in [cars, _was, _bend, _model_of, _plate_of, _yaw, _lean, _crew, _known, _sheets]: kept.clear()
 	_models = models
-	for row in rows: _car(row.id, row.model)
+	if near < INF and not distant:
+		distant = Distant.new()
+		add_child(distant)
+	var signs := []
+	for model in models:
+		_sheets[model.folder] = Car.sheet_of(model.folder)
+		if distant: distant.add(model.folder)
+		for key in ["plates", "fronts"]:
+			for one in model.get(key, []):
+				if one not in signs: signs.append(one)
+	if distant: distant.plates(signs)
+	for row in rows:
+		if not _has_far(row.model): _car(row.id, row.model)
+
+
+# Whether that model is one of many in a single draw where it is far.
+func _has_far(model: int) -> bool: return distant != null and distant.models.has(_models[model].folder)
+
+
+## Waits until the bodies of all models are read, for a picture. Otherwise that happens one by one on another thread, and nothing waits.
+func prepare() -> void:
+	while distant and _read_on():
+		for folder in _tasks:
+			WorkerThreadPool.wait_for_task_completion(_tasks[folder])
+			_ready[folder] = Car.keep(folder)
+		_tasks.clear()
+
+
+# True while there is something to read.
+func _read_on() -> bool:
+	for folder in _tasks.keys():
+		if not WorkerThreadPool.is_task_completed(_tasks[folder]): return true
+		WorkerThreadPool.wait_for_task_completion(_tasks[folder])
+		_ready[folder] = Car.keep(folder)
+		_tasks.erase(folder)
+	for model in _models:
+		var folder: String = model.folder
+		if _ready.has(folder) or not distant.models.has(folder) or not FileAccess.file_exists(folder.path_join("body.glb.bin")): continue
+		_ready[folder] = null
+		_tasks[folder] = WorkerThreadPool.add_task(func(): Car.fetch(folder))
+		return true
+	return false
 
 
 func _drop(id) -> void:
-	cars[id].queue_free()
-	for kept in [cars, _was, _bend, _model_of, _plate_of]: kept.erase(id)
+	_free_car(id)
+	for kept in [_plate_of, _yaw, _lean, _crew, _known]: kept.erase(id)
+
+
+func _free_car(id) -> void:
+	if cars.has(id): cars[id].queue_free()
+	for kept in [cars, _was, _bend, _model_of]: kept.erase(id)
 
 
 ## Its own number, and no other's for as long as there are enough. The same cars get the same ones again.
-func _plate(id, plates: Array) -> Texture2D:
+func _plate(id, plates: Array) -> Variant:
+	if _plate_of.has(id) and _plate_of[id] in plates: return _plate_of[id]
+	_plate_of.erase(id)
 	var first := posmod(id if id is int else hash(id), plates.size())
-	var worn := _plate_of.values()
+	var worn := {}
+	for one in _plate_of.values(): worn[one] = true
+	var chosen = plates[first]
 	for i in plates.size():
-		var one: Texture2D = plates[(first + i) % plates.size()]
-		if one not in worn: return one
-	return plates[first]
+		var one = plates[(first + i) % plates.size()]
+		if not worn.has(one):
+			chosen = one
+			break
+	_plate_of[id] = chosen
+	return chosen
+
+
+# The same number has the same colour every time.
+func _paint(id, row: Dictionary) -> Dictionary:
+	if not row.get("paints"): return {"pigment": _sheets[row.folder].finishes.get("paint", {}).get("pigment", "#c9cacb")}
+	var one = row.paints[hash(id) % row.paints.size()]
+	return one if one is Dictionary else {"pigment": one}
+
+
+# How much a shape is stretched that stands for another car.
+func _scale(row: Dictionary) -> Vector3:
+	if not row.has("size"): return Vector3.ONE
+	var own: Array = _sheets[row.folder].size
+	return Vector3(row.size[1] / own[1], row.size[2] / own[2], row.size[0] / own[0])
 
 
 func _car(id, model: int) -> Car:
@@ -126,17 +245,17 @@ func _car(id, model: int) -> Car:
 		if _model_of[id] == model: return cars[id]
 		_drop(id)
 	var row: Dictionary = _models[model]
-	var with := {"throws": false, "plate": row.get("plate"), "plate_size": row.get("plate_size")}
+	var with := {"throws": false, "plate": row.get("plate"), "plate_size": row.get("plate_size"), "paint": _paint(id, row)}
 	if row.get("plates"):
-		with.plate = _plate(id, row.plates)
-		_plate_of[id] = with.plate
-	# The same number has the same colour every time.
-	if row.get("paints"): with.pigment = row.paints[hash(id) % row.paints.size()]
+		var own = _plate(id, row.plates)
+		with.plate = own
+		if row.get("fronts"): with.merge({"front": row.fronts[row.plates.find(own)], "front_size": row.front_size})
 	var car := Car.new()
 	add_child(car)
 	car.open(row.folder, with)
 	cars[id] = car
 	_model_of[id] = model
+	_known[id] = true
 	return car
 
 
@@ -148,6 +267,7 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	var rows := []
 	for v in _traffic.vehicles:
 		if v.kind.has("model"): rows.append({"id": v.id, "model": v.kind.model, "away": v.away, "at": Transform3D() if v.away else _traffic.pose(v), "v": v.v, "turn": v.blink, "slowing": v.brake})
+	rows.append_array(standing)
 	show_rows(rows, step, dt, camera, now)
 
 
@@ -166,26 +286,49 @@ func settle() -> void:
 func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {}) -> void:
 	var there := {}
 	var made := false
+	var eye := camera.global_position
 	for row in rows: there[row.id] = true
 	# First those that leave: whoever comes may want their number.
-	for id in cars.keys():
+	for id in _known.keys():
 		if not there.has(id): _drop(id)
+	var whole := {}
+	if distant:
+		_read_on()
+		whole = _nearest(rows, eye)
+		distant.begin()
+	_beat += dt
+	riders.clear()
 	for row in rows:
 		var id = row.id
-		if row.get("away", false) or row.at.origin.distance_to(camera.global_position) > reach:
-			if cars.has(id): cars[id].visible = false
+		var far := _has_far(row.model)
+		var away: float = row.at.origin.distance_to(eye)
+		if row.get("away", false) or away > (far_reach if far else reach):
+			if far: _free_car(id)
+			elif cars.has(id): cars[id].visible = false
 			_was.erase(id)
 			_bend.erase(id)
+			continue
+		_known[id] = true
+		var model: Dictionary = _models[row.model]
+		var sheet: Dictionary = _sheets[model.folder]
+		var size := _scale(model)
+		var ends := Car.ends(sheet) if sheet.has("size") else Vector2.ZERO
+		var at: Transform3D = row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5 * size.z))
+		if sheet.has("rider"):
+			at.basis = at.basis * Basis(Vector3.BACK, _leans(row, step))
+			if away < far_reach * 0.25: _mount(row, model, sheet, at)
+		if far and not whole.has(id):
+			_free_car(id)
+			_put_far(row, model, sheet, at, size, away, now)
 			continue
 		if _model_of.get(id, -1) != row.model:
 			if made:
 				if cars.has(id): cars[id].visible = false
+				if far: _put_far(row, model, sheet, at, size, away, now)
 				continue
 			made = true
 		var car := _car(id, row.model)
-		var ends := Car.ends(car.sheet)
-		var at: Transform3D = row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5))
-		var speed: float = row.v
+		var speed: float = row.get("v", 0.0)
 		var drove: bool = _was.has(id) and at.origin.distance_to(_was[id].origin) < (absf(speed) + 15.0) * step + 0.3
 		if drove and step > 0.0:
 			var from: Transform3D = _was[id]
@@ -197,12 +340,78 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 				_bend[id] = lerpf(_bend.get(id, 0.0), clampf(atan(turned * car.axle / went), -0.6, 0.6), 1.0 - exp(-8.0 * step))
 		_was[id] = at
 		car.visible = true
-		car.transform = at
+		car.transform = at.scaled_local(size) if size != Vector3.ONE else at
 		if not drove:
 			_bend.erase(id)
 			car.put(speed)
 		car.move(step, speed, _bend.get(id, 0.0), now.get("rain", 0.0))
-		car.shadows(at.origin.distance_to(camera.global_position) < shade)
+		car.shadows(away < shade)
 		var its := {"turn": row.get("turn", 0)}
-		if row.has("slowing"): its.slowing = row.slowing
+		for key in ["slowing", "awake"]:
+			if row.has(key): its[key] = row[key]
 		car.show_at(dt, camera, now.merged(its, true))
+	if distant: distant.finish()
+
+
+# Which of those that have a far copy are drawn whole.
+func _nearest(rows: Array, eye: Vector3) -> Dictionary:
+	var close := []
+	for row in rows:
+		if row.get("away", false) or _ready.get(_models[row.model].folder) == null: continue
+		var away: float = row.at.origin.distance_squared_to(eye)
+		if away < pow(near * (1.25 if cars.has(row.id) else 1.0), 2): close.append([away, row.id])
+	close.sort_custom(func(a, b): return a[0] < b[0])
+	var out := {}
+	for i in mini(most, close.size()): out[close[i][1]] = true
+	return out
+
+
+func _put_far(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transform3D, size: Vector3, away: float, now: Dictionary) -> void:
+	var lamps := 0
+	if row.get("awake", true):
+		var night: bool = now.get("daylight", 1.0) < 0.95 and now.get("lamps", 0) != 2
+		if night or sheet.get("lights", {}).get("day", true): lamps |= Distant.LIT.on
+		if night: lamps |= Distant.LIT.beam
+		if row.get("slowing", false): lamps |= Distant.LIT.slow
+		var turn: int = row.get("turn", 0)
+		if turn and fposmod(_beat + hash(row.id) % 64 / 64.0, Lights.BEAT) < Lights.LIT:
+			if turn != 1: lamps |= Distant.LIT.left
+			if turn != -1: lamps |= Distant.LIT.right
+	var paint = _paint(row.id, model).pigment
+	distant.put(model.folder, at.scaled_local(size) if size != Vector3.ONE else at, paint if paint is Color else Color(paint), lamps)
+	if not model.get("plates") or away > sign_reach:
+		_plate_of.erase(row.id)
+		return
+	var own = _plate(row.id, model.plates)
+	for spot in sheet.get("plates", []):
+		var ahead: bool = spot.get("front", false)
+		var picture = model.fronts[model.plates.find(own)] if ahead and model.get("fronts") else own
+		var there := Transform3D(Basis.from_euler(Vector3(spot.get("tilt", 0.0), PI if ahead else 0.0, 0)), Vector3(spot.center[0], spot.center[1], spot.center[2]) * size)
+		distant.sign_(at * there.translated_local(Vector3(0, 0, 0.012)), model.front_size if ahead and model.get("fronts") else model.plate_size, picture)
+
+
+# Two wheels lean into a bend by as much as the bend pushes.
+func _leans(row: Dictionary, step: float) -> float:
+	if row.has("lean"): return row.lean
+	var yaw: float = row.at.basis.get_euler().y
+	var turned := angle_difference(_yaw.get(row.id, yaw), yaw)
+	_yaw[row.id] = yaw
+	if step > 0.0 and absf(turned) < 0.5:
+		_lean[row.id] = lerpf(_lean.get(row.id, 0.0), clampf(atan(turned / step * row.get("v", 0.0) / 9.81), -0.6, 0.6), 1.0 - exp(-6.0 * step))
+	return _lean.get(row.id, 0.0)
+
+
+func _mount(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transform3D) -> void:
+	if not model.has("riders") or row.get("empty", false): return
+	if not _crew.has(row.id):
+		var random := RandomNumberGenerator.new()
+		random.seed = hash(row.id)
+		var plan: Dictionary = model.riders
+		_crew[row.id] = []
+		for i in 1 + int(random.randf() < plan.get("two", 0.0)):
+			var hat: Color = Color(plan.helmets[random.randi() % plan.helmets.size()]).srgb_to_linear() if plan.has("helmets") else Color.WHITE
+			_crew[row.id].append({"who": random.randi() % int(plan.cast), "helmet": random.randf() < plan.get("helmet", 1.0), "tint": Color(hat, 0.0), "phase": 0.0, "clip": "pillion" if i else "ride"})
+	var hip: Array = sheet.rider.get("hip", [HIP.x, HIP.y, HIP.z])
+	for one in _crew[row.id]:
+		one.at = at * Transform3D(Basis(), Vector3(hip[0], hip[1], hip[2]) - HIP)
+		riders.append(one)

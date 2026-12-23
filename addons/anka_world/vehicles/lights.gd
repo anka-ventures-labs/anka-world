@@ -1,6 +1,6 @@
 extends Node3D
 ## What a car's lamps show and throw. Finishes named drl, beam, tail, turn-fl, turn-fr, turn-rl, turn-rr and in-strip are its lamps
-## (bodywork.gd). The sheet's "lights" says where the light starts:
+## (bodywork.gd). Where there is a `brake` the tail does not brake, `turn-l` and `turn-r` are lamps of a whole side, and `reverse` is white. The sheet's "lights" says where the light starts:
 ##   beam  {at, reach, low}        between the headlamps, and how far ahead and how high the cut-off meets the road
 ##   glow  {front, rear}           right-hand corner lamps, for the amber on the road beside them. The left is its mirror image
 ##   own_turns ["f", "r"]          ends whose indicators are lamps of their own, dark until they blink. Otherwise the daytime or tail lamp blinks
@@ -25,6 +25,8 @@ var glows := {}
 var lit := {}
 ## True while an indicator is lit, for its tick.
 var ticking := false
+## Whether it goes backwards. Set it before sync().
+var back := false
 var _clock := 0.0
 var _own := []
 var _day := true
@@ -112,13 +114,16 @@ func sync(body, dt: float, awake: bool, slowing: bool, turn: int, daylight: floa
 	lit = {
 		"drl": [2.2 if shows else 0.0, WHITE],
 		"beam": [5.0 if burns else 0.0, WHITE],
-		"tail": [2.4 if slowing else (0.8 if shows else 0.0), RED],
+		"tail": [2.4 if slowing and not body.finishes.has("brake") else (0.8 if shows else 0.0), RED],
+		"brake": [2.6 if slowing else 0.0, RED],
+		"reverse": [2.4 if back else 0.0, WHITE],
 	}
 	for side in ["l", "r"]:
 		var on := ticking and (turn == 2 or turn == (-1 if side == "l" else 1))
 		# The daytime lamp gives way to the indicator while it is signalling.
 		lit["turn-f" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "f" in _own else lit.drl)
 		lit["turn-r" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "r" in _own else lit.tail)
+		lit["turn-" + side] = [3.0 if on else 0.0, AMBER]
 		for end in ["f", "r"]:
 			if glows.has(end + side): glows[end + side].visible = on
 	lit["in-strip"] = [0.9 if awake else 0.0, LINE]
