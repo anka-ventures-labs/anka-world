@@ -154,3 +154,7 @@ Added `water/surface.gdshaderinc`: wind slope, ripples lost inside a pixel, mean
 ## Review follow-up · 23 December 2026
 
 `camera/boom.gd` copes with an arm of no length. `vehicles/lens.gd` passes over holders without a mesh and surfaces that are not triangles. The glow meter's test compared a rig with itself without solving again, so it could not fail; it now does when the meter is taken out. It solves in between with the sun off the vertical, where a light has no up.
+
+## Closed solids · 23 December 2026
+
+`tools/solids/` makes cups, vases, basins, boards and handles as closed bodies, and `check()` finds the ones a player could see through. It comes from Mirasa's home kit (revision `9a282a1`), where a picked-up vase showed the room through its opening. `tests/solids.py` checks six solid and six hollow bodies, nineteen broken on purpose and five refused; `tests/solids.gd` opens a mug in Godot, looks into it and checks which way its faces turn. An independent review found four ways past the first version of the check; each is now a test. Mirasa still uses its own copy; moving it to this one is the next step. Darkness inside a vessel is not checked here.

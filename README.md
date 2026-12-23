@@ -105,6 +105,13 @@ skinned characters with painted atlases. `tools/person_maps.py` prepares
 their textures and needs numpy and Pillow. The suite skips its test, and
 says so, where they are missing.
 
+## Closed solids
+
+[Solids](tools/solids/README.md) makes vessels, basins and handles a player
+can look into, and checks that nothing shows through. It needs numpy when a
+model is built and nothing at run time. The suite skips its test, and says
+so, where numpy is missing.
+
 ## Props, water, cabins, cameras and keys
 
 [Props](addons/anka_world/props/README.md) built from published dimensions,
