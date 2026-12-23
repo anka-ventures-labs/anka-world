@@ -55,6 +55,27 @@ func _initialize():
 	line.settle()
 	var sag := 3.0 - line.beads()[line.beads().size() / 2].y
 	check(absf(sag - 6.0 * sqrt(0.375 * 0.01)) < 0.08 and line.length() < 6.06 * 1.006, "it hangs by %.3f m and is %.3f m long" % [sag, line.length()])
+	# Round a car: straight where nothing is in the way, else the shorter way round, from anywhere to anywhere.
+	var car := Rect2(-1.2, -2.7, 2.4, 5.4)
+	check(Cable.around(Vector2(3, 0), Vector2(3, 5), car).size() == 2, "straight past it")
+	check(Cable.around(Vector2(3, 2), Vector2(-1.5, 2), car) == PackedVector2Array([Vector2(3, 2), Vector2(1.2, 2.7), Vector2(-1.2, 2.7), Vector2(-1.5, 2)]), "round its back")
+	check(Cable.around(Vector2(0.1, -5), Vector2(-1.5, 2), car) == PackedVector2Array([Vector2(0.1, -5), Vector2(-1.2, -2.7), Vector2(-1.5, 2)]), "past one front corner")
+	check(Cable.around(Vector2(1.0, 0), Vector2(3, 0), car)[1] == Vector2(1.2, 0), "out by the nearest side")
+	var draw := RandomNumberGenerator.new()
+	draw.seed = 3
+	for i in 400:
+		var a := Vector2(draw.randf_range(-6, 6), draw.randf_range(-6, 6))
+		var b := Vector2(draw.randf_range(-6, 6), draw.randf_range(-6, 6))
+		if car.has_point(a) or car.has_point(b): continue
+		var path := Cable.around(a, b, car)
+		var back := Cable.around(b, a, car)
+		var long := 0.0
+		var again := 0.0
+		for k in range(1, path.size()):
+			long += path[k].distance_to(path[k - 1])
+			for s in 21: check(not car.grow(-0.01).has_point(path[k - 1].lerp(path[k], s / 20.0)), "through the car from %s to %s" % [a, b])
+		for k in range(1, back.size()): again += back[k].distance_to(back[k - 1])
+		check(path[0] == a and path[-1] == b and absf(long - again) < 1e-3, "the same way there and back")
 	var arrays: Array = lead.mesh.surface_get_arrays(0)
 	for t in range(0, arrays[Mesh.ARRAY_INDEX].size(), 3):
 		var a: Vector3 = arrays[Mesh.ARRAY_VERTEX][arrays[Mesh.ARRAY_INDEX][t]]

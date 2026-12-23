@@ -6,7 +6,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 # Solids from rules: closed, facing out, and of the right size, also where the steps along one side are finer.
-from tools.solids.field import bar, bare, cut, join, mesh, slab  # noqa: E402
+from tools.solids.field import bar, bare, cut, join, mesh, slab, steps  # noqa: E402
 from tools.solids.tube import cable  # noqa: E402
 
 
@@ -23,6 +23,10 @@ def closed(f):
     return (np.unique(edges, axis=0, return_counts=True)[1] == 2).all()
 
 
+# No stretch of fine steps is stepped over, also where a step ends right at its start.
+for at in (0.5, 0.45, 0.61):
+    s = steps(0, 1, 0.25, [(at, 0.125, 0.025)])
+    assert np.diff(s[(s > at - 0.126) & (s < at + 0.126)]).max() < 0.026 and np.diff(s).max() < 0.2501, s
 ball_rule = lambda x, y, z: np.sqrt(x * x + y * y + z * z) - 0.1  # noqa: E731
 for fine in ((), [(1, 0.05, 0.02, 0.001)]):
     v, n, f = mesh(ball_rule, (-0.12,) * 3, (0.12,) * 3, 0.006, fine=fine)
@@ -73,6 +77,14 @@ picture[y - 3 : y + 4, x - 3 : x + 4] = 255
 drawing = flat(picture, eyes["left"], [-1, 0, 0], [0, 1, 0], [0, 0, -0.12], [-0.4, 0, 0.4, 1.7], 500)
 found = np.argwhere(drawing[..., 0] > 128).mean(0)
 assert np.allclose(found, [(1.7 - 1.2) * 500, (0.4 - 0.2) * 500], atol=1.5), found
+# The same from the original of twice the size, and not from another crop.
+larger = flat(picture.repeat(2, 0).repeat(2, 1), eyes["left"], [-1, 0, 0], [0, 1, 0], [0, 0, -0.12], [-0.4, 0, 0.4, 1.7], 500)
+assert np.allclose(np.argwhere(larger[..., 0] > 128).mean(0), found, atol=0.5)
+try:
+    flat(picture[:1500], eyes["left"], [-1, 0, 0], [0, 1, 0], [0, 0, -0.12], [-0.4, 0, 0.4, 1.7], 500)
+    raise SystemExit("another crop of the photograph went unnoticed")
+except ValueError:
+    pass
 
 # Shading: a plate whose rim is dark and which is thinned to two triangles stays light up to its rim, and a wide dark place stays dark.
 from tools.vehicles import pack  # noqa: E402
@@ -85,4 +97,6 @@ two = np.array([[0, 50, 2550], [50, 2600, 2550]])
 near = n[two]
 assert pack.inside(v, n, np.where(rim < 0.01, 0.1, 0.9), two, near, 0.05).min() > 0.75
 assert pack.inside(v, n, np.where(rim < 0.2, 0.1, 0.9), two, near, 0.05).max() < 0.15
+# A finish of a single triangle has fewer neighbours than are asked for.
+assert np.allclose(pack.inside(v[:3], n[:3], np.full(3, 0.7), np.array([[0, 1, 2]]), n[:3][None], 0.05), 0.7)
 print("PASS measured solids: rules, bars, cables, cameras and seams")

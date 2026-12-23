@@ -35,6 +35,57 @@ var _before := PackedVector3Array()
 var _looked := 0.0
 
 
+## The shortest way over the ground from one point to another that stays out of a rectangle, such as a car seen from above with some room
+## round it: both points and the corners between them. A point inside goes out by the nearest side first.
+static func around(from: Vector2, to: Vector2, room: Rect2) -> PackedVector2Array:
+	var start := _outside(from, room)
+	var end := _outside(to, room)
+	var corners := [room.position, Vector2(room.end.x, room.position.y), room.end, Vector2(room.position.x, room.end.y)]
+	var best := PackedVector2Array([start, end])
+	var shortest := INF if _crosses(start, end, room) else 0.0
+	for first in 4 if shortest > 0.0 else 0:
+		for turn in [1, 3]:
+			var path := PackedVector2Array([start])
+			var length := 0.0
+			for k in 4:
+				var corner: Vector2 = corners[(first + turn * k) % 4]
+				if _crosses(path[-1], corner, room): break
+				length += path[-1].distance_to(corner)
+				path.append(corner)
+				if _crosses(corner, end, room): continue
+				if length + corner.distance_to(end) < shortest:
+					shortest = length + corner.distance_to(end)
+					best = path + PackedVector2Array([end])
+				break
+	if start != from: best.insert(0, from)
+	if end != to: best.append(to)
+	return best
+
+
+static func _outside(p: Vector2, room: Rect2) -> Vector2:
+	if not room.grow(-1e-4).has_point(p): return p
+	var ways := [Vector2(room.position.x, p.y), Vector2(room.end.x, p.y), Vector2(p.x, room.position.y), Vector2(p.x, room.end.y)]
+	ways.sort_custom(func(a, b): return a.distance_squared_to(p) < b.distance_squared_to(p))
+	return ways[0]
+
+
+# Through the inside, not along a side.
+static func _crosses(a: Vector2, b: Vector2, room: Rect2) -> bool:
+	var inner := room.grow(-1e-3)
+	var enter := 0.0
+	var leave := 1.0
+	for axis in 2:
+		var go := b[axis] - a[axis]
+		if absf(go) < 1e-9:
+			if a[axis] <= inner.position[axis] or a[axis] >= inner.end[axis]: return false
+			continue
+		var one := (inner.position[axis] - a[axis]) / go
+		var two := (inner.end[axis] - a[axis]) / go
+		enter = maxf(enter, minf(one, two))
+		leave = minf(leave, maxf(one, two))
+	return enter < leave
+
+
 func lay(way: Array, radius: float, ground: Callable) -> void:
 	var length := 0.0
 	for i in range(1, way.size()): length += way[i - 1].distance_to(way[i])

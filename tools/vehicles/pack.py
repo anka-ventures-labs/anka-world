@@ -228,7 +228,7 @@ def inside(v, n, a, t, near, reach):
     way = v[t].mean(1)[:, None] - v[t]
     far = np.linalg.norm(way, axis=2, keepdims=True)
     at = v[t] + way / np.maximum(far, 1e-9) * np.minimum(reach, far * 0.5)
-    d, k = cKDTree(np.c_[v, n * 0.02]).query(np.concatenate([at, near * 0.02], 2).reshape(-1, 6), k=4)
+    d, k = cKDTree(np.c_[v, n * 0.02]).query(np.concatenate([at, near * 0.02], 2).reshape(-1, 6), k=min(4, len(v)))
     w = 1 / np.maximum(d, 1e-4)
     return ((a[k] * w).sum(1) / w.sum(1)).reshape(-1, 3)
 

@@ -36,7 +36,7 @@ def steps(low, high, step, fine=()):
     out = [low]
     while out[-1] < high:
         x = out[-1]
-        s = min([step] + [q for at, reach, q in fine if abs(x - at) < reach])
+        s = min([step] + [q for at, reach, q in fine if abs(x - at) < reach + 1e-9])
         # Not over the start of a finer stretch.
         ahead = [at - reach for at, reach, q in fine if q < s and x < at - reach - 1e-9 < x + s]
         out.append(min(ahead) if ahead else x + s)

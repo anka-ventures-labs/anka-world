@@ -92,4 +92,9 @@ def flat(picture, camera, right, up, at, box, scale):
     p = np.asarray(at, float) + X[..., None] * np.asarray(right, float) + Y[..., None] * np.asarray(up, float)
     uv, _ = camera.project(p.reshape(-1, 3))
     a = np.asarray(picture)[..., :3]
+    wide, high = camera.size
+    if abs(a.shape[1] / a.shape[0] * high / wide - 1) > 0.002:
+        raise ValueError(f"The picture is {a.shape[1]} x {a.shape[0]}, and its marks were made on one of {wide} x {high}: another crop")
+    # Marks may come from a smaller copy of the photograph.
+    uv = (uv + 0.5) * [a.shape[1] / wide, a.shape[0] / high] - 0.5
     return np.stack([map_coordinates(a[..., k].astype(np.float32), [uv[:, 1], uv[:, 0]], order=1) for k in range(3)], 1).reshape(*X.shape, 3).clip(0, 255).astype(np.uint8)
