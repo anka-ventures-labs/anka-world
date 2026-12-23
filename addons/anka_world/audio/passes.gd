@@ -87,6 +87,13 @@ func update(dt: float, listener: Vector3, sources: Dictionary, loss := 0.0) -> v
 		var closing := (moved - ear_moves).length()
 		if closing < SLOWEST or near.x > 7.0: continue
 		_start(id, at, near, closing, moved.length())
+	# Forget who has left. The next one may never use the same name.
+	if _seen.size() > sources.size() + 1:
+		for id in _seen.keys():
+			if sources.has(id) or (id is String and id == ""): continue
+			_seen.erase(id)
+			_done.erase(id)
+			_next.erase(id)
 	for id in _going.keys():
 		var item: Pass = _going[id]
 		item.age += dt
@@ -137,3 +144,5 @@ func silence(value: bool) -> void:
 		_idle.append(_going[id].player)
 	_going.clear()
 	_seen.clear()
+	# A car still on its way in is heard again from where it has got to.
+	_done.clear()

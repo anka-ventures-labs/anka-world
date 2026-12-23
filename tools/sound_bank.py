@@ -6,7 +6,8 @@ the result to Godot for compression. audio/bank.gd plays the bank.
 
 Usage: python3 tools/sound_bank.py RECIPE.json SOURCES OUT_DIR
 Set GODOT to the Godot executable. Needs numpy. Writes OUT_DIR/NAME.bin and
-NAME.json. The same recordings and recipe give the same bytes with the same
+NAME.json, which holds the SHA-256 of the recipe it came from as "recipe", so
+a build can tell when a bank is out of date. The same recordings and recipe give the same bytes with the same
 Godot. A recording missing from SOURCES is downloaded when the recipe has an
 address for it, and must match its recorded SHA-256.
 
@@ -141,6 +142,8 @@ def looped(x, rate, seconds):
 
 def split(x, rate, count, gap, length, before=0.03):
     """Single events: local peaks of the 10 ms level, nearest the median one."""
+    if gap < 0.02:
+        raise SystemExit("gap must be at least 0.02 s")
     n = int(rate * 0.01)
     level = np.sqrt((x[: len(x) // n * n].reshape(-1, n) ** 2).mean(1))
     level = np.convolve(level, np.ones(3) / 3, "same")
@@ -214,7 +217,8 @@ def fetch(key, source, folder):
 
 
 def main(recipe_path, folder, out):
-    recipe = json.loads(Path(recipe_path).read_text())
+    text = Path(recipe_path).read_bytes()
+    recipe = json.loads(text)
     folder, out = Path(folder), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     held, clips, used = {}, {}, set()
@@ -250,7 +254,8 @@ def main(recipe_path, folder, out):
         if unused:
             raise SystemExit("sources without a clip: " + ", ".join(sorted(unused)))
         credits = {k: {f: v[f] for f in ("title", "by", "license", "page")} for k, v in recipe["sources"].items()}
-        Path(work, "bank.json").write_text(json.dumps({"name": recipe["name"], "clips": clips, "credits": credits}))
+        Path(work, "bank.json").write_text(json.dumps({"name": recipe["name"], "clips": clips, "credits": credits,
+                                                      "recipe": hashlib.sha256(text).hexdigest()}))
         root = Path(__file__).resolve().parent.parent
         subprocess.run([os.environ.get("GODOT", "godot"), "--headless", "--no-header", "--path", str(root),
                         "--script", "res://tools/sound_pack.gd", "--", work, str(out.resolve())], check=True)

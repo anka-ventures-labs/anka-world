@@ -170,3 +170,5 @@ Added `water/surface.gdshaderinc`: wind slope, ripples lost inside a pixel, mean
 The tools need numpy, scipy, shapely, mapbox_earcut and meshoptimizer, and Blender for traced light. `tests/run.sh` skips their test and says so when these are missing.
 
 `interior/windows.gd` works out each pane's plane and edges once, and `anka_window_pair()` lights a surface and its relief together. At the wheel of the Model Y a frame fell from 30.8 to 28.8 ms on an M2 at full quality, with the picture unchanged. Light copies for the car's shadow and mirrors were tried too: a fifth of the triangles saved 0.3 ms, so they were left out.
+
+Review follow-up. `audio/passes.gd` forgets sources that have left, and after a silence hears a car that is still on its way in. `tools/sound_bank.py` writes the recipe's SHA-256 into the bank and refuses gaps under 0.02 s, which it could search for ever.

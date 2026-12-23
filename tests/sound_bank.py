@@ -1,4 +1,5 @@
 """Checks tools/sound_bank.py on made-up recordings with known answers."""
+import hashlib
 import json
 import os
 import sys
@@ -49,6 +50,12 @@ try:
 except SystemExit:
     pass
 
+try:
+    list(bank.cut(walk, rate, {"from": "w", "hits": 6, "gap": 0.005, "length": 0.3}))
+    raise AssertionError("accepted a gap shorter than it can see")
+except SystemExit:
+    pass
+
 # Cleaning takes steady hiss down and leaves the event.
 hiss = rng.normal(0, 0.01, len(t))
 event = np.zeros(len(t))
@@ -75,6 +82,7 @@ with tempfile.TemporaryDirectory() as work:
         results.append([(work / f"out{i}" / f).read_bytes() for f in ("s.bin", "s.json")])
     assert results[0] == results[1]
     index = json.loads(results[0][1])
+    assert index["recipe"] == hashlib.sha256((work / "r.json").read_bytes()).hexdigest()
     assert index["credits"]["a"]["by"] == "Test" and len(index["clips"]["step"]) == 3
     assert index["clips"]["hum"][0]["stereo"] and index["clips"]["hum"][0]["loop"]
     for change in ({"a": {**source, "sha256": "0"}}, {"a": source, "b": source}):

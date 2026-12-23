@@ -131,6 +131,21 @@ func run() -> void:
 	still.setup(bank, bus)
 	for i in 300: still.update(1.0 / 60.0, Vector3(0, 0, i * 0.2), {1: Vector3(2, 0, 20 + i * 0.21)})
 	check(still._going.is_empty(), "a car keeping pace makes no pass")
+	# Names that come and go for good leave nothing behind, and a car cut off
+	# by silence on its way in is heard again.
+	for i in 300: still.update(1.0 / 60.0, Vector3.ZERO, {"car %d" % i: Vector3(-20, 0, 4)})
+	for i in 2: still.update(1.0 / 60.0, Vector3.ZERO, {})
+	check(still._seen.size() == 1 and still._next.is_empty() and still._done.is_empty(), "nobody is remembered")
+	var again := 0
+	for i in 200:
+		still.update(1.0 / 60.0, Vector3.ZERO, {3: Vector3(-40 + i * 0.3, 0, 4)})
+		if i in [100, 101]:
+			check(still._going.has(3) == (i == 100), "heard, then silenced")
+		if i == 100:
+			still.silence(true)
+			still.silence(false)
+		if i > 101 and still._going.has(3): again += 1
+	check(again > 0, "heard again after a silence")
 	check(Passes.loudness(27.8, 7.5) - Passes.loudness(13.9, 7.5) > 8.9, "nine decibels for twice the speed")
 
 	var walk := Footfall.new()
