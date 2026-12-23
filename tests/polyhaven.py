@@ -1,0 +1,72 @@
+"""The scan tool against an invented library, with no network."""
+import hashlib
+import io
+import json
+import sys
+import tempfile
+from contextlib import redirect_stdout
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import polyhaven
+
+CDN = "https://dl.polyhaven.org/file/"
+data = {CDN + n: n.encode() * 9 for n in ("w_diff.jpg", "w_nor.jpg", "w_arm.jpg", "c.gltf", "c.bin", "c_t.jpg", "s.hdr")}
+
+
+def file(name):
+    return {"url": CDN + name, "md5": hashlib.md5(data[CDN + name]).hexdigest()}
+
+
+def answer(url):
+    if url in data: return data[url]
+    path = url.removeprefix(polyhaven.API)
+    return json.dumps({
+        "info/wall": {"type": 1, "name": "Wall", "authors": {"B": "All", "A": "All"}, "dimensions": [2100.4, 1999.96]},
+        "info/chair": {"type": 2, "name": "Chair", "authors": {"C": "All"}, "dimensions": [500, 500, 900]},
+        "info/sky": {"type": 0, "name": "Sky", "authors": {"D": "All"}},
+        "files/wall": {"Diffuse": {"2k": {"jpg": file("w_diff.jpg")}}, "nor_gl": {"2k": {"jpg": file("w_nor.jpg")}}, "arm": {"2k": {"jpg": file("w_arm.jpg")}}},
+        "files/chair": {"gltf": {"2k": {"gltf": {**file("c.gltf"), "include": {"textures/c_t.jpg": file("c_t.jpg"), "c.bin": file("c.bin")}}}}},
+        "files/sky": {"hdri": {"2k": {"hdr": file("s.hdr")}}},
+        "info/bad": {"type": 2, "name": "Bad", "authors": {}},
+        "files/bad": {"gltf": {"2k": {"gltf": {**file("c.gltf"), "include": {"../../escape": file("c.bin")}}}}},
+    }[path]).encode()
+
+
+def refuses(call, why):
+    try:
+        with redirect_stdout(io.StringIO()): call()
+    except SystemExit as error:
+        assert why in str(error), error
+    else:
+        raise AssertionError("allowed: " + why)
+
+
+refuses(lambda: polyhaven.fetch("https://example.invalid/x"), "Refused")
+polyhaven.fetch = answer
+with tempfile.TemporaryDirectory() as work:
+    folder = Path(work) / "scans"
+    folder.mkdir()
+    said = io.StringIO()
+    with redirect_stdout(said): polyhaven.get(folder, ["wall", "chair", "sky"], "2k")
+    assert "| Wall | A, B | https://polyhaven.com/a/wall |" in said.getvalue()
+    lock = json.loads((folder / "polyhaven.json").read_text())
+    assert lock["wall"]["metres"] == [2.1004, 2.0] and lock["wall"]["license"] == "CC0-1.0"
+    assert set(lock["wall"]["files"]) == {"wall_diff.jpg", "wall_nor_gl.jpg", "wall_arm.jpg"}
+    assert (folder / "chair/textures/c_t.jpg").is_file() and (folder / "sky/sky.hdr").is_file()
+
+    (folder / "wall/wall_arm.jpg").unlink()
+    (folder / "chair/c.bin").write_bytes(b"spoilt")
+    said = io.StringIO()
+    with redirect_stdout(said): polyhaven.restore(folder)
+    assert "2 files" in said.getvalue()
+    assert (folder / "chair/c.bin").read_bytes() == data[CDN + "c.bin"]
+
+    refuses(lambda: polyhaven.get(folder, ["wall"], "8k"), "no 8k")
+    refuses(lambda: polyhaven.get(folder, ["../wall"], "2k"), "not an id")
+    refuses(lambda: polyhaven.get(folder, ["bad"], "2k"), "Refused the file name")
+    assert not (Path(work).parent / "escape").exists()
+    data[CDN + "w_arm.jpg"] = b"changed since"
+    (folder / "wall/wall_arm.jpg").unlink()
+    refuses(lambda: polyhaven.restore(folder), "no longer what was pinned")
+    print("PASS scans: size, credits, pinned bytes and what is refused")

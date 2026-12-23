@@ -23,6 +23,23 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 | `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
 | `package_mac.py` | A signed Mac app, with a list of files it would lack |
 
+### Assets, ready to use
+
+```sh
+python3 engine.py add ENGINE assets/cars/model_y                                 # a car, 40 recorded sounds, cloud decks: see assets/README.md
+python3 atum/tools/polyhaven.py find pavement                                    # any scanned surface, thing or sky, with its true size
+python3 atum/tools/polyhaven.py get game/assets/scans pavement_02 asphalt_02
+godot --headless --path game --import
+```
+
+```gdscript
+var scans := preload("res://addons/anka_world/environment/scanned.gd").open("res://assets/scans")
+kerb.material_override = scans.surface("pavement_02")     # laid out at the size it was scanned
+```
+
+A trial place had the car standing between a plaster and a brick wall on cracked asphalt within a few minutes. A library scan is a stand-in until a
+photograph of the real street says that it looks like this.
+
 ### Not here yet
 
 These work in Wanderlust (Malibu) and are on their way here. Until a row is gone, do not write a second one from nothing: read the first, and move
@@ -38,7 +55,7 @@ the general part here with the place that needs it. Say so in a pull request fir
 | Rain on the road and on glass, puddles, wipers | `godot/malibu/pacific.gd`, `pavement.gdshader`, `vehicles/windscreen.gd` is here | Mixed with the coast |
 | Drawn mirrors, dashboard, lights of a car | `godot/malibu/mirrors.gd`, `dashboard.gd`, `vehicle_lights.gd` | Small. Needs a second car |
 | Saves, key guide, photographs, radio | `godot/malibu/game.gd`, `hud.gd`, `music.gd` | Mixed with the trip |
-| The Model Y, cleared scans, recordings with credits | `godot/vehicles/`, `src/assets/`, `godot/sound/` | A shared pack of assets |
+| Plants and trees as shapes, café and pier props | `src/assets/trees/`, `godot/malibu/flora.gd`, `waterfront.gd` | Cut for one coast. Scanned plants are a `tools/polyhaven.py` away |
 
 Nobody has made a dense street grid, swarms of motorbikes, rows of narrow houses, overhead wires or crowds on a pavement yet.
 

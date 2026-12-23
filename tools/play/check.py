@@ -83,6 +83,8 @@ def main():
         if Path(work).name not in settings:
             raise SystemExit("project.godot has no [application] section")
         (copy / "project.godot").write_text(settings)
+        # Pictures and models load only after Godot has imported them.
+        subprocess.run([godot, "--headless", "--path", str(copy), "--import"], capture_output=True, timeout=600)
         for row in rows:
             began = time.time()
             out, why = run(godot, copy, folder, row, spec.get("seconds", 240))
