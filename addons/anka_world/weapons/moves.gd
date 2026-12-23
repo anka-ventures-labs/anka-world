@@ -8,7 +8,8 @@ extends RefCounted
 # Any other part, or one of these that moves otherwise, goes under `parts`, by name: a list of tracks that add up.
 #   on    what it follows: "bolt", "reload", "trigger", "open" (the bolt stays back), "shots" (a step each shot)
 #         "barrels" (turning barrels) or "empty" (a gun with `chambers` has nothing left in them: there by the end of `out`
-#         in the last shot's stroke, and back by the end of `back` in the reload, like a crossbow's string)
+#         in the last shot's stroke, and back by the end of `back` in the reload, like a crossbow's string.
+#         With "hide" the part is not seen in between: the round that left)
 #         or "mode" (a selector that turns about another axis than sideways: `at` has its share for each mode)
 #   move  metres and `turn` degrees about x, y and z, at the far end. For "shots" and "barrels", per shot and per turn
 #   out   from and to, as shares of the stroke, when it goes there, and `back` when it returns. Without `back` it stays
@@ -77,6 +78,9 @@ func _follow_tracks(part: String, doing: String, phase: float, throw: float, pul
 			"trigger": share = pull
 			"open": share = float(open)
 			"empty":
+				# The round itself is gone from the shot until a new one is on its way in.
+				if track.get("hide", false):
+					parts[part].visible = not empty or (doing == "reload" and phase >= track.back[0])
 				share = float(empty)
 				if empty and doing == "bolt": share = _step(phase, track.out[0], track.out[1])
 				if empty and doing == "reload": share = 1.0 - _step(phase, track.back[0], track.back[1])

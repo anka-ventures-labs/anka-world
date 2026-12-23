@@ -577,7 +577,12 @@ func tracks() -> void:
 	var string := Node3D.new()
 	string.name = "String"
 	bow.add_child(string)
-	var tension := Moves.new(bow, {"parts": {"String": [{"on": "empty", "move": [0, 0, -0.2], "out": [0.0, 0.5], "back": [0.1, 0.7]}]}})
+	var round_ := Node3D.new()
+	round_.name = "Round"
+	bow.add_child(round_)
+	var tension := Moves.new(bow, {"parts": {"String": [{"on": "empty", "move": [0, 0, -0.2], "out": [0.0, 0.5], "back": [0.1, 0.7]}],
+		"Round": [{"on": "empty", "hide": true, "out": [0, 0.1], "back": [0.4, 0.7]}]}})
+	var seen := []
 	var arrows := Action.new({"feed": {"rounds": 2, "bolt_time": 0.1, "reload_time": 1.0, "chambers": true, "caseless": true}})
 	var was := 0.0
 	for want in [0.0, -0.2, 0.0]:
@@ -588,7 +593,11 @@ func tracks() -> void:
 			tension.follow(arrows)
 			check(absf(tension.shift("String").z - was) < 0.005, "a string never jumps")
 			was = tension.shift("String").z
+			if not seen or seen[-1][0] != round_.visible: seen.append([round_.visible, arrows.doing, snappedf(arrows.phase(), 0.01)])
 		near(was, want, 1e-6, "where the string is left")
+	check(seen.size() == 3 and seen[0][0], "a round to be seen at first")
+	check(seen.size() == 3 and seen[1][0] == false and seen[1][1] == "bolt" and seen[1][2] < 0.02, "gone with the last shot")
+	check(seen.size() == 3 and seen[2] == [true, "reload", 0.4], "and back with the next: %s" % [seen])
 	bow.free()
 	rig.sheet.parts["Bolt"] = [{"on": "mode", "turn": [0, 90, 0], "at": [0.5, 1.0]}]
 	for case in [[0, 45.0], [1, 90.0], [-1, 0.0]]:
