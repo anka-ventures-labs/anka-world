@@ -66,6 +66,12 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   the hash of the recipe into the result.
 - **Test the packaged app.** Data that the export filter leaves out works in every other run.
 - **Two settings make a Mac picture sharp,** one in the project and one in the preset. With either missing the app is stretched, and the editor does not show it.
+- **Let dice build the test worlds.** Walking and measuring passed every test their author thought of, and two reviews still found nine and
+  seven faults each. Random rooms, steps, cracks and doors, off the grid and at odd frame rates, found more in a minute.
+- **A second opinion must not share the assumption.** The checker for furniture also let people in within a metre of the entrance, so it
+  agreed that they could come through the wall. Write the check from what is true, not from how the code does it.
+- **Never judge from the nearest cell alone.** Rounded to a grid, a point on the floor can lie in the wall, across a crack or a step higher.
+  Look at the cells around it and test the way there.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
 
 ## Sources
