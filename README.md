@@ -120,6 +120,14 @@ eye that moves with the feet. The [grid](tools/walking/grid.py) for the way is
 made ahead with numpy. The suite skips its test, and says so, where numpy is
 missing.
 
+## Measuring
+
+[A tape and furniture that fits](addons/anka_world/measuring/README.md): what a
+finger points at, the distance between two such points, and whether a piece
+has room, clears every door and can be reached. The
+[surfaces](tools/measuring/surfaces.py) are made ahead with numpy. The suite
+skips its test, and says so, where numpy is missing.
+
 ## Weapons
 
 [Bullets, actions and recoil](addons/anka_world/weapons/README.md) from

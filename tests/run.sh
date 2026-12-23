@@ -157,6 +157,14 @@ if python3 -c 'import numpy' 2>/dev/null; then
 else
   echo 'SKIP walking: numpy is not installed'
 fi
+if python3 -c 'import numpy' 2>/dev/null; then
+  python3 tests/measuring.py "$work"
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_measuring.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA MEASURING OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP measuring: numpy is not installed'
+fi
 if [ -n "$light" ]; then
   wait "$light" || { light=; cat "$work/light.log"; exit 1; }
   light=
