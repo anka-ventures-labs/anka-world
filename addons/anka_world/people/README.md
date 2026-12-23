@@ -18,6 +18,18 @@ Everything stands in the environment field and in bounced room light like
 any other surface. Bind each material, and its `next_pass`, with
 `field.bind()` and the room.
 
+## Seen in passing
+
+Somebody behind glass, on a scooter or across the street needs none of the above. `seated.gd` draws one still mesh with one picture, in one draw, and only the head
+turns. `tools/people/seat.py` makes it from a rigged person and a pose: see [tools/people](../../../tools/people). Ten drivers are ready in
+[assets/people/rocketbox](../../../assets/people/rocketbox).
+
+```gdscript
+driver.open("res://assets/people/rocketbox/f05")
+driver.position = eyes    # the origin is between the eyes, -Z is ahead
+driver.look(0.4)          # radians to the left
+```
+
 ## Steps
 
 1. **Maps, once per character.** `tools/person_maps.py SPEC SOURCE OUT` tells

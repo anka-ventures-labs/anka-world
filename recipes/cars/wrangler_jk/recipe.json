@@ -90,7 +90,11 @@
   },
   "tint": {
    "kind": "glass",
-   "passes": 0.3
+   "passes": 0.3,
+   "ahead": [
+    0.75,
+    0.7
+   ]
   },
   "lens": {
    "kind": "glass",
@@ -214,5 +218,10 @@
   "#4d5641",
   "#1f3a5f"
  ],
- "share": 0.6
+ "share": 0.6,
+ "driver": [
+  -0.4,
+  1.5,
+  0.42
+ ]
 }

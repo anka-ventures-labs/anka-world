@@ -141,7 +141,14 @@ with tempfile.TemporaryDirectory() as work:
     (game / "assets/cars/one/CREDITS.md").write_text("Whose it is")
     assert package_mac.left_out(game, preset) == ["data/sound.ogg.raw"]
     assert "assets/cars/one/CREDITS.md" in package_mac.left_out(game, preset.replace(",*CREDITS.md", ""))
-    print("PASS files that an app would lack")
+    # Whoever plays can read whose work it is, without opening the app.
+    (place / "CREDITS.md").write_text("Where the map is from")
+    (game / "tests").mkdir(exist_ok=True)
+    (game / "tests/CREDITS.md").write_text("Not in the app")
+    said = package_mac.notices(game)
+    assert said.index("Where the map is from") < said.index("Whose it is") and (addon / "LICENSE").read_text().strip() in said, said
+    assert "Not in the app" not in said
+    print("PASS files that an app would lack, and its notices")
 
     try:
         from PIL import Image

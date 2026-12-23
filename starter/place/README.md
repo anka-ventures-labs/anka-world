@@ -19,4 +19,5 @@ It starts between two stand-in walls. Three steps make it a town with a car, tra
 | `STATE.md` | Where the work stands |
 
 Take a newer engine with `git -C ENGINE fetch` and `python3 engine.py update ENGINE SHA`, then run the checks in
-[AGENTS.md](AGENTS.md). Make a Mac app with `python3 atum/tools/play/package_mac.py game build/app --version 0.1.0`.
+[AGENTS.md](AGENTS.md). Make a Mac app with `python3 atum/tools/play/package_mac.py game build/app --version 0.1.0`. It puts `NOTICES.txt` with every
+credit beside the app: pass both on together.

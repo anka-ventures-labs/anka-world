@@ -44,6 +44,10 @@ var sign_reach := 60.0
 var standing := []
 ## After show_at() or show_rows(): whoever sits on two wheels, as people/crowd.gd wants them.
 var riders := []
+## Folders of people, one of whom sits at the wheel of each car: see `people()`. Set it before `setup` or `dress`. Empty for dark glass.
+var drivers := []
+## -1 where people drive on the left and sit on the right. `setup` asks the traffic.
+var kerb := 1
 var cars := {}
 ## Draws those past `near`. Only there if that is set.
 var distant: Distant
@@ -70,6 +74,15 @@ func _exit_tree() -> void:
 		WorkerThreadPool.wait_for_task_completion(_tasks[folder])
 		Car.keep(folder)
 	_tasks.clear()
+
+
+## Everybody who lies in this folder, or in the collections in it, ready to drive.
+static func people(shelf: String) -> Array:
+	if FileAccess.file_exists(shelf.path_join("person.glb.bin")): return [shelf]
+	var out := []
+	if DirAccess.dir_exists_absolute(shelf):
+		for name in DirAccess.get_directories_at(shelf): out += people(shelf.path_join(name))
+	return out
 
 
 ## What traffic.fill wants: one kind for each model, as long and wide as its sheet says. `share`, `pace` and so on may be added.
@@ -139,6 +152,7 @@ static func _cut(path: String, about: Dictionary) -> Array:
 
 
 func setup(traffic: Traffic, models: Array) -> void:
+	kerb = -1 if traffic.net.side == "left" else 1
 	dress(models)
 	_traffic = traffic
 	_clock = traffic.clock
@@ -245,11 +259,13 @@ func _car(id, model: int) -> Car:
 		if _model_of[id] == model: return cars[id]
 		_drop(id)
 	var row: Dictionary = _models[model]
-	var with := {"throws": false, "plate": row.get("plate"), "plate_size": row.get("plate_size"), "paint": _paint(id, row)}
+	var with := {"throws": false, "kerb": kerb, "plate": row.get("plate"), "plate_size": row.get("plate_size"), "paint": _paint(id, row)}
 	if row.get("plates"):
 		var own = _plate(id, row.plates)
 		with.plate = own
 		if row.get("fronts"): with.merge({"front": row.fronts[row.plates.find(own)], "front_size": row.front_size})
+	if row.has("driver"): with.driver = row.driver
+	elif drivers: with.driver = drivers[hash([id, "who"]) % drivers.size()]
 	var car := Car.new()
 	add_child(car)
 	car.open(row.folder, with)

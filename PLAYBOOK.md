@@ -22,7 +22,7 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 | `engine.py`, at the root of a place | Pins a commit of the engine, takes a newer one, notices edits to the copy |
 | `check.py` | Runs a list of Godot tests in a copy with its own user folder, in thirds if wanted. Catches silent script errors and hangs |
 | `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
-| `package_mac.py` | A signed Mac app, with a list of files it would lack |
+| `package_mac.py` | A signed Mac app with everybody's credits and licences beside it, and a list of files it would lack |
 
 A place started before 24 December 2026 takes the new `engine.py` once by hand after its next upgrade: `cp atum/tools/play/engine.py engine.py`. From then on
 it renews itself. The starter's own files are yours and do not change by themselves: compare your `game/` with `starter/place/game/` of the newer engine and take over what you want.
@@ -116,16 +116,31 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Measuring | What a finger points at, a tape that finds corners and straightens, and a verdict on furniture: room, doors, the open side and the way to it | The model's triangles by thing, floors, things, doors and panels, the pieces on offer, the words and the buttons |
 | Baked room light | Sky, lamps and all bounces in two pictures per page, for browsers and phones, and the shader that reads them | Surfaces with their colours, lamp places, the sky, and which things move |
 | Weapons | Bullets with drag, drop, wind and travel time, zeroed sights, actions and recoil from momentum, moving parts, and a tool that repaints open gun models | A data sheet per weapon with sources, what a hit does, sounds, models and the stance |
+| Fixtures | A charging post and a petrol pump, and one script that stands such things in a place, with parts that come and go, pictures of the place's own and lamps that follow the night. See [assets](assets/README.md) | Where they stand, prices and names, who uses them |
 | Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
 | Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, and outdoors heard through glass | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 
 Start each visible thing from a photograph, a scan, a survey or a published dimension, and write the source beside the number. The first playtest of Malibu found that the parts players called odd (hovering boats, a sitter inside a bench, a plastic cabin, a still sky) were the parts made by eye. Compare drawn frames with photographs of the same kind of place before calling them finished.
 
+### Street fixtures from photographs
+
+Posts, pumps, machines and signs of a real make are the same everywhere, and people know them. Do not build one from boxes, and do not build one twice: look in
+[assets](assets/README.md) first. For a missing one, two or three open photographs and one known length are enough, and it takes about an hour:
+
+1. Find pictures of the **same model** at different places. Commons and Openverse have them under the street's or the shop's name, more often than under the maker's.
+2. Mark corners at both ends of everything you want to know, solve ([tools/solids](tools/solids/README.md)), and flatten the faces into drawings.
+3. Write the shape as rules over the measures, shade and pack it. What is printed or lit is one picture, made by a script, so that a place has its own prices and names.
+4. Draw it through the solved cameras and lay it beside the photographs. Errors that no mark showed appear here.
+5. Take depths and scale from a second source, and write down which of them is weak. A maker's name goes on a part of its own, so that it can be left out.
+
+[recipes/forecourt](recipes/forecourt/README.md) is the example.
+
 ### The other cars on the road
 
 ```sh
 python3 engine.py add ENGINE assets/cars/volvo_s90      # and it is in the traffic
+python3 engine.py add ENGINE assets/people/rocketbox    # and people drive the cars
 ```
 
 Every car folder beside the player's own joins the traffic, as often and in the colours that its sheet says. [assets](assets/README.md) lists what there is. For a car that is

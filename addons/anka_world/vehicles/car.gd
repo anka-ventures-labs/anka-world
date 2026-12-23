@@ -14,6 +14,7 @@ extends Node3D
 
 const Bodywork := preload("bodywork.gd")
 const Cabin := preload("cabin.gd")
+const Seated := preload("../people/seated.gd")
 const Chassis := preload("chassis.gd")
 const Lights := preload("lights.gd")
 const Mirrors := preload("mirrors.gd")
@@ -42,7 +43,10 @@ var windows := {}
 var wiper_mode := 0
 ## Distance between the axles, from the sheet.
 var axle := 2.8
+## Whoever drives a car of the traffic, a people/seated.gd, or null.
+var driver: Seated
 var _model: Node3D
+var _time := 0.0
 var _spin := {}
 var _braking := 0.0
 var _thrust := 0.0
@@ -56,19 +60,23 @@ static var _lock := Mutex.new()
 
 ## `with`: `inside` for the player's own, `pigment` for its paint, or `paint` with pigment, metal and flake as in a sheet, `front` and `front_size` where the front plate is
 ## another one, `plates` true or false with `plate` a picture and `plate_size` its metres if not those of the sheet, `kerb` -1 where people
-## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky. Opened again it is
-## another car.
+## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky,
+## `driver` a folder of somebody who sits at the wheel. A sheet that does not say where the eyes are stays a car with dark glass and nobody in it. Opened again it is another car.
 func open(folder: String, with := {}) -> void:
 	_clear()
 	sheet = sheet_of(folder)
 	if with.get("paint"): sheet.finishes.paint.merge(with.paint, true)
 	if with.has("pigment"): sheet.finishes.paint.pigment = with.pigment
+	var eyes: Array = sheet.get("driver", sheet.get("cabin", {}).get("eye", []))
+	var driven: bool = with.get("driver") and not eyes.is_empty()
 	if not with.get("inside", false):
-		# There is nobody and nothing behind the glass.
+		# Behind the glass there is a driver, if any, and nothing else.
 		for finish in sheet.finishes.values():
 			if finish.kind == "glass" and finish.get("lamp", false): continue
-			if finish.kind == "glass": finish.passes = minf(finish.get("passes", 1.0), 0.08)
-			if finish.kind in ["paint", "trim", "glass"]: finish.lined = true
+			if finish.kind == "glass" and not driven:
+				finish.passes = minf(finish.get("passes", 1.0), 0.08)
+				finish.erase("ahead")
+			if finish.kind in ["paint", "trim", "glass", "lamp"]: finish.lined = true
 	body.scan_folder = folder.path_join("scans")
 	var inside: bool = with.get("inside", false)
 	_model = _part(folder.path_join("body.glb.bin"))
@@ -81,6 +89,7 @@ func open(folder: String, with := {}) -> void:
 			var size = with.get("front_size" if ahead else "plate_size")
 			if size: row = row.merged({"size": [size.x, size.y]}, true)
 			_model.add_child(plate(row, with.front if ahead else with.plate))
+	if driven: _drive(with.driver, Cabin.vector(eyes), with.get("kerb", 1))
 	Surroundings.adopt(_model)
 	axle = axles(sheet)
 	lights = Lights.new()
@@ -89,7 +98,28 @@ func open(folder: String, with := {}) -> void:
 	if inside: _furnish(folder, with)
 
 
+# Their eyes are where the sheet says, on the side that the country drives from. An empty seat stands beside them.
+func _drive(folder: String, eyes: Vector3, kerb: int) -> void:
+	eyes.x = -absf(eyes.x) * kerb
+	driver = Seated.new()
+	driver.open(folder)
+	driver.position = eyes
+	var seats := [Seated.chair(folder), Seated.chair(folder)]
+	for i in 2:
+		if not seats[i]: continue
+		seats[i].position = Vector3(eyes.x * (1 - 2 * i), eyes.y, eyes.z)
+	for node in [driver] + seats:
+		if not node: continue
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.visibility_range_end = 80.0
+		node.set_instance_shader_parameter("shade", 0.5)
+		_model.add_child(node)
+	# Not all of them look into the mirror at once.
+	_time = float(hash(folder + str(get_instance_id())) % 100)
+
+
 func _clear() -> void:
+	driver = null
 	for node in [_model, lights, mirrors, probe, screen]:
 		if node:
 			remove_child(node)
@@ -329,6 +359,11 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	if mirrors: mirrors.sync(global_transform, camera, inside, now.get("reversing", speed < -0.1), dt, now.get("cut", false), daylight)
 	if probe: probe.sync(daylight, now.get("cut", false))
 	_sat = inside
+	if driver:
+		# Into the bend, and now and then to a mirror for half a second.
+		_time += dt
+		var glance := fmod(_time, 7.3)
+		driver.look(clampf(wheel_angle * 1.3, -0.6, 0.6) + (0.5 * -signf(driver.position.x) * smoothstep(0.0, 0.25, glance) * (1.0 - smoothstep(0.7, 0.95, glance)) if glance < 1.0 else 0.0))
 
 
 ## The cabin's daylight, from the light rig that lights the place. At the wheel the eye opens to it.
