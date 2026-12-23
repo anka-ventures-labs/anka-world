@@ -54,7 +54,7 @@ suppressor, and with `Sight`, which can be hidden. Made from:
 > licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned, parts separated, brands removed, lenses made clear.
 
 **A game that ships it must show that credit.** Its size is MEASURED: the slots of its rail repeat every 10.0 mm, the standard says 10.008. Its barrel is about
-11 in, shorter than the 14.5 in on the data sheet `carbine_556.json`, whose bullet is therefore a little too fast for it. Round counts, selector signs and the sight's click
+11 in, shorter than the 14.5 in on the data sheet `carbine.json`, whose bullet is therefore a little too fast for it. Round counts, selector signs and the sight's click
 values are still on it. It has not been compared with a photograph.
 
 ## The AK

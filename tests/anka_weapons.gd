@@ -657,7 +657,7 @@ func moves() -> void:
 
 
 func cases() -> void:
-	var carbine: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/carbine_556.json"))
+	var carbine: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/carbine.json"))
 	var pistol := [[0.0, 0.005], [0.019, 0.0048]]
 	var tall := Cases.lathe(carbine.case).get_aabb()
 	near(tall.size.z, 0.0447, 1e-6, "length of the case")

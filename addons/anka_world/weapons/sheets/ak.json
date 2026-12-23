@@ -4,6 +4,7 @@
 	"feed": { "rounds": 30, "bolt_time": 0.0923, "reload_time": 2.6, "throw": 0.4, "self_loading": true, "modes": [1, 0] },
 	"body": { "mass": 3.9, "length": 0.943, "barrel": 0.415, "sight": 0.0484, "group": 4.0, "zero": 100.0 },
 	"hold": { "shoulder": 30.0, "aim": 14.0, "lever": 0.03 },
+	"sound": "shot_556",
 	"case": [[0, 0.005], [0.0013, 0.005], [0.0014, 0.0043], [0.003, 0.0043], [0.0035, 0.005], [0.0305, 0.00463], [0.0337, 0.00315], [0.0398, 0.00315]],
 	"moves": { "lift": 0.0, "draw": 0.105, "drop": 0.25, "rock": 32.0, "pull": 12.0, "select": [-26.0, -13.0], "eject": [3.2, 1.4, -2.6] },
 	"sources": {
@@ -17,6 +18,8 @@
 		"body.mass": "Loaded, https://www.army-technology.com/projects/ak-74m-assault-rifle-russian-army-military/. 3.4 kg empty",
 		"body.length, body.barrel": "First page",
 		"body.sight": "MEASURED on the model of tools/weapons/recipes/ak.json, bore to the tip of the front post",
+		"body.zero": "The game's choice",
+		"sound": "STAND-IN. A .223 rifle, no free recording of this one was found",
 		"body.group": "ESTIMATE",
 		"case": "Neck 6.29 and shoulder 9.25 mm, https://en.wikipedia.org/wiki/5.45%C3%9739mm. Rim, base and length are ESTIMATE: no source was found",
 		"moves": "For the model of tools/weapons/recipes/ak.json. ESTIMATE, set by how far the parts can go",

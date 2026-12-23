@@ -239,12 +239,12 @@ A second review found seven more, one of them new: a tape could leave a desk for
 
 ## A carbine that fires · 23 December 2026
 
-Into Atum World: `dress.py` keeps a maker's own paint, picks parts out of a joined mesh by boxes and makes painted lenses clear. `action.gd` has single, burst and automatic fire, at the same rate at any frame rate. New are `flash.gd`, `cases.gd` and `dot.gdshader`, the sheet `carbine_556.json`, the recipe `carbine.json` and `assets/sounds/guns`. `tools/sound_bank.py` reads 32-bit float recordings and takes one file out of a large archive on a server. Existing callers of `trigger()` and `pose()` need no change, and the sniper rifle builds to the same bytes as before.
+Into Atum World: `dress.py` keeps a maker's own paint, picks parts out of a joined mesh by boxes and makes painted lenses clear. `action.gd` has single, burst and automatic fire, at the same rate at any frame rate. New are `flash.gd`, `cases.gd` and `dot.gdshader`, the sheet `carbine.json`, the recipe `carbine.json` and `assets/sounds/guns`. `tools/sound_bank.py` reads 32-bit float recordings and takes one file out of a large archive on a server. Existing callers of `trigger()` and `pose()` need no change, and the sniper rifle builds to the same bytes as before.
 
 Checked: `tests/anka_weapons.gd` and `tests/weapon_dress.py`, with faults put in by hand, and `tests/anka_weapons_range.gd`: 28 rounds, 28 holes, 28 cases. Pictures were drawn with Mesa's software Vulkan. A close look found two makers' marks that the first survey had missed. Not checked: a real graphics card, the lower quality level, the sound by ear, and flash, cases and gun against photographs. No independent review yet.
 
 ## An AK · 23 December 2026
 
-Into Atum World: the recipe `ak.json` and the sheet `rifle_545.json`. `moves.gd` rocks a magazine out and turns a selector, `cases.gd` can throw forward, and `dress.py` leaves out pieces shown beside a gun. All are settings, and without them nothing changes. `tests/anka_weapons_range.gd` now also changes the magazine and counts that no round is lost.
+Into Atum World: the recipe `ak.json` and the sheet `ak.json`. `moves.gd` rocks a magazine out and turns a selector, `cases.gd` can throw forward, and `dress.py` leaves out pieces shown beside a gun. All are settings, and without them nothing changes. `tests/anka_weapons_range.gd` now also changes the magazine and counts that no round is lost.
 
 Checked: both rifles through the whole range, tests with faults put in by hand, and a close look at every side for makers' names. Its shot is the .223 recording as a STAND-IN. The same is unchecked as for the carbine.
