@@ -372,6 +372,45 @@ func fleet(folder: String) -> void:
 	drawn.free()
 
 
+# However a car comes to its place, it moves on from there as if it had always driven.
+func motion(folder: String) -> void:
+	var drawn := Fleet.new()
+	root.add_child(drawn)
+	drawn.dress([{"folder": folder}])
+	eye.position = Vector3(0, 2, 5)
+	var show := func(z: float, v: float, step: float): drawn.show_rows([{"id": 7, "model": 0, "at": Transform3D(Basis(), Vector3(0, 0, z)), "v": v}], step, 1 / 60.0, eye)
+	var calm := func(v: float) -> bool:
+		var car = drawn.cars[7]
+		return absf(car.speed - v) < 0.05 and absf(car.springs.pitch) < 0.001 and car.body.finishes.tail.get_shader_parameter("power") < 1.0
+	show.call(0.0, 20.0, 1 / 60.0)
+	check(calm.call(20.0), "a new car already drives")
+	for i in range(1, 30): show.call(-i / 3.0, 20.0, 1 / 60.0)
+	check(calm.call(20.0), "and goes on so")
+	show.call(-37.0, 20.0, 1 / 60.0)
+	check(calm.call(20.0), "a saved game puts it elsewhere, at %.0f m/s" % drawn.cars[7].speed)
+	show.call(300.0 - 260.0, 12.0, 0.0)
+	check(calm.call(12.0), "and so does a cut")
+	# Really braking still shows, and so does a push of 10 m/s.
+	for i in range(1, 30): show.call(40.0 - 0.2 * i + 0.0014 * i * i, 12.0, 1 / 60.0)
+	check(drawn.cars[7].springs.pitch < -0.004 and drawn.cars[7].body.finishes.tail.get_shader_parameter("power") > 1.0, "it brakes")
+	drawn.dress([{"folder": folder}])
+	show.call(0.0, 0.0, 1 / 60.0)
+	show.call(-10 / 60.0, 0.0, 1 / 60.0)
+	check(absf(drawn.cars[7].speed - 10.0) < 0.01, "a push is no jump")
+	# A body that reaches farther back than ahead stands with its middle where the traffic keeps room.
+	drawn.dress([{"folder": "res://assets/cars/volvo_s90"}])
+	show.call(0.0, 0.0, 0.0)
+	var least := INF
+	var most := -INF
+	for part: MeshInstance3D in drawn.cars[7].find_children("*", "MeshInstance3D", true, false):
+		if not String(part.name).contains("_"): continue
+		var box: AABB = part.global_transform * part.get_aabb()
+		least = minf(least, box.position.z)
+		most = maxf(most, box.end.z)
+	check(absf(least + most) < 0.02 and most - least > 4.9, "from %.3f to %.3f m" % [least, most])
+	drawn.free()
+
+
 # A game that moves its cars by rules of its own.
 func own_rules(folder: String) -> void:
 	var drawn := Fleet.new()
@@ -397,6 +436,7 @@ func own_rules(folder: String) -> void:
 	shelf = Fleet.beside("res://assets/cars/model_y")
 	drawn.dress(shelf)
 	check(drawn.credits().count("\n") == shelf.size() - 2 and drawn.credits().contains("CC BY"), "and says whom to thank")
+	check(drawn.credits(false).contains("\"VW Van\" by jesseroberts, CC BY 4.0, changed") and not drawn.credits(false).contains("/"), "briefly as well")
 	check(shelf.size() == DirAccess.get_directories_at("res://assets/cars").size() and shelf.all(func(r): return r.paints.size() > 1 and r.share > 0.0), "every shared car joins, %d" % shelf.size())
 	# Number plates by tools/vehicles/plates.py: as large as that country has them, and another on each car.
 	var two := Image.create(20, 20, false, Image.FORMAT_RGB8)
@@ -409,8 +449,21 @@ func own_rules(folder: String) -> void:
 	check(shown.all(func(p): return is_equal_approx(p.mesh.size.x, 0.5) and is_equal_approx(p.mesh.size.y, 0.25)), "plates of this country's size")
 	var lit := shown.map(func(p): return p.get_child(0).material_override.albedo_texture.get_image().get_pixel(5, 5).r)
 	check(lit == [0.0, 1.0], "each its own number %s" % [lit])
+	# Many cars and as many numbers, whatever a game calls its cars.
+	var many := []
+	for i in 12: many.append(ImageTexture.create_from_image(two))
+	var named := range(12).map(func(i): return {"id": "car %d" % i, "model": 0, "at": Transform3D(Basis(), Vector3(i * 3, 0, 0)), "v": 0.0})
+	drawn.dress([{"folder": folder, "plates": many}, {"folder": folder, "paints": ["#112233"]}], named)
+	var worn := {}
+	for id in drawn.cars: worn[drawn.cars[id]._model.find_child("plate*", true, false).get_child(0).material_override.albedo_texture] = true
+	check(worn.size() == 12, "twelve numbers on twelve cars, not %d" % worn.size())
+	# The same id as another model is another car, and its old number is free again.
+	named[0].model = 1
+	drawn.show_rows(named, 0.0, 0.05, eye)
+	check(drawn.cars["car 0"].body.finishes.paint.get_shader_parameter("pigment") == Color("#112233") and drawn.cars.size() == 12 and drawn._plate_of.size() == 11, "another model")
 	drawn.queue_free()
 	await process_frame
+	await motion(folder)
 
 
 # Lamps from before daytime lights: indicators of their own, and nothing lit by day.

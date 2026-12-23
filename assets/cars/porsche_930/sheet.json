@@ -7,6 +7,10 @@
   1.775,
   1.311
  ],
+ "ends": [
+  2.054,
+  2.238
+ ],
  "parts": {
   "wheel-rr": {
    "role": "wheel",
@@ -208,5 +212,5 @@
   "#4a2a1c"
  ],
  "share": 0.25,
- "credit": "\"FREE 1975 Porsche 911 (930) Turbo\" by lionsharp (Lionsharp Studios), sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e, CC BY 4.0, changed"
+ "credit": "\"FREE 1975 Porsche 911 (930) Turbo\" by lionsharp (Lionsharp Studios), sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed"
 }

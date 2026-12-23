@@ -299,3 +299,8 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
   their far windows no longer show through the near ones, which also clears the glass of a Model Y in traffic.
 - `tools/vehicles/plates.py` draws a country's number plates, and every car in the traffic wears another one. `adopt.py` lays a plate flat against a car that has no place for one.
 - Existing places see no change until they add a car.
+- `sheet.json` has `ends`: how far the car reaches ahead of the middle of its axles and behind it. The traffic keeps the same room on both sides of a point, so `fleet.gd` now sets the middle
+  of the body there. Before, a Defender stood 31 cm too far back in its room. `show_rows` takes that point too.
+- After review: a car that a saved game put elsewhere reckoned its speed from the jump, −2,216 m/s in one case, and bowed and lit its brake lamps. `car.put(speed)` sets it down
+  at rest on its springs. Two cars could wear one number if their ids were words. A credit names the address of the licence too, and stands above the starter's hints. The credits travel
+  inside the app: **add `*CREDITS.md` to the `include_filter` of a place that exists already.** `package_mac.py` says so. `adopt.py` checks a file before it reads it, and says what is wrong with it.

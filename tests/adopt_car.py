@@ -135,7 +135,7 @@ with tempfile.TemporaryDirectory() as folder:
     def refused(why, **changed):
         try:
             make(**changed)
-        except AssertionError as error:
+        except adopt.Refused as error:
             assert why in str(error), error
         else:
             raise AssertionError("taken in spite of: " + why)
@@ -145,6 +145,42 @@ with tempfile.TemporaryDirectory() as folder:
     refused("No rule", rules=recipe["rules"][:-1])
     refused("Not the size", size=[5.6, 1.9, 2.0])
     refused("No tyres", tyres="hoops")
+    whole = (folder / "van.glb").read_bytes()
+
+    def spoilt(why, data):
+        """The same file with something wrong in it, and a recipe that expects it."""
+        (folder / "bad.glb").write_bytes(data)
+        try:
+            adopt.Model(folder / "bad.glb")
+        except adopt.Refused as error:
+            assert why in str(error), error
+        else:
+            raise AssertionError("read in spite of: " + why)
+
+    def said(change):
+        """The van with another JSON part."""
+        size = struct.unpack("<I", whole[12:16])[0]
+        J = json.loads(whole[20 : 20 + size])
+        change(J)
+        j = json.dumps(J).encode()
+        j += b" " * (-len(j) % 4)
+        return whole[:8] + struct.pack("<II", len(whole) - size + len(j), len(j)) + b"JSON" + j + whole[20 + size :]
+
+    first = lambda J: J["meshes"][0]["primitives"][0]
+    spoilt("Not a GLB", b"PK" + whole[2:])
+    spoilt("cut short", whole[:-40])
+    spoilt("no whole BIN", said(lambda J: None).replace(b"BIN\0", b"NIB\0", 1))
+    spoilt("in triangles", said(lambda J: first(J).update(mode=5)))
+    spoilt("compression", said(lambda J: first(J).update(extensions=dict(KHR_draco_mesh_compression={}))))
+    spoilt("past its data", said(lambda J: J["accessors"][0].update(count=10**6)))
+    spoilt("past its data", said(lambda J: J["bufferViews"][0].update(byteLength=10**9)))
+    spoilt("makes no sense", said(lambda J: J["accessors"][0].update(byteOffset=-400)))
+    spoilt("without corners", said(lambda J: first(J).update(attributes=J["meshes"][-1]["primitives"][0]["attributes"])))
+    spoilt("sparse", said(lambda J: J["accessors"][0].update(sparse={})))
+    # The least signed number stands for -1 as the one after it does.
+    some = adopt.Model.__new__(adopt.Model)
+    some.data, some.j = memoryview(np.array([-128, -127, 127], "i1").tobytes()), dict(bufferViews=[dict(byteLength=3)], accessors=[dict(bufferView=0, count=3, type="SCALAR", componentType=5120, normalized=True)])
+    assert some._read(0).ravel().tolist() == [-1, -1, 1]
     sheet = make()
     got = names(folder / "out" / "body.glb.bin")
 
@@ -165,7 +201,16 @@ assert "rubber" not in [k.split("_")[1] for k in got if k.startswith("body")], "
 front, rear = sheet["plates"]
 assert front["front"] and not rear["front"] and front["center"][2] < -2.5 < 2.5 < rear["center"][2]
 assert sheet["lights"]["own_turns"] == ["f"] and "unused" not in sheet["finishes"]
-assert sheet["credit"] == '"A Van" by somebody, example.org/van, CC BY 4.0, changed'
+assert sheet["credit"] == '"A Van" by somebody, example.org/van, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed'
+assert np.allclose(sheet["ends"], [2.53, 2.53], atol=0.02), sheet["ends"]
+for path in Path(__file__).resolve().parent.parent.glob("recipes/cars/*/recipe.json"):
+    known = json.loads((path.parents[3] / "assets/cars" / path.parent.name / "sheet.json").read_text())
+    assert known["credit"] == adopt.credit(json.loads(path.read_text())["source"]), path
+# One lens that is red at both ends of a car, with three times as many triangles behind: ahead they are indicators.
+ahead, behind = box([-0.7, 0.8, -2.4], [0.2, 0.1, 0.1]), [box([x, 0.8, 2.4], [0.2, 0.1, 0.1]) for x in (-0.7, 0, 0.7)]
+v, n, f = (np.vstack([q[i] + (24 * k if i == 2 else 0) for k, q in enumerate([ahead, *behind])]) for i in range(3))
+split_up, _ = adopt.part_out([["lens", "tail", v, n, f]], {}, {})
+assert {k[1]: sum(len(q[2]) for q in L) for k, L in split_up.items()} == {"tail": 36, "turn-fl": 12}
 assert "body_within" in got and 1.3 < got["body_within"][1][1] < 1.47, "a dark cabin up to the windows"
 # Doors that stand 24 cm in from the arches and windows still hide it.
 a = {("body", "paint"): [box([s * 0.7, 0.8, 0], [0.04, 0.9, 3.0]) for s in (-1, 1)], ("body", "tint"): [box([s * 0.94, 1.5, 0], [0.01, 0.4, 2.6]) for s in (-1, 1)]}
@@ -196,6 +241,7 @@ knob = box([0.1, 0.52, 2.0], [0.02, 0.02, 0.02])
 for front, z in ((True, -2.004), (False, 2.018)):
     row = adopt.lay({("body", "paint"): [(v, n, f), knob]}, [0, 0.5], front)
     assert abs(row["center"][2] - z) < 0.006 and abs(row["tilt"] + np.arctan(0.1)) < 0.03, row
+    assert adopt.lay({("body", "paint"): [(v, n, f)]}, [0, 0.5], front, [0.52, 0.11])["size"] == [0.52, 0.11], "of another country"
 
 # A tube drawn in flat faces turns round, with its rims still sharp.
 v, n, f = wheel([0, 1, 0], 0.35, 0.11)

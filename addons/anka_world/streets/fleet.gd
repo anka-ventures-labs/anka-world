@@ -26,6 +26,8 @@ var _traffic: Traffic
 var _models: Array
 var _was := {}
 var _bend := {}
+var _model_of := {}
+var _plate_of := {}
 var _clock := 0.0
 
 
@@ -57,11 +59,14 @@ static func beside(own: String) -> Array:
 	return out
 
 
-## What the licences of these cars ask a game to show, a line for each. Empty if none asks.
-func credits() -> String:
+## What the licences of these cars ask a game to show, a line for each. Empty if none asks. Without `links` where there is little room: then
+## the addresses must stand in a file that comes with the game, such as the CREDITS.md of each car, and the game says where.
+func credits(links := true) -> String:
+	var address := RegEx.create_from_string(", [^ ,/]+/[^ ,]+| \\([^ )/]+/[^ )]+\\)")
 	var out := PackedStringArray()
 	for row in _models:
 		var line: String = Car.sheet_of(row.folder).get("credit", "")
+		if not links: line = address.sub(line, "", true)
 		if line != "" and line not in out: out.append(line)
 	return "\n".join(out)
 
@@ -96,24 +101,42 @@ func setup(traffic: Traffic, models: Array) -> void:
 ## any, are made at once, behind the first picture.
 func dress(models: Array, rows := []) -> void:
 	for id in cars: cars[id].queue_free()
-	cars.clear()
-	_was.clear()
-	_bend.clear()
+	for kept in [cars, _was, _bend, _model_of, _plate_of]: kept.clear()
 	_models = models
 	for row in rows: _car(row.id, row.model)
 
 
+func _drop(id) -> void:
+	cars[id].queue_free()
+	for kept in [cars, _was, _bend, _model_of, _plate_of]: kept.erase(id)
+
+
+## Its own number, and no other's for as long as there are enough. The same cars get the same ones again.
+func _plate(id, plates: Array) -> Texture2D:
+	var first := posmod(id if id is int else hash(id), plates.size())
+	var worn := _plate_of.values()
+	for i in plates.size():
+		var one: Texture2D = plates[(first + i) % plates.size()]
+		if one not in worn: return one
+	return plates[first]
+
+
 func _car(id, model: int) -> Car:
-	if cars.has(id): return cars[id]
+	if cars.has(id):
+		if _model_of[id] == model: return cars[id]
+		_drop(id)
 	var row: Dictionary = _models[model]
 	var with := {"throws": false, "plate": row.get("plate"), "plate_size": row.get("plate_size")}
-	if row.get("plates"): with.plate = row.plates[(id if id is int else hash(id)) % row.plates.size()]
+	if row.get("plates"):
+		with.plate = _plate(id, row.plates)
+		_plate_of[id] = with.plate
 	# The same number has the same colour every time.
 	if row.get("paints"): with.pigment = row.paints[hash(id) % row.paints.size()]
 	var car := Car.new()
 	add_child(car)
 	car.open(row.folder, with)
 	cars[id] = car
+	_model_of[id] = model
 	return car
 
 
@@ -128,9 +151,11 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	show_rows(rows, step, dt, camera, now)
 
 
-## One row for each car: `id`, `model` (which of the models), `at` (where it stands, origin on the ground between its axles), `v` in m/s,
+## One row for each car: `id`, `model` (which of the models), `at` (on the ground under the middle of its length, as traffic keeps room
+## for it), `v` in m/s,
 ## `turn` -1 left, 1 right or 2 both. `away` hides it, and `slowing` lights its brake lamps if the car should not tell by itself.
-## `step` is how many seconds the cars have moved on since the last call. A car without a row goes away.
+## `step` is how many seconds the cars have moved on since the last call. One that is farther on than it can have driven was put there, by a
+## saved game for instance. A car without a row goes away.
 func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {}) -> void:
 	var there := {}
 	var made := false
@@ -142,13 +167,17 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 			_was.erase(id)
 			_bend.erase(id)
 			continue
-		if not cars.has(id):
-			if made: continue
+		if _model_of.get(id, -1) != row.model:
+			if made:
+				if cars.has(id): cars[id].visible = false
+				continue
 			made = true
-		var at: Transform3D = row.at
 		var car := _car(id, row.model)
+		var ends := Car.ends(car.sheet)
+		var at: Transform3D = row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5))
 		var speed: float = row.v
-		if _was.has(id) and step > 0.0:
+		var drove: bool = _was.has(id) and at.origin.distance_to(_was[id].origin) < (absf(speed) + 15.0) * step + 0.3
+		if drove and step > 0.0:
 			var from: Transform3D = _was[id]
 			var went := (at.origin - from.origin).dot(-at.basis.z)
 			speed = went / step
@@ -159,12 +188,13 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 		_was[id] = at
 		car.visible = true
 		car.transform = at
+		if not drove:
+			_bend.erase(id)
+			car.put(speed)
 		car.move(step, speed, _bend.get(id, 0.0), now.get("rain", 0.0))
 		car.shadows(at.origin.distance_to(camera.global_position) < shade)
 		var its := {"turn": row.get("turn", 0)}
 		if row.has("slowing"): its.slowing = row.slowing
 		car.show_at(dt, camera, now.merged(its, true))
 	for id in cars.keys():
-		if there.has(id): continue
-		cars[id].queue_free()
-		for kept in [cars, _was, _bend]: kept.erase(id)
+		if not there.has(id): _drop(id)

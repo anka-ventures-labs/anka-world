@@ -7,6 +7,10 @@
   1.879,
   1.962
  ],
+ "ends": [
+  1.963,
+  2.59
+ ],
  "parts": {
   "wheel-rl": {
    "role": "wheel",
@@ -232,5 +236,5 @@
   "#111214"
  ],
  "share": 0.3,
- "credit": "\"Land Rover Defender 110\" by meeww, sketchfab.com/3d-models/land-rover-defender-110-5773ec04488b46148816b5f7a9f3f44f, CC BY 4.0, changed"
+ "credit": "\"Land Rover Defender 110\" by meeww, sketchfab.com/3d-models/land-rover-defender-110-5773ec04488b46148816b5f7a9f3f44f, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed"
 }

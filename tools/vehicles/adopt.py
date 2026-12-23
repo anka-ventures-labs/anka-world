@@ -37,10 +37,22 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from vehicles import pack
 
+# A number plate of North America. Say `size` in the recipe for another.
+USUAL = (0.305, 0.152)
 FORM = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDE = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4)
 FREE = ("CC0", "CC-BY-4.0", "CC-BY-3.0", "CC BY 4.0", "CC BY 3.0")
+LICENCES = {"CC BY 4.0": "creativecommons.org/licenses/by/4.0", "CC BY 3.0": "creativecommons.org/licenses/by/3.0"}
 FLIP = np.array([-1.0, 1.0, -1.0])
+
+
+class Refused(Exception):
+    """The model or its recipe cannot be used as it is. Says why."""
+
+
+def need(so, why):
+    if not so:
+        raise Refused(why)
 
 
 class Model:
@@ -48,21 +60,29 @@ class Model:
 
     def __init__(self, path):
         data = Path(path).read_bytes()
-        length = struct.unpack("<I", data[12:16])[0]
+        need(len(data) >= 28 and data[:4] == b"glTF" and data[4:8] == struct.pack("<I", 2), "Not a GLB of glTF 2.0")
+        whole, length = struct.unpack("<II", data[8:16])
+        need(whole == len(data) and 28 + length <= whole and data[16:20] == b"JSON", "The GLB is cut short")
+        size = struct.unpack("<I", data[20 + length : 24 + length])[0]
+        need(data[24 + length : 28 + length] == b"BIN\0" and 28 + length + size <= whole, "The GLB holds no whole BIN part")
         self.j = json.loads(data[20 : 20 + length])
-        self.data = memoryview(data)[28 + length :]
+        need(all("uri" not in b for b in self.j.get("buffers", [])), "Export the model again with its data inside the GLB")
+        self.data = memoryview(data)[28 + length : 28 + length + size]
         self.pictures, self.pieces = {}, []
         for i in self.j["scenes"][self.j.get("scene", 0)]["nodes"]:
             self._walk(i, np.eye(4), "")
 
     def _read(self, i):
         a = self.j["accessors"][i]
-        assert "sparse" not in a and a["type"] in WIDE, "Export the model again without sparse accessors"
+        need("sparse" not in a and "bufferView" in a and a["type"] in WIDE and a["componentType"] in FORM, "Export the model again without sparse accessors")
         view, wide, form = self.j["bufferViews"][a["bufferView"]], WIDE[a["type"]], np.dtype(FORM[a["componentType"]])
         step = view.get("byteStride") or wide * form.itemsize
         at = view.get("byteOffset", 0) + a.get("byteOffset", 0)
+        past = at + (a["count"] - 1) * step + wide * form.itemsize
+        need(a["count"] > 0 and min(at, view.get("byteOffset", 0)) >= 0 and step >= wide * form.itemsize, f"Accessor {i} makes no sense")
+        need(past <= view.get("byteOffset", 0) + view["byteLength"] <= len(self.data), f"Accessor {i} reaches past its data")
         out = np.ndarray((a["count"], wide), form, self.data, at, (step, form.itemsize))
-        return out / np.iinfo(form).max if a.get("normalized") else out.copy()
+        return np.maximum(out / np.iinfo(form).max, -1.0) if a.get("normalized") else out.copy()
 
     @staticmethod
     def _stand(node):
@@ -84,12 +104,12 @@ class Model:
         at = above @ self._stand(node)
         name = node.get("name", "")
         for p in self.j["meshes"][node["mesh"]]["primitives"] if "mesh" in node else []:
-            if p.get("mode", 4) != 4:
-                continue
-            assert not p.get("extensions"), "Export the model again without compression"
+            need(p.get("mode", 4) == 4, f"{name} is drawn in lines, points, strips or fans. Export the model again in triangles")
+            need(not p.get("extensions"), "Export the model again without compression")
             has, turn = p["attributes"], at[:3, :3]
             v = self._read(has["POSITION"]) @ turn.T + at[:3, 3]
             f = self._read(p["indices"]).reshape(-1, 3).astype(int) if "indices" in p else np.arange(len(v)).reshape(-1, 3)
+            need(f.min() >= 0 and f.max() < len(v), f"{name} has triangles without corners")
             if np.linalg.det(turn) < 0:
                 f = f[:, ::-1]
             if "NORMAL" in has:
@@ -148,9 +168,9 @@ def sort(model, recipe):
             continue
         kinds = hue(model.colours(piece))
         for kind in np.unique(kinds):
-            assert kind in to, f"{piece['label']} is {kind} in places, and its rule does not say what that is"
+            need(kind in to, f"{piece['label']} is {kind} in places, and its rule does not say what that is")
             out.append([piece["label"], to[kind], piece["v"], piece["n"], piece["f"][kinds == kind]])
-    assert not lost, f"No rule for {lost}"
+    need(not lost, f"No rule for {lost}")
     return out
 
 
@@ -178,7 +198,7 @@ def wheels(rows, pattern):
         for k in np.unique(of):
             p = v[f[of == k]].reshape(-1, 3)
             found.append((p.min(0), p.max(0)))
-    assert found, "No tyres. Look at `tyres`"
+    need(found, "No tyres. Look at `tyres`")
     # Tread blocks and sidewalls may be bodies of their own: gather what belongs round one axle.
     tall = max(hi[1] - lo[1] for lo, hi in found)
     ground = min(lo[1] for lo, _ in found)
@@ -190,7 +210,7 @@ def wheels(rows, pattern):
         key = ("f" if at[2] < middle[2] else "r") + ("l" if at[0] < middle[0] else "r")
         a, b = out.get(key, (lo, hi))
         out[key] = np.minimum(a, lo), np.maximum(b, hi)
-    assert len(out) == 4, f"{len(out)} wheels on the ground, not 4"
+    need(len(out) == 4, f"{len(out)} wheels on the ground, not 4")
     # Blocks of tread stand out from the tyre that they are on.
     for k, (a, b) in out.items():
         at, radius, half = (a + b) / 2, (b[1] - a[1]) / 2, (b[0] - a[0]) / 2
@@ -233,11 +253,11 @@ def part_out(rows, recipe, found):
             for k, (at, radius, half) in found.items():
                 away = middle - at
                 part[(np.hypot(away[:, 1], away[:, 2]) < radius * 1.02) & (np.abs(away[:, 0]) < half * 1.7)] = f"{role}-{k}"
-        kind = np.full(len(f), finish, object)
         if finish == "tail" and (middle[:, 2] < 0).any():
             # No car shows red ahead: this is the edge of an amber lens.
             rows.append([label, "turn", v, n, f[middle[:, 2] < 0]])
             f, middle, part = (a[middle[:, 2] >= 0] for a in (f, middle, part))
+        kind = np.full(len(f), finish, object)
         if finish == "turn":
             end = np.where(middle[:, 2] < 0, "turn-f", "turn-r").astype(object)
             kind = end + np.where(middle[:, 0] < 0, "l", "r").astype(object)
@@ -444,22 +464,23 @@ def sheet_of(recipe, groups, plates, found, box):
         if p := lamp(key):
             p = np.vstack(p)
             lights.setdefault("glow", {})[end] = [round(float(x), 3) for x in p.mean(0) + [0.05, 0, -0.1 if end == "front" else 0.1]]
-    hung = [lay(groups, row["at"], row["front"]) if "at" in row else row for row in recipe.get("plates", [])]
+    hung = [lay(groups, row["at"], row["front"], row.get("size", USUAL)) if "at" in row else row for row in recipe.get("plates", [])]
     if not hung and plates:
         for front in (True, False):
             p = [q for q in plates if (q[:, 2].mean() < 0) == front]
             if p:
                 p = np.vstack(p)
                 z = p[:, 2].min() - 0.004 if front else p[:, 2].max() + 0.004
-                hung.append(dict(center=[0, round(float(np.ptp(p[:, 1]) / 2 + p[:, 1].min()), 3), round(float(z), 3)], size=[0.305, 0.152], tilt=0.0, front=front))
+                hung.append(dict(center=[0, round(float(np.ptp(p[:, 1]) / 2 + p[:, 1].min()), 3), round(float(z), 3)], size=list(USUAL), tilt=0.0, front=front))
+    reach = np.vstack([v[np.unique(f)] for L in groups.values() for v, _, f in L])[:, 2]
     return dict(
         version=1, id=recipe["id"], units="metres, X right, Y up, -Z forward, origin on the ground between the axles",
-        size=[round(float(x), 3) for x in box], parts=parts, finishes=recipe["finishes"], plates=hung, lights=lights,
+        size=[round(float(x), 3) for x in box], ends=[round(float(-reach.min()), 3), round(float(reach.max()), 3)], parts=parts, finishes=recipe["finishes"], plates=hung, lights=lights,
         paints=recipe.get("paints", [recipe["finishes"]["paint"]["pigment"]]), share=recipe.get("share", 1.0), credit=credit(recipe["source"]),
     )  # fmt: skip
 
 
-def lay(groups, at, front, size=(0.305, 0.152)):
+def lay(groups, at, front, size=USUAL):
     """A number plate at this x, y, flat against whatever is outermost there."""
     t = np.vstack([v[f] for (g, _), L in groups.items() if g == "body" for v, _, f in L]).astype(float)
     out = -1 if front else 1
@@ -478,7 +499,7 @@ def lay(groups, at, front, size=(0.305, 0.152)):
                 depth.append(((a[:, 2] + s * b[:, 2] + u * c[:, 2])[on] * out).max())
         if depth:
             found.append((y, max(depth) * out))
-    assert len(found) > 1, f"Nothing to hang a plate on at {at}"
+    need(len(found) > 1, f"Nothing to hang a plate on at {at}")
     y, z = np.array(found).T
     # Brackets make up for a slanting bumper.
     lean = np.clip(np.polyfit(y, z, 1)[0], -0.14, 0.14)
@@ -491,16 +512,20 @@ def lay(groups, at, front, size=(0.305, 0.152)):
 
 
 def credit(source):
-    """The line that a game shows. The licences ask for the title, the author, where it is, the licence, and that it was changed."""
-    return f'"{source["title"]}" by {source["author"]}, {source["page"].removeprefix("https://")}, {source["licence"].replace("-", " ")}, changed'
+    """The line that a game shows. The licences ask for the title, the author, where it is, the licence and its address, and that it was
+    changed."""
+    licence = source["licence"].replace("CC-BY-", "CC BY ")
+    if licence in LICENCES:
+        licence += f" ({LICENCES[licence]})"
+    return f'"{source["title"]}" by {source["author"]}, {source["page"].removeprefix("https://")}, {licence}, changed'
 
 
 def main(recipe_path, model_path, out, tmp="/tmp/adopt"):
     recipe = json.loads(Path(recipe_path).read_text())
     source = recipe["source"]
-    assert source["licence"] in FREE, "This licence does not allow a changed copy in a game: " + source["licence"]
+    need(source["licence"] in FREE, "This licence does not allow a changed copy in a game: " + source["licence"])
     held = hashlib.sha256(Path(model_path).read_bytes()).hexdigest()
-    assert held == source["sha256"], "Another file than the recipe was written for: " + held
+    need(held == source["sha256"], "Another file than the recipe was written for: " + held)
     model = Model(model_path)
     rows = sort(model, recipe)
     found = frame(rows, recipe)
@@ -514,11 +539,10 @@ def main(recipe_path, model_path, out, tmp="/tmp/adopt"):
         box = measure(groups, recipe.get("measured", "paint.*"))
     miss = [a / b - 1 for a, b in zip(box, recipe["size"])]
     print(recipe["id"], "long, wide, high", np.round(box, 3), "published", recipe["size"], "off by", [f"{100 * m:+.1f}%" for m in miss])
-    assert max(map(abs, miss)) < recipe.get("slack", 0.05), "Not the size of the real one"
+    need(max(map(abs, miss)) < recipe.get("slack", 0.05), "Not the size of the real one")
     groups = outside(groups, recipe["finishes"], tmp)
     cabin(groups, recipe["finishes"], found)
-    if len({k for k, _ in groups} & {f"wheel-{k}" for k in found}) != 4:
-        raise AssertionError("A wheel has nothing on it. Look at `turns`")
+    need(len({k for k, _ in groups} & {f"wheel-{k}" for k in found}) == 4, "A wheel has nothing on it. Look at `turns`")
     sheet = sheet_of(recipe, groups, plates, found, box)
     sheet["finishes"] = {k: v for k, v in sheet["finishes"].items() if any(m == k for _, m in groups)}
     clear = [k for k, row in sheet["finishes"].items() if row["kind"] == "glass"]

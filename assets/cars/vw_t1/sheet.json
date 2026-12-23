@@ -7,6 +7,10 @@
   1.72,
   1.94
  ],
+ "ends": [
+  2.168,
+  2.056
+ ],
  "parts": {
   "wheel-fl": {
    "role": "wheel",
@@ -194,5 +198,5 @@
   "#4d6f94"
  ],
  "share": 0.12,
- "credit": "\"VW Van\" by jesseroberts, sketchfab.com/3d-models/vw-van-718f8f0185bb4ce1b34242796b19418c, CC BY 4.0, changed"
+ "credit": "\"VW Van\" by jesseroberts, sketchfab.com/3d-models/vw-van-718f8f0185bb4ce1b34242796b19418c, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed"
 }

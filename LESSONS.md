@@ -115,7 +115,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.
 - **Cut the map at the box.** It hands out whole streets, and one ran for kilometres past the edge.
 - **Terms decide first.** The most detailed free cars forbade passing them on, or were another model year.
-- **A free licence can be a mistake.** A model may be offered as open by somebody who took it out of a game. Parts named after another car, or an interior of another make, give it away.
+- **A free licence can be a mistake.** A model may be offered as open by somebody who does not own it. Parts named after another car or a game, or an interior of another make, leave open where it came from. Take one whose origin is clear.
   Leave it, however good it looks.
 - **Published sizes find the maker's slips.** Of five shared car models none had the right height and width at once. One was too low by a tenth.
 - **A car, and most things, can be built from pictures and published sizes.** Cameras first, then lines, then surfaces. See `tools/vehicles/README.md`.

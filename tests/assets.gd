@@ -2,6 +2,7 @@ extends SceneTree
 # Opens every shared asset the way a place would, and checks that each carries its credits.
 const Bodywork := preload("res://addons/anka_world/vehicles/bodywork.gd")
 const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
+const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
 const KINDS := ["cars", "sounds", "skies"]
@@ -72,6 +73,8 @@ func car(at: String) -> void:
 	for finish in sheet.finishes:
 		if sheet.finishes[finish].has("scan"):
 			check(FileAccess.file_exists(at + "scans/" + sheet.finishes[finish].scan + ".scan.bin"), at + " lacks the scan of " + finish)
+	var ends := Car.ends(sheet)
+	check(absf(ends.x + size.position.z) < 0.02 and absf(ends.y - size.end.z) < 0.02, at + " reaches %.3f ahead and %.3f behind, not as its sheet says" % [-size.position.z, size.end.z])
 	for plate in sheet.get("plates", []): check(not plate.has("picture"), at + " brings one region's number plate")
 	print("%s %.3f x %.3f x %.3f m" % [at.get_base_dir().get_file(), size.size.x, size.size.y, size.size.z])
 	body.free()

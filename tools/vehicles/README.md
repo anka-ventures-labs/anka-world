@@ -27,7 +27,8 @@ the car to -Z, finds wheels, lamps and plates, checks the size, throws away what
 
 `python3 tools/vehicles/plates.py LAYOUT.json game/data/plates` draws the plates of a country from their sizes and a pattern, all different: see the head of
 [plates.py](plates.py). `ride.setup(town, {..., "plates": "res://data/plates"})` hangs them on the traffic. A model without a place for one gets `plates` in its
-recipe: a point for each, and `adopt.py` lays the plate flat against the body there. Take a pattern that the country never issues.
+recipe: a point for each, and `adopt.py` lays the plate flat against the body there. `size` beside the point is for plates that are
+not 305 by 152 mm, such as `[0.52, 0.11]`. Take a pattern that the country never issues.
 
 # Cars from photographs
 

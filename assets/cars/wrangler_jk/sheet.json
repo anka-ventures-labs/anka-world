@@ -7,6 +7,10 @@
   1.872,
   1.804
  ],
+ "ends": [
+  2.021,
+  2.04
+ ],
  "parts": {
   "wheel-rr": {
    "role": "wheel",
@@ -189,5 +193,5 @@
   "#1f3a5f"
  ],
  "share": 0.6,
- "credit": "\"Jeep Wrangler 3D Model\" by Suyogmodak, sketchfab.com/3d-models/jeep-wrangler-3d-model-531f120594d946be8cd9d87b5095f856, CC BY 4.0, changed"
+ "credit": "\"Jeep Wrangler 3D Model\" by Suyogmodak, sketchfab.com/3d-models/jeep-wrangler-3d-model-531f120594d946be8cd9d87b5095f856, CC BY 4.0 (creativecommons.org/licenses/by/4.0), changed"
 }

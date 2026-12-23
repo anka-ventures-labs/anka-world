@@ -137,7 +137,10 @@ with tempfile.TemporaryDirectory() as work:
     assert package_mac.left_out(game, preset) == []
     (game / "data/roads.png.bin").write_bytes(b"1")
     (game / "data/sound.ogg.raw").write_bytes(b"1")
+    (game / "assets/cars/one").mkdir(parents=True)
+    (game / "assets/cars/one/CREDITS.md").write_text("Whose it is")
     assert package_mac.left_out(game, preset) == ["data/sound.ogg.raw"]
+    assert "assets/cars/one/CREDITS.md" in package_mac.left_out(game, preset.replace(",*CREDITS.md", ""))
     print("PASS files that an app would lack")
 
     try:
