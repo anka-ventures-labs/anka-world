@@ -4,7 +4,11 @@ python3 tests/roomlight.py WORK     writes WORK/roomlight.json and its pages for
 """
 
 import json
+import multiprocessing
+import os
+import signal
 import sys
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -78,7 +82,11 @@ def open_ground():
     made, _ = light(floor, sky=fog)
     near(at(made, 0, [[1.5, 0, 1.5]])[:, 3], 1, 0.005, "Under a white sky")
     made, _ = light(floor, sky=lambda d: fog(d) * np.array([0.4, 0.7, 1], "f4"))
-    near(at(made, 0, [[1.5, 0, 1.5]])[0, :3], [0.4, 0.7, 1], 0.02, "The colour of the sky")
+    got = at(made, 0, [[1.5, 0, 1.5]])[0]
+    near(got[:3] * got[3], [0.4, 0.7, 1], 0.02, "The colour of the sky, at full strength")
+    made, _ = light(floor, sky=lambda d: fog(d) * np.array([0, 0, 1], "f4"))
+    got = at(made, 0, [[1.5, 0, 1.5]])[0]
+    assert abs(got[:3] * got[3] - [0, 0, 1]).max() < 0.01, ("Pure blue", got)
 
 
 def white_in_fog():
@@ -203,6 +211,112 @@ def tower():
     return light(scene)[0], scene
 
 
+def roof():
+    """A thin black board over the ground takes its exact share of a white sky."""
+    side = 0.5
+    share = 4 / np.pi * side / np.hypot(1, side) * np.arctan(side / np.hypot(1, side))
+    ground = [quad((-1, 0, 1), [2, 0, 0], [0, 0, -2])]
+    board = box((-0.5, 1, -0.5), (0.5, 1.004, 0.5))
+    for group, moving, want in (("Room", False, 1 - share), ("static", True, 1.0)):
+        # The name of a moving group must not matter, not even this one.
+        made, _ = light(patches((ground, "black", "Room", False), (board, "black", group, moving)), sky=fog)
+        near(at(made, 0, [[0, 0, 0]])[0, 3], want, 0.02, f"Under a board, moving: {moving}")
+
+
+def beam():
+    """A lamp too narrow for the coarse samples is found all the same."""
+    ground = patches(([quad((0, 0, 1), [1, 0, 0], [0, 0, -1])], "grey", "Room", False))
+    for place in ([0.5078, 0.18, 0.5078], [0.313, 0.23, 0.707]):
+        kept = [light(ground, spots=[place], spot=dict(SPOT, angle=5.0), adaptive=a)[1][0]["web"][0][:, atlas.POOL] for a in (True, False)]
+        assert kept[1].max() > 1, "The lamp shines"
+        near(kept[0].max(), kept[1].max(), 0.01, "A narrow beam")
+    made, _ = light(patches(([quad((0, 0, 3), [3, 0, 0], [0, 0, -3])], "grey", "Room", False)), sky=fog)
+    assert made.facts["traced"] < 0.5 * made.facts["texels"], "Plain floors take few samples"
+
+
+def uneven():
+    """Two floors whose corners lie unevenly meet at the same places."""
+    def grid(x, zs):
+        p = np.array([[a, 0, z] for zz in zip(*zs) for a, z in zip(x, zz)], "f4")
+        return Piece(p, np.tile([0, 1, 0], (6, 1)).astype("f4"), np.zeros((6, 2), "f4"), np.array([1, 0, 2, 3, 1, 2, 3, 2, 4, 5, 3, 4]), width=2)
+
+    parts = [grid((-1, 0), ([0, 0.8, 1], [0, 0.2, 1])), grid((0, 1), ([0, 0.2, 1], [0, 0.2, 1]))]
+    scene = patches((parts, "grey", "Room", False))
+    _, (made, _, pairs) = light(scene, spots=[[0, 0.43, 0.2]])
+    assert len(pairs) == 1
+    values, _, starts, shapes = made["web"]
+    i, side, k, j, other, l = pairs[0]
+    lines = []
+    for chart, end, run in ((i, side, k), (j, other, l)):
+        line = values[starts[chart] + atlas.side_index(shapes[chart], end), atlas.POOL]
+        lines.append(np.interp(np.interp([0.1, 0.2, 0.35, 0.5, 0.7, 0.9], np.linspace(0, 1, len(run)) if len(run) == 2 else [0, 0.2, 1], run),
+                               np.linspace(0, 1, len(line)), line))  # fmt: skip
+    near(lines[0], lines[1], 0.05, "The same place on both sides")
+    d = np.hypot(0.4, 0.3)
+    fall = (1 - (d / SPOT["range"]) ** 4) ** 2 / d**2 * (1 - (1 - 0.4 / d) / (1 - np.cos(np.radians(SPOT["angle"]))))
+    near(lines[0][3], fall * 0.4 / d, 0.05, "And the lamp's own light there")
+
+
+def openness():
+    """Alpha tells how near things stand."""
+    scene = patches(([quad((0, 0, 3), [3, 0, 0], [0, 0, -3])], "grey", "Room", False), (box((1, 0, 1), (2, 1, 2)), "grey", "Room", False))
+    made, _ = light(scene)
+    c = made.charts[0]
+    size = made.tiers["web"]["size"]
+    (x, y), (w, h) = c.rect["web"], c.web
+    alpha = made.pages["web"][0]["light"][y : y + h, x : x + w, 3] / 255
+    assert size == 1024 and alpha[1, 1] > 0.98 and alpha[h // 2, int(w * 0.31)] < 0.8, (alpha[1, 1], alpha[h // 2, int(w * 0.31)])
+
+
+def refused():
+    """What would bake to a wrong light says why instead."""
+    good = quad((0, 0, 1), [1, 0, 0], [0, 0, -1])
+    p, n, uv, i = good
+
+    def bad(why, **change):
+        parts = dict(p=p, n=n, i=i, width=2) | change
+        piece = Piece(parts["p"], parts["n"], uv, parts["i"], width=parts["width"])
+        expect(why, lambda: Patch(piece, "Room", "grey"))
+
+    def expect(why, act):
+        try:
+            act()
+        except ValueError as problem:
+            assert why in str(problem), (why, str(problem))
+        else:
+            raise AssertionError(f"Accepted: {why}")
+
+    bad("length one", n=n * 0)
+    bad("not a number", p=p * np.nan)
+    bad("origin", p=p + 200000)
+    bad("does not fit", i=np.array([0, 1, 2, 1, 3, -2]))
+    bad("not those of a grid", i=np.array([0, 1, 3, 0, 3, 2]))
+    bad("no grid", width=3)
+    bad("not those of a fan", width=0)
+    Patch(Piece(p, n, uv, i.reshape(-1, 3), width=2), "Room", "grey")
+    one = patches(([good], "grey", "Room", False))
+    whole = dict(web=dict(size=256, gutter=2))
+    for why, options in (
+        ("as many", dict(lit_=[True, True])), ("rho of grey", dict(rho={})), ("rho of grey", dict(rho=dict(grey=[2, 0, 0]))),
+        ("tier web alone", dict(draft=True, tiers=SMALL)), ("web and native", dict(tiers=whole)),
+        ("gutter", dict(draft=True, tiers=dict(web=dict(size=256, gutter=0)))), ("even size", dict(draft=True, tiers=dict(web=dict(size=255, gutter=2)))),
+        ("angle", dict(spot=dict(SPOT, angle=0.0))), ("three finite", dict(spots=[[0, 1]])),
+        ("facing", dict(strips=[{"from": [0, 1, 0], "to": [1, 1, 0], "facing": [0, 0, 0], "reach": 1, "power": 1}])),
+    ):  # fmt: skip
+        settings = dict(lit_=[True], structure=[True], rho=WHITE, say=lambda _: None) | options
+        expect(why, lambda settings=settings: lightmap(one, **settings))
+
+
+def readme():
+    """The example in the README runs as it stands."""
+    text = (Path(__file__).resolve().parents[1] / "tools/roomlight/README.md").read_text()
+    code = text.split("```python\n")[1].split("```")[0].replace("tools.roomlight", "roomlight")
+    with tempfile.TemporaryDirectory() as folder:
+        found = dict(pieces=[quad((0, 0, 1), [1, 0, 0], [0, 0, -1])], folder=Path(folder))
+        exec(code.replace("lightmap(patches", "lightmap(patches, draft=True"), found)
+        assert (Path(folder) / "light0.png").exists() and len(found["uv2"]) == 1
+
+
 def atlas_rules():
     rng = np.random.default_rng(3)
     sizes = [(3, 2.8), (1, 0.4), (0.02, 2), (4, 0.1), *(rng.random((60, 2)) ** 2 * 2 + 0.05)]
@@ -226,6 +340,10 @@ def atlas_rules():
         assert "does not fit" in str(problem)
     else:
         raise AssertionError("A field fitted on a stamp")
+    # The web tier is a quarter, a half and a quarter of the native texels around it.
+    spike = np.zeros((1, 9, 1))
+    spike[0, 4] = 1
+    assert np.allclose(atlas.halve(spike, 5, 1)[0, :, 0], [0, 0, 0.5, 0, 0]) and np.allclose(atlas.halve(np.roll(spike, 1, 1), 5, 1)[0, :, 0], [0, 0, 0.25, 0.25, 0])
     small = np.arange(6.0).reshape(2, 3, 1)
     wide = atlas.pad(small, 2, (8, 6))[..., 0]
     assert wide.shape == (6, 8) and (wide[:3, :3] == 0).all() and (wide[3:, 4:] == 5).all(), "The rim is repeated around"
@@ -248,6 +366,9 @@ def atlas_rules():
     assert proof.buried(p - [0, 0, 0.5], n, None) and not proof.buried(p, n, None)
     assert not proof.buried(p + [0.6, 0, -0.5], n, None), "Half covered is not covered"
     assert proof.behind(p, -n) and not proof.behind(p, n)
+    bent = p.copy()
+    bent[3, 2] = -1
+    assert not proof.behind(bent, -n), "A bent face shows its side"
 
 
 def joints():
@@ -286,10 +407,18 @@ def round_tower():
     again(*tower())
 
 
+def stop(*_):
+    for child in multiprocessing.active_children():
+        child.kill()
+    os._exit(1)
+
+
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, stop)
     work = Path(sys.argv[1])
-    checks = (give, window, round_tower, open_ground, white_in_fog, lamp, bounce, moving, joints, atlas_rules)
+    checks = (give, window, round_tower, open_ground, white_in_fog, lamp, bounce, moving, joints, roof, beam, uneven, openness, refused, readme,
+              atlas_rules)  # fmt: skip
     with ProcessPoolExecutor(3) as pool:
         for job in [pool.submit(check, *([work] if check is give else [])) for check in checks]:
             job.result()
-    print("PASS room light: sky, window, lamp, bounce, moving parts, joints, a round tower")
+    print("PASS room light: sky, window, lamps, roof, bounce, moving parts, joints, a round tower, what is refused")

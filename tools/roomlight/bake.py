@@ -35,6 +35,7 @@ THIN = 0.25
 LUMA = np.array([0.2126, 0.7152, 0.0722], "f4")
 # A downlight: how far it reaches in metres, half its cone in degrees, and how it fades to the rim.
 SPOT = dict(range=6.0, angle=62.0, taper=1.0)
+NARROWEST = 5.0
 # Rays per texel, per proxy point, and per texel of a draft.
 GATHER, PROXY, SKETCH = 128, 128, 16
 PASSES = 5
@@ -550,6 +551,7 @@ def expose(room, scope, items, charts, spots, strips, rays, adaptive):
         busy |= gap[..., 2] > 0.03 * mean[..., 2] + 2e-4
         busy |= gap[..., 3] > 0.03 + 4 * noise[..., 2]
         busy |= ~(g[:-1, :-1] & g[1:, :-1] & g[:-1, 1:] & g[1:, 1:])
+        busy |= beams(charts[i].patch, t[::2], s[::2], spots, room.spot)
         pad = np.pad(busy, 1)
         busy = pad[1:-1, 1:-1] | pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
         busy[[0, -1]], busy[:, [0, -1]] = True, True
@@ -608,6 +610,28 @@ def expose(room, scope, items, charts, spots, strips, rays, adaptive):
             light = smooth(light, noise, normals)
         made.append((i, light, good))
     return made, traced
+
+
+def beams(patch, t, s, spots, spot):
+    """Cells of a flat chart that a lamp could light between their corners, unseen by all four."""
+    found = np.zeros((len(t) - 1, len(s) - 1), bool)
+    step = max(t[1] - t[0], s[1] - s[0])
+    for at in spots:
+        at = np.array(at) - [0, 0.03, 0]
+        slope = patch.n[0, 1]
+        if slope < 0.05:
+            continue
+        # The beam falls straight down. Where does it meet the plane, and how wide is it there?
+        fall = (at - patch.p[0]) @ patch.n[0] / slope
+        wide = fall * np.tan(np.radians(min(spot["angle"], 80)))
+        if fall <= 0 or wide > 3 * step:
+            continue
+        # Local metres run evenly over a flat patch.
+        plane = np.linalg.lstsq(np.c_[patch.p - patch.p[0], np.ones(len(patch.p))], patch.local, rcond=None)[0]
+        x, y = np.r_[at - [0, fall, 0] - patch.p[0], 1] @ plane
+        reach = wide / slope + step
+        found |= (abs((t[1:] + t[:-1]) / 2 - y) < reach)[:, None] & (abs((s[1:] + s[:-1]) / 2 - x) < reach)
+    return found
 
 
 def rims(light, density):
@@ -688,6 +712,28 @@ class Lightmap:
         return dict(pages=dict(sorted(self.page.items())), tiers=tiers)
 
 
+def accept(patches, lit_, structure, rho, spots, strips, draft, tiers, spot):
+    """Refuse what would bake to a wrong light instead of failing."""
+    if not len(patches) == len(lit_) == len(structure):
+        raise ValueError(f"{len(patches)} patches need as many entries in lit_ ({len(lit_)}) and structure ({len(structure)})")
+    for finish in {q.finish for q in patches}:
+        colour = np.array(rho.get(finish, ()), float)
+        if colour.shape != (3,) or not ((colour >= 0) & (colour <= 1)).all():
+            raise ValueError(f"rho of {finish} must be three numbers from 0 to 1")
+    if set(tiers) != ({"web"} if draft else {"web", "native"}):
+        raise ValueError("A draft has the tier web alone, a full bake has web and native")
+    for tier, spec in tiers.items():
+        if spec["size"] % 2 or spec["gutter"] < 1:
+            raise ValueError(f"{tier}: a page needs an even size, and a gutter of 1 or more between its charts")
+    if not (NARROWEST <= spot["angle"] <= 90 and spot["range"] > 0 and spot["taper"] > 0):
+        raise ValueError(f"A downlight needs an angle from {NARROWEST} to 90 degrees, a range and a taper")
+    places = [*spots, *(x for item in strips for x in (item["from"], item["to"], item["facing"]))]
+    if places and not (np.array(places, float).shape[1:] == (3,) and np.isfinite(np.array(places, float)).all()):
+        raise ValueError("Lamps need three finite numbers for every place")
+    if any(abs(np.linalg.norm(item["facing"]) - 1) > 0.01 or item["reach"] <= 0 or item["power"] < 0 for item in strips):
+        raise ValueError("A strip needs a facing of length one, a reach, and a power that is not negative")
+
+
 def lightmap(patches, lit_, structure, rho, spots=(), strips=(), draft=False, say=print, adaptive=True,
              tiers=None, sky=overcast, spot=SPOT):  # fmt: skip
     """Bake a scene into texels.
@@ -704,6 +750,7 @@ def lightmap(patches, lit_, structure, rho, spots=(), strips=(), draft=False, sa
     clock = time.time()
     rays = SKETCH if draft else GATHER
     tiers = tiers or (dict(web=atlas.DRAFT) if draft else atlas.TIERS)
+    accept(patches, lit_, structure, rho, spots, strips, draft, tiers, spot)
     charts = [atlas.Chart(q, bool(b)) for q, a, b in zip(patches, lit_, structure) if a]
     aim, floor = (dict(structure=26.0, other=16.0), 8.0) if draft else (atlas.AIM, atlas.FLOOR)
     plan = atlas.arrange(charts, tiers, aim, floor, not draft)

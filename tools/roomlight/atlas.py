@@ -10,15 +10,17 @@ the native one takes ``2 w - 1``, so both share their end points and every secon
 sample is a Web sample. Each tier is packed on its own page set with its own UV2.
 
 A page is a lossless linear RGBA8 image. RGB is the square root of sky, lamp and pool light
-over one scale per channel, alpha is how open the nearest 35 cm are. The tint page has half
-the size, which is safe because every padded chart starts and ends on an even texel.
+over one scale per channel, alpha is how open the nearest 35 cm are. The tint page holds the
+colour of the bounce with a largest channel of one, and sky and lamp are what that channel
+receives, so tint times light is the light that was baked. The tint page has half the size, which is safe because every padded chart starts and ends on an even texel.
 """
 
 from collections import defaultdict
 
 import numpy as np
 
-# Texels per metre on the Web. Native has twice the intervals. L2 asks for 40 and 90.
+# Texels per metre on the Web, native has twice the intervals. A full page lowers the aim for
+# structure down to the floor, and for all other things down to LEAST + 0.55 of the way.
 FLOOR = 45.0
 AIM = dict(structure=64.0, other=42.0)
 LEAST = 12.0
@@ -28,6 +30,8 @@ DRAFT = dict(size=1024, gutter=2)
 SKY, LAMP, POOL, NEAR = 3, 4, 5, 6
 CHANNELS = 7
 LUMA = np.array([0.2126, 0.7152, 0.0722], "f4")
+# Farther out a 32 bit number cannot hold the millimetres that rays start off a surface.
+FARTHEST = 2000.0
 
 
 def norm(v):
@@ -48,12 +52,14 @@ class Patch:
 
     def __init__(self, piece, group, finish, moving=False):
         self.piece, self.group, self.finish = piece, group, finish
-        self.scope = group if moving else "static"
+        # A tuple, so that no name of a group can be taken for the room itself.
+        self.scope = ("moving", group) if moving else "static"
         p, n, _, i = piece
-        self.p, self.n = p.astype("f8"), n.astype("f8")
-        self.faces = i.reshape(-1, 3)
+        self.p, self.n, i = np.array(p, "f8"), np.array(n, "f8"), np.array(i).ravel()
         self.wall = getattr(piece, "wall", 0.0)
-        self.w = getattr(piece, "width", int(i[2]))
+        self.w = getattr(piece, "width", int(i[2]) if len(i) > 2 else 0)
+        self._accept(i)
+        self.faces = i.reshape(-1, 3)
         a, b, c = (self.p[self.faces[:, k]] for k in range(3))
         face = np.cross(b - a, c - a)
         self.area = float(np.linalg.norm(face, axis=1).sum() / 2)
@@ -79,6 +85,35 @@ class Patch:
         spread = self.n - self.n[0]
         height = (self.p - self.p[0]) @ self.n[0]
         self.flat = bool(abs(spread).max() < 1e-3 and abs(height).max() < 1e-5)
+
+    def _accept(self, i):
+        """Refuse what would bake to a wrong light instead of failing."""
+        def no(why):
+            raise ValueError(f"{self.group} {self.finish}: {why}")
+
+        count, w = len(self.p), self.w
+        if self.p.shape != (count, 3) or self.n.shape != (count, 3) or count < 3:
+            no("corners and normals must be two (n, 3) arrays")
+        if not (np.isfinite(self.p).all() and np.isfinite(self.n).all()):
+            no("a corner or normal is not a number")
+        if abs(self.p).max() > FARTHEST:
+            no(f"farther than {FARTHEST:.0f} m from the origin. Bake the room near it and place the result")
+        if abs(np.linalg.norm(self.n, axis=1) - 1).max() > 0.01:
+            no("normals must have length one")
+        if len(i) % 3 or not len(i) or i.min() < 0 or i.max() >= count:
+            no("the triangle index does not fit the corners")
+        if w:
+            if w < 2 or count % w or count < 2 * w:
+                no(f"{count} corners are no grid of {w} per row")
+            j = np.arange(count).reshape(-1, w)[:-1, :-1].reshape(-1, 1)
+            if not any(np.array_equal(i, (j + o).ravel()) for o in ([0, 1, w, 1, 1 + w, w], [1, 0, w, 1 + w, 1, w])):
+                no("its triangles are not those of a grid, see the README")
+        else:
+            j = np.arange(1, count - 1)
+            if not any(np.array_equal(i, np.stack([j * 0, a, b], 1).ravel()) for a, b in ((j, j + 1), (j + 1, j))):
+                no("its triangles are not those of a fan, see the README")
+            if np.linalg.norm(self.p[1] - self.p[-1]) > 1e-4:
+                no("the rim of a fan must end where it begins")
 
     @staticmethod
     def _run(grid, axis):
@@ -188,7 +223,7 @@ class Hidden:
 
     def behind(self, p, n):
         """Whether every viewpoint is on the back of a flat piece."""
-        if not len(self.eyes) or abs(n - n[0]).max() > 1e-3:
+        if not len(self.eyes) or abs(n - n[0]).max() > 1e-3 or abs((p - p[0]) @ n[0]).max() > 1e-5:
             return False
         corners = np.where(n[0] > 0, self.eyes[:, 1], self.eyes[:, 0])
         return bool((corners @ n[0] <= (p @ n[0]).max() + 1e-6).all())
@@ -332,6 +367,17 @@ def _keys(value, step):
     return tuple(np.floor(value / step).astype("i8")), tuple(np.floor(value / step + 0.5).astype("i8"))
 
 
+def straight(run, k):
+    """Whether a chart's parameter grows evenly along its edge."""
+    return abs((run - run[0]) / (run[-1] - run[0]) - k).max() < 1e-6
+
+
+def along_edge(at, run, k):
+    """Chart parameters of places along an edge, whichever way it runs."""
+    order = slice(None) if run[-1] > run[0] else slice(None, None, -1)
+    return np.interp(at, run[order], k[order])
+
+
 def seams(charts):
     """Pairs of chart sides that are one line in the room, with their matching parameters.
 
@@ -354,7 +400,7 @@ def seams(charts):
                 foot = p[0] - along * (p[0] @ along)
                 run = p @ along
                 inner = np.sign(np.cross(q.n[0], along) @ (middle - p[0]))
-                item = (i, side, run[0], run[-1], inner)
+                item = (i, side, run, k, inner)
                 for shift, key in enumerate(_keys(np.r_[q.n[0] * 0.01, along * 0.01, foot], 1e-3)):
                     lines[scope, shift, key].append(item)
             ends = sorted([tuple(np.round(p[0], 6)), tuple(np.round(p[-1], 6))])
@@ -363,15 +409,22 @@ def seams(charts):
     for items in lines.values():
         for x in range(len(items)):
             for y in range(x + 1, len(items)):
-                i, side, a0, a1, inner = items[x]
-                j, other, b0, b1, facing = items[y]
+                i, side, a, k, inner = items[x]
+                j, other, b, l, facing = items[y]
                 if inner == facing or i == j:
                     continue
+                a0, a1, b0, b1 = a[0], a[-1], b[0], b[-1]
                 low, high = max(min(a0, a1), min(b0, b1)), min(max(a0, a1), max(b0, b1))
                 if high - low < 1e-3 or (i, side, j, other) in seen:
                     continue
                 seen.update({(i, side, j, other), (j, other, i, side)})
                 span = np.array([low, high])
+                if not (straight(a, k) and straight(b, l)):
+                    # A chart follows its longest row, so on this side it may run unevenly.
+                    between = np.r_[a, b]
+                    span = np.unique(np.r_[span, between[(between > low) & (between < high)]])
+                    found.append((i, side, along_edge(span, a, k), j, other, along_edge(span, b, l)))
+                    continue
                 found.append((i, side, (span - a0) / (a1 - a0), j, other, (span - b0) / (b1 - b0)))
     for items in outlines.values():
         for x in range(len(items)):
@@ -582,6 +635,13 @@ def tone(rgb):
     return np.where(top > 1e-5, np.clip(rgb / np.maximum(top, 1e-5), 0, 1), 1)
 
 
+def brightest(light):
+    """Sky and lamp as the brightest channel of their mixed colour, instead of as luminance."""
+    out = light.copy()
+    out[:, [SKY, LAMP]] /= np.maximum(tone(light[:, :3]) @ LUMA, 1e-3)[:, None]
+    return out
+
+
 def decode(light, tint, scale):
     """(tint RGB, sky, lamp, pool, near) as the shader reads them."""
     a = light.astype("f4") / 255
@@ -593,11 +653,12 @@ def decode(light, tint, scale):
 def paint(charts, light, starts, tier, spec, pages):
     """All pages of one tier: light and tint images, and the light scales of each page."""
     size, gutter = spec["size"], spec["gutter"]
+    peak = brightest(light)
     made = []
     for page in range(pages):
         mine = [i for i, c in enumerate(charts) if c.page == page]
         flat = [slice(starts[i], starts[i] + int(np.prod(charts[i].samples(tier)))) for i in mine]
-        scale = scales(np.concatenate([light[s] for s in flat])) if mine else [1.0] * 3
+        scale = scales(np.concatenate([peak[s] for s in flat])) if mine else [1.0] * 3
         image = np.zeros((size, size, 4), "u1")
         image[..., 3] = 255
         colour = np.full((size // 2, size // 2, 3), 255, "u1")
@@ -606,9 +667,10 @@ def paint(charts, light, starts, tier, spec, pages):
             w, h = c.samples(tier)
             x, y = (v - gutter for v in c.rect[tier])
             cell = padded(w, gutter), padded(h, gutter)
-            whole = pad(light[span].reshape(h, w, -1), gutter, cell)
+            values = pad(light[span].reshape(h, w, -1), gutter, cell)
+            whole = pad(peak[span].reshape(h, w, -1), gutter, cell)
             image[y : y + cell[1], x : x + cell[0]] = encode(whole, scale)
-            rgb = whole[..., :3]
+            rgb = values[..., :3]
             rgb = (rgb[::2, ::2] + rgb[1::2, ::2] + rgb[::2, 1::2] + rgb[1::2, 1::2]) / 4
             colour[y // 2 : (y + cell[1]) // 2, x // 2 : (x + cell[0]) // 2] = tone(rgb) * 255 + 0.5
         made.append(dict(light=image, tint=colour, scale=scale))

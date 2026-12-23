@@ -75,7 +75,7 @@ func run() -> void:
 				var want := clampf(data.colours[face.finish][c] * arriving, 0.0, 1.0)
 				var code: float = (Color(want, want, want).linear_to_srgb().r - got[c]) * 255.0
 				worst = maxf(worst, absf(code))
-	if worst > 2.0: failed = true
+	if worst > 1.0: failed = true
 	print("%s: worst difference %.2f of 255" % [RenderingServer.get_current_rendering_method(), worst])
 	if args.size() > 1:
 		for n in nodes: n.visible = true
