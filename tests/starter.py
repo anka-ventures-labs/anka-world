@@ -1,5 +1,6 @@
 """Start a place, run its own checks, change its engine copy, upgrade it, and judge pictures."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -120,11 +121,12 @@ with tempfile.TemporaryDirectory() as work:
         "hang": "\tprint('OK')", "save": "\tprint(OS.get_user_data_dir())\n\tprint('OK')\n\tquit(0)"}
     for name, body in scripts.items():
         (place / f"tests/{name}.gd").write_text("extends SceneTree\nfunc _initialize():\n" + body + "\n")
-    spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", "seconds": 8} for n in scripts]}
+    spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", **({"seconds": 8} if n == "hang" else {})} for n in scripts]}
     checks.write_text(json.dumps(spec))
     text = run(sys.executable, tool, checks, bad="Failed: quiet, code, error, hang")
-    for why in ("quiet 0 s: never said", "left with 3", "printed an error", "ran out of time"):
-        assert why in text, why
+    # Each for its own reason, however long this machine takes.
+    for name, why in {"quiet": "never said", "code": "left with 3", "error": "printed an error", "hang": "ran out of time"}.items():
+        assert re.search(rf"^FAIL {name} \d+ s: {why}", text, re.M), f"{name}: {why}, in: {text}"
     # Side by side: every test once, and a failure in any part is a failure.
     text = run(sys.executable, tool, checks, "--together", 2, bad="Failed: ")
     assert all(text.count(f"FAIL {n} ") == 1 for n in ("quiet", "code", "error", "hang")) and text.count("ok   save ") == 1, text

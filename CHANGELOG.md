@@ -383,6 +383,7 @@ The weapons had right numbers and played flat. This is what lies between the tri
 - 19 more sounds in `assets/sounds/guns`, all CC0: heavy rifles and .45 pistols in an open field, the crack of real bullets, hits, breath and handling. Several are stand-ins, and its README says which.
 - Two new fields in the sheets: `hold.feel`, how much more a kick shows than momentum gives, and `scope`.
 - `tools/weapons/build.py` builds the sniper rifle with all others, as `bolt_300wm`.
+- Beside it, `tests/starter.py` no longer fails on a busy machine: it asked for a step to take 0 s.
 - Existing places see no change until they use these.
 
 ## Stones where they lie · 24 December 2026
