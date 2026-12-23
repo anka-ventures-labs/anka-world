@@ -46,7 +46,7 @@ func _process(dt):
 ## What the sheet holds
 
 `parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `ends` (how far it reaches ahead of the origin and behind; without it half of `size` each), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
-`glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `paints` and `share` for traffic, `credit` that
+`glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `driver`: where the driver's eyes are, without it `cabin.eye`, `paints` and `share` for traffic, `credit` that
 a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
 A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A car made for the other side has an `arc` that starts on the left and a
 stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.

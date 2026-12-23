@@ -6,6 +6,8 @@ uniform vec3 glow : source_color = vec3(1.);
 // Times the brightness of a white card in the same scene.
 uniform float power;
 uniform float rough : hint_range(0, 1) = .25;
+// As in paint.gdshader. Tail lamps would glow into the cabin.
+uniform bool lined;
 
 void fragment() {
 	ALBEDO = pigment;
@@ -14,4 +16,9 @@ void fragment() {
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	// A guide is brightest square on.
 	EMISSION = glow * power * mix(.55, 1., clamp(dot(NORMAL, VIEW), 0., 1.));
+	if (lined && !FRONT_FACING) {
+		ALBEDO = vec3(.004);
+		EMISSION = vec3(0.);
+		SPECULAR = 0.;
+	}
 }

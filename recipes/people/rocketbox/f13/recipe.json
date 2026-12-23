@@ -1,0 +1,61 @@
+{
+ "id": "f13",
+ "source": {
+  "title": "Microsoft Rocketbox, Female_Adult_13",
+  "author": "Microsoft",
+  "page": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "licence": "MIT",
+  "taken": "2026-12-24"
+ },
+ "files": {
+  "model": {
+   "path": "Assets/Avatars/Adults/Female_Adult_13/Export/Female_Adult_13.fbx",
+   "sha256": "cbfa41f09859179bba873d70bd075ce910d298fce8b2a74e4920049b33f0402b"
+  },
+  "body": {
+   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_body_color.tga",
+   "sha256": "ad4ae502d585441ab9344e9c9819b6af077d56f11dac1b45ed7edbafd27b2007"
+  },
+  "head": {
+   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_head_color.tga",
+   "sha256": "b2443eb8a3c247021dec33c12ff87960904c35196c31e0dfd94adab1caacc8c4"
+  },
+  "hair": {
+   "path": "Assets/Avatars/Adults/Female_Adult_13/Textures/f019_opacity_color.tga",
+   "sha256": "c01fb95dab617aed3b8ff67b9ecf4b16bc5fe6bb6518245b0a5aacffec39087a"
+  }
+ },
+ "pose": {
+  "lean": 24,
+  "head": 2,
+  "below": 0.52,
+  "chair": true,
+  "feet": [
+   [
+    -0.17,
+    -0.86,
+    -0.86
+   ],
+   [
+    0.17,
+    -0.86,
+    -0.86
+   ]
+  ],
+  "wheel": {
+   "at": [
+    0,
+    -0.31,
+    -0.46
+   ],
+   "tilt": 24,
+   "radius": 0.175,
+   "tube": 0.0155,
+   "hands": [
+    -58,
+    58
+   ]
+  }
+ }
+}
