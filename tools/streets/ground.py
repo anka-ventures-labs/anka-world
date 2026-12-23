@@ -1,0 +1,231 @@
+"""Shapes on the ground: who owns which square metre, how high it lies, and its triangles."""
+import math
+import zlib
+
+import mapbox_earcut
+import numpy as np
+import shapely
+from PIL import Image, ImageDraw
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import substring
+
+from .town import cut, join, less, polygonless, polygons
+
+# What a square decimetre is, in the picture of the ground that a walker reads.
+NOTHING, FLUSH, RAISED, HOUSE, WET = range(5)
+
+
+class Slope:
+    """Heights on a grid, flat within each half of a cell, so that shapes cut along it meet without cracks."""
+
+    def __init__(self, data=None, cell=8.0):
+        self.flat = data is None
+        self.cell = float(cell if data is None else data["cell"])
+        self.y = np.zeros((2, 2)) if data is None else np.asarray(data["y"], float).reshape(data["rows"], data["columns"])
+        self.x, self.z = (0.0, 0.0) if data is None else (data["x"], data["z"])
+
+    def __call__(self, x, z):
+        if self.flat: return np.zeros(np.shape(x))
+        u, v = (np.asarray(x) - self.x) / self.cell, (np.asarray(z) - self.z) / self.cell
+        i, j = np.clip(np.floor(u).astype(int), 0, self.y.shape[1] - 2), np.clip(np.floor(v).astype(int), 0, self.y.shape[0] - 2)
+        u, v = np.clip(u - i, 0, 1), np.clip(v - j, 0, 1)
+        a, b, c, d = self.y[j, i], self.y[j, i + 1], self.y[j + 1, i], self.y[j + 1, i + 1]
+        return np.where(u + v <= 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
+
+    def along(self, points):
+        """The same line with a point wherever it leaves one plane for the next, so that it lies on the ground all the way."""
+        if self.flat: return points
+        out = [points[0]]
+        for a, b in zip(points, points[1:]):
+            p, d = (np.asarray(a) - (self.x, self.z)) / self.cell, (np.asarray(b) - np.asarray(a)) / self.cell
+            at = set()
+            # Lines along x, along z, and across every cell.
+            for start, go in ((p[0], d[0]), (p[1], d[1]), (p[0] + p[1], d[0] + d[1])):
+                if abs(go) > 1e-9: at |= {(k - start) / go for k in range(math.ceil(min(start, start + go)), math.floor(max(start, start + go)) + 1)}
+            out += [np.asarray(a) + t * (np.asarray(b) - np.asarray(a)) for t in sorted(at) if 1e-4 < t < 1 - 1e-4] + [b]
+        return np.array(out)
+
+    def cut(self, shape):
+        """The shape in pieces that each lie on one plane."""
+        if self.flat:
+            yield from polygons(shape)
+            return
+        x0, z0, x1, z1 = shape.bounds
+        for j in range(math.floor((z0 - self.z) / self.cell), math.ceil((z1 - self.z) / self.cell)):
+            for i in range(math.floor((x0 - self.x) / self.cell), math.ceil((x1 - self.x) / self.cell)):
+                x, z, w = self.x + i * self.cell, self.z + j * self.cell, self.cell
+                for half in ([(x, z), (x + w, z), (x, z + w)], [(x + w, z), (x + w, z + w), (x, z + w)]):
+                    yield from polygons(shape.intersection(Polygon(half)))
+
+
+def compose(town, made, houses, rules):
+    """One owner for every spot: buildings, then road, then pavement, then what the map says, then plain ground."""
+    solid = join([h["shape"] for h in houses])
+    drive, walk, path, round_ = [], [], [], []
+    for road in made["roads"].values():
+        # Some pavements are mapped as footways of their own.
+        if road.foot: (walk if road.tags.get("footway") == "sidewalk" else path).append(road.line.buffer(road.half, join_style="round"))
+        else:
+            drive.append(road.strip(road.half))
+            walk += [road.side(k) for k in (0, 1) if road.walk[k]]
+    for j in made["junctions"].values():
+        if "middle" not in j: continue
+        drive.append(j["middle"])
+        ends = [(made["roads"][r], k) for r in j["roads"] for k in (0, 1) if not made["roads"][r].foot and made["roads"][r].ends[k] == j["id"]]
+        if len(ends) == 2 and abs(ends[0][0].half - ends[1][0].half) > 0.2:
+            (thin, k), (wide, _) = sorted(ends, key=lambda e: e[0].half)
+            drive.append(thin.taper(k, wide.half))
+            if all(thin.walk): walk.append(thin.taper(k, wide.half, min(thin.walk)))
+        if sum(not made["roads"][r].foot for r in j["roads"]) > 2: round_.append(j["middle"].buffer(j["reach"] + 2 * rules["corner"]))
+    # Squares and pedestrian areas are drawn as outlines.
+    path += [s for _, t, s in town.areas(["highway=pedestrian", "highway=footway", "place=square"]) if t.get("area") == "yes" or "place" in t]
+    # Rounding leaves slits between a lane and its neighbour.
+    close = lambda s: s.buffer(0.02, join_style="mitre").buffer(-0.02, join_style="mitre")
+    drive, r = close(join(drive)), rules["corner"]
+    # A kerb goes round a corner in a curve, which is what lets a car turn there.
+    drive = join([drive, cut(drive.buffer(r).buffer(-r), join(round_))])
+    walk = less(join(walk), drive)
+    road = less(cut(drive, town.box), solid)
+    free = less(less(town.box, solid), road)
+    # Nobody leaves a strip of soil between a pavement and the house or the road beside it.
+    half = rules["pocket"] / 2
+    pocket = less(join([walk, solid, road]).buffer(half, join_style="mitre").buffer(-half, join_style="mitre"), join([solid, road]))
+    pocket = join([p for p in polygons(pocket) if p.distance(walk) < 0.05])
+    pave = cut(join([walk, pocket]), free)
+    path = less(cut(join(path), free), pave)
+    left = less(less(free, pave), path)
+    kinds = {}
+    for kind, wanted in rules["ground"].items():
+        kinds[kind] = cut(join([s for _, _, s in town.areas(wanted)]), left)
+        left = less(left, kinds[kind])
+    # Whatever hangs together with a pavement lies as high as it does.
+    wet = kinds.pop("water", Polygon())
+    raised = join([p for p in polygons(close(less(free, wet))) if p.intersection(walk).area > 0.05]) if not walk.is_empty else Polygon()
+    raised = cut(raised, free)
+    stone = cut(raised, road.buffer(rules["kerb_stone"], join_style="mitre"))
+    # What is as good as nothing makes needles.
+    tidy = lambda s: join([p for p in polygons(s) if p.area > 0.002])
+    layers = dict(road=road, pavement=pave, path=path, ground=left, **kinds)
+    layers = {k: tidy(less(v, stone)) for k, v in layers.items()}
+    layers["kerb"] = tidy(stone)
+    if not wet.is_empty: layers["water"] = tidy(wet)
+    return dict(layers=layers, raised=raised, road=road, solid=solid, wet=wet)
+
+
+def paint(town, made, rules, asphalt):
+    """Lines as pieces of the road itself. A line laid on top flickers in the distance."""
+    lines, middles = {}, []
+    def stroke(line, how):
+        """A line as wide as it is painted, whole or in dashes."""
+        if "dash" not in how: return [line.buffer(how["width"] / 2, cap_style="flat")]
+        step = how["dash"] + how["gap"]
+        return [substring(line, s, min(s + how["dash"], line.length)).buffer(how["width"] / 2, cap_style="flat") for s in np.arange(how["gap"] / 2, line.length - 0.5, step)]
+    stops = {i for i, j in made["junctions"].items() if j["control"] == "Signalled"}
+    for road in made["roads"].values():
+        if road.foot or road.line.length < 1: continue
+        middles.append((road.line, road.half * 2))
+        if road.inner or road.kind not in rules["painted"] or road.tags.get("lane_markings") == "no": continue
+        inner = road.within()
+        if inner.length < 2: continue
+        for a, b in zip(road.drawn, road.drawn[1:]):
+            if not {a[0], b[0]} <= {"Driving", "Bus", "SharedLeftTurn"}: continue
+            edge = max(polygonless(inner.offset_curve(a[3] + a[2] / 2) if abs(a[3] + a[2] / 2) > 0.01 else inner), key=lambda l: l.length)
+            if edge.length < 1: continue
+            name = "line_lane" if a[1] == b[1] and "SharedLeftTurn" not in (a[0], b[0]) else "line_centre"
+            lines.setdefault(name, []).extend(stroke(edge, rules["paint"][name]))
+        for kind, on, wide, shift, line in road.drawn:
+            if kind not in ("Driving", "Bus") or road.ends[int(on)] not in stops or line.length < 3: continue
+            deep = rules["paint"]["line_stop"]["width"]
+            bar = substring(line, line.length - deep, line.length) if on else substring(line, 0, deep)
+            lines.setdefault("line_stop", []).append(bar.buffer(wide / 2 - 0.1, cap_style="flat"))
+    z = rules["zebra"]
+    for name, tags in town.tags.items():
+        if not name.startswith("node/") or tags.get("highway") != "crossing" or tags.get("crossing") in ("unmarked", "no") or tags.get("crossing:markings") == "no": continue
+        if not any(k in tags for k in ("crossing", "crossing:markings", "crossing_ref")): continue
+        at = Point(town.at[name[5:]])
+        near = min(middles, key=lambda m: m[0].distance(at), default=None)
+        if near is None or near[0].distance(at) > 4: continue
+        s = min(max(near[0].project(at), z["depth"] / 2), near[0].length - z["depth"] / 2) if near[0].length > z["depth"] else near[0].length / 2
+        a, b = (np.array(near[0].interpolate(s + d).coords[0]) for d in (-0.2, 0.2))
+        along = (b - a) / np.hypot(*(b - a))
+        side, mid = np.array([-along[1], along[0]]), (a + b) / 2
+        step = z["stripe"] + z["gap"]
+        count = max(int((near[1] - 0.4) / step), 1)
+        for k in range(count):
+            c = mid + side * (k - (count - 1) / 2) * step
+            half, deep = side * z["stripe"] / 2, along * z["depth"] / 2
+            lines.setdefault("zebra", []).append(Polygon([c - half - deep, c + half - deep, c + half + deep, c - half + deep]))
+    done, taken = {}, Polygon()
+    for finish in sorted(lines, key=lambda f: f != "zebra"):
+        done[finish] = less(cut(join(lines[finish]), asphalt), taken.buffer(0.3))
+        taken = join([taken, done[finish]])
+    return {k: v for k, v in done.items() if not v.is_empty}
+
+
+class Mesh:
+    """Triangles of one finish. Metres serve as the texture layout."""
+
+    def __init__(self): self.at, self.normal, self.uv, self.index, self.count = [], [], [], [], 0
+
+    def add(self, at, normal, uv, index):
+        self.at.append(np.asarray(at, float)); self.normal.append(np.asarray(normal, float)); self.uv.append(np.asarray(uv, float))
+        self.index.append(np.asarray(index, int).reshape(-1, 3) + self.count)
+        self.count += len(at)
+
+    def piece(self, name): return name, np.concatenate(self.at), np.concatenate(self.normal), np.concatenate(self.uv), np.concatenate(self.index)
+
+    def level(self, shape, slope, lift):
+        for p in slope.cut(shape):
+            rings = [np.array(r.coords)[:-1] for r in (p.exterior, *p.interiors)]
+            flat = np.concatenate(rings)
+            index = np.asarray(mapbox_earcut.triangulate_float64(flat, np.cumsum([len(r) for r in rings]).astype(np.uint32)), int).reshape(-1, 3)
+            if not len(index): continue
+            a, b, c = (flat[index[:, k]] for k in range(3))
+            area = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0])
+            index, area = index[np.abs(area) > 1e-7], area[np.abs(area) > 1e-7]
+            if not len(index): continue
+            # Seen from above, in glTF's winding.
+            index = np.where((area > 0)[:, None], index[:, ::-1], index)
+            middle = np.array(p.representative_point().coords[0])
+            y, e = slope(flat[:, 0], flat[:, 1]), 1e-3
+            up = np.array([slope(*(middle - (e, 0))) - slope(*(middle + (e, 0))), 2 * e, slope(*(middle - (0, e))) - slope(*(middle + (0, e)))], float)
+            self.add(np.column_stack([flat[:, 0], y + lift, flat[:, 1]]), np.tile(up / np.linalg.norm(up), (len(flat), 1)), flat, index)
+
+    def wall(self, a, b, low, high):
+        """Upright from a to b, seen from the right of that way. low and high are heights at a and at b."""
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        long = float(np.hypot(*(b - a)))
+        if long < 1e-4: return
+        out = np.array([-(b - a)[1], (b - a)[0]]) / long
+        self.add([(a[0], low[0], a[1]), (b[0], low[1], b[1]), (b[0], high[1], b[1]), (a[0], high[0], a[1])], np.tile((out[0], 0, out[1]), (4, 1)),
+                 [(0, low[0]), (long, low[1]), (long, high[1]), (0, high[0])], [(0, 1, 2), (0, 2, 3)])
+
+
+def kerbs(ground, slope, cell):
+    """The upright faces: from a to b with the road on the right."""
+    edge = ground["raised"].boundary.intersection(ground["road"].buffer(0.03)).difference(ground["solid"].buffer(0.05)).intersection(cell)
+    for line in [l for l in (edge.geoms if hasattr(edge, "geoms") else [edge]) if l.geom_type == "LineString"]:
+        line = shapely.segmentize(line, slope.cell if slope.flat else slope.cell / 4)
+        for a, b in zip(line.coords, line.coords[1:]):
+            a, b = np.array(a), np.array(b)
+            if np.hypot(*(b - a)) < 1e-3: continue
+            right = np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a)) * 0.02
+            yield (a, b) if ground["road"].distance(Point((a + b) / 2 + right)) < ground["road"].distance(Point((a + b) / 2 - right)) + 1e-9 else (b, a)
+
+
+def picture(ground, tile, cell):
+    """What every square decimetre of a section is, as bytes in rows from north to south."""
+    x0, z0, x1, _ = tile.bounds
+    n = round((x1 - x0) / cell)
+    image = Image.new("L", (n, n), NOTHING)
+    draw = ImageDraw.Draw(image)
+    raised, solid, wet = ground["raised"], ground["solid"], ground["wet"]
+    near = tile.intersection(ground["whole"])
+    for value, shape in ((FLUSH, near), (RAISED, raised), (WET, wet), (HOUSE, solid)):
+        for p in polygons(shape.intersection(tile.buffer(1)).intersection(ground["whole"])):
+            layer = Image.new("1", (n, n))
+            put = ImageDraw.Draw(layer)
+            for k, ring in enumerate((p.exterior, *p.interiors)):
+                put.polygon([((x - x0) / cell - 0.5, (z - z0) / cell - 0.5) for x, z in ring.coords], fill=0 if k else 1)
+            image.paste(value, mask=layer)
+    return zlib.compress(image.tobytes(), 9)

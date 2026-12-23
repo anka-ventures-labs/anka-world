@@ -42,14 +42,14 @@ def digest(data):
 
 
 def held(trees):
-    # Everything that lies where the engine's copy belongs. Godot and Python add files of their own.
+    # Everything that lies where the engine's copy belongs. Godot, Python and npm add files of their own.
     found = {}
     for place in trees.values():
         top = HERE / place
         for path in ([top] if top.is_file() else top.rglob("*") if top.is_dir() else []):
             if path.is_symlink():
                 raise Pin(f"{path} is a link. The copy holds plain files only.")
-            if path.is_file() and path.suffix not in (".uid", ".pyc", ".import") and path.name != ".DS_Store":
+            if path.is_file() and path.suffix not in (".uid", ".pyc", ".import") and path.name != ".DS_Store" and "node_modules" not in path.parts:
                 found[path.relative_to(HERE).as_posix()] = digest(path.read_bytes())
     return found
 
@@ -113,6 +113,9 @@ def take(engine, commit, branch, trees=None):
         (HERE / name).parent.mkdir(parents=True, exist_ok=True)
         (HERE / name).write_bytes(data)
     write(old, commit, trees, {k: digest(v) for k, v in files.items()})
+    # This file is the only one outside the pin. It goes along with the engine that it checks.
+    newer = files.get("atum/tools/play/engine.py")
+    if newer: Path(__file__).write_bytes(newer)
 
 
 def add(engine, source, place):

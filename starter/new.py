@@ -8,7 +8,6 @@ engine's newest commit on main in it. FOLDER must be new or empty. --branch pins
 """
 import argparse
 import re
-import shutil
 import subprocess
 import sys
 import unicodedata
@@ -29,14 +28,19 @@ def main():
     plain = unicodedata.normalize("NFKD", args.name.replace("đ", "d").replace("Đ", "D")).encode("ascii", "ignore").decode()
     slug = re.sub("[^a-z0-9]+", "-", plain.lower()).strip("-")
     if not slug: parser.error("The name needs a Latin letter or a digit")
-    shutil.copytree(HERE / "place", folder, dirs_exist_ok=True)
-    (folder / "gitignore").rename(folder / ".gitignore")
-    shutil.copy(HERE.parent / "tools/play/engine.py", folder / "engine.py")
+    def git(*words): return subprocess.run(["git", "-C", str(HERE.parent), *words], check=True, capture_output=True).stdout
+    head = git("rev-parse", "refs/remotes/origin/" + args.branch).decode().strip()
+    # Everything from the commit that is pinned. The clone may stand at another one.
+    top = "starter/place/"
+    names = [n for n in git("ls-tree", "-rz", "--name-only", head, "--", top).decode().split("\0") if n]
+    if not names: parser.error(f"{args.branch} has no starter")
+    for name, to in [(n, n[len(top):]) for n in names] + [("tools/play/engine.py", "engine.py")]:
+        to = folder / (".gitignore" if to == "gitignore" else to)
+        to.parent.mkdir(parents=True, exist_ok=True)
+        to.write_bytes(git("cat-file", "blob", f"{head}:{name}"))
     for path in folder.rglob("*"):
         if path.is_file():
             path.write_text(path.read_text().replace("__NAME__", args.name).replace("__SLUG__", slug))
-    head = subprocess.run(["git", "-C", str(HERE.parent), "rev-parse", "refs/remotes/origin/" + args.branch],
-                          check=True, capture_output=True, text=True).stdout.strip()
     subprocess.run([sys.executable, str(folder / "engine.py"), "candidate", str(HERE.parent), head, args.branch], check=True)
     print(f"{folder}\nNext: read AGENTS.md there, then fill data/place.json from real sources.")
 

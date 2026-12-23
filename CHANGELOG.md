@@ -260,3 +260,26 @@ For anyone who uses it: new settings only, except that `Moves.open` may be a sha
 Found on the way: a survey by name and licence is not enough. One model with a clean licence carried the file names of a well known game and was refused. Makers' marks hide under rails, on magazine floors and in normal maps. A heavy chop with a pole passed fifteen centimetres beside what was aimed at, until a test asked every swing to meet it. Thinning a mesh that its maker had cut in pieces opened cracks.
 
 Not checked: see `tools/weapons/ROSTER.md`.
+## Streets from the map · 23 December 2026
+
+`tools/streets` turns a piece of OpenStreetMap into streets, kerbs, pavements, paint, crossings, buildings, footing and lanes, on either side of the road
+and on slopes. Corrections by map name replace stock widths and heights, and the report counts what is still a guess. `streets/` shows it in sections, walks on
+it and runs traffic with junctions, lights and narrow vehicles that filter. A new place stands in its streets as soon as `data/town` exists.
+Malibu's own extractor and one-road traffic stay where they are.
+
+- `streets/driver.gd` and `vehicles/drive.gd` are the player's car: by hand, shoving others aside, driving itself to a point, and out of trouble. The driving is
+  Wanderlust's, step by step the same to a millionth of a metre.
+- `walking/`: `walker.jump()`, `plant.gd` for shoes on kerbs and stairs, `vault.gd` for rails and roofs. All from Wanderlust.
+- `starter/new.py` takes the starter from the commit that it pins, not from the clone's files. `engine.py` renews itself with the pin.
+- `walking/walker.gd` slides along walls that are not boxes when its ground offers `slide()`. Nothing changes for other grounds.
+- `tools/polyhaven.py` tells Godot to make smaller copies of each scan. Without them surfaces glittered from ten metres on. Folders brought earlier: remove the
+  surface's folder and get it again.
+- `engine.py` overlooks `node_modules`, which npm puts beside the pinned tools. A place started earlier copies it once by hand:
+  `cp atum/tools/play/engine.py engine.py`.
+
+Review corrections. Two independent reviews found 27 faults, which the entry above already takes into account. The last ones: the builder now knows its own towns by a
+mark in `town.json`, a car stays out of corners where its body would cut through a house, self-driving reaches the end of every lane and cannot ask for rescue for ever,
+traffic sees the player's car at any height above the sea, nobody who waits in view vanishes, a walk never starts in a closed yard of any size, houses with a missing corner
+are left out and named, and several lanes with the same arrow all turn. Each has a test that failed before.
+The author's long runs after that showed two more, which nobody else has checked: a car on a short side branch whose tail still filled the lane behind it was not counted,
+which closed a ring round a block in Amsterdam, and two turns from one lane that part and cross again inside a wide junction did not know of each other.

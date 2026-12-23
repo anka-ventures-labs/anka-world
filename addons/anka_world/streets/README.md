@@ -1,0 +1,94 @@
+# streets
+
+A town made by `tools/streets`: shown in sections, walked on and driven through. Metres, Y up, north is -Z, seconds. No town is in here.
+
+```gdscript
+const Town := preload("res://addons/anka_world/streets/town.gd")
+const Traffic := preload("res://addons/anka_world/streets/traffic.gd")
+
+func _ready():
+	town = Town.new()
+	add_child(town)
+	town.materials = {"road": scans.surface("asphalt_02"), "wall": plaster}    # by finish. The rest gets a plain colour
+	town.open("res://data/town")
+	town.fill(start)                          # all that is near, at once
+	walker.setup(town.footing)                # walking/walker.gd: kerbs, slopes, house walls to slide along, no walks into water
+	traffic.setup(town.network(), 7)          # the same number gives the same traffic
+	traffic.fill(40, [{"length": 4.75, "width": 1.92}, {"length": 1.9, "width": 0.7, "axles": 1.3, "share": 3.0}])
+	label.text = town.credit()                # the map's licence asks for it
+
+func _process(dt):
+	town.follow(camera.position)              # fetches the next section on another thread, drops far ones
+	traffic.step(dt, [{"at": walker.body, "radius": 0.4}])
+	for i in traffic.vehicles.size():
+		cars[i].transform = traffic.pose(traffic.vehicles[i])
+		cars[i].visible = not traffic.vehicles[i].away
+```
+
+| File | Is |
+| --- | --- |
+| `town.gd` | The picture. `came(id, node)` and `left(id)` tell when a section is there, to dress it with fronts, trees and lamps |
+| `footing.gd` | The ground for a walker. `kind(x, z)` says what lies there. A room inside a house is a rectangle in `floors`, and its door an opening in `gaps` |
+| `network.gd` | Lanes and turns. `nearest(point, heading)` finds the lane somebody is in, `route(from, to, wide)` the quickest way |
+| `traffic.gd` | Who drives. No drawing, no nodes |
+| `driver.gd` | The player's car: by hand, by itself, and out of trouble |
+
+The start of a walk comes from `town.footing.standing(near)`: the nearest place from which one can walk to a public street, so not in a house, a pond or a
+closed yard, however large.
+
+## The player's car
+
+```gdscript
+driver.setup(town.footing, traffic, {"mass": 1980.0, "top": 69.3}, {"length": 4.75, "width": 1.92})    # vehicles/drive.gd names the rest
+driver.place(net.point(lane, 20.0), yaw)
+
+func _physics_process(dt):
+	driver.step(dt, pedal, wheel, handbrake, rain)      # each from -1 to 1, wheel 1 is left
+	traffic.step(dt, people + driver.seen())
+	car.transform = driver.stand(dt)                    # on slopes and over kerbs
+```
+
+It is made for driving, not for crash tests. Others are shoved aside with a wave of their indicators, wait a moment and find their way back. House walls are slid
+along, water and the edge of the map stop it. `bumped(closing, normal)` is for the sound and the springs.
+
+`driver.go(point)` drives by itself until a key is pressed: out of a corner in a few moves, into the nearest lane that leads there, then as one of the traffic, and
+`arrived` at the end. It returns false when no lane leads there, as in a street cut off by the edge of the map. `stuck` comes after 2.6 s of pushing without getting
+anywhere, or 45 s of standing by itself. Then darken the picture, call `driver.rescue()`, which finds a free place in a lane, and lighten it.
+
+After two rescues on one trip the third sets it down at the goal. It stops with its nose behind the end of a lane, so up to 4.4 m short of a point at the very end. It
+does not go round corners where its body would touch a house, which can leave narrow old streets without a way.
+
+In `tests/anka_driver.gd` a careless player holds random keys for half a minute, asks to be driven somewhere, and does so six times in a row. In the two invented quarters
+and on the maps of Naples, London, Amsterdam and Saigon it always arrived.
+
+## Traffic
+
+Everybody keeps a distance that grows with speed, slows for bends, gives way by rank and by who came first, obeys lights, and does not enter a junction before
+there is room behind it. A car stays out of a two-way street in which two
+cars cannot pass, and everybody out of streets that the map closes to them (`as`: `car`, `motorcycle` or `bus`, by width if not said). Narrow vehicles pass wide ones where the lane leaves room, and gather in front at a red light. Whoever stands in the road is waited for:
+name them in the second argument of `step`, the player's car as well, with a `radius`.
+
+A kind of vehicle is a dictionary: `length`, `width`, `axles` apart, `pull` and `brake` in m/s², `pace` against the limit, `gap` and `headway`, and its
+`share` of the crowd. The numbers in `KIND` suit an ordinary car. **Count a film of the real street** for the shares, the gaps and the pace: how people drive
+is most of what makes a place recognisable.
+
+A vehicle has, for the drawing: `v` in m/s, `blink` (-1 left, 1 right), `brake`, `away`. For a taxi or a bus, `add(kind, lane, s, route)` and `stop`, a
+place on its lane in metres. One that leaves at an edge of the town turns up at another where `unseen` says that nobody looks:
+
+```gdscript
+traffic.unseen = func(at): return at.distance_to(camera.position) > 120.0 or not camera.is_position_in_frustum(at)
+```
+
+Whoever has waited 25 seconds for room tries another turn. After 90 seconds one leaves the town, if `unseen` allows it. At the edge of the map vehicles leave in any case,
+so keep that edge out of sight.
+
+On an M2, a step costs 0.3 to 0.7 ms for 25 to 60 vehicles and 1.2 ms for 120. Checked in the invented quarter of `tests/streets.py`, right-hand and left-hand, with
+nobody touching, and for 30 minutes on five real maps with as many vehicles as they hold and nobody allowed to vanish inside the town: none locks. The longest anybody
+stood was 35 s in Naples, between two and four minutes in London, Amsterdam and Saigon, and six in Malibu with 120 cars. Where vehicles may leave out of sight it is 90 s.
+In Saigon they pass through each other's sides on two avenues whose halves the map draws too close together, which the builder reports as `overlap`. In London one turning car
+came 0.2 m into the corner of one that waited.
+
+## Not here
+
+Overtaking on the other side, changing lanes between junctions, roundabout manners beyond giving way, parking, trams, people who cross, riders who fall. No lights or wheels
+are drawn: see `vehicles/`. A tap on the ground (`walker.go`) needs the grid of `tools/walking`, which is made for rooms, not for towns.

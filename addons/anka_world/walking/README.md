@@ -52,7 +52,9 @@ get there from `start`, which must be a point where somebody can stand. `setup()
 | `walker.gd` | The body. `place()`, `step()`, `go()`, `stop()`, `face()`, `eye()` |
 | `wayfinder.gd` | The way to a point, for a host that moves its own body |
 | `ground.gd` | Floors and blocks. Both may be the host's own arrays and dictionaries |
-| `stride.gd` | Momentum, gait, turning and the jump, from Wanderlust. `walker.gd` does not jump |
+| `stride.gd` | Momentum, gait, turning and the jump, from Wanderlust. `walker.jump()` starts one, `lift` and `vertical` are its height and rate |
+| `plant.gd` | Shoes of an animated body on uneven ground, by bending the knees |
+| `vault.gd` | A throw from one place to stand to another: over a rail, onto a roof and down |
 
 ## What it takes care of
 

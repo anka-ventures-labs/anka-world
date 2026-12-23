@@ -1,0 +1,6 @@
+{
+  "name": "atum-streets",
+  "private": true,
+  "description": "Pins the lane and junction geometry that tools/streets builds on",
+  "dependencies": { "osm2streets-js": "0.1.4" }
+}

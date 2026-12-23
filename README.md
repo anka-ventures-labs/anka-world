@@ -11,6 +11,7 @@ Set GODOT to the path of a Godot 4.7.2 executable or have godot on PATH, then ru
 Copy the complete `addons/anka_world` tree from one reviewed Git commit into a game's Godot project. Pin the commit and keep the copy reproducible. Load modules by their res:// paths. No editor plugin, singleton, browser or game assets are needed.
 
 - `vehicles/chassis.gd` integrates sprung pitch, roll, heave and eye offsets. Supply seconds, signed metres per second, yaw in radians and centre-of-mass lever in metres. Vehicle forward is −Z. The caller owns tyres, contact and body position. Derived from the studio's Wanderlust chassis at fbd168e.
+- `vehicles/drive.gd` is how a car answers pedal, wheel and handbrake. It proposes a pose on flat ground, -Z forward, and `streets/driver.gd` takes it through a town.
 - `vehicles/bodywork.gd` dresses a car model from a data sheet, `cabin.gd` its interior, `windscreen.gd` its rain and blades, `surroundings.gd` its reflections. `tools/vehicles/` builds such models from photographs and published sizes, see its README.
 - `vehicles/contact.gd` and `vehicles/way_back.gd` decide what happens when a driven car touches something and how a stranded one gets back to its lane. Metres, seconds, yaw in radians, −Z forward, flat ground. The caller says which poses are clear.
 - `lab/frame.gd` records camera pose, image size, display luma percentiles and clipping. Use the same camera, scale, exposure and time when comparing versions. Display codes cannot establish physical illumination or visual quality.
@@ -90,6 +91,12 @@ a sound attenuation weight. Call bind after adding the roofs. The matching
 shader include tests world-space rain positions while amount samples sound
 shelter at a listener position. This is a flat-roof approximation. No walls,
 diffraction or measured reverberation are modelled.
+
+## Streets
+
+[Streets](addons/anka_world/streets/README.md) shows a town that [tools/streets](tools/streets/README.md) made from OpenStreetMap: roads with kerbs, paint and
+crossings, buildings in their outlines, ground for a walker, and lanes with traffic that gives way, on either side of the road. The consumer supplies the box, regional
+rules, measured widths and heights, finishes and house fronts.
 
 ## Architectural openings
 

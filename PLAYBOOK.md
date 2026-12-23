@@ -23,6 +23,9 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 | `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
 | `package_mac.py` | A signed Mac app, with a list of files it would lack |
 
+A place started before 24 December 2026 takes the new `engine.py` once by hand after its next upgrade: `cp atum/tools/play/engine.py engine.py`. From then on
+it renews itself. To stand in a mapped town, copy what the newer starter's `game/main.gd` does with `streets/town.gd`.
+
 ### Assets, ready to use
 
 ```sh
@@ -40,6 +43,20 @@ kerb.material_override = scans.surface("pavement_02")     # laid out at the size
 A trial place had the car standing between a plaster and a brick wall on cracked asphalt within a few minutes. A library scan is a stand-in until a
 photograph of the real street says that it looks like this.
 
+### Real streets
+
+```sh
+cd atum && npm ci --prefix tools/streets
+python3 -m tools.streets.fetch ../sources/map SOUTH WEST NORTH EAST
+echo '{"side": "left"}' > ../sources/map/rules.json
+python3 -m tools.streets.build ../sources/map ../game/data/town ../sources/map/rules.json
+```
+
+The starter then stands in the mapped town: streets with kerbs, pavements, paint and crossings, buildings in their outlines, a ground to walk on, and
+lanes for traffic. Tried on parts of Naples, Malibu, London, Saigon and Amsterdam. The map gives the plan. Widths, heights and every house front still have to
+be measured from photographs: [tools/streets](tools/streets/README.md) says in which order and where the numbers go, and
+[streets](addons/anka_world/streets/README.md) how to show, walk and drive it.
+
 ### Not here yet
 
 These work in Wanderlust (Malibu) and are on their way here. Until a row is gone, do not write a second one from nothing: read the first, and move
@@ -47,17 +64,16 @@ the general part here with the place that needs it. Say so in a pull request fir
 
 | Need | Where it works today | What must change on the way |
 | --- | --- | --- |
-| Streets, pavements, buildings and ground from map data | `geodata/extract.py`, `geodata/blockNetwork.py`, `src/builder/`, `godot/architecture.mjs` | Written for California and partly for a browser. The result has one main road |
-| Loading a place in sections while moving | `godot/malibu/scenery.gd` | Knows Malibu's tile names and finishes |
-| Traffic that gives way, parks, turns, and self-driving | `godot/malibu/flow.gd`, `road.gd`, `motor.gd`, `recovery.gd` | One road measured by the distance along it, on the right. No junctions, no motorbikes |
-| Steps, kerbs, slopes, jumping and climbing on drawn ground | `godot/footing.gd`, `godot/malibu/traversal.gd`, `plant_feet.gd` | Belongs in `walking/` |
+| Parking in a bay, turning round in a narrow road, a gear display, battery and range | `godot/malibu/motor.gd`, `road.gd`, `game.gd` | Bays are written into the one road |
+| Ground under shoes baked from any drawn mesh, such as rocks or a pier | `godot/footing.gd` | Rows along one road. `streets/footing.gd` reads a grid, `walking/plant.gd` sets the shoes |
 | People: bodies, clothes, captured clips, sitting, buying, getting in and out | `godot/people.mjs`, `boarding.mjs`, `godot/malibu/people.gd` | Seats and counters are written in the code. The bake needs Node |
 | Rain on the road and on glass, puddles, wipers | `godot/malibu/pacific.gd`, `pavement.gdshader`, `vehicles/windscreen.gd` is here | Mixed with the coast |
 | Drawn mirrors, dashboard, lights of a car | `godot/malibu/mirrors.gd`, `dashboard.gd`, `vehicle_lights.gd` | Small. Needs a second car |
 | Saves, key guide, photographs, radio | `godot/malibu/game.gd`, `hud.gd`, `music.gd` | Mixed with the trip |
 | Plants and trees as shapes, café and pier props | `src/assets/trees/`, `godot/malibu/flora.gd`, `waterfront.gd` | Cut for one coast. Scanned plants are a `tools/polyhaven.py` away |
 
-Nobody has made a dense street grid, swarms of motorbikes, rows of narrow houses, overhead wires or crowds on a pavement yet.
+Nobody has made rows of narrow houses from photographs, overhead wires, street stalls or crowds on a pavement yet. Riders of motorbikes have lanes and manners in
+`streets/traffic.gd`, but no bodies.
 
 ## 1. Define a small playable route
 
@@ -88,13 +104,14 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Rooms and canopies | Bounced light, lamps by day and night, and an eye that adapts at the door | One record per building type: boxes of air, lamp positions and levels, surface colours |
 | People | Skin, hair, eyes and cloth shading, maps from a character's own textures, baked shade and garments cut to the body | Licensed characters, a map spec per character, clothing measurements and colours, animation and behaviour |
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
+| Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, sand, plants and cover recipes | Tides, surveyed shore, species, density and season |
 | Vehicles and weather | Cars built from photographs, their finishes, glass and reflections, chassis response, contact and recovery, and shelter volumes | Photographs and published sizes, a sheet of parts and finishes, what is solid, road surface and roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
 | Cabins, cameras and keys | Light through measured glass, a follow boom for rooms, prompts and key lists | Glass corners, wall tests, words and actions |
 | Handling | Doors, sliding panels, curtains, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |
-| Walking | A body moved by keys or by a tap on the floor, its way round things and through doors, low steps, gait and an eye that follows | Floors, blocks, the moving leaves, the start, the keys and where the eye looks |
+| Walking | A body moved by keys or by a tap on the floor, its way round things and through doors, low steps, jumps, shoes on uneven ground, gait and an eye that follows | Floors, blocks, the moving leaves, the start, the keys and where the eye looks |
 | Measuring | What a finger points at, a tape that finds corners and straightens, and a verdict on furniture: room, doors, the open side and the way to it | The model's triangles by thing, floors, things, doors and panels, the pieces on offer, the words and the buttons |
 | Baked room light | Sky, lamps and all bounces in two pictures per page, for browsers and phones, and the shader that reads them | Surfaces with their colours, lamp places, the sky, and which things move |
 | Weapons | Bullets with drag, drop, wind and travel time, zeroed sights, single to automatic fire, recoil from momentum, moving parts, muzzle flash, spent cases, a red dot, and a tool that dresses open gun models | A data sheet per weapon with sources, what a hit does, sounds, models and the stance |

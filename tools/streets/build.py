@@ -1,0 +1,188 @@
+"""A piece of a town from its map: python3 -m tools.streets.build MAP_FOLDER OUT [RULES.json] [CHANGES.json]
+
+MAP_FOLDER is what fetch.py filled, with heights.json beside it if the ground is not level. README.md says what
+comes out. The same input gives the same files.
+"""
+import json
+import math
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from shapely.geometry import LineString, box
+from shapely.strtree import STRtree
+
+from tools.solids.glb import save
+from .ground import Mesh, Slope, compose, kerbs, paint, picture
+from .town import HERE, Map, buildings, cut, lanes, less, narrow, network, polygons, pull_back
+
+VERSION = 1
+MADE = "atum-world tools/streets"
+
+
+def merged(base, more):
+    return {**base, **{k: merged(base[k], v) if isinstance(v, dict) and isinstance(base.get(k), dict) else v for k, v in more.items()}}
+
+
+def fronts(houses, streets):
+    """Every wall that faces a street, with the name of it: where a real house front belongs."""
+    tree = STRtree([s[0] for s in streets]) if streets else None
+    for house in houses:
+        house["fronts"], ring = [], np.array(house["shape"].exterior.coords if house["shape"].geom_type == "Polygon" else max(house["shape"].geoms, key=lambda g: g.area).exterior.coords)
+        for a, b in zip(ring, ring[1:]):
+            long = np.hypot(*(b - a))
+            if long < 1.5 or tree is None: continue
+            middle = LineString([a, b]).centroid
+            line, name, half = streets[tree.nearest(middle)]
+            if line.distance(middle) > half + 12: continue
+            to = np.array(line.interpolate(line.project(middle)).coords[0]) - (a + b) / 2
+            out = np.array([-(b - a)[1], (b - a)[0]]) / long
+            if not house["ccw"]: out = -out
+            if out @ to < 0.7 * np.hypot(*to): continue
+            # Seen from the street, from left to right.
+            p, q = (a, b) if out @ np.array([-(b - a)[1], (b - a)[0]]) > 0 else (b, a)
+            house["fronts"].append([*np.round(p, 2).tolist(), *np.round(q, 2).tolist(), name])
+
+
+def made_here(out):
+    """The files of an earlier town in that folder, or None if there is none. Its own town.json says so, and names them."""
+    try: plan = json.loads((out / "town.json").read_text())
+    except (OSError, ValueError): return None
+    if not isinstance(plan, dict) or plan.get("made") != MADE: return None
+    return [p for name in ("town.json", "network.json", "buildings.json", "levels.bin", "walls.bin", *(s["id"] + ".glb.bin" for s in plan["sections"])) if (p := out / name).is_file()]
+
+
+def ready(out, folder):
+    """The folder above, if a town may go there. Nothing that is not an earlier town is touched."""
+    if out.resolve() == folder.resolve(): raise SystemExit("The town needs a folder of its own")
+    if out.exists() and (not out.is_dir() or (any(out.iterdir()) and made_here(out) is None)): raise SystemExit(f"{out} holds something else")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    return out.parent
+
+
+def build(folder, out, more=None, changes=None):
+    folder, out = Path(folder), Path(out)
+    above = ready(out, folder)
+    rules = merged(json.loads((HERE / "rules.json").read_text()), more or {})
+    source = json.loads((folder / "map.json").read_text())
+    town = Map(folder / "map.osm", changes)
+    town.place(source["box"])
+    heights = json.loads((folder / "heights.json").read_text()) if (folder / "heights.json").exists() else None
+    slope = Slope(heights, rules["slope_cell"])
+    made = lanes(town, rules)
+    houses = buildings(town, rules)
+    ground = compose(town, made, houses, rules)
+    ground["whole"] = town.box
+    rows = network(town, made, rules, ground["solid"])
+    for _ in range(4):
+        if not pull_back(made, rows): break
+        rows = network(town, made, rules, ground["solid"])
+    for row in rows: row.pop("on", None)
+    overlap = narrow(rows)
+    lines = paint(town, made, rules, ground["road"])
+    for finish, shape in lines.items(): ground["layers"]["road"] = less(ground["layers"]["road"], shape)
+    ground["layers"].update(lines)
+    streets = [(r.line, r.name, r.half) for r in made["roads"].values() if r.line.length > 1]
+    for h in houses:
+        first = next(polygons(h["shape"]))
+        h["ccw"] = not first.exterior.is_ccw       # as seen from above: z points south
+    fronts(houses, streets)
+
+    target, out = out, Path(tempfile.mkdtemp(prefix="town", dir=above))
+    size, sections, levels, walls = rules["section"], [], b"", []
+    x0, z0, x1, z1 = town.box.bounds
+    for house in houses:
+        c = house["shape"].centroid
+        house["section"] = (math.floor(c.x / size), math.floor(c.y / size))
+        # It stands in the lowest corner of its ground and is as high as it should be above the middle of it.
+        ring = np.array([p for g in polygons(house["shape"]) for p in g.exterior.coords])
+        house["foot"], house["top"] = float(slope(*ring.T).min()) - 0.3, float(slope(c.x, c.y)) + rules["kerb"] + house["height"]
+    cells = {h["section"] for h in houses} | {(i, j) for i in range(math.floor(x0 / size), math.ceil(x1 / size)) for j in range(math.floor(z0 / size), math.ceil(z1 / size))}
+    for i, j in sorted(cells):
+        tile, meshes, top = box(i * size, j * size, (i + 1) * size, (j + 1) * size), {}, 0.0
+        for finish, shape in sorted(ground["layers"].items()):
+            part = cut(shape, tile)
+            up = cut(part, ground["raised"]) if finish not in ("road", "water", *lines) else None
+            for piece, lift in ((part, 0.0),) if up is None else ((up, rules["kerb"]), (less(part, ground["raised"]), 0.0)):
+                if piece.area > 1e-3: meshes.setdefault(finish, Mesh()).level(piece, slope, lift)
+        for a, b in kerbs(ground, slope, tile):
+            low = [float(slope(*p)) for p in (a, b)]
+            meshes.setdefault("kerb", Mesh()).wall(a, b, low, [y + rules["kerb"] for y in low])
+        first = len(walls)
+        for house in houses:
+            if house["section"] != (i, j): continue
+            top = max(top, house["top"])
+            for p in polygons(house["shape"]):
+                # Outlines run so that the outside is on the right.
+                for k, ring in enumerate((p.exterior, *p.interiors)):
+                    c = np.array(ring.coords)
+                    if ring.is_ccw == (k == 0): c = c[::-1]
+                    for a, b in zip(c, c[1:]):
+                        meshes.setdefault("wall", Mesh()).wall(a, b, [house["foot"]] * 2, [house["top"]] * 2)
+                        walls.append([*b, *a, house["top"]])
+                meshes.setdefault("roof", Mesh()).level(p, Slope(), house["top"])
+        kept = {k: m for k, m in meshes.items() if m.count}
+        if not kept: continue
+        name = f"s_{i}_{j}"
+        pieces = [m.piece(k) for k, m in sorted(kept.items())]
+        save(out / (name + ".glb.bin"), name, [Part(p) for p in pieces])
+        data = picture(ground, tile, rules["level_cell"])
+        ends = np.concatenate([p[1] for p in pieces])
+        sections.append(dict(id=name, at=[i * size, j * size], low=np.round(ends.min(0), 2).tolist(), high=np.round(ends.max(0), 2).tolist(),
+                             finishes=[p[0] for p in pieces], triangles=int(sum(len(p[4]) for p in pieces)), levels=[len(levels), len(data)], walls=[first, len(walls) - first]))
+        levels += data
+    (out / "levels.bin").write_bytes(levels)
+    (out / "walls.bin").write_bytes(np.array(walls, "<f4").reshape(-1, 5).tobytes())
+    for row in rows:
+        p = slope.along(np.asarray(row["points"]))
+        row["points"] = np.round(np.column_stack([p[:, 0], slope(p[:, 0], p[:, 1]), p[:, 1]]), 3).ravel().tolist()
+    write(out / "network.json", dict(version=VERSION, side=rules["side"], lanes=rows))
+    write(out / "buildings.json", [dict(id=h["id"], name=h["name"], use=h["use"], height=h["height"], known=h["known"], foot=round(h["foot"], 2), top=round(h["top"], 2),
+                                        middle=[round(h["shape"].centroid.x, 2), round(h["shape"].centroid.y, 2)], fronts=h["fronts"]) for h in houses])
+    trees = [np.round(town.at[k[5:]], 2).tolist() for k, t in town.tags.items() if k.startswith("node/") and t.get("natural") == "tree" and town.box.contains_properly(box(*town.at[k[5:]], *town.at[k[5:]]))]
+    drive = [r for r in rows if "junction" not in r]
+    report = dict(
+        streets=len({r["road"] for r in drive}), lanes=len(drive), turns=len(rows) - len(drive), buildings=len(houses),
+        heights_known=sum(h["known"] != "guess" for h in houses), triangles=sum(s["triangles"] for s in sections),
+        other_levels=made["skipped"], widths_known=sum(r.known for r in made["roads"].values()),
+        # The extract lacks a part of these.
+        broken=sorted(town.broken),
+        # A car cannot pass here. Either the outline or the width is wrong, or it is an alley.
+        tight=[dict(lane=r["id"], name=r["name"], way=made["roads"][r["road"]].ways, clear=r["clear"]) for r in drive if r["clear"] < 2.2],
+        # Nor round this corner, though the streets on both sides of it are wide enough.
+        corners=[dict(turn=r["id"], names=[rows[r["from"]]["name"], rows[r["next"][0]]["name"]], clear=r["swept"]) for r in rows if "junction" in r and r["swept"] < 2.2 <= min(rows[r["from"]]["swept"], rows[r["next"][0]]["swept"])],
+        # The map draws two streets side by side with less between them than their lanes are wide.
+        overlap=overlap,
+        stuck=[r["id"] for r in drive if not r["next"] and not r["leave"]])
+    write(out / "town.json", dict(
+        version=VERSION, made=MADE, latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
+        slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], y=np.round(slope.y, 3).ravel().tolist()),
+        sections=sections, trees=trees, report=report, rules=rules, changes=changes or {}, map=source))
+    target.mkdir(exist_ok=True)
+    old = made_here(target) or []
+    if any((target / new.name).exists() and target / new.name not in old for new in out.iterdir()): raise SystemExit(f"{target} holds other files with the names of a town. The new one is in {out}")
+    for one in old: one.unlink()
+    for new in out.iterdir(): new.rename(target / new.name)
+    out.rmdir()
+    return report
+
+
+class Part(tuple):
+    """What tools/solids writes: a finish and its points, normals, layout and triangles."""
+
+    def __new__(cls, p):
+        made = super().__new__(cls, p[1:])
+        made.finish = p[0]
+        return made
+
+
+def write(path, what): path.write_text(json.dumps(what, ensure_ascii=False, separators=(",", ":")) + "\n")
+
+
+if __name__ == "__main__":
+    if not 3 <= len(sys.argv) <= 5: raise SystemExit(__doc__)
+    report = build(sys.argv[1], sys.argv[2], *[json.loads(Path(p).read_text()) for p in sys.argv[3:]])
+    print(json.dumps({k: v if not isinstance(v, list) else len(v) for k, v in report.items()}))
+    if report["broken"]: print("in parts only:", ", ".join(report["broken"][:12]))
+    for one in report["tight"][:12]: print(f"tight: {one['name'] or 'unnamed'} ({', '.join(one['way'])}) leaves {one['clear']} m between buildings")
