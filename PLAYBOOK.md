@@ -38,11 +38,12 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Vehicles and weather | Chassis response and shelter volumes | Measured vehicle data, road surface and roof geometry |
 | Props, water and boats | Benches, lamps, sloops and packs from dimensions, hulls that ride the drawn waves, averaged ripples | Photographs and published sizes, moorings, wind and swell |
 | Cabins, cameras and keys | Light through measured glass, a follow boom for rooms, prompts and key lists | Glass corners, wall tests, words and actions |
+| Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, and outdoors heard through glass | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 
 Start each visible thing from a photograph, a scan, a survey or a published dimension, and write the source beside the number. The first playtest of Malibu found that the parts players called odd (hovering boats, a sitter inside a bench, a plastic cabin, a still sky) were the parts made by eye. Compare drawn frames with photographs of the same kind of place before calling them finished.
 
-Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, character motion, vehicle interiors and spatial audio still require consumer work. Extract each proven capability as its own module when it can run independently.
+Keep shared light state authoritative across surfaces. A different city should change atmospheric inputs and materials without a second sun clock. Gameplay, character motion and vehicle interiors still require consumer work. Extract each proven capability as its own module when it can run independently.
 
 ## 4. Prove equal or better quality
 

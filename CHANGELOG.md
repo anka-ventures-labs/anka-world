@@ -154,3 +154,7 @@ Added `water/surface.gdshaderinc`: wind slope, ripples lost inside a pixel, mean
 ## Review follow-up · 23 December 2026
 
 `camera/boom.gd` copes with an arm of no length. `vehicles/lens.gd` passes over holders without a mesh and surfaces that are not triangles. The glow meter's test compared a rig with itself without solving again, so it could not fail; it now does when the meter is taken out. It solves in between with the sun off the vertical, where a light has no up.
+
+## Recorded sound · 23 December 2026
+
+`audio/` plays real recordings: banks that carry their credits, continuous beds, short sounds with distance, passing cars whose loudest moment meets the drawn car's nearest one, footsteps taken from the pose and one outdoor bus that closes behind glass. `tools/sound_bank.py` makes the bank from a recipe. Levels are written in dB(A). Both have tests that need no recordings. Malibu is the first consumer, and its recordings stay with it.
