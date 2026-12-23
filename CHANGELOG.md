@@ -255,3 +255,7 @@ Malibu's own extractor and one-road traffic stay where they are.
 `tools/streets/overture.py` brings a town from Overture's open files, with Google's and Microsoft's outlines where OpenStreetMap has none, and `raster.py` estimates
 heights from Google's height raster and prints how they compare with those that are known. `build` cuts sections out of columns and asks an index for walls near a lane: a
 quarter of 5,839 buildings in 2,080 sections took more than nine minutes without end and now takes two and a half. Moved here from the second place, Hanoi.
+
+## Looking through the photograph · 23 December 2026
+
+`tools/vehicles/look.py` draws a car from ten sides and through the solved camera of each photograph, beside and over it. It takes about a minute on a software renderer.

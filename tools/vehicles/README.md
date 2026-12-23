@@ -33,6 +33,9 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 through the car's own windows) in Blender. Pass `kept=True` to reuse the last result
 while only the shape of small parts changes.
 
+`python3 -m tools.vehicles.look ASSET OUT CAMERAS.json PHOTOS` draws a finished car from all round and through each photograph's own camera, with
+the drawing's edges laid over the photograph. `GODOT` names the program.
+
 At run time `addons/anka_world/vehicles/bodywork.gd` reads the file and a data sheet
 that gives each finish its paint, cloth or glass and each part its pivot.
 
