@@ -18,10 +18,10 @@
 		"feed.modes": "One round, or for as long as it is held. A burst gun lists 3",
 		"body.mass": "7.75 lb with a loaded magazine and sling, same page. Others give 6.9 lb: they differ in what is fitted",
 		"body.length": "33 in with the stock out, body.barrel 14.5 in, https://fnamerica.com/?p=2687",
-		"body.sight": "MEASURED on the model of tools/weapons/carbine.json, bore to the middle of the glass",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/carbine.json, bore to the middle of the glass",
 		"body.group": "STAND-IN. The older M193's acceptance limit is about 3 minutes, https://ar15.com/ammo-oracle/history/milammo.html",
 		"case": "Metres from the base, radius. Length 44.7 mm, rim 9.60, base 9.55, shoulder 8.99, neck 6.43, the table for .223 Remington in https://en.wikipedia.org/wiki/5_mm_caliber as quoted by a search. Where the shoulder lies and the groove are ESTIMATE",
-		"moves": "For the model of tools/weapons/carbine.json. ESTIMATE, set by how far the parts can go",
+		"moves": "For the model of tools/weapons/recipes/carbine.json. ESTIMATE, set by how far the parts can go",
 		"hold": "ESTIMATE. Set by eye against film before calling it finished"
 	}
 }

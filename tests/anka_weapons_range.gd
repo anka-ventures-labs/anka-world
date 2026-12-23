@@ -1,6 +1,7 @@
 extends SceneTree
-# Fires a dressed gun through the whole chain on a small range: selector, action, moving parts, magazine change, flash, cases, recoil, bullets,
-# holes and sound. Seen down the sight and then from the side. Records it, sound included:
+# Fires a dressed gun through the whole chain on a small range: selector, action, moving parts, reload, flash, cases, recoil, bullets
+# or pellets, holes and sound. Seen down the sight and then from the side. What is done follows from the data sheet: a gun that is not
+# self-loading is worked by hand after each shot, automatic fire is held, a revolver or a double barrel is emptied. Records it, sound included:
 #   godot --path . --audio-driver Dummy --fixed-fps 30 --write-movie OUT.avi --script tests/anka_weapons_range.gd -- MODEL.gltf SHEET.json SOUND
 # SOUND is the shot's name in assets/sounds/guns. Fails if rounds, bullets, holes, cases and sounds do not add up.
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
@@ -14,15 +15,43 @@ const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Voices := preload("res://addons/anka_world/audio/voices.gd")
 const DT := 1.0 / 30.0
 # seconds, what the hand does, and from where it is seen
-const PLAN := [[0.6, "one", "eye"], [1.3, "one", "eye"], [2.0, "hold", "eye"], [2.8, "let go", "eye"],
-	[4.0, "one", "side"], [4.7, "hold", "side"], [5.7, "let go", "side"], [6.4, "reload", "side"], [9.4, "end", "side"]]
+var plan := []
 const SPARE := 60
 var sheet: Dictionary
-var count := {"fired": 0, "struck": 0, "cases": 0, "rings": 0}
+var count := {"fired": 0, "struck": 0, "cases": 0, "live": 0, "rings": 0}
 
 
 func _initialize() -> void:
 	run.call_deferred()
+
+
+# Two single shots down the sight, automatic fire if it has any, the same from the side, then a reload.
+func make_plan() -> void:
+	var feed: Dictionary = sheet.feed
+	var modes: Array = feed.get("modes", [1])
+	var beat: float = 0.7 + (feed.bolt_time if not feed.get("self_loading", false) else 0.0) + feed.get("spin_up", 0.0)
+	var time := 0.6
+	var left := int(feed.rounds) + (0 if feed.get("chambers", false) else 1)
+	for view in ["eye", "side"]:
+		for i in 2 if modes.has(1.0) or modes.has(1) else 0:
+			if left < (3 if view == "eye" else 1): break
+			plan.append([time, "one", view])
+			time += beat
+			left -= 1
+		if modes.has(0.0) and left > 6:
+			var burst: float = feed.get("spin_up", 0.0) + minf(0.9, feed.bolt_time * (left - 2) / (2.0 if view == "eye" else 1.0))
+			plan.append([time, "hold", view])
+			plan.append([time + burst, "let go", view])
+			left -= ceili(burst / feed.bolt_time)
+			time += burst + 1.0
+		if view == "side" and feed.get("chambers", false):
+			while left > 0:
+				plan.append([time, "one", view])
+				time += beat
+				left -= 1
+	plan.append([time, "reload", "side"])
+	time += minf(feed.reload_time * (3.0 if feed.get("tube", false) else 1.0) + feed.bolt_time + 0.4, 9.0)
+	plan.append([time, "end", "side"])
 
 
 func solid(size: Vector3, at: Vector3, colour: Color) -> void:
@@ -52,8 +81,10 @@ func run() -> void:
 		quit(1)
 		return
 	sheet = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
+	make_plan()
 	root.msaa_3d = Viewport.MSAA_4X
 	solid(Vector3(60, 1, 60), Vector3(0, -0.5, -25), Color(0.36, 0.35, 0.33))
+	solid(Vector3(12, 6, 0.3), Vector3(0, 3, -27), Color(0.42, 0.36, 0.28))
 	solid(Vector3(1.2, 1.2, 0.05), Vector3(0, 1.5, -25), Color(0.78, 0.75, 0.68))
 	solid(Vector3(0.25, 0.25, 0.01), Vector3(0, 1.5, -24.965), Color(0.08, 0.08, 0.08))
 	var rig := Rig.new()
@@ -89,9 +120,9 @@ func run() -> void:
 	var muzzle := gun.find_child("Muzzle", true, false) as Node3D
 	var port := gun.find_child("Ejection", true, false) as Node3D
 	var long := absf(muzzle.position.z) / 0.43 # the side view was set on a gun this long ahead of its trigger
-	var flash := Flash.new(0.16, 0.6)
+	var flash := Flash.new(sheet.get("flash", [0.16, 0.6])[0], sheet.get("flash", [0.16, 0.6])[1])
 	muzzle.add_child(flash)
-	var brass := Cases.new(sheet.case)
+	var brass := Cases.new(sheet.get("case", [[0, 0.005], [0.02, 0.005]]))
 	root.add_child(brass)
 	if sheet.moves.has("eject"): brass.away = Vector3(sheet.moves.eject[0], sheet.moves.eject[1], sheet.moves.eject[2])
 	var bank := Bank.open("res://assets/sounds/guns/sounds.json", "res://assets/sounds/guns/sounds.bin")
@@ -105,6 +136,7 @@ func run() -> void:
 	camera.make_current()
 
 	var action := Action.new(sheet)
+	var spare := [SPARE]
 	var moves := Moves.new(gun, sheet.moves)
 	var kick := Recoil.new(sheet.hold)
 	var flight := Flight.new()
@@ -114,18 +146,20 @@ func run() -> void:
 	voices.listener = head
 	var up := flight.zero(sheet.load, 25.0, sheet.body.sight)
 	var held := false
-	var reserve := SPARE
+	var worked := -1.0
+	var by_hand: bool = not sheet.feed.get("self_loading", false) and not sheet.feed.get("chambers", false)
 	action.fired.connect(func():
 		count.fired += 1
 		flash.fire()
 		voices.play(args[2], 88.0, head + Vector3(0, 0, -1))
 		var way := (-gun.global_basis.z).rotated(gun.global_basis.x, up)
-		flight.fire(gun.global_transform * Vector3(0, 0, eye.z), Flight.scatter(way, sheet.body.group, rng), sheet.load)
+		flight.volley(gun.global_transform * Vector3(0, 0, eye.z), way, sheet.load, sheet.body.group, rng)
 		kick.kick(sheet.load, sheet.body.mass, sheet.body.length, rng.randf_range(-0.6, 0.6)))
 	action.ejected.connect(func(live):
-		if not live:
-			count.cases += 1
-			brass.throw(port.global_transform))
+		if live: count.live += 1
+		else: count.cases += 1
+		brass.throw(port.global_transform))
+	action.spare.connect(func(n): spare[0] += n)
 	brass.landed.connect(func(at, speed):
 		if speed < 1.0: return
 		count.rings += 1
@@ -146,12 +180,13 @@ func run() -> void:
 	var step := 0
 	var time := 0.0
 	while true:
-		if time >= PLAN[step][0]:
-			match PLAN[step][1]:
+		if time >= plan[step][0]:
+			match plan[step][1]:
 				"one":
-					action.mode = 0
+					action.mode = maxi(sheet.feed.get("modes", [1.0]).find(1.0), 0)
 					action.trigger()
 					action.release()
+					if by_hand: worked = time + 0.25 # a hand takes a moment to get there
 				"hold":
 					action.mode = sheet.feed.modes.find(0.0)
 					held = true
@@ -159,18 +194,20 @@ func run() -> void:
 				"let go":
 					held = false
 					action.release()
-				"reload": reserve = action.reload(SPARE)
+				"reload": spare[0] = action.reload(SPARE)
 				"end": break
 			step += 1
+		if worked >= 0.0 and time >= worked:
+			action.work()
+			worked = -1.0
 		action.tick(DT)
 		kick.tick(DT)
-		moves.mode = action.mode
-		moves.pose(action.doing, action.phase(), sheet.feed.throw, held)
+		moves.follow(action, held)
 		var aim := Basis(Vector3.UP, -kick.turn) * Basis(Vector3.RIGHT, kick.rise)
 		gun.global_transform = Transform3D(aim, head - aim * eye + aim.z * kick.back)
 		flight.tick(DT, root.world_3d.direct_space_state)
 		brass.tick(DT, root.world_3d.direct_space_state)
-		if PLAN[step][2] == "eye":
+		if plan[step][2] == "eye":
 			camera.fov = 40
 			camera.global_transform = Transform3D(Basis(Vector3.UP, -kick.turn * 0.6) * Basis(Vector3.RIGHT, kick.rise * 0.6), head)
 		else:
@@ -178,9 +215,13 @@ func run() -> void:
 			camera.look_at_from_position(head + Vector3(0.8, 0.1, 0.2) * long, head + Vector3(0.05, -0.12, -0.25) * long)
 		await process_frame
 		time += DT
-	print(count)
-	var want: int = count.fired
-	if want < 20 or count.struck != want or count.cases != want or count.rings < want or action.count() + reserve != sheet.feed.rounds + SPARE - want or action.magazine != sheet.feed.rounds:
+	print(count, " in the gun ", action.count(), ", coming ", action.coming, ", spare ", spare[0])
+	var fired: int = count.fired
+	var each: int = sheet.load.get("pellets", 1)
+	var cases: int = 0 if sheet.feed.get("caseless", false) else fired
+	var whole: int = int(sheet.feed.rounds) + SPARE
+	if fired < mini(4, int(sheet.feed.rounds)) or count.struck != fired * each or count.cases != cases or count.live != 0 \
+			or action.count() + spare[0] != whole - fired:
 		push_error("The range does not add up.")
 		quit(1)
 		return

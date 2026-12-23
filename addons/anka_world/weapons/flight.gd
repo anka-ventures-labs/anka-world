@@ -159,6 +159,17 @@ func fire(from: Vector3, direction: Vector3, load: Dictionary, mask := 0xFFFFFFF
 	return shot
 
 
+# One pull: the group's chance for the whole load, and for shot `load.pellets` of them, each of `load.mass`, spread by
+# `load.spread` minutes of angle about it. Every bullet or pellet comes back as from `fire`.
+func volley(from: Vector3, direction: Vector3, load: Dictionary, moa: float, rng: RandomNumberGenerator, mask := 0xFFFFFFFF,
+		exclude: Array[RID] = [], carried := Vector3.ZERO) -> Array[Dictionary]:
+	var way := scatter(direction.normalized(), moa, rng)
+	var out: Array[Dictionary] = []
+	for i in int(load.get("pellets", 1)):
+		out.append(fire(from, scatter(way, load.spread, rng) if load.has("spread") else way, load, mask, exclude, carried))
+	return out
+
+
 # Once per physics frame, with `get_world_3d().direct_space_state`.
 func tick(dt: float, space: PhysicsDirectSpaceState3D) -> void:
 	for shot in shots.duplicate():

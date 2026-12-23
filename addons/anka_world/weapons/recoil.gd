@@ -20,7 +20,7 @@ func _init(data: Dictionary) -> void:
 # Momentum of bullet and powder gas in N s. SAAMI takes the gas of a rifle at 1.75 times the
 # bullet's speed. `load.gas` is that number, and 0 where a suppressor or brake holds it back.
 static func impulse(load: Dictionary) -> float:
-	return load.speed * (load.mass + load.powder * load.get("gas", 1.75))
+	return load.speed * (load.mass * load.get("pellets", 1) + load.powder * load.get("gas", 1.75))
 
 
 # `mass` of the gun as carried and `length` in metres from butt to muzzle. `lean` from -1 to 1 is

@@ -1,0 +1,24 @@
+{
+	"title": "Hand grenade, fragmentation",
+	"body": { "mass": 0.4, "length": 0.09, "width": 0.064 },
+	"throw": { "speed": 18.5, "up": 12.0, "radius": 0.032, "bounce": 0.3, "grip": 0.6, "roll": 0.35, "fuse": 4.5, "drag": 0.0023 },
+	"blast": { "core": 5.0, "radius": 25.0 },
+	"burst": {
+		"flash": 1.8,
+		"light": { "energy": 18.0, "range": 20.0, "time": 0.12, "colour": [1.0, 0.78, 0.5] },
+		"fireball": { "size": 1.1, "time": 0.14 },
+		"dust": { "high": 3.0, "wide": 3.2, "last": 4.0, "puffs": 24 },
+		"smoke": { "volume": 24.0, "pour": 0.15, "last": 6.0, "rise": 0.5, "dense": 0.75, "colour": [0.24, 0.235, 0.23], "puffs": 22 }
+	},
+	"sources": {
+		"body.mass, body.width": "14 oz and 2.5 in, https://en.wikipedia.org/wiki/M67_grenade. All pages here as quoted by a search, not opened",
+		"body.length": "ESTIMATE",
+		"throw.speed": "Set so that the best throw from 1.8 m up goes 35 m, published as 30 to 35 for a soldier, same page. Others say 40",
+		"throw.up": "ESTIMATE. A level aim lands 18 m away",
+		"throw.fuse": "4 to 5 s, same page. The middle of it",
+		"throw.bounce, throw.grip, throw.roll": "ESTIMATE, a steel ball with a lever on hard ground. No measurement was found. Soft ground takes more",
+		"throw.drag": "From the size and weight, taken as a ball with 0.47",
+		"blast": "Kills within 5 m, harms half of those within 15 m, same page. The effect falls evenly, so half lies at 15 when it ends at 25",
+		"burst": "BY EYE. No photograph or film has been compared yet. A soldier's account has only a small sphere of fire, hardly seen by day"
+	}
+}

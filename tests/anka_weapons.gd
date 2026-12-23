@@ -42,8 +42,14 @@ func run() -> void:
 	bolt()
 	self_loading()
 	automatic()
+	stays_open()
+	one_by_one()
+	chambers()
+	barrels()
+	volleys()
 	recoil()
 	moves()
+	tracks()
 	await cases()
 	await flash()
 	if not failed: print("ANKA WEAPONS OK")
@@ -367,6 +373,193 @@ func automatic() -> void:
 		gun.release()
 		gun.tick(1.0)
 		check(log.size() == 1 + int(held), "and no more")
+
+
+func heard(a: RefCounted) -> Array:
+	var log := []
+	a.fired.connect(func(): log.append("fired"))
+	a.clicked.connect(func(): log.append("click"))
+	a.ejected.connect(func(live): log.append("live" if live else "case"))
+	a.fed.connect(func(): log.append("fed"))
+	a.loaded.connect(func(n): log.append(n))
+	a.spare.connect(func(n): log.append("spare %d" % n))
+	return log
+
+
+func stays_open() -> void:
+	var a := Action.new({"feed": {"rounds": 3, "bolt_time": 0.06, "reload_time": 1.0, "self_loading": true, "holds_open": true}})
+	for i in 3:
+		check(a.trigger() and not a.open, "closed while there is something to feed")
+		a.tick(0.2)
+	check(a.count() == 0 and a.open, "open on the last one")
+	a.reload(3)
+	a.tick(0.5)
+	check(a.open, "and until the magazine is in")
+	a.tick(0.51)
+	check(a.doing == "bolt" and a.open, "goes forward from the back")
+	a.tick(0.2)
+	check(not a.open and a.ready() and a.count() == 3, "closed on a new round")
+
+
+func one_by_one() -> void:
+	# A pump gun and a lever rifle: worked by hand, loaded round by round.
+	for feed in [{"rounds": 7, "bolt_time": 0.5, "reload_time": 0.6, "tube": true}, {"rounds": 6, "bolt_time": 0.7, "reload_time": 0.9, "tube": true}]:
+		for dt in [1.0 / 24.0, 1.0 / 144.0, 9.0]:
+			var a := Action.new({"feed": feed}, 3)
+			var log := heard(a)
+			check(a.reload(20) == 20 - (feed.rounds - 2) and a.coming == feed.rounds - 2, "takes what it needs")
+			for i in ceili(9.0 / dt): a.tick(dt)
+			check(a.magazine == feed.rounds and a.ready() and log.size() == feed.rounds - 2 and log[-1] == feed.rounds, "full, one after the other")
+		var b := Action.new({"feed": feed}, 3)
+		var said := heard(b)
+		b.reload(20)
+		b.tick(feed.reload_time * 1.5)
+		check(b.trigger() and said == [3, "spare %d" % (feed.rounds - 3), "fired"] and b.doing == "", "a pull ends the loading and fires")
+		check(b.count() == 3, "and loses no round")
+		# Empty, then a pull as soon as one is in: it comes up, and the next pull fires.
+		var c := Action.new({"feed": feed}, 0, false)
+		c.reload(20)
+		c.tick(feed.reload_time * 1.1)
+		check(not c.trigger() and c.doing == "bolt", "brings the first one up")
+		c.tick(feed.bolt_time)
+		check(c.trigger() and c.count() == 0, "and fires it")
+		var d := Action.new({"feed": feed}, 0, false)
+		d.reload(2)
+		d.tick(feed.reload_time * 2.0 + feed.bolt_time + 0.01)
+		check(d.ready() and d.count() == 2, "closes by itself when full or out")
+
+
+func chambers() -> void:
+	var revolver := {"feed": {"rounds": 6, "bolt_time": 0.25, "reload_time": 2.0, "throw": 0.3, "chambers": true}}
+	var double := {"feed": {"rounds": 2, "bolt_time": 0.05, "reload_time": 1.5, "throw": 0.3, "chambers": true, "modes": [1, 2]}}
+	var a := Action.new(revolver)
+	var log := heard(a)
+	check(a.count() == 6 and a.ready() and not a.work(), "six ready, and no bolt to work")
+	check(a.trigger() and not a.trigger(), "one a pull")
+	a.tick(0.3)
+	a.trigger()
+	a.tick(0.3)
+	check(log == ["fired", "fired"] and a.count() == 4 and a.shots == 2, "the cases stay in")
+	check(a.reload(10) == 8, "live ones go back to the reserve")
+	a.tick(0.5)
+	check(log.size() == 2, "still in")
+	a.tick(0.2)
+	check(log.slice(2) == ["case", "case"], "all out together")
+	a.tick(2.0)
+	check(a.count() == 6 and log.slice(4) == [6] and a.ready() and a.doing == "", "six again, ready at once")
+	for i in 6:
+		a.trigger()
+		a.tick(0.3)
+	check(not a.trigger() and log[-1] == "click" and not a.open, "then it clicks")
+	var b := Action.new(double)
+	log = heard(b)
+	b.mode = 1
+	b.trigger()
+	b.release()
+	b.tick(1.0)
+	check(log == ["fired", "fired"] and b.count() == 0, "both barrels on one pull")
+	b.reload(1)
+	b.tick(5.0)
+	check(log.slice(2) == ["case", "case", 1] and b.count() == 1, "one in, two out, in one long frame")
+	b.trigger()
+	b.tick(1.0)
+	check(b.count() == 0 and log[-1] == "fired" and b.owed == 0, "a second barrel that is empty does not fire")
+	var bow := Action.new({"feed": {"rounds": 1, "bolt_time": 0.1, "reload_time": 1.0, "chambers": true, "caseless": true}})
+	log = heard(bow)
+	bow.trigger()
+	bow.reload(1)
+	bow.tick(0.2)
+	bow.reload(1)
+	bow.tick(2.0)
+	check(log == ["fired", 1], "nothing to throw out")
+
+
+func barrels() -> void:
+	var feed := {"rounds": 500, "bolt_time": 0.02, "reload_time": 5.0, "self_loading": true, "modes": [0], "spin_up": 0.6, "barrels": 6}
+	for dt in [1.0 / 24.0, 1.0 / 60.0, 1.0 / 144.0, 1.6]:
+		var a := Action.new({"feed": feed})
+		var log := heard(a)
+		check(not a.trigger(), "not before they run")
+		var t := 0.0
+		while t < 1.599:
+			a.tick(dt)
+			t += dt
+		near(log.count("fired"), 51, 1, "one second's rounds after the start, at any frame rate")
+		a.release()
+		var before: float = a.turned
+		a.tick(0.1)
+		check(a.spin < 1.0 and a.turned > before, "they run down")
+		var many := log.count("fired")
+		a.tick(3.0)
+		check(a.spin == 0.0 and log.count("fired") == many, "to a stop, without firing")
+	var ready := Action.new({"feed": feed})
+	ready.ready_up = true
+	ready.tick(1.0)
+	check(ready.spin == 1.0 and ready.count() == 500 and ready.trigger(), "kept running, it fires at once")
+
+
+func volleys() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var buck := {"mass": 0.0035, "speed": 400.0, "bc": 0.04, "drag": "G1", "powder": 0.002, "pellets": 9, "spread": 60.0}
+	var f := Flight.new()
+	var widest := 0.0
+	var middle := Vector3.ZERO
+	for i in 200:
+		var shot := f.volley(Vector3.ZERO, Vector3.FORWARD, buck, 0.0, rng)
+		check(shot.size() == 9, "nine pellets")
+		for p in shot:
+			widest = maxf(widest, p.velocity.normalized().angle_to(Vector3.FORWARD))
+			middle += p.velocity.normalized() / 1800.0
+	check(widest > deg_to_rad(0.8) and widest < deg_to_rad(2.5), "spread")
+	near(middle.angle_to(Vector3.FORWARD), 0.0, 0.001, "about the bore")
+	check(f.volley(Vector3.ZERO, Vector3.FORWARD, SMALL, 2.0, rng).size() == 1, "a bullet is one")
+	near(Recoil.impulse(buck), 400.0 * (9 * 0.0035 + 0.002 * 1.75), 1e-6, "all pellets kick")
+
+
+func tracks() -> void:
+	var model := Node3D.new()
+	for part in ["Slide", "Cylinder", "Barrels", "Bolt"]:
+		var node := Node3D.new()
+		node.name = part
+		node.position = Vector3(0.01, 0.02, -0.03)
+		model.add_child(node)
+	var rig := Moves.new(model, {"lift": 0.0, "draw": 0.09, "parts": {
+		"Slide": [{"on": "bolt", "move": [0, 0, 0.045], "out": [0.0, 0.35], "back": [0.45, 1.0]}],
+		"Cylinder": [{"on": "reload", "move": [-0.03, 0, 0], "turn": [0, 0, 20], "out": [0.0, 0.2], "back": [0.8, 1.0]}, {"on": "shots", "turn": [0, 0, 60]}],
+		"Barrels": [{"on": "barrels", "turn": [0, 0, 360]}], "Missing": [{"on": "bolt", "out": [0, 1]}]}})
+	var gun := Action.new({"feed": {"rounds": 2, "bolt_time": 0.1, "reload_time": 1.0, "self_loading": true, "holds_open": true}})
+	var last := 0.0
+	var top := 0.0
+	var step := 0.0
+	for i in 2:
+		gun.trigger()
+		while gun.doing != "":
+			gun.tick(0.0005)
+			rig.follow(gun)
+			check(absf(rig.shift("Slide").z - last) < 0.002, "a slide never jumps")
+			last = rig.shift("Slide").z
+			top = maxf(top, last)
+			var now := fposmod(model.get_node("Cylinder").rotation.z, TAU)
+			check(now - step < deg_to_rad(2.0), "nor does a cylinder")
+			step = now
+		if i == 0: near(last, 0.0, 1e-6, "forward again")
+	near(top, 0.045, 1e-4, "all the way back")
+	near(last, 0.045, 1e-6, "and stays there when empty")
+	near(rig.shift("Bolt").z, 0.09, 1e-6, "so does a bolt")
+	near(model.get_node("Cylinder").rotation.z, deg_to_rad(120), 1e-4, "a step a shot")
+	gun.reload(2)
+	while gun.doing != "":
+		gun.tick(0.0005)
+		rig.follow(gun)
+		check(absf(rig.shift("Slide").z - last) < 0.002, "nor on the way to a new magazine")
+		last = rig.shift("Slide").z
+		if gun.doing == "reload" and gun.phase() > 0.4 and gun.phase() < 0.6: near(rig.shift("Cylinder").x, -0.03, 1e-5, "swung out")
+	near(last, 0.0, 1e-6, "closed")
+	rig.turned = 7.25
+	rig.pose("", 0.0)
+	near(model.get_node("Barrels").rotation.z, deg_to_rad(90), 1e-4, "a quarter turn")
+	model.free()
 
 
 func recoil() -> void:

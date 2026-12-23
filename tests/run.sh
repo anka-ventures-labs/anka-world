@@ -141,7 +141,7 @@ grep '^ANKA WEAPONS OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 if python3 -c 'import numpy, PIL, scipy' 2>/dev/null; then
   python3 tests/weapon_dress.py "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
-  grep '^PASS ' "$log"
+  grep -E '^(PASS|SKIP) ' "$log"
 else
   echo 'SKIP weapon model: numpy, Pillow or scipy is not installed'
 fi

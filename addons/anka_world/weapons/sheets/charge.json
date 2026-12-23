@@ -1,0 +1,17 @@
+{
+	"title": "Charge that sticks and is set off by hand",
+	"body": { "mass": 0.6, "length": 0.2, "width": 0.12 },
+	"throw": { "speed": 6.0, "up": 10.0, "radius": 0.025, "bounce": 0.0, "grip": 0.0, "drag": 0.01, "sticks": true, "spin": [0, 3, 0] },
+	"blast": { "core": 2.5, "radius": 12.0 },
+	"burst": {
+		"flash": 3.2,
+		"light": { "energy": 26.0, "range": 30.0, "time": 0.25, "colour": [1.0, 0.76, 0.46] },
+		"fireball": { "size": 3.0, "time": 0.32 },
+		"dust": { "high": 5.0, "wide": 5.0, "last": 5.0, "puffs": 26 },
+		"smoke": { "volume": 90.0, "pour": 0.2, "last": 8.0, "rise": 0.6, "dense": 0.85, "colour": [0.17, 0.165, 0.16], "puffs": 30 }
+	},
+	"sources": {
+		"body, throw, blast": "ESTIMATE for play. An invented thing, not one that exists. `throw.radius` is half its thickness: it lies flat with its +Y out of the wall",
+		"burst": "BY EYE. No photograph or film has been compared yet"
+	}
+}

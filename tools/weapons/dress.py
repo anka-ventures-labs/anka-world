@@ -12,6 +12,14 @@ are written beside the .gltf. Needs numpy, scipy and Pillow.
 A model its maker painted well keeps its own pictures: a material without
 ``finishes`` only loses its brands and, with ``lift``, its darkness. Parts of a
 gun that was joined into one mesh are picked by boxes: see ``loose``.
+
+A pick is the start of a source piece's name, or a box in the recipe's metres:
+{"from": name, "low": [x, y, z], "high": [x, y, z]} takes the separate bodies that
+lie wholly inside, and with "faces": true the triangles that do, for a part that
+is fused to its neighbour. Picks are used by ``only`` and ``leave`` (what is built),
+``moved`` (parts shown apart: "turn" degrees about x, y, z in turn, "about" a place,
+then "by" metres), ``glass`` and each node's ``parts`` and ``loose``. A pick that finds nothing is an error.
+``most`` is the most triangles to keep.
 """
 
 import hashlib
@@ -79,25 +87,55 @@ def parts(doc, blob, recipe):
         for prim in doc["meshes"][node["mesh"]]["primitives"] if "mesh" in node else ():
             at = prim["attributes"]
             line = turn @ here[:3, :3]
-            tangent = accessor(doc, blob, at["TANGENT"])
             spot = accessor(doc, blob, at["POSITION"]) @ line.T + turn @ here[:3, 3]
-            face = accessor(doc, blob, prim["indices"]).reshape(-1, 3).astype(int)
+            face = accessor(doc, blob, prim["indices"]).astype(int) if "indices" in prim else np.arange(len(spot))
+            face = face.reshape(-1, 3)
             # Baking a reflection into vertices reverses both winding and the tangent frame.
             line = line * recipe["scale"]
             hand = np.sign(np.linalg.det(line))
-            out.append(dict(
-                name=node["name"], material=doc["materials"][prim["material"]]["name"],
+            piece = dict(
+                name=node.get("name", ""), material=doc["materials"][prim["material"]]["name"],
                 spot=spot * recipe["scale"] - np.array(recipe["origin"]),
                 normal=unit(accessor(doc, blob, at["NORMAL"]) @ np.linalg.inv(line)),
-                tangent=np.c_[unit(tangent[:, :3] @ line.T), tangent[:, 3] * hand],
                 uv=accessor(doc, blob, at["TEXCOORD_0"]).astype(float),
-                face=face[:, ::-1] if hand < 0 else face))
+                face=face[:, ::-1] if hand < 0 else face)
+            if "TANGENT" in at:
+                tangent = accessor(doc, blob, at["TANGENT"])
+                piece["tangent"] = np.c_[unit(tangent[:, :3] @ line.T), tangent[:, 3] * hand]
+            else:
+                piece["tangent"] = along(piece)
+            out.append(piece)
         for child in node.get("children", ()):
             walk(child, here)
 
     for root in doc["scenes"][doc.get("scene", 0)]["nodes"]:
         walk(root, np.eye(4))
     return out
+
+
+def along(piece):
+    """Tangents for a mesh without: the way the texture's U runs, and in w the side its V is on."""
+    a, b, c = (piece["face"][:, k] for k in range(3))
+    spot, uv = piece["spot"], piece["uv"]
+    one, two, u, v = spot[b] - spot[a], spot[c] - spot[a], uv[b] - uv[a], uv[c] - uv[a]
+    area = u[:, 0] * v[:, 1] - v[:, 0] * u[:, 1]
+    area = np.where(np.abs(area) < 1e-14, np.inf, area)[:, None]
+    wide, high = np.zeros_like(spot), np.zeros_like(spot)
+    for corner in (a, b, c):
+        np.add.at(wide, corner, (one * v[:, 1:] - two * u[:, 1:]) / area)
+        np.add.at(high, corner, (two * u[:, :1] - one * v[:, :1]) / area)
+    n = piece["normal"]
+    flat = wide - n * (wide * n).sum(1, keepdims=True)
+    lost = np.linalg.norm(flat, axis=1) < 1e-12  # no usable texture there: any direction in the surface
+    flat[lost] = np.cross(n[lost], np.where(np.abs(n[lost, :1]) < .9, [[1., 0, 0]], [[0, 1., 0]]))
+    flat = unit(flat)
+    return np.c_[flat, np.where((np.cross(n, flat) * high).sum(1) < 0, -1., 1.)]
+
+
+def kept(piece, face):
+    """The same piece with only these triangles."""
+    used, again = np.unique(face, return_inverse=True)
+    return {**piece, "face": again.reshape(-1, 3), **{k: piece[k][used] for k in ("spot", "normal", "tangent", "uv")}}
 
 
 def loose(piece):
@@ -108,17 +146,68 @@ def loose(piece):
     joins = coo_matrix((np.ones(2 * len(face)), (face[:, :2].T.ravel(), face[:, 1:].T.ravel())), (count, count))
     body = connected_components(joins, directed=False)[1][face[:, 0]]
     order = np.argsort(body, kind="stable")
+    return [kept(piece, mine) for mine in np.split(piece["face"][order], np.flatnonzero(np.diff(body[order])) + 1)]
+
+
+def split(pieces, picks):
+    """Cuts the pieces that boxes point into, so that each box finds whole pieces."""
+    boxes = [pick for pick in picks if isinstance(pick, dict)]
+    cut = tuple({box["from"] for box in boxes})
+    pieces = [part for p in pieces for part in (loose(p) if cut and p["name"].startswith(cut) else [p])]
+    for box in boxes:
+        if not box.get("faces"):
+            continue
+        out = []
+        for p in pieces:
+            inside = ((p["spot"] >= box["low"]) & (p["spot"] <= box["high"])).all(1)[p["face"]].all(1)
+            if not p["name"].startswith(box["from"]) or inside.all() or not inside.any():
+                out.append(p)
+            else:
+                out += [kept(p, p["face"][inside]), kept(p, p["face"][~inside])]
+        pieces = out
+    return pieces
+
+
+def within(piece, pick):
+    """Whether a piece is what a recipe picks: by the start of its name, and for a box wholly inside it."""
+    if isinstance(pick, str):
+        return piece["name"].startswith(pick)
+    return (piece["name"].startswith(pick["from"]) and (piece["spot"].min(0) >= pick["low"]).all()
+            and (piece["spot"].max(0) <= pick["high"]).all())
+
+
+def picked(pieces, picks, what):
+    """Which pieces the picks find. Each must find one."""
+    found = [[within(p, pick) for p in pieces] for pick in picks]
+    for pick, row in zip(picks, found):
+        if not any(row):
+            sys.exit(f"Nothing left at {pick} for {what}.")
+    return [any(column) for column in zip(*found)] if found else [False] * len(pieces)
+
+
+def moved(piece, how):
+    x, y, z = np.radians(how.get("turn", (0, 0, 0)))
+    turn = (np.array([[np.cos(z), -np.sin(z), 0], [np.sin(z), np.cos(z), 0], [0, 0, 1]])
+            @ np.array([[np.cos(y), 0, np.sin(y)], [0, 1, 0], [-np.sin(y), 0, np.cos(y)]])
+            @ np.array([[1, 0, 0], [0, np.cos(x), -np.sin(x)], [0, np.sin(x), np.cos(x)]]))
+    about = np.array(how.get("about", (0, 0, 0)), float)
+    return {**piece, "spot": (piece["spot"] - about) @ turn.T + about + how.get("by", (0, 0, 0)), "normal": piece["normal"] @ turn.T,
+            "tangent": np.c_[piece["tangent"][:, :3] @ turn.T, piece["tangent"][:, 3]]}
+
+
+def fewer(pieces, most):
+    """Fewer triangles, taken where they are missed least. Edges in the texture and outlines stay."""
+    from meshoptimizer import simplify
+    share = most / sum(len(p["face"]) for p in pieces)
     out = []
-    for mine in np.split(piece["face"][order], np.flatnonzero(np.diff(body[order])) + 1):
-        used, again = np.unique(mine, return_inverse=True)
-        out.append({**piece, "face": again.reshape(-1, 3), **{k: piece[k][used] for k in ("spot", "normal", "tangent", "uv")}})
+    for p in pieces:
+        face = p["face"].ravel().astype("u4")
+        if share < 1 and len(face) > 300:
+            small = np.zeros_like(face)
+            count = simplify(small, face, p["spot"].astype("f4").copy(order="C"), target_index_count=int(len(face) * share) // 3 * 3, target_error=.02)
+            p = kept(p, small[:count].reshape(-1, 3))
+        out.append(p)
     return out
-
-
-def within(piece, box):
-    """Whether a loose piece belongs to the part a recipe describes: from this node, and wholly inside this box in metres."""
-    return (piece["name"].startswith(box["from"]) and (piece["spot"].min(0) >= box["low"]).all()
-            and (piece["spot"].max(0) <= box["high"]).all())
 
 
 def turned(recipe):
@@ -269,12 +358,13 @@ def keep(plan, pictures):
             heal(picture, np.round(box * share).astype(int))
     if "lift" in plan:
         colour = (screen(linear(colour) * plan["lift"]) + .5).astype("u1")
-    return colour, orm, bump
+    size = plan.get("size", 1 << 14)
+    return tuple(p if max(p.shape) <= size else np.asarray(Image.fromarray(p).resize((size, size), Image.LANCZOS)) for p in (colour, orm, bump))
 
 
 def paint(name, pieces, pictures, recipe, seed):
     """New colour, surface and normal pictures for one material."""
-    plan = recipe["materials"][name]
+    plan = recipe.get("materials", {}).get(name, {})
     if "finishes" not in plan:
         return keep(plan, pictures)
     size = plan["size"]
@@ -351,7 +441,7 @@ def paint(name, pieces, pictures, recipe, seed):
             pad((slope + 1) * 127.5))
 
 
-def write(path, nodes, pictures, recipe):
+def write(path, nodes, pictures, recipe, more):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     doc = dict(asset=dict(version="2.0", generator="atum-world tools/weapons/dress.py", copyright=recipe["source"]["credit"]),
@@ -380,13 +470,26 @@ def write(path, nodes, pictures, recipe):
         at = []
         for tag, picture, quality in (("colour", colour, 92), ("surface", orm, 90), ("normal", bump, 90)):
             file = f"{path.stem}_{name}_{tag}.jpg".lower()
-            Image.fromarray(picture).save(path.parent / file, quality=quality, subsampling=0, optimize=True)
-            doc["images"].append(dict(name=f"{name}_{tag}", uri=file, mimeType="image/jpeg"))
+            if tag == "colour" and "alpha" in more[name]:
+                file, whole = file[:-3] + "png", Image.fromarray(picture)
+                whole.putalpha(more[name]["alpha"][1].resize(whole.size))
+                whole.save(path.parent / file, optimize=True)
+            else:
+                Image.fromarray(picture).save(path.parent / file, quality=quality, subsampling=0, optimize=True)
+            doc["images"].append(dict(name=f"{name}_{tag}", uri=file, mimeType="image/" + ("png" if file.endswith("png") else "jpeg")))
             doc["textures"].append(dict(sampler=0, source=len(doc["images"]) - 1))
             at.append(dict(index=len(doc["textures"]) - 1))
         index[name] = len(doc["materials"])
         doc["materials"].append(dict(name=name, normalTexture=at[2], occlusionTexture=at[1], pbrMetallicRoughness=dict(
             baseColorTexture=at[0], metallicRoughnessTexture=at[1])))
+        if "alpha" in more[name]:
+            doc["materials"][-1].update(alphaMode=more[name]["alpha"][0])
+        if "glow" in more[name]:
+            file = f"{path.stem}_{name}_glow.jpg".lower()
+            more[name]["glow"][0].save(path.parent / file, quality=90)
+            doc["images"].append(dict(name=f"{name}_glow", uri=file, mimeType="image/jpeg"))
+            doc["textures"].append(dict(sampler=0, source=len(doc["images"]) - 1))
+            doc["materials"][-1].update(emissiveTexture=dict(index=len(doc["textures"]) - 1), emissiveFactor=more[name]["glow"][1])
 
     if recipe.get("glass"):
         index["Glass"] = len(doc["materials"])
@@ -416,23 +519,71 @@ def write(path, nodes, pictures, recipe):
     path.write_text(json.dumps(doc, indent=1) + "\n")
 
 
-def drawn(doc, blob, material):
-    """A material's colour, surface (shade, roughness, metal) and normal pictures, its factors worked in."""
-    def picture(slot):
-        view = doc["bufferViews"][doc["images"][doc["textures"][slot["index"]]["source"]]["bufferView"]]
-        start = view.get("byteOffset", 0)
-        return Image.open(io.BytesIO(blob[start:start + view["byteLength"]])).convert("RGB")
+def image(doc, blob, slot):
+    view = doc["bufferViews"][doc["images"][doc["textures"][slot["index"]]["source"]]["bufferView"]]
+    start = view.get("byteOffset", 0)
+    return Image.open(io.BytesIO(blob[start:start + view["byteLength"]]))
 
-    surface = material["pbrMetallicRoughness"]
-    colour, orm = picture(surface["baseColorTexture"]), picture(surface["metallicRoughnessTexture"])
-    tint = np.array(surface.get("baseColorFactor", (1, 1, 1, 1))[:3], float)
+
+def drawn(doc, blob, material):
+    """A material's colour, surface (shade, roughness, metal) and normal pictures, its factors worked in. A missing picture is plain."""
+    plain = lambda colour: Image.new("RGB", (64, 64), colour)
+    picture = lambda slot, colour: image(doc, blob, slot).convert("RGB") if slot else plain(colour)
+    old = material.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness")
+    surface = {} if old else material.get("pbrMetallicRoughness", {})
+    if old:
+        colour, orm = metal(doc, blob, old)
+        tint, rough, much = np.ones(3), 1, 1
+    else:
+        colour, orm = picture(surface.get("baseColorTexture"), (255,) * 3), picture(surface.get("metallicRoughnessTexture"), (255,) * 3)
+        tint = np.array(surface.get("baseColorFactor", (1, 1, 1, 1))[:3], float)
+        rough, much = surface.get("roughnessFactor", 1), surface.get("metallicFactor", 1)
     if (tint != 1).any():
         colour = Image.fromarray((screen(linear(colour) * tint) + .5).astype("u1"))
     level = np.asarray(orm).astype(float)
-    level[..., 1:] *= surface.get("roughnessFactor", 1), surface.get("metallicFactor", 1)
+    level[..., 1:] *= rough, much
     shade = material.get("occlusionTexture")  # often the red of the surface picture, but red means nothing unless said
-    level[..., 0] = np.asarray(picture(shade).resize(orm.size))[..., 0] if shade else 255
-    return colour, Image.fromarray((level + .5).astype("u1")), picture(material["normalTexture"])
+    level[..., 0] = np.asarray(picture(shade, None).resize(orm.size))[..., 0] if shade else 255
+    return colour, Image.fromarray((level + .5).astype("u1")), picture(material.get("normalTexture"), (128, 128, 255))
+
+
+def metal(doc, blob, old):
+    """The older way to write a material, by its mirror colour and gloss, as colour and (nothing, roughness, metal)."""
+    colour = image(doc, blob, old["diffuseTexture"]).convert("RGB") if "diffuseTexture" in old else Image.new("RGB", (64, 64), "white")
+    mirror = image(doc, blob, old["specularGlossinessTexture"]).convert("RGBA") if "specularGlossinessTexture" in old else Image.new("RGBA", (64, 64), "white")
+    mirror = np.asarray(mirror.resize(colour.size), float)
+    base = linear(colour) * old.get("diffuseFactor", (1, 1, 1, 1))[:3]
+    shine = linear(mirror[..., :3]) * old.get("specularFactor", (1, 1, 1))
+    # Khronos' own conversion: what cannot be explained by 4 percent of plain reflection is metal.
+    weight = np.array([.299, .587, .114])
+    d, m = np.sqrt((base ** 2) @ weight), np.sqrt((shine ** 2) @ weight)
+    rest = 1 - shine.max(-1)
+    b = d * rest / .96 + m - .08
+    share = np.where(m < .04, 0, np.clip((-b + np.sqrt(np.maximum(b * b - .16 * (.04 - m), 0))) / .08, 0, 1))
+    from_base = base * (rest / .96 / np.maximum(1 - share, 1e-6))[..., None]
+    from_shine = (shine - .04 * (1 - share[..., None])) / np.maximum(share, 1e-6)[..., None]
+    out = from_base + (from_shine - from_base) * (share ** 2)[..., None]
+    gloss = mirror[..., 3] / 255 * old.get("glossinessFactor", 1)
+    return (Image.fromarray((screen(out) + .5).astype("u1")),
+            Image.fromarray((np.stack([np.ones_like(share), 1 - gloss, share], -1) * 255 + .5).astype("u1")))
+
+
+def extras(doc, blob, material, plan):
+    """What a material has beside its three pictures: ``glow`` (picture, factor) unless the plan says false, and with ``alpha``
+    "BLEND" or "MASK" in the plan how solid it is."""
+    out = {}
+    factor = material.get("emissiveFactor", (0, 0, 0))
+    if plan.get("glow", True) and any(factor):
+        slot = material.get("emissiveTexture")
+        out["glow"] = (image(doc, blob, slot).convert("RGB") if slot else Image.new("RGB", (8, 8), "white"), list(factor))
+    if "alpha" in plan:
+        old = material.get("extensions", {}).get("KHR_materials_pbrSpecularGlossiness")
+        surface = old or material.get("pbrMetallicRoughness", {})
+        slot = surface.get("diffuseTexture" if old else "baseColorTexture")
+        solid = image(doc, blob, slot).convert("RGBA").getchannel("A") if slot else Image.new("L", (64, 64), 255)
+        share = surface.get("diffuseFactor" if old else "baseColorFactor", (1, 1, 1, 1))[3]
+        out["alpha"] = (plan["alpha"], solid.point(lambda v: int(v * share)))
+    return out
 
 
 def main(plan, source, out):
@@ -442,46 +593,45 @@ def main(plan, source, out):
         sys.exit("This is not the source file the recipe was written for.")
     doc, blob = read(raw)
     pieces = parts(doc, blob, recipe)
-    for start in recipe.get("leave", ()):
-        if not any(p["name"].startswith(start) for p in pieces):
-            sys.exit(f"No piece starting with {start} to leave out.")
-    pieces = [p for p in pieces if not p["name"].startswith(tuple(recipe.get("leave", ())))]
-    pictures = {m["name"]: drawn(doc, blob, m) for m in doc["materials"]}
+    plans = recipe.get("materials", {})
+    for name in set(plans) - {m["name"] for m in doc["materials"]} - {t["name"] for t in recipe.get("turned", ())}:
+        sys.exit(f"The source has no material {name}.")
+    lenses = recipe.get("glass", {}).get("loose", [])
+    picks = [*recipe.get("only", ()), *recipe.get("leave", ()), *lenses, *(how["pick"] for how in recipe.get("moved", ()))]
+    pieces = split(pieces, [p for p in picks if isinstance(p, dict)])
+    if "only" in recipe:
+        pieces = [p for p, yes in zip(pieces, picked(pieces, recipe["only"], "only")) if yes]
+    pieces = [p for p, yes in zip(pieces, picked(pieces, recipe.get("leave", ()), "leave")) if not yes]
+    for p, yes in zip(pieces, picked(pieces, lenses, "glass")):  # drawn solid by the maker, seen through here
+        if yes:
+            p["material"] = "Glass"
+    for how in recipe.get("moved", ()):
+        pieces = [moved(p, how) if yes else p for p, yes in zip(pieces, picked(pieces, [how["pick"]], "moved"))]
+    if "most" in recipe:
+        pieces = fewer(pieces, recipe["most"])
+    used = {p["material"] for p in pieces}
+    held = [m for m in doc["materials"] if m["name"] in used]
+    pictures = {m["name"]: drawn(doc, blob, m) for m in held}
+    more = {m["name"]: extras(doc, blob, m, plans.get(m["name"], {})) for m in held}
     for extra in recipe.get("turned", ()):
         pieces.append(turned(extra))
+        more[extra["name"]] = {}
         pictures[extra["name"]] = [Image.new("RGB", (64, 64), c) for c in
                                    (tuple(recipe["finishes"][extra["finish"]]["from"]), (255, 128, 0), (128, 128, 255))]
 
-    lenses = recipe.get("glass", {}).get("loose", [])
-    cut = tuple({box["from"] for node in (*recipe["nodes"].values(), dict(loose=lenses)) for box in node.get("loose", ())})
-    if cut:
-        pieces = [part for p in pieces for part in (loose(p) if p["name"].startswith(cut) else [p])]
-    for box in lenses:  # drawn solid by the maker, seen through here
-        panes = [p for p in pieces if within(p, box)]
-        if not panes:
-            sys.exit(f"No loose piece in the box {box} for the glass.")
-        for pane in panes:
-            pane["material"] = "Glass"
+    pieces = split(pieces, [box for node in recipe["nodes"].values() for box in node.get("loose", ())])
     nodes, left = {}, list(pieces)
     for name, node in recipe["nodes"].items():
-        starts = tuple(node.get("parts", ()))
-        for start in starts:
-            if not any(p["name"].startswith(start) for p in left):
-                sys.exit(f"No piece starting with {start} left for {name}.")
-        for box in node.get("loose", ()):
-            if not any(within(p, box) for p in left):
-                sys.exit(f"No loose piece in the box {box} left for {name}.")
-        chosen = [p["name"].startswith(starts) or any(within(p, box) for box in node.get("loose", ())) for p in left]
-        mine = [p for p, yes in zip(left, chosen) if yes]
+        chosen = picked(left, [*node.get("parts", ()), *node.get("loose", ())], name)
+        nodes[name] = (np.array(node.get("at", (0, 0, 0)), float), [p for p, yes in zip(left, chosen) if yes])
         left = [p for p, yes in zip(left, chosen) if not yes]
-        nodes[name] = (np.array(node.get("at", (0, 0, 0)), float), mine)
     nodes = {recipe["rest"]: (np.zeros(3), left), **nodes}
 
     painted = {}
     for seed, (name, old) in enumerate(pictures.items()):
         painted[name] = paint(name, [p for p in pieces if p["material"] == name], old, recipe, seed)
         print("painted", name, flush=True)
-    write(out, nodes, painted, recipe)
+    write(out, nodes, painted, recipe, more)
     every = np.concatenate([p["spot"] for p in pieces])
     print(f"{Path(out).name}: {sum(len(p['face']) for p in pieces)} triangles, "
           f"{np.round(np.ptp(every, axis=0), 3).tolist()} m")

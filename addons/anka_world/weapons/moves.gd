@@ -4,28 +4,52 @@ extends RefCounted
 # lacks is left out. Sheet: `lift` (degrees) and `draw` (m) of the bolt, `drop` (m) of the
 # magazine, `rock` (degrees) its foot swings forward on the way out, `pull` (degrees) of the trigger,
 # `select` (degrees) the selector's tip rises for each of the action's modes.
+#
+# Any other part, or one of these that moves otherwise, goes under `parts`, by name: a list of tracks that add up.
+#   on    what it follows: "bolt", "reload", "trigger", "open" (the bolt stays back), "shots" (a step each shot)
+#         or "barrels" (turning barrels)
+#   move  metres and `turn` degrees about x, y and z, at the far end. For "shots" and "barrels", per shot and per turn
+#   out   from and to, as shares of the stroke, when it goes there, and `back` when it returns. Without `back` it stays
+#         there until the stroke ends. A stroke that ends with the bolt held open stays out
+# For example {"Slide": [{"on": "bolt", "move": [0, 0, 0.045], "out": [0, 0.35], "back": [0.45, 1]}]}
 
 var sheet: Dictionary
 var parts := {}
 var rest := {}
 var mode := -1 # as in the action. -1 leaves the selector as the model has it
+var open := false # the bolt is held back
+var shots := 0
+var turned := 0.0
+var _was_open := false
 
 
 func _init(model: Node, moves: Dictionary) -> void:
 	sheet = moves
-	for part in ["Bolt", "Magazine", "Trigger", "Selector"]:
+	for part in ["Bolt", "Magazine", "Trigger", "Selector"] + sheet.get("parts", {}).keys():
 		var node := model.find_child(part, true, false) as Node3D
 		if node:
 			parts[part] = node
 			rest[part] = node.transform
 
 
-# Call each frame with the gun's `doing`, `phase()` and `feed.throw`. `held` keeps the trigger back.
+# Everything from the gun itself, each frame. `held` keeps the trigger back.
+func follow(gun: RefCounted, held := false) -> void:
+	mode = gun.mode
+	open = gun.open
+	shots = gun.shots
+	turned = gun.turned
+	pose(gun.doing, gun.phase(), gun.sheet.feed.get("throw", 0.4), held)
+
+
+# The same by hand, with the gun's `doing`, `phase()` and `feed.throw`.
 func pose(doing: String, phase: float, throw := 0.4, held := false) -> void:
 	var bolt := phase if doing == "bolt" else 0.0
 	# Up, back until the case leaves, forward, down.
 	var up := _step(bolt, 0.08, throw * 0.45) - _step(bolt, 0.78, 0.92)
 	var back := _step(bolt, throw * 0.45, throw) - _step(bolt, throw + 0.08, 0.78)
+	if open and (doing != "bolt" or phase >= throw): back = 1.0
+	if open and doing == "bolt" and phase < throw and _was_open: back = 1.0
+	if doing != "bolt": _was_open = open
 	var out := 0.0
 	if doing == "reload": out = _step(phase, 0.08, 0.36) - _step(phase, 0.6, 0.86)
 	var pull := 1.0 - _step(bolt, 0.0, 0.12) if doing == "bolt" else 0.0
@@ -37,6 +61,29 @@ func pose(doing: String, phase: float, throw := 0.4, held := false) -> void:
 	_put("Magazine", Vector3(0, -sheet.get("drop", 0.2) * fall, 0), Vector3.RIGHT, rock * _step(out, 0.0, 0.4))
 	if mode >= 0 and sheet.has("select"): _put("Selector", Vector3.ZERO, Vector3.RIGHT, sheet.select[mode])
 	_put("Trigger", Vector3.ZERO, Vector3.RIGHT, -sheet.get("pull", 12.0) * pull)
+	for part in sheet.get("parts", {}):
+		if parts.has(part): _follow_tracks(part, doing, phase, throw, pull)
+
+
+func _follow_tracks(part: String, doing: String, phase: float, throw: float, pull: float) -> void:
+	var place := Transform3D.IDENTITY
+	for track in sheet.parts[part]:
+		var share := 0.0
+		match track.on:
+			"trigger": share = pull
+			"open": share = float(open)
+			"barrels": share = fposmod(turned, 1.0)
+			"shots": # turns while the action works, and is there when it is done
+				share = shots - (1.0 - _step(phase, 0.0, track.get("out", [0.0, 0.6])[1]) if doing == "bolt" else 0.0)
+			_:
+				if doing == track.on: share = _step(phase, track.out[0], track.out[1])
+				if doing == track.on and track.has("back"): share -= _step(phase, track.back[0], track.back[1])
+				if track.on == "bolt" and open and (doing != "bolt" or phase >= throw or _was_open): share = 1.0
+		var by: Array = track.get("move", [0, 0, 0])
+		var turn: Array = track.get("turn", [0, 0, 0])
+		var angles := Vector3(turn[0], turn[1], turn[2]) * share * PI / 180.0
+		place *= Transform3D(Basis.from_euler(angles), Vector3(by[0], by[1], by[2]) * share)
+	parts[part].transform = rest[part] * place
 
 
 # How far a part is from its place, for a hand that goes with it.
@@ -45,7 +92,7 @@ func shift(part: String) -> Vector3:
 
 
 func _put(part: String, step: Vector3, axis: Vector3, degrees: float) -> void:
-	if parts.has(part):
+	if parts.has(part) and not sheet.get("parts", {}).has(part):
 		parts[part].transform = rest[part] * Transform3D(Basis(axis, deg_to_rad(degrees)), step)
 
 

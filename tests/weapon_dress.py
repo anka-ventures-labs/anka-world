@@ -246,4 +246,103 @@ second["nodes"]["Bolt"]["loose"][0]["high"][1] = .045  # cuts through the bolt: 
 plan.write_text(json.dumps(second))
 with np.testing.assert_raises_regex(SystemExit, "Bolt"):
     dress.main(plan, source, work / "gun/joined.gltf")
-print("PASS weapon model: parts, metres, brand, wear, own paint and loose pieces")
+# A third source with everything the others lack: no tangents, no pictures, the older way to write a material, a pane that is
+# half clear and a lamp that glows, a part shown apart and turned, and a bolt fused to its neighbour.
+block = [np.array(spot), np.array(normal), np.array(uv), np.array(face)]
+piece = dict(name="b", material="m", spot=block[0], normal=block[1], uv=block[2], face=block[3])
+found = dress.along(piece)
+assert np.allclose(found, np.array(tangent), atol=1e-6)
+piece["uv"] = block[2] * (-1, 1)  # a mirrored texture turns both
+assert np.allclose(dress.along(piece), -np.array(tangent), atol=1e-6)
+piece["uv"] = block[2] * 0
+assert np.allclose(np.linalg.norm(dress.along(piece)[:, :3], axis=1), 1) and abs((dress.along(piece)[:, :3] * block[1]).sum(1)).max() < 1e-9
+
+
+one = dict(spot=np.eye(3), normal=np.eye(3), tangent=np.c_[np.eye(3), np.ones(3)])
+assert np.allclose(dress.moved(one, dict(turn=[0, 0, 90], by=[0, 0, 1]))["spot"], [[0, 1, 1], [-1, 0, 1], [0, 0, 2]])
+assert np.allclose(dress.moved(one, dict(turn=[90, 90, 0]))["normal"], [[0, 0, -1], [1, 0, 0], [0, -1, 0]]), "about x first, then y"
+
+
+def third(change=None, build=True):
+    rng = np.random.default_rng(5)
+    paint = np.zeros((32, 32, 3), "u1") + np.array([90, 60, 40], "u1")
+    paint[:, 16:] = 0  # left is paint, right is metal: no colour of its own, a bright mirror
+    mirror = np.zeros((32, 32, 4), "u1") + np.array([56, 56, 56, 102], "u1")
+    mirror[:, 16:] = (200, 170, 100, 204)
+    lamp = np.zeros((16, 16, 3), "u1") + 200
+    clear = np.full((16, 16, 4), 128, "u1")
+    long = np.array([[x, y, z] for x in np.linspace(-1, 1, 41) for y, z in ((-.2, -.2), (.2, -.2), (.2, .2), (-.2, .2))])
+    side = np.array([[4 * i + k, 4 * i + (k + 1) % 4, 4 * i + 4 + k] for i in range(40) for k in range(4)]
+                    + [[4 * i + (k + 1) % 4, 4 * i + 4 + (k + 1) % 4, 4 * i + 4 + k] for i in range(40) for k in range(4)])
+    out = dress.unit(long * (0, 1, 1))
+    flat = np.c_[(long[:, 0] + 1) / 2, np.tile([0, .3, .6, .9], 41)]
+    rows = [(long, "<f4", 5126, "VEC3"), (out, "<f4", 5126, "VEC3"), (flat, "<f4", 5126, "VEC2"), (side.ravel(), "<u4", 5125, "SCALAR"),
+            (block[0], "<f4", 5126, "VEC3"), (block[1], "<f4", 5126, "VEC3"), (block[2], "<f4", 5126, "VEC2"), (block[3].ravel(), "<u4", 5125, "SCALAR")]
+    blob, views, items = b"", [], []
+    for array, kind, code, wide in rows:
+        raw = np.asarray(array).astype(kind).tobytes()
+        items.append(dict(bufferView=len(views), componentType=code, count=len(array), type=wide))
+        views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw)))
+        blob += raw
+    for picture in (paint, mirror, lamp, clear):
+        raw = io.BytesIO()
+        Image.fromarray(picture).save(raw, "PNG")
+        views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw.getvalue())))
+        blob += raw.getvalue() + bytes(-len(raw.getvalue()) % 4)
+    mesh = lambda first, material: dict(primitives=[dict(attributes=dict(POSITION=first, NORMAL=first + 1, TEXCOORD_0=first + 2),
+                                                        indices=first + 3, material=material)])
+    old = dict(diffuseTexture=dict(index=0), specularGlossinessTexture=dict(index=1))
+    doc = dict(asset=dict(version="2.0"), scenes=[dict(nodes=[0, 1, 2, 3])], meshes=[mesh(0, 0), mesh(4, 1), mesh(4, 2), mesh(4, 3)],
+               nodes=[dict(name="Rail", mesh=0), dict(name="Lamp", mesh=1, translation=[0, 3, 0]),
+                      dict(name="Pane", mesh=2, translation=[0, 6, 0]), dict(name="Spare", mesh=3, translation=[0, 9, 0])],
+               materials=[dict(name="Old", extensions=dict(KHR_materials_pbrSpecularGlossiness=old)),
+                          dict(name="Lit", emissiveFactor=[1, .5, 0], emissiveTexture=dict(index=2), pbrMetallicRoughness=dict(baseColorFactor=[.2, .2, .2, 1], roughnessFactor=.5, metallicFactor=0)),
+                          dict(name="Clear", alphaMode="BLEND", pbrMetallicRoughness=dict(baseColorTexture=dict(index=3), baseColorFactor=[1, 1, 1, .5])),
+                          dict(name="Unused")],
+               textures=[dict(source=i) for i in range(4)], images=[dict(bufferView=8 + i) for i in range(4)],
+               accessors=items, bufferViews=views, buffers=[dict(byteLength=len(blob))])
+    source = work / "third.glb"
+    source.write_bytes(glb(doc, blob))
+    recipe = dict(name="Third", source=dict(credit="made here", sha256=hashlib.sha256(source.read_bytes()).hexdigest()),
+                  scale=.1, turn=np.eye(3).tolist(), origin=[0, 0, 0], rest="Body", only=["Rail", "Lamp", "Pane"],
+                  moved=[dict(pick="Lamp", about=[0, .3, 0], turn=[0, 90, 0], by=[0, -.2, 0])],
+                  materials=dict(Clear=dict(alpha="BLEND")),
+                  nodes=dict(Bolt=dict(loose=[{"from": "Rail", "low": [.0499, -1, -1], "high": [1, 1, 1], "faces": True}]), Lamp=dict(parts=["Lamp"])))
+    recipe.update(change or {})
+    (work / "third.json").write_text(json.dumps(recipe))
+    dress.main(work / "third.json", source, work / "gun/third.gltf")
+    made = json.loads((work / "gun/third.gltf").read_text())
+    return made, {node["name"]: node for node in made["nodes"]}
+
+
+made, nodes = third()
+assert [m["name"] for m in made["materials"]] == ["Old", "Lit", "Clear"], "an unused material is left out"
+assert np.allclose(box("Bolt"), [[.05, -.02, -.02], [.1, .02, .02]], atol=1e-6)  # a quarter of the fused rail
+assert np.allclose(box("Lamp"), [[-.02, .08, -.1], [.02, .12, .1]], atol=1e-6)  # turned about its own middle, then brought near
+count = {n: sum(made["accessors"][p["indices"]]["count"] // 3 for p in made["meshes"][nodes[n]["mesh"]]["primitives"]) for n in ("Body", "Bolt", "Lamp")}
+assert count == dict(Body=240 + 12, Bolt=80, Lamp=12), count
+old = {tag: np.asarray(Image.open(work / f"gun/third_old_{tag}.jpg")).astype(float) for tag in ("colour", "surface", "normal")}
+assert old["surface"][:, :12, 2].max() < 12 and old["surface"][:, 20:, 2].min() > 240, "paint is no metal, and metal is"
+assert abs(old["surface"][:, :12, 1] - 153).max() < 6 and abs(old["surface"][:, 20:, 1] - 51).max() < 6, "gloss is roughness upside down"
+assert abs(old["colour"][16, 26] - (200, 170, 100)).max() < 6 and abs(old["colour"][16, 5] - (90, 60, 40)).max() < 6
+assert abs(old["normal"] - (128, 128, 255)).max() < 3, "no relief is flat"
+lit, clear = made["materials"][1:]
+assert lit["emissiveFactor"] == [1, .5, 0] and "emissiveTexture" in lit and "emissiveTexture" not in clear
+assert clear["alphaMode"] == "BLEND" and "alphaMode" not in lit
+pane = Image.open(work / "gun" / made["images"][made["textures"][clear["pbrMetallicRoughness"]["baseColorTexture"]["index"]]["source"]]["uri"])
+assert pane.mode == "RGBA" and np.asarray(pane)[..., 3].max() == 64
+assert "emissiveFactor" not in third(dict(materials=dict(Lit=dict(glow=False))))[0]["materials"][1]
+for change, word in ((dict(only=["Rale"]), "only"), (dict(moved=[dict(pick="Spare", by=[0, 0, 0])]), "moved"),
+                     (dict(materials=dict(Cleer={})), "Cleer")):
+    with np.testing.assert_raises_regex(SystemExit, word):
+        third(change)
+try:
+    import meshoptimizer  # noqa: F401
+except ImportError:
+    print("SKIP fewer triangles: meshoptimizer is not installed")
+else:
+    made, nodes = third(dict(most=120, nodes={}, only=["Rail"], moved=[], materials={}))
+    left = made["accessors"][made["meshes"][0]["primitives"][0]["indices"]]["count"] // 3
+    assert left <= 120 and np.allclose(box("Body"), [[-.1, -.02, -.02], [.1, .02, .02]], atol=1e-6), left
+
+print("PASS weapon model: parts, metres, brand, wear, own paint, loose pieces and every kind of source")

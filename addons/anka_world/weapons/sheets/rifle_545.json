@@ -16,10 +16,10 @@
 		"feed.reload_time, feed.throw": "ESTIMATE for play",
 		"body.mass": "Loaded, https://www.army-technology.com/projects/ak-74m-assault-rifle-russian-army-military/. 3.4 kg empty",
 		"body.length, body.barrel": "First page",
-		"body.sight": "MEASURED on the model of tools/weapons/ak.json, bore to the tip of the front post",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/ak.json, bore to the tip of the front post",
 		"body.group": "ESTIMATE",
 		"case": "Neck 6.29 and shoulder 9.25 mm, https://en.wikipedia.org/wiki/5.45%C3%9739mm. Rim, base and length are ESTIMATE: no source was found",
-		"moves": "For the model of tools/weapons/ak.json. ESTIMATE, set by how far the parts can go",
+		"moves": "For the model of tools/weapons/recipes/ak.json. ESTIMATE, set by how far the parts can go",
 		"hold": "ESTIMATE. Set by eye against film before calling it finished"
 	}
 }

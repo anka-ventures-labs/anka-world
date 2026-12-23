@@ -47,7 +47,7 @@ that by itself only when the editor first draws them.
 
 ## The carbine
 
-41,600 triangles, 0.76 m with the stock in, four 1K materials, fifteen seconds to build. `carbine.json`. Nodes as above, without a bipod or a
+41,600 triangles, 0.76 m with the stock in, four 1K materials, fifteen seconds to build. `recipes/carbine.json`. Nodes as above, without a bipod or a
 suppressor, and with `Sight`, which can be hidden. Made from:
 
 > "SLR AR-15" (https://sketchfab.com/3d-models/slr-ar-15-429b6ef8516b46dca8992e78c4bf7a55) by AlexFinsher (https://sketchfab.com/AlexFinsher),
@@ -59,7 +59,7 @@ values are still on it. It has not been compared with a photograph.
 
 ## The AK
 
-16,800 triangles, 0.94 m, one 1K material, seconds to build. `ak.json`. It has a `Selector`, which lies on safe until `moves.gd` turns it. Made from:
+16,800 triangles, 0.94 m, one 1K material, seconds to build. `recipes/ak.json`. It has a `Selector`, which lies on safe until `moves.gd` turns it. Made from:
 
 > "AK-74M Assault Rifle" (https://sketchfab.com/3d-models/ak-74m-assault-rifle-9084c3bae8224d338103997bc3101480) by FJH
 > (https://sketchfab.com/FJH), licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled and scaled, loose round
