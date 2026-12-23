@@ -148,6 +148,9 @@ func trails() -> void:
 	check(longest.points.size() > 20 and longest.points[0].x > longest.points[-1].x + 0.8, "the wind takes the older part further")
 	for i in longest.ages.size() - 1: check(longest.ages[i] >= longest.ages[i + 1] - 1e-6, "older at its beginning")
 	check(wake.mesh.get_surface_count() == wake.most, "drawn")
+	var strongest := 0.0
+	for c: Color in wake.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]: strongest = maxf(strongest, c.a)
+	check(strongest > 0.2, "strongly enough to be seen: %.2f" % strongest)
 	for i in 90:
 		flight.tick(1.0 / 60.0, space)
 		wake.tick(1.0 / 60.0, camera, Vector3(6, 0, 0)) # the wind goes on when the bullet has stopped

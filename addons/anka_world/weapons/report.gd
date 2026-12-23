@@ -61,6 +61,8 @@ var room := 0.0: # 0 an open field to 1 a narrow street or a hall
 		room = clampf(value, 0.0, 1.0)
 		_room()
 
+static var _alive := 0 # Reports in the tree. The buses outlive them
+
 var bank: Bank
 var ear := Transform3D.IDENTITY
 var time := 0.0
@@ -80,7 +82,6 @@ var _tears := {}
 func setup(source: Bank) -> void:
 	bank = source
 	Bank.protect()
-	var there := AudioServer.get_bus_index(ROOM) >= 0
 	_bus(ROOM, &"Master")
 	_bus(CLOSE, ROOM)
 	var low := AudioEffectLowPassFilter.new()
@@ -95,7 +96,7 @@ func setup(source: Bank) -> void:
 		filter.resonance = 0.3
 		_bus(_band(i), ROOM, filter if i > 0 else null)
 	# One echo for all: a second Report takes over what the first one set.
-	if there and room == 0.0 and AudioServer.get_bus_effect_count(AudioServer.get_bus_index(ROOM)):
+	if _alive > int(is_inside_tree()) and room == 0.0 and AudioServer.get_bus_effect_count(AudioServer.get_bus_index(ROOM)):
 		room = _heard_room()
 	else: _room()
 	for i in NEAR:
@@ -132,9 +133,15 @@ func _exit_tree() -> void:
 			if AudioServer.get_bus_effect(i, k) == _ducks[bus]: AudioServer.remove_bus_effect(i, k)
 	_out = _ducks.keys()
 	_ducks.clear()
+	# The next place does not begin with the echo of this one.
+	_alive -= 1
+	var i := AudioServer.get_bus_index(ROOM)
+	if _alive == 0 and i >= 0 and AudioServer.get_bus_effect_count(i): AudioServer.set_bus_effect_enabled(i, 0, false)
 
 
 func _enter_tree() -> void:
+	_alive += 1
+	if bank and room > 0.0: _room()
 	for bus in _out: duck(bus)
 	_out = []
 

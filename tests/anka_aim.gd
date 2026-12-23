@@ -279,6 +279,20 @@ func shows() -> void:
 	near(rows[1][0] / rows[0][0], 2.0, 0.02, "`feel` makes a kick show more")
 	near(rows[1][1] / rows[0][1], 2.0, 0.02, "and the climb with it")
 	near(rows[2][1] / rows[0][1], 0.5, 0.02, "half the climb when rested")
+	# Sideways the head goes with the gun as well.
+	for lean in [-1.0, 1.0]:
+		var c := made(rifle, true)
+		var d := made(rifle, true)
+		c.fire(lean)
+		d.fire(-lean)
+		var gun := 0.0
+		var head := 0.0
+		for i in 12: # over some frames, or the shake would hide it
+			c.tick(1.0 / 60.0)
+			d.tick(1.0 / 60.0)
+			gun += (c.gun().basis * Vector3.FORWARD).x - (d.gun().basis * Vector3.FORWARD).x
+			head += (c.view().basis * Vector3.FORWARD).x - (d.view().basis * Vector3.FORWARD).x
+		check(gun * lean > 0.001 and head * lean > 0.001, "to the side it leans to, both: %.4f, %.4f" % [gun, head])
 	var a := made(rifle, true)
 	var b := made(rifle, true)
 	a.nudge(Vector2(0.4, 0.0))

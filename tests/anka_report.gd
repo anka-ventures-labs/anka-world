@@ -336,9 +336,15 @@ func ducks() -> void:
 	var wet: float = AudioServer.get_bus_effect(AudioServer.get_bus_index(Report.ROOM), 0).wet
 	var other := ears()
 	check(AudioServer.get_bus_effect(AudioServer.get_bus_index(Report.ROOM), 0).wet == wet and is_equal_approx(other.room, r.room), "A second Report takes the echo away: %s %s, %s %s" % [AudioServer.get_bus_effect(AudioServer.get_bus_index(Report.ROOM), 0).wet, wet, other.room, r.room])
-	r.room = 0.0
 	other.free()
+	root.remove_child(r)
+	var next := ears()
+	check(next.room == 0.0 and not AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index(Report.ROOM), 0), "The next place begins with the echo of the last one")
+	next.free()
+	root.add_child(r)
+	check(AudioServer.get_bus_effect(AudioServer.get_bus_index(Report.ROOM), 0).wet == wet, "A Report put back has lost its echo")
 	r.free()
+	check(not AudioServer.is_bus_effect_enabled(AudioServer.get_bus_index(Report.ROOM), 0), "An echo stays behind")
 	near(back[24.0], back[144.0], 1.0 / 24.0 + 0.01, "How long the world is down")
 	check(back[60.0] > 0.2 and back[60.0] < 1.5, "The world is down for %.2f s" % back[60.0])
 	check(AudioServer.get_bus_effect_count(0) == 1, "More than one limiter on Master")
