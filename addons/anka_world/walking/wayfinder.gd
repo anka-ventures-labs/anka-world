@@ -189,8 +189,8 @@ func draw(b: Dictionary, cells: PackedByteArray, more: float, value: int) -> voi
 			if Ground.inside(b, point_of(i), radius + more) > 0.0: cells[i] = value
 
 
-func nearest(p: Vector3) -> int:
-	# The closest cell to stand in on the same floor, with nothing between.
+func nearest(p: Vector3, seen_from: Callable) -> int:
+	# The closest cell to stand in on the same floor that can be told to belong to the point.
 	var from := cell_at(p)
 	var y: float = ground.floor_height_at(p)
 	if from < 0 or is_nan(y): return -1
@@ -205,18 +205,27 @@ func nearest(p: Vector3) -> int:
 			if x < 0 or z < 0 or x >= width or z >= height: continue
 			var i := z * width + x
 			var d := point_of(i).distance_to(flat)
-			if open[i] and d <= reach + 0.001 and absf(floor_y[i] - y) <= 0.005: near.append([d, i])
+			if open[i] and d <= reach + 0.001: near.append([d, i])
 	near.sort()
 	for spot in near:
-		if sees(flat, point_of(spot[1])): return spot[1]
+		if seen_from.call(flat, spot[1]): return spot[1]
 	return -1
 
 
-func sees(from: Vector3, to: Vector3) -> bool:
-	# A tap on the rug under a table may mean the floor beside it, but never the floor behind a wall.
-	for b in ground.blocks.values():
-		if b.get("kind", "wall") in SOLID and Ground.crosses(b, from, to, 0.0): return false
+func sees(from: Vector3, i: int) -> bool:
+	# A tap on the rug under a table may mean the floor beside it, but never the floor behind a wall
+	# or on another level.
+	if absf(floor_y[i] - ground.floor_height_at(from)) > 0.005: return false
+	for id in ground.blocks:
+		var b: Dictionary = ground.blocks[id]
+		if id not in gone and b.get("kind", "wall") in SOLID and Ground.crosses(b, from, point_of(i), 0.0): return false
 	return true
+
+
+func enters(from: Vector3, i: int) -> bool:
+	# The body itself must get to its first cell, from the first centimetre on.
+	var to := point_of(i)
+	return ground.opens(from, to, radius, step, gone) and ground.opens(from, from.move_toward(to, 0.01), radius, step, gone)
 
 
 # ---------- search ----------
@@ -237,8 +246,8 @@ func plan(from: Vector3, to: Vector3) -> bool:
 	gone = []
 	refresh()
 	wanted = to
-	start_cell = nearest(from)
-	goal_cell = nearest(to)
+	start_cell = nearest(from, enters)
+	goal_cell = nearest(to, sees)
 	if goal_cell < 0 or start_cell < 0:
 		state = IDLE
 		return false
@@ -320,7 +329,7 @@ func search(budget: int) -> int:
 		budget -= 1
 		expansions += 1
 		if expansions > limit: return -1
-		if expansions % 64 == 0 and Time.get_ticks_usec() >= until: budget = 0
+		if expansions % 8 == 0 and Time.get_ticks_usec() >= until: budget = 0
 		var x := i % width
 		# Nothing on the rim of a grid is walkable, but one from elsewhere could be wrong.
 		if x == 0 or x == width - 1 or i < width or i >= width * (height - 1): continue
@@ -426,7 +435,7 @@ func think(body: Vector3) -> void:
 func still_clear(body: Vector3) -> bool:
 	var at := Vector3(body.x, 0, body.z)
 	for i in range(index, path.size()):
-		if not clear(at, path[i]): return false
+		if not (clear(at, path[i]) or (i == index and ground.opens(at, path[i], radius, step))): return false
 		at = path[i]
 	return true
 
@@ -441,8 +450,8 @@ func fail(body: Vector3) -> void:
 	gone = leaves.keys().filter(shut_now)
 	stamp = null
 	refresh()
-	start_cell = nearest(body)
-	goal_cell = nearest(wanted)
+	start_cell = nearest(body, enters)
+	goal_cell = nearest(wanted, sees)
 	if gone.is_empty() or start_cell < 0 or goal_cell < 0:
 		over(null)
 		return
@@ -473,11 +482,12 @@ func steer(body: Vector3) -> Vector3:
 	var at := Vector3(body.x, 0, body.z)
 	while index < path.size() - 1:
 		var near := at.distance_to(path[index])
-		if near < 0.005 or (near < 0.35 and clear(at, path[index + 1])): index += 1
+		# From beside a corner the next leg may not be free, for instance along the edge of a step.
+		if near < 5e-5 or (near < 0.35 and clear(at, path[index + 1])): index += 1
 		else: break
 	var d: Vector3 = path[index] - at
 	# Close by is good enough, but not at the foot of the step below.
-	if index == path.size() - 1 and (d.length() < 0.002 or (d.length() < 0.05 and absf(ground.floor_height_at(at) - goal.y) < 0.005)):
+	if index == path.size() - 1 and d.length() < 0.05 and (d.length() < 1e-4 or absf(ground.floor_height_at(at) - goal.y) < 0.005):
 		cancel()
 		finished.emit("arrived")
 		return Vector3.ZERO

@@ -81,6 +81,21 @@ def crosses(b, x, z, dx, dz, radius):
     return low < high
 
 
+def straight(floors, blocks, a, b, radius, step):
+    """Whether a body can go straight from one point to another."""
+    (dx, dz), cuts = (b[0] - a[0], b[1] - a[1]), {0.0, 1.0}
+    for f in floors:
+        for k, d in enumerate((dx, dz)):
+            ends = (f["min"][k] - HAIR, f["max"][k] + HAIR) if abs(d) > 1e-9 else ()
+            cuts |= {t for t in ((end - a[k]) / d for end in ends) if 0 < t < 1}
+    cuts = sorted(cuts)
+    t = np.array([0, *((p + q) / 2 for p, q in zip(cuts, cuts[1:])), 1])
+    height = ground(floors, a[0] + t * dx, a[1] + t * dz)
+    if not (abs(np.diff(height)) <= step + HAIR).all():
+        return False
+    return not any(crosses(block, a[0], a[1], dx, dz, radius) for block in blocks)
+
+
 def flood(open_cells, right, down, seed):
     """Cells joined to the seed by steps that a foot can take."""
     seen = np.zeros(open_cells.shape, bool)
@@ -143,12 +158,13 @@ def walk_grid(floors, blocks, start, moving=(), radius=0.184, step=0.2, cell=0.0
     which = np.zeros(fits.shape, int)
     for i, f in reversed(list(enumerate(floors))):
         which[over(f, x, z)] = i + 1
-    # The cell nearest to the start in which one can stand: the start itself lies between cells.
+    # The nearest cell that a body gets to from the start, which itself lies between cells.
     if not free(np.array(start[0]), np.array(start[1]), floors, still, radius):
         raise ValueError(f"Nobody can stand at the start {tuple(start)}")
     away = np.where(fits, np.hypot(x - start[0], z - start[1]), np.inf)
-    seed = np.unravel_index(away.argmin(), away.shape)
-    if away[seed] > 2 * cell:
+    near = (np.unravel_index(i, away.shape) for i in np.argsort(away, axis=None)[:40])
+    seed = next((c for c in near if away[c] <= 2 * cell and straight(floors, still, start, (x[c], z[c]), radius, step)), None)
+    if seed is None:
         raise ValueError(f"The start {tuple(start)} is too narrow for cells of {cell} m")
     right = level(floors, across, along, 0, step).T
     down = level(floors, along, across, 1, step)

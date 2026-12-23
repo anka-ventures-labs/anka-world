@@ -5,6 +5,7 @@ python3 tests/walking.py WORK     writes WORK/walking.json for the Godot test
 
 import json
 import math
+import random
 import sys
 from collections import deque
 from pathlib import Path
@@ -35,7 +36,7 @@ def flat():
 def yard():
     """Outdoors, left of the origin: a terrace one step up, a ledge that only the terrace leads to, a platform too high to climb, a turned crate."""
     return dict(
-        floors=[dict(id="ledge", min=[-15, -2.9], max=[-14, -1.2], y=0.4), dict(id="platform", min=[-13, -4], max=[-11, -2], y=0.6), dict(id="terrace", min=[-20, -9], max=[-14, 3], y=0.2),
+        floors=[dict(id="ledge", min=[-15, -2.9], max=[-14, -1.2], y=0.44), dict(id="platform", min=[-13, -4], max=[-11, -2], y=0.6), dict(id="terrace", min=[-20, -9], max=[-14, 3], y=0.22),
                 dict(id="grass", min=[-14, -9], max=[-5, 3], y=0.0)],
         blocks=[block("crate", -9, -3, 3, 0.8, 0.7, "furniture"), block("gate", -14, 1, 0.1, 4, kind="slider"), block("hedge", -14, -6, 0.5, 6)],
         moving=["gate"], start=(-6, 2), radius=0.3, step=0.25, cell=0.1,
@@ -67,6 +68,38 @@ def lone(floors, blocks=(), moving=(), start=(0.5, 1.0)):
     return dict(floors=floors, blocks=list(blocks), moving=list(moving), start=start, radius=0.184, step=0.2, cell=0.05)
 
 
+def chance(seed):
+    """A world that nobody thought of: floors with odd edges, steps, cracks and a bridge, boxes at any angle."""
+    r = random.Random(seed)
+    cuts = [0, *sorted(round(r.uniform(0.8, 4.2), 3) for _ in range(r.randint(1, 3))), 5]
+    floors = [dict(id="bridge", min=[0, 3.4], max=[5, 4], y=0.1)] if r.random() < 0.6 else []
+    for n, (a, b) in enumerate(zip(cuts, cuts[1:])):
+        gap = r.choice((0, 0, 0.004, 0.02, 0.06)) if n else 0
+        floors.append(dict(id=f"floor {n}", min=[a + gap, 0], max=[b, 4], y=r.choice((0, 0, 0.1, 0.2, 0.35))))
+    boxes = [block(f"box {n}", round(r.uniform(0, 5), 3), round(r.uniform(0, 4), 3), round(r.choice((0.04, r.uniform(0.2, 1.2))), 3), round(r.uniform(0.3, 1.4), 3),
+                   round(r.choice((0, r.uniform(0.1, 3))), 3), r.choice(("wall", "furniture"))) for n in range(r.randint(2, 7))]  # fmt: skip
+    boxes.append(block("door", 0, -9, 0.04, 1, kind="door"))
+    return dict(floors=floors, blocks=boxes, moving=["door"], radius=r.choice((0.184, 0.25)), step=r.choice((0.12, 0.2)), cell=r.choice((0.05, 0.08)))
+
+
+def worlds(count):
+    found, seed = [], 0
+    while len(found) < count:
+        seed += 1
+        place = chance(seed)
+        r = random.Random(-seed)
+        for _ in range(20):
+            try:
+                start = (r.uniform(0, 5), r.uniform(0, 4))
+                grid = walk_grid(**place, start=start)
+            except ValueError:
+                continue
+            if sum(grid["mask"][1::2]) * grid["cell"] ** 2 > 2:
+                found.append(dict(place, start=start, grid=grid, seed=seed))
+                break
+    return found
+
+
 def small():
     """One case each, only for the player."""
     room = [dict(id="room", min=[0, 0], max=[3, 3])]
@@ -74,6 +107,9 @@ def small():
         panel=lone(room, [block("panel", 2.5, 0.1, 0.04, 1, kind="slider")], ["panel"]),
         three=lone(room, [block("stuck", 1.5, 0.5, 0.04, 1, kind="slider"), block("wall", 1.5, 1.5, 0.1, 1), block("door", 1.5, 2.5, 0.04, 1, kind="door")], ["stuck", "door"]),
         step=lone([dict(id="up", min=[1, 0], max=[3, 2], y=0.2), dict(id="down", min=[0, 0], max=[1, 2])]),
+        hair=lone([dict(id="left", min=[0, 0], max=[1.01, 2]), dict(id="right", min=[1.015, 0], max=[2, 2]), dict(id="bridge", min=[1, 0], max=[1.02, 0.5])]),
+        ledge=lone([dict(id="low", min=[0, 0], max=[1.01, 2]), dict(id="high", min=[1.01, 0], max=[3, 2], y=0.4)], start=(1.02, 1)),
+        gate=lone([dict(id="room", min=[0, 0], max=[3, 2])], [block("gate", 1.5, 9, 0.04, 2, kind="door")], ["gate"]),
     )  # fmt: skip
 
 
@@ -162,6 +198,7 @@ if __name__ == "__main__":
         out[name] = dict(place, grid=walk_grid(**place))
     # A place where one can stand, though not in the cell it rounds to.
     assert decode(walk_grid(**dict(flat(), start=(6.19, 2.8))))[0].sum() == decode(out["flat"]["grid"])[0].sum()
+    out["worlds"] = worlds(30)
     refused()
     (Path(sys.argv[1]) / "walking.json").write_text(json.dumps(out))
     print("PASS walking grid: two rooms, a yard with steps and turned blocks, and cracks far away, cell by cell")

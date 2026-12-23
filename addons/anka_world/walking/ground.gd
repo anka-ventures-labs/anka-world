@@ -13,7 +13,11 @@ var blocks: Dictionary = {}
 
 
 func floor_height_at(p: Vector3) -> float:
-	for f in floors:
+	return height(floors, p)
+
+
+static func height(of: Array, p: Vector3) -> float:
+	for f in of:
 		if (p.x >= f.min_x - HAIR and p.x <= f.max_x + HAIR and p.z >= f.min_z - HAIR
 				and p.z <= f.max_z + HAIR): return f.y
 	return NAN
@@ -26,14 +30,15 @@ static func inside(b: Dictionary, p: Vector3, radius: float) -> float:
 
 
 static func leaves(b: Dictionary, from: Vector3, to: Vector3, radius: float) -> bool:
-	# Whether someone who stands in a box is on the way out, on the side where they are. Without
-	# that, one long step takes them through a thin door.
+	# Whether someone who stands in a box is on the way out, on the side where they are. Nobody
+	# changes sides of the thin way through, or else a door that shuts on someone lets them pass.
 	if inside(b, to, radius) >= inside(b, from, radius): return false
 	var turn: float = -b.get("rotation", 0.0)
 	var p: Vector3 = (from - b.at).rotated(Vector3.UP, turn)
 	var q: Vector3 = (to - b.at).rotated(Vector3.UP, turn)
-	var axis := 0 if b.size.x * 0.5 - absf(q.x) < b.size.z * 0.5 - absf(q.z) else 2
-	return p[axis] * q[axis] >= 0.0
+	var thin := 0 if b.size.x <= b.size.z else 2
+	var near := 0 if b.size.x * 0.5 - absf(q.x) < b.size.z * 0.5 - absf(q.z) else 2
+	return p[thin] * q[thin] >= 0.0 and p[near] * q[near] >= 0.0
 
 
 static func crosses(b: Dictionary, from: Vector3, to: Vector3, radius: float) -> bool:
@@ -60,15 +65,30 @@ func level(from: Vector3, to: Vector3, step: float) -> bool:
 	# Floor all the way, and no edge higher than a step. Looks once between every two edges, so
 	# neither a crack nor a kerb is too thin to count.
 	var cuts := [0.0, 1.0]
+	var under := []
 	for f in floors:
+		if (maxf(from.x, to.x) < f.min_x - HAIR or minf(from.x, to.x) > f.max_x + HAIR or maxf(from.z, to.z) < f.min_z - HAIR
+				or minf(from.z, to.z) > f.max_z + HAIR): continue
+		under.append(f)
 		for edge in [[0, f.min_x - HAIR], [0, f.max_x + HAIR], [2, f.min_z - HAIR], [2, f.max_z + HAIR]]:
 			var d := to[edge[0]] - from[edge[0]]
 			var t: float = (edge[1] - from[edge[0]]) / d if absf(d) > 1e-9 else -1.0
 			if t > 0.0 and t < 1.0: cuts.append(t)
 	cuts.sort()
-	var last := floor_height_at(from)
-	for i in range(1, cuts.size()):
-		var y := floor_height_at(from.lerp(to, (cuts[i - 1] + cuts[i]) * 0.5))
+	var last := height(under, from)
+	for i in cuts.size():
+		# The last look is at the end itself, which may lie on an edge.
+		var y := height(under, from.lerp(to, (cuts[i] + cuts[i + 1]) * 0.5) if i + 1 < cuts.size() else to)
 		if is_nan(y) or is_nan(last) or absf(y - last) > step + HAIR: return false
 		last = y
+	return true
+
+
+func opens(from: Vector3, to: Vector3, radius: float, step: float, without := []) -> bool:
+	# Whether a body can go straight from one point to another. Someone who already stands in a
+	# block may leave it.
+	if not level(from, to, step): return false
+	for id in blocks:
+		if id in without or not crosses(blocks[id], from, to, radius): continue
+		if inside(blocks[id], from, radius) <= 0.0 or not leaves(blocks[id], from, to, radius): return false
 	return true

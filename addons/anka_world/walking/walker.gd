@@ -6,6 +6,8 @@ const Stride := preload("stride.gd")
 const Wayfinder := preload("wayfinder.gd")
 # Longest frame that is walked in one go.
 const FRAME := 0.066
+const RADIUS := 0.184
+const STEP := 0.2
 # Sway and rise of the eye in metres.
 const BOB := Vector2(0.004, 0.010)
 
@@ -14,8 +16,9 @@ var way := Wayfinder.new()
 var ground
 # Where the feet are, in the space of the ground.
 var body := Vector3.ZERO
-var radius := 0.184
-var step_height := 0.2
+# A grid brings its own. Without one, set them after setup().
+var radius := RADIUS
+var step_height := STEP
 var eye_height := 1.57
 # One footstep in metres. `phase` runs from 0 to 2 over a left and a right one.
 var step_length := 0.62
@@ -29,9 +32,8 @@ var reduced_motion := false
 func setup(on, grid := {}, leaves := {}) -> void:
 	ground = on
 	way.setup(on, grid, leaves)
-	if not way.ready: return
-	radius = way.radius
-	step_height = way.step
+	radius = way.radius if way.ready else RADIUS
+	step_height = way.step if way.ready else STEP
 
 
 func place(at: Vector3) -> void:
@@ -73,7 +75,7 @@ func step(dt: float, wish: Vector2, yaw: float, pace: float) -> float:
 		var left := Vector2(way.goal.x - body.x, way.goal.z - body.z).length()
 		change = stride.move(atan2(-d.x, -d.z), 1, 0, pace * clampf(left / 0.3, 0.3, 1.0), dt)
 		var next: Vector3 = way.path[way.index]
-		change = change.limit_length(maxf(0.001, Vector2(next.x - body.x, next.z - body.z).length()))
+		change = change.limit_length(Vector2(next.x - body.x, next.z - body.z).length())
 	var was := body
 	body = advance(body, change)
 	var y: float = ground.floor_height_at(body)
@@ -88,15 +90,11 @@ func step(dt: float, wish: Vector2, yaw: float, pace: float) -> float:
 
 
 func opens(from: Vector3, to: Vector3) -> bool:
-	if not ground.level(from, to, step_height): return false
-	for b in ground.blocks.values():
-		if not Ground.crosses(b, from, to, radius): continue
-		# Someone who already stands in a block may leave it.
-		if Ground.inside(b, from, radius) <= 0.0 or not Ground.leaves(b, from, to, radius): return false
-	return true
+	return ground.opens(from, to, radius, step_height)
 
 
 func advance(from: Vector3, change: Vector3) -> Vector3:
+	if opens(from, from + change): return from + change
 	var at := from
 	for part in [Vector3(change.x, 0, 0), Vector3(0, 0, change.z)]:
 		if part != Vector3.ZERO and opens(at, at + part): at += part

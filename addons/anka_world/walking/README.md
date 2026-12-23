@@ -43,7 +43,7 @@ grid = walk_grid(
 
 It must be made from the floors and blocks that the player has. `moving` names the blocks that move: the player draws them
 over the grid where they stand. Radius and step height of the walker come from the grid. A cell counts only if somebody can
-get there from `start`.
+get there from `start`, which must be a point where somebody can stand. `setup()` sets radius and step height, so change them after it.
 
 ## Files
 
@@ -71,14 +71,16 @@ get there from `start`.
 
 - One storey: floors are level rectangles that do not lie above each other. No ramps, stairs as single steps only.
 - Blocks stop a walker at any height. Leave out what hangs above a head.
-- Each step looks at every block: 0.12 ms with 100 of them on an M2, 0.7 ms with 1,000. With 10,000 it takes 11 ms, so pass only the near ones.
+- Each step looks at every block: 0.1 ms with 100 of them on an M2, 0.9 ms with 1,000. With 10,000 it takes 9 ms, so pass only the near ones.
 - Two rooms of 7 x 3 m in 5 cm cells are 14 KB as JSON, a yard of 15 x 12 m in 10 cm cells 30 KB.
 - A cell takes about 6 microseconds to search on an M2. The way across a home is found within a few frames.
+  The clock is read every 8 cells, and smoothing the way comes on top: the slowest frame measured was 8 ms, in a hall of 36 floors.
 - Searching for a way that does not exist takes twice as long, because it is repeated without the shut doors to name one.
 - A leaf that never stops moving, such as a fan, is waited for for ever. Leave it out of `moving` and out of the blocks.
 
 `tests/walking.py` compares the grid cell by cell with a walker written separately. `tests/anka_walking.gd` walks two unlike places at
-uneven frame rates and fails if the body is ever inside a block.
+uneven frame rates and fails if the body is ever inside a block. Both then go through 30 random worlds with steps, cracks, turned blocks and
+doors that swing during the walk.
 
 ## Provenance
 

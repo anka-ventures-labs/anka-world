@@ -28,6 +28,7 @@ func _initialize() -> void:
 	cracks(places["cracks turned"], true)
 	small(places)
 	caught()
+	chance(places.worlds)
 	feet()
 	if not failed: print("ANKA WALKING OK")
 	quit(int(failed))
@@ -73,6 +74,13 @@ func follow(w: Walker, label: String, each := Callable(), pace := 1.25, rates :=
 			return far
 	check(false, label + ": the walk never ended")
 	return -1.0
+
+
+# The same for someone who starts inside a block.
+func end(w: Walker) -> void:
+	results.clear()
+	for i in 1200:
+		if w.way.active(): w.step(1 / 60.0, Vector2.ZERO, 0.0, 1.25)
 
 
 # Every step from cell to cell must be one that a body can take.
@@ -291,24 +299,24 @@ func yard(place: Dictionary) -> void:
 	gate_shut = false
 	gate.at = Vector3(-14.4, 1, -6)
 	check(w.go(Vector3(-18, 0, 1)), "A spot on the terrace")
-	check(absf(w.way.goal.y - 0.2) < 1e-5, "The goal lies on its own floor")
+	check(absf(w.way.goal.y - 0.22) < 1e-5, "The goal lies on its own floor")
 	var eye := [w.eye(0.0).y, 0.0]
 	w.reduced_motion = true
 	follow(w, "Up the step", func(_i):
 		var y := w.eye(0.0).y
 		eye[1] = maxf(eye[1], absf(y - eye[0]))
 		eye[0] = y)
-	check(results == ["arrived"] and absf(w.body.y - 0.2) < 1e-5, "Up the step: %s %s" % [results, w.body])
-	check(eye[1] > 0.005 and eye[1] < 0.12, "The eye follows in several frames: %.3f" % eye[1])
+	check(results == ["arrived"] and absf(w.body.y - 0.22) < 1e-5, "Up the step: %s %s" % [results, w.body])
+	check(eye[1] > 0.005 and eye[1] < 0.13, "The eye follows in several frames: %.3f" % eye[1])
 	for i in 60: w.step(1 / 60.0, Vector2.ZERO, 0.0, 1.0)
-	check(absf(w.eye(0.0).y - 1.77) < 1e-3, "and ends at its height")
+	check(absf(w.eye(0.0).y - 1.79) < 1e-3, "and ends at its height")
 	check(not w.go(Vector3(-12, 0, -3)), "The platform is too high to be walked to")
 	check(not w.go(Vector3(-12, 0, -2.1)), "and its edge does not mean the grass below")
 	# Two steps high from the grass, one from the terrace: so round over the terrace.
 	w.place(Vector3(-13.4, 0, -2))
 	check(w.go(Vector3(-14.5, 0, -2)), "The ledge")
 	var round_ := follow(w, "Up to the ledge")
-	check(results == ["arrived"] and absf(w.body.y - 0.4) < 1e-5 and round_ > 1.7, "By the terrace: %.2f m to %s" % [round_, w.body])
+	check(results == ["arrived"] and absf(w.body.y - 0.44) < 1e-5 and round_ > 1.7, "By the terrace: %.2f m to %s" % [round_, w.body])
 	whole(w, "Up to the ledge")
 	# By keys neither.
 	w.place(Vector3(-12, 0, 0))
@@ -387,6 +395,72 @@ func caught() -> void:
 				check(w.opens(start, start + out * side * 0.06), "But away from it")
 				for along in [-0.06, 0.06]:
 					check(w.opens(start, start + out * side * 0.01 + out.cross(Vector3.UP) * along), "also at a slant")
+
+
+func footing(w: Walker, a: Vector3, b: Vector3) -> bool:
+	# Straight on, or one axis after the other.
+	return [Vector3(b.x, 0, a.z), Vector3(a.x, 0, b.z), a].any(func(c): return w.ground.level(a, c, w.step_height) and w.ground.level(c, b, w.step_height))
+
+
+# Worlds that nobody thought of, off the grid: whatever go() accepts must end in the right place.
+func chance(worlds: Array) -> void:
+	var walked := 0
+	var asked := 0
+	for place in worlds:
+		seed(int(place.seed))
+		gate_shut = false
+		var w := build(place)
+		var label := "World %d" % place.seed
+		for n in 6:
+			var tap := Vector3(randf_range(0, 5), 0, randf_range(0, 4))
+			asked += 1
+			if not w.go(tap): continue
+			walked += 1
+			var was := [w.body]
+			var rate: float = [1 / 144.0, 1 / 60.0, 1 / 30.0, 1 / 20.0][randi() % 4]
+			follow(w, label, func(_i):
+				# Never up or down more than a step, never where somebody could not go.
+				if absf(w.body.y - was[0].y) > w.step_height + 1e-3 or not footing(w, was[0], w.body): check(false, "%s: from %s to %s" % [label, was[0], w.body])
+				was[0] = w.body, 1.25, [rate])
+			check(results == ["arrived"] and near(w.body, tap.x, tap.z, 0.46) and absf(w.body.y - w.ground.floor_height_at(tap)) < 0.006,
+				"%s: %s at %s for %s, %.0f a second" % [label, results, w.body, tap, 1 / rate])
+			# On by keys to somewhere off the grid.
+			press(w, Vector2(randf_range(-1, 1), randf_range(-1, 1)), 0.0, 0.7, rate)
+		# A door shuts on the walker, turned by any angle. They stay on their side and get out.
+		for n in 8:
+			w.place(Vector3(place.start[0], 0, place.start[1]))
+			press(w, Vector2.from_angle(randf_range(0, TAU)), 0.0, randf_range(0.2, 1.5), 1 / 60.0)
+			var door: Dictionary = w.ground.blocks.door
+			var turn := randf_range(0, PI)
+			var aside := randf_range(-0.03, 0.03)
+			door.rotation = turn
+			door.at = w.body + Vector3(aside, 0, randf_range(-0.6, 0.6)).rotated(Vector3.UP, turn)
+			var side := func() -> float: return (w.body - door.at).rotated(Vector3.UP, -turn).x
+			var began: float = side.call()
+			var on := Vector2(-signf(began), 0).rotated(-turn)
+			var rate: float = [1 / 144.0, 1 / 60.0, 1 / 20.0][randi() % 3]
+			for i in roundi(1.0 / rate): w.step(rate, Vector2(on.x, -on.y), 0.0, 1.25)
+			var now: float = side.call()
+			if now * began < 0.0 and Ground.inside(door, w.body, w.radius) == 0.0 and absf((w.body - door.at).rotated(Vector3.UP, -turn).z) < 0.5:
+				check(false, "%s: through a door turned by %.2f, from %.3f to %.3f" % [label, turn, began, now])
+			# Somewhere else by a tap, while the door stands and later swings on. It ends, and not through it.
+			w.go(Vector3(randf_range(0, 5), 0, randf_range(0, 4)))
+			var i := 0
+			var late := randi() % 60
+			while w.way.active() and i < 4000:
+				i += 1
+				if i > late and i < late + 20:
+					turn += 0.03
+					door.rotation = turn
+				var before: Vector3 = (w.body - door.at).rotated(Vector3.UP, -turn)
+				w.step(rate, Vector2.ZERO, 0.0, 1.25)
+				var after: Vector3 = (w.body - door.at).rotated(Vector3.UP, -turn)
+				if before.x * after.x < 0.0 and maxf(absf(before.z), absf(after.z)) < 0.5: check(false, "%s: a tap through a door, %s to %s" % [label, before, after])
+			check(i < 4000, label + ": a walk without an end")
+			door.erase("rotation")
+			door.at = Vector3(0, 1, -9)
+	print("worlds %d, walks %d of %d taps" % [worlds.size(), walked, asked])
+	check(walked > asked / 3, "Enough walks: %d of %d" % [walked, asked])
 
 
 func small(places: Dictionary) -> void:
@@ -476,7 +550,7 @@ func small(places: Dictionary) -> void:
 	w.go(Vector3(0.5, 0, 2.5))
 	var before := w.way.expansions
 	w.way.think(w.body)
-	check(w.way.expansions - before == 64 and w.way.state == Wayfinder.SEARCH, "A slow computer searches less in a frame: %d" % w.way.expansions)
+	check(w.way.expansions - before == 8 and w.way.state == Wayfinder.SEARCH, "A slow computer searches less in a frame: %d" % w.way.expansions)
 	mute = ""
 
 	# To the edge of a step is up the step.
@@ -485,9 +559,71 @@ func small(places: Dictionary) -> void:
 		check(w.go(Vector3(1.01, 0, 1)), "The edge")
 		follow(w, "Up to the edge", Callable(), 1.25, [rate])
 		check(results == ["arrived"] and absf(w.body.y - 0.2) < 1e-5, "On the upper floor: %s at %s" % [results, w.body])
+		w.place(Vector3(0.45, 0, 1))
+		w.go(Vector3(1.01, 0, 1))
+		follow(w, "Up to the edge from elsewhere", Callable(), 1.25, [1 / 30.0])
+		check(results == ["arrived"] and absf(w.body.y - 0.2) < 1e-5, "On the upper floor too: %s at %s" % [results, w.body])
+	# A crack right beside the feet: the first cell is one on this side.
+	w = build(places.hair)
+	w.place(Vector3(1.02, 0, 1))
+	check(w.go(Vector3(0.5, 0, 1)), "Beside a crack")
+	follow(w, "Beside a crack")
+	check(results == ["arrived"] and near(w.body, 0.5, 1, 0.06), "By the bridge: %s at %s" % [results, w.body])
+	# And right beside a ledge.
+	w = build(places.ledge)
+	check(absf(w.body.y - 0.4) < 1e-5 and w.go(Vector3(1.8, 0, 1)), "The upper floor, where the start is")
+	# The door shuts over the very point.
+	gate_shut = false
+	w = build(places.gate)
+	var gate: Dictionary = w.ground.blocks.gate
+	check(w.go(Vector3(1.5, 0, 1)), "The threshold")
+	follow(w, "The door shuts over the tap", func(i):
+		if i == 10:
+			gate_shut = true
+			gate.at.z = 1.0)
+	check(results == ["door"] and w.way.closed_door == "gate", "It is the door: %s" % [results])
+	# It shuts on someone, who taps back.
+	w.place(Vector3(1.49, 0, 1))
+	check(w.go(Vector3(0.5, 0, 1)), "Back out of the door")
+	while w.way.active(): w.step(1 / 60.0, Vector2.ZERO, 0.0, 1.25)
+	check(near(w.body, 0.5, 1, 0.06), "Back out of the door: %s" % w.body)
+	# It opens onto someone in a corner, who can go nowhere: the door is still the reason.
+	gate_shut = false
+	w = build(places.gate)
+	gate = w.ground.blocks.gate
+	w.place(Vector3(3, 0, 1))
+	check(w.go(Vector3(0.5, 0, 1)), "Out of the corner")
+	gate_shut = true
+	gate.at = Vector3(2.85, 1, 1)
+	end(w)
+	check(results == ["door"] and w.way.closed_door == "gate", "Behind the door: %s" % [results])
+	# Something wide stands over someone. The nearest free cell lies along its side, but the way there starts inwards.
+	w = build(places.panel)
+	var chest: Dictionary = w.ground.blocks.panel
+	chest.at = Vector3(2.35, 1, 1)
+	chest.size = Vector3(1, 2, 1)
+	w.place(Vector3(2.95, 0, 1.5))
+	check(w.go(Vector3(2.9, 0, 2.5)), "Beside the chest")
+	end(w)
+	check(results == ["arrived"], "Out from under the chest: %s at %s" % [results, w.body])
+	# And a door that moves elsewhere stops nobody on the way out.
+	w = build(places.three)
+	chest = w.ground.blocks.stuck
+	chest.at = Vector3(0.6, 1, 0.8)
+	chest.size = Vector3(1, 2, 1)
+	w.place(Vector3(0.6, 0, 1.1))
+	check(w.go(Vector3(0.6, 0, 2.5)), "Out of the chest")
+	var halts := 0
+	for i in 20:
+		if i > 4: w.ground.blocks.door.at.z += 0.01
+		w.step(1 / 60.0, Vector2.ZERO, 0.0, 1.25)
+		halts += int(i > 4 and w.way.state != Wayfinder.WALK)
+	check(halts == 0 and Ground.inside(chest, w.body, w.radius) > 0.0, "Nobody stops for a door elsewhere: %d at %s" % [halts, w.body])
 	# Set up again without a grid, it forgets the old one.
 	w.go(Vector3(2.5, 0, 1))
+	w.step_height = 0.35
 	w.setup(w.ground)
+	check(w.step_height == 0.2 and w.radius == 0.184, "nor the old step")
 	check(not w.way.active() and not w.go(Vector3(2.5, 0, 1)), "No way without a grid")
 
 
@@ -506,6 +642,16 @@ func feet() -> void:
 	var post := {"at": Vector3.ZERO, "size": Vector3(1, 2, 1)}
 	for x in [0.69, 0.71]:
 		check(Ground.crosses(post, Vector3(x, 0, -3), Vector3(x, 0, 3), 0.2) == (x < 0.7), "Past a post at %.2f m" % x)
+	# In at one end of a block is not out at the other.
+	var block := {"at": Vector3.ZERO, "size": Vector3(0.9, 2, 1)}
+	check(not Ground.leaves(block, Vector3(0.05, 0, -0.3), Vector3(0.05, 0, 0.5), 0.184), "Not through the length of a block")
+	check(Ground.leaves(block, Vector3(0.05, 0, -0.3), Vector3(0.05, 0, -0.5), 0.184), "but back")
+	# A way that ends right on the edge of something too high.
+	var brink := Ground.new()
+	brink.floors = [{"min_x": 1.0 + Ground.HAIR, "max_x": 2.0, "min_z": 0.0, "max_z": 1.0, "y": 0.4}, {"min_x": 0.0, "max_x": 1.5, "min_z": 0.0, "max_z": 1.0, "y": 0.0}]
+	check(brink.floor_height_at(Vector3(1, 0, 0.5)) == 0.4, "The edge belongs to the upper floor")
+	check(not brink.level(Vector3(0.5, 0, 0.5), Vector3(1, 0, 0.5), 0.2), "so nobody walks onto it")
+	check(brink.level(Vector3(0.5, 0, 0.5), Vector3(0.999, 0, 0.5), 0.2), "but up to it")
 	var split := Ground.new()
 	split.floors = [{"min_x": 0.0, "max_x": 1.0, "min_z": 0.0, "max_z": 1.0, "y": 0.0}, {"min_x": 1.1, "max_x": 2.0, "min_z": 0.0, "max_z": 1.0, "y": 0.0}]
 	check(not split.level(Vector3(0.5, 0, 0.5), Vector3(1.5, 0, 0.5), 0.2), "A gap in the floor")
