@@ -45,7 +45,6 @@ uniform vec3 panel_glow = vec3(0.);
 instance uniform vec3 place = vec3(0.);
 varying vec3 at;
 varying vec3 facing;
-varying float sun_pass;
 
 void vertex() {
 	at = VERTEX + place;
@@ -80,10 +79,10 @@ void fragment() {
 		vec2 d = (fract(st) - .5) * vec2(punched, punched * .866);
 		float far = length(d);
 		float px = max(length(fwidth(UV)) * .7, 1e-6);
-		float seen = 1. - smoothstep(.25, .6, px / punched);
+		float near = 1. - smoothstep(.25, .6, px / punched);
 		float inside = 1. - smoothstep(hole - px, hole + px, far);
 		float share = 3.1416 * hole * hole / (punched * punched * .866);
-		shade *= 1. - .94 * mix(share, inside, seen);
+		shade *= 1. - .94 * mix(share, inside, near);
 	}
 	ALBEDO = pigment * max(shade, 0.);
 	METALLIC = metal;
@@ -94,17 +93,16 @@ void fragment() {
 	vec3 bent = normalize(n + clamp(lean, -.9, .9) + n * .01);
 	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(bent, 0.)).xyz);
 
-	vec3 from;
-	float windows = anka_window_light(p, bent, from);
-	float level = anka_window_light(p, n, from);
+	vec2 seen = anka_window_pair(p, bent, n);
+	float windows = seen.x;
 	// The trace knows how much; the relief only turns toward or away from it.
-	float turned = clamp((windows + .04) / (level + .04), .4, 1.8);
+	float turned = clamp((windows + .04) / (seen.y + .04), .4, 1.8);
 	vec3 day = skylight * traced.g * traced.g + groundlight * traced.b * traced.b;
-	sun_pass = sun.w > 0. ? anka_window_exit(p, sun.xyz) * sun.w : 0.;
 	// What sunlit seats and floor hand on to the rest.
 	vec3 passed = sunlight * sun.w * .035 * open;
 	vec3 lit = vec3(0.);
-	for (int i = 0; i < lines; i++) {
+	bool glowing = line_glow.r + line_glow.g + line_glow.b > 0.;
+	for (int i = 0; i < lines && glowing; i++) {
 		vec3 along = line_to[i] - line_from[i];
 		vec3 to = line_from[i] + along * clamp(dot(p - line_from[i], along) / dot(along, along), 0., 1.) - p;
 		float d = length(to) + 1e-4;
@@ -126,7 +124,10 @@ void fragment() {
 	around *= pow(clamp(share * 4., .01, 1.), -lifted);
 	IRRADIANCE = vec4(around + lit * mix(1., open, .5), 1.);
 	vec3 mirror = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.)).xyz * mat3(MODEL_MATRIX);
-	float clear = mix(anka_window_ray(p, normalize(mirror), .004 + .25 * ROUGHNESS * ROUGHNESS), windows, clamp(ROUGHNESS * 1.1, 0., 1.));
+	// What is quite rough mirrors no single pane.
+	float blurred = clamp(ROUGHNESS * 1.1, 0., 1.);
+	float clear = windows;
+	if (blurred < 1.) clear = mix(anka_window_ray(p, normalize(mirror), .004 + .25 * ROUGHNESS * ROUGHNESS), windows, blurred);
 	RADIANCE = vec4((around + lit * .3) * .6, 1. - clear * open);
 	AO = open;
 	AO_LIGHT_AFFECT = 0.;
@@ -134,11 +135,12 @@ void fragment() {
 
 void light() {
 	float cosine = clamp(dot(NORMAL, LIGHT), 0., 1.);
-	if (cosine > 0.) {
+	if (cosine > 0. && ATTENUATION > 0.) {
 		// The sun's shadow stops at the pillars. A street lamp often casts none,
 		// so only what comes in line with a pane may pass.
-		float through = sun_pass;
+		float through = 0.;
 		if (!LIGHT_IS_DIRECTIONAL) through = anka_window_ray(at, transpose(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX * vec4(LIGHT, 0.)).xyz, .07);
+		else if (sun.w > 0.) through = anka_window_exit(at, sun.xyz) * sun.w;
 		vec3 energy = LIGHT_COLOR * ATTENUATION * cosine * through * adapted;
 		DIFFUSE_LIGHT += energy / PI;
 		vec3 h = normalize(VIEW + LIGHT);

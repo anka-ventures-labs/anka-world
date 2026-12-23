@@ -4,6 +4,7 @@ extends RefCounted
 ## own light lines and screen. The body dresses the meshes; this lights them.
 
 const Bodywork := preload("bodywork.gd")
+const Windows := preload("../interior/windows.gd")
 
 var materials: Array[ShaderMaterial] = []
 var plan: Dictionary
@@ -37,9 +38,7 @@ func setup(body: Bodywork, cabin: Dictionary) -> void:
 ## Tell any material that uses interior/windows.gdshaderinc which panes let
 ## the light in, such as the skin and clothes of whoever sits here.
 func glaze(mat: ShaderMaterial) -> void:
-	mat.set_shader_parameter("anka_window_corner", corners)
-	mat.set_shader_parameter("anka_window_pass", passing)
-	mat.set_shader_parameter("anka_windows", passing.size())
+	Windows.glaze(mat, corners, passing)
 
 
 ## Put a copy of the one modelled seat at each place in the sheet.
