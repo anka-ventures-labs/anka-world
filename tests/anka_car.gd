@@ -390,6 +390,12 @@ func motion(folder: String) -> void:
 	check(calm.call(20.0), "a saved game puts it elsewhere, at %.0f m/s" % drawn.cars[7].speed)
 	show.call(300.0 - 260.0, 12.0, 0.0)
 	check(calm.call(12.0), "and so does a cut")
+	# A save from a moment ago is no farther back than a car drives, so the game says it.
+	for i in range(1, 30): show.call(40.0 - 0.2 * i, 12.0, 1 / 60.0)
+	drawn.settle()
+	show.call(34.6, 12.0, 1 / 60.0)
+	check(calm.call(12.0), "a short way back, at %.0f m/s" % drawn.cars[7].speed)
+	show.call(40.0, 12.0, 0.0)
 	# Really braking still shows, and so does a push of 10 m/s.
 	for i in range(1, 30): show.call(40.0 - 0.2 * i + 0.0014 * i * i, 12.0, 1 / 60.0)
 	check(drawn.cars[7].springs.pitch < -0.004 and drawn.cars[7].body.finishes.tail.get_shader_parameter("power") > 1.0, "it brakes")
@@ -461,6 +467,11 @@ func own_rules(folder: String) -> void:
 	named[0].model = 1
 	drawn.show_rows(named, 0.0, 0.05, eye)
 	check(drawn.cars["car 0"].body.finishes.paint.get_shader_parameter("pigment") == Color("#112233") and drawn.cars.size() == 12 and drawn._plate_of.size() == 11, "another model")
+	# One leaves and another comes at once, with no number to spare.
+	drawn.dress([{"folder": folder, "plates": many.slice(0, 2)}], [named[1], named[2]].map(func(r): return r.merged({"model": 0}, true)))
+	var left: Texture2D = drawn._plate_of["car 1"]
+	drawn.show_rows([named[2], named[3]], 0.0, 0.05, eye)
+	check(drawn._plate_of["car 3"] == left and drawn._plate_of["car 2"] != left, "the number that is free")
 	drawn.queue_free()
 	await process_frame
 	await motion(folder)

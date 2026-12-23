@@ -151,17 +151,27 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	show_rows(rows, step, dt, camera, now)
 
 
+## After a saved game was read: every car stands where it is put next, and drives on from there. A jump that is too far to drive is told by
+## itself, a short one is not.
+func settle() -> void:
+	_was.clear()
+	_bend.clear()
+
+
 ## One row for each car: `id`, `model` (which of the models), `at` (on the ground under the middle of its length, as traffic keeps room
 ## for it), `v` in m/s,
 ## `turn` -1 left, 1 right or 2 both. `away` hides it, and `slowing` lights its brake lamps if the car should not tell by itself.
-## `step` is how many seconds the cars have moved on since the last call. One that is farther on than it can have driven was put there, by a
-## saved game for instance. A car without a row goes away.
+## `step` is how many seconds the cars have moved on since the last call. One that is farther on than it can have driven was put there. After
+## reading a saved game call `settle()`. A car without a row goes away.
 func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {}) -> void:
 	var there := {}
 	var made := false
+	for row in rows: there[row.id] = true
+	# First those that leave: whoever comes may want their number.
+	for id in cars.keys():
+		if not there.has(id): _drop(id)
 	for row in rows:
 		var id = row.id
-		there[id] = true
 		if row.get("away", false) or row.at.origin.distance_to(camera.global_position) > reach:
 			if cars.has(id): cars[id].visible = false
 			_was.erase(id)
@@ -196,5 +206,3 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 		var its := {"turn": row.get("turn", 0)}
 		if row.has("slowing"): its.slowing = row.slowing
 		car.show_at(dt, camera, now.merged(its, true))
-	for id in cars.keys():
-		if not there.has(id): _drop(id)

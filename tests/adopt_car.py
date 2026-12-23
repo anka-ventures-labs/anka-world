@@ -175,11 +175,19 @@ with tempfile.TemporaryDirectory() as folder:
     spoilt("past its data", said(lambda J: J["accessors"][0].update(count=10**6)))
     spoilt("past its data", said(lambda J: J["bufferViews"][0].update(byteLength=10**9)))
     spoilt("makes no sense", said(lambda J: J["accessors"][0].update(byteOffset=-400)))
+    # A step back out of its own view would read what lies before it.
+    spoilt("makes no sense", said(lambda J: J["accessors"][1].update(byteOffset=-12)))
+    spoilt("less data than it says", said(lambda J: J["buffers"][0].update(byteLength=10**9)))
+    spoilt("View 0 reaches past", said(lambda J: J["buffers"][0].update(byteLength=12)))
+    spoilt("inside the GLB", said(lambda J: J["buffers"].append(dict(byteLength=4))))
+    spoilt("View 0 makes no sense", said(lambda J: J["bufferViews"][0].update(buffer=9)))
+    spoilt("no view -1", said(lambda J: J["accessors"][0].update(bufferView=-1)))
+    spoilt("no accessor -1", said(lambda J: first(J).update(indices=-1)))
     spoilt("without corners", said(lambda J: first(J).update(attributes=J["meshes"][-1]["primitives"][0]["attributes"])))
     spoilt("sparse", said(lambda J: J["accessors"][0].update(sparse={})))
     # The least signed number stands for -1 as the one after it does.
     some = adopt.Model.__new__(adopt.Model)
-    some.data, some.j = memoryview(np.array([-128, -127, 127], "i1").tobytes()), dict(bufferViews=[dict(byteLength=3)], accessors=[dict(bufferView=0, count=3, type="SCALAR", componentType=5120, normalized=True)])
+    some.data, some.j = memoryview(np.array([-128, -127, 127], "i1").tobytes()), dict(bufferViews=[dict(buffer=0, byteLength=3)], accessors=[dict(bufferView=0, count=3, type="SCALAR", componentType=5120, normalized=True)])
     assert some._read(0).ravel().tolist() == [-1, -1, 1]
     sheet = make()
     got = names(folder / "out" / "body.glb.bin")

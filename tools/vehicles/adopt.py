@@ -66,22 +66,34 @@ class Model:
         size = struct.unpack("<I", data[20 + length : 24 + length])[0]
         need(data[24 + length : 28 + length] == b"BIN\0" and 28 + length + size <= whole, "The GLB holds no whole BIN part")
         self.j = json.loads(data[20 : 20 + length])
-        need(all("uri" not in b for b in self.j.get("buffers", [])), "Export the model again with its data inside the GLB")
-        self.data = memoryview(data)[28 + length : 28 + length + size]
+        held = self.j.get("buffers", [])
+        need(len(held) == 1 and "uri" not in held[0], "Export the model again with all its data inside the GLB")
+        need(0 < held[0]["byteLength"] <= size, "The GLB holds less data than it says")
+        self.data = memoryview(data)[28 + length : 28 + length + held[0]["byteLength"]]
         self.pictures, self.pieces = {}, []
         for i in self.j["scenes"][self.j.get("scene", 0)]["nodes"]:
             self._walk(i, np.eye(4), "")
 
+    def _view(self, i):
+        """The bytes of one buffer view, and nothing beyond them."""
+        need(0 <= i < len(self.j["bufferViews"]), f"There is no view {i}")
+        view = self.j["bufferViews"][i]
+        at, size = view.get("byteOffset", 0), view["byteLength"]
+        need(view["buffer"] == 0 and at >= 0 and size > 0, f"View {i} makes no sense")
+        need(at + size <= len(self.data), f"View {i} reaches past its data")
+        return view, self.data[at : at + size]
+
     def _read(self, i):
+        need(0 <= i < len(self.j["accessors"]), f"There is no accessor {i}")
         a = self.j["accessors"][i]
         need("sparse" not in a and "bufferView" in a and a["type"] in WIDE and a["componentType"] in FORM, "Export the model again without sparse accessors")
-        view, wide, form = self.j["bufferViews"][a["bufferView"]], WIDE[a["type"]], np.dtype(FORM[a["componentType"]])
+        view, data = self._view(a["bufferView"])
+        wide, form = WIDE[a["type"]], np.dtype(FORM[a["componentType"]])
         step = view.get("byteStride") or wide * form.itemsize
-        at = view.get("byteOffset", 0) + a.get("byteOffset", 0)
-        past = at + (a["count"] - 1) * step + wide * form.itemsize
-        need(a["count"] > 0 and min(at, view.get("byteOffset", 0)) >= 0 and step >= wide * form.itemsize, f"Accessor {i} makes no sense")
-        need(past <= view.get("byteOffset", 0) + view["byteLength"] <= len(self.data), f"Accessor {i} reaches past its data")
-        out = np.ndarray((a["count"], wide), form, self.data, at, (step, form.itemsize))
+        at = a.get("byteOffset", 0)
+        need(a["count"] > 0 and at >= 0 and step >= wide * form.itemsize, f"Accessor {i} makes no sense")
+        need(at + (a["count"] - 1) * step + wide * form.itemsize <= len(data), f"Accessor {i} reaches past its data")
+        out = np.ndarray((a["count"], wide), form, data, at, (step, form.itemsize))
         return np.maximum(out / np.iinfo(form).max, -1.0) if a.get("normalized") else out.copy()
 
     @staticmethod
@@ -138,9 +150,8 @@ class Model:
             return flat
         i = self.j["textures"][base["baseColorTexture"]["index"]]["source"]
         if i not in self.pictures:
-            view = self.j["bufferViews"][self.j["images"][i]["bufferView"]]
-            at = view.get("byteOffset", 0)
-            self.pictures[i] = np.asarray(Image.open(io.BytesIO(self.data[at : at + view["byteLength"]])).convert("RGB")) / 255
+            _, data = self._view(self.j["images"][i]["bufferView"])
+            self.pictures[i] = np.asarray(Image.open(io.BytesIO(data)).convert("RGB")) / 255
         picture = self.pictures[i]
         uv = piece["uv"][piece["f"]].mean(1) % 1
         return picture[(uv[:, 1] * (picture.shape[0] - 1)).astype(int), (uv[:, 0] * (picture.shape[1] - 1)).astype(int)]
