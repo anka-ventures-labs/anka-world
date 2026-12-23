@@ -14,7 +14,7 @@ python3 -m tools.streets.build ../sources/map ../game/data/town ../sources/map/r
 The starter's game stands in that town as soon as `game/data/town` exists. `addons/anka_world/streets/README.md` shows, walks and drives it.
 
 Keep `sources/map` with the place, `map.osm` included. The map changes every day, and a place must be able to be built again from what it
-was built from. The same input gives the same files.
+was built from. The same input gives the same files. The town gets a folder of its own: `build` refuses one that holds something else.
 
 ## Real before guessed
 
@@ -38,7 +38,8 @@ corrections, by the name that the map gives the thing:
 }
 ```
 
-Give it as the fourth word to `build`. A name that the map does not have is an error, so nothing is corrected in vain. Whatever is right for
+Give it as the fourth word to `build`. A name that the map does not have is an error, so nothing is corrected in vain.
+`broken` in the report names streets and houses of which the extract holds only a part: a gap is left there, and a yard may be built over. Whatever is right for
 everybody is better corrected in OpenStreetMap itself.
 
 | Tag | Means |
@@ -46,7 +47,7 @@ everybody is better corrected in OpenStreetMap itself.
 | `width` on a street | Kerb to kerb, all lanes and parking together |
 | `sidewalk:left:width`, `:right:`, `:both:` | The pavement alone |
 | `height`, or `building:levels` | To the roof's edge, in metres, or storeys of `storey` metres |
-| `lanes`, `oneway`, `turn:lanes`, `maxspeed`, `parking:both` | As [described](https://wiki.openstreetmap.org/wiki/Key:highway) |
+| `lanes`, `oneway`, `turn:lanes`, `maxspeed`, `parking:both`, `motorcar`, `motorcycle`, `access`, turn restrictions | As [described](https://wiki.openstreetmap.org/wiki/Key:highway) |
 
 `rules.json` holds what is usual in a region: the driving side, which has no default, kerb height, storey, usual widths and speeds, paint, how
 round a corner is. A place gives only what differs. Look the numbers up in the country's road standard and write down which one it was.
@@ -75,6 +76,7 @@ the front on the segment. A real front made for one wall is worth more than a pa
 - One level. Bridges over water are flat and have no parapet, other bridges and tunnels are left out and counted as `other_levels`.
 - Flat roofs, no `building:part`, no arcades. Buildings that start above the ground are left out.
 - No overhead wires, street furniture or parked cars. Trees are listed, not planted.
+- A one-way street that riders may use both ways (`oneway:motorcycle=no`) is one-way for all.
 - About 4 km on a side at most in one go, and 12 seconds to build a large one.
 
 ## How it is made, and why so

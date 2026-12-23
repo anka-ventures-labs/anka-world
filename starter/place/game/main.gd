@@ -68,10 +68,10 @@ func build() -> void:
 		box(vector(b.at), vector(b.size), Color(0.62, 0.55, 0.42))
 	walker.setup(ground)
 	var start := vector(place.start.at)
-	if town and is_nan(ground.floor_height_at(start)):
-		var net := town.network()
-		var near := net.nearest(start, Vector3.ZERO, INF)
-		start = net.point(near.lane, near.s)
+	if town: start = town.footing.standing(start)
+	if not start.is_finite():
+		push_error("Nobody can stand anywhere near the start")
+		start = Vector3.ZERO
 	walker.place(start)
 	yaw = place.start.yaw
 	if town: town.fill(start)

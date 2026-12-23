@@ -40,7 +40,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   simulated minutes and count turns.
 - **Never trap the player.** When a thing moves in an update, an older save can stand inside it. On load, step to the nearest open place.
 - **Two polite cars wait for ever.** A departure that waits for a gap needs a plan for the car that is already beside it.
-- **Nobody enters a junction without room behind it.** With one car standing in the middle, a town locks within two minutes. Plan as far as the next place to stand.
+- **Nobody enters a junction without room behind it.** With one car standing in the middle, a town locks within two minutes. Plan as far as the next place to stand, and
+  count everybody who was let in before, from every side.
 - **Give a recovery a run-up.** A reset beside the goal counted as an arrival on the wrong side of the road.
 
 ## Sound
@@ -75,7 +76,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   agreed that they could come through the wall. Write the check from what is true, not from how the code does it.
 - **Never judge from the nearest cell alone.** Rounded to a grid, a point on the floor can lie in the wall, across a crack or a step higher.
   Look at the cells around it and test the way there.
-- **Check which way a face looks.** All house walls were drawn inside out, and pictures still looked like a town. A test on the winding found it.
+- **Check a thing against the world, not against itself.** All house walls faced inwards, and pictures still looked like a town. A test compared their winding with their
+  own normals, which were wrong as well. The one that holds asks whether there is a house behind the wall and a street in front.
+- **Run a crowd for half an hour, with nobody allowed to vanish.** Traffic that passed for 150 seconds locked a whole town after eleven minutes.
+- **A tool that empties its output folder will one day get the wrong one.** Remove only what the tool itself has made.
 - **Build the second town mirrored.** The same quarter turned, on a slope and with traffic on the left finds what one tidy grid hides.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
 

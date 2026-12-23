@@ -174,6 +174,9 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_streets.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA STREETS OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
+  "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA DRIVER OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
 else
   echo 'SKIP streets: numpy, shapely, mapbox_earcut or Pillow is not installed, or npm ci --prefix tools/streets was not run'
 fi

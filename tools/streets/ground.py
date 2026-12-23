@@ -32,6 +32,19 @@ class Slope:
         a, b, c, d = self.y[j, i], self.y[j, i + 1], self.y[j + 1, i], self.y[j + 1, i + 1]
         return np.where(u + v <= 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
 
+    def along(self, points):
+        """The same line with a point wherever it leaves one plane for the next, so that it lies on the ground all the way."""
+        if self.flat: return points
+        out = [points[0]]
+        for a, b in zip(points, points[1:]):
+            p, d = (np.asarray(a) - (self.x, self.z)) / self.cell, (np.asarray(b) - np.asarray(a)) / self.cell
+            at = set()
+            # Lines along x, along z, and across every cell.
+            for start, go in ((p[0], d[0]), (p[1], d[1]), (p[0] + p[1], d[0] + d[1])):
+                if abs(go) > 1e-9: at |= {(k - start) / go for k in range(math.ceil(min(start, start + go)), math.floor(max(start, start + go)) + 1)}
+            out += [np.asarray(a) + t * (np.asarray(b) - np.asarray(a)) for t in sorted(at) if 1e-4 < t < 1 - 1e-4] + [b]
+        return np.array(out)
+
     def cut(self, shape):
         """The shape in pieces that each lie on one plane."""
         if self.flat:
@@ -127,7 +140,7 @@ def paint(town, made, rules, asphalt):
             lines.setdefault("line_stop", []).append(bar.buffer(wide / 2 - 0.1, cap_style="flat"))
     z = rules["zebra"]
     for name, tags in town.tags.items():
-        if tags.get("highway") != "crossing" or tags.get("crossing") in ("unmarked", "no") or tags.get("crossing:markings") == "no": continue
+        if not name.startswith("node/") or tags.get("highway") != "crossing" or tags.get("crossing") in ("unmarked", "no") or tags.get("crossing:markings") == "no": continue
         if not any(k in tags for k in ("crossing", "crossing:markings", "crossing_ref")): continue
         at = Point(town.at[name[5:]])
         near = min(middles, key=lambda m: m[0].distance(at), default=None)

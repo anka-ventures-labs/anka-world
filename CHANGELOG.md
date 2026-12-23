@@ -240,8 +240,12 @@ and on slopes. Corrections by map name replace stock widths and heights, and the
 it and runs traffic with junctions, lights and narrow vehicles that filter. A new place stands in its streets as soon as `data/town` exists.
 Malibu's own extractor and one-road traffic stay where they are.
 
+- `streets/driver.gd` and `vehicles/drive.gd` are the player's car: by hand, shoving others aside, driving itself to a point, and out of trouble. The driving is
+  Wanderlust's, step by step the same to a millionth of a metre.
+- `walking/`: `walker.jump()`, `plant.gd` for shoes on kerbs and stairs, `vault.gd` for rails and roofs. All from Wanderlust.
+- `starter/new.py` takes the starter from the commit that it pins, not from the clone's files. `engine.py` renews itself with the pin.
 - `walking/walker.gd` slides along walls that are not boxes when its ground offers `slide()`. Nothing changes for other grounds.
 - `tools/polyhaven.py` tells Godot to make smaller copies of each scan. Without them surfaces glittered from ten metres on. Folders brought earlier: remove the
   surface's folder and get it again.
-- `engine.py` overlooks `node_modules`, which npm puts beside the pinned tools. A place started earlier has its own copy of `engine.py`: take the new one from
-  `atum/tools/play/engine.py`.
+- `engine.py` overlooks `node_modules`, which npm puts beside the pinned tools. A place started earlier copies it once by hand:
+  `cp atum/tools/play/engine.py engine.py`.

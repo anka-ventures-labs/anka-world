@@ -14,7 +14,7 @@ import numpy as np
 import shapely
 import shapely.ops
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
-from shapely.ops import polygonize, unary_union
+from shapely.ops import polygonize_full, unary_union
 
 HERE = Path(__file__).resolve().parent
 FOOT = {"Footway", "SharedUse"}
@@ -86,6 +86,8 @@ class Map:
         if unused: raise SystemExit("The map has no " + ", ".join(sorted(unused)))
         # The query brings whole ways, also where they leave the box. What counts is where streets are.
         self.box = None
+        # What the extract has only in part.
+        self.broken = set()
 
     def place(self, box):
         south, west, north, east = box
@@ -94,19 +96,30 @@ class Map:
         a, b = self.plane.metres(west, north), self.plane.metres(east, south)
         self.box = shapely.box(a[0], a[1], b[0], b[1])
 
-    def line(self, way): return [self.at[n] for n in self.ways[way] if n in self.at]
+    def line(self, way):
+        if any(n not in self.at for n in self.ways[way]): self.broken.add(way)
+        return [self.at[n] for n in self.ways[way] if n in self.at]
 
     def area(self, name):
         """The polygon of a closed way or of a relation with holes, or None."""
         if name in self.ways:
             p = self.line(name)
-            if len(p) < 4 or self.ways[name][0] != self.ways[name][-1]: return None
+            if len(p) < 4 or self.ways[name][0] != self.ways[name][-1]:
+                # A path of its own may be a line. A house may not.
+                if "building" in self.tags.get(name, {}): self.broken.add(name)
+                return None
             shape = Polygon(p)
         else:
             rings = {"outer": [], "inner": []}
             for member, role in self.relations[name]:
+                if member.startswith("way/") and member not in self.ways: self.broken.add(name)
                 if member in self.ways and len(self.line(member)) > 1: rings["inner" if role == "inner" else "outer"].append(LineString(self.line(member)))
-            made = {k: unary_union([p.buffer(0) for p in polygonize(unary_union(v))]) if v else Polygon() for k, v in rings.items()}
+            made = {}
+            for k, v in rings.items():
+                whole, *rest = polygonize_full(unary_union(v)) if v else [shapely.GeometryCollection()]
+                # A yard whose outline has a gap would silently be built over.
+                if any(not r.is_empty for r in rest): self.broken.add(name)
+                made[k] = unary_union([p.buffer(0) for p in whole.geoms])
             shape = made["outer"].difference(made["inner"])
         shape = shape if shape.is_valid else shape.buffer(0)
         return shape if shape.area > 1 else None
@@ -127,12 +140,20 @@ class Map:
         osm = ET.Element("osm", version="0.6")
         # A way goes on for kilometres. It ends where the map does.
         self.edge = set()
-        spots, kept, extra = dict(self.at), {}, max(map(int, self.at))
+        spots, kept, extra = dict(self.at), {}, max(map(int, self.at), default=0)
         inside = lambda n: self.box.covers(Point(self.at[n]))
         for w in self.ways:
             if "highway" not in self.tags.get(w, {}) or self.tags[w].get("area") == "yes": continue
-            runs, run, nodes = [], [], [n for n in self.ways[w] if n in self.at]
+            runs, run, nodes = [], [], self.ways[w]
+            if self.tags[w].get("oneway") in ("-1", "reverse"):
+                nodes, self.tags[w] = nodes[::-1], turned(self.tags[w])
             for one, two in zip(nodes, nodes[1:]):
+                if one not in self.at or two not in self.at:
+                    # No street where nobody knows how it goes on.
+                    self.broken.add(w)
+                    if len(run) > 1: runs.append(run)
+                    run = []
+                    continue
                 both = LineString([self.at[one], self.at[two]]).intersection(self.box)
                 if both.is_empty or both.geom_type != "LineString" or both.length < 0.05:
                     if len(run) > 1: runs.append(run)
@@ -160,7 +181,7 @@ class Map:
             x, z = spots[n]
             one = ET.SubElement(osm, "node", id=n, version="1", lat=f"{lat - z * turn:.10f}", lon=f"{lon + x * turn / math.cos(math.radians(lat)):.10f}")
             for k, v in self.tags.get("node/" + n, {}).items(): ET.SubElement(one, "tag", k=k, v=v)
-        self.part, last = {}, max(int(w[4:]) for w in self.ways)
+        self.part, last = {}, max((int(w[4:]) for w in self.ways), default=0)
         for w, runs in kept.items():
             for k, run in enumerate(runs):
                 last += bool(k)
@@ -169,12 +190,48 @@ class Map:
                 one = ET.SubElement(osm, "way", id=name, version="1")
                 for n in run: ET.SubElement(one, "nd", ref=n)
                 for t, v in self.tags[w].items(): ET.SubElement(one, "tag", k=t, v=v)
+        # osm2streets fails on a map without height or width, so two short paths stand in its corners.
+        self.ghosts, (x0, z0, x1, z1) = set(), self.box.buffer(200).bounds
+        for x, z in ((x0, z0), (x1, z1)):
+            last += 1
+            self.ghosts.add(str(last))
+            way = ET.Element("way", id=str(last), version="1")
+            for k in range(2):
+                extra += 1
+                ET.SubElement(osm, "node", id=str(extra), version="1", lat=f"{lat - z * turn:.10f}", lon=f"{lon + (x + 9 * k) * turn / math.cos(math.radians(lat)):.10f}")
+                ET.SubElement(way, "nd", ref=str(extra))
+            ET.SubElement(way, "tag", k="highway", v="footway")
+            osm.append(way)
         for r, members in self.relations.items():
             if self.tags.get(r, {}).get("type") != "restriction": continue
             one = ET.SubElement(osm, "relation", id=r[9:], version="1")
             for m, role in members: ET.SubElement(one, "member", type=m.split("/")[0], ref=m.split("/")[1], role=role)
             for k, v in self.tags[r].items(): ET.SubElement(one, "tag", k=k, v=v)
         ET.ElementTree(osm).write(path, encoding="utf-8", xml_declaration=True)
+
+
+def turned(tags):
+    """The same street drawn the other way."""
+    swap = {"left": "right", "right": "left", "forward": "backward", "backward": "forward"}
+    return {**{":".join(swap.get(part, part) for part in k.split(":")): v for k, v in tags.items()}, "oneway": "yes"}
+
+
+def allowed(tags, lane):
+    """Who may drive there."""
+    chains = {"car": ("motorcar",), "motorcycle": ("motorcycle",), "bus": ("bus", "psv")}
+    said = {who: next((tags[k] for k in (*first, "motor_vehicle", "vehicle", "access") if k in tags), "yes") for who, first in chains.items()}
+    return [who for who in chains if said[who] not in ("no", "private") and (lane != "Bus" or who == "bus")]
+
+
+# What painted arrows mean here.
+ARROWS = {"left": "left", "slight_left": "left", "sharp_left": "left", "right": "right", "slight_right": "right", "sharp_right": "right", "reverse": "round", "through": "straight"}
+
+
+def arrows(tags, on, count):
+    """For each lane that way, from left to right, the turns painted on it, or None."""
+    text = tags.get("turn:lanes:" + ("forward" if on else "backward"), tags.get("turn:lanes") if tags.get("oneway") == "yes" and on else None)
+    found = [{ARROWS.get(a, "straight") for a in one.split(";") if a and a != "none"} or None for one in text.split("|")] if text else []
+    return found if len(found) == count else [None] * count
 
 
 def number(text):
@@ -274,7 +331,6 @@ def lanes(town, rules):
     # The network counts tenths of a millimetre from a corner of its own. Junctions are in both.
     corner = {f["properties"]["id"]: f["geometry"]["coordinates"][0][0] for f in made["plain"]}
     here = {i: j["polygon"]["rings"][0]["pts"][0] for i, j in net["intersections"] if i in corner and j["polygon"]["rings"]}
-    if len(here) < 2: raise SystemExit("There is no junction on this map")
     ids = sorted(here)
     own = np.array([(here[i]["x"], here[i]["y"]) for i in ids], float)
     ours = np.array([((corner[i][0] - lon) * grow, (lat - corner[i][1]) / turn) for i in ids])
@@ -282,7 +338,8 @@ def lanes(town, rules):
     off = max(np.abs(np.polyval(fit[k], own[:, k]) - ours[:, k]).max() for k in (0, 1))
     if off > 0.005: raise SystemExit(f"The lanes lie {off:.3f} m beside the map")
     at = lambda p: (float(np.polyval(fit[0], p["x"])), float(np.polyval(fit[1], p["y"])))
-    roads = [Road(town, rules, row, at) for _, row in net["roads"]]
+    roads = [Road(town, rules, row, at) for _, row in net["roads"] if str(row["osm_ids"][0]) not in town.ghosts]
+    if not roads: raise SystemExit("There is no street on this map")
     # A bridge over water alone lies as high as the streets it joins. One over a street would need a second storey of ground.
     below = [r for r in roads if r.layer == 0]
     for r in roads:
@@ -338,18 +395,22 @@ def network(town, made, rules, solid):
         limit = number(str(road.tags.get("maxspeed", "")).removesuffix("mph"))
         if limit and "mph" in road.tags["maxspeed"]: limit *= 1.609344
         left = 0.0
+        # Lanes are listed from the left of the drawn line, arrows from the left of whoever drives.
+        painted = {way: iter(arrows(road.tags, way, sum(k in ("Driving", "Bus") and o == way for k, o, _ in road.lanes))[::1 if way else -1]) for way in (True, False)}
         for kind, on, wide in road.lanes:
             shift, left = left + wide / 2 - road.half, left + wide
             # Positive to the right of the drawn line, as z points south.
             line = middle.offset_curve(shift) if abs(shift) > 0.01 else middle
             line = max(polygonless(line), key=lambda l: l.length)
             road.drawn.append((kind, on, wide, shift, line))
-            if kind not in ("Driving", "Bus") or line.length < 0.02 or road.tags.get("access") in ("no", "private") or road.tags.get("motor_vehicle") == "no": continue
+            if kind not in ("Driving", "Bus"): continue
+            arrow, who = next(painted[on]), allowed(road.tags, kind)
+            if line.length < 0.02 or not who: continue
             points = np.array(line.simplify(0.02).coords)
             if not on: points = points[::-1]
             i, o = (road.ends[1], road.ends[0]) if on else (road.ends[0], road.ends[1])
             row = dict(id=len(rows), points=points, width=round(wide, 2), speed=round((limit or rules["speeds"].get(road.kind, 30)) / 3.6, 2),
-                       road=r, to=i, on=on, name=road.name, kind=road.kind, order=shift if on else -shift, rank=len(RANK) - RANK.index(road.kind) if road.kind in RANK else 0, next=[])
+                       road=r, to=i, on=on, name=road.name, kind=road.kind, order=shift if on else -shift, rank=len(RANK) - RANK.index(road.kind) if road.kind in RANK else 0, who=who, arrow=arrow, next=[])
             row["clear"] = round(min(LineString(points).distance(solid), 9.0) * 2, 2) if not solid.is_empty else 9.0
             rows.append(row)
             ends.setdefault(i, {}).setdefault(r, []).append(row)
@@ -389,6 +450,10 @@ def network(town, made, rules, solid):
             # Back the way one came only if there is no other.
             back = {two for two in ways if ways[two] or (len(parts) > 1 and turning(first, rows[two]) == "round")}
             if len(back) < len(ways): ways = {two: False for two in sorted(ways) if two not in back}
+            if first["arrow"]:
+                meant = {two: v for two, v in ways.items() if ("round" if v else turning(first, rows[two])) in first["arrow"]}
+                # Arrows that lead nowhere were painted for a street that is not on this map.
+                ways = meant or ways
             d0 = heading(first["points"], -1)
             if axis is None: axis = math.atan2(d0[1], d0[0])
             # The two roads of a phase of the lights face each other.
@@ -402,7 +467,7 @@ def network(town, made, rules, solid):
                 # Across the oncoming side one gives way to those who go on.
                 yields = first["rank"] - (0.5 if turn in ("round", "left" if side > 0 else "right") else 0.25 if turn != "straight" else 0)
                 rows.append(dict(id=len(rows), points=points, width=min(first["width"], second["width"]), speed=min(first["speed"], second["speed"], 14.0 if turn == "straight" else 2.5 if around else 6.0),
-                                 name="", kind=first["kind"], junction=g, turn=turn, rank=yields, phase=phase, next=[two], cross=[], clear=9.0, **{"from": first["id"]}))
+                                 name="", kind=first["kind"], junction=g, turn=turn, rank=yields, phase=phase, next=[two], cross=[], clear=9.0, who=[w for w in first["who"] if w in second["who"]], **{"from": first["id"]}))
                 first["next"].append(rows[-1]["id"])
     across = {}
     for row in rows[lanes_:]: across.setdefault(row["junction"], []).append(row)
@@ -412,7 +477,7 @@ def network(town, made, rules, solid):
                 if a["from"] != b["from"] and LineString(a["points"]).distance(LineString(b["points"])) < (a["width"] + b["width"]) * 0.42:
                     a["cross"].append(b["id"])
                     b["cross"].append(a["id"])
-    for row in rows[:lanes_]: row.pop("order"), row.pop("to")
+    for row in rows[:lanes_]: row.pop("order"), row.pop("to"), row.pop("arrow")
     # The pieces inside a junction are part of its turns now.
     kept = [row for row in rows if row["id"] not in inner]
     new = {row["id"]: k for k, row in enumerate(kept)}

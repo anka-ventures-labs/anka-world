@@ -94,6 +94,38 @@ func level(from: Vector3, to: Vector3, step: float) -> bool:
 	return true
 
 
+## The nearest place to stand from which one can walk some way: not in a house, in water or in a closed yard. INF if there is none.
+func standing(near: Vector3, radius := 0.184, step := 0.2, far := 30.0) -> Vector3:
+	var known := {}
+	var tried := 0
+	for ring in 800:
+		var count := maxi(1, ring * 6)
+		for i in count:
+			var p := near + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / count)
+			if known.has(Vector2i(roundi(p.x), roundi(p.z))) or is_nan(floor_height_at(p)) or hit(p, p, radius) >= 0: continue
+			tried += 1
+			if _roams(p, radius, step, far, known): return Vector3(p.x, floor_height_at(p), p.z)
+			if tried > 400: return Vector3.INF
+	return Vector3.INF
+
+
+# Whether somebody gets that far from there, in paces of a metre. `known` collects where one does not.
+func _roams(from: Vector3, radius: float, step: float, far: float, known: Dictionary) -> bool:
+	var ways: Array[Vector3] = [from]
+	var been := {Vector2i(roundi(from.x), roundi(from.z)): true}
+	while not ways.is_empty():
+		var at: Vector3 = ways.pop_back()
+		for i in 8:
+			var to := at + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8)
+			var key := Vector2i(roundi(to.x), roundi(to.z))
+			if been.has(key) or not opens(at, to, radius, step): continue
+			if to.distance_to(from) > far: return true
+			been[key] = true
+			ways.append(to)
+	known.merge(been)
+	return false
+
+
 ## The first wall in the way of a body, or -1.
 func hit(from: Vector3, to: Vector3, radius: float) -> int:
 	var a := Vector2(from.x, from.z)

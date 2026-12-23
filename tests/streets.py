@@ -13,7 +13,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.streets import build as builder
 from tools.streets.fetch import query
-from tools.streets.ground import FLUSH, HOUSE, RAISED, WET
+from tools.streets.ground import FLUSH, HOUSE, RAISED, WET, Slope
 from tools.streets.town import Plane
 
 
@@ -121,6 +121,14 @@ def judge(folder, out, rules, at, sloping):
         a, n = rows[key]["levels"]
         wide = round(size / cell)
         return zlib.decompress(raw[a:a + n])[int((z - key[1]) / cell) * wide + int((x - key[0]) / cell)]
+    # A house is seen from the street and from its yard, a kerb from the road. Winding and normal may agree and both be wrong.
+    p, n = faces["wall"]
+    middle, out_ = p.mean(1), n[:, 0]
+    assert all(kind(*(m + o * 0.3)[[0, 2]]) != HOUSE and kind(*(m - o * 0.3)[[0, 2]]) == HOUSE for m, o in zip(middle, out_)), "walls face inwards"
+    p, n = faces["kerb"]
+    up = np.abs(n[:, 0, 1]) < 0.1
+    sides = [(kind(*(m + o * 0.2)[[0, 2]]), kind(*(m - o * 0.2)[[0, 2]])) for m, o in zip(p[up].mean(1), n[up, 0])]
+    assert sum(s == (FLUSH, RAISED) for s in sides) > 0.95 * len(sides), "kerbs face away from the road"
     # Nine metres were measured, so nine it is, and three on either side of it.
     across = [kind(*at(-70, z / 10)) for z in range(-90, 91)]
     assert abs(across.count(FLUSH) / 10 - 9) < 0.25, across.count(FLUSH)
@@ -156,6 +164,12 @@ def judge(folder, out, rules, at, sloping):
     assert report["widths_known"] >= 3 and report["buildings"] == 5 and report["heights_known"] == 3 and town["trees"], report
     assert any(t["name"] == "Alley" for t in report["tight"]), report["tight"]
     if sloping:
+        ground = Slope(json.loads((folder / "heights.json").read_text()), 8)
+        for q in path:
+            for a, b in zip(q, q[1:]):
+                for t in (0.25, 0.5, 0.75):
+                    m = a + t * (b - a)
+                    assert abs(m[1] - ground(m[0], m[2])) < 0.02, "a lane leaves the ground"
         heights = [p[:, 1] for p in path]
         assert max(h.max() for h in heights) - min(h.min() for h in heights) > 5
         # No cracks: along the seams of the ground, both sides have the same height.
@@ -164,6 +178,75 @@ def judge(folder, out, rules, at, sloping):
             for q in faces[finish][0].reshape(-1, 3): spots.setdefault((round(float(q[0]), 2), round(float(q[2]), 2)), []).append(float(q[1]))
         assert max(max(v) - min(v) for v in spots.values()) < 0.02
     return report
+
+
+def lanes_of(out): return json.loads((out / "network.json").read_text())["lanes"]
+
+
+def messy(work):
+    """Maps as people draw them."""
+    right, made = dict(side="right"), work / "none"
+    text = (work / "level/map.osm").read_text()
+
+    def with_(name, *swaps):
+        folder = work / name
+        shutil.rmtree(folder, ignore_errors=True)
+        shutil.copytree(work / "level", folder)
+        new = text
+        for a, b in swaps:
+            assert a in new, a
+            new = new.replace(a, b, 1)
+        (folder / "map.osm").write_text(new)
+        return builder.build(folder, made, right)
+
+    def on(name): return [l for l in lanes_of(made) if l["name"] == name]
+    long = '<tag k="name" v="Long Road"/>'
+    # Drawn against its direction, with its pavement on one side only.
+    with_("against", (long, long + '<tag k="oneway" v="-1"/>'), ('<tag k="sidewalk" v="both"/>', '<tag k="sidewalk" v="left"/>'))
+    assert on("Long Road") and all(l["points"][-3] < l["points"][0] for l in on("Long Road")), "one way, and that way is west"
+    # Arrows on the road: the left lane only turns left, the right one only right.
+    with_("arrows", (long, long + '<tag k="oneway" v="yes"/><tag k="turn:lanes" v="left|right"/>'))
+    all_ = lanes_of(made)
+    turns = {all_[n]["turn"] for l in on("Long Road") for n in l["next"] if len(l["next"]) == 1 and all_[n]["phase"] >= 0}
+    assert "straight" not in turns and {"left", "right"} <= turns, turns
+    # Nobody turns left from the main road into the cross street.
+    free = [l for l in builder_turns(builder.build(work / "level", made, right) and lanes_of(made), "Long Road", "Cross Street") if l["turn"] == "left"]
+    with_("no left", ("</osm>", '<relation id="9" version="1"><member type="way" ref="1" role="from"/><member type="node" ref="1" role="via"/><member type="way" ref="2" role="to"/>'
+                      '<tag k="type" v="restriction"/><tag k="restriction" v="no_left_turn"/></relation></osm>'))
+    barred = [l for l in builder_turns(lanes_of(made), "Long Road", "Cross Street") if l["turn"] == "left"]
+    assert len(barred) < len(free), (len(barred), len(free))
+    with_("riders", ('<tag k="name" v="Cross Street"/>', '<tag k="name" v="Cross Street"/><tag k="motorcar" v="no"/>'))
+    assert on("Cross Street") and all(l["who"] == ["motorcycle", "bus"] for l in on("Cross Street"))
+    # A crossing drawn as a line and a tree drawn as a ring.
+    with_("odd", ('<tag k="leisure" v="park"/>', '<tag k="natural" v="tree"/>'), ('<tag k="highway" v="footway"/>', '<tag k="highway" v="crossing"/><tag k="crossing" v="marked"/>'))
+    # The middle of the town is missing: nobody drives across the gap, and the report says what lacks a part.
+    node = text[text.index('<node id="1" '):text.index("</node>") + 7]
+    report = with_("hole", (node, ""))
+    assert {"way/1", "way/2"} <= set(report["broken"]), report["broken"]
+    assert not any(l["points"][0] * l["points"][-3] < 0 for l in on("Long Road")), "a street was made up"
+    # A yard whose outline is not closed.
+    ring = text[text.index('<way id="11"'):]
+    ring = ring[:ring.index("</way>")]
+    assert "relation/1" in with_("yard", (ring, ring[:ring.rindex("<nd")] + ring[ring.index("/>", ring.rindex("<nd")) + 2:]))["broken"]
+    # One straight street from west to east, and no street at all.
+    plain = lambda ways: '<osm version="0.6"><node id="1" version="1" lat="12.0" lon="29.9995"/><node id="2" version="1" lat="12.0" lon="30.0005"/>' + ways + "</osm>"
+    (work / "odd/map.osm").write_text(plain('<way id="1" version="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way>'))
+    assert builder.build(work / "odd", made, right)["lanes"] == 2
+    (work / "odd/map.osm").write_text(plain(""))
+    refuses(lambda: builder.build(work / "odd", made, right), "no street")
+    # What is not an earlier town stays.
+    kept = work / "kept"
+    shutil.rmtree(kept, ignore_errors=True)
+    kept.mkdir()
+    (kept / "notes.txt").write_text("mine")
+    refuses(lambda: builder.build(work / "level", kept, right), "something else")
+    refuses(lambda: builder.build(work / "level", work / "level", right), "folder of its own")
+    (made / "notes.txt").write_text("mine")
+    builder.build(work / "level", made, right)
+    assert (kept / "notes.txt").exists() and (made / "notes.txt").exists() and not list(work.glob("town*x*"))
+
+
+def builder_turns(lanes, one, two): return [l for l in lanes if "junction" in l and lanes[l["from"]]["name"] == one and lanes[l["next"][0]]["name"] == two]
 
 
 if __name__ == "__main__":
@@ -183,4 +266,5 @@ if __name__ == "__main__":
     refuses(lambda: query([10, 10, 9, 11]), "SOUTH")
     changed = builder.build(work / "level", work / "none", dict(side="right"), dict(remove=["way/9"], tags={"way/8": {"height": "7"}}))
     assert changed["buildings"] == 4 and changed["heights_known"] == 4 and not changed["tight"], changed
-    print("PASS streets: one owner for every spot, measured widths, both sides of the road, slopes, corrections")
+    messy(work)
+    print("PASS streets: one owner for every spot, measured widths, both sides of the road, slopes, corrections, messy maps")

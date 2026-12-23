@@ -31,6 +31,10 @@ func setup(data: Dictionary) -> void:
 		if row.has("cross"): row.cross = PackedInt32Array(row.cross)
 		row.erase("points")
 		row.speed = minf(row.speed, _bend(p))
+	var beside := {}
+	for row in lanes:
+		if row.has("road"): beside[row.road] = beside.get(row.road, 0) + 1
+	for row in lanes: row.alone = beside.get(row.get("road", -1), 1) == 1
 	forks.assign(lanes.map(func(_row): return {}))
 	for row in lanes:
 		if row.has("junction"): continue
@@ -43,15 +47,31 @@ func setup(data: Dictionary) -> void:
 				forks[a][b] = s
 
 
-static func _bend(p: PackedVector3Array) -> float:
+## Whether a vehicle that wide belongs there: it fits between the walls, may drive there, and where others come towards it
+## or beside it, each keeps to a lane as wide as itself. `who` is "car", "motorcycle" or "bus".
+func takes(id: int, width: float, who := "") -> bool:
+	var lane: Dictionary = lanes[id]
+	if lane.clear < width + 0.3 or not (who == "" or lane.get("who", [who]).has(who)): return false
+	return is_turn(id) or lane.alone or lane.width >= width + 0.1
+
+
+static func _bend(line: PackedVector3Array) -> float:
+	# Points on a straight line, as slopes put there, say nothing about a bend.
+	var p := PackedVector3Array()
+	for i in line.size():
+		if i == 0 or i == line.size() - 1 or absf(_turn(line[i] - p[-1], line[i + 1] - line[i])) > 0.004: p.append(line[i])
 	# The tightest bend sets the pace of a whole lane, unless it is only a corner of a long one.
 	var least := INF
 	for i in range(1, p.size() - 1):
 		var a := p[i] - p[i - 1]
 		var b := p[i + 1] - p[i]
-		var turn := absf(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)))
+		var turn := absf(_turn(a, b))
 		if turn > 0.02: least = minf(least, maxf((a.length() + b.length()) * 0.5, 4.0) / turn)
 	return maxf(sqrt(LATERAL * least), 2.0) if least < INF else INF
+
+
+static func _turn(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z))
 
 
 func length(id: int) -> float:
@@ -104,8 +124,8 @@ func nearest(p: Vector3, heading := Vector3.ZERO, within := 40.0) -> Dictionary:
 
 
 ## The quickest lanes and turns from one lane to another, both included. Empty if there is no way. `wide` leaves out
-## what is too narrow.
-func route(from: int, to: int, wide := 0.0) -> PackedInt32Array:
+## what does not take a vehicle of that width, and `who` where its like may not drive.
+func route(from: int, to: int, wide := 0.0, who := "") -> PackedInt32Array:
 	var cost := {from: 0.0}
 	var back := {}
 	var open_ := [from]
@@ -120,7 +140,7 @@ func route(from: int, to: int, wide := 0.0) -> PackedInt32Array:
 			found.reverse()
 			return found
 		for n in lanes[here].next:
-			if wide > 0.0 and lanes[n].clear < wide: continue
+			if not takes(n, wide, who): continue
 			var c: float = cost[here] + length(n) / lanes[n].speed + (1.5 if is_turn(n) else 0.0)
 			if c < cost.get(n, INF):
 				if not open_.has(n): open_.append(n)

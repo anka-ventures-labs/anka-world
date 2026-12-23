@@ -5,8 +5,9 @@ comes out. The same input gives the same files.
 """
 import json
 import math
-import shutil
+import re
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -44,8 +45,21 @@ def fronts(houses, streets):
             house["fronts"].append([*np.round(p, 2).tolist(), *np.round(q, 2).tolist(), name])
 
 
+def made_here(out):
+    return [p for p in out.iterdir() if re.fullmatch(r"(town|network|buildings)\.json|(levels|walls)\.bin|s_-?\d+_-?\d+\.glb\.bin", p.name)]
+
+
+def ready(out, folder):
+    """The folder above, if a town may go there. Nothing that is not an earlier town is touched."""
+    if out.resolve() == folder.resolve(): raise SystemExit("The town needs a folder of its own")
+    if out.exists() and (not out.is_dir() or (any(out.iterdir()) and not (out / "town.json").exists())): raise SystemExit(f"{out} holds something else")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    return out.parent
+
+
 def build(folder, out, more=None, changes=None):
     folder, out = Path(folder), Path(out)
+    above = ready(out, folder)
     rules = merged(json.loads((HERE / "rules.json").read_text()), more or {})
     source = json.loads((folder / "map.json").read_text())
     town = Map(folder / "map.osm", changes)
@@ -70,8 +84,7 @@ def build(folder, out, more=None, changes=None):
         h["ccw"] = not first.exterior.is_ccw       # as seen from above: z points south
     fronts(houses, streets)
 
-    if out.exists(): shutil.rmtree(out)
-    out.mkdir(parents=True)
+    target, out = out, Path(tempfile.mkdtemp(prefix="town", dir=above))
     size, sections, levels, walls = rules["section"], [], b"", []
     x0, z0, x1, z1 = town.box.bounds
     for house in houses:
@@ -101,7 +114,7 @@ def build(folder, out, more=None, changes=None):
                     c = np.array(ring.coords)
                     if ring.is_ccw == (k == 0): c = c[::-1]
                     for a, b in zip(c, c[1:]):
-                        meshes.setdefault("wall", Mesh()).wall(b, a, [house["foot"]] * 2, [house["top"]] * 2)
+                        meshes.setdefault("wall", Mesh()).wall(a, b, [house["foot"]] * 2, [house["top"]] * 2)
                         walls.append([*b, *a, house["top"]])
                 meshes.setdefault("roof", Mesh()).level(p, Slope(), house["top"])
         kept = {k: m for k, m in meshes.items() if m.count}
@@ -117,17 +130,19 @@ def build(folder, out, more=None, changes=None):
     (out / "levels.bin").write_bytes(levels)
     (out / "walls.bin").write_bytes(np.array(walls, "<f4").reshape(-1, 5).tobytes())
     for row in rows:
-        p = np.asarray(row["points"])
+        p = slope.along(np.asarray(row["points"]))
         row["points"] = np.round(np.column_stack([p[:, 0], slope(p[:, 0], p[:, 1]), p[:, 1]]), 3).ravel().tolist()
     write(out / "network.json", dict(version=VERSION, side=rules["side"], lanes=rows))
     write(out / "buildings.json", [dict(id=h["id"], name=h["name"], use=h["use"], height=h["height"], known=h["known"], foot=round(h["foot"], 2), top=round(h["top"], 2),
                                         middle=[round(h["shape"].centroid.x, 2), round(h["shape"].centroid.y, 2)], fronts=h["fronts"]) for h in houses])
-    trees = [np.round(town.at[k[5:]], 2).tolist() for k, t in town.tags.items() if t.get("natural") == "tree" and town.box.contains_properly(box(*town.at[k[5:]], *town.at[k[5:]]))]
+    trees = [np.round(town.at[k[5:]], 2).tolist() for k, t in town.tags.items() if k.startswith("node/") and t.get("natural") == "tree" and town.box.contains_properly(box(*town.at[k[5:]], *town.at[k[5:]]))]
     drive = [r for r in rows if "junction" not in r]
     report = dict(
         streets=len({r["road"] for r in drive}), lanes=len(drive), turns=len(rows) - len(drive), buildings=len(houses),
         heights_known=sum(h["known"] != "guess" for h in houses), triangles=sum(s["triangles"] for s in sections),
         other_levels=made["skipped"], widths_known=sum(r.known for r in made["roads"].values()),
+        # The extract lacks a part of these.
+        broken=sorted(town.broken),
         # A car cannot pass here. Either the outline or the width is wrong, or it is an alley.
         tight=[dict(lane=r["id"], name=r["name"], way=made["roads"][r["road"]].ways, clear=r["clear"]) for r in drive if r["clear"] < 2.2],
         stuck=[r["id"] for r in drive if not r["next"] and not r["leave"]])
@@ -135,6 +150,10 @@ def build(folder, out, more=None, changes=None):
         version=VERSION, latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
         slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], y=np.round(slope.y, 3).ravel().tolist()),
         sections=sections, trees=trees, report=report, rules=rules, changes=changes or {}, map=source))
+    target.mkdir(exist_ok=True)
+    for old in made_here(target): old.unlink()
+    for new in out.iterdir(): new.rename(target / new.name)
+    out.rmdir()
     return report
 
 
@@ -154,4 +173,5 @@ if __name__ == "__main__":
     if not 3 <= len(sys.argv) <= 5: raise SystemExit(__doc__)
     report = build(sys.argv[1], sys.argv[2], *[json.loads(Path(p).read_text()) for p in sys.argv[3:]])
     print(json.dumps({k: v if not isinstance(v, list) else len(v) for k, v in report.items()}))
+    if report["broken"]: print("in parts only:", ", ".join(report["broken"][:12]))
     for one in report["tight"][:12]: print(f"tight: {one['name'] or 'unnamed'} ({', '.join(one['way'])}) leaves {one['clear']} m between buildings")

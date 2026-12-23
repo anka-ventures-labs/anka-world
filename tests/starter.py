@@ -46,7 +46,13 @@ with tempfile.TemporaryDirectory() as work:
     first = commit("main")
 
     place = work / "place"
+    # The clone has moved on since. A place takes everything from the commit that it pins.
+    main = engine / "starter/place/game/main.gd"
+    whole = main.read_text()
+    main.write_text("later")
     run(sys.executable, engine / "starter/new.py", "Đồi Gió 2", place)
+    assert (place / "game/main.gd").read_text() == whole
+    main.write_text(whole)
     run(sys.executable, engine / "starter/new.py", "Again", place, bad="is not empty")
     assert 'config/name="Đồi Gió 2"' in (place / "game/project.godot").read_text()
     assert "world.atum.doi-gio-2" in (place / "game/export_presets.cfg").read_text()
@@ -73,12 +79,14 @@ with tempfile.TemporaryDirectory() as work:
     # A newer engine drops a file and brings one. A file of the place that stands in the way is safe.
     (engine / "addons/anka_world/lab/pace.gd").unlink()
     (engine / "addons/anka_world/lab/new.gd").write_text("extends RefCounted\n")
+    (engine / "tools/play/engine.py").write_text((engine / "tools/play/engine.py").read_text() + "# newer\n")
     second = commit("feat/next")
     run(sys.executable, place / "engine.py", "update", engine, second, bad="is not on origin/main")
     git(engine, "remote", "set-url", "origin", "https://github.com/somebody/atum-world")
     run(sys.executable, place / "engine.py", "candidate", engine, second, "feat/next", bad="is a clone of")
     git(engine, "remote", "set-url", "origin", "https://github.com/anka-ventures-labs/atum-world.git")
     run(sys.executable, place / "engine.py", "candidate", engine, second, "feat/next")
+    assert (place / "engine.py").read_text().endswith("# newer\n")
     assert (addon / "lab/new.gd").exists() and not (addon / "lab/pace.gd").exists()
     run(sys.executable, place / "engine.py", "landed", engine, bad="is not on origin/main")
     run(sys.executable, place / "engine.py", "update", engine, first)

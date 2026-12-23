@@ -28,6 +28,9 @@ const CLEAR := 3.0
 const SIGHT := 60.0
 # Seconds a shoved vehicle stands before it drives on, and how often it looks for a way back.
 const REST := 1.3
+# Seconds before it thinks of another way, and before it leaves the town if nobody looks.
+const BALKS := 25.0
+const WEARY := 90.0
 const TRIES := 4
 
 var net: Network
@@ -53,19 +56,26 @@ func setup(network: Network, seed_ := 1) -> void:
 	vehicles.clear()
 	_held.clear()
 	_alive.clear()
+	_on.clear()
+	_bodies.clear()
+	_count = 0
+	_frame = 0
 	clock = 0.0
 
 
 static func kind(said: Dictionary) -> Dictionary:
-	return KIND.merged(said, true)
+	var k := KIND.merged(said, true)
+	if not k.has("as"): k.as = "motorcycle" if k.width <= k.narrow else "car"
+	return k
 
 
-## Whether that lane is wide enough and does not lead into a dead end for good.
+## Whether that lane takes it and does not lead into a dead end for good.
 func fits(id: int, k: Dictionary) -> bool:
-	if not _alive.has(k.width):
+	var sort := "%s %.2f" % [k.as, k.width]
+	if not _alive.has(sort):
 		var good := {}
 		for i in net.lanes.size():
-			if net.lanes[i].clear >= k.width + 0.3: good[i] = true
+			if net.takes(i, k.width, k.as): good[i] = true
 		var fewer := true
 		while fewer:
 			fewer = false
@@ -73,15 +83,15 @@ func fits(id: int, k: Dictionary) -> bool:
 				if net.lanes[i].get("leave", false) or Array(net.lanes[i].next).any(func(n): return good.has(n)): continue
 				good.erase(i)
 				fewer = true
-		_alive[k.width] = good
-	return _alive[k.width].has(id)
+		_alive[sort] = good
+	return _alive[sort].has(id)
 
 
 ## Puts one on a lane, or returns nothing if there is no room.
 func add(said: Dictionary, lane: int, s: float, route := PackedInt32Array()) -> Dictionary:
 	var k := kind(said)
 	var v := {"kind": k, "lane": lane, "s": s, "v": net.lanes[lane].speed * 0.6, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
-		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "loose": {}, "id": _count}
+		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "id": _count}
 	_index()
 	if not _room(v, lane, s): return {}
 	choose(v)
@@ -94,7 +104,7 @@ func add(said: Dictionary, lane: int, s: float, route := PackedInt32Array()) -> 
 ## With `to`, a lane, and a place on it in metres it looks for lanes that lead there and stops there.
 func add_loose(said: Dictionary, at: Transform3D, speed := 0.0, to := -1, metres := 0.0) -> Dictionary:
 	var v := {"kind": kind(said), "lane": 0, "s": 0.0, "v": speed, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
-		"route": PackedInt32Array(), "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": INF, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "loose": {}, "id": _count}
+		"route": PackedInt32Array(), "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": INF, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "id": _count}
 	if to >= 0: v.merge({"to": to, "to_s": metres})
 	_count += 1
 	_set_loose(v, at)
@@ -266,10 +276,7 @@ func _grant(v: Dictionary, room: float) -> bool:
 			if o.lane == id and o.v < 2.0 and not is_same(o, v) and _beside(o, 0.0 if v.kind.width > v.kind.narrow else v.side, v.kind.width): free = minf(free, metres + o.s - o.kind.length * 0.5)
 		metres += net.length(id)
 		if free < INF or metres > 40.0: break
-	if free < INF:
-		for o in vehicles:
-			if not is_same(o, v) and not o.holds.is_empty() and o.holds[-1] == asks[-1] and o.plan.has(asks[-1]) and _beside(o, v.side, v.kind.width): free -= o.kind.length + o.kind.gap
-	if free < v.kind.length + v.kind.gap: return false
+	if _room_left(v, v.plan.slice(found[1]), free) < v.kind.length + v.kind.gap - 0.1: return false
 	var before := 0.0
 	for id in asks:
 		if not _free(v, id, room + before): return false
@@ -279,6 +286,34 @@ func _grant(v: Dictionary, room: float) -> bool:
 		_held[id].append(v)
 		v.holds.append(id)
 	return true
+
+
+# Metres to stand on in the lanes behind a junction, once everybody has arrived who is there or was let in before, from
+# whatever side. `free` is what the last one that stands there leaves.
+func _room_left(v: Dictionary, lanes: Array, free: float) -> float:
+	var there := []
+	var metres := 0.0
+	var ends := false
+	for id in lanes:
+		if contested(id):
+			ends = true
+			break
+		there.append(id)
+		metres += net.length(id)
+	if there.is_empty(): return INF
+	# Out of town nobody queues. Where the plan ends for want of sight, there is room enough.
+	if not ends: metres = INF
+	var side: float = 0.0 if v.kind.width > v.kind.narrow else v.side
+	for o in vehicles:
+		if is_same(o, v) or o.away or o.loose or not _beside(o, side, v.kind.width): continue
+		var needs: float = o.kind.length + o.kind.gap
+		if there.has(o.lane):
+			metres -= needs
+			if o.v >= 2.0: free -= needs
+		elif Array(o.holds).any(func(id): return there.has(net.lanes[id].next[0])):
+			metres -= needs
+			free -= needs
+	return minf(metres, free)
 
 
 func _free(v: Dictionary, id: int, room: float) -> bool:
@@ -424,7 +459,11 @@ func _judge(v: Dictionary, dt: float, others: Array) -> float:
 		if line < v.v * v.v / (2.0 * k.brake) + v.v * 0.6 + 4.0:
 			if not _grant(v, maxf(line, 0.0)):
 				push = minf(push, _follow(v, want, maxf(line, 0.0) + k.gap * 0.6, 0.0))
-				if v.v < 0.3: v.wait += dt
+				if v.v < 0.3:
+					v.wait += dt
+					# There is no way on, so perhaps another one will do.
+					v.balked = v.get("balked", 0.0) + dt
+					if v.balked > BALKS and v.route.is_empty() and ends == left: _elsewhere(v)
 	elif not _leaves(v): push = minf(push, _follow(v, want, maxf(ends - k.length * 0.5, 0.0), 0.0))
 	for o in others:
 		var gap := _reach(v, o, far)
@@ -449,6 +488,11 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 	# Still half beside its lane.
 	if k.width > k.narrow and absf(v.side) > 0.4 and v.v > 3.0: push = minf(push, -1.0)
 	v.brake = push < -0.6 or v.v < 0.1
+	v.still = v.get("still", 0.0) + dt if v.v < 0.1 else 0.0
+	if v.v > 1.0: v.balked = 0.0
+	if v.still > WEARY and v.route.is_empty() and v.stop == INF and not v.has("to"):
+		_again(v)
+		if v.away: return
 	v.v = maxf(v.v + push * dt, 0.0)
 	if v.v > 0.5 and not net.is_turn(v.lane): v.wait = maxf(v.wait - dt * 4.0, 0.0)
 	_filter(v, lead, want, dt, looks)
@@ -459,6 +503,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 		lead.gap -= went
 	v.s += went
 	v.twist *= exp(-went * 0.35)
+	v.ease = v.ease.move_toward(Vector3.ZERO, minf(1.5, v.v * 0.5) * dt)
 	while v.s > net.length(v.lane):
 		if v.plan.is_empty() or (contested(v.plan[0]) and not v.holds.has(v.plan[0])):
 			if v.plan.is_empty() and _leaves(v): _again(v)
@@ -482,6 +527,18 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 		behind += net.length(v.tail[i])
 
 
+# Takes another turn than the one it waited for.
+func _elsewhere(v: Dictionary) -> void:
+	v.balked = 0.0
+	var was: int = v.plan[0]
+	var others: Array = Array(net.lanes[v.lane].next).filter(func(id): return id != was and fits(id, v.kind))
+	if others.is_empty(): return
+	for id in v.holds.duplicate():
+		if v.plan.has(id): _release(v, id)
+	v.plan = PackedInt32Array([others[_random.randi() % others.size()]])
+	choose(v)
+
+
 func _release(v: Dictionary, id: int) -> void:
 	var i: int = v.holds.find(id)
 	if i < 0: return
@@ -494,21 +551,23 @@ func _leaves(v: Dictionary) -> bool:
 	return v.route.is_empty() and not net.is_turn(last) and net.lanes[last].leave and net.lanes[last].next.is_empty()
 
 
-# Out at one edge of the town and in at another, where there is room and nobody looks.
+# Out at one edge of the town, and in at another where there is room and nobody looks.
 func _again(v: Dictionary) -> void:
+	if not v.away:
+		# Where the map ends it leaves in any case, or a whole town would wait behind it.
+		if (v.loose or not _leaves(v)) and not unseen.call(pose(v).origin): return
+		v.away = true
+		v.v = 0.0
 	for id in v.holds.duplicate(): _release(v, id)
 	v.tail = PackedInt32Array()
-	v.v = 0.0
-	if not v.away:
-		if not v.loose: v.s = net.length(v.lane)
-		if not unseen.call(pose(v).origin): return
-		v.away = true
-	var doors := range(net.lanes.size()).filter(func(id): return net.lanes[id].get("enter", false) and fits(id, v.kind))
+	var doors := range(net.lanes.size()).filter(func(id): return net.lanes[id].get("enter", false) and fits(id, v.kind) and net.length(id) > v.kind.length + 3.0)
 	if doors.is_empty(): return
 	v.side = 0.0
 	var id: int = doors[_random.randi() % doors.size()]
 	if not _room(v, id, v.kind.length * 0.5) or not unseen.call(net.point(id, 0.0)): return
-	v.merge({"loose": {}, "twist": 0.0, "lane": id, "s": v.kind.length * 0.5, "v": net.lanes[id].speed * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
+	var way := net.way(id, 0.0)
+	if not touched(flat(Transform3D(Basis.looking_at(way), net.point(id, v.kind.length * 0.5))), _half(v) + Vector2(0.2, 1.5)).is_empty(): return
+	v.merge({"loose": {}, "twist": 0.0, "ease": Vector3.ZERO, "lane": id, "s": v.kind.length * 0.5, "v": net.lanes[id].speed * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
 	choose(v)
 	if not _on.has(id): _on[id] = []
 	_on[id].append(v)
@@ -590,7 +649,7 @@ func pose(v: Dictionary) -> Transform3D:
 	if way.length() < 0.01: way = net.way(v.lane, v.s)
 	way = way.normalized()
 	way = (way + way.cross(Vector3.UP) * clampf(v.drift, -0.3, 0.3)).normalized()
-	return Transform3D(Basis.looking_at(way).rotated(Vector3.UP, v.twist), (front + back) * 0.5)
+	return Transform3D(Basis.looking_at(way).rotated(Vector3.UP, v.twist), (front + back) * 0.5 + v.ease)
 
 
 static func flat(at: Transform3D) -> Transform3D:
@@ -639,7 +698,7 @@ func _solid_free(p: Transform3D, half: Vector2) -> bool:
 
 func _set_loose(v: Dictionary, at: Transform3D) -> void:
 	for id in v.holds.duplicate(): _release(v, id)
-	v.merge({"tail": PackedInt32Array(), "plan": PackedInt32Array(), "side": 0.0, "goal": 0.0, "drift": 0.0, "twist": 0.0, "blink": 2, "brake": true,
+	v.merge({"tail": PackedInt32Array(), "plan": PackedInt32Array(), "side": 0.0, "goal": 0.0, "drift": 0.0, "twist": 0.0, "ease": Vector3.ZERO, "blink": 2, "brake": true,
 		"loose": {"pose": flat(at), "velocity": Vector3.ZERO, "spin": 0.0, "rest": 0.0, "back": null, "tries": 0, "held": 0.0, "lane": -1}}, true)
 
 
@@ -715,12 +774,15 @@ func _give_up(v: Dictionary) -> void:
 
 func _rejoin(v: Dictionary, there: Dictionary, yaw: float) -> void:
 	var id: int = v.loose.lane
+	var was: Vector3 = v.loose.pose.origin
 	v.merge({"loose": {}, "lane": id, "s": there.s, "side": there.off, "twist": yaw, "wait": 0.0, "lead": {"gap": 0.0, "v": 0.0}}, true)
 	if v.has("to"):
-		v.route = net.route(id, v.to, v.kind.width + 0.3)
+		v.route = net.route(id, v.to, v.kind.width, v.kind.as)
 		v.stop = v.to_s if id == v.to else INF
 	choose(v)
 	_index()
+	# It may still be a little short of the lane's beginning, or both axles do not lie on it yet.
+	v.ease = was - flat(pose(v)).origin
 
 
 func _on_lane(out: Dictionary) -> Vector3:
@@ -751,4 +813,4 @@ func _lane_for(v: Dictionary) -> int:
 func _leads(v: Dictionary, id: int, s: float) -> bool:
 	if not v.has("to"): return true
 	if id == v.to: return s < v.to_s + 1.0
-	return not net.route(id, v.to, v.kind.width + 0.3).is_empty()
+	return not net.route(id, v.to, v.kind.width, v.kind.as).is_empty()

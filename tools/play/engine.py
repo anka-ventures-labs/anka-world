@@ -113,6 +113,9 @@ def take(engine, commit, branch, trees=None):
         (HERE / name).parent.mkdir(parents=True, exist_ok=True)
         (HERE / name).write_bytes(data)
     write(old, commit, trees, {k: digest(v) for k, v in files.items()})
+    # This file is the only one outside the pin. It goes along with the engine that it checks.
+    newer = files.get("atum/tools/play/engine.py")
+    if newer: Path(__file__).write_bytes(newer)
 
 
 def add(engine, source, place):

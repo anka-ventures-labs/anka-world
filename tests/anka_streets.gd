@@ -2,6 +2,7 @@ extends SceneTree
 # The two invented towns of tests/streets.py as a player meets them: godot --script tests/anka_streets.gd -- WORK
 
 const Town := preload("res://addons/anka_world/streets/town.gd")
+const Network := preload("res://addons/anka_world/streets/network.gd")
 const Traffic := preload("res://addons/anka_world/streets/traffic.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Contact := preload("res://addons/anka_world/vehicles/contact.gd")
@@ -32,6 +33,7 @@ func run(work: String) -> void:
 		if name == "town_right": walking(town)
 		for load in [[12, []], [26, [BIKE.merged({"share": 2.0})]]]: driving(town, name, load[0], load[1])
 		manners(town)
+		crowded(town, name)
 		town.queue_free()
 		await process_frame
 	if failed == 0: print("ANKA STREETS OK")
@@ -121,6 +123,17 @@ func walking(town: Town) -> void:
 	for i in 60 * 6: walker.step(1 / 60.0, Vector2(0, 1), 0, 1.3)
 	check(walker.body.z > -40.2, "nobody walks into a pond")
 	check(is_nan(town.footing.floor_height_at(Vector3(900, 0, 0))), "nor off the map")
+	# Who starts in a house, in its closed yard or in the pond begins in the street all the same.
+	for at in [Vector3(-75, 0, 16), Vector3(30, 0, -40), Vector3(-60, 0, -50)]:
+		var spot := town.footing.standing(at)
+		walker.place(spot)
+		check(spot.is_finite() and not is_nan(town.footing.floor_height_at(spot)) and town.footing.hit(spot, spot, walker.radius) < 0, "a place to stand near %s" % at)
+		var most := 0.0
+		for i in 8:
+			walker.place(spot)
+			for k in 60 * 4: walker.step(1 / 60.0, Vector2(0, 1), i * TAU / 8, 1.3)
+			most = maxf(most, walker.body.distance_to(spot))
+		check(most > 3.0 and town.footing.kind(spot.x, spot.z) in [1, 2] and spot.distance_to(at) < 60.0, "with a way out, %.1f m" % most)
 
 
 func driving(town: Town, name: String, count: int, more: Array) -> void:
@@ -166,6 +179,31 @@ func driving(town: Town, name: String, count: int, more: Array) -> void:
 	check(went.size() == traffic.vehicles.size() and went.values().min() > (100.0 if more.is_empty() else 50.0), said + "all of them get on, the least %.0f m" % went.values().min())
 
 
+# Far more than fit. Somebody always gets on.
+func crowded(town: Town, name: String) -> void:
+	var net := town.network()
+	var last := []
+	for go in 2:
+		var traffic := Traffic.new()
+		# The same number gives the same traffic, also where some drove before.
+		if go == 1:
+			traffic.setup(net, 5)
+			traffic.fill(9, [{}])
+			for i in 77: traffic.step(0.05)
+		traffic.setup(net, 11)
+		traffic.unseen = func(p): return p.length() > 80.0
+		traffic.fill(45, [{}])
+		var jam := 0.0
+		var worst := 0.0
+		for i in 20 * (600 if go == 0 else 20):
+			traffic.step(0.05)
+			jam = jam + 0.05 if traffic.vehicles.all(func(v): return v.away or v.v < 0.1) else 0.0
+			worst = maxf(worst, jam)
+			if i == 399: last.append(traffic.vehicles.map(func(v): return [v.lane, v.s, v.v]))
+		check(worst < 45.0, name + ": %d cars all stand for %.0f s" % [traffic.vehicles.size(), worst])
+	check(last[0] == last[1], name + ": the same traffic again")
+
+
 func manners(town: Town) -> void:
 	var net := town.network()
 	var long := range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Long Road" and net.length(id) > 60.0)[0] as int
@@ -195,7 +233,17 @@ func manners(town: Town) -> void:
 	var alley := range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Cross Street" and not net.is_turn(id))
 	var way := net.route(long, alley[-1])
 	check(way.size() > 2 and way[0] == long and way[-1] == alley[-1], "there is a way")
-	check(net.route(long, range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Alley")[0], 2.2).is_empty() , "but none for a car through the alley")
+	check(net.route(long, range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Alley")[0], 1.85).is_empty() , "but none for a car through the alley")
+	# Two streets as wide as before, but only 3.4 m of road: no place for two cars to meet, and enough for riders.
+	var thin := Network.new()
+	thin.open(town.folder)
+	for row in thin.lanes: if row.name == "Long Road": row.width = 1.7
+	var few := Traffic.new()
+	few.setup(thin, 1)
+	check(not few.fits(long, few.kind({})) and few.fits(long, few.kind(BIKE)), "a car stays out where two cannot pass")
+	for row in thin.lanes: if row.name == "Long Road": row.who = ["car"]
+	few.setup(thin, 1)
+	check(not few.fits(long, few.kind(BIKE)), "and a rider where riding is forbidden")
 	traffic.setup(net, 2)
 	var guest := traffic.add({}, long, 5.0, way)
 
