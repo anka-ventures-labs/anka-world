@@ -1,17 +1,23 @@
 """Hair from the captured hair: strand directions read from the photographs, ribbons grown along them, photographed strands on the ribbons."""
 import sys
-from cloth import *; from seg import adj
+from bake import *; from seg import adj; from cloth import poisson,largest; from scipy.spatial import cKDTree
+KEY=sys.argv[1]; mk=settings(KEY); R=ROOT+KEY+'/'; S=Source(KEY,mk); W0=np.load(R+'wrap.npz',allow_pickle=True); X,part=W0['X'],W0['part']
 rng=np.random.default_rng(7); hv=S.lab==1; part_=np.array(mk['parting'],float)
 def smooth(V,T,k):
     A=adj(T,len(V)); D=np.asarray(A.sum(1)).ravel()[:,None]+1e-9
     for _ in range(k): V=.5*V+.5*(A@V)/D
     return V
 # 1. a clean surface over the hair
-top_=S.v[hv][:,1].max(); hx=X[part=='head']; crown=~hv&(S.v[:,1]>top_-.075)&(S.v[:,2]<hx[:,2].max()-.055); hv=hv|crown; print('crown points added',crown.sum())
-P,n=S.v[hv],S.n[hv]; H,T=poisson(P,n,8,.007); H,T=largest(H,T,least=.5); H=smooth(H,T,12); Hn=normals(H,T); print('hair surface',len(H),len(T)); tree=cKDTree(H)
+top_=S.v[hv][:,1].max(); mid_=S.v[hv].mean(0); mid_[1]=(S.v[hv][:,1].max()+S.v[hv][:,1].min())/2; tall=np.ptp(S.v[hv][:,1]); hx=X[part=='head']; crown=~hv&(S.v[:,1]>top_-.075)&(S.v[:,2]<hx[:,2].max()-.055); hv=hv|crown; print('crown points added',crown.sum())
+P,n=S.v[hv],S.n[hv]
+# nobody photographed the top of the head: raise the skull there by the thickness of the hair around it
+sk_=part=='head'; SX=X[sk_]; SN_=normals(X,W0['F'])[sk_]; hd_=cKDTree(P); k=(SX[:,1]>top_-.13)&(SX[:,2]<hx[:,2].max()-.06)&(hd_.query(SX)[0]>.02); up_=cKDTree(SX); f_,i_=up_.query(P); thick=((P-SX[i_])*SN_[i_]).sum(1); near_=P[:,1]>top_-.12
+if k.sum():
+    dd,j_=cKDTree(P[near_]).query(SX[k],k=60); w_=1/(dd+.004)**2; t_=(thick[near_][j_]*w_).sum(1)/w_.sum(1); G_=SX[k]+SN_[k]*t_[:,None]; G_=np.vstack([G_,(G_[:,None]+rng.normal(0,.0035,(len(G_),14,3))).reshape(-1,3)]); NG=np.vstack([SN_[k],np.repeat(SN_[k],14,0)]); G_=G_-NG*0; P=np.vstack([P,G_]); n=np.vstack([n,NG])
+print('top of the head filled from the skull:',int(k.sum())); H,T=poisson(P,n,8,.007); H,T=largest(H,T,least=.5); H=smooth(H,T,mk['hair'].get('smooth',12)); Hn=normals(H,T); print('hair surface',len(H),len(T)); tree=cKDTree(H)
 # 2. strand direction, from the picture's own grain in many views
 im=cv2.resize(S.img,(8192,8192),interpolation=cv2.INTER_AREA); kf=(S.lab[S.f]==1).all(1); tx=gl.tex(im); m_=gl.mesh(S.v,S.f[kf],t=S.t,g=S.g[kf],tx=tx,lit=0.); Q=np.zeros((len(H),3,3)); W_=np.zeros(len(H)); w,h=1000,1200; half=.17
-for at in ([-.037,1.52,.03],[-.037,1.32,.0]):
+for at in ([[mid_[0],top_-.13,mid_[2]],[mid_[0],top_-.33,mid_[2]]] if tall>.3 else [[mid_[0],top_-.10,mid_[2]]]):
     for yaw,pit in [(y,p) for y in np.arange(0,2*np.pi,np.pi/6) for p in (0,.5)]+[(0,1.4),(1.57,1.3),(3.14,1.2),(-1.57,1.3)]:
         g=np.asarray(gl.draw([m_],yaw,at,half,(w,h),pit)).astype(np.float32)@np.array([.3,.59,.11],np.float32); pos=gl.positions(S.v,S.f[kf],yaw,at,half,(w,h),pit); ok_=~np.isnan(pos[...,0]); g=np.log(g+6); g=np.where(ok_,g,0); ok_=cv2.erode(ok_.astype(np.uint8),np.ones((13,13)))>0
         b=cv2.GaussianBlur(g,(0,0),1.); gx,gy=cv2.Sobel(b,cv2.CV_32F,1,0),cv2.Sobel(b,cv2.CV_32F,0,1); xx,yy,xy=(cv2.GaussianBlur(a*ok_,(0,0),6) for a in (gx*gx,gy*gy,gx*gy)); th=.5*np.arctan2(2*xy,xx-yy)+np.pi/2; coh=np.hypot(xx-yy,2*xy)/(xx+yy+1e-6)
@@ -24,9 +30,9 @@ def seg(p):
     for a,b in zip(part_,part_[1:]):
         ab=b-a; t=np.clip(((p-a)@ab)/(ab@ab),0,1); c=a+t[:,None]*ab; d=np.linalg.norm((p-c)[:,[0,2]],axis=1); best=(d,c) if best is None else (np.minimum(d,best[0]),np.where((d<best[0])[:,None],c,best[1]))
     return best
-pd,pc=seg(H); ref=H-pc; ref[:,1]=0; ref/=np.linalg.norm(ref,axis=1,keepdims=True)+1e-6; ref=ref*np.clip((H[:,1:2]-1.50)/.08,0,1)+np.array([0,-1,0])*(1-np.clip((H[:,1:2]-1.56)/.08,0,1)); ref-=Hn*(ref*Hn).sum(1,keepdims=True); ref/=np.linalg.norm(ref,axis=1,keepdims=True)+1e-9
-near=((pd<.03)&(H[:,1]>1.57))|(cKDTree(S.v[crown]).query(H)[0]<.012); q=q*np.where(near,.05,1)[:,None]+(ref[:,:,None]*ref[:,None,:]).reshape(-1,9)*np.where(near,1.,.03)[:,None]
-for _ in range(25): q=.4*q+.6*(A@q)/D
+pd,pc=seg(H); ref=H-pc; ref[:,1]=0; ref/=np.linalg.norm(ref,axis=1,keepdims=True)+1e-6; ref=ref*np.clip((H[:,1:2]-top_+.15)/.08,0,1)+np.array([0,-1,0])*(1-np.clip((H[:,1:2]-top_+.09)/.08,0,1)); ref-=Hn*(ref*Hn).sum(1,keepdims=True); ref/=np.linalg.norm(ref,axis=1,keepdims=True)+1e-9
+near=((pd<.03)&(H[:,1]>top_-.08))|(cKDTree(S.v[crown]).query(H)[0]<.012); q=q*np.where(near,.05,1)[:,None]+(ref[:,:,None]*ref[:,None,:]).reshape(-1,9)*np.where(near,1.,.03)[:,None]
+for _ in range(200 if tall<.3 else 25): q=.4*q+.6*(A@q)/D
 e,vec=np.linalg.eigh(q.reshape(-1,3,3)); d=vec[:,:,2]; d-=Hn*(d*Hn).sum(1,keepdims=True); d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9; d*=np.sign((d*ref).sum(1,keepdims=True)+1e-9); 
 for _ in range(10): d=.5*d+.5*(A@d)/D; d-=Hn*(d*Hn).sum(1,keepdims=True); d/=np.linalg.norm(d,axis=1,keepdims=True)+1e-9
 # 3. grow
@@ -38,7 +44,7 @@ def grow_(seed,sg):
         _,_,f,_=at_(p); f=f*sg; 
         if old is not None: f=.6*f+.4*old; f/=np.linalg.norm(f,axis=1,keepdims=True)
         n_,_,_,far=at_(p+f*st); live&=(far<.0075)&((n_-p)*f).sum(1).__gt__(.35*st)
-        if sg<0: live&=~((seg(p)[0]<.004)&(p[:,1]>1.55))
+        if sg<0: live&=~((seg(p)[0]<.004)&(p[:,1]>top_-.10))
         p=np.where(live[:,None],n_,p); old=f; out.append(p.copy())
         if not live.any(): break
     return np.stack(out,1)
@@ -55,20 +61,20 @@ def cover_():
         left=np.where(~cov)[0]; s_=rng.choice(left,min(24,len(left)),replace=False)
         for l in path(H[s_]):
             l=l[l[:,1]>low]; e_=earT.query(l)[0]<.0045 if len(l) else l; l=l[:np.argmax(e_)] if len(l) and e_.any() and e_.argmax()>5 else (l[len(l)-np.argmax(~e_[::-1]):] if len(l) and e_.any() else l); L_=np.linalg.norm(np.diff(l,axis=0),axis=1).sum() if len(l)>1 else 0
-            if L_<(.09 if len(l)>1 and l[0,2]>X[part=='head'][:,2].max()-.075 else (.16 if len(l)>1 and l[0,1]<1.54 else .05)): cov[left[0]]=True; cov[s_]=True; continue
+            if L_<(mk['hair'].get('least') or (.09 if len(l)>1 and l[0,2]>X[part=='head'][:,2].max()-.075 else (.16 if len(l)>1 and l[0,1]<top_-.11 else .05))): cov[left[0]]=True; cov[s_]=True; continue
             hit=np.unique(np.concatenate(tree.query_ball_point(l,WID*.42)).astype(int))
             if (~cov[hit]).mean()<.12: cov[hit]=True; continue
             cov[hit]=True; dd,c=seg(l[:1])
-            if .004<dd[0]<.035 and l[0,1]>1.55:        # carry the root up to the parting
+            if .004<dd[0]<.035 and l[0,1]>top_-.10:        # carry the root up to the parting
                 k=max(int(dd[0]/.005),1); ex=l[0]+(c[0]*[1,0,1]+[0,l[0,1],0]-l[0])*np.linspace(1,0,k,endpoint=False)[:,None]*.93; ex,_,_,_=at_(ex); l=np.vstack([ex,l])
             out.append(l)
     return out
 sets_=[cover_() for _ in range(4)]; guides=sum(sets_,[])
 ln=np.array([np.linalg.norm(np.diff(l,axis=0),axis=1).sum() for l in guides]); print('guides',len(guides),'length cm',(100*np.quantile(ln,[.1,.5,.9])).round(1))
-np.savez(R+'guides.npz',P=np.concatenate(guides),n=[len(g) for g in guides],layer=np.repeat(np.arange(4),[len(x) for x in sets_]),H=H,T=T,Hn=Hn,d=d)
+np.savez(R+'guides.npz',top=top_,hv=hv,P=np.concatenate(guides),n=[len(g) for g in guides],layer=np.repeat(np.arange(4),[len(x) for x in sets_]),H=H,T=T,Hn=Hn,d=d)
 if __name__=='__main__':
     bl=[]
     for l in guides:
         p,nn,f,_=at_(l); s=np.cross(nn,f)*.0012; p=p+nn*.002; a,b=p-s,p+s; k=len(l); V=np.vstack([a,b]); Fc=[[i,i+1,k+i] for i in range(k-1)]+[[i+1,k+i+1,k+i] for i in range(k-1)]; bl.append((V,np.array(Fc),np.tile(rng.uniform(.2,1,3),(2*k,1))))
-    o=np.cumsum([0]+[len(x[0]) for x in bl]); gm=gl.mesh(np.vstack([x[0] for x in bl]),np.vstack([x[1]+o[i] for i,x in enumerate(bl)]),c=np.vstack([x[2] for x in bl]),n=np.vstack([x[0]*0+[0,0,1] for x in bl]),lit=0.); hm=gl.mesh(H,T,c=np.full((len(H),3),.25)); c=[-.037,1.41,.03]
-    gl.sheet([gl.draw([hm,gm],y_,c,.27,(560,800),p_) for y_,p_ in ((0,0),(1.57,0),(3.14,0),(-1.57,0),(0,1.45))],'o1.png')
+    o=np.cumsum([0]+[len(x[0]) for x in bl]); gm=gl.mesh(np.vstack([x[0] for x in bl]),np.vstack([x[1]+o[i] for i,x in enumerate(bl)]),c=np.vstack([x[2] for x in bl]),n=np.vstack([x[0]*0+[0,0,1] for x in bl]),lit=0.); hm=gl.mesh(H,T,c=np.full((len(H),3),.25)); c=[mid_[0],top_-tall/2,mid_[2]]
+    gl.sheet([gl.draw([hm,gm],y_,c,tall*.62,(560,800),p_) for y_,p_ in ((0,0),(1.57,0),(3.14,0),(-1.57,0),(0,1.45))],'o1.png')

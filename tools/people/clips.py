@@ -26,7 +26,7 @@ for S, c, _ in SIDES:
     CMU.update({S+a: S+b for a, b in (('Shoulder', 'Shoulder'), ('UpperArm', 'Arm'), ('LowerArm', 'ForeArm'), ('Hand', 'Hand'), ('UpperLeg', 'UpLeg'), ('LowerLeg', 'Leg'), ('Foot', 'Foot'), ('Toes', 'ToeBase'))})
     for F, n, parts in FINGERS: BOX.update({S+F+p: f'{c} Finger{n}{k}' for p, k in zip(parts, ('', '1', '2'))})
 # the bone a limb points at: it fixes how the two neutral poses differ
-NEXT = {S+a: S+b for S, _, _ in SIDES for a, b in (('UpperArm', 'LowerArm'), ('LowerArm', 'Hand'), ('Hand', 'MiddleProximal'), ('UpperLeg', 'LowerLeg'), ('LowerLeg', 'Foot'))}
+NEXT = {S+a: S+b for S, _, _ in SIDES for a, b in (('Shoulder', 'UpperArm'), ('UpperArm', 'LowerArm'), ('LowerArm', 'Hand'), ('Hand', 'MiddleProximal'), ('UpperLeg', 'LowerLeg'), ('LowerLeg', 'Foot'))}
 NEXT.update({S+F+a: S+F+b for S, _, _ in SIDES for F, _, p in FINGERS for a, b in zip(p, p[1:])})
 unit = lambda a: a/np.linalg.norm(a)
 
@@ -124,6 +124,8 @@ def soles(G, P):
 
 def make(name, how, box):
     kind, file = how['from'].split(':'); a, b = how.get('cut', (0, None)); c = {'box': Box, 'cmu': Bvh}[kind](file.replace('?', box), a, b); G, hips = retarget(c, how); T = len(hips)
+    if how.get('stride'):            # straight ahead is where the walk goes, not where the hips look
+        go = hips[-1]-hips[0]; U = Ro.from_euler('Y', -np.arctan2(go[0], go[2])); G = {k: U*v for k, v in G.items()}; hips = U.apply(hips)
     if how.get('smooth'): hips = gaussian_filter1d(hips, how['smooth'], axis=0, mode='nearest')
     P = forward(G, hips); s = soles(G, P); low = s[..., 1].min(1); floor = np.quantile(low, .5 if how.get('loop') else .2) if 'floor' not in how else np.median(low[how['floor'][0]:how['floor'][1]]); hips[:, 1] -= floor; s[..., 1] -= floor
     v = np.linalg.norm(np.gradient(s, axis=0)*c.fps, axis=2); still = (s[..., 1] < .03); info = dict(loop=bool(how.get('loop')), fps=c.fps, frames=T, source=how['from'].replace('?', box))
@@ -131,6 +133,13 @@ def make(name, how, box):
         go = (hips[-1]-hips[0])*[1, 0, 1]; info['stride'] = float(np.linalg.norm(go)); info['speed'] = info['stride']*c.fps/(T-1); hips = hips-go*np.linspace(0, 1, T)[:, None]
     if not how.get('travel'):
         mid = hips[:, [0, 2]].mean(0) if how.get('loop') else hips[0, [0, 2]]; hips[:, 0] -= mid[0]; hips[:, 2] -= mid[1]
+    if how.get('marks') == 'jump':          # the game moves the jumper, so take the flight out and say where it was
+        up = np.maximum(s[..., 1].min(1), 0); hips[:, 1] -= np.where(up > .02, up, 0); air = np.where(up > .02)[0]; go = (hips[-1]-hips[0])*[1, 0, 1]
+        hips = hips-np.interp(np.arange(T), [air[0], air[-1]], [0, 1])[:, None]*go; sink = int(np.argmin(hips[:air[0], 1])); a, b = max(sink-22, 0), min(air[-1]+26, T-1)
+        info['marks'] = [round((x-a)/(b-a), 4) for x in (a, air[0], air[-1], b)]; info['sink'] = round((sink-a)/(b-a), 4); info['rise'] = float(up.max()); hips, T = hips[a:b+1], b-a+1; G = {k: v[a:b+1] for k, v in G.items()}; still = still[a:b+1]; info['frames'] = T
+    if how.get('marks') == 'sip':           # when the hand leaves, reaches the mouth, leaves it and is down again
+        y = gaussian_filter1d((P['RightHand']-P['RightUpperArm'])[:, 1], 3); lo, hi = np.quantile(y, .1), np.quantile(y, .97); up = np.where(y > lo+.85*(hi-lo))[0]; end = up[np.argmax(np.diff(np.r_[up, 10**6]) > 1)]
+        a = np.where(y[:up[0]] < lo+.12*(hi-lo))[0][-1]; b = end+np.argmax(y[end:] < lo+.15*(hi-lo)); info['marks'] = [round(x/(T-1), 4) for x in (a, up[0], end, b)]
     keep = [n for n in NAMES if n in c.names or n in ('Spine0',) or n[:-len('Proximal')].endswith(('Index', 'Middle', 'Ring', 'Little')) or n.endswith(('Intermediate', 'Distal'))]
     L = {n: (G[NAMES[PARENT[NAMES.index(n)]]].inv()*G[n] if n != 'Hips' else G[n]).as_quat() for n in keep}
     if how.get('loop'):       # ease the end into the start where the capture does not quite close
@@ -141,7 +150,7 @@ def make(name, how, box):
         for t in range(1, T):
             if q[t]@q[t-1] < 0: q[t] *= -1
     H = at('Hips')[1]; pelvis = hips[:, 1].min(), hips[:, 1].max(); wide = np.ptp(np.unwrap(np.arctan2(*G['Hips'].apply([0, 0, 1])[:, [0, 2]].T)))
-    print(name, T, 'frames', {k: (round(v, 3) if isinstance(v, float) else v) for k, v in info.items() if k in ('speed', 'stride')}, 'hips %.2f to %.2f m, turns %.0f deg' % (*pelvis, np.degrees(wide)))
+    print(name, T, 'frames', {k: (round(v, 3) if isinstance(v, float) else v) for k, v in info.items() if k in ('speed', 'stride', 'marks', 'rise')}, 'hips %.2f to %.2f m, turns %.0f deg' % (*pelvis, np.degrees(wide)))
     write(f'clip.{box}.{name}', dict(kind='clip', name=name, set=box, tracks=keep, **info), dict(q=np.stack([L[n] for n in keep], 1).astype(np.float32), hips=(hips/H).astype(np.float32), down=still.astype(np.uint8)))
 
 

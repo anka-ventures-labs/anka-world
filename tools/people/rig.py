@@ -8,6 +8,7 @@ has one. MHR's 127 joints are folded into 75.
 """
 import numpy as np
 from scan import ROOT, normals
+from trimath import adjacency, weld
 import scipy.sparse as sp
 
 RIG = np.load('mhr/assets/rig.npz')
@@ -109,15 +110,3 @@ def turn(N, A):
     """Normals by a blended matrix."""
     out = np.einsum('vba,vb->va', np.linalg.inv(A), N)
     return out/(np.linalg.norm(out, axis=1, keepdims=True)+1e-12)
-
-
-def adjacency(F, n):
-    e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
-    a = sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)).tocsr()
-    return ((a+a.T) > 0).astype(float)
-
-
-def weld(V, digits=6):
-    """First of every group of vertices that share a place, and the map to it."""
-    _, first, back = np.unique(np.round(V, digits), axis=0, return_index=True, return_inverse=True)
-    return first, back.ravel()

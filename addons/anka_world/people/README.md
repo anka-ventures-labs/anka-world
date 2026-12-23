@@ -66,7 +66,47 @@ bake wear the garment, set the others’ body material `tuck` to zero.
 - Skin is found by hue. The tool was checked on seven characters and three
   drawn skin tones, not on every complexion or on make-up.
 
+## People from a library of parts
+
+**Unfinished.** Works in pictures and tests, not in a game. The parts come from
+`tools/people` and are not in this repository.
+
+```gdscript
+var people := People.new("res://people", "game")
+var mara := people.person({body = "mara", hair = "long", top = "sweater",
+	legs = "blue_jeans", feet = "trainers", hair_color = Color("2a1c14"),
+	dye = {top = Color("31456b")}, wear = ["glasses"]})
+add_child(mara)
+for material in mara.materials(): field.bind(material)
+mara.play("Walk")
+mara.drive(car, seat, wheel, {radius = 0.18, section = 0.0185, hands = hands, pedals = pedals})
+mara.carry(cup, grip, 0.036, {rim = rim, mouth = 0.041})
+mara.sip()
+```
+
+| File | What it does |
+| --- | --- |
+| `part.gd` | One body, garment, hairstyle, accessory or set of clips |
+| `people.gd` | A person from a description. Hides the skin and cloth that is covered |
+| `actor.gd` | Plays clips and solves contacts after them: soles, seat, wheel, pedals, cup, lips, gaze, blinks |
+| `props.gd` | A plain cup, chair and car for tests and pictures |
+
+Used from Godot: `Skeleton3D`, `AnimationPlayer`, `AnimationLibrary`,
+`SkeletonModifier3D`, `BoneAttachment3D`, `ImporterMesh.generate_lods`.
+`TwoBoneIK3D` is not used, because it keeps the twist it finds and has no palm:
+here the bar must end up in the palm and each finger closes until its own skin
+touches. That is the custom code in `actor.gd`.
+
+Limits: two bodies; an actor's contacts are solved every frame and their cost is
+not measured; hair, bag and cloth do not swing; sitting needs a flat seat.
+If a part is missing `person()` leaves it out with an error; if the body is
+missing it returns null, so keep the old character as a fallback.
+
 ## Tests
+
+`tests/anka_actor.gd` (headless) dresses two made bodies of different size and
+measures every contact in millimetres. `tests/people_tools.py` checks the
+fitting tools on made limbs. Set `ATUM_HUMANS_PYTHON` to a Python with libigl.
 
 `tests/anka_people.gd` (headless) checks shade and curvature against known
 shapes and cuts one garment to two bodies in different frames and units.

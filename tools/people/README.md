@@ -53,9 +53,15 @@ vertex number, for anybody.
 copy `labels.npy` to `labels2.npy`, then `run.sh KEY` for the rest of the chain.
 `KEY.json` holds what was read off the pictures.
 
-For everybody: `refit.py` fits each garment to each body, `clips.py` puts the
-captured clips on the skeleton, `library.py` writes the parts, and
-`godot/pack.gd` turns them into resources with distance levels.
+For everybody, in this order: `refit.py` fits each captured garment to each
+body, `clips.py` puts the captured clips on the skeleton, `sewn.py` makes the
+tank top, T-shirt, glasses, cap, watch and bag, `library.py` writes the parts,
+and `godot/pack.gd` turns them into resources with distance levels.
+`godot/stage.gd` photographs people from the library (`stage/sheets/`), and
+`godot/touch.gd` prints how well they touch things in millimetres.
+
+[HANDOFF.md](HANDOFF.md) has the exact commands, versions, checksums, what to
+do without a GPU, every known fault and the next step.
 
 ## Why there is custom code
 
@@ -66,15 +72,7 @@ captured clips on the skeleton, `library.py` writes the parts, and
 | Retargeting | clips read by Godot's `FBXDocument` | `SkeletonProfileHumanoid` retargeting needs an imported scene and has no place for MHR's twist bones; `clips.py` is one rotation per bone |
 | Distance levels | Godot's `ImporterMesh.generate_lods` | none |
 
-## State on 23 December 2026
+## State
 
-- Both people in the rest pose. Bones against MHR's own posing: median 0.9 mm,
-  worst 23 mm, because plain skinning lacks MHR's pose correctives.
-- Sweater, blouse, two pairs of jeans and two pairs of shoes as clean surfaces,
-  each fitted to both bodies at rest with no skin through the cloth. **Not yet
-  judged in motion.**
-- Clips retargeted. Not yet played on a finished character.
-- Her body was fitted under a loose blouse. Shoulders are too broad.
-- The blouse still has ragged cuffs and guessed colour on its back.
-- `hair.py`, `cards.py`, `export.py` and `motion.py` are the older route, bound in
-  the captured pose, and do not run after this change.
+Unfinished. See [HANDOFF.md](HANDOFF.md). `export.py` and `motion.py` are the
+older route, bound in the captured pose, and do not run any more.

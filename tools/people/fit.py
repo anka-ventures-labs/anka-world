@@ -8,8 +8,7 @@ out again without losing the folds.
 """
 import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as sl, igl
 from scipy.spatial import cKDTree
-from rig import adjacency, weld
-from scan import normals
+from trimath import adjacency, weld, normals
 
 
 def nearest(P, V, F):

@@ -6,7 +6,7 @@ extends SceneTree
 const Part := preload("res://addons/anka_world/people/part.gd")
 const Person := preload("res://addons/anka_world/people/person.gd")
 ## Triangles a surface may start with in the game version.
-const BUDGET := {"head": 9000, "body": 9000, "eyes": 700, "lashes": 600, "top": 7000, "legs": 5000, "feet": 4500,
+const BUDGET := {"head": 9000, "body": 13500, "eyes": 700, "lashes": 600, "top": 7000, "under": 5000, "bag": 3000, "legs": 5000, "feet": 4500,
 	"cap": 9000, "ribbons": 11000, "piece": 3000}
 
 var library: String
@@ -29,6 +29,10 @@ func run() -> void:
 		var id := file.get_basename()
 		if args.size() > 2 and not Array(args.slice(2)).any(func(a): return id.contains(a)): continue
 		var raw := read(library.path_join("raw").path_join(file))
+		if raw.is_empty():
+			printerr("Unreadable part: ", file)
+			quit(1)
+			return
 		if raw.head.kind == "clip":
 			var set_name: String = raw.head.set
 			if not sets.has(set_name): sets[set_name] = {library = AnimationLibrary.new(), about = {kind = "clips", clips = {}}}
@@ -53,7 +57,9 @@ func run() -> void:
 
 static func read(path: String) -> Dictionary:
 	var file := FileAccess.open(path, FileAccess.READ)
-	var head: Dictionary = JSON.parse_string(file.get_line())
+	var line: Variant = JSON.parse_string(file.get_line())
+	if not line is Dictionary: return {}
+	var head: Dictionary = line
 	var start := file.get_position()
 	var out := {"head": head}
 	for a in head.arrays:
@@ -77,6 +83,9 @@ func solid(raw: Dictionary) -> Resource:
 	var names: Array = raw.head.get("bones", [])
 	var meshes := {}
 	for id: String in raw.head.surfaces:
+		if game and raw.has("few/V") and id == "ribbons":
+			for key: String in raw.keys():
+				if key.begins_with("few/"): raw["ribbons/" + key.get_slice("/", 1)] = raw[key]
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = raw[id + "/V"]
@@ -100,6 +109,7 @@ func solid(raw: Dictionary) -> Resource:
 		var lods: Dictionary = part.surfaces[id].lods
 		print("%s.%s %s: %d triangles, levels %s" % [raw.head.kind, raw.head.name, id, part.surfaces[id].arrays[Mesh.ARRAY_INDEX].size() / 3,
 			lods.values().map(func(l): return l.size() / 3)])
+	if raw.has("cloth/extra"): part.about.extra = _extra
 	if raw.has("cover"):
 		part.cover = raw.cover
 		part.rim = raw.rim
@@ -134,6 +144,7 @@ static func paint(bytes: PackedByteArray) -> PackedColorArray:
 
 func levels(id: String, arrays: Array, raw: Dictionary, budget: int, part: Resource) -> Dictionary:
 	var ids := PackedInt32Array(raw.get(id + "/ids", PackedInt32Array()))
+	_extra = raw.get("cloth/extra", PackedByteArray())
 	var shapes := {}
 	for key: String in raw:
 		if key.begins_with(id + "/shape/"): shapes[key.get_slice("/", 2)] = raw[key]
@@ -159,12 +170,14 @@ func levels(id: String, arrays: Array, raw: Dictionary, budget: int, part: Resou
 		arrays[Mesh.ARRAY_INDEX] = fresh
 		for key in shapes: shapes[key] = pick(shapes[key], order, 1)
 		if not ids.is_empty(): ids = pick(ids, order, 1)
+		if not _extra.is_empty(): _extra = pick(_extra, order, 1)
 		lods = chain(arrays)
 	if not ids.is_empty(): part.ids[id] = ids
 	return {"arrays": arrays, "shapes": shapes, "lods": lods}
 
 
 var _count := 0
+var _extra := PackedByteArray()
 
 
 func count(arrays: Array, slot: int) -> int:

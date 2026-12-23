@@ -50,7 +50,9 @@ def fitted(owner, name, wearer, gap=None):
         first, back = weld(V); v, t = V[first], back[T]; k = np.isin(a['part'], mk['parts'])
         M = follow(v, a['B'][k], W[first], a['X'][k], b['X'][k])-v
         M = smooth_field(M, adjacency(t, len(v)), 12); v = v+M
-        if name != 'shoe':
+        if name != 'shoe':       # what hung off the owner's belly need not hang as far off the wearer
+            d, i, w, c = nearest(v, b['X'], b['F']); n = (normals(b['X'], b['F'])[b['F'][i]]*w[..., None]).sum(1); up = ((v-c)*n).sum(1); loose = mk.get('loose_fit', .018)
+            pull = smooth_field(-n*(np.maximum(up-loose, 0)*.6*(d < .09))[:, None], adjacency(t, len(v)), 60); v = v+pull
             v, left = clear(v, t, b['X'], b['F'], gap or mk.get('clear', .003)); print(name, owner, '->', wearer, 'left inside mm %.1f' % (left*1000))
         V = v[back]
         if name != 'shoe': W, _ = transfer(V, T, b['X'], b['F'], b['B'], parts, far=.08)

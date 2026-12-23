@@ -1,11 +1,15 @@
 {
  "bodies": {"mara": "HSR0028-058", "owen": "HSR0040-037"},
+ "hair": {"long": "HSR0028-058", "short": "HSR0040-037"},
  "garments": {
   "blouse": {"from": "HSR0028-058", "name": "top", "slot": "top"},
   "blue_jeans": {"from": "HSR0028-058", "name": "legs", "slot": "legs", "rough": 0.82},
   "trainers": {"from": "HSR0028-058", "name": "shoe", "slot": "feet", "rough": 0.7},
   "sweater": {"from": "HSR0040-037", "name": "top", "slot": "top", "rough": 0.9},
   "worn_jeans": {"from": "HSR0040-037", "name": "legs", "slot": "legs", "rough": 0.82},
-  "boots": {"from": "HSR0040-037", "name": "shoe", "slot": "feet", "rough": 0.7}
+  "boots": {"from": "HSR0040-037", "name": "shoe", "slot": "feet", "rough": 0.7},
+  "tank": {"from": "sewn", "name": "tank", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.003, "taut": 40, "ribs": 330, "deep": 0.55, "band": 9, "color": [1.0, 0.985, 0.95]},
+  "tee": {"from": "sewn", "name": "tee", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.004, "taut": 60, "ribs": 0, "deep": 0.0, "band": 16, "color": [1.0, 0.99, 0.965]},
+  "bag": {"from": "sewn", "name": "bag", "slot": "bag", "rough": 0.55, "parts": ["trunk", "leg", "arm", "neck"], "color": [0.62, 0.38, 0.22]}
  }
 }

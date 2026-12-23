@@ -28,6 +28,10 @@ uniform float normal_scale = 1.0;
 // Iris centre on the atlas, atlas per metre of eye, iris radius in metres.
 uniform vec4 iris = vec4(0.0, 0.0, 1.0, 0.0);
 uniform float cut = 0.4;
+// Another colour for cloth and hair. The pattern keeps its light and dark
+// about dye_from, the mean luminance of the source. dye.a is how far to go.
+uniform vec4 dye : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+uniform float dye_from = 0.2;
 // How far clothing tucks in under a garment laid over it, metres.
 uniform float tuck = 0.008;
 // In a car or a small cabin: set the openings of windows.gdshaderinc, the
@@ -85,6 +89,10 @@ void fragment() {
 #endif
 	float cloth = clamp(1.0 - skin - hair - eye, 0.0, 1.0);
 	ALBEDO = base.rgb;
+	if (dye.a > 0.0) {
+		float tone = dot(base.rgb, vec3(0.2126, 0.7152, 0.0722)) / dye_from;
+		ALBEDO = mix(ALBEDO, min(dye.rgb * tone, vec3(0.92)), dye.a * clamp(cloth + hair, 0.0, 1.0));
+	}
 
 #if !defined(ANKA_HAIR_CARD) && !defined(ANKA_HAIR_FRINGE)
 	if (has_normal && eye < 0.5) {

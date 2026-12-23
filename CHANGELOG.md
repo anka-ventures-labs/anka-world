@@ -179,3 +179,16 @@ part format. Garments are rebuilt as clean surfaces in that pose and fitted to
 either body. Rocketbox and CMU clips are retargeted to it. `run.sh` replaces
 `all.sh`, and the scripts run from the repository instead of a copy. Checked
 only at rest and in pictures. No game code uses it yet.
+
+## People: hair, a wardrobe, actions and a runtime API · 23 December 2026
+
+**Unfinished checkpoint, handed over.** `people/people.gd` makes a person from a
+description: body, hair, colours, garments and accessories. `people/actor.gd`
+plays captured clips and then solves contacts: soles, seat, wheel, pedals, cup
+and lips, plus gaze and blinks. `tools/people` gained swappable hair, a sewn
+tank top and T-shirt, glasses, a cap, a watch, a bag, a picture stage and a
+contact report. `run.sh` now runs `rest` before the steps that read its result.
+`tests/anka_actor.gd` and `tests/people_tools.py` use made bodies only. The tank
+top and T-shirt end ragged above the waistband, the cap does not fit, and cost
+is not measured. No game uses any of it. `tools/people/HANDOFF.md` lists the
+rest.

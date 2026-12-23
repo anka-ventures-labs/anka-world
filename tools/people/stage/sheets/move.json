@@ -1,0 +1,5 @@
+{"swap_walk": {"who": {"body": "mara", "top": "sweater", "legs": "worn_jeans", "feet": "boots"}, "does": "Walk", "times": [0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.05], "from": [2.6, 1.1, 2.9]},
+ "swap_walk_back": {"who": {"body": "mara", "top": "sweater", "legs": "worn_jeans", "feet": "boots"}, "does": "Walk", "times": [0.0, 0.3, 0.6, 0.9], "from": [-2.2, 1.2, -3.2]},
+ "swap_sit": {"who": {"body": "mara", "top": "sweater", "legs": "worn_jeans", "feet": "boots"}, "prop": "chair", "turns": [0, 45, 90, 135, 180], "at": [0, 0.65, 0.1], "from": [0, 1.0, 3.6]},
+ "swap_him_sit": {"who": {"body": "owen", "top": "blouse", "legs": "blue_jeans", "feet": "trainers", "moves": "m"}, "prop": "chair", "turns": [0, 45, 90, 180], "at": [0, 0.65, 0.1], "from": [0, 1.0, 3.6]},
+ "swap": {"who": {"body": "mara", "top": "sweater", "legs": "worn_jeans", "feet": "boots"}, "turns": [0, 45, 90, 180, 270], "does": "Idle"}}

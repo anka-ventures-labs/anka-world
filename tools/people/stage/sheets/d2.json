@@ -1,0 +1,2 @@
+{"d_hands": {"who": {"body": "mara", "top": "blouse", "legs": "blue_jeans", "feet": "trainers"}, "prop": "car", "times": [0.0, 0.75], "at": [0.15,1.03,0.5], "from": [0.75,1.4,0.2], "fov": 34, "size": [1000,800]},
+ "d_front": {"who": {"body": "mara", "top": "blouse", "legs": "blue_jeans", "feet": "trainers"}, "prop": "car", "times": [0.0, 0.75], "at": [0,1.03,0.4], "from": [0,1.25,1.4], "fov": 34, "size": [1000,800]}}

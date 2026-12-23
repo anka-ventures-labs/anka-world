@@ -6,12 +6,12 @@
  "Seat": {"from": "box:?_sit_table_idle_neutral_01", "loop": true, "ease": 20},
  "SitDown": {"from": "box:?_sit_down_chair_01"},
  "Rise": {"from": "box:?_sit_stand_up_chair_01"},
- "Drink": {"from": "box:?_drink_drinking"},
+ "Drink": {"from": "box:?_drink_drinking", "marks": "sip"},
  "TurnLeft": {"from": "box:?_turn_left_90"},
  "TurnRight": {"from": "box:?_turn_right_90"},
  "Door": {"from": "box:?_try_door_outwards"},
- "BoardIn": {"from": "box:?_sit_down_table_right"},
- "BoardOut": {"from": "box:?_sit_stand_up_table_left"},
- "Jump": {"from": "cmu:16_01"},
- "Leap": {"from": "cmu:16_05"}
+ "BoardIn": {"from": "box:m_sit_down_table_right"},
+ "BoardOut": {"from": "box:m_sit_stand_up_table_left"},
+ "Jump": {"from": "cmu:16_01", "marks": "jump", "floor": [0, 10]},
+ "Leap": {"from": "cmu:16_05", "marks": "jump", "floor": [0, 10]}
 }
