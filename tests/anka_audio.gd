@@ -72,6 +72,10 @@ func run() -> void:
 	Outdoors.muffle(0.0, 10.0)
 	check(filter.cutoff_hz > 20000.0, "open air")
 
+	Bank.protect()
+	Bank.protect()
+	check(AudioServer.get_bus_effect_count(0) == 1, "one limiter")
+
 	var flat := AudioStreamPlayer.new()
 	root.add_child(flat)
 	var bed := Bed.new(bank, "bed", flat)

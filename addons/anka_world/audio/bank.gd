@@ -44,6 +44,17 @@ static func gain(level: float) -> float:
 	return maxf(SILENT, (level - REFERENCE) * RATIO)
 
 
+# Many true levels at once can pass full scale. Catch the sum on the way out,
+# so a truck beside an open window is loud and not broken.
+static func protect(bus := 0, ceiling := -1.0) -> void:
+	for i in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, i) is AudioEffectHardLimiter: return
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = ceiling
+	limiter.release = 0.25
+	AudioServer.add_bus_effect(bus, limiter, 0)
+
+
 # What a small source loses by `distance` metres, given its level at 1 m.
 static func spread(distance: float) -> float:
 	return 20.0 * log(maxf(distance, 0.3)) / log(10.0)

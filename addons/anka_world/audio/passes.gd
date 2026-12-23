@@ -36,9 +36,10 @@ static func meeting(offset: Vector3, velocity: Vector3) -> Vector2:
 
 
 # Rolling noise of a car at 50 km/h is about 68 dB(A) at 7.5 m, and grows by
-# 9 dB for each doubling of speed.
+# 9 dB for each doubling of speed. A car is no smaller than itself, so the
+# gain from coming near ends at 5 m.
 static func loudness(speed: float, distance: float) -> float:
-	return 68.0 + 30.0 * log(maxf(speed, 1.0) / 13.9) / log(10.0) - Bank.spread(maxf(distance, 2.0) / 7.5)
+	return 68.0 + 30.0 * log(maxf(speed, 1.0) / 13.9) / log(10.0) - Bank.spread(maxf(distance, 5.0) / 7.5)
 
 
 func setup(source: Bank, on: StringName) -> void:
