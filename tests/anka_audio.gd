@@ -146,6 +146,12 @@ func run() -> void:
 			still.silence(false)
 		if i > 101 and still._going.has(3): again += 1
 	check(again > 0, "heard again after a silence")
+	still.update(1.0 / 60.0, Vector3.ZERO, {})
+	for i in 30:
+		for k in 9: still.update(1.0 / 60.0, Vector3.ZERO, {"new %d" % i: Vector3(-60 + k * 0.2, 0, 4)})
+		still.silence(true)
+		still.silence(false)
+	check(still._next.is_empty(), "nothing waits for a car that was silenced")
 	check(Passes.loudness(27.8, 7.5) - Passes.loudness(13.9, 7.5) > 8.9, "nine decibels for twice the speed")
 
 	var walk := Footfall.new()

@@ -146,3 +146,4 @@ func silence(value: bool) -> void:
 	_seen.clear()
 	# A car still on its way in is heard again from where it has got to.
 	_done.clear()
+	_next.clear()
