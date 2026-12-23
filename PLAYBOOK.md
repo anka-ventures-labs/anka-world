@@ -26,7 +26,7 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 ### Not here yet
 
 These work in Wanderlust (Malibu) and are on their way here. Until a row is gone, do not write a second one from nothing: read the first, and move
-the general part here with the place that needs it. Say so in a pull request first, since two projects build here.
+the general part here with the place that needs it. Say so in a pull request first, since several projects build here.
 
 | Need | Where it works today | What must change on the way |
 | --- | --- | --- |
@@ -79,6 +79,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Handling | Doors, sliding panels, curtains, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |
 | Walking | A body moved by keys or by a tap on the floor, its way round things and through doors, low steps, gait and an eye that follows | Floors, blocks, the moving leaves, the start, the keys and where the eye looks |
 | Baked room light | Sky, lamps and all bounces in two pictures per page, for browsers and phones, and the shader that reads them | Surfaces with their colours, lamp places, the sky, and which things move |
+| Weapons | Bullets with drag, drop, wind and travel time, zeroed sights, actions and recoil from momentum, moving parts, and a tool that repaints open gun models | A data sheet per weapon with sources, what a hit does, sounds, models and the stance |
 | Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
 | Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, and outdoors heard through glass | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |

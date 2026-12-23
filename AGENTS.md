@@ -69,7 +69,7 @@ driving speed. An older renderer or an earlier place is never the bar.
 
 - Branch from main, one pull request for each finished outcome, never a push to main. Merge when the checks of the current
   commit are green.
-- Two projects may build here at once. Fetch first, read the open pull requests, and say in yours which module you own.
+- Several projects build here at once. Fetch first, read the open pull requests, and say in yours which module you own.
 - `GODOT=/path/to/godot tests/run.sh` must end without a failure, and without a `SKIP` for anything you touched.
 - `addons/anka_world` runs in any Godot 4.7 project without the rest of this repository. Metres, seconds, radians, Y up,
   forward is -Z. No editor plugin, no autoload, no game content.

@@ -1,8 +1,8 @@
 # What earlier places taught
 
 Each of these cost hours or was found by a player. Add yours in the change that fixes it: what was seen,
-the cause, what to do. The places so far are Malibu (Wanderlust, a coast road with a car and a café) and Mirasa (homes to
-walk through).
+the cause, what to do. The first ones come from Malibu (Wanderlust, a coast road with a
+car and a café). Mirasa (homes to walk through) and Veil of the Mandate also build on these engines.
 
 ## Looks
 

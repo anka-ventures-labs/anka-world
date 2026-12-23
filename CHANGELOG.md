@@ -209,3 +209,11 @@ What Malibu taught is now written down and handed to every new place without a b
 
 The first new place showed a pale strip under the horizon at night: `sky.gdshader` drew the land there with a constant. The rig now lights it
 with the same sun, sky and moon, from the profile's `land` reflectance. A place with its own `sky()` is unchanged.
+
+## Weapons · 23 December 2026
+
+`weapons/` fires a shot: a bullet slowed by measured drag, pulled down, blown sideways and traced along its real way; a sight zeroed for it; a bolt-action or self-loading action that neither loses nor makes rounds; recoil from momentum; and the supersonic crack for one listener. The first data sheet is a suppressed .300 Winchester Magnum sniper rifle with a source or the word ESTIMATE beside each number. `tests/anka_weapons.gd` compares two unlike loads with an independent calculator and one with a published supersonic range. 54 lines were broken one at a time; one went unnoticed because it only saves work. A trial in Veil of the Mandate replaced its instant ray and showed that a game saved during a reload lost the magazine, which is fixed and tested. Bullets still stop at the first thing they meet.
+
+`tools/weapons/dress.py` turns an openly licensed gun model into an asset: metres, a level barrel, named moving parts, no brands, and new surfaces whose wear and dirt follow the shape. The first recipe is a bolt-action rifle in a chassis by awakov_dawid, CC BY 4.0; the built model stays out of the repository. `weapons/moves.gd` works its bolt, magazine and trigger from the action. A trial in the first Veil of the Mandate put it in the player's hands and on his back in place of boxes. `tests/weapon_dress.py` runs the tool on a block made in the test, and `tests/anka_weapons_views.gd` draws a model under the repository's own sky.
+
+Review fixes. The last ray stops at range or expiry and catches a crack just before impact. Shots starting inside a solid hit it immediately, so exclude the shooter. The model tool bounds reads to each buffer view, rejects missing part prefixes and corrects winding and tangent frames on mirrored parts and turned tubes. The GPU test creates its folder and checks for repeated frames and failed writes.

@@ -1,0 +1,20 @@
+{
+	"title": "Bolt-action sniper rifle, .300 Winchester Magnum, suppressed",
+	"load": { "mass": 0.01426, "speed": 869.0, "bc": 0.310, "drag": "G7", "powder": 0.0047, "gas": 0.0 },
+	"feed": { "rounds": 5, "bolt_time": 1.1, "reload_time": 2.6, "throw": 0.4 },
+	"body": { "mass": 7.95, "length": 1.18, "barrel": 0.61, "sight": 0.06, "group": 1.0, "zero": 100.0 },
+	"hold": { "shoulder": 30.0, "aim": 12.0, "lever": 0.03 },
+	"sources": {
+		"load.mass, load.speed": "Mk 248 Mod 1: 220 gr at a nominal 869 +/- 15 m/s, https://en.wikipedia.org/wiki/M2010_Enhanced_Sniper_Rifle",
+		"load.bc": "G7 0.310 measured by Bryan Litz, same page",
+		"load.powder": "ESTIMATE. Not used while gas is 0",
+		"load.gas": "INFERRED. The maker claims 60 percent less recoil with the suppressor. Leaving the gas out gives 60 percent less recoil energy with this powder. Without a suppressor use 1.75 (SAAMI)",
+		"feed.rounds": "Five-round detachable box, same page",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play",
+		"body.mass": "Loaded with scope, https://modernfirearms.net/en/sniper-rifles/standart-caliber-rifles/u-s-a-standart-caliber-rifles/xm2010-esr-eng/",
+		"body.length": "46.5 in without suppressor. body.barrel 24 in, same pages",
+		"body.sight": "ESTIMATE from photographs",
+		"body.group": "At most 1 minute of angle before acceptance, first page",
+		"hold": "ESTIMATE. Set by eye against film of the rifle fired before calling it finished"
+	}
+}
