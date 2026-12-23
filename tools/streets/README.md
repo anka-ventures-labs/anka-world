@@ -42,9 +42,10 @@ corrections, by the name that the map gives the thing:
 }
 ```
 
-In Africa, Latin America, South and South-East Asia `python3 -m tools.streets.storeys ../sources/map changes.json [counted.json]` estimates storeys from Google's
-height raster (needs rasterio and pyproj). It calibrates on the buildings of the same map whose storeys are known and prints how often it is right: in Hanoi exactly in 71 %, within one storey in 96 %
-of 48 buildings. It names what is too tall for the raster, which stops near 100 m. `heights_estimated` in the report counts them apart from what is known.
+In Africa, Latin America, South and South-East Asia `python3 -m tools.streets.raster ../sources/map changes.json [known.json]` estimates heights from Google's
+height raster (needs rasterio and pyproj) and compares them with every height that the map knows: in a quarter of Hanoi right in the middle, half or 1.6 times the truth for one in
+five. Good for a skyline, not for a house that somebody stands in front of. It names what is too tall for the raster, which stops near 100 m. `heights_estimated` in the
+report counts them apart from what is known.
 
 Give it as the fourth word to `build`. A name that the map does not have is an error, so nothing is corrected in vain.
 `broken` in the report names streets and houses of which the extract holds only a part: a gap is left there, and a yard may be built over. Whatever is right for

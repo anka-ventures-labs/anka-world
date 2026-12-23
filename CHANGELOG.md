@@ -252,6 +252,6 @@ Malibu's own extractor and one-road traffic stay where they are.
 
 ## Maps from open buckets · 23 December 2026
 
-`tools/streets/overture.py` brings a town from Overture's open files, with Google's and Microsoft's outlines where OpenStreetMap has none, and `storeys.py` estimates
-storeys from Google's height raster, calibrated on the same map, with its error in the report. `build` cuts sections out of columns and asks an index for walls near a lane: a
+`tools/streets/overture.py` brings a town from Overture's open files, with Google's and Microsoft's outlines where OpenStreetMap has none, and `raster.py` estimates
+heights from Google's height raster and prints how they compare with those that are known. `build` cuts sections out of columns and asks an index for walls near a lane: a
 quarter of 5,839 buildings in 2,080 sections took more than nine minutes without end and now takes two and a half. Moved here from the second place, Hanoi.

@@ -85,8 +85,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 ## Sources
 
-- **A height raster is not a height.** Google's 2.5D buildings gave every tower of a Hanoi quarter 97 m, with 25 or with 38 floors, and low houses half as much again as
-  they have. Compare any such source with buildings that somebody counted before one number of it is used. `tools/streets/storeys.py` does.
+- **A height raster is not a height.** Google's 2.5D buildings gave every tower of a Hanoi quarter 97 m, with 25 or with 38 floors, a glass tower of 186 m only 60, and halls of 21 m 33.
+  Low houses come out right on average and wrong one by one. `tools/streets/raster.py` prints the comparison: read it before one number is used.
+- **Compare like with like.** That raster first seemed to need a factor of 1.5, fitted on storeys. The buildings with known storeys were lecture halls, whose storeys are half as high again.
+  A thousand houses with published storeys gave another factor, and heights in metres gave none. Fit on two unlike groups before believing a factor.
 
 - **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
 - **Expiring addresses.** Dated map snapshots vanish. Keep the original bytes and their hash.

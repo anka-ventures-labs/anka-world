@@ -1,13 +1,14 @@
-"""Storeys for buildings that the map leaves without: python3 -m tools.streets.storeys FOLDER OUT.json [CHANGES.json]
+"""Heights for buildings that the map leaves without: python3 -m tools.streets.raster FOLDER OUT.json [CHANGES.json]
 
 Reads Google's Open Buildings 2.5D (CC BY 4.0, a height for every half metre, from Sentinel-2 at 10 m, Africa,
 Latin America, South and South-East Asia, 2016 to 2023) under each outline of FOLDER/map.osm, and writes
-corrections that build.py takes: `building:levels`, with `height:from` saying that it is an estimate. CHANGES are
-corrections with counted storeys: they are kept, and they calibrate too. Needs rasterio and pyproj.
+corrections that build.py takes: `height`, with `height:from` saying that it is an estimate. CHANGES are
+corrections with known heights: they are kept. Needs rasterio and pyproj.
 
-The raw numbers must not be used. They stop near 100 m, so every tower looks alike, and a neighbour's height bleeds
-into a low house. What a storey measures is therefore read off the buildings on the same map whose storeys are known,
-and the report says how wrong the answer is when each of those is left out in turn.
+An estimate is good for a skyline, not for a house that somebody stands in front of. The report compares it with every
+height in metres that the map knows. In Hanoi the middle of 23 was right within 3 %, while one in ten was half and one
+in ten 1.6 times the truth. It stops near 100 m, so all towers look alike: those are listed and left alone.
+Heights are compared, not storeys: a lecture hall and a house differ by half in what a storey measures.
 """
 import json
 import sys
@@ -21,8 +22,8 @@ from .town import Map, number
 BUCKET = "https://storage.googleapis.com/open-buildings-temporal-data/v1"
 # Above this the raster no longer tells heights apart.
 FULL = 80.0
-# Storeys that calibrate, and the most that an answer can be.
-LOW = (1, 12)
+# Below this there was no house yet, or it is too small to see.
+LEAST = 2.2
 
 
 def tiles(box, year=2023):
@@ -77,17 +78,14 @@ def read(shapes, sources):
     return told
 
 
-def calibrate(known):
-    """Metres of raster to a storey from (metres, storeys), and how far off that is for each when left out."""
-    known = [(m, s) for m, s in known if LOW[0] <= s <= LOW[1] and 1.5 < m < FULL]
-    if len(known) < 8: return None
-    fit = lambda rows: float(np.median([m / s for m, s in rows]))
-    off = [max(1, round(m / fit(known[:k] + known[k + 1:]))) - s for k, (m, s) in enumerate(known)]
-    return dict(metres_a_storey=round(fit(known), 2), from_buildings=len(known), exact=round(float(np.mean([o == 0 for o in off])), 2),
-                within_one=round(float(np.mean([abs(o) <= 1 for o in off])), 2), middle_error=round(float(np.mean(off)), 2))
+def compare(known):
+    """How the raster stands to heights that somebody measured, from (raster, truth)."""
+    share = [m / t for m, t in known if t < FULL]
+    if not share: return dict(compared=0)
+    return dict(compared=len(share), **dict(zip(("tenth", "middle", "ninth_tenth"), np.percentile(share, (10, 50, 90)).round(2).tolist())))
 
 
-def storeys(folder, changes=None, sources=None):
+def heights(folder, changes=None, sources=None):
     folder, changes = Path(folder), json.loads(json.dumps(changes or {}))
     box = json.loads((folder / "map.json").read_text())["box"]
     town = Map(folder / "map.osm", changes)
@@ -95,22 +93,21 @@ def storeys(folder, changes=None, sources=None):
     plane = town.plane
     rows = [(n, t, shapely.transform(s, lambda p: np.column_stack((p[:, 0] / plane.east + plane.lon, plane.lat - p[:, 1] / plane.north)))) for n, t, s in town.areas(["building"]) if s.intersects(town.box)]
     told = read([r[2] for r in rows], sources or tiles(box))
-    count = lambda t: number(t.get("building:levels"))
-    fit = calibrate([(v[0], count(t)) for (_, t, _), v in zip(rows, told) if v and count(t)])
-    if not fit: raise SystemExit("Fewer than eight buildings with known storeys: count some first, and give them as CHANGES")
-    out, tall, unseen = changes.setdefault("tags", {}), [], 0
+    out, tall, unseen, count = changes.setdefault("tags", {}), [], 0, 0
     for (name, tags, _), v in zip(rows, told):
-        if count(tags) or number(tags.get("height")): continue
-        if not v or v[0] < 1.5: unseen += 1
+        if number(tags.get("building:levels")) or number(tags.get("height")): continue
+        if not v or v[0] < LEAST: unseen += 1
         elif v[0] >= FULL: tall.append(name)
-        else: out.setdefault(name, {}).update({"building:levels": str(int(np.clip(round(v[0] / fit["metres_a_storey"]), *LOW))), "height:from": "estimate"})
-    # Nobody could count these from here.
-    changes["storeys"] = {**fit, "estimated": sum("height:from" in t for t in out.values()), "unseen": unseen, "tall": sorted(tall), "source": BUCKET, "licence": "CC BY 4.0"}
+        else:
+            out.setdefault(name, {}).update({"height": str(round(v[0], 1)), "height:from": "estimate"})
+            count += 1
+    known = [(v[0], number(t["height"])) for (_, t, _), v in zip(rows, told) if v and v[0] >= LEAST and number(t.get("height")) and "height:from" not in t]
+    changes["raster"] = {**compare(known), "estimated": count, "unseen": unseen, "tall": sorted(tall), "source": BUCKET, "licence": "CC BY 4.0"}
     return changes
 
 
 if __name__ == "__main__":
     if len(sys.argv) not in (3, 4): raise SystemExit(__doc__)
-    made = storeys(sys.argv[1], json.loads(Path(sys.argv[3]).read_text()) if len(sys.argv) == 4 else None)
+    made = heights(sys.argv[1], json.loads(Path(sys.argv[3]).read_text()) if len(sys.argv) == 4 else None)
     Path(sys.argv[2]).write_text(json.dumps(made, ensure_ascii=False, indent=1) + "\n")
-    print(json.dumps(made["storeys"], ensure_ascii=False))
+    print(json.dumps(made["raster"], ensure_ascii=False))

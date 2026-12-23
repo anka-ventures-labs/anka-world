@@ -1,4 +1,4 @@
-"""Maps and storeys from open buckets, on invented rows and an invented raster. No network."""
+"""Maps and heights from open buckets, on invented rows and an invented raster. No network."""
 import json
 import sys
 import tempfile
@@ -9,7 +9,7 @@ import numpy as np
 import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tools.streets import build, overture, storeys
+from tools.streets import build, overture, raster as heights
 from tools.streets.town import Map, Plane
 
 LAT, LON = -33.0, 18.5
@@ -24,9 +24,9 @@ def rows(plane):
     street = lambda i, name, points, **more: dict(id=i, subtype="road", sources=osm(name), names=dict(primary="Long Road"), geometry=wkb(shapely.LineString(points)), **{"class": "residential", **more})
     houses = []
     for k in range(12):
-        # Storeys are known for ten. The raster shows five metres to each, and a tower is beyond it.
+        # Heights are known for ten, and the raster shows a tenth too much. A tower is beyond it.
         n = 1 + k % 5
-        houses.append(dict(id=f"h{k}", sources=osm(f"w{100 + k}@1"), num_floors=n if k < 10 else None, geometry=wkb(square(-150 + 25 * k, 20, 14, 14)), metres=5.0 * n, **{"class": "house"}))
+        houses.append(dict(id=f"h{k}", sources=osm(f"w{100 + k}@1"), height=n * 5 / 1.1 if k < 10 else None, geometry=wkb(square(-150 + 25 * k, 20, 14, 14)), metres=5.0 * n, **{"class": "house"}))
     houses.append(dict(id="tower", sources=[dict(dataset="Google Open Buildings", record_id="x")], geometry=wkb(square(0, -60, 20, 20)), metres=99.0))
     houses.append(dict(id="cellar", sources=osm("w900@1"), is_underground=True, geometry=wkb(square(60, -60, 20, 20)), metres=0.0))
     return dict(
@@ -65,7 +65,7 @@ if __name__ == "__main__":
     assert "way/7" not in town.ways and ways["way/8"][0] == "way/8", "a street in two pieces must not claim one name"
     pieces = [t for t in town.tags.values() if t.get("osm") == "way/7"]
     assert len(pieces) == 2 and [p.get("oneway") for p in pieces].count("yes") == 1 and [p.get("maxspeed") for p in pieces].count("30") == 1, pieces
-    assert ways["way/8"][1]["width"] == "5.5" and town.tags["way/100"]["building:levels"] == "1"
+    assert ways["way/8"][1]["width"] == "5.5" and town.tags["way/100"]["height"].startswith("4.54")
     ends = [set(town.ways[n]) for n, t in town.tags.items() if "highway" in t]
     assert len(set.intersection(*ends)) == 1, "streets must share the point where they meet"
     river = next(s for n, t, s in town.areas(["natural=water"]))
@@ -73,16 +73,16 @@ if __name__ == "__main__":
     assert sum(t.get("natural") == "tree" for t in town.tags.values()) == 1
 
     try: import rasterio, pyproj
-    except ImportError: print("SKIP storeys: rasterio or pyproj is missing")
+    except ImportError: print("SKIP heights: rasterio or pyproj is missing")
     else:
         raster(work / "high.tif", plane, given)
-        made = storeys.storeys(work, sources=[(work / "high.tif", 32734)])
-        fit = made["storeys"]
-        assert abs(fit["metres_a_storey"] - 5) < 0.05 and fit["exact"] == 1 and fit["from_buildings"] == 10, fit
-        assert made["tags"] == {"way/110": {"building:levels": "1", "height:from": "estimate"}, "way/111": {"building:levels": "2", "height:from": "estimate"}}, made["tags"]
-        assert len(fit["tall"]) == 1, "a height beyond the raster must be counted by somebody, not guessed"
-        assert storeys.calibrate([(5, 1)] * 7) is None
+        made = heights.heights(work, sources=[(work / "high.tif", 32734)])
+        told = made["raster"]
+        assert told["compared"] == 10 and told["middle"] == told["tenth"] == 1.1, told
+        assert made["tags"] == {"way/110": {"height": "5.0", "height:from": "estimate"}, "way/111": {"height": "10.0", "height:from": "estimate"}}, made["tags"]
+        assert len(told["tall"]) == 1, "a height beyond the raster must be counted by somebody, not guessed"
+        assert heights.compare([(99, 110)]) == dict(compared=0)
     if len(sys.argv) > 1:
         report = build.build(work, work / "town", dict(side="left"), made)
         assert report["buildings"] == 13 and report["heights_known"] == 10 and report["heights_estimated"] == 2, report
-    print("PASS street sources: shared points, split ways, long rivers, storeys calibrated and refused beyond the raster")
+    print("PASS street sources: shared points, split ways, long rivers, heights compared and refused beyond the raster")
