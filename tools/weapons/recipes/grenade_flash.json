@@ -1,0 +1,19 @@
+{
+	"name": "Flash grenade",
+	"source": {
+		"credit": "\"M84 Stun Grenade \\\"Flashbang\\\"\" (https://sketchfab.com/3d-models/m84-stun-grenade-flashbang-3dbda8fe68ff4efdbf59f7d414c5619c) by Vanillatography (https://sketchfab.com/vanillatography), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of three copies kept, scaled, pin and lever separated, lettering removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-002/3dbda8fe68ff4efdbf59f7d414c5619c.glb",
+		"sha256": "627bf730c4e7f0a183da5b9fd2ea84f4b3876ef71f4cb18bf915f6396f86edcc"
+	},
+	"about": "Scaled to the published 133 mm with the fuse. MEASURED then: its six-sided ends are 43.9 mm from corner to corner, published as 44, https://en.wikipedia.org/wiki/M84_stun_grenade as quoted by a search. The origin is in the middle of the can.",
+	"scale": 0.0002289,
+	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+	"origin": [0, 0.0552, 0],
+	"only": ["OuterCylinder_low.001", "InnerCylinder_low.001", "FuseBody_low.001", "SafetyLever_low.001", "Split_low.001", "PinConnect_low.001", "Cylinder_low.001", "Lids_low.001", "SafetyLeverBump_low.001", "Pin_low.001"],
+	"rest": "Body",
+	"nodes": {
+		"Lever": {"parts": ["SafetyLever"], "at": [0, 0.074, 0.013]},
+		"Pin": {"parts": ["Pin", "Split"], "at": [0.009, 0.0688, -0.0095]}
+	},
+	"materials": {"StunGrenade": {"blank": [[226, 478, 304, 518], [120, 474, 212, 524], [444, 616, 538, 676], [240, 728, 344, 794], [874, 506, 986, 608]]}}
+}

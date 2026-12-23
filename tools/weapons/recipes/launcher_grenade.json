@@ -1,0 +1,31 @@
+{
+	"name": "Grenade launcher",
+	"source": {
+		"credit": "\"Game Ready PBR Grenade Launcher GL-06\" (https://sketchfab.com/3d-models/game-ready-pbr-grenade-launcher-gl-06-c06031637904402c85179bfce8b73e28) by Leo_Newman (https://sketchfab.com/Leo_Newman), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned, scaled, barrel and trigger separated, ladder sight folded, a round added, lettering and a sticker removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-134/c06031637904402c85179bfce8b73e28.glb",
+		"sha256": "87cfa64d3d56c6450c5102caed8792c0c9266f9023a51f493be1d472b212734f"
+	},
+	"about": "Scaled to the published 590 mm with the stock out, https://en.wikipedia.org/wiki/Br%C3%BCgger_%26_Thomet_GL06 as quoted by a search. MEASURED then: its barrel is 279 mm long, published as 280. The source stands askew, `turn` sets it straight. The origin is on the bore above the trigger. The round is made here, a plain shape.",
+	"scale": 0.00023497,
+	"turn": [[-0.935150146484375, -0.34988829493522644, -0.05542876943945892], [-0.3312807083129883, 0.9191668033599854, -0.21303871273994426], [0.1254880279302597, -0.1808606982231138, -0.975470244884491]],
+	"origin": [-0.01574, 0.0685, -0.0529],
+	"moved": [{"pick": "Scope_1", "about": [0, 0.0405, -0.0989], "turn": [-90, 0, 0]}],
+	"finishes": {"brass": {"from": [176, 146, 74]}, "olive": {"from": [74, 80, 58]}},
+	"turned": [
+		{"name": "Nose", "finish": "brass", "centre": [0, 0], "profile": [[-0.071, 0], [-0.0705, 0.003], [-0.069, 0.0085], [-0.064, 0.0138], [-0.056, 0.0172], [-0.044, 0.0186]]},
+		{"name": "Shell", "finish": "olive", "centre": [0, 0], "profile": [[-0.044, 0.0186], [-0.043, 0.0192], [-0.0175, 0.0192], [-0.017, 0.0186], [-0.017, 0]]}
+	],
+	"rest": "Body",
+	"nodes": {
+		"Barrels": {"parts": ["Obj_11", "Obj_12", "Scope_"], "loose": [{"from": "Obj_5", "low": [-0.006, 0.028, -0.24], "high": [0.006, 0.035, 0.02]}], "at": [0, -0.024, -0.18]},
+		"Trigger": {"parts": ["Obj_3"], "at": [0, -0.035, 0.006]},
+		"Round": {"parts": ["Nose", "Shell"], "at": [0, 0, -0.044]},
+		"Muzzle": {"at": [0, 0, -0.2504]},
+		"Eye": {"at": [0, 0.0465, 0.26]},
+		"Ejection": {"at": [0, 0.03, 0.035]},
+		"Grip": {"at": [0, -0.105, 0.075]},
+		"Fore": {"at": [0, -0.105, -0.147]},
+		"Shoulder": {"at": [0, -0.045, 0.339]}
+	},
+	"materials": {"Material_27": {"blank": [[212, 22, 247, 56], [556, 239, 577, 298], [741, 442, 756, 463], [741, 499, 756, 562]]}}
+}

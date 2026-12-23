@@ -340,6 +340,25 @@ for change, word in ((dict(only=["Rale"]), "only"), (dict(copied=[dict(pick="Spa
                      (dict(materials=dict(Cleer={})), "Cleer")):
     with np.testing.assert_raises_regex(SystemExit, word):
         third(change)
+# Boxes made here, one turned: closed, facing outward, of the size asked for, and a recipe that needs no source at all.
+for size, turn in (((.1, .04, .2), (0, 0, 0)), ((.01, .03, .02), (0, 0, 90))):
+    crate = dress.block(dict(name="Crate", size=size, round=.003, at=[.01, .02, .03], turn=turn))
+    want = np.array(size) if turn[2] == 0 else np.array(size)[[1, 0, 2]]
+    assert np.allclose(np.ptp(crate["spot"], axis=0), want) and np.allclose(crate["spot"].min(0) + want / 2, [.01, .02, .03])
+    a, b, c = (crate["spot"][crate["face"][:, k]] for k in range(3))
+    way = np.cross(b - a, c - a)
+    whole = np.linalg.norm(way, axis=1) > 1e-12
+    assert ((way * crate["normal"][crate["face"][:, 0]]).sum(1)[whole] > 0).all()
+    volume = ((a - [.01, .02, .03]) * np.cross(b - [.01, .02, .03], c - [.01, .02, .03])).sum() / 6
+    assert .9 * np.prod(size) < volume < np.prod(size), "closed, less its rounded edges"
+own = dict(name="Own", source=dict(made=True, credit="Made for this repository."), rest="Body", reach=.002, dirt=[60, 50, 40],
+           blocks=[dict(name="Crate", finish="green", size=[.1, .04, .2], at=[0, 0, 0])], nodes=dict(Middle=dict(at=[0, 0, 0])),
+           finishes=dict(green={"from": [0, 200, 0], "colour": [60, 90, 50], "rough": .7, "metal": 0}), materials=dict(Crate=dict(size=128, finishes=["green"])))
+(work / "own.json").write_text(json.dumps(own))
+dress.main(work / "own.json", "-", work / "gun/own.gltf")
+made = json.loads((work / "gun/own.gltf").read_text())
+nodes = {node["name"]: node for node in made["nodes"]}
+assert np.allclose(box("Body"), [[-.05, -.02, -.1], [.05, .02, .1]], atol=1e-6)
 try:
     import meshoptimizer  # noqa: F401
 except ImportError:

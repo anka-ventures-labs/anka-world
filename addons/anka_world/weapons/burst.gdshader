@@ -41,10 +41,13 @@ void fragment() {
 	float alpha = body * COLOR.a;
 	ALBEDO = COLOR.rgb * (0.75 + 0.5 * torn);
 	if (own.w > 2.5) {
-		float heart = max(1.0 - length(at), 0.0);
-		alpha = clamp(heart * heart * 3.0, 0.0, 1.0);
+		// Torn into tongues of unlike length, white inside and orange where it ends. A plain ball looks like a lamp.
+		float ray = texture(noise, at / max(length(at), 0.001) * 0.13 + own.x * 3.7).r;
+		float reach = mix(0.4, 1.0, smoothstep(0.3, 0.7, ray)) - (0.5 - torn) * 0.5;
+		float heart = max(1.0 - length(at) / max(reach, 0.1), 0.0);
+		alpha = smoothstep(0.0, 0.35, heart) * (1.0 - smoothstep(0.8, 1.0, length(at)));
 		ALBEDO = vec3(0.0);
-		EMISSION = mix(vec3(1.0, 0.75, 0.45), vec3(1.0, 0.97, 0.92), smoothstep(0.1, 0.5, heart)) * flash_light;
+		EMISSION = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.97, 0.92), smoothstep(0.1, 0.55, heart)) * flash_light * (0.05 + heart * heart);
 	} else if (own.w > 1.5) {
 		// Hot in the folds, dark where it has cooled.
 		float heat = clamp(own.y * 1.5 + (torn - 0.55) * 1.6 - 0.35 * dot(at, at), 0.0, 1.0);

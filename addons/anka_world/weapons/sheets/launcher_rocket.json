@@ -1,0 +1,47 @@
+{
+	"title": "Rocket launcher, shoulder fired, 40 mm tube",
+	"feed": { "rounds": 1, "bolt_time": 0.4, "reload_time": 4.0, "throw": 0.4, "chambers": true, "caseless": true, "modes": [1] },
+	"body": { "mass": 8.9, "length": 0.95, "sight": 0.073 },
+	"flash": [0.5, 0.8],
+	"sound": "explosion",
+	"shot": "explosion",
+	"throw": {
+		"speed": 117.0, "radius": 0.036, "nose": true, "bounce": 0.2, "grip": 0.5, "fuse": 4.5, "impact": { "arm": 5.0 }, "drag": 0.000858,
+		"thrust": { "push": 336.5, "delay": 0.094, "time": 0.6 }
+	},
+	"blast": { "core": 2.0, "radius": 10.0 },
+	"burst": {
+		"flash": 2.8,
+		"light": { "energy": 24.0, "range": 28.0, "time": 0.22 },
+		"fireball": { "size": 2.4, "time": 0.28 },
+		"dust": { "high": 4.0, "wide": 4.5, "last": 5.0, "puffs": 24 },
+		"smoke": { "volume": 60.0, "pour": 0.2, "last": 7.0, "rise": 0.6, "dense": 0.85, "colour": [0.1, 0.098, 0.095], "puffs": 28 }
+	},
+	"behind": {
+		"away": 1.6,
+		"flash": 0.9,
+		"light": { "energy": 12.0, "range": 9.0, "time": 0.1 },
+		"smoke": { "volume": 9.0, "pour": 0.15, "last": 3.0, "rise": 0.3, "dense": 0.55, "colour": [0.42, 0.41, 0.4], "puffs": 18 }
+	},
+	"moves": {
+		"pull": 14.0,
+		"parts": { "Round": [{ "on": "empty", "hide": true, "move": [0, 0, -0.45], "out": [0, 0.02], "back": [0.5, 0.85] }] }
+	},
+	"sources": {
+		"feed.rounds, feed.modes": "One round, one pull",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play. By hand it takes far longer",
+		"body.mass": "6.3 kg without a telescope, https://en.wikipedia.org/wiki/RPG-7, and a round of 2.6 kg, https://armyrecognition.com/military-products/army/anti-tank-systems-and-vehicles/rocket-launcher/rpg-7-russia-uk. All pages here as quoted by a search, not opened",
+		"body.length": "950 mm, the tube without the rocket, same page",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/launcher_rocket.json, bore to the sight line, which lies 13 mm to the left",
+		"flash": "ESTIMATE. Metres and strength",
+		"sound, shot": "STAND-IN, a fireball in a forest and a small charge outdoors. No recording of a launch was found",
+		"throw.speed, throw.impact": "117 m/s at the tube, goes off after 5 m, https://apps.dtic.mil/sti/pdfs/ADA393159.pdf",
+		"throw.thrust, throw.drag": "Fitted to 294 m/s at the most and 920 m after 4.5 s, same paper",
+		"throw.fuse": "4.5 s, after which it goes off by itself, same paper",
+		"throw.radius": "MEASURED on the model: 72 mm across the head",
+		"throw.bounce, throw.grip": "ESTIMATE, for one that met something too soon",
+		"blast": "ESTIMATE for play",
+		"burst, behind": "BY EYE. No photograph or film has been compared yet. `behind` is what comes out of the rear, `away` metres behind the node `Vent`: the push goes both ways, so there is no `load` and no kick",
+		"moves": "For the model of tools/weapons/recipes/launcher_rocket.json. ESTIMATE"
+	}
+}

@@ -77,12 +77,15 @@ for model in models["models"]:
     for plan in plans:
         recipe, name = json.loads(plan.read_text()), plan.stem
         source = recipe["source"]
-        check(re.fullmatch("[0-9a-f]{64}", source.get("sha256", "")), f"{name}: no hash")
-        check(model.get("sha256", source["sha256"]) == source["sha256"], f"{name}: another file than the one listed")
-        check(source["file"] == models["mirror"] + model["path"], f"{name}: another address than the one listed")
         credit = source["credit"]
-        check("https://sketchfab.com/" in credit and "creativecommons.org/licenses/by/4.0" in credit and "Changed:" in credit,
-              f"{name}: the credit lacks page, licence or what was changed")
+        if source.get("made"):  # in place of a listed model
+            check("this repository" in credit and "file" not in source, f"{name}: made here, or not?")
+        else:
+            check(re.fullmatch("[0-9a-f]{64}", source.get("sha256", "")), f"{name}: no hash")
+            check(model.get("sha256", source["sha256"]) == source["sha256"], f"{name}: another file than the one listed")
+            check(source["file"] == models["mirror"] + model["path"], f"{name}: another address than the one listed")
+            check("https://sketchfab.com/" in credit and "creativecommons.org/licenses/by/4.0" in credit and "Changed:" in credit,
+                  f"{name}: the credit lacks page, licence or what was changed")
         check(recipe["name"] not in ("", None) and recipe.get("about"), f"{name}: says nothing about its size")
         # A box says where; it must be one, lowest corner first.
         boxes = [b for node in recipe["nodes"].values() for b in node.get("loose", ())] + recipe.get("glass", {}).get("loose", [])
@@ -101,10 +104,21 @@ for model in models["models"]:
         maker = re.match(r'"(.+?)"', credit)
         rows.append((model["role"], name, sheet["title"], credit, maker[1] if maker else ""))
 
+
+def model_name(credit):
+    return re.match(r'"(.+?)" \(', credit)[1].replace("|", "/")
+
+
 if sys.argv[1:] == ["table"]:
     for role, name, title, credit, _ in rows:
-        print(f"| {role} | `{name}` | {title} | {credit} |")
+        link = re.search(r"https://sketchfab.com/3d-models/[^ )]+", credit)
+        maker = re.search(r"\) by (.+?) \((https://sketchfab.com/[^)]+)\)", credit)
+        by = f"[{model_name(credit)}]({link[0]}) by [{maker[1]}]({maker[2]})" if link and maker else credit
+        print(f"| {role} | `{name}` | {title} | {by} |")
     sys.exit()
+listed = (root / "tools/weapons/ROSTER.md").read_text()
+for role, name, title, credit, _ in rows:
+    check(f"| {role} | `{name}` | {title} |" in listed, f"{name}: ROSTER.md says something else. Paste the output of `table`")
 for fault in faults:
     print("FAULT", fault)
 if faults:

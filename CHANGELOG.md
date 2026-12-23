@@ -248,3 +248,15 @@ Checked: `tests/anka_weapons.gd` and `tests/weapon_dress.py`, with faults put in
 Into Atum World: the recipe `ak.json` and the sheet `ak.json`. `moves.gd` rocks a magazine out and turns a selector, `cases.gd` can throw forward, and `dress.py` leaves out pieces shown beside a gun. All are settings, and without them nothing changes. `tests/anka_weapons_range.gd` now also changes the magazine and counts that no round is lost.
 
 Checked: both rifles through the whole range, tests with faults put in by hand, and a close look at every side for makers' names. Its shot is the .223 recording as a STAND-IN. The same is unchecked as for the carbine.
+
+## The whole weapon roster · 23 December 2026
+
+45 weapons for all 42 roles: pistols, submachine guns, shotguns, rifles, machine guns, launchers, grenades, knives, clubs and Chinese swords and polearms. `tools/weapons/ROSTER.md` lists them with their makers, and says which are weak and what is missing.
+
+Into Atum World: `blade.gd` with `swings.json` (hand weapons), `thrown.gd`, `blast.gd`, `burst.gd` (grenades, launched rounds, rockets and how they go off). `action.gd` has tubes, revolvers, break-open guns and barrels that spin up. `moves.gd` moves any part by tracks in the sheet. `flight.gd` fires pellets and patterns. `cases.gd` has hulls. `dress.py` reads every kind of source met so far, picks, moves, copies, thins, and makes simple blocks. `build.py` builds all, `inspect.gd` draws one from every side. 25 more sounds in `assets/sounds/guns`. `tests/assets.gd` lets in CC BY sounds that show their credit.
+
+For anyone who uses it: new settings only, except that `Moves.open` may be a share, and that `tests/weapon_roster.py` holds every recipe and sheet to a credit and a source for each number. The sniper rifle of pull request 20 built to the same bytes when last compared.
+
+Found on the way: a survey by name and licence is not enough. One model with a clean licence carried the file names of a well known game and was refused. Makers' marks hide under rails, on magazine floors and in normal maps. A heavy chop with a pole passed fifteen centimetres beside what was aimed at, until a test asked every swing to meet it. Thinning a mesh that its maker had cut in pieces opened cracks.
+
+Not checked: see `tools/weapons/ROSTER.md`.

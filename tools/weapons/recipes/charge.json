@@ -1,0 +1,55 @@
+{
+	"name": "Charge",
+	"source": {
+		"made": true,
+		"credit": "Made for this repository, from nothing but this recipe."
+	},
+	"about": "A prop as films have them, made up here: nothing real is copied. ESTIMATE, 176 mm of brick in one hand. It lies with its back down and its face to +Y, its middle at the origin, 22 mm above its back. The model first picked for this role was refused: the names inside its file are those of the files of a well known game, and where it came from could not be proved.",
+	"rest": "Body",
+	"reach": 0.0016,
+	"dirt": [70, 59, 46],
+	"nodes": {
+		"Lamp": {"parts": ["Lamp"], "at": [0.026, 0.0225, -0.024]}
+	},
+	"turned": [
+		{"name": "Antenna", "material": "Case", "finish": "case", "centre": [0.029, 0.0145], "profile": [[-0.044, 0.003], [-0.049, 0.003], [-0.05, 0.0016], [-0.1, 0.0016], [-0.1, 0]]},
+		{"name": "WireRed", "finish": "red", "centre": [-0.02, 0.0095], "profile": [[0.083, 0], [0.083, 0.0019], [0.043, 0.0019]]},
+		{"name": "WireBlue", "finish": "blue", "centre": [0.012, 0.0095], "profile": [[0.083, 0], [0.083, 0.0019], [0.043, 0.0019]]}
+	],
+	"blocks": [
+		{"name": "Brick0", "material": "Brick", "finish": "paper", "size": [0.0395, 0.029, 0.176], "at": [-0.0405, -0.0075, 0], "round": 0.004},
+		{"name": "Brick1", "material": "Brick", "finish": "paper", "size": [0.0395, 0.029, 0.176], "at": [0, -0.0075, 0], "round": 0.004},
+		{"name": "Brick2", "material": "Brick", "finish": "paper", "size": [0.0395, 0.029, 0.176], "at": [0.0405, -0.0075, 0], "round": 0.004},
+		{"name": "Tape0", "material": "Tape", "finish": "tape", "size": [0.1235, 0.0315, 0.024], "at": [0, -0.0072, -0.058], "round": 0.0045},
+		{"name": "Tape1", "material": "Tape", "finish": "tape", "size": [0.1235, 0.0315, 0.024], "at": [0, -0.0072, 0.058], "round": 0.0045},
+		{"name": "Case", "material": "Case", "finish": "case", "size": [0.072, 0.0165, 0.088], "at": [0, 0.0137, 0], "round": 0.003},
+		{"name": "Screen", "material": "Screen", "finish": "screen", "size": [0.044, 0.002, 0.02], "at": [-0.007, 0.0222, -0.024], "round": 0.0008},
+		{"name": "Lamp", "material": "Lamp", "finish": "lamp", "size": [0.007, 0.005, 0.007], "at": [0.026, 0.0225, -0.024], "round": 0.0022},
+		{"name": "Key00", "material": "Key", "finish": "key", "size": [0.013, 0.004, 0.011], "at": [-0.02, 0.0228, 0.004], "round": 0.0014},
+		{"name": "Key01", "material": "Key", "finish": "key", "size": [0.013, 0.004, 0.011], "at": [0.0, 0.0228, 0.004], "round": 0.0014},
+		{"name": "Key02", "material": "Key", "finish": "key", "size": [0.013, 0.004, 0.011], "at": [0.02, 0.0228, 0.004], "round": 0.0014},
+		{"name": "Key10", "material": "Key", "finish": "key", "size": [0.013, 0.004, 0.011], "at": [-0.02, 0.0228, 0.022], "round": 0.0014},
+		{"name": "Key11", "material": "Key", "finish": "key", "size": [0.013, 0.004, 0.011], "at": [0.0, 0.0228, 0.022], "round": 0.0014},
+		{"name": "Key12", "material": "Key", "finish": "key", "size": [0.013, 0.004, 0.011], "at": [0.02, 0.0228, 0.022], "round": 0.0014}
+	],
+	"finishes": {
+		"paper": {"from": [120, 110, 70], "colour": [104, 99, 70], "rough": 0.78, "metal": 0, "mottle": 0.16, "grain": 0.02, "dirt": 0.5, "worn": {"colour": [150, 142, 112], "rough": 0.8, "metal": 0, "bend": 240, "much": 0.6, "marks": 0.35}},
+		"tape": {"from": [20, 20, 22], "colour": [27, 27, 29], "rough": 0.46, "metal": 0, "mottle": 0.1, "grain": 0.012, "dirt": 0.4, "worn": {"colour": [66, 65, 63], "rough": 0.6, "metal": 0, "bend": 240, "much": 0.5, "marks": 0.4}},
+		"case": {"from": [50, 52, 55], "colour": [44, 46, 49], "rough": 0.5, "metal": 0, "mottle": 0.07, "grain": 0.02, "dirt": 0.4, "worn": {"colour": [92, 92, 90], "rough": 0.45, "metal": 0, "bend": 330, "much": 0.6, "marks": 0.4}},
+		"screen": {"from": [10, 40, 30], "colour": [13, 31, 24], "rough": 0.08, "metal": 0.1, "mottle": 0, "smudge": 0},
+		"lamp": {"from": [200, 20, 20], "colour": [176, 14, 10], "rough": 0.2, "metal": 0, "mottle": 0},
+		"key": {"from": [150, 150, 148], "colour": [122, 121, 116], "rough": 0.6, "metal": 0, "dirt": 0.4},
+		"red": {"from": [180, 30, 30], "colour": [140, 20, 16], "rough": 0.42, "metal": 0},
+		"blue": {"from": [30, 50, 160], "colour": [22, 38, 110], "rough": 0.42, "metal": 0}
+	},
+	"materials": {
+		"Brick": {"size": 1024, "finishes": ["paper"], "scratches": 60},
+		"Tape": {"size": 512, "finishes": ["tape"], "scratches": 60},
+		"Case": {"size": 1024, "finishes": ["case"], "scratches": 90},
+		"Screen": {"size": 64, "finishes": ["screen"]},
+		"Lamp": {"size": 64, "finishes": ["lamp"]},
+		"Key": {"size": 128, "finishes": ["key"]},
+		"WireRed": {"size": 64, "finishes": ["red"]},
+		"WireBlue": {"size": 64, "finishes": ["blue"]}
+	}
+}

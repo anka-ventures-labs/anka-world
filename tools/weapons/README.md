@@ -1,4 +1,6 @@
-# Gun models
+# Weapon models
+
+[ROSTER.md](ROSTER.md) lists all 46 weapons, whom to credit for each, and which are weak.
 
 Many good guns are free to use, and most look like toys in a game: one flat colour per finish, paint marked as bare metal, a
 maker's name on the side. `dress.py` keeps the shape of such a model and paints it again. It also names the parts that move,
@@ -10,9 +12,15 @@ python3 tools/weapons/dress.py tools/weapons/chassis_rifle.json source.glb out/c
 godot --path . --audio-driver Dummy --script tests/anka_weapons_views.gd -- "$PWD/out/chassis_rifle.gltf" pictures
 ```
 
-Two minutes on an M2. Needs numpy, scipy and Pillow, and no Blender. The model stays out of this repository: 14 MB that a game
+`python3 tools/weapons/build.py WORK OUT` builds the rest, or those named after it. To look at one from every side, with its parts moved:
+
+```sh
+godot --path . --audio-driver Dummy --script tools/weapons/inspect.gd -- OUT/ak.gltf pictures/ak res://addons/anka_world/weapons/sheets/ak.json
+```
+
+The rifle above takes two minutes on an M2. Needs numpy, scipy and Pillow, and no Blender. The model stays out of this repository: 14 MB that a game
 builds or copies. The recipe refuses a different file or a part prefix that matches nothing. Mirrored parts keep their
-outside faces and normal maps. The last command needs a GPU and creates the pictures folder for six views.
+outside faces and normal maps. The pictures need a GPU, or Mesa's software Vulkan (`apt-get install mesa-vulkan-drivers`) under `xvfb-run -a`.
 
 ## What it does
 
@@ -24,13 +32,17 @@ outside faces and normal maps. The last command needs a GPU and creates the pict
   that is too dark. Judge the paint in a render, not in the texture: the carbine's looks flat there and is not.
 - **Parts.** Pieces are gathered by name into nodes whose origins are where they turn. `turned` adds a tube the source lacks.
 - **Parts of a joined mesh.** `loose` picks separate bodies out of one mesh by a box in metres that holds them wholly. A box that holds nothing is refused.
-- **Leaving out.** `leave` names pieces shown beside a gun, such as a loose round.
+- **Which pieces.** `only` and `leave` choose from a source that shows several things. `moved` brings back a part shown apart, `copied` fills a cylinder with rounds.
+- **Any source.** The older specular/gloss materials, meshes without tangents, missing pictures, glowing and see-through materials. `most` thins a heavy mesh,
+  `double` draws a scope's tube from inside too.
 - **Glass.** `glass` picks lenses the maker painted solid and makes them clear. Give the surface named `Glass` the shader `weapons/dot.gdshader`.
 
 ## Looking at a new model
 
 `models.json` lists 44 free models, their authors and pages, and where makers' names sit on those already looked at. `look.py` downloads
-one by its id, lists its parts, unpacks its textures and shows pressed-in lettering. [HANDOFF.md](HANDOFF.md) says what is in progress.
+one by its id, lists its parts and the separate bodies in a joined mesh (`loose`), unpacks its textures and shows pressed-in lettering. 
+Then draw it with `inspect.gd` and read both sheets, enlarged. Lettering hides under rails, on magazine floors and on the back of a grip, and some of it exists only in the
+normal map. On the carbine two marks were missed at first.
 
 ## What a game gets
 
@@ -39,7 +51,10 @@ Metres, muzzle to -Z, +Y up, the origin on the bore above the trigger. Plain glT
 | Node | |
 | --- | --- |
 | `Body`, `Scope`, `Suppressor`, `Bipod` | Hide what is not fitted. `Bipod` turns about X to fold forward; its legs stay spread |
-| `Bolt`, `Magazine`, `Trigger` | Moved by `addons/anka_world/weapons/moves.gd` |
+| `Bolt`, `Slide`, `Pump`, `Lever`, `Cylinder`, `Hammer`, `Barrels`, `Magazine`, `Trigger`, `Selector` and others | Moved by `addons/anka_world/weapons/moves.gd` as the sheet says |
+| `Sight`, `Light`, `Foregrip` | More attachments to hide |
+| `Round`, `Pin` | The round a launcher sends off, the pin of a grenade |
+| `Base`, `Tip`, `Scabbard` | Hand weapons: where the striking part begins and ends. Hide the scabbard when the weapon is drawn |
 | `Muzzle`, `SuppressedMuzzle`, `Eye`, `Ejection`, `Grip`, `Fore`, `Shoulder` | Empty, to put flashes, cases, cameras and hands on |
 
 In a Godot project set the pictures' import to VRAM compression with mipmaps, and the `_normal` ones as normal maps. Godot does

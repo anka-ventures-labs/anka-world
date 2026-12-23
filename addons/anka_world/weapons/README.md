@@ -92,7 +92,8 @@ var arc := thrown.path(from, aim, sheet.throw, 2.0, space)                      
 ```
 
 `throw` fields: `speed`, `up`, `radius`, `bounce`, `grip`, `roll`, `fuse`, `impact {arm}`, `sticks`, `thrust {push, delay, time}`, `drag`, `nose`, `axis`, `stays`. `blast`: `core`, `radius`, `behind`.
-Each script's head explains them. For a flash call `Blast.dazzle` and not `reach`. `burst.veil(eye, target)` says how much smoke hides.
+Each script's head explains them. A launcher has `feed` and `throw`: its `Round` flies as a thrown item. Sheets also name sounds: `sound` (the shot or the bang),
+`shot` (a launcher's), `loop` (while smoke pours), and `behind` is a rocket's burst `away` metres behind the node `Vent`. For a flash call `Blast.dazzle` and not `reach`. `burst.veil(eye, target)` says how much smoke hides.
 
 ### Hand weapons
 

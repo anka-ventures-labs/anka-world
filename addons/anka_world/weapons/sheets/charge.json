@@ -1,8 +1,9 @@
 {
 	"title": "Charge that sticks and is set off by hand",
-	"body": { "mass": 0.6, "length": 0.2, "width": 0.12 },
-	"throw": { "speed": 6.0, "up": 10.0, "radius": 0.025, "bounce": 0.0, "grip": 0.0, "drag": 0.01, "sticks": true, "spin": [0, 3, 0] },
+	"body": { "mass": 1.5, "length": 0.176, "width": 0.1235 },
+	"throw": { "speed": 6.0, "up": 10.0, "radius": 0.022, "bounce": 0.0, "grip": 0.0, "drag": 0.01, "sticks": true, "spin": [0, 3, 0] },
 	"blast": { "core": 2.5, "radius": 12.0 },
+	"sound": "explosion",
 	"burst": {
 		"flash": 3.2,
 		"light": { "energy": 26.0, "range": 30.0, "time": 0.25, "colour": [1.0, 0.76, 0.46] },
@@ -11,7 +12,8 @@
 		"smoke": { "volume": 90.0, "pour": 0.2, "last": 8.0, "rise": 0.6, "dense": 0.85, "colour": [0.1, 0.098, 0.095], "puffs": 30 }
 	},
 	"sources": {
-		"body, throw, blast": "ESTIMATE for play. An invented thing, not one that exists. `throw.radius` is half its thickness: it lies flat with its +Y out of the wall",
+		"body, throw, blast": "ESTIMATE for play. A thing of the films, not one that exists. Length and width are those of the model of tools/weapons/recipes/charge.json, the weight goes with its size. `throw.radius` is half its thickness: it lies flat with its +Y out of the wall",
+		"sound": "A fireball in a forest and a small charge outdoors",
 		"burst": "BY EYE. No photograph or film has been compared yet"
 	}
 }

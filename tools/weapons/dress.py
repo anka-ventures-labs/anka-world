@@ -19,7 +19,7 @@ lie wholly inside, and with "faces": true the triangles that do, for a part that
 is fused to its neighbour. Picks are used by ``only`` and ``leave`` (what is built),
 ``moved`` (parts shown apart: "turn" degrees about x, y, z in turn, "about" a place,
 then "by" metres), ``copied`` (the same, and the first stays: rounds for a cylinder), ``glass`` and each node's ``parts`` and ``loose``. A pick that finds nothing is an error.
-``most`` is the most triangles to keep. A material with "double" is seen from both sides, for a scope one looks into.
+``turned`` and ``blocks`` add round and square things made here, several of one "material" if they are alike; a source with "made": true has nothing else. ``most`` is the most triangles to keep. A material with "double" is seen from both sides, for a scope one looks into.
 """
 
 import hashlib
@@ -242,8 +242,38 @@ def turned(recipe):
     flat = np.cross(spot[face[:, 1]] - spot[face[:, 0]], spot[face[:, 2]] - spot[face[:, 0]])
     wrong = (flat * normal[face[:, 0]]).sum(1) < 0
     face[wrong] = face[wrong][:, ::-1]
-    return dict(name=recipe["name"], material=recipe["name"], spot=spot, normal=normal,
+    return dict(name=recipe["name"], material=recipe.get("material", recipe["name"]), spot=spot, normal=normal,
                 tangent=np.concatenate(tangent), uv=np.concatenate(uv), face=face)
+
+
+def block(recipe):
+    """A box with rounded edges, for simple things made here: ``size`` in metres, its middle ``at`` a place, ``round`` the radius of its
+    edges, and "turn" degrees about x, y, z. Each side has its own place in the texture."""
+    half, small = np.array(recipe["size"], float) / 2, recipe.get("round", .002)
+    small = min(small, half.min() * .98)
+    spot, normal, uv, face, scale = [], [], [], [], half.max() * 2
+    for side in range(6):
+        axis, sign = side // 2, 1 - 2 * (side % 2)
+        across, up = (axis + 1) % 3, (axis + 2) % 3
+        if sign < 0:
+            across, up = up, across
+        # Close together round the edges, far apart on the flat.
+        line = lambda k: np.r_[-half[k] + small * np.linspace(0, 1, 5), half[k] - small * np.linspace(1, 0, 5)]
+        a, b = np.meshgrid(line(across), line(up), indexing="ij")
+        point = np.zeros((100, 3))
+        point[:, axis], point[:, across], point[:, up] = half[axis] * sign, a.ravel(), b.ravel()
+        core = np.clip(point, -(half - small), half - small)
+        out = unit(point - core)
+        cell = np.array([side % 3, side // 3])
+        base, i = side * 100, np.array([10 * r + c for r in range(9) for c in range(9)])
+        spot.append(core + out * small)
+        normal.append(out)
+        uv.append((cell + .5 + np.c_[a.ravel(), b.ravel()] / scale * .9) / (3, 2))
+        face += [np.c_[i, i + 10, i + 11] + base, np.c_[i, i + 11, i + 1] + base]
+    piece = dict(name=recipe["name"], material=recipe.get("material", recipe["name"]), spot=np.concatenate(spot), normal=np.concatenate(normal),
+                 uv=np.concatenate(uv), face=np.concatenate(face))
+    piece["tangent"] = along(piece)
+    return moved(piece, dict(turn=recipe.get("turn", (0, 0, 0)), by=recipe["at"]))
 
 
 def spread(pieces, size):
@@ -600,13 +630,16 @@ def extras(doc, blob, material, plan):
 
 def main(plan, source, out):
     recipe = json.loads(Path(plan).read_text())
-    raw = Path(source).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != recipe["source"]["sha256"]:
-        sys.exit("This is not the source file the recipe was written for.")
-    doc, blob = read(raw)
-    pieces = parts(doc, blob, recipe)
+    if recipe["source"].get("made"):  # all of it is in the recipe
+        doc, blob, pieces = dict(materials=[]), b"", []
+    else:
+        raw = Path(source).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != recipe["source"]["sha256"]:
+            sys.exit("This is not the source file the recipe was written for.")
+        doc, blob = read(raw)
+        pieces = parts(doc, blob, recipe)
     plans = recipe.get("materials", {})
-    for name in set(plans) - {m["name"] for m in doc["materials"]} - {t["name"] for t in recipe.get("turned", ())}:
+    for name in set(plans) - {m["name"] for m in doc["materials"]} - {t.get("material", t["name"]) for t in (*recipe.get("turned", ()), *recipe.get("blocks", ()))}:
         sys.exit(f"The source has no material {name}.")
     lenses = recipe.get("glass", {}).get("loose", [])
     picks = [*recipe.get("only", ()), *recipe.get("leave", ()), *lenses, *(how["pick"] for how in (*recipe.get("moved", ()), *recipe.get("copied", ())))]
@@ -628,10 +661,10 @@ def main(plan, source, out):
     held = [m for m in doc["materials"] if m["name"] in used]
     pictures = {m["name"]: drawn(doc, blob, m) for m in held}
     more = {m["name"]: extras(doc, blob, m, plans.get(m["name"], {})) for m in held}
-    for extra in recipe.get("turned", ()):
-        pieces.append(turned(extra))
-        more[extra["name"]] = {}
-        pictures[extra["name"]] = [Image.new("RGB", (64, 64), c) for c in
+    for extra in (*recipe.get("turned", ()), *recipe.get("blocks", ())):
+        pieces.append(block(extra) if "size" in extra else turned(extra))
+        more[extra.get("material", extra["name"])] = {}
+        pictures[extra.get("material", extra["name"])] = [Image.new("RGB", (64, 64), c) for c in
                                    (tuple(recipe["finishes"][extra["finish"]]["from"]), (255, 128, 0), (128, 128, 255))]
 
     pieces = split(pieces, [box for node in recipe["nodes"].values() for box in node.get("loose", ())])

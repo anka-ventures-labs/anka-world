@@ -1,13 +1,17 @@
 {
-	"title": "Hand grenade, white smoke",
-	"body": { "mass": 0.539, "length": 0.146, "width": 0.064 },
-	"throw": { "speed": 17.5, "up": 12.0, "radius": 0.032, "bounce": 0.3, "grip": 0.6, "roll": 0.35, "fuse": 1.6, "drag": 0.0076, "axis": [0, 1, 0], "stays": true },
+	"title": "Hand grenade, red smoke",
+	"body": { "mass": 0.539, "length": 0.146, "width": 0.06 },
+	"throw": { "speed": 17.5, "up": 12.0, "radius": 0.03, "bounce": 0.3, "grip": 0.6, "roll": 0.35, "fuse": 1.6, "drag": 0.0076, "axis": [0, 1, 0], "stays": true },
 	"blast": { "core": 0.0, "radius": 0.0 },
+	"sound": "smoke_pop",
+	"loop": "smoke_hiss",
 	"burst": {
-		"smoke": { "volume": 566.0, "pour": 60.0, "last": 20.0, "rise": 0.12, "dense": 0.92, "colour": [0.72, 0.72, 0.71], "puffs": 56 }
+		"smoke": { "volume": 566.0, "pour": 60.0, "last": 20.0, "rise": 0.12, "dense": 0.92, "colour": [0.36, 0.02, 0.03], "puffs": 56 }
 	},
 	"sources": {
-		"body": "539 g, 146 mm long, 64 mm across, data sheet of the M18 at https://home.army.mil/bliss/download_file/view/738/366. All pages here as quoted by a search, not opened",
+		"body.mass, body.length": "539 g, 146 mm long, data sheet of the M18 at https://home.army.mil/bliss/download_file/view/738/366. All pages here as quoted by a search, not opened",
+		"body.width, throw.radius": "MEASURED on the model of tools/weapons/recipes/grenade_smoke.json. Published as 64 mm, same sheet",
+		"throw.axis, blast": "The long side of a model that stands up along +Y. It hurts nobody",
 		"throw.fuse": "STAND-IN. That of the flash grenade. None was found for this one",
 		"throw.speed, throw.up": "ESTIMATE. 35 m for an average soldier, https://man.fas.org/dod-101/sys/land/m18.htm, asks for 20 m/s with this drag. A game's throw is a quick one",
 		"throw.bounce, throw.grip, throw.roll": "ESTIMATE, a metal can on hard ground. No measurement was found",
@@ -15,6 +19,8 @@
 		"burst.smoke.volume": "STAND-IN. 20,000 cubic feet, a shop's figure for a smaller one sold for sport, https://www.camouflage.ca/enola-gaye-wire-pull-smoke-grenade. None was found for this one. Half a ball of 6.5 m",
 		"burst.smoke.pour": "50 to 90 s, 60 on average, https://en.wikipedia.org/wiki/M18_smoke_grenade",
 		"burst.smoke.last": "ESTIMATE, a light wind",
+		"burst.smoke.colour": "BY EYE. Red, as the model says it is. For another colour change this and hide the lettering",
+		"sound, loop": "A smoke bomb going off, then a road flare burning while it pours, STAND-IN",
 		"burst": "BY EYE. No photograph or film has been compared yet"
 	}
 }
