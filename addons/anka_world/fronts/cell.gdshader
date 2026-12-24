@@ -110,7 +110,7 @@ void fragment() {
 		vec3 street = anka_pane(d, vec2(v_along.x, v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0)), tint.a, v_seed, mirror);
 		ALBEDO = vec3(mirror);
 		METALLIC = 1.0;
-		EMISSION = street + (dark ? anka_front_outside * tint.rgb * 0.03 : room * tint.rgb * (1.0 - tint.a));
+		EMISSION = street + (dark ? anka_front_outside * tint.rgb * 0.03 : room * anka_through(tint));
 		vec4 t10 = texelFetch(anka_front_kinds, ivec2(10, v_what.z), 0), t11 = texelFetch(anka_front_kinds, ivec2(11, v_what.z), 0);
 		EMISSION += anka_led(v_along, t10.zw, t11.w, pixel, palette);
 		// No two panes hang quite alike.
@@ -160,6 +160,7 @@ void fragment() {
 		float depth = max(-v_cell.z, 0.0);
 		AO = depth > 0.05 ? mix(1.0, 0.55, smoothstep(0.0, 1.5, depth)) : 1.0;
 		if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_surface(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;
+		if (anka_front_dusk > 0.0) AO *= anka_dusk(dot(n, up), v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0));
 		AO_LIGHT_AFFECT = 0.0;
 	}
 	EMISSION = clamp(mix(vec3(0.0), EMISSION, vec3(equal(EMISSION, EMISSION))), vec3(0.0), vec3(40.0));

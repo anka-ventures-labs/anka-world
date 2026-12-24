@@ -355,6 +355,7 @@ func capture(folder: String) -> void:
 		rain = view.get("rain", 0.0)
 		wet.step(1.0, rain, true)
 		camera.look_at_from_position(vector(view.at), vector(view.look))
+		camera.fov = view.get("fov", 62.0)
 		if town: town.fill(camera.position)
 		if finish:
 			finish.fill(camera.position)

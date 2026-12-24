@@ -325,7 +325,7 @@
  },
  "night": {
   "tones": [0.55, 0.3, 0.15],
-  "homes": 1.9,
+  "homes": 3.0,
   "floors": 0.08,
   "tone": "ffd2a0",
   "energy": 26.0,

@@ -66,6 +66,8 @@ func add(folder: String) -> bool:
 	shade.multimesh.mesh = node.multimesh.mesh
 	shade.material_override = ShaderMaterial.new()
 	shade.material_override.shader = Shade
+	# Two wheels are thin, and would lose half their shadow.
+	shade.material_override.set_shader_parameter("inset", 0.012 if sheet.has("rider") else 0.025)
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	shade.custom_aabb = node.custom_aabb
 	add_child(shade)

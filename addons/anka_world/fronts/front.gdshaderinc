@@ -305,6 +305,18 @@ uniform float anka_front_floors = 0.0;
 uniform float anka_front_homes = 1.0;
 // 1: windows keep their light where a pixel holds a good part of one, and turn into the mean of a wall past that.
 uniform float anka_front_afar = 0.0;
+// 1 at night: what lamps in a street throw back does not reach roofs, and hardly the storeys high above it. 0 lights a tower alike from foot to top.
+uniform float anka_front_dusk = 0.0;
+
+float anka_dusk(float up, float high) {
+	return mix(1.0, (0.22 + 0.78 * exp(-max(high - 9.0, 0.0) / 16.0)) * mix(1.0, 0.4, clamp(up, 0.0, 1.0)), anka_front_dusk);
+}
+
+// What a pane lets through. Its colour is that of its mirror and its edge: looked through once, clear glass takes a tenth and hardly tints.
+vec3 anka_through(vec4 tint) {
+	float most = max(max(tint.r, tint.g), max(tint.b, 1e-3));
+	return mix(tint.rgb, mix(vec3(1.0), tint.rgb / most, 0.35) * pow(most, 0.35), anka_front_afar) * (1.0 - tint.a);
+}
 
 // What a window of `size.x` by `size.y` lets in, `z` metres behind it, as a share of the light outside: the part of the room's view that is sky, and what the
 // walls throw back.
