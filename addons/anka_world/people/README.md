@@ -33,13 +33,27 @@ driver.look(0.4)          # radians to the left
 ## Standing about
 
 `standing.gd` draws somebody who looks round, talks or takes a picture as a real person did when it was recorded: one mesh, one draw, bent on the graphics card. `visitors.gd` puts several on
-the ground, solid for who walks. Eight are ready in [assets/people/lookout](../../../assets/people/lookout). They hold up from three metres on. Between this and the player's own company
+the ground, solid for who walks. Ten are ready in [assets/people/lookout](../../../assets/people/lookout). They hold up from three metres on. Between this and the player's own company
 lies whoever is seen close: use the skinned character above for that.
 
 ```gdscript
 visitors.set_down(rows, "res://assets/people/lookout", town.footing)     # [{"at": [x, z], "yaw": 0, "who": "f17", "habits": {"look": 2, "picture": 1}}, ...]
 visitors.step(delta, camera_position)
 ```
+
+Six who sit are in [assets/people/chairs](../../../assets/people/chairs): `visitors.gd` takes them too. Their hips are over the origin and their seat is 0.46 m high.
+
+## A place that fills and empties
+
+`gathering.gd` holds the people of a beach, a park or a market together with what they bring. When it is full, most are there, in the evening and in the rain nobody. They come and go only where the
+camera does not look, in groups that belong together, so nobody sits on a chair that has gone. What stands there is solid, and gone as well.
+
+```gdscript
+gathering.set_down(plan, "res://assets/people", town.footing)     # tools/people/gathering.py makes a plan of what an aerial photograph shows
+gathering.step(delta, camera, Gathering.full(hour, rain))
+```
+
+Malibu's beach with 170 people, 32 parasols and 280 other things costs 0.4 to 1.6 ms a frame on an M2 and 0.2 ms of a processor, and takes 0.9 s to set down.
 
 ## Steps
 

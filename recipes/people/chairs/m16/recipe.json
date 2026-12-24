@@ -1,0 +1,48 @@
+{
+ "id": "m16",
+ "source": {
+  "title": "Microsoft Rocketbox, Male_Adult_16",
+  "author": "Microsoft",
+  "page": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "licence": "MIT",
+  "taken": "2026-12-24"
+ },
+ "files": {
+  "model": {
+   "path": "Assets/Avatars/Adults/Male_Adult_16/Export/Male_Adult_16.fbx",
+   "sha256": "9c03f1142ddbca6592336f7823f39436635e996fccc3c2a0a9dc32535d6b706d"
+  },
+  "body": {
+   "path": "Assets/Avatars/Adults/Male_Adult_16/Textures/m019_body_color.tga",
+   "sha256": "537b0853dcec81c6e7dba07795273fa692f468c944fb57f9c2133ca9e57ef656"
+  },
+  "head": {
+   "path": "Assets/Avatars/Adults/Male_Adult_16/Textures/m019_head_color.tga",
+   "sha256": "e8ca7dabfcc79b31cd7e0f0fa4f58f718dcb4e79e48dcbd8d96ee11a9c332e7b"
+  }
+ },
+ "motions": {
+  "sit": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_breathe_01.max.fbx",
+   "sha256": "8e4dae334b6036bf7da539e2763d57b453b4f382cb1b024e441f5329ce66ea0c"
+  },
+  "rest": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_idle_neutral_01.max.fbx",
+   "sha256": "c5aeab85a7daa50770f70644b1651ff7811594500a702e8b454e7386566e1df2"
+  },
+  "look": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_idle_look_around.max.fbx",
+   "sha256": "08fbd2b1a75fa6c697e652905749187bc0cd5647d20bc6184d618032972cf3c2"
+  },
+  "ease": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_idle_relaxed_01.max.fbx",
+   "sha256": "f5d2ebb6c21e0067a9c9b065ff9d14f2ac3dba688b6eec9090b6e8f3af55e7d7"
+  },
+  "talk": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_gestic_shrug_01.max.fbx",
+   "sha256": "e5ed5b720dad5d6fde47e6da0c599f3a34716ff44022eb88979c589fa999ba1e"
+  }
+ },
+ "seat": 0.46
+}
