@@ -76,8 +76,12 @@ def together(parts, checks, project=None):
     running = [subprocess.Popen([*command, "--shard", f"{i + 1}/{parts}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
                for i in range(parts)]
     with concurrent.futures.ThreadPoolExecutor(parts) as pool:
-        for said, _ in pool.map(lambda one: one.communicate(), running):
-            print(said, end="", flush=True)
+        try:
+            for said, _ in pool.map(lambda one: one.communicate(), running):
+                print(said, end="", flush=True)
+        except BaseException:
+            for one in running: one.terminate()
+            raise
     return int(any(one.returncode for one in running))
 
 
@@ -89,6 +93,8 @@ def main():
     parser.add_argument("--only")
     parser.add_argument("--together", type=int, default=1, help="how many shards at once; each holds the whole place in memory")
     args = parser.parse_args()
+    # Whoever ends this ends what it started, and no folder of its own stays behind.
+    for name in (signal.SIGTERM, signal.SIGHUP): signal.signal(name, lambda which, _: sys.exit(128 + which))
     if args.together > 1 and not args.only and args.shard == "1/1":
         raise SystemExit(together(args.together, args.checks, args.project))
     spec = json.loads(args.checks.read_text())
@@ -111,7 +117,8 @@ def main():
             raise SystemExit("project.godot has no [application] section")
         (copy / "project.godot").write_text(settings)
         # Pictures and models load only after Godot has imported them.
-        subprocess.run([godot, "--headless", "--path", str(copy), "--import"], capture_output=True, timeout=600)
+        said, code = ended([godot, "--headless", "--path", str(copy), "--import"], 600)
+        if code is None: raise SystemExit("The import ran out of time\n" + said[-6000:])
         for row in rows:
             began = time.time()
             out, why = run(godot, copy, folder, row, spec.get("seconds", 240))

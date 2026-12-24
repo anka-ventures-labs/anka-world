@@ -509,7 +509,7 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 
 ## What a coast sounds like · 24 December 2026
 
-- `audio/coast_sound.gd`: the sea along its real shore. Loudness follows the height of the waves by published measurements, each stretch counts for itself, a cliff's edge muffles what lies behind it and takes the hiss first,
+- `audio/coast_sound.gd`: the sea along its real shore. Loudness follows the height of the waves, by a line of ours through published spectra, each stretch counts for itself, a cliff's edge muffles what lies behind it and takes the hiss first,
   and breakers fall as often as waves of that length do.
 - `tools/landscape/shore.py` finds the shore in the heights that are drawn, and how much of the swell reaches each piece of it. Ponds do not break, a lee is quieter.
 - `audio/calls.gd`: birds that each live in one patch of ground, sit on a bush or a tree that is drawn there, sing a few songs and move on. The same patch always has the same bird. Still at night and in the rain.
@@ -520,3 +520,7 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - The hang on Linux that `tests/limited.py` guards against: 2 of 85 runs of `anka_country` stood still while Godot was quitting, after all checks had passed. Then 3,049 short runs, with and without work on other threads, found none.
   The cause is not known. It is no freeze in play.
 - `tools/play/check.py` ends a test that ran out of time with everything it had started. Where `GODOT` was a script around Godot, only the script ended and Godot ran on for ever.
+- An independent review found eight faults, each with a test now where a test can tell. A hill between two looks at the ground was missed, and the sea 6 dB too loud behind it: the looks lie closer and climb to the highest part.
+  Breakers took their loudness from a round along the shore that was not finished, some 17 dB off. A shore that is taken away, or left by a jump, was still heard. Many small pieces of shore went loud and quiet in turns.
+  Ponds at the edge of a map became the sea, and straight shores came out a fifth too short. Birds sat in the ground or next door, and leaves rustled or not by which block of trees one stood in. Ending the tests left Godot
+  running. And the words about the source said more than it does.

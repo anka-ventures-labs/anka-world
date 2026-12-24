@@ -1,7 +1,7 @@
 # Birds of central California
 
-Nine kinds that live in the coastal scrub, oaks and conifers between Santa Cruz and Big Sur, 31 clips from 15 recordings by people who saw the bird they
-recorded: white-crowned sparrow, wrentit, song sparrow, California quail, spotted towhee, black phoebe, Steller's jay, acorn woodpecker, raven. 1.3 MB.
+Nine kinds that live in the coastal scrub, oaks and conifers between Santa Cruz and Big Sur, 31 clips from 15 recordings that others on iNaturalist
+agreed on: white-crowned sparrow, wrentit, song sparrow, California quail, spotted towhee, black phoebe, Steller's jay, acorn woodpecker, raven. 1.3 MB.
 
 ```gdscript
 const Bank := preload("res://addons/anka_world/audio/bank.gd")

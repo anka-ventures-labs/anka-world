@@ -109,7 +109,10 @@ func scrub(part: Rect2) -> PackedFloat32Array:
 func perches(part: Rect2, on := "either") -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for rows in [trees(part) if on != "scrub" else PackedFloat32Array(), scrub(part) if on != "tree" else PackedFloat32Array()]:
-		for i in range(0, rows.size(), 8): out.append(Vector3(rows[i + 1], rows[i + 2] + rows[i + 5], rows[i + 3]))
+		for i in range(0, rows.size(), 8):
+			var top := Vector3(rows[i + 1], rows[i + 2] + rows[i + 5], rows[i + 3])
+			# A bush may lean out of the square, and a low one on a steep slope ends below the ground beside it.
+			if part.has_point(Vector2(top.x, top.z)) and top.y > _ground.height_at(top.x, top.z) + 0.3: out.append(top)
 	return out
 
 
@@ -118,6 +121,10 @@ func leafy(at: Vector3, wide := 12.0) -> float:
 	var sum := 0.0
 	for i in range(-2, 3):
 		for j in range(-2, 3): sum += minf(height(at.x + i * wide * 0.5, at.z + j * wide * 0.5), 3.0)
-	for i in _blocks.get(Vector2i(floori(at.x / BLOCK), floori(at.z / BLOCK)), []):
-		if Vector2(_trees[i] - at.x, _trees[i + 1] - at.z).length() < wide * 1.5: sum += _trees[i + 2] * 1.5
+	var reach := wide * 1.5
+	for bx in range(floori((at.x - reach) / BLOCK), floori((at.x + reach) / BLOCK) + 1):
+		for bz in range(floori((at.z - reach) / BLOCK), floori((at.z + reach) / BLOCK) + 1):
+			for i in _blocks.get(Vector2i(bx, bz), []):
+				# Those at the brink count little, so that nothing jumps at a step.
+				sum += _trees[i + 2] * 2.5 * maxf(1.0 - Vector2(_trees[i] - at.x, _trees[i + 1] - at.z).length() / reach, 0.0)
 	return clampf(sum / 50.0, 0.0, 1.0)

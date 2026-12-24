@@ -60,9 +60,11 @@ calls.setup(birds, kinds, growth.perches)      # birds: a bank such as assets/so
 calls.sync(delta, ear, {"day": rig.day, "rain": rain, "loss": loss})
 ```
 
-30 m from the break surf has 62.6 + 17.7 log10(height in metres) dB(A). That line goes through the measurements of [Tollefsen and Byrne,
-2011](https://jcaa.caa-aca.ca/index.php/jcaa/article/view/2485) for waves of 0.4 to 1.5 m, within half a decibel; above that it is guessed. What an edge takes is Maekawa's
-rule with the 20 dB at most of ISO 9613-2, for 500 Hz and 4 kHz. Bixby Creek has 679 pieces of shore: 0.1 ms a frame, and 10 ms once after a jump.
+30 m from the break surf has 62.6 + 17.7 log10(height in metres) dB(A). That line is ours, through the spectra that [Tollefsen and Byrne,
+2011](https://jcaa.caa-aca.ca/index.php/jcaa/article/view/2485) measured on a cliff 6 m high, 20 m from the high-water mark, with waves of 0.4 to 1.5 m. We read the bands off their figure
+and weighted them with A, and it goes through the four sums within half a decibel. That the waves broke 30 m away is assumed, and above 1.5 m it is guessed. What an edge takes is Maekawa's
+rule with the 20 dB at most of ISO 9613-2, for 500 Hz and 4 kHz. At Bixby Creek, with 659 pieces of shore, that is within 0.4 dB of looking at every metre of ground; 0.2 ms a frame, a round of the shore in 2.5 s, and 26 ms once
+after a jump.
 
 Limits: no echo from walls, no occlusion by buildings, and one listener. Breakers fall as often as the waves do, but not when a drawn one does.
 `passes.gd` handles cars that go by, not one keeping pace with the listener.

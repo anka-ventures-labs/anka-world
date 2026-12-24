@@ -230,7 +230,7 @@ def judge(coast):
     (at / "shore_plan.json").write_text(json.dumps({"town": str(at / "town"), "level": 0.0, "way": way}))
     shore.main(at / "shore_plan.json", at / "shore.json")
     line = np.array(json.loads((at / "shore.json").read_text())["shore"])
-    near(line[:, 2].sum(), made["cell"] * (made["rows"] - 1) * np.pi / 4, 80, "the shore is longer or shorter than it is")
+    near(line[:, 2].sum(), made["cell"] * (made["rows"] - 1) + 16, 10, "the shore is longer or shorter than it is")
     near(np.median(line[:, 0]) * coast.flip, -218, 8, "the shore is elsewhere")
     assert line[:, 3].min() > 0.95, "nothing lies before this shore"
     (at / "known.json").write_text(json.dumps({"deck": DECK, "road": [[float(coast.road(z)), z] for z in range(-240, 241, 20)], "gorge": coast.gorge, "sea": [-coast.flip * 300.0, 200.0], "trees": len(trees), "scrub": int((low > 0).sum())}))
@@ -246,10 +246,20 @@ def bays():
     line = np.array(shore.shore(high, (-600, -600), 4.0, {"level": 0.0, "way": [1, 0]}))
     island, coast = np.hypot(line[:, 0] + 200, line[:, 1]) < 130, np.abs(line[:, 0] - 200) < 15
     assert (island | coast).all(), "a pond breaks like the sea"
-    near(line[island, 2].sum(), 2 * np.pi * 100, 45, "an island has another shore than it has")
+    near(line[island, 2].sum(), 2 * np.pi * 100, 20, "an island has another shore than it has")
     behind, before = line[island & (line[:, 0] > -140), 3], line[island & (line[:, 0] < -260), 3]
     lee, free = line[coast & (np.abs(line[:, 1]) < 40), 3], line[coast & (np.abs(line[:, 1]) > 450), 3]
     assert before.min() > 0.8 and behind.max() < 0.2 and lee.max() < 0.85 * free.min(), ("a lee is no lee", before.min(), behind.max(), lee.max(), free.min())
+    near(line[coast, 2].sum(), 1200, 20, "a straight shore has another length than it has")
+    near(np.median(line[coast, 0]), 202, 1, "a straight shore lies elsewhere")
+    # A square goes on at either end. Whatever the size of the map: a pond near its edge stays a pond, and a shore at a slant is as long as it is.
+    for size in range(20, 28):
+        pond = np.full((size, size), 5.0)
+        pond[14:19, 14:19] = -1
+        assert shore.shore(pond, (0, 0), 4.0, {"level": 0.0, "way": [1, 0]}) == [], "a pond became the sea"
+    assert len(shore.shore(np.tile([-1.0] * 10 + [1.0] * 10, (7, 1)), (0, 0), 2.0, {"level": 0.0, "way": [1, 0]})) > 0, "a narrow map has no shore"
+    slant = np.array(shore.shore(np.where(x + 2 * z > 100, 5.0, -5.0), (-600, -600), 4.0, {"level": 0.0, "way": [1, 0]}))
+    near(slant[:, 2].sum(), 1200 * math.hypot(1, 0.5), 20, "a slanting shore is longer or shorter than it is")
 
 
 def small(folder):

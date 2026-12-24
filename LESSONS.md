@@ -81,6 +81,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Synthesised sounds are heard as fake at once.** Recordings, placed by dB(A) at the ear from published measurements.
 - **Tie a sound to what is drawn.** The step when the shoe lands, the pass when the car is nearest, the breaker when the swell breaks.
 - **A shore is a line, not a point.** Distance to the nearest water made the sea as loud behind a cliff as on its edge. Count each stretch of shore, with what the ground between takes from it.
+- **Compare steps with no steps.** Steps that grow along a way over the ground looked thorough and missed a hill 14 m high. A slow version that takes every metre tells at once how good the quick one is.
 - **Look at the mix as well as at the clip.** `AudioEffectRecord` on the master bus and a spectrogram of 20 seconds showed a chirp every 4.7 s and a whistle that wandered: the wind had been recorded at a living room's
   window. One loop is heard again and again, so take one with nothing in it that anybody could recognise.
 - **Silence is a state.** Pause, mute, teleport and a despawned car each left something playing or remembered.

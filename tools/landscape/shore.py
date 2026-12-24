@@ -23,27 +23,53 @@ from scipy import ndimage
 RAYS = np.radians(np.arange(-80, 81, 20))
 
 
+def contour(share, side):
+    """The line at a half through a field given in the middle of squares, as [x, z, length] of its pieces, straight within each four middles."""
+    a, b, c, d = share[:-1, :-1], share[:-1, 1:], share[1:, 1:], share[1:, :-1]
+    j, i = np.mgrid[:a.shape[0], :a.shape[1]] + 0.5
+    ends, there = [], []
+    # Where it crosses the four sides, north, east, south, west.
+    for p, q, x, z, dx, dz in ((a, b, 0, 0, 1, 0), (b, c, 1, 0, 0, 1), (d, c, 0, 1, 1, 0), (a, d, 0, 0, 0, 1)):
+        over = (p > 0.5) != (q > 0.5)
+        t = np.where(over, (0.5 - p) / np.where(over, q - p, 1), 0)
+        ends.append(np.stack([i + x + dx * t, j + z + dz * t], -1))
+        there.append(over)
+    there = np.array(there)
+    out = []
+    for m in range(4):
+        for n in range(m + 1, 4):
+            only = there[m] & there[n] & (there.sum(0) == 2)
+            # Four crossings are two lines past two corners.
+            if (m, n) in ((0, 1), (2, 3)): only |= there.sum(0) == 4
+            p, q = ends[m][only], ends[n][only]
+            out.append(np.column_stack([(p + q) / 2, np.hypot(*(p - q).T)]))
+    return np.concatenate(out) * side
+
+
 def shore(high, at, cell, plan):
     """`high` is a grid of heights whose first corner lies at `at`, one every `cell` metres."""
     step = max(1, round(plan.get("step", 8) / cell))
-    n, m = (s // step for s in high.shape)
-    wet = high[:n * step, :m * step] < plan["level"]
-    # A square is sea where most of it is. A rock smaller than that breaks too few waves to be heard by itself.
-    coarse = wet.reshape(n, step, m, step).mean((1, 3)) > 0.5
-    marks, _ = ndimage.label(coarse)
+    # What the sea is, the ground itself decides: water that comes to the edge of the map, over whatever narrows.
+    marks, _ = ndimage.label(high < plan["level"])
     edge = np.unique(np.concatenate([marks[0], marks[-1], marks[:, 0], marks[:, -1]]))
-    sea = np.isin(marks, edge[edge > 0])
+    wet = np.isin(marks, edge[edge > 0])
+    # The last squares are filled up with what the map ends with, and one more lies all around, so that the shore goes on to the edge.
+    n, m = (-(-s // step) for s in wet.shape)
+    full = np.pad(wet, ((step, (n + 1) * step - wet.shape[0]), (step, (m + 1) * step - wet.shape[1])), "edge")
+    n, m = n + 2, m + 2
+    share = full.reshape(n, step, m, step).mean((1, 3))
+    # A square is sea where most of it is. A rock smaller than that breaks too few waves to be heard by itself.
+    sea = share > 0.5
     side = step * cell
-    # Every side of a square between sea and land. Crossings of a grid count a line pi/4 of the way that they add up to.
-    spots = []
-    for a, b, dx, dz in ((sea[:, :-1], sea[:, 1:], 1, 0), (sea[:-1], sea[1:], 0, 1)):
-        j, i = np.nonzero(a != b)
-        spots.append(np.column_stack([(i + 0.5 + 0.5 * dx) * side, (j + 0.5 + 0.5 * dz) * side]))
-    spots = np.concatenate(spots)
-    if not len(spots): return []
+    line = contour(share, side)
+    line = line[line[:, 2] > 0]
+    if not len(line): return []
+    # Heights lie on the points of their grid, squares half a cell before them.
+    at = np.array(at) - side - cell / 2
     piece = plan.get("piece", 24)
-    keys, which, many = np.unique(np.floor(spots / piece).astype(int), axis=0, return_inverse=True, return_counts=True)
-    middle = np.column_stack([np.bincount(which.ravel(), spots[:, k]) / many for k in (0, 1)])
+    keys, which = np.unique(np.floor(line[:, :2] / piece).astype(int), axis=0, return_inverse=True)
+    many = np.bincount(which.ravel(), line[:, 2])
+    middle = np.column_stack([np.bincount(which.ravel(), line[:, k] * line[:, 2]) / many for k in (0, 1)])
 
     # Back along the ways a swell may have come. What lies on the way has to be sea, or off the map.
     way = np.arctan2(-plan["way"][1], -plan["way"][0])
@@ -56,7 +82,7 @@ def shore(high, at, cell, plan):
         free = np.where(on, sea[np.clip(j, 0, n - 1), np.clip(i, 0, m - 1)], True)
         open_ += np.cos(ray) ** 2 * free.all(1)
     open_ /= (np.cos(RAYS) ** 2).sum()
-    return [[round(float(x + at[0]), 1), round(float(z + at[1]), 1), round(float(k * side * np.pi / 4), 1), round(float(o), 2)] for (x, z), k, o in zip(middle, many, open_)]
+    return [[round(float(x + at[0]), 1), round(float(z + at[1]), 1), round(float(k), 1), round(float(o), 2)] for (x, z), k, o in zip(middle, many, open_)]
 
 
 def main(plan, out):

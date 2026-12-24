@@ -16,6 +16,11 @@ class Cliff:
 	func height_at(x: float, _z: float) -> float: return high if x > back else 0.0
 
 
+class Ridge:
+	var at := 0.0
+	func height_at(x: float, _z: float) -> float: return lerpf(1.0, 44.0, x / 290.0) + 14.0 - absf(x - at) * 2.0 if absf(x - at) < 12.0 else 0.0
+
+
 class Tones extends RefCounted:
 	static func bank(folder: String) -> RefCounted:
 		var index := {"name": "test", "clips": {}, "credits": {}}
@@ -103,14 +108,58 @@ func shore(bank: Bank) -> void:
 	# Breakers fall as often as waves of this length do: some 8 s for 100 m.
 	c.along(line(1.0), flat)
 	c.swell(1.5, 100.0)
-	var falls := 0
-	var turn := c._turn
-	for i in 6000:
-		c.sync(0.05, Vector3(20, 1.7, 0))
-		if c._turn != turn: falls += 1
-		turn = c._turn
-	expect(absi(falls - 37) <= 5, "%d breakers in five minutes" % falls)
+	# However little of the shore is gone round in a frame, each is as loud as its height and the stretch it falls on.
+	for budget in [1, 40, 3000]:
+		c.along(line(1.0), flat)
+		c.budget = budget
+		c.listen(Vector3(20, 1.7, 0))
+		var right := c._near_level
+		var falls := 0
+		var turn := c._turn
+		for i in 2000:
+			c.sync(0.05, Vector3(20, 1.7, 0))
+			if c._turn == turn: continue
+			falls += 1
+			var played: AudioStreamPlayer3D = c.waves[turn]
+			turn = c._turn
+			var wanted := Bank.gain(right + Coast.PEAK + 17.7 * log(c._high) / log(10.0))
+			expect(absf(played.volume_db - wanted) < 0.5, "A breaker plays at %.1f dB instead of %.1f with a budget of %d" % [played.volume_db, wanted, budget])
+		expect(absi(falls - 12) <= 3, "%d breakers in a hundred seconds" % falls)
+	c.budget = 200
 	expect(c.beds.shore.level > 0.1, "No surf is heard on the beach")
+
+	# Far from there nothing of it is still played, and without a shore nothing at all.
+	c.sync(0.05, Vector3(1500, 1.7, 0))
+	expect(c.waves.all(func(p): return not p.playing) and c.beds.shore.level < 0.1, "The surf came along on a jump")
+	c.sync(0.05, Vector3(20, 1.7, 0))
+	for i in 60: c.sync(0.05, Vector3(20, 1.7, 0))
+	c.along({"level": 0.0, "shore": []}, flat)
+	for i in 60: c.sync(0.05, Vector3(20, 1.7, 0))
+	expect(c.roar == Coast.NONE and not c.beds.shore.player.playing and c.waves.all(func(p): return not p.playing), "A shore that is gone is still heard")
+
+	# Two thousand pieces, none of which matters by itself, sound the same in every round.
+	var ring := []
+	for i in 2000: ring.append([100.0 * cos(TAU * i / 2000.0), 100.0 * sin(TAU * i / 2000.0), 0.314, 1.0])
+	c.along({"level": 0.0, "shore": ring}, flat)
+	c.budget = 3000
+	c.listen(Vector3(0, 1.7, 0))
+	var first := whole(c)
+	for i in 40:
+		c.sync(1 / 60.0, Vector3(0, 1.7, 0))
+		expect(absf(whole(c) - first) < 0.15, "A still shore goes from %.2f to %.2f dB(A)" % [first, whole(c)])
+	expect(c.spread > 0.95, "The sea all around is heard from one side")
+
+	# A ridge in the middle of a long way, 24 m wide and 14 m over the line of sight, as one stands behind at Bixby Creek.
+	var ridge := Ridge.new()
+	for middle in [60.0, 101.0, 143.0, 187.0, 230.0]:
+		ridge.at = middle
+		c.along(line(1.0), ridge)
+		var over := c.detour(Vector3(290, 44, 0), Vector3(0, 1, 0))
+		var fine := -INF
+		for k in range(1, 290):
+			var y: float = ridge.height_at(k, 0) - lerpf(1.0, 44.0, k / 290.0)
+			fine = maxf(fine, y * absf(y) * 0.5 / (290.0 * (k / 290.0) * (1.0 - k / 290.0)))
+		expect(over > 0.7 * fine and over <= fine * 1.02, "A ridge at %d m makes the way %.2f m longer instead of %.2f" % [middle, over, fine])
 	c.free()
 
 
@@ -174,7 +223,16 @@ func place(folder: String, bank: Bank) -> void:
 	var trees := growth.perches(part, "tree")
 	var bushes := growth.perches(part, "scrub")
 	expect(trees.size() > 3 and bushes.size() > 100 and growth.perches(part).size() == trees.size() + bushes.size(), "%d trees and %d bushes to sit on" % [trees.size(), bushes.size()])
-	for p in trees + bushes: expect(p.y > land.height_at(p.x, p.z) + 0.3, "A bird would sit in the ground")
+	for i in range(-20, 20):
+		for j in range(-20, 20):
+			var small := Rect2(i * 12.0, j * 12.0, 12, 12)
+			for p in growth.perches(small): expect(small.has_point(Vector2(p.x, p.z)) and p.y > land.height_at(p.x, p.z) + 0.29, "A bird would sit in the ground or next door, at %s" % p)
+	# Nobody hears at which line the ground is cut into blocks.
+	for i in range(-3, 4):
+		for j in range(-30, 30):
+			for way in [Vector3(1, 0, 0), Vector3(0, 0, 1)]:
+				var at := Vector3(i * 64.0, 0, j * 7.0) if way.x else Vector3(j * 7.0, 0, i * 64.0)
+				expect(absf(growth.leafy(at + way * 0.01) - growth.leafy(at - way * 0.01)) < 0.13, "The leaves jump from %.2f to %.2f at %s" % [growth.leafy(at - way * 0.01), growth.leafy(at + way * 0.01), at])
 	expect(growth.leafy(trees[0]) > growth.leafy(Vector3(known.sea[0], 0, known.sea[1])) + 0.05, "As many leaves over the sea as beside a tree")
 	c.free()
 	land.free()
