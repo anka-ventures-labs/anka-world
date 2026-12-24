@@ -12,12 +12,14 @@ Built from published sizes and photographs, with no bought or downloaded model. 
 | `sheets.py` | Six smooth sheets (one band round the car, bonnet, windscreen, roof, rear screen, side windows), each from a small table and then settled on the lines |
 | `body.py` | Panels cut along the traces, pressed folds, lamps, wheels, mirrors, trim. `CAR=vinfast_herio` makes the fleet version |
 | `export.py` | Traced shade, thinning, `body.glb.bin` and `sheet.json`. `recipe.json` beside it holds sizes, paints, plates and credit |
+| `cabin_marks.py`, `cabin_lines.py` | Corners and lines in three photographs from inside, and their cameras: `measured/cabin_*.json` |
+| `cabin.py` | The inside, then `cabin.glb.bin` and the sheet's `cabin`, by `tools/vehicles/cabin.py`, `seats.py` and `linings.py`. For the VF 5 alone: the Herio takes it over from there |
 | `check.py` | How far the finished car is from the traces, in millimetres, view by view. `see.py` draws sheets over a photograph |
 
 ```sh
 export WORK=~/vf5-build ASSET=~/vf5 BLENDER=/path/to/blender     # CAR=vinfast_herio for the other
 mkdir -p $WORK && python marks.py && python lines.py             # only after a change of marks or traces; needs the photographs' names, not the pictures
-python body.py && python export.py                               # export.py draft leaves the traced shade out, to look at shapes
+python body.py && python export.py && python cabin.py           # export.py draft and cabin.py fast leave the traced shade out, to look at shapes
 python check.py $ASSET && (cd ../../.. && python -m tools.vehicles.far $ASSET 6000 --small 50 --paint 5 --without gap,metal)
 ```
 
@@ -30,8 +32,17 @@ python check.py $ASSET && (cd ../../.. && python -m tools.vehicles.far $ASSET 60
   the tail's strip in space, mostly 1 to 3 pixels off in the pictures that show them; a few ends more. Spoke pattern from a rectified photograph.
 - **Read from one direction only, so some 10 to 20 mm uncertain in depth:** the middle of the nose, the grille's depth, the spoiler's middle, the skid plates.
 - **By eye:** how far folds stand out, the relief under the headlamps, the inside of the lamps, door handles' depth, the mirrors' rounding, tyre tread.
-- **Invented:** underside, wheel wells, brakes, what is seen through the glass (dark seats and dash), the Herio's roof sign without words.
+- **Invented:** underside, wheel wells, brakes, the Herio's roof sign without words.
 - **Missing:** the woven pattern of the rear bumper's strip, tyre lettering, the sticker on the glass.
+
+## The cabin
+
+- **Measured** in three photographs of three cars, one of them for driving on the left and turned over: the edges of the dash's top, the bright strip, the vents' knobs, the tablet, the keys, the
+  driver's screen, the wheel's middle, the turning knob, the inside mirror. The marks miss by 1.3 to 2.5 pixels in the middle of each picture's list. The scale hangs on the windscreen's lower
+  corners and on the wheel, taken to be 37.2 cm across, so a place in the dash may be 1 to 2 cm off.
+- **By eye:** the relief of wheel and dash, the console's sides, the door (seen in one photograph), all colours.
+- **Guessed:** back doors, bench, boot, floor, pedals, belts, linings, what lies under the dash. The seats are the shared ones, made narrower, with the photographs' stitches but not their exact cut.
+- **Missing:** the words on keys, the light switch beside the wheel, the port in the console, the reading lamps' real shape.
 
 Paint colours come from the colour chart in VinFast's brochure; Vinfast Blue, Jet Black and Sunset Orange from photographs, and Jet Black by eye. None is a laboratory value.
 

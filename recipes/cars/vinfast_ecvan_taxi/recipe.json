@@ -1,0 +1,36 @@
+{
+ "id": "vinfast_ecvan_taxi",
+ "base": "vinfast_ecvan",
+ "name": "VinFast EC Van, 2025 on, as Green SM's delivery van",
+ "source": {
+  "title": "VinFast EC Van as Green SM's delivery van, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_ecvan"
+ },
+ "credit": "VinFast EC Van as Green SM's delivery van, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_ecvan. Not made or endorsed by VinFast",
+ "size": [
+  3.767,
+  1.68,
+  1.79
+ ],
+ "wheelbase": 2.52,
+ "paints": {
+  "Green SM cyan": {
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Green SM cyan, sun-bleached": {
+   "pigment": "#35bcb9",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}

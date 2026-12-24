@@ -8,7 +8,7 @@ from shapely import affinity
 
 from body import BELLY, BOX, DECK, FLANK, INNER, POCKET, SHIELD, SIGNAL, TURN, PIX, arch_f, full, line, seen_loop
 from head import CUTS, ring_, rim_profile, wheels
-from vehicles import panels
+from vehicles import panels, printed
 from vehicles.shapes import even, face, grid, join, lerp, nrm, oval
 from vehicles.twowheel import bar, bolt, grooves, lathe, limb, melt, plate, reflector, skinned, spring, tube, tyre, word
 
@@ -109,6 +109,7 @@ H.put("body", "cover", DECK.slab(lamp.difference(lamp.buffer(-.0050)), .020, .01
 inner_ = affinity.translate(lamp.buffer(-.0230), .008, 0)
 H.put("body", "lens", DECK.slab(lamp.buffer(-.0046), .0022, -.0056, .0010, .010, 1))
 over_lens = lambda q, z: DECK.spread(q, np.reshape(z, (-1, 1)) + .0056)
+H.put("body", "cover", DECK.slab(lamp.buffer(-.0010), .0010, .0002, 0, .02, 1))          # so that no paint shines through between the rows of bowls
 H.put("body", "tail", reflector(lamp.buffer(-.0050).difference(inner_), over_lens, .0042, (.010, .010), (1, 0), bowl=.7, h=.005))
 H.put("body", "brake", reflector(inner_, over_lens, .0044, (.012, .014), (1, 0), bowl=.9, h=.005))
 H.put("body", "reflector", plate(sg.box(-.045, -.010, .045, .010).buffer(.003), lambda q, h: np.c_[q[:, 0], .4535 + q[:, 1], .872 - .10 * q[:, 1] + np.reshape(h, -1)], .008, .0015, 2))
@@ -124,7 +125,9 @@ u0, u1 = nose.bounds[0], nose.bounds[2]
 for i in range(3):
     c = u0 + .014 + .010 * i
     H.put("body", "groove", SHIELD.slab(sg.LineString([(c + .010 * (t / .02) ** 2, t) for t in np.linspace(-.016 - .004 * i, .016 + .004 * i, 9)]).buffer(.0011), .0004, -.0084, 0, .02, 1))
-for p in word("VINFAST", .0092, .50, .17): H.put("body", "chrome", SHIELD.slab(affinity.translate(affinity.affine_transform(p, [0, 1, -1, 0, 0, 0]), u1 - .034, 0), .0006, -.0084, 0, .01, 1))
+# The name as a picture: letters of 1 cm break up from 2 m on as meshes.
+NAME = (.0760, .0150)
+H.setdefault(("body", "print"), []).append(printed.patch(lambda q, h: SHIELD.spread(np.c_[u1 - .034 + q[:, 1], -q[:, 0]], np.reshape(h, (-1, 1)) + .0084), NAME))
 half = np.vstack([SHIELD.on(MARK["badge_low"][None].repeat(2, 0) + [[0, 0, 0], [0, .001, 0]])[:1] * [1, 0], SHIELD.seen("quarter", PIX((953.5, 779), (936, 785)), True), SHIELD.on(A([[0, .653, -.549], [0, .654, -.548]]))[:1] * [1, 0]])
 H.put("body", "chrome", SHIELD.slab(SHIELD.over(sg.Polygon(half).buffer(0)), .0055, .0005, .0016, .008, 2))
 flat = lambda *px: FLANK.seen("right", PIX(*px))
@@ -192,8 +195,8 @@ H.put("arm", "metal", tube([a, b], .0055, 8), mirror=True)
 Q = lambda *px, x=0.0: side(PIX(*px), x)
 cap_ = limb(np.vstack([[0, .515, .70], Q((420, 1610))[0], Q((330, 1612))[0], Q((292, 1606))[0]]), [(.090, .014), (.092, .018), (.078, .020), (.050, .016)], 3)
 arm_ = limb(Q((365, 1640), (360, 1720), (332, 1810), (292, 1900), (263, 1968)), [(.052, .028), (.050, .023), (.046, .019), (.040, .015), (.034, .009)], 3.2, up=(1, 0, 0)[::-1])
-v, n, f = skinned(melt([cap_, arm_], .008), [0, .26, .66], [.11, .56, .95], CELL * 1.35)
-H.put("body", "black", (v, n, f))
+v, n, f = skinned(melt([cap_, arm_], .008), [0, .26, .66], [.11, .56, .95], CELL)
+H.put("body", "holder", (v, n, f))
 MID = np.mean([MARK[f"plate_{w}_{c}"] for w in ("white", "yellow", "green") for c in ("TL", "TR", "BL", "BR")], 0) * [0, 1, 1]
 hi_, lo_ = (np.mean([MARK[f"plate_{w}_{c}{s}"] for w in ("white", "yellow", "green") for s in "LR"], 0) for c in "TB")
 up = nrm((hi_ - lo_) * [0, 1, 1])

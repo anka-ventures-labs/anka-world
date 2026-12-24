@@ -2,7 +2,8 @@
 import pickle
 
 from kit import *
-from vehicles import pack
+from vehicles import pack, printed
+from vehicles.twowheel import word
 from vehicles.shapes import nrm
 
 ASSET = Path(os.environ.get("ASSET", ATUM / "assets/bikes/vinfast_evo_grand"))
@@ -17,7 +18,7 @@ PAINTS = json.loads((MEASURED / "paints.json").read_text())["paints"]
 FIRST = "Vàng Cát"
 FINISHES = {
     "paint": dict(kind="paint", **{k: v for k, v in PAINTS[FIRST].items() if k != "also"}, rough=0.32),
-    "black": trim("#1a1a1c", .58, stipple=.5), "mat": trim("#1d1d1f", .72, stipple=.7), "gloss": trim("#060607", .10), "groove": trim("#08080a", .8), "seat": trim("#1c1c1f", .60, stipple=.8), "thread": trim("#aeb0b2", .8),
+    "black": trim("#1a1a1c", .58, stipple=.5), "mat": trim("#1d1d1f", .72, stipple=.7), "gloss": trim("#060607", .10), "holder": trim("#1a1a1c", .58, stipple=.5), "print": dict(kind="print", picture="name.webp.bin", rough=.10), "groove": trim("#08080a", .8), "seat": trim("#1c1c1f", .60, stipple=.8), "thread": trim("#aeb0b2", .8),
     "rubber": trim("#232324", .86), "rim": trim("#121214", .38, .2), "metal": trim("#a3a5a8", .34, 1.0), "alloy": trim("#cfd0d1", .34, .7), "silver": trim("#b9bbbd", .38, .6), "satin": trim("#d3d5d7", .24, .9), "chrome": trim("#e2e3e4", .14, 1.0),
     "disc": trim("#1a1a1b", .36, .5), "bore": trim("#6d6d6e", .7), "mirror": trim("#f2f4f5", .02, 1.0), "screen": trim("#4b564e", .12), "reflector": trim("#7a0806", .15), "cover": trim("#6d0d10", .08), "decal": trim(PAINTS[FIRST]["also"]["decal"], .45), "gold": trim("#cdb56a", .30, .7), "label": trim("#b4b5b6", .45, .3), "lens": dict(kind="glass", passes=.86, tint="#ffffff", lamp=True),
     "drl": lamp("#d9dcdf", "#f4f8ff"), "beam": lamp("#a9adb2", "#f4f8ff"), "tail": lamp("#e0201a", "#ff1c10", rough=.2, metal=.85), "brake": lamp("#e0201a", "#ff1c10", rough=.16, metal=.85),
@@ -49,8 +50,9 @@ if __name__ == "__main__":
     low = np.vstack([m[0][m[2]].reshape(-1, 3) for (part, f), v in G.items() for m in v if f != "mirror"])
     SHEET["ends"] = near([-P[:, 2].min(), P[:, 2].max()], 3)
     fine = float(os.environ.get("FINE", 1.0))
-    count = pack.write(G, str(ASSET / "body.glb.bin"),
-                       error={k: e * fine for k, e in dict(paint=.00019, black=.0007, mat=.0005, rim=.0005, rubber=.0005, groove=.0005, metal=.0006, alloy=.0005, silver=.0003, satin=.0003, seat=.00028, thread=.0005, chrome=.0004, disc=.0005, gloss=.0004, brake=.0004, tail=.0004, cover=.0003, decal=.0002, gold=.0002, label=.0005).items()}, usual=.0004 * fine,
+    printed.picture(ASSET / "name.webp.bin", word("VINFAST", 0.0105, 0.62, 0.16), (.0900, .0170), "#b4b5b6", "#060607")
+    count = pack.write(G, str(ASSET / "body.glb.bin"), mapped=("print",),
+                       error={k: e * fine for k, e in dict(holder=.00022, paint=.00019, black=.0007, mat=.0005, rim=.0005, rubber=.0005, groove=.0005, metal=.0006, alloy=.0005, silver=.0003, satin=.0003, seat=.00028, thread=.0005, chrome=.0004, disc=.0005, gloss=.0004, brake=.0004, tail=.0004, cover=.0003, decal=.0002, gold=.0002, label=.0005).items()}, usual=.0004 * fine,
                        turn=dict(black=.0018, rim=.0018, mat=.0015, rubber=.0025, groove=.0015, metal=.0025, alloy=.002, thread=.004, brake=.001, tail=.001, cover=.001, decal=.003, gold=.003, bore=.004), tone=dict(black=.0002, brake=.0001, tail=.0001, rim=.0002, rubber=.0002, groove=.0001, thread=.0001),
                        rounded=("seat", "chrome"), covered=.02, seams=dict(paint=.006), shade=dict(reach=.45, samples=128, ground=[-.45, -1.05, .45, 1.10], clear=["lens"], alone=["wheel-f", "wheel-r"]), kept=kept or fast, tmp=str(WORK / ("none" if fast else "pack")))
     print(sorted(count.items(), key=lambda q: -q[1])[:18])

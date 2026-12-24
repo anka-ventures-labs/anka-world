@@ -21,6 +21,7 @@ func run() -> void:
 	var asset: String = plan.asset
 	var body := Bodywork.new()
 	body.scan_folder = Car.Folder.file(asset, "scans")
+	body.picture_folder = asset
 	var sheet := Car.sheet_of(asset)
 	var stage := SubViewport.new()
 	stage.own_world_3d = true

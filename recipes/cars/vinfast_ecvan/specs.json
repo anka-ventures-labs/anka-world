@@ -1,0 +1,68 @@
+{
+ "about": "Published figures, each with where it stands. No paper of VinFast's was at hand; these are from dealers and the press. Metres, kilograms, kilowatts, km/h.",
+ "length": {
+  "value": 3.767,
+  "from": "oto.com.vn and bonbanh.com, read through a search extract",
+  "about": "the model has 3.78"
+ },
+ "width": {
+  "value": 1.68,
+  "from": "the same two",
+  "about": "without the mirrors. The scale across the van is set by it"
+ },
+ "height": {
+  "value": 1.79,
+  "from": "the same two",
+  "about": "sets the middle of the roof, which no photograph shows"
+ },
+ "wheelbase": {
+  "value": 2.52,
+  "from": "bonbanh.com, read through a search extract",
+  "about": "set in the model"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "not found. The model's 1.50, middle to middle, is assumed from the width"
+ },
+ "clearance": {
+  "value": 0.165,
+  "from": "bonbanh.com, read through a search extract",
+  "about": "not checked"
+ },
+ "kerb_weight": {
+  "value": null,
+  "from": null,
+  "about": "not found"
+ },
+ "load": {
+  "value": 600,
+  "from": "oto.com.vn, read through a search extract",
+  "about": "more than 600 kg, 2.6 cubic metres"
+ },
+ "power": {
+  "value": 30,
+  "from": "oto.com.vn, read through a search extract",
+  "about": "40 hp"
+ },
+ "torque": {
+  "value": 110,
+  "from": "oto.com.vn, read through a search extract",
+  "about": "newton metres"
+ },
+ "top_speed": {
+  "value": 75,
+  "from": "oto.com.vn, read through a search extract",
+  "about": ""
+ },
+ "tyres": {
+  "value": "175/80 R14",
+  "from": "bonbanh.com, read through a search extract",
+  "about": "for the better equipped version"
+ },
+ "wheel": {
+  "value": 0.3556,
+  "from": "14 inches, as above",
+  "about": "black pressed steel. How many holes it has is a guess: 12"
+ }
+}

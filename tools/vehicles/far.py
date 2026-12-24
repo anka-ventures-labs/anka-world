@@ -14,6 +14,9 @@ spoked wheels, close them where that saves triangles. Paint, glass and lamps kee
 A folder that builds on another car (`base` in its sheet, see addons/anka_world/vehicles/folder.gd) gets far_extra.glb.bin from its extra.glb.bin: its own parts alone,
 TRIANGLES for them alone, and only what shows with the rest of the car around them.
 
+`--under 12` lays a coarse dark skin that many millimetres under paint, glass and gloss, in the finish `within`, which the sheet must have. It is closed
+where panels have gaps, so thinned panels let no daylight through. `--cell` is how coarse, 50 mm if not said: it costs some hundred triangles out of TRIANGLES.
+
 `--keep` names nodes that may move by 2.5 mm at most, such as the stalks of mirrors, which would leave the mirrors in the air.
 """
 import json
@@ -153,13 +156,40 @@ def slim(all_, error, fine=(), paint=0.004, loose=(), lamps=(), keep=()):
     return out
 
 
-def main(path, most=6000, small=0.0, worst=0.015, paint=0.004, without=(), loose=False, keep=()):
+def core(outside, fine, deep, cell=0.05):
+    """A coarse dark skin `deep` metres under paint, glass and gloss, in one piece: corners that share a cell become one, so shut lines and gaps between panels,
+    through which daylight would show as bright flecks, are closed in it. None where nothing is fine."""
+    mine = [r for r in outside if not r[0].startswith("wheel") and r[1] in fine]
+    if not mine: return None
+    t = np.concatenate([np.concatenate([r[2][r[4]], r[3][r[4]]], 2) for r in mine])
+    g = np.cross(t[:, 1, :3] - t[:, 0, :3], t[:, 2, :3] - t[:, 0, :3])
+    _, of = np.unique(np.round(t[:, :, :3].reshape(-1, 3) / cell), axis=0, return_inverse=True)
+    of = of.ravel()
+    # Large triangles speak loudest: rounded rims must not turn or move the skin.
+    w = np.repeat(np.linalg.norm(g, axis=1), 3) + 1e-12
+    mean = lambda q: np.stack([np.bincount(of, q[:, k] * w) for k in range(3)], 1) / np.bincount(of, w)[:, None]
+    place, way = mean(t[:, :, :3].reshape(-1, 3)), mean(t[:, :, 3:].reshape(-1, 3))
+    way /= np.maximum(np.linalg.norm(way, axis=1), 1e-9)[:, None]
+    f = of.reshape(-1, 3)
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+    turned = np.cross(place[f[:, 1]] - place[f[:, 0]], place[f[:, 2]] - place[f[:, 0]])
+    f = f[(turned * way[f].sum(1)).sum(1) > 0]
+    _, one = np.unique(np.sort(f, 1), axis=0, return_index=True)
+    place, way = (place - way * deep).astype(np.float32), way.astype(np.float32)
+    f = thin(place.copy(), way.copy(), f[one].astype(np.uint32).ravel().copy(), np.full(len(place), 0.2, np.float32), 0.5 * deep, 0.002, 0.0, mo.SIMPLIFY_PRUNE).reshape(-1, 3)
+    return "body", "within", place, way, f, np.full(len(place), 0.2)
+
+
+def main(path, most=6000, small=0.0, worst=0.015, paint=0.004, without=(), loose=False, keep=(), under=0.0, cell=0.05):
     whole, sheet, own = folder(path)
     outside = [r for r in seen_outside(whole, sheet) if r[0] + "_" + r[1] in own]
     whole = [r for r in whole if r[0] + "_" + r[1] in own]
     if small: outside = large(outside, small)
     outside = [r for r in outside if r[1] not in without]
+    skin = None
     fine = {name for name, row in sheet["finishes"].items() if row["kind"] in ("paint", "glass")}
+    if under and "base" not in sheet and "within" in sheet["finishes"]: skin = core(outside, fine | {"gloss"}, under, cell)
+    if skin: most -= len(skin[4]); print(len(skin[4]), "triangles of dark skin")
     lamps = {name for name, row in sheet["finishes"].items() if row["kind"] == "lamp"} if small else set()
     whole_ones = fine | lamps if loose else ()
     low, high = 0.0005, worst
@@ -168,6 +198,7 @@ def main(path, most=6000, small=0.0, worst=0.015, paint=0.004, without=(), loose
         if sum(len(r[4]) for r in slim(outside, middle, fine, paint, whole_ones, lamps, keep)) > most: low = middle
         else: high = middle
     made = slim(outside, high, fine, paint, whole_ones, lamps, keep)
+    if skin: made.append((*skin[:5], None, skin[5], None))
     size = glb(made, str(Path(path) / ("far_extra.glb.bin" if "base" in sheet else "far.glb.bin")))
     print(f"{path}: {sum(len(r[4]) for r in whole)} triangles, {sum(len(r[4]) for r in outside)} of them outside, to {sum(len(r[4]) for r in made)}, {high * 1000:.1f} mm off, {size // 1024} KB")
 
@@ -183,5 +214,7 @@ if __name__ == "__main__":
     a.add_argument("--without", type=lambda q: q.split(","), default=[])
     a.add_argument("--loose", action="store_true")
     a.add_argument("--keep", type=lambda q: q.split(","), default=[])
+    a.add_argument("--under", type=float, default=0.0)
+    a.add_argument("--cell", type=float, default=50.0)
     a = a.parse_args()
-    main(a.folder, a.most, a.small / 1000, a.worst / 1000, a.paint / 1000, a.without, a.loose, a.keep)
+    main(a.folder, a.most, a.small / 1000, a.worst / 1000, a.paint / 1000, a.without, a.loose, a.keep, a.under / 1000, a.cell / 1000)

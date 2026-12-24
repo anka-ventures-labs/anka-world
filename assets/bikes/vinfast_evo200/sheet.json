@@ -117,6 +117,18 @@
    "rough": 0.1,
    "metal": 0.0
   },
+  "holder": {
+   "kind": "trim",
+   "pigment": "#1a1a1c",
+   "rough": 0.58,
+   "metal": 0.0,
+   "stipple": 0.5
+  },
+  "print": {
+   "kind": "print",
+   "picture": "name.webp.bin",
+   "rough": 0.1
+  },
   "groove": {
    "kind": "trim",
    "pigment": "#08080a",

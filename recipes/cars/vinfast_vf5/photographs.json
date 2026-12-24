@@ -505,33 +505,6 @@
  ],
  "left_out": [
   {
-   "title": "1 Interieur of VinFast VF5 car.jpg",
-   "author": "Elmschrat",
-   "licence": [
-    "CC by-sa/4.0"
-   ],
-   "page": "https://commons.wikimedia.org/wiki/File:1_Interieur_of_VinFast_VF5_car.jpg",
-   "why": "cabin, too small, or shows nothing that the others do not"
-  },
-  {
-   "title": "2024 VinFast VF 5 (Indonesia) interior.jpg",
-   "author": "Andra Febrian",
-   "licence": [
-    "CC by-sa/4.0"
-   ],
-   "page": "https://commons.wikimedia.org/wiki/File:2024_VinFast_VF_5_%28Indonesia%29_interior.jpg",
-   "why": "cabin, too small, or shows nothing that the others do not"
-  },
-  {
-   "title": "2025 VinFast VF 5 interior.jpg",
-   "author": "Ethan Llamas",
-   "licence": [
-    "CC by-sa/4.0"
-   ],
-   "page": "https://commons.wikimedia.org/wiki/File:2025_VinFast_VF_5_interior.jpg",
-   "why": "cabin, too small, or shows nothing that the others do not"
-  },
-  {
    "title": "NewOne - Techcombank Head Office with 4 VinFast EV.jpg",
    "author": "Newone",
    "licence": [
@@ -683,6 +656,35 @@
    ],
    "page": "https://commons.wikimedia.org/wiki/File:Tebet_Eco_Park_Transjakarta_shelter.jpg",
    "why": "cabin, too small, or shows nothing that the others do not"
+  }
+ ],
+ "cabin": [
+  {
+   "title": "1 Interieur of VinFast VF5 car.jpg",
+   "author": "Elmschrat",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:1_Interieur_of_VinFast_VF5_car.jpg",
+   "used": "A: camera solved; dash, tablet, vents, keys"
+  },
+  {
+   "title": "2024 VinFast VF 5 (Indonesia) interior.jpg",
+   "author": "Andra Febrian",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:2024_VinFast_VF_5_%28Indonesia%29_interior.jpg",
+   "used": "B, turned over: camera solved; dash, console, door, seats"
+  },
+  {
+   "title": "2025 VinFast VF 5 interior.jpg",
+   "author": "Ethan Llamas",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:2025_VinFast_VF_5_interior.jpg",
+   "used": "C: camera solved; dash, wheel, console, seats"
   }
  ]
 }

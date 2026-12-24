@@ -110,6 +110,29 @@ def relief(poly, height, cell=0.0045, step=0.004, wall=0.045, draft=0.10):
     return join(*out)
 
 
+def tread(width, height, rim, seat, grooves=4):
+    """A plain road tyre by its size: section width, outer diameter / 2, radius of the rim's seat, the rim's width. Its outer face at x = 0. For cars of the street; `tyre` below has lettering and a pattern."""
+    hw, d = width / 2, height - rim
+    half = [(rim + 0.004, seat / 2 - 0.003), (rim + 0.012, seat / 2 + 0.005), (rim + 0.022, seat / 2 + 0.005), (rim + 0.40 * d, hw - 0.006), (rim + 0.58 * d, hw), (rim + 0.65 * d, hw - 0.0015), (rim + 0.80 * d, hw - 0.006), (height - 0.014, hw - 0.009), (height - 0.007, hw - 0.014), (height - 0.002, hw - 0.023)]
+    ribs = [q for c in np.linspace(hw * 0.52, -hw * 0.52, grooves) for q in ((height, c + 0.0045), (height - 0.006, c + 0.0036), (height - 0.006, c - 0.0036), (height, c - 0.0045))]
+    v, n, f = lathe(sharp(half + ribs + [(r, -x) for r, x in half[::-1]], 0.0012), 84)
+    return orient((v - [seat / 2 + 0.002, 0, 0], n, f), lambda q: np.c_[q[:, 0] * 0, q[:, 1:]])
+
+
+def pressed(rim, holes=8, size=(0.0085, 0.019), at=0.71, nuts=4, dish=((0, -0.030), (0.16, -0.030), (0.18, -0.038), (0.30, -0.040), (0.38, -0.036), (0.51, -0.020), (0.61, -0.017), (0.79, -0.022), (0.86, -0.034), (0.92, -0.040))):
+    """A pressed steel wheel seen from outside, face at x = 0 and the middle at 0: [(name, mesh), ...] with steel, metal and within. rim: radius of its seat. holes of half axes `size` at that share of the radius,
+    dish: (share of the radius, how far in)."""
+    r_ = lambda q: np.hypot(*np.asarray(q).T)
+    turned = lambda g, k, n, a=0: affinity.rotate(g, k * 360 / n + a, origin=(0, 0))
+    slots = shapely.union_all([turned(affinity.scale(sg.Point(at * rim, 0).buffer(1, 16), *size), k, holes, 11) for k in range(holes)])
+    out = [("steel", relief(sg.Point(0, 0).buffer(0.92 * rim, 72).difference(slots), lambda q: np.interp(r_(q) / rim, *np.transpose(dish)), cell=0.007, step=0.006, wall=0.010, draft=0.05))]
+    out.append(("steel", orient(lathe(sharp([(rim + 0.010, -0.006), (rim + 0.009, 0.002), (rim + 0.003, 0.003), (rim - 0.002, -0.003), (0.955 * rim, -0.016), (0.92 * rim, -0.040), (0.91 * rim, -0.060)], 0.0015), 72), lambda q: np.c_[q[:, 0] * 0 + 0.6, -q[:, 1:]])))
+    out.append(("metal", orient(lathe([(0.001, -0.022), (0.016, -0.022), (0.021, -0.026), (0.022, -0.034)], 28), lambda q: np.c_[q[:, 0] * 0 + 1, q[:, 1:] * 0])))
+    for k in range(nuts): out.append(("metal", relief(turned(sg.Point(0.26 * rim, 0).buffer(0.0085, 3), k, nuts, 20), lambda q: q[:, 0] * 0 - 0.028, cell=0.01, step=0.006, wall=0.012)))
+    out.append(("within", orient(lathe([(0.001, -0.085), (0.94 * rim, -0.085)], 32), lambda q: np.c_[q[:, 0] * 0 + 1, q[:, 1:] * 0])))
+    return out
+
+
 def barrel(R=0.2885, width=0.254):
     """The rim behind the spokes: lip, outer bead seat, drop centre, inner lip."""
     k = R / 0.2885

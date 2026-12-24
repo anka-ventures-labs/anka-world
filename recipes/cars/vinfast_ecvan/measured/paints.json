@@ -1,0 +1,30 @@
+{
+ "about": "White comes first: a delivery van's colour, with the pigment measured on the VF 6. The press lists red and black for sale; their pigments are those of the VF 7 and VF 6. No van in any of these colours was in the photographs.",
+ "paints": {
+  "Infinity Blanc": {
+   "pigment": "#e3e4e3",
+   "metal": 0.02,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Solar Ruby": {
+   "pigment": "#8f0d16",
+   "metal": 0.45,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Jet Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.05,
+   "flake": 0.25,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 3.0
+}

@@ -1,0 +1,59 @@
+{
+ "about": "Published sizes, each with where it stands, and what the model has.",
+ "length": {
+  "value": 1.994,
+  "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf",
+  "about": "The drawing is 1.978 long, without a number plate"
+ },
+ "width": {
+  "value": 0.69,
+  "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf"
+ },
+ "height": {
+  "value": 1.15,
+  "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf",
+  "about": "to the top of the small screen, 1.145 in the drawing"
+ },
+ "wheelbase": {
+  "value": 1.35,
+  "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf",
+  "about": "sets the scale of the side drawings"
+ },
+ "clearance": {
+  "value": 0.145,
+  "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf"
+ },
+ "seat_height": {
+  "value": 0.78,
+  "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf"
+ },
+ "tyres": {
+  "value": "100/80-16 and 120/80-16",
+  "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf",
+  "about": "283 and 299 mm by their names, 279 and 296 in the drawing, which the model has"
+ },
+ "mass_with_battery": {
+  "value": 145,
+  "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf",
+  "about": "kg"
+ },
+ "power_highest": {
+  "value": 7100,
+  "from": "VinFast, brochure of January 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw9dc169ad/Document/Brochure_THEONS_012025.pdf",
+  "about": "W"
+ },
+ "top_speed": {
+  "value": 99,
+  "from": "same brochure",
+  "other": {
+   "value": 90,
+   "from": "VinFast, owner's manual ESPCMA4BOL002-01, https://static-cms-prod.vinfastauto.com/statics/owner-manual/e-scooter/ESPCMA4BOL002-01-THEON_S_ESPC_BOL_OWNER_MANUAL.pdf"
+  },
+  "about": "km/h"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "two wheels"
+ }
+}

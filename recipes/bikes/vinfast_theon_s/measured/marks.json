@@ -1,0 +1,250 @@
+{
+ "points": {
+  "turn_a": [
+   0.23103,
+   0.66197,
+   -0.51554
+  ],
+  "turn_b": [
+   0.16431,
+   0.65009,
+   -0.62144
+  ],
+  "turn_c": [
+   0.16906,
+   0.61509,
+   -0.59659
+  ],
+  "turn_d": [
+   0.2139,
+   0.62203,
+   -0.53118
+  ],
+  "nose": [
+   0.00333,
+   0.66145,
+   -0.69314
+  ],
+  "kink": [
+   0.24041,
+   0.7097,
+   -0.5053
+  ],
+  "screw": [
+   0.21,
+   0.71017,
+   -0.4841
+  ],
+  "door": [
+   0.07416,
+   0.63136,
+   -0.34842
+  ],
+  "seam": [
+   0.22909,
+   0.46036,
+   0.15033
+  ],
+  "arm_top": [
+   0.22092,
+   0.42996,
+   0.40897
+  ],
+  "arm_low": [
+   0.20237,
+   0.28193,
+   0.46579
+  ],
+  "bolt": [
+   0.13683,
+   0.31137,
+   0.80279
+  ],
+  "flap": [
+   -0.00436,
+   0.51474,
+   1.02006
+  ],
+  "carrier": [
+   0.07254,
+   0.94847,
+   0.93783
+  ],
+  "reflector": [
+   0.03875,
+   0.67629,
+   0.94782
+  ],
+  "tail": [
+   0.01724,
+   0.75293,
+   0.92588
+  ],
+  "axle": [
+   0.12341,
+   0.27749,
+   -0.67562
+  ],
+  "key": [
+   -0.00048,
+   0.77365,
+   -0.30041
+  ],
+  "screen_a": [
+   0.06882,
+   1.0635,
+   -0.43121
+  ],
+  "screen_b": [
+   0.06442,
+   1.03511,
+   -0.4491
+  ],
+  "paint_top": [
+   0.15559,
+   0.93462,
+   -0.40826
+  ]
+ },
+ "miss_mm": {
+  "n005": {
+   "noseR": 1.2,
+   "kinkR": 0.8,
+   "kinkL": 2.1,
+   "axleR": 1.8,
+   "axleL": 7.5,
+   "screen_aR": 0.3,
+   "screen_aL": 0.7,
+   "screen_bR": 1.0,
+   "screen_bL": 0.3,
+   "paint_topR": 0.9,
+   "paint_topL": 2.0
+  },
+  "s_behind": {
+   "kinkR": 34.5,
+   "screwR": 1.1,
+   "seamR": 0.8,
+   "arm_topR": 2.0,
+   "arm_lowR": 0.6,
+   "boltR": 11.3,
+   "carrierR": 0.9,
+   "carrierL": 0.9,
+   "keyR": 1.1
+  },
+  "s_quarter": {
+   "turn_aL": 1.5,
+   "turn_bL": 3.5,
+   "turn_cL": 1.0,
+   "turn_dL": 4.4,
+   "noseR": 1.4,
+   "kinkL": 2.4,
+   "seamL": 0.1,
+   "axleL": 13.3,
+   "screen_aL": 1.8,
+   "screen_bL": 0.9,
+   "paint_topL": 9.6
+  },
+  "n006": {
+   "turn_aR": 0.7,
+   "turn_bR": 1.7,
+   "turn_cR": 3.7,
+   "turn_dR": 3.1,
+   "noseR": 6.3,
+   "kinkR": 5.8,
+   "screwR": 4.2,
+   "doorR": 4.3,
+   "seamR": 2.5,
+   "boltR": 2.0,
+   "flapR": 2.7,
+   "carrierR": 2.2,
+   "tailR": 6.9,
+   "axleR": 6.4
+  },
+  "n007": {
+   "turn_aR": 4.3,
+   "turn_bR": 0.9,
+   "turn_cR": 3.6,
+   "turn_dR": 2.4,
+   "noseR": 2.8,
+   "seamR": 1.0,
+   "axleR": 4.1
+  },
+  "n009": {
+   "screwL": 1.4,
+   "doorL": 2.1,
+   "arm_topL": 8.1,
+   "boltL": 4.1,
+   "carrierR": 0.9,
+   "carrierL": 0.6,
+   "reflectorR": 0.3,
+   "reflectorL": 2.7,
+   "keyL": 0.8
+  },
+  "n010": {
+   "turn_aL": 2.4,
+   "turn_bL": 0.9,
+   "turn_cL": 5.3,
+   "turn_dL": 1.6,
+   "screwL": 4.0,
+   "doorL": 2.6,
+   "seamL": 6.3,
+   "arm_topL": 2.9,
+   "boltL": 7.0,
+   "flapL": 5.6,
+   "carrierL": 2.8,
+   "tailL": 2.6,
+   "axleL": 5.3
+  },
+  "n011": {
+   "screwR": 2.3,
+   "doorR": 5.2,
+   "boltR": 1.3,
+   "carrierL": 1.6,
+   "reflectorR": 2.0,
+   "reflectorL": 2.5,
+   "keyR": 3.3
+  },
+  "side_black": {
+   "turn_aL": 4.7,
+   "turn_bL": 2.2,
+   "turn_cL": 4.1,
+   "screwL": 3.2,
+   "doorL": 3.1,
+   "seamL": 1.2,
+   "arm_topL": 11.6,
+   "arm_lowL": 24.1,
+   "boltL": 1.6,
+   "flapL": 3.0,
+   "carrierL": 1.2,
+   "axleL": 14.8
+  },
+  "front_red": {
+   "turn_aR": 3.5,
+   "turn_aL": 0.7,
+   "turn_bR": 1.1,
+   "turn_bL": 2.0,
+   "turn_cR": 0.3,
+   "turn_cL": 1.3,
+   "turn_dR": 8.5,
+   "turn_dL": 7.2,
+   "axleR": 1.5,
+   "axleL": 1.0,
+   "screen_aR": 0.4,
+   "screen_aL": 0.4,
+   "screen_bR": 0.3,
+   "screen_bL": 0.1,
+   "paint_topR": 0.5,
+   "paint_topL": 0.9
+  },
+  "n012": {
+   "carrierR": 2.6,
+   "carrierL": 4.6,
+   "reflectorR": 6.7,
+   "reflectorL": 5.1,
+   "tailR": 3.1,
+   "tailL": 2.8,
+   "gripR": 3.8,
+   "gripL": 4.0
+  }
+ }
+}

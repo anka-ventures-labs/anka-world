@@ -73,9 +73,14 @@ full = lambda S: sg.box(S.F.pu[0], S.F.pv[0], S.F.pu[-1], S.F.pv[-1])
 polys = lambda p: [g for g in getattr(p, "geoms", [p]) if g.geom_type == "Polygon" and g.area > 2e-5]
 
 
+DOOR = None  # the front door on the band, once its seams are known
+
+
 def panel(S, finish, poly, part="body", dark="gap", back=.020, **k):
     """A panel on the heap with the walls of its shut lines dark, and a board behind it so that no daylight comes through them."""
     w = []
+    if DOOR is not None and S is B and part == "body" and DOOR.contains(poly.representative_point()):
+        part = "door-fr"
     for p in polys(poly):
         if k.get("gap", .0035) and p.buffer(-.006).is_empty:
             continue  # a sliver between two traces
@@ -223,6 +228,10 @@ tailstrip = sg.Polygon(np.vstack([tu, tl[::-1]])).buffer(0)
 ground = sg.Polygon(np.vstack([hem, [(UB, -.1), (0, -.1)]])).buffer(0)
 PAINT = dict(gap=.0040, cell=.0125)
 
+_a, _b2 = da[np.argsort(da[:, 1])], cutters["doorB"][np.argsort(cutters["doorB"][:, 1])]
+_y = np.linspace(spot((.83, .30, -.4))[1], VB + .01, 60)
+DOOR = sg.Polygon(np.vstack([np.c_[np.interp(_y, _a[:, 1], _a[:, 0]), _y], np.c_[np.interp(_y, _b2[:, 1], _b2[:, 0]), _y][::-1]])).buffer(0)
+
 # the handles: a bar in a tight recess of its own outline, and room for fingers above and below
 HANDLES = []
 for front, a, b in ((True, right("h0"), right("h1")), (False, right("h2"), right("h3"))):
@@ -258,14 +267,15 @@ for bar, cup, hole, m, d, half in HANDLES:
     panel(B, "paint", hole, gap=0, back=0, inset=deep, cell=.005, step=.004, radius=.0006, depth=.001)
     sdB = wheels.inside_by(bar)
     crown = lambda q, sdB=sdB: .0095 - .0225 * (1 - (1 - np.clip(sdB(q) / .017, 0, 1)) ** 2.2)
-    H.put("body", "paint", panels.cut(B.S, B.F, bar, gap=0, inset=crown, cell=.0045, step=.004, radius=.001, depth=.006))
+    part_ = "door-fr" if bar is HANDLES[0][0] else "body"
+    H.put(part_, "paint", panels.cut(B.S, B.F, bar, gap=0, inset=crown, cell=.0045, step=.004, radius=.001, depth=.006))
     cutline = sg.box(-.0009, -.0205, .0009, .0195)
     c_, s_ = d
     cutline = affinity.affine_transform(cutline, [c_, -s_, s_, c_, *(m + d * (half - .052 if bar is not HANDLES[1][0] else half - .060))])
-    H.put("body", "gap", panels.cut(B.S, B.F, cutline.intersection(bar.buffer(-.001)), gap=0, inset=-.0133, cell=.004, step=.003, radius=.0002, depth=.0003))
+    H.put(part_, "gap", panels.cut(B.S, B.F, cutline.intersection(bar.buffer(-.001)), gap=0, inset=-.0133, cell=.004, step=.003, radius=.0002, depth=.0003))
 bar, cup, hole, m, d, half = HANDLES[0]  # the driver's has a lock
 lock = panels.cut(B.S, B.F, sg.Point(*(m + d * (half - .028))).buffer(.0068, 20), gap=0, inset=-.0135, cell=.004, step=.003, radius=.0006, depth=.002)
-H.put("body", "chrome", (lock[0] * [-1, 1, 1], lock[1] * [-1, 1, 1], lock[2][:, ::-1]), mirror=False)
+H.put("door-fl", "chrome", (lock[0] * [-1, 1, 1], lock[1] * [-1, 1, 1], lock[2][:, ::-1]), mirror=False)
 
 ring_ = panels.big(flap.difference(flap.buffer(-.0035)))
 H.put("body", "black", panels.cut(B.S, B.F, ring_, gap=0, inset=-.0006, radius=.0002, depth=.0004, step=.008), mirror=False)
@@ -519,9 +529,19 @@ for g in panels.faces([A(full(SG).exterior.coords), seam]):
     g = g.difference(gF.union(gR).buffer(.0005))
     if HERIO:  # the taxi firm covers the post between the doors with its own colour
         panel(SG, "paint", g.intersection(sg.box(gF.bounds[2] - .03, -1, gR.bounds[0] + .03, 9)).difference(gF.union(gR).buffer(.010)), gap=.003, inset=-.001, back=0, depth=.004, part="post")
-    panel(SG, "pillar", g, gap=.004, inset=0)
-for g in (gF, gR):
-    pane(SG, "tint", g, .006)
+    panel(SG, "pillar", g, gap=.004, inset=0, back=.009, part="door-fr" if g.centroid.x < gF.bounds[2] else "body")
+bare_ = lambda g: panels.bare(SG.S, SG.F, g, inset=.006, cell=.05, step=.03)
+H.put("door-fr", "pane-r", bare_(gF))
+H.put("body", "tint", bare_(gR))
+# the edges that an open door shows, its own and the body's
+for part_, poly_, deep_, way_ in (("door-fr", DOOR.intersection(full(B)).buffer(-.0025), .055, 1), ("body", DOOR.intersection(full(B)).buffer(.0025), .080, -1)):
+    e = panels.even(A(panels.big(poly_).exterior.coords)[:-1], .012)
+    e = e[e[:, 1] < VB - .004]
+    e = np.roll(e, -int(np.argmax(np.linalg.norm(e - np.roll(e, 1, 0), axis=1))), 0)  # open above, where the glass is
+    Q = np.stack([B.at(e, d) for d in (.004, deep_ * .5, deep_)], 1)
+    c_ = Q.reshape(-1, 3).mean(0)
+    m = face(grid(Q), c_)
+    H.put(part_, "pillar", m if way_ < 0 else (m[0], -m[1], m[2][:, ::-1]))  # dark, for its ends show from inside beside the dash
 
 # ---------------------------------------------------------------- wheels
 W4 = lambda pts: (A(pts, float) - 600) / 2400 * [1, -1]
@@ -635,22 +655,6 @@ P = [(.78, -.90), (.80, -.5), (.80, .5), (.78, .84), (.54, .90), (.54, 1.55), (.
 H.put("body", "liner", face(plate(sg.Polygon(P), lambda p, h: np.c_[p[:, 0], .225 + .10 * np.clip((np.abs(p[:, 1]) - .95) / .4, 0, 1) - np.reshape(h, -1), p[:, 1]], .002, 0, 1), (0, -300, 0)))
 
 
-def block(lo, hi, r=.04, finish="within"):
-    lo, hi = A(lo, float), A(hi, float)
-    p = sg.box(lo[0], lo[1], hi[0], hi[1]).buffer(-r).buffer(r)
-    H.put("body", finish, plate(p, lambda q, k: np.c_[q, hi[2] + np.reshape(k, -1)], hi[2] - lo[2], r * .6, 3), mirror=False)
-
-
-block((-.70, .24, -.90), (.70, .93, 1.55))
-block((-.66, .80, -1.0), (.66, 1.0, -.62), finish="within")  # dash
-for x in (-.36, .36):
-    block((x - .23, .7, .28), (x + .23, 1.10, .40), .06)
-    block((x - .12, 1.08, .30), (x + .12, 1.27, .40), .05)
-    block((x - .12, 1.08, 1.12), (x + .12, 1.24, 1.20), .05)
-block((-.62, .7, 1.10), (.62, 1.08, 1.24), .06)
-steer = A([-.36, .97, -.42])
-H.put("body", "within", tube(np.array([steer + .18 * A([np.cos(a), np.sin(a) * .9, np.sin(a) * .42]) for a in np.linspace(0, 2 * np.pi, 33)[:-1]]), oval(.014, .014, 8), up=(0, .4, 1), closed=True), mirror=False)
-
 # ---------------------------------------------------------------- mirrors, wipers, fin, spoiler
 def shell():
     """A door mirror: ovals from its inner to its outer end, painted above, dark below, the glass behind, and its foot on the door."""
@@ -662,14 +666,14 @@ def shell():
     c = v[f].mean(1)
     y = np.interp(c[:, 0], path[:, 0], path[:, 1]) + .006
     back_ = c[:, 2] > np.interp(c[:, 0], path[:, 0], path[:, 2]) + .044
-    H.put("body", "roof", (v, nn, f[(c[:, 1] > y) & ~back_]))  # mirrors go with the roof on two-coloured cars
-    H.put("body", "black", (v, nn, f[(c[:, 1] <= y) | back_]))
+    H.put("door-fr", "roof", (v, nn, f[(c[:, 1] > y) & ~back_]))  # mirrors go with the roof on two-coloured cars
+    H.put("door-fr", "black", (v, nn, f[(c[:, 1] <= y) | back_]))
     w = nrm(A([-.27, -.05, 1.0]))
     x = nrm(np.cross([0, 1.0, 0], w))
     yy = np.cross(w, x)
     m = A([.880, 1.094, -.6115])
-    H.put("body", "mirror", plate(sg.box(-.046, -.030, .058, .030).buffer(.016), lambda p, h: m + p[:, :1] * x + p[:, 1:2] * yy + np.reshape(h, (-1, 1)) * w, .004, .001, 1))
-    H.put("body", "black", tube([(.835, 1.050, -.680), (.805, 1.012, -.695), (.770, .995, -.710)], np.stack([oval(.040, .030, 20, 3), oval(.043, .028, 20, 3), oval(.046, .034, 20, 3)]), up=(0, 0, 1)))
+    H.put("door-fr", "mirror", plate(sg.box(-.046, -.030, .058, .030).buffer(.016), lambda p, h: m + p[:, :1] * x + p[:, 1:2] * yy + np.reshape(h, (-1, 1)) * w, .004, .001, 1))
+    H.put("door-fr", "black", tube([(.835, 1.050, -.680), (.805, 1.012, -.695), (.770, .995, -.710)], np.stack([oval(.040, .030, 20, 3), oval(.043, .028, 20, 3), oval(.046, .034, 20, 3)]), up=(0, 0, 1)))
 
 
 shell()
@@ -721,7 +725,44 @@ if HERIO:  # a taxi's sign on the roof, plain, in nodes of its own as the name a
     H.put("sign", "signband", plate(bar_, lambda q, k: np.c_[q[:, 0], y0 + q[:, 1], .063 - np.reshape(k, -1)], .012, .002, 1), plate(bar_, lambda q, k: np.c_[q[:, 0], y0 + q[:, 1], .197 + np.reshape(k, -1)], .012, .002, 1), mirror=False)
 
 CAR = "vinfast_herio" if HERIO else "vinfast_vf5"
-write_json(WORK / f"{CAR}.json", dict(pivots=PIV))
+
+
+def sinking():
+    """The circle on which the front window sinks, in the view from ahead, from three places on its middle line, and the line it sinks behind. The left window."""
+    u = (gF.bounds[0] + gF.bounds[2]) / 2
+    q = SG.at(np.c_[np.full(60, u), np.linspace(gF.bounds[1], gF.bounds[3], 60)])
+    q = q[np.argsort(q[:, 1])]
+    p = A([[np.interp(y, q[:, 1], q[:, 0]) * -1, y] for y in np.linspace(q[0, 1] + .03, q[-1, 1] - .03, 3)])
+    c = np.linalg.solve(2 * (p[1:] - p[0]), (p[1:] ** 2).sum(1) - (p[0] ** 2).sum())
+    b = SG.at(np.c_[np.linspace(gF.bounds[0] + .1, gF.bounds[2] - .02, 20), np.full(20, gF.bounds[1])])
+    k = np.polyfit(b[:, 2], b[:, 1], 1)
+    return dict(axis=c.tolist(), travel=float(.34 / np.hypot(*(p[0] - c))), belt=[float(k[1]), float(k[0])])
+
+
+def screen_grid(across=33, up=13):
+    out = []
+    for v in np.linspace(.03, .97, up) * WS.F.pv[-1]:
+        q = WS.at(np.c_[np.linspace(0, WS.F.pu[-1], 60), np.full(60, v)])
+        q = q[np.argsort(q[:, 0])]
+        for x in np.linspace(-q[-1, 0], q[-1, 0], across):
+            out += [round(float(x), 4)] + [round(float(np.interp(abs(x), q[:, 0], q[:, k])), 4) for k in (1, 2)]
+    return dict(across=across, up=up, points=out)
+
+
+FRAMES = []  # for the cabin: what is seen from inside round the side windows
+for g in panels.faces([A(full(SG).exterior.coords), seam]):
+    front_ = g.centroid.x < gF.bounds[2]
+    for q in polys(g.difference((gF if front_ else gR).buffer(-.004))):
+        v, n, f = panels.bare(SG.S, SG.F, q, inset=.0235, cell=.06, step=.02)
+        FRAMES.append(("door-fr" if front_ else "cabin", (v, -n, f[:, ::-1])))
+        ring_ = panels.even(A((gF if front_ else gR).buffer(-.004).exterior.coords)[:-1], .02)
+    Q = np.stack([SG.at(np.vstack([ring_, ring_[:1]]), d) for d in (.007, .0235)], 1)
+    m = grid(Q)
+    FRAMES += [("door-fr" if front_ else "cabin", m), ("door-fr" if front_ else "cabin", (m[0], -m[1], m[2][:, ::-1]))]
+pickle.dump(FRAMES, open(WORK / "frames.pkl", "wb"))
+MIRRORS = [dict(part="door-f" + s, center=[k * .880, 1.094, -.608], span=[.120, .070], yaw=k * 15.1, tilt=-3.0, fov=28, toe=round(-k * .27, 4)) for s, k in (("l", -1), ("r", 1))]
+INFO = dict(pivots=PIV, mirror=MIRRORS, windscreen=screen_grid(), pane=sinking(), hinge=[.800, .62, -.800], handle=right("h0").tolist())
+write_json(WORK / f"{CAR}.json", INFO)
 pickle.dump(dict(H), open(WORK / f"{CAR}.pkl", "wb"))
 pt = {k: sum(len(m[2]) for m in L_) for k, L_ in H.items()}
 print("triangles", sum(pt.values()), sorted(pt.items(), key=lambda q: -q[1])[:8])

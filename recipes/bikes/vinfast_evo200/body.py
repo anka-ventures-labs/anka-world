@@ -84,7 +84,7 @@ at = [0, .30, .55, .80, 1]
 m = lambda *q: list(zip(at, q))
 d0 = walk(line(deck), m(0, side(PIX((640, 1224),))[0], side(PIX((500, 1321),))[0], side(PIX((400, 1388),))[0], 1))
 d1 = walk(edge_, m(0, [.127, .69, .64], [.115, .645, .755], [.088, .607, .828], [.004, .58, .862]))
-DECK = Skin(loft([d0, lerp(d0, d1, .5) + np.interp(np.linspace(0, 1, 241), [0, .3, .8, 1], [.002, .003, .003, 0])[:, None] * A([0, 1, .3]), d1], [0, .5, 1], knots=(np.r_[0, .15, .3, .45, .6, .72, .8, .87, .93, .97, 1], 6), middle=True), CAMS)
+DECK = Skin(loft([d0, lerp(d0, d1, .5) + np.interp(np.linspace(0, 1, 241), [0, .3, .8, 1], [.002, .003, .003, 0])[:, None] * A([0, 1, .3]), d1], [0, .5, 1], knots=(np.r_[0, .1, .2, .27, .33, .39, .45, .51, .57, .62, .67, .72, .77, .82, .86, .90, .93, .96, .98, 1], 6), middle=True), CAMS)
 
 # ---------------------------------------------------------------- the shield's inner side: a flat face, and the steering post standing out of it
 vee, neck = LINE["vee"], LINE["neck"]
@@ -159,7 +159,14 @@ if __name__ == "__main__":
         print(n, "off its lines, mm:", [f"{np.median(d):.1f} to {d.max():.1f}" for d in (s_.foot(q[::4])[2] * 1000 for q in ls)])
     walls = []
     paint = lambda s, poly, **k: H.put("body", "paint", s.cut(poly, walls=walls, **{**dict(gap=.0006, radius=.0010, cell=.014, step=.007, depth=.004), **k}), mirror=True)
-    paint(FLANK, full(FLANK).difference(SIGNAL.buffer(-.001)).difference(POCKET), middle=True, depth=.0012)
+    # Its turned-in edge along the deck would stand out of the deck, which meets it at an angle: left out there.
+    v, n, f = FLANK.cut(full(FLANK).difference(SIGNAL.buffer(-.001)).difference(POCKET), walls=walls, gap=.0006, radius=.0010, cell=.014, step=.007, depth=.0012, middle=True)
+    at = v[f].mean(1)
+    u, w, away = DECK.S.foot(at)
+    up = np.cross(DECK.S.eval(u + .004, w) - DECK.S.eval(u - .004, w), DECK.S.eval(u, np.minimum(w, .99) + .01) - DECK.S.eval(u, np.minimum(w, .99) - .01))
+    up = nrm(up * np.sign(up[:, 1:2]))
+    f = f[~((away < .0040) & (at[:, 2] > .58) & (at[:, 1] > .575) & ((nrm(n[f].mean(1)) * up).sum(1) < -.2))]
+    H.put("body", "paint", (v, n, f), mirror=True)
     paint(SHIELD, full(SHIELD).difference(TURN.buffer(-.001)), middle=True, gap=.0006, radius=.0012, depth=.0015)
     paint(BAND, full(BAND))
     paint(BOX, full(BOX), middle=True, cell=.02)
