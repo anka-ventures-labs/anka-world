@@ -156,6 +156,14 @@ is baked. [Shaders](addons/anka_world/roomlight/README.md) read it and mix the
 reflections of L-shaped rooms, and a check looks for steps and dark edges. The
 suite skips its test, and says so, where embreex is missing.
 
+## Furnished rooms
+
+[Interior](tools/interior/README.md) draws rooms from a description in
+numbers: walls, openings, joinery, furniture and small things, with doors,
+seats, blocks and floors as data. It needs numpy when a room is made and
+nothing at run time. The suite skips its test, and says so, where numpy or
+Pillow is missing.
+
 ## Closed solids
 
 [Solids](tools/solids/README.md) makes vessels, basins and handles a player
