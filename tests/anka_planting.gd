@@ -58,10 +58,7 @@ func grove(folder: String) -> void:
 			var was: Vector3 = plants._sorted
 			plants.update(place[0] + Vector3(i, 0, 0))
 			if plants._sorted != was: asked += 1
-			if plants._task >= 0: WorkerThreadPool.wait_for_task_completion(plants._task)
-			if plants._task >= 0:
-				plants._task = -1
-				plants._lay(plants._job)
+			if plants._sorts >= 0: plants._lay()
 		expect(asked in range(12, 17), "Sorted %d times in 30 m" % asked)
 		var walked: Array = there.call(plants)
 		var from_there: Vector3 = plants._sorted

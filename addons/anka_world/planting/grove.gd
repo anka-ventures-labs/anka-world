@@ -36,26 +36,11 @@ var _materials: Array[ShaderMaterial] = []
 var _barks := {}
 var _sorted := Vector3.INF
 var _count := 0
-# Two for each variant of each kind, near form and middle one, in the order in which they were first planted.
-var _slots := 0
-# Which are drawn from where: worked out on another thread while somebody walks or drives, for it takes 5 ms. And what lies on the card.
-var _task := -1
-var _job: Job
+# Which plants are drawn in which form from where: worked out on another thread while somebody walks or drives, for it takes 5 ms. thicket.gd does so in the same way.
+var _sorts := -1
+var _found := [{}]
+# What lies on the card.
 var _lies := {}
-
-
-# What the other thread gets, and what it gives back. For each cell the places, the slots and the poses as the card wants them, twelve numbers each.
-class Job extends RefCounted:
-	var at: Array[PackedVector3Array] = []
-	var slot: Array[PackedInt32Array] = []
-	var pose: Array[PackedFloat32Array] = []
-	var eye := Vector3.ZERO
-	var near := 0.0
-	var mid := 0.0
-	var middle_from := 0.0
-	var shade := 0.0
-	var forms: Array[PackedFloat32Array] = []
-	var shades: Array[PackedFloat32Array] = []
 
 
 static func picture(path: String) -> ImageTexture:
@@ -91,10 +76,9 @@ func clear() -> void:
 	_far_rows = {}
 	_bodies = {}
 	_materials = []
-	_wait()
+	_drop_sort()
 	_sorted = Vector3.INF
 	_count = 0
-	_slots = 0
 	_lies = {}
 
 
@@ -132,8 +116,7 @@ func _open_kind(kind: String) -> Dictionary:
 	if _kinds.has(kind): return _kinds[kind]
 	var row: Dictionary = book.plants[kind]
 	var leaf := picture(_folder.path_join(row.leaf))
-	var made := {"forms": [], "shades": [], "variants": row.variants, "leaf": leaf, "slot": _slots}
-	_slots += row.variants.size() * 2
+	var made := {"forms": [], "shades": [], "variants": row.variants, "leaf": leaf, "number": _kinds.size()}
 	var ends := [[0.0, profile.near], [profile.near, profile.mid]]
 	var looks := []
 	for i in 2:
@@ -196,7 +179,7 @@ func plant(kind: String, rows: PackedFloat32Array) -> void:
 		var key := Vector2i(floori(at.x / profile.cell), floori(at.z / profile.cell))
 		if not _cells.has(key): _cells[key] = [PackedVector3Array(), PackedInt32Array(), PackedFloat32Array()]
 		_cells[key][0].append(at)
-		_cells[key][1].append(made.slot + v * 2)
+		_cells[key][1].append(made.number * 256 + v)
 		var b := pose.basis
 		_cells[key][2].append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, at.x, b.x.y, b.y.y, b.z.y, at.y, b.x.z, b.y.z, b.z.z, at.z]))
 		var block := Vector2i(floori(at.x / profile.block), floori(at.z / profile.block))
@@ -296,83 +279,88 @@ static func _panes() -> ArrayMesh:
 func update(eye: Vector3) -> void:
 	if profile.is_empty(): return
 	for mat in _materials: mat.set_shader_parameter("eye", eye)
-	if _task >= 0:
-		if not WorkerThreadPool.is_task_completed(_task): return
-		_wait()
-		_lay(_job)
+	if _sorts >= 0 and WorkerThreadPool.is_task_completed(_sorts): _lay()
 	# Begun before the room that it leaves is used up, since the eye goes on meanwhile.
 	var went := eye.distance_to(_sorted)
-	if went < profile.step * 0.6: return
+	if _sorts >= 0 or went < profile.step * 0.6: return
 	_sorted = eye
-	_job = _sort_from(eye)
-	if went > profile.step * 5.0:
-		# Put there, and not walked.
-		_sort(_job)
-		_lay(_job)
-	else:
-		var job := _job
-		_task = WorkerThreadPool.add_task(func(): _sort(job))
-
-
-func _wait() -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
-	_task = -1
-
-
-func _exit_tree() -> void: _wait()
-
-
-func _sort_from(eye: Vector3) -> Job:
-	var job := Job.new()
-	job.eye = eye
-	# Both forms while they trade places.
-	job.near = profile.near + profile.step
-	job.mid = profile.mid + profile.step
-	job.middle_from = profile.near - profile.band - profile.step
-	job.shade = profile.shade + profile.step if profile.shade > 0.0 else 0.0
-	job.forms.resize(_slots)
-	job.shades.resize(_slots)
-	var n := ceili(job.mid / profile.cell)
+	var reach: float = profile.mid + profile.step
+	var n := ceili(reach / profile.cell)
 	var middle := Vector2i(floori(eye.x / profile.cell), floori(eye.z / profile.cell))
+	var cells: Array[Array] = []
 	for i in range(-n, n + 1):
 		for j in range(-n, n + 1):
 			var cell: Array = _cells.get(middle + Vector2i(i, j), [])
-			if cell.is_empty(): continue
-			job.at.append(cell[0])
-			job.slot.append(cell[1])
-			job.pose.append(cell[2])
-	return job
+			if cell: cells.append(cell)
+	var ends := _ends()
+	_sort(func() -> Dictionary: return _pick(cells, eye, ends))
+	# Put there, and not walked.
+	if went > profile.step * 5.0: _lay()
 
 
-static func _sort(job: Job) -> void:
-	for c: int in job.at.size():
-		var at: PackedVector3Array = job.at[c]
-		var slot: PackedInt32Array = job.slot[c]
-		var pose: PackedFloat32Array = job.pose[c]
+# Metres to which each form is drawn: near ends, middle begins, middle ends, shade ends. Both forms while they trade places.
+func _ends() -> Vector4: return Vector4(profile.near + profile.step, profile.near - profile.band - profile.step, profile.mid + profile.step, _shade() + profile.step)
+
+
+# `work` returns the rows for each form as the card wants them: { (number of the kind, variant, 0 near, 1 middle, 2 shade): floats }. It gets all that it needs and nothing of this node: Godot
+# refuses to free whoever has a method running on another thread.
+func _sort(work: Callable) -> void:
+	var out := [{}]
+	_found = out
+	_sorts = WorkerThreadPool.add_task(func(): out[0] = work.call())
+
+
+func _drop_sort() -> void:
+	if _sorts >= 0: WorkerThreadPool.wait_for_task_completion(_sorts)
+	_sorts = -1
+
+
+func _exit_tree() -> void: _drop_sort()
+
+
+# For each cell the places, the kinds and variants, and the poses as the card wants them, twelve numbers each.
+static func _pick(cells: Array[Array], eye: Vector3, ends: Vector4) -> Dictionary:
+	var lists := {}
+	for cell: Array in cells:
+		var at: PackedVector3Array = cell[0]
+		var which: PackedInt32Array = cell[1]
+		var pose: PackedFloat32Array = cell[2]
 		for i: int in at.size():
-			var d: float = job.eye.distance_to(at[i])
-			if d > job.mid: continue
-			var row: PackedFloat32Array = pose.slice(i * 12, i * 12 + 12)
-			var s: int = slot[i]
-			if d < job.near: job.forms[s].append_array(row)
-			if d < job.shade: job.shades[s].append_array(row)
-			if d > job.middle_from: job.forms[s + 1].append_array(row)
+			var away: float = eye.distance_to(at[i])
+			if away <= ends.z: _note(lists, which[i] >> 8, which[i] & 255, pose.slice(i * 12, i * 12 + 12), away, ends)
+	return lists
 
 
-func _lay(job: Job) -> void:
-	for kind in _kinds.values():
+static func _note(lists: Dictionary, kind: int, variant: int, row: PackedFloat32Array, away: float, ends: Vector4) -> void:
+	if away < ends.x: _add(lists, Vector3i(kind, variant, 0), row)
+	if away > ends.y: _add(lists, Vector3i(kind, variant, 1), row)
+	if away < ends.w: _add(lists, Vector3i(kind, variant, 2), row)
+
+
+static func _add(lists: Dictionary, key: Vector3i, row: PackedFloat32Array) -> void:
+	if not lists.has(key): lists[key] = PackedFloat32Array()
+	var list: PackedFloat32Array = lists[key]
+	list.append_array(row)
+	lists[key] = list
+
+
+# What was sorted goes to the card, once it is done.
+func _lay() -> void:
+	_drop_sort()
+	var lists: Dictionary = _found[0]
+	for kind: Dictionary in _kinds.values():
 		for f: int in kind.forms.size():
-			var s: int = kind.slot + f
-			_show(kind.forms[f], job.forms[s])
-			if f % 2 == 0: _show(kind.shades[f / 2], job.shades[s] if job.shade > 0.0 else job.forms[s])
+			_put(kind.forms[f], lists.get(Vector3i(kind.number, f / 2, f % 2), PackedFloat32Array()))
+			if f % 2 == 0: _put(kind.shades[f / 2], lists.get(Vector3i(kind.number, f / 2, 2), PackedFloat32Array()))
 
 
-func _show(node: MultiMeshInstance3D, rows: PackedFloat32Array) -> void:
+func _put(node: MultiMeshInstance3D, rows: PackedFloat32Array) -> void:
 	if _lies.has(node) and _lies[node] == rows: return
 	_lies[node] = rows
-	var count := rows.size() / 12
-	if node.multimesh.instance_count != count: node.multimesh.instance_count = count
-	if count: node.multimesh.buffer = rows
+	var many := node.multimesh
+	var count := rows.size() / (16 if many.use_custom_data else 12)
+	if many.instance_count != count: many.instance_count = count
+	if count: many.buffer = rows
 	node.visible = count > 0
 
 

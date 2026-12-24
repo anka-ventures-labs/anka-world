@@ -27,8 +27,6 @@ var _shapes := []
 var _task := -1
 var _batch: Array = []
 var _made: Array = []
-var _sort := -1
-var _sorting := []
 var _gathered := Vector3.INF
 var _pane: ArrayMesh
 var _shown := 0
@@ -52,7 +50,6 @@ func clear() -> void:
 	kinds = []
 	_tiles = {}
 	_shapes = []
-	_sorting = []
 	_gathered = Vector3.INF
 	_pane = null
 	_look = null
@@ -62,9 +59,8 @@ func clear() -> void:
 # Until nobody else works for it. What they made is dropped.
 func _rest() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_group_task_completion(_task)
-	if _sort >= 0: WorkerThreadPool.wait_for_task_completion(_sort)
 	_task = -1
-	_sort = -1
+	_drop_sort()
 
 
 ## Whether the world can move by that much without anything being grown anew.
@@ -88,7 +84,10 @@ func carry_over(by: Vector3, origin := Vector2.ZERO) -> void:
 		tiles[key + on] = tile
 	_tiles = tiles
 	for kind in _kinds.values():
-		for node in kind.forms + kind.shades: node.position += by
+		for node in kind.forms + kind.shades:
+			node.position += by
+			# Laid anew as soon as they are sorted for the new place.
+			_lies.erase(node)
 	if _gathered.is_finite(): _gathered += by
 
 
@@ -177,20 +176,18 @@ func follow(eye: Vector3) -> void:
 	if _pane == null: _begin()
 	for mat in _materials: mat.set_shader_parameter("eye", eye)
 	if _task >= 0 and WorkerThreadPool.is_group_task_completed(_task): _show()
-	if _sort >= 0 and WorkerThreadPool.is_task_completed(_sort): _lay_near()
+	if _sorts >= 0 and WorkerThreadPool.is_task_completed(_sorts): _lay()
 	if _task < 0: _ask(eye)
 	# What stands near is sorted anew when the eye has moved, or more of it has grown.
-	if _sort < 0 and eye.distance_to(_gathered) > profile.step:
+	if _sorts < 0 and eye.distance_to(_gathered) > profile.step:
 		_gathered = eye
 		var rows := []
 		var reach: float = profile.mid + profile.step
 		for key in _tiles:
 			if _tiles[key].rows.size() and _away(key, eye) < reach: rows.append([_tiles[key].rows, _tiles[key].base])
-		var how := profile
 		var shapes := _shapes
-		var out := [{}]
-		_sorting = out
-		_sort = WorkerThreadPool.add_task(func(): out[0] = _gather(rows, eye, how, shapes))
+		var ends := _ends()
+		_sort(func() -> Dictionary: return _gather(rows, eye, ends, shapes))
 
 
 ## All that is in sight, at once: for a first picture, behind a curtain.
@@ -202,15 +199,15 @@ func fill(eye: Vector3) -> void:
 	while _task >= 0:
 		_show()
 		_ask(eye)
-	if _sort >= 0: _lay_near()
+	if _sorts >= 0: _lay()
 	_gathered = Vector3.INF
 	follow(eye)
-	_lay_near()
+	_lay()
 
 
 func _wait() -> void:
 	if _task >= 0: _show()
-	if _sort >= 0: _lay_near()
+	if _sorts >= 0: _lay()
 
 
 func _exit_tree() -> void:
@@ -332,65 +329,37 @@ func _show() -> void:
 		if _away(_batch[k], _gathered) < profile.mid: _gathered = Vector3.INF
 
 
-static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) -> Dictionary:
+static func _gather(tiles: Array, eye: Vector3, ends: Vector4, shapes: Array) -> Dictionary:
 	var lists := {}
-	var step: float = how.step
-	var near: float = how.near
-	var from: float = near - float(how.band) - step
-	var mid := float(how.mid) + step
-	var shade := (float(how.shade) if float(how.get("shade", 0.0)) > 0.0 else near) + step
-	near += step
 	for tile: Array in tiles:
 		var rows: PackedFloat32Array = tile[0]
 		var base: Vector3 = tile[1]
-		for i in range(0, rows.size(), ROW):
-			var d := (Vector3(rows[i + 1], rows[i + 2], rows[i + 3]) + base).distance_to(eye)
-			if d > mid: continue
+		for i: int in range(0, rows.size(), ROW):
+			var d: float = (Vector3(rows[i + 1], rows[i + 2], rows[i + 3]) + base).distance_to(eye)
+			if d > ends.z: continue
 			var k := int(rows[i])
 			var shape: Dictionary = shapes[k]
-			var v := _variant(rows[i + 1], rows[i + 3], shape.variants.size())
+			var variants: Array = shape.variants
+			var v: int = _variant(rows[i + 1], rows[i + 3], variants.size())
 			var row := PackedFloat32Array()
 			row.resize(16)
-			_pose(row, 0, rows, i, shape.variants[v])
+			_pose(row, 0, rows, i, variants[v])
 			row[3] += base.x
 			row[7] += base.y
 			row[11] += base.z
-			var tint := _tint(rows[i + 7], shape.mean)
+			var tint: Vector3 = _tint(rows[i + 7], shape.mean)
 			row[12] = tint.x
 			row[13] = tint.y
 			row[14] = tint.z
-			if d < near: _add(lists, Vector3i(k, v, 0), row)
-			if d > from: _add(lists, Vector3i(k, v, 1), row)
-			if d < shade: _add(lists, Vector3i(k, v, 2), row)
+			_note(lists, k, v, row, d, ends)
 	return lists
 
 
-static func _add(lists: Dictionary, key: Vector3i, row: PackedFloat32Array) -> void:
-	if not lists.has(key): lists[key] = []
-	lists[key].append(row)
-
-
-func _lay_near() -> void:
-	WorkerThreadPool.wait_for_task_completion(_sort)
-	_sort = -1
-	for k in kinds.size():
-		var kind: Dictionary = _kinds[kinds[k]]
-		for f in kind.forms.size():
-			var rows: Array = _sorting[0].get(Vector3i(k, f / 2, f % 2), [])
-			_put(kind.forms[f], rows)
-			if f % 2 == 0: _put(kind.shades[f / 2], _sorting[0].get(Vector3i(k, f / 2, 2), []))
-
-
-static func _put(node: MultiMeshInstance3D, rows: Array) -> void:
+# They are laid where they stand now, and the engine is spared adding up a box for thousands.
+func _put(node: MultiMeshInstance3D, rows: PackedFloat32Array) -> void:
 	node.position = Vector3.ZERO
-	var all := PackedFloat32Array()
-	for row in rows: all.append_array(row)
-	var many := node.multimesh
-	node.visible = not rows.is_empty()
-	many.instance_count = rows.size()
-	if rows.is_empty(): return
-	many.custom_aabb = AABB(Vector3(all[3], all[7], all[11]) - Vector3.ONE * 300.0, Vector3.ONE * 600.0)
-	many.buffer = all
+	if rows: node.multimesh.custom_aabb = AABB(Vector3(rows[3], rows[7], rows[11]) - Vector3.ONE * 300.0, Vector3.ONE * 600.0)
+	super(node, rows)
 
 
 func counts() -> Dictionary:
