@@ -483,18 +483,20 @@ MAKE = {"tree": tree, "palm": palm, "bush": bush, "hedge": hedge}
 
 
 def leaves(sheet, folder, scans):
-    """The picture that both meshes of a plant wear, 1024 x 1024."""
+    """The picture that both meshes of a plant wear, 1024 x 1024, and the slopes and thickness of the same leaves where a scan tells them."""
     page = np.zeros((1024, 1024, 4), np.float32)
     pick = sheet["leaf"]
     kind = pick["scan"]
     if (folder / kind / f"{kind}.gltf").exists():
         # Whole sprays of a scanned plant. On a clipped face they lie over each other as they would on the bush.
-        sprays = adopt.sprays_of(pick, folder, 2)[0]
-        if sheet["form"] != "hedge": return sprays
+        sprays, relief, _ = adopt.sprays_of(pick, folder, 2)
+        if sheet["form"] != "hedge": return sprays, relief
         cut = [sprays[y:y + 512, x:x + 512] for y in (0, 512) for x in (0, 512)]
         page[512:] = sprays[:512]
         page[:512] = draw.wall(cut, (1024, 512), sheet.get("leaf_size", 0.12) * 1024, layers=sheet.get("layers", 7.0))
-        return page
+        # The clipped face is thick everywhere and even enough.
+        relief[512:], relief[:512] = relief[:512].copy(), [0.5, 0.5, 0.1]
+        return page, relief
     if kind not in scans:
         found = {p.name.rsplit("_", 1)[1].split(".")[0]: p for p in (folder / kind).iterdir() if "_" in p.name}
         scans[kind] = draw.leaves(found["Color"], found["Opacity"])
@@ -506,10 +508,10 @@ def leaves(sheet, folder, scans):
     if sheet["form"] == "hedge":
         for k in range(2): page[512:, k * 512:k * 512 + 512] = draw.twig(cut, sheet.get("twigs_like", {}), 512, 11 + k)
         page[:512] = draw.wall(cut, (1024, 512), sheet.get("leaf_size", 0.035) * 1024)
-        return page
+        return page, None
     if sheet["form"] != "palm":
         for k in range(4): page[k // 2 * 512:k // 2 * 512 + 512, k % 2 * 512:k % 2 * 512 + 512] = draw.twig(cut, sheet.get("twigs_like", {}), 512, 11 + k)
-        return page
+        return page, None
     f = sheet["fronds"]
     flat = np.concatenate([np.zeros((512, 1024, 3)) + pick["tone"], np.zeros((512, 1024, 1))], axis=2)
     if f["kind"] == "feather":
@@ -530,7 +532,7 @@ def leaves(sheet, folder, scans):
         a, b = int(u0 * 1024), int(u1 * 1024)
         shade = np.linspace(1.12, 0.88, 512)[:, None, None] * (1 + 0.05 * np.random.default_rng(3).normal(0, 1, (512, b - a, 1)))
         page[512:, a:b] = np.concatenate([np.clip(np.array(tone) * shade, 0, 1), np.ones((512, b - a, 1))], axis=2)
-    return page
+    return page, None
 
 
 def fan_picture(cut, f, size=512, seed=5, tone=None, torn=0.0):
@@ -596,9 +598,11 @@ def one(name, sheet, folder, out):
     """The files of one kind, its row of the book, and its pictures from afar."""
     row, pictures = {"variants": []}, []
     if sheet["form"] == "scan":
-        page, _, plants = adopt.one(sheet, folder, Plant)
-    else: page, plants = leaves(sheet, folder, {}), [(MAKE[sheet["form"]](sheet, seed), None, sheet) for seed in sheet.get("seeds", [1, 2])]
+        page, relief, plants = adopt.one(sheet, folder, Plant)
+    else: (page, relief), plants = leaves(sheet, folder, {}), [(MAKE[sheet["form"]](sheet, seed), None, sheet) for seed in sheet.get("seeds", [1, 2])]
     draw.write(out / f"{name}.leaf.bin", page)
+    # Beside the leaves of a scan: which way each spot is tilted, and how thin it is.
+    if relief is not None: draw.write(out / f"{name}.leaf_n.bin", relief, 95)
     for k, (plant, tree, own) in enumerate(plants):
         save(out / f"{name}_{k}.glb.bin", {"near": plant.near, "mid": plant.mid})
         plant.side = max(plant.height, 2 * plant.reach) * 1.04
@@ -607,7 +611,7 @@ def one(name, sheet, folder, out):
         if flat: pictures.append(adopt.afar(plant, tree, own, page, CELL) if tree else afar(plant, page, sheet.get("bark_tone", [0.42, 0.38, 0.32])))
         row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": round(plant.reach, 3),
                                 "triangles": [sum(m.triangles for m in part.values()) for part in (plant.near, plant.mid)]})
-    row.update(leaf=f"{name}.leaf.bin", bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
+    row.update(leaf=f"{name}.leaf.bin", **({} if relief is None else {"leaf_n": f"{name}.leaf_n.bin"}), bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
     return row, pictures
 
 

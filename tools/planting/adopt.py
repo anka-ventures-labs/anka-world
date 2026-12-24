@@ -51,6 +51,8 @@ def follow(part, step, foot, least=8):
     n = len(p)
     i, j = np.r_[t[:, 0], t[:, 1], t[:, 2]], np.r_[t[:, 1], t[:, 2], t[:, 0]]
     long = np.linalg.norm(p[i] - p[j], axis=1) + 1e-9
+    # A ring has to be broader than the triangles it is made of.
+    step = max(step, 2 * np.percentile(long, 95))
     near = np.nonzero(np.linalg.norm(p - foot, axis=1) < np.linalg.norm(p - foot, axis=1).min() + step * 0.8)[0]
     graph = coo_matrix((np.r_[long, long], (np.r_[i, j], np.r_[j, i])), (n, n)).tocsr()
     # Doubled edges were added up: nearly the same way for all.
@@ -66,7 +68,9 @@ def follow(part, step, foot, least=8):
     good = (count >= least) & (level >= 0)
     up = np.full(len(count), -1)
     a, b = np.r_[label[i], label[j]], np.r_[label[j], label[i]]
-    lower = level[a] == level[b] - 1
+    # A long triangle may reach over a ring or two.
+    lower = np.nonzero(good[a] & good[b] & (level[a] < level[b]))[0]
+    lower = lower[np.argsort(level[a[lower]], kind="stable")]
     up[b[lower]] = a[lower]
     # The radius is the distance from the line, not from the middle of the ring.
     ahead = middle - np.where((up >= 0)[:, None], middle[up], middle - [0, 1, 0])
@@ -198,7 +202,7 @@ class Tree:
         name = sheet["scan"]
         nodes = scan.read(folder / name / f"{name}.gltf")
         wanted = sheet.get("nodes")
-        parts = [p for n, ps in nodes.items() if not wanted or n in wanted for p in ps]
+        parts = set_out(nodes, sheet["together"]) if "together" in sheet else [p for n, ps in nodes.items() if not wanted or n in wanted for p in ps]
         if not parts: raise SystemExit(f"{name} has none of {wanted}. It has {', '.join(nodes)}")
         if not any(p.leaf for p in parts):
             # Leaves cut out as triangles need no opacity.
@@ -288,10 +292,13 @@ class Tree:
                 rgb, a, _ = p.skin.at(p.uv[p.t].mean(1))
                 size = np.linalg.norm(np.cross(p.p[p.t[:, 1]] - p.p[p.t[:, 0]], p.p[p.t[:, 2]] - p.p[p.t[:, 0]]), axis=1) * (1 if a is None else a > 0.5)
                 seen.append(np.r_[(rgb * size[:, None]).sum(0), size.sum()])
-            whole = np.sum(seen, 0) if seen else None
+            whole, made = np.sum(seen, 0) if seen else None, {}
             for p in group:
-                share = (np.array(want) / np.maximum(whole[:3] / whole[3], 1e-3)) ** pull
-                p.skin = scan.Skin(np.clip(p.skin.colour * share.astype(np.float32), 0, 1), p.skin.slope, p.skin.opacity, p.skin.scale, p.skin.offset)
+                old = p.skin
+                if id(old) not in made:
+                    share = (np.array(want) / np.maximum(whole[:3] / whole[3], 1e-3)) ** pull
+                    made[id(old)] = old, scan.Skin(np.clip(old.colour * share.astype(np.float32), 0, 1), old.slope, old.opacity, old.scale, old.offset)
+                p.skin = made[id(old)][1]
 
     def shape(self, sheet):
         """The breadth and the bole that were measured, and nothing below the first bough."""
@@ -451,49 +458,65 @@ def sprays_of(leaf, folder, across_=ACROSS):
 
 
 def dressed(plant, tree, sheet, known, near, count, seed):
-    """Cards for the near or the simple form."""
-    dice, feet = np.random.default_rng(seed), []
+    """Cards for the near or the simple form. Returns where each spray hangs."""
+    dice, feet, placed = np.random.default_rng(seed), [], []
     air, cell = tree.air, 1 / ACROSS
     for rows, middle, ahead, across, face, u, v, _ in tree.sprays(count, seed):
+        # A pruned crown has holes: whole sprays are missing, more of them on one side.
+        side = middle[[0, 2]] @ [math.cos(sheet.get("bare_side", 0.7)), math.sin(sheet.get("bare_side", 0.7))] / max(plant.reach, 1e-6)
+        if dice.random() < sheet.get("pruned", 0.0) * (1 + side): continue
         wide, high = np.ptp(u), np.ptp(v)
         rank = np.argsort([abs(k[0] - math.log(wide / high)) + dice.uniform(0, 0.35) for k in known])
-        flip = dice.random() < 0.5
         k = int(rank[0])
-        # As large as its leaves reach, and a little more, for one flat picture stands for a spray that is deep.
+        # As large as its leaves reach, and a little more, for one picture stands for a spray that is deep.
         grow = sheet.get("full", 1.25)
         foot = middle + across * u.mean() + ahead * (v.mean() - high * grow / 2)
-        feet.append(foot + ahead * high * 0.2)
-        turns = ((0.0, k),) if not near else ((0.0, k), (dice.uniform(1.0, 1.9), int(rank[1 % len(rank)])))
-        for turn, k_ in turns:
-            f = face * math.cos(turn) + across * math.sin(turn)
-            if not near:
-                # Whoever is a street away looks from the side. A card that lies flat would be a line.
-                f = f * [1, 0.25, 1] + 0.35 * np.array([math.cos(turn_ := dice.uniform(0, 2 * math.pi)), 0, math.sin(turn_)])
-                f -= ahead * (f @ ahead)
-                f /= max(np.linalg.norm(f), 1e-9)
-            u0, v0 = (k_ % ACROSS + 0.006) * cell, (k_ // ACROSS + 0.006) * cell
-            region = [u0, v0, u0 + cell * 0.988, v0 + cell * 0.988]
-            if flip: region[0], region[2] = region[2], region[0]
-            spray(plant, air, foot, ahead, f, high * grow, wide * grow if turn == 0 else min(wide, max(np.ptp(v) * 0.7, wide * 0.6)) * grow, region, near, dice.random(), sheet.get("flutter", 1.0))
+        feet.append(foot + ahead * high * 0.12)
+        if near:
+            # Rolled about its twig, away from the planes of the sprays beside it.
+            tries = [face * math.cos(t) + across * math.sin(t) for t in dice.uniform(-1.1, 1.1, 5)]
+            beside = [f for q, f in placed if np.linalg.norm(q - middle) < 1.2 * max(wide, high)]
+            f = min(tries, key=lambda t: max((abs(t @ o) for o in beside), default=0))
+            placed.append((middle, f))
+        else:
+            # Whoever is a street away looks from the side. A card that lies flat would be a line.
+            f = face * [1, 0.25, 1] + 0.35 * np.array([math.cos(turn := dice.uniform(0, 2 * math.pi)), 0, math.sin(turn)])
+            f -= ahead * (f @ ahead)
+            f /= max(np.linalg.norm(f), 1e-9)
+        u0, v0 = (k % ACROSS + 0.006) * cell, (k // ACROSS + 0.006) * cell
+        region = [u0, v0, u0 + cell * 0.988, v0 + cell * 0.988]
+        if dice.random() < 0.5: region[0], region[2] = region[2], region[0]
+        spray(plant, air, foot, ahead, f, high * grow, wide * grow, region, near, dice.random(), sheet.get("flutter", 1.0), sheet.get("fold", 0.6) * dice.uniform(0.75, 1.3), sheet.get("droop", 0.12))
     return np.array(feet)
 
 
-def spray(plant, air, foot, ahead, face, long, wide, region, near, phase, flutter):
-    """One picture on two triangles. Each corner is lit as the crown around it faces, and by as much sky as reaches it."""
+def spray(plant, air, foot, ahead, face, long, wide, region, near, phase, flutter, fold, droop):
+    """One picture, near by folded along its twig and hanging at the tip, so that it is a body with two sides and no plate. Each corner is lit as the crown
+    around it faces, and by as much sky as reaches it."""
     across = np.cross(ahead, face)
-    # The picture was taken with `across` to the right and `ahead` up.
-    p = np.array([foot + ahead * long - across * wide / 2, foot + ahead * long + across * wide / 2, foot + across * wide / 2, foot - across * wide / 2])
     u0, v0, u1, v1 = region
+    # The picture was taken with `across` to the right and `ahead` up.
+    if near:
+        arms = [(-across * math.cos(fold) - face * math.sin(fold)) * wide / 2, np.zeros(3), (across * math.cos(fold) - face * math.sin(fold)) * wide / 2]
+        rise = face * math.sin(fold) * wide / 5
+        ends = [(foot + rise, v1, 0.15), (foot + ahead * long + rise - np.array([0, droop * long, 0]), v0, 1.0)]
+        p = np.array([e + a for e, _, _ in ends for a in arms])
+        uv = [[u, v] for _, v, _ in ends for u in (u0, (u0 + u1) / 2, u1)]
+        t = [[0, 1, 4], [0, 4, 3], [1, 2, 5], [1, 5, 4]]
+        own = np.array([face + across * s * math.sin(fold) * 1.3 for s in (-1, 0, 1)] * 2)
+        shake = np.repeat([0.15, 1.0], 3) * flutter
+    else:
+        p = np.array([foot + ahead * long - across * wide / 2, foot + ahead * long + across * wide / 2, foot + across * wide / 2, foot - across * wide / 2])
+        uv, t, own, shake = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [[0, 1, 2], [0, 2, 3]], np.array([face] * 4), np.array([1, 1, 0.15, 0.15]) * flutter
     middle = p.mean(0)
     # Half way in, or the corners of cards at the rim would all look into the open air.
     look = middle + (p - middle) * 0.6
-    n = air.out(look) + 0.45 * face * np.sign(face @ air.out(middle)[0] + 0.3) + [0, 0.18, 0]
+    out = air.out(look)
+    n = out + 0.55 * own * np.where((own * out).sum(1) > -0.3, 1, -1)[:, None] + [0, 0.18, 0]
     n /= np.linalg.norm(n, axis=1, keepdims=True)
-    open_ = np.clip(air.open(look) * 1.25, 0.12, 1)
-    told = np.concatenate([plant.data(p[:2], 1.0, flutter, phase), plant.data(p[2:], 1.0, 0.15 * flutter, phase)])
-    told[:, 2] = open_
-    mesh = (plant.near if near else plant.mid)["leaf"]
-    mesh.add(p, n, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], told, [[0, 1, 2], [0, 2, 3]])
+    told = plant.data(p, np.clip(air.open(look) * 1.25, 0.12, 1), 0.0, phase)
+    told[:, 3] = shake
+    (plant.near if near else plant.mid)["leaf"].add(p, n, uv, told, t)
 
 
 def bare(tree, height):
@@ -523,7 +546,7 @@ def boughs(plant, tree, sheet, feet):
             mesh["wood"].c[-1] = c
         plant.wood.append((a, r))
     if not tree.lines: return
-    held, least = [l[0] for l in tree.lines], sheet.get("gap", 0.04) * height
+    held, least = [l[0] for l in tree.lines], sheet.get("gap", 0.025) * height
     wood = np.concatenate([np.vstack([a + (b - a) * s for s in (0, 0.5)]) for l in held for a, b in [(l[:-1], l[1:])]])
     gap, at = cKDTree(wood).query(feet)
     from_ = wood[at]
@@ -533,7 +556,7 @@ def boughs(plant, tree, sheet, feet):
         if gap[k] > least:
             way = feet[k] - from_[k]
             line = np.array([from_[k], from_[k] + way * 0.5 + [0, 0.06 * gap[k], 0], feet[k]]) if gap[k] > 4 * least else np.array([from_[k], feet[k]])
-            plant.stem(line, np.linspace(0.0011, 0.0005, len(line)) * height, plant.near["wood"], 3, tone=float(np.clip(tree.air.open(feet[k])[0], 0.2, 1)))
+            plant.stem(line, np.linspace(0.0014, 0.0007, len(line)) * height, plant.near["wood"], 3, tone=float(np.clip(tree.air.open(feet[k])[0], 0.2, 1)))
         gap[k] = np.inf
         nearer = np.linalg.norm(feet - feet[k], axis=1) * 1.15
         closer = np.isfinite(gap) & (nearer < gap)
@@ -580,27 +603,74 @@ def lumps(tree, plant, right, up, middle, side, size):
     return cv2.resize(n.astype(np.float32), (size, size), interpolation=cv2.INTER_CUBIC)
 
 
+def set_out(nodes, places):
+    """Several plants of a scan as one: `together` lists [node, x, z, turn in degrees, size]. Each stands on its own foot."""
+    out = []
+    for name, x, z, turn, size in places:
+        parts = nodes[name]
+        every = np.concatenate([p.p for p in parts])
+        low = every[every[:, 1] < every[:, 1].min() + 0.08 * np.ptp(every[:, 1])].mean(0)
+        low[1] = every[:, 1].min()
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        way = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+        for p in parts:
+            q = scan.Part(p.name, ((p.p - low) @ way.T * size + [x, 0, z]).astype(np.float32), (p.n @ way.T).astype(np.float32), p.uv, p.t, p.skin)
+            q.leaf = p.leaf
+            out.append(q)
+    return out
+
+
 def thinned(plant, tree, sheet):
-    """Plants of a few large leaves keep them: the triangles of the scan, as many as `keep` allows near by and from a street away, with its own picture."""
+    """Plants of a few large leaves keep them: the triangles of the scan, as many as `keep` allows near by, with its own picture. From a street away
+    every leaf is one flat piece of that picture. Stalks nobody sees under the leaves are left out with `stalks` false."""
     from ..scan_model import join, lighten
     skins = {id(p.skin) for p, *_ in tree.pieces}
     if len(skins) != 1: raise SystemExit("`keep` needs a scan whose leaves share one picture")
-    parts = [p.only(k[label]) for p, label, _, _, k in tree.pieces]
-    sizes = np.cumsum([0] + [len(p.p) for p in parts])
-    v, n, uv = (np.concatenate([getattr(p, k) for p in parts]) for k in ("p", "n", "uv"))
-    v, n, uv, t = join(v, n, uv, np.concatenate([p.t + s for p, s in zip(parts, sizes)]).astype(np.uint32))
-    dice = np.random.default_rng(3)
-    for mesh, want in ((plant.near, sheet["keep"][0]), (plant.mid, sheet["keep"][1])):
-        f, _ = lighten(v, n, t, want)
-        used, f = np.unique(f, return_inverse=True)
-        p = v[used].astype(float)
-        up = n[used] * np.sign(n[used][:, 1:2] + 1e-6)
-        face = 0.7 * up + 0.4 * tree.air.out(p) + [0, 0.2, 0]
-        told = plant.data(p, np.clip(tree.air.open(p) * 1.25, 0.12, 1), 0.5 * np.clip(p[:, 1] / sheet["height"], 0, 1), dice.random())
-        mesh["leaf"].add(p, face, uv[used] % 1.0, told, f.reshape(-1, 3))
-    skin = parts[0].skin
+    kept = []
+    for p, label, middle, area, keep in tree.pieces:
+        order, cuts = portions(label)
+        for k, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            if not keep[k]: continue
+            one = p.only(order[a:b])
+            d = one.p[np.unique(one.t)] - middle[k]
+            spread, turn = np.linalg.eigh(d.T @ d)
+            # A blade is broad, a stalk is not.
+            if not sheet.get("stalks", True) and spread[1] < 0.03 * spread[2]: continue
+            kept.append((area[k], one, middle[k], turn))
+    kept.sort(key=lambda r: -r[0])
+    dice, whole = np.random.default_rng(3), sum(r[0] for r in kept)
+    for area, one, middle, turn in kept:
+        v, n, uv, t = join(one.p, one.n, one.uv, one.t.astype(np.uint32))
+        f, _ = lighten(v, n, t, max(int(sheet["keep"][0] * area / whole), 4))
+        corners(plant, tree, sheet, plant.near["leaf"], v, n, uv, f, dice.random())
+    for area, one, middle, turn in kept[:sheet["keep"][1] // 2]:
+        ahead, across = turn[:, 2], turn[:, 1]
+        d = one.p - middle
+        flat = np.column_stack([d @ across, d @ ahead, np.ones(len(d))])
+        to = np.linalg.lstsq(flat, one.uv, rcond=None)[0]
+        low, high = flat[:, :2].min(0), flat[:, :2].max(0)
+        square = np.array([[low[0], low[1], 1], [high[0], low[1], 1], [high[0], high[1], 1], [low[0], high[1], 1]])
+        # Kept inside its own leaf's place on the picture, or a neighbour's edge would show.
+        uv = np.clip(square @ to, one.uv.min(0), one.uv.max(0))
+        v = middle + square[:, :1] * across + square[:, 1:2] * ahead
+        corners(plant, tree, sheet, plant.mid["leaf"], v, np.repeat([turn[:, 0]], 4, 0), uv, np.array([[0, 1, 2], [0, 2, 3]]), dice.random())
+    skin = kept[0][1].skin
     small = lambda i: cv2.resize(i, (1024, 1024), interpolation=cv2.INTER_AREA)
-    return draw.spread(np.dstack([small(skin.colour), small(np.ones(skin.colour.shape[:2], np.float32) if skin.opacity is None else skin.opacity)]).astype(np.float32), 16)
+    solid = np.ones(skin.colour.shape[:2], np.float32) if skin.opacity is None else skin.opacity
+    # Where a leaf is cut out by its triangles and not by its opacity, the flat pieces need the outline in the picture.
+    cut = np.zeros(solid.shape, np.uint8)
+    for _, one, _, _ in kept: cv2.fillPoly(cut, list(np.round(one.uv[one.t] % 1 * solid.shape[::-1]).astype(np.int32)), 1)
+    solid = solid * cut
+    slope = np.full((*solid.shape, 3), [0.5, 0.5, 1], np.float32) if skin.slope is None else skin.slope
+    return draw.spread(np.dstack([small(skin.colour), small(solid)]).astype(np.float32), 16), np.dstack([small(slope)[:, :, :2], np.full((1024, 1024), 0.6, np.float32)])
+
+
+def corners(plant, tree, sheet, mesh, v, n, uv, f, phase):
+    used, f = np.unique(f, return_inverse=True)
+    p = v[used].astype(float)
+    up = n[used] * np.sign(n[used][:, 1:2] + 1e-6)
+    told = plant.data(p, np.clip(tree.air.open(p) * 1.25, 0.12, 1), 0.5 * np.clip(p[:, 1] / sheet["height"], 0, 1), phase)
+    mesh.add(p, 0.8 * up + 0.35 * tree.air.out(p) + [0, 0.15, 0], uv[used] % 1.0, told, f.reshape(-1, 3))
 
 
 def one(sheet, folder, Plant):
@@ -610,7 +680,7 @@ def one(sheet, folder, Plant):
         own = {**sheet, **more}
         tree = Tree(own, folder)
         plant = Plant(own, own.get("seed", k + 1))
-        if "keep" in own: page = thinned(plant, tree, own)
+        if "keep" in own: page, relief = thinned(plant, tree, own)
         elif page is None:
             page, relief, known = sprays_of(own["leaf"], folder) if own["leaf"].get("scan", own["scan"]) != own["scan"] else photograph(tree, own)
         if "keep" not in own:
