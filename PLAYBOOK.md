@@ -23,6 +23,7 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 | `check.py` | Runs a list of Godot tests in a copy with its own user folder, several parts side by side if wanted. Catches silent script errors and hangs |
 | `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
 | `compare_views.py` | Says how far a change moved each fixed view, shows those side by side, and fails if one moved that should not |
+| `store.py` | Large data of a place outside Git: `put` packs it into a folder, such as one of a cloud drive, `get` brings the same bytes back, `check` compares. Only the list with the hashes is in Git |
 | `package_mac.py` | A signed Mac app with everybody's credits and licences beside it, and a list of files it would lack |
 | `stream/serve.mjs` | Runs the game here and lets somebody play it in a browser on your private network, on a phone too. The quickest way to have a build looked at |
 

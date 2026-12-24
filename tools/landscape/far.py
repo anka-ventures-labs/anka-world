@@ -17,6 +17,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+from ..polyhaven import told
 from .heights import pack
 from .colour import light, linear, lit, shown, towards
 
@@ -77,5 +78,6 @@ if __name__ == "__main__":
     sheet, data, picture = far(plan)
     out.with_suffix(".bin").write_bytes(data)
     Image.fromarray(picture).save(out.with_suffix(".webp"), quality=85, method=4, exact=True)
+    told(out.with_suffix(".webp"), fine=True)
     out.with_suffix(".json").write_text(json.dumps({"file": out.name + ".bin", **sheet}) + "\n")
     print(out, f"{sheet['columns']} by {sheet['rows']} points, picture {picture.shape[1]} by {picture.shape[0]}")
