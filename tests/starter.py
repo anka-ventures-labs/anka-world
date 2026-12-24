@@ -1,5 +1,6 @@
 """Start a place, run its own checks, change its engine copy, upgrade it, and judge pictures."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -123,7 +124,8 @@ with tempfile.TemporaryDirectory() as work:
     spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", "seconds": 8} for n in scripts]}
     checks.write_text(json.dumps(spec))
     text = run(sys.executable, tool, checks, bad="Failed: quiet, code, error, hang")
-    for why in ("quiet 0 s: never said", "left with 3", "printed an error", "ran out of time"):
+    assert re.search(r"quiet \d+ s: never said", text), text      # how long it took is up to the machine
+    for why in ("left with 3", "printed an error", "ran out of time"):
         assert why in text, why
     # Side by side: every test once, and a failure in any part is a failure.
     text = run(sys.executable, tool, checks, "--together", 2, bad="Failed: ")
