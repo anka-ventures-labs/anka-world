@@ -4,6 +4,7 @@
  "life": {
   "park": "road",
   "bikes": 0.03,
+  "shares": {"volvo_s90": 0.8, "wrangler_jk": 0.6, "defender_110": 0.6, "porsche_930": 0.45, "vw_t1": 0.45},
   "assets": [
    "assets/people/walkers_west",
    "assets/goods/shops",

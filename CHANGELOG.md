@@ -560,7 +560,7 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - **Classical fronts**: pilasters, ribs, courses, cornices with teeth, quoins, frames and crowns round openings, iron rails that belly out, awnings, sheets of steel over shops, mansards with dormers. `palazzo` in `dry_coast` and `mansion` in
   `temperate_brick` use them. A course less than nothing is counted down from the head of its cell.
 - **Windows at night** (`fronts.rooms`, `night.homes`, `.tones`, `.floors` of a pack): warm and white lamps mixed, one lamp under the ceiling with its light falling off, dark storeys, panes that let light through instead of dyeing it, roofs and high storeys that street lamps do not reach.
-  A window smaller than a pixel keeps its light, so a tower still shines a kilometre off. Windows used to be darker than the wall round them.
+  A window smaller than a pixel keeps its light, so a tower still shines a kilometre off. Before, lit windows were hardly brighter from there than the wall round them.
 - **Rooms by day** are lit by the piece of sky that their window sees (`walls.daylight`), and there is something over the shelves of a shop.
 - **Parked cars**: rows by kind of street and hour, before shops, and off a photograph have one owner, `streets/life.gd`, and the traffic hears of each (`traffic.stand(bodies, true)`). `dry_coast` has a strip to park on in its streets.
 - **One air**: `anka_distance` and `anka_air` are one function. It holds under cloud and gives each of three colours its own share. Five kilometres off the old one was 20 of 255 short of blue in clear air.
