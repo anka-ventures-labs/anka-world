@@ -10,6 +10,8 @@ extends RefCounted
 const Pictures := preload("../pictures.gd")
 const SHADER := preload("laid.gdshader")
 const MOST := 16
+## What lies.bin counts, in its order: FINISH of tools/finish/land.py. lies.gdshaderinc has the same for shaders.
+const LIES := ["", "road", "pavement", "path", "kerb", "ground", "grass", "wood", "sand", "water", "house"]
 var names := PackedStringArray()
 var _shared := {}
 var _made: Array[ShaderMaterial] = []
@@ -34,7 +36,19 @@ static func picture(path: String) -> ImageTexture:
 	return Pictures.one([path], func(): return scan(path))
 
 
-## A map of numbers. `two`: only the first two of its three are read, and the card need not keep four.
+## What lies on each square metre of a town, one of LIES in red: the way for a place to ask where its water is. Null, and it says so, for a town dressed before there was such a map.
+static func lies(folder: String) -> ImageTexture:
+	var path := folder.path_join("lies.bin")
+	var image := Image.new()
+	if not FileAccess.file_exists(path) or image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		push_error("Nobody has written down what lies where in %s: dress the town again (tools/finish)" % folder)
+		return null
+	image.convert(Image.FORMAT_R8)
+	return ImageTexture.create_from_image(image)
+
+
+## A map of numbers for laid.gdshader. `two`: only the first two of its three are read, and the card need not keep four. Do not lend it to a shader of a place: its channels are what laid.gdshader
+## wants today. A place asks lies().
 static func map(path: String, two := false) -> ImageTexture:
 	var image := Image.new()
 	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null

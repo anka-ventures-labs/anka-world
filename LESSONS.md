@@ -134,6 +134,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Another thread that asks the renderer waits for the next frame.** `Mesh.surface_get_arrays` in a worker cost a frame each time, and at the end of the game for ever. Keep the arrays beside the mesh. A test that never draws shows it.
 - **Find the spikes, not the average.** Traffic took 17 ms a frame on average, and most of that was one search of half a second every now and then. Count how often a search over a whole town runs, and hold that number in a test.
 - **A default may reserve for a crowd.** The first of 64 possible reflection probes took half a gigabyte on the card. Measure what the first one of anything costs.
+- **What others may borrow needs a name.** The map that streets are paved by went from three channels to two, for half the memory. A place had read in the third where its water is, got nought everywhere, and a sheet lay over all its lakes without one error.
+  Offer what a place may ask for by a name of its own, which fails aloud, and say of everything else that it is not to be lent.
+- **A trial can fail for its own reason.** Four balls said that a reflection probe never reaches a clear coat. The probe could not see as far as the walls round it. Before believing a no, show that the trial can say yes: one ball of chrome was
+  there, and it had mirrored nothing either.
 
 ## Tests and builds
 

@@ -39,6 +39,18 @@ Ground that has been in use, all of it off unless a row says so:
 - **255 in the land map** is a plot that is paved along kerbs and walls and lawn beyond (`split`).
 - What is finer than a pixel becomes roughness or its mean, so nothing glitters in the distance.
 
+**What the maps hold, and who may borrow them.** Pictures of one byte a channel, and the card keeps only as many channels as `laid.gdshader` reads today.
+
+| Map | Red | Green | Blue |
+| --- | --- | --- | --- |
+| `land.bin`, a square metre each | row of the table, 255 for `split` | bearing of the nearest street, 255 for half a turn | nothing, and not on the card |
+| `near.bin`, finer | metres to the middle of the lane × 100 | metres to the kerb × 40 | metres to a wall × 32 |
+| `mend.bin`, finer | metres into a trench | its number | nothing, and not on the card |
+| `lies.bin`, a square metre each | what lies there, one of `Paving.LIES` | | |
+
+The first three belong to `laid.gdshader` and change with it. **A place borrows only `lies.bin`**, and by name: `finish.tell_lies(material)`, and in its shader `#include "res://addons/anka_world/paving/lies.gdshaderinc"` and
+`if (anka_lies(at.xz) == ANKA_WATER) discard;`. In a script `Paving.lies(folder)` gives the texture. A town that was dressed before there was such a map says so with an error, and no lake is covered in silence.
+
 **Limits.** Sixteen rows. All scans of one table have one size. Relief only on level ground. Wear follows rules, not photographs of this street. Tracks, dirt, cracks and
 trenches lie by rules and dice, not where they are in the real street. One material for
 each finish, or one for all with `together()`, which `../streets/town.gd` lays into one mesh: 5 pictures read a pixel, 9 on a street with everything on (counted in the shader). Without `pools` rain darkens and polishes everywhere alike.

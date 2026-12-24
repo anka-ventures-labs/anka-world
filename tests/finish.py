@@ -1,6 +1,7 @@
 """What tools/finish makes of the two invented quarters of tests/streets.py, one level, one turned on a slope: python3 tests/finish.py WORK"""
 import json
 import math
+import re
 import sys
 import zlib
 from pathlib import Path
@@ -156,6 +157,13 @@ try:
 finally: dress.Dress = plain
 land = cv2.imdecode(np.fromfile(work / "known/land.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2]
 assert (land == dress.SPLIT).any() and (land == d.rows.index("sand")).any()
+# What lies where has a map of its own, and shaders and scripts count as the tools do.
+lies = cv2.imdecode(np.fromfile(work / "known/lies.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2]
+step = round(1 / d.land.cell)
+assert (lies == d.land.what[step // 2::step, step // 2::step]).all() and len(np.unique(lies)) > 4, np.unique(lies)
+paving = Path(__file__).resolve().parent.parent / "addons/anka_world/paving"
+assert json.loads(re.search(r"const LIES := (\[.*?\])", (paving / "paving.gd").read_text())[1]) == FINISH
+assert re.findall(r"const int ANKA_(\w+) = (\d+);", (paving / "lies.gdshaderinc").read_text()) == [((n or "nothing").upper(), str(i)) for i, n in enumerate(FINISH)]
 assert len(d.plants["avenue"]) > 6 and len(d.plants["tiered"]) > 6 and len(d.plants["shrub"]) > 100 and len(d.plants.get("street", [])) < 3, {k: len(v) for k, v in d.plants.items()}
 kinds = d.how["walls"]["kinds"]
 # Shops side by side sell different things.

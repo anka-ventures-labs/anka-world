@@ -145,6 +145,8 @@ class Dress:
         kerb = np.where(L.road, away(~L.road, L.cell), L.off_road)
         byte = lambda a: np.clip(a, 0, 255).round().astype(np.uint8)
         self.save("land.bin", coarse, bearing)
+        # For whoever wants to know where water or road is, by the numbers of FINISH: paving/lies.gdshaderinc. A map of its own, so that nobody borrows a channel of the others.
+        self.save("lies.bin", L.what[by // 2::by, by // 2::by])
         self.save("near.bin", byte(lane_off * 100), byte(kerb * 40), byte(L.off_house * 32))
         self.maps = {"town": [L.box[0], L.box[1], float(coarse.shape[1]), float(coarse.shape[0])], "town_near": [L.box[0], L.box[1], L.wide * L.cell, L.deep * L.cell], "town_mend": [L.box[0], L.box[1], L.wide * L.cell, L.deep * L.cell]}
 

@@ -58,6 +58,7 @@ var _menus := ShaderMaterial.new()
 var _assets := ""
 var _things := {}
 var _wet := -1.0
+var _what_lies: ImageTexture
 var _lies := {}
 var _heaps: Array[MultiMeshInstance3D] = []
 var _swept := 34.0
@@ -109,6 +110,16 @@ func open(folder: String, assets: String) -> bool:
 
 ## Which numbers nobody has measured for this place.
 func stand_ins() -> String: return "%s, %s" % [book.pack, book.stand_in]
+
+
+## Tells a shader of a place what lies where in the town, water for instance: it includes paving/lies.gdshaderinc and asks anka_lies(at.xz). False, with an error, if the town does not say.
+func tell_lies(mat: ShaderMaterial) -> bool:
+	if _what_lies == null: _what_lies = Paving.lies(_folder)
+	if _what_lies == null: return false
+	var town: Array = book.maps.town
+	mat.set_shader_parameter("anka_lies_map", _what_lies)
+	mat.set_shader_parameter("anka_lies_frame", Vector4(town[0], town[1], town[2], town[3]))
+	return true
 
 
 func dress(town: Node3D) -> void:

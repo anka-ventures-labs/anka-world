@@ -11,6 +11,7 @@ python3 -m tools.finish.views TOWN VIEWS.json                                  #
 | --- | --- |
 | `finish.json` | The pack with the place's own values laid over it, and a report |
 | `land.bin`, `near.bin` | Kind of plain ground and bearing of the nearest street. Metres to the lane, the kerb and the wall |
+| `lies.bin` | What lies on each square metre, by the numbers of `FINISH` in `land.py`: road, pavement, grass, water, house and so on. For places: `finish.tell_lies()` |
 | `mend.bin` | Metres into the nearest filled trench or patch, and its number. Edges are straight to a centimetre or two though the squares are 25 cm |
 | `sky.bin` | Share of the sky over every spot, height of what stands there, height of the ground: 16 directions, 50 m |
 | `plants.bin`, `things.json`, `paths.json` | Trees and shrubs, furniture, lines to walk along |

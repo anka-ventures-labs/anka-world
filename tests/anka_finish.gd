@@ -136,6 +136,18 @@ func run() -> void:
 			for row in things[kind].slice(0, 5):
 				var at := Vector3(row[0], row[1], row[2])
 				check(town.footing._stands(at - Vector3(1, 0, 0), at, 0.25), "%s: one walks through a %s" % [name, kind])
+		# A shader of a place asks what lies where by name, and not in a map that the streets are paved by.
+		var asks := ShaderMaterial.new()
+		asks.shader = Shader.new()
+		asks.shader.code = "shader_type spatial;\n#include \"res://addons/anka_world/paving/lies.gdshaderinc\"\nvarying vec3 at;\nvoid vertex() { at = VERTEX; }\nvoid fragment() { if (anka_lies(at.xz) == ANKA_WATER) discard; }"
+		check(asks.shader.get_shader_uniform_list().size() == 2 and finish.tell_lies(asks), name + ": nobody says what lies where")
+		var lies: Image = (asks.get_shader_parameter("anka_lies_map") as ImageTexture).get_image()
+		var frame: Vector4 = asks.get_shader_parameter("anka_lies_frame")
+		var roads := 0
+		for s in 8:
+			var p: Vector3 = town.network().point(0, 2.0 + s)
+			roads += int(roundi(lies.get_pixel(int((p.x - frame.x) / frame.z * lies.get_width()), int((p.z - frame.y) / frame.w * lies.get_height())).r * 255.0) == Paving.LIES.find("road"))
+		check(roads >= 7 and lies.get_format() == Image.FORMAT_R8, "%s: road in %d of 8 places in a lane" % [name, roads])
 		# Lamps by night, rooms too, leaves lit through by day.
 		var rig := Rig.new()
 		root.add_child(rig)
