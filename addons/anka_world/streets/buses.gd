@@ -16,6 +16,8 @@ var stands := 14.0
 ## How long the doors take, and how long they are shut before it leaves. `doors` of its vehicle runs from 0, shut, to 1. fleet.gd shows it.
 const SWING := 1.6
 const SHUT := 1.0
+# Lanes looked at in a frame on the search for the next stop, half a millisecond.
+const LOOKS := 90
 var unseen := func(_at: Vector3) -> bool: return true
 ## Seconds after which one that is shut in turns up at its next stop, if nobody looks.
 var patience := 60.0
@@ -41,8 +43,13 @@ func setup(among: Traffic, said: Dictionary, along: Array, count: int, stands_: 
 		if v.is_empty(): continue
 		v.stop = stops[at].s
 		v.v = 0.0
-		all.append({"v": v, "next": at, "stands": random.randf() * stands})
+		# Long enough to find its way.
+		all.append({"v": v, "next": at, "stands": maxf(random.randf() * stands, minf(4.0, stands))})
 	return true
+
+
+func _seek(v: Dictionary, next: int) -> Traffic.Network.Search:
+	return traffic.net.seek(v.lane, stops[(next + 1) % stops.size()].lane, v.kind.width, "bus")
 
 
 func step(dt: float) -> void:
@@ -64,12 +71,19 @@ func step(dt: float) -> void:
 		v.doors = move_toward(v.get("doors", 0.0), 1.0 if there and bus.stands > SWING + SHUT and stands - bus.stands > 0.8 else 0.0, dt / SWING)
 		if not there: continue
 		bus.stands -= dt
+		# It looks for its way while it stands, a little in each frame.
+		if not bus.has("asks"): bus.asks = _seek(v, bus.next)
+		bus.asks.go_on(LOOKS)
 		if bus.stands > 0.0: continue
 		bus.stands = stands
 		bus.next = (bus.next + 1) % stops.size()
 		var to: Dictionary = stops[bus.next]
 		# Nothing that it was let into on its old way may stay taken.
 		for id in v.holds.duplicate(): traffic._release(v, id)
-		v.route = traffic.net.route(v.lane, to.lane, v.kind.width, "bus")
+		# Somebody may have parked in it meanwhile.
+		var way: PackedInt32Array = bus.asks.way if bus.asks.done and bus.asks.from == v.lane else PackedInt32Array()
+		if way.is_empty() or not Array(way).all(func(id): return traffic.net.takes(id, v.kind.width, "bus")): way = traffic.net.route(v.lane, to.lane, v.kind.width, "bus")
+		bus.erase("asks")
+		v.route = way
 		v.merge({"to": to.lane, "to_s": to.s, "stop": INF, "plan": PackedInt32Array()}, true)
 		traffic.choose(v)

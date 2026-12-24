@@ -55,6 +55,10 @@ The clouds move on one global shader value, `anka_cloud_clock`. Declare it in `p
 anka_cloud_clock={"type": "float", "value": 0.0}
 ```
 
+`overcast_gain`, 1.3 unless a place says otherwise, is how much brighter a closed sky is shown than the metered light of that hour alone. It changes nothing by sun and nothing by night. A camera opens further than our 1.3: set it where photographs of the
+place under a closed sky are at hand, `rig.setup({"overcast_gain": 2.0})`, and never by one alone, for each phone exposes in its own way. In ten pictures of Ocean Park in Hanoi the road had 0.09 to 0.54 of white. Take the middle of the road
+and of a white wall over all of them. If one gain cannot fit both, the colours of the place are off, and not its light.
+
 `glow_meter` lets the exposure heed a sunset as a camera pointed at it would. At 0 the ground alone sets it. At 1 the colour stays and the land goes darker.
 
 ## Haze

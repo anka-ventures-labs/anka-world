@@ -813,3 +813,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - Paint mirrored the shared picture of the street from the first frame on, while it takes eight frames to be made. Until then it holds whatever lay in that piece of the card's memory: black, or a white glow over every car near. Now paint mirrors the sky until the picture is
   whole, and again after a leap in time or place (`cut`). `mirror.whole()` tells a capture how long to go on drawing, and the starter does. The same for a car with a probe of its own.
 - `tools/vehicles/look.gd` opens cars again.
+
+## Buses that think ahead · 24 December 2026
+
+- A bus looks for the way to its next stop while it stands, 90 lanes in a frame. In Ocean Park one that had to go far round took 64 ms in the frame in which it left. `network.gd` has `seek()` for whoever has time: `asks.go_on(count)` until it is true, then `asks.way`.
+- `lighting/README.md` says when a place sets `overcast_gain`. The default is still 1.3.

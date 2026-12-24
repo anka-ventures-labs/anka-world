@@ -69,6 +69,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Godot turns the normal of a back face round by itself** where a shader has `cull_disabled`. Doing it again (`if (!FRONT_FACING) NORMAL = -NORMAL`) draws hair, leaves and cloth black from behind. Only a closed
   part that a mirror turned inside out wants it. Four squares facing four ways, drawn once, settle which case it is.
 - **Baked shade is too deep under cards.** Rays that start under a layer of hair hit it at once, and the head turns black in spots. Give shade a floor there.
+- **Hold an explanation against a picture before telling it.** The shoulder of a car mirrored too little sky. The numbers said that the whole picture was too dark, and it was; made twice as bright, the shoulder was as dull against the wall as before.
+  The paint leaned 30 degrees there, and about 50 give the light of the photograph. Change the suspected cause alone and look whether the thing goes away.
+- **Know what you divide by.** The brightest part of a picture's upper third was taken for a white wall. In one picture it was the sky.
 
 ## Motion and feel
 

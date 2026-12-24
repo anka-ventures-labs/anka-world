@@ -316,38 +316,78 @@ func about(p: Vector3, within: float) -> PackedInt32Array:
 ## The quickest lanes and turns from one lane to another, both included. Empty if there is no way. `wide` leaves out
 ## what does not take a vehicle of that width, and `who` where its like may not drive.
 func route(from: int, to: int, wide := 0.0, who := "") -> PackedInt32Array:
+	var asks := seek(from, to, wide, who)
+	asks.go_on(1 << 30)
+	return asks.way
+
+
+## The same for whoever has time: a search that goes on by so many lanes whenever it is told to. In a town of 8,000 lanes a way far round takes 60 ms.
+##   var asks := net.seek(from, to, 2.5, "bus")
+##   if asks.go_on(90): asks.way
+func seek(from: int, to: int, wide := 0.0, who := "") -> Search:
 	if _fastest == 0.0:
 		for row in lanes: _fastest = maxf(_fastest, row.speed)
-	# Towards the goal first: nobody gets there quicker than in a straight line at the highest speed there is. Those at hand lie in heaps of half a second each, which spares sorting them.
-	var goal := at[to][0]
-	var cost := {from: 0.0}
-	var back := {}
-	var heaps := {0: [from]}
-	var least := 0
-	var most := 0
-	var closed := {}
-	while least <= most:
-		if not heaps.has(least) or heaps[least].is_empty():
-			heaps.erase(least)
-			least += 1
-			# Everybody else would come later.
-			if closed.has(to): break
-			continue
-		var here: int = heaps[least].pop_back()
-		if closed.has(here) and closed[here] <= cost[here]: continue
-		closed[here] = cost[here]
-		for n in lanes[here].next:
-			if not takes(n, wide, who): continue
-			var c: float = cost[here] + length(n) / lanes[n].speed + (1.5 if is_turn(n) else 0.0)
-			if c < cost.get(n, INF):
-				cost[n] = c
-				back[n] = here
-				var heap := maxi(least, int((c + (0.0 if n == to else at[n][-1].distance_to(goal) / _fastest)) * 2.0))
-				if not heaps.has(heap): heaps[heap] = []
-				heaps[heap].append(n)
-				most = maxi(most, heap)
-	if not cost.has(to): return PackedInt32Array()
-	var found := PackedInt32Array([to])
-	while back.has(found[-1]) and found[-1] != from: found.append(back[found[-1]])
-	found.reverse()
-	return found
+	var asks := Search.new()
+	asks.net = self
+	asks.from = from
+	asks.to = to
+	asks.wide = wide
+	asks.who = who
+	asks.cost = {from: 0.0}
+	asks.heaps = {0: [from]}
+	return asks
+
+
+# Towards the goal first: nobody gets there quicker than in a straight line at the highest speed there is. Those at hand lie in heaps of half a second each, which spares sorting them.
+class Search extends RefCounted:
+	var net: RefCounted
+	var from := 0
+	var to := 0
+	var wide := 0.0
+	var who := ""
+	var done := false
+	## Empty if there is none, or not yet.
+	var way := PackedInt32Array()
+	var cost := {}
+	var heaps := {}
+	var _back := {}
+	var _closed := {}
+	var _least := 0
+	var _most := 0
+
+	## True once it is done.
+	func go_on(count: int) -> bool:
+		var goal: Vector3 = net.at[to][0]
+		while not done and count > 0:
+			if _least > _most:
+				_end()
+				break
+			if not heaps.has(_least) or heaps[_least].is_empty():
+				heaps.erase(_least)
+				_least += 1
+				# Everybody else would come later.
+				if _closed.has(to): _end()
+				continue
+			var here: int = heaps[_least].pop_back()
+			if _closed.has(here) and _closed[here] <= cost[here]: continue
+			_closed[here] = cost[here]
+			count -= 1
+			for n: int in net.lanes[here].next:
+				if not net.takes(n, wide, who): continue
+				var c: float = cost[here] + net.length(n) / net.lanes[n].speed + (1.5 if net.is_turn(n) else 0.0)
+				if c < cost.get(n, INF):
+					cost[n] = c
+					_back[n] = here
+					var heap := maxi(_least, int((c + (0.0 if n == to else net.at[n][-1].distance_to(goal) / net._fastest)) * 2.0))
+					if not heaps.has(heap): heaps[heap] = []
+					heaps[heap].append(n)
+					_most = maxi(_most, heap)
+		return done
+
+	func _end() -> void:
+		done = true
+		if cost.has(to):
+			way = PackedInt32Array([to])
+			while _back.has(way[-1]) and way[-1] != from: way.append(_back[way[-1]])
+			way.reverse()
+		for kept in [cost, heaps, _back, _closed]: kept.clear()

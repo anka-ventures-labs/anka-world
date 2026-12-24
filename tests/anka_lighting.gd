@@ -244,6 +244,23 @@ func run():
 		check(rig.overcast_light.y > 0.0 and rig.sky_material.get_shader_parameter("anka_overcast") == 1.0
 				and rig.sky_material.get_shader_parameter("anka_cloud_amount") == 0.0, label + " cloud deck")
 		check(rig.sky_material.get_shader_parameter("anka_sun_radiance") == Vector3.ZERO, label + " sun through full cloud")
+		# How bright a closed sky is shown is a word of the place. By sun and by night it says nothing.
+		var usual: float = rig.profile.overcast_gain
+		var seen := {}
+		for more in [1.0, 2.0]:
+			rig.profile.overcast_gain = usual * more
+			for when in [["sun", afternoon, 0.0], ["cloud", afternoon, 1.0], ["night", Vector3(0.4, -0.8, 0.2).normalized(), 1.0]]:
+				rig._solved = Vector3.INF
+				rig.sun_direction = when[1]
+				rig.cover = when[2]
+				rig.update_light()
+				seen[[when[0], more]] = [rig.sky_light().length(), rig.sun_energy, rig.environment.ambient_light_color.srgb_to_linear().get_luminance() * rig.environment.ambient_light_energy, rig.environment.tonemap_exposure]
+		rig.profile.overcast_gain = usual
+		rig._solved = Vector3.INF
+		rig.sun_direction = afternoon
+		for when in ["sun", "night"]:
+			for i in 4: check(absf(seen[[when, 1.0]][i] - seen[[when, 2.0]][i]) <= 0.002 * maxf(seen[[when, 1.0]][i], 1e-3), "%s: overcast_gain changes the %s, %s and %s" % [label, when, seen[[when, 1.0]], seen[[when, 2.0]]])
+		check(absf(seen[["cloud", 2.0]][0] / seen[["cloud", 1.0]][0] - 2.0) < 0.05, "%s: twice the gain is not twice as bright under cloud: %s, %s" % [label, seen[["cloud", 1.0]], seen[["cloud", 2.0]]])
 		# A deck high above the ground keeps the sun after it has set below.
 		rig.cover = 0.0
 		var gone := Vector3(cos(deg_to_rad(-2.0)), sin(deg_to_rad(-2.0)), 0.0)

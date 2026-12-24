@@ -618,6 +618,11 @@ func _quickest(net: Network) -> void:
 					todo.append(n)
 		for to in range(0, net.lanes.size(), maxi(net.lanes.size() / 40, 1)):
 			var way := net.route(from, to, 1.85, "car")
+			# In small pieces it comes to the same.
+			var asks := net.seek(from, to, 1.85, "car")
+			var pieces := 1
+			while not asks.go_on(3): pieces += 1
+			if asks.way != way or pieces > net.lanes.size(): other += 1
 			if way.is_empty() == best.has(to): other += 1
 			elif way and (way[0] != from or way[-1] != to or absf(cost.call(way) - best[to]) > 1e-3): other += 1
 	check(other == 0, "%d ways are not the quickest" % other)
