@@ -590,7 +590,7 @@ class Dress:
                 high = house["top"] - ground
                 if high < 2.5: continue
                 if style.random() < how["pipes"]["share"]:
-                    p = (a + along * 0.16) if style.random() < 0.5 else (b - along * 0.16)
+                    p = (a + along * 0.1) if style.random() < 0.5 else (b - along * 0.1)
                     # Not into a neighbour who stands further out.
                     if L.off(L.off_house, *(p + facing * 0.25)) > 0.12:
                         here = float(L.height(*(p + facing * 0.3)))
@@ -598,12 +598,12 @@ class Dress:
                         on("spout", p, turn, tint=tint)
                 if eave: on("gutter", (a + b) / 2, turn, (round(long, 2), 1, 1), house["top"] - 0.12, tint)
                 if "creepers" in how and long > 2.5 and style.random() < how["creepers"]["share"]:
-                    wide = style.uniform(1.6, 3.4)
-                    tall_ = min(style.uniform(2.4, 5.5), high - 0.3)
-                    p = a + along * style.choice([0.7, long - 0.7])
-                    if L.off(L.off_house, *(p + facing * 0.3)) > 0.15 and L.at(*(p + facing * 0.3)) != CODE["road"]: on(style.choice(["creeper", "creeper", "climber"]), p, turn, (round(wide, 2), round(tall_, 2), 1.6))
+                    grown = style.uniform(0.75, min(1.35, max(0.8, (high - 0.3) / 3.4)))
+                    p = a + along * style.choice([0.2, long - 0.2])
+                    if L.off(L.off_house, *(p + facing * 0.3)) > 0.15 and L.at(*(p + facing * 0.3)) != CODE["road"]: on(style.choice(["creeper", "creeper", "climber"]), p, turn, (round(grown, 2),) * 3)
                 if style.random() < how["meters"]["share"]:
-                    p = a + along * style.choice([0.55, long - 0.55])
+                    # On the pier between two shops, not across an opening.
+                    p = a + along * style.choice([0.13, long - 0.13])
                     if L.off(L.off_house, *(p + facing * 0.3)) > 0.15: on("meters", p, turn)
                 if style.random() < how["steps"]["share"]:
                     wide = min(style.uniform(*how["steps"]["wide"]), long - 0.3)

@@ -301,24 +301,25 @@ static func gate(style := {}) -> ArrayMesh:
 	return Kit._done(s)
 
 
-## A climbing plant that has grown up a wall, 1 m wide and 1 m high at size 1: stretch it. `bloom`: the share of leaves in flower.
+## A climbing plant that has grown up a corner, 1.1 m wide and 3.4 m high. Make it larger, but do not stretch it: leaves are as large as they are.
+## `bloom`: the share of leaves in flower.
 static func creeper(style := {}) -> ArrayMesh:
-	var p := {"leaves": 520, "bloom": 0.0, "tones": ["3c5a25", "4f7030", "2f4a20"], "flower": "b0326e", "leaf": 0.035, "seed": 2}.merged(style, true)
+	var p := {"leaves": 1500, "bloom": 0.0, "tones": ["3c5a25", "4f7030", "2f4a20"], "flower": "b0326e", "leaf": 0.04, "wide": 1.1, "high": 3.4, "seed": 2}.merged(style, true)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = p.seed
 	var s := Shapes.new()
 	# Stems fan out from the foot, and leaves follow them, thickest a little below the top.
 	var stems := []
 	for k in 6:
-		var path := PackedVector3Array([Vector3(dice.randfn(0.0, 0.05), 0, 0.012)])
+		var path := PackedVector3Array([Vector3(dice.randfn(0.0, 0.05) * p.wide, 0, 0.012)])
 		var lean := dice.randf_range(-0.55, 0.55)
-		for i in 7: path.append(path[-1] + Vector3(lean * 0.13 + dice.randfn(0.0, 0.035), 0.14, 0.0))
+		for i in 7: path.append(path[-1] + Vector3((lean * 0.1 + dice.randfn(0.0, 0.035)) * p.wide, 0.14 * p.high, 0.0))
 		stems.append(path)
 		s.tube(path, PackedFloat32Array([0.008, 0.007, 0.006, 0.005, 0.004, 0.004, 0.003, 0.003]), 4, tone("5a4632", 0.9))
 	for i in int(p.leaves):
 		var path: PackedVector3Array = stems[i % 6]
 		var t := pow(dice.randf(), 0.6) * 6.99
-		var at := path[int(t)].lerp(path[int(t) + 1], fmod(t, 1.0)) + Vector3(dice.randfn(0.0, 0.085), dice.randfn(0.0, 0.05), absf(dice.randfn(0.0, 0.03)) + 0.015)
+		var at := path[int(t)].lerp(path[int(t) + 1], fmod(t, 1.0)) + Vector3(dice.randfn(0.0, 0.11) * p.wide, dice.randfn(0.0, 0.05) * p.high, absf(dice.randfn(0.0, 0.03)) + 0.015)
 		if at.y < 0.03: continue
 		var turn := Basis(Vector3.BACK, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randf_range(-0.9, 0.5))
 		var size: float = p.leaf * dice.randf_range(0.6, 1.3)

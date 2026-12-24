@@ -306,7 +306,8 @@
   "lamp": {"every": 27.0, "kerb": 0.45, "style": {"height": 7.5}},
   "bin": {"every": 70.0, "kerb": 0.5, "style": {}},
   "drain": {"every": 24.0},
-  "manhole": {"every": 34.0},
+  "manhole": {"every": 34.0, "style": {"ring": "6a675f"}},
+  "meters": {"style": {"many": 1}},
   "litter": {"per_ten_metres": 3.0, "under_tree": 5, "leaf": 0.026, "leaves": 30, "twigs": 3, "tones": [[0.42, 0.33, 0.19], [0.3, 0.23, 0.13], [0.5, 0.44, 0.2]]}
  },
  "night": {

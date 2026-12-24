@@ -58,7 +58,7 @@ func small_things() -> void:
 func things() -> void:
 	# As large as they are in a street, standing on it, and light enough for hundreds.
 	for row in [["stool", Trade.stool(), 0.25, 0.35], ["chair", Trade.chair(), 0.8, 1.0], ["table", Trade.table(), 0.6, 0.75], ["cart", Trade.cart(), 2.1, 2.4], ["stand", Trade.stand(), 0.6, 1.1], ["crates", Trade.crates(), 0.7, 0.95],
-			["easel", Trade.easel(), 0.9, 1.1], ["gate", Trade.gate(), 2.0, 2.4], ["downpipe", Trade.downpipe(), 0.98, 1.02], ["step", Trade.step(), 0.98, 1.02], ["creeper", Trade.creeper(), 0.8, 1.4]]:
+			["easel", Trade.easel(), 0.9, 1.1], ["gate", Trade.gate(), 2.0, 2.4], ["downpipe", Trade.downpipe(), 0.98, 1.02], ["step", Trade.step(), 0.98, 1.02], ["creeper", Trade.creeper(), 3.0, 4.6]]:
 		var box: AABB = row[1].get_aabb()
 		check(box.end.y > row[2] and box.end.y < row[3] and box.position.y > -0.05, "%s is %.2f m high and starts at %.2f" % [row[0], box.end.y, box.position.y])
 		check(row[1].get_faces().size() / 3 < 3500, "%s has %d triangles" % [row[0], row[1].get_faces().size() / 3])

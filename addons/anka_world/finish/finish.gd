@@ -230,7 +230,7 @@ func _trade(small: float) -> void:
 		near.add(row[1], poses(row[0]), row[0] == "gate", _tints(row[0], how.things.get(row[0], {}).get("tones", on_walls)))
 	near.add(Trade.creeper(), poses("creeper"))
 	near.add(Trade.creeper({"bloom": 0.45, "seed": 9}.merged(_style("creeper"), true)), poses("climber"))
-	near.add(Trade.meters(), poses("meters"), false)
+	near.add(Trade.meters(_style("meters")), poses("meters"), false)
 	# Fruit and bread on the trays.
 	var shop := _assets.get_base_dir().path_join("goods/shops")
 	if _things.has("stand") and FileAccess.file_exists(shop.path_join("goods.json")):

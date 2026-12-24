@@ -158,6 +158,8 @@ uniform int anka_front_trade[48];
 uniform sampler2DArray anka_front_goods : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2DArray anka_front_stands : source_color, filter_linear_mipmap, repeat_disable;
 uniform float anka_front_goods_kinds = 0.0;
+// Trades where people sit and eat, a bit for each: tables in place of shelves in the middle, and plain walls at the sides.
+uniform int anka_front_eats = 0;
 
 int anka_row(float seed) { return int(anka_dice(vec2(seed * 173.0, 8.0)) * anka_front_word_rows * 0.9999); }
 
@@ -315,7 +317,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), 47)] : -1;
 		kind = said >= 0 ? float(said) : floor(anka_dice(id + 31.0) * anka_front_goods_kinds * 0.9999);
 		float level = log2(max(pixel, 1e-5) * 320.0);
-		vec3 light = anka_front_outside * (0.10 * exp(-0.35 * at.z) + 0.05) + (on ? LAMPS[1 + int(b * 1.999)] * anka_front_lamp * 1.5 : vec3(0.0));
+		vec3 light = anka_front_outside * (0.15 * exp(-0.35 * at.z) + 0.10) + (on ? LAMPS[1 + int(b * 1.999)] * anka_front_lamp * 1.5 : vec3(0.0));
 		// What stands at the front, with a way in beside it.
 		float slots = max(floor(size.x / 1.5), 1.0), ts = 0.45 / d.z;
 		vec3 g = vec3(p, 0.0) + d * ts;
@@ -326,10 +328,30 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 			vec4 one = uv.x > 0.0 && uv.x < 1.0 ? textureLod(anka_front_stands, vec3(uv, kind), max(level, 0.0)) : vec4(0.0);
 			if (one.a > 0.45) return one.rgb * (anka_front_outside * 0.30 + (on ? LAMPS[1] * anka_front_lamp * 1.3 : vec3(0.0)));
 		}
+		if (((anka_front_eats >> int(kind)) & 1) == 1) {
+			// Tops of tables and seats, seen from above. Nobody sees their legs from the street.
+			for (int i = 0; i < 2; i++) {
+				float high = i == 0 ? 0.74 : 0.45, tp = d.y < -1e-3 ? (high - p.y) / d.y : 1e4;
+				if (tp > t || tp < 0.0) continue;
+				vec3 q = vec3(p, 0.0) + d * tp;
+				vec2 lie = vec2(q.x - 0.5 - c * 0.4, q.z - 1.2) / vec2(1.35, 1.6), f = (fract(lie) - 0.5) * vec2(1.35, 1.6);
+				if (q.x < 0.1 || q.x > size.x - 0.1 || q.z > size.z - 1.2 || q.z < 1.2) continue;
+				if (i == 0 && max(abs(f.x), abs(f.y) - 0.15) < 0.34) return mix(vec3(0.55, 0.53, 0.50), vec3(0.30, 0.18, 0.09), step(0.5, b)) * light * (step(length(f - vec2(0.1, 0.05)), 0.09) * 0.7 + 1.0);
+				if (i == 1 && min(length(f - vec2(0.0, 0.62)), length(f + vec2(0.0, 0.62))) < 0.16) return mix(vec3(0.45, 0.03, 0.02), vec3(0.03, 0.10, 0.35), step(0.5, a)) * light;
+			}
+			if (t != ty && (t != tz || at.y < 0.9)) {
+				// Painted to the shoulder, paler above, and a picture here and there.
+				vec2 w = vec2((t == tz ? at.x : at.z) / 1.7, at.y);
+				vec3 paint = mix(vec3(0.60, 0.57, 0.50), tint, 0.5);
+				if (at.y < 1.1) paint *= mix(vec3(0.55, 0.62, 0.55), vec3(0.75, 0.55, 0.42), step(0.5, b));
+				if (t != tz && abs(fract(w.x) - 0.5) < 0.17 && abs(w.y - 1.75) < 0.22) paint = vec3(anka_dice(floor(w) + id), anka_dice(floor(w) + id + 5.0), 0.2) * 0.5;
+				return paint * light;
+			}
+		}
 		// Shelves in the middle, chest high, across the way of who looks in.
 		float tm = 2.6 / d.z;
 		vec3 m = vec3(p, 0.0) + d * tm;
-		if (c > 0.35 && tm < t && m.y > 0.0 && m.y < 1.4 && m.x > 0.7 && m.x < size.x - 0.3) return textureLod(anka_front_goods, vec3(fract(m.x / 2.4 + b), 1.0 - (m.y + 0.33) / 2.4 * 0.98, kind), max(level + 0.6, 0.0)).rgb * light;
+		if (((anka_front_eats >> int(kind)) & 1) == 0 && c > 0.35 && tm < t && m.y > 0.0 && m.y < 1.4 && m.x > 0.7 && m.x < size.x - 0.3) return textureLod(anka_front_goods, vec3(fract(m.x / 2.4 + b), 1.0 - (m.y + 0.33) / 2.4 * 0.98, kind), max(level + 0.6, 0.0)).rgb * light;
 		if (t != ty && at.y < 2.36) {
 			float x = t == tz ? at.x : at.z;
 			return textureLod(anka_front_goods, vec3(fract(x / 2.4 + b * 3.0), 1.0 - at.y / 2.4, kind), max(level + 1.0, 0.0)).rgb * light;

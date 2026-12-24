@@ -137,6 +137,10 @@ func goods(folder: String) -> void:
 		var layers := Texture2DArray.new()
 		if layers.create_from_images(pair[1]) == OK: tell(pair[0], layers)
 	tell("anka_front_goods_kinds", float(walls.size()))
+	var eats := 0
+	for i in _trades.size():
+		if _trades[i] in ["cafe"]: eats |= 1 << i
+	tell("anka_front_eats", eats)
 
 
 ## How far years and rain show on the walls (0 to 1, a wet city up to 2), by a picture of streaks from an edge above. Dirty feet and streaks under roofs need the
