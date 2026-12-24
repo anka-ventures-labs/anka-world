@@ -459,7 +459,17 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 			return textureLod(anka_front_goods, vec3(fract(x / 2.4 + b * 3.0), 1.0 - at.y / 2.4, kind), max((t == tz ? level : aside) + 0.7, 0.0)).rgb * light;
 		}
 		if (t == ty && d.y > 0.0) return vec3(0.55) * light + lamp_ * 2.2 * step(abs(at.x - size.x * 0.5), 0.09) * step(0.35, fract(at.z / 1.5));
-		if (t != ty) return mix(vec3(0.62, 0.60, 0.56), tint, 0.3) * light;
+		if (t != ty) {
+			// Over the shelves: boxes that found no other place, a band in the shop's colour, and paint that gets darker towards the ceiling and the corners.
+			float x = t == tz ? at.x : at.z, box = floor(x / 0.42 + b * 5.0), tall = 2.36 + 0.36 * anka_dice(vec2(box, 71.0) + id);
+			if (at.y < tall && anka_dice(vec2(box, 73.0) + id) < 0.62) {
+				float edge = min(fract(x / 0.42 + b * 5.0), (tall - at.y) / 0.42);
+				return mix(vec3(0.42, 0.31, 0.19), vec3(anka_dice(vec2(box, 1.0) + id), 0.36, 0.34), 0.35) * mix(0.55, 1.0, smoothstep(0.0, 0.07, edge)) * light * 0.8;
+			}
+			vec3 paint = at.y > 2.86 && at.y < 3.08 ? mix(tint, vec3(anka_dice(id + 41.0), anka_dice(id + 42.0), anka_dice(id + 43.0)), 0.6) * 0.7 : mix(vec3(0.62, 0.60, 0.56), tint, 0.3);
+			paint *= at.y < 2.86 ? 0.7 + 0.3 * smoothstep(2.36, 2.7, at.y) : 1.0;
+			return paint * mix(0.62, 1.0, smoothstep(0.0, 0.9, size.y - at.y)) * mix(0.7, 1.0, smoothstep(0.0, 0.6, t == tz ? min(at.x, size.x - at.x) : size.z - at.z)) * light;
+		}
 		if (d.y < 0.0) return mix(vec3(0.42, 0.40, 0.37), vec3(0.26, 0.17, 0.10), step(0.6, b)) * (0.8 + 0.2 * step(0.02, min(fract(at.x / 0.4), fract(at.z / 0.4)))) * light;
 	}
 	// Two rows of something waist high: tables, racks, people's heads would be higher.
