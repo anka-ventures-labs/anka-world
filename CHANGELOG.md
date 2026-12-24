@@ -612,6 +612,16 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - After a review by another model, five repairs to the above: a pavement of its measured width has its wall also where the town ends, two stretches that would draw one ground are refused, a slip in the names of `more` is told,
   a provider of ground without `inside()` still works, and a car out of an older saved game stands on its street as soon as that stretch is there (`footing.elsewhere`).
 
+## Smooth ceilings, coloured coves and L-shaped rooms · 24 December 2026
+
+From Mirasa's homes, where a flat with hidden light showed what baked rooms lacked.
+
+- `tools/roomlight`: `lightmap(..., knee=KNEE)` bends the glare beside a lamp under a limit and mixes two codes where a page lies between them. One scale serves a whole page, and a few texels beside a lit strip had left a ceiling six of 255 codes.
+- A strip can have a `hue`. The colour is part of the solution, so it bounces on and both sides of a seam agree. Mirasa had put it on afterwards, on the first surface alone, and had to join every seam again.
+- `check()` reads the finished pages and names steps across seams, codes that are too coarse, and dark edges that nothing explains. **Without `knee` and `hue` every byte is as before**, in two drafts and a full bake of test rooms.
+- `addons/anka_world/roomlight/boxes.gdshaderinc` and `boxes.neighbours()`: up to four reflection boxes of one room mix over 0.6 m. `tests/anka_roomlight_boxes.gd` draws it in both renderers, on a screen, so the suite only compiles it.
+- `tools/measuring/look.py` measures exposure and white balance from pairs of photograph and picture. It lies with the tools that read photographs, not in the lab, whose scripts run inside Godot.
+- Stays in Mirasa: baking the pictures of the reflections, since it reads that project's materials, and the gates on exported files. A second place with baked reflections would move the first.
 ## Large data outside Git · 24 December 2026
 
 - `tools/play/store.py`: a stretch of road is some 40 MB, a hundred of them too much for Git. `put` packs what a place names into a store, a folder that a cloud drive or a disk shows, and writes size and hash into a list that belongs in Git.
