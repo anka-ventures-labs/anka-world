@@ -112,6 +112,13 @@ def main(work):
         first = bake(work / f"town-{name}", STYLES, choice, out)
         bytes_ = (out / "records.bin").read_bytes()
         assert bake(work / f"town-{name}", STYLES, choice, out) == first and (out / "records.bin").read_bytes() == bytes_, "not the same twice"
+        # What throws the shadow of a house from far off: every wall as high as the house, half a metre inside it.
+        boxes = np.fromfile(out / "boxes.bin", "<f4").reshape(-1, 6)
+        for x0, z0, x1, z1, top, foot in boxes:
+            long = math.hypot(x1 - x0, z1 - z0)
+            p = Point((x0 + x1) / 2 - (z1 - z0) / long * 0.05, (z0 + z1) / 2 + (x1 - x0) / long * 0.05)
+            assert any(h["shape"].contains(p) and abs(h["top"] - top) < 0.01 and abs(h["foot"] - foot) < 0.01 for h in houses), ("a box beside its house", x0, z0, x1, z1, top)
+        assert abs(sum(math.hypot(b[2] - b[0], b[3] - b[1]) for b in boxes) / sum(h["shape"].length for h in houses) - 1) < 0.02, ("walls without a box", sum(math.hypot(b[2] - b[0], b[3] - b[1]) for b in boxes), [round(h["shape"].length, 1) for h in houses], len(boxes))
         print(name, first["houses"], "houses,", check(work / f"town-{name}", houses, out, choice), "strips,", first["cells"], "cells")
     # Houses of a row do not look into each other: a wall against a taller neighbour has no window.
     index, records = json.loads((work / "fronts-a/index.json").read_text()), np.fromfile(work / "fronts-a/records.bin", "<f4").reshape(-1, FIELDS)

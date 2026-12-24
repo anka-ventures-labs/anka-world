@@ -59,6 +59,8 @@ var _shaded := Vector3.INF
 var tall := 24.0
 # Whether houses throw the shadows of boxes, and what is added to the number of a mesh for cells so high up that only the box throws one.
 var _boxed := false
+var _walls := PackedFloat32Array()
+var _boxes: Array[MeshInstance3D] = []
 const HIGH := 100000
 var _grid := {}
 var _strips: Array[MultiMeshInstance3D] = []
@@ -93,6 +95,7 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 	_worn = shared[0]
 	_kinds = shared[1]
 	_far(FileAccess.get_file_as_bytes(folder.path_join("roofs.bin")).to_float32_array())
+	_walls = FileAccess.get_file_as_bytes(folder.path_join("boxes.bin")).to_float32_array() if FileAccess.file_exists(folder.path_join("boxes.bin")) else PackedFloat32Array()
 	return true
 
 
@@ -357,9 +360,12 @@ func _far(flats: PackedFloat32Array) -> void:
 	counted.tiles = tiles.size()
 
 
-## Far houses throw the shadows of plain boxes, one quad for each wall, in place of one for each strip of windows: a tower has thousands of those. `outlines` is what
-## streets/footing.gd has of them. Set `shade` first: nearer than that nothing changes.
-func boxes(outlines: PackedFloat32Array, foot := -0.5) -> void:
+## Far houses throw the shadows of plain boxes, one quad for each wall, in place of one for each strip of windows: a tower has thousands of those. The walls come with the records, as high
+## as they were built. Only records from before that need `outlines`, which streets/footing.gd has. Set `shade` first: nearer than that nothing changes.
+func boxes(outlines := PackedFloat32Array(), foot := -0.5) -> void:
+	# As high as they are drawn, which a place may know better than its map. Records from before that have the walls of the town alone.
+	var row_ := 5 if _walls.is_empty() else 6
+	if _walls: outlines = _walls
 	_shadow_box.shader = load(HERE + "box.gdshader")
 	_shadow_box.set_shader_parameter("anka_front_shade", shade)
 	_more.append(_shadow_box)
@@ -373,7 +379,8 @@ func boxes(outlines: PackedFloat32Array, foot := -0.5) -> void:
 			for z in range(floori(row.low[2] / 64.0), floori(row.high[2] / 64.0) + 1):
 				if not _grid.has(Vector2i(x, z)): _grid[Vector2i(x, z)] = []
 				_grid[Vector2i(x, z)].append(row)
-	for i in range(0, outlines.size(), 5):
+	for i in range(0, outlines.size(), row_):
+		var under: float = foot if row_ == 5 else outlines[i + 5]
 		var a := Vector2(outlines[i], outlines[i + 1])
 		var b := Vector2(outlines[i + 2], outlines[i + 3])
 		var middle := (a + b) * 0.5
@@ -384,7 +391,7 @@ func boxes(outlines: PackedFloat32Array, foot := -0.5) -> void:
 		var way := (b - a).normalized() * 0.5
 		var in_ := Vector2(-way.y, way.x)
 		var first: int = part[0].size()
-		part[0].append_array([Vector3(a.x + in_.x, foot, a.y + in_.y), Vector3(b.x + in_.x, foot, b.y + in_.y), Vector3(b.x + in_.x, outlines[i + 4], b.y + in_.y), Vector3(a.x + in_.x, outlines[i + 4], a.y + in_.y)])
+		part[0].append_array([Vector3(a.x + in_.x, under, a.y + in_.y), Vector3(b.x + in_.x, under, b.y + in_.y), Vector3(b.x + in_.x, outlines[i + 4], b.y + in_.y), Vector3(a.x + in_.x, outlines[i + 4], a.y + in_.y)])
 		# Over that height the cells of a wall leave it to the box, even near by. Where two sections meet on a slope the lower one counts, for a gap would let the sun through.
 		var over := INF
 		for row in _sections_at(a, b) if outlines[i + 4] > lowest + tall else []:
@@ -403,7 +410,7 @@ func boxes(outlines: PackedFloat32Array, foot := -0.5) -> void:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var node := MeshInstance3D.new()
-		node.name = "boxes"
+		_boxes.append(node)
 		node.mesh = mesh
 		node.material_override = _shadow_box
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY

@@ -154,6 +154,8 @@ func dress(town: Node3D) -> void:
 	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")), how.walls.get("sign_tones", []))
 	_plant(rule)
 	_stand(rule)
+	# Houses past the reach of their own balconies throw the shadow of a box, whoever stands the furniture there.
+	if town.footing: fronts.boxes(town.footing.outlines)
 
 
 func _plant(rule: Dictionary) -> void:
@@ -371,8 +373,6 @@ func furnish(footing: RefCounted) -> void:
 		if grove.book.is_empty() or grove.book.plants[kind].variants[0].height < 3.0: continue
 		for i in range(int(part[0]), int(part[0] + part[1])): rounds.append([rows[i * 5], rows[i * 5 + 2], 0.18 * rows[i * 5 + 4]])
 	footing.furnish([], rounds)
-	# Houses past the reach of their own balconies throw the shadow of a box.
-	fronts.boxes(footing.outlines)
 	# Blades at one's feet, on level ground.
 	if book.get("lawns", false) and not cheap and footing.slope.is_empty():
 		var row: Dictionary = how.ground.rows.grass

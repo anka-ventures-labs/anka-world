@@ -103,6 +103,8 @@ class Bake:
         self.rows = styles["palettes"]
         self.palettes = {k: i for i, k in enumerate(self.rows)}
         self.strips, self.blocks, self.flats, self.used = {}, {}, {}, set()
+        # Each wall of each body as it is built: x, z, x, z, top, foot, with the house to the left as in walls.bin. Far off the sun sees no more of it.
+        self.boxes = []
 
     def kind(self, name):
         if name not in self.kinds: raise SystemExit(f"No kind {name}")
@@ -225,7 +227,9 @@ class Bake:
         zones, deck = self.zones(style, foot, top, dice)
         streets = [LineString([f[:2], f[2:4]]) for f in row["fronts"]]
         for inner in r["holes"]:
-            for a, b in zip(inner, np.roll(inner, -1, 0)): self.wall(section, base, a, b, zones, "side", dice)
+            for a, b in zip(inner, np.roll(inner, -1, 0)):
+                self.wall(section, base, a, b, zones, "side", dice)
+                if np.hypot(*(b - a)) > 0.02: self.boxes.append((*b, *a, top, foot))
         edges, roles = list(zip(ring, np.roll(ring, -1, 0))), []
         for a, b in edges:
             middle, long = (a + b) / 2, float(np.hypot(*(b - a)))
@@ -258,6 +262,7 @@ class Bake:
                 if x[0] == "side" and x[1] > 2.5 and "front" in beside and all(near(Point((a + b) / 2 + out * s), r) is None for s in (1.5, 3.0, 4.5)): x[0] = "corner"
         unit = style.get("unit")
         painted = {}
+        self.boxes += [(*b, *a, top, foot) for (a, b), x in zip(edges, roles) if x[1] > 0.02]
         for k, ((a, b), (role, long)) in enumerate(zip(edges, roles)):
             count = max(1, round(long / unit)) if unit and role in ("front", "back") and long > 1.5 * unit else 1
             if style.get("pair") and role in ("front", "back") and long > 7: count = 2
@@ -426,6 +431,7 @@ def bake(town, styles, choice, out):
     records, flats = np.concatenate(records), np.concatenate(flats)
     (out / "records.bin").write_bytes(records.tobytes())
     (out / "roofs.bin").write_bytes(flats.tobytes())
+    (out / "boxes.bin").write_bytes(np.array(work.boxes, "<f4").reshape(-1, 6).tobytes())
     index = dict(version=VERSION, fields=FIELDS, kinds=kinds, palettes=list(work.palettes), sections=sections, houses=count,
                  made_from=dict(walls=zlib.crc32((Path(town) / "walls.bin").read_bytes()), buildings=len(found)))
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")) + "\n")

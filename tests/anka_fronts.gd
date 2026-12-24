@@ -112,6 +112,8 @@ func _initialize():
 		var row: Dictionary = one.index.sections.reduce(func(a, b): return b if b.high[1] - b.low[1] > a.high[1] - a.low[1] else a)
 		there = Vector3(row.low[0], 0, row.low[2])
 		var wall := PackedFloat32Array([row.low[0], row.low[2], row.high[0], row.low[2], row.high[1]])
+		check(one._walls.size() % 6 == 0 and one._walls.size() > 0, "the records bring no boxes")
+		one._walls = PackedFloat32Array()
 		one.boxes(wall)
 		one.fill(there + Vector3(5000, 0, 0))
 		one.fill(there)
