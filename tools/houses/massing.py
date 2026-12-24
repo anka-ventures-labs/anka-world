@@ -197,18 +197,22 @@ def tidy(parts, small=21.0, over=2.2, alone=14.0):
     top = lambda p: p["eave"] + p["rise"]
     touch = lambda p, q: min(p["box"][2], q["box"][2]) - max(p["box"][0], q["box"][0]) > -0.01 and min(p["box"][3], q["box"][3]) - max(p["box"][1], q["box"][1]) > -0.01
     parts = list(parts)
-    for line in sorted({top(p) for p in parts}):
-        left = {i for i, p in enumerate(parts) if top(p) > line + over}
-        while left:
-            some, new = set(), {left.pop()}
-            while new:
-                some |= new
-                new = {j for j in left if any(touch(parts[j], parts[i]) for i in new)}
-                left -= new
-            beside = [q for j, q in enumerate(parts) if j not in some and any(touch(q, parts[i]) for i in some)]
-            if not beside or max(map(top, beside)) > line or sum(area(parts[i]) for i in some) >= small: continue
-            most = max(beside, key=area)
-            for i in some: parts[i] = {**parts[i], "roof": "flat", "eave": most["eave"], "rise": 0.0, "way": 0}
+    before = None
+    # Again until nothing changes: once the higher half of a crown is gone, the lower one stands alone.
+    while before != parts:
+        before = list(parts)
+        for line in sorted({top(p) for p in parts}):
+            left = {i for i, p in enumerate(parts) if top(p) > line + over}
+            while left:
+                some, new = set(), {left.pop()}
+                while new:
+                    some |= new
+                    new = {j for j in left if any(touch(parts[j], parts[i]) for i in new)}
+                    left -= new
+                beside = [q for j, q in enumerate(parts) if j not in some and any(touch(q, parts[i]) for i in some)]
+                if not beside or max(map(top, beside)) > line or sum(area(parts[i]) for i in some) >= small: continue
+                most = max(beside, key=area)
+                for i in some: parts[i] = {**parts[i], "roof": "flat", "eave": most["eave"], "rise": 0.0, "way": 0}
     # And what stands by itself beside the house, as small as a tree.
     return [p for p in parts if len(parts) == 1 or area(p) >= alone or any(touch(p, q) for q in parts if q is not p)]
 

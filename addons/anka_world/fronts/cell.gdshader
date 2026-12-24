@@ -161,7 +161,7 @@ void fragment() {
 		// Corners where a slab meets a wall stay darker than the open sky would have them.
 		float depth = max(-v_cell.z, 0.0);
 		AO = depth > 0.05 ? mix(1.0, 0.55, smoothstep(0.0, 1.5, depth)) : 1.0;
-		if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_surface(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;
+		if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_wall(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;
 		if (anka_front_dusk > 0.0) AO *= anka_dusk(dot(n, up), v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0));
 		AO_LIGHT_AFFECT = 0.0;
 	}

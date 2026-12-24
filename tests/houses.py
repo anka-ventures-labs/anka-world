@@ -179,6 +179,8 @@ def main(work):
     # A palm before a house, cut in two. A stair tower of the same height with room for stairs stays.
     low, palm = part([0, 0, 12, 10], "flat", 5.0), [part([12, 0, 15, 4], "flat", 16.0), part([12, 4, 15, 6], "flat", 11.0)]
     assert [p["eave"] for p in massing.tidy([low, *palm])] == [5.0, 5.0, 5.0], "a palm of concrete"
+    uneven = [part([4, 4, 7, 8], "flat", 19.0), part([7, 4, 10, 8], "flat", 9.0)]
+    assert [p["eave"] for p in massing.tidy([low, *uneven])] == [5.0, 5.0, 5.0], "half a palm of concrete"
     assert [p["eave"] for p in massing.tidy([low, part([12, 0, 17, 6], "flat", 11.0)])] == [5.0, 11.0], "a tower was cut off"
     assert len(massing.tidy([low, part([20, 0, 23, 3], "flat", 6.0)])) == 1 and len(massing.tidy([part([0, 0, 3, 3], "flat", 3.0)])) == 1
 
