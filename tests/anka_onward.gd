@@ -198,9 +198,23 @@ func over(folder: String, plants: String) -> void:
 	expect(road.cross(in_world(known.gate) + back * 40.0) and road.here.id == "one", "Not back over the line")
 	var stands := ride.car.position
 	ride.restore(ride.state(), in_world(known.gate) + back * 40.0, road.clear)
-	stands.y = ride.car.position.y
 	expect(ride.car.position.distance_to(stands) < 0.1, "A parked car is %.1f m away in a saved game" % ride.car.position.distance_to(stands))
+	# So does one that was left where nobody knows the ground now.
+	var left := Transform3D(Basis(), Vector3(-9000, 321, 9000))
+	ride.restore({"pose": left}, in_world(known.gate) + back * 40.0, road.clear)
+	ride.step(DT)
+	expect(ride.car.position.distance_to(left.origin) < 0.1 and ride.state().pose.origin.distance_to(left.origin) < 0.1, "A car left far behind sinks to %s" % ride.car.position)
+	ride.set_down(Transform3D(Basis(), stands))
+	# A game of an older version does not say how high the car stands. The stretch that it stands in does, as soon as it is there.
 	expect(road.cross(in_world(known.gate) - back * 40.0), "Not over the line once more")
+	var deep := in_world(known.gate) + back * 745.0
+	var high: float = one.town.footing.base(deep.x - one.position.x, deep.z - one.position.z)
+	expect(road.whose(deep) == one and not road.here.town.footing.knows(deep.x, deep.z), "The first stretch is too short to tell")
+	road.stretches.erase("one")
+	ride.restore({"pose": Transform3D(Basis(), deep)}, in_world(known.gate) - back * 40.0, road.clear)
+	road.stretches.one = one
+	ride.step(DT)
+	expect(absf(ride.car.position.y - high) < 0.01 and absf(high) > 1.0, "It stands at %.2f and its street is at %.2f" % [ride.car.position.y, high])
 	for go in road.moved.get_connections(): road.moved.disconnect(go.callable)
 	ride.free()
 

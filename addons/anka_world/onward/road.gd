@@ -192,6 +192,12 @@ func clear(pose: Transform3D, half: Vector2) -> bool:
 	return one == null or one.town.footing.body_clear(pose.translated(-one.position), half)
 
 
+# How high the streets are there, also on a bridge. NAN where the stretch is not there.
+func _street(x: float, z: float) -> float:
+	var one := whose(Vector3(x, 0, z))
+	return NAN if one == null else one.town.footing.base(x - one.position.x, z - one.position.z)
+
+
 ## The ground in the world, where any stretch that is there knows it.
 func height_at(x: float, z: float) -> float:
 	var p := Vector2(x, z)
@@ -285,6 +291,7 @@ func _join(got: Dictionary) -> bool:
 		return false
 	one.lie(origin)
 	stretches[one.id] = one
+	one.town.footing.elsewhere = _street
 	# Nobody sees it before its ground is whole.
 	one.visible = false
 	_hidden[one.id] = one

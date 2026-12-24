@@ -44,7 +44,7 @@ python3 -m tools.streets.route route.json line.json             # the line of th
 python3 -m tools.landscape.onward onward.json stretches 3       # the next three stretches: all plans of the steps above, for each
 ```
 
-`onward.py` finds the newest photographs and laser surveys itself, in the USA. Each stretch then takes about five minutes and some 32 MB in the game. `addons/anka_world/onward/` plays them without a stop between.
+`onward.py` finds the newest photographs and laser surveys itself, in the USA. `"more": {"ID": {"west": 960}}` gives a stretch the ground of a landmark that stands off the road. Look at each from above once: that is how one finds it. Each stretch then takes about five minutes and some 32 MB in the game. `addons/anka_world/onward/` plays them without a stop between.
 The first stretch of a road deserves your time and eyes: its rules, colours and plants (`style`) go for all that follow. After that look at each stretch from the car and at its tallest things from the side.
 
 ## What to look at

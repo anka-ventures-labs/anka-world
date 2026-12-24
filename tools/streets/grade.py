@@ -152,7 +152,7 @@ def grade(ground, town, made, rules):
     street = np.where(np.isnan(deck), land, deck)
     # Cells beside a road are the town's, whole ones, so that it and the landscape meet along straight lines.
     boxes = shapely.box(gx[:-1, :-1], gz[:-1, :-1], gx[1:, 1:], gz[1:, 1:])
-    beside = join([line.buffer(r.half + how["beside"]) for r, line, over in parts if not over] + [r.line.buffer(r.half + 0.5) for r in made["roads"].values() if r.foot and not spans(r)])
+    beside = join([line.buffer(r.half + max(how["beside"], max(r.walk) + cell)) for r, line, over in parts if not over] + [r.line.buffer(r.half + 0.5) for r in made["roads"].values() if r.foot and not spans(r)])
     own = np.zeros(boxes.shape, bool)
     shapely.prepare(beside)
     own |= shapely.intersects(beside, boxes) & shapely.covers(town.box, boxes)
