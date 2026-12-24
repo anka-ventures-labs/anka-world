@@ -40,6 +40,30 @@ hangs 0.17 m in front of it. Its mesh is the flat grid that `Handling.curtain_me
 from both sides. Its materials must be `BaseMaterial3D`; one whose name is in `sheer` is drawn see-through. All curtains of a
 model move together.
 
+A curtain may also have:
+
+| Field | Meaning |
+| --- | --- |
+| `tied: true` | The drape is tied back to its side while it is open, with its waist at 0.42 of the height. Hang `curtain_mesh(axis, side, height, material, true)`, which has that outline |
+| `daylight: true` | Light comes through the sheer: its folds, finer than a drape's, show white and the flats between them stay clear. From outside it shows before the drape |
+| `drapes: false` | Only the sheer draws, and the drape stays gathered. Without a sheer such a curtain does not move and is not offered |
+| `parted: 0.3` | The share of its way that a drawn sheer stops short of. Where two meet, a gap of that share stays in the middle |
+
+Drape and sheer on one rail are two surfaces of one mesh:
+
+```gdscript
+var cloth := Handling.curtain_mesh("x", 1, 2.5, drape, true)
+cloth.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Handling.curtain_mesh("x", 1, 2.5).surface_get_arrays(0))
+cloth.surface_set_material(1, veil)       # veil.resource_name = "sheer"
+```
+
+A gathered drape is 0.42 m wide and a sheer 0.56 m, so on a rail as long as its window both stand before the glass. `Handling.rail(width, beyond, low, high)`
+gives how far the rail runs to each side of the window's middle when it goes on by `beyond`, but not into the walls that are `low` and `high` away. The nodes stand at those ends. From 0.45 on a
+drape hangs beside the glass. `span` is the way of one panel: to the middle where two meet, else the whole rail.
+
+`panels` holds the materials of all curtains and `still` those that never draw. A renderer without bounce light needs `around` on each, the light from all
+round. Give sheers the light of the window and drapes that of the room.
+
 `surfaces` are points where a carried thing may stand. This list may be empty.
 
 `blocks` maps a name to `at` (`Vector3`, the middle), `size` (`Vector3`), `kind` and optionally `rotation` about Y in radians.
@@ -65,10 +89,17 @@ own extend the script and write `describe(a)` and `act(a)`.
 ## Costs and limits
 
 Picking and carrying walk through the blocks once or a few times a frame: a home of 90 blocks and 30 things is fine, a street
-is not. A curtain is one shader. A running shower is 192 drops moved by script. There is no physics engine: nothing falls,
+is not. A curtain is one shader for each cloth, and 9,216 triangles. A sheer is not sorted against itself, so where it folds over itself the order may be wrong. A tie is drawn on the cloth, without hook or cord. A running shower is 192 drops moved by script. There is no physics engine: nothing falls,
 tips over or pushes. Hinges are upright, sliding is straight, and colliders are boxes that turn about Y.
 
 ## Provenance
 
 Written for Mirasa's homes in December 2026 and used there on phones, in browsers and on a Mac. The test uses two invented
 rooms, one of them turned and raised.
+
+`tests/anka_curtains_views.gd` draws four curtains, one in a cabin that stands askew: open, half and drawn, from the room and from outside. It needs a screen,
+measures where the edges of the drapes are drawn, and leaves pictures to look at.
+
+**For Mirasa:** a curtain entry already has `tied`, `drapes` and `parted`. Add `daylight: true` to each. Copy `cloth.gdshaderinc` and `sheer.gdshader` from this folder into the project (`foundation/compile.py`, and the list of
+`export_web.py`, which also loses `tied.gdshader`), and drop `habitat/sheer.gdshader` and `habitat/tied.gdshader`. In `habitat.gd` the loops that change shaders and `extent` go, `still` takes the place of `tied`, `thin` is the panels whose `sheer` is true, and `tick()` need not
+put anything back. Until then its own copies go on working, if `cloth.gdshaderinc` is copied too: `drape.gdshader` includes it.
