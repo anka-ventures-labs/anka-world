@@ -25,6 +25,9 @@ func _init() -> void:
 		var shader: Shader = load("res://addons/anka_world/roomlight/" + name)
 		var asked := shader.get_shader_uniform_list().map(func(u): return u.name)
 		for want in ["light_page", "tint_page", "light_scale", "sky_light", "lamp_light", "tint"]: good = good and want in asked
+	var floor_ := Shader.new()
+	floor_.code = preload("anka_roomlight_boxes.gd").FLOOR
+	good = good and floor_.get_shader_uniform_list().size() == 9
 	if good: print("ANKA ROOM LIGHT OK")
 	else: push_error("The pages do not read as they were baked")
 	quit(int(not good))

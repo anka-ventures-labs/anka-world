@@ -204,8 +204,9 @@ else
 fi
 if python3 -c 'import numpy, PIL' 2>/dev/null; then
   python3 tests/person_maps.py "$work"
+  python3 tests/look.py "$work"
 else
-  echo 'SKIP character maps: numpy and Pillow are not installed'
+  echo 'SKIP character maps and the look of photographs: numpy and Pillow are not installed'
 fi
 if python3 -c 'import numpy, PIL, meshoptimizer' 2>/dev/null; then
   python3 tests/crowd.py "$work" | grep '^PASS crowd'

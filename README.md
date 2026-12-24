@@ -119,7 +119,7 @@ says so, where they are missing.
 
 ## Handling
 
-[Doors, curtains, seats and things to pick up](addons/anka_world/handling/README.md)
+[Doors, curtains with sheers and ties, seats and things to pick up](addons/anka_world/handling/README.md)
 for rooms built elsewhere. The host keeps its own prompts and keys.
 
 ## Walking
@@ -152,7 +152,8 @@ brick walls and slabs come apart where they are hit. It needs Jolt.
 
 [Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
 browser or a phone must show. It needs numpy, Pillow and embreex when a room
-is baked. [Two shaders](addons/anka_world/roomlight/README.md) read it. The
+is baked. [Shaders](addons/anka_world/roomlight/README.md) read it and mix the
+reflections of L-shaped rooms, and a check looks for steps and dark edges. The
 suite skips its test, and says so, where embreex is missing.
 
 ## Closed solids
