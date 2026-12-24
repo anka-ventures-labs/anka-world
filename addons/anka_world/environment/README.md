@@ -84,6 +84,9 @@ AO_LIGHT_AFFECT = cover.y;
 - `anka_field_surface(world, world_normal)` is the lookup for anything that
   is not the ground: a wall is read a step in front of itself and opens up
   with height, a roof is open, the floor under it is not.
+- `anka_field_wall(world, world_normal)` is the same for tall plain walls. The
+  field is sampled in a pattern of four by four texels, and a wall draws one
+  spot of it out into a streak. Four lookups along the wall take it out.
 - `foliage.gdshaderinc` adds `anka_foliage_light(world, crown, deep)` for
   cards and shells: depth below the canopy top where the field reaches, and
   the plant's own root-to-tip fallback beyond it.

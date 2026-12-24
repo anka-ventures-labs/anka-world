@@ -178,6 +178,10 @@ void fragment() {
 		color = a.color;
 		rough = a.rough; metal = a.metal;
 		if (slot == 9) color *= 0.65;
+		if (slot == 8) {
+			float every = max(texelFetch(anka_front_kinds, ivec2(20, v_what.y), 0).y, 0.02);
+			if (every > 0.1) color *= 1.0 - 0.25 * anka_stripe(p.y, every, 0.024, pixel);
+		}
 		if (slot == 7) {
 			vec2 board_size = vec2(r - l, max(t[5].z, 0.05));
 			vec4 board = anka_board(vec2(p.x - l, p.y - h + t[0].w) / board_size, board_size, seed);
@@ -249,7 +253,7 @@ void fragment() {
 	SPECULAR = spec;
 	NORMAL = FRONT_FACING ? normal : -normal;
 	AO = shade;
-	if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_surface(world, wall_out).x;
+	if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_wall(world, wall_out).x;
 	if (anka_front_dusk > 0.0) AO *= anka_dusk(0.0, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0));
 	AO_LIGHT_AFFECT = 0.0;
 }

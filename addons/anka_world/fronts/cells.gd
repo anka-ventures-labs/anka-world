@@ -25,7 +25,7 @@ const TABLE := [
 	["cornice", "cornice_out", "dentil", "crown"],          # a moulding of three steps along the top, with teeth of that width. What stands over the opening: see WORDS
 	["awning", "awning_drop", "bracket", "crown_high"],     # a striped sheet over the opening, how far out and down. Stone arms under a balcony, metres high
 	["ribs", "rib", "rib_wide", "arms"],                     # so many flat pillars in the middle of the cell, how wide each and all of them are, under one capital. Steel arms under the hood, or under a course that stands out as far as an awning does, metres high
-	["course_slot"]]                                        # what a course is made of: `frame` for a steel sheet over the shops
+	["course_slot", "slats"]]                               # what a course is made of: `frame` for a steel sheet over the shops. Metres between the grooves of a shutter: 0.53 in a garage door of four sections
 const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 0.0, "out": 0.0, "rail": 0, "rail_high": 1.15,
 	"door_left": 0.0, "door_right": 0.0, "door_sill": 0.0, "door_head": 0.0, "panes": 1, "transom": 0.0, "frame": 0.05, "arch": 0.0,
 	"back": 0, "wall": 0, "inner": 0, "room": 4.5, "band": 0.0, "band_out": 0.03, "hood": 0.0, "hood_out": 0.1,
@@ -34,12 +34,12 @@ const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 
 	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5, "line": 0.0, "line_top": 0.0, "led_wide": 0.0, "led_high": 0.0, "proud": 0.0, "pleat": 0.0, "pleat_high": 5.0, "led": 0.3,
 	"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0, "signs": 1.0, "cheeks": 1.0, "courses": 0.0, "flutes": 0.0, "panel": 0.0, "panel_over": 0.0,
 	"pilaster": 0.0, "pilaster_out": 0.1, "capital": 0.0, "plinth": 0.0, "course_at": 0.0, "course_high": 0.0, "course_out": 0.08, "quoin": 0.0,
-	"cornice": 0.0, "cornice_out": 0.45, "dentil": 0.0, "crown": 0, "awning": 0.0, "awning_drop": 0.55, "bracket": 0.0, "crown_high": 0.4, "ribs": 0, "rib": 0.3, "rib_wide": 0.0, "arms": 0.0, "course_slot": 2}
+	"cornice": 0.0, "cornice_out": 0.45, "dentil": 0.0, "crown": 0, "awning": 0.0, "awning_drop": 0.55, "bracket": 0.0, "crown_high": 0.4, "ribs": 0, "rib": 0.3, "rib_wide": 0.0, "arms": 0.0, "course_slot": 2, "slats": 0.08}
 const WORDS := {
 	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4, "iron": 5},
 	"crown": {"none": 0, "flat": 1, "triangle": 2, "arch": 3},
 	"back": {"glass": 0, "louvre": 1, "shutter": 2, "blind": 3, "open": 4},
-	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5, "mansard": 6, "dormer": 7}}
+	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5, "mansard": 6, "dormer": 7, "lean": 8}}
 const SLOTS := {"wall": 0, "accent": 1, "trim": 2, "frame": 3, "rail": 4, "base": 5, "roof": 6, "sign": 7, "door": 8, "louvre": 9,
 	"glass": 10, "clear": 11, "deck": 12, "plant": 13, "steel": 14, "light": 19, "led": 20, "led b": 21}
 # Things that only some cells have: the shader folds them away by dice.
@@ -68,7 +68,7 @@ static func said(kind: Dictionary, key: String) -> float:
 
 
 ## What only a shader reads, and what a cell may or may not have. Kinds that differ in nothing else share one mesh: the shader knows each cell's kind.
-const LOOKS := ["lit", "room", "shelves", "signs", "courses", "flutes", "panel", "panel_over"]
+const LOOKS := ["lit", "room", "shelves", "signs", "courses", "flutes", "panel", "panel_over", "slats"]
 const OPTIONS := ["ac", "washing", "plants", "shut", "screen"]
 
 
@@ -504,6 +504,16 @@ static func _body(s: RefCounted, kind: Dictionary) -> void:
 		"shed":
 			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, 1, 0.3).normalized(), slot)
 			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, -1, -0.3).normalized(), slot)
+		"lean":
+			# A roof with one slope on walls of its own: it rises from z = 1 to z = 0 and is closed all round, where `shed` is a sheet on posts.
+			var e := 0.16
+			var a := [Vector3(0, 0, 0), o]; var b := [Vector3(1, 0, 0), o]; var c := [Vector3(1, 0, 1), o]; var d := [Vector3(0, 0, 1), o]
+			var h := [Vector3(0, 1, 0), o]; var g := [Vector3(1, 1, 0), o]
+			s.quad([d, c, g, h], Vector3(0, 1, 0.3).normalized(), 6)
+			s.quad([b, a, h, g], Vector3.FORWARD, slot)
+			s.quad([a, d, h, h], Vector3.LEFT, slot)
+			s.quad([c, b, g, g], Vector3.RIGHT, slot)
+			s.box(o, Vector3(0, -e, 0), Vector3(1, 0, 1), o, 2, "rlbfk")
 		"mansard":
 			# Four steep slopes and a lid. `inset` of the width and `inset_deep` of the depth lie behind the edge at the top.
 			var i: float = kind.get("inset", 0.08)

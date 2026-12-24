@@ -384,7 +384,6 @@ class Bake:
 def bake(town, styles, choice, out):
     plan, found = outlines(town)
     tree = STRtree([r["shape"] for _, r in found])
-    kinds = list(styles["kinds"])
     work = Bake(styles, styles["kinds"])
 
     def near(probe, own):
@@ -404,6 +403,13 @@ def bake(town, styles, choice, out):
             for lower, part in stacked(row, r, one["parts"]): work.house(lower, part, part["style"] or name, one, near)
         else: work.house(row, r, name, one, near)
         for screen in one.get("screens", []): work.screen(r["section"], screen)
+    made_from = dict(walls=zlib.crc32((Path(town) / "walls.bin").read_bytes()), buildings=len(found))
+    return save(work, styles, out, count, made_from)
+
+
+def save(work, styles, out, count, made_from):
+    """What a Bake holds as the files of fronts.gd. `count` says how many houses wear each style."""
+    kinds = list(styles["kinds"])
     work.neighbours(styles.get("signs", []))
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -428,16 +434,16 @@ def bake(town, styles, choice, out):
         ends = np.concatenate(ends)
         row["low"], row["high"] = np.round(ends.min(0) - 2, 2).tolist(), np.round(ends.max(0) + 2, 2).tolist()
         sections.append(row)
-    records, flats = np.concatenate(records), np.concatenate(flats)
+    # A place may have no house at all, and is read like any other.
+    records, flats = np.concatenate([*records, np.zeros((0, FIELDS), "<f4")]), np.concatenate([*flats, np.zeros((0, 4), "<f4")])
     (out / "records.bin").write_bytes(records.tobytes())
     (out / "roofs.bin").write_bytes(flats.tobytes())
     (out / "boxes.bin").write_bytes(np.array(work.boxes, "<f4").reshape(-1, 6).tobytes())
-    index = dict(version=VERSION, fields=FIELDS, kinds=kinds, palettes=list(work.palettes), sections=sections, houses=count,
-                 made_from=dict(walls=zlib.crc32((Path(town) / "walls.bin").read_bytes()), buildings=len(found)))
+    index = dict(version=VERSION, fields=FIELDS, kinds=kinds, palettes=list(work.palettes), sections=sections, boxes=len(work.boxes), houses=count, made_from=made_from)
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")) + "\n")
     cells = {k: 0 for k in kinds}
     for r in records: cells[kinds[int(r[12])]] += int(r[14])
-    return dict(houses=len(found), styles=count, records=len(records), cells=sum(cells.values()), roof_triangles=len(flats) // 3, unused=sorted(set(kinds) - work.used), megabytes=round((records.nbytes + flats.nbytes) / 1e6, 1))
+    return dict(houses=made_from["buildings"], styles=count, records=len(records), cells=sum(cells.values()), roof_triangles=len(flats) // 3, unused=sorted(set(kinds) - work.used), megabytes=round((records.nbytes + flats.nbytes) / 1e6, 1))
 
 
 if __name__ == "__main__":

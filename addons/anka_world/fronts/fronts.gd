@@ -84,6 +84,20 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 		index = {}
 		return false
 	_records = FileAccess.get_file_as_bytes(folder.path_join("records.bin")).to_float32_array()
+	var roofs := FileAccess.get_file_as_bytes(folder.path_join("roofs.bin")).to_float32_array()
+	var rows := 0
+	var corners := 0
+	for row in index.sections:
+		rows = maxi(rows, int(maxf(row.strips[0] + row.strips[1], row.blocks[0] + row.blocks[1])))
+		corners = maxi(corners, int(row.flats[0] + row.flats[1]))
+	_walls = FileAccess.get_file_as_bytes(folder.path_join("boxes.bin")).to_float32_array() if FileAccess.file_exists(folder.path_join("boxes.bin")) else PackedFloat32Array()
+	# Older records do not say how many boxes there are.
+	if _records.size() != rows * FIELDS or roofs.size() != corners * 4 or _walls.size() != int(index.get("boxes", _walls.size() / 6)) * 6:
+		push_error("The records in %s are not whole. Run tools/fronts/bake.py again" % folder)
+		index = {}
+		_records = PackedFloat32Array()
+		_walls = PackedFloat32Array()
+		return false
 	for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
 		pair[0].shader = load(HERE + pair[1] + ".gdshader")
 	_tables(styles, scans)
@@ -95,8 +109,7 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 	var shared := Cells.shared(index.kinds.map(func(k): return styles.kinds[k].merged(bare, true)))
 	_worn = shared[0]
 	_kinds = shared[1]
-	_far(FileAccess.get_file_as_bytes(folder.path_join("roofs.bin")).to_float32_array())
-	_walls = FileAccess.get_file_as_bytes(folder.path_join("boxes.bin")).to_float32_array() if FileAccess.file_exists(folder.path_join("boxes.bin")) else PackedFloat32Array()
+	_far(roofs)
 	return true
 
 

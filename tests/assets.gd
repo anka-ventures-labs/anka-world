@@ -9,7 +9,7 @@ const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
 const Shelf := preload("res://addons/anka_world/vegetation/shelf.gd")
 const Stand := preload("res://addons/anka_world/vegetation/stand.gd")
 const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
-const KINDS := ["bikes", "cars", "finish", "forecourt", "goods", "people", "plants", "sand", "sounds", "skies", "stones", "walkers"]
+const KINDS := ["bikes", "cars", "finish", "forecourt", "goods", "people", "plants", "sand", "sounds", "skies", "stones", "walkers", "walls"]
 const Fixture := preload("res://addons/anka_world/props/fixture.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
 const Grove := preload("res://addons/anka_world/planting/grove.gd")
@@ -35,7 +35,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["bikes", "cars", "finish", "forecourt", "goods", "hands", "people", "plants", "sand", "skies", "sounds", "stones", "walkers"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["bikes", "cars", "finish", "forecourt", "goods", "hands", "people", "plants", "sand", "skies", "sounds", "stones", "walkers", "walls"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -53,6 +53,7 @@ func run() -> void:
 	for name in DirAccess.get_directories_at("res://assets/plants"): plants("res://assets/plants/%s" % name)
 	for name in DirAccess.get_directories_at("res://assets/sand"): sand("res://assets/sand/%s" % name)
 	goods()
+	for name in DirAccess.get_directories_at("res://assets/walls"): walls("res://assets/walls/%s" % name)
 	for name in DirAccess.get_directories_at("res://assets/walkers"): walkers("res://assets/walkers/%s/" % name)
 	surfaces()
 	if not failed: print("ASSETS OK")
@@ -112,6 +113,24 @@ func bounds(from: Node3D) -> AABB:
 			up = up.get_parent()
 		out = box if out.size == Vector3.ZERO else out.merge(box)
 	return out
+
+
+# Scans for the skins of `fronts/`: a picture and its relief of the same size, and the mean colour that the sheet promises.
+func walls(at: String) -> void:
+	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "/sheet.json"))
+	check(sheet.keys() == Array(DirAccess.get_directories_at(at)) or sheet.keys().all(func(name): return DirAccess.dir_exists_absolute(at + "/" + name)), at + " lists what is not there")
+	for name in sheet:
+		var pictures := []
+		for part in ["diff", "nor_gl"]:
+			var image := Image.new()
+			check(image.load_jpg_from_buffer(FileAccess.get_file_as_bytes("%s/%s/%s_%s.bin" % [at, name, name, part])) == OK, "%s has no %s" % [name, part])
+			pictures.append(image)
+		check(pictures[0].get_size() == pictures[1].get_size() and pictures[0].get_width() >= 512 and sheet[name].metres > 0.2, name + " is no surface")
+		var sum := Vector3.ZERO
+		for i in 1024:
+			var c: Color = pictures[0].get_pixel((i % 32) * pictures[0].get_width() / 32, (i / 32) * pictures[0].get_height() / 32).srgb_to_linear()
+			sum += Vector3(c.r, c.g, c.b) / 1024.0
+		check(sum.distance_to(Vector3(sheet[name].mean[0], sheet[name].mean[1], sheet[name].mean[2])) < 0.06, "%s has a mean of %s" % [name, sum])
 
 
 # People with a skeleton, and the clips that move it. `tests/anka_reacting.gd` knocks them over.

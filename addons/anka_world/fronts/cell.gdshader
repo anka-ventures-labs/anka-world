@@ -125,8 +125,10 @@ void fragment() {
 			p.color *= mix(0.6, 0.35 + 0.65 * slat, seen);
 			NORMAL = normalize(n + up * 0.6 * seen);
 		} else if (slot == 8) {
-			float rib = fract(v_cell.y / 0.08);
-			p.color *= mix(0.9, 0.75 + 0.25 * smoothstep(0.0, 0.3, rib), 1.0 - smoothstep(0.02, 0.06, pixel));
+			// The slats of a roller shutter, or the few sections of a garage door: the groove is 24 mm either way.
+			float every = max(texelFetch(anka_front_kinds, ivec2(20, v_what.z), 0).y, 0.02);
+			float rib = fract(v_cell.y / every) * every;
+			p.color *= mix(1.0 - 0.008 / every, 0.75 + 0.25 * smoothstep(0.0, 0.024, rib), 1.0 - smoothstep(0.02, 0.06, pixel));
 		} else if (slot == 7) {
 			// Signs: one colour a shop, lettering is not attempted beyond bars that read as writing from the road.
 			vec4 t5 = texelFetch(anka_front_kinds, ivec2(5, v_what.z), 0);
@@ -159,7 +161,7 @@ void fragment() {
 		// Corners where a slab meets a wall stay darker than the open sky would have them.
 		float depth = max(-v_cell.z, 0.0);
 		AO = depth > 0.05 ? mix(1.0, 0.55, smoothstep(0.0, 1.5, depth)) : 1.0;
-		if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_surface(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;
+		if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_wall(v_world, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz).x;
 		if (anka_front_dusk > 0.0) AO *= anka_dusk(dot(n, up), v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0));
 		AO_LIGHT_AFFECT = 0.0;
 	}
