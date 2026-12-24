@@ -388,3 +388,15 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
   look found that the reading library's own means round whole numbers and hide missing ones, so the tool takes them itself. Each has a test now, and CI installs rasterio to run them.
 - Used for 6.5 km of Malibu: its road stood 2.3 m above the sea and belongs at 4.3 to 7.8. Tested on an invented coast in another projection.
 - Existing places see no change.
+
+## Car parks · 24 December 2026
+
+A car park, forecourt or yard as it really is: its slopes under the parked cars that hide them, kerbs with dropped stretches, stalls that lean, arrows and wheelchair signs, and the stains in its tar.
+
+- `tools/streets/lot.py` makes one from a laser survey and a plan drawn over aerial photographs. Photographs of several years give the stains: what stood there in one year only drops out.
+- `streets/lot.gd` draws it and knows its height, where one walks and drives, how a car stands on a slope and which stalls are taken. `streets/parked.gd` stands the cars there: whole ones near the
+  eye, light copies beyond, solid for whoever comes near.
+- `props/street_lamp.gd`: a pole, an arm and a head from height and reach, and where its light comes out.
+- `vehicles/distant.gd` with `tools/vehicles/far.py`, and a light copy of every car on the shelf, brought forward unchanged from draft #26.
+- Used for the 86 stalls beside Malibu's pier, and tested on an invented yard on a slope beside a bend.
+- Existing places see no change.
