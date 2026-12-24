@@ -20,7 +20,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 TILE = 20
 WIDE = 1280
-# Metres from the eye: at your feet, across the pavement, across the street.
+# Metres from the eye: at your feet, across the pavement, across the street. At 15 m a square holds kerbs, posts and shadows too: a street of plain colours
+# got as much there as Malibu. So that band is printed and never judged.
 BANDS = {"2 m": (1.0, 3.3), "5 m": (3.7, 7.5), "15 m": (11.0, 21.0)}
 
 
@@ -173,7 +174,7 @@ def main():
     if not (town / "town.json").is_file(): raise SystemExit("No mapped town in data/town: there is no street to judge yet")
     land = Land(town, 0.5)
     land.names, land.top = FINISH, land.tops()
-    said, all_, mine = [], {}, {}
+    said, all_, mine, short = [], {}, {}, {}
     metrics = json.loads((a.shots / "metrics.json").read_text())
     for finish in sorted({f for r in metrics.values() for f in r.get("plain", [])}): said.append(f"The finish `{finish}` is still a plain colour")
     for name, record in metrics.items():
@@ -182,8 +183,10 @@ def main():
         time = "rain" if record.get("rain", 0) > 0.3 or name.endswith("rain") else "night" if not 5.5 < record["hour"] < 18.6 else "dusk" if not 7 < record["hour"] < 17.3 else "day"
         got = measure(image, *seen(land, record["lab"], (image.shape[0] // TILE, image.shape[1] // TILE)))
         all_[name], mine[name] = got, image
-        for what, key, number, least in judge(got, time, bar["least"]):
-            said.append(f"{name}: {what}, {WORDS[key]} ({key} {number}, the bar is {least})")
+        for what, key, number, least in judge(got, time, bar["least"]): short.setdefault((what, key, least), []).append((number, name))
+    for (what, key, least), rows in short.items():
+        far = max(rows) if key == "black" else min(rows)
+        said.append(f"{'' if what == 'whole' else what + ': '}{WORDS[key]}, in {len(rows)} of {len(metrics)} views. {key} is {far[0]} in {far[1]}, and the bar {least}")
     count = counted(a.game, land)
     for what, number in count.items():
         row = bar["counted"].get(what)

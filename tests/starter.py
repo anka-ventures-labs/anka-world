@@ -55,6 +55,9 @@ with tempfile.TemporaryDirectory() as work:
     assert (place / "game/main.gd").read_text() == whole
     main.write_text(whole)
     run(sys.executable, engine / "starter/new.py", "Again", place, bad="is not empty")
+    # What dresses a town comes along, and who walks in it.
+    assert (place / "game/assets/finish/common/streaks.bin").exists() and (place / "game/assets/people/walkers/crowd.json").exists()
+    assert json.loads((place / "game/data/place.json").read_text())["finish"]["pack"] == "by latitude"
     assert 'config/name="Đồi Gió 2"' in (place / "game/project.godot").read_text()
     assert "world.atum.doi-gio-2" in (place / "game/export_presets.cfg").read_text()
     left = [p for p in place.rglob("*") if p.is_file() and "atum" not in p.parts and b"__NAME__" in p.read_bytes()]

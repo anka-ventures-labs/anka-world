@@ -3,7 +3,7 @@
 Out of the plan alone it works out what lies where on the ground, what was dug up and filled, how much sky every spot sees, which house has which
 front, and where trees, lamps, drains and litter stand, by the rules of a finish pack (addons/anka_world/finish/packs). addons/anka_world/finish/finish.gd
 shows it. OVER.json holds the place's own values, each with where it is from, laid over the pack. The same town and words give the same files.
-Needs numpy, opencv, shapely and mapbox_earcut. Three seconds for 0.2 square kilometres, half a minute for four.
+Needs numpy, scipy, opencv, shapely and mapbox_earcut. Eight seconds for 0.2 square kilometres, two and a half minutes for nine.
 """
 import json
 import math
@@ -33,10 +33,11 @@ def packs():
 
 
 def laid(base, more):
-    """`more` over `base`. Lists and single values are replaced, words are kept beside each other."""
+    """`more` over `base`. Lists and single values are replaced, words are kept beside each other, and null takes one away."""
     if not (isinstance(base, dict) and isinstance(more, dict)): return more
     # A choice of kinds is one thing: half of the old one and half of the new one is neither.
-    return {**base, **{k: v if k in ("kinds", "style") and all(isinstance(x, (int, float)) for x in v.values()) else laid(base.get(k), v) for k, v in more.items()}}
+    out = {**base, **{k: v if k in ("kinds", "style") and all(isinstance(x, (int, float)) for x in v.values()) else laid(base.get(k), v) for k, v in more.items() if v is not None}}
+    return {k: v for k, v in out.items() if k not in more or more[k] is not None}
 
 
 def pack(name, latitude=None):
@@ -439,9 +440,9 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
         try: mine = json.loads((out / "finish.json").read_text()).get("made") == MADE
         except (OSError, ValueError): mine = False
         if not mine: raise SystemExit(f"{out} holds something else")
-    (out / "fronts").mkdir(parents=True, exist_ok=True)
     latitude = json.loads((town / "town.json").read_text())["latitude"]
     said, how = pack(name, latitude)
+    (out / "fronts").mkdir(parents=True, exist_ok=True)
     how = laid(how, {k: v for k, v in (over or {}).items() if k not in ("about", "from")})
     if plants is None:
         for top in (packs().parents[3] / "assets/finish",):
@@ -462,16 +463,19 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
         index[kind] = [at, len(rows)]
         at += len(rows)
         data += np.array(rows, "<f4").tobytes()
-    (out / "plants.bin").write_bytes(data)
+    # Litter lies by the hundred thousand, so it goes the same way.
+    rows = np.array(d.things.pop("litter", []), "<f4").reshape(-1, 5)
+    litter = [at, len(rows)]
+    (out / "plants.bin").write_bytes(data + rows.tobytes())
     report["plants"] = {k: v[1] for k, v in index.items()}
-    report["things"] = {k: len(v) for k, v in sorted(d.things.items())}
+    report["things"] = {**{k: len(v) for k, v in sorted(d.things.items())}, "litter": litter[1]}
     write = lambda file, what: (out / file).write_text(json.dumps(what, ensure_ascii=False, separators=(",", ":")) + "\n")
     write("things.json", d.things)
     paths = d.footways()
     write("paths.json", {"lines": paths})
     report["footways"] = len(paths)
     # Who said what: the numbers of the pack are stand-ins, those of the place have a source of their own.
-    write("finish.json", {"version": VERSION, "made": MADE, "pack": said, "chosen": name, "stand_in": how["from"], "over": over or {}, "maps": d.maps, "sky_map": sky, "plants_at": index, "report": report, "how": d.how})
+    write("finish.json", {"version": VERSION, "made": MADE, "pack": said, "chosen": name, "stand_in": how["from"], "over": over or {}, "maps": d.maps, "sky_map": sky, "plants_at": index, "litter_at": litter, "report": report, "how": d.how})
     return report, d
 
 

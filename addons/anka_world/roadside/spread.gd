@@ -9,7 +9,7 @@ const LARGEST := 200.0
 ## `seen`: metres to which it is drawn. `custom`: INSTANCE_CUSTOM of each, if wanted. Returns how many nodes it took.
 static func lay(parent: Node3D, mesh: Mesh, poses: Array[Transform3D], look: Material, seen: float, shade := true, custom := PackedColorArray(), title := "") -> int:
 	var blocks := {}
-	var side := clampf(seen * 0.6, 24.0, LARGEST)
+	var side := clampf(seen * 0.6, 48.0, LARGEST)
 	for i in poses.size():
 		var key := Vector2i(floori(poses[i].origin.x / side), floori(poses[i].origin.z / side))
 		if not blocks.has(key): blocks[key] = []

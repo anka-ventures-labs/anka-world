@@ -112,7 +112,7 @@ void fragment() {
 					glass = true;
 					color = vec3(0.0);
 					rough = 1.0;
-					glow = anka_shop(b, d, vec3(w, h, t[4].w), seed, anka_front_lit * t[6].z + step(0.02, anka_front_lit) * 0.6, t[9].w) * 1.25;
+					glow = anka_shop(b, d, vec3(w, h, t[4].w), seed, anka_front_lit * t[6].z + step(0.02, anka_front_lit) * 0.6, t[9].w) * mix(1.25, 0.6, smoothstep(0.02, 0.3, anka_front_lit));
 				} else slot = back == 1 ? 9 : 8;
 			}
 			shade = mix(1.0, 0.55, smoothstep(0.0, 1.5, deep));

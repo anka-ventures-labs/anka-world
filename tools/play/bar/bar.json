@@ -3,7 +3,7 @@
  "least": {
   "road 2 m": {"fine": 2.8, "broad": 1.4},
   "road 5 m": {"fine": 2.3, "broad": 1.2},
-  "road 15 m": {"fine": 2.0},
+  
   "pavement 2 m": {"fine": 2.8, "broad": 1.4},
   "pavement 5 m": {"fine": 1.6, "broad": 1.1},
   "wall 5 m": {"fine": 0.7, "broad": 1.0},

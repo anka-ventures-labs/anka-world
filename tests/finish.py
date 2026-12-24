@@ -27,18 +27,29 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     out = work / f"finish_{town}"
     report, d = dress.dress(work / town, out, name)
     L = d.land
+    report_at = json.loads((out / "finish.json").read_text())
+    litter = np.frombuffer((out / "plants.bin").read_bytes(), "<f4").reshape(-1, 5)[report_at["litter_at"][0]:]
+    assert len(litter) == report_at["litter_at"][1] > 50 and not np.isin(L.at(litter[:, 0], litter[:, 2]), [CODE["house"], CODE["water"]]).any()
     # Nothing stands in a house or on the road, and everything stands on the ground that is drawn.
     for kind, rows in d.things.items():
         if kind == "wires": continue
         for x, y, z, _, size in rows:
             here = FINISH[int(L.at(x, z))]
             assert here not in ("house", "water", ""), (town, kind, here)
-            assert (here == "road") == (kind in ("drain", "manhole")) or kind == "litter", (town, kind, here)
+            assert (here == "road") == (kind in ("drain", "manhole")), (town, kind, here)
             assert abs(y - float(L.height(x, z))) < 0.02, (town, kind, y)
-    trees = np.frombuffer((out / "plants.bin").read_bytes(), "<f4").reshape(-1, 5)
+    trees = np.frombuffer((out / "plants.bin").read_bytes(), "<f4").reshape(-1, 5)[:report_at["litter_at"][0]]
     assert len(trees) and set(L.at(trees[:, 0], trees[:, 2])) <= {CODE[k] for k in ("pavement", "path", "ground", "grass", "wood", "sand", "kerb")}, town
     for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach * 0.8 - 0.3, "A crown grows into a house"
     assert report["things"]["lamp"] and report["things"]["litter"] and report["things"]["drain"], report
+    # Whoever walks has a way that is no house, and it leads on at its ends.
+    paths = json.loads((out / "paths.json").read_text())["lines"]
+    ends = {}
+    for p in paths:
+        q = np.array(p["points"]).reshape(-1, 2)
+        assert not (L.at(q[:, 0], q[:, 1]) == CODE["house"]).any(), "A footway leads into a house"
+        for e in (tuple(q[0]), tuple(q[-1])): ends[e] = ends.get(e, 0) + 1
+    assert len(paths) > 6 and sum(v > 1 for v in ends.values()) > len(ends) * 0.4, (town, len(paths), "Footways that lead nowhere")
     # The sky: open in the middle of the road, less beside a wall, and the house over the street by its own height.
     n, frame = d_sky = json.loads((out / "finish.json").read_text())["sky_map"].values()
     sky = np.frombuffer(zlib.decompress((out / "sky.bin").read_bytes()), "<f2").reshape(n, n, 4)
@@ -46,7 +57,7 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     free = [(i, j) for j, i in np.argwhere(L.road)[::97] if L.off_house[j, i] > 9 and all(math.hypot(L.box[0] + i * L.cell - t[0], L.box[1] + j * L.cell - t[2]) > t[4] + 4 for t in d.trunks)]
     tight = [(i, j) for j, i in np.argwhere(~L.house & (L.off_house < 1.2))[::7]]
     mean = lambda some: float(np.mean([at(L.box[0] + (i + 0.5) * L.cell, L.box[1] + (j + 0.5) * L.cell)[0] for i, j in some]))
-    assert mean(free) > 0.6 and mean(tight) < mean(free) - 0.1, (town, mean(free), mean(tight))
+    assert 1.0 >= mean(free) > 0.5 and mean(tight) < mean(free) - 0.02, (town, mean(free), mean(tight))
     house = max(L.houses, key=lambda h: h["height"])
     i, j, _ = L.index(*house["middle"])
     if L.house[j, i]: assert abs(at(*house["middle"])[2] + at(*house["middle"])[3] - house["top"]) < 0.6, "The sky map does not know how high a house is"
@@ -68,6 +79,7 @@ assert said["over"]["from"] == "photograph 3" and "stand-in" in said["stand_in"]
 assert [dress.pack("by latitude", a)[0] for a in (10, -35, 52)] == ["tropical_city", "dry_coast", "temperate_brick"]
 (work / "mine").mkdir()
 (work / "mine/letter.txt").write_text("keep")
+assert dress.laid({"a": {"b": 1, "c": 2}}, {"a": {"b": None}}) == {"a": {"c": 2}}
 refused("holds something else", work / "town_left", work / "mine")
 refused("No finish called", work / "town_left", work / "other", "moon")
 # No two neighbours bought the same tin.

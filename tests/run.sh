@@ -277,6 +277,10 @@ if part streets; then
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/streets.py "$work"
   python3 tests/streets_sources.py build
+  python3 tests/finish.py "$work"
+  "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_finish.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA FINISH OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
   "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 town_right >"$work/right.log" 2>&1 & drive=$!
   "${GODOT:-godot}" --headless --path . --script tests/anka_ride.gd -- "$work" >"$work/ride.log" 2>&1 & ride=$!
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_streets.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
@@ -295,6 +299,12 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
   ln -s "$PWD/assets/cars/vw_t1" "$play/assets/cars/vw_t1"
   ln -s "$PWD/assets/sounds/everyday" "$play/assets/sounds/everyday"
+  # Dressed, with people and scooters in its streets.
+  mkdir -p "$play/assets/people" "$play/assets/bikes"
+  python3 -m tools.finish.dress "$play/data/town" "$play/data/finish" tropical_city >"$log"
+  ln -s "$PWD/assets/finish" "$play/assets/finish"
+  ln -s "$PWD/assets/people/walkers" "$play/assets/people/walkers"
+  ln -s "$PWD/assets/bikes/vinfast_evo200" "$play/assets/bikes/vinfast_evo200"
   "${GODOT:-godot}" --headless --path "$play" --quit-after 3000 --script start.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^START OK, on foot and at the wheel' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi

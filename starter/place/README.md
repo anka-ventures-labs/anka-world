@@ -6,7 +6,7 @@ A place on [Atum World](https://github.com/anka-ventures-labs/atum-world). Needs
 $GODOT --path game        # W A S D to walk, mouse to look, H for all keys, Escape lets the mouse go
 ```
 
-It starts between two stand-in walls. Three steps make it a town with a car, traffic and sound: a map (`atum/PLAYBOOK.md`, "Real streets"), then
+It starts between two stand-in walls. A map makes it a town, dressed in stand-ins for its kind of city, with people and traffic. A car of your own and sound come with two more steps: a map (`atum/PLAYBOOK.md`, "Real streets"), then
 `python3 engine.py add ENGINE assets/cars/model_y` and `python3 engine.py add ENGINE assets/sounds/everyday`.
 
 | Where | What |

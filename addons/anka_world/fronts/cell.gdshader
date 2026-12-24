@@ -60,7 +60,7 @@ void fragment() {
 			ALBEDO = vec3(0.0);
 			SPECULAR = 0.0;
 			ROUGHNESS = 1.0;
-			EMISSION = anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, max(anka_front_lit * t6.z, 0.0) + step(0.02, anka_front_lit) * 0.6, t9.w) * 1.25;
+			EMISSION = anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, max(anka_front_lit * t6.z, 0.0) + step(0.02, anka_front_lit) * 0.6, t9.w) * mix(1.25, 0.6, smoothstep(0.02, 0.3, anka_front_lit));
 		}
 	} else if (slot == 18) {
 		ALBEDO = vec3(0.70, 0.70, 0.68);

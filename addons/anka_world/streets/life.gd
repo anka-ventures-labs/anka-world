@@ -19,7 +19,7 @@ const Traffic := preload("traffic.gd")
 const Crowd := preload("../people/crowd.gd")
 
 const DEFAULTS := {
-	"seed": 7, "vehicles": 40, "walkers": 40, "far": 260.0,
+	"seed": 7, "vehicles": 40, "walkers": 40, "far": 260.0, "strolls": 95.0,
 	# Of all that moves, the share on two wheels. How busy one sort of road is against another.
 	"bikes": 0.2, "busy": {"primary": 3.0, "secondary": 3.0, "tertiary": 2.2, "residential": 1.0, "service": 0.3, "living_street": 0.5},
 	# The share of the kerb with a car at it, by kind of road.
@@ -89,6 +89,7 @@ func setup(on, what: Dictionary) -> bool:
 		if bikes: _stands = what.get("stands", [])
 	else: around.count = 0
 	strollers.count = int(how.walkers) if crowd.people else 0
+	strollers.far = how.strolls
 	strollers.cast = maxi(1, crowd.people.size())
 	strollers.tints = how.clothes.map(func(c): return Color(Color(c), 0.35))
 	strollers.travel = func(who): return crowd.travel("walk", who) if who < crowd.people.size() else 1.3
@@ -99,9 +100,9 @@ func setup(on, what: Dictionary) -> bool:
 
 
 ## Whose work it is. The game must show it.
-func credits() -> String:
+func credits(links := true) -> String:
 	var out := PackedStringArray()
-	for line in [fleet.credits(false), crowd.credit]:
+	for line in [fleet.credits(links) if around.count > 0 else "", crowd.credit]:
 		if line: out.append(line)
 	return "\n".join(out)
 

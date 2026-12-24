@@ -133,8 +133,8 @@
   "tubs": {"share": 0.45}
  },
  "life": {
-  "vehicles": 46,
-  "walkers": 44,
+  "vehicles": 50,
+  "walkers": 60,
   "bikes": 0.78,
   "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
   "assets": ["assets/people/walkers", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]

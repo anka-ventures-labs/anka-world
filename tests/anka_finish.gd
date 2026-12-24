@@ -5,6 +5,7 @@ extends SceneTree
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+const Life := preload("res://addons/anka_world/streets/life.gd")
 const Wet := preload("res://addons/anka_world/weather/wet.gd")
 var ok := true
 
@@ -56,6 +57,11 @@ func run() -> void:
 			rig.update_light()
 			finish.light(rig, 12.0 if sun.y > 0.0 else 20.0)
 			glow.append([finish.lamps.night, finish.ware.get_shader_parameter("lit"), finish.grove.materials()[0].get_shader_parameter("daylight").length()])
+		var open := []
+		for hour in [3.0, 11.0]:
+			finish.light(rig, hour)
+			open.append(finish.fronts._solid.get_shader_parameter("anka_front_open"))
+		check(open[0] == 0.0 and open[1] > 0.5, "Shutters do not know the hour: %s" % [open])
 		check(glow[0][0] == 0.0 and glow[1][0] == 1.0 and glow[1][1] > 1.0 and glow[0][2] > glow[1][2] * 5.0, "Light does not follow the hour: %s" % [glow])
 		var wet := Wet.new()
 		finish.weather(wet)
@@ -63,6 +69,29 @@ func run() -> void:
 		finish.weather(wet)
 		check(finish.paving.materials()[0].get_shader_parameter("wet") == 0.8 and finish.fronts._shell.get_shader_parameter("anka_front_wet") == 0.8, "Rain does not wet the street")
 		check(finish.paving.materials()[0].get_shader_parameter("anka_field_far") != null, "The ground knows no sky")
+		# People, scooters and cars come alive, stand clear of each other, and say who made them.
+		if name == "town_left":
+			var life := Life.new()
+			root.add_child(life)
+			var what: Dictionary = finish.life(null, "res://assets", "res://assets/cars/model_y")
+			check(what.bikes.size() == 1 and what.cars.size() > 3 and not what.cars.has("res://assets/cars/model_y"), "Who is there: %s" % [what.cars])
+			what.cars = what.cars.filter(func(c): return c.ends_with("vf3") or c.ends_with("e34"))
+			what.how = what.how.merged({"vehicles": 12, "walkers": 12}, true)
+			check(life.setup(town, what), "Nobody comes alive")
+			life.fill(Vector3.ZERO, 4.0)
+			for i in 200: life.think(0.05, Vector3.ZERO)
+			check(life.strollers.people.size() > 5 and life.traffic.vehicles.size() > 4 and life.fleet.standing.size() > 0, "%d walk, %d drive, %d stand" % [life.strollers.people.size(), life.traffic.vehicles.size(), life.fleet.standing.size()])
+			var moved := life.strollers.people.filter(func(p): return p.speed > 0.3).size()
+			check(moved > 2, "Only %d of them walk" % moved)
+			check("Rocketbox" in life.credits(), "Nobody is thanked for the people")
+			life.free()
+			# The same town without anything to put there stays as it was.
+			var empty := Life.new()
+			root.add_child(empty)
+			check(empty.setup(town, {"camera": null}), "A town without assets breaks it")
+			empty.fill(Vector3.ZERO, 1.0)
+			empty.think(0.1, Vector3.ZERO)
+			empty.free()
 		for node in [finish, town, rig]: node.free()
 	# Without one the town says so.
 	var plain := Town.new()

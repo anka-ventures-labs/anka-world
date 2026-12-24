@@ -129,10 +129,15 @@ float anka_front_age(inout vec3 color, vec2 p, vec2 size, vec4 hole, bool open, 
 		q.x += 0.37 * anka_dice(vec2(floor(q.y), 5.0));
 		vec2 id = floor(q), f = fract(q);
 		float a = anka_dice(id + 41.0), b = anka_dice(id + 47.0);
-		vec2 half_ = vec2(mix(0.12, 0.42, b), mix(0.1, 0.36, a));
+		vec2 half_ = vec2(mix(0.16, 0.46, b), mix(0.14, 0.44, a / 0.6));
 		vec2 off = abs(f - 0.5) - half_ + (anka_soft(along * 6.0) - 0.5) * 0.05;
 		float in_ = smoothstep(0.012 + pixel * 0.4, -0.012 - pixel * 0.4, max(off.x, off.y));
-		if (a < 0.34 * anka_front_weather) color *= mix(vec3(1.0), mix(vec3(0.72, 0.71, 0.69), vec3(1.16, 1.15, 1.12), b), in_ * 0.8);
+		if (a < 0.34 * anka_front_weather) {
+			float c = anka_dice(id + 53.0);
+			color *= mix(vec3(1.0), c < 0.6 ? mix(vec3(0.58, 0.57, 0.55), vec3(0.84, 0.82, 0.78), c / 0.6) : vec3(1.2, 1.19, 1.16), in_);
+			// Its edge was trowelled over the old paint.
+			color *= 1.0 - 0.18 * smoothstep(0.03, 0.0, abs(max(off.x, off.y))) * smoothstep(0.03, 0.01, pixel);
+		}
 	}
 	float joint = anka_wall_line(min(p.y, size.y - p.y), 0.014, pixel);
 	float much = anka_front_weather * mix(0.35, 1.0, age);
@@ -286,6 +291,13 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		vec2 bay = floor(vec2(x / 1.1, u.y));
 		float full = step(anka_dice(floor(u) + id), 0.8);
 		vec3 kind = vec3(anka_dice(bay + id), anka_dice(bay + id + 7.0), anka_dice(bay + id + 13.0));
+		if (anka_front_across.x > 0.0) {
+			// Packets, tins and bottles: narrow, of uneven height, mostly pale, and a shelf of one make looks alike.
+			u.x = x / 0.095;
+			float tall = 0.45 + 0.45 * anka_dice(floor(u) + id + 9.0), one = anka_dice(floor(u) + id);
+			kind = mix(vec3(dot(kind, vec3(0.333))), kind, 0.55) * mix(0.7, 1.35, one);
+			full = step(one, 0.93) * step(fract(u.y), tall + 0.1) * step(0.08, fract(u.x));
+		}
 		color = mix(vec3(0.13), mix(vec3(0.34), kind, 0.45) * (0.6 + 0.5 * anka_dice(floor(u) + id + 3.0)), full * step(0.1, fract(u.y)) * step(fract(u.y), 0.8));
 	}
 	// What a shop puts right behind its pane, where daylight falls on it: boxes, bottles, dolls, a poster stuck to the glass.
@@ -293,10 +305,14 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		float td = 0.55 / d.z;
 		vec3 g = vec3(p, 0.0) + d * td;
 		vec2 u = g.xy / vec2(0.34, 0.30);
-		float stack = floor(anka_dice(vec2(floor(u.x), id.x)) * 5.0) * step(0.3, b);
+		float stack = floor(anka_dice(vec2(floor(u.x), id.x)) * 4.4) * step(0.4, b);
 		if (td < t && g.y > 0.0 && u.y < stack && fract(u.x) < 0.88 && g.x > 0.1 && g.x < size.x - 0.1) {
 			vec3 kind = vec3(anka_dice(floor(u) + id), anka_dice(floor(u) + id + 5.0), anka_dice(floor(u) + id + 11.0));
-			vec3 seen = mix(vec3(0.42), kind, 0.6) * (0.7 + 0.3 * smoothstep(0.02, 0.1, fract(u.y)));
+			// Cartons for the most part, a few in the colours of their make.
+			kind = mix(vec3(dot(kind, vec3(0.333))), kind, 0.6);
+			vec3 seen = (anka_dice(floor(u) + id + 17.0) < 0.65 ? vec3(0.40, 0.29, 0.18) * mix(0.75, 1.2, kind.r) : kind * 0.75) * (0.7 + 0.3 * smoothstep(0.02, 0.1, fract(u.y)));
+			// Tape across, and a label.
+			seen *= 1.0 - 0.25 * step(abs(fract(u.x) - 0.44), 0.04);
 			return seen * (anka_front_outside * 0.32 + (on ? LAMPS[1] * anka_front_lamp * 1.4 : vec3(0.0)));
 		}
 		vec2 s = p - vec2(size.x * mix(0.2, 0.7, a), 1.35 + 0.3 * c);

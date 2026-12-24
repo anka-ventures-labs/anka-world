@@ -22,6 +22,7 @@ const Lamps := preload("../roadside/lamps.gd")
 const Spread := preload("../roadside/spread.gd")
 const Debris := preload("../vegetation/debris.gd")
 const Still := preload("../environment/still.gd")
+const SWEPT := 16.0
 const LIGHT := {"near": 14.0, "mid": 60.0, "fronts": 45.0, "lamps": 5, "small": 0.5}
 const FULL := {"near": 28.0, "mid": 100.0, "fronts": 90.0, "lamps": 14, "small": 1.0}
 
@@ -40,6 +41,10 @@ var _folder := ""
 var _assets := ""
 var _things := {}
 var _wet := -1.0
+var _lies := {}
+var _heaps: Array[MultiMeshInstance3D] = []
+var _swept := 34.0
+var _from := Vector3.INF
 
 
 # Scans that came packed with the engine, for fronts.gd, which asks for them as it asks environment/scanned.gd.
@@ -92,7 +97,7 @@ func dress(town: Node3D) -> void:
 	for finish in how.ground.paint:
 		var row: Dictionary = how.ground.paint[finish]
 		finishes[finish] = ["road", colour(row.tone), row.left]
-	town.block = town.plan.get("section", 64.0) * 2.0 if town.plan else 128.0
+	if town.block <= 0.0: town.block = 128.0
 	town.together = paving.together(finishes)
 	for mat in paving.materials(): still.bind(mat)
 	# The same outlines keep stopping whoever walks into them.
@@ -129,7 +134,7 @@ func _plant(rule: Dictionary) -> void:
 	grove.finish()
 
 
-static func pose(row: Array) -> Transform3D:
+static func pose(row) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, row[3]).scaled(Vector3.ONE * row[4]), Vector3(row[0], row[1], row[2]))
 
 
@@ -201,16 +206,43 @@ func _wires() -> void:
 			add_child(node)
 
 
+# Leaves and paper lie by the hundred thousand and are seen from a few steps only, so just those around the eye are laid.
 func _litter(small: float) -> void:
 	var row: Dictionary = how.things.get("litter", {})
 	if row.is_empty(): return
-	var by := [[], [], []]
-	for at in poses("litter"): by[posmod(hash(at.origin), 3)].append(at)
+	var part: Array = book.litter_at
+	var all := FileAccess.get_file_as_bytes(_folder.path_join("plants.bin")).to_float32_array().slice(int(part[0]) * 5)
+	for i in range(0, all.size(), 5):
+		var key := Vector2i(floori(all[i] / SWEPT), floori(all[i + 2] / SWEPT))
+		if not _lies.has(key): _lies[key] = PackedFloat32Array()
+		_lies[key].append_array(all.slice(i, i + 5))
+	_swept = 34.0 * small
 	for i in 3:
-		var some: Array[Transform3D] = []
-		some.assign(by[i])
-		var mesh := Debris.litter({"seed": i + 3, "leaves": int(row.leaves), "twigs": int(row.twigs), "leaf": row.leaf, "tones": row.tones.map(func(t): return colour(t))})
-		Spread.lay(self, mesh, some, ware, 34.0 * small, false, [], "litter")
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.mesh = Debris.litter({"seed": i + 3, "leaves": int(row.leaves), "twigs": int(row.twigs), "leaf": row.leaf, "tones": row.tones.map(func(t): return colour(t))})
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		node.material_override = ware
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		_heaps.append(node)
+
+
+func _sweep(eye: Vector3) -> void:
+	if _heaps.is_empty() or eye.distance_to(_from) < 6.0: return
+	_from = eye
+	var by := [[], [], []]
+	var n := ceili((_swept + 6.0) / SWEPT)
+	var middle := Vector2i(floori(eye.x / SWEPT), floori(eye.z / SWEPT))
+	for x in range(-n, n + 1):
+		for z in range(-n, n + 1):
+			var rows: PackedFloat32Array = _lies.get(middle + Vector2i(x, z), PackedFloat32Array())
+			for i in range(0, rows.size(), 5):
+				if Vector2(rows[i] - eye.x, rows[i + 2] - eye.z).length() < _swept + 6.0: by[posmod(roundi(rows[i] * 7.0), 3)].append(pose(rows.slice(i, i + 5)))
+	for i in 3:
+		_heaps[i].multimesh.instance_count = by[i].size()
+		for k in by[i].size(): _heaps[i].multimesh.set_instance_transform(k, by[i][k])
 
 
 ## Whatever stands on the ground, for feet and wheels: streets/footing.gd.
@@ -287,9 +319,11 @@ func follow(eye: Vector3) -> void:
 	fronts.follow(eye)
 	grove.update(eye)
 	lamps.update(eye)
+	_sweep(eye)
 
 
 func fill(eye: Vector3) -> void:
 	fronts.fill(eye)
 	grove.update(eye)
 	lamps.update(eye)
+	_sweep(eye)
