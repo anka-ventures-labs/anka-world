@@ -14,6 +14,7 @@ models = json.loads((root / "tools/weapons/models.json").read_text())
 SPARE = {"carbine2", "ak2"}
 NODES = {"Body", "Bolt", "Slide", "Pump", "Lever", "Cylinder", "Hammer", "Barrels", "Magazine", "Trigger", "Selector"}
 faults = []
+ORIGINS = {"clear": set(), "silent": set()}
 
 
 def check(ok, what):
@@ -68,8 +69,35 @@ def tracks(sheet, name):
             check(track.get("on") not in ("bolt", "reload", "empty") or "out" in track, f"{name}: {part} does not say when")
 
 
+def rights(model, source, name):
+    """The credit is that of the very file, and somebody read what its maker says of where it comes from."""
+    credit = source["credit"]
+    if source.get("made"):  # in place of a listed model
+        check("this repository" in credit and "file" not in source, f"{name}: made here, or not?")
+        return
+    check(re.fullmatch("[0-9a-f]{64}", source.get("sha256", "")), f"{name}: no hash")
+    check(model.get("sha256") == source["sha256"], f"{name}: another file than the one listed")
+    check(source["file"] == models["mirror"] + model["path"], f"{name}: another address than the one listed")
+    # The page is that of the very file, the maker the one it was listed under, and the licence no other.
+    told = re.fullmatch(r'"(.+)" \((https://sketchfab\.com/3d-models/\S+)\) by (.+?) \(https://sketchfab\.com/(\S+)\), '
+                        r"CC BY 4\.0 \(http://creativecommons\.org/licenses/by/4\.0/\)\. Changed: .+", credit)
+    check(told, f"{name}: the credit is not whole: title, page, maker, licence and what was changed")
+    check(set(re.findall(r"licenses/([\w./-]+?)[).]*(?:\s|$)", credit)) <= {"by/4.0/", "by/4.0"}, f"{name}: the credit names another licence")
+    if told:
+        check(told[1] == model["title"], f"{name}: the credit has another title")
+        check(told[2].split("/")[-1].split("-")[-1] == Path(model["path"]).stem == model["page"].split("/")[-1], f"{name}: the credit has another page")
+        check(told[4].lower() == model["author"].lower(), f"{name}: the credit has another maker")
+    # models.json says at its head what the words mean.
+    origin, note = model.get("origin"), model.get("note", "")
+    check(origin in ORIGINS, f"{name}: its origin is {origin or 'not looked at'}, so it must not be used")
+    ORIGINS.get(origin, set()).add(name)
+    check("Its maker" in note, f"{name}: no note of what its maker says")
+    check(origin != "clear" or re.search(r"'[^']{4,}'", note), f"{name}: called clear without the maker's own words")
+
+
 banks = json.loads((root / "assets/sounds/guns/sounds.json").read_text())["clips"]
 rows, missing = [], []
+rights(next(m for m in models["models"] if m["id"] == "bolt_300wm"), json.loads((root / "tools/weapons/chassis_rifle.json").read_text())["source"], "bolt_300wm")
 for model in models["models"]:
     name = model["id"]
     if name in SPARE:
@@ -81,22 +109,8 @@ for model in models["models"]:
         recipe, name = json.loads(plan.read_text()), plan.stem
         source = recipe["source"]
         credit = source["credit"]
-        if source.get("made"):  # in place of a listed model
-            check("this repository" in credit and "file" not in source, f"{name}: made here, or not?")
-        else:
-            check(re.fullmatch("[0-9a-f]{64}", source.get("sha256", "")), f"{name}: no hash")
-            check(model.get("sha256") == source["sha256"], f"{name}: another file than the one listed")
-            check(source["file"] == models["mirror"] + model["path"], f"{name}: another address than the one listed")
-            # The page is that of the very file, the maker the one it was listed under, and the licence no other.
-            told = re.fullmatch(r'"(.+)" \((https://sketchfab\.com/3d-models/\S+)\) by (.+?) \(https://sketchfab\.com/(\S+)\), '
-                                r"CC BY 4\.0 \(http://creativecommons\.org/licenses/by/4\.0/\)\. Changed: .+", credit)
-            check(told, f"{name}: the credit is not whole: title, page, maker, licence and what was changed")
-            check(set(re.findall(r"licenses/([\w./-]+?)[).]*(?:\s|$)", credit)) <= {"by/4.0/", "by/4.0"}, f"{name}: the credit names another licence")
-            if told:
-                check(told[1] == model["title"], f"{name}: the credit has another title")
-                check(told[2].split("/")[-1].split("-")[-1] == Path(model["path"]).stem == model["page"].split("/")[-1], f"{name}: the credit has another page")
-                check(told[4].lower() == model["author"].lower(), f"{name}: the credit has another maker")
-        check(recipe["name"] not in ("", None) and recipe.get("about"), f"{name}: says nothing about its size")
+        rights(model, source, name)
+        check(recipe["name"] not in ("", None) and len(recipe.get("about", "").split()) > 8, f"{name}: says nothing about its size")
         # A box says where; it must be one, lowest corner first.
         boxes = [b for node in recipe["nodes"].values() for b in node.get("loose", ())] + recipe.get("glass", {}).get("loose", [])
         boxes = [b for b in boxes if isinstance(b, dict)]
@@ -105,6 +119,7 @@ for model in models["models"]:
             check(False, f"{name}: no sheet")
             continue
         sheet = json.loads((sheets / f"{name}.json").read_text())
+        check("Scope" not in recipe.get("nodes", {}) or "scope" in sheet, f"{name}: one looks through its scope as through a pipe, the sheet says no power")
         sourced(sheet, name)
         tracks(sheet, name)
         if "feed" in sheet:
@@ -127,6 +142,8 @@ if sys.argv[1:] == ["table"]:
     sys.exit()
 listed = [row for row in (root / "tools/weapons/ROSTER.md").read_text().splitlines() if re.match(r"\| .+ \| `\w+` \| .+ \| .+ \|", row)]
 check(listed == [line(*row[:4]) for row in rows], "ROSTER.md says something else. Paste the output of `table`")
+told = {word: set(re.findall(r"`(\w+)`", "".join(re.findall(rf"^\| \*\*{word.title()}\..*", (root / "tools/weapons/ROSTER.md").read_text(), re.M)))) for word in ORIGINS}
+check(told == ORIGINS, f"ROSTER.md has other origins than models.json: {' '.join(sorted(set().union(*(told[w] ^ ORIGINS[w] for w in ORIGINS))))}")
 check(not missing, f"missing: {' '.join(missing)}")
 known = {row[1] for row in rows}
 for plan in recipes.glob("*.json"):

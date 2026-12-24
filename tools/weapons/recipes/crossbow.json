@@ -1,14 +1,15 @@
 {
 	"name": "Crossbow",
 	"source": {
-		"credit": "\"Medieval crosbow\" (https://sketchfab.com/3d-models/medieval-crosbow-0368b8111f5e4731beb025cd625b48a2) by Cyril43 (https://sketchfab.com/Cyril43), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled, scaled, moving parts separated, bow and string drawn back, a bolt added, the bar over it raised.",
+		"credit": "\"Medieval crosbow\" (https://sketchfab.com/3d-models/medieval-crosbow-0368b8111f5e4731beb025cd625b48a2) by Cyril43 (https://sketchfab.com/Cyril43), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled, scaled, moving parts separated, bow and string drawn back, a bolt added, the bar over it raised, the wings under the stock left out.",
 		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-086/0368b8111f5e4731beb025cd625b48a2.glb",
 		"sha256": "acecd68b3f47fb30d4fe039a990bea2827e37ad0c02d3cc778409ce1d48a8654"
 	},
-	"about": "ESTIMATE of size: the bow is 0.64 m across and the stock 0.86 m long. Two in a museum are 0.595 by 0.63 and 0.807 by 1.13, https://www.metmuseum.org/art/collection/search/33739 and /33744 as quoted by a search. The groove for the bolt lies level and the origin is on the bolt's middle line. The source shows it at rest: here each half of the bow is bent 5.6 degrees and each half of the string reaches the nut without getting longer. The bolt is made here, a plain rod with a steel head and no feathers.",
+	"about": "ESTIMATE of size: the bow is 0.64 m across and the stock 0.86 m long. Two in a museum are 0.595 by 0.63 and 0.807 by 1.13, https://www.metmuseum.org/art/collection/search/33739 and /33744 as quoted by a search. The groove for the bolt lies level and the origin is on the bolt's middle line. The source shows it at rest: here each half of the bow is bent 5.6 degrees and each half of the string reaches the nut without getting longer. The bolt is made here, a plain rod with a steel head and no feathers. The maker's metal wings hang where the front hand goes and are left out; the wood under them is whole. `Windlass`, `Crank` and `Ropes` are what it is wound with. People take that off before they shoot, and so does weapons/hands.gd; without it they stay on.",
 	"scale": 0.3,
 	"turn": [[0.999937, -0.01119, 0.000797], [0.011219, 0.99741, -0.071042], [0, 0.071046, 0.997473]],
 	"origin": [0.2346, 0.1235, 0],
+	"leave": ["Object_26", "Object_34"],
 	"moved": [
 		{"pick": {"from": "Object_24", "low": [-0.33, -0.05, -0.3], "high": [0.0004, 0.02, -0.25], "faces": true}, "about": [-0.29, 0, -0.274], "turn": [0, -17.4, 0], "by": [0.0132, 0, 0.0277]},
 		{"pick": {"from": "Object_24", "low": [-0.0004, -0.05, -0.3], "high": [0.33, 0.02, -0.25], "faces": true}, "about": [0.29, 0, -0.274], "turn": [0, 17.4, 0], "by": [-0.0132, 0, 0.0277]},
@@ -30,12 +31,14 @@
 		"StringRight": {"parts": ["Object_24"], "at": [0.2768, 0, -0.2463]},
 		"Nut": {"parts": ["Object_20"], "at": [0, -0.0097, -0.1417]},
 		"Crank": {"parts": ["Object_28", "Object_29", "Object_31", "Object_32"], "at": [0, -0.0454, 0.4038]},
+		"Windlass": {"parts": ["Object_12", "Object_14", "Object_18"], "at": [0, -0.0454, 0.4038]},
+		"Ropes": {"parts": ["Object_16", "Object_22"], "at": [0, -0.0454, 0.4038]},
 		"Trigger": {"parts": ["Object_10"], "at": [0, -0.06, -0.045]},
 		"Round": {"parts": ["BoltHead", "BoltShaft"], "at": [0, 0, -0.34]},
 		"Muzzle": {"at": [0, 0, -0.487]},
 		"Eye": {"at": [0, 0.055, 0.3]},
-		"Grip": {"at": [0, -0.06, 0.1]},
-		"Fore": {"at": [0, -0.135, -0.15]},
+		"Grip": {"at": [0, -0.03, 0.11]},
+		"Fore": {"at": [0, -0.131, -0.14]},
 		"Shoulder": {"at": [0, -0.03, 0.37]}
 	}
 }

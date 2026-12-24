@@ -1,15 +1,21 @@
 {
 	"title": "Self-loading heavy sniper rifle, 12.7 x 99 mm",
-	"load": { "mass": 0.04283, "speed": 853.0, "bc": 0.34, "drag": "G7", "powder": 0.0152, "gas": 0.6 },
-	"feed": { "rounds": 10, "bolt_time": 0.18, "reload_time": 3.6, "throw": 0.4, "self_loading": true, "holds_open": true, "modes": [1] },
-	"body": { "mass": 15.7, "length": 1.448, "barrel": 0.737, "sight": 0.0696, "group": 2.0, "zero": 300.0 },
-	"hold": { "shoulder": 16.0, "aim": 9.0, "lever": 0.08 },
+	"load": {"mass": 0.04283, "speed": 853.0, "bc": 0.34, "drag": "G7", "powder": 0.0152, "gas": 0.6},
+	"feed": {"rounds": 10, "bolt_time": 0.18, "reload_time": 3.6, "throw": 0.4, "self_loading": true, "holds_open": true, "modes": [1]},
+	"body": {"mass": 14.5, "length": 1.448, "barrel": 0.737, "sight": 0.0818, "group": 2.0, "zero": 300.0},
+	"hold": {"shoulder": 16.0, "aim": 9.0, "lever": 0.08, "feel": 1.6},
+	"scope": {"power": [4.5, 14], "click": 0.1},
 	"flash": [0.45, 1.6],
 	"case": [[0, 0.0102], [0.0021, 0.0102], [0.0023, 0.009], [0.005, 0.009], [0.006, 0.0102], [0.0762, 0.00907], [0.083, 0.0071], [0.0993, 0.0071]],
-	"sound": "shot_308",
+	"sound": "shot_heavy",
 	"moves": {
-		"lift": 0.0, "draw": 0.13, "drop": 0.28, "rock": 18.0, "pull": 10.0, "eject": [3.6, 1.8, 1.0],
-		"parts": { "Barrel": [{ "on": "bolt", "move": [0, 0, 0.025], "out": [0.0, 0.12], "back": [0.2, 0.6], "held": false }] }
+		"draw": 0.1,
+		"lift": 0.0,
+		"drop": 0.28,
+		"rock": 18.0,
+		"pull": 10.0,
+		"eject": [3.6, 1.8, 1.0],
+		"parts": {"Barrel": [{"on": "bolt", "move": [0, 0, 0.025], "out": [0, 0.12], "back": [0.2, 0.6], "held": false}]}
 	},
 	"sources": {
 		"load.mass": "M33 ball, 661 gr, https://www.eurooptic.com/barrett-50-m33-ball-ammunition-80-round-case-ammo-m33-80.aspx. All pages here as quoted by a search, not opened",
@@ -20,15 +26,17 @@
 		"feed.rounds": "https://www.sportsmans.com/barrett-m82a1-semi-automatic-rifle",
 		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play",
 		"feed.modes": "One round for each pull",
-		"body.mass": "ESTIMATE. 14.0 kg, https://warriorlodge.com/pages/barrett-m82, and a full magazine. Another page has 14.75 kg for a related kind",
-		"body.length, body.barrel": "57 in and 29 in, https://en.wikipedia.org/wiki/Barrett_M82",
+		"body.mass": "ESTIMATE. 13.0 kg, https://www.sportsmans.com/barrett-m107a1, and 1.5 for the sight and a full magazine. Other pages have 12.0 to 14.8 kg",
+		"body.length, body.barrel": "57 in and 29 in, https://www.silencershop.com/barrett-m107a1.html",
 		"body.sight": "MEASURED on the model of tools/weapons/recipes/sniper50.json, bore to the middle of the scope",
 		"body.zero": "The game's choice",
 		"body.group": "ESTIMATE",
 		"flash": "ESTIMATE. Metres and strength. The brake throws it to both sides, which the flash does not show",
 		"case": "Length 99.3, rim and base 20.4, neck 14.2 and shoulder 18.14 mm, https://wikiwand.com/EN/12.7x99mm and https://en.wikipedia.com/wiki/50_BMG. Where the shoulder lies and the groove are ESTIMATE",
-		"sound": "STAND-IN. A .308: this one is far louder and deeper and wants a recording of its own",
+		"sound": "STAND-IN. Two .308 rifles outdoors: this one is louder and deeper and wants a recording of its own",
 		"moves": "For the model of tools/weapons/recipes/sniper50.json. ESTIMATE, set by how far the parts can go. That the barrel slides back is so on the real one, how far is a guess",
-		"hold": "ESTIMATE. One shot raises the muzzle by 0.8 degrees. Set by eye against film before calling it finished"
+		"hold": "ESTIMATE. Momentum alone raises the muzzle by 0.8 degrees a shot, before `feel`. Set by eye against film before calling it finished",
+		"scope": "4.5 to 14 times, the sight this rifle was issued with, https://en.wikipedia.org/wiki/Barrett_M82 as quoted by a search. The clicks are an ESTIMATE, the usual ones of this class. The model's own is not marked",
+		"hold.feel": "By eye, for a screen. 1 is what momentum gives"
 	}
 }

@@ -6,7 +6,7 @@
 	"hold": { "shoulder": 34.0, "aim": 14.0, "lever": 0.013 },
 	"flash": [0.1, 0.5],
 	"case": [[0, 0.0061], [0.0012, 0.0061], [0.0013, 0.0051], [0.0025, 0.0051], [0.0031, 0.00605], [0.0228, 0.006]],
-	"sound": "shot_9mm",
+	"sound": "shot_45",
 	"moves": { "pull": 0.0, "eject": [2.2, 2.0, 1.2], "parts": {
 		"Slide": [{ "on": "bolt", "move": [0, 0, 0.0494], "out": [0, 0.35], "back": [0.45, 1] }],
 		"Barrel": [{ "on": "bolt", "turn": [2, 0, 0], "out": [0, 0.15], "back": [0.75, 1] }],
@@ -31,7 +31,7 @@
 		"hold": "ESTIMATE. The lever is smaller than the bore really stands above the hand, because the arms behind it are not in the sum. One shot raises the muzzle by about 4 degrees. Set by eye against film before calling it finished",
 		"flash": "ESTIMATE",
 		"case": "Metres from the base, radius. Length 22.8, rim 12.2 across and 1.2 thick, base 12.1, mouth 12.0 mm, page of load.mass. The groove is an ESTIMATE",
-		"sound": "STAND-IN. A 9 mm pistol. A .45 is deeper",
+		"sound": "Two .45 pistols in an open field, Cooper and Shaw, CC0",
 		"moves": "Slide, barrel, hammer and slide stop MEASURED on the open copy in the source of tools/weapons/recipes/pistol45.json. `eject`, trigger and magazine ESTIMATE"
 	}
 }

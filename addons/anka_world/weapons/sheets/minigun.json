@@ -2,11 +2,11 @@
 	"title": "Six-barrelled machine gun turned by a motor, 7.62 x 51 mm, automatic, carried by hand",
 	"load": { "mass": 0.00965, "speed": 853.0, "bc": 0.2, "drag": "G7", "powder": 0.003, "gas": 1.75 },
 	"feed": { "rounds": 500, "bolt_time": 0.02, "reload_time": 7.0, "throw": 0.4, "self_loading": true, "modes": [0], "spin_up": 0.7, "barrels": 6 },
-	"body": { "mass": 32.0, "length": 0.91, "barrel": 0.559, "sight": 0.24, "group": 12.0, "zero": 50.0 },
-	"hold": { "shoulder": 16.0, "aim": 10.0, "lever": 0.05 },
+	"body": { "mass": 32.0, "length": 0.91, "barrel": 0.559, "sight": 0.32, "group": 12.0, "zero": 50.0 },
+	"hold": { "shoulder": 16.0, "aim": 10.0, "lever": 0.05, "hip": [0.085, -0.3, -0.42] },
 	"flash": [0.3, 1.0],
 	"case": [[0, 0.00597], [0.0013, 0.00597], [0.0014, 0.0052], [0.003, 0.0052], [0.0038, 0.00592], [0.0396, 0.00568], [0.0434, 0.00429], [0.0511, 0.00429]],
-	"sound": "shot_308",
+	"sound": "shot_heavy",
 	"moves": {
 		"pull": 10.0, "eject": [2.6, -0.8, 0.2],
 		"parts": { "Barrels": [{ "on": "barrels", "turn": [0, 0, 360] }] }
@@ -30,8 +30,8 @@
 		"body.group": "ESTIMATE",
 		"flash": "ESTIMATE. Metres and strength",
 		"case": "Length 51.05, rim 11.94, base 11.84, shoulder 11.35 and neck 8.58 mm, https://en.wikipedia.com/wiki/7.62x51mm. Where the shoulder lies and the groove are ESTIMATE",
-		"sound": "Recorded from a rifle of this calibre. STAND-IN: 50 single shots a second are not the drone of the real one, and nothing sounds like its motor",
+		"sound": "STAND-IN. Two .308 rifles in an open field, Cooper and Shaw, CC0",
 		"moves": "For the model of tools/weapons/recipes/minigun.json. The barrels turn once for six shots",
-		"hold": "ESTIMATE. One shot raises the muzzle by 0.15 degrees, and they add up to about 2 degrees. Set by eye against film before calling it finished"
+		"hold": "ESTIMATE. One shot raises the muzzle by 0.15 degrees, and they add up to about 2 degrees. Set by eye against film before calling it finished. `hip` is where the right grip hangs before the eye, low and in the middle, with both elbows bent"
 	}
 }
