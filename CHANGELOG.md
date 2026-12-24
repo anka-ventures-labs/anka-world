@@ -728,4 +728,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/measuring/crowns.py`: how the tall trees of a place are built, out of the points of a survey.
 - `tools/planting`: a tree with `tiers` can have a `tip`, a stem its own `sway`, and a plant its scanned bark (`bark_scan`), which `planting/grove.gd` puts on without a word from the game. Plants made before stay byte for byte as they were.
 - `tools/landscape/growth.py`: no crown hangs over the lanes. `trimmed` says how near it may come, and a kind that is `lifted` keeps its breadth.
-- `tests/crowns.py`, and new cases in `tests/streets.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.
+- `tools/streets/straighten.py`: the yellow line comes first and holds the search for asphalt, and is looked for again from where it was found. Through Big Sur 300 m of the road lay up to 6 m beside its line, nothing does now.
+  Two stretches that were made apart meet within 0.35 m at their end, before within 0.88.
+- `planting/far.gdshader` with `far_n.bin`: from afar a stem lets no light through, keeps its own tone and stands in the shade of its boughs. Pictures without that alpha look as before.
+- `tests/crowns.py`, and new cases in `tests/streets.py`, `along.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.

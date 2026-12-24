@@ -11,7 +11,7 @@ The leaves are cut apart, set on twigs or fronds, and those on boughs. `addons/a
 | --- | --- |
 | `ID_K.glb.bin` | Variant K at two distances, `near` and `mid`, each of `leaf` and `wood`. `COLOR_0`: how far a corner leans with the plant, its phase, how much sky it sees, how it trembles |
 | `ID.leaf.bin` | 1024 px of twigs, or of a frond, leaflets and stalks. WebP |
-| `far.bin`, `far_n.bin` | Every variant from two sides and from above, and the way each spot faces |
+| `far.bin`, `far_n.bin` | Every variant from two sides and from above, and the way each spot faces. Alpha of the second is 1 for leaves and 0.5 for wood, which lets no light through and keeps its own tone |
 | `planting.json` | Sizes, triangles, which picture is whose |
 
 ## A sheet

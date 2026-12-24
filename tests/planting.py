@@ -56,6 +56,16 @@ def plants(folder):
     for one in (folder / "again").iterdir():
         if one.name.split(".")[0] not in ("far", "far_n", "planting"): assert one.read_bytes() == (folder / "plants" / one.name).read_bytes(), f"{one.name} differs from run to run"
     assert book["plants"]["round"]["bark_scan"] == ["rough.bark.bin", 1.4] and cv2.imread(str(folder / "plants/rough.bark.bin")).shape == (64, 64, 3) and "bark_scan" not in book["plants"]["ball"]
+    # From afar light passes leaves and not stems, and only leaves get the tone of their tree.
+    seen, faced = (cv2.imread(str(folder / f"plants/{n}.bin"), cv2.IMREAD_UNCHANGED) for n in ("far", "far_n"))
+    cell, across = book["far"]["cell"], book["far"]["across"]
+    k = book["plants"]["storeys"]["variants"][0]["far"]
+    y, x = k // across * cell, k % across * 3 * cell
+    part = lambda im, a, b: im[y + int(a * cell):y + int(b * cell), x + cell // 2 - 1:x + cell // 2 + 1]
+    clear = PLANTS["storeys"]["clear"] / book["plants"]["storeys"]["variants"][0]["side"]
+    assert abs(part(faced, 1 - clear * 0.6, 1 - clear * 0.3)[..., 3].mean() - 128) < 12, "the stem is taken for a leaf"
+    solid = seen[y:y + cell // 2, x:x + cell, 3] > 200
+    assert faced[y:y + cell // 2, x:x + cell, 3][solid].mean() > 200, "the crown is taken for wood"
     for name, row in PLANTS.items():
         for k, seed in enumerate(row["seeds"]):
             plant = grow.MAKE[row["form"]](row, seed)

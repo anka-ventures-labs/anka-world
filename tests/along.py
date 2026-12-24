@@ -39,11 +39,16 @@ def judge(at, lat, lon, flip, side, dash):
     np.savez_compressed(at / "map/heights.npz", height=np.add.outer(v * 0.02, v * 0.01).astype("f4") + 30, at=np.array([-240.0, -240.0]), step=np.float64(4))
 
     # Asphalt as wide as the road, and three metres more of it on one side only. The line is worn off for 30 metres.
-    def drawn(step):
+    def drawn(step, lure=False):
         v = np.arange(-HALF, HALF, step) + step / 2
         x, z = np.meshgrid(v, v)
         off = (x - road(z)) * np.cos(np.arctan(np.gradient(road(v), step)))[:, None]
         out = np.where(((off > -3.6) & (off < 6.6))[..., None], [104, 106, 108], [150, 128, 96]).astype(float)
+        if lure:
+            # Trees throw their shade on the road, and a bare yard beside it looks more like a road than the road does.
+            there = np.abs(z - 100) < 45
+            out[there & (np.abs(off) < 3.6)] = np.array([52, 60, 50]) + 45.0 * (ndimage.gaussian_filter(np.random.default_rng(6).normal(size=x.shape), 1.5 / step) > 0.1 * step)[there & (np.abs(off) < 3.6)][:, None]
+            out[there & (np.abs(off + 9) < 3.6)] = [104, 106, 108]
         out[((np.abs(off) < 0.25) & ((z % 12 < dash)) & (np.abs(z + 60) > 15))] = [196, 160, 70]
         out += np.random.default_rng(4).normal(0, 5, x.shape)[..., None]
         # The car: white, four and a half metres long, beside the road and along it.
@@ -67,6 +72,13 @@ def judge(at, lat, lon, flip, side, dash):
     assert before[0] > 0.7, ("the road is found without its line: this proves nothing", before[0])
     assert after[0] < 0.2 and after[1] < 0.6, ("the road is not under its yellow line", after[:2])
     assert after[2][2][0][-1] > 0.6, ("the line was not seen", after[2][2])
+    # Where the search for asphalt goes astray, the line that is seen beside it brings it back.
+    for name, step in (("coarse", 1.0), ("fine", 0.25)): Image.fromarray(drawn(step, True)[0]).save(at / f"lure_{name}.png")
+    lured = plan | {"photo": str(at / "lure_coarse.png")}
+    astray = beside(lured)
+    back = beside(lured | {"paint": {"photo": str(at / "lure_fine.png"), "area": area, "step": 0.25, "roads": ["primary"]}})
+    assert astray[1] > 4.0, ("nothing lures the road away: this proves nothing", astray[1])
+    assert back[0] < 0.2 and back[1] < 0.8, ("the road went after a yard beside it", back[:2])
     # A photograph that ends before the road does, and one without any line, move nothing far.
     Image.fromarray(fine[: 900]).save(at / "part.png")
     part = beside(plan | {"paint": {"photo": str(at / "part.png"), "area": area, "step": 0.25, "roads": ["primary"]}})

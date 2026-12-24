@@ -31,6 +31,8 @@ from .town import Map
 
 STEP = 3.0
 SIDE = 0.5
+# How often the yellow line is looked for, each time from where it was found before.
+TURNS = 4
 
 
 def even(points, step):
@@ -236,18 +238,26 @@ def straighten(plan):
         for n in set(nodes[1:-1]) & fixed:
             i = np.hypot(*(line - moved[n]).T).argmin()
             given[i] = (moved[n] - line[i]) @ across(line)[i]
-        off = shifted(line, half, look, reach, given if np.isfinite(given).any() else None, ground and (lambda p: ground(p[..., 0], p[..., 1])))
+        # Where the yellow line is seen from the map's own line, the search for asphalt has to pass there. In the shade of trees it would go off into the verge.
+        has_line = paint and kind in paint["roads"]
+        holds = np.where(np.isfinite(given), given, painted(line, close, reach)) if has_line else given
+        off = shifted(line, half, look, reach, holds if np.isfinite(holds).any() else None, ground and (lambda p: ground(p[..., 0], p[..., 1])))
         found = line + off[:, None] * across(line)
         off = ndimage.gaussian_filter1d(off, 2.0)
         found = smooth(line + off[:, None] * across(line), 7.0)
         lined = 0.0
-        if paint and kind in paint["roads"]:
-            off = painted(found, close, paint.get("reach", 6.0))
-            for i, p in enumerate(found):
-                if np.isfinite(given).any() and np.hypot(*(line[np.isfinite(given)] + (given[:, None] * across(line))[np.isfinite(given)] - p).T).min() < STEP: off[i] = 0.0
-            sure = np.isfinite(off)
-            lined = float(sure.mean())
-            if sure.any(): found = found + ndimage.gaussian_filter1d(bridged_over(off), 4.0 / STEP, mode="nearest")[:, None] * across(found)
+        if has_line:
+            # From where it was found first the line may be out of reach, or so far off that the white one at the edge looks better. Closer by it is looked for once more.
+            held = (line + given[:, None] * across(line))[np.isfinite(given)]
+            for turn in range(TURNS):
+                off = painted(found, close, paint.get("reach", 6.0))
+                for i, p in enumerate(found):
+                    if len(held) and np.hypot(*(held - p).T).min() < STEP: off[i] = 0.0
+                sure = np.isfinite(off)
+                lined = float(sure.mean())
+                if not sure.any(): break
+                found = found + ndimage.gaussian_filter1d(bridged_over(off), 4.0 / STEP, mode="nearest")[:, None] * across(found)
+                if np.abs(off[sure]).max() < 0.5: break
         # Where this road meets another, that one has to follow.
         for i, node in enumerate(nodes):
             near = found[np.hypot(*(found - raw[i]).T).argmin()]

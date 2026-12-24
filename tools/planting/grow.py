@@ -468,10 +468,16 @@ def fan_picture(cut, f, size=512):
 
 
 def afar(plant, page, bark, views=((0.0, 0), (math.pi / 2, 0)), size=CELL):
-    """The plant as it is seen from two sides and from above, and the way each spot faces. All cells hold the same square of metres."""
+    """The plant as it is seen from two sides and from above, and the way each spot faces. All cells hold the same square of metres.
+
+    Beside the way it faces stands how much of a spot is wood: light does not go through that, and it does not have the tone of the leaves. 1 is all leaf and 0.5 all wood, since a picture
+    keeps no colours where its alpha is nothing."""
     side = plant.side = max(plant.height, 2 * plant.reach) * 1.04
     out = []
     wood = np.array(bark)
+    # Between the boughs a stem stands in their shade, which nobody works out for a picture.
+    clear = plant.sheet.get("clear", 0) / plant.height
+    shaded = lambda y: np.interp(y / plant.height, [0, clear, clear + 0.15, 1], [1, 0.85, 0.5, 0.55]) if clear else 1.0
     for turn, above in (*views, (0.0, 1)):
         c, s = math.cos(turn), math.sin(turn)
         x, z = np.array([c, 0, -s]), np.array([s, 0, c])
@@ -479,9 +485,9 @@ def afar(plant, page, bark, views=((0.0, 0), (math.pi / 2, 0)), size=CELL):
         flat = (lambda p: np.column_stack([p @ x / side + 0.5, p[:, 2] / side + 0.5]) * size) if above else (lambda p: np.column_stack([p @ x / side + 0.5, 1 - p[:, 1] / side]) * size)
         deep = (lambda p: p[..., 1]) if above else (lambda p: p @ z)
         faced = lambda n: np.array([n @ x, -n[2], n[1]] if above else [n @ x, n[1], n @ z])
-        canvas, todo = draw.Canvas(size, size), []
+        canvas, todo = draw.Canvas(size, size, beside=4), []
         for line, r in plant.wood:
-            for a, b, r0, r1 in zip(line, line[1:], r, r[1:]): todo.append((deep((a + b) / 2), "wood", (np.array([a, b]), (r0, r1), wood)))
+            for a, b, r0, r1 in zip(line, line[1:], r, r[1:]): todo.append((deep((a + b) / 2), "wood", (np.array([a, b]), (r0, r1), wood * shaded((a[1] + b[1]) / 2))))
         for line, r, tone in plant.ribs:
             for a, b, r0, r1 in zip(line, line[1:], r, r[1:]): todo.append((deep((a + b) / 2), "wood", (np.array([a, b]), (r0, r1), np.array(tone) * 0.9)))
         for quad in plant.quads: todo.append((deep(quad[0].mean(0)), "leaf", quad))
@@ -490,13 +496,13 @@ def afar(plant, page, bark, views=((0.0, 0), (math.pi / 2, 0)), size=CELL):
                 p, r, tone = one
                 q = flat(p)
                 if np.linalg.norm(q[1] - q[0]) < 0.3: continue
-                canvas.stroke(q, np.maximum(np.array(r) * 2 / side * size, 0.35), tone, (0.5, 0.5, 1.0))
+                canvas.stroke(q, np.maximum(np.array(r) * 2 / side * size, 0.35), tone, (0.5, 0.5, 1.0, 0.5))
                 continue
             corners, (u0, v0, u1, v1), n, open_ = one
             cut = page[int(v0 * 1024):int(v1 * 1024), int(u0 * 1024):int(u1 * 1024)]
             n = faced(n)
             if n[2] < 0: n = n * [1, 1, -1]
-            canvas.quad(cut, flat(corners), 0.35 + 0.65 * open_, unit(n) * 0.5 + 0.5)
+            canvas.quad(cut, flat(corners), 0.35 + 0.65 * open_, [*(unit(n) * 0.5 + 0.5), 1.0])
         out.append((canvas.picture(), canvas.picture(True)))
     return out
 
@@ -554,7 +560,7 @@ def main(sheets, folder, out, only=None):
             y, x = k // across * CELL, (k % across * 3 + i) * CELL
             for w in (0, 1): whole[w, y:y + CELL, x:x + CELL] = pair[w]
     draw.write(out / "far.bin", whole[0])
-    draw.write(out / "far_n.bin", whole[1][:, :, :3], 101)
+    draw.write(out / "far_n.bin", whole[1], 101)
     (out / "planting.json").write_text(json.dumps({"version": 1, "far": {"cell": CELL, "across": across, "down": down}, "plants": rows}, indent=1) + "\n")
 
 
