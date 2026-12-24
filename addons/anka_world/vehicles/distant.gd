@@ -86,7 +86,7 @@ func add(folder: String) -> bool:
 	var shade := MultiMeshInstance3D.new()
 	shade.multimesh = MultiMesh.new()
 	shade.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	shade.multimesh.mesh = node.multimesh.mesh
+	shade.multimesh.mesh = sealed(node.multimesh.mesh)
 	shade.material_override = ShaderMaterial.new()
 	shade.material_override.shader = Shade
 	# Two wheels are thin, and would lose half their shadow.
@@ -272,6 +272,39 @@ static func _take(from: Array, rows: Array) -> void:
 ## The shadow of a whole vehicle of that folder. A light copy throws its own: see `put`. `plain`: that of its hull, for one so far off that nobody sees the difference.
 func throw(folder: String, at: Transform3D, plain := false) -> void:
 	(models[folder] if _now == null else _now)["hulls" if plain else "thrown"].append(at)
+
+
+## The same shape with one corner in each place, and there the mean of all the ways that it faces. A copy has several where two finishes or the two sides of a crease meet, and the shadow, which is
+## drawn a little in along them, opened there in cracks that let the sun through.
+static func sealed(mesh: ArrayMesh) -> ArrayMesh:
+	var from := mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = from[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
+	var at := PackedVector3Array()
+	var sums := PackedVector3Array()
+	var which := {}
+	var to := PackedInt32Array()
+	for i in points.size():
+		var p := points[i]
+		if not which.has(p):
+			which[p] = at.size()
+			at.append(p)
+			sums.append(Vector3.ZERO)
+		to.append(which[p])
+		sums[which[p]] += normals[i]
+	for i in sums.size():
+		# Both sides of a thin sheet in one place cancel out: that corner stays where it is.
+		sums[i] = sums[i].normalized() if sums[i].length() > 0.05 else Vector3.ZERO
+	var index := PackedInt32Array()
+	for i: int in from[Mesh.ARRAY_INDEX]: index.append(to[i])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_NORMAL] = sums
+	arrays[Mesh.ARRAY_INDEX] = index
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return made
 
 
 ## A vehicle as its shadow has it from far off: twelve slices along its length, each as wide and high as what lies in it. Three hundred light copies of 2,500 to 15,000 triangles, drawn into four

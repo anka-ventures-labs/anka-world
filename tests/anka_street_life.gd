@@ -427,6 +427,14 @@ func _card(folder: String) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 5
 	var model: Dictionary = card.models[folder]
+	# Its shadow has one corner in each place, so that nothing opens when it is drawn a little smaller.
+	for of in [[model.node.multimesh.mesh, model.shade.multimesh.mesh]] + ["res://assets/cars/volvo_s90", "res://assets/bikes/vinfast_evo200"].map(func(f):
+			var one := card.whole(PackedStringArray([f + "/far.glb.bin"]), Fleet.Car.sheet_of(f))
+			return [one, card.sealed(one)]):
+		var corners: PackedVector3Array = of[1].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var places := {}
+		for p in corners: places[p] = true
+		check(places.size() == corners.size() and of[1].get_aabb().is_equal_approx(of[0].get_aabb()) and of[1].surface_get_array_index_len(0) == of[0].surface_get_array_index_len(0), "a shadow with seams, %d corners in %d places" % [corners.size(), places.size()])
 	var wrong := 0
 	var written := 0
 	for i in 400:
