@@ -1,4 +1,4 @@
-# People in a pose
+# People in a pose, and people who stand about
 
 ```sh
 export BLENDER=/path/to/blender        # 4.2 or later
@@ -21,5 +21,26 @@ elbows and knees bent the right way, and fingers closed round what they hold. `p
 | `read_fbx.py` | Blender's part: skeleton, weights and corners as plain arrays. Nothing is drawn or posed there |
 | `person_view.gd` | The picture from four sides |
 
-Limits: bones need Rocketbox's names (`Bip01 ...`), which 3ds Max bipeds share. One pose per file. Clothes do not fold anew, so a coat follows the body. The bars of a scooter (`grips`) are
+## Somebody who stands about
+
+```sh
+python3 tools/people/stand.py recipes/people/lookout/f17/recipe.json SOURCES assets/people/lookout/f17
+godot --path . --script tools/people/standing_view.gd -- assets/people/lookout/f17 out.png     # moments of every motion. From behind: add 205
+```
+
+`stand.py` takes recorded motions from anybody with the same bones, turns each bone as it turned there, and keeps the person's own lengths. The result is a mesh with four bones for each
+corner and a small picture of turns and ways, by which the graphics card bends it: no skeleton in the scene, one draw each. `people/standing.gd` draws one, `people/visitors.gd` sets
+several down.
+
+1. **Copy a recipe** and change the files and hashes. The first motion's first frame is the stance. Take motions that begin and end near it: the tool says how far off they are, and stops where it is too far.
+2. **Something held** by both hands in one motion, such as a telephone (`holds`), stays in one of them in all others.
+3. **Look at every motion from the front and from behind.** Hands, hair and feet show mistakes first.
+
+| File | Is |
+| --- | --- |
+| `stand.py` | Motions, stance, thing in the hand, mesh and picture |
+| `read_motion.py` | Blender's part: how each bone lies in each frame, as plain arrays |
+| `standing_view.gd` | A sheet of moments |
+
+Limits: bones need Rocketbox's names (`Bip01 ...`), which 3ds Max bipeds share. One pose per file for who sits. Clothes do not fold anew, so a coat follows the body. The bars of a scooter (`grips`) are
 tested on an invented person only: nobody has ridden one yet.

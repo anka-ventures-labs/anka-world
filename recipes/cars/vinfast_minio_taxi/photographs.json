@@ -1,0 +1,29 @@
+{
+ "about": "The pictures of a Minio Green in the company's cyan that the taxi was measured in. Its shape comes from recipes/cars/vinfast_minio.",
+ "measured": [
+  {
+   "name": "g1",
+   "title": "Newone-GreenSM VinFast Minio Green 01.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone-GreenSM_VinFast_Minio_Green_01.jpg",
+   "used": "camera, marks, lines, tail"
+  },
+  {
+   "name": "g2",
+   "title": "Newone-GreenSM VinFast Minio Green 02.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone-GreenSM_VinFast_Minio_Green_02.jpg",
+   "used": "camera, marks, lines, tail lamps, wheel"
+  },
+  {
+   "name": "g3",
+   "title": "Newone-GreenSM VinFast Minio Green 03.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone-GreenSM_VinFast_Minio_Green_03.jpg",
+   "used": "camera, marks, lines, outline, wheel, side, the company's sign"
+  }
+ ]
+}

@@ -565,3 +565,14 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - **Parked cars**: rows by kind of street and hour, before shops, and off a photograph have one owner, `streets/life.gd`, and the traffic hears of each (`traffic.stand(bodies, true)`). `dry_coast` has a strip to park on in its streets.
 - **One air**: `anka_distance` and `anka_air` are one function. It holds under cloud and gives each of three colours its own share. Five kilometres off the old one was 20 of 255 short of blue in clear air.
 - Two shops side by side sell different things, and none has the name of one in sight. The dry coast has date palms in place of fan palms. Fixed views step aside from posts, trunks and parked cars.
+## People who stand about · 24 December 2026
+
+- `people/standing.gd` draws somebody who looks round, talks, listens or takes a picture as a real person did when it was recorded. One mesh, one draw, no skeleton in the scene: the graphics card bends it by a small picture of
+  turns. `people/visitors.gd` sets several down, solid for walkers. From three metres on: whoever is met face to face needs `person.gd`.
+- `assets/people/lookout`: four women and four men of Microsoft Rocketbox in everyday clothes, three with a telephone. MIT, the notice must come with the game.
+- `tools/people/stand.py` makes them from a rigged person and recorded motions. It keeps each body's own lengths, leads every motion back into one stance, and holds a thing in the hand.
+- The starter puts people where `game/data/people.json` says. `tools/measuring/along.py` places them from marks on a photograph, as it does cars.
+- Drivers seen from behind: hair is no longer black in places. `seated.gdshader` turned the back of a card round a second time, which Godot has done by then, and shade under the hair was as deep as in a cave.
+- `tests/stand_person.py` with an invented person, `tests/anka_visitors.gd` with the eight, `tests/anka_visitors_views.gd` on a GPU.
+- An independent review found six faults, now mended. Hands swung up to 22 cm aside between two recorded frames, because turn and way were each taken halfway: now the point is. Somebody with missing motions stood there as an unseen
+  block, somebody freed by another script left theirs behind and stopped the others, and two tests passed without any visitor.

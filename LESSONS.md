@@ -61,9 +61,14 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A window at night is a lamp, and a pixel holds many.** Averaging a far wall gave a tower of lit flats the brown of its walls. Work out what light leaves the windows and add that, however small they are. And a room that is lit alike all over is a sheet of paper: hang one lamp in it.
 - **What is decided for a cell must not be asked of a pixel.** Dark storeys were worked out from the height of each spot on the wall, and ended in black rectangles half way up a pane.
 - **The end of the survey is a hole.** Past the box lay a brown void, and from a high road one sees it at once. Coarse heights and a satellite's picture fill it in an hour.
+- **Godot turns the normal of a back face round by itself** where a shader has `cull_disabled`. Doing it again (`if (!FRONT_FACING) NORMAL = -NORMAL`) draws hair, leaves and cloth black from behind. Only a closed
+  part that a mirror turned inside out wants it. Four squares facing four ways, drawn once, settle which case it is.
+- **Baked shade is too deep under cards.** Rays that start under a layer of hair hit it at once, and the head turns black in spots. Give shade a floor there.
 
 ## Motion and feel
 
+- **Between two frames blend points, not a turn and a way.** Where a bone's turn is told about the feet, half a turn with half a way throws the hand aside: 22 cm here, unseen in still pictures of whole frames. Look between the frames too.
+- **Look at how a recorded motion begins and ends.** Motions of one set are said to share a stance, and one of them held a hand 79 degrees off it. Measure that for every bone, and lead over the ends.
 - **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.
   Test at 30, 55, 60 and 144.
 - **Feet stand on what is drawn.** A height rule and the drawn slab differed by 3 to 21 cm. Bake the footing from the drawn mesh.

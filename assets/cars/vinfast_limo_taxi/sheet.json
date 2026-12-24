@@ -1,0 +1,59 @@
+{
+ "version": 1,
+ "id": "vinfast_limo_taxi",
+ "base": "vinfast_limo",
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "roof": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "decal": {
+   "kind": "trim",
+   "pigment": "#e6e6e2",
+   "rough": 0.45,
+   "metal": 0.0
+  },
+  "signal": {
+   "kind": "trim",
+   "pigment": "#c9742c",
+   "rough": 0.45,
+   "metal": 0.0
+  }
+ },
+ "credit": "VinFast Limo Green as a taxi, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_limo. Not made or endorsed by VinFast",
+ "paints": {
+  "Green SM cyan": {
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Green SM cyan, sun-bleached": {
+   "pigment": "#35bcb9",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 3.0
+}

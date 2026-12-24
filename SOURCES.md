@@ -51,7 +51,7 @@ they change, and one collection can hold several. Record each use in the place's
 | --- | --- | --- | --- |
 | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets and packs | Bodies, hair, clothes, teeth, eyes | CC0 for the packs used. Community add-ons differ | Used |
 | [CMU motion capture](http://mocap.cs.cmu.edu/faqs.php) | Walking, running, sitting | Free to use and change | Used for walking and running |
-| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and captured clips: sitting down, standing up, turning, opening a door | MIT | Used for the cast, for getting in and out of a car, and for the drivers in `assets/people/rocketbox` |
+| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and captured clips: sitting down, standing up, turning, opening a door | MIT | Used for the cast, for getting in and out of a car, for the drivers in `assets/people/rocketbox` and for who stands about in `assets/people/lookout` |
 
 ## Sound
 

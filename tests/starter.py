@@ -1,5 +1,6 @@
 """Start a place, run its own checks, change its engine copy, upgrade it, and judge pictures."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -156,6 +157,15 @@ with tempfile.TemporaryDirectory() as work:
     parts = [check.chosen(rows, f"{i}/3") for i in (1, 2, 3)]
     assert sum(map(len, parts)) == len(rows)
     assert not {r["name"] for r in parts[0]} & {r["name"] for r in parts[1]}
+    # A test that hangs is ended with all that it started, also where GODOT is a script.
+    script = place / "godot"
+    script.write_text('#!/bin/sh\n"$REAL_GODOT" "$@" &\necho $! >"$GOING"\nwait\n')
+    script.chmod(0o755)
+    checks.write_text(json.dumps({"project": "../game", "tests": [{"name": "hang", "passed": "^OK", "seconds": 8}]}))
+    env = {**os.environ, "GODOT": str(script), "REAL_GODOT": os.environ.get("GODOT", "godot"), "GOING": str(place / "going")}
+    assert "ran out of time" in subprocess.run([sys.executable, tool, checks], env=env, capture_output=True, text=True).stdout
+    left = subprocess.run(["ps", "-o", "stat=", "-p", (place / "going").read_text().strip()], capture_output=True, text=True).stdout.strip()
+    assert left == "" or left.startswith("Z"), f"A test that hung still runs: {left}"
     print("PASS tests that fail silently, by code, by error and by time")
 
     # A file the preset forgets is named before an app is made without it.

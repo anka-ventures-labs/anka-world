@@ -14,6 +14,7 @@ const Crowd := preload("res://addons/anka_world/people/crowd.gd")
 const Grove := preload("res://addons/anka_world/planting/grove.gd")
 const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
+const Standing := preload("res://addons/anka_world/people/standing.gd")
 
 var failed := false
 
@@ -234,7 +235,7 @@ func adopted(at: String, sheet: Dictionary, dressed: Bodywork) -> void:
 	for what in [recipe.source.author, recipe.source.title, recipe.source.page.trim_prefix("https://")]: check(sheet.credit.contains(what), at + " tells no game to credit " + what)
 
 
-# People by tools/people/seat.py. The origin is between their eyes.
+# People by tools/people/seat.py, whose origin is between their eyes, and by stand.py. tests/anka_visitors.gd looks closer at those.
 func people(at: String) -> void:
 	if FileAccess.file_exists(at + "crowd.json"):
 		# Those who walk: every one of them has the clips and poses that a street needs.
@@ -254,6 +255,16 @@ func people(at: String) -> void:
 		var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recipes/people/%s/%s/recipe.json" % [at.get_base_dir().get_file(), name]))
 		for what in [recipe.source.author, recipe.source.page, recipe.source.commit, "Permission is hereby granted"]: check(credits.contains(what), at + " does not credit " + what)
 		check(credits.contains(recipe.source.title.right(2)), at + " does not name " + name)
+		if recipe.has("motions"):
+			var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + name + "/standing.json"))
+			check(sheet.id == name and recipe.motions.keys() == sheet.motions.keys(), name + " does not move as the recipe says")
+			var who := Standing.new()
+			root.add_child(who)
+			who.open(at + name)
+			check(who.mesh.get_surface_count() == 1 and who.mesh.get_faces().size() / 3 < 8000, name + " is too heavy")
+			check((who.material_override.get_shader_parameter("hair") == null) == (not recipe.files.has("hair")), name + " wears the wrong hair")
+			who.free()
+			continue
 		var one := Seated.new()
 		root.add_child(one)
 		one.open(at + name)
