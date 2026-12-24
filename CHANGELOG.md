@@ -721,3 +721,11 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/play/stream`: a place was drawn a second time for every other picture, because Godot draws by itself while a picture is being read back. Driving in Malibu went from 17 to between 22 and 25 pictures a second, standing
   from 23 to 28. Bixby had its 30 already and keeps them.
 - Shaders were only told of time by those second draws. In a light place water and wind stood still, in a heavy one they were slow. They now keep the place's own time, to a tenth of a second in fourteen.
+
+## Woods and houses as a laser saw them · 25 December 2026
+
+- `tools/streets`: houses that the map gives no height take it from the laser survey, `above` in the rules. Beside the road through Big Sur the guess had been 9 to 13 metres for lodges of 3 to 5. `onward.py` plans it by itself.
+- `tools/measuring/crowns.py`: how the tall trees of a place are built, out of the points of a survey.
+- `tools/planting`: a tree with `tiers` can have a `tip`, a stem its own `sway`, and a plant its scanned bark (`bark_scan`), which `planting/grove.gd` puts on without a word from the game. Plants made before stay byte for byte as they were.
+- `tools/landscape/growth.py`: no crown hangs over the lanes. `trimmed` says how near it may come, and a kind that is `lifted` keeps its breadth.
+- `tests/crowns.py`, and new cases in `tests/streets.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.

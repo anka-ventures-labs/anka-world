@@ -12,8 +12,10 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+import cv2
 import numpy as np
 
+from ..scan_pack import pack
 from . import draw
 from .mesh import Mesh, save
 
@@ -104,7 +106,7 @@ def tree(sheet, seed):
     """A tree with a stem and boughs. `tiers` lays the boughs in storeys, otherwise they fill an egg."""
     plant = Plant(sheet, seed)
     dice, h, reach, clear, bole = plant.dice, sheet["height"], sheet["reach"], sheet["clear"], sheet["bole"]
-    trunk = curve([0, 0, 0], [dice.normal(0, 0.03), 1, dice.normal(0, 0.03)], h * 0.95, 0.3, 10, 0.25, dice)
+    trunk = curve([0, 0, 0], [dice.normal(0, 0.03), 1, dice.normal(0, 0.03)], h * 0.95, 0.3, 10, sheet.get("sway", 0.25), dice)
     thick = np.interp(np.linspace(0, 1, 11), [0, 0.04, 0.3, 1], [bole * 1.5, bole * 1.05, bole * 0.8, bole * 0.12])
     plant.bough(trunk, thick, 10, 6)
     on = lambda y: np.array([np.interp(y, trunk[:, 1], trunk[:, k]) for k in range(3)])
@@ -122,8 +124,8 @@ def tree(sheet, seed):
         region = (k % 2 / 2 + 0.004, k // 2 / 2 + 0.004, k % 2 / 2 + 0.496, k // 2 / 2 + 0.496)
         plant.card(at, ahead, face, size * scale, size * scale, region, open_, unit(unit(out) + 0.35 * unit(face) + [0, 0.25, 0]), near=near, mid=mid)
 
-    def dress(line, first, gap, flat):
-        """Twigs left and right along a bough and one at its end."""
+    def dress(line, first, gap, flat, small=1.0):
+        """Twigs left and right along a bough and one at its end, `small` as a share of their usual size."""
         far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
         for k, s in enumerate(np.append(np.arange(far[-1] * first, far[-1], gap), far[-1] * 0.98)):
             at = np.array([np.interp(s, far, line[:, i]) for i in range(3)])
@@ -135,27 +137,34 @@ def tree(sheet, seed):
                 turn = dice.uniform(0, 2 * np.pi)
                 way = ahead + 0.9 * (level * np.cos(turn) + np.cross(ahead, level) * np.sin(turn)) + [0, 0.1, 0]
                 face = dice.normal(0, 1, 3) + [0, 0.8, 0]
-            spots.append((at, way, face))
+            spots.append((at, way, face, small))
 
     if tiers:
         # Storeys are closer and shorter toward the top, as in the photographs of the real one.
-        many = tiers["storeys"]
+        many, tip = tiers["storeys"], tiers.get("tip")
         for k in range(many):
             t = k / max(many - 1, 1)
             y = clear + (h * 0.95 - clear) * t ** tiers.get("crowding", 0.85)
+            small = 1.0 if tip is None else np.interp(t, [0.6, 1], [1, tip])
             long = (reach - 0.6 * size) * np.interp(t, *zip(*tiers["profile"]))
             for i in range(tiers["boughs"]):
                 turn = 2 * np.pi * (i + dice.uniform(-0.2, 0.2)) / tiers["boughs"] + k * GOLDEN
                 line = curve(on(y + dice.normal(0, tiers.get("loose", 0.12))), [np.cos(turn), tiers.get("rise", 0.12) + dice.normal(0, 0.09), np.sin(turn)], long * dice.uniform(0.86, 1.08), 0.12, 6, 0.2, dice)
                 plant.bough(line, np.linspace(wide(y) * 0.42, 0.008, 7), 5, 3)
-                dress(line, 0.16, size * 0.3, True)
+                dress(line, 0.16, size * 0.3 * small, True, small)
                 for side in (-1, 1):
                     for where in (0.3, 0.55):
                         j = int(where * 6)
                         way = unit(line[j + 1] - line[j])
                         less = curve(line[j], way + side * np.cross([0, 1, 0], way) * 0.95, long * (1.0 - where) * 0.75, 0.1, 4, 0.2, dice)
                         plant.bough(less, np.linspace(wide(y) * 0.2, 0.006, 5), 4, 0)
-                        dress(less, 0.2, size * 0.33, True)
+                        dress(less, 0.2, size * 0.33 * small, True, small)
+        if tip is not None:
+            # The leader: the stem goes on as a shoot with twigs that point up, each lower one further out.
+            top, foot = np.array([0, h - trunk[-1, 1], 0]), trunk[-1]
+            for k in range(9):
+                turn, out = k * GOLDEN, k / 8
+                spots.append((foot + top * (0.35 - 0.6 * out), [np.cos(turn) * out, 1.15 - out, np.sin(turn) * out], [-np.cos(turn), 0.6 * out, -np.sin(turn)], tip))
     else:
         many = sheet["boughs"]
         for k in range(many):
@@ -178,9 +187,9 @@ def tree(sheet, seed):
     # A bough that leaves the egg would show, so its twigs are left out. From a street away one in `thin` stands for all, and is that much larger.
     kept = [s for s in spots if tiers or np.linalg.norm([s[0][0] / reach, (s[0][1] - middle) / half, s[0][2] / reach]) < 1.04]
     thin = sheet.get("thin", 4)
-    for k, (at, way, face) in enumerate(kept):
-        leaf(at, way, face, dice.uniform(0.85, 1.2), True, False)
-        if k % thin == 0: leaf(at, way, face, 1.0 * thin ** 0.42, False, True)
+    for k, (at, way, face, small) in enumerate(kept):
+        leaf(at, way, face, dice.uniform(0.85, 1.2) * small, True, False)
+        if k % thin == 0: leaf(at, way, face, 1.0 * thin ** 0.42 * small, False, True)
     return plant
 
 
@@ -492,6 +501,17 @@ def afar(plant, page, bark, views=((0.0, 0), (math.pi / 2, 0)), size=CELL):
     return out
 
 
+def bark(sheet, folder, path):
+    """The scanned bark of a plant, packed for stem.gdshader: a folder beside the leaves with a colour and a normal picture, by the names that ambientCG or Poly Haven give them."""
+    found = {}
+    for p in sorted((folder / sheet["scan"]).iterdir()):
+        for part, ends in (("colour", ("_Color", "_diff")), ("normal", ("_NormalGL", "_nor_gl"))):
+            if p.suffix.lower() in (".jpg", ".png") and p.stem.endswith(ends): found[part] = cv2.imread(str(p))
+    if len(found) < 2: raise SystemExit(f"{folder / sheet['scan']} has no colour or no normal picture of bark")
+    ok, data = cv2.imencode(".jpg", pack(found["colour"], found["normal"], sheet.get("size", 1024)), [cv2.IMWRITE_JPEG_QUALITY, 90, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+    path.write_bytes(data.tobytes())
+
+
 def one(name, sheet, folder, out):
     """The files of one kind, its row of the book, and its pictures from afar."""
     page, row, pictures = leaves(sheet, folder, {}), {"variants": []}, []
@@ -506,6 +526,11 @@ def one(name, sheet, folder, out):
         row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": plant.reach,
                                 "triangles": [sum(m.triangles for m in part.values()) for part in (plant.near, plant.mid)]})
     row.update(leaf=f"{name}.leaf.bin", bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
+    if "bark_scan" in sheet:
+        # Plants with the same bark share it.
+        file = f"{sheet.get('bark') or name}.bark.bin"
+        bark(sheet["bark_scan"], folder, out / file)
+        row["bark_scan"] = [file, sheet["bark_scan"].get("metres", 1.0)]
     return row, pictures
 
 

@@ -112,7 +112,11 @@ def build(folder, out, more=None, changes=None):
         heights["y"], land = even(street), even(land)
         packed, how = pack(land, own)
     slope = Slope(heights and cropped(heights, town.box.bounds), rules["slope_cell"])
-    houses = buildings(town, rules)
+    laser = None
+    if rules["above"]:
+        if not (folder / rules["above"]).is_file(): raise SystemExit(f"There is no {rules['above']} beside the map, and the rules name it for the heights of houses")
+        with np.load(folder / rules["above"]) as got: laser = {k: got[k] for k in ("height", "at", "step")}
+    houses = buildings(town, rules, laser)
     ground = compose(town, made, houses, rules)
     ground["whole"] = town.own
     rows = network(town, made, rules, ground["solid"])

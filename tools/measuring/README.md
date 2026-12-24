@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | `lidar.py` | A public laser survey over the network, only the nodes that touch your boxes | Points with height, class and return |
 | `stones.py` | Those points and outlines traced on an aerial photograph | Every stone: place, length, breadth, height, direction |
+| `crowns.py` | Those points in a wood | How tall trees are built there: height, distance to the next, where the crown begins and how far it reaches at each height |
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
 | `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres |
 | `along.py` | An aerial photograph and the line of a road | The road pulled straight with a ruler, and what you mark on it as places: parked cars, posts, gates |

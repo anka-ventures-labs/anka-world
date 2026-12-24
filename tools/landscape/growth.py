@@ -10,11 +10,12 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
   free     metres beside the middle of each kind of road where nothing grows, {"primary": 5.0}, and 3 beside others
   bridges  metres beside the middle of a bridge, 14: a laser takes its deck for the tops of trees
   green    how green a place has to be in the photograph for a plant to stand there, 0.12
+  trimmed  metres that crowns may reach into what `free` keeps beside a road, 1.2. A tree that stands there is drawn as narrow as that, since somebody cuts what hangs over the lanes
   bare     [[x, z, metres], ...]: round places where no plant stands, though the laser says so. It takes a pole for a tree, and a tree may be gone
   fill     metres that plants stand high where the photograph is as green as `lush` (0.3) and the laser saw none: it does not tell a knee-high plant from the ground. 0 for none
   from     the height at which a plant is a tree, 3 metres
   trees    kinds, the first whose rule holds: [{"kind": "redwood", "over": 15}, {"kind": "cypress", "shore": 300, "dark": 0.3}, {"kind": "alder"}]
-           `over` metres high, `shore` metres from the water at most, `dark` in the photograph
+           `over` metres high, `shore` metres from the water at most, `dark` in the photograph. `lifted`: its boughs begin so high that it may hang over a road
   scrub    [{"kind": "coyote"}, {"kind": "sage"}]: the second where the photograph is grey
 
 A photograph shows a wood from above: dark crowns, and their shadows beside them. A game that draws the trees would have both twice, and the ground beneath would be black. So `floor.webp`,
@@ -133,7 +134,8 @@ def growth(plan):
         high = np.where((high < 0.3) & (green > plan.get("lush", 0.3) - 0.03 * dice / dice.std()) & (steep < 1.3), drift, high)
     high[(y < water + 1.0) | (green < plan.get("green", 0.12))] = 0
     wide = lambda tags: plan.get("free", {}).get(tags["highway"], 3.0) if not bridged(tags) else plan.get("bridges", 14.0)
-    high[under(folder, high.shape, (x0, z0), step, wide, houses=True)] = 0
+    road = under(folder, high.shape, (x0, z0), step, wide)
+    high[road | under(folder, high.shape, (x0, z0), step, lambda tags: 0, houses=True)] = 0
     for bx, bz, far in plan.get("bare", []): high[np.hypot(x - bx, z - bz) < far] = 0
     at, broad, tall = crowns(high, step, least)
     # A crown beside a bare spot may have its middle in it.
@@ -149,6 +151,8 @@ def growth(plan):
         for k, rule in enumerate(plan["trees"]):
             fits = (tall >= rule.get("over", 0)) & (shore[i] <= rule.get("shore", np.inf)) & (dark[i] <= rule.get("dark", 1))
             which[(which < 0) & fits] = k
+        room = 2 * ((ndimage.distance_transform_edt(~road)[i] - 0.5) * step + plan.get("trimmed", 1.2)) if road.any() else np.full(len(at), np.inf)
+        broad = np.where(np.array([bool(rule.get("lifted")) for rule in plan["trees"]] + [False])[which], broad, np.minimum(broad, room))
         colour = np.rint(np.clip(np.stack([ndimage.uniform_filter(tone[..., b], 3)[i] for b in range(3)], 1), 0, 1) * 255) @ [65536, 256, 1]
         trees = np.column_stack([x[i], z[i], tall, broad, which, colour]).astype("f4")[which >= 0]
     # Pillow weighs colours by alpha, which is good for plants and makes sand black.

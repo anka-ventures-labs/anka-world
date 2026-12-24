@@ -271,14 +271,35 @@ def number(text):
     except ValueError: return None
 
 
-def buildings(town, rules):
-    """Outline, height and where the height came from. What the map does not say is a guess that stays the same."""
+def roof(shape, above, most):
+    """How high a house stands in a laser survey of what is on the ground, or None if it does not tell: a house without cells of its own, one that was not there yet, or one below a wood."""
+    high, (x0, z0), step = above["height"], above["at"], float(above["step"])
+    # Cells at the wall are half ground.
+    inner = shape.buffer(-0.35 * step)
+    a, b, c, d = (inner if inner.area > 3 * step * step else shape).bounds
+    i, j = (np.arange(max(math.ceil((low - o) / step), 0), min(math.floor((top - o) / step) + 1, n)) for low, top, o, n in ((a, c, x0, high.shape[1]), (b, d, z0, high.shape[0])))
+    if not len(i) or not len(j): return None
+    x, z = np.meshgrid(x0 + i * step, z0 + j * step)
+    seen = high[np.ix_(j, i)][shapely.intersects_xy(inner if inner.area > 3 * step * step else shape, x, z)]
+    up = seen[seen >= 2.0]
+    if len(up) < max(3, 0.4 * len(seen)): return None
+    low, middle, top = np.quantile(up, [0.25, 0.5, 0.75])
+    # A crown hangs over a part of it.
+    said = float(low if top - low > 3 else middle)
+    return said if said <= most else None
+
+
+def buildings(town, rules, above=None):
+    """Outline, height and where the height came from: the map, or else a laser survey, `above`, or else a guess that stays the same."""
     found = []
     for name, tags, shape in town.areas(["building"]):
         if tags["building"] in ("no", "roof") or not shape.intersects(town.box): continue
         if (number(tags.get("min_height")) or 0) > 2 or (number(tags.get("building:min_level")) or 0) >= 1: continue
         high, levels = number(tags.get("height")), number(tags.get("building:levels"))
         said = "height" if high else "levels" if levels else "guess"
+        if above is not None and said == "guess":
+            high = roof(shape, above, rules["storeys"][1] * rules["storey"] + 2.5)
+            if high: said = "laser"
         if not high:
             if not levels:
                 low, top = rules["small_storeys" if shape.area < rules["small_area"] else "storeys"]

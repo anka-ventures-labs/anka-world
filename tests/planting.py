@@ -25,13 +25,18 @@ def scan(folder):
         cv2.line(colour, (100 + 200 * k, 40), (100 + 200 * k, 260), (90, 160, 120), 4)
     cv2.imwrite(str(at / "Leaf_Color.png"), colour)
     cv2.imwrite(str(at / "Leaf_Opacity.png"), opacity)
+    at = folder / "rough_bark"
+    at.mkdir(exist_ok=True)
+    cv2.imwrite(str(at / "rough_bark_diff.jpg"), np.random.default_rng(2).integers(40, 160, (64, 64, 3), np.uint8))
+    cv2.imwrite(str(at / "rough_bark_nor_gl.jpg"), np.full((64, 64, 3), (255, 128, 128), np.uint8))
     return folder
 
 
 LEAF = {"scan": "Leaf", "tone": [0.3, 0.4, 0.15]}
 PLANTS = {
-    "round": {"form": "tree", "height": 6.0, "reach": 2.0, "clear": 1.8, "bole": 0.08, "twig": 0.6, "boughs": 7, "leaf": LEAF, "bark": "bark", "seeds": [1, 9]},
+    "round": {"form": "tree", "height": 6.0, "reach": 2.0, "clear": 1.8, "bole": 0.08, "twig": 0.6, "boughs": 7, "leaf": LEAF, "bark": "rough", "bark_scan": {"scan": "rough_bark", "metres": 1.4, "size": 64}, "seeds": [1, 9]},
     "storeys": {"form": "tree", "height": 9.0, "reach": 3.1, "clear": 2.5, "bole": 0.1, "twig": 0.7, "tiers": {"storeys": 5, "boughs": 4, "profile": [[0, 1], [1, 0.3]]}, "leaf": LEAF, "bark": "bark", "seeds": [4]},
+    "pointed": {"form": "tree", "height": 30.0, "reach": 4.0, "clear": 10.0, "bole": 0.4, "twig": 1.5, "tiers": {"storeys": 14, "boughs": 4, "tip": 0.4, "profile": [[0, 0.6], [0.3, 1], [1, 0.1]]}, "leaf": LEAF, "bark": "bark", "seeds": [5]},
     "feather": {"form": "palm", "height": 5.0, "reach": 3.0, "lean": 0.1, "stem": [[0, 0.2], [1, 0.1]], "nuts": 3, "leaf": LEAF, "bark": "bark", "seeds": [2],
                 "fronds": {"kind": "feather", "count": 12, "length": 2.8, "angle": [80, -20], "droop": 1.0, "stalk": 0.2, "pairs": 20, "leaflet": 0.5, "blade": 0.05}},
     "fan": {"form": "palm", "height": 3.0, "reach": 2.2, "stem": [[0, 0.2], [1, 0.12]], "leaf": LEAF, "bark": "bark", "seeds": [3],
@@ -50,6 +55,7 @@ def plants(folder):
     book = json.loads((folder / "plants/planting.json").read_text())
     for one in (folder / "again").iterdir():
         if one.name.split(".")[0] not in ("far", "far_n", "planting"): assert one.read_bytes() == (folder / "plants" / one.name).read_bytes(), f"{one.name} differs from run to run"
+    assert book["plants"]["round"]["bark_scan"] == ["rough.bark.bin", 1.4] and cv2.imread(str(folder / "plants/rough.bark.bin")).shape == (64, 64, 3) and "bark_scan" not in book["plants"]["ball"]
     for name, row in PLANTS.items():
         for k, seed in enumerate(row["seeds"]):
             plant = grow.MAKE[row["form"]](row, seed)
@@ -72,6 +78,15 @@ def plants(folder):
                 feet = np.array([(q[0][2] + q[0][3]) / 2 for q in plant.quads])
                 gap = np.sqrt(((feet[:, None] - wood[None]) ** 2).sum(-1)).min(1)
                 assert gap.max() < 1.0, (name, "a twig hangs", gap.max())
+    # With a tip the top is a point and not a plate, and below the first bough is nothing but stem.
+    wide = {}
+    for tip in (0.4, None):
+        row = {**PLANTS["pointed"], "tiers": {k: v for k, v in PLANTS["pointed"]["tiers"].items() if k != "tip" or tip}}
+        p = np.concatenate([q[0] for q in grow.MAKE["tree"](row, 5).quads])
+        top = p[p[:, 1] > p[:, 1].max() - 0.8][:, [0, 2]]
+        wide[tip] = np.linalg.norm(top - top.mean(0), axis=1).max()
+        assert p[:, 1].min() > 8.0, ("leaves below the crown", p[:, 1].min())
+    assert wide[0.4] < 0.6 * wide[None], ("the top is as broad as without a tip", wide)
     return sum(len(r["seeds"]) for r in PLANTS.values())
 
 
