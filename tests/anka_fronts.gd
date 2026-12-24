@@ -68,6 +68,23 @@ func _initialize():
 		for id in fronts.shown:
 			var throws: bool = fronts.shown[id].node.get_child(0).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			check(throws == (fronts._away(fronts.shown[id].row, there + Vector3(4, 0, 0)) < 14.0), "Shadows of a section in the wrong place")
+		# The same cells in one draw for each shape and way of throwing shadows, through sections that come and go.
+		var one := Fronts.new()
+		root.add_child(one)
+		one.together = true
+		one.setup(styles, work.path_join("fronts-" + part))
+		one.near = 60.0
+		one.shade = 20.0
+		for at in [there, there + Vector3(50, 0, 0), there + Vector3(400, 0, 0), there]:
+			one.fill(at)
+			var kept := 0
+			for node: MultiMeshInstance3D in one._all.values(): kept += node.multimesh.visible_instance_count if node.visible and node.multimesh.visible_instance_count >= 0 else node.multimesh.instance_count if node.visible else 0
+			var wanted := 0
+			for row in one.shown.values():
+				for mesh in row.parts: wanted += row.parts[mesh].size() / 20
+			check(kept == wanted and (wanted > 0) == (one._away(one.index.sections[0], at) < 60.0 or not one.shown.is_empty()), "%d cells are drawn of %d" % [kept, wanted])
+			check(one._all.size() <= one._kinds.size() * 2, "More draws than shapes")
+		one.free()
 		check(fronts.shown.size() == due.size() and fronts.counted.near_triangles > 0, "%d near sections of %d" % [fronts.shown.size(), due.size()])
 		fronts.fill(there + Vector3(5000, 0, 0))
 		check(fronts.shown.is_empty() and fronts.counted.near_triangles == 0 and fronts.counted.near_nodes == 0, "far sections stay")

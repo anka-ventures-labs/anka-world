@@ -136,6 +136,7 @@ func dress(town: Node3D) -> void:
 	scans.folder = _assets.path_join("common/walls")
 	fronts.near = rule.fronts
 	fronts.shade = rule.shade
+	fronts.together = true
 	fronts.setup(how.walls, _folder.path_join("fronts"), scans)
 	var streaks := Image.new()
 	streaks.load_jpg_from_buffer(FileAccess.get_file_as_bytes(_assets.path_join("common/streaks.bin")))

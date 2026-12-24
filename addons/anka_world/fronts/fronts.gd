@@ -31,6 +31,9 @@ var shade := 1e9:
 	set(value):
 		shade = value
 		tell("anka_front_shade", shade)
+## All near cells of one shape in one draw, whichever house they are of, in place of one for each section of the town. Fewer draws, and cells behind one's back
+## are sent along. Say so before the first fill().
+var together := false
 var index := {}
 var shown := {}
 var counted := {"tiles": 0, "far_triangles": 0, "near_triangles": 0, "near_nodes": 0}
@@ -48,6 +51,8 @@ var _trades := PackedStringArray()
 var _more: Array[ShaderMaterial] = []
 var _loading: Dictionary
 var _shaded := Vector3.INF
+var _stale := {}
+var _all := {}
 var _made := {}
 var _looked := Vector3.INF         # where nothing was missing
 
@@ -347,6 +352,11 @@ func _away(row: Dictionary, at: Vector3) -> float:
 
 ## Builds the nearest missing section on another thread, one at a time, and lets go of far ones.
 func follow(at: Vector3) -> void:
+	_step(at)
+	if _stale: _gather()
+
+
+func _step(at: Vector3) -> void:
 	if index.is_empty(): return
 	if shade < near and at.distance_to(_shaded) > 3.0:
 		_shaded = at
@@ -373,14 +383,20 @@ func follow(at: Vector3) -> void:
 
 func _cast(one: Dictionary) -> void:
 	var on := _away(one.row, _shaded) < shade + 4.0
+	if together:
+		if one.throws != on:
+			one.throws = on
+			for mesh in one.parts: _stale[mesh] = true
+		return
 	for part in one.node.get_children(): part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func fill(at: Vector3) -> void:
 	while true:
 		if _task >= 0: _finish()
-		follow(at)
-		if _task < 0: return
+		_step(at)
+		if _task < 0: break
+	if _stale: _gather()
 
 
 ## A section's strips as cells: {mesh: buffer for a MultiMesh}. Runs on any thread.
@@ -408,6 +424,14 @@ func cells(row: Dictionary) -> Dictionary:
 func _finish() -> void:
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
+	if together:
+		var all := 0
+		for mesh in _made: all += _made[mesh].size() / FIELDS * _triangles(mesh)
+		shown[_loading.id] = {"parts": _made, "row": _loading, "triangles": all, "box": _box(_loading), "throws": _away(_loading, _shaded) < shade + 4.0 if _shaded != Vector3.INF else true}
+		counted.near_triangles += all
+		for mesh in _made: _stale[mesh] = true
+		_made = {}
+		return
 	var node := Node3D.new()
 	node.name = _loading.id
 	var triangles := 0
@@ -425,8 +449,46 @@ func _finish() -> void:
 	_made = {}
 
 
+# One MultiMesh for each shape, and a second one for those that throw no shadows.
+func _gather() -> void:
+	for mesh in _stale:
+		for throws in [true, false]:
+			var buffer := PackedFloat32Array()
+			var box := AABB()
+			for one in shown.values():
+				if one.throws != throws or not one.parts.has(mesh): continue
+				box = one.box if buffer.is_empty() else box.merge(one.box)
+				buffer.append_array(one.parts[mesh])
+			var key := Vector2i(mesh, int(throws))
+			var node: MultiMeshInstance3D = _all.get(key)
+			if node: node.visible = not buffer.is_empty()
+			if buffer.is_empty(): continue
+			if node == null:
+				node = _instances(_kinds[mesh], buffer, box, null)
+				for i in _kinds[mesh].get_surface_count(): _kinds[mesh].surface_set_material(i, _clear if i else _solid)
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if throws else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(node)
+				_all[key] = node
+				continue
+			# Room for more is made in steps, or every step would ask the card for new memory.
+			var many := node.multimesh
+			var count := buffer.size() / FIELDS
+			if many.instance_count < count or many.instance_count > count * 2 + 64: many.instance_count = count + count / 4 + 8
+			buffer.resize(many.instance_count * FIELDS)
+			many.buffer = buffer
+			many.visible_instance_count = count
+			many.custom_aabb = box
+			node.custom_aabb = box
+	_stale.clear()
+	counted.near_nodes = _all.values().filter(func(n): return n.visible).size()
+
+
 func _drop(id: String) -> void:
 	counted.near_triangles -= shown[id].triangles
+	if together:
+		for mesh in shown[id].parts: _stale[mesh] = true
+		shown.erase(id)
+		return
 	counted.near_nodes -= shown[id].node.get_child_count()
 	shown[id].node.queue_free()
 	shown.erase(id)

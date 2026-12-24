@@ -184,7 +184,8 @@ func _seat(eye: Vector3) -> void:
 		var away := at.distance_to(eye)
 		var dice := absi(hash(i * 7919))
 		if away > how.company or (dice % 997) / 997.0 > _out: continue
-		var who := dice / 1000 % crowd.people.size()
+		# Neighbours lie beside each other in the list, and nobody sits with his double.
+		var who := (i + i / crowd.people.size() * 3) % crowd.people.size()
 		var clips: Dictionary = crowd.people[who].clips
 		# People made before these poses were sit as they can, or stay away.
 		var clip: String = row[0] if clips.has(row[0]) else ("idle" if row[0] in ["talk", "serve"] and clips.has("idle") else "")
