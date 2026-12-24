@@ -5,6 +5,7 @@
 | `lidar.py` | A public laser survey over the network, only the nodes that touch your boxes | Points with height, class and return |
 | `stones.py` | Those points and outlines traced on an aerial photograph | Every stone: place, length, breadth, height, direction |
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
+| `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres |
 | `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
 
@@ -21,6 +22,11 @@ python3 tools/measuring/ground.py plan.json ground.npz
 3. **A game's flat road is not at a height of its own choosing.** Set the sea where it lies below the real road, and fit the ground between. Say in the place's notes what
    was scaled and by how much.
 4. Then ask what stood on the old ground. Whatever keeps its height by a number, and not by asking the ground, now hangs in the air.
+
+A survey often ends a few hundred metres inland. Give a list of models, the best first, and the next one fills the rest and is bent to meet it. Lay a shaded relief beside a
+photograph afterwards: a seam shows there before it shows in the numbers.
+
+Some sheets need a token that anybody may ask for: `sign` in the plan names where, and `sign:` before a sheet says that it needs one. `else` is the height where no sheet knows any. How high plants stand is no ground: `"fit": false` lays such sheets side by side and bends none.
 
 Needs numpy, scipy and rasterio.
 

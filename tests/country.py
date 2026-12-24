@@ -1,0 +1,273 @@
+"""Two invented coasts, one of them mirrored, elsewhere on the earth and driven on the left: python3 tests/country.py FOLDER
+
+Each has hills, a sea, a gorge with a bridge, and a road that its map draws some metres beside itself, with a photograph and two laser surveys to match.
+What went in is known, so what comes out can be told right from wrong. tests/anka_country.gd reads the same folders. No real place is in here.
+"""
+import json
+import math
+import shutil
+import sys
+import zlib
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+from shapely.geometry import LineString, Point
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from tools.landscape import colour, far, growth, ways  # noqa: E402
+from tools.landscape.colour import linear, lit, shown, towards  # noqa: E402
+from tools.streets import bridge, build, straighten  # noqa: E402
+from tools.streets.grade import grade  # noqa: E402,F401
+from tools.streets.town import Map, Plane  # noqa: E402
+
+HALF, WIDE = 480, 7.0
+DECK = 62.0
+
+
+class Coast:
+    def __init__(self, folder, lat, lon, flip, side, gorge):
+        self.at, self.plane, self.flip, self.side, self.gorge = Path(folder), Plane(lat, lon), flip, side, gorge
+        shutil.rmtree(self.at, ignore_errors=True)
+        (self.at / "map").mkdir(parents=True)
+
+    def road(self, z): return self.flip * (30 * np.sin(np.asarray(z, float) / 90))
+
+    def height(self, x, z):
+        u = np.asarray(x) * self.flip
+        beside = u - 30 * np.sin(np.asarray(z) / 90)
+        # A road is cut level into its hill.
+        land = np.clip(DECK + np.sign(beside) * np.maximum(np.abs(beside) - 6, 0) * 0.35, 40, 200) + 9 * np.sin(x / 37) * np.sin(z / 51) * np.clip(np.abs(beside) / 60 - 0.3, 0, 1)
+        shore = np.clip((u + 230) / 60, 0, 1)
+        land = land * shore - 12 * (1 - shore)
+        deep = np.clip(1 - np.abs(z) / self.gorge, 0, 1)
+        return np.minimum(land, land * (1 - deep) + 6 * deep)
+
+    def grid(self, name, step, half=HALF, of=None):
+        n = round(2 * half / step) + 1
+        v = np.arange(n) * step - half
+        x, z = np.meshgrid(v, v)
+        y = (of or self.height)(x, z)
+        np.savez_compressed(self.at / name, height=y.astype("f4"), at=np.array([-half, -half], "f8"), step=np.float64(step))
+        return y
+
+    def maps(self):
+        """The map: three ways, traced four metres beside the road and with corners."""
+        ends, nodes, ways = [-420, -self.gorge - 8, self.gorge + 8, 420], [], []
+        for a, b in zip(ends, ends[1:]):
+            z = np.linspace(a, b, max(3, round((b - a) / 45)))
+            off = np.where(np.isin(z, ends[1:3]), 0, 4.0)
+            ways.append([(self.road(q) + o, q) for q, o in zip(z, off)])
+        spot, text = {}, []
+        for way in ways:
+            for p in way: spot.setdefault((round(p[0], 3), round(p[1], 3)), len(spot) + 1)
+        for (x, z), i in spot.items(): nodes.append(f'<node id="{i}" lat="{self.plane.lat - z / self.plane.north:.9f}" lon="{self.plane.lon + x / self.plane.east:.9f}"/>')
+        for i, way in enumerate(ways):
+            tags = {"highway": "primary", "name": "Coast Road", "lanes": "2", **({"bridge": "yes", "layer": "1"} if i == 1 else {})}
+            text.append(f'<way id="{i + 1}">' + "".join(f'<nd ref="{spot[(round(x, 3), round(z, 3))]}"/>' for x, z in way) + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items()) + "</way>")
+        (self.at / "map/map.osm").write_text('<osm version="0.6">' + "".join(nodes + text) + "</osm>")
+        box = [self.plane.lat - 300 / self.plane.north, self.plane.lon - 200 / self.plane.east, self.plane.lat + 300 / self.plane.north, self.plane.lon + 200 / self.plane.east]
+        (self.at / "map/map.json").write_text(json.dumps({"box": box, "credit": "Nobody, it is invented"}))
+
+    def photo(self):
+        """Grass in the light of a low sun, darker green on one half, with the road on it."""
+        v = np.arange(-HALF, HALF) + 0.5
+        x, z = np.meshgrid(v, v)
+        y = self.height(x, z)
+        up = np.dstack([-np.gradient(y, axis=1), np.ones_like(y), -np.gradient(y, axis=0)])
+        up /= np.linalg.norm(up, axis=-1, keepdims=True)
+        self.tone = np.where((z > 0)[..., None], [0.16, 0.19, 0.07], [0.24, 0.21, 0.12]) * (1 + 0.1 * np.random.default_rng(3).normal(size=x.shape))[..., None]
+        ground = np.where((np.abs(x - self.road(z)) * np.cos(np.arctan(np.gradient(self.road(v)))[:, None]) < WIDE / 2)[..., None], 0.11, self.tone)
+        self.sun = (40, 130)
+        light = lit(up, self.sun, 0.35) / (towards(self.sun)[1] + 0.35)
+        out = shown(np.clip(ground * light[..., None], 0, 1))
+        infra = shown(np.clip(np.where(z > 0, 0.5, 0.3) * light, 0, 1))
+        Image.fromarray(np.rint(np.dstack([out, infra]) * 255).astype("u1")).save(self.at / "photo.png")
+
+
+def near(value, wanted, by, what): assert abs(value - wanted) <= by, (what, value, wanted)
+
+
+def judge(coast):
+    at, plane = coast.at, coast.plane
+    coast.maps()
+    coast.grid("map/heights.npz", 4)
+    coast.photo()
+    true = LineString([(coast.road(z), z) for z in np.arange(-420, 421, 2.0)])
+    # The deck is measured, as a photograph shows it somewhere else.
+    deck = [[float(coast.road(z)), float(z), DECK] for z in np.arange(-coast.gorge - 8, coast.gorge + 9, 4.0)]
+
+    plan = {"map": str(at / "map"), "photo": str(at / "photo.png"), "area": {"at": [-HALF, -HALF]}, "step": 1, "roads": {"primary": WIDE}, "known": {"way/2": deck}}
+    town, found, _, _ = straighten.straighten(plan)
+    off = [true.distance(Point(plane.metres(*p))) for w in ("way/1", "way/3") for p in found["lines"][w] if abs(plane.metres(*p)[1]) < 380]
+    assert np.median(off) < 0.5 and max(off) < 1.3, ("the road is not where the photograph has it", np.median(off), max(off))
+    (at / "map/changes.json").write_text(json.dumps(found))
+
+    plan = {"photo": str(at / "photo.png"), "map": str(at / "map"), "area": {"at": [-HALF, -HALF]}, "step": 1, "erase": {"primary": 6}, "bridges": 8, "water": 0.0, "sun": coast.sun}
+    seen = colour.colour(plan)
+    Image.fromarray(seen).save(at / "ground.webp", quality=88, exact=True)
+    bare = linear(seen[..., :3] / 255.0)
+    v = np.arange(-HALF, HALF) + 0.5
+    x, z = np.meshgrid(v, v)
+    dry = (coast.height(x, z) > 8) & (np.abs(z) > coast.gorge + 30) & (np.abs(z) < 400)
+    on, beside = (np.abs(x - coast.road(z)) < 3) & dry, (np.abs(np.abs(x - coast.road(z)) - 14) < 3) & dry
+    near(bare[on].mean() / bare[beside].mean(), 1, 0.12, "a road is left in the colour of the ground")
+    # The light is off: slopes to the sun and away from it have one colour again.
+    share = bare.mean(-1) / coast.tone.mean(-1)
+    lean = np.gradient(coast.height(x, z), axis=1) * coast.flip
+    before = linear(np.asarray(Image.open(at / "photo.png"), "f4")[..., :3] / 255).mean(-1) / coast.tone.mean(-1)
+    spread = lambda s: np.std(ndimage.uniform_filter(s, 9)[dry & ~on & (np.abs(lean) < 1)]) / np.mean(s[dry & ~on])
+    assert spread(share) < 0.6 * spread(before), ("the light is still in the picture", spread(share), spread(before))
+    assert seen[..., 3][dry & (z > 0)].mean() > seen[..., 3][dry & (z < 0)].mean() + 20, "green is not told from dry"
+
+    report = build.build(at / "map", at / "town", {"country": True, "side": coast.side}, found)
+    assert not report["broken"] and not report["tight"], report
+    street, land = bridge.grids(at / "town")
+    lanes = [np.array(r["points"]).reshape(-1, 3) for r in json.loads((at / "town/network.json").read_text())["lanes"]]
+    for p in lanes:
+        run = np.hypot(np.diff(p[:, 0]), np.diff(p[:, 2]))
+        rise = np.abs(np.diff(p[:, 1]))[run > 0.5] / run[run > 0.5]
+        assert rise.max(initial=0) < 0.14, ("a road goes over every bump", rise.max())
+    # Where the town ends and the landscape begins there is no step, also at the ends of the bridge.
+    made = json.loads((at / "town/town.json").read_text())["land"]
+    own = np.frombuffer(zlib.decompress((at / "town/land.bin").read_bytes()), "u1", offset=4 * made["rows"] * made["columns"]).reshape(made["rows"] - 1, -1) == 1
+    corners = np.zeros((made["rows"], made["columns"]), bool)
+    for a in (slice(None, -1), slice(1, None)):
+        for b in (slice(None, -1), slice(1, None)): corners[a, b] |= own
+    j, i = np.nonzero(corners)
+    gx, gz = made["x"] + i * made["cell"], made["z"] + j * made["cell"]
+    assert np.abs(street(gx, gz) - land(gx, gz)).max() < 0.002, ("a step between road and ground", np.abs(street(gx, gz) - land(gx, gz)).max())
+    middle = np.array([[coast.road(z), z] for z in np.linspace(-coast.gorge * 0.8, coast.gorge * 0.8, 9)])
+    assert np.abs(street(*middle.T) - DECK).max() < 0.4, ("the deck is not as measured", street(*middle.T))
+    near(float(land(coast.road(0), 0)), 6, 4, "the gorge is filled under the bridge")
+
+    length = 2 * coast.gorge + 16
+    span = coast.gorge * 0.9
+    arch = [[length / 2 + s, 20 + (DECK - 26) * (1 - (s / span) ** 2)] for s in np.linspace(-span, span, 21)]
+    plan = {"way": "way/2", "zero": deck[0][:2], "towards": deck[-1][:2], "ends": [0, length], "deck": {"edge": 4.4, "slab": 0.35, "beams": [2.6, 0.5, 1.2]},
+            "rail": {"in": 3.9, "out": 4.3, "high": 1.1, "foot": 0.3, "cap": 0.2, "pitch": 0.8, "open": 0.4, "posts": [0.5, length - 0.5]}, "bents": list(np.linspace(12, length - 12, 9)),
+            "column": {"at": 2.6, "along": 0.6, "across": 1.0, "tie": 9.0}, "arch": {"top": arch, "deep": [1.5, 2.7], "at": 2.6, "across": 1.3}, "abutments": [[0, 6], [length - 6, length]]}
+    # Twice: the second takes the place of the first, and of nothing else.
+    (at / "bridge").mkdir()
+    (at / "bridge/piece_mine.glb.bin").write_text("mine")
+    # A book of somebody else's that lists a file which no bridge makes.
+    (at / "bridge/notes.txt").write_text("mine")
+    (at / "bridge/bridge.json").write_text('{"way": "way/1", "walls": [], "pieces": ["notes.txt", "piece_1.glb.bin"]}')
+    (at / "bridge/piece_1.glb.bin").write_text("of an earlier one")
+    for _ in range(2): many = bridge.build(plan, at / "map", at / "town", at / "bridge")
+    assert (at / "bridge/piece_mine.glb.bin").read_text() == (at / "bridge/notes.txt").read_text() == "mine" and not (at / "bridge/piece_1.glb.bin").exists() and not list(at.glob("bridge?*")), "the bridge took somebody's file"
+    book, points = json.loads((at / "bridge/bridge.json").read_text()), []
+    for name in book["pieces"]:
+        data = (at / "bridge" / name).read_bytes()
+        size = int.from_bytes(data[12:16], "little")
+        head, body = json.loads(data[20:20 + size]), data[28 + size:]
+        for p in head["meshes"][0]["primitives"]:
+            a = head["accessors"][p["attributes"]["POSITION"]]
+            points.append(np.frombuffer(body, "<f4", a["count"] * 3, head["bufferViews"][a["bufferView"]]["byteOffset"]).reshape(-1, 3))
+    points = np.concatenate(points)
+    assert many < 60000 and points[:, 1].max() < DECK + 1.6, ("something stands up through the road", points[:, 1].max())
+    assert np.abs(points[:, 0] - coast.road(points[:, 2])).max() < 9, "a part of the bridge lies beside its road"
+    # What stands under it is founded: at the gorge's floor there is no gap below the lowest point.
+    feet = points[np.abs(points[:, 1] - land(points[:, 0], points[:, 2])) < 3]
+    assert len(feet) > 20 and points[:, 1].min() < 40, "the bridge hangs in the air"
+    assert len(book["walls"]) > 10 and all(abs(w[4] - DECK - 1.1) < 0.4 for w in book["walls"]), "railings are not walls"
+
+    # Trees and scrub of known height on known spots, none on the cliffs, one of them on the road and one under the bridge.
+    dice = np.random.default_rng(5)
+    spots = [(x, z) for x, z in dice.uniform(-300, 300, (400, 2)) if x * coast.flip > -160 and abs(x - coast.road(z)) > 14 and abs(z) > coast.gorge + 20]
+    kept = []
+    for p in spots:
+        if all(math.dist(p, q) > 13 for q in kept): kept.append(p)
+    high = {p: 5 + 14 * dice.random() for p in kept} | {(float(coast.road(150)), 150.0): 9.0, (float(coast.road(0)) + 5, 0.0): 9.0}
+
+    def plants(x, z):
+        out = np.where((z > coast.gorge + 20) & (coast.height(x, z) > 20), 1.2, 0.0)
+        for (px, pz), h in high.items(): out = np.maximum(out, h * np.clip(1.3 - (np.hypot(x - px, z - pz) / 5.5) ** 2 * 1.3, 0, 1))
+        return out
+    coast.grid("plants.npz", 2, 400, plants)
+    plan = {"high": str(at / "plants.npz"), "colour": str(at / "ground.webp"), "area": {"at": [-HALF, -HALF]}, "pixel": 1, "map": str(at / "map"), "water": 0.0, "free": {"primary": 6}, "bridges": 16, "green": 0.0,
+            "trees": [{"kind": "round", "over": 12}, {"kind": "storeys"}], "scrub": [{"kind": "ball"}, {"kind": "round"}]}
+    (at / "growing.json").write_text(json.dumps(plan))
+    growth.main(at / "growing.json", at / "growth")
+    _, _, trees, low = growth.growth(plan)
+    assert abs(len(trees) - len(kept)) <= 0.05 * len(kept), ("trees were lost or invented", len(trees), len(kept))
+    for p in kept[:40]:
+        d = np.hypot(trees[:, 0] - p[0], trees[:, 1] - p[1])
+        assert d.min() < 3 and abs(trees[d.argmin(), 2] - high[p]) < 0.25 * high[p] and trees[d.argmin(), 4] == (0 if trees[d.argmin(), 2] >= 12 else 1), (p, high[p], trees[d.argmin()])
+    assert np.abs(trees[:, 0] - coast.road(trees[:, 1])).min() > 5, "a tree on the road"
+    tall = growth.growth({**plan, "from": 12})[2]
+    assert 0 < len(tall) < len(trees) and tall[:, 2].min() > 10.5, ("a bush counts as a tree", tall[:, 2].min())
+    u = np.arange(low.shape[0]) * 2 - 400
+    gx, gz = np.meshgrid(u, u)
+    assert low[np.abs(gx - coast.road(gz)) < 4].max() == 0 and 1.0 < np.median(low[low > 0]) < 1.4, "scrub on the road, or not as high as it is"
+
+    # Hills beyond, of which the middle is drawn already.
+    coast.grid("wide.npz", 60, 2400)
+    w = np.arange(-2400, 2400, 20) + 10.0
+    x, z = np.meshgrid(w, w)
+    Image.fromarray(np.rint(np.clip(np.dstack([90 + 20 * np.sin(x / 200), 100 + 0 * x, 70 + 0 * x]), 0, 255)).astype("u1")).save(at / "wide.png")
+    plan = {"heights": str(at / "wide.npz"), "photo": str(at / "wide.png"), "area": {"at": [-2400, -2400]}, "step": 20, "near": {"frame": [-480, -480, 960, 960], "picture": str(at / "ground.webp"), "area": [-480, -480, 960, 960]}}
+    sheet, data, picture = far.far(plan)
+    n = sheet["rows"]
+    y, own = np.frombuffer(data, "<f4", n * n).reshape(n, n), np.frombuffer(data, "u1", offset=4 * n * n).reshape(n - 1, n - 1)
+    assert own.sum() == 14 * 14 and own[33:47, 33:47].all(), ("the opening is not where the nearer ground lies", own.sum())
+    k = np.arange(n) * 60 - 2400
+    gx, gz = np.meshgrid(k, k)
+    out = (np.maximum(np.abs(gx), np.abs(gz)) >= 480) & (coast.height(gx, gz) > 2)
+    assert np.abs(y[out] - coast.height(gx, gz)[out]).max() < 0.02, "hills are not as high as measured"
+    land_ = picture[..., :3][(coast.height(x, z) > 20) & (np.maximum(np.abs(x), np.abs(z)) < 480)]
+    near(linear(land_ / 255).mean() / bare[dry].mean(), 1, 0.35, "near and far differ in brightness")
+    (at / "far.bin").write_bytes(zlib.compress(data))
+    (at / "far.json").write_text(json.dumps({"file": "far.bin", **sheet}))
+    (at / "known.json").write_text(json.dumps({"deck": DECK, "road": [[float(coast.road(z)), z] for z in range(-240, 241, 20)], "gorge": coast.gorge, "sea": [-coast.flip * 300.0, 200.0], "trees": len(trees), "scrub": int((low > 0).sum())}))
+    return len(trees)
+
+
+def small(folder):
+    """A roundabout, and a road that somebody drew the other way."""
+    folder.mkdir(parents=True, exist_ok=True)
+    plane = Plane(10.0, 20.0)
+    ring = [(30 * math.cos(t), 30 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 13)[:-1]]
+    spots = ring + [(30.0 + 12 * k, 1.5 * (k > 0)) for k in range(1, 12)] + [(-150.0, 90.2), (0.0, 90.2), (150.0, 90.2)]
+    def drawn(turned):
+        lists = [[*range(1, 13), 1], [1, *range(13, 24)], [24, 25, 26][::-1 if turned else 1]]
+        nodes = "".join(f'<node id="{i + 1}" lat="{plane.lat - z / plane.north:.10f}" lon="{plane.lon + x / plane.east:.10f}"/>' for i, (x, z) in enumerate(spots))
+        (folder / "map.osm").write_text('<osm version="0.6">' + nodes + "".join(f'<way id="{i + 1}">' + "".join(f'<nd ref="{n}"/>' for n in l) + '<tag k="highway" v="primary"/></way>' for i, l in enumerate(lists)) + "</osm>")
+    (folder / "map.json").write_text(json.dumps({"box": [plane.lat - 200 / plane.north, plane.lon - 200 / plane.east, plane.lat + 200 / plane.north, plane.lon + 200 / plane.east]}))
+    masks = []
+    for turned in (False, True):
+        drawn(turned)
+        masks.append(ways.under(folder, (201, 201), (-200, -200), 2, lambda tags: 6))
+    assert (masks[0] == masks[1]).all(), "a road is wider on one side when it is drawn the other way"
+    assert (np.nonzero(masks[0][:, 30])[0] * 2 - 200).tolist() == [86, 88, 90, 92, 94, 96], np.nonzero(masks[0][:, 30])[0] * 2 - 200
+    v = np.arange(-250, 250) + 0.5
+    x, z = np.meshgrid(v, v)
+    near_ring = np.abs(np.hypot(x, z) - 30) < 3.5
+    Image.fromarray(np.where((near_ring | ((np.abs(z - 4) < 3.5) & (x > 30)))[..., None], 90, 160).repeat(3, -1).astype("u1")).save(folder / "photo.png")
+    _, found, _, _ = straighten.straighten({"map": str(folder), "photo": str(folder / "photo.png"), "area": {"at": [-250, -250]}, "step": 1, "roads": {"primary": 7}})
+    assert "way/1" not in found["lines"] and "way/2" in found["lines"] and "node/1" not in found["move"], "a roundabout does not keep its shape"
+    a = plane.metres(*found["lines"]["way/2"][0])
+    # One that runs into the ring along it, and a road that somebody wants to stay where it crosses another.
+    kept = '<way id="4"><nd ref="101"/><nd ref="25"/><nd ref="102"/><tag k="highway" v="primary"/></way>'
+    more = "".join(f'<node id="{i}" lat="{plane.lat - z / plane.north:.10f}" lon="{plane.lon + x / plane.east:.10f}"/>' for i, x, z in ((101, 0.0, 60.0), (102, 0.0, 130.0), (103, 30.0, -80.0), (104, 30.0, -150.0)))
+    text = (folder / "map.osm").read_text()
+    (folder / "map.osm").write_text(text.replace("<way", more + "<way", 1).replace("</osm>", kept + '<way id="5"><nd ref="104"/><nd ref="103"/><nd ref="1"/><tag k="highway" v="primary"/></way></osm>'))
+    plan = {"map": str(folder), "photo": str(folder / "photo.png"), "area": {"at": [-250, -250]}, "step": 1, "roads": {"primary": 7}, "leave": ["way/4"]}
+    town, again, _, _ = straighten.straighten(plan)
+    assert not {"way/1", "way/4"} & set(again["lines"]) and "way/5" in again["lines"], sorted(again["lines"])
+    for w, line in again["lines"].items():
+        there = [plane.metres(*p) for p in line]
+        assert LineString(there).length > 0.9 * LineString(town.line(w)).length, ("a road fell in on itself", w)
+    after = Map(folder / "map.osm", again)
+    after.place(json.loads((folder / "map.json").read_text())["box"])
+    assert math.dist(after.at["25"], (0.0, 90.2)) < 0.02 and math.dist(after.at["1"], ring[0]) < 0.02, ("what stays was moved", after.at["25"])
+    assert math.dist(a, ring[0]) < 0.05 and abs(plane.metres(*found["lines"]["way/2"][-2])[1] - 4) < 1.5, "what meets the roundabout does not come to it"
+
+
+if __name__ == "__main__":
+    folder = Path(sys.argv[1])
+    small(folder / "small")
+    trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]
+    print(f"PASS two invented coasts with roads, bridges and {sum(trees)} trees")

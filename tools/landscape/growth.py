@@ -1,0 +1,123 @@
+"""What grows on open ground, out of a survey and a photograph: python3 -m tools.landscape.growth PLAN.json OUT
+
+A laser that flew over a hill saw the tops of its plants as well as the ground between them. Every crown that stands out becomes a tree of its real height in its
+real place. Scrub, too fine for that, becomes a map of how high it stands, and planting/thicket.gd grows a bush in each cell of it. Both take their tone from the photograph.
+
+  high     how high plants stand, made by tools/measuring/ground.py from a "3dep-lidar-hag" sheet: the .npz with its `at` and `step`
+  colour   the picture made by tools/landscape/colour.py, with `area` and `pixel` metres
+  map      the folder of the streets, with heights.npz and changes.json. Nothing grows on a road, a bridge or in a house
+  water    height of still water
+  free     metres beside the middle of each kind of road where nothing grows, {"primary": 5.0}, and 3 beside others
+  bridges  metres beside the middle of a bridge, 14: a laser takes its deck for the tops of trees
+  green    how green a place has to be in the photograph for a plant to stand there, 0.12
+  fill     metres that plants stand high where the photograph is as green as `lush` (0.3) and the laser saw none: it does not tell a knee-high plant from the ground. 0 for none
+  from     the height at which a plant is a tree, 3 metres
+  trees    kinds, the first whose rule holds: [{"kind": "redwood", "over": 15}, {"kind": "cypress", "shore": 300, "dark": 0.3}, {"kind": "alder"}]
+           `over` metres high, `shore` metres from the water at most, `dark` in the photograph
+  scrub    [{"kind": "coyote"}, {"kind": "sage"}]: the second where the photograph is grey
+
+OUT.json names both files and says how to read them. OUT.bin, deflated: one byte a cell for the scrub, in steps of 2 cm, 0 where none is; then for every second cell
+red, green and blue as the photograph has them and the share of the second kind; then the trees as float32 x, z, height, breadth, number of the kind, tone.
+Needs numpy, scipy, shapely and Pillow.
+"""
+import json
+import sys
+import zlib
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+from ..streets.build import surveyed
+from ..streets.ground import Slope
+from .ways import bridged, under
+
+
+def crowns(high, step, least):
+    """Rows and columns of the tops, and the breadth in metres that each has. A tall tree is broad, so tops near a taller one belong to it."""
+    smooth = ndimage.gaussian_filter(high, 0.8 / step)
+    order, found = [], np.zeros(high.shape, bool)
+    for low, top, reach in ((least, 6, 2.0), (6, 12, 2.8), (12, 20, 3.6), (20, 1e9, 4.6)):
+        r = max(1, round(reach / step))
+        disc = np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r + 0.3
+        low = max(low, least)
+        found |= (smooth == ndimage.maximum_filter(smooth, footprint=disc)) & (smooth >= low) & (smooth < top)
+    # A flat top has several highest cells.
+    names, many = ndimage.label(found, np.ones((3, 3)))
+    order = np.array(ndimage.center_of_mass(found, names, range(1, many + 1))).reshape(-1, 2)
+    if not len(order): return order.astype(int), np.zeros(0), np.zeros(0)
+    at = np.rint(order).astype(int)
+    # As broad as its share of the ground that crowns cover.
+    seed = np.zeros(high.shape, int)
+    seed[tuple(at.T)] = np.arange(1, len(at) + 1)
+    far, near = ndimage.distance_transform_edt(seed == 0, return_indices=True)
+    whose = np.where((high >= least * 0.6) & (far * step < 6), seed[tuple(near)], 0)
+    cells = np.bincount(whose.ravel(), minlength=len(at) + 1)[1:]
+    tall = ndimage.maximum_filter(high, 3)[tuple(at.T)]
+    return at, 2 * np.sqrt(np.maximum(cells, 1) * step * step / np.pi), tall
+
+
+def growth(plan):
+    read = np.load(plan["high"])
+    high, (x0, z0), step = read["height"].astype(float), read["at"], float(read["step"])
+    rows, columns = high.shape
+    folder, water, least = Path(plan["map"]), plan.get("water", 0.0), plan.get("from", 3.0)
+    x, z = np.meshgrid(x0 + np.arange(columns) * step, z0 + np.arange(rows) * step)
+    ground = Slope(surveyed(folder))
+    y, up = ground(x, z), ground.up(x, z)
+    picture = Image.open(plan["colour"]).convert("RGBA")
+    (px, pz), pixel = plan["area"]["at"], plan["pixel"]
+    # One pixel for a cell, as a mean of what it covers.
+    small = np.asarray(picture.resize((round(picture.width * pixel / step), round(picture.height * pixel / step)), Image.BOX), "f4") / 255
+    r, c = (np.clip(np.floor((v - v0) / step).astype(int), 0, n - 1) for v, v0, n in ((z, pz, small.shape[0]), (x, px, small.shape[1])))
+    tone = small[r, c]
+    green, light = tone[..., 3], tone[..., :3] @ [0.3, 0.6, 0.1]
+    # What a laser calls high on a cliff is mostly the cliff.
+    steep = np.hypot(up[..., 0], up[..., 2]) / np.maximum(up[..., 1], 1e-3)
+    high = np.where(steep > 1.0, np.minimum(high, 1.4), high)
+    if plan.get("fill"):
+        # In drifts, not as a lawn.
+        dice = ndimage.gaussian_filter(np.random.default_rng(7).normal(size=high.shape), 2.5)
+        drift = plan["fill"] * np.clip(1 + 0.35 * dice / dice.std(), 0.4, 1.8)
+        high = np.where((high < 0.3) & (green > plan.get("lush", 0.3) - 0.03 * dice / dice.std()) & (steep < 1.3), drift, high)
+    high[(y < water + 1.0) | (green < plan.get("green", 0.12))] = 0
+    wide = lambda tags: plan.get("free", {}).get(tags["highway"], 3.0) if not bridged(tags) else plan.get("bridges", 14.0)
+    high[under(folder, high.shape, (x0, z0), step, wide, houses=True)] = 0
+    at, broad, tall = crowns(high, step, least)
+    shore = ndimage.distance_transform_edt(y > water) * step
+    kinds, trees = [k["kind"] for k in plan["trees"]], np.zeros((0, 6), "f4")
+    if len(at):
+        i = tuple(at.T)
+        which = np.full(len(at), -1)
+        dark = ndimage.uniform_filter(light, 3)
+        for k, rule in enumerate(plan["trees"]):
+            fits = (tall >= rule.get("over", 0)) & (shore[i] <= rule.get("shore", np.inf)) & (dark[i] <= rule.get("dark", 1))
+            which[(which < 0) & fits] = k
+        colour = np.rint(np.clip(np.stack([ndimage.uniform_filter(tone[..., b], 3)[i] for b in range(3)], 1), 0, 1) * 255) @ [65536, 256, 1]
+        trees = np.column_stack([x[i], z[i], tall, broad, which, colour]).astype("f4")[which >= 0]
+    # Under crowns stands little, and nobody sees it.
+    low = np.where(ndimage.maximum_filter(high, 3) >= least, np.where(high < least, high, 0), high)
+    low = np.where(low < 0.3, 0, np.minimum(low, least))
+    grey = np.clip(1 - (tone[..., :3].max(-1) - tone[..., :3].min(-1)) / np.maximum(tone[..., :3].max(-1), 1e-3) * 3.6, 0, 1)
+    two = np.dstack([tone[..., :3], grey])[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2, 4).mean((1, 3))
+    data = np.rint(low * 50).clip(0, 255).astype("u1").tobytes() + np.rint(two * 255).astype("u1").tobytes() + trees.tobytes()
+    sheet = {"version": 1, "at": [float(x0), float(z0)], "step": step, "columns": columns, "rows": rows, "bytes": len(data), "trees": len(trees), "kinds": kinds, "scrub": [k["kind"] for k in plan["scrub"]]}
+    return sheet, data, trees, low
+
+
+def main(plan, out):
+    home = Path(plan).parent
+    plan = json.loads(Path(plan).read_text())
+    for k in ("high", "colour", "map"): plan[k] = str(home / plan[k])
+    sheet, data, trees, low = growth(plan)
+    out = Path(out)
+    sheet["file"] = out.name + ".bin"
+    out.with_name(sheet["file"]).write_bytes(zlib.compress(data, 9))
+    out.with_name(out.name + ".json").write_text(json.dumps(sheet) + "\n")
+    print(f"{len(trees)} trees, " + ", ".join(f"{int((trees[:, 4] == k).sum())} {n}" for k, n in enumerate(sheet["kinds"])) + f"; scrub on {(low > 0).mean():.0%} of the ground, {np.median(low[low > 0]):.1f} m high")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3: raise SystemExit(__doc__)
+    main(*sys.argv[1:])

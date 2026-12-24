@@ -60,6 +60,7 @@ func run() -> void:
 	# Whoever draws the cars of the street knows who made them.
 	var made: String = scene.life.credits() if scene.life else scene.ride.fleet.credits() if scene.ride else ""
 	if scene.ride or scene.life: check(made != "" and scene.hud.credit.text.contains(made), "Who made the cars stands beside the guide")
+	for maker in scene.place.get("credits", []): check(scene.hud.credit.text.contains(maker), "Not beside the guide: " + maker)
 	var thanked: Rect2 = scene.hud.credit.get_rect()
 	check(not thanked.intersects(scene.hud.hint.get_rect()) and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(thanked), "The credits cover the hint, or leave the window: %s" % thanked)
 	press(scene, "guide")

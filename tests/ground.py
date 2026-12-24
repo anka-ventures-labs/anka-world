@@ -36,6 +36,23 @@ refuses("above the water", lambda: ground.shore(height - 90, 0.0, 1.0))
 refuses("two points", lambda: ground.points({**grid, "size": [1, 5]}))
 print("GROUND OK, the edge of the water")
 
+# Two models of one hill. The second knows all of it, half a metre too low and a little askew.
+gx, gz = np.meshgrid(np.arange(0, 400, 2.0), np.arange(0, 300, 2.0))
+hill = 30 * np.exp(-((gx - 220) ** 2 + (gz - 150) ** 2) / 9000)
+first = np.where(gx < 200, hill, np.nan)
+second = hill - 0.5 + gz * 0.001
+got, told = ground.join([first, second], 2.0)
+assert (got[gx < 200] == hill[gx < 200]).all(), "the better model stays as it is"
+assert abs((got - hill)[(gx >= 200) & (gx < 206)]).max() < 0.05, "no step at the seam"
+assert abs((got - second)[gx > 265]).max() < 1e-9, "far from it the second is itself"
+assert abs(np.diff(got - hill, axis=1)).max() < 0.04, "and nothing sudden between"
+assert 0.45 < told[0]["filled"] < 0.55 and 0.3 < told[0]["seam"] < 0.55, told
+refuses("same datum", lambda: ground.join([first, hill - 40], 2.0))
+refuses("no data in the models", lambda: ground.join([first, np.where(gx < 300, hill, np.nan)], 2.0))
+refuses("meets none", lambda: ground.join([first, np.where(gx > 250, hill, np.nan)], 2.0))
+assert (ground.join([hill], 2.0)[0] == hill).all()
+print("GROUND OK, one ground out of two models")
+
 try:
     import rasterio
     from rasterio.transform import from_origin
@@ -77,6 +94,45 @@ with tempfile.TemporaryDirectory() as work:
     hole[190:210, 190:210] = -9999
     write(hole)
     refuses("no data", lambda: ground.ground(said))
+    # The same hole, and a second model that knows what is there.
+    other = Path(work) / "other.tif"
+    first_model, model = model, other
+    write(np.broadcast_to(whole + 0.3, (400, 400)))
+    model = first_model
+    mended = ground.ground({**said, "model": [str(model), str(other)]})
+    # Ten metres into the hole the second model has a little of its own height back.
+    assert abs(mended["height"] - got["height"]).max() < 0.04, abs(mended["height"] - got["height"]).max()
+
+    # Plants are no ground: sheets that say different things about one place are laid down as they are, and what none of them knows is bare. Ground still has to fit.
+    write(hole)
+    far = Path(work) / "far.tif"
+    first_model, model = model, far
+    high = np.array(np.broadcast_to(whole + 18, (400, 400)))
+    high[195:205, 195:205] = -9999
+    write(high)
+    model = first_model
+    two = {**said, "model": [str(model), str(far)], "else": 0}
+    refuses("off at the seam", lambda: ground.ground(two))
+    laid = ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False, "else": 0})["height"]
+    assert laid[20, 15] == 0 and abs(laid[19, 13] - got["height"][19, 13] - 18) < 0.4 and abs(laid[5, 5] - got["height"][5, 5]) < 0.01, (laid[20, 15], laid[19, 13])
+    # A sheet that knows nothing here changes nothing, first or last.
+    write(np.full((400, 400), -9999.0))
+    model, empty = Path(work) / "empty.tif", model
+    empty.rename(model)
+    model = first_model
+    write(hole)
+    one = ground.ground({**said, "else": 0})["height"]
+    for order in ([model, Path(work) / "empty.tif"], [Path(work) / "empty.tif", model]):
+        assert np.array_equal(ground.ground({**said, "model": [str(m) for m in order], "else": 0})["height"], one)
+    refuses("no data", lambda: ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False}))
+
+    # A photograph whose pixels are counted in degrees.
+    from tools.measuring import aerial
+    shot = Path(work) / "shot.tif"
+    with rasterio.open(shot, "w", driver="GTiff", width=64, height=64, count=3, dtype="uint8", crs="EPSG:4326", transform=from_origin(-118.6 - 32 / 92270, 34.03 + 32 / 110920, 1 / 92270, 1 / 110920)) as d:
+        d.write(np.stack([np.tile(np.arange(64) * 3 + 20, (64, 1))] * 3).astype("u1"))
+    seen = aerial.photograph({"photo": str(shot), "frame": frame, "area": {"at": [152, 32], "size": [16, 16]}, "step": 2})
+    assert seen.shape == (8, 8, 3) and np.abs(seen[4, :, 0] - (20 + 3 * (np.arange(8) * 2 + 24.5))).max() <= 1, seen[4, :, 0]
 
     # What a model says about itself: a scale, a unit, a mask in a file beside it.
     from rasterio.enums import MaskFlags
