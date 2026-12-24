@@ -168,12 +168,13 @@
   "walkers": 60,
   "bikes": 0.78,
   "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
-  "assets": ["assets/people/walkers", "assets/goods", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
+  "assets": ["assets/people/walkers", "assets/goods/shops", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
  },
  "things": {
   "trim": {
    "pipes": {"share": 0.7, "tones": ["8f9189", "5c86a0", "9a9a94", "7d7a70"]},
    "gutters": {"share": 0.25},
+   "creepers": {"share": 0.05},
    "meters": {"share": 0.4},
    "steps": {"share": 0.75, "wide": [1.4, 3.6], "high": [0.08, 0.2], "tones": ["8f8a80", "7c4a3a", "a39c90", "6d6a66"]}
   },

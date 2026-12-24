@@ -1,0 +1,1822 @@
+{
+ "Drill_01": {
+  "title": "Drill 01",
+  "by": [
+   "Fernando Quinn"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/Drill_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "Drill_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/Drill_01/Drill_01_1k.gltf",
+    "sha256": "b162c83a8e35c869aef4f50e2cd80a750be248389e829f6cf9ced73ba094b9db"
+   },
+   "textures/Drill_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Drill_01/Drill_01_diff_1k.jpg",
+    "sha256": "2c1cfdc0d3e65ca490e0bd5cdc28173672bf68f9bb62278cc7094c9c5d6a7dcb"
+   },
+   "textures/Drill_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Drill_01/Drill_01_arm_1k.jpg",
+    "sha256": "974670d66a17cceebec08dcee5e4895684b519bcd2e4c8ea748a955fe1e41057"
+   },
+   "textures/Drill_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/Drill_01/Drill_01_nor_gl_1k.jpg",
+    "sha256": "08d3efc87520243ad9ef031ec0d67369dac5aae2752f8db33988015cbb06e2eb"
+   },
+   "Drill_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/Drill_01/Drill_01.bin",
+    "sha256": "0353e743c05051546945fd2d79e9c96bfad7ad387e0d47bc5d408d78ae7b9fe8"
+   }
+  },
+  "metres": [
+   0.1829,
+   0.0524,
+   0.1851
+  ]
+ },
+ "all_purpose_cleaner": {
+  "title": "All Purpose Cleaner",
+  "by": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/all_purpose_cleaner",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "all_purpose_cleaner.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/all_purpose_cleaner/all_purpose_cleaner_1k.gltf",
+    "sha256": "935c5a4ea198cb5d2731a211e483c27fc21fe213f8f7f1421521e7d6cc012535"
+   },
+   "textures/all_purpose_cleaner_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/all_purpose_cleaner/all_purpose_cleaner_diff_1k.jpg",
+    "sha256": "6b65e99cc43028a69de9f0825f44f0584f7e0bb7126e9cbfe74fc28dbf4c452c"
+   },
+   "textures/all_purpose_cleaner_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/all_purpose_cleaner/all_purpose_cleaner_arm_1k.jpg",
+    "sha256": "dfa102c5c0a5124e3079275f9c87c039d27e7543383b61b1f686693b0fd4cc55"
+   },
+   "textures/all_purpose_cleaner_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/all_purpose_cleaner/all_purpose_cleaner_nor_gl_1k.jpg",
+    "sha256": "d7a1d07a94b2ddf987c614c690e649d1848549578b1be7d06083aab9e4380221"
+   },
+   "all_purpose_cleaner.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/all_purpose_cleaner/all_purpose_cleaner.bin",
+    "sha256": "d6778f2b88314bce956824f419a31a3333b988ddf6a0360b5045a06c6c20c3a2"
+   }
+  },
+  "metres": [
+   0.1568,
+   0.1174,
+   0.3197
+  ]
+ },
+ "bananas": {
+  "title": "Bananas",
+  "by": [
+   "Alexander Shulha"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/bananas",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "bananas.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/bananas/bananas_1k.gltf",
+    "sha256": "4709a758c91cbfb5df7df23fb6d9ed21778ed0030c260b11f9171ed28659e700"
+   },
+   "textures/bananas_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bananas/bananas_nor_gl_1k.jpg",
+    "sha256": "e760512ee4ed3135d23e7b87c995a4c8ec6a2b7fd767689deb11b6dd1e50e9a5"
+   },
+   "textures/bananas_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bananas/bananas_diff_1k.jpg",
+    "sha256": "b659aca29f68d038c942cf37f3a89c206c8fea81ff69a5c89d6d7b139bdca6d9"
+   },
+   "textures/bananas_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bananas/bananas_arm_1k.jpg",
+    "sha256": "f5b9a110b75545bec9d80279b02f38c995a257eea5ae5a1f6f6c39e601d4c8a5"
+   },
+   "bananas.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/bananas/bananas.bin",
+    "sha256": "c98b7dbabd8ceb70c9b8ea92611c7c7833dd86c118c8013b941eb379bee26774"
+   }
+  },
+  "metres": [
+   0.6,
+   0.2441,
+   0.1788
+  ]
+ },
+ "binder_notebook": {
+  "title": "Binder Notebook",
+  "by": [
+   "DaDrood"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/binder_notebook",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "binder_notebook.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/binder_notebook/binder_notebook_1k.gltf",
+    "sha256": "714596552fad383ae3ca76d42038b03a20b6864d6ef5bc6d12620ac21fef1b1e"
+   },
+   "textures/binder_notebook_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/binder_notebook/binder_notebook_nor_gl_1k.jpg",
+    "sha256": "24b18d9792c3816337d7d09b30aed400a887747ea6beb04b23612b6e1210a29e"
+   },
+   "textures/binder_notebook_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/binder_notebook/binder_notebook_diff_1k.jpg",
+    "sha256": "8591cce815138bd737c252dc12a4d9bf41bceb499ace7dbfef0725e64dadda2d"
+   },
+   "textures/binder_notebook_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/binder_notebook/binder_notebook_arm_1k.jpg",
+    "sha256": "c0bc38cd13e5ada9552c3a9b60f88c36acf9e672011d97d066a6c0148f01898a"
+   },
+   "binder_notebook.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/binder_notebook/binder_notebook.bin",
+    "sha256": "68e28e6fac708a6e172230c42debd990e48819566fa07f222415467b1034b9c0"
+   }
+  },
+  "metres": [
+   0.584,
+   0.2,
+   0.0253
+  ]
+ },
+ "bleach_bottle": {
+  "title": "Bleach Bottle",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/bleach_bottle",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "bleach_bottle.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/bleach_bottle/bleach_bottle_1k.gltf",
+    "sha256": "0a0dc6e370afd86f5fc1b2c3fded4edf8e4b0fc8ab1947e0454752fb3e62c80f"
+   },
+   "textures/bleach_bottle_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bleach_bottle/bleach_bottle_01_nor_gl_1k.jpg",
+    "sha256": "cc16f4c13f17c7f511e36a614a91b2e932cdf85263788bba9ea58d2a94e049bf"
+   },
+   "bleach_bottle.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/bleach_bottle/bleach_bottle.bin",
+    "sha256": "2b223425b640f6da3924698a5b94ed4ad31e7fef08fa9cfa0004a096b0b5727e"
+   },
+   "textures/bleach_bottle_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bleach_bottle/bleach_bottle_01_diff_1k.jpg",
+    "sha256": "340329a562c3b5a1d5441577cb9ecbb4e1bbbd3e5221439681a392db566b08a1"
+   },
+   "textures/bleach_bottle_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/bleach_bottle/bleach_bottle_01_arm_1k.jpg",
+    "sha256": "7aec58d92d982aaeb8a23b6ebc3486aa959641badf848eaf2893c271ec767112"
+   }
+  },
+  "metres": [
+   0.0884,
+   0.0612,
+   0.2937
+  ]
+ },
+ "book_encyclopedia_set_01": {
+  "title": "Book Encyclopedia Set 01",
+  "by": [
+   "John Malcolm"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/book_encyclopedia_set_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "book_encyclopedia_set_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_1k.gltf",
+    "sha256": "89eb80fffd619ebbe5043d632bd8cf25b2d68a3614aee2f356e850c69ae498ba"
+   },
+   "textures/book_encyclopedia_set_01_cover_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_cover_diff_1k.jpg",
+    "sha256": "a456aae6ef0ab24769527cccac5313a802ad253584c49fc10a377ce75969d382"
+   },
+   "book_encyclopedia_set_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/book_encyclopedia_set_01/book_encyclopedia_set_01.bin",
+    "sha256": "bbc726698b6e40ab5537b73e082f7bb4db97b9e6f978f52cdaf763dddc85d9ba"
+   },
+   "textures/book_encyclopedia_set_01_paper_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_paper_nor_gl_1k.jpg",
+    "sha256": "705f4380c654c44d086ceb120595078e562438c6e4ba01458d2d23fd61483d9d"
+   },
+   "textures/book_encyclopedia_set_01_cover_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_cover_arm_1k.jpg",
+    "sha256": "ab19b627092da77770de2212a04785940feb2df0957cab8993742a6b8b3f7bff"
+   },
+   "textures/book_encyclopedia_set_01_cover_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_cover_nor_gl_1k.jpg",
+    "sha256": "17ad410f2d1aab487e47c729a5b988ea4e4d196679c8696331b7960e77a91c17"
+   },
+   "textures/book_encyclopedia_set_01_paper_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_paper_diff_1k.jpg",
+    "sha256": "b552d6829b75db7a75012bb761068c63507b69e8e944597ea53f6d1a70efa36c"
+   },
+   "textures/book_encyclopedia_set_01_paper_roughness_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/book_encyclopedia_set_01/book_encyclopedia_set_01_paper_roughness_1k.jpg",
+    "sha256": "62d875e9427f5d71f1bb4d9dc9569e34465bfd3067b8b13f5644b73e23a09fa3"
+   }
+  },
+  "metres": [
+   0.5513,
+   0.1631,
+   0.2374
+  ]
+ },
+ "brass_pot_01": {
+  "title": "Brass Pot 01",
+  "by": [
+   "Rico Cilliers"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/brass_pot_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "brass_pot_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/brass_pot_01/brass_pot_01_1k.gltf",
+    "sha256": "972fa20a81e322159a79cadf3812e1513a0001424198c7d9b423ced4cbf84473"
+   },
+   "textures/brass_pot_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_01/brass_pot_01_nor_gl_1k.jpg",
+    "sha256": "1de8554794d82812bd35b68655c38d81bea1554736d3cba4b1b28bdd911c6c5f"
+   },
+   "brass_pot_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/brass_pot_01/brass_pot_01.bin",
+    "sha256": "ffa78e52e5138d37b3184ceb5b2f95459f7a7a251bb645b12f935715fa58c654"
+   },
+   "textures/brass_pot_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_01/brass_pot_01_diff_1k.jpg",
+    "sha256": "6694da42ed8df023265a8245e125fb5048ea6ff998fdc8fc0ece6d61ca359780"
+   },
+   "textures/brass_pot_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_01/brass_pot_01_arm_1k.jpg",
+    "sha256": "c99e0f27b65919eb1f378bcbce897114f3907d2f6175a120466b119bfa3825e6"
+   }
+  },
+  "metres": [
+   0.3019,
+   0.3017,
+   0.2909
+  ]
+ },
+ "brass_pot_02": {
+  "title": "Brass Pot 02",
+  "by": [
+   "Rico Cilliers"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/brass_pot_02",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "brass_pot_02.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/brass_pot_02/brass_pot_02_1k.gltf",
+    "sha256": "cde8f5999217e71fa6153a7ace0f2c17fb485b9b2b6787993b003b1cc722c06d"
+   },
+   "textures/brass_pot_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_02/brass_pot_02_diff_1k.jpg",
+    "sha256": "723ec51238cc800cf18bb85a91c406600ea5e9a91ec4a2af2bc1d7ba73bd2634"
+   },
+   "textures/brass_pot_02_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_02/brass_pot_02_nor_gl_1k.jpg",
+    "sha256": "8eb46dc1588ffbe0a2d535aa15a33f8dc366a1006a7401120af1f510eb14e5b1"
+   },
+   "brass_pot_02.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/brass_pot_02/brass_pot_02.bin",
+    "sha256": "11f32d175485d541850f96e7a84fedd057ba564bfbf7c25d471b67db0a7b85d9"
+   },
+   "textures/brass_pot_02_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/brass_pot_02/brass_pot_02_arm_1k.jpg",
+    "sha256": "6ff681c075ce8b5c597f987e214939c2da0b4b1b8321a60dc60bcff45ff78c27"
+   }
+  },
+  "metres": [
+   0.3667,
+   0.3023,
+   0.1085
+  ]
+ },
+ "carrot_cake": {
+  "title": "Carrot Cake",
+  "by": [
+   "Greg Zaal",
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/carrot_cake",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "carrot_cake.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/carrot_cake/carrot_cake_1k.gltf",
+    "sha256": "b0a743a0283bb2aea67d6d88bfb92b0afc5a2b5199f48ca4b9240330a28a87f6"
+   },
+   "textures/carrot_cake_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_nor_gl_1k.jpg",
+    "sha256": "f85528c98f07a3270f0eccabca5ebc0e3b74e7d02e1d2d262d270baaf1888c80"
+   },
+   "textures/carrot_cake_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_diff_1k.jpg",
+    "sha256": "1a1b7d88eb89f7243e605760fcbb53c6aa3d1e19d3b28049bb7b8e43158ca667"
+   },
+   "carrot_cake.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/carrot_cake/carrot_cake.bin",
+    "sha256": "4390df681a8e7d1c1ec8640addb94e422073ccb88d0b1e73971e13cd48bb12cb"
+   },
+   "textures/carrot_cake_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_arm_1k.jpg",
+    "sha256": "26405096b38d90dca735cf4e0f2ee39a337100a887e3d819804d19e86c92e7f7"
+   }
+  },
+  "metres": [
+   0.2254,
+   0.2254,
+   0.0976
+  ]
+ },
+ "ceramic_vase_01": {
+  "title": "Ceramic Vase 01",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/ceramic_vase_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "ceramic_vase_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase_01/ceramic_vase_01_1k.gltf",
+    "sha256": "4e2c69eb5bbccf86e9fbf92af438464669d804c1f0eae041ee28651a5b57d91e"
+   },
+   "textures/ceramic_vase_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_01/ceramic_vase_01_nor_gl_1k.jpg",
+    "sha256": "c35b59d15e0f08db44b0bc8a5870bc65ae781819e5abf0447996d0faf05b7722"
+   },
+   "textures/ceramic_vase_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_01/ceramic_vase_01_diff_1k.jpg",
+    "sha256": "5f7d22178b74a59fe92aa0ccc958b897e2fb80df514eb28b97000097c0e71beb"
+   },
+   "textures/ceramic_vase_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_01/ceramic_vase_01_arm_1k.jpg",
+    "sha256": "121469880a7900513717685e9035dfc1b04613f85c778ab4e9dba98c1675d660"
+   },
+   "ceramic_vase_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/ceramic_vase_01/ceramic_vase_01.bin",
+    "sha256": "56ffadcafff3f56538d04b0b43c06c9704baeec2ac3ec286ef01c313c82906f0"
+   }
+  },
+  "metres": [
+   0.2049,
+   0.2064,
+   0.4014
+  ]
+ },
+ "ceramic_vase_02": {
+  "title": "Ceramic Vase 02",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/ceramic_vase_02",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "ceramic_vase_02.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase_02/ceramic_vase_02_1k.gltf",
+    "sha256": "1bda047833b68c2c1b190ee53a55b1aa42d30748c84739909b6ca65b2f2d76c9"
+   },
+   "textures/ceramic_vase_02_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_02/ceramic_vase_02_nor_gl_1k.jpg",
+    "sha256": "29fc2dc6f236d29d403367517249a32c87eb7ce4b70d79ba9ee22d7571eb153f"
+   },
+   "textures/ceramic_vase_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_02/ceramic_vase_02_diff_1k.jpg",
+    "sha256": "12320e404c744095945b164293e522baadb6a0b393648f5908bfea2903f7fcc0"
+   },
+   "ceramic_vase_02.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/ceramic_vase_02/ceramic_vase_02.bin",
+    "sha256": "b8e13a9fc140b563526afd11bb233d3a838f03abc779824504d89186dfaacd3a"
+   },
+   "textures/ceramic_vase_02_rough_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_02/ceramic_vase_02_rough_1k.jpg",
+    "sha256": "137ffbd61551654d94aebfd5f0b18fe9d85ed5c1515d32cca65c9db62fccd01b"
+   }
+  },
+  "metres": [
+   0.2198,
+   0.2215,
+   0.3093
+  ]
+ },
+ "ceramic_vase_03": {
+  "title": "Ceramic Vase 03",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/ceramic_vase_03",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "ceramic_vase_03.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/ceramic_vase_03/ceramic_vase_03_1k.gltf",
+    "sha256": "72ea418ae3a761a651ea6bc4ce6daced649a2bd6c1c570227ba73af9e25d07f4"
+   },
+   "textures/ceramic_vase_03_rough_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_03/ceramic_vase_03_rough_1k.jpg",
+    "sha256": "5db8b7b46da1c0354aec3ace7c3c0234c35211614d4cc82b5d1dd6257d11ada3"
+   },
+   "textures/ceramic_vase_03_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_03/ceramic_vase_03_nor_gl_1k.jpg",
+    "sha256": "bf5afd92bcf977af46f2f279d8fc025ce1dd5f69f4205dc6ac2a97df1759d426"
+   },
+   "ceramic_vase_03.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/ceramic_vase_03/ceramic_vase_03.bin",
+    "sha256": "19ced3c9a4231e0e0f0d2693661e40db15590ad99b3c84feecaa19067311fa6b"
+   },
+   "textures/ceramic_vase_03_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/ceramic_vase_03/ceramic_vase_03_diff_1k.jpg",
+    "sha256": "a939cd965fa2a3b5240e2c2a3cecdd404ae66542abb967d1ebcbdfa9657a0212"
+   }
+  },
+  "metres": [
+   0.1125,
+   0.1125,
+   0.4144
+  ]
+ },
+ "cleaner_tin_01": {
+  "title": "Cleaner Tin 01",
+  "by": [
+   "Tom Phillips"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/cleaner_tin_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "cleaner_tin_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/cleaner_tin_01/cleaner_tin_01_1k.gltf",
+    "sha256": "24064564dd79dbac92941244924bbb2f6001ce932eb5aa844de2b402e6d4e569"
+   },
+   "textures/cleaner_tin_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cleaner_tin_01/cleaner_tin_01_nor_gl_1k.jpg",
+    "sha256": "00841c686198783034837d1bd401062a5c4c3d70aa28a89bfc22b6169ccd3272"
+   },
+   "textures/cleaner_tin_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cleaner_tin_01/cleaner_tin_01_arm_1k.jpg",
+    "sha256": "ce14d3610f2e9e0d764ed6cbe061e18775f233f316aae86df8c76709d9f703b3"
+   },
+   "cleaner_tin_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/cleaner_tin_01/cleaner_tin_01.bin",
+    "sha256": "cc55e144e9cc07a8be0b5869ca72949b8c545f4d2dccc6bdc4c7fcdb5b4cc7c5"
+   },
+   "textures/cleaner_tin_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/cleaner_tin_01/cleaner_tin_01_diff_1k.jpg",
+    "sha256": "28693b8eef4dd9e484f55dc633468672bc3da5ef82b16e38c3af03aee1023cf1"
+   }
+  },
+  "metres": [
+   0.0876,
+   0.0875,
+   0.1304
+  ]
+ },
+ "croissant": {
+  "title": "Croissant",
+  "by": [
+   "Dario Barresi",
+   "Greg Zaal"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/croissant",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "croissant.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/croissant/croissant_1k.gltf",
+    "sha256": "b6e1eb36f776e6b79500c51b57c0e29cd17598c2d8a20d0ec0513955a6cc3a2f"
+   },
+   "textures/croissant_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/croissant/croissant_nor_gl_1k.jpg",
+    "sha256": "9706598c6aa7ec3f2311f3ab20eba3a2c2ea7dd1099a27ec269c19c8bd0411cf"
+   },
+   "textures/croissant_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/croissant/croissant_diff_1k.jpg",
+    "sha256": "0eb9b98058f96f3c4f08f78c0a0b3cd6951edd24f9ca8347ff167e2d740d9405"
+   },
+   "croissant.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/croissant/croissant.bin",
+    "sha256": "d770a5ab7e3bcf3572343d74c7941e87eda87349fe414dd4ab206fa5e1e1524a"
+   },
+   "textures/croissant_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/croissant/croissant_arm_1k.jpg",
+    "sha256": "5184d5ac5874484b541b1f6249d400db83da129e7c72fe497f91d1dea2bd8708"
+   }
+  },
+  "metres": [
+   0.2,
+   0.0755,
+   0.062
+  ]
+ },
+ "food_apple_01": {
+  "title": "Food Apple 01",
+  "by": [
+   "Oliver Harries"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/food_apple_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "food_apple_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/food_apple_01/food_apple_01_1k.gltf",
+    "sha256": "6a7dc1cda1271c8b08e36e2b9fd44371b7149cca6262c71bc36d971cdac4325f"
+   },
+   "textures/food_apple_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_apple_01/food_apple_01_diff_1k.jpg",
+    "sha256": "b7fc17cfb5013958167bbc089ea4d1c193fb1c61ea4f3c974a9894ed9ba82e8a"
+   },
+   "food_apple_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_apple_01/food_apple_01.bin",
+    "sha256": "f14ff9647fdd9f5a59ef325f94154e91f1f14cc2563cd3fb572c4fe9ce5756ca"
+   },
+   "textures/food_apple_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_apple_01/food_apple_01_nor_gl_1k.jpg",
+    "sha256": "c81b1e51ce7e789b65bfde2f046dcb5ba5773b5c6be3e572313be0600c51721b"
+   },
+   "textures/food_apple_01_rough_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_apple_01/food_apple_01_rough_1k.jpg",
+    "sha256": "2e5a503af38df7b570b0e81cc9563125f0913b466e01140d4e24ea5ebdbec587"
+   }
+  },
+  "metres": [
+   0.0976,
+   0.0959,
+   0.0854
+  ]
+ },
+ "food_kiwi_01": {
+  "title": "Food Kiwi 01",
+  "by": [
+   "Oliver Harries"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/food_kiwi_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "food_kiwi_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/food_kiwi_01/food_kiwi_01_1k.gltf",
+    "sha256": "ba01ebeacdcb034501dc1743fd7278ee4c2dfd3e1860dcd192953fce6ff50b97"
+   },
+   "food_kiwi_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_kiwi_01/food_kiwi_01.bin",
+    "sha256": "2349d262bb9207f4316d74f3ef69999db99c6c6be67a5818a1104ade6ef6a1d4"
+   },
+   "textures/food_kiwi_01_rough_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_kiwi_01/food_kiwi_01_rough_1k.jpg",
+    "sha256": "2a6f2eeb5eab0848db45eff7d4bef1f89e261c786dd82bb631d8e94852f6b3de"
+   },
+   "textures/food_kiwi_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_kiwi_01/food_kiwi_01_diff_1k.jpg",
+    "sha256": "92ac003a0475505d265712e5d9e8e36db3dd7c591cef74ff7432b41aba4e8786"
+   },
+   "textures/food_kiwi_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_kiwi_01/food_kiwi_01_nor_gl_1k.jpg",
+    "sha256": "8ad52c5ac4226e38bab45f49228fa4795cfeef1abb09d45c91c6f8669c48f3a8"
+   }
+  },
+  "metres": [
+   0.0695,
+   0.0686,
+   0.0901
+  ]
+ },
+ "food_lime_01": {
+  "title": "Food Lime 01",
+  "by": [
+   "Oliver Harries"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/food_lime_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "food_lime_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/food_lime_01/food_lime_01_1k.gltf",
+    "sha256": "a3287904a7b56acb806c00803b9c8e0b71163649e2c87a5db3d18ac23c68e3ce"
+   },
+   "textures/food_lime_01_rough_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_rough_1k.jpg",
+    "sha256": "d3cfc62bd5337f5bdafe5a07d8b550636b661c81a4f16e5221c43a0ceafe40fc"
+   },
+   "textures/food_lime_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_nor_gl_1k.jpg",
+    "sha256": "badf6365c08a237dcb99dc881de4e697022db22d090496e9533aeb9216b30d6d"
+   },
+   "food_lime_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_lime_01/food_lime_01.bin",
+    "sha256": "a504f452f8f94c3017e46e03851c4941efed4f5f4020afa3945fdf824d47aa8a"
+   },
+   "textures/food_lime_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_diff_1k.jpg",
+    "sha256": "7091c1a130c317f13ff6c43c60b13d23b3303b687c90845f2d9d87e5bc043cc3"
+   }
+  },
+  "metres": [
+   0.0601,
+   0.0613,
+   0.0754
+  ]
+ },
+ "food_lychee_01": {
+  "title": "Food Lychee 01",
+  "by": [
+   "Oliver Harries"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/food_lychee_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "food_lychee_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/food_lychee_01/food_lychee_01_1k.gltf",
+    "sha256": "2defd06eccf002026e986023f75332ace25c7d22e80a32a28fd9aea639d488ef"
+   },
+   "food_lychee_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_lychee_01/food_lychee_01.bin",
+    "sha256": "d083f18fab8430e7aa6ade350428a9b3eff31c81935a3a852781a3ee9b7c60bb"
+   },
+   "textures/food_lychee_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lychee_01/food_lychee_01_nor_gl_1k.jpg",
+    "sha256": "e43f2b4dc649dbb816239e7fd101833e02d0c3392a9e8f1493c05c00da38ec46"
+   },
+   "textures/food_lychee_01_rough_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lychee_01/food_lychee_01_rough_1k.jpg",
+    "sha256": "5d05a3309d3a9faf6548f35a62273ea9e58357f70c0437bb6541e94191441c4d"
+   },
+   "textures/food_lychee_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lychee_01/food_lychee_01_diff_1k.jpg",
+    "sha256": "e9075ea75d43a988c6a2b38321bf03e7966041fdb89970195097b0f4c57c5314"
+   }
+  },
+  "metres": [
+   0.0409,
+   0.042,
+   0.0506
+  ]
+ },
+ "food_pomegranate_01": {
+  "title": "Food Pomegranate 01",
+  "by": [
+   "Oliver Harries"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/food_pomegranate_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "food_pomegranate_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/food_pomegranate_01/food_pomegranate_01_1k.gltf",
+    "sha256": "75e8bac9feda588189245fe8d145313fe382ee11766101d4b97f1c63476d6698"
+   },
+   "textures/food_pomegranate_01_rough_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_pomegranate_01/food_pomegranate_01_rough_1k.jpg",
+    "sha256": "9d7de886f101623d0d5beec5067734eed455a760445d27fbc7cdf4c7a9704898"
+   },
+   "textures/food_pomegranate_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_pomegranate_01/food_pomegranate_01_diff_1k.jpg",
+    "sha256": "b5223d9988b083d850404faf995a23c607ecbcc6ddefed341f67d20fc4a495aa"
+   },
+   "food_pomegranate_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_pomegranate_01/food_pomegranate_01.bin",
+    "sha256": "29df7ac780b968c82958f881dba50837811c6d0b428db5099ba3f418969a1951"
+   },
+   "textures/food_pomegranate_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_pomegranate_01/food_pomegranate_01_nor_gl_1k.jpg",
+    "sha256": "1e040ab1af8c27f390eaf70d0dbef973554df31ecac6395375f1aed9d2d64df9"
+   }
+  },
+  "metres": [
+   0.1143,
+   0.1154,
+   0.115
+  ]
+ },
+ "gaming_console": {
+  "title": "Gaming Console",
+  "by": [
+   "Sean Buckley"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/gaming_console",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "gaming_console.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/gaming_console/gaming_console_1k.gltf",
+    "sha256": "66266eb600e227efb31bae36ea7587c000fcae3dd0955847a91089eb612eb2f9"
+   },
+   "textures/gaming_console_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/gaming_console/gaming_console_nor_gl_1k.jpg",
+    "sha256": "efdc99e1f54f449f1d385c74525dd517185e3c84b4e1c64550215d7d380e5ee7"
+   },
+   "textures/gaming_console_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/gaming_console/gaming_console_diff_1k.jpg",
+    "sha256": "f065d27c1efcfff72fa37d450eb612d1c1142c2726c1433e75c4d03066c228cf"
+   },
+   "textures/gaming_console_emissive_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/gaming_console/gaming_console_emissive_1k.jpg",
+    "sha256": "916e9fbe1886c2d92cafdc6df2b38a5a29d5b95e732d7d8c78b784f1218b9c5a"
+   },
+   "gaming_console.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/gaming_console/gaming_console.bin",
+    "sha256": "7118be3268cac74fd6f4d4e0f678599b34b94d9c9853f8a0b23dac54b311cbfc"
+   },
+   "textures/gaming_console_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/gaming_console/gaming_console_arm_1k.jpg",
+    "sha256": "548b7da2ca9945cf213f16b24f484522f92481d3540f48600017e92739200b4a"
+   }
+  },
+  "metres": [
+   0.325,
+   0.3185,
+   0.1003
+  ]
+ },
+ "hamburger_buns": {
+  "title": "Hamburger Buns",
+  "by": [
+   "Alexander Shulha"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/hamburger_buns",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "hamburger_buns.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/hamburger_buns/hamburger_buns_1k.gltf",
+    "sha256": "2936b4d34ffc31b688e181a5067c407297b22c052e4086a1f8fbcb7d9f227ca9"
+   },
+   "textures/hamburger_buns_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hamburger_buns/hamburger_buns_nor_gl_1k.jpg",
+    "sha256": "68b38b45a76c40a08dc363d423c0200fc1415d8bb1ec9bdebbacddb0632ab9d1"
+   },
+   "textures/hamburger_buns_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hamburger_buns/hamburger_buns_diff_1k.jpg",
+    "sha256": "fa8cf2d812c7e33b34b7ab72d661301c9b2f36d61758216e49f06aa02cf464c0"
+   },
+   "textures/hamburger_buns_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/hamburger_buns/hamburger_buns_arm_1k.jpg",
+    "sha256": "2db00bb8308c2f679e8e8b5d8a51bfe95b08c547d05de68002dc1553e3f9bdfd"
+   },
+   "hamburger_buns.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/hamburger_buns/hamburger_buns.bin",
+    "sha256": "68b7bf0aad373d4a8588120919bbc3d0e20391f330513b884a4df4298cc044db"
+   }
+  },
+  "metres": [
+   0.3972,
+   0.1138,
+   0.0634
+  ]
+ },
+ "lemon": {
+  "title": "Lemon",
+  "by": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/lemon",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "lemon.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/lemon/lemon_1k.gltf",
+    "sha256": "b9cbb0cda757eee2e8f76b9fe9021b0ef208d10a61bae4ac73d5f2c1c20865e3"
+   },
+   "textures/lemon_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lemon/lemon_nor_gl_1k.jpg",
+    "sha256": "6b82679555281f5addc4b8ba8c89aa0a44163354bb3db906aeec79ff6ce478a4"
+   },
+   "textures/lemon_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lemon/lemon_arm_1k.jpg",
+    "sha256": "35e70eae295a4ce3a2572101740da2db00d28ecfc59d529588ea167b99e58491"
+   },
+   "textures/lemon_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lemon/lemon_diff_1k.jpg",
+    "sha256": "8b77be29d3032852bc6c1e327aefcc83377c405dcd437f85d2aac8b33f921618"
+   },
+   "lemon.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/lemon/lemon.bin",
+    "sha256": "af5a040a7c14cf7d3537ed387ba2d2257feed2dbafb2f922ee566bf01abb859e"
+   }
+  },
+  "metres": [
+   0.0687,
+   0.0683,
+   0.0954
+  ]
+ },
+ "long_life_food": {
+  "title": "Long Life Food",
+  "by": [
+   "Mia Pecina Zorko"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/long_life_food",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "long_life_food.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/long_life_food/long_life_food_1k.gltf",
+    "sha256": "c96276210b99df049253fdb4541215439eff7e5e1fb960a0f20fe68f6bc12b07"
+   },
+   "textures/long_life_food_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/long_life_food/long_life_food_nor_gl_1k.jpg",
+    "sha256": "45f09b13b6932903e258e43c07a0578f0ed579446c1120f122994997b1ba08b8"
+   },
+   "textures/long_life_food_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/long_life_food/long_life_food_diff_1k.jpg",
+    "sha256": "18ef2f29f8cec3ebc3cc05717809bc32b6ec58ebedbce7de3c9401c09b9e7162"
+   },
+   "textures/long_life_food_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/long_life_food/long_life_food_arm_1k.jpg",
+    "sha256": "7c5e8cd1d395525a74ec330c0c43d38b653ca84fe762eb4cfc488acbd255526d"
+   },
+   "long_life_food.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/long_life_food/long_life_food.bin",
+    "sha256": "efd51e3ea3aa7cb047c33792a484466e105f9ffd88cc1c508bf73dcafabed42e"
+   }
+  },
+  "metres": [
+   0.5238,
+   0.1136,
+   0.2376
+  ]
+ },
+ "lubricant_spray": {
+  "title": "Lubricant Spray",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/lubricant_spray",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "lubricant_spray.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/lubricant_spray/lubricant_spray_1k.gltf",
+    "sha256": "2baacfe5ffad714ba6ec66516d909c29616b965c5369c0d7ad41bce7c9d4086a"
+   },
+   "textures/lubricant_spray_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lubricant_spray/lubricant_spray_diff_1k.jpg",
+    "sha256": "6783dc7ee3babf43736025410bbcf26d458469cb652d3338d31972fa2a5efe7e"
+   },
+   "textures/lubricant_spray_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lubricant_spray/lubricant_spray_nor_gl_1k.jpg",
+    "sha256": "1235e7e9479bfcb74f4faa7e02938cc39c7eeb6d02a5814fc4b6d453d512b9b9"
+   },
+   "textures/lubricant_spray_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/lubricant_spray/lubricant_spray_arm_1k.jpg",
+    "sha256": "22466e3a977fd1b9ab39cdd676e09897f8a71328358a386ae08d21b6405b70e9"
+   },
+   "lubricant_spray.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/lubricant_spray/lubricant_spray.bin",
+    "sha256": "91d550f003a88db773f6a1496e1d41d971276d974ef5dedea8420360411fe7a0"
+   }
+  },
+  "metres": [
+   0.067,
+   0.0646,
+   0.1649
+  ]
+ },
+ "medical_tape": {
+  "title": "Medical Tape",
+  "by": [
+   "Miroslav Turura"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/medical_tape",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "medical_tape.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/medical_tape/medical_tape_1k.gltf",
+    "sha256": "1f7aca83d6e4846bfd1f09e1f8b5803a87f5b97787cd70b3c1b2a6faa529d0ed"
+   },
+   "textures/medical_tape_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_tape/medical_tape_nor_gl_1k.jpg",
+    "sha256": "dd76d3059eb93f02eda108d043c025779c6fc3982c487b4d8bc334384faddbc6"
+   },
+   "textures/medical_tape_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_tape/medical_tape_diff_1k.jpg",
+    "sha256": "a418d5f1a4be304f1263e332fabd4d4b6b7fadcedead45908110023e96bea15b"
+   },
+   "textures/medical_tape_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/medical_tape/medical_tape_arm_1k.jpg",
+    "sha256": "4fee094b9a8c8e3ac1ece6e137b51b08abb4968e263391aea4d088998c163457"
+   },
+   "medical_tape.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/medical_tape/medical_tape.bin",
+    "sha256": "bb26e8744d2d8428e45c507d379f15f441a1a30505747a15335a70c4d5db79b8"
+   }
+  },
+  "metres": [
+   0.0453,
+   0.0452,
+   0.025
+  ]
+ },
+ "metal_jerrycan": {
+  "title": "Metal Jerrycan",
+  "by": [
+   "Sean Buckley"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/metal_jerrycan",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "metal_jerrycan.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_jerrycan/metal_jerrycan_1k.gltf",
+    "sha256": "7ae6f2aa0b7f35e38baa89c1c243312848391a9d1c0e67acf02aa7dac32599ff"
+   },
+   "textures/metal_jerrycan_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_jerrycan/metal_jerrycan_nor_gl_1k.jpg",
+    "sha256": "88dd8f6566cc5faa8fee658777115b518642508f23ffa1917128dba9539ae14d"
+   },
+   "textures/metal_jerrycan_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_jerrycan/metal_jerrycan_diff_1k.jpg",
+    "sha256": "64781939c4b3f739c52c335d26473def75d736173f3cc11a50ac2876d511d123"
+   },
+   "textures/metal_jerrycan_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_jerrycan/metal_jerrycan_arm_1k.jpg",
+    "sha256": "fda20dd47d809fd5bd4cd29cd11e77fc2de97bd35569a7efb51fbf78705e659c"
+   },
+   "metal_jerrycan.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/metal_jerrycan/metal_jerrycan.bin",
+    "sha256": "d84ce2528b28a477c5309fc289a50a3deb61287265a787bd728e639c5230408c"
+   }
+  },
+  "metres": [
+   0.3503,
+   0.1717,
+   0.4552
+  ]
+ },
+ "metal_toolbox": {
+  "title": "Metal Toolbox",
+  "by": [
+   "Mateusz Sadek"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/metal_toolbox",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "metal_toolbox.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_toolbox/metal_toolbox_1k.gltf",
+    "sha256": "9b8d240f1e41e83119771a063e4f4b4bb9ddfefd47f9f5baeda998107aa135c5"
+   },
+   "textures/metal_toolbox_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_nor_gl_1k.jpg",
+    "sha256": "7ba19a233bcfff9c3d95b62c3a992c8e19cb2d6355c98d6e12bdc756a8af44cf"
+   },
+   "textures/metal_toolbox_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_diff_1k.jpg",
+    "sha256": "21e1d21880e49db3fde0457d53b78a70db61234a201da9f0181dd0880b110473"
+   },
+   "textures/metal_toolbox_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/metal_toolbox/metal_toolbox_arm_1k.jpg",
+    "sha256": "97676b2324b105b710904b20bfdeb32bfce3c6b4ccaaf215827b37961fc22763"
+   },
+   "metal_toolbox.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/metal_toolbox/metal_toolbox.bin",
+    "sha256": "fe5551028e5b398c78c86911abf549010f83831c30b01593ca3eb3d8ba7ceae7"
+   }
+  },
+  "metres": [
+   0.4,
+   0.2923,
+   0.3471
+  ]
+ },
+ "multi_cleaner_5_litre": {
+  "title": "Multi Cleaner 5 Litre",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/multi_cleaner_5_litre",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "multi_cleaner_5_litre.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/multi_cleaner_5_litre/multi_cleaner_5_litre_1k.gltf",
+    "sha256": "449a1f5ad8d511f635aafe4233b1d1e216eacf0c987cc2202b2052ce2ec879c3"
+   },
+   "textures/multi_cleaner_5_litre_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/multi_cleaner_5_litre/multi_cleaner_5_litre_diff_1k.jpg",
+    "sha256": "dc59d4cdb8f85c6ef09b3730f17d2bdb7ec2b819de29b8e03e56e69cc0d76a9e"
+   },
+   "textures/multi_cleaner_5_litre_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/multi_cleaner_5_litre/multi_cleaner_5_litre_arm_1k.jpg",
+    "sha256": "570f40e4989ccd5ed4f59385c9dce05605d7c5f855ba7e422de3a4b38b235ed0"
+   },
+   "multi_cleaner_5_litre.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/multi_cleaner_5_litre/multi_cleaner_5_litre.bin",
+    "sha256": "11f978c7be90faa675e3020b3b09e20e35083ce5c591d3c89ad2d2f7250c1ec7"
+   },
+   "textures/multi_cleaner_5_litre_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/multi_cleaner_5_litre/multi_cleaner_5_litre_nor_gl_1k.jpg",
+    "sha256": "893673ea82d00f4afe84fbcf29ac0d92cde7057a13fb6b5f8b0d719530bfca2b"
+   }
+  },
+  "metres": [
+   0.2193,
+   0.1058,
+   0.3003
+  ]
+ },
+ "multi_cleaner_bottle": {
+  "title": "Multi Cleaner Bottle",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/multi_cleaner_bottle",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "multi_cleaner_bottle.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/multi_cleaner_bottle/multi_cleaner_bottle_1k.gltf",
+    "sha256": "b04f60e415ef73c86a86520c3fcc49a54966a9db11408b305b87ba03364b7edf"
+   },
+   "textures/multi_cleaner_bottle_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/multi_cleaner_bottle/multi_cleaner_bottle_arm_1k.jpg",
+    "sha256": "be84cdd1da74c3d0bbde63cfd3b44d1b739c12b2abbc9694d13d3219c53b6882"
+   },
+   "textures/multi_cleaner_bottle_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/multi_cleaner_bottle/multi_cleaner_bottle_nor_gl_1k.jpg",
+    "sha256": "19d183f10e95b74bc0ef906ba219e47ef32f2f33ef64b0d429e2bca643e48254"
+   },
+   "multi_cleaner_bottle.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/multi_cleaner_bottle/multi_cleaner_bottle.bin",
+    "sha256": "2163efdc37de9a825cede4b579563db12e5c6b0ef2fc8afab063a4540e98eceb"
+   },
+   "textures/multi_cleaner_bottle_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/multi_cleaner_bottle/multi_cleaner_bottle_diff_1k.jpg",
+    "sha256": "fcdc4f5f56c3ccc20b76bd9128a7e19a92f421bfb2b1c9c650ce949e930eff4f"
+   }
+  },
+  "metres": [
+   0.0885,
+   0.0898,
+   0.2286
+  ]
+ },
+ "oil_tin": {
+  "title": "Oil Tin",
+  "by": [
+   "Niklas"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/oil_tin",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "oil_tin.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/oil_tin/oil_tin_1k.gltf",
+    "sha256": "abf6f4bae28bfdc8834e428b2d422b95b52aa532e38ee835d98e37bdaee7e69a"
+   },
+   "textures/oil_tin_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/oil_tin/oil_tin_nor_gl_1k.jpg",
+    "sha256": "6002933496c5f9cab97f24daa6a1b743f8b052f98ae45135fc052bbdd35b0d19"
+   },
+   "textures/oil_tin_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/oil_tin/oil_tin_diff_1k.jpg",
+    "sha256": "6ceb66c99081fb1b5528176b2ee57423b951b0a7c9f4624c85f144715e9b6fb5"
+   },
+   "textures/oil_tin_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/oil_tin/oil_tin_arm_1k.jpg",
+    "sha256": "d1877a3a060addbbe0a1390c2ccbff1f5f3fa7358115f88c3bd9bdf48782066b"
+   },
+   "oil_tin.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/oil_tin/oil_tin.bin",
+    "sha256": "451a4e86538771566c7f049fbcd5662952d53b2960c3a312542adcd012b95082"
+   }
+  },
+  "metres": [
+   0.1147,
+   0.1535,
+   0.2054
+  ]
+ },
+ "plastic_bottle_gallon": {
+  "title": "Plastic Bottle Gallon",
+  "by": [
+   "Rahul Chaudhary"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/plastic_bottle_gallon",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "plastic_bottle_gallon.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_bottle_gallon/plastic_bottle_gallon_1k.gltf",
+    "sha256": "1be99f87a6cb9e32917920a5ba4446e6ae83ef69433275b2eda95e8f887108a3"
+   },
+   "textures/plastic_bottle_gallon_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_bottle_gallon/plastic_bottle_gallon_arm_1k.jpg",
+    "sha256": "9586b0b81719f6a97213f59682822331e77dbf5291b29869413ee526b18403d4"
+   },
+   "textures/plastic_bottle_gallon_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_bottle_gallon/plastic_bottle_gallon_diff_1k.jpg",
+    "sha256": "b763c4dd071baf9aa319eb3a94e8045614fa7f52404fda9e61c660164f8444f2"
+   },
+   "textures/plastic_bottle_gallon_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_bottle_gallon/plastic_bottle_gallon_nor_gl_1k.jpg",
+    "sha256": "8cefc29b47a68200fa9c8b4330a6c76a9c21153d0e5e95ef45a4c45793d110a6"
+   },
+   "plastic_bottle_gallon.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/plastic_bottle_gallon/plastic_bottle_gallon.bin",
+    "sha256": "b1b6177d5f54389102442aeaef488364a685d0c2320aa8911abce9b7c97a15a8"
+   }
+  },
+  "metres": [
+   0.1663,
+   0.1264,
+   0.2745
+  ]
+ },
+ "plastic_crate_01": {
+  "title": "Plastic Crate 01",
+  "by": [
+   "PierreB3D"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/plastic_crate_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "plastic_crate_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_crate_01/plastic_crate_01_1k.gltf",
+    "sha256": "42556fc8e39e5834ebf474dff79d4c0524fd3074be6c86c0c6704a10be8b3756"
+   },
+   "textures/plastic_crate_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_01/plastic_crate_01_nor_gl_1k.jpg",
+    "sha256": "6f0c44778216d50672d6a23660b22dec8b96bb6e71518d699c24630c34cf9217"
+   },
+   "textures/plastic_crate_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_01/plastic_crate_01_diff_1k.jpg",
+    "sha256": "d9109a42e397e39bbd7f42976d93122dbd5ccdef8ff64bce353571e1c1b994f6"
+   },
+   "textures/plastic_crate_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_01/plastic_crate_01_arm_1k.jpg",
+    "sha256": "9a4af28d6fe8d5459a3c1a8706c0f8877221873ac9b83de580e6cfa63c3ecaa0"
+   },
+   "plastic_crate_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/plastic_crate_01/plastic_crate_01.bin",
+    "sha256": "59b307238a27f304739aeef0b1c9622d1e4efb31a96d805d2cfc0c461f9bb06d"
+   }
+  },
+  "metres": [
+   0.298,
+   0.408,
+   0.2642
+  ]
+ },
+ "plastic_crate_02": {
+  "title": "Plastic Crate 02",
+  "by": [
+   "Fabi_G"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/plastic_crate_02",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "plastic_crate_02.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_crate_02/plastic_crate_02_1k.gltf",
+    "sha256": "531f7ba7d4b501759b04fb704db1948bcaab34d8342e71e3f5877d9f0340dba7"
+   },
+   "textures/plastic_crate_02_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_02/plastic_crate_02_nor_gl_1k.jpg",
+    "sha256": "492b4cb03b043fb30a21b5de1cdf91dfbcd9bb7d080957af69a333d622050f30"
+   },
+   "textures/plastic_crate_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_02/plastic_crate_02_diff_1k.jpg",
+    "sha256": "f153478d5f44f39ab27a967850caac27b35ee8f04185d0d4eaf7ad501742fb15"
+   },
+   "textures/plastic_crate_02_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_crate_02/plastic_crate_02_arm_1k.jpg",
+    "sha256": "f0c667358c7afd46be37b40c30435b63ae3dba8432b45c507f3298fc6f163418"
+   },
+   "plastic_crate_02.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/plastic_crate_02/plastic_crate_02.bin",
+    "sha256": "f51696aa04643b5c1948da88be8ce1d4e92596ae4908b0132cd690f8fb8e0b63"
+   }
+  },
+  "metres": [
+   0.5055,
+   0.4055,
+   0.2541
+  ]
+ },
+ "plastic_jerrycan": {
+  "title": "Plastic Jerrycan",
+  "by": [
+   "Ulan Cabanilla"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/plastic_jerrycan",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "plastic_jerrycan.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_jerrycan/plastic_jerrycan_1k.gltf",
+    "sha256": "c173eac3ec21c955948fcde523ccf7baeecb90b4fd01e6971edd1ed8ea786342"
+   },
+   "textures/plastic_jerrycan_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_jerrycan/plastic_jerrycan_nor_gl_1k.jpg",
+    "sha256": "e23c53dfd3182cfa83a819f47260374ce3bf2deeb3a88d42f268927187e3bf56"
+   },
+   "textures/plastic_jerrycan_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_jerrycan/plastic_jerrycan_diff_1k.jpg",
+    "sha256": "7b37ad8d4d24844fd9a53f1684cb99772aa8a93b3be1e09af8e83a9528c785f0"
+   },
+   "textures/plastic_jerrycan_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_jerrycan/plastic_jerrycan_arm_1k.jpg",
+    "sha256": "dd23cdb12c6c1524bdddf9ea7863957062a3398a6ea68a8fad784866e26da9f8"
+   },
+   "plastic_jerrycan.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/plastic_jerrycan/plastic_jerrycan.bin",
+    "sha256": "d60c292e0962baabb350b1107c1142e711765a9e76141a6fae52bdc36b24831f"
+   }
+  },
+  "metres": [
+   0.268,
+   0.3409,
+   0.3184
+  ]
+ },
+ "plastic_thermos": {
+  "title": "Plastic Thermos",
+  "by": [
+   "PierreB3D"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/plastic_thermos",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "plastic_thermos.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/plastic_thermos/plastic_thermos_1k.gltf",
+    "sha256": "0b97530ae3e0ba3f5eddabd065fe554fe2634a5b97357c6b1e0f72774c5983d1"
+   },
+   "textures/plastic_thermos_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_thermos/plastic_thermos_nor_gl_1k.jpg",
+    "sha256": "2d1e7525c7bc34fb2a10c8e8bbb1fc5ff2a89331bb82bae39b22ef6bdc9d0476"
+   },
+   "textures/plastic_thermos_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_thermos/plastic_thermos_diff_1k.jpg",
+    "sha256": "14cd6b03824ee4f4ec774aa6101d1eb3f75800c68de5e2e2304b4bb7a4447077"
+   },
+   "textures/plastic_thermos_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/plastic_thermos/plastic_thermos_arm_1k.jpg",
+    "sha256": "4438bf3575a4904706a6b0ff3c697d4ae079318dcf4d2b09884292c8f8c65bd1"
+   },
+   "plastic_thermos.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/plastic_thermos/plastic_thermos.bin",
+    "sha256": "cdb4d18e004137c581be388cbeb1d72a7f54bdb68e62162e4f872551db1a23e7"
+   }
+  },
+  "metres": [
+   0.1406,
+   0.1093,
+   0.3204
+  ]
+ },
+ "portable_cassette_player": {
+  "title": "Portable Cassette Player",
+  "by": [
+   "Mateusz Sadek"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/portable_cassette_player",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "portable_cassette_player.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/portable_cassette_player/portable_cassette_player_1k.gltf",
+    "sha256": "7ef3e7b815429601a462fef9cca46639bfc90c0768bc61e0f7a6814ed27ef1e5"
+   },
+   "textures/portable_cassette_player_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/portable_cassette_player/portable_cassette_player_nor_gl_1k.jpg",
+    "sha256": "0c2ded713627055753d65d2344abfb7284cd7963f77f5b6f0924997edaba84cd"
+   },
+   "textures/portable_cassette_player_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/portable_cassette_player/portable_cassette_player_diff_1k.jpg",
+    "sha256": "bea3b6d37788842c414e49cb618d84d5aa3da08853170ecc6e79b9b70707c8ee"
+   },
+   "textures/portable_cassette_player_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/portable_cassette_player/portable_cassette_player_arm_1k.jpg",
+    "sha256": "ebbb6ec6f5b5c75b87b1b72160d35a9b94d27d6b44e8be8c5cf7460ad1361f3d"
+   },
+   "portable_cassette_player.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/portable_cassette_player/portable_cassette_player.bin",
+    "sha256": "c56e64a87077f7969202acad96de59e9a2423579ab1f0acc5de64bd3daade716"
+   }
+  },
+  "metres": [
+   0.1723,
+   0.0397,
+   0.1303
+  ]
+ },
+ "pot_enamel_01": {
+  "title": "Pot Enamel 01",
+  "by": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/pot_enamel_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "pot_enamel_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pot_enamel_01/pot_enamel_01_1k.gltf",
+    "sha256": "ca60a8399463429cf23e04784334cbe344886e5c8747860ad9ad44c044e03dde"
+   },
+   "textures/pot_enamel_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pot_enamel_01/pot_enamel_01_arm_1k.jpg",
+    "sha256": "e8ab66b9a9f3e136d78dc393d30a9436b53570a4aaea26d5ae46913752bf15fe"
+   },
+   "textures/pot_enamel_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pot_enamel_01/pot_enamel_01_diff_1k.jpg",
+    "sha256": "b8b15e6cbdeebc49034f06418f5daf097fd954a4df1e63f1efbc85c96dec2c7d"
+   },
+   "textures/pot_enamel_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pot_enamel_01/pot_enamel_01_nor_gl_1k.jpg",
+    "sha256": "e489edcf2014fa96c3dfca2c966a5b3bb8c0d02e88c9adeea96465d44662f56e"
+   },
+   "pot_enamel_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/pot_enamel_01/pot_enamel_01.bin",
+    "sha256": "134771c9f71269f791ad9e52910f25542e94b5e83adff1c9acc620c93d486d13"
+   }
+  },
+  "metres": [
+   0.2629,
+   0.1805,
+   0.1783
+  ]
+ },
+ "russian_food_cans_01": {
+  "title": "Russian Food Cans 01",
+  "by": [
+   "Kosan Aziz"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/russian_food_cans_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "russian_food_cans_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/russian_food_cans_01/russian_food_cans_01_1k.gltf",
+    "sha256": "13ac2f451403a95fda749d822e6911abc0ae2db682467b97a2da1adbaf18fada"
+   },
+   "textures/russian_food_cans_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/russian_food_cans_01/russian_food_cans_01_diff_1k.jpg",
+    "sha256": "e146ea577102e36c58a2a1445b7b140e2b57f8047049a9182d5d60e174b6a8da"
+   },
+   "textures/russian_food_cans_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/russian_food_cans_01/russian_food_cans_01_arm_1k.jpg",
+    "sha256": "1f22207ed5e6bb9ae5c887a7bee1d1ec7ea8365f5ebc3671e71bda0b57dbbf67"
+   },
+   "textures/russian_food_cans_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/russian_food_cans_01/russian_food_cans_01_nor_gl_1k.jpg",
+    "sha256": "b4d24b5704dd114f244e4ba1c18051e4279372427762cff65d6915888ffe9d69"
+   },
+   "russian_food_cans_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/russian_food_cans_01/russian_food_cans_01.bin",
+    "sha256": "8d2470449464756e656401478e16987cfd1a4aaa3635194cff56191adf9015cf"
+   }
+  },
+  "metres": [
+   0.1424,
+   0.0462,
+   0.0849
+  ]
+ },
+ "spray_paint_bottles": {
+  "title": "Spray Paint Bottles",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/spray_paint_bottles",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "spray_paint_bottles.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/spray_paint_bottles/spray_paint_bottles_1k.gltf",
+    "sha256": "fcb7661279eb97394fbb881d38c6972f53ceefab661f7b2b8dd5476bdd6f7800"
+   },
+   "textures/spray_paint_bottles_dirty_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles/spray_paint_bottles_dirty_nor_gl_1k.jpg",
+    "sha256": "61bcff637355750e8de1b3f49bbcaad2f52cf898afb2aeae3d68c0b278eb22fb"
+   },
+   "textures/spray_paint_bottles_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles/spray_paint_bottles_arm_1k.jpg",
+    "sha256": "dce6faa2ead68cb0411f97ade59d4352afcee5e878ec7d78749204d582d56cfe"
+   },
+   "textures/spray_paint_bottles_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles/spray_paint_bottles_diff_1k.jpg",
+    "sha256": "1ec79098537b4cc6afeeda7eabcb49a736e67741d3217ea44a25b26d8d5073ec"
+   },
+   "textures/spray_paint_bottles_dirty_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles/spray_paint_bottles_dirty_arm_1k.jpg",
+    "sha256": "73e0acf91772ef78930659c352f00c1c5314234e44bbc1c2496accb4d04930a8"
+   },
+   "spray_paint_bottles.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/spray_paint_bottles/spray_paint_bottles.bin",
+    "sha256": "7e267d179f627657cb7af8f1c37160933bf3294fc0374e7b2179729df1cfd26a"
+   },
+   "textures/spray_paint_bottles_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles/spray_paint_bottles_nor_gl_1k.jpg",
+    "sha256": "3ac6522135a4f16cfbe45a86c913dc1cd9f7a6138249068c77e72cf012b75cbd"
+   },
+   "textures/spray_paint_bottles_dirty_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles/spray_paint_bottles_dirty_diff_1k.jpg",
+    "sha256": "dc70b39bd43e084c272113e8ab29241a1b95a831c5b6955833c8a762ad7c007d"
+   }
+  },
+  "metres": [
+   0.1582,
+   0.0656,
+   0.2286
+  ]
+ },
+ "spray_paint_bottles_02": {
+  "title": "Spray Paint Bottles 02",
+  "by": [
+   "Riley Queen"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/spray_paint_bottles_02",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "spray_paint_bottles_02.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/spray_paint_bottles_02/spray_paint_bottles_02_1k.gltf",
+    "sha256": "7f353c8ed3392e7bc63f30f9a80cb39b3667215e49b3969ab5ab7777e7916ee7"
+   },
+   "textures/spray_paint_bottles_02_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles_02/spray_paint_bottles_02_arm_1k.jpg",
+    "sha256": "5d9b97751a47fc77ff4144d0d99cd4d3451b63d92e4d671de6c4916821cab680"
+   },
+   "textures/spray_paint_bottles_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles_02/spray_paint_bottles_02_diff_1k.jpg",
+    "sha256": "fe8bdc651b631583192d3b8ead3e8e678785fce92f691fdf7a0564937a3f91be"
+   },
+   "spray_paint_bottles_02.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/spray_paint_bottles_02/spray_paint_bottles_02.bin",
+    "sha256": "2bd32796b447c96f2def7770835611caefee81c15e91cfebf497283690ed2a4a"
+   },
+   "textures/spray_paint_bottles_02_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/spray_paint_bottles_02/spray_paint_bottles_02_nor_gl_1k.jpg",
+    "sha256": "2f670c5a9819b366087708e46e38ae2e41739a0af1a73d8216f9280e3d9fb657"
+   }
+  },
+  "metres": [
+   0.1955,
+   0.0773,
+   0.2189
+  ]
+ },
+ "strawberry_chocolate_cake": {
+  "title": "Strawberry Chocolate Cake",
+  "by": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/strawberry_chocolate_cake",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "strawberry_chocolate_cake.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/strawberry_chocolate_cake/strawberry_chocolate_cake_1k.gltf",
+    "sha256": "cae0a3cf0c83d04606d04badfcf06f6f5408df456e4d0c4e13d6f0ba52b085c2"
+   },
+   "textures/strawberry_chocolate_cake_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/strawberry_chocolate_cake/strawberry_chocolate_cake_arm_1k.jpg",
+    "sha256": "c8d95e01faba1bb671cf6c1c2d181976464894e8528a357fbd076b9bbafec1e3"
+   },
+   "strawberry_chocolate_cake.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/strawberry_chocolate_cake/strawberry_chocolate_cake.bin",
+    "sha256": "c7245b0f1aaefc170631d7fd2c4a32321334df0ae72a0adddf55a2b008776d61"
+   },
+   "textures/strawberry_chocolate_cake_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/strawberry_chocolate_cake/strawberry_chocolate_cake_diff_1k.jpg",
+    "sha256": "6c0670e81b69de69a388eb215689f794b5f020d3b687861363fb492c110e7c78"
+   },
+   "textures/strawberry_chocolate_cake_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/strawberry_chocolate_cake/strawberry_chocolate_cake_nor_gl_1k.jpg",
+    "sha256": "867967ef00a2ed9e60186c9b87d6e8e3001724441aae337e7054b36ba771e01d"
+   }
+  },
+  "metres": [
+   0.2443,
+   0.2403,
+   0.0792
+  ]
+ },
+ "sweet_potato": {
+  "title": "Sweet Potato",
+  "by": [
+   "Jan Martens"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/sweet_potato",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "sweet_potato.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/sweet_potato/sweet_potato_1k.gltf",
+    "sha256": "36a226b95a63b2e22711d75e17818f33f99a17e54737e5469a8c7d2a41896097"
+   },
+   "sweet_potato.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/sweet_potato/sweet_potato.bin",
+    "sha256": "37608ecca6f9a9c2d25bc166819fb56f2a61076247e732852239662d75295f82"
+   },
+   "textures/sweet_potato_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sweet_potato/sweet_potato_diff_1k.jpg",
+    "sha256": "f236b36b78fd82fa6861c7e256435885bb72c4f4d7c8137989061cdda14a3d69"
+   },
+   "textures/sweet_potato_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sweet_potato/sweet_potato_nor_gl_1k.jpg",
+    "sha256": "58e724f0cd776b898ab479f49edfae441b5f97d02a4941112f91106898135140"
+   },
+   "textures/sweet_potato_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sweet_potato/sweet_potato_arm_1k.jpg",
+    "sha256": "74e4d5b33dd0ffa0217a3c65e99e7464d72b16d2c00aafe88d837dd606a6a37a"
+   }
+  },
+  "metres": [
+   0.0581,
+   0.061,
+   0.1005
+  ]
+ },
+ "tea_set_01": {
+  "title": "Tea Set 01",
+  "by": [
+   "James Ray Cock",
+   "Jurita Burger",
+   "Rico Cilliers"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/tea_set_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "tea_set_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/tea_set_01/tea_set_01_1k.gltf",
+    "sha256": "479b93c5e5f121994a5582b329132c70c2076b2990673f9169721541e5c389a2"
+   },
+   "tea_set_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/tea_set_01/tea_set_01.bin",
+    "sha256": "5ddd90f031a71832842f9030c2f7f0aa07b2c96f3d3cc4aa5cfaa5dbb14aa7b0"
+   },
+   "textures/tea_set_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tea_set_01/tea_set_01_nor_gl_1k.jpg",
+    "sha256": "0b3d5998d1d60a46a9807ccdbc8245464de4ba479bbca3eda6257575dc25b342"
+   },
+   "textures/tea_set_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tea_set_01/tea_set_01_diff_1k.jpg",
+    "sha256": "110eb0aa11b6f532792e8b161cbe8e7a9a2b94694f217b4d9745fe32f3945ed8"
+   },
+   "textures/tea_set_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/tea_set_01/tea_set_01_arm_1k.jpg",
+    "sha256": "160661eccada2ab02a78d4957ca804921d31633489433517f20f34f0db7ef502"
+   }
+  },
+  "metres": [
+   0.9185,
+   0.4839,
+   0.165
+  ]
+ },
+ "vintage_radio_transceiver": {
+  "title": "Vintage Radio Transceiver",
+  "by": [
+   "Mateusz Sadek"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/vintage_radio_transceiver",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "vintage_radio_transceiver.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/vintage_radio_transceiver/vintage_radio_transceiver_1k.gltf",
+    "sha256": "556b668305968576b00d9f809070cb6b193b62d30c39e46b8c05cc34911757c3"
+   },
+   "textures/vintage_radio_transceiver_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_radio_transceiver/vintage_radio_transceiver_nor_gl_1k.jpg",
+    "sha256": "2f8136500d3a82cdab92efb12f6871656b4f6f920aa85f639156ba22c97b2ce4"
+   },
+   "textures/vintage_radio_transceiver_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_radio_transceiver/vintage_radio_transceiver_diff_1k.jpg",
+    "sha256": "a730d1fa041bdead966ed04d501638de839ebde0163a64becac2132d9268bfe6"
+   },
+   "textures/vintage_radio_transceiver_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_radio_transceiver/vintage_radio_transceiver_arm_1k.jpg",
+    "sha256": "86e404440f9ccea0d6d554810bb5d98d4d7c6052271a97c82180238f1d0b6450"
+   },
+   "textures/vintage_radio_transceiver_accessories_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_radio_transceiver/vintage_radio_transceiver_accessories_nor_gl_1k.jpg",
+    "sha256": "0d64ee0718c78f49ad5ef9a13c4eddb92afa9a9dd0f52da1c5bd5778e1367d6b"
+   },
+   "textures/vintage_radio_transceiver_accessories_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_radio_transceiver/vintage_radio_transceiver_accessories_diff_1k.jpg",
+    "sha256": "54b544c6fd2e478ae75e1e5ac0361d95c423b6be393819e6df8965e119d53c3a"
+   },
+   "textures/vintage_radio_transceiver_accessories_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/vintage_radio_transceiver/vintage_radio_transceiver_accessories_arm_1k.jpg",
+    "sha256": "c3aa2b5f4bfe0fbc7409556b400b2159edb14d6b77cd14e501c6b875144db362"
+   },
+   "vintage_radio_transceiver.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/vintage_radio_transceiver/vintage_radio_transceiver.bin",
+    "sha256": "392976de8f78517141a42c8a4685463c8db508d3ce4ac04e7235d6a5374c0de1"
+   }
+  },
+  "metres": [
+   0.6182,
+   0.4179,
+   0.4344
+  ]
+ },
+ "wine_bottles_01": {
+  "title": "Wine Bottles 01",
+  "by": [
+   "Jurita Burger",
+   "Rico Cilliers"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/wine_bottles_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "wine_bottles_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wine_bottles_01/wine_bottles_01_1k.gltf",
+    "sha256": "70a8a5eabeac24cf298774aca78bbcf39145ca6bf5ebdf2f296edab73fbce039"
+   },
+   "textures/wine_bottles_01_label_ftero_vinea_02_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_label_ftero_vinea_02_arm_1k.jpg",
+    "sha256": "c07bcbd4cde7bf713b0512d52345b949c4684ec0735c5798ac79a0fb4719b92c"
+   },
+   "textures/wine_bottles_01_label_ftero_vinea_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_label_ftero_vinea_01_diff_1k.jpg",
+    "sha256": "3d1f02a201c8d573b155b2ea2265b31bf1d532e4c9a7baf2dfe54e2633e5e9c0"
+   },
+   "textures/wine_bottles_01_label_intertwine_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_label_intertwine_01_arm_1k.jpg",
+    "sha256": "712d20fa4caabdf830e454ddc240643319700843e3bda349ae0c3c98dccbd582"
+   },
+   "textures/wine_bottles_01_label_clearwater_crystals_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_label_clearwater_crystals_01_diff_1k.jpg",
+    "sha256": "fca5e598c73d877c636e3c28345254fb9f6320e765fdd0b923fdb4ead5769ccf"
+   },
+   "textures/wine_bottles_01_label_ftero_vinea_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_label_ftero_vinea_01_arm_1k.jpg",
+    "sha256": "5808aed6b27b1812bbead8c6d733d412c1ed56adf587770dedf5f5e9d2e5310f"
+   },
+   "textures/wine_bottles_01_label_clearwater_crystals_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_label_clearwater_crystals_01_arm_1k.jpg",
+    "sha256": "67041443fc09702bc93c9481d1492aeaad659cdb9a5a5dab478a86f41017e83c"
+   },
+   "textures/wine_bottles_01_label_ftero_vinea_02_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_label_ftero_vinea_02_diff_1k.jpg",
+    "sha256": "5a35e83b08e3be62ae42773727d94d5c41da3df55b79fd7e53fca3fadc382a17"
+   },
+   "textures/wine_bottles_01_paper_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_paper_nor_gl_1k.jpg",
+    "sha256": "b05b6f021b942032d45f23e46066da715c4f9624acea7d8db77928a90076a049"
+   },
+   "wine_bottles_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wine_bottles_01/wine_bottles_01.bin",
+    "sha256": "a520b717c7f9d15b7f114d1be5f454f18b2cfd056757fb4d4c5f5054de5db6d6"
+   },
+   "textures/wine_bottles_01_label_intertwine_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_label_intertwine_01_diff_1k.jpg",
+    "sha256": "e5571a24e0f025361dfeecd7a09f4c3ee9be36dadf817177ee75919078002513"
+   },
+   "textures/wine_bottles_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_diff_1k.jpg",
+    "sha256": "f440b6364c87eb440c9ca201759cfdaf2735e3147488eadc24be334f1e457a09"
+   },
+   "textures/wine_bottles_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_nor_gl_1k.jpg",
+    "sha256": "ed92387b827b7aebf4602e655c8e9cbaf53bbed24b7228106b04b3456e2d779c"
+   },
+   "textures/wine_bottles_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wine_bottles_01/wine_bottles_01_arm_1k.jpg",
+    "sha256": "c3deadf0db4c9c98ad39f389e95fe2b09d8df0e3abb95a47f01478f31fd261a9"
+   }
+  },
+  "metres": [
+   0.6763,
+   0.0806,
+   0.3314
+  ]
+ },
+ "wooden_bucket_01": {
+  "title": "Wooden Bucket 01",
+  "by": [
+   "James Ray Cock"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/wooden_bucket_01",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "wooden_bucket_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_bucket_01/wooden_bucket_01_1k.gltf",
+    "sha256": "f5338d760391b1f6183f09cbb3dfcb0d6b5d954d9a1d388e7debabce46fd999d"
+   },
+   "textures/wooden_bucket_01_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_arm_1k.jpg",
+    "sha256": "3f093ca45792584632bbcc94fcc6a6521e5338a19202545f143303de6f6e8f17"
+   },
+   "wooden_bucket_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_bucket_01/wooden_bucket_01.bin",
+    "sha256": "7dbce867270cbb1efe7b0970ebeb9b0d40dd53bcb62f57bfa541c04726ed4b7e"
+   },
+   "textures/wooden_bucket_01_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_diff_1k.jpg",
+    "sha256": "d9a8ec311099bc94510abdc4b246b67c893df5e829ada4a1014021dbc7c84561"
+   },
+   "textures/wooden_bucket_01_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_bucket_01/wooden_bucket_01_nor_gl_1k.jpg",
+    "sha256": "ae12106f8dd1e69813d42d714e9c99b70af3b5fcce6953cfbf8d8a741b4da40f"
+   }
+  },
+  "metres": [
+   0.367,
+   0.3422,
+   0.5499
+  ]
+ },
+ "yellow_onion": {
+  "title": "Yellow Onion",
+  "by": [
+   "Kuutti Siitonen"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/yellow_onion",
+  "kind": "models",
+  "size": "1k",
+  "files": {
+   "yellow_onion.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/yellow_onion/yellow_onion_1k.gltf",
+    "sha256": "0d4aaa4046c5b471ea7f9197c453f3d48699bc85e06fd13606c8ea09a1dce699"
+   },
+   "textures/yellow_onion_nor_gl_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/yellow_onion/yellow_onion_nor_gl_1k.jpg",
+    "sha256": "f471dbeb82baaf3d743f28a254ed94587f83bd6131f03e656655c6d48717f137"
+   },
+   "textures/yellow_onion_diff_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/yellow_onion/yellow_onion_diff_1k.jpg",
+    "sha256": "ad28b9926c9190398f1006fcf0b89c44255eb41aee5d52391a41ad5fc0f13e80"
+   },
+   "textures/yellow_onion_arm_1k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/yellow_onion/yellow_onion_arm_1k.jpg",
+    "sha256": "77398ea7072602555a86510bfe37a7427a22932efc13de799c6fe2bbe62d2b8d"
+   },
+   "yellow_onion.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/yellow_onion/yellow_onion.bin",
+    "sha256": "586c1e459e31e0647d090df4497e88c4e905e598607e9632590fb74cce7ef5f5"
+   }
+  },
+  "metres": [
+   0.0725,
+   0.0686,
+   0.0864
+  ]
+ }
+}

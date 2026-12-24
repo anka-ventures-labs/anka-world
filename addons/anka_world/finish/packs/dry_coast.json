@@ -1,6 +1,6 @@
 {
  "like": "base",
- "life": {"bikes": 0.35, "assets": ["assets/people/walkers", "assets/goods", "assets/cars/volvo_s90", "assets/bikes/vinfast_evo200"]},
+ "life": {"bikes": 0.35, "assets": ["assets/people/walkers", "assets/goods/shops", "assets/cars/volvo_s90", "assets/bikes/vinfast_evo200"]},
  "about": "A town on a coast with dry summers: thick plastered or stone houses with shutters and tiled roofs, worn pale asphalt, stone slabs, few trees in tubs and rows.",
  "from": "stand-in: estimated by eye from pictures of Mediterranean towns",
  "sky": {"clouds": 0.55, "high": 0.5, "aerosol_depth": 0.12},

@@ -529,6 +529,11 @@ class Dress:
                         on("downpipe", p, turn, (1, round(house["top"] - here - 0.65, 2), 1), here + 0.35, tint)
                         on("spout", p, turn, tint=tint)
                 if eave: on("gutter", (a + b) / 2, turn, (round(long, 2), 1, 1), house["top"] - 0.12, tint)
+                if "creepers" in how and long > 2.5 and style.random() < how["creepers"]["share"]:
+                    wide = style.uniform(1.6, 3.4)
+                    tall_ = min(style.uniform(2.4, 5.5), high - 0.3)
+                    p = a + along * style.choice([0.7, long - 0.7])
+                    if L.off(L.off_house, *(p + facing * 0.3)) > 0.15 and L.at(*(p + facing * 0.3)) != CODE["road"]: on(style.choice(["creeper", "creeper", "climber"]), p, turn, (round(wide, 2), round(tall_, 2), 1.6))
                 if style.random() < how["meters"]["share"]:
                     p = a + along * style.choice([0.55, long - 0.55])
                     if L.off(L.off_house, *(p + facing * 0.3)) > 0.15: on("meters", p, turn)

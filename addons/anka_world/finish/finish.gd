@@ -20,6 +20,7 @@ const Seams := preload("../paving/seams.gd")
 const Fronts := preload("../fronts/fronts.gd")
 const Grove := preload("../planting/grove.gd")
 const Lawn := preload("../planting/lawn.gd")
+const Gather := preload("../roadside/gather.gd")
 const Trade := preload("../roadside/trade.gd")
 const Goods := preload("../roadside/goods.gdshader")
 const Kit := preload("../roadside/kit.gd")
@@ -44,6 +45,8 @@ var still := Still.new()
 var ware := ShaderMaterial.new()
 var counted := {}
 var _folder := ""
+## Small things near the eye.
+var near := Gather.new()
 var _trays := ShaderMaterial.new()
 var _menus := ShaderMaterial.new()
 var _assets := ""
@@ -69,7 +72,7 @@ class Packed extends RefCounted:
 # What was never put into the scene goes with it.
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE: return
-	for node in [fronts, grove, lamps, lawn]:
+	for node in [fronts, grove, lamps, lawn, near]:
 		if is_instance_valid(node) and not node.get_parent(): node.free()
 
 
@@ -132,7 +135,7 @@ func dress(town: Node3D) -> void:
 	for mat in fronts.materials(): still.bind(mat)
 	var over: Dictionary = how.walls.across
 	fronts.across(over.far, over.high, Color(over.tone))
-	fronts.goods(_assets.get_base_dir().path_join("goods"))
+	fronts.goods(_assets.get_base_dir().path_join("goods/shops"))
 	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")))
 	_plant(rule)
 	_stand(rule)
@@ -177,12 +180,15 @@ func _stand(rule: Dictionary) -> void:
 	ware.shader = preload("../roadside/ware.gdshader")
 	var small: float = rule.small
 	Spread.lay(self, Kit.lamp(_style("lamp")), poses("lamp"), ware, 320.0 * small, true, [], "lamps")
-	Spread.lay(self, Kit.bin(_style("bin")), poses("bin"), ware, 110.0 * small, true, [], "bins")
-	Spread.lay(self, Kit.bollard(_style("bollard")), poses("bollard"), ware, 90.0 * small, true, [], "bollards")
-	Spread.lay(self, Kit.drain(_style("drain")), poses("drain"), ware, 60.0 * small, false, [], "drains")
-	Spread.lay(self, Kit.manhole(_style("manhole")), poses("manhole"), ware, 70.0 * small, false, [], "manholes")
-	Spread.lay(self, Kit.pit(_style("pit")), poses("pit"), ware, 90.0 * small, false, [], "tree pits")
-	Spread.lay(self, Kit.tub(_style("tub")), poses("tub"), ware, 80.0 * small, true, [], "tubs")
+	add_child(near)
+	near.look = ware
+	near.reach = 75.0 * small
+	near.add(Kit.bin(_style("bin")), poses("bin"))
+	near.add(Kit.bollard(_style("bollard")), poses("bollard"))
+	near.add(Kit.tub(_style("tub")), poses("tub"))
+	near.add(Kit.drain(_style("drain")), poses("drain"), false)
+	near.add(Kit.manhole(_style("manhole")), poses("manhole"), false)
+	near.add(Kit.pit(_style("pit")), poses("pit"), false)
 	Spread.lay(self, Kit.cable_pole(_style("pole")), poses("pole"), ware, 300.0 * small, true, [], "poles")
 	_trade(small)
 	_wires()
@@ -212,15 +218,16 @@ func _tints(kind: String, tones: Array) -> PackedColorArray:
 func _trade(small: float) -> void:
 	var plastic: Array = how.things.get("company", {}).get("tones", Trade.TONES)
 	var on_walls: Array = ["9a978e"]
-	for row in [["stool", Trade.stool(), 45.0], ["high_stool", Trade.stool({"high": 0.46, "wide": 0.32}), 45.0], ["chair", Trade.chair(_style("chair")), 60.0], ["low_table", Trade.table(_style("low_table")), 55.0],
-			["coffee_table", Trade.table({"high": 0.44, "wide": 0.5, "deep": 0.42, "drinks": true}), 55.0], ["table", Trade.table({"high": 0.74, "wide": 0.72, "round": true, "tone": "4b4d4f", "top": "d8d3c6", "drinks": true}.merged(_style("table"), true)), 60.0],
-			["cart", Trade.cart(_style("cart")), 90.0], ["stand", Trade.stand(), 80.0], ["crates", Trade.crates(), 55.0], ["easel", Trade.easel(), 60.0]]:
-		if _things.has(row[0]): Spread.lay(self, row[1], poses(row[0]), ware, row[2] * small, row[0] != "easel", [], row[0], _tints(row[0], plastic))
-	for row in [["downpipe", Trade.downpipe(), 75.0], ["spout", Trade.spout(), 40.0], ["gutter", Trade.gutter(), 70.0], ["step", Trade.step(), 60.0], ["gate", Trade.gate(_style("gate")), 90.0]]:
-		if _things.has(row[0]): Spread.lay(self, row[1], poses(row[0]), ware, row[2] * small, row[0] == "gate", [], row[0], _tints(row[0], how.things.get(row[0], {}).get("tones", on_walls)))
-	if _things.has("meters"): Spread.lay(self, Trade.meters(), poses("meters"), ware, 45.0 * small, false, [], "meters")
+	for row in [["stool", Trade.stool()], ["high_stool", Trade.stool({"high": 0.46, "wide": 0.32})], ["chair", Trade.chair(_style("chair"))], ["low_table", Trade.table(_style("low_table"))],
+			["coffee_table", Trade.table({"high": 0.44, "wide": 0.5, "deep": 0.42, "drinks": true})], ["table", Trade.table({"high": 0.74, "wide": 0.72, "round": true, "tone": "4b4d4f", "top": "d8d3c6", "drinks": true}.merged(_style("table"), true))],
+			["cart", Trade.cart(_style("cart"))], ["stand", Trade.stand()], ["crates", Trade.crates()], ["easel", Trade.easel()]]: near.add(row[1], poses(row[0]), true, _tints(row[0], plastic))
+	for row in [["downpipe", Trade.downpipe()], ["spout", Trade.spout()], ["gutter", Trade.gutter()], ["step", Trade.step()], ["gate", Trade.gate(_style("gate"))]]:
+		near.add(row[1], poses(row[0]), row[0] == "gate", _tints(row[0], how.things.get(row[0], {}).get("tones", on_walls)))
+	near.add(Trade.creeper(), poses("creeper"))
+	near.add(Trade.creeper({"bloom": 0.45, "seed": 9}.merged(_style("creeper"), true)), poses("climber"))
+	near.add(Trade.meters(), poses("meters"), false)
 	# Fruit and bread on the trays.
-	var shop := _assets.get_base_dir().path_join("goods")
+	var shop := _assets.get_base_dir().path_join("goods/shops")
 	if _things.has("stand") and FileAccess.file_exists(shop.path_join("goods.json")):
 		var kinds: Array = JSON.parse_string(FileAccess.get_file_as_string(shop.path_join("goods.json"))).trays
 		var image := Image.new()
@@ -407,6 +414,7 @@ func weather(wet: RefCounted) -> void:
 func follow(eye: Vector3) -> void:
 	fronts.follow(eye)
 	grove.update(eye)
+	if near.is_inside_tree(): near.follow(eye)
 	lamps.update(eye)
 	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)
@@ -415,6 +423,7 @@ func follow(eye: Vector3) -> void:
 func fill(eye: Vector3) -> void:
 	fronts.fill(eye)
 	grove.update(eye)
+	if near.is_inside_tree(): near.fill(eye)
 	lamps.update(eye)
 	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)

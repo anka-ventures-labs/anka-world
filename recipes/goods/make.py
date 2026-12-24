@@ -3,7 +3,7 @@
 
 Scanned things of Poly Haven (CC0, named in things.json, brought by tools/polyhaven.py) are set out on shelves, counters and trays the way a shop does, and each
 arrangement is drawn once from the front or from above in even light. fronts/ hangs the pictures behind panes and shutters, roadside/ lays them on stalls.
-Needs Blender's module bpy. About a minute a picture on one core. Writes assets/goods.
+Needs Blender's module bpy. About a minute a picture on one core. Writes assets/goods/shops.
 """
 import json
 import math
@@ -15,7 +15,7 @@ import bpy
 from mathutils import Euler, Vector
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE.parent.parent / "assets/goods"
+OUT = HERE.parent.parent / "assets/goods/shops"
 sys.path.insert(0, str(HERE.parent.parent))
 BOOK = json.loads((HERE / "things.json").read_text())
 # Metres that a picture shows, and pixels.
@@ -265,6 +265,10 @@ def pack(raw):
     if all(t is not None for t in trays):
         write(OUT / "trays.bin", np.vstack(trays), 85)
         (OUT / "goods.json").write_text(json.dumps({"trays": list(BOOK["trays"]), "tray": TRAYS[:2]}) + "\n")
+    held = json.loads((raw.parent / "polyhaven.json").read_text())
+    used = sorted({n for n in json.dumps([BOOK[k] for k in ("shelves", "stands", "trays")]).split('"') if n in held})
+    (HERE / "polyhaven.json").write_text(json.dumps({n: held[n] for n in used}, indent=1, ensure_ascii=False) + "\n")
+    (OUT / "CREDITS.md").write_text("# Rights\n\nArranged and drawn here from scans of [Poly Haven](https://polyhaven.com), all CC0 1.0:\n\n" + "".join(f"- [{held[n]['title']}]({held[n]['page']}), {', '.join(held[n]['by'])}\n" for n in used) + "\nPackets, clothes and arrangement: made here, under the engine's own licence.\n")
     print("packed", len(list(OUT.glob("*.bin"))))
 
 

@@ -1,6 +1,6 @@
 extends RefCounted
 ## What people sit on, eat at and sell from on a pavement, and what hangs on the walls behind them: makers like those of kit.gd, for ware.gdshader.
-## The origin is on the ground, +Z faces the street. Where a part is white, the colour of each copy shows: see TONES and Spread.lay's `tints`.
+## The origin is on the ground, +Z faces the street. Where a part is white, it takes the colour of its copy: see TONES and gather.gd.
 
 const Kit := preload("kit.gd")
 const Shapes := preload("../props/shapes.gd")
@@ -298,4 +298,31 @@ static func gate(style := {}) -> ArrayMesh:
 		for k in many + 1: s.bar(leaf * Transform3D(Basis.IDENTITY, Vector3(-side * wide * k / many, p.high * 0.52, 0)), Vector3(0.016, p.high * 0.98, 0.016), c, 0.002)
 		s.bar(leaf * Transform3D(Basis.IDENTITY, Vector3(-side * wide * 0.5, 0.5, 0.004)), Vector3(wide * 0.96, 0.82, 0.008), c, 0.001)
 		Kit._box(s, Vector3(side * (p.long * 0.5 + 0.09), p.high * 0.53, 0), Vector3(0.16, p.high * 1.06, 0.16), tone("c9c3b4", 0.88), Basis.IDENTITY, 0.01)
+	return Kit._done(s)
+
+
+## A climbing plant that has grown up a wall, 1 m wide and 1 m high at size 1: stretch it. `bloom`: the share of leaves in flower.
+static func creeper(style := {}) -> ArrayMesh:
+	var p := {"leaves": 520, "bloom": 0.0, "tones": ["3c5a25", "4f7030", "2f4a20"], "flower": "b0326e", "leaf": 0.035, "seed": 2}.merged(style, true)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = p.seed
+	var s := Shapes.new()
+	# Stems fan out from the foot, and leaves follow them, thickest a little below the top.
+	var stems := []
+	for k in 6:
+		var path := PackedVector3Array([Vector3(dice.randfn(0.0, 0.05), 0, 0.012)])
+		var lean := dice.randf_range(-0.55, 0.55)
+		for i in 7: path.append(path[-1] + Vector3(lean * 0.13 + dice.randfn(0.0, 0.035), 0.14, 0.0))
+		stems.append(path)
+		s.tube(path, PackedFloat32Array([0.008, 0.007, 0.006, 0.005, 0.004, 0.004, 0.003, 0.003]), 4, tone("5a4632", 0.9))
+	for i in int(p.leaves):
+		var path: PackedVector3Array = stems[i % 6]
+		var t := pow(dice.randf(), 0.6) * 6.99
+		var at := path[int(t)].lerp(path[int(t) + 1], fmod(t, 1.0)) + Vector3(dice.randfn(0.0, 0.085), dice.randfn(0.0, 0.05), absf(dice.randfn(0.0, 0.03)) + 0.015)
+		if at.y < 0.03: continue
+		var turn := Basis(Vector3.BACK, dice.randf() * TAU) * Basis(Vector3.RIGHT, dice.randf_range(-0.9, 0.5))
+		var size: float = p.leaf * dice.randf_range(0.6, 1.3)
+		var colour := tone(p.flower if dice.randf() < p.bloom else p.tones[dice.randi() % p.tones.size()], 0.6)
+		colour = Color(colour.r * dice.randf_range(0.8, 1.2), colour.g * dice.randf_range(0.8, 1.2), colour.b, 0.6)
+		s.skin([PackedVector3Array([at + turn * Vector3(0, -size, 0), at + turn * Vector3(size * 0.6, 0, size * 0.18)]), PackedVector3Array([at + turn * Vector3(-size * 0.6, 0, size * 0.18), at + turn * Vector3(0, size, 0)])], colour)
 	return Kit._done(s)

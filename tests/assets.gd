@@ -5,7 +5,7 @@ const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
-const KINDS := ["bikes", "cars", "finish", "forecourt", "people", "sounds", "skies", "stones"]
+const KINDS := ["bikes", "cars", "finish", "forecourt", "goods", "people", "sounds", "skies", "stones"]
 const Fixture := preload("res://addons/anka_world/props/fixture.gd")
 const Crowd := preload("res://addons/anka_world/people/crowd.gd")
 const Grove := preload("res://addons/anka_world/planting/grove.gd")
@@ -26,7 +26,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["bikes", "cars", "finish", "forecourt", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["bikes", "cars", "finish", "forecourt", "goods", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -40,9 +40,31 @@ func run() -> void:
 	for name in DirAccess.get_directories_at("res://assets/sounds"): sounds("res://assets/sounds/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/skies"): decks("res://assets/skies/%s/" % name)
 	dressed()
+	goods()
 	surfaces()
 	if not failed: print("ASSETS OK")
 	quit(1 if failed else 0)
+
+
+# Shelves and stands come in pairs, a stand has a clear ground, and every trade that a sign of a pack names is drawn.
+func goods() -> void:
+	var at := "res://assets/goods/shops/"
+	var trades := []
+	for file in DirAccess.get_files_at(at):
+		if not file.ends_with(".shelves.bin"): continue
+		var name := file.trim_suffix(".shelves.bin")
+		trades.append(name)
+		var wall := Image.new()
+		var stand := Image.new()
+		check(wall.load_webp_from_buffer(FileAccess.get_file_as_bytes(at + file)) == OK and wall.get_size() == Vector2i(768, 768), "No shelves of " + name)
+		check(stand.load_webp_from_buffer(FileAccess.get_file_as_bytes(at + name + ".stand.bin")) == OK and stand.get_size() == Vector2i(512, 384) and stand.get_pixel(256, 2).a < 0.1, "No stand of " + name)
+	var trays: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "goods.json"))
+	var heaps := Image.new()
+	check(heaps.load_webp_from_buffer(FileAccess.get_file_as_bytes(at + "trays.bin")) == OK and heaps.get_height() == 240 * trays.trays.size(), "Trays that nobody named")
+	for file in DirAccess.get_files_at("res://addons/anka_world/finish/packs/"):
+		if not file.ends_with(".json"): continue
+		for row in JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/finish/packs/" + file)).get("walls", {}).get("signs", []):
+			if row is Dictionary: check(row.trade in trades, "%s sells what nobody has drawn: %s" % [file, row.trade])
 
 
 # Every pack finds the scans, the plants and the assets that it asks for, and no plant is taller than its sheet says.

@@ -34,7 +34,7 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     for kind, rows in d.things.items():
         if kind == "wires": continue
         # What hangs on a wall has its own size and colour, and a spot on that wall.
-        if kind in ("downpipe", "spout", "gutter", "meters", "step"):
+        if kind in ("downpipe", "spout", "gutter", "meters", "step", "creeper", "climber"):
             for x, y, z, _, _, wide, high, _, *_ in rows:
                 assert float(L.off(L.off_house, x, z)) < 0.4 and 0 < high < 60 and wide < 90 and y > float(L.base(x, z)) - 0.4, (town, kind, x, y, z, float(L.off(L.off_house, x, z)), wide, high)
             continue

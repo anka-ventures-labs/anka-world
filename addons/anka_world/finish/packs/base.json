@@ -264,12 +264,13 @@
   "walkers": 26,
   "bikes": 0.1,
   "parked": {"residential": 0.35, "tertiary": 0.2, "service": 0.12},
-  "assets": ["assets/people/walkers", "assets/goods", "assets/cars/volvo_s90"]
+  "assets": ["assets/people/walkers", "assets/goods/shops", "assets/cars/volvo_s90"]
  },
  "things": {
   "trim": {
    "pipes": {"share": 0.55, "tones": ["8d8a80", "6f7274", "a59c88", "55504a"]},
    "gutters": {"share": 0.7, "below": 14.0},
+   "creepers": {"share": 0.07},
    "meters": {"share": 0.12},
    "steps": {"share": 0.4, "wide": [0.9, 1.5], "high": [0.1, 0.24], "tones": ["9b968b", "8a857b", "a8a094"]}
   },
