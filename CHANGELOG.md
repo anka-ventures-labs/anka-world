@@ -705,6 +705,16 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - Nobody turns up on a footway within 30 m of somebody with the same face, whether that one walks, rides or sits (`strollers.gd`: `apart`, `others`). The same woman had come three times within 20 m.
 - `tools/play/packed.py` knows a picture that lies there under two names.
 - The starter's `project.godot` has room for two reflection probes. The usual 64 take 509 MB on the card as soon as there is one, and the player's car has one. Two take 22.
+## Rooms from numbers · 24 December 2026
+
+- `tools/interior`: 88 archetypes of walls, openings, joinery, kitchens, bathrooms, furniture, lamps and small things, drawn from a description in JSON. Out come a GLB and the data that `handling` and `walking` take: doors, sliding panels,
+  curtains, seats, taps, things to pick up, blocks, floors and the walking grid. On request the light is baked with `tools/roomlight` and the finishes get pictures. Nothing here could furnish a room before.
+- A description is checked first, and a slip is told in words with the way out. `CATALOG.md` is written from the code, and a test keeps it current.
+- `addons/anka_world/interior/furnished.gd` opens such a place in a game, `baked.gdshader` shows its light with the picture of each finish.
+- Two examples unlike each other: a flat, and a ship's cabin, 2.15 m high, lying the other way. `tests/interior.py` draws all 161 styles, checks 49 hollow bodies and 256 sides, turns both places by 90 degrees and compares.
+  `tests/anka_interior.gd` opens the doors, sits down, lifts a cup, draws the curtains and walks to every room. `tests/anka_interior_views.gd` takes pictures on a GPU.
+- Moved from Mirasa. Three homes drawn by both kits came out equal in every corner, colour and collider. One fault mended: the leaves of `branch_tree` were lit from behind.
+- Stays in Mirasa: reading colours from photographs, evidence and privacy rules, reflections, texture packs for each device, and setting aside faces that nobody sees. The last would move with the second place whose light page is too full.
 ## Smooth ceilings, coloured coves and L-shaped rooms · 24 December 2026
 
 From Mirasa's homes, where a flat with hidden light showed what baked rooms lacked.
@@ -862,3 +872,8 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/vehicles/seams.py` marks how far paint is from a gap, and `vehicles/paint.gdshader` draws the gap no thinner than most of a pixel. Before, doors and wheel arches were edged with dots from 5 m on. Those two cars and whatever is exported
   from now on have it. For the others: `python3 -m tools.vehicles.seams assets/cars/*`, which rewrites some 100 MB, so it waits for the next change of their bodies.
 - The starter's `project.godot` gives Godot 16 workers. With one for each core a first start could stand still for ever, all of them waiting for shaders that nobody was free to compile. A place that exists should take the two lines over.
+## A place shown in a browser is drawn once · 25 December 2026
+
+- `tools/play/stream`: a place was drawn a second time for every other picture, because Godot draws by itself while a picture is being read back. Driving in Malibu went from 17 to between 22 and 25 pictures a second, standing
+  from 23 to 28. Bixby had its 30 already and keeps them.
+- Shaders were only told of time by those second draws. In a light place water and wind stood still, in a heavy one they were slow. They now keep the place's own time, to a tenth of a second in fourteen.

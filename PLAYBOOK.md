@@ -151,6 +151,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Handling | Doors, sliding panels, curtains that hang free, are tied back or let daylight through, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |
 | Walking | A body moved by keys or by a tap on the floor, its way round things and through doors, low steps, jumps, shoes on uneven ground, gait and an eye that follows | Floors, blocks, the moving leaves, the start, the keys and where the eye looks |
 | Measuring | What a finger points at, a tape that finds corners and straightens, and a verdict on furniture: room, doors, the open side and the way to it | The model's triangles by thing, floors, things, doors and panels, the pieces on offer, the words and the buttons |
+| Furnished rooms | Walls, openings, kitchens, bathrooms, furniture and small things from numbers: 88 kinds in many styles, with seats, doors, blocks, the walking grid and baked light. See [tools/interior](tools/interior/README.md) | A plan in metres, what stands where, finishes as class and colour, and what this place has that others do not |
 | Baked room light | Sky, lamps in their colours and all bounces in two pictures per page, for browsers and phones, the shader that reads them, a check for steps and dark edges, and reflection boxes that mix in an L-shaped room | Surfaces with their colours, lamp places, the sky, which things move, and the pictures of the reflections |
 | Weapons | 47 weapons and what they need: bullets, pellets, rockets and grenades with travel time, blasts lessened by cover, smoke that hides, single to automatic fire, every kind of action and reload, recoil, moving parts, flash and cases, how a gun is held, breathes and kicks, the picture through a scope, what a hit looks like on each surface, how a shot is heard near and far, swings of hand weapons that chain, strike and are parried, and two arms that hold and work all of it. Tools that dress open models | What a hit does, the stance, whose arms, keys, and the credit of every model shipped. [ROSTER.md](tools/weapons/ROSTER.md) says which are weak |
 | Things that break | Panes, crates, brick walls, slabs and boards that come apart where they are hit, by blow, blast, fall or their own weight: `breaking`. Needs Jolt | What a thing is made of and where it is held, the materials of face and break, dust, sound and who gets hurt |
@@ -203,6 +204,15 @@ too. `tools/vehicles/plates.py` draws the number plates of your country. Traffic
 A quarter of a few thousand houses with a hundred vehicles asks for more than the starter sets. All of it is off until you ask: `town.block`, `town.together` and `town.without` for fewer draws, `fleet.near` for one draw
 for all far cars of a kind, `footing.furnish()` for posts and trunks ([streets](addons/anka_world/streets/README.md)), and `scattering` 2 with the haze of your city from AERONET ([lighting](addons/anka_world/lighting/README.md)).
 Measure draws before and after in the same street views, with each part of the scene hidden in turn. Hanoi is the example.
+
+### Rooms that one can enter
+
+1. Measure or trace the plan. Room edges run along the middle of the walls. Write it down as [tools/interior](tools/interior/README.md) says, first without furniture, and walk through it.
+2. Take each piece of furniture from a photograph: its kind and style from the [catalogue](tools/interior/CATALOG.md), then its measured size. What the catalogue lacks is an `assembly` or an archetype of its own, given back here.
+3. Colours come last, from a photograph with something white in it. Get the scanned wood with `tools/polyhaven.py` before judging any.
+4. Bake a draft, look at every room, and only then bake for the game.
+
+The defaults are a neutral home of today. A café, a cabin or a house of 1900 looks wrong with them until its heights, skirtings, doors and finishes are its own.
 
 ### Rocks where they really are
 

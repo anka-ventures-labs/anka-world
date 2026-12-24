@@ -19,7 +19,9 @@ put('place/project.godot', 'config_version=5\n[application]\nconfig/name="Stream
 put('place/main.tscn', '[gd_scene format=3]\n[ext_resource type="Script" path="res://main.gd" id="1"]\n[node name="Main" type="Node3D"]\nscript = ExtResource("1")\n')
 put('place/main.gd', `extends Node3D
 var held := false
-func _ready(): print("STARTED")
+func _ready():
+	print("STARTED")
+	print("VIEW ", get_viewport().render_target_update_mode == SubViewport.UPDATE_ONCE)
 func _process(_dt):
 	if Input.is_physical_key_pressed(KEY_F9): get_tree().quit()
 	if Input.is_physical_key_pressed(KEY_W) != held:
@@ -117,6 +119,7 @@ try {
 
   const first = come()
   await on(first)
+  check(log.includes('VIEW true'), 'the place is drawn once for each picture, and not again by the engine')
   check(first.words.at(-1).rate === 48000, 'the page hears how many samples a second there are')
   await until(() => first.got.filter((g) => g[0] === 2).length > 12, 'pictures come')
   const kinds = first.got.map((g) => g[0]).filter((k) => k < 3)

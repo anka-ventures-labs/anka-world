@@ -71,7 +71,9 @@ laptop. It suits somebody who is to look at a build today, without a package to 
 - **Phone:** the stick presses W A S D. Name a button for every other key that matters: `--touch "E:Use,Space:Jump"`. One finger anywhere else drags the view.
 - **Mouse:** if the place catches the mouse, a click on the picture catches it in the browser too. Escape lets go and reaches the game.
 - **Speed:** `--share 75` draws the 3D at three quarters of the width and height and scales it up. `?numbers` behind the address tells how many pictures a second there are, and how
-  many are on their way. Malibu reaches 28 to 30 on an M2 mini with 8 GB at 1280 by 720
-  that way and 22 to 26 without. In its busiest street and in the first seconds it is 17 to 24.
+  many are on their way. Malibu reaches 28 to 29 at rest on an M2 mini with 8 GB at 1280 by 720
+  that way and 22 to 25 while driving, Bixby the full 30. The first seconds are slower.
+- **Once each picture:** the place's view is `UPDATE_ONCE`, and shaders get their time with `force_draw`. While a picture is read back Godot draws once more by itself, also with
+  `render_loop_enabled` off, and before 25 December 2026 it drew the whole place twice every other time.
 - **Delay:** two pictures to read back, and what the encoder and the network take. Nobody has measured the whole way from finger to eye yet.
 - **Not there:** gamepads, a text field, a second game beside the first. Tried with Chrome only, as a desktop and as a phone that Chrome played.

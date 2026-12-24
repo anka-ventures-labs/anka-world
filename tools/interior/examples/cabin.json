@@ -1,0 +1,42 @@
+{
+ "note": "An invented ship: a low cabin in dark timber, a washroom beside it and a passage outside, lengthwise along x.",
+ "shell": {"ceiling_height": 2.15, "wall_thickness": 0.08, "ceiling_finish": "joinery.white", "baseboard": {"height": 0.05, "finish": "metal.brass"}, "lamp_color": "#ffe2b8"},
+ "start": [-6.4, 12.35],
+ "rooms": [
+  {"id": "passage", "min": [-8, 11.9], "max": [-2.6, 12.9], "finishes": {"floor": "floor.main", "walls": "joinery.light"}, "lighting": {"downlights": [[-7, 12.4], [-5, 12.4], [-3.2, 12.4]]}},
+  {"id": "cabin", "min": [-8, 9], "max": [-4.2, 11.9], "floor_y": 0.03, "finishes": {"floor": "floor.main", "walls": "joinery.dark"},
+   "lighting": {"downlights": [[-6.9, 10.5], [-5.2, 10.5]], "strips": [{"from": [-7.6, 2.0, 9.09], "to": [-4.6, 2.0, 9.09], "reach": 1.2, "power": 0.15}]}},
+  {"id": "washroom", "min": [-4.2, 9], "max": [-2.6, 11.9], "floor_y": -0.02, "finishes": {"floor": "tile.floor", "walls": "tile.warm"}}
+ ],
+ "openings": [
+  {"id": "cabin_door", "kind": "door", "wall_axis": "z", "wall_coord": 11.9, "center": -5.0, "width": 0.7, "from_room": "passage", "to_room": "cabin", "hinge": 1, "swing_dir": -1, "height": 1.95},
+  {"id": "wash_door", "kind": "door", "style": "glazed", "wall_axis": "x", "wall_coord": -4.2, "center": 10.7, "width": 0.62, "from_room": "cabin", "to_room": "washroom", "hinge": -1, "swing_dir": 1, "height": 1.95},
+  {"id": "deck_door", "kind": "door", "wall_axis": "x", "wall_coord": -8, "center": 12.4, "width": 0.7, "from_room": "passage", "hinge": -1, "swing_dir": 1, "height": 1.95},
+  {"id": "porthole", "kind": "window", "style": "fixed", "wall_axis": "x", "wall_coord": -8, "center": 10.5, "width": 0.7, "from_room": "cabin", "sill": 1.0, "height": 1.7, "pelmet": false, "curtain": {"style": "blackout", "params": {"stack": "low", "rail": 1.8}}}
+ ],
+ "fixtures": [
+  {"id": "berth", "type": "bed", "style": "panel_box", "room": "cabin", "pos": [-6.8, 9.45], "yaw_deg": 90, "size": [2.02, 0.8], "params": {"duvet": 0.12, "headboard_top": 0.9}},
+  {"id": "desk", "type": "desk", "style": "drawer_pedestal", "room": "cabin", "pos": [-7.65, 11.25], "yaw_deg": 90, "size": [0.55, 1.1]},
+  {"id": "seat", "type": "chair", "style": "bucket", "room": "cabin", "pos": [-7.05, 11.2], "yaw_deg": 270},
+  {"id": "locker", "type": "wardrobe", "style": "hinged", "room": "cabin", "pos": [-5.1, 9.35], "yaw_deg": 0, "size": [1.1, 0.6]},
+  {"id": "net_shelf", "type": "wall_cabinet", "style": "shelf", "room": "cabin", "pos": [-6.8, 9.19], "yaw_deg": 0, "params": {"width": 1.2, "bottom": 1.45}},
+  {"id": "basin", "type": "wash_counter", "style": "closed", "room": "washroom", "pos": [-2.9, 11.1], "yaw_deg": 270, "size": [0.52, 0.9], "params": {"mirror_height": 0.7, "mirror_depth": 0.05}},
+  {"id": "heads", "type": "toilet", "style": "wall_hung", "room": "washroom", "pos": [-3.0, 10.1], "yaw_deg": 270},
+  {"id": "shower", "type": "shower", "style": "open", "room": "washroom", "pos": [-3.4, 9.44], "yaw_deg": 0, "size": [1.4, 0.8], "mirror_x": true, "params": {"head": "hand"}}
+ ],
+ "props": [
+  {"id": "mug", "type": "cup", "on": "desk.top", "offset": [0.25, 0, 0.05], "movable": true, "finishes": {"tea": "joinery.deep"}},
+  {"id": "books", "type": "book_stack", "style": "upright", "on": "net_shelf.top", "offset": [-0.3, 0, 0]},
+  {"id": "pillow", "type": "pillow", "style": "bed", "on": "berth.pillows"},
+  {"id": "sea_chest", "type": "assembly", "room": "passage", "pos": [-3.0, 12.6], "params": {"footprint": [0.6, 0.35], "parts": [
+    {"shape": "box", "role": "timber.frame", "size": [0.6, 0.3, 0.35], "at": [0, 0.15, 0], "radius": 0.01},
+    {"shape": "ring", "role": "metal.brass", "radius": 0.04, "tube": 0.006, "axis": "z", "at": [0, 0.17, 0.181]}]}}
+ ],
+ "finishes": {
+  "floor.main": {"class": "herringbone", "base_rgb": [120, 84, 56], "grain_deg": 45},
+  "joinery.dark": {"class": "veneer", "base_rgb": [172, 122, 84]},
+  "joinery.light": {"class": "lacquer", "base_rgb": [214, 204, 180]},
+  "metal.black": {"same_as": "metal.brass"},
+  "textile.throw": {"class": "canvas", "base_rgb": [46, 66, 92]}
+ }
+}

@@ -438,4 +438,13 @@ if [ -n "$light" ]; then
 else
   echo 'SKIP room light: numpy, Pillow or embreex is not installed'
 fi
+if python3 -c 'import numpy, PIL' 2>/dev/null; then
+  python3 tests/interior.py "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep -E '^(PASS|SKIP) ' "$log"
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_interior.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA INTERIOR OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP interiors: numpy or Pillow is not installed'
+fi
 fi
