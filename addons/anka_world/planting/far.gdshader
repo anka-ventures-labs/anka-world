@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, diffuse_lambert, alpha_to_coverage;
 // A plant from afar: one pane that turns to the eye and one that lies flat for whoever looks down. In the shadow pass it turns to the sun.
 #include "sway.gdshaderinc"
+#include "../roadside/lamplight.gdshaderinc"
 
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D faces : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -58,8 +59,10 @@ void fragment() {
 	ALPHA_ANTIALIASING_EDGE = 0.25;
 	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(map, 0));
 	vec3 n = texture(faces, UV).rgb * 2.0 - 1.0;
-	NORMAL = normalize((VIEW_MATRIX * vec4(right * n.x + up * n.y + out_ * n.z, 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(right * n.x + up * n.y + out_ * (n.z + 1e-3), 0.0)).xyz);
 	BACKLIGHT = ALBEDO * through;
+	float under = 0.5 - 0.5 * normalize(right * n.x + up * n.y + out_ * (n.z + 1e-3)).y;
+	EMISSION = ALBEDO * (vec3(0.8) + 4.0 * through) * 0.55 * mix(0.3, 1.0, under) * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.2;
 }

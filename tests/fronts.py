@@ -21,15 +21,16 @@ STYLES = {
         "door": {"left": 0.5, "right": 0.5, "head": 0.9, "arch": 0.5, "deep": 0.3, "back": "shutter", "hood": 0.1},
         "pane": {"deep": 0.05, "spandrel": 0.9, "panes": 2, "fin": 0.1, "fin_out": 0.3},
         "shelf": {"left": 0.2, "right": 0.2, "head": 0.3, "deep": 0.2, "out": 1.4, "rail": "glass", "ac": 0.5},
-        "coping": {"back": "blind", "band": 0.2},
+        "coping": {"back": "blind", "band": 0.2, "line_top": 0.1},
+        "bay": {"left": 0.4, "right": 0.4, "sill": 0.8, "head": 0.4, "deep": 0.1, "proud": 0.6, "line": 0.15}, "sail": {"back": "blind", "pleat": 1.6}, "dots": {"deep": 0.05, "led_wide": 1.5, "led_high": 4.0},
         "gable": {"body": "hip", "inset": 0.0}, "steep": {"body": "hip", "inset": 0.4}, "vat": {"body": "tank"}},
     "usual": "terrace",
     "styles": {
         "terrace": {"storey": 2.9, "palettes": ["red"], "unit": 5.0, "face": "wide",
                     "zones": [{"floors": 1, "height": 3.2, "rows": {"front": {"repeat": [["door", 1.8], ["sash", 2.4]], "plain": "blank"}, "side": "blank", "party": "blank"}},
                               {"rows": {"front": {"repeat": [["sash", 2.1]], "plain": "blank"}, "side": "blank", "party": "blank"}}],
-                    "roof": [{"kind": "hip", "pitch": 40, "over": 0.3}]},
-        "slab": {"storey": 4.0, "parapet": 1.2, "palettes": ["cold"], "zones": [{"rows": {"front": {"ends": [["blank", 0.5]], "repeat": [["pane", 1.5], ["pane", 1.5], ["shelf", 3.0]], "mirror": True, "plain": "blank"}}}],
+                    "roof": [{"kind": "hip", "pitch": 40, "over": 0.3}, {"kind": "gable", "faces": True, "wide": 0.5, "deep": 0.5, "high": 1.5, "x": 0.2, "on": "top"}]},
+        "slab": {"storey": 4.0, "parapet": 1.2, "palettes": ["cold"], "zones": [{"rows": {"front": {"walls": [{"long": 18.5, "cells": [["bay", 3.0], ["sail", 4.0], ["dots", 6.0], ["blank", 5.5]]}], "ends": [["blank", 0.5]], "repeat": [["pane", 1.5], ["pane", 1.5], ["shelf", 3.0]], "mirror": True, "plain": "blank"}}}],
                  "crown": {"front": "coping"}, "roof": [{"kind": "vat", "wide": 3.0, "deep": 1.5, "high": 2.0}]}}}
 
 
@@ -113,6 +114,10 @@ def main(work):
     assert not between, "a window in a party wall"
     assert sum(int(r[12]) == index["kinds"].index("door") for r in records) == 18
     assert len(tidy(np.array(ring, float))) == 6
+    # A wall as long as one that was read off a photograph has its bays, in its order and stretched to fit. The others repeat.
+    index, records = json.loads((work / "fronts-b/index.json").read_text()), np.fromfile(work / "fronts-b/records.bin", "<f4").reshape(-1, FIELDS)
+    bays = [r for r in records if int(r[12]) == index["kinds"].index("bay")]
+    assert np.allclose(sorted(float(b[16]) for b in bays), [3 * w / 18.5 for w in (18.1, 22, 22, 22)], atol=0.02), [float(b[16]) for b in bays]
     (work / "fronts-styles.json").write_text(json.dumps(STYLES))
     print("PASS fronts of two quarters")
 

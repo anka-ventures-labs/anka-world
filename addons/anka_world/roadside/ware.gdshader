@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode cull_back;
+#include "lamplight.gdshaderinc"
 // Painted and bare metal, plastic, concrete and timber of street furniture, in the colour of each corner.
 // COLOR.a is roughness. Below 0.02 it is the glass of a lamp and shines by `lit`. Below 0.3 it is bare metal.
 uniform float lit = 0.0;
@@ -27,5 +28,6 @@ void fragment() {
 		ALBEDO = colour;
 		ROUGHNESS = clamp(a + 0.15 * low, 0.2, 1.0);
 		METALLIC = a < 0.3 ? 0.85 : 0.0;
+		EMISSION = colour * anka_lamplight(at, CAMERA_POSITION_WORLD);
 	}
 }

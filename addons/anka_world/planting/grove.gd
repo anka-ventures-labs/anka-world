@@ -65,6 +65,10 @@ func _material(shader: Shader, from: float, to: float) -> ShaderMaterial:
 	return mat
 
 
+## Every material in use, once all is planted: for whoever lights them.
+func materials() -> Array[ShaderMaterial]: return _materials
+
+
 # Meshes and materials of one kind, when it is first planted.
 func _open_kind(kind: String) -> Dictionary:
 	if _kinds.has(kind): return _kinds[kind]

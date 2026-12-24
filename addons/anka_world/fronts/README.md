@@ -16,7 +16,7 @@ func _process(_dt):
 	fronts.follow(camera.position)                       # builds the next section on another thread, drops far ones
 
 func new_hour():
-	fronts.light(rig.sky_light() + rig.sun_light() * 0.25, rig.sun_direction, 0.5)    # the last is the share of rooms with a lamp on
+	fronts.light(rig.sky_light() + rig.sun_light() * 0.25, rig.sun_direction, 0.5, 1.0)    # the share of rooms with a lamp on, and how far the lights on the outside are up
 ```
 
 A town by `streets/town.gd` draws plain walls and roofs in the same places. Take the finishes `wall` and `roof` out of each section that `came`, or both will flicker.
@@ -44,8 +44,8 @@ Every point of a cell is a share of its size plus metres. So a kind has one mesh
 One dictionary, usually a JSON file:
 
 - `skins`: how a finish reflects. `metres`, `rough`, `metal`, and with `scan` a surface of `tools/polyhaven.py`, `own` being the share of its own colour that shows and `mean` its mean linear colour, so that paint keeps the colour that was measured. At most 12.
-- `palettes`: for each slot a colour (sRGB as a hex text) and a skin. Slots: `wall accent trim frame rail base roof sign door louvre glass clear deck plant steel`. Glass and clear name no skin. Glass says what share it mirrors seen straight on: 0.12 for two plain panes, 0.3 for a coated curtain wall. `lived` from 0 to 1 is how many of its rooms ever have a light on, `age` from 0 to 1 how long rain has run down its paint. `like` takes over from another palette.
-- `kinds`: cells. `left right sill head` cut the opening, `deep` sets it back, `out` hangs a balcony in front, `rail` is `glass`, `bars`, `solid` or `balusters`, `back` is `glass`, `louvre`, `shutter` or `blind`, which is a plain wall. `cells.gd` lists the rest with what is usual. With `body` a kind is a thing on a roof: `box`, `hip` (`inset` 0 is a gable), `shed`, `canopy`, `tank`.
+- `palettes`: for each slot a colour (sRGB as a hex text) and a skin. Slots: `wall accent trim frame rail base roof sign door louvre glass clear deck plant steel light led led b`. Glass, clear and the lights name no skin. Glass says what share it mirrors seen straight on: 0.12 for two plain panes, 0.3 for a coated curtain wall. `lived` from 0 to 1 is how many of its rooms ever have a light on, `age` from 0 to 1 how long rain has run down its paint, `flood` how strongly lamps on the ground shine up it at night in the colour of `light`. `like` takes over from another palette.
+- `kinds`: cells. `left right sill head` cut the opening, `deep` sets it back, `out` hangs a balcony in front, `rail` is `glass`, `bars`, `solid` or `balusters`, `back` is `glass`, `louvre`, `shutter` or `blind`, which is a plain wall. `proud` moves the whole cell out of the wall, for piers and bays. `line` and `line_top` are strips of light along its left edge and its top, `led_wide` and `led_high` the spacing of points of light on glass, every second row half a step aside. They shine by the last number of `light()`. `pleat` folds a blind wall like sails. `cells.gd` lists the rest with what is usual. With `body` a kind is a thing on a roof: `box`, `hip` (`inset` 0 is a gable), `shed`, `canopy`, `tank`.
 - `styles`: see `tools/fronts/README.md`.
 
 A `room` deeper than 7 m is drawn as a shop or an office, less as a home. `shelves` is the share of them with goods.

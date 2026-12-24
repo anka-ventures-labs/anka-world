@@ -8,6 +8,7 @@ whole town's lamps are a handful of draws with a MultiMesh and `ware.gdshader`. 
 | `kit.gd` | `lamp` `signal_post` `post` `shelter` `bin` `charger` `bollard` `planter` `booth` `lift_gate` `lounger` `parasol` `railing` `fence` `hoop` `goal` `net_posts` `play_tower` `swings` `cable_pole` `cables` `manhole` `drain`, and `pane` for plates and nets |
 | `courts.gd` | Tennis, badminton, pickleball, volleyball, basketball (half of it where only half fits), football, table tennis and playgrounds, with lines to the games' rules |
 | `lamps.gd`, `pool.gdshader` | Night light of any number of lamps: real lights without shadows for the nearest, a pool on the ground for the rest |
+| `lamplight.gdshaderinc`, `star.gdshader` | The same lamps on walls, trees and furniture from a map of the town (`lamps.reach(materials)`), and their heads as points that stay a pixel wide from kilometres away |
 | `plate.gdshader` | Signs and names out of one picture, one draw for a block of the town. The back is bare metal |
 | `mesh_fence.gdshader` | Wire mesh and nets that turn into a veil with distance |
 | `signal.gdshader` | Lamps of traffic lights, by the clock until `phase` is given from `streets/traffic.gd` |
@@ -15,4 +16,4 @@ whole town's lamps are a handful of draws with a MultiMesh and `ware.gdshader`. 
 `COLOR.a` of a mesh is its roughness, below 0.3 bare metal, zero the glass of a lamp. Benches are in `props/bench.gd`.
 
 **Limits.** All proportions are defaults that nobody measured: photograph the real lamp and give its numbers. The pools of far lamps ignore the colour of the ground and shine
-through what stands on it. Lamps light walls only within the reach of the real lights.
+through what stands on it. The map of lamplight knows no shadow: a wall is lit on its dark side too.

@@ -199,6 +199,7 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_fronts.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA FRONTS OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
+  if python3 -c 'import cv2, scipy' 2>/dev/null; then python3 tests/fronts_read.py "$work" | grep '^PASS'; else echo 'SKIP fronts from a photograph: cv2 or scipy is not installed'; fi
   python3 tests/planting.py "$work" | grep '^PASS'
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_planting.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA PLANTING OK' "$log"

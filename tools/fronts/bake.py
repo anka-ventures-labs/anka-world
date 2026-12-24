@@ -119,6 +119,17 @@ class Bake:
         out = (-along[1], along[0])
         self.blocks.setdefault(section, []).append((along[0], 0, out[0], at[0], 0, 1, 0, y, along[1], 0, out[1], at[1], self.kind(name), self.palettes[palette], 1, 0, *size, seed))
 
+    def screen(self, section, said):
+        """A sheet of cells before a wall whose top slopes: from, to (left to right as seen), low, high [left, right], out, step, kind, palette."""
+        a, b = np.array(said["from"], float), np.array(said["to"], float)
+        length = float(np.hypot(*(b - a)))
+        along = (b - a) / length
+        out, count = np.array([-along[1], along[0]]) * said.get("out", 0.5), max(1, round(length / said.get("step", 1.5)))
+        for k in range(count):
+            t = (k + 0.5) / count
+            high = said["high"][0] * (1 - t) + said["high"][1] * t - said["low"]
+            if high > 0.3: self.strip(section, said["kind"], said["palette"], a + along * length * k / count + out, said["low"], along, length / count, high, 1, round(k * 0.618 % 1, 4))
+
     def flat(self, section, rings, y, palette, slot):
         flat = np.concatenate(rings)
         index = np.asarray(mapbox_earcut.triangulate_float64(flat, np.cumsum([len(r) for r in rings]).astype(np.uint32)), int).reshape(-1, 3)
@@ -131,7 +142,15 @@ class Bake:
         self.flats.setdefault(section, []).append(np.column_stack([p[:, 0], np.full(len(p), y), p[:, 1], np.full(len(p), self.palettes[palette] * 16 + slot)]))
 
     def layout(self, row, length, dice):
-        """[(kind, width)] that fills a wall. `repeat` is stretched to a whole number of turns."""
+        """[(kind, width)] that fills a wall. `repeat` is stretched to a whole number of turns. `walls` are walls that were
+        read off a photograph from end to end: the one nearest in length is stretched to fit, if it fits within a fifth."""
+        seen = row.get("walls")
+        if seen:
+            best = min(seen, key=lambda w: abs(math.log(length / w["long"])))
+            if abs(math.log(length / best["long"])) < 0.2:
+                by = length / sum(w for _, w in best["cells"])
+                cells = [(self.pick(name, dice), w * by) for name, w in best["cells"]]
+                return [(name if w >= self.least[name] else row.get("plain", "wall"), w) for name, w in cells]
         ends = [(k, w) for k, w in row.get("ends", [])]
         room = length - 2 * sum(w for _, w in ends)
         turn = row["repeat"]
@@ -156,7 +175,7 @@ class Bake:
         length = float(np.hypot(*(b - a)))
         if length < 0.02: return
         along = (b - a) / length
-        for y, height, floors, rows in zones:
+        for y, height, floors, rows, paint in zones:
             row = rows.get(role) or rows.get("side") or rows["front"]
             if isinstance(row, str): row = dict(repeat=[[row, 3.0]], least=0, plain=row)
             at = 0.0
@@ -164,7 +183,7 @@ class Bake:
             for name, width in strips[::-1] if turned else strips:
                 if width > 0.02:
                     if height < self.tall[name]: name = row.get("plain", "wall")
-                    self.strip(section, name, palette, a + along * at, y, along, width, height, floors, round(dice.random(), 4))
+                    self.strip(section, name, paint or palette, a + along * at, y, along, width, height, floors, round(dice.random(), 4))
                 at += width
 
     def zones(self, style, foot, top, dice):
@@ -189,9 +208,9 @@ class Bake:
         for k, (z, n) in enumerate(plan):
             h = size(z) * by
             # The lowest storey reaches down to the foot, which lies below the ground.
-            made.append((y if k else foot, h if k else h + 0.3 / n, n, z["rows"]))
+            made.append((y if k else foot, h if k else h + 0.3 / n, n, z["rows"], z.get("palette")))
             y += h * n
-        if crown: made.append((y, crown, 1, style["crown"]))
+        if crown: made.append((y, crown, 1, style["crown"], None))
         return made, y
 
     def house(self, row, r, style_name, choice, near):
@@ -288,6 +307,12 @@ class Bake:
                 if spot is None: continue
                 y = (top if one.get("on") == "top" else deck) + one.get("lift", 0.0)
                 name = one["kind"]
+                if one.get("faces"):
+                    # A gable that looks to the front: its ridge runs back from the wall, and in a pair the second mirrors the first.
+                    side = u - w - px if style.get("pair") and i else px
+                    start = corner + x * (u * i + side) - z * over
+                    self.block(section, name, palette, start, y, z, (d, h, w), round(dice.random(), 4))
+                    continue
                 if name == "hip":
                     # The ridge starts half the shorter side in, whichever that is.
                     if d > w: x2, z2, start, w, d = z, -x, corner + x * (u * i + px + w) + z * pz, d, w
@@ -322,6 +347,7 @@ def bake(town, styles, choice, out):
         if one.get("parts"):
             for lower, part in stacked(row, r, one["parts"]): work.house(lower, part, part["style"] or name, one, near)
         else: work.house(row, r, name, one, near)
+        for screen in one.get("screens", []): work.screen(r["section"], screen)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     names = lambda s: tuple(int(v) for v in s.split("_")[1:])

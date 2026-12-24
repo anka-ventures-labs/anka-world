@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
 // A strip of a front from afar: one quad on which each cell is worked out, with the depth of its opening.
 #include "front.gdshaderinc"
+#include "../roadside/lamplight.gdshaderinc"
 
 varying vec3 v_size;
 varying flat ivec2 v_what;    // palette, kind
@@ -29,8 +30,8 @@ void vertex() {
 
 void fragment() {
 	int palette = v_what.x;
-	vec4 t[10];
-	for (int i = 0; i < 10; i++) t[i] = texelFetch(anka_front_kinds, ivec2(i, v_what.y), 0);
+	vec4 t[12];
+	for (int i = 0; i < 12; i++) t[i] = texelFetch(anka_front_kinds, ivec2(i, v_what.y), 0);
 	float w = v_size.x, h = v_size.y;
 	float storey = floor(v_face.y / h);
 	vec2 p = vec2(v_face.x, v_face.y - storey * h);
@@ -176,8 +177,18 @@ void fragment() {
 		shade = mix(shade, 1.0, far);
 		v_sunny = mix(v_sunny, 1.0 - 0.4 * hole, far);
 	}
+	float flood = texelFetch(anka_front_paint, ivec2(15, palette), 0).b;
+	if (flood > 0.0 && !glass) glow += color * texelFetch(anka_front_paint, ivec2(19, palette), 0).rgb * flood * anka_front_show * shade;
+	if (!glass) glow += color * shade * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
+	// Sails: one side of each fold looks along the wall, the other the other way.
+	if (t[11].y > 0.0 && back == 3) {
+		float turn = fract(p.x / w * 2.0), crease = mix(0.28, 0.72, clamp(p.y / h, 0.0, 1.0));
+		normal = normalize(N + T * (turn < crease ? -0.5 : 0.5) * (1.0 - smoothstep(0.6, 1.6, pixel / t[11].y)));
+	}
+	glow += anka_line(p.x, t[10].x, pixel, palette) + anka_line(h - p.y, t[10].y, pixel, palette) + anka_led(v_along, t[10].zw, t[11].w, pixel, palette);
 	ALBEDO = color;
-	EMISSION = glow;
+	// A single broken pixel would fill the lens with light.
+	EMISSION = clamp(mix(vec3(0.0), glow, vec3(equal(glow, glow))), vec3(0.0), vec3(40.0));
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;

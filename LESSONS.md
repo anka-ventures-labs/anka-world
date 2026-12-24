@@ -137,6 +137,15 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   from as near as it is ever drawn, beside the whole one.
 - **Never pack a scene on another thread while the main one waits for it.** Godot asks the main thread for something, and both wait for ever. Read there, pack here.
 
+- **Solve the camera, and a photograph becomes a survey.** Nine corners of towers in one drone picture gave the storeys, bays, tree spacing and roof colours of a whole quarter in an afternoon. Until then all of it was guessed, and the villas had the wrong colour.
+- **A corner on the map may not be the corner you see.** One tower would not fit at all until it was drawn from above: what looked like its corner was the next wing's. When a fit is bad by one mark, draw the plan before you touch the solver.
+- **Try many starts, and forbid a camera under the ground.** A plan with its towers hanging down fits as well as one with them standing up, seen from the other side.
+- **Fold the storeys onto one another.** The median of twenty-four storeys has no curtains, washing or trees left, and its period is known to a centimetre.
+- **Level ground gets twice the light of a wall under a grey sky.** Pavers judged by a white wall came out nearly white.
+- **A lamp has one brightness, daylight another.** Office lights set for the night shone as white panes at noon. Whatever glows needs to know how bright it is outside.
+- **Light the ground alone, and trees stay black.** Pools under far lamps cost nothing and looked right from the air. From a car the crowns beside them were holes in the picture until one small map of lamplight reached leaves and walls too.
+- **One broken pixel lights the whole lens.** With glow switched on, a kerb seen edge-on a street away became a white ball over the lake. It was put down to a leaf, and the next picture, at another size, seemed to prove it. Hide things one by one, and measure the same pixel at the same size before calling it mended.
+
 ## Sources
 
 - **A height raster is not a height.** Google's 2.5D buildings gave every tower of a Hanoi quarter 97 m, with 25 or with 38 floors, a glass tower of 186 m only 60, and halls of 21 m 33.

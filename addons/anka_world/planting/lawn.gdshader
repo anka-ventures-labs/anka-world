@@ -47,7 +47,7 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = colour;
-	NORMAL = normalize(FRONT_FACING ? NORMAL : -NORMAL);
+	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));
 	BACKLIGHT = colour * vec3(0.4, 0.45, 0.1);
 	ROUGHNESS = 0.9;
 }

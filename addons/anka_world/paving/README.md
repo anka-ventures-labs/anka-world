@@ -11,7 +11,7 @@ town.materials["ground"] = paving.material("")                                  
 ```
 
 A row: `scan`, `metres` it covers, `low` and `high` (sRGB of its dark and light spots), and if wanted `rough` [dark, light], `contrast`, `relief`, `patches` (how much
-stretches of some metres differ), `joint` [length, width, gap, shift of each course], `stone` [colour of the gap against the stone, difference between stones], `street`.
+stretches of some metres differ), `joint` [length, width, gap, shift of each course], `stone` [colour of the gap against the stone, difference between stones], `street`, `bands` [[from, to, colour, how much], ...]: pavers of another colour along the road, metres from its edge, four in a table.
 
 - **No repeat shows:** two copies of a scan, turned against each other, trade places over a few metres, and patches of 7 and 31 m lie over them.
 - **Pavers** are drawn, not scanned, so their size is the measured one. They follow the nearest street, whose bearing is green in the land map.

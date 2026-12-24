@@ -14,25 +14,27 @@ const TABLE := [
 	["fin", "fin_out", "lit", "slab"],
 	["spandrel", "ac", "body", "hood_slot"],
 	["cope", "cope_out", "surround", "leaves"],              # a course along the top, a raised border and open shutters round the opening
-	["facet", "facet_wide", "facet_high", "shelves"]]       # panes folded into diamonds: the slope and size. Share of shops with shelves
+	["facet", "facet_wide", "facet_high", "shelves"],       # panes folded into diamonds: the slope and size. Share of shops with shelves
+	["line", "line_top", "led_wide", "led_high"],           # strips of light up the left edge and along the top, metres wide. Points of light every so far
+	["proud", "pleat", "pleat_high", "led"]]                # the whole cell stands out of the wall. Panels folded like a sail: width and height. Metres across a point
 const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 0.0, "out": 0.0, "rail": 0, "rail_high": 1.15,
 	"door_left": 0.0, "door_right": 0.0, "door_sill": 0.0, "door_head": 0.0, "panes": 1, "transom": 0.0, "frame": 0.05, "arch": 0.0,
 	"back": 0, "wall": 0, "inner": 0, "room": 4.5, "band": 0.0, "band_out": 0.03, "hood": 0.0, "hood_out": 0.1,
 	"fin": 0.0, "fin_out": 0.0, "lit": 1.0, "slab": 0.16, "spandrel": 0.0, "ac": 0.0, "body": 0, "hood_slot": 2,
 	"cope": 0.0, "cope_out": 0.12, "surround": 0.0, "leaves": 0.0,
-	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5}
+	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5, "line": 0.0, "line_top": 0.0, "led_wide": 0.0, "led_high": 0.0, "proud": 0.0, "pleat": 0.0, "pleat_high": 5.0, "led": 0.3}
 const WORDS := {
 	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4},
 	"back": {"glass": 0, "louvre": 1, "shutter": 2, "blind": 3, "open": 4},
 	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5}}
 const SLOTS := {"wall": 0, "accent": 1, "trim": 2, "frame": 3, "rail": 4, "base": 5, "roof": 6, "sign": 7, "door": 8, "louvre": 9,
-	"glass": 10, "clear": 11, "deck": 12, "plant": 13, "steel": 14}
+	"glass": 10, "clear": 11, "deck": 12, "plant": 13, "steel": 14, "light": 19, "led": 20, "led b": 21}
 # Things that only some cells have: the shader folds them away by dice.
 const ALWAYS := 0
 const AC := 1
 
 
-## A kind as the shaders read it, ten rows of four.
+## A kind as the shaders read it, twelve rows of four.
 static func numbers(kind: Dictionary) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for row in TABLE:
@@ -114,7 +116,16 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 	var wall := int(v.call("wall")); var inner := int(v.call("inner")); var back := int(v.call("back"))
 	var o := Vector3.ZERO; var x := Vector3.RIGHT; var y := Vector3.UP; var xy := Vector3(1, 1, 0)
 	var at := func(a: float, b: float, c := 0.0) -> Vector3: return Vector3(a, b, c)
-	if back == 3:
+	if back == 3 and v.call("pleat") > 0.0:
+		# Two turns of sails: each folds along a line that leans, wide at the foot of one and at the head of the next.
+		var out_ := 0.16 * v.call("pleat") as float
+		for i in 2:
+			var a := i * 0.5; var b := a + 0.5
+			var low_ := a + 0.5 * 0.28; var high_ := a + 0.5 * 0.72
+			var p := [Vector3(a, 0, 0), o]; var q := [Vector3(low_, 0, 0), at.call(0, 0, out_)]; var r_ := [Vector3(high_, 1, 0), at.call(0, 0, out_)]; var t_ := [Vector3(a, 1, 0), o]
+			s.quad([p, q, r_, t_], Vector3(-1, 0, 1.4).normalized(), wall)
+			s.quad([q, [Vector3(b, 0, 0), o], [Vector3(b, 1, 0), o], r_], Vector3(1, 0, 1.4).normalized(), wall)
+	elif back == 3:
 		s.face(o, o, xy, o, wall)
 	else:
 		if l > 0.0: s.face(o, o, y, at.call(l, 0), wall)
@@ -228,6 +239,20 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 		var foot := 0.08 + (0.02 if out > 0.7 else sill) if floor_ else maxf(sill - 0.85, 0.25)
 		var fx := l + 0.12
 		s.box(o, at.call(fx, foot, fz - 0.3), o, at.call(fx + 0.8, foot + 0.56, fz), 18, "rltbf", AC)
+
+
+	var proud: float = v.call("proud")
+	if proud > 0.0:
+		for part in [s, clear]:
+			for i in part._at.size(): part._at[i].z += proud
+		s.quad([[o, o], [y, o], [y, at.call(0, 0, proud)], [o, at.call(0, 0, proud)]], Vector3.LEFT, wall)
+		s.quad([[x, o], [xy, o], [xy, at.call(0, 0, proud)], [x, at.call(0, 0, proud)]], Vector3.RIGHT, wall)
+		s.quad([[o, o], [x, o], [x, at.call(0, 0, proud)], [o, at.call(0, 0, proud)]], Vector3.DOWN, wall)
+		s.quad([[y, o], [xy, o], [xy, at.call(0, 0, proud)], [y, at.call(0, 0, proud)]], Vector3.UP, wall)
+	var line: float = v.call("line")
+	if line > 0.0: s.box(o, at.call(0, 0, proud), y, at.call(line, 0, proud + 0.05), 19, "rlf")
+	var over: float = v.call("line_top")
+	if over > 0.0: s.box(y, at.call(0, -over, proud), xy, at.call(0, 0, proud + 0.05), 19, "tbf")
 
 
 static func _body(s: RefCounted, kind: Dictionary) -> void:

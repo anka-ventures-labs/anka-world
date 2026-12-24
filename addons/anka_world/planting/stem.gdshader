@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode world_vertex_coords;
 // Bark: a scan packed by tools/scan_pack.py in the colour of the real stem, with rings for a palm.
 #include "sway.gdshaderinc"
+#include "../roadside/lamplight.gdshaderinc"
 
 uniform sampler2D scan : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tone : source_color = vec3(0.4, 0.36, 0.31);
@@ -34,6 +35,7 @@ void fragment() {
 	ALBEDO = colour;
 	NORMAL_MAP = vec3(got.rg, 1.0);
 	NORMAL_MAP_DEPTH = 0.9;
+	EMISSION = colour * 0.55 * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.25;
 	AO = mix(0.4, 1.0, open);

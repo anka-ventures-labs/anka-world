@@ -47,6 +47,8 @@ func open(folder: String, rows: Dictionary, maps := {}) -> bool:
 	var look := PackedVector4Array()
 	var joint := PackedVector4Array()
 	var stone := PackedVector4Array()
+	var bands := PackedVector4Array()
+	var band_tones := PackedVector3Array()
 	names = PackedStringArray(rows.keys())
 	for name in rows:
 		var row: Dictionary = rows[name]
@@ -66,6 +68,12 @@ func open(folder: String, rows: Dictionary, maps := {}) -> bool:
 		joint.append(Vector4(j[0], j[1], j[2], j[3]))
 		var s: Array = row.get("stone", [0.6, 0.6, 0.6, 0.0])
 		stone.append(Vector4(s[0], s[1], s[2], s[3]))
+		for one in row.get("bands", []):
+			bands.append(Vector4(lay.size() - 1, one[0], one[1], one[3]))
+			band_tones.append(linear(one[2]))
+	if bands.size() > 4: push_error("More than four bands")
+	bands.resize(4)
+	band_tones.resize(4)
 	var array := Texture2DArray.new()
 	if array.create_from_images(images) != OK:
 		push_error("Scans of one table must be of one size")
@@ -73,7 +81,7 @@ func open(folder: String, rows: Dictionary, maps := {}) -> bool:
 	while lay.size() < MOST:
 		for list in [lay, look, joint, stone]: list.append(Vector4.ZERO)
 		for list in [low, high]: list.append(Vector3.ZERO)
-	_shared = {"scans": array, "lay": lay, "low": low, "high": high, "look": look, "joint": joint, "stone": stone}
+	_shared = {"scans": array, "lay": lay, "low": low, "high": high, "look": look, "joint": joint, "stone": stone, "bands": bands, "band_tones": band_tones}
 	for key in maps: _shared[key] = maps[key]
 	return true
 

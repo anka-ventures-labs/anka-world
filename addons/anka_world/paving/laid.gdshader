@@ -36,6 +36,9 @@ uniform ivec3 split_rows = ivec3(0);
 uniform vec4 town = vec4(-1.0, -1.0, 2.0, 2.0);
 uniform vec4 town_near = vec4(-1.0, -1.0, 2.0, 2.0);
 uniform float wet = 0.0;
+// Rows of pavers in another colour along the road: which row of the table, from and to how many metres from the road's edge, how much of the colour.
+uniform vec4 bands[4];
+uniform vec3 band_tones[4];
 varying vec3 at;
 varying vec3 up;
 
@@ -79,7 +82,9 @@ void fragment() {
 	if (upright) p = UV;
 	vec2 slope;
 	float light = read(r, p, slope).x;
-	float seen = length(fwidth(p));
+	// A sliver seen edge-on has no size that can be told. Without a bound its sums below have no value, and glow makes a ball of light of that pixel.
+	float seen = min(length(fwidth(p)), 100.0);
+	if (!(seen >= 0.0)) seen = 100.0;
 	float t = clamp(0.5 + (light - 0.5) * lay[r].z, 0.0, 1.0);
 	float patch_ = anka_patch(at.xz, 7.0, 21u) * 0.6 + anka_patch(at.xz, 31.0, 22u) * 0.4;
 	vec3 colour = mix(low[r], high[r], t) * mix(1.0 - look[r].z, 1.0 + look[r].z, patch_);
@@ -109,11 +114,15 @@ void fragment() {
 		vec2 askew = (dice.zw - 0.5) * 0.02 * far;
 		slope += upright ? vec2(0.0) : turned(fall * bevel * 0.5 + askew, -bearing);
 	}
+	if (!upright) for (int i = 0; i < 4; i++) {
+		float off = lie.g * 6.4;
+		if (bands[i].w > 0.0 && int(bands[i].x + 0.5) == r && off > bands[i].y && off < bands[i].z) colour = mix(colour, band_tones[i] * colour / max((low[r] + high[r]) * 0.5, vec3(0.02)), bands[i].w);
+	}
 	if (look[r].w > 0.5 && !upright) {
 		// Tyres polish and darken two tracks in each lane, and oil drips between them. Dust gathers along the kerb.
 		float off = lie.r * 2.55 + 0.25 * (anka_patch(p, 5.0, 41u) - 0.5);
-		float track = exp(-pow((off - 0.82) / 0.3, 2.0)) * step(off, 2.4);
-		float oil = exp(-pow(off / 0.32, 2.0));
+		float track = exp(-(off - 0.82) * (off - 0.82) / 0.09) * step(off, 2.4);
+		float oil = exp(-off * off / 0.1024);
 		float kerb = 1.0 - smoothstep(0.1, 1.0, lie.g * 6.4 + 0.5 * (patch_ - 0.5));
 		colour *= 1.0 - 0.12 * track - 0.07 * oil * (0.5 + patch_);
 		colour = mix(colour, colour * vec3(1.45, 1.36, 1.2), kerb * 0.55);
@@ -128,6 +137,10 @@ void fragment() {
 		rough = mix(rough, 0.62, left);
 		slope *= mix(1.0, 0.6, left);
 	}
+	colour = mix(vec3(0.2), clamp(colour, 0.0, 1.0), vec3(equal(colour, colour)));
+	if (!(rough >= 0.0)) rough = 0.9;
+	if (!(dot(slope, slope) < 100.0)) slope = vec2(0.0);
+	if (!(dot(NORMAL, NORMAL) > 0.01)) NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	ALBEDO = colour * (1.0 - 0.35 * wet);
 	ROUGHNESS = clamp(mix(rough, 0.2, wet), 0.05, 1.0);
 	SPECULAR = 0.35;

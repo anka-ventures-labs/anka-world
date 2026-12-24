@@ -16,6 +16,8 @@ uniform vec3 anka_front_outside = vec3(1.0);
 uniform float anka_front_lamp = 0.55;
 // Share of rooms with a light on.
 uniform float anka_front_lit : hint_range(0.0, 1.0) = 0.0;
+// How far the lights on the outside of buildings are up: strips along their edges and points on their glass.
+uniform float anka_front_show : hint_range(0.0, 1.0) = 0.0;
 // Towards the sun, and how much of the light on a sunlit wall comes from it.
 uniform vec3 anka_front_sun = vec3(0.0, 1.0, 0.0);
 
@@ -37,6 +39,32 @@ float anka_stripe(float x, float step_, float wide, float pixel) {
 	float a = x / step_ - 0.5 * w, b = a + w;
 	float full = (floor(b) - floor(a)) * d + min(fract(b), d) - min(fract(a), d);
 	return clamp(full / w, 0.0, 1.0);
+}
+
+// Light of a strip `wide` metres across whose edge lies `d` metres away. Seen from afar it is thinner than a pixel and keeps its strength.
+vec3 anka_line(float d, float wide, float pixel, int palette) {
+	if (wide <= 0.0 || anka_front_show <= 0.0) return vec3(0.0);
+	vec4 lamp = texelFetch(anka_front_paint, ivec2(19, palette), 0);
+	float w = max(wide, pixel * 1.1);
+	return lamp.rgb * lamp.a * anka_front_show * step(d, w) * wide / w;
+}
+
+// Points of light on a glass front, every second row half a step aside. `m` metres along the wall and up.
+vec3 anka_led(vec2 m, vec2 every, float across, float pixel, int palette) {
+	if (every.x <= 0.0 || anka_front_show <= 0.0) return vec3(0.0);
+	vec4 one = texelFetch(anka_front_paint, ivec2(20, palette), 0), two = texelFetch(anka_front_paint, ivec2(21, palette), 0);
+	vec2 q = m / every;
+	vec2 a = (fract(q) - 0.5) * every, b = (fract(q + 0.5) - 0.5) * every;
+	vec2 id = dot(a, a) < dot(b, b) ? floor(q) : floor(q + 0.5) + 0.5;
+	float d = sqrt(min(dot(a, a), dot(b, b))), r = across * 0.5, big = max(r, pixel * 0.7);
+	float mean = 2.0 * PI * r * r / (every.x * every.y);
+	float soft = max(pixel * 0.5, 0.004);
+	float point = (1.0 - smoothstep(big - soft, big + soft, d)) * r * r / (big * big);
+	point = mix(point, mean, smoothstep(0.2, 0.45, big / min(every.x, every.y)));
+	// The show: bands of the second colour across the first, a few rows deep, ragged at their edges.
+	float t = smoothstep(0.56, 0.7, anka_soft(vec2(id.x * 0.03 + 5.0, id.y * 0.21)) * 0.85 + anka_dice(id) * 0.15);
+	vec3 lamp = mix(one.rgb * one.a, two.rgb * two.a, t);
+	return lamp * anka_front_show * (point + mean * 0.12);
 }
 
 struct AnkaPaint { vec3 color; float rough; float metal; vec2 tilt; };
@@ -88,7 +116,8 @@ vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share) {
 	float fold = 0.82 + 0.18 * sin(q.x * 38.0 + 3.0 * sin(q.x * 5.0 + seed * 40.0));
 	vec3 cloth = mix(vec3(0.62, 0.59, 0.53), mix(vec3(0.42, 0.40, 0.38), vec3(0.55, 0.45, 0.33), step(0.5, c)), step(0.55, e)) * fold;
 	float drawn = step(open, across) * step(q.y, size.y - 0.1);
-	vec3 lamp = LAMPS[int(e * 2.999)] * (anka_front_lamp * (0.45 + 0.9 * c));
+	// Half the homes burn warm lamps, one in seven cold ones.
+	vec3 lamp = LAMPS[e < 0.5 ? 0 : (e < 0.86 ? 1 : 2)] * (anka_front_lamp * (0.45 + 0.9 * c));
 	// Walls, floor and ceiling by the first plane that the ray meets.
 	float tx = abs(d.x) < 1e-4 ? 1e4 : ((d.x > 0.0 ? size.x : 0.0) - p.x) / d.x;
 	float ty = abs(d.y) < 1e-4 ? 1e4 : ((d.y > 0.0 ? size.y : 0.0) - p.y) / d.y, tz = size.z / d.z;

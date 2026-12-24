@@ -65,20 +65,26 @@ func _exit_tree() -> void:
 	_task = -1
 
 
+## The materials of all walls, for whoever lights them: roadside/lamps.gd.
+func materials() -> Array[ShaderMaterial]: return [_solid, _shell]
+
+
 func tell(key: String, value: Variant) -> void:
 	for mat in [_solid, _clear, _shell, _deck]: mat.set_shader_parameter(key, value)
 
 
-## Light on level ground outside in display units, the way to the sun, the share of rooms with a lamp on.
-func light(outside: Vector3, sun: Vector3, lit: float) -> void:
+## Light on level ground outside in display units, the way to the sun, the share of rooms with a lamp on, and how far the
+## lights on the outside of buildings are up.
+func light(outside: Vector3, sun: Vector3, lit: float, show_ := 0.0) -> void:
 	tell("anka_front_outside", outside)
 	tell("anka_front_sun", sun)
 	tell("anka_front_lit", lit)
+	tell("anka_front_show", show_)
 
 
 func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	var names: Array = styles.skins.keys()
-	var paint := Image.create_empty(16, styles.palettes.size(), false, Image.FORMAT_RGBAF)
+	var paint := Image.create_empty(24, styles.palettes.size(), false, Image.FORMAT_RGBAF)
 	var row := 0
 	for key in styles.palettes:
 		var palette := palette_of(styles.palettes, key)
@@ -86,12 +92,12 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 			if not palette.has(slot): continue
 			var said: Array = palette[slot]
 			var color := Color(said[0]).srgb_to_linear()
-			# Glass has no skin. It says what share it mirrors instead.
-			color.a = float(said[1]) if slot in ["glass", "clear"] else float(names.find(said[1]))
+			# Glass has no skin. It says what share it mirrors instead, and a light how strong it is.
+			color.a = float(said[1]) if slot in ["glass", "clear", "light", "led", "led b"] else float(names.find(said[1]))
 			if color.a < 0.0: push_error("Palette %s wants the skin %s, which is not there" % [key, said[1]])
 			paint.set_pixel(Cells.SLOTS[slot], row, color)
-		# The last column holds numbers: how much of the house is lived in, and how old its paint is.
-		paint.set_pixel(15, row, Color(palette.get("lived", 1.0), palette.get("age", 0.15), 0.0, 0.0))
+		# Column 15 holds numbers: how much of the house is lived in, how old its paint is, and how strongly it is floodlit.
+		paint.set_pixel(15, row, Color(palette.get("lived", 1.0), palette.get("age", 0.15), palette.get("flood", 0.0), 0.0))
 		row += 1
 	tell("anka_front_paint", ImageTexture.create_from_image(paint))
 	var table := Image.create_empty(Cells.TABLE.size(), styles.kinds.size(), false, Image.FORMAT_RGBAF)

@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 // A cell of a front as geometry. Vertices are shares of the cell's size plus metres: see cells.gd.
 #include "front.gdshaderinc"
+#include "../roadside/lamplight.gdshaderinc"
 
 varying vec3 v_cell;          // where in the cell, metres
 varying vec3 v_size;
@@ -52,6 +53,10 @@ void fragment() {
 			ALBEDO *= mix(1.0, 0.25 + 0.35 * step(0.5, fract(around * 28.0)), step(around, 0.23));
 		}
 		ROUGHNESS = 0.45;
+	} else if (slot == 19) {
+		vec4 lamp = texelFetch(anka_front_paint, ivec2(19, palette), 0);
+		ALBEDO = vec3(0.6);
+		EMISSION = lamp.rgb * lamp.a * anka_front_show;
 	} else if (slot == 10) {
 		vec3 T = normalize((VIEW_MATRIX * vec4(v_right, 0.0)).xyz);
 		vec3 d = vec3(-dot(VIEW, T), -dot(VIEW, up), dot(VIEW, n));
@@ -66,6 +71,8 @@ void fragment() {
 		ALBEDO = vec3(tint.a);
 		METALLIC = 1.0;
 		EMISSION = dark ? anka_front_outside * tint.rgb * 0.03 : room * tint.rgb * (1.0 - tint.a);
+		vec4 t10 = texelFetch(anka_front_kinds, ivec2(10, v_what.z), 0), t11 = texelFetch(anka_front_kinds, ivec2(11, v_what.z), 0);
+		EMISSION += anka_led(v_along, t10.zw, t11.w, pixel, palette);
 		// No two panes hang quite alike.
 		vec2 pane = floor(vec2((v_cell.x - t0.x) / max((v_size.x - t0.x - t0.y) / max(t3.x, 1.0), 0.3), dark ? 1.0 : 0.0)) + v_seed * 97.0;
 		NORMAL = normalize(n + T * (fold.x + (anka_dice(pane) - 0.5) * 0.02) + up * (fold.y + (anka_dice(pane + 3.0) - 0.5) * 0.02));
@@ -91,6 +98,9 @@ void fragment() {
 		ALBEDO = p.color * (slot == 0 || slot == 1 || slot == 2 || slot == 5 ? anka_grime(v_along, texelFetch(anka_front_paint, ivec2(15, palette), 0).g) : 1.0);
 		ROUGHNESS = p.rough;
 		METALLIC = p.metal;
+		float flood = texelFetch(anka_front_paint, ivec2(15, palette), 0).b;
+		if (flood > 0.0) EMISSION += ALBEDO * texelFetch(anka_front_paint, ivec2(19, palette), 0).rgb * flood * anka_front_show * (level > 0.75 ? 0.15 : 1.0);
+		EMISSION += ALBEDO * anka_lamplight(v_world, CAMERA_POSITION_WORLD) * (level > 0.75 ? 0.6 : 1.0);
 		vec3 side = normalize(cross(up, n) + vec3(1e-5));
 		NORMAL = normalize(NORMAL + (side * p.tilt.x + (level > 0.75 ? cross(n, side) : up) * p.tilt.y) * 0.7);
 		// Corners where a slab meets a wall stay darker than the open sky would have them.
@@ -98,4 +108,5 @@ void fragment() {
 		AO = depth > 0.05 ? mix(1.0, 0.55, smoothstep(0.0, 1.5, depth)) : 1.0;
 		AO_LIGHT_AFFECT = 0.0;
 	}
+	EMISSION = clamp(mix(vec3(0.0), EMISSION, vec3(equal(EMISSION, EMISSION))), vec3(0.0), vec3(40.0));
 }
