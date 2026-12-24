@@ -29,7 +29,7 @@ func setup(rows: Array, ware: Material, more := {}) -> void:
 		made.position = Vector3(row.at[0], row.at[1], row.at[2])
 		made.rotation.y = row.turn
 		add_child(made)
-		_court(made, row, more.get("look", {}).get(row.sport, LOOK.get(row.sport, LOOK[""])), ware, net, wire)
+		_court(made, row, row.get("look", more.get("look", {}).get(row.sport, LOOK.get(row.sport, LOOK[""]))), ware, net, wire)
 
 
 func _add(to: Node3D, mesh: Mesh, look: Material, at := Transform3D(), shade := true, seen := 0.0) -> void:

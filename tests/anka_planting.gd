@@ -100,8 +100,15 @@ func furniture() -> void:
 	var rows := []
 	for sport in Courts.LOOK:
 		for size in [[36.0, 18.0], [9.0, 8.0]]: rows.append({"id": sport + str(size), "sport": sport, "at": [10, 0.1, -20], "turn": 0.4, "size": size, "ring": [[4, -24], [18, -24], [18, -12], [4, -12]]})
+	# One that brings its own colours.
+	rows.append({"id": "own", "sport": "badminton", "at": [60, 0, 0], "turn": 0.0, "size": [16.0, 8.0], "look": ["ff0000", "0000ff", "ffffff", 0.0]})
 	courts.setup(rows, ware)
 	expect(courts.get_child_count() == rows.size(), "Courts are missing")
+	var worn := false
+	for part: MeshInstance3D in courts.get_child(courts.get_child_count() - 1).get_children():
+		var tints = part.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		if tints: worn = worn or tints[0].b > 0.9 and tints[0].r < 0.1
+	expect(worn, "A court does not wear its own colours")
 	for court in courts.get_children():
 		for part: MeshInstance3D in court.get_children(): expect((part.transform * part.mesh.get_aabb()).position.y > -0.06, "Something of a court is under the ground")
 	courts.free()

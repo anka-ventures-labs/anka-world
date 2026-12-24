@@ -12,7 +12,7 @@ from body import BAND, BAND_FRONT, BOX, FLANK, FLAT_FLANK, INNER, LENS, LID_ON, 
 from head import RR, ring_, rim_profile
 from vehicles import panels, wheels
 from vehicles.shapes import even, face, fill, grid, join, lerp, nrm, oval, stitches
-from vehicles.twowheel import Skin, bar, bolt, grooves, lathe, limb, loft, melt, plate, skinned, spring, tube, tyre, word
+from vehicles.twowheel import Skin, bar, bolt, grooves, lathe, limb, loft, melt, plate, reflector, skinned, spring, tube, tyre, word
 
 H = Heap()
 CELL = float(os.environ.get("CELL", 0.0042))
@@ -107,16 +107,10 @@ H.put("body", "satin", SHIELD.raised(blade, .0110, .0075, .0016, .006, 3), mirro
 H.put("body", "gloss", SHIELD.cut(TURN.buffer(.003), gap=0, inset=.0085, radius=.0005, depth=.001, cell=.02, step=.01), mirror=True)
 lens_ = LENS.buffer(-.0012).difference(TRIM.buffer(.0004))
 lens_ = panels.big(lens_)
-H.put("body", "turn-fr", SHIELD.raised(lens_, .0095, .0085, .0016, .006, 2), mirror=True)
-# Eight cells behind the lens, divided by thin bright walls.
-q = A(lens_.minimum_rotated_rectangle.exterior.coords)[:-1]
-e = q[1] - q[0] if np.linalg.norm(q[1] - q[0]) > np.linalg.norm(q[2] - q[1]) else q[2] - q[1]
-o = q[np.argmin(q @ nrm(e))]
-n2 = nrm(A([-e[1], e[0]]))
-for k in range(1, 8):
-    p = o + e * k / 8
-    s = sg.LineString([p - n2 * .05, p + n2 * .05]).buffer(.0005).intersection(lens_.buffer(-.0022))
-    if not s.is_empty: H.put("body", "satin", SHIELD.raised(panels.big(s), .0010, -.0002, .0001, .01, 1), mirror=True)
+# Eight bowls under a clear lens.
+glass, bowls = SHIELD.lamp(lens_, .0012, .0070, (.013, .030), bowl=.9, h=.005)
+H.put("body", "lens", glass, mirror=True)
+H.put("body", "turn-fr", bowls, mirror=True)
 
 # ================================================================ the tail lamp of 2022: a raised hood. Its outline from the side is drawn, its lens is seen in one photograph from the left
 b0 = TOP_ED[TOP_ED[:, 2] > .560]
@@ -154,14 +148,37 @@ def hood(finish, u0, u1, v0, v1):
     H.put("body", finish, face(grid(PROFILE(np.linspace(v0, v1, max(3, int((v1 - v0) * 7) + 1)))[:, i]), (2, 1.2, 3)), mirror=True)
 
 
+
+
+LONG = float(np.linalg.norm(np.diff(b0, axis=0), axis=1).sum())
+WIDE_ = float(np.linalg.norm(np.diff(PROFILE(np.linspace(1, 2.75, 20)), axis=0), axis=2).sum(0).mean())
+on_hood = lambda q: A([[np.interp(a, kk * LONG, c) for c in PROFILE(1 + 1.75 * b / WIDE_).T] for a, b in q])
+
+
+def under_hood(q, h):
+    """(metres along the hood's foot, across it from the top of its wall), `h` over the glass."""
+    e = 1e-3
+    lo, hi = A([0, 0]), A([LONG, WIDE_])
+    a = on_hood(np.clip(q + [e, 0], lo, hi)) - on_hood(np.clip(q - [e, 0], lo, hi))
+    b = on_hood(np.clip(q + [0, e], lo, hi)) - on_hood(np.clip(q - [0, e], lo, hi))
+    n = nrm(np.cross(a, b))
+    return on_hood(q) + n * np.sign((n * [1, 1, .6]).sum(1))[:, None] * np.reshape(h, (-1, 1))
+
+
+def bowls(finish, u0, u1, v0, v1, pitch, **k):
+    H.put("body", finish, reflector(sg.box(u0 * LONG, (v0 - 1) / 1.75 * WIDE_, u1 * LONG, (v1 - 1) / 1.75 * WIDE_), under_hood, .0060, pitch, (1, 0), **k), mirror=True)
+
+
+# A clear skin over red mirrors: a narrow one all round, and behind the wide one that brakes, with the turn lamps at its corners.
 hood("cover", 0, 1, 0, 1)
-hood("tail", 0, 1, 1, 2)
+hood("lens", 0, 1, 1, 2)
+hood("lens", u_corner - .20, 1, 2, 2.75)
+bowls("tail", 0, 1, 1, 2, (.014, .02), bowl=.6, h=.006)
+bowls("turn-rr", u_corner - .20, u_corner - .015, 2, 2.75, (.013, .013), bowl=.8, h=.005)
+bowls("brake", u_corner, 1, 2, 2.75, (.012, .013), bowl=.8, h=.005)
 hood("cover", 0, u_corner - .20, 2, 3)
-hood("turn-rr", u_corner - .20, u_corner - .015, 2, 2.75)
-hood("cover", u_corner - .20, u_corner - .015, 2.75, 3)
-hood("cover", u_corner - .015, u_corner, 2, 3)
-hood("brake", u_corner, 1, 2, 2.75)
-hood("cover", u_corner, 1, 2.75, 3)
+hood("cover", u_corner - .20, 1, 2.75, 3)
+hood("cover", u_corner - .015, u_corner, 1.99, 2.76)
 lid_ = sg.Polygon(np.vstack([SHOULDER[:, [0, 2]], (SHOULDER[:, [0, 2]] * [-1, 1])[::-1][1:]])).buffer(0)
 v2, t2 = fill(lid_, .012)
 edge_l = sg.LineString(SHOULDER[:, [0, 2]])
@@ -214,14 +231,14 @@ for p in vee(tip_[1] - foot_[1], abs(tip_[0]) * 2, .0190): on_tail(affinity.tran
 high = base_[1, 1] - base_[0, 1]
 name_ = word("VINFAST", 1.0, .85, .19)
 wide_ = abs(behind((1204, 3130))[0, 0]) * 2 / (name_[-1].bounds[2] - name_[0].bounds[0])
-for p in name_: on_tail(affinity.translate(affinity.scale(panels.big(p.buffer(-.05).buffer(.08).buffer(-.03)), wide_, high, origin=(0, 0)), 0, base_[:, 1].mean()), "chrome", .0018, .0004)
+for p in name_: on_tail(affinity.translate(affinity.scale(p, wide_, high, origin=(0, 0)), 0, base_[:, 1].mean()), "chrome", .0018, .0004)
 # Seams of the tail's middle panel.
 for x in (.0805,):
     q = line([.0880, .5815, .8555], [.0850, .5490, .8950], [.0820, .5255, .9120], [.0806, .5015, .9240], [.0767, .4790, .9225], n=50)
     uu, vv, _ = FLAT_FLANK.foot(q)
     P, N = FLAT_FLANK.eval(uu, vv), FLAT_FLANK.frame(uu, vv)[2]
     s_ = nrm(np.cross(N, np.gradient(P, axis=0)))
-    H.put("body", "groove", face(grid(np.stack([P + s_ * k + N * .0007 for k in (-.0008, .0008)], 1)), (.3, .6, 3)), mirror=True)
+    H.put("body", "groove", face(grid(np.stack([P + s_ * k + N * .0012 for k in (-.0008, .0008)], 1)), (.3, .6, 3)), mirror=True)
 
 # Writing on the side lid, from the picture on the manual's cover.
 lid = lambda *px: LID_SKIN.seen("cover", PIX(*px), True)

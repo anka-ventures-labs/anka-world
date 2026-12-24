@@ -21,7 +21,7 @@ bike.move(dt, 0.0, 0.5)                                      # speed and bend: t
 - **Published:** wheelbase 1.280 m, tyres 90/90-12, seat 750 mm.
 - **Estimated:** how far the steering axis lies behind the legs (40 mm, which gives 63 mm of trail). How far the flank bulges between its measured lines. The hands and hips of whoever rides. Metal and flake of the paints. The seat's top is
   5 mm lower than in the side picture, since the quarter view asks for it.
-- **Invented:** the underside, the inner liner, the back of the headlamp, the left side of the motor (as the right one), the pattern of the tyre, small print. The arm's left cover is the right one's image; the real one has another edge.
+- **Invented:** the underside, the inner liner, the back of the headlamp, the left side of the motor (as the right one), the pattern of the tyre, small print, the small mirrors under the lenses of tail and turn lamps. The arm's left cover is the right one's image; the real one has another edge.
 - **Missing:** the brake cable's way at the rear, the word Lite and the lettering on tyres, a live dash, the charging socket, the inside under the seat, footrests that fold out.
 - `far.glb.bin` has 2,500 triangles and is up to 2 cm off. Nearer than 10 m small holes show where the seat meets the body.
 - The belly of the drawing is 0.14 m over the ground in the middle and 0.16 m at its edge. VinFast says 150 mm.

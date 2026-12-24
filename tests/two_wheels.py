@@ -94,6 +94,20 @@ def tyres():
         assert (n[face][:, 0] * side > .7).all() and ((g * n[f].sum(1)).sum(1) > -1e-12).all(), side
 
 
+def mirrors():
+    """Bowls under a lens: all of the outline is filled, on either side, below the lens and with their faces to it."""
+    import shapely.geometry as sg
+    shape = sg.Polygon([(0, 0), (.11, .02), (.13, .05), (.02, .035)])
+    for side in (1, -1):
+        v, n, f = t.reflector(shape, lambda q, h: np.c_[side * (.2 + np.reshape(h, -1)), q[:, 1], q[:, 0]], deep=.010, pitch=(.014, .012), bowl=.6)
+        g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+        assert abs(np.abs(g[:, 0]).sum() / 2 / shape.area - 1) < .03, "bowls leave holes or overlap"
+        assert (g[:, 0] * side > 0).all() and (n[:, 0] * side > .5).all(), side
+        depth = np.abs(v[:, 0])
+        assert abs(depth.min() - .190) < 3e-4 and .191 < depth.max() < .197, (depth.min(), depth.max())
+    assert len(t.reflector(shape, lambda q, h: np.c_[q, h], pitch=(.02, .05))[2]) < len(f)
+
+
 def fars(work):
     """Bolts and a disc go, a spoked wheel closes, lamps stay however small."""
     folder = Path(work) / "far"
@@ -122,5 +136,6 @@ steers()
 lofts()
 melts()
 tyres()
+mirrors()
 fars(sys.argv[1])
-print("PASS two wheels: a cut picture's lens axis, steering, lofts, melted shapes, tyres, far copies")
+print("PASS two wheels: a cut picture's lens axis, steering, lofts, melted shapes, tyres, lamps, far copies")

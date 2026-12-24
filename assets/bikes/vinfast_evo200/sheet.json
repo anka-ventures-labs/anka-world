@@ -214,35 +214,41 @@
   },
   "tail": {
    "kind": "lamp",
-   "pigment": "#b81512",
+   "pigment": "#e0201a",
    "glow": "#ff1c10",
-   "rough": 0.2
+   "rough": 0.2,
+   "metal": 0.85
   },
   "brake": {
    "kind": "lamp",
-   "pigment": "#a5100f",
+   "pigment": "#e0201a",
    "glow": "#ff1c10",
-   "rough": 0.2
+   "rough": 0.16,
+   "metal": 0.85
   },
   "turn-fr": {
    "kind": "lamp",
-   "pigment": "#e08a24",
-   "rough": 0.2
+   "pigment": "#f0952a",
+   "rough": 0.16,
+   "metal": 0.85
   },
   "turn-fl": {
    "kind": "lamp",
-   "pigment": "#e08a24",
-   "rough": 0.2
+   "pigment": "#f0952a",
+   "rough": 0.16,
+   "metal": 0.85
   },
   "turn-rr": {
    "kind": "lamp",
-   "pigment": "#b9bab8",
-   "rough": 0.2
+   "pigment": "#dcdad4",
+   "rough": 0.16,
+   "metal": 0.9
   },
   "turn-rl": {
    "kind": "lamp",
-   "pigment": "#b9bab8",
-   "rough": 0.2
+   "pigment": "#dcdad4",
+   "rough": 0.16,
+   "metal": 0.9
   }
  },
  "rider": {
@@ -260,6 +266,11 @@
    0.2745,
    1.0247,
    -0.1887
+  ],
+  "bar": [
+   0.9819,
+   -0.0093,
+   0.1894
   ],
   "grip": [
    -0.035,

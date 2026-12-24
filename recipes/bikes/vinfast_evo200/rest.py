@@ -10,7 +10,7 @@ from body import BELLY, BOX, DECK, FLANK, INNER, POCKET, SHIELD, SIGNAL, TURN, P
 from head import CUTS, ring_, rim_profile, wheels
 from vehicles import panels
 from vehicles.shapes import even, face, grid, join, lerp, nrm, oval
-from vehicles.twowheel import bar, bolt, grooves, lathe, limb, melt, plate, skinned, spring, tube, tyre, word
+from vehicles.twowheel import bar, bolt, grooves, lathe, limb, melt, plate, reflector, skinned, spring, tube, tyre, word
 
 H = Heap()
 CELL = float(os.environ.get("CELL", 0.0042))
@@ -83,9 +83,15 @@ for s in (1,):
     H.put("body", "black", bolt(R((663, 1220), .063), [0, 1, .3], .006, .006), bolt(R((915, 1262), .136) + [.004, .004, 0], [.4, 1, 0], .006, .006), mirror=True)
 
 # ---------------------------------------------------------------- lamps
-lens = lambda skin, loop, finish, up=.0022, deep=.012: H.put("body", finish, skin.raised(loop.buffer(-.0016), deep, deep - up, .0016, .010), mirror=True)
-lens(SHIELD, TURN, "turn-fr")
-lens(FLANK, SIGNAL, "turn-rr")
+def clear(skin, loop, finish, **k):
+    """A clear lens let into the paint, and the bowls under it."""
+    glass, bowls = skin.lamp(loop.buffer(-.0016), .0022, .0050, **k)
+    H.put("body", "lens", glass, mirror=True)
+    H.put("body", finish, bowls, mirror=True)
+
+
+clear(SHIELD, TURN, "turn-fr", pitch=(.016, .030), bowl=.8, h=.006)
+clear(FLANK, SIGNAL, "turn-rr", pitch=(.016, .020), bowl=.8, h=.006)
 H.put("body", "gloss", SHIELD.cut(TURN.buffer(.004), gap=0, inset=.007, radius=.0005, depth=.001, cell=.03, step=.02), FLANK.cut(SIGNAL.buffer(.004), gap=0, inset=.007, radius=.0005, depth=.001, cell=.03, step=.02), mirror=True)
 # Bars in the front lamp, and ribs in the rear one, a little under the lens.
 tb = A(affinity.rotate(TURN, 0).exterior.coords)
@@ -98,9 +104,13 @@ mid_y = lambda z: np.interp(z, DECK.S.P.reshape(*DECK.S.shape, 3)[:, 0, 2], DECK
 half = DECK.on(np.array([(x, mid_y(z) - 1.2 * x * x, z) for z, x in even(A(outline), 80)]))
 half[[0, -1], 1] = 0
 lamp = DECK.over(sg.Polygon(half).buffer(0)).buffer(.001)
-H.put("body", "cover", DECK.slab(lamp, .020, .0115, .005, .008, 4))
-H.put("body", "tail", DECK.slab(lamp.buffer(-.0075).difference(affinity.translate(lamp.buffer(-.0215), .008, 0)), .003, -.0070, .0010, .008, 1))
-H.put("body", "brake", DECK.slab(affinity.translate(lamp.buffer(-.0230), .008, 0), .003, -.0078, .0012, .008, 1))
+# The deck goes on under this lamp, so its bowls stay above the paint.
+H.put("body", "cover", DECK.slab(lamp.difference(lamp.buffer(-.0050)), .020, .0115, .0022, .008, 3))
+inner_ = affinity.translate(lamp.buffer(-.0230), .008, 0)
+H.put("body", "lens", DECK.slab(lamp.buffer(-.0046), .0022, -.0056, .0010, .010, 1))
+over_lens = lambda q, z: DECK.spread(q, np.reshape(z, (-1, 1)) + .0056)
+H.put("body", "tail", reflector(lamp.buffer(-.0050).difference(inner_), over_lens, .0042, (.010, .010), (1, 0), bowl=.7, h=.005))
+H.put("body", "brake", reflector(inner_, over_lens, .0044, (.012, .014), (1, 0), bowl=.9, h=.005))
 H.put("body", "reflector", plate(sg.box(-.045, -.010, .045, .010).buffer(.003), lambda q, h: np.c_[q[:, 0], .4535 + q[:, 1], .872 - .10 * q[:, 1] + np.reshape(h, -1)], .008, .0015, 2))
 
 # ---------------------------------------------------------------- nose plate, badges, key, hook
