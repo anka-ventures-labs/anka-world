@@ -1,0 +1,56 @@
+{
+ "version": 1,
+ "id": "vinfast_herio",
+ "base": "vinfast_vf5",
+ "without": [
+  "wheel-*_rim",
+  "wheel-*_metal",
+  "name_chrome"
+ ],
+ "size": [
+  3.973,
+  1.744,
+  1.659
+ ],
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2
+  },
+  "cover": {
+   "kind": "trim",
+   "pigment": "#111214",
+   "rough": 0.3,
+   "metal": 0.0
+  },
+  "sign": {
+   "kind": "trim",
+   "pigment": "#16b5b4",
+   "rough": 0.3,
+   "metal": 0.0
+  },
+  "signband": {
+   "kind": "trim",
+   "pigment": "#e9c93a",
+   "rough": 0.4,
+   "metal": 0.0
+  }
+ },
+ "paints": {
+  "Green SM cyan": {
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2
+  },
+  "Green SM cyan, sun-bleached": {
+   "pigment": "#35bcb9",
+   "metal": 0.05,
+   "flake": 0.2
+  }
+ },
+ "share": 4.0,
+ "credit": "\"VinFast Herio Green\" by Atum World, github.com/anka-ventures-labs/atum-world, measured from photographs. The name and the shape are VinFast's"
+}
