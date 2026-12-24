@@ -213,12 +213,13 @@ class Map:
             x, z = spots[n]
             one = ET.SubElement(osm, "node", id=n, version="1", lat=f"{lat - z * turn:.10f}", lon=f"{lon + x * turn / math.cos(math.radians(lat)):.10f}")
             for k, v in self.tags.get("node/" + n, {}).items(): ET.SubElement(one, "tag", k=k, v=v)
-        self.part, last = {}, max((int(w[4:]) for w in self.ways), default=0)
+        self.part, self.drawn, last = {}, {}, max((int(w[4:]) for w in self.ways), default=0)
         for w, runs in kept.items():
             for k, run in enumerate(runs):
                 last += bool(k)
                 name = str(last) if k else w[4:]
                 self.part[name] = w
+                self.drawn[name] = [spots[n] for n in run]
                 one = ET.SubElement(osm, "way", id=name, version="1")
                 for n in run: ET.SubElement(one, "nd", ref=n)
                 for t, v in self.tags[w].items(): ET.SubElement(one, "tag", k=t, v=v)
@@ -310,6 +311,21 @@ def buildings(town, rules, above=None):
     return found
 
 
+def exact(line, drawn):
+    """The part of a way that a street between two junctions is made of, as the map has it: osm2streets leaves out corners until a bend lies half a metre beside itself. Whatever it has
+    put together or moved stays as it came."""
+    whole, corners = LineString(drawn), np.array(drawn)
+    along = np.r_[0, np.cumsum(np.hypot(*np.diff(corners, axis=0).T))]
+    # A road that meets itself is twice at the same spot. What is as long as the street is the street.
+    from_, to = (along[np.hypot(*(corners - line.coords[k]).T) < 0.05] for k in (0, -1))
+    pairs = [(abs(abs(a - b) - line.length), a, b) for a in from_ for b in to if abs(a - b) > 0.05]
+    if not pairs: return line
+    part = shapely.ops.substring(whole, *min(pairs)[1:])
+    if part.hausdorff_distance(line) > 4 or abs(part.length - line.length) > 1 + 0.05 * line.length: return line
+    # The ends stay to the last bit, where others meet them.
+    return LineString([line.coords[0], *part.simplify(0.03).coords[1:-1], line.coords[-1]])
+
+
 class Road:
     """A street between two junctions. `line` runs from one to the other along the middle of what is driven on."""
 
@@ -321,6 +337,7 @@ class Road:
         # Neither asphalt nor paint. A town has them only if its rules say so, open country always.
         self.loose = bool(rules["dirt_roads"] or rules["country"]) and tags.get("surface") in ("unpaved", "gravel", "fine_gravel", "compacted", "dirt", "earth", "ground", "grass", "sand", "mud", "pebblestone")
         self.line = LineString([at(p) for p in row["reference_line"]["pts"]])
+        if len(row["osm_ids"]) == 1: self.line = exact(self.line, town.drawn[str(row["osm_ids"][0])])
         said, widths = [(l["lt"] if isinstance(l["lt"], str) else next(iter(l["lt"])), l["dir"] != "Back") for l in row["lane_specs_ltr"]], rules["widths"]
         usual = lambda t: widths.get(self.kind, widths["Driving"]) if t == "Driving" else widths.get(t, 1.0)
         self.foot = all(t in FOOT | {"Sidewalk"} for t, _ in said)

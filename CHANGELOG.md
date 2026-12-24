@@ -729,6 +729,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/planting`: a tree with `tiers` can have a `tip`, a stem its own `sway`, and a plant its scanned bark (`bark_scan`), which `planting/grove.gd` puts on without a word from the game. Plants made before stay byte for byte as they were.
 - `tools/landscape/growth.py`: no crown hangs over the lanes. `trimmed` says how near it may come, and a kind that is `lifted` keeps its breadth.
 - `tools/streets/straighten.py`: the yellow line comes first and holds the search for asphalt, and is looked for again from where it was found. Through Big Sur 300 m of the road lay up to 6 m beside its line, nothing does now.
-  Two stretches that were made apart meet within 0.35 m at their end, before within 0.88.
+- `tools/streets/build.py`: a street follows the line of the map to 3 cm. osm2streets leaves out corners until a bend lies half a metre beside itself, so lanes went to and fro on their road and two stretches that were
+  made apart did not meet: up to 1 m beside each other at their end. The same files also come out 2.5 times as fast, for the ground is asked about all pieces of a section at once.
 - `planting/far.gdshader` with `far_n.bin`: from afar a stem lets no light through, keeps its own tone and stands in the shade of its boughs. Pictures without that alpha look as before.
 - `tests/crowns.py`, and new cases in `tests/streets.py`, `along.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.

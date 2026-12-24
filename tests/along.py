@@ -123,12 +123,19 @@ def judge(at, lat, lon, flip, side, dash):
         assert seen("line_edge", mouth + d, -3.4 * east), ("the line at the far edge is broken", d)
         if abs(d) > 9 or abs(d) < 1: assert seen("line_edge", mouth + d, 3.4 * east) == (abs(d) > 9), ("the edge line at the mouth", d)
     assert all(seen(f, path + d, off) for d in range(-8, 9) for f, off in (("line_centre", 0.0), ("line_edge", 3.4), ("line_edge", -3.4))), "a path breaks the lines"
+    # A lane keeps its place beside the line of the map all along. osm2streets cuts bends by half a metre, and two maps of the same road by another half.
+    whole = LineString([plane.metres(*p) for w in ("way/1", "way/2") for p in found["lines"][w]])
+    strays = [whole.distance(Point(p[0], p[2])) for lane in net_of(at) if lane["kind"] == "primary" and "junction" not in lane for p in np.array(lane["points"]).reshape(-1, 3) if abs(p[2]) < 170 and abs(p[2] - 20) > 25]
+    assert len(strays) > 100 and max(abs(d - 1.8) for d in strays) < 0.12, ("a lane strays from its road", min(strays), max(strays))
     # Whoever stays on the big road does not slow down for it.
-    net = json.loads((at / "town/network.json").read_text())["lanes"]
+    net = net_of(at)
     on = [lane["speed"] for lane in net if "junction" in lane and lane["turn"] == "straight" and lane["kind"] == "primary"]
     off = [lane["speed"] for lane in net if "junction" in lane and lane["turn"] in ("left", "right")]
     assert len(on) >= 2 and min(on) == 20.0 and len(off) >= 4 and max(off) <= 6.0, (on, off)
     return before[0], after[0]
+
+
+def net_of(at): return json.loads((at / "town/network.json").read_text())["lanes"]
 
 
 def oddities(at):
