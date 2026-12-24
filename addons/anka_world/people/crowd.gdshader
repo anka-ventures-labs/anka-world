@@ -2,6 +2,8 @@ shader_type spatial;
 // Many people in one draw. Bones are texels: three to a bone, one row to a moment. See crowd.gd.
 render_mode cull_disabled;
 uniform sampler2D page : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+// Metres by which the whole body is drawn in, for one that only throws a shadow.
+uniform float inset = 0.0;
 uniform sampler2D bones : filter_nearest, repeat_disable;
 // Joints as shares of 255, weights, and whether a point belongs to the helmet.
 varying float hat;
@@ -27,6 +29,7 @@ void vertex() {
 	straw = VERTEX;
 	VERTEX = vec3(dot(x, at), dot(y, at), dot(z, at));
 	NORMAL = normalize(vec3(dot(x.xyz, NORMAL), dot(y.xyz, NORMAL), dot(z.xyz, NORMAL)));
+	VERTEX -= NORMAL * inset;
 	// Whoever wears none has it folded into a point.
 	if (hat > .25 && abs(INSTANCE_CUSTOM.w - (hat > .75 ? 1. : 2.)) > .5) VERTEX = vec3(0., -10., 0.);
 	cap = COLOR.rgb;

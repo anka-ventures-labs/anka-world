@@ -11,6 +11,7 @@ extends Node3D
 
 const Look := preload("crowd.gdshader")
 const FAR := 26.0
+const INSET := 0.012
 
 var people: Array = []
 var credit := ""
@@ -18,6 +19,14 @@ var credit := ""
 var reach := 220.0
 var _near: Array[MultiMeshInstance3D] = []
 var _far: Array[MultiMeshInstance3D] = []
+var _shades: Array[MultiMeshInstance3D] = []
+## Near people throw the shadow of their far form, a quarter of the triangles in each of four shadow maps, drawn in by `INSET` metres so that it stays inside the
+## body that it falls from. False: their own, to compare.
+var light_shadows := true:
+	set(value):
+		light_shadows = value
+		for node in _near: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if value else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for node in _shades: node.visible = value
 
 
 func open(folder: String) -> bool:
@@ -43,11 +52,19 @@ func open(folder: String) -> bool:
 			node.multimesh.use_custom_data = true
 			node.multimesh.mesh = _mesh(data, one.levels[i])
 			node.material_override = look
-			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 0 and not light_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			# They are where their transforms say, which the engine would have to add up each frame.
 			node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 			add_child(node)
 			(_near if i == 0 else _far).append(node)
+		var shade: MultiMeshInstance3D = _far[-1].duplicate()
+		shade.multimesh = _far[-1].multimesh.duplicate()
+		shade.material_override = look.duplicate()
+		shade.material_override.set_shader_parameter("inset", INSET)
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.visible = light_shadows
+		add_child(shade)
+		_shades.append(shade)
 	return true
 
 
@@ -107,6 +124,8 @@ func show_people(eye: Vector3, all: Array) -> Vector2i:
 		rows[level][one.who].append(one)
 	for level in 2:
 		for i in people.size(): _write((_near if level == 0 else _far)[i].multimesh, rows[level][i], people[i])
+	if light_shadows:
+		for i in people.size(): _write(_shades[i].multimesh, rows[0][i], people[i])
 	return count
 
 
