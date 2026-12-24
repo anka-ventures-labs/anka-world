@@ -170,9 +170,14 @@ func round_of_stops(town: Town, name: String) -> void:
 	check(buses.setup(traffic, kind, stops, 2, 5.0, 4) and buses.all.size() > 0, name + ": buses")
 	var served := 0
 	var stood := 0.0
+	var doors_open := 0.0
+	var doors_driving := 0
 	for i in 30 * 240:
 		var was := buses.all.map(func(b): return b.next)
 		buses.step(1.0 / 30)
+		for bus in buses.all:
+			if bus.v.v > 0.3 and bus.v.get("doors", 0.0) > 0.0: doors_driving += 1
+			doors_open = maxf(doors_open, bus.v.get("doors", 0.0))
 		traffic.step(1.0 / 30)
 		for k in buses.all.size():
 			var v: Dictionary = buses.all[k].v
@@ -180,6 +185,7 @@ func round_of_stops(town: Town, name: String) -> void:
 				served += 1
 				check(absf(v.s - stops[was[k]].s) < 4.0 and v.lane == stops[was[k]].lane, "%s: it left from a stop, %.1f m off" % [name, v.s - stops[was[k]].s])
 			if v.v < 0.05: stood += 1.0 / 30
+	check(doors_open == 1.0 and doors_driving == 0, "%s: its doors open at a stop, and are shut before it drives (%d steps too late)" % [name, doors_driving])
 	check(served >= 4 and stood > served * 4.0, "%s: %d stops served, %.0f s stood" % [name, served, stood])
 
 

@@ -188,6 +188,8 @@ func dress(models: Array, rows := []) -> void:
 		for key in ["plates", "fronts"]:
 			for one in model.get(key, []):
 				if one not in signs: signs.append(one)
+		for one in model.get("shows", {}).values():
+			if one not in signs: signs.append(one)
 	if distant: distant.plates(signs)
 	for row in rows:
 		if not _has_far(row.model): _car(row.id, row.model)
@@ -293,6 +295,7 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	var rows := []
 	for v in _traffic.vehicles:
 		if v.kind.has("model"): rows.append({"id": v.id, "model": v.kind.model, "away": v.away, "at": Transform3D() if v.away else _traffic.pose(v), "v": v.v, "turn": v.blink, "slowing": v.brake})
+		if v.has("doors") and v.kind.has("model"): rows[-1].doors = v.doors
 	rows.append_array(standing)
 	show_rows(rows, step, dt, camera, now)
 
@@ -377,6 +380,9 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 			car.stand = 0.0
 			car.move(step, speed, _bend.get(id, 0.0), now.get("rain", 0.0))
 		car.shadows(away < shade)
+		if row.has("doors"):
+			for part in sheet.parts:
+				if sheet.parts[part].role == "door": car.doors[part] = row.doors
 		var its := {"turn": row.get("turn", 0)}
 		for key in ["slowing", "awake"]:
 			if row.has(key): its[key] = row[key]
@@ -411,6 +417,11 @@ func _put_far(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transfo
 	var coat := _paint(row.id, model)
 	var paint = coat.pigment
 	distant.put(model.folder, at.scaled_local(size) if size != Vector3.ONE else at, paint if paint is Color else Color(paint), lamps, coat.get("also", {}))
+	if model.has("shows") and away < sign_reach * 2.0:
+		for spot in sheet.get("displays", []):
+			if not model.shows.get(spot.show): continue
+			var where := Transform3D(Basis.from_euler(Car.faces(spot)), Vector3(spot.center[0], spot.center[1], spot.center[2]) * size)
+			distant.sign_(at * where.translated_local(Vector3(0, 0, 0.03)), Vector2(spot.size[0], spot.size[1]), model.shows[spot.show], spot.get("glows", false))
 	if not model.get("plates") or away > sign_reach:
 		_plate_of.erase(row.id)
 		return

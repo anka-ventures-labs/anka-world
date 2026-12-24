@@ -13,6 +13,9 @@ const Traffic := preload("traffic.gd")
 var all: Array[Dictionary] = []
 var stops: Array = []
 var stands := 14.0
+## How long the doors take, and how long they are shut before it leaves. `doors` of its vehicle runs from 0, shut, to 1. fleet.gd shows it.
+const SWING := 1.6
+const SHUT := 1.0
 var unseen := func(_at: Vector3) -> bool: return true
 ## Seconds after which one that is shut in turns up at its next stop, if nobody looks.
 var patience := 60.0
@@ -57,7 +60,9 @@ func step(dt: float) -> void:
 				again.merge({"stop": on.s, "v": 0.0}, true)
 				bus.v = again
 			continue
-		if v.away or v.loose or v.v > 0.1 or v.lane != on.lane or v.s < on.s - 4.0: continue
+		var there: bool = not v.away and not v.loose and v.v <= 0.1 and v.lane == on.lane and v.s >= on.s - 4.0
+		v.doors = move_toward(v.get("doors", 0.0), 1.0 if there and bus.stands > SWING + SHUT and stands - bus.stands > 0.8 else 0.0, dt / SWING)
+		if not there: continue
 		bus.stands -= dt
 		if bus.stands > 0.0: continue
 		bus.stands = stands

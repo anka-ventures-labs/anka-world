@@ -25,7 +25,7 @@ the car to -Z, finds wheels, lamps and plates, checks the size, throws away what
 
 ## Number plates
 
-`python3 tools/vehicles/shows.py FONT OUT.png "TEXT"` draws the route on a bus in dots of light: see [shows.py](shows.py). A model in `streets/fleet.gd` takes it as `shows`.
+`python3 tools/vehicles/shows.py OUT.png "*7* STATION"` draws the route on a bus in dots of light: see [shows.py](shows.py). A model in `streets/fleet.gd` takes it as `shows`.
 
 `python3 tools/vehicles/plates.py LAYOUT.json game/data/plates` draws the plates of a country from their sizes and a pattern, all different: see the head of
 [plates.py](plates.py). `ride.setup(town, {..., "plates": "res://data/plates"})` hangs them on the traffic. A model without a place for one gets `plates` in its
