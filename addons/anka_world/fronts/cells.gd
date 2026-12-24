@@ -24,7 +24,8 @@ const TABLE := [
 	["course_at", "course_high", "course_out", "quoin"],    # a string course at that height over the floor. Corner stones, metres long
 	["cornice", "cornice_out", "dentil", "crown"],          # a moulding of three steps along the top, with teeth of that width. What stands over the opening: see WORDS
 	["awning", "awning_drop", "bracket", "crown_high"],     # a striped sheet over the opening, how far out and down. Stone arms under a balcony, metres high
-	["ribs", "rib", "rib_wide", "arms"]]                    # so many flat pillars in the middle of the cell, how wide each and all of them are, under one capital. Steel arms under the hood, metres high
+	["ribs", "rib", "rib_wide", "arms"],                     # so many flat pillars in the middle of the cell, how wide each and all of them are, under one capital. Steel arms under the hood, or under a course that stands out as far as an awning does, metres high
+	["course_slot"]]                                        # what a course is made of: `frame` for a steel sheet over the shops
 const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 0.0, "out": 0.0, "rail": 0, "rail_high": 1.15,
 	"door_left": 0.0, "door_right": 0.0, "door_sill": 0.0, "door_head": 0.0, "panes": 1, "transom": 0.0, "frame": 0.05, "arch": 0.0,
 	"back": 0, "wall": 0, "inner": 0, "room": 4.5, "band": 0.0, "band_out": 0.03, "hood": 0.0, "hood_out": 0.1,
@@ -33,7 +34,7 @@ const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 
 	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5, "line": 0.0, "line_top": 0.0, "led_wide": 0.0, "led_high": 0.0, "proud": 0.0, "pleat": 0.0, "pleat_high": 5.0, "led": 0.3,
 	"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0, "signs": 1.0, "cheeks": 1.0, "courses": 0.0, "flutes": 0.0, "panel": 0.0, "panel_over": 0.0,
 	"pilaster": 0.0, "pilaster_out": 0.1, "capital": 0.0, "plinth": 0.0, "course_at": 0.0, "course_high": 0.0, "course_out": 0.08, "quoin": 0.0,
-	"cornice": 0.0, "cornice_out": 0.45, "dentil": 0.0, "crown": 0, "awning": 0.0, "awning_drop": 0.55, "bracket": 0.0, "crown_high": 0.4, "ribs": 0, "rib": 0.3, "rib_wide": 0.0, "arms": 0.0}
+	"cornice": 0.0, "cornice_out": 0.45, "dentil": 0.0, "crown": 0, "awning": 0.0, "awning_drop": 0.55, "bracket": 0.0, "crown_high": 0.4, "ribs": 0, "rib": 0.3, "rib_wide": 0.0, "arms": 0.0, "course_slot": 2}
 const WORDS := {
 	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4, "iron": 5},
 	"crown": {"none": 0, "flat": 1, "triangle": 2, "arch": 3},
@@ -367,7 +368,7 @@ static func _classical(s: RefCounted, v: Callable, l: float, r: float, head: flo
 			pillar.call(0.5, a, a + one, "rlf")
 		head_.call(0.5, -all * 0.5, all * 0.5, "rlf", 0.05, 0.05)
 	var high: float = v.call("course_high")
-	if high > 0.0: s.box(o, at.call(0, v.call("course_at")), x, at.call(0, v.call("course_at") + high, v.call("course_out")), 2, "tbf")
+	if high > 0.0: s.box(o, at.call(0, v.call("course_at")), x, at.call(0, v.call("course_at") + high, v.call("course_out")), int(v.call("course_slot")), "tbf")
 	var stone: float = v.call("quoin")
 	if stone > 0.0:
 		for i in 10:
@@ -404,16 +405,19 @@ static func _classical(s: RefCounted, v: Callable, l: float, r: float, head: flo
 			s.box(a, at.call(from, under - arm * 0.5), a, at.call(from + 0.14, under, out * 0.72), 2, "rlbf")
 			s.box(a, at.call(from, under - arm), a, at.call(from + 0.14, under - arm * 0.5, out * 0.36), 2, "rlbf")
 	var steel: float = v.call("arms")
-	if steel > 0.0 and v.call("hood") > 0.0:
-		var far: float = v.call("hood_out")
+	var sheet: bool = high > 0.0 and v.call("course_out") > 0.5
+	if steel > 0.0 and (sheet or v.call("hood") > 0.0):
+		var far: float = v.call("course_out") if sheet else v.call("hood_out")
+		var hung := o if sheet else y
+		var up: float = v.call("course_at") if sheet else -head
 		for i in 4:
 			var t := (i + 0.5) / 4.0
 			var from := l * (1.0 - t) - r * t
 			# A flat bar that rises from the wall to the edge.
 			for side in [-1.0, 1.0]:
 				var z: float = from + side * 0.012
-				s.quad([[at.call(t, 1), at.call(z, -head - steel, 0.0)], [at.call(t, 1), at.call(z, -head - 0.05, far * 0.92)], [at.call(t, 1), at.call(z, -head, far * 0.92)], [at.call(t, 1), at.call(z, -head, 0.0)]], Vector3(side, 0, 0), 3)
-			s.quad([[at.call(t, 1), at.call(from - 0.012, -head - steel, 0.0)], [at.call(t, 1), at.call(from + 0.012, -head - steel, 0.0)], [at.call(t, 1), at.call(from + 0.012, -head - 0.05, far * 0.92)], [at.call(t, 1), at.call(from - 0.012, -head - 0.05, far * 0.92)]], Vector3(0, -far, steel).normalized(), 3)
+				s.quad([[hung + x * t, at.call(z, up - steel, 0.0)], [hung + x * t, at.call(z, up - 0.05, far * 0.92)], [hung + x * t, at.call(z, up, far * 0.92)], [hung + x * t, at.call(z, up, 0.0)]], Vector3(side, 0, 0), 3)
+			s.quad([[hung + x * t, at.call(from - 0.012, up - steel, 0.0)], [hung + x * t, at.call(from + 0.012, up - steel, 0.0)], [hung + x * t, at.call(from + 0.012, up - 0.05, far * 0.92)], [hung + x * t, at.call(from - 0.012, up - 0.05, far * 0.92)]], Vector3(0, -far, steel).normalized(), 3)
 	var shade: float = v.call("awning")
 	if shade > 0.0:
 		var drop: float = v.call("awning_drop")

@@ -86,7 +86,7 @@ void fragment() {
 		else under = max(under, step(below, cor2.y * clamp(fall, 0.0, 3.0)) * step(0.0, sun.z));
 	}
 	if (cor.y > 0.0) {
-		if (p.y > cor.x && p.y < cor.x + cor.y) { slot = 2; inside = false; relief = 1.0; }
+		if (p.y > cor.x && p.y < cor.x + cor.y) { slot = int(texelFetch(anka_front_kinds, ivec2(20, v_what.y), 0).x + 0.5); inside = false; relief = 1.0; }
 		else if (p.y < cor.x) under = max(under, step(cor.x - p.y, cor.z * clamp(fall, 0.0, 3.0)) * step(0.0, sun.z));
 	}
 	float side = min(p.x, w - p.x), mid = abs(p.x - w * 0.5);
