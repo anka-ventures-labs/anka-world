@@ -90,6 +90,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 - **Work that nobody needs any more can keep a game from quitting.** After `wait_for_group_task_completion` helpers of the group may still wait for their turn, and Godot 4.7.2 then waits for ever. Call `threads.gd`'s `settle()` when the tree is left,
   and wait for every task, above all for a lambda. Three thousand tries to catch it by chance found nothing; reading the engine's source for the lock that both threads held found it in ten minutes.
+- **A freeze that comes once in fifty runs comes once in four on a crowded machine.** Run six of the same test side by side on four cores. `anka_country` then hung in 71 of 262 runs without the repair and in none of 298 with it, which is a proof where fifty clean runs one
+  after the other are not. Count as hung what has said OK and then used no processor time for four seconds: a slow run is not a hang.
 
 ## Speed
 
