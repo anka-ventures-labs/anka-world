@@ -278,7 +278,7 @@ func furnish(footing: RefCounted) -> void:
 ## that is somebody's own.
 func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictionary:
 	var said: Dictionary = how.life.duplicate()
-	if cheap: said.merge({"whole": 8.0, "most": 1, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
+	if cheap: said.merge({"whole": 8.0, "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
 	var out := {"how": said, "camera": camera, "people": assets + "/people/walkers", "drivers": assets + "/people", "cars": [], "bikes": [],
 		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}
 	for shelf in ["cars", "bikes"]:

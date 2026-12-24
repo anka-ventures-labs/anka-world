@@ -25,8 +25,10 @@ const DEFAULTS := {
 	# The share of the kerb with a car at it, by kind of road.
 	"parked": {"residential": 0.25, "tertiary": 0.15, "service": 0.1},
 	# Metres to which a vehicle is drawn whole, and how many at once. A whole scooter has 72,000 triangles and a car up to 170,000, drawn again for each
-	# shadow map: eight of them were five of the eight million triangles in a street.
+	# shadow map.
 	"whole": 18.0, "most": 4,
+	# Metres to which scooters stand before shops. 300 light copies within 170 m, with their shadows, were half of all triangles in a street of Saigon.
+	"stands": 100.0,
 	"riders": {"two": 0.25, "helmet": 0.95, "helmets": ["#d9d9d6", "#1c1d20", "#b3202a", "#1f4f9e", "#6f7377", "#18a59f"]},
 	"clothes": ["#e8e6e0", "#2b2f36", "#8a3f3a", "#46617e", "#7b7f73", "#c7a98a", "#3e4a3b", "#a9b6c2"],
 	"car": {"pull": 1.7, "brake": 2.3, "pace": 0.95}, "bike": {"pull": 2.2, "brake": 3.0, "pace": 1.0, "gap": 0.7, "headway": 1.2}}
@@ -148,7 +150,7 @@ func _stand(eye: Vector3, at_once: bool) -> void:
 	for i in _stands.size():
 		var row: Array = _stands[i]
 		var at := Vector3(row[0], row[1], row[2])
-		if at.distance_to(eye) > 170.0: continue
+		if at.distance_to(eye) > how.stands: continue
 		_put({"id": "life scooter %d" % i, "model": i % _bikes, "at": Transform3D(Basis(Vector3.UP, row[3]), at), "awake": false, "lean": 0.14, "empty": true}, Vector3(0.7, 1.2, 1.85), eye)
 
 
