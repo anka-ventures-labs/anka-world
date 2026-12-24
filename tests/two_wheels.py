@@ -108,6 +108,24 @@ def mirrors():
     assert len(t.reflector(shape, lambda q, h: np.c_[q, h], pitch=(.02, .05))[2]) < len(f)
 
 
+def prints(work):
+    """A printed patch reads from the left to the right for who stands before it, on either side of a bike, and its picture is the right way up."""
+    import shapely.geometry as sg
+    from PIL import Image
+    from tools.vehicles import printed
+    for side in (1, -1):
+        v, n, f, uv = printed.patch(lambda q, h: np.c_[side * (.2 + np.reshape(h, -1)), .5 + q[:, 1], -side * q[:, 0]], (.09, .02))
+        g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+        assert (g[:, 0] * side > 0).all() and (n[:, 0] * side > .9).all(), side
+        left, top = v[uv[:, 0] == 0], v[uv[:, 1] == 0]
+        assert np.allclose(left[:, 2], side * .045) and np.allclose(top[:, 1], .51)
+    Path(work).mkdir(parents=True, exist_ok=True)
+    file = Path(work) / "name.webp.bin"
+    printed.picture(file, [sg.box(-.044, .002, -.020, .009)], (.09, .02), "#ffffff", "#000000")
+    img = np.asarray(Image.open(file).convert("L"), float)
+    assert img.shape == (160, 720) and img[:80, :240].mean() > 90 and img[90:].max() < 12 and img[:, 300:].max() < 12
+
+
 def fars(work):
     """Bolts and a disc go, a spoked wheel closes, lamps stay however small."""
     folder = Path(work) / "far"
@@ -137,5 +155,6 @@ lofts()
 melts()
 tyres()
 mirrors()
+prints(sys.argv[1])
 fars(sys.argv[1])
-print("PASS two wheels: a cut picture's lens axis, steering, lofts, melted shapes, tyres, lamps, far copies")
+print("PASS two wheels: a cut picture's lens axis, steering, lofts, melted shapes, tyres, lamps, print, far copies")

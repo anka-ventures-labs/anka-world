@@ -11,7 +11,7 @@ from shapely import affinity
 
 from body import B6, BAND, FOOT, BAND_FRONT, BOX, DECK, FLANK, INNER, PAINT_ON, POCKET, SHIELD, SIGNAL, TURN, PIX, BAY_ON, arch_, full, line, seen_loop
 from head import CUTS, FLANGE, WELL, ring_, rim_profile, wheels
-from vehicles import panels
+from vehicles import panels, printed
 from vehicles.shapes import even, face, grid, join, lerp, nrm, oval
 from vehicles.twowheel import bar, bolt, grooves, lathe, limb, melt, plate, reflector, skinned, spring, tube, tyre, word
 
@@ -131,7 +131,9 @@ H.put("body", "gloss", SHIELD.slab(nose, .010, .002, .0022, .010, 3))
 for t, b, w in ((.8610, .8535, .0400), (.8475, .8405, .0350), (.8345, .8280, .0280)):
     H.put("body", "groove", SHIELD.slab(middle((0, t), (w * .6, t - .0022), (w, t - .0060), (w - .0040, b - .0060), (w * .5, b - .0018), (0, b)).buffer(-.0008).buffer(.0008), .0004, -.0084, 0, .02, 1))
 u_word = fr((.0004, .8975))[0, 0]
-for p in word("VINFAST", .0105, .62, .16): H.put("body", "label", SHIELD.slab(affinity.translate(affinity.affine_transform(p, [0, 1, -1, 0, 0, 0]), u_word, 0), .0010, -.0096, 0, .01, 1))
+# The name as a picture: letters of 1 cm break up from 2 m on as meshes.
+NAME = (.0900, .0170)
+H.setdefault(("body", "print"), []).append(printed.patch(lambda q, h: SHIELD.spread(np.c_[u_word + q[:, 1], -q[:, 0]], np.reshape(h, (-1, 1)) + .0084), NAME))
 H.put("body", "chrome", SHIELD.slab(middle((0, .6145), (.0060, .6205), (.0465, .6900), (.0445, .6925), (.0365, .6885), (.0040, .6510), (0, .6490)), .0055, .0005, .0016, .008, 2))
 
 # The lettering on the flank and its dots: outlines from VinFast's leaflet, laid where the pictures of either side show them.
@@ -231,8 +233,8 @@ H.put("arm", "metal", tube([a, b], .0055, 8), mirror=True)
 # ---------------------------------------------------------------- rear fender and plate holder
 cap_ = limb(np.vstack([[0, .505, .700], Q((420, 2075), (330, 2055), (250, 2038), (205, 2030))]), [(.110, .014), (.098, .020), (.086, .022), (.070, .020), (.048, .013)], 3)
 arm_ = limb(Q((350, 2110), (330, 2190), (270, 2300), (195, 2430), (120, 2560), (88, 2606)), [(.060, .030), (.058, .026), (.053, .021), (.050, .016), (.047, .010), (.044, .007)], 3.4, up=(0, 0, 1))
-v, n, f = skinned(melt([cap_, arm_], .008), [0, .27, .66], [.13, .57, .96], CELL * 1.35)
-H.put("body", "black", (v, n, f))
+v, n, f = skinned(melt([cap_, arm_], .008), [0, .27, .66], [.13, .57, .96], CELL)
+H.put("body", "holder", (v, n, f))
 r_ = Q((262, 2182))[0]
 H.put("body", "reflector", plate(sg.box(-.038, -.004, .038, .004).buffer(.0065), lambda q, h: r_ + np.c_[q[:, 0], q[:, 1], np.reshape(h, -1) - .004 - .10 * q[:, 1]], .010, .0025, 2))
 H.put("body", "black", plate(sg.box(-.046, -.010, .046, .010).buffer(.004), lambda q, h: r_ + np.c_[q[:, 0], q[:, 1], np.reshape(h, -1) - .024 - .10 * q[:, 1]], .024, .003, 1))

@@ -81,6 +81,7 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Wheels | `wheels` | A face-on trace, a profile, the tyre's size mark | Spokes, rim, tyre, disc |
 | Two wheels | `twowheel` | Measured edges, the slant of the fork legs, a tyre's size mark | A sheet lofted over lines that belong together (`walk`, `loft`), shapes that melt into each other (`melt`, `skinned`), steering axis, round tyre, springs, bars, badges on a sheet |
 | Cabin inside body | `tuck.Skin` | The finished shell | Interior parts held inside it |
+| Small print | `printed` | Shapes in metres, a place on the body | A patch with its picture's coordinates, and the picture |
 | Cabin | `cabin`, `seats`, `linings` | The solved inside photographs, the glass lines, the body's heap | See "A cabin" below |
 | Shade and one file | `pack.write` | `{(part, finish): [mesh, ...]}` | A GLB with nodes named `<part>_<finish>` |
 

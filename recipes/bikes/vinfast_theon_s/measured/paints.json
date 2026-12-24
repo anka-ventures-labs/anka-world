@@ -1,0 +1,8 @@
+{
+ "about": "sRGB. The names are those of VinFast's brochure of January 2025, page 1. White: the flank in its picture from behind. Deep red: between the light and the shade of the shield in its picture from the front left and in the flyer of 2021. Metal and flake are chosen by eye. With every paint the cowl, the middle between the strips of light, the mudguard and the carrier are gloss black, the mouldings matt black.",
+ "paints": {
+  "Đỏ đậm": {"pigment": "#5e1014", "metal": 0.35, "flake": 0.4, "also": {}},
+  "Trắng ngọc trai-đen": {"pigment": "#e6e8e6", "metal": 0.05, "flake": 0.35, "also": {}},
+  "Đen bóng": {"pigment": "#0d0d0f", "metal": 0.1, "flake": 0.15, "also": {}}
+ }
+}

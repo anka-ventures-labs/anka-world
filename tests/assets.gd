@@ -3,6 +3,7 @@ extends SceneTree
 const Bodywork := preload("res://addons/anka_world/vehicles/bodywork.gd")
 const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
+const Distant := preload("res://addons/anka_world/vehicles/distant.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
 const Shelf := preload("res://addons/anka_world/vegetation/shelf.gd")
@@ -149,6 +150,7 @@ func car(at: String) -> void:
 	var sheet := Car.sheet_of(at)
 	var dressed := Bodywork.new()
 	dressed.scan_folder = Car.Folder.file(at, "scans")
+	dressed.picture_folder = at
 	var body: Node3D = Car.keep(at).instantiate()
 	root.add_child(body)
 	dressed.setup(body, sheet)
@@ -183,6 +185,7 @@ func car(at: String) -> void:
 func bike(at: String) -> void:
 	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "sheet.json"))
 	var dressed := Bodywork.new()
+	dressed.picture_folder = at
 	var body := Bodywork.read(at + "body.glb.bin")
 	root.add_child(body)
 	dressed.setup(body, sheet)
@@ -202,6 +205,12 @@ func bike(at: String) -> void:
 	check(absf(sheet.parts["wheel-f"].pivot[2] + sheet.parts["wheel-r"].pivot[2]) < 0.01, at + " does not have its origin between the axles")
 	for finish in ["beam", "tail", "turn-fl", "turn-fr", "turn-rl", "turn-rr"]: check(dressed.finishes.has(finish), at + " has no " + finish)
 	for finish in sheet.finishes: check(dressed.finishes.has(finish), at + " has a finish that nothing wears: " + finish)
+	# A picture on a mesh that lost its places shows one flat colour. The far copy has room for few finishes that change with the paint.
+	for node: MeshInstance3D in body.find_children("*_print*", "MeshInstance3D", true, false): check(node.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV, at + " has print without its places")
+	var changes := {}
+	for one in sheet.paints.values(): changes.merge(one.get("also", {}))
+	for finish in sheet.finishes: if sheet.finishes[finish].kind == "paint" and finish != "paint": changes[finish] = ""
+	check(changes.size() <= Distant.SLOTS, "%s has %d finishes that change with the paint" % [at, changes.size()])
 	for name in ["rider", "pillion"]:
 		for point in ["hip", "hands", "feet"]: check(sheet[name].has(point), at + " does not say where the %s of its %s are" % [point, name])
 	for plate in sheet.plates: check(not plate.has("picture"), at + " brings one region's number plate")
