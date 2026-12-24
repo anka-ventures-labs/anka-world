@@ -37,19 +37,33 @@ func add(mesh: ArrayMesh, poses: Array[Transform3D], shade := true, tints := Pac
 		_cells[key].append([first[tint], poses[i]])
 
 
-static func _painted(mesh: ArrayMesh, tint: Color) -> ArrayMesh:
-	if tint == Color.WHITE: return mesh
+static func _painted(mesh: ArrayMesh, tint: Color) -> Mesh:
 	var arrays := mesh.surface_get_arrays(0)
-	var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
-	# Corners are linear, colours are said as they look. Roughness, in alpha, stays.
-	var to := tint.srgb_to_linear()
-	for i in colours.size():
-		var c := colours[i]
-		if minf(c.r, minf(c.g, c.b)) > 0.98: colours[i] = Color(to.r, to.g, to.b, c.a)
-	arrays[Mesh.ARRAY_COLOR] = colours
-	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	if tint != Color.WHITE:
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		# Corners are linear, colours are said as they look. Roughness, in alpha, stays.
+		var to := tint.srgb_to_linear()
+		for i in colours.size():
+			var c := colours[i]
+			if minf(c.r, minf(c.g, c.b)) > 0.98: colours[i] = Color(to.r, to.g, to.b, c.a)
+		arrays[Mesh.ARRAY_COLOR] = colours
+	var out := Kept.new()
+	out.arrays = arrays
 	return out
+
+
+# A mesh that no graphics card knows. Another thread that asks the renderer for the corners of a real one waits for the next frame, each time, and at the end
+# of the game for ever.
+class Kept extends Mesh:
+	var arrays: Array
+	func _get_surface_count() -> int: return 1
+	func _surface_get_arrays(_index: int) -> Array: return arrays
+	func _surface_get_primitive_type(_index: int) -> int: return Mesh.PRIMITIVE_TRIANGLES
+	func _surface_get_format(_index: int) -> int: return Mesh.ARRAY_FORMAT_VERTEX | Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_INDEX
+	func _surface_get_array_len(_index: int) -> int: return arrays[Mesh.ARRAY_VERTEX].size()
+	func _surface_get_array_index_len(_index: int) -> int: return arrays[Mesh.ARRAY_INDEX].size()
+	func _surface_get_material(_index: int) -> Material: return null
+	func _get_aabb() -> AABB: return AABB()
 
 
 static func _far(key: Vector2i, eye: Vector3) -> float:

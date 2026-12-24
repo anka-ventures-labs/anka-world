@@ -202,11 +202,11 @@ static func crates(style := {}) -> ArrayMesh:
 			var side := Basis(Vector3.UP, a * PI / 2)
 			var long := 0.42 if a % 2 == 0 else 0.3
 			var off := 0.15 if a % 2 == 0 else 0.21
-			for h in [0.03, 0.115, 0.215]: Kit._box(s, turn * (side * Vector3(0, y + h, off)), Vector3(long, 0.055 if h > 0.2 else 0.04, 0.014), c, turn * side, 0.003)
-			for x in [-0.5, 0.0, 0.5]: Kit._box(s, turn * (side * Vector3(x * long, y + 0.12, off)), Vector3(0.03, 0.24, 0.016), c, turn * side, 0.003)
+			for h in [0.07, 0.215]: Kit._box(s, turn * (side * Vector3(0, y + h, off)), Vector3(long, 0.055 if h > 0.2 else 0.1, 0.014), c, turn * side, 0.003)
+			for x in ([-0.5, 0.0] if a % 2 == 0 else [-0.5]): Kit._box(s, turn * (side * Vector3(x * long, y + 0.12, off)), Vector3(0.03, 0.24, 0.016), c, turn * side, 0.003)
 		if k == int(p.many) - 1:
 			for i in 4:
-				for j in 3: _bottle(s, turn * Vector3((i - 1.5) * 0.1, y + 0.01, (j - 1) * 0.095), 0.26, 0.032, tone("2f4a24" if (i + j) % 5 else "6b3a18", 0.32), tone("c9cdd0", 0.28))
+				for j in 3: s.turned(Transform3D(Basis(Vector3.RIGHT, -PI / 2), turn * Vector3((i - 1.5) * 0.1, y + 0.12, (j - 1) * 0.095)), PackedVector2Array([Vector2(0.032, 0), Vector2(0.03, 0.06), Vector2(0.013, 0.1), Vector2(0.013, 0.145), Vector2(0, 0.146)]), 6, tone("2f4a24" if (i + j) % 5 else "6b3a18", 0.32))
 	return Kit._done(s)
 
 
