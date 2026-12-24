@@ -45,6 +45,12 @@ def main(whole, base, out, nodes, without=()):
     for n in a:
         if n in b and not fits(n, nodes) and len(a[n][4]) != len(b[n][4]): print(f"{n}: {len(a[n][4])} triangles in {whole.name}, {len(b[n][4])} in {base.name}, whose own is taken")
     out.mkdir(exist_ok=True)
+    # What the variant brings stands in for the base's of that name. Where one of its files has none, as when a small part is gone from the far copy, the base's must not show through.
+    without = list(without)
+    for file in FILES:
+        there, under = ({r[0] + "_" + r[1] for r in rows(p / file)} for p in (whole, base))
+        for n in sorted(under - there):
+            if fits(n, nodes) and not fits(n, without): without.append(n); print(f"{n}: not in {whole.name}'s {file}, so {base.name}'s is left out")
     for file, extra in FILES.items():
         # part, finish, places, directions, triangles, no pattern, shade, no daylight
         picked = [(p, f, v, n, t, None, seen, None) for p, f, v, n, t, seen in rows(whole / file) if fits(p + "_" + f, nodes)]
@@ -52,7 +58,7 @@ def main(whole, base, out, nodes, without=()):
     own, under = (json.loads((p / "sheet.json").read_text()) for p in (whole, base))
     worn = {r[1] for n, r in b.items() if not fits(n, without)} | {r[1] for n, r in a.items() if fits(n, nodes)}
     sheet = dict(version=own.get("version", 1), id=out.name, base=base.name)
-    if without: sheet["without"] = list(without)
+    if without: sheet["without"] = without
     sheet.update({k: v for k, v in differs(own, under).items() if k != "id"})
     lacks = worn - {*under["finishes"], *sheet.get("finishes", {})}
     if lacks: raise SystemExit(f"No finish called {sorted(lacks)}")

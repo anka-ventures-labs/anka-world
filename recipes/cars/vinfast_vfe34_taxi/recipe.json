@@ -1,0 +1,59 @@
+{
+ "id": "vinfast_vfe34_taxi",
+ "name": "VinFast VF e34, 2021 on, as a Hanoi taxi",
+ "base": "vinfast_vfe34",
+ "source": {
+  "title": "VinFast VF e34",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world",
+  "licence": "the engine's own",
+  "how": "Built by recipes/cars/vinfast_vfe34, measured from the photographs listed there. No model was bought or downloaded"
+ },
+ "size": [
+  4.3,
+  1.768,
+  1.613
+ ],
+ "plates": [
+  {
+   "center": [
+    0.0,
+    0.545,
+    -2.1459
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0.0,
+    0.575,
+    2.1246
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "share": 6.0,
+ "credit": "VinFast VF e34 as a taxi, measured from photographs and VinFast's drawings for Atum World. The name and the shape are VinFast's, github.com/anka-ventures-labs/atum-world",
+ "paints": {
+  "Xanh SM taxi": {
+   "pigment": "#0a9ea8",
+   "metal": 0.1,
+   "flake": 0.3
+  },
+  "cyan, faded": {
+   "pigment": "#1f9ea6",
+   "metal": 0.1,
+   "flake": 0.3
+  }
+ }
+}

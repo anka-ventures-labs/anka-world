@@ -1,0 +1,109 @@
+{
+ "id": "vinfast_vf5",
+ "name": "VinFast VF 5 Plus, 2023 to 2025",
+ "source": {
+  "title": "VinFast VF 5 Plus",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world",
+  "licence": "the engine's own",
+  "how": "Measured from the photographs in photographs.json. No model was bought or downloaded"
+ },
+ "size": [
+  3.967,
+  1.723,
+  1.578
+ ],
+ "wheelbase": 2.514,
+ "driver": [
+  -0.36,
+  1.19,
+  0.22
+ ],
+ "plates": [
+  {
+   "center": [
+    0,
+    0.525,
+    -2.042
+   ],
+   "size": [
+    0.52,
+    0.11
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.6,
+    1.93
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "share": 3.0,
+ "credit": "\"VinFast VF 5 Plus\" by Atum World, github.com/anka-ventures-labs/atum-world, measured from photographs. The name and the shape are VinFast's",
+ "paints": {
+  "Sunset Orange": {
+   "pigment": "#b86e08",
+   "metal": 0.3,
+   "flake": 0.6
+  },
+  "Infinity Blanc": {
+   "pigment": "#dfe0df",
+   "metal": 0.05,
+   "flake": 0.3
+  },
+  "Crimson Red": {
+   "pigment": "#a80a20",
+   "metal": 0.25,
+   "flake": 0.5
+  },
+  "Zenith Grey": {
+   "pigment": "#5d6166",
+   "metal": 0.4,
+   "flake": 0.5
+  },
+  "VinFast Blue": {
+   "pigment": "#14316e",
+   "metal": 0.35,
+   "flake": 0.5
+  },
+  "Electric Blue": {
+   "pigment": "#2c5db4",
+   "metal": 0.2,
+   "flake": 0.4
+  },
+  "Summer Yellow": {
+   "pigment": "#e0bd18",
+   "metal": 0.1,
+   "flake": 0.3
+  },
+  "Aquatic Azure": {
+   "pigment": "#4cb6cf",
+   "metal": 0.1,
+   "flake": 0.3
+  },
+  "Iris Berry": {
+   "pigment": "#a06f86",
+   "metal": 0.2,
+   "flake": 0.4
+  },
+  "Urban Mint": {
+   "pigment": "#5e6955",
+   "metal": 0.25,
+   "flake": 0.4
+  },
+  "Jet Black": {
+   "pigment": "#0f1012",
+   "metal": 0.2,
+   "flake": 0.4
+  }
+ }
+}

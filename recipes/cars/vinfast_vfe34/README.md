@@ -10,7 +10,7 @@ them. They are in no repository and no build.
 | `relief.py`, `shape.py` | The large surfaces: a fine grid of heights, stiff except along named folds, drawn onto lines, points and outlines |
 | `body.py`, `export.py` | Panels, lamps, glass, trim, wheels; traced shade, thinning, the files |
 | `measure/outline.py`, `see.py`, `lookat.py` | Outline against the drawings in millimetres, a quick picture without an engine, the engine's picture beside a photograph |
-| `build.sh` | All of it in a folder of your choice: the private car, and with `TAXI=1` Hanoi's taxi |
+| `build.sh` | All of it in a folder of your choice: the private car, and Hanoi's taxi, which builds on it and holds only what differs |
 
 ```sh
 PYTHON=~/car-env/bin/python BLENDER=/path/to/Blender sh recipes/cars/vinfast_vfe34/build.sh ~/vfe34-build

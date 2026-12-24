@@ -419,6 +419,10 @@ with tempfile.TemporaryDirectory() as shelf:
     with contextlib.redirect_stdout(io.StringIO()): light_copy.main(shelf / "taxi", 400)
     left = {r[1]: len(r[4]) for r in light_copy.rows(shelf / "taxi/far_extra.glb.bin")}
     assert set(left) == {"sign", "cover"} and sum(left.values()) <= 400 and (shelf / "plain/far.glb.bin").read_bytes() == before, left
+    # A post that the taxi wears in its own colour, and whose dark edge is too small for the taxi's far copy: the plain car's must not stand there.
+    post, edge = lay_("post", "paint", 0.1, (0.8, 1, 0)), lay_("post", "badge", 0.1, (0.8, 1, 0))
+    for name, file, parts in (("full", "body", [body, post, edge]), ("full", "far", [body, post]), ("plain", "body", [body, edge]), ("plain", "far", [body, edge])): pack.glb(parts, str(shelf / name / f"{file}.glb.bin"))
+    assert turned("post_*") is None and json.loads((shelf / "taxi/sheet.json").read_text())["without"] == ["post_badge"], "it does not come back from afar"
 print("PASS a car that builds on another")
 
 print("VEHICLE TOOLS OK")

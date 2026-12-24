@@ -1,6 +1,7 @@
 # VinFast VF e34, Vietnam, 2021 on
 
 VinFast's first electric car for Vietnam, later sold as Nerio Green. For the road and the kerb, seen from 2 m and more. It has no cabin.
+Hanoi's cyan taxi is [vinfast_vfe34_taxi](../vinfast_vfe34_taxi).
 
 ```gdscript
 car.open("res://assets/cars/vinfast_vfe34", {"throws": false, "pigment": "#dfe1e2"})     # vehicles/car.gd

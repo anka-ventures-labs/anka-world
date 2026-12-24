@@ -191,7 +191,9 @@ def beyond(line, side_, far=9.0):
 
 
 TAXI = os.environ.get("TAXI") == "1"
-FRAME = "paint" if TAXI else "black"                 # door frames beside the windows: the taxis have them in the car's colour
+# The taxis have the door frames beside the windows in the car's colour, and black mirrors and aerial. These are parts of their own, "frames" and "caps", so that
+# the taxi's folder can bring its own in their place and take the rest from the private car.
+FRAME = "paint" if TAXI else "black"
 well_f, well_r = sg.Polygon(hole_f), sg.Polygon(hole_r)
 glass_low = B.lay("R", row(4.634, 0, 50, [(740, 905), (790, 905), (1300, 903), (1890, 902)]))
 k0_ = None
@@ -407,7 +409,7 @@ fr = [q for q in panels.faces([*[A(r.coords) for g in getattr(frame_, "geoms", [
 for q in fr:
     # behind the seam at the quarter window stands the body's own dark frame
     mine = q.representative_point().x < float(np.interp(q.representative_point().y, *gsc[np.argsort(gsc[:, 1])].T[::-1]))
-    panel(C, "body", FRAME if mine else "black", q, gap=.003, radius=.002, depth=.012, inset=.004, cell=.02, step=.01)
+    panel(C, "frames" if mine else "body", FRAME if mine else "black", q, gap=.003, radius=.002, depth=.012, inset=.004, cell=.02, step=.01)
 for q in (g_front, g_rear, g_fix, g_quart):
     panel(C, "body", "tint", q, gap=0, radius=.001, depth=.003, inset=.008, cell=.05, step=.02)
 panel(C, "body", "black", sail, gap=.002, radius=.002, depth=.01, inset=.002, cell=.02, step=.01)
@@ -541,7 +543,7 @@ by = base_y(zz) - .004
 wide = .031 * np.sin(np.pi * np.clip(zf * .62 + .04, 0, 1)) ** .7
 F_ = np.stack([np.c_[wide * (1 - k**1.6) , lerp(by, topy, k), zz + 0 * k] for k in np.linspace(0, 1, 9)], 1)
 F_[:, -1, 0] = 0
-H.put("body", "paint" if not TAXI else "black", face(grid(F_), (4, 1.7, f0[2, 2] + .3)))
+H.put("caps", "paint" if not TAXI else "black", face(grid(F_), (4, 1.7, f0[2, 2] + .3)))
 
 
 # ------------------------------------------------------------------ door mirror, from its outlines ahead, beside and above
@@ -566,7 +568,7 @@ def mirror_():
     if ((v - m) * nn).sum() < 0: nn, ff = -nn, ff[:, ::-1]
     cy = v[ff].mean(1)
     split = plane_at("F", [(60, 234)], 2, -.72)[0, 1]
-    H.put("body", "black" if TAXI else "paint", (v, nn, ff[cy[:, 1] >= split])); H.put("body", "black", (v, nn, ff[cy[:, 1] < split]))
+    H.put("caps", "black" if TAXI else "paint", (v, nn, ff[cy[:, 1] >= split])); H.put("body", "black", (v, nn, ff[cy[:, 1] < split]))
     # the glass, set into the back
     g = plane_at("R", row(4.634, 0, 50, [(150, 815), (270, 745), (430, 715), (440, 800), (445, 960), (440, 1040), (300, 1010), (195, 960), (150, 880)]), 2, -.66)
     g[:, 0] = np.abs(g[:, 0])
