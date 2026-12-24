@@ -15,6 +15,7 @@
   "wild": "yard"
  },
  "walls": {
+  "kinds": {"shop": {"hood": 0.48, "hood_out": 0.1}, "roller": {"hood": 0.48, "hood_out": 0.1}},
   "signs": ["BAR", "FARMACIA", "PANIFICIO", "TABACCHI", "ALIMENTARI", "TRATTORIA", "FERRAMENTA", "SARTORIA", "EDICOLA", "MACELLERIA", "OTTICA", "FIORI"],
   "usual": "house",
   "palettes": {
