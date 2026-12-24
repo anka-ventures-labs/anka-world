@@ -59,6 +59,7 @@ they change, and one collection can hold several. Record each use in the place's
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
 | [FSD50K](https://zenodo.org/records/4060432) | 51,000 labelled recordings | **Per clip**. Take the CC0 ones | Used for 51 sounds, shared in `assets/sounds/everyday`. Freesound itself refuses scripted downloads, this set is made for reuse |
+| [iNaturalist](https://www.inaturalist.org) | Animals recorded by whoever saw them, with place and day, checked by others ("research grade") | **Per sound**. Take the CC0 ones | Used for the nine birds in `assets/sounds/central_california`. The API filters by licence, kind and distance: `observations?sounds=true&sound_license=cc0&lat=..&lng=..&radius=..`. Take .wav only. Phones hiss: compare a call with what is around it before taking it. Its counts of sightings near a place say roughly how common a kind is, less so for one that hides |
 | [Gunshot/Gunfire Audio Dataset](https://zenodo.org/records/7004819) | Pistol, revolver, pump shotgun and .223 rifle, 2,100 clips from many microphones | CC BY 4.0 | Used for all four, in `assets/sounds/guns`. The phones are clipped, the MiniDSP array mostly not, but many of its takes cut to silence 20 to 200 ms after the shot. 1.6 GB in one archive, from which `tools/sound_bank.py` takes single files |
 | Your own recordings | The place's real voice | Yours | Not used yet. Nothing else has the right street in it |
 

@@ -1,0 +1,426 @@
+{
+ "clips": {
+  "acorn_woodpecker": [
+   {
+    "at": 1091920,
+    "bytes": 51768,
+    "frames": 127890.0,
+    "from": "782542",
+    "loop": false,
+    "peak": 1.438,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1143688,
+    "bytes": 78544,
+    "frames": 194041.0,
+    "from": "782542",
+    "loop": false,
+    "peak": 3.846,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1222232,
+    "bytes": 42848,
+    "frames": 105840.0,
+    "from": "782542",
+    "loop": false,
+    "peak": 1.447,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "black_phoebe": [
+   {
+    "at": 947176,
+    "bytes": 9832,
+    "frames": 24255.0,
+    "from": "1281767",
+    "loop": false,
+    "peak": 0.355,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 957008,
+    "bytes": 28568,
+    "frames": 70559.0,
+    "from": "1281767",
+    "loop": false,
+    "peak": 0.218,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 985576,
+    "bytes": 12528,
+    "frames": 30870.0,
+    "from": "310274",
+    "loop": false,
+    "peak": 0.219,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 998104,
+    "bytes": 11624,
+    "frames": 28665.0,
+    "from": "310274",
+    "loop": false,
+    "peak": 0.203,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "california_quail": [
+   {
+    "at": 334792,
+    "bytes": 82112,
+    "frames": 202860.0,
+    "from": "1849690",
+    "loop": false,
+    "peak": 4.263,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 416904,
+    "bytes": 26784,
+    "frames": 66150.0,
+    "from": "1849690",
+    "loop": false,
+    "peak": 1.155,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "raven": [
+   {
+    "at": 663304,
+    "bytes": 41064,
+    "frames": 101430.0,
+    "from": "330756",
+    "loop": false,
+    "peak": 0.546,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 704368,
+    "bytes": 48216,
+    "frames": 119069.0,
+    "from": "330756",
+    "loop": false,
+    "peak": 0.548,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 752584,
+    "bytes": 28568,
+    "frames": 70560.0,
+    "from": "1912561",
+    "loop": false,
+    "peak": 1.354,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "song_sparrow": [
+   {
+    "at": 781152,
+    "bytes": 58920,
+    "frames": 145530.0,
+    "from": "1743748",
+    "loop": false,
+    "peak": 1.295,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 840072,
+    "bytes": 53552,
+    "frames": 132300.0,
+    "from": "1743748",
+    "loop": false,
+    "peak": 1.389,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 893624,
+    "bytes": 53552,
+    "frames": 132300.0,
+    "from": "1743748",
+    "loop": false,
+    "peak": 1.492,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "spotted_towhee": [
+   {
+    "at": 1009728,
+    "bytes": 23232,
+    "frames": 57331.0,
+    "from": "1312452",
+    "loop": false,
+    "peak": 0.343,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1032960,
+    "bytes": 23232,
+    "frames": 57330.0,
+    "from": "1312452",
+    "loop": false,
+    "peak": 0.286,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1056192,
+    "bytes": 17864,
+    "frames": 44100.0,
+    "from": "1474600",
+    "loop": false,
+    "peak": 0.231,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 1074056,
+    "bytes": 17864,
+    "frames": 44100.0,
+    "from": "1474600",
+    "loop": false,
+    "peak": 0.223,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "stellers_jay": [
+   {
+    "at": 443688,
+    "bytes": 73200,
+    "frames": 180811.0,
+    "from": "1312263",
+    "loop": false,
+    "peak": 0.764,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 516888,
+    "bytes": 57128,
+    "frames": 141120.0,
+    "from": "1312263",
+    "loop": false,
+    "peak": 0.87,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 574016,
+    "bytes": 30360,
+    "frames": 74970.0,
+    "from": "355803",
+    "loop": false,
+    "peak": 0.118,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 604376,
+    "bytes": 30360,
+    "frames": 74970.0,
+    "from": "355803",
+    "loop": false,
+    "peak": 0.314,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 634736,
+    "bytes": 28568,
+    "frames": 70560.0,
+    "from": "355803",
+    "loop": false,
+    "peak": 0.451,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "white_crowned_sparrow": [
+   {
+    "at": 168728,
+    "bytes": 42856,
+    "frames": 105841.0,
+    "from": "838759",
+    "loop": false,
+    "peak": 1.618,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 211584,
+    "bytes": 42848,
+    "frames": 105840.0,
+    "from": "838759",
+    "loop": false,
+    "peak": 1.694,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 254432,
+    "bytes": 42848,
+    "frames": 105840.0,
+    "from": "958705",
+    "loop": false,
+    "peak": 1.278,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 297280,
+    "bytes": 37512,
+    "frames": 92610.0,
+    "from": "958705",
+    "loop": false,
+    "peak": 1.034,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ],
+  "wrentit": [
+   {
+    "at": 0,
+    "bytes": 58920,
+    "frames": 145531.0,
+    "from": "1912480",
+    "loop": false,
+    "peak": 1.978,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 58920,
+    "bytes": 55344,
+    "frames": 136710.0,
+    "from": "514298",
+    "loop": false,
+    "peak": 1.426,
+    "rate": 44100.0,
+    "stereo": false
+   },
+   {
+    "at": 114264,
+    "bytes": 54464,
+    "frames": 134505.0,
+    "from": "1912480",
+    "loop": false,
+    "peak": 1.526,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ]
+ },
+ "credits": {
+  "1281767": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/257751871",
+   "title": "Sayornis nigricans, iNaturalist observation 257751871"
+  },
+  "1312263": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/262540543",
+   "title": "Cyanocitta stelleri, iNaturalist observation 262540543"
+  },
+  "1312452": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/262576022",
+   "title": "Pipilo maculatus, iNaturalist observation 262576022"
+  },
+  "1474600": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/282691666",
+   "title": "Pipilo maculatus, iNaturalist observation 282691666"
+  },
+  "1743748": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/335123548",
+   "title": "Melospiza melodia, iNaturalist observation 335123548"
+  },
+  "1849690": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/348606732",
+   "title": "Callipepla californica, iNaturalist observation 348606732"
+  },
+  "1912480": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/356542598",
+   "title": "Chamaea fasciata, iNaturalist observation 356542598"
+  },
+  "1912561": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/356550450",
+   "title": "Corvus corax, iNaturalist observation 356550450"
+  },
+  "310274": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/96408387",
+   "title": "Sayornis nigricans, iNaturalist observation 96408387"
+  },
+  "330756": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/101485133",
+   "title": "Corvus corax, iNaturalist observation 101485133"
+  },
+  "355803": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/106510172",
+   "title": "Cyanocitta stelleri, iNaturalist observation 106510172"
+  },
+  "514298": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/129421025",
+   "title": "Chamaea fasciata, iNaturalist observation 129421025"
+  },
+  "782542": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/175978188",
+   "title": "Melanerpes formicivorus, iNaturalist observation 175978188"
+  },
+  "838759": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/189360972",
+   "title": "Zonotrichia leucophrys, iNaturalist observation 189360972"
+  },
+  "958705": {
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/206115903",
+   "title": "Zonotrichia leucophrys, iNaturalist observation 206115903"
+  }
+ },
+ "name": "sounds",
+ "recipe": "c7e9bb719b039413cddf22d209ea6ae9f47657802c1567a6bf8c24b8b8ff9af8"
+}
