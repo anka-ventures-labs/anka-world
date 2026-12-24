@@ -33,6 +33,23 @@ func grove(folder: String) -> void:
 		var code: String = (load("res://addons/anka_world/planting/%s.gdshader" % look) as Shader).code
 		if look != "leaf": code += FileAccess.get_file_as_string("res://addons/anka_world/planting/far.gdshaderinc")
 		expect(code.contains("ALPHA_SCISSOR_THRESHOLD =") and not code.contains("ALPHA_ANTIALIASING_EDGE =") and not code.contains("alpha_to_coverage"), look + " leaves the solid things")
+	# One kind has the slopes of its leaves beside their picture, the others have not and are lit as before.
+	var both := folder.path_join("sloped")
+	DirAccess.make_dir_recursive_absolute(both)
+	for file in DirAccess.get_files_at(folder.path_join("plants")): DirAccess.copy_absolute(folder.path_join("plants").path_join(file), both.path_join(file))
+	var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(both.path_join("planting.json")))
+	DirAccess.copy_absolute(both.path_join(told.plants.round.leaf), both.path_join("round.leaf_n.bin"))
+	told.plants.round.leaf_n = "round.leaf_n.bin"
+	FileAccess.open(both.path_join("planting.json"), FileAccess.WRITE).store_string(JSON.stringify(told))
+	var tilted := Grove.new()
+	root.add_child(tilted)
+	expect(tilted.open(both), "A grove with slopes does not open")
+	for kind in ["round", "feather"]: tilted.plant(kind, PackedFloat32Array([0, 0, 0, 0, 1]))
+	tilted.finish()
+	var leaves := tilted.materials().filter(func(m): return m.shader.resource_path.ends_with("/leaf.gdshader"))
+	var sloped := leaves.filter(func(m): return m.get_shader_parameter("sloped"))
+	expect(sloped.size() * 2 == leaves.size() and sloped.all(func(m): return m.get_shader_parameter("slopes") and m.get_shader_parameter("map") == tilted._kinds.round.leaf), "%d of %d leaves have slopes" % [sloped.size(), leaves.size()])
+	tilted.free()
 	# Two groves unlike each other, one of them far from the origin.
 	for place in [[Vector3.ZERO, {}], [Vector3(-4200, 3, 900), {"near": 20.0, "mid": 60.0, "band": 4.0}]]:
 		var plants := Grove.new()
