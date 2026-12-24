@@ -136,6 +136,9 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA PEOPLE OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --script tests/anka_visitors.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA VISITORS OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 fi
 if part things; then
 if command -v node >/dev/null; then
@@ -182,6 +185,7 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, meshoptimizer' 2>/de
   python3 tests/adopt_car.py
   python3 tests/plates.py
   python3 tests/seat_person.py
+  python3 tests/stand_person.py
   python3 tests/measured.py
 else
   echo 'SKIP vehicle tools: numpy, scipy, shapely, mapbox_earcut or meshoptimizer is not installed'
@@ -281,10 +285,13 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   cp -R starter/place/game/. starter/place/tests/start.gd "$play"
   cp -R "$work/town_left" "$play/data/town"
   echo '[{"at": [40, 12], "yaw": 0.3, "car": "vw_t1"}]' >"$play/data/parked.json"
+  echo '[{"at": [42, 16], "yaw": 0.3, "who": "f17"}]' >"$play/data/people.json"
   ln -s "$PWD/addons/anka_world" "$play/addons/anka_world"
   ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
   ln -s "$PWD/assets/cars/vw_t1" "$play/assets/cars/vw_t1"
   ln -s "$PWD/assets/sounds/everyday" "$play/assets/sounds/everyday"
+  mkdir "$play/assets/people"
+  ln -s "$PWD/assets/people/lookout" "$play/assets/people/lookout"
   "${GODOT:-godot}" --headless --path "$play" --quit-after 3000 --script start.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^START OK, on foot and at the wheel' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
