@@ -177,7 +177,7 @@ func car(at: String) -> void:
 	var dressed := Bodywork.new()
 	dressed.scan_folder = Car.Folder.file(at, "scans")
 	dressed.picture_folder = at
-	var body: Node3D = Car.keep(at).instantiate()
+	var body: Node3D = Car.kept(at).instantiate()
 	root.add_child(body)
 	dressed.setup(body, sheet)
 	var size := bounds(body)

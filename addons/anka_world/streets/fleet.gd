@@ -286,7 +286,7 @@ func _read_on() -> bool:
 		var shelf := _shelf
 		_tasks[folder] = Threads.loading(func():
 			Car.fetch(folder)
-			shelf.put(folder, Car.keep(folder)))
+			shelf.put(folder, Car.kept(folder)))
 		return true
 	return false
 

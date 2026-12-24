@@ -103,16 +103,20 @@ def straight(photo, corner, step, line, first, row, wide):
     return np.rint(out).astype("u1")
 
 
-def sheets(plan, here, line, folder, marks=()):
-    from PIL import Image, ImageDraw
+def taken(plan, here, line, wide):
+    """The photograph around the line, the corner it begins at and its metres a pixel."""
     from tools.measuring.aerial import photograph
-    wide, row = plan.get("wide", 14), plan.get("row", 240)
     shot = json.loads((here / plan["photo"]).read_text())
     x0, z0, x1, z1 = line.bounds
     corner = [math.floor(x0 - wide) - 2, math.floor(z0 - wide) - 2]
     step = plan.get("step", 0.3)
-    shot |= {"area": {"at": corner, "size": [math.ceil(x1 + wide) + 2 - corner[0], math.ceil(z1 + wide) + 2 - corner[1]]}, "step": step, "bands": shot.get("bands", [1, 2, 3])[:3]}
-    photo = photograph(shot)
+    return photograph(shot | {"area": {"at": corner, "size": [math.ceil(x1 + wide) + 2 - corner[0], math.ceil(z1 + wide) + 2 - corner[1]]}, "step": step, "bands": shot.get("bands", [1, 2, 3])[:3]}), corner, step
+
+
+def sheets(plan, here, line, folder, marks=()):
+    from PIL import Image, ImageDraw
+    wide, row = plan.get("wide", 14), plan.get("row", 240)
+    photo, corner, step = taken(plan, here, line, wide)
     folder.mkdir(parents=True, exist_ok=True)
     rows, high, made = math.ceil(line.length / row), round(2 * wide * FINE) + 4, []
     for first in range(0, rows, 6):

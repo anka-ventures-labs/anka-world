@@ -230,6 +230,12 @@ beside each other in numbers: `tests/anka_onward.gd` shows how.
 3. Ask iNaturalist what grows there. In Malibu nobody has ever seen the tall dune grass that stood on its dunes in the first version. Beach bur and sea rocket are in `assets/plants/beach`.
 4. A plant that is missing: two or three CC0 or CC BY photographs in even light with bare ground beside the leaves, and `tools/sprigs.py`.
 
+### The width of a road
+
+Measure it on an aerial photograph before building what stands beside it: `tools/measuring/along.py` pulls the road straight, and lines, lanes, kerbs, arrows and crossings can be read off with a ruler.
+`tools/measuring/kerbside.py` then reads the cars parked along it. [How](tools/measuring/README.md#hundreds-of-cars-along-a-kerb). Where a game that is played already has the wrong width, write its rules in terms of the
+road's own lanes and kerb first. Then only data changes. Its tests should not know numbers either.
+
 ### Car parks and yards
 
 Beside a road, a car park is most of what one sees, and an invented one looks wrong at once: too flat, too clean, stalls at right angles.

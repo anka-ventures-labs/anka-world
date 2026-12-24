@@ -98,7 +98,7 @@ func open(folder: String, with := {}) -> void:
 	body.scan_folder = Folder.file(folder, "scans")
 	body.picture_folder = folder
 	var inside: bool = with.get("inside", false)
-	_model = _part(keep(folder))
+	_model = _part(kept(folder))
 	_model.name = "body"
 	add_child(_model)
 	body.setup(_model, sheet)
@@ -292,7 +292,7 @@ static func fetch(folder: String) -> void:
 
 
 ## Keeps the shape of the cars in that folder for as long as somebody has what this returns. Then the first opens as fast as the second.
-static func keep(folder: String) -> PackedScene:
+static func kept(folder: String) -> PackedScene:
 	var paths := Folder.files(folder, "body.glb.bin")
 	var under := _first(paths[0])
 	if Folder.base(folder) == "": return under

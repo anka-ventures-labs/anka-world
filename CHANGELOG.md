@@ -768,3 +768,21 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - Since the first car of a kind is put together on another thread, a street could stand still for ever on a screen: `fleet.prepare()` simply waited, and that thread waited for the renderer, which answers from the first one only. It did so at the first try.
   Whoever waits now does it with `Threads.finish()` or `finish_group()`, which answer meanwhile, in all nine scripts that had a plain wait. `tests/anka_scripts.gd` refuses any other.
 - `tools/finish/dress.py` gives the same bytes in every start of Python. Styles that people add things to were numbered in the order of a set.
+## A highway with cars along its kerbs · 25 December 2026
+
+- `tools/measuring/kerbside.py` reads the cars parked along a road off an aerial photograph: where, how long, of what colour. It finds the middle of the road from its painted edges and takes `drop`, `add` and `skip` for
+  what a look at its sheets shows. `along.py` lends it `taken()`.
+- `streets/lot_cars.gd`: `place` and `draw` apart, so that a road is solid before it is shown. Hundreds of cars cost what the near ones cost: `reach`, squares of the ground for `blocked`.
+- `vehicles/distant.gd`: `put(..., PLAIN)` draws a car a hundred metres off with about a tenth of its triangles.
+- Whole cars in a lot leave their shadow to the light copy (`Distant.SHADE`), and one of each model stays loaded (`Car.kept`): the next one came with a wait of up to 34 ms.
+- Whoever is caught in the gap between two parked cars, as after an old save, walks out along them.
+- Rows without a `stall` are parked as before, nothing is whole beyond `reach`, and a lot that is emptied lets go of its models. The finder says so when a car it is told to add lies outside the picture or when a road has no
+  painted lines, keeps one that stands across the end of it, and does not take the kept strip of one photograph for another of the same name.
+- `tests/kerbside.py`: two invented streets, a wide one with lines and a narrow one without, in different light and with people driving on different sides. `tests/anka_lot.gd`: three hundred cars along two kilometres.
+
+## Two ways to draw many parked cars become one · 24 December 2026
+
+- `streets/lot_cars.gd` keeps `place` and `draw`, `reach`, the squares of `blocked` and the way out of a gap. Its cars are drawn as everywhere else: whole, the middle copy, the light copy, and past 45 m with the shadow of a hull. Only those are written that come, go or change.
+- `distant.gd` still takes FINE, PLAIN and SHADE as its fifth word, but makes no simpler mesh of its own any more: `simplified()` is gone. It took a tenth of copies that had up to 15,000 triangles. They have 2,500 now, and simplified again a windscreen
+  melted into the bonnet. 341 cars of six models along a road, seen from the middle of it: 3.3 million triangles before with PLAIN, shadows included, 1.25 now without. Cars past `plain` have no numbers, and now they do throw a shadow.
+- `Car.kept(folder)` holds one of a kind, also for a folder that builds on another car.

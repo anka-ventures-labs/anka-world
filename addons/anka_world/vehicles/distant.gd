@@ -7,12 +7,15 @@ extends Node3D
 ##   distant.put("res://assets/cars/van", at, Color("#804020"), 0, {"roof": "#e9eaea"})      # `also` of a colour in a sheet's `paints`, or "same"
 ##   distant.finish()
 ##
+## In the place of `also` it takes PLAIN for a car a hundred metres off, whose shadow is that of its hull, and SHADE for the shadow alone, as `throw` does.
+##
 ## Whoever stands need not be put again each frame: what is said between hold(folder, id) and done() stays, until let(id) or the next hold.
 
 const Folder := preload("folder.gd")
 const Look := preload("distant.gdshader")
 const Plate := preload("distant_plate.gdshader")
 const Shade := preload("distant_shade.gdshader")
+enum {FINE, PLAIN, SHADE}
 const LIT := {"on": 1, "slow": 2, "left": 4, "right": 8, "beam": 16}
 const KINDS := {"paint": 1, "glass": 2}
 # Finishes of kind "lamp", by the start of their names.
@@ -231,10 +234,13 @@ func begin() -> void:
 	_signs.clear()
 
 
-## `near`: the richer copy, mid.glb.bin, if the folder has one. `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's.
-func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}, shadow := true, plain := false, near := false) -> void:
-	if shadow: throw(folder, at, plain)
-	(models[folder] if _now == null else _now)["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also else 0])
+## `near`: the richer copy, mid.glb.bin, if the folder has one. `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's. In its place FINE, PLAIN or SHADE.
+## `shadow`: whether it throws one, and `plain`: that of its hull, as PLAIN always does.
+func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also = {}, shadow := true, plain := false, near := false) -> void:
+	var how: int = also if also is int else FINE
+	if shadow or how == SHADE: throw(folder, at, plain or how == PLAIN)
+	if how == SHADE: return
+	(models[folder] if _now == null else _now)["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also is Dictionary and also else 0])
 
 
 ## Until done(), put() and sign_() speak of one vehicle that stands, and stays as it is.
