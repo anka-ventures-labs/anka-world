@@ -236,7 +236,7 @@ def judge(coast):
             "trees": [{"kind": "round", "over": 12}, {"kind": "storeys"}], "scrub": [{"kind": "ball"}, {"kind": "round"}]}
     (at / "growing.json").write_text(json.dumps(plan))
     growth.main(at / "growing.json", at / "growth")
-    _, _, trees, low = growth.growth(plan)
+    trees, low = growth.growth(plan)[2:4]
     assert abs(len(trees) - len(kept)) <= 0.05 * len(kept), ("trees were lost or invented", len(trees), len(kept))
     for p in kept[:40]:
         d = np.hypot(trees[:, 0] - p[0], trees[:, 1] - p[1])
@@ -252,6 +252,28 @@ def judge(coast):
     u = np.arange(low.shape[0]) * 2 - 400
     gx, gz = np.meshgrid(u, u)
     assert low[np.abs(gx - coast.road(gz)) < 4].max() == 0 and 1.0 < np.median(low[low > 0]) < 1.4, "scrub on the road, or not as high as it is"
+
+    # A photograph with crowns and their shadows on it, of ground that is not green, which has no alpha: what lies below is the ground beside them.
+    with Image.open(at / "ground.webp") as whole: clean = np.asarray(whole.convert("RGB"), "f4") / 255
+    v = np.arange(clean.shape[0]) - HALF + 0.5
+    px, pz = np.meshgrid(v, v)
+    seen, shaded = clean.copy(), np.zeros(clean.shape[:2], bool)
+    open_ = [p for p in kept if p[1] < -coast.gorge - 30 and max(map(abs, p)) < 280]
+    for x, z in open_:
+        shaded |= np.hypot(px - x - 6, pz - z) < 4
+        seen[np.hypot(px - x - 6, pz - z) < 4] *= 0.4
+    for x, z in open_: seen[np.hypot(px - x, pz - z) < 5] = [0.1, 0.2, 0.08]
+    Image.fromarray(np.rint(np.dstack([seen, np.zeros(shaded.shape)]) * 255).astype("u1")).save(at / "seen.png")
+    below = growth.growth({**plan, "colour": str(at / "seen.png")})[4]
+    cell = lambda x, z: below[round((z + 400) / 2), round((x + 400) / 2)]
+    real = lambda x, z: clean[round(z + HALF) - 6:round(z + HALF) + 6, round(x + HALF) - 6:round(x + HALF) + 6].mean((0, 1))
+    assert len(open_) > 20, "too few trees to judge by"
+    for x, z in open_:
+        assert cell(x, z)[3] > 0.95 and cell(x + 8, z)[3] > 0.6, ("a crown or its shadow stays on the ground", (x, z), cell(x, z), cell(x + 8, z))
+        assert np.abs(cell(x, z)[:3] - real(x, z)).max() < 0.08, ("the ground below a tree has another colour than beside it", (x, z), cell(x, z), real(x, z))
+    lone = [below[j, i, 3] for j in range(60, 160, 5) for i in range(60, 340, 5) if min(math.dist((i * 2 - 400, j * 2 - 400), p) for p in high) > 20 and abs(i * 2 - 400 - coast.road(j * 2 - 400)) > 14]
+    assert len(lone) > 20 and np.median(lone) == 0 and np.mean(lone) < 0.05, ("open ground counts as hidden", len(lone), np.mean(lone))
+    assert json.loads((at / "growth.json").read_text())["floor"] == "floor.webp" and Image.open(at / "floor.webp").size == low.shape[::-1], "the ground below trees is not beside the plants"
 
     # Hills beyond, of which the middle is drawn already.
     coast.grid("wide.npz", 60, 2400)

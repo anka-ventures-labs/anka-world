@@ -25,6 +25,13 @@ static func surface(scans: RefCounted, photo: Texture2D, frame: Rect2, names: Di
 	return mat
 
 
+## What the ground is like under trees, floor.webp of tools/landscape/growth.py, on the ground `frame`. `shade`: metres to which the sun's shade is drawn.
+static func below(mat: ShaderMaterial, picture: Texture2D, frame: Rect2, shade := 100.0) -> void:
+	mat.set_shader_parameter("below", picture)
+	mat.set_shader_parameter("below_frame", Vector4(frame.position.x, frame.position.y, 1.0 / frame.size.x, 1.0 / frame.size.y))
+	mat.set_shader_parameter("below_to", shade)
+
+
 ## A picture made by the tools: as Godot has imported it, or straight from its file where nobody has.
 static func picture(path: String) -> Texture2D:
 	if ResourceLoader.exists(path): return load(path)

@@ -19,6 +19,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Sharpening needs smooth edges first.** An upscaler makes stair steps clearer. Give it SMAA and 4x multisampling.
 - **Leaves belong with the solid things.** `ALPHA_ANTIALIASING_EDGE` in a leaf shader sends every leaf to the pass for transparent things. In open scrub that was 3 ms of a 17 ms frame, and with SMAA over the picture nobody could see it.
   Fewer triangles had saved nothing. Switch parts of a shader off while it runs before thinning out what it draws.
+- **A photograph from above has shadows and crowns on it.** Drawn on the ground below trees that stand there again, they made it black. Take off a photograph whatever the game draws itself: light, roads, trees.
 - **Average what is smaller than a pixel.** Ripples, leaves and boards alias into gravel and sparkle. Widen roughness by the slope that was lost.
 - **Mirrors and glass show what is there.** Trim that reflects an open sky in a closed cabin looks like plastic. Let light in only through the measured
   windows.

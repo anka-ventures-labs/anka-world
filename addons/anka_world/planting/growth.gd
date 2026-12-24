@@ -9,6 +9,8 @@ extends RefCounted
 var tall: Array = []
 var low: Array = []
 var count := 0
+## The file beside it that tells what the ground is like under trees, for landscape/ground.gd, or "".
+var below := ""
 var _ground: Object
 var _at := Vector2.ZERO
 var _step := 1.0
@@ -47,12 +49,17 @@ func open(path: String, ground: Object) -> bool:
 	_trees = data.slice(cells + half).to_float32_array()
 	tall = sheet.kinds
 	low = sheet.scrub
+	below = sheet.get("floor", "")
 	_blocks.clear()
 	for i in range(0, _trees.size(), TREE):
 		var key := Vector2i(floori(_trees[i] / BLOCK), floori(_trees[i + 1] / BLOCK))
 		if not _blocks.has(key): _blocks[key] = PackedInt32Array()
 		_blocks[key].append(i)
 	return true
+
+
+## The ground that the survey covers, to the outer edges of its cells.
+func ground() -> Rect2: return Rect2(_at - Vector2.ONE * _step * 0.5, Vector2(_columns, _rows) * _step)
 
 
 ## How high the scrub stands there, in metres.

@@ -8,6 +8,7 @@ const Land := preload("res://addons/anka_world/landscape/land.gd")
 const Sea := preload("res://addons/anka_world/water/sea.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
+const Surface := preload("res://addons/anka_world/landscape/ground.gd")
 const Growth := preload("res://addons/anka_world/planting/growth.gd")
 const Thicket := preload("res://addons/anka_world/planting/thicket.gd")
 var failed := 0
@@ -132,6 +133,13 @@ func coast(folder: String, plants: String) -> void:
 	var growth := Growth.new()
 	expect(growth.open(folder.path_join("growth.json"), land), "The plants do not open")
 	expect(growth.count == known.trees, "%d trees" % growth.count)
+	# The ground below the trees lies where they stand: a pixel for each cell, whose middles the survey names.
+	var under := Surface.picture(folder.path_join(growth.below))
+	expect(growth.below == "floor.webp" and under and Vector2(under.get_size()) * 2.0 == growth.ground().size and growth.ground().position == Vector2(-401, -401), "Below the trees: %s" % growth.ground())
+	var floor_ := ShaderMaterial.new()
+	floor_.shader = Surface.Look
+	Surface.below(floor_, under, growth.ground(), 80.0)
+	expect(floor_.get_shader_parameter("below_to") == 80.0 and is_equal_approx(floor_.get_shader_parameter("below_frame").z, 1.0 / growth.ground().size.x), "The ground does not know what is below its trees")
 	# The same squares side by side hold each plant once.
 	var trees := 0
 	var bushes := 0
