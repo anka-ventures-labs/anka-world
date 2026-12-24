@@ -37,6 +37,10 @@ only=$ANKA_PART
 began=$(date +%s)
 work=$(mktemp -d)
 log="$work/smoke.log"
+# A Godot that hangs is ended after four minutes, and says where it was.
+printf '#!/bin/sh\nexec python3 tests/limited.py 240 "%s" "$@"\n' "${GODOT:-godot}" >"$work/godot"
+chmod +x "$work/godot"
+export GODOT="$work/godot"
 light=
 # An early end stops the test beside it before its folder goes.
 drive=
