@@ -424,3 +424,10 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - An independent review found ruts that jumped by up to half a metre between stretches on a bend, a flat scan that came out as a black picture, a loop without end for tiny pictures, and a shore that
   stayed on a material when drawn sand took it over. Each has a test now.
 - `interface/legend.gd` is hidden from the start, until it has something to show. A place that put its credits beside an empty key sheet drew them as a line down the middle of the screen.
+
+## Ground out of several models · 24 December 2026
+
+- `tools/measuring/ground.py` takes a list of height models, the best first. Each fills what those before it leave open and is bent to meet them, so a survey of a coast can go on into the hills behind it.
+  More than 5 m apart at the seam is refused, since the heights then count from another sea.
+- First used for Bixby Creek in Big Sur: a coastal model at 1 m and the national one at 10 m, which lie 2.9 m apart at the seam at most and 0.2 m in the middle.
+- Existing places see no change: one model works as before.

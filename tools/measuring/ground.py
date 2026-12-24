@@ -4,6 +4,8 @@
 
 plan.json, all in the place's own metres, z to the south:
   model   any file or address that rasterio opens, such as /vsicurl/https://.../model.vrt. Only the part you need is read
+          Or a list of them, the best first. Each fills what those before it leave open, such as the hills behind a survey of the coast, and is bent to meet them over `ease` metres (60).
+          All must have one datum. It says how far apart two of them are where both know the ground, and more than 5 m at the seam is refused
   frame   {"at": [lon, lat], "is": [x, z], "metres": [per degree east, per degree north]}, as in stones.py
   grid    {"at": [x, z], "step": 4, "size": [across, down]}   its first point lies at `at`
   water   the height of still water in the model's own datum, or leave it out
@@ -57,8 +59,36 @@ def metres(unit):
     return FEET[name]
 
 
-def sample(model, frame, x, z):
-    """Heights in metres of a height model at every crossing of x and z. Where the model has no data this refuses.
+def join(models, step, ease=60.0):
+    """One ground out of several with holes (NaN), the best first. A later one is lifted by what it is off at the seam, less and less over `ease` metres."""
+    out = np.array(models[0], "f8")
+    told = []
+    for nth, more in enumerate(models[1:], 2):
+        open_, both = np.isnan(out), np.isfinite(out) & np.isfinite(more)
+        if not open_.any():
+            break
+        if not both.any():
+            raise ValueError(f"model {nth} meets none before it, so nothing says that they fit")
+        apart = np.where(both, out - np.where(both, more, 0), 0)
+        # What a bush or a stone does to one point is not what the models are apart: a mean over some 20 m, of what is there.
+        wide = max(1.0, 10 / step)
+        weight = ndimage.gaussian_filter(both.astype("f8"), wide)
+        apart = np.where(both, ndimage.gaussian_filter(apart, wide) / np.maximum(weight, 1e-9), 0)
+        far, near = ndimage.distance_transform_edt(~both, return_indices=True)
+        seam = open_ & np.isfinite(more) & (far <= 1.5)
+        worst = abs(apart[tuple(near)][seam]).max() if seam.any() else 0.0
+        if worst > 5:
+            raise ValueError(f"model {nth} is {worst:.1f} m off at the seam. Do both have the same datum?")
+        t = np.clip(far * step / ease, 0, 1)
+        out = np.where(open_, more + apart[tuple(near)] * (1 - t * t * (3 - 2 * t)), out)
+        told.append({"model": nth, "filled": float((open_ & np.isfinite(out)).mean()), "seam": float(worst)})
+    if np.isnan(out).any():
+        raise ValueError(f"{np.isnan(out).mean():.1%} of the grid has no data in the model" + ("s" if len(models) > 1 else ""))
+    return out, told
+
+
+def sample(model, frame, x, z, holes=False):
+    """Heights in metres of a height model at every crossing of x and z. Where the model has no data this refuses, or gives NaN with `holes`.
 
     A grid much coarser than the model takes means over about half its step. A mean is taken of what is there, and at least half has to be. All of the model under the grid is read for
     it, so give a coarse copy of a very large one.
@@ -100,17 +130,21 @@ def sample(model, frame, x, z):
                 out[k:k + n] = what.reshape(n, thin, nc, thin).sum((1, 3))
     enough = count * 2 >= thin * thin
     missing = ndimage.map_coordinates((~enough).astype("f8"), at, order=1, mode="nearest") > 1e-6
-    if missing.any():
+    if missing.any() and not holes:
         raise ValueError(f"{missing.mean():.1%} of the grid has no data in the model")
     mean = np.where(enough, total / np.maximum(count, 1), 0)
-    return (ndimage.map_coordinates(mean, at, order=1, mode="nearest") * scale + offset) * unit
+    return np.where(missing, np.nan, (ndimage.map_coordinates(mean, at, order=1, mode="nearest") * scale + offset) * unit)
 
 
 def ground(plan):
     grid, water = plan["grid"], plan.get("water")
     # The water's edge wants to be known better than a coarse grid says.
     finer = max(1, round(grid["step"])) if water is not None else 1
-    fine = sample(plan["model"], plan["frame"], *points(grid, finer))
+    models = plan["model"] if isinstance(plan["model"], list) else [plan["model"]]
+    at = points(grid, finer)
+    fine, told = join([sample(m, plan["frame"], *at, holes=len(models) > 1) for m in models], grid["step"] / finer, plan.get("ease", 60.0))
+    for one in told:
+        print("model {model} fills {filled:.1%}, at most {seam:.2f} m off at the seam".format(**one))
     out = {"height": fine[::finer, ::finer].astype("f4")}
     if water is not None:
         out["shore"] = shore(fine, water, grid["step"] / finer)[::finer, ::finer].astype("f4")

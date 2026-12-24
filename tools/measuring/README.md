@@ -22,6 +22,9 @@ python3 tools/measuring/ground.py plan.json ground.npz
    was scaled and by how much.
 4. Then ask what stood on the old ground. Whatever keeps its height by a number, and not by asking the ground, now hangs in the air.
 
+A survey often ends a few hundred metres inland. Give a list of models, the best first, and the next one fills the rest and is bent to meet it. Lay a shaded relief beside a
+photograph afterwards: a seam shows there before it shows in the numbers.
+
 Needs numpy, scipy and rasterio.
 
 ## The relief of a scanned surface
