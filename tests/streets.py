@@ -7,6 +7,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -117,7 +118,6 @@ def judge(folder, out, rules, at, sloping):
 
     raw, cell, size = (out / "levels.bin").read_bytes(), town["cell"], town["section"]
     rows = {tuple(r["at"]): r for r in town["sections"]}
-    import zlib
 
     def kind(x, z):
         key = (math.floor(x / size) * size, math.floor(z / size) * size)
@@ -241,6 +241,23 @@ def messy(work):
     ring = text[text.index('<way id="11"'):]
     ring = ring[:ring.index("</way>")]
     assert "relation/1" in with_("yard", (ring, ring[:ring.rindex("<nd")] + ring[ring.index("/>", ring.rindex("<nd")) + 2:]))["broken"]
+    # Two halves of an avenue have an island between them, behind a kerb. A bay drawn as an outline is asphalt.
+    box_ = json.loads((work / "level/map.json").read_text())["box"]
+    plane = Plane((box_[0] + box_[2]) / 2, (box_[1] + box_[3]) / 2)
+    spots = {901: (-90, -78), 902: (-10, -78), 903: (-90, -70), 904: (-10, -70), 905: (-82, 4), 906: (-76, 4), 907: (-76, 6.5), 908: (-82, 6.5)}
+    street = lambda k, a, b: f'<way id="{k}" version="1"><nd ref="{a}"/><nd ref="{b}"/><tag k="highway" v="secondary"/><tag k="oneway" v="yes"/><tag k="lanes" v="2"/><tag k="width" v="7"/><tag k="sidewalk" v="no"/></way>'
+    bay = '<way id="90" version="1">' + "".join(f'<nd ref="{r}"/>' for r in (905, 906, 907, 908, 905)) + '<tag k="area:highway" v="tertiary"/></way>'
+    more = "".join(f'<node id="{k}" version="1" lat="{plane.lat - z / plane.north:.9f}" lon="{plane.lon + x / plane.east:.9f}"/>' for k, (x, z) in spots.items())
+    with_("halves", ("</osm>", more + street(91, 901, 902) + street(92, 902, 904) + street(93, 904, 903) + street(94, 903, 901) + bay + "</osm>"))
+    town = json.loads((made / "town.json").read_text())
+    raw, size, wide = (made / "levels.bin").read_bytes(), town["section"], round(town["section"] / town["cell"])
+
+    def level(x, z):
+        row = next(r for r in town["sections"] if r["at"] == [math.floor(x / size) * size, math.floor(z / size) * size])
+        a, n = row["levels"]
+        return zlib.decompress(raw[a:a + n])[int((z - row["at"][1]) / town["cell"]) * wide + int((x - row["at"][0]) / town["cell"])]
+    assert (level(-50, -74), level(-50, -71)) == (RAISED, FLUSH), "no kerb round an island"
+    assert (level(-79, 5.5), level(-70, 5.5)) == (FLUSH, RAISED), "a bay drawn as an outline"
     # Gravel is drawn as such only where the rules want it.
     layers = lambda: {f for s in json.loads((made / "town.json").read_text())["sections"] for f in s["finishes"]}
     gravel = (long, long + '<tag k="surface" v="gravel"/>')
