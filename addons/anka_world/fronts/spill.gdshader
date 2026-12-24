@@ -32,5 +32,5 @@ void fragment() {
 	float back = lie.y + 1.1, fall = 6.0 / pow(2.4 + back * back, 1.5);
 	float half_ = wide * 0.5 * (1.0 + 0.35 * lie.y), soft = 0.12 + 0.32 * lie.y;
 	float side = smoothstep(half_ + soft, half_ - soft, abs(lie.x));
-	ALBEDO = tone * fall * side * smoothstep(3.2, 1.8, lie.y) * smoothstep(0.0, 0.06, lie.y) * 0.24;
+	ALBEDO = tone * fall * side * smoothstep(3.2, 1.8, lie.y) * smoothstep(0.0, 0.06, lie.y) * 0.32;
 }
