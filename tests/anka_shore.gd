@@ -55,7 +55,7 @@ func _initialize():
 			var shader: Shader = load(DIR + file)
 			check(shader != null and not shader.get_shader_uniform_list().is_empty(), file + " does not parse")
 			shaders += 1
-	check(shaders == 4, "expected four shaders, found %d" % shaders)
+	check(shaders == 5, "expected five shaders, found %d" % shaders)
 	# A ground shader of another game can include the sand by itself.
 	var ground := Shader.new()
 	ground.code = "shader_type spatial;\n#include \"%ssand.gdshaderinc\"\nvoid fragment(){ AnkaSand s = anka_sand(vec2(0.0), 1.0, 1.0, vec2(1.0, 0.0), vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 0.0), 1.0); ALBEDO = vec3(s.shade * anka_sand_patch(vec2(0.0), 1.0) + anka_sand_ruts(0.0, 0.0, 1.6, 1.0, 0.01).x); }" % DIR
@@ -106,6 +106,38 @@ func _initialize():
 		check(stats.baked and stats.tread_tile == relief.profile.tread_tile, "stats %s" % stats)
 		relief.update()
 		relief.queue_free()
+
+	# Measured relief: any folder with two grey pictures and their sizes, laid along any beach. Headless it stays level.
+	var folder := OS.get_cache_dir().path_join("anka_shore_%d" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(folder)
+	var picture := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	for x in 256: picture.fill_rect(Rect2i(x, 0, 1, 256), Color.from_hsv(0.0, 0.0, 0.5 + 0.3 * sin(x * TAU / 32.0)))
+	for name in ["trodden", "rippled"]:
+		var file := FileAccess.open(folder.path_join(name + ".webp.bin"), FileAccess.WRITE)
+		file.store_buffer(picture.save_webp_to_buffer())
+		file.close()
+	var said := FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE)
+	said.store_string('{"trodden": {"metres": 12.0, "range": 0.2}, "rippled": {"metres": 3.0, "range": 0.1}}')
+	said.close()
+	for way in [Vector2(0.0, -2.0), Vector2(3.0, 4.0)]:
+		var got := Relief.scanned(folder, way, 128)
+		check(got.tread_size == 128 and got.ripple_size == 64 and got.tread_heights.get_width() == 128 and got.tread_tile == 12.0
+				and got.ripple_tile == 3.0 and got.tread_span == 0.2 and got.ripple_span == 0.1, "a folder of relief gives %s" % got)
+		var relief := Relief.new()
+		root.add_child(relief)
+		relief.setup(got)
+		var material := ShaderMaterial.new()
+		material.shader = ground
+		relief.bind(material)
+		check(relief.baked and is_equal_approx(material.get_shader_parameter("anka_sand_frame").x, 1.0 / 12.0) and material.get_shader_parameter("anka_sand_trade") == got.trade, "measured relief is bound")
+		# Both copies lie along the beach, one of them the other way round.
+		for row in [["anka_sand_first", Vector2.RIGHT], ["anka_sand_second", Vector2.LEFT * 1.07]]:
+			var lay: Vector4 = material.get_shader_parameter(row[0])
+			var turn := Transform2D(Vector2(lay.x, lay.y), Vector2(lay.z, lay.w), Vector2.ZERO)
+			check((turn * way.normalized()).is_equal_approx(row[1]) and turn.determinant() > 0.0, "%s does not lie along %s" % [row[0], way])
+		relief.queue_free()
+	for name in DirAccess.get_files_at(folder): DirAccess.remove_absolute(folder.path_join(name))
+	DirAccess.remove_absolute(folder)
 
 	# Strand: slots are the cells of a disc, a smaller reach draws fewer,
 	# and a layer's material carries what the shader needs.

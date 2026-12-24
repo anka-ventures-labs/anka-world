@@ -5,7 +5,10 @@ const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
-const KINDS := ["cars", "forecourt", "people", "sounds", "skies", "stones"]
+const Shelf := preload("res://addons/anka_world/vegetation/shelf.gd")
+const Stand := preload("res://addons/anka_world/vegetation/stand.gd")
+const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
+const KINDS := ["cars", "forecourt", "people", "plants", "sand", "sounds", "skies", "stones"]
 const Fixture := preload("res://addons/anka_world/props/fixture.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
 
@@ -23,7 +26,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "plants", "sand", "skies", "sounds", "stones"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -35,6 +38,8 @@ func run() -> void:
 	for name in DirAccess.get_directories_at("res://assets/people"): people("res://assets/people/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/sounds"): sounds("res://assets/sounds/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/skies"): decks("res://assets/skies/%s/" % name)
+	for name in DirAccess.get_directories_at("res://assets/plants"): plants("res://assets/plants/%s" % name)
+	for name in DirAccess.get_directories_at("res://assets/sand"): sand("res://assets/sand/%s" % name)
 	surfaces()
 	if not failed: print("ASSETS OK")
 	quit(1 if failed else 0)
@@ -197,6 +202,65 @@ func decks(at: String) -> void:
 				covered += int(image.get_pixel(x, y).r > 0.5)
 				spots += 1
 		check(covered > spots * 0.03 and covered < spots * 0.9, at + name + " is all cloud or none")
+
+
+# Leaves from tools/sprigs.py and the kits made of them.
+func plants(at: String) -> void:
+	var shelf := Shelf.new(at)
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recipes/plants/%s/sprigs.json" % at.get_file()))
+	var credits := FileAccess.get_file_as_string(at.path_join("CREDITS.md"))
+	check(shelf.credits.size() == recipe.photos.size() and shelf.atlas.get_image().has_mipmaps(), at + " is not what its recipe says")
+	for photo in recipe.photos.values():
+		check(photo.license in ["CC0 1.0", "CC BY 4.0"], at + " has a photograph that may not be passed on")
+		for what in [photo.by, photo.page]: check(credits.contains(what) and str(shelf.credits).contains(what), at + " does not credit " + what)
+	if str(shelf.credits).contains("CC BY 4.0"): check(credits.contains("https://creativecommons.org/licenses/by/4.0/") and credits.contains("Changed: "), at + " lacks what CC BY asks for")
+	var stand := Stand.new()
+	root.add_child(stand)
+	stand.setup({})
+	for id in shelf.kinds:
+		var kind: Dictionary = shelf.kinds[id]
+		var meshes := shelf.meshes(id)
+		check(meshes.size() == kind.seeds.size() and Shelf.Kit.faults(shelf.recipe(id, int(kind.seeds[0]))).is_empty(), "%s of %s cannot be built" % [id, at])
+		for mesh: ArrayMesh in meshes:
+			var box := mesh.get_aabb()
+			check(box.end.y > 0.6 and box.end.y < 1.4 and maxf(box.size.x, box.size.z) > 1.2 and maxf(box.size.x, box.size.z) < 2.8, "%s does not fill its dome: %s" % [id, box])
+			check(mesh.get_faces().size() / 3 < 2500, "%s has %d triangles" % [id, mesh.get_faces().size() / 3])
+		stand.add_kit(id, meshes, shelf.material())
+		var tall := PackedFloat32Array()
+		for i in 200:
+			var one := shelf.plant(id, Vector3(i, 2, -i), i)
+			check(one.size() == Stand.STRIDE and one == shelf.plant(id, Vector3(i, 2, -i), i) and one[3] > kind.height[0] - 1e-5 and one[3] < kind.height[1] + 1e-5
+				and one[4] > kind.radius[0] - 1e-5 and one[4] < kind.radius[1] + 1e-5, "%s grows out of its size: %s" % [id, one])
+			tall.append(one[4])
+			stand.add_plants(id, one)
+		tall.sort()
+		check(tall[100] < lerpf(kind.radius[0], kind.radius[1], 0.45) and tall[199] > lerpf(kind.radius[0], kind.radius[1], 0.9), "%s are all of one age" % id)
+	check(stand.plants == 200 * shelf.kinds.size(), "Not every plant stands")
+	stand.free()
+
+
+# Relief from tools/measuring/relief.py: in the middle of its range, never cut, and it repeats.
+func sand(at: String) -> void:
+	var got := Relief.scanned(at)
+	for square in ["tread", "ripple"]:
+		var image: Image = got[square + "_heights"].get_image()
+		var across := image.get_width()
+		var data := image.get_data()
+		var sum := 0.0
+		var cut := 0
+		var inside := 0
+		var edge := 0
+		for y in across:
+			for x in across:
+				var here := data[y * across + x]
+				sum += here
+				cut += int(here == 0 or here == 255)
+				if x > 0: inside += absi(here - data[y * across + x - 1])
+			edge += absi(data[y * across] - data[y * across + across - 1])
+		check(image.get_format() == Image.FORMAT_R8 and across >= 512 and across == image.get_height() and absf(sum / across / across - 127.5) < 2.0 and cut < across * across / 1000, "%s of %s" % [square, at])
+		check(float(edge) / across < 1.5 * inside / across / (across - 1), "%s of %s shows its edge" % [square, at])
+	var less := Relief.scanned(at, Vector2.UP, 512)
+	check(less.tread_size == 512 and less.ripple_size == 256, at + " has no light copy")
 
 
 # A folder as tools/polyhaven.py leaves it, with pictures that Godot has not imported.

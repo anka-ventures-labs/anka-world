@@ -8,6 +8,10 @@ extends Node
 ## openness for a ground shader. Nothing is stored on disk and nothing is
 ## drawn again. Without a graphics card (a headless run) the squares are
 ## level, which is what such a run can inspect anyway.
+##
+## Better than drawn: measured. scanned() takes both squares from a folder
+## of relief that tools/measuring/relief.py read out of scans, such as
+## assets/sand/beach.
 ## No dependency on a game, its data or its origin.
 
 const Bake := preload("bake.gd")
@@ -33,6 +37,17 @@ const DEFAULTS := {
 	# 1: a short search toward the sun for cast shade and a shift of the
 	# lookup for depth. 0: slope and openness alone.
 	"detail": 1.0,
+	# Measured heights in place of the drawn squares: a grey picture whose
+	# range is `*_span` metres. scanned() fills these in.
+	"tread_heights": null,
+	"tread_span": 0.16,
+	"ripple_heights": null,
+	"ripple_span": 0.16,
+	# The way a beach is walked and driven, on the ground plane. Both copies
+	# of a scanned square then lie along it, tracks and all.
+	"along": Vector2.ZERO,
+	# Metres over which the two copies of the tread square trade places.
+	"trade": 2.6,
 }
 # Process frames a draw is given before it is read back.
 const DRAW_FRAMES := 2
@@ -50,6 +65,28 @@ var _followers: Array[ShaderMaterial] = []
 var _waited := 0
 
 
+## Overrides for setup() out of a folder of measured relief. `size` texels
+## across the trodden square at most, half of that across the rippled one.
+static func scanned(folder: String, along := Vector2.RIGHT, size := 2048) -> Dictionary:
+	var sheet = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json")))
+	if not sheet is Dictionary:
+		push_error("No measured sand in " + folder)
+		return {}
+	var out := {"along": along.normalized(), "trade": sheet.trodden.metres * 0.4}
+	for row in [["trodden", "tread", size], ["rippled", "ripple", size / 2]]:
+		var image := Image.new()
+		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join(row[0] + ".webp.bin"))) != OK:
+			push_error("No %s sand in %s" % [row[0], folder])
+			return {}
+		image.convert(Image.FORMAT_R8)
+		while image.get_width() > row[2]: image.shrink_x2()
+		out[row[1] + "_heights"] = ImageTexture.create_from_image(image)
+		out[row[1] + "_span"] = sheet[row[0]].range
+		out[row[1] + "_tile"] = sheet[row[0]].metres
+		out[row[1] + "_size"] = image.get_width()
+	return out
+
+
 func setup(overrides: Dictionary = {}) -> void:
 	profile = DEFAULTS.merged(overrides, true)
 	assert(profile.version == 1)
@@ -62,16 +99,25 @@ func setup(overrides: Dictionary = {}) -> void:
 	if DisplayServer.get_name() == "headless":
 		baked = true
 		return
-	_views.append(Bake.stage(self, preload("sand_tread.gdshader"), profile.tread_size, {
+	if profile.tread_heights: _views.append(_measured("tread", 0.0))
+	else: _views.append(Bake.stage(self, preload("sand_tread.gdshader"), profile.tread_size, {
 		"tile": profile.tread_tile, "trails": profile.trails, "seed": profile.tread_seed,
 		"height_range": profile.height_range, "along_share": profile.along_share,
 		"along_spread": profile.along_spread, "texel": 1.0 / profile.tread_size,
 	}, true))
-	_views.append(Bake.stage(self, preload("sand_ripple.gdshader"), profile.ripple_size, {
+	if profile.ripple_heights: _views.append(_measured("ripple", profile.ripple_height))
+	else: _views.append(Bake.stage(self, preload("sand_ripple.gdshader"), profile.ripple_size, {
 		"tile": profile.ripple_tile, "waves": profile.ripple_waves, "seed": profile.ripple_seed,
 		"height": profile.ripple_height, "height_range": profile.height_range,
 		"texel": 1.0 / profile.ripple_size,
 	}, true))
+
+
+func _measured(square: String, crest: float) -> SubViewport:
+	return Bake.stage(self, preload("sand_heights.gdshader"), profile[square + "_size"], {
+		"heights": profile[square + "_heights"], "span": profile[square + "_span"], "tile": profile[square + "_tile"],
+		"height_range": profile.height_range, "texel": 1.0 / profile[square + "_size"], "crest": crest,
+	}, true)
 
 
 # A level square: no slope, mean height, open sky, no crest.
@@ -94,6 +140,14 @@ func _publish(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("anka_sand_frame", Vector4(
 			1.0 / profile.tread_tile, 1.0 / profile.ripple_tile, profile.height_range,
 			profile.detail if baked else 0.0))
+	material.set_shader_parameter("anka_sand_trade", profile.trade)
+	if profile.along == Vector2.ZERO: return
+	# From the ground to a square whose x axis is `along`, and the same the
+	# other way round and a little smaller for the second copy.
+	var way: Vector2 = profile.along.normalized()
+	var lay := Vector4(way.x, -way.y, way.y, way.x)
+	material.set_shader_parameter("anka_sand_first", lay)
+	material.set_shader_parameter("anka_sand_second", lay * -1.07)
 
 
 ## Every frame until settling() is false. Reads the squares back once the
@@ -107,7 +161,8 @@ func update() -> void:
 	var began := Time.get_ticks_usec()
 	var squares: Array[ImageTexture] = []
 	for view in _views:
-		var square := Bake.read(view)
+		# Sixteen bits a channel only where a drawn slope goes past one in one.
+		var square := Bake.read(view, Image.FORMAT_RGBA8 if profile[["tread", "ripple"][squares.size()] + "_heights"] else -1)
 		if square == null:
 			# Not drawn yet. Asked for again; look in a frame or two.
 			_waited = 0

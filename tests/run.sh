@@ -185,6 +185,12 @@ else
   echo 'SKIP character maps: numpy and Pillow are not installed'
 fi
 python3 tests/polyhaven.py
+if python3 -c 'import numpy, scipy, PIL' 2>/dev/null; then
+  python3 tests/relief.py
+  python3 tests/sprigs.py
+else
+  echo 'SKIP relief and sprigs: numpy, scipy or Pillow is not installed'
+fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
   python3 tests/lot.py
 else

@@ -25,9 +25,14 @@ struct AnkaSand {
 	float crest;
 };
 
-// The second copy of the tread square: turned 125 degrees, drawn 1.137
-// times smaller and slid, so no row of prints lines up with the first.
-const mat2 ANKA_SAND_TURN = mat2(vec2(-0.6606, 0.9254), vec2(-0.9254, -0.6606));
+// How the two copies of the tread square lie, as the columns of a matrix
+// from the ground to the square. The second is turned 125 degrees, drawn
+// 1.137 times smaller and slid, so no row of prints lines up with the
+// first. sand_relief.gd turns both along a beach whose square has a way.
+uniform vec4 anka_sand_first = vec4(1.0, 0.0, 0.0, 1.0);
+uniform vec4 anka_sand_second = vec4(-0.6606, 0.9254, -0.9254, -0.6606);
+// Metres over which the two trade places.
+uniform float anka_sand_trade = 2.6;
 const vec2 ANKA_SAND_SLIDE = vec2(0.371, 0.613);
 
 // One number from 0 to 1 for a whole-number cell. Floats only: whole
@@ -66,7 +71,7 @@ float anka_sand_drift(vec2 at, float scale) {
 // metre or so, and where they mix the relief is made up to full strength.
 // Most of a beach shows one copy alone, which is one lookup instead of two.
 vec2 anka_sand_mix(vec2 at) {
-	float w = smoothstep(0.44, 0.56, anka_sand_drift(at, 2.6));
+	float w = smoothstep(0.44, 0.56, anka_sand_drift(at, anka_sand_trade));
 	return vec2(w, inversesqrt(w * w + (1.0 - w) * (1.0 - w)));
 }
 
@@ -75,10 +80,10 @@ float anka_sand_trodden_height(vec2 at, vec2 blend, float level) {
 	float a = 0.5;
 	float b = 0.5;
 	if (blend.x < 1.0) {
-		a = textureLod(anka_sand_tread, at * anka_sand_frame.x, level).b;
+		a = textureLod(anka_sand_tread, mat2(anka_sand_first.xy, anka_sand_first.zw) * at * anka_sand_frame.x, level).b;
 	}
 	if (blend.x > 0.0) {
-		b = textureLod(anka_sand_tread, ANKA_SAND_TURN * at * anka_sand_frame.x + ANKA_SAND_SLIDE, level).b;
+		b = textureLod(anka_sand_tread, mat2(anka_sand_second.xy, anka_sand_second.zw) * at * anka_sand_frame.x + ANKA_SAND_SLIDE, level).b;
 	}
 	return (mix(a, b, blend.x) - 0.5) * blend.y * anka_sand_frame.z;
 }
@@ -87,17 +92,19 @@ float anka_sand_trodden_height(vec2 at, vec2 blend, float level) {
 // dx and dy are the screen footprint of `at` in metres.
 vec4 anka_sand_trodden(vec2 at, vec2 blend, vec2 dx, vec2 dy) {
 	float f = anka_sand_frame.x;
+	mat2 first = mat2(anka_sand_first.xy, anka_sand_first.zw);
+	mat2 second = mat2(anka_sand_second.xy, anka_sand_second.zw);
 	vec4 a = vec4(0.5, 0.5, 0.5, 1.0);
 	vec4 b = a;
 	if (blend.x < 1.0) {
-		a = textureGrad(anka_sand_tread, at * f, dx * f, dy * f);
+		a = textureGrad(anka_sand_tread, first * at * f, first * dx * f, first * dy * f);
 	}
 	if (blend.x > 0.0) {
-		b = textureGrad(anka_sand_tread, ANKA_SAND_TURN * at * f + ANKA_SAND_SLIDE, ANKA_SAND_TURN * dx * f, ANKA_SAND_TURN * dy * f);
+		b = textureGrad(anka_sand_tread, second * at * f + ANKA_SAND_SLIDE, second * dx * f, second * dy * f);
 	}
-	vec2 slope_a = a.rg * 2.0 - 1.0;
-	// A slope read in the turned copy is turned back to world axes.
-	vec2 slope_b = (b.rg * 2.0 - 1.0) * ANKA_SAND_TURN;
+	// A slope read in a turned copy is turned back to world axes.
+	vec2 slope_a = (a.rg * 2.0 - 1.0) * first;
+	vec2 slope_b = (b.rg * 2.0 - 1.0) * second;
 	return vec4(mix(slope_a, slope_b, blend.x) * blend.y,
 			(mix(a.b, b.b, blend.x) - 0.5) * blend.y * anka_sand_frame.z,
 			mix(a.a, b.a, blend.x));

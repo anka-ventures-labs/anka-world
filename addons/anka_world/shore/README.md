@@ -11,15 +11,16 @@ the beach and what lies on it. Malibu's adapter is `godot/malibu/coast.gd`
 in the Wanderlust repository, and its ground shader shows the include in
 use.
 
-Nothing here is an asset. The relief and the wrack are drawn once on the
-graphics card when a place loads and kept in memory, so the download does
-not grow and nothing is read from disk.
+Nothing here is an asset. The wrack is drawn once on the graphics card when
+a place loads and kept in memory. So is the relief, unless a place brings
+measured relief such as [assets/sand/beach](../../../assets/sand/beach),
+which looks better and adds 1.4 MB.
 
 ## What it does
 
 | Part | File | Purpose |
 | --- | --- | --- |
-| Relief | `sand_relief.gd`, `sand_tread.gdshader`, `sand_ripple.gdshader` | Bakes two repeating squares: sand churned by feet, and wind ripples. Hands them to every bound material. |
+| Relief | `sand_relief.gd`, `sand_heights.gdshader`, `sand_tread.gdshader`, `sand_ripple.gdshader` | Bakes two repeating squares: sand churned by feet, and wind ripples, from measured heights or drawn. Hands them to every bound material. |
 | Sand | `sand.gdshaderinc` | Turns the squares into slope, height, shade and openness for a ground shader, and draws tyre ruts along a line the game supplies. |
 | Strand | `strand.gd`, `strand.gdshader` | Draws layers of things in bands of height above a datum, on grids that travel with the eye. |
 | Plates | `wrack_plate.gdshader` | Bakes a picture of tangled grass, kelp and broken pieces for flat layers to be cut from. |
@@ -67,6 +68,29 @@ relief.update()
 | `ripple_waves`, `ripple_height`, `ripple_seed` | 32, 0.0045 m, 3 | Crests across the square, their height and seed. |
 | `height_range` | 0.16 m | Height the blue channel spans. |
 | `detail` | 1.0 | 0 leaves out parallax and the shadow a print casts: the economy path. |
+
+### Measured relief
+
+```gdscript
+relief.setup(Relief.scanned("res://assets/sand/beach", Vector2(beach.x, beach.z)).merged({"detail": 1.0}))
+```
+
+The drawn squares are a good stand-in and look drawn beside a scan: no two
+real footprints are alike, ripples fork, and a car has been there. `scanned`
+takes both squares from a folder that [relief.py](../../../tools/measuring/relief.py)
+made. The second argument is the way along the beach on the ground plane.
+Both copies of the trodden square then lie along it, one the other way
+round, so that ruts run with the shore. The third is the most texels across,
+1024 for a light profile.
+
+Leave out `anka_sand_ruts` where the scan has ruts of its own.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `tread_heights`, `tread_span` | none, 0.16 m | A grey picture in place of the drawn square, and the metres its range spans. |
+| `ripple_heights`, `ripple_span` | none, 0.16 m | The same for ripples. |
+| `along` | none | The way both copies lie. Without it they lie as before: one straight, one turned 125 degrees. |
+| `trade` | 2.6 m | How far apart the two copies trade places. `scanned` sets 0.4 of the square. |
 
 `measure(texture, across)` reads a square back as numbers (mean slope,
 steepest slope, relief in metres, least openness) and `stats()` reports the
