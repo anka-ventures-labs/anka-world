@@ -52,8 +52,8 @@ var _rows := {}
 var _task := -1
 # From where every section within reach was found to be there.
 var _asked := Vector3.INF
-var _loading := ""
-var _made: Node3D
+var _loading := []
+var _made: Array[Node3D] = []
 var _plain := {}
 
 
@@ -169,18 +169,33 @@ func complete(at: Vector3) -> bool:
 	return _task < 0 and not _rows.keys().any(func(id): return not shown.has(id) and distance(id, at) < reach)
 
 
-func _start(id: String) -> void:
-	_loading = id
-	var path := folder.path_join(id + ".glb.bin")
-	var packed: bool = plan.get("packed", false)
-	if not _rows[id].has("of"):
-		_task = Threads.loading(func(): _made = _read(path, packed))
-		return
-	var paths: Array = _rows[id].of.map(func(one): return folder.path_join(one + ".glb.bin"))
+## Begins to read all that is within reach there on another thread, while the rest of a place is made ready. fill() takes it. Not before `together` and `without` are set, by finish.gd for instance.
+func ahead(at: Vector3) -> void:
+	_wait()
+	if is_inside_tree(): at -= global_position
+	var ids := _rows.keys().filter(func(id): return not shown.has(id) and distance(id, at) < reach)
+	if ids: _begin(ids)
+
+
+func _start(id: String) -> void: _begin([id])
+
+
+func _begin(ids: Array) -> void:
+	_loading = ids
 	var marks: Dictionary = together.get("marks", {})
 	var not_these := without.duplicate()
 	var cast := throws.duplicate()
-	_task = Threads.loading(func(): _made = _join(paths, marks, not_these, cast, packed))
+	var packed: bool = plan.get("packed", false)
+	var jobs: Array[PackedStringArray] = []
+	var many: Array[bool] = []
+	for id in ids:
+		many.append(_rows[id].has("of"))
+		jobs.append(PackedStringArray((_rows[id].of if many[-1] else [id]).map(func(one): return folder.path_join(one + ".glb.bin"))))
+	var made: Array[Node3D] = []
+	made.resize(ids.size())
+	_made = made
+	_task = Threads.loading(func() -> void:
+		for i: int in jobs.size(): made[i] = _join(jobs[i], marks, not_these, cast, packed) if many[i] else _read(jobs[i][0], packed))
 
 
 static func _read(path: String, packed: bool) -> Node3D:
@@ -239,14 +254,14 @@ static func _lay(parts: Dictionary, name: String, arrays: Array, mark) -> void:
 	part.normal.append_array(arrays[Mesh.ARRAY_NORMAL])
 	if arrays[Mesh.ARRAY_TEX_UV]: part.uv.append_array(arrays[Mesh.ARRAY_TEX_UV])
 	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX].duplicate()
-	for i in index.size(): index[i] += from
+	if from > 0:
+		for i: int in index.size(): index[i] += from
 	part.index.append_array(index)
 	if mark is Color:
-		var one := PackedByteArray([mark.r8, mark.g8, mark.b8, mark.a8])
-		var all := PackedByteArray()
-		all.resize(count * 4)
-		for i in count * 4: all[i] = one[i & 3]
-		part.mark.append_array(all)
+		var all := PackedInt32Array()
+		all.resize(count)
+		all.fill(PackedByteArray([mark.r8, mark.g8, mark.b8, mark.a8]).decode_s32(0))
+		part.mark.append_array(all.to_byte_array())
 
 
 func _wait() -> void:
@@ -256,13 +271,17 @@ func _wait() -> void:
 func _finish() -> void:
 	Threads.finish(_task)
 	_task = -1
-	var node := _made
-	_made = null
+	var made := _made
+	_made = []
+	for i in _loading.size(): _show(_loading[i], made[i])
+
+
+func _show(id: String, node: Node3D) -> void:
 	if node == null:
-		push_error("Unreadable section " + _loading)
-		_rows.erase(_loading)
+		push_error("Unreadable section " + id)
+		_rows.erase(id)
 		return
-	var joined: bool = _rows[_loading].has("of")
+	var joined: bool = _rows[id].has("of")
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		if joined:
 			mesh.material_override = together.material if mesh.name == "level" else null if mesh.name == "cast" else material(mesh.name)
@@ -274,10 +293,10 @@ func _finish() -> void:
 			continue
 		for i in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(i, material(mesh.mesh.surface_get_material(i).resource_name))
-	node.name = _loading
-	shown[_loading] = node
+	node.name = id
+	shown[id] = node
 	add_child(node)
-	came.emit(_loading, node)
+	came.emit(id, node)
 
 
 func _drop(id: String) -> void:

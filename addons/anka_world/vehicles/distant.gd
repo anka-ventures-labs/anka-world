@@ -12,6 +12,7 @@ extends Node3D
 ## Whoever stands need not be put again each frame: what is said between hold(folder, id) and done() stays, until let(id) or the next hold.
 
 const Surroundings := preload("surroundings.gd")
+const Threads := preload("../threads.gd")
 const Folder := preload("folder.gd")
 const Look := preload("distant.gdshader")
 const Plate := preload("distant_plate.gdshader")
@@ -33,6 +34,8 @@ var models := {}
 var for_paint := false
 var _plates := MultiMeshInstance3D.new()
 var _cells := {}
+var _task := -1
+var _page: Array[Image] = [null]
 var _signs := []
 ## Copies, shadows and plates written to the card since the last begin(), for a test: most of a street stands and is not among them.
 var written := 0
@@ -59,8 +62,8 @@ func _init() -> void:
 	add_child(_plates)
 
 
-## False if that folder has no far copy.
-func add(folder: String) -> bool:
+## False if that folder has no far copy. `later`: somebody brings the richer one afterwards, see give().
+func add(folder: String, later := false) -> bool:
 	if models.has(folder): return true
 	if not FileAccess.file_exists(folder.path_join("sheet.json")) or Folder.wrong(folder) != "": return false
 	var files := Folder.files(folder, "far.glb.bin")
@@ -81,30 +84,11 @@ func add(folder: String) -> bool:
 	# Shadows have a copy of their own: it also stands where a whole vehicle does, and only as far off as somebody sees a shadow.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	# A richer copy for those a few steps away, if the folder has one of its own: a taxi does not borrow that of the plain car. It wears the same finishes and throws no shadow: the light one does.
-	var mid: MultiMeshInstance3D
-	var low: MultiMeshInstance3D
-	var richer := folder.path_join("mid.glb.bin")
-	if FileAccess.file_exists(richer):
-		mid = node.duplicate()
-		mid.multimesh = MultiMesh.new()
-		mid.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		mid.multimesh.use_custom_data = true
-		mid.multimesh.mesh = whole(PackedStringArray([richer]), sheet, slots)
-		# Paint mirrors the light copy in its place.
-		mid.layers = Surroundings.LAYER | Surroundings.OTHERS
-		add_child(mid)
-		low = node.duplicate()
-		low.layers = Surroundings.PAINT
-		low.multimesh = MultiMesh.new()
-		low.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		low.multimesh.use_custom_data = true
-		low.multimesh.mesh = node.multimesh.mesh
-		add_child(low)
 	var shade := MultiMeshInstance3D.new()
 	shade.multimesh = MultiMesh.new()
 	shade.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	shade.multimesh.mesh = sealed(node.multimesh.mesh, not sheet.has("rider"))
+	var box := hull(node.multimesh.mesh)
+	shade.multimesh.mesh = sealed(node.multimesh.mesh, not sheet.has("rider"), box)
 	shade.material_override = ShaderMaterial.new()
 	shade.material_override.shader = Shade
 	# Two wheels are thin, and would lose half their shadow.
@@ -115,11 +99,42 @@ func add(folder: String) -> bool:
 	var plain: MultiMeshInstance3D = shade.duplicate()
 	plain.multimesh = MultiMesh.new()
 	plain.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	plain.multimesh.mesh = hull(node.multimesh.mesh)
+	plain.multimesh.mesh = box
 	add_child(plain)
-	models[folder] = {"node": node, "mid": mid, "low": low, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
+	models[folder] = {"node": node, "mid": null, "low": null, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
+	# A richer copy for those a few steps away, if the folder has one of its own: a taxi does not borrow that of the plain car.
+	if not later and richer(folder): give(folder, whole(PackedStringArray([richer(folder)]), sheet, slots))
 	return true
+
+
+## Where the richer copy of a folder lies, or nothing.
+static func richer(folder: String) -> String:
+	var path := folder.path_join("mid.glb.bin")
+	return path if FileAccess.file_exists(path) else ""
+
+
+## The richer copy of a folder that was added without it, made by `whole` on another thread. It wears the same finishes and throws no shadow: the light one does.
+func give(folder: String, mesh: ArrayMesh) -> void:
+	var model: Dictionary = models[folder]
+	var node: MultiMeshInstance3D = model.node
+	var mid := _twin(node, mesh)
+	# Paint mirrors the light copy in its place.
+	mid.layers = Surroundings.LAYER | Surroundings.OTHERS
+	var low := _twin(node, node.multimesh.mesh)
+	low.layers = Surroundings.PAINT
+	model.mid = mid
+	model.low = low
+
+
+func _twin(node: MultiMeshInstance3D, mesh: ArrayMesh) -> MultiMeshInstance3D:
+	var out: MultiMeshInstance3D = node.duplicate()
+	out.multimesh = MultiMesh.new()
+	out.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	out.multimesh.use_custom_data = true
+	out.multimesh.mesh = mesh
+	add_child(out)
+	return out
 
 
 ## The finishes that a colour in `paints` brings along, and any second paint.
@@ -162,9 +177,22 @@ func plates(pictures: Array) -> void:
 	_cells.clear()
 	if pictures.is_empty(): return
 	var down := ceili(pictures.size() / float(ACROSS))
-	var page := Image.create(CELL.x * ACROSS, CELL.y * down, false, Image.FORMAT_RGB8)
+	# The renderer gives back what it has only here. All after that goes on beside the rest of the start: half a second for some hundreds of numbers.
+	var images: Array[Image] = []
 	for i in pictures.size():
-		var one: Image = (pictures[i].get_image() if pictures[i] is Texture2D else pictures[i]).duplicate()
+		images.append((pictures[i].get_image() if pictures[i] is Texture2D else pictures[i]).duplicate())
+		_cells[pictures[i]] = Color(i % ACROSS, i / ACROSS, 0, 0)
+	_wait()
+	var out: Array[Image] = [null]
+	_page = out
+	_task = WorkerThreadPool.add_task(func() -> void: out[0] = _paint(images, down))
+	_plates.material_override.set_shader_parameter("cells", Vector2(ACROSS, down))
+
+
+static func _paint(images: Array[Image], down: int) -> Image:
+	var page := Image.create(CELL.x * ACROSS, CELL.y * down, false, Image.FORMAT_RGB8)
+	for i: int in images.size():
+		var one: Image = images[i]
 		one.clear_mipmaps()
 		if one.detect_alpha():
 			# Signs are clear between their letters, and dark behind.
@@ -176,10 +204,19 @@ func plates(pictures: Array) -> void:
 		one.convert(Image.FORMAT_RGB8)
 		one.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
 		page.blit_rect(one, Rect2i(Vector2i.ZERO, CELL), Vector2i(i % ACROSS, i / ACROSS) * CELL)
-		_cells[pictures[i]] = Color(i % ACROSS, i / ACROSS, 0, 0)
 	page.generate_mipmaps()
-	_plates.material_override.set_shader_parameter("plates", ImageTexture.create_from_image(page))
-	_plates.material_override.set_shader_parameter("cells", Vector2(ACROSS, down))
+	return page
+
+
+# The page of numbers, once it is painted.
+func _wait() -> void:
+	if _task < 0: return
+	Threads.finish(_task)
+	_task = -1
+	_plates.material_override.set_shader_parameter("plates", ImageTexture.create_from_image(_page[0]))
+
+
+func _exit_tree() -> void: _wait()
 
 
 static func _read(path: String) -> Node:
@@ -220,10 +257,13 @@ static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> A
 		var from := at.size()
 		at.append_array(points)
 		out.append_array(arrays[Mesh.ARRAY_NORMAL])
+		var same := PackedInt32Array()
+		same.resize(points.size())
+		same.fill(look.decode_s32(0))
+		looks.append_array(same.to_byte_array())
 		for i in points.size():
 			own.a = seen[i].r if seen else 1.0
 			shade.append(own)
-			looks.append_array(look)
 		for i in arrays[Mesh.ARRAY_INDEX]: index.append(from + i)
 	root.free()
 	var arrays := []
@@ -298,7 +338,7 @@ func throw(folder: String, at: Transform3D, plain := false) -> void:
 ## The same shape with one corner in each place, and there the mean of all the ways that it faces. A copy has several where two finishes or the two sides of a crease meet, and the shadow, which is
 ## drawn a little in along them, opened there in cracks that let the sun through. `filled`: with a smaller hull inside, which stops the light at joints whose corners do not meet, and where a clear
 ## pane was left out. Not for two wheels, through which one sees.
-static func sealed(mesh: ArrayMesh, filled := false) -> ArrayMesh:
+static func sealed(mesh: ArrayMesh, filled := false, inside: ArrayMesh = null) -> ArrayMesh:
 	var from := mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = from[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
@@ -322,7 +362,7 @@ static func sealed(mesh: ArrayMesh, filled := false) -> ArrayMesh:
 	if filled:
 		var box := mesh.get_aabb()
 		var foot := Vector3(0, box.position.y + box.size.y * 0.3, box.get_center().z)
-		for p: Vector3 in hull(mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		for p: Vector3 in (inside if inside else hull(mesh)).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 			index.append(at.size())
 			at.append(foot + (p - foot) * Vector3(0.82, 0.8, 0.93))
 			sums.append(Vector3.ZERO)
@@ -402,6 +442,7 @@ func sign_(at: Transform3D, size: Vector2, picture, glows := false) -> void:
 
 
 func finish() -> void:
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _wait()
 	for folder in models:
 		var model: Dictionary = models[folder]
 		var changed := _touched.has(folder)

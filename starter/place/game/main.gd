@@ -64,6 +64,8 @@ var _sight := 0
 
 
 func _ready() -> void:
+	# On another thread, while the town is made ready.
+	if DirAccess.dir_exists_absolute(CAR): Ride.Car.ahead(CAR)
 	place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
 	facts()
 	clock = Clock.new(place.latitude.value, place.declination.value, place.hour)
@@ -173,12 +175,14 @@ func build() -> void:
 		start = Vector3.ZERO
 	walker.place(start)
 	yaw = place.start.yaw
-	if town: town.fill(start)
-	if finish: finish.fill(start)
+	# Read on another thread while everybody comes alive.
+	if town: town.ahead(start)
 	if finish: come_alive(start)
 	# Where traffic and people live, they look after these cars too.
 	if beside and not parked and not (life and life.stood): stand_beside()
 	if town and FileAccess.file_exists(CAR + "/sheet.json"): drive_in(start)
+	if town: town.fill(start)
+	if finish: finish.fill(start)
 
 
 # People, scooters and traffic, out of whatever cars, bikes and people lie in assets/. How many is the pack's guess until somebody has counted.

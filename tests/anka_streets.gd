@@ -64,6 +64,8 @@ func joined(work: String) -> void:
 			town.together = {"material": StandardMaterial3D.new(), "marks": marks}
 			town.without = ["roof"]
 		town.open(work.path_join("town_right"))
+		# Begun on another thread beforehand, or not: it comes to the same.
+		if whole: town.ahead(Vector3.ZERO)
 		town.fill(Vector3.ZERO)
 		var by := {}
 		var nodes := town.find_children("*", "MeshInstance3D", true, false)

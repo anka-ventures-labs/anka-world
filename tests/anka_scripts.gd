@@ -18,7 +18,7 @@ func _initialize() -> void:
 				for line in FileAccess.get_file_as_string(folder.path_join(name)).split("\n"):
 					row += 1
 					# Where a thread asks the renderer while the first one simply waits for it, a game stands still for ever, and only with a screen.
-					if line.contains("WorkerThreadPool.wait_for_") or line.contains(".wait_to_finish("):
+					if line.contains("WorkerThreadPool.wait_for_") or line.contains(".wait_to_finish(") or line.contains("OS.delay_"):
 						push_error("%s:%d waits for a thread without answering it. Use Threads.finish() or finish_group()" % [folder.path_join(name), row])
 						bad += 1
 			if script is GDScript and script.can_instantiate(): continue

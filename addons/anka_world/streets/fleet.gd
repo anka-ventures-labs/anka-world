@@ -102,6 +102,8 @@ var _sheets := {}
 var _ready := {}
 var _tasks := {}
 var _shelf := Shelf.new()
+# Folders whose richer light copy is not there yet: nothing, or the task that makes it.
+var _richer := {}
 
 
 # Where the other thread puts what it has made.
@@ -121,6 +123,7 @@ class Shelf extends RefCounted:
 
 
 func _exit_tree() -> void:
+	_drop_richer()
 	for folder in _tasks:
 		Threads.finish(_tasks[folder])
 		_shelf.take(folder)
@@ -233,6 +236,7 @@ func setup(traffic: Traffic, models: Array) -> void:
 ## any, are made at once, behind the first picture.
 func dress(models: Array, rows := []) -> void:
 	for id in cars: cars[id].queue_free()
+	_drop_richer()
 	for id in _stood: distant.let(id)
 	for kept in [cars, _was, _bend, _model_of, _plate_of, _yaw, _lean, _crew, _known, _sheets, _stood, _order, _close, _sorts, _worn]: kept.clear()
 	_due.clear()
@@ -243,7 +247,7 @@ func dress(models: Array, rows := []) -> void:
 	var signs := []
 	for model in models:
 		_sheets[model.folder] = Car.sheet_of(model.folder)
-		if distant: distant.add(model.folder)
+		if distant and distant.add(model.folder, true) and Distant.richer(model.folder): _richer[model.folder] = null
 		for key in ["plates", "fronts"]:
 			for one in model.get(key, []):
 				if one not in signs: signs.append(one)
@@ -266,6 +270,8 @@ func _has_far(model: int) -> bool: return distant != null and distant.models.has
 
 ## Waits until the bodies of all models are read, for a picture. Otherwise that happens one by one on another thread, and nothing waits.
 func prepare() -> void:
+	while distant and _bring_richer(true): pass
+	if distant: distant._wait()
 	while distant and _read_on():
 		for folder in _tasks:
 			Threads.finish(_tasks[folder])
@@ -273,8 +279,37 @@ func prepare() -> void:
 		_tasks.clear()
 
 
+# One of the richer light copies after the other, on another thread: ten milliseconds each, at the start of a game. Until then the light one stands there. False if there are no more. `now` waits for it.
+func _bring_richer(now := false) -> bool:
+	for folder: String in _richer.keys():
+		if _richer[folder] == null:
+			var made: Array[ArrayMesh] = [null]
+			var path := Distant.richer(folder)
+			var sheet: Dictionary = Car.sheet_of(folder)
+			var slots: Array = distant.models[folder].slots
+			_richer[folder] = [Threads.loading(func() -> void: made[0] = Distant.whole(PackedStringArray([path]), sheet, slots)), made]
+			if not now: return true
+		if not now and not WorkerThreadPool.is_task_completed(_richer[folder][0]): return true
+		Threads.finish(_richer[folder][0])
+		distant.give(folder, _richer[folder][1][0])
+		_richer.erase(folder)
+		# Those that stand are looked at again.
+		for one in _stood.values():
+			if _models[one.row.model].folder == folder and one.form != CLOSE: one.form = AWAY
+		_due.fill(0.0)
+		return true
+	return false
+
+
+func _drop_richer() -> void:
+	for folder in _richer:
+		if _richer[folder]: Threads.finish(_richer[folder][0])
+	_richer.clear()
+
+
 # True while there is something to read.
 func _read_on() -> bool:
+	if _bring_richer(): return true
 	for folder in _tasks.keys():
 		if not WorkerThreadPool.is_task_completed(_tasks[folder]): return true
 		Threads.finish(_tasks[folder])

@@ -16,6 +16,7 @@ extends Node3D
 const Bodywork := preload("bodywork.gd")
 const Folder := preload("folder.gd")
 const Cabin := preload("cabin.gd")
+const Threads := preload("../threads.gd")
 const Seated := preload("../people/seated.gd")
 const Chassis := preload("chassis.gd")
 const Lights := preload("lights.gd")
@@ -63,6 +64,7 @@ var _shades := true
 static var _read := {}
 static var _fetched := {}
 static var _lock := Mutex.new()
+static var _ahead := {}
 
 
 ## `with`: `inside` for the player's own, `pigment` for its paint, or `paint` with pigment, metal and flake as in a sheet, and `also` {finish: pigment, or "same" for the paint's own}, `front` and `front_size` where the front plate is
@@ -71,6 +73,9 @@ static var _lock := Mutex.new()
 ## `shows` {"route": picture, "number": picture} for the displays that a bus's sheet lists, lit by themselves if `glows`,
 ## `driver` a folder of somebody who sits at the wheel. A sheet that does not say where the eyes are stays a car with dark glass and nobody in it. Opened again it is another car.
 func open(folder: String, with := {}) -> void:
+	if _ahead.has(folder):
+		Threads.finish(_ahead[folder])
+		_ahead.erase(folder)
 	_clear()
 	sheet = sheet_of(folder)
 	if with.get("paint"):
@@ -276,8 +281,8 @@ func shadows(on: bool) -> void:
 
 
 ## Reads the body in that folder, on any thread. That is what takes long.
-static func fetch(folder: String) -> void:
-	for path in Folder.files(folder, "body.glb.bin"):
+static func fetch(folder: String, inside := false) -> void:
+	for path: String in Array(Folder.files(folder, "body.glb.bin")) + ([Folder.file(folder, "cabin.glb.bin")] if inside else []):
 		_lock.lock()
 		var known = _read.get(path)
 		var there: bool = _fetched.has(path) or (known and known.get_ref())
@@ -289,6 +294,22 @@ static func fetch(folder: String) -> void:
 		_fetched[path] = node
 		_lock.unlock()
 		if other: other.free()
+
+
+## Begins to read the car that somebody will sit in, on another thread, while the town is made ready: call it first of all. `open` waits for it if it has to.
+static func ahead(folder: String) -> void:
+	if _ahead.has(folder): return
+	# Godot does not quit while there is a task that nobody has waited for, and perhaps nobody gets in.
+	var root := (Engine.get_main_loop() as SceneTree).root
+	if not root.tree_exiting.is_connected(_nobody_came): root.tree_exiting.connect(_nobody_came, CONNECT_ONE_SHOT)
+	_ahead[folder] = Threads.loading(func() -> void: fetch(folder, true))
+
+
+static func _nobody_came() -> void:
+	for folder in _ahead: Threads.finish(_ahead[folder])
+	_ahead.clear()
+	for node in _fetched.values(): node.free()
+	_fetched.clear()
 
 
 ## Keeps the shape of the cars in that folder for as long as somebody has what this returns. Then the first opens as fast as the second.

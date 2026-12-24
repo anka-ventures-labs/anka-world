@@ -818,3 +818,11 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 
 - A bus looks for the way to its next stop while it stands, 90 lanes in a frame. In Ocean Park one that had to go far round took 64 ms in the frame in which it left. `network.gd` has `seek()` for whoever has time: `asks.go_on(count)` until it is true, then `asks.way`.
 - `lighting/README.md` says when a place sets `overcast_gain`. The default is still 1.3.
+
+## A shorter wait for the first picture · 24 December 2026
+
+- Before its first picture Ocean Park kept the main thread busy for 8.9 s of processor time on the machine it was measured on, and now for 4.6 to 6.1, in three runs of which the first had to share the machine.
+  Half of that is work that was done twice or in the long way: a second hull for each vehicle, every lane held against every body, each sort of vehicle looked for in the town anew. The other half goes on beside the rest, on another thread:
+  the ground of the town, the richer light copies, the numbers on plates, cracks in the road, and the car that somebody will sit in.
+- A place asks for two of these itself, as the starter does: `Ride.Car.ahead(folder)` first of all, and `town.ahead(start)` as soon as `finish.dress()` is over and the start is known. `town.fill()` last. Without them everything is as before.
+- For the first second near vehicles are their light copies, until the richer ones are made.
