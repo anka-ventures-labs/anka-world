@@ -149,3 +149,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Let the player see the hit.** A bolt that works itself after the shot takes the eye away just when the bullet arrives. It is worked when the button is let go.
 - **Play it wrong.** The range passed every shot it was told to fire. By hand a gun put away while firing went on by itself, and a late click threw out a live round. Feed a test the keys and the mouse, too early, too late and in the
   middle of something else.
+- **Hands can be read from photographs.** Millions of public-domain pictures have captions to search, and a free finder gives 21 points of a hand. One picture is wrong by some ten degrees a joint and may make up hidden fingers. Look
+  at each, throw out the bad ones and take the middle of many. That beat closing a fist by eye.
+- **If no real hand holds it like that, the thing is wrong.** Three weapons would not sit in the hand. A crossbow had wings where the hand goes and a minigun a hoop from a film. Real pictures showed it at once.
+- **`TriangleMesh` drops small triangles.** In metres most of a gun's are too small for it and rays go through. Give it centimetres.
+- **A headless `MultiMesh` keeps nothing.** A test that reads its places back proves nothing. Test the numbers before they are written.

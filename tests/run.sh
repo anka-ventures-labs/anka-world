@@ -216,6 +216,8 @@ for one in aim scope impact report jolt belt flip hands; do
 done
 python3 tests/weapon_roster.py
 if python3 -c 'import numpy, PIL, scipy' 2>/dev/null; then
+  python3 tests/hand_poses.py >"$log" 2>&1 || { cat "$log"; exit 1; }
+  tail -1 "$log"
   python3 tests/weapon_dress.py "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   if grep 'ERROR:' "$log"; then exit 1; fi
   grep -E '^(PASS|SKIP) ' "$log"

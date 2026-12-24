@@ -14,6 +14,7 @@ data sheet, 47 of them in `sheets/`. Models are made with [tools/weapons](../../
 | `wake.gd`, `wake.gdshader` | The bent air behind a bullet, seen from behind the gun |
 | `impact.gd`, `surfaces.json`, `impact.gdshader`, `impact_mark.gdshader` | What one sees where a shot or a blade lands: dust, chips, sparks, a column of water, and a mark that stays |
 | `report.gd` | How a shot is heard: one's own, somebody else's near or far, the crack before the bang, automatic fire, and what was hit |
+| `hands.gd`, `holds.json`, `hands.gdshader` | Two arms that hold a weapon and work it, from joints measured on photographs. The arms are in `assets/hands` |
 | `belt.gd` | The belt of a machine gun: it feeds, shakes, runs out, is changed with its box and drops its links |
 | `jolt.gd` | What a body feels besides the kick: the stop of a blade that bites, a blow taken, an explosion near or far |
 | `trail.gd` | The smoke a rocket leaves behind |
@@ -110,6 +111,23 @@ gives, from `hold.feel` in the sheet: a screen cannot push a shoulder. `Scope.cl
 `scope.zoom(1)`, `scope.dial(1)`. Work a bolt when the player lets go of the button and not at the shot: then whoever holds it sees the hit through the scope.
 
 `tools/weapons/range.gd` in the source repository is a range to play on with all of it.
+
+### Hands
+
+```gdscript
+var hands := Hands.new(); add_child(hands)
+hands.wear("res://assets/hands/field")                 # or denim, gloves
+aim.hip.z += hands.learn(model, sheet, "ak").nearer    # while loading, with every part at rest and a folding knife open
+hands.take(model)                                      # take(null): the arms go down out of sight
+# each frame, after gun.tick and moves.follow
+model.global_transform = head * aim.gun() * hands.present(dt, gun)      # brings a gun up to be loaded
+hands.eager = aim.aiming                               # the finger goes to the trigger, else it lies along the gun
+hands.tick(dt, head, gun, trigger_held)                # last. A hand weapon: hands.tick(dt, head)
+```
+
+Fingers start from the angles in `holds.json`, which come from `tools/weapons/hand_poses.json` in the source repository: the middle of up to 40 photographs for each kind of hold. Each joint may end 15 degrees from
+there until it touches the weapon's mesh. A pair is learnt with `learn(model, sheet, id, second)`. For things to throw set `hands.carries = false` if the game moves them, or call `hands.hurl()` and listen to
+`let_go(place)`. `hands.short` says how far an arm falls short; then it sinks out of sight.
 
 ### Where it lands
 
@@ -266,7 +284,8 @@ About 6 µs per bullet and frame on an M2, and 2 ms to zero a sight at 800 m, so
 - How much a gun wanders, how long a breath lasts, how a kick shakes and how strong the marks and the wake are drawn are ESTIMATES. Nobody has judged them on a real screen yet.
 - The picture through a scope is the whole screen. Beside the eyepiece it is black, where a real eye still sees the world. Two pictures at once would cost the scene twice.
 - The marks of the scope hold at every power. Its picture copies the screen once a frame, and so does the wake.
-- Hands are not drawn.
+- Hands: 40 to 50 µs a frame for both arms on a cloud machine, 60 to 700 ms to learn a weapon, so do that while loading. Swords, bats, poles and grenades start from STAND-IN poses of other things, a joint is
+  measured to some 10 degrees, and how a bolt, a magazine or a shell is taken is an ESTIMATE. In wide swings of swords and poles the wrist bends too far. No hand pulls the pin of a grenade. Only men so far.
 - Sound: 20 to 230 µs a shot and 20 to 50 µs a frame for one automatic gun, 1 ms for thirty at once with single frames up to 8 ms, headless on a cloud machine. `prepare` takes 1 ms for a rifle and 17 ms for turning
   barrels. The order of crack and bang is held to field recordings within 4 ms. All levels are ESTIMATES and nobody has listened yet. How loud a sound is is set when it starts. There is no ricochet, silenced gun or .50 in the bank.
 - Impacts: 0.9 to 1.5 ms of script for nine pellets in one frame, 0.4 to 1.2 ms a frame under automatic fire and 5 µs at rest, on a busy cloud machine. Four draws at most. The graphics card was not measured.

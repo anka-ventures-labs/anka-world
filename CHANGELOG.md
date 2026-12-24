@@ -378,6 +378,8 @@ The weapons had right numbers and played flat. This is what lies between the tri
 - `weapons/impact.gd` and `surfaces.json`: dust, chips, sparks, a column of water and marks that stay, on fourteen kinds of surface, by energy.
 - `weapons/report.gd`: a shot as it is heard at the muzzle, beside the way of the bullet and far off, and what it hits, each when the sound arrives.
 - `weapons/jolt.gd`: a blade stands still for a moment when it bites, and a blast is felt when its wave arrives. `weapons/trail.gd`: the smoke behind a rocket.
+- `weapons/hands.gd` and `assets/hands`: two arms, in three sets, that hold every weapon and work it: bolt, slide, pump, magazine, shells, cylinder, crank, swings and throws.
+- `tools/weapons/hand_poses.py` measures how hands lie from photographs: 314 hands from 269 public-domain pictures, looked at one by one. Nothing of the photographs is in the repository.
 - `weapons/belt.gd`: the belt of a machine gun. `moves.flip`: a folding knife opens by its spring and is folded by hand.
 - A long staff, a tiger fork and a police baton are made here from published sizes, by `limbs` in `tools/weapons/dress.py`. The old baton is gone: its maker's page says it came after one in a known game.
 - `models.json` says for every model what its maker says of the origin: 27 of 43 clear, 16 silent, none doubtful. `tests/weapon_roster.py` fails when that is missing.
