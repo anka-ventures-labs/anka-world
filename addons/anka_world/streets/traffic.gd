@@ -94,7 +94,7 @@ func fits(id: int, k: Dictionary) -> bool:
 func add(said: Dictionary, lane: int, s: float, route := PackedInt32Array()) -> Dictionary:
 	var k := kind(said)
 	if not fits(lane, k): return {}
-	var v := {"kind": k, "lane": lane, "s": s, "v": net.lanes[lane].speed * 0.6, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
+	var v := {"kind": k, "lane": lane, "s": s, "v": net.pace(lane, s) * 0.6, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
 		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "id": _count}
 	_index()
 	if not _room(v, lane, s): return {}
@@ -460,10 +460,9 @@ static func _round(at: Transform3D, half: Vector2, velocity: Vector3) -> Array:
 # How hard to pull or to brake, from everything it sees.
 func _judge(v: Dictionary, dt: float, others: Array) -> float:
 	var k: Dictionary = v.kind
-	var lane: Dictionary = net.lanes[v.lane]
 	var left: float = net.length(v.lane) - v.s
 	var far: float = v.v * 3.5 + 18.0
-	var want: float = lane.speed * k.pace
+	var want: float = net.pace(v.lane, v.s) * k.pace
 	v.lead = _ahead(v, v.side, far)
 	var lead: Dictionary = v.lead
 	var push := _follow(v, want, lead.gap, lead.v)
@@ -471,7 +470,7 @@ func _judge(v: Dictionary, dt: float, others: Array) -> float:
 	# Slow down in time for the bends to come.
 	var to := left
 	for id in v.plan:
-		var pace: float = net.lanes[id].speed * k.pace
+		var pace: float = net.pace(id, 0.0) * k.pace
 		if v.v > pace: push = minf(push, -(v.v * v.v - pace * pace) / (2.0 * maxf(to, 1.0)))
 		to += net.length(id)
 		if to > far: break
@@ -515,7 +514,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 		v.unseen = 0.0
 	var push: float = v.push
 	var lead: Dictionary = v.lead
-	var want: float = net.lanes[v.lane].speed * k.pace
+	var want: float = net.pace(v.lane, v.s) * k.pace
 	# Still half beside its lane.
 	if k.width > k.narrow and absf(v.side) > 0.4 and v.v > 3.0: push = minf(push, -1.0)
 	v.brake = push < -0.6 or v.v < 0.1
@@ -600,7 +599,7 @@ func _again(v: Dictionary, out := false) -> void:
 	var way := net.way(id, 0.0)
 	# Nor onto a car that is not in the traffic, such as the player's, parked there.
 	if not _none_there(v, flat(Transform3D(Basis.looking_at(way), net.point(id, v.kind.length * 0.5))), _half(v) + Vector2(0.2, 1.5)): return
-	v.merge({"loose": {}, "twist": 0.0, "ease": Vector3.ZERO, "lane": id, "s": v.kind.length * 0.5, "v": net.lanes[id].speed * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
+	v.merge({"loose": {}, "twist": 0.0, "ease": Vector3.ZERO, "lane": id, "s": v.kind.length * 0.5, "v": net.pace(id, v.kind.length * 0.5) * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
 	choose(v)
 	if not _on.has(id): _on[id] = []
 	_on[id].append(v)

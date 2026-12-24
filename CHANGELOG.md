@@ -471,3 +471,16 @@ An independent review by another model found 15 faults, and all of them were rea
 - A second look at these repairs found nine more faults, now mended: a car door beside the railing that opened onto the drop, a file taken for part of an old bridge, a roundabout that a road runs into along its side,
   roads to be left alone that were still moved by those they join, a street overhead taken for a way out, a thicket that remembered what it grew before, ground lent by somebody with a `heights` of another kind,
   empty sheets among height models, and wheels measured at the width of the body. New files now go over old ones before anything is removed.
+
+## Beside the road · 24 December 2026
+
+From the turn-outs of Bixby Creek, read off a public photograph.
+
+- `tools/measuring/along.py` pulls a road straight out of an aerial photograph, with a ruler along it, and turns marks on that picture into places. `lot_cars.gd` sets cars down there with `beside()`, solid for walkers and drivers.
+  The starter reads them from `game/data/parked.json`.
+- `tools/streets/straighten.py` follows the yellow line of a road (`paint`). Found by its edges alone, Highway 1 lay 2 m beside itself. It also takes `changes`, corrections of your own that go with its result.
+- **The lines of a road go on past a track, drive or path that joins it.** Only the edge line opens at the mouth. Before, all paint ended before every junction. Lights, and junctions of two painted roads, stay as they were.
+- **Every place of a lane has its own pace**, `net.pace(lane, s)`. The tightest bend used to slow down a lane of a kilometre, and specks of a centimetre, left by slopes and rounding, counted as bends: traffic crossed Bixby Creek
+  Bridge at 25 km/h and now does so at 55. Places that take this version see faster traffic between bends. In open country nobody slows down any more where only a lesser road joins.
+- `tools/landscape/growth.py`: `bare` names places where no plant stands, though a laser took a pole for a tree.
+- `tests/along.py`, two invented roads; bends in `tests/anka_streets.gd`; parked cars in `tests/anka_lot.gd`.

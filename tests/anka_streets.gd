@@ -38,6 +38,7 @@ func run(work: String) -> void:
 		await process_frame
 	enclosed(work)
 	forked()
+	bends()
 	if failed == 0: print("ANKA STREETS OK")
 	quit(mini(failed, 1))
 
@@ -215,6 +216,35 @@ func crowded(town: Town, name: String) -> void:
 			if i == 399: last.append(traffic.vehicles.map(func(v): return [v.lane, v.s, v.v]))
 		check(worst < 45.0, name + ": %d cars all stand for %.0f s" % [traffic.vehicles.size(), worst])
 	check(last[0] == last[1], name + ": the same traffic again")
+
+
+# How fast a bend lets one go, whatever specks a slope or rounding put into the line.
+func bends() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 6
+	for radius in [15.0, 60.0, 400.0]:
+		for step in [1.0, 3.0]:
+			var clean := PackedVector3Array()
+			var specks := PackedVector3Array()
+			for i in int(clampf(radius * 1.2, 60.0, 200.0) / step):
+				var turn: float = i * step / radius
+				var p: Vector3 = Vector3(sin(turn), 0, cos(turn)) * radius
+				clean.append(p)
+				specks.append(p)
+				if i % 3 == 0:
+					for k in 2: specks.append(p + Vector3(dice.randf_range(-0.01, 0.01), 0, dice.randf_range(-0.01, 0.01)))
+			var wanted := sqrt(2.2 * radius)
+			for line in [clean, specks]:
+				var along := PackedFloat32Array([0.0])
+				for i in range(1, line.size()): along.append(along[i - 1] + line[i].distance_to(line[i - 1]))
+				var got: PackedFloat32Array = Network._paces(line, along, 60.0)
+				var there := got[got.size() / 2]
+				check(absf(there - wanted) < wanted * 0.1, "round %.0f m one drives %.1f instead of %.1f" % [radius, there, wanted])
+	# A long straight, a corner and another straight: only at the corner is it slow, and nobody has to brake hard for it.
+	var line := PackedVector3Array([Vector3.ZERO, Vector3(300, 0, 0), Vector3(300, 0, 300)])
+	var paces: PackedFloat32Array = Network._paces(line, PackedFloat32Array([0, 300, 600]), 20.0)
+	check(paces[10] == 20.0 and paces[75] < 4.0 and paces[90] == 20.0, "the corner: %s" % paces.slice(60, 90))
+	for i in range(1, paces.size()): check((paces[i - 1] ** 2 - paces[i] ** 2) / 8.0 < 1.5, "it brakes too late")
 
 
 # Behind a junction the road forks at once. One way is 3 m long and shut, so whoever waits there still stands in front of the fork.

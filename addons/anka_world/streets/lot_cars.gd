@@ -1,14 +1,20 @@
 extends Node3D
-## Cars that stand in a car park: whole ones near the eye, light copies beyond, and all of them solid.
+## Cars that stand in a car park or beside a road: whole ones near the eye, light copies beyond, and all of them solid.
 ##
 ##   standing.setup(lot.parked(7, 0.4, kinds), kinds, {"plates": pictures, "plate_size": Vector2(0.3, 0.15)})
 ##   standing.sync(eye)                                  # every drawn frame
 ##   if standing.blocked(at, 0.25, before): ...          # a circle, for walkers and cars
 ##
+## Beside a road, each at a place of its own, such as tools/measuring/along.py reads off a photograph:
+##
+##   standing.beside(rows, "res://assets/cars", town.footing)        # rows: {"at": [x, z], "yaw", "car": "model_y", "paint": "#dfe1e2"}
+##
 ## `kinds` are the models that lot.parked chose among: {"folder": of the car, "paint": Color or name, "share": how common}. A folder needs body and far copy.
 
 const Car := preload("../vehicles/car.gd")
 const Distant := preload("../vehicles/distant.gd")
+
+const SOLID := "parked beside the road "
 
 ## Up close a light copy looks crumpled. Ten whole cars cost 1.5 ms on an M2 Mac mini, so this many are whole at once, and none further off than `near`.
 var near := 26.0
@@ -45,6 +51,28 @@ func setup(rows: Array, kinds: Array, plates := {}) -> void:
 	var room := AABB(cars[0].body.origin, Vector3.ZERO)
 	for car in cars: room = room.expand(car.body.origin)
 	for node in distant.get_children(): node.custom_aabb = room.grow(4.0)
+
+
+## Cars at places of their own on the ground of `footing`, which knows them from then on as blocks: they stop whoever walks, whoever drives and whoever
+## looks for room to park. `shelf` is the folder that the cars lie in. One that is not there is left out.
+func beside(rows: Array, shelf: String, footing, plates := {}) -> void:
+	var stand := []
+	var kinds := []
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		var folder: String = shelf.path_join(row.car)
+		if not FileAccess.file_exists(folder.path_join("sheet.json")): continue
+		var sheet: Dictionary = Car.sheet_of(folder)
+		var size: Array = sheet.size
+		var flat := Transform3D(Basis(Vector3.UP, row.yaw), Vector3(row.at[0], 0.0, row.at[1]))
+		stand.append({"at": footing.ride(flat, Car.axles(sheet), size[1] * 0.84), "model": kinds.size(), "stall": i})
+		kinds.append({"folder": folder, "paint": row.get("paint", "#dfe1e2")})
+	setup(stand, kinds, plates)
+	for name in footing.blocks.keys():
+		if str(name).begins_with(SOLID): footing.blocks.erase(name)
+	for i in cars.size():
+		var car: Dictionary = cars[i]
+		footing.blocks[SOLID + str(i)] = {"at": car.body.origin + Vector3.UP * car.sheet.size[2] * 0.5, "size": Vector3(car.half.x * 2.0, car.sheet.size[2], car.half.y * 2.0), "rotation": car.body.basis.get_euler().y}
 
 
 ## `eye` in this node's own frame, as everything here. Whole cars come one at a time, so that no frame waits for many.

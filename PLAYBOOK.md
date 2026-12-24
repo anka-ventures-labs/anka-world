@@ -162,7 +162,7 @@ Rocks are not decoration to scatter. An aerial photograph says where there are a
 
 ### Hills and coasts
 
-[tools/landscape](tools/landscape/README.md) has ten steps from public surveys to a drive along a coast. The first, Bixby Creek, went from an empty folder to a car on the bridge within a day, and nothing of its ground was
+[tools/landscape](tools/landscape/README.md) has eleven steps from public surveys to a drive along a coast. The first, Bixby Creek, went from an empty folder to a car on the bridge within a day, and nothing of its ground was
 drawn by hand. Do them in this order, because each stands on the one before: heights, roads over the photograph, bridges, colour, plants, hills beyond. Look at the
 place beside photographs after every step, and drive through it as soon as there is a road.
 

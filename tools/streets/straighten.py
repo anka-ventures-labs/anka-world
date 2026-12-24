@@ -8,6 +8,10 @@ under it looks like one road from edge to edge, as smoothly as roads bend. Heigh
   roads    which `highway` values, such as ["primary", "unclassified"], with the width in metres that each has: {"primary": 7.3}
   reach    how far beside its line a road is looked for, 9 metres
   known    {"way/1": [[x, z, height], ...]}, the height only if known too: what was measured in a better way, as the deck of a bridge that stands high above the ground and so leans over in a photograph
+  paint    {"photo", "area", "step", "roads": ["primary"]}: a picture as sharp as there is, 0.3 metres a pixel of NAIP, of the roads that have a yellow line along
+           their middle. Asphalt, verge and gravel look alike from above, and an edge is found some 2 metres beside itself. The line is not. Where it is
+           worn off or hidden the road goes on smoothly between what was seen, and `known` still counts for more. "reach" beside what was found, 6 metres
+  changes  corrections of your own, as build.py takes them, such as {"remove": ["way/1"]}. They count here and go with the rest into OUT.json
   leave    ways that stay as they are, and so do those that end where they begin, such as a roundabout. Whatever meets them comes to them
 
 Files are found from the folder of PLAN.json. Look at the result over the photograph (add PICTURE.png X,Z,WIDTH,DEPTH) before you build with it.
@@ -138,17 +142,56 @@ def shifted(line, half, look, reach, given=None, ground=None):
     return offs[best]
 
 
+def painted(line, look, reach):
+    """How far to the right of each point the yellow line lies, and NaN where nobody can tell."""
+    fine = 0.25
+    offs = np.arange(-reach - 2.5, reach + 2.5 + fine / 2, fine)
+    n = across(line)
+    way = np.column_stack([n[:, 1], -n[:, 0]])
+    # A dash and the gap after it are 3 and 9 metres in a street, 2 and 5 or so elsewhere: a mean over the 3 metres round a point, and then along the way.
+    strip = sum(look(line[:, None] + way[:, None] * k + offs[None, :, None] * n[:, None]) for k in (-1.0, 0.0, 1.0)) / 3
+    yellow = strip[..., :2].mean(2) - strip[..., 2]
+    yellow = ndimage.gaussian_filter1d(yellow, 1, axis=1)
+    # Sand is yellow too, but a line has asphalt on both of its sides.
+    side = round(1.5 / fine)
+    yellow = ndimage.uniform_filter1d(yellow, 5, axis=0, mode="nearest")
+    beside = np.maximum(np.roll(yellow, side, 1), np.roll(yellow, -side, 1))
+    ridge = yellow - beside - np.maximum(beside - 0.06, 0)
+    yellow = np.minimum(yellow - ndimage.uniform_filter1d(yellow, round(3.0 / fine), axis=1, mode="nearest"), 2 * ridge)
+    inside = np.abs(offs) <= reach
+    offs, yellow = offs[inside], yellow[:, inside]
+    # Worn paint of a survey picture is still some 0.02 more yellow than the asphalt beside it, fresh paint five times that.
+    gain = np.clip(yellow / 0.02, -2.0, 4.0) - 0.15 * np.abs(offs)
+    turn = 4.0 * np.abs(offs[:, None] - offs[None]) ** 1.5
+    total, back = -gain[0], []
+    for row in gain[1:]:
+        ways = total[None] + turn
+        back.append(ways.argmin(1))
+        total = ways.min(1) - row
+    k = [int(total.argmin())]
+    for b in back[::-1]: k.append(int(b[k[-1]]))
+    k = np.array(k[::-1])
+    clear = ndimage.uniform_filter1d(gain[np.arange(len(k)), k], 7, mode="nearest") > 1.0
+    return np.where(clear & (np.abs(offs[k]) < reach - 0.5), offs[k], np.nan)
+
+
 def straighten(plan):
     from PIL import Image
     folder = Path(plan["map"])
-    town = Map(folder / "map.osm")
+    own = plan.get("changes", {})
+    town = Map(folder / "map.osm", own)
     town.place(json.loads((folder / "map.json").read_text())["box"])
     Image.MAX_IMAGE_PIXELS = None
     photo = np.asarray(Image.open(plan["photo"]), "f4")[..., :3] / 255
     (x0, z0), step, reach = plan["area"]["at"], plan["step"], plan.get("reach", 9.0)
-    def look(p):
-        at = [(p[..., 1] - z0) / step - 0.5, (p[..., 0] - x0) / step - 0.5]
-        return np.stack([ndimage.map_coordinates(photo[..., c], at, order=1, mode="nearest") for c in range(3)], -1)
+    def seen(photo, x0, z0, step, beyond="nearest"):
+        def look(p):
+            at = [(p[..., 1] - z0) / step - 0.5, (p[..., 0] - x0) / step - 0.5]
+            return np.stack([ndimage.map_coordinates(photo[..., c], at, order=1, mode=beyond) for c in range(3)], -1)
+        return look
+    look = seen(photo, x0, z0, step)
+    paint, close = plan.get("paint"), None
+    if paint: close = seen(np.asarray(Image.open(paint["photo"]), "f4")[..., :3] / 255, *paint["area"]["at"], paint["step"], "constant")
     survey = surveyed(folder)
     ground = Slope(survey) if survey else None
     known, lines, moved, told = plan.get("known", {}), {}, {}, []
@@ -183,6 +226,14 @@ def straighten(plan):
         found = line + off[:, None] * across(line)
         off = ndimage.gaussian_filter1d(off, 2.0)
         found = smooth(line + off[:, None] * across(line), 7.0)
+        lined = 0.0
+        if paint and kind in paint["roads"]:
+            off = painted(found, close, paint.get("reach", 6.0))
+            for i, p in enumerate(found):
+                if np.isfinite(given).any() and np.hypot(*(line[np.isfinite(given)] + (given[:, None] * across(line))[np.isfinite(given)] - p).T).min() < STEP: off[i] = 0.0
+            sure = np.isfinite(off)
+            lined = float(sure.mean())
+            if sure.any(): found = smooth(found + np.interp(np.arange(len(off)), np.flatnonzero(sure), off[sure])[:, None] * across(found), 4.0)
         # Where this road meets another, that one has to follow.
         for i, node in enumerate(nodes):
             near = found[np.hypot(*(found - raw[i]).T).argmin()]
@@ -201,7 +252,7 @@ def straighten(plan):
             whole = np.array(whole)
             lines[w] = [part, whole]
             begin = last
-        told.append((chain[0][0], town.tags[chain[0][0]].get("name", ""), len(line) * STEP, float(np.median(np.abs(off))), float(np.abs(off).max())))
+        told.append((chain[0][0], town.tags[chain[0][0]].get("name", ""), len(line) * STEP, *(float(f(np.hypot(*(found - line).T))) for f in (np.median, np.max)), lined))
     degrees = lambda x, z: [round(town.plane.lon + x / town.plane.east, 8), round(town.plane.lat - z / town.plane.north, 8)]
     out = {}
     for w, (part, whole) in lines.items():
@@ -212,7 +263,7 @@ def straighten(plan):
         whole = np.concatenate([whole[:1], *(np.array(LineString(whole[a:b + 1]).simplify(0.06).coords)[1:] for a, b in zip(stay, stay[1:]))])
         out[w] = [degrees(x, z) for x, z in whole]
     high = {w: [[*degrees(*p[:2]), p[2]] for p in line] for w, line in known.items() if len(line[0]) > 2}
-    return town, dict(lines=out, heights=high, move={"node/" + n: degrees(*p) for n, p in moved.items() if n not in fixed}), told, (photo, x0, z0, step)
+    return town, own | dict(lines=own.get("lines", {}) | out, heights=own.get("heights", {}) | high, move=own.get("move", {}) | {"node/" + n: degrees(*p) for n, p in moved.items() if n not in fixed}), told, (photo, x0, z0, step)
 
 
 def sheet(town, lines, photo, at, size, out, grow=2):
@@ -232,10 +283,11 @@ def sheet(town, lines, photo, at, size, out, grow=2):
 if __name__ == "__main__":
     if len(sys.argv) not in (3, 5): raise SystemExit(__doc__)
     plan = json.loads(Path(sys.argv[1]).read_text())
-    for k in ("map", "photo"): plan[k] = str(Path(sys.argv[1]).parent / plan[k])
+    for of, k in ((plan, "map"), (plan, "photo"), (plan.get("paint", {}), "photo")):
+        if k in of: of[k] = str(Path(sys.argv[1]).parent / of[k])
     town, found, told, photo = straighten(plan)
     Path(sys.argv[2]).write_text(json.dumps(found, separators=(",", ":")) + "\n")
-    for way, name, long, half, most in told: print(f"{way} {name or 'unnamed'}: {long:.0f} m, moved {half:.1f} m, at most {most:.1f}")
+    for way, name, long, half, most, lined in told: print(f"{way} {name or 'unnamed'}: {long:.0f} m, moved {half:.1f} m, at most {most:.1f}" + (f", its yellow line seen on {lined:.0%}" if lined else ""))
     if len(sys.argv) == 5:
         x, z, w, h = map(float, sys.argv[4].split(","))
         sheet(town, found["lines"], photo, (x, z), (w, h), sys.argv[3])

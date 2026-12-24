@@ -2,6 +2,8 @@ extends RefCounted
 ## Lanes, and the turns between them. Both are lines with a direction, called lanes here.
 
 const LATERAL := 2.2     # metres a second squared that people accept in a bend
+const EASE := 1.4        # and with which they slow down for one
+const STEP := 4.0        # metres between two places of a lane that have a pace of their own
 
 var side := "right"
 var lanes: Array = []
@@ -30,7 +32,13 @@ func setup(data: Dictionary) -> void:
 		row.next = PackedInt32Array(row.next)
 		if row.has("cross"): row.cross = PackedInt32Array(row.cross)
 		row.erase("points")
-		row.speed = minf(row.speed, _bend(p))
+		if row.has("junction"): row.speed = minf(row.speed, _bend(p))
+		else:
+			row.paces = _paces(p, s, row.speed)
+			# What is left of it over the whole lane.
+			var time := 0.0
+			for v in row.paces: time += 1.0 / v
+			row.speed = row.paces.size() / time
 	var beside := {}
 	for row in lanes:
 		if row.has("road"): beside[row.road] = beside.get(row.road, 0) + 1
@@ -55,6 +63,35 @@ func takes(id: int, width: float, who := "") -> bool:
 	var room: float = lane.clear if width <= 1.0 else minf(lane.clear, lane.get("swept", INF))
 	if room < width + 0.3 or not (who == "" or lane.get("who", [who]).has(who)): return false
 	return is_turn(id) or lane.alone or lane.width >= width + 0.1
+
+
+## How fast one drives there, in metres a second, already slowing down for the bend to come.
+func pace(id: int, s: float) -> float:
+	var row: Dictionary = lanes[id]
+	return row.speed if not row.has("paces") else row.paces[clampi(roundi(s / STEP), 0, row.paces.size() - 1)]
+
+
+# The same for every STEP of a lane between junctions. Its points lie as close as slopes and rounding put them, so two neighbours point anywhere.
+# What counts is how far the road turns over some way: 12 metres, as a wide bend is drawn with corners that far apart, or 4 round a real corner.
+static func _paces(line: PackedVector3Array, s: PackedFloat32Array, limit: float) -> PackedFloat32Array:
+	var many := maxi(int(s[-1] / STEP), 1) + 1
+	var points := PackedVector3Array()
+	var i := 0
+	for k in many:
+		var from := minf(k * STEP, s[-1])
+		while i < s.size() - 2 and s[i + 1] < from: i += 1
+		points.append(line[i].lerp(line[i + 1], (from - s[i]) / maxf(s[i + 1] - s[i], 1e-6)))
+	var turns := PackedFloat32Array()
+	turns.resize(many)
+	for k in range(1, many - 1): turns[k] = _turn(points[k] - points[k - 1], points[k + 1] - points[k])
+	var out := PackedFloat32Array()
+	out.resize(many)
+	for k in many:
+		var wide := absf(turns[maxi(k - 1, 0)] + turns[k] + turns[mini(k + 1, many - 1)]) / (3.0 * STEP)
+		if absf(turns[k]) > 0.5: wide = absf(turns[k]) / STEP
+		out[k] = clampf(sqrt(LATERAL / maxf(wide, 1e-6)), 2.0, maxf(limit, 2.0))
+	for k in range(many - 2, -1, -1): out[k] = minf(out[k], sqrt(out[k + 1] * out[k + 1] + 2.0 * EASE * STEP))
+	return out
 
 
 static func _bend(line: PackedVector3Array) -> float:
