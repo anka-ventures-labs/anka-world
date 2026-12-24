@@ -7,6 +7,7 @@ import json
 import math
 import shutil
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +21,7 @@ from tools.landscape import colour, far, growth, heights, shore, ways  # noqa: E
 from tools.landscape.colour import linear, lit, shown, towards  # noqa: E402
 from tools.streets import bridge, build, straighten  # noqa: E402
 from tools.streets.grade import grade  # noqa: E402,F401
+from tools.streets.ground import RAISED  # noqa: E402
 from tools.streets.town import Map, Plane  # noqa: E402
 
 HALF, WIDE = 480, 7.0
@@ -59,12 +61,14 @@ class Coast:
             z = np.linspace(a, b, max(3, round((b - a) / 45)))
             off = np.where(np.isin(z, ends[1:3]), 0, 4.0)
             ways.append([(self.road(q) + o, q) for q, o in zip(z, off)])
+        # Fifty metres of pavement beside a view point.
+        ways.append([(self.road(z) + 14, z) for z in np.linspace(-280, -230, 6)])
         spot, text = {}, []
         for way in ways:
             for p in way: spot.setdefault((round(p[0], 3), round(p[1], 3)), len(spot) + 1)
         for (x, z), i in spot.items(): nodes.append(f'<node id="{i}" lat="{self.plane.lat - z / self.plane.north:.9f}" lon="{self.plane.lon + x / self.plane.east:.9f}"/>')
         for i, way in enumerate(ways):
-            tags = {"highway": "primary", "name": "Coast Road", "lanes": "2", **({"bridge": "yes", "layer": "1"} if i == 1 else {})}
+            tags = {"highway": "footway", "footway": "sidewalk"} if i == 3 else {"highway": "primary", "name": "Coast Road", "lanes": "2", **({"bridge": "yes", "layer": "1"} if i == 1 else {})}
             text.append(f'<way id="{i + 1}">' + "".join(f'<nd ref="{spot[(round(x, 3), round(z, 3))]}"/>' for x, z in way) + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items()) + "</way>")
         (self.at / "map/map.osm").write_text('<osm version="0.6">' + "".join(nodes + text) + "</osm>")
         box = [self.plane.lat - 300 / self.plane.north, self.plane.lon - 200 / self.plane.east, self.plane.lat + 300 / self.plane.north, self.plane.lon + 200 / self.plane.east]
@@ -121,8 +125,12 @@ def judge(coast):
     assert spread(share) < 0.6 * spread(before), ("the light is still in the picture", spread(share), spread(before))
     assert seen[..., 3][dry & (z > 0)].mean() > seen[..., 3][dry & (z < 0)].mean() + 20, "green is not told from dry"
 
-    report = build.build(at / "map", at / "town", {"country": True, "side": coast.side}, found)
+    report = build.build(at / "map", at / "town", {"country": True, "side": coast.side, "guess_pavements": False}, found)
     assert not report["broken"] and not report["tight"], report
+    # In a town a whole block lies as high as its pavement. Here the coast would.
+    levels, book = (at / "town/levels.bin").read_bytes(), json.loads((at / "town/town.json").read_text())
+    high = sum(zlib.decompress(levels[a:a + n]).count(RAISED) for a, n in (s["levels"] for s in book["sections"])) * book["cell"] ** 2
+    assert 60 < high < 300, ("a pavement of fifty metres lifts the country beside it", high)
     street, land = bridge.grids(at / "town")
     lanes = [np.array(r["points"]).reshape(-1, 3) for r in json.loads((at / "town/network.json").read_text())["lanes"]]
     for p in lanes:

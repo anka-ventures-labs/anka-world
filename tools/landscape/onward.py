@@ -10,6 +10,7 @@ asked of anybody: a place in the list is enough. `sh rebuild.sh ID` of a place t
   long     metres of ground along the road that one stretch draws, 3840
   over     metres that each knows beyond its ends, so that wheels, traffic and plants never see an edge, 704
   beside   [on the sea's side or the right hand of one who drives from the first, on the other]: metres of ground beside the road, [1152, 1408]
+  more     {"ID": {"west": 1152}}: ground that a stretch draws beyond that on a side, in steps of 64, for a landmark that stands off the road. Not on a side through which the road goes on
   models   height models for all of them, the best first, as in tools/measuring/ground.py. Sheets of the USGS at 10 metres are added for what these leave open
   style    {"rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
   water    height of still water
@@ -35,6 +36,7 @@ import numpy as np
 from tools.streets.build import merged
 from tools.streets.town import Plane
 
+SIDES = ("west", "north", "east", "south")
 GRID = 64
 # Middles lie this far apart, or some times as far: tiles of plants, 48 and 192 metres wide, then stay whole as well.
 APART = 192
@@ -130,12 +132,13 @@ def ahead(line, i, start, side, long, beside, before):
     return box, out
 
 
-def cut(line, first, long, beside, names):
+def cut(line, first, long, beside, names, more={}):
     """The stretches, and for each the line of the road in its own metres."""
     south, west, north, east = first["box"]
     plane = Plane((south + north) / 2, (west + east) / 2)
     out = [{"id": first["id"], "at": [0, 0], "own": list(first["own"]), "box": list(first["box"]), "ends": [], "on": []}]
     own, at, begin, planes = first["own"], (0, 0), 0, [plane]
+    if lost := set(more) - set(names): raise SystemExit(f"`more` names {', '.join(sorted(lost))}, which is no stretch after the first")
     for name in names:
         here = np.array([plane.metres(*p) for p in line])
         inside = (here[:, 0] >= own[0]) & (here[:, 0] <= own[2]) & (here[:, 1] >= own[1]) & (here[:, 1] <= own[3])
@@ -147,6 +150,11 @@ def cut(line, first, long, beside, names):
         found = ahead(here, i, start, side, long, beside, own)
         if found is None: break
         box, leaves = found
+        for where, wide in more.get(name, {}).items():
+            k = SIDES.index(where)
+            if k in (leaves, (side + 2) % 4): raise SystemExit(f"The road goes on through the {where} of {name}. `more` cannot move that end")
+            if wide < 0 or wide % GRID: raise SystemExit(f"{wide} metres more in the {where} of {name} are no steps of {GRID}")
+            box[k] += int(wide) if k > 1 else -int(wide)
         # Whoever drives along it has ground everywhere, also where it goes over the end more than once.
         way = here[begin + 1:i + 1]
         lost = ~np.any([(way >= b[:2]).all(1) & (way <= b[2:]).all(1) for b in (np.array(own), np.array(box))], axis=0)
@@ -261,7 +269,7 @@ def plans(one, plane, line, plan, ask=sheets):
 
 def onward(plan, out, count=None, ask=sheets):
     names = plan["names"][:count]
-    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names)
+    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in plan.get("more", {}).items() if k in names})
     for one, plane in zip(made[1:], planes[1:]):
         folder = out / one["id"]
         for name, what in plans(one, plane, plan["line"], plan, ask).items():

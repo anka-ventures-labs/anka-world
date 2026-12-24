@@ -112,10 +112,11 @@ def compose(town, made, houses, rules):
     for kind, wanted in rules["ground"].items():
         kinds[kind] = cut(join([s for _, _, s in town.areas(wanted)]), left)
         left = less(left, kinds[kind])
-    # Whatever hangs together with a pavement lies as high as it does.
+    # Whatever hangs together with a pavement lies as high as it does: in a town that is a block. Open country hangs together for miles, so there it is the pavement alone.
     wet = kinds.pop("water", Polygon())
-    raised = join([p for p in polygons(close(less(free, wet))) if p.intersection(walk).area > 0.05]) if not walk.is_empty else Polygon()
-    raised = cut(raised, free)
+    if walk.is_empty: raised = Polygon()
+    elif rules["country"]: raised = less(pave, wet)
+    else: raised = cut(join([p for p in polygons(close(less(free, wet))) if p.intersection(walk).area > 0.05]), free)
     stone = cut(raised, road.buffer(rules["kerb_stone"], join_style="mitre"))
     # What is as good as nothing makes needles.
     tidy = lambda s: join([p for p in polygons(s) if p.area > 0.002])
@@ -124,7 +125,7 @@ def compose(town, made, houses, rules):
     if layers["dirt"].is_empty: del layers["dirt"]
     layers["kerb"] = tidy(stone)
     if not wet.is_empty: layers["water"] = tidy(wet)
-    return dict(layers=layers, raised=raised, road=road, solid=solid, wet=wet)
+    return dict(layers=layers, raised=raised, road=road, solid=solid, wet=wet, low=less(join([road, free]), raised) if rules["country"] else road)
 
 
 def paint(town, made, rules, asphalt):
@@ -241,15 +242,19 @@ class Mesh:
 
 
 def kerbs(ground, slope, cell):
-    """The upright faces: from a to b with the road on the right."""
-    edge = ground["raised"].boundary.intersection(ground["road"].buffer(0.03)).difference(ground["solid"].buffer(0.05)).intersection(cell)
+    """The upright faces: from a to b with the road on the right, or whatever else is lower there."""
+    # Only what is near: a whole network grown by three centimetres, once for each tile, was two thirds of all the time it took to make a stretch of road.
+    edge = ground["raised"].boundary.intersection(cell)
+    if edge.is_empty: return
+    low, solid = (ground[k].intersection(cell.buffer(1)) for k in ("low", "solid"))
+    edge = edge.intersection(low.buffer(0.03)).difference(solid.buffer(0.05))
     for line in [l for l in (edge.geoms if hasattr(edge, "geoms") else [edge]) if l.geom_type == "LineString"]:
         line = shapely.segmentize(line, slope.cell if slope.flat else slope.cell / 4)
         for a, b in zip(line.coords, line.coords[1:]):
             a, b = np.array(a), np.array(b)
             if np.hypot(*(b - a)) < 1e-3: continue
             right = np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a)) * 0.02
-            yield (a, b) if ground["road"].distance(Point((a + b) / 2 + right)) < ground["road"].distance(Point((a + b) / 2 - right)) + 1e-9 else (b, a)
+            yield (a, b) if low.distance(Point((a + b) / 2 + right)) < low.distance(Point((a + b) / 2 - right)) + 1e-9 else (b, a)
 
 
 def picture(ground, tile, cell):
@@ -259,9 +264,9 @@ def picture(ground, tile, cell):
     image = Image.new("L", (n, n), NOTHING)
     draw = ImageDraw.Draw(image)
     raised, solid, wet = ground["raised"], ground["solid"], ground["wet"]
-    near = tile.intersection(ground["whole"])
-    for value, shape in ((FLUSH, near), (RAISED, raised), (WET, wet), (HOUSE, solid)):
-        for p in polygons(shape.intersection(tile.buffer(1)).intersection(ground["whole"])):
+    here = ground["whole"].intersection(tile.buffer(1))
+    for value, shape in ((FLUSH, tile), (RAISED, raised), (WET, wet), (HOUSE, solid)):
+        for p in polygons(shape.intersection(here)):
             layer = Image.new("1", (n, n))
             put = ImageDraw.Draw(layer)
             for k, ring in enumerate((p.exterior, *p.interiors)):

@@ -34,9 +34,10 @@ varying vec2 rises;
 
 float bed_at(vec2 p) {
 	vec2 uv = (p - bed_frame.xy) * bed_frame.zw;
-	// Beyond the survey it goes on down.
-	vec2 past = max(abs(uv - 0.5) - 0.5, 0.0) / bed_frame.zw;
-	return textureLod(bed, uv, 0.0).r - 0.02 * length(past);
+	// Beyond the survey it is deep before long, whatever stands at the edge. Land that goes on there is drawn by the hills, which hide the water.
+	float past = length(max(abs(uv - 0.5) - 0.5, 0.0) / bed_frame.zw);
+	float edge = textureLod(bed, uv, 0.0).r;
+	return mix(edge, min(edge - 0.02 * past, level - 30.0), smoothstep(0.0, 100.0, past));
 }
 
 // Three long waves: x, z the slope, y the height.

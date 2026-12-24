@@ -260,7 +260,7 @@ def bends():
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(spots, axis=0).T))]
         way = np.column_stack([np.interp(np.arange(0, s[-1], 10), s, spots[:, k]) for k in (0, 1)])
         box = [plane.lat - 960 / plane.north, plane.lon - 320 / plane.east, plane.lat + 960 / plane.north, plane.lon + 320 / plane.east]
-        return onward.cut([degrees(p) for p in way], {"id": "one", "box": box, "own": [-192, -512, 256, 256]}, LONG, [192, 256], ["two"])[0]
+        return onward.cut([degrees(p) for p in way], {"id": "one", "box": box, "own": [-192, -512, 256, 256]}, LONG, [192, 256], ["two"], more)[0]
     made = cut([(0, -900), (0, 420), (100, 420), (100, 100), (200, 100), (200, 2400)])
     assert [m["id"] for m in made] == ["one", "two"] and made[0]["on"][0][1] == 756 and abs(made[0]["on"][0][0] - 200) < 1, ("whoever goes on is sent back", made[0])
     x, z = (a + b for a, b in zip(made[1]["on"][0], made[1]["at"]))
@@ -269,6 +269,16 @@ def bends():
     try: cut([(0, -900), (0, 290), (-240, 290), (-240, 200), (0, 200), (0, 2400)])
     except SystemExit as said: assert "leaves the ground" in str(said) or "does not get into" in str(said), said
     else: raise AssertionError("a road without ground")
+    # A rock off the road gets ground of its own, and nothing else moves on the round earth.
+    south = [(0, -900), (0, 2400)]
+    plain, wide = (cut(south, **more)[1] for more in ({}, {"two": {"west": 384}}))
+    edges = lambda m: [v + m["at"][k % 2] for k, v in enumerate(m["own"])]
+    assert np.subtract(edges(wide), edges(plain)).tolist() == [-384, 0, 0, 0], (edges(plain), edges(wide))
+    assert np.allclose(np.add(wide["on"], wide["at"]), np.add(plain["on"], plain["at"]), atol=0.01)
+    for wrong in ({"two": {"south": 64}}, {"two": {"north": 64}}, {"two": {"west": 100}}, {"three": {"west": 64}}):
+        try: cut(south, **wrong)
+        except SystemExit: pass
+        else: raise AssertionError(f"{wrong} is taken")
     assert onward.coarse([-23.1, 132.9, -23.0, 133.1]) == [] and len(onward.coarse([36.9, -122.1, 37.1, -121.9])) == 4
 
 
