@@ -68,8 +68,10 @@ func place(rows: Array, kinds: Array, plates := {}) -> void:
 	cars.clear()
 	_squares.clear()
 	shown.clear()
+	_kept.clear()
 	_plates = plates
-	for row in rows:
+	for i in rows.size():
+		var row: Dictionary = rows[i]
 		var kind: Dictionary = kinds[row.model]
 		if not FileAccess.file_exists(kind.folder.path_join("far.glb.bin")):
 			push_error("No light copy of " + kind.folder)
@@ -78,7 +80,7 @@ func place(rows: Array, kinds: Array, plates := {}) -> void:
 		var ends := Car.ends(sheet)
 		cars.append({
 			"body": row.at, "half": Vector2(sheet.size[1], ends.x + ends.y) * 0.5, "at": row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5)), "folder": kind.folder, "paint": kind.paint, "sheet": sheet,
-			"stall": int(row.stall),
+			"stall": int(row.get("stall", i)),
 		})
 		var last: Dictionary = cars[-1]
 		var wide: float = last.half.length()
@@ -154,11 +156,12 @@ func folders() -> Array:
 func sync(eye: Vector3) -> void:
 	if distant == null: return
 	var close := []
+	var by := minf(near, reach)
 	for i in cars.size():
 		var away: float = cars[i].body.origin.distance_to(eye)
-		if away > near * 1.2: continue
+		if away > minf(by * 1.2, reach): continue
 		# One that is whole stays so a little longer, or it would flicker at the edge.
-		if away < near * (1.2 if shown.has(i) else 1.0): close.append([away * (0.85 if shown.has(i) else 1.0), i])
+		if away < by * (1.2 if shown.has(i) else 1.0): close.append([away * (0.85 if shown.has(i) else 1.0), i])
 	close.sort()
 	close = close.slice(0, whole).map(func(row): return row[1])
 	for i in shown.keys():

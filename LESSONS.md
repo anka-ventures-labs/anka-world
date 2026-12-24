@@ -192,6 +192,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A test that saves finds what the last one saved.** A measurement began where an earlier run had ended. Give each run a folder of its own and take it away.
 - **Tests that know numbers find nothing.** After the road was widened a dozen tests failed on coordinates, and between them three told of real faults: a charger that no longer knew its car, a car that thought itself stuck while its
   driver was getting in, a stop too close to the end of the road. Write tests in terms of the kerb and the lane, and only the real ones are left.
+- **A place measured anew has old trips in it.** After a road was widened a saved player stood inside a fuel pump, and a saved car had its door against a parked one. The test of old trips had passed, for it saved them with the new
+  game. Keep real files that the last release wrote, write into each save which layout it belongs to, and move everybody the way the things around them were moved.
 
 ## Sources
 

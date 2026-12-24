@@ -46,7 +46,11 @@ def strip_of(plan, here, line, wide):
 
 def key(plan, here, line, wide):
     """Another photograph, line or width is another strip."""
-    of = [json.loads((here / plan["photo"]).read_text()), plan.get("step", 0.3), wide, [list(p[:2]) for p in line.coords]]
+    shot = json.loads((here / plan["photo"]).read_text())
+    # A file of one's own can become another one under the same name.
+    files = [Path(one) for one in ([shot["photo"]] if isinstance(shot["photo"], str) else shot["photo"])]
+    own = [[one.stat().st_size, one.stat().st_mtime_ns] for one in files if one.is_file()]
+    of = [shot, own, plan.get("step", 0.3), wide, [list(p[:2]) for p in line.coords]]
     return hashlib.sha256(json.dumps(of, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -63,7 +67,8 @@ def middle(strip, wide, paint):
         seen.append((tries[int(np.argmax(bright))], max(bright)))
     found, sure = np.array(seen).T
     # Where there is no paint, the next place that has some knows better.
-    good = sure > 0.35 * np.median(sure)
+    good = sure > max(0.35 * np.median(sure), 2)
+    if not good.any(): raise SystemExit("No painted lines to be seen: leave out `paint`, and the line itself is the middle")
     found = np.interp(np.arange(len(at)), np.flatnonzero(good), found[good])
     return np.interp(np.arange(n), at, ndimage.gaussian_filter1d(ndimage.median_filter(found, 5, mode="nearest"), 1, mode="nearest"))
 
@@ -188,11 +193,12 @@ def marks(plan, strip, wide):
         for one in plan.get("add", []):
             if one["side"] != name: continue
             a, b = one["s"] - one.get("long", 4.7) / 2, one["s"] + one.get("long", 4.7) / 2
+            if not 0 <= one["s"] <= n / FINE: raise SystemExit(f"Nothing to add at {one['s']} on the {name}: the picture has {n / FINE:.0f} m")
             rows = [row for row in rows if row[1] <= a + 0.8 or row[0] >= b - 0.8]
             rows.append([a, b, one.get("off", kerb["kerb"] - 1.1), one.get("colour")])
         for a, b, off, known in rows:
-            i, j = round(a * FINE), round(b * FINE)
-            if not 0 <= i < j <= n: continue
+            # One that stands across the end of the picture is seen in part.
+            i, j = max(round(a * FINE), 0), min(round(b * FINE), n)
             dye = {"colour": known} if known else {"tone": tone(strip, wide, mid, side, i, j, off)}
             found.append({"s": round((a + b) / 2, 1), "off": round(side * off, 2), "turn": 180 if (side > 0) == right else 0, "long": round(b - a, 1), "side": name} | dye)
     colours(found)

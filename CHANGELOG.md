@@ -658,4 +658,6 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `vehicles/distant.gd`: `put(..., PLAIN)` draws a car a hundred metres off with about a tenth of its triangles.
 - Whole cars in a lot leave their shadow to the light copy (`Distant.SHADE`), and one of each model stays loaded (`Car.kept`): the next one came with a wait of up to 34 ms.
 - Whoever is caught in the gap between two parked cars, as after an old save, walks out along them.
+- Rows without a `stall` are parked as before, nothing is whole beyond `reach`, and a lot that is emptied lets go of its models. The finder says so when a car it is told to add lies outside the picture or when a road has no
+  painted lines, keeps one that stands across the end of it, and does not take the kept strip of one photograph for another of the same name.
 - `tests/kerbside.py`: two invented streets, a wide one with lines and a narrow one without, in different light and with people driving on different sides. `tests/anka_lot.gd`: three hundred cars along two kilometres.

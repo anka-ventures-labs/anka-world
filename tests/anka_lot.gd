@@ -223,6 +223,18 @@ func highway() -> void:
 		var next := p + Vector3(0.025, 0, 0)
 		if not tight.blocked(next, 0.245, p): p = next
 	check(not tight.blocked(p, 0.245), "caught between two cars, %.2f m out" % (p.x - 900.0))
+	# Rows without a stall, and nothing whole beyond `reach`. What is gone is not held.
+	tight.near = 26.0
+	tight.reach = 10.0
+	tight.setup([{"at": Transform3D(Basis(), Vector3(900, 0, 0)), "model": 0}, {"at": Transform3D(Basis(), Vector3(915, 0, 0)), "model": 1}], kinds)
+	for i in 4: tight.sync(Vector3(900, 1.6, 0))
+	check(tight.cars.size() == 2 and tight.shown.keys() == [0], "%d cars without a stall, whole ones %s" % [tight.cars.size(), tight.shown.keys()])
+	tight.sync(Vector3(890.5, 1.6, 0))
+	check(tight.shown.keys() == [0], "gone before `reach`")
+	tight.sync(Vector3(889.5, 1.6, 0))
+	check(tight.shown.is_empty(), "whole beyond `reach`")
+	tight.place([], [])
+	check(tight._kept.is_empty(), "the models of cars that are gone are still held")
 	tight.queue_free()
 	# A step or two changes nothing, a dozen metres do.
 	var before: int = drawn.call(false) + drawn.call(true)

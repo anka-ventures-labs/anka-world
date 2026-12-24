@@ -1,9 +1,12 @@
 """Cars parked along kerbs that were painted here: a wide highway with its lines off the map's, bends in them, and warm light; and a narrow street without any paint where people
 drive on the left, under a blue cast. What tools/measuring/kerbside.py finds has to be what was put there."""
+import json
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
+from shapely.geometry import LineString
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.measuring import kerbside
@@ -85,6 +88,21 @@ if __name__ == "__main__":
     try: kerbside.marks(plan | {"drop": [[first["s"] + 0.0, "right" if first["side"] == "left" else "left"], [0.1, "left"]]}, strip, 17)
     except SystemExit: pass
     else: raise AssertionError("dropped what is not there")
+    ends = kerbside.marks(plan | {"add": [{"s": 2.0, "side": "left", "long": 4.6}, {"s": 599.0, "side": "right", "long": 4.6}]}, strip, 17)[0]
+    assert all(any(one["s"] == s and one["side"] == side and one["long"] == 4.6 and one["colour"] for one in ends) for s, side in ((2.0, "left"), (599.0, "right"))), "one that stands across the end is lost"
+    for wrong in (lambda: kerbside.marks(plan | {"add": [{"s": 640.0, "side": "left"}]}, strip, 17), lambda: kerbside.marks(plan, np.full_like(strip, 90), 17)):
+        try: wrong()
+        except SystemExit: continue
+        raise AssertionError("a car beyond the picture, or lines on a road that has none")
+    # What was kept of a photograph is not taken for another one of the same name.
+    with tempfile.TemporaryDirectory() as folder:
+        here, line = Path(folder), LineString([[0, 0], [50, 0]])
+        (here / "photo.json").write_text(json.dumps({"photo": str(here / "photo.tif")}))
+        keys = []
+        for what in (b"one", b"one", b"another"):
+            if not keys or what != b"one": (here / "photo.tif").write_bytes(what)
+            keys.append(kerbside.key({"photo": "photo.json"}, here, line, 17))
+        assert keys[0] == keys[1] != keys[2], "another photograph, and the old strip"
     # A narrow street without a line on it, under a blue sky, on the other half of the world.
     kerbs = [{"side": "left", "road": 3.2, "kerb": 6.0}, {"side": "right", "road": 3.2, "kerb": 6.0}]
     strip, cars = street(8, 400, 10, (0.125, 0.125, 0.12), 3.2, 6.0, cast=(0.62, 0.72, 0.9), sky=0.02, count=30)
