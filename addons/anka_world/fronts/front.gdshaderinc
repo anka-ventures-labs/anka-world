@@ -12,6 +12,8 @@ uniform vec4 anka_front_skins[12];
 // The scan's mean, so that paint keeps its measured colour, and the layer it lies in, -1 for none.
 uniform vec4 anka_front_means[12];
 // Beyond this distance, across the ground, a strip is one quad.
+// Metres to which cells throw shadows one by one.
+uniform float anka_front_shade = 1e9;
 uniform float anka_front_near = 110.0;
 // Light on a level surface outside, in display units, and what a lamp makes of a white wall inside.
 uniform vec3 anka_front_outside = vec3(1.0);

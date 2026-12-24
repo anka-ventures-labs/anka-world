@@ -30,11 +30,14 @@ const Spread := preload("../roadside/spread.gd")
 const Debris := preload("../vegetation/debris.gd")
 const Still := preload("../environment/still.gd")
 const SWEPT := 16.0
-const LIGHT := {"near": 14.0, "mid": 60.0, "fronts": 45.0, "lamps": 5, "small": 0.5}
-const FULL := {"near": 28.0, "mid": 100.0, "fronts": 90.0, "lamps": 14, "small": 1.0}
+const LIGHT := {"near": 14.0, "mid": 60.0, "fronts": 45.0, "shade": 18.0, "lamps": 5, "small": 0.5}
+const FULL := {"near": 28.0, "mid": 100.0, "fronts": 90.0, "shade": 40.0, "lamps": 14, "small": 1.0}
+const MIDDLE := {"near": 20.0, "mid": 75.0, "fronts": 62.0, "shade": 28.0, "lamps": 9, "small": 0.75}
 
 ## Set it before open(). For weak hardware: one copy of each scan on the ground, geometry of fronts and trees only close by, a few real lamps.
 var cheap := false
+## The way between: everything is there, and gives way nearer to the eye. Also before open().
+var middle := false
 var book := {}
 var how := {}
 var paving := Paving.new()
@@ -107,7 +110,7 @@ func stand_ins() -> String: return "%s, %s" % [book.pack, book.stand_in]
 
 
 func dress(town: Node3D) -> void:
-	var rule := LIGHT if cheap else FULL
+	var rule: Dictionary = LIGHT if cheap else MIDDLE if middle else FULL
 	var maps := {}
 	for key in book.maps: maps[key] = Vector4(book.maps[key][0], book.maps[key][1], book.maps[key][2], book.maps[key][3])
 	for pair in [["land", "land"], ["near_", "near"], ["mend", "mend"]]: maps[pair[0]] = Paving.map(_folder.path_join(pair[1] + ".bin"))
@@ -132,6 +135,7 @@ func dress(town: Node3D) -> void:
 	var scans := Packed.new()
 	scans.folder = _assets.path_join("common/walls")
 	fronts.near = rule.fronts
+	fronts.shade = rule.shade
 	fronts.setup(how.walls, _folder.path_join("fronts"), scans)
 	var streaks := Image.new()
 	streaks.load_jpg_from_buffer(FileAccess.get_file_as_bytes(_assets.path_join("common/streaks.bin")))
@@ -373,6 +377,8 @@ func furnish(footing: RefCounted) -> void:
 ## that is somebody's own.
 func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictionary:
 	var said: Dictionary = how.life.duplicate()
+	if middle: said.merge({"whole": 13.0, "most": 3, "stands": 70.0, "vehicles": how.life.vehicles * 3 / 4, "walkers": how.life.walkers * 3 / 4, "company": 50.0, "guests": 40}, true)
+	if cheap: said.merge({"company": 32.0, "guests": 18}, true)
 	if cheap: said.merge({"whole": 8.0, "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
 	var out := {"how": said, "camera": camera, "people": assets.path_join("people").path_join(how.life.get("people", "walkers")), "drivers": assets + "/people", "cars": [], "bikes": [],
 		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}

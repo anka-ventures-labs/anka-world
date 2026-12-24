@@ -18,9 +18,9 @@ void vertex() {
 	wide = length(MODEL_MATRIX[0].xyz);
 	lie = vec2(VERTEX.x * wide, VERTEX.z * length(MODEL_MATRIX[2].xyz));
 	tone = anka_shop_lamp(said, seed) * anka_front_lamp * smoothstep(0.12, 0.5, anka_front_lamp);
-	// It widens as it goes.
-	VERTEX.x *= 1.0 + 0.9 * VERTEX.z;
-	lie.x *= 1.0 + 0.9 * VERTEX.z;
+	// It widens as it goes, and is wide enough for its soft edges.
+	lie.x = sign(VERTEX.x) * (wide * 0.5 * (1.0 + 0.35 * lie.y) + 0.13 + 0.32 * lie.y);
+	VERTEX.x = lie.x / wide;
 	if (!on || tone.r + tone.b < 0.01) VERTEX = vec3(0.0);
 	vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	seen.xyz *= 1.0 - 0.002;

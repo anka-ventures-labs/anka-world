@@ -25,11 +25,19 @@ var near := 110.0:
 	set(value):
 		near = value
 		tell("anka_front_near", near)
+## Metres to which every cell throws a shadow of its own, balconies and all. Past that the wall does, in a single draw. Less than half of all draws in a street
+## of Saigon were shadows of fronts that nobody could tell apart.
+var shade := 1e9:
+	set(value):
+		shade = value
+		tell("anka_front_shade", shade)
 var index := {}
 var shown := {}
 var counted := {"tiles": 0, "far_triangles": 0, "near_triangles": 0, "near_nodes": 0}
 var _records := PackedFloat32Array()
 var _kinds: Array[ArrayMesh] = []
+# Which of those meshes each kind wears.
+var _worn := PackedInt32Array()
 var _bodies := {}                 # kinds that are bodies, by number
 var _solid := ShaderMaterial.new()
 var _clear := ShaderMaterial.new()
@@ -39,6 +47,7 @@ var _task := -1
 var _trades := PackedStringArray()
 var _more: Array[ShaderMaterial] = []
 var _loading: Dictionary
+var _shaded := Vector3.INF
 var _made := {}
 var _looked := Vector3.INF         # where nothing was missing
 
@@ -61,8 +70,10 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 	near = near
 	for i in index.kinds.size():
 		var kind: Dictionary = styles.kinds[index.kinds[i]]
-		_kinds.append(Cells.mesh(kind))
 		if kind.has("body"): _bodies[i] = true
+	var shared := Cells.shared(index.kinds.map(func(k): return styles.kinds[k]))
+	_worn = shared[0]
+	_kinds = shared[1]
 	_far(FileAccess.get_file_as_bytes(folder.path_join("roofs.bin")).to_float32_array())
 	return true
 
@@ -289,8 +300,8 @@ func _far(flats: PackedFloat32Array) -> void:
 			add_child(_instances(sheet, tile.strips, tile.box, _shell))
 			counted.far_triangles += tile.strips.size() / FIELDS * 2
 		for kind in tile.bodies:
-			add_child(_instances(_kinds[kind], tile.bodies[kind], tile.box, _solid))
-			counted.far_triangles += tile.bodies[kind].size() / FIELDS * _triangles(kind)
+			add_child(_instances(_kinds[_worn[kind]], tile.bodies[kind], tile.box, _solid))
+			counted.far_triangles += tile.bodies[kind].size() / FIELDS * _triangles(_worn[kind])
 		if tile.at.size():
 			var up := PackedVector3Array()
 			up.resize(tile.at.size())
@@ -337,6 +348,9 @@ func _away(row: Dictionary, at: Vector3) -> float:
 ## Builds the nearest missing section on another thread, one at a time, and lets go of far ones.
 func follow(at: Vector3) -> void:
 	if index.is_empty(): return
+	if shade < near and at.distance_to(_shaded) > 3.0:
+		_shaded = at
+		for id in shown: _cast(shown[id])
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		_finish()
@@ -357,6 +371,11 @@ func follow(at: Vector3) -> void:
 		_task = WorkerThreadPool.add_task(func(): _made = cells(best))
 
 
+func _cast(one: Dictionary) -> void:
+	var on := _away(one.row, _shaded) < shade + 4.0
+	for part in one.node.get_children(): part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func fill(at: Vector3) -> void:
 	while true:
 		if _task >= 0: _finish()
@@ -364,7 +383,7 @@ func fill(at: Vector3) -> void:
 		if _task < 0: return
 
 
-## A section's strips as cells: {kind: buffer for a MultiMesh}. Runs on any thread.
+## A section's strips as cells: {mesh: buffer for a MultiMesh}. Runs on any thread.
 func cells(row: Dictionary) -> Dictionary:
 	var out := {}
 	for run in _runs(row.strips):
@@ -380,7 +399,9 @@ func cells(row: Dictionary) -> Dictionary:
 				one[19] = fposmod(seed_ + storey * 0.61803, 1.0)
 				buffer.append_array(one)
 				at += FIELDS
-		out[run[0]] = buffer
+		var mesh := _worn[run[0]]
+		if out.has(mesh): out[mesh].append_array(buffer)
+		else: out[mesh] = buffer
 	return out
 
 
@@ -398,6 +419,7 @@ func _finish() -> void:
 		triangles += _made[kind].size() / FIELDS * _triangles(kind)
 	add_child(node)
 	shown[_loading.id] = {"node": node, "row": _loading, "triangles": triangles}
+	if shade < near and _shaded != Vector3.INF: _cast(shown[_loading.id])
 	counted.near_triangles += triangles
 	counted.near_nodes += node.get_child_count()
 	_made = {}

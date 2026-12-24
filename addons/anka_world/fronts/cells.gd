@@ -57,6 +57,35 @@ static func said(kind: Dictionary, key: String) -> float:
 	return SLOTS[v]
 
 
+## What only a shader reads, and what a cell may or may not have. Kinds that differ in nothing else share one mesh: the shader knows each cell's kind.
+const LOOKS := ["lit", "room", "shelves", "signs"]
+const OPTIONS := ["ac", "washing", "plants", "shut", "screen"]
+
+
+## For each kind which mesh it wears, and those meshes: [PackedInt32Array, Array[ArrayMesh]].
+static func shared(kinds: Array) -> Array:
+	var which := PackedInt32Array()
+	var by := {}
+	var wholes: Array[Dictionary] = []
+	for kind: Dictionary in kinds:
+		var bare := []
+		for row in TABLE:
+			for key in row:
+				if not key in LOOKS and not key in OPTIONS: bare.append(said(kind, key))
+		bare.append(kind.get("inset", 0.0))
+		bare.append(kind.get("slot", ""))
+		var key := str(bare)
+		if not by.has(key):
+			by[key] = wholes.size()
+			wholes.append(kind.duplicate())
+		var whole: Dictionary = wholes[by[key]]
+		for option in OPTIONS: whole[option] = maxf(said(whole, option), said(kind, option))
+		which.append(by[key])
+	var meshes: Array[ArrayMesh] = []
+	for whole in wholes: meshes.append(mesh(whole))
+	return [which, meshes]
+
+
 var _at := PackedVector3Array()
 var _normal := PackedVector3Array()
 var _anchor := PackedFloat32Array()
