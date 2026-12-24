@@ -669,3 +669,5 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `fronts/`, `tools/fronts`, `pictures.gd` and `lab/memory.gd` are here, from the draft with Hanoi's share. New in them: `body: "lean"`, a roof with one slope, and `slats`, the spacing of grooves in a shutter.
 - `assets/walls/coast`: eight scanned walls and roofs, with their recipe.
 - `tests/houses.py` and `tests/anka_houses.gd`: a level row on a beach and a village askew on a slope, both invented.
+- After an independent review: walls begin at the lowest point of a sloping roof before them, so that no sky shows between; `foot` says how deep walls go where ground falls away; the two sides of a street are measured
+  apart; houses keep `clear` with their whole outline on a bend; no door behind a hedge that was seen; `edges.open`; a palm cut in two is one palm; half a set of records is refused, and a place without houses is fine.

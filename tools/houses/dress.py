@@ -7,9 +7,10 @@ houses.json comes from `massing.py`: every house as boxes with their own height 
 - Roles of a wall: `street` is what looks at the street and stands nearest to it, `front` looks there from further back or higher up, `back` looks
   away from it, `side` to a neighbour at some distance, `party` at one within `near` metres (1.6). A missing role takes `side`, then `front`.
 - `under`: what stands below the ground floor, on piles over a beach or a slope: {"kind", "deep": metres, "roles": [...]}
+- `foot`: how far every other wall goes on below the ground, 0.6. Give it more where the ground falls away beside the houses
 - `most`: {"door": 1}: how many of a kind one house has. The widest part at the street comes first
 - `room`: {"door": [0.8, 1.95, "low door"]}: the least width and height of an opening, and what stands there where it has less. Without a third
-  word, or where that does not fit either, the wall stays blind
+  word, behind a wall or a hedge that was measured, or where that does not fit either, the wall stays blind
 - `edges`: {"wall": {"kinds": [...], "palettes": [...]}, "hedge": {...}} for what the survey found between the houses along the street. `share` of its height is
   drawn, for a hedge whose leaves somebody else plants around it
 - `yard`: {"palette", "slot", "high", "most", "beyond"}: a slab from the street walls to the pavement, where massing.py was told what is `clear`, and so many
@@ -31,7 +32,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 from shapely.strtree import STRtree
 
 from tools.fronts.bake import Bake, save, taken
@@ -48,8 +49,9 @@ def hexed(linear):
 
 
 def exposed(parts, k):
-    """What of the walls of part k can be seen: [(side, from, to, above)]. `side` 0 is +z, 1 +x, 2 -z, 3 -x, and from and to run left to right as seen
-    from outside, in metres along x or z. `above` is the height over which nothing of the same house stands before it."""
+    """What of the walls of part k can be seen: [(side, from, to, low, above)]. `side` 0 is +z, 1 +x, 2 -z, 3 -x, and from and to run left to right as seen
+    from outside, in metres along x or z. `above` is the height over which nothing of the same house stands before it, and `low` where that begins: a sloping
+    roof before a wall hides more of it at one end than at the other."""
     x0, z0, x1, z1 = parts[k]["box"]
     out = []
     for side in range(4):
@@ -68,18 +70,19 @@ def exposed(parts, k):
         for a, b in zip(cuts, cuts[1:]):
             if b - a < 0.02: continue
             mid = (a + b) / 2
-            above = 0.0
+            tops = [0.0, 0.0, 0.0]
             for q in others:
                 bx = q["box"]
-                for t in (a + 0.02, mid, b - 0.02):
+                for i, t in enumerate((a + 0.02, mid, b - 0.02)):
                     x, z = (t, line + step) if side % 2 == 0 else (line + step, t)
-                    if bx[0] < x < bx[2] and bx[1] < z < bx[3]: above = max(above, top_at(q, x, z))
-            if run and abs(run[-1][2] - above) < 0.15: run[-1] = [run[-1][0], b, max(run[-1][2], above)]
-            else: run.append([a, b, above])
-        for a, b, above in run:
-            if above > parts[k]["eave"] - 0.1: continue
+                    if bx[0] < x < bx[2] and bx[1] < z < bx[3]: tops[i] = max(tops[i], float(top_at(q, x, z)))
+            low, above = min(tops), max(tops)
+            if run and abs(run[-1][3] - above) < 0.15 and (low == 0) == (run[-1][2] == 0): run[-1] = [run[-1][0], b, min(run[-1][2], low), max(run[-1][3], above)]
+            else: run.append([a, b, low, above])
+        for a, b, low, above in run:
+            if low > parts[k]["eave"] - 0.1: continue
             # Left to right as seen from outside: the far side and the left one run backwards.
-            out.append((side, *((a, b) if side in (0, 3) else (b, a)), above))
+            out.append((side, *((a, b) if side in (0, 3) else (b, a)), low, min(above, parts[k]["eave"])))
     return out
 
 
@@ -94,7 +97,15 @@ def wall_ends(part, side, a, b):
 class Walls(Bake):
     """A Bake that knows what a house has already: `most` of a style, as {"door": 1, "garage": 2}, and how high the storey is. What is left over
     of a wall gets none, and neither does a storey too low for it."""
-    most, spent, high, inside = {}, {}, 99.0, False
+    most, spent, high, inside, edges = {}, {}, 99.0, False, None
+
+    def strip(self, section, name, palette, at, y, along, width, height, floors, seed, deep=0.0):
+        # Nobody has a door behind a hedge. The hedge was seen, the door was not.
+        if y < 0.5 and name in self.styles.get("room", {}) and self.edges is not None:
+            along, middle = np.asarray(along), np.asarray(at) + np.asarray(along) * width / 2
+            out, half = np.array([-along[1], along[0]]), along * max(width / 2 - 0.4, 0.2)
+            if len(self.edges.query(Polygon([middle - half + out * 0.1, middle + half + out * 0.1, middle + half + out * 3, middle - half + out * 3]), "intersects")): name = self.blank
+        super().strip(section, name, palette, at, y, along, width, height, floors, seed, deep)
 
     def fitting(self, name, wide):
         """`name`, or the kind named for a lower storey, or None where somebody would have to stoop."""
@@ -176,6 +187,7 @@ class Dress:
         line = max(p["box"][3] for p in parts)
         storey, parapet = style["storey"], style.get("parapet", 0.0)
         ground, upper = style["zones"][0], style["zones"][-1]
+        work.blank = style.get("plain", "blind")
         work.most, work.spent = style.get("most", {}), {}
         # What a house has only once goes where there is most room for it.
         for k, part in sorted(enumerate(parts), key=lambda p: (round(line - p[1]["box"][3], 0) > 1, p[1]["box"][0] - p[1]["box"][2])):
@@ -183,7 +195,7 @@ class Dress:
             many = max(1, round(eave / storey))
             # A garage under a high roof keeps a door of its own size, with blind wall over it.
             each = min(eave / many, storey * 1.08)
-            for side, a, b, above in exposed(parts, k):
+            for side, a, b, low, above in exposed(parts, k):
                 p, q = (place(*v) for v in wall_ends(part, side, a, b))
                 if np.hypot(*(q - p)) < 0.02: continue
                 deep = line - part["box"][3]
@@ -198,27 +210,27 @@ class Dress:
                 wide = float(np.hypot(*(q - p)))
                 # Storeys that stand whole over what lies before the wall. The rest of it is blind.
                 first = 0 if above == 0 else math.ceil((above + 0.12) / each - 1e-6)
-                blind = min(first * each, eave) - above
+                blind = min(first * each, eave) - low
                 zones = []
                 plain = {"front": style.get("plain", "blind")}
-                if blind > 0.02: zones.append((above, blind, 1, plain, None))
+                if blind > 0.02: zones.append((low, blind, 1, plain, None))
                 for n in range(first, many):
                     zone = ground if n == 0 else upper
                     zones.append((n * each, each, 1, zone["rows"] if wide > SLIVER else plain, zone.get("palette")))
-                rest = eave - max(many * each, above)
+                rest = eave - max(many * each, low)
                 if rest > 0.02: zones.append((eave - rest, rest, 1, plain, None))
                 crown = parapet if flat else 0.0
                 if crown: zones.append((eave, crown, 1, style.get("crown", plain), None))
                 under = style.get("under")
                 if above == 0:
                     if under and role in under.get("roles", ["back", "side", "party", "front"]): zones.append((-under["deep"], under["deep"], 1, {"front": under["kind"]}, under.get("palette")))
-                    else: zones.append((-0.6, 0.6, 1, plain, None))
+                    else: zones.append((-style.get("foot", 0.6), style.get("foot", 0.6), 1, plain, None))
                 for z in zones:
                     work.high = z[1]
                     # What has no row for the street looks at it as any front does.
                     work.wall(section, palette, p, q, [z], "front" if role == "street" and "street" not in z[3] and "front" in z[3] else role, dice)
                 if role == "street": self.yard(section, part, a, b, place)
-                work.boxes.append((*q, *p, eave + crown, 0.0 if above == 0 else above))
+                work.boxes.append((*q, *p, eave + crown, low))
             self.roof(section, part, place, palette, style)
         return choice["style"]
 
@@ -269,6 +281,7 @@ class Dress:
         dice = random.Random(f"{k} {one['from']}")
         a, b = np.array(one["from"]), np.array(one["to"])
         long = float(np.hypot(*(b - a)))
+        if long < 0.05: return
         along, thick = (b - a) / long, said.get("thick", 0.2)
         section = "h_%d_%d" % tuple(math.floor(v / TILE) for v in (a + b) / 2)
         out = np.array([-along[1], along[0]])
@@ -282,6 +295,7 @@ def dress(said, styles, out, source=b""):
     for i, one in enumerate(said["houses"]):
         for part in one["parts"]: shapes.append(Polygon(corners(one, part))), owner.append(i)
     tree, count = STRtree(shapes), {}
+    made.work.edges = STRtree([LineString([one["from"], one["to"]]).buffer(0.4) for one in said.get("edges", []) if one["from"] != one["to"]])
     for i, one in enumerate(said["houses"]):
         own = {k for k, o in enumerate(owner) if o == i}
         name = made.house(one, tree, shapes, own)

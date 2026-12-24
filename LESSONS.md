@@ -201,7 +201,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 - **A map of houses is years old.** Along one beach road several houses were gone and seven stood on no map. The laser knows: an outline without height is gone, a height without outline is new.
 - **Look at what was seen beside what was made, the worst first.** Four roofs began under the ground and ten new houses were trees. All tests had passed, and one sheet of pictures showed both in a minute.
-- **Registers of houses are registers of people.** Footprints came with addresses and tax data in the same file. Take ring and id in the request itself, so that the rest never reaches the disk.
+- **Registers of houses are registers of people.** Footprints came with addresses and tax data in the same file. Take ring and id in the request itself, so that the rest never reaches the disk. Here it had, and a note said it had not.
 - **A map carries the names of those who drew it.** Ask for it without them (`out;`, not `out meta;`), before it goes into a public repository.
 - **What a survey sees is not always what it says.** It called a bridge a row of tall trees and a cliff a forest. Look at the tallest things first.
 - **A bird 80 m up is a tree to a laser.** One echo on a bare ridge became a redwood that could be seen for miles. `growth.py` drops columns that no tree could be.

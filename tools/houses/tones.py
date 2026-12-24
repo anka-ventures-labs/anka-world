@@ -74,7 +74,8 @@ if __name__ == "__main__":
     here, plan = Path(a.along).resolve().parent, json.loads(Path(a.along).read_text())
     said = json.loads(Path(a.houses).read_text())
     line = along.line_of(plan, here)
-    far = max(line.distance(Point(h["at"])) for h in said["houses"]) + 30
-    read(said["houses"], *along.taken(plan, here, line, far), a.lift, a.gain)
+    if said["houses"]:
+        far = max(line.distance(Point(h["at"])) for h in said["houses"]) + 30
+        read(said["houses"], *along.taken(plan, here, line, far), a.lift, a.gain)
     Path(a.houses).write_text(json.dumps(said, separators=(",", ":")))
     print(sum("roof" in h or "deck" in h for h in said["houses"]), "of", len(said["houses"]), "houses have the colour of their roof")

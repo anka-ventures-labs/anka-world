@@ -434,7 +434,8 @@ def save(work, styles, out, count, made_from):
         ends = np.concatenate(ends)
         row["low"], row["high"] = np.round(ends.min(0) - 2, 2).tolist(), np.round(ends.max(0) + 2, 2).tolist()
         sections.append(row)
-    records, flats = np.concatenate(records), np.concatenate(flats)
+    # A place may have no house at all, and is read like any other.
+    records, flats = np.concatenate([*records, np.zeros((0, FIELDS), "<f4")]), np.concatenate([*flats, np.zeros((0, 4), "<f4")])
     (out / "records.bin").write_bytes(records.tobytes())
     (out / "roofs.bin").write_bytes(flats.tobytes())
     (out / "boxes.bin").write_bytes(np.array(work.boxes, "<f4").reshape(-1, 6).tobytes())

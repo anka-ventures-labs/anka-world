@@ -25,7 +25,7 @@ Each file says at its top what goes in and what comes out. 120 houses of a beach
 
 ## What is measured and what is not
 
-Outline, height, storeys, roof and its colour, garage before the house, walls and hedges between houses are measured. **Windows, doors, finishes and the colour of walls are
+Outline, height, roof and its colour, a low part before a high one, walls and hedges between houses are measured. **Storeys are counted from the height. What is a garage, windows, doors, finishes and the colour of walls are
 guesses in the manner of the place.** Say so where the game says where things come from. For a house that people know by sight, read its front off a photograph
 (`tools/fronts/read.py`) or build it on its own.
 
