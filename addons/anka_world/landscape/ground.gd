@@ -34,11 +34,17 @@ static func below(mat: ShaderMaterial, picture: Texture2D, frame: Rect2, shade :
 
 ## A picture made by the tools: as Godot has imported it, or straight from its file where nobody has.
 static func picture(path: String) -> Texture2D:
-	if ResourceLoader.exists(path): return load(path)
+	if ResourceLoader.exists(path) and _imported(path): return load(path)
 	var image := Image.load_from_file(path)
 	if image == null: return null
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+# The tools leave word beside a picture how Godot is to keep it. Until it has done so nothing says where.
+static func _imported(path: String) -> bool:
+	var told := ConfigFile.new()
+	return told.load(path + ".import") != OK or Array(told.get_section_keys("remap")).any(func(key): return key.begins_with("path"))
 
 
 ## The mean colour of a picture, linear.

@@ -583,3 +583,4 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   What the ground is like below real trees nobody has seen from the air, so leaf litter is not in it.
 - It holds as far as the game draws the sun's shade, `shade` in the look of a road, 100 m. Beyond that the photograph stays as it was.
 - `tools/polyhaven.py` `told()`: how Godot is to keep a picture, now also beside the photographs that `colour.py`, `growth.py` and `far.py` write. Without that word they lay in the graphics card uncompressed and without smaller copies.
+  `ground.gd` `picture()` reads such a picture from its file as long as Godot has not imported it.
