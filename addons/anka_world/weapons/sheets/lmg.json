@@ -4,6 +4,7 @@
 	"feed": { "rounds": 200, "bolt_time": 0.08, "reload_time": 6.5, "throw": 0.4, "self_loading": true, "modes": [0] },
 	"body": { "mass": 10.3, "length": 0.914, "barrel": 0.414, "sight": 0.0851, "group": 6.0, "zero": 200.0 },
 	"hold": { "shoulder": 30.0, "aim": 12.0, "lever": 0.06 },
+	"scope": { "power": [3.4, 3.4], "click": 0.1 },
 	"flash": [0.2, 0.8],
 	"case": [[0, 0.0048], [0.0011, 0.0048], [0.0012, 0.0042], [0.003, 0.0042], [0.0035, 0.00478], [0.0365, 0.0045], [0.0396, 0.00321], [0.0447, 0.00321]],
 	"belt": {
@@ -28,6 +29,7 @@
 		}
 	},
 	"sources": {
+		"scope": "ESTIMATE. The fixed power usual for the sight of such guns, from memory",
 		"load.mass": "M855, 62 gr, as carbine.json",
 		"load.speed": "ESTIMATE. 880 m/s is published for the same round from 14.5 in and 915 m/s for this gun's long barrel, https://www.wikipedia.org/wiki/M249. This one is 16.3 in. All pages here as quoted by a search, not opened",
 		"load.bc": "STAND-IN. The figure of carbine.json, which is for the M855A1",

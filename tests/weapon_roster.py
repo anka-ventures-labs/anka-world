@@ -119,6 +119,7 @@ for model in models["models"]:
             check(False, f"{name}: no sheet")
             continue
         sheet = json.loads((sheets / f"{name}.json").read_text())
+        check("Scope" not in recipe.get("nodes", {}) or "scope" in sheet, f"{name}: one looks through its scope as through a pipe, the sheet says no power")
         sourced(sheet, name)
         tracks(sheet, name)
         if "feed" in sheet:
