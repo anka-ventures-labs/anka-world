@@ -23,7 +23,12 @@ STYLES = {
         "shelf": {"left": 0.2, "right": 0.2, "head": 0.3, "deep": 0.2, "out": 1.4, "rail": "glass", "ac": 0.5},
         "coping": {"back": "blind", "band": 0.2, "line_top": 0.1},
         "bay": {"left": 0.4, "right": 0.4, "sill": 0.8, "head": 0.4, "deep": 0.1, "proud": 0.6, "line": 0.15}, "sail": {"back": "blind", "pleat": 1.6}, "dots": {"deep": 0.05, "led_wide": 1.5, "led_high": 4.0},
-        "gable": {"body": "hip", "inset": 0.0}, "steep": {"body": "hip", "inset": 0.4}, "vat": {"body": "tank"}},
+        "gable": {"body": "hip", "inset": 0.0}, "steep": {"body": "hip", "inset": 0.4}, "vat": {"body": "tank"},
+        "temple": {"left": 0.8, "right": 0.8, "sill": 0.9, "head": 1.0, "deep": 0.2, "surround": 0.15, "crown": "triangle", "pilaster": 0.4, "capital": 0.3, "plinth": 0.4, "cornice": 0.4, "dentil": 0.1, "course_at": 0.5, "course_high": 0.12},
+        "bow": {"left": 0.8, "right": 0.8, "sill": 0.9, "head": 1.0, "deep": 0.2, "surround": 0.15, "crown": "arch", "quoin": 0.35, "out": 0.6, "rail": "iron", "bracket": 0.3},
+        "ribbed": {"back": "blind", "ribs": 3, "rib": 0.3, "rib_wide": 1.7, "capital": 0.3, "cornice": 0.3},
+        "stall": {"left": 0.2, "right": 0.2, "head": 1.0, "deep": 0.2, "awning": 1.2, "hood": 0.14, "hood_out": 1.2, "arms": 0.35},
+        "attic": {"body": "mansard"}, "eye": {"body": "dormer"}},
     "usual": "terrace",
     "styles": {
         "terrace": {"storey": 2.9, "palettes": ["red"], "unit": 5.0, "face": "wide",
@@ -31,7 +36,7 @@ STYLES = {
                               {"rows": {"front": {"repeat": [["sash", 2.1]], "plain": "blank"}, "side": "blank", "party": "blank"}}],
                     "roof": [{"kind": "hip", "pitch": 40, "over": 0.3}, {"kind": "gable", "faces": True, "wide": 0.5, "deep": 0.5, "high": 1.5, "x": 0.2, "on": "top"}]},
         "slab": {"storey": 4.0, "parapet": 1.2, "palettes": ["cold"], "zones": [{"rows": {"front": {"walls": [{"long": 18.5, "cells": [["bay", 3.0], ["sail", 4.0], ["dots", 6.0], ["blank", 5.5]]}], "ends": [["blank", 0.5]], "repeat": [["pane", 1.5], ["pane", 1.5], ["shelf", 3.0]], "mirror": True, "plain": "blank"}}}],
-                 "crown": {"front": "coping"}, "roof": [{"kind": "vat", "wide": 3.0, "deep": 1.5, "high": 2.0}]}}}
+                 "crown": {"front": "coping"}, "roof": [{"kind": "attic", "high": 2.4}, {"kind": "eye", "every": 4.0, "wide": 1.1, "deep": 1.2, "high": 1.4, "z": 0.05, "lift": 0.4}, {"kind": "vat", "wide": 3.0, "deep": 1.5, "high": 2.0}]}}}
 
 
 def town(folder, houses):

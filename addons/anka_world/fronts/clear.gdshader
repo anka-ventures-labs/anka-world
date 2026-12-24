@@ -27,11 +27,12 @@ void fragment() {
 		float across = abs(dot(NORMAL, right)) > 0.7 ? v_cell.z : v_cell.x;
 		float pixel = max(length(dFdx(v_world)), length(dFdy(v_world)));
 		// A turned baluster swells twice between its ends.
-		float wide = v_what.y == 16 ? 0.022 : 0.075 + 0.04 * sin(v_cell.y * 14.0);
+		bool bars = v_what.y == 16 || v_what.y == 18;
+		float wide = bars ? 0.022 : 0.075 + 0.04 * sin(v_cell.y * 14.0);
 		AnkaPaint p = anka_paint(4, v_what.x, vec2(across, v_cell.y), pixel);
 		ALBEDO = p.color;
 		ROUGHNESS = p.rough;
-		ALPHA = anka_stripe(across, v_what.y == 16 ? 0.11 : 0.17, wide, pixel);
+		ALPHA = anka_stripe(across, v_what.y == 16 ? 0.11 : (bars ? 0.13 : 0.17), wide, pixel);
 	} else {
 	vec4 tint = texelFetch(anka_front_paint, ivec2(11, v_what.x), 0);
 	ALBEDO = tint.rgb;

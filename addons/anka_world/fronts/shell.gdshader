@@ -70,13 +70,40 @@ void fragment() {
 	else if (t[8].z > 0.0 && !inside && back != 3 && p.x > l - t[8].z && p.x < r + t[8].z && p.y > s && p.y < top + t[8].z) slot = 2;
 	else if (t[8].w > 0.0 && !inside && back != 3 && p.x > l - t[8].z - t[8].w && p.x < r + t[8].z + t[8].w && p.y > s && p.y < h - t[0].w - t[3].w) slot = 8;
 	else if (railed && rail != 1) {
-		float there = rail == 3 ? 1.0 : (rail == 2 ? anka_stripe(p.x, 0.11, 0.03, pixel) : anka_stripe(p.x, 0.17, 0.085, pixel));
+		float there = rail == 3 ? 1.0 : (rail == 2 || rail == 5 ? anka_stripe(p.x, rail == 5 ? 0.13 : 0.11, 0.03, pixel) : anka_stripe(p.x, 0.17, 0.085, pixel));
 		if (p.y > low + t[1].w - 0.06) there = 1.0;
 		seen = 1.0 - there;
 	}
 	// Sails: a pale leaf with its point down, one of the second tone under it, and a steep one back to the wall.
 	float turn = fract(p.x / w * 2.0), sail = t[11].y > 0.0 && back == 3 ? (turn < 0.7 * p.y / h ? 1.0 : (turn < 0.76 ? 2.0 : 3.0)) : 0.0;
 	if (sail > 1.5 && slot == int(t[4].y + 0.5)) slot = 1;
+	// Relief, drawn: which parts of it cover this point, and the shadow that the sun throws below what stands out.
+	vec4 pil = texelFetch(anka_front_kinds, ivec2(15, v_what.y), 0), cor = texelFetch(anka_front_kinds, ivec2(16, v_what.y), 0), cor2 = texelFetch(anka_front_kinds, ivec2(17, v_what.y), 0), hang = texelFetch(anka_front_kinds, ivec2(18, v_what.y), 0), rib = texelFetch(anka_front_kinds, ivec2(19, v_what.y), 0);
+	float relief = 0.0, under = 0.0, fall = sun.y / max(sun.z, 0.05);
+	if (cor2.x > 0.0) {
+		float below = h - cor2.x - p.y;
+		if (below < 0.0) { slot = 2; inside = false; relief = 1.0; }
+		else under = max(under, step(below, cor2.y * clamp(fall, 0.0, 3.0)) * step(0.0, sun.z));
+	}
+	if (cor.y > 0.0) {
+		if (p.y > cor.x && p.y < cor.x + cor.y) { slot = 2; inside = false; relief = 1.0; }
+		else if (p.y < cor.x) under = max(under, step(cor.x - p.y, cor.z * clamp(fall, 0.0, 3.0)) * step(0.0, sun.z));
+	}
+	float side = min(p.x, w - p.x), mid = abs(p.x - w * 0.5);
+	if (pil.x > 0.0 && side < pil.x * 0.5) { slot = 2; inside = false; relief = 1.0; }
+	if (rib.x > 0.0 && mid < rib.z * 0.5) {
+		float each = rib.x > 1.5 ? (rib.z - rib.y) / (rib.x - 1.0) : rib.z;
+		if (p.y > h - cor2.x - pil.z || mod(p.x - w * 0.5 + rib.z * 0.5, each) < rib.y) { slot = 2; inside = false; relief = 1.0; }
+	}
+	if (cor.w > 0.0 && side < cor.w * (mod(floor(p.y / h * 10.0), 2.0) > 0.5 ? 1.0 : 0.64)) { slot = 2; inside = false; relief = 1.0; }
+	if (cor2.w > 0.5 && !inside && back != 3) {
+		// Over the opening: a shelf, a triangle or a bow.
+		float a = l - t[8].z - 0.1, b = r + t[8].z + 0.1, u = (p.x - a) / (b - a), y0 = h - t[0].w + t[8].z * 1.3;
+		float rise = cor2.w < 1.5 ? 0.09 : (cor2.w < 2.5 ? 1.0 - abs(2.0 * u - 1.0) : sqrt(max(1.0 - (2.0 * u - 1.0) * (2.0 * u - 1.0), 0.0))) * (hang.w - 0.09) + 0.17;
+		if (u > 0.0 && u < 1.0 && p.y > y0 && p.y < y0 + rise) { slot = 2; relief = 1.0; }
+	}
+	bool cloth = hang.x > 0.0 && back != 3 && p.x > l - 0.12 && p.x < r + 0.12 && p.y < h - t[0].w + 0.05 && p.y > h - t[0].w - 0.15 - hang.y;
+	if (cloth) { slot = 1; inside = false; }
 	vec3 normal = N;
 	vec2 q = p;
 	float rough = 0.8, metal = 0.0, spec = 0.4;
@@ -167,6 +194,8 @@ void fragment() {
 		}
 		if (abs(dot(normal, U)) < 0.5) normal = normalize(normal + (T * a.tilt.x + U * a.tilt.y) * 0.5);
 	}
+	if (cloth) color = mix(color, vec3(0.62, 0.60, 0.55), anka_stripe(p.x, 0.84, 0.42, pixel) * 0.9);
+	if (under > 0.0) v_sunny *= 0.0;
 	if (railed && rail == 1) {
 		vec4 tint = texelFetch(anka_front_paint, ivec2(11, palette), 0);
 		color = mix(color, tint.rgb, 0.3);

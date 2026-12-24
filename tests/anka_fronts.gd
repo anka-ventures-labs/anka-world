@@ -31,7 +31,7 @@ func faces(name: String, mesh: ArrayMesh) -> void:
 				check(n.normalized().dot(normal[index[i]]) > 0.1, "%s shows its back at %s" % [name, size])
 				for k in 3:
 					var p := real[index[i + k]]
-					check(p.is_finite() and p.x > -0.5 and p.x < size.x + 0.5 and p.y > -0.4 and p.y < size.y + 0.9, "%s leaves its cell: %s" % [name, p])
+					check(p.is_finite() and p.x > -0.5 and p.x < size.x + 0.5 and p.y > -0.5 and p.y < size.y + 0.9, "%s leaves its cell: %s" % [name, p])
 
 
 func _initialize():

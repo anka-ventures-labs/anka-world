@@ -19,18 +19,26 @@ const TABLE := [
 	["proud", "pleat", "pleat_high", "led"],                # the whole cell stands out of the wall. Panels folded like a sail: width and height. Metres across a point
 	["washing", "plants", "shut", "screen"],                # what people add, each as the share of cells that have it: cloths on a line, pots, a blind let down, bars over all of it
 	["signs", "cheeks", "courses", "flutes"],               # the share of boards that a shop has written on. 0: no side walls in the opening, for a recess that runs on from cell to cell. Metres between grooves across the wall, and up it
-	["panel", "panel_over"]]                                # a framed panel of lattice under the window, and one over it, metres high
+	["panel", "panel_over"],                                # a framed panel of lattice under the window, and one over it, metres high
+	["pilaster", "pilaster_out", "capital", "plinth"],      # a flat pillar on each edge of the cell, half of it here and half next door, with a head and a foot of that height
+	["course_at", "course_high", "course_out", "quoin"],    # a string course at that height over the floor. Corner stones, metres long
+	["cornice", "cornice_out", "dentil", "crown"],          # a moulding of three steps along the top, with teeth of that width. What stands over the opening: see WORDS
+	["awning", "awning_drop", "bracket", "crown_high"],     # a striped sheet over the opening, how far out and down. Stone arms under a balcony, metres high
+	["ribs", "rib", "rib_wide", "arms"]]                    # so many flat pillars in the middle of the cell, how wide each and all of them are, under one capital. Steel arms under the hood, metres high
 const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 0.0, "out": 0.0, "rail": 0, "rail_high": 1.15,
 	"door_left": 0.0, "door_right": 0.0, "door_sill": 0.0, "door_head": 0.0, "panes": 1, "transom": 0.0, "frame": 0.05, "arch": 0.0,
 	"back": 0, "wall": 0, "inner": 0, "room": 4.5, "band": 0.0, "band_out": 0.03, "hood": 0.0, "hood_out": 0.1,
 	"fin": 0.0, "fin_out": 0.0, "lit": 1.0, "slab": 0.16, "spandrel": 0.0, "ac": 0.0, "body": 0, "hood_slot": 2,
 	"cope": 0.0, "cope_out": 0.12, "surround": 0.0, "leaves": 0.0,
 	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5, "line": 0.0, "line_top": 0.0, "led_wide": 0.0, "led_high": 0.0, "proud": 0.0, "pleat": 0.0, "pleat_high": 5.0, "led": 0.3,
-	"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0, "signs": 1.0, "cheeks": 1.0, "courses": 0.0, "flutes": 0.0, "panel": 0.0, "panel_over": 0.0}
+	"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0, "signs": 1.0, "cheeks": 1.0, "courses": 0.0, "flutes": 0.0, "panel": 0.0, "panel_over": 0.0,
+	"pilaster": 0.0, "pilaster_out": 0.1, "capital": 0.0, "plinth": 0.0, "course_at": 0.0, "course_high": 0.0, "course_out": 0.08, "quoin": 0.0,
+	"cornice": 0.0, "cornice_out": 0.45, "dentil": 0.0, "crown": 0, "awning": 0.0, "awning_drop": 0.55, "bracket": 0.0, "crown_high": 0.4, "ribs": 0, "rib": 0.3, "rib_wide": 0.0, "arms": 0.0}
 const WORDS := {
-	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4},
+	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4, "iron": 5},
+	"crown": {"none": 0, "flat": 1, "triangle": 2, "arch": 3},
 	"back": {"glass": 0, "louvre": 1, "shutter": 2, "blind": 3, "open": 4},
-	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5}}
+	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5, "mansard": 6, "dormer": 7}}
 const SLOTS := {"wall": 0, "accent": 1, "trim": 2, "frame": 3, "rail": 4, "base": 5, "roof": 6, "sign": 7, "door": 8, "louvre": 9,
 	"glass": 10, "clear": 11, "deck": 12, "plant": 13, "steel": 14, "light": 19, "led": 20, "led b": 21}
 # Things that only some cells have: the shader folds them away by dice.
@@ -240,15 +248,20 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 		var from := maxf(l, 0.0)
 		var low := sill if out <= 0.0 else 0.02
 		var part: RefCounted = s if rail == 3 else clear           # bars are gaps in a sheet, which only blending draws calmly
-		var slot: int = {1: 11, 2: 4, 3: 4, 4: 4}[rail]
-		var kept := {2: 16, 4: 17}.get(rail, slot) as int          # drawn with gaps
+		var slot: int = {1: 11, 2: 4, 3: 4, 4: 4, 5: 4}[rail]
+		var kept := {2: 16, 4: 17, 5: 18}.get(rail, slot) as int          # drawn with gaps
 		if rail == 3:
 			s.box(o, at.call(from, low, z), x, at.call(-r, low + high, z + 0.1), slot, "rltfk")
 		else:
-			for turned in [Vector3.BACK]:
+			# Wrought iron swells towards the street below the knee: a sheet in five strips.
+			var swell := [[0.06, 0.0], [0.2, 0.09], [0.36, 0.12], [0.55, 0.07], [0.8, 0.01], [high, 0.0]] if rail == 5 else []
+			for i in maxi(swell.size() - 1, 0):
+				var a: Array = swell[i]; var b: Array = swell[i + 1]
+				part.quad([[o, at.call(from, low + minf(a[0], high), z + a[1])], [x, at.call(-r, low + minf(a[0], high), z + a[1])], [x, at.call(-r, low + minf(b[0], high), z + b[1])], [o, at.call(from, low + minf(b[0], high), z + b[1])]], Vector3(0, a[1] - b[1], b[0] - a[0]).normalized(), kept)
+			for turned in [Vector3.BACK] if rail != 5 else []:
 				part.quad([[o, at.call(from, low + 0.06, z)], [x, at.call(-r, low + 0.06, z)], [x, at.call(-r, low + high, z)], [o, at.call(from, low + high, z)]], turned, kept)
 			s.box(o, at.call(from, low + high - 0.02, z - 0.025), x, at.call(-r, low + high + 0.03, z + 0.025), 4, "tbfk")
-			if rail == 2 or rail == 4: s.box(o, at.call(from, low + 0.05, z - 0.02), x, at.call(-r, low + 0.09, z + 0.02), 4, "tfk")
+			if rail == 2 or rail == 4 or rail == 5: s.box(o, at.call(from, low + 0.05, z - 0.02), x, at.call(-r, low + 0.09, z + 0.02), 4, "tfk")
 		if out > 0.0:
 			for side in [0, 1]:
 				var a := x if side else o
@@ -293,6 +306,7 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 		s.box(o, at.call(fx, foot, fz - 0.3), o, at.call(fx + 0.8, foot + 0.56, fz), 18, "rltbf", AC)
 
 
+	_classical(s, v, l, r, head, out)
 	if back != 3: _added(s, clear, v, l, r, sill, head, deep, out)
 	var proud: float = v.call("proud")
 	if proud > 0.0:
@@ -306,6 +320,112 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 	if line > 0.0: s.box(o, at.call(0, 0, proud), y, at.call(line, 0, proud + 0.05), 19, "rlf")
 	var over: float = v.call("line_top")
 	if over > 0.0: s.box(y, at.call(0, -over, proud), xy, at.call(0, 0, proud + 0.05), 19, "tbf")
+
+
+# Stone and plaster in relief: pillars, courses, mouldings, corner stones, what stands over a window, arms under a balcony. And the awning of a shop.
+static func _classical(s: RefCounted, v: Callable, l: float, r: float, head: float, out: float) -> void:
+	var o := Vector3.ZERO; var x := Vector3.RIGHT; var y := Vector3.UP; var xy := Vector3(1, 1, 0)
+	var at := func(a: float, b: float, c := 0.0) -> Vector3: return Vector3(a, b, c)
+	var top := 0.0
+	var cornice: float = v.call("cornice")
+	if cornice > 0.0:
+		# Three steps, each further out than the one below, and a thin lid.
+		var far: float = v.call("cornice_out")
+		for step in [[1.0, 0.68, 0.36], [0.68, 0.34, 0.66], [0.34, 0.06, 1.0]]: s.box(y, at.call(0, -cornice * step[0]), xy, at.call(0, -cornice * step[1], far * step[2]), 2, "tbf")
+		s.box(y, at.call(0, -cornice * 0.06), xy, at.call(0, 0, far * 1.06), 2, "tbf")
+		var tooth: float = v.call("dentil")
+		if tooth > 0.0:
+			var many := clampi(int(3.0 / (tooth * 2.1)), 4, 16)
+			for i in many:
+				var t := (i + 0.5) / many
+				s.box(at.call(t, 1), at.call(-tooth * 0.5, -cornice * 0.92, far * 0.36), at.call(t, 1), at.call(tooth * 0.5, -cornice * 0.68, far * 0.36 + tooth), 2, "rlbf")
+		top = -cornice
+	var thick: float = v.call("pilaster_out")
+	var foot: float = v.call("plinth")
+	var cap: float = v.call("capital")
+	# One pillar between two points of the wall, `a` and `b` metres from the share `t`. `faces`: which of its sides are seen.
+	var pillar := func(t: float, a: float, b: float, faces: String) -> void:
+		s.box(at.call(t, 0), at.call(a, foot), at.call(t, 1), at.call(b, top - cap, thick), 2, faces)
+	var head_ := func(t: float, a: float, b: float, faces: String, left: float, right: float) -> void:
+		if foot > 0.0: s.box(at.call(t, 0), at.call(a - left, 0), at.call(t, 0), at.call(b + right, foot, thick + 0.05), 2, faces + "t")
+		if cap > 0.0:
+			s.box(at.call(t, 1), at.call(a - left, top - cap), at.call(t, 1), at.call(b + right, top - cap * 0.78, thick + 0.03), 2, faces + "tb")
+			s.box(at.call(t, 1), at.call(a, top - cap * 0.78), at.call(t, 1), at.call(b, top - cap * 0.3, thick + 0.01), 2, faces)
+			s.box(at.call(t, 1), at.call(a - left * 1.6, top - cap * 0.3), at.call(t, 1), at.call(b + right * 1.6, top, thick + 0.08), 2, faces + "b")
+	var wide: float = v.call("pilaster")
+	if wide > 0.0:
+		pillar.call(0.0, 0.0, wide * 0.5, "rf")
+		head_.call(0.0, 0.0, wide * 0.5, "rf", 0.0, 0.05)
+		pillar.call(1.0, -wide * 0.5, 0.0, "lf")
+		head_.call(1.0, -wide * 0.5, 0.0, "lf", 0.05, 0.0)
+	var ribs := int(v.call("ribs"))
+	if ribs > 0:
+		var one: float = v.call("rib")
+		var all := maxf(v.call("rib_wide"), one)
+		for i in ribs:
+			var a := -all * 0.5 + ((all - one) * i / (ribs - 1) if ribs > 1 else (all - one) * 0.5)
+			pillar.call(0.5, a, a + one, "rlf")
+		head_.call(0.5, -all * 0.5, all * 0.5, "rlf", 0.05, 0.05)
+	var high: float = v.call("course_high")
+	if high > 0.0: s.box(o, at.call(0, v.call("course_at")), x, at.call(0, v.call("course_at") + high, v.call("course_out")), 2, "tbf")
+	var stone: float = v.call("quoin")
+	if stone > 0.0:
+		for i in 10:
+			var long := stone if i % 2 else stone * 0.64
+			s.box(at.call(0, i / 10.0), at.call(0, 0.012), at.call(0, (i + 1) / 10.0), at.call(long, -0.012, 0.035), 2, "rtbf")
+			s.box(at.call(1, i / 10.0), at.call(-long, 0.012), at.call(1, (i + 1) / 10.0), at.call(0, -0.012, 0.035), 2, "ltbf")
+	var crown := int(v.call("crown"))
+	if crown > 0:
+		var border: float = v.call("surround")
+		var low := -head + border * 1.3
+		var up: float = v.call("crown_high")
+		var a := l - border - 0.1
+		var b := -r + border + 0.1
+		s.box(y, at.call(a, low), xy, at.call(b, low + 0.09, 0.2), 2, "rltbf")
+		var many := {2: 2, 3: 6}.get(crown, 0) as int
+		var bow := func(t: float) -> float: return 1.0 - absf(2.0 * t - 1.0) if crown == 2 else sqrt(maxf(1.0 - pow(2.0 * t - 1.0, 2.0), 0.0))
+		var p := func(t: float, lift: float, z: float) -> Array: return [Vector3(t, 1, 0), at.call(a * (1.0 - t) + b * t, low + 0.09 + (up - 0.09) * bow.call(t) + lift, z)]
+		var base := func(t: float) -> Array: return [Vector3(t, 1, 0), at.call(a * (1.0 - t) + b * t, low + 0.09, 0.07)]
+		for i in many:
+			# The raking moulding, piece by piece from left to right, and the field under it.
+			var t0 := float(i) / many
+			var t1 := float(i + 1) / many
+			var lean := 0.4 if t1 > 0.5 else -0.4
+			s.quad([base.call(t0), base.call(t1), p.call(t1, 0.0, 0.07), p.call(t0, 0.0, 0.07)], Vector3.BACK, 0)
+			s.quad([p.call(t0, 0.0, 0.18), p.call(t1, 0.0, 0.18), p.call(t1, 0.08, 0.2), p.call(t0, 0.08, 0.2)], Vector3.BACK, 2)
+			s.quad([p.call(t0, 0.08, 0.0), p.call(t1, 0.08, 0.0), p.call(t1, 0.08, 0.2), p.call(t0, 0.08, 0.2)], Vector3(lean, 1, 0).normalized(), 2)
+			s.quad([p.call(t0, 0.0, 0.06), p.call(t1, 0.0, 0.06), p.call(t1, 0.0, 0.18), p.call(t0, 0.0, 0.18)], Vector3(-lean, -1, 0).normalized(), 2)
+	var arm: float = v.call("bracket")
+	if arm > 0.0 and out > 0.0:
+		var under: float = -v.call("slab")
+		for side in [0, 1]:
+			var a := x if side else o
+			var from := -r - 0.42 if side else l + 0.28
+			s.box(a, at.call(from, under - arm * 0.5), a, at.call(from + 0.14, under, out * 0.72), 2, "rlbf")
+			s.box(a, at.call(from, under - arm), a, at.call(from + 0.14, under - arm * 0.5, out * 0.36), 2, "rlbf")
+	var steel: float = v.call("arms")
+	if steel > 0.0 and v.call("hood") > 0.0:
+		var far: float = v.call("hood_out")
+		for i in 4:
+			var t := (i + 0.5) / 4.0
+			var from := l * (1.0 - t) - r * t
+			# A flat bar that rises from the wall to the edge.
+			for side in [-1.0, 1.0]:
+				var z: float = from + side * 0.012
+				s.quad([[at.call(t, 1), at.call(z, -head - steel, 0.0)], [at.call(t, 1), at.call(z, -head - 0.05, far * 0.92)], [at.call(t, 1), at.call(z, -head, far * 0.92)], [at.call(t, 1), at.call(z, -head, 0.0)]], Vector3(side, 0, 0), 3)
+			s.quad([[at.call(t, 1), at.call(from - 0.012, -head - steel, 0.0)], [at.call(t, 1), at.call(from + 0.012, -head - steel, 0.0)], [at.call(t, 1), at.call(from + 0.012, -head - 0.05, far * 0.92)], [at.call(t, 1), at.call(from - 0.012, -head - 0.05, far * 0.92)]], Vector3(0, -far, steel).normalized(), 3)
+	var shade: float = v.call("awning")
+	if shade > 0.0:
+		var drop: float = v.call("awning_drop")
+		var z0 := 0.06
+		var from := l - 0.12
+		var to := -r + 0.12
+		var hang := -head + 0.05
+		for side in [1.0, -1.0]:
+			var lift := 0.0 if side > 0.0 else -0.012
+			s.quad([[y, at.call(from, hang - drop + lift, shade)], [xy, at.call(to, hang - drop + lift, shade)], [xy, at.call(to, hang + lift, z0)], [y, at.call(from, hang + lift, z0)]], Vector3(0, shade, drop).normalized() * side, 27)
+			s.quad([[y, at.call(from, hang - drop - 0.2, shade)], [xy, at.call(to, hang - drop - 0.2, shade)], [xy, at.call(to, hang - drop, shade)], [y, at.call(from, hang - drop, shade)]], Vector3(0, 0, side), 27)
+		for a in [[y, from + 0.03], [xy, to - 0.03]]: s.box(a[0], at.call(a[1] - 0.012, hang - drop - 0.02, z0), a[0], at.call(a[1] + 0.012, hang - drop + 0.004, shade), 14, "rltb")
 
 
 # What people hang, stand and screw on. The shader folds away what a cell does not have.
@@ -378,6 +498,27 @@ static func _body(s: RefCounted, kind: Dictionary) -> void:
 		"shed":
 			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, 1, 0.3).normalized(), slot)
 			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, -1, -0.3).normalized(), slot)
+		"mansard":
+			# Four steep slopes and a lid. `inset` of the width and `inset_deep` of the depth lie behind the edge at the top.
+			var i: float = kind.get("inset", 0.08)
+			var j: float = kind.get("inset_deep", 0.14)
+			var a := [Vector3(0, 0, 0), o]; var b := [Vector3(1, 0, 0), o]; var c := [Vector3(1, 0, 1), o]; var d := [Vector3(0, 0, 1), o]
+			var e := [Vector3(i, 1, j), o]; var f := [Vector3(1.0 - i, 1, j), o]; var g := [Vector3(1.0 - i, 1, 1.0 - j), o]; var h := [Vector3(i, 1, 1.0 - j), o]
+			s.quad([d, c, g, h], Vector3(0, 0.35, 1).normalized(), 6)
+			s.quad([b, a, e, f], Vector3(0, 0.35, -1).normalized(), 6)
+			s.quad([a, d, h, e], Vector3(-1, 0.35, 0).normalized(), 6)
+			s.quad([c, b, f, g], Vector3(1, 0.35, 0).normalized(), 6)
+			s.quad([h, g, f, e], Vector3.UP, 6)
+			s.box(Vector3(i, 1, 1.0 - j), Vector3(-0.06, -0.1, -0.06), Vector3(1.0 - i, 1, 1.0 - j), Vector3(0.06, 0.06, 0.08), 2, "rltbf")
+		"dormer":
+			# A window with cheeks and a lid of its own that stands out of a slope. Its front is at z = 1.
+			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 1), o], [Vector3(0, 1, 1), o]], Vector3.BACK, 2)
+			s.quad([[Vector3(0, 0, 1), Vector3(0.14, 0.12, 0.012)], [Vector3(1, 0, 1), Vector3(-0.14, 0.12, 0.012)], [Vector3(1, 1, 1), Vector3(-0.14, -0.14, 0.012)], [Vector3(0, 1, 1), Vector3(0.14, -0.14, 0.012)]], Vector3.BACK, 10)
+			s.box(Vector3(0.5, 0, 1), Vector3(-0.03, 0.12, 0.0), Vector3(0.5, 1, 1), Vector3(0.03, -0.14, 0.03), 3, "rlf")
+			s.box(Vector3(0, 0.6, 1), Vector3(0.14, -0.025, 0.0), Vector3(1, 0.6, 1), Vector3(-0.14, 0.025, 0.03), 3, "tbf")
+			s.quad([[Vector3(0, 0, 0), o], [Vector3(0, 0, 1), o], [Vector3(0, 1, 1), o], [Vector3(0, 1, 0), o]], Vector3.LEFT, 6)
+			s.quad([[Vector3(1, 0, 1), o], [Vector3(1, 0, 0), o], [Vector3(1, 1, 0), o], [Vector3(1, 1, 1), o]], Vector3.RIGHT, 6)
+			s.box(Vector3(0, 1, 0), Vector3(-0.1, 0, 0), Vector3(1, 1, 1), Vector3(0.1, 0.09, 0.14), 2, "rltbf")
 		"canopy":
 			# A sheet roof on four posts, as over a roof terrace.
 			for turned in [1, -1]:

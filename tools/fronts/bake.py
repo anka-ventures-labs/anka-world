@@ -292,7 +292,8 @@ class Bake:
         count = 2 if style.get("pair") and wide > 7 else max(1, round(wide / unit)) if unit and wide > 1.5 * unit else 1
         for one in style.get("roof", []):
             if full < one.get("fill", 0.0) or wide * deep < one.get("area", 0): continue
-            many = 1 if one.get("whole") else count
+            # One for each so many metres of the front, such as dormers, or one for each house of the block.
+            many = max(1, round(wide / one["every"])) if "every" in one else 1 if one.get("whole") else count
             for i in range(many):
                 if dice.random() > one.get("share", 1.0): continue
                 u = wide / many
