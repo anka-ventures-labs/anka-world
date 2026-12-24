@@ -7,7 +7,8 @@ extends SceneTree
 #
 # MODELS is the folder that tools/weapons/build.py filled. The keys are shown on the screen. Every weapon is made ready at the start, or with
 # `--quick` only when it is drawn, which stops the picture for a moment. `--film` plays by itself and ends; it
-# fails if nothing is hit. `--break` does the same with the things that break. Steel hangs from 25 to 800 m, a wall of each surface stands
+# fails if nothing is hit. `--break` does the same with the things that break,
+# `--people` with people. Steel hangs from 25 to 800 m, a wall of each surface stands
 # to the left, posts to strike and things that break to the right. The land is in range_place.gd.
 const Action := preload("res://addons/anka_world/weapons/action.gd")
 const Aim := preload("res://addons/anka_world/weapons/aim.gd")
@@ -30,6 +31,7 @@ const Hands := preload("res://addons/anka_world/weapons/hands.gd")
 const ARMS := ["field", "denim", "gloves"]
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Place := preload("res://tools/weapons/range_place.gd")
+const People := preload("res://tools/weapons/range_people.gd")
 const SHEETS := "res://addons/anka_world/weapons/sheets/"
 const WIDE := 72.0
 const KINDS := ["gun", "launcher", "thrown", "blade"]
@@ -86,6 +88,7 @@ var wake := Wake.new()
 var impact: Node
 var report: Node
 var ground := Place.new()
+var people := People.new()
 var thrown := Thrown.new()
 var trail := Trail.new()
 var jolt := Jolt.new()
@@ -121,7 +124,7 @@ func _initialize() -> void:
 
 func start() -> void:
 	var args := OS.get_cmdline_user_args()
-	filming = args.has("--film") or args.has("--break")
+	filming = args.has("--film") or args.has("--break") or args.has("--people")
 	if args.is_empty() or not DirAccess.dir_exists_absolute(args[0]): return fail("Give the folder with the built models.")
 	folder = args[0]
 	for file in DirAccess.get_files_at(folder):
@@ -132,6 +135,8 @@ func start() -> void:
 	guns.sort_custom(func(a, b): return KINDS.find(kind_of(read(a))) < KINDS.find(kind_of(read(b))) if kind_of(read(a)) != kind_of(read(b)) else a < b)
 	if guns.is_empty(): return fail("No gun in there that has a sheet.")
 	ground.build(root)
+	people.build(root)
+	physics_frame.connect(func(): if not ended: people.tick(1.0 / Engine.physics_ticks_per_second))
 	set_up()
 	var first: String = args[1] if args.size() > 1 and guns.has(args[1]) else guns[0]
 	root.window_input.connect(on_input)
@@ -141,6 +146,7 @@ func start() -> void:
 	if ended: return
 	take(first)
 	if args.has("--break") and gun.kind != "blade": plan_break()
+	elif args.has("--people") and gun.kind != "blade": plan_people()
 	elif filming: plan()
 	else: catch()
 
@@ -432,8 +438,10 @@ func on_bang(item: Dictionary, at: Vector3, normal: Vector3) -> void:
 		var before: int = thing.bits.size()
 		thing.blast(at + normal * 0.1, sheet.blast.core * 1.3 + 2.0, maxf(sheet.blast.core * 9000.0, 45000.0 if sheet.has("feed") else 0.0), 1 | ground.BREAKS)
 		if thing.bits.size() != before or not thing._late.is_empty() or not thing._blows.is_empty(): count.broken += 1
+	people.blasted(reached)
 	for hit in reached:
 		var on: Object = hit.collider
+		if on.has_meta("reacting"): continue
 		if on is RigidBody3D or ground.plate(on):
 			count.pushed += 1
 			ground.push(on, hit.position, (hit.way + Vector3.UP * 0.35) * hit.share * (110.0 if on is RigidBody3D else 60.0))
@@ -449,6 +457,7 @@ func on_struck(_shot: Dictionary, hit: Dictionary) -> void:
 	impact.strike(hit.position, hit.normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else "shot")
 	report.strike(surface, hit.position, hit.energy)
 	last = "%s at %.0f m after %.2f s" % [surface, hit.distance, hit.time]
+	people.struck(hit.collider, hit.position, hit.direction, 2.0 * hit.energy / maxf(hit.speed, 1.0), hit.energy)
 	ground.push(hit.collider, hit.position, hit.direction * 2.0 * hit.energy / maxf(hit.speed, 1.0))
 	var plate := ground.plate(hit.collider)
 	if plate.is_empty(): return
@@ -476,6 +485,7 @@ func on_cut(hit: Dictionary) -> void:
 	impact.strike(hit.position, normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else hit.kind)
 	report.near(gun.sound.get("hit", "") if surface != "metal" or gun.sound.get("hit") == "club_hit" else "blade_hit_metal")
 	jolt.blow(hit.energy, head().basis.inverse() * hit.direction)
+	people.struck(hit.collider, hit.position, hit.direction, sqrt(2.0 * hit.energy * hit.mass), hit.energy, hit.kind == "blunt")
 	ground.push(hit.collider, hit.position, hit.direction * sqrt(2.0 * hit.energy * hit.mass))
 	last = "%s, %s, %.0f J at %.0f m/s" % [surface, hit.kind, hit.energy, hit.speed]
 	# Wood and steel stop a weapon, a stuffed man lets it through.
@@ -875,6 +885,29 @@ func plan_break() -> void:
 		# What reaches a few metres only, such as a stun gun, must leave all of it whole.
 		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else false
 		end("Not what should break.", not goals.any(gave) if short else goals.slice(0, 2).all(gave))])
+
+
+# `--people`: a leg, a belly and a head, or one bang between them, and says what it did.
+func plan_people() -> void:
+	var bangs: bool = gun.sheet.has("blast")
+	eye = Vector3(6.0, TALL[0], 2.9 if bangs else 0.0) # a launched grenade arms after 14 m, so it is meant for one farther back
+	var t := 0.8
+	var spins: bool = not bangs and gun.sheet.feed.has("spin_up")
+	for goal in ([[2, "LeftFoot"]] if bangs else [[0, "LeftLowerLeg"], [1, "Spine"], [2, "Head"]]):
+		var body: Node = people.all[goal[0]]
+		waits.append([t, func():
+			aim_at(body.skeleton.global_transform * body.skeleton.get_bone_global_pose(body.skeleton.find_bone(goal[1])).origin + (Vector3.UP * 0.1 if goal[1] == "Head" else Vector3.ZERO))
+			gun.wanted = true])
+		if bangs: waits.append([t + 0.7, func(): range_it()])
+		waits.append([t + 1.0, func(): trigger(true)])
+		waits.append([t + (1.9 if spins else 1.1), func(): trigger(false)])
+		waits.append([t + 1.6, func(): if gun.action.count() < 2: reload()])
+		t += 7.5
+	waits.append([t, func():
+		print("people: ", people.counts, " ", people.all.map(func(body): return [body.state, body.limp]))
+		# What reaches a few metres only must leave them alone.
+		var short: bool = not bangs and gun.sheet.load.get("reach", INF) < 6.0
+		end("Not what should happen to them.", people.counts.hit == 0 if short else people.counts.hit >= (1 if bangs else 3) and people.counts.died + people.counts.fell >= 1)])
 
 
 func plan_shots() -> void:

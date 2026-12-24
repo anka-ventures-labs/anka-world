@@ -460,3 +460,14 @@ Panes, crates, brick walls, slabs and plaster boards that come apart where they 
 - An independent review found ruts that jumped by up to half a metre between stretches on a bend, a flat scan that came out as a black picture, a loop without end for tiny pictures, and a shore that
   stayed on a material when drawn sand took it over. Each has a test now.
 - `interface/legend.gd` is hidden from the start, until it has something to show. A place that put its credits beside an empty key sheet drew them as a line down the middle of the screen.
+
+## People who are hit · 24 December 2026
+
+`addons/anka_world/reacting`: people rock, step to catch themselves, fall with their arms out, lie, get up, hold where it hurts, limp and die.
+
+- Stands on [godot-active-ragdoll](https://github.com/DanilKhmyrov/godot-active-ragdoll) (MIT), brought in at a pinned commit by a script that holds our 14 changes. Three open projects were compared, two of them with the same blows on the same person.
+- Getting up, limping and holding the belly are recorded people from the CMU database. The get-up that starts most like somebody lies is taken. Falling is physics.
+- `assets/walkers/rocketbox`: a man and a woman with skeletons and 12 clips, 3 MB, made by `tools/reacting`.
+- On the weapon range five people stand and walk. Tried with all 30 guns and launchers. How much somebody bears is made up there and belongs to each game.
+- Existing places see no change. Needs Jolt.
+- Not judged by a person: how it looks in motion, and what it costs on the target machine. Reaction times come from studies as a search quoted them, the papers were not open to us.

@@ -226,6 +226,9 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 3000 --script res://tests/anka_thrown.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA THROWN OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --fixed-fps 60 --quit-after 90000 --script res://tests/anka_reacting.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA REACTING OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 # Faster than the clock, or two minutes of falling bricks would take two minutes.
 "${GODOT:-godot}" --headless --path . --fixed-fps 60 --quit-after 90000 --script res://tests/anka_breaking.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA BREAKING OK' "$log"
