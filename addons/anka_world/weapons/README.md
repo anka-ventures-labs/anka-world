@@ -127,7 +127,8 @@ hands.tick(dt, head, gun, trigger_held)                # last. A hand weapon: ha
 
 Fingers start from the angles in `holds.json`, which come from `tools/weapons/hand_poses.json` in the source repository: the middle of up to 40 photographs for each kind of hold. Each joint may end 15 degrees from
 there until it touches the weapon's mesh. A pair is learnt with `learn(model, sheet, id, second)`. For things to throw set `hands.carries = false` if the game moves them, or call `hands.hurl()` and listen to
-`let_go(place)`. `hands.short` says how far an arm falls short; then it sinks out of sight.
+`let_go(place)`. `hands.short` says how far an arm falls short; then it sinks out of sight. A model whose string is wound may have the nodes `Windlass` and `Ropes`: a hand brings them for the
+reload and takes them away again. `hold.hip` in a sheet, metres right, up and back from the eye, says where a gun is held that belongs elsewhere at the hip, as a minigun does.
 
 ### Where it lands
 

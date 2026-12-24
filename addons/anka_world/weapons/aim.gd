@@ -26,7 +26,7 @@ var speed := 0.0 # of the feet, m/s
 var ready := 0.0 # 0 at the hip, 1 at the eye
 var air := 1.0 # what is left of the breath
 var effort := 0.0 # 0 calm to 1 out of breath. Rises with running, or set it
-var hip := Vector3(0.115, -0.135, -0.3) # where the grip is from the eye when not aiming
+var hip := Vector3(0.115, -0.135, -0.3) # where the grip is from the eye when not aiming. `hold.hip` in a sheet says it for one that is carried otherwise
 var sheet: Dictionary
 var recoil: RefCounted
 var points := {} # Eye, Shoulder and Grip of the model, in its own space
@@ -54,6 +54,7 @@ func _init(data: Dictionary, model: Node) -> void:
 	_hold = data.get("hold", HOLD)
 	recoil = Recoil.new(_hold)
 	feel = _hold.get("feel", 1.0)
+	if _hold.has("hip"): hip = Vector3(_hold.hip[0], _hold.hip[1], _hold.hip[2])
 	for name in ["Eye", "Grip", "Shoulder"]:
 		var node := model.find_child(name, true, false) as Node3D
 		if node: points[name] = _within(node, model)

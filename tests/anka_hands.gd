@@ -1,6 +1,6 @@
 extends SceneTree
 # Hands on weapons, headless. On two unlike invented ones: a small pistol for two hands, and a long rifle with a bolt that lies askew far from the middle of
-# the world. Then a blade, a gun with nothing for the left hand, one that is freed while it is held, one that is out of reach.
+# the world. Then two upright handles, a bow on a stock with a lever and a windlass, a blade, a gun with nothing for the left hand, one that is freed while it is held, one that is out of reach.
 #
 #   godot --headless --path . --script tests/anka_hands.gd
 #   godot --headless --path . --script tests/anka_hands.gd -- MODELS [id ...]      also every built weapon of the roster, as a table
@@ -43,6 +43,8 @@ func run() -> void:
 	bolt(rifle[0], rifle[1])
 	change(pistol[0], pistol[1], rifle[0], rifle[1])
 	away(rifle[0], rifle[1])
+	handles()
+	winding()
 	alone()
 	blade()
 	freed()
@@ -439,6 +441,95 @@ func away(model: Node3D, sheet: Dictionary) -> void:
 	check(not hands.visible, "Empty hands are seen")
 
 
+# Two upright handles beside each other at the back: one for each hand, held as the other one is.
+func handles() -> void:
+	var gun := Node3D.new()
+	part(gun, "Body", bar(0.05, 0.5), Transform3D(LYING, Vector3(0, -0.04, -0.35)))
+	part(gun, "Body", box(0.2, 0.012, 0.05), Transform3D(Basis.IDENTITY, Vector3(0, -0.01, 0)))
+	part(gun, "Body", box(0.03, 0.012, 0.12), Transform3D(Basis.IDENTITY, Vector3(0, -0.01, -0.07)))
+	for x in [-0.08, 0.08]: part(gun, "Body", bar(0.016, 0.12), Transform3D(Basis.IDENTITY, Vector3(x, 0.056, 0)))
+	part(gun, "Trigger", box(0.006, 0.02, 0.006), Transform3D(Basis.IDENTITY, Vector3(0.08, 0.09, -0.019)), Vector3(0.08, 0.1, -0.018))
+	for row in [["Grip", Vector3(0.08, 0.05, 0)], ["Fore", Vector3(-0.08, 0.05, 0)], ["Eye", Vector3(0, 0.3, 0.4)], ["Muzzle", Vector3(0, -0.04, -0.6)]]: spot(gun, row[0], row[1])
+	root.add_child(gun)
+	var sheet := {"load": {"mass": 0.0142, "speed": 860.0, "powder": 0.0045}, "feed": {"rounds": 100, "bolt_time": 0.1, "reload_time": 3.0, "self_loading": true},
+			"body": {"mass": 20.0, "length": 0.8, "sight": 0.3}, "hold": {"shoulder": 20.0, "aim": 10.0, "lever": 0.03, "hip": [0.09, -0.3, -0.42]}, "moves": {"pull": 10.0}}
+	var thing := hands.learn(gun, sheet)
+	check(thing.kind == "handles", "Two handles are taken for " + thing.kind)
+	for side in 2:
+		var hold: Hands.Hold = thing.holds[side].rest
+		var m := measured(thing, hold, hold.bend)
+		print("handles, hand %d: tips %s mm off, deepest %.1f mm" % [side, m[0].map(func(x): return snappedf(x * 1000, 0.1)), m[1] * 1000])
+		for f in range(1, 5): check(m[0][f] < TIP, "handles, hand %d: finger %d is %.1f mm off" % [side, f, m[0][f] * 1000])
+		check(m[2] < INSIDE, "handles, hand %d lies in it" % side)
+		var middle := hold.at * Vector3(0, 0.07, 0.02) # of the palm
+		check(signf(middle.x) == (1.0 if side == 0 else -1.0) and absf(middle.x) > 0.06, "Hand %d is on the other one's handle" % side)
+		check((hold.at.basis * Vector3.UP).z < 0.3, "handles, hand %d points at the player" % side)
+	hands.take(gun, sheet)
+	settle(gun, thing.places[0], null)
+	check(points(0)[1].origin.x > 0.0 and points(1)[1].origin.x < 0.0, "Arms cross over the handles")
+	check(hands._away == [0.0, 0.0], "A hand does not reach its handle")
+	hands.take(null)
+	gun.free()
+
+
+# A bow on a stock: all fingers squeeze a long lever. To wind it a windlass comes in the hand, is taken off again, and the bolt is held until it lies there.
+func winding() -> void:
+	var gun := Node3D.new()
+	part(gun, "Body", box(0.034, 0.05, 0.85), Transform3D(Basis.IDENTITY, Vector3(0, -0.03, -0.06)))
+	part(gun, "Trigger", bar(0.005, 0.16), Transform3D(LYING, Vector3(0, -0.075, 0.03)), Vector3(0, -0.06, -0.045))
+	part(gun, "Crank", box(0.2, 0.012, 0.012), Transform3D(Basis.IDENTITY, Vector3(0, 0, 0)), Vector3(0, -0.03, 0.4))
+	part(gun, "Crank", box(0.012, 0.012, 0.13), Transform3D(Basis.IDENTITY, Vector3(0.1, -0.03, 0.46)), Vector3(0, -0.03, 0.4))
+	part(gun, "Crank", bar(0.009, 0.06), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(0.14, -0.03, 0.52)), Vector3(0, -0.03, 0.4))
+	part(gun, "Windlass", box(0.05, 0.06, 0.06), Transform3D(Basis.IDENTITY, Vector3(0, -0.03, 0.38)), Vector3(0, -0.03, 0.4))
+	part(gun, "Ropes", box(0.08, 0.005, 0.5), Transform3D(Basis.IDENTITY, Vector3(0, -0.02, 0.13)), Vector3(0, -0.03, 0.4))
+	part(gun, "Round", bar(0.006, 0.36), Transform3D(LYING, Vector3(0, 0.004, -0.33)), Vector3(0, 0, -0.33))
+	for row in [["Grip", Vector3(0, -0.03, 0.1)], ["Fore", Vector3(0, -0.055, -0.14)], ["Shoulder", Vector3(0, -0.03, 0.37)], ["Eye", Vector3(0, 0.055, 0.3)], ["Muzzle", Vector3(0, 0, -0.5)]]: spot(gun, row[0], row[1])
+	root.add_child(gun)
+	var sheet := {"load": {"mass": 0.07, "speed": 50.0}, "feed": {"rounds": 1, "bolt_time": 0.1, "reload_time": 5.0}, "body": {"mass": 4.0, "length": 1.0, "sight": 0.055}, "hold": {"shoulder": 30.0, "aim": 14.0, "lever": 0.03},
+			"moves": {"pull": 3.0, "parts": {"Crank": [{"on": "reload", "turn": [-1440, 0, 0], "out": [0.19, 0.55]}], "Round": [{"on": "empty", "hide": true, "move": [0, 0.07, 0.03], "out": [0, 0.02], "back": [0.75, 0.9]}]}}}
+	var node := func(name: String) -> Node3D: return gun.find_child(name, true, false)
+	var lies_: Transform3D = node.call("Windlass").transform
+	var seen := []
+	for fps in [24.0, 60.0, 144.0]:
+		hands.take(gun, sheet)
+		var hold: Hands.Hold = hands.thing.holds[0].rest
+		if fps == 24.0:
+			for f in range(1, 5):
+				var let := hands._gap(Hands._solid(Hands._trigger_faces(hands.thing, false)), 0, f, hold.at, hold.bend, 0.03)
+				var back := hands._gap(Hands._solid(Hands._trigger_faces(hands.thing, true)), 0, f, hold.at, hold.pulled, 0.03)
+				print("lever, finger %d: %.1f mm off, %.1f mm when it is squeezed" % [f, let * 1000, back * 1000])
+				check(let < TIP and back < TIP, "Finger %d does not squeeze the lever: %.1f, %.1f mm" % [f, let * 1000, back * 1000])
+		var action := Action.new(sheet)
+		var moves := Moves.new(gun, sheet.moves)
+		var place: Transform3D = hands.thing.places[0]
+		action.magazine = 0
+		action.chamber = 0
+		moves.follow(action)
+		settle(gun, place, action)
+		check(not node.call("Windlass").visible and not node.call("Crank").visible and not node.call("Ropes").visible, "The windlass is on while one shoots")
+		action.reload(9)
+		var shown := 0.0
+		for i in int(5.4 * fps):
+			action.tick(1.0 / fps)
+			moves.follow(action)
+			gun.global_transform = place
+			hands.tick(1.0 / fps, Transform3D.IDENTITY, action)
+			check(hands._away == [0.0, 0.0], "A hand lets go at %.2f of winding" % hands._phase)
+			shown += float(node.call("Windlass").visible) / fps
+			if hands._doing != "reload": continue
+			if hands._phase > 0.76 and hands._phase < 0.89: check(node.call("Round").visible and points(1)[7].origin.distance_to(node.call("Round").global_position) < 0.12, "The bolt hangs in the air at %.2f" % hands._phase)
+			if hands._phase > 0.2 and hands._phase < 0.55:
+				check(node.call("Windlass").transform.is_equal_approx(lies_) and node.call("Windlass").visible and node.call("Ropes").visible, "The windlass is not on while it is turned")
+				check(points(0)[7].origin.distance_to(node.call("Crank").global_transform * Vector3(0.14, 0, 0.12)) < 0.1, "The hand is not at the crank")
+		check(not node.call("Windlass").visible, "The windlass stays on")
+		seen.append(shown)
+	print("windlass seen for %s s at 24, 60 and 144 frames a second" % [seen])
+	check(absf(seen[0] - seen[2]) < 0.09, "Not as long at every frame rate")
+	hands.take(null)
+	for name in ["Windlass", "Crank", "Ropes"]: check(node.call(name).visible and (name == "Crank" or node.call(name).transform.is_equal_approx(lies_)), name + " is not left as it was found")
+	gun.free()
+
+
 # Nothing for the left hand, and no trigger.
 func alone() -> void:
 	var gun := Node3D.new()
@@ -562,6 +653,7 @@ func roster(folder: String, only: Array) -> void:
 			if not hold: continue
 			var solid := thing.solid
 			if side == 1 and thing.kind == "pistol": thing.solid = Hands._solid(thing.faces + hands.skin(0, thing.holds[0].rest.at, thing.holds[0].rest.bend))
+			if hold.squeezes == 20: thing.solid = Hands._solid(thing.faces + Hands._trigger_faces(thing, false)) # a lever for the whole hand
 			var m := measured(thing, hold, hold.bend)
 			thing.solid = solid
 			hands.thing = thing

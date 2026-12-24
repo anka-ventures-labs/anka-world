@@ -9,13 +9,13 @@
 	"moves": {
 		"pull": 7.0,
 		"parts": {
-			"LimbLeft": [{ "on": "empty", "turn": [0, -5.6, 0], "out": [0, 0.08], "back": [0.1, 0.6] }],
-			"LimbRight": [{ "on": "empty", "turn": [0, 5.6, 0], "out": [0, 0.08], "back": [0.1, 0.6] }],
-			"StringLeft": [{ "on": "empty", "turn": [0, 17.4, 0], "move": [-0.0132, 0, -0.0277], "out": [0, 0.08], "back": [0.1, 0.6] }],
-			"StringRight": [{ "on": "empty", "turn": [0, -17.4, 0], "move": [0.0132, 0, -0.0277], "out": [0, 0.08], "back": [0.1, 0.6] }],
-			"Nut": [{ "on": "empty", "turn": [-50, 0, 0], "out": [0, 0.08], "back": [0.54, 0.6] }],
-			"Crank": [{ "on": "reload", "turn": [-1440, 0, 0], "out": [0.08, 0.6] }],
-			"Round": [{ "on": "empty", "hide": true, "move": [0, 0.05, -0.12], "out": [0, 0.02], "back": [0.68, 0.88] }]
+			"LimbLeft": [{ "on": "empty", "turn": [0, -5.6, 0], "out": [0, 0.08], "back": [0.19, 0.55] }],
+			"LimbRight": [{ "on": "empty", "turn": [0, 5.6, 0], "out": [0, 0.08], "back": [0.19, 0.55] }],
+			"StringLeft": [{ "on": "empty", "turn": [0, 17.4, 0], "move": [-0.0132, 0, -0.0277], "out": [0, 0.08], "back": [0.19, 0.55] }],
+			"StringRight": [{ "on": "empty", "turn": [0, -17.4, 0], "move": [0.0132, 0, -0.0277], "out": [0, 0.08], "back": [0.19, 0.55] }],
+			"Nut": [{ "on": "empty", "turn": [-50, 0, 0], "out": [0, 0.08], "back": [0.5, 0.55] }],
+			"Crank": [{ "on": "reload", "turn": [-1440, 0, 0], "out": [0.19, 0.55] }],
+			"Round": [{ "on": "empty", "hide": true, "move": [0, 0.07, 0.03], "out": [0, 0.02], "back": [0.75, 0.9] }]
 		}
 	},
 	"sources": {
@@ -23,7 +23,7 @@
 		"load.bc": "ESTIMATE. A rod of 11.6 mm with twice the pull of the air on its cross-section. No published figure was found",
 		"load.powder, load.gas": "It has none",
 		"feed.rounds, feed.modes": "One bolt, one pull",
-		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play. Winding a real one takes several times as long",
+		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play. Winding a real one takes several times as long. In the first seventh the windlass is hooked on, and it comes off again before the bolt is laid in",
 		"body.mass": "ESTIMATE between two in a museum, 3.8 and 8.7 kg, https://www.metmuseum.org/art/collection/search/33739 and /33744",
 		"body.length": "MEASURED on the model of tools/weapons/recipes/crossbow.json, whose size is an ESTIMATE. The end of the stock to the front of the groove",
 		"body.sight": "MEASURED on the same model, bolt to the eye. It has no sights: one looks along the bolt",

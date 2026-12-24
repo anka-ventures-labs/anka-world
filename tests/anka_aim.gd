@@ -45,6 +45,7 @@ func _initialize() -> void:
 		breath(case[0], case[1])
 		kicked(case[0], case[1])
 		turning(case[0], case[1])
+	where_carried()
 	scale_of_kicks()
 	shows()
 	every_gun()
@@ -229,6 +230,20 @@ func turning(data: Dictionary, long: bool) -> void:
 		walking.tick(1.0 / 60.0)
 		far = maxf(far, walking.gun().origin.distance_to(idle))
 	check(far > 0.008 and far < 0.05, "moves with the steps")
+
+
+# `hold.hip` puts the grip there and nowhere else. Aimed, the sight is at the eye all the same.
+func where_carried() -> void:
+	for told in [[], [0.03, -0.31, -0.45], [-0.2, 0.1, -0.6]]:
+		var data := rifle.duplicate(true)
+		data.hold.erase("hip")
+		if told: data.hold.hip = told
+		var a := made(data, true)
+		var at := Vector3(told[0], told[1], told[2]) if told else Vector3(0.115, -0.135, -0.3)
+		check((a.gun() * a.points.Grip).distance_to(at) < 0.012, "carried at %s, not %s" % [a.gun() * a.points.Grip, at])
+		a.aiming = true
+		run(a, 2.0)
+		check(((a.view().affine_inverse() * a.gun()) * a.points.Eye).length() < 0.004, "and the sight at the eye")
 
 
 # From light to heavy without a number set by hand, and never too much for the eyes.
