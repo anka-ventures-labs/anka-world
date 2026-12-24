@@ -39,6 +39,8 @@ func run(work: String) -> void:
 	joined(work)
 	enclosed(work)
 	forked()
+	bends()
+	parked()
 	if failed == 0: print("ANKA STREETS OK")
 	quit(mini(failed, 1))
 
@@ -267,6 +269,92 @@ func crowded(town: Town, name: String) -> void:
 			if i == 399: last.append(traffic.vehicles.map(func(v): return [v.lane, v.s, v.v]))
 		check(worst < 45.0, name + ": %d cars all stand for %.0f s" % [traffic.vehicles.size(), worst])
 	check(last[0] == last[1], name + ": the same traffic again")
+
+
+# How fast a bend lets one go, whatever specks a slope or rounding put into the line.
+func bends() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 6
+	for radius in [15.0, 60.0, 400.0]:
+		for step in [1.0, 3.0]:
+			var clean := PackedVector3Array()
+			var specks := PackedVector3Array()
+			for i in int(clampf(radius * 1.2, 60.0, 200.0) / step):
+				var turn: float = i * step / radius
+				var p: Vector3 = Vector3(sin(turn), 0, cos(turn)) * radius
+				clean.append(p)
+				specks.append(p)
+				if i % 3 == 0:
+					for k in 2: specks.append(p + Vector3(dice.randf_range(-0.01, 0.01), 0, dice.randf_range(-0.01, 0.01)))
+			var wanted := sqrt(2.2 * radius)
+			for line in [clean, specks]:
+				var along := PackedFloat32Array([0.0])
+				for i in range(1, line.size()): along.append(along[i - 1] + line[i].distance_to(line[i - 1]))
+				var got: PackedFloat32Array = Network._paces(line, along, 60.0)
+				var there := got[got.size() / 2]
+				check(absf(there - wanted) < wanted * 0.1, "round %.0f m one drives %.1f instead of %.1f" % [radius, there, wanted])
+	# A long straight, a corner and another straight: only at the corner is it slow, and nobody has to brake hard for it.
+	var line := PackedVector3Array([Vector3.ZERO, Vector3(300, 0, 0), Vector3(300, 0, 300)])
+	var paces: PackedFloat32Array = Network._paces(line, PackedFloat32Array([0, 300, 600]), 20.0)
+	check(paces[20] == 20.0 and paces[150] < 4.0 and paces[180] == 20.0, "the corner: %s" % paces.slice(140, 160))
+	for i in range(1, paces.size()): check((paces[i - 1] ** 2 - paces[i] ** 2) / (2.0 * 600.0 / (paces.size() - 1)) < 1.5, "it brakes too late")
+	# A corner counts wherever it is: on a lane of seven metres, and just before the end of any or behind its beginning.
+	for lane in [[4.0, 3.0], [101.0, 1.5], [1.5, 101.0], [37.0, 2.0], [2.0, 2.0], [1.0, 1.0]]:
+		line = PackedVector3Array([Vector3.ZERO, Vector3(lane[0], 0, 0), Vector3(lane[0], 0, lane[1])])
+		paces = Network._paces(line, PackedFloat32Array([0, lane[0], lane[0] + lane[1]]), 20.0)
+		var i := roundi(lane[0] / (lane[0] + lane[1]) * (paces.size() - 1))
+		check(paces[i] < 4.5, "a corner after %.1f m of %.1f is taken at %.1f m/s" % [lane[0], lane[0] + lane[1], paces[i]])
+	check(Array(Network._paces(line, PackedFloat32Array([0, 2, 4]), 1.4)).max() <= 1.4001, "faster than one may")
+
+
+# Two ways round a block, 200 m each, and cars that stand beside one of them, in it, or at the seam of the ring.
+func parked() -> void:
+	var net := Network.new()
+	var lane := func(id: int, next: Array, points: Array, more := {}): return {"id": id, "width": 3.5, "speed": 14.0, "road": id, "name": "", "kind": "primary", "rank": 5, "who": ["car", "motorcycle"], "next": next, "clear": 9.0, "swept": 9.0,
+		"enter": false, "leave": false, "points": points}.merged(more, true)
+	net.setup({"side": "right", "lanes": [
+		lane.call(0, [2, 4], [-60, 0, 0, 0, 0, 0]), lane.call(1, [6], [268, 0, 0, 268, 0, 90, -68, 0, 90, -68, 0, 0]),
+		lane.call(2, [3], [0, 0, 0, 8, 0, 0], {"junction": 0, "turn": "straight", "from": 0, "phase": -1, "cross": []}), lane.call(3, [7], [8, 0, 0, 260, 0, 0]),
+		lane.call(4, [5], [0, 0, 0, 8, 0, -8], {"junction": 0, "turn": "left", "from": 0, "phase": -1, "cross": []}), lane.call(5, [8], [8, 0, -8, 8, 0, -60, 260, 0, -60, 260, 0, -8]),
+		lane.call(6, [0], [-68, 0, 0, -60, 0, 0], {"junction": 1, "turn": "straight", "from": 1, "phase": -1, "cross": []}),
+		lane.call(7, [1], [260, 0, 0, 268, 0, 0], {"junction": 2, "turn": "straight", "from": 3, "phase": -1, "cross": [8]}), lane.call(8, [1], [260, 0, -8, 268, 0, 0], {"junction": 2, "turn": "left", "from": 5, "phase": -1, "cross": [7]})]})
+	var half := Vector2(0.95, 2.3)
+	var stood := func(x: float, z: float, y := 0.0, yaw := PI * 0.5) -> Dictionary: return {"pose": Transform3D(Basis(Vector3.UP, yaw), Vector3(x, y, z)), "half": half}
+	# { what stands there, whether a car takes lane 3, whether a motorcycle does }
+	for case in [[[], true, true], [[stood.call(120.0, 2.9)], true, true], [[stood.call(120.0, 1.6)], false, true], [[stood.call(120.0, 1.0)], false, false], [[stood.call(120.0, 0.0, 6.0)], true, true],
+			[[stood.call(8.0, 0.0)], false, false], [[stood.call(85.0, -1.6), stood.call(93.0, 1.6)], false, true]]:
+		var traffic := Traffic.new()
+		traffic.setup(net, 1)
+		traffic.unseen = func(_at): return false
+		traffic.stand(case[0])
+		var bike := Traffic.kind({"width": 0.7, "length": 2.0, "pace": 1.3})
+		# A junction piece that is shut shuts what lies behind it as well, for whoever comes from there.
+		var there := func(kind): return traffic.fits(2, kind) and traffic.fits(3, kind)
+		check(there.call(Traffic.kind({})) == case[1] and there.call(bike) == case[2], "room beside %s" % [case[0]])
+		check(traffic.fits(5, Traffic.kind({})) and traffic.fits(1, Traffic.kind({})), "a car somewhere else shuts the way round")
+		for s in [10.0, 25.0, 40.0]: traffic.add({}, 0, s)
+		for s in [150.0, 160.0, 170.0]: traffic.add(bike, 1, s)
+		var went := {}
+		for i in 30 * 60:
+			traffic.step(1 / 30.0)
+			for v in traffic.vehicles:
+				if v.away: continue
+				went[[v.kind.as, v.lane]] = true
+				for body in case[0]:
+					if absf(body.pose.origin.y) < 1.0 and Contact.overlap(Traffic.flat(traffic.pose(v)), Traffic.flat(body.pose), Vector2(v.kind.width, v.kind.length) * 0.5, body.half).depth > 0.0:
+						check(false, "a %s drives through a parked car at %s" % [v.kind.as, traffic.pose(v).origin])
+						body.pose.origin.y = 1e3
+		check(went.has(["car", 1]) and went.has(["motorcycle", 1]) and went.has(["car", 3]) == case[1] and (case[2] or not went.has(["motorcycle", 3])), "who went where beside %s: %s" % [case[0], went.keys()])
+	# Told while they drive: whoever is caught there is taken away. Taken back, all is as it was.
+	var late := Traffic.new()
+	late.setup(net, 1)
+	late.stand([])
+	check(net.lanes.all(func(row): return row.clear == 9.0 and not row.has("open") and not row.has("beside")), "a lane stays narrow")
+	var caught := late.add({}, 3, 118.0)
+	var free := late.add({}, 5, 100.0)
+	late.stand([stood.call(120.0, 0.0)])
+	check(caught.away and not free.away, "somebody stands in a parked car")
+	late.stand([])
 
 
 # Behind a junction the road forks at once. One way is 3 m long and shut, so whoever waits there still stands in front of the fork.

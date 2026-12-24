@@ -2,6 +2,8 @@ extends RefCounted
 ## Lanes, and the turns between them. Both are lines with a direction, called lanes here.
 
 const LATERAL := 2.2     # metres a second squared that people accept in a bend
+const EASE := 1.4        # and with which they slow down for one
+const STEP := 2.0        # metres between two places of a lane that have a pace of their own, or a little less
 
 var side := "right"
 var lanes: Array = []
@@ -36,7 +38,13 @@ func setup(data: Dictionary) -> void:
 		row.next = PackedInt32Array(row.next)
 		if row.has("cross"): row.cross = PackedInt32Array(row.cross)
 		row.erase("points")
-		row.speed = minf(row.speed, _bend(p))
+		if row.has("junction"): row.speed = minf(row.speed, _bend(p))
+		else:
+			row.paces = _paces(p, s, row.speed)
+			# What is left of it over the whole lane.
+			var time := 0.0
+			for v in row.paces: time += 1.0 / v
+			row.speed = row.paces.size() / time
 	for id in at.size():
 		if is_turn(id): continue
 		for i in at[id].size() - 1:
@@ -71,6 +79,98 @@ func takes(id: int, width: float, who := "") -> bool:
 	var room: float = lane.clear if width <= 1.0 else minf(lane.clear, lane.get("swept", INF))
 	if room < width + 0.3 or not (who == "" or lane.get("who", [who]).has(who)): return false
 	return is_turn(id) or lane.alone or lane.width >= width + 0.1
+
+
+## Bodies that stand still and reach into lanes, { pose, half } each: a lane is only as wide there as they leave it on both sides of its middle. What is passed
+## by does not count. An empty list gives everything back.
+func narrow(bodies: Array) -> void:
+	for lane in lanes:
+		if not lane.has("open"): continue
+		lane.clear = lane.open
+		lane.erase("open")
+		lane.erase("beside")
+	if bodies.is_empty(): return
+	const CELL := 16.0
+	const WIDEST := 4.0
+	var near := {}
+	for i in bodies.size():
+		var there := Rect2(bodies[i].pose.origin.x, bodies[i].pose.origin.z, 0, 0).grow(bodies[i].half.length() + WIDEST)
+		for x in range(floori(there.position.x / CELL), floori(there.end.x / CELL) + 1):
+			for z in range(floori(there.position.y / CELL), floori(there.end.y / CELL) + 1):
+				var cell := Vector2i(x, z)
+				if not near.has(cell): near[cell] = []
+				near[cell].append(i)
+	for id in lanes.size():
+		var line := at[id]
+		var least := INF
+		for i in line.size() - 1:
+			var a := Vector2(line[i].x, line[i].z)
+			var b := Vector2(line[i + 1].x, line[i + 1].z)
+			var met := {}
+			for x in range(floori(minf(a.x, b.x) / CELL), floori(maxf(a.x, b.x) / CELL) + 1):
+				for z in range(floori(minf(a.y, b.y) / CELL), floori(maxf(a.y, b.y) / CELL) + 1):
+					for k in near.get(Vector2i(x, z), []): met[k] = true
+			for k in met:
+				# Neither on the bridge above nor on the road below.
+				var high: float = bodies[k].pose.origin.y
+				if high < minf(line[i].y, line[i + 1].y) - 2.5 or high > maxf(line[i].y, line[i + 1].y) + 2.5: continue
+				least = minf(least, _from_box(a, b, bodies[k].pose, bodies[k].half))
+		if least > WIDEST: continue
+		lanes[id].open = lanes[id].clear
+		lanes[id].beside = least * 2.0
+		lanes[id].clear = minf(lanes[id].clear, least * 2.0)
+
+
+# Metres between a stretch from a to b and the outline of a body, seen from above. Nothing if they meet.
+static func _from_box(a: Vector2, b: Vector2, pose: Transform3D, half: Vector2) -> float:
+	var corners := []
+	for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p: Vector3 = pose * Vector3(c.x * half.x, 0, c.y * half.y)
+		corners.append(Vector2(p.x, p.z))
+	if Geometry2D.is_point_in_polygon(a, PackedVector2Array(corners)): return 0.0
+	var least := INF
+	for i in 4:
+		var on := Geometry2D.get_closest_points_between_segments(a, b, corners[i], corners[(i + 1) % 4])
+		least = minf(least, on[0].distance_to(on[1]))
+	return least
+
+
+## How fast one drives there, in metres a second, already slowing down for the bend to come.
+func pace(id: int, s: float) -> float:
+	var row: Dictionary = lanes[id]
+	return row.speed if not row.has("paces") else row.paces[clampi(roundi(s / length(id) * (row.paces.size() - 1)), 0, row.paces.size() - 1)]
+
+
+# The same for every two metres or so of a lane between junctions, from its first point to its last. The points lie as close as slopes and rounding put
+# them, so two neighbours point anywhere. What counts is how far the road turns over some way: 12 metres, as a wide bend is drawn with corners that
+# far apart, or 4 round a real corner.
+static func _paces(line: PackedVector3Array, s: PackedFloat32Array, limit: float) -> PackedFloat32Array:
+	# A short lane may bend as well.
+	var parts := maxi(ceili(s[-1] / STEP), 1 if line.size() < 3 else 4)
+	var step := s[-1] / parts
+	var points := PackedVector3Array()
+	var i := 0
+	for k in parts + 1:
+		var from := minf(k * step, s[-1])
+		while i < s.size() - 2 and s[i + 1] < from: i += 1
+		points.append(line[i].lerp(line[i + 1], (from - s[i]) / maxf(s[i + 1] - s[i], 1e-6)))
+	# How far it has turned up to each place, seen over the two parts beside it.
+	var turned := PackedFloat32Array([0.0])
+	for k in range(1, parts + 1):
+		var a := points[k] - points[maxi(k - 2, 0)]
+		var b := points[mini(k + 1, parts)] - points[k - 1]
+		turned.append(turned[k - 1] + _turn(a, b))
+	var out := PackedFloat32Array()
+	out.resize(parts + 1)
+	for k in parts + 1:
+		var close := absf(turned[mini(k + 1, parts)] - turned[maxi(k - 1, 0)])
+		var from := maxi(k - 3, 0)
+		var to := mini(k + 3, parts)
+		var bend := absf(turned[to] - turned[from]) / maxf((to - from) * step, 4.0)
+		if close > 0.5: bend = maxf(bend, close / 4.0)
+		out[k] = minf(maxf(sqrt(LATERAL / maxf(bend, 1e-6)), 2.0), maxf(limit, 0.1))
+	for k in range(parts - 1, -1, -1): out[k] = minf(out[k], sqrt(out[k + 1] * out[k + 1] + 2.0 * EASE * step))
+	return out
 
 
 static func _bend(line: PackedVector3Array) -> float:

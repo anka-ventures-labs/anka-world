@@ -530,3 +530,25 @@ From photographs of Vinhomes Ocean Park, off for whoever does not ask.
 - `finish/`: `night.lamp`, how bright lit rooms are. Behind tinted glass they were lost.
 - `paving/`: `over`, a forecourt laid in one piece from the wall to the kerb, and `kerbside`, stones of another size beside the road.
 - `tools/streets`: an outline with `area:highway` is asphalt, such as a bay. A strip with road all round, up to `island` metres wide, lies behind a kerb. Before it lay flush and read as a broad white line.
+## Beside the road · 24 December 2026
+
+From the turn-outs of Bixby Creek, read off a public photograph.
+
+- `tools/measuring/along.py` pulls a road straight out of an aerial photograph, with a ruler along it, and turns marks on that picture into places. `lot_cars.gd` sets cars down there with `beside()`, solid for walkers and drivers.
+  The starter reads them from `game/data/parked.json`.
+- `tools/streets/straighten.py` follows the yellow line of a road (`paint`). Found by its edges alone, Highway 1 lay 2 m beside itself. It also takes `changes`, corrections of your own that go with its result.
+- **The lines of a road go on past a track, drive or path that joins it.** Only the edge line opens at the mouth. Before, all paint ended before every junction. Lights, and junctions of two painted roads, stay as they were.
+- **Every place of a lane has its own pace**, `net.pace(lane, s)`. The tightest bend used to slow down a lane of a kilometre, and specks of a centimetre, left by slopes and rounding, counted as bends: traffic crossed Bixby Creek
+  Bridge at 25 km/h and now does so at 55. Places that take this version see faster traffic between bends. In open country nobody slows down any more where only a lesser road joins.
+- `tools/landscape/growth.py`: `bare` names places where no plant stands, though a laser took a pole for a tree.
+- **Traffic knows of parked cars**: `ride.setup(town, {"parked": cars.bodies(), ...})`, or `traffic.stand()`. A car that reaches into a lane leaves it narrower, and whoever does not fit past it takes another way, as beside
+  a wall (`net.narrow`). `Fleet.thanks(folders)` gives the credits of any cars,
+  so that a place with parked cars alone names their makers too.
+- `tests/run.sh` ends a Godot that hangs after four minutes and says which test it was (`tests/limited.py`). Once in a while one did on Linux, and the build ran out of time without a word.
+- `tests/along.py`, invented roads; bends and a car in the lane in `tests/anka_streets.gd`; parked cars in `tests/anka_lot.gd`.
+- An independent review found twelve faults, each with a test now that fails without its repair: a corner near the end of a lane was not seen and taken at full speed, and so was a crossing of two big roads. A second lot of
+  parked cars took away the first one's blocks, and freed cars left theirs behind. Traffic drove through a car parked in the lane. What a photograph showed at its edge moved the road beyond it. A lane that ran along beside
+  the big road wiped out its edge line. The ruler took the longest street of a name even off the map, and wrote places that are no numbers where a line doubles back. A limit of 5 km/h became 7. `bare` could still have a
+  tree in it, and the starter named no makers without a car of one's own.
+- A second look at these repairs found that vehicles which stopped for a parked car could shut a whole junction, turn up inside it at the start, or steer through it. Now nobody goes where there is no room, and all that is gone.
+  It also found two one-way roads that cross at a narrow angle at full speed, a corner in a lane of two metres, and an edge line wiped out for twenty metres past a lane.

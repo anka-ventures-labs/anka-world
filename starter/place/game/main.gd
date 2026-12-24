@@ -13,6 +13,7 @@ const Ground := preload("res://addons/anka_world/walking/ground.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
+const Parked := preload("res://addons/anka_world/streets/lot_cars.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Leave := preload("res://addons/anka_world/interface/leave.gd")
@@ -46,6 +47,7 @@ var finish: Finish
 var life: Life
 var ride: Ride
 var dash: Dash
+var parked: Parked
 var hud: Hud
 var ears: Ears
 var keep: Keep
@@ -145,6 +147,11 @@ func build() -> void:
 		var b: Dictionary = place.blocks[name]
 		ground.blocks[name] = {"at": vector(b.at), "size": vector(b.size)}
 		box(vector(b.at), vector(b.size), Color(0.62, 0.55, 0.42))
+	# Cars that a photograph shows beside the road: atum/tools/measuring/along.py.
+	if town and FileAccess.file_exists("res://data/parked.json"):
+		parked = Parked.new()
+		add_child(parked)
+		parked.beside(JSON.parse_string(FileAccess.get_file_as_string("res://data/parked.json")), "res://assets/cars", town.footing)
 	walker.setup(ground)
 	var start := vector(place.start.at)
 	if town: start = town.footing.standing(start)
@@ -174,7 +181,7 @@ func drive_in(start: Vector3) -> void:
 	ride = Ride.new()
 	add_child(ride)
 	# Count a film of the real street for how many, which and how they drive: addons/anka_world/streets/README.md.
-	var what := {"own": CAR, "cars": int(place.get("cars", 20))}
+	var what := {"own": CAR, "cars": int(place.get("cars", 20)), "parked": parked.bodies() if parked else []}
 	if life: what.merge({"traffic": life.traffic, "models": [], "cars": 0}, true)
 	if not ride.setup(town, what):
 		ride.free()
@@ -300,6 +307,7 @@ func _process(dt: float) -> void:
 		finish.follow(camera.position)
 		finish.weather(wet)
 	if life: life.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
+	if parked: parked.sync(camera.global_position)
 	if ride:
 		dash.show_now({"hour": clock.hour, "music": ears.radio.line()})
 		ride.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "page": dash.page()})
@@ -370,6 +378,7 @@ func capture(folder: String) -> void:
 			light(true)
 			drops.sync(1 / 60.0, camera.position, rain, rig.day)
 			if life: life.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})
+			if parked: parked.sync(camera.position)
 			if ride:
 				ride.step(1 / 60.0)
 				ride.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})

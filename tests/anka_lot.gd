@@ -1,6 +1,7 @@
 extends SceneTree
 # A yard on a slope with a raised pavement, as tools/streets/lot.py writes it: heights, where one may go, how cars stand, and the light copies that stand there.
 const Lot := preload("res://addons/anka_world/streets/lot.gd")
+const Walks := preload("res://addons/anka_world/walking/ground.gd")
 const Parked := preload("res://addons/anka_world/streets/lot_cars.gd")
 const Distant := preload("res://addons/anka_world/vehicles/distant.gd")
 var spare := OS.get_temp_dir().path_join("anka_lot_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()])
@@ -75,6 +76,7 @@ func _initialize():
 	check(not is_nan(lot.height(20, 0)) and not is_nan(lot.height(20, 10)), "a slit between triangles")
 	light_copies()
 	standing(all)
+	beside()
 	again()
 	if not failed: print("ANKA LOT OK")
 	quit(1 if failed else 0)
@@ -131,6 +133,46 @@ func standing(rows: Array) -> void:
 				var next := p + Vector3.RIGHT.rotated(Vector3.UP, way * TAU / 48.0) * 0.02
 				if not Parked.hits(row.body, row.half, next, 0.2, p): p = next
 			check(not Parked.hits(row.body, row.half, p, 0.199), "walked into a car")
+
+
+# Two cars at places of their own on a slope, and one that this shelf has not. They stand on their wheels and stop whoever walks.
+class Slope extends Walks:
+	func ride(pose: Transform3D, axles: float, _width: float) -> Transform3D:
+		var ahead := -pose.basis.z * axles
+		ahead.y = ahead.x * 0.1
+		return Transform3D(Basis.looking_at(ahead), Vector3(pose.origin.x, pose.origin.x * 0.1, pose.origin.z))
+
+
+func beside() -> void:
+	var names := Array(DirAccess.get_directories_at("res://assets/cars"))
+	var rows := [{"at": [20, 5], "yaw": 0.4, "car": names[0], "paint": "#204060"}, {"at": [30, 5], "yaw": -PI * 0.5, "car": "none such"}, {"at": [40, 5], "yaw": -PI * 0.5, "car": names[1]}]
+	var ground := Slope.new()
+	ground.blocks.shed = {"at": Vector3(90, 0, 0), "size": Vector3.ONE}
+	var cars := Parked.new()
+	root.add_child(cars)
+	for turn in 2: cars.beside(rows, "res://assets/cars", ground)
+	check(cars.cars.size() == 2 and ground.blocks.size() == 3 and ground.blocks.has("shed"), "%d cars and %d blocks" % [cars.cars.size(), ground.blocks.size()])
+	for i in 2:
+		var row: Dictionary = rows[i * 2]
+		var car: Dictionary = cars.cars[i]
+		var at := Vector3(row.at[0], row.at[0] * 0.1, row.at[1])
+		check(car.body.origin.distance_to(at) < 1e-3 and car.folder.ends_with(row.car) and car.paint == row.get("paint", "#dfe1e2"), "another car, or elsewhere")
+		var nose: Vector3 = -car.body.basis.z
+		check(absf(wrapf(atan2(-nose.x, -nose.z) - row.yaw, -PI, PI)) < 1e-3 and absf(nose.y / nose.x - 0.1) < 0.02, "it looks elsewhere, or does not stand on the slope")
+		var across: Vector3 = car.body.basis.x * (car.half.x + 0.3)
+		var along: Vector3 = car.body.basis.z * (car.half.y + 0.3)
+		for way in [across, along]:
+			check(not ground.passes(ground.blocks, at + way, at - way, 0.2) and ground.passes(ground.blocks, at + way, at + way * 1.5, 0.2), "one walks through a car, or not beside it")
+	# Others may have cars on the same ground, and take only their own away with them.
+	var more := Parked.new()
+	root.add_child(more)
+	more.beside([{"at": [60, 5], "yaw": 0.0, "car": names[0]}], "res://assets/cars", ground)
+	check(ground.blocks.size() == 4 and more.bodies().size() == 1 and more.folders() == ["res://assets/cars/" + names[0]], "the second lot took the first one's blocks: %d" % ground.blocks.size())
+	cars.setup([], [])
+	check(ground.blocks.size() == 2, "cars that are gone still stop people")
+	more.free()
+	check(ground.blocks.size() == 1 and ground.blocks.has("shed"), "freed cars still stop people")
+	cars.queue_free()
 
 
 # Read without a picture, drawn, and opened again: nothing is left of the first.

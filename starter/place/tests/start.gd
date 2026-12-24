@@ -61,6 +61,13 @@ func run() -> void:
 	var made: String = scene.life.credits() if scene.life else scene.ride.fleet.credits() if scene.ride else ""
 	if scene.ride or scene.life: check(made != "" and scene.hud.credit.text.contains(made), "Who made the cars stands beside the guide")
 	for maker in scene.place.get("credits", []): check(scene.hud.credit.text.contains(maker), "Not beside the guide: " + maker)
+	if scene.parked:
+		for maker in scene.hud.Fleet.thanks(scene.parked.folders()).split("\n"): check(maker == "" or scene.hud.credit.text.contains(maker), "Not beside the guide: " + maker)
+		# The makers of parked cars are named without a car of one's own as well.
+		var ride = scene.ride
+		scene.ride = null
+		check(scene.parked.cars.is_empty() or scene.hud.thanks().contains(scene.hud.Fleet.thanks(scene.parked.folders())), "Nobody thanks the makers of the parked cars")
+		scene.ride = ride
 	var thanked: Rect2 = scene.hud.credit.get_rect()
 	check(not thanked.intersects(scene.hud.hint.get_rect()) and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(thanked), "The credits cover the hint, or leave the window: %s" % thanked)
 	press(scene, "guide")
