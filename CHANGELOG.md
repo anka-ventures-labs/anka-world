@@ -692,6 +692,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `tests/anka_streets.gd` compares the quick search with the long way, and counts searches and places instead of seconds.
 - `streets/fleet.gd` draws whoever stands from what already lies on the card, and looks at each again only when the eye has gone far enough to change something about it. In Ocean Park 142 to 282 of some 350 stood and were worked out
   and written in each frame: 12.5 ms by the beach before, 4.2 after. They are in the same draws as those that drive. `distant.gd` has `hold`, `done` and `let` for that. A row in `standing` that has moved must be a new one.
+- `streets/strollers.gd` works out the paces of whoever is more than 10 m off up to eight times a second and lets them glide on in between, on the spot where they were thought to be. `at` and `phase` are for drawing, `body` lies up to an eighth of a second behind.
+  `footing.taken(at, room)` finds what stands in the way by squares: give that to `blocked`, and do not go through all `blocks`. Strollers took 2.9 to 5.5 ms and take half.
 - The starter's `project.godot` has room for two reflection probes. The usual 64 take 509 MB on the card as soon as there is one, and the player's car has one. Two take 22.
 ## Large data outside Git · 24 December 2026
 

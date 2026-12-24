@@ -259,11 +259,9 @@ func _put(row: Dictionary, size: Vector3, eye: Vector3) -> void:
 
 
 func _taken(at: Vector3) -> bool:
-	for b in town.footing.blocks.values() + town.footing.bodies.values() + _tables:
-		var off: Vector3 = at - b.at
-		if absf(off.x) + absf(off.z) > 5.0: continue
-		off = off.rotated(Vector3.UP, -b.get("rotation", 0.0))
-		if absf(off.x) < b.size.x * 0.5 + 0.35 and absf(off.z) < b.size.z * 0.5 + 0.35: return true
+	if town.footing.taken(at, 0.35): return true
+	for b in _tables:
+		if town.footing.holds(b, at, 0.35): return true
 	return false
 
 

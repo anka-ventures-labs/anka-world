@@ -13,6 +13,8 @@ extends RefCounted
 const CELL := 32.0
 const FLUSH := 1
 const RAISED := 2
+## Metres from the eye, and seconds between two paces that are worked out there. In between they go on as they went, so that nobody jerks: `at` and `phase` are for drawing, `body` is where they were last put.
+const PACES := [[10.0, 0.0], [30.0, 0.06], [INF, 0.13]]
 
 var count := 40
 ## How far from the eye they turn up and leave.
@@ -36,6 +38,8 @@ var _random := RandomNumberGenerator.new()
 var _cells := {}
 var _ends := {}
 var _good := {}
+## How many paces were worked out, for a test.
+var walked := 0
 var _frame := 0
 var _made := 0
 
@@ -125,6 +129,7 @@ func _one(eye: Vector3, low: float, high: float, hidden: bool) -> bool:
 			var second := _person(spot, first.side + 0.62)
 			second.merge({"sense": first.sense, "pace": first.pace, "clip": first.clip, "with": first.id}, true)
 			second.body = _down(_goal(second, second.s))
+			second.at.origin = second.body
 			people.append(second)
 		return true
 	return false
@@ -133,13 +138,14 @@ func _one(eye: Vector3, low: float, high: float, hidden: bool) -> bool:
 func _person(spot: Array, side: float) -> Dictionary:
 	_made += 1
 	var one := {"id": _made, "line": spot[0], "s": spot[1], "sense": 1.0 if _random.randf() < 0.5 else -1.0, "side": side, "own": side, "pace": _random.randf_range(pace.x, pace.y), "who": _who(),
-		"clip": "idle" if _random.randf() < standing else "walk", "phase": _random.randf(), "helmet": false, "wait": 0.0, "speed": 0.0, "blocked": false,
+		"clip": "idle" if _random.randf() < standing else "walk", "phase": _random.randf(), "helmet": false, "wait": 0.0, "speed": 0.0, "blocked": false, "late": 0.0, "glide": Vector3.ZERO, "off": Vector3.ZERO, "slip": 0.0, "beat": 0.0,
 		"tint": tints[_random.randi() % tints.size()] if tints else Color(1, 1, 1, 0)}
 	one.body = _down(_goal(one, one.s))
 	var d: Vector2 = way(one.line, one.s) * one.sense
 	one.yaw = atan2(-d.x, -d.y)
 	if one.clip == "idle": one.yaw += _random.randf_range(-1.6, 1.6)
 	one.at = Transform3D(Basis(Vector3.UP, one.yaw), one.body)
+	one.stepped = one.phase
 	return one
 
 
@@ -174,6 +180,7 @@ func _leave(eye: Vector3, at_once: bool) -> void:
 
 func step(dt: float, eye: Vector3, traffic = null) -> void:
 	_frame += 1
+	if ground.has_method("sort_blocks"): ground.sort_blocks()
 	_leave(eye, false)
 	if people.size() < count: _one(eye, near, far, true)
 	for i in people.size():
@@ -182,7 +189,32 @@ func step(dt: float, eye: Vector3, traffic = null) -> void:
 			one.phase = fmod(one.phase + dt / 12.0, 1.0)
 			continue
 		if (_frame + i) % 6 == 0: _think(one, traffic)
-		_walk(one, dt)
+		one.late += dt
+		var away := Vector2(one.body.x - eye.x, one.body.z - eye.z).length_squared()
+		var rests := 0.0
+		for row in PACES:
+			if away < row[0] * row[0]:
+				rests = row[1]
+				break
+		one.off *= exp(-3.5 * dt)
+		one.slip *= exp(-3.5 * dt)
+		var there: Vector3 = one.body + one.glide * one.late + one.off
+		var round_ := fposmod(one.stepped + one.beat * one.late + one.slip, 1.0)
+		# Not all in one frame.
+		if one.late >= rests * (0.75 + (one.id % 8) * 0.06):
+			var from: Vector3 = one.body
+			one.phase = one.stepped
+			_walk(one, one.late)
+			walked += 1
+			one.glide = (one.body - from) / one.late
+			one.beat = fposmod(one.phase - one.stepped, 1.0) / one.late
+			one.stepped = one.phase
+			one.late = 0.0
+			# Whoever has turned meanwhile is a little beside where he was thought to be, and comes round.
+			one.off = there - one.body
+			one.slip = fposmod(round_ - one.stepped + 0.5, 1.0) - 0.5
+		one.at.origin = there
+		one.phase = round_
 
 
 # Six times slower than the walking: who is in the way, and what traffic there is.

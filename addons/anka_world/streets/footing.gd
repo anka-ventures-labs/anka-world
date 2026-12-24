@@ -19,6 +19,9 @@ var bodies := {}
 var _things := {}
 var _stood := PackedFloat32Array()
 var _awake := {}
+# `blocks` by square, as they were when they were last sorted.
+var _sorted := {}
+var _sorted_from := []
 var kerb := 0.0
 var cell := 0.1
 var size := 64.0
@@ -124,6 +127,43 @@ func _there(key: Vector2i) -> Dictionary:
 		out[out.size()] = one
 	_awake[key] = out
 	return out
+
+
+## Whether one of `blocks` or `bodies` is within `room` metres of that point: for those who ask often. Call sort_blocks() once a frame before.
+func taken(at: Vector3, room_: float) -> bool:
+	for b in _sorted.get(Vector2i(floori(at.x / BLOCK), floori(at.z / BLOCK)), []):
+		if holds(b, at, room_): return true
+	for b in bodies.values():
+		if holds(b, at, room_): return true
+	return false
+
+
+static func holds(b: Dictionary, at: Vector3, room_: float) -> bool:
+	var off: Vector3 = at - b.at
+	if absf(off.x) + absf(off.z) > (b.size.x + b.size.z) * 0.71 + room_ * 2.0: return false
+	off = off.rotated(Vector3.UP, -b.get("rotation", 0.0))
+	return absf(off.x) < b.size.x * 0.5 + room_ and absf(off.z) < b.size.z * 0.5 + room_
+
+
+## Notices whether anybody has come, gone or been given another place among `blocks`, and sorts them into squares only then.
+func sort_blocks() -> void:
+	var now := blocks.values()
+	if now.size() == _sorted_from.size():
+		var same := true
+		for i in now.size():
+			if is_same(now[i], _sorted_from[i]): continue
+			same = false
+			break
+		if same: return
+	_sorted_from = now
+	_sorted.clear()
+	for b in now:
+		var reach: float = Vector2(b.size.x, b.size.z).length() * 0.5 + 1.0
+		for x in range(floori((b.at.x - reach) / BLOCK), floori((b.at.x + reach) / BLOCK) + 1):
+			for z in range(floori((b.at.z - reach) / BLOCK), floori((b.at.z + reach) / BLOCK) + 1):
+				var key := Vector2i(x, z)
+				if not _sorted.has(key): _sorted[key] = []
+				_sorted[key].append(b)
 
 
 ## The things in the way of a body between two points.

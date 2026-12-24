@@ -136,18 +136,26 @@ func strollers(town: Town, name: String) -> void:
 	var jumps := 0
 	var wet := 0
 	var slides := 0.0
+	var jerk := 0.0
+	var was_went := {}
+	var worked := some.walked
 	for i in 30 * 60:
 		var was := {}
-		for one in some.people: was[one.id] = [one.body, one.phase]
+		for one in some.people: was[one.id] = [one.at.origin, one.phase, was_went.get(one.id, -1.0)]
 		some.step(1.0 / 30, eye, null)
 		for one in some.people:
 			if not was.has(one.id): continue
-			var went: float = was[one.id][0].distance_to(one.body)
+			var went: float = was[one.id][0].distance_to(one.at.origin)
+			# Between two paces they go on as they went, and nobody sees which frame was which.
+			if was[one.id][2] >= 0.0: jerk = maxf(jerk, absf(went - was[one.id][2]))
+			was_went[one.id] = went
 			metres += went
 			if went > 0.12: jumps += 1
 			if town.footing.kind(one.body.x, one.body.z) in [0, 3, 4]: wet += 1
 			if one.clip == "walk": slides = maxf(slides, absf(fposmod(one.phase - was[one.id][1] + 0.5, 1.0) - 0.5 - Vector2(went, 0).x / 1.3))
 	check(metres > 200.0, "%s: %.0f m walked in a minute" % [name, metres])
+	check(jerk < 0.045, "%s: a pace of %.3f m more than the one before" % [name, jerk])
+	check(some.walked - worked < 30 * 60 * some.people.size() * 0.55, "%s: %d paces worked out for %d people" % [name, some.walked - worked, some.people.size()])
 	check(jumps == 0, "%s: %d jumps" % [name, jumps])
 	check(wet == 0, "%s: %d times in a wall, in water or off the map" % [name, wet])
 	check(slides < 0.03, "%s: feet slide by %.3f of a round" % [name, slides])
