@@ -91,7 +91,7 @@ def panel(skin_, part, finish, poly, dark="seam", inset=0.0, back=True, **k):
         H.put(part, dark, m)
 
 
-PAINT = dict(gap=0.0038, cell=0.022, step=0.008)
+PAINT = dict(gap=0.0038, cell=0.010, step=0.008)  # finer than the folds, or they come out ragged
 SMALL = dict(gap=0.0, cell=0.010, step=0.004, radius=0.0012, depth=0.004, back=False)
 GLASS = dict(gap=0.0, cell=0.05, step=0.012, radius=0.001, depth=0.003, back=False)
 line = lambda p: sg.LineString(p)
@@ -103,7 +103,7 @@ GATE = sheets.gate()
 shoulder = F.on([(0.875, 1.022, 1.93), (0.905, 1.005, 1.70), (0.915, 0.990, 1.40), (0.92, 0.975, 0.90), (0.92, 0.962, 0.30), (0.93, 0.950, -0.30), (0.93, 0.942, -0.80)], n=60)
 low_door = F.lay("os", (2.3, 0, 20), [(770, 667), (900, 675), (1100, 690), (1300, 703), (1472, 716), (1560, 732), (1640, 755), (1710, 778)])
 ease_ = lambda n, k, h: np.interp(np.linspace(0, 1, n), k, h)
-F = Skin(Creased(D["flank"], [dict(line=shoulder, high=ease_(60, [0, 0.12, 0.45, 0.8, 1], [0.005, 0.0065, 0.005, 0.003, 0.0]), wide=(0.09, 0.15), sharp=0.004), dict(line=panels.even(low_door, 0.03, False), high=ease_(len(panels.even(low_door, 0.03, False)), [0, 0.2, 0.6, 0.85, 1], [0.0, 0.006, 0.010, 0.007, 0.0]), wide=(0.13, 0.11), sharp=0.005)]))
+F = Skin(Creased(D["flank"], [dict(line=shoulder, high=ease_(60, [0, 0.12, 0.45, 0.8, 1], [0.005, 0.0065, 0.005, 0.003, 0.0]), wide=(0.10, 0.16), sharp=0.016), dict(line=panels.even(low_door, 0.03, False), high=ease_(len(panels.even(low_door, 0.03, False)), [0, 0.2, 0.6, 0.85, 1], [0.0, 0.006, 0.010, 0.007, 0.0]), wide=(0.14, 0.12), sharp=0.014)]))
 box = lambda s: [A(s.full().exterior.coords)]
 cut = lambda n, a, b, axis=2: sheets.seg(n, a, b, axis)
 af, ar = L["archf"][L["archf"][:, 1] > 0.40], L["archr"][L["archr"][:, 1] > 0.40]
@@ -207,8 +207,11 @@ bright = rim.difference(bz.buffer(0.0008))
 c2, c3 = pt(*X["c2_r"]), pt(*X["c3_r"])
 b2, b3 = pt(*X["d2t_r"]), pt(*X["d3t_r"])
 gap2, gap3 = line([lerp(b2, c2, -0.1), lerp(b2, c2, 1.1)]), line([lerp(b3, c3, -0.1), lerp(b3, c3, 1.1)])
-panel(F, "body", "chrome", bright.difference(gap2.buffer(0.0012)).difference(gap3.buffer(0.0012)), inset=-0.002, gap=0, cell=0.007, step=0.005, radius=0.004, depth=0.006, back=False)
-panel(F, "body", "trim", mould, inset=-0.001, gap=0, cell=0.012, step=0.006, radius=0.002, depth=0.006, back=False)
+# the frame round the front window opens with its door
+ahead_of = lambda g: g.representative_point().x < np.interp(g.representative_point().y, [b2[1], c2[1]], [b2[0], c2[0]])
+for finish, shape, k in (("chrome", bright, dict(inset=-0.002, cell=0.007, step=0.005, radius=0.004)), ("trim", mould, dict(inset=-0.001, cell=0.012, step=0.006, radius=0.002))):
+    for g in many(shape.difference(line([lerp(b2, c2, -0.3), lerp(b2, c2, 1.3)]).buffer(0.0014)).difference(gap3.buffer(0.0012))):
+        panel(F, "door-fr" if ahead_of(g) else "body", finish, g, gap=0, depth=0.006, back=False, **k)
 pane = dlo.buffer(-0.021)
 FLIP[0] = True
 off = lambda g, a, b: sg.Polygon([lerp(A(g.coords[0]), A(g.coords[1]), t) + [d, 0] for t, d in ((-0.2, a), (1.2, a), (1.2, b), (-0.2, b))])
@@ -217,11 +220,19 @@ sail = sg.Polygon([pt(0.84, 1.05, -1.0), pt(0.834, 1.10, -0.63), pt(0.775, 1.33,
 for part, cutter in (("body", pil2.union(pil3)), ("door-fr", sail)):
     for g in many(pane.intersection(cutter)):
         for h in many(g.difference(gap2.buffer(0.002)).difference(gap3.buffer(0.002))):
-            panel(F, part, "black", h, inset=0.001, gap=0, cell=0.03, step=0.01, radius=0.001, depth=0.006, back=False)
+            panel(F, "door-fr" if ahead_of(h) else "body", "black", h, inset=0.001, gap=0, cell=0.03, step=0.01, radius=0.001, depth=0.006, back=False)
 H.put("body", "black", F.cut(pane.intersection(pil2.union(pil3)).geoms[0] if hasattr(pane.intersection(pil2.union(pil3)), "geoms") else pane.intersection(pil2), gap=0, inset=0.012, cell=0.05, step=0.03, radius=0.001, depth=0.002))
 for g in many(pane.difference(pil2).difference(pil3).difference(sail)):
     x = g.representative_point().x
-    panel(F, "door-fr" if x < c2[0] else "body", "tint", g, inset=0.003, **GLASS)
+    front_ = x < c2[0]
+    panel(F, "door-fr" if front_ else "body", "pane-r" if front_ else "tint", g, inset=0.003, **GLASS)
+# The edges that an open door shows, its own and the body's.
+for part, poly_, deep_, way in (("door-fr", door_f.buffer(-0.0025), 0.060, 1), ("body", door_f.buffer(0.0025), 0.085, -1)):
+    e = panels.even(A(poly_.exterior.coords)[:-1], 0.012)
+    Q = np.stack([F.at(e, d) for d in (0.004, deep_ * 0.5, deep_)], 1)
+    c_ = Q.reshape(-1, 3).mean(0)
+    m = face(grid(np.concatenate([Q, Q[:1]])), c_)
+    H.put(part, "paint", m if way < 0 else (m[0], -m[1], m[2][:, ::-1]))
 
 # ------------------------------------------------------------------ bonnet, roof, windscreen, rear window
 B = Skin(D["bonnet"])
@@ -233,7 +244,9 @@ FLIP[0] = False
 f1 = B.lay("n1", n1b, [(905, 118), (1040, 145), (1200, 200), (1320, 260), (1420, 330)])
 f2 = B.lay("n1", n1b, [(420, 112), (560, 140), (760, 215), (900, 290), (985, 360)])
 FLIP[0] = True
-B = Skin(Creased(D["bonnet"], [dict(line=f1, high=[0.010, 0.010, 0.008, 0.005, 0.0], wide=(0.10, 0.05), sharp=0.004), dict(line=f2, high=[0.004, 0.006, 0.006, 0.004, 0.0], wide=(0.12, 0.10), sharp=0.012)]))
+past = lambda p: np.vstack([p[0] + (p[0] - p[1]) / np.linalg.norm(p[0] - p[1]) * 0.25, p])  # a fold runs on under the windscreen: one that stops on the panel ends in a pimple
+f1, f2 = past(f1), past(f2)
+B = Skin(Creased(D["bonnet"], [dict(line=f1, high=[0.008, 0.008, 0.008, 0.0065, 0.004, 0.0], wide=(0.12, 0.08), sharp=0.014), dict(line=f2, high=[0.005, 0.005, 0.006, 0.006, 0.004, 0.0], wide=(0.14, 0.12), sharp=0.018)]))
 front = np.vstack([[(-0.05, front[0, 1])], front, [(front[-1, 0] + 0.012, 0.0 - 0.01) if B.S.eval(*B.F.back(front[-1:]))[0, 2] < -1.9 else (B.w, 0)]])
 for g in so.split(B.full(), line(front)).geoms:
     panel(B, "body", "paint", g, **PAINT)
@@ -297,8 +310,10 @@ for f in TF:
         slv = sg.Polygon([(-0.02, lo_ + 0.003), (tip[0] - 0.10, lo_ + 0.003), (tip[0], lo_ + 0.008), (tip[0] - 0.035, lerp(lo_, hi_, 0.72)), (tip[0] - 0.07, hi_ - 0.004), (tip[0] - 0.12, hi_), (-0.02, hi_)]).buffer(-0.004).buffer(0.004)
         plain = f.difference(dif).difference(slv)
         panel(T, "body", "trim", plain, gap=0.002, cell=0.007, step=0.007)
-        panel(T, "body", "black", f.intersection(dif).difference(slv), inset=0.004, gap=0.002, cell=0.009, step=0.008)
-        panel(T, "body", "silver", slv.intersection(f), inset=-0.004, gap=0.002, cell=0.006, step=0.005, radius=0.003, depth=0.010)
+        panel(T, "body", "paint", f.intersection(dif).difference(slv), inset=0.004, gap=0.002, cell=0.009, step=0.008)  # in body colour in every photograph
+        xj = T.lay("n4", (1, 0, 0), [(590, 815), (590, 816)])[0, 0]
+        for piece_ in many(slv.intersection(f).difference(sg.box(xj - 0.0006, -9, xj + 0.0006, 9))):
+            panel(T, "body", "silver", piece_, inset=-0.004, gap=0.002, cell=0.006, step=0.005, radius=0.003, depth=0.010)
     else:
         rf = T.loop("n4", n4a, [(948, 1016), (1130, 1028), (1192, 1044), (1228, 1074), (1000, 1071), (984, 1063)], 0.002)
         panel(T, "body", "paint", f.difference(rf), **END)
@@ -312,16 +327,40 @@ def rest_of_lip(Q, edge):
 
 
 rest_of_lip(T, arch_t)
-# lamps: a dark cover with the light bar, four blocks and a white strip in it
-bar = T.loop("n4", n4a, [(556, 634), (592, 588), (612, 560), (645, 538), (700, 531), (1060, 536), (1180, 530), (1216, 545), (1262, 590), (1298, 596), (1262, 560), (1225, 530), (1180, 519), (1080, 522), (880, 523), (700, 519), (640, 526), (600, 548), (572, 585), (540, 632)], 0.0, 60)
-blocks = [T.loop("n4", n4a, q, 0.002) for q in ([(978, 547), (1006, 549), (1014, 603), (984, 602)], [(1035, 547), (1062, 549), (1069, 604), (1040, 603)], [(1093, 548), (1122, 550), (1130, 604), (1100, 603)], [(1156, 551), (1184, 553), (1192, 604), (1163, 604)])]
-white = T.loop("n4", n4a, [(1086, 617), (1150, 616), (1212, 616), (1222, 585), (1282, 586), (1292, 612), (1290, 634), (1200, 634), (1088, 632)], 0.002)
-turn = T.loop("n4", n4a, [(1300, 596), (1345, 582), (1380, 610), (1360, 625), (1302, 632)], 0.003)
-lit = bar.union(so.unary_union(blocks)).union(white).union(turn)
+# (What lies under the clear cover is matt: gloss under glass would mirror the street twice.)
+# lamps as two close pictures show them: behind one clear cover a rose light guide that bends down at the corner, four prisms that stand in a black
+# pocket, each half clear with three bright ticks and half red, a white strip under them, and a dark red pane further round
+z4 = (3.546, 560 - 906 / 3.546, 370 - 1064 / 3.546)
+bar = T.loop("n4", n4a, [(556, 634), (592, 588), (612, 560), (645, 538), (700, 531), (1060, 536), (1085, 537), (1085, 522), (880, 523), (700, 519), (640, 526), (600, 548), (572, 585), (540, 632)], 0.0, 60)
+bend = T.loop("n4", z4, [(1472, 1204), (1600, 1203), (1715, 1208), (1772, 1228), (1822, 1258), (1868, 1294), (1758, 1298), (1738, 1262), (1700, 1238), (1640, 1230), (1472, 1230)], 0.002)
+blocks = [T.loop("n4", z4, q, 0.0015, 20) for q in ([(1228, 1247), (1300, 1247), (1306, 1348), (1288, 1373), (1240, 1373)], [(1356, 1249), (1432, 1249), (1438, 1350), (1420, 1375), (1368, 1375)], [(1490, 1252), (1562, 1252), (1568, 1350), (1550, 1375), (1496, 1375)], [(1628, 1255), (1698, 1256), (1706, 1350), (1688, 1375), (1634, 1375)])]
+white = T.loop("n4", z4, [(1474, 1406), (1758, 1400), (1768, 1385), (1766, 1331), (1905, 1334), (1922, 1385), (1905, 1425), (1870, 1444), (1474, 1446)], 0.003)
+stub = T.loop("n4", z4, [(1284, 1400), (1412, 1404), (1412, 1442), (1330, 1430)], 0.002)
+side_ = T.loop("n4", z4, [(1846, 1212), (1900, 1212), (2010, 1300), (2122, 1388), (2080, 1398), (1960, 1394), (1900, 1290)], 0.004)
+pocket = so.unary_union([b.buffer(0.005) for b in blocks]).buffer(0.012).buffer(-0.012)
+red_ = bar.union(bend)
+held = so.unary_union([red_, white, stub, side_, pocket])
+within = lambda poly, a, b: (lambda bx: lambda t0, t1: poly.intersection(sg.box(lerp(bx[0], bx[2], t0), lerp(bx[1], bx[3], a), lerp(bx[0], bx[2], t1), lerp(bx[1], bx[3], b))))(poly.bounds)
 for f in lens:
-    panel(T, "body", "black", f.difference(lit), inset=0.003, gap=0.003, cell=0.014, step=0.006)
-    for finish, shape, deep in (("tail", bar, 0.004), ("brake", so.unary_union(blocks), 0.008), ("reverse", white, 0.007), ("turn-rr", turn, 0.006)):
-        panel(T, "body", finish, shape.intersection(f), inset=deep, **SMALL)
+    panel(T, "body", "seam", f.difference(held), inset=0.005, gap=0.003, cell=0.014, step=0.006)
+    panel(T, "body", "tail", red_.intersection(f), inset=0.007, **SMALL)
+    panel(T, "body", "tail", side_.intersection(f), inset=0.008, **SMALL)
+    panel(T, "body", "seam", pocket.intersection(f), inset=0.024, gap=0, cell=0.012, step=0.006, radius=0.0005, depth=0.002, back=False)
+    for b in blocks:
+        half = within(b, 0, 1)
+        panel(T, "body", "metal", half(0, 0.56).buffer(-0.0008).intersection(f), inset=0.016, **SMALL)
+        panel(T, "body", "brake", half(0.52, 1).buffer(-0.0008).intersection(f), inset=lambda q, x0=b.bounds[0], x1=b.bounds[2]: 0.004 + 0.012 * np.clip((np.atleast_2d(q)[:, 0] - x0) / (x1 - x0) - 0.5, 0, 0.5) * 2, **(SMALL | dict(depth=0.018, cell=0.006)))
+        for t in (0.10, 0.45, 0.80):
+            panel(T, "body", "chrome", within(b, t, t + 0.06)(0.10, 0.48).intersection(f), inset=0.006, **SMALL)
+        panel(T, "body", "lens", half(0, 0.54).intersection(f), inset=0.005, **SMALL)
+    wb = white.bounds
+    for w_ in (white, stub):  # cells of a reflector, each tilted
+        for x0 in np.arange(wb[0] - 0.24, wb[2], 0.0165):
+            cell_ = w_.buffer(-0.002).intersection(sg.box(x0, -9, x0 + 0.0158, 9)).intersection(f)
+            panel(T, "body", "reverse" if w_ is white else "chrome", cell_, inset=lambda q, x0=x0: 0.008 + 0.009 * np.clip((np.atleast_2d(q)[:, 0] - x0) / 0.0165, 0, 1), **(SMALL | dict(cell=0.006)))
+    far_ = within(white, 0, 1)
+    panel(T, "body", "turn-rr", white.buffer(-0.004).intersection(sg.box(-9, lerp(wb[1], wb[3], 0.50), 9, 9)).intersection(f), inset=0.006, **SMALL)
+    panel(T, "body", "lens", f.buffer(-0.002), inset=0.0015, **SMALL)
 # badge: a V of two bars, and the name in seven plain letters
 def bars(skin_, polys, finish="chrome", lift=0.008):
     for p in polys:
@@ -397,7 +436,7 @@ N = Skin(D["nose"])
 FLIP[0] = False
 wingl = N.lay("n1", (1.8, 1100, 380), [(505, 690), (545, 705), (590, 740), (640, 785)])
 FLIP[0] = True
-N = Skin(Creased(D["nose"], [dict(line=wingl, high=[0.0, 0.007, 0.007, 0.0], wide=(0.045, 0.06), sharp=0.004)]))
+N = Skin(Creased(D["nose"], [dict(line=panels.even(wingl, 0.012, False), high=0.0045 * np.sin(np.linspace(0, np.pi, len(panels.even(wingl, 0.012, False)))) ** 2, wide=(0.08, 0.10), sharp=0.014)]))
 seam_n = N.on(np.vstack([L["seamf"][4:]]), 0.0)
 arch_n = N.on(np.vstack([L["archf"][L["archf"][:, 2] < -1.80], [(0.905, 0.33, -1.965), (0.89, 0.22, -1.955)]] if L["archf"][0, 2] > L["archf"][-1, 2] else [L["archf"][L["archf"][:, 2] < -1.785][::-1], [(0.905, 0.33, -1.965), (0.89, 0.22, -1.955)]]), 0.0)
 arch_n = np.vstack([arch_n, [(arch_n[-1, 0], -0.05)]])
@@ -423,7 +462,8 @@ body_n = whole.difference(upper).difference(lower).difference(lamp).difference(s
 for g in panels.faces([*[A(r.coords) for q in many(body_n) for r in (q.exterior, *q.interiors)], fasc]):
     if body_n.contains(g.representative_point()):
         panel(N, "body", "paint", g, **END)
-panel(N, "body", "black", slot, inset=0.014, gap=0, cell=0.012, step=0.006, radius=0.001, depth=0.004)
+panel(N, "body", "black", slot.buffer(0.0022).difference(slot.buffer(-0.0012)), inset=0.001, **(SMALL | dict(depth=0.014)))
+panel(N, "body", "black", slot, inset=0.013, gap=0, cell=0.012, step=0.006, radius=0.001, depth=0.004)
 hollow = lambda poly, deep, wide=0.02: (lambda sd: lambda q: deep * np.clip(sd(np.atleast_2d(q)) / wide, 0, 1))(wheels.inside_by(poly))
 panel(N, "body", "trim", vent, inset=hollow(vent, 0.022, 0.022), gap=0.0, cell=0.008, step=0.006, radius=0.001, depth=0.004)
 rest_of_lip(N, arch_n)
@@ -445,8 +485,12 @@ for x in (0.24, 0.42):
 radar = sg.Polygon([(-0.02, gb[1] + 0.004), (0.062, gb[1] + 0.004), (0.098, gb[3] - 0.035), (0.092, gb[3] - 0.004), (-0.02, gb[3] - 0.004)])
 panel(N, "body", "black", radar, inset=0.006, gap=0, cell=0.03, step=0.008, radius=0.004, depth=0.05, back=False)
 panel(N, "body", "black", fog, inset=0.012, gap=0, cell=0.012, step=0.005, radius=0.001, depth=0.003)
-fb = fog.bounds
-panel(N, "body", "drl", fog.buffer(-0.006).intersection(sg.box(fb[0], fb[1], lerp(fb[0], fb[2], 0.72), lerp(fb[1], fb[3], 0.55))), inset=0.008, **SMALL)
+FLIP[0] = False
+for q in ([(1008, 1077), (1046, 1078), (1050, 1091), (1012, 1090)], [(1054, 1079), (1080, 1080), (1084, 1092), (1058, 1092)], [(1088, 1081), (1106, 1082), (1108, 1094), (1090, 1093)]):
+    panel(N, "body", "drl", N.loop("n1", (1, 0, 0), q, 0.0005).intersection(fog.buffer(-0.004)), inset=0.007, **SMALL)
+panel(N, "body", "metal", N.loop("n1", (1, 0, 0), [(925, 1074), (1004, 1078), (1008, 1090), (940, 1088)], 0.001).intersection(fog.buffer(-0.005)), inset=0.009, **SMALL)
+FLIP[0] = True
+panel(N, "body", "lens", fog.buffer(-0.002), inset=0.0015, **SMALL)
 panel(N, "body", "chrome", fog.difference(fog.buffer(-0.0035)), inset=0.002, **SMALL)
 # the strip across the nose, the badge on its dark shield
 FLIP[0] = False
@@ -456,32 +500,88 @@ panel(N, "body", "black", upper.intersection(whole).difference(stripe), inset=0.
 core = stripe.buffer(-0.0045)
 panel(N, "body", "chrome", stripe.difference(core).intersection(whole), inset=-0.003, gap=0, cell=0.008, step=0.005, radius=0.002, depth=0.008, back=False)
 panel(N, "body", "drl", core.intersection(whole), inset=0.0, **SMALL)
-vf, va = N.on([X["vf"], X["vf"] + 1e-4], n=2)[0] * [0, 1], N.on([X["va_r"], X["va_r"] + 1e-4], n=2)[0]
-bars(N, [vv(vf + [0, 0.008], va, 0.011)], lift=0.010)
-# head lamps
+# the V in two polished bars on a shield of smoked chrome
 FLIP[0] = False
-day = N.loop("n1", n1b, [(575, 432), (760, 455), (1000, 480), (1068, 488), (1085, 500), (1060, 503), (900, 486), (700, 463), (580, 446)], 0.001)
-gem = N.loop("n1", n1b, [(562, 430), (700, 447), (900, 470), (1060, 488), (1100, 505), (1120, 520), (1075, 536), (1040, 545), (960, 540), (890, 512), (845, 491), (800, 491), (745, 507), (650, 491), (600, 478), (574, 458)], 0.001)
-spear = N.loop("n1", n1b, [(560, 480), (660, 500), (760, 520), (900, 543), (1030, 556), (1122, 556), (1186, 605), (1172, 619), (1000, 588), (800, 556), (690, 540), (610, 524)], 0.0005, 30)
-eyes = [N.loop("n1", n1b, [(x + rx * np.cos(a), y + ry * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 24, endpoint=False)]) for x, y, rx, ry in ((795, 612, 42, 34), (962, 641, 46, 36))]
-hook = [N.loop("n1", n1b, q, 0.0005) for q in ([(850, 582), (866, 584), (878, 612), (858, 640), (820, 664), (745, 652), (738, 643), (818, 648), (848, 628), (862, 606)], [(1010, 612), (1030, 616), (1048, 642), (1020, 672), (985, 694), (905, 680), (898, 670), (980, 680), (1010, 660), (1030, 640)])]
+z5 = (1.143, 450, 360 - 1232 / 1.143)
+shield = N.loop("g5", z5, [(296, 1267), (440, 1267), (440, 1368), (366, 1366)], 0.002, 20).union(sg.box(-0.02, 0, 0, 0))
+half_v = N.loop("g5", z5, [(382, 1265), (403, 1265), (436, 1340), (436, 1371), (425, 1369)], 0.0005, 15)
 FLIP[0] = True
-gx = gem.bounds
-gem = gem.difference(so.unary_union([affinity.skew(sg.box(x, gx[1], x + 0.0035, gx[3]), 25) for x in np.arange(gx[0] + 0.012, gx[2], 0.017)]))
-light = [day, gem, *eyes, *hook]
-used = so.unary_union([spear, *light])
+def to_middle(g):
+    """A shape read from a picture ends a few millimetres off the car's middle: stretched until it reaches it."""
+    a, _, b, _ = g.bounds
+    return sg.Polygon([((x - a) * b / (b - a), y) for x, y in g.exterior.coords])
+
+
+shield, half_v = to_middle(panels.big(shield)), to_middle(half_v)
+panel(N, "body", "smoked", shield.intersection(whole), inset=0.001, gap=0.0, cell=0.010, step=0.005, radius=0.001, depth=0.004, back=False)
+panel(N, "body", "smoked", half_v.buffer(0.0035).intersection(N.full()), inset=-0.002, gap=0, cell=0.006, step=0.003, radius=0.001, depth=0.006, back=False)
+bars(N, [half_v.intersection(N.full())], lift=0.007)
+# head lamps, read from an enlarged piece. Above: a bright tray with slanted teeth under a light line. Below: two projectors with a bent light
+# guide round each, in a black box behind a window
+FLIP[0] = False
+z1 = (1.970, 800, 590 - 1064 / 1.970)
+day = N.loop("n1", z1, [(150, 1152), (300, 1166), (480, 1186), (690, 1212), (700, 1222), (640, 1222), (480, 1202), (300, 1182), (160, 1168)], 0.001)
+gem = N.loop("n1", z1, [(95, 1142), (150, 1150), (400, 1176), (690, 1210), (716, 1236), (668, 1272), (600, 1274), (470, 1262), (438, 1236), (400, 1222), (362, 1228), (330, 1246), (200, 1222), (120, 1200)], 0.001)
+spear = N.loop("n1", z1, [(100, 1214), (190, 1244), (330, 1268), (480, 1292), (640, 1308), (738, 1280), (820, 1352), (812, 1370), (700, 1356), (520, 1326), (330, 1294), (190, 1272), (130, 1246)], 0.0005, 30)
+glass_ = N.loop("n1", z1, [(236, 1298), (330, 1302), (450, 1320), (600, 1348), (700, 1366), (800, 1380), (768, 1420), (700, 1478), (640, 1496), (560, 1484), (430, 1452), (330, 1420), (284, 1376), (252, 1330)], 0.002, 30)
+eyes = [N.loop("n1", z1, [(x + rx * np.cos(a), y + ry * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 24, endpoint=False)]) for x, y, rx, ry in ((388, 1362, 50, 38), (548, 1392, 56, 42))]
+path = lambda pts, w: line(panels.smooth(N.lay("n1", z1, pts), 0.004)).buffer(w / 2, cap_style="flat")
+hook = [path([(318, 1406), (400, 1418), (440, 1398), (452, 1372), (440, 1346), (412, 1342)], 0.0062), path([(428, 1438), (500, 1452), (594, 1462), (644, 1430), (686, 1388), (640, 1372), (596, 1366)], 0.0062)]
+FLIP[0] = True
+used = so.unary_union([spear, glass_, gem, day])
 panel(N, "body", "black", lamp.intersection(whole).difference(used), inset=0.005, gap=0.003, cell=0.012, step=0.005)
 panel(N, "body", "silver", spear.intersection(whole), inset=-0.004, gap=0.001, cell=0.010, step=0.005, radius=0.003, depth=0.012, back=False)
-panel(N, "body", "drl", day.union(so.unary_union(hook)).intersection(whole), inset=0.004, **SMALL)
-panel(N, "body", "turn-fr", gem.difference(day).intersection(whole), inset=0.008, **SMALL)
+panel(N, "body", "chrome", gem.union(day).intersection(whole), inset=0.024, gap=0, cell=0.012, step=0.006, radius=0.0005, depth=0.002, back=False)
+panel(N, "body", "drl", day.intersection(whole), inset=0.004, **(SMALL | dict(depth=0.010)))
+gx = gem.bounds
+rest = gem.difference(day.buffer(0.001)).intersection(whole)
+for k, x0 in enumerate(np.arange(gx[0], gx[2], 0.0225)):
+    tooth = rest.intersection(affinity.skew(sg.box(x0, gx[1], x0 + 0.0150, gx[3]), 28, origin="center"))
+    panel(N, "body", "chrome", tooth, inset=lambda q, x0=x0: 0.006 + 0.014 * np.clip((np.atleast_2d(q)[:, 0] - x0 + 0.004) / 0.024, 0, 1), **(SMALL | dict(cell=0.006, depth=0.012)))
+    panel(N, "body", "turn-fr", rest.intersection(affinity.skew(sg.box(x0 + 0.0162, gx[1], x0 + 0.0212, gx[3]), 28, origin="center")), inset=0.011, **SMALL)
+panel(N, "body", "lens", gem.union(day).intersection(whole), inset=0.0015, **SMALL)
+panel(N, "body", "seam", glass_.intersection(whole), inset=0.034, gap=0, cell=0.012, step=0.006, radius=0.0005, depth=0.002, back=False)
+rim_ = glass_.difference(glass_.buffer(-0.003)).intersection(whole)
+panel(N, "body", "black", rim_, inset=0.003, **(SMALL | dict(depth=0.032)))
+panel(N, "body", "drl", so.unary_union(hook).intersection(whole), inset=0.012, **(SMALL | dict(depth=0.012)))
 for q in eyes:
-    ring = q.difference(q.buffer(-0.006))
-    panel(N, "body", "chrome", ring, inset=0.008, **SMALL)
+    panel(N, "body", "chrome", q.buffer(0.0035).difference(q).intersection(whole), inset=0.020, **(SMALL | dict(depth=0.010)))
     sd = wheels.inside_by(q)
-    panel(N, "body", "beam", q.buffer(-0.006), inset=lambda p, sd=sd: 0.014 - 0.010 * np.sqrt(np.clip(1 - (1 - np.clip(sd(np.atleast_2d(p)) / 0.022, 0, 1)) ** 2, 0, 1)), **SMALL)
+    panel(N, "body", "beam", q, inset=lambda p, sd=sd: 0.028 - 0.016 * np.sqrt(np.clip(1 - (1 - np.clip(sd(np.atleast_2d(p)) / 0.024, 0, 1)) ** 2, 0, 1)), **SMALL)
+panel(N, "body", "lens", glass_.intersection(whole), inset=0.0015, **SMALL)
 
 holder = lambda w, h, y, z, back: outward(plate(sg.box(-w, -h, w, h).buffer(0.006), lambda p, q: np.c_[p[:, 0] * (1 if back else -1), y + p[:, 1], np.full(len(p), z) + (1 if back else -1) * np.reshape(q, -1)], 0.045, 0.003, 2))
 H.put("body", "trim", holder(0.255, 0.050, 0.572, -2.338, False), mirror=False)
+
+# parking sensors where the photographs show them: a small disc in a dark ring
+for Q, view, spots in ((N, "n1", [(1046, 966, "paint"), (1232, 1010, "trim")]), (N, "n3", [(1112, 910, "edge")]), (T, "n4", [(686, 848, "trim"), (934, 839, "trim")]), (T, "g1", [(1013, 978, "paint")])):
+    FLIP[0] = False
+    for x_, y_, finish in spots:
+        at_side, finish = finish == "edge", "trim" if finish == "edge" else finish
+        c = sg.Point(Q.lay(view, (1, 0, 0), [(x_, y_), (x_ + 0.5, y_)])[0])
+        lift = 0.0 if finish == "trim" and Q is T else (-0.018 if Q is N and finish == "trim" and not at_side else (0.004 if Q is T else 0.0))
+        panel(Q, "body", "seam", c.buffer(0.0112, 24).difference(c.buffer(0.0094, 24)), inset=lift - 0.0004, gap=0, cell=0.006, step=0.002, radius=0.0002, depth=0.001, back=False)
+        panel(Q, "body", finish, c.buffer(0.0094, 24), inset=lift - 0.0008, gap=0, cell=0.004, step=0.002, radius=0.0008, depth=0.002, back=False)
+FLIP[0] = True
+
+
+# wipers at rest on the foot of the windscreen, for a wheel on the left. Two arms from the scuttle, seen in the photographs as dark lines only: estimated
+def wiper(pivot, a, b):
+    S_ = D["screen"]
+    foot = lambda p: (lambda u, v, d: (S_.eval(u, v), S_.frame(u, v)[2]))(*S_.foot(np.abs(A(p, float)) * [1, 1, 0] + A(p, float) * [0, 0, 1]))
+    sign = lambda p, q: q * np.c_[np.sign(A(p, float)[:, 0] + 1e-9), np.ones((len(p), 2))]
+    q = np.stack([lerp(A(a), A(b), t) for t in np.linspace(0, 1, 24)])
+    s0, n0 = [sign(q, k) for k in foot(q)]
+    H.put("wiper", "rubber", tube(s0 + n0 * 0.006, oval(0.003, 0.006, 8), up=(0, 1, 0)), mirror=False)
+    H.put("wiper", "black", tube(s0 + n0 * 0.015, oval(0.007, 0.0035, 10, 3), up=(0, 1, 0)), mirror=False)
+    m = s0[12] + n0[12] * 0.019
+    p = A(pivot, float)
+    H.put("wiper", "black", tube([p, p + (m - p) * 0.25 + [0, 0.020, -0.004], p + (m - p) * 0.6 + [0, 0.016, -0.002], m], oval(0.009, 0.005, 10, 3), up=(0, 1, 0)), mirror=False)
+    H.put("wiper", "black", tube([p + [0, -0.012, 0], p + [0, 0.012, 0]], oval(0.014, 0.014, 14), up=(0, 0, 1)), mirror=False)
+
+
+wiper((-0.585, 1.112, -1.165), (-0.60, 1.140, -1.13), (0.02, 1.150, -1.225))
+wiper((0.035, 1.132, -1.250), (0.06, 1.150, -1.225), (0.60, 1.140, -1.13))
 
 # ------------------------------------------------------------------ mirrors
 def mirror():
@@ -522,6 +622,41 @@ BLADE = polar([(-9.8, 0.945), (-1.2, 0.960), (9.0, 0.935), (13.9, 0.85), (14.4, 
 OPEN = polar([(24.0, 0.70), (23.2, 0.90), (27.0, 0.938), (37, 0.945), (51, 0.890), (60, 0.785), (58.6, 0.60), (57.9, 0.45), (58.5, 0.33), (50, 0.19), (30, 0.19), (22.5, 0.28), (23.4, 0.50)])
 
 
+def sidewall(text, high=0.017, middle=0.312):
+    """Raised letters on the tyre: the size twice, from the outlines of a plain font. The maker's name is left out."""
+    import cv2
+
+    def made(v, side):
+        out = []
+        r_ = np.hypot(v[:, 1], v[:, 2])
+        up_ = v[:, 1] > 0  # above the flat that the weight presses
+        near = v[up_ & (np.abs(r_ - middle) < 0.03)]
+        s = 1  # the side that faces out
+        grid_ = np.linspace(middle - 0.030, middle + 0.030, 9)
+        q_, x_ = np.hypot(near[:, 1], near[:, 2]), s * near[:, 0]
+        face_ = np.array([x_[np.abs(q_ - g) < 0.008].max() if (np.abs(q_ - g) < 0.008).any() else np.nan for g in grid_])
+        face_ = np.interp(grid_, grid_[np.isfinite(face_)], face_[np.isfinite(face_)])
+        for turn_ in (90, 270):
+            im = np.zeros((90, 900), np.uint8)
+            cv2.putText(im, text, (10, 62), cv2.FONT_HERSHEY_DUPLEX, 1.7, 255, 4, cv2.LINE_AA)
+            loops, tree = cv2.findContours((im > 127).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+            polys = [sg.Polygon(c[:, 0]).buffer(0) for c, t in zip(loops, tree[0]) if t[3] < 0 and len(c) > 8]
+            holes = [sg.Polygon(c[:, 0]).buffer(0) for c, t in zip(loops, tree[0]) if t[3] >= 0 and len(c) > 8]
+            word_ = so.unary_union(polys).difference(so.unary_union(holes)) if holes else so.unary_union(polys)
+            word_ = affinity.scale(affinity.translate(word_.simplify(0.4), -np.mean(word_.bounds[::2]), -np.mean(word_.bounds[1::2])), side * high / 38, -high / 38, origin=(0, 0))
+            for g in many(word_):
+                def place(p, h):
+                    a, q = np.radians(turn_) - s * p[:, 0] / middle, middle + p[:, 1]
+                    return np.c_[s * (np.interp(q, grid_, face_) + np.reshape(h, -1) - 0.0004), q * np.sin(a), -q * np.cos(a)]
+                out.append(outward(plate(g, place, 0.0012, 0.0003, 1)))
+        return out
+
+    return made
+
+
+SIDEWALL = sidewall("245/45 R 20")
+
+
 def wheel(part, side, z, front):
     turn_ = lambda p, k: affinity.rotate(sg.Polygon(p), 72 * k, origin=(0, 0))
     ring = lambda a, b: sg.Point(0, 0).buffer(b, 96).difference(sg.Point(0, 0).buffer(a, 96))
@@ -559,6 +694,8 @@ def wheel(part, side, z, front):
     r = np.hypot(v[:, 1], v[:, 2])
     v[:, 1] = np.where((v[:, 1] < 0) & (r > 0.33), np.maximum(v[:, 1], -TYRE / 2 + 0.004), v[:, 1])  # the weight on the ground
     put("rubber", wheels.orient((v, n, f), lambda V: np.c_[V[:, 0] * 0, V[:, 1:]]))
+    for m in SIDEWALL(v, side):
+        put("rubber", m)
     put("metal", wheels.orient(wheels.disc(0.168), lambda V: np.c_[V[:, 0] * 0 + 1, V[:, 1:]]))
     if front:
         m = wheels.caliper(mid=np.pi)
@@ -582,28 +719,35 @@ for z in (-AXLE, AXLE):
     H.put("body", "trim", face(grid(G_), (0.78, 0.36, z)))
 P = [(0.80, -1.02), (0.80, 1.02), (0.58, 1.03), (0.58, 1.93), (0.80, 1.94), (0.68, 2.16), (0.45, 2.27), (0, 2.31), (0, -2.28), (0.40, -2.24), (0.62, -2.15), (0.78, -2.02), (0.80, -1.93), (0.58, -1.92), (0.58, -1.02)]
 H.put("body", "trim", face(plate(sg.Polygon(P), lambda p, h: np.c_[p[:, 0], 0.200 - np.reshape(h, -1) + 0.09 * (np.abs(p[:, 1]) > 1.5), p[:, 1]], 0.002, 0, 1), (0, -300, 0)))
-# a dark lining, floor, dash and seats: enough for whoever looks in through dark glass
-def lining(Q, poly, deep):
-    """The inner side of a panel, seen from within."""
-    for p in many(poly):
-        v, n, f = Q.cut(p, gap=0, inset=deep, cell=0.05, step=0.02, radius=0.0005, depth=0.001)
-        H.put("body", "trim", (v, -n, f[:, ::-1]))
 
 
-frame_ = F.on([(0.9, 0.32, -0.98), (0.9, 0.32, 1.95)], n=2)
-hull = sg.box(frame_[0, 0], frame_[:, 1].min(), frame_[1, 0], F.h - 0.002)
-lining(F, clean(hull).difference(clean(clean(dlo.buffer(-0.018)).difference(clean(pil2.union(pil3))))), 0.040)
-lining(RF, pieces[0].difference(sun), 0.022)
-top_ = lambda pts: H.put("body", "trim", face(grid(A(pts)), (0, 9, 0)))
-top_([[(x, 0.42, z) for x in np.linspace(0, 0.88, 5)] for z in (-1.0, 0.0, 1.0, 2.2)])
-top_([[(x, y, z) for x in (0, 0.4, 0.74)] for z, y in ((-1.12, 1.085), (-0.80, 1.075), (-0.62, 1.035), (-0.60, 0.90), (-0.66, 0.42))])
-top_([[(x, y, z) for x in (0, 0.4, 0.72)] for z, y in ((1.02, 0.62), (1.18, 1.10), (1.24, 1.12), (1.30, 1.0), (2.2, 0.98))])
-for x0, z0 in ((0.38, 0.24), (0.36, 1.10)):
-    back_ = sg.box(-0.20, 0, 0.20, 0.56).buffer(0.05)
-    H.put("body", "trim", outward(plate(back_, lambda p, h, x0=x0, z0=z0: np.c_[x0 + p[:, 0], 0.62 + p[:, 1] * 0.97, z0 + 0.24 * p[:, 1] + np.reshape(h, -1)], 0.12, 0.03, 3)))
-    H.put("body", "trim", outward(plate(sg.box(-0.09, 0, 0.09, 0.12).buffer(0.04), lambda p, h, x0=x0, z0=z0: np.c_[x0 + p[:, 0], 1.22 + p[:, 1] * 0.97, z0 + 0.145 + 0.2 * p[:, 1] + np.reshape(h, -1)], 0.08, 0.02, 3)))
+# ------------------------------------------------------------------ what the game and the cabin ask for
+def sinking():
+    """The circle on which the front window sinks, in the view from ahead, from three places on its middle line. The left window."""
+    q = by(np.vstack([F.at(np.c_[np.full(60, pt(0.82, 1.2, -0.25)[0]), np.linspace(0.2, 0.98, 60) * F.h])]), 1)
+    p = A([[np.interp(y, q[:, 1], q[:, 0]) * -1, y] for y in (1.13, 1.27, 1.41)])
+    c = np.linalg.solve(2 * (p[1:] - p[0]), (p[1:] ** 2).sum(1) - (p[0] ** 2).sum())
+    b = by(L["belt"], 2)
+    k = np.polyfit(*b[b[:, 2] < 0.3][:, [2, 1]].T, 1)
+    return dict(axis=c.tolist(), travel=float(0.36 / np.hypot(*(p[0] - c))), belt=[float(k[1]), float(k[0])])
+
+
+def screen_grid(across=33, up=13):
+    S_, out = D["screen"], []
+    P_ = S_.P.reshape(*S_.shape, 3)
+    P_ = P_ if np.ptp(P_[-1, :, 0]) > np.ptp(P_[:, -1, 0]) else np.swapaxes(P_, 0, 1)
+    P_ = P_ if P_[0, :, 1].mean() < P_[-1, :, 1].mean() else P_[::-1]
+    for v in np.linspace(0.03, 0.97, up) * (len(P_) - 1):
+        q = P_[int(round(v))]
+        q = q[np.argsort(q[:, 0])]
+        for x in np.linspace(-q[-1, 0], q[-1, 0], across):
+            out += [round(float(x), 4)] + [round(float(np.interp(abs(x), q[:, 0], q[:, k])), 4) for k in (1, 2)]
+    return dict(across=across, up=up, points=out)
+
+
 if __name__ == "__main__":
-    INFO = dict(pivots={"f": [TRACK / 2, TYRE / 2 - 0.004, -AXLE], "r": [TRACK / 2, TYRE / 2 - 0.004, AXLE]})
+    MIR = [dict(part="door-f" + s, center=[k * 0.976, 1.2195, -0.5975], span=[0.170, 0.110], yaw=k * 16.4, tilt=-3.0, fov=26, toe=round(-k * 0.286, 4)) for s, k in (("l", -1), ("r", 1))]
+    INFO = dict(mirror=MIR, windscreen=screen_grid(), pane=sinking(), hinge=[0.905, 0.62, -0.905], handle=X["hf_r"].tolist(), pivots={"f": [TRACK / 2, TYRE / 2 - 0.004, -AXLE], "r": [TRACK / 2, TYRE / 2 - 0.004, AXLE]})
     write_json(WORK / "body.json", INFO)
     pickle.dump(dict(H), open(WORK / "body.pkl", "wb"))
     v = np.vstack([m[0] for M in H.values() for m in M])

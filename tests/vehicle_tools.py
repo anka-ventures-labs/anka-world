@@ -425,4 +425,24 @@ with tempfile.TemporaryDirectory() as shelf:
     assert turned("post_*") is None and json.loads((shelf / "taxi/sheet.json").read_text())["without"] == ["post_badge"], "it does not come back from afar"
 print("PASS a car that builds on another")
 
+# What a cabin is put together from.
+from vehicles import cabin
+
+for hand in (1, -1):
+    v, n, f = cabin.plate(cabin.rounded(0.2, 0.1, 0.02), lambda p, h: np.c_[p[:, 0] * hand, p[:, 1], np.reshape(h, -1) * np.ones(len(p))], 0.02, 0.004)
+    p = v - v.mean(0)
+    assert wound(v, n, f) > 0.99 and np.einsum("ij,ij->", p[f[:, 0]], np.cross(p[f[:, 1]], p[f[:, 2]])) > 0, "a slab has its outside out on either side of the car"
+place, along = cabin.cushion([(0, 0.5), (0.2, 0.52), (0.45, 0.55), (0.5, 0.45)], [(0, 0.25), (1, 0.25)], [(0, 0.15), (1, 0.15)], [(0, 0.04), (1, 0.04)], [(0, 0.03), (1, 0.03)], [(0, 0.01), (1, 0.01)], 1)
+q = place(np.array([(0, 0.2), (0.2, 0.2), (-0.2, 0.2), (0.3, 0.2)]))
+assert abs(q[0, 0]) < 1e-9 and q[1, 1] > q[0, 1] + 0.03 and np.allclose(q[1] * [-1, 1, 1], q[2]) and q[3, 1] < q[1, 1], f"a hollow middle, raised edges, the same on both sides, falling away outside: {q}"
+line = cabin.across([(-0.6, 1.0, -0.4), (0, 1.1, -0.5), (0.6, 1.0, -0.4)], np.linspace(-0.9, 0.9, 19))
+assert np.allclose(line[9], (0, 1.1, -0.5)) and np.allclose(line[0, 1:], (1.0, -0.4)) and line[:, 1].max() <= 1.1 + 1e-9, "a line across the car does not swing past its places"
+with tempfile.TemporaryDirectory() as folder:
+    file = Path(folder) / "cabin.glb"
+    pack.glb([("seat", "cloth", *ball(0.2, (-0.3, 0.6, 0.3), 12), None, None, None), ("cabin", "dash", *ball(0.2, (0, 1, -0.5), 12), None, None, None)], str(file))
+    file.write_bytes(cabin._to_origin(file.read_bytes(), "seat", (-0.3, 0, 0.3)))
+    middles = {r[0]: (r[2].min(0) + r[2].max(0)) / 2 for r in light_copy.rows(file)}
+assert np.allclose(middles["seat"], (0, 0.6, 0), atol=0.01) and np.allclose(middles["cabin"], (0, 1, -0.5), atol=0.01), f"only the seat is counted from its own place: {middles}"
+print("PASS a cabin's parts")
+
 print("VEHICLE TOOLS OK")

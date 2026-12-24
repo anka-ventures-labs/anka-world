@@ -96,10 +96,18 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     n, frame = d_sky = json.loads((out / "finish.json").read_text())["sky_map"].values()
     sky = np.frombuffer(zlib.decompress((out / "sky.bin").read_bytes()), "<f2").reshape(n, n, 4)
     def at(x, z): return sky[int((z - frame[1]) * frame[2] * n + n / 2), int((x - frame[0]) * frame[2] * n + n / 2)]
-    free = [(i, j) for j, i in np.argwhere(L.road)[::97] if L.off_house[j, i] > 9 and all(math.hypot(L.box[0] + i * L.cell - t[0], L.box[1] + j * L.cell - t[2]) > t[4] + 4 for t in d.trunks)]
-    tight = [(i, j) for j, i in np.argwhere(~L.house & (L.off_house < 1.2))[::7]]
+    free = [(i, j) for j, i in np.argwhere(L.road)[::7] if L.off_house[j, i] > 9]
+    tight = [(i, j) for j, i in np.argwhere(~L.house & (L.off_house < 1.2))[::5]]
     mean = lambda some: float(np.mean([at(L.box[0] + (i + 0.5) * L.cell, L.box[1] + (j + 0.5) * L.cell)[0] for i, j in some]))
-    assert 1.0 >= mean(free) > 0.5 and mean(tight) < mean(free) - 0.02, (town, mean(free), mean(tight))
+    # Walls and trees one after the other: between rows of trees the road sees less than a bare yard beside a wall.
+    leafy, trunks, d.trunks = sky, d.trunks, []
+    kept = (out / "sky.bin").read_bytes()
+    d.sky()
+    sky = np.frombuffer(zlib.decompress((out / "sky.bin").read_bytes()), "<f2").reshape(n, n, 4)
+    assert min(len(free), len(tight)) > 100 and 1.0 >= mean(free) > 0.6 and mean(tight) < mean(free) - 0.1, (town, mean(free), mean(tight), "Walls take no sky")
+    assert (leafy[..., 0] <= sky[..., 0] + 1e-3).all() and leafy[..., 0].mean() < sky[..., 0].mean() - 0.01, (town, "Trees take no sky")
+    (out / "sky.bin").write_bytes(kept)
+    sky, d.trunks = leafy, trunks
     house = max(L.houses, key=lambda h: h["height"])
     i, j, _ = L.index(*house["middle"])
     if L.house[j, i]: assert abs(at(*house["middle"])[2] + at(*house["middle"])[3] - house["top"]) < 0.6, "The sky map does not know how high a house is"

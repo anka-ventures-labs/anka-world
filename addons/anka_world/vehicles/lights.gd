@@ -11,7 +11,8 @@ const LOW_BEAM := 506.0 / PI
 const IN_RAIN := 32.0 / PI
 const AMBER := Color(1.0, 0.36, 0.02)
 const WHITE := Color(0.96, 0.98, 1.0)
-const RED := Color(1.0, 0.07, 0.03)
+# The picture's tone curve (AgX) turns a pure red lamp orange: 216, 48, 0 on the screen. This much blue brings it back to the red of tail lamps.
+const RED := Color(1.0, 0.0, 0.24)
 const LINE := Color(1.0, 0.42, 0.16)
 # An indicator's beat, and how much of it is lit. The rules allow 60 to 120 a minute.
 const BEAT := 0.78
@@ -114,7 +115,7 @@ func sync(body, dt: float, awake: bool, slowing: bool, turn: int, daylight: floa
 	lit = {
 		"drl": [2.2 if shows else 0.0, WHITE],
 		"beam": [5.0 if burns else 0.0, WHITE],
-		"tail": [2.4 if slowing and not body.finishes.has("brake") else (0.8 if shows else 0.0), RED],
+		"tail": [2.4 if slowing and not body.finishes.has("brake") else (0.6 if shows else 0.0), RED],
 		"brake": [2.6 if slowing else 0.0, RED],
 		"reverse": [2.4 if back else 0.0, WHITE],
 	}

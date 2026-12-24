@@ -1,0 +1,4 @@
+{
+	"trodden": {"metres": 15.0, "range": 0.16, "along": "x"},
+	"rippled": {"metres": 5.0, "range": 0.16, "wind": "+x"}
+}

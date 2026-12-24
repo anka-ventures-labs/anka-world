@@ -93,6 +93,12 @@
     0.6
    ]
   },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.9,
+   "tint": "#ffffff",
+   "lamp": true
+  },
   "trim": {
    "kind": "trim",
    "pigment": "#2b2d2f",
@@ -111,6 +117,12 @@
    "pigment": "#070708",
    "rough": 0.2,
    "metal": 0.0
+  },
+  "smoked": {
+   "kind": "trim",
+   "pigment": "#38383a",
+   "rough": 0.1,
+   "metal": 1.0
   },
   "silver": {
    "kind": "trim",
@@ -175,7 +187,7 @@
    "kind": "lamp",
    "pigment": "#330908",
    "glow": "#ff1c10",
-   "rough": 0.12
+   "rough": 0.35
   },
   "brake": {
    "kind": "lamp",

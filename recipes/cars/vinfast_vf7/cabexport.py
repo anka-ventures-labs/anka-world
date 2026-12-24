@@ -32,6 +32,7 @@ def build(L):
     H = Heap()
     D.dash(H, L)
     display = D.screen(H)
+    display["bounce"] = 0.3          # estimated: this car has no light lines, so by night only the screen lights wheel and dashboard
     D.buttons(H)
     D.console(H)
     D.door(H, L)

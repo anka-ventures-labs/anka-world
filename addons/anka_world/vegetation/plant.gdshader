@@ -43,6 +43,9 @@ uniform vec2 give_way = vec2(1.0, 0.8);
 // How far the foot may be raised to meet the ground the field measured,
 // as a share of the plant's height. Far forms are often rooted below it.
 uniform float plant_lift = 0.5;
+// How far a plant follows the ground it spreads over: 1 for a mat that
+// creeps, 0 for one that stands on its stem. Up to a steep dune's slope.
+uniform float drape = 0.0;
 
 varying vec3 crown_normal;
 varying vec3 place;
@@ -63,6 +66,10 @@ void vertex() {
 		float lift = clamp(ground - root.y, 0.0, plant_lift * height) * reach.x;
 		float share = clamp((VERTEX.y - root.y) / max(height, 0.01), 0.0, 1.0);
 		VERTEX.y += lift * (1.0 - share);
+		if (drape > 0.0) {
+			float far = length(VERTEX.xz - root.xz) * 0.7;
+			VERTEX.y += drape * reach.x * clamp(anka_field(vec3(VERTEX.x, root.y, VERTEX.z)).w - ground, -far, far);
+		}
 	}
 	// A plant rooted on open ground does not grow through a wall beside it
 	// or lie on the paving at its foot. One rooted on a structure or on
@@ -94,6 +101,9 @@ void vertex() {
 	VERTEX.x += tip * sway * (gust + flutter * sin(seconds * 3.48 + p.y + 4.0 * CUSTOM0.z));
 	VERTEX.z += tip * sway * (0.67 * gust + flutter * 0.6 * own);
 	place = VERTEX;
+	// The leaves of a mat look up, not outward like those of a round bush.
+	float mat_ = drape * clamp(1.0 - height / max(length(MODEL_MATRIX[0].xyz), 0.01), 0.0, 1.0);
+	NORMAL = normalize(mix(normalize(NORMAL), vec3(0.0, 1.0, 0.0), mat_));
 	crown_normal = (VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
 }
 

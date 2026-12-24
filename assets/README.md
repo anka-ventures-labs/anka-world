@@ -10,7 +10,7 @@ python3 engine.py drop assets/cars/model_y
 | Folder | What | Size | Read by |
 | --- | --- | --- | --- |
 | [cars/model_y](cars/model_y) | Tesla Model Y Performance 2025, inside and out, measured from 43 photographs. Built by [recipes/cars/model_y](../recipes/cars/model_y) | 19 MB | `vehicles/bodywork.gd`, `cabin.gd` |
-| [cars/vinfast_vf3](cars/vinfast_vf3) | VinFast VF 3, Vietnam's small two-door, in seven colours, three of them under a white roof, measured in photographs. No cabin. Built by [recipes/cars/vinfast_vf3](../recipes/cars/vinfast_vf3) | 4 MB | `vehicles/car.gd`, `streets/fleet.gd` |
+| [cars/vinfast_vf3](cars/vinfast_vf3) | VinFast VF 3, Vietnam's small two-door, in seven colours, three of them under a white roof, measured in photographs. With a cabin. Built by [recipes/cars/vinfast_vf3](../recipes/cars/vinfast_vf3) | 6 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/vinfast_vf5](cars/vinfast_vf5) | VinFast VF 5 Plus, Vietnam, measured in seven photographs of one car. Outside only, with dark glass. Built by [recipes/cars/vinfast_vf5](../recipes/cars/vinfast_vf5) | 4 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/vinfast_herio](cars/vinfast_herio) | Its fleet version Herio Green as a cyan taxi without words. Builds on `vinfast_vf5`, which has to be there too. Built by [recipes/cars/vinfast_herio](../recipes/cars/vinfast_herio) | 1 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/vinfast_vf6](cars/vinfast_vf6) | VinFast VF 6 Plus, Vietnam, measured in 13 photographs. No cabin. Built by [recipes/cars/vinfast_vf6](../recipes/cars/vinfast_vf6) | 5 MB | `vehicles/car.gd`, `streets/fleet.gd` |
@@ -31,6 +31,8 @@ python3 engine.py drop assets/cars/model_y
 | [sounds/everyday](sounds/everyday) | 40 sounds from 51 recordings: sea, wind, rain, tyres, motor, doors, steps on four floors, cups, a till, a shutter | 7 MB | `audio/bank.gd` |
 | [sounds/guns](sounds/guns) | 27 sounds: real rifle, pistol, revolver and shotgun shots, cases, explosions, and for hand weapons the air, hits and a draw. **Four are CC BY 4.0: show the credit** | 1.5 MB | `audio/bank.gd` |
 | [skies/decks](skies/decks) | A low and a high layer of cloud from sky photographs | 4 MB | `lighting/light_rig.gd` `set_clouds()` |
+| [plants/beach](plants/beach) | Beach bur and sea rocket, from leaves cut out of photographs. **CC BY 4.0: the game must show their credits.** Built by [recipes/plants/beach](../recipes/plants/beach) | 0.2 MB | `vegetation/shelf.gd` |
+| [sand/beach](sand/beach) | The relief of trodden and of wind-blown sand, in metres, from scans. Built by [recipes/sand/beach](../recipes/sand/beach) | 1.4 MB | `shore/sand_relief.gd` |
 | [stones/boulders](stones/boulders) | Five scanned boulders of 1.2 to 3 m, for banks, beaches and slopes. Built by [recipes/stones/boulders](../recipes/stones/boulders) | 5 MB | `stones/stones.gd` |
 
 Scanned surfaces, props and skies are not stored here. `tools/polyhaven.py` brings any of them at full quality, with true size, credits and a

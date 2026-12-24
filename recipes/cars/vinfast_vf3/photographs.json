@@ -121,14 +121,62 @@
    "used": "colour"
   }
  ],
- "left_out": [
+ "cabin": [
   {
+   "name": "cabin",
    "title": "2025 VinFast VF 3 interior.jpg",
    "author": "Ethan Llamas",
    "licence": "CC by-sa/4.0",
    "page": "https://commons.wikimedia.org/wiki/File:2025_VinFast_VF_3_interior.jpg",
-   "why": "not needed"
+   "used": "camera, marks, seats, colours"
   },
+  {
+   "name": "cabf",
+   "title": "VinFast-VF-3-interior.jpg",
+   "author": "VinFast, shown by Autocar India",
+   "licence": "all rights reserved: looked at and measured, never copied",
+   "page": "https://www.autocarindia.com/car-news/vinfast-vf-3-ev-suv-design-patented-in-india-430793",
+   "image": "https://cdn-s3.autocarindia.com/legacy/cdni/News/VinFast-VF-3-interior.jpg",
+   "used": "camera, marks, dash seen straight on. Its console is an earlier one and was not used"
+  },
+  {
+   "name": "cabr",
+   "title": "vinfast-vf-3-tien-thuong-mai-6-171565359693473186111.jpg",
+   "author": "Thanh Nien",
+   "licence": "all rights reserved: looked at and measured, never copied",
+   "page": "https://thanhnien.vn/soi-loat-linh-kien-tren-vinfast-vf-3-ban-tien-thuong-mai-185240514084501434.htm",
+   "image": "https://images2.thanhnien.vn/528068263637045248/2024/5/14/vinfast-vf-3-tien-thuong-mai-6-171565359693473186111.jpg",
+   "used": "camera, marks, seats, doors, console, colours"
+  },
+  {
+   "name": "cabs",
+   "title": "vinfast-vf3-cai-tien-gia-302-treiu-dong-tai-viet-nam-3-thanhnien-17638989767711657291487.jpeg",
+   "author": "Thanh Nien",
+   "licence": "all rights reserved: looked at and measured, never copied",
+   "page": "https://thanhnien.vn/vinfast-vf3-tai-viet-nam-co-ban-cai-tien-gia-302-trieu-dong-185251123190106712.htm",
+   "image": "https://images2.thanhnien.vn/528068263637045248/2025/11/23/vinfast-vf3-cai-tien-gia-302-treiu-dong-tai-viet-nam-3-thanhnien-17638989767711657291487.jpeg",
+   "used": "camera, marks, screen, middle vent, keys and knobs"
+  },
+  {
+   "name": "cabw",
+   "title": "vinfast-vf3-cai-tien-gia-302-treiu-dong-tai-viet-nam-2-thanhnien-17638989768261607277150.jpeg",
+   "author": "Thanh Nien",
+   "licence": "all rights reserved: looked at and measured, never copied",
+   "page": "https://thanhnien.vn/vinfast-vf3-tai-viet-nam-co-ban-cai-tien-gia-302-trieu-dong-185251123190106712.htm",
+   "image": "https://images2.thanhnien.vn/528068263637045248/2025/11/23/vinfast-vf3-cai-tien-gia-302-treiu-dong-tai-viet-nam-2-thanhnien-17638989768261607277150.jpeg",
+   "used": "looked at: the wheel"
+  },
+  {
+   "name": "cabo",
+   "title": "vf-3-noi-that-1715219226090909956228.jpg",
+   "author": "Thanh Nien",
+   "licence": "all rights reserved: looked at and measured, never copied",
+   "page": "https://thanhnien.vn/noi-that-vinfast-vf-3-gia-235-trieu-dong-co-gi-185240509084739215.htm",
+   "image": "https://images2.thanhnien.vn/528068263637045248/2024/5/9/vf-3-noi-that-1715219226090909956228.jpg",
+   "used": "looked at: the seats from the side, the folded bench and the boot"
+  }
+ ],
+ "left_out": [
   {
    "title": "2025 VinFast VF3 au SIAM 2024.jpg",
    "author": "Bull-Doser",

@@ -21,14 +21,16 @@ Built from 16 photographs with solved cameras, VinFast's published sizes and its
 
 - **Cameras.** A mark misses by 1 to 3.5 pixels in the middle in most photographs of 3,840, about 1 to 4 mm on the car; 5 in `blue`, a wide lens close by. One
   green car was left out: its lens would not solve.
-- **Finished outline** against 23 traced outlines in five photographs (`check.py`): 4.8 mm in the middle, 23 mm at nine tenths. The aim of 15 mm is kept by the roof,
-  bonnet, nose and flanks. Worst: the front bumper's lower corners seen from ahead (26 mm, 40 at one place), the black blades beside the tail glass (27), and the top of
-  the screen, 62 mm at one place in one side view.
+- **Finished outline** against 23 traced outlines in five photographs (`check.py`): 5.0 mm in the middle, 21 mm at nine tenths. In the middle of
+  each outline the aim of 15 mm is kept by all but two: the front bumper's lower corners seen from ahead (26 mm) and the black blades beside the tail glass (27). Worst single
+  places: 45 mm at the tail's upper corner, 36 at the roof's rear end, 33 on the roof from ahead, 29 at the top of the screen.
+- **A lesson about one camera.** The top of the screen stood 62 mm off. No Hanoi photograph was wrong: a guessed middle of its upper edge stood 4 cm too high, and the
+  straight-ahead picture `far` seemed to agree. Its camera was solved on marks at the nose alone, so it is not to be trusted 1.6 m further back.
 - **Reflections** (`zeb.py`, `shine.py`): sheets of low order, folds added on top. See "Calm reflections" in `tools/vehicles/README.md`.
 - **Length** 4,555 mm, published 4,545. **Width** 1,890 between the arches, held to the published figure. **Height**: roof 1.58 m, aerial 1.59. VinFast gives 1,635.75
   for Vietnam and 1,596 for India. The photographs agree with the second.
 - **Cabin.** The wheel, screen, vents, gear keys, cups, knob and brake pedal are placed from two photographs that share 19 marks. Two outside photographs tie
   them to the body through the windscreen. About 2 cm. Armrest and door linings miss by more: their marks did not solve.
-- **Estimated:** the bonnet between its measured points, how far the pressed folds stand out, lamp depth, wiper spindles, the height of the driver's eye.
+- **Estimated:** the bonnet between its measured points, how far the pressed folds stand out, lamp depth, how deep the diffuser's recesses go, the size of the seats' diamonds, wiper spindles, the height of the driver's eye.
 - **Invented:** underside, wheel wells, brakes, tyre tread, seat shapes behind the front, door jambs, boot, headliner details, belts.
-- **Missing:** the diamond pattern sewn into the seats, parking sensors, washer jets, the door's inner edge, the charge port behind its flap.
+- **Missing:** washer jets, the door's inner edge, the charge port behind its flap.

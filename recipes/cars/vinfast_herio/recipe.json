@@ -36,8 +36,8 @@
   {
    "center": [
     0,
-    0.6,
-    1.93
+    0.615,
+    1.926
    ],
    "size": [
     0.33,
@@ -53,12 +53,18 @@
   "Green SM cyan": {
    "pigment": "#10b4b4",
    "metal": 0.05,
-   "flake": 0.2
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
   },
   "Green SM cyan, sun-bleached": {
    "pigment": "#35bcb9",
    "metal": 0.05,
-   "flake": 0.2
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
   }
  },
  "slack": 0.06,

@@ -11,10 +11,13 @@ car.open("res://assets/cars/vinfast_vf8", {"throws": false, "pigment": "#10342b"
 number, 330 by 165 mm: the place brings the picture.
 
 - **Measured** in nine photographs and six pictures of VinFast's own papers. The solved corners miss their places in the pictures by 2 to 5 mm in the median.
-- **Against VinFast's side drawing** the finished outline is within 9 mm for half of its length and 28 mm for nine tenths. Against its front picture half of the sides is within 5 mm on the right and 12 mm on the left.
-  Against the drawing from above the rear corners stand out 38 mm too far, but that drawing is itself 28 mm shorter than the side drawing.
-- **Estimated:** track, paint colours, how deep the lamps and folds are.
-- **Invented:** underside, wheel wells, discs, calipers, lining, seats, what is behind the lamp glass. **Missing:** wipers, tyre lettering, parking sensors, roof rails.
-- **Costs** about 130,000 triangles and 5 MB, and 6,000 triangles for the copy beyond 34 m.
+- **Against VinFast's side drawing** the finished outline is within 10 mm for half of its length and 28 mm for nine tenths, against its front picture within 8 mm on both sides
+  for half. The drawing from above is 33 mm shorter at the tail than the side drawing, over the whole width. Apart from that the rear corners follow it within 13 mm,
+  but for the last centimetres at the side.
+- **Surfaces** are fair sheets with few knots, and folds pressed on top. In return the flank passes some traced lines at a distance: 5 mm in the middle, and the belt line by up to 35 mm
+  at its ends.
+- **Estimated:** track, paint colours, how high the folds are and how deep the lamps, where the wipers rest.
+- **Invented:** underside, wheel wells, discs, calipers, lining, seats. The tyres carry their size and no maker's name. **Missing:** roof rails.
+- **Costs** about 255,000 triangles and 9 MB, and 5783 triangles for the copy beyond 34 m.
 
 Made by `recipes/cars/vinfast_vf8`.

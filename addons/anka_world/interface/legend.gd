@@ -23,6 +23,8 @@ var text := ""
 
 func _init() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
+	# Until there is something to show. What stands beside a legend asks whether it is there.
+	visible = false
 
 
 ## Draw again only when the words change.

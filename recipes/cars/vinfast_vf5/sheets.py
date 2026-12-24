@@ -136,7 +136,7 @@ BAND = [
     [(.80, .25, 1.10), (.833, .365, 1.10), (.855, .54, 1.10), (.863, .72, 1.10), (.843, .87, 1.13), (.788, 1.03, 1.16), (.62, 1.352, 1.134)],
     [(.79, .24, 1.30), (.825, .365, 1.30), (.85, .55, 1.30), (.860, .74, 1.30), (.835, .89, 1.31), (.775, 1.05, 1.34), (.609, 1.352, 1.30)],
     [(.77, .22, 1.50), (.80, .355, 1.50), (.82, .52, 1.50), (.815, .70, 1.49), (.79, .93, 1.46), (.750, 1.055, 1.50), (.613, 1.232, 1.482)],
-    [(.758, .21, 1.68), (.785, .35, 1.71), (.790, .51, 1.725), (.772, .68, 1.70), (.715, .86, 1.665), (.70, 1.075, 1.65), (.605, 1.222, 1.52)],
+    [(.775, .21, 1.68), (.803, .35, 1.71), (.808, .51, 1.725), (.783, .68, 1.70), (.715, .86, 1.665), (.70, 1.075, 1.65), (.605, 1.222, 1.52)],
     [(.62, .22, 1.80), (.64, .35, 1.84), (.64, .51, 1.86), (.60, .70, 1.843), (.607, .85, 1.757), (.628, 1.084, 1.732), (.57, 1.212, 1.565)],
     [(.36, .26, 1.85), (.36, .36, 1.89), (.36, .52, 1.905), (.35, .70, 1.895), (.35, .85, 1.81), (.35, 1.09, 1.80), (.34, 1.192, 1.645)],
     [(0, .28, 1.87), (0, .37, 1.905), (0, .52, 1.92), (0, .70, 1.91), (0, .85, 1.83), (0, 1.09, 1.838), (0, 1.189, 1.667)],
@@ -146,6 +146,15 @@ BAND = [
 STIFF, OWN, STAY = 5.0, 15.0, 1e-4  # stiff: a knot that follows every trace makes reflections swim. This leaves the lines 2 mm off in the middle
 
 
+def narrow(P):
+    """Sideways places are the softest thing that photographs give: solved, the rear arches stood 11 mm too far out. The published 1.723 m settles it."""
+    P = np.array(P, float)
+    x = np.abs(P[..., 0])
+    k = np.clip((x - .60) / .22, 0, 1)
+    P[..., 0] *= 1 - .0135 * k * k * (3 - 2 * k)
+    return P
+
+
 def thin(P, step=0.02):
     n = max(2, int(np.linalg.norm(np.diff(P, axis=0), axis=1).sum() / step))
     return resample(P, n)
@@ -153,7 +162,7 @@ def thin(P, step=0.02):
 
 def band():
     n = len(BAND) - 1
-    S = lofted(np.swapaxes(A(BAND), 0, 1), np.r_[0:4, 4, 4.5, 5:n + 1].astype(float), [0, .5, 1, 1.6, 2.3, 3, 3.5, 4, 4.4, 4.75, 5, 5.25, 5.6, 6], 300, 110)
+    S = lofted(np.swapaxes(narrow(BAND), 0, 1), np.r_[0:4, 4, 4.5, 5:n + 1].astype(float), [0, .5, 1, 1.6, 2.3, 3, 3.5, 4, 4.4, 4.75, 5, 5.25, 5.6, 6], 300, 110)
     outside(S, (0, .7, 0))
     # lines whose depth the photographs settle, and those that only say where on the surface they are (weight 0.05)
     pts, w = [], []
@@ -171,7 +180,7 @@ def band():
         add(right(n_), 3.0)
     add((X["s1"] * [-1, 1, 1] + X["s4"]) / 2, 5)
     add((X["s2"] * [-1, 1, 1] + X["s3"]) / 2, 5)
-    pts, w = np.vstack(pts), np.concatenate(w)
+    pts, w = narrow(np.vstack(pts)), np.concatenate(w)
     row = lambda r, a, b: thin(A([BAND[i][r] for i in range(a, b)], float))
     edge = [rim(S, thin(L["drlup"][::-1]), 6, weight=1.0), rim(S, thin(L["hood"][4:36]), 6), rim(S, row(6, 8, 16), 6), rim(S, thin(L["rslo"][:21]), 6), rim(S, row(0, 0, len(BAND)), 0, weight=.5)]
     d = settle(S, pts, w, edge=edge, stiff=STIFF, own=OWN, stay=STAY, centre=("u0", "u1"))

@@ -111,8 +111,8 @@ pc=np.array(poly(G([(190,640),(320,635),(330,700),(312,748),(196,744),(182,690)]
 pq=B.at(pc,-.030)[0]; n_=nrm(A([.18,.02,-1.])); xa=nrm(np.cross([0,1,0],-n_)); ya=np.cross(-n_,xa)
 def lampbox(q,h): return pq+q[:,:1]*(-xa)+q[:,1:2]*ya*1.+np.reshape(h,(-1,1))*n_
 rr=lambda a,b,r:sg.box(-a+r,-b+r,a-r,b-r).buffer(r,quad_segs=8)
-H.put('body','chrome',plate(rr(.052,.036,.018).difference(rr(.043,.027,.012)),lambda p,h:lampbox(p,h+.012),.030,.002,2))
-H.put('body','beam',plate(rr(.043,.027,.012),lambda p,h:lampbox(p,h+.004-1.2*(p**2).sum(1)),.004,.001,1,h=.008))
+H.put('body','chrome',plate(rr(.053,.038,.026).difference(rr(.044,.030,.022)),lambda p,h:lampbox(p,h+.012),.030,.002,2))
+H.put('body','beam',plate(rr(.044,.030,.022),lambda p,h:lampbox(p,h+.004-1.2*(p**2).sum(1)),.004,.001,1,h=.008))
 # clear lamps of the tail: two bent light guides and two reversing fields behind one smoked cover
 cut(B,'body','black',lampC,gap=.001,inset=lambda q:.004+.026*ease(np.clip(shapely.distance(shapely.points(q),lampC.boundary)/.02,0,1)),cell=.008)
 cut(B,'body','smoke',lampC,gap=.002,inset=.002,radius=.002,depth=.004)

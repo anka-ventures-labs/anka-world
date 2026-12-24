@@ -75,6 +75,7 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Wheels | `wheels` | A face-on trace, a profile, the tyre's size mark | Spokes, rim, tyre, disc |
 | Two wheels | `twowheel` | Measured edges, the slant of the fork legs, a tyre's size mark | A sheet lofted over lines that belong together (`walk`, `loft`), shapes that melt into each other (`melt`, `skinned`), steering axis, round tyre, springs, bars, badges on a sheet |
 | Cabin inside body | `tuck.Skin` | The finished shell | Interior parts held inside it |
+| Cabin | `cabin.py` | A recipe's own meshes, the body's heap | Belts, buckles, sewn cushions, rows across the car, and `write`: tucked in, lit through the glass, `cabin.glb.bin` |
 | Shade and one file | `pack.write` | `{(part, finish): [mesh, ...]}` | A GLB with nodes named `<part>_<finish>` |
 
 `pack.write` calls `occlude.py` (how much each point sees) and `skylit.py` (daylight

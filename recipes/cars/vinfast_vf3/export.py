@@ -12,7 +12,7 @@ lamp = lambda c, g, **k: dict(kind="lamp", pigment=c, glow=g, rough=.2, **k)
 WHITE, RED, AMBER = "#fff4e2", "#ff1c10", "#ff7a10"  # its lamps are halogen
 def finishes():
     first = next(iter(PAINTS["paints"].values()))
-    F = dict(paint=dict(kind="paint", rough=.42, **first), windscreen=glass(.72), tint=glass(.24, ahead=[.62, .42]), lens=glass(.90, tint="#ffffff", lamp=True))
+    F = dict(paint=dict(kind="paint", rough=.42, **first), windscreen=glass(.72), tint=glass(.24, ahead=[.62, .60]), lens=glass(.90, tint="#ffffff", lamp=True))
     F["roof"] = dict(kind="paint", rough=.42, **PAINTS["roof"])
     F.update(trim=trim("#2b2c2e", .62, stipple=.7), black=trim("#070708", .20), face=trim("#070708", .20), gloss=trim("#060607", .10), grille=trim("#1a1b1d", .32), within=trim("#0b0b0c", .9), rubber=trim("#232221", .86), rim=trim("#131416", .34), cap=trim("#1b1c1e", .5), metal=trim("#8d8f92", .38, 1.), chrome=trim("#c9ccd0", .14, 1.), silver=trim("#b9bcc0", .22, .8), mirror=trim("#f2f4f5", .02, 1.))
     F.update(beam=lamp("#3a3e44", WHITE), drl=lamp("#aeb2b6", WHITE), tail=lamp("#6a0906", RED), brake=lamp("#7a0c08", RED), reverse=lamp("#c3c6c9", WHITE))
@@ -40,7 +40,7 @@ if __name__ == "__main__":
     S["parts"], S["finishes"] = parts(info["pivots"]), None
     S["plates"] = [dict(center=[0, .468, round(float(info["front"]) - .004, 3)], size=[.52, .11], tilt=0., front=True), dict(center=[0, .507, round(float(info["rear"]) + .004, 3)], size=[.33, .165], tilt=0., front=False)]
     S["lights"] = dict(own_turns=["f"], day=False, beam=dict(at=[0, .86, -1.62], reach=24., low=.21), glow=dict(front=[.60, .88, -1.52], rear=[.62, .90, 1.52]))
-    S["driver"] = [-.335, 1.265, .13]
+    S["driver"] = [-.31, 1.255, .13]
     SOURCE = dict(title="VinFast VF 3, measured in photographs", author="Atum World", page="https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_vf3")
     S["credit"] = f"{SOURCE['title']}, by {SOURCE['author']}, {SOURCE['page'][8:]}. Not made or endorsed by VinFast"
     S["finishes"], S["paints"], S["share"] = finishes(), PAINTS["paints"], PAINTS["share"]

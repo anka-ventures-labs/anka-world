@@ -157,6 +157,12 @@ func stays_down(car: Car, name: String) -> void:
 				check(false, name + key + " has left the road")
 				return
 	check(low > 0.005, name + "it dives when it brakes, %.4f" % low)
+	# The dark under it stays on the road, though the body dives, and reaches under every tyre but not far beyond the car.
+	var dark := car.under.get_aabb()
+	check(car.under.transform.is_equal_approx(Transform3D()) and absf(dark.position.y - 0.02) < 0.001, name + "its shade lies on the road")
+	for part in car.sheet.parts.values():
+		if part.role == "wheel": check(absf(part.pivot[0]) < dark.end.x and part.pivot[2] > dark.position.z and part.pivot[2] < dark.end.z, name + "a tyre stands outside the shade")
+	check(dark.size.x < car.sheet.size[1] + 0.8 and dark.size.z < car.sheet.size[0] + 0.9, name + "its shade is larger than it")
 
 
 func lamps(car: Car, name: String) -> void:
@@ -299,7 +305,7 @@ func less(folder: String) -> void:
 			check(inside or one._model.find_children("plate*", "", true, false).is_empty(), "no plates if none are wanted")
 			if inside and one.glass and one.glass._side: check(one.glass._side[0].mat.get_shader_parameter("open") == 0.75, "the water sinks with the window")
 	await process_frame
-	check(one.find_children("body", "", true, false).size() == 1 and one.find_children("cabin", "", true, false).is_empty() and one.get_child_count() == 2, "opened again, nothing of the last one is left, %s" % [one.get_children()])
+	check(one.find_children("body", "", true, false).size() == 1 and one.find_children("cabin", "", true, false).is_empty() and one.get_child_count() == 3 and one.find_children("under", "", true, false).size() == 1, "opened again, nothing of the last one is left, %s" % [one.get_children()])
 	one.free()
 	var out := FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE)
 	out.store_string(kept)
@@ -581,6 +587,7 @@ func thirds(folder: String) -> void:
 	car.open(folder, {"plate": one, "plate_size": Vector2(0.33, 0.165), "front": two, "front_size": Vector2(0.52, 0.11), "paint": {"pigment": "#336699", "metal": 0.6, "flake": 0.4}})
 	var ahead := car._model.find_child("plate*", true, false)
 	check(ahead.get_child(0).material_override.albedo_texture == two and is_equal_approx(ahead.mesh.size.x, 0.52), "the front plate")
+	check(Car.takes_front({"size": [0.52, 0.11]}, Vector2(0.52, 0.11)) and not Car.takes_front({"size": [0.33, 0.165]}, Vector2(0.52, 0.11)) and not Car.takes_front({"size": [0.52, 0.11]}, null), "a long holder behind takes the long plate")
 	check(is_equal_approx(car.body.finishes.paint.get_shader_parameter("metal"), 0.6) and car.body.finishes.paint.get_shader_parameter("pigment") == Color("#336699"), "paint with metal in it")
 	car.free()
 

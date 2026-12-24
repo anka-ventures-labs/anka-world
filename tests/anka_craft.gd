@@ -231,6 +231,8 @@ func tessellation() -> void:
 
 func legend() -> void:
 	var box := Legend.new()
+	box.show_rows([])
+	check(not box.visible, "a legend that never had anything to show is hidden")
 	root.add_child(box)
 	box.show_rows([[["E", "Order"]], [], [["WASD", "Walk"], ["F", "Get in", 0.5]]])
 	check(box.text == "E Order\nWASD Walk   F Get in", "Words: " + box.text)

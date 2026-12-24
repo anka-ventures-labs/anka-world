@@ -24,7 +24,7 @@ def onplane(v,p,ax,val):
     c=K[v.rstrip("'")]; c=c if v.endswith("'") else Mir(c); d=c.sight(A(p,float)); o=c.place; t=(val-o[ax])/d[:,ax]; return o+d*t[:,None]
 KV=[0,.2,.4,.55,.7,.8,.88,.94,1.0]
 def build(stiff=8e-3,verbose=True):
-    bu=[0,1.2,2.1,2.7,3.3,3.9,4.7,6,8,10,11.5,12.6,13.4,14,14.6,15.2,16,17]
+    bu=[0,1.6,2.9,3.9,5.0,6.4,8,10,11.5,12.6,13.4,14,14.6,15.2,16,17]
     S=outside(lofted([B,C,D,E,T],A(bu),KV,nu=300,nv=90),A([0,.7,0]))
     pts=[];w=[];tag=[]
     def add(name,p,wt=1.0):

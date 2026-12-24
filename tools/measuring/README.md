@@ -5,6 +5,7 @@
 | `lidar.py` | A public laser survey over the network, only the nodes that touch your boxes | Points with height, class and return |
 | `stones.py` | Those points and outlines traced on an aerial photograph | Every stone: place, length, breadth, height, direction |
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
+| `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
 
 ## The ground and the seabed
@@ -22,6 +23,20 @@ python3 tools/measuring/ground.py plan.json ground.npz
 4. Then ask what stood on the old ground. Whatever keeps its height by a number, and not by asking the ground, now hangs in the air.
 
 Needs numpy, scipy and rasterio.
+
+## The relief of a scanned surface
+
+```sh
+python3 tools/polyhaven.py get SCANS aerial_sand --heights
+python3 -m tools.measuring.relief SCANS/aerial_sand/aerial_sand_disp.png SCANS/aerial_sand/aerial_sand_nor_gl.png out.webp.bin --size 15
+```
+
+Libraries give heights without a scale and leave the depth to taste. The normals of the same scan have the true slopes, so the depth follows. It is worked out for four
+ranges of wavelength on its own, and all should give about the same: two sands gave 0.181 to 0.188 m and 0.218 to 0.238 m. Below an agreement of 0.9 it stops: then
+the pictures are not of one scan, or green points down (`--green-down`). On invented sand of known depth it is right within 2 %. That says the pictures agree with
+each other, not that the scan was right.
+
+Needs numpy and pillow.
 
 ## Stones from a survey
 

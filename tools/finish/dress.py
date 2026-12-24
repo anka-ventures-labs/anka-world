@@ -693,11 +693,12 @@ class Dress:
         # Of about two squares across.
         length = len(spots) * L.cell ** 2 / 0.6
         for j, i in spots[dice.integers(0, len(spots), int(length / 10 * how["per_ten_metres"]))] if len(spots) else []:
-            self.put("litter", (L.box[0] + (i + dice.random()) * L.cell, L.box[1] + (j + dice.random()) * L.cell), dice.uniform(0, 6.28), 0, dice.uniform(0.5, 1.4), 0.004)
+            # A hair inside its square: places are written to the millimetre, and one on the edge would belong to the wall beside it.
+            self.put("litter", (L.box[0] + (i + 0.01 + 0.98 * dice.random()) * L.cell, L.box[1] + (j + 0.01 + 0.98 * dice.random()) * L.cell), dice.uniform(0, 6.28), 0, dice.uniform(0.5, 1.4), 0.004)
         for x, _, z, _, reach in self.trunks:
             for _ in range(int(how["under_tree"])):
                 a, r = dice.uniform(0, 6.28), reach * math.sqrt(dice.random()) * 1.1
-                p = (x + math.cos(a) * r, z + math.sin(a) * r)
+                p = (round(x + math.cos(a) * r, 3), round(z + math.sin(a) * r, 3))
                 if L.at(*p) not in (CODE["house"], CODE["water"], 0): self.put("litter", p, dice.uniform(0, 6.28), 0, dice.uniform(0.7, 1.7), 0.004)
 
     # Houses.

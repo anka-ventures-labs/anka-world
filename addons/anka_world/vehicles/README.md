@@ -27,6 +27,8 @@ func _process(dt):
 	if seated: camera.global_transform = car.global_transform * car.view(yaw, pitch)
 ```
 
+By night a cabin gets the town's light from the rig, and the street lamps' if the place says so once: `lamps.reach(car.cabin.materials)` (`../roadside/lamps.gd`).
+
 `car.doors["door-fl"] = 0.6` opens a door, `car.windows["pane-l"] = 0.5` a window, `car.wiper_mode` is one of `wipers.gd`'s MODES. Draw what the screen shows into
 `car.screen`. A second car of the same folder copies the first, so it opens at once. Without `inside` its glass is dark, as nobody sits behind it.
 `open` again makes another car of it.
@@ -39,6 +41,7 @@ func _process(dt):
 | `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
 | `bodywork.gd`, `paint`, `trim`, `glazing`, `lamp` | Finishes by name, from the sheet |
 | `cabin.gd`, `upholstery` | The light that comes in through the glass, seats, steering wheel, screen |
+| `ground_shade` | The dark under it that no shadow map gives a car in the shade of a house. `car.under`, by itself |
 | `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
 | `distant.gd`, `distant_plate` | All cars of a folder that are some way off in one draw, with paint, lamps and number. `fleet.gd` uses it |
 | `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
@@ -50,8 +53,8 @@ func _process(dt):
 
 `parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `ends` (how far it reaches ahead of the origin and behind; without it half of `size` each), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
 `glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `port`: where a charging plug goes in and which way it stands out, `driver`: where the driver's eyes are, without it `cabin.eye`, `paints` (colours, or names with pigment, metal, flake and `also`, see below) and `share` for traffic, `rider` with the `hip` of whoever sits on it, for two wheels, `credit` that
-a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
-A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A car made for the other side has an `arc` that starts on the left and a
+a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display` (with `bounce`, the share of the screen's light that comes back from the seats onto wheel and dashboard, for a car without light lines), `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
+A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A finish of kind `lamp` with `metal` near 1 is the mirror behind such a lens, in the lamp's colour: `tools/vehicles/twowheel.py` `reflector` and `Skin.lamp` make one. A car made for the other side has an `arc` that starts on the left and a
 stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. Finishes `brake`, `reverse`, `turn-l` and
 `turn-r` are lamps of their own where a car has them. `far.glb.bin`, made by `tools/vehicles/far.py`, is what `distant.gd` draws: the shared cars have one, of 6,000 to 15,000 triangles
 and up to 15 mm off. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
@@ -91,7 +94,7 @@ A scooter is such a folder too, `assets/bikes/vinfast_evo200` for one, and `car.
 | `stand` | `stand`: `pivot`, `axis`, `angle`, `lean`, `foot` | Folded in the file. `car.stand = 1.0` swings it out. Lean the scooter by `car.stand_lean()` to the left and the foot is on the ground |
 
 `rider` and `pillion` say where hips, wrists and ankles go, right side given, in the scooter's own metres, as `tools/people/crowd.py` wants them. Name the sheet there (`"ride-ID": "sheet.json#rider"`), and
-`fleet.gd` uses that pose if the model's `riders.clips` lists it. Otherwise it shifts its usual rider by the hips, and the hands may miss the bar by some centimetres. `rider.grips` is where a palm closes. A colour in `paints` may
+`fleet.gd` uses that pose if the model's `riders.clips` lists it. Otherwise it shifts its usual rider by the hips, and the hands may miss the bar by some centimetres. `rider.grips` is where a palm closes, on the middle of the bar's end, and `rider.bar` that end's direction outwards. A colour in `paints` may
 bring other finishes along: `"also": {"seat": "#4b3d37"}`. The wheels stand still in the sheet's frame: whoever moves it gives the lean, as `fleet.gd` does from the bend, and nothing rolls outwards on springs.
 `fleet` rows with `empty` stand on their stand, the bar turned to the left. `tests/anka_bike.gd` writes a scooter in 30 lines. `tools/vehicles/twowheel.py` has the parts to build one from photographs.
 

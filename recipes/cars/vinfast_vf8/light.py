@@ -7,7 +7,7 @@ from vehicles import far
 from vehicles.pack import glb
 
 folder = Path(sys.argv[1])
-far.main(folder, 6000, 0.020, 0.020, 0.006, ["seam", "metal", "caliper"])
+far.main(folder, 5800, 0.022, 0.026, 0.006, ["seam", "metal", "caliper", "lens"])
 usual = {}
 for part, finish, v, n, f, seen in far.rows(folder / "body.glb.bin"):
     a = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)

@@ -1,6 +1,6 @@
 # A VinFast VF 3 (Vietnam, on sale since 2024)
 
-Built from published sizes and 14 photographs: 12 with solved cameras, two for colours only. No bought or downloaded model.
+Built from published sizes and 14 photographs of the outside, 12 with solved cameras, and six of the inside, four with solved cameras. No bought or downloaded model.
 [photographs.json](photographs.json) lists them. They are in no repository and no build. Read there as well what was left out: the car shown in 2023 differs in wheels, bumpers and lamps.
 
 | File | What |
@@ -11,6 +11,9 @@ Built from published sizes and 14 photographs: 12 with solved cameras, two for c
 | `sheets.py` | The large surfaces: body, bonnet, glasshouse, roof, bumpers. Tables of places, then moved onto the lines and outlines |
 | `body.py`, `mirror.py`, `kit.py` | Panels, lamps, grille, badge, cladding, glass, wheels |
 | `export.py` | Traced shade, thinning, the files, and `recipe.json` |
+| `cabin.py`, `cabexport.py` | The inside, in the car's own frame, then `cabin.glb.bin` and the sheet's `cabin`, by `tools/vehicles/cabin.py` |
+| `measure/cabin_marks.py`, `seecab.py` | Corners in four photographs from inside and their cameras: `measured/cabin_cameras.json`, `cabin_points.json`. The cabin painted through them, beside the photograph |
+| `specs.json` | What is published, and where |
 | `measure/check.py`, `see.py`, `over.py` | Outline against the photographs in millimetres, a quick picture without an engine, marks over a photograph |
 | `build.sh` | All of it in a folder of your choice, and the light copy for traffic beyond 40 m by `tools/vehicles/far.py` |
 
@@ -47,7 +50,23 @@ Two real number plates, 520 by 110 mm in front and 330 by 165 mm behind, settled
   that it is sold with a white roof is from VinFast's shop, read through a search extract.
   Every colour is in one file: `also` in `paints` makes the roof the body's colour.
 - **Invented:** underside, wheel wells, the dark shapes behind the glass, tyre tread and side.
-- **Missing:** the wipers (two plain rods stand for them), washer jets, tow cover, tyre lettering, "VINFAST" on the tailgate, the plate lamp, reversing camera.
+- **Missing:** wipers on cars that nobody plays (the game draws the player's own), washer jets, tow cover, tyre lettering, "VINFAST" on the tailgate, the plate lamp, reversing camera.
+
+## The cabin
+
+Four photographs from inside were solved together, with the dash taken as symmetrical and tied to the body by the windscreen's corners and by the head-on photograph of the outside,
+in which the screen's upper edge and the top of the wheel can be seen through the glass.
+
+- **Measured:** the dash (soft pad, beam, shelf, vents, keys, knobs), the screen and the wheel. Marks miss by 0.3 to 2 mm in the middle of each photograph; single ones by up to 19,
+  among them a corner of the screen under its wrapping. As a check that was not put in, the picture
+  on the screen comes out at 9.8 and 10.3 inches in two of the photographs, and 10 are published.
+- **Read off one photograph:** where the seats stand, their seams, the console's outline, door handles. The front heads' height (1.39 m), the bench's (1.33 m) and the dip in it
+  (1.24 m) through the windscreen.
+- **By eye:** every colour and grain, and all depth that no second photograph shows: door cards, console, cushions, the backs' shape above the shoulders.
+- **Guesses:** floor and its height, pedals, the head lining, sun shades, lamp, belts, boot, what the small switch between the seats is for, where the wipers turn, the driver's eye.
+- **Not good yet:** from behind, the cover of the front seats' shoulders overlaps their backs like a torn hem. A narrow dark slit stands beside the passenger's feet. The rear side
+  windows and the rear screen stay dry in rain.
+- The outside keeps two dark blocks for dash and bench, small enough to lie inside the real ones. Traffic reads nothing of the cabin.
 
 ## The Minio Green
 

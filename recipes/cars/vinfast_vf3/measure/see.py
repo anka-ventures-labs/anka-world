@@ -15,7 +15,8 @@ def paint(H, cam, size, s=1., x0=0, y0=0, flat=False):
         base = A(TINT.get(fin, TINT["drl"] if fin.startswith("turn-f") else TINT["tail"] if fin.startswith("turn-r") else (200, 0, 200)), float)
         for v, n, f in ms:
             q, z = cam.project(v)
-            if (z < .1).any(): continue
+            f = f[(z[f] > np.maximum(.05, .5 * np.linalg.norm(v[f] - cam.place, axis=2))).all(1)]
+            if not len(f): continue
             t = v[f]; g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); c = t.mean(1); k = ((cam.place - c) * g).sum(1) > 0; f, c = f[k], c[k]
             if not k.any(): continue
             m = n[f].mean(1); m /= np.linalg.norm(m, axis=1)[:, None] + 1e-9; e = cam.place - c; e /= np.linalg.norm(e, axis=1)[:, None]; r = 2 * (m * e).sum(1)[:, None] * m - e
