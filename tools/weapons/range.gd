@@ -146,7 +146,7 @@ func start() -> void:
 	if ended: return
 	take(first)
 	if args.has("--break") and gun.kind != "blade": plan_break()
-	elif args.has("--people") and gun.kind != "blade": plan_people()
+	elif args.has("--people") and gun.kind not in ["blade", "thrown"]: plan_people()
 	elif filming: plan()
 	else: catch()
 
@@ -251,6 +251,7 @@ func swap(g: Held, blade: RefCounted) -> void:
 	g.blade = blade
 	blade.swung.connect(func(_speed, _hand): report.near(g.sound.get("air", "")))
 	blade.struck.connect(on_cut)
+	blade.began.connect(func(_kind, _index): people.swing())
 
 
 func folds() -> bool:
@@ -485,7 +486,7 @@ func on_cut(hit: Dictionary) -> void:
 	impact.strike(hit.position, normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else hit.kind)
 	report.near(gun.sound.get("hit", "") if surface != "metal" or gun.sound.get("hit") == "club_hit" else "blade_hit_metal")
 	jolt.blow(hit.energy, head().basis.inverse() * hit.direction)
-	people.struck(hit.collider, hit.position, hit.direction, sqrt(2.0 * hit.energy * hit.mass), hit.energy, hit.kind == "blunt")
+	people.cut(hit.collider, hit.position, hit.direction, sqrt(2.0 * hit.energy * hit.mass), hit.energy, hit.kind == "blunt")
 	ground.push(hit.collider, hit.position, hit.direction * sqrt(2.0 * hit.energy * hit.mass))
 	last = "%s, %s, %.0f J at %.0f m/s" % [surface, hit.kind, hit.energy, hit.speed]
 	# Wood and steel stop a weapon, a stuffed man lets it through.
@@ -986,7 +987,7 @@ func leave() -> void:
 		var all: Array[Signal] = []
 		if g.action: all.append_array([g.action.fired, g.action.ejected, g.action.spare, g.action.fed, g.action.loaded, g.aim.held, g.aim.let_go, g.brass.landed])
 		if g.belt: all.append(g.belt.links.landed)
-		if g.blade: all.append_array([g.blade.swung, g.blade.struck])
+		if g.blade: all.append_array([g.blade.swung, g.blade.struck, g.blade.began])
 		for s in all: for c in s.get_connections(): s.disconnect(c.callable)
 	for s: Signal in [flight.struck, thrown.went_off, thrown.lost, thrown.bounced, thrown.stuck]:
 		for c in s.get_connections(): s.disconnect(c.callable)

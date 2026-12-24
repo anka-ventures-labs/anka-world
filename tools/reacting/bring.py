@@ -64,6 +64,18 @@ func add_crawl_modifier() -> CrawlModifier:
     ("active_ragdoll", "	var phase := int(_stumble_t / SIDE_STEP_TIME)\n", "	var phase := int((_stumble_t - stumble_reflex) / SIDE_STEP_TIME)\n", "the same"),
     ("active_ragdoll", "	var t := fmod(_stumble_t, SIDE_STEP_TIME) / SIDE_STEP_TIME\n",
      "	var t := fmod(_stumble_t - stumble_reflex, SIDE_STEP_TIME) / SIDE_STEP_TIME\n", "the same"),
+    ("active_ragdoll", '	create_tween().tween_property(self, "strength", 1.0, blend)\n', '	stop_rising()\n	_getup_until = _t + duration\n	strength = 0.3\n	_gaining = create_tween()\n	_gaining.tween_property(self, "strength", 1.0, blend)\n',
+     "A rise that is broken off must leave nothing behind"),
+    ("active_ragdoll", "## Lead a body to the place a world rotation", """## The rise is over, or broken off: balance counts again and the muscles have their whole strength.
+func stop_rising() -> void:
+	if _gaining: _gaining.kill()
+	_gaining = null
+	_getup_until = -1.0
+	strength = 1.0
+
+
+## Lead a body to the place a world rotation""", "the same"),
+    ("active_ragdoll", "var _pose_dt := 0.0\n", "var _pose_dt := 0.0\nvar _gaining: Tween\n", "the same"),
 ]
 
 

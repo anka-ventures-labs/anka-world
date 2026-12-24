@@ -2,7 +2,7 @@ extends RefCounted
 # People on the range, to see what a blow does to them. How much somebody bears is decided here, as a game would, and is made up.
 const Body := preload("res://addons/anka_world/reacting/body.gd")
 const FROM := "res://assets/walkers/rocketbox/"
-const HOMES := [[4.5, -9.0, "m01", 0.0], [7.5, -10.5, "f01", 0.0], [5.5, -14.0, "f01", 0.0], [8.0, -17.0, "m01", 2.0], [7.0, -20.0, "f01", 2.5]] # clear of the lines to the steel. right, away, who, metres walked to and fro
+const HOMES := [[4.5, -9.0, "m01", 0.0], [7.5, -10.5, "f01", 0.0], [5.5, -14.0, "f01", 0.0], [6.3, -17.0, "m01", 1.6], [7.0, -20.0, "f01", 2.2]] # clear of the lines to the steel and to the crates. right, away, who, metres walked to and fro
 const DRAMA := 3.0 # a bullet pushes nobody over. Three times as hard as real, so that one sees it from here
 const AGAIN := 9.0 # seconds until a dead one stands there again
 
@@ -60,6 +60,18 @@ func tick(dt: float) -> void:
 		body.reset()
 
 
+var _cut := {} # whom this swing has met: somebody who is struck turns from one body into fifteen limbs
+
+
+func swing() -> void: _cut.clear()
+
+
+func cut(on: Object, at: Vector3, way: Vector3, push: float, joules: float, blunt: bool) -> void:
+	if not on.has_meta("reacting") or _cut.has(on.get_meta("reacting")): return
+	_cut[on.get_meta("reacting")] = true
+	struck(on, at, way, push, joules, blunt)
+
+
 # A bullet or a blade. `push`: newton seconds. `joules` say what it does inside.
 func struck(on: Object, at: Vector3, way: Vector3, push: float, joules: float, blunt := false) -> void:
 	if not on.has_meta("reacting"): return
@@ -89,8 +101,8 @@ func blasted(reached: Array) -> void:
 		var body: Body = hit.collider.get_meta("reacting")
 		if not worst.has(body) or worst[body].share < hit.share: worst[body] = hit
 	for body: Body in worst:
-		var by: Vector3 = (worst[body].way + Vector3.UP * 0.3).normalized() * worst[body].share * 260.0
-		counts.hit += 1
+		var by: Vector3 = (worst[body].way + Vector3.UP * 0.3).normalized() * worst[body].share * 110.0
+		if body.state != Body.DEAD: counts.hit += 1
 		if worst[body].share > 0.6: body.die(by, "Hips")
 		elif worst[body].share > 0.2: body.fall(by, "UpperChest")
 		else: body.hit(body.who.global_position + Vector3.UP * 1.2, by, by.length())

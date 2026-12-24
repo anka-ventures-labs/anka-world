@@ -24,12 +24,18 @@ body.fell.connect(...); body.stood_up.connect(...); body.died.connect(...)
 ```
 
 What a ray or a blade meets carries the person as `reacting`: `hit.collider.get_meta("reacting")`. That is the character while they stand and
-one of 15 limbs while they are physical.
+one of 15 limbs while they are physical, so:
+
+- **Rays need both layers**, the character's and `body.layer` (layer 10 unless you set it). With the first alone one shoots through anybody who
+  was just hit, or lies.
+- **Count a person once for each swing** of a blade or a club. The first touch turns one body into fifteen, and the blade goes on through them.
+  `tools/weapons/range_people.gd` shows how.
 
 ## Needs
 
 - **Jolt**, like `breaking`.
-- A skeleton with Godot's humanoid bone names, facing +Z, in metres. Its bones may rest along the limbs or unturned.
+- A skeleton with Godot's humanoid bone names, facing +Z, in metres. Its bones may rest along the limbs or unturned. Neck, shoulders and toes may be missing.
+- A character that is not scaled. Its feet jump at each blow if it is. Scale the model under it.
 - An `AnimationLibrary` with `Idle`, `Walk`, `Run`, and what there is of `Up…`, `HurtLeg`, `HurtStomach`, `HurtBadly`. The clips of
   `assets/walkers` are made for unturned bones and for bodies of common build.
 
@@ -42,7 +48,7 @@ one of 15 limbs while they are physical.
 | 34 to 135 | A shove | Steps to catch it |
 | Above | A car, a blast near by | Trips after a few steps, or is off their feet |
 
-`drama` multiplies all of it for a game that wants more. People who are shot go down from pain and wounds, so use `pain`, `limp`, `fall` and `die`.
+`drama` multiplies all of it, also what `fall` and `die` are given, for a game that wants more. People who are shot go down from pain and wounds, so use `pain`, `limp`, `fall` and `die`.
 
 ## What is real and what is not
 
@@ -51,7 +57,7 @@ one of 15 limbs while they are physical.
 | Getting up, two ways each from the front, a side and the back | Recorded people, CMU 140. The one that starts most like they lie is taken |
 | Limping, hand on the belly, bent over the leg | Recorded people, CMU 91 and 77. Actors, not patients |
 | Walk, run, standing | Recorded people, Microsoft Rocketbox |
-| First step 0.2 s after a push, the foot has gone 6 cm by 0.27 to 0.3 s | A study found 0.25 s on average, 0.16 at the earliest. **Read in a search result, the paper was not open to us** |
+| First step 0.2 s after a push | A study found 0.25 s on average, 0.16 at the earliest. **Read in a search result, the paper was not open to us** |
 | Falling | Physics. Hips are down 0.6 to 0.7 s after a hard shove. A recorded fall from a pulled rug takes 0.4 s from when they sink, a study names 0.72 s after losing balance (from a search result too) |
 | When one steps and when one falls, how arms fly out and reach for the ground, how firm muscles are | **Set by eye** by the maker of the ragdoll, and the head by us |
 | How long pain lasts | **Set by eye** |
@@ -69,13 +75,15 @@ Three projects got the same blows in newton seconds on the same person, except t
 - [Kickback](https://github.com/blugart-dev/kickback) (MIT): a shove of 200 newton seconds from the side bends the neck and the feet never move. Falling is a throw of
   dice, which was off. Its own audit says that the feet carry nothing and advises to write the muscles anew.
 - [EMIL](https://github.com/temabot41-dev/emil-ragdoll) (MIT): not tried. It brings a physics engine of its own, does not touch the scene and cannot get up yet, says its author.
-- godot-active-ragdoll (MIT): steps, reaches for the ground, gets up along a clip. Taken, with 14 changes: limbs need not lie along their
-  bones, nobody steps before a human could, no global names, and its invented crawl is left out.
+- godot-active-ragdoll (MIT): steps, reaches for the ground, gets up along a clip. Taken, with 17 changes: limbs need not lie along their
+  bones, nobody steps before a human could, a rise that is broken off leaves nothing behind, no global names, and its invented crawl is left out.
 
 ## Cannot
 
-- Meet other people or cars: limbs collide with the world on layer 1 only.
+- Push other people or cars. Limbs are stopped by what is on layer 1, people who stand there too, and nobody feels that.
+- Keep both feet planted before the first step: a hard shove drags them by up to 9 cm, for the leg is too short for a body that leans so far.
+- Show the blow itself while pain is shown: from the belt up one sees the recording then.
 - Step over things, hold on to something, or fall down stairs believably. Not tried.
-- Get up on a slope with the feet right, or be turned over by somebody.
+- Set the feet right on a slope, or be turned over by somebody.
 - Show blood, wounds or a face in pain, or make a sound.
 - Slow down with a game's own slow motion. Use `Engine.time_scale`.

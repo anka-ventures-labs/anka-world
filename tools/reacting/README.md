@@ -5,7 +5,7 @@ Makes what [reacting](../../addons/anka_world/reacting/README.md) needs, from op
 ```sh
 python3 tools/reacting/fetch.py WORK                                                     # 20 files, checked against fetched.tsv. Needs Pillow
 godot --headless --path . --script tools/reacting/make.gd -- WORK OUT                    # two people and 12 clips, 2 s
-python3 tools/reacting/bring.py SOURCE                                                   # the ragdoll, from its repository at the pinned commit
+python3 tools/reacting/bring.py SOURCE                                                   # the ragdoll, from its repository at the pinned commit, with 17 changes
 ```
 
 - `people.json` names the people and the clips. Another person of Rocketbox is one more line, another recording too.

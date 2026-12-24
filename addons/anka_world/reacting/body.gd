@@ -35,7 +35,10 @@ var limp := "" # clip to walk with instead of "Walk": "HurtLeg", "HurtBadly" (be
 var lie_for := 1.2 # seconds on the ground before somebody unhurt gets up. Below 0: only when `rise` is called
 var writhes := false # moves about while lying. Made up, not recorded
 var walk := 1.4
-var layer := 1 << 9 # of the limbs while they are physical
+var layer := 1 << 9: # of the limbs while they are physical. What shoots, looks or falls on people must look there too
+	set(to):
+		layer = to
+		if ragdoll: _set_layer()
 var _own_layer := 1
 var _step := Vector3.ZERO
 var _calm := 0.0
@@ -43,6 +46,7 @@ var _lies := 0.0
 var _clip := ""
 var _going := Vector3.ZERO
 var _rise_left := 0.0
+var _quicker: Tween
 var _roll := {} # get-up clip -> how the pelvis lies when it starts
 
 
@@ -50,13 +54,12 @@ var _roll := {} # get-up clip -> how the pelvis lies when it starts
 func _init(of: CharacterBody3D, on: Skeleton3D, clips: AnimationLibrary, radii := {}) -> void:
 	who = of
 	skeleton = on
-	_own_layer = who.collision_layer
 	skeleton.motion_scale = skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).origin.y
 	player.add_animation_library("", fitted(clips, String(skeleton.name)))
 	var profile := Profile.humanoid()
 	for bone: String in radii: profile.bones[bone].radius = radii[bone]
 	ragdoll = Ragdoll.create(skeleton, profile)
-	ragdoll.collision_layer = layer
+	_set_layer()
 	ragdoll.collision_mask = 1
 	ragdoll.wall_mask = 1
 	ragdoll.lateral_steps = true
@@ -78,9 +81,15 @@ func _init(of: CharacterBody3D, on: Skeleton3D, clips: AnimationLibrary, radii :
 
 
 func _ready() -> void:
-	skeleton.get_parent().add_child(player)
+	add_child(player)
+	player.root_node = player.get_path_to(skeleton.get_parent())
 	play("Idle", 0.0)
 	player.advance(0.0)
+
+
+func _set_layer() -> void:
+	ragdoll.collision_layer = layer
+	for limb: PhysicalBone3D in ragdoll.bones.values(): if limb.collision_layer: limb.collision_layer = layer
 
 
 # The same clips for a skeleton of another name. Everybody shares them.
@@ -109,6 +118,7 @@ func hit(at: Vector3, way: Vector3, impulse: float) -> String:
 	_calm = 0.0
 	match state:
 		LIES, DEAD: ragdoll.knock(part, by, "limp", Vector3.ZERO, at)
+		RISES when by.slide(Vector3.UP).length() / mass() > ragdoll.stumble_min_speed: fall(by / drama, part) # on no feet yet, nothing to catch it with
 		_:
 			_wake()
 			# What sends the whole body off is caught by steps or not at all. The rest only rocks what it hits.
@@ -126,7 +136,9 @@ func pain(part: String, much: float) -> void:
 
 # Down they go. `by`: a push in newton seconds that takes them off their feet.
 func fall(by := Vector3.ZERO, part := "Hips") -> void:
-	if state in [LIES, DEAD]: return
+	if state in [LIES, DEAD]:
+		_shift(by, part)
+		return
 	_down("fall", by, part)
 	state = LIES
 	_lies = 0.0
@@ -134,20 +146,28 @@ func fall(by := Vector3.ZERO, part := "Hips") -> void:
 
 
 func die(by := Vector3.ZERO, part := "UpperChest") -> void:
-	if state == DEAD: return
-	if state == LIES: ragdoll.collapse()
+	if state == DEAD:
+		_shift(by, part)
+		return
+	if state == LIES:
+		ragdoll.collapse()
+		_shift(by, part)
 	else: _down("die", by, part)
 	state = DEAD
 	ragdoll.writhe_time = 0.0
 	died.emit()
 
 
+# Whoever lies is moved by it.
+func _shift(by: Vector3, part: String) -> void: if not by.is_zero_approx(): ragdoll.knock(part, by * drama, "limp")
+
+
 func _down(how: String, by: Vector3, part: String) -> void:
 	flinch.stop()
-	who.collision_layer = 0
+	_hide()
 	_step = Vector3.ZERO
-	ragdoll.strength = 1.0
-	ragdoll.knock(part, by, how, who.velocity)
+	_stop_rising()
+	ragdoll.knock(part, by * drama, how, who.velocity)
 	who.velocity = Vector3.ZERO
 
 
@@ -164,7 +184,17 @@ func rise() -> bool:
 			off = d
 			best = name
 	var clip := player.get_animation(best)
-	who.global_transform = ragdoll.get_up_transform(who, Ragdoll.clip_pose(skeleton, clip, "Hips"))
+	# Until the next tick the drawn body still counts from where the character was.
+	_shown.stay(limb.global_transform * limb.body_offset.affine_inverse())
+	var size := who.scale
+	var to := ragdoll.get_up_transform(who, Ragdoll.clip_pose(skeleton, clip, "Hips"))
+	# On the ground they lie on, wherever they fell from, and on this side of any wall.
+	var over := limb.global_position
+	var under := who.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(over + Vector3.UP * 0.2, over + Vector3.DOWN * 1.5, ragdoll.collision_mask, [who.get_rid()]))
+	over.y = under.position.y if under else over.y - 0.1
+	who.global_transform = Transform3D(to.basis.scaled(size), over + Vector3.UP * 0.02)
+	who.move_and_collide(Vector3(to.origin.x - over.x, 0, to.origin.z - over.z))
+	who.move_and_collide(Vector3.DOWN * 1.2)
 	who.velocity = Vector3.ZERO
 	state = RISES
 	_clip = best
@@ -172,10 +202,19 @@ func rise() -> bool:
 	player.speed_scale = 0.4
 	player.play(best, 0.0)
 	player.seek(0.0, true)
-	create_tween().tween_property(player, "speed_scale", 1.0, 0.5).set_ease(Tween.EASE_IN)
+	_stop_rising()
+	_quicker = create_tween()
+	_quicker.tween_property(player, "speed_scale", 1.0, 0.5).set_ease(Tween.EASE_IN)
 	_rise_left = clip.length + 0.35
 	ragdoll.get_up(_rise_left, 0.35)
 	return true
+
+
+# Nothing of a rise goes on once it is over or broken off.
+func _stop_rising() -> void:
+	if _quicker: _quicker.kill()
+	_quicker = null
+	ragdoll.stop_rising()
 
 
 # How a pelvis lies: 0 on its back, plus or minus PI on its front, between them on a side.
@@ -194,6 +233,7 @@ func mass() -> float:
 # Every physics tick, with the velocity the game wants. Moves the character.
 func go(want: Vector3, dt: float) -> void:
 	_calm += dt
+	_shown.moved = false
 	_shown.off = state != STANDS or ragdoll.stumbling()
 	if state != STANDS:
 		who.velocity = Vector3(0, who.velocity.y - 9.81 * dt if state == RISES and not who.is_on_floor() else 0.0, 0)
@@ -243,7 +283,12 @@ func _wake() -> void:
 	ragdoll.simulator.influence = 1.0
 	if ragdoll.is_puppet(): return
 	ragdoll.puppet(true)
-	# The limbs are there now, and take what comes.
+	_hide()
+
+
+# The limbs are there now and take what comes. The character itself is nobody's target.
+func _hide() -> void:
+	if who.collision_layer: _own_layer = who.collision_layer
 	who.collision_layer = 0
 
 
@@ -258,6 +303,7 @@ func _rest(dt: float) -> void:
 func _stand() -> void:
 	state = STANDS
 	_calm = 0.0
+	_stop_rising()
 	player.speed_scale = 1.0
 	play("Idle", 0.4)
 	stood_up.emit()
@@ -266,9 +312,10 @@ func _stand() -> void:
 # Back on the feet at once, as after a load.
 func reset() -> void:
 	ragdoll.stop()
-	ragdoll.strength = 1.0
+	_stop_rising()
+	player.speed_scale = 1.0
 	flinch.stop()
-	who.collision_layer = _own_layer
+	if who.collision_layer == 0: who.collision_layer = _own_layer
 	who.velocity = Vector3.ZERO
 	_step = Vector3.ZERO
 	state = STANDS

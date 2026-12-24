@@ -45,6 +45,11 @@ func run() -> void:
 		await twisted(kind)
 	await hurts()
 	await walks()
+	await again()
+	await places()
+	await smooth()
+	await settings()
+	await swung()
 	await odd()
 	if not failed: print("ANKA REACTING OK")
 	quit(int(failed))
@@ -240,19 +245,25 @@ func knocked(kind: String) -> void:
 		check(said == ["fell"], label + ": says that it fell: " + str(said))
 		var lay := limb(body, "Hips")
 		var was := {}
-		while body.state == Body.LIES:
-			for name in body.ragdoll.bones: was[name] = limb(body, name)
+		var seen := {}
+		var leap := 0.0
+		while body.state == Body.LIES or body.state == Body.RISES and body._rise_left > 1.0:
+			if body.state == Body.LIES: for name in body.ragdoll.bones: was[name] = limb(body, name)
+			else: from_rise(body, was, label)
 			await physics_frame
-		for name in was: check(limb(body, name).distance_to(was[name]) < 0.05, "%s: %s jumps by %.2f m as it begins to rise" % [label, name, limb(body, name).distance_to(was[name])])
+			for name in body.ragdoll.bones:
+				var now := bone(body, name)
+				if seen.has(name): leap = maxf(leap, now.distance_to(seen[name]))
+				seen[name] = now
+		check(leap < 0.16, "%s: no drawn bone leaps while it lies and rises: %.2f m" % [label, leap])
 		lay = was.Hips
 		var from: String = body._clip
 		used[from] = true
-		var pelvis: PhysicalBone3D = body.ragdoll.bones.Hips
-		var lies := Body.roll_of((pelvis.global_transform * pelvis.body_offset.affine_inverse()).basis)
+		var lies: float = was.roll
 		var off := absf(angle_difference(lies, body._roll[from]))
 		for name in body._roll: check(off <= absf(angle_difference(lies, body._roll[name])) + 0.35, "%s: %s fits better than %s" % [label, name, from])
 		var jump := 0.0
-		var before := lay
+		var before := limb(body, "Hips")
 		while body.state == Body.RISES:
 			await physics_frame
 			jump = maxf(jump, limb(body, "Hips").distance_to(before))
@@ -264,6 +275,15 @@ func knocked(kind: String) -> void:
 		check(Vector2(bone(body, "Hips").x - lay.x, bone(body, "Hips").z - lay.z).length() < 1.6, label + ": where it lay")
 		gone(body)
 	check(used.size() >= 2, "%s: not always the same way up: %s" % [kind, used.keys()])
+
+
+# The limbs are where they were when the rise begins. Once only.
+func from_rise(body: Body, was: Dictionary, label: String) -> void:
+	if was.has("told"): return
+	for name in was: check(limb(body, name).distance_to(was[name]) < 0.05, "%s: %s jumps by %.2f m as it begins to rise" % [label, name, limb(body, name).distance_to(was[name])])
+	was.told = true
+	var pelvis: PhysicalBone3D = body.ragdoll.bones.Hips
+	was.roll = Body.roll_of((pelvis.global_transform * pelvis.body_offset.affine_inverse()).basis)
 
 
 # Which way an upper arm points.
@@ -432,3 +452,215 @@ func odd() -> void:
 	check(body.state == Body.STANDS and bone(body, "Head").y > 1.4, "stands in the end: state %d" % body.state)
 	gone(body)
 	await physics_frame
+
+
+func solid(size: Vector3, at: Vector3, turn := Basis.IDENTITY) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = size
+	body.add_child(shape)
+	body.transform = Transform3D(turn, at)
+	root.add_child(body)
+	return body
+
+
+func shove(body: Body, way: Vector3, much: float) -> void: body.hit(bone(body, "Chest") - way * 0.3 + Vector3.UP * 0.1, way, much)
+
+
+func until(body: Body, states: Array, seconds: float) -> float:
+	for i in roundi(seconds / STEP):
+		if body.state in states: return i * STEP
+		await physics_frame
+	return -1.0
+
+
+# Whoever has got up, or was put back on their feet, falls as easily as before. And in the middle of getting up too.
+func again() -> void:
+	for how in ["fresh", "up", "reset in a rise"]:
+		var body := person("shared")
+		body.lie_for = 0.2
+		await wait(0.4)
+		if how != "fresh":
+			body.fall(Vector3(0, 0, -150))
+			await until(body, [Body.RISES], 6.0)
+			if how == "up": await until(body, [Body.STANDS], 9.0)
+			else:
+				await wait(0.05)
+				body.reset()
+				for i in 20:
+					check(body.ragdoll.strength == 1.0 and body.player.speed_scale == 1.0, "reset in a rise: as strong and as quick as ever, %.2f, %.2f" % [body.ragdoll.strength, body.player.speed_scale])
+					await physics_frame
+			await wait(0.6)
+			check(body.ragdoll.strength == 1.0 and body.player.speed_scale == 1.0, how + ": nothing goes on: %.2f, %.2f" % [body.ragdoll.strength, body.player.speed_scale])
+		shove(body, body.who.global_basis.z, 230.0)
+		var t: float = await until(body, [Body.LIES], 3.0)
+		check(t >= 0.0 and t < 0.8, "%s: down %.2f s after a shove" % [how, t])
+		gone(body)
+	var body := person("shared")
+	body.lie_for = 0.2
+	await wait(0.4)
+	body.fall(Vector3(0, 0, -150))
+	await until(body, [Body.RISES], 6.0)
+	await wait(1.5)
+	shove(body, Vector3.RIGHT, 120.0)
+	check(body.state == Body.LIES, "shoved while getting up: down again")
+	check(await until(body, [Body.STANDS], 14.0) > 0.0, "and up in the end")
+	gone(body)
+
+
+# Off a ledge, on a slope, and beside walls: gets up where it lies, on the ground there is and on this side of the wall.
+func places() -> void:
+	var far := Vector3(60, 0, 0)
+	var ledge := solid(Vector3(4, 3, 4), far + Vector3(0, 1.5, 0))
+	var body := person("shared", far + Vector3(0, 3.01, 1.6))
+	body.lie_for = 0.4
+	await wait(0.5)
+	shove(body, Vector3.BACK, 260.0)
+	await until(body, [Body.RISES], 8.0)
+	check(body.who.position.y < 0.1 and limb(body, "Hips").y < 0.5, "off a ledge: rises from %.2f m, hips %.2f" % [body.who.position.y, limb(body, "Hips").y])
+	check(await until(body, [Body.STANDS], 9.0) > 0.0 and absf(body.who.position.y) < 0.05, "and stands below")
+	gone(body)
+	ledge.free()
+	var slope := solid(Vector3(30, 1, 30), far, Basis(Vector3.RIGHT, 0.35))
+	for way in [Vector3.BACK, Vector3.FORWARD]:
+		body = person("shared", far + Vector3(0, 0.56, 0))
+		body.lie_for = 0.4
+		await wait(0.5)
+		shove(body, way, 230.0)
+		await until(body, [Body.RISES], 8.0)
+		var hips := limb(body, "Hips")
+		var under := root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(body.who.position + Vector3.UP * 2.0, body.who.position + Vector3.DOWN * 3.0, 1))
+		check(under and absf(under.position.y - body.who.position.y) < 0.3, "on a slope, along %s: rises %.2f m off the ground" % [way, body.who.position.y - under.position.y if under else INF])
+		check(await until(body, [Body.STANDS], 9.0) > 0.0 and body.who.position.distance_to(hips) < 3.0, "on a slope, along %s: stands" % way)
+		gone(body)
+	slope.free()
+	for case in [[0.1, 0.0], [0.1, PI / 2], [0.1, -PI / 2], [0.1, PI], [0.3, PI / 2], [0.3, -PI / 2]]:
+		var wall := solid(Vector3(8, 3, case[0]), far + Vector3(0, 1.5, -1.0))
+		body = person("shared", far, case[1])
+		body.lie_for = 0.4
+		await wait(0.4)
+		shove(body, Vector3.FORWARD, 230.0)
+		await until(body, [Body.LIES], 3.0)
+		var up: float = await until(body, [Body.STANDS], 14.0)
+		await wait(0.7)
+		check(up > 0.0 and body.who.position.z > -1.0 and bone(body, "Head").z > -1.0 and bone(body, "Head").y > 1.4, "by a wall of %.1f m, turned by %.1f: up after %.1f s, at %.2f m, the wall is at -1" % [case[0], case[1], up, body.who.position.z])
+		gone(body)
+		wall.free()
+
+
+# What is drawn does not leap, whatever follows on pain.
+func smooth() -> void:
+	for then in ["leg", "fall", "shove", "bullet", "die", "nothing"]:
+		var body := person("shared")
+		await wait(0.4)
+		body.pain("Chest", 1.0)
+		await wait(0.6)
+		match then:
+			"leg": body.pain("LeftLowerLeg", 1.0)
+			"fall": body.fall()
+			"shove": shove(body, Vector3.FORWARD, 80.0)
+			"bullet": shove(body, Vector3.FORWARD, 5.0)
+			"die": body.die()
+		var was := {}
+		var leap := 0.0
+		var what := ""
+		for i in 40:
+			for name in ["Head", "LeftHand", "RightHand", "LeftLowerArm", "RightLowerArm"]:
+				var now := bone(body, name)
+				if was.has(name) and now.distance_to(was[name]) > leap:
+					leap = now.distance_to(was[name])
+					what = name
+				was[name] = now
+			await physics_frame
+		check(leap < 0.16, "pain, then %s: the %s leaps by %.2f m" % [then, what, leap])
+		gone(body)
+
+
+func settings() -> void:
+	# Those who lie are moved by what comes, and `drama` counts for all of it.
+	var went := {}
+	for how in ["die", "fall", "hit"]:
+		for drama in [1.0, 2.0]:
+			var body := person("shared")
+			body.lie_for = -1.0
+			await wait(0.3)
+			body.fall(Vector3(0, 0, -1))
+			await wait(2.5)
+			body.drama = drama
+			var lay := limb(body, "Hips")
+			match how:
+				"die": body.die(Vector3(100, 0, 0))
+				"fall": body.fall(Vector3(100, 0, 0))
+				"hit": body.hit(limb(body, "Hips"), Vector3.RIGHT, 100.0)
+			await wait(1.0)
+			went[how + str(drama)] = limb(body, "Hips").x - lay.x
+			gone(body)
+		check(went[how + "1.0"] > 0.08 and went[how + "2.0"] > went[how + "1.0"] * 1.4, "%s moves one who lies by %.2f m, twice as hard by %.2f" % [how, went[how + "1.0"], went[how + "2.0"]])
+	# Layers are the game's.
+	var body := person("shared")
+	body.layer = 1 << 5
+	body.who.collision_layer = 4
+	await wait(0.3)
+	shove(body, Vector3.FORWARD, 5.0)
+	await physics_frame
+	check(body.ragdoll.bones.Head.collision_layer & (1 << 5) and not body.ragdoll.bones.Head.collision_layer & (1 << 9), "the limbs lie on the layer that was set: %d" % body.ragdoll.bones.Head.collision_layer)
+	await wait(3.5)
+	check(body.who.collision_layer == 4, "and the character goes back to its own: %d" % body.who.collision_layer)
+	gone(body)
+	# A big one stays big.
+	body = person("shared")
+	body.lie_for = 0.2
+	body.who.scale = Vector3.ONE * 1.15
+	await wait(0.3)
+	body.fall(Vector3(0, 0, -120))
+	await until(body, [Body.RISES], 6.0)
+	await until(body, [Body.STANDS], 9.0)
+	check(absf(body.who.scale.x - 1.15) < 0.01, "a big one stays big: %.2f" % body.who.scale.x)
+	gone(body)
+	# Made before it is in the world, the skeleton right under the character, and without a neck.
+	var who := CharacterBody3D.new()
+	var top := skeleton_of("tall")
+	var sk: Skeleton3D = top.get_child(0)
+	top.remove_child(sk)
+	top.free()
+	who.add_child(sk)
+	sk.set_bone_name(sk.find_bone("Neck"), "Collar")
+	var other := Body.new(who, sk, clips) # with turns for a neck that is not there
+	who.add_child(other)
+	root.add_child(who)
+	await wait(0.3)
+	check(other.player.is_playing() and sk.get_bone_pose_rotation(sk.find_bone("LeftUpperArm")).angle_to(sk.get_bone_rest(sk.find_bone("LeftUpperArm")).basis.get_rotation_quaternion()) > 0.3, "it moves, wherever the skeleton hangs")
+	bodies.append(other)
+	other.pain("Chest", 1.0)
+	await wait(0.5)
+	gone(other)
+
+
+# One swing meets somebody once, though they turn from one body into fifteen limbs. By the rules of the range.
+func swung() -> void:
+	var people: Object = load("res://tools/weapons/range_people.gd").new()
+	var world := Node3D.new()
+	root.add_child(world)
+	people.build(world)
+	var tick := func(): people.tick(STEP)
+	physics_frame.connect(tick)
+	await wait(0.4)
+	var body: Node = people.all[0]
+	var blade: RefCounted = load("res://addons/anka_world/weapons/blade.gd").new(JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/sabre.json")),
+			JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/swings.json")))
+	var met := [0]
+	blade.began.connect(func(_kind, _index): people.swing())
+	blade.struck.connect(func(hit):
+		met[0] += 1
+		people.cut(hit.collider, hit.position, hit.direction, sqrt(2.0 * hit.energy * hit.mass), hit.energy, false))
+	for swing in 2:
+		blade.attack()
+		var eye := Transform3D(Basis.IDENTITY, body.who.global_position + Vector3(0, 1.6, 0.85))
+		for i in 60:
+			blade.tick(STEP, eye, root.world_3d.direct_space_state)
+			await physics_frame
+		check(people.counts.hit == swing + 1, "swing %d of a sabre met %d bodies and counts as %d" % [swing + 1, met[0], people.counts.hit])
+	check(met[0] > 2, "the blade itself meets several: %d" % met[0])
+	physics_frame.disconnect(tick)
+	world.free()

@@ -220,6 +220,7 @@ var _pose_now := {}          # bone name → Transform3D
 var _pose_prev := {}
 var _pose_t := 0
 var _pose_dt := 0.0
+var _gaining: Tween
 
 
 ## Build bodies from profile on skeleton and return the node (added as a child of skeleton).
@@ -1873,7 +1874,19 @@ func get_up(duration: float, blend := 0.5) -> void:
 	puppet(true, true)
 	_getup_until = _t + duration
 	strength = 0.3
-	create_tween().tween_property(self, "strength", 1.0, blend)
+	stop_rising()
+	_getup_until = _t + duration
+	strength = 0.3
+	_gaining = create_tween()
+	_gaining.tween_property(self, "strength", 1.0, blend)
+
+
+## The rise is over, or broken off: balance counts again and the muscles have their whole strength.
+func stop_rising() -> void:
+	if _gaining: _gaining.kill()
+	_gaining = null
+	_getup_until = -1.0
+	strength = 1.0
 
 
 ## Lead a body to the place a world rotation of its bone puts it, turning about its joint (where it is now): velocity
