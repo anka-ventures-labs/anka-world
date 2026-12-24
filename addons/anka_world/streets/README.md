@@ -81,6 +81,12 @@ More that a game may want: `ride.indicate(-1)` for its stalk, which goes back by
 `ride.bonnet` looks from over the bonnet, `ride.walk_out(dt, from, to)` brings the eye out of the car as softly as it went in, `ride.rescue(point)` sets it down where a
 way leads there, for when `go` found none. A game with traffic of its own gives it as `traffic`, with `models` [] if something else draws the others. In reverse the screen shows what is behind.
 
+## Shadows of vehicles
+
+A whole scooter has some 80,000 triangles and its light copy 2,500, and the sun draws everything again for each of its shadow maps. In Ocean Park vehicles and people made 5 to 7 of 9 to 13 million triangles of shadows. So each
+whole vehicle throws the shadow of its light copy, drawn in by 25 mm so that it does not fall on the body itself, and by 12 mm on two wheels. `fleet.light_shadows = false` gives back their own, and `crowd.light_shadows` does the same for people. Beside each other at 3, 6 and 10 m
+by a sun at 13°, a car, a scooter with its rider and people differ by more than a tenth of full brightness in 0.1 % of the picture or less. A bus does in 0.4 %: light through its windows no longer falls on the ground behind it, for its light copy has dark panes. A car that somebody drives (`ride.gd`) throws its own.
+
 ## Fewer draws
 
 A town of 64 m sections is some 900 draws of level ground in a street view, and 600 more for shadows that level ground throws on itself. In Ocean Park this took them to 21 and 13:
@@ -164,6 +170,10 @@ func _process(dt):
 ```
 
 `life.gd` is all of this in one node, with rows of scooters that stand before shops, for a place that has not counted anything yet: `life.setup(town, finish.life(camera))`.
+
+Every car that stands has one owner there, whoever put it: the rows at the kerb by the hour, those before shops (`cars_at`), and those that a photograph shows (`stood`, as `lot_cars.gd` takes them for `beside`). `fleet.gd` draws them out of one
+budget of whole cars, the footing stops people and wheels, and the traffic learns what room they leave: `traffic.stand(parked.news(), true)` adds those of a street that somebody has just come into. Their places stay taken while they are out for the day.
+`lot_cars.gd` is for car parks, and for roads without such a life.
 
 - A vehicle keeps its `kind` with every key you gave it, so `v.kind.model` says what to draw. `vehicles/fleet.gd` draws them and `people/crowd.gd` the people.
 - `traffic.unseen` and `strollers.unseen` decide where one may appear. A kind with `roads` keeps to those kinds of road.

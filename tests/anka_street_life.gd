@@ -90,6 +90,8 @@ func parked(town: Town, name: String) -> void:
 	for i in 400:
 		if two.follow(net.point(0, 5.0)): break
 	check(one.cars.size() > 4, "%s: %d cars parked" % [name, one.cars.size()])
+	var told := one.news()
+	check(told.size() >= one.cars.size() and one.news().is_empty() and one.cars.all(func(car): return told.any(func(b): return b.pose == car.at)), name + ": the traffic does not hear of every parked car once")
 	var ids := func(all): 
 		var out: Array = all.map(func(c): return [c.id, c.at])
 		out.sort_custom(func(a, b): return a[0] < b[0])

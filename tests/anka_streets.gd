@@ -355,6 +355,17 @@ func parked() -> void:
 	late.stand([stood.call(120.0, 0.0)])
 	check(caught.away and not free.away, "somebody stands in a parked car")
 	late.stand([])
+	# Bit by bit, as rows by the kerb turn up: the same as all at once, and those that only stand beside a lane send nobody away.
+	var all := [stood.call(120.0, 2.9), stood.call(85.0, -1.6), stood.call(8.0, 0.0), stood.call(40.0, 92.0)]
+	late.stand(all)
+	var wanted: Array = net.lanes.map(func(row): return [row.clear, row.get("beside", -1.0), row.get("open", -1.0)])
+	late.stand([])
+	var rider := late.add({}, 3, 60.0)
+	late.stand([all[0]], true)
+	check(not rider.is_empty() and not rider.away, "sent away by a car beside its lane")
+	for body in all.slice(1): late.stand([body], true)
+	check(rider.away and net.lanes.map(func(row): return [row.clear, row.get("beside", -1.0), row.get("open", -1.0)]) == wanted, "rows told one by one leave another room")
+	late.stand([])
 
 
 # Behind a junction the road forks at once. One way is 3 m long and shut, so whoever waits there still stands in front of the fork.

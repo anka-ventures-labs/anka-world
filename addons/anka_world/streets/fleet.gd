@@ -61,6 +61,8 @@ var distant: Distant
 var _traffic: Traffic
 var _models: Array
 var _was := {}
+# Cars whose own row says how they are painted.
+var _painted := {}
 var _bend := {}
 var _model_of := {}
 var _plate_of := {}
@@ -239,7 +241,7 @@ func _read_on() -> bool:
 
 func _drop(id) -> void:
 	_free_car(id)
-	for kept in [_plate_of, _yaw, _lean, _crew, _known]: kept.erase(id)
+	for kept in [_plate_of, _yaw, _lean, _crew, _known, _painted]: kept.erase(id)
 
 
 func _free_car(id) -> void:
@@ -266,6 +268,7 @@ func _plate(id, plates: Array) -> Variant:
 
 # The same number has the same colour every time.
 func _paint(id, row: Dictionary) -> Dictionary:
+	if _painted.has(id): return _painted[id] if _painted[id] is Dictionary else {"pigment": _painted[id]}
 	if not row.get("paints"): return {"pigment": _sheets[row.folder].finishes.get("paint", {}).get("pigment", "#c9cacb")}
 	var one = row.paints[hash(id) % row.paints.size()]
 	return one if one is Dictionary else {"pigment": one}
@@ -329,7 +332,9 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 	var there := {}
 	var made := false
 	var eye := camera.global_position
-	for row in rows: there[row.id] = true
+	for row in rows:
+		there[row.id] = true
+		if row.has("paint"): _painted[row.id] = row.paint
 	# First those that leave: whoever comes may want their number.
 	for id in _known.keys():
 		if not there.has(id): _drop(id)

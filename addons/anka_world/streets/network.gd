@@ -82,14 +82,16 @@ func takes(id: int, width: float, who := "") -> bool:
 
 
 ## Bodies that stand still and reach into lanes, { pose, half } each: a lane is only as wide there as they leave it on both sides of its middle. What is passed
-## by does not count. An empty list gives everything back.
-func narrow(bodies: Array) -> void:
-	for lane in lanes:
+## by does not count. An empty list gives everything back. With `more` they come to those that stand already. Returns the lanes that have less room now, and how much they had:
+## { lane: metres }.
+func narrow(bodies: Array, more := false) -> Dictionary:
+	var less := {}
+	for lane in lanes if not more else []:
 		if not lane.has("open"): continue
 		lane.clear = lane.open
 		lane.erase("open")
 		lane.erase("beside")
-	if bodies.is_empty(): return
+	if bodies.is_empty(): return less
 	const CELL := 16.0
 	const WIDEST := 4.0
 	var near := {}
@@ -100,7 +102,14 @@ func narrow(bodies: Array) -> void:
 				var cell := Vector2i(x, z)
 				if not near.has(cell): near[cell] = []
 				near[cell].append(i)
-	for id in lanes.size():
+	# A few that come later are asked about where they stand, and not by every lane of a town.
+	var asked := {}
+	if more:
+		for body in bodies:
+			for id in around(body.pose.origin, body.half.length() + WIDEST):
+				asked[id] = true
+				for next in lanes[id].next: asked[next] = true
+	for id in asked if more else lanes.size():
 		var line := at[id]
 		var least := INF
 		for i in line.size() - 1:
@@ -116,9 +125,11 @@ func narrow(bodies: Array) -> void:
 				if high < minf(line[i].y, line[i + 1].y) - 2.5 or high > maxf(line[i].y, line[i + 1].y) + 2.5: continue
 				least = minf(least, _from_box(a, b, bodies[k].pose, bodies[k].half))
 		if least > WIDEST: continue
-		lanes[id].open = lanes[id].clear
-		lanes[id].beside = least * 2.0
+		if not lanes[id].has("open"): lanes[id].open = lanes[id].clear
+		lanes[id].beside = minf(least * 2.0, lanes[id].get("beside", INF))
+		if least * 2.0 < lanes[id].clear: less[id] = lanes[id].clear
 		lanes[id].clear = minf(lanes[id].clear, least * 2.0)
+	return less
 
 
 # Metres between a stretch from a to b and the outline of a body, seen from above. Nothing if they meet.
