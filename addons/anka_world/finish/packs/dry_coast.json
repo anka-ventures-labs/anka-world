@@ -1,6 +1,6 @@
 {
  "like": "base",
- "life": {"bikes": 0.35, "assets": ["assets/people/walkers", "assets/cars/volvo_s90", "assets/bikes/vinfast_evo200"]},
+ "life": {"bikes": 0.35, "assets": ["assets/people/walkers", "assets/goods", "assets/cars/volvo_s90", "assets/bikes/vinfast_evo200"]},
  "about": "A town on a coast with dry summers: thick plastered or stone houses with shutters and tiled roofs, worn pale asphalt, stone slabs, few trees in tubs and rows.",
  "from": "stand-in: estimated by eye from pictures of Mediterranean towns",
  "sky": {"clouds": 0.55, "high": 0.5, "aerosol_depth": 0.12},
@@ -16,7 +16,22 @@
  },
  "walls": {
   "kinds": {"shop": {"hood": 0.48, "hood_out": 0.1}, "roller": {"hood": 0.48, "hood_out": 0.1}},
-  "signs": ["BAR", "FARMACIA", "PANIFICIO", "TABACCHI", "ALIMENTARI", "TRATTORIA", "FERRAMENTA", "SARTORIA", "EDICOLA", "MACELLERIA", "OTTICA", "FIORI"],
+  "signs": [
+   {"say": "Bar", "under": "Caffè · Gelato", "trade": "cafe"},
+   {"say": "FARMACIA", "trade": "pharmacy"},
+   {"say": "Panificio", "trade": "bakery"},
+   {"say": "TABACCHI", "trade": "books"},
+   {"say": "Alimentari", "under": "Salumi e formaggi", "trade": "grocer"},
+   {"say": "Trattoria", "under": "Cucina casalinga", "trade": "cafe"},
+   {"say": "FERRAMENTA", "under": "Vernici", "trade": "hardware"},
+   {"say": "Sartoria", "trade": "clothes"},
+   {"say": "EDICOLA", "trade": "books"},
+   {"say": "Abbigliamento", "trade": "clothes"},
+   {"say": "CASALINGHI", "trade": "kitchen"},
+   {"say": "Pasticceria", "trade": "bakery"},
+   {"say": "FRUTTA E VERDURA", "trade": "grocer"},
+   {"say": "ELETTRONICA", "trade": "electronics"}
+  ],
   "usual": "house",
   "palettes": {
    "ochre": {

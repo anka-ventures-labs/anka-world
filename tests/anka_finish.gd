@@ -6,6 +6,9 @@ const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Life := preload("res://addons/anka_world/streets/life.gd")
+const Boards := preload("res://addons/anka_world/fronts/boards.gd")
+const Paving := preload("res://addons/anka_world/paving/paving.gd")
+const Seams := preload("res://addons/anka_world/paving/seams.gd")
 const Wet := preload("res://addons/anka_world/weather/wet.gd")
 var ok := true
 
@@ -20,8 +23,35 @@ func _initialize() -> void:
 	run.call_deferred()
 
 
+func small_things() -> void:
+	# A colour that was measured stays the mean of the ground however strong its grain is.
+	var noisy := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var dice := RandomNumberGenerator.new()
+	for i in 4096: noisy.set_pixel(i % 64, i / 64, Color(0.5, 0.5, clampf(dice.randfn(0.5, 0.15), 0.0, 1.0)))
+	var even := Paving._even(noisy, 1.0)
+	var sum := 0.0
+	for i in 4096: sum += even * pow(noisy.get_pixel(i % 64, i / 64).b * 2.0, 2.2)
+	check(even < 0.95 and absf(sum / 4096.0 - 1.0) < 0.06, "Grain changes the colour of the ground: %.3f" % (sum / 4096.0))
+	# Two cracks are two ribbons, as long as they are, and lie face up.
+	var holder := Node3D.new()
+	Seams.lay(holder, PackedFloat32Array([0, 1, 0, 0.05, 3, 1, 1, 0, 0.05, 1, 2, 1, 0.2, 0.05, 1, 5, 1, 5, 0.01, 2, 5, 1, 6, 0.01, 0]))
+	var mesh: ArrayMesh = holder.get_child(0).mesh if holder.get_child_count() == 1 else null
+	check(mesh != null and mesh.get_faces().size() == 18, "Two cracks of two and one pieces make six triangles")
+	if mesh:
+		var f := mesh.get_faces()
+		for i in range(0, f.size(), 3): check((f[i + 2] - f[i]).cross(f[i + 1] - f[i]).y > 0.0, "A crack looks down")
+	holder.free()
+	# Blanks in an entry are filled the same way every time, and what it says itself stays.
+	var one := Boards.filled({"say": "CAFE", "look": "split"}, 3, ["anton", "lobster"])
+	check(one == Boards.filled({"say": "CAFE", "look": "split"}, 3, ["anton", "lobster"]) and one.look == "split" and one.has("font") and one.has("tones"), "Boards: %s" % one)
+	var faces := Boards.fonts("res://assets/finish/common/fonts")
+	check(faces.size() >= 8, "%d fonts" % faces.size())
+	for name in faces: check(faces[name].get_string_size("PHỞ Ộ Ử ß é", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x > 60.0 and faces[name].has_char("P".unicode_at(0)) and faces[name].fallbacks.any(func(f): return f.has_char("Ở".unicode_at(0))) , name + " cannot write Vietnamese")
+
+
 func run() -> void:
 	var work := OS.get_cmdline_user_args()[0]
+	small_things()
 	for name in ["town_left", "town_high"]:
 		var town := Town.new()
 		root.add_child(town)

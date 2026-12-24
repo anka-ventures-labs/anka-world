@@ -96,7 +96,7 @@ void fragment() {
 					vec4 tint = texelFetch(anka_front_paint, ivec2(10, palette), 0), bars = texelFetch(anka_front_paint, ivec2(3, palette), 0);
 					bool dark = t[7].x > 0.0 && b.y < s + t[7].x;
 					float share = anka_front_lit * t[6].z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r;
-					vec3 room = t[4].w > 7.0 ? anka_shop(b, d, vec3(w, h, t[4].w), seed, share, t[9].w) : anka_room(b, d, vec3(w, h, t[4].w), seed, share);
+					vec3 room = t[4].w > 7.0 ? anka_shop(b, d, vec3(w, h, t[4].w), seed, share, t[9].w, pixel) : anka_room(b, d, vec3(w, h, t[4].w), seed, share);
 					glass = true;
 					float mirror;
 					vec3 street = anka_pane(d, vec2(v_along.x, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0)), tint.a, seed, mirror);
@@ -112,7 +112,7 @@ void fragment() {
 					glass = true;
 					color = vec3(0.0);
 					rough = 1.0;
-					glow = anka_shop(b, d, vec3(w, h, t[4].w), seed, anka_front_lit * t[6].z + step(0.02, anka_front_lit) * 0.6, t[9].w) * mix(1.25, 0.6, smoothstep(0.02, 0.3, anka_front_lit));
+					glow = anka_shop(b, d, vec3(w, h, t[4].w), seed, anka_front_lit * t[6].z + step(0.02, anka_front_lit) * 0.6, t[9].w, pixel) * mix(1.25, 0.6, smoothstep(0.02, 0.3, anka_front_lit));
 				} else slot = back == 1 ? 9 : 8;
 			}
 			shade = mix(1.0, 0.55, smoothstep(0.0, 1.5, deep));
@@ -145,10 +145,10 @@ void fragment() {
 		rough = a.rough; metal = a.metal;
 		if (slot == 9) color *= 0.65;
 		if (slot == 7) {
-			float b1 = anka_dice(vec2(seed * 311.0, 5.0));
 			vec2 board_size = vec2(r - l, max(t[5].z, 0.05));
-			color = anka_board(vec2(p.x - l, p.y - h + t[0].w) / board_size, board_size, seed);
-			glow = color * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * step(b1, 0.8) * 0.9;
+			vec4 board = anka_board(vec2(p.x - l, p.y - h + t[0].w) / board_size, board_size, seed);
+			color = board.rgb;
+			glow = color * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
 		}
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {
 			float age = texelFetch(anka_front_paint, ivec2(15, palette), 0).g;

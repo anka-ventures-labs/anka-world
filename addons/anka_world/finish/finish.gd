@@ -16,6 +16,7 @@ extends Node3D
 
 const Folder := preload("../vehicles/folder.gd")
 const Paving := preload("../paving/paving.gd")
+const Seams := preload("../paving/seams.gd")
 const Fronts := preload("../fronts/fronts.gd")
 const Grove := preload("../planting/grove.gd")
 const Lawn := preload("../planting/lawn.gd")
@@ -47,6 +48,7 @@ var _wet := -1.0
 var _lies := {}
 var _heaps: Array[MultiMeshInstance3D] = []
 var _swept := 34.0
+var _seam: ShaderMaterial
 var _from := Vector3.INF
 
 
@@ -110,6 +112,7 @@ func dress(town: Node3D) -> void:
 	if town.block <= 0.0: town.block = 128.0
 	town.together = paving.together(finishes)
 	for mat in paving.materials(): still.bind(mat)
+	if FileAccess.file_exists(_folder.path_join("seams.bin")): _seam = Seams.lay(self, FileAccess.get_file_as_bytes(_folder.path_join("seams.bin")).to_float32_array(), 45.0 if cheap else 85.0)
 	# The same outlines keep stopping whoever walks into them.
 	for finish in ["wall", "roof"]:
 		if not town.without.has(finish): town.without.append(finish)
@@ -125,7 +128,8 @@ func dress(town: Node3D) -> void:
 	for mat in fronts.materials(): still.bind(mat)
 	var over: Dictionary = how.walls.across
 	fronts.across(over.far, over.high, Color(over.tone))
-	fronts.signs(how.walls.signs)
+	fronts.goods(_assets.get_base_dir().path_join("goods"))
+	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")))
 	_plant(rule)
 	_stand(rule)
 
@@ -331,6 +335,7 @@ func light(rig: Node3D, hour: float) -> void:
 func weather(wet: RefCounted) -> void:
 	if _wet < 0.0:
 		for mat in paving.materials(): wet.adopt(mat)
+		if _seam: wet.adopt(_seam)
 	if _wet == wet.amount: return
 	_wet = wet.amount
 	fronts.tell("anka_front_wet", _wet)

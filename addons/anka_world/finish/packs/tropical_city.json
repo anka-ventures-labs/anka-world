@@ -7,7 +7,15 @@
  "ground": {
   "rows": {
    "road": {"wide": 1.0, "second": {"share": 0.4}},
-   "pavement": {"joint": [0.3, 0.3, 0.006, 0.0], "low": [0.36, 0.33, 0.31], "high": [0.6, 0.55, 0.51], "stone": [0.4, 0.38, 0.33, 0.2], "dirt": 0.85, "broken": 0.08},
+   "pavement": {
+    "joint": [0.3, 0.3, 0.006, 0.0],
+    "pressed": [4, 0.011, 0.4, 0.75],
+    "low": [0.36, 0.33, 0.31],
+    "high": [0.6, 0.55, 0.51],
+    "stone": [0.4, 0.38, 0.33, 0.2],
+    "dirt": 0.85,
+    "broken": 0.08
+   },
    "soil": {"low": [0.24, 0.17, 0.11], "high": [0.5, 0.38, 0.27]}
   },
   "wild": "yard"
@@ -15,7 +23,30 @@
  "walls": {
   "weather": 1.7,
   "bills": 0.7,
-  "signs": ["CÀ PHÊ", "TẠP HÓA", "NHÀ THUỐC", "BÁNH MÌ", "CƠM TẤM", "PHỞ", "SỬA XE", "ĐIỆN THOẠI", "KHÁCH SẠN", "TIỆM VÀNG", "QUẦN ÁO", "TRÀ SỮA", "IN ẤN", "HỚT TÓC"],
+  "signs": [
+   {"say": "CÀ PHÊ", "under": "Sáng · Trưa · Tối", "trade": "cafe"},
+   {"say": "TẠP HÓA", "trade": "grocer"},
+   {"say": "Nhà thuốc", "trade": "pharmacy"},
+   {"say": "Bánh mì", "under": "Giòn nóng mỗi ngày", "trade": "bakery"},
+   {"say": "CƠM TẤM", "under": "Sườn · Bì · Chả", "trade": "cafe"},
+   {"say": "PHỞ BÒ", "under": "Tái · Nạm · Gầu", "trade": "cafe"},
+   {"say": "SỬA XE MÁY", "under": "Vá ruột · Thay nhớt", "trade": "hardware"},
+   {"say": "ĐIỆN THOẠI", "under": "Mua bán · Sửa chữa", "trade": "electronics"},
+   {"say": "Thời trang nữ", "trade": "clothes"},
+   {"say": "QUẦN ÁO TRẺ EM", "trade": "clothes"},
+   {"say": "Trà sữa", "trade": "cafe"},
+   {"say": "NHÀ SÁCH", "under": "Văn phòng phẩm", "trade": "books"},
+   {"say": "ĐỒ GIA DỤNG", "trade": "kitchen"},
+   {"say": "KIM KHÍ ĐIỆN NƯỚC", "trade": "hardware"},
+   {"say": "BÁCH HÓA", "under": "Gạo · Mắm · Dầu ăn", "trade": "grocer"},
+   {"say": "Tiệm bánh ngọt", "trade": "bakery"},
+   {"say": "BÚN CHẢ", "trade": "cafe"},
+   {"say": "TÂN DƯỢC", "trade": "pharmacy"},
+   {"say": "Giày dép", "trade": "clothes"},
+   {"say": "SIM THẺ", "under": "Nạp tiền", "trade": "electronics"},
+   {"say": "CHÈ · SINH TỐ", "trade": "cafe"},
+   {"say": "TRÁI CÂY", "under": "Tươi mỗi ngày", "trade": "grocer"}
+  ],
   "usual": "tube",
   "palettes": {
    "white": {"like": "base", "wall": ["#d5d0c4", "plaster"], "trim": ["#cfcabd", "plaster"], "roof": ["#8a3b2e", "sheet"], "age": 0.6},
@@ -137,7 +168,7 @@
   "walkers": 60,
   "bikes": 0.78,
   "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
-  "assets": ["assets/people/walkers", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
+  "assets": ["assets/people/walkers", "assets/goods", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
  },
  "things": {"scooter": {"share": 0.5, "row": [2, 7], "room": 2.5}, "pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}}
 }

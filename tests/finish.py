@@ -42,6 +42,10 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     assert len(trees) and set(L.at(trees[:, 0], trees[:, 2])) <= {CODE[k] for k in ("pavement", "path", "ground", "grass", "wood", "sand", "kerb")}, town
     for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach - 0.15, "A crown grows into a house"
     assert report["things"]["lamp"] and report["things"]["litter"] and report["things"]["drain"], report
+    # Cracks lie on the road and nowhere else, are as wide as a finger or a hand, and none is a single point.
+    cracks = np.frombuffer((out / "seams.bin").read_bytes(), "<f4").reshape(-1, 5)
+    assert len(cracks) > 40 and (L.at(cracks[:, 0], cracks[:, 2]) == CODE["road"]).all() and cracks[:, 3].min() > 0.005 and cracks[:, 3].max() < 0.12, (town, len(cracks))
+    assert abs(cracks[:, 1] - L.base(cracks[:, 0], cracks[:, 2])).max() < 0.001 and report["cracks"] == (cracks[:, 4] > 1.5).sum() > 3
     # Whoever walks has a way that is no house, and it leads on at its ends.
     paths = json.loads((out / "paths.json").read_text())["lines"]
     ends = {}

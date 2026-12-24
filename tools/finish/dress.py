@@ -136,7 +136,9 @@ class Dress:
                     elif one == "walks": put(p + side * (width / 2 + 1.2) * dice.choice([-1, 1]), side, 3.0, dice.uniform(*how[one]["wide"]))
                     elif dice.random() < 0.5: put(p, side, width + 0.6, dice.uniform(*how[one]["wide"]))
                     else: put(p + side * dice.uniform(-0.35, 0.35) * width, w, dice.uniform(6, 24), dice.uniform(*how[one]["wide"]))
-        inside, number = np.zeros(L.what.shape, np.float32), np.zeros(L.what.shape, np.uint8)
+        # Whoever sets a cover digs a square round it.
+        for x, _, z, turn, _ in self.things.get("manhole", []): put(np.array([x, z]), np.array([math.cos(turn), -math.sin(turn)]), *dice.uniform(1.0, 1.35, 2))
+        number = np.zeros(L.what.shape, np.uint8)
         field = np.full(L.what.shape, -1.28, np.float32)
         for k, corners in enumerate(out):
             c = (corners - L.box[:2]) / L.cell - 0.5
@@ -156,6 +158,55 @@ class Dress:
             number[z0:z1, x0:x1][better] = 1 + int(dice.integers(255))
         self.save("mend.bin", np.clip((field / 2.56 + 0.5) * 255, 0, 255).round().astype(np.uint8), number)
         return len(out)
+
+    def seams(self):
+        """Long cracks: across a street where it moves with the seasons, along it where two lanes were laid at different times. Some were sealed."""
+        L, how, dice, out = self.land, self.how["ground"].get("cracks"), self.dice, []
+        if not how: return 0
+        def line(points_, sealed):
+            """Kept where it lies on the road, in pieces."""
+            points_ = np.asarray(points_)
+            on = L.at(points_[:, 0], points_[:, 1]) == CODE["road"]
+            wide = dice.uniform(*how["sealed" if sealed else "open"])
+            y, new = L.base(points_[:, 0], points_[:, 1]), True
+            for (x, z), h, good in zip(points_, y, on):
+                if good: out.append([x, h, z, wide, (2 if new else 0) + sealed])
+                new = not good
+        def wander(a, b, sway, step=0.22):
+            """From a to b by halves, each middle pushed aside: the way a crack finds."""
+            p, long = np.array([a, b], float), np.hypot(*(np.subtract(b, a)))
+            while long / (len(p) - 1) > step:
+                d = np.diff(p, axis=0)
+                middle = (p[:-1] + p[1:]) / 2 + np.column_stack([-d[:, 1], d[:, 0]]) * dice.normal(0, sway, len(d))[:, None]
+                p = np.insert(p, np.arange(1, len(p)), middle, axis=0)
+            return p
+        for lanes in L.streets().values():
+            whole = sum(l["width"] for l in lanes)
+            line_ = points(lanes[0])
+            for p, w in zip(*walk(line_, how["across"], dice.uniform(1, how["across"]))):
+                side, slant = np.array([-w[1], w[0]]), dice.normal(0, 1.4)
+                a, b = p - side * (whole + 1) + w * slant, p + side * (whole + 1) - w * slant
+                # Some stop half way.
+                if dice.random() < 0.35: b = a + (b - a) * dice.uniform(0.35, 0.7)
+                sealed = dice.random() < how["mended"]
+                made = wander(a, b, 0.11)
+                line(made, sealed)
+                if dice.random() < 0.4:
+                    k = int(dice.integers(len(made) // 4, 3 * len(made) // 4))
+                    line(wander(made[k], made[k] + w * dice.uniform(-5, 5) + side * dice.uniform(-1.5, 1.5), 0.13), sealed)
+            for lane in lanes:
+                at, way = walk(points(lane), 0.4, 0.0)
+                if len(at) < 12: continue
+                edge = at + np.column_stack([-way[:, 1], way[:, 0]]) * (lane["width"] / 2 - 0.12)
+                k = 0
+                while k < len(edge) - 8:
+                    n = int(dice.integers(12, 70))
+                    if dice.random() < how["along"]:
+                        part = edge[k:k + n] + np.cumsum(dice.normal(0, 0.012, (len(edge[k:k + n]), 2)), axis=0)
+                        line(part, dice.random() < how["mended"])
+                    k += n
+        (self.out / "seams.bin").write_bytes(np.array(out, "<f4").reshape(-1, 5).tobytes())
+        return sum(r[4] > 1.5 for r in out)
 
     def sky(self, cell=1.0, bounced=0.4):
         """How much of the sky each spot sees over the houses and under the trees, as environment/field.gd would find it, for the whole town at once."""
@@ -465,8 +516,9 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     d.out = out
     report = {"pack": said}
     d.ground()
-    report["mended"] = d.mended()
     d.furniture()
+    report["mended"] = d.mended()
+    report["cracks"] = d.seams()
     d.scooters()
     if plants: d.green(plants)
     d.litter()

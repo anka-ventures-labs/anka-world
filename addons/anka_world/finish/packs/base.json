@@ -8,6 +8,7 @@
    "road": {
     "scan": "asphalt",
     "metres": 2.0,
+    "grain": 1.0,
     "low": [0.2, 0.198, 0.194],
     "high": [0.53, 0.522, 0.508],
     "contrast": 1.25,
@@ -21,8 +22,9 @@
     "second": {"scan": "asphalt_cracked", "metres": 3.0, "share": 0.36, "depth": 0.75}
    },
    "pavement": {
-    "scan": "concrete",
-    "metres": 2.1,
+    "scan": "paver",
+    "metres": 2.0,
+    "grain": 0.8,
     "low": [0.4, 0.39, 0.37],
     "high": [0.62, 0.6, 0.57],
     "contrast": 1.2,
@@ -39,6 +41,7 @@
    "path": {
     "scan": "concrete",
     "metres": 2.1,
+    "grain": 1.0,
     "low": [0.4, 0.38, 0.34],
     "high": [0.6, 0.57, 0.51],
     "contrast": 1.2,
@@ -51,6 +54,7 @@
    "kerb": {
     "scan": "concrete",
     "metres": 2.1,
+    "grain": 1.0,
     "low": [0.42, 0.41, 0.385],
     "high": [0.63, 0.61, 0.57],
     "contrast": 1.2,
@@ -64,6 +68,7 @@
    "yard": {
     "scan": "concrete",
     "metres": 2.1,
+    "grain": 1.0,
     "low": [0.4, 0.39, 0.36],
     "high": [0.62, 0.6, 0.55],
     "contrast": 1.2,
@@ -73,9 +78,9 @@
     "wide": 0.5,
     "dirt": 0.7
    },
-   "soil": {"scan": "soil", "metres": 2.0, "low": [0.25, 0.2, 0.14], "high": [0.52, 0.44, 0.33], "rough": [0.93, 0.98], "patches": 0.25, "relief": 1.2},
-   "leaves": {"scan": "leaves", "metres": 2.3, "low": [0.13, 0.1, 0.06], "high": [0.42, 0.34, 0.2], "rough": [0.9, 0.97], "patches": 0.2, "relief": 1.2},
-   "grass": {"scan": "lawn", "metres": 1.6, "low": [0.15, 0.2, 0.08], "high": [0.38, 0.43, 0.19], "rough": [0.92, 0.98], "patches": 0.3, "relief": 1.1},
+   "soil": {"scan": "soil", "metres": 2.0, "grain": 1.0, "low": [0.25, 0.2, 0.14], "high": [0.52, 0.44, 0.33], "rough": [0.93, 0.98], "patches": 0.25, "relief": 1.2},
+   "leaves": {"scan": "leaves", "metres": 2.3, "grain": 1.0, "low": [0.13, 0.1, 0.06], "high": [0.42, 0.34, 0.2], "rough": [0.9, 0.97], "patches": 0.2, "relief": 1.2},
+   "grass": {"scan": "lawn", "metres": 1.6, "grain": 1.0, "low": [0.15, 0.2, 0.08], "high": [0.38, 0.43, 0.19], "rough": [0.92, 0.98], "patches": 0.3, "relief": 1.1},
    "sand": {"scan": "soil", "metres": 2.0, "low": [0.6, 0.54, 0.44], "high": [0.82, 0.76, 0.65], "contrast": 0.6, "rough": [0.93, 0.98], "patches": 0.1, "relief": 0.8}
   },
   "wild": "soil",
@@ -87,6 +92,7 @@
    "line_stop": {"tone": [0.8, 0.79, 0.75], "left": 0.6},
    "zebra": {"tone": [0.8, 0.79, 0.75], "left": 0.58}
   },
+  "cracks": {"across": 17.0, "along": 0.45, "mended": 0.5, "open": [0.008, 0.02], "sealed": [0.05, 0.1]},
   "mended": {"trenches": {"every": 55.0, "wide": [0.5, 1.1]}, "patches": {"every": 30.0, "size": [0.6, 2.4]}, "walks": {"every": 45.0, "wide": [0.4, 0.9]}}
  },
  "walls": {
@@ -258,7 +264,7 @@
   "walkers": 26,
   "bikes": 0.1,
   "parked": {"residential": 0.35, "tertiary": 0.2, "service": 0.12},
-  "assets": ["assets/people/walkers", "assets/cars/volvo_s90"]
+  "assets": ["assets/people/walkers", "assets/goods", "assets/cars/volvo_s90"]
  },
  "things": {
   "lamp": {"every": 27.0, "kerb": 0.45, "style": {"height": 7.5}},

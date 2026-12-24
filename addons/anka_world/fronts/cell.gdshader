@@ -60,7 +60,7 @@ void fragment() {
 			ALBEDO = vec3(0.0);
 			SPECULAR = 0.0;
 			ROUGHNESS = 1.0;
-			EMISSION = anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, max(anka_front_lit * t6.z, 0.0) + step(0.02, anka_front_lit) * 0.6, t9.w) * mix(1.25, 0.6, smoothstep(0.02, 0.3, anka_front_lit));
+			EMISSION = anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, max(anka_front_lit * t6.z, 0.0) + step(0.02, anka_front_lit) * 0.6, t9.w, pixel) * mix(1.25, 0.6, smoothstep(0.02, 0.3, anka_front_lit));
 		}
 	} else if (slot == 18) {
 		ALBEDO = vec3(0.70, 0.70, 0.68);
@@ -84,7 +84,7 @@ void fragment() {
 		vec2 fold = t9.x > 0.0 ? anka_facet(v_along, t9.x, t9.yz) : vec2(0.0);
 		bool dark = v_cell.y < t0.z + t7.x && t7.x > 0.0;
 		float share = anka_front_lit * t6.z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r;
-		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share);
+		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share);
 		// A mirror as strong as the glass and its coating are, seen straight on. What passes comes back from the room.
 		float mirror;
 		vec3 street = anka_pane(d, vec2(v_along.x, v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0)), tint.a, v_seed, mirror);
@@ -109,12 +109,11 @@ void fragment() {
 			p.color *= mix(0.9, 0.75 + 0.25 * smoothstep(0.0, 0.3, rib), 1.0 - smoothstep(0.02, 0.06, pixel));
 		} else if (slot == 7) {
 			// Signs: one colour a shop, lettering is not attempted beyond bars that read as writing from the road.
-			float b = anka_dice(vec2(v_seed * 311.0, 5.0));
 			vec4 t5 = texelFetch(anka_front_kinds, ivec2(5, v_what.z), 0);
 			vec2 board_size = vec2(v_size.x - t0.x - t0.y, max(t5.z, 0.05));
-			vec3 board = anka_board((v_cell.xy - vec2(t0.x, v_size.y - t0.w)) / board_size, board_size, v_seed);
-			p.color = board;
-			EMISSION = board * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * step(b, 0.8) * 0.9;
+			vec4 board = anka_board((v_cell.xy - vec2(t0.x, v_size.y - t0.w)) / board_size, board_size, v_seed);
+			p.color = board.rgb;
+			EMISSION = board.rgb * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
 			p.rough = 0.4;
 		}
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {

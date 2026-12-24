@@ -13,6 +13,7 @@ extends Node3D
 ## strip by strip about which of them is drawn, so nothing overlaps and nothing is missing.
 
 const Cells := preload("cells.gd")
+const Boards := preload("boards.gd")
 const FIELDS := 20
 const SKINS := 12
 const HERE := "res://addons/anka_world/fronts/"
@@ -33,6 +34,7 @@ var _clear := ShaderMaterial.new()
 var _shell := ShaderMaterial.new()
 var _deck := ShaderMaterial.new()
 var _task := -1
+var _trades := PackedStringArray()
 var _loading: Dictionary
 var _made := {}
 var _looked := Vector3.INF         # where nothing was missing
@@ -89,39 +91,51 @@ func open_shops(share: float, bills := 0.0) -> void:
 	tell("anka_front_bills", bills)
 
 
-## Writing on the boards of shops, from a list that the place brings, in whatever language it speaks. Drawn once in the engine's own font, or in yours.
-func signs(words: Array, font: Font = null) -> void:
-	if words.is_empty() or DisplayServer.get_name() == "headless": return
-	if font == null: font = ThemeDB.fallback_font
-	var high := 96
-	var sheet := SubViewport.new()
-	sheet.size = Vector2i(high * 8, high * words.size())
-	sheet.disable_3d = true
-	sheet.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var ground := ColorRect.new()
-	ground.color = Color.BLACK
-	ground.size = sheet.size
-	sheet.add_child(ground)
+## Boards over the shops, in whatever language the place speaks: texts, or entries as boards.gd wants them, 48 at the most. `trade` in an entry names what is sold
+## there, one of the pictures given to goods(). `faces`: Boards.fonts(folder). Drawn once, when the engine has drawn two frames.
+func signs(words: Array, faces := {}) -> void:
+	if words.is_empty(): return
+	words = words.slice(0, 48)
+	var trades := PackedInt32Array()
+	trades.resize(48)
+	trades.fill(-1)
 	for i in words.size():
-		var one := Label.new()
-		one.text = str(words[i])
-		one.add_theme_font_override("font", font)
-		var wide := font.get_string_size(one.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x
-		one.add_theme_font_size_override("font_size", int(72 * minf(1.0, high * 7.6 / maxf(wide, 1.0))))
-		one.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		one.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		one.position = Vector2(0, i * high)
-		one.size = Vector2(high * 8, high)
-		sheet.add_child(one)
-	add_child(sheet)
-	# It is on the sheet once two frames were drawn. Then it needs smaller copies, and the sheet can go.
-	for i in 2: await RenderingServer.frame_post_draw
-	var image := sheet.get_texture().get_image()
-	image.convert(Image.FORMAT_L8)
-	image.generate_mipmaps()
-	tell("anka_front_words", ImageTexture.create_from_image(image))
+		if words[i] is Dictionary and words[i].has("trade"):
+			trades[i] = _trades.find(words[i].trade)
+			if trades[i] < 0 and _trades: push_warning("Nobody has drawn what a %s sells" % words[i].trade)
+	tell("anka_front_trade", trades)
+	if DisplayServer.get_name() == "headless": return
+	var boards := Boards.new()
+	add_child(boards)
+	var picture: ImageTexture = await boards.draw(words, faces)
+	if not is_inside_tree(): return
+	tell("anka_front_words", picture)
 	tell("anka_front_word_rows", float(words.size()))
-	sheet.queue_free()
+	boards.queue_free()
+
+
+## What shops sell: pictures of shelves and of what stands at the front, by trade, from recipes/goods. Before signs().
+func goods(folder: String) -> void:
+	var walls: Array[Image] = []
+	var stands: Array[Image] = []
+	_trades = PackedStringArray()
+	if not DirAccess.dir_exists_absolute(folder): return
+	for file in DirAccess.get_files_at(folder):
+		if not file.ends_with(".shelves.bin"): continue
+		var name := file.trim_suffix(".shelves.bin")
+		var pair: Array[Image] = [Image.new(), Image.new()]
+		if pair[0].load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join(file))) != OK or pair[1].load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join(name + ".stand.bin"))) != OK: continue
+		pair[0].convert(Image.FORMAT_RGB8)
+		pair[1].convert(Image.FORMAT_RGBA8)
+		for one in pair: one.generate_mipmaps()
+		walls.append(pair[0])
+		stands.append(pair[1])
+		_trades.append(name)
+	if walls.is_empty(): return
+	for pair in [["anka_front_goods", walls], ["anka_front_stands", stands]]:
+		var layers := Texture2DArray.new()
+		if layers.create_from_images(pair[1]) == OK: tell(pair[0], layers)
+	tell("anka_front_goods_kinds", float(walls.size()))
 
 
 ## How far years and rain show on the walls (0 to 1, a wet city up to 2), by a picture of streaks from an edge above. Dirty feet and streaks under roofs need the

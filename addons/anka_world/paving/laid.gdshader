@@ -41,6 +41,11 @@ uniform vec4 town_near = vec4(-1.0, -1.0, 2.0, 2.0);
 // Age, all zero for ground as good as new. A second scan that trades places with the first, such as cracked asphalt: layer, metres (0 for none),
 // share of the ground, how dark its cracks are.
 uniform vec4 age[ROWS];
+// Grain as it was scanned: the strength (1 for the scan's own, 0 for colours from `low` to `high`), and what keeps the mean of either scan at the mean of
+// the two colours. A straight line from low to high in light had left a third of the grain.
+uniform vec4 grain[ROWS];
+// Grooves pressed into every paver: how many squares across, how wide a groove is in metres, how dark, and the share of pavers that have them.
+uniform vec4 pressed[ROWS];
 // How strongly the wide scan shows, dirt along the kerb, how dark tyres have made their tracks, share of stones that are broken.
 uniform vec4 worn[ROWS];
 // A scan of many metres, for what differs from one end of the street to the other: layer and metres.
@@ -69,7 +74,9 @@ vec2 read(int r, vec2 p, float swap, out vec2 slope) {
 	if (lean) return vec2(a.b, 0.0);
 	bool other = age[r].y > 0.0;
 	vec3 b = other ? texture(scans, vec3(turned(p, 1.13) / age[r].y + 0.37, age[r].x)).rgb : texture(scans, vec3(turned(p, 1.13) / (m * 0.83) + 0.37, lay[r].x)).rgb;
-	float w = swap >= 0.0 ? swap : smoothstep(0.38, 0.62, anka_patch(p, m * 1.7, 11u) + 0.25 * (a.b - b.b) + (other ? age[r].z - 0.5 : 0.0));
+	float w = anka_patch(p, m * 1.7, 11u) + 0.25 * (a.b - b.b) + (other ? age[r].z - 0.5 : 0.0);
+	// Half of one scan and half of another is a blur of both. So they change over within a hand's breadth, stone by stone.
+	w = swap >= 0.0 ? swap : grain[r].x > 0.0 ? smoothstep(0.485, 0.515, w + 0.35 * (a.b - b.b)) : smoothstep(0.38, 0.62, w);
 	slope = mix(slope, turned(vec2(b.r - 0.5, 0.5 - b.g) * 2.0, -1.13), w);
 	return vec2(mix(a.b, b.b, w), other ? w : 0.0);
 }
@@ -124,7 +131,15 @@ void fragment() {
 	if (close > 0.0) light += (texture(scans, vec3(turned(p, 0.6) / (lay[r].y * 0.31), lay[r].x)).b - 0.5) * 0.8 * close;
 	float t = clamp(0.5 + (light - 0.5) * lay[r].z, 0.0, 1.0);
 	float patch_ = anka_patch(at.xz, 7.0, 21u) * 0.6 + anka_patch(at.xz, 31.0, 22u) * 0.4;
-	vec3 colour = mix(low_tone[r], high_tone[r], t) * mix(1.0 - look[r].z, 1.0 + look[r].z, patch_);
+	vec3 colour = mix(low_tone[r], high_tone[r], t);
+	if (grain[r].x > 0.0) {
+		vec3 mean = (low_tone[r] + high_tone[r]) * 0.5;
+		// Light and dark chips keep their own hue. Smaller copies of a scan have lost the bright ones already, and with them the need to make up for these.
+		vec3 hue = colour / max(dot(colour, vec3(0.2126, 0.7152, 0.0722)), 1e-3) * dot(mean, vec3(0.2126, 0.7152, 0.0722));
+		float even = mix(mix(grain[r].y, grain[r].z, got.y), 1.0, smoothstep(0.004, 0.06, seen));
+		colour = mix(mean, hue, 0.6) * even * pow(max(light * 2.0, 0.02), 2.2 * grain[r].x);
+	}
+	colour *= mix(1.0 - look[r].z, 1.0 + look[r].z, patch_);
 	float rough = mix(look[r].x, look[r].y, t);
 	slope *= lay[r].w;
 	// Cracks are darker than any stone in the asphalt.
@@ -153,6 +168,12 @@ void fragment() {
 		colour *= mix(1.0, 1.0 + stone[r].w * (dice.x - 0.5) * 2.0, far);
 		colour *= mix(vec3(1.0), stone[r].rgb, gap);
 		rough = mix(rough + 0.12 * (dice.y - 0.5) * far, 0.95, gap);
+		if (pressed[r].x > 0.0 && !upright && dice.z < pressed[r].w) {
+			vec2 square = size / pressed[r].x, g = abs(fract(in_ / square + 0.5) - 0.5) * square;
+			float half_ = pressed[r].y * 0.5, near_groove = min(g.x, g.y);
+			float groove = smoothstep(half_ + seen * 0.6, half_ - seen * 0.6, near_groove) * min(1.0, pressed[r].y / max(seen, 1e-4)) * (1.0 - gap);
+			colour *= 1.0 - pressed[r].z * groove;
+		}
 		float bevel = smoothstep(wide + 0.012, wide, near_edge) * smoothstep(0.02, 0.004, seen);
 		vec2 fall = edge.x < edge.y ? vec2(in_.x < size.x * 0.5 ? -1.0 : 1.0, 0.0) : vec2(0.0, in_.y < size.y * 0.5 ? -1.0 : 1.0);
 		// Every stone lies a little askew.
@@ -205,7 +226,7 @@ void fragment() {
 	if (!(dot(slope, slope) < 100.0)) slope = vec2(0.0);
 	if (!(dot(NORMAL, NORMAL) > 0.01)) NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	float shine = 0.35;
-	float show = smoothstep(0.03, 0.006, seen);
+	float show = grain[r].x > 0.0 ? smoothstep(0.07, 0.012, seen) : smoothstep(0.03, 0.006, seen);
 	if (pools && wet > 0.0) {
 		// Along the kerb the street is lowest.
 		float low_ = look[r].w > 0.5 && !upright ? 0.55 * smoothstep(0.9, 0.05, lie.g * 6.4) : 0.0;
