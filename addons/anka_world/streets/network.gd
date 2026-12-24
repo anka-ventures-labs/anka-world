@@ -16,6 +16,10 @@ const CELL := 32.0
 var _near := {}
 var _boxes: Array[Rect2] = []
 var _fastest := 0.0
+# Which turns come near a square, made when the first body stands.
+var _turns := {}
+## Whether bodies stand beside or in some lanes: see narrow().
+var narrowed := false
 var _before: Array[PackedInt32Array] = []
 
 
@@ -34,6 +38,8 @@ func setup(data: Dictionary) -> void:
 	at.clear()
 	along.clear()
 	_before.clear()
+	_turns.clear()
+	narrowed = false
 	_fastest = 0.0
 	for row in lanes:
 		var p := PackedVector3Array()
@@ -100,46 +106,59 @@ func takes(id: int, width: float, who := "") -> bool:
 ## { lane: metres }.
 func narrow(bodies: Array, more := false) -> Dictionary:
 	var less := {}
-	for lane in lanes if not more else []:
-		if not lane.has("open"): continue
-		lane.clear = lane.open
-		lane.erase("open")
-		lane.erase("beside")
+	if not more:
+		narrowed = false
+		for lane in lanes:
+			if not lane.has("open"): continue
+			lane.clear = lane.open
+			lane.erase("open")
+			lane.erase("beside")
 	if bodies.is_empty(): return less
+	narrowed = true
 	const WIDEST := 4.0
-	# A few that come later are asked about where they stand, and not by every lane of a town.
-	var asked := {}
-	if more:
-		for body in bodies:
-			var reach: float = body.half.length() + WIDEST
-			for x in range(floori((body.pose.origin.x - reach) / CELL), floori((body.pose.origin.x + reach) / CELL) + 1):
-				for z in range(floori((body.pose.origin.z - reach) / CELL), floori((body.pose.origin.z + reach) / CELL) + 1):
-					var there: PackedInt32Array = _near.get(Vector2i(x, z), PackedInt32Array())
-					for k in range(0, there.size(), 2):
-						if asked.has(there[k]): continue
-						asked[there[k]] = true
-						for next in lanes[there[k]].next: asked[next] = true
-	for id in asked if more else lanes.size():
-		var line := at[id]
-		var least := INF
-		for body in bodies:
-			var middle := Vector2(body.pose.origin.x, body.pose.origin.z)
-			var reach: float = body.half.length() + WIDEST
+	_sort_turns()
+	# Each body is held against the lanes that come near it, and not each lane of a town against all bodies.
+	var least := {}
+	for body in bodies:
+		var at_: Vector3 = body.pose.origin
+		var middle := Vector2(at_.x, at_.z)
+		var reach: float = body.half.length() + WIDEST
+		var asked := {}
+		for x in range(floori((at_.x - reach) / CELL), floori((at_.x + reach) / CELL) + 1):
+			for z in range(floori((at_.z - reach) / CELL), floori((at_.z + reach) / CELL) + 1):
+				var there: PackedInt32Array = _near.get(Vector2i(x, z), PackedInt32Array())
+				for k in range(0, there.size(), 2): asked[there[k]] = true
+				for id in _turns.get(Vector2i(x, z), PackedInt32Array()): asked[id] = true
+		for id: int in asked:
 			if not _boxes[id].grow(reach).has_point(middle): continue
+			var line := at[id]
 			for i in line.size() - 1:
 				var a := Vector2(line[i].x, line[i].z)
 				var b := Vector2(line[i + 1].x, line[i + 1].z)
 				if middle.distance_to(Geometry2D.get_closest_point_to_segment(middle, a, b)) > reach: continue
 				# Neither on the bridge above nor on the road below.
-				var high: float = body.pose.origin.y
-				if high < minf(line[i].y, line[i + 1].y) - 2.5 or high > maxf(line[i].y, line[i + 1].y) + 2.5: continue
-				least = minf(least, _from_box(a, b, body.pose, body.half))
-		if least > WIDEST: continue
+				if at_.y < minf(line[i].y, line[i + 1].y) - 2.5 or at_.y > maxf(line[i].y, line[i + 1].y) + 2.5: continue
+				var away := _from_box(a, b, body.pose, body.half)
+				if away <= WIDEST: least[id] = minf(away, least.get(id, INF))
+	for id: int in least:
+		var room: float = least[id] * 2.0
 		if not lanes[id].has("open"): lanes[id].open = lanes[id].clear
-		lanes[id].beside = minf(least * 2.0, lanes[id].get("beside", INF))
-		if least * 2.0 < lanes[id].clear: less[id] = lanes[id].clear
-		lanes[id].clear = minf(lanes[id].clear, least * 2.0)
+		lanes[id].beside = minf(room, lanes[id].get("beside", INF))
+		if room < lanes[id].clear: less[id] = lanes[id].clear
+		lanes[id].clear = minf(lanes[id].clear, room)
 	return less
+
+
+func _sort_turns() -> void:
+	if not _turns.is_empty(): return
+	for id in lanes.size():
+		if not is_turn(id): continue
+		var box := _boxes[id]
+		for x in range(floori(box.position.x / CELL), floori(box.end.x / CELL) + 1):
+			for z in range(floori(box.position.y / CELL), floori(box.end.y / CELL) + 1):
+				var key := Vector2i(x, z)
+				if not _turns.has(key): _turns[key] = PackedInt32Array()
+				_turns[key].append(id)
 
 
 # Metres between a stretch from a to b and the outline of a body, seen from above. Nothing if they meet.

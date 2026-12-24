@@ -87,6 +87,8 @@ func setup(network: Network, seed_ := 1) -> void:
 ## and looks for another way, so a car right in the lane closes it. Before anybody drives if possible: whoever is in such a lane by then is taken away.
 ## With `more` they come to those that stand already, as when somebody comes into another street of the town.
 func stand(bodies: Array, more := false) -> void:
+	# The first ones of all come to nobody, which is the same.
+	more = more or not net.narrowed
 	var less: Dictionary = net.narrow(bodies, more)
 	if more and _alive:
 		# Most of them stand beside lanes and shut none. Where one does, only that lane and those that lead nowhere else change: a town has thousands.

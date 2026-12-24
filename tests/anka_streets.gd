@@ -484,6 +484,7 @@ func manners(town: Town) -> void:
 	var rider := traffic.add(BIKE, long, 5.0)
 	for i in 60 * 14: traffic.step(1 / 60.0)
 	_kept(net)
+	_narrower(net)
 	_quickest(net)
 	_calm(net)
 	check(rider.lane != long or rider.s > 45.0, "a rider passes a van at the side, %.1f" % rider.s)
@@ -626,3 +627,34 @@ func _quickest(net: Network) -> void:
 			if way.is_empty() == best.has(to): other += 1
 			elif way and (way[0] != from or way[-1] != to or absf(cost.call(way) - best[to]) > 1e-3): other += 1
 	check(other == 0, "%d ways are not the quickest" % other)
+
+
+# How much room bodies leave, worked out the long way: every lane against every body.
+func _narrower(net: Network) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 8
+	var bodies := []
+	for i in 60:
+		var id := dice.randi() % net.lanes.size()
+		var p := net.point(id, dice.randf() * net.length(id)) + Vector3(dice.randf_range(-6, 6), dice.randf_range(-3.5, 3.5) * float(i % 5 == 0), dice.randf_range(-6, 6))
+		bodies.append({"pose": Transform3D(Basis(Vector3.UP, dice.randf() * TAU), p), "half": Vector2(dice.randf_range(0.3, 1.3), dice.randf_range(0.8, 6.0))})
+	net.narrow([])
+	var whole := net.lanes.map(func(lane): return lane.clear)
+	net.narrow(bodies.slice(0, 25))
+	net.narrow(bodies.slice(25), true)
+	var other := 0
+	var shut := 0
+	for id in net.lanes.size():
+		var least := INF
+		for body in bodies:
+			for i in net.at[id].size() - 1:
+				var a: Vector3 = net.at[id][i]
+				var b: Vector3 = net.at[id][i + 1]
+				if body.pose.origin.y < minf(a.y, b.y) - 2.5 or body.pose.origin.y > maxf(a.y, b.y) + 2.5: continue
+				least = minf(least, Network._from_box(Vector2(a.x, a.z), Vector2(b.x, b.z), body.pose, body.half))
+		var room: float = minf(whole[id], least * 2.0) if least <= 4.0 else whole[id]
+		shut += int(room < whole[id])
+		if absf(net.lanes[id].clear - room) > 1e-3: other += 1
+	check(other == 0 and shut > 5, "%d lanes have another room than the long way finds, %d have less" % [other, shut])
+	net.narrow([])
+	check(range(net.lanes.size()).all(func(id): return is_equal_approx(net.lanes[id].clear, whole[id])), "not all room is given back")
