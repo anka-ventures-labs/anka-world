@@ -12,6 +12,7 @@ extends Node3D
 ## within `near` metres across the ground, as cells of real geometry. The same record makes both, and the shaders agree
 ## strip by strip about which of them is drawn, so nothing overlaps and nothing is missing.
 
+const Pictures := preload("../pictures.gd")
 const Cells := preload("cells.gd")
 const Boards := preload("boards.gd")
 ## How warm the lamps over each trade are, 1 as candles and 0 as daylight.
@@ -166,25 +167,26 @@ func signs(words: Array, faces := {}, tones := []) -> void:
 
 ## What shops sell: pictures of shelves and of what stands at the front, by trade, from recipes/goods. Before signs().
 func goods(folder: String) -> void:
-	var walls: Array[Image] = []
-	var stands: Array[Image] = []
+	var walls := []
+	var stands := []
 	_trades = PackedStringArray()
 	if not DirAccess.dir_exists_absolute(folder): return
 	for file in DirAccess.get_files_at(folder):
 		if not file.ends_with(".shelves.bin"): continue
 		var name := file.trim_suffix(".shelves.bin")
-		var pair: Array[Image] = [Image.new(), Image.new()]
-		if pair[0].load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join(file))) != OK or pair[1].load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join(name + ".stand.bin"))) != OK: continue
-		pair[0].convert(Image.FORMAT_RGB8)
-		pair[1].convert(Image.FORMAT_RGBA8)
-		for one in pair: one.generate_mipmaps()
-		walls.append(pair[0])
-		stands.append(pair[1])
+		if not FileAccess.file_exists(folder.path_join(name + ".stand.bin")): continue
+		walls.append(folder.path_join(file))
+		stands.append(folder.path_join(name + ".stand.bin"))
 		_trades.append(name)
 	if walls.is_empty(): return
-	for pair in [["anka_front_goods", walls], ["anka_front_stands", stands]]:
-		var layers := Texture2DArray.new()
-		if layers.create_from_images(pair[1]) == OK: tell(pair[0], layers)
+	for pair in [["anka_front_goods", walls, Image.FORMAT_RGB8], ["anka_front_stands", stands, Image.FORMAT_RGBA8]]:
+		var layers := Pictures.layers(pair[1], func(): return pair[1].map(func(path):
+			var image := Image.new()
+			image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))
+			image.convert(pair[2])
+			image.generate_mipmaps()
+			return image))
+		if layers: tell(pair[0], layers)
 	tell("anka_front_goods_kinds", float(walls.size()))
 	var eats := 0
 	var warm := PackedFloat32Array()
@@ -243,18 +245,14 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	tell("anka_front_kinds", ImageTexture.create_from_image(table))
 	var skins := PackedVector4Array()
 	var means := PackedVector4Array()
-	var colors: Array[Image] = []
-	var reliefs: Array[Image] = []
+	var scanned := []
 	for key in names:
 		var skin: Dictionary = styles.skins[key]
 		var layer := -1.0
 		if skin.has("scan") and scans:
-			var color := _picture(scans, skin.scan, "diff")
-			var relief := _picture(scans, skin.scan, "nor_gl")
-			if color and relief:
-				layer = colors.size()
-				colors.append(color)
-				reliefs.append(relief)
+			if scans.has(skin.scan) if scans.has_method("has") else _picture(scans, skin.scan, "diff") and _picture(scans, skin.scan, "nor_gl"):
+				layer = scanned.size()
+				scanned.append(skin.scan)
 		skins.append(Vector4(skin.get("metres", 1.0), skin.get("rough", 0.8), skin.get("metal", 0.0), skin.get("own", 0.0)))
 		var mean: Array = skin.get("mean", [1.0, 1.0, 1.0])
 		means.append(Vector4(mean[0], mean[1], mean[2], layer))
@@ -263,10 +261,16 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 	tell("anka_front_true", bool(styles.get("true_colour", false)))
 	tell("anka_front_skins", skins)
 	tell("anka_front_means", means)
-	if colors.size():
-		for pair in [["anka_front_skin", colors], ["anka_front_relief", reliefs]]:
-			var layers := Texture2DArray.new()
-			if layers.create_from_images(pair[1]) == OK: tell(pair[0], layers)
+	for part in {"diff": "anka_front_skin", "nor_gl": "anka_front_relief"} if scanned else {}:
+		var read := func(): return scanned.map(func(name): return _picture(scans, name, part))
+		# Those that lie in files of their own can be packed beforehand. Others came through the importer, which has a form of its own for them.
+		var layers := Pictures.layers(scanned.map(func(name): return scans.file(name, part)), read) if scans.has_method("file") else null
+		if layers == null:
+			layers = Texture2DArray.new()
+			var images: Array[Image] = []
+			images.assign(read.call())
+			if layers.create_from_images(images) != OK: continue
+		tell({"diff": "anka_front_skin", "nor_gl": "anka_front_relief"}[part], layers)
 
 
 func _picture(scans: RefCounted, name: String, part: String) -> Image:

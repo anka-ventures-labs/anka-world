@@ -4,6 +4,7 @@ extends RefCounted
 ## X right, Y up, -Z forward, origin on the ground. A sheet names what each
 ## part does and what each finish is. See PLAYBOOK.md, "Cars from photographs".
 
+const Pictures := preload("../pictures.gd")
 const Paint := preload("paint.gdshader")
 const Glazing := preload("glazing.gdshader")
 const Trim := preload("trim.gdshader")
@@ -91,11 +92,13 @@ var _scans := {}
 
 func scan(id: String) -> Texture2D:
 	if not _scans.has(id):
-		var image := Image.new()
-		var error := image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(scan_folder.path_join(id + ".scan.bin")))
-		assert(error == OK, "No scan called " + id)
-		image.generate_mipmaps()
-		_scans[id] = ImageTexture.create_from_image(image)
+		var path := scan_folder.path_join(id + ".scan.bin")
+		_scans[id] = Pictures.one([path], func():
+			var image := Image.new()
+			var error := image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path))
+			assert(error == OK, "No scan called " + id)
+			image.generate_mipmaps()
+			return image)
 	return _scans[id]
 
 

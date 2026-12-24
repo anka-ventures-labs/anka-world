@@ -21,7 +21,7 @@ func open(path: String, kinds: Dictionary, scans: String) -> bool:
 	for kind in kinds:
 		var row: Dictionary = kinds[kind]
 		for name in [row.bed.scan, row.shore.scan]:
-			if not read.has(name): read[name] = ImageTexture.create_from_image(Paving.scan(scans.path_join(name + ".scan.bin")))
+			if not read.has(name): read[name] = Paving.picture(scans.path_join(name + ".scan.bin"))
 		var water := ShaderMaterial.new()
 		water.shader = preload("still.gdshader")
 		water.set_shader_parameter("bed", read[row.bed.scan])

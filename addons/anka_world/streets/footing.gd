@@ -15,7 +15,10 @@ var gaps: Array = []
 ## What moves and stops only those who walk, such as cars: name -> { at, size, rotation }, as in `blocks`.
 var bodies := {}
 ## Posts, benches and the like stand in here once for all, for whoever walks and for cars: see furnish().
+# x, z, width, depth and turn of each, INF for a round one, and which of them stand in each square. A town has 45,000, and as dictionaries they took 50 MB.
 var _things := {}
+var _stood := PackedFloat32Array()
+var _awake := {}
 var kerb := 0.0
 var cell := 0.1
 var size := 64.0
@@ -75,18 +78,37 @@ func add_walls(rows: Array) -> void:
 ## Whatever stands in a town by the thousand. `boxes` are rows of x, z, half along its x, half along its z, turn, and `rounds` of x, z, radius.
 ## Only those within a few metres are ever looked at.
 func furnish(boxes: Array, rounds := []) -> void:
-	for row in boxes: _put({"at": Vector3(row[0], 0, row[1]), "size": Vector3(row[2] * 2.0, 1, row[3] * 2.0), "rotation": row[4]})
+	for row in boxes: _put(row[0], row[1], row[2] * 2.0, row[3] * 2.0, row[4])
 	# A square of the same area.
-	for row in rounds: _put({"at": Vector3(row[0], 0, row[1]), "size": Vector3(row[2] * 1.77, 1, row[2] * 1.77)})
+	for row in rounds: _put(row[0], row[1], row[2] * 1.77, row[2] * 1.77, INF)
+	_awake.clear()
 
 
-func _put(thing: Dictionary) -> void:
-	var reach := Vector2(thing.size.x, thing.size.z).length() * 0.5
-	for x in range(floori((thing.at.x - reach) / BLOCK), floori((thing.at.x + reach) / BLOCK) + 1):
-		for z in range(floori((thing.at.z - reach) / BLOCK), floori((thing.at.z + reach) / BLOCK) + 1):
+func _put(at_x: float, at_z: float, wide: float, deep: float, turn: float) -> void:
+	var reach := Vector2(wide, deep).length() * 0.5
+	var i := _stood.size() / 5
+	_stood.append_array(PackedFloat32Array([at_x, at_z, wide, deep, turn]))
+	for x in range(floori((at_x - reach) / BLOCK), floori((at_x + reach) / BLOCK) + 1):
+		for z in range(floori((at_z - reach) / BLOCK), floori((at_z + reach) / BLOCK) + 1):
 			var key := Vector2i(x, z)
-			if not _things.has(key): _things[key] = {}
-			_things[key][_things[key].size()] = thing
+			var there: PackedInt32Array = _things.get(key, PackedInt32Array())
+			there.append(i)
+			_things[key] = there
+
+
+# What stands in one square, as `passes` wants it. Only the squares round whoever asks are ever spelled out.
+func _there(key: Vector2i) -> Dictionary:
+	if not _things.has(key): return {}
+	if _awake.has(key): return _awake[key]
+	if _awake.size() > 200: _awake.clear()
+	var out := {}
+	for i in _things[key]:
+		var k: int = i * 5
+		var one := {"at": Vector3(_stood[k], 0, _stood[k + 1]), "size": Vector3(_stood[k + 2], 1, _stood[k + 3])}
+		if is_finite(_stood[k + 4]): one.rotation = _stood[k + 4]
+		out[out.size()] = one
+	_awake[key] = out
+	return out
 
 
 ## The things in the way of a body between two points.
@@ -94,7 +116,7 @@ func _stands(from: Vector3, to: Vector3, radius: float, without := []) -> bool:
 	if _things.is_empty(): return false
 	for x in range(floori((minf(from.x, to.x) - radius) / BLOCK), floori((maxf(from.x, to.x) + radius) / BLOCK) + 1):
 		for z in range(floori((minf(from.z, to.z) - radius) / BLOCK), floori((maxf(from.z, to.z) + radius) / BLOCK) + 1):
-			var there = _things.get(Vector2i(x, z))
+			var there := _there(Vector2i(x, z))
 			if there and not passes(there, from, to, radius, without): return true
 	return false
 
@@ -292,7 +314,7 @@ func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector
 func _past_things(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
 	var best := from
 	if _things.is_empty(): return best
-	for b in _things.get(Vector2i(floori((from.x + change.x) / BLOCK), floori((from.z + change.z) / BLOCK)), {}).values():
+	for b in _there(Vector2i(floori((from.x + change.x) / BLOCK), floori((from.z + change.z) / BLOCK))).values():
 		if not b.has("rotation") or not crosses(b, from, from + change, radius): continue
 		for axis in [Vector3.RIGHT, Vector3.BACK]:
 			var along: Vector3 = axis.rotated(Vector3.UP, b.rotation)
@@ -329,7 +351,7 @@ func body_clear(pose: Transform3D, half: Vector2) -> bool:
 	if _things:
 		for i in range(floori((pose.origin.x - reach) / BLOCK), floori((pose.origin.x + reach) / BLOCK) + 1):
 			for j in range(floori((pose.origin.z - reach) / BLOCK), floori((pose.origin.z + reach) / BLOCK) + 1):
-				if _things.has(Vector2i(i, j)): solid.append_array(_things[Vector2i(i, j)].values())
+				solid.append_array(_there(Vector2i(i, j)).values())
 	for b in solid:
 		var size_: Vector3 = b.size
 		if Vector2(b.at.x - pose.origin.x, b.at.z - pose.origin.z).length() > reach + Vector2(size_.x, size_.z).length() * 0.5: continue

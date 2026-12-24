@@ -19,5 +19,7 @@ It starts between two stand-in walls. A map makes it a town, dressed in stand-in
 | `STATE.md` | Where the work stands |
 
 Take a newer engine with `git -C ENGINE fetch` and `python3 engine.py update ENGINE SHA`, then run the checks in
-[AGENTS.md](AGENTS.md). Make a Mac app with `python3 atum/tools/play/package_mac.py game build/app --version 0.1.0`. It puts `NOTICES.txt` with every
+[AGENTS.md](AGENTS.md). Before you play for long or export, `$GODOT --headless --path game --script "$PWD/atum/tools/play/pack.gd"` packs the pictures for the graphics card,
+which then holds a quarter of them: minutes the first time, and again after new plants, scans or cars. `atum/tools/play/cost.gd` tells what the place costs to draw and to hold.
+Make a Mac app with `python3 atum/tools/play/package_mac.py game build/app --version 0.1.0`. It puts `NOTICES.txt` with every
 credit beside the app: pass both on together.

@@ -9,6 +9,7 @@ extends Node3D
 ## `phase` is the share of the clip that has gone by. For a walk, add metres walked / travel("walk", who), and the soles do not
 ## slide. People look along -Z and stand on their origin. Nobody casts a shadow past `shade` metres.
 
+const Pictures := preload("../pictures.gd")
 const Look := preload("crowd.gdshader")
 const FAR := 26.0
 const INSET := 0.012
@@ -36,13 +37,17 @@ func open(folder: String) -> bool:
 	people = read.people
 	for one in people:
 		var data := FileAccess.get_file_as_bytes(folder.path_join(one.person + ".crowd.bin"))
-		var image := Image.new()
-		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join(one.person + ".page.bin"))) != OK: return false
-		image.generate_mipmaps()
+		var file := folder.path_join(one.person + ".page.bin")
+		var page := Pictures.one([file], func():
+			var image := Image.new()
+			if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(file)) != OK: return null
+			image.generate_mipmaps()
+			return image)
+		if page == null: return false
 		var rows := Image.create_from_data(int(one.bones) * 3, int(one.rows), false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes(folder.path_join(one.person + ".bones.bin")))
 		var look := ShaderMaterial.new()
 		look.shader = Look
-		look.set_shader_parameter("page", ImageTexture.create_from_image(image))
+		look.set_shader_parameter("page", page)
 		look.set_shader_parameter("bones", ImageTexture.create_from_image(rows))
 		for i in 2:
 			var node := MultiMeshInstance3D.new()

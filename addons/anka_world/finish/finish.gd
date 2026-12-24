@@ -68,6 +68,8 @@ var _from := Vector3.INF
 # Scans that came packed with the engine, for fronts.gd, which asks for them as it asks environment/scanned.gd.
 class Packed extends RefCounted:
 	var folder := ""
+	func file(name: String, part: String) -> String: return "%s/%s/%s_%s.bin" % [folder, name, name, part]
+	func has(name: String) -> bool: return FileAccess.file_exists(file(name, "diff")) and FileAccess.file_exists(file(name, "nor_gl"))
 	func _picture(name: String, part: String) -> Texture2D:
 		var image := Image.new()
 		if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes("%s/%s/%s_%s.bin" % [folder, name, name, part])) != OK: return null
@@ -113,7 +115,7 @@ func dress(town: Node3D) -> void:
 	var rule: Dictionary = LIGHT if cheap else MIDDLE if middle else FULL
 	var maps := {}
 	for key in book.maps: maps[key] = Vector4(book.maps[key][0], book.maps[key][1], book.maps[key][2], book.maps[key][3])
-	for pair in [["land", "land"], ["near_", "near"], ["mend", "mend"]]: maps[pair[0]] = Paving.map(_folder.path_join(pair[1] + ".bin"))
+	for pair in [["land", "land"], ["near_", "near"], ["mend", "mend"]]: maps[pair[0]] = Paving.map(_folder.path_join(pair[1] + ".bin"), pair[0] != "near_")
 	maps.pools = true
 	maps.lean = cheap
 	if not paving.open(_assets.path_join("common"), how.ground.rows, maps, how.ground.broad): return
@@ -162,9 +164,9 @@ func _plant(rule: Dictionary) -> void:
 	if not grove.open(from, {"near": rule.near, "mid": rule.mid, "shade": rule.shade_trees}):
 		push_error("No plants for this pack. Run: python3 engine.py add ENGINE assets/finish/" + book.pack)
 		return
-	for name in ["bark_smooth", "bark_rough"]: grove.bark(name, ImageTexture.create_from_image(Paving.scan("%s/common/%s.scan.bin" % [_assets, name])))
+	for name in ["bark_smooth", "bark_rough"]: grove.bark(name, Paving.picture("%s/common/%s.scan.bin" % [_assets, name]))
 	var barks: Dictionary = how.plants.get("barks", {})
-	for name in barks: grove.bark(name, ImageTexture.create_from_image(Paving.scan("res://" + barks[name].scan)), barks[name].get("metres", 1.0), barks[name].get("rings", 0.0))
+	for name in barks: grove.bark(name, Paving.picture("res://" + barks[name].scan), barks[name].get("metres", 1.0), barks[name].get("rings", 0.0))
 	var rows := FileAccess.get_file_as_bytes(_folder.path_join("plants.bin")).to_float32_array()
 	for kind in book.plants_at:
 		var part: Array = book.plants_at[kind]

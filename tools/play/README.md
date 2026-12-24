@@ -10,6 +10,8 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
 | `verify_views.py` | `python3 verify_views.py views.json CAPTURES --require trees.drawn` |
 | `compare_views.py` | `python3 compare_views.py BEFORE AFTER --sheet changed.png --expect pier`: how far each fixed view moved, and those that did side by side |
 | `bar.py` | `python3 bar.py game build/views --sheet bar.jpg --photos mine.json --best FOLDER`: what is still measurably bare, and the views beside those of an earlier place and of the real street |
+| `cost.gd` | `godot --path game --script .../cost.gd -- --only drive-day`: draws and triangles by view and part, and what the game holds in memory against a budget of 3,000 MB |
+| `pack.gd` | `godot --headless --path game --script .../pack.gd`: packs pictures for the graphics card into `data/pictures`, a quarter of their memory. Once, and again after new scans, plants or cars. See `addons/anka_world/pictures.gd` |
 | `package_mac.py` | `GODOT=... python3 package_mac.py game build/app --version 0.1.0`. Godot packs scripts, scenes, imported files and JSON by itself. Anything else must be in the preset's `include_filter`, and the tool names what is not. `NOTICES.txt` beside the app holds every credit and licence of the game and of Godot: pass both on together |
 | `godot_notice.gd` | What Godot and the libraries in it ask to be told, as text. `package_mac.py` runs it |
 | `mac_display.gd` | Both settings that a sharp picture on a Retina screen needs. `package_mac.py` runs it |

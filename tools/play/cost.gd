@@ -4,9 +4,12 @@ extends SceneTree
 ##   godot --path game --script /WHERE/atum/tools/play/cost.gd -- [--only drive-day,lane-day] [--cheap]
 ##
 ## Each part is hidden once and the difference is its cost. The numbers come from the renderer and hold for any graphics card. How long a frame takes they do
-## not say: that is lab/pace.gd, on the machine in question. Written for the starter's main.gd, with its `town`, `finish` and `life`.
+## not say: that is lab/pace.gd, on the machine in question. At the end stands what the game holds in memory, against a budget of 3,000 MB (`--budget 2000`): a small computer with 8 GB shares
+## them between the system, the processor and the graphics. Without `data/pictures` run tools/play/pack.gd first. The software renderer takes some 2 GB more for itself, which no card does.
+## Written for the starter's main.gd, with its `town`, `finish` and `life`.
 
 const Capture := preload("res://addons/anka_world/lab/capture.gd")
+const Memory := preload("res://addons/anka_world/lab/memory.gd")
 
 
 func _initialize() -> void: run.call_deferred()
@@ -47,6 +50,10 @@ func run() -> void:
 		for key in row:
 			if key != "view": line += "  %s %d+%d draws %.2f+%.2f M" % [key, row[key].x, row[key].z, row[key].y / 1e6, row[key].w / 1e6]
 		print(line)
+	for part in _parts(game):
+		for node in part[1]: node.visible = false
+	var screen: float = await Memory.screen(target, Vector2i(2560, 1440), self, Capture.draw)
+	print(Memory.table(game, screen, float(args[args.find("--budget") + 1]) if args.has("--budget") else 3000.0))
 	print("COST DONE")
 	preload("res://addons/anka_world/interface/leave.gd").drain()
 	quit()

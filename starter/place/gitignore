@@ -7,3 +7,4 @@ node_modules/
 /private/
 /build/
 .env
+game/data/pictures/

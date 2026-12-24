@@ -9,6 +9,7 @@ extends Node3D
 ##   grove.finish()                                           # after the last one
 ##   grove.update(camera.position)                            # every frame
 
+const Pictures := preload("../pictures.gd")
 const DEFAULTS := {
 	# Metres to which a plant is drawn leaf by leaf, then with a tenth of the triangles, then as a picture on two panes.
 	"near": 34.0, "mid": 115.0, "far": 2600.0, "band": 7.0,
@@ -38,10 +39,11 @@ var _count := 0
 
 
 static func picture(path: String) -> ImageTexture:
-	var image := Image.new()
-	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	return Pictures.one([path], func():
+		var image := Image.new()
+		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+		image.generate_mipmaps()
+		return image)
 
 
 func open(folder: String, more := {}) -> bool:

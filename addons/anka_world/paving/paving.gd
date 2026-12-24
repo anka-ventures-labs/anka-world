@@ -7,6 +7,7 @@ extends RefCounted
 ##   town.materials["line_centre"] = paving.material("road", Color("c79a2a"), 0.7)
 ##   town.materials["ground"] = paving.material("")     # the map says which row, spot by spot
 
+const Pictures := preload("../pictures.gd")
 const SHADER := preload("laid.gdshader")
 const MOST := 16
 var names := PackedStringArray()
@@ -28,9 +29,16 @@ static func scan(path: String) -> Image:
 	return image
 
 
-static func map(path: String) -> ImageTexture:
+## The same as a texture of its own.
+static func picture(path: String) -> ImageTexture:
+	return Pictures.one([path], func(): return scan(path))
+
+
+## A map of numbers. `two`: only the first two of its three are read, and the card need not keep four.
+static func map(path: String, two := false) -> ImageTexture:
 	var image := Image.new()
 	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+	if two: image.convert(Image.FORMAT_RG8)
 	return ImageTexture.create_from_image(image)
 
 
@@ -41,14 +49,18 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		push_error("More than %d kinds of ground" % MOST)
 		return false
 	var layers := PackedStringArray()
-	var images: Array[Image] = []
+	# Decoded once, though a row that is evened out asks as well as the card, and not at all if nobody does.
+	var read := {}
+	var decoded := func(layer: int) -> Image:
+		if not read.has(layer): read[layer] = scan(folder.path_join(layers[layer] + ".scan.bin"))
+		return read[layer]
 	var bring := func(name: String) -> int:
 		var layer := layers.find(name)
 		if layer >= 0: return layer
-		var image := scan(folder.path_join(name + ".scan.bin"))
-		if image == null: return -1
+		if not FileAccess.file_exists(folder.path_join(name + ".scan.bin")):
+			push_error("No scan " + folder.path_join(name + ".scan.bin"))
+			return -1
 		layers.append(name)
-		images.append(image)
 		return layers.size() - 1
 	var age := PackedVector4Array()
 	var worn := PackedVector4Array()
@@ -81,7 +93,7 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		var strong: float = row.get("grain", 0.0)
 		# Paving that somebody laid from wall to kerb covers the pavement and the paths in it.
 		var over := 1.0 if row.get("over", false) else -1.0 if name in ["pavement", "path"] else 0.0
-		grain.append(Vector4(strong, _even(images[layer], strong), _even(images[other], strong), over) if strong > 0.0 else Vector4(0, 0, 0, over))
+		grain.append(Vector4(strong, _even(decoded.call(layer), strong), _even(decoded.call(other), strong), over) if strong > 0.0 else Vector4(0, 0, 0, over))
 		var into: Array = row.get("pressed", [0, 0, 0, 0])
 		pressed.append(Vector4(into[0], into[1], into[2], into[3]))
 		var j: Array = row.get("joint", [0, 0, 0, 0])
@@ -98,8 +110,11 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 	band_tones.resize(4)
 	var far: int = bring.call(broad.scan) if broad else 0
 	if far < 0: return false
-	var array := Texture2DArray.new()
-	if array.create_from_images(images) != OK:
+	var paths := Array(layers).map(func(name): return folder.path_join(name + ".scan.bin"))
+	var array := Pictures.layers(paths, func():
+		var images := range(paths.size()).map(func(i): return decoded.call(i))
+		return null if images.has(null) else images)
+	if array == null:
 		push_error("Scans of one table must be of one size")
 		return false
 	while lay.size() < MOST:
