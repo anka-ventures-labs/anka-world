@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords, diffuse_lambert, alpha_to_coverage;
+render_mode cull_disabled, world_vertex_coords, diffuse_lambert;
 // Leaves of a plant grown by tools/planting: pictures of twigs or fronds, lit through and shaded by their depth in the crown.
 #include "sway.gdshaderinc"
 #include "../roadside/lamplight.gdshaderinc"
@@ -36,9 +36,8 @@ void fragment() {
 	ALBEDO = colour;
 	// A smaller copy of a leafy picture is thinner than the leaves. This gives them their width back.
 	ALPHA = clamp(leaf.a * (1.0 + 0.22 * smaller), 0.0, 1.0);
+	// Not ALPHA_ANTIALIASING_EDGE: that would draw all leaves among the transparent things, at twice the price. README.md has the numbers.
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
-	ALPHA_ANTIALIASING_EDGE = 0.25;
-	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(map, 0));
 	// NORMAL is already that of the crown. The engine turned it round on the far side of a pane: turn it back halfway.
 	// Between two corners that look opposite ways it may have no length at all.
 	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));

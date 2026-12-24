@@ -17,7 +17,10 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
            `over` metres high, `shore` metres from the water at most, `dark` in the photograph
   scrub    [{"kind": "coyote"}, {"kind": "sage"}]: the second where the photograph is grey
 
-OUT.json names both files and says how to read them. OUT.bin, deflated: one byte a cell for the scrub, in steps of 2 cm, 0 where none is; then for every second cell
+A photograph shows a wood from above: dark crowns, and their shadows beside them. A game that draws the trees would have both twice, and the ground beneath would be black. So `floor.webp`,
+beside OUT, says what the ground is like there: alpha is how much of it crowns and their shadows hide, and its colour that of the open ground around, for nobody has seen it.
+
+OUT.json names the files and says how to read them. OUT.bin, deflated: one byte a cell for the scrub, in steps of 2 cm, 0 where none is; then for every second cell
 red, green and blue as the photograph has them and the share of the second kind; then the trees as float32 x, z, height, breadth, number of the kind, tone.
 Needs numpy, scipy, shapely and Pillow.
 """
@@ -30,8 +33,10 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
+from ..polyhaven import told
 from ..streets.build import surveyed
 from ..streets.ground import Slope
+from .colour import linear, shown
 from .ways import bridged, under
 
 
@@ -69,6 +74,36 @@ def sound(high, step):
     return np.where(spike, np.minimum(high, broad), high)
 
 
+def open_ground(tone, bare, step):
+    """The colour of bare ground, carried on to where there is none: from close by if it can be, else from further away."""
+    out = np.broadcast_to(tone[bare].mean(0) if bare.any() else tone.mean((0, 1)), tone.shape).copy()
+    for reach in (240, 60, 15, 4):
+        weigh = lambda v: ndimage.gaussian_filter(v, reach / step, truncate=2.5)
+        have = weigh(bare.astype("f4"))
+        near = np.stack([weigh(np.where(bare, tone[..., k], 0).astype("f4")) for k in range(3)], -1) / np.maximum(have, 1e-4)[..., None]
+        out += (near - out) * np.clip(have / 0.2, 0, 1)[..., None]
+    return out
+
+
+def floor(tone, high, dry, step, least, at, broad):
+    """What lies below the crowns of these trees, red, green and blue as a picture has them, and how much they hide of it. Their shadows lie beside them, as dark places."""
+    seen = linear(tone[..., :3])
+    if not len(at): return np.dstack([shown(open_ground(seen, dry & (high < 0.3), step)), np.zeros(high.shape)])
+    # High scrub is no crown, and what no tree stands for is not drawn as one.
+    seed, wide = np.ones(high.shape, bool), np.zeros(high.shape)
+    seed[tuple(at.T)], wide[tuple(at.T)] = False, broad
+    off, near = ndimage.distance_transform_edt(seed, return_indices=True)
+    crown = ndimage.binary_dilation((high >= least * 0.8) & (off * step < np.maximum(wide[tuple(near)] / 2, 4) + 2), np.ones((3, 3)))
+    away = ndimage.distance_transform_edt(~crown) * step
+    bare = dry & (high < 0.3)
+    light = lambda v: v @ [0.3, 0.6, 0.1]
+    dark = (away < 14) & (light(seen) < 0.6 * light(open_ground(seen, bare & (away > 8), step)))
+    # With the soft edge of a shadow.
+    hidden = crown | ndimage.binary_dilation(dark, np.ones((3, 3)))
+    out = open_ground(seen, bare & ~hidden, step)
+    return np.dstack([shown(out), ndimage.gaussian_filter(hidden.astype("f4"), 0.7)])
+
+
 def growth(plan):
     read = np.load(plan["high"])
     high, (x0, z0), step = read["height"].astype(float), read["at"], float(read["step"])
@@ -80,10 +115,13 @@ def growth(plan):
     y, up = ground(x, z), ground.up(x, z)
     picture = Image.open(plan["colour"]).convert("RGBA")
     (px, pz), pixel = plan["area"]["at"], plan["pixel"]
-    # One pixel for a cell, as a mean of what it covers.
-    small = np.asarray(picture.resize((round(picture.width * pixel / step), round(picture.height * pixel / step)), Image.BOX), "f4") / 255
-    r, c = (np.clip(np.floor((v - v0) / step).astype(int), 0, n - 1) for v, v0, n in ((z, pz, small.shape[0]), (x, px, small.shape[1])))
-    tone = small[r, c]
+    # A cell is as wide as a step around the point that was surveyed, and takes the mean of what the picture has there. Beyond its edge the picture goes on as it ends.
+    k, left, top = step / pixel, (x0 - step / 2 - px) / pixel, (z0 - step / 2 - pz) / pixel
+    more = max(0, *(int(np.ceil(v)) for v in (-left, -top, left + columns * k - picture.width, top + rows * k - picture.height)))
+    full = np.pad(np.asarray(picture), ((more, more), (more, more), (0, 0)), "edge")
+    box = (left + more, top + more, left + more + columns * k, top + more + rows * k)
+    cells = lambda what: np.asarray(Image.fromarray(what).resize((columns, rows), Image.BOX, box), "f4") / 255
+    tone = cells(full)
     green, light = tone[..., 3], tone[..., :3] @ [0.3, 0.6, 0.1]
     # What a laser calls high on a cliff is mostly the cliff.
     steep = np.hypot(up[..., 0], up[..., 2]) / np.maximum(up[..., 1], 1e-3)
@@ -113,6 +151,9 @@ def growth(plan):
             which[(which < 0) & fits] = k
         colour = np.rint(np.clip(np.stack([ndimage.uniform_filter(tone[..., b], 3)[i] for b in range(3)], 1), 0, 1) * 255) @ [65536, 256, 1]
         trees = np.column_stack([x[i], z[i], tall, broad, which, colour]).astype("f4")[which >= 0]
+    # Pillow weighs colours by alpha, which is good for plants and makes sand black.
+    drawn = at[which >= 0] if len(at) else at
+    below = floor(cells(np.ascontiguousarray(full[..., :3])), high, y > water + 1.0, step, least, drawn, broad[which >= 0] if len(at) else broad)
     # Under crowns stands little, and nobody sees it.
     low = np.where(ndimage.maximum_filter(high, 3) >= least, np.where(high < least, high, 0), high)
     low = np.where(low < 0.3, 0, np.minimum(low, least))
@@ -120,17 +161,20 @@ def growth(plan):
     two = np.dstack([tone[..., :3], grey])[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2, 4).mean((1, 3))
     data = np.rint(low * 50).clip(0, 255).astype("u1").tobytes() + np.rint(two * 255).astype("u1").tobytes() + trees.tobytes()
     sheet = {"version": 1, "at": [float(x0), float(z0)], "step": step, "columns": columns, "rows": rows, "bytes": len(data), "trees": len(trees), "kinds": kinds, "scrub": [k["kind"] for k in plan["scrub"]]}
-    return sheet, data, trees, low
+    return sheet, data, trees, low, below
 
 
 def main(plan, out):
     home = Path(plan).parent
     plan = json.loads(Path(plan).read_text())
     for k in ("high", "colour", "map"): plan[k] = str(home / plan[k])
-    sheet, data, trees, low = growth(plan)
+    sheet, data, trees, low, below = growth(plan)
     out = Path(out)
     sheet["file"] = out.name + ".bin"
     out.with_name(sheet["file"]).write_bytes(zlib.compress(data, 9))
+    sheet["floor"] = "floor.webp"
+    Image.fromarray(np.rint(np.clip(below, 0, 1) * 255).astype("u1")).save(out.with_name(sheet["floor"]), quality=85, alpha_quality=70, method=4, exact=True)
+    told(out.with_name(sheet["floor"]), fine=True)
     out.with_name(out.name + ".json").write_text(json.dumps(sheet) + "\n")
     print(f"{len(trees)} trees, " + ", ".join(f"{int((trees[:, 4] == k).sum())} {n}" for k, n in enumerate(sheet["kinds"])) + f"; scrub on {(low > 0).mean():.0%} of the ground, {np.median(low[low > 0]):.1f} m high")
 
