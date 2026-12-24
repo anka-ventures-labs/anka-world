@@ -1,0 +1,69 @@
+{
+ "id": "hyundai_grand_i10",
+ "name": "Hyundai Grand i10 hatchback, 2013 to 2017",
+ "source": {
+  "title": "Hyundai Grand i10, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/hyundai_grand_i10",
+  "licence": "the engine's own",
+  "how": "Drawn from published sizes and nine photographs with solved cameras, by the recipe on that page"
+ },
+ "credit": "Hyundai Grand i10, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/hyundai_grand_i10. Not made or endorsed by Hyundai",
+ "size": [
+  3.765,
+  1.66,
+  1.52
+ ],
+ "wheelbase": 2.425,
+ "paints": {
+  "Polar White": {
+   "pigment": "#e6e8e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Typhoon Silver": {
+   "pigment": "#a4a7aa",
+   "metal": 0.65,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Fiery Red": {
+   "pigment": "#a01016",
+   "metal": 0.25,
+   "flake": 0.35,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Star Dust": {
+   "pigment": "#3f424c",
+   "metal": 0.55,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Marina Blue": {
+   "pigment": "#1d5f8c",
+   "metal": 0.5,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Flame Orange": {
+   "pigment": "#c9661a",
+   "metal": 0.5,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}

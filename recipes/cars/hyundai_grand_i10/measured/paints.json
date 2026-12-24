@@ -1,0 +1,54 @@
+{
+ "about": "Names as spinny.com and gaadikey.com list the Grand i10's colours, read through search extracts. The colours are by eye, off the photographs of a white, a silver, a red, a grey, a blue and an orange car.",
+ "paints": {
+  "Polar White": {
+   "pigment": "#e6e8e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Typhoon Silver": {
+   "pigment": "#a4a7aa",
+   "metal": 0.65,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Fiery Red": {
+   "pigment": "#a01016",
+   "metal": 0.25,
+   "flake": 0.35,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Star Dust": {
+   "pigment": "#3f424c",
+   "metal": 0.55,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Marina Blue": {
+   "pigment": "#1d5f8c",
+   "metal": 0.5,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Flame Orange": {
+   "pigment": "#c9661a",
+   "metal": 0.5,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}

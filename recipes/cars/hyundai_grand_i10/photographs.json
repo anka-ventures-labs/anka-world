@@ -1,0 +1,77 @@
+{
+ "about": "The pictures that the Grand i10 was measured in: a silver and a white car in streets of Vietnam (s, w), an orange one on a show stand (o), a grey one (g) and a blue one (b), all of the face of 2013 to 2017. They are in no repository and no build.",
+ "measured": [
+  {
+   "name": "s0",
+   "title": "Silver Hyundai Grand i10, front view.jpg",
+   "author": "EurovisionNim",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Silver_Hyundai_Grand_i10%2C_front_view.jpg",
+   "used": "camera, marks, lines, side windows, handles"
+  },
+  {
+   "name": "s1",
+   "title": "Silver Hyundai Grand i10, rear view.jpg",
+   "author": "EurovisionNim",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Silver_Hyundai_Grand_i10%2C_rear_view.jpg",
+   "used": "camera, marks, lines, name on the tailgate, reflectors"
+  },
+  {
+   "name": "w0",
+   "title": "Hyundai Grand i10 front view.jpg",
+   "author": "EurovisionNim",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_front_view.jpg",
+   "used": "camera, marks, lines, headlamp, grille, fog lamp, maker's sign"
+  },
+  {
+   "name": "w1",
+   "title": "Hyundai Grand i10 rear view.jpg",
+   "author": "EurovisionNim",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_rear_view.jpg",
+   "used": "camera, marks, lines, tail lamp, rear bumper"
+  },
+  {
+   "name": "o4",
+   "title": "Hyundai Grand i10 1.2 Front.jpg",
+   "author": "Areaseven",
+   "licence": "CC by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_1.2_Front.jpg",
+   "used": "camera, marks, lines"
+  },
+  {
+   "name": "o5",
+   "title": "Hyundai Grand i10 1.2 Rear.jpg",
+   "author": "Areaseven",
+   "licence": "CC by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_1.2_Rear.jpg",
+   "used": "camera, marks, lines"
+  },
+  {
+   "name": "o6",
+   "title": "Hyundai Grand i10 1.2 Side.jpg",
+   "author": "Areaseven",
+   "licence": "CC by-sa/3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_1.2_Side.jpg",
+   "used": "camera, marks, lines, outline, wheel, door mouldings"
+  },
+  {
+   "name": "g2",
+   "title": "Hyundai Grand i10 2015 (1).jpg",
+   "author": "Captainmorlypogi1959",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_2015_%281%29.jpg",
+   "used": "camera, marks, lines, grille"
+  },
+  {
+   "name": "b2",
+   "title": "Hyundai Grand i10 Hatchback -- Rear.jpg",
+   "author": "Bull-Doser",
+   "licence": "public domain",
+   "page": "https://commons.wikimedia.org/wiki/File:Hyundai_Grand_i10_Hatchback_--_Rear.jpg",
+   "used": "camera, marks, lines"
+  }
+ ]
+}

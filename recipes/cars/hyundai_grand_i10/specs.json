@@ -1,0 +1,66 @@
+{
+ "about": "Published figures, each with where it stands. The maker's own brochures could not be opened from here; what they say was read through search extracts. Metres, kilograms, kilowatts, km/h. The car is the hatchback with the face of 2013 to 2017.",
+ "length": {
+  "value": 3.765,
+  "from": "auto-data.net, read through a search extract; 91wheels.com has 3.767",
+  "about": "the model has 3.747"
+ },
+ "width": {
+  "value": 1.66,
+  "from": "Hyundai's brochure for India, auto-data.net and 91wheels.com, read through a search extract",
+  "about": "without the mirrors. The model has 1.658 without door mouldings and mirrors"
+ },
+ "width_with_mirrors": {
+  "value": null,
+  "from": null,
+  "about": "not found. The model's, by eye from three photographs, is in the README"
+ },
+ "height": {
+  "value": 1.52,
+  "from": "Hyundai's brochure for India and 91wheels.com, read through a search extract; other lists have 1.505",
+  "about": "the model has 1.518 at the roof and 1.556 with the foot of its aerial, 1.66 at the aerial's tip"
+ },
+ "wheelbase": {
+  "value": 2.425,
+  "from": "the same brochure, cardekho.com and 91wheels.com, read through a search extract. One dealer's list has 2.385, which is the European i10's",
+  "about": "set in the model"
+ },
+ "track": {
+  "value": [
+   1.479,
+   1.493
+  ],
+  "from": "a specification list found by search, read through a search extract",
+  "about": "front and rear. The model's wheels stand at 1.478 and 1.489, middle to middle"
+ },
+ "clearance": {
+  "value": null,
+  "from": null,
+  "about": "not found for this version. The model's lowest painted edge is 0.18 m over the road"
+ },
+ "kerb_weight": {
+  "value": 1003,
+  "from": "auto-data.net, 1.2 petrol, read through a search extract; others from 935 to 1100",
+  "about": "depends on the version"
+ },
+ "power": {
+  "value": 61,
+  "from": "auto-data.net, 1.2 petrol of 83 hp, read through a search extract",
+  "about": "lists for other markets have 87 PS"
+ },
+ "top_speed": {
+  "value": null,
+  "from": null,
+  "about": "not found for the petrol car; 157 km/h is given for a diesel of 71 hp"
+ },
+ "tyres": {
+  "value": "165/65 R14",
+  "from": "autodata1.com, read through a search extract, and to be seen in the photographs' proportions",
+  "about": "the model's radius is 0.285 m"
+ },
+ "wheels": {
+  "value": "14 in alloy, eight openings, four nuts",
+  "from": "the photographs",
+  "about": "read from the side view"
+ }
+}

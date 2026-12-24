@@ -158,11 +158,13 @@ def daylight(raw, shell, plan, tmp, kept=False, hidden={}):
     return out
 
 
-def thin(v, n, f, shade, error, turn=0.004, tone=0.0005, flags=0):
+def thin(v, n, f, shade, error, turn=0.004, tone=0.0005, flags=0, lock=None):
     """Drop what the eye cannot find. `error` in metres; `turn` weighs directions and
-    `tone` the shading, which on light paint shows every triangle it is spread over."""
+    `tone` the shading, which on light paint shows every triangle it is spread over.
+    lock: True for each corner that stays as it is."""
     idx, dst = f.ravel(), np.zeros(f.size, np.uint32)
     a = np.c_[n, shade].astype(np.float32)
+    keep = None if lock is None else np.ascontiguousarray(lock, np.uint8)
     r = _slim(
         dst,
         idx,
@@ -174,7 +176,7 @@ def thin(v, n, f, shade, error, turn=0.004, tone=0.0005, flags=0):
         16,
         np.array([turn, turn, turn, tone], np.float32),
         4,
-        None,
+        None if lock is None else keep.ctypes.data,
         3,
         error,
         mo.SIMPLIFY_ERROR_ABSOLUTE | flags,
@@ -318,6 +320,7 @@ def write(
     kept=False,
     covered=0.0,
     seams={},
+    held={},
     tmp="/tmp/pack",
 ):
     """One GLB. Returns the triangle count of each node.
@@ -329,6 +332,7 @@ def write(
     skylit.py. kept: use the bakes already beside `tmp`. covered: corners that see no
     more than this are inside another part, and take their shade from their neighbours.
     seams: finishes whose gaps stay narrow however wide the triangles beside them, and how far in their shade is read, as 0.006.
+    held: {finish: places}. Corners at these places stay, with the directions they have: for a gently curved panel that was drawn evenly on purpose, whose light thinning would break into shards.
     """
     raw = {k: join(L) for k, L in sorted(groups.items())}
     shades = openness(raw, tmp, shade, kept, covered)
@@ -340,6 +344,7 @@ def write(
     rows, count = [], {}
     for (g, m), (v, n, f, t) in raw.items():
         seen = shades.get((g, m))
+        lock = cKDTree(held[m]).query(v)[0] < 1e-5 if m in held else None
         i = thin(
             v,
             n,
@@ -348,8 +353,11 @@ def write(
             error.get(m, usual),
             turn.get(m, 0.004),
             tone.get(m, 0.0005),
+            lock=lock,
         )
         t_, near = (i.reshape(-1, 3), n[i.reshape(-1, 3)]) if m in rounded else mend(v, n, f, i)
+        if lock is not None:
+            near = np.where(lock[t_].all(1)[:, None, None], n[t_], near)
         own = inside(v, n, seen, t_, near, seams[m]).ravel() if m in seams and seen is not None else None
         q = np.c_[t_.ravel(), np.round(near.reshape(-1, 3) / 0.002)]
         if own is not None:

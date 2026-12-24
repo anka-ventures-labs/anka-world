@@ -751,5 +751,6 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 
 ## Cars and motorcycles of other makes · 24 December 2026
 
-- `assets/cars`: `toyota_vios`, `mazda_cx5` and `kia_morning`; `assets/bikes`: `honda_wave_alpha` and `honda_vision`, for the traffic of Vietnamese streets. Measured in photographs with the recipes beside them; no cabins. Colours are by eye.
+- `assets/cars`: `toyota_vios`, `mazda_cx5`, `hyundai_grand_i10` and `kia_morning`; `assets/bikes`: `honda_wave_alpha` and `honda_vision`, for the traffic of Vietnamese streets. Measured in photographs with the recipes beside them; no cabins. Colours are by eye.
+- `tools/vehicles/pack.py` `held`: gently curved panels that were drawn evenly on purpose are not thinned, which broke the light on them into shards.
 - `tools/vehicles/twowheel.py`: wire wheels (`laced`), a shield on the exhaust, ribbed footrests, turned hubs and brake discs.
