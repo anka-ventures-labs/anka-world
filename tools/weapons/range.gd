@@ -51,6 +51,7 @@ class Held:
 	var blade: RefCounted
 	var sound := {}
 	var belt: MultiMeshInstance3D
+	var wanted := false # the player holds the button to aim
 	var gripped := -1 # by which of ARMS its hold was learnt
 	var shut := false # a folding knife that was folded away
 	var up := 0.0 # radians a launcher is held higher, by V
@@ -205,6 +206,7 @@ func take(id: String) -> void:
 		# Lets go of everything first: a gun put away while firing would go on by itself.
 		if gun.action: gun.action.release()
 		if gun.aim:
+			gun.wanted = false
 			gun.aim.aiming = false
 			gun.aim.steady = false
 		if gun.blade:
@@ -479,7 +481,7 @@ func second(on: bool) -> void:
 			if on: unfold(true)
 			gun.blade.guard(on)
 		"thrown": if on: for f in flying.duplicate(): if f.item.state == "stuck": thrown.set_off(f.item)
-		_: gun.aim.aiming = on
+		_: gun.wanted = on
 
 
 func let_fly() -> void:
@@ -554,6 +556,11 @@ func on_input(event: InputEvent) -> void:
 
 # Other arms forget what they learnt, so every weapon that was out is learnt again.
 func dress_arms() -> void:
+	# Nobody hears a button that is let go meanwhile. A grenade stays in the hand.
+	cooking = -1.0
+	line.mesh.clear_surfaces()
+	if gun.kind != "thrown": trigger(false)
+	second(false)
 	hands.wear("res://assets/hands/" + ARMS[arms])
 	if all_ready: await get_ready()
 	if ended: return
@@ -715,6 +722,7 @@ func hold_gun(dt: float, speed: float) -> void:
 			report.near("bolt_open")
 			gun.aim.nudge(Vector2(0.35, -0.25)) # the hand on the bolt moves the gun
 	a.tick(dt)
+	gun.aim.aiming = gun.wanted and a.doing != "reload" # one looks at the gun while loading it, and not through a scope
 	gun.aim.speed = speed
 	gun.aim.stance = stance
 	gun.aim.tick(dt, turned)
@@ -826,7 +834,7 @@ func plan_shots() -> void:
 		var p: Dictionary = ground.plates[goals[i]]
 		waits.append([t, func():
 			aim_at(p.body.global_position)
-			gun.aim.aiming = true])
+			gun.wanted = true])
 		if scoped: waits.append([t + 0.8, func():
 			range_it()
 			gun.scope.zoom(3)])
@@ -844,7 +852,7 @@ func plan_launch() -> void:
 	var far: Vector3 = ground.crates[2].position + Vector3(0, 0, -0.4)
 	waits.append([0.4, func():
 		aim_at(far)
-		gun.aim.aiming = true])
+		gun.wanted = true])
 	waits.append([1.4, func(): range_it()])
 	waits.append([1.8, func(): trigger(true)])
 	waits.append([2.0, func(): trigger(false)])

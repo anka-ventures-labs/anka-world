@@ -737,6 +737,8 @@ func loading() -> void:
 		else: near_part(broken, sheet, 1, "Round", [[0.55, 0.61]], 0.02)
 		for at in [0.3, 0.42, 0.47, 0.5, 0.55, 0.65, -0.3, -0.41, -0.43, -0.45, -0.47, -0.5]: turned(broken, sheet, at, "break-open")
 		steady(broken, sheet)
+		shortest(broken, sheet, "break-open")
+		ways()
 		broken.free()
 	# A tube on the shoulder, loaded at the muzzle, farther off than an arm is long.
 	var tube := bare()
@@ -868,6 +870,26 @@ func turned(model: Node3D, sheet: Dictionary, at: float, label: String, id := ""
 		last.assign(now), id, null, at)
 	check(most[0] < limit, "%s: moved to or from the eye at %.2f a hand turns %.0f degrees in a frame, at %.2f" % [label, at, most[0], most[1]])
 	return most[0]
+
+
+# A turn by 137 degrees, given as one by 223: a hand sets off the shorter way, and goes on the way it began although the other became shorter.
+func ways() -> void:
+	var long := -Quaternion(Vector3.UP, deg_to_rad(137.0))
+	check(rad_to_deg(2.0 * acos(Hands.way_round(long).w)) < 137.1, "the shorter way at the start")
+	var began := Quaternion(Vector3.UP, deg_to_rad(176.0))
+	var now := Quaternion(Vector3.UP, deg_to_rad(184.0))
+	for given in [now, -now]: check(Hands.way_round(given, began).dot(began) > 0.99, "and no turning back on the way")
+
+
+# From one hold to the next a hand sets off the shorter way round.
+func shortest(model: Node3D, sheet: Dictionary, label: String, id := "") -> void:
+	var legs := [-1, -1]
+	play(model, sheet, func(action):
+		for side in 2:
+			if hands._leg[side] >= 0 and hands._leg[side] != legs[side]:
+				var by := rad_to_deg(2.0 * acos(clampf(hands._round[side].w, -1.0, 1.0)))
+				check(by < 180.5, "%s: at %.2f hand %d goes round by %.0f degrees" % [label, action.phase(), side, by])
+			legs[side] = hands._leg[side], id)
 
 
 # Half way from the pocket to the gun, the gun turns a degree at a time: the hand goes with it and never swings round the other way.
@@ -1148,6 +1170,7 @@ func roster(folder: String, only: Array) -> void:
 			var off := carried(model, sheet, id)
 			var spin := 0.0
 			for at in ([0.1, 0.3, 0.47, 0.6, 0.8, -0.1, -0.41, -0.43, -0.45, -0.47, -0.6] if thing.holds[1].has("rest") else []): spin = maxf(spin, turned(model, sheet, at, id, id))
+			shortest(model, sheet, id, id)
 			motion.append([id, "%.0f mm from what moves, %.0f degrees in a frame" % [off[0] * 1000, spin]])
 			check(off[2] == INF, "%s: a hand lets go at %.2f of a reload" % [id, off[2]])
 			check(off[0] < 0.04, "%s: something moves %.0f mm from the nearest hand, at %.2f of a reload" % [id, off[0] * 1000, off[1]])

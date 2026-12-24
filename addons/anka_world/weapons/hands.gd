@@ -904,6 +904,11 @@ static func _eased(x: float) -> float:
 	return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
 
 
+# A turn can be made two ways round. The one that `before` went, or the shorter one at the start, when that is none.
+static func way_round(turn: Quaternion, before := Quaternion.IDENTITY) -> Quaternion:
+	return -turn if turn.dot(before) < 0.0 else turn
+
+
 # Where a hand is at `phase` of what is done, from the weapon, and its fingers.
 func _along(side: int, plan: Array, phase: float, place: Transform3D) -> Array:
 	var i := plan.size() - 1
@@ -917,7 +922,7 @@ func _along(side: int, plan: Array, phase: float, place: Transform3D) -> Array:
 	var way := sin(PI * s)
 	# The way round is chosen when it sets off and kept: where two holds are half a turn apart the shorter one changes with the least movement.
 	var turn := (from[0].basis.inverse() * to[0].basis as Basis).orthonormalized().get_rotation_quaternion()
-	if _leg[side] == i and turn.dot(_round[side]) < 0.0: turn = -turn
+	turn = way_round(turn, _round[side] if _leg[side] == i else Quaternion.IDENTITY)
 	_leg[side] = i
 	_round[side] = turn
 	var angle := 2.0 * acos(clampf(turn.w, -1.0, 1.0))

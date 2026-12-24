@@ -213,8 +213,47 @@ func play() -> void:
 	check(busy and gun.id == "bat" and gun.blade.doing == "", "nothing is played meanwhile")
 	await wait(3.0)
 	check(not busy and guns.all(func(id): return kept[id].gripped == arms), "all of them are ready")
+	mouse(MOUSE_BUTTON_LEFT, false)
+	# Sleeves changed while firing and aiming, let go while everything is made ready again.
+	guns = ["ak", "bat"]
+	take("ak")
+	gun.action.mode = gun.sheet.feed.modes.find(0.0)
+	await wait(0.2)
+	mouse(MOUSE_BUTTON_RIGHT, true)
+	mouse(MOUSE_BUTTON_LEFT, true)
+	await wait(0.2)
+	var out: int = count.fired
+	key(KEY_G)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	mouse(MOUSE_BUTTON_RIGHT, false)
+	await wait(3.0)
+	check(not busy and count.fired == out and not gun.aim.aiming, "nobody fires or aims after the sleeves: %d shots" % (count.fired - out))
 	all_ready = false
 	guns = everything
+	take("grenade_frag")
+	await wait(0.9)
+	var gone: int = count.fired
+	mouse(MOUSE_BUTTON_LEFT, true)
+	await wait(0.2)
+	key(KEY_G)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(0.3)
+	check(count.fired == gone, "nor throws")
+	# A reload brings the gun down from the eye, so that one sees it, and up again after it.
+	take("bolt_300wm")
+	gun.spare = 50
+	mouse(MOUSE_BUTTON_LEFT, true)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(2.0)
+	mouse(MOUSE_BUTTON_RIGHT, true)
+	await wait(1.2)
+	check(gun.scope.shown == 1.0, "through the scope")
+	key(KEY_R)
+	await wait(1.2)
+	check(gun.action.doing == "reload" and not gun.scope.visible and hands.visible and gun.model.visible, "a reload is seen")
+	await wait(3.5)
+	check(gun.action.doing == "" and gun.scope.shown == 1.0, "and back at the eye")
+	mouse(MOUSE_BUTTON_RIGHT, false)
 	# The belt is there, and goes with its gun.
 	take("lmg")
 	await wait(0.2)

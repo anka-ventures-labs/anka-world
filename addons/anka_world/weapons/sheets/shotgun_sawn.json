@@ -13,7 +13,7 @@
 		"parts": {
 			"Lever": [{"on": "reload", "turn": [0, 28, 0], "out": [0, 0.07], "back": [0.8, 0.86]}],
 			"Barrels": [{"on": "reload", "turn": [-45, 0, 0], "out": [0.06, 0.24], "back": [0.7, 0.84]}],
-			"Round": [{"on": "reload", "turn": [-45, 0, 0], "out": [0.06, 0.24], "back": [0.7, 0.84]}, {"on": "empty", "out": [0, 0.02], "back": [0.5, 0.51], "hide": true}]
+			"Round": [{"on": "reload", "turn": [-45, 0, 0], "out": [0.06, 0.24], "back": [0.7, 0.84]}, {"on": "empty", "out": [0, 0.02], "back": [0.54, 0.55], "hide": true}]
 		}
 	},
 	"sources": {

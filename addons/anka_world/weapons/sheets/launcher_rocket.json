@@ -26,7 +26,7 @@
 	},
 	"moves": {
 		"pull": 14.0,
-		"parts": { "Round": [{ "on": "empty", "hide": true, "move": [0, 0, -0.36], "out": [0, 0.02], "back": [0.5, 0.85] }] }
+		"parts": { "Round": [{ "on": "empty", "hide": true, "move": [0, 0, -0.36], "out": [0, 0.02], "back": [0.55, 0.85] }] }
 	},
 	"sources": {
 		"trail": "ESTIMATE, by eye. Smoke is left while the motor burns, `throw.thrust.time`",
