@@ -900,3 +900,11 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `sh tools/try.sh numbers` and `pictures`, from Ocean Park: `tools/play/numbers.gd` stands in each view of `data/drive.json` while the game goes on, and `cpu.gd` counts processor time there without a screen. New places have three views to begin with.
 - The starter's `main.gd` has `show_view(view)`: on foot or at the wheel, and one goes on from there. `--capture` uses it, takes another list with `--views FILE`, a leaning camera with `up`, and views from the car.
 - Tried without a screen in the starter's empty place and in an invented town with a car. The numbers of a graphics card have been seen only with the software renderer and the version in Ocean Park.
+
+## Is the water open, and does everything stand on the ground · 25 December 2026
+
+- `tools/play/checks/water.gd` and `stands.gd`, which any place names in its `tests/checks.json`. Both come from Ocean Park, whose 47 lakes lay under a sheet of grass for a day because the map that the sheet read had changed, and no test, only a look at the lake,
+  could tell. The shared one finds the sheet by its shader and asks the feet of the town where it is wet, not a list of lakes.
+- `check.py` runs a shared check of a name that the place has no test for.
+- `tests/town_checks.py`: two invented towns with a pond, covered by the wrong map, by no map and by a sheet that asks nobody. In Ocean Park the shared checks agree with its own: 175 of 544,480 square metres of water lie under the land, along the banks (its own, which
+  asks the drawn lakes: 122 of 530,594), and 24 of 57,328 things stand wrong (its own: 11 of 55,345). Ten of the others are gates of `tools/finish` that its own never looked at.

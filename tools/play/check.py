@@ -10,7 +10,7 @@ checks.json:
      "tests": [{"name": "walk", "args": ["--slow"], "passed": "^WALK OK"}],
      "seconds": 240}
 
-Every row is `tests/NAME.gd` beside the json, a SceneTree script that ends with quit(0) or
+Every row is `tests/NAME.gd` beside the json, or, if there is none, NAME.gd of checks/ beside this file (water, stands), a SceneTree script that ends with quit(0) or
 quit(1). `passed` is a line it must print. A row fails on its exit code, on a missing line,
 when time runs out, and on any ERROR that Godot prints, because a script error does not
 change the exit code. All rows run even if one fails. Rows with one name stay in one
@@ -56,7 +56,10 @@ def ended(command, seconds):
 
 
 def run(godot, project, folder, row, seconds):
-    command = [godot, "--headless", "--path", str(project), "--script", f"res://tests/{row['name']}.gd",
+    # The place's own test, or one that every place may name.
+    shared = Path(__file__).resolve().parent / "checks" / f"{row['name']}.gd"
+    script = f"res://tests/{row['name']}.gd" if (folder / f"{row['name']}.gd").exists() or not shared.exists() else str(shared)
+    command = [godot, "--headless", "--path", str(project), "--script", script,
                "--", *row.get("args", [])]
     out, code = ended(command, row.get("seconds", seconds))
     if code is None:
