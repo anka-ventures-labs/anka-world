@@ -15,6 +15,8 @@ func check(ok: bool, what: String) -> void:
 func _initialize() -> void:
 	var work: String = OS.get_cmdline_user_args()[0]
 	Pictures.folder = work.path_join("pictures")
+	for old in DirAccess.get_files_at(Pictures.folder) if DirAccess.dir_exists_absolute(Pictures.folder) else PackedStringArray(): DirAccess.remove_absolute(Pictures.folder.path_join(old))
+	if DirAccess.dir_exists_absolute(Pictures.folder): DirAccess.remove_absolute(Pictures.folder)
 	var source := work.path_join("scan.png")
 	var draw := func(tone: Color) -> void:
 		var image := Image.create(64, 64, false, Image.FORMAT_RGBA8)
