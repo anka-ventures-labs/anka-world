@@ -57,7 +57,9 @@ func run() -> void:
 	scene.hud.dial.rain_changed.emit(0.7)
 	for i in 5: await process_frame
 	check(scene.hud.guide.visible and scene.hud.dial.visible and scene.drops.visible and scene.wet.amount > 0.0, "Keys, guide, rain")
-	if scene.ride: check(scene.ride.fleet.credits() != "" and scene.hud.credit.text.contains(scene.ride.fleet.credits()), "Who made the cars stands beside the guide")
+	# Whoever draws the cars of the street knows who made them.
+	var made: String = scene.life.credits() if scene.life else scene.ride.fleet.credits() if scene.ride else ""
+	if scene.ride or scene.life: check(made != "" and scene.hud.credit.text.contains(made), "Who made the cars stands beside the guide")
 	var thanked: Rect2 = scene.hud.credit.get_rect()
 	check(not thanked.intersects(scene.hud.hint.get_rect()) and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(thanked), "The credits cover the hint, or leave the window: %s" % thanked)
 	press(scene, "guide")

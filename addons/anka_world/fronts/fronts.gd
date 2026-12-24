@@ -46,6 +46,8 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 	index = read
 	if Array(index.kinds) != styles.kinds.keys() or Array(index.palettes) != styles.palettes.keys():
 		push_error("The records in %s were made with other styles. Run tools/fronts/bake.py again" % folder)
+		# Nothing is drawn then. Reading on would run out of the records on another thread, and the game would never end.
+		index = {}
 		return false
 	_records = FileAccess.get_file_as_bytes(folder.path_join("records.bin")).to_float32_array()
 	for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
@@ -71,6 +73,62 @@ func materials() -> Array[ShaderMaterial]: return [_solid, _shell]
 
 func tell(key: String, value: Variant) -> void:
 	for mat in [_solid, _clear, _shell, _deck]: mat.set_shader_parameter(key, value)
+
+
+## What stands across the street, for panes to mirror: metres to it, how high it is and its colour. And with it goods behind shop windows.
+func across(far: float, high: float, tone: Color) -> void:
+	tell("anka_front_across", Vector2(far, high))
+	var c := tone.srgb_to_linear()
+	tell("anka_front_across_tone", Vector3(c.r, c.g, c.b))
+
+
+## The share of roller shutters that are up at this hour, and how many bills are stuck to blind walls. Only kinds with a `room` deeper than 7 m have a
+## shop behind their shutter.
+func open_shops(share: float, bills := 0.0) -> void:
+	tell("anka_front_open", share)
+	tell("anka_front_bills", bills)
+
+
+## Writing on the boards of shops, from a list that the place brings, in whatever language it speaks. Drawn once in the engine's own font, or in yours.
+func signs(words: Array, font: Font = null) -> void:
+	if words.is_empty() or DisplayServer.get_name() == "headless": return
+	if font == null: font = ThemeDB.fallback_font
+	var high := 96
+	var sheet := SubViewport.new()
+	sheet.size = Vector2i(high * 8, high * words.size())
+	sheet.disable_3d = true
+	sheet.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var ground := ColorRect.new()
+	ground.color = Color.BLACK
+	ground.size = sheet.size
+	sheet.add_child(ground)
+	for i in words.size():
+		var one := Label.new()
+		one.text = str(words[i])
+		one.add_theme_font_override("font", font)
+		var wide := font.get_string_size(one.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x
+		one.add_theme_font_size_override("font_size", int(72 * minf(1.0, high * 7.6 / maxf(wide, 1.0))))
+		one.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		one.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		one.position = Vector2(0, i * high)
+		one.size = Vector2(high * 8, high)
+		sheet.add_child(one)
+	add_child(sheet)
+	# It is on the sheet once two frames were drawn. Then it needs smaller copies, and the sheet can go.
+	for i in 2: await RenderingServer.frame_post_draw
+	var image := sheet.get_texture().get_image()
+	image.convert(Image.FORMAT_L8)
+	image.generate_mipmaps()
+	tell("anka_front_words", ImageTexture.create_from_image(image))
+	tell("anka_front_word_rows", float(words.size()))
+	sheet.queue_free()
+
+
+## How far years and rain show on the walls (0 to 1, a wet city up to 2), by a picture of streaks from an edge above. Dirty feet and streaks under roofs need the
+## materials to be bound to a field: environment/field.gd, or field_still.gd for a whole town at once.
+func weather(much: float, streaks: Texture2D) -> void:
+	tell("anka_front_weather", much)
+	tell("anka_front_streaks", streaks)
 
 
 ## Light on level ground outside in display units, the way to the sun, the share of rooms with a lamp on, and how far the
@@ -126,6 +184,7 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 		means.append(Vector4(mean[0], mean[1], mean[2], layer))
 	skins.resize(SKINS)
 	means.resize(SKINS)
+	tell("anka_front_true", bool(styles.get("true_colour", false)))
 	tell("anka_front_skins", skins)
 	tell("anka_front_means", means)
 	if colors.size():
@@ -242,6 +301,7 @@ func _away(row: Dictionary, at: Vector3) -> float:
 
 ## Builds the nearest missing section on another thread, one at a time, and lets go of far ones.
 func follow(at: Vector3) -> void:
+	if index.is_empty(): return
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		_finish()

@@ -32,7 +32,8 @@ with tempfile.TemporaryDirectory() as work:
     # The working tree as a commit of its own, so that the test sees what is about to be committed.
     names = run("git", "-C", HERE, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
     for name in filter(None, names):
-        if (HERE / name).is_file():
+        # Large bodies and pictures say nothing here, and each step of a pin reads every file again.
+        if (HERE / name).is_file() and not name.endswith(".import") and not (name.startswith(("assets/cars/", "assets/people/", "assets/bikes/", "assets/finish/", "assets/sounds/")) and (HERE / name).stat().st_size > 200_000):
             (engine / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(HERE / name, engine / name)
 
@@ -59,6 +60,9 @@ with tempfile.TemporaryDirectory() as work:
     assert (place / "game/main.gd").read_text() == whole
     main.write_text(whole)
     run(sys.executable, engine / "starter/new.py", "Again", place, bad="is not empty")
+    # What dresses a town comes along, and who walks in it.
+    assert (place / "game/assets/finish/common/streaks.bin").exists() and (place / "game/assets/people/walkers/crowd.json").exists()
+    assert json.loads((place / "game/data/place.json").read_text())["finish"]["pack"] == "by latitude"
     assert 'config/name="Đồi Gió 2"' in (place / "game/project.godot").read_text()
     assert "world.atum.doi-gio-2" in (place / "game/export_presets.cfg").read_text()
     left = [p for p in place.rglob("*") if p.is_file() and "atum" not in p.parts and b"__NAME__" in p.read_bytes()]
@@ -99,7 +103,10 @@ with tempfile.TemporaryDirectory() as work:
 
     # Assets come one at a time, stay with the pin and leave without a trace.
     pin = ("engine.py", "add", engine)
-    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks")
+    run(sys.executable, place / "engine.py", "drop", "assets/skies/decks")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks", "assets/stones/boulders")
+    assert (place / "game/assets/stones/boulders").is_dir()
+    run(sys.executable, place / "engine.py", "drop", "assets/stones/boulders")
     decks = place / "game/assets/skies/decks"
     assert (decks / "CREDITS.md").exists() and (decks / "low.webp").read_bytes() == (engine / "assets/skies/decks/low.webp").read_bytes()
     (decks / "low.webp.import").write_text("Godot writes this")

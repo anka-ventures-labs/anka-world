@@ -2,7 +2,8 @@ extends Node3D
 # The smallest place that has everything: light from its latitude, a ground, walls, somebody to walk, a clock and rain, keys with their hints, photographs
 # and saves. With a town from atum/tools/streets in data/town it stands in the real streets, with traffic, and with assets/cars/model_y there is a car
 # to get into. With assets/sounds/everyday it can be heard. Take out what this place does not want.
-#   -- --capture FOLDER   draws data/views.json into FOLDER and leaves
+# How the town looks comes from a finish pack until somebody has measured it: data/place.json, `finish`.
+#   -- --capture FOLDER [--only ID,ID] [--size 640x360]   draws data/views.json, or some of it, into FOLDER and leaves
 
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Clock := preload("res://addons/anka_world/lighting/clock.gd")
@@ -13,6 +14,8 @@ const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
+const Finish := preload("res://addons/anka_world/finish/finish.gd")
+const Life := preload("res://addons/anka_world/streets/life.gd")
 const Hud := preload("hud.gd")
 const Ears := preload("ears.gd")
 const Keep := preload("res://addons/anka_world/interface/keep.gd")
@@ -22,6 +25,7 @@ const Capture := preload("res://addons/anka_world/lab/capture.gd")
 const WALK := 1.35      # metres a second, a usual walking speed
 const RUN := 3.2
 const TOWN := "res://data/town"
+const FINISH := "res://data/finish"
 const CAR := "res://assets/cars/model_y"
 
 var place: Dictionary
@@ -35,6 +39,10 @@ var wet := Wet.new()
 var walker := Walker.new()
 var camera := Camera3D.new()
 var town: Town
+## What the streets are dressed in, or null.
+var finish: Finish
+## Everybody else in the streets, or null.
+var life: Life
 var ride: Ride
 var dash: Dash
 var hud: Hud
@@ -48,9 +56,10 @@ var _sky := 0.0
 
 func _ready() -> void:
 	place = JSON.parse_string(FileAccess.get_file_as_string("res://data/place.json"))
+	facts()
 	clock = Clock.new(place.latitude.value, place.declination.value, place.hour)
 	add_child(rig)
-	rig.setup({"atmosphere": {"aerosol_depth": place.aerosol_depth.value}})
+	rig.setup({"distance": 1.0, "atmosphere": {"aerosol_depth": place.aerosol_depth.value}})
 	rig.sun.shadow_enabled = true
 	var world := WorldEnvironment.new()
 	world.environment = rig.environment
@@ -80,6 +89,24 @@ func _ready() -> void:
 	if keep.trouble: hud.say(keep.trouble)
 
 
+# What the town and its finish know better than a stand-in.
+func facts() -> void:
+	if not FileAccess.file_exists(TOWN + "/town.json"): return
+	if place.latitude.from.begins_with("stand-in"):
+		place.latitude = {"value": JSON.parse_string(FileAccess.get_file_as_string(TOWN + "/town.json")).latitude, "from": "the map"}
+	finish = Finish.new()
+	add_child(finish)
+	# For weak hardware: -- --cheap
+	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
+	if not finish.open(FINISH, "res://assets/finish"):
+		push_warning("The town is undressed: flat colours, an empty sky, no trees, dark at night. atum/PLAYBOOK.md, 'Finished by default'")
+		finish.free()
+		finish = null
+		return
+	print("Dressed with stand-ins: ", finish.stand_ins())
+	if place.aerosol_depth.from.begins_with("stand-in"): place.aerosol_depth.value = finish.how.sky.aerosol_depth
+
+
 func build() -> void:
 	# One definition draws a thing and stops the walker.
 	var ground := Ground.new()
@@ -87,9 +114,13 @@ func build() -> void:
 		town = Town.new()
 		add_child(town)
 		# Your own surfaces go here, by finish, each through wet.over() so that rain wets it.
-		town.materials = {"road": plain(Color(0.2, 0.2, 0.21), {"level": true}), "pavement": plain(Color(0.42, 0.41, 0.39), {"level": true}), "wall": plain(Color(0.66, 0.6, 0.5), {"puddles": 0.0})}
+		if finish: finish.dress(town)
+		else: town.materials = {"road": plain(Color(0.2, 0.2, 0.21), {"level": true}), "pavement": plain(Color(0.42, 0.41, 0.39), {"level": true}), "wall": plain(Color(0.66, 0.6, 0.5), {"puddles": 0.0})}
 		town.open(TOWN)
 		ground = town.footing
+		if finish:
+			finish.furnish(ground)
+			finish.sky(rig)
 		# Real streets need no stand-ins.
 		place.floors = place.floors.filter(func(f): return f.from != "stand-in")
 		for name in place.blocks.keys():
@@ -111,14 +142,29 @@ func build() -> void:
 	walker.place(start)
 	yaw = place.start.yaw
 	if town: town.fill(start)
+	if finish: finish.fill(start)
+	if finish: come_alive(start)
 	if town and FileAccess.file_exists(CAR + "/sheet.json"): drive_in(start)
+
+
+# People, scooters and traffic, out of whatever cars, bikes and people lie in assets/. How many is the pack's guess until somebody has counted.
+func come_alive(start: Vector3) -> void:
+	life = Life.new()
+	add_child(life)
+	if not life.setup(town, finish.life(camera, "res://assets", CAR)):
+		life.free()
+		life = null
+		return
+	life.fill(start)
 
 
 func drive_in(start: Vector3) -> void:
 	ride = Ride.new()
 	add_child(ride)
 	# Count a film of the real street for how many, which and how they drive: addons/anka_world/streets/README.md.
-	if not ride.setup(town, {"own": CAR, "cars": int(place.get("cars", 20))}):
+	var what := {"own": CAR, "cars": int(place.get("cars", 20))}
+	if life: what.merge({"traffic": life.traffic, "models": [], "cars": 0}, true)
+	if not ride.setup(town, what):
 		ride.free()
 		ride = null
 		return
@@ -156,7 +202,9 @@ func light(sky := false) -> void:
 	rig.sun_direction = clock.sun()
 	rig.cover = minf(rain * 2.0, 1.0)
 	rig.update_light()
-	if sky: rig.update_sky()
+	if sky:
+		rig.update_sky()
+		if finish: finish.light(rig, clock.hour)
 
 
 func state() -> String:
@@ -205,12 +253,15 @@ func _process(dt: float) -> void:
 	if not RenderingServer.render_loop_enabled: return
 	clock.step(dt)
 	_sky += dt
+	rig.time += dt
+	rig.toward = -camera.global_basis.z
 	light(_sky > 0.25)
 	if _sky > 0.25: _sky = 0.0
 	wet.step(dt, rain)
 	var wish: Vector2 = hud.keys.way("move", state())
 	var seated := state() == "car"
-	if ride: ride.step(dt, wish if seated else Vector2.ZERO, seated and hud.keys.held("brake", "car"), rain, walker.body)
+	if life: life.think(dt, camera.position, [{"at": walker.body, "radius": 0.4, "velocity": walker.stride.velocity}], ride == null)
+	if ride: ride.step(dt, wish if seated else Vector2.ZERO, seated and hud.keys.held("brake", "car"), rain, walker.body, life.on_the_road() if life else [])
 	if seated:
 		camera.global_transform = ride.eye(dt, yaw, pitch)
 		walker.body = ride.car.position
@@ -219,6 +270,10 @@ func _process(dt: float) -> void:
 		camera.position = walker.eye(yaw)
 		camera.rotation = Vector3(pitch, yaw, 0)
 	if town: town.follow(camera.position)
+	if finish:
+		finish.follow(camera.position)
+		finish.weather(wet)
+	if life: life.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
 	if ride:
 		dash.show_now({"hour": clock.hour, "music": ears.radio.line()})
 		ride.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "page": dash.page()})
@@ -250,6 +305,7 @@ func restore(from: Dictionary) -> void:
 	var at: Vector3 = town.footing.standing(from.at) if town else from.at
 	if at.is_finite() and not is_nan(walker.ground.floor_height_at(at)): walker.place(at)
 	if town: town.fill(walker.body)
+	if finish: finish.fill(walker.body)
 	light(true)
 
 
@@ -261,19 +317,31 @@ func capture(folder: String) -> void:
 	set_process(false)
 	var target := Capture.attach(get_window())
 	remove_child(camera)
+	var args := OS.get_cmdline_user_args()
+	var only := args[args.find("--only") + 1].split(",") if args.has("--only") else PackedStringArray()
+	if args.has("--size"): target.size = Vector2i(int(args[args.find("--size") + 1].get_slice("x", 0)), int(args[args.find("--size") + 1].get_slice("x", 1)))
 	target.add_child(camera)
 	camera.current = true
 	var records := {}
 	for view in JSON.parse_string(FileAccess.get_file_as_string("res://data/views.json")):
+		if only and not only.has(view.id): continue
 		clock.hour = view.hour
 		rain = view.get("rain", 0.0)
 		wet.step(1.0, rain, true)
 		camera.look_at_from_position(vector(view.at), vector(view.look))
 		if town: town.fill(camera.position)
-		# The sky's light on surfaces and the shadows need a few frames after a jump in time.
+		if finish:
+			finish.fill(camera.position)
+			finish.weather(wet)
+		if life: life.fill(camera.position)
+		rig.toward = -camera.global_basis.z
+		# The sky's light on surfaces and the shadows need a few frames after a jump in time. The first of them need no town, which takes long to draw.
 		for i in 12:
+			for node in [town, finish, life]:
+				if node: node.visible = i > 8
 			light(true)
 			drops.sync(1 / 60.0, camera.position, rain, rig.day)
+			if life: life.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})
 			if ride:
 				ride.step(1 / 60.0)
 				ride.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})
@@ -282,7 +350,8 @@ func capture(folder: String) -> void:
 		var image := target.get_texture().get_image()
 		image.convert(Image.FORMAT_RGB8)
 		image.save_png(folder.path_join(view.id + ".png"))
-		records[view.id] = {"hour": view.hour, "lab": Frame.camera_record(camera, image)}
+		records[view.id] = {"hour": view.hour, "rain": rain, "plain": town.bare() if town else [],
+			"calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), "triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), "lab": Frame.camera_record(camera, image)}
 	FileAccess.open(folder.path_join("metrics.json"), FileAccess.WRITE).store_string(JSON.stringify(records, "  "))
 	print("%d views in %s" % [records.size(), folder])
 	get_tree().quit()

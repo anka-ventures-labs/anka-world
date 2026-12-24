@@ -35,6 +35,16 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   of known size showed it at once.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
 
+- **The next place starts where the starter starts.** Malibu's finish took 65 commits and stayed in Malibu. Hanoi began with three flat colours and an empty sky, and most of its first days went into what Malibu had
+  already solved. What makes any street believable belongs in what `new.py` makes, as stand-ins that say so, not in a list of modules to find.
+- **A new module beside an old one forgets what the old one knew.** `fronts/` had no streaks under its sills though `architecture/` had drawn them for weeks, and nobody noticed until both were laid side by side. Before a second
+  one of anything, read the first and share the rule: one include for wall ageing, one for worn paint.
+- **Divide by the mean of the same thing.** Scans of walls were read as the screen shows them and divided by their mean in linear light. Paint that was measured to the percent came out 1.4 times too bright, burnt
+  out, and looked like plain white plaster for two weeks. Draw a grey card with every new surface.
+- **A number that a bare street passes is no bar.** Detail at 15 m looked like a good measure. A street of plain colours got as much there as Malibu, from its kerbs and shadows alone. Try a check on the worst picture you have
+  before you trust it on a good one.
+- **Paint a map of kinds only where it is asked.** The border between two kinds of ground wanders by half a metre, so that it is no staircase. Where the map said "road" beside a yard, puddles of asphalt lay in the yard.
+
 ## Motion and feel
 
 - **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.

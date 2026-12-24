@@ -22,6 +22,9 @@ grove.update(camera.position)                             # every frame
 One plant of the far form is four triangles, and it turns to whatever looks at it: the eye, or the sun in the shadow pass. So the shade of a whole
 avenue costs little. A hedge (`far` below zero in `planting.json`) keeps its plain body instead.
 
+`grove.light(rig.sky_light() + rig.sun_light() * 0.3)` after each change of the light lets some of it through the leaves, so that a crown seen from below is green and not black. Without it crowns are as dark
+as they were. The share is chosen by eye, not measured under a tree.
+
 **Cost.** Ocean Park in Hanoi has 24,900 trees, palms and shrubs of six kinds and 10,700 metres of hedge. In its streets 11 to 38 plants stand near and 150 to 500 a street away:
 0.2 to 0.5 million triangles, sorted again in under a millisecond whenever the eye has moved by `step`. Setting all of them takes a third of a second. Near plants throw the shade of the
 simpler form. Triangles and draws were counted, frame times on a real graphics card were not measured.

@@ -50,11 +50,29 @@ One dictionary, usually a JSON file:
 
 A `room` deeper than 7 m is drawn as a shop or an office, less as a home. `shelves` is the share of them with goods.
 
+## Weather, hours, shops
+
+Off until a place asks, so that older ones look as they did:
+
+```gdscript
+fronts.weather(1.0, streaks)                         # streaks under sills and roofs, dirty feet, joints, mended render. A wet city up to 2
+for mat in fronts.materials(): still.bind(mat)       # environment/field.gd or still.gd: where the ground lies, how high the house is, how much sky it sees
+fronts.across(13.0, 9.0, Color("b9ae98"))            # panes mirror a street 13 m away, and goods stand behind shop windows
+fronts.signs(["CAFE", "BAKERY"])                     # writing for the boards, whatever the place speaks
+fronts.open_shops(0.85, 0.3)                         # the share of shutters that are up now, and of bills on blind walls
+```
+
+- `"true_colour": true` in the styles reads scans as what they are. **Without it walls with a scan come out too bright**, by about 1 + `own` in the case of pale plaster: their colours were divided by the mean in linear light
+  without being linear. It stays off for places that chose their paint by eye with it. Turn it on in new ones.
+- What the years do to a wall is said once, in `architecture/wall.gdshaderinc`, for this module and for buildings of their own.
+- A `shutter` whose `room` is deeper than 7 m has a shop behind it when it is up.
+
 ## Limits
 
 - Flat walls only. A leaning or curved wall needs its own model. `facet` folds panes into flat diamonds by their normals, which mirrors show and outlines do not.
 - Beyond `near` a balcony that hangs out is drawn as if it were set in.
-- Signs are plain boards. No lettering is attempted.
+- Signs are lettered in one font, drawn once at the start, and without a list they are plain boards. The same word may hang twice in a street.
+- Goods, bills, mended render and the street in the panes are invented.
 - A room behind glass is one cell wide, and its lamps throw no light on the street. `architecture/window_light.gd` does that for a few windows.
 - Glass mirrors the sky, not the house across the street.
 - A new set of kinds or palettes needs the records made again. `setup` says so.

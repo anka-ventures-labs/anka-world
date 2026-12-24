@@ -1,0 +1,175 @@
+{
+ "about": "Street trees and shrubs of a coast with dry summers. Stand-ins: count and measure the real ones.",
+ "plants": {
+  "palm": {
+   "form": "palm",
+   "species": "fan palm with a skirt of old leaves",
+   "from": "stand-in: a sheet made for another place, sizes not measured here",
+   "height": 8.5,
+   "reach": 2.35,
+   "bark": "bark_rough",
+   "bark_tone": [
+    0.36,
+    0.29,
+    0.22
+   ],
+   "stem": [
+    [
+     0,
+     0.2
+    ],
+    [
+     0.1,
+     0.15
+    ],
+    [
+     1,
+     0.15
+    ]
+   ],
+   "leaf": {
+    "scan": "Foliage006",
+    "use": [
+     1,
+     2,
+     6,
+     7
+    ],
+    "tone": [
+     0.25,
+     0.35,
+     0.14
+    ],
+    "flip": [
+     1,
+     2,
+     6,
+     7
+    ]
+   },
+   "fronds": {
+    "kind": "fan",
+    "count": 44,
+    "length": 1.25,
+    "angle": [
+     86,
+     -62
+    ],
+    "droop": 0.5,
+    "blade_length": 0.95,
+    "spread": 300,
+    "blades": 46,
+    "joined": 0.5,
+    "hang": 0.65,
+    "cup": 0.2,
+    "stalk": 0.1,
+    "blade": 0.03,
+    "leaflet": 1,
+    "tilt": 0.9,
+    "rib_tone": [
+     0.45,
+     0.5,
+     0.22
+    ]
+   },
+   "seeds": [
+    1,
+    2
+   ]
+  },
+  "street": {
+   "form": "tree",
+   "species": "holm oak, Quercus ilex, small dark leaves",
+   "from": "stand-in: a sheet made for another place, sizes not measured here",
+   "height": 7.0,
+   "reach": 2.6,
+   "clear": 2.4,
+   "bole": 0.11,
+   "twig": 0.8,
+   "thin": 3,
+   "boughs": 15,
+   "steep": [
+    0.45,
+    0.9,
+    1.8
+   ],
+   "spring": 0.7,
+   "leaf": {
+    "scan": "LeafSet022",
+    "use": [
+     1,
+     2,
+     4,
+     5
+    ],
+    "tone": [
+     0.23,
+     0.3,
+     0.16
+    ],
+    "flip": []
+   },
+   "twigs_like": {
+    "leaves": 120,
+    "leaf": 0.09,
+    "width": 0.8,
+    "droop": 0.3,
+    "forks": 8
+   },
+   "bark": "bark_rough",
+   "bark_tone": [
+    0.34,
+    0.31,
+    0.28
+   ],
+   "seeds": [
+    4,
+    5
+   ]
+  },
+  "shrub": {
+   "form": "bush",
+   "species": "oleander or similar, grey green",
+   "from": "stand-in: a sheet made for another place, sizes not measured here",
+   "height": 1.4,
+   "reach": 0.75,
+   "bole": 0.03,
+   "twig": 0.27,
+   "twigs": 420,
+   "thin": 6,
+   "leaf": {
+    "scan": "LeafSet024",
+    "use": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "tone": [
+     0.33,
+     0.39,
+     0.23
+    ],
+    "flip": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "twigs_like": {
+    "leaves": 40,
+    "leaf": 0.2,
+    "width": 0.7,
+    "forks": 5
+   },
+   "bark": "bark_smooth",
+   "seeds": [
+    1,
+    2
+   ]
+  }
+ }
+}

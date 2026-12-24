@@ -13,6 +13,8 @@ and pinned here.
 
 ## This place
 
+- How its streets look comes from a finish pack until somebody has measured them. **Those are stand-ins.** `finish` in `game/data/place.json` names the pack and takes your own values, each with its source.
+  `atum/PLAYBOOK.md`, "Finished by default", has the order of work.
 - Keep only data, assets and rules of this place here: `game/data/place.json`, its sources in
   [CREDITS.md](CREDITS.md), its story and its tuning.
 - [STATE.md](STATE.md) says where the work stands. Update it with every milestone.
@@ -24,6 +26,7 @@ python3 engine.py
 GODOT=... python3 atum/tools/play/check.py tests/checks.json
 mkdir -p build/views && $GODOT --path game --audio-driver Dummy -- --capture "$PWD/build/views"
 python3 atum/tools/play/verify_views.py game/data/views.json build/views
+python3 atum/tools/play/bar.py game build/views --sheet build/bar.jpg       # what is still bare against the best earlier place
 python3 atum/tools/play/compare_views.py build/before build/views --sheet build/changed.png    # with views kept from before the change
 ```
 

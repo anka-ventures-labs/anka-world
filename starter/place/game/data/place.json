@@ -3,6 +3,7 @@
   "latitude": {"value": 0.0, "from": "stand-in"},
   "declination": {"value": 0.0, "from": "stand-in, the equinox"},
   "aerosol_depth": {"value": 0.15, "from": "stand-in, take it from the nearest AERONET station"},
+  "finish": {"pack": "by latitude", "from": "stand-in: tropical_city, dry_coast or temperate_brick, whichever fits", "over": {}},
   "hour": 9.0,
   "start": {"at": [0, 0, 6], "yaw": 0.0},
   "floors": [{"min_x": -40, "max_x": 40, "min_z": -40, "max_z": 40, "y": 0, "from": "stand-in"}],

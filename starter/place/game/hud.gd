@@ -58,7 +58,8 @@ func setup(for_game) -> void:
 # The map's makers always, the cars' beside the guide.
 func thanks() -> String:
 	var out: String = game.town.credit() if game.town else ""
-	if guide.visible and game.ride: out = game.ride.fleet.credits() + "\n" + out
+	if guide.visible and game.life and game.life.credits(): out = game.life.credits() + "\n" + out
+	if guide.visible and game.ride and game.ride.fleet.credits(): out = game.ride.fleet.credits() + "\n" + out
 	return out
 
 

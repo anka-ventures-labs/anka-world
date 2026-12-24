@@ -11,7 +11,8 @@ echo '{"side": "right"}' > ../sources/map/rules.json
 python3 -m tools.streets.build ../sources/map ../game/data/town ../sources/map/rules.json
 ```
 
-The starter's game stands in that town as soon as `game/data/town` exists. `addons/anka_world/streets/README.md` shows, walks and drives it.
+The starter's game stands in that town as soon as `game/data/town` exists. If `game/data/place.json` names a `finish`, as that of a new place does,
+the town is dressed at once: [tools/finish](../finish/README.md), which also needs opencv and scipy. A town built anywhere else stays bare. `addons/anka_world/streets/README.md` shows, walks and drives it.
 
 Where OpenStreetMap has streets but few houses, or Overpass cannot be reached, `python3 -m tools.streets.overture` takes the same words as `fetch` and
 brings the [Overture](https://docs.overturemaps.org/) edition from an open bucket, with outlines by Google and Microsoft where OpenStreetMap has none (needs pyarrow).

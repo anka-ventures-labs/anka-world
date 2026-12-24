@@ -1,0 +1,518 @@
+"""Finishes a town that tools/streets has built: python3 -m tools.finish.dress TOWN OUT [PACK|by latitude] [OVER.json]
+
+Out of the plan alone it works out what lies where on the ground, what was dug up and filled, how much sky every spot sees, which house has which
+front, and where trees, lamps, drains and litter stand, by the rules of a finish pack (addons/anka_world/finish/packs). addons/anka_world/finish/finish.gd
+shows it. OVER.json holds the place's own values, each with where it is from, laid over the pack. The same town and words give the same files.
+Needs numpy, scipy, opencv, shapely and mapbox_earcut. Eight seconds for 0.2 square kilometres, two and a half minutes for nine.
+"""
+import json
+import math
+import random
+import sys
+import zlib
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from tools.fronts import bake
+from tools.planting import draw
+
+from . import views
+from .land import CODE, Land, away, points, walk
+
+HERE = Path(__file__).resolve().parent
+VERSION, MADE = 1, "atum-world tools/finish"
+
+
+def packs():
+    """In the engine, or beside the game of a place."""
+    for top in (HERE.parent.parent, HERE.parent.parent.parent / "game"):
+        if (at := top / "addons/anka_world/finish/packs").is_dir(): return at
+    raise SystemExit("No finish packs beside these tools")
+
+
+def laid(base, more):
+    """`more` over `base`. Lists and single values are replaced, words are kept beside each other, and null takes one away."""
+    if not (isinstance(base, dict) and isinstance(more, dict)): return more
+    # A choice of kinds is one thing: half of the old one and half of the new one is neither.
+    out = {**base, **{k: v if k in ("kinds", "style") and all(isinstance(x, (int, float)) for x in v.values()) else laid(base.get(k), v) for k, v in more.items() if v is not None}}
+    return {k: v for k, v in out.items() if k not in more or more[k] is not None}
+
+
+def pack(name, latitude=None):
+    if name == "by latitude": name = "tropical_city" if abs(latitude) < 23.5 else "dry_coast" if abs(latitude) < 42 else "temperate_brick"
+    path = packs() / (name + ".json")
+    if not path.is_file(): raise SystemExit(f"No finish called {name}. There are: {', '.join(sorted(p.stem for p in packs().glob('*.json') if p.stem != 'base'))}")
+    own = json.loads(path.read_text())
+    return name, laid(pack(own.pop("like"))[1], own) if "like" in own else own
+
+
+def varied(walls, seed=1):
+    """Each paint a few times over, a little lighter or darker, warmer or colder, older or younger: no two neighbours bought the same tin."""
+    many, how, dice = walls.get("vary", 1), walls.get("differ", {}), random.Random(seed)
+    if many < 2: return walls
+    palettes, copies = {}, {}
+    named = {p for s in walls["styles"].values() for p in s.get("palettes", [])}
+    for name, row in walls["palettes"].items():
+        palettes[name] = row
+        if name not in named: continue
+        copies[name] = [name]
+        whole = bake.taken(walls["palettes"], name)
+        for k in range(1, many):
+            light, hue = 1 + dice.uniform(-1, 1) * how.get("light", 0), [1 + dice.uniform(-1, 1) * how.get("hue", 0) for _ in range(3)]
+            shade = lambda text: "#" + "".join(f"{min(255, max(0, round(int(text[1 + 2 * i:3 + 2 * i], 16) * light * hue[i]))):02x}" for i in range(3))
+            palettes[f"{name} {k + 1}"] = {"like": name, "age": round(min(1, max(0, whole.get("age", 0.3) + dice.uniform(-1, 1) * how.get("age", 0))), 2), **{s: [shade(whole[s][0]), whole[s][1]] for s in ("wall", "accent", "trim") if s in whole}}
+            copies[name].append(f"{name} {k + 1}")
+    styles = {k: {**s, "palettes": [c for p in s["palettes"] for c in copies.get(p, [p])]} if "palettes" in s else s for k, s in walls["styles"].items()}
+    return {**walls, "palettes": palettes, "styles": styles}
+
+
+class Dress:
+    def __init__(self, town, how, seed=7):
+        self.town, self.how, self.dice = Path(town), how, np.random.default_rng(seed)
+        plan = json.loads((self.town / "town.json").read_text())["box"]
+        side = max(plan[2] - plan[0], plan[3] - plan[1])
+        # Fine where the town is small. What a large one holds must still fit into memory.
+        self.land = Land(town, 0.25 if side < 800 else 0.5 if side < 2200 else 1.0)
+        self.rows = list(how["ground"]["rows"])
+        self.taken, self.things, self.plants, self.trunks = {}, {}, {}, []
+
+    # The ground, seen from above.
+
+    def ground(self):
+        L, how = self.land, self.how["ground"]
+        kind = np.full(L.what.shape, self.rows.index(how["wild"]), np.uint8)
+        kind[(L.off_house < how["house_reach"]) | (L.off_road < 1.5)] = self.rows.index(how["near_house"])
+        # Only plain ground asks this map. The border between two kinds wanders, so what lies beside a road must not say "road".
+        self.soft = np.isin(kind, [i for i, r in enumerate(self.rows) if r in ("soil", "grass", "leaves", "sand")]) & (L.what == CODE["ground"]) | np.isin(L.what, [CODE["grass"], CODE["wood"], CODE["sand"]])
+        # Blades of grass stand where the ground is lawn, not on its last hand's breadth.
+        lawn = L.what == CODE["grass"]
+        if "grass" in self.rows: lawn |= (L.what == CODE["ground"]) & (kind == self.rows.index("grass"))
+        into = away(~lawn, L.cell) if lawn.any() else np.zeros(lawn.shape, np.float32)
+        self.save("lawn.bin", np.clip(into * 100, 0, 255).round(), L.raised * 255)
+        self.lawns = bool(lawn.any())
+        by = round(1.0 / L.cell)
+        coarse = kind[by // 2::by, by // 2::by]
+        lines, label, spots = np.ones(coarse.shape, np.uint8), np.zeros(coarse.shape, np.uint8), []
+        for lane in L.lanes:
+            p = points(lane)
+            for a, b in zip(p, p[1:]):
+                turn = math.atan2(b[1] - a[1], b[0] - a[0]) % math.pi
+                q = [tuple(np.round((v - L.box[:2]) - 0.5).astype(int).tolist()) for v in (a, b)]
+                cv2.line(label, *q, int(round(turn / math.pi * 255)), 1)
+                cv2.line(lines, *q, 0, 1)
+            if "junction" not in lane: spots.append(walk(p, 0.25)[0])
+        if spots:
+            _, index = cv2.distanceTransformWithLabels(lines, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+            bearing = np.zeros(index.max() + 1, np.uint8)
+            bearing[index[lines == 0]] = label[lines == 0]
+            bearing = bearing[index]
+        else: bearing = label
+        # Metres from the middle of the nearest lane, off the kerb, off a wall.
+        lane_off = np.full(L.what.shape, 2.55, np.float32)
+        if spots:
+            from scipy.spatial import cKDTree
+            j, i = np.nonzero(L.road)
+            lane_off[j, i] = cKDTree(np.concatenate(spots)).query(np.column_stack([L.box[0] + (i + 0.5) * L.cell, L.box[1] + (j + 0.5) * L.cell]), distance_upper_bound=2.55)[0].clip(0, 2.55)
+        kerb = np.where(L.road, away(~L.road, L.cell), L.off_road)
+        byte = lambda a: np.clip(a, 0, 255).round().astype(np.uint8)
+        self.save("land.bin", coarse, bearing)
+        self.save("near.bin", byte(lane_off * 100), byte(kerb * 40), byte(L.off_house * 32))
+        self.maps = {"town": [L.box[0], L.box[1], float(coarse.shape[1]), float(coarse.shape[0])], "town_near": [L.box[0], L.box[1], L.wide * L.cell, L.deep * L.cell], "town_mend": [L.box[0], L.box[1], L.wide * L.cell, L.deep * L.cell]}
+
+    def mended(self):
+        """What was dug up and filled: trenches along and across the streets, and patches. As metres into the nearest one."""
+        L, how, out = self.land, self.how["ground"]["mended"], []
+        dice = self.dice
+        def put(at, way, long, wide): out.append(np.array([at + way * a * long / 2 + np.array([-way[1], way[0]]) * b * wide / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))
+        for lanes in L.streets().values():
+            line, width = points(lanes[0]), sum(l["width"] for l in lanes)
+            for one, step in (("trenches", how["trenches"]["every"]), ("patches", how["patches"]["every"]), ("walks", how["walks"]["every"])):
+                at, way = walk(line, step, dice.uniform(1, step))
+                for p, w in zip(at, way):
+                    side = np.array([-w[1], w[0]])
+                    if one == "patches": put(p + side * dice.uniform(-0.5, 0.5) * width + w * dice.uniform(-6, 6), w, dice.uniform(*how[one]["size"]) * 1.4, dice.uniform(*how[one]["size"]))
+                    elif one == "walks": put(p + side * (width / 2 + 1.2) * dice.choice([-1, 1]), side, 3.0, dice.uniform(*how[one]["wide"]))
+                    elif dice.random() < 0.5: put(p, side, width + 0.6, dice.uniform(*how[one]["wide"]))
+                    else: put(p + side * dice.uniform(-0.35, 0.35) * width, w, dice.uniform(6, 24), dice.uniform(*how[one]["wide"]))
+        inside, number = np.zeros(L.what.shape, np.float32), np.zeros(L.what.shape, np.uint8)
+        field = np.full(L.what.shape, -1.28, np.float32)
+        for k, corners in enumerate(out):
+            c = (corners - L.box[:2]) / L.cell - 0.5
+            pad = 1.3 / L.cell
+            x0, z0 = np.maximum(np.floor(c.min(0) - pad).astype(int), 0)
+            x1, z1 = np.minimum(np.ceil(c.max(0) + pad).astype(int) + 1, [L.wide, L.deep])
+            if x1 <= x0 or z1 <= z0: continue
+            x, z = np.meshgrid(np.arange(x0, x1), np.arange(z0, z1))
+            # Exact, so that an edge is straight though the squares are coarse.
+            middle, a, b = c.mean(0), c[1] - c[0], c[3] - c[0]
+            la, lb = np.hypot(*a), np.hypot(*b)
+            u, v = ((x - middle[0]) * a[0] + (z - middle[1]) * a[1]) / la, ((x - middle[0]) * b[0] + (z - middle[1]) * b[1]) / lb
+            d = np.minimum(la / 2 - abs(u), lb / 2 - abs(v)) * L.cell
+            here = field[z0:z1, x0:x1]
+            better = d > here
+            here[better] = d[better]
+            number[z0:z1, x0:x1][better] = 1 + int(dice.integers(255))
+        self.save("mend.bin", np.clip((field / 2.56 + 0.5) * 255, 0, 255).round().astype(np.uint8), number)
+        return len(out)
+
+    def sky(self, cell=1.0, bounced=0.4):
+        """How much of the sky each spot sees over the houses and under the trees, as environment/field.gd would find it, for the whole town at once."""
+        L = self.land
+        box = np.array(L.box)
+        middle, side = (box[:2] + box[2:]) / 2, float(max(box[2] - box[0], box[3] - box[1]) + 60) / 0.74
+        cell = max(cell, side / 2048)
+        n = int(math.ceil(side / cell))
+        side = n * cell
+        x = middle[0] - side / 2 + (np.arange(n) + 0.5) * cell
+        z = middle[1] - side / 2 + (np.arange(n) + 0.5) * cell
+        X, Z = np.meshgrid(x, z)
+        base = L.height(X, Z).astype(np.float32)
+        top = np.zeros((n, n), np.float32)
+        spot = lambda ring: np.round((np.array(ring) - middle + side / 2) / cell * 256 - 128).astype(np.int32)
+        for row, r in bake.outlines(self.town)[1]:
+            for_, high = [spot(r["ring"])], float(row["top"])
+            mask = np.zeros((n, n), np.uint8) if len(r["holes"]) else None
+            if mask is None: cv2.fillPoly(top, for_, high, shift=8)
+            else:
+                cv2.fillPoly(mask, [*for_, *[spot(h) for h in r["holes"]]], 1, shift=8)
+                top[mask == 1] = high
+        crown = np.zeros((n, n), np.float32)
+        for cx, _, cz, high, reach in self.trunks: cv2.circle(crown, tuple(np.round((np.array([cx, cz]) - middle + side / 2) / cell - 0.5).astype(int).tolist()), max(1, round(reach / cell)), high, -1)
+        house = top > 0
+        def share(high):
+            sees = np.zeros((n, n), np.float32)
+            for a in np.arange(16) * math.pi / 8:
+                steep = np.zeros((n, n), np.float32)
+                for d in (1.2, 2.2, 3.5, 5.5, 8.5, 13, 20, 32, 50):
+                    if d < cell * 0.9: continue
+                    move = np.float32([[1, 0, -math.cos(a) * d / cell], [0, 1, -math.sin(a) * d / cell]])
+                    steep = np.maximum(steep, (cv2.warpAffine(high, move, (n, n)) - base) / d)
+                sees += 1 / (1 + steep ** 2)
+            return sees / 16
+        solid = share(top)
+        leafy = share(np.maximum(top, crown)) * np.where(crown > 0, 0.45, 1.0) if self.trunks else solid
+        sees = solid * (1 - 0.6 * (1 - np.minimum(leafy / np.maximum(solid, 1e-3), 1)))
+        sees = sees + (1 - sees) * bounced
+        # Beside a wall, two squares are mixed: the one inside the house must not be darker or lighter than the one outside.
+        _, near = cv2.distanceTransformWithLabels(house.astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+        value = np.ones(near.max() + 1, np.float32)
+        value[near[~house]] = sees[~house]
+        sees = np.where(house, value[near], sees)
+        wide = cv2.dilate(top, np.ones((3, 3)))
+        out = np.dstack([sees, np.ones_like(sees), np.maximum(np.where(house, top, wide) - base, 0), base]).astype("<f2")
+        (self.out / "sky.bin").write_bytes(zlib.compress(out.tobytes(), 6))
+        return {"size": n, "frame": [float(middle[0]), float(middle[1]), 1 / side, 0.0]}
+
+    # What stands on it.
+
+    def clear(self, x, z, gap):
+        """Whether nothing stands within `gap` metres. If so, this now does."""
+        i, j = math.floor(x / 8), math.floor(z / 8)
+        n = math.ceil(gap / 8)
+        for a in range(i - n, i + n + 1):
+            for b in range(j - n, j + n + 1):
+                if any((p[0] - x) ** 2 + (p[1] - z) ** 2 < max(gap, p[2]) ** 2 for p in self.taken.get((a, b), [])): return False
+        return True
+
+    def take(self, x, z, gap): self.taken.setdefault((math.floor(x / 8), math.floor(z / 8)), []).append((x, z, gap))
+
+    def pick(self, shares): return str(self.dice.choice(list(shares), p=np.array(list(shares.values()), float) / sum(shares.values())))
+
+    def sides(self, step, kerb, walk_=0.0, start=0.5):
+        """Spots along the kerbs, on both sides of every street: (x, z), the way to the road, whether it is the left one, metres of pavement there."""
+        L = self.land
+        for road, lanes in sorted(L.streets().items()):
+            for left in (0, 1):
+                # The lane that lies furthest out on this side, or the only one from its other side.
+                lane = lanes[0]
+                line = points(lane)
+                at, way = walk(line, step, step * (start if not left else (start + 0.5) % 1.0))
+                for p, w in zip(at, way):
+                    out = np.array([-w[1], w[0]]) * (1 if left else -1)
+                    s = np.arange(0.5, 16, L.cell)
+                    q = p + np.outer(s, out)
+                    what = L.at(q[:, 0], q[:, 1])
+                    past = np.flatnonzero(what != CODE["road"])
+                    if not len(past): continue
+                    k = past[0]
+                    # Another road may follow behind a strip. Houses end the pavement.
+                    run = np.flatnonzero(np.isin(what[k:], [CODE["road"], CODE["house"], CODE["water"], 0]))
+                    wide = (run[0] if len(run) else len(s) - k) * L.cell
+                    spot = p + out * (s[k] + kerb)
+                    if wide < max(walk_, kerb + 0.2) or what[min(k + 2, len(what) - 1)] not in (CODE["pavement"], CODE["kerb"], CODE["path"], CODE["grass"], CODE["ground"]): continue
+                    if L.off(L.off_road, *spot) < kerb * 0.6: continue
+                    yield spot, -out, left, float(wide), road
+
+    def put(self, kind, spot, turn, gap, size=1.0, lift=0.0):
+        x, z = float(spot[0]), float(spot[1])
+        self.things.setdefault(kind, []).append([round(x, 3), round(float(self.land.height(x, z)) + lift, 3), round(z, 3), round(float(turn), 3), round(float(size), 3)])
+        if gap: self.take(x, z, gap)
+
+    def furniture(self):
+        L, how = self.land, self.how["things"]
+        facing = lambda way: math.atan2(way[0], way[1])
+        if "pole" in how:
+            last = {}
+            for spot, way, left, _, road in self.sides(how["pole"]["every"], how["pole"]["kerb"], 0.0, 0.25):
+                if left or not self.clear(*spot, 1.5) or L.off(L.off_house, *spot) < 0.35: continue
+                self.put("pole", spot, facing(way), 1.2)
+                row = len(self.things["pole"]) - 1
+                if road in last and np.hypot(*(spot - last[road][1])) < how["pole"]["every"] * 1.4: self.things.setdefault("wires", []).append([last[road][0], row])
+                last[road] = (row, spot)
+        if "lamp" in how:
+            for spot, way, left, _, _ in self.sides(how["lamp"]["every"], how["lamp"]["kerb"], 0.0, 0.0):
+                if self.clear(*spot, how["lamp"]["every"] * 0.45) and L.off(L.off_house, *spot) > 0.35: self.put("lamp", spot, facing(way), 1.0)
+        # A lamp keeps others away only while lamps are set.
+        for cell in self.taken.values(): cell[:] = [(x, z, min(g, 1.2)) for x, z, g in cell]
+        for kind in ("bin", "bollard"):
+            if kind not in how: continue
+            for spot, way, _, _, _ in self.sides(how[kind]["every"], how[kind]["kerb"], 1.6, 0.35):
+                if self.clear(*spot, 1.6): self.put(kind, spot, facing(way), 1.0)
+        if "drain" in how:
+            for spot, way, _, _, _ in self.sides(how["drain"]["every"], 0.0, 0.0, 0.6):
+                p = spot + way * 0.42
+                if L.at(*p) == CODE["road"]: self.put("drain", p, facing(way), 0)
+        if "manhole" in how:
+            for road, lanes in L.streets().items():
+                for lane in lanes:
+                    for p, w in zip(*walk(points(lane), how["manhole"]["every"], self.dice.uniform(2, how["manhole"]["every"]))):
+                        p = p + np.array([-w[1], w[0]]) * self.dice.uniform(-0.8, 0.8)
+                        if L.at(*p) == CODE["road"] and self.dice.random() < 0.7: self.put("manhole", p, self.dice.uniform(0, 6.28), 0)
+
+    def tree(self, kind, x, z, size):
+        x, z = float(x), float(z)
+        self.plants.setdefault(kind, []).append([x, float(self.land.height(x, z)), z, float(self.dice.uniform(0, 6.283)), float(size)])
+
+    def green(self, sheet):
+        L, how = self.land, self.how["plants"]
+        tall = {k: [max(v["height"] for v in p["variants"]), max(v["reach"] for v in p["variants"])] for k, p in sheet.items()}
+        def grown(kind, x, z, size):
+            self.tree(kind, x, z, size)
+            if tall[kind][0] > 3: self.trunks.append([x, 0, z, float(L.height(x, z)) + tall[kind][0] * size, tall[kind][1] * size])
+        for name in how["street"]["kinds"], how["yard"]["kinds"]:
+            for k in name:
+                if k not in sheet: raise SystemExit(f"The pack wants the plant {k}, which its plants do not have: {', '.join(sheet)}")
+        row, mine = how["street"], {}
+        for spot, way, _, wide, road in self.sides(row["every"], row["kerb"], row["walk"], 0.5):
+            kind = mine.setdefault(road, self.pick(row["kinds"]))
+            size = self.dice.uniform(*row["size"])
+            # A crown may lean over the street, not into rooms.
+            room = float(L.off(L.off_house, *spot)) - 0.3
+            if self.dice.random() > row["share"] or not self.clear(*spot, row["clear"]) or room < 1.0: continue
+            size = min(size, max(room / tall[kind][1], 0.0) if tall[kind][1] else size)
+            if size < 0.45: continue
+            grown(kind, *spot, size)
+            # An edging belongs in paving. In a lawn a tree stands in the grass.
+            if L.off(self.soft, *spot): self.take(*spot, row["clear"])
+            else: self.put("pit", spot, math.atan2(way[0], way[1]), row["clear"])
+        # Trees that the map knows.
+        for x, z in L.plan["trees"]:
+            if L.at(x, z) in (CODE["road"], CODE["house"], CODE["water"]) or not self.clear(x, z, 1.5): continue
+            kind = self.pick(row["kinds"])
+            size = min(self.dice.uniform(*row["size"]), (float(L.off(L.off_house, x, z)) - 0.3) / tall[kind][1])
+            if size < 0.25: continue
+            grown(kind, x, z, size)
+            self.take(x, z, 2.0)
+        yard = how["yard"]
+        free = np.isin(L.what, [CODE["grass"], CODE["wood"]]) | (L.what == CODE["ground"]) & (L.off_road > 2.0)
+        free &= (L.off_house > 2.6) & (L.off_road > 1.2) & (away(L.what == CODE["path"], L.cell) > 1.0)
+        spots = np.argwhere(free)
+        want = int(len(spots) * L.cell ** 2 / yard["gap"] ** 2 * 1.4 * yard["share"])
+        for j, i in spots[self.dice.permutation(len(spots))[:want]]:
+            x, z = L.box[0] + (i + 0.5) * L.cell, L.box[1] + (j + 0.5) * L.cell
+            if not self.clear(x, z, yard["gap"] * 0.8): continue
+            kind = self.pick(yard["kinds"])
+            size = min(self.dice.uniform(*row["size"]) * 1.1, max(float(L.off_house[j, i]) - 0.5, 0.5) / tall[kind][1])
+            if size < 0.4: continue
+            grown(kind, x, z, size)
+            self.take(x, z, 1.5)
+        # In a tub beside a door.
+        tubs = how.get("tubs")
+        if tubs:
+            for house in L.houses:
+                for f in house["fronts"]:
+                    a, b = np.array(f[:2]), np.array(f[2:4])
+                    long = np.hypot(*(b - a))
+                    if long < 2.5: continue
+                    along = (b - a) / long
+                    for t in np.arange(0.35, long, 4.2):
+                        if self.dice.random() > tubs["share"]: continue
+                        for out in (np.array([-along[1], along[0]]), np.array([along[1], -along[0]])):
+                            p = a + along * t + out * 0.42
+                            if L.at(*(a + along * t + out * 0.9)) in (CODE["pavement"], CODE["path"], CODE["ground"]) and L.off(L.off_house, *p) > 0.1 and L.off(L.off_road, *p) > 1.0 and self.clear(*p, 0.8):
+                                size = self.dice.uniform(*tubs["size"])
+                                self.put("tub", p, math.atan2(out[0], out[1]), 0.6, size)
+                                self.tree(tubs["kind"], *p, size)
+                                self.plants[tubs["kind"]][-1][1] += 0.42 * size
+                                break
+
+    def footways(self):
+        """Lines that people walk: along the middle of each pavement, or the edge of a street that has none, and over the street where two of them end."""
+        L, lines = self.land, []
+        for lanes in L.streets().values():
+            for side in (-1, 1):
+                at, way = walk(points(lanes[0]), 3.0, 0.5)
+                part = []
+                for p, w in [*zip(at, way), (None, None)]:
+                    spot = None
+                    if p is not None:
+                        out = np.array([-w[1], w[0]]) * side
+                        s = np.arange(0.4, 15, L.cell)
+                        q = p + np.outer(s, out)
+                        what = L.at(q[:, 0], q[:, 1])
+                        past = np.flatnonzero(what != CODE["road"])
+                        if len(past):
+                            run = np.flatnonzero(~np.isin(what[past[0]:], [CODE[k] for k in ("pavement", "path", "kerb", "ground", "grass")]))
+                            wide = (run[0] if len(run) else len(s) - past[0]) * L.cell
+                            spot = p + out * (s[past[0]] + min(wide / 2, 1.6) if wide > 1.3 else max(s[past[0]] - 0.6, 0.3))
+                            if L.off(L.off_house, *spot) < 0.45: spot = None
+                    if spot is not None and (not part or np.hypot(*(spot - part[-1])) < 4.5): part.append(spot)
+                    else:
+                        if len(part) > 2: lines.append(("sidewalk", part))
+                        part = [spot] if spot is not None else []
+        # From where one ends to the next, if no house stands between.
+        ends = [(k, e, l[e]) for k, (_, l) in enumerate(lines) for e in (0, -1)]
+        spots = np.array([e[2] for e in ends]).reshape(-1, 2)
+        over = []
+        for i, (k, _, p) in enumerate(ends):
+            d = np.hypot(*(spots - p).T)
+            for j in np.argsort(d)[1:6]:
+                if d[j] > 16 or ends[j][0] == k or j < i: continue
+                between = p + np.outer(np.linspace(0, 1, 12), spots[j] - p)
+                if L.off(L.off_house, between[:, 0], between[:, 1]).min() > 0.4: over.append(("crossing" if (L.at(between[:, 0], between[:, 1]) == CODE["road"]).any() else "sidewalk", [p, spots[j]]))
+        return [{"kind": kind, "points": [round(float(c), 2) for p in line for c in p]} for kind, line in lines + over]
+
+    def scooters(self):
+        """Rows of them before the houses, nose to the wall, where people can still pass."""
+        L, how = self.land, self.how["things"].get("scooter")
+        if not how: return
+        for house in L.houses:
+            for f in house["fronts"]:
+                a, b = np.array(f[:2]), np.array(f[2:4])
+                long = np.hypot(*(b - a))
+                if long < 2.5 or self.dice.random() > how["share"]: continue
+                along = (b - a) / long
+                out = np.array([-along[1], along[0]])
+                if L.at(*((a + b) / 2 + out * 0.7)) == CODE["house"]: out = -out
+                s = self.dice.uniform(0.6, max(0.7, long - 1.5))
+                for _ in range(int(self.dice.integers(how["row"][0], how["row"][1] + 1))):
+                    p = a + along * s + out * (1.15 + self.dice.uniform(-0.08, 0.08))
+                    s += self.dice.uniform(0.66, 0.85)
+                    if s > long: break
+                    foot = p + np.outer(np.linspace(-0.95, how["room"] - 1.1, 8), out)
+                    if not np.isin(L.at(foot[:, 0], foot[:, 1]), [CODE[k] for k in ("pavement", "path", "kerb", "ground")]).all() or not self.clear(*p, 0.5): continue
+                    self.put("scooter", p, math.atan2(out[0], out[1]) + self.dice.uniform(-0.12, 0.12), 0.5)
+
+    def litter(self):
+        """Where wind and brooms leave it: along kerbs, at the foot of walls, under trees."""
+        L, how, dice = self.land, self.how["things"].get("litter"), self.dice
+        if not how: return
+        edge = (L.off_road > 0) & (L.off_road < 0.35) | L.road & (away(~L.road, L.cell) < 0.4)
+        foot = np.isin(L.what, [CODE["pavement"], CODE["path"], CODE["ground"]]) & (L.off_house < 0.5) & (L.off_road < 9)
+        spots = np.argwhere((edge | foot) & ~np.isin(L.what, [CODE["house"], CODE["water"], 0]))
+        # Of about two squares across.
+        length = len(spots) * L.cell ** 2 / 0.6
+        for j, i in spots[dice.integers(0, len(spots), int(length / 10 * how["per_ten_metres"]))] if len(spots) else []:
+            self.put("litter", (L.box[0] + (i + dice.random()) * L.cell, L.box[1] + (j + dice.random()) * L.cell), dice.uniform(0, 6.28), 0, dice.uniform(0.5, 1.4), 0.004)
+        for x, _, z, _, reach in self.trunks:
+            for _ in range(int(how["under_tree"])):
+                a, r = dice.uniform(0, 6.28), reach * math.sqrt(dice.random()) * 1.1
+                p = (x + math.cos(a) * r, z + math.sin(a) * r)
+                if L.at(*p) not in (CODE["house"], CODE["water"], 0): self.put("litter", p, dice.uniform(0, 6.28), 0, dice.uniform(0.7, 1.7), 0.004)
+
+    # Houses.
+
+    def houses(self):
+        walls, found, count = varied(self.how["walls"]), bake.outlines(self.town)[1], {}
+        area = {}
+        for row, r in found: area[row["id"]] = area.get(row["id"], 0) + r["shape"].area
+        choice = {}
+        for row, _ in found:
+            if row["id"] in choice: continue
+            size = {"height": row["height"], "area": area[row["id"]], "fronts": len(row["fronts"])}
+            for rule in walls["choose"]:
+                if all(low <= size[k] <= high for k, (low, high) in ((k, rule[k]) for k in size if k in rule)) and row["use"] in rule.get("use", [row["use"]]): break
+            else: raise SystemExit("No rule of the pack takes a house of " + str(size))
+            dice = random.Random(row["id"])
+            name = dice.choices(list(rule["style"]), list(rule["style"].values()))[0]
+            choice[row["id"]] = walls.get("named", {}).get(row["id"], name)
+            count[name] = count.get(name, 0) + 1
+        said = bake.bake(self.town, walls, choice, self.out / "fronts")
+        self.how = {**self.how, "walls": walls}
+        return {"styles": count, "strips": said["records"]}
+
+    def save(self, name, *layers):
+        layers = [np.asarray(l, np.uint8) for l in layers]
+        draw.write(self.out / name, np.dstack([*layers, *[np.zeros_like(layers[0])] * (3 - len(layers))]) / 255.0, 101)
+
+
+def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
+    town, out = Path(town), Path(out)
+    if out.exists() and any(out.iterdir()):
+        try: mine = json.loads((out / "finish.json").read_text()).get("made") == MADE
+        except (OSError, ValueError): mine = False
+        if not mine: raise SystemExit(f"{out} holds something else")
+    latitude = json.loads((town / "town.json").read_text())["latitude"]
+    said, how = pack(name, latitude)
+    (out / "fronts").mkdir(parents=True, exist_ok=True)
+    how = laid(how, {k: v for k, v in (over or {}).items() if k not in ("about", "from")})
+    if plants is None:
+        for top in (packs().parents[3] / "assets/finish",):
+            if (top / said / "plants/planting.json").is_file(): plants = json.loads((top / said / "plants/planting.json").read_text())["plants"]
+    d = Dress(town, how, seed)
+    d.out = out
+    report = {"pack": said}
+    d.ground()
+    report["mended"] = d.mended()
+    d.furniture()
+    d.scooters()
+    if plants: d.green(plants)
+    d.litter()
+    sky = d.sky()
+    report["houses"] = d.houses()
+    data, index, at = b"", {}, 0
+    for kind, rows in sorted(d.plants.items()):
+        index[kind] = [at, len(rows)]
+        at += len(rows)
+        data += np.array(rows, "<f4").tobytes()
+    # Litter lies by the hundred thousand, so it goes the same way.
+    rows = np.array(d.things.pop("litter", []), "<f4").reshape(-1, 5)
+    litter = [at, len(rows)]
+    (out / "plants.bin").write_bytes(data + rows.tobytes())
+    report["plants"] = {k: v[1] for k, v in index.items()}
+    report["things"] = {**{k: len(v) for k, v in sorted(d.things.items())}, "litter": litter[1]}
+    write = lambda file, what: (out / file).write_text(json.dumps(what, ensure_ascii=False, separators=(",", ":")) + "\n")
+    write("things.json", d.things)
+    paths = d.footways()
+    write("paths.json", {"lines": paths})
+    report["footways"] = len(paths)
+    # Who said what: the numbers of the pack are stand-ins, those of the place have a source of their own.
+    write("finish.json", {"version": VERSION, "made": MADE, "pack": said, "chosen": name, "stand_in": how["from"], "over": over or {}, "maps": d.maps, "sky_map": sky, "plants_at": index, "litter_at": litter, "lawns": d.lawns, "report": report, "how": d.how})
+    return report, d
+
+
+def own_views(town, path):
+    """Street views in place of the starter's, as long as nobody has written any."""
+    path = Path(path)
+    try: rows = json.loads(path.read_text())
+    except (OSError, ValueError): rows = []
+    if any(r.get("from") not in ("starter", "chosen by rule") for r in rows): return 0
+    made = [{**r, "from": "chosen by rule"} for r in views.rows(views.choose(Land(town)))]
+    if made: path.write_text("[\n" + ",\n".join("  " + json.dumps(r) for r in made) + "\n]\n")
+    return len(made)
+
+
+def for_place(town):
+    """After a build: the finish that data/place.json beside the town asks for, and street views if the place has none of its own."""
+    data = Path(town).resolve().parent
+    want = json.loads((data / "place.json").read_text())["finish"]
+    report, _ = dress(town, data / "finish", want["pack"], want.get("over"))
+    report["views"] = own_views(town, data / "views.json")
+    return report
+
+
+if __name__ == "__main__":
+    if not 3 <= len(sys.argv) <= 5: raise SystemExit(__doc__)
+    print(json.dumps(dress(sys.argv[1], sys.argv[2], *sys.argv[3:4], over=json.loads(Path(sys.argv[4]).read_text()) if len(sys.argv) == 5 else None)[0], ensure_ascii=False))
