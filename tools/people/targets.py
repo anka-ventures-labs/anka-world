@@ -18,7 +18,7 @@ def sheet(ID, path=None):
 
 
 def wanted(how, path=None):
-    """The sheet of somebody, but for what NAME.json says `instead`: where pictures and sheet disagree, the pictures are who they are. It may also ask for what no sheet has, `shoulder_joints_cm`, how far the joints of the upper arms are apart."""
+    """The sheet of somebody, but for what NAME.json says `instead`: where pictures and sheet disagree, the pictures are who they are. It may also ask for what no sheet has, `shoulder_joints_cm`, how far the joints of the upper arms are apart, and `forearm_cm`, its thickest girth."""
     return {**sheet(how['sheet'], path), **how.get('instead', {})}
 
 
@@ -39,7 +39,7 @@ def lines(X, F, part, J):
     foot, knee = at('LeftFoot')[1], at('LeftLowerLeg')[1]; out['calf_cm'] = best(shin, np.linspace(foot+.12, knee-.05, 18), max); out['ankle_cm'] = best(shin, np.linspace(foot+.02, foot+.14, 12), min)
     n, h = at('Neck'), at('Head'); w = (h-n)/np.linalg.norm(h-n); out['neck_cm'] = min((l for l in (tape.outline(X, F[has('neck', 'trunk', 'head') & (np.abs(side) < .095).all(1)], n+(h-n)*k, w) for k in np.linspace(.35, .75, 7)) if l), key=size)
     along = lambda a, b, ks, pick: (lambda w: pick((l for l in (tape.outline(X, F[has('arm', 'hand') & (side > .1).all(1)], a+(b-a)*k, w) for k in ks) if l), key=size))((b-a)/np.linalg.norm(b-a))
-    out['biceps_cm'] = along(at('LeftUpperArm'), at('LeftLowerArm'), np.linspace(.42, .72, 8), max); out['wrist_cm'] = along(at('LeftLowerArm'), at('LeftHand'), np.linspace(.86, .97, 6), min)
+    out['forearm_cm'] = along(at('LeftLowerArm'), at('LeftHand'), np.linspace(.12, .40, 7), max); out['biceps_cm'] = along(at('LeftUpperArm'), at('LeftLowerArm'), np.linspace(.42, .72, 8), max); out['wrist_cm'] = along(at('LeftLowerArm'), at('LeftHand'), np.linspace(.86, .97, 6), min)
     skull = F[has('head')]; eye = (at('LeftEye')[1]+at('RightEye')[1])/2; ear = X[(part == 'head') & (np.abs(X[:, 0]) > np.abs(X[part == 'head'][:, 0]).max()-.012)]; keep = ~np.isin(np.arange(len(X)), np.where((np.abs(X[:, 0]) > .066) & (np.abs(X[:, 1]-ear[:, 1].mean()) < .045) & (np.abs(X[:, 2]-ear[:, 2].mean()) < .035))[0]); out['head_cm'] = best(skull[keep[skull].all(1)], np.linspace(eye+.022, eye+.05, 8), max)
     return out, fork_
 

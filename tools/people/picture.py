@@ -70,7 +70,7 @@ def body(NAME, how, picture='suit', known=False):
     goal, tapes = {}, {}
     if how.get('sheet') and not known:          # a sheet of design targets: pictures say how he is made, the sheet how large
         import targets; goal = {**targets.wanted(how), **how.get('aim', {})};          # `aim`: what to ask for so that it comes out right after the face has been fitted
-        hj, big_ = ON[NAMES.index('Head')], how.get('head', 1.); crown_ = int(like['P'][:, 1].argmax()); sole_ = torch.as_tensor(np.where((part == 'foot') & (like['P'][:, 0] > 0))[0]); slack = {'chest_cm': 1, 'rib_cm': 1, 'waist_cm': 1, 'hip_cm': 1, 'thigh_cm': 1, 'calf_cm': 1, 'ankle_cm': 1, 'neck_cm': .4, 'biceps_cm': 1, 'wrist_cm': .5}; slack = {k: v for k, v in slack.items() if k in goal}
+        hj, big_ = ON[NAMES.index('Head')], how.get('head', 1.); crown_ = int(like['P'][:, 1].argmax()); sole_ = torch.as_tensor(np.where((part == 'foot') & (like['P'][:, 0] > 0))[0]); slack = {'chest_cm': 1, 'rib_cm': 1, 'waist_cm': 1, 'hip_cm': 1, 'thigh_cm': 1, 'calf_cm': 1, 'ankle_cm': 1, 'neck_cm': .4, 'biceps_cm': 1, 'wrist_cm': .5, 'forearm_cm': 1}; slack = {k: v for k, v in slack.items() if k in goal}
         def rest_(): q = pose*long; q = (q+q[:, twin])/2; p, j = m(idc, q, torch.zeros(1, 72), False); p, j = p[0]/100, j[0, :, :3]/100; low = p[:, 1].min(); d = torch.stack([low*0, low, low*0]); return p-d, j-d
         def off_sheet():
             p, j = rest_(); far_ = lambda *n: sum((j[ON[NAMES.index(a)]]-j[ON[NAMES.index(b)]]).norm() for a, b in zip(n, n[1:])); L = sum(((targets.tape.girth(p, tapes[k])*100-goal[k])/v)**2 for k, v in slack.items()); high_ = j[hj, 1]+(p[crown_, 1]-j[hj, 1])*big_; finger = far_('LeftHand', 'LeftMiddleProximal', 'LeftMiddleIntermediate', 'LeftMiddleDistal')+(j[ON[NAMES.index('LeftMiddleDistal')]]-j[ix(TIPS['LeftMiddle'])]).norm(); z_ = p[sole_, 2]; L = L+((p[tapes['fork'], 1]*100-goal['inseam_cm'])/1.)**2+((finger*100-goal['hand_cm'])/.5)**2+(((z_.max()-z_.min())*100-goal['foot_cm'])/.5)**2; L = L+((far_('LeftUpperArm', 'RightUpperArm')*100-goal['shoulder_joints_cm'])/.5)**2 if 'shoulder_joints_cm' in goal else L; return L+((high_*100-goal['height_cm']-100*how.get('crown', 0))/.3)**2+((far_('LeftUpperArm', 'LeftLowerArm', 'LeftHand')*100+1.5-goal['arm_cm'])/1.)**2
@@ -85,9 +85,9 @@ def body(NAME, how, picture='suit', known=False):
         if k == steps: break
         L = 0
         for i in range(3):
-            u, n, _ = R[i]; v = s[i][torch.as_tensor(u)]; c, cn = want[i]; vv = v.detach().numpy(); f = lambda x, nx: np.c_[x, nx*25]          # near, and facing the same way
-            d, j = cKDTree(f(vv, n)).query(f(c, cn)); g = np.clip(1.5-d/60, 0, 1); e = ((v[torch.as_tensor(j)]-T(c))*T(cn)).sum(1); L = L+(T(g)*torch.nn.functional.huber_loss(e, torch.zeros_like(e), reduction='none', delta=8.)).mean()
-            d, j = cKDTree(f(c, cn)).query(f(vv, n)); g = np.clip(1.5-d/60, 0, 1)*(vv[:, 1] > high+(feet-high)*.135); e = ((v-T(c[j]))*T(cn[j])).sum(1); L = L+(T(g)*torch.nn.functional.huber_loss(e, torch.zeros_like(e), reduction='none', delta=8.)).mean()
+            say = float(how.get('views', (1, 1, 1))[i]); u, n, _ = R[i]; v = s[i][torch.as_tensor(u)]; c, cn = want[i]; vv = v.detach().numpy(); f = lambda x, nx: np.c_[x, nx*25]          # near, and facing the same way
+            d, j = cKDTree(f(vv, n)).query(f(c, cn)); g = np.clip(1.5-d/60, 0, 1); e = ((v[torch.as_tensor(j)]-T(c))*T(cn)).sum(1); L = L+say*(T(g)*torch.nn.functional.huber_loss(e, torch.zeros_like(e), reduction='none', delta=8.)).mean()
+            d, j = cKDTree(f(c, cn)).query(f(vv, n)); g = np.clip(1.5-d/60, 0, 1)*(vv[:, 1] > high+(feet-high)*.135); e = ((v-T(c[j]))*T(cn[j])).sum(1); L = L+say*(T(g)*torch.nn.functional.huber_loss(e, torch.zeros_like(e), reduction='none', delta=8.)).mean()
         L = L+how.get('hold', .08)*((idc-idc0)**2).sum()+4e4*(spine**2).sum()+(1e4 if known else how.get('stiff', 12.))*(((pose-start)*long)**2).sum()+.6*((pose*free*(1-long))**2).sum()+(30 if goal else 500)*((size/scale-1)**2).sum()+.2*((far-6)**2).sum()+(how.get('sheet_weight', 2.)*off_sheet() if goal else 0); o.zero_grad(); L.backward(); o.step(); down.step()
     with torch.no_grad(): p, q, _ = stand(); s = [look(p, i).numpy() for i in range(3)]
     print('camera %.1f m away, stature with that skull %.3f m' % (float(far), float(p[:, 1].max()))); print('shape numbers', idc.detach().numpy()[0, :20].round(2).tolist())
@@ -266,7 +266,7 @@ def whole(NAME, how):
     low = X[:, 1].min(); X[:, 1] -= low; J[:, 1] -= low; tips[:, 1] -= low
     for k in eyes:
         if k.endswith('/V'): eyes[k][:, 1] -= low
-    if how.get('sheet'): import targets; X = necked(X, F, part, J, targets.wanted(how)['neck_cm'], how.get('neck_wide'))
+    if how.get('sheet') and how.get('neck_wide'): import targets; X = necked(X, F, part, J, targets.wanted(how)['neck_cm'], how.get('neck_wide'))
     np.savez_compressed(ROOT+NAME+'/rest.npz', X=X, F=F, part=part, B=D['B'], J=J, names=NAMES, parents=PARENT, tips=tips, tip_names=list(TIPS), M=np.tile(np.eye(3, 4), (len(NAMES), 1, 1)), **eyes); np.savez(ROOT+NAME+'/wrap.npz', X=X, F=F, part=part, **{k: W[k] for k in ('state', 'rstate', 'pose', 'ex')}, idc=Z['idc'], low=low); shutil.copy(ROOT+how['like']+'/head_raw.npz', ROOT+NAME+'/head_raw.npz')
     print('eyes %.1f mm apart, %.3f m tall' % (1000*np.linalg.norm(c['l']-c['r']), np.ptp(X[:, 1])))
 
@@ -296,8 +296,8 @@ def fit(NAME, how, rounds=2, necks=2):
         if k >= rounds-1:
             how['neck'] = round(float(np.clip(how.get('neck', 1.)+1.5*off['neck_cm']/want['neck_cm'], .75, 1.35)), 3); d = json.load(open(f)); d['picture'] = how; json.dump(d, open(f, 'w'), indent=1); continue
         aim = how.setdefault('aim', {}); how['pupils'] = round(how.get('pupils', want['ipd_mm']/1000)+off['ipd_mm']/1000, 4); how['crown'] = round(how.get('crown', 0)+off['height_cm']/100, 4); how['neck'] = round(float(np.clip(how.get('neck', 1.)+.75*2*off['neck_cm']/want['neck_cm'], .9, 1.35)), 3)
-        for n in ('rib_cm', 'hip_cm', 'waist_cm', 'chest_cm', 'inseam_cm', 'neck_cm', 'ankle_cm'):
-            if abs(off[n]) > .4: aim[n] = round(aim.get(n, want[n])+float(np.clip(off[n], -1.5, 1.5)), 2)
+        for n in ('rib_cm', 'hip_cm', 'waist_cm', 'chest_cm', 'inseam_cm', 'neck_cm', 'ankle_cm', 'biceps_cm', 'forearm_cm'):
+            if n in off and abs(off[n]) > .4: aim[n] = round(aim.get(n, want[n])+float(np.clip(off[n], -1.5, 1.5)), 2)
         d = json.load(open(f)); d['picture'] = how; json.dump(d, open(f, 'w'), indent=1)
 
 

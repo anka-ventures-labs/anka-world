@@ -20,6 +20,10 @@ func _init() -> void:
 
 
 func grove(folder: String) -> void:
+	# With an edge smoothed in the shader Godot draws leaves among the transparent things, at twice the price.
+	for look in ["leaf", "far"]:
+		var code: String = (load("res://addons/anka_world/planting/%s.gdshader" % look) as Shader).code
+		expect(code.contains("ALPHA_SCISSOR_THRESHOLD =") and not code.contains("ALPHA_ANTIALIASING_EDGE =") and not code.contains("alpha_to_coverage"), look + " leaves the solid things")
 	# Two groves unlike each other, one of them far from the origin.
 	for place in [[Vector3.ZERO, {}], [Vector3(-4200, 3, 900), {"near": 20.0, "mid": 60.0, "band": 4.0}]]:
 		var plants := Grove.new()

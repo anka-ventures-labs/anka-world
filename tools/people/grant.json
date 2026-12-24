@@ -5,18 +5,46 @@
   "like": "theo",
   "hair": 0.035,
   "head": 1.1,
-  "pupils": 0.0691,
-  "crown": 0.0092,
+  "pupils": 0.0666,
+  "crown": 0.0162,
   "aim": {
-   "neck_cm": 42.5,
-   "ankle_cm": 25.21
+   "biceps_cm": 43.5,
+   "forearm_cm": 37.0,
+   "rib_cm": 93.55,
+   "hip_cm": 98.97,
+   "waist_cm": 83.9,
+   "chest_cm": 109.5,
+   "inseam_cm": 88.62,
+   "neck_cm": 40.3,
+   "ankle_cm": 24.64
   },
-  "neck": 1.157,
+  "neck": 1.314,
   "ear": [
    1399,
    353,
    1482,
    482
+  ],
+  "instead": {
+   "ipd_mm": 63.5,
+   "head_cm": 57.0,
+   "neck_cm": 38.8,
+   "shoulder_joints_cm": 35.5,
+   "chest_cm": 111.0,
+   "rib_cm": 95.0,
+   "waist_cm": 83.0,
+   "biceps_cm": 39.5,
+   "forearm_cm": 34.0,
+   "wrist_cm": 19.5,
+   "thigh_cm": 61.0,
+   "calf_cm": 42.0,
+   "hip_cm": 100.0
+  },
+  "sheet_weight": 1.5,
+  "views": [
+   3,
+   5,
+   3
   ]
  },
  "uv_mouth": [

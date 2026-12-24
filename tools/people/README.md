@@ -324,6 +324,15 @@ The solver here is some sixty lines on [Warp](https://github.com/NVIDIA/warp) (A
 which runs on any processor. It does not see cloth touching cloth. The collar is
 stiff and laid, not hung. `tests/people_clothes.py` sews a skirt round an invented post.
 
+### Built as in the pictures
+
+`targets.py` holds a body to the girths of the sheet, `build.py NAME` to the pictures: how broad across the shoulders at each height, how thick
+neck, upper arms, forearms, wrists and calves, in the same pose and through the same camera. Look at both. A body can meet every girth and still
+look slight, because a sheet says nothing about the shoulders or the forearms.
+Where they disagree the pictures win: put what they show under `picture.instead` in NAME.json (`ipd_mm`, `head_cm`, `biceps_cm`, `forearm_cm`,
+`shoulder_joints_cm` and so on, `neck_wide` beside it where the neck has gone thin with a smaller head), let the pictures outweigh the sheet with `views` [3, 5, 3] and `sheet_weight` 1.5 and run `picture.py NAME fit` again.
+A body whose girths are right can still lean and have a belly: the lines from the side say so. Not measured: anything below loose hair.
+
 ### Hair that is combed, tied or under glasses
 
 | Tool | Does |

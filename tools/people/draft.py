@@ -51,7 +51,7 @@ def filed(pack, person, to):
 
 def start(person, seen):
     """A first NAME.json: what the measures say, and what was `seen` in the pictures."""
-    t = person['targets']; d = json.loads(json.dumps(START)); d['picture'] = {'sheet': person['id'], 'stature': t['height_cm']/100, 'like': person.get('like', 'zuri'), 'hair': .035, 'head': 1.1, 'pupils': round(t['ipd_mm']/1000, 4)}
+    t = person['targets']; d = json.loads(json.dumps(START)); d['picture'] = {'sheet': person['id'], 'stature': t['height_cm']/100, 'like': person.get('like', 'zuri'), 'hair': .035, 'head': 1.1, 'views': [3, 5, 3], 'sheet_weight': 1.5, 'pupils': round(t['ipd_mm']/1000, 4)}
     if seen.get('eyes') and abs(seen['eyes']/t['ipd_mm']-1) > .04: k = seen['eyes']/t['ipd_mm']; d['picture'].update(instead={'ipd_mm': round(seen['eyes'], 1), 'head_cm': round(t['head_cm']*k, 1)}, pupils=round(seen['eyes']/1000, 4))
     if seen.get('ear'): d['picture']['ear'] = [round(v) for v in seen['ear']]
     return d

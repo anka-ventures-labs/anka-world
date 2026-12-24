@@ -33,6 +33,12 @@ uniform float water = -1000.0;
 // Beyond this many metres nobody draws the scrub, and the ground takes its look: domes as broad as `scrub.y`, dark between them. 0 for bare country.
 uniform vec2 scrub = vec2(0.0, 2.4);
 
+// What lies under trees, made by tools/landscape/growth.py: the photograph has their crowns and shadows there. Alpha is how much they hide. It holds as far as the sun's
+// shade is drawn, for beyond that the shadows in the photograph are all there are. 0 metres for none. The frame is like the photograph's.
+uniform sampler2D below : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec4 below_frame = vec4(0.0, 0.0, 0.001, 0.001);
+uniform float below_to = 0.0;
+
 // Hills far off give way to finer ground: boxes from x, y to z, w in the world. There they lie lower, and one cell further in nothing is left of them.
 uniform vec4 gives_way[4];
 uniform int gives = 0;
@@ -112,6 +118,12 @@ void fragment() {
 	vec3 up = normalize(out_);
 	float far = length(at - CAMERA_POSITION_WORLD);
 	vec4 seen = texture(photo, (at.xz - photo_frame.xy) * photo_frame.zw);
+	float hidden = 0.0;
+	if (below_to > 0.0 && far < below_to) {
+		vec4 under = texture(below, (at.xz - below_frame.xy) * below_frame.zw);
+		hidden = under.a * (1.0 - smoothstep(0.8 * below_to, below_to, far));
+		seen.rgb = mix(seen.rgb, under.rgb, hidden);
+	}
 	vec3 share = pow(abs(up), vec3(6.0));
 	share /= share.x + share.y + share.z;
 	vec3 lean = vec3(0.0);
@@ -138,7 +150,7 @@ void fragment() {
 	}
 	vec3 colour = seen.rgb * detail;
 	if (scrub.x > 0.0) {
-		float cover = smoothstep(0.2, 0.42, seen.a) * (1.0 - bare);
+		float cover = smoothstep(0.2, 0.42, seen.a) * (1.0 - bare) * (1.0 - hidden);
 		// Where the scrub is drawn, the ground below it lies in its shade.
 		colour *= mix(vec3(1.0), vec3(0.56, 0.56, 0.5), cover * (1.0 - smoothstep(scrub.x - 90.0, scrub.x, far)));
 		cover *= smoothstep(scrub.x - 90.0, scrub.x, far);
