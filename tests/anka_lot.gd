@@ -101,6 +101,25 @@ func light_copies() -> void:
 		distant.begin()
 		for i in 30 - turn * 20: distant.put(folders[0], Transform3D(Basis.IDENTITY, Vector3(i * 3.0, 0, 0)), Color("#804020"))
 		distant.finish()
+	# Whoever puts a light copy need not think of its shadow, and each has one: from the copy that only throws, never from the one that is seen as well.
+	for folder in distant.models:
+		var one: Dictionary = distant.models[folder]
+		check(one.shade.multimesh.visible_instance_count == one.node.multimesh.visible_instance_count and one.shade.visible, "a light copy without a shadow")
+		check(one.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and one.shade.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY, "a light copy with two")
+	# A hull is as large as what it stands for, and costs next to nothing.
+	for folder in distant.models:
+		var whole_: AABB = distant.models[folder].node.multimesh.mesh.get_aabb()
+		var hull: ArrayMesh = distant.models[folder].plain.multimesh.mesh
+		var off := (hull.get_aabb().position - whole_.position).abs() + (hull.get_aabb().end - whole_.end).abs()
+		check(maxf(off.x, maxf(off.y, off.z)) < 0.12 and hull.surface_get_array_len(0) / 3 < 160, "the hull of %s is off by %s, with %d triangles" % [folder, off, hull.surface_get_array_len(0) / 3])
+	distant.begin()
+	distant.put(folders[0], Transform3D(), Color.WHITE, 0, {}, false)
+	distant.throw(folders[1], Transform3D())
+	distant.finish()
+	check(distant.models[folders[0]].shade.multimesh.visible_instance_count == 0 and distant.models[folders[1]].shade.multimesh.visible_instance_count == 1 and distant.models[folders[1]].node.multimesh.visible_instance_count == 0, "a whole one borrows no shadow, or one too far off has one")
+	distant.begin()
+	for i in 10: distant.put(folders[0], Transform3D(), Color.WHITE)
+	distant.finish()
 	check(distant.models[folders[0]].node.multimesh.visible_instance_count == 10 and distant.models[folders[1]].node.multimesh.visible_instance_count == 0, "how many are drawn")
 
 

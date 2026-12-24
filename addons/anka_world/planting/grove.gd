@@ -18,7 +18,7 @@ const DEFAULTS := {
 	"bodies": 900.0, "cell": 48.0, "block": 320.0, "breeze": 0.1,
 	# Beyond this, shade comes from the panes alone.
 	"mid_shadows": true,
-	# Metres to which plants throw shade at all, all of them by their simple form. 0: as far as that form is drawn.
+	# Metres to which plants throw the shade of their simple form, and past that of the panes. 0: as far as that form is drawn.
 	"shade": 0.0,
 }
 const STRIDE := 5
@@ -49,6 +49,8 @@ static func picture(path: String) -> ImageTexture:
 func open(folder: String, more := {}) -> bool:
 	clear()
 	profile = DEFAULTS.merged(more, true)
+	# Farther than their simple form is drawn it cannot throw anything.
+	profile.shade = minf(profile.shade, profile.mid)
 	_folder = folder
 	var read = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("planting.json")))
 	if not read is Dictionary or read.get("version") != 1.0:
@@ -183,6 +185,11 @@ func finish() -> void:
 	look.set_shader_parameter("map", picture(_folder.path_join("far.bin")))
 	look.set_shader_parameter("faces", picture(_folder.path_join("far_n.bin")))
 	look.set_shader_parameter("cells", Vector2(book.far.across * 3, book.far.down))
+	# Where leaves stop throwing shade the panes begin, or a ring of trees would stand without any.
+	var throws: ShaderMaterial
+	if profile.shade > 0.0:
+		throws = _material(preload("far.gdshader"), profile.shade, 1e7)
+		for key in ["map", "faces", "cells"]: throws.set_shader_parameter(key, look.get_shader_parameter(key))
 	for block in _far_rows:
 		var rows: Array = _far_rows[block]
 		var many := MultiMesh.new()
@@ -205,6 +212,13 @@ func finish() -> void:
 		node.visibility_range_end = profile.far
 		add_child(node)
 		_far.append(node)
+		if throws:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var shade: MultiMeshInstance3D = node.duplicate()
+			shade.material_override = throws
+			shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			add_child(shade)
+			_far.append(shade)
 	_far_rows.clear()
 	var looks := {}
 	for key in _bodies:

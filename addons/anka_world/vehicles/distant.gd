@@ -71,7 +71,12 @@ func add(folder: String) -> bool:
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	shade.custom_aabb = node.custom_aabb
 	add_child(shade)
-	models[folder] = {"node": node, "shade": shade, "thrown": [], "rows": [], "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
+	var plain: MultiMeshInstance3D = shade.duplicate()
+	plain.multimesh = MultiMesh.new()
+	plain.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	plain.multimesh.mesh = hull(node.multimesh.mesh)
+	add_child(plain)
+	models[folder] = {"node": node, "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
 	return true
 
@@ -197,17 +202,79 @@ func begin() -> void:
 	for folder in models:
 		models[folder].rows.clear()
 		models[folder].thrown.clear()
+		models[folder].hulls.clear()
 	_signs.clear()
 
 
 ## `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's.
-func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}) -> void:
+func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}, shadow := true, plain := false) -> void:
+	if shadow: throw(folder, at, plain)
 	models[folder].rows.append([at, paint, lamps, _coats(folder, also) if also else 0])
 
 
-## The shadow of one of that folder there, whether the light copy is drawn or a whole vehicle.
-func throw(folder: String, at: Transform3D) -> void:
-	models[folder].thrown.append(at)
+## The shadow of a whole vehicle of that folder. A light copy throws its own: see `put`. `plain`: that of its hull, for one so far off that nobody sees the difference.
+func throw(folder: String, at: Transform3D, plain := false) -> void:
+	models[folder]["hulls" if plain else "thrown"].append(at)
+
+
+## A vehicle as its shadow has it from far off: twelve slices along its length, each as wide and high as what lies in it. Three hundred light copies of 2,500 to 15,000 triangles, drawn into four
+## shadow maps, were two thirds of all shadows in a street, and most of them stood 100 m away.
+static func hull(mesh: ArrayMesh) -> ArrayMesh:
+	const MANY := 12
+	var at: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var box := mesh.get_aabb()
+	var high := box.position.y + box.size.y * 0.55
+	# Of each slice: foot, top, half width below and half width above.
+	var rows := []
+	for i in MANY: rows.append([INF, -INF, 0.0, 0.0])
+	var say := func(p: Vector3) -> void:
+		var row: Array = rows[clampi(int((p.z - box.position.z) / box.size.z * MANY), 0, MANY - 1)]
+		row[0] = minf(row[0], p.y)
+		row[1] = maxf(row[1], p.y)
+		if p.y < high: row[2] = maxf(row[2], absf(p.x))
+		else: row[3] = maxf(row[3], absf(p.x))
+	# Large panels have no corner in some slices, so their edges are asked on the way.
+	for i in range(0, index.size(), 3):
+		for k in 3:
+			var a := at[index[i + k]]
+			var b := at[index[i + (k + 1) % 3]]
+			var steps := clampi(ceili(absf(a.z - b.z) / box.size.z * MANY * 2.0), 1, MANY * 2)
+			for s in steps: say.call(a.lerp(b, s / float(steps)))
+	var out := PackedVector3Array()
+	var ring := func(row: Array, z: float) -> Array:
+		if row[0] == INF: return []
+		var middle := clampf(high, row[0], row[1])
+		var up: float = row[3] if row[3] > 0.0 else row[2]
+		return [Vector3(-row[2], row[0], z), Vector3(row[2], row[0], z), Vector3(row[2], middle, z), Vector3(up, row[1], z), Vector3(-up, row[1], z), Vector3(-row[2], middle, z)]
+	var face := func(a: Vector3, b: Vector3, c: Vector3) -> void: out.append_array(PackedVector3Array([a, b, c]))
+	var last := []
+	for i in MANY:
+		# Between two slices the hull steps, as a bonnet does before a cabin.
+		var from: float = box.position.z + box.size.z * i / MANY
+		var one: Array = ring.call(rows[i], from + box.size.z * 0.5 / MANY)
+		if one.is_empty(): continue
+		if last.is_empty():
+			for k in range(1, 5): face.call(one[0], one[k], one[k + 1])
+		else:
+			for k in 6:
+				face.call(last[k], one[k], one[(k + 1) % 6])
+				face.call(last[k], one[(k + 1) % 6], last[(k + 1) % 6])
+		last = one
+	for k in range(1, 5): face.call(last[0], last[k + 1], last[k])
+	# To the very ends.
+	for i in out.size():
+		if out[i].z < box.position.z + box.size.z * 0.75 / MANY: out[i].z = box.position.z
+		elif out[i].z > box.end.z - box.size.z * 0.75 / MANY: out[i].z = box.end.z
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = out
+	var normals := PackedVector3Array()
+	normals.resize(out.size())
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return made
 
 
 ## A plate with its middle at `at`, its face towards +Z. One that `glows` is a display.
@@ -225,10 +292,23 @@ func finish() -> void:
 		var thrown: Array = models[folder].thrown
 		to = _room(models[folder].shade.multimesh, thrown.size())
 		for i in thrown.size(): to.set_instance_transform(i, thrown[i])
+		_bound(models[folder].shade, thrown, models[folder].long)
+		var hulls: Array = models[folder].hulls
+		to = _room(models[folder].plain.multimesh, hulls.size())
+		for i in hulls.size(): to.set_instance_transform(i, hulls[i])
+		_bound(models[folder].plain, hulls, models[folder].long)
 	var to := _room(_plates.multimesh, _signs.size())
 	for i in _signs.size():
 		to.set_instance_transform(i, _signs[i][0])
 		to.set_instance_custom_data(i, _signs[i][1])
+
+
+# The engine asks for each of its shadow maps whether a node reaches into it, by the node's box and not by that of each vehicle in it. Told how far those really stand, the far maps skip the near ones.
+static func _bound(node: MultiMeshInstance3D, all: Array, long: float) -> void:
+	if all.is_empty(): return
+	var box := AABB(all[0].origin, Vector3.ZERO)
+	for at in all: box = box.expand(at.origin)
+	node.custom_aabb = box.grow(long)
 
 
 # What the shader is told of one car.

@@ -243,7 +243,7 @@ func two_colours(work: String) -> void:
 		fleet.show_rows([row], 0.0, 0.0, eye)
 		check(fleet.cars.is_empty() and afar(fleet.distant, folder, 0) == want[i], "far, %s is %s" % [want[i], afar(fleet.distant, folder, 0)])
 		check(fleet.distant.models[folder].thrown.size() == 1, "a far car throws one shadow")
-		fleet.shade = 3.0
+		fleet.far_shade = 3.0
 		fleet.show_rows([row], 0.0, 0.0, eye)
 		check(fleet.distant.models[folder].thrown.is_empty(), "too far off for a shadow")
 		fleet.free()
@@ -414,6 +414,7 @@ func crowded(town: Town, work: String) -> void:
 	fleet.standing = [{"id": "kerb", "model": 0, "at": there, "awake": false}, {"id": "bike", "model": 2, "at": there.translated(Vector3(3, 0, 0)), "awake": false, "empty": true, "lean": 0.14}]
 	var most := 0
 	var worst := 0
+	var floats := 0
 	var flips := 0
 	var was := {}
 	var lean := 0.0
@@ -424,16 +425,23 @@ func crowded(town: Town, work: String) -> void:
 		var drawn: int = fleet.cars.size()
 		for folder in fleet.distant.models: drawn += fleet.distant.models[folder].rows.size()
 		worst = maxi(worst, absi(drawn - traffic.vehicles.filter(func(v): return not v.away).size() - 2))
+		# Whoever is near enough throws one shadow, and nobody two: the copy that only throws, for whole and light ones alike.
+		var own: int = fleet.cars.values().filter(func(car): return car.body.parts.values().any(func(nodes): return nodes.any(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON))).size()
+		var throw := own
+		for folder in fleet.distant.models: throw += fleet.distant.models[folder].thrown.size() + fleet.distant.models[folder].hulls.size()
+		var near: int = 2 + traffic.vehicles.filter(func(v): return not v.away and traffic.pose(v).origin.distance_to(eye.position) < fleet.far_shade).size()
+		floats = maxi(floats, absi(throw - near) + own)
 		for id in fleet.cars:
 			if not was.has(id): flips += 1
 		was = fleet.cars.duplicate()
 		for id in fleet._lean: lean = maxf(lean, absf(fleet._lean[id]))
 	check(most == 4, "%d whole cars at once" % most)
 	check(worst == 0, "each is drawn once, whole or far, %d too many or too few" % worst)
+	check(floats == 0, "%d vehicles float, or throw two shadows" % floats)
 	check(flips < 60, "none flickers between the two, %d changes in half a minute" % flips)
 	var draws := fleet.find_children("*", "MultiMeshInstance3D", true, false)
 	var thrown := draws.filter(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-	check(draws.size() == 5 and thrown.size() == 2, "one draw for each shape, one for its shadow, and one for the plates")
+	check(draws.size() == 7 and thrown.size() == 4, "one draw for each shape, one for its shadow, one for that of its hull, and one for the plates")
 	check(lean > 0.02 and lean < 0.61, "riders lean into bends, %.2f" % lean)
 	var riding := traffic.vehicles.filter(func(v): return v.kind.model == 2 and not v.away)
 	check(fleet.riders.size() >= riding.size() and fleet.riders.size() < riding.size() * 2, "%d people on %d scooters, and nobody on the one at the kerb" % [fleet.riders.size(), riding.size()])

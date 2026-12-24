@@ -36,8 +36,12 @@ const ORDINARY := ["#dfe1e2", "#1b1c1e", "#6d7174", "#20304a", "#7a1418"]
 ## Metres within which cars are drawn, and within which they throw shadows.
 var reach := 260.0
 var shade := 90.0
+## The same for light copies, which cost a thirtieth. From above or through a long lens one sees at 120 m that a car without a shadow floats.
+var far_shade := 400.0
+## Metres past which it is the shadow of a plain hull.
+var plain_shade := 45.0
 ## A whole vehicle throws the shadow of its light copy, if its folder has one and `near` is set: a whole scooter has some 80,000 triangles and its copy 2,500, and
-## each is drawn again into four shadow maps. False: its own, to compare. A car that somebody drives is not in here and throws its own.
+## each is drawn again for every shadow map that it reaches into. False: its own, to compare. A car that somebody drives is not in here and throws its own.
 var light_shadows := true
 ## Metres past which a car is one of many in a single draw, if its folder has a far copy. Whole ones go back a little farther out, so
 ## that none flickers. INF, and all are whole, as far as `reach`.
@@ -437,8 +441,7 @@ func _put_far(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transfo
 	var coat := _paint(row.id, model)
 	var paint = coat.pigment
 	var stands := at.scaled_local(size) if size != Vector3.ONE else at
-	if away < shade: distant.throw(model.folder, stands)
-	distant.put(model.folder, stands, paint if paint is Color else Color(paint), lamps, coat.get("also", {}))
+	distant.put(model.folder, stands, paint if paint is Color else Color(paint), lamps, coat.get("also", {}), away < far_shade, away > plain_shade)
 	if model.has("shows") and away < sign_reach * 2.0:
 		for spot in sheet.get("displays", []):
 			if not model.shows.get(spot.show): continue

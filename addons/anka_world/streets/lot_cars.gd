@@ -128,8 +128,9 @@ func sync(eye: Vector3) -> void:
 	for i in cars.size():
 		var row: Dictionary = cars[i]
 		# The shadow of a whole one is that of its copy, which has a tenth of the triangles or fewer.
-		distant.throw(row.folder, row.at)
-		if shown.has(i): continue
+		if shown.has(i):
+			distant.throw(row.folder, row.at)
+			continue
 		distant.put(row.folder, row.at, Color(row.paint))
 		if row.plate == null: continue
 		for plate in row.sheet.get("plates", []):

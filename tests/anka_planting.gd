@@ -49,6 +49,24 @@ func grove(folder: String) -> void:
 		plants.update(place[0] + Vector3(100000, 0, 0))
 		expect(plants.counts().near + plants.counts().mid == 0, "Plants follow the eye")
 		plants.free()
+	# With a limit for the shade of leaves, whatever its distance each plant throws shade by one form: leaves up to it, the panes from there on.
+	for limit in [35.0, 80.0]:
+		var plants := Grove.new()
+		root.add_child(plants)
+		plants.open(folder.path_join("plants"), {"near": 20.0, "mid": 60.0, "shade": limit})
+		var rows := PackedFloat32Array()
+		for i in 40: rows.append_array([i * 5.0, 0.0, 0.0, i * 0.7, 1.0])
+		plants.plant("round", rows)
+		plants.finish()
+		plants.update(Vector3.ZERO)
+		var spans := []
+		for node: MultiMeshInstance3D in plants.get_children().filter(func(n): return n is MultiMeshInstance3D and n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF):
+			var look: ShaderMaterial = node.material_override if node.material_override else node.multimesh.mesh.surface_get_material(0)
+			var span: Vector2 = look.get_shader_parameter("span")
+			if span not in spans: spans.append(span)
+		spans.sort()
+		expect(spans.size() == 2 and spans[0].x == 0.0 and spans[0].y == spans[1].x and spans[1].y > 1e6, "Plants without a shade, or with two: %s with a limit of %.0f" % [spans, limit])
+		plants.free()
 	var lawn := Lawn.new()
 	root.add_child(lawn)
 	lawn.setup(ImageTexture.create_from_image(Image.create(8, 8, false, Image.FORMAT_RGB8)), Vector4(0, 0, 8, 8))
