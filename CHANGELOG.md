@@ -380,7 +380,7 @@ The weapons had right numbers and played flat. This is what lies between the tri
 - `weapons/jolt.gd`: a blade stands still for a moment when it bites, and a blast is felt when its wave arrives. `weapons/trail.gd`: the smoke behind a rocket.
 - `weapons/belt.gd`: the belt of a machine gun. `moves.flip`: a folding knife opens by its spring and is folded by hand.
 - A long staff, a tiger fork and a police baton are made here from published sizes, by `limbs` in `tools/weapons/dress.py`. The old baton is gone: its maker's page says it came after one in a known game.
-- `models.json` says for every model what its maker says of the origin: 26 of 42 clear, 16 silent, none doubtful. `tests/weapon_roster.py` fails when that is missing.
+- `models.json` says for every model what its maker says of the origin: 27 of 43 clear, 16 silent, none doubtful. `tests/weapon_roster.py` fails when that is missing.
 - `tools/weapons/range.gd`: a range to play on with every weapon that was built: guns, launchers, grenades and hand weapons. `tests/weapon_ranges.py` uses each of them on it, and once goes through them all by key and mouse.
 - Five models: a 9 mm service pistol, which the roster lacked, and better ones for the sawn-off shotgun, the .50, the hunting rifle and the police submachine gun. Chosen from the metadata of all 798,759 models
   of the collection. For these five `models.json` quotes what the makers say of the origin. That is still to be done for the others.
