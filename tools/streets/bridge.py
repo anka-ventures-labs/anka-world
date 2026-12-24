@@ -8,8 +8,9 @@ Lengths in metres. `s` runs along the road from `zero`, `o` across it, y in the 
   way      the bridge on the map, "way/1"
   zero     [x, z] where s is 0. `towards` [x, z] a point where s is more
   ends     [s, s] of the slab
-  deck     {"edge": 4.45, "slab": 0.35, "beams": [2.6, 0.5, 1.5]}        to its edge, thickness, and the beams' place, breadth and depth
-  rail     {"in": 3.95, "out": 4.3, "high": 1.15, "foot": 0.3, "cap": 0.2, "pitch": 0.6, "open": 0.3, "posts": [s, ...]}
+  half     where the road that the town draws ends, 3.66, and `kerb` where the kerb begins, if there is a strip of concrete between
+  deck     {"edge": 4.45, "slab": 0.35, "beams": [2.6, 0.5, 1.5]}        to its edge, thickness, and the beams' place, breadth and depth. `row`: how many beams from side to side, 2
+  rail     {"in": 3.95, "out": 4.3, "high": 1.15, "foot": 0.3, "cap": 0.2, "pitch": 0.6, "open": 0.3, "posts": [s, ...]}   `open` 0 for a solid barrier
   bents    [s, ...]   pairs of columns. Over an arch they stand on it
   column   {"at": 2.65, "along": 0.65, "across": 1.2, "tie": 9.5}        a tie across every so many metres
   arch     {"top": [[s, y], ...], "deep": [1.52, 2.74], "at": 2.6, "across": 1.37}     the upper side as measured, depth at the crown and at the springing
@@ -23,7 +24,6 @@ import math
 import re
 import sys
 import tempfile
-import zlib
 from pathlib import Path
 
 import mapbox_earcut
@@ -33,6 +33,7 @@ from shapely.geometry import LineString, Point
 
 from tools.solids.glb import save
 from .build import Part, replace
+from ..landscape.heights import unpack
 from .ground import Slope
 from .town import Map
 
@@ -133,20 +134,22 @@ class Bridge:
             o = sorted((side * (p["edge"] - 0.02), side * (p["edge"] + 0.12)))
             self.beam("concrete", a, b, *o, lambda s: road(s) - 0.14, lambda s: road(s) + 0.1)
             # The kerb slopes up from the road to the railing.
-            o0, o1 = sorted((side * half, side * p["edge"]))
+            kerb = max(self.plan.get("kerb", half), half)
             s = np.arange(a, b + 3, 3.0).clip(a, b)
             for i in range(len(s) - 1):
                 t = s[i:i + 2]
                 y = road(t)
-                near, mid, far = np.full(2, side * (half - 0.02)), np.full(2, side * (half + 0.14)), np.full(2, side * p["edge"])
+                if kerb > half + 0.05:
+                    flat = np.array([[half - 0.02], [kerb]]) if side > 0 else np.array([[-kerb], [0.02 - half]])
+                    self.sheet("concrete", np.stack([t] * 2), flat, np.stack([y, y]) - 0.01, (np.stack([t] * 2), flat))
+                near, mid, far = np.full(2, side * (kerb - 0.02)), np.full(2, side * (kerb + 0.14)), np.full(2, side * p["edge"])
                 rows = np.stack([near, mid, far]) if side > 0 else np.stack([far, mid, near])
                 lift = np.array([-0.03, 0.2, 0.22] if side > 0 else [0.22, 0.2, -0.03])[:, None]
                 self.sheet("concrete", np.stack([t] * 3), rows, y[None] + lift, (np.stack([t] * 3), rows))
-            at, wide, deep = p["beams"]
-            o = sorted((side * (at - wide / 2), side * (at + wide / 2)))
-            self.beam("concrete", a, b, *o, lambda s: road(s) - deep, lambda s: road(s) - 0.05 - p["slab"], faces="blr")
-        for s in np.arange(a + 1, b, 6.3):
-            at, wide, deep = p["beams"]
+        at, wide, deep = p["beams"]
+        many = p.get("row", 2)
+        for o in np.linspace(-at, at, many): self.beam("concrete", a, b, o - wide / 2, o + wide / 2, lambda s: road(s) - deep, lambda s: road(s) - 0.05 - p["slab"], faces="blr")
+        for s in np.arange(a + 1, b, 6.3) if many > 1 else []:
             self.beam("concrete", s - 0.15, s + 0.15, -at, at, lambda v: self.deck(v) - deep * 0.8, lambda v: self.deck(v) - p["slab"], faces="blr")
 
     def rail(self):
@@ -167,6 +170,10 @@ class Bridge:
 
     def panel(self, s0, s1, o0, o1, r):
         """One length of railing, pierced by narrow openings with round heads."""
+        if not r["open"]:
+            road = self.deck
+            self.beam("concrete", s0, s1, o0, o1, lambda s: road(s), lambda s: road(s) + r["high"], step=3)
+            return
         count = max(int((s1 - s0 - 0.3) / r["pitch"]), 0)
         first = (s0 + s1) / 2 - (count - 1) / 2 * r["pitch"]
         low, high, half = r["foot"] + 0.05, r["high"] - r["cap"] - 0.08, r["open"] / 2
@@ -300,10 +307,12 @@ class Bridge:
 def grids(town):
     """The heights of a built town: of its streets, and of the ground."""
     made = json.loads((town / "town.json").read_text())
-    land = made["land"]
-    count = land["rows"] * land["columns"]
-    y = np.frombuffer(zlib.decompress((town / land["file"]).read_bytes()), "<f4", count).reshape(land["rows"], land["columns"])
-    return Slope(made["slope"]), Slope({**land, "y": y.astype(float)})
+    land, street = made["land"], made["slope"]
+    y, _ = unpack(land, (town / land["file"]).read_bytes())
+    i, j = (round((street[k] - land[k]) / land["cell"]) for k in ("x", "z"))
+    high = y[j:j + street["rows"], i:i + street["columns"]].copy()
+    high.ravel()[street["points"]] = street["y"]
+    return Slope({**street, "y": high}), Slope({**land, "y": y})
 
 
 def made_here(out):

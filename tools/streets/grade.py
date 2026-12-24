@@ -3,6 +3,7 @@
 A height model knows a road as bumps. Here every road gets one smooth height along its middle, all roads together, so that they meet where they meet.
 The ground takes that height across the road and a little beyond, and eases back into its own. A bridge spans what lies between its ends, and the
 ground below it stays as it was surveyed. `heights` among the corrections, {"way/1": [[lon, lat, height], ...]}, tells what was measured on a deck.
+`decks`, {"way/1": [[lon, lat], [lon, lat]]}, tells where a bridge begins and ends that is shorter than its line on the map: before and after it the road lies on the ground.
 """
 import math
 
@@ -23,6 +24,20 @@ USUAL = {"beside": 4.0, "ease": 6.0, "smooth": 60.0, "doubt": 0.7, "deck": 1.5}
 
 
 def spans(road): return road.tags.get("bridge", "no") not in ("no", "abandoned")
+
+
+def pieces(roads, town):
+    """(road, line, whether it is a bridge) for all of each road, a bridge without its banks."""
+    decks = {w: [town.plane.metres(*p) for p in ends] for w, ends in town.changes.get("decks", {}).items()}
+    if lost := set(decks) - set(town.ways): raise SystemExit("The map has no " + ", ".join(sorted(lost)))
+    for r, road in sorted(roads.items()):
+        ends = [road.line.project(shapely.Point(p)) for w in road.ways if w in decks for p in decks[w]]
+        if not spans(road) or not ends:
+            yield road, road.line, spans(road)
+            continue
+        a, b, long = min(ends), max(ends), road.line.length
+        for s, t, over in ((0, a, False), (a, b, True), (b, long, False)):
+            if t - s > 0.5: yield road, substring(road.line, s, t), over
 
 
 def profiles(roads, heights, how, known={}):
@@ -97,7 +112,8 @@ def grade(ground, town, made, rules):
     raw = np.asarray(ground["y"], float)
     x, z = ground["x"] + np.arange(raw.shape[1]) * cell, ground["z"] + np.arange(raw.shape[0]) * cell
     x0, z0, x1, z1 = town.box.bounds
-    if x0 < x[0] or z0 < z[0] or x1 > x[-1] or z1 > z[-1]: raise SystemExit("The heights do not cover the map")
+    # A box in degrees is a tenth of a millimetre off.
+    if x0 < x[0] - 0.01 or z0 < z[0] - 0.01 or x1 > x[-1] + 0.01 or z1 > z[-1] + 0.01: raise SystemExit("The heights do not cover the map")
     from .ground import Slope
     heights = Slope(dict(cell=cell, x=x[0], z=z[0], columns=len(x), rows=len(z), y=raw))
     roads = {r: road for r, road in made["roads"].items() if not road.foot}
@@ -109,21 +125,22 @@ def grade(ground, town, made, rules):
     flat, ease = cell * 1.5, how["ease"]
     total, share, cover = np.zeros((3, *raw.shape))
     deck = np.full(raw.shape, np.nan)
-    def near(road, reach, cap):
-        a0, b0, a1, b1 = road.line.buffer(reach).bounds
+    parts = list(pieces(roads, town))
+    def near(line, reach, cap):
+        a0, b0, a1, b1 = line.buffer(reach).bounds
         i0, i1, j0, j1 = np.searchsorted(x, a0), np.searchsorted(x, a1), np.searchsorted(z, b0), np.searchsorted(z, b1)
         part = (slice(j0, j1), slice(i0, i1))
-        inside = shapely.contains_xy(road.line.buffer(reach, cap_style=cap), gx[part], gz[part])
+        inside = shapely.contains_xy(line.buffer(reach, cap_style=cap), gx[part], gz[part])
         return part, inside
-    for r, road in sorted(roads.items()):
-        s, y = found[r]
+    for road, line, over in parts:
+        s, y = found[road.id]
         reach = road.half + flat
-        if spans(road):
-            part, inside = near(road, reach, "flat")
+        if over:
+            part, inside = near(line, reach, "flat")
             deck[part] = np.where(inside, np.interp(shapely.line_locate_point(road.line, spots[part]), s, y), deck[part])
             continue
-        part, inside = near(road, reach + ease, "round")
-        d = shapely.distance(road.line, spots[part])
+        part, inside = near(line, reach + ease, "round")
+        d = shapely.distance(line, spots[part])
         t = np.clip((d - reach) / ease, 0, 1)
         w = np.where(inside, 1 - t * t * (3 - 2 * t), 0)
         # Where two roads run together, whoever is nearer counts more.
@@ -135,14 +152,14 @@ def grade(ground, town, made, rules):
     street = np.where(np.isnan(deck), land, deck)
     # Cells beside a road are the town's, whole ones, so that it and the landscape meet along straight lines.
     boxes = shapely.box(gx[:-1, :-1], gz[:-1, :-1], gx[1:, 1:], gz[1:, 1:])
-    beside = join([r.line.buffer(r.half + (how["beside"] if not r.foot else 0.5)) for r in made["roads"].values() if not spans(r)])
+    beside = join([line.buffer(r.half + how["beside"]) for r, line, over in parts if not over] + [r.line.buffer(r.half + 0.5) for r in made["roads"].values() if r.foot and not spans(r)])
     own = np.zeros(boxes.shape, bool)
     shapely.prepare(beside)
     own |= shapely.intersects(beside, boxes) & shapely.covers(town.box, boxes)
-    decks = [r for r in roads.values() if spans(r)]
-    for road in decks:
-        back = min(cell * 1.5, road.line.length / 3)
-        under = substring(road.line, back, road.line.length - back).buffer(road.half + how["beside"], cap_style="flat")
+    decks = [(r, line) for r, line, over in parts if over]
+    for road, line in decks:
+        back = min(cell * 1.5, line.length / 3)
+        under = substring(line, back, line.length - back).buffer(road.half + how["beside"], cap_style="flat")
         own &= ~shapely.intersects(under, boxes)
     # Nothing of the ground comes through a bridge.
     free = np.ones(raw.shape, bool)
@@ -151,5 +168,5 @@ def grade(ground, town, made, rules):
     land = np.where(free & ~np.isnan(deck), np.minimum(np.where(np.isnan(deck), 0, land), deck - how["deck"]), land)
     # Where both draw, both have the height of the road, or there is a step between them at the end of a bridge.
     land = np.where(free, land, street)
-    town.own = join([*boxes[own], *(r.strip(r.half) for r in decks)]).intersection(town.box)
+    town.own = join([*boxes[own], *(r.strip(r.half) for r in roads.values() if spans(r))]).intersection(town.box)
     return street, land, own, found

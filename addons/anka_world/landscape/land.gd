@@ -8,6 +8,8 @@ extends Node3D
 ##   town.footing.beyond = land                         # feet and wheels go on where the streets end
 ##   land.follow(camera.position)                       # every frame, until complete()
 ##
+## Reading it takes a second, which another thread can spend: land.take(Land.Heights.read(what, folder)). `own` keeps it to a part of its ground, where another land goes on beside it.
+##
 ## Cells marked in the file are somebody else's to draw, such as a town's roads. Both lie on the same planes, so nothing shows where they meet.
 ## The engine draws far pieces with fewer triangles. Their edges keep every point, so no piece ever gapes at its neighbour.
 
@@ -27,6 +29,8 @@ var water := -INF
 ## The steepest ground that somebody can stand on, as rise over run.
 var steepest := 1.0
 var pieces := {}
+## Only what lies in here is drawn, in its own metres and whole cells.
+var own := Rect2(-1e9, -1e9, 2e9, 2e9)
 ## The heights alone, for whoever asks on another thread or longer than this land lasts.
 var heights: Heights
 var _y := PackedFloat32Array()
@@ -38,24 +42,24 @@ var _made: Array = []
 var _blind := DisplayServer.get_name() == "headless"
 
 
-func open(what: Dictionary, folder: String) -> bool:
+func open(what: Dictionary, folder: String) -> bool: return take(Heights.read(what, folder))
+
+
+## What Heights.read() gave.
+func take(read: Dictionary) -> bool:
 	close()
-	cell = what.cell
-	x = what.x
-	z = what.z
-	columns = int(what.columns)
-	rows = int(what.rows)
-	var points := columns * rows
-	var cells := (columns - 1) * (rows - 1)
-	var read := FileAccess.get_file_as_bytes(folder.path_join(what.file)).decompress(points * 4 + cells, FileAccess.COMPRESSION_DEFLATE)
-	if read.size() != points * 4 + cells:
-		push_error("%s does not hold %d by %d heights" % [what.file, columns, rows])
-		return false
-	_y = read.slice(0, points * 4).to_float32_array()
-	heights = Heights.new(what, _y)
-	_taken = read.slice(points * 4)
+	if read.is_empty(): return false
+	heights = read.heights
+	_taken = read.taken
+	_y = heights.y
+	cell = heights.cell
+	x = heights.x
+	z = heights.z
+	columns = heights.columns
+	rows = heights.rows
 	for j in range(0, rows - 1, PIECE):
-		for i in range(0, columns - 1, PIECE): _left.append(Vector2i(i, j))
+		for i in range(0, columns - 1, PIECE):
+			if own.intersects(Rect2(x + i * cell, z + j * cell, PIECE * cell, PIECE * cell)): _left.append(Vector2i(i, j))
 	return true
 
 
@@ -116,6 +120,7 @@ func follow(at: Vector3) -> void:
 		if not WorkerThreadPool.is_group_task_completed(_task): return
 		_show()
 	if _left.is_empty(): return
+	if is_inside_tree(): at -= global_position
 	var here := Vector2((at.x - x) / cell, (at.z - z) / cell) - Vector2.ONE * PIECE * 0.5
 	_left.sort_custom(func(a, b): return here.distance_squared_to(a) < here.distance_squared_to(b))
 	# The threads get the heights and nothing of this node: Godot refuses to free whoever has a method running elsewhere.
@@ -125,10 +130,14 @@ func follow(at: Vector3) -> void:
 	var from := heights
 	var taken_ := _taken
 	var blind := _blind
+	var only := Rect2i(Vector2i(maxi(ceili((own.position.x - x) / cell), 0), maxi(ceili((own.position.y - z) / cell), 0)), Vector2i.ZERO)
+	only.end = Vector2i(mini(floori((own.end.x - x) / cell), columns), mini(floori((own.end.y - z) / cell), rows))
+	# Nobody sees through that much water, and waves never bare it.
+	var deep := water - 3.0
 	_left = _left.slice(8)
 	_batch = batch
 	_made = made
-	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _piece(batch[k], from, taken_, blind), batch.size())
+	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _piece(batch[k], from, taken_, blind, only, deep), batch.size())
 
 
 ## All of it at once: for a first picture, behind a curtain.
@@ -155,7 +164,7 @@ func _show() -> void:
 		pieces[_batch[k]] = node
 
 
-static func _piece(first: Vector2i, from: Heights, taken_: PackedByteArray, blind: bool) -> Resource:
+static func _piece(first: Vector2i, from: Heights, taken_: PackedByteArray, blind: bool, only: Rect2i, deep: float) -> Resource:
 	var columns_ := from.columns
 	var rows_ := from.rows
 	var cell_ := from.cell
@@ -163,6 +172,7 @@ static func _piece(first: Vector2i, from: Heights, taken_: PackedByteArray, blin
 	var nx := mini(PIECE, columns_ - 1 - first.x)
 	var nz := mini(PIECE, rows_ - 1 - first.y)
 	var wide := nx + 1
+	var high := -INF
 	var at := PackedVector3Array()
 	var up := PackedVector3Array()
 	at.resize(wide * (nz + 1))
@@ -175,13 +185,16 @@ static func _piece(first: Vector2i, from: Heights, taken_: PackedByteArray, blin
 			var west := maxi(i - 1, 0)
 			var east := mini(i + 1, columns_ - 1)
 			at[n] = Vector3((i - first.x) * cell_, y[j * columns_ + i], (j - first.y) * cell_)
+			high = maxf(high, at[n].y)
 			up[n] = Vector3((y[j * columns_ + west] - y[j * columns_ + east]) / (east - west), cell_, (y[north * columns_ + i] - y[south * columns_ + i]) / (south - north)).normalized()
 			n += 1
+	if high < deep: return null
 	var index := PackedInt32Array()
 	for j in nz:
+		if first.y + j < only.position.y or first.y + j >= only.end.y: continue
 		var row := (first.y + j) * (columns_ - 1) + first.x
 		for i in nx:
-			if taken_[row + i]: continue
+			if taken_[row + i] or first.x + i < only.position.x or first.x + i >= only.end.x: continue
 			var a := j * wide + i
 			index.append_array([a, a + 1, a + wide, a + 1, a + wide + 1, a + wide])
 	if index.is_empty(): return null

@@ -40,7 +40,7 @@ func _process(_delta):
 
 `bounce_day` is the light that sunlit surroundings send back into the shade. Under cloud the rig dims it and turns it grey.
 
-A region that draws open water, surveyed ridge lines or anything else at the horizon writes its own `sky()` around the include and passes that shader as the second argument of `setup()`. Other materials that include `sky.gdshaderinc` call `rig.bind(material)` once and then read the same sky through `anka_sky()`, `anka_atmosphere()` and `anka_aerial()`.
+A region that draws open water, surveyed ridge lines or anything else at the horizon writes its own `sky()` around the include and passes that shader as the second argument of `setup()`. Other materials that include `sky.gdshaderinc` call `rig.bind(material)` once, are held only as long as somebody else holds them, and then read the same sky through `anka_sky()`, `anka_atmosphere()` and `anka_aerial()`.
 
 `set_clouds(low, high)` takes two fair-weather decks seen from below, either of which may be null. Each drifts over the viewer with its own wind and height, and cloud forms and dissolves on the way, so the sky is never one picture sliding past. Sunlight reaches each deck through the air at its own height. Low cloud goes grey while high cloud is still lit from under the horizon, which is what makes a violet afterglow.
 

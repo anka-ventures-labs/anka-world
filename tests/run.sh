@@ -347,7 +347,11 @@ python3 tests/shader_names.py
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
   python3 tests/along.py "$work/along"
+  python3 tests/road.py "$work" >"$work/roads.log" 2>&1 & drive=$!
   python3 tests/country.py "$work"
+  wait "$drive" || { drive=; cat "$work/roads.log"; exit 1; }
+  drive=
+  grep '^PASS' "$work/roads.log"
   wait "$light" || { light=; cat "$work/plants.log"; exit 1; }
   light=
   grep '^PASS' "$work/plants.log"
@@ -356,6 +360,13 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
     grep -E '^ANKA (PLANTING|COUNTRY) OK' "$log"
     if grep -q 'ERROR:' "$log"; then exit 1; fi
   done
+  "${GODOT:-godot}" --headless --path . --script tests/anka_onward.gd -- "$work" road_south road_east >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep -E '^(PASS|ANKA ONWARD OK)' "$log"
+  if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
+  # A stretch that cannot be read says so, and that is all that goes wrong.
+  "${GODOT:-godot}" --headless --path . --script tests/anka_onward.gd -- "$work" broken road_south >"$log" 2>&1 || { sed 's/ERROR:/error/' "$log"; exit 1; }
+  grep -E '^ANKA ROAD ENDS OK' "$log"
+  if grep -q 'SCRIPT ERROR' "$log"; then cat "$log"; exit 1; fi
   "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_coast_sound.gd -- "$work" "$work/coast_right" "$work/coast_left" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep -E '^ANKA COAST SOUND OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi

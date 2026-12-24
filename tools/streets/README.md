@@ -76,6 +76,17 @@ no street level in a dense town: level ground is then the better guess.
 With `"country": true` in the rules the ground around the roads comes along, as `land.bin`, and the roads are graded into it: level across, smooth along, with cuts and banks. Bridges in the open keep the
 height that was measured for them. Gravel and earth are then drawn as such and without paint. A town does that with `"dirt_roads": true`. This part needs scipy as well. [tools/landscape](../landscape/README.md) has the order of work, `straighten.py` for roads that the map draws beside themselves, and `bridge.py`.
 
+**A bridge is often shorter than its line on the map.** `decks` among the corrections, `{"way/1": [[lon, lat], [lon, lat]]}`, says where it begins and ends. Before and after it the road lies on the ground. `crossings.py` finds that
+out by itself: it matches the map's bridges with the [National Bridge Inventory](https://geodata.bts.gov/) of the USA for year, spans and widths, takes the height of the deck from a laser survey, and writes a plan for `bridge.py`.
+
+```sh
+python3 -m tools.streets.crossings crossings.json FOLDER        # after straighten.py, before build.py
+```
+
+It names arches and trusses and leaves them to you: they are what people come to see.
+
+`route.py` gives the line of a long road by its numbers, `{"CA 1": 1.0}`, for `tools/landscape/onward.py` to cut into stretches.
+
 ## What comes out
 
 | File | Holds |

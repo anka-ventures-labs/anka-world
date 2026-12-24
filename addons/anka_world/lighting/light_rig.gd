@@ -126,7 +126,8 @@ var overcast_light := Vector3.ZERO
 var moon_fill := Vector3.ZERO
 var lut_updates := 0
 
-var _followers: Array[ShaderMaterial] = []
+# Held loosely: whatever is taken away with its place takes its pictures along.
+var _followers: Array[WeakRef] = []
 var _static := {}
 var _solved := Vector3(-9.0, -9.0, -9.0)
 var _drawn := Vector3(-9.0, -9.0, -9.0)
@@ -220,13 +221,18 @@ func set_overcast(map: Texture2D, frame: Vector3, mean := 0.3) -> void:
 func set_static(parameter: String, value: Variant) -> void:
 	_static[parameter] = value
 	sky_material.set_shader_parameter(parameter, value)
-	for material in _followers:
+	for material in _still_there():
 		material.set_shader_parameter(parameter, value)
 
 
-## Keep another material that includes sky.gdshaderinc in step.
+func _still_there() -> Array:
+	return _followers.map(func(one): return one.get_ref()).filter(func(material): return material != null)
+
+
+## Keep another material that includes sky.gdshaderinc in step, for as long as somebody else holds it.
 func bind(material: ShaderMaterial) -> void:
-	_followers.append(material)
+	_followers = _followers.filter(func(one): return one.get_ref() != null)
+	_followers.append(weakref(material))
 	for parameter in _static:
 		material.set_shader_parameter(parameter, _static[parameter])
 
@@ -407,7 +413,8 @@ func update_sky() -> void:
 	}
 	var land := direct * (level * open * sun_access * maxf(sun_direction.y, 0.0)) + sky_light()
 	sky_material.set_shader_parameter("anka_ground_radiance", (profile.land as Vector3) * land)
+	var followers := _still_there()
 	for parameter in dynamic:
 		sky_material.set_shader_parameter(parameter, dynamic[parameter])
-		for material in _followers:
+		for material in followers:
 			material.set_shader_parameter(parameter, dynamic[parameter])

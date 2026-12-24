@@ -1,0 +1,281 @@
+"""A long road cut into stretches that a game draws one after another without a stop: python3 -m tools.landscape.onward PLAN.json OUT [COUNT]
+
+Each stretch gets a folder OUT/ID with the plans of all the steps in README.md, filled in with the surveys and photographs that know this ground. Nothing is drawn by hand and nothing is
+asked of anybody: a place in the list is enough. `sh rebuild.sh ID` of a place then makes it. addons/anka_world/onward/ plays them.
+
+  line     what tools/streets/route.py wrote, from the first stretch on
+  first    {"id", "box": the box of its map in degrees, "own": [x0, z0, x1, z1]}: the ground that the first stretch draws, in metres from the middle of that box. The next begins where the road
+           leaves it
+  names    ids for the stretches after the first, in their order
+  long     metres of ground along the road that one stretch draws, 3840
+  over     metres that each knows beyond its ends, so that wheels, traffic and plants never see an edge, 704
+  beside   [on the sea's side or the right hand of one who drives from the first, on the other]: metres of ground beside the road, [1152, 1408]
+  models   height models for all of them, the best first, as in tools/measuring/ground.py. Sheets of the USGS at 10 metres are added for what these leave open
+  style    {"rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
+  water    height of still water
+  build, game   where the steps leave their work and what the game reads, seen from OUT/ID: "../../../build/ID" and "../../../game/data/stretches/ID"
+  each     {"ID": {"growing": {...}, ...}}: what differs in one stretch, laid over the style
+
+Ends lie on lines of 64 metres, and the middles of all stretches whole times 192 metres apart. Sections of streets, pieces of ground and tiles of plants thus never overlap, and moving
+from one to the next is adding a whole number of metres. North is up in all of them. Two flat pieces of a round earth fit exactly where the road crosses, and within a metre 1.5 km beside it.
+
+OUT/../stretches.json lists what was cut, [{"id", "at": [x, z] of its middle seen from that of the first, "own": [x0, z0, x1, z1], "ends": sides through
+which the road goes on, 0 west, 1 north, 2 east, 3 south, "on": a point of the road beyond each of these, "box"}]. Photographs and laser surveys are found at Microsoft's
+Planetary Computer: NAIP and USGS 3DEP, both public domain. Outside the United States it cuts the road, but finds
+no photograph and stops: another source of them has to be added first.
+"""
+import json
+import math
+import sys
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+
+from tools.streets.build import merged
+from tools.streets.town import Plane
+
+GRID = 64
+# Middles lie this far apart, or some times as far: tiles of plants, 48 and 192 metres wide, then stay whole as well.
+APART = 192
+# Metres beyond an end to where a car that drives itself is sent. All of it lies within `over`.
+ON = 500
+STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
+NAIP = "https://planetarycomputer.microsoft.com/api/sas/v1/token/naip"
+LASER = "https://planetarycomputer.microsoft.com/api/sas/v1/token/usgslidareuwest/usgs-3dep-cogs"
+
+
+def crossing(line, own, begin):
+    """Where the line, from point `begin` on, first leaves the box: (index of the point before, share of the way to the next, side), or None. Sides: 0 west, 1 north, 2 east, 3 south."""
+    x0, z0, x1, z1 = own
+    for i in range(begin, len(line) - 1):
+        (ax, az), (bx, bz) = line[i], line[i + 1]
+        best = None
+        for side, (a, b, at) in enumerate(((ax, bx, x0), (az, bz, z0), (ax, bx, x1), (az, bz, z1))):
+            if (a - at) * (b - at) <= 0 and a != b and (b < a) == (side < 2):
+                t = (at - a) / (b - a)
+                if best is None or t < best[0]: best = (t, side)
+        if best: return i, best[0], best[1]
+    return None
+
+
+def further(line, i, start, metres):
+    """The point on a line some metres after `start`, which lies behind its point `i`."""
+    rest = np.vstack([start, line[i + 1:]])
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(rest, axis=0).T))]
+    return [round(float(np.interp(metres, s, rest[:, k])), 1) for k in (0, 1)]
+
+
+def beyond(line, i, start, own):
+    """Half a kilometre along a line from `start`, or as far as that gets into the ground `own`: a road may turn back over the end once more."""
+    x0, z0, x1, z1 = own
+    for metres in range(ON, 0, -20):
+        x, z = further(line, i, start, metres)
+        if x0 < x < x1 and z0 < z < z1: return [x, z]
+    raise SystemExit(f"The road does not get into the next stretch at {[round(float(v)) for v in start]}")
+
+
+def for_good(line, own, begin, long):
+    """The last time that a line leaves the box before it stays outside for the length of a stretch, as crossing() tells it."""
+    found = crossing(line, own, begin)
+    x0, z0, x1, z1 = own
+    while found:
+        i, t, side = found
+        start = line[i] + t * (line[i + 1] - line[i])
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(np.vstack([start, line[i + 1:]]), axis=0).T))][1:]
+        back = np.flatnonzero((s < long) & (line[i + 1:, 0] > x0) & (line[i + 1:, 0] < x1) & (line[i + 1:, 1] > z0) & (line[i + 1:, 1] < z1))
+        # The point after the end lies on its line now and then.
+        if not len(back) or back[0] == 0 and len(back) == 1: return found
+        more = crossing(line, own, i + 1 + int(back[-1]))
+        if more is None or more == found: return found
+        found = more
+    return None
+
+
+def onto(v, up): return int((math.ceil if up else math.floor)(v / GRID) * GRID)
+
+
+def ahead(line, i, start, side, long, beside, before):
+    """The box of the next stretch and the side through which the road leaves it, in the metres of the one before. It begins at the line that was crossed."""
+    ends = []
+    flow = {0: (-1, 0), 1: (0, -1), 2: (1, 0), 3: (0, 1)}
+    rest = np.vstack([start, line[i + 1:]])
+    far = np.hypot(*(rest - start).T)
+    within = rest[: int(np.argmax(far > long * 3)) or len(rest)]
+    for out in range(4):
+        # Not back through the end by which it came.
+        if out == (side + 2) % 4: continue
+        fx, fz = flow[out]
+        gone = (within - start) @ (fx, fz)
+        there = np.flatnonzero(gone >= long)
+        if len(there): ends.append((there[0], out))
+    if not ends: return None
+    last, out = min(ends)
+    part = within[: last + 1]
+    # The sea lies to the right of whoever goes south on a west coast. With a change of course it still does.
+    fx, fz = flow[out]
+    lows, highs = part.min(0), part.max(0)
+    right, left = beside
+    grow = {"x0": 0, "z0": 0, "x1": 0, "z1": 0}
+    names = ("x0", "z0", "x1", "z1")
+    for hand, wide in (((-fz, fx), right), ((fz, -fx), left)):
+        edge = names[0 if hand[0] < 0 else 2] if hand[0] else names[1 if hand[1] < 0 else 3]
+        grow[edge] = wide
+    box = [onto(lows[0] - grow["x0"], False), onto(lows[1] - grow["z0"], False), onto(highs[0] + grow["x1"], True), onto(highs[1] + grow["z1"], True)]
+    start_, end = (start[0] if out in (0, 2) else start[1]), None
+    if out in (0, 2): end = start_ + (long if out == 2 else -long)
+    else: end = start_ + (long if out == 3 else -long)
+    box[out] = int(round(end / GRID) * GRID)
+    box[(side + 2) % 4] = int(before[side])
+    return box, out
+
+
+def cut(line, first, long, beside, names):
+    """The stretches, and for each the line of the road in its own metres."""
+    south, west, north, east = first["box"]
+    plane = Plane((south + north) / 2, (west + east) / 2)
+    out = [{"id": first["id"], "at": [0, 0], "own": list(first["own"]), "box": list(first["box"]), "ends": [], "on": []}]
+    own, at, begin, planes = first["own"], (0, 0), 0, [plane]
+    for name in names:
+        here = np.array([plane.metres(*p) for p in line])
+        inside = (here[:, 0] >= own[0]) & (here[:, 0] <= own[2]) & (here[:, 1] >= own[1]) & (here[:, 1] <= own[3])
+        if len(out) == 1: begin = int(np.argmax(inside)) if inside.any() else 0
+        left = for_good(here, own, begin, long)
+        if left is None: break
+        i, t, side = left
+        start = here[i] + t * (here[i + 1] - here[i])
+        found = ahead(here, i, start, side, long, beside, own)
+        if found is None: break
+        box, leaves = found
+        # Whoever drives along it has ground everywhere, also where it goes over the end more than once.
+        way = here[begin + 1:i + 1]
+        lost = ~np.any([(way >= b[:2]).all(1) & (way <= b[2:]).all(1) for b in (np.array(own), np.array(box))], axis=0)
+        if lost.any(): raise SystemExit(f"The road leaves the ground of {out[-1]['id']} at {line[begin + 1 + int(lost.argmax())]}. Make `beside` wider or `long` another length")
+        middle = [round((box[k] + box[k + 2]) / 2 / APART) * APART for k in (0, 1)]
+        # Its middle on the round earth, so that the road crosses at the same place in both.
+        lon, lat = line[i][0] + t * (line[i + 1][0] - line[i][0]), line[i][1] + t * (line[i + 1][1] - line[i][1])
+        x, z = start[0] - middle[0], start[1] - middle[1]
+        new = Plane(lat + z / plane.north, lon)
+        for _ in range(4): new = Plane(lat + z / new.north, lon - x / new.east)
+        before = [v - middle[k % 2] for k, v in enumerate(own)]
+        plane, own, at, begin = new, [v - middle[k % 2] for k, v in enumerate(box)], (at[0] + middle[0], at[1] + middle[1]), i
+        planes.append(plane)
+        # Half a kilometre on, each way: where whoever drives by itself is going, and so comes over the end.
+        out[-1]["ends"].append(side)
+        out[-1]["on"].append(beyond(here, i, start, box))
+        there = np.array([plane.metres(*p) for p in line])
+        entry = np.array(plane.metres(lon, lat))
+        out.append({"id": name, "at": [int(v) for v in at], "own": [int(v) for v in own], "ends": [(side + 2) % 4], "on": [beyond(there[::-1], len(line) - 2 - i, entry, before)], "box": None})
+    if len(out) > 1:
+        # The last goes on as well, one day. Until then its road ends short of there.
+        left = for_good(there, own, begin, long)
+        out[-1]["ends"].append(leaves)
+        out[-1]["on"].append(further(there, left[0], there[left[0]] + left[1] * (there[left[0] + 1] - there[left[0]]), ON) if left else out[-1]["on"][0])
+    return out, planes
+
+
+def sheets(collection, box, server=STAC):
+    south, west, north, east = box
+    found, body = [], {"collections": [collection], "bbox": [west, south, east, north], "limit": 250}
+    request = urllib.request.Request(server, json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "Atum World map tool"})
+    with urllib.request.urlopen(request, timeout=90) as answer: found = json.load(answer)["features"]
+    return found
+
+
+def covers(sheet, box):
+    """Square degrees of the box that a sheet may know."""
+    south, west, north, east = box
+    w, s, e, n = sheet["bbox"][:2] + sheet["bbox"][-2:] if len(sheet["bbox"]) == 4 else (sheet["bbox"][0], sheet["bbox"][1], sheet["bbox"][3], sheet["bbox"][4])
+    return max(min(e, east) - max(w, west), 0) * max(min(n, north) - max(s, south), 0)
+
+
+def photographs(box, ask=sheets):
+    """The newest summer of NAIP that knows this box, those that show most of it first."""
+    found = [f for f in ask("naip", box) if covers(f, box) > 0]
+    if not found: return [], None
+    year = max(f["properties"]["datetime"][:4] for f in found)
+    found = sorted((f for f in found if f["properties"]["datetime"][:4] == year), key=lambda f: (-covers(f, box), f["id"]))
+    return [f["assets"]["image"]["href"].split("?")[0] for f in found], sorted({f["properties"]["datetime"][:10] for f in found})
+
+
+def plants(box, ask=sheets):
+    """How high plants stand, by the newest laser first."""
+    found = [f for f in ask("3dep-lidar-hag", box) if covers(f, box) > 0]
+    when = lambda f: f["properties"].get("end_datetime") or f["properties"].get("datetime") or ""
+    found.sort(key=lambda f: (when(f), covers(f, box), f["id"]), reverse=True)
+    return ["sign:" + f["assets"]["data"]["href"].split("?")[0] for f in found], sorted({f["id"].split("-hag")[0] for f in found})
+
+
+def coarse(box):
+    """Sheets of the USGS at a third of an arc second, a degree wide, named by their north-western corner. None outside the United States without Alaska."""
+    south, west, north, east = box
+    if south < 17 or north > 50 or west < -161 or east > -64: return []
+    out = []
+    for lat in range(math.floor(south) + 1, math.floor(north) + 2):
+        for lon in range(math.floor(west), math.floor(east) + 1):
+            name = f"n{lat:02d}w{-lon:03d}"
+            out.append(f"/vsicurl/https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/{name}/USGS_13_{name}.tif")
+    return out
+
+
+def plans(one, plane, line, plan, ask=sheets):
+    """Every plan of one stretch, by the name of its file."""
+    over, water = plan.get("over", 704), plan["water"]
+    build, game = (plan.get(k, usual).replace("ID", one["id"]) for k, usual in (("build", "../../../build/ID"), ("game", "../../../game/data/stretches/ID")))
+    x0, z0, x1, z1 = one["own"]
+    here = np.array([plane.metres(*p) for p in line])
+    # The ground beyond is needed where the road goes on, and beside it only as far as something leans over the edge. The middle of the map is where its metres begin, so it is as wide on
+    # either side.
+    far = [abs(v) + (over if k in one["ends"] else GRID) for k, v in enumerate((x0, z0, x1, z1))]
+    bx, bz = max(far[0], far[2]), max(far[1], far[3])
+    ax, az = -bx, -bz
+    box = [round(float(v), 9) for v in (plane.lat - bz / plane.north, plane.lon + ax / plane.east, plane.lat - az / plane.north, plane.lon + bx / plane.east)]
+    one["box"] = box
+    frame = {"at": [plane.lon, plane.lat], "is": [0, 0], "metres": [plane.east, plane.north]}
+    grid = {"at": [ax, az], "step": 2, "size": [(bx - ax) // 2 + 1, (bz - az) // 2 + 1]}
+    area = {"at": [ax, az], "size": [bx - ax, bz - az]}
+    style = merged(plan.get("style", {}), plan.get("each", {}).get(one["id"], {}))
+    photo, days = photographs(box, ask)
+    laser, surveys = plants(box, ask)
+    if not photo: raise SystemExit(f"{one['id']}: no photograph knows it")
+    near = here[(here > (ax, az)).all(1) & (here < (bx, bz)).all(1)]
+    low, high = np.floor((near.min(0) - 60) / 20) * 20, np.ceil((near.max(0) + 60) / 20) * 20
+    low, high = np.maximum(low, (ax, az)).tolist(), np.minimum(high, (bx, bz)).tolist()
+    naip = {"about": f"NAIP, {' and '.join(days)}, United States Department of Agriculture, public domain, from Microsoft's Planetary Computer", "photo": photo, "sign": NAIP, "frame": frame}
+    out = {
+        "ground.json": {"model": plan.get("models", []) + coarse(box), "frame": frame, "grid": grid},
+        "aerial.json": {**naip, "area": area, "step": 1, "bands": [1, 2, 3, 4]},
+        "aerial_fine.json": {**naip, "area": {"at": low, "size": [high[0] - low[0], high[1] - low[1]]}, "step": 0.4, "bands": [1, 2, 3]},
+        "map/rules.json": style.get("rules", {}),
+        "roads.json": merged({"map": "map", "photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "paint": {"photo": build + "/aerial_fine.png", "area": {"at": low}, "step": 0.4, "roads": ["primary"]}}, style.get("roads", {})),
+        "colour.json": merged({"photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "map": "map", "water": water}, style.get("colour", {})),
+    }
+    out["crossings.json"] = merged({"map": "map", "changes": "map/changes.json", "heights": "map/heights.npz", "roads": ["primary"], **({"above": build + "/growth.npz"} if laser else {})}, style.get("crossings", {}))
+    if laser and "growing" in style:
+        out["growth.json"] = {"about": f"How high plants and houses stand on the ground: USGS 3DEP, {', '.join(surveys)}, public domain, worked out by Microsoft's Planetary Computer",
+                              "model": laser, "sign": LASER, "frame": frame, "grid": grid, "fit": False, "else": 0}
+        out["growing.json"] = merged({"high": build + "/growth.npz", "colour": game + "/ground.webp", "area": {"at": area["at"]}, "pixel": 1, "map": "map", "water": water}, style["growing"])
+    if "shore" in style: out["shore.json"] = merged({"town": game + "/town", "level": water}, style["shore"])
+    return out
+
+
+def onward(plan, out, count=None, ask=sheets):
+    names = plan["names"][:count]
+    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names)
+    for one, plane in zip(made[1:], planes[1:]):
+        folder = out / one["id"]
+        for name, what in plans(one, plane, plan["line"], plan, ask).items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text(json.dumps(what, ensure_ascii=False, indent=1) + "\n")
+    return made
+
+
+if __name__ == "__main__":
+    if not 3 <= len(sys.argv) <= 4: raise SystemExit(__doc__)
+    home, out = Path(sys.argv[1]).parent, Path(sys.argv[2])
+    plan = json.loads(Path(sys.argv[1]).read_text())
+    plan["line"] = json.loads((home / plan["line"]).read_text())["line"]
+    made = onward(plan, out, int(sys.argv[3]) if len(sys.argv) > 3 else None)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    (out.parent / "stretches.json").write_text(json.dumps(made, indent=1) + "\n")
+    for one in made: print(one["id"], one["at"], one["own"], one["box"])

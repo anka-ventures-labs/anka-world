@@ -1,0 +1,404 @@
+extends Node3D
+## A road longer than one place: stretches out of tools/landscape/onward.py, one after another, without a stop between them. The one where somebody is and those next to it are there. The
+## others are read when one comes near, on another thread, and let go again.
+##
+## Numbers of 32 bits are good to a millimetre for some 8 km. So every stretch has a zero of its own, and that of the world is the zero of the stretch where somebody is. Whoever drives over
+## the end of one is in the next: the whole world moves back by `by`, a whole number of metres, everything in one frame, and nothing in the picture changes.
+##
+##   road.look = {...}                                            # see stretch.gd, take(), and `plants` and `hills` below
+##   add_child(road)
+##   road.open("res://data/road.json", "res://data/stretches")
+##   road.start("bixby", at)                                      # behind a curtain
+##   road.moved.connect(func(by): walker.body += by; ...)         # everything of the game's own that has a place
+##   func _process(dt):
+##       ...                                                      # somebody walks or drives
+##       road.cross(body)                                         # before the camera gets its place
+##       road.follow(dt, camera.position)
+##
+## road.here is the stretch where somebody is: its town, footing and lanes are those to walk and drive on. ride.carry_over(road.here.town, by, ...) takes a car and all traffic along.
+##
+## In `look` besides: plants {"folder", "scrub": [kinds], "trees": [kinds], "near": {} and "far": {} as profiles of thicket.gd for the two}
+##                    hills [{"file": "res://data/far", "at": [x, z]}], made by tools/landscape/far.py without `frame`, on a grid that ends at whole 64 metres of the road's map
+
+signal moved(by: Vector3)
+signal came(stretch: Node3D)
+signal left(id: String)
+
+const Stretch := preload("stretch.gd")
+const Grown := preload("grown.gd")
+const Land := preload("../landscape/land.gd")
+const Surface := preload("../landscape/ground.gd")
+const Thicket := preload("../planting/thicket.gd")
+const Threads := preload("../threads.gd")
+## Metres over the end from which on somebody is in the next stretch, so that nobody who stands on the line goes to and fro.
+const PAST := 16.0
+
+## Metres to a stretch from which on it is fetched, and let go.
+var fetch := 3000.0
+var drop := 4200.0
+var look := {}
+## What tools/landscape/onward.py listed.
+var list: Array = []
+var folder := ""
+var here: Stretch
+## All that are there, by id.
+var stretches := {}
+## Where the world's zero lies on the road's map.
+var origin := Vector2i.ZERO
+var grown := Grown.new()
+var scrub: Thicket
+var trees: Thicket
+var hills: Land
+## Whatever shows a pattern that lies still in the world and is not a stretch's own: finishes, bridges and what the game adds.
+var materials: Array[ShaderMaterial] = []
+var _hills_at := {}
+var _task := -1
+var _coming := {}
+var _box := [{}]
+var _hidden := {}
+# Of all seas, or waves would break off at the line between two.
+var _clock := 0.0
+
+
+func open(path: String, from: String) -> bool:
+	var got = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not got is Array or got.is_empty():
+		push_error("No road in " + path)
+		return false
+	# Those that are there. A list may name one more, which nobody has made yet.
+	list = got
+	for i in got.size():
+		if FileAccess.file_exists(from.path_join(got[i].id + "/town/town.json")): continue
+		list = got.slice(0, i)
+		break
+	if list.is_empty():
+		push_error("No stretch of it in " + from)
+		return false
+	# It goes on from there, but not yet.
+	if list[-1].get("ends", []).size() > mini(list.size() - 1, 1): list[-1].open = list[-1].ends[-1]
+	folder = from
+	for some in [look.get("finishes", {}), look.get("bridges", {})]:
+		for mat in some.values():
+			if mat is ShaderMaterial: materials.append(mat)
+	if look.has("plants"):
+		scrub = _planted("scrub", "near", {})
+		trees = _planted("trees", "far", {"near": 40.0, "mid": 150.0, "far": 4500.0, "band": 12.0, "tile": 192.0, "step": 8.0, "breeze": 0.08, "far_shadows": true})
+		look.scrub = scrub.profile.far
+	return true
+
+
+func _planted(what: String, how: String, usual: Dictionary) -> Thicket:
+	var out := Thicket.new()
+	add_child(out)
+	out.open(look.plants.folder, usual.merged(look.plants.get(how, {}), true))
+	grown.kinds[what] = look.plants[what]
+	out.take(grown, what, look.plants[what])
+	var mat := out.afar()
+	if look.has("bind"): look.bind.call(mat)
+	mat.set_shader_parameter("anka_air_share", 1.0)
+	return out
+
+
+func row(id: String) -> Dictionary:
+	for one in list:
+		if one.id == id: return one
+	return {}
+
+
+## There, with all that is in sight, at once. False if there is no such stretch or it cannot be read, and then nothing has changed.
+func start(id: String, at: Vector3) -> bool:
+	_wait()
+	var one := row(id)
+	if one.is_empty():
+		push_error("The road has no stretch called " + id)
+		return false
+	# Nothing moves before it is there.
+	if not stretches.has(id) and not _join(Stretch.read(folder.path_join(id), one, look)):
+		push_error("The stretch called %s cannot be read" % id)
+		return false
+	here = stretches[id]
+	_move_to(here.at)
+	fill(at)
+	return true
+
+
+## All that can be seen from there, behind a curtain: also the stretches next to it.
+func fill(at: Vector3) -> void:
+	while _next(at): _wait()
+	for one in stretches.values(): one.fill(at)
+	for one in _hidden.values(): _show(one)
+	_hidden.clear()
+	_lay_hills(at)
+	if hills: hills.fill(at)
+	if scrub:
+		scrub.fill(at)
+		trees.fill(at)
+
+
+## Every frame, with the eye's place in the world.
+func follow(dt: float, eye: Vector3) -> void:
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _wait()
+	for id in stretches.keys():
+		var one: Stretch = stretches[id]
+		if one.sea: one.sea.clock = _clock
+		if one != here and one.away(eye) > drop: _leave(id)
+		else: one.follow(dt, eye)
+	for id in _hidden.keys():
+		if _hidden[id].complete(eye):
+			_show(_hidden[id])
+			_hidden.erase(id)
+			break
+	_clock += dt
+	if _task < 0: _next(eye)
+	if hills:
+		_lay_hills(eye)
+		hills.follow(eye)
+	if scrub:
+		scrub.follow(eye)
+		trees.follow(eye)
+
+
+## Whether somebody has gone over an end by now, into the next stretch. If so, everything has moved, and `moved` has told by how much.
+func cross(body: Vector3) -> bool:
+	if here == null or here.away(body) < PAST: return false
+	for go in 2:
+		for one: Stretch in stretches.values():
+			if one == here or one.away(body) > 0.0: continue
+			# Somebody was faster than the threads. A pause is better than no ground.
+			if _hidden.has(one.id):
+				one.fill(body)
+				_hidden.erase(one.id)
+				_show(one)
+			var by := Vector3(origin.x - one.at.x, 0, origin.y - one.at.y)
+			here = one
+			_move_to(one.at)
+			moved.emit(by)
+			return true
+		if _task < 0: break
+		_wait()
+	return false
+
+
+## The stretch that is there and whose own ground a point in the world lies on, or null.
+func whose(at: Vector3) -> Stretch:
+	for one: Stretch in stretches.values():
+		if one.box().has_point(Vector2(at.x, at.z)): return one
+	return null
+
+
+## Whether a car of half that size has room in a pose, for ride.restore(). Where nobody knows the ground now it may stay as it is.
+func clear(pose: Transform3D, half: Vector2) -> bool:
+	var one := whose(pose.origin)
+	return one == null or one.town.footing.body_clear(pose.translated(-one.position), half)
+
+
+## The ground in the world, where any stretch that is there knows it.
+func height_at(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	var best: Stretch = here
+	if not here.box().has_point(p):
+		for one: Stretch in stretches.values():
+			if one.box().has_point(p): best = one
+	return best.land.height_at(x - best.position.x, z - best.position.z)
+
+
+## The shore of all that is there, for audio/coast_sound.gd: {level, shore}.
+func shore() -> Dictionary:
+	var out := {"level": look.get("sea", {}).get("level", 0.0), "shore": []}
+	for one: Stretch in stretches.values():
+		for piece in one.shore.get("shore", []):
+			var p := Vector2(piece[0], piece[1])
+			if not one.own.has_point(p) and stretches.values().any(func(o): return o != one and o.box().has_point(p + Vector2(one.position.x, one.position.z))): continue
+			out.shore.append([piece[0] + one.position.x, piece[1] + one.position.z, piece[2], piece[3]])
+	return out
+
+
+## The place to drive to for whoever goes on: a little way into the stretch after this one, or with -1 before it. In the last one it is where the road ends for now, and INF before the first.
+func onward(step := 1) -> Vector3:
+	var i := list.find_custom(func(one): return one.id == here.id)
+	var to := i + step
+	if i < 0 or to < 0 or list[i].get("on", []).is_empty(): return Vector3.INF
+	var on: Array = list[i].on
+	var p: Array = on[0] if step < 0 else on[-1]
+	var at := Vector3(p[0], 0, p[1])
+	return Vector3(at.x, here.land.height_at(at.x, at.z), at.z)
+
+
+func _exit_tree() -> void:
+	if _task >= 0:
+		Threads.finish(_task)
+		_task = -1
+		for bridge in _box[0].get("bridges", []): bridge.free()
+	Threads.settle()
+
+
+# The nearest one that is missing is read on another thread. False if none is.
+func _next(eye: Vector3) -> bool:
+	if _task >= 0: return true
+	var best := {}
+	var near := fetch
+	for one in list:
+		if stretches.has(one.id): continue
+		var from := Vector2(one.at[0] - origin.x, one.at[1] - origin.y)
+		var low := from + Vector2(one.own[0], one.own[1])
+		var high := from + Vector2(one.own[2], one.own[3])
+		var p := Vector2(eye.x, eye.z)
+		var away := p.distance_to(p.clamp(low, high))
+		if away < near:
+			near = away
+			best = one
+	if best.is_empty(): return false
+	_coming = best
+	var box := [{}]
+	_box = box
+	var path := folder.path_join(best.id)
+	var how := look
+	_task = WorkerThreadPool.add_task(func(): box[0] = Stretch.read(path, best, how))
+	return true
+
+
+func _wait() -> void:
+	if _task < 0: return
+	Threads.finish(_task)
+	_task = -1
+	var fine := _join(_box[0])
+	_box = [{}]
+	if fine: return
+	push_error("The stretch called %s cannot be read. The road ends before it" % _coming.id)
+	var bad := list.find_custom(func(one): return one.id == _coming.id)
+	var mine := list.find_custom(func(one): return here != null and one.id == here.id)
+	list = list.slice(bad + 1) if bad < mine else list.slice(0, bad)
+	if list.is_empty(): return
+	var last: Dictionary = list[0] if bad < mine else list[-1]
+	if last.get("ends", []).is_empty(): return
+	last.open = last.ends[0] if bad < mine else last.ends[-1]
+	if stretches.has(last.id):
+		stretches[last.id].end_at(int(last.open))
+		_share_out()
+
+
+func _join(got: Dictionary) -> bool:
+	var one := Stretch.new()
+	add_child(one)
+	if not one.take(got, look):
+		one.free()
+		return false
+	one.lie(origin)
+	stretches[one.id] = one
+	# Nobody sees it before its ground is whole.
+	one.visible = false
+	_hidden[one.id] = one
+	return true
+
+
+func _show(one: Stretch) -> void:
+	one.visible = true
+	_share_out()
+	if scrub:
+		for thicket in [scrub, trees]: thicket.forget(one.box())
+	came.emit(one)
+
+
+func _leave(id: String) -> void:
+	var box: Rect2 = stretches[id].box()
+	stretches[id].queue_free()
+	stretches.erase(id)
+	_hidden.erase(id)
+	_share_out()
+	if scrub:
+		for thicket in [scrub, trees]: thicket.forget(box)
+	left.emit(id)
+
+
+# Who draws which water, where hills give way, and who tells what grows.
+func _share_out() -> void:
+	var seen := stretches.values().filter(func(one): return one.visible)
+	for one: Stretch in seen:
+		if one.sea == null: continue
+		var box := one.box()
+		var low := -Vector2.INF
+		var high := Vector2.INF
+		for side in one.ends:
+			# Where another begins there. Beyond the last one it is all one sea.
+			if not seen.any(func(o): return o != one and _meet(box, o.box(), side)): continue
+			match side:
+				0: low.x = box.position.x
+				1: low.y = box.position.y
+				2: high.x = box.end.x
+				3: high.y = box.end.y
+		one.sea.keep_to(low, high)
+	if hills: _give_way()
+	# Whoever asks on another thread keeps the list as it was.
+	var next := Grown.new()
+	next.kinds = grown.kinds
+	for one: Stretch in seen:
+		if one.growth: next.parts.append([one.growth, Vector2(one.position.x, one.position.z), one.own])
+	grown = next
+	if scrub:
+		scrub.ask(grown)
+		trees.ask(grown)
+
+
+static func _meet(a: Rect2, b: Rect2, side: int) -> bool:
+	match side:
+		0: return is_equal_approx(a.position.x, b.end.x)
+		1: return is_equal_approx(a.position.y, b.end.y)
+		2: return is_equal_approx(a.end.x, b.position.x)
+		_: return is_equal_approx(a.end.y, b.position.y)
+
+
+func _give_way() -> void:
+	var boxes := []
+	for one: Stretch in stretches.values():
+		if one.visible and boxes.size() < 4: boxes.append(Vector4(one.box().position.x, one.box().position.y, one.box().end.x, one.box().end.y))
+	hills.material.set_shader_parameter("gives", boxes.size())
+	hills.material.set_shader_parameter("gives_cell", hills.cell)
+	while boxes.size() < 4: boxes.append(Vector4.ZERO)
+	hills.material.set_shader_parameter("gives_way", boxes)
+
+
+# The hills whose middle is nearest. They reach out 24 km, so one lot does for a dozen stretches.
+func _lay_hills(eye: Vector3) -> void:
+	var best := {}
+	var near := INF
+	for one in look.get("hills", []):
+		var away := Vector2(one.at[0] - origin.x - eye.x, one.at[1] - origin.y - eye.z).length()
+		# Those that are there stay until others are a good deal nearer.
+		if one == _hills_at: away -= 1500.0
+		if away < near:
+			near = away
+			best = one
+	if best.is_empty() or best == _hills_at: return
+	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(best.file + ".json"))
+	if hills: hills.queue_free()
+	hills = Land.new()
+	add_child(hills)
+	hills.material = Surface.surface(look.scans, Surface.picture(best.file + ".webp"), Rect2(0, 0, 1, 1), look.ground)
+	hills.material.set_shader_parameter("scrub", Vector2(1.0, 2.4))
+	if look.has("bind"): look.bind.call(hills.material)
+	hills.material.set_shader_parameter("anka_air_share", 1.0)
+	hills.open(sheet, best.file.get_base_dir())
+	hills.set_meta("frame", sheet.frame)
+	_hills_at = best
+	_put_hills()
+	_give_way()
+
+
+func _put_hills() -> void:
+	hills.position = Vector3(_hills_at.at[0] - origin.x, 0, _hills_at.at[1] - origin.y)
+	var frame: Array = hills.get_meta("frame")
+	hills.material.set_shader_parameter("photo_frame", Vector4(frame[0] + hills.position.x, frame[1] + hills.position.z, 1.0 / frame[2], 1.0 / frame[3]))
+	hills.material.set_shader_parameter("anka_origin", Vector2(origin))
+
+
+func _move_to(to: Vector2i) -> void:
+	var by := Vector3(origin.x - to.x, 0, origin.y - to.y)
+	origin = to
+	for one in stretches.values(): one.lie(origin)
+	for mat in materials: mat.set_shader_parameter("anka_origin", Vector2(origin))
+	if hills:
+		_put_hills()
+		_give_way()
+	if scrub:
+		for thicket in [scrub, trees]: thicket.carry_over(by, Vector2(origin))
+	_share_out()

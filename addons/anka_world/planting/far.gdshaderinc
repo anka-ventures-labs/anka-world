@@ -38,7 +38,7 @@ void vertex() {
 		vec3 own = normalize(MODEL_MATRIX[0].xyz);
 		picture = abs(dot(own, right)) > 0.7071 ? 0.0 : 1.0;
 		if (dot(own, right) + dot(normalize(MODEL_MATRIX[2].xyz), right) < 0.0) { at.x = 1.0 - at.x; right = -right; }
-		float lean = (1.0 - UV.y) * (1.0 - UV.y) * side * 0.1 * breeze * sin(anka_cloud_clock * 1.21 + dot(root.xz, vec2(0.24, 0.39)));
+		float lean = (1.0 - UV.y) * (1.0 - UV.y) * side * 0.1 * breeze * sin(anka_cloud_clock * 1.21 + dot(root.xz + anka_origin, vec2(0.24, 0.39)));
 		VERTEX = root + right * (at.x - 0.5) * wide + up * (1.0 - UV.y) * side + right * lean;
 	} else {
 		right = normalize(MODEL_MATRIX[0].xyz);
@@ -51,7 +51,7 @@ void vertex() {
 	float n = floor(INSTANCE_CUSTOM.x + 0.5);
 	float across = floor(INSTANCE_CUSTOM.z + 0.5);
 	UV = (vec2(mod(n, across) * 3.0 + picture, floor(n / across)) + clamp(at, 0.004, 0.996)) / cells;
-	vec4 dice = anka_cell_hash(ivec2(root.xz * 10.0), 5u);
+	vec4 dice = anka_plant_dice(root);
 	tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice.x) * mix(0.9, 1.08, dice.y);
 	if (toned) {
 		float told = INSTANCE_CUSTOM.w;

@@ -5,6 +5,7 @@ x is east, z is south, metres from the middle of the map. Needs numpy and opencv
 import json
 import math
 import struct
+import zlib
 from pathlib import Path
 
 import cv2
@@ -18,6 +19,8 @@ SAME = {"line_centre": "road", "line_lane": "road", "line_stop": "road", "zebra"
 def section(path):
     """{finish: [(corners, triangles)]} of one section of the town."""
     data = path.read_bytes()
+    # tools/streets/build.py packs them. Towns from before that are plain.
+    if data[:4] != b"glTF": data = zlib.decompress(data)
     size = struct.unpack("<I", data[12:16])[0]
     head, body = json.loads(data[20:20 + size]), data[28 + size:]
     kinds = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}

@@ -37,6 +37,7 @@ vec4 lay(sampler2D map, vec3 at, vec3 share, vec2 uv) {
 
 void fragment() {
 	vec3 at = place * repeats * vec3(1.0, -1.0, 1.0);
+	at.xz += fract(anka_origin * repeats.xz);
 	vec3 share = pow(abs(facing), vec3(8.0));
 	share /= dot(share, vec3(1.0));
 	vec4 base = lay(texture_albedo, at, share, UV);
