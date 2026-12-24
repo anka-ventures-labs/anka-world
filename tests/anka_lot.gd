@@ -111,12 +111,14 @@ func standing(rows: Array) -> void:
 	cars.whole = 3
 	cars.near = 12.0
 	cars.setup(rows, kinds)
-	var drawn := func() -> int: return cars.distant.models.values().reduce(func(sum, model): return sum + model.node.multimesh.visible_instance_count, 0)
+	var drawn := func(shades := false) -> int:
+		return cars.distant.models.keys().filter(func(name): return name.ends_with(" shade") == shades).reduce(func(sum, name): return sum + cars.distant.models[name].node.multimesh.visible_instance_count, 0)
 	for turn in [[Vector3(200, 1.6, 4), 0], [Vector3(3, 1.6, 10), 3], [Vector3(36, 1.6, 10), 3], [Vector3(200, 1.6, 4), 0]]:
 		for i in 5:
 			var before: int = cars.shown.size()
 			cars.sync(turn[0])
 			check(cars.shown.size() <= maxi(before, 0) + 1 and cars.shown.size() + drawn.call() == rows.size(), "a car is drawn twice, or not at all")
+			check(drawn.call(true) == cars.shown.size(), "%d shadows for %d whole cars" % [drawn.call(true), cars.shown.size()])
 		check(cars.shown.size() == turn[1], "%d whole cars from %s" % [cars.shown.size(), turn[0]])
 		for i in cars.shown: check(cars.cars[i].body.origin.distance_to(turn[0]) < 14.5, "a far one is whole")
 	for row in cars.cars:
@@ -200,7 +202,7 @@ func highway() -> void:
 	var drawn := func(simple: bool) -> int:
 		var sum := 0
 		for folder in cars.distant.models:
-			if folder.ends_with(" plain") == simple: sum += cars.distant.models[folder].node.multimesh.visible_instance_count
+			if folder.ends_with(" plain") == simple and not folder.ends_with(" shade"): sum += cars.distant.models[folder].node.multimesh.visible_instance_count
 		return sum
 	for x in [-800.0, 0.0, 500.0]:
 		var eye := Vector3(x, 1.5, 0)

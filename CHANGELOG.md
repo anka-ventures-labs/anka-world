@@ -655,6 +655,7 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `tools/measuring/kerbside.py` reads the cars parked along a road off an aerial photograph: where, how long, of what colour. It finds the middle of the road from its painted edges and takes `drop`, `add` and `skip` for
   what a look at its sheets shows. `along.py` lends it `taken()`.
 - `streets/lot_cars.gd`: `place` and `draw` apart, so that a road is solid before it is shown. Hundreds of cars cost what the near ones cost: `reach`, squares of the ground for `blocked`.
-- `vehicles/distant.gd`: `put(..., plain)` draws a car a hundred metres off with about a tenth of its triangles.
+- `vehicles/distant.gd`: `put(..., PLAIN)` draws a car a hundred metres off with about a tenth of its triangles.
+- Whole cars in a lot leave their shadow to the light copy (`Distant.SHADE`), and one of each model stays loaded (`Car.kept`): the next one came with a wait of up to 34 ms.
 - Whoever is caught in the gap between two parked cars, as after an old save, walks out along them.
 - `tests/kerbside.py`: two invented streets, a wide one with lines and a narrow one without, in different light and with people driving on different sides. `tests/anka_lot.gd`: three hundred cars along two kilometres.

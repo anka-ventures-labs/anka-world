@@ -19,7 +19,8 @@ const Distant := preload("../vehicles/distant.gd")
 
 const SOLID := "parked beside the road "
 
-## Up close a light copy looks crumpled. Ten whole cars cost 1.5 ms on an M2 Mac mini, so this many are whole at once, and none further off than `near`.
+## Up close a light copy looks crumpled. Whole cars have up to 600 000 triangles and cost some tenths of a millisecond each on an M2 Mac mini, so this many are whole at once, and none
+## further off than `near`. Whoever drives by does not see the difference beyond a few metres: make it less then.
 var near := 26.0
 var whole := 10
 ## How far off they are drawn at all, and from where on with a tenth of the triangles.
@@ -35,6 +36,8 @@ var _seen := Vector3.INF
 var _squares := {}
 const SQUARE := 16.0
 var _plates := {}
+# One of each model, so that nobody waits when the next one comes near.
+var _kept := []
 # The ground that knows them as blocks, and under which names.
 var _footing
 var _solid := []
@@ -105,6 +108,7 @@ func draw(plates := _plates) -> void:
 		distant.add(car.folder)
 		car.plate = pictures[(car.stall * 7 + 3) % pictures.size()] if pictures else null
 		car.plate_size = plates.get("plate_size", Vector2(0.3, 0.15))
+	_kept = folders().map(Car.kept)
 	# They stay where they are, so they need not be drawn while nobody looks this way.
 	if cars.is_empty(): return
 	var room := AABB(cars[0].body.origin, Vector3.ZERO)
@@ -172,11 +176,13 @@ func sync(eye: Vector3) -> void:
 	_seen = eye
 	distant.begin()
 	for i in cars.size():
-		if shown.has(i): continue
 		var row: Dictionary = cars[i]
+		if shown.has(i):
+			distant.put(row.folder, row.at, Color.BLACK, 0, Distant.SHADE)
+			continue
 		var away: float = row.body.origin.distance_to(eye)
 		if away > reach: continue
-		distant.put(row.folder, row.at, Color(row.paint), 0, away > plain)
+		distant.put(row.folder, row.at, Color(row.paint), 0, Distant.PLAIN if away > plain else Distant.FINE)
 		if row.plate == null or away > plain: continue
 		for plate in row.sheet.get("plates", []):
 			var there := Transform3D(Basis.from_euler(Vector3(plate.get("tilt", 0.0), PI if plate.get("front", false) else 0.0, 0)), Vector3(plate.center[0], plate.center[1], plate.center[2]))
@@ -219,6 +225,7 @@ func _bring(row: Dictionary) -> Car:
 	var how := {"pigment": row.paint, "throws": false, "probe": false}
 	if row.plate != null: how.merge({"plate": row.plate, "plate_size": row.plate_size})
 	car.open(row.folder, how)
+	car.shadows(false)
 	car.transform = row.at
 	car.put(0.0)
 	return car

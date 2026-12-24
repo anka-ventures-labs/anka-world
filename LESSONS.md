@@ -247,5 +247,6 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Search a motion library by what goes wrong in life.** Falls, limps and get-ups were in the free recordings all along, under words nobody had looked for.
 - **A width is a source too.** A highway got the width that a browser game had guessed, and kept it through two engines: 12.6 m instead of 25. Nobody asked, for each part of it looked right. Lay one photograph over the plan of
   anything that was taken over from earlier work, before more is built beside it.
+- **What is loaded only while somebody holds it is loaded again and again.** Parked cars came near one by one, and each first of its kind was read anew because the last one had just gone. Keep one of each.
 - **Tests that know numbers find nothing.** After the road was widened a dozen tests failed on coordinates, and between them three told of real faults: a charger that no longer knew its car, a car that thought itself stuck while its
   driver was getting in, a stop too close to the end of the road. Write tests in terms of the kerb and the lane, and only the real ones are left.

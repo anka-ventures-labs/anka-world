@@ -6,10 +6,12 @@ extends Node3D
 ##   distant.put("res://assets/cars/van", at, Color("#804020"), distant.LIT.on | distant.LIT.slow)
 ##   distant.finish()
 ##
-## A car a hundred metres off is a few pixels high: `put` it `plain`, and it is drawn with about a tenth of its triangles.
+## A car a hundred metres off is a few pixels high: `put` it as PLAIN, and it is drawn with about a tenth of its triangles. As SHADE only its shadow is there, for a whole
+## car that throws none of its own: hundreds of thousands of triangles are a lot for a shadow.
 
 const Look := preload("distant.gdshader")
 const Plate := preload("distant_plate.gdshader")
+enum {FINE, PLAIN, SHADE}
 const LIT := {"on": 1, "slow": 2, "left": 4, "right": 8, "beam": 16}
 const KINDS := {"paint": 1, "glass": 2}
 # Finishes of kind "lamp", by the start of their names.
@@ -55,17 +57,17 @@ func add(folder: String) -> bool:
 	return true
 
 
-# Made when the first one is wanted, in some hundredths of a second.
-func _simple(folder: String) -> Dictionary:
-	var key := folder + " plain"
+# Made when the first one is wanted, the plain one in some hundredths of a second.
+func _other(folder: String, how: int) -> Dictionary:
+	var key := folder + (" plain" if how == PLAIN else " shade")
 	if not models.has(key):
 		var near: MultiMeshInstance3D = models[folder].node
 		var node := near.duplicate()
 		node.multimesh = MultiMesh.new()
 		node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		node.multimesh.use_custom_data = true
-		node.multimesh.mesh = simplified(near.multimesh.mesh)
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.multimesh.mesh = simplified(near.multimesh.mesh) if how == PLAIN else near.multimesh.mesh
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if how == PLAIN else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		add_child(node)
 		models[key] = {"node": node, "rows": []}
 	return models[key]
@@ -162,9 +164,9 @@ func begin() -> void:
 	_signs.clear()
 
 
-## `lamps` adds up what is lit, of LIT.
-func put(folder: String, at: Transform3D, paint: Color, lamps := 0, plain := false) -> void:
-	(_simple(folder) if plain else models[folder]).rows.append([at, paint, lamps])
+## `lamps` adds up what is lit, of LIT. `how` is FINE, PLAIN or SHADE.
+func put(folder: String, at: Transform3D, paint: Color, lamps := 0, how := FINE) -> void:
+	(_other(folder, how) if how else models[folder]).rows.append([at, paint, lamps])
 
 
 ## A plate with its middle at `at`, its face towards +Z.
