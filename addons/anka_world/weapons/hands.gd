@@ -81,6 +81,7 @@ class Thing:
 	var shell: MeshInstance3D # a round in the fingers
 	var tool := [] # what it is wound with: comes in the hand,
 	var cords: Node3D # and its ropes
+	var shown := [13.0, -26.0, 0.045, 0.0] # how `present()` turns and lifts it to be loaded: degrees up and over, metres up and back
 	var nearer := 0.0 # metres that `aim.hip.z` should grow by, so that both arms reach at the hip without being stretched
 
 
@@ -117,6 +118,9 @@ var _long := [MOVE, MOVE]
 var _away := [1.0, 1.0] # 1: down and out of sight
 var _doing := ""
 var _phase := 0.0
+var _loading := false # the arm that is bent now brings something
+var _leg := [-1, -1] # which way between two holds each hand is on,
+var _round := [Quaternion.IDENTITY, Quaternion.IDENTITY] # and the way round it takes there
 var _squeeze := 0.0 # 0 beside the trigger, 1 on it, 2 pulled
 var _new := true
 var _present := 0.0
@@ -132,10 +136,11 @@ func _init() -> void:
 
 # The arms of a person, a folder like those in assets/hands. Holds that were learnt before are forgotten: another hand lies otherwise.
 func wear(folder: String) -> bool:
+	take(null)
+	for t in _known.values(): _forget(t)
+	_known.clear()
 	if rig: rig.free()
 	rig = null
-	_known.clear()
-	thing = null
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	if doc.append_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("arms.glb.bin")), "", state) != OK:
@@ -235,6 +240,17 @@ func learn(model: Node3D, sheet: Dictionary, id := "", other: Node3D = null) -> 
 	return t
 
 
+# Takes the round for the fingers off the model again.
+static func _forget(t: Thing) -> void:
+	if t.shell and is_instance_valid(t.shell): t.shell.free()
+
+
+# A part by its name, if it is there and has a shape.
+static func _part(model: Node3D, name: String) -> MeshInstance3D:
+	var node := model.find_child(name, true, false) as MeshInstance3D
+	return node if node and node.mesh and node.mesh.get_surface_count() > 0 else null
+
+
 static func _merged(spec: Dictionary, told: Dictionary) -> Dictionary:
 	var out := spec.duplicate()
 	for key in told: out[key] = Vector3(told[key][0], told[key][1], told[key][2]) if key in ["at", "up", "palm"] and told[key] is Array else told[key]
@@ -332,7 +348,7 @@ func _specs(t: Thing) -> Array:
 			left.pose = "club_bottom"
 		return [right, left]
 	# Something to throw, upright in the hand. What is too wide for one lies on both.
-	var box := AABB(t.faces[0], Vector3.ZERO)
+	var box := AABB(t.faces[0], Vector3.ZERO) if t.faces else AABB(Vector3.ONE * -0.03, Vector3.ONE * 0.06)
 	for v in t.faces: box = box.expand(v)
 	if minf(box.size.x, box.size.z) < 0.09:
 		var c := box.get_center()
@@ -393,13 +409,12 @@ func _rest_hold(t: Thing, side: int, spec: Dictionary) -> void:
 		spec.at += Vector3(0, 0, back)
 	if spec.get("over", false) and t.holds[RIGHT].has("rest"): solid = _solid(t.faces + skin(RIGHT, t.holds[RIGHT].rest.at, t.holds[RIGHT].rest.bend))
 	var trigger: MeshInstance3D = null
-	if spec.get("index", "") == "trigger": trigger = t.model.find_child("Trigger", true, false) as MeshInstance3D
+	if spec.get("index", "") == "trigger": trigger = _part(t.model, "Trigger")
 	var front := _front(t, trigger) if trigger else Vector3.ZERO
-	var lever: TriangleMesh = null
 	if spec.get("index", "") == "lever":
 		solid = _solid(t.faces + _trigger_faces(t, false))
-		lever = _solid(_trigger_faces(t, false))
-	var guard := t.model.find_child("Trigger", true, false) as MeshInstance3D
+		spec.lever = _solid(_trigger_faces(t, false))
+	var guard := _part(t.model, "Trigger")
 	if guard and not spec.has("ceiling"): spec.ceiling = (_within(guard, t.model) * guard.get_aabb()).end.y + 0.012
 	var judge := func(hold: Hold) -> float:
 		var sum := 0.0
@@ -415,8 +430,6 @@ func _rest_hold(t: Thing, side: int, spec: Dictionary) -> void:
 			# The gun's back lies in the fork of the hand: the thumb is on the other side of it.
 			var fork: Vector3 = hold.at * _rest[side][HAND + 1] * _rest[side][HAND + 2].origin
 			if spec.get("fork", false): sum += maxf(0.0, 0.01 + (fork.x - spec.at.x) * _sign(side)) * 2500.0
-		if lever:
-			for f in range(1, 5): sum += _gap(lever, side, f, hold.at, hold.bend, 0.03) * 1200.0
 		if t.sheet.has("feed"): sum += _blocks(side, t.places[1] * hold.at) * 1500.0
 		return sum
 	var hold := grasp(solid, side, spec, judge)
@@ -461,7 +474,7 @@ func _blocks(side: int, hand: Transform3D) -> float:
 func _lend(t: Thing, hold: Hold) -> void:
 	var most := 2
 	for name in t.sheet.get("moves", {}).get("parts", {}).keys() + ["Bolt", "Magazine"]:
-		var node := t.model.find_child(name, true, false) as MeshInstance3D
+		var node := _part(t.model, name)
 		if not node or name in ["Trigger", "Round", "Lever"]: continue
 		var rest := _within(node, t.model)
 		var solid := _solid(rest * node.mesh.get_faces())
@@ -480,7 +493,7 @@ func _works(t: Thing, told: Dictionary) -> void:
 	var moves: Dictionary = t.sheet.get("moves", {})
 	var parts: Dictionary = moves.get("parts", {})
 	var feed: Dictionary = t.sheet.feed
-	var node := func(name: String) -> MeshInstance3D: return t.model.find_child(name, true, false) as MeshInstance3D
+	var node := func(name: String) -> MeshInstance3D: return _part(t.model, name)
 	# Does this part move then?
 	var turns := func(name: String, on: String) -> bool:
 		if not node.call(name): return false
@@ -503,7 +516,8 @@ func _works(t: Thing, told: Dictionary) -> void:
 	if feed.get("tube", false):
 		# One by one from below, or at the side of a lever gun, which the right hand does.
 		var side := RIGHT if node.call("Lever") else LEFT
-		var trigger := _within(node.call("Trigger"), t.model).origin
+		var grip: Vector3 = t.points.get("Grip", Vector3.ZERO)
+		var trigger: Vector3 = _within(node.call("Trigger"), t.model).origin if node.call("Trigger") else grip + Vector3(0, 0.03, -0.07)
 		var port := Vector3(0.02, trigger.y + 0.02, trigger.z - 0.07) if side == RIGHT else Vector3(0, trigger.y + 0.005, trigger.z - 0.1)
 		t.holds[side].round = _bring(side, port, Vector3(-0.45, 0.1, -1) if side == RIGHT else Vector3(0.0, 0.35, -1), Vector3(0, -1, 0))
 		reload[side] = [[0.0, 0.03, "pocket"], [0.5, 0.64, "round"], [1.0, 1.0, "pocket"]]
@@ -519,7 +533,10 @@ func _works(t: Thing, told: Dictionary) -> void:
 		if t.holds[LEFT].has("rest") and t.holds[LEFT].rest.part != barrels:
 			on = "barrels"
 			t.holds[LEFT].barrels = _part_hold(t, LEFT, barrels, {"at": _middle(t, barrels), "up": Vector3(0, 0, -1), "palm": Vector3(1, 0.1, 0), "tilt": -20.0}, null, 0.6)
-		t.holds[LEFT].round = _on(t, _bring(LEFT, ejection + Vector3(0, 0, 0.03), Vector3(0, 0, -1), Vector3(-1, -0.5, 0)), barrels, 1.0)
+		var round: MeshInstance3D = node.call("Round")
+		if round: # a thick one of the model's own is taken round its rear end, from the side
+			t.holds[LEFT].round = _part_hold(t, LEFT, round, {"at": _middle(t, round) + Vector3(0, 0, 0.02), "up": Vector3(-0.2, 0.7, -0.7), "palm": Vector3(1, 0.4, 0.2), "tilt": 0.0, "search": [1.5, 1.5, 0.5, 1.0]}, null, 1.0)
+		else: t.holds[LEFT].round = _on(t, _bring(LEFT, ejection + Vector3(0, 0, 0.03), Vector3(0, 0, -1), Vector3(-1, -0.5, 0)), barrels, 1.0)
 		reload[LEFT] = [[0.0, 0.0, "rest"], [0.06, 0.27, on], [0.4, 0.41, "pocket"], [0.54, 0.6, "round"], [0.71, 0.86, on], [1.0, 1.0, "rest"]]
 	elif turns.call("Crank", "reload"):
 		t.holds[RIGHT].crank = _knob(t, RIGHT, node.call("Crank"), 0.0, told.get("crank", {}))
@@ -528,8 +545,9 @@ func _works(t: Thing, told: Dictionary) -> void:
 			t.tool = [node.call("Windlass"), node.call("Crank")]
 			t.cords = node.call("Ropes")
 			reload[RIGHT] = [[0.0, 0.0, "rest"], [WOUND[0], WOUND[0] + 0.01, "pocket"], [WOUND[1], WOUND[2], "crank"], [WOUND[3] - 0.01, WOUND[3], "pocket"], [0.84, 1.0, "rest"]]
-		t.holds[LEFT].round = _part_hold(t, LEFT, node.call("Round"), {"at": _within(node.call("Round"), t.model).origin + Vector3(0, 0, 0.07), "up": Vector3(0, 0, -1), "palm": Vector3(0.6, -1, 0), "tilt": -30.0}, null, 1.0)
-		reload[LEFT] = [[0.0, 0.58, "rest"], [0.67, 0.68, "pocket"], [0.75, 0.9, "round"], [1.0, 1.0, "rest"]]
+		if node.call("Round"):
+			t.holds[LEFT].round = _part_hold(t, LEFT, node.call("Round"), {"at": _within(node.call("Round"), t.model).origin + Vector3(0, 0, 0.07), "up": Vector3(0, 0, -1), "palm": Vector3(0.6, -1, 0), "tilt": -30.0}, null, 1.0)
+			reload[LEFT] = [[0.0, 0.58, "rest"], [0.67, 0.68, "pocket"], [0.75, 0.9, "round"], [1.0, 1.0, "rest"]]
 	elif node.call("Magazine"):
 		var out := 0.08
 		var back := 0.86
@@ -546,6 +564,11 @@ func _works(t: Thing, told: Dictionary) -> void:
 		var at := _within(node.call("Round"), t.model).origin
 		t.holds[LEFT].round = _part_hold(t, LEFT, node.call("Round"), {"at": at + Vector3(0, 0, -0.06), "up": Vector3(0, 0, -1), "palm": Vector3(0.6, 1, 0), "tilt": -30.0}, null, 1.0)
 		reload[LEFT] = [[0.0, 0.0, "rest"], [0.25, 0.4, "pocket"], [0.55, 0.86, "round"], [1.0, 1.0, "rest"]]
+		# Loaded at the muzzle, so it comes back until an arm reaches the round where it is farthest out.
+		var out := t.holds[LEFT].round.at.origin as Vector3
+		for track in parts.Round: out.z += minf(track.get("move", [0, 0, 0])[2], 0.0)
+		t.shown = [10.0, 0.0, -0.04, 0.0]
+		while t.shown[3] < 0.5 and (t.places[0] * _shown(t, 1.0) * out).distance_to(_shoulder(LEFT, t.places[0] * _shown(t, 1.0))) > (_upper + _lower) * 0.99 + LEAN - 0.03: t.shown[3] += 0.02
 	# A handle that is pulled at the end, by the hand on its side. The left one lets the magazine go a little early for it.
 	if turns.call("Handle", "reload"):
 		var handle: MeshInstance3D = node.call("Handle")
@@ -557,6 +580,9 @@ func _works(t: Thing, told: Dictionary) -> void:
 			reload[LEFT][1][1] = minf(reload[LEFT][1][1], track.out[0] - 0.075)
 			reload[LEFT].insert(2, row)
 		else: reload[side] = [[0.0, track.out[0] - 0.1, "rest"], row, [1.0, 1.0, "rest"]]
+	if t.kind == "pistol": t.shown = [26.0, -14.0, 0.075, 0.0]
+	# One that breaks open goes down: its chambers lie on top and near the eye.
+	elif t.holds[LEFT].has("round") and feed.get("chambers", false) and t.shown[3] == 0.0: t.shown = [4.0, 0.0, -0.07, -0.08]
 	t.plans = {"bolt": bolt, "reload": reload, "wait": bolt}
 	for side in 2:
 		if told.get("reload", {}).has(["right", "left"][side]): reload[side] = told.reload[["right", "left"][side]]
@@ -664,6 +690,7 @@ func _magazine(t: Thing, part: MeshInstance3D, told: Dictionary) -> Hold:
 	var c := box.get_center()
 	var spec: Dictionary
 	if c.y > 0.01: # one that lies on top is taken from above
+		t.shown = [4.0, 16.0, -0.09, -0.12] # and one looks at the top
 		spec = {"at": Vector3(c.x, c.y, box.end.z - 0.07), "up": Vector3(0, 0, -1), "palm": Vector3(0.8, -1, 0), "tilt": -20.0}
 	elif box.size.y > 0.11 and t.kind != "pistol" and box.size.x < 0.09: # a long one is gripped
 		var bar := _axis(_solid(faces), _inside(faces, box.position.y + minf(box.size.y * 0.42, 0.075)), Vector3.UP)
@@ -723,19 +750,21 @@ func present(dt: float, action: RefCounted) -> Transform3D:
 	_present = busy + (gap + k * dt) * fade
 	_presents = (_presents - PRESENT * k * dt) * fade
 	if not thing or not thing.points.has("Grip"): return Transform3D.IDENTITY
-	# Degrees up and over, and metres. One that breaks open goes down: its chambers lie on top and near the eye.
-	if thing.kind == "handles": return Transform3D.IDENTITY # nobody lifts that
-	var how := [26.0, -14.0, 0.075] if thing.kind == "pistol" else ([4.0, 0.0, -0.05] if thing.holds[LEFT].has("round") and thing.sheet.feed.get("chambers", false) else [13.0, -26.0, 0.045])
-	var turn := Basis(Vector3.RIGHT, deg_to_rad(how[0]) * _present) * Basis(Vector3.BACK, deg_to_rad(how[1]) * _present)
-	var grip: Vector3 = thing.points.Grip
-	return Transform3D(turn, grip - turn * grip + Vector3(-0.02, how[2], 0.0) * _present)
+	return _shown(thing, _present) if thing.kind != "handles" else Transform3D.IDENTITY # nobody lifts that
+
+
+static func _shown(t: Thing, share: float) -> Transform3D:
+	var turn := Basis(Vector3.RIGHT, deg_to_rad(t.shown[0]) * share) * Basis(Vector3.BACK, deg_to_rad(t.shown[1]) * share)
+	var grip: Vector3 = t.points.Grip
+	return Transform3D(turn, grip - turn * grip + Vector3(-0.02, t.shown[2], t.shown[3]) * share)
 
 
 # `head` is where the eyes are, without the shake of a kick. `held`: the trigger is back. Without an `action` the thing is only held.
 func tick(dt: float, head: Transform3D, action: RefCounted = null, held := false) -> void:
 	if not rig: return
 	head = head.orthonormalized()
-	global_transform = head
+	if is_inside_tree(): global_transform = head
+	else: transform = head
 	if thing and (not is_instance_valid(thing.model) or thing.other != null and not is_instance_valid(thing.other)): thing = null
 	if not thing:
 		visible = _away[0] < 1.0 or _away[1] < 1.0
@@ -743,7 +772,7 @@ func tick(dt: float, head: Transform3D, action: RefCounted = null, held := false
 		return
 	visible = thing.kind == "thrown" or thing.model.is_visible_in_tree()
 	var to := head.affine_inverse()
-	var place := (to * thing.model.global_transform).orthonormalized()
+	var place := (to * _placed(thing.model)).orthonormalized()
 	if thing.kind == "thrown":
 		if carries: place = _carry(dt, head)
 		elif thing.model.is_visible_in_tree():
@@ -757,7 +786,7 @@ func tick(dt: float, head: Transform3D, action: RefCounted = null, held := false
 		if hurling > HURL[-1][0]:
 			for side in 2: _down(side, dt)
 			return
-	var second := (to * thing.other.global_transform).orthonormalized() if thing.other else place
+	var second := (to * _placed(thing.other)).orthonormalized() if thing.other else place
 	var doing := ""
 	var phase := 0.0
 	var gone := 0.0 # seconds of this frame since the last thing began
@@ -773,6 +802,7 @@ func tick(dt: float, head: Transform3D, action: RefCounted = null, held := false
 			ended = _phase * whole + dt >= whole - 1e-4
 			if not ended and doing == "": gone = dt # broken off between two frames
 	var changed := doing != _doing or phase < _phase
+	if changed or _new: _leg = [-1, -1]
 	_undo()
 	_dip(doing, phase)
 	_trigger(dt, held, doing)
@@ -803,12 +833,24 @@ func tick(dt: float, head: Transform3D, action: RefCounted = null, held := false
 			for i in 20: bend[i] = lerpf(bend[i], _off_bend[side][i], left)
 		_was[side] = now
 		_shape[side] = bend
+		_loading = doing == "reload" and side == LEFT
 		_draw(side, from, hold, now, bend, dt)
+		_loading = false
 	if thing.shell: _show_shell(doing, phase)
 	if thing.tool: _wind(doing, phase)
 	_doing = doing
 	_phase = phase
 	_new = false
+
+
+# Where something is in the world, also before it is put into the tree.
+static func _placed(node: Node3D) -> Transform3D:
+	return node.global_transform if node.is_inside_tree() else node.transform
+
+
+static func _put_at(node: Node3D, place: Transform3D) -> void:
+	if node.is_inside_tree(): node.global_transform = place
+	else: node.transform = place
 
 
 # Bends the arm, slides along a shaft if it is too short, or lets go.
@@ -824,7 +866,10 @@ func _draw(side: int, place: Transform3D, hold: Hold, hand: Transform3D, bend: P
 		goal.origin += place.basis.z * clampf(-b - sqrt(maxf(c, 0.0)), 0.0, hold.slide)
 		over = goal.origin.distance_to(from) - far
 	short[side] = maxf(over, 0.0)
-	_away[side] = move_toward(_away[side], float(over > 0.02), dt / 0.3)
+	# Nobody lets go of a blade in the middle of a blow: the body goes with it. swings.json keeps within the arm, so that is a last resort.
+	var fast := thing.sheet.has("set")
+	if fast and over > 0.0: from += (goal.origin - from).normalized() * over
+	_away[side] = move_toward(_away[side], float(over > 0.02 and not fast), dt / 0.3)
 	if _away[side] >= 1.0:
 		_down(side, 0.0)
 		return
@@ -861,15 +906,23 @@ static func _eased(x: float) -> float:
 
 # Where a hand is at `phase` of what is done, from the weapon, and its fingers.
 func _along(side: int, plan: Array, phase: float, place: Transform3D) -> Array:
-	if plan.is_empty(): return _at(side, "rest", place)
 	var i := plan.size() - 1
 	while i > 0 and phase < plan[i][0]: i -= 1
-	if phase <= plan[i][1] or i + 1 >= plan.size(): return _at(side, plan[i][2], place)
+	if i < 0 or phase <= plan[i][1] or i + 1 >= plan.size():
+		_leg[side] = -1
+		return _at(side, plan[i][2] if plan else "rest", place)
 	var from := _at(side, plan[i][2], place)
 	var to := _at(side, plan[i + 1][2], place)
 	var s := _eased((phase - plan[i][1]) / maxf(plan[i + 1][0] - plan[i][1], 1e-4))
 	var way := sin(PI * s)
-	var out: Transform3D = from[0].interpolate_with(to[0], s)
+	# The way round is chosen when it sets off and kept: where two holds are half a turn apart the shorter one changes with the least movement.
+	var turn := (from[0].basis.inverse() * to[0].basis as Basis).orthonormalized().get_rotation_quaternion()
+	if _leg[side] == i and turn.dot(_round[side]) < 0.0: turn = -turn
+	_leg[side] = i
+	_round[side] = turn
+	var angle := 2.0 * acos(clampf(turn.w, -1.0, 1.0))
+	var axis := Vector3(turn.x, turn.y, turn.z)
+	var out := Transform3D((from[0].basis as Basis).orthonormalized() * (Basis(axis.normalized(), angle * s) if axis.length() > 1e-6 else Basis.IDENTITY), (from[0].origin as Vector3).lerp(to[0].origin, s))
 	# A little away from the gun, not through it, and with open fingers.
 	out.origin += Vector3(0.22 * _sign(side), -0.12, 0.0) * from[0].origin.distance_to(to[0].origin) * way
 	var bend := PackedFloat32Array()
@@ -954,10 +1007,10 @@ func _carry(dt: float, head: Transform3D) -> Transform3D:
 	var before := hurling
 	if hurling >= 0.0: hurling += dt
 	var place := _hurled(maxf(hurling, 0.0))
-	if hurling < leaves: thing.model.global_transform = head * place
+	if hurling < leaves: _put_at(thing.model, head * place)
 	elif before < leaves:
-		thing.model.global_transform = head * _hurled(leaves)
-		let_go.emit(thing.model.global_transform)
+		_put_at(thing.model, head * _hurled(leaves))
+		let_go.emit(_placed(thing.model))
 	return place
 
 
@@ -1034,6 +1087,12 @@ func _reach(side: int, from: Vector3, hand: Transform3D) -> float:
 	var most := SWING if thing and thing.sheet.has("set") else (ELBOW * 0.65 if pistol else ELBOW)
 	# It comes back to hanging before it would flip over to the other side.
 	var pole := hang.rotated(ahead, signf(swing) * minf(minf(absf(swing), most), (PI - absf(swing)) * 1.5))
+	# Beside the head an elbow goes out and back, and one that crosses before the face goes down: not through the eyes.
+	if _loading or thing and thing.sheet.has("set"):
+		var line := from + ahead * clampf(-from.dot(ahead), 0.0, far) # where the arm would pass the eyes
+		var out := Vector3(s, 0.0, 0.5)
+		if not _loading: pole = _towards(pole, out, ahead, smoothstep(-0.4, -0.12, hand.origin.z) * smoothstep(-0.2, 0.0, hand.origin.y) * smoothstep(0.05, 0.2, line.x * s))
+		pole = _towards(pole, Vector3(-0.5, -1, 0.2) if _loading else line + Vector3(0, -0.08, -0.04), ahead, smoothstep(0.32 if _loading else 0.25, 0.1, line.length()))
 	var along := (_upper * _upper + far * far - _lower * _lower) / (2.0 * far)
 	var elbow := from + ahead * along + pole * sqrt(maxf(_upper * _upper - along * along, 0.0))
 	var wrist := from + ahead * far
@@ -1052,6 +1111,11 @@ func _reach(side: int, from: Vector3, hand: Transform3D) -> float:
 	for k in [2, 3]: rig.set_bone_pose_rotation(o + k, _rest[side][k].basis.get_rotation_quaternion() * Quaternion(Vector3.UP, roll * (0.5 if k == 2 else 1.0)))
 	_put(o + HAND, fore.affine_inverse() * Transform3D(hand.basis, wrist))
 	return short
+
+
+# An elbow's direction, brought a share of the way to another, square to the arm.
+static func _towards(pole: Vector3, to: Vector3, ahead: Vector3, share: float) -> Vector3:
+	return pole if share <= 0.0 else pole.lerp((to - ahead * to.dot(ahead)).normalized(), share).normalized()
 
 
 static func _framed(along: Vector3, bend: Vector3) -> Basis:
@@ -1105,11 +1169,13 @@ func skin(side: int, hand: Transform3D, bend: PackedFloat32Array) -> PackedVecto
 # How far from `a` a line to `b` meets something, or INF. The mesh is kept in centimetres: Godot takes a triangle of a few square millimetres for
 # none at all when it is given in metres, and most of a gun is made of those.
 static func _meets(solid: TriangleMesh, a: Vector3, b: Vector3) -> float:
+	if not solid: return INF
 	var hit := solid.intersect_segment(a * FINE, b * FINE)
 	return a.distance_to(hit.position / FINE) if hit else INF
 
 
 static func _solid(faces: PackedVector3Array) -> TriangleMesh:
+	if faces.is_empty(): return null # a model of empty nodes
 	var out := TriangleMesh.new()
 	out.create_from_faces(Transform3D(Basis.from_scale(Vector3.ONE * FINE)) * faces)
 	return out
@@ -1151,12 +1217,23 @@ func _close(solid: TriangleMesh, side: int, finger: int, hand: Transform3D, bend
 
 # The outermost bone from `free` on that presses into something, or -1.
 func _met(solid: TriangleMesh, side: int, finger: int, hand: Transform3D, bend: PackedFloat32Array, free: int) -> int:
+	var places: Array[Transform3D] = []
 	var place := hand
-	var out := -1
 	for j in 3:
 		place *= _turned(side, finger, j, bend)
-		if j >= free and _deep(solid, side, HAND + 1 + finger * 3 + j, place) > PRESS: out = j
-	return out
+		places.append(place)
+	for j in range(2, free - 1, -1):
+		if _presses(solid, side, HAND + 1 + finger * 3 + j, places[j]): return j
+	return -1
+
+
+# Whether a bone lies in something by more than flesh gives way.
+func _presses(solid: TriangleMesh, side: int, bone: int, place: Transform3D) -> bool:
+	var from: PackedVector3Array = _from[side][bone]
+	var to: PackedVector3Array = _to[side][bone]
+	for i in from.size():
+		if from[i].distance_to(to[i]) - _meets(solid, place * from[i], place * to[i]) > PRESS: return true
+	return false
 
 
 # How far the pads of a finger's last bone are from what they should touch.
@@ -1205,13 +1282,16 @@ func _settle(solid: TriangleMesh, side: int, hand: Transform3D) -> Transform3D:
 
 func _press_all(solid: TriangleMesh, side: int, hand: Transform3D, spec: Dictionary) -> PackedFloat32Array:
 	var bend := PackedFloat32Array(OPEN)
-	for f in range(1, 5):
-		if f == 1 and spec.get("index", "round") == "trigger": continue
-		if spec.has("bend"): _feel(solid, side, f, hand, bend, spec)
-		else:
-			bend[f * 4] = 0.0
-			_close(solid, side, f, hand, bend, [-14.0, -8.0, -4.0], FULL)
+	for f in range(1, 5): _press(solid, side, f, hand, bend, spec)
 	return bend
+
+
+func _press(solid: TriangleMesh, side: int, finger: int, hand: Transform3D, bend: PackedFloat32Array, spec: Dictionary) -> void:
+	if finger == 1 and spec.get("index", "round") == "trigger": return
+	if spec.has("bend"): _feel(solid, side, finger, hand, bend, spec)
+	else:
+		bend[finger * 4] = 0.0
+		_close(solid, side, finger, hand, bend, [-14.0, -8.0, -4.0], FULL)
 
 
 # A finger that starts from how it was measured, and closes or opens a little until it touches.
@@ -1259,25 +1339,29 @@ static func _ways(side: int, angles: Array) -> Array:
 			root * Basis(Vector3.RIGHT, deg_to_rad(angles[1] + angles[2] + angles[3])) * Vector3.UP]
 
 
-func score(solid: TriangleMesh, side: int, hand: Transform3D, bend: PackedFloat32Array, spec: Dictionary, middle: Vector3) -> float:
+# How well one finger lies: its tip on the thing, nothing of it inside, round it, and near how it was measured.
+func _finger(solid: TriangleMesh, side: int, f: int, hand: Transform3D, bend: PackedFloat32Array, spec: Dictionary, middle: Vector3) -> float:
 	var sum := 0.0
-	var inward := hand.basis.z
-	for f in range(1, 5):
-		if f == 1 and spec.get("index", "round") != "round": continue
-		sum += _gap(solid, side, f, hand, bend) * 1000.0
-		var place := hand
-		var past := -INF # how far round the thing the finger goes
-		for j in 3:
-			place *= _turned(side, f, j, bend)
-			sum += maxf(0.0, _deep(solid, side, HAND + 1 + f * 3 + j, place) - PRESS * 2.0) * 3000.0
-			past = maxf(past, (place.origin - middle).dot(inward))
-		sum += maxf(0.0, 0.012 - past) * (300.0 if spec.has("bend") else 1000.0)
-		if spec.has("bend"):
-			for j in 3: sum += maxf(0.0, absf(bend[f * 4 + 1 + j] - spec.bend[f * 4 + 1 + j]) - 5.0) * 0.12
-	# The palm: how much of it lies on.
-	var to: PackedVector3Array = _to[side][HAND]
+	if spec.has("lever"): sum += _gap(spec.lever, side, f, hand, bend, 0.03) * 1200.0
+	if f == 1 and spec.get("index", "round") != "round": return sum
+	var place := hand
+	var past := -INF # how far round the thing the finger goes
+	for j in 3:
+		place *= _turned(side, f, j, bend)
+		sum += maxf(0.0, _deep(solid, side, HAND + 1 + f * 3 + j, place) - PRESS * 2.0) * 3000.0
+		past = maxf(past, (place.origin - middle).dot(hand.basis.z))
+	sum += _air(solid, side, HAND + 3 + f * 3, place, 0.02) * 1000.0
+	sum += maxf(0.0, 0.012 - past) * (300.0 if spec.has("bend") else 1000.0)
+	if spec.has("bend"):
+		for j in 3: sum += maxf(0.0, absf(bend[f * 4 + 1 + j] - spec.bend[f * 4 + 1 + j]) - 5.0) * 0.12
+	return sum
+
+
+# How much of the palm lies on.
+func _palm(solid: TriangleMesh, side: int, hand: Transform3D) -> float:
+	var sum := 0.0
 	var way := hand.basis.z
-	for p in to:
+	for p in _to[side][HAND] as PackedVector3Array:
 		var a := hand * p
 		var off := minf(_meets(solid, a - way * 0.02, a + way * 0.015) - 0.02, 0.015)
 		sum += (off if off > 0.0 else -off * 4.0) * 1000.0 * 0.12
@@ -1292,26 +1376,31 @@ func _thumb(solid: TriangleMesh, side: int, hand: Transform3D, bend: PackedFloat
 	var ceiling: float = spec.get("ceiling", INF)
 	var low := [-55.0, -28.0, -14.0, -12.0]
 	var high := [50.0, 45.0, 50.0, 70.0]
-	var worth := func() -> float:
-		var sum := minf(_gap(solid, side, 0, hand, bend, 0.03) * 700.0, 14.0)
+	# What costs no ray comes first, and one that is already worse than `most` is given up.
+	var worth := func(most: float) -> float:
+		var sum := 0.0
+		var places: Array[Transform3D] = []
 		var place := hand
 		for j in 3:
 			place *= _turned(side, 0, j, bend)
-			sum += maxf(0.0, _deep(solid, side, HAND + 1 + j, place) - PRESS) * 3000.0
-			if j == 0: continue
-			for y in [0.006, 0.02]: # its back, under what hangs over the grip
-				sum += maxf(0.0, 0.008 - _meets(solid, place * Vector3(0, y, 0), place * Vector3(0, y, -0.008))) * 3000.0
+			places.append(place)
 		for k in known.size(): sum += absf(bend[k] - known[k]) * 0.04 + maxf(0.0, absf(bend[k] - known[k]) - RANGE) * 0.15
 		if along:
 			sum += rad_to_deg(place.basis.y.angle_to(Vector3.FORWARD)) * 0.12
 			sum += maxf(0.0, (place * Vector3(0, 0.024, 0)).y + 0.006 - ceiling) * 900.0
 		elif known.is_empty(): sum -= (bend[2] + bend[3]) * 0.03 # round it
-		return sum
+		for j in [2, 1, 0]:
+			if sum >= most: return sum
+			sum += maxf(0.0, _deep(solid, side, HAND + 1 + j, places[j]) - PRESS) * 3000.0
+			if j == 0: continue
+			for y in [0.006, 0.02]: # its back, under what hangs over the grip
+				sum += maxf(0.0, 0.008 - _meets(solid, places[j] * Vector3(0, y, 0), places[j] * Vector3(0, y, -0.008))) * 3000.0
+		return sum if sum >= most else sum + minf(_air(solid, side, HAND + 3, place, 0.03) * 700.0, 14.0)
 	var best := INF
 	var kept := bend.slice(0, 4)
 	for start in ([known] if known else []) + [[-30.0, -10.0, 0.0, 0.0], [0.0, 0.0, 10.0, 10.0], [25.0, 10.0, 0.0, 0.0]]:
 		for k in 4: bend[k] = start[k]
-		var now: float = worth.call()
+		var now: float = worth.call(INF)
 		var by := 14.0
 		while by > 1.0:
 			var better := false
@@ -1319,7 +1408,7 @@ func _thumb(solid: TriangleMesh, side: int, hand: Transform3D, bend: PackedFloat
 				for sign in [1.0, -1.0]:
 					var old := bend[k]
 					bend[k] = clampf(old + by * sign, low[k], high[k])
-					var next: float = worth.call()
+					var next: float = worth.call(now)
 					if next < now - 1e-3:
 						now = next
 						better = true
@@ -1344,7 +1433,7 @@ func grasp(solid: TriangleMesh, side: int, spec: Dictionary, judge := Callable()
 	# A bar one may take from any side: first which way round.
 	for k in range(1, int(spec.get("starts", 0))):
 		var other := [now[0] + 360.0 * k / spec.starts, now[1], now[2], now[3]]
-		var held := _try(solid, side, spec, up, other, judge, other)
+		var held := _try(solid, side, spec, up, other, judge, other, best.score)
 		if held.score >= best.score: continue
 		best = held
 		first = other.duplicate()
@@ -1355,7 +1444,7 @@ func grasp(solid: TriangleMesh, side: int, spec: Dictionary, judge := Callable()
 				var next := now.duplicate()
 				next[k] += by[k] * way
 				if absf(next[k] - first[k]) > far[k]: continue
-				var other := _try(solid, side, spec, up, next, judge, first)
+				var other := _try(solid, side, spec, up, next, judge, first, best.score)
 				if other.score < best.score:
 					best = other
 					now = next
@@ -1367,7 +1456,7 @@ func grasp(solid: TriangleMesh, side: int, spec: Dictionary, judge := Callable()
 	return best
 
 
-func _try(solid: TriangleMesh, side: int, spec: Dictionary, up: Vector3, now: Array, judge: Callable, first: Array) -> Hold:
+func _try(solid: TriangleMesh, side: int, spec: Dictionary, up: Vector3, now: Array, judge: Callable, first: Array, best := INF) -> Hold:
 	var out := Hold.new()
 	out.side = side
 	var at: Vector3 = spec.at + up * now[2]
@@ -1375,9 +1464,14 @@ func _try(solid: TriangleMesh, side: int, spec: Dictionary, up: Vector3, now: Ar
 		var b: Basis = Basis(up, deg_to_rad(now[0])) * spec.lies * Basis(Vector3.BACK, deg_to_rad(now[1]) * _sign(side))
 		out.at = _settle(solid, side, Transform3D(b, at - b * Vector3(0, now[3], 0)))
 	else: out.at = _settle(solid, side, _lay(side, at, up, spec.palm.rotated(up, deg_to_rad(now[0])), now[1], now[3]))
-	out.bend = _press_all(solid, side, out.at, spec)
-	out.score = score(solid, side, out.at, out.bend, spec, at) + absf(now[0] - first[0]) * 0.1 + absf(now[1] - first[1]) * 0.1 + absf(now[2] - first[2]) * 300.0
+	# All of these only add up, so a place that is worse than the `best` is given up at once: that saves most of the time.
+	out.score = absf(now[0] - first[0]) * 0.1 + absf(now[1] - first[1]) * 0.1 + absf(now[2] - first[2]) * 300.0
 	if judge.is_valid(): out.score += judge.call(out)
+	if out.score < best: out.score += _palm(solid, side, out.at)
+	for f in range(1, 5):
+		if out.score >= best: return out
+		_press(solid, side, f, out.at, out.bend, spec)
+		out.score += _finger(solid, side, f, out.at, out.bend, spec, at)
 	return out
 
 
@@ -1442,19 +1536,23 @@ func _point(solid: TriangleMesh, side: int, hand: Transform3D, from: PackedFloat
 	var low := [-14.0, -20.0, 0.0, 0.0]
 	var high := [14.0, 85.0, 100.0, 60.0]
 	var pads: PackedVector3Array = _to[side][HAND + 6]
-	var worth := func(b: PackedFloat32Array) -> float:
+	var worth := func(b: PackedFloat32Array, most: float) -> float: # as with the thumb
+		var places: Array[Transform3D] = []
 		var place := hand
-		var sum := 0.0
 		for j in 3:
 			place *= _turned(side, 1, j, b)
-			sum += maxf(0.0, _deep(solid, side, HAND + 4 + j, place) - PRESS) * 1500.0
+			places.append(place)
+		var sum := (place * pads[0]).distance_to(goal) * 1000.0 + flat * rad_to_deg(place.basis.z.angle_to(way)) * 0.15
 		for k in known.size(): sum += absf(b[4 + k] - known[k]) * 0.03 + maxf(0.0, absf(b[4 + k] - known[k]) - RANGE) * 0.25
-		return sum + (place * pads[0]).distance_to(goal) * 1000.0 + flat * rad_to_deg(place.basis.z.angle_to(way)) * 0.15
+		for j in [2, 1, 0]:
+			if sum >= most: break
+			sum += maxf(0.0, _deep(solid, side, HAND + 4 + j, places[j]) - PRESS) * 1500.0
+		return sum
 	var best := INF
 	var kept := bend
 	for start in ([known] if known else []) + [[0.0, 5.0, 5.0, 5.0], [0.0, 25.0, 45.0, 20.0], [0.0, 50.0, 30.0, 10.0]]:
 		for k in 4: bend[4 + k] = start[k]
-		var now: float = worth.call(bend)
+		var now: float = worth.call(bend, INF)
 		var by := 12.0
 		while by > 0.4:
 			var better := false
@@ -1462,7 +1560,7 @@ func _point(solid: TriangleMesh, side: int, hand: Transform3D, from: PackedFloat
 				for sign in [1.0, -1.0]:
 					var old := bend[4 + k]
 					bend[4 + k] = clampf(old + by * sign, low[k], high[k])
-					var next: float = worth.call(bend)
+					var next: float = worth.call(bend, now)
 					if next < now - 1e-4:
 						now = next
 						better = true
@@ -1477,13 +1575,13 @@ func _point(solid: TriangleMesh, side: int, hand: Transform3D, from: PackedFloat
 
 # A lever under the stock, as crossbows have, and no trigger for one finger.
 static func _long_trigger(t: Thing) -> bool:
-	var node := t.model.find_child("Trigger", true, false) as MeshInstance3D
+	var node := _part(t.model, "Trigger")
 	return node != null and node.get_aabb().size.z > 0.1
 
 
 # Its triangles in the model, let go or pulled as the sheet says.
 static func _trigger_faces(t: Thing, pulled: bool) -> PackedVector3Array:
-	var node := t.model.find_child("Trigger", true, false) as MeshInstance3D
+	var node := _part(t.model, "Trigger")
 	var turn := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-t.sheet.get("moves", {}).get("pull", 12.0) if pulled else 0.0)), Vector3.ZERO)
 	return _within(node, t.model) * turn * node.mesh.get_faces()
 

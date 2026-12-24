@@ -820,7 +820,7 @@ func plan_shots() -> void:
 	stance = 2
 	eye.y = TALL[2]
 	var scoped := gun.scope != null
-	var goals := ([6, 4] if gun.sheet.body.group <= 2.0 else [3, 2]) if scoped else ([1, 0] if gun.sheet.feed.rounds > 1 and not gun.sheet.load.has("pellets") else [0, 0])
+	var goals := ([6, 4] if gun.sheet.body.group <= 2.0 else [3, 2] if gun.sheet.body.group <= 4.0 else [2, 1]) if scoped else ([1, 0] if gun.sheet.feed.rounds > 1 and not gun.sheet.load.has("pellets") else [0, 0])
 	var t := 0.5
 	for i in goals.size():
 		var p: Dictionary = ground.plates[goals[i]]

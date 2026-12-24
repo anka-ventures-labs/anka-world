@@ -288,8 +288,8 @@ About 6 µs per bullet and frame on an M2, and 2 ms to zero a sight at 800 m, so
 - How much a gun wanders, how long a breath lasts, how a kick shakes and how strong the marks and the wake are drawn are ESTIMATES. Nobody has judged them on a real screen yet.
 - The picture through a scope is the whole screen. Beside the eyepiece it is black, where a real eye still sees the world. Two pictures at once would cost the scene twice.
 - The marks of the scope hold at every power. Its picture copies the screen once a frame, and so does the wake.
-- Hands: 40 to 50 µs a frame for both arms on a cloud machine, 60 to 700 ms to learn a weapon, so do that while loading. Swords, bats, poles and grenades start from STAND-IN poses of other things, a joint is
-  measured to some 10 degrees, and how a bolt, a magazine or a shell is taken is an ESTIMATE. In wide swings of swords and poles the wrist bends too far. No hand pulls the pin of a grenade. Only men so far.
+- Hands: 40 to 50 µs a frame for both arms on a cloud machine, 60 to 530 ms to learn a weapon, so do that while loading. Swords, bats, poles and grenades start from STAND-IN poses of other things, a joint is
+  measured to some 10 degrees, and how a bolt, a magazine or a shell is taken is an ESTIMATE. In wide swings of swords, clubs and poles the wrist bends far more than a real one. No hand pulls the pin of a grenade. Only men so far.
 - Sound: 20 to 230 µs a shot and 20 to 50 µs a frame for one automatic gun, 1 ms for thirty at once with single frames up to 8 ms, headless on a cloud machine. `prepare` takes 1 ms for a rifle and 17 ms for turning
   barrels. The order of crack and bang is held to field recordings within 4 ms. All levels are ESTIMATES and nobody has listened yet. How loud a sound is is set when it starts. There is no ricochet, silenced gun or .50 in the bank.
 - Impacts: 0.9 to 1.5 ms of script for nine pellets in one frame, 0.4 to 1.2 ms a frame under automatic fire and 5 µs at rest, on a busy cloud machine. Four draws at most. The graphics card was not measured.

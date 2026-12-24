@@ -1,6 +1,6 @@
 extends SceneTree
 # Hands on weapons, headless. On two unlike invented ones: a small pistol for two hands, and a long rifle with a bolt that lies askew far from the middle of
-# the world. Then two upright handles, a bow on a stock with a lever and a windlass, a blade, a gun with nothing for the left hand, one that is freed while it is held, one that is out of reach.
+# the world. Then guns that are loaded in every other way, two upright handles, a bow on a stock with a lever and a windlass, blades and clubs of every set, a gun with nothing for the left hand, one that is freed while it is held, one that is out of reach.
 #
 #   godot --headless --path . --script tests/anka_hands.gd
 #   godot --headless --path . --script tests/anka_hands.gd -- MODELS [id ...]      also every built weapon of the roster, as a table
@@ -11,9 +11,19 @@ const Aim := preload("res://addons/anka_world/weapons/aim.gd")
 const SHEETS := "res://addons/anka_world/weapons/sheets/"
 const TIP := 0.004 # metres: how far from the surface the tip of a finger that holds may be,
 const INSIDE := 0.02 # and what share of the skin may lie more than 3 mm in the thing: flesh that gives way at an edge
+const TURNS := 38.0 # degrees that a hand turns at most in a sixtieth of a second. ESTIMATE: a wrist does some 2000 degrees a second at its fastest
 const FAST := 7.0 # m/s. No hand goes faster than that. ESTIMATE: a jab goes 6 to 9
 var failed := false
 var hands: Hands
+var errors := Errors.new()
+
+
+# What the engine itself complains about: a test that only looks at results would not see it.
+class Errors extends Logger:
+	var count := 0
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor: bool, _type: int, _traces: Array[ScriptBacktrace]) -> void: count += 1
+
+
 
 
 func check(ok: bool, label: String) -> void:
@@ -27,6 +37,8 @@ func _initialize() -> void:
 
 
 func run() -> void:
+	OS.add_logger(errors)
+	agree()
 	hands = Hands.new()
 	root.add_child(hands)
 	for person in DirAccess.get_directories_at("res://assets/hands"):
@@ -45,8 +57,13 @@ func run() -> void:
 	away(rifle[0], rifle[1])
 	handles()
 	winding()
+	loading()
+	lifted(pistol[0], pistol[1], rifle[0], rifle[1])
+	worn()
+	missing()
 	alone()
 	blade()
+	every_set()
 	freed()
 	thrown()
 	var args := OS.get_cmdline_user_args()
@@ -567,10 +584,14 @@ func blade() -> void:
 		sword.global_transform = swung.pose()
 		hands.tick(0.01, Transform3D.IDENTITY)
 		var b := points(0)
-		check(b[4].origin.distance_to((swung.pose() * hold.at).origin) < 0.002 or hands._away[0] > 0.0, "The hand leaves the sword in a swing")
+		check(b[4].origin.distance_to((swung.pose() * hold.at).origin) < 0.002, "The hand leaves the sword in a swing")
 		for t in b: check(t.is_finite(), "A bone is nowhere in a swing")
 		check(b[1].origin.distance_to(elbow) < 0.2, "The elbow jumps %.0f mm in a swing" % (b[1].origin.distance_to(elbow) * 1000))
 		elbow = b[1].origin
+	# A game may move it farther than an arm goes: the hand stays on it even so.
+	var far := swung.pose().translated(Vector3(0, 0, -0.45)) as Transform3D
+	settle(sword, far, null)
+	check(hands.short[0] > 0.05 and points(0)[4].origin.distance_to((far * hold.at).origin) < 0.002, "The hand lets go of a sword that is held far out")
 	sword.free()
 
 
@@ -628,10 +649,449 @@ func thrown() -> void:
 	ball.free()
 
 
+# holds.json has what hands.py makes of hand_poses.json, and nothing else.
+func agree() -> void:
+	var from: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/weapons/hand_poses.json")).holds
+	var has: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Hands.HOLDS)).measured
+	check(from.keys() == has.keys(), "Other holds were measured than holds.json has")
+	for name in from:
+		if not has.has(name): continue
+		var h: Dictionary = from[name]
+		var row := {"hand": h.hand, "photographs": h.photographs, "bones": h.bones, "count": h.count}
+		if h.get("stand_in"): row.stand_in = h.stand_in
+		if h.has("index"):
+			row.index = {}
+			for k in h.index: row.index[k] = h.index[k].bend
+		if h.get("lies"):
+			row.lies = {"x": h.lies.x, "y": h.lies.y, "z": h.lies.z}
+			if h.lies.get("edge") == "ESTIMATE": row.turns = true
+		if h.get("wrist"): row.wrist = [h.wrist.bend, h.wrist.side]
+		check(row == has[name], "holds.json has another `%s` than was measured. Run tools/weapons/hands.py measured" % name)
+
+
+# --- guns that are loaded otherwise
+
+const ROUND := [[0, 0.0112], [0.0018, 0.0112], [0.0019, 0.0103], [0.06, 0.0101]]
+
+
+# A rifle's body without its bolt and magazine, for parts of another kind.
+func bare() -> Node3D:
+	var gun := Node3D.new()
+	part(gun, "Body", box(0.04, 0.05, 0.24), Transform3D(Basis.IDENTITY, Vector3(0, -0.012, 0.0)))
+	part(gun, "Body", bar(0.5, 0.1), Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-20)) * Basis.from_scale(Vector3(0.034, 1, 0.048)), Vector3(0, -0.085, 0.07)))
+	part(gun, "Body", box(0.035, 0.06, 0.24), Transform3D(Basis.IDENTITY, Vector3(0, -0.005, 0.24)))
+	part(gun, "Trigger", box(0.007, 0.028, 0.006), Transform3D(Basis.IDENTITY, Vector3(0, -0.052, 0.004)), Vector3(0, -0.038, 0.004))
+	for row in [["Grip", Vector3(0, -0.085, 0.075)], ["Shoulder", Vector3(0, -0.04, 0.35)], ["Eye", Vector3(0, 0.05, 0.12)], ["Muzzle", Vector3(0, 0, -0.55)]]: spot(gun, row[0], row[1])
+	root.add_child(gun)
+	return gun
+
+
+func paper(feed: Dictionary, parts: Dictionary) -> Dictionary:
+	return {"load": {"mass": 0.03, "speed": 400.0}, "feed": feed, "case": ROUND, "body": {"mass": 3.5, "length": 1.0, "sight": 0.05}, "hold": {"shoulder": 30.0, "aim": 14.0, "lever": 0.03}, "moves": {"pull": 12.0, "parts": parts}}
+
+
+func loading() -> void:
+	# One by one into a tube, from below, and pumped.
+	var pump := bare()
+	part(pump, "Body", bar(0.012, 0.5), Transform3D(LYING, Vector3(0, 0, -0.35)))
+	part(pump, "Pump", bar(0.021, 0.17), Transform3D(LYING, Vector3(0, -0.03, -0.3)), Vector3(0, -0.03, -0.3))
+	spot(pump, "Fore", Vector3(0, -0.05, -0.3))
+	var sheet := paper({"rounds": 4, "bolt_time": 0.6, "reload_time": 0.6, "tube": true}, {"Pump": [{"on": "bolt", "move": [0, 0, 0.08], "out": [0.06, 0.44], "back": [0.52, 0.94]}]})
+	fed(pump, sheet, 1, func(_phase): return Vector3(0, -0.06, -0.1), [0.52, 0.62], "tube")
+	goes_with(pump, sheet, 1, "Pump", "bolt")
+	pump.free()
+	# The same at the side of a lever gun, by the right hand, which also works the lever.
+	var lever := bare()
+	part(lever, "Body", bar(0.02, 0.4), Transform3D(LYING, Vector3(0, -0.02, -0.3)))
+	part(lever, "Lever", box(0.012, 0.012, 0.12), Transform3D(Basis.IDENTITY, Vector3(0, -0.15, 0.06)), Vector3(0, -0.04, 0.0))
+	spot(lever, "Fore", Vector3(0, -0.04, -0.25))
+	sheet = paper({"rounds": 6, "bolt_time": 0.8, "reload_time": 0.6, "tube": true}, {"Lever": [{"on": "bolt", "turn": [50, 0, 0], "out": [0.06, 0.42], "back": [0.52, 0.94]}]})
+	fed(lever, sheet, 0, func(_phase): return Vector3(0.02, -0.03, -0.07), [0.52, 0.62], "lever")
+	goes_with(lever, sheet, 0, "Lever", "bolt")
+	lever.free()
+	# A cylinder that swings out to the left.
+	var row := small()
+	var revolver: Node3D = row[0]
+	part(revolver, "Cylinder", bar(0.018, 0.04), Transform3D(LYING, Vector3(0, -0.012, -0.03)), Vector3(0, -0.012, -0.03))
+	sheet = row[1]
+	sheet.feed = {"rounds": 6, "bolt_time": 0.4, "reload_time": 3.0, "throw": 0.36, "chambers": true}
+	sheet.case = ROUND
+	sheet.moves.parts = {"Cylinder": [{"on": "reload", "move": [-0.03, -0.02, 0], "out": [0.05, 0.24], "back": [0.77, 0.95]}]}
+	var cylinder: Node3D = revolver.find_child("Cylinder", true, false)
+	fed(revolver, sheet, 1, func(_phase): return cylinder.position + Vector3(0, 0, 0.03), [0.62, 0.7], "revolver")
+	near_part(revolver, sheet, 1, "Cylinder", [[0.1, 0.36], [0.8, 0.93]], 0.03)
+	revolver.free()
+	# Barrels that break open, with shells for the fingers and with a thick round of its own.
+	for own in [false, true]:
+		var broken := bare()
+		part(broken, "Barrels", bar(0.022, 0.5), Transform3D(LYING, Vector3(0, 0, -0.37)), Vector3(0, -0.02, -0.13))
+		spot(broken, "Fore", Vector3(0, -0.02, -0.25))
+		spot(broken, "Ejection", Vector3(0, 0, -0.12))
+		var parts := {"Barrels": [{"on": "reload", "turn": [-30, 0, 0], "out": [0.06, 0.24], "back": [0.7, 0.84]}]}
+		if own:
+			part(broken, "Round", bar(0.019, 0.07), Transform3D(LYING, Vector3(0, 0, -0.16)), Vector3(0, -0.02, -0.13))
+			parts.Round = [{"on": "empty", "hide": true, "out": [0, 0.01], "back": [0.54, 0.62]}, {"on": "reload", "turn": [-30, 0, 0], "out": [0.06, 0.24], "back": [0.7, 0.84]}, {"on": "reload", "move": [0, 0, 0.09], "out": [0, 0.05], "back": [0.54, 0.62]}]
+		sheet = paper({"rounds": 1, "bolt_time": 0.12, "reload_time": 2.6, "throw": 0.27, "chambers": true}, parts)
+		var barrels: Node3D = broken.find_child("Barrels", true, false)
+		if not own: fed(broken, sheet, 1, func(_phase): return barrels.transform * Vector3(0, 0.02, 0.03), [0.55, 0.59], "break-open")
+		else: near_part(broken, sheet, 1, "Round", [[0.55, 0.61]], 0.02)
+		for at in [0.3, 0.42, 0.47, 0.5, 0.55, 0.65, -0.3, -0.41, -0.43, -0.45, -0.47, -0.5]: turned(broken, sheet, at, "break-open")
+		steady(broken, sheet)
+		broken.free()
+	# A tube on the shoulder, loaded at the muzzle, farther off than an arm is long.
+	var tube := bare()
+	part(tube, "Body", bar(0.025, 0.6), Transform3D(LYING, Vector3(0, 0, -0.08)))
+	part(tube, "Round", bar(0.03, 0.3), Transform3D(LYING, Vector3(0, 0, -0.45)), Vector3(0, 0, -0.4))
+	spot(tube, "Fore", Vector3(0, -0.03, -0.12))
+	sheet = paper({"rounds": 1, "bolt_time": 0.1, "reload_time": 4.0, "chambers": true}, {"Round": [{"on": "empty", "hide": true, "move": [0, 0, -0.3], "out": [0, 0.02], "back": [0.5, 0.85]}]})
+	near_part(tube, sheet, 1, "Round", [[0.56, 0.84]], 0.02)
+	tube.free()
+	# A handle that is pulled at the end of a reload.
+	var pulled := long()
+	part(pulled[0], "Handle", bar(0.006, 0.03), Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(-0.035, 0.02, -0.05)), Vector3(0, 0.02, -0.05))
+	pulled[1].feed.self_loading = true
+	pulled[1].moves.parts = {"Magazine": [{"on": "reload", "move": [0, -0.2, 0], "out": [0.08, 0.36], "back": [0.5, 0.74]}], "Handle": [{"on": "reload", "move": [0, 0, 0.07], "out": [0.85, 0.91], "back": [0.92, 0.95]}]}
+	near_part(pulled[0], pulled[1], 1, "Handle", [[0.86, 0.91]], 0.02)
+	pulled[0].free()
+
+
+# Plays a reload as a game does, with the gun brought up for it, and calls `each` after every frame. At `turns_at` of it the gun is brought to
+# the eye, or below 0 it is there from the start and lowered then.
+func play(model: Node3D, sheet: Dictionary, each: Callable, id := "", other: Node3D = null, turns_at := INF, seconds := INF) -> void:
+	hands.take(model, sheet, id, other)
+	var action := Action.new(sheet)
+	var moves := Moves.new(model, sheet.get("moves", {}))
+	action.magazine = 0
+	action.chamber = 0
+	var aimed := float(turns_at < 0.0)
+	var place: Transform3D = hands.thing.places[int(aimed)]
+	for i in 60:
+		moves.follow(action)
+		model.global_transform = place * hands.present(1.0 / 60.0, action)
+		hands.tick(1.0 / 60.0, Transform3D.IDENTITY, action)
+	action.reload(2)
+	for i in int(minf(seconds, sheet.feed.reload_time * (2.0 if sheet.feed.get("tube", false) else 1.0) + 0.5) * 60):
+		action.tick(1.0 / 60.0)
+		if action.doing != "reload" or action.phase() >= absf(turns_at): aimed = move_toward(aimed, float(turns_at > 0.0 and turns_at < INF), 1.0 / 15.0) # in a quarter of a second
+		moves.follow(action)
+		place = hands.thing.places[0].interpolate_with(hands.thing.places[1], smoothstep(0, 1, aimed))
+		model.global_transform = place * hands.present(1.0 / 60.0, action)
+		hands.tick(1.0 / 60.0, Transform3D.IDENTITY, action)
+		each.call(action)
+	moves.pose("", 0.0) # or the next one takes a lifted bolt for one at rest
+
+
+# A round in the fingers of `side`: seen on its way, between thumb and index, and at `port` while `at` lasts. Nobody lets go.
+func fed(model: Node3D, sheet: Dictionary, side: int, port: Callable, at: Array, label: String) -> void:
+	var seen := [0, 0.0, 0.0]
+	play(model, sheet, func(action):
+		var shell: MeshInstance3D = hands.thing.shell
+		check(hands._away == [0.0, 0.0], "%s: a hand lets go at %.2f of a reload" % [label, action.phase()])
+		if action.doing != "reload":
+			check(shell and not shell.visible, label + ": a round is left in the empty fingers")
+			return
+		if not shell or not shell.visible: return
+		seen[0] += 1
+		var b := points(side)
+		seen[1] = maxf(seen[1], (shell.global_transform * shell.get_aabb().get_center()).distance_to((b[7].origin + b[10].origin) / 2.0))
+		if action.phase() >= at[0] and action.phase() <= at[1]: seen[2] = maxf(seen[2], (shell.transform * shell.get_aabb().get_center()).distance_to(port.call(action.phase()))))
+	print("%s: a round is seen for %d frames, %.0f mm from the middle of the fingers and %.0f mm from where it goes in at most" % [label, seen[0], seen[1] * 1000, seen[2] * 1000])
+	check(seen[0] > 5 and seen[1] < 0.055, "%s: no round between the fingers: %d frames, %.0f mm" % [label, seen[0], seen[1] * 1000])
+	check(seen[2] > 0.0 and seen[2] < 0.06, "%s: the round is %.0f mm from where it goes in" % [label, seen[2] * 1000])
+
+
+# How far a hand is from a part: the least of all its joints from the box round it.
+func off_part(side: int, node: MeshInstance3D) -> float:
+	var least := INF
+	var into := node.global_transform.affine_inverse()
+	var box_ := node.get_aabb()
+	for b in points(side).slice(4):
+		var p: Vector3 = into * b.origin
+		least = minf(least, p.distance_to(p.clamp(box_.position, box_.end)))
+	return least
+
+
+func near_part(model: Node3D, sheet: Dictionary, side: int, name: String, times: Array, by: float) -> void:
+	var worst := [0.0, 0, INF]
+	var node: MeshInstance3D = model.find_child(name, true, false)
+	play(model, sheet, func(action):
+		if hands._away != [0.0, 0.0]: worst[2] = minf(worst[2], action.phase())
+		for t in times:
+			if action.doing != "reload" or action.phase() < t[0] or action.phase() > t[1]: continue
+			worst[0] = maxf(worst[0], off_part(side, node))
+			worst[1] += 1)
+	print("%s: the hand is %.0f mm from it at most while it works it" % [name, worst[0] * 1000])
+	check(worst[2] == INF, "%s: a hand lets go at %.2f of a reload" % [name, worst[2]])
+	check(worst[1] > 0 and worst[0] < by, "%s: the hand is %.0f mm away from it" % [name, worst[0] * 1000])
+
+
+# A hand that goes with a part as if it were fast to it.
+func goes_with(model: Node3D, sheet: Dictionary, side: int, name: String, doing: String) -> void:
+	hands.take(model, sheet)
+	var moves := Moves.new(model, sheet.moves)
+	var action := Action.new(sheet)
+	var node: Node3D = model.find_child(name, true, false)
+	settle(model, hands.thing.places[0], null)
+	action.trigger()
+	action.release()
+	action.work()
+	check(action.doing == doing, "Nothing is worked")
+	var first := Vector3.INF
+	var far := 0.0
+	var begin: Transform3D = node.transform
+	for i in 60:
+		action.tick(1.0 / 120.0)
+		if action.doing != doing: break
+		moves.follow(action)
+		hands.tick(1.0 / 120.0, Transform3D.IDENTITY, action)
+		if action.phase() < 0.35: continue # by then the hand has come over
+		var on: Vector3 = node.global_transform.affine_inverse() * points(side)[4].origin
+		if first == Vector3.INF: first = on
+		far = maxf(far, on.distance_to(first))
+	check(first != Vector3.INF and far < 0.004, "The hand slips %.0f mm on the %s" % [far * 1000, name])
+	moves.pose("", 0.0)
+
+
+# The gun is brought to the eye in the middle of a reload: no hand spins round for it. Returns the fastest turn in degrees a frame.
+func turned(model: Node3D, sheet: Dictionary, at: float, label: String, id := "", limit := TURNS) -> float:
+	var most := [0.0, 0.0]
+	var last := []
+	play(model, sheet, func(action):
+		var now := range(2).map(func(side): return points(side)[4].basis.get_rotation_quaternion())
+		if last:
+			for side in 2:
+				if hands._away[side] >= 1.0: continue
+				var by := rad_to_deg((now[side] as Quaternion).angle_to(last[side]))
+				if by > most[0]:
+					most[0] = by
+					most[1] = action.phase()
+		last.assign(now), id, null, at)
+	check(most[0] < limit, "%s: moved to or from the eye at %.2f a hand turns %.0f degrees in a frame, at %.2f" % [label, at, most[0], most[1]])
+	return most[0]
+
+
+# Half way from the pocket to the gun, the gun turns a degree at a time: the hand goes with it and never swings round the other way.
+func steady(model: Node3D, sheet: Dictionary) -> void:
+	hands.take(model, sheet)
+	var plan: Array = hands.thing.plans.reload[1]
+	var most := 0.0
+	for axis in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+		for i in range(1, plan.size()):
+			var last := Quaternion.IDENTITY
+			hands._leg = [-1, -1]
+			for k in range(-90, 91):
+				var place: Transform3D = hands.thing.places[0] * Transform3D(Basis(axis, deg_to_rad(k)), Vector3.ZERO)
+				var now: Quaternion = (place * hands._along(1, plan, (plan[i - 1][1] + plan[i][0]) / 2.0, place)[0]).basis.get_rotation_quaternion()
+				if k > -90: most = maxf(most, rad_to_deg(now.angle_to(last)))
+				last = now
+	print("a hand on its way turns %.1f degrees at most when the gun turns one" % most)
+	check(most < 12.0, "A hand on its way swings %.0f degrees when the gun turns one" % most)
+
+
+# Up to be loaded, a little: neither out of the hands nor into the face, and back to where it was.
+func lifted(pistol: Node3D, pistol_sheet: Dictionary, rifle: Node3D, rifle_sheet: Dictionary) -> void:
+	for row in [[pistol, pistol_sheet], [rifle, rifle_sheet]]:
+		var most := [0.0, 0.0]
+		var grip := Vector3.ZERO
+		hands.take(row[0], row[1])
+		check(hands.thing.nearer >= 0.0 and hands.thing.nearer <= 0.131, "Brought %.2f m nearer to be held" % hands.thing.nearer)
+		grip = hands.thing.points.Grip
+		var by := Transform3D.IDENTITY
+		var action := Action.new(row[1])
+		action.magazine = 1
+		action.reload(9)
+		var ends := []
+		for fps in [24.0, 60.0, 144.0]:
+			hands.take(row[0], row[1])
+			hands._present = 0.0
+			hands._presents = 0.0
+			action.doing = ""
+			action.magazine = 1
+			action.reload(9)
+			for i in int(row[1].feed.reload_time * 0.5 * fps):
+				action.tick(1.0 / fps)
+				by = hands.present(1.0 / fps, action)
+				most[0] = maxf(most[0], (by * grip).distance_to(grip))
+				most[1] = maxf(most[1], rad_to_deg(by.basis.get_rotation_quaternion().get_angle()))
+			ends.append(by * Vector3(0, 0, -0.5))
+			for i in int((row[1].feed.reload_time * 0.5 + 1.0) * fps):
+				action.tick(1.0 / fps)
+				by = hands.present(1.0 / fps, action)
+			check(by.is_equal_approx(Transform3D.IDENTITY), "The gun does not come back down: %s" % by)
+		check(most[0] > 0.02 and most[0] < 0.15 and most[1] > 8.0 and most[1] < 45.0, "Lifted by %.2f m and %.0f degrees to be loaded" % most)
+		check(ends[0].distance_to(ends[2]) < 0.004 and ends[1].distance_to(ends[2]) < 0.004, "Lifted otherwise at another frame rate: %s" % [ends])
+	# The finger goes to the trigger before it is pulled, if one aims.
+	hands.take(rifle, rifle_sheet)
+	var hold: Hands.Hold = hands.thing.holds[0].rest
+	for eager in [true, false]:
+		hands.eager = eager
+		settle(rifle, hands.thing.places[1], null)
+		var there: bool = Array(hands._shape[0].slice(4, 8)) == Array(hold.on.slice(4, 8))
+		check(there == eager, "The finger is %s the trigger" % ["on" if there else "not on"])
+	# One whose fore-end is far out comes nearer, so that nobody has to stretch.
+	var far := long()
+	(far[0].find_child("Fore", true, false) as Node3D).position.z = -0.5
+	hands.take(far[0], far[1])
+	print("a far fore-end is brought %.2f m nearer" % hands.thing.nearer)
+	check(hands.thing.nearer > 0.02 and hands.thing.nearer <= 0.131, "Brought %.2f m nearer to be held" % hands.thing.nearer)
+	settle(far[0], hands.thing.places[0], null)
+	check(hands.short == [0.0, 0.0], "An arm is too short at the hip: %s" % [hands.short])
+	far[0].free()
+
+
+# Other arms in the middle of a reload: no round stays on the gun, and nothing gathers on it.
+func worn() -> void:
+	var gun := bare()
+	part(gun, "Body", bar(0.02, 0.5), Transform3D(LYING, Vector3(0, -0.02, -0.3)))
+	spot(gun, "Fore", Vector3(0, -0.04, -0.25))
+	var sheet := paper({"rounds": 4, "bolt_time": 0.6, "reload_time": 0.6, "tube": true}, {})
+	var before := gun.get_child_count(true)
+	for person in ["denim", "field"]:
+		var seen := [false]
+		play(gun, sheet, func(_action): seen[0] = seen[0] or hands.thing.shell.visible, "", null, INF, 0.3)
+		check(seen[0] and hands.thing.shell.visible, "No round in the fingers half way")
+		hands.wear("res://assets/hands/" + person)
+		check(gun.get_child_count(true) == before, "Other arms leave %d things on the gun" % (gun.get_child_count(true) - before))
+	gun.free()
+
+
+# What lacks something hands would like to find: held as well as may be, and the engine has nothing to complain about.
+func missing() -> void:
+	var before := errors.count
+	var empty := Node3D.new() # something to throw, without a shape
+	root.add_child(empty)
+	var tube := Node3D.new() # a tube gun without a trigger
+	part(tube, "Body", bar(0.02, 0.8), Transform3D(LYING, Vector3(0, 0, -0.2)))
+	spot(tube, "Grip", Vector3(0, -0.02, 0.1))
+	spot(tube, "Fore", Vector3(0, -0.02, -0.25))
+	root.add_child(tube)
+	var sword := Node3D.new() # a blade without a shape, and a part of that name that has none
+	spot(sword, "Grip", Vector3.ZERO)
+	root.add_child(sword)
+	var hollow := bare()
+	hollow.find_child("Trigger", true, false).mesh = null
+	var bow := bare() # wound with a crank, and no bolt
+	part(bow, "Crank", box(0.2, 0.01, 0.1), Transform3D.IDENTITY, Vector3(0, 0, 0.3))
+	var outside: Node3D = long()[0] # not in the tree yet
+	root.remove_child(outside)
+	var turns := {"Crank": [{"on": "reload", "turn": [-720, 0, 0], "out": [0.1, 0.5]}]}
+	for row in [["nothing to see", empty, {"throw": {"speed": 15.0}, "body": {"mass": 0.4}}], ["a tube gun without a trigger", tube, paper({"rounds": 4, "bolt_time": 0.6, "reload_time": 0.6, "tube": true}, {})],
+			["a blade without a shape", sword, {"set": "sword", "blade": {"base": 0.1, "tip": 0.8}, "body": {"mass": 1.0, "length": 0.9, "balance": 0.1}}],
+			["a trigger without a shape", hollow, paper({"rounds": 4, "bolt_time": 0.6, "reload_time": 0.6}, {})], ["a crank without a bolt", bow, paper({"rounds": 1, "bolt_time": 0.1, "reload_time": 2.0}, turns)],
+			["a gun outside the tree", outside, long()[1]]]:
+		var model: Node3D = row[1]
+		hands.take(model, row[2])
+		var action: Action = null
+		if row[2].has("feed"):
+			action = Action.new(row[2])
+			action.magazine = 0
+			action.reload(3)
+		for i in 60:
+			if action: action.tick(1.0 / 60.0)
+			if row[2].has("feed"): model.transform = hands.thing.places[0] * hands.present(1.0 / 60.0, action)
+			hands.tick(1.0 / 60.0, Transform3D.IDENTITY, action)
+			for side in 2: for b in points(side): check(b.is_finite(), "%s: a bone is nowhere" % row[0])
+		check(errors.count == before, "%s: %d errors of the engine" % [row[0], errors.count - before])
+		check(hands._away[0] == 0.0, "%s: is not held" % row[0])
+		before = errors.count
+		hands.take(null)
+		model.free()
+
+
+# --- blades and clubs in motion
+
+# Every set of swings.json, with an invented weapon of its kind.
+func every_set() -> void:
+	var worst := 0.0
+	for row in [["knife", 0.10, 0.2, INF, 0.3], ["sword", 0.16, 0.9, INF, 1.1], ["club", 0.2, 0.75, INF, 0.9], ["club", 0.3, 0.75, 0.1, 1.2], ["pole", 1.9, 1.4, 0.45, 2.2], ["twin", 0.13, 0.5, INF, 0.6]]:
+		var model := Node3D.new()
+		var rear: float = 0.55 if row[0] == "pole" else row[1] / 2.0
+		part(model, "Body", bar(0.014 if row[0] != "pole" else 0.016, row[1]), Transform3D(LYING, Vector3(0, 0, rear - row[1] / 2.0)))
+		part(model, "Body", box(0.004, 0.03, 0.1), Transform3D(Basis.IDENTITY, Vector3(0, 0, -row[2] + 0.05)))
+		spot(model, "Grip", Vector3.ZERO)
+		if row[3] < INF: spot(model, "Fore", Vector3(0, 0, -row[3]))
+		root.add_child(model)
+		var other: Node3D = null
+		if row[0] == "twin":
+			other = model.duplicate()
+			root.add_child(other)
+		var sheet := {"set": row[0], "kind": "cut", "blade": {"base": row[2] * 0.3, "tip": row[2]}, "body": {"mass": row[4], "length": row[2] + 0.1, "balance": row[2] * 0.3}}
+		worst = maxf(worst, blows(model, sheet, "", other, "%s%s" % [row[0], " for two hands" if row[3] < INF else ""]))
+		hands.take(null)
+		model.free()
+		if other: other.free()
+	print("blows of every set: an arm is %.0f mm too short at most" % (worst * 1000))
+
+
+# Every blow, the guard, and a blow that is stopped: each hand stays where it holds. Returns how far an arm falls short at most.
+func blows(model: Node3D, sheet: Dictionary, id: String, other: Node3D, label: String) -> float:
+	var Blade := load("res://addons/anka_world/weapons/blade.gd")
+	var sets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/swings.json"))
+	hands.take(model, sheet, id, other)
+	var swung = Blade.new(sheet, sets)
+	var worst := [0.0, 0.0, ""]
+	var step := func(dt: float, looks: bool) -> void:
+		swung.tick(dt, Transform3D.IDENTITY)
+		model.global_transform = swung.pose()
+		if other: other.global_transform = swung.pose(1)
+		hands.tick(dt, Transform3D.IDENTITY)
+		if not looks: return
+		for side in 2:
+			var hold: Hands.Hold = hands.thing.holds[side].get("rest")
+			if not hold: continue
+			var want: Vector3 = (swung.pose(1 if hold.second else 0) * hold.at).origin
+			var is_: Vector3 = points(side)[4].origin
+			var off := is_.distance_to(want)
+			if hold.slide > 0.0: # along the shaft it may go back
+				var along: Vector3 = swung.pose().basis.z
+				off = (is_ - want - along * clampf((is_ - want).dot(along), 0.0, hold.slide)).length()
+			if off > worst[0]:
+				worst[0] = off
+				worst[2] = "%s at %.2f s" % [swung._swing.get("name", "") if swung.doing == "swing" else swung.doing, swung.clock]
+			worst[1] = maxf(worst[1], hands.short[side])
+	for i in 60: step.call(1.0 / 60.0, false)
+	for kind in ["light", "heavy"]:
+		for i in sets[sheet.set][kind].size():
+			for stops in [false, true]:
+				swung._start(kind, i)
+				for k in int((swung._length() + 0.2) * 60.0):
+					step.call(1.0 / 60.0, true)
+					if stops and swung.doing == "swing" and swung.clock > swung._swing.hit[1] * swung.pace * 0.95: swung.stop()
+	swung.guard(true)
+	for i in 30: step.call(1.0 / 60.0, true)
+	swung.stop()
+	for i in 30: step.call(1.0 / 60.0, true)
+	check(worst[0] < 0.003, "%s: a hand is %.0f mm off the weapon, %s" % [label, worst[0] * 1000, worst[2]])
+	check(worst[1] < 0.02, "%s: a blow asks for an arm %.0f mm longer" % [label, worst[1] * 1000])
+	return worst[1]
+
+
 # --- the weapons that were built
+
+# What moves in a reload is in a hand: how far one is at most from a round or a magazine on its way, in metres, and when.
+func carried(model: Node3D, sheet: Dictionary, id: String) -> Array:
+	var out := [0.0, 0.0, INF]
+	var last := {}
+	play(model, sheet, func(action):
+		if hands._away != [0.0, 0.0] and hands.thing.holds[1].has("rest"): out[2] = minf(out[2], action.phase())
+		for name in ["Round", "Magazine"]:
+			var node := model.find_child(name, true, false) as MeshInstance3D
+			if not node or not node.is_visible_in_tree():
+				last.erase(name)
+				continue
+			var moves: bool = last.has(name) and last[name].origin.distance_to(node.transform.origin) > 0.002
+			last[name] = node.transform
+			if not moves or action.doing != "reload": continue
+			var off := minf(off_part(0, node), off_part(1, node))
+			if off > out[0]:
+				out[0] = off
+				out[1] = action.phase(), id)
+	return out
+
 
 func roster(folder: String, only: Array) -> void:
 	var rows := []
+	var motion := []
 	for file in DirAccess.get_files_at(folder):
 		var id := file.get_basename()
 		if file.get_extension() != "gltf" or not FileAccess.file_exists(SHEETS + id + ".json") or only.size() and id not in only: continue
@@ -683,9 +1143,20 @@ func roster(folder: String, only: Array) -> void:
 					most = maxf(most, by)
 				off = "%s, %.0f, %.0f, " % [hold.spec.pose, sum / 20.0, most]
 			print("| %s | %s | %s | %s | %s | %s | %.1f | %.1f | %d, %d | %d |" % [id, thing.kind, "RL"[side], off, " ".join(m[0].map(func(x): return "%.1f" % (x * 1000) if x < 0.03 else "-")), finger, m[1] * 1000, m[2] * 100, flex, dev, took])
+		if sheet.has("set"): motion.append([id, "arm %.0f mm too short" % (blows(model, sheet, id, other, id) * 1000)])
+		elif sheet.has("feed"):
+			var off := carried(model, sheet, id)
+			var spin := 0.0
+			for at in ([0.1, 0.3, 0.47, 0.6, 0.8, -0.1, -0.41, -0.43, -0.45, -0.47, -0.6] if thing.holds[1].has("rest") else []): spin = maxf(spin, turned(model, sheet, at, id, id))
+			motion.append([id, "%.0f mm from what moves, %.0f degrees in a frame" % [off[0] * 1000, spin]])
+			check(off[2] == INF, "%s: a hand lets go at %.2f of a reload" % [id, off[2]])
+			check(off[0] < 0.04, "%s: something moves %.0f mm from the nearest hand, at %.2f of a reload" % [id, off[0] * 1000, off[1]])
+		hands.take(null)
+		for t in hands._known.values(): Hands._forget(t)
 		hands._known.clear()
 		model.free()
 		if other: other.free()
+	for row in motion: print("%s: %s" % row)
 	var touching := 0
 	var all := 0
 	var deep := 0.0

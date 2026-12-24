@@ -6,6 +6,20 @@ Two arms from below the shoulder to the finger tips, for first-person games. `ad
 hands.wear("res://assets/hands/field")
 ```
 
+Hands go by empty nodes and parts of the weapon's model, by name. What is missing is left out, and the rest is held as well as it can be.
+
+| Node or part | What hands do with it |
+| --- | --- |
+| `Grip` | Where the right hand is: the middle of a gun's grip, or of the handle for one hand. Without it the weapon's origin |
+| `Fore` | Where the left hand is. Without it a gun is held with one. Within 3.5 cm of `Grip` both lie on one pistol grip, and more than 8 cm beside it they are two upright handles |
+| `Shoulder` | The butt. With it the gun is a long one, and the right shoulder goes to it |
+| `Eye` | Where the eye is when it aims: no hand stands in that line |
+| `Trigger` | A mesh. The index finger goes to it, and to one longer than 10 cm, a crossbow's lever, the whole hand |
+| `Bolt`, `Lever`, `Pump`, `Handle`, `Crank` | Worked by a hand if the sheet's `moves` say that they move |
+| `Magazine`, `Cylinder`, `Barrels`, `Round` | Meshes that the left hand changes, opens or puts in. Without a `Round` the hand brings one made from the sheet's `case` |
+| `Ejection` | Where a round goes into barrels that break open |
+| `Windlass`, `Ropes` | What a crossbow is wound with: brought and taken off again by the right hand |
+
 | Folder | Looks |
 | --- | --- |
 | `field` | Olive sleeves, bare hands, light skin |
