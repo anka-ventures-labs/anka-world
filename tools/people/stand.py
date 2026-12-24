@@ -97,6 +97,12 @@ def lower(by, there, names, parent, down):
         along = (one**2 - two**2 + far**2) / (2 * far)
         out = was[:, knee] - was[:, hip]
         out -= way * (out * way).sum(1, keepdims=True)
+        # A straight leg does not say which way its knee goes: as in the frames in which it does.
+        size = np.linalg.norm(out, axis=1)
+        bent = size > 0.02 * one
+        if not bent.any(): raise SystemExit("legs that are straight all the time do not say which way their knees bend")
+        near = np.flatnonzero(bent)[np.abs(np.arange(len(out))[:, None] - np.flatnonzero(bent)).argmin(1)]
+        out = out[near] - way * (out[near] * way).sum(1, keepdims=True)
         out /= np.linalg.norm(out, axis=1, keepdims=True)
         new = h + way * along[:, None] + out * np.sqrt(np.maximum(one**2 - along**2, 0))[:, None]
         for top, end, a0, b0, a1, b1 in ((hip, knee, was[:, hip], was[:, knee], h, new), (knee, foot, was[:, knee], was[:, foot], new, a)):
@@ -104,6 +110,7 @@ def lower(by, there, names, parent, down):
             for i in set(under(parent, top)) - set(under(parent, end)):
                 there[:, i] = np.einsum("fij,fj->fi", turn, was[:, i] - a0) + a1
                 by[:, i] = np.einsum("fij,fjk->fik", turn, by[:, i])
+    if not (np.isfinite(by).all() and np.isfinite(there).all()): raise SystemExit("a leg went nowhere")
     return by, there
 
 

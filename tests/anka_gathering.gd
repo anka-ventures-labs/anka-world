@@ -3,6 +3,7 @@ extends SceneTree
 const Gathering := preload("res://addons/anka_world/people/gathering.gd")
 const Standing := preload("res://addons/anka_world/people/standing.gd")
 const Beach := preload("res://addons/anka_world/props/beach.gd")
+const Shapes := preload("res://addons/anka_world/props/shapes.gd")
 const SHELF := "res://assets/people"
 
 class Slope:
@@ -71,6 +72,27 @@ func things() -> void:
 						check(false, what + " has a corner without a direction")
 						break
 			check(count < 1600, "%s has %d triangles" % [what, count])
+	# What is outside is outside. The last ring of a pole, the cloth one sits on and a towel show it: the engine draws a skin that faces inwards as well, lit from the wrong side.
+	var pole := Shapes.new()
+	pole.tube(PackedVector3Array([Vector3(3, 0, 3), Vector3(3, 1, 3), Vector3(3.4, 2, 3)]), PackedFloat32Array([0.05]), 8, Color.WHITE)
+	for i in 9: check(pole.normals[i].dot((pole.points[i] - Vector3(3, 0, 3)).normalized()) > 0.9, "a tube is inside out")
+	for what in ["towel", "chair", "parasol"]:
+		var up := 0.0
+		var arrays := Beach.build([{"what": what, "at": [0, 0]}], ground).surface_get_arrays(0)
+		for i in arrays[Mesh.ARRAY_NORMAL].size():
+			# Of a chair only the seat lies flat.
+			if what != "chair" or arrays[Mesh.ARRAY_VERTEX][i].y < 5.52: up += arrays[Mesh.ARRAY_NORMAL][i].y
+		check(up > 0.0, "the upper side of a %s is below" % what)
+	# At the edge of the ground a towel stays away, and over a hole it is still a towel.
+	var edge := func(p: Vector2) -> float: return NAN if p.x < -0.2 else 0.0
+	var shore := Node3D.new()
+	check(Beach.lay(shore, [{"what": "towel", "at": [0, 0]}, {"what": "chair", "at": [0, 0]}, {"what": "towel", "at": [1, 0]}], edge).size() == 2, "a towel hangs over the edge")
+	shore.free()
+	var hole := func(p: Vector2) -> float: return NAN if p.distance_to(Vector2(0.2, 0.3)) < 0.1 else 1.0
+	for p in Beach.build([{"what": "towel", "at": [0, 0], "wide": 2.0, "long": 2.0}], hole).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if not p.is_finite():
+			check(false, "a towel over a hole goes nowhere")
+			break
 	# A towel is on the ground everywhere, not only in its middle.
 	var towel := Beach.build([{"what": "towel", "at": [3, 3], "wide": 2.0, "long": 2.4, "yaw": 0.7, "colours": ["ff0000", "ffffff", "ff0000"]}], ground)
 	for p in towel.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
@@ -117,6 +139,32 @@ func stay(name: String, footing: Slope, people: Array, brought: Array) -> void:
 	some.step(0.1, eye, 0.0)
 	check(some.count() == 0 and footing.blocks.size() == before, "%s: at night there are %d and %d blocks" % [name, some.count(), footing.blocks.size() - before])
 	some.step(0.1, eye, 1.0, true)
+	# Somebody whom another script frees is gone at once, however far off, and so is everybody when others are set down.
+	some.parties.filter(func(party): return party.visitors.people)[0].visitors.people[0].free()
+	var with := footing.blocks.size()
+	some.step(0.1, eye, 1.0)
+	check(some.count() == 1 and footing.blocks.size() == with - 1, "%s: %d are left of two, and %d blocks fewer" % [name, some.count(), with - footing.blocks.size()])
+	some.set_down({}, SHELF, footing)
+	check(some.count() == 0 and footing.blocks.size() == before, name + ": blocks of whom somebody else has followed")
+	# Whoever sits where the player sits makes room, and comes back behind their back.
+	some.set_down({"people": people, "things": brought}, SHELF, footing)
+	eye.look_at_from_position(first + Vector3(0, 2, 30), first)
+	some.step(0.1, eye, 1.0)
+	var all := footing.blocks.size()
+	var seat := Vector3(first.x, footing.floor_height_at(first), first.z)
+	check(some.taken(seat) and not some.taken(seat - Vector3(0.7, 0, 0)), name + ": nobody is said to sit there, or beside it")
+	some.kept_free = seat
+	some.step(0.1, eye, 1.0)
+	check(some.count() == 1 and footing.blocks.size() == all - 1 and not some.taken(seat), name + ": somebody stays on the player's lap")
+	some.kept_free = Vector3.INF
+	some.step(0.1, eye, 1.0)
+	check(some.count() == 1, name + ": somebody sits down out of nothing")
+	eye.look_at_from_position(first + Vector3(0, 2, 30), first + Vector3(0, 2, 90))
+	some.step(0.1, eye, 1.0)
+	check(some.count() == 2 and footing.blocks.size() == all, name + ": nobody comes back to a free seat")
+	# A party stays one where a square ends.
+	some.set_down({"people": [{"at": [39.7, 0], "yaw": 0.0, "who": people[0].who, "party": 7}], "things": [{"what": "parasol", "at": [40.4, 0], "party": 7}, {"what": "box", "at": [41, 0], "party": 8}]}, SHELF, footing)
+	check(some.parties.size() == 2 and some.parties.any(func(party): return party.visitors.people.size() == 1 and party.things.get_child_count() == 1), name + ": a parasol without who sits under it")
 	some.free()
 	check(footing.blocks.size() == before, name + ": blocks of nobody")
 	eye.free()

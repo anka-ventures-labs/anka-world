@@ -16,13 +16,24 @@ const SAG := 0.035
 const STOPS := {"parasol": 0.1, "chair": 0.34, "box": 0.3}
 
 
+# A towel over the edge of the ground would hang in the air.
+static func _rests(thing: Dictionary, at: Vector2, ground: Callable) -> bool:
+	if is_nan(ground.call(at)): return false
+	if thing.what != "towel": return true
+	var size := Vector2(thing.get("wide", 0.8), thing.get("long", 1.6)) * 0.56
+	for x in [-1.0, 0.0, 1.0]:
+		for z in [-1.0, 0.0, 1.0]:
+			if is_nan(ground.call(at + Vector2(x * size.x, z * size.y).rotated(-thing.get("yaw", 0.0)))): return false
+	return true
+
+
 ## The things as meshes under `parent`, one for each square of `cell` metres, seen from as far as `far`. Returns what lies there: the rows with ground under them.
 static func lay(parent: Node3D, things: Array, ground: Callable, cell := 40.0, far := 320.0) -> Array:
 	var squares := {}
 	var laid := []
 	for thing in things:
 		var at := Vector2(thing.at[0], thing.at[1])
-		if is_nan(ground.call(at)): continue
+		if not _rests(thing, at, ground): continue
 		var key := Vector2i((at / cell).floor())
 		if not squares.has(key): squares[key] = []
 		squares[key].append(thing)
@@ -137,14 +148,15 @@ static func towel(cloth: Shapes, frame: Transform3D, tints: Array, size: Vector2
 					z += back.y * over
 					lift += 0.03 * minf(1.0, over * 12.0)
 				var p := frame * Vector3(x, 0, z)
-				row.append(Vector3(p.x, ground.call(Vector2(p.x, p.z)) + lift, p.z))
+				var high: float = ground.call(Vector2(p.x, p.z))
+				row.append(Vector3(p.x, (frame.origin.y if is_nan(high) else high) + lift, p.z))
 				# Loops of cotton lie this way and that.
 				var worn: float = 0.93 + 0.14 * crease.get_noise_2d(x * 9.0, z * 9.0) - 0.16 * fold
 				var tint: Color = tints[b]
 				dye.append(Color(tint.r * worn, tint.g * worn, tint.b * worn))
 			rows.append(row)
 			colours.append(dye)
-	cloth.skin(rows, Color.WHITE, false, colours)
+	cloth.skin(rows, Color.WHITE, false, colours, -1.0)
 
 
 ## The folding kind with crossed legs and a slung seat, for somebody whose seat is 0.46 m high. The sitter's hips are over the origin.
@@ -168,7 +180,7 @@ static func chair(cloth: Shapes, hard: Shapes, frame: Transform3D, tint: Color) 
 			var z := lerpf(ahead - 0.02, back + 0.1, v)
 			var y := lerpf(0.68, 0.7, v) - 0.05 * 4.0 * v * (1.0 - v)
 			arm.append(PackedVector3Array([frame * Vector3(side * w * 1.1 - 0.035, y, z), frame * Vector3(side * w * 1.1 + 0.035, y, z)]))
-		cloth.skin(arm, tint)
+		cloth.skin(arm, tint, false, [], -1.0)
 	var seat := []
 	for j in 6:
 		var row := PackedVector3Array()
@@ -177,7 +189,7 @@ static func chair(cloth: Shapes, hard: Shapes, frame: Transform3D, tint: Color) 
 			var u := i / 3.0 - 1.0
 			row.append(frame * Vector3(u * w, 0.5 - (0.045 + 0.03 * sin(PI * v)) * (1.0 - u * u), lerpf(ahead, back, v)))
 		seat.append(row)
-	cloth.skin(seat, tint)
+	cloth.skin(seat, tint, false, [], -1.0)
 	var rest := []
 	for j in 6:
 		var row := PackedVector3Array()

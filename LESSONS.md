@@ -62,6 +62,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Feet stand on what is drawn.** A height rule and the drawn slab differed by 3 to 21 cm. Bake the footing from the drawn mesh.
 - **Ask a photograph for its date before asking it anything else.** The newest one of Malibu's beach, sharper than all others, showed ash where a row of houses had stood: it was taken after the fires of January 2025.
 - **An empty place is a wrong place.** The beach had been measured to the decimetre, sand, stones, wrack and tide, and looked dead. A survey from the air shows how many people come and where they sit: near the dry edge and in clusters. Half of what lies there is within 1.8 m of the next thing, on a beach a kilometre long.
+- **Whoever is set down later has to think of who is there already.** Everybody was solid, by the test's own radius, and still a trip saved on the empty sand at night went on at noon inside a ring of chairs. Save on every such place,
+  load at another hour, and walk away with the game's own walker.
 - **A right plan can stand at wrong heights.** Malibu's waterline agreed with the aerial photograph to a few metres while its road stood 2.3 m above the sea and the real one 5.5,
   and its sand fell to a flat bed that nobody had measured. Lay a few cross sections from a laser survey over the drawn ground before building on it.
 - **Move the ground, and what kept its own height floats.** Umbrellas in Malibu got their height when a player came near. The bake that carried them into the native game had no

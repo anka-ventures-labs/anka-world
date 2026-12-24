@@ -2,6 +2,7 @@
 import json
 import math
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -81,6 +82,7 @@ def judge(name, points, ground, bright, shade):
     middle = lambda one: (one["at"][0] - one["pole"][0]) * shade[0] + (one["at"][1] - one["pole"][1]) * shade[1]
     check(all(middle(c | {"pole": min(shades, key=lambda p: math.dist(p["at"], c["at"]))["at"]}) > 0 for c in chairs), f"{name}: a chair stands on the sunny side of its parasol")
     check(all(math.dist(a["at"], b["at"]) > 0.6 for i, a in enumerate(chairs) for b in chairs[:i]), f"{name}: chairs stand in each other")
+    check(all(any(p["party"] == c["party"] for p in shades) for c in chairs), f"{name}: a chair is of another party than its parasol")
     check(["ff0000", "00ff00"] in [p["colours"] for p in shades], f"{name}: the known colours are lost")
     talk = [p for p in day["people"] if p.get("habits") == gathering.TALKING]
     check(len(talk) == 2 and talk[0]["who"] != talk[1]["who"] and abs(abs(math.remainder(talk[0]["yaw"] - talk[1]["yaw"], math.tau)) - math.pi) < 0.01, f"{name}: two who stand together do not face each other: {talk}")
@@ -89,6 +91,17 @@ def judge(name, points, ground, bright, shade):
 
 judge("sand by a bent line", [[0, 0], [20, 3], [50, 14]], [226, 212, 184], [0.42, 0.36, 0.27], [0.5, -0.8])
 judge("a meadow", [[300, -50], [298, -110]], [150, 168, 104], [0.09, 0.12, 0.05], [-0.7, -0.35])
+# A line that begins elsewhere and runs the other way means the same places to both tools.
+line = {"line": [[0, 0], [20, 0]], "from": [20, 0], "zero": [15, 0]}
+marks = [{"s": 2, "off": 1, "kind": "stands"}]
+wish = {"marks": marks, "looks": [0, 1], "sun": [0, 1], "sand": [0.4] * 3, "standers": ["a", "b", "c"], "cloths": ["888888"]}
+there = along.places(along.line_of(line, Path(".")), marks)[0]["at"]
+with tempfile.TemporaryDirectory() as at:
+    (Path(at) / "map").mkdir()
+    (Path(at) / "map/plan.json").write_text(json.dumps(line))
+    for own in (line, {"line": "map/plan.json"}):
+        got = gathering.day(wish | own, Path(at))["people"][0]["at"]
+        check(got == there == [13, 1], f"a mark at {there} became somebody at {got}")
 try:
     gathering.day({"marks": [], "line": [[0, 0], [1, 0]], "looks": [0, 1], "sun": [0, 1], "sand": [0.4] * 3, "colours": [{"near": [1, 1], "colours": []}]}, Path("."))
     check(False, "a parasol that is not there was coloured")

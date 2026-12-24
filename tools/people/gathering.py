@@ -4,7 +4,7 @@
 
 The photograph says where, how many, how large, of what colour and who stands. It does not say what a small dark spot is, nor who somebody is. That the plan
 settles by shares and a seed, and it says so:
-  marks   the file of tools/measuring/scattered.py, and `line`, the same line as there. Both may be a path beside the plan or stand in it
+  marks   the file of tools/measuring/scattered.py, and `line`, the plan they were measured by. Or the marks themselves, and the points of the line with `from` and `zero` as there
   looks   [x, z], where most look: the sea, a stage
   sun     [x, z], towards the sun at midday, where a parasol leans and away from which its shade lies
   sitters, standers   folders under assets/people. Those in `standers` who can talk do so in pairs
@@ -23,9 +23,7 @@ import random
 import sys
 from pathlib import Path
 
-from shapely.geometry import LineString
-
-from tools.measuring.along import places
+from tools.measuring.along import line_of, places
 from tools.measuring.scattered import light, srgb
 
 ALONE = {"stand": 3, "look": 2, "look2": 2, "picture": 1}
@@ -44,9 +42,9 @@ def unmixed(colour, size, sand):
 
 
 def day(plan, here):
-    given = lambda key: json.loads((here / plan[key]).read_text()) if isinstance(plan[key], str) else plan[key]
-    marks, line = given("marks"), given("line")
-    if isinstance(line, dict): line = line["line"]
+    marks = json.loads((here / plan["marks"]).read_text()) if isinstance(plan["marks"], str) else plan["marks"]
+    # The same line as the marks were measured on, with its beginning and its direction.
+    line = line_of(json.loads((here / plan["line"]).read_text()), (here / plan["line"]).parent) if isinstance(plan["line"], str) else line_of(plan, here)
     dice = random.Random(plan.get("seed", 1))
     looks, sun, sand = heading(plan["looks"]), plan["sun"], plan["sand"]
     far = math.hypot(*sun)
@@ -61,14 +59,16 @@ def day(plan, here):
 
     def cloth(): return dice.choice(plan["cloths"])
 
+    party = 0
+
     def add(kind, at, yaw, since, **more):
-        kind.append({"at": [round(at[0], 2), round(at[1], 2)], "yaw": round((yaw + math.pi) % math.tau - math.pi, 3), "from": since} | more)
+        kind.append({"at": [round(at[0], 2), round(at[1], 2)], "yaw": round((yaw + math.pi) % math.tau - math.pi, 3), "from": since, "party": party} | more)
 
     def seat(at, yaw, since, habits, taken=True):
         add(things, at, yaw, since, what="chair", colours=[cloth()])
         if taken: add(people, at, yaw, since, who=who(plan["sitters"]), habits=habits)
 
-    placed = places(LineString(line), marks)
+    placed = places(line, marks)
     for known in plan.get("colours", []):
         near = [row for mark, row in zip(marks, placed) if row["kind"] == "parasol" and math.dist(known["near"], [mark["s"], mark["off"]]) < 1.0]
         if not near: raise SystemExit(f"No parasol at {known['near']} to colour")
@@ -77,6 +77,7 @@ def day(plan, here):
     alone = []
     for row in placed:
         at, since = row["at"], round(dice.random(), 2)
+        party += 1
         dye = [unmixed(row["colour"], row["size"], sand)] if "colour" in row and "size" in row else [cloth()]
         # What lies at the foot of a parasol belongs to whoever sits there.
         if row["kind"] in ("low", "towel") and any(math.dist(at, one["at"]) < 1.3 for one in shades): continue
@@ -110,6 +111,7 @@ def day(plan, here):
             elif what == "towel": add(things, at, row["yaw"], since, what="towel", long=1.6, wide=0.8, colours=dye)
     while alone:
         at, since = alone.pop(0)
+        party += 1
         near = min(alone, key=lambda other: math.dist(at, other[0]), default=None)
         if near and math.dist(at, near[0]) < 2.5 and plan.get("talkers"):
             alone.remove(near)
