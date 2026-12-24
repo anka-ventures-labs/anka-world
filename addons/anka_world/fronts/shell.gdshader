@@ -43,6 +43,7 @@ void fragment() {
 	float pixel = max(length(dFdx(v_face)), length(dFdy(v_face)));
 	NORMAL = FRONT_FACING ? N : -N;
 	v_sunny = 1.0;
+	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, wall_out = cross(v_right, vec3(0.0, 1.0, 0.0));
 	float l = t[0].x, r = w - t[0].y, s = t[0].z, top = h - t[0].w, arch = t[3].w;
 	if (arch > 0.0) { float a = clamp(2.0 * (p.x - l) / (r - l) - 1.0, -1.0, 1.0); top -= arch * (1.0 - sqrt(1.0 - a * a)); }
 	int back = int(t[4].x + 0.5);
@@ -97,9 +98,11 @@ void fragment() {
 					float share = anka_front_lit * t[6].z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r;
 					vec3 room = t[4].w > 7.0 ? anka_shop(b, d, vec3(w, h, t[4].w), seed, share, t[9].w) : anka_room(b, d, vec3(w, h, t[4].w), seed, share);
 					glass = true;
-					color = mix(vec3(tint.a), bars.rgb, frame);
+					float mirror;
+					vec3 street = anka_pane(d, vec2(v_along.x, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0)), tint.a, seed, mirror);
+					color = mix(vec3(mirror), bars.rgb, frame);
 					metal = 1.0 - frame;
-					glow = (dark ? anka_front_outside * tint.rgb * 0.03 : room * tint.rgb * (1.0 - tint.a)) * (1.0 - frame);
+					glow = (dark ? anka_front_outside * tint.rgb * 0.03 : room * tint.rgb * (1.0 - tint.a)) * (1.0 - frame) + street * (1.0 - frame);
 					vec2 pane = floor(vec2((b.x - lo.x) / each, dark ? 1.0 : 0.0)) + seed * 97.0;
 					vec2 fold = t[9].x > 0.0 ? anka_facet(v_along, t[9].x, t[9].yz) : vec2(0.0);
 					normal = normalize(N + T * (fold.x + (anka_dice(pane) - 0.5) * 0.02) + U * (fold.y + (anka_dice(pane + 3.0) - 0.5) * 0.02));
@@ -136,11 +139,18 @@ void fragment() {
 		rough = a.rough; metal = a.metal;
 		if (slot == 9) color *= 0.65;
 		if (slot == 7) {
-			float a1 = anka_dice(vec2(seed * 311.0, 2.0)), b1 = anka_dice(vec2(seed * 311.0, 5.0));
-			color = a1 < 0.3 ? vec3(0.55, 0.03, 0.03) : (a1 < 0.5 ? vec3(0.02, 0.12, 0.35) : (a1 < 0.65 ? vec3(0.02, 0.25, 0.10) : (a1 < 0.8 ? vec3(0.75, 0.42, 0.02) : vec3(0.75))));
+			float b1 = anka_dice(vec2(seed * 311.0, 5.0));
+			vec2 board_size = vec2(r - l, max(t[5].z, 0.05));
+			color = anka_board(vec2(p.x - l, p.y - h + t[0].w) / board_size, board_size, seed);
 			glow = color * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * step(b1, 0.8) * 0.9;
 		}
-		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) color *= anka_grime(v_along, texelFetch(anka_front_paint, ivec2(15, palette), 0).g);
+		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {
+			float age = texelFetch(anka_front_paint, ivec2(15, palette), 0).g;
+			color *= anka_grime(v_along, age);
+			if (!inside) rough += anka_front_age(color, p, vec2(w, h), vec4(l, s, r, top), back != 3, v_along, world, wall_out, 0.5, age, pixel);
+			color *= 1.0 - 0.22 * anka_front_wet;
+			rough = mix(rough, 0.4, 0.6 * anka_front_wet);
+		}
 		if (abs(dot(normal, U)) < 0.5) normal = normalize(normal + (T * a.tilt.x + U * a.tilt.y) * 0.5);
 	}
 	if (railed && rail == 1) {
@@ -194,6 +204,7 @@ void fragment() {
 	SPECULAR = spec;
 	NORMAL = FRONT_FACING ? normal : -normal;
 	AO = shade;
+	if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_surface(world, wall_out).x;
 	AO_LIGHT_AFFECT = 0.0;
 }
 

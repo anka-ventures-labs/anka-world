@@ -1,0 +1,112 @@
+{
+ "version": 1,
+ "far": {
+  "cell": 256,
+  "across": 2,
+  "down": 3
+ },
+ "plants": {
+  "avenue": {
+   "variants": [
+    {
+     "mesh": "avenue_0.glb.bin",
+     "far": 0,
+     "side": 11.44,
+     "height": 11.0,
+     "reach": 4.0,
+     "triangles": [
+      9724,
+      1076
+     ]
+    },
+    {
+     "mesh": "avenue_1.glb.bin",
+     "far": 1,
+     "side": 11.44,
+     "height": 11.0,
+     "reach": 4.0,
+     "triangles": [
+      9712,
+      1074
+     ]
+    }
+   ],
+   "leaf": "avenue.leaf.bin",
+   "bark": "bark_rough",
+   "bark_tone": [
+    0.36,
+    0.33,
+    0.29
+   ],
+   "form": "tree"
+  },
+  "street": {
+   "variants": [
+    {
+     "mesh": "street_0.glb.bin",
+     "far": 2,
+     "side": 7.8,
+     "height": 7.5,
+     "reach": 2.3,
+     "triangles": [
+      6332,
+      692
+     ]
+    },
+    {
+     "mesh": "street_1.glb.bin",
+     "far": 3,
+     "side": 7.8,
+     "height": 7.5,
+     "reach": 2.3,
+     "triangles": [
+      6300,
+      688
+     ]
+    }
+   ],
+   "leaf": "street.leaf.bin",
+   "bark": "bark_rough",
+   "bark_tone": [
+    0.4,
+    0.37,
+    0.32
+   ],
+   "form": "tree"
+  },
+  "shrub": {
+   "variants": [
+    {
+     "mesh": "shrub_0.glb.bin",
+     "far": 4,
+     "side": 1.29,
+     "height": 1.15,
+     "reach": 0.62,
+     "triangles": [
+      1680,
+      140
+     ]
+    },
+    {
+     "mesh": "shrub_1.glb.bin",
+     "far": 5,
+     "side": 1.29,
+     "height": 1.15,
+     "reach": 0.62,
+     "triangles": [
+      1680,
+      140
+     ]
+    }
+   ],
+   "leaf": "shrub.leaf.bin",
+   "bark": "bark_smooth",
+   "bark_tone": [
+    0.42,
+    0.38,
+    0.32
+   ],
+   "form": "bush"
+  }
+ }
+}

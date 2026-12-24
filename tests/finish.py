@@ -1,0 +1,99 @@
+"""What tools/finish makes of the two invented quarters of tests/streets.py, one level, one turned on a slope: python3 tests/finish.py WORK"""
+import json
+import math
+import sys
+import zlib
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE / "tools/play"))
+import bar
+from tools.finish import dress, views
+from tools.finish.land import CODE, FINISH, Land
+
+work = Path(sys.argv[1])
+
+
+def refused(what, *words, **more):
+    try: dress.dress(*words, **more)
+    except SystemExit as error: assert what in str(error), error
+    else: raise AssertionError("Not refused: " + what)
+
+
+for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_brick"), ("town_right", "dry_coast")):
+    out = work / f"finish_{town}"
+    report, d = dress.dress(work / town, out, name)
+    L = d.land
+    # Nothing stands in a house or on the road, and everything stands on the ground that is drawn.
+    for kind, rows in d.things.items():
+        if kind == "wires": continue
+        for x, y, z, _, size in rows:
+            here = FINISH[int(L.at(x, z))]
+            assert here not in ("house", "water", ""), (town, kind, here)
+            assert (here == "road") == (kind in ("drain", "manhole")) or kind == "litter", (town, kind, here)
+            assert abs(y - float(L.height(x, z))) < 0.02, (town, kind, y)
+    trees = np.frombuffer((out / "plants.bin").read_bytes(), "<f4").reshape(-1, 5)
+    assert len(trees) and set(L.at(trees[:, 0], trees[:, 2])) <= {CODE[k] for k in ("pavement", "path", "ground", "grass", "wood", "sand", "kerb")}, town
+    for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach * 0.8 - 0.3, "A crown grows into a house"
+    assert report["things"]["lamp"] and report["things"]["litter"] and report["things"]["drain"], report
+    # The sky: open in the middle of the road, less beside a wall, and the house over the street by its own height.
+    n, frame = d_sky = json.loads((out / "finish.json").read_text())["sky_map"].values()
+    sky = np.frombuffer(zlib.decompress((out / "sky.bin").read_bytes()), "<f2").reshape(n, n, 4)
+    def at(x, z): return sky[int((z - frame[1]) * frame[2] * n + n / 2), int((x - frame[0]) * frame[2] * n + n / 2)]
+    free = [(i, j) for j, i in np.argwhere(L.road)[::97] if L.off_house[j, i] > 9 and all(math.hypot(L.box[0] + i * L.cell - t[0], L.box[1] + j * L.cell - t[2]) > t[4] + 4 for t in d.trunks)]
+    tight = [(i, j) for j, i in np.argwhere(~L.house & (L.off_house < 1.2))[::7]]
+    mean = lambda some: float(np.mean([at(L.box[0] + (i + 0.5) * L.cell, L.box[1] + (j + 0.5) * L.cell)[0] for i, j in some]))
+    assert mean(free) > 0.6 and mean(tight) < mean(free) - 0.1, (town, mean(free), mean(tight))
+    house = max(L.houses, key=lambda h: h["height"])
+    i, j, _ = L.index(*house["middle"])
+    if L.house[j, i]: assert abs(at(*house["middle"])[2] + at(*house["middle"])[3] - house["top"]) < 0.6, "The sky map does not know how high a house is"
+    # Every view stands on a street and looks at something.
+    for row in views.rows(views.choose(L)):
+        assert not L.house[tuple(np.array(L.index(row["at"][0], row["at"][2])[:2])[::-1])], row
+    print("PASS a finish for", town, report["pack"])
+
+# The same words, the same bytes.
+again = work / "finish_again"
+dress.dress(work / "town_left", again, "tropical_city")
+for one in sorted((work / "finish_town_left").rglob("*")):
+    if one.is_file(): assert one.read_bytes() == (again / one.relative_to(work / "finish_town_left")).read_bytes(), one.name
+# A place's own value lies over the pack, beside what it does not touch, and the kinds of a list are one choice.
+_, d = dress.dress(work / "town_left", again, "tropical_city", {"from": "photograph 3", "ground": {"rows": {"road": {"low": [0.1, 0.1, 0.1]}}}, "plants": {"street": {"kinds": {"avenue": 1}}, "yard": {"kinds": {"avenue": 1}}}})
+said = json.loads((again / "finish.json").read_text())
+assert said["how"]["ground"]["rows"]["road"]["low"] == [0.1] * 3 and said["how"]["ground"]["rows"]["road"]["street"] and said["how"]["plants"]["street"]["kinds"] == {"avenue": 1}
+assert said["over"]["from"] == "photograph 3" and "stand-in" in said["stand_in"]
+assert [dress.pack("by latitude", a)[0] for a in (10, -35, 52)] == ["tropical_city", "dry_coast", "temperate_brick"]
+(work / "mine").mkdir()
+(work / "mine/letter.txt").write_text("keep")
+refused("holds something else", work / "town_left", work / "mine")
+refused("No finish called", work / "town_left", work / "other", "moon")
+# No two neighbours bought the same tin.
+walls = dress.varied(dress.pack("tropical_city")[1]["walls"])
+assert len({walls["palettes"][k]["wall"][0] for k in walls["palettes"] if k.startswith("white")}) == 3
+# A trench is as wide as it was dug, to two centimetres, though the squares are 25 cm.
+from tools.planting import draw  # noqa: E402,F401
+import cv2  # noqa: E402
+mend = cv2.imread(str(work / "finish_town_left/mend.bin"), cv2.IMREAD_UNCHANGED)
+assert mend.shape[2] == 3 and (mend[:, :, 2] > 128).any() and (mend[:, :, 2] == 0).any()
+print("PASS finishes: the same twice, a place's own values, refusals, neighbours, trenches")
+
+# The bar tells a plain street from a grained one, in the pictures and in the words.
+rng = np.random.default_rng(1)
+flat, grain = np.full((720, 1280, 3), 120, np.uint8), np.clip(120 + rng.normal(0, 14, (720, 1280, 1)) + 14 * np.sin(np.arange(1280) / 9)[None, :, None], 0, 255).astype(np.uint8).repeat(3, 2)
+book = json.loads((HERE / "tools/play/bar/bar.json").read_text())
+rect = {"tiles": [["road", 5, 0, 0.6, 1, 1], ["wall", 5, 0, 0.1, 1, 0.5]]}
+short = [bar.judge(bar.measure(p, *bar.by_hand(rect, (36, 64))), "day", book["least"]) for p in (flat, grain)]
+assert len(short[0]) >= 4 and not short[1], short
+# What a picture looks at comes out of the plan: straight down is the road, and a house stands where it stands.
+L = Land(work / "town_left", 0.5)
+L.names, L.top = FINISH, L.tops()
+row = views.rows(views.choose(L))[0]
+eye, look = np.array(row["at"]), np.array(row["look"])
+ahead = (look - eye) / np.linalg.norm(look - eye)
+right = np.cross(ahead, [0, 1, 0]); right /= np.linalg.norm(right)
+what, far = bar.seen(L, dict(eye_m=eye, forward=ahead, up=np.cross(right, ahead), fov_degrees=62, pixels=[1280, 720]), (36, 64))
+assert what[-1, 32] == "road" and far[-1, 32] < 4 and (what == "sky").any() and (what == "wall").any(), what[-1]
+print("PASS the bar: a plain colour falls short, grain does not, and it knows what it looks at")

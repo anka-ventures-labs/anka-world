@@ -51,6 +51,17 @@ static func lamp(style := {}) -> ArrayMesh:
 	return _done(s)
 
 
+## Only its arm and head, for a pole that is already there. The style is that of a lamp, and `lamp_at` says where it shines.
+static func lamp_arm(style := {}) -> ArrayMesh:
+	var p := LAMP.merged(style, true)
+	var s := Shapes.new()
+	var tip := Vector3(0, p.height + p.rise, p.arm)
+	s.tube(PackedVector3Array([Vector3(0, p.height - 0.25, 0.1), Vector3(0, p.height + p.rise * 0.6, p.arm * 0.5), tip]), PackedFloat32Array([0.028]), 6, tone(p.tone, p.rough))
+	_box(s, tip + Vector3(0, 0, p.head.z * 0.4), p.head, tone("4a4d50", 0.5), Basis(Vector3.RIGHT, -0.12), 0.02)
+	_box(s, tip + Vector3(0, -p.head.y * 0.52, p.head.z * 0.45), Vector3(p.head.x * 0.78, 0.012, p.head.z * 0.6), tone("ffffff", GLASS), Basis(Vector3.RIGHT, -0.12), 0.002)
+	return _done(s)
+
+
 static func lamp_at(style := {}, arm := 0) -> Vector3:
 	var p := LAMP.merged(style, true)
 	if p.globe > 0.0: return Vector3(0, p.height + p.globe, 0)
@@ -173,6 +184,27 @@ static func planter(style := {}) -> ArrayMesh:
 	for z in [-1.0, 1.0]: _box(s, Vector3(0, p.size.y * 0.5, z * (p.size.z * 0.5 - 0.03)), Vector3(p.size.x, p.size.y, 0.06), tone(p.tone, 0.85))
 	for x in [-1.0, 1.0]: _box(s, Vector3(x * (p.size.x * 0.5 - 0.03), p.size.y * 0.5, 0), Vector3(0.06, p.size.y, p.size.z - 0.12), tone(p.tone, 0.85))
 	_box(s, Vector3(0, p.size.y - 0.08, 0), Vector3(p.size.x - 0.1, 0.02, p.size.z - 0.1), tone("40321f", 0.95))
+	return _done(s)
+
+
+## The square of earth that a street tree stands in, with its stone edging.
+static func pit(style := {}) -> ArrayMesh:
+	var p := {"size": 0.95, "tone": "76736b", "earth": "2b2016"}.merged(style, true)
+	var s := Shapes.new()
+	_box(s, Vector3(0, 0.004, 0), Vector3(p.size, 0.012, p.size), tone(p.earth, 0.97), Basis.IDENTITY, 0.001)
+	for k in 4:
+		var turn := Basis(Vector3.UP, k * PI / 2)
+		_box(s, turn * Vector3(0, 0.02, p.size * 0.5), Vector3(p.size + 0.07, 0.04, 0.07), tone(p.tone, 0.9), turn, 0.006)
+	return _done(s)
+
+
+## A round pot of fired clay with earth in it, 0.42 m high at size 1.
+static func tub(style := {}) -> ArrayMesh:
+	var p := {"high": 0.42, "radius": 0.25, "tone": "94583d"}.merged(style, true)
+	var s := Shapes.new()
+	var flat := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO)
+	s.turned(flat, PackedVector2Array([Vector2(p.radius * 0.68, 0.0), Vector2(p.radius * 0.95, p.high * 0.86), Vector2(p.radius * 1.06, p.high * 0.87), Vector2(p.radius * 1.06, p.high), Vector2(p.radius * 0.9, p.high), Vector2(p.radius * 0.88, p.high * 0.9)]), 14, tone(p.tone, 0.85))
+	s.turned(flat, PackedVector2Array([Vector2(p.radius * 0.9, p.high * 0.9), Vector2(0.0, p.high * 0.92)]), 14, tone("35281b", 0.97))
 	return _done(s)
 
 

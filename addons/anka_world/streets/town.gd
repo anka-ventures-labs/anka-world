@@ -245,6 +245,18 @@ func _drop(id: String) -> void:
 	left.emit(id)
 
 
+## Finishes in sight that no place has given a surface to, or that are one colour and nothing else: for whoever checks that a street is not bare.
+func bare() -> Array:
+	var out := []
+	for finish in materials:
+		var mat = materials[finish]
+		if mat is StandardMaterial3D and mat.albedo_texture == null or mat is ShaderMaterial and mat.shader == preload("../weather/wettable.gdshader") and mat.get_shader_parameter("texture_albedo") == null: out.append(finish)
+	for finish in _plain:
+		if finish != "water" and not out.has(finish): out.append(finish)
+	out.sort()
+	return out
+
+
 func material(finish: String) -> Material:
 	if materials.has(finish): return materials[finish]
 	if not _plain.has(finish):

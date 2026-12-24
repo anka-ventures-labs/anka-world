@@ -85,3 +85,22 @@ float anka_wall_foot(float height, float along, float seed, float reach) {
 	float edge = reach * (0.45 + 0.75 * ragged);
 	return (1.0 - smoothstep(0.0, edge, height)) * (0.65 + 0.35 * fine);
 }
+
+// The same runoff out of a photograph: `streaks` is dark where dirt has run down from its upper edge, two metres across, and tiles along the
+// wall. drop: metres below the edge that sheds the water. reach: how far the longest trails run. 0 to 1.
+float anka_wall_trails(sampler2D streaks, float along, float drop, float reach, float seed) {
+	if (drop < 0.0 || drop > reach) return 0.0;
+	// Trails are longer under some stretches of the edge than under others.
+	float own = reach * mix(0.35, 1.0, anka_wall_noise(vec2(along * 0.45 + seed * 23.0, 9.1)));
+	float down = clamp(drop / own, 0.0, 1.0);
+	return texture(streaks, vec2(along * 0.5 + floor(seed * 7.0) * 0.37, down * 0.96 + 0.01)).r * step(drop, own);
+}
+
+// What the years do to paint: runoff, splash at the foot and joints as darker, browner paint. This is the one place that says so, for walls
+// that know their block (architecture/) and for fronts of a town (fronts/). Returns how much rougher the wall gets.
+float anka_wall_age(inout vec3 colour, float streak, float splash, float joint) {
+	colour = mix(colour, colour * vec3(0.5, 0.47, 0.42), streak * 0.62);
+	colour = mix(colour, mix(colour * 0.6, vec3(0.29, 0.24, 0.18), 0.45), splash * 0.5);
+	colour *= 1.0 - 0.55 * joint;
+	return 0.08 * splash;
+}

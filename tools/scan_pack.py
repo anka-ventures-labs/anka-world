@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pack a scanned material's colour and normal map into one relief picture.
 
-    python3 tools/scan_pack.py COLOUR NORMAL OUT.scan.bin [--size 1024] [--calm .5]
+    python3 tools/scan_pack.py COLOUR NORMAL OUT.scan.bin [--size 1024] [--calm .5] [--quality 92]
 
 Red and green are the normal map's (OpenGL, green up). Blue is how light each
 spot is against its neighbourhood, one half being the same, so the pigment can
@@ -34,8 +34,9 @@ if __name__ == "__main__":
     ask.add_argument("out")
     ask.add_argument("--size", type=int, default=1024)
     ask.add_argument("--calm", type=float, default=0.5)
+    ask.add_argument("--quality", type=int, default=92)
     a = ask.parse_args()
     picture = pack(cv2.imread(a.colour), cv2.imread(a.normal), a.size, a.calm)
-    ok, data = cv2.imencode(".jpg", picture, [cv2.IMWRITE_JPEG_QUALITY, 92, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+    ok, data = cv2.imencode(".jpg", picture, [cv2.IMWRITE_JPEG_QUALITY, a.quality, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
     open(a.out, "wb").write(data.tobytes())
     print(a.out, len(data) // 1024, "KB")

@@ -1,10 +1,12 @@
 """Start a new place on Atum World.
 
     git -C ENGINE fetch origin
-    python3 ENGINE/starter/new.py "Name of the place" FOLDER [--branch BRANCH]
+    python3 ENGINE/starter/new.py "Name of the place" FOLDER [--finish PACK] [--branch BRANCH]
 
 Writes a small game that already runs, walks, can be photographed and tested, and pins the
 engine's newest commit on main in it. FOLDER must be new or empty. --branch pins an open branch.
+PACK is how the streets look until you have measured them: tropical_city, dry_coast or temperate_brick. Without
+it all three come along and the latitude of the town chooses.
 """
 import argparse
 import re
@@ -21,6 +23,7 @@ def main():
     parser.add_argument("name")
     parser.add_argument("folder", type=Path)
     parser.add_argument("--branch", default="main")
+    parser.add_argument("--finish")
     args = parser.parse_args()
     folder = args.folder.resolve()
     if folder.exists() and any(folder.iterdir()): parser.error(f"{folder} is not empty")
@@ -42,6 +45,14 @@ def main():
         if path.is_file():
             path.write_text(path.read_text().replace("__NAME__", args.name).replace("__SLUG__", slug))
     subprocess.run([sys.executable, str(folder / "engine.py"), "candidate", str(HERE.parent), head, args.branch], check=True)
+    # What a town is dressed in: scans, plants and cloud.
+    packs = sorted({n.split("/")[2] for n in git("ls-tree", "-r", "--name-only", head, "--", "assets/finish/").decode().split()} - {"common"})
+    if args.finish and args.finish not in packs: parser.error(f"No finish called {args.finish}. There are: {', '.join(packs)}")
+    if packs:
+        said = folder / "game/data/place.json"
+        if args.finish: said.write_text(said.read_text().replace('"pack": "by latitude"', f'"pack": "{args.finish}"'))
+        wanted = ["assets/finish/common", *[f"assets/finish/{p}" for p in packs if args.finish in (None, p)], "assets/skies/decks"]
+        subprocess.run([sys.executable, str(folder / "engine.py"), "add", str(HERE.parent), *wanted], check=True)
     print(f"{folder}\nNext: read AGENTS.md there, then fill data/place.json from real sources.")
 
 

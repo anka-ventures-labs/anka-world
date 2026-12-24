@@ -8,6 +8,7 @@ uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic, repeat_d
 uniform sampler2D faces : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec2 cells = vec2(6.0, 8.0);
 uniform vec3 through = vec3(0.34, 0.42, 0.12);
+uniform vec3 daylight = vec3(0.0);
 varying vec2 share;
 varying vec3 tint;
 varying vec3 right;
@@ -63,6 +64,7 @@ void fragment() {
 	BACKLIGHT = ALBEDO * through;
 	float under = 0.5 - 0.5 * normalize(right * n.x + up * n.y + out_ * (n.z + 1e-3)).y;
 	EMISSION = ALBEDO * (vec3(0.8) + 4.0 * through) * 0.55 * mix(0.3, 1.0, under) * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
+	EMISSION += ALBEDO * (0.35 + 1.6 * through) * daylight * 0.22 * mix(0.35, 1.0, under);
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.2;
 }

@@ -1,0 +1,277 @@
+extends Node3D
+## A town with everything that makes a street look lived in, from what tools/finish worked out and the rules of a finish pack: aged ground, weathered
+## fronts with rooms, sky with cloud, trees, lamps, wires, drains, tubs and litter. It only puts together paving/, fronts/, planting/, roadside/,
+## vegetation/, environment/ and lighting/. Whoever outgrows one part takes that part over and leaves the others here.
+##
+##   var finish := Finish.new()
+##   add_child(finish)
+##   if finish.open("res://data/finish", "res://assets/finish"):
+##       finish.dress(town)                          # before town.open()
+##       town.open("res://data/town")
+##       finish.furnish(town.footing)                # posts, trunks and tubs stop feet and cars
+##       finish.sky(rig)
+##   finish.light(rig, hour)                         # after every change of the light
+##   finish.weather(wet)                             # every frame, weather/wet.gd
+##   finish.follow(eye)                              # every frame, or fill(eye) for everything at once
+
+const Paving := preload("../paving/paving.gd")
+const Fronts := preload("../fronts/fronts.gd")
+const Grove := preload("../planting/grove.gd")
+const Kit := preload("../roadside/kit.gd")
+const Lamps := preload("../roadside/lamps.gd")
+const Spread := preload("../roadside/spread.gd")
+const Debris := preload("../vegetation/debris.gd")
+const Still := preload("../environment/still.gd")
+const LIGHT := {"near": 14.0, "mid": 60.0, "fronts": 45.0, "lamps": 5, "small": 0.5}
+const FULL := {"near": 28.0, "mid": 100.0, "fronts": 90.0, "lamps": 14, "small": 1.0}
+
+## Set it before open(). For weak hardware: one copy of each scan on the ground, geometry of fronts and trees only close by, a few real lamps.
+var cheap := false
+var book := {}
+var how := {}
+var paving := Paving.new()
+var fronts := Fronts.new()
+var grove := Grove.new()
+var lamps := Lamps.new()
+var still := Still.new()
+var ware := ShaderMaterial.new()
+var counted := {}
+var _folder := ""
+var _assets := ""
+var _things := {}
+var _wet := -1.0
+
+
+# Scans that came packed with the engine, for fronts.gd, which asks for them as it asks environment/scanned.gd.
+class Packed extends RefCounted:
+	var folder := ""
+	func _picture(name: String, part: String) -> Texture2D:
+		var image := Image.new()
+		if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes("%s/%s/%s_%s.bin" % [folder, name, name, part])) != OK: return null
+		image.generate_mipmaps()
+		return ImageTexture.create_from_image(image)
+
+
+static func colour(v: Array) -> Color:
+	return Color(v[0], v[1], v[2])
+
+
+## False if there is no finish in `folder`. Then nothing is changed.
+func open(folder: String, assets: String) -> bool:
+	if not FileAccess.file_exists(folder.path_join("finish.json")): return false
+	var read = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("finish.json")))
+	if not read is Dictionary or read.get("version") != 1.0:
+		push_error("No finish of version 1 in " + folder)
+		return false
+	if not FileAccess.file_exists(assets.path_join("common/streaks.bin")):
+		push_error("No %s/common. Run: python3 engine.py add ENGINE assets/finish/common" % assets)
+		return false
+	book = read
+	how = read.how
+	_folder = folder
+	_assets = assets
+	still.open(folder.path_join("sky.bin"), book.sky_map)
+	_things = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("things.json")))
+	return true
+
+
+## Which numbers nobody has measured for this place.
+func stand_ins() -> String: return "%s, %s" % [book.pack, book.stand_in]
+
+
+func dress(town: Node3D) -> void:
+	var rule := LIGHT if cheap else FULL
+	var maps := {}
+	for key in book.maps: maps[key] = Vector4(book.maps[key][0], book.maps[key][1], book.maps[key][2], book.maps[key][3])
+	for pair in [["land", "land"], ["near_", "near"], ["mend", "mend"]]: maps[pair[0]] = Paving.map(_folder.path_join(pair[1] + ".bin"))
+	maps.pools = true
+	maps.lean = cheap
+	if not paving.open(_assets.path_join("common"), how.ground.rows, maps, how.ground.broad): return
+	var finishes := {"ground": [""], "wood": ["leaves"]}
+	for finish in ["road", "pavement", "path", "kerb", "grass", "sand"]: finishes[finish] = [finish]
+	for finish in how.ground.paint:
+		var row: Dictionary = how.ground.paint[finish]
+		finishes[finish] = ["road", colour(row.tone), row.left]
+	town.block = town.plan.get("section", 64.0) * 2.0 if town.plan else 128.0
+	town.together = paving.together(finishes)
+	for mat in paving.materials(): still.bind(mat)
+	# The same outlines keep stopping whoever walks into them.
+	town.without = ["wall", "roof"]
+	add_child(fronts)
+	var scans := Packed.new()
+	scans.folder = _assets.path_join("common/walls")
+	fronts.near = rule.fronts
+	fronts.setup(how.walls, _folder.path_join("fronts"), scans)
+	var streaks := Image.new()
+	streaks.load_jpg_from_buffer(FileAccess.get_file_as_bytes(_assets.path_join("common/streaks.bin")))
+	streaks.generate_mipmaps()
+	fronts.weather(how.walls.weather, ImageTexture.create_from_image(streaks))
+	for mat in fronts.materials(): still.bind(mat)
+	var over: Dictionary = how.walls.across
+	fronts.across(over.far, over.high, Color(over.tone))
+	fronts.signs(how.walls.signs)
+	_plant(rule)
+	_stand(rule)
+
+
+func _plant(rule: Dictionary) -> void:
+	add_child(grove)
+	var from := "%s/%s/plants" % [_assets, book.pack]
+	if book.plants_at.is_empty(): return
+	if not grove.open(from, {"near": rule.near, "mid": rule.mid}):
+		push_error("No plants for this pack. Run: python3 engine.py add ENGINE assets/finish/" + book.pack)
+		return
+	for name in ["bark_smooth", "bark_rough"]: grove.bark(name, ImageTexture.create_from_image(Paving.scan("%s/common/%s.scan.bin" % [_assets, name])))
+	var rows := FileAccess.get_file_as_bytes(_folder.path_join("plants.bin")).to_float32_array()
+	for kind in book.plants_at:
+		var part: Array = book.plants_at[kind]
+		grove.plant(kind, rows.slice(int(part[0]) * Grove.STRIDE, int(part[0] + part[1]) * Grove.STRIDE))
+	grove.finish()
+
+
+static func pose(row: Array) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, row[3]).scaled(Vector3.ONE * row[4]), Vector3(row[0], row[1], row[2]))
+
+
+func poses(kind: String) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for row in _things.get(kind, []): out.append(pose(row))
+	return out
+
+
+func _style(kind: String) -> Dictionary:
+	var said: Dictionary = how.things.get(kind, {}).get("style", {}).duplicate()
+	for key in said:
+		if said[key] is Array: said[key] = Vector3(said[key][0], said[key][1], said[key][2])
+	return said
+
+
+func _stand(rule: Dictionary) -> void:
+	ware.shader = preload("../roadside/ware.gdshader")
+	var small: float = rule.small
+	Spread.lay(self, Kit.lamp(_style("lamp")), poses("lamp"), ware, 320.0 * small, true, [], "lamps")
+	Spread.lay(self, Kit.bin(_style("bin")), poses("bin"), ware, 110.0 * small, true, [], "bins")
+	Spread.lay(self, Kit.bollard(_style("bollard")), poses("bollard"), ware, 90.0 * small, true, [], "bollards")
+	Spread.lay(self, Kit.drain(_style("drain")), poses("drain"), ware, 60.0 * small, false, [], "drains")
+	Spread.lay(self, Kit.manhole(_style("manhole")), poses("manhole"), ware, 70.0 * small, false, [], "manholes")
+	Spread.lay(self, Kit.pit(_style("pit")), poses("pit"), ware, 90.0 * small, false, [], "tree pits")
+	Spread.lay(self, Kit.tub(_style("tub")), poses("tub"), ware, 80.0 * small, true, [], "tubs")
+	Spread.lay(self, Kit.cable_pole(_style("pole")), poses("pole"), ware, 300.0 * small, true, [], "poles")
+	_wires()
+	_litter(small)
+	add_child(lamps)
+	var heads := []
+	var style := _style("lamp")
+	var high: float = Kit.LAMP.merged(style, true).height
+	for at in poses("lamp"): heads.append([at * Kit.lamp_at(style), high])
+	var held: Dictionary = how.things.get("pole", {}).get("lamp", {})
+	if held:
+		Spread.lay(self, Kit.lamp_arm(held), poses("pole"), ware, 200.0 * small, false, [], "lamps on poles")
+		for at in poses("pole"): heads.append([at * Kit.lamp_at(held), float(held.height)])
+	if heads:
+		lamps.setup(heads, {"tone": how.night.tone, "energy": how.night.energy, "pool": how.night.pool, "head": how.night.head, "spill": how.night.spill, "lights": rule.lamps})
+		lamps.reach([ware] + fronts.materials() + grove.materials())
+
+
+# Thick bundles that sag from pole to pole, one above the other, each with a slack of its own.
+func _wires() -> void:
+	var many := int(how.things.get("pole", {}).get("cables", 0))
+	if many == 0 or not _things.has("wires"): return
+	var high: float = _style("pole").get("high", 8.5)
+	var posts := poses("pole")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var by := {}
+	for pair in _things.wires:
+		var a: Transform3D = posts[int(pair[0])]
+		var b: Transform3D = posts[int(pair[1])]
+		var key := Vector2i(floori(a.origin.x / 100.0), floori(a.origin.z / 100.0))
+		if not by.has(key): by[key] = [[], []]
+		for x in [-0.55, 0.0, 0.55]: by[key][0].append([a * Vector3(x, high - 0.1, 0), b * Vector3(x, high - 0.1, 0)])
+		for i in many:
+			var drop := Vector3(dice.randf_range(-0.16, 0.16), high - 1.7 - dice.randf() * 1.1, 0.12)
+			by[key][1].append([a * drop, b * (drop + Vector3(0, dice.randf_range(-0.15, 0.15), 0))])
+	for key in by:
+		for i in 2:
+			var node := MeshInstance3D.new()
+			node.mesh = Kit.cables(by[key][i], [0.016, 0.03][i], [0.012, 0.019][i])
+			node.material_override = ware
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.visibility_range_end = 260.0
+			add_child(node)
+
+
+func _litter(small: float) -> void:
+	var row: Dictionary = how.things.get("litter", {})
+	if row.is_empty(): return
+	var by := [[], [], []]
+	for at in poses("litter"): by[posmod(hash(at.origin), 3)].append(at)
+	for i in 3:
+		var some: Array[Transform3D] = []
+		some.assign(by[i])
+		var mesh := Debris.litter({"seed": i + 3, "leaves": int(row.leaves), "twigs": int(row.twigs), "leaf": row.leaf, "tones": row.tones.map(func(t): return colour(t))})
+		Spread.lay(self, mesh, some, ware, 34.0 * small, false, [], "litter")
+
+
+## Whatever stands on the ground, for feet and wheels: streets/footing.gd.
+func furnish(footing: RefCounted) -> void:
+	var rounds := []
+	for kind in [["lamp", 0.12], ["pole", 0.2], ["bin", 0.3], ["bollard", 0.12], ["tub", 0.3]]:
+		for row in _things.get(kind[0], []): rounds.append([row[0], row[2], kind[1] * row[4]])
+	var rows := FileAccess.get_file_as_bytes(_folder.path_join("plants.bin")).to_float32_array()
+	for kind in book.plants_at:
+		var part: Array = book.plants_at[kind]
+		if grove.book.is_empty() or grove.book.plants[kind].variants[0].height < 3.0: continue
+		for i in range(int(part[0]), int(part[0] + part[1])): rounds.append([rows[i * 5], rows[i * 5 + 2], 0.18 * rows[i * 5 + 4]])
+	footing.furnish([], rounds)
+
+
+## Cloud for lighting/light_rig.gd: fair weather decks, if the place carries them. At night the sky over a town is not black, and what lamps and windows
+## throw on one side of a street comes back from the other.
+func sky(rig: Node3D, decks := "res://assets/skies/decks") -> void:
+	rig.profile.cloud_amount = float(how.sky.clouds)
+	rig.profile.high_amount = float(how.sky.high)
+	rig.profile.night_glow = colour(how.night.glow)
+	rig.profile.bounce_night = Color(how.night.fill[0])
+	rig.profile.bounce_energy = Vector2(how.night.fill[1], rig.profile.bounce_energy.y)
+	if ResourceLoader.exists(decks + "/low.webp"): rig.set_clouds(load(decks + "/low.webp"), load(decks + "/high.webp"))
+
+
+static func between(table: Array, hour: float) -> float:
+	for i in table.size() - 1:
+		if hour >= table[i][0] and hour <= table[i + 1][0]: return remap(hour, table[i][0], table[i + 1][0], table[i][1], table[i + 1][1])
+	return table[-1][1]
+
+
+func light(rig: Node3D, hour: float) -> void:
+	var high: float = rig.sun_direction.y
+	var night := smoothstep(0.05, -0.05, high)
+	var up := maxf(high, 0.0)
+	var day: Vector3 = rig.sky_light() + rig.sun_light() * (0.3 * up + 0.05)
+	# Lamps indoors are seen at night. By day they are a hundredth of what the sun gives.
+	fronts.tell("anka_front_lamp", lerpf(1.7, 0.08, smoothstep(-0.1, 0.08, high)))
+	fronts.light(day, rig.sun_direction, between(how.night.lit, hour), night)
+	grove.light(day)
+	ware.set_shader_parameter("lit", 6.0 * night)
+	if lamps.is_inside_tree() and lamps.profile: lamps.night = night
+
+
+## With weather/wet.gd: puddles on the ground, walls and stone that darken.
+func weather(wet: RefCounted) -> void:
+	if _wet < 0.0:
+		for mat in paving.materials(): wet.adopt(mat)
+	if _wet == wet.amount: return
+	_wet = wet.amount
+	fronts.tell("anka_front_wet", _wet)
+
+
+func follow(eye: Vector3) -> void:
+	fronts.follow(eye)
+	grove.update(eye)
+	lamps.update(eye)
+
+
+func fill(eye: Vector3) -> void:
+	fronts.fill(eye)
+	grove.update(eye)
+	lamps.update(eye)

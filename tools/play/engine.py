@@ -5,6 +5,7 @@
     python3 engine.py candidate ENGINE SHA BRANCH   try a pushed commit of an open branch
     python3 engine.py landed ENGINE                 the pinned commit has reached main
     python3 engine.py add ENGINE assets/cars/model_y [PLACE]   also carry this folder of the engine
+    python3 engine.py add ENGINE assets/cars/model_y assets/sounds/everyday ...   several at once
     python3 engine.py drop assets/cars/model_y      no longer carry it
 
 ENGINE is a clone of the engine. Files come from the commit, never from its working
@@ -118,16 +119,19 @@ def take(engine, commit, branch, trees=None):
     if newer: Path(__file__).write_bytes(newer)
 
 
-def add(engine, source, place):
+def add(engine, wanted):
     pin = verify()
-    source = source.strip("/")
-    for path in (source, place):
-        if not path or path.startswith("/") or ".." in path.split("/"):
-            raise Pin(f"Refused {path}")
-    for held_place in pin["trees"].values():
-        if (place + "/").startswith(held_place + "/") or (held_place + "/").startswith(place + "/"):
-            raise Pin(f"{place} overlaps {held_place}")
-    take(engine, pin["commit"], None, {**pin["trees"], source: place})
+    trees = dict(pin["trees"])
+    for source, place in wanted:
+        source = source.strip("/")
+        for path in (source, place):
+            if not path or path.startswith("/") or ".." in path.split("/"):
+                raise Pin(f"Refused {path}")
+        for held_place in trees.values():
+            if (place + "/").startswith(held_place + "/") or (held_place + "/").startswith(place + "/"):
+                raise Pin(f"{place} overlaps {held_place}")
+        trees[source] = place
+    take(engine, pin["commit"], None, trees)
 
 
 def drop(source):
@@ -150,8 +154,10 @@ def main(args):
     elif args[:1] == ["landed"] and len(args) == 2:
         pin = verify()
         reader(args[1], pin["commit"], "main", pin["repository"])
-    elif args[:1] == ["add"] and len(args) in (3, 4):
-        add(args[1], args[2], args[3].strip("/") if len(args) == 4 else "game/" + args[2].strip("/"))
+    elif args[:1] == ["add"] and len(args) == 4 and not args[3].startswith("assets/"):
+        add(args[1], [(args[2], args[3].strip("/"))])
+    elif args[:1] == ["add"] and len(args) > 2:
+        add(args[1], [(a, "game/" + a.strip("/")) for a in args[2:]])
     elif args[:1] == ["drop"] and len(args) == 2:
         drop(args[1])
     elif args:

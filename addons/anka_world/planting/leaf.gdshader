@@ -9,6 +9,8 @@ uniform float cutoff = 0.42;
 uniform vec3 through = vec3(0.38, 0.46, 0.12);
 uniform float rough = 0.6;
 uniform float shine = 0.16;
+// Light on level ground outside, for what of it comes through the leaves above. See grove.gd, light().
+uniform vec3 daylight = vec3(0.0);
 varying vec2 share;
 varying float open;
 varying vec3 tint;
@@ -41,6 +43,8 @@ void fragment() {
 	// Street lamps stand below most of a crown: its underside is bright, its top is not.
 	float under = 0.5 - 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	EMISSION = colour * (vec3(0.8) + 4.0 * through) * mix(0.25, 1.0, open) * mix(0.3, 1.0, under) * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
+	// A leaf lets through about as much as it throws back, yellower. Each layer of leaves on the way takes its share.
+	EMISSION += colour * (0.35 + 1.6 * through) * daylight * mix(0.10, 0.42, open * open) * mix(0.35, 1.0, under);
 	ROUGHNESS = rough;
 	SPECULAR = shine * open;
 	AO = mix(0.42, 1.0, open);

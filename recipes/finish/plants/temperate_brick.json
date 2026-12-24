@@ -1,0 +1,151 @@
+{
+ "about": "Street trees and shrubs of a cool wet city. Stand-ins: count and measure the real ones.",
+ "plants": {
+  "avenue": {
+   "form": "tree",
+   "species": "lime tree, Tilia",
+   "from": "stand-in: a sheet made for another place, sizes not measured here",
+   "height": 11.0,
+   "reach": 4.0,
+   "clear": 3.0,
+   "bole": 0.17,
+   "twig": 1.05,
+   "thin": 3,
+   "boughs": 22,
+   "steep": [
+    0.6,
+    1.0,
+    1.8
+   ],
+   "spring": 0.7,
+   "leaf": {
+    "scan": "LeafSet014",
+    "use": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "tone": [
+     0.28,
+     0.39,
+     0.15
+    ],
+    "flip": []
+   },
+   "twigs_like": {
+    "leaves": 80,
+    "leaf": 0.13,
+    "width": 0.85,
+    "droop": 0.3,
+    "forks": 8
+   },
+   "bark": "bark_rough",
+   "bark_tone": [
+    0.36,
+    0.33,
+    0.29
+   ],
+   "seeds": [
+    7,
+    8
+   ]
+  },
+  "street": {
+   "form": "tree",
+   "species": "young street tree with lobed leaves",
+   "from": "stand-in: a sheet made for another place, sizes not measured here",
+   "height": 7.5,
+   "reach": 2.3,
+   "clear": 2.4,
+   "bole": 0.11,
+   "twig": 0.8,
+   "thin": 3,
+   "boughs": 15,
+   "steep": [
+    0.45,
+    0.9,
+    1.8
+   ],
+   "spring": 0.7,
+   "leaf": {
+    "scan": "LeafSet016",
+    "use": [
+     0,
+     1,
+     3,
+     4
+    ],
+    "tone": [
+     0.27,
+     0.38,
+     0.14
+    ],
+    "flip": []
+   },
+   "twigs_like": {
+    "leaves": 80,
+    "leaf": 0.13,
+    "width": 0.85,
+    "droop": 0.3,
+    "forks": 8
+   },
+   "bark": "bark_rough",
+   "bark_tone": [
+    0.4,
+    0.37,
+    0.32
+   ],
+   "seeds": [
+    4,
+    5
+   ]
+  },
+  "shrub": {
+   "form": "bush",
+   "species": "clipped box",
+   "from": "stand-in: a sheet made for another place, sizes not measured here",
+   "height": 1.15,
+   "reach": 0.62,
+   "bole": 0.03,
+   "twig": 0.27,
+   "twigs": 420,
+   "thin": 6,
+   "leaf": {
+    "scan": "LeafSet024",
+    "use": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "tone": [
+     0.2,
+     0.31,
+     0.12
+    ],
+    "flip": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "twigs_like": {
+    "leaves": 40,
+    "leaf": 0.2,
+    "width": 0.7,
+    "forks": 5
+   },
+   "bark": "bark_smooth",
+   "seeds": [
+    1,
+    2
+   ]
+  }
+ }
+}

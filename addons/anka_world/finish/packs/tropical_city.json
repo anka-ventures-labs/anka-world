@@ -1,0 +1,125 @@
+{
+ "like": "base",
+ "about": "A dense city of the hot, wet tropics: narrow plastered houses with shops below, patched asphalt, small concrete pavers, evergreen trees, poles with cables.",
+ "from": "stand-in: styles of houses from Vietnamese streets, estimated by eye; nothing measured in your place",
+ "sky": {"clouds": 1.0, "high": 0.7, "aerosol_depth": 0.35},
+ "town": {"storeys": [2, 5], "small_storeys": [1, 4], "small_area": 45},
+ "ground": {
+  "rows": {
+   "road": {"wide": 1.0, "second": {"share": 0.4}},
+   "pavement": {"joint": [0.3, 0.3, 0.006, 0.0], "low": [0.36, 0.33, 0.31], "high": [0.6, 0.55, 0.51], "stone": [0.4, 0.38, 0.33, 0.2], "dirt": 0.85, "broken": 0.08},
+   "soil": {"low": [0.24, 0.17, 0.11], "high": [0.5, 0.38, 0.27]}
+  },
+  "wild": "yard"
+ },
+ "walls": {
+  "weather": 1.7,
+  "signs": ["CÀ PHÊ", "TẠP HÓA", "NHÀ THUỐC", "BÁNH MÌ", "CƠM TẤM", "PHỞ", "SỬA XE", "ĐIỆN THOẠI", "KHÁCH SẠN", "TIỆM VÀNG", "QUẦN ÁO", "TRÀ SỮA", "IN ẤN", "HỚT TÓC"],
+  "usual": "tube",
+  "palettes": {
+   "white": {"like": "base", "wall": ["#d5d0c4", "plaster"], "trim": ["#cfcabd", "plaster"], "roof": ["#8a3b2e", "sheet"], "age": 0.6},
+   "cream": {
+    "like": "base",
+    "wall": ["#d6c8a6", "plaster"],
+    "accent": ["#9a958a", "concrete"],
+    "trim": ["#ddd5c0", "plaster"],
+    "roof": ["#8a3b2e", "sheet"],
+    "frame": ["#3a3c3e", "metal"],
+    "age": 0.6
+   },
+   "yellow": {"like": "base", "wall": ["#c9a75c", "plaster"], "trim": ["#d8c9a0", "plaster"], "roof": ["#45698a", "sheet"], "frame": ["#5a4030", "metal"], "age": 0.7},
+   "green": {"like": "base", "wall": ["#9db093", "plaster"], "trim": ["#c9cdbf", "plaster"], "roof": ["#7d3a30", "sheet"], "frame": ["#d8d8d2", "metal"], "age": 0.7},
+   "blue": {"like": "base", "wall": ["#9aafbd", "plaster"], "trim": ["#cdd2d3", "plaster"], "roof": ["#5b7f96", "sheet"], "frame": ["#d8d8d2", "metal"], "age": 0.6},
+   "pink": {
+    "like": "base",
+    "wall": ["#bf917f", "plaster"],
+    "accent": ["#9b8d84", "concrete"],
+    "trim": ["#d5c3b6", "plaster"],
+    "roof": ["#6e6f70", "sheet"],
+    "frame": ["#5a4030", "metal"],
+    "age": 0.65
+   },
+   "grey": {"like": "base", "wall": ["#96938c", "concrete"], "accent": ["#85827b", "concrete"], "trim": ["#a5a199", "concrete"], "roof": ["#7f8486", "sheet"], "age": 0.95}
+  },
+  "styles": {
+   "tube": {
+    "storey": 3.2,
+    "unit": 4.5,
+    "face": "narrow",
+    "motley": true,
+    "palettes": ["white", "white", "cream", "cream", "yellow", "green", "blue", "pink", "grey"],
+    "parapet": 0.9,
+    "zones": [
+     {
+      "floors": 1,
+      "height": 3.6,
+      "rows": {"front": {"repeat": [[["shop", "shop", "shop", "roller", "gate"], 4.0]], "least": 0.3, "plain": "gate"}, "side": "blind accent", "party": "blind accent"}
+     },
+     {
+      "rows": {
+       "front": {"repeat": [[["tube balcony", "tube glass balcony", "tube window", "tube balcony"], 4.0]], "least": 0.3, "plain": "blind"},
+       "side": {"ends": [["blind accent", 0.6]], "repeat": [["blind accent", 3.4], ["side window", 4.2]], "plain": "blind accent"},
+       "party": "blind accent"
+      }
+     }
+    ],
+    "crown": {"front": "parapet", "side": "blind accent", "party": "blind accent"},
+    "roof": [
+     {"kind": "box", "wide": 0.94, "deep": 0.32, "high": 2.7, "share": 0.5, "z": 0.62},
+     {"kind": "canopy", "wide": 0.8, "deep": 0.3, "high": 2.5, "share": 0.45, "z": 0.12},
+     {"kind": "tank", "wide": 1.7, "deep": 1.1, "high": 1.5, "share": 0.5, "x": "any", "z": 0.85}
+    ]
+   },
+   "home": {
+    "like": "tube",
+    "zones": [
+     {
+      "floors": 1,
+      "height": 3.4,
+      "rows": {"front": {"repeat": [[["gate", "roller", "entry"], 3.6]], "least": 0.3, "plain": "gate"}, "side": "blind accent", "party": "blind accent"}
+     },
+     {"rows": {"front": {"repeat": [[["tube window", "tube balcony"], 3.8]], "least": 0.3, "plain": "blind"}, "side": "blind accent", "party": "blind accent"}}
+    ]
+   },
+   "block": {
+    "storey": 3.5,
+    "parapet": 1.0,
+    "palettes": ["white", "cream", "grey"],
+    "face": "wide",
+    "zones": [
+     {"floors": 1, "height": 4.2, "rows": {"front": {"repeat": [["shop", 4.2]], "plain": "blind"}, "side": "blind"}},
+     {
+      "rows": {"front": {"repeat": [["wide window", 3.4]], "plain": "blind"}, "side": {"repeat": [["blind", 2.0], ["wide window", 3.4]], "plain": "blind"}, "party": "blind accent"}
+     }
+    ],
+    "crown": {"front": "parapet"},
+    "roof": [
+     {"kind": "box", "wide": 4.0, "deep": 3.5, "high": 2.8, "x": "any", "z": "any", "whole": true},
+     {"kind": "tank", "wide": 1.7, "deep": 1.1, "high": 1.5, "x": "any", "z": "any"}
+    ]
+   },
+   "shed": {
+    "storey": 3.0,
+    "palettes": ["grey", "white"],
+    "face": "wide",
+    "zones": [{"rows": {"front": {"repeat": [["gate", 3.5]], "least": 0.3, "plain": "gate"}, "side": "blind"}}],
+    "roof": [{"kind": "shed roof", "over": 0.3, "high": 0.5}]
+   }
+  },
+  "choose": [
+   {"height": [0, 3.7], "style": {"shed": 1}},
+   {"area": [0, 26], "style": {"home": 1}},
+   {"area": [900, 1000000000.0], "style": {"block": 1}},
+   {"height": [18, 999], "style": {"block": 1}},
+   {"area": [330, 900], "style": {"block": 3, "tube": 1}},
+   {"fronts": [0, 0], "style": {"home": 1}},
+   {"style": {"tube": 4, "home": 1}}
+  ]
+ },
+ "plants": {
+  "street": {"kinds": {"street": 2.0, "tiered": 1.0, "avenue": 1.0}, "every": 8.0, "share": 0.8},
+  "yard": {"kinds": {"avenue": 1.0, "street": 2.0, "shrub": 2.0}},
+  "tubs": {"share": 0.45}
+ },
+ "things": {"pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}}
+}

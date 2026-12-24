@@ -194,7 +194,13 @@ def write(path, what): path.write_text(json.dumps(what, ensure_ascii=False, sepa
 
 if __name__ == "__main__":
     if not 3 <= len(sys.argv) <= 5: raise SystemExit(__doc__)
-    report = build(sys.argv[1], sys.argv[2], *[json.loads(Path(p).read_text()) for p in sys.argv[3:]])
+    from tools.finish import dress
+    rules, *rest = [json.loads(Path(p).read_text()) for p in sys.argv[3:]] or [{}]
+    # A place whose data/place.json names a finish gets its storeys and widths too, wherever its own rules say nothing.
+    wanted = dress.asked(sys.argv[2])
+    if wanted: rules = merged(dress.pack(wanted["pack"], json.loads((Path(sys.argv[1]) / "map.json").read_text())["box"][0])[1].get("town", {}), rules)
+    report = build(sys.argv[1], sys.argv[2], rules, *rest)
     print(json.dumps({k: v if not isinstance(v, list) else len(v) for k, v in report.items()}))
     if report["broken"]: print("in parts only:", ", ".join(report["broken"][:12]))
+    if wanted: print("dressed with stand-ins:", json.dumps(dress.for_place(sys.argv[2]), ensure_ascii=False))
     for one in report["tight"][:12]: print(f"tight: {one['name'] or 'unnamed'} ({', '.join(one['way'])}) leaves {one['clear']} m between buildings")

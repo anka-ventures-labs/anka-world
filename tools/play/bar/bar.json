@@ -1,0 +1,17 @@
+{
+ "about": "What tools/play/bar.py asks of a street view. The least that Malibu's streets of December 2026 and photographs of streets in Hanoi show, less a third. README.md says how each number came out on which picture.",
+ "least": {
+  "road 2 m": {"fine": 2.8, "broad": 1.4},
+  "road 5 m": {"fine": 2.3, "broad": 1.2},
+  "road 15 m": {"fine": 2.0},
+  "pavement 2 m": {"fine": 2.8, "broad": 1.4},
+  "pavement 5 m": {"fine": 1.6, "broad": 1.1},
+  "wall 5 m": {"fine": 0.7, "broad": 1.0},
+  "whole": {"night black": 0.25, "night bright": 0.1}
+ },
+ "counted": {"things for every ten metres of kerb": {"least": 1.0}, "share of fronts that look like the one beside them": {"most": 0.2}},
+ "pictures": [
+  {"file": "malibu-pavement.jpg", "kind": "pavement", "time": "day", "from": "Malibu in Wanderlust, part of records/runs/engines/coastal-light/coast.webp"},
+  {"file": "malibu-road.jpg", "kind": "kerb", "time": "day", "from": "Malibu in Wanderlust, part of records/runs/engines/malibu/forecourt.webp"}
+ ]
+}

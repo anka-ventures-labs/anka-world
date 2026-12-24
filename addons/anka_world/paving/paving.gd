@@ -35,12 +35,23 @@ static func map(path: String) -> ImageTexture:
 
 
 ## `rows` is {name: {scan, metres, low, high, ...}} in the order that the land map counts in. `maps` holds land, near and town.
-func open(folder: String, rows: Dictionary, maps := {}) -> bool:
+## `broad` is a scan of many metres, {scan, metres}, for rows that say how strongly it shows (`wide`).
+func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 	if rows.size() > MOST:
 		push_error("More than %d kinds of ground" % MOST)
 		return false
 	var layers := PackedStringArray()
 	var images: Array[Image] = []
+	var bring := func(name: String) -> int:
+		var layer := layers.find(name)
+		if layer >= 0: return layer
+		var image := scan(folder.path_join(name + ".scan.bin"))
+		if image == null: return -1
+		layers.append(name)
+		images.append(image)
+		return layers.size() - 1
+	var age := PackedVector4Array()
+	var worn := PackedVector4Array()
 	var lay := PackedVector4Array()
 	var low := PackedVector3Array()
 	var high := PackedVector3Array()
@@ -52,18 +63,18 @@ func open(folder: String, rows: Dictionary, maps := {}) -> bool:
 	names = PackedStringArray(rows.keys())
 	for name in rows:
 		var row: Dictionary = rows[name]
-		var layer := layers.find(row.scan)
-		if layer < 0:
-			layer = layers.size()
-			layers.append(row.scan)
-			var image := scan(folder.path_join(row.scan + ".scan.bin"))
-			if image == null: return false
-			images.append(image)
+		var layer: int = bring.call(row.scan)
+		if layer < 0: return false
 		lay.append(Vector4(layer, row.metres, row.get("contrast", 1.0), row.get("relief", 1.0)))
 		low.append(linear(row.low))
 		high.append(linear(row.high))
 		var rough: Array = row.get("rough", [0.85, 0.95])
 		look.append(Vector4(rough[0], rough[1], row.get("patches", 0.12), 1.0 if row.get("street", false) else 0.0))
+		var second: Dictionary = row.get("second", {})
+		var other: int = bring.call(second.scan) if second else 0
+		if other < 0: return false
+		age.append(Vector4(other, second.get("metres", 0.0), second.get("share", 0.5), second.get("depth", 0.0)))
+		worn.append(Vector4(row.get("wide", 0.0) if broad else 0.0, row.get("dirt", 0.0), row.get("tracks", 0.12), row.get("broken", 0.0)))
 		var j: Array = row.get("joint", [0, 0, 0, 0])
 		joint.append(Vector4(j[0], j[1], j[2], j[3]))
 		var s: Array = row.get("stone", [0.6, 0.6, 0.6, 0.0])
@@ -74,14 +85,17 @@ func open(folder: String, rows: Dictionary, maps := {}) -> bool:
 	if bands.size() > 4: push_error("More than four bands")
 	bands.resize(4)
 	band_tones.resize(4)
+	var far: int = bring.call(broad.scan) if broad else 0
+	if far < 0: return false
 	var array := Texture2DArray.new()
 	if array.create_from_images(images) != OK:
 		push_error("Scans of one table must be of one size")
 		return false
 	while lay.size() < MOST:
-		for list in [lay, look, joint, stone]: list.append(Vector4.ZERO)
+		for list in [lay, look, joint, stone, age, worn]: list.append(Vector4.ZERO)
 		for list in [low, high]: list.append(Vector3.ZERO)
-	_shared = {"scans": array, "lay": lay, "low": low, "high": high, "look": look, "joint": joint, "stone": stone, "bands": bands, "band_tones": band_tones}
+	_shared = {"scans": array, "lay": lay, "low_tone": low, "high_tone": high, "look": look, "joint": joint, "stone": stone, "bands": bands, "band_tones": band_tones, "age": age, "worn": worn,
+		"broad_scan": Vector2(far, broad.get("metres", 0.0))}
 	for key in maps: _shared[key] = maps[key]
 	return true
 
@@ -129,3 +143,7 @@ func together(finishes: Dictionary) -> Dictionary:
 
 func weather(wet: float) -> void:
 	for mat in _made: mat.set_shader_parameter("wet", wet)
+
+
+## Every material that was made, for a wet.gd, a field or lamps.
+func materials() -> Array[ShaderMaterial]: return _made
