@@ -10,6 +10,7 @@ python3 engine.py drop assets/cars/model_y
 | Folder | What | Size | Read by |
 | --- | --- | --- | --- |
 | [cars/model_y](cars/model_y) | Tesla Model Y Performance 2025, inside and out, measured from 43 photographs. Built by [recipes/cars/model_y](../recipes/cars/model_y) | 19 MB | `vehicles/bodywork.gd`, `cabin.gd` |
+| [cars/vinfast_vf3](cars/vinfast_vf3) | VinFast VF 3, Vietnam's small two-door, with a white roof, measured in photographs. No cabin. Built by [recipes/cars/vinfast_vf3](../recipes/cars/vinfast_vf3) | 4 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/vinfast_vf6](cars/vinfast_vf6) | VinFast VF 6 Plus, Vietnam, measured in 13 photographs. No cabin. Built by [recipes/cars/vinfast_vf6](../recipes/cars/vinfast_vf6) | 5 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/vinfast_vf8](cars/vinfast_vf8) | VinFast VF 8 Plus of 2022 to 2025, Vietnam, measured in nine photographs and VinFast's own drawings. No cabin. Built by [recipes/cars/vinfast_vf8](../recipes/cars/vinfast_vf8) | 5 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/volvo_s90](cars/volvo_s90), [cars/porsche_930](cars/porsche_930), [cars/defender_110](cars/defender_110), [cars/vw_t1](cars/vw_t1), [cars/wrangler_jk](cars/wrangler_jk) | Other cars for the road, from openly licensed models, at published sizes. No cabins. **CC BY 4.0: the game must show their credits.** Built by [recipes/cars](../recipes/cars) | 2 to 12 MB each | `vehicles/car.gd`, `streets/fleet.gd` |

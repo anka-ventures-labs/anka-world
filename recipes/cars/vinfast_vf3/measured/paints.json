@@ -1,0 +1,50 @@
+{
+ "roof": {
+  "pigment": "#e9eaea",
+  "metal": 0.0,
+  "flake": 0.1
+ },
+ "two": {
+  "Summer Yellow": {
+   "pigment": "#e5b30e",
+   "metal": 0.0,
+   "flake": 0.1
+  },
+  "Rose Pink": {
+   "pigment": "#e3a7a3",
+   "metal": 0.0,
+   "flake": 0.15
+  },
+  "Sky Blue": {
+   "pigment": "#16a9cf",
+   "metal": 0.05,
+   "flake": 0.2
+  }
+ },
+ "one": {
+  "Infinity Blanc": {
+   "pigment": "#e9eaea",
+   "metal": 0.0,
+   "flake": 0.1
+  },
+  "Zenith Grey": {
+   "pigment": "#9a9cab",
+   "metal": 0.25,
+   "flake": 0.35
+  },
+  "Solar Ruby": {
+   "pigment": "#ab1023",
+   "metal": 0.15,
+   "flake": 0.3
+  },
+  "Urban Mint": {
+   "pigment": "#72806a",
+   "metal": 0.3,
+   "flake": 0.4
+  }
+ },
+ "share": {
+  "two": 1.7,
+  "one": 2.3
+ }
+}
