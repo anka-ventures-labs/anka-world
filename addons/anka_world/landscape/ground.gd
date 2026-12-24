@@ -34,7 +34,10 @@ static func below(mat: ShaderMaterial, picture: Texture2D, frame: Rect2, shade :
 
 ## A picture made by the tools: as Godot has imported it, or straight from its file where nobody has.
 static func picture(path: String) -> Texture2D:
-	if ResourceLoader.exists(path) and _imported(path): return load(path)
+	if ResourceLoader.exists(path) and _imported(path):
+		var kept: Texture2D = load(path)
+		# There may be one for other graphics cards only.
+		if kept: return kept
 	var image := Image.load_from_file(path)
 	if image == null: return null
 	image.generate_mipmaps()

@@ -14,6 +14,7 @@ writes nothing if a file here is another one, unless you say --over. Files of yo
 which they are. The game reads the files that `get` wrote and never the store.
 """
 import argparse
+import contextlib
 import fnmatch
 import hashlib
 import io
@@ -51,7 +52,11 @@ def plain(path):
     return path
 
 
-def left(path, leave): return any(fnmatch.fnmatchcase(part, g) for g in NEVER for part in PurePosixPath(path).parts) or any(fnmatch.fnmatchcase(path, g) for g in leave)
+def left(path, leave):
+    """Whether that stays out. What lies in a folder that stays out does so too."""
+    parts = PurePosixPath(path).parts
+    ways = ["/".join(parts[:k]) for k in range(1, len(parts) + 1)]
+    return any(fnmatch.fnmatchcase(part, g) for g in NEVER for part in parts) or any(fnmatch.fnmatchcase(way, g) for g in leave for way in ways)
 
 
 def own(home, path):
@@ -140,6 +145,7 @@ def put(book, name, holds, leave, where):
         if not own(home, path).exists(): raise Trouble(f"There is no {path}")
     names = files(home, holds, leave)
     if not names: raise Trouble("Nothing to pack")
+    for path in names: plain(path)
     apart(names)
     old = said["packs"].get(name)
     if old and (old["holds"], old["leave"]) == (holds, leave) and old["contents"] == contents(home, names) and (store / old["file"]).is_file() and digest(store / old["file"]) == old["sha256"]:
@@ -156,7 +162,10 @@ def put(book, name, holds, leave, where):
                 one.size, one.mode = len(data), 0o644
                 tar.addfile(one, io.BytesIO(data))
         same = together(sums)
-        if contents(home, files(home, holds, leave)) != same: raise Trouble("Somebody changed the files meanwhile. Once more, please")
+
+        def still():
+            if contents(home, files(home, holds, leave)) != same: raise Trouble("Somebody changed the files meanwhile. Once more, please")
+        still()
         sha = digest(made)
         file = f"{name}-{sha[:12]}.tar.xz"
 
@@ -164,6 +173,8 @@ def put(book, name, holds, leave, where):
             shutil.copyfile(made, at)
             if digest(at) != sha: raise Trouble("The store does not give back what was put there")
         publish(store / file, lay)
+        # A drive may take its time. Then the pack lies there, right and in no list.
+        still()
         pack = {"file": file, "bytes": made.stat().st_size, "sha256": sha, "contents": same, "files": len(names), "size": size, "holds": holds, "leave": leave}
     # The list may have got another pack in the meantime.
     said = read(book, new=True)
@@ -206,26 +217,49 @@ def unpack(pack, packed, work):
     return came, sums
 
 
-def lay_new(came, at):
-    """There where nothing is. Whatever somebody has saved there a moment ago stays."""
+@contextlib.contextmanager
+def inside(home, path):
+    """The folder of that file, made if need be and held open: nobody can put a link in its way any more."""
+    at = os.open(home, os.O_RDONLY | os.O_DIRECTORY)
     try:
-        try: os.link(came, at)
+        for part in PurePosixPath(path).parts[:-1]:
+            with contextlib.suppress(FileExistsError): os.mkdir(part, dir_fd=at)
+            try: way = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=at)
+            except OSError: raise Trouble(f"{part} on the way to {path} is a link or a file")
+            os.close(at)
+            at = way
+        yield at
+    finally: os.close(at)
+
+
+def lay_new(came, name, at):
+    """In the open folder `at`, if nothing is there. Whatever somebody has saved there a moment ago stays."""
+    try:
+        try: os.link(came, name, dst_dir_fd=at)
         except FileExistsError: raise
         except OSError:
             # A disk without second names for one file.
-            with open(at, "xb") as out, open(came, "rb") as data:
+            mine = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644, dir_fd=at)
+            with open(mine, "wb") as out, open(came, "rb") as data:
                 try: shutil.copyfileobj(data, out)
                 except BaseException:
-                    at.unlink()
+                    # Half a file goes again, unless somebody has laid another one in its place.
+                    with contextlib.suppress(OSError):
+                        if os.path.samestat(os.fstat(out.fileno()), os.stat(name, dir_fd=at, follow_symlinks=False)): os.unlink(name, dir_fd=at)
                     raise
-    except FileExistsError: raise Trouble(f"{at.name} has come here meanwhile, and stays. Once more, please")
+    except FileExistsError: raise Trouble(f"{name} has come here meanwhile, and stays. Once more, please")
+
+
+def like(home, names, pack):
+    """Whether these files are the pack's: as many, as large, and the same."""
+    return len(names) == pack["files"] and sum((home / n).stat().st_size for n in names) == pack["size"] and contents(home, names) == pack["contents"]
 
 
 def get(book, name, pack, where, over=False):
     """How many files it brought, and how many there are here besides that are in no pack."""
     home = book.parent
     names = files(home, pack["holds"], pack["leave"])
-    if contents(home, names) == pack["contents"]: return 0, 0
+    if like(home, names, pack): return 0, 0
     # Beside the place, so that a file goes to where it belongs in one step.
     with tempfile.TemporaryDirectory(prefix=".store", dir=home) as work:
         work = Path(work)
@@ -239,18 +273,18 @@ def get(book, name, pack, where, over=False):
             elif digest(at) != sums[path]: other.append(path)
         if other and not over: raise Trouble(f"{len(other)} files here are not those of the list, such as {other[0]}. Keep yours with `put`, or take the list's with --over")
         for path in new + other:
-            at = own(home, path)
-            at.parent.mkdir(parents=True, exist_ok=True)
             came[path].chmod(0o644)
-            if path in new: lay_new(came[path], at)
-            else: os.replace(came[path], at)
+            name = PurePosixPath(path).name
+            with inside(home, path) as at:
+                if path in new: lay_new(came[path], name, at)
+                else: os.replace(came[path], name, dst_dir_fd=at)
     return len(new) + len(other), len(set(names) - set(came))
 
 
 def state(home, pack):
     names = files(home, pack["holds"], pack["leave"])
     if not names: return "missing"
-    return "there" if contents(home, names) == pack["contents"] else "other"
+    return "there" if like(home, names, pack) else "other"
 
 
 def main(words):
@@ -262,6 +296,7 @@ def main(words):
     ask.add_argument("--leave", action="append", default=[])
     ask.add_argument("--over", action="store_true")
     a = ask.parse_args(words)
+    if a.list.is_symlink(): raise Trouble(f"{a.list.name} is a link. Name the list itself, since paths count from where it lies")
     book = a.list.resolve()
     said = read(book, new=a.what == "put")
     where = a.store or os.environ.get("ATUM_STORE") or said.get("store")

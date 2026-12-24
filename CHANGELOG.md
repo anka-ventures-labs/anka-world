@@ -618,6 +618,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   `get` brings back the same bytes, from a folder or an https address. It opens nothing whose hash is wrong, looks at all of a pack before it writes any of it, goes through no links, and never over files that were changed here unless told to, nor
   over one that somebody saves in that moment. Packs are never replaced, so an older state of the place finds its own.
 - `tests/store.py`: there and back, damaged, swapped and hostile packs, links that lead out, and changed files that stay.
+- A second look by the same model found narrower gaps, mended too: a folder that turns into a link while a pack is laid out, a file that somebody saves in the moment in which the disk fills up, a folder that stays out with all that is in it,
+  a list with wrong counts beside right files, and files that change while a slow drive takes the pack.
 
 ## Scrub at a fair price · 24 December 2026
 

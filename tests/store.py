@@ -146,9 +146,9 @@ with tempfile.TemporaryDirectory() as t:
     forged(shelf, other, [("data/one/late", b"theirs", file)])
     real, late = os.link, there / "data/one/late"
 
-    def saved(a, b):
+    def saved(a, b, **more):
         late.write_text("mine")
-        return real(a, b)
+        return real(a, b, **more)
     os.link = saved
     try: refused("meanwhile", "get", other)
     finally: os.link = real
@@ -156,10 +156,55 @@ with tempfile.TemporaryDirectory() as t:
     late.unlink()
 
     # A disk that knows no second name for a file.
-    def none(a, b): raise OSError("not supported")
+    def none(a, b, **more): raise OSError("not supported")
     os.link = none
     try: assert say("get", other)[0] == 0 and late.read_bytes() == b"theirs"
     finally: os.link = real
+    # It is full in the middle of a file: half of it goes again. What somebody has laid there meanwhile does not.
+    copy = shutil.copyfileobj
+    for theirs in (False, True):
+        if late.exists(): late.unlink()
+
+        def full(data, out, *more):
+            # Only the last step writes into a file it has opened by number.
+            if not isinstance(out.name, int): return copy(data, out, *more)
+            out.write(data.read(1))
+            if theirs:
+                (there / "aside").write_text("mine")
+                os.replace(there / "aside", late)
+            raise OSError("the disk is full")
+        os.link, shutil.copyfileobj = none, full
+        try: refused("is full", "get", other)
+        finally: os.link, shutil.copyfileobj = real, copy
+        assert late.exists() == theirs and (not theirs or late.read_text() == "mine"), theirs
+    late.unlink()
+    # A link takes the place of a folder in the last moment.
+    look = store.inside
+
+    def swapped(home, path):
+        shutil.rmtree(there / "data/one")
+        (there / "data/one").symlink_to(t / "elsewhere")
+        return look(home, path)
+    (t / "elsewhere").mkdir()
+    store.inside = swapped
+    try: refused("is a link", "get", other)
+    finally: store.inside = look
+    assert not list((t / "elsewhere").iterdir()), "written through a link that came late"
+    (there / "data/one").unlink()
+    (there / "data/one").mkdir()
+    (t / "list.json").symlink_to(other)
+    refused("is a link", "get", t / "list.json")
+
+    # What stays out: a folder with all that is in it. And the list has to be right although the files are.
+    forged(shelf, other, [("data/one/ignored/note", b"x", file)], leave=["data/one/ignored"])
+    refused("does not belong", "get", other)
+    forged(shelf, other, [("data/one/x", b"x", file)])
+    assert say("get", other)[0] == 0 and say("check", other)[0] == 0
+    for wrong in ({"files": 2}, {"size": 2}):
+        forged(shelf, other, [("data/one/x", b"x", file)], **wrong)
+        assert say("check", other)[0] == 1
+        refused("what the list says", "get", other)
+    (there / "data/one/x").unlink()
 
     # A folder here that leads elsewhere, in the place or out of it.
     (there / "data/two").mkdir()
@@ -169,7 +214,7 @@ with tempfile.TemporaryDirectory() as t:
     assert not list((there / "data/two").iterdir()), "written through a link"
     forged(shelf, other, [("data/one/x", b"x", file)])
     shutil.rmtree(there / "data")
-    (t / "elsewhere/one").mkdir(parents=True)
+    (t / "elsewhere/one").mkdir()
     (there / "data").symlink_to(t / "elsewhere")
     refused("link", "get", other)
     assert not (t / "elsewhere/one/x").exists() and not list(there.glob(".store*")), "something was left behind"
@@ -198,5 +243,16 @@ with tempfile.TemporaryDirectory() as t:
     (here / "data/one/ground.bin").write_bytes(b"fourth")
     try: refused("changed the files", "put", book, "one", "data/one")
     finally: Path.read_bytes = whole
+    # And one that changes while a slow drive takes the pack.
+    slow = store.publish
+
+    def later(at, fill):
+        slow(at, fill)
+        ground.write_bytes(b"fifth")
+    store.publish = later
+    try: refused("changed the files", "put", book, "one", "data/one")
+    finally: store.publish = slow
+    (here / "data/one/a\\b").write_text("x")
+    refused("no path", "put", book, "one", "data/one")
     assert book.read_text() == before and not list(shelf.glob(".coming*")) and not list(here.glob(".coming*")), "half a pack was listed"
 print("PASS a store: there and back, other states, damage, lies and links")
