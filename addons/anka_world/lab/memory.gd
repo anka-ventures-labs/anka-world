@@ -36,6 +36,17 @@ static func weight(of: Texture) -> int:
 	return 0
 
 
+# The way to a node by names that a person can read: that of its script where it has no name of its own.
+static func _called(node: Node, top: Node) -> String:
+	var parts := PackedStringArray()
+	while node and node != top:
+		var own := String(node.name)
+		if own.begins_with("@"): own = node.get_script().resource_path.get_file().get_basename() if node.get_script() else node.get_class()
+		parts.insert(0, own)
+		node = node.get_parent()
+	return "/".join(parts) if parts else "."
+
+
 ## Bytes of one mesh: corners, indices and the simpler forms for far away are told by the renderer itself.
 static func mesh_weight(mesh: Mesh) -> int:
 	if not mesh is ArrayMesh: return 0
@@ -74,7 +85,7 @@ static func worn(top: Node, with_meshes := true) -> Array:
 		var size: int = mesh_weight(mesh) if with_meshes else 0
 		if size > 0: out.append({"who": who, "kind": "mesh", "bytes": size, "what": mesh.resource_name})
 	for node in [top] + top.find_children("*", "", true, false):
-		var who := str(top.get_path_to(node))
+		var who := _called(node, top)
 		if node is GeometryInstance3D:
 			material.call(node.material_override, who)
 			material.call(node.material_overlay, who)
@@ -96,7 +107,7 @@ static func said(row: Dictionary) -> String: return "%7.1f MB  %-8s %s  (%s)" % 
 
 
 ## Who holds how much, by the node so many steps under `top`: {"path": bytes}. For a list that a person reads.
-static func by_holder(top: Node, steps := 3) -> Dictionary:
+static func by_holder(top: Node, steps := 2) -> Dictionary:
 	var out := {}
 	for row in worn(top):
 		var key: String = "/".join(row.who.split("/").slice(0, steps))
@@ -114,6 +125,7 @@ static func screen(target: SubViewport, size: Vector2i, tree: SceneTree, draw: C
 		for i in 3: await draw.call(tree)
 		held.append(now().textures)
 	target.size = was
+	for i in 3: await draw.call(tree)
 	return held[1] - held[0]
 
 
