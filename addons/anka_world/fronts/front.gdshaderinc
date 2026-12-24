@@ -323,7 +323,8 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 	if (sells) {
 		int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), 47)] : -1;
 		kind = said >= 0 ? float(said) : floor(anka_dice(id + 31.0) * anka_front_goods_kinds * 0.9999);
-		float level = log2(max(pixel, 1e-5) * 320.0);
+		// A wall that one looks along is squeezed one way only. Halfway between both keeps goods readable, and calm.
+		float level = log2(max(pixel * sqrt(d.z), 1e-5) * 320.0), aside = log2(max(pixel * d.z / sqrt(max(abs(d.x), 0.02)), 1e-5) * 320.0);
 		vec3 light = anka_front_outside * (0.15 * exp(-0.35 * at.z) + 0.10) + (on ? LAMPS[1 + int(b * 1.999)] * anka_front_lamp * 1.5 : vec3(0.0));
 		// What stands at the front, with a way in beside it.
 		float slots = max(floor(size.x / 1.5), 1.0), ts = 0.45 / d.z;
@@ -362,10 +363,10 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		// Shelves in the middle, chest high, across the way of who looks in.
 		float tm = 2.6 / d.z;
 		vec3 m = vec3(p, 0.0) + d * tm;
-		if (((anka_front_eats >> int(kind)) & 1) == 0 && c > 0.35 && tm < t && m.y > 0.0 && m.y < 1.4 && m.x > 0.7 && m.x < size.x - 0.3) return textureLod(anka_front_goods, vec3(fract(m.x / 2.4 + b), 1.0 - (m.y + 0.33) / 2.4 * 0.98, kind), max(level + 0.6, 0.0)).rgb * light;
+		if (((anka_front_eats >> int(kind)) & 1) == 0 && c > 0.35 && tm < t && m.y > 0.0 && m.y < 1.4 && m.x > 0.7 && m.x < size.x - 0.3) return textureLod(anka_front_goods, vec3(fract(m.x / 2.4 + b), 1.0 - (m.y + 0.33) / 2.4 * 0.98, kind), max(level + 0.5, 0.0)).rgb * light;
 		if (t != ty && at.y < 2.36) {
 			float x = t == tz ? at.x : at.z;
-			return textureLod(anka_front_goods, vec3(fract(x / 2.4 + b * 3.0), 1.0 - at.y / 2.4, kind), max(level + 1.0, 0.0)).rgb * light;
+			return textureLod(anka_front_goods, vec3(fract(x / 2.4 + b * 3.0), 1.0 - at.y / 2.4, kind), max((t == tz ? level : aside) + 0.7, 0.0)).rgb * light;
 		}
 		if (t != ty) return mix(vec3(0.62, 0.60, 0.56), tint, 0.3) * light;
 		if (d.y < 0.0) return mix(vec3(0.42, 0.40, 0.37), vec3(0.26, 0.17, 0.10), step(0.6, b)) * (0.8 + 0.2 * step(0.02, min(fract(at.x / 0.4), fract(at.z / 0.4)))) * light;
