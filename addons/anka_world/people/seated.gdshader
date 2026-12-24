@@ -24,8 +24,7 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = .4;
 	ROUGHNESS = .7;
 	SPECULAR = .3;
-	// Cards of hair lie on each other, and none of them is as dark as rays between them find it.
-	AO = clamp(max(COLOR.r, UV.x > hair ? .65 : 0.), 0., 1.) * shade;
+	// Cards of hair lie on each other and on the head, and neither is as dark as rays between them find it.
+	AO = clamp(max(COLOR.r, UV.x > hair ? .65 : .4), 0., 1.) * shade;
 	AO_LIGHT_AFFECT = .3;
-	if (!FRONT_FACING) NORMAL = -NORMAL;
 }

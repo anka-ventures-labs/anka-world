@@ -12,6 +12,8 @@ const Ground := preload("res://addons/anka_world/walking/ground.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
+const Parked := preload("res://addons/anka_world/streets/lot_cars.gd")
+const Visitors := preload("res://addons/anka_world/people/visitors.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Hud := preload("hud.gd")
 const Ears := preload("ears.gd")
@@ -37,6 +39,8 @@ var camera := Camera3D.new()
 var town: Town
 var ride: Ride
 var dash: Dash
+var parked: Parked
+var visitors: Visitors
 var hud: Hud
 var ears: Ears
 var keep: Keep
@@ -44,6 +48,7 @@ var saves := "user://game"
 # The last save as it was read, with what this place has no use for today.
 var kept := {}
 var _sky := 0.0
+var _sight := 0
 
 
 func _ready() -> void:
@@ -80,6 +85,9 @@ func _ready() -> void:
 	keep = Keep.new(saves)
 	restore(keep.read("auto", snapshot()))
 	if keep.trouble: hud.say(keep.trouble)
+	# The first frame is drawn before the first _process.
+	camera.position = walker.eye(yaw)
+	camera.rotation = Vector3(pitch, yaw, 0)
 
 
 func build() -> void:
@@ -104,6 +112,16 @@ func build() -> void:
 		var b: Dictionary = place.blocks[name]
 		ground.blocks[name] = {"at": vector(b.at), "size": vector(b.size)}
 		box(vector(b.at), vector(b.size), Color(0.62, 0.55, 0.42))
+	# Cars that a photograph shows beside the road: atum/tools/measuring/along.py.
+	if town and FileAccess.file_exists("res://data/parked.json"):
+		parked = Parked.new()
+		add_child(parked)
+		parked.beside(JSON.parse_string(FileAccess.get_file_as_string("res://data/parked.json")), "res://assets/cars", town.footing)
+	# People who look round, talk or take pictures there: addons/anka_world/people/visitors.gd.
+	if FileAccess.file_exists("res://data/people.json"):
+		visitors = Visitors.new()
+		add_child(visitors)
+		visitors.set_down(JSON.parse_string(FileAccess.get_file_as_string("res://data/people.json")), "res://assets/people/lookout", ground)
 	walker.setup(ground)
 	var start := vector(place.start.at)
 	if town: start = town.footing.standing(start)
@@ -120,7 +138,7 @@ func drive_in(start: Vector3) -> void:
 	ride = Ride.new()
 	add_child(ride)
 	# Count a film of the real street for how many, which and how they drive: addons/anka_world/streets/README.md.
-	if not ride.setup(town, {"own": CAR, "cars": int(place.get("cars", 20))}):
+	if not ride.setup(town, {"own": CAR, "cars": int(place.get("cars", 20)), "parked": parked.bodies() if parked else []}):
 		ride.free()
 		ride = null
 		return
@@ -129,8 +147,21 @@ func drive_in(start: Vector3) -> void:
 		ride.free()
 		ride = null
 		return
+	# Whoever begins in sight of the car begins at its door.
+	var door := ride.leave()
+	if door.distance_to(start) < 15.0: walker.place(door)
 	dash = Dash.new()
 	dash.setup(ride)
+
+
+# The car drives by itself to the next of the places worth seeing, `sights` in data/place.json, and without any to somewhere far off.
+func show_round() -> bool:
+	for i in place.get("sights", []).size():
+		var to := vector(place.sights[(_sight + i) % place.sights.size()])
+		if to.distance_to(ride.car.position) < 60.0 or not ride.go(to): continue
+		_sight += i + 1
+		return true
+	return ride.wander()
 
 
 static func vector(v: Array) -> Vector3:
@@ -181,7 +212,7 @@ func act(id: String) -> void:
 			look(ride.car.rotation.y)
 		"self":
 			if ride.driver.driving_itself(): ride.driver.release()
-			elif not ride.wander(): hud.say("No way leads there")
+			elif not show_round(): hud.say("No way leads there")
 		"view": ride.outside = not ride.outside
 		"rescue": hud.curtain.across(ride.rescue)
 		"time":
@@ -220,6 +251,8 @@ func _process(dt: float) -> void:
 		camera.position = walker.eye(yaw)
 		camera.rotation = Vector3(pitch, yaw, 0)
 	if town: town.follow(camera.position)
+	if parked: parked.sync(camera.global_position)
+	if visitors: visitors.step(dt, camera.global_position)
 	if ride:
 		dash.show_now({"hour": clock.hour, "music": ears.radio.line()})
 		ride.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "page": dash.page()})
@@ -275,6 +308,8 @@ func capture(folder: String) -> void:
 		for i in 12:
 			light(true)
 			drops.sync(1 / 60.0, camera.position, rain, rig.day)
+			if parked: parked.sync(camera.position)
+			if visitors: visitors.step(1 / 60.0, camera.position)
 			if ride:
 				ride.step(1 / 60.0)
 				ride.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})
