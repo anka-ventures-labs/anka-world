@@ -102,3 +102,15 @@ towns. It was not used because the same definition must also carry feet and traf
 The map is © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright). Show that credit in the game. What this tool writes is a
 database derived from it: whoever gets the game may ask for it under the same licence. Keeping `sources/map` and the result public settles that. Do not mix in
 data whose terms forbid it.
+
+## Beside the road: car parks, forecourts, yards
+
+`lot.py` makes one from a laser survey and a plan drawn over aerial photographs: surfaces with their real slopes under the parked cars that hide them, kerbs with dropped
+stretches, stalls that a car can stand in, arrows, hatching and signs of access. Everything is laid out in metres along the road and out from it, so it follows a bend.
+
+```sh
+python3 -m tools.streets.lot fit plan.json sheets.json          # reads the survey once. Keep the file with the place
+python3 -m tools.streets.lot make plan.json sheets.json lot.json
+```
+
+The head of the file lists all that a plan can say. `python3 tests/lot.py` holds it to an invented yard on a slope beside a bend.

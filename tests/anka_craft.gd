@@ -3,6 +3,7 @@ extends SceneTree
 # key legend. Headless. Two unlike cases for each.
 const Bench := preload("res://addons/anka_world/props/bench.gd")
 const Sloop := preload("res://addons/anka_world/props/sloop.gd")
+const StreetLamp := preload("res://addons/anka_world/props/street_lamp.gd")
 const Carry := preload("res://addons/anka_world/props/carry.gd")
 const Shapes := preload("res://addons/anka_world/props/shapes.gd")
 const Hull := preload("res://addons/anka_world/water/float.gd")
@@ -30,6 +31,7 @@ func _initialize() -> void:
 
 func run() -> void:
 	carried()
+	lamps()
 	hulls()
 	boom()
 	lenses()
@@ -37,6 +39,18 @@ func run() -> void:
 	await legend()
 	if not failed: print("ANKA CRAFT OK")
 	quit(int(failed))
+
+
+func lamps() -> void:
+	for style in [{}, {"height": 5.0, "arm": 0.8, "rise": 0.3, "head": Vector3(0.3, 0.12, 0.5)}]:
+		var row: Dictionary = StreetLamp.STYLE.merged(style, true)
+		var mesh := StreetLamp.build(style)
+		var box := mesh.get_aabb()
+		check(mesh.get_surface_count() == 2 and absf(box.position.y) < 0.002, "a lamp of steel and glass on the ground")
+		near(box.end.y, row.height + row.head.y * 0.5, 0.03, "Lamp height")
+		near(-box.position.z, row.arm + row.head.z - 0.1, 0.02, "Lamp reach")
+		var out := StreetLamp.lens(style)
+		check((-out.basis.z).distance_to(Vector3.DOWN) < 1e-4 and out.origin.y < row.height and out.origin.z < -row.arm, "its light falls from the head")
 
 
 func carried() -> void:

@@ -208,6 +208,14 @@ else
   echo 'SKIP fronts and planting: numpy, shapely, mapbox_earcut or Pillow is not installed'
 fi
 python3 tests/polyhaven.py
+if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
+  python3 tests/lot.py
+else
+  echo 'SKIP car parks: numpy, scipy, shapely, mapbox_earcut or Pillow is not installed'
+fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_lot.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA LOT OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 if python3 -c 'import numpy, scipy' 2>/dev/null; then
   python3 tests/stones.py
   python3 tests/ground.py
