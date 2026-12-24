@@ -40,6 +40,8 @@ PLANTS = {
                 "fronds": {"kind": "feather", "count": 12, "length": 2.8, "angle": [80, -20], "droop": 1.0, "stalk": 0.2, "pairs": 20, "leaflet": 0.5, "blade": 0.05}},
     "fan": {"form": "palm", "height": 3.0, "reach": 2.2, "stem": [[0, 0.2], [1, 0.12]], "leaf": LEAF, "bark": "bark", "seeds": [3],
             "fronds": {"kind": "fan", "count": 14, "length": 1.1, "angle": [80, -30], "droop": 0.4, "blade_length": 0.8, "blades": 20, "stalk": 0.1, "leaflet": 1, "blade": 0.03}},
+    "parted": {"form": "palm", "height": 3.0, "reach": 2.4, "stem": [[0, 0.2], [1, 0.12]], "leaf": LEAF, "bark": "bark", "seeds": [3, 5],
+               "fronds": {"kind": "fan", "parts": 10, "old": 0.7, "old_tone": [0.3, 0.3, 0.1], "count": 14, "length": 1.1, "angle": [80, -80], "droop": 0.4, "blade_length": 0.8, "blades": 20, "joined": 0.3, "stalk": 0.1, "leaflet": 1, "blade": 0.03}},
     "ball": {"form": "bush", "height": 1.0, "reach": 0.5, "bole": 0.02, "twig": 0.25, "twigs": 90, "leaf": LEAF, "bark": "bark", "seeds": [1]},
     "row": {"form": "hedge", "height": 0.8, "reach": 0.25, "bole": 0, "twig": 0.2, "twigs": 40, "leaf": LEAF, "bark": "bark", "seeds": [1]},
 }
@@ -70,6 +72,13 @@ def plants(folder):
                     if not m.count: continue
                     at, normal, uv, _, t = m.arrays()
                     assert t.max() < len(at) and np.isfinite(at).all() and np.allclose(np.linalg.norm(normal, axis=1), 1, atol=1e-6)
+            # A fan in parts is one leaf to the end of what is joined, and sky shows between them beyond that.
+            if "parts" in row.get("fronds", {}):
+                at, _, _, _, t = plant.near[grow.LEAF].arrays()
+                many, rows = row["fronds"]["parts"], 7
+                leaf = at[-many * rows:].reshape(many, rows, 3)
+                assert np.allclose(leaf[1:, 1], leaf[:-1, 2]) and np.allclose(leaf[:, 0], leaf[0, 0]), (name, "a leaf falls apart")
+                assert np.linalg.norm(leaf[1:, 5] - leaf[:-1, 6], axis=1).max() > 0.03, (name, "no sky between the parts")
             # A twig that hangs in the air is what an eye finds first.
             if row["form"] == "tree":
                 wood = np.concatenate([line for line, _ in plant.wood])

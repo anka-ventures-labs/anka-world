@@ -217,7 +217,9 @@ def palm(sheet, seed):
         foot = head + out * thick[-1] * 0.6 - up * 0.35 * t * f.get("collar", 0.5)
         line = curve(foot, out * math.cos(rise) + np.array([0, math.sin(rise), 0]), long, -f["droop"] * math.cos(rise * 0.8), 10)
         open_ = np.interp(t, [0, 0.75, 1], [1.0, 0.85, 0.62])
-        (feather if f["kind"] == "feather" else fan)(plant, line, f, open_, up, out)
+        if f["kind"] == "feather": feather(plant, line, f, open_, up, out)
+        elif "parts" in f: parted(plant, line, f, open_, out, t)
+        else: fan(plant, line, f, open_, up, out)
     for k in range(sheet.get("nuts", 0)):
         turn = k * GOLDEN
         at = head + np.array([math.cos(turn), 0, math.sin(turn)]) * (thick[-1] + 0.16) - up * (0.35 + 0.12 * (k % 3))
@@ -333,6 +335,74 @@ def fan(plant, line, f, open_, up, out):
     plant.quads.append((np.array([top - level * size, top + level * size, low + level * size, low - level * size]), (0.004, 0.504, 0.496, 0.996), unit(face), open_))
 
 
+def parted(plant, line, f, open_, out, age):
+    """A fan leaf in `parts`: folded along its middle, joined near the stalk, and beyond that every part bends down by its own weight, so that sky shows between them.
+    `age` runs from 0, the youngest leaf, to 1. From `old` on it wears the picture of an old leaf and hangs together like a closed umbrella."""
+    dice, old = plant.dice, age >= f.get("old", 2.0)
+    foot, ahead = line[-1], unit(line[-1] - line[-2])
+    level = unit(np.cross([0, 1, 0], out))
+    r = f.get("rib", 0.015)
+    for part, k in ((plant.near, 2), (plant.mid, 5)):
+        m = part[LEAF]
+        plant.stem(line[::k], np.linspace(r * 1.6, r * 0.8, len(line[::k])), m, 3, tone=open_)
+        m.uv[-1] = np.column_stack([np.full(len(m.uv[-1]), 0.98), np.interp(m.uv[-1][:, 1], [0, f["length"]], [0.98, 0.52])])
+    plant.ribs.append((line, np.linspace(r * 1.6, r * 0.8, len(line)), f.get("rib_tone", [0.5, 0.52, 0.25])))
+    roll = dice.normal(0, f.get("roll", 0.45))
+    level = level * math.cos(roll) + np.cross(ahead, level) * math.sin(roll)
+    face = np.cross(ahead, level)
+    face *= np.sign(face @ [0, 1, 0] + 1e-6)
+    ahead = unit(ahead - np.array([0, f.get("tilt", 0.5) * 0.4, 0]) * (1 - abs(ahead[1])))
+    face = unit(face - ahead * (face @ ahead))
+    size, phase = f["blade_length"] * dice.uniform(0.85, 1.1) * np.interp(age, [0, 0.1], [0.8, 1]), dice.random()
+    whole, joined = math.radians(f.get("spread", 280)), f.get("joined", 0.4)
+    # The youngest leaves are hardly unfolded, and an old one closes again.
+    spread = whole * (0.72 if old else np.interp(age, [0, 0.2], [0.6, 1.0]))
+    fold = 1.0 if old else np.interp(age, [0, 0.25], [1.1, f.get("cup", 0.45)])
+    middle = 0.25 if old else 0.75
+    reach = (joined, joined + (1 - joined) * 0.5, 1.0)
+
+    def ray(a, hang, twist=0.0):
+        """Where a blade at the angle `a` goes: to the end of the joined part, half way beyond it, and to its tip."""
+        d = unit(ahead * math.cos(a) + level * math.sin(a) + face * (fold * abs(math.sin(a / 2)) + twist))
+        p, spots = foot, []
+        for i, leg in enumerate((joined, (1 - joined) * 0.5, (1 - joined) * 0.5)):
+            if i: d = unit(d - np.array([0, hang * (0.35 if i == 1 else 1.0) * (0.35 + math.hypot(d[0], d[2])), 0]))
+            p = p + d * size * leg
+            spots.append(p)
+        return spots
+
+    def spot(a, s): return [0.25 + 0.246 * s * math.sin(a), middle - 0.246 * s * math.cos(a)]
+
+    for part, many in ((plant.near, f["parts"]), (plant.mid, max(f["parts"] // 3, 4))):
+        rows = (0, 1, 2) if part is plant.near else (0, 2)
+        for j in range(many):
+            a0, a1 = j / many - 0.5, (j + 1) / many - 0.5
+            hang, twist = f.get("hang", 0.8) * dice.uniform(0.55, 1.45), dice.normal(0, 0.16)
+            left, right = ray(a0 * spread, hang, twist), ray(a1 * spread, hang, twist)
+            # The joined part belongs to all: its corners meet those of the neighbours.
+            left[0], right[0] = ray(a0 * spread, 0)[0], ray(a1 * spread, 0)[0]
+            way = ahead * math.cos((a0 + a1) / 2 * spread) + level * math.sin((a0 + a1) / 2 * spread)
+            p, uv, n = [foot], [[0.25, middle]], [unit(face + ahead * 0.2)]
+            col = [plant.data(foot, open_ * 0.8, 0.15, phase)]
+            for k in rows:
+                p += [left[k], right[k]]
+                uv += [spot(a0 * whole, reach[k]), spot(a1 * whole, reach[k])]
+                n += [unit(face + way * (0.15 + 0.3 * k) + face * twist)] * 2
+                col.append(plant.data(np.array([left[k], right[k]]), open_ * (0.8 + 0.1 * k), 0.3 + 0.3 * k, (phase + 0.11 * j) % 1))
+            t = [[0, 1, 2]]
+            for i in range(len(rows) - 1): t += [[1 + 2 * i, 3 + 2 * i, 4 + 2 * i], [1 + 2 * i, 4 + 2 * i, 2 + 2 * i]]
+            part[LEAF].add(p, n, uv, np.concatenate(col), t)
+    # From afar two halves, each hanging to its side. The corners go round: upper left, upper right, lower right, lower left of the picture.
+    v0, hang = (0.004 if old else 0.504), f.get("hang", 0.8)
+    tip = ray(0.0, hang)[2]
+    low = foot - (tip - foot) * 0.9
+    for side in (-1, 1):
+        edge = ray(side * math.pi / 2 * spread / whole, hang)[2] - foot
+        if side < 0: corners, region = [tip + edge, tip, low, low + edge], (0.004, v0, 0.25, v0 + 0.492)
+        else: corners, region = [tip, tip + edge, low + edge, low], (0.25, v0, 0.496, v0 + 0.492)
+        plant.quads.append((np.array(corners), region, unit(face + level * side * 0.4), open_))
+
+
 def bush(sheet, seed):
     """A clipped or loose shrub: twigs on the skin of an egg, looking out."""
     plant = Plant(sheet, seed)
@@ -429,6 +499,7 @@ def leaves(sheet, folder, scans):
             page[512:, c * 128:c * 128 + 128] = canvas.picture()
     else:
         page[512:, :512] = fan_picture(cut, f)
+        if "parts" in f: page[:512, :512] = fan_picture(cut, f, seed=9, tone=f.get("old_tone"), torn=0.3)
     # Shaft, nuts and ribs: plain, but shaded along their length.
     for u0, u1, tone in ((0.89, 0.965, sheet.get("shaft", {}).get("tone", [0.36, 0.45, 0.16])), (0.97, 1.0, f.get("rib_tone", [0.5, 0.52, 0.25]))):
         a, b = int(u0 * 1024), int(u1 * 1024)
@@ -437,24 +508,28 @@ def leaves(sheet, folder, scans):
     return page
 
 
-def fan_picture(cut, f, size=512):
-    """A fan seen from its face: blades from one point, joined for part of their length."""
-    dice, canvas = np.random.default_rng(5), draw.Canvas(size, size)
+def fan_picture(cut, f, size=512, seed=5, tone=None, torn=0.0):
+    """A fan seen from its face: blades from one point, joined for part of their length. An old leaf has a `tone` of its own and lacks a share of its tips."""
+    if tone:
+        mean = np.mean([(c[:, :, :3] * c[:, :, 3:]).sum((0, 1)) / c[:, :, 3].sum() for c in cut], axis=0)
+        cut = [np.dstack([np.clip(c[:, :, :3] * np.array(tone) / mean, 0, 1), c[:, :, 3]]) for c in cut]
+    dice, canvas = np.random.default_rng(seed), draw.Canvas(size, size)
     many, spread, joined = f["blades"], math.radians(f.get("spread", 300)), f.get("joined", 0.45)
     middle, r = np.array([size / 2, size / 2]), size * 0.49
     order = sorted(range(many), key=lambda k: -abs(k - many / 2))
     for k in order:
         a = ((k + 0.5) / many - 0.5) * spread
         ahead, across = np.array([math.sin(a), -math.cos(a)]), np.array([math.cos(a), math.sin(a)])
-        wide = 2 * r * joined * math.tan(spread / many / 2) * 1.25
+        wide = 2 * r * joined * math.tan(spread / many / 2) * f.get("slim", 1.25)
         long = r * dice.uniform(0.9, 1.0) * np.interp(abs(a), [0, spread / 2], [1, 0.8])
-        one, tone = cut[dice.integers(len(cut))], dice.uniform(0.8, 1.1)
+        if torn and dice.random() < torn: long *= dice.uniform(0.6, 0.85)
+        one, shade = cut[dice.integers(len(cut))], dice.uniform(0.8, 1.1)
         h = one.shape[0]
         solid = one.copy()
         solid[:, :, 3] = np.maximum(solid[:, :, 3], 0)
         knee = middle + ahead * r * joined
-        canvas.shape([middle, knee + across * wide / 2, knee - across * wide / 2], np.array(f.get("web", one[h // 2:, :, :3].mean((0, 1)))) * tone)
-        canvas.quad(solid, [middle + ahead * long - across * wide / 2, middle + ahead * long + across * wide / 2, knee - ahead * r * 0.12 + across * wide / 2, knee - ahead * r * 0.12 - across * wide / 2], tone)
+        canvas.shape([middle, knee + across * wide / 2, knee - across * wide / 2], np.array(f.get("web", one[h // 2:, :, :3].mean((0, 1)))) * shade)
+        canvas.quad(solid, [middle + ahead * long - across * wide / 2, middle + ahead * long + across * wide / 2, knee - ahead * r * 0.12 + across * wide / 2, knee - ahead * r * 0.12 - across * wide / 2], shade)
     return canvas.picture()
 
 

@@ -112,6 +112,15 @@
    ],
    "metres": 2.0,
    "page": "https://polyhaven.com/a/gravel_embedded_concrete"
+  },
+  {
+   "id": "Granite002B",
+   "as": "granite",
+   "from": "ambientcg",
+   "size": "1K",
+   "metres": 0.85,
+   "page": "https://ambientcg.com/a/Granite002B",
+   "calm": 0.8
   }
  ],
  "walls": [
@@ -317,6 +326,9 @@
   "gravel_embedded_concrete": {
    "gravel_embedded_concrete_diff.jpg": "9ca6676079e9131eb1da1e19985ed192b6e27dd2cb77c9a09c2028922e79103f",
    "gravel_embedded_concrete_nor_gl.jpg": "38a9d392a99f56d61912cbd46cad97ea5eef70caf5c2b30b03f0a9966eac5ec8"
+  },
+  "Granite002B": {
+   "Granite002B.zip": "e8b06ce9559b96f85fa610b09572874055e4a0eba967e56404c314d10517eaf5"
   }
  }
 }

@@ -831,4 +831,6 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 
 - Under a closed sky a white wall got 0.39 of the light of the road, where 0.49 to 0.50 is right. The renderer's quick way of gathering the sky gives level surfaces too much and upright ones too little, and by a low sun those that face it nearly half too much.
   `"even_sky": true` in the profile of `lighting/light_rig.gd` gathers it evenly: 0.52, and each of six directions within a tenth of the sum of what can be seen from there. New places start with it. **Older ones keep their picture until they ask for it, and will then look different under cloud: walls lighter, ground a little darker.**
+- `tools/planting` grows fan palms whose leaves part, as those of a Washingtonia do: `"parts": 14` under `fronds`. Made for the avenue of Ocean Park and held against a photograph. Every other sheet gives the same bytes as before.
+- `assets/finish/common/granite.scan.bin`, slabs of flamed grey granite (ambientCG Granite002B, CC0). Concrete looked flat in their place.
 - `finish.land()` says what the ground of a town sends back, from its tones and the room each of them takes, for `land` in the same profile.
