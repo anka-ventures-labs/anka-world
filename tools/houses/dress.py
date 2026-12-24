@@ -8,7 +8,13 @@ houses.json comes from `massing.py`: every house as boxes with their own height 
   away from it, `side` to a neighbour at some distance, `party` at one within `near` metres (1.6). A missing role takes `side`, then `front`.
 - `under`: what stands below the ground floor, on piles over a beach or a slope: {"kind", "deep": metres, "roles": [...]}
 - `most`: {"door": 1}: how many of a kind one house has. The widest part at the street comes first
-- `edges`: {"wall": {"kinds": [...], "palettes": [...]}, "hedge": {...}} for what the survey found between the houses along the street
+- `room`: {"door": [0.8, 1.95, "low door"]}: the least width and height of an opening, and what stands there where it has less. Without a third
+  word, or where that does not fit either, the wall stays blind
+- `edges`: {"wall": {"kinds": [...], "palettes": [...]}, "hedge": {...}} for what the survey found between the houses along the street. `share` of its height is
+  drawn, for a hedge whose leaves somebody else plants around it
+- `yard`: {"palette", "slot", "high", "most", "beyond"}: a slab from the street walls to the pavement, where massing.py was told what is `clear`, and so many
+  metres further, for a pavement with gaps
+- `lamps`: kinds with a light over them. They are listed in doors.json as `architecture/entry_lights.gd` wants them
 
     "roofs": {"roof": [{"warm": [1.7, 99], "skin": "tile"}, {"skin": "shingle"}], "deck": [{"skin": "felt"}]}
                                                                                               the skin over the colour that tones.py read, by red over blue
@@ -29,27 +35,16 @@ from shapely.geometry import Polygon
 from shapely.strtree import STRtree
 
 from tools.fronts.bake import Bake, save, taken
-from tools.houses.massing import basis, corners
+from tools.houses.massing import basis, corners, top_at
 
 TILE = 64.0
+SLOTS = {"wall": 0, "accent": 1, "trim": 2, "base": 5, "roof": 6, "deck": 12}
 SLIVER = 0.3        # metres. Less of a wall than this stays blind
 
 
 def hexed(linear):
     """A linear colour as styles write one."""
     return "#%02x%02x%02x" % tuple(round(255 * min(max(12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055, 0), 1)) for v in linear)
-
-
-def top_at(p, x, z):
-    """How high the roof of a part is over a place in the frame of its house."""
-    x0, z0, x1, z1 = p["box"]
-    if p["roof"] == "flat": return p["eave"]
-    u, v = (x - x0) / (x1 - x0), (z - z0) / (z1 - z0)
-    a, b = (x1 - x0) / 2, (z1 - z0) / 2
-    if p["roof"] == "shed": f = (u, v, 1 - u, 1 - v)[p["way"]]
-    elif p["roof"] == "gable": f = 1 - abs(2 * v - 1) if p["way"] == 0 else 1 - abs(2 * u - 1)
-    else: f = min(min(u, 1 - u) * 2 * a, min(v, 1 - v) * 2 * b) / min(a, b)
-    return p["eave"] + p["rise"] * min(max(f, 0.0), 1.0)
 
 
 def exposed(parts, k):
@@ -97,15 +92,34 @@ def wall_ends(part, side, a, b):
 
 
 class Walls(Bake):
-    """A Bake that knows what a house has already: `most` of a style, as {"door": 1, "garage": 2}. What is left over of a wall gets none."""
-    most, spent = {}, {}
+    """A Bake that knows what a house has already: `most` of a style, as {"door": 1, "garage": 2}, and how high the storey is. What is left over
+    of a wall gets none, and neither does a storey too low for it."""
+    most, spent, high, inside = {}, {}, 99.0, False
+
+    def fitting(self, name, wide):
+        """`name`, or the kind named for a lower storey, or None where somebody would have to stoop."""
+        for _ in range(3):
+            least = self.styles.get("room", {}).get(name)
+            if not least: return name
+            kind = self.styles["kinds"][name]
+            if wide - kind.get("left", 0) - kind.get("right", 0) >= least[0] - 1e-6 and self.high - kind.get("head", 0) - kind.get("sill", 0) >= least[1] - 1e-6: return name
+            if len(least) < 3: return None
+            name = least[2]
+        return None
 
     def layout(self, row, length, dice):
+        # A short wall asks once more with another row: only the whole wall is counted.
+        if self.inside: return super().layout(row, length, dice)
         out, plain = [], row.get("plain", "wall")
-        for name, wide in super().layout(row, length, dice):
-            if name in self.most:
-                self.spent[name] = self.spent.get(name, 0) + 1
-                if self.spent[name] > self.most[name]: name = plain
+        self.inside = True
+        cells = super().layout(row, length, dice)
+        self.inside = False
+        for name, wide in cells:
+            # A low door is the door of its house as well: it is counted under the name that was asked for.
+            asked, name = name, self.fitting(name, wide) or plain
+            if name != plain and asked in self.most:
+                self.spent[asked] = self.spent.get(asked, 0) + 1
+                if self.spent[asked] > self.most[asked]: name = plain
             # One blind piece after the other is one wall.
             if out and name == plain == out[-1][0]: out[-1] = (name, out[-1][1] + wide)
             else: out.append((name, wide))
@@ -116,6 +130,7 @@ class Dress:
     def __init__(self, styles):
         self.styles, self.work = styles, Walls(styles, styles["kinds"])
         self.hips = {k: v["inset"] for k, v in styles["kinds"].items() if v.get("body") == "hip"}
+        self.doors = []
         self.lean = next((k for k, v in styles["kinds"].items() if v.get("body") == "lean"), None)
 
     def painted(self, name, one):
@@ -199,11 +214,21 @@ class Dress:
                     if under and role in under.get("roles", ["back", "side", "party", "front"]): zones.append((-under["deep"], under["deep"], 1, {"front": under["kind"]}, under.get("palette")))
                     else: zones.append((-0.6, 0.6, 1, plain, None))
                 for z in zones:
+                    work.high = z[1]
                     # What has no row for the street looks at it as any front does.
                     work.wall(section, palette, p, q, [z], "front" if role == "street" and "street" not in z[3] and "front" in z[3] else role, dice)
+                if role == "street": self.yard(section, part, a, b, place)
                 work.boxes.append((*q, *p, eave + crown, 0.0 if above == 0 else above))
             self.roof(section, part, place, palette, style)
         return choice["style"]
+
+    def yard(self, section, part, a, b, place):
+        """The slab in front of a street wall, out to where the pavement ends: `yard` in the styles is {"palette", "slot", "high", "most"}."""
+        said, free = self.styles.get("yard"), part.get("yard")
+        if not said or not free or max(free) + said.get("beyond", 0.1) < 0.1 or max(free) > said.get("most", 12): return
+        x0, _, x1, z = part["box"]
+        far = lambda x: z + free[0] + (free[1] - free[0]) * (x - x0) / (x1 - x0) + said.get("beyond", 0.1)
+        self.work.flat(section, [np.array([place(a, z), place(b, z), place(b, far(b)), place(a, far(a))])], said.get("high", 0.05), said["palette"], SLOTS[said.get("slot", "base")])
 
     def roof(self, section, part, place, palette, style):
         x0, z0, x1, z1 = part["box"]
@@ -247,7 +272,7 @@ class Dress:
         along, thick = (b - a) / long, said.get("thick", 0.2)
         section = "h_%d_%d" % tuple(math.floor(v / TILE) for v in (a + b) / 2)
         out = np.array([-along[1], along[0]])
-        self.work.block(section, dice.choice(said["kinds"]), dice.choice(said["palettes"]), a - out * thick / 2, -0.2, along, (long, one["high"] + 0.2, thick), round(dice.random(), 4))
+        self.work.block(section, dice.choice(said["kinds"]), dice.choice(said["palettes"]), a - out * thick / 2, -0.2, along, (long, one["high"] * said.get("share", 1.0) + 0.2, thick), round(dice.random(), 4))
 
 
 def dress(said, styles, out, source=b""):
@@ -263,6 +288,15 @@ def dress(said, styles, out, source=b""):
         count[name] = count.get(name, 0) + 1
     for k, one in enumerate(said.get("edges", [])): made.edge(one, k)
     did = save(made.work, styles, out, count, dict(houses=zlib.crc32(source), buildings=len(said["houses"])))
+    # The doors of the street, for what lights them: architecture/entry_lights.gd reads these as they are.
+    names, lit = list(styles["kinds"]), styles.get("lamps", [])
+    doors = []
+    for r in (r for rows in made.work.strips.values() for r in rows):
+        kind = styles["kinds"][names[int(r[12])]]
+        if names[int(r[12])] not in lit: continue
+        head = r[17] - kind.get("head", 0.0)
+        doors.append({"at": [round(r[3] + r[0] * r[16] / 2, 3), round(r[7], 3), round(r[11] + r[8] * r[16] / 2, 3)], "yaw": round(math.atan2(-r[8], r[0]), 5), "width": round(r[16] - kind.get("left", 0) - kind.get("right", 0), 3), "height": round(head, 3), "recess": 0.0, "seed": r[19]})
+    (Path(out) / "doors.json").write_text(json.dumps(doors, separators=(",", ":")) + "\n")
     # With the palettes that were made on the way: fronts.gd wants the very styles that the records were made with.
     (Path(out) / "styles.json").write_text(json.dumps(styles, ensure_ascii=False, separators=(",", ":")) + "\n")
     return did

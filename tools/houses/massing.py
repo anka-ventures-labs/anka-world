@@ -23,6 +23,7 @@ plan.json, its files named from where the plan lies:
 houses.json: {"houses": [{"id", "at": [x, z], "yaw", "parts": [{"box": [x0, z0, x1, z1], "roof": "flat|shed|gable|hip", "eave", "rise", "way"}], "off": metres}]}
   box   in the house's own frame: metres from `at`, x along its front. `yaw` turns that frame into the place's, about +Y
   way   a shed rises towards it, a ridge lies along it: 0 is x, 1 is z, and a shed may have 2 and 3 for the other two
+  yard  with `clear`: metres of free ground from its front to there, at the left and at the right corner of the front as x runs
   off   how far the heights of the survey lie from this roof, the mean of all. What stands on a roof counts
 
 Needs numpy, scipy and shapely.
@@ -44,7 +45,9 @@ NARROW = 2.5     # no part is narrower
 WORTH = 3.0      # cubic metres that a cut has to put right before it is made
 PITCH = (0.09, 1.2)
 LEAN = 0.5       # a roof with one slope is no steeper: what looks like one is a step that has not been cut yet
+EAVE = 1.5       # no roof comes down lower. What seems to is a high part beside a low one, not cut yet
 RUN = 4.0        # a roof that is no longer than this is taken as flat
+SEEN = (0.25, 0.7)   # the share of a house on the map, and of one that only the laser knows, where it has seen a roof and not leaves
 ROOFS = ("flat", "shed", "gable", "hip")
 
 
@@ -82,7 +85,7 @@ def _fits(h, x, z):
         if not PITCH[0] <= up <= (LEAN if roof == "shed" else PITCH[1]): continue
         left = float(((h - mean - slope * (f - m)) ** 2).sum())
         low = mean - slope * m if slope > 0 else mean + slope * (run - m)
-        out.append((left, roof, turned, float(low), float(up * run)))
+        if low >= EAVE: out.append((left, roof, turned, float(low), float(up * run)))
     return out
 
 
@@ -133,9 +136,9 @@ def heights(ground, points, spots, reach=1.5):
     return np.array([np.median(ground[f]) if len(f) else ground[n] if d < reach else np.nan for f, n, d in zip(found, near, far)])
 
 
-def house(ring, tree, high, least=LEAST, yaw=None, keep=False):
-    """One house. `tree` holds the points on the ground, `high` how high each is over the street."""
-    shape = Polygon(ring).buffer(0)
+def house(ring, tree, high, least=LEAST, yaw=None, keep=False, rough=False):
+    """One house. `tree` holds the points on the ground, `high` how high each is over the street. A `rough` outline is one that the laser drew itself, in steps."""
+    shape = Polygon(ring).buffer(2.0 if rough else 0, join_style=2)
     yaw = heading(ring) if yaw is None else yaw
     turn = basis(yaw)
     p = np.asarray(shape.exterior.coords if shape.geom_type == "Polygon" else max(shape.geoms, key=lambda g: g.area).exterior.coords)
@@ -148,6 +151,19 @@ def house(ring, tree, high, least=LEAST, yaw=None, keep=False):
     spots = (np.c_[gx.ravel(), gz.ravel()] + mid) @ turn
     inside = shapely.contains_xy(shape, spots[:, 0], spots[:, 1]).reshape(gx.shape)
     h = heights(high, tree, spots).reshape(gx.shape)
+    if rough:
+        # In its own frame its walls are straight: what the laser saw standing there, without what is narrower than a part.
+        block = np.ones((int(NARROW / CELL),) * 2)
+        inside &= ndimage.median_filter(np.nan_to_num(h), 3) > least
+        inside = ndimage.binary_opening(np.pad(ndimage.binary_fill_holes(inside), 6), block)[6:-6, 6:-6]
+        # Of a neighbour nothing.
+        label, _ = ndimage.label(inside)
+        own_ = label[shapely.contains_xy(Polygon(ring), spots[:, 0], spots[:, 1]).reshape(gx.shape) & inside]
+        if not len(own_): return {"parts": []}
+        inside = label == np.bincount(own_).argmax()
+    # A round thing seen here and there between leaves is a tree, whatever the map says.
+    seen = (tree.query_ball_point(spots[inside.ravel()], CELL * 0.75, return_length=True) > 0).mean() if inside.any() else 0.0
+    if seen < SEEN[rough]: return {"parts": []}
     # Under a crown of a tree nobody knows. The roof next to it goes on there.
     blind = ~np.isfinite(h) | ~inside
     if blind.all() or (blind & inside).sum() > 0.8 * inside.sum(): return {"parts": []}
@@ -156,6 +172,7 @@ def house(ring, tree, high, least=LEAST, yaw=None, keep=False):
     h = ndimage.median_filter(h, 3, mode="nearest")
     # Along a wall the laser has seen both the roof and what lies below: what is a step further in says how high it is there.
     deep = ndimage.binary_erosion(np.pad(inside, 1), np.ones((3, 3)))[1:-1, 1:-1]
+    if rough: deep &= h > least
     if deep.any(): h = h[tuple(ndimage.distance_transform_edt(~deep, return_distances=False, return_indices=True))]
     parts, off = [], []
     for z0, x0, z1, x1, (left, roof, way, eave, rise) in cut(h, inside, least):
@@ -284,7 +301,7 @@ def make(plan, here):
             s = street.project(Polygon(row["ring"]).centroid)
             a, b = (street.interpolate(v).coords[0] for v in (max(0, s - 4), min(street.length, s + 4)))
             yaw = math.atan2(-(b[1] - a[1]), b[0] - a[0])
-        one = house(row["ring"], tree, high, plan.get("least", LEAST), yaw, row.get("id") in plan.get("keep", []))
+        one = house(row["ring"], tree, high, plan.get("least", LEAST), yaw, row.get("id") in plan.get("keep", []), row.get("new", False))
         if not one["parts"]: continue
         if street: one = face(one, street)
         out.append({"id": row.get("id", len(out)), **({"new": True} if row.get("new") else {}), **one})
@@ -314,6 +331,7 @@ def fitted(plan, street, houses, between):
         points = np.concatenate([corners(one, p) for p in one["parts"]])
         if shut(points): continue
         by = back(points)
+        if "clear" in plan: one = {**one, "parts": [{**p, "yard": np.round(shapely.distance(shapely.points(corners(one, p)[[3, 2]] + by), street) - plan["clear"], 2).tolist()} for p in one["parts"]]}
         kept.append({**one, "at": np.round(np.array(one["at"]) + by, 2).tolist(), **({"moved": round(float(np.hypot(*by)), 2)} if by.any() else {})})
     left = []
     for one in between:
@@ -413,6 +431,18 @@ def newer(rows, x, z, high, plan):
     return out
 
 
+def top_at(part, x, z):
+    """How high the roof of a part is over places in the frame of its house."""
+    x0, z0, x1, z1 = part["box"]
+    u, v = np.clip((x - x0) / (x1 - x0), 0, 1), np.clip((z - z0) / (z1 - z0), 0, 1)
+    a, b = (x1 - x0) / 2, (z1 - z0) / 2
+    if part["roof"] == "flat": f = 0 * u
+    elif part["roof"] == "shed": f = (u, v, 1 - u, 1 - v)[part["way"]]
+    elif part["roof"] == "gable": f = 1 - np.abs(2 * v - 1) if part["way"] == 0 else 1 - np.abs(2 * u - 1)
+    else: f = np.minimum(np.minimum(u, 1 - u) * 2 * a, np.minimum(v, 1 - v) * 2 * b) / min(a, b)
+    return part["eave"] + part["rise"] * f
+
+
 def face(one, street):
     """Turned so that the front, where z is greatest, looks at the street."""
     at = np.array(one["at"])
@@ -438,13 +468,47 @@ def _quarter(p):
     return {**p, "box": [round(-z1, 2) + 0.0, x0, round(-z0, 2) + 0.0, x1], "way": way}
 
 
+def sheets(said, plan, here, folder, wide=150, many=30):
+    """Pictures to look through, the worst house first: on the left what the laser saw of each, on the right what was made of it, both lit from the side
+    and coloured by height, the street below."""
+    from PIL import Image, ImageDraw
+    (x, z, y), _ = read(plan, here)
+    high = over(plan["line"], x, z, y)[0] if "line" in plan else y - plan["datum"]
+    tree = cKDTree(np.c_[x, z])
+    Path(folder).mkdir(parents=True, exist_ok=True)
+    rows = sorted(said["houses"], key=lambda h: -h["off"])
+
+    def paint(h, metres):
+        dz, dx = np.gradient(h, metres)
+        lit = np.clip(0.75 + 0.35 * np.clip(dx + dz, -1, 1), 0.3, 1.0)
+        t = np.clip(h / 12, 0, 1)
+        return (np.stack([0.25 + 0.75 * t, 0.35 + 0.5 * np.sin(np.pi * t), 0.9 - 0.75 * t], -1) * (255 * lit)[..., None]).astype("u1")
+
+    for k in range(0, len(rows), many):
+        some = rows[k:k + many]
+        sheet = Image.new("RGB", (wide * 2 * 5 + 50, (wide + 18) * math.ceil(len(some) / 5)))
+        for i, one in enumerate(some):
+            box = np.array([p["box"] for p in one["parts"]])
+            middle, half = (box[:, :2].min(0) + box[:, 2:].max(0)) / 2, (box[:, 2:].max(0) - box[:, :2].min(0)).max() / 2 + 2
+            gx, gz = np.meshgrid(*(np.linspace(-half, half, wide) + m for m in middle))
+            seen = np.nan_to_num(heights(high, tree, np.c_[gx.ravel(), gz.ravel()] @ basis(one["yaw"]) + one["at"])).reshape(gx.shape)
+            made = np.zeros_like(seen)
+            for p in one["parts"]: made = np.maximum(made, np.where((gx > p["box"][0]) & (gx < p["box"][2]) & (gz > p["box"][1]) & (gz < p["box"][3]), top_at(p, gx, gz), 0))
+            at = (i % 5 * (2 * wide + 10), i // 5 * (wide + 18))
+            for j, h in enumerate((seen, made)): sheet.paste(Image.fromarray(paint(h, 2 * half / wide)), (at[0] + j * wide, at[1] + 16))
+            ImageDraw.Draw(sheet).text((at[0] + 2, at[1] + 2), f"{one['id']}  off {one['off']} m, {2 * half:.0f} m wide", fill="white")
+        sheet.save(Path(folder) / f"houses-{k // many:02d}.jpg", quality=85)
+
+
 if __name__ == "__main__":
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("plan")
     ask.add_argument("out")
+    ask.add_argument("--sheets", help="a folder for pictures of what was seen beside what was made")
     a = ask.parse_args()
-    here = Path(a.plan).resolve().parent
-    said = make(json.loads(Path(a.plan).read_text()), here)
+    here, plan = Path(a.plan).resolve().parent, json.loads(Path(a.plan).read_text())
+    said = make(plan, here)
+    if a.sheets: sheets(said, plan, here, a.sheets)
     Path(a.out).write_text(json.dumps(said, separators=(",", ":")))
     found = said["houses"]
     print(len(found), "houses,", sum(len(h["parts"]) for h in found), "parts, roofs off by", round(float(np.median([h["off"] for h in found])), 2), "m,", len(said.get("edges", [])), "walls and hedges between them")

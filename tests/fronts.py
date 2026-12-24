@@ -29,7 +29,7 @@ STYLES = {
         "ribbed": {"back": "blind", "ribs": 3, "rib": 0.3, "rib_wide": 1.7, "capital": 0.3, "cornice": 0.3},
         "stall": {"left": 0.2, "right": 0.2, "head": 1.0, "deep": 0.2, "awning": 1.2, "hood": 0.14, "hood_out": 1.2, "arms": 0.35},
         "sheet": {"left": 0.2, "right": 0.2, "head": 1.2, "deep": 0.2, "course_at": 2.4, "course_high": 0.15, "course_out": 1.2, "course_slot": "frame", "arms": 0.35},
-        "attic": {"body": "mansard"}, "eye": {"body": "dormer"}},
+        "lean to": {"body": "lean"}, "panels": {"left": 0.2, "right": 0.2, "head": 0.4, "deep": 0.1, "back": "shutter", "slats": 0.5}, "attic": {"body": "mansard"}, "eye": {"body": "dormer"}},
     "usual": "terrace",
     "styles": {
         "terrace": {"storey": 2.9, "palettes": ["red"], "unit": 5.0, "face": "wide",

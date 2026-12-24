@@ -10,6 +10,7 @@ python3 -m tools.fronts.bake ../game/data/town ../game/data/fronts.json choice.j
 `usual`, and `none` leaves a building out. `height` in metres draws it lower or higher than the town has it, `facing: [x, z]` says where its front looks, and
 `parts: [{"ring": [[x, z], ...], "high": 24, "style": "slab"}]` replaces the outline by steps, each standing on what lies under all of it.
 `screens: [{"from": [x, z], "to": [x, z], "low": 7.6, "high": [8, 25], "out": 0.6, "step": 1.45, "kind": "fin", "palette": "foot"}]` hangs a sheet of cells before a wall, whose top may slope. Which house has which style is a question about the place, so the place answers it: by names in the map, quarters, use, size.
+For houses whose bodies and roofs were measured by laser, [tools/houses](../houses/README.md) takes the same styles.
 Make the records again after every new town, whose outlines they were made from. The same input gives the same bytes. 5,839 buildings take six seconds and 19 MB.
 
 ## A style
