@@ -12,7 +12,7 @@ O={"bonnet, side b2":("H","b2",TR.O['hood']['b2'],(0.2,1.0,-1.6)),
 "nose, side of m2-side a1":("W","a1",c(f(1.474),(1258,560),(1262,600),(1268,640)),(0,.6,-2.0)),
 "left flank, front a1":None}
 if __name__=='__main__':
-    W=skins.wrap(); H=skins.hood(W); K=skins.canopy(W); T1,*_=skins.spoiler(K); S=dict(H=[H],KT=[K,T1],W=[W]); out={}
+    import leans; W=skins.wrap(); H=skins.hood(W); K=skins.canopy(W); T1,*_=skins.spoiler(K); W=leans.pressed(W)[0]; S=dict(H=[H],KT=[K,T1],W=[W]); out={}
     for n,q in O.items():
         if q is None: continue
         s,v,px,inside=q; cam=skins.cams[v]; pl=skim.planes(cam,px,cam.project(np.array([inside]))[0][0]); d=np.max([skim.touch(x,pl)[0] for x in S[s]],0)*1e3; d=d[np.abs(d)<150]; out[n]=dict(median=round(float(np.median(d)),1),worst=round(float(d[np.abs(d).argmax()]),1)); print(n,out[n])

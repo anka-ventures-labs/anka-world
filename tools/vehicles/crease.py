@@ -11,17 +11,22 @@ line: places in panels.Flat metres, from one end of the crease to the other. hig
 line stands out (negative: sunk), one number or one per point; let it end at 0 for a crease that
 dies away. wide: metres to its left and right, seen along the line, each one number or one per
 point. sharp: radius of the fold.
+
+Or a crease known by the lean of the paint on either side, as `lean.Strip.fold` makes it: dict(line, across, rise), where rise[point of the line][place in
+`across`] is the height in metres and `across` runs from the right of the line (negative) to its left.
+table: metres. The heights are then read once onto a grid this fine and taken from there, some fifty times as fast, for sheets on which many lines are laid.
 """
 
 import numpy as np
+from scipy.interpolate import RectBivariateSpline
 from scipy.spatial import cKDTree
 
 from .panels import Flat
 
 
 class Creased:
-    def __init__(self, sheet, folds):
-        self.base, self.flat0, self.folds = sheet, Flat(sheet), []
+    def __init__(self, sheet, folds, table=None):
+        self.base, self.flat0, self.folds, self.table = sheet, Flat(sheet), [], None
         for q in folds:
             p = np.asarray(q["line"], float)
             s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
@@ -29,8 +34,16 @@ class Creased:
             at = np.stack([np.interp(t, s, p[:, k]) for k in (0, 1)], 1)
             way = np.gradient(at, axis=0)
             way /= np.linalg.norm(way, axis=1)[:, None]
+            if "rise" in q:
+                self.folds.append((at, way, RectBivariateSpline(s, q["across"], q["rise"], kx=3, ky=3), t, q["across"], None, cKDTree(at)))
+                continue
             each = lambda a: np.interp(t, s, np.broadcast_to(np.asarray(a, float), len(p)))
             self.folds.append((at, way, each(q["high"]), each(q["wide"][0]), each(q["wide"][1]), q.get("sharp", 0.003), cKDTree(at)))
+        if table:
+            x, y = (np.linspace(0, p[-1], max(8, int(p[-1] / table))) for p in (self.flat0.pu, self.flat0.pv))
+            q = np.stack(np.meshgrid(x, y, indexing="ij"), -1).reshape(-1, 2)
+            high = np.concatenate([self.rise(q[i:i + 200000]) for i in range(0, len(q), 200000)])
+            self.table = RectBivariateSpline(x, y, high.reshape(len(x), len(y)))
         self.grid()
 
     def __getattr__(self, name):
@@ -40,6 +53,8 @@ class Creased:
 
     def rise(self, p):
         """How far each flat place stands out of the sheet."""
+        if self.table is not None:
+            return self.table.ev(p[:, 0], p[:, 1])
         out = np.zeros(len(p))
         for at, way, high, left, right, sharp, tree in self.folds:
             _, i = tree.query(p)
@@ -53,6 +68,11 @@ class Creased:
             t /= np.linalg.norm(t, axis=1)[:, None]
             w = p - np.stack([between(at[:, 0]), between(at[:, 1])], 1)
             d = t[:, 0] * w[:, 1] - t[:, 1] * w[:, 0]
+            if sharp is None:
+                table, s, across = high, left, right
+                over = np.where((k == 0) | (k == len(at) - 1), np.abs((w * t).sum(1)), 0)
+                out += np.where((d > across[0]) & (d < across[-1]), table.ev(between(s), d), 0) * np.clip(1 - over / 0.1, 0, 1) ** 2
+                continue
             wide = np.where(d > 0, between(left), between(right))
             # Beyond an end only its own height, fading with the distance from it.
             far = np.hypot(d, np.where((k == 0) | (k == len(at) - 1), (w * t).sum(1), 0))
@@ -65,6 +85,13 @@ class Creased:
 
     def frame(self, u, v):
         b = self.base
+        if self.table is not None:
+            p, (e, f, m) = self.flat0.to(u, v), b.frame(u, v)
+            h = 1e-4
+            e = e + (self.table.ev(p[:, 0], p[:, 1], dx=1) * (self.flat0.to(u + h, v)[:, 0] - self.flat0.to(u - h, v)[:, 0]) / (2 * h))[:, None] * m
+            f = f + (self.table.ev(p[:, 0], p[:, 1], dy=1) * (self.flat0.to(u, v + h)[:, 1] - self.flat0.to(u, v - h)[:, 1]) / (2 * h))[:, None] * m
+            n = np.cross(e, f)
+            return e, f, b.sign * n / (np.linalg.norm(n, axis=1)[:, None] + 1e-12)
         e = []
         for k, (x, t) in enumerate(((u, b.tu), (v, b.tv))):
             h = 0.0012 / (np.linalg.norm(b.frame(u, v)[k], axis=1) + 1e-9)

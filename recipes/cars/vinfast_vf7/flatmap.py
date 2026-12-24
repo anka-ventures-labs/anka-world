@@ -1,5 +1,5 @@
 """Lines laid on the wall sheet, in its flat metres."""
-import pickle
+import json,pickle
 from band import *
 from trace import Lines
 from vehicles import panels
@@ -32,16 +32,17 @@ def ext(q,a=.0,b=.0):
     if b: q=np.vstack([q,q[-1]+n(q[-1]-q[-1-k])*b])
     return q
 from vehicles.crease import Creased
+FOLD={}
 def folds():
-    "pressed lines, seen in the photographs as breaks in the reflections: places traced, heights estimated"
-    B,HD=Skin(SK['band']),Skin(SK['bonnet'])
-    def even_(q,k,a,n=60):
-        "a fold is a clean curve, a trace is not: one height for each place along axis a, so that it cannot double back"
-        t=np.linspace(np.percentile(q[:,a],3),np.percentile(q[:,a],97),n); m=(t[0]+t[-1])/2; w=np.ptp(t)/2; o=np.polyval(np.polyfit((q[:,a]-m)/w,q[:,1-a],k),(t-m)/w); return np.stack([t,o] if a==0 else [o,t],1)
-    sh=B.lay('g7',resamp(A([(1330,1500),(1640,1488),(1900,1478),(2130,1465),(2400,1427),(2700,1406),(3000,1402),(3250,1401),(3370,1404)]),60)); sh=even_(sh,4,0); n=len(sh); h=np.interp(np.linspace(0,1,n),[0,.25,.6,.93,1],[0,.003,.005,.004,0])
-    SK['band']=Creased(SK['band'],[dict(line=sh,high=h,wide=(.09,.14),sharp=.016)])
-    r1=HD.lay('g4',resamp(A([(2205,1262),(2175,1330),(2130,1410),(2070,1500),(1990,1610)]),30)); r1=even_(r1,2,1)[::-1]; n=len(r1); h=np.interp(np.linspace(0,1,n),[0,.12,.3,.6,1],[0,.004,.009,.006,0])
-    SK['bonnet']=Creased(SK['bonnet'],[dict(line=r1,high=h,wide=(.12,.18),sharp=.022)])
+    """The creases, each with the lean of the paint on either side as measured in the photographs' own light: measured/leans.json, made by leans.py."""
+    from vehicles import lean
+    L=json.load(open('leans.json'))
+    for n in dict.fromkeys(q['sheet'] for q in L.values()):
+        S=SK[n]; F=panels.Flat(S); f=[]
+        for k,q in L.items():
+            if q['sheet']==n:
+                s=lean.Strip(S,F,q['line'],q['up'],q['down'],stations=120,**{a:q[a] for a in('axis','keep','sharp','crest') if a in q}); f.append(s.fold(q['above'],q['below'],q['ends'])); FOLD[k]=A(q['line'])
+        SK[n]=Creased(S,f)
 if __name__=='__main__':
     import cv2
     B=Skin(SK['band']); U,V=B.F.pu[-1],B.F.pv[-1]; print(U,V,B.F.sym)

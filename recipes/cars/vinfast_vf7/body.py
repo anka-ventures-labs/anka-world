@@ -25,7 +25,7 @@ clean=lambda q,lo=.004:q[q[:,0]>lo]
 poly=lambda q:panels.big(sg.Polygon(q).buffer(0))
 loop=lambda q,sh=30:poly(panels.curve(q,sh,closed=True))
 line=lambda q,sh=40:panels.curve(q,sh)
-CAP=dict(gap=.0040,cell=.010)  # finer than the folds: a fold narrower than the triangles on it comes out ragged
+CAP=dict(gap=.0040,cell=.010); SIDE=dict(CAP,along=(FOLD['shoulder'],FOLD['handle line']))  # finer than the folds: a fold narrower than the triangles on it comes out ragged
 # ------------------------------------------------------------------ lines on the wall
 tip=f3(B,X3['sl_l']*[-1,1,1]); tail=f3(B,X3['tl_l']*[-1,1,1])
 sb=clean(B.tr('stripB','far',40)); sb=np.vstack([[0,sb[0,1]-.001],sb,tip])
@@ -71,20 +71,20 @@ if 'faces' in sys.argv: draw(); sys.exit()
 R=lambda x,y,z:(x,y,z)
 Pf=pick(R(.45,.68,-2.17)); Pf2=[f for f in FACES if f.contains(sg.Point(.9*tip))] 
 opening=loop(lampO,28)
-cut(B,'body','paint',Pf.difference(opening),**CAP); back(B,'body',Pf.difference(opening.buffer(-.004)))
+cut(B,'body','paint',Pf.difference(opening),**SIDE); back(B,'body',Pf.difference(opening.buffer(-.004)))
 fl=loop(flap,60)
-fend=pick(R(.905,.80,-.98)); cut(B,'body','paint',fend.difference(fl),**CAP); cut(B,'body','paint',fl,gap=.0030); back(B,'body',fend.intersection(sg.box(0,0,UB,VB-.022)),grow=0)
-xf=float(bon[len(bon)//2,0]); flank=between(xf,bon,VB,.6); print('flank',round(flank.area,4)); cut(B,'body','paint',flank,**CAP); back(B,'body',flank.buffer(-.004),grow=0)
+fend=pick(R(.905,.80,-.98)); cut(B,'body','paint',fend.difference(fl),**SIDE); cut(B,'body','paint',fl,gap=.0030); back(B,'body',fend.intersection(sg.box(0,0,UB,VB-.022)),grow=0)
+xf=float(bon[len(bon)//2,0]); flank=between(xf,bon,VB,.6); print('flank',round(flank.area,4)); cut(B,'body','paint',flank,**SIDE); back(B,'body',flank.buffer(-.004),grow=0)
 def handle(v,o,q): return loop(B.lay(v,[(o[0]+x,o[1]+y) for x,y in q]),25).buffer(.0005)
 hF=handle('g7',(1600,980),[(222,545),(235,522),(345,517),(375,502),(396,502),(410,522),(400,539),(300,542)])
 hR=handle('g7',(2500,980),[(180,512),(192,490),(305,485),(335,468),(355,470),(375,490),(362,508),(270,511)])
 dF=pick(R(.905,.8,-.3)); dR=pick(R(.905,.8,.7))
 for part,d,h in(('door-fr',dF,hF),('body',dR,hR)):
-    cut(B,part,'paint',d.difference(h),**CAP); cut(B,part,'paint',h,gap=.0030,inset=.0005); back(B,part,d)
-quart=pick(R(.80,1.12,1.70)); cut(B,'body','paint',quart,**CAP); back(B,'body',quart)
-corn=pick(R(.70,.95,2.09)); lampC=loop(clampO,50); cut(B,'body','paint',corn.difference(lampC),**CAP); back(B,'body',corn.difference(lampC.buffer(-.004)))
-gate=between(UB-.35,panelT,sRC); cut(B,'body','paint',gate,**CAP); back(B,'body',gate)
-deck=between(UB-.35,sRU,VB,.45); cut(B,'body','paint',deck,**CAP); back(B,'body',deck)
+    cut(B,part,'paint',d.difference(h),**SIDE); cut(B,part,'paint',h,gap=.0030,inset=.0005); back(B,part,d)
+quart=pick(R(.80,1.12,1.70)); cut(B,'body','paint',quart,**SIDE); back(B,'body',quart)
+corn=pick(R(.70,.95,2.09)); lampC=loop(clampO,50); cut(B,'body','paint',corn.difference(lampC),**SIDE); back(B,'body',corn.difference(lampC.buffer(-.004)))
+gate=between(UB-.35,panelT,sRC); cut(B,'body','paint',gate,**SIDE); back(B,'body',gate)
+deck=between(UB-.35,sRU,VB,.45); cut(B,'body','paint',deck,**SIDE); back(B,'body',deck)
 # ------------------------------------------------------------------ light bars
 nose=between(.25,sb,st); 
 cut(B,'body','black',nose,gap=.002,inset=.004,depth=.02)

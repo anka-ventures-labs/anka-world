@@ -21,7 +21,7 @@ def across(k,n=40,deg=3):
     """A line over the car's middle as an even function of x, so that its mirror image goes on without a fold."""
     q=right(k); x=np.linspace(0,1,n)*q[-1,0]; f=lambda i:np.polyval(np.polyfit((q[:,0]/q[-1,0])**2,q[:,i],deg),(x/q[-1,0])**2); return np.c_[x,f(1),f(2)]
 def wrap(bu=66,nk=16,nu=460,nv=90):
-    F=field.Field(3e-5,8e-7,lxy=3e-6,hy=.04)
+    F=field.Field(3e-5,8e-7,lxy=3e-6,hy=.04,tail=3.)
     z=np.linspace(-.95,2.36,60); b=plan.of(np.c_[ZB(z),YB(z),z])
     # the edge of the bonnet, then the belt that the canopy stands on, then the lower edge of the back glass
     e=np.array([(0,.961,-.028),(.25,.969,-.024),(.46,.979,-.036),(.55,.983,-.055),(.66,.989,-.080),(.83,.997,-.106),(.95,1.002,-.104),(1.12,1.012,-.088),(1.3,1.066,-.086),(1.45,1.092,-.074),(1.6,1.106,-.062),(1.75,1.116,-.062),(1.88,1.131,-.085),(1.99,1.166,-.128)])

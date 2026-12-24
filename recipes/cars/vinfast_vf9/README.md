@@ -9,6 +9,7 @@ Built from published sizes and photographs. Everything needed to build it again 
 | `traces.py`, `lines.py` | Seams and edges traced in up to six photographs, solved in space |
 | [measured/](measured) | What came out: `cams.json`, `pts.json`, `miss.json` (pixels), `lines.json`, `outlines.json` (mm) |
 | `plan.py`, `field.py` | The body below the glass as a height over its outline from above: way round, height, how far out |
+| `leans.py`, [measured/leans.json](measured/leans.json) | The creases, the degrees that the paint leans on either side of each, and the bumper's shelf. Run alone it measures them again |
 | `skins.py` | The smooth sheets: body, bonnet, canopy from belt to roof, screens, spoiler |
 | `wheel.py`, `car.py` | The wheel; every panel, gap, lamp, pane, badge and trim |
 | `export.py` | Traced shade, thinning, `body.glb.bin` and `sheet.json`. `quick` leaves the shade out, `kept` uses the last one |
@@ -29,6 +30,28 @@ PYTHON=python BLENDER=... ASSET=assets/cars/vinfast_vf9 sh recipes/cars/vinfast_
 
 The solver was given the wheelbase, the height of the wheel centres and, softly, 995 mm at the rear arch and equal tracks. The model came out 5 mm too long and 5 mm too high.
 The roof's middle was raised by hand to the outline in one photograph, and the mirrors' and running boards' widths were set to the figures. The width without mirrors was not found in VinFast's own words: 2004 mm is the Eco's in the register.
+
+## How the paint leans
+
+Read off what it mirrors, with `tools/vehicles/lean.py`, in five to six photographs each. Degrees from upright, above and below the crease, from its front end to its rear:
+
+| Crease | Above | Below | What the photographs say alone |
+| --- | --- | --- | --- |
+| Shoulder, from the rear door's end to the lamp | 34 44 47 48 45 | 30 30 36 38 28 | Above within 6. Below 17 to 53 |
+| Over the rear door and round the arch | 28 32 35 33 26 28 11 | 23 20 20 20 0 0 5 | Above within 8, below within 40 over the arch |
+| Low on both doors | 1 1 -1 0 | 13 12 11 12 | Within 5 at the rear, 11 to 26 at the front end |
+| Across the tailgate, above the plate | 14 12 1 -4 | -3 -5 -16 -4 | Above within 8, below within 16 |
+| Behind the rear arch, at the bumper | 9 14 | 0 12 | Within 15 above, 12 below: a line that is plain to see, a step that is hardly measured |
+
+The sheet through the lines alone had 30 above and 22 below on the rear door. The bumper stands out under the tailgate like a shelf, 50 to 67 mm deep and leaning some 65 degrees: its depth is fitted to the seams above and below it (`field.SHELF`),
+its edges are traced. Taking it out of the smooth sheet made the tail calm; before, the sheet tried to follow it and rippled.
+
+Set beside the photographs under their own light (`lean.apart`, logarithm of brightness, before and after): shoulder in photograph 03 (`b3`) 0.29 and 0.24, in the six others between 0.02 better and 0.02 worse; tailgate
+better in five of seven, most in `a3`, 0.69 and 0.43, worse in `g2`, 0.39 and 0.47; bumper better in five of eight; behind the arch and low on the doors no real change.
+
+**What shape is not to blame for.** In photograph 03 the ledge of the rear door has 0.55 of the brightness of the white wall behind (its light part), in Ocean Park from the same place 0.27, and with the measured creases 0.28. The rear door leans 31 to
+35 degrees: belt and crease are 11 cm apart in height and 6.5 sideways, so that it cannot lean 50 all the way. What differs is what is mirrored. The roof's edge has the same share of the wall in both (0.61, 0.59), the rear window nearly
+(0.29, 0.25), so paint and light are right. But the photograph's shoulder goes from 0.11 on the front door to 0.55 on the rear one, where the edge between trees or houses and a bright cloud crosses it, and ours is 0.28 on both.
 
 ## Paints
 

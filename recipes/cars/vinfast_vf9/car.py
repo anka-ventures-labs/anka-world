@@ -14,6 +14,7 @@ def put(part,finish,*ms,both=True):
         if both: G[part,finish].append(sh.mirror((v,n,f)))
 W=skins.wrap(); H=skins.hood(W); K=skins.canopy(W); Q=skins.screen(); B=skins.back(); T1,T2,sedge,slip,slow=skins.spoiler(K)
 FW,FH,FK,FQ,FB,F1=[p.Flat(s) for s in (W,H,K,Q,B,T1)]
+import leans; W,FW,CREASES,SHELF=leans.pressed(W)      # bonnet and canopy were made from the smooth sheet, whose edges the creases leave alone
 def ray(view,k,*q,sheet=W,flat=FW,closed=False,h=.006,ang=32,smooth=True):
     """Pixels of one photograph, read from crop k, on a sheet; a photograph of the left side is seen in the mirror."""
     c=cams[view]; px=np.array(TR.c(k,*q),float); o,d=c.place.copy(),c.sight(px)
@@ -31,7 +32,7 @@ def on(k,ext=0.,sheet=W,flat=FW,keep=None,smooth=.05,line=None):
 mid=lambda k:(lambda q:q)   # keeps names short below
 def half(k): return skins.smoothline(skins.right(k),40,6)
 def flatten(P): u,v,_=W.foot(P); return FW.to(u,v)
-pan=lambda poly,gap=.004,**k:p.cut(W,FW,poly,gap=gap,**k)
+pan=lambda poly,gap=.004,**k:p.cut(W,FW,poly,gap=gap,**{'along':CREASES,**k})
 # --- lines on the wrap
 top=FW.pv[-1]; right_=FW.pu[-1]
 ln={}
@@ -63,7 +64,7 @@ ik=p.curve(np.vstack([[ik[0][0]+.005,bot],[ik[0][0]+.004,ik[0][1]-.04],ik[:-1],[
 bl_=[(1296,792)]
 # rear
 tg=on('tg',0,keep=lambda q:q[:,1]<1.243,smooth=.03); tg=tg if tg[0,1]>tg[-1,1] else tg[::-1]; tg=np.vstack([[tg[0,0],top+.01],tg])
-tb=asc(on('tb',0,keep=lambda q:q[:,0]>.01,smooth=.05)); tb=np.vstack([tb,[X+.01,tb[-1][1]]])
+tb=asc(on('tb',0,keep=lambda q:q[:,0]>.01,smooth=.05)); tb=np.vstack([tb,[X+.01,tb[-1][1]]]); tb[:,1]=np.maximum(tb[:,1],np.interp(tb[:,0],SHELF[:,0],SHELF[:,1],left=0)+.005)      # the tailgate ends above the shelf, not on it
 j=np.argmin(tg[:,1]); c0=tg[-1]; tb=tb[tb[:,0]>c0[0]+.03]; tgb=np.vstack([tg,c0+(tb[0]-c0)*.5+[0,-.004],tb])
 rb=asc(on('rb',0,keep=lambda q:q[:,0]>.01,smooth=.05)); rb=np.vstack([ra[-1]+[0,-.004],rb[rb[:,0]>ra[-1][0]+.04],[X+.01,rb[-1][1]]]); ra2=np.vstack([ra,rb[0]])
 tu,tl=asc(tu),asc(tl); tip=(tu[0]+tl[0])/2; tu[0]=tl[0]=tip

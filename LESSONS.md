@@ -70,7 +70,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   part that a mirror turned inside out wants it. Four squares facing four ways, drawn once, settle which case it is.
 - **Baked shade is too deep under cards.** Rays that start under a layer of hair hit it at once, and the head turns black in spots. Give shade a floor there.
 - **Hold an explanation against a picture before telling it.** The shoulder of a car mirrored too little sky. The numbers said that the whole picture was too dark, and it was; made twice as bright, the shoulder was as dull against the wall as before.
-  The paint leaned 30 degrees there, and about 50 give the light of the photograph. Change the suspected cause alone and look whether the thing goes away.
+  Next the lean of the panel was blamed, 30 degrees where about 50 would give that light. Measured over eight photographs the real panel cannot lean so far, and with its true creases the shoulder was as dull as before.
+  What is left is what stands opposite. Three explanations, each with numbers, and two were wrong: change the suspected cause alone and look whether the thing goes away.
 - **Know what you divide by.** The brightest part of a picture's upper third was taken for a white wall. In one picture it was the sky.
 
 ## Motion and feel
@@ -316,3 +317,5 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   anything that was taken over from earlier work, before more is built beside it.
 - **Put a matt patch in the open before you repaint a wall.** White fronts were too dark under cloud. Their paint, their dirt and the picture's curve were all suspected in turn. Two patches of a known tone, one upright and one level, showed in one picture that it was the light.
 - **Wait for a thread in one way only.** A second way, three lines long, stood the game still a few hours after the rule was written down, and every test without a screen was green. The rule is a test now.
+- **A line says where, not how.** Seams within millimetres of the photographs say nothing about how the panel between them leans, and gloss shows direction and nothing else. Measure that too, from what it mirrors, in more than one
+  photograph: an edge that stays in its place is metal, one that moves is a mirrored roof. It gives sharp creases. It does not make another car of it.

@@ -11,8 +11,14 @@ def pts(k):
 WT=dict(fd=2,sp=2,rd=1.5,dl=1,ra=1,fa=1,tu=1,tl=.7,tb=.7,rb=1,ch=.8,rk=.3,ll=.8,ph=.8,hf=.6,hs=.5,fk=.5,bt=.02,qb=.5,tg=1.5)
 MW="hl_o hl_i ss bl_t bl_b in_o cl_o mk_b mk_t rs1 rs2 rss rf_o rf_i ch_o rl hr_f hr_r hf_f hf_r fb st_f st_r st_sp fd_t tl_tip tg_k rv_b".split()
 DOOR=14
+# The bumper stands out below the tailgate like a shelf, six to eight centimetres deep over three of height. No sheet with knots 6 cm apart holds that: drawn soft, it rippled the
+# whole tail. The field leaves it out, and how deep it is comes from the lines above and below it. leans.py puts it back as a fold.
+SHELF=dict(u=[5.42,5.6,5.78,5.96,6.14,6.30,END],outer=[.655,.660,.672,.682,.690,.697,.700],inner=[.672,.684,.700,.710,.716,.728,.732])
+def shelf(u,y):
+    a,b=np.interp(u,SHELF['u'],SHELF['outer']),np.interp(u,SHELF['u'],SHELF['inner']); return np.clip((b-y)/(b-a),0,1)
+def hats(u): return np.stack([np.interp(u,SHELF['u'],np.eye(len(SHELF['u']))[i]) for i in range(1,len(SHELF['u']))],1)
 class Field:
-    def __init__(s,lu=.0012,ly=.00002,hu=.11,hy=.05,extra=(),skip=(),lxy=.0001):
+    def __init__(s,lu=.0012,ly=.00002,hu=.11,hy=.05,extra=(),skip=(),lxy=.0001,tail=1.):
         s.ub=np.linspace(0,END,int(END/hu)); s.yb=np.linspace(.18,1.45,int(1.27/hy)); s.tu,s.ty=knots(s.ub),knots(s.yb); nu,ny=len(s.tu)-4,len(s.ty)-4
         Q=[];W=[];s.lab=[]
         for k,w in WT.items():
@@ -35,15 +41,16 @@ class Field:
         Iu,Iy=sp.identity(nu),sp.identity(ny)
         # calm along the doors, freer round the nose and the tail, where the car is folded more tightly
         at=np.array([s.tu[i+1:i+4].mean() for i in range(nu)]); free=.35+.65*np.clip((at-.95)/.5,0,1)*np.clip((5.55-at)/.5,0,1)
+        back=1+(tail-1)*np.clip((at-4.9)/.4,0,1)
         door=1+DOOR*np.clip((at-2.0)/.35,0,1)*np.clip((4.35-at)/.35,0,1)       # a door is one long calm press: traces that differ by 2 mm must not dent it
         def term(A,B,l,g=None): r=sp.kron(A,B); k=A.shape[0]; w=np.interp(np.linspace(0,1,k),np.linspace(0,1,nu),free*(1 if g is None else g)); return l*(r.T@sp.kron(sp.diags(w),sp.identity(B.shape[0]))@r)
-        F=term(D(s.tu,nu,2),Iy,lu,door**1.5)+term(Iu.tocsr(),D(s.ty,ny,2),ly,door**.7)+term(D(s.tu,nu,1),D(s.ty,ny,1),lxy,door)
+        F=term(D(s.tu,nu,2),Iy,lu,door**1.5*back)+term(Iu.tocsr(),D(s.ty,ny,2),ly,door**.7*back)+term(D(s.tu,nu,1),D(s.ty,ny,1),lxy,door*back)
         n=np.arange(nu*ny).reshape(nu,ny); e=sp.identity(nu*ny,format='csr'); m=e[n[0]]-e[n[1]]; m2=e[n[-1]]-e[n[-2]]
-        w=W.copy()
+        w=W.copy(); G=sp.csr_matrix(hats(Q[:,0])*shelf(Q[:,0],Q[:,1])[:,None]); k=G.shape[1]; R=sp.hstack([R,G]).tocsr(); d2=np.diff(np.eye(k),2,axis=0); e_=np.eye(k)[-1]-np.eye(k)[-2]      # level at the car's middle
+        F=sp.block_diag([F+1e3*(m.T@m+m2.T@m2),30.*d2.T@d2+1e3*np.outer(e_,e_)])
         for it in range(6):            # what does not agree with its neighbours counts less
-            A=R.T@sp.diags(w)@R+F+1e3*(m.T@m+m2.T@m2)
-            s.c=sl.spsolve(A.tocsc(),R.T@(w*Q[:,2])); r=R@s.c-Q[:,2]; w=W/(1+(r/.012)**2)
-        s.r=r
+            c=sl.spsolve((R.T@sp.diags(w)@R+F).tocsc(),R.T@(w*Q[:,2])); r=R@c-Q[:,2]; w=W/(1+(r/.012)**2)
+        s.r=r; s.c=c[:nu*ny]; s.deep=lambda u,a=np.r_[0,c[nu*ny:]]:PI(SHELF['u'],a)(np.clip(u,SHELF['u'][0],END))      # metres that the shelf is deep
     def __call__(s,u,y): return s.B(np.clip(u,0,END),np.clip(y,s.yb[0],s.yb[-1]))@s.c
     def report(s):
         l=np.array(s.lab); return ' '.join('%s %.1f'%(k,1e3*np.sqrt((s.r[l==k]**2).mean())) for k in dict.fromkeys(s.lab))

@@ -20,6 +20,8 @@ import numpy as np
 from meshoptimizer._loader import lib
 from scipy.spatial import cKDTree
 
+from .seams import file as along_gaps
+
 _a = lambda t: np.ctypeslib.ndpointer(t, flags="C")
 _n = ctypes.c_size_t
 _slim = lib.meshopt_simplifyWithAttributes
@@ -378,5 +380,6 @@ def write(
         )
         count[g + "_" + m] = len(i) // 3
     size = glb(rows, out)
-    print(out, sum(count.values()), "triangles", len(rows), "nodes", round(size / 1e6, 1), "MB")
+    cut = along_gaps(out)  # where paint is beside a gap, for the line that the shader draws there
+    print(out, sum(count.values()), "triangles", *(["and", cut[1] - cut[0], "along the gaps"] if cut else []), len(rows), "nodes", round(size / 1e6, 1), "MB")
     return count
