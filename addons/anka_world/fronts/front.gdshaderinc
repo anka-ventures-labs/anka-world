@@ -161,7 +161,8 @@ uniform float anka_front_goods_kinds = 0.0;
 // Trades where people sit and eat, a bit for each: tables in place of shelves in the middle, and plain walls at the sides.
 uniform int anka_front_eats = 0;
 
-int anka_row(float seed) { return int(anka_dice(vec2(seed * 173.0, 8.0)) * anka_front_word_rows * 0.9999); }
+// Plain enough for tools/finish to work out as well, which sets tables before the shop that sells coffee.
+int anka_row(float seed) { return int(fract(seed * 3.0) * anka_front_word_rows * 0.9999); }
 
 // What a pane mirrors of the street, and how much of the sky it hides. `d` looks into the wall, `m` metres along the wall and over the ground.
 vec4 anka_across(vec3 d, vec2 m, float seed) {
@@ -201,6 +202,12 @@ vec4 anka_board(vec2 q, vec2 size, float seed) {
 	vec2 uv = vec2((q.x - 0.5) * size.x / size.y * shrink / 8.0 + 0.5, 0.5 - (q.y - 0.5) * shrink);
 	uv = clamp(uv, vec2(0.004, 0.03), vec2(0.996, 0.97));
 	return texture(anka_front_words, vec2(uv.x, (float(anka_row(seed)) + uv.y) / anka_front_word_rows));
+}
+
+// Whether this cell has what people add: `option` 2 cloths, 3 pots, 4 a blind, 5 bars. An index into a vector is more than some drivers know.
+bool anka_added(int kind, int option, float seed) {
+	vec4 share = texelFetch(anka_front_kinds, ivec2(12, kind), 0);
+	return anka_dice(vec2(seed * 557.0, 9.0 + float(option))) <= (option == 2 ? share.x : (option == 3 ? share.y : (option == 4 ? share.z : share.w)));
 }
 
 // Where no shop writes anything, its field is painted like a wall.
@@ -344,8 +351,12 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 				vec2 w = vec2((t == tz ? at.x : at.z) / 1.7, at.y);
 				vec3 paint = mix(vec3(0.60, 0.57, 0.50), tint, 0.5);
 				if (at.y < 1.1) paint *= mix(vec3(0.55, 0.62, 0.55), vec3(0.75, 0.55, 0.42), step(0.5, b));
-				if (t != tz && abs(fract(w.x) - 0.5) < 0.17 && abs(w.y - 1.75) < 0.22) paint = vec3(anka_dice(floor(w) + id), anka_dice(floor(w) + id + 5.0), 0.2) * 0.5;
-				return paint * light;
+				float hung = anka_dice(vec2(floor(w.x), 4.0) + id);
+				vec2 frame = abs(vec2(fract(w.x) - 0.5, w.y - 1.72)) - vec2(0.07 + 0.09 * hung, 0.15 + 0.12 * anka_dice(vec2(floor(w.x), 9.0) + id));
+				if (hung < 0.55 && max(frame.x * 1.7, frame.y) < 0.0) paint = max(frame.x * 1.7, frame.y) > -0.03 ? vec3(0.10, 0.07, 0.05) : mix(vec3(0.42, 0.38, 0.30), vec3(0.16, 0.20, 0.20), anka_soft(w * vec2(9.0, 6.0) + hung * 40.0));
+				// Corners and the foot of a wall get less of the light.
+				paint *= mix(0.55, 1.0, smoothstep(0.0, 0.5, min(size.z - at.z, at.y + 0.1)) * (0.6 + 0.4 * smoothstep(3.0, 1.5, at.y)));
+				return paint * light * 0.8;
 			}
 		}
 		// Shelves in the middle, chest high, across the way of who looks in.

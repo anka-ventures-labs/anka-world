@@ -524,6 +524,36 @@ class Dress:
                     if not np.isin(L.at(foot[:, 0], foot[:, 1]), [CODE[k] for k in ("pavement", "path", "kerb", "ground")]).all() or not self.clear(*p, 0.5): continue
                     self.put("scooter", p, math.atan2(out[0], out[1]) + self.dice.normal(0, how.get("disorder", 0.07)), 0.5)
 
+    def openings(self):
+        """What the ground floor of every front has: shops with what they sell, doors and windows. Out of what tools/fronts has just baked."""
+        index, walls = json.loads((self.out / "fronts/index.json").read_text()), self.how["walls"]
+        r = np.fromfile(self.out / "fronts/records.bin", "<f4").reshape(-1, index["fields"])
+        r = np.concatenate([r[s["strips"][0]:sum(s["strips"])] for s in index["sections"]])
+        r = r[r[:, 7] < self.land.base(r[:, 3], r[:, 11]) + 0.6]
+        kinds = [bake.taken(walls["kinds"], k) for k in index["kinds"]]
+        signs, self.cells, self.near_cells = walls.get("signs", []), [], {}
+        for one in r:
+            kind = kinds[int(one[12])]
+            if "body" in kind or kind.get("back") == "blind": continue
+            # The board over it, and so the trade, as anka_row() in the shader has it.
+            sign = signs[min(int(one[19] * 3 % 1 * len(signs) * 0.9999), len(signs) - 1)] if signs and kind.get("room", 4.5) > 7 else None
+            a = np.array([one[3], one[11]], float)
+            cell = (a, a + np.array([one[0], one[8]], float) * one[16], kind.get("left", 0), kind.get("right", 0), kind.get("sill", 0) + kind.get("door_sill", 0), sign.get("trade", "") if isinstance(sign, dict) else "" if sign else None)
+            for k in {tuple(np.floor(p / 8).astype(int)) for p in cell[:2]}: self.near_cells.setdefault(k, []).append(len(self.cells))
+            self.cells.append(cell)
+
+    def along(self, a, b):
+        """[(from, to, sill, trade)] in metres from a, of what opens in the wall from a to b. The trade is None where nobody sells anything."""
+        long = np.hypot(*(b - a))
+        way, out = (b - a) / long, []
+        squares = {tuple(np.floor((a + way * s + [i * 8, j * 8]) / 8).astype(int)) for s in np.arange(0, long + 4, 4) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+        for k in sorted({k for q in squares for k in self.near_cells.get(q, [])}):
+            p, q, left, right, sill, trade = self.cells[k]
+            s, t = (p - a) @ way, (q - a) @ way
+            if abs((p - a) @ [-way[1], way[0]]) > 0.5 or abs((q - a) @ [-way[1], way[0]]) > 0.5 or min(s, t) < -0.4 or max(s, t) > long + 0.4: continue
+            out.append((s + left, t - right, sill, trade) if s < t else (t + right, s - left, sill, trade))
+        return sorted(out, key=lambda o: o[0])
+
     def company(self):
         """People who sit, eat, sell and talk before the houses, with what they sit on: groups that the pack describes. Returns how many of each."""
         L, how = self.land, self.how["things"].get("company")
@@ -539,12 +569,19 @@ class Dress:
                 along = (b - a) / long
                 out = np.array([-along[1], along[0]])
                 if L.at(*((a + b) / 2 + out * 0.7)) == CODE["house"]: out = -out
-                name = self.pick(kinds)
+                # Coffee is drunk before the shop that sells it. Who needs no shop stands anywhere.
+                shops = [o for o in self.along(a, b) if o[3] is not None]
+                shop = shops[int(self.dice.integers(len(shops)))] if shops else None
+                fit = {k: v for k, v in kinds.items() if "trades" not in how["kinds"][k] or shop and (shop[3] in how["kinds"][k]["trades"] or shop[3] == "")}
+                if shop and any("trades" in how["kinds"][k] for k in fit): fit = {k: v for k, v in fit.items() if "trades" in how["kinds"][k]}
+                if not fit or not any("trades" in how["kinds"][k] for k in fit) and self.dice.random() > how.get("quiet", 0.3): continue
+                name = self.pick(fit)
                 kind = how["kinds"][name]
                 wide, deep = kind["size"]
                 if wide > long + 0.8: continue
                 side = np.array([out[1], -out[0]])                    # +x of whoever has the wall behind
-                foot = (a + b) / 2 + along * self.dice.uniform(-0.5, 0.5) * max(long - wide, 0) + out * how["wall"]
+                at = (shop[0] + shop[1]) / 2 if shop and "trades" in kind else long * self.dice.uniform(0.2, 0.8)
+                foot = a + along * min(max(at, wide / 2 - 0.4), max(long - wide / 2 + 0.4, wide / 2 - 0.4)) + out * how["wall"]
                 x, z = (g.ravel() for g in np.meshgrid(np.linspace(-wide / 2, wide / 2, 7), np.linspace(0, deep, 6)))
                 spots = foot + np.outer(x, side) + np.outer(z, out)
                 if not np.isin(L.at(spots[:, 0], spots[:, 1]), free).all() or L.off(L.off_house, spots[:, 0], spots[:, 1]).min() < 0.1: continue
@@ -589,25 +626,29 @@ class Dress:
                 ground = float(L.height(*((a + b) / 2 + facing * 0.4)))
                 high = house["top"] - ground
                 if high < 2.5: continue
-                if style.random() < how["pipes"]["share"]:
-                    p = (a + along * 0.1) if style.random() < 0.5 else (b - along * 0.1)
+                # What opens stays free: pipes, meters and plants keep to the piers, and a step lies before a way in.
+                open_ = self.along(a, b)
+                piers = [s for s in (0.1, long - 0.1, *((p[1] + q[0]) / 2 for p, q in zip(open_, open_[1:]))) if not any(o[0] - 0.06 < s < o[1] + 0.06 for o in open_)]
+                if piers and style.random() < how["pipes"]["share"]:
+                    p = a + along * style.choice(piers)
                     # Not into a neighbour who stands further out.
                     if L.off(L.off_house, *(p + facing * 0.25)) > 0.12:
                         here = float(L.height(*(p + facing * 0.3)))
                         on("downpipe", p, turn, (1, round(house["top"] - here - 0.65, 2), 1), here + 0.35, tint)
                         on("spout", p, turn, tint=tint)
                 if eave: on("gutter", (a + b) / 2, turn, (round(long, 2), 1, 1), house["top"] - 0.12, tint)
-                if "creepers" in how and long > 2.5 and style.random() < how["creepers"]["share"]:
+                if piers and "creepers" in how and long > 2.5 and style.random() < how["creepers"]["share"]:
                     grown = style.uniform(0.75, min(1.35, max(0.8, (high - 0.3) / 3.4)))
-                    p = a + along * style.choice([0.2, long - 0.2])
+                    p = a + along * style.choice(piers)
                     if L.off(L.off_house, *(p + facing * 0.3)) > 0.15 and L.at(*(p + facing * 0.3)) != CODE["road"]: on(style.choice(["creeper", "creeper", "climber"]), p, turn, (round(grown, 2),) * 3)
-                if style.random() < how["meters"]["share"]:
-                    # On the pier between two shops, not across an opening.
-                    p = a + along * style.choice([0.13, long - 0.13])
+                if piers and style.random() < how["meters"]["share"]:
+                    p = a + along * style.choice(piers)
                     if L.off(L.off_house, *(p + facing * 0.3)) > 0.15: on("meters", p, turn)
-                if style.random() < how["steps"]["share"]:
-                    wide = min(style.uniform(*how["steps"]["wide"]), long - 0.3)
-                    p = a + along * style.uniform(wide / 2 + 0.1, long - wide / 2 - 0.1)
+                ways = [o for o in open_ if o[2] < 0.3 and o[1] - o[0] > 0.6]
+                if ways and style.random() < how["steps"]["share"]:
+                    way = style.choice(ways)
+                    wide = min(way[1] - way[0] + 0.1, how["steps"]["wide"][1])
+                    p = a + along * (way[0] + way[1]) / 2
                     if wide > 0.8 and L.at(*(p + facing * 0.5)) != CODE["road"]:
                         high_ = style.uniform(*how["steps"]["high"])
                         on("step", p, turn, (round(wide, 2), round(high_, 3), style.uniform(0.8, 1.3)), tint=style.choice(how["steps"]["tones"]))
@@ -701,6 +742,8 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     d.furniture()
     report["mended"] = d.mended()
     report["cracks"] = d.seams()
+    report["houses"] = d.houses()
+    d.openings()
     # Whoever sells comes before the scooters do: a row of them leaves no room for a table.
     report["company"] = d.company()
     d.gates()
@@ -708,7 +751,6 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     if plants: d.green(plants)
     d.litter()
     sky = d.sky()
-    report["houses"] = d.houses()
     d.trim()
     data, index, at = b"", {}, 0
     for kind, rows in sorted(d.plants.items()):

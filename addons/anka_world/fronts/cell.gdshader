@@ -30,7 +30,7 @@ void vertex() {
 		vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
 		bool gone = distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > anka_front_near;
 		gone = gone || (option == 1 && anka_dice(vec2(v_seed * 771.0, 4.0)) > last.y);
-		if (option > 1) gone = gone || anka_dice(vec2(v_seed * 557.0, 9.0 + float(option))) > texelFetch(anka_front_kinds, ivec2(12, kind), 0)[option - 2];
+		if (option > 1) gone = gone || !anka_added(kind, option, v_seed);
 		if (gone) VERTEX = vec3(0.0);
 	}
 	v_right = normalize(MODEL_MATRIX[0].xyz);

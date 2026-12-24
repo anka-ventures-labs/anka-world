@@ -183,6 +183,7 @@ func _style(kind: String) -> Dictionary:
 
 func _stand(rule: Dictionary) -> void:
 	ware.shader = preload("../roadside/ware.gdshader")
+	ware.set_shader_parameter("grain", 1.0)
 	var small: float = rule.small
 	Spread.lay(self, Kit.lamp(_style("lamp")), poses("lamp"), ware, 320.0 * small, true, [], "lamps")
 	add_child(near)

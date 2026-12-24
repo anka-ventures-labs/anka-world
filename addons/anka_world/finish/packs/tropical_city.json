@@ -185,7 +185,8 @@
   },
   "gate": {"share": 0.7, "tones": ["2f5d8a", "7b7f80", "3a5a48", "8a3a2c"]},
   "company": {
-   "share": 0.5,
+   "share": 0.75,
+   "quiet": 0.3,
    "wall": 0.3,
    "there": 0.72,
    "tones": ["b3261e", "b3261e", "1f56a3", "1f56a3", "2b7a4b", "d9a32b", "c9472b"],
@@ -201,6 +202,7 @@
     "talk": {"share": 0.8},
     "noodles": {
      "share": 2.2,
+     "trades": ["cafe"],
      "size": [4.0, 2.3],
      "things": [
       ["cart", -1.2, 0.75],
@@ -239,7 +241,7 @@
      ],
      "people": [["low", -1.4, 0.8, -90], ["low_talk", -0.42, 0.8, 90], ["low", 0.3, 0.35, -45], ["low_talk", 1.25, 0.75, 90]]
     },
-    "bread": {"share": 0.8, "size": [2.0, 1.8], "things": [["cart", 0, 0.75]], "people": [["serve", 0.1, 0.2, 0], ["talk", 0.3, 1.6, 180]]}
+    "bread": {"share": 0.8, "trades": ["bakery"], "size": [2.0, 1.8], "things": [["cart", 0, 0.75]], "people": [["serve", 0.1, 0.2, 0], ["talk", 0.3, 1.6, 180]]}
    }
   },
   "scooter": {"share": 0.5, "row": [2, 7], "room": 2.5, "disorder": 0.2},

@@ -19,7 +19,7 @@ void fragment() {
 	float pixel = max(length(dFdx(at.xz)), length(dFdy(at.xz)));
 	float across = max(fwidth(UV.x), 1e-4);
 	// Nobody pours a straight edge, and no crack is as wide here as there.
-	float rag = anka_patch(vec2(UV.y, 3.0 + UV2.x * 50.0), 0.11, 81u) * 0.6 + anka_patch(vec2(UV.y, 9.0), 0.03, 82u) * 0.4;
+	float rag = anka_patch(vec2(UV.y, 3.0 + UV2.x * 50.0), 0.16, 81u) * 0.7 + anka_patch(vec2(UV.y, 9.0), 0.06, 82u) * 0.3;
 	float own = wide * mix(mix(0.25, 1.35, rag), mix(0.8, 1.2, rag), sealed);
 	float half_ = own * 0.5;
 	// Thinner than a pixel it gets paler, not wider.
@@ -30,6 +30,7 @@ void fragment() {
 	vec3 colour = mix(vec3(0.012, 0.011, 0.010), vec3(0.030, 0.030, 0.032) * mix(0.8, 1.5, anka_patch(at.xz, 0.5, 84u)), sealed);
 	ALBEDO = colour * (1.0 - 0.3 * wet);
 	ALPHA = cover * mix(0.85, 0.94, sealed);
-	ROUGHNESS = mix(mix(1.0, 0.52, sealed), 0.2, wet * sealed);
-	SPECULAR = mix(0.05, 0.45, sealed);
+	// Old bitumen is dull. The sky in it made a grey band out of a black one.
+	ROUGHNESS = mix(mix(1.0, 0.8, sealed), 0.2, wet * sealed);
+	SPECULAR = mix(0.02, mix(0.12, 0.45, wet), sealed);
 }

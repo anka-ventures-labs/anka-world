@@ -56,6 +56,18 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
         assert L.at(x, z) in [CODE[k] for k in ("pavement", "path", "kerb", "ground")] and L.off(L.off_house, x, z) > 0.12, (town, clip)
         assert min(math.hypot(g[0] - x, g[2] - z) for g in company["groups"]) < 2.6
         if clip.startswith(("low", "sit")): assert np.hypot(*(seats - [x, z]).T).min() < 0.3, (town, clip, "sits on air")
+    # Whoever drinks coffee outside does so before a shop that sells it, and no pipe or meter hangs across a window.
+    wants = {k: v["trades"] for k, v in d.how["things"]["company"]["kinds"].items() if "trades" in v}
+    for kind in ("table", "low_table"):
+        for x, _, z, *_ in d.things.get(kind, []):
+            near = [c[5] for c in d.cells if c[5] is not None and np.hypot(*((c[0] + c[1]) / 2 - [x, z])) < 5]
+            assert any(t in {"cafe", "bakery"} for t in near), (town, kind, near)
+    for kind in ("downpipe", "meters"):
+        for x, _, z, *_ in d.things.get(kind, []):
+            for p, q, left, right, *_ in d.cells:
+                way = (q - p) / np.hypot(*(q - p))
+                s = (np.array([x, z]) - p) @ way
+                assert not (abs((np.array([x, z]) - p) @ [-way[1], way[0]]) < 0.3 and left + 0.03 < s < np.hypot(*(q - p)) - right - 0.03), (town, kind, x, z)
     # Cracks lie on the road and nowhere else, are as wide as a finger or a hand, and none is a single point.
     cracks = np.frombuffer((out / "seams.bin").read_bytes(), "<f4").reshape(-1, 5)
     assert len(cracks) > 40 and (L.at(cracks[:, 0], cracks[:, 2]) == CODE["road"]).all() and cracks[:, 3].min() > 0.005 and cracks[:, 3].max() < 0.12, (town, len(cracks))

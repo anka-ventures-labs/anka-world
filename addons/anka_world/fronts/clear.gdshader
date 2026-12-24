@@ -16,7 +16,7 @@ void vertex() {
 	v_cell = VERTEX;
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
-	if (distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > anka_front_near || (option > 1 && anka_dice(vec2(INSTANCE_CUSTOM.w * 557.0, 9.0 + float(option))) > texelFetch(anka_front_kinds, ivec2(12, int(COLOR.r + 0.5)), 0)[option - 2])) VERTEX = vec3(0.0);
+	if (distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > anka_front_near || (option > 1 && !anka_added(int(COLOR.r + 0.5), option, INSTANCE_CUSTOM.w))) VERTEX = vec3(0.0);
 	v_right = normalize(MODEL_MATRIX[0].xyz);
 	COLOR = vec4(1.0);
 }
