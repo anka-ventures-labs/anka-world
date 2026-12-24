@@ -7,6 +7,7 @@
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
 | `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres |
 | `along.py` | An aerial photograph and the line of a road | The road pulled straight with a ruler, and what you mark on it as places: parked cars, posts, gates |
+| `kerbside.py` | The same of 0.3 m a pixel or finer, and how far out the kerbs are | Every car parked along them: place, length, colour |
 | `scattered.py` | An aerial photograph of 0.3 m a pixel or finer, and outlines of plain ground on it | What lies and stands about there: parasols, towels, boards, people, with place, size, turn and colour |
 | `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
@@ -48,6 +49,20 @@ python3 -m tools.measuring.along plan.json parked.json         # as places: {"at
 4. Leave out who is driving, and what stood there only that day, such as a queue at roadworks.
 
 `addons/anka_world/streets/lot_cars.gd` sets such cars down with `beside(rows, "res://assets/cars", town.footing)`. The starter does it when `game/data/parked.json` is there.
+
+## Hundreds of cars along a kerb
+
+```sh
+python3 -m tools.measuring.kerbside plan.json parked.json sheets/
+```
+
+1. Measure the road on the sheets of `along.py`: lines, lanes, kerbs. **Do it before anything else.** Malibu's highway was built 12.6 m wide after a guess, and is 25. Everything beside it stood wrong.
+2. Give the finder both kerbs and, if the road has a painted line at its edges, how far out that is (`paint`). It then finds the middle by itself, and a map that lies a metre off does no harm.
+3. Look at the sheets, where every found car has a frame. `drop` what is none (the shadow of a house, a hedge, a bin lorry), `add` what was missed, `skip` junctions. Of 360 cars in Malibu one in eight was put right this way.
+4. Colours come with the light of the day, the sky in the varnish and the photograph's own cast taken out. The length picks the model, the make is yours to choose.
+5. Leave places free where the game has to stop, and say so in the data.
+
+`lot_cars.gd` draws them: `place` at the start, `draw` when there is a picture, `reach` some hundred metres.
 
 ## Who and what is on a beach
 

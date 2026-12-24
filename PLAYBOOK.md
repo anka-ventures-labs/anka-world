@@ -109,6 +109,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | People | Skin, hair, eyes and cloth shading, maps from a character's own textures, baked shade and garments cut to the body | Licensed characters, a map spec per character, clothing measurements and colours, animation and behaviour |
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
+| Houses and their fronts | Walls of cells with windows, garages, balconies, roofs and rooms behind the glass, thousands at once, and bodies with roofs out of a laser survey. See [fronts](addons/anka_world/fronts/README.md) and [tools/houses](tools/houses/README.md) | Outlines, points, an aerial photograph, a style for the place |
 | Open country | Hills, coast, sea and roads graded into surveyed ground, an arch bridge from its measures, trees and scrub where a laser saw them, ranges as far as one sees, and the air before them. See [tools/landscape](tools/landscape/README.md) | The box, addresses of the surveys, which plants grow there, measures of the bridge, the sea's level and swell |
 | Long roads | A road cut into stretches with all their plans written by a tool, read while one drives, and a world whose zero moves along so that nothing shakes. See [onward](addons/anka_world/onward/README.md) | The numbers of the road, the first stretch made with care, the ids of the others |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
@@ -196,6 +197,24 @@ beside each other in numbers: `tests/anka_onward.gd` shows how.
    to the quiet stretches. Another surface: `tools/measuring/relief.py`.
 3. Ask iNaturalist what grows there. In Malibu nobody has ever seen the tall dune grass that stood on its dunes in the first version. Beach bur and sea rocket are in `assets/plants/beach`.
 4. A plant that is missing: two or three CC0 or CC BY photographs in even light with bare ground beside the leaves, and `tools/sprigs.py`.
+
+### The width of a road
+
+Measure it on an aerial photograph before building what stands beside it: `tools/measuring/along.py` pulls the road straight, and lines, lanes, kerbs, arrows and crossings can be read off with a ruler.
+`tools/measuring/kerbside.py` then reads the cars parked along it. [How](tools/measuring/README.md#hundreds-of-cars-along-a-kerb). Where a game that is played already has the wrong width, write its rules in terms of the
+road's own lanes and kerb first. Then only data changes. Its tests should not know numbers either.
+
+### Ordinary houses
+
+A row of houses is what one drives past for most of a road, and copies of three models show at once. Nobody has to model them: a laser survey that anybody may use has seen
+every roof. [tools/houses](tools/houses/README.md) turns outlines and points into bodies with the real heights, garages, gables and gaps, reads the colour of each roof off
+an aerial photograph, and dresses them in styles of the place. Along Malibu's beach this replaced 18,700 pieces of invented houses by 120 measured ones and made the download
+18 MB smaller. The walls between the roofs stay a guess: write the styles beside photographs of the place, and say in the credits which part is which.
+
+1. Do the width of the road first. The houses begin where the pavement ends.
+2. Look at the sheets before dressing anything. A wrong roof is seen there in a second, and in the game never.
+3. Take the old houses out of everything that knew them: walls to bump into, shade on the ground, sound, gardens, the paths of people.
+4. Drive past in both directions, walk behind the houses, and look again at night.
 
 ### Car parks and yards
 
