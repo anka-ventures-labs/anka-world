@@ -30,9 +30,10 @@ struct AnkaSand {
 const mat2 ANKA_SAND_TURN = mat2(vec2(-0.6606, 0.9254), vec2(-0.9254, -0.6606));
 const vec2 ANKA_SAND_SLIDE = vec2(0.371, 0.613);
 // A shore the squares follow, for a square with ruts in it: points of a
-// line along the beach (xy) and its direction there (zw), at even steps
-// along anka_sand_way: unit direction, where the first point lies along it
-// and one over the step. No points: the squares lie as they were drawn.
+// line along the beach (xy) and how far it goes in a step there (zw), at
+// even steps along anka_sand_way: unit direction, where the first point
+// lies along it and one over the step. No points: the squares lie as they
+// were drawn.
 const int ANKA_SAND_SHORE = 64;
 uniform vec4 anka_sand_shore[ANKA_SAND_SHORE];
 uniform int anka_sand_shore_count = 0;
@@ -89,16 +90,30 @@ vec2 anka_sand_gain(float w) {
 	return vec2(w, inversesqrt(w * w + (1.0 - w) * (1.0 - w)));
 }
 
+// Where the line is and which way it goes, at q metres along the straight
+// way between its ends. A smooth curve through its points. sand_relief.gd
+// has the same as line().
+void anka_sand_line(float q, out vec2 at, out vec2 way) {
+	float x = clamp((q - anka_sand_way.z) * anka_sand_way.w, 0.0, float(anka_sand_shore_count) - 1.001);
+	int i = int(x);
+	float f = x - float(i);
+	vec2 chord = anka_sand_shore[i + 1].xy - anka_sand_shore[i].xy;
+	vec2 a = anka_sand_shore[i].zw - chord;
+	vec2 b = anka_sand_shore[i + 1].zw - chord;
+	vec2 bow = (1.0 - f) * a - f * b;
+	at = anka_sand_shore[i].xy + f * (chord + (1.0 - f) * bow);
+	way = normalize(chord + (1.0 - 2.0 * f) * bow - f * (1.0 - f) * (a + b));
+}
+
 // One stretch of a shore: its copy keeps its distance from the line, so
 // ruts run on from stretch to stretch and round a bend, and starts
 // anywhere along it, so no print comes back at even steps.
 void anka_sand_stretch(float middle, float salt, out mat2 turn, out vec2 slide) {
-	float x = clamp((middle - anka_sand_way.z) * anka_sand_way.w, 0.0, float(anka_sand_shore_count) - 1.001);
-	int i = int(x);
-	vec4 here = mix(anka_sand_shore[i], anka_sand_shore[i + 1], x - float(i));
-	vec2 t = normalize(here.zw);
+	vec2 here;
+	vec2 t;
+	anka_sand_line(middle, here, t);
 	turn = mat2(vec2(t.x, -t.y), vec2(t.y, t.x));
-	slide = vec2(anka_sand_hash(vec2(floor(middle), salt)), -(turn * here.xy).y * anka_sand_frame.x);
+	slide = vec2(anka_sand_hash(vec2(floor(middle), salt)), -(turn * here).y * anka_sand_frame.x);
 }
 
 AnkaSandLay anka_sand_lay(vec2 at) {
@@ -111,10 +126,20 @@ AnkaSandLay anka_sand_lay(vec2 at) {
 		lay.blend = anka_sand_gain(smoothstep(0.44, 0.56, anka_sand_drift(at, 2.6)));
 		return lay;
 	}
+	// Straight across to the line: what lies far out beside a bend belongs
+	// to the shore it faces. Two steps find it closely enough.
+	float last = anka_sand_way.z + (float(anka_sand_shore_count) - 1.0) / anka_sand_way.w;
+	float q = dot(at, anka_sand_way.xy);
+	for (int i = 0; i < 2; i++) {
+		vec2 here;
+		vec2 t;
+		anka_sand_line(q, here, t);
+		q = clamp(q, anka_sand_way.z, last) + dot(at - here, t) * dot(t, anka_sand_way.xy);
+	}
 	// Stretches of both copies overlap by half. Each starts and ends where
 	// the other covers it, and none in a straight line across the beach.
 	float span = 2.0 * anka_sand_trade;
-	float along = (dot(at, anka_sand_way.xy) + 1.3 * anka_sand_trade * (anka_sand_drift(at, 2.6) - 0.5)) / span;
+	float along = (q + 1.3 * anka_sand_trade * (anka_sand_drift(at, 2.6) - 0.5)) / span;
 	anka_sand_stretch((floor(along) + 0.5) * span, 3.0, lay.first, lay.first_slide);
 	anka_sand_stretch(floor(along + 0.5) * span, 8.0, lay.second, lay.second_slide);
 	lay.blend = anka_sand_gain(smoothstep(0.44, 0.56, 2.0 * abs(fract(along) - 0.5)));

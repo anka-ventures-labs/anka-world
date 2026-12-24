@@ -73,6 +73,13 @@ with tempfile.TemporaryDirectory() as work:
     refuses("beyond a range", *a, "--range", 0.01)
     refuses("does not go into", *a[:-1], 300)
     refuses("90 degrees", *a, "--turn", 45)
+    Image.new("L", (N, N), 128).save(work / "flat_h.png")
+    Image.new("RGB", (N, N), (128, 128, 255)).save(work / "flat_n.png")
+    out.unlink()
+    refuses("no relief", work / "flat_h.png", work / "flat_n.png", *a[2:])
+    refuses("no relief", work / "flat_h.png", *a[1:])
+    refuses("no relief", h, work / "flat_n.png", *a[2:])
+    assert not out.exists()
     # And green down, said, is right.
     h, n = pictures(work, both, "down", True)
     assert abs(run("--across", 512, "--green-down")["scan_depth"] / np.ptp(both) - 1) < 0.02

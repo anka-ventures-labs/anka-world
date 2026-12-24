@@ -84,7 +84,7 @@ static func scanned(folder: String, shore := PackedVector2Array([Vector2.ZERO, V
 			push_error("No %s sand in %s" % [row[0], folder])
 			return {}
 		image.convert(Image.FORMAT_R8)
-		while image.get_width() > row[2]: image.shrink_x2()
+		while image.get_width() > maxi(row[2], 16): image.shrink_x2()
 		out[row[1] + "_heights"] = ImageTexture.create_from_image(image)
 		out[row[1] + "_span"] = sheet[row[0]].range
 		out[row[1] + "_tile"] = sheet[row[0]].metres
@@ -148,9 +148,9 @@ func _publish(material: ShaderMaterial) -> void:
 			1.0 / profile.tread_tile, 1.0 / profile.ripple_tile, profile.height_range,
 			profile.detail if baked else 0.0))
 	material.set_shader_parameter("anka_sand_trade", profile.trade)
+	material.set_shader_parameter("anka_sand_shore_count", 0 if _shore.is_empty() else SHORE)
 	if _shore.is_empty(): return
 	material.set_shader_parameter("anka_sand_shore", _shore.points)
-	material.set_shader_parameter("anka_sand_shore_count", SHORE)
 	material.set_shader_parameter("anka_sand_way", _shore.way)
 
 
@@ -172,9 +172,36 @@ static func along(line: PackedVector2Array) -> Dictionary:
 		at.append(line[i].lerp(line[i + 1], clampf((q - a) / (line[i + 1].dot(way) - a), 0.0, 1.0)))
 	var points := PackedVector4Array()
 	for k in SHORE:
-		var t := (at[mini(k + 1, SHORE - 1)] - at[maxi(k - 1, 0)]).normalized()
+		var t := (at[k + 1] - at[k - 1]) / 2.0 if k > 0 and k < SHORE - 1 else at[1] - at[0] if k == 0 else at[k] - at[k - 1]
 		points.append(Vector4(at[k].x, at[k].y, t.x, t.y))
 	return {"points": points, "way": Vector4(way.x, way.y, from, 1.0 / step)}
+
+
+## Where the line of along() is and its direction, at q metres along the
+## straight way between its ends, as anka_sand_line() of the shader has it.
+static func line(shore: Dictionary, q: float) -> Array[Vector2]:
+	var x := clampf((q - shore.way.z) * shore.way.w, 0.0, SHORE - 1.001)
+	var i := int(x)
+	var f := x - i
+	var here: Vector4 = shore.points[i]
+	var there: Vector4 = shore.points[i + 1]
+	var chord := Vector2(there.x - here.x, there.y - here.y)
+	var a := Vector2(here.z, here.w) - chord
+	var b := Vector2(there.z, there.w) - chord
+	var bow := (1.0 - f) * a - f * b
+	return [Vector2(here.x, here.y) + f * (chord + (1.0 - f) * bow), (chord + (1.0 - 2.0 * f) * bow - f * (1.0 - f) * (a + b)).normalized()]
+
+
+## A place as the shore sees it: how far along the straight way it faces the
+## line, and how far off the line it lies, as anka_sand_lay() has it.
+static func facing(shore: Dictionary, at: Vector2) -> Vector2:
+	var way := Vector2(shore.way.x, shore.way.y)
+	var q := at.dot(way)
+	for i in 2:
+		var here := line(shore, q)
+		q = clampf(q, shore.way.z, shore.way.z + (SHORE - 1) / shore.way.w) + (at - here[0]).dot(here[1]) * here[1].dot(way)
+	var on := line(shore, q)
+	return Vector2(q, on[1].cross(at - on[0]))
 
 
 ## Every frame until settling() is false. Reads the squares back once the

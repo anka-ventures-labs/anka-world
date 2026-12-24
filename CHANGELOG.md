@@ -413,3 +413,5 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - `vegetation/plant.gdshader`: `drape`, for plants that creep over the ground. 0 by default.
 - Used on the beaches and dunes of Malibu.
 - Existing places see no change: without measured relief the sand is drawn as before, and so are plants without `drape`.
+- An independent review found ruts that jumped by up to half a metre between stretches on a bend, a flat scan that came out as a black picture, a loop without end for tiny pictures, and a shore that
+  stayed on a material when drawn sand took it over. Each has a test now.

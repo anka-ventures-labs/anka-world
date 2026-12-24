@@ -85,7 +85,9 @@ distance from this line: ruts run with the shore and round its bends, and
 as each stretch starts somewhere else in the square, nothing comes back at
 even steps. The line may lean up to 80 degrees from the straight way between
 its ends. One that turns back on itself is refused, and the sand lies as it
-was drawn. The third argument is the most texels across, 1024 for a light
+was drawn. It should not bend more tightly than the beach is wide.
+`facing(along(line), at)` gives the distance along and off the line for any
+place. The third argument is the most texels across, 1024 for a light
 profile.
 
 Leave out `anka_sand_ruts` where the scan has ruts of its own.

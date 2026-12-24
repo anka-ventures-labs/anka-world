@@ -139,7 +139,7 @@ func _initialize():
 				and Vector2(points[-1].x, points[-1].y).is_equal_approx(line[-1]), "the line keeps its ends")
 		for i in points.size():
 			var at := Vector2(points[i].x, points[i].y)
-			var t := Vector2(points[i].z, points[i].w)
+			var t: Vector2 = Relief.line({"points": points, "way": way}, way.z + i / way.w)[1]
 			check(absf((at.dot(Vector2(way.x, way.y)) - way.z) * way.w - i) < 0.01, "point %d is out of step" % i)
 			var off := INF
 			var true_way := Vector2.ZERO
@@ -148,8 +148,30 @@ func _initialize():
 				if near.distance_to(at) < off:
 					off = near.distance_to(at)
 					true_way = (line[j + 1] - line[j]).normalized()
-			check(off < 0.05 and t.is_normalized() and absf(t.angle_to(true_way)) < 0.03, "point %d lies %.2f off the line and %.3f askew" % [i, off, t.angle_to(true_way)])
+			check(off < 0.05 and absf(t.angle_to(true_way)) < 0.03, "point %d lies %.2f off the line and %.3f askew" % [i, off, t.angle_to(true_way)])
+		# Where one stretch hands over to the next both put a rut in the same place, far out beside the bend as well, and past the ends.
+		var shore := {"points": points, "way": way}
+		var worst := 0.0
+		for i in range(-3, 104):
+			var q: float = way.z + i / 100.0 * (points.size() - 1) / way.w
+			var on := Relief.line(shore, q)
+			for out in [-40.0, -15.0, 20.0, 40.0]:
+				var at: Vector2 = on[0] + on[1].orthogonal() * -out + (on[1] * (q - clampf(q, way.z, way.z + (points.size() - 1) / way.w)))
+				var seen := Relief.facing(shore, at)
+				check(absf(absf(seen.y) - absf(out)) < 0.05, "%s lies %.2f off the shore, not %.2f" % [at, seen.y, out])
+				var a := Relief.line(shore, seen.x - got.trade / 2.0)
+				var b := Relief.line(shore, seen.x + got.trade / 2.0)
+				worst = maxf(worst, absf(a[1].cross(at - a[0]) - b[1].cross(at - b[0])))
+		check(worst < 0.03, "ruts jump by %.3f m between stretches" % worst)
+		# A material that another place's sand held before keeps nothing of its shore.
+		var plain := Relief.new()
+		root.add_child(plain)
+		plain.setup()
+		plain.bind(material)
+		check(material.get_shader_parameter("anka_sand_shore_count") == 0, "drawn sand follows a shore of before")
+		plain.queue_free()
 		relief.queue_free()
+	check(Relief.scanned(folder, PackedVector2Array([Vector2.ZERO, Vector2.ONE]), 1).ripple_size == 16, "a scan shrinks for ever")
 	check(Relief.along(PackedVector2Array([Vector2.ZERO, Vector2(50, 0), Vector2(40, 30), Vector2(100, 40)])).is_empty() and Relief.along(PackedVector2Array([Vector2.ONE])).is_empty(), "a line that turns back is taken")
 	for name in DirAccess.get_files_at(folder): DirAccess.remove_absolute(folder.path_join(name))
 	DirAccess.remove_absolute(folder)

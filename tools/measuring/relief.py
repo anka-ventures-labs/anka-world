@@ -55,8 +55,10 @@ def depth(heights, across, down, size):
         m = (k > 1 / long) & (k <= 1 / short)
         g, s = np.r_[1j * kx[m] * h[m], 1j * ky[m] * h[m]], np.r_[x[m], y[m]]
         a, b, c = (g.conj() * s).sum().real, (np.abs(g) ** 2).sum(), (np.abs(s) ** 2).sum()
-        rows.append((short * size, long * size, a / b, a / np.sqrt(b * c)))
+        rows.append((short * size, long * size, a / b if b else 0.0, a / np.sqrt(b * c) if b and c else 0.0))
         top, low, seen = top + a, low + b, seen + c
+    if low <= 0 or seen <= 0:
+        raise SystemExit("There is no relief in these pictures")
     return top / low, top / np.sqrt(low * seen), rows
 
 
@@ -77,7 +79,7 @@ def fewer(a, across):
 
 def make(heights, across_down, size, across=2048, upto=3.0, turn=0, shrink=1.0, flatten=1.0, span=0.16, agree=0.9):
     metres, share, rows = depth(heights, *across_down, size)
-    if share < agree:
+    if not share >= agree:
         raise SystemExit(f"The heights and the normals agree by {share:.2f} only. Are they of one scan, and is green up?")
     h = np.rot90(fewer(level(heights * metres, size, upto), across), -turn // 90) * flatten / shrink
     out = np.round((h / span + 0.5) * 255)
