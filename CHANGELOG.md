@@ -467,6 +467,9 @@ What stays in Malibu does not help the next place, so the general part came here
   open or sealed, and a square is dug round every cover.
 - **Shops.** `assets/goods/shops`: shelves, shop fronts and trays of nine trades, drawn by `recipes/goods` out of scans of Poly Haven. `fronts/boards.gd` draws signs and menus in eight open fonts, and says how much of each shines at night.
 - **Pavements.** `roadside/trade.gd` makes what people sit on, eat at and sell from, and what hangs on walls. `roadside/gather.gd` melts small things near the eye into two draws a square. Seven walkers can sit low, eat, talk and serve: `keys` in `tools/people/crowd.py`.
+- **People for the weather.** `assets/people/walkers_summer` and `walkers_west`, eight each, with hats of palm leaves for the first. `tools/people/crowd.py` can put one person's head on another's body.
+- **Shops at night** have lamps by trade, dim corners, and throw their light on the pavement (`fronts/spill.gdshader`). **Corner houses** have windows and shops round the corner. No attic hangs over a street (`inside`). **Cars** may keep to the road (`park`, `lay_by`).
+- **Fewer draws.** From 1,294 to about 500 in the view from the wheel in Saigon: `fronts.together`, `fronts.shade`, kinds of one shape share a mesh. Off for older places. `finish.middle` is a way between full and cheap.
 - **A place's own.** Ground by polygon, trees by street, hedges and flowers along a kerb, plants of its own, what people add by style of house, hours for lights on towers: words for `finish.over`, in `finish/README.md`.
 - **Closing a game no longer hangs.** Godot 4.7.2 waits for ever if work of low priority still queues when it stops, and the renderer compiles pipelines that way. `interface/leave.gd` waits for the queue first. `streets/town.gd` and the starter call it. A game without
   a town should too.

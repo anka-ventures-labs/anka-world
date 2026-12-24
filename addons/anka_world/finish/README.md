@@ -66,9 +66,11 @@ Counted in a quarter of Saigon of 500 by 440 m with 1,006 houses. **Frame times 
 - Sky share and ground height of the whole town are one map (`environment/still.gd`), worked out beforehand. Nothing is drawn for it.
 - `finish.middle = true` before `open()`, or `-- --middle` for the starter: geometry of fronts to 62 m, trees leaf by leaf to 20 m, three quarters of the people and cars.
 - `finish.cheap = true` before `open()`, or `-- --cheap` for the starter: one copy of each scan, geometry of fronts to 45 m in place of 90, trees leaf by leaf to 14 m in place of 28, five real lamps in place of fourteen, small things half as far.
-- In the street view from the wheel: 1,294 draws and 7.9 million triangles, shadow maps counted, before scooters and whole vehicles were kept nearer to the eye. That has cut the cheap way from 6.0 to 2.6 million at 584 draws. The full
-  way was not counted again. Light copies of scooters and their shadows were the largest part: `life.stands`, `life.whole` and `life.most` are the first to turn down.
-- Files: 8 MB of scans for all packs, 3 to 7 MB of plants for each.
+- Six street views of that quarter by day, shadow maps counted, with people, tables, scooters and traffic: full quality 478 to 571 draws and 4.8 to 6.5 million triangles, `cheap` 411 to 450 draws and 2.4 to 3.1 million.
+  `middle` lies between. Look at your own with `tools/play/cost.gd`, part by part.
+- What brought it down from 1,294 draws: `fronts.together` (near cells of one shape in one draw), `fronts.shade` (past 40 m a wall throws one shadow for all its cells), `roadside/gather.gd`, and whole vehicles only within ten metres. A whole scooter
+  costs up to 100 draws with its shadows and 72,000 triangles, so `life.whole`, `life.most` and `life.stands` are still the first to turn down.
+- Files: 8 MB of scans for all packs, 3 to 7 MB of plants for each, 4 MB for a cast of eight people, 0.6 MB of goods and 0.5 MB of fonts.
 
 ## Limits
 
