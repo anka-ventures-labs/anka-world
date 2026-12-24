@@ -34,6 +34,8 @@ var shade := 1e9:
 ## All near cells of one shape in one draw, whichever house they are of, in place of one for each section of the town. Fewer draws, and cells behind one's back
 ## are sent along. Say so before the first fill().
 var together := false
+## Without cloths, pots, blinds and bars, for weak hardware. Before setup().
+var plain := false
 var index := {}
 var shown := {}
 var counted := {"tiles": 0, "far_triangles": 0, "near_triangles": 0, "near_nodes": 0}
@@ -76,7 +78,8 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 	for i in index.kinds.size():
 		var kind: Dictionary = styles.kinds[index.kinds[i]]
 		if kind.has("body"): _bodies[i] = true
-	var shared := Cells.shared(index.kinds.map(func(k): return styles.kinds[k]))
+	var bare := {"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0} if plain else {}
+	var shared := Cells.shared(index.kinds.map(func(k): return styles.kinds[k].merged(bare, true)))
 	_worn = shared[0]
 	_kinds = shared[1]
 	_far(FileAccess.get_file_as_bytes(folder.path_join("roofs.bin")).to_float32_array())

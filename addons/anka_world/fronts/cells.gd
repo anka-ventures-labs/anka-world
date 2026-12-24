@@ -106,6 +106,16 @@ func quad(p: Array, normal: Vector3, slot: int, option := ALWAYS) -> void:
 	_index.append_array([first, first + 2, first + 1, first, first + 3, first + 2] if turned else [first, first + 1, first + 2, first, first + 2, first + 3])
 
 
+func leaf(p: Array, normal: Vector3, slot: int, option := ALWAYS) -> void:
+	var first := _at.size()
+	var turned: bool = (p[1][1] - p[0][1]).cross(p[2][1] - p[0][1]).dot(normal) > 0.0
+	for c in p:
+		_at.append(c[1])
+		_normal.append(normal)
+		_anchor.append_array([c[0].x, c[0].y, c[0].z, slot + option * 32.0])
+	_index.append_array([first, first + 2, first + 1] if turned else [first, first + 1, first + 2])
+
+
 # An upright rectangle facing out, from its lower left corner to its upper right.
 func face(a0: Vector3, o0: Vector3, a1: Vector3, o1: Vector3, slot: int, option := ALWAYS) -> void:
 	quad([[a0, o0], [Vector3(a1.x, a0.y, a0.z), Vector3(o1.x, o0.y, o0.z)], [a1, o1], [Vector3(a0.x, a1.y, a1.z), Vector3(o0.x, o1.y, o1.z)]], Vector3.BACK, slot, option)
@@ -323,12 +333,12 @@ static func _added(s: RefCounted, clear: RefCounted, v: Callable, l: float, r: f
 			var big: float = [1.0, 0.75, 1.15, 0.85][i] if stands else 0.6
 			var foot := low if stands else sill
 			s.box(at.call(t, 0), at.call(mid - 0.1 * big, foot, z - 0.1 * big), at.call(t, 0), at.call(mid + 0.1 * big, foot + 0.2 * big, z + 0.1 * big), 23, "rltf", PLANTS)
-			for k in 34:
+			for k in 26 if stands else 16:
 				var turn := Basis.from_euler(Vector3(dice.randf_range(-0.7, 0.7), dice.randf_range(-1.2, 1.2), dice.randf() * TAU))
 				var middle := Vector3(mid + dice.randfn(0.0, 0.09) * big, foot + (0.24 + dice.randf() * 0.4 * (1.0 if stands else 0.55)) * big, z + dice.randfn(0.0, 0.07) * big)
-				var leaf := 0.05 * big * dice.randf_range(0.7, 1.5)
-				var p := [Vector3(0, -leaf, 0), Vector3(leaf * 0.55, 0, 0), Vector3(0, leaf, 0), Vector3(-leaf * 0.55, 0, 0)].map(func(c): return [at.call(t, 0), middle + turn * c])
-				s.quad(p, (turn * Vector3.BACK + Vector3(0, 0.3, 0)).normalized(), 25, PLANTS)
+				var leaf := 0.062 * big * dice.randf_range(0.7, 1.5)
+				# One triangle a leaf: every cell that might have pots carries them, and most fold them away.
+				s.leaf([Vector3(-leaf * 0.6, -leaf * 0.5, 0), Vector3(leaf * 0.6, -leaf * 0.35, 0), Vector3(leaf * 0.1, leaf, 0)].map(func(c): return [at.call(t, 0), middle + turn * c]), (turn * Vector3.BACK + Vector3(0, 0.3, 0)).normalized(), 25, PLANTS)
 	if v.call("shut") > 0.0:
 		# Rolled down to a hand above the rail, at the edge of a balcony or before the glass.
 		var z := edge - 0.1 if stands else minf(-deep + 0.03, 0.02)
