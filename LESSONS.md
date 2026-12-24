@@ -52,6 +52,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 ## Motion and feel
 
+- **Between two frames blend points, not a turn and a way.** Where a bone's turn is told about the feet, half a turn with half a way throws the hand aside: 22 cm here, unseen in still pictures of whole frames. Look between the frames too.
 - **Look at how a recorded motion begins and ends.** Motions of one set are said to share a stance, and one of them held a hand 79 degrees off it. Measure that for every bone, and lead over the ends.
 - **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.
   Test at 30, 55, 60 and 144.

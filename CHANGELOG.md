@@ -503,4 +503,6 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `tools/people/stand.py` makes them from a rigged person and recorded motions. It keeps each body's own lengths, leads every motion back into one stance, and holds a thing in the hand.
 - The starter puts people where `game/data/people.json` says. `tools/measuring/along.py` places them from marks on a photograph, as it does cars.
 - Drivers seen from behind: hair is no longer black in places. `seated.gdshader` turned the back of a card round a second time, which Godot has done by then, and shade under the hair was as deep as in a cave.
-- `tests/stand_person.py` with an invented person, `tests/anka_visitors.gd` with the eight.
+- `tests/stand_person.py` with an invented person, `tests/anka_visitors.gd` with the eight, `tests/anka_visitors_views.gd` on a GPU.
+- An independent review found six faults, now mended. Hands swung up to 22 cm aside between two recorded frames, because turn and way were each taken halfway: now the point is. Somebody with missing motions stood there as an unseen
+  block, somebody freed by another script left theirs behind and stopped the others, and two tests passed without any visitor.

@@ -12,7 +12,7 @@ visitors.step(delta, eye)          # every drawn frame
 | --- | --- |
 | `f17`, `m01`, `m16` | `stand`, `look`, `look2`, `picture`. A telephone in the right hand all the time |
 | `f08`, `f12`, `f13`, `m04`, `m06` | `stand`, `look`, `look2`, `talk`, `listen`. Put two or three together, a metre apart, turned to each other |
-| Each | Up to 5,900 triangles in one draw, 1 to 1.5 MB |
+| Each | 4,700 to 6,400 triangles in one draw, 0.7 to 1.6 MB |
 | Origin | On the ground between the feet, -Z ahead, metres, as tall as the original |
 
 - Bodies, clothes and motions are those of [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox). The motions were recorded from people. Nothing of them is made up, except the half second that leads into the stance.

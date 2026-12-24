@@ -25,8 +25,12 @@ var since := 0.0
 var _dice := RandomNumberGenerator.new()
 
 
-func open(folder: String, number := 1) -> void:
-	if not _seen.has(folder): _seen[folder] = _read(folder)
+## False, with a word in the log, if something of it is missing.
+func open(folder: String, number := 1) -> bool:
+	if not _seen.has(folder):
+		var read := _read(folder)
+		if read.is_empty(): return false
+		_seen[folder] = read
 	mesh = _seen[folder][0]
 	material_override = _seen[folder][1]
 	sheet = _seen[folder][2]
@@ -39,6 +43,7 @@ func open(folder: String, number := 1) -> void:
 	step(0.0)
 	# Not all of them begin at once.
 	step(_dice.randf() * seconds(doing))
+	return true
 
 
 ## How long a motion takes.
@@ -71,17 +76,25 @@ func _next() -> String:
 
 
 static func _read(folder: String) -> Array:
+	for name in ["standing.json", "standing.glb.bin", "standing.webp.bin", "standing.motion.bin"]:
+		if not FileAccess.file_exists(folder.path_join(name)):
+			push_warning("No %s in %s" % [name, folder])
+			return []
 	var about: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("standing.json")))
+	var frames := 0
+	for name in about.motions: frames += int(about.motions[name].frames)
+	var moved := FileAccess.get_file_as_bytes(folder.path_join("standing.motion.bin"))
+	if moved.size() != about.bones.size() * 2 * frames * 8:
+		push_warning("%s holds other motions than its sheet says" % folder)
+		return []
 	var from := Bodywork.read(folder.path_join("standing.glb.bin"))
 	var image := Image.new()
 	image.load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join("standing.webp.bin")))
 	image.generate_mipmaps()
-	var frames := 0
-	for name in about.motions: frames += int(about.motions[name].frames)
 	var skin := ShaderMaterial.new()
 	skin.shader = Painted
 	skin.set_shader_parameter("map", ImageTexture.create_from_image(image))
-	skin.set_shader_parameter("motion", ImageTexture.create_from_image(Image.create_from_data(about.bones.size() * 2, frames, false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes(folder.path_join("standing.motion.bin")))))
+	skin.set_shader_parameter("motion", ImageTexture.create_from_image(Image.create_from_data(about.bones.size() * 2, frames, false, Image.FORMAT_RGBAH, moved)))
 	if about.has("hair"): skin.set_shader_parameter("hair", about.hair)
 	var out := [from.find_child("person*", true, false).mesh, skin, about]
 	from.free()

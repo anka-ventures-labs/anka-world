@@ -66,6 +66,8 @@ func run() -> void:
 		scene.ride = null
 		check(scene.parked.cars.is_empty() or scene.hud.thanks().contains(scene.hud.Fleet.thanks(scene.parked.folders())), "Nobody thanks the makers of the parked cars")
 		scene.ride = ride
+	if FileAccess.file_exists("res://data/people.json"):
+		check(scene.visitors != null, "Nobody reads data/people.json")
 	if scene.visitors:
 		var one = scene.visitors.people[0] if scene.visitors.people else null
 		var row: float = one.get_instance_shader_parameter("row") if one else 0.0

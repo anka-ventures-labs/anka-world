@@ -17,10 +17,14 @@ void vertex() {
 		int bone = int(CUSTOM0[k]);
 		float share = CUSTOM0[k] - float(bone);
 		if (share < .002) continue;
-		vec4 q = normalize(mix(texelFetch(motion, ivec2(bone * 2, first), 0), texelFetch(motion, ivec2(bone * 2, first + 1), 0), on));
-		vec3 way = mix(texelFetch(motion, ivec2(bone * 2 + 1, first), 0).xyz, texelFetch(motion, ivec2(bone * 2 + 1, first + 1), 0).xyz, on);
-		at += share * (VERTEX + 2. * cross(q.xyz, cross(q.xyz, VERTEX) + q.w * VERTEX) + way);
-		up += share * (NORMAL + 2. * cross(q.xyz, cross(q.xyz, NORMAL) + q.w * NORMAL));
+		// Where the point is in both frames, and then between them. A turn and a way of their own, each halfway, would swing a hand round the feet.
+		for (int f = 0; f < 2; f++) {
+			vec4 q = texelFetch(motion, ivec2(bone * 2, first + f), 0);
+			vec3 way = texelFetch(motion, ivec2(bone * 2 + 1, first + f), 0).xyz;
+			float part = share * (f == 0 ? 1. - on : on);
+			at += part * (VERTEX + 2. * cross(q.xyz, cross(q.xyz, VERTEX) + q.w * VERTEX) + way);
+			up += part * (NORMAL + 2. * cross(q.xyz, cross(q.xyz, NORMAL) + q.w * NORMAL));
+		}
 	}
 	float whole = 0.;
 	for (int k = 0; k < 4; k++) whole += fract(CUSTOM0[k]);

@@ -40,9 +40,8 @@ def recorded(z, moves):
 def bent(body, rows, f):
     """The mesh as the shader draws it at row f, which may lie between two."""
     a, on = int(f), f % 1
-    row = rows[a] * (1 - on) + rows[min(a + 1, len(rows) - 1)] * on
-    q = row[:, 0] / np.linalg.norm(row[:, 0], axis=1, keepdims=True)
-    turn, way = Rotation.from_quat(q).as_matrix(), row[:, 1, :3]
+    if on: return bent(body, rows, a) * (1 - on) + bent(body, rows, a + 1) * on
+    turn, way = Rotation.from_quat(rows[a][:, 0]).as_matrix(), rows[a][:, 1, :3]
     return sum(body["share"][:, k, None] * (np.einsum("cij,cj->ci", turn[body["most"][:, k]], body["v"]) + way[body["most"][:, k]]) for k in range(4))
 
 
@@ -69,8 +68,10 @@ for name, p in places.items():
         assert np.abs(bent(body, rows, f) - v).max() < 2e-3, (name, "ends off the stance")
     piece = rows[p["first"] : p["first"] + p["frames"]]
     assert (np.einsum("fbk,fbk->fb", piece[1:, :, 0], piece[:-1, :, 0]) > 0.7).all(), name
-    steps = [np.abs(bent(body, rows, f + 0.5) - (bent(body, rows, f) + bent(body, rows, f + 1)) / 2).max() for f in range(p["first"], p["first"] + p["frames"] - 1)]
-    assert max(steps) < 0.012, (name, max(steps))
+    # Halfway between two frames an arm is a little short, as the chord of its arc is. tests/anka_visitors_views.gd looks at the shader itself.
+    for f in range(p["first"], p["first"] + p["frames"] - 1):
+        long = [np.linalg.norm(at(bent(body, rows, g), "L Hand") - at(bent(body, rows, g), "L Forearm")) for g in (f, f + 0.5)]
+        assert long[1] > 0.97 * long[0], (name, f, long)
 
 # In the middle everything is where the recording had it, on longer bones: the same directions, their own lengths.
 said = [str(n)[6:] for n in clips["names"]]

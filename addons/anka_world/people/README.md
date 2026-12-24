@@ -93,7 +93,8 @@ bake wear the garment, set the others’ body material `tuck` to zero.
 
 `tests/anka_people.gd` (headless) checks shade and curvature against known
 shapes and cuts one garment to two bodies in different frames and units.
-`tests/person_maps.py` checks the maps on a drawn atlas. `tests/stand_person.py` and `tests/anka_visitors.gd` check who stands about.
+`tests/person_maps.py` checks the maps on a drawn atlas. `tests/stand_person.py` and `tests/anka_visitors.gd` check who stands about, and `tests/anka_visitors_views.gd`, which needs a GPU, that nobody leaves their way
+between two recorded frames.
 `tests/anka_people_views.gd` needs a GPU: skin returns what paint does, the
 edge of the light is red, hair shines across its strands, and a card looks
 the same from behind.

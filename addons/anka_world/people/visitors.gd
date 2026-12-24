@@ -34,12 +34,12 @@ func _lift() -> void:
 func set_down(rows: Array, shelf: String, footing) -> void:
 	_lift()
 	_footing = footing
-	for one in people: one.queue_free()
+	for one in people:
+		if is_instance_valid(one): one.queue_free()
 	people.clear()
 	for i in rows.size():
 		var row: Dictionary = rows[i]
 		var folder: String = shelf.path_join(row.who)
-		if not FileAccess.file_exists(folder.path_join("standing.json")): continue
 		var high: float = footing.floor_height_at(Vector3(row.at[0], row.get("y", 1e4), row.at[1]))
 		if is_nan(high):
 			push_warning("No ground under visitor %d" % i)
@@ -47,7 +47,9 @@ func set_down(rows: Array, shelf: String, footing) -> void:
 		var one := Standing.new()
 		add_child(one)
 		one.habits = row.get("habits", {})
-		one.open(folder, hash([i, row.at]))
+		if not one.open(folder, hash([i, row.at])):
+			one.free()
+			continue
 		one.transform = Transform3D(Basis(Vector3.UP, row.yaw), Vector3(row.at[0], high, row.at[1]))
 		one.visibility_range_end = FAR
 		people.append(one)
@@ -60,6 +62,12 @@ func set_down(rows: Array, shelf: String, footing) -> void:
 ## `eye` in this node's own frame.
 func step(dt: float, eye: Vector3) -> void:
 	_turn += 1
+	# Whoever was freed by somebody else stops nobody either.
+	for i in range(people.size() - 1, -1, -1):
+		if is_instance_valid(people[i]): continue
+		if is_instance_valid(_footing): _footing.blocks.erase(_solid[i])
+		for list in [people, _solid]: list.remove_at(i)
+		_late.remove_at(i)
 	for i in people.size():
 		_late[i] += dt
 		var away := people[i].position.distance_to(eye)
