@@ -296,8 +296,7 @@ static func keep(folder: String) -> PackedScene:
 	var paths := Folder.files(folder, "body.glb.bin")
 	var under := _first(paths[0])
 	if Folder.base(folder) == "": return under
-	var known = _read.get(folder)
-	var whole: PackedScene = known.get_ref() if known else null
+	var whole := _known(folder)
 	if whole: return whole
 	var node: Node3D = under.instantiate()
 	Folder.fit(node, sheet_of(folder), _first(paths[1]).instantiate() if paths.size() > 1 else null)
@@ -316,6 +315,14 @@ static func _pack(node: Node) -> PackedScene:
 	return out
 
 
+static func _known(key: String) -> PackedScene:
+	_lock.lock()
+	var known: WeakRef = _read.get(key)
+	var out: PackedScene = known.get_ref() if known else null
+	_lock.unlock()
+	return out
+
+
 static func _know(key: String, scene: PackedScene) -> void:
 	_lock.lock()
 	_read[key] = weakref(scene)
@@ -323,8 +330,7 @@ static func _know(key: String, scene: PackedScene) -> void:
 
 
 static func _first(path: String) -> PackedScene:
-	var known = _read.get(path)
-	var first: PackedScene = known.get_ref() if known else null
+	var first := _known(path)
 	if first: return first
 	_lock.lock()
 	var node: Node3D = _fetched.get(path)

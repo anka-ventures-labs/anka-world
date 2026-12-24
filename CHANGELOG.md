@@ -700,6 +700,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   Cars at the kerb of a new lane: 14 to 28, now six places a frame. A path through a park, looked through for somebody to walk on it: 20, now twelve places a frame. Plants round the eye, sorted on the main thread every 3 m: 5 to 8, now on another one.
   Who sits at the wheel is read while the town is made ready.
 - `thicket.gd` and `grove.gd` sort their plants on another thread in one way. `tests/anka_scripts.gd` loads every script in two seconds: one that builds on another that has changed is found before the hillsides are bare.
+- The body of the first car of a kind is put together on the thread that reads it: 3 to 18 ms that one frame had to wait for.
+- The shadow of a light copy is one skin (`distant.gd` `sealed`). Copies with several corners in one place let specks of sun through where it is drawn in.
 - The starter's `project.godot` has room for two reflection probes. The usual 64 take 509 MB on the card as soon as there is one, and the player's car has one. Two take 22.
 ## Large data outside Git · 24 December 2026
 
