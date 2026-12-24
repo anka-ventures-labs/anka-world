@@ -238,7 +238,7 @@ checks them (840 MB), then `godot/clips.gd` reads the FBX into `motion/raw`.
 ## Under way: people made from pictures, 24 December 2026
 
 `lead` is whole: body, face, eyes, ears, skin and hair out of the owner's pictures, nothing from a scan. The owner said they are computer-generated; the tool and its terms are not written down yet.
-Next: `nell`, `bea` and `grant` from the same set, then clothes cut to the pictures. `lead` is 178 cm by the owner's word. His body changed with that: only `crew`, `straight_jeans` and `plimsoll` are fitted to it again, everything else he can wear is stale. `picture.py` has no test yet, `locks.py` only one for its hairs. The sleeve hems of his `crew` came out ragged when it was fitted to 178 cm: sew it again.
+Next: `nell`, `bea` and `grant` from the same set, then clothes cut to the pictures. `lead` is 178 cm by the owner's word. His body changed with that: only `crew`, `straight_jeans` and `plimsoll` are fitted to it again, everything else he can wear is stale. His body follows the design targets in `pictures/cast.json` since. `picture.py` and `targets.py` have no test yet, `groom.py` has for its cameras, hairline and hairs. Neck 1.4 cm thinner than the sheet. The sleeve hems of his `crew` came out ragged when it was fitted to 178 cm: sew it again.
 
 ## Paused: the clean clothes, 24 December 2026
 

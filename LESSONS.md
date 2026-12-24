@@ -72,6 +72,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Hair needs hairs that run through.** Locks carrying cut-outs of a photograph looked chopped however they were tuned, for the cut-out's hairs end wherever the lock bends off them. Drawn hairs from root
   to tip with only colour and shine from the photograph read as hair at once.
 - **"Same" can mean that nothing ran.** Two crashed runs left the old files behind, and comparing them found no difference. Check that a run ended well and wrote something before comparing.
+- **Let hair grow, do not cut it out.** A shell round the hair with a hairline cut into it had a ragged edge through every tuning. Roots on the skull inside a traced line, and a closed layer that
+  comes down to the skin there, had a natural one at the first try.
+- **Proportion before surface.** A drawn head was a tenth too small for its body and nobody saw it for hours: it only looked "not quite him". One sheet of girths and the distance of the eyes said so at once.
+- **Match the light before the colour.** Hair had been tuned beside a photograph in a light half as bright. Set the lamp by something whose colour is known, skin or a wall, and only then touch a colour.
 - **Look whether a setting's name is taken.** A new setting `even` met an old one of 60 in one garment's file and blew the blazer up.
   A share is now refused above 1, and a garment that moves further than a correction can is left as it was.
 - **Take proportions from a survey, not from a person or by eye.** A blend of four faces kept a heavy man's cheeks and a small woman's

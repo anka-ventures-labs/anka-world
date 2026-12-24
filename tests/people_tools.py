@@ -240,8 +240,8 @@ with tempfile.TemporaryDirectory() as at_:
     except SystemExit: pass
 
 # A lock is made of hairs that run through: dense at half its length, thinner at its tip, and each as light all along
-try: import locks
-except ImportError: locks = None; print('SKIP hairs of a lock: OpenCV is not installed')
+try: import groom as locks
+except ImportError as e: locks = None; print('SKIP hairs, hairline and design targets:', e)
 if locks:
     for seed in range(4):
         dense, light = locks.threads(np.random.default_rng(seed), 64, 384, 30, (.62, 1.), 2.3, heads=2, root=.2, uneven=.3)
@@ -250,4 +250,11 @@ if locks:
         on = (dense[100:229] > .9) & (dense[101:230] > .9); step = np.abs(np.diff(light[100:230], axis=0))[on]; across = light[100:230][dense[100:230] > .9].std()
         assert across > .15 and np.median(step) < .05*across, ('hairs differ from one another and not along their way', across, np.median(step))
     print('PASS hairs of a lock run through from root to tip')
+    # a camera that shows the same as a known one: turned by 5 degrees, 1.4 times as large, moved
+    rng_ = np.random.default_rng(3); known = dict(r=np.eye(3), t=np.array([300., 200.]), s=2000.); P_ = rng_.uniform(-.08, .08, (9, 3)); old_ = locks.seen(P_, known, np.zeros(3), 2.2); c_, s_ = np.cos(np.radians(5)), np.sin(np.radians(5)); new_ = 1.4*old_@np.array([[c_, -s_], [s_, c_]]).T+[40, -25]
+    cam_, left_over = locks.moved(known, old_, new_); assert left_over.max() < 1e-6 and np.abs(locks.seen(P_, cam_, np.zeros(3), 2.2)-new_).max() < 1e-6, ('the camera of a second picture', np.abs(locks.seen(P_, cam_, np.zeros(3), 2.2)-new_).max())
+    # dark hair above, skin below, one thin strand across the skin: the line is found and the strand is not
+    im_ = np.full((300, 300, 3), (195., 136., 112.), np.float32); im_[:120] = (36, 30, 30); im_[120:260, 150:153] = (36, 30, 30); thick_, _ = locks.thickness(im_)
+    assert thick_[:110].min() > .8 and thick_[135:].max() < .2, ('how thick hair stands', thick_[:110].min(), thick_[135:].max())
+    print('PASS a second picture finds its camera, and a hairline is not taken in by a loose strand')
 print('PEOPLE TOOLS OK')

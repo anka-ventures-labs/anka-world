@@ -227,6 +227,8 @@ and under which terms their maker allows a game: `$ATUM_HUMANS/pictures/README.m
 | `swim.png` | The same in swimwear. It stays on them as part of the skin, so nobody is ever bare |
 | `face.png` | Front, three quarters and side, as large as possible |
 | `hair.png` | Four fields: left side, back from an angle, back, and the bowed head from above. Without it the left side is a mirror image and the back is made up |
+| `hairline.webp` | Six fields: front with the hair swept back, right side, left side, above, nape, back from an angle. Without it a fringe hides where hair begins |
+| `../cast.json` | If there is one: a sheet of design targets, girths and lengths by person |
 
 ```sh
 python picture.py lead && python supple.py lead                             # two minutes
@@ -240,20 +242,21 @@ python picture.py lead shell && python hair.py lead && python cards.py lead  # h
 | `whole` | Head on body, ears to the size and place in the profile, eyeballs where the irises are, lids as far open as in the picture | |
 | `skin` | Lays the pictures on the head. What hair covers comes from the other half. Marks where hair has its roots, reads the iris | 45 % of the head is seen with the other half, the rest is hair or carried on |
 | `trunk` | The same for the body with `swim.png`, lamps taken out, in the tone of the head | 71 % seen with the other half |
-| `shell` | A shell round the skull, blown up until it fills the hair in every picture, with the pictures on it, written like a scan. It finds where the cameras of `hair.png` stood. `hair.py` and `cards.py` go on from there | 1.2 to 2.2 mm at the outline in seven pictures. 83 % of it seen, 64 % with three pictures |
-| `locks.py`, from `cards.py` | Long hair in curved locks in several layers, and single loose hairs over them. The hairs are drawn and run through from root to tip. Their colour and shine along the lock come from the pictures | 620 locks, 570 with the colour of their own place. 24,000 triangles with the closed layer |
+| `shell` | A shell round the skull, blown up until it fills the hair in every picture, with the pictures on it, written like a scan. It finds where the cameras of `hair.png` stood. `hair.py` reads the strands off it, `groom.py` grows hair up to it | 1.2 to 2.2 mm at the outline in seven pictures. 83 % of it seen, 64 % with three pictures |
+| `groom.py`, own program | `hairline` lays the six fields over the known pictures and traces where hair grows. `grow` lets every lock start at a root on the skull and rise to the outside of the hair, over a closed layer that lies on the skin at the hairline | Points off by 0.1 to 1.6 mm. 960 locks, 29,000 triangles, 50 seconds |
+| `targets.py`, own program | Measures the body the way the sheet defines it and prints target, body and difference | `lead`: 14 of 18 numbers within 1 cm, the eyes within 1 mm. Ribs, hips and neck are 1.4 to 1.5 cm thin |
 
 In `NAME.json`: `stature` and the distance of the `pupils` (64 mm unless said) are told, because a picture has no size, and so is `hair`, how high it stands over the skull.
 `ear` and `scar` are boxes in `face.png`, `fringe` the side it falls to. `long` under `hair` is the length of the tufts in cropped ones.
 
 Scans still help in one technical place: where the 478 points of the face lie on the shared mesh was learnt from one of them. The body starts from `like`, whose build comes from the survey.
 
-Under `hair`: `locks` how many (0: tufts), `long` their length, `deep` the room they get under the outline, `open` how far the closed layer ends before the tips where hair hangs free, `single` how many loose hairs, `back` the side on which hair is combed back from its line (1 his left),
-`warm` a factor for red, green and blue, set by comparing the drawn hair with the picture in `stage.gd`'s light "studio".
+Under `picture`: `sheet` the person in `cast.json`, `aim` what to ask for instead so that it comes out right after the face is fitted, `head` and `neck` how much larger and broader
+than the body model makes them, `pupils` their distance in metres. Pictures of a whole body drew the head a tenth too small: trust the picture of the face and the sheet. Under `groom`: see `groom.py`.
 
-Limits: the pictures are not quite the same person each time, so no view fits perfectly. The waves are weaker than in the pictures, the outline is smoother and stands off less, and the hairline is a little chipped where hair is combed back. Pores are made up,
+Limits: the pictures are not quite the same person each time, so no view fits perfectly. The waves are weaker than in the pictures, the fringe is thinner, and at the lower edge of the nape skin shows between the locks. Girths of the sheet win over the outlines, which then are 6 to 7 mm off. Pores are made up,
 because the picture's own grain is curls and not skin. Read by eye: `ear`, `scar`, the parting and `back`. The strands of a lock need a picture 4096 wide in the game too, 21 MB on the card.
-Nothing is measured on a real graphics card. Drawn heads can be small for their bodies: `lead`'s pupils are 56 mm apart at 178 cm, as his pictures have it.
+Nothing is measured on a real graphics card.
 
 ## Clean clothes, cut and sewn here
 
