@@ -114,7 +114,9 @@ def bake(s, folder=None, draft=False, **options):
     from ..roomlight import lightmap
 
     patches, lit, structure = s.patches()
-    made, _ = lightmap(patches, lit, structure, s.tones(folder), s.spec["spots"], s.spec.get("strips", []), draft, **options)
+    # A strip's colour is its ``hue`` there. A baker that does not know it yet bakes white.
+    strips = [dict(item, hue=item["color"]) if "color" in item else item for item in s.spec.get("strips", [])]
+    made, _ = lightmap(patches, lit, structure, s.tones(folder), s.spec["spots"], strips, draft, **options)
     return made
 
 
