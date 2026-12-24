@@ -81,7 +81,7 @@ func open(path: String, from: String) -> bool:
 		for mat in some.values():
 			if mat is ShaderMaterial: materials.append(mat)
 	if look.has("plants"):
-		scrub = _planted("scrub", "near", {})
+		scrub = _planted("scrub", "near", {"shade": 50.0})
 		trees = _planted("trees", "far", {"near": 40.0, "mid": 150.0, "far": 4500.0, "band": 12.0, "tile": 192.0, "step": 8.0, "breeze": 0.08, "far_shadows": true})
 		look.scrub = scrub.profile.far
 	return true

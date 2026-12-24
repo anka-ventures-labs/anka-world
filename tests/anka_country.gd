@@ -8,6 +8,7 @@ const Land := preload("res://addons/anka_world/landscape/land.gd")
 const Sea := preload("res://addons/anka_world/water/sea.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Walker := preload("res://addons/anka_world/walking/walker.gd")
+const Surface := preload("res://addons/anka_world/landscape/ground.gd")
 const Growth := preload("res://addons/anka_world/planting/growth.gd")
 const Thicket := preload("res://addons/anka_world/planting/thicket.gd")
 var failed := 0
@@ -132,6 +133,20 @@ func coast(folder: String, plants: String) -> void:
 	var growth := Growth.new()
 	expect(growth.open(folder.path_join("growth.json"), land), "The plants do not open")
 	expect(growth.count == known.trees, "%d trees" % growth.count)
+	# The ground below the trees lies where they stand: a pixel for each cell, whose middles the survey names.
+	var under := Surface.picture(folder.path_join(growth.below))
+	expect(growth.below == "floor.webp" and under and Vector2(under.get_size()) * 2.0 == growth.ground().size and growth.ground().position == Vector2(-401, -401), "Below the trees: %s" % growth.ground())
+	# In a copy out of Git the word beside it names a file that nobody has made.
+	var copy: String = folder.path_join("copied.webp")
+	DirAccess.copy_absolute(folder.path_join(growth.below), copy)
+	var word := FileAccess.open(copy + ".import", FileAccess.WRITE)
+	word.store_string("[remap]\n\nimporter=\"texture\"\ntype=\"CompressedTexture2D\"\npath.bptc=\"res://.godot/imported/copied.bptc.ctex\"\npath.astc=\"res://.godot/imported/copied.astc.ctex\"\n")
+	word.close()
+	expect(Surface.picture(copy) != null, "A picture out of a fresh copy does not open")
+	var floor_ := ShaderMaterial.new()
+	floor_.shader = Surface.Look
+	Surface.below(floor_, under, growth.ground(), 80.0)
+	expect(floor_.get_shader_parameter("below_to") == 80.0 and is_equal_approx(floor_.get_shader_parameter("below_frame").z, 1.0 / growth.ground().size.x), "The ground does not know what is below its trees")
 	# The same squares side by side hold each plant once.
 	var trees := 0
 	var bushes := 0
@@ -162,6 +177,25 @@ func coast(folder: String, plants: String) -> void:
 	expect(scrub.counts() == first, "It grows twice")
 	scrub.fill(eye + Vector3(5000, 0, 0))
 	expect(scrub.counts().plants == 0 and scrub.counts().near == 0, "Scrub stays behind, out of sight")
+	# Shade that ends before the plants do: thrown once by all within it, whichever form they show.
+	var shades := func() -> int: return scrub._kinds.values().reduce(func(sum, kind): return sum + kind.shades.reduce(func(n, node): return n + node.multimesh.instance_count, 0), 0)
+	var throwing := func() -> int: return scrub._kinds.values().reduce(func(sum, kind): return sum + kind.forms.filter(func(node): return node.cast_shadow).size(), 0)
+	scrub.fill(eye)
+	expect(shades.call() == first.near, "%d plants throw the shade of %d near ones" % [shades.call(), first.near])
+	expect(throwing.call() > 0, "The second form throws no shade")
+	scrub.open(plants, {"far": 150.0, "mid": 50.0, "near": 15.0, "shade": 30.0})
+	scrub.take(growth, "scrub", growth.low)
+	scrub.fill(eye)
+	expect(shades.call() > first.near and shades.call() < first.near + first.mid and throwing.call() == 0, "%d plants throw shade as far as 30 m, %s stand there" % [shades.call(), first])
+	expect(scrub.counts().mid == first.mid, "Less shade, fewer plants")
+	# Never farther than plants have leaves, nor nearer than those near, and nothing far off throws any.
+	for ask in [[500.0, 50.0], [2.0, 15.0]]:
+		scrub.open(plants, {"far": 150.0, "mid": 50.0, "near": 15.0, "shade": ask[0], "far_shadows": true})
+		scrub.take(growth, "scrub", growth.low)
+		scrub.fill(eye)
+		expect(scrub.profile.shade == ask[1] and throwing.call() == 0, "Shade for %s m" % ask[0])
+		expect(shades.call() == first.near if ask[0] < 50.0 else shades.call() >= first.mid, "%d plants throw it, %s stand there" % [shades.call(), first])
+		for tile in scrub._tiles.values(): expect(tile.node == null or tile.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Panes throw shade beyond it")
 	# The same one opened again for something else has nothing left of the first.
 	expect(scrub.open(plants, {"far": 200.0, "mid": 60.0, "near": 20.0}), "It does not open again")
 	scrub.fill(eye)

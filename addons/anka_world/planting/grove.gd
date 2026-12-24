@@ -16,7 +16,7 @@ const DEFAULTS := {
 	# How far the eye moves before the plants around it are sorted again.
 	"step": 3.0,
 	"bodies": 900.0, "cell": 48.0, "block": 320.0, "breeze": 0.1,
-	# Beyond this, shade comes from the panes alone.
+	# Whether plants in the second form throw shade.
 	"mid_shadows": true,
 	# Metres to which plants throw the shade of their simple form, and past that of the panes. 0: as far as that form is drawn.
 	"shade": 0.0,
@@ -100,6 +100,10 @@ func light(day: Vector3) -> void:
 func materials() -> Array[ShaderMaterial]: return _materials
 
 
+# How far the meshes that only throw shade do so. What the second form throws besides begins there.
+func _shade() -> float: return profile.shade if profile.shade > 0.0 else profile.near
+
+
 # Meshes and materials of one kind, when it is first planted.
 func _open_kind(kind: String) -> Dictionary:
 	if _kinds.has(kind): return _kinds[kind]
@@ -135,7 +139,7 @@ func _open_kind(kind: String) -> Dictionary:
 			var shade: ArrayMesh = mesh.duplicate()
 			for s in shade.get_surface_count():
 				var look: ShaderMaterial = mesh.surface_get_material(s).duplicate()
-				look.set_shader_parameter("span", Vector2(0.0, profile.shade if profile.shade > 0.0 else profile.near))
+				look.set_shader_parameter("span", Vector2(0.0, _shade()))
 				_materials.append(look)
 				shade.surface_set_material(s, look)
 			made.shades.append(_many(shade, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY))

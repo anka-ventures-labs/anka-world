@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 
+from ..polyhaven import told
 from ..streets.build import surveyed
 from ..streets.ground import Slope
 from .ways import bridged, under
@@ -103,4 +104,5 @@ if __name__ == "__main__":
     got = colour(plan)
     # The colours under pixels that are not green count as well.
     Image.fromarray(got).save(sys.argv[2], quality=88, alpha_quality=60, method=3, exact=True)
+    told(Path(sys.argv[2]), fine=True)
     print(sys.argv[2], "x".join(map(str, got.shape[1::-1])))

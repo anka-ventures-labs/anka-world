@@ -14,6 +14,8 @@ extends "grove.gd"
 
 const Threads := preload("../threads.gd")
 const ROW := 8
+# "shade": metres to which plants throw shade, more than `near` and `mid` at most, whichever form is drawn there. None beyond, and so no "far_shadows".
+# Without it, or with 0, each form throws its own as far as it is drawn.
 const SCRUB := {"near": 24.0, "mid": 80.0, "far": 420.0, "band": 6.0, "tile": 48.0, "step": 4.0, "breeze": 0.06, "tasks": 6}
 
 var kinds: Array = []
@@ -33,7 +35,12 @@ var _shown := 0
 
 
 func open(folder: String, more := {}) -> bool:
-	return super.open(folder, SCRUB.merged(more, true))
+	if not super.open(folder, SCRUB.merged(more, true)): return false
+	if profile.shade > 0.0:
+		profile.shade = clampf(profile.shade, profile.near, profile.mid)
+		profile.far_shadows = false
+		if profile.shade <= profile.near: profile.mid_shadows = false
+	return true
 
 
 func clear() -> void:
@@ -247,6 +254,7 @@ func _ask(eye: Vector3) -> void:
 	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _grow(batch[k], size, from, what, shapes, across), batch.size())
 
 
+# Many threads at once run this and what it calls: see threads.gd about types.
 static func _grow(key: Vector2i, size: float, from: Object, what: StringName, shapes: Array, across: int) -> Dictionary:
 	var rows: PackedFloat32Array = from.call(what, Rect2(Vector2(key) * size, Vector2.ONE * size))
 	var out := PackedFloat32Array()
@@ -275,13 +283,15 @@ static func _variant(x: float, z: float, many: int) -> int: return posmod(hash(V
 
 
 static func _pose(out: PackedFloat32Array, n: int, rows: PackedFloat32Array, i: int, variant: Array) -> void:
-	var wide: float = rows[i + 6] / variant[3]
+	var reach: float = variant[3]
+	var tall: float = variant[2]
+	var wide := rows[i + 6] / reach
 	var c := cos(rows[i + 4]) * wide
 	var s := sin(rows[i + 4]) * wide
 	out[n] = c
 	out[n + 2] = s
 	out[n + 3] = rows[i + 1]
-	out[n + 5] = rows[i + 5] / variant[2]
+	out[n + 5] = rows[i + 5] / tall
 	out[n + 7] = rows[i + 2]
 	out[n + 8] = -s
 	out[n + 10] = c
@@ -324,9 +334,12 @@ func _show() -> void:
 
 static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) -> Dictionary:
 	var lists := {}
-	var near: float = how.near + how.step
-	var from: float = how.near - how.band - how.step
-	var mid: float = how.mid + how.step
+	var step: float = how.step
+	var near: float = how.near
+	var from: float = near - float(how.band) - step
+	var mid := float(how.mid) + step
+	var shade := (float(how.shade) if float(how.get("shade", 0.0)) > 0.0 else near) + step
+	near += step
 	for tile: Array in tiles:
 		var rows: PackedFloat32Array = tile[0]
 		var base: Vector3 = tile[1]
@@ -348,6 +361,7 @@ static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) 
 			row[14] = tint.z
 			if d < near: _add(lists, Vector3i(k, v, 0), row)
 			if d > from: _add(lists, Vector3i(k, v, 1), row)
+			if d < shade: _add(lists, Vector3i(k, v, 2), row)
 	return lists
 
 
@@ -364,7 +378,7 @@ func _lay_near() -> void:
 		for f in kind.forms.size():
 			var rows: Array = _sorting[0].get(Vector3i(k, f / 2, f % 2), [])
 			_put(kind.forms[f], rows)
-			if f % 2 == 0: _put(kind.shades[f / 2], rows)
+			if f % 2 == 0: _put(kind.shades[f / 2], _sorting[0].get(Vector3i(k, f / 2, 2), []))
 
 
 static func _put(node: MultiMeshInstance3D, rows: Array) -> void:

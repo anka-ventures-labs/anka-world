@@ -8,7 +8,7 @@ extends Node3D
 ##   here.fill(eye)
 ##   here.follow(dt, eye)                                                  # every frame, both in the world
 ##
-## In the folder: town/, ground.webp, and if there are any growth.json, shore.json, bridges/*, parked.json, people.json.
+## In the folder: town/, ground.webp, and if there are any growth.json with floor.webp, shore.json, bridges/*, parked.json, people.json.
 
 const Town := preload("../streets/town.gd")
 const Land := preload("../landscape/land.gd")
@@ -58,6 +58,7 @@ static func read(from: String, row := {}, look := {}) -> Dictionary:
 	if FileAccess.file_exists(from.path_join("growth.json")):
 		var grown := Growth.new()
 		if grown.open(from.path_join("growth.json"), town_.land.heights): out.growth = grown
+		if out.has("growth") and grown.below: out.below = Surface.picture(from.path_join(grown.below))
 	out.bridges = []
 	var shelf := from.path_join("bridges")
 	if DirAccess.dir_exists_absolute(shelf):
@@ -88,6 +89,7 @@ static func picture(heights: Land.Heights) -> ImageTexture:
 ##   cars, people   shelves for those who stand there: "res://assets/cars", "res://assets/people/lookout"
 ##   bind       a function that gets every new material that shows the air, such as light_rig.gd's bind()
 ##   scrub      metres from which on the ground itself looks like scrub, as nobody draws it any more
+##   shade      metres to which the sun's shade is drawn, 100 as Godot has it: directional_shadow_max_distance
 ##   reach      metres to which streets are seen, 4000
 func take(got: Dictionary, look: Dictionary) -> bool:
 	if got.is_empty(): return false
@@ -109,6 +111,7 @@ func take(got: Dictionary, look: Dictionary) -> bool:
 	land.own = own
 	land.material = Surface.surface(look.scans, got.photo, frame, look.ground)
 	land.material.set_shader_parameter("scrub", Vector2(look.get("scrub", 0.0) if growth else 0.0, 2.4))
+	if got.get("below"): Surface.below(land.material, got.below, growth.ground(), look.get("shade", 100.0))
 	if water:
 		land.water = water.level
 		land.material.set_shader_parameter("water", water.level)
@@ -181,6 +184,9 @@ func lie(origin: Vector2i) -> void:
 	var first := Vector2(land.x + position.x, land.z + position.z)
 	var size := Vector2((land.columns - 1) * land.cell, (land.rows - 1) * land.cell)
 	land.material.set_shader_parameter("photo_frame", Vector4(first.x, first.y, 1.0 / size.x, 1.0 / size.y))
+	if growth:
+		var under: Rect2 = growth.ground()
+		land.material.set_shader_parameter("below_frame", Vector4(under.position.x + position.x, under.position.y + position.z, 1.0 / under.size.x, 1.0 / under.size.y))
 	if sea:
 		sea.water.set_shader_parameter("photo_frame", Vector4(first.x, first.y, 1.0 / size.x, 1.0 / size.y))
 		sea.water.set_shader_parameter("bed_frame", Vector4(first.x - land.cell * 0.5, first.y - land.cell * 0.5, 1.0 / (size.x + land.cell), 1.0 / (size.y + land.cell)))

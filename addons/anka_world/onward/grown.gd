@@ -15,10 +15,13 @@ func trees(part: Rect2) -> PackedFloat32Array: return _rows(part, "trees")
 func scrub(part: Rect2) -> PackedFloat32Array: return _rows(part, "scrub")
 
 
+# Many threads ask at once: see threads.gd about types.
 func _rows(part: Rect2, what: String) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	for one in parts:
-		var there := Rect2(part.position - one[1], part.size).intersection(one[2])
+	for one: Array in parts:
+		var zero: Vector2 = one[1]
+		var own: Rect2 = one[2]
+		var there := Rect2(part.position - zero, part.size).intersection(own)
 		if not there.has_area(): continue
 		var rows: PackedFloat32Array = one[0].trees(there) if what == "trees" else one[0].scrub(there)
 		var names: Array = one[0].tall if what == "trees" else one[0].low
@@ -26,8 +29,8 @@ func _rows(part: Rect2, what: String) -> PackedFloat32Array:
 		for name in names: number.append(maxi(kinds[what].find(name), 0))
 		for i in range(0, rows.size(), 8):
 			rows[i] = number[int(rows[i])]
-			rows[i + 1] += one[1].x
-			rows[i + 3] += one[1].y
+			rows[i + 1] += zero.x
+			rows[i + 3] += zero.y
 		out.append_array(rows)
 	return out
 
