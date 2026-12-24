@@ -767,3 +767,4 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 
 - Since the first car of a kind is put together on another thread, a street could stand still for ever on a screen: `fleet.prepare()` simply waited, and that thread waited for the renderer, which answers from the first one only. It did so at the first try.
   Whoever waits now does it with `Threads.finish()` or `finish_group()`, which answer meanwhile, in all nine scripts that had a plain wait. `tests/anka_scripts.gd` refuses any other.
+- `tools/finish/dress.py` gives the same bytes in every start of Python. Styles that people add things to were numbered in the order of a set.

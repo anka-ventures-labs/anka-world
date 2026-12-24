@@ -1,7 +1,9 @@
 """What tools/finish makes of the two invented quarters of tests/streets.py, one level, one turned on a slope: python3 tests/finish.py WORK"""
 import json
 import math
+import os
 import re
+import subprocess
 import sys
 import zlib
 from pathlib import Path
@@ -121,9 +123,16 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
 
 # The same words, the same bytes.
 again = work / "finish_again"
-dress.dress(work / "town_left", again, "tropical_city")
-for one in sorted((work / "finish_town_left").rglob("*")):
-    if one.is_file(): assert one.read_bytes() == (again / one.relative_to(work / "finish_town_left")).read_bytes(), one.name
+# Python walks through a set in another order each time it starts, so two starts of its own tell more than twice in one.
+ends = []
+for seed in ("1", "2"):
+    made = again if seed == "2" else work / "finish_seed"
+    ends.append((made, subprocess.Popen([sys.executable, "-m", "tools.finish.dress", work / "town_left", made, "tropical_city"], cwd=HERE, env={**os.environ, "PYTHONHASHSEED": seed}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)))
+for made, run in ends:
+    said = run.communicate()[0].decode()
+    assert run.returncode == 0, said
+    for one in sorted((work / "finish_town_left").rglob("*")):
+        if one.is_file(): assert one.read_bytes() == (made / one.relative_to(work / "finish_town_left")).read_bytes(), one.name
 # A place's own value lies over the pack, beside what it does not touch, and the kinds of a list are one choice.
 _, d = dress.dress(work / "town_left", again, "tropical_city", {"from": "photograph 3", "ground": {"rows": {"road": {"low": [0.1, 0.1, 0.1]}}}, "plants": {"street": {"kinds": {"avenue": 1}, "size": [3, 3]}, "yard": {"kinds": {"avenue": 1}}}})
 said = json.loads((again / "finish.json").read_text())

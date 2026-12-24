@@ -51,7 +51,7 @@ def pack(name, latitude=None):
 def suited(walls):
     """What people of a style of house add to their fronts, and how many of its shops have a sign: `dress` and `sign_share` by style. Each such style gets kinds of its own."""
     kinds, styles = dict(walls["kinds"]), dict(walls["styles"])
-    for name in {*walls.get("dress", {}), *walls.get("sign_share", {})} & {*styles}:
+    for name in sorted({*walls.get("dress", {}), *walls.get("sign_share", {})} & {*styles}):
         want = {k: v for k, v in walls.get("dress", {}).get(name, {}).items() if k in ("ac", "washing", "plants", "shut", "screen")}
         if name in walls.get("sign_share", {}): want["signs"] = walls["sign_share"][name]
         def own(cell):
