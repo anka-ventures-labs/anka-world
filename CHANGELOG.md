@@ -649,3 +649,10 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - A review by another model found eleven faults here, all mended. What belongs together may share a `party` and then comes and goes as one, also where a square ends. `kept_free` is where the player sits, `taken()` whether
   somebody does. A visitor whom somebody frees leaves no block behind. A towel stays off the edge of the ground. `gathering.py` reads the line with its beginning and direction, as the finder does, or a file of nothing but points.
 - `props/shapes.gd`: the normals of `tube()` pointed inwards, so poles, lamp posts and masts were lit from the wrong side.
+
+## A highway with cars along its kerbs · 25 December 2026
+
+- `tools/measuring/kerbside.py` reads the cars parked along a road off an aerial photograph: where, how long, of what colour. It finds the middle of the road from its painted edges and takes `drop`, `add` and `skip` for
+  what a look at its sheets shows. `along.py` lends it `taken()`.
+- `streets/lot_cars.gd`: `place` and `draw` apart, so that a road is solid before it is shown. Hundreds of cars cost what the near ones cost: `reach`, squares of the ground for `blocked`.
+- `vehicles/distant.gd`: `put(..., plain)` draws a car a hundred metres off with about a tenth of its triangles.

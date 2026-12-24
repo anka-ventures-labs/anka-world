@@ -5,6 +5,8 @@ extends Node3D
 ##   distant.begin()
 ##   distant.put("res://assets/cars/van", at, Color("#804020"), distant.LIT.on | distant.LIT.slow)
 ##   distant.finish()
+##
+## A car a hundred metres off is a few pixels high: `put` it `plain`, and it is drawn with about a tenth of its triangles.
 
 const Look := preload("distant.gdshader")
 const Plate := preload("distant_plate.gdshader")
@@ -51,6 +53,39 @@ func add(folder: String) -> bool:
 	add_child(node)
 	models[folder] = {"node": node, "rows": []}
 	return true
+
+
+# Made when the first one is wanted, in some hundredths of a second.
+func _simple(folder: String) -> Dictionary:
+	var key := folder + " plain"
+	if not models.has(key):
+		var near: MultiMeshInstance3D = models[folder].node
+		var node := near.duplicate()
+		node.multimesh = MultiMesh.new()
+		node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		node.multimesh.use_custom_data = true
+		node.multimesh.mesh = simplified(near.multimesh.mesh)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		models[key] = {"node": node, "rows": []}
+	return models[key]
+
+
+## The same mesh with about `share` of its triangles, on the same corners.
+static func simplified(mesh: ArrayMesh, share := 0.1) -> ArrayMesh:
+	var arrays := mesh.surface_get_arrays(0)
+	var maker := ImporterMesh.new()
+	maker.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", mesh.surface_get_format(0))
+	maker.generate_lods(60.0, 25.0, [])
+	var want: float = arrays[Mesh.ARRAY_INDEX].size() * share
+	var best: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	for i in maker.get_surface_lod_count(0):
+		var some := maker.get_surface_lod_indices(0, i)
+		if some.size() < best.size() and some.size() > want * 0.7: best = some
+	arrays[Mesh.ARRAY_INDEX] = best
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return out
 
 
 ## The pictures that plates may show, for `sign_`.
@@ -128,8 +163,8 @@ func begin() -> void:
 
 
 ## `lamps` adds up what is lit, of LIT.
-func put(folder: String, at: Transform3D, paint: Color, lamps := 0) -> void:
-	models[folder].rows.append([at, paint, lamps])
+func put(folder: String, at: Transform3D, paint: Color, lamps := 0, plain := false) -> void:
+	(_simple(folder) if plain else models[folder]).rows.append([at, paint, lamps])
 
 
 ## A plate with its middle at `at`, its face towards +Z.
