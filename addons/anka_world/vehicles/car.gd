@@ -135,7 +135,7 @@ func _shade_ground() -> void:
 	look.render_priority = -100
 	look.set_shader_parameter("half_size", Vector2(wide, (reach.x + reach.y) * 0.5 - 0.08))
 	look.set_shader_parameter("middle", (reach.y - reach.x) * 0.5)
-	look.set_shader_parameter("left", 0.45 if two else 0.16)
+	look.set_shader_parameter("left", 0.45 if two else 0.03)
 	var stands := []
 	var track := 0.0
 	for part in sheet.parts.values():

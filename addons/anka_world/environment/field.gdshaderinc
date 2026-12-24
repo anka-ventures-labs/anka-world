@@ -74,8 +74,8 @@ vec2 anka_field_occlusion(float sky, float sun) {
 vec2 anka_field_surface(vec3 world, vec3 normal) {
 	float side = 1.0 - clamp(normal.y, 0.0, 1.0);
 	vec4 field = anka_field(world + vec3(normal.x, 0.0, normal.z) * 0.45);
-	float span = mix(max(field.z, 0.5), mix(2.5, 0.6, smoothstep(0.2, 0.6, field.x)), side);
-	float lift = clamp((world.y - field.w) / span, 0.0, 1.0);
+	float over = mix(max(field.z, 0.5), mix(2.5, 0.6, smoothstep(0.2, 0.6, field.x)), side);
+	float lift = clamp((world.y - field.w) / over, 0.0, 1.0);
 	return vec2(mix(field.x, 1.0, lift * lift), mix(field.y, 1.0, lift));
 }
 
@@ -95,7 +95,7 @@ vec2 anka_field_wall(vec3 world, vec3 normal) {
 	field.w += anka_field_near_frame.w;
 	if (near < 1.0) field = mix(anka_field(world + vec3(normal.x, 0.0, normal.z) * 0.45), field, near);
 	float side = 1.0 - clamp(normal.y, 0.0, 1.0);
-	float span = mix(max(field.z, 0.5), mix(2.5, 0.6, smoothstep(0.2, 0.6, field.x)), side);
-	float lift = clamp((world.y - field.w) / span, 0.0, 1.0);
+	float over = mix(max(field.z, 0.5), mix(2.5, 0.6, smoothstep(0.2, 0.6, field.x)), side);
+	float lift = clamp((world.y - field.w) / over, 0.0, 1.0);
 	return vec2(mix(field.x, 1.0, lift * lift), mix(field.y, 1.0, lift));
 }
