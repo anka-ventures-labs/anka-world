@@ -1,5 +1,6 @@
 """Start a place, run its own checks, change its engine copy, upgrade it, and judge pictures."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -122,7 +123,15 @@ with tempfile.TemporaryDirectory() as work:
         (place / f"tests/{name}.gd").write_text("extends SceneTree\nfunc _initialize():\n" + body + "\n")
     spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", "seconds": 8} for n in scripts]}
     checks.write_text(json.dumps(spec))
+    # GODOT may be a script around Godot. Whoever hangs is gone afterwards, and not only the script.
+    around, seen, own = work / "around", work / "seen", os.environ.get("GODOT", "godot")
+    around.write_text(f'#!/bin/sh\n"{own}" "$@" &\necho $! >>"{seen}"\nwait $!\n')
+    around.chmod(0o755)
+    os.environ["GODOT"] = str(around)
     text = run(sys.executable, tool, checks, bad="Failed: quiet, code, error, hang")
+    os.environ["GODOT"] = own
+    left = [n for n in seen.read_text().split() if subprocess.run(["ps", "-p", n], capture_output=True).returncode == 0]
+    assert len(seen.read_text().split()) > 4 and not left, ("a test that hung still runs", left)
     for why in ("quiet 0 s: never said", "left with 3", "printed an error", "ran out of time"):
         assert why in text, why
     # Side by side: every test once, and a failure in any part is a failure.

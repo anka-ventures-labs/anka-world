@@ -17,7 +17,7 @@ from shapely.geometry import LineString, Point
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tools.landscape import colour, far, growth, ways  # noqa: E402
+from tools.landscape import colour, far, growth, shore, ways  # noqa: E402
 from tools.landscape.colour import linear, lit, shown, towards  # noqa: E402
 from tools.streets import bridge, build, straighten  # noqa: E402
 from tools.streets.grade import grade  # noqa: E402,F401
@@ -225,8 +225,31 @@ def judge(coast):
     near(linear(land_ / 255).mean() / bare[dry].mean(), 1, 0.35, "near and far differ in brightness")
     (at / "far.bin").write_bytes(zlib.compress(data))
     (at / "far.json").write_text(json.dumps({"file": "far.bin", **sheet}))
+    # Where the sea breaks: one line down the coast, open to a swell that comes straight in and half open to one from the side. The gorge's floor is dry.
+    way = [coast.flip, 0.0]
+    (at / "shore_plan.json").write_text(json.dumps({"town": str(at / "town"), "level": 0.0, "way": way}))
+    shore.main(at / "shore_plan.json", at / "shore.json")
+    line = np.array(json.loads((at / "shore.json").read_text())["shore"])
+    near(line[:, 2].sum(), made["cell"] * (made["rows"] - 1) * np.pi / 4, 80, "the shore is longer or shorter than it is")
+    near(np.median(line[:, 0]) * coast.flip, -218, 8, "the shore is elsewhere")
+    assert line[:, 3].min() > 0.95, "nothing lies before this shore"
     (at / "known.json").write_text(json.dumps({"deck": DECK, "road": [[float(coast.road(z)), z] for z in range(-240, 241, 20)], "gorge": coast.gorge, "sea": [-coast.flip * 300.0, 200.0], "trees": len(trees), "scrub": int((low > 0).sum())}))
     return len(trees)
+
+
+def bays():
+    """A round island and a pond on a shore that a swell reaches from one side."""
+    v = np.arange(-600, 601, 4.0)
+    x, z = np.meshgrid(v, v)
+    high = np.where((x > 200) | (np.hypot(x + 200, z) < 100), 5.0, -5.0)
+    high[np.hypot(x - 400, z) < 60] = -1
+    line = np.array(shore.shore(high, (-600, -600), 4.0, {"level": 0.0, "way": [1, 0]}))
+    island, coast = np.hypot(line[:, 0] + 200, line[:, 1]) < 130, np.abs(line[:, 0] - 200) < 15
+    assert (island | coast).all(), "a pond breaks like the sea"
+    near(line[island, 2].sum(), 2 * np.pi * 100, 45, "an island has another shore than it has")
+    behind, before = line[island & (line[:, 0] > -140), 3], line[island & (line[:, 0] < -260), 3]
+    lee, free = line[coast & (np.abs(line[:, 1]) < 40), 3], line[coast & (np.abs(line[:, 1]) > 450), 3]
+    assert before.min() > 0.8 and behind.max() < 0.2 and lee.max() < 0.85 * free.min(), ("a lee is no lee", before.min(), behind.max(), lee.max(), free.min())
 
 
 def small(folder):
@@ -273,5 +296,6 @@ def small(folder):
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     small(folder / "small")
+    bays()
     trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]
     print(f"PASS two invented coasts with roads, bridges and {sum(trees)} trees")

@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -41,14 +42,24 @@ def chosen(tests, shard="1/1", only=None):
     return [row for row in tests if names.index(row["name"]) % parts == part - 1]
 
 
+def ended(command, seconds):
+    """Its words and its exit code. Whoever runs out of time goes with everything it started: GODOT may be a script around Godot."""
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True) as one:
+        try:
+            out, _ = one.communicate(timeout=seconds)
+        except BaseException as why:
+            os.killpg(one.pid, signal.SIGKILL)
+            out, _ = one.communicate()
+            if not isinstance(why, subprocess.TimeoutExpired): raise
+            return out, None
+        return out, one.returncode
+
+
 def run(godot, project, folder, row, seconds):
     command = [godot, "--headless", "--path", str(project), "--script", f"res://tests/{row['name']}.gd",
                "--", *row.get("args", [])]
-    try:
-        done = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=row.get("seconds", seconds))
-        out, code = done.stdout + done.stderr, done.returncode
-    except subprocess.TimeoutExpired as late:
-        out = "".join((s if isinstance(s, str) else s.decode(errors="replace")) for s in (late.stdout, late.stderr) if s)
+    out, code = ended(command, row.get("seconds", seconds))
+    if code is None:
         return out, "ran out of time"
     if "ERROR:" in out:
         return out, "printed an error"

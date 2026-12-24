@@ -506,3 +506,17 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `tests/stand_person.py` with an invented person, `tests/anka_visitors.gd` with the eight, `tests/anka_visitors_views.gd` on a GPU.
 - An independent review found six faults, now mended. Hands swung up to 22 cm aside between two recorded frames, because turn and way were each taken halfway: now the point is. Somebody with missing motions stood there as an unseen
   block, somebody freed by another script left theirs behind and stopped the others, and two tests passed without any visitor.
+
+## What a coast sounds like · 24 December 2026
+
+- `audio/coast_sound.gd`: the sea along its real shore. Loudness follows the height of the waves by published measurements, each stretch counts for itself, a cliff's edge muffles what lies behind it and takes the hiss first,
+  and breakers fall as often as waves of that length do.
+- `tools/landscape/shore.py` finds the shore in the heights that are drawn, and how much of the swell reaches each piece of it. Ponds do not break, a lee is quieter.
+- `audio/calls.gd`: birds that each live in one patch of ground, sit on a bush or a tree that is drawn there, sing a few songs and move on. The same patch always has the same bird. Still at night and in the rain.
+- `assets/sounds/central_california`: nine birds, 31 clips from 15 recordings, CC0.
+- `assets/sounds/everyday`: the wind comes from a canyon now and no longer from a living room's window, which whistled and chirped every five seconds. The other 39 sounds are the same bytes. Take the folder again.
+- `planting/growth.gd` says where one can sit (`perches`) and how many leaves are near (`leafy`). The starter's `ears.gd` uses all of this where a place has a shore, plants or `"calls"`.
+- `tests/anka_coast_sound.gd`, and the shore of two invented coasts, an island and a pond in `tests/country.py`.
+- The hang on Linux that `tests/limited.py` guards against: 2 of 85 runs of `anka_country` stood still while Godot was quitting, after all checks had passed. Then 3,049 short runs, with and without work on other threads, found none.
+  The cause is not known. It is no freeze in play.
+- `tools/play/check.py` ends a test that ran out of time with everything it had started. Where `GODOT` was a script around Godot, only the script ended and Godot ran on for ever.

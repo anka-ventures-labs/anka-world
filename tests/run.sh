@@ -320,6 +320,9 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
     grep -E '^ANKA (PLANTING|COUNTRY) OK' "$log"
     if grep -q 'ERROR:' "$log"; then exit 1; fi
   done
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_coast_sound.gd -- "$work" "$work/coast_right" "$work/coast_left" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep -E '^ANKA COAST SOUND OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
 else
   echo 'SKIP country: numpy, scipy, shapely, mapbox_earcut, Pillow or opencv is not installed, or npm ci --prefix tools/streets was not run'
 fi

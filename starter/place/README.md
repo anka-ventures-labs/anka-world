@@ -9,6 +9,9 @@ $GODOT --path game        # W A S D to walk, mouse to look, H for all keys, Esca
 It starts between two stand-in walls. Three steps make it a town with a car, traffic and sound: a map (`atum/PLAYBOOK.md`, "Real streets"), then
 `python3 engine.py add ENGINE assets/cars/model_y` and `python3 engine.py add ENGINE assets/sounds/everyday`.
 
+A place by the sea is heard as one with `data/shore.json` from `atum/tools/landscape/shore.py`, and birds sing with `"calls": "res://assets/sounds/central_california"` in
+`data/place.json`, or with a bank of its own region: `ears.gd` looks for both.
+
 | Where | What |
 | --- | --- |
 | `game/` | The Godot project. `main.gd` puts the place together, `hud.gd` has the keys and what is written, `ears.gd` what is heard. `data/place.json` holds the facts of the place, whom to thank (`credits`) and where the car drives by itself (`sights`), `data/views.json` the fixed views |

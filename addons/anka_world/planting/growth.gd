@@ -103,3 +103,21 @@ func scrub(part: Rect2) -> PackedFloat32Array:
 			out.append_array([kind, x, y - 0.12 * high - 0.05 - 0.3 * wide * rise, z, c * TAU, high + 0.15 * wide * rise, wide,
 				_tone[t] * 65536.0 + _tone[t + 1] * 256.0 + _tone[t + 2]])
 	return out
+
+
+## Where a bird would sit in that square: on top of a "tree" or of the "scrub", or on "either".
+func perches(part: Rect2, on := "either") -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for rows in [trees(part) if on != "scrub" else PackedFloat32Array(), scrub(part) if on != "tree" else PackedFloat32Array()]:
+		for i in range(0, rows.size(), 8): out.append(Vector3(rows[i + 1], rows[i + 2] + rows[i + 5], rows[i + 3]))
+	return out
+
+
+## How much there is around a spot for the wind to go through, from 0 to 1: all of it when plants stand two metres high on average.
+func leafy(at: Vector3, wide := 12.0) -> float:
+	var sum := 0.0
+	for i in range(-2, 3):
+		for j in range(-2, 3): sum += minf(height(at.x + i * wide * 0.5, at.z + j * wide * 0.5), 3.0)
+	for i in _blocks.get(Vector2i(floori(at.x / BLOCK), floori(at.z / BLOCK)), []):
+		if Vector2(_trees[i] - at.x, _trees[i + 1] - at.z).length() < wide * 1.5: sum += _trees[i + 2] * 1.5
+	return clampf(sum / 50.0, 0.0, 1.0)

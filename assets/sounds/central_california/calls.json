@@ -1,0 +1,14 @@
+{
+ "about": "For addons/anka_world/audio/calls.gd. Chosen, not measured: no level of these kinds was found. Eight small songbirds of Europe sing at 75 to 100 dB at 1 m, most near 86 (Grinfeder et al. 2025, PMC12279781), and larger birds are set above that. Shares lean on research-grade observations within 6 km of Bixby Creek on iNaturalist, December 2026: white-crowned sparrow 19, Steller's jay 16, acorn woodpecker 13, raven 12, song sparrow 8, quail 8, phoebe 7, towhee 4, wrentit 3. Wrentits hide, so cameras miss them: a pair holds 0.62 ha of coastal scrub on average (California Partners in Flight), and they are given more. Oaks are few there, so the woodpecker has less.",
+ "kinds": {
+  "white_crowned_sparrow": {"level": 85, "lives": "scrub", "share": 4, "songs": [4, 10], "every": [8, 15], "rest": [40, 200]},
+  "wrentit": {"level": 86, "lives": "scrub", "share": 4, "songs": [2, 5], "every": [10, 20], "rest": [60, 240]},
+  "song_sparrow": {"level": 85, "lives": "scrub", "share": 2, "songs": [4, 9], "every": [8, 14], "rest": [60, 240]},
+  "california_quail": {"level": 86, "lives": "scrub", "share": 2, "songs": [2, 6], "every": [4, 9], "rest": [120, 400]},
+  "spotted_towhee": {"level": 84, "lives": "scrub", "share": 2, "songs": [3, 8], "every": [6, 12], "rest": [60, 240]},
+  "black_phoebe": {"level": 80, "lives": "either", "share": 1, "songs": [4, 12], "every": [3, 6], "rest": [60, 240]},
+  "stellers_jay": {"level": 92, "lives": "tree", "share": 3, "songs": [1, 3], "every": [3, 8], "rest": [90, 300]},
+  "acorn_woodpecker": {"level": 90, "lives": "tree", "share": 1, "songs": [1, 3], "every": [5, 12], "rest": [90, 300]},
+  "raven": {"level": 95, "lives": "tree", "share": 2, "songs": [1, 3], "every": [3, 8], "rest": [120, 400]}
+ }
+}
