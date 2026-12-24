@@ -38,6 +38,7 @@ func run() -> void:
 		var room_node: Node3D = h.get_parent()
 		freed(h)
 		room_node.free()
+	drapery()
 	askew()
 	bare()
 	if not failed: print("ANKA HANDLING OK")
@@ -509,6 +510,71 @@ func cloth(h) -> void:
 	h.use(rail)
 	ticks(h, 4)
 	check(absf(h.hem) < 0.01, "Open again")
+
+
+# Drape and sheer on one rail: tied back, left hanging while the sheer draws, on a rail that is longer than the window.
+func drapery() -> void:
+	const STEPS := [0., .1, .3, .42, .5, .8, 1.]
+	for y in STEPS:
+		var free: float = .42 * (1. - .14 * exp(-pow((y - .45) / .27, 2.)) + .18 * pow(1. - y, 3.))
+		check(is_equal_approx(Handling.outline(y), free), "The outline of a loose drape at %s" % y)
+	check(absf(Handling.outline(.42, true) / Handling.outline(.42) - .46) < 1e-5 and absf(Handling.outline(0., true) / Handling.outline(0.) - .75) < 1e-5, "Held in the middle, wider below")
+	check(is_equal_approx(Handling.outline(1., true), Handling.outline(1.)), "And as wide as ever on the rail")
+	# The shader has the same words. tests/anka_curtains_views.gd looks at what it draws.
+	var code := FileAccess.get_file_as_string("res://addons/anka_world/handling/cloth.gdshaderinc")
+	for line in ["if (y>.42) return .46+.54*pow((y-.42)/.58,.65);", "return .46+.29*smoothstep(0.,1.,(.42-y)/.26);", "(1.-.14*tuck+.18*pow(1.-y,3.))"]:
+		check(line in code, "The shader's outline: " + line)
+	for axis in ["x", "z"]:
+		for side in [-1, 1]:
+			for tied in [false, true]:
+				var points: PackedVector3Array = Handling.curtain_mesh(axis, side, 2., null, tied).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+				var wide := {}
+				for p in points:
+					var along: float = (p.x if axis == "x" else p.z) * -side
+					check(along >= 0. and (p.z if axis == "x" else p.x) == 0., "Flat, and to its own side")
+					wide[p.y] = maxf(wide.get(p.y, 0.), along)
+				check(wide.size() == 25 and points.size() == 97 * 25, "Rows and corners")
+				for y in wide:
+					var want := Handling.outline(y / 2., tied)
+					check(absf(wide[y] - want) < 1e-5 if tied else wide[y] > want / .42 * .56 - 1e-5, "The mesh reaches the outline of drape and sheer at %s" % y)
+				if tied: check(wide.keys().any(func(y): return absf(y - .84) < 1e-5), "A row of corners under the band")
+	check(Handling.rail(1.8, .5, 3., 1.2).is_equal_approx(Vector2(1.4, 1.18)) and Handling.rail(1.8, .5, 1.2, 3.).is_equal_approx(Vector2(1.18, 1.4)), "A rail ends before the wall")
+	check(Handling.rail(1.8, 0., 3., 3.).is_equal_approx(Vector2(.9, .9)) and Handling.rail(1.8, .3, .9, .85).is_equal_approx(Vector2(.9, .9)), "And is never shorter than its opening")
+
+	var room := Node3D.new()
+	root.add_child(room)
+	room.transform = Transform3D(Basis(Vector3.UP, 2.1), Vector3(-6, 3, 8))
+	var model := Node3D.new()
+	var eye := Camera3D.new()
+	var h := Handling.new()
+	for n in [model, eye, h]: room.add_child(n)
+	h.sheer = ["voile"]
+	var entries := []
+	for add in [{}, {"tied": true}, {"daylight": true, "parted": .25, "drapes": false}, {"drapes": false, "bare": true}]:
+		var cloth := StandardMaterial3D.new()
+		var voile := StandardMaterial3D.new()
+		voile.resource_name = "voile"
+		var node := MeshInstance3D.new()
+		node.name = "hung%d" % entries.size()
+		node.mesh = Handling.curtain_mesh("z", -1, 2.7, cloth)
+		if not add.has("bare"):
+			node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Handling.curtain_mesh("z", -1, 2.7).surface_get_arrays(0))
+			node.mesh.surface_set_material(1, voile)
+		model.add_child(node)
+		entries.append({"name": node.name, "axis": "z", "front": -1, "side": -1, "span": 1.6, "height": 2.7}.merged(add))
+	h.setup(model, {"curtains": entries}, {}, eye)
+	check(h.panels.size() == 7 and h.items.size() == 3, "A curtain that cannot move is not offered")
+	h.use(h.items[0])
+	ticks(h, 4)
+	var read := func(k: int, what: String): return h.panels[k].get_shader_parameter(what)
+	var file := func(k: int): return h.panels[k].shader.resource_path.get_file()
+	for k in 7: check(file.call(k) == ("sheer.gdshader" if k == 5 else "drape.gdshader"), "The shader of cloth %d" % k)
+	check([0, 1, 2, 3, 4, 5, 6].map(func(k): return read.call(k, "tied") == true) == [false, false, true, false, false, false, false], "Drapes are tied, sheers never")
+	check([0, 1, 2, 3, 4].all(func(k): return is_equal_approx(read.call(k, "extent"), 1.6)) and is_equal_approx(read.call(5, "extent"), 1.2), "Parted sheers stop short")
+	check([0, 1, 2, 3, 5].all(func(k): return read.call(k, "draw") == 1. and absf(read.call(k, "hem") - 1.) < .01), "All that moves is drawn")
+	check([4, 6].all(func(k): return not read.call(k, "draw") and not read.call(k, "hem")), "The rest hangs where it was")
+	check(range(7).map(func(k): return h.panels[k].render_priority) == [0, 0, 0, 0, -1, 0, 0], "A drape is drawn before its sheer")
+	room.free()
 
 
 func find_curtain(h) -> Dictionary:

@@ -10,6 +10,7 @@
 | `kerbside.py` | The same of 0.3 m a pixel or finer, and how far out the kerbs are | Every car parked along them: place, length, colour |
 | `scattered.py` | An aerial photograph of 0.3 m a pixel or finer, and outlines of plain ground on it | What lies and stands about there: parasols, towels, boards, people, with place, size, turn and colour |
 | `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
+| `look.py` | Photographs, and pictures of the built place from the same cameras | The exposure and white balance that the photographs have |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
 
 ## The ground and the seabed
@@ -79,6 +80,22 @@ python3 -m tools.people.gathering day.json gathering.json     # and a game's day
 
 It knows somebody upright by a shadow longer than wide, and a parasol by a round one apart from it. What a small dark spot is, it does not know: people who sit, bags, a dog. Those are `low`, and the next tool says openly by which shares it
 makes something of them. On two invented grounds in different light everything stood within 0.6 m of its place.
+
+## How bright and how white the photographs are
+
+```sh
+python3 tools/measuring/look.py photos/ pictures/ --exposure 1 --warmth 1     # LOOK_OK {"look": {"exposure": 1.32, "warmth": 0.82}, "pairs": 19}
+```
+
+A photographer opens the camera for a dark interior and lets its lamps look white. With one setting for every place, a room of dark timber comes out dim and brown beside its photographs. Draw the place from the photographs' own cameras,
+give the pictures the photographs' names, and compare. Say with which exposure and warmth they were drawn.
+
+`exposure` is a factor on the camera's exposure. `warmth` is red over blue: multiply the red of the light by its root and divide the blue by it. The middle of all pairs decides, three at least, and it goes 70% of the way, because published
+photographs are lifted beyond what a room looks like (`--trust`). The display gets brighter with the exposure to the power 1.2 under Godot's AgX curve (`--slope`). Measure that for another curve: draw one view twice.
+
+Do it last, when finishes and lamps are right, and then look: it cannot tell a dark wall from a dark picture. It was tried on one real home and on invented pictures.
+
+Needs numpy and Pillow. For Mirasa: it takes `--exposure` and `--warmth` in place of `--unit`.
 
 ## The relief of a scanned surface
 
