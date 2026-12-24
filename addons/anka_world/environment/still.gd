@@ -8,6 +8,8 @@ extends RefCounted
 
 var map: ImageTexture
 var frame := Vector4.ZERO
+## Half of the sky, and four tenths of the rest thrown back by walls: what tools/finish writes down there.
+const FOOT := 0.7
 
 
 func open(path: String, row: Dictionary) -> bool:
@@ -24,3 +26,4 @@ func open(path: String, row: Dictionary) -> bool:
 func bind(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("anka_field_far", map)
 	material.set_shader_parameter("anka_field_far_frame", frame)
+	material.set_shader_parameter("anka_field_foot", FOOT)

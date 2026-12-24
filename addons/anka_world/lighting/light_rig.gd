@@ -97,12 +97,15 @@ const DEFAULTS := {
 	"exposure": Vector2(1.22, 1.0),
 }
 
-## See depth(). `shade`: metres that it reaches, how strong, how much of it in fine corners, and how much of the sun it takes too. `thrown`: metres and strength.
-## The numbers of Malibu, where they were found by eye beside photographs.
+## See depth(). `thrown`: metres that light and shade reach from one thing to the next on the screen, and how strong. `shade`: metres, how strong, how much of it in fine corners, and how much of the
+## sun it takes too. The numbers of Malibu, found by eye there. On 18 spots of a yard under a closed sky, against traced light (tests/yard.json), field shade as towns have it was off by 0.26 of the
+## open sky on the mean, with `thrown` by 0.11, and `shade` besides changed nothing worth its price.
 const DEPTH := {
-	"full": {"shade": [0.65, 1.65, 0.8, 0.24], "thrown": [2.6, 1.25]},
-	"middle": {"shade": [0.65, 1.65, 0.8, 0.24], "thrown": [2.6, 1.25]},
-	"light": {"shade": [0.65, 1.65, 0.0, 0.24]},
+	"full": {"thrown": [2.6, 1.25]},
+	"middle": {"thrown": [2.6, 1.25]},
+	"light": {},
+	"both": {"thrown": [2.6, 1.25], "shade": [0.65, 1.65, 0.8, 0.24]},
+	"none": {},
 }
 
 var profile: Dictionary
@@ -225,10 +228,10 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 
 
 ## Shade where things meet and light that they throw at each other, out of what is on the screen: under cars and tables, in corners, below balconies. Without it a town is flat, however well its
-## walls are lit. "full", "middle", "light", or "none". Nobody has it unasked: finish.gd asks for its places.
+## walls are lit. "full", "middle", or "light", which has none, and "both" for a second, finer shade besides. Nobody has it unasked: finish.gd asks for its places.
 func depth(level: String) -> void:
+	if not DEPTH.has(level): push_error("No such depth: " + level)
 	var row: Dictionary = DEPTH.get(level, {})
-	if level != "none" and row.is_empty(): push_error("No such depth: " + level)
 	environment.ssao_enabled = row.has("shade")
 	if row.has("shade"):
 		environment.ssao_radius = row.shade[0]
