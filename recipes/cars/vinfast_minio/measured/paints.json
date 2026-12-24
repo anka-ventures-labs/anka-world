@@ -1,0 +1,46 @@
+{
+ "about": "Jet Black has the pigment measured on the VF 6 and was compared with the show car; the yellow is off the poster beside that car, by eye. Solar Ruby, silver and mint are named in the press; their pigments are those of the VF 7, the Limo Green and the VF 5. The shares of the colours are not known.",
+ "paints": {
+  "Jet Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.05,
+   "flake": 0.25,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Solar Ruby": {
+   "pigment": "#8f0d16",
+   "metal": 0.45,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Desat Silver": {
+   "pigment": "#a9acaf",
+   "metal": 0.65,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Urban Mint": {
+   "pigment": "#5e6955",
+   "metal": 0.25,
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Poster Yellow": {
+   "pigment": "#d8cf5a",
+   "metal": 0.0,
+   "flake": 0.1,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}

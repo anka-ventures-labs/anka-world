@@ -63,13 +63,17 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Step | Module | In | Out |
 | --- | --- | --- | --- |
 | Cameras and marks | `photos.solve` | The same corners marked in many photographs, mirrored pairs, published lengths | Each camera, each mark in space, and how far every mark misses |
+| A whole survey | `survey.solve`, `snap`, `fit` | Marks, roughly clicked lines | Cameras whose axis may lie off the middle, clicks pulled onto the real edge, lines in space through any number of views, and what each misses |
 | Drawings | `photos.flatten` | A photograph and its camera | A flat side, front or wheel view to trace at a known scale |
 | Seams and edges | `photos.line` | One line traced in two or more photographs | The line in space |
 | Body | `sheet.Sheet` | Points and lines | A smooth surface with few knots |
+| Body with folds | `relief.Relief` | Points, lines, outlines, folds | A height at every place of a grid, stiff but along named folds: quiet where nothing was measured. Use it for a side in one piece |
 | Shapes without marks | `skim.fit` | A sheet and outlines against the background | The sheet pushed out or in until it just touches them |
 | Pressed creases | `crease.Creased` | A sheet, lines on it, how far they stand out | The same sheet with folds, for the steps below |
 | Creases | `blend.Blend` | Two sheets that meet badly | One curve across their seam |
-| Panels | `panels.faces`, `panels.panel` | A sheet and the lines on it | Panels with rounded edges, true gaps and walls that go in |
+| Panels | `panels.faces`, `panels.panel` | A sheet and the lines on it | Panels with rounded edges, true gaps and walls that go in. `along`: folds that keep their edge |
+| Outside, whole | `outside` | Surfaces and flat outlines | `Skin.lay`: a trace of one photograph on the surface. `panel`, `raised`, `strip`, `lamp` with a depth, `cover`, `word`, `block`, and a `Heap` that makes the left side |
+| A look in a second | `glance.paint`, `beside` | The heap, a camera | A picture beside its photograph, or level stripes in the paint, without an engine. Needs a C compiler |
 | Traffic beyond 40 m | `panels.bare` | The same faces | Panels without rims in few triangles |
 | Mirrors, lamps, handles | `carve.fit`, `carve.piece` | Outlines from all round | A closed body, cut into parts |
 | Trim | `shapes` | Measured rails and outlines | Skins, tubes, slabs, thread |
@@ -77,7 +81,7 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Wheels | `wheels` | A face-on trace, a profile, the tyre's size mark | Spokes, rim, tyre, disc |
 | Two wheels | `twowheel` | Measured edges, the slant of the fork legs, a tyre's size mark | A sheet lofted over lines that belong together (`walk`, `loft`), shapes that melt into each other (`melt`, `skinned`), steering axis, round tyre, springs, bars, badges on a sheet |
 | Cabin inside body | `tuck.Skin` | The finished shell | Interior parts held inside it |
-| Cabin | `cabin.py` | A recipe's own meshes, the body's heap | Belts, buckles, sewn cushions, rows across the car, and `write`: tucked in, lit through the glass, `cabin.glb.bin` |
+| Cabin | `cabin`, `seats`, `linings` | The solved inside photographs, the glass lines, the body's heap | See "A cabin" below |
 | Shade and one file | `pack.write` | `{(part, finish): [mesh, ...]}` | A GLB with nodes named `<part>_<finish>` |
 
 `pack.write` calls `occlude.py` (how much each point sees) and `skylit.py` (daylight
@@ -89,6 +93,24 @@ the drawing's edges laid over the photograph. `GODOT` names the program.
 
 At run time `addons/anka_world/vehicles/bodywork.gd` reads the file and a data sheet
 that gives each finish its paint, cloth or glass and each part its pivot.
+
+## A cabin
+
+Three modules, each made of the one before, and a heap `{(part, finish): [mesh, ...]}` that a recipe fills.
+
+| Module | Gives | From |
+| --- | --- | --- |
+| `cabin.py` | `plate`, `tube`, `slab`, `strap`, `buckle`, `plane`, `across`, `cushion`, `Seat` for sewn covers, and `write`, the last step: held inside the body, lit through its glass, `cabin.glb.bin` | places the recipe names |
+| `seats.py` | `front`, `bench`: whole seats, with finishes and pattern of the recipe's choice | one car's photographs, fits others of its size |
+| `linings.py` | `Linings`: floor, sills, mats, pedals, pillars, belts, headliner, visors, inside mirror, boot. `Card`: a door's lining as panels on one surface | the lines of the glass |
+
+What makes a car itself stays in its recipe: dash, screen, vents, wheel, console, what is on the door. `recipes/cars/vinfast_vf3/cabin.py` is a small car with seats of its own,
+`recipes/cars/vinfast_vf8/cabin.py` a large one with the shared ones.
+
+- **Cameras first.** Four to six inside photographs that share the screen's corners, vents, gear keys and the badge on the wheel solve each other. One from outside in which screen
+  and wheel show through the windscreen ties them to the body. Then lay the body's belt and pillars over the inside photographs: they must fall on what is seen there.
+- **One phone has two lenses.** If a headrest comes out 16 cm wide, the focal length is wrong and nothing in the marks says so. Tie the views of one lens together.
+- **`close`** in `write` takes small things of the outside, such as parking sensors, teeth in a lamp and letters on a tyre. Only the player's own car reads `cabin.glb.bin`, so they cost traffic nothing.
 
 ## Calm reflections and crisp folds
 

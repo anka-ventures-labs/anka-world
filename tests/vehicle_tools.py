@@ -443,7 +443,88 @@ with tempfile.TemporaryDirectory() as folder:
     file.write_bytes(cabin._to_origin(file.read_bytes(), "seat", (-0.3, 0, 0.3)))
     middles = {r[0]: (r[2].min(0) + r[2].max(0)) / 2 for r in light_copy.rows(file)}
 assert np.allclose(middles["seat"], (0, 0.6, 0), atol=0.01) and np.allclose(middles["cabin"], (0, 1, -0.5), atol=0.01), f"only the seat is counted from its own place: {middles}"
-print("PASS a cabin's parts")
+
+class Heap_(dict):
+    def put(self, part, finish, *meshes, mirror=True):
+        for m in meshes:
+            self.setdefault((part, finish), []).append(m)
+            if mirror: self[part, finish].append((np.asarray(m[0]) * [-1, 1, 1], np.asarray(m[1]) * [-1, 1, 1], np.asarray(m[2])[:, ::-1]))
+
+
+from vehicles import linings, seats
+
+every = lambda heap: [m for ms in heap.values() for m in ms]
+seat, bare_ = seats.front(), seats.front(dict(yoke="in-hide"), triangles=False)
+v = np.vstack([m[0] for m in every(seat)])
+assert np.isfinite(v).all() and np.allclose(v[:, 0].min(), -v[:, 0].max(), atol=0.01) and 0.25 < v[:, 1].min() < 0.40 and 1.35 < v[:, 1].max() < 1.45, "a seat is as wide to the left as to the right, stands on its rails and has a headrest"
+assert "in-yoke" in seat and "in-yoke" not in bare_ and len(bare_["in-hide"]) < len(seat["in-hide"]) + len(seat["in-yoke"]), "colour and pattern are the recipe's choice"
+assert all(len(m) == 4 for m in seat["in-perf"]) and np.ptp(seat["in-perf"][0][3], axis=0).min() > 0.05, "punched hide knows its places in the pattern"
+# An invented glasshouse: twice as far forward and a little wider, the floor follows and the pillars stay with the glass.
+z = np.linspace(-0.85, 1.4, 30)
+glass_ = dict(ws_low=np.array([(0, 1.1, -1.2), (0.5, 1.09, -1.1), (0.78, 1.08, -0.98)]), ws_top=np.array([(0, 1.5, -0.42), (0.4, 1.49, -0.40), (0.62, 1.47, -0.34)]), belt=np.c_[np.full(30, 0.83), 1.10 + 0.03 * z, z], rail=np.c_[np.full(30, 0.65), np.interp(z, [-0.85, -0.3, 0.6, 1.4], [1.13, 1.46, 1.54, 1.42]), z],
+    roof=np.c_[np.zeros(30), np.full(30, 1.58), np.linspace(-0.4, 1.8, 30)], rg_low=np.array([(0, 1.15, 2.1), (0.3, 1.15, 2.08), (0.55, 1.16, 2.0)]), rg_top=np.array([(0, 1.48, 1.75), (0.3, 1.48, 1.73), (0.5, 1.46, 1.68)]))
+rooms = []
+for k in (dict(), dict(wide=1.05, ahead=-0.05)):
+    heap = Heap_(); N_ = linings.Linings(heap, glass_, **k); N_.ground(), N_.pedals(); low_ = np.vstack([m[0] for m in every(heap)])
+    heap = Heap_(); N_.H = N_.M = heap; N_.pillars(), N_.headliner(), N_.back(); seen_ = N_.mirror(); rooms.append((low_, np.vstack([m[0] for m in every(heap)])))
+assert np.allclose(rooms[1][0][:, 0].max(), 1.05 * rooms[0][0][:, 0].max()) and np.allclose(rooms[1][0][:, 2].min(), rooms[0][0][:, 2].min() - 0.05), "the floor fits a wider car whose pedals are further ahead"
+assert np.allclose(rooms[0][1], rooms[1][1]) and np.abs(rooms[0][1][:, 0]).max() < 0.86 and rooms[0][1][:, 1].max() < 1.62 and seen_["part"] == "lens-c", "what hangs on the glass does not move with the floor, and stays within a thumb of the roof, under which `write` holds it"
+heap = Heap_(); card_ = linings.Card(heap, "door-fr", glass_["belt"], -0.84, 0.2); card_.panel("in-low", cabin.rounded(0.4, 0.3, 0.02).buffer(0)); card_.panel("in-hide", linings.affinity.translate(cabin.rounded(0.5, 0.2, 0.02), -0.3, 0.8))
+assert set(heap) == {("door-fr", "in-low"), ("door-fr", "in-hide")} and all(0.6 < np.abs(m[0][:, 0]).max() < 0.83 for m in heap["door-fr", "in-hide"]), "a door card lies a little inside its door"
+print("PASS a cabin's parts, seats and linings")
+
+import shapely.geometry as sg
+
+from vehicles import glance, outside, panels, survey
+from vehicles.crease import Creased
+from vehicles.relief import Relief
+
+# A side of a car in one piece: a level fold in an otherwise quiet bow, found again from points on it. Then the same method on a surface that lies flat and ends on the car's middle.
+side_ = Relief(lambda u, v: (np.c_[np.full(len(u), 0.8), v, u], np.tile([1.0, 0, 0], (len(u), 1))), np.linspace(-1, 1, 60), np.linspace(0.3, 1.0, 50), (0, 0.6, 0))
+bow_ = lambda z, y: 0.05 * (1 - z**2) - 0.10 * np.abs(y - 0.7)
+g_ = np.stack(np.meshgrid(np.linspace(-0.95, 0.95, 20), np.linspace(0.32, 0.98, 15)), -1).reshape(-1, 2)
+away_ = side_.fit(np.c_[0.8 + bow_(*g_.T), g_[:, 1], g_[:, 0]], 40.0, folds=[(np.c_[np.linspace(-1, 1, 30), np.full(30, 0.7)], 0.01, 0.02)])
+assert away_.max() < 0.004, f"a relief goes through its points: {away_.max()}"
+n_ = side_.frame(np.zeros(2), np.array([0.64, 0.76]))[2]
+assert (n_[:, 0] > 0.9).all() and n_[1, 1] - n_[0, 1] > 0.12, f"faces out, and bends at its fold: {n_}"
+lid_ = Relief(lambda u, v: (np.c_[v, np.full(len(u), 1.4), u], np.tile([0.0, 1, 0], (len(u), 1))), np.linspace(-0.5, 1.5, 40), np.linspace(0, 0.6, 30), (0, 0, 0))
+lid_.square = 2e3
+lid_.fit(np.array([(0.5, 1.45, z) for z in np.linspace(-0.4, 1.4, 9)] + [(0.2, 1.5, z) for z in np.linspace(-0.4, 1.4, 9)]), 4.0, centre=("v0",))
+assert np.abs(lid_.frame(np.linspace(-0.3, 1.2, 9), np.zeros(9))[2][:, 0]).max() < 0.02, "level across the car's middle"
+
+# One line through two photographs of either side, clicked a pixel or two off, with a lens axis off the middle.
+cams_ = {}
+for name_, at_ in (("left", (-4, 1.0, -4)), ("right", (4.5, 1.8, -1))):
+    c_ = photos.Camera.rough(at_, (0, 0.7, 0), 1500, (1600, 1000)); cams_[name_] = survey.Cam(c_.c, (1600, 1000), (12, -7))
+a_ = np.linspace(0.1, np.pi - 0.1, 200)      # an arch: a level line seen from two cameras of one height would leave its depth open
+true_ = np.c_[0.8 - 0.1 * np.cos(a_) ** 2, 0.35 + 0.4 * np.sin(a_), -0.4 * np.cos(a_)]
+rng_ = np.random.default_rng(3)
+clicks_ = {k: c.project(true_ * [np.sign(c.place[0]), 1, 1])[0][::5] + rng_.normal(0, 0.6, (40, 2)) for k, c in cams_.items()}
+found_, miss_ = survey.fit(cams_, clicks_, true_[::40] + [0.05, 0.05, 0], knots=9, n=100)
+off_ = np.linalg.norm(found_[:, None] - true_[None], axis=2).min(1)
+assert np.median(off_) < 0.004 and max(miss_.values()) < 0.005, f"a line in space from two sides: {np.median(off_)}, {miss_}"
+assert np.allclose(cams_["left"].sight(cams_["left"].project(true_[:3])[0]), (true_[:3] - cams_["left"].place) / np.linalg.norm(true_[:3] - cams_["left"].place, axis=1)[:, None], atol=1e-6), "sight undoes project"
+
+# The outside made on those two unlike surfaces: both sides, wound outwards, with a fold whose triangles follow it.
+for surface_, box_, up_ in ((Creased(side_, [dict(line=[(0.4, 0.5), (1.6, 0.5)], high=0.01, wide=(0.08, 0.08))]), sg.box(0.3, 0.1, 1.7, 0.6), (1, 0, 0)), (lid_, sg.box(0.3, 0.05, 1.7, 0.5), (0, 1, 0))):
+    sk_, H_ = outside.Skin(surface_), outside.Heap()
+    outside.panel(H_, sk_, "door-fr", "paint", box_, gap=0.004, cell=0.03, step=0.015)
+    outside.raised(H_, sk_, "door-fr", "chrome", sg.Point(1, 0.3).buffer(0.05), 0.006)
+    outside.lamp(H_, sk_, "body", "turn-fr", sg.Point(0.6, 0.3).buffer(0.05), outside.bowl(sg.Point(0.6, 0.3).buffer(0.05), 0.02))
+    outside.word(H_, sk_, "name", "chrome", "MINIO GREEN", (0.5, 0.2), (1.0, 0.2), 0.03)
+    assert {("door-fl", "paint"), ("door-fr", "paint"), ("body", "turn-fl"), ("body", "turn-fr"), ("door-fl", "black")} <= set(H_) and len(H_["name", "chrome"]) == 10, "left and right by name, a word only once"
+    v, n, f = H_["door-fr", "paint"][0]
+    assert wound(v, n, f) > 0.99 and np.median(n @ up_) > 0.8 and np.allclose(H_["door-fl", "paint"][0][0], v * [-1, 1, 1]), "outwards on either side"
+    up_by = lambda m: ((m[0] - surface_.eval(*surface_.foot(m[0])[:2])) * surface_.frame(*surface_.foot(m[0])[:2])[2]).sum(1)
+    assert 0.0055 < up_by(H_["door-fr", "chrome"][0]).max() < 0.0065 and up_by(H_["body", "turn-fr"][0]).min() < -0.018, "trim stands out, a lamp has a depth"
+    cam_ = photos.Camera.rough(np.multiply(up_, 6) + [0.01, 0.7, 0.2], (0, 0.7, 0.2) if up_[0] else (0, 0, 0.21), 700, (300, 300)); im_ = glance.paint(H_, cam_, (300, 300), dict(paint=(10, 10, 200)))
+    assert (im_[..., 2] > im_[..., 0] + 20).sum() > 500, "seen in the quick picture"
+    p_ = cam_.project(H_["door-fr", "chrome"][0][0].mean(0, keepdims=True))[0]
+    assert np.linalg.norm(sk_.lay(cam_, p_)[0] - [1, 0.3]) < 0.01, "a place in a photograph is laid back where it came from"
+assert len(outside.each(sg.MultiPolygon([sg.box(0, 0, 1, 1), sg.box(2, 0, 2.001, 1), sg.box(3, 0, 3.001, 0.001)]))) == 1, "no slivers and crumbs"
+plain_, along_ = (panels.mesh2d(np.array([(0, 0), (1, 0), (1, 1), (0, 1.0)]), [], 0.1, k)[0] for k in ((), ([(0.1, 0.53), (0.9, 0.53)],)))
+assert np.abs(plain_[4:, 1] - 0.53).min() > 0.01 and (np.abs(along_[:, 1] - 0.53) < 1e-9).sum() > 50, "triangles follow a line that is named"
+print("PASS a survey, a relief, and an outside on it")
 
 from vehicles import shows
 

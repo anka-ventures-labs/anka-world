@@ -3,9 +3,10 @@ from kit import *
 import shapely
 import shapely.geometry as sg
 from shapely import affinity
-from scipy.interpolate import PchipInterpolator, RBFInterpolator
+from scipy.interpolate import PchipInterpolator
 from vehicles.shapes import both, ease, even, face, grid, join, lerp, nrm, oval, skin, stitches
 from tub import FLOOR, at_z, rr
+from vehicles.linings import Card
 
 UP, BACK = A([0, 1.0, 0]), A([0, 0, 1.0])
 SCREEN = dict(centre=(0.0, 1.045, -0.560), wide=0.291, high=0.187, yaw=2.0, lean=8.0)  # measured, the turn estimated
@@ -215,36 +216,6 @@ def console(H):
 
 
 # ---------------------------------------------------------------- doors
-
-
-class Card:
-    """A door lining as panels on one shallow surface x(z, y), a little inside the door's skin."""
-
-    def __init__(s, H, part, belt, z0, z1, shift=0.0):
-        s.H, s.part, s.z0, s.z1 = H, part, z0, z1
-        s.belt = belt
-        zz = np.linspace(z0, z1, 7)
-        b = at_z(belt, np.clip(zz, belt[:, 2].min(), belt[:, 2].max()))
-        rows = []
-        for (y, d) in ((0.36, -0.002), (0.45, 0.022), (0.58, 0.040), (0.70, 0.046), (0.80, 0.046), (0.88, 0.040), (0.95, 0.036)):
-            rows.append(np.c_[zz, np.full(7, y), b[:, 0] - 0.056 - d + shift])
-        rows.append(np.c_[zz, b[:, 1] - 0.025, b[:, 0] - 0.066 + shift])
-        rows.append(np.c_[zz, b[:, 1] + 0.004, b[:, 0] - 0.050 + shift])
-        K = np.vstack(rows)
-        s.f = RBFInterpolator(K[:, :2], K[:, 2], smoothing=2e-4, kernel="thin_plate_spline", degree=1)
-
-    def at(s, p, h):
-        return np.c_[s.f(p) - np.reshape(h, -1), p[:, 1], p[:, 0]]
-
-    def panel(s, finish, poly, r=0.0022, h=0.022, lift=0.0, thick=0.010, gap=0.0012):
-        poly = poly.buffer(-gap - 0.0004).buffer(0.0004)
-        for t in getattr(poly, "geoms", [poly]):
-            if t.area > 2e-4:
-                m = plate(t, lambda p, k: s.at(p, k + lift), thick, r, 2, h=h)
-                s.H.put(s.part, finish, face(m, (-30, 0.9, 0)))
-
-    def top(s, y):
-        return lambda z: np.interp(z, s.belt[:, 2], s.belt[:, 1]) + y
 
 
 def door(H, L, part="door-fr", z0=-0.86, z1=0.245, front=True, shift=0.0):

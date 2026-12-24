@@ -7,9 +7,10 @@ cars of June 2022 in the United States, except for a look at details.
 | File | What |
 | --- | --- |
 | [photographs.json](photographs.json) | Which pictures were measured, which only looked at, which left out and why. None of them is in the repository or a build |
-| [measured/](measured) | `marks.json` corners marked in the pictures, `cameras.json` and `points.json` the solved cameras and corners, `traces.json` lines read off the pictures, `lines.json` those lines in space, `paints.json` colours |
-| `measure/` | `marks0.py`, `ba.py`: marks and cameras. `traces.py`, `lines.py`: lines. `outline.py`: the finished car against VinFast's drawings |
+| [measured/](measured) | `marks.json` corners marked in the pictures, `cameras.json` and `points.json` the solved cameras and corners, `traces.json` lines read off the pictures, `lines.json` those lines in space, `paints.json` colours, `wheel.json` the wheel's bright faces, `cabin.json` marks and cameras of the inside |
+| `measure/` | `marks0.py`, `ba.py`: marks and cameras. `traces.py`, `lines.py`: lines. `outline.py`: the finished car against VinFast's drawings. `cabcam.py`: the inside photographs. `rimtrace.py`: the wheel's pattern |
 | `sheets.py`, `body.py`, `export.py`, `light.py` | The large surfaces; panels, glass, lamps, trim and wheels; traced shade and the files the game reads; the copy for afar |
+| `cabin.py` | Dash, screen, vents, wheel, console and doors, with the seats and linings of `tools/vehicles` |
 | `glance.py`, `look.py` | A quick look without a graphics program, and `tools/vehicles/look.py` for cropped pictures |
 
 ```sh
@@ -32,4 +33,8 @@ hinge along the belt line. Stripes mirrored in the sheets (`recipes/cars/vinfast
 - **Checked:** see the numbers of `outline.py` in the asset's README.
 - **Weak:** the lower edge of the nose, how far the lamps' glass stands out, the height of the folds in doors and bonnet (their places are traced, their height is judged), the belt line's ends.
 - **Estimated:** the track (1.660 m), paint colours beside a white number plate under daylight, what the lamps look like inside.
-- **Invented:** the underside, wheel wells, brake discs and calipers, the lining, seats and dash behind the dark glass, where the wipers rest. The tyres carry their size alone. Roof rails and side steps of VinFast's pictures are extras that the cars seen in Hanoi do not wear.
+- **Cabin, measured:** 49 marks in six inside photographs, tied to the body by one from outside that shows screen and wheel through the windscreen. Most miss by 1 to 8 pixels,
+  a few by 20 to 37, about a centimetre. The body's pillars and belt line fall on those in the photographs within 3 to 4 cm. The seats stand where two photographs show them, 5 cm further back.
+- **Cabin, by eye:** the doors' linings, the console's inside, every colour. **Invented:** floor, pillars, headliner, boot, the back seat's exact shape.
+- **Wheels:** traced in one photograph taken face on, turned onto itself five times so that reflections cancel.
+- **Invented:** the underside, wheel wells, brake discs and calipers, where the wipers rest. The tyres carry their size alone. Roof rails and side steps of VinFast's pictures are extras that the cars seen in Hanoi do not wear.

@@ -1,0 +1,63 @@
+{
+ "about": "Published figures, each with where it stands. VinFast's paper for the Limo Green at hand is a warranty booklet and has no sizes; these are from dealers, the taxi company and the press. Metres, kilograms, kilowatts, km/h.",
+ "length": {
+  "value": 4.74,
+  "from": "bonbanh.com, vinfastauto.in and greensm.com, read through search extracts",
+  "about": "the model has 4.75"
+ },
+ "width": {
+  "value": 1.872,
+  "from": "the same three",
+  "about": "without the mirrors. The model has 1.88, and 1.90 over the wheel arches"
+ },
+ "height": {
+  "value": 1.728,
+  "from": "greensm.com; vinfastauto.in says 1.729, others 1.723",
+  "about": "the model has 1.71 with its aerial: the roof came out of the photographs"
+ },
+ "wheelbase": {
+  "value": 2.84,
+  "from": "the same three",
+  "about": "set in the model"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "not found. The model's comes from photographs"
+ },
+ "clearance": {
+  "value": 0.17,
+  "from": "one aggregator, read through a search extract",
+  "about": "not checked"
+ },
+ "kerb_weight": {
+  "value": 1875,
+  "from": "one aggregator, read through a search extract",
+  "about": "not checked"
+ },
+ "power": {
+  "value": 150,
+  "from": "greensm.com and dealers: 201 hp",
+  "about": "front wheels"
+ },
+ "torque": {
+  "value": 280,
+  "from": "the same, newton metres",
+  "about": ""
+ },
+ "top_speed": {
+  "value": 140,
+  "from": "dealers",
+  "about": ""
+ },
+ "tyres": {
+  "value": "235/55 R18",
+  "from": "cardekho.com; 235/55 can be read on the red car's tyre in the photograph",
+  "about": "zigwheels.ph says R17"
+ },
+ "wheel": {
+  "value": 0.4572,
+  "from": "18 inches, as above",
+  "about": "the rim measures .482 over its edge, from a rectified photograph"
+ }
+}

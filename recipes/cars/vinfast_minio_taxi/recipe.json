@@ -1,0 +1,36 @@
+{
+ "id": "vinfast_minio_taxi",
+ "base": "vinfast_minio",
+ "name": "VinFast Minio Green, 2025 on, as a Hanoi taxi",
+ "source": {
+  "title": "VinFast Minio Green as a taxi, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_minio"
+ },
+ "credit": "VinFast Minio Green as a taxi, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_minio. Not made or endorsed by VinFast",
+ "size": [
+  3.09,
+  1.496,
+  1.625
+ ],
+ "wheelbase": 2.065,
+ "paints": {
+  "Green SM cyan": {
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Green SM cyan, sun-bleached": {
+   "pigment": "#35bcb9",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}

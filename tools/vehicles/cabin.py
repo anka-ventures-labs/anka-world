@@ -1,5 +1,5 @@
-"""What the inside of any car needs: slabs, belts, buckles, sewn cushions, rows of places across the car, a lining behind
-measured panes, and the last step into cabin.glb.bin.
+"""What the inside of any car needs, one small part at a time: slabs, tubes, belts, buckles, sewn cushions, rows of places across the car, and the last
+step into cabin.glb.bin. Whole seats are in seats.py, floor, pillars, headliner, boot and door cards in linings.py; both are made of these parts.
 
 A `heap` is the recipe's {(part, finish): [(v, n, f), ...]} with put(part, finish, *meshes, mirror=True). Metres, x right,
 y up, -z forward. Places come from the recipe; nothing here knows a car."""
@@ -65,6 +65,14 @@ def plane(c, normal, up=(0, 1, 0)):
     x = nrm(np.cross(A(up, float), n))
     y = np.cross(n, x)
     return (lambda p, h: c + p[:, :1] * x + p[:, 1:2] * y + np.reshape(h, (-1, 1)) * n), x, y, n
+
+
+def slab(heap, part, finish, c, x, y, poly, thick, r, h=None, mirror=False):
+    """A rounded block standing on a place: x and y across it, its top towards x cross y."""
+    c, x = A(c, float), nrm(A(x, float))
+    y = nrm(A(y, float) - x * (A(y, float) @ x))
+    n = np.cross(x, y)
+    heap.put(part, finish, plate(poly, lambda p, q: c + p[:, :1] * x + p[:, 1:2] * y + np.reshape(q, (-1, 1)) * n, thick, r, 3, h=h), mirror=mirror)
 
 
 def strap(heap, P, N, w=0.047, th=0.0012, part="cabin", mirror=True, finish="in-webbing"):
@@ -154,7 +162,8 @@ class Seat:
         s.out, s.thread = {}, thread
 
     def put(s, finish, *M):
-        s.out.setdefault(finish, []).extend(m[:3] for m in M if m is not None)
+        """Meshes with their places in the pattern, for a hide that is punched; those without get zeros."""
+        s.out.setdefault(finish, []).extend(m if len(m) == 4 else (*m, np.zeros((len(m[0]), 2))) for m in M if m is not None)
 
     def dress(s, outline, place, seams, toward, middle, finish, puff=0.0055, width=0.020, h=0.0090):
         """finish: a function of a place in the pattern."""
@@ -195,16 +204,19 @@ def _to_origin(b, part, o):
     return struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(data)) + struct.pack("<I4s", len(j), b"JSON") + j + struct.pack("<I4s", len(data), b"BIN\0") + bytes(data)
 
 
-def write(heap, body, finishes, seats, glass, folder, work, error={}, usual=0.00025, crisp=(), free=("steer", "seat"), samples=112, fast=False, kept=False, middle=(0, 0.85, 0)):
+def write(heap, body, finishes, seats, glass, folder, work, error={}, usual=0.00025, crisp=(), free=("steer", "seat"), samples=112, fast=False, kept=False, middle=(0, 0.85, 0), mapped=(), close={}, behind=0.007):
     """cabin.glb.bin and scans/ in `folder`.
 
     body: the outside's heap. What is modelled inside is held behind its paint and glass, and lit through that glass.
     glass: {finish: share of light}. seats: the places of the front seats; the first stands in the heap in the car's own frame.
-    free: parts and finishes that need not be held in, such as a lining that was cut from the glass's own sheet. crisp: finishes that keep their edges. fast: no traced light, to look at shapes. Returns the triangles of each node."""
+    free: parts and finishes that need not be held in, such as a lining that was cut from the glass's own sheet. crisp: finishes that keep their edges. close: small parts of the outside, in the body's own finishes, that only somebody beside the player's own car sees, such as
+    letters on a tyre; they are not held in. behind: how far inner parts keep behind the paint, more where the body has boards behind its
+    gaps. mapped: finishes with punched holes, which need their
+    places in the pattern. fast: no traced light, to look at shapes. Returns the triangles of each node."""
     work, folder = Path(work), Path(folder)
     if fast:
         np.savez(work / "bake-none-open.npz", none=np.zeros(1))
-    skin = Skin([(np.asarray(m[0], float), np.asarray(m[1], float), m[2], 0.005 if f in glass else 0.007) for (p, f), ms in body.items() if p.split("-")[0] in ("body", "door") and f in ("paint", *glass) for m in ms], 0.006, middle)
+    skin = Skin([(np.asarray(m[0], float), np.asarray(m[1], float), m[2], 0.005 if f in glass else behind) for (p, f), ms in body.items() if p.split("-")[0] in ("body", "door") and f in ("paint", *glass) for m in ms], 0.006, middle)
     for k, ms in heap.items():
         if k[0] in free or k[1] in free:
             continue
@@ -213,6 +225,9 @@ def write(heap, body, finishes, seats, glass, folder, work, error={}, usual=0.00
             ms[i] = (q, *r)
             if h > 0.012:
                 print("tucked", k, round(float(h), 3), q[np.linalg.norm(q - v, axis=1).argmax()].round(2))
+    heap = {k: list(ms) for k, ms in heap.items()}
+    for k, ms in close.items():
+        heap.setdefault(k, []).extend(ms)
     lin = lambda h: [((q / 255 + 0.055) / 1.055) ** 2.4 if q > 10 else q / 255 / 12.92 for q in (int(h[i : i + 2], 16) for i in (1, 3, 5))]
     colour = {k: lin(v["pigment"]) for k, v in finishes.items() if v["kind"] == "inside"}
     colour.update({k: lin(v.get("pigment", "#808080")) for k, v in finishes.items() if v["kind"] == "lamp"}, mirror=[0.6] * 3)
@@ -220,7 +235,7 @@ def write(heap, body, finishes, seats, glass, folder, work, error={}, usual=0.00
     twice = [b - a for a, b in zip(*seats)] if len(seats) == 2 else None
     sun = dict(shell=str(work / "shell.npz"), plan=dict(colour=colour, passes=glass, twice={"seat": twice} if twice else {}, samples=samples))
     out = work / "cabin.glb"
-    count = pack.write(heap, str(out), error=error, usual=usual, kept=kept or fast, rounded=[m for _, m in heap if m not in crisp], tmp=str(work / ("bake-none" if fast else "bake-cabin")), shade=dict(reach=0.16, samples=samples), sun=None if fast else sun, covered=0.0 if fast else 0.04)
+    count = pack.write(heap, str(out), error=error, usual=usual, kept=kept or fast, rounded=[m for _, m in heap if m not in crisp], mapped=mapped, tmp=str(work / ("bake-none" if fast else "bake-cabin")), shade=dict(reach=0.16, samples=samples), sun=None if fast else sun, covered=0.0 if fast else 0.04)
     (folder / "scans").mkdir(parents=True, exist_ok=True)
     for q in {v["scan"] for v in finishes.values() if v.get("scan")}:
         shutil.copy(SCANS / (q + ".scan.bin"), folder / "scans")

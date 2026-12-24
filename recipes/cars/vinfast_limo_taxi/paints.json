@@ -1,0 +1,22 @@
+{
+ "about": "Green SM's cyan as measured for the Herio taxi (recipes/cars/vinfast_herio); no Limo Green was seen in it, and an invented sun-bleached one.",
+ "paints": {
+  "Green SM cyan": {
+   "pigment": "#10b4b4",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Green SM cyan, sun-bleached": {
+   "pigment": "#35bcb9",
+   "metal": 0.05,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 3.0
+}

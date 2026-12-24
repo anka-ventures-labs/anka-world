@@ -1,0 +1,95 @@
+{
+ "about": "The pictures that the Minio Green was measured in: one cyan taxi in a street of Hanoi (g) and one black car on a show stand (k). They are in no repository and no build.",
+ "measured": [
+  {
+   "name": "g1",
+   "title": "Newone-GreenSM VinFast Minio Green 01.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone-GreenSM_VinFast_Minio_Green_01.jpg",
+   "used": "camera, marks, lines, tail"
+  },
+  {
+   "name": "g2",
+   "title": "Newone-GreenSM VinFast Minio Green 02.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone-GreenSM_VinFast_Minio_Green_02.jpg",
+   "used": "camera, marks, lines, tail lamps, wheel"
+  },
+  {
+   "name": "g3",
+   "title": "Newone-GreenSM VinFast Minio Green 03.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone-GreenSM_VinFast_Minio_Green_03.jpg",
+   "used": "camera, marks, lines, outline, wheel, side, the company's sign"
+  },
+  {
+   "name": "k3",
+   "title": "Newone - black mini EV VinFast Limo Green at Cung Quan Ngua 03.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_mini_EV_VinFast_Limo_Green_at_Cung_Quan_Ngua_03.jpg",
+   "used": "camera, marks, lines, nose, windscreen"
+  },
+  {
+   "name": "k5",
+   "title": "Newone - black mini EV VinFast Limo Green at Cung Quan Ngua 05.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_mini_EV_VinFast_Limo_Green_at_Cung_Quan_Ngua_05.jpg",
+   "used": "camera, marks, lines, outline"
+  },
+  {
+   "name": "k6",
+   "title": "Newone - black mini EV VinFast Limo Green at Cung Quan Ngua 06.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_mini_EV_VinFast_Limo_Green_at_Cung_Quan_Ngua_06.jpg",
+   "used": "camera, marks, lines, outline"
+  }
+ ],
+ "seen": [
+  {
+   "name": "g3c",
+   "title": "Newone-GreenSM VinFast Minio Green 03 (cropped).jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone-GreenSM_VinFast_Minio_Green_03_%28cropped%29.jpg",
+   "used": "a piece of g3, in which its marks were read"
+  },
+  {
+   "name": "k1",
+   "title": "Newone - black mini EV VinFast Limo Green at Cung Quan Ngua 01.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_mini_EV_VinFast_Limo_Green_at_Cung_Quan_Ngua_01.jpg",
+   "used": "looked at; the poster in it shows which parts of a yellow car's nose are black"
+  },
+  {
+   "name": "k2",
+   "title": "Newone - black mini EV VinFast Limo Green at Cung Quan Ngua 02.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_mini_EV_VinFast_Limo_Green_at_Cung_Quan_Ngua_02.jpg",
+   "used": "looked at; the poster in it shows which parts of a yellow car's nose are black"
+  },
+  {
+   "name": "k3c",
+   "title": "Newone - black mini EV VinFast Limo Green at Cung Quan Ngua 03 (cropped).jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_mini_EV_VinFast_Limo_Green_at_Cung_Quan_Ngua_03_%28cropped%29.jpg",
+   "used": "a piece of k3, in which its marks were read"
+  },
+  {
+   "name": "k4",
+   "title": "Newone - black mini EV VinFast Limo Green at Cung Quan Ngua 04.jpg",
+   "author": "Newone",
+   "licence": "CC by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_black_mini_EV_VinFast_Limo_Green_at_Cung_Quan_Ngua_04.jpg",
+   "used": "looked at"
+  }
+ ]
+}
