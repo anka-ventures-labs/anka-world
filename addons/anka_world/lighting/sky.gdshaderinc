@@ -83,12 +83,20 @@ vec3 anka_aerial(vec3 radiance, vec3 dir, float path) {
 	return radiance * kept + anka_atmosphere(horizontal) * (1.0 - kept);
 }
 
-// For FOG in a spatial shader: the air along a level path, with the colour that the sky has just there. The fog that light_rig.gd sets for all
-// other materials has one colour for the whole picture. `view` points away from the eye, in the world.
-vec4 anka_distance(vec3 view, float path) {
+// The colour that everything takes on in the end, far away in that direction: the sky just over the horizon, or the light under a closed cover.
+vec3 anka_haze(vec3 view) {
 	vec3 flat_view = normalize(vec3(view.x, max(view.y, 0.012), view.z));
-	vec3 air = mix(anka_atmosphere(flat_view), anka_overcast_light * 0.43, 1.0 - (1.0 - anka_overcast) * (1.0 - anka_overcast));
-	return vec4(air, 1.0 - exp(-dot(anka_rayleigh + anka_mie, vec3(0.2126, 0.7152, 0.0722)) * path));
+	return mix(anka_atmosphere(flat_view), anka_overcast_light * 0.43, 1.0 - (1.0 - anka_overcast) * (1.0 - anka_overcast));
+}
+
+// For FOG in a spatial shader: the air along a level path of so many metres. `view` points away from the eye, in the world. The fog that light_rig.gd sets for
+// all other materials has one colour for the whole picture. For country that a rig is bound to, air.gdshaderinc has a switch over the same.
+vec4 anka_distance(vec3 view, float path) {
+	// The engine mixes with one share for all three bands. Blue goes first, which the colour makes up for: five kilometres off, one share for all
+	// was 20 of 255 short of blue in clear air, and this is within 4.
+	vec3 gone = 1.0 - exp(-(anka_rayleigh + anka_mie) * path);
+	float share = dot(gone, vec3(0.3333));
+	return vec4(anka_haze(view) * mix(vec3(1.0), gone / max(share, 1e-5), smoothstep(0.0005, 0.005, share)), share);
 }
 
 // The same for something at a height above the observer, such as cloud.
