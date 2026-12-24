@@ -69,6 +69,7 @@ with tempfile.TemporaryDirectory() as work:
     assert 'config/name="Đồi Gió 2"' in project
     # Half a gigabyte on the card goes to probes that nobody has, unless a place says how many it needs.
     assert "reflection_atlas/reflection_count=2" in project
+    assert "worker_pool/max_threads=16" in project.split("[threading]")[1].split("\n[")[0]
     assert "world.atum.doi-gio-2" in (place / "game/export_presets.cfg").read_text()
     left = [p for p in place.rglob("*") if p.is_file() and "atum" not in p.parts and b"__NAME__" in p.read_bytes()]
     assert not left, left

@@ -861,3 +861,4 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `vinfast_vf7` and `vinfast_vf9` have their creases by it. The gain is a sharp line and band, no more. The VF 9's shoulder still mirrors half as much as in one photograph, and its shape is not the reason.
 - `tools/vehicles/seams.py` marks how far paint is from a gap, and `vehicles/paint.gdshader` draws the gap no thinner than most of a pixel. Before, doors and wheel arches were edged with dots from 5 m on. Those two cars and whatever is exported
   from now on have it. For the others: `python3 -m tools.vehicles.seams assets/cars/*`, which rewrites some 100 MB, so it waits for the next change of their bodies.
+- The starter's `project.godot` gives Godot 16 workers. With one for each core a first start could stand still for ever, all of them waiting for shaders that nobody was free to compile. A place that exists should take the two lines over.
