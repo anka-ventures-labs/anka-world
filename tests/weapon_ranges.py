@@ -1,5 +1,5 @@
-"""Sends every built weapon through its range without drawing: guns fire and reload, hand weapons swing, grenades and rockets go off. Guns
-then shoot steel on the range one plays on, tools/weapons/range.gd, held, aimed and dialled as a player would.
+"""Sends every built weapon through its range without drawing: guns fire and reload, hand weapons swing, grenades and rockets go off. Then each
+is used on the range one plays on, tools/weapons/range.gd, held and aimed as a player would.
 
     GODOT=/path/to/godot python3 tests/weapon_ranges.py OUT          OUT is where tools/weapons/build.py put the models
     GODOT=/path/to/godot python3 tests/weapon_ranges.py OUT ak dao   only these
@@ -35,7 +35,7 @@ def shoot(out, name):
     kind = "thrown" if "throw" in sheet else "weapons" if "feed" in sheet else "blades"
     fault = run(name, "--fixed-fps", "30", "--script", f"tests/anka_{kind}_range.gd", "--", out / f"{name}.gltf", f"res://{SHEETS}/{name}.json",
                 *([] if kind == "blades" else [sheet.get("sound", "shot_556")]))
-    if not fault and "bc" in sheet.get("load", {}):
+    if not fault:
         fault = run(name, "--fixed-fps", "60", "--script", "tools/weapons/range.gd", "--", out, name, "--film")
     return fault
 

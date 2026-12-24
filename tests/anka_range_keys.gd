@@ -83,7 +83,7 @@ func play() -> void:
 	# What V measures is what lies under the cross, also while it wanders.
 	take("bolt_300wm")
 	stance = 0
-	aim_at(plates[8])
+	aim_at(ground.plates[8].body.global_position)
 	mouse(MOUSE_BUTTON_RIGHT, true)
 	await wait(1.0)
 	var off := 0
@@ -105,5 +105,76 @@ func play() -> void:
 	key(KEY_R)
 	await wait(4.5)
 	check(gun.action.count() == 5 and gun.action.chamber == Action.Chamber.LIVE, "and loaded: %d" % gun.action.count())
+	# Grenades: two in the air, one kept in the hand while switching, and none out of an empty one.
+	stance = 0
+	pitch = 0.1
+	take("grenade_frag")
+	var thrown_before: int = count.fired
+	for i in 2:
+		mouse(MOUSE_BUTTON_LEFT, true)
+		await wait(0.5)
+		mouse(MOUSE_BUTTON_LEFT, false)
+		await wait(0.2)
+	mouse(MOUSE_BUTTON_LEFT, true)
+	await wait(0.3)
+	key(KEY_3)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	check(count.fired == thrown_before + 2 and gun.kind == "blade", "one put away in the hand is not thrown: %d" % (count.fired - thrown_before))
+	await wait(6.0)
+	check(count.bangs == 2 and flying.is_empty() and thrown.items.is_empty(), "both went off and are gone: %d, %d" % [count.bangs, flying.size()])
+	take("grenade_frag")
+	gun.spare = 0
+	mouse(MOUSE_BUTTON_LEFT, true)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(0.2)
+	check(count.fired == thrown_before + 2, "none left, none thrown")
+	# Charges that stick stay until they are set off, also after a switch.
+	take("charge")
+	eye = Vector3(ground.posts[0].position.x, TALL[0], 1.0)
+	aim_at(ground.posts[0].position)
+	mouse(MOUSE_BUTTON_LEFT, true)
+	await wait(0.4)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(1.5)
+	take("ak")
+	await wait(0.5)
+	check(flying.size() == 1 and count.bangs == 2, "it sticks and waits: %d" % flying.size())
+	take("charge")
+	mouse(MOUSE_BUTTON_RIGHT, true)
+	mouse(MOUSE_BUTTON_RIGHT, false)
+	await wait(0.2)
+	check(count.bangs == 3 and flying.is_empty(), "and goes off when told")
+	# A hand weapon: a row, a guard held while switching, a post that cannot be walked into.
+	take("dao")
+	eye = ground.posts[0].position + Vector3(0, 0.67, 0.9)
+	yaw = 0.0
+	pitch = 0.0
+	var cuts: int = count.struck
+	for i in 12:
+		mouse(MOUSE_BUTTON_LEFT, true)
+		mouse(MOUSE_BUTTON_LEFT, false)
+		await wait(0.25)
+	await wait(1.0)
+	check(count.struck >= cuts + 3, "a row of blows: %d" % (count.struck - cuts))
+	mouse(MOUSE_BUTTON_RIGHT, true)
+	await wait(0.4)
+	var dao := gun
+	take("bat")
+	mouse(MOUSE_BUTTON_RIGHT, false)
+	take("dao")
+	await wait(0.6)
+	check(gun == dao and not dao.blade.guarding and dao.blade.doing == "", "the guard is not kept up by nobody: %s" % dao.blade.doing)
+	eye = ground.posts[1].position + Vector3(0.01, 0.6, 0.02)
+	await wait(0.1)
+	check(Vector2(eye.x - ground.posts[1].position.x, eye.z - ground.posts[1].position.z).length() > 0.45, "nobody stands in a post")
+	# Through everything there is, with every key on each.
+	for id in guns:
+		take(id)
+		for code in [KEY_R, KEY_B, KEY_F, KEY_X, KEY_V, KEY_BRACKETRIGHT, KEY_UP, KEY_1, KEY_2, KEY_3]:
+			if code < KEY_1 or code > KEY_3: key(code)
+		mouse(MOUSE_BUTTON_LEFT, true)
+		await process_frame
+		mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(1.0)
 	leave()
 	mouse(MOUSE_BUTTON_LEFT, true) # a click in the frame that ends it
