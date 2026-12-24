@@ -48,6 +48,27 @@ def pack(name, latitude=None):
     return name, laid(pack(own.pop("like"))[1], own) if "like" in own else own
 
 
+def suited(walls):
+    """What people of a style of house add to their fronts, and how many of its shops have a sign: `dress` and `sign_share` by style. Each such style gets kinds of its own."""
+    kinds, styles = dict(walls["kinds"]), dict(walls["styles"])
+    for name in {*walls.get("dress", {}), *walls.get("sign_share", {})} & {*styles}:
+        want = {k: v for k, v in walls.get("dress", {}).get(name, {}).items() if k in ("ac", "washing", "plants", "shut", "screen")}
+        if name in walls.get("sign_share", {}): want["signs"] = walls["sign_share"][name]
+        def own(cell):
+            if isinstance(cell, dict): return {k: own(v) for k, v in cell.items()}
+            if isinstance(cell, list): return [own(v) for v in cell]
+            if not isinstance(cell, str) or cell not in walls["kinds"] or "body" in walls["kinds"][cell]: return cell
+            whole = bake.taken(walls["kinds"], cell)
+            stands = whole.get("out", 0) > 0.6 or whole.get("deep", 0) > 0.6
+            got = {k: v for k, v in want.items() if (k == "signs" and whole.get("hood", 0) > 0.3) or (k == "ac" and (stands or whole.get("ac", 0) > 0)) or (k in ("washing", "plants") and stands and whole.get("room", 4.5) < 7) or (k in ("shut", "screen") and whole.get("back", "glass") == "glass" and whole.get("room", 4.5) < 7)}
+            if not got: return cell
+            kinds[f"{cell} of {name}"] = {**whole, **got}
+            return f"{cell} of {name}"
+        whole = bake.taken(walls["styles"], name)
+        styles[name] = {**{k: v for k, v in whole.items() if k != "like"}, "zones": own(whole.get("zones", []))}
+    return {**walls, "kinds": kinds, "styles": styles}
+
+
 def varied(walls, seed=1):
     """Each paint a few times over, a little lighter or darker, warmer or colder, older or younger: no two neighbours bought the same tin."""
     many, how, dice = walls.get("vary", 1), walls.get("differ", {}), random.Random(seed)
@@ -66,6 +87,10 @@ def varied(walls, seed=1):
             copies[name].append(f"{name} {k + 1}")
     styles = {k: {**s, "palettes": [c for p in s["palettes"] for c in copies.get(p, [p])]} if "palettes" in s else s for k, s in walls["styles"].items()}
     return {**walls, "palettes": palettes, "styles": styles}
+
+
+# What the land map says of a plot that is paved at its edges and lawn within: paving.gd, split().
+SPLIT = 255
 
 
 class Dress:
@@ -87,8 +112,10 @@ class Dress:
         # Only plain ground asks this map. The border between two kinds wanders, so what lies beside a road must not say "road".
         self.soft = np.isin(kind, [i for i, r in enumerate(self.rows) if r in ("soil", "grass", "leaves", "sand")]) & (L.what == CODE["ground"]) | np.isin(L.what, [CODE["grass"], CODE["wood"], CODE["sand"]])
         # Blades of grass stand where the ground is lawn, not on its last hand's breadth.
+        self.areas(kind)
         lawn = L.what == CODE["grass"]
         if "grass" in self.rows: lawn |= (L.what == CODE["ground"]) & (kind == self.rows.index("grass"))
+        if "split" in how: lawn |= (kind == SPLIT) & (L.off_road > how["split"]["metres"][0]) & (L.off_house > how["split"]["metres"][1]) & (L.what == CODE["ground"])
         into = away(~lawn, L.cell) if lawn.any() else np.zeros(lawn.shape, np.float32)
         self.save("lawn.bin", np.clip(into * 100, 0, 255).round(), L.raised * 255)
         self.lawns = bool(lawn.any())
@@ -120,6 +147,14 @@ class Dress:
         self.save("land.bin", coarse, bearing)
         self.save("near.bin", byte(lane_off * 100), byte(kerb * 40), byte(L.off_house * 32))
         self.maps = {"town": [L.box[0], L.box[1], float(coarse.shape[1]), float(coarse.shape[0])], "town_near": [L.box[0], L.box[1], L.wide * L.cell, L.deep * L.cell], "town_mend": [L.box[0], L.box[1], L.wide * L.cell, L.deep * L.cell]}
+
+    def areas(self, kind):
+        """Plain ground that the place knows better: polygons with the name of a row, or "split" for a plot that is paved at its edges and lawn within."""
+        L = self.land
+        for row in self.how["ground"].get("areas", []):
+            if row["row"] not in self.rows and row["row"] != "split": raise SystemExit(f"No ground called {row['row']}. There are: split, {', '.join(self.rows)}")
+            ring = np.round((np.array(row["ring"], float) - L.box[:2]) / L.cell - 0.5).astype(np.int32)
+            cv2.fillPoly(kind, [ring], SPLIT if row["row"] == "split" else self.rows.index(row["row"]))
 
     def mended(self):
         """What was dug up and filled: trenches along and across the streets, and patches. As metres into the nearest one."""
@@ -271,10 +306,11 @@ class Dress:
 
     def pick(self, shares): return str(self.dice.choice(list(shares), p=np.array(list(shares.values()), float) / sum(shares.values())))
 
-    def sides(self, step, kerb, walk_=0.0, start=0.5):
+    def sides(self, step, kerb, walk_=0.0, start=0.5, only=None):
         """Spots along the kerbs, on both sides of every street: (x, z), the way to the road, whether it is the left one, metres of pavement there."""
         L = self.land
         for road, lanes in sorted(L.streets().items()):
+            if only is not None and road != only: continue
             for left in (0, 1):
                 # The lane that lies furthest out on this side, or the only one from its other side.
                 lane = lanes[0]
@@ -345,9 +381,29 @@ class Dress:
         for name in how["street"]["kinds"], how["yard"]["kinds"]:
             for k in name:
                 if k not in sheet: raise SystemExit(f"The pack wants the plant {k}, which its plants do not have: {', '.join(sheet)}")
-        row, mine = how["street"], {}
-        for spot, way, _, wide, road in self.sides(row["every"], row["kerb"], row["walk"], 0.5):
-            kind = mine.setdefault(road, self.pick(row["kinds"]))
+        # A street may have trees of its own, by its name or by its kind.
+        streets, mine, order = L.streets(), {}, {}
+        for road, lanes in sorted(streets.items()):
+            own = {**how["street"], **how["street"].get("by_kind", {}).get(lanes[0].get("kind"), {}), **how["street"].get("named", {}).get(lanes[0].get("name"), {})}
+            if "tree" in own: own["kinds"] = {k: 1 for k in ([own["tree"]] if isinstance(own["tree"], str) else own["tree"])}
+            for k in [*own["kinds"], *([own["median"]] if own.get("median") else [])]:
+                if k not in sheet: raise SystemExit(f"{lanes[0].get('name')} wants the tree {k}, which the plants do not have: {', '.join(sheet)}")
+            mine[road] = own
+        def along(kind_of):
+            for road, own in mine.items(): yield from ((*spot, own) for spot in self.sides(own["every"], own["kerb"], kind_of(own), 0.5, road))
+        # Down the middle first, between two carriageways of one street, for a kerb side tree would take the place.
+        for spot, way, _, wide, road, own in along(lambda own: 0.0):
+            if not own.get("median") or not 1.6 < wide < 16 or L.at(*(spot - way * (wide - own["kerb"] + 0.8))) != CODE["road"]: continue
+            middle, side = spot - way * (wide / 2 - own["kerb"]), -way
+            many = own.get("rows", 1)
+            for k in range(many):
+                p = middle + side * (k - (many - 1) / 2) * own.get("apart", 5.0)
+                if self.clear(*p, own["every"] * 0.6) and L.at(*p) not in (CODE["road"], CODE["house"], CODE["water"]):
+                    grown(own["median"], *p, self.dice.uniform(*own["size"]))
+                    self.take(*p, own["every"] * 0.45)
+        for spot, way, _, wide, road, row in along(lambda own: own["walk"]):
+            # One kind down a street, unless its own list mixes them.
+            kind = self.pick(row["kinds"]) if "tree" in row else order.setdefault(road, self.pick(row["kinds"]))
             size = self.dice.uniform(*row["size"])
             # A crown may lean over the street, not into rooms.
             room = float(L.off(L.off_house, *spot)) - 0.3
@@ -358,6 +414,18 @@ class Dress:
             # An edging belongs in paving. In a lawn a tree stands in the grass.
             if L.off(self.soft, *spot): self.take(*spot, row["clear"])
             else: self.put("pit", spot, math.atan2(way[0], way[1]), row["clear"])
+        # Hedges and flowers in rows beside a kerb.
+        for bed in how.get("beds", []):
+            near = [np.array(h["middle"]) for h in L.houses if h["name"] == bed.get("beside")]
+            if "beside" in bed and not near: raise SystemExit("No house called " + bed["beside"])
+            for line in bed["rows"]:
+                for road, lanes in sorted(streets.items()):
+                    if lanes[0].get("name") != bed.get("street", lanes[0].get("name")) or lanes[0].get("kind") != bed.get("along", lanes[0].get("kind")): continue
+                    for spot, way, _, wide, _ in self.sides(line.get("every", 0.55), line["off"], 0.0, 0.5, road):
+                        if near and min(np.hypot(*(spot - n)) for n in near) > bed.get("within", 60.0): continue
+                        if L.at(*spot) in (CODE["road"], CODE["house"], CODE["water"]) or not self.clear(*spot, 0.25): continue
+                        self.tree(str(self.dice.choice(line["plants"])), *spot, self.dice.uniform(*line.get("size", [0.85, 1.15])))
+        row = how["street"]
         # Trees that the map knows.
         for x, z in L.plan["trees"]:
             if L.at(x, z) in (CODE["road"], CODE["house"], CODE["water"]) or not self.clear(x, z, 1.5): continue
@@ -585,7 +653,7 @@ class Dress:
     # Houses.
 
     def houses(self):
-        walls, found, count = varied(self.how["walls"]), bake.outlines(self.town)[1], {}
+        walls, found, count = varied(suited(self.how["walls"])), bake.outlines(self.town)[1], {}
         area = {}
         for row, r in found: area[row["id"]] = area.get(row["id"], 0) + r["shape"].area
         choice = {}
@@ -617,7 +685,12 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     latitude = json.loads((town / "town.json").read_text())["latitude"]
     said, how = pack(name, latitude)
     (out / "fronts").mkdir(parents=True, exist_ok=True)
+    # Whoever is refused half way finds the folder to be ours the next time.
+    if not (out / "finish.json").exists(): (out / "finish.json").write_text(json.dumps({"made": MADE}) + "\n")
     how = laid(how, {k: v for k, v in (over or {}).items() if k not in ("about", "from")})
+    if plants is None and "folder" in how["plants"]:
+        # Its own, in the place's assets.
+        plants = json.loads((town.resolve().parent.parent / how["plants"]["folder"] / "planting.json").read_text())["plants"]
     if plants is None:
         for top in (packs().parents[3] / "assets/finish",):
             if (top / said / "plants/planting.json").is_file(): plants = json.loads((top / said / "plants/planting.json").read_text())["plants"]

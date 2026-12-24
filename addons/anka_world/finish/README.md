@@ -39,6 +39,21 @@ Words in `over` replace single values. A list, or a choice such as `kinds` and `
 | `night` | Lamps, the share of rooms with a light and of shutters that are up, by the hour |
 | `sky` | How much cloud and haze |
 
+### What a place knows better than its pack
+
+All of it goes into `over`, tested by `tests/finish.py`:
+
+| Word | Does |
+| --- | --- |
+| `ground.areas` | `[{"row": "soil", "ring": [[x, z], ...]}]`: plain ground by polygon. The row `split` is a plot that is paved at its edges and lawn within, by `ground.split`: `{"paved": "yard", "lawn": "grass", "edge": "kerb", "metres": [from the kerb, from a wall]}` |
+| `plants.folder`, `plants.barks` | Its own plants, as `tools/planting` makes them, by their path in the game: `"assets/plants"`. `barks`: `{"bark_palm": {"scan": "assets/scans/bark_palm.scan.bin", "rings": 0.11}}` |
+| `plants.street.named`, `.by_kind` | Trees by the name or the kind of a street: `{"Hải Âu 10": {"tree": ["mango", "mango", "flame"], "every": 7, "median": "fan", "rows": 2, "apart": 7}}`. `median` is what stands down the middle between two carriageways |
+| `plants.beds` | Hedges and flowers in rows beside a kerb: `[{"street": name, "beside": a house, "within": 95, "rows": [{"off": 0.42, "plants": ["hedge"], "every": 0.55}]}]` |
+| `walls.dress` | What people add, by style: the shares of cells with `ac`, `washing`, `plants`, `shut` (a blind let down) and `screen` (bars over all of it) |
+| `walls.sign_share`, `walls.sign_tones` | How many of the shops of a style have a sign, and pairs of ground and ink for all signs |
+| `walls.mended` | Render mended in squares, 0 to 2, apart from `weather` |
+| `night.show` | `[[hour, share], ...]`: when strips and points of light on towers burn. Without it they burn as long as street lamps do |
+
 ## Cost
 
 Counted in a quarter of Saigon of 500 by 440 m with 1,006 houses. **Frame times were not measured:** there was only a software renderer. Measure with `lab/pace.gd` before you believe that it runs.

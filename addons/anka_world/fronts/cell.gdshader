@@ -30,6 +30,7 @@ void vertex() {
 		vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
 		bool gone = distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > anka_front_near;
 		gone = gone || (option == 1 && anka_dice(vec2(v_seed * 771.0, 4.0)) > last.y);
+		if (option > 1) gone = gone || anka_dice(vec2(v_seed * 557.0, 9.0 + float(option))) > texelFetch(anka_front_kinds, ivec2(12, kind), 0)[option - 2];
 		if (gone) VERTEX = vec3(0.0);
 	}
 	v_right = normalize(MODEL_MATRIX[0].xyz);
@@ -71,6 +72,16 @@ void fragment() {
 			ALBEDO *= mix(1.0, 0.25 + 0.35 * step(0.5, fract(around * 28.0)), step(around, 0.23));
 		}
 		ROUGHNESS = 0.45;
+	} else if (slot >= 23 && slot <= 26) {
+		// Pots, cloths, leaves and blinds, each in a colour of its own.
+		float piece = slot == 26 ? 0.0 : floor(v_cell.x / 0.31 + 0.5);
+		float a = anka_dice(vec2(v_seed * 389.0 + piece, 2.0)), b = anka_dice(vec2(v_seed * 389.0 + piece, 7.0));
+		vec3 c = slot == 23 ? mix(vec3(0.36, 0.15, 0.08), vec3(0.42, 0.41, 0.38), step(0.55, a)) : (slot == 25 ? mix(vec3(0.045, 0.11, 0.03), vec3(0.13, 0.22, 0.05), a) * (0.7 + 0.6 * b) : (slot == 26 ? mix(vec3(0.36, 0.27, 0.15), vec3(0.16, 0.26, 0.22), step(0.6, a)) : mix(vec3(a, b, anka_dice(vec2(v_seed * 389.0 + piece, 12.0))) * 0.45 + 0.03, vec3(0.62, 0.61, 0.58), step(0.6, b))));
+		if (slot == 26) c *= mix(0.88, 0.7 + 0.3 * smoothstep(0.0, 0.4, fract(v_cell.y / 0.035)), 1.0 - smoothstep(0.01, 0.03, pixel));
+		if (slot == 24) c *= 0.82 + 0.18 * sin(v_cell.x * 46.0 + v_seed * 60.0);
+		ALBEDO = c;
+		ROUGHNESS = 0.85;
+		EMISSION = c * anka_lamplight(v_world, CAMERA_POSITION_WORLD);
 	} else if (slot == 19) {
 		vec4 lamp = texelFetch(anka_front_paint, ivec2(19, palette), 0);
 		ALBEDO = vec3(0.6);
@@ -112,6 +123,7 @@ void fragment() {
 			vec4 t5 = texelFetch(anka_front_kinds, ivec2(5, v_what.z), 0);
 			vec2 board_size = vec2(v_size.x - t0.x - t0.y, max(t5.z, 0.05));
 			vec4 board = anka_board((v_cell.xy - vec2(t0.x, v_size.y - t0.w)) / board_size, board_size, v_seed);
+			board = anka_unsigned(board, v_seed, texelFetch(anka_front_kinds, ivec2(13, v_what.z), 0).x);
 			p.color = board.rgb;
 			EMISSION = board.rgb * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
 			p.rough = 0.4;

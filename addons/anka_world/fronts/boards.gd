@@ -40,16 +40,17 @@ static func fonts(folder: String) -> Dictionary:
 
 
 ## What an entry becomes once every blank is filled in.
-static func filled(entry: Variant, i: int, faces: Array) -> Dictionary:
+static func filled(entry: Variant, i: int, faces: Array, colours := TONES) -> Dictionary:
 	var out: Dictionary = {"say": str(entry)} if entry is String else entry.duplicate()
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash([out.get("say", ""), i])
 	if not out.has("look"): out.look = LOOKS[dice.randi() % LOOKS.size()]
-	if not out.has("tones"): out.tones = TONES[dice.randi() % TONES.size()]
+	if not out.has("tones"): out.tones = colours[dice.randi() % colours.size()]
 	if not out.has("font") and faces: out.font = faces[dice.randi() % faces.size()]
 	return out
 
 
+var tones: Array = TONES
 var _light := false
 
 
@@ -65,7 +66,7 @@ func draw(rows: Array, faces: Dictionary) -> ImageTexture:
 			remove_child(child)
 			child.queue_free()
 		_patch(Rect2(0, 0, WIDE, HIGH * rows.size()), Color.BLACK)
-		for i in rows.size(): _board(filled(rows[i], i, faces.keys()), i * HIGH, faces)
+		for i in rows.size(): _board(filled(rows[i], i, faces.keys(), tones), i * HIGH, faces)
 		for k in 2: await RenderingServer.frame_post_draw
 		pictures.append(get_texture().get_image())
 	render_target_update_mode = UPDATE_DISABLED

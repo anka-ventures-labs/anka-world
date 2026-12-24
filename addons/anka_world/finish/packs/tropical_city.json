@@ -23,6 +23,11 @@
  "walls": {
   "weather": 1.7,
   "bills": 0.7,
+  "dress": {
+   "tube": {"ac": 0.5, "washing": 0.4, "plants": 0.45, "shut": 0.2, "screen": 0.25},
+   "home": {"ac": 0.45, "washing": 0.35, "plants": 0.4, "shut": 0.15, "screen": 0.2},
+   "block": {"ac": 0.5, "washing": 0.35, "plants": 0.25, "shut": 0.1, "screen": 0.15}
+  },
   "signs": [
    {"say": "CÀ PHÊ", "under": "Sáng · Trưa · Tối", "trade": "cafe"},
    {"say": "TẠP HÓA", "trade": "grocer"},

@@ -15,6 +15,7 @@
   "wild": "yard"
  },
  "walls": {
+  "dress": {"house": {"ac": 0.3, "washing": 0.45, "plants": 0.4, "shut": 0.2, "screen": 0.0}},
   "kinds": {"shop": {"hood": 0.48, "hood_out": 0.1}, "roller": {"hood": 0.48, "hood_out": 0.1}},
   "signs": [
    {"say": "Bar", "under": "Caffè · Gelato", "trade": "cafe"},

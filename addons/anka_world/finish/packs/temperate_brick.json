@@ -15,6 +15,7 @@
   "house_reach": 3.0
  },
  "walls": {
+  "dress": {"terrace": {"plants": 0.15, "ac": 0.0, "washing": 0.1, "shut": 0.12, "screen": 0.0}},
   "signs": [
    {"say": "Bakery", "under": "Fresh every morning", "trade": "bakery"},
    {"say": "PHARMACY", "trade": "pharmacy"},

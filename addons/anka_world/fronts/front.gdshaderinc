@@ -25,6 +25,8 @@ uniform vec3 anka_front_sun = vec3(0.0, 1.0, 0.0);
 
 // How far the weather shows: streaks under sills and roofs, dirty feet, joints between storeys. 0 leaves only the soft grime of `age`.
 uniform float anka_front_weather : hint_range(0.0, 2.0) = 0.0;
+// How much render is mended in squares, for itself: a wet city with rich owners has streaks and no patches.
+uniform float anka_front_mended = 0.0;
 uniform sampler2D anka_front_streaks : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 // Share of roller shutters that are up now, over kinds whose `room` is deep enough for a shop. And how many bills are stuck to blind walls.
 uniform float anka_front_open : hint_range(0.0, 1.0) = 0.0;
@@ -132,7 +134,7 @@ float anka_front_age(inout vec3 color, vec2 p, vec2 size, vec4 hole, bool open, 
 		vec2 half_ = vec2(mix(0.16, 0.46, b), mix(0.14, 0.44, a / 0.6));
 		vec2 off = abs(f - 0.5) - half_ + (anka_soft(along * 6.0) - 0.5) * 0.05;
 		float in_ = smoothstep(0.012 + pixel * 0.4, -0.012 - pixel * 0.4, max(off.x, off.y));
-		if (a < 0.34 * anka_front_weather) {
+		if (a < 0.34 * anka_front_mended) {
 			float c = anka_dice(id + 53.0);
 			color *= mix(vec3(1.0), c < 0.6 ? mix(vec3(0.58, 0.57, 0.55), vec3(0.84, 0.82, 0.78), c / 0.6) : vec3(1.2, 1.19, 1.16), in_);
 			// Its edge was trowelled over the old paint.
@@ -197,6 +199,11 @@ vec4 anka_board(vec2 q, vec2 size, float seed) {
 	vec2 uv = vec2((q.x - 0.5) * size.x / size.y * shrink / 8.0 + 0.5, 0.5 - (q.y - 0.5) * shrink);
 	uv = clamp(uv, vec2(0.004, 0.03), vec2(0.996, 0.97));
 	return texture(anka_front_words, vec2(uv.x, (float(anka_row(seed)) + uv.y) / anka_front_word_rows));
+}
+
+// Where no shop writes anything, its field is painted like a wall.
+vec4 anka_unsigned(vec4 board, float seed, float share) {
+	return anka_dice(vec2(seed * 659.0, 3.0)) < share ? board : vec4(mix(vec3(0.42, 0.40, 0.36), vec3(0.62, 0.61, 0.58), anka_dice(vec2(seed * 659.0, 6.0))), 0.0);
 }
 
 // Panes folded into flat pyramids: how far a normal leans along the wall and up. `slope` in radians.

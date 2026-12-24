@@ -92,8 +92,8 @@ func open_shops(share: float, bills := 0.0) -> void:
 
 
 ## Boards over the shops, in whatever language the place speaks: texts, or entries as boards.gd wants them, 48 at the most. `trade` in an entry names what is sold
-## there, one of the pictures given to goods(). `faces`: Boards.fonts(folder). Drawn once, when the engine has drawn two frames.
-func signs(words: Array, faces := {}) -> void:
+## there, one of the pictures given to goods(). `faces`: Boards.fonts(folder). `tones`: pairs of ground and ink that a place's signs wear. Drawn once, when the engine has drawn two frames.
+func signs(words: Array, faces := {}, tones := []) -> void:
 	if words.is_empty(): return
 	words = words.slice(0, 48)
 	var trades := PackedInt32Array()
@@ -107,6 +107,7 @@ func signs(words: Array, faces := {}) -> void:
 	if DisplayServer.get_name() == "headless": return
 	var boards := Boards.new()
 	add_child(boards)
+	if tones: boards.tones = tones
 	var picture: ImageTexture = await boards.draw(words, faces)
 	if not is_inside_tree(): return
 	tell("anka_front_words", picture)
@@ -140,8 +141,9 @@ func goods(folder: String) -> void:
 
 ## How far years and rain show on the walls (0 to 1, a wet city up to 2), by a picture of streaks from an edge above. Dirty feet and streaks under roofs need the
 ## materials to be bound to a field: environment/field.gd, or field_still.gd for a whole town at once.
-func weather(much: float, streaks: Texture2D) -> void:
+func weather(much: float, streaks: Texture2D, mended := -1.0) -> void:
 	tell("anka_front_weather", much)
+	tell("anka_front_mended", much if mended < 0.0 else mended)
 	tell("anka_front_streaks", streaks)
 
 

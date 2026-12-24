@@ -10,6 +10,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "tools/play"))
+import cv2
 import bar
 from tools.finish import dress, views
 from tools.finish.land import CODE, FINISH, Land
@@ -95,6 +96,32 @@ assert said["how"]["ground"]["rows"]["road"]["low"] == [0.1] * 3 and said["how"]
 # Trees that are asked for three times as large still grow into nobody's rooms.
 assert d.trunks and all(float(d.land.off(d.land.off_house, x, z)) > reach - 0.15 for x, _, z, _, reach in d.trunks), "A crown grows into a house"
 assert said["over"]["from"] == "photograph 3" and "stand-in" in said["stand_in"]
+# A place that knows its streets: trees by name and by kind, a row down the middle, flowers along a kerb, ground by area, and what people add to one style of house.
+class Known(dress.Dress):
+    def mended(self):
+        # The fixtures have no street with two carriageways, so another road runs five metres behind each kerb of this one.
+        L = self.land
+        self.was = L.what.copy()
+        L.what[(L.off_road > 5.0) & (L.off_road < 8.0)] = CODE["road"]
+        return 0
+    def scooters(self): pass
+    def company(self): self.guests, self.groups = [], []; return {}
+    def litter(self): self.land.what[:] = self.was
+plain, dress.Dress = dress.Dress, Known
+try:
+    report, d = dress.dress(work / "town_left", work / "known", "tropical_city", {
+        "ground": {"areas": [{"row": "sand", "ring": [[-60, -60], [60, -60], [60, 60], [-60, 60]]}, {"row": "split", "ring": [[-20, -20], [20, -20], [20, 20], [-20, 20]]}], "split": {"paved": "yard", "lawn": "grass", "edge": "kerb", "metres": [2.0, 3.0]}},
+        "plants": {"street": {"kinds": {"street": 1}, "share": 0.0, "named": {"Long Road": {"tree": ["tiered"], "median": "avenue", "rows": 2, "apart": 1.2, "every": 7.0, "share": 0.0}}, "by_kind": {"residential": {"tree": "tiered", "share": 1.0, "every": 6.0}}},
+                   "yard": {"kinds": {"shrub": 1}, "share": 0.0}, "tubs": {"share": 0.0}, "beds": [{"street": "Long Road", "rows": [{"off": 0.6, "plants": ["shrub"], "every": 0.5}]}]},
+        "walls": {"dress": {"tube": {"washing": 1.0, "plants": 0.7}}, "sign_share": {"tube": 0.2}}})
+finally: dress.Dress = plain
+land = cv2.imdecode(np.fromfile(work / "known/land.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2]
+assert (land == dress.SPLIT).any() and (land == d.rows.index("sand")).any()
+assert len(d.plants["avenue"]) > 6 and len(d.plants["tiered"]) > 6 and len(d.plants["shrub"]) > 100 and len(d.plants.get("street", [])) < 3, {k: len(v) for k, v in d.plants.items()}
+kinds = d.how["walls"]["kinds"]
+assert kinds["tube balcony of tube"]["washing"] == 1.0 and kinds["shop of tube"]["signs"] == 0.2 and "washing" not in kinds["shop of tube"] and "washing" not in kinds["tube balcony"]
+refused("No ground called", work / "town_left", work / "other", "tropical_city", {"ground": {"areas": [{"row": "cheese", "ring": [[0, 0], [1, 0], [1, 1]]}]}})
+refused("wants the tree palm", work / "town_left", work / "other", "tropical_city", {"plants": {"street": {"named": {"Long Road": {"tree": "palm"}}}}})
 assert [dress.pack("by latitude", a)[0] for a in (10, -35, 52)] == ["tropical_city", "dry_coast", "temperate_brick"]
 (work / "mine").mkdir()
 (work / "mine/letter.txt").write_text("keep")
@@ -105,8 +132,6 @@ refused("No finish called", work / "town_left", work / "other", "moon")
 walls = dress.varied(dress.pack("tropical_city")[1]["walls"])
 assert len({walls["palettes"][k]["wall"][0] for k in walls["palettes"] if k.startswith("white")}) == 3
 # A trench is as wide as it was dug, to two centimetres, though the squares are 25 cm.
-from tools.planting import draw  # noqa: E402,F401
-import cv2  # noqa: E402
 mend = cv2.imread(str(work / "finish_town_left/mend.bin"), cv2.IMREAD_UNCHANGED)
 assert mend.shape[2] == 3 and (mend[:, :, 2] > 128).any() and (mend[:, :, 2] == 0).any()
 print("PASS finishes: the same twice, a place's own values, refusals, neighbours, trenches")

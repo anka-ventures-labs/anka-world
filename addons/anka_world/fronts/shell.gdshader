@@ -147,6 +147,7 @@ void fragment() {
 		if (slot == 7) {
 			vec2 board_size = vec2(r - l, max(t[5].z, 0.05));
 			vec4 board = anka_board(vec2(p.x - l, p.y - h + t[0].w) / board_size, board_size, seed);
+			board = anka_unsigned(board, seed, texelFetch(anka_front_kinds, ivec2(13, v_what.y), 0).x);
 			color = board.rgb;
 			glow = color * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
 		}

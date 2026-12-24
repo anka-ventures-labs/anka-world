@@ -111,6 +111,8 @@ func dress(town: Node3D) -> void:
 	maps.pools = true
 	maps.lean = cheap
 	if not paving.open(_assets.path_join("common"), how.ground.rows, maps, how.ground.broad): return
+	var split: Dictionary = how.ground.get("split", {})
+	if split: paving.split(split.paved, split.lawn, split.edge, split.metres[0], split.metres[1])
 	var finishes := {"ground": [""], "wood": ["leaves"]}
 	for finish in ["road", "pavement", "path", "kerb", "grass", "sand"]: finishes[finish] = [finish]
 	for finish in how.ground.paint:
@@ -131,24 +133,27 @@ func dress(town: Node3D) -> void:
 	var streaks := Image.new()
 	streaks.load_jpg_from_buffer(FileAccess.get_file_as_bytes(_assets.path_join("common/streaks.bin")))
 	streaks.generate_mipmaps()
-	fronts.weather(how.walls.weather, ImageTexture.create_from_image(streaks))
+	fronts.weather(how.walls.weather, ImageTexture.create_from_image(streaks), how.walls.get("mended", -1.0))
 	for mat in fronts.materials(): still.bind(mat)
 	var over: Dictionary = how.walls.across
 	fronts.across(over.far, over.high, Color(over.tone))
 	fronts.goods(_assets.get_base_dir().path_join("goods/shops"))
-	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")))
+	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")), how.walls.get("sign_tones", []))
 	_plant(rule)
 	_stand(rule)
 
 
 func _plant(rule: Dictionary) -> void:
 	add_child(grove)
-	var from := "%s/%s/plants" % [_assets, book.pack]
+	# A place may bring plants of its own, as tools/planting makes them.
+	var from: String = "res://" + how.plants.folder if how.plants.has("folder") else "%s/%s/plants" % [_assets, book.pack]
 	if book.plants_at.is_empty(): return
 	if not grove.open(from, {"near": rule.near, "mid": rule.mid}):
 		push_error("No plants for this pack. Run: python3 engine.py add ENGINE assets/finish/" + book.pack)
 		return
 	for name in ["bark_smooth", "bark_rough"]: grove.bark(name, ImageTexture.create_from_image(Paving.scan("%s/common/%s.scan.bin" % [_assets, name])))
+	var barks: Dictionary = how.plants.get("barks", {})
+	for name in barks: grove.bark(name, ImageTexture.create_from_image(Paving.scan("res://" + barks[name].scan)), barks[name].get("metres", 1.0), barks[name].get("rings", 0.0))
 	var rows := FileAccess.get_file_as_bytes(_folder.path_join("plants.bin")).to_float32_array()
 	for kind in book.plants_at:
 		var part: Array = book.plants_at[kind]
@@ -394,7 +399,8 @@ func light(rig: Node3D, hour: float) -> void:
 	var day: Vector3 = rig.sky_light() + rig.sun_light() * (0.3 * up + 0.05)
 	# Lamps indoors are seen at night. By day they are a hundredth of what the sun gives.
 	fronts.tell("anka_front_lamp", lerpf(0.95, 0.08, smoothstep(-0.1, 0.08, high)))
-	fronts.light(day, rig.sun_direction, between(how.night.lit, hour), night)
+	# What shines on the outside of towers may go out before the street lamps do.
+	fronts.light(day, rig.sun_direction, between(how.night.lit, hour), minf(night, between(how.night.show, hour)) if how.night.has("show") else night)
 	fronts.open_shops(between(how.night.open, hour), how.walls.bills)
 	grove.light(day)
 	ware.set_shader_parameter("lit", 6.0 * night)
