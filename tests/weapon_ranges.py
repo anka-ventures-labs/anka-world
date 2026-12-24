@@ -4,7 +4,7 @@ is used on the range one plays on, tools/weapons/range.gd, held and aimed as a p
     GODOT=/path/to/godot python3 tests/weapon_ranges.py OUT          OUT is where tools/weapons/build.py put the models
     GODOT=/path/to/godot python3 tests/weapon_ranges.py OUT ak dao   only these
 
-A minute for all. Not part of run.sh, since the models are not in the repository. The heads of the *_range.gd scripts say how to
+Two minutes for all. Not part of run.sh, since the models are not in the repository. The heads of the *_range.gd scripts say how to
 film one."""
 import json
 import os
