@@ -44,6 +44,8 @@ rows for cars at the kerb. A model may borrow another's shape at its own `size`,
 
 | File | Is |
 | --- | --- |
+| `lot.gd` | A car park, forecourt or yard made by `tools/streets/lot.py`: its ground and paint, where one can walk and drive, how a car stands there and who is parked |
+| `lot_cars.gd` | The cars in it: whole ones near the eye, light copies beyond, solid for whoever walks or drives |
 | `town.gd` | The picture. `came(id, node)` and `left(id)` tell when a section is there, to dress it with fronts, trees and lamps |
 | `footing.gd` | The ground for a walker. `kind(x, z)` says what lies there. A room inside a house is a rectangle in `floors`, and its door an opening in `gaps`. `room(at)` says whether somebody can stand there among walls, blocks and cars |
 | `network.gd` | Lanes and turns. `nearest(point, heading)` finds the lane somebody is in, `route(from, to, wide)` the quickest way |
@@ -177,3 +179,17 @@ step of all of them took about 5 ms on one core of a busy server. Not measured o
 
 Overtaking on the other side, changing lanes between junctions, roundabout manners beyond giving way, parking manoeuvres, trams, riders who fall. No lights or wheels
 are drawn: see `vehicles/`. A tap on the ground (`walker.go`) needs the grid of `tools/walking`, which is made for rooms, not for towns.
+
+## A car park
+
+```gdscript
+lot.finishes = {"asphalt": {"colour": Color("77756f"), "scan": {"grain": picture, "relief": slopes, "metres": 2.0}}}     # the rest gets a plain colour
+lot.open("res://data/lot/lot.json")
+standing.setup(lot.parked(7, 0.6, models), models, plates)      # lot_cars.gd. The same cars every time, `models` say how common each is
+standing.sync(eye)                                              # every drawn frame
+```
+
+`open` is `read` and `draw`. A game that simulates before it draws, or in tests without a picture, needs only `read`. `height(x, z)` is the ground there and NAN beside it. `walks` and `drives` tell whether a circle lies on ground for people or for cars, `stand` tilts a car as its four wheels stand. Hand its `materials` to
+`weather/wet.gd` with `adopt` and to the sky's shade as you do with the ground. `lot_cars.gd` stands the cars there: whole ones within 26 m of the eye, ten at the most and one more a frame, and beyond them light copies by `vehicles/distant.gd` at one draw a
+model. Up close such a copy looks crumpled. `blocked` keeps walkers and other cars out of them, and `hits` does the same for any box that stands in the way. `Lot.place(thing)` puts a lamp, a bin or a
+bench of the plan where it belongs: `props/street_lamp.gd` and `props/bench.gd` build two of them.

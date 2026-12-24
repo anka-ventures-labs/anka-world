@@ -19,6 +19,7 @@ they change, and one collection can hold several. Record each use in the place's
 | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Heights everywhere, 10 to 30 m | Mixed, see its [credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Used for far ridges. Too coarse for a street |
 | [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/) | Heights at 30 m, nearly everywhere | Free under its own licence, with a notice to print | Not used yet. It is the top of roofs and trees, not the ground. In a dense city it is no street level |
 | [PLATEAU](https://www.mlit.go.jp/plateau/) | Measured city models of Japan | Public Data License 1.0 | Tried on one district |
+| [NAIP on Microsoft's Planetary Computer](https://planetarycomputer.microsoft.com/dataset/naip) | Aerial photographs of the United States at 0.3 to 1 m, one every two or three years | Public domain | Used for a car park: its outline, its paint and, over four years, its stains |
 | National orthophotos, such as [USGS imagery](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) | Colour of the ground, roof shapes, what stands where | Per publisher | Used for hill colour and for placing things |
 
 ## Photographs that measure
