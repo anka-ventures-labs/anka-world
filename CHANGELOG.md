@@ -661,3 +661,11 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - Rows without a `stall` are parked as before, nothing is whole beyond `reach`, and a lot that is emptied lets go of its models. The finder says so when a car it is told to add lies outside the picture or when a road has no
   painted lines, keeps one that stands across the end of it, and does not take the kept strip of one photograph for another of the same name.
 - `tests/kerbside.py`: two invented streets, a wide one with lines and a narrow one without, in different light and with people driving on different sides. `tests/anka_lot.gd`: three hundred cars along two kilometres.
+
+## Real houses out of a laser survey · 25 December 2026
+
+- `tools/houses`: `massing.py` cuts outlines into boxes with the heights and roofs that a laser saw, finds houses that are on no map and the walls and hedges between them, and with `--sheets` shows what was seen beside
+  what was made, the worst first. `tones.py` reads the colour of each roof off an aerial photograph. `dress.py` gives them fronts, and lists their doors for `architecture/entry_lights.gd`.
+- `fronts/`, `tools/fronts`, `pictures.gd` and `lab/memory.gd` are here, from the draft with Hanoi's share. New in them: `body: "lean"`, a roof with one slope, and `slats`, the spacing of grooves in a shutter.
+- `assets/walls/coast`: eight scanned walls and roofs, with their recipe.
+- `tests/houses.py` and `tests/anka_houses.gd`: a level row on a beach and a village askew on a slope, both invented.
