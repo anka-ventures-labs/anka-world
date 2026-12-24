@@ -119,6 +119,8 @@
       }
       function call() {
         hang()
+        // Somebody who looks elsewhere by now does not take the game from anybody.
+        if (document.hidden) return void (away = true)
         line = new WebSocket(location.origin.replace('http', 'ws') + '/play')
         line.binaryType = 'arraybuffer'
         line.onopen = () => (tries = 0)
@@ -206,14 +208,16 @@
         try {
           canvas.setPointerCapture(by)
         } catch {}
-        look(e, e.pointerType === 'touch' ? 1 : e.buttons & 3)
+        look(e, buttons(e))
       })
+      // A button counts from where it went down on the picture until this let go of it, whatever the mouse says since.
+      const buttons = (e) => (e.pointerId !== by ? 0 : e.pointerType === 'touch' ? 1 : e.buttons & 3)
       const turn = (e) => tell({ move: [e.movementX / canvas.clientWidth, e.movementY / canvas.clientHeight] })
       // Escape lets go of the mouse here, and the page never hears of that key. The game wants to.
       document.addEventListener('pointerlockchange', () => {
         if (!document.pointerLockElement && mouse) for (const down of [true, false]) tell({ key: 'Escape', down })
       })
-      canvas.addEventListener('pointermove', (e) => document.pointerLockElement ? turn(e) : (e.pointerId === by || (by === null && e.pointerType === 'mouse')) && look(e, e.pointerType === 'touch' ? 1 : e.buttons & 3))
+      canvas.addEventListener('pointermove', (e) => document.pointerLockElement ? turn(e) : (e.pointerId === by || (by === null && e.pointerType === 'mouse')) && look(e, buttons(e)))
       for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'])
         canvas.addEventListener(end, (e) => {
           if (e.pointerId !== by) return

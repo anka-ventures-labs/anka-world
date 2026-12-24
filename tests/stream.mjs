@@ -180,6 +180,24 @@ try {
   server.kill()
   await server.over
 
+  // A host that has lost its mind ends its game, not the server, and is not started again and again.
+  const real = process.env.GODOT
+  for (const words of ['5', '{"mouse":true}', '{"ready":true,"rate":"a"}', '{"ready":true,"rate":48000}\n{"fps":"a","ms":1,"dropped":0}', '{"ready":true,"rate":48000}\n{"sound":7}', 'x'.repeat(5000)]) {
+    put('bin/mad.mjs', `import { connect } from 'node:net'
+const port = (name) => Number(process.argv[process.argv.indexOf(name) + 1])
+console.log('STARTED')
+connect(port('--stream-video'), '127.0.0.1').on('error', () => {})
+connect(port('--stream-relay'), '127.0.0.1').on('close', () => process.exit()).on('error', () => {}).write(${JSON.stringify(words + (words[0] === 'x' ? '' : '\n'))})`)
+    script('godot', `exec "${process.execPath}" "${join(work, 'bin/mad.mjs')}" "$@"`)
+    if (words === '5') server = await serve(join(work, 'place'))
+    log = ''
+    const one = come()
+    await until(() => one.words.some((w) => w.state === 'over'), 'it is over after ' + words.slice(0, 60), 5)
+    await wait(0.2)
+    check(times('STARTED') === 1 && server.exitCode === null, 'once, and the server lives')
+  }
+  script('godot', `exec "${real || 'godot'}" --headless --no-header "$@"`)
+
   // What every new place begins as. It walks, and keeps where it stood.
   cpSync(join(engine, 'starter/place/game'), join(work, 'starter'), { recursive: true })
   const its = join(work, 'starter/main.gd')

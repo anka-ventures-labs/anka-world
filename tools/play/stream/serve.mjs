@@ -37,6 +37,8 @@ const touch = option('touch', 'E:Use,Space:Jump').split(',').map((row) => [row.s
 const hosts = new Set(['127.0.0.1', 'localhost', ...option('host', '').split(',').filter(Boolean)])
 const about = { name: option('name', 'Play'), touch, width, height }
 
+if (home) mkdirSync(home, { recursive: true })
+
 const BIG = 2_000_000
 const watchers = new Set()
 // The game that runs, also while it saves and ends. There is never a second one: both would write the same save.
@@ -86,6 +88,21 @@ function clean(what) {
   if (number(what.wheel)) return { wheel: Math.sign(what.wheel) }
   if (Array.isArray(what.move) && what.move.length === 2 && what.move.every(number)) return { move: what.move.map((v) => Math.min(9, Math.max(-9, v))) }
   if (what.release === true) return { release: true }
+  return null
+}
+
+// What the host says: that it is ready, how it goes, whether the mouse is caught, or how much sound follows. Null if it is none of these.
+function said(text, about) {
+  let what
+  try {
+    what = JSON.parse(text)
+  } catch {}
+  if (!what || typeof what !== 'object') return null
+  if (what.ready === true) return !about && what.rate >= 8000 && what.rate <= 192000 ? { ready: true, rate: what.rate } : null
+  if (!about) return null
+  if (typeof what.mouse === 'boolean') return { mouse: what.mouse }
+  if (number(what.fps) && number(what.ms) && number(what.dropped)) return { fps: what.fps, ms: what.ms, dropped: what.dropped }
+  if (Number.isInteger(what.sound) && what.sound > 0 && what.sound % 8 === 0 && what.sound <= BIG) return { sound: what.sound }
   return null
 }
 
@@ -147,12 +164,24 @@ function start() {
   const run = { about: null, config: null, over: false, tell() {}, stop() {} }
   game = run
   run.gone = begin(run)
-    .catch((wrong) => console.error(wrong))
+    .catch((wrong) => {
+      // Not again and again for somebody who is still there.
+      console.error(wrong)
+      dismiss('The game could not be started')
+    })
     .then(() => {
       game = null
       // Somebody came while it was saving.
       if (watchers.size) start()
     })
+}
+// Whoever is still there has seen it end by itself, and says when to go on.
+function dismiss(why) {
+  for (const one of [...watchers]) {
+    words(one, { state: 'over', why })
+    watchers.delete(one)
+    one.socket.end(frame(8, Buffer.alloc(0)))
+  }
 }
 const ended = (child) => new Promise((ok) => child.on('error', ok).on('close', ok))
 
@@ -166,7 +195,6 @@ async function begin(run) {
     '-c:v', process.platform === 'darwin' ? 'h264_videotoolbox' : 'libx264', ...(process.platform === 'darwin' ? ['-realtime', '1', '-prio_speed', '1', '-flags', '+low_delay'] : ['-preset', 'ultrafast', '-tune', 'zerolatency']),
     '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-bf', '0', '-g', String(fps * 2), '-b:v', rate + 'M', '-maxrate', rate * 1.5 + 'M', '-bufsize', rate / 2 + 'M',
     '-flush_packets', '1', '-flvflags', 'no_duration_filesize', '-f', 'flv', 'pipe:1'], { stdio: ['pipe', 'pipe', 'inherit'] })
-  if (home) mkdirSync(home, { recursive: true })
   // prettier-ignore
   const godot = spawn(process.env.GODOT || 'godot', ['--path', project, '--audio-driver', 'Dummy', '--script', join(here, 'host.gd'), '--', '--stream-video', ports[0], '--stream-relay', ports[1],
     '--stream-width', width, '--stream-height', height, '--stream-fps', fps, '--stream-share', share, ...extra, '-NSAppSleepDisabled', 'YES'].map(String),
@@ -185,12 +213,7 @@ async function begin(run) {
     out.then(() => late.forEach(clearTimeout))
     relay.close()
     pictures.close()
-    // Whoever is still there has seen it end by itself, and says when to go on.
-    for (const one of [...watchers]) {
-      words(one, { state: 'over', why })
-      watchers.delete(one)
-      one.socket.end(frame(8, Buffer.alloc(0)))
-    }
+    dismiss(why)
   }
   godot.on('exit', (code) => run.stop(code ? 'The game stopped by itself' : undefined))
   godot.on('error', () => run.stop('Godot is not where GODOT says'))
@@ -217,12 +240,13 @@ async function begin(run) {
       for (;;) {
         const end = data.indexOf(10)
         if (end < 0 && data.length < 4096) return
-        let what
-        try {
-          what = JSON.parse(data.subarray(0, end).toString())
-        } catch {}
-        const size = what?.sound ?? 0
-        if (!what || !Number.isInteger(size) || size < 0 || size % 8 || size > BIG) return run.stop('The game says what nobody understands')
+        const what = end < 0 ? null : said(data.subarray(0, end).toString(), run.about)
+        if (!what) {
+          run.stop('The game says what nobody understands')
+          // Without this line the host saves and ends by itself.
+          return socket.destroy()
+        }
+        const size = what.sound ?? 0
         if (data.length < end + 1 + size) return
         if (size) all(3, short(data.subarray(end + 1, end + 1 + size)))
         else {
