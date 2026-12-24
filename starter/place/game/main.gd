@@ -125,6 +125,7 @@ func build() -> void:
 	yaw = place.start.yaw
 	if town: town.fill(start)
 	if town and FileAccess.file_exists(CAR + "/sheet.json"): drive_in(start)
+	if parked and ride: ride.traffic.stand(parked.bodies())
 
 
 func drive_in(start: Vector3) -> void:

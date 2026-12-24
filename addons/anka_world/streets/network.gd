@@ -3,7 +3,7 @@ extends RefCounted
 
 const LATERAL := 2.2     # metres a second squared that people accept in a bend
 const EASE := 1.4        # and with which they slow down for one
-const STEP := 4.0        # metres between two places of a lane that have a pace of their own
+const STEP := 2.0        # metres between two places of a lane that have a pace of their own, or a little less
 
 var side := "right"
 var lanes: Array = []
@@ -68,29 +68,37 @@ func takes(id: int, width: float, who := "") -> bool:
 ## How fast one drives there, in metres a second, already slowing down for the bend to come.
 func pace(id: int, s: float) -> float:
 	var row: Dictionary = lanes[id]
-	return row.speed if not row.has("paces") else row.paces[clampi(roundi(s / STEP), 0, row.paces.size() - 1)]
+	return row.speed if not row.has("paces") else row.paces[clampi(roundi(s / length(id) * (row.paces.size() - 1)), 0, row.paces.size() - 1)]
 
 
-# The same for every STEP of a lane between junctions. Its points lie as close as slopes and rounding put them, so two neighbours point anywhere.
-# What counts is how far the road turns over some way: 12 metres, as a wide bend is drawn with corners that far apart, or 4 round a real corner.
+# The same for every two metres or so of a lane between junctions, from its first point to its last. The points lie as close as slopes and rounding put
+# them, so two neighbours point anywhere. What counts is how far the road turns over some way: 12 metres, as a wide bend is drawn with corners that
+# far apart, or 4 round a real corner.
 static func _paces(line: PackedVector3Array, s: PackedFloat32Array, limit: float) -> PackedFloat32Array:
-	var many := maxi(int(s[-1] / STEP), 1) + 1
+	var parts := maxi(ceili(s[-1] / STEP), 1)
+	var step := s[-1] / parts
 	var points := PackedVector3Array()
 	var i := 0
-	for k in many:
-		var from := minf(k * STEP, s[-1])
+	for k in parts + 1:
+		var from := minf(k * step, s[-1])
 		while i < s.size() - 2 and s[i + 1] < from: i += 1
 		points.append(line[i].lerp(line[i + 1], (from - s[i]) / maxf(s[i + 1] - s[i], 1e-6)))
-	var turns := PackedFloat32Array()
-	turns.resize(many)
-	for k in range(1, many - 1): turns[k] = _turn(points[k] - points[k - 1], points[k + 1] - points[k])
+	# How far it has turned up to each place, seen over the two parts beside it.
+	var turned := PackedFloat32Array([0.0])
+	for k in range(1, parts + 1):
+		var a := points[k] - points[maxi(k - 2, 0)]
+		var b := points[mini(k + 1, parts)] - points[k - 1]
+		turned.append(turned[k - 1] + _turn(a, b))
 	var out := PackedFloat32Array()
-	out.resize(many)
-	for k in many:
-		var wide := absf(turns[maxi(k - 1, 0)] + turns[k] + turns[mini(k + 1, many - 1)]) / (3.0 * STEP)
-		if absf(turns[k]) > 0.5: wide = absf(turns[k]) / STEP
-		out[k] = clampf(sqrt(LATERAL / maxf(wide, 1e-6)), 2.0, maxf(limit, 2.0))
-	for k in range(many - 2, -1, -1): out[k] = minf(out[k], sqrt(out[k + 1] * out[k + 1] + 2.0 * EASE * STEP))
+	out.resize(parts + 1)
+	for k in parts + 1:
+		var close := absf(turned[mini(k + 1, parts)] - turned[maxi(k - 1, 0)])
+		var from := maxi(k - 3, 0)
+		var to := mini(k + 3, parts)
+		var bend := absf(turned[to] - turned[from]) / maxf((to - from) * step, 4.0)
+		if close > 0.5: bend = maxf(bend, close / 4.0)
+		out[k] = minf(maxf(sqrt(LATERAL / maxf(bend, 1e-6)), 2.0), maxf(limit, 0.1))
+	for k in range(parts - 1, -1, -1): out[k] = minf(out[k], sqrt(out[k + 1] * out[k + 1] + 2.0 * EASE * step))
 	return out
 
 

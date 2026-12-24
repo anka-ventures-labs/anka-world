@@ -138,7 +138,7 @@ def paint(town, made, rules, asphalt):
         return [substring(line, s, min(s + how["dash"], line.length)).buffer(how["width"] / 2, cap_style="flat") for s in np.arange(how["gap"] / 2, line.length - 0.5, step)]
     striped = lambda road: not road.foot and road.kind in rules["painted"] and not road.loose and road.tags.get("lane_markings") != "no"
     # Where only a lane, a drive or a path joins, the lines of the big road go on, but for its edge at the mouth of what is driven on.
-    on_, mouths = {}, []
+    on_, mouths = {}, {}
     for i, j in made["junctions"].items():
         ends = [(made["roads"][r], k) for r in j["roads"] for k in (0, 1) if made["roads"][r].ends[k] == i]
         big, small = [e for e in ends if striped(e[0])], [e for e in ends if not striped(e[0])]
@@ -148,8 +148,13 @@ def paint(town, made, rules, asphalt):
         if np.hypot(*(a - b)) > 0.5 or ways[0] @ ways[1] > -0.8 * np.hypot(*ways[0]) * np.hypot(*ways[1]): continue
         # Both ends stop a hand's breadth before the corner of the map.
         for road, k in big: on_[road.id, k] = tuple((a + b) / 2)
-        mouths += [road.strip(road.half + 1.0) for road, k in small if not road.foot]
-    mouths = join(mouths)
+        for road, k in small:
+            if road.foot: continue
+            # Only as far as it is on its way out: later it may run along beside the big road.
+            line, wide = road.line if k == 0 else road.line.reverse(), big[0][0].half + road.half + 1.0
+            out = next((s for s in np.arange(1.0, min(line.length, 25.0), 1.0) if min(r.line.distance(line.interpolate(s)) for r, _ in big) > wide), min(line.length, 25.0))
+            mouth = substring(line, 0.0, out).buffer(road.half + 1.0, cap_style="flat")
+            for r, _ in big: mouths.setdefault(r.id, []).append(mouth)
     stops = {i for i, j in made["junctions"].items() if j["control"] == "Signalled"}
     for road in made["roads"].values():
         if road.foot or road.line.length < 1: continue
@@ -161,7 +166,8 @@ def paint(town, made, rules, asphalt):
         if any(ends): inner = LineString([*ends[0], *inner.coords, *ends[1]])
         if inner.length < 2: continue
         edge = rules["paint"].get("line_edge")
-        if edge: lines.setdefault("line_edge", []).extend(s.difference(mouths) for by in (-1, 1) for s in stroke(inner.offset_curve(by * (road.half - edge["in"])), edge))
+        open_ = join(mouths.get(road.id, []))
+        if edge: lines.setdefault("line_edge", []).extend(s.difference(open_) for by in (-1, 1) for s in stroke(inner.offset_curve(by * (road.half - edge["in"])), edge))
         for a, b in zip(road.drawn, road.drawn[1:]):
             if not {a[0], b[0]} <= {"Driving", "Bus", "SharedLeftTurn"}: continue
             edge = max(polygonless(inner.offset_curve(a[3] + a[2] / 2) if abs(a[3] + a[2] / 2) > 0.01 else inner), key=lambda l: l.length)

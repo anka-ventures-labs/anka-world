@@ -24,9 +24,24 @@ var cars: Array = []
 var distant: Distant
 var shown := {}
 var _drawn: Array = [null]
+# The ground that knows them as blocks, and under which names.
+var _footing
+var _solid := []
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: _lift()
+
+
+# Whoever is not there any more stops nobody. Others may have cars on the same ground.
+func _lift() -> void:
+	if is_instance_valid(_footing):
+		for name in _solid: _footing.blocks.erase(name)
+	_solid.clear()
 
 
 func setup(rows: Array, kinds: Array, plates := {}) -> void:
+	_lift()
 	for child in get_children(): child.queue_free()
 	cars.clear()
 	shown.clear()
@@ -54,7 +69,7 @@ func setup(rows: Array, kinds: Array, plates := {}) -> void:
 
 
 ## Cars at places of their own on the ground of `footing`, which knows them from then on as blocks: they stop whoever walks, whoever drives and whoever
-## looks for room to park. `shelf` is the folder that the cars lie in. One that is not there is left out.
+## looks for room to park. `shelf` is the folder that the cars lie in. One that is not there is left out. Traffic has to be told: `traffic.stand(bodies())`.
 func beside(rows: Array, shelf: String, footing, plates := {}) -> void:
 	var stand := []
 	var kinds := []
@@ -68,11 +83,23 @@ func beside(rows: Array, shelf: String, footing, plates := {}) -> void:
 		stand.append({"at": footing.ride(flat, Car.axles(sheet), size[1] * 0.84), "model": kinds.size(), "stall": i})
 		kinds.append({"folder": folder, "paint": row.get("paint", "#dfe1e2")})
 	setup(stand, kinds, plates)
-	for name in footing.blocks.keys():
-		if str(name).begins_with(SOLID): footing.blocks.erase(name)
+	_footing = footing
 	for i in cars.size():
 		var car: Dictionary = cars[i]
-		footing.blocks[SOLID + str(i)] = {"at": car.body.origin + Vector3.UP * car.sheet.size[2] * 0.5, "size": Vector3(car.half.x * 2.0, car.sheet.size[2], car.half.y * 2.0), "rotation": car.body.basis.get_euler().y}
+		_solid.append(SOLID + "%d.%d" % [get_instance_id(), i])
+		footing.blocks[_solid[-1]] = {"at": car.body.origin + Vector3.UP * car.sheet.size[2] * 0.5, "size": Vector3(car.half.x * 2.0, car.sheet.size[2], car.half.y * 2.0), "rotation": car.body.basis.get_euler().y}
+
+
+## What traffic.gd's stand() wants to know of them.
+func bodies() -> Array:
+	return cars.map(func(car): return {"pose": car.body, "half": car.half})
+
+
+## The folder of each model that stands here, for Fleet.thanks().
+func folders() -> Array:
+	var out := {}
+	for car in cars: out[car.folder] = true
+	return out.keys()
 
 
 ## `eye` in this node's own frame, as everything here. Whole cars come one at a time, so that no frame waits for many.

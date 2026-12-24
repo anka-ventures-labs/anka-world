@@ -161,6 +161,15 @@ func beside() -> void:
 		var along: Vector3 = car.body.basis.z * (car.half.y + 0.3)
 		for way in [across, along]:
 			check(not ground.passes(ground.blocks, at + way, at - way, 0.2) and ground.passes(ground.blocks, at + way, at + way * 1.5, 0.2), "one walks through a car, or not beside it")
+	# Others may have cars on the same ground, and take only their own away with them.
+	var more := Parked.new()
+	root.add_child(more)
+	more.beside([{"at": [60, 5], "yaw": 0.0, "car": names[0]}], "res://assets/cars", ground)
+	check(ground.blocks.size() == 4 and more.bodies().size() == 1 and more.folders() == ["res://assets/cars/" + names[0]], "the second lot took the first one's blocks: %d" % ground.blocks.size())
+	cars.setup([], [])
+	check(ground.blocks.size() == 2, "cars that are gone still stop people")
+	more.free()
+	check(ground.blocks.size() == 1 and ground.blocks.has("shed"), "freed cars still stop people")
 	cars.queue_free()
 
 

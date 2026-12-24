@@ -47,18 +47,31 @@ def road_of(plan, here):
     ways = [town.line(w) for w in town.ways if "highway" in town.tags.get(w, {}) and of["road"] in (town.tags[w].get("name"), town.tags[w].get("ref"))]
     ways = [LineString(w) for w in ways if len(w) > 1]
     if not ways: raise SystemExit(f"The map has no street called {of['road']}")
-    return longest(longest(linemerge(ways)).intersection(town.box))
+    # What lies on the map first: the longest part may be somewhere else.
+    inside = [part for way in ways for part in lines_in(way.intersection(town.box))]
+    if not inside: raise SystemExit(f"{of['road']} does not come into the box of this map")
+    return max(lines_in(linemerge(inside)), key=lambda part: part.length)
 
 
-def longest(line):
-    return max(line.geoms, key=lambda part: part.length) if line.geom_type == "MultiLineString" else line
+def lines_in(shape):
+    if hasattr(shape, "geoms"): return [line for part in shape.geoms for line in lines_in(part)]
+    return [shape] if shape.geom_type == "LineString" and shape.length > 0 else []
 
 
 def along(line, s, reach=3.0):
     """Points of the line and the unit vectors along it, evened out over twice `reach` so that a corner of the map does not tear the picture."""
     s = np.clip(np.atleast_1d(np.asarray(s, float)), 0, line.length)
     point = lambda v: np.array([line.interpolate(k).coords[0][:2] for k in np.clip(v, 0, line.length)])
-    way = point(s + reach) - point(s - reach)
+    if line.length < 0.1: raise SystemExit("A line without any length leads nowhere")
+    way, near = point(s + reach) - point(s - reach), reach
+    # Where it doubles back, or goes round something small, a shorter look says which way. At the very turn it is the way it goes on, or came.
+    while (lost := np.hypot(*way.T) < 0.2 * near).any() and near > 0.02:
+        near /= 2
+        way[lost] = (point(s + near) - point(s - near))[lost]
+    for a, b in ((0.0, 0.05), (-0.05, 0.0)):
+        lost = np.hypot(*way.T) < 1e-3
+        if lost.any(): way[lost] = (point(s + b) - point(s + a))[lost]
+    if (np.hypot(*way.T) < 1e-3).any(): raise SystemExit("Nobody can tell which way this line goes")
     return point(s), way / np.hypot(*way.T)[:, None]
 
 
@@ -131,7 +144,7 @@ if __name__ == "__main__":
     road = line_of(plan, file.parent)
     if out.suffix == ".json":
         found = places(road, plan.get("marks", []))
-        out.write_text("[\n" + ",\n".join(" " + json.dumps(one) for one in found) + "\n]\n")
+        out.write_text("[\n" + ",\n".join(" " + json.dumps(one, allow_nan=False) for one in found) + "\n]\n")
         print(f"{out}: {len(found)} along {road.length:.0f} m")
     else:
         for one in sheets(plan, file.parent, road, out, plan.get("marks", []) if "--marks" in sys.argv else []): print(one)

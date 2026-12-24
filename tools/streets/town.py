@@ -544,7 +544,7 @@ def network(town, made, rules, solid):
                 # Across the oncoming side one gives way to those who go on.
                 yields = first["rank"] - (0.5 if turn in ("round", "left" if side > 0 else "right") else 0.25 if turn != "straight" else 0)
                 # Nobody on an open road slows down for a farm track.
-                past = rules.get("country") and not lit and first["rank"] == second["rank"] and first["kind"] == second["kind"] and all(row["rank"] < first["rank"] for row in ins if row["kind"] != first["kind"])
+                past = rules.get("country") and not lit and first["rank"] == second["rank"] and first["kind"] == second["kind"] and all(row["rank"] < first["rank"] or heading(row["points"], -1) @ d0 < -0.8 for row in ins if row["road"] not in (first["road"], second["road"]))
                 rows.append(dict(id=len(rows), points=points, width=min(first["width"], second["width"]), speed=min(first["speed"], second["speed"], (99.0 if past else 14.0) if turn == "straight" else 2.5 if around else 6.0),
                                  name="", kind=first["kind"], junction=g, turn=turn, rank=yields, phase=phase, next=[two], cross=[], clear=round(min(LineString(points).distance(solid), 4.5) * 2, 2) if houses is not None else 9.0, swept=room, who=[w for w in first["who"] if w in second["who"]], **{"from": first["id"]}))
                 first["next"].append(rows[-1]["id"])

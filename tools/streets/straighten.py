@@ -175,6 +175,19 @@ def painted(line, look, reach):
     return np.where(clear & (np.abs(offs[k]) < reach - 0.5), offs[k], np.nan)
 
 
+def bridged_over(off, gap=150.0, fade=80.0):
+    """The way to the line where it was seen. A short stretch without it takes the way from both of its ends. Further from any of the line, as beyond the
+    photograph, nothing is known, and the road goes back to where it was within `fade` metres."""
+    seen = np.flatnonzero(np.isfinite(off))
+    at = np.arange(len(off))
+    after = np.searchsorted(seen, at)
+    a, b = seen[np.maximum(after - 1, 0)], seen[np.minimum(after, len(seen) - 1)]
+    short = (a <= at) & (at <= b) & ((b - a) * STEP <= gap)
+    k = np.clip(1 - np.minimum(np.abs(at - a), np.abs(at - b)) * STEP / fade, 0, 1)
+    way = np.where(np.abs(at - a) <= np.abs(at - b), off[a], off[b])
+    return np.where(short, np.interp(at, seen, off[seen]), way * k * k * (3 - 2 * k))
+
+
 def straighten(plan):
     from PIL import Image
     folder = Path(plan["map"])
@@ -233,7 +246,7 @@ def straighten(plan):
                 if np.isfinite(given).any() and np.hypot(*(line[np.isfinite(given)] + (given[:, None] * across(line))[np.isfinite(given)] - p).T).min() < STEP: off[i] = 0.0
             sure = np.isfinite(off)
             lined = float(sure.mean())
-            if sure.any(): found = smooth(found + np.interp(np.arange(len(off)), np.flatnonzero(sure), off[sure])[:, None] * across(found), 4.0)
+            if sure.any(): found = smooth(found + bridged_over(off)[:, None] * across(found), 4.0)
         # Where this road meets another, that one has to follow.
         for i, node in enumerate(nodes):
             near = found[np.hypot(*(found - raw[i]).T).argmin()]

@@ -70,6 +70,10 @@ def judge(at, lat, lon, flip, side, dash):
     Image.fromarray(fine[: 900]).save(at / "part.png")
     part = beside(plan | {"paint": {"photo": str(at / "part.png"), "area": area, "step": 0.25, "roads": ["primary"]}})
     assert part[1] < before[1] + 1.0, ("beyond the photograph the road strays", part[1], before[1])
+    # Some way beyond it the road lies as it does without.
+    lie = lambda found: LineString([plane.metres(*p) for w in ("way/1", "way/2") for p in found["lines"][w]])
+    away = [lie(before[2][1]).distance(Point(p)) for p in lie(part[2][1]).segmentize(4).coords if 110 < p[1] < 170]
+    assert max(away) < 0.15, ("what is seen on the photograph moves what is not on it", max(away))
     found = after[2][1]
     assert found["remove"] == ["way/4"], "corrections of one's own are lost"
     (at / "map/changes.json").write_text(json.dumps(found))
@@ -96,20 +100,7 @@ def judge(at, lat, lon, flip, side, dash):
     # A lane joins: the line in the middle goes on past it, that at the edge is open there and only there.
     paint = {"line_centre": {"width": 0.15, "apart": 0.08, "dash": 0, "gap": 0}, "line_edge": {"width": 0.15, "in": 0.2}}
     build.build(at / "map", at / "town", {"country": True, "side": side, "widths": {"primary": 3.6, "unclassified": 2.5}, "speeds": {"primary": 72, "unclassified": 25}, "paint": paint}, found)
-    points = {"line_centre": [], "line_edge": []}
-    for piece in (at / "town").glob("s_*.glb.bin"):
-        data = piece.read_bytes()
-        size = int.from_bytes(data[12:16], "little")
-        head, body = json.loads(data[20:20 + size]), data[28 + size:]
-        for p in head["meshes"][0]["primitives"]:
-            finish = head["materials"][p["material"]]["name"]
-            if finish not in points: continue
-            a, i = head["accessors"][p["attributes"]["POSITION"]], head["accessors"][p["indices"]]
-            v = np.frombuffer(body, "<f4", a["count"] * 3, head["bufferViews"][a["bufferView"]]["byteOffset"]).reshape(-1, 3)
-            kind = {5123: "<u2", 5125: "<u4"}[i["componentType"]]
-            points[finish].append(v[np.frombuffer(body, kind, i["count"], head["bufferViews"][i["bufferView"]]["byteOffset"]).reshape(-1, 3)][..., [0, 2]])
-    from shapely import STRtree, polygons
-    tree = {k: STRtree(polygons(np.concatenate(v))) for k, v in points.items()}
+    tree = painted(at / "town")
     seen = lambda finish, s, off: len(tree[finish].query(Point(along.places(line, [{"s": s, "off": off}])[0]["at"]).buffer(0.5), "intersects")) > 0
     mouth, path = (line.project(Point(plane.metres(*found["move"][f"node/{i}"]))) for i in (k + 1, 6))
     east = 1 if flip > 0 else -1
@@ -126,7 +117,62 @@ def judge(at, lat, lon, flip, side, dash):
     return before[0], after[0]
 
 
+def oddities(at):
+    """Two big roads that cross, a lane that turns back beside one of them, a street of the same name far away, and lines that double back."""
+    (at / "map").mkdir(parents=True, exist_ok=True)
+    plane = Plane(41.0, -7.0)
+    ways = {1: ([(-300, 0), (-150, 0), (0, 0), (100, 0), (300, 0)], dict(highway="primary", ref="X 1")), 2: ([(-150, -300), (-150, 0), (-150, 300)], dict(highway="primary", ref="X 2")),
+            3: ([(100, 0), (108, 6.4), (120, 6.4), (200, 6.4)], dict(highway="unclassified")), 4: ([(2000, 0), (2900, 0)], dict(highway="primary", ref="X 1"))}
+    spots = {p: i + 1 for i, p in enumerate(dict.fromkeys(p for line, _ in ways.values() for p in line))}
+    text = "".join(f'<node id="{i}" lat="{plane.lat - z / plane.north:.9f}" lon="{plane.lon + x / plane.east:.9f}"/>' for (x, z), i in spots.items())
+    text += "".join(f'<way id="{w}">' + "".join(f'<nd ref="{spots[p]}"/>' for p in line) + "".join(f'<tag k="{a}" v="{b}"/>' for a, b in (tags | {"lanes": "2"}).items()) + "</way>" for w, (line, tags) in ways.items())
+    (at / "map/map.osm").write_text(f'<osm version="0.6">{text}</osm>')
+    (at / "map/map.json").write_text(json.dumps({"box": [plane.lat - 250 / plane.north, plane.lon - 250 / plane.east, plane.lat + 250 / plane.north, plane.lon + 250 / plane.east], "credit": "Nobody, it is invented"}))
+    np.savez_compressed(at / "map/heights.npz", height=np.full((151, 151), 30, "f4"), at=np.array([-300.0, -300.0]), step=np.float64(4))
+    line = along.line_of({"map": {"folder": "map", "road": "X 1"}}, at)
+    assert abs(line.length - 500) < 1, ("a longer street of that name elsewhere", line.length)
+    try: along.line_of({"map": {"folder": "map", "road": "X 9"}}, at)
+    except SystemExit: pass
+    else: raise AssertionError("a street that is not there")
+    for points, s, way in (([[0, 0], [10, 0], [0, 0]], 10, (-1, 0)), ([[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]], 2, (1, 0)), ([[0, 0], [0, 0], [9, 0]], 0, (1, 0))):
+        (one,) = along.places(LineString(points), [{"s": s, "off": 0}])
+        assert -math.sin(one["yaw"]) * way[0] - math.cos(one["yaw"]) * way[1] > 0.95, (points, one)
+    try: along.places(LineString([[3, 3], [3, 3]]), [{"s": 0, "off": 0}])
+    except SystemExit: pass
+    else: raise AssertionError("a line that leads nowhere")
+    edge = {"line_edge": {"width": 0.15, "in": 0.2}, "line_centre": {"width": 0.15, "apart": 0.08, "dash": 0, "gap": 0}}
+    build.build(at / "map", at / "town", {"country": True, "side": "right", "widths": {"primary": 3.6, "unclassified": 2.5}, "speeds": {"primary": 72, "unclassified": 25}, "paint": edge})
+    net = json.loads((at / "town/network.json").read_text())["lanes"]
+    straight = [lane for lane in net if "junction" in lane and lane["turn"] == "straight" and lane["kind"] == "primary"]
+    cross = [lane["speed"] for lane in straight if lane["points"][0] < -100]
+    past = [lane["speed"] for lane in straight if lane["points"][0] > 50]
+    assert len(cross) == 4 and max(cross) <= 14.0, ("two big roads cross at full speed", cross)
+    assert len(past) == 2 and min(past) == 20.0, ("one slows down for a lane", past)
+    paint = painted(at / "town")["line_edge"]
+    missing = [x for x in range(128, 199) if not len(paint.query(Point(x, 3.4).buffer(0.4), "intersects"))]
+    assert not missing, ("a lane beside the road takes its edge line away", missing)
+
+
+def painted(town):
+    """The painted triangles of each finish, seen from above."""
+    from shapely import STRtree, polygons
+    points = {"line_centre": [], "line_edge": []}
+    for piece in town.glob("s_*.glb.bin"):
+        data = piece.read_bytes()
+        size = int.from_bytes(data[12:16], "little")
+        head, body = json.loads(data[20:20 + size]), data[28 + size:]
+        for p in head["meshes"][0]["primitives"]:
+            finish = head["materials"][p["material"]]["name"]
+            if finish not in points: continue
+            a, i = head["accessors"][p["attributes"]["POSITION"]], head["accessors"][p["indices"]]
+            v = np.frombuffer(body, "<f4", a["count"] * 3, head["bufferViews"][a["bufferView"]]["byteOffset"]).reshape(-1, 3)
+            kind = {5123: "<u2", 5125: "<u4"}[i["componentType"]]
+            points[finish].append(v[np.frombuffer(body, kind, i["count"], head["bufferViews"][i["bufferView"]]["byteOffset"]).reshape(-1, 3)][..., [0, 2]])
+    return {k: STRtree(polygons(np.concatenate(v))) for k, v in points.items()}
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
+    oddities(folder / "odd")
     for case in ((folder / "right", 41.0, -7.0, 1, "right", 12), (folder / "left", -38.5, 145.0, -1, "left", 4)):
         print("PASS a yellow line, a car and a lane: %.2f m beside the road without the line, %.2f m with it" % judge(*case))

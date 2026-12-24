@@ -39,6 +39,7 @@ func run(work: String) -> void:
 	enclosed(work)
 	forked()
 	bends()
+	parked()
 	if failed == 0: print("ANKA STREETS OK")
 	quit(mini(failed, 1))
 
@@ -243,8 +244,41 @@ func bends() -> void:
 	# A long straight, a corner and another straight: only at the corner is it slow, and nobody has to brake hard for it.
 	var line := PackedVector3Array([Vector3.ZERO, Vector3(300, 0, 0), Vector3(300, 0, 300)])
 	var paces: PackedFloat32Array = Network._paces(line, PackedFloat32Array([0, 300, 600]), 20.0)
-	check(paces[10] == 20.0 and paces[75] < 4.0 and paces[90] == 20.0, "the corner: %s" % paces.slice(60, 90))
-	for i in range(1, paces.size()): check((paces[i - 1] ** 2 - paces[i] ** 2) / 8.0 < 1.5, "it brakes too late")
+	check(paces[20] == 20.0 and paces[150] < 4.0 and paces[180] == 20.0, "the corner: %s" % paces.slice(140, 160))
+	for i in range(1, paces.size()): check((paces[i - 1] ** 2 - paces[i] ** 2) / (2.0 * 600.0 / (paces.size() - 1)) < 1.5, "it brakes too late")
+	# A corner counts wherever it is: on a lane of seven metres, and just before the end of any or behind its beginning.
+	for lane in [[4.0, 3.0], [101.0, 1.5], [1.5, 101.0], [37.0, 2.0], [2.0, 2.0]]:
+		line = PackedVector3Array([Vector3.ZERO, Vector3(lane[0], 0, 0), Vector3(lane[0], 0, lane[1])])
+		paces = Network._paces(line, PackedFloat32Array([0, lane[0], lane[0] + lane[1]]), 20.0)
+		var i := roundi(lane[0] / (lane[0] + lane[1]) * (paces.size() - 1))
+		check(paces[i] < 4.5, "a corner after %.1f m of %.1f is taken at %.1f m/s" % [lane[0], lane[0] + lane[1], paces[i]])
+	check(Array(Network._paces(line, PackedFloat32Array([0, 2, 4]), 1.4)).max() <= 1.4001, "faster than one may")
+
+
+# A lane of 200 m, with a car beside it, one halfway in it and nobody to see.
+func parked() -> void:
+	var net := Network.new()
+	net.setup({"side": "right", "lanes": [{"id": 0, "width": 3.5, "speed": 14.0, "road": 0, "name": "", "kind": "primary", "rank": 5, "who": ["car", "motorcycle"], "next": [], "clear": 9.0, "swept": 9.0, "enter": true, "leave": true, "points": [0, 0, 0, 200, 0, 0]}]})
+	var half := Vector2(0.95, 2.3)
+	var beside := {"pose": Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(60, 0, 2.9)), "half": half}
+	var within := {"pose": Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.2), Vector3(120, 1.0, 1.9)), "half": half}
+	for bodies in [[], [beside], [beside, within]]:
+		var traffic := Traffic.new()
+		traffic.setup(net, 1)
+		traffic.unseen = func(_at): return false
+		traffic.stand(bodies)
+		var car := traffic.add({}, 0, 10.0)
+		var bike := traffic.add({"width": 0.7, "length": 2.0}, 0, 30.0)
+		var far := 0.0
+		var past := false
+		for i in 60 * 30:
+			traffic.step(1 / 60.0)
+			if not car.away: far = maxf(far, car.s)
+			past = past or bike.away or bike.s > 150.0
+		if bodies.size() < 2: check(far > 190.0, "a car that stands beside the lane stops the traffic at %.0f m" % far)
+		else: check(far > 105.0 and far + 2.25 < 118.0, "nobody stops for a car that stands in the lane: %.1f m" % far)
+		check(past, "nor does a motorcycle find its way past")
+		if bodies.size() == 2: check(traffic.add({}, 0, 121.0).is_empty(), "one turns up inside a parked car")
 
 
 # Behind a junction the road forks at once. One way is 3 m long and shut, so whoever waits there still stands in front of the fork.

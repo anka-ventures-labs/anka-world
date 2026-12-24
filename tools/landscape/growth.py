@@ -87,6 +87,10 @@ def growth(plan):
     high[under(folder, high.shape, (x0, z0), step, wide, houses=True)] = 0
     for bx, bz, far in plan.get("bare", []): high[np.hypot(x - bx, z - bz) < far] = 0
     at, broad, tall = crowns(high, step, least)
+    # A crown beside a bare spot may have its middle in it.
+    clear = np.ones(len(at), bool)
+    for bx, bz, far in plan.get("bare", []): clear &= np.hypot(x0 + at[:, 1] * step - bx, z0 + at[:, 0] * step - bz) >= far
+    at, broad, tall = at[clear], broad[clear], tall[clear]
     shore = ndimage.distance_transform_edt(y > water) * step
     kinds, trees = [k["kind"] for k in plan["trees"]], np.zeros((0, 6), "f4")
     if len(at):

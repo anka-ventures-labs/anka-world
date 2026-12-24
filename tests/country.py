@@ -199,6 +199,10 @@ def judge(coast):
     assert np.abs(trees[:, 0] - coast.road(trees[:, 1])).min() > 5, "a tree on the road"
     tall = growth.growth({**plan, "from": 12})[2]
     assert 0 < len(tall) < len(trees) and tall[:, 2].min() > 10.5, ("a bush counts as a tree", tall[:, 2].min())
+    # A spot kept bare in the middle of a crown, where the crown's own middle would come to lie.
+    some = kept[:12]
+    left = growth.growth({**plan, "bare": [[*p, 1.5] for p in some]})[2]
+    assert min(np.hypot(left[:, 0] - x, left[:, 1] - z).min() for x, z in some) >= 1.5, "a tree where none may stand"
     u = np.arange(low.shape[0]) * 2 - 400
     gx, gz = np.meshgrid(u, u)
     assert low[np.abs(gx - coast.road(gz)) < 4].max() == 0 and 1.0 < np.median(low[low > 0]) < 1.4, "scrub on the road, or not as high as it is"

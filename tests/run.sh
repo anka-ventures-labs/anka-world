@@ -276,6 +276,7 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   mkdir -p "$play/addons" "$play/assets/cars" "$play/assets/sounds"
   cp -R starter/place/game/. starter/place/tests/start.gd "$play"
   cp -R "$work/town_left" "$play/data/town"
+  echo '[{"at": [40, 12], "yaw": 0.3, "car": "vw_t1"}]' >"$play/data/parked.json"
   ln -s "$PWD/addons/anka_world" "$play/addons/anka_world"
   ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
   ln -s "$PWD/assets/cars/vw_t1" "$play/assets/cars/vw_t1"

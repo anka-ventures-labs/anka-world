@@ -483,4 +483,10 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - **Every place of a lane has its own pace**, `net.pace(lane, s)`. The tightest bend used to slow down a lane of a kilometre, and specks of a centimetre, left by slopes and rounding, counted as bends: traffic crossed Bixby Creek
   Bridge at 25 km/h and now does so at 55. Places that take this version see faster traffic between bends. In open country nobody slows down any more where only a lesser road joins.
 - `tools/landscape/growth.py`: `bare` names places where no plant stands, though a laser took a pole for a tree.
-- `tests/along.py`, two invented roads; bends in `tests/anka_streets.gd`; parked cars in `tests/anka_lot.gd`.
+- **Traffic knows of parked cars**: `traffic.stand(standing.bodies())` once after `setup()`. It stops for one that reaches into its lane, and a motorcycle goes round it. `Fleet.thanks(folders)` gives the credits of any cars,
+  so that a place with parked cars alone names their makers too.
+- `tests/along.py`, invented roads; bends and a car in the lane in `tests/anka_streets.gd`; parked cars in `tests/anka_lot.gd`.
+- An independent review found twelve faults, each with a test now that fails without its repair: a corner near the end of a lane was not seen and taken at full speed, and so was a crossing of two big roads. A second lot of
+  parked cars took away the first one's blocks, and freed cars left theirs behind. Traffic drove through a car parked in the lane. What a photograph showed at its edge moved the road beyond it. A lane that ran along beside
+  the big road wiped out its edge line. The ruler took the longest street of a name even off the map, and wrote places that are no numbers where a line doubles back. A limit of 5 km/h became 7. `bare` could still have a
+  tree in it, and the starter named no makers without a car of one's own.
