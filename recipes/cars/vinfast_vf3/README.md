@@ -64,8 +64,6 @@ in which the screen's upper edge and the top of the wheel can be seen through th
   (1.24 m) through the windscreen.
 - **By eye:** every colour and grain, and all depth that no second photograph shows: door cards, console, cushions, the backs' shape above the shoulders.
 - **Guesses:** floor and its height, pedals, the head lining, sun shades, lamp, belts, boot, what the small switch between the seats is for, where the wipers turn, the driver's eye.
-- **Not good yet:** from behind, the cover of the front seats' shoulders overlaps their backs like a torn hem. A narrow dark slit stands beside the passenger's feet. The rear side
-  windows and the rear screen stay dry in rain.
 - The outside keeps two dark blocks for dash and bench, small enough to lie inside the real ones. Traffic reads nothing of the cabin.
 
 ## The Minio Green

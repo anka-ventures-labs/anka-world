@@ -49,6 +49,9 @@ def dash(H, L):
     lay(H, "in-low", [top, lerp(top, n1, .45) + UP * .003, n1, n2, lerp(n2, n3, .5) + BACK * .001, n3, n4, n5, n6], [3, 3, 2, 3, 3, 2, 3, 3], (0, .95, 3))
     lay(H, "in-liner", [n6, np.c_[X, np.full(N, .56), np.full(N, -.70)], np.c_[X * .92, np.full(N, .42), np.full(N, -.74)]], [3, 3], (0, .7, 3))
     H.put("cabin", "in-liner", face(grid(np.stack([np.stack([np.full(7, .640 - .02 * (z < -.7)), np.linspace(FLOOR - .01, .90, 7), np.full(7, z)], 1) for z in np.linspace(-.80, -.52, 5)])), (0, .6, -.6)))   # beside the feet, behind the panel
+    # The front wheels' housings reach into the footwell: carpet over their round backs and their inner sides.
+    a = np.radians(np.linspace(-4, 100, 26)); rim = lambda k, x: np.c_[np.full(26, x), .325 + k * np.sin(a), -AXLE + k * np.cos(a)]
+    H.put("cabin", "in-carpet", face(skin([rim(.30, .534), rim(.440, .534), rim(.452, .538), rim(.456, .550), rim(.456, .660)], [3, 1, 1, 4]), (0, .7, 0)))
     # Seams of the glove box and of the panel over the driver's knees.
     for s in (1, -1):
         q = lambda x, t: at_x(lerp(n2, n4, t) if t <= 1 else lerp(n4, n5, t - 1), s * x) + BACK * .0005
@@ -174,15 +177,22 @@ def front():
         [(0, .036), (.12, .046), (.32, .042), (.45, .026), (.55, .008), (.75, 0)], [(0, .030), (.75, .028)], [(0, .010), (.35, .008), (.5, 0), (.75, 0)], -1, lambda x, q: .045 * np.clip(np.abs(x) / .25, 0, 1) ** 2.6 * ease(np.clip((q - .42) / .17, 0, 1)), [(0, 1), (.40, .9), (.52, .45), (.60, .15), (.75, .05)]); TB = tb[-1]
     inn = lambda g: curve([(g * .142, -.01), (g * .147, v(.72)), (g * .152, v(.86)), (g * .150, v(.98)), (g * .136, v(1.07)), (g * .128, v(1.15)), (g * .126, TB + .01)]); out = lambda g: curve([(g * .222, -.01), (g * .234, v(.75)), (g * .234, v(.93)), (g * .214, v(1.06)), (g * .170, v(1.135)), (g * .112, v(1.172))])
     mid2 = lambda y: float(np.interp(y, inn(1)[:, 1], inn(1)[:, 0])); rim2 = lambda y: float(np.interp(y, out(1)[:, 1], out(1)[:, 0])); low = curve([(-.151, v(.80) + .004), (-.05, v(.80)), (.05, v(.80)), (.151, v(.80) + .004)])
-    S.dress(sg.box(-.37, 0, .37, TB - .001), place, [dict(line=inn(g), twin=.0042) for g in (1, -1)] + [dict(line=out(g), twin=0) for g in (1, -1)] + [dict(line=low, twin=0)], (0, .95, -3), (0, .3), lambda x, y: G if mid2(y) < abs(x) < rim2(y) and y < v(1.16) else D)
+    # The pattern is as wide as it takes to reach the seat's back, whose depth is `back_`.
+    back_ = lambda y: -np.interp(y, [.50, .63, .82, 1.02, 1.10], [.050, .022, -.032, -.078, -.094]); at_ = lambda x, q: place(np.c_[np.broadcast_to(x, np.shape(q)), q]); sq = np.linspace(.16, .37, 120)
+    def reach(q): p = at_(sq, np.full(120, q)); i = np.nonzero(p[:, 2] > back_(p[:, 1]) - .022)[0]; i = i[i > 5]; return sq[i[0]] if len(i) else .37
+    qe = np.linspace(0, v(1.05), 30); we = np.array([reach(q) for q in qe]); edge_ = lambda q: np.interp(q, np.r_[qe, TB], np.r_[we, we[-1]]); half_ = np.c_[edge_(np.linspace(0, TB - .001, 60)), np.linspace(0, TB - .001, 60)]
+    cov = S.dress(sg.Polygon(np.vstack([half_, half_[::-1] * [-1, 1]])), place, [dict(line=inn(g), twin=.0042) for g in (1, -1)] + [dict(line=out(g), twin=0) for g in (1, -1)] + [dict(line=low, twin=0)], (0, .95, -3), (0, .3), lambda x, y: G if mid2(y) < abs(x) < rim2(y) and y < v(1.16) else D)
     HT = table([(1.075, .150, .020, .085), (1.12, .144, .032, .092), (1.17, .139, .034, .098), (1.24, .137, .030, .104), (1.31, .133, .018, .108), (1.355, .122, .000, .104), (1.380, .102, -.020, .092), (1.392, .076, -.036, .078), (1.396, .050, -.048, .068)]); lo, hi = 1.075, 1.396; HA = .115 * np.pi
     def head(p):
         a, y = p[:, 0] / .115, np.clip(lo + p[:, 1], lo + 1e-4, hi - 1e-4); w, f0, b0 = HT(y); c, s_ = np.cos(a), np.sin(a); m, d = (f0 - b0) / 2, (f0 + b0) / 2; return np.c_[w * np.sign(s_) * np.abs(s_) ** .72, y, -(m + d * np.sign(c) * np.abs(c) ** .72 - .008 * np.abs(s_) ** 3 * np.clip(c, 0, 1))]
     qh = lambda g: curve([(g * .106, -.01), (g * .104, .08), (g * .102, .16), (g * .100, .24), (g * .092, .30), (g * .085, .33)]); S.dress(sg.box(-HA + 1e-6, 2e-4, HA - 1e-6, hi - lo - 2e-4), head, [dict(line=qh(1), twin=.0042), dict(line=qh(-1), twin=.0042)], (0, 1.25, -3), (0, .15), lambda x, y: D, puff=.004, h=.0095)
     r_ = A([head(A([[a, hi - lo - 3e-4]]))[0] for a in np.linspace(-HA, HA, 60)[:-1]]); w_ = np.vstack([r_.mean(0) + [0, .003, 0], r_]); f3 = A([(0, 1 + i, 1 + (i + 1) % 59) for i in range(59)]); up = np.cross(w_[f3[:, 1]] - w_[0], w_[f3[:, 2]] - w_[0])[:, 1].mean() > 0; S.put(D, (w_, np.tile([0., 1, 0], (60, 1)), f3 if up else f3[:, ::-1]))
-    # Behind: a closed cover with a sewn panel, as seen from the tail. Below: a plastic skirt with the handle that raises it.
-    yy, xx = np.meshgrid(np.linspace(0, 1, 34), np.linspace(-1, 1, 33), indexing="ij"); hy = lerp(.50, 1.154, yy); wd = np.interp(hy, [.50, .65, .85, 1.0, 1.08, 1.158], [.228, .250, .256, .250, .240, .214]); zc = -np.interp(hy, [.50, .63, .82, 1.02, 1.115, 1.158], [.045, .020, -.022, -.070, -.088, -.058]); hy = hy - .040 * np.abs(xx) ** 2.4 * ease(np.clip((yy - .80) / .2, 0, 1)); bulge = .026 * (1 - np.abs(xx) ** 3) * np.clip(1.4 - 1.2 * yy, 0, 1) - .052 * np.abs(xx) ** 6
-    S.put(D, face(grid(np.stack([xx * wd, hy, zc + bulge], -1)), (0, .9, 5)))
+    # Behind: a closed cover that ends on the front's own hem, at the sides and over the top. Below: a skirt with the handle that raises it.
+    fin_ = lambda x, q: cov.at(np.c_[np.broadcast_to(x, np.shape(q)), q]); u = np.linspace(-1, 1, 33); qc = v(1.085); qs = np.r_[np.linspace(.002, qc, 26), np.linspace(qc, TB - .002, 12)[1:]]; w_ = edge_(qs) - 3e-4
+    l_, r_ = fin_(-w_, qs), fin_(w_, qs); line_ = lambda a, b: a[..., None, :] + (b - a)[..., None, :] * ((u + 1) / 2)[:, None]; m = line_(l_, r_); m[..., 2] += (back_(r_[:, 1]) - r_[:, 2])[:, None] * (1 - np.abs(u) ** 5)
+    # Over the shoulders its middle goes to the hem while its sides stay on the cover's edge.
+    hem_ = fin_(u * w_[-1], np.full(33, TB - .002)); n_ = 25; t = np.linspace(0, 1, 12)[1:, None, None]; top_ = m[n_][None] * (1 - t) + hem_[None] * t + A([0, 0, .012]) * (4 * t * (1 - t)) * (1 - np.abs(u) ** 5)[None, :, None]
+    m[n_ + 1:] = top_ + line_(l_[n_ + 1:] - top_[:, 0], r_[n_ + 1:] - top_[:, -1]) * (np.abs(u) ** 2)[None, :, None]; foot_ = m[0] * [1, 0, 1] + A([0, .50, 0]); S.put(D, face(grid(np.concatenate([foot_[None], m])), (0, .9, 5)))
     def ring(y, w, f0, f1, n=60): a = np.linspace(0, 2 * np.pi, n, endpoint=False); c, s = np.cos(a), np.sin(a); return np.c_[w * np.sign(c) * np.abs(c) ** .3, np.full(n, y), -((f0 + f1) / 2 + (f1 - f0) / 2 * np.sign(s) * np.abs(s) ** .3)]
     m = grid(np.stack([ring(.535, .230, .03, .570), ring(.480, .238, .02, .578), ring(.430, .235, .03, .565), ring(.392, .215, .05, .50), ring(.380, .19, .07, .47)]), closed=True); S.put(D, m if ((m[0] - A([0, .44, -.3])) * m[1]).sum() > 0 else (m[0], -m[1], m[2][:, ::-1]))
     trim = sg.Polygon([(.02, .44), (.10, .40), (.34, .395), (.40, .415), (.39, .455), (.22, .485), (.17, .56), (.11, .60), (.045, .58), (.015, .50)]).buffer(-.012).buffer(.030, quad_segs=6).buffer(-.018); S.put("in-low", both(plate(trim, lambda p, h: np.c_[.254 + np.reshape(h, -1), p[:, 1], -p[:, 0]], .03, .008, 4, h=.03)))

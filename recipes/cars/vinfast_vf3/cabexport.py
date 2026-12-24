@@ -33,7 +33,7 @@ if __name__ == "__main__":
     S = json.loads((ASSET / "sheet.json").read_text()); S["parts"]["steer"] = dict(role="steering", **steer); S["finishes"] = {k: v for k, v in S["finishes"].items() if not k.startswith("in-")} | F; out = AT + A([-np.sin(TURN), 0, np.cos(TURN)]) * (DEEP / 2 + .001); deg = round(float(np.degrees(TURN)), 1)
     side = lambda k: dict(part="door-f" + ("r" if k > 0 else "l"), center=r4(out * [k, 1, 1]), span=[.110, .124], yaw=k * deg, tilt=-2., fov=36, toe=round(-k * float(TURN), 4))
     S["cabin"] = dict(seats=C.SEATS, openings=openings(L), lines=[], mirrors=[side(-1), inner, side(1)], display=display, windscreen=screen_grid(HS), eye=C.EYE, rain=dict(wipers=[[-.55, -.03, .10, .53], [-.10, -.035, .08, .49]], arc=[.05, 1.35],  # where they turn is a guess
-        panes=[dict(part="door-f" + s, finish="tint", across=[0, 0, 1], up=[0, 1, 0], drift=-.91) for s in "lr"]))
+        panes=[dict(part="door-f" + s, finish="tint", across=[0, 0, 1], up=[0, 1, 0], drift=-.91) for s in "lr"] + [dict(part="body", finish="tint", across=[1, 0, 1], up=[0, 1, 0], drift=-.6)]))   # rear side windows run along the car and the rear screen across it: one measure does for both
     new = ASSET / "sheet.json.new"; new.write_text(json.dumps(S, indent=1)); os.replace(new, ASSET / "sheet.json"); c = {}
     for k, q in n.items(): c[k.split("_")[1]] = c.get(k.split("_")[1], 0) + q
     print(sum(n.values()), "triangles", round((ASSET / "cabin.glb.bin").stat().st_size / 1e6, 2), "MB", dict(sorted(c.items(), key=lambda a: -a[1])))
