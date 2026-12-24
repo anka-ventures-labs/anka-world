@@ -186,7 +186,7 @@ func play() -> void:
 	# Through everything there is, with every key on each.
 	for id in guns:
 		take(id)
-		for code in [KEY_R, KEY_B, KEY_F, KEY_X, KEY_V, KEY_BRACKETRIGHT, KEY_UP, KEY_1, KEY_2, KEY_3]:
+		for code in [KEY_R, KEY_B, KEY_F, KEY_X, KEY_V, KEY_BRACKETRIGHT, KEY_UP, KEY_G, KEY_1, KEY_2, KEY_3]:
 			if code < KEY_1 or code > KEY_3: key(code)
 		mouse(MOUSE_BUTTON_LEFT, true)
 		await process_frame

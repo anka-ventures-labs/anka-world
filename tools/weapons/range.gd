@@ -25,6 +25,8 @@ const Blast := preload("res://addons/anka_world/weapons/blast.gd")
 const Burst := preload("res://addons/anka_world/weapons/burst.gd")
 const Blade := preload("res://addons/anka_world/weapons/blade.gd")
 const Belt := preload("res://addons/anka_world/weapons/belt.gd")
+const Hands := preload("res://addons/anka_world/weapons/hands.gd")
+const ARMS := ["field", "denim", "gloves"]
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Place := preload("res://tools/weapons/range_place.gd")
 const SHEETS := "res://addons/anka_world/weapons/sheets/"
@@ -37,7 +39,7 @@ Guns        right button: aim      left button: fire. A bolt is worked when you 
 Scope      Shift: hold the breath      wheel: power      V: dial the distance under the cross      Up Down Left Right: turrets
 Grenades  left button: pin out, let go: throw      right button: set off a charge that sticks
 Blades      left button: strike, again and again: a row      F: heavy blow      right button: guard      X: fold a folding knife
-C stand, kneel, lie      [ ] weaker or stronger kick      T wind      M slow motion      H this      Esc end"""
+C stand, kneel, lie      G other sleeves      [ ] weaker or stronger kick      T wind      M slow motion      H this      Esc end"""
 
 class Held:
 	var kind: String # gun, launcher, thrown or blade
@@ -48,6 +50,7 @@ class Held:
 	var blade: RefCounted
 	var sound := {}
 	var belt: MultiMeshInstance3D
+	var gripped := -1 # by which of ARMS its hold was learnt
 	var shut := false # a folding knife that was folded away
 	var up := 0.0 # radians a launcher is held higher, by V
 	var action: RefCounted
@@ -84,6 +87,8 @@ var ground := Place.new()
 var thrown := Thrown.new()
 var trail := Trail.new()
 var jolt := Jolt.new()
+var hands := Hands.new()
+var arms := 0 # which of ARMS
 var flying: Array[Dictionary] = [] # {item, sheet, seen}
 var bursts: Array[Node] = []
 var loops: Array = [] # [seconds, name, place, until]
@@ -174,6 +179,9 @@ func set_up() -> void:
 	report.room = 0.15
 	flight.struck.connect(on_struck)
 	root.add_child(trail)
+	root.add_child(hands)
+	hands.wear("res://assets/hands/" + ARMS[arms])
+	hands.carries = false # `hold_thrown` moves a grenade
 	thrown.went_off.connect(on_bang)
 	thrown.lost.connect(func(item): forget(item))
 	thrown.bounced.connect(func(_item, at, speed): if speed > 0.8: report.at("grenade_bounce", at))
@@ -205,6 +213,7 @@ func take(id: String) -> void:
 	gun = kept[id]
 	gun.model.visible = true
 	if gun.twin: gun.twin.show()
+	grip()
 	if gun.aim: gun.aim.ready = 0.0
 	if folds():
 		gun.moves.open = 1.0 # comes out of the pocket folded
@@ -515,10 +524,32 @@ func on_input(event: InputEvent) -> void:
 			KEY_V: range_it()
 			KEY_BRACKETLEFT: if gun.aim: gun.aim.feel = maxf(gun.aim.feel - 0.2, 0.0)
 			KEY_BRACKETRIGHT: if gun.aim: gun.aim.feel += 0.2
+			KEY_G:
+				arms = (arms + 1) % ARMS.size()
+				dress_arms()
 			KEY_T: flight.wind = Vector3.ZERO if flight.wind.x else Vector3(4, 0, 0)
 			KEY_M: slow = not slow
 			KEY_H: help.visible = not help.visible
 			KEY_ESCAPE: leave()
+
+
+# Other arms forget what they learnt, so every weapon that was out is learnt again.
+func dress_arms() -> void:
+	hands.wear("res://assets/hands/" + ARMS[arms])
+	grip()
+
+
+# How a weapon is held is worked out once for each pair of arms, with every part at rest and a knife open.
+func grip() -> void:
+	if gun.gripped != arms:
+		var open: Variant = gun.moves.open
+		gun.moves.open = 0.0 if gun.kind == "blade" else false
+		gun.moves.pose("", 0.0)
+		var thing: Object = hands.learn(gun.model, gun.sheet, gun.id, gun.twin)
+		if gun.aim: gun.aim.hip.z = Aim.new(gun.sheet, gun.model).hip.z + thing.nearer # as near as both arms can reach
+		gun.moves.open = open
+		gun.gripped = arms
+	hands.take(gun.model)
 
 
 # The next weapon of these kinds.
@@ -656,13 +687,16 @@ func hold_gun(dt: float, speed: float) -> void:
 	pitch += by.y
 	gun.moves.follow(a, held)
 	var h := head()
-	gun.model.global_transform = h * gun.aim.gun()
+	gun.model.global_transform = h * gun.aim.gun() * hands.present(dt, a)
 	var share := 0.0
 	if gun.scope:
 		gun.scope.look(camera, gun.aim, WIDE, dt)
 		share = gun.scope.shown
 	else: camera.fov = gun.aim.field(WIDE, 50.0)
 	gun.model.visible = share < 0.5
+	hands.eager = gun.aim.aiming
+	hands.tick(dt, h, a, held)
+	hands.visible = share < 0.5
 	camera.global_transform = h * gun.aim.through(share)
 
 
@@ -686,6 +720,8 @@ func hold_thrown(dt: float, h: Transform3D) -> void:
 			line.mesh.surface_end()
 	var rises := Vector3(0, -0.3, 0.1) * smoothstep(0.0, 0.3, next_one)
 	gun.model.global_transform = h * Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.15 + 0.6 * back), HAND + Vector3(0.09, 0.1, 0.34) * back + rises)
+	hands.visible = true
+	hands.tick(dt, h)
 
 
 func thread() -> StandardMaterial3D:
@@ -708,6 +744,8 @@ func hold_blade(dt: float, h: Transform3D) -> void:
 		gun.moves.pose("", 0.0)
 	gun.model.global_transform = h * gun.blade.pose()
 	if gun.twin: gun.twin.global_transform = h * gun.blade.pose(1)
+	hands.visible = true
+	hands.tick(part, h)
 
 
 func tell() -> void:

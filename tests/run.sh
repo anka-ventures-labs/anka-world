@@ -209,7 +209,7 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 3000 --script res://tests/anka_thrown.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA THROWN OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
-for one in aim scope impact report jolt belt flip; do
+for one in aim scope impact report jolt belt flip hands; do
   "${GODOT:-godot}" --headless --path . --quit-after 6000 --script "res://tests/anka_$one.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep "^ANKA $(echo "$one" | tr a-z A-Z) OK" "$log"
   if grep 'ERROR:' "$log"; then exit 1; fi
