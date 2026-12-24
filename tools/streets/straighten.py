@@ -8,7 +8,7 @@ under it looks like one road from edge to edge, as smoothly as roads bend. Heigh
   roads    which `highway` values, such as ["primary", "unclassified"], with the width in metres that each has: {"primary": 7.3}
   reach    how far beside its line a road is looked for, 9 metres
   known    {"way/1": [[x, z, height], ...]}, the height only if known too: what was measured in a better way, as the deck of a bridge that stands high above the ground and so leans over in a photograph
-  leave    ways that stay as they are
+  leave    ways that stay as they are, and so do those that end where they begin, such as a roundabout. Whatever meets them comes to them
 
 Files are found from the folder of PLAN.json. Look at the result over the photograph (add PICTURE.png X,Z,WIDTH,DEPTH) before you build with it.
 """
@@ -143,12 +143,17 @@ def straighten(plan):
     ground = Slope(survey) if survey else None
     known, lines, moved, told = plan.get("known", {}), {}, {}, []
     x1, z1 = x0 + photo.shape[1] * step, z0 + photo.shape[0] * step
+    todo = []
     for chain in sorted(chains(town, plan["roads"]), key=lambda c: -sum(len(n) for _, n in c)):
+        nodes = [n for k, (_, part) in enumerate(chain) for n in part[1 if k else 0:]]
+        if nodes[0] == nodes[-1] or any(w in plan.get("leave", []) for w, _ in chain):
+            for n in nodes: moved[n] = np.array(town.at[n])
+        else: todo.append((chain, nodes))
+    fixed = set(moved)
+    for chain, nodes in todo:
         kind = town.tags[chain[0][0]]["highway"]
         half = plan["roads"][kind] / 2
-        nodes = [n for k, (_, part) in enumerate(chain) for n in part[1 if k else 0:]]
         raw = np.array([town.at[n] for n in nodes])
-        if any(w in plan.get("leave", []) for w, _ in chain): continue
         line = smooth(even(raw, STEP), 6.0)
         if len(line) < 8 or not ((line > (x0 + 20, z0 + 20)) & (line < (x1 - 20, z1 - 20))).all(1).any(): continue
         given = np.full(len(line), np.nan)
@@ -186,7 +191,7 @@ def straighten(plan):
         whole = np.array(LineString(whole).simplify(0.06).coords)
         out[w] = [degrees(x, z) for x, z in whole]
     high = {w: [[*degrees(*p[:2]), p[2]] for p in line] for w, line in known.items() if len(line[0]) > 2}
-    return town, dict(lines=out, heights=high, move={"node/" + n: degrees(*p) for n, p in moved.items()}), told, (photo, x0, z0, step)
+    return town, dict(lines=out, heights=high, move={"node/" + n: degrees(*p) for n, p in moved.items() if n not in fixed}), told, (photo, x0, z0, step)
 
 
 def sheet(town, lines, photo, at, size, out, grow=2):

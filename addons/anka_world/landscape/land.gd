@@ -11,6 +11,7 @@ extends Node3D
 ## Cells marked in the file are somebody else's to draw, such as a town's roads. Both lie on the same planes, so nothing shows where they meet.
 ## The engine draws far pieces with fewer triangles. Their edges keep every point, so no piece ever gapes at its neighbour.
 
+const Heights := preload("heights.gd")
 # Cells along the side of a piece.
 const PIECE := 64
 
@@ -25,6 +26,8 @@ var water := -INF
 ## The steepest ground that somebody can stand on, as rise over run.
 var steepest := 1.0
 var pieces := {}
+## The heights alone, for whoever asks on another thread or longer than this land lasts.
+var heights: Heights
 var _y := PackedFloat32Array()
 var _taken := PackedByteArray()
 var _left: Array[Vector2i] = []
@@ -48,6 +51,7 @@ func open(what: Dictionary, folder: String) -> bool:
 		push_error("%s does not hold %d by %d heights" % [what.file, columns, rows])
 		return false
 	_y = read.slice(0, points * 4).to_float32_array()
+	heights = Heights.new(what, _y)
 	_taken = read.slice(points * 4)
 	for j in range(0, rows - 1, PIECE):
 		for i in range(0, columns - 1, PIECE): _left.append(Vector2i(i, j))
@@ -66,19 +70,7 @@ func _exit_tree() -> void:
 
 
 ## The ground there, on the same planes that are drawn. Beyond the grid it is as high as at its edge.
-func height_at(px: float, pz: float) -> float:
-	var u := (px - x) / cell
-	var v := (pz - z) / cell
-	var i := clampi(floori(u), 0, columns - 2)
-	var j := clampi(floori(v), 0, rows - 2)
-	u = clampf(u - i, 0, 1)
-	v = clampf(v - j, 0, 1)
-	var at := j * columns + i
-	var b := _y[at + 1]
-	var c := _y[at + columns]
-	if u + v <= 1.0: return _y[at] + (b - _y[at]) * u + (c - _y[at]) * v
-	var d := _y[at + columns + 1]
-	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
+func height_at(px: float, pz: float) -> float: return heights.height_at(px, pz)
 
 
 func inside(px: float, pz: float) -> bool:
@@ -124,11 +116,17 @@ func follow(at: Vector3) -> void:
 	if _left.is_empty(): return
 	var here := Vector2((at.x - x) / cell, (at.z - z) / cell) - Vector2.ONE * PIECE * 0.5
 	_left.sort_custom(func(a, b): return here.distance_squared_to(a) < here.distance_squared_to(b))
-	_batch = _left.slice(0, 8)
+	# The threads get the heights and nothing of this node: Godot refuses to free whoever has a method running elsewhere.
+	var batch := _left.slice(0, 8)
+	var made := []
+	made.resize(batch.size())
+	var from := heights
+	var taken_ := _taken
+	var blind := _blind
 	_left = _left.slice(8)
-	_made.clear()
-	_made.resize(_batch.size())
-	_task = WorkerThreadPool.add_group_task(func(k): _made[k] = _piece(_batch[k]), _batch.size())
+	_batch = batch
+	_made = made
+	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _piece(batch[k], from, taken_, blind), batch.size())
 
 
 ## All of it at once: for a first picture, behind a curtain.
@@ -155,9 +153,13 @@ func _show() -> void:
 		pieces[_batch[k]] = node
 
 
-func _piece(first: Vector2i) -> Resource:
-	var nx := mini(PIECE, columns - 1 - first.x)
-	var nz := mini(PIECE, rows - 1 - first.y)
+static func _piece(first: Vector2i, from: Heights, taken_: PackedByteArray, blind: bool) -> Resource:
+	var columns_ := from.columns
+	var rows_ := from.rows
+	var cell_ := from.cell
+	var y := from.y
+	var nx := mini(PIECE, columns_ - 1 - first.x)
+	var nz := mini(PIECE, rows_ - 1 - first.y)
 	var wide := nx + 1
 	var at := PackedVector3Array()
 	var up := PackedVector3Array()
@@ -166,18 +168,18 @@ func _piece(first: Vector2i) -> Resource:
 	var n := 0
 	for j in range(first.y, first.y + nz + 1):
 		var north := maxi(j - 1, 0)
-		var south := mini(j + 1, rows - 1)
+		var south := mini(j + 1, rows_ - 1)
 		for i in range(first.x, first.x + nx + 1):
 			var west := maxi(i - 1, 0)
-			var east := mini(i + 1, columns - 1)
-			at[n] = Vector3((i - first.x) * cell, _y[j * columns + i], (j - first.y) * cell)
-			up[n] = Vector3((_y[j * columns + west] - _y[j * columns + east]) / (east - west), cell, (_y[north * columns + i] - _y[south * columns + i]) / (south - north)).normalized()
+			var east := mini(i + 1, columns_ - 1)
+			at[n] = Vector3((i - first.x) * cell_, y[j * columns_ + i], (j - first.y) * cell_)
+			up[n] = Vector3((y[j * columns_ + west] - y[j * columns_ + east]) / (east - west), cell_, (y[north * columns_ + i] - y[south * columns_ + i]) / (south - north)).normalized()
 			n += 1
 	var index := PackedInt32Array()
 	for j in nz:
-		var row := (first.y + j) * (columns - 1) + first.x
+		var row := (first.y + j) * (columns_ - 1) + first.x
 		for i in nx:
-			if _taken[row + i]: continue
+			if taken_[row + i]: continue
 			var a := j * wide + i
 			index.append_array([a, a + 1, a + wide, a + 1, a + wide + 1, a + wide])
 	if index.is_empty(): return null
@@ -190,4 +192,4 @@ func _piece(first: Vector2i) -> Resource:
 	mesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.generate_lods(25.0, 60.0, [])
 	# Godot 4.7 without a screen loses count of meshes that several threads make at once, so there _show makes them.
-	return mesh if _blind else mesh.get_mesh()
+	return mesh if blind else mesh.get_mesh()

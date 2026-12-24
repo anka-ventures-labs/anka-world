@@ -103,6 +103,28 @@ with tempfile.TemporaryDirectory() as work:
     # Ten metres into the hole the second model has a little of its own height back.
     assert abs(mended["height"] - got["height"]).max() < 0.04, abs(mended["height"] - got["height"]).max()
 
+    # Plants are no ground: sheets that say different things about one place are laid down as they are, and what none of them knows is bare. Ground still has to fit.
+    write(hole)
+    far = Path(work) / "far.tif"
+    first_model, model = model, far
+    high = np.array(np.broadcast_to(whole + 18, (400, 400)))
+    high[195:205, 195:205] = -9999
+    write(high)
+    model = first_model
+    two = {**said, "model": [str(model), str(far)], "else": 0}
+    refuses("off at the seam", lambda: ground.ground(two))
+    laid = ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False, "else": 0})["height"]
+    assert laid[20, 15] == 0 and abs(laid[19, 13] - got["height"][19, 13] - 18) < 0.4 and abs(laid[5, 5] - got["height"][5, 5]) < 0.01, (laid[20, 15], laid[19, 13])
+    refuses("no data", lambda: ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False}))
+
+    # A photograph whose pixels are counted in degrees.
+    from tools.measuring import aerial
+    shot = Path(work) / "shot.tif"
+    with rasterio.open(shot, "w", driver="GTiff", width=64, height=64, count=3, dtype="uint8", crs="EPSG:4326", transform=from_origin(-118.6 - 32 / 92270, 34.03 + 32 / 110920, 1 / 92270, 1 / 110920)) as d:
+        d.write(np.stack([np.tile(np.arange(64) * 3 + 20, (64, 1))] * 3).astype("u1"))
+    seen = aerial.photograph({"photo": str(shot), "frame": frame, "area": {"at": [152, 32], "size": [16, 16]}, "step": 2})
+    assert seen.shape == (8, 8, 3) and np.abs(seen[4, :, 0] - (20 + 3 * (np.arange(8) * 2 + 24.5))).max() <= 1, seen[4, :, 0]
+
     # What a model says about itself: a scale, a unit, a mask in a file beside it.
     from rasterio.enums import MaskFlags
 

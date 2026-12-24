@@ -26,7 +26,7 @@ python3 tools/measuring/ground.py plan.json ground.npz
 A survey often ends a few hundred metres inland. Give a list of models, the best first, and the next one fills the rest and is bent to meet it. Lay a shaded relief beside a
 photograph afterwards: a seam shows there before it shows in the numbers.
 
-Some sheets need a token that anybody may ask for: `sign` in the plan names where, and `sign:` before a sheet says that it needs one. `else` is the height where no sheet knows any.
+Some sheets need a token that anybody may ask for: `sign` in the plan names where, and `sign:` before a sheet says that it needs one. `else` is the height where no sheet knows any. How high plants stand is no ground: `"fit": false` lays such sheets side by side and bends none.
 
 Needs numpy, scipy and rasterio.
 

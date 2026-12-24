@@ -10,7 +10,8 @@ plan.json, all in the place's own metres, z to the south:
   frame   {"at": [lon, lat], "is": [x, z], "metres": [per degree east, per degree north]}, as in stones.py
   grid    {"at": [x, z], "step": 4, "size": [across, down]}   its first point lies at `at`
   sign    an address that hands out { "token": ... } for the models that want one, those with "sign": in front, as in aerial.py
-  else    the height where no model knows any, such as 0 for how high the plants stand. Without it, such a place is refused
+  fit     false for what is no ground, such as how high plants stand: the models then lie side by side as they are, and nothing is bent or refused where they meet
+  else    the height where no model knows any, such as 0 for plants. Without it, such a place is refused
   water   the height of still water in the model's own datum, or leave it out
 
 Saves `height`, with `at` and `step` of its grid, in the model's datum and in metres whatever the model's unit, and with `water` also `shore`: how far each point lies from the water's edge, less than nothing on
@@ -66,8 +67,9 @@ def metres(unit):
     return FEET[name]
 
 
-def join(models, step, ease=60.0):
-    """One ground out of several with holes (NaN), the best first. A later one is lifted by what it is off at the seam, less and less over `ease` metres."""
+def join(models, step, ease=60.0, whole=True):
+    """One ground out of several with holes (NaN), the best first. A later one is lifted by what it is off at the seam, less and less over `ease` metres.
+    Holes in all of them are refused, unless it need not be `whole`."""
     out = np.array(models[0], "f8")
     told = []
     for nth, more in enumerate(models[1:], 2):
@@ -89,7 +91,7 @@ def join(models, step, ease=60.0):
         t = np.clip(far * step / ease, 0, 1)
         out = np.where(open_, more + apart[tuple(near)] * (1 - t * t * (3 - 2 * t)), out)
         told.append({"model": nth, "filled": float((open_ & np.isfinite(out)).mean()), "seam": float(worst)})
-    if np.isnan(out).any():
+    if whole and np.isnan(out).any():
         raise ValueError(f"{np.isnan(out).mean():.1%} of the grid has no data in the model" + ("s" if len(models) > 1 else ""))
     return out, told
 
@@ -163,13 +165,16 @@ def ground(plan):
         models = ["/vsicurl/" + m[5:] + "?" + key if str(m).startswith("sign:") else m for m in models]
     with ThreadPoolExecutor(4) as pool:
         read = list(pool.map(lambda m: sample(m, plan["frame"], *at, holes=len(models) > 1 or "else" in plan), models))
-    if "else" in plan:
-        read.append(np.full(read[0].shape, float(plan["else"])))
+    if plan.get("fit", True):
+        fine, told = join(read, grid["step"] / finer, plan.get("ease", 60.0), whole="else" not in plan)
+    else:
         fine, told = read[0], []
         for more in read[1:]:
             fine = np.where(np.isnan(fine), more, fine)
-    else:
-        fine, told = join(read, grid["step"] / finer, plan.get("ease", 60.0))
+    if "else" in plan:
+        fine = np.where(np.isnan(fine), float(plan["else"]), fine)
+    if np.isnan(fine).any():
+        raise ValueError(f"{np.isnan(fine).mean():.1%} of the grid has no data in the models")
     for one in told:
         print("model {model} fills {filled:.1%}, at most {seam:.2f} m off at the seam".format(**one))
     out = {"height": fine[::finer, ::finer].astype("f4"), "at": np.array(grid["at"], "f8"), "step": np.float64(grid["step"])}

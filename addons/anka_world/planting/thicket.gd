@@ -23,18 +23,46 @@ var _task := -1
 var _batch: Array = []
 var _made: Array = []
 var _sort := -1
-var _sorting := {}
+var _sorting := []
 var _gathered := Vector3.INF
 var _pane: ArrayMesh
-var _far := 0
+var _shown := 0
 
 
 func open(folder: String, more := {}) -> bool:
 	return super.open(folder, SCRUB.merged(more, true))
 
 
-## Whose method tells what stands in a square, and the kinds that its rows count. It is called on other threads.
+func clear() -> void:
+	_rest()
+	for tile in _tiles.values():
+		if tile.node: tile.node.free()
+	super()
+	_tiles = {}
+	_shapes = []
+	_sorting = []
+	_gathered = Vector3.INF
+	_pane = null
+	_look = null
+	_shown = 0
+
+
+# Until nobody else works for it. What they made is dropped.
+func _rest() -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_group_task_completion(_task)
+	if _sort >= 0: WorkerThreadPool.wait_for_task_completion(_sort)
+	_task = -1
+	_sort = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: _rest()
+
+
+## Whose method tells what stands in a square, and the kinds that its rows count. It is called on other threads. Other plants than before begin anew,
+## with materials that want their light and air again.
 func take(from: Object, what: StringName, names: Array) -> void:
+	if _pane: clear()
 	_from = from
 	_what = what
 	kinds = names
@@ -100,7 +128,11 @@ func follow(eye: Vector3) -> void:
 		var reach: float = profile.mid + profile.step
 		for key in _tiles:
 			if _tiles[key].rows.size() and _away(key, eye) < reach: rows.append(_tiles[key].rows)
-		_sort = WorkerThreadPool.add_task(func(): _sorting = _gather(rows, eye))
+		var how := profile
+		var shapes := _shapes
+		var out := [{}]
+		_sorting = out
+		_sort = WorkerThreadPool.add_task(func(): out[0] = _gather(rows, eye, how, shapes))
 
 
 ## All that is in sight, at once: for a first picture, behind a curtain.
@@ -138,7 +170,7 @@ func _ask(eye: Vector3) -> void:
 	for key in _tiles.keys():
 		if _away(key, eye) > profile.far + size * 2.0:
 			if _tiles[key].node: _tiles[key].node.queue_free()
-			_far -= _tiles[key].rows.size() / ROW
+			_shown -= _tiles[key].rows.size() / ROW
 			_tiles.erase(key)
 	var n := ceili(profile.far / size)
 	var middle := Vector2i(floori(eye.x / size), floori(eye.z / size))
@@ -151,28 +183,34 @@ func _ask(eye: Vector3) -> void:
 				if away < profile.far: wanted.append([away, key])
 	if wanted.is_empty(): return
 	wanted.sort_custom(func(a, b): return a[0] < b[0])
-	_batch = wanted.slice(0, profile.tasks).map(func(w): return w[1])
-	_made = []
-	_made.resize(_batch.size())
-	_task = WorkerThreadPool.add_group_task(func(k): _made[k] = _grow(_batch[k]), _batch.size())
+	# Godot refuses to free whoever has a method running on another thread. So those get all that they need, and nothing of this node.
+	var batch := wanted.slice(0, profile.tasks).map(func(w): return w[1])
+	var made := []
+	made.resize(batch.size())
+	var from := _from
+	var what := _what
+	var shapes := _shapes
+	var across: int = book.far.across
+	_batch = batch
+	_made = made
+	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _grow(batch[k], size, from, what, shapes, across), batch.size())
 
 
-func _grow(key: Vector2i) -> Dictionary:
-	var size: float = profile.tile
-	var rows: PackedFloat32Array = _from.call(_what, Rect2(Vector2(key) * size, Vector2.ONE * size))
+static func _grow(key: Vector2i, size: float, from: Object, what: StringName, shapes: Array, across: int) -> Dictionary:
+	var rows: PackedFloat32Array = from.call(what, Rect2(Vector2(key) * size, Vector2.ONE * size))
 	var out := PackedFloat32Array()
 	out.resize(rows.size() / ROW * 16)
 	var low := Vector3.INF
 	var high := -Vector3.INF
 	var n := 0
 	for i in range(0, rows.size(), ROW):
-		var shape: Dictionary = _shapes[int(rows[i])]
+		var shape: Dictionary = shapes[int(rows[i])]
 		var variant: Array = shape.variants[_variant(rows[i + 1], rows[i + 3], shape.variants.size())]
 		_pose(out, n, rows, i, variant)
 		var tint := _tint(rows[i + 7], shape.mean)
 		out[n + 12] = variant[0]
 		out[n + 13] = variant[1]
-		out[n + 14] = book.far.across
+		out[n + 14] = across
 		out[n + 15] = floorf(minf(tint.x * 128.0, 255.0)) * 65536.0 + floorf(minf(tint.y * 128.0, 255.0)) * 256.0 + floorf(minf(tint.z * 128.0, 255.0))
 		var at := Vector3(rows[i + 1], rows[i + 2], rows[i + 3])
 		var side := Vector3(rows[i + 6], 0, rows[i + 6])
@@ -215,7 +253,7 @@ func _show() -> void:
 		var tile := {"rows": made.rows, "node": null}
 		_tiles[_batch[k]] = tile
 		if made.far.is_empty(): continue
-		_far += made.rows.size() / ROW
+		_shown += made.rows.size() / ROW
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_custom_data = true
@@ -233,17 +271,17 @@ func _show() -> void:
 		if _away(_batch[k], _gathered) < profile.mid: _gathered = Vector3.INF
 
 
-func _gather(tiles: Array, eye: Vector3) -> Dictionary:
+static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) -> Dictionary:
 	var lists := {}
-	var near: float = profile.near + profile.step
-	var from: float = profile.near - profile.band - profile.step
-	var mid: float = profile.mid + profile.step
+	var near: float = how.near + how.step
+	var from: float = how.near - how.band - how.step
+	var mid: float = how.mid + how.step
 	for rows: PackedFloat32Array in tiles:
 		for i in range(0, rows.size(), ROW):
 			var d := Vector3(rows[i + 1], rows[i + 2], rows[i + 3]).distance_to(eye)
 			if d > mid: continue
 			var k := int(rows[i])
-			var shape: Dictionary = _shapes[k]
+			var shape: Dictionary = shapes[k]
 			var v := _variant(rows[i + 1], rows[i + 3], shape.variants.size())
 			var row := PackedFloat32Array()
 			row.resize(16)
@@ -268,7 +306,7 @@ func _lay_near() -> void:
 	for k in kinds.size():
 		var kind: Dictionary = _kinds[kinds[k]]
 		for f in kind.forms.size():
-			var rows: Array = _sorting.get(Vector3i(k, f / 2, f % 2), [])
+			var rows: Array = _sorting[0].get(Vector3i(k, f / 2, f % 2), [])
 			_put(kind.forms[f], rows)
 			if f % 2 == 0: _put(kind.shades[f / 2], rows)
 
@@ -286,5 +324,5 @@ static func _put(node: MultiMeshInstance3D, rows: Array) -> void:
 
 func counts() -> Dictionary:
 	var out := super.counts()
-	out.plants = _far
+	out.plants = _shown
 	return out

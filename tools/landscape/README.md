@@ -40,7 +40,7 @@ for mat in [land.material, far.material, sea.water, scrub.afar()]:
 ## How well it does
 
 On two invented coasts (`tests/country.py`) roads come back within 0.5 m in the middle and 1.3 m at most, trees within 3 m and a quarter of their height, and the colour of a road is gone to 12 %.
-At Bixby Creek a car crosses with its wheels off the road by 0.05 m at most. On an M2 with 8 GB the drive takes 15.7 ms a frame at 1280 by 720, 27 ms or less in 99 of 100 frames, with 1,480 draws and 2.7 million triangles.
+At Bixby Creek a car crosses with none of its four wheels more than 0.04 m off the road. On an M2 with 8 GB the drive takes 15.7 ms a frame at 1280 by 720, 27 ms or less in 99 of 100 frames, with 1,480 draws and 2.7 million triangles.
 
 ## Limits
 

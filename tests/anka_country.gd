@@ -6,6 +6,8 @@ const Town := preload("res://addons/anka_world/streets/town.gd")
 const Bridge := preload("res://addons/anka_world/streets/bridge.gd")
 const Land := preload("res://addons/anka_world/landscape/land.gd")
 const Sea := preload("res://addons/anka_world/water/sea.gd")
+const Ride := preload("res://addons/anka_world/streets/ride.gd")
+const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Growth := preload("res://addons/anka_world/planting/growth.gd")
 const Thicket := preload("res://addons/anka_world/planting/thicket.gd")
 var failed := 0
@@ -17,7 +19,10 @@ func expect(ok: bool, what: String) -> void:
 	push_error(what)
 
 
-func _init() -> void:
+func _init() -> void: run.call_deferred()
+
+
+func run() -> void:
 	var work: String = OS.get_cmdline_user_args()[0]
 	for shader in ["landscape/ground", "water/sea", "planting/far", "planting/leaf", "planting/stem"]:
 		var look: Shader = load("res://addons/anka_world/%s.gdshader" % shader)
@@ -60,6 +65,30 @@ func coast(folder: String, plants: String) -> void:
 	expect(absf(town.footing.floor_height_at(Vector3(middle.x, known.deck, middle.y)) - known.deck) < 0.5, "The deck is not where it was measured")
 	expect(land.height_at(middle.x, middle.y) < known.deck - 40.0, "No gorge below the bridge")
 	expect(town.footing.hit(Vector3(middle.x, known.deck, middle.y), Vector3(middle.x + 8.0, known.deck, middle.y), 0.2) >= 0, "One walks through the railing")
+	# Under the bridge nothing that is on it is in the way, neither railing nor car.
+	var low := land.height_at(middle.x, middle.y)
+	var foot := Vector3(middle.x, low, middle.y)
+	expect(town.footing.below(foot) and not town.footing.below(Vector3(middle.x, known.deck, middle.y)), "Below and above are not told apart")
+	expect(town.footing.hit(foot, foot + Vector3(8, 0, 0), 0.2) < 0, "The railing stops whoever walks under it")
+	var ride := Ride.new()
+	root.add_child(ride)
+	expect(ride.setup(town, {"own": "res://assets/cars/model_y", "with": {"probe": false}}), "Nobody drives here")
+	var way: Vector2 = road[road.size() / 2 + 1] - middle
+	ride.set_down(Transform3D(Basis.looking_at(Vector3(way.x, 0, way.y)), Vector3(middle.x, known.deck, middle.y)))
+	ride.enter()
+	ride.step(1 / 60.0)
+	expect(absf(ride.car.position.y - known.deck) < 0.5, "The car is not on the bridge")
+	var out := ride.leave()
+	expect(out.is_finite() and absf(out.y - known.deck) < 0.5 and ride.near(out), "Whoever gets out on the bridge falls off it, to %s" % out)
+	expect(not ride.near(foot), "Somebody under the bridge gets into the car on it")
+	var walker := Walker.new()
+	walker.setup(town.footing)
+	walker.place(foot)
+	ride.step(1 / 60.0, Vector2.ZERO, false, 0.0, foot)
+	expect(town.footing.room(foot), "A car on the bridge stands in the way below it")
+	ride.step(1 / 60.0, Vector2.ZERO, false, 0.0, out)
+	expect(not town.footing.room(ride.car.position), "One walks through the car on the bridge")
+	ride.free()
 	expect(is_nan(land.floor_at(known.sea[0], known.sea[1])) and land.height_at(known.sea[0], known.sea[1]) < -5.0, "One walks on the bed of the sea")
 	expect(is_nan(land.floor_at(9999, 0)) and not land.inside(9999, 0), "There is ground where none was measured")
 
@@ -106,4 +135,25 @@ func coast(folder: String, plants: String) -> void:
 	expect(scrub.counts() == first, "It grows twice")
 	scrub.fill(eye + Vector3(5000, 0, 0))
 	expect(scrub.counts().plants == 0 and scrub.counts().near == 0, "Scrub stays behind, out of sight")
-	for one in [scrub, bridge, town, land]: one.free()
+	# The same one opened again for something else has nothing left of the first.
+	expect(scrub.open(plants, {"far": 200.0, "mid": 60.0, "near": 20.0}), "It does not open again")
+	scrub.take(growth, "trees", growth.tall)
+	scrub.fill(Vector3(0, known.deck, 0))
+	var again := 0
+	for tile in scrub._tiles.values(): again += tile.rows.size() / Thicket.ROW
+	expect(scrub.counts().plants == again and again > 0 and again <= known.trees, "%d trees after the scrub" % scrub.counts().plants)
+	expect(scrub.afar().get_shader_parameter("span") == Vector2(60, 200), "The old distances still hold")
+	# The land goes while plants are still being asked for, and then they do.
+	scrub.open(plants, {"far": 400.0})
+	scrub.take(growth, "scrub", growth.low)
+	scrub.follow(eye)
+	land.free()
+	scrub.free()
+	for one in [bridge, town]: one.free()
+	# So may the land itself, half made.
+	for i in 10:
+		var short := Land.new()
+		root.add_child(short)
+		short.open(read(folder.path_join("far.json")) if i % 2 else read(folder.path_join("town/town.json")).land, folder if i % 2 else folder.path_join("town"))
+		short.follow(Vector3.ZERO)
+		short.free()

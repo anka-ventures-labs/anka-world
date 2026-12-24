@@ -2,7 +2,7 @@ extends RefCounted
 ## What tools/landscape/growth.py found in a survey, as sources for thicket.gd: its trees, each where it stands, and a bush for each cell of the scrub.
 ##
 ##   var growth := Growth.new()
-##   growth.open("res://data/growth.json", land)      # anything with height_at(x, z)
+##   growth.open("res://data/growth.json", land)      # anything with height_at(x, z). It is asked on other threads: landscape/land.gd lends the heights alone, which outlast it
 ##   scrub.take(growth, "scrub", growth.low)
 ##   trees.take(growth, "trees", growth.tall)
 
@@ -38,7 +38,7 @@ func open(path: String, ground: Object) -> bool:
 	if data.size() != cells + half + count * TREE * 4:
 		push_error("%s is not what %s says" % [sheet.file, path])
 		return false
-	_ground = ground
+	_ground = ground.heights if "heights" in ground else ground
 	_at = Vector2(sheet.at[0], sheet.at[1])
 	_step = sheet.step
 	_high = data.slice(0, cells)

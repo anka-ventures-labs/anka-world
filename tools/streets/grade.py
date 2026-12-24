@@ -149,5 +149,7 @@ def grade(ground, town, made, rules):
     for a in (slice(None, -1), slice(1, None)):
         for b in (slice(None, -1), slice(1, None)): free[a, b] &= ~own
     land = np.where(free & ~np.isnan(deck), np.minimum(np.where(np.isnan(deck), 0, land), deck - how["deck"]), land)
+    # Where both draw, both have the height of the road, or there is a step between them at the end of a bridge.
+    land = np.where(free, land, street)
     town.own = join([*boxes[own], *(r.strip(r.half) for r in decks)]).intersection(town.box)
     return street, land, own, found

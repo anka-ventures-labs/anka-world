@@ -41,6 +41,7 @@ def crowns(high, step, least):
     for low, top, reach in ((least, 6, 2.0), (6, 12, 2.8), (12, 20, 3.6), (20, 1e9, 4.6)):
         r = max(1, round(reach / step))
         disc = np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r + 0.3
+        low = max(low, least)
         found |= (smooth == ndimage.maximum_filter(smooth, footprint=disc)) & (smooth >= low) & (smooth < top)
     # A flat top has several highest cells.
     names, many = ndimage.label(found, np.ones((3, 3)))

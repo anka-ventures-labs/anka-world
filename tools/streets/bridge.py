@@ -21,6 +21,7 @@ OUT gets bridge.json, with the railings as walls, and pieces for addons/anka_wor
 import json
 import math
 import sys
+import tempfile
 import zlib
 from pathlib import Path
 
@@ -35,6 +36,7 @@ from .ground import Slope
 from .town import Map
 
 PIECE = 36.0
+MADE = "atum-world tools/streets/bridge"
 
 
 class Bridge:
@@ -285,12 +287,12 @@ class Bridge:
         return self
 
     def walls(self):
-        """The railings, as lines that stop feet and wheels: x, z, x, z, top."""
+        """The railings, as lines that stop feet and wheels: x, z, x, z, top, foot. Whoever walks far enough below the foot is not stopped."""
         out, r, (a, b) = [], self.plan["rail"], self.plan["ends"]
         s = np.linspace(a, b, max(2, math.ceil((b - a) / 4)))
         for side in (-1, 1):
             p, y = self.spot(s, side * r["in"]), self.deck(s) + r["high"]
-            for i in range(len(s) - 1): out.append([*p[i].round(3).tolist(), *p[i + 1].round(3).tolist(), round(float(y[i]), 2)])
+            for i in range(len(s) - 1): out.append([*p[i].round(3).tolist(), *p[i + 1].round(3).tolist(), round(float(y[i]), 2), round(float(y[i]) - r["high"], 2)])
         return out
 
 
@@ -303,15 +305,25 @@ def grids(town):
     return Slope(made["slope"]), Slope({**land, "y": y.astype(float)})
 
 
+def made_here(out):
+    """The files of an earlier bridge in that folder. Its own bridge.json names them."""
+    try: book = json.loads((out / "bridge.json").read_text())
+    except (OSError, ValueError): return []
+    # Those of the first days do not say who made them.
+    if not isinstance(book, dict) or book.get("made", MADE) != MADE or not {"way", "pieces", "walls"} <= set(book): return []
+    return [p for name in ("bridge.json", *book["pieces"]) if Path(name).name == name and (p := out / name).is_file()]
+
+
 def build(plan, folder, town, out):
     folder, town, out = Path(folder), Path(town), Path(out)
     changes = folder / "changes.json"
     streets = Map(folder / "map.osm", json.loads(changes.read_text()) if changes.exists() else None)
     streets.place(json.loads((folder / "map.json").read_text())["box"])
     made = Bridge(plan, LineString(streets.line(plan["way"])), *grids(town)).make()
-    out.mkdir(parents=True, exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # Beside its place until it is whole. Nothing goes but what an earlier bridge there says is its own.
+    target, out = out, Path(tempfile.mkdtemp(prefix="bridge", dir=out.parent))
     names, total = [], 0
-    for old in out.glob("piece_*.glb.bin"): old.unlink()
     for k in sorted({k for _, k in made.faces}):
         pieces = []
         for finish in sorted({f for f, j in made.faces if j == k}):
@@ -321,7 +333,13 @@ def build(plan, folder, town, out):
             total += len(pieces[-1][3])
         names.append(f"piece_{k + 100}.glb.bin")
         save(out / names[-1], f"piece_{k + 100}", pieces)
-    (out / "bridge.json").write_text(json.dumps(dict(version=1, way=plan["way"], pieces=names, triangles=total, walls=made.walls()), separators=(",", ":")) + "\n")
+    (out / "bridge.json").write_text(json.dumps(dict(version=1, made=MADE, way=plan["way"], pieces=names, triangles=total, walls=made.walls()), separators=(",", ":")) + "\n")
+    target.mkdir(exist_ok=True)
+    old = made_here(target)
+    if any((target / new.name).exists() and target / new.name not in old for new in out.iterdir()): raise SystemExit(f"{target} holds other files with the names of a bridge. The new one is in {out}")
+    for one in old: one.unlink()
+    for new in out.iterdir(): new.rename(target / new.name)
+    out.rmdir()
     return total
 
 

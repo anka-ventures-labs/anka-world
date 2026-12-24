@@ -50,7 +50,7 @@ def photograph(plan):
             c, r = (v.reshape(gx.shape) for v in ~d.transform * (e, n))
             c0, r0, c1, r1 = max(0, math.floor(c.min()) - 2), max(0, math.floor(r.min()) - 2), min(d.width, math.ceil(c.max()) + 2), min(d.height, math.ceil(r.max()) + 2)
             if c0 >= c1 or r0 >= r1: return None
-            thin = max(1.0, step / (abs(d.transform.a) * (east / 111320 if d.crs.is_geographic else 1)))
+            thin = max(1.0, step / (abs(d.transform.a) * (east if d.crs.is_geographic else 1)))
             shape = max(1, round((r1 - r0) / thin)), max(1, round((c1 - c0) / thin))
             got = d.read(bands, window=Window(c0, r0, c1 - c0, r1 - r0), out_shape=(len(bands), *shape), resampling=Resampling.average)
             return kx, kz, c, r, c0, r0, shape[1] / (c1 - c0), shape[0] / (r1 - r0), got

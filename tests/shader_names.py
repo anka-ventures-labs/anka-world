@@ -37,12 +37,23 @@ def uniforms(text):
 
 def inner(text):
     """Names of parameters and locals: whatever is declared inside brackets of either sort."""
-    names, depth = set(), 0
-    for line in re.split(r'(?<=[;{}()])', text):
-        if depth > 0:
-            for found in re.finditer(r'\b' + KIND + r'\s+(\w+(?:\s*=[^;,]*)?(?:\s*,\s*\w+\s*(?==|,|;))*)', line):
-                names.update(re.findall(r'(?:^|,)\s*(\w+)', found.group(1)))
-        depth += line.count('{') + line.count('(') - line.count('}') - line.count(')')
+    names, depth, at = set(), [], 0
+    for sign in text:
+        at += sign in '({['
+        depth.append(at)
+        at -= sign in ')}]'
+    for found in re.finditer(r'\b' + KIND + r'\s+(\w+)', text):
+        here = depth[found.start()]
+        if here == 0:
+            continue
+        names.add(found.group(1))
+        # Then every name after a comma on the same level, up to the end of the declaration. A parameter after it has a kind of its own.
+        for k in range(found.end(), len(text)):
+            if depth[k] < here or (depth[k] == here and text[k] in ';)}'):
+                break
+            more = text[k] == ',' and depth[k] == here and re.match(r',\s*(\w+)\s*(?=[=,;\[])', text[k:])
+            if more:
+                names.add(more.group(1))
     return names
 
 
@@ -58,6 +69,8 @@ def clashes(path):
 
 def main():
     assert inner('float f(vec2 way, float b) { vec2 a = way, c = way; return a.x; }') == {'way', 'b', 'a', 'c'}
+    assert inner('void f() { vec2 x = vec2(0.0), level = vec2(1.0); for (int i = 0, n = 3; i < n; i++) { float a[2] = {1.0, x.y}, b = g(x, level); } }') == {'x', 'level', 'i', 'n', 'a', 'b'}
+    assert inner('vec3 g(vec2 q, in float t, out vec3 way) { return vec3(q, t); }') == {'q', 't', 'way'}
     assert uniforms('uniform vec2 span = vec2(1.0); uniform sampler2D map : repeat_enable;') == {'span', 'map'}
     wrong = []
     shaders = sorted(ROOT.rglob('*.gdshader'))

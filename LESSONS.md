@@ -153,6 +153,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A shader may read the wrong name and say nothing.** Godot takes a uniform for a local or parameter of the same name, also from an included file. With another type it does not compile. With the same type it draws with
   the wrong number. `tests/shader_names.py` looks for such names.
 - **Without a screen, threads may not make meshes.** Godot's stand-in renderer loses count of them, and a test fails once in ten runs. Make the arrays on other threads and the mesh on the first.
+- **Work on other threads may not run in a node's own method.** Godot refuses to free an object while one of its methods runs elsewhere, and what it lent may be gone. Hand a static function copies and things that are counted.
+- **A bridge is two places on one spot.** Whatever asks by x and z alone gets the wrong one: getting out of a car, its handle, railings, other cars. Pass the height, and test each on the deck and below it.
 - **An invented place has to obey what real places obey.** A test road that leaned with its hill was not found, rightly: roads are cut level.
 
 ## Sources

@@ -16,7 +16,6 @@ from shapely.strtree import STRtree
 
 from tools.solids.glb import save
 from .ground import Mesh, Slope, compose, kerbs, paint, picture
-from .grade import grade
 from .town import HERE, Map, buildings, cut, lanes, less, narrow, network, polygons, pull_back
 
 VERSION = 1
@@ -24,15 +23,16 @@ MADE = "atum-world tools/streets"
 
 
 def surveyed(folder):
-    """The heights beside the map: heights.npz as tools/measuring/ground.py writes it, or heights.json."""
-    if (folder / "heights.npz").exists():
+    """The heights beside the map: heights.json, or else heights.npz as tools/measuring/ground.py writes it."""
+    if (folder / "heights.json").exists():
+        read = json.loads((folder / "heights.json").read_text())
+        y, x, z, cell = np.asarray(read["y"], float).reshape(read["rows"], read["columns"]), read["x"], read["z"], read["cell"]
+    elif (folder / "heights.npz").exists():
         with np.load(folder / "heights.npz") as got:
             if "at" not in got: raise SystemExit("heights.npz does not say where it lies. Make it again")
             y, (x, z), cell = got["height"].astype(float), got["at"].tolist(), float(got["step"])
-    elif (folder / "heights.json").exists():
-        read = json.loads((folder / "heights.json").read_text())
-        y, x, z, cell = np.asarray(read["y"], float).reshape(read["rows"], read["columns"]), read["x"], read["z"], read["cell"]
     else: return None
+    if not np.isfinite(y).all(): raise SystemExit(f"The heights beside the map have holes: {np.count_nonzero(~np.isfinite(y))} points know none")
     return dict(cell=cell, x=x, z=z, rows=y.shape[0], columns=y.shape[1], y=y)
 
 
@@ -73,7 +73,7 @@ def made_here(out):
     try: plan = json.loads((out / "town.json").read_text())
     except (OSError, ValueError): return None
     if not isinstance(plan, dict) or plan.get("made") != MADE: return None
-    return [p for name in ("town.json", "network.json", "buildings.json", "levels.bin", "walls.bin", "land.bin", *(s["id"] + ".glb.bin" for s in plan["sections"])) if (p := out / name).is_file()]
+    return [p for name in ("town.json", "network.json", "buildings.json", "levels.bin", "walls.bin", *(["land.bin"] if plan.get("land") else []), *(s["id"] + ".glb.bin" for s in plan["sections"])) if (p := out / name).is_file()]
 
 
 def ready(out, folder):
@@ -95,6 +95,8 @@ def build(folder, out, more=None, changes=None):
     made = lanes(town, rules)
     if rules["country"]:
         if heights is None: raise SystemExit("Open country needs its heights")
+        # Only this wants scipy.
+        from .grade import grade
         street, land, own, _ = grade(heights, town, made, rules)
         heights["y"] = street
         land = zlib.compress(np.round(land, 3).astype("<f4").tobytes() + own.astype("u1").tobytes(), 9)

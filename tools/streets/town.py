@@ -297,8 +297,8 @@ class Road:
         self.name, self.kind = row["name"] or "", row["highway_type"].removesuffix("_link")
         self.ways = sorted({town.part[str(w)] for w in row["osm_ids"]})
         self.tags = tags = town.tags.get(town.part[str(row["osm_ids"][0])], {})
-        # Neither asphalt nor paint.
-        self.loose = tags.get("surface") in ("unpaved", "gravel", "fine_gravel", "compacted", "dirt", "earth", "ground", "grass", "sand", "mud", "pebblestone")
+        # Neither asphalt nor paint. A town has them only if its rules say so, open country always.
+        self.loose = bool(rules["dirt_roads"] or rules["country"]) and tags.get("surface") in ("unpaved", "gravel", "fine_gravel", "compacted", "dirt", "earth", "ground", "grass", "sand", "mud", "pebblestone")
         self.line = LineString([at(p) for p in row["reference_line"]["pts"]])
         said, widths = [(l["lt"] if isinstance(l["lt"], str) else next(iter(l["lt"])), l["dir"] != "Back") for l in row["lane_specs_ltr"]], rules["widths"]
         usual = lambda t: widths.get(self.kind, widths["Driving"]) if t == "Driving" else widths.get(t, 1.0)

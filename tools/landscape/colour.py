@@ -84,7 +84,7 @@ def colour(plan):
     # Roads and bridges.
     if plan.get("erase") or plan.get("bridges"):
         wide = lambda tags: plan.get("bridges", 0) if bridged(tags) else plan.get("erase", {}).get(tags["highway"], 0)
-        out = nearest(out, under(folder, (rows, columns), (x0, z0), step, wide))
+        out = nearest(out, under(folder, (rows, columns), (x0 + step / 2, z0 + step / 2), step, wide))
     top = np.percentile(out[:: k, :: k][:r, :c][y > water + 1], 99.5)
     out = np.clip(out * plan.get("reflects", 0.42) / top, 0, 1)
     done = shown(out)
