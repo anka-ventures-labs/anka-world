@@ -181,6 +181,28 @@ func run() -> void:
 		parked.follow(Vector3.ZERO, true)
 		check(parked.cars.size() > 3 if name == "town_laid" else parked.cars.is_empty(), "%s: %d cars at the kerb" % [name, parked.cars.size()])
 		for car in parked.cars: check(absf(car.at.basis.x.y) < 0.05, "A car climbs the kerb")
+		# By day some are out, the same ones each time, and nobody drives off before one's eyes.
+		if name == "town_laid":
+			var night := parked.cars.size()
+			parked.full = 0.5
+			parked.unseen = func(_at): return false
+			parked.follow(Vector3.ZERO, true)
+			check(parked.cars.size() == night, "A car vanished while somebody looked")
+			parked.unseen = func(_at): return true
+			parked.follow(Vector3.ZERO, true)
+			var day := parked.cars.map(func(c): return c.id)
+			parked.follow(Vector3.ZERO, true)
+			check(day.size() < night and day.size() > 0 and day == parked.cars.map(func(c): return c.id), "%d of %d cars by day" % [day.size(), night])
+		# Far houses throw the shadows of boxes: one quad for each wall, inside it, and the strips throw none.
+		var fronts: Node3D = load("res://addons/anka_world/fronts/fronts.gd").new()
+		root.add_child(fronts)
+		fronts.shade = 40.0
+		fronts.boxes(town.footing.outlines)
+		var quads := 0
+		for node in fronts.get_children():
+			if node is MeshInstance3D and node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY: quads += node.mesh.surface_get_array_index_len(0) / 6
+		check(quads == town.footing.outlines.size() / 5 and quads > 20, "%d quads for %d walls" % [quads, town.footing.outlines.size() / 5])
+		fronts.free()
 		town.free()
 	# Without one the town says so.
 	var plain := Town.new()

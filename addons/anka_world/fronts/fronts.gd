@@ -350,7 +350,8 @@ func _far(flats: PackedFloat32Array) -> void:
 ## streets/footing.gd has of them. Set `shade` first: nearer than that nothing changes.
 func boxes(outlines: PackedFloat32Array, foot := -0.5) -> void:
 	_shadow_box.shader = load(HERE + "box.gdshader")
-	adopt(_shadow_box)
+	_shadow_box.set_shader_parameter("anka_front_shade", shade)
+	_more.append(_shadow_box)
 	var by := {}
 	for i in range(0, outlines.size(), 5):
 		var a := Vector2(outlines[i], outlines[i + 1])
