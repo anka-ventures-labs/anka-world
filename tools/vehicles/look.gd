@@ -1,10 +1,13 @@
 extends SceneTree
 # Draws a finished car from given cameras. Run by look.py, not by hand:
 #   godot --path ENGINE --script res://tools/vehicles/look.gd -- PLAN.json
-# PLAN: {"asset": folder with body.glb.bin and sheet.json, "out": folder, "views": [{"id", "at", "ahead", "up", "fov", "size", "hour"}]}
+# PLAN: {"asset": folder with body.glb.bin and sheet.json, "out": folder, "views": [{"id", "at", "ahead", "up", "fov", "size", "hour"}], "street": false for an empty plain}
+# The paint mirrors a street that the camera does not see. Judge a body there: ripples in a door bend the houses, and on an empty plain they do not show.
 
 const Bodywork := preload("res://addons/anka_world/vehicles/bodywork.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+const Surroundings := preload("res://addons/anka_world/vehicles/surroundings.gd")
+const STREET := 1 << 11     # seen by the paint, not by the camera
 
 
 func _initialize() -> void:
@@ -43,8 +46,11 @@ func run() -> void:
 	floor_.material_override.albedo_color = Color(0.3, 0.3, 0.3)
 	floor_.material_override.roughness = 0.9
 	stage.add_child(floor_)
+	var around: ReflectionProbe
+	if plan.get("street", true): around = street(stage, sheet)
 	var camera := Camera3D.new()
 	camera.near = 0.03
+	camera.cull_mask = 0xFFFFF & ~STREET
 	stage.add_child(camera)
 	for view in plan.views:
 		stage.size = Vector2i(int(view.size[0]), int(view.size[1]))
@@ -56,7 +62,50 @@ func run() -> void:
 			rig.update_light()
 			rig.update_sky()
 			await process_frame
+		if around:
+			around.sync(rig.sun.light_energy, true)
+			for i in 12: await process_frame
 		await RenderingServer.frame_post_draw
 		stage.get_texture().get_image().save_png(String(plan.out).path_join(view.id + ".png"))
 		print("LOOK ", view.id)
 	quit()
+
+
+## Houses and trees on both sides for the paint and the glass to mirror. On an empty plain every car looks matt: there is nothing in its gloss.
+func street(stage: Node, sheet: Dictionary) -> ReflectionProbe:
+	var random := RandomNumberGenerator.new()
+	random.seed = 7
+	for side in [-1.0, 1.0]:
+		var z := -60.0
+		while z < 60.0:
+			var wide := random.randf_range(5.0, 9.0)
+			var high := random.randf_range(7.0, 15.0)
+			var pale := random.randf_range(0.25, 0.6)
+			block(stage, BoxMesh.new(), Vector3(6, high, wide - 0.2), Vector3(side * 15.0, high * 0.5, z + wide * 0.5), Color(pale, pale * 0.95, pale * 0.85))
+			for storey in int(high / 3.2):
+				block(stage, BoxMesh.new(), Vector3(0.2, 1.6, wide * 0.6), Vector3(side * 11.95, 1.7 + storey * 3.2, z + wide * 0.5), Color(0.03, 0.035, 0.04))
+			z += wide
+		for i in 14:
+			var at := Vector3(side * 8.5, 0, -56.0 + i * 8.5)
+			block(stage, BoxMesh.new(), Vector3(0.3, 4, 0.3), at + Vector3(0, 2, 0), Color(0.12, 0.09, 0.06))
+			for k in 6: block(stage, SphereMesh.new(), Vector3.ONE * random.randf_range(1.8, 3.0), at + Vector3(random.randf_range(-1.2, 1.2), random.randf_range(4.0, 6.2), random.randf_range(-1.4, 1.4)), Color(0.05, 0.1, 0.03))
+	for node in stage.find_children("*", "MeshInstance3D", true, false):
+		if node.layers == 1 and not node.mesh is PlaneMesh: node.layers = Surroundings.LAYER
+	var probe := Surroundings.new()
+	stage.add_child(probe)
+	var size: Array = sheet.get("size", [4.8, 1.9, 1.5])
+	probe.setup(Vector3(size[1] + 0.3, size[2], size[0]), Vector3(0, size[2] * 0.5, 0))
+	return probe
+
+
+func block(stage: Node, mesh: Mesh, size: Vector3, at: Vector3, colour: Color) -> void:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.scale = size
+	node.position = at
+	node.layers = STREET
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.material_override = StandardMaterial3D.new()
+	node.material_override.albedo_color = colour
+	node.material_override.roughness = 0.9
+	stage.add_child(node)
