@@ -90,12 +90,12 @@ words, his other models, the names inside each file and all its paint were read.
 | `smg` | Good, but the folding stock does not fold and one 1K picture covers all of it |
 | `heavy_pistol`, `shotgun_double`, `dao` | Good from the player's eye, plain or low in triangles up close |
 
-`jian` is a bronze sword of the fifth century BC, not a later slim one. `lever` is a customised gun with a scope and a suppressor. `minigun` has a hand-held frame that only games have.
+`jian` is a bronze sword of the fifth century BC, not a later slim one. `lever` is a customised gun with a scope and a suppressor. `minigun` has a frame that only games have. Its hoop, the wings of the `crossbow` and the slanted grip of `shotgun_auto` stood where hands belong and were left out.
 
 ## What is missing
 
 - **Sounds:** magazines, rifle bolts, shells going into a tube, an AK, a .50, suppressed shots, spinning barrels, a real stun gun, crossbow and swords.
   [assets/sounds/guns](../../assets/sounds/guns/README.md) says what stands in and what must not be used.
-- **Hands.** Nothing holds these yet. `Grip`, `Fore` and `Shoulder` say where they go.
-- A belt for the machine gun, a zoomed picture in the scopes, smoke behind the rocket, the flip of the folding knife between open and shut.
+- **Measured holds** for swords, bats, poles and grenades: photographs of those in use were not found, so other things stand in. The hand on the crossbow's lever is an ESTIMATE.
+- In wide swings of swords, clubs and poles the wrist bends far more than a real one. No hand pulls the pin of a grenade. Only men's arms so far.
 - The first wish was some 53 guns with attachments. There are 28, launchers and stun gun included. Sights, lights, grips and suppressors come with the guns that had them and fit no other yet.
