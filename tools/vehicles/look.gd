@@ -31,7 +31,7 @@ func run() -> void:
 	for file in ["body.glb.bin", "cabin.glb.bin"]:
 		var path := Car.Folder.file(asset, file)
 		if file != "body.glb.bin" and not FileAccess.file_exists(path): continue
-		var node := Car.keep(asset).instantiate() if file == "body.glb.bin" else Bodywork.read(path)
+		var node := Car.kept(asset).instantiate() if file == "body.glb.bin" else Bodywork.read(path)
 		body.setup(node, sheet)
 		stage.add_child(node)
 	var rig := Rig.new()

@@ -22,6 +22,35 @@ var _rest := 0
 var _spots := PackedVector3Array()
 var _keep := Vector3.INF
 var _odd := false
+# Six faces, then the blurred copies: whole with the eighth picture that the renderer draws with this place in view. One more, and one for a notice that comes a picture late.
+const WHOLE := 10
+var _left := WHOLE
+var _hidden := true
+var _asked := false
+var _there: VisibleOnScreenNotifier3D
+
+
+## False until the picture that was asked for last is there. A capture goes on drawing until then.
+func whole() -> bool: return _left <= 0
+
+
+func _enter_tree() -> void: RenderingServer.frame_post_draw.connect(_drew)
+
+
+func _exit_tree() -> void: RenderingServer.frame_post_draw.disconnect(_drew)
+
+
+# Before its first picture is whole a probe holds whatever lay in that piece of the card's memory, and paint would mirror that: cars glowed white over half a street. So until then nothing uses
+# it, and paint mirrors the sky. Only what was really drawn counts, by any camera that has this place in view. Nothing goes on while it is hidden or behind everybody.
+func _drew() -> void:
+	if _left > 0 and _there and _there.is_on_screen(): _went_on()
+
+
+func _went_on() -> void:
+	_left -= 1
+	if _left > 0 or not _hidden: return
+	_hidden = false
+	reflection_mask = LAYER
 
 
 ## `extent` is the object's size in metres and `middle` its centre, both in
@@ -39,7 +68,11 @@ func setup(extent: Vector3, middle: Vector3) -> void:
 	blend_distance = 0.2
 	update_mode = UPDATE_ONCE
 	cull_mask = (0xFFFFF | PAINT) & ~(LAYER | INSIDE | OTHERS | SMALL)
-	reflection_mask = LAYER
+	reflection_mask = 0
+	if _there == null:
+		_there = VisibleOnScreenNotifier3D.new()
+		add_child(_there)
+	_there.aabb = AABB(-size * 0.5, size)
 
 
 ## One picture for all vehicles up to `reach` metres to each side, in place of one for a single car. It is taken over the roof of whoever stands nearest to the eye, for that one is looked at most:
@@ -49,6 +82,7 @@ func share(reach := 22.0, depth := 260.0, every := 1.2) -> void:
 	setup(Vector3.ONE, Vector3.ZERO)
 	top_level = true
 	size = Vector3(reach * 2.0, 14.0, reach * 2.0)
+	_there.aabb = AABB(-size * 0.5, size)
 	origin_offset = Vector3.ZERO
 	blend_distance = 5.0
 	stride = every
@@ -59,7 +93,7 @@ func share(reach := 22.0, depth := 260.0, every := 1.2) -> void:
 func offer(roof: Vector3) -> void: _spots.append(roof)
 
 
-## Each frame after the last offer. `light` as in sync().
+## Each frame after the last offer. `light` and `cut` as in sync().
 func about(eye: Vector3, light: float, cut := false) -> void:
 	var best := eye
 	var least := INF
@@ -80,7 +114,7 @@ static func adopt(root: Node3D, layer := LAYER) -> void:
 		node.layers = layer
 
 
-## Call each frame. `light` is any measure of how bright the scene is.
+## Call each frame. `light` is any measure of how bright the scene is. `cut` after a leap in place or time: nothing of the old picture is mirrored any more.
 func sync(light: float, cut := false) -> void: _renew(global_position, global_basis, light, cut)
 
 
@@ -95,6 +129,12 @@ func _renew(here: Vector3, turn: Basis, light: float, cut: bool) -> void:
 	_light = light
 	# Six faces, then the blurred copies.
 	_rest = 9
+	# One that is at work finishes first.
+	_left = clampi(_left, 0, WHOLE) + WHOLE if _asked else WHOLE
+	_asked = true
+	if cut:
+		_hidden = true
+		reflection_mask = 0
 	# Any change to a one-shot probe asks for a new picture.
 	max_distance += -1.0 if _odd else 1.0
 	_odd = not _odd

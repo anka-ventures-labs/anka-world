@@ -807,3 +807,9 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   A crown whose halves are of different height is cut off whole.
 - After a second look: a wall over a roof that climbs away from it begins at the wall and not a step before it; no wall is made twice in one plane; a house in the corner of two streets keeps clear of both, and is left out
   where there is no room; the index says how many `boxes` belong to it, and a cut file of them is refused.
+
+## No picture of the street before it is there · 24 December 2026
+
+- Paint mirrored the shared picture of the street from the first frame on, while it takes eight frames to be made. Until then it holds whatever lay in that piece of the card's memory: black, or a white glow over every car near. Now paint mirrors the sky until the picture is
+  whole, and again after a leap in time or place (`cut`). `mirror.whole()` tells a capture how long to go on drawing, and the starter does. The same for a car with a probe of its own.
+- `tools/vehicles/look.gd` opens cars again.

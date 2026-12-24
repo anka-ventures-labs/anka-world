@@ -400,7 +400,9 @@ func capture(folder: String) -> void:
 		# The sky's light on surfaces and the shadows need a few frames after a jump in time. The first of them need no town, which takes long to draw.
 		# What paint mirrors takes a face a frame, and then its blurred copies.
 		var mirror: ReflectionProbe = finish.mirror if finish else null
-		for i in 26 if mirror else 12:
+		var i := -1
+		while i < 11 or mirror and i < 60 and (i < 13 or not mirror.whole()):
+			i += 1
 			if i == 12: mirror.about(camera.position, rig.day, true)
 			for node in [town, finish, life]:
 				if node: node.visible = i > 8

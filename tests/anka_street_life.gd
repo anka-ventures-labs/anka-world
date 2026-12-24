@@ -574,13 +574,13 @@ func mirrored(work: String) -> void:
 	check(absf(mirror.global_position.x - 3.0) < 0.5 and mirror.global_position.y > 1.0, "over the first: %s" % mirror.global_position)
 	var layers := {}
 	for node in fleet.cars[0].find_children("*", "MeshInstance3D", true, false): layers[node.layers] = true
-	check(layers.size() == 1 and layers.keys()[0] & mirror.cull_mask == 0 and layers.keys()[0] & mirror.reflection_mask and layers.keys()[0] & ~mirror.reflection_mask, "layers of a whole one %s" % [layers.keys()])
+	check(layers.size() == 1 and layers.keys()[0] & mirror.cull_mask == 0 and layers.keys()[0] & Fleet.Car.Surroundings.LAYER and layers.keys()[0] & ~Fleet.Car.Surroundings.LAYER, "layers of a whole one %s" % [layers.keys()])
 	var far: MultiMeshInstance3D = fleet.distant.models.values()[0].node
-	check(far.layers & mirror.cull_mask and far.layers & mirror.reflection_mask, "layers of a light one %d" % far.layers)
+	check(far.layers & mirror.cull_mask and far.layers & Fleet.Car.Surroundings.LAYER, "layers of a light one %d" % far.layers)
 	# A richer copy mirrors the street and is not in the picture. The light one stands there for it, and no camera sees that.
 	for model in fleet.distant.models.values():
 		if model.mid == null: continue
-		check(model.mid.layers & mirror.cull_mask == 0 and model.mid.layers & mirror.reflection_mask and model.mid.layers & 0xFFFFF, "layers of a richer one %d" % model.mid.layers)
+		check(model.mid.layers & mirror.cull_mask == 0 and model.mid.layers & Fleet.Car.Surroundings.LAYER and model.mid.layers & 0xFFFFF, "layers of a richer one %d" % model.mid.layers)
 		check(model.low.layers & mirror.cull_mask and model.low.layers & 0xFFFFF == 0, "layers of what stands for it %d" % model.low.layers)
 		check(model.low.multimesh.visible_instance_count == model.mid.multimesh.visible_instance_count, "%d richer ones, %d for the paint" % [model.mid.multimesh.visible_instance_count, model.low.multimesh.visible_instance_count])
 	for node in [fleet, eye, mirror]: node.free()

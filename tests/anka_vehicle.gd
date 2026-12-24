@@ -91,6 +91,20 @@ func _initialize() -> void:
 	Surroundings.adopt(inside, Surroundings.INSIDE)
 	check(probe.cull_mask & (Surroundings.LAYER | Surroundings.INSIDE) == 0, "A car does not mirror itself")
 	check(body.node("cabin", "cloth").layers == Surroundings.INSIDE, "Cabin layer")
+	# Until its picture is whole nobody mirrors it, but the sky, and after a leap nobody mirrors the old one.
+	check(probe.reflection_mask == 0 and not probe.whole(), "Paint mirrors a picture that is not there")
+	probe._renew(Vector3.ZERO, Basis(), 1.0, false)
+	for i in Surroundings.WHOLE:
+		check(probe.reflection_mask == 0, "Paint mirrors a picture that is not whole: %d drawn" % i)
+		probe._went_on()
+	check(probe.reflection_mask == Surroundings.LAYER and probe.whole(), "Paint never mirrors the street")
+	for i in 12: probe._renew(Vector3.ZERO, Basis(), 2.0, false)
+	check(probe.reflection_mask == Surroundings.LAYER and not probe.whole(), "The next picture hides the last")
+	probe._renew(Vector3.ZERO, Basis(), 0.1, true)
+	for i in Surroundings.WHOLE * 2 - 1: probe._went_on()
+	check(probe.reflection_mask == 0, "After a leap the street is mirrored as it was")
+	probe._went_on()
+	check(probe.reflection_mask == Surroundings.LAYER, "After a leap nothing is mirrored any more")
 	# One for a whole street stands over whoever is nearest to the eye, stays there while two are about as near, and asks for a new picture only when it has to.
 	var wide := Surroundings.new()
 	root.add_child(wide)
