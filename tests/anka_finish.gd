@@ -74,7 +74,7 @@ func run() -> void:
 			var life := Life.new()
 			root.add_child(life)
 			var what: Dictionary = finish.life(null, "res://assets", "res://assets/cars/model_y")
-			check(what.bikes.size() == 1 and what.cars.size() > 3 and not what.cars.has("res://assets/cars/model_y"), "Who is there: %s" % [what.cars])
+			check(what.bikes.size() == DirAccess.get_directories_at("res://assets/bikes").size() and what.bikes and what.cars.size() > 3 and not what.cars.has("res://assets/cars/model_y"), "Who is there: %s" % [what.cars])
 			what.cars = what.cars.filter(func(c): return c.ends_with("vf3") or c.ends_with("e34"))
 			what.how = what.how.merged({"vehicles": 12, "walkers": 12}, true)
 			check(life.setup(town, what), "Nobody comes alive")

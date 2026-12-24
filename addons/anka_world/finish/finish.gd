@@ -14,6 +14,7 @@ extends Node3D
 ##   finish.weather(wet)                             # every frame, weather/wet.gd
 ##   finish.follow(eye)                              # every frame, or fill(eye) for everything at once
 
+const Folder := preload("../vehicles/folder.gd")
 const Paving := preload("../paving/paving.gd")
 const Fronts := preload("../fronts/fronts.gd")
 const Grove := preload("../planting/grove.gd")
@@ -285,7 +286,7 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 		var at: String = assets.path_join(shelf)
 		if not DirAccess.dir_exists_absolute(at): continue
 		for name in DirAccess.get_directories_at(at):
-			if at.path_join(name) != without and FileAccess.file_exists(at.path_join(name + "/sheet.json")): out[shelf].append(at.path_join(name))
+			if at.path_join(name) != without and FileAccess.file_exists(at.path_join(name + "/sheet.json")) and Folder.wrong(at.path_join(name)) == "": out[shelf].append(at.path_join(name))
 	for kind in ["lamp", "pole", "bin", "pit", "tub"]:
 		for row in _things.get(kind, []): out.clear.append([Vector3(row[0], 0, row[2]), 0.4])
 	return out
