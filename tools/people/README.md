@@ -87,7 +87,7 @@ captures under `from`.
 
 | Step | Does |
 | --- | --- |
-| `seg_bare.py KEY` | Labels the two captures with bare arms |
+| `seg_bare.py KEY` | Labels captures with bare arms, and those that lend only a face |
 | `person.py NAME` | One identity, one set of bone lengths, a pose for each capture. Bare skin is matched, cloth only bounds the body, the volume agrees with the weight at 1.0 kg a litre, the head keeps its shape. 10 minutes |
 | `shape.py NAME` | Writes `NAME/rest.npz` in the shared rest pose with the old head on it, so hair, eyes and face textures still fit |
 | `supple.py NAME` | Fits skin weights (four bones) and rest points so that plain skinning comes close to the body model's own pose correction. Run it once more after `shape.py`. 20 seconds |
@@ -114,9 +114,66 @@ trousers and `hem` how often its edge is smoothed.
 
 Trousers on somebody else are pulled in to 6 mm off the waist (`WAIST` in `refit.py`).
 Without it his jeans stood 36 mm off her, and no shirt could hang over them.
+All trousers are pulled up between the legs (`fit.raised`) until they part 3 to 7 cm under
+where the legs do. Where thighs touch no camera saw the cloth, and it hung 6 to 15 cm low.
 
 `python fetch_scans.py [KEY ...]` downloads the captures in `scans.tsv`, checks their
 SHA-256 and makes the 8K colour the labelling reads.
+
+## New people out of several real ones
+
+`mix.py` makes somebody who was never captured. `NAME.json` holds the recipe under
+`mix`, and `new.sh NAME` runs everything from there to the packed library, some four
+minutes on four cores. `theo.json` (a lean, tall man in his twenties) and `zuri.json`
+(a woman of average build with dark skin) are the two made so far.
+
+| Key | Means |
+| --- | --- |
+| `survey` | Whose build: `sex`, `age`, `stature` in metres and `weight` in kg, each from and to. The body takes the mean measures of the people in the US Army's survey who are like that. Fetch it once with `fetch_measures.py` |
+| `like` | Whose body the search starts from, in shares. The model's zero is neither a man nor a woman, so give a woman's body for a woman |
+| `shape` | Whose face, in shares that add up to 1: `all`, and if wanted `brow`, `eyes`, `nose`, `mouth`, `jaw`, `ears` on their own |
+| `more` | Above 1 moves the face away from the plain mean of everybody used, which looks bland |
+| `tone`, `shade` | Whose skin colour, in shares, and a factor for red, green and blue |
+| `detail` | Whose brows, lips, pores and creases: the regions above and `crown` and `neck`. One person for each, or the features blur |
+| `scalp`, `eyes`, `body` | Whose hair roots, irises, and skin below the neck |
+
+It works because everybody shares one mesh and one texture layout: a point, or a
+texel, is the same place on each of them. `tape.py` measures a body the way the
+survey did. The width, height and length of the head, the distance of the eyes and
+the girth of the neck are brought to the survey's too, or a heavy man's cheeks
+would stay in a lean man's face. A capture lends its face after `seg_bare.py`,
+`body.py`, `marks.py`, `body.py`, `marks.py KEY fine`, and
+`run.sh KEY wrap skin face eyes rest`, with `body2.npz` copied to `body3.npz`.
+
+Nobody stands straight in a scanner, and a game wants even people. So the face of a mixed
+person is made alike on both sides in shape and broad tone (`even`, 1 unless given), and moles
+and brows stay as they are. Every captured garment is straightened the same way after it is
+fitted (`fit.evened`, `straight` 0 to 1 in a garment's settings): each point goes halfway to
+its counterpart on the mirrored garment, edges to edges, and the folds stay. Against their own mirror
+image the tops and trousers of `theo` lie within 4 to 12 mm (95 of 100 points), before it was 8 to 24. One hem
+hung 38 mm lower on one side, now 9 at most. A garment that would have to move more than 10 cm is
+left alone and says so.
+
+`drape` in `NAME.json` ({"top": 0.012}) holds the captured clothes of heavier people
+closer to somebody slim. `ATUM_ONLY=theo` limits `refit.py`, `sewn.py`, `wear.py` and
+`library.py` to one body.
+
+| | survey | theo | survey | zuri |
+| --- | --- | --- | --- | --- |
+| Height, cm | 184.4 | 183.7 | 167.9 | 167.9 |
+| Weight, kg, body at 1 kg a litre | 73.4 | 73.6 | 64.5 | 64.6 |
+| Chest, cm | 95.7 | 93.9 | 90.8 | **83.9** |
+| Waist, cm | 80.8 | 79.6 | 81.1 | 83.0 |
+| Hips, cm | 94.6 | 93.9 | 98.9 | 98.8 |
+| Neck, cm, set afterwards | 37.0 | 37.0 | 32.4 | 32.4 |
+| Crotch, height in cm | 90.2 | 86.6 | 81.5 | 80.4 |
+| Wrist, cm | 17.4 | 16.5 | 15.6 | 15.5 |
+
+Limits. This is an offline step, a game cannot ask for a new face while it runs. The
+faces can only be as different as the people they come from, four so far. The body
+has 20 numbers for its shape, so not every measure is reached: see the table. Hair
+is still one of two styles, and motion one of two sets, so everybody in a set walks alike. A mixture may still resemble somebody it was made from,
+and it is made from their scans, so the terms of the scans hold for it as well.
 
 ## Order
 

@@ -91,7 +91,7 @@ def lashes(X, eyes, caps, moves, size=1.):
 
 def bodies():
     q = np.load('mhr/assets/lod1.npz'); uv, uf = q['texcoords'].astype(float), q['texcoord_faces']; caps = np.load('data/mhr_eyes.npz')
-    for name, key in LIST['bodies'].items():
+    for name, key in whom(LIST['bodies']).items():
         R = ROOT+key+'/'; r = np.load(R+'rest.npz', allow_pickle=True); X, F, part, B, J = r['X'], r['F'], r['part'], r['B'], r['J']; N = normals(X, F)
         W = dict(np.load(R+'wrap.npz', allow_pickle=True)); Z = np.load(R+'head_raw.npz'); ab = Z['ab']; cap = np.r_[caps['cap_r'], caps['cap_l']]
         move = shapes(W, X, J); ball = lambda V: np.linalg.lstsq(np.c_[2*V, np.ones(len(V))], (V**2).sum(1), rcond=None)[0][:3]; eyes = {s: ball(r[f'eye_{s}/V'][60:]) for s in 'lr'}; print('  joint to middle of the eyeball, mm', [round(float(np.linalg.norm(eyes[s]-J[NAMES.index(n)])*1000), 1) for s, n in (('l', 'LeftEye'), ('r', 'RightEye'))])
@@ -188,11 +188,11 @@ def fit():
     for g in LIST['garments'].values():
         if g['from'] == 'sewn' or person(g['from']) or (g['from'], g['name']) in done: continue
         done.add((g['from'], g['name']))
-        for key in LIST['bodies'].values(): print(g['from'], g['name'], '->', key, 'hides', int(fitted(g['from'], g['name'], key)[-1].sum()))
+        for key in whom(LIST['bodies']).values(): print(g['from'], g['name'], '->', key, 'hides', int(fitted(g['from'], g['name'], key)[-1].sum()))
 
 
 def garments():
-    for body, key in LIST['bodies'].items():
+    for body, key in whom(LIST['bodies']).items():
         r = np.load(ROOT+key+'/rest.npz', allow_pickle=True); X, F, n = r['X'], r['F'], normals(r['X'], r['F']); worn = {name: dict(np.load(ROOT+key+f"/worn_{g['from']}_{g['name']}.npz")) for name, g in LIST['garments'].items()}
         off = {name: standoff(worn[name]['V'], X, F, np.isin(r['part'], ['trunk', 'leg', 'arm', 'neck'])) for name, g in LIST['garments'].items() if g['slot'] in ('legs', 'top', 'under')}
         for name, g in LIST['garments'].items():
@@ -267,7 +267,7 @@ def hair():
         first = lambda n: min(int(np.searchsorted(tri, n, 'right')), len(rows))          # whole cards within n triangles
         k = first(most); cards = {q: d['hair/'+q] for q in ('V', 'F', 'N', 'uv', 'W', 'C', 'D')}; few = {q: v[:tri[k-1]] if q == 'F' else v[:ver[k-1]] for q, v in cards.items()}
         levels = {id: [[e, int(tri[max(first(n*x), 1)-1])] for e, x in steps] for id, n in (('ribbons', tri[-1]), ('few', tri[k-1]))}
-        for body, key in LIST['bodies'].items():
+        for body, key in whom(LIST['bodies']).items():
             b = bod[body]; arrays = {}; hd = np.isin(a['part'], ['head', 'neck', 'trunk'])
             for id, q in {'cap': {q: d['hairbase/'+q] for q in ('V', 'F', 'N', 'uv', 'W', 'C', 'D')}, 'ribbons': cards, 'few': few}.items():
                 V, F, N, U, W, C, D = (q[x] for x in ('V', 'F', 'N', 'uv', 'W', 'C', 'D'))
@@ -297,14 +297,17 @@ def mouths(name, key):
     for m, q in zip(('albedo', 'surface'), mouth.picture(settings(key)['teeth']['shade'])): Image.fromarray(q).save(ROOT+key+f'/out/mouth_{m}.png'); picture(ROOT+key+f'/out/mouth_{m}.png', f'{name}_mouth_{m}')
 
 
-def textures():
-    hair_textures()
-    for name, key in LIST['bodies'].items():
+def skins():
+    """The pictures of the people themselves: all a new one needs."""
+    for name, key in whom(LIST['bodies']).items():
         for s, maps in (('head', ('albedo', 'normal', 'surface')), ('body', ('albedo', 'normal', 'surface'))):
             for m in maps: picture(ROOT+key+f'/out/{s}_{m}.png', f'{name}_{s}_{m}')
         picture(ROOT+key+'/out/eye_albedo.png', name+'_eyes_albedo')
         mouths(name, key)
-    lash_texture()
+
+
+def textures():
+    hair_textures(); skins(); lash_texture()
     for name, g in LIST['garments'].items():
         if 'looks' in g: continue
         R = ROOT+g['from']+'/'+g['name']; r = np.asarray(Image.open(R+'_relief.png').convert('RGB')).astype(np.float32); xy = (r[..., :2]-128)/127

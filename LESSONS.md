@@ -41,6 +41,17 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   captures, one with bare arms, and check the volume against the stated weight.
 - **Cloth that is not drawn must hide nothing.** A shirt ended in a torn edge above the trousers because the trousers still hid it with a part that was left out.
 
+- **A third body finds what two hid.** Trousers hung 6 to 15 cm low between the legs of both captured people, in every picture shown and
+  through one review, because nobody else was there to compare with. A generated person of another build showed it, and a search
+  window for the bridge of the nose that only fitted two noses, in the first hour. Try a tool on somebody it was not made for.
+- **A scan keeps the bad posture with the good cloth.** The bodies were even to a tenth of a millimetre at the joints, and people still
+  looked crooked: the unevenness sat in shirts and trousers scanned on people who stood with one shoulder up, and in a stance
+  copied from one man. The owner saw it, no test did. Measure every asset against its own mirror image, not only the skeleton.
+- **Look whether a setting's name is taken.** A new setting `even` met an old one of 60 in one garment's file and blew the blazer up.
+  A share is now refused above 1, and a garment that moves further than a correction can is left as it was.
+- **Take proportions from a survey, not from a person or by eye.** A blend of four faces kept a heavy man's cheeks and a small woman's
+  skull. Six head measures of people of the wanted build put that right where turning the shares did not.
+
 ## Motion and feel
 
 - **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.

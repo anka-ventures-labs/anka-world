@@ -100,13 +100,14 @@ def bearing(source, box, _known={}):
     whatever slouch the body model happens to rest in: her neck came out 16
     degrees and her chest 5 further forward than in her own capture. So
     standing is matched to standing: the wearer's upright captures, as fitted,
-    against the mean of the performer's neutral idle. The head's own direction is
+    against the mean of the performer's neutral idle. `stands` in library.json names
+    the captures: a set that many people move by must not carry one man's stoop. The head's own direction is
     left as captured, so gaze and nods stay. Another rig has no neutral of the
     same person, so only the neck, the same in all of them, is taken from it."""
     if (source, box) not in _known:
         LISTED = json.load(open(os.path.join(HERE, 'library.json'))); key = LISTED['bodies'][LISTED['sets'][box]]; stands = []
-        for k in settings(key)['captures']:
-            w = np.load(ROOT+k+'/person.npz', allow_pickle=True); q = Ro.from_matrix(moves(w['rstate'], w['state'])[ON][:, :3, :3]); v = {n: float(tilt(q[[NAMES.index(n)]], q[[0]])[0]) for n in ('Hips',)+TRUNK}
+        for k in LISTED.get('stands', {}).get(box) or settings(key)['captures']:
+            p = ROOT+k+'/person.npz'; w = np.load(p if os.path.exists(p) else ROOT+k+'/body3.npz', allow_pickle=True); q = Ro.from_matrix(moves(w['rstate'], w['state'])[ON][:, :3, :3]); v = {n: float(tilt(q[[NAMES.index(n)]], q[[0]])[0]) for n in ('Hips',)+TRUNK}
             s = w['state'][ON][:, :3]/100; x = s[NAMES.index('LeftUpperLeg')]-s[NAMES.index('RightUpperLeg')]; v['line'] = line(s, x)
             if abs(v['UpperChest']) < np.radians(12): stands.append(v)
         c = Box(('f' if source == 'cmu' else source)+'_idle_neutral_01'); idle = {n: float(tilt(c.R[BOX[n]]*c.R0[BOX[n]].inv(), c.R['Pelvis']*c.R0['Pelvis'].inv()).mean()) for n in TRUNK}
@@ -150,6 +151,14 @@ def retarget(c, how, stance={}):
     ratio = leg(at, 'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot')/leg(src, 'LeftUpperLeg', 'LeftLowerLeg', 'LeftFoot')
     mid = (c.P[c.names['LeftUpperLeg']]+c.P[c.names['RightUpperLeg']])/2; hips = U.apply(mid*ratio)-G['Hips'].apply((at('LeftUpperLeg')+at('RightUpperLeg'))/2-at('Hips'))
     return G, hips
+
+
+def level(G, hips):
+    """The shoulders of somebody who just stands, level on average. The performers stood with one 10 mm up. The head and what is below the chest stay."""
+    P = forward(G, hips); d = P['LeftUpperArm']-P['RightUpperArm']; x = d*[1, 0, 1]; up = float(np.arctan2(d[:, 1], np.linalg.norm(x, axis=1)).mean()); ahead = np.cross(x/np.linalg.norm(x, axis=1, keepdims=True), [0, 1., 0]); arms = [n for n in NAMES if any(k in n for k in ('Shoulder', 'Arm', 'Hand', 'Index', 'Middle', 'Ring', 'Little', 'Thumb'))]
+    out = dict(G)
+    for n, much in [('Chest', .4), ('UpperChest', 1.)]+[(n, 1.) for n in arms]: out[n] = Ro.from_rotvec(ahead*(-up*much))*G[n]
+    P = forward(out, hips); d = P['LeftUpperArm']-P['RightUpperArm']; print('shoulders %.0f mm apart in height, now %.0f' % (np.linalg.norm(d, axis=1).mean()*np.sin(up)*1000, d[:, 1].mean()*1000), end='; '); return out
 
 
 def forward(G, hips):
@@ -224,6 +233,7 @@ def make(name, how, box):
         go = hips[-1]-hips[0]; way = np.arctan2(go[0], go[2])-(np.pi if how.get('back') else np.pi/2*how['side'] if how.get('side') else 0); U = Ro.from_euler('Y', -way); G = {k: U*v for k, v in G.items()}; hips = U.apply(hips)
     if how.get('on'):
         G, hips = seated(G, how['on'], box)
+    if how.get('level'): G = level(G, hips)
     P = forward(G, hips); s = soles(G, P)
     if how.get('climb'): slope = (hips[-1]-hips[0])[1]*np.linspace(0, 1, T); hips[:, 1] -= slope; s[..., 1] -= slope[:, None]
     low = s[..., 1].min(1); v0 = np.linalg.norm(np.gradient(s, axis=0)*c.fps, axis=2)
@@ -279,6 +289,7 @@ def job(x):
 
 if __name__ == '__main__':
     from multiprocessing import Pool
-    work = [(name, how, box) for name, how in json.load(open(os.path.join(HERE, 'clips.json'))).items() if len(sys.argv) < 2 or name in sys.argv[1:] for box in how.get('sets', ('f', 'm'))]
+    only = [a for a in sys.argv[1:] if a in ('f', 'm')]; named = [a for a in sys.argv[1:] if a not in only]          # python clips.py [m] [NAME ...]
+    work = [(name, how, box) for name, how in json.load(open(os.path.join(HERE, 'clips.json'))).items() if not named or name in named for box in how.get('sets', ('f', 'm')) if not only or box in only]
     with Pool(3) as p:
         for said in p.imap(job, work): print(said, flush=True)

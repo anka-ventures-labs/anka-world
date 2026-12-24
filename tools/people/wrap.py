@@ -36,7 +36,7 @@ lr=np.array(lr); lt=np.array(lt); BL=sp.csr_matrix((np.ones(len(lr)),(np.arange(
 for _ in range(25): As=adj(sf,len(sv)); sv=.5*sv+.5*(As@sv)/np.asarray(As.sum(1)).ravel()[:,None]
 B=sp.csr_matrix((bary.ravel(),(np.repeat(np.arange(len(tri)),3),tri.ravel())),(len(tri),N))
 X=P.copy()
-ld=np.sqrt(igl.point_mesh_squared_distance(q,sv,sf.astype(np.int64))[0]); r0=q-B@P; bad=(ld>.003)|(np.linalg.norm(r0-np.median(r0,0),axis=1)>.012); bad&=~np.isin(idx,LIPS); print('landmarks dropped (on hair):',idx[bad&(w>0)]); w[bad]=0
+ld=np.sqrt(igl.point_mesh_squared_distance(q,sv,sf.astype(np.int64))[0]); r0=q-B@P; bad=(ld>.003)|(np.linalg.norm(r0-np.median(r0,0),axis=1)>mk.get('far',.012)); bad&=~np.isin(idx,LIPS); print('landmarks dropped (on hair):',idx[bad&(w>0)]); w[bad]=0
 # edge of the captured skin: a nearest point there means the real one is missing
 ed=np.sort(np.vstack([sf[:,[0,1]],sf[:,[1,2]],sf[:,[2,0]]]),1); ue,ct=np.unique(ed,axis=0,return_counts=True); rim=np.zeros(len(sv),bool); rim[ue[ct==1].ravel()]=True
 Nb=(M>0).astype(float); deg=np.asarray(Nb.sum(1)).ravel()

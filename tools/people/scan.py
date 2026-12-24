@@ -19,3 +19,6 @@ def load(key,stem):
         v=np.array(v,np.float64); v=np.stack([-v[:,0],v[:,2],v[:,1]],1)   # z up, facing +y -> y up, facing +z
         np.savez(c,v=v.astype(np.float32),t=np.array(t,np.float32),f=np.array(f,np.int32)-1,g=np.array(g,np.int32)-1)
     d=np.load(c); return d['v'],d['f'],d['t'],d['g']
+def whom(people):
+    """Of the people in library.json those that ATUM_ONLY names (theo,mara), or all: a new person need not wait for everybody else to be dressed again."""
+    only=[k for k in os.environ.get('ATUM_ONLY','').split(',') if k]; return {k:v for k,v in people.items() if not only or k in only}

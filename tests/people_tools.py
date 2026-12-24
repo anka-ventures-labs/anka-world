@@ -7,8 +7,9 @@ import numpy as np
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'people'))
 import itertools
-from fit import belted, clear, closed, depth, facing, follow, loops, nearest, sewn_up, standoff, transfer, tuck, unfrayed
+from fit import belted, clear, closed, crotch, depth, evened, facing, follow, loops, nearest, raised, sewn_up, standoff, transfer, tuck, unfrayed
 from trimath import normals
+import tape
 
 
 def limb(radius, length, rows=48, around=40, start=0.):
@@ -208,4 +209,34 @@ try:
 except ImportError: print('SKIP colour of the teeth: OpenCV is not installed')
 print('PASS teeth, gums and tongue in two made-up heads')
 print('PASS crown, parting, shoulder and lids of made-up heads')
+# trousers that hang like a web between the legs are pulled up to where the legs part; the outer seams stay
+leg_, LF_ = limb(.06, .8); hip_, HF_ = limb(.115, .3, 24, 40, .79); left_, right_ = leg_+[.072, 0, 0], leg_-[.072, 0, 0]
+seat_ = np.vstack([hip_, [[0, .79, 0]]]); cap_ = np.c_[np.arange(40), np.roll(np.arange(40), -1), np.full(40, len(hip_))]; cap_ = cap_ if normals(seat_, np.vstack([HF_, cap_]))[-1, 1] < 0 else cap_[:, ::-1]
+BV_ = np.vstack([left_, right_, seat_]); n_ = len(leg_); BF_ = np.vstack([LF_, LF_+n_, np.vstack([HF_, cap_])+2*n_]); part_ = np.array(['leg']*(2*n_)+['trunk']*len(seat_))
+u_, v_ = np.meshgrid(np.linspace(-.14, .14, 57), np.linspace(0, 1, 60), indexing='ij'); low_ = np.maximum(.66-2.5*np.abs(u_), .35); sheet_ = np.stack([u_, 1.05-v_*(1.05-low_), np.full_like(u_, .16)], 2).reshape(-1, 3); g_ = np.arange(57*60).reshape(57, 60)
+ST_ = np.vstack([np.c_[g_[:-1, :-1].ravel(), g_[:-1, 1:].ravel(), g_[1:, :-1].ravel()], np.c_[g_[1:, :-1].ravel(), g_[:-1, 1:].ravel(), g_[1:, 1:].ravel()]])
+got_, up_ = raised(sheet_, ST_, BV_, BF_, part_, .95, .4)
+assert abs(crotch(got_, .95, .4)-(.79-.03)) < .008 and abs(up_-.125) < .01, (crotch(got_, .95, .4), up_)
+side_ = np.abs(sheet_[:, 0]) > .115; assert np.abs(got_[side_]-sheet_[side_]).max() < 1e-6
+assert (np.diff(got_.reshape(57, 60, 3)[..., 1], axis=1) < 0).all()                  # nothing folds over itself
+assert raised(got_, ST_, BV_, BF_, part_, .95, .4)[1] == 0                         # and once is enough
+
+# a shirt off somebody crooked: one side 5 cm lower and 2 cm wider. Made even, both sides are alike and the folds are still there
+shirt_, HT_ = limb(lambda y: .15+.004*np.sin(y*120), .5, 80, 60); w_ = shirt_[:, 0]/.15; bent_ = shirt_+np.stack([.02*np.clip(w_, 0, 1), -.025*w_, 0*w_], 1); made_ = evened(bent_, HT_)
+hem_ = lambda v: v[(v[:, 0] > .1) & (v[:, 1] < v[:, 1].min()+.09), 1].min()-v[(v[:, 0] < -.1) & (v[:, 1] < v[:, 1].min()+.09), 1].min()
+assert abs(hem_(bent_)) > .03 and abs(hem_(made_)) < .004, (hem_(bent_), hem_(made_))
+assert abs(bent_[:, 0].max()+bent_[:, 0].min()) > .018 and abs(made_[:, 0].max()+made_[:, 0].min()) < .003, (made_[:, 0].max(), made_[:, 0].min())
+row_ = np.linalg.norm(made_.reshape(80, 60, 3)[20:60, 15, [0, 2]], axis=1); assert np.ptp(row_-np.convolve(np.pad(row_, 7, mode='edge'), np.ones(15)/15, 'valid')) > .005, np.ptp(row_)
+
+# the tape: round a limb, taut over a hollow, and what it says of the people in a survey
+tube_, TF_ = limb(.05, .4); line_ = tape.outline(tube_, TF_, np.array([0, .2, 0]), np.array([0, 1., 0])); assert abs(tape.girth(tube_, line_)-2*np.pi*.05) < .0005, tape.girth(tube_, line_)
+dent_ = tube_.copy(); dent_[:, 2] = np.where(dent_[:, 2] > .03, .06-dent_[:, 2], dent_[:, 2]); taut_ = tape.girth(dent_, tape.outline(dent_, TF_, np.array([0, .2, 0]), np.array([0, 1., 0]))); flat_ = 2*np.pi*.05-2*.05*(np.arccos(.6)-np.sin(np.arccos(.6))); assert abs(taut_-flat_) < .002, (taut_, flat_)
+import csv, tempfile
+with tempfile.TemporaryDirectory() as at_:
+    keys_ = sorted(set(tape.AT+tape.LEVELS+tape.HEAD)); rows_ = [{**{k: 1000+i for k in keys_}, 'interpupillarybreadth': 630, 'stature': 1800+i, 'weightkg': 700+i, 'Age': 20+i} for i in range(20)]
+    with open(os.path.join(at_, 'ANSUR II MALE Public.csv'), 'w', newline='') as f_: w_ = csv.DictWriter(f_, rows_[0]); w_.writeheader(); w_.writerows(rows_)
+    asked_ = tape.Survey(at_, {'sex': 'm', 'age': [20, 29], 'stature': [1.8, 1.9]}); assert asked_.count == 10 and abs(asked_.mean['stature']-1.8045) < 1e-9 and abs(asked_.mean['interpupillarybreadth']-.063) < 1e-9 and abs(asked_.mean['weight']-70.45) < 1e-9, asked_.mean
+    try: tape.Survey(at_, {'sex': 'm', 'age': [20, 22]}); raise AssertionError('three people are not a crowd')
+    except SystemExit: pass
+
 print('PEOPLE TOOLS OK')

@@ -1,5 +1,5 @@
 {
- "bodies": {"mara": "mara", "owen": "owen"}, "sets": {"f": "mara", "m": "owen"},
+ "bodies": {"mara": "mara", "owen": "owen", "theo": "theo", "zuri": "zuri"}, "sets": {"f": "mara", "m": "owen"}, "stands": {"f": ["HSR0028-058"], "m": ["HSR0028-058", "HSR0081-074"]},
  "hair": {"long": "HSR0028-058", "short": "HSR0040-037"},
  "garments": {
   "blouse": {"from": "HSR0028-058", "name": "top", "slot": "top"},
@@ -10,10 +10,10 @@
   "boots": {"from": "HSR0040-037", "name": "shoe", "slot": "feet", "rough": 0.7},
   "blazer": {"from": "HSR0112-062", "name": "top", "slot": "over", "rough": 0.8, "on": ["shirt", "shirt_in", "tank", "tee", "chinos", "blue_jeans", "worn_jeans"], "room": 0.05, "plain": {"window": 0.02, "grain": 0.45}},
   "shirt": {"from": "HSR0023-060", "name": "top", "slot": "top", "rough": 0.9, "color": [0.93, 0.93, 0.92], "plain": {"stripes": true, "window": 0.03, "grain": 0.6}},
-  "shirt_in": {"from": "HSR0023-060", "name": "top", "slot": "under", "rough": 0.9, "color": [0.93, 0.93, 0.92], "looks": "shirt", "tucked": [0.095, -0.02], "rise": {"mara": 0.055}, "budget": 7000, "parts": ["trunk", "arm", "neck", "leg"]},
-  "chinos": {"from": "HSR0023-060", "name": "legs", "slot": "legs", "rough": 0.85, "rise": {"mara": 0.125}, "plain": {}},
-  "tank": {"thick": 0, "from": "sewn", "name": "tank", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.003, "taut": 3, "ease": 1.4, "most": 0.02, "folds": {"mara": "HSR0028-093_top", "owen": "HSR0040-086_top"}, "ribs": 330, "deep": 0.55, "band": 9, "color": [1.0, 0.985, 0.95]},
-  "tee": {"thick": 0, "from": "sewn", "name": "tee", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.004, "taut": 2, "ease": 1.25, "folds": {"mara": "HSR0028-093_top", "owen": "HSR0040-086_top"}, "ribs": 0, "deep": 0.0, "band": 16, "color": [1.0, 0.99, 0.965]},
+  "shirt_in": {"from": "HSR0023-060", "name": "top", "slot": "under", "rough": 0.9, "color": [0.93, 0.93, 0.92], "looks": "shirt", "tucked": [0.095, -0.02], "rise": {"mara": 0.055, "theo": 0.035, "zuri": 0.055}, "budget": 7000, "parts": ["trunk", "arm", "neck", "leg"]},
+  "chinos": {"from": "HSR0023-060", "name": "legs", "slot": "legs", "rough": 0.85, "rise": {"mara": 0.125, "theo": 0.035, "zuri": 0.125}, "plain": {}},
+  "tank": {"thick": 0, "from": "sewn", "name": "tank", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.003, "taut": 3, "ease": 1.4, "most": 0.02, "folds": {"mara": "HSR0028-093_top", "owen": "HSR0040-086_top", "theo": "HSR0040-086_top", "zuri": "HSR0028-093_top"}, "ribs": 330, "deep": 0.55, "band": 9, "color": [1.0, 0.985, 0.95]},
+  "tee": {"thick": 0, "from": "sewn", "name": "tee", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.004, "taut": 2, "ease": 1.25, "folds": {"mara": "HSR0028-093_top", "owen": "HSR0040-086_top", "theo": "HSR0040-086_top", "zuri": "HSR0028-093_top"}, "ribs": 0, "deep": 0.0, "band": 16, "color": [1.0, 0.99, 0.965]},
   "t_shirt": {"thick": 0, "room": 0.02, "from": "HSR0028-093", "name": "top", "slot": "top", "rough": 0.9},
   "polo": {"thick": 0, "room": 0.018, "from": "HSR0040-086", "name": "top", "slot": "top", "rough": 0.9},
   "shorts": {"from": "HSR0040-086", "name": "legs", "slot": "legs", "rough": 0.82},

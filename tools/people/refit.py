@@ -10,7 +10,7 @@ from bake import *
 import gl
 from scipy.spatial import cKDTree
 from rig import *
-from fit import follow, clear, transfer, nearest, smooth_field, settle
+from fit import follow, clear, transfer, nearest, smooth_field, settle, raised, evened, nudged
 
 
 
@@ -69,11 +69,19 @@ def fitted(owner, name, wearer, gap=None):         # the owner is a capture, the
             loose = mk.get('loose_fit', .018); lap = adjacency(t, len(v)); much = .6; rounds = 1
             if name == 'legs':          # and trousers are held up at the waist, whoever wears them: again and again, because the smoothing takes most of it back
                 belt = np.clip((v[:, 1]-v[:, 1].max()+.13)/.07, 0, 1); loose = loose+(min(loose, WAIST)-loose)*belt; rounds = 8
+            else: belt = np.ones(len(v))
+            tight, reach = settings(wearer).get('drape', {}).get(name), .09
+            if tight: loose, rounds, reach = np.minimum(loose, tight), 6, .16          # somebody slim in the clothes of somebody who is not
             for r_ in range(rounds):
                 d, i, w, c = nearest(v, b['X'], b['F']); n = (normals(b['X'], b['F'])[b['F'][i]]*w[..., None]).sum(1); up = ((v-c)*n).sum(1)
-                v = v+smooth_field(-n*(np.maximum(up-loose, 0)*(much if r_ == 0 else belt)*(d < .09))[:, None], lap, 60 if r_ == 0 else 12)
+                v = v+smooth_field(-n*(np.maximum(up-loose, 0)*(much if r_ == 0 else belt)*(d < reach))[:, None], lap, 60 if r_ == 0 else 12)
             v, left = clear(v, t, b['X'], b['F'], gap or mk.get('clear', .003)); print(name, owner, '->', wearer, 'left inside mm %.1f' % (left*1000))
         V = v[back]
+    if name != 'shoe' and mk.get('straight', 1):
+        was = V; V, left = nudged(evened(V, T, share=mk.get('straight', 1)), T, b['X'], b['F'], gap or mk.get('clear', .003)); far = np.linalg.norm(V-was, axis=1).max(); print(name, owner, 'on', wearer, 'made even, moved by up to %.0f mm, left inside mm %.1f' % (far*1000, left*1000))
+        if far > .1: print('  too far for a correction: left as it was'); V = was
+    if name == 'legs':
+        q = lambda n: b['J'][NAMES.index(n)][1]; V, up = raised(V, T, b['X'], b['F'], b['part'], q('Hips'), q('LeftLowerLeg'), gap=gap or mk.get('clear', .003)); print(name, owner, 'on', wearer, 'pulled up between the legs by %.0f mm' % (up*1000))
     if name != 'shoe': W, _ = transfer(V, T, b['X'], b['F'], b['B'], parts, far=.08)
     first, back = weld(V); N = g['N'] if wearer == who else normals(V[first], back[T])[back]
     hit, rim = covered(b, V, T, N); hit &= parts
@@ -87,7 +95,7 @@ if __name__ == '__main__':
     LIST = json.load(open(os.path.join(HERE, 'library.json'))); WORN = {}
     for g in LIST['garments'].values():
         if g['from'] != 'sewn' and person(g['from']) and (not sys.argv[1:] or g['from']+'/'+g['name'] in sys.argv[1:]): WORN.setdefault(g['from'], []).append(g['name'])
-    for wearer in LIST['bodies'].values():
+    for wearer in whom(LIST['bodies']).values():
         for owner in WORN:
             ms = []; b = body(wearer)
             for name in WORN[owner]:

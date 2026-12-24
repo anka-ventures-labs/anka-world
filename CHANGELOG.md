@@ -471,3 +471,15 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 - 655 stones cost about 1 ms (0.7 to 1.2) on an M2 Mac mini. The first version cost five times that and looked the same, see [LESSONS.md](LESSONS.md).
 - `tools/play/compare_views.py` says which fixed views a change has moved and shows them side by side. `check.py --together 4` runs a place's tests in four parts at once.
 - Existing places see no change.
+
+## People: new ones out of several real ones · 24 December 2026
+
+- `tools/people/mix.py` makes a person nobody captured: the build from the US Army's body survey, the face region by region and the skin in layers from several scans. `new.sh NAME` goes
+  from the recipe to the packed library and fits all clothes, hair and pieces on the way. `theo` and `zuri` are the first two, made from four scans.
+- People are even now. Clothes no longer keep how crooked their first wearer stood (one had a shoulder 19 mm up, and hems hung up to 38 mm lower on one side), mixed faces are alike on both
+  sides, standing clips hold the shoulders level, and the men's clips no longer carry one man's stoop. **Clips must be made again too.**
+- Trousers part where the legs do. They hung 6 to 15 cm low on both captured people. **Garments must be made again.**
+- Glasses find the bridge of any nose. `ATUM_ONLY` limits the clothes steps to one body.
+- `people_tools.py` tests the straightening, the trousers, the tape measure and the reading of the survey, each seen failing on a fault put in by hand.
+- All of it is in Atum World, since any place needs more than two people. Recipes are here, the people themselves stay private.
+- Not done: more faces to mix from, more hairstyles, a walk of their own, and nobody has yet judged them in a game or on a real GPU.

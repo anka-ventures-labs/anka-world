@@ -1,6 +1,6 @@
 # Handoff: people seen close
 
-State on 23 December 2026, for whoever takes over. The addon's
+State on 24 December 2026, for whoever takes over. The addon's
 [README](../../addons/anka_world/people/README.md) says how a game uses the people,
 the [README here](README.md) how they are made. Delete this file when the list
 under "Open" is empty.
@@ -14,9 +14,9 @@ measurements, are in that folder too.
 
 | | |
 | --- | --- |
-| People | `mara` and `owen`, each measured from two captures, compared with photographs of the same person |
-| Clothes | 16 garments, cap, glasses, watch and bag, any of them on either person |
-| Hair | Two styles on either head, any colour, long hair trails |
+| People | `mara` and `owen`, each measured from two captures, compared with photographs of the same person. `theo` and `zuri`, mixed from four scans by `mix.py` |
+| Clothes | 16 garments, cap, glasses, watch and bag, any of them on anybody |
+| Hair | Two styles on any head, any colour, long hair trails |
 | Motion | 174 clips for each set, and driving, boarding, sitting, carrying, sipping, reaching, gaze, moods |
 
 Everything was judged on a software renderer (lavapipe), in stills and short films.
@@ -48,10 +48,16 @@ Everything was judged on a software renderer (lavapipe), in stills and short fil
    whose licence must be cleared first, or the weights trained again on MHR bodies.
    Best first use: baking a loose garment, not solving it in the game.
 9. No swimming, cycling or hugging.
+10. Mixed people: more faces to mix from (six persons of HSRD-100 are untouched), young men's and curly
+    hair, their own way of standing and walking, and `t_shirt`, whose hem and sleeves are ragged on men.
 
 ## Clips
 
-174 clips for each set. `clips.json` says where each comes from and how it is cut:
+174 clips for each set. `stands` in `library.json` names the captures whose upright
+stance a set takes. Set `m` had the stoop of one man, who pushed his head some 17
+degrees further forward than she did, and everybody who moved by it had it too. It now
+stands as two young people did. `level` in `clips.json` levels the shoulders of the
+standing clips, which the performers held about 10 mm apart. `clips.json` says where each comes from and how it is cut:
 
 | Key | Means |
 | --- | --- |

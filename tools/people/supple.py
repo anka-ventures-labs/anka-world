@@ -17,7 +17,7 @@ from rig import *
 from fit import simplex, blend_weights
 NAME = sys.argv[1]; WHO = settings(NAME); T = lambda a: torch.tensor(np.asarray(a), dtype=torch.float32); PN = list(MHR_PARAMETERS); at = PN.index
 R = dict(np.load(ROOT+NAME+'/rest.npz', allow_pickle=True)); X0, B0 = R.get('X_true', R['X']), R.get('B_true', R['B']); F, part, J = R['F'], R['part'], R['J']
-W = np.load(ROOT+WHO['captures'][0]+'/person.npz', allow_pickle=True); keep = np.array([any(k in n for k in ('scale', 'length', 'width')) for n in PN]); m = MHR.from_files(folder='mhr/assets', device=torch.device('cpu'), lod=1); base = (W['pose']*keep)[0]
+W = np.load(ROOT+WHO.get('captures', [NAME])[0]+'/person.npz', allow_pickle=True); keep = np.array([any(k in n for k in ('scale', 'length', 'width')) for n in PN]); m = MHR.from_files(folder='mhr/assets', device=torch.device('cpu'), lod=1); base = (W['pose']*keep)[0]
 rng = np.random.default_rng(4)
 
 

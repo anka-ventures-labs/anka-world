@@ -233,6 +233,53 @@ def belted(V, F, W, X, BF, line, level, snug=.009, deep=.036, ease=.13):
     return (P+n*np.maximum(np.where(h > -.12, snug*.9, .003)-((P-c)*n).sum(1), 0)[:, None])[back]          # a waist has no folds to spare, so no push is spread
 
 
+def fork(X, part, hips, knee):
+    """The height at which the legs part."""
+    m = np.isin(part, ['trunk', 'leg']) & (np.abs(X[:, 0]) < .006) & (X[:, 1] < hips) & (X[:, 1] > knee); return float(X[m, 1].min())
+
+
+def crotch(V, hips, knee):
+    """The same of a pair of trousers, or nothing if they have none there."""
+    m = (np.abs(V[:, 0]) < .012) & (V[:, 1] < hips) & (V[:, 1] > knee); return float(V[m, 1].min()) if m.any() else None
+
+
+def raised(V, F, X, BF, part, hips, knee, low=.03, gap=.004, side=.11):
+    """Trousers pulled up between the legs until they part `low` under where the legs do. Where somebody's thighs touch,
+    no camera saw the cloth between them, and what a scan has there hangs down like a web. The outer seams stay."""
+    first, back = weld(V); P, T = V[first].copy(), back[F]; at = crotch(P, hips, knee)
+    if at is None: return V, 0.
+    up = fork(X, part, hips, knee)-low-at
+    if up < .01: return V, 0.
+    soft = lambda t: (lambda t: t*t*(3-2*t))(np.clip(t, 0, 1)); y = P[:, 1]; above = soft((hips+.03-y)/(hips+.03-at)); below = soft((y-knee-.02)/(at-knee-.02)); P[:, 1] += up*np.where(y > at, above, below)*soft(1-np.abs(P[:, 0])/side)
+    P, _ = clear(P, T, X, BF, gap); return P[back], up
+
+
+def nudged(V, F, body, BF, gap, rounds=8):
+    """What `clear` does, for cloth that is nearly clear already: small pushes, shared with the neighbours, that cannot
+    run away. In layers of cloth, as in a lapel, `clear` can."""
+    first, back = weld(V); P, T = V[first].copy(), back[F]; A = adjacency(T, len(P)); BN = normals(body, BF)
+    def need(gap):
+        d, i, w, c = nearest(P, body, BF); way = (BN[BF[i]]*w[..., None]).sum(1); way /= np.linalg.norm(way, axis=1, keepdims=True)+1e-12; return way*(np.maximum(gap-((P-c)*way).sum(1), 0)*(d < .05))[:, None]
+    for _ in range(rounds): P = P+smooth_field(need(gap*1.1), A, 6)*1.5
+    P = P+need(gap*.8); return P[back], float(np.linalg.norm(need(gap*.8), axis=1).max())
+
+
+def evened(V, F, rounds=30, turns=10, share=1.):
+    """A garment as an even body would wear it. People do not stand straight while they are scanned: one shoulder is
+    up, a shirt has slipped, and the cloth keeps it for good. Every point goes halfway to where its counterpart on the
+    mirrored garment lies, edges to edges, and because that move is smoothed the folds stay as they are."""
+    first, back = weld(V); P, T = V[first].copy(), back[F]; A = adjacency(T, len(P)); e = np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1); u, n_ = np.unique(e, axis=0, return_counts=True); rim = np.unique(u[n_ == 1]); flip = np.array([-1, 1, 1.])
+    assert 0 <= share <= 1, 'a share of the way, not %s' % share
+    for _ in range(turns):
+        n = normals(P, T); d, i, w, c = nearest(P, P*flip, T[:, ::-1]); m = ((n*flip)[T[:, ::-1][i]]*w[..., None]).sum(1); go = c-P; sure = ((m*n).sum(1) > .3) & (d < .08)
+        if len(rim):
+            e_ = u[n_ == 1]; q = np.vstack([P[e_[:, 0]]*(1-k)+P[e_[:, 1]]*k for k in (0, .25, .5, .75)])*flip; d, i = cKDTree(q).query(P[rim]); go[rim] = q[i]-P[rim]; sure[rim] = d < .08
+        go = np.where(sure[:, None], go, 0)*.5*share; much = sure.astype(float); D = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
+        for _ in range(rounds): go = .5*go+.5*(A@go)/D[:, None]; much = .5*much+.5*(A@much)/D
+        P = P+go/np.maximum(much, .3)[:, None]
+    return P[back]
+
+
 def loops(T):
     """The open edges as closed rings of vertices, in the direction of their triangles. Rings that touch themselves are left out."""
     e = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); key = np.sort(e, 1); _, i, c = np.unique(key, axis=0, return_index=True, return_counts=True); e = e[i[c == 1]]; a, n = np.unique(e[:, 0], return_counts=True); twice = set(a[n > 1].tolist()); to = dict(e.tolist()); out = []

@@ -46,7 +46,7 @@ def ray(V, T, o, d, far=.4):
 
 
 def glasses(b):
-    X, F = b['X'], b['F']; e = {s: at(b, s+'Eye') for s in ('Left', 'Right')}; c = (e['Left']+e['Right'])/2; half = e['Left'][0]-c[0]; front = lambda x, y: X[(np.abs(X[:, 0]-x) < .004) & (np.abs(X[:, 1]-y) < .004) & (b['part'] == 'head')][:, 2].max()
+    X, F = b['X'], b['F']; e = {s: at(b, s+'Eye') for s in ('Left', 'Right')}; c = (e['Left']+e['Right'])/2; half = e['Left'][0]-c[0]; hd = X[(b['part'] == 'head') & (X[:, 2] > c[2])]; front = lambda x, y: (lambda d: hd[d < max(.004, np.sort(d)[3])][:, 2].max())(np.abs(hd[:, :2]-[x, y]).max(1))          # the foremost of the points there: at least three, however far apart they lie on this nose
     bridge = front(c[0], c[1]-.004)+.0025; z = max(bridge-.004, front(e['Left'][0], c[1])+.012); a = np.linspace(0, 2*np.pi, 48, endpoint=False); rims_, lens = [], []; wide, tall = .0245, .0205
     def ring(s, k=1.):
         x = np.sign(np.cos(a))*np.abs(np.cos(a))**.8*wide*k; y = np.sign(np.sin(a))*np.abs(np.sin(a))**.8*tall*k; cx = c[0]+s*(half+.0015); return np.stack([cx+x, c[1]-.004+y, z-((cx+x-c[0])/.07)**2*.010-(c[1]+y-c[1])*-.10*0-y*.08*-1*0], 1)
@@ -123,7 +123,7 @@ if __name__ == '__main__':
     todo = sys.argv[1:]
     if not todo or 'bag' in todo: leather('bag', LIST['garments']['bag'])
     for piece in (glasses, cap, watch):
-        for n, key in LIST['bodies'].items():
+        for n, key in whom(LIST['bodies']).items():
             if todo and piece.__name__ not in todo: continue
             b = body(key); bone, parts, mats, *more = piece(b); o = at(b, bone); arrays = {}; more = more[0] if more else {}
             if 'dome' in more: more['dome'] = [more['dome']['at'].tolist(), more['dome']['height'], more['dome']['low']]

@@ -43,7 +43,7 @@ def sew(name, how):
     _, fi, w, _ = nearest(V, b['X'], F); corner = F[fi]; c = connected(T, len(V)); big = np.bincount(c[T[:, 0]]).argmax(); T = T[c[T[:, 0]] == big]; u, i = np.unique(T, return_inverse=True); V, corner, w, T = V[u], corner[u], w[u], i.reshape(-1, 3)
     halves = lambda a, u: np.vstack([a, (a[u[:, 0]]+a[u[:, 1]])/2]); V, T, U = finer(V, T)
     vm, ix, uv = xatlas.parametrize(V.astype(np.float32), T.astype(np.uint32)); T2 = ix.astype(np.int64); first = True
-    for who, key in LIST['bodies'].items():
+    for who, key in whom(LIST['bodies']).items():
         b = body(key); X, N = b['X'], normals(b['X'], F); at_ = lambda a: halves(np.einsum('vkj,vk->vj', a[corner], w), U); S_, n_ = at_(X), at_(N); n_ /= np.linalg.norm(n_, axis=1, keepdims=True); h, seen = clearance(S_, n_, *(lambda d: (d['V'], d['F']))(np.load(ROOT+key+f"/worn_{how['folds'][who]}.npz")))
         # close at the neck and the arms, as worn elsewhere, and flat again inside the trousers
         hem = at(b, 'LeftUpperLeg')[1]; A0 = adjacency(T, len(S_)); h = harmonic(A0, np.where(seen, h, how['off']), seen); open_ = np.unique(rims(T)); up = open_[S_[open_, 1] > hem+.05]; close = np.clip(cKDTree(S_[up]).query(S_)[0]/.045, 0, 1); close = close*close*(3-2*close); low = np.clip((S_[:, 1]-hem+.03)/.07, 0, 1)
