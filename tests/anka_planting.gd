@@ -47,8 +47,8 @@ func grove(folder: String) -> void:
 	for kind in ["round", "feather"]: tilted.plant(kind, PackedFloat32Array([0, 0, 0, 0, 1]))
 	tilted.finish()
 	var leaves := tilted.materials().filter(func(m): return m.shader.resource_path.ends_with("/leaf.gdshader"))
-	var sloped := leaves.filter(func(m): return m.get_shader_parameter("sloped"))
-	expect(sloped.size() * 2 == leaves.size() and sloped.all(func(m): return m.get_shader_parameter("slopes") and m.get_shader_parameter("map") == tilted._kinds.round.leaf), "%d of %d leaves have slopes" % [sloped.size(), leaves.size()])
+	var round_: Texture2D = tilted._kinds.round.leaf
+	expect(leaves.any(func(m): return m.get_shader_parameter("sloped")) and leaves.all(func(m): return (m.get_shader_parameter("sloped") == true and m.get_shader_parameter("slopes") != null) == (m.get_shader_parameter("map") == round_)), "Slopes on the wrong leaves")
 	tilted.free()
 	# Two groves unlike each other, one of them far from the origin.
 	for place in [[Vector3.ZERO, {}], [Vector3(-4200, 3, 900), {"near": 20.0, "mid": 60.0, "band": 4.0}]]:
