@@ -375,6 +375,7 @@ func parked() -> void:
 		traffic.setup(net, 1)
 		traffic.unseen = func(_at): return false
 		traffic.stand(case[0])
+		_alike(traffic, "with %d bodies" % case[0].size())
 		var bike := Traffic.kind({"width": 0.7, "length": 2.0, "pace": 1.3})
 		# A junction piece that is shut shuts what lies behind it as well, for whoever comes from there.
 		var there := func(kind): return traffic.fits(2, kind) and traffic.fits(3, kind)
@@ -482,6 +483,7 @@ func manners(town: Town) -> void:
 	van.side = 1.1
 	var rider := traffic.add(BIKE, long, 5.0)
 	for i in 60 * 14: traffic.step(1 / 60.0)
+	_kept(net)
 	check(rider.lane != long or rider.s > 45.0, "a rider passes a van at the side, %.1f" % rider.s)
 	# A way to a place, and the end of it.
 	var alley := range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Cross Street" and not net.is_turn(id))
@@ -506,3 +508,47 @@ func manners(town: Town) -> void:
 	var here := net.point(long, 20.0)
 	var found := net.nearest(here + net.way(long, 20.0).cross(Vector3.UP) * 0.5, net.way(long, 20.0))
 	check(found.lane == long and absf(found.s - 20.0) < 0.1 and absf(found.off - 0.5) < 0.05, "which lane somebody is in")
+
+
+# Which lanes a sort of vehicle may take, worked out the long way: whatever leads nowhere goes, until nothing does.
+func _alike(traffic: Traffic, what: String) -> void:
+	var net: Network = traffic.net
+	for said in [{}, {"width": 0.7, "length": 2.0}, {"width": 2.5, "length": 11.0, "as": "bus"}]:
+		var kind := Traffic.kind(said)
+		var good := {}
+		for i in net.lanes.size(): if net.takes(i, kind.width, kind.as): good[i] = true
+		var before := -1
+		while good.size() != before:
+			before = good.size()
+			for i in good.keys(): if not net.lanes[i].get("leave", false) and not Array(net.lanes[i].next).any(func(n): return good.has(n)): good.erase(i)
+		check(range(net.lanes.size()).all(func(i): return traffic.fits(i, kind) == good.has(i)), "%s: other lanes for %s than the long way finds" % [what, said])
+
+
+# What costs time is counted: a town is looked through once for each sort of vehicle, however often somebody parks, and nobody's place is worked out twice.
+func _kept(net: Network) -> void:
+	var traffic := Traffic.new()
+	traffic.setup(net, 3)
+	_alike(traffic, "a town")
+	var searched := traffic.searches
+	for i in range(0, net.lanes.size(), 7):
+		if net.is_turn(i) or net.length(i) < 12.0: continue
+		var at := net.point(i, net.length(i) * 0.5)
+		traffic.stand([{"pose": Transform3D(Basis.looking_at(net.way(i, net.length(i) * 0.5)), at), "half": Vector2(0.95, 2.3)}], true)
+	_alike(traffic, "cars right in some lanes")
+	check(traffic.searches == searched, "the whole town was looked through again %d times" % (traffic.searches - searched))
+	traffic.stand([])
+	_alike(traffic, "and gone again")
+	traffic.fill(12, [{}])
+	for i in 30: traffic.step(1 / 30.0)
+	var poses := traffic.poses
+	for i in 4:
+		for v in traffic.vehicles: if not v.away: traffic.pose(v)
+	check(traffic.poses - poses <= traffic.vehicles.size(), "%d places worked out for %d vehicles" % [traffic.poses - poses, traffic.vehicles.size()])
+	# Its place is the one that its lane says, also right after it has moved.
+	for v in traffic.vehicles:
+		if v.away or v.loose: continue
+		traffic.pose(v)
+		v.s = minf(v.s + 0.5, net.length(v.lane))
+		var kept := traffic.pose(v)
+		v.erase("stood")
+		check(kept.is_equal_approx(traffic.pose(v)), "an old place")

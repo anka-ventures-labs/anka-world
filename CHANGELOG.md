@@ -683,3 +683,11 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - A car that was left where nobody knows the ground now, two stretches back, stands as high as it stood, in a saved game too. It had sunk by 49 m. `footing.knows(x, z)` tells whether the ground is known.
 - After a review by another model, five repairs to the above: a pavement of its measured width has its wall also where the town ends, two stretches that would draw one ground are refused, a slip in the names of `more` is told,
   a provider of ground without `inside()` still works, and a car out of an older saved game stands on its street as soon as that stretch is there (`footing.elsewhere`).
+
+## A frame of the processor · 24 December 2026
+
+- Whenever somebody parked in a lane, `streets/traffic.gd` looked through the whole town again for each sort of vehicle: in Ocean Park, with 8,290 lanes, half a second of a busy four-core machine for each of twelve sorts, spread over the
+  next frames as so many stops. Now only the lane that is shut and those that lead nowhere else change, and the first search follows the lanes backwards instead of going round and round.
+- A vehicle's place is worked out once a frame, not four times, and not at all while it stands. Its way ahead is laid once for all people whom it might meet there. Traffic and driver of Ocean Park's avenue: 17.2 ms of the main thread before, 4.0 after; by the beach 23.9 and 4.7.
+- `tests/anka_streets.gd` compares the quick search with the long way, and counts searches and places instead of seconds.
+- The starter's `project.godot` has room for two reflection probes. The usual 64 take 509 MB on the card as soon as there is one, and the player's car has one. Two take 22.

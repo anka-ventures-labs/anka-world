@@ -225,6 +225,15 @@ func point(id: int, s: float) -> Vector3:
 	return at[id][i].lerp(at[id][i + 1], clampf((s - a[i]) / maxf(a[i + 1] - a[i], 1e-6), 0, 1))
 
 
+## So many metres to the right of a lane. Before its beginning and past its end it lies as far off as there.
+func beside(id: int, s: float, side_: float) -> Vector3:
+	var a := along[id]
+	var p := at[id]
+	var i := clampi(a.bsearch(s) - 1, 0, a.size() - 2)
+	var on := p[i].lerp(p[i + 1], clampf((s - a[i]) / maxf(a[i + 1] - a[i], 1e-6), 0, 1))
+	return on if side_ == 0.0 else on + (p[i + 1] - p[i]).normalized().cross(Vector3.UP) * side_
+
+
 func way(id: int, s: float) -> Vector3:
 	var a := along[id]
 	var i := clampi(a.bsearch(s) - 1, 0, a.size() - 2)
@@ -243,13 +252,19 @@ func project(id: int, p: Vector3) -> Dictionary:
 	return best
 
 
-## All lanes from which one gets to that one, itself included. The turns are among them.
-func leading(to: int, wide := 0.0, who := "") -> Dictionary:
+## The lanes and turns that lead right into this one.
+func before(id: int) -> PackedInt32Array:
 	if _before.is_empty():
 		_before.resize(lanes.size())
-		for id in lanes.size(): _before[id] = PackedInt32Array()
-		for id in lanes.size():
-			for n in lanes[id].next: _before[n].append(id)
+		for i in lanes.size(): _before[i] = PackedInt32Array()
+		for i in lanes.size():
+			for n in lanes[i].next: _before[n].append(i)
+	return _before[id]
+
+
+## All lanes from which one gets to that one, itself included. The turns are among them.
+func leading(to: int, wide := 0.0, who := "") -> Dictionary:
+	before(to)
 	var found := {to: true}
 	var open_ := [to]
 	while not open_.is_empty():

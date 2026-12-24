@@ -125,6 +125,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Compare like with like before blaming the new part.** The streamed game ran at half the speed of the window beside it, because it was driving and the window stood still.
 
 - **Another thread that asks the renderer waits for the next frame.** `Mesh.surface_get_arrays` in a worker cost a frame each time, and at the end of the game for ever. Keep the arrays beside the mesh. A test that never draws shows it.
+- **Find the spikes, not the average.** Traffic took 17 ms a frame on average, and most of that was one search of half a second every now and then. Count how often a search over a whole town runs, and hold that number in a test.
+- **A default may reserve for a crowd.** The first of 64 possible reflection probes took half a gigabyte on the card. Measure what the first one of anything costs.
 
 ## Tests and builds
 
