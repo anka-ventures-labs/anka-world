@@ -213,7 +213,10 @@ assert sheet["credit"] == '"A Van" by somebody, example.org/van, CC BY 4.0 (crea
 assert np.allclose(sheet["ends"], [2.53, 2.53], atol=0.02), sheet["ends"]
 for path in Path(__file__).resolve().parent.parent.glob("recipes/cars/*/recipe.json"):
     known = json.loads((path.parents[3] / "assets/cars" / path.parent.name / "sheet.json").read_text())
-    assert known["credit"] == adopt.credit(json.loads(path.read_text())["source"]), path
+    recipe = json.loads(path.read_text())
+    # A model that somebody else made is credited as its licence asks. A car measured here has no such file, and says in its own words where it is from.
+    if "file" in recipe["source"]: assert known["credit"] == adopt.credit(recipe["source"]), path
+    else: assert known["credit"] == recipe["credit"] and "sha256" not in recipe["source"] and (path.parent / "photographs.json").exists(), path
 # One lens that is red at both ends of a car, with three times as many triangles behind: ahead they are indicators.
 ahead, behind = box([-0.7, 0.8, -2.4], [0.2, 0.1, 0.1]), [box([x, 0.8, 2.4], [0.2, 0.1, 0.1]) for x in (-0.7, 0, 0.7)]
 v, n, f = (np.vstack([q[i] + (24 * k if i == 2 else 0) for k, q in enumerate([ahead, *behind])]) for i in range(3))
