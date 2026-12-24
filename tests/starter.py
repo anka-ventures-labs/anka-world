@@ -122,6 +122,16 @@ with tempfile.TemporaryDirectory() as work:
     run(sys.executable, place / "engine.py", "drop", "assets/skies/decks")
     run(sys.executable, place / "engine.py", "drop", "tools", bad="is not something that was added")
     assert not (decks / "low.webp").exists() and (addon / "LICENSE").exists()
+    # After a clone without what git leaves out, the rest is brought, and only that.
+    streaks = place / "game/assets/finish/common/streaks.bin"
+    whole = streaks.read_bytes()
+    streaks.unlink()
+    run(sys.executable, place / "engine.py", bad="was changed")
+    assert "1 files brought" in run(sys.executable, place / "engine.py", "fill", engine) and streaks.read_bytes() == whole
+    streaks.write_bytes(b"0")
+    run(sys.executable, place / "engine.py", "fill", engine, bad="was changed")
+    streaks.write_bytes(whole)
+    assert "0 files brought" in run(sys.executable, place / "engine.py", "fill", engine)
     # A car that builds on another brings that one, and neither is left without the other.
     said = run(sys.executable, place / pin[0], *pin[1:], "assets/try/taxi", "game/assets/cars/taxi")
     assert "builds on assets/try/plain, which comes along" in said and (place / "game/assets/cars/plain/sheet.json").exists(), said

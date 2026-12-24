@@ -7,6 +7,7 @@
     python3 engine.py add ENGINE assets/cars/model_y [PLACE]   also carry this folder of the engine
     python3 engine.py add ENGINE assets/cars/model_y assets/sounds/everyday ...   several at once
     python3 engine.py drop assets/cars/model_y      no longer carry it
+    python3 engine.py fill ENGINE                   bring what the pin names and this copy lacks, as after a clone of a place that keeps its cars out of git
 
 A folder whose sheet.json says that it builds on another one, such as a taxi on the plain car, brings that one along.
 
@@ -163,6 +164,26 @@ def add(engine, wanted):
     take(engine, pin["commit"], None, trees)
 
 
+def fill(engine):
+    # Only what is missing. A file that differs, or one that is not the engine's, is refused as ever.
+    pin = json.loads(LOCK.read_text()) if LOCK.is_file() else {}
+    if pin.get("version") != 2: raise Pin("No pin that this tool can read.")
+    now = held(pin["trees"])
+    odd = sorted(k for k in now if now[k] != pin["files"].get(k))
+    if odd: raise Pin("The engine's copy was changed: " + ", ".join(odd[:8]) + (" …" if len(odd) > 8 else ""))
+    lacks = [k for k in pin["files"] if k not in now]
+    git = reader(engine, pin["commit"], None, pin["repository"])
+    if lacks and subprocess.run(["git", "-C", str(engine), "cat-file", "-e", pin["commit"] + "^{commit}"], capture_output=True).returncode:
+        raise Pin(f"{engine} has not got {pin['commit'][:7]} yet: git -C {engine} fetch origin")
+    for name in lacks:
+        source, place = max(((s, p) for s, p in pin["trees"].items() if (name + "/").startswith(p + "/")), key=lambda one: len(one[1]))
+        data = git("show", f"{pin['commit']}:{source}{name[len(place):]}")
+        if digest(data) != pin["files"][name]: raise Pin(f"{name} is not what the pin says")
+        (HERE / name).parent.mkdir(parents=True, exist_ok=True)
+        (HERE / name).write_bytes(data)
+    print(f"{len(lacks)} files brought")
+
+
 def drop(source):
     pin = verify()
     source = source.strip("/")
@@ -191,6 +212,8 @@ def main(args):
         add(args[1], [(args[2], args[3].strip("/"))])
     elif args[:1] == ["add"] and len(args) > 2:
         add(args[1], [(a, "game/" + a.strip("/")) for a in args[2:]])
+    elif args[:1] == ["fill"] and len(args) == 2:
+        fill(args[1])
     elif args[:1] == ["drop"] and len(args) == 2:
         drop(args[1])
     elif args:
