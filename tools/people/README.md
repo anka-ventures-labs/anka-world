@@ -36,11 +36,22 @@ several down.
 2. **Something held** by both hands in one motion, such as a telephone (`holds`), stays in one of them in all others.
 3. **Look at every motion from the front and from behind.** Hands, hair and feet show mistakes first.
 
+4. **Who sits** wants `"seat": 0.46` in the recipe, the height of the seat they are to have. The recorded actors sat on one of 0.54 m. The hips come down, the knees bend, the feet stay.
+
 | File | Is |
 | --- | --- |
 | `stand.py` | Motions, stance, thing in the hand, mesh and picture |
 | `read_motion.py` | Blender's part: how each bone lies in each frame, as plain arrays |
 | `standing_view.gd` | A sheet of moments |
+
+## A day at a place
+
+```sh
+python3 -m tools.people.gathering day.json game/data/gathering.json
+```
+
+Takes the marks of [tools/measuring/scattered.py](../measuring/README.md) and makes people and things of them for `people/gathering.gd`. The photograph says where, how many, how large and of what colour. Who sits there and what
+a small dark spot is, the plan says by shares and a seed: write that into its `about`. Chairs go into the shade of a parasol, two who stand together talk, nobody sits beside their twin, and whatever belongs together comes and goes together.
 
 Limits: bones need Rocketbox's names (`Bip01 ...`), which 3ds Max bipeds share. One pose per file for who sits. Clothes do not fold anew, so a coat follows the body. The bars of a scooter (`grips`) are
 tested on an invented person only: nobody has ridden one yet.

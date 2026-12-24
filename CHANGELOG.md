@@ -638,3 +638,11 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `growth.py` read the photograph a metre southeast of what the laser had surveyed, half a cell. Trees stand where they stood, their tone and the edge of the green move by that metre.
 - A review by another model found ten faults in this and the two entries above, half of them in the store. All are mended.
 - `planting/thicket.gd`, `growth.gd`, `onward/grown.gd`: everything that several threads reckon with has a type. Without one Godot could crash in the first seconds: `threads.gd` says why.
+
+## People at the beach · 24 December 2026
+
+- `tools/measuring/scattered.py` finds what lies and stands about on plain ground in an aerial photograph: parasols by their round shadow, towels, boards, people by theirs, with place, size, turn and colour.
+  `tools/people/gathering.py` makes a day of it, by shares and a seed for what a photograph cannot show. `tests/scattered.py` does both on two invented grounds in different light.
+- `people/gathering.gd`: people and their things who come and go with the hours and the rain, never before one's eyes. `props/beach.gd`: parasols, towels, folding chairs, cool boxes, surfboards. `visitors.gd` can send its people away
+  and have them back (`here`). `tests/anka_gathering.gd`. The starter reads `data/gathering.json`.
+- `assets/people/chairs`: six people who sit, with recorded motions. `stand.py` sets them on a seat of the height asked for. Two more, in light clothes, in `assets/people/lookout`.

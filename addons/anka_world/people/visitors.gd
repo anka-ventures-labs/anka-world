@@ -13,6 +13,8 @@ const FAR := 260.0
 const NEAR := 30.0
 
 var people: Array[Standing] = []
+## Whether they are here at all. Gone, nobody is drawn, moves or stands in the way. They come back to where they were.
+var here := true: set = _come
 var _footing
 var _solid := []
 var _late := PackedFloat32Array()
@@ -21,6 +23,22 @@ var _turn := 0
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE: _lift()
+
+
+func _come(there: bool) -> void:
+	if there == here: return
+	here = there
+	visible = there
+	if there:
+		for i in people.size():
+			if is_instance_valid(people[i]): _block(i)
+	elif is_instance_valid(_footing):
+		for name in _solid: _footing.blocks.erase(name)
+
+
+func _block(i: int) -> void:
+	if is_instance_valid(_footing):
+		_footing.blocks[_solid[i]] = {"at": people[i].position + Vector3.UP * 0.9, "size": Vector3(0.5, 1.8, 0.4), "rotation": people[i].rotation.y}
 
 
 # Whoever is not there any more stops nobody.
@@ -54,13 +72,14 @@ func set_down(rows: Array, shelf: String, footing) -> void:
 		one.visibility_range_end = FAR
 		people.append(one)
 		_solid.append("visitor %d.%d" % [get_instance_id(), i])
-		footing.blocks[_solid[-1]] = {"at": one.position + Vector3.UP * 0.9, "size": Vector3(0.5, 1.8, 0.4), "rotation": row.yaw}
+		if here: _block(people.size() - 1)
 	_late.resize(people.size())
 	_late.fill(0.0)
 
 
 ## `eye` in this node's own frame.
 func step(dt: float, eye: Vector3) -> void:
+	if not here: return
 	_turn += 1
 	# Whoever was freed by somebody else stops nobody either.
 	for i in range(people.size() - 1, -1, -1):

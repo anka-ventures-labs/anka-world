@@ -1,0 +1,102 @@
+{
+ "id": "f17",
+ "tall": 1.325,
+ "room": [
+  [
+   -0.393,
+   -0.151,
+   -0.787
+  ],
+  [
+   0.435,
+   1.475,
+   0.371
+  ]
+ ],
+ "bones": [
+  "Pelvis",
+  "Spine",
+  "Spine1",
+  "Spine2",
+  "Neck",
+  "Head",
+  "RUpperlip",
+  "LUpperlip",
+  "L Clavicle",
+  "L UpperArm",
+  "L Forearm",
+  "L Hand",
+  "L Finger0",
+  "L Finger01",
+  "L Finger02",
+  "L Finger1",
+  "L Finger11",
+  "L Finger12",
+  "L Finger2",
+  "L Finger21",
+  "L Finger22",
+  "L Finger3",
+  "L Finger31",
+  "L Finger32",
+  "L Finger4",
+  "L Finger41",
+  "L Finger42",
+  "R Clavicle",
+  "R UpperArm",
+  "R Forearm",
+  "R Hand",
+  "R Finger0",
+  "R Finger01",
+  "R Finger02",
+  "R Finger1",
+  "R Finger11",
+  "R Finger12",
+  "R Finger2",
+  "R Finger21",
+  "R Finger22",
+  "R Finger3",
+  "R Finger31",
+  "R Finger32",
+  "R Finger4",
+  "R Finger41",
+  "R Finger42",
+  "L Thigh",
+  "L Calf",
+  "L Foot",
+  "R Thigh",
+  "R Calf",
+  "R Foot"
+ ],
+ "motions": {
+  "sit": {
+   "first": 0,
+   "frames": 231,
+   "rate": 11.9792
+  },
+  "rest": {
+   "first": 231,
+   "frames": 400,
+   "rate": 12.006
+  },
+  "look": {
+   "first": 631,
+   "frames": 87,
+   "rate": 12.0
+  },
+  "ease": {
+   "first": 718,
+   "frames": 450,
+   "rate": 11.9947
+  },
+  "talk": {
+   "first": 1168,
+   "frames": 19,
+   "rate": 12.2727
+  }
+ },
+ "seat": [
+  0.462,
+  0.0
+ ],
+ "hair": 0.66667
+}
