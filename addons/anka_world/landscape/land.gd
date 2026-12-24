@@ -1,0 +1,191 @@
+extends Node3D
+## Open ground out of a survey: a height at every point of a grid, drawn to the horizon and walked on.
+##
+##   var land := Land.new()
+##   add_child(land)
+##   land.material = my_ground
+##   land.open(town.plan.land, "res://data/town")       # or any { file, cell, x, z, columns, rows }
+##   town.footing.beyond = land                         # feet and wheels go on where the streets end
+##   land.follow(camera.position)                       # every frame, until complete()
+##
+## Cells marked in the file are somebody else's to draw, such as a town's roads. Both lie on the same planes, so nothing shows where they meet.
+## The engine draws far pieces with fewer triangles. Their edges keep every point, so no piece ever gapes at its neighbour.
+
+# Cells along the side of a piece.
+const PIECE := 64
+
+var material: Material
+var cell := 1.0
+var x := 0.0
+var z := 0.0
+var columns := 0
+var rows := 0
+## Still water. Nobody walks below it.
+var water := -INF
+## The steepest ground that somebody can stand on, as rise over run.
+var steepest := 1.0
+var pieces := {}
+var _y := PackedFloat32Array()
+var _taken := PackedByteArray()
+var _left: Array[Vector2i] = []
+var _task := -1
+var _batch: Array[Vector2i] = []
+var _made: Array = []
+
+
+func open(what: Dictionary, folder: String) -> bool:
+	close()
+	cell = what.cell
+	x = what.x
+	z = what.z
+	columns = int(what.columns)
+	rows = int(what.rows)
+	var points := columns * rows
+	var cells := (columns - 1) * (rows - 1)
+	var read := FileAccess.get_file_as_bytes(folder.path_join(what.file)).decompress(points * 4 + cells, FileAccess.COMPRESSION_DEFLATE)
+	if read.size() != points * 4 + cells:
+		push_error("%s does not hold %d by %d heights" % [what.file, columns, rows])
+		return false
+	_y = read.slice(0, points * 4).to_float32_array()
+	_taken = read.slice(points * 4)
+	for j in range(0, rows - 1, PIECE):
+		for i in range(0, columns - 1, PIECE): _left.append(Vector2i(i, j))
+	return true
+
+
+func close() -> void:
+	_wait()
+	for one in pieces.values(): one.queue_free()
+	pieces.clear()
+	_left.clear()
+
+
+func _exit_tree() -> void:
+	_wait()
+
+
+## The ground there, on the same planes that are drawn. Beyond the grid it is as high as at its edge.
+func height_at(px: float, pz: float) -> float:
+	var u := (px - x) / cell
+	var v := (pz - z) / cell
+	var i := clampi(floori(u), 0, columns - 2)
+	var j := clampi(floori(v), 0, rows - 2)
+	u = clampf(u - i, 0, 1)
+	v = clampf(v - j, 0, 1)
+	var at := j * columns + i
+	var b := _y[at + 1]
+	var c := _y[at + columns]
+	if u + v <= 1.0: return _y[at] + (b - _y[at]) * u + (c - _y[at]) * v
+	var d := _y[at + columns + 1]
+	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
+
+
+func inside(px: float, pz: float) -> bool:
+	return px >= x and pz >= z and px < x + (columns - 1) * cell and pz < z + (rows - 1) * cell
+
+
+## Whether somebody else draws the ground there.
+func taken(px: float, pz: float) -> bool:
+	return inside(px, pz) and _taken[floori((pz - z) / cell) * (columns - 1) + floori((px - x) / cell)] == 1
+
+
+## The ground for feet and wheels: NAN in the water, where it is too steep, and off the grid.
+func floor_at(px: float, pz: float) -> float:
+	if not inside(px, pz): return NAN
+	var y := height_at(px, pz)
+	if y < water: return NAN
+	var u := (px - x) / cell
+	var v := (pz - z) / cell
+	var at := floori(v) * columns + floori(u)
+	var near := at if u - floorf(u) + v - floorf(v) <= 1.0 else at + columns + 1
+	var rise := Vector2(_y[at + 1] - _y[near], _y[at + columns] - _y[near])
+	return y if rise.length() <= steepest * cell else NAN
+
+
+## All heights as a picture of metres, and the ground that it covers, for a sea that asks how deep it is.
+func picture() -> ImageTexture:
+	return ImageTexture.create_from_image(Image.create_from_data(columns, rows, false, Image.FORMAT_RF, _y.to_byte_array()))
+
+
+func frame() -> Rect2:
+	return Rect2(x - cell * 0.5, z - cell * 0.5, columns * cell, rows * cell)
+
+
+func complete() -> bool:
+	return _left.is_empty() and _task < 0
+
+
+## Makes the nearest missing pieces on other threads and shows them when they are done.
+func follow(at: Vector3) -> void:
+	if _task >= 0:
+		if not WorkerThreadPool.is_group_task_completed(_task): return
+		_show()
+	if _left.is_empty(): return
+	var here := Vector2((at.x - x) / cell, (at.z - z) / cell) - Vector2.ONE * PIECE * 0.5
+	_left.sort_custom(func(a, b): return here.distance_squared_to(a) < here.distance_squared_to(b))
+	_batch = _left.slice(0, 8)
+	_left = _left.slice(8)
+	_made.clear()
+	_made.resize(_batch.size())
+	_task = WorkerThreadPool.add_group_task(func(k): _made[k] = _piece(_batch[k]), _batch.size())
+
+
+## All of it at once: for a first picture, behind a curtain.
+func fill(at: Vector3) -> void:
+	while not complete():
+		_wait()
+		follow(at)
+
+
+func _wait() -> void:
+	if _task >= 0: _show()
+
+
+func _show() -> void:
+	WorkerThreadPool.wait_for_group_task_completion(_task)
+	_task = -1
+	for k in _batch.size():
+		if _made[k] == null: continue
+		var node := MeshInstance3D.new()
+		node.mesh = _made[k]
+		node.position = Vector3(x + _batch[k].x * cell, 0, z + _batch[k].y * cell)
+		node.material_override = material
+		add_child(node)
+		pieces[_batch[k]] = node
+
+
+func _piece(first: Vector2i) -> Mesh:
+	var nx := mini(PIECE, columns - 1 - first.x)
+	var nz := mini(PIECE, rows - 1 - first.y)
+	var wide := nx + 1
+	var at := PackedVector3Array()
+	var up := PackedVector3Array()
+	at.resize(wide * (nz + 1))
+	up.resize(at.size())
+	var n := 0
+	for j in range(first.y, first.y + nz + 1):
+		var north := maxi(j - 1, 0)
+		var south := mini(j + 1, rows - 1)
+		for i in range(first.x, first.x + nx + 1):
+			var west := maxi(i - 1, 0)
+			var east := mini(i + 1, columns - 1)
+			at[n] = Vector3((i - first.x) * cell, _y[j * columns + i], (j - first.y) * cell)
+			up[n] = Vector3((_y[j * columns + west] - _y[j * columns + east]) / (east - west), cell, (_y[north * columns + i] - _y[south * columns + i]) / (south - north)).normalized()
+			n += 1
+	var index := PackedInt32Array()
+	for j in nz:
+		var row := (first.y + j) * (columns - 1) + first.x
+		for i in nx:
+			if _taken[row + i]: continue
+			var a := j * wide + i
+			index.append_array([a, a + 1, a + wide, a + 1, a + wide + 1, a + wide])
+	if index.is_empty(): return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_NORMAL] = up
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ImporterMesh.new()
+	mesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.generate_lods(25.0, 60.0, [])
+	return mesh.get_mesh()

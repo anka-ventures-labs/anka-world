@@ -23,6 +23,7 @@ class Slope:
         self.cell = float(cell if data is None else data["cell"])
         self.y = np.zeros((2, 2)) if data is None else np.asarray(data["y"], float).reshape(data["rows"], data["columns"])
         self.x, self.z = (0.0, 0.0) if data is None else (data["x"], data["z"])
+        self.ways = None
 
     def __call__(self, x, z):
         if self.flat: return np.zeros(np.shape(x))
@@ -31,6 +32,16 @@ class Slope:
         u, v = np.clip(u - i, 0, 1), np.clip(v - j, 0, 1)
         a, b, c, d = self.y[j, i], self.y[j, i + 1], self.y[j + 1, i], self.y[j + 1, i + 1]
         return np.where(u + v <= 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
+
+    def up(self, x, z):
+        """Which way is up, blended between the corners of a cell, so that light runs smoothly over it."""
+        x, z = np.asarray(x, float), np.asarray(z, float)
+        if self.flat: return np.tile((0.0, 1.0, 0.0), (*np.shape(x), 1))
+        if self.ways is None:
+            dz, dx = np.gradient(self.y, self.cell)
+            self.ways = [Slope(dict(cell=self.cell, x=self.x, z=self.z, rows=self.y.shape[0], columns=self.y.shape[1], y=d)) for d in (dx, dz)]
+        out = np.stack([-self.ways[0](x, z), np.ones(np.shape(x)), -self.ways[1](x, z)], axis=-1)
+        return out / np.linalg.norm(out, axis=-1, keepdims=True)
 
     def along(self, points):
         """The same line with a point wherever it leaves one plane for the next, so that it lies on the ground all the way."""
@@ -85,8 +96,11 @@ def compose(town, made, houses, rules):
     # A kerb goes round a corner in a curve, which is what lets a car turn there.
     drive = join([drive, cut(drive.buffer(r).buffer(-r), join(round_))])
     walk = less(join(walk), drive)
-    road = less(cut(drive, town.box), solid)
-    free = less(less(town.box, solid), road)
+    road = less(cut(drive, town.own), solid)
+    # Asphalt ends where a dirt road begins.
+    firm = join([r.strip(r.half) for r in made["roads"].values() if not r.foot and not r.loose])
+    dirt = less(cut(join([r.line.buffer(r.half) for r in made["roads"].values() if not r.foot and r.loose]), road), firm)
+    free = less(less(town.own, solid), road)
     # Nobody leaves a strip of soil between a pavement and the house or the road beside it.
     half = rules["pocket"] / 2
     pocket = less(join([walk, solid, road]).buffer(half, join_style="mitre").buffer(-half, join_style="mitre"), join([solid, road]))
@@ -105,8 +119,9 @@ def compose(town, made, houses, rules):
     stone = cut(raised, road.buffer(rules["kerb_stone"], join_style="mitre"))
     # What is as good as nothing makes needles.
     tidy = lambda s: join([p for p in polygons(s) if p.area > 0.002])
-    layers = dict(road=road, pavement=pave, path=path, ground=left, **kinds)
+    layers = dict(road=less(road, dirt), dirt=dirt, pavement=pave, path=path, ground=left, **kinds)
     layers = {k: tidy(less(v, stone)) for k, v in layers.items()}
+    if layers["dirt"].is_empty: del layers["dirt"]
     layers["kerb"] = tidy(stone)
     if not wet.is_empty: layers["water"] = tidy(wet)
     return dict(layers=layers, raised=raised, road=road, solid=solid, wet=wet)
@@ -116,17 +131,20 @@ def paint(town, made, rules, asphalt):
     """Lines as pieces of the road itself. A line laid on top flickers in the distance."""
     lines, middles = {}, []
     def stroke(line, how):
-        """A line as wide as it is painted, whole or in dashes."""
-        if "dash" not in how: return [line.buffer(how["width"] / 2, cap_style="flat")]
+        """A line as wide as it is painted, whole, in dashes, or two of them side by side."""
+        if "apart" in how: return [s for by in (-1, 1) for s in stroke(line.offset_curve(by * (how["apart"] + how["width"]) / 2), {k: v for k, v in how.items() if k != "apart"})]
+        if not how.get("dash"): return [line.buffer(how["width"] / 2, cap_style="flat")]
         step = how["dash"] + how["gap"]
         return [substring(line, s, min(s + how["dash"], line.length)).buffer(how["width"] / 2, cap_style="flat") for s in np.arange(how["gap"] / 2, line.length - 0.5, step)]
     stops = {i for i, j in made["junctions"].items() if j["control"] == "Signalled"}
     for road in made["roads"].values():
         if road.foot or road.line.length < 1: continue
         middles.append((road.line, road.half * 2))
-        if road.inner or road.kind not in rules["painted"] or road.tags.get("lane_markings") == "no": continue
+        if road.inner or road.kind not in rules["painted"] or road.loose or road.tags.get("lane_markings") == "no": continue
         inner = road.within()
         if inner.length < 2: continue
+        edge = rules["paint"].get("line_edge")
+        if edge: lines.setdefault("line_edge", []).extend(s for by in (-1, 1) for s in stroke(inner.offset_curve(by * (road.half - edge["in"])), edge))
         for a, b in zip(road.drawn, road.drawn[1:]):
             if not {a[0], b[0]} <= {"Driving", "Bus", "SharedLeftTurn"}: continue
             edge = max(polygonless(inner.offset_curve(a[3] + a[2] / 2) if abs(a[3] + a[2] / 2) > 0.01 else inner), key=lambda l: l.length)
@@ -186,10 +204,7 @@ class Mesh:
             if not len(index): continue
             # Seen from above, in glTF's winding.
             index = np.where((area > 0)[:, None], index[:, ::-1], index)
-            middle = np.array(p.representative_point().coords[0])
-            y, e = slope(flat[:, 0], flat[:, 1]), 1e-3
-            up = np.array([slope(*(middle - (e, 0))) - slope(*(middle + (e, 0))), 2 * e, slope(*(middle - (0, e))) - slope(*(middle + (0, e)))], float)
-            self.add(np.column_stack([flat[:, 0], y + lift, flat[:, 1]]), np.tile(up / np.linalg.norm(up), (len(flat), 1)), flat, index)
+            self.add(np.column_stack([flat[:, 0], slope(flat[:, 0], flat[:, 1]) + lift, flat[:, 1]]), slope.up(flat[:, 0], flat[:, 1]), flat, index)
 
     def wall(self, a, b, low, high):
         """Upright from a to b, seen from the right of that way. low and high are heights at a and at b."""

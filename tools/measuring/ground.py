@@ -10,7 +10,7 @@ plan.json, all in the place's own metres, z to the south:
   grid    {"at": [x, z], "step": 4, "size": [across, down]}   its first point lies at `at`
   water   the height of still water in the model's own datum, or leave it out
 
-Saves `height`, in the model's datum and in metres whatever the model's unit, and with `water` also `shore`: how far each point lies from the water's edge, less than nothing on
+Saves `height`, with `at` and `step` of its grid, in the model's datum and in metres whatever the model's unit, and with `water` also `shore`: how far each point lies from the water's edge, less than nothing on
 land. Only the largest water counts, so pools and river mouths behind a bar are land. `shore` is good to about half a metre.
 
 Models that join land and seabed, public domain: CoNED of the United States Geological Survey at 1 m and CUDEM of NOAA at 3 m, both under
@@ -145,7 +145,7 @@ def ground(plan):
     fine, told = join([sample(m, plan["frame"], *at, holes=len(models) > 1) for m in models], grid["step"] / finer, plan.get("ease", 60.0))
     for one in told:
         print("model {model} fills {filled:.1%}, at most {seam:.2f} m off at the seam".format(**one))
-    out = {"height": fine[::finer, ::finer].astype("f4")}
+    out = {"height": fine[::finer, ::finer].astype("f4"), "at": np.array(grid["at"], "f8"), "step": np.float64(grid["step"])}
     if water is not None:
         out["shore"] = shore(fine, water, grid["step"] / finer)[::finer, ::finer].astype("f4")
     return out

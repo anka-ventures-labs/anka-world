@@ -1,0 +1,215 @@
+"""The map's lines of roads laid where the roads really are, on an aerial photograph: python3 -m tools.streets.straighten PLAN.json OUT.json
+
+A street traced by hand lies some metres beside itself, most of all in the hills, and has a corner every 25 m. Here every road moves sideways until what lies
+under it looks like one road from edge to edge, as smoothly as roads bend. Heights beside the map help, since a road is level across. OUT.json holds `lines` and `heights` for build's corrections.
+
+  map      the folder that fetch.py filled
+  photo    a picture made by tools/measuring/aerial.py, and `area` and `step` as given there. Metres east and south of the middle of the map's box
+  roads    which `highway` values, such as ["primary", "unclassified"], with the width in metres that each has: {"primary": 7.3}
+  reach    how far beside its line a road is looked for, 9 metres
+  known    {"way/1": [[x, z, height], ...]}, the height only if known too: what was measured in a better way, as the deck of a bridge that stands high above the ground and so leans over in a photograph
+  leave    ways that stay as they are
+
+Files are found from the folder of PLAN.json. Look at the result over the photograph (add PICTURE.png X,Z,WIDTH,DEPTH) before you build with it.
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy import ndimage
+from shapely.geometry import LineString
+
+from .build import surveyed
+from .ground import Slope
+from .town import Map
+
+STEP = 3.0
+SIDE = 0.5
+
+
+def even(points, step):
+    """The same line with a point every `step` metres."""
+    points = np.asarray(points, float)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(points, axis=0).T))]
+    at = np.linspace(0, s[-1], max(round(s[-1] / step), 1) + 1)
+    return np.column_stack([np.interp(at, s, points[:, k]) for k in (0, 1)])
+
+
+def across(line):
+    d = np.gradient(line, axis=0)
+    d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
+    return np.column_stack([-d[:, 1], d[:, 0]])
+
+
+def smooth(line, metres, step=STEP):
+    """Without its wiggles, both ends where they were."""
+    if len(line) < 4: return line
+    pad = min(len(line) - 1, math.ceil(3 * metres / step))
+    whole = np.concatenate([2 * line[0] - line[pad:0:-1], line, 2 * line[-1] - line[-2:-pad - 2:-1]])
+    return ndimage.gaussian_filter1d(whole, metres / step, axis=0)[pad:-pad]
+
+
+def chains(town, kinds):
+    """Ways that go on into each other as one road, as lists of nodes."""
+    ways = {w: [n for n in nodes if n in town.at] for w, nodes in town.ways.items() if town.tags.get(w, {}).get("highway") in kinds}
+    ways = {w: n for w, n in ways.items() if len(n) > 1}
+    at = lambda n: np.array(town.at[n])
+    ends = {}
+    for w, nodes in ways.items():
+        for k in (0, -1): ends.setdefault(nodes[k], []).append((w, k))
+    on = {}
+    for node, meet in ends.items():
+        pairs = []
+        for i, (a, j) in enumerate(meet):
+            for b, k in meet[i + 1:]:
+                if a == b or town.tags[a]["highway"] != town.tags[b]["highway"]: continue
+                u, v = (at(ways[w][1 if e == 0 else -2]) - at(node) for w, e in ((a, j), (b, k)))
+                pairs.append((u @ v / (np.hypot(*u) * np.hypot(*v)), (a, j), (b, k)))
+        for turn, a, b in sorted(pairs):
+            if turn < -0.8 and a not in on and b not in on: on[a], on[b] = b, a
+    done, out = set(), []
+    for w in sorted(ways):
+        if w in done: continue
+        # Back to where it begins, then all the way along.
+        end, seen = (w, 0), {w}
+        while end in on and on[end][0] not in seen:
+            b, k = on[end]
+            seen.add(b)
+            end = (b, -1 if k == 0 else 0)
+        line = []
+        while True:
+            b, k = end
+            done.add(b)
+            line.append((b, ways[b] if k == 0 else ways[b][::-1]))
+            end = on.get((b, -1 if k == 0 else 0))
+            if end is None or end[0] in done: break
+        out.append(line)
+    return out
+
+
+def shifted(line, half, look, reach, given=None, ground=None):
+    """How far to the right each point has to go. `look(points)` gives colours there."""
+    side = np.arange(-reach - half - 2, reach + half + 2 + SIDE / 2, SIDE)
+    n = across(line)
+    strip = look(line[:, None] + side[None, :, None] * n[:, None])           # along, across, colour
+    offs = np.arange(-reach, reach + SIDE / 2, SIDE)
+    wide = np.abs(side[None] - offs[:, None])
+    on, off = (wide < half - 0.4).astype(float), ((wide > half + 0.6) & (wide < half + 2.2)).astype(float)
+    on, off = on / on.sum(1, keepdims=True), off / off.sum(1, keepdims=True)
+    mean = np.einsum("os,lsc->loc", on, strip)
+    varied = np.sqrt(np.maximum(np.einsum("os,lsc->loc", on, strip ** 2) - mean ** 2, 0)).sum(2)
+    beside = np.einsum("os,lsc->loc", off, strip)
+    best = np.full(len(line), len(offs) // 2)
+    # A road is level across. In the hills that says more than its colour.
+    tilt = 0
+    if ground is not None:
+        high = ground(line[:, None] + side[None, :, None] * n[:, None])
+        tilt = np.einsum("os,ls->lo", on, high ** 2) - np.einsum("os,ls->lo", on, high) ** 2
+        tilt = np.minimum(np.sqrt(np.maximum(tilt, 0)) / (0.05 * half), 6)
+    fixed = None if given is None else np.isfinite(given)
+    for turn in range(4):
+        # What this road looks like within some 60 m of here, as far as it has been found.
+        own = ndimage.median_filter(mean[np.arange(len(line)), best], size=(min(41, len(line) | 1), 1), mode="nearest")[:, None]
+        cost = np.abs(mean - own).sum(2) + 0.8 * varied - 0.5 * np.abs(beside - own).sum(2)
+        cost = cost / (np.std(cost) + 1e-9) + 0.02 * np.abs(offs)[None] + tilt
+        if fixed is not None: cost[fixed] = 50 * np.abs(offs[None] - given[fixed][:, None])
+        # The cheapest way along, where every change of side costs.
+        turn_ = 1.5 * np.abs(offs[:, None] - offs[None]) ** 1.5
+        total, back = cost[0], []
+        for row in cost[1:]:
+            way = total[None] + turn_
+            back.append(way.argmin(1))
+            total = way.min(1) + row
+        k = [int(total.argmin())]
+        for b in back[::-1]: k.append(int(b[k[-1]]))
+        best = np.array(k[::-1])
+    return offs[best]
+
+
+def straighten(plan):
+    from PIL import Image
+    folder = Path(plan["map"])
+    town = Map(folder / "map.osm")
+    town.place(json.loads((folder / "map.json").read_text())["box"])
+    Image.MAX_IMAGE_PIXELS = None
+    photo = np.asarray(Image.open(plan["photo"]), "f4")[..., :3] / 255
+    (x0, z0), step, reach = plan["area"]["at"], plan["step"], plan.get("reach", 9.0)
+    def look(p):
+        at = [(p[..., 1] - z0) / step - 0.5, (p[..., 0] - x0) / step - 0.5]
+        return np.stack([ndimage.map_coordinates(photo[..., c], at, order=1, mode="nearest") for c in range(3)], -1)
+    survey = surveyed(folder)
+    ground = Slope(survey) if survey else None
+    known, lines, moved, told = plan.get("known", {}), {}, {}, []
+    x1, z1 = x0 + photo.shape[1] * step, z0 + photo.shape[0] * step
+    for chain in sorted(chains(town, plan["roads"]), key=lambda c: -sum(len(n) for _, n in c)):
+        kind = town.tags[chain[0][0]]["highway"]
+        half = plan["roads"][kind] / 2
+        nodes = [n for k, (_, part) in enumerate(chain) for n in part[1 if k else 0:]]
+        raw = np.array([town.at[n] for n in nodes])
+        if any(w in plan.get("leave", []) for w, _ in chain): continue
+        line = smooth(even(raw, STEP), 6.0)
+        if len(line) < 8 or not ((line > (x0 + 20, z0 + 20)) & (line < (x1 - 20, z1 - 20))).all(1).any(): continue
+        given = np.full(len(line), np.nan)
+        for w, _ in chain:
+            if w not in known: continue
+            deck = even([p[:2] for p in known[w]], 0.5)
+            n = across(line)
+            for i, p in enumerate(line):
+                rel = deck - p
+                j = np.abs(rel @ np.array([-n[i][1], n[i][0]])).argmin()
+                if abs(rel[j] @ np.array([-n[i][1], n[i][0]])) < STEP and abs(rel[j] @ n[i]) < reach * 2: given[i] = rel[j] @ n[i]
+        off = shifted(line, half, look, reach, given if np.isfinite(given).any() else None, ground and (lambda p: ground(p[..., 0], p[..., 1])))
+        found = line + off[:, None] * across(line)
+        off = ndimage.gaussian_filter1d(off, 2.0)
+        found = smooth(line + off[:, None] * across(line), 7.0)
+        # Where this road meets another, that one has to follow.
+        for i, node in enumerate(nodes):
+            near = found[np.hypot(*(found - raw[i]).T).argmin()]
+            if node not in moved: moved[node] = near
+        spots = [int(np.hypot(*(found - moved[n]).T).argmin()) for n in nodes]
+        begin = 0
+        for w, part in chain:
+            last = begin + len(part) - 1
+            a, b = spots[begin], spots[last]
+            mid = found[min(a, b) + 1:max(a, b)][::1 if a <= b else -1]
+            whole = np.array([moved[part[0]], *mid, moved[part[-1]]])
+            lines[w] = [part, whole]
+            begin = last
+        told.append((chain[0][0], town.tags[chain[0][0]].get("name", ""), len(line) * STEP, float(np.median(np.abs(off))), float(np.abs(off).max())))
+    degrees = lambda x, z: [round(town.plane.lon + x / town.plane.east, 8), round(town.plane.lat - z / town.plane.north, 8)]
+    out = {}
+    for w, (part, whole) in lines.items():
+        # The first and last way of a chain were read backwards where the map draws them so.
+        if town.ways[w][0] != part[0]: whole = whole[::-1]
+        whole = np.array(LineString(whole).simplify(0.06).coords)
+        out[w] = [degrees(x, z) for x, z in whole]
+    high = {w: [[*degrees(*p[:2]), p[2]] for p in line] for w, line in known.items() if len(line[0]) > 2}
+    return town, dict(lines=out, heights=high, move={"node/" + n: degrees(*p) for n, p in moved.items()}), told, (photo, x0, z0, step)
+
+
+def sheet(town, lines, photo, at, size, out, grow=2):
+    """Old lines in red and new ones in yellow over a piece of the photograph."""
+    from PIL import Image, ImageDraw
+    picture, x0, z0, step = photo
+    i, j, w, h = (round(v / step) for v in (at[0] - x0, at[1] - z0, *size))
+    im = Image.fromarray((picture[max(j, 0):j + h, max(i, 0):i + w] * 255).astype("u1")).resize((w * grow, h * grow))
+    draw = ImageDraw.Draw(im)
+    put = lambda p: tuple(((np.asarray(p) - (max(i, 0) * step + x0, max(j, 0) * step + z0)) / step * grow).tolist())
+    for w_, line in lines.items():
+        draw.line([put(town.at[n]) for n in town.ways[w_] if n in town.at], fill=(255, 60, 60))
+        draw.line([put(town.plane.metres(*p)) for p in line], fill=(255, 240, 0))
+    im.save(out)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) not in (3, 5): raise SystemExit(__doc__)
+    plan = json.loads(Path(sys.argv[1]).read_text())
+    for k in ("map", "photo"): plan[k] = str(Path(sys.argv[1]).parent / plan[k])
+    town, found, told, photo = straighten(plan)
+    Path(sys.argv[2]).write_text(json.dumps(found, separators=(",", ":")) + "\n")
+    for way, name, long, half, most in told: print(f"{way} {name or 'unnamed'}: {long:.0f} m, moved {half:.1f} m, at most {most:.1f}")
+    if len(sys.argv) == 5:
+        x, z, w, h = map(float, sys.argv[4].split(","))
+        sheet(town, found["lines"], photo, (x, z), (w, h), sys.argv[3])

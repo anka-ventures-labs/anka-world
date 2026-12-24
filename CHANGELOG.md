@@ -431,3 +431,13 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
   More than 5 m apart at the seam is refused, since the heights then count from another sea.
 - First used for Bixby Creek in Big Sur: a coastal model at 1 m and the national one at 10 m, which lie 2.9 m apart at the seam at most and 0.2 m in the middle.
 - Existing places see no change: one model works as before.
+
+## Open country · 24 December 2026
+
+- `tools/measuring/aerial.py`: the aerial photograph of a place on its own grid.
+- `tools/streets/straighten.py`: the map's roads laid where the photograph and the survey show them.
+- `tools/streets/grade.py`, `"country": true` in a town's rules: the whole surveyed ground, with roads cut into it and carried by it, instead of a plain around a town.
+- `tools/streets/bridge.py` with `streets/bridge.gd`: an arch bridge from a page of measures.
+- `tools/landscape/colour.py` with `landscape/`: that ground drawn in the colours of the photograph, walked and driven on.
+- `water/sea.gd`: the open sea over a surveyed bed.
+- First used for Bixby Creek. Work in progress: tests and guides follow.

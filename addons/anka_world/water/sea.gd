@@ -1,0 +1,130 @@
+extends MeshInstance3D
+## The sea of an open coast, over a surveyed seabed.
+##
+##   var sea := Sea.new()
+##   add_child(sea)
+##   sea.setup(0.9, land.picture(), land.frame())       # still water, heights of land and bed in metres, and where that picture lies
+##   sea.blow(6.0, Vector2(1, 0.3))                      # wind in metres a second, and the way the swell runs
+##   sea.show_at(dt, camera.global_position)            # every frame
+##
+## One round sheet of water moves with the eye, fine near it and coarse at the horizon.
+
+const Look := preload("sea.gdshader")
+const RINGS := 150
+const SPOKES := 192
+const HORIZON := 60000.0
+## Points along the side of the square of wind sea.
+const SQUARE := 256
+
+var level := 0.0
+var water := ShaderMaterial.new()
+var clock := 0.0
+
+
+func setup(still: float, bed: Texture2D, frame: Rect2, photo: Texture2D = null, photo_frame := Rect2(0, 0, 1, 1)) -> void:
+	level = still
+	mesh = _sheet()
+	water.shader = Look
+	material_override = water
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	extra_cull_margin = 8.0
+	position.y = level
+	water.set_shader_parameter("level", level)
+	water.set_shader_parameter("ripples", ripples())
+	water.set_shader_parameter("bed", bed)
+	water.set_shader_parameter("bed_frame", _corner(frame))
+	if photo:
+		water.set_shader_parameter("photo", photo)
+		water.set_shader_parameter("photo_frame", _corner(photo_frame))
+
+
+func blow(wind: float, way: Vector2, high := 1.2, long := 95.0) -> void:
+	water.set_shader_parameter("wind", wind)
+	water.set_shader_parameter("swell_way", way.normalized())
+	water.set_shader_parameter("swell", high)
+	water.set_shader_parameter("swell_length", long)
+
+
+func show_at(dt: float, eye: Vector3) -> void:
+	clock += dt
+	water.set_shader_parameter("clock", clock)
+	# In steps, so that the points of the sheet do not swim over the waves.
+	position.x = snappedf(eye.x, 4.0)
+	position.z = snappedf(eye.z, 4.0)
+
+
+static func _corner(r: Rect2) -> Vector4:
+	return Vector4(r.position.x, r.position.y, 1.0 / r.size.x, 1.0 / r.size.y)
+
+
+static func _sheet() -> ArrayMesh:
+	var at := PackedVector3Array([Vector3.ZERO])
+	var index := PackedInt32Array()
+	for i in RINGS:
+		# Each ring is wider than the last by the same share.
+		var r := 1.5 * (pow(HORIZON / 1.5, float(i) / (RINGS - 1)))
+		for k in SPOKES: at.append(Vector3(cos(TAU * k / SPOKES) * r, 0, sin(TAU * k / SPOKES) * r))
+	for k in SPOKES: index.append_array([0, 1 + k, 1 + (k + 1) % SPOKES])
+	for i in RINGS - 1:
+		var a := 1 + i * SPOKES
+		for k in SPOKES:
+			var l := (k + 1) % SPOKES
+			index.append_array([a + k, a + SPOKES + k, a + l, a + l, a + SPOKES + k, a + SPOKES + l])
+	var normals := PackedVector3Array()
+	normals.resize(at.size())
+	normals.fill(Vector3.UP)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = index
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return made
+
+
+## One square of wind sea that repeats: slopes in red and green around a half, height in blue. The same every time.
+static func ripples() -> ImageTexture:
+	var random := RandomNumberGenerator.new()
+	random.seed = 7
+	var n := SQUARE
+	var high := PackedFloat32Array()
+	var dx := PackedFloat32Array()
+	var dz := PackedFloat32Array()
+	for a: PackedFloat32Array in [high, dx, dz]: a.resize(n * n)
+	var wide := TAU / n
+	var turns := PackedFloat32Array()
+	turns.resize(n)
+	for i in n: turns[i] = sin(i * wide)
+	for w in 48:
+		var long := pow(2.0, random.randf_range(1.0, 5.2))
+		var turn := random.randfn(0.0, 0.75)
+		var kx := roundi(cos(turn) * long)
+		var kz := roundi(sin(turn) * long)
+		if kx == 0 and kz == 0: continue
+		var k := Vector2(kx, kz).length()
+		var size := pow(k, -1.35)
+		var phase := random.randi_range(0, n - 1)
+		var at := 0
+		for j in n:
+			var row := phase + kz * j
+			for i in n:
+				var s := turns[posmod(row + kx * i, n)]
+				var c := turns[posmod(row + kx * i + n / 4, n)]
+				# Crests are sharper than troughs.
+				high[at] += size * (s + 0.25 * s * s)
+				dx[at] += size * kx * c
+				dz[at] += size * kz * c
+				at += 1
+	var image := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var most := 0.0
+	var top := 0.0
+	for i in n * n:
+		most += dx[i] * dx[i] + dz[i] * dz[i]
+		top += high[i] * high[i]
+	var slope := 0.12 / sqrt(most / (n * n) * 0.5)
+	var tall := 0.17 / sqrt(top / (n * n))
+	for i in n * n:
+		image.set_pixel(i % n, i / n, Color(clampf(0.5 + dx[i] * slope, 0, 1), clampf(0.5 + dz[i] * slope, 0, 1), clampf(0.45 + high[i] * tall, 0, 1)))
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)

@@ -36,13 +36,25 @@ func open(plan: Dictionary, folder: String) -> void:
 	for row in plan.sections: _rows[Vector2i(roundi(row.at[0] / size), roundi(row.at[1] / size))] = row
 	_levels = FileAccess.get_file_as_bytes(folder.path_join("levels.bin"))
 	_walls = FileAccess.get_file_as_bytes(folder.path_join("walls.bin")).to_float32_array()
-	for i in _walls.size() / 5:
+	_sort_walls(0)
+
+
+# Which walls stand in which block.
+func _sort_walls(first: int) -> void:
+	for i in range(first, _walls.size() / 5):
 		var a := wall(i)
 		for x in range(floori(minf(a[0].x, a[1].x) / BLOCK), floori(maxf(a[0].x, a[1].x) / BLOCK) + 1):
 			for z in range(floori(minf(a[0].y, a[1].y) / BLOCK), floori(maxf(a[0].y, a[1].y) / BLOCK) + 1):
 				var key := Vector2i(x, z)
 				if not _near.has(key): _near[key] = PackedInt32Array()
 				_near[key].append(i)
+
+
+## More walls, such as the railings of a bridge: rows of x, z, x, z and the height of the top.
+func add_walls(rows: Array) -> void:
+	var first := _walls.size() / 5
+	for row in rows: _walls.append_array(PackedFloat32Array(row))
+	_sort_walls(first)
 
 
 func wall(i: int) -> Array:
@@ -62,12 +74,17 @@ func kind(x: float, z: float) -> int:
 	return _open[key][clampi(int((z - key.y * size) / cell), 0, n - 1) * n + clampi(int((x - key.x * size) / cell), 0, n - 1)]
 
 
+## Who knows the ground where the town has none, such as landscape/land.gd: something with height_at(x, z) and floor_at(x, z).
+var beyond: Object = null
+
+
 ## The ground without its kerbs, also where no one may stand.
 func base(x: float, z: float) -> float:
 	if slope.is_empty(): return 0.0
 	var w := int(slope.columns)
 	var u: float = (x - slope.x) / slope.cell
 	var v: float = (z - slope.z) / slope.cell
+	if beyond and (u < 0.0 or v < 0.0 or u > w - 1 or v > int(slope.rows) - 1): return beyond.height_at(x, z)
 	var i := clampi(floori(u), 0, w - 2)
 	var j := clampi(floori(v), 0, int(slope.rows) - 2)
 	u = clampf(u - i, 0, 1)
@@ -82,7 +99,10 @@ func base(x: float, z: float) -> float:
 func floor_height_at(p: Vector3) -> float:
 	var y := height(floors, p)
 	if not is_nan(y): return y
-	match kind(p.x, p.z):
+	var what := kind(p.x, p.z)
+	# Off the road the open ground goes on, and below a bridge it always did.
+	if beyond and (what == NOTHING or p.y < base(p.x, p.z) - 2.5): return beyond.floor_at(p.x, p.z)
+	match what:
 		FLUSH: return base(p.x, p.z)
 		RAISED: return base(p.x, p.z) + kerb
 	return NAN
@@ -209,10 +229,16 @@ func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector
 ## Whether a body, half as wide and long as `half`, stands clear of houses, water, the edge of the map and `blocks`.
 func body_clear(pose: Transform3D, half: Vector2) -> bool:
 	var back := pose.affine_inverse()
+	# Whoever drives in the plane does not say how high.
+	var high := base(pose.origin.x, pose.origin.z)
 	for x in [-1, 0, 1]:
 		for z in [-1, 0, 1]:
 			var p := pose * Vector3(x * half.x, 0, z * half.y)
-			if kind(p.x, p.z) in [NOTHING, HOUSE, WET]: return false
+			var what := kind(p.x, p.z)
+			if what == NOTHING and beyond:
+				# A wheel that leaves the road finds ground, or it stays on the road.
+				if not absf(beyond.floor_at(p.x, p.z) - high) < 0.35 * half.length(): return false
+			elif what in [NOTHING, HOUSE, WET]: return false
 	var reach := half.length()
 	var seen := {}
 	for i in range(floori((pose.origin.x - reach) / BLOCK), floori((pose.origin.x + reach) / BLOCK) + 1):
@@ -252,6 +278,7 @@ func ride(pose: Transform3D, axles: float, width: float) -> Transform3D:
 	var y := PackedFloat32Array()
 	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
 		var p := pose * (corner * Vector3(width, 0, axles) * 0.5)
+		p.y = base(p.x, p.z)
 		var h := floor_height_at(p)
 		y.append(base(p.x, p.z) if is_nan(h) else h)
 	var ahead := -pose.basis.z * axles + Vector3.UP * (y[0] + y[1] - y[2] - y[3]) * 0.5
