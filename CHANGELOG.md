@@ -562,3 +562,10 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - A car that was left where nobody knows the ground now, two stretches back, stands as high as it stood, in a saved game too. It had sunk by 49 m. `footing.knows(x, z)` tells whether the ground is known.
 - After a review by another model, five repairs to the above: a pavement of its measured width has its wall also where the town ends, two stretches that would draw one ground are refused, a slip in the names of `more` is told,
   a provider of ground without `inside()` still works, and a car out of an older saved game stands on its street as soon as that stretch is there (`footing.elsewhere`).
+
+## Large data outside Git · 24 December 2026
+
+- `tools/play/store.py`: a stretch of road is some 40 MB, a hundred of them too much for Git. `put` packs what a place names into a store, a folder that a cloud drive or a disk shows, and writes size and hash into a list that belongs in Git.
+  `get` brings back the same bytes, from a folder or an https address. It opens nothing whose hash is wrong, writes only below what the list names, and never over files that were changed here unless told to. Packs are never replaced, so an older
+  state of the place finds its own.
+- `tests/store.py`: there and back, damaged, swapped and hostile packs, links that lead out, and changed files that stay.
