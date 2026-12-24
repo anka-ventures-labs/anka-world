@@ -102,6 +102,9 @@ with tempfile.TemporaryDirectory() as at:
     for own in (line, {"line": "map/plan.json"}):
         got = gathering.day(wish | own, Path(at))["people"][0]["at"]
         check(got == there == [13, 1], f"a mark at {there} became somebody at {got}")
+    (Path(at) / "map/points.json").write_text(json.dumps(line["line"]))
+    got = gathering.day(wish | {"line": "map/points.json"}, Path(at))["people"][0]["at"]
+    check(got == [2, -1], f"by a file of points somebody is at {got}")
 try:
     gathering.day({"marks": [], "line": [[0, 0], [1, 0]], "looks": [0, 1], "sun": [0, 1], "sand": [0.4] * 3, "colours": [{"near": [1, 1], "colours": []}]}, Path("."))
     check(False, "a parasol that is not there was coloured")

@@ -647,5 +647,5 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   and have them back (`here`). `tests/anka_gathering.gd`. The starter reads `data/gathering.json`.
 - `assets/people/chairs`: six people who sit, with recorded motions. `stand.py` sets them on a seat of the height asked for. Two more, in light clothes, in `assets/people/lookout`.
 - A review by another model found eleven faults here, all mended. What belongs together may share a `party` and then comes and goes as one, also where a square ends. `kept_free` is where the player sits, `taken()` whether
-  somebody does. A visitor whom somebody frees leaves no block behind. A towel stays off the edge of the ground. `gathering.py` reads the line with its beginning and direction, as the finder does.
+  somebody does. A visitor whom somebody frees leaves no block behind. A towel stays off the edge of the ground. `gathering.py` reads the line with its beginning and direction, as the finder does, or a file of nothing but points.
 - `props/shapes.gd`: the normals of `tube()` pointed inwards, so poles, lamp posts and masts were lit from the wrong side.

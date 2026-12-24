@@ -44,7 +44,12 @@ def unmixed(colour, size, sand):
 def day(plan, here):
     marks = json.loads((here / plan["marks"]).read_text()) if isinstance(plan["marks"], str) else plan["marks"]
     # The same line as the marks were measured on, with its beginning and its direction.
-    line = line_of(json.loads((here / plan["line"]).read_text()), (here / plan["line"]).parent) if isinstance(plan["line"], str) else line_of(plan, here)
+    own, beside = plan, here
+    if isinstance(plan["line"], str):
+        own, beside = json.loads((here / plan["line"]).read_text()), (here / plan["line"]).parent
+        # A file of nothing but points.
+        if isinstance(own, list): own = {"line": own}
+    line = line_of(own, beside)
     dice = random.Random(plan.get("seed", 1))
     looks, sun, sand = heading(plan["looks"]), plan["sun"], plan["sand"]
     far = math.hypot(*sun)
