@@ -4,6 +4,11 @@ extends RefCounted
 ## Godot 4.7.2 never quits if a task of low priority still waits for its turn at that moment (`WorkerThreadPool::exit_languages_threads`): a thread that sees one waiting
 ## goes back to sleep, and nobody wakes it to look again. Tasks are of low priority unless told otherwise. A group is done with its last element, while helpers
 ## that found nothing to do may still wait, so `wait_for_group_task_completion` is not enough. It took a busy machine, and one run in fifty.
+##
+## Say the type of everything that is reckoned with in a function which several threads run. Where Godot 4.7.2 does not know the type of `a - b`, it writes down how to do it the
+## first time that line runs, and a second thread that comes in that moment calls an address that is not there yet: a crash or a standstill, once in some ten thousand such lines.
+## What comes out of a Dictionary, an Array or a call on a plain Object has no type.
+##
 ## The other way not to quit: a lambda given to `add_task` that nobody ever waits for.
 
 

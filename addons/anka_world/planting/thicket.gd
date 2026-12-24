@@ -257,6 +257,7 @@ func _ask(eye: Vector3) -> void:
 	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _grow(batch[k], size, from, what, shapes, across), batch.size())
 
 
+# Many threads at once run this and what it calls: see threads.gd about types.
 static func _grow(key: Vector2i, size: float, from: Object, what: StringName, shapes: Array, across: int) -> Dictionary:
 	var rows: PackedFloat32Array = from.call(what, Rect2(Vector2(key) * size, Vector2.ONE * size))
 	var out := PackedFloat32Array()
@@ -285,13 +286,15 @@ static func _variant(x: float, z: float, many: int) -> int: return posmod(hash(V
 
 
 static func _pose(out: PackedFloat32Array, n: int, rows: PackedFloat32Array, i: int, variant: Array) -> void:
-	var wide: float = rows[i + 6] / variant[3]
+	var reach: float = variant[3]
+	var tall: float = variant[2]
+	var wide := rows[i + 6] / reach
 	var c := cos(rows[i + 4]) * wide
 	var s := sin(rows[i + 4]) * wide
 	out[n] = c
 	out[n + 2] = s
 	out[n + 3] = rows[i + 1]
-	out[n + 5] = rows[i + 5] / variant[2]
+	out[n + 5] = rows[i + 5] / tall
 	out[n + 7] = rows[i + 2]
 	out[n + 8] = -s
 	out[n + 10] = c
@@ -334,10 +337,12 @@ func _show() -> void:
 
 static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) -> Dictionary:
 	var lists := {}
-	var near: float = how.near + how.step
-	var from: float = how.near - how.band - how.step
-	var mid: float = how.mid + how.step
-	var shade: float = how.get("shade", how.near) + how.step
+	var step: float = how.step
+	var near: float = how.near
+	var from: float = near - float(how.band) - step
+	var mid := float(how.mid) + step
+	var shade := float(how.get("shade", near)) + step
+	near += step
 	for tile: Array in tiles:
 		var rows: PackedFloat32Array = tile[0]
 		var base: Vector3 = tile[1]

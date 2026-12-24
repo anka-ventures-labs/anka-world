@@ -586,3 +586,4 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   `ground.gd` `picture()` reads such a picture from its file as long as Godot has not imported it, as in a fresh copy out of Git.
 - `growth.py` read the photograph a metre southeast of what the laser had surveyed, half a cell. Trees stand where they stood, their tone and the edge of the green move by that metre.
 - A review by another model found ten faults in this and the two entries above, half of them in the store. All are mended.
+- `planting/thicket.gd`, `growth.gd`, `onward/grown.gd`: everything that several threads reckon with has a type. Without one Godot could crash in the first seconds: `threads.gd` says why.
