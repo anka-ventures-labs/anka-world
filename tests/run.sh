@@ -240,6 +240,7 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_pictures.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA PICTURES OK' "$log"
 python3 tests/packed.py
+python3 tests/try_place.py
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 if python3 -c 'import numpy, scipy' 2>/dev/null; then
   python3 tests/stones.py

@@ -1,0 +1,6 @@
+{
+  "name": "__NAME__",
+  "levels": {"full": [], "middle": ["--middle"], "cheap": ["--cheap"]},
+  "level": "middle",
+  "browser": {"port": 8010, "https": 8450, "touch": "F:In / out,G:Drive for me,V:View,T:Later,Space:Brake,H:Keys"}
+}
