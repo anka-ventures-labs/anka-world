@@ -16,7 +16,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from roomlight import SPOT, Hidden, Patch, atlas, bake, lightmap  # noqa: E402
+from roomlight import KNEE, SPOT, Hidden, Patch, atlas, bake, check, hue, lightmap  # noqa: E402
+from roomlight.boxes import neighbours  # noqa: E402
 from solids import Piece, ball, tube  # noqa: E402
 
 SMALL = dict(web=dict(size=512, gutter=2), native=dict(size=1024, gutter=4))
@@ -157,6 +158,86 @@ def lamp():
     made, _ = light(scene, strips=[strip])
     low, high = at(made, 2, [[1.5, 0.4, 0], [1.5, 1.7, 0]])[:, 4]
     assert high > 3 * low > 0, "A strip lights the wall below it"
+
+
+def turned(pieces, turn):
+    """The same pieces, turned about the upright axis."""
+    way = np.array([[np.cos(turn), 0, np.sin(turn)], [0, 1, 0], [-np.sin(turn), 0, np.cos(turn)]])
+    return [Piece((q[0] @ way.T).astype("f4"), (q[1] @ way.T).astype("f4"), q[2], q[3], width=q.width, wall=q.wall, body=q.body)
+            for q in pieces], way  # fmt: skip
+
+
+def cove():
+    """A cabin that stands askew, with an amber line hidden on a board, shining up at the ceiling."""
+    shell = [quad((0, 0, 3), [3, 0, 0], [0, 0, -3]), quad((0, 2.4, 0), [1.4, 0, 0], [0, 0, 3]), quad((1.4, 2.4, 0), [1.6, 0, 0], [0, 0, 3]),
+             quad((0, 0, 0), [1.4, 0, 0], [0, 2.4, 0]), quad((1.4, 0, 0), [1.6, 0, 0], [0, 2.4, 0]), quad((3, 0, 3), [-3, 0, 0], [0, 2.4, 0]),
+             quad((0, 0, 3), [0, 0, -3], [0, 2.4, 0]), quad((3, 0, 0), [0, 0, 3], [0, 2.4, 0])]  # fmt: skip
+    pieces, way = turned([*shell, *box((0.2, 2.2, 0), (2.8, 2.22, 0.16)), *box((0, 0, 1), (0.5, 1.2, 2.2))], 0.5)
+    scene = patches((pieces, "grey", "Room", False))
+    line = {"from": way @ [0.3, 2.24, 0.08], "to": way @ [2.7, 2.24, 0.08], "facing": [0, 1, 0], "reach": 2.0, "power": 3.0}
+    structure = [k < len(shell) for k in range(len(scene))]
+    amber = dict(line, hue="#ffb060")
+    white, plain = (light(scene, structure=structure, strips=[item])[1][0]["web"][0] for item in (dict(line, hue=[1, 1, 1]), line))
+    near(white, plain, 1e-5, "White by name is white")
+    tinted = light(scene, structure=structure, strips=[amber])[1][0]["web"][0]
+    near(tinted[:, atlas.LAMP], plain[:, atlas.LAMP], 1e-4, "A colour takes no light away")
+    # Grey walls change no colour, so whatever arrives, straight or after six bounces, is as amber as the line.
+    lit = tinted[:, atlas.LAMP] > 1e-3
+    near(tinted[lit, :3] / (tinted[lit, :3] @ atlas.LUMA)[:, None], hue("#ffb060"), 0.002, "Amber all over the room")
+
+    made, (kept, _, pairs) = light(scene, draft=False, structure=structure, strips=[amber])
+    eyes = [way @ e for e in ([1.5, 1.5, 1.5], [2.5, 1.5, 2.5], [2.5, 1.5, 0.5], [0.8, 1.5, 0.5], [1.5, 2.3, 2.5])]
+    look = lambda: check(made, scene, WHITE, eyes, pairs, [amber])  # noqa: E731
+    problems, report = look()
+    assert [kind for kind, _ in problems] == ["code"], problems
+    for tier, (values, _, starts, _) in kept.items():
+        made.pages[tier] = atlas.repaint(made.charts, values, starts, tier, made.tiers[tier], made.plan["pages"])
+    problems, better = look()
+    assert not problems and better["seams"]["seen"] == 2, (problems, better)
+    assert better["code"]["lamp"] < 0.5 * report["code"]["lamp"], "Bent glare leaves the ceiling its codes"
+    # What the three faults look like, put in by hand.
+    ceiling, page = made.charts[1], made.pages["web"][0]["light"]
+    (x, y), (w, h) = ceiling.rect["web"], ceiling.web
+    whole = page.copy()
+    page[y : y + h, x : x + w, 1] = page[y : y + h, x : x + w, 1] * 0.95
+    assert [kind for kind, _ in look()[0]] == ["seam"], "One half of the ceiling a tenth darker"
+    page[:] = whole
+    floor = made.charts[0]
+    (x, y), (w, h) = floor.rect["web"], floor.web
+    page[y + h - 8 : y + h, x + w // 2 : x + w // 2 + 20, 1] //= 2
+    assert [kind for kind, _ in look()[0]] == ["wedge"], "A dark place at the foot of a wall"
+    page[:] = whole
+    # A draft is baked with a knee as a whole bake is.
+    drafts = [light(scene, structure=structure, strips=[amber], knee=knee) for knee in (None, KNEE)]
+    (values, _, starts, _), old = drafts[0][1][0]["web"], drafts[0][0]
+    want = atlas.repaint(old.charts, values, starts, "web", DRAFT["web"], old.plan["pages"])[0]["light"]
+    assert (drafts[1][0].pages["web"][0]["light"] == want).all() and (want != old.pages["web"][0]["light"]).any()
+
+
+def glare():
+    """Bent glare keeps its order and its colour, and a mix of two codes is right on the whole."""
+    values = np.ones((400, 7), "f4")
+    values[:, atlas.LAMP] = values[:, atlas.POOL] = np.linspace(0.001, 60, 400)
+    bent = atlas.tame(values)
+    for channel, (start, limit) in KNEE.items():
+        below = values[:, channel] <= start
+        near(bent[below, channel], values[below, channel], 1e-6, "Under the knee")
+        assert (np.diff(bent[:, channel]) > 0).all() and limit * 0.97 < bent[-1, channel] < limit
+    amber = values.copy()
+    amber[:, :3] = hue("#ffb060")
+    assert (atlas.tame(amber)[:, :3] == amber[:, :3]).all() and atlas.brightest(atlas.tame(amber))[:, atlas.LAMP].max() < KNEE[atlas.LAMP][1]
+    wall = [atlas.Chart(q, True) for q in patches(([quad((0, 0, 0), [1, 0, 0], [0, 1, 0])], "grey", "Room", False))]
+    spec = dict(size=256, gutter=2)
+    atlas.arrange(wall, dict(web=spec), fine=False)
+    (w, h), (x, y) = wall[0].web, wall[0].rect["web"]
+    dim = np.ones((w * h, 7), "f4") * 0.1
+    dim[0, 3:6] = 1
+    # 0.1 is 80.64 of 255 codes, which rounding makes 81 all over.
+    painted, mixed = (f(wall, dim, [0, w * h], "web", spec, 1, *more)[0]["light"][y : y + h, x : x + w, :3].astype(float)
+                      for f, *more in ((atlas.paint,), (atlas.repaint, {})))  # fmt: skip
+    assert (painted[2:-2, 2:-2] == 81).all() and set(np.unique(mixed[2:-2, 2:-2])) == {80, 81}
+    assert abs(mixed[1:-1, 1:-1].mean((0, 1)) - 255 * np.sqrt(0.1)).max() < 0.03
+    assert (mixed[0] == painted[0]).all() and (mixed[:, -1] == painted[:, -1]).all(), "The rim is rounded, as its neighbour's is"
 
 
 def bounce():
@@ -319,6 +400,18 @@ def uneven_floors(back):
     near(lines[0][3], fall * 0.4 / d, 0.05, "And the lamp's own light there")
 
 
+def boxes():
+    """Reflection boxes know those of their own room that they touch, the longest joint first."""
+    probe = lambda x, z, w, d: dict(pos=[x + w / 2, 1.3, z + d / 2], size=[w, 2.6, d])  # noqa: E731
+    flat = [probe(0, 0, 4, 3), probe(0, 3, 2, 3), probe(4, 0, 2, 3), probe(2, 3, 2, 3)]
+    neighbours(flat, ["living", "living", "bath", "living"])
+    assert [p.get("beside") for p in flat] == [[1, 3], [3, 0], None, [1, 0]], flat
+    hall = [probe(0, 0, 9, 3), *(probe(2 * k, 3, 1 + 0.2 * k, 2) for k in range(4)), probe(9, 3, 2, 2)]
+    neighbours(hall, ["hall"] * 6)
+    assert hall[0]["beside"] == [4, 3, 2] and hall[1]["beside"] == [0], "No more than three, and a corner is no joint"
+    assert "beside" not in hall[5]
+
+
 def openness():
     """Alpha tells how near things stand."""
     scene = patches(([quad((0, 0, 3), [3, 0, 0], [0, 0, -3])], "grey", "Room", False), (box((1, 0, 1), (2, 1, 2)), "grey", "Room", False))
@@ -371,6 +464,9 @@ def refused():
         ("angle", dict(spot=dict(SPOT, angle=4.999))), ("angle", dict(spot=dict(SPOT, range=np.inf))), ("three finite", dict(spots=[[0, 1]])),
         ("facing", dict(strips=[{"from": [0, 1, 0], "to": [1, 1, 0], "facing": [0, 0, 0], "reach": 1, "power": 1}])),
         ("power", dict(strips=[{"from": [0, 1, 0], "to": [1, 1, 0], "facing": [0, -1, 0], "reach": 1, "power": np.nan}])),
+        ("hue", dict(strips=[{"from": [0, 1, 0], "to": [1, 1, 0], "facing": [0, -1, 0], "reach": 1, "power": 1, "hue": [0, 0, 0]}])),
+        ("hue", dict(strips=[{"from": [0, 1, 0], "to": [1, 1, 0], "facing": [0, -1, 0], "reach": 1, "power": 1, "hue": [1, -1, 1]}])),
+        ("knee", dict(knee={atlas.LAMP: (1.5, 0.6)})),
     ):  # fmt: skip
         settings = dict(lit_=[True], structure=[True], rho=WHITE, say=lambda _: None) | options
         expect(why, lambda settings=settings: lightmap(one, **settings))
@@ -486,9 +582,9 @@ def stop(*_):
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, stop)
     work = Path(sys.argv[1])
-    checks = (give, window, round_tower, open_ground, white_in_fog, lamp, bounce, moving, joints, roof, beam, lids, coloured_lamp, uneven, openness, refused, readme,
+    checks = (give, window, round_tower, open_ground, white_in_fog, lamp, cove, glare, bounce, moving, joints, roof, beam, lids, coloured_lamp, uneven, openness, boxes, refused, readme,
               atlas_rules)  # fmt: skip
     with ProcessPoolExecutor(3) as pool:
         for job in [pool.submit(check, *([work] if check is give else [])) for check in checks]:
             job.result()
-    print("PASS room light: sky, window, lamps, roof, bounce, moving parts, joints, a round tower, what is refused")
+    print("PASS room light: sky, window, lamps, a coloured cove, glare, what check finds, roof, bounce, moving parts, joints, a round tower, what is refused")

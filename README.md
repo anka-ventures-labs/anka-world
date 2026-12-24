@@ -149,7 +149,8 @@ parts named, brands off, surfaces repainted.
 
 [Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
 browser or a phone must show. It needs numpy, Pillow and embreex when a room
-is baked. [Two shaders](addons/anka_world/roomlight/README.md) read it. The
+is baked. [Shaders](addons/anka_world/roomlight/README.md) read it and mix the
+reflections of L-shaped rooms, and a check looks for steps and dark edges. The
 suite skips its test, and says so, where embreex is missing.
 
 ## Closed solids
