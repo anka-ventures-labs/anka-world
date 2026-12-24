@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as work:
     names = run("git", "-C", HERE, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
     for name in filter(None, names):
         # Large bodies and pictures say nothing here, and each step of a pin reads every file again.
-        if (HERE / name).is_file() and not (name.startswith(("assets/cars/", "assets/people/", "assets/bikes/", "assets/finish/", "assets/sounds/")) and (HERE / name).stat().st_size > 200_000):
+        if (HERE / name).is_file() and not name.endswith(".import") and not (name.startswith(("assets/cars/", "assets/people/", "assets/bikes/", "assets/finish/", "assets/sounds/")) and (HERE / name).stat().st_size > 200_000):
             (engine / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(HERE / name, engine / name)
 

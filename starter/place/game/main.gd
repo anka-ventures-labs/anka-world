@@ -96,6 +96,8 @@ func facts() -> void:
 		place.latitude = {"value": JSON.parse_string(FileAccess.get_file_as_string(TOWN + "/town.json")).latitude, "from": "the map"}
 	finish = Finish.new()
 	add_child(finish)
+	# For weak hardware: -- --cheap
+	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
 	if not finish.open(FINISH, "res://assets/finish"):
 		push_warning("The town is undressed: flat colours, an empty sky, no trees, dark at night. atum/PLAYBOOK.md, 'Finished by default'")
 		finish.free()
@@ -348,7 +350,8 @@ func capture(folder: String) -> void:
 		var image := target.get_texture().get_image()
 		image.convert(Image.FORMAT_RGB8)
 		image.save_png(folder.path_join(view.id + ".png"))
-		records[view.id] = {"hour": view.hour, "rain": rain, "plain": town.bare() if town else [], "lab": Frame.camera_record(camera, image)}
+		records[view.id] = {"hour": view.hour, "rain": rain, "plain": town.bare() if town else [],
+			"calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), "triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), "lab": Frame.camera_record(camera, image)}
 	FileAccess.open(folder.path_join("metrics.json"), FileAccess.WRITE).store_string(JSON.stringify(records, "  "))
 	print("%d views in %s" % [records.size(), folder])
 	get_tree().quit()

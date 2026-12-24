@@ -44,7 +44,7 @@ Counted in a quarter of Saigon of 500 by 440 m with 1,006 houses. **Frame times 
 
 - A pixel of street reads 9 pictures instead of 5: a finer copy of the scan at one's feet, a wide one, the map of trenches and the sky share came to it. With `lean` it is 6. A wall reads 3 to 5 more than before.
 - Sky share and ground height of the whole town are one map (`environment/still.gd`), worked out beforehand. Nothing is drawn for it.
-- `finish.cheap = true` before `open()`: one copy of each scan, geometry of fronts to 45 m in place of 90, trees leaf by leaf to 14 m in place of 28, five real lamps in place of fourteen, small things half as far.
+- `finish.cheap = true` before `open()`, or `-- --cheap` for the starter: one copy of each scan, geometry of fronts to 45 m in place of 90, trees leaf by leaf to 14 m in place of 28, five real lamps in place of fourteen, small things half as far.
 - Files: 8 MB of scans for all packs, 3 to 7 MB of plants for each.
 
 ## Limits
