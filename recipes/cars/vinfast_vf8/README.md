@@ -20,6 +20,8 @@ The scripts in `measure/` run from inside that folder, in the order `marks0`, `b
 
 `ba.py` differs from `photos.solve` in two things: the lens axis may lie off the middle of a cropped picture, and a drawing without perspective is a camera 600 m away.
 `sheets.Net` is a skin over measured lines that runs round a corner and keeps folds; a second car with folded ends would move it to `tools/vehicles`.
+Its rails are fair curves with few knots, or every click that wanders shows as a dent. `sheets.Field` is the flank as a height over the side view, stiff along the car, with one soft
+hinge along the belt line. Stripes mirrored in the sheets (`recipes/cars/vinfast_vf7/zeb.py`) showed what to change.
 
 ## How true it is
 
@@ -28,7 +30,6 @@ The scripts in `measure/` run from inside that folder, in the order `marks0`, `b
   search extract), tyres 245/45 R20 ([Thanh Nien](https://thanhnien.vn/khac-biet-do-hoan-thien-vinfast-vf8-dau-tien-den-tay-khach-viet-1851498741.htm)). Only the wheelbase and the tyres went into the measuring.
 - **Measured:** 112 corners in 15 pictures, median miss 2 to 5 mm in each. 30 lines in space, most of them 2 to 7 mm from their traces.
 - **Checked:** see the numbers of `outline.py` in the asset's README.
-- **Weak:** the lower edge of the nose, how far the lamps' glass stands out, the height of the folds in doors and bonnet (their places are traced, their height is judged), the plan of the rear corners,
+- **Weak:** the lower edge of the nose, how far the lamps' glass stands out, the height of the folds in doors and bonnet (their places are traced, their height is judged), the belt line's ends.
 - **Estimated:** the track (1.660 m), paint colours beside a white number plate under daylight, what the lamps look like inside.
-- **Invented:** the underside, wheel wells, brake discs and calipers, the lining, seats and dash behind the dark glass, tyre lettering (none), wipers and door-sill
-  sensors (missing). Roof rails and side steps of VinFast's pictures are extras that the cars seen in Hanoi do not wear.
+- **Invented:** the underside, wheel wells, brake discs and calipers, the lining, seats and dash behind the dark glass, where the wipers rest. The tyres carry their size alone. Roof rails and side steps of VinFast's pictures are extras that the cars seen in Hanoi do not wear.

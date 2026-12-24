@@ -3,9 +3,51 @@ from kit import *
 from scipy.interpolate import CubicSpline, RectBivariateSpline
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
-from vehicles import skim
+from scipy.sparse.linalg import spsolve
+import scipy.sparse as sp
+from vehicles.sheet import knots, kr, rows
 
-STIFF = 0.6
+
+
+class Field:
+    """How wide the car is over its side view, x(z, y), as one smooth sheet: its knots stand half a metre apart along the car, so that no panel can
+    ripple. Along the belt line, where glass and doors meet at a slight angle, it has a soft hinge."""
+
+    ALONG = [-2.4, -1.75, -1.15, -0.55, 0.05, 0.65, 1.25, 1.65, 1.95, 2.20, 2.45]  # closer at the haunch over the tail lamp
+    UP = [0.15, 0.55, 0.95, 1.30, 1.70]
+    SOFT = 0.045  # metres over which the hinge turns
+
+    def __init__(s, P, w, long=2e-4, high=3e-6, turn_=1e-5):
+        b = by(L["belt"], 2)
+        s.belt = np.polyfit(b[:, 2], b[:, 1], 2)
+        s.tz, s.ty = knots(s.ALONG), knots(s.UP)
+        nz, ny = len(s.tz) - 4, len(s.ty) - 4
+        M = s.row(P)
+        z, y = [g.ravel() for g in np.meshgrid(np.linspace(-2.35, 2.4, 60), np.linspace(0.16, 1.69, 50), indexing="ij")]
+        a = len(P) / len(z)
+        hinge = lambda q: sp.hstack([sp.csr_matrix((q.shape[0], nz * ny)), q])
+        flat = lambda q: sp.hstack([kr(sp.csr_matrix(q[1]), sp.csr_matrix(q[2])), sp.csr_matrix((len(z), nz))])
+        D = [(long, rows(s.tz, z, 3), rows(s.ty, y)), (long * 0.02, rows(s.tz, z, 2), rows(s.ty, y)), (high, rows(s.tz, z), rows(s.ty, y, 2)), (high, rows(s.tz, z, 1), rows(s.ty, y, 1))]
+        w = w.copy()
+        for turn in range(12):  # a trace that is out by more than some millimetres counts for less
+            N = M.T @ sp.diags(w) @ M + sum(R0.T @ R0 * (k * a) for k, R0 in [(q[0], flat(q)) for q in D] + [(turn_, hinge(rows(s.tz, z, 2))), (turn_ * 1e-2, hinge(rows(s.tz, z)))])
+            s.C = spsolve(N.tocsc(), M.T @ (w * P[:, 0]))
+            e = np.abs(M @ s.C - P[:, 0])
+            w = W0 / (1 + (e / 0.02) ** 2) if (W0 := w if turn == 0 else W0) is not None else w
+        s.miss = e
+
+    def up(s, P):
+        t = np.clip((P[:, 1] - 0.45) / 0.55, 0, 1)
+        return np.clip(P[:, 1] - (np.polyval(s.belt, np.clip(P[:, 2], -1.3, 1.5)) - 1.12 - 0.13 * np.clip((P[:, 2] - 1.35) / 0.75, 0, 1) ** 2) * t * t * (3 - 2 * t), 0.151, 1.699)
+
+    def row(s, P):
+        w, Z = s.up(P), rows(s.tz, P[:, 2])
+        return sp.hstack([kr(Z, rows(s.ty, np.clip(P[:, 1], 0.151, 1.699))), sp.diags(s.SOFT * np.logaddexp(0, (w - 1.12) / s.SOFT)) @ Z]).tocsr()
+
+    def __call__(s, P):
+        return s.row(P) @ s.C
+
+
 lerp = lambda a, b, t: a + (b - a) * t
 say = lambda name, d: print(name, "misses its lines by", (np.median(d) * 1000).round(1), "mm, at worst", (d.max() * 1000).round(1))
 seg = lambda n, a, b, axis=2: (lambda p: p[(p[:, axis] >= a) & (p[:, axis] <= b)])(L[n])
@@ -55,13 +97,11 @@ def flank():
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
         q = PchipInterpolator(s / s[-1], p)(np.r_[0, 0.09, 0.16, 0.24, 0.32, 0.40, 0.48, 0.56, 0.64, 0.72, 0.80, 0.90, 1.0])
         rows.append(np.c_[q, np.full(len(q), z)])
-    S = lofted(np.swapaxes(A(rows), 0, 1), np.linspace(0, 1, 30), [0, 0.06, 0.12, 0.18, 0.25, 0.34, 0.43, 0.51, 0.58, 0.65, 0.73, 0.82, 0.91, 1.0], 320, 120)
-    outside(S, A([0, 0.8, 0]))
     P, W = [], []
 
     def add(q, w=1.0):
         q = A(q, float).reshape(-1, 3)
-        P.append(q), W.append(np.full(len(q), w))
+        P.append(q), W.append(np.broadcast_to(np.asarray(w, float), len(q)).copy())
 
     for n in ("door1", "door2", "door3", "seamf", "seamr"):
         add(resample(L[n][4:], 40), 1.0)
@@ -70,13 +110,38 @@ def flank():
     add(resample(seg("clad", -0.90, 1.05), 50), 1.5)
     add(resample(L["archf"][(L["archf"][:, 1] > 0.45)], 50)), add(resample(L["archr"][(L["archr"][:, 1] > 0.45)], 50))
     add(resample(T[1:-2], 120), 0.6), add(resample(G[3:], 50), 1.5)
-    add(resample(by(BAND, 2)[:60], 25), 0.6)
+    add(resample(BAND[(BAND[:, 2] < 2.2) & (BAND[:, 0] > 0.7)], 25), 1.5)
     for k in ("hf_r", "hF_r", "hr_r", "hR_r"):
         add(X[k] - [0.022, 0, 0], 0.5)  # the handles stand out by about that much
     add([(x, y, z) for z in np.linspace(-0.85, 0.95, 12) for x, y in ((0.905, 0.365), (0.862, 0.215))], 0.5)
+    prior = A(rows)[::3, 1:7].reshape(-1, 3)
+    add(prior, np.where((np.abs(prior[:, 2]) > 1.6) & (prior[:, 1] < 0.65), 0.2, 0.02))
     w = np.concatenate(W)
-    d = S.fit(np.vstack(P), w, stiff=STIFF, rounds=8)
-    say("flank", d[w >= 1])
+    P = np.vstack(P)
+    g = Field(P, w)
+    say("flank", g.miss[w >= 1])
+    T3 = np.swapaxes(A(rows), 0, 1).copy()
+    S = lofted(T3, np.linspace(0, 1, 30), [0, 0.06, 0.12, 0.18, 0.25, 0.34, 0.43, 0.51, 0.58, 0.65, 0.73, 0.82, 0.91, 1.0], 320, 120)
+    # Every control point is moved sideways until the sheet lies on the field.
+    for _ in range(4):
+        S.C[:, 0] += spsolve((S.G.T @ S.G + 1e-6 * S.fair).tocsc(), S.G.T @ (g(S.P) - S.P[:, 0]))
+        S.grid()
+    outside(S, A([0, 0.8, 0]))
+    S.field = g
+    # Where it meets bonnet, roof, hatch, lamps and bumpers it has to pass through the shared edge. What it misses there, evened out along each edge,
+    # is spread over a hand's breadth or two, so that no short wave comes back.
+    edges = [resample(q, 40) for q in (T[2:], G, BAND[(BAND[:, 2] < 2.2) & (BAND[:, 0] > 0.7)], L["seamr"], L["seamf"])]
+    miss = [gaussian_filter1d(q[:, 0] - g(q), 2, mode="nearest") for q in edges]
+    E, e = np.vstack(edges)[:, 1:], np.concatenate(miss)
+    say("where it meets the others", np.abs(e))
+    near = lambda a, b: np.exp(-0.5 * ((a[:, None] - b[None]) ** 2 / A([0.09, 0.15]) ** 2).sum(-1))
+    way = np.linalg.solve(near(E, E) + 0.05 * np.eye(len(E)), e)
+    say("after that", np.abs(near(E, E) @ way - e))
+    more = lambda P: near(P[:, 1:], E) @ way
+    for _ in range(3):
+        S.C[:, 0] += spsolve((S.G.T @ S.G + 1e-6 * S.fair).tocsc(), S.G.T @ (g(S.P) + more(S.P) - S.P[:, 0]))
+        S.grid()
+    outside(S, A([0, 0.8, 0]))
     return S
 
 
@@ -155,7 +220,12 @@ def deck():
         q = lerp(a, b, t) + A([0, 0.004, 0.006]) * 4 * t * (1 - t)
         q = q + (at(G, 1, lerp(1.128, 1.221, t)) - q[-1]) * g**4
         rows.append(np.vstack([q, q[-1:] + (q[-1:] - q[-2:-1]) * 0.6]))
-    return outside(lofted(rows, [0, 0.35, 0.65, 0.85, 1], [0, 0.35, 0.7, 1], 130, 50), A([0, 0.8, 1.5]))
+    S = outside(lofted(rows, [0, 0.35, 0.7, 1], [0, 0.5, 1], 130, 50), A([0, 0.8, 1.5]))
+    p = np.vstack([resample(A(r_)[:-1], 30) for r_ in (rows[0], rows[-1])] + [resample(A(rows)[:, -2], 20)])
+    w = np.full(len(p), 1.0)
+    p, w = np.vstack([p, *[resample(A(r_)[:-1], 20) for r_ in rows[1:-1]]]), np.r_[w, np.full(20 * 4, 0.3)]  # its middle too, or it bulges
+    say("deck", S.fit(p, w, stiff=0.01, centre=("u0",), rounds=6))
+    return S
 
 
 class Net:
@@ -174,15 +244,15 @@ class Net:
             x, d = p[:, 0], (p[:, 2] - z0) * back
             return np.where(x < flat, x, flat + arc * np.arctan2(np.maximum(x - flat, 0), d))
 
-        table = []
+        table, s.miss = [], []
         for p in rails:
             q = resample(p, 500)
             k = cut(q)
             q, k = q[np.argsort(k)], np.sort(k)
             keep = np.r_[True, np.diff(k) > 1e-6]
             r = np.stack([np.interp(u, k[keep], q[keep, i]) for i in range(3)], 1)
-            r = gaussian_filter1d(r, 8, axis=0, mode="nearest")
-            r[0, 0] = 0
+            raw, r = r, s.fair_curve(u, r, flat, 1e-8 if p is rails[-1] else 3e-7)  # the upper edge meets another skin and stays where it is
+            s.miss.append(np.linalg.norm(raw - r, axis=1)); s.raw = getattr(s, 'raw', []) + [raw]
             table.append(r)
         T = A(table)  # [rail, u, 3]
         w = np.r_[0, np.cumsum(np.linalg.norm(np.diff(T, axis=0), axis=2).mean(1))]
@@ -206,6 +276,23 @@ class Net:
         s.P = s.eval(s.U, s.V)
         s.N = s.frame(s.U, s.V)[2]
         s.tree = cKDTree(s.P)
+
+    @staticmethod
+    def fair_curve(u, r, flat, stiff=3e-7):
+        """A rail as a draughtsman would draw it: a spline with few knots, closer where it turns the corner, square to the middle of the car.
+        Clicks that wander by some millimetres would each show as a dent."""
+        t = knots(np.r_[np.linspace(0, flat, 4), np.linspace(flat, u[-1], 9)[1:]])
+        B, out = rows(t, u).toarray(), []
+        D = rows(t, np.linspace(0, u[-1], 200), 3)
+        at0 = np.r_[1e3 * rows(t, np.zeros(1), 1).toarray()]
+        for k in range(3):
+            y = r[:, k] - (u if k == 0 else 0)  # across the middle x is the way along itself, the others are even
+            M = B.T @ B + stiff * D.T @ D + (at0.T @ at0)
+            c = np.linalg.solve(M, B.T @ y)
+            out.append(B @ c + (u if k == 0 else 0))
+        out = np.stack(out, 1)
+        out[:, 0] -= out[0, 0] * np.clip(1 - u / flat, 0, 1)
+        return out
 
     def eval(s, u, v):
         return np.stack([f.ev(u, v) for f in s.f], -1)
@@ -251,13 +338,15 @@ def tail(F):
     ext = lambda p, y: np.vstack([p, onto(float(y), F, 1.95, far)[0:]])
     m = lambda n, lo=0.0: by(L[n], 0)[by(L[n], 0)[:, 0] > lo]
     c = lambda y, z: A([(0, y, z)])
-    arc = even_arc(m("rsu", 0.2)[:-6], 2.437, 0.504)
+    # The silver strip is the hindmost thing. Its trace in three pictures and the drawing from above agree on its corner within some millimetres.
+    q = np.linspace(0, 0.886, 60)
+    arc = np.c_[q, np.interp(q, [0, 0.55, 0.886], [0.504, 0.497, 0.485]), PchipInterpolator([0, 0.2, 0.4, 0.5, 0.6, 0.7, 0.77, 0.82, 0.86, 0.886], [2.437, 2.433, 2.418, 2.405, 2.383, 2.349, 2.318, 2.284, 2.238, 2.190])(q)]
     rails = [
         ext(np.vstack([c(0.290, 2.345), [(0.45, 0.285, 2.305), (0.70, 0.27, 2.22), (0.83, 0.25, 2.06)]]), 0.24),
         ext(np.c_[arc[:, 0], np.interp(arc[:, 0], [0, 0.30, 0.44, 0.53, 0.68, 0.80, 0.873], [0.478, 0.474, 0.462, 0.438, 0.430, 0.422, 0.418]), arc[:, 2] - 0.002], 0.415),
         ext(arc, 0.45),
         ext(np.vstack([c(0.60, 2.398), [(0.30, 0.60, 2.405), (0.55, 0.595, 2.365), (0.735, 0.56, 2.300), (0.85, 0.55, 2.15)]]), 0.53),
-        ext(np.vstack([c(0.765, 2.430), [(0.3, 0.774, 2.422), (0.53, 0.773, 2.392), (0.70, 0.770, 2.340), (0.80, 0.757, 2.284), (0.868, 0.742, 2.200), (0.90, 0.735, 2.09)]]), 0.73),
+        ext(np.vstack([c(0.765, 2.430), [(0.3, 0.774, 2.422), (0.53, 0.773, 2.392), (0.70, 0.770, 2.343), (0.80, 0.757, 2.294), (0.868, 0.742, 2.220), (0.90, 0.735, 2.09)]]), 0.73),
         ext(np.vstack([c(0.862, 2.389), [(0.3, 0.866, 2.381), (0.53, 0.866, 2.347), (0.70, 0.863, 2.292), (0.80, 0.858, 2.230), (0.865, 0.852, 2.148)]]), 0.84),
         ext(np.vstack([c(0.958, 2.411), [(0.3, 0.962, 2.402), (0.53, 0.966, 2.366), (0.70, 0.966, 2.300), (0.80, 0.966, 2.230), (0.868, 0.964, 2.125)]]), 0.95),
         ext(np.vstack([c(1.045, 2.403), [(0.3, 1.048, 2.395), (0.53, 1.045, 2.352), (0.70, 1.040, 2.290), (0.80, 1.035, 2.215), (0.868, 1.022, 2.055)]]), 1.02),
@@ -288,7 +377,9 @@ def nose(F):
 
 def build():
     F = flank()
-    return dict(flank=F, bonnet=bonnet(), screen=screen(), roof=roof(), window=window(), deck=deck(), tail=tail(F), nose=nose(F))
+    ends_ = tail(F), nose(F)
+    print('rails of tail and nose moved over nine tenths and a half of their length by no more than', *[(np.percentile(A(e.miss), 95, axis=1) * 1000).round(0) for e in ends_], 'mm')
+    return dict(flank=F, bonnet=bonnet(), screen=screen(), roof=roof(), window=window(), deck=deck(), tail=ends_[0], nose=ends_[1])
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@
   "page": "recipes/cars/vinfast_vf8",
   "licence": "measured from photographs, see CREDITS.md"
  },
+ "credit": "\"VinFast VF 8 Plus, first generation\" by the makers of Atum World, recipes/cars/vinfast_vf8, measured from photographs, see CREDITS.md",
  "size": [
   4.75,
   1.934,
@@ -43,6 +44,5 @@
    "flake": 0.5
   }
  },
- "share": 1.0,
- "credit": "\"VinFast VF 8 Plus, first generation\" by the makers of Atum World, recipes/cars/vinfast_vf8, measured from photographs, see CREDITS.md"
+ "share": 1.0
 }

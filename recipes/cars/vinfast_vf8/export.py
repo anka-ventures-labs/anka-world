@@ -5,7 +5,7 @@ import shutil
 
 from vehicles import pack
 
-GLASS = ["windscreen", "rearscreen", "roof", "tint"]
+GLASS = ["windscreen", "rearscreen", "roof", "tint", "lens", "pane-l", "pane-r"]
 CURVED = ["rim", "rubber", "metal", "caliper", "beam", "drl", "tail", "brake", "reverse", "turn-fl", "turn-fr", "turn-rl", "turn-rr"]
 r4 = lambda q: [round(float(x), 4) for x in q]
 PAINTS = json.loads((MEASURED / "paints.json").read_text())
@@ -19,9 +19,11 @@ def finishes():
     lamp = lambda c, g, **k: dict(kind="lamp", pigment=c, glow=g, **k)
     white, red, amber = "#f4f8ff", "#ff1c10", "#ff7a10"
     first = {k: v for k, v in PAINTS[os.environ.get("PAINT", "Deep Ocean")].items() if k in ("pigment", "metal", "flake")}
-    F = dict(paint=dict(kind="paint", rough=0.42, **first), windscreen=glass(0.70), rearscreen=glass(0.05), roof=glass(0.03), tint=glass(0.08, ahead=[0.24, 0.60]))
-    F.update(trim=trim("#2b2d2f", 0.62, stipple=0.7), seam=trim("#060607", 0.6), black=trim("#070708", 0.20), silver=trim("#b9bbbc", 0.42, 0.25), rubber=trim("#232221", 0.86), rim=trim("#b4b6b8", 0.32, 0.85), metal=trim("#8d8f92", 0.38, 1.0), chrome=trim("#c9ccd0", 0.10, 1.0), mirror=trim("#f2f4f5", 0.02, 1.0), caliper=trim("#4a4b4d", 0.45, 0.4), reflector=trim("#560806", 0.10))
-    F.update(drl=lamp("#c3c7cc", white), beam=lamp("#34373b", white, rough=0.10), tail=lamp("#330908", red, rough=0.12), brake=lamp("#4a0907", red, rough=0.15), reverse=lamp("#8f9295", white, rough=0.25))
+    F = dict(paint=dict(kind="paint", rough=0.42, **first), windscreen=glass(0.70), rearscreen=glass(0.05), roof=glass(0.03), tint=glass(0.08, ahead=[0.24, 0.60]), lens=glass(0.90, tint="#ffffff", lamp=True))
+    pane = json.loads((WORK / "body.json").read_text())["pane"]
+    F.update({f"pane-{s}": glass(0.69, axis=[k * pane["axis"][0], pane["axis"][1]], travel=k * pane["travel"], belt=pane["belt"]) for s, k in (("l", 1), ("r", -1))})
+    F.update(trim=trim("#2b2d2f", 0.62, stipple=0.7), seam=trim("#060607", 0.6), black=trim("#070708", 0.20), smoked=trim("#38383a", 0.10, 1.0), silver=trim("#b9bbbc", 0.42, 0.25), rubber=trim("#232221", 0.86), rim=trim("#b4b6b8", 0.32, 0.85), metal=trim("#8d8f92", 0.38, 1.0), chrome=trim("#c9ccd0", 0.10, 1.0), mirror=trim("#f2f4f5", 0.02, 1.0), caliper=trim("#4a4b4d", 0.45, 0.4), reflector=trim("#560806", 0.10))
+    F.update(drl=lamp("#c3c7cc", white), beam=lamp("#34373b", white, rough=0.10), tail=lamp("#330908", red, rough=0.35), brake=lamp("#4a0907", red, rough=0.15), reverse=lamp("#8f9295", white, rough=0.25))
     F.update({"turn-fl": lamp("#a9adb2", amber), "turn-fr": lamp("#a9adb2", amber), "turn-rl": lamp("#4a4446", amber, rough=0.12), "turn-rr": lamp("#4a4446", amber, rough=0.12)})
     return F
 
@@ -30,13 +32,13 @@ if __name__ == "__main__":
     kept = "kept" in sys.argv
     H = pickle.load(open(WORK / "body.pkl", "rb"))
     piv = json.loads((WORK / "body.json").read_text())["pivots"]
-    TOL = dict(paint=0.0003, rubber=0.0018, rim=0.0006, trim=0.0008, black=0.0008, seam=0.0022, metal=0.001, silver=0.0002, chrome=0.0005)
-    clear = ("paint", "black", "tint", "trim", "roof", "windscreen", "rearscreen", "mirror", "silver", "seam")
+    TOL = dict(paint=0.00012, rubber=0.0014, rim=0.0005, trim=0.0004, black=0.0004, seam=0.0022, metal=0.001, silver=0.0001, chrome=0.0004, lens=0.0001, windscreen=0.0002)
+    clear = ("paint", "black", "tint", "trim", "roof", "windscreen", "rearscreen", "mirror", "silver", "seam", "lens", "pane-l", "pane-r")
     out = WORK / "body.glb"
     # Thinned a little before the light is traced, which takes as long as there are corners.
     for (part, finish), M in H.items():
         v, n, f, _ = pack.join(M)
-        i = pack.thin(v, n, f, np.ones(len(v), np.float32), {"paint": 0.00008, "rubber": 0.0008}.get(finish, 0.0002), 0.006).reshape(-1, 3)
+        i = pack.thin(v, n, f, np.ones(len(v), np.float32), {"paint": 0.00003, "silver": 0.00004, "rubber": 0.0008}.get(finish, 0.0002), 0.006).reshape(-1, 3)
         k, q = np.unique(i, return_inverse=True)
         H[part, finish] = [(v[k].astype(float), n[k].astype(float), q.reshape(-1, 3))]
     print("triangles to be shaded", sum(len(M[0][2]) for M in H.values()), flush=True)
