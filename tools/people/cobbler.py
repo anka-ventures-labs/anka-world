@@ -15,7 +15,6 @@ import sys
 from outfit import *
 from fit import transfer
 from patterns import filled
-import xatlas
 OUT = ROOT+'shod/'
 
 
@@ -94,6 +93,7 @@ def coloured(s, q, fr, bk, V, F, vm, ix, uv, upper, r_, size=2048):
 
 
 if __name__ == '__main__':
+    import xatlas
     NAME, AS = sys.argv[1:3]; how = {'thick': 2.6, 'heel': 8., 'arch': .8, 'welt': [3.4, 2.8], 'shaft': 17., **settings(NAME).get('shoes', {}).get(AS, {})}; thick = how['thick']; s = Scene(NAME); r = regions(s); q = shape(s, r, how['shaft']); px = s.px; fr, bk = widths(s, r, 0, q['wall'], q['ground']), widths(s, r, 2, q['wall'], q['ground'])
     H = np.arange(0, 24, .25); W = {n: np.nanmean([np.interp(H, w[0], w[1], right=np.nan) for w in v], 0) for n, v in (('front', fr), ('back', bk))}
     # the shaft ends where the hem begins: there the side view gets wider or the front does
