@@ -1,0 +1,318 @@
+{
+ "version": 1,
+ "id": "vinfast_vf8",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  4.75,
+  1.934,
+  1.667
+ ],
+ "ends": [
+  2.338,
+  2.442
+ ],
+ "parts": {
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.83,
+    0.3603,
+    -1.475
+   ],
+   "radius": 0.3643
+  },
+  "hub-fl": {
+   "role": "hub",
+   "pivot": [
+    -0.83,
+    0.3603,
+    -1.475
+   ]
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.83,
+    0.3603,
+    -1.475
+   ],
+   "radius": 0.3643
+  },
+  "hub-fr": {
+   "role": "hub",
+   "pivot": [
+    0.83,
+    0.3603,
+    -1.475
+   ]
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.83,
+    0.3603,
+    1.475
+   ],
+   "radius": 0.3643
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.83,
+    0.3603,
+    1.475
+   ],
+   "radius": 0.3643
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#10342b",
+   "metal": 0.35,
+   "flake": 0.6
+  },
+  "windscreen": {
+   "kind": "glass",
+   "passes": 0.7
+  },
+  "rearscreen": {
+   "kind": "glass",
+   "passes": 0.05
+  },
+  "roof": {
+   "kind": "glass",
+   "passes": 0.03
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.08,
+   "ahead": [
+    0.24,
+    0.6
+   ]
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#2b2d2f",
+   "rough": 0.62,
+   "metal": 0.0,
+   "stipple": 0.7
+  },
+  "seam": {
+   "kind": "trim",
+   "pigment": "#060607",
+   "rough": 0.6,
+   "metal": 0.0
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#070708",
+   "rough": 0.2,
+   "metal": 0.0
+  },
+  "silver": {
+   "kind": "trim",
+   "pigment": "#b9bbbc",
+   "rough": 0.42,
+   "metal": 0.25
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#b4b6b8",
+   "rough": 0.32,
+   "metal": 0.85
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8d8f92",
+   "rough": 0.38,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#c9ccd0",
+   "rough": 0.1,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "caliper": {
+   "kind": "trim",
+   "pigment": "#4a4b4d",
+   "rough": 0.45,
+   "metal": 0.4
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#560806",
+   "rough": 0.1,
+   "metal": 0.0
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#c3c7cc",
+   "glow": "#f4f8ff"
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#34373b",
+   "glow": "#f4f8ff",
+   "rough": 0.1
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#330908",
+   "glow": "#ff1c10",
+   "rough": 0.12
+  },
+  "brake": {
+   "kind": "lamp",
+   "pigment": "#4a0907",
+   "glow": "#ff1c10",
+   "rough": 0.15
+  },
+  "reverse": {
+   "kind": "lamp",
+   "pigment": "#8f9295",
+   "glow": "#f4f8ff",
+   "rough": 0.25
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#ff7a10"
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#a9adb2",
+   "glow": "#ff7a10"
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#4a4446",
+   "glow": "#ff7a10",
+   "rough": 0.12
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#4a4446",
+   "glow": "#ff7a10",
+   "rough": 0.12
+  }
+ },
+ "paints": {
+  "Brahminy White": {
+   "pigment": "#e4e6e6",
+   "metal": 0.0,
+   "flake": 0.15
+  },
+  "Deep Ocean": {
+   "pigment": "#10342b",
+   "metal": 0.35,
+   "flake": 0.6
+  },
+  "Neptune Grey": {
+   "pigment": "#4d555d",
+   "metal": 0.4,
+   "flake": 0.5
+  },
+  "Jet Black": {
+   "pigment": "#0b0c0d",
+   "metal": 0.1,
+   "flake": 0.3
+  },
+  "Crimson Red": {
+   "pigment": "#8c0b10",
+   "metal": 0.25,
+   "flake": 0.5
+  },
+  "VinFast Blue": {
+   "pigment": "#143c86",
+   "metal": 0.35,
+   "flake": 0.5
+  }
+ },
+ "share": 1.0,
+ "plates": [
+  {
+   "center": [
+    0,
+    0.555,
+    -2.352
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.613,
+    2.432
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": -0.04,
+   "front": false
+  }
+ ],
+ "lights": {
+  "beam": {
+   "at": [
+    0,
+    0.79,
+    -2.36
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.7,
+    0.79,
+    -2.13
+   ],
+   "rear": [
+    0.78,
+    1.06,
+    2.21
+   ]
+  }
+ },
+ "driver": [
+  -0.38,
+  1.27,
+  0.12
+ ],
+ "port": {
+  "at": [
+   -0.935,
+   0.88,
+   -1.15
+  ],
+  "out": [
+   -1.0,
+   0.05,
+   0.0
+  ],
+  "about": "The charging door on the left wing. It does not open"
+ },
+ "credit": "\"VinFast VF 8 Plus, first generation\" by the makers of Atum World, recipes/cars/vinfast_vf8, measured from photographs, see CREDITS.md"
+}

@@ -1,0 +1,8 @@
+{
+ "Brahminy White": {"pigment": "#e4e6e6", "metal": 0.0, "flake": 0.15, "read": "estimated: white under shop light"},
+ "Deep Ocean": {"pigment": "#10342b", "metal": 0.35, "flake": 0.6, "read": "bumper and wing of the green car beside its white number plate"},
+ "Neptune Grey": {"pigment": "#4d555d", "metal": 0.4, "flake": 0.5, "read": "estimated from press pictures under blue sky"},
+ "Jet Black": {"pigment": "#0b0c0d", "metal": 0.1, "flake": 0.3, "read": "door of the black car beside its number plate"},
+ "Crimson Red": {"pigment": "#8c0b10", "metal": 0.25, "flake": 0.5, "read": "bumper of a red car beside its white plate"},
+ "VinFast Blue": {"pigment": "#143c86", "metal": 0.35, "flake": 0.5, "read": "estimated from a press picture"}
+}
