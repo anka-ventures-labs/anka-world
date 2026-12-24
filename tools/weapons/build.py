@@ -16,6 +16,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+PLANS = {p.stem: p for p in sorted((HERE / "recipes").glob("*.json"))}
+PLANS["bolt_300wm"] = HERE / "chassis_rifle.json"  # the first one made, called after its sheet like all others
 
 
 def right(path, source):
@@ -39,15 +41,17 @@ def fetched(source, work, wait=2):
     return path
 
 
-def build(plan, work, out):
+def build(name, work, out):
+    plan = PLANS[name]
+    (out / f"{name}.gltf").unlink(missing_ok=True)  # an old one must not pass for the new one when this fails
     source = json.loads(plan.read_text())["source"]
     made = source.get("made")  # nothing to fetch
     source = "-" if made else fetched(source, work)
     if not made and not source.exists():
-        return f"FAULT {plan.stem}: its source could not be fetched whole. Is {source.name} still what the recipe was written for?"
-    done = subprocess.run([sys.executable, HERE / "dress.py", plan, source, out / f"{plan.stem}.gltf"], capture_output=True, text=True)
+        return f"FAULT {name}: its source could not be fetched whole. Is {source.name} still what the recipe was written for?"
+    done = subprocess.run([sys.executable, HERE / "dress.py", plan, source, out / f"{name}.gltf"], capture_output=True, text=True)
     lines = (done.stdout if done.returncode == 0 else done.stderr).strip().splitlines()
-    return ("" if done.returncode == 0 else f"FAULT {plan.stem}: ") + (lines[-1] if lines else "nothing was said")
+    return ("" if done.returncode == 0 else f"FAULT {name}: ") + (lines[-1] if lines else "nothing was said")
 
 
 if __name__ == "__main__":
@@ -56,19 +60,17 @@ if __name__ == "__main__":
     work, out = Path(sys.argv[1]), Path(sys.argv[2])
     work.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
-    plans = sorted((HERE / "recipes").glob("*.json"))
-    if sys.argv[3:]:
-        plans = [HERE / "recipes" / f"{name}.json" for name in sys.argv[3:]]
-        unknown = [plan.stem for plan in plans if not plan.exists()]
-        if unknown:
-            sys.exit(f"No recipe for {', '.join(unknown)}. ROSTER.md has the names.")
+    names = sys.argv[3:] or list(PLANS)
+    unknown = [name for name in names if name not in PLANS]
+    if unknown:
+        sys.exit(f"No recipe for {', '.join(unknown)}. ROSTER.md has the names.")
     fetchers = {}  # recipes that share a source must not fetch it twice at once
-    for plan in plans:
-        source = json.loads(plan.read_text())["source"]
+    for name in names:
+        source = json.loads(PLANS[name].read_text())["source"]
         if not source.get("made"):
             fetchers.setdefault(source["file"], source)
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(lambda s: fetched(s, work), fetchers.values()))
-        said = list(pool.map(lambda p: build(p, work, out), plans))
+        said = list(pool.map(lambda name: build(name, work, out), names))
     print("\n".join(said))
     sys.exit(any(line.startswith("FAULT") for line in said))

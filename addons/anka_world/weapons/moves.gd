@@ -14,6 +14,8 @@ extends RefCounted
 #   move  metres and `turn` degrees about x, y and z, at the far end. For "shots" and "barrels", per shot and per turn
 #   out   from and to, as shares of the stroke, when it goes there, and `back` when it returns. Without `back` it stays
 #         there until the stroke ends. A stroke that ends with the bolt held open stays out, unless "held" is false
+# A folding blade goes by `flip`: {spring, hand, bounce}. A spring throws it out in so many seconds, faster and faster until it stops with a
+# small bounce, and a hand folds it away in so many. `flip(true)`, then `tick(dt)` each frame before `pose`.
 # For example {"Slide": [{"on": "bolt", "move": [0, 0, 0.045], "out": [0, 0.35], "back": [0.45, 1]}]}
 
 var sheet: Dictionary
@@ -25,6 +27,7 @@ var empty := false # nothing left in the chambers
 var shots := 0
 var turned := 0.0
 var _was_open := false
+var _flip := {} # what the blade is doing: from which share, which way, and for how long already
 
 
 func _init(model: Node, moves: Dictionary) -> void:
@@ -97,6 +100,33 @@ func _follow_tracks(part: String, doing: String, phase: float, throw: float, pul
 		var angles := Vector3(turn[0], turn[1], turn[2]) * share * PI / 180.0
 		place *= Transform3D(Basis.from_euler(angles), Vector3(by[0], by[1], by[2]) * share)
 	parts[part].transform = rest[part] * place
+
+
+# Throws a folding blade out, or folds it away. It may be turned round half way. Returns the seconds until it is home, for its sound.
+func flip(out: bool) -> float:
+	var plan: Dictionary = sheet.get("flip", {})
+	var from := clampf(float(open), 0.0, 1.0)
+	if not _flip.is_empty() and _flip.out == out: return maxf(_flip.time - _flip.clock, 0.0)
+	# From rest a steady push needs the root of the way in time. A hand is as fast wherever it begins.
+	var time: float = plan.get("spring", 0.1) * sqrt(from) if out else plan.get("hand", 0.5) * (1.0 - from)
+	_flip = {"out": out, "from": from, "time": time, "clock": 0.0}
+	return time
+
+
+# Runs what `flip` began. The same at any frame rate.
+func tick(dt: float) -> void:
+	if _flip.is_empty(): return
+	_flip.clock += dt
+	var share: float = _flip.clock / maxf(_flip.time, 1e-6)
+	if not _flip.out:
+		open = lerpf(_flip.from, 1.0, smoothstep(0.0, 1.0, share))
+		if share >= 1.0: _flip = {}
+	elif share < 1.0: open = _flip.from * (1.0 - share * share)
+	else:
+		# Back off the stop a little, once, half as long as it took to come.
+		var back := (share - 1.0) / 0.5
+		open = sheet.get("flip", {}).get("bounce", 0.0) * _flip.from * 4.0 * back * (1.0 - back) if back < 1.0 else 0.0
+		if back >= 1.0: _flip = {}
 
 
 # How far a part is from its place, for a hand that goes with it.

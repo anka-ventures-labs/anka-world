@@ -152,6 +152,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 - **Work that nobody needs any more can keep a game from quitting.** After `wait_for_group_task_completion` helpers of the group may still wait for their turn, and Godot 4.7.2 then waits for ever. Call `threads.gd`'s `settle()` when the tree is left,
   and wait for every task, above all for a lambda. Three thousand tries to catch it by chance found nothing; reading the engine's source for the lock that both threads held found it in ten minutes.
+- **A freeze that comes once in fifty runs comes once in four on a crowded machine.** Run six of the same test side by side on four cores. `anka_country` then hung in 71 of 262 runs without the repair and in none of 298 with it, which is a proof where fifty clean runs one
+  after the other are not. Count as hung what has said OK and then used no processor time for four seconds: a slow run is not a hang.
 
 ## Speed
 
@@ -268,3 +270,30 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A free licence is only as good as who gave it.** A model with a clean label carried the file names of a well known game. Read the names inside every file, and what cannot be
   proved is not used.
 - **Marks hide.** Makers' names sat on hand stops, magazine floors, grips and in normal maps alone, and one was smeared and not gone. Draw every side near, in light that does not burn out.
+- **A test script that does not compile can still print OK.** Godot went on with what it had, no check ran, and the last line said all is well. Look for `ERROR:` in the output before the word OK.
+- **Right numbers can play flat.** Bullets, kick and drop were within a percent, and a sniper shot felt like a click. What was missing lay between: the wait, the wander, the eye that loses the picture, and something to see where it
+  lands. Film the whole act from the player's eye, not the parts.
+- **Let the player see the hit.** A bolt that works itself after the shot takes the eye away just when the bullet arrives. It is worked when the button is let go.
+- **Play it wrong.** The range passed every shot it was told to fire. By hand a gun put away while firing went on by itself, and a late click threw out a live round. Feed a test the keys and the mouse, too early, too late and in the
+  middle of something else.
+- **Hands can be read from photographs.** Millions of public-domain pictures have captions to search, and a free finder gives 21 points of a hand. One picture is wrong by some ten degrees a joint and may make up hidden fingers. Look
+  at each, throw out the bad ones and take the middle of many. That beat closing a fist by eye.
+- **If no real hand holds it like that, the thing is wrong.** Three weapons would not sit in the hand. A crossbow had wings where the hand goes and a minigun a hoop from a film. Real pictures showed it at once.
+- **`TriangleMesh` drops small triangles.** In metres most of a gun's are too small for it and rays go through. Give it centimetres.
+- **A headless `MultiMesh` keeps nothing.** A test that reads its places back proves nothing. Test the numbers before they are written.
+- **Weigh again after something gave way.** A wall on its last two bricks stood, because the load was looked at once. And when each brick hung on one neighbour only, three shots brought all of it down. Load goes over every joint
+  that leads to the ground, and is looked at until nothing gives.
+- **Ask what makes a check fail.** "Every gun breaks things" passed for a stun gun that hit nothing, because crates cracked while they settled. A check looks at what was aimed at, and first that it was whole.
+- **Run a test with threads forty times.** One run in twelve failed. A thread was inside a function of the thing that was being freed. What runs beside the game is static and gets all it needs handed over.
+- **Test sizes far apart.** Joints were measured on shapes shrunk by two in a hundred. At 0.6 m nobody could tell, at 1 m nothing held together.
+- **Many shapes on one body: change them out of the world.** Taking 580 bricks from a standing wall cost 61 ms, for the engine made the body anew after each. With the body out of its space meanwhile it cost 3.
+- **Look at the fixes too.** Pushes were capped one by one. Once all blows of a frame came together, a shotgun threw shards at 84 m/s. The second look found it, the tests did not.
+- **No error is not a pass.** A test of the tests looked for `ERROR:` and called a crash "missed". Ask for the OK line and for no error.
+- **Count, do not remember.** A note said six long cracks and four short ones. Unrolled about the hole the photograph had five and five. Write the number down while looking, with the address beside it.
+- **Outside of its own update a skeleton tells of the clip, not of the body.** `get_bone_global_pose` gave the pose before the physics, so checks of a fall looked at somebody standing. Take the pose in the signal `skeleton_updated`.
+- **An addon has a convention for bones.** One took each bone's Y for the way of the limb. With bones that rest unturned the arms reached the wrong way in a fall, and it looked nearly right. Test with both kinds.
+- **Measure what is drawn, not what is reckoned.** Nobody's limbs jumped, said the test, and it was right about the physics. On the screen people flashed up metres away for one frame each time they got up.
+- **Test the second time.** The first fall was fine. After one get-up a clock that was never set back kept people on their feet for ever. Do everything twice, break it off in the middle, and do it beside a wall, on a slope and at a ledge.
+- **Look for a place, do not push into one.** Moving a body until it no longer touches put people under the ground beside a bench and on top of tables. Test a handful of places for room and take the nearest, or wait.
+- **People need a moment.** Feet that step the instant somebody is shoved look like a machine. A fifth of a second made it human.
+- **Search a motion library by what goes wrong in life.** Falls, limps and get-ups were in the free recordings all along, under words nobody had looked for.

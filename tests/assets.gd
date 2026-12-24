@@ -8,8 +8,9 @@ const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
 const Shelf := preload("res://addons/anka_world/vegetation/shelf.gd")
 const Stand := preload("res://addons/anka_world/vegetation/stand.gd")
 const Relief := preload("res://addons/anka_world/shore/sand_relief.gd")
-const KINDS := ["cars", "forecourt", "people", "plants", "sand", "sounds", "skies", "stones"]
+const KINDS := ["cars", "forecourt", "people", "plants", "sand", "sounds", "skies", "stones", "walkers"]
 const Fixture := preload("res://addons/anka_world/props/fixture.gd")
+const Hands := preload("res://addons/anka_world/weapons/hands.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
 const Standing := preload("res://addons/anka_world/people/standing.gd")
 
@@ -27,7 +28,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "plants", "sand", "skies", "sounds", "stones"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "hands", "people", "plants", "sand", "skies", "sounds", "stones", "walkers"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -37,10 +38,12 @@ func run() -> void:
 	for name in DirAccess.get_directories_at("res://assets/cars"): car("res://assets/cars/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/forecourt"): fixture("res://assets/forecourt/%s" % name)
 	for name in DirAccess.get_directories_at("res://assets/people"): people("res://assets/people/%s/" % name)
+	arms()
 	for name in DirAccess.get_directories_at("res://assets/sounds"): sounds("res://assets/sounds/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/skies"): decks("res://assets/skies/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/plants"): plants("res://assets/plants/%s" % name)
 	for name in DirAccess.get_directories_at("res://assets/sand"): sand("res://assets/sand/%s" % name)
+	for name in DirAccess.get_directories_at("res://assets/walkers"): walkers("res://assets/walkers/%s/" % name)
 	surfaces()
 	if not failed: print("ASSETS OK")
 	quit(1 if failed else 0)
@@ -56,6 +59,26 @@ func bounds(from: Node3D) -> AABB:
 			up = up.get_parent()
 		out = box if out.size == Vector3.ZERO else out.merge(box)
 	return out
+
+
+# People with a skeleton, and the clips that move it. `tests/anka_reacting.gd` knocks them over.
+func walkers(at: String) -> void:
+	var clips: AnimationLibrary = load(at + "clips.res")
+	for clip in ["Idle", "Walk", "Run", "HurtLeg", "HurtStomach", "HurtBadly", "UpFront1", "UpSide1", "UpBack1"]: check(clips.has_animation(clip), at + " has no " + clip)
+	for file in DirAccess.get_files_at(at):
+		if not file.ends_with(".glb.bin"): continue
+		var state := GLTFState.new()
+		var document := GLTFDocument.new()
+		check(document.append_from_buffer(FileAccess.get_file_as_bytes(at + file), "", state) == OK, file + " does not open")
+		var who := document.generate_scene(state)
+		var sk: Skeleton3D = who.find_children("*", "Skeleton3D", true, false)[0]
+		var head := sk.get_bone_global_rest(sk.find_bone("Head")).origin
+		check(head.y > 1.4 and head.y < 1.8, "%s has its head at %.2f m" % [file, head.y])
+		check(sk.get_bone_global_rest(sk.find_bone("LeftToes")).origin.z > sk.get_bone_global_rest(sk.find_bone("LeftFoot")).origin.z + 0.05, file + " does not look along +Z")
+		for i in sk.get_bone_count(): check(sk.get_bone_rest(i).basis.is_equal_approx(Basis.IDENTITY), "%s: %s rests turned" % [file, sk.get_bone_name(i)])
+		var walk := clips.get_animation("Walk")
+		for t in walk.get_track_count(): check(sk.find_bone(walk.track_get_path(t).get_concatenated_subnames()) >= 0, "%s has no bone for %s" % [file, walk.track_get_path(t)])
+		who.free()
 
 
 func fixture(at: String) -> void:
@@ -144,6 +167,35 @@ func adopted(at: String, sheet: Dictionary, dressed: Bodywork) -> void:
 	check(sheet.lights.beam.at[2] < bounds(dressed.node("body", "paint").get_parent()).position.z, at + " shines from behind its own nose")
 	check(sheet.paints == recipe.paints and sheet.paints.size() > 1 and sheet.share == recipe.share, at + " is not what its recipe says")
 	for what in [recipe.source.author, recipe.source.title, recipe.source.page.trim_prefix("https://")]: check(sheet.credit.contains(what), at + " tells no game to credit " + what)
+
+
+# Arms by tools/weapons/hands.py, all from one maker, so one list of credits for all of them.
+func arms() -> void:
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/weapons/hands.json"))
+	var credits := FileAccess.get_file_as_string("res://assets/hands/CREDITS.md")
+	check(credits.contains("MIT License") and credits.contains("Copyright (c) 2020 Microsoft") and credits.contains("shall be included in all"), "The arms lack Microsoft's notice")
+	check(FileAccess.get_file_as_string("res://assets/README.md").contains("[hands](hands)"), "The arms are not in the list")
+	var used := FileAccess.get_file_as_string("res://assets/hands/README.md")
+	check(DirAccess.get_directories_at("res://assets/hands").size() >= 3, "Arms are missing")
+	for name in DirAccess.get_directories_at("res://assets/hands"):
+		var at := "res://assets/hands/" + name
+		var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "/arms.json"))
+		var who: String = told.source.split(", ")[-1]
+		check(credits.contains("| `%s` | %s |" % [name, who]) and used.contains("| `%s` |" % name) and JSON.stringify(recipe).contains(who), at + " has no credit or recipe for " + who)
+		var hands := Hands.new()
+		root.add_child(hands)
+		if not hands.wear(at): check(false, at + " cannot be worn")
+		else:
+			check(hands.rig.get_bone_count() == 2 * Hands.BONES and hands.arms.mesh.get_surface_count() == 1, at + " has other bones or more than one draw")
+			var corners: PackedVector3Array = hands.arms.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			check(corners.size() > 5000 and corners.size() < 40000, "%s has %d corners" % [at, corners.size()])
+			# Upper arm and forearm of a grown person.
+			var joint := func(i: int) -> Vector3: return hands.rig.get_bone_global_rest(i).origin
+			var long: float = joint.call(0).distance_to(joint.call(1)) + joint.call(1).distance_to(joint.call(Hands.HAND))
+			check(long > 0.48 and long < 0.65, "%s: %.2f m from shoulder to wrist" % [at, long])
+			for picture in ["colour", "relief", "surface"]:
+				check(hands.look.get_shader_parameter(picture).get_size() == Vector2(1024, 2048), at + " lacks its " + picture)
+		hands.free()
 
 
 # People by tools/people/seat.py, whose origin is between their eyes, and by stand.py. tests/anka_visitors.gd looks closer at those.

@@ -2,7 +2,7 @@
 	"title": "Side-handle baton, one fixed length",
 	"set": "club",
 	"kind": ["blunt", "thrust"],
-	"blade": {"base": 0.18, "tip": 0.532},
+	"blade": {"base": 0.1, "tip": 0.532},
 	"body": {"mass": 0.68, "length": 0.6096, "balance": 0.2},
 	"sounds": {"air": "whoosh_heavy", "hit": "club_hit"},
 	"sources": {

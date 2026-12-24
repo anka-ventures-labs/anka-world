@@ -5,23 +5,28 @@
 		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-096/75cacc16a52640c7adb100d7294da244.glb",
 		"sha256": "76ddd485fe3a136a8046732fe7f78745db642a5c5b51e41ca3feb793422e0d20"
 	},
-	"about": "The box for 200 rounds is made up here, ESTIMATE; the source has none, and no belt. About millimetres. Scaled so that the slots of the top rail repeat every 9.99 mm, MEASURED, the standard says 10.008. It is then 890 mm long, where 36 in, 914 mm, is published with the stock out, https://fnamerica.com/products/machine-guns/fn-m249-para/ as quoted by a search, page not opened. The side rails are drawn 6 percent wider. The source has no belt and no belt box, and no case port. Its cover hung 5 mm above the receiver and is lowered onto it. `Cover` and `Scope` turn about the same hinge at the front. `Bipod` turns about X: -90 degrees folds it back. The origin is on the bore above the trigger.",
+	"about": "The box for 200 rounds is made up here, ESTIMATE; the source has none. Its belt is drawn by belt.gd from the sheet and comes out of the rim on the lid, which is why the box hangs a little low and to the left. About millimetres. Scaled so that the slots of the top rail repeat every 9.99 mm, MEASURED, the standard says 10.008. It is then 890 mm long, where 36 in, 914 mm, is published with the stock out, https://fnamerica.com/products/machine-guns/fn-m249-para/ as quoted by a search, page not opened. The side rails are drawn 6 percent wider. The source has no belt and no belt box, and no case port. Its cover hung 5 mm above the receiver and is lowered onto it. `Cover` and `Scope` turn about the same hinge at the front. `Bipod` turns about X: -90 degrees folds it back. The origin is on the bore above the trigger.",
 	"scale": 0.000924,
 	"turn": [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
 	"origin": [0, 0.1056, 0.11],
 	"leave": [{"from": "defaultMaterial", "low": [-0.0515, -0.02, -0.03], "high": [-0.0305, 0.008, 0.02], "faces": true}],
 	"moved": [{"pick": {"from": "defaultMaterial", "low": [-0.0335, 0.0015, -0.13], "high": [0.0335, 0.12, 0.1545]}, "by": [0, -0.005, 0]}],
 	"blocks": [
-		{"name": "Box", "material": "Box", "finish": "drab", "size": [0.104, 0.118, 0.106], "round": 0.007, "at": [-0.004, -0.0885, -0.0955]},
-		{"name": "BoxLid", "material": "Box", "finish": "drab", "size": [0.11, 0.016, 0.112], "round": 0.004, "at": [-0.004, -0.0285, -0.0955]},
-		{"name": "BoxNeck", "material": "Box", "finish": "drab", "size": [0.03, 0.05, 0.062], "round": 0.005, "at": [-0.038, -0.002, -0.0955]}
+		{"name": "Box", "material": "Box", "finish": "drab", "size": [0.104, 0.118, 0.106], "round": 0.007, "at": [-0.016, -0.1105, -0.0885]},
+		{"name": "BoxLid", "material": "Box", "finish": "drab", "size": [0.11, 0.016, 0.112], "round": 0.004, "at": [-0.016, -0.0505, -0.0885]},
+		{"name": "BoxRim0", "fine": 1, "material": "Box", "finish": "drab", "size": [0.0035, 0.009, 0.075], "round": 0.0015, "at": [-0.0665, -0.042, -0.0755]},
+		{"name": "BoxRim1", "fine": 1, "material": "Box", "finish": "drab", "size": [0.0035, 0.009, 0.075], "round": 0.0015, "at": [-0.0495, -0.042, -0.0755]},
+		{"name": "BoxRim2", "fine": 1, "material": "Box", "finish": "drab", "size": [0.0205, 0.009, 0.0035], "round": 0.0015, "at": [-0.058, -0.042, -0.0395]},
+		{"name": "BoxRim3", "fine": 1, "material": "Box", "finish": "drab", "size": [0.0205, 0.009, 0.0035], "round": 0.0015, "at": [-0.058, -0.042, -0.1115]},
+		{"name": "BoxMouth", "fine": 1, "finish": "dark", "size": [0.0155, 0.004, 0.07], "round": 0.0005, "at": [-0.058, -0.0425, -0.0755]}
 	],
 	"reach": 0.004,
 	"dirt": [70, 59, 46],
-	"finishes": {"drab": {"from": [70, 74, 52], "colour": [61, 63, 46], "rough": 0.68, "metal": 0, "mottle": 0.12, "grain": 0.02, "dirt": 0.5, "worn": {"colour": [104, 104, 86], "rough": 0.6, "metal": 0, "bend": 150, "much": 0.6, "marks": 0.4}}},
+	"finishes": {"drab": {"from": [70, 74, 52], "colour": [61, 63, 46], "rough": 0.68, "metal": 0, "mottle": 0.12, "grain": 0.02, "dirt": 0.5, "worn": {"colour": [104, 104, 86], "rough": 0.6, "metal": 0, "bend": 150, "much": 0.6, "marks": 0.4}},
+		"dark": {"from": [12, 12, 12], "colour": [12, 12, 11], "rough": 0.9, "metal": 0}},
 	"rest": "Body",
 	"nodes": {
-		"Magazine": {"parts": ["Box"], "at": [0, -0.03, -0.0955]},
+		"Magazine": {"parts": ["Box"], "at": [0, -0.05, -0.0885]},
 		"Cover": {"loose": [{"from": "defaultMaterial", "low": [-0.0335, -0.0035, -0.13], "high": [0.0335, 0.0645, 0.1545]}], "at": [0, 0.023, -0.12]},
 		"Scope": {"loose": [{"from": "defaultMaterial", "low": [-0.0225, 0.041, -0.067], "high": [0.0225, 0.1145, 0.1235]}], "at": [0, 0.023, -0.12]},
 		"Handle": {"loose": [{"from": "defaultMaterial", "low": [-0.0325, -0.0165, -0.03], "high": [0.051, 0.0065, 0.0705]}], "at": [0.03, -0.01, -0.01]},
@@ -38,5 +43,5 @@
 		{"from": "defaultMaterial", "low": [-0.0145, 0.0755, 0.1178], "high": [0.0145, 0.1045, 0.1188], "faces": true},
 		{"from": "defaultMaterial", "low": [-0.0155, 0.0743, -0.0639], "high": [0.0155, 0.1053, -0.0631], "faces": true}
 	]},
-	"materials": {"Box": {"size": 1024, "finishes": ["drab"], "scratches": 120}, "M249.001": {"called": "Gun", "double": true}}
+	"materials": {"Box": {"size": 1024, "finishes": ["drab"], "scratches": 120}, "BoxMouth": {"size": 64, "finishes": ["dark"]}, "M249.001": {"called": "Gun", "double": true}}
 }

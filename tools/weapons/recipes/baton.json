@@ -1,38 +1,72 @@
 {
 	"name": "Baton",
 	"source": {
-		"credit": "\"Police Baton\" (https://sketchfab.com/3d-models/police-baton-fcb66e56da374ddaadfd4ab57b2f944e) by milacetious (https://sketchfab.com/milacetious), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled and scaled, a police badge removed, painted plain black.",
-		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-097/fcb66e56da374ddaadfd4ab57b2f944e.glb",
-		"sha256": "3c01c7a921c440b473eb6121392886acd8fefd01e441812c71745c1af59a01f0"
+		"made": true,
+		"credit": "Made for this repository, from nothing but this recipe."
 	},
-	"about": "A side-handle baton of one fixed length, not telescopic. MEASURED: set to 609.6 mm, published as 24 in; its shaft is then 31.5 mm thick, published 1.25 in, 31.75 mm, https://batonwarehouse.com/products/monadnockpr-24-rigid-side-handle-black-polycarbonate-baton (as quoted by a search, page not opened). Its picture of glow is black all over and its picture of how solid it is says solid all over, so neither is kept. It is held like a club by the ribbed short end, the side handle up, away from the blow.",
-	"scale": 0.00116385,
-	"turn": [[-0.377932, -0.925833, -0.0], [-0.925833, 0.377932, 0.0], [0.0, 0.0, -1.0]],
-	"origin": [-0.01568, -0.06337, 0.29678],
+	"about": "A side-handle baton of one fixed length, made from published measures: 24 in long and 1.25 in thick, https://lapolicegear.com/monadnock-1001-pr-24s-side-handle-poly-baton.html, the handle about 6 in from one end, https://en.wikipedia.org/wiki/PR-24, both as quoted by a search, pages not opened. STAND-IN: the handle's own length of 5 in and its thickness are those of one for training, https://www.officer.com/training-careers/product/10476105/the-safariland-group-monadnock-5107-ultimate-side-handle-training-baton, as quoted by a search. ESTIMATE: ribs, collar and the stops at both ends, drawn after no single one. It is held like a club by the ribbed short end, the side handle up, away from the blow. The model first used was drawn after one in a well known game, as its maker says himself: see models.json.",
 	"rest": "Body",
-	"nodes": {"Base": {"at": [0, 0, -0.18]}, "Tip": {"at": [0, 0, -0.532]}, "Grip": {"at": [0, 0, 0]}},
-	"materials": {
-		"DefaultMaterial": {
-			"glow": false,
-			"size": 1024,
-			"finishes": ["polymer"],
-			"scratches": 120,
-			"blank": [[0, 0, 256, 940], [262, 0, 392, 275], [488, 8, 562, 78], [256, 780, 1024, 1024], [836, 0, 1024, 780], [576, 278, 630, 356], [576, 496, 632, 574], [790, 398, 834, 476], [637, 348, 760, 406]]
-		}
-	},
 	"reach": 0.0016,
 	"dirt": [60, 54, 46],
+	"nodes": {
+		"Base": {
+			"at": [0, 0, -0.1]
+		},
+		"Tip": {
+			"at": [0, 0, -0.532]
+		},
+		"Grip": {
+			"at": [0, 0, 0]
+		}
+	},
+	"limbs": [
+		{
+			"name": "Shaft",
+			"material": "Polymer",
+			"finish": "polymer",
+			"path": [[0, 0, 0.0776], [0, 0, 0.0711], [0, 0, 0.0671], [0, 0, 0.0631], [0, 0, 0.0596], [0, 0, 0.0581], [0, 0, 0.0539], [0, 0, 0.0522], [0, 0, 0.0484], [0, 0, 0.0463], [0, 0, 0.0421], [0, 0, 0.0404], [0, 0, 0.0366], [0, 0, 0.0345], [0, 0, 0.0303], [0, 0, 0.0286], [0, 0, 0.0248], [0, 0, 0.0227], [0, 0, 0.0185], [0, 0, 0.0168], [0, 0, 0.013], [0, 0, 0.0109], [0, 0, 0.0067], [0, 0, 0.005], [0, 0, 0.0012], [0, 0, -0.0009], [0, 0, -0.0051], [0, 0, -0.0068], [0, 0, -0.0106], [0, 0, -0.0127], [0, 0, -0.0169], [0, 0, -0.0186], [0, 0, -0.0224], [0, 0, -0.0245], [0, 0, -0.0287], [0, 0, -0.0304], [0, 0, -0.0342], [0, 0, -0.0384], [0, 0, -0.0464], [0, 0, -0.0524], [0, 0, -0.0594], [0, 0, -0.0904], [0, 0, -0.0984], [0, 0, -0.1054], [0, 0, -0.1124], [0, 0, -0.3224], [0, 0, -0.532]],
+			"size": [0.0362, 0.0366, 0.0362, 0.0318, 0.0296, 0.0316, 0.0316, 0.0288, 0.0288, 0.0316, 0.0316, 0.0288, 0.0288, 0.0316, 0.0316, 0.0288, 0.0288, 0.0316, 0.0316, 0.0288, 0.0288, 0.0316, 0.0316, 0.0288, 0.0288, 0.0316, 0.0316, 0.0288, 0.0288, 0.0316, 0.0316, 0.0288, 0.0288, 0.0316, 0.0316, 0.0288, 0.0288, 0.0316, 0.0322, 0.0352, 0.0362, 0.0362, 0.0352, 0.0322, 0.03175, 0.03175, 0.03175],
+			"sides": 40,
+			"step": 0.05,
+			"ends": [0.0045, 0.0135]
+		},
+		{
+			"name": "Handle",
+			"material": "Polymer",
+			"finish": "polymer",
+			"path": [[0, 0.004, -0.0749], [0, 0.0205, -0.0749], [0, 0.0245, -0.0749], [0, 0.029, -0.0749], [0, 0.031, -0.0749], [0, 0.0358, -0.0749], [0, 0.0376, -0.0749], [0, 0.0418, -0.0749], [0, 0.0442, -0.0749], [0, 0.049, -0.0749], [0, 0.0508, -0.0749], [0, 0.055, -0.0749], [0, 0.0574, -0.0749], [0, 0.0622, -0.0749], [0, 0.064, -0.0749], [0, 0.0682, -0.0749], [0, 0.0706, -0.0749], [0, 0.0754, -0.0749], [0, 0.0772, -0.0749], [0, 0.0814, -0.0749], [0, 0.0838, -0.0749], [0, 0.0886, -0.0749], [0, 0.0904, -0.0749], [0, 0.0946, -0.0749], [0, 0.097, -0.0749], [0, 0.1018, -0.0749], [0, 0.1036, -0.0749], [0, 0.1078, -0.0749], [0, 0.1105, -0.0749], [0, 0.116, -0.0749], [0, 0.1205, -0.0749], [0, 0.127, -0.0749], [0, 0.137, -0.0749], [0, 0.1429, -0.0749]],
+			"size": [0.0345, 0.0345, 0.0322, 0.0302, 0.0312, 0.0312, 0.0276, 0.0276, 0.0312, 0.0312, 0.0276, 0.0276, 0.0312, 0.0312, 0.0276, 0.0276, 0.0312, 0.0312, 0.0276, 0.0276, 0.0312, 0.0312, 0.0276, 0.0276, 0.0312, 0.0312, 0.0276, 0.0276, 0.0296, 0.03, 0.0352, 0.0368, 0.0368, 0.0352],
+			"sides": 32,
+			"step": 0.05,
+			"ends": [0, 0.006]
+		}
+	],
+	"materials": {
+		"Polymer": {
+			"size": 2048,
+			"finishes": ["polymer"],
+			"scratches": 420,
+			"close": 0.004
+		}
+	},
 	"finishes": {
 		"polymer": {
 			"from": [33, 33, 33],
 			"colour": [34, 34, 35],
 			"rough": 0.5,
 			"metal": 0,
-			"mottle": 0.1,
+			"mottle": 0.2,
 			"smudge": 0.5,
-			"grain": 0.012,
+			"grain": 0.02,
 			"dirt": 0.4,
-			"worn": {"colour": [74, 73, 71], "rough": 0.42, "metal": 0, "bend": 900, "much": 0.6, "marks": 0.5}
+			"worn": {
+				"colour": [74, 73, 71],
+				"rough": 0.42,
+				"metal": 0,
+				"bend": 260,
+				"much": 0.6,
+				"marks": 0.5
+			}
 		}
 	}
 }
