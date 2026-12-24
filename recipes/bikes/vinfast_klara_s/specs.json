@@ -1,0 +1,82 @@
+{
+ "about": "Published sizes, each with where it stands, and what the model has. Where VinFast's own papers differ, both are given.",
+ "length": {
+  "value": 1.895,
+  "from": "VinFast, owner's manual of 2022 (BOL00008961-09), table of sizes; same in the brochure",
+  "about": "metres"
+ },
+ "width": {
+  "value": 0.684,
+  "from": "VinFast, owner's manual of 2022 (BOL00008961-09), table of sizes",
+  "other": {
+   "value": 0.678,
+   "from": "VinFast, brochure of January 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw44109ef9/Document/Brochure_KLARAS_012025.pdf"
+  },
+  "about": "over the lever's ends, without the mirrors"
+ },
+ "width_with_mirrors": {
+  "value": null,
+  "from": null,
+  "about": "nobody publishes it. The drawings give 0.818"
+ },
+ "height": {
+  "value": 1.13,
+  "from": "VinFast, owner's manual of 2022 (BOL00008961-09), table of sizes; same in the brochure",
+  "about": "without the mirrors. The drawings give 1.124 for the cowl and 1.22 for the mirrors"
+ },
+ "wheelbase": {
+  "value": 1.313,
+  "from": "VinFast, owner's manual of 2022 (BOL00008961-09), table of sizes; same in the brochure",
+  "other": {
+   "value": 1.321,
+   "from": "VinFast, owner's manual of the Klara S of 2019"
+  },
+  "about": "The drawings in the manual of 2022 fit 1.321 and no other: with 1.313 both tyres, the length, the width and the height would all come out 0.6 % too small. The model has 1.321"
+ },
+ "clearance": {
+  "value": 0.136,
+  "from": "VinFast, owner's manual of 2022 (BOL00008961-09), table of sizes",
+  "other": {
+   "value": 0.125,
+   "from": "VinFast, brochure of January 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw44109ef9/Document/Brochure_KLARAS_012025.pdf"
+  }
+ },
+ "seat_height": {
+  "value": 0.76,
+  "from": "VinFast, brochure of January 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw44109ef9/Document/Brochure_KLARAS_012025.pdf",
+  "about": "The hollow for the rider is drawn at 0.744 to 0.757"
+ },
+ "tyre_front": {
+  "value": "90/90-14",
+  "from": "VinFast, owner's manual of 2022 (BOL00008961-09), table of sizes"
+ },
+ "tyre_rear": {
+  "value": "120/70-12",
+  "from": "VinFast, owner's manual of 2022 (BOL00008961-09), table of sizes"
+ },
+ "mass_with_battery": {
+  "value": 112,
+  "from": "VinFast, owner's manual of 2022 (BOL00008961-09), table of sizes; same in the brochure",
+  "about": "kg"
+ },
+ "power_rated": {
+  "value": 1800,
+  "from": "VinFast, brochure of January 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw44109ef9/Document/Brochure_KLARAS_012025.pdf",
+  "about": "W"
+ },
+ "power_highest": {
+  "value": 3000,
+  "from": "VinFast, brochure of January 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw44109ef9/Document/Brochure_KLARAS_012025.pdf",
+  "about": "W"
+ },
+ "top_speed": {
+  "value": 78,
+  "from": "VinFast, brochure of January 2025, https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw44109ef9/Document/Brochure_KLARAS_012025.pdf",
+  "about": "km/h"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "two wheels"
+ }
+}

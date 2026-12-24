@@ -1,0 +1,223 @@
+{
+ "points": {
+  "ind_tip": [
+   0.21252,
+   0.77027,
+   -0.41522
+  ],
+  "ind_low": [
+   0.06552,
+   0.63096,
+   -0.60068
+  ],
+  "ind_corner": [
+   0.13016,
+   0.70116,
+   -0.52874
+  ],
+  "screw_low": [
+   0.18205,
+   0.26384,
+   -0.36565
+  ],
+  "seam_low": [
+   0.21407,
+   0.27593,
+   -0.32695
+  ],
+  "mat_screw0": [
+   0.17318,
+   0.84796,
+   -0.32797
+  ],
+  "mat_screw1": [
+   0.20756,
+   0.61536,
+   -0.40292
+  ],
+  "mat_screw2": [
+   0.19118,
+   0.32665,
+   -0.32696
+  ],
+  "shield_tip": [
+   0.03584,
+   0.91626,
+   -0.37089
+  ],
+  "flank_mat": [
+   0.18456,
+   0.35429,
+   0.14955
+  ],
+  "trim_tip": [
+   0.21377,
+   0.21571,
+   -0.00302
+  ],
+  "pocket": [
+   0.23138,
+   0.33897,
+   0.21287
+  ],
+  "rail_foot": [
+   0.16636,
+   0.65185,
+   0.5822
+  ],
+  "rail_low": [
+   -0.00551,
+   0.76107,
+   0.83415
+  ],
+  "rail_top": [
+   -0.00404,
+   0.77887,
+   0.7892
+  ],
+  "key": [
+   0.09019,
+   0.81629,
+   -0.30689
+  ],
+  "tail_seam_low": [
+   0.07002,
+   0.47803,
+   0.92211
+  ],
+  "tail_seam_crease": [
+   0.07348,
+   0.5005,
+   0.92511
+  ],
+  "reflector_top": [
+   0.04342,
+   0.44526,
+   0.89459
+  ],
+  "reflector_low": [
+   0.04554,
+   0.41685,
+   0.89545
+  ]
+ },
+ "miss_mm": {
+  "display": {
+   "ind_tipL": 2.8,
+   "ind_lowL": 3.4,
+   "ind_cornerL": 1.6,
+   "screw_lowL": 0.3,
+   "seam_lowL": 0.8,
+   "mat_screw1L": 0.3,
+   "mat_screw2L": 0.7,
+   "shield_tipL": 6.7,
+   "flank_matL": 1.2,
+   "trim_tipL": 1.4,
+   "pocketL": 2.8,
+   "rail_footL": 1.8
+  },
+  "autocar": {
+   "ind_tipL": 0.1,
+   "ind_lowL": 0.3,
+   "ind_cornerL": 0.4,
+   "screw_lowL": 1.1,
+   "flank_matL": 2.2,
+   "trim_tipL": 2.1,
+   "pocketL": 5.0,
+   "rail_footL": 1.9
+  },
+  "grey_right": {
+   "ind_tipR": 1.9,
+   "ind_lowR": 1.0,
+   "ind_cornerR": 1.0,
+   "screw_lowR": 1.2,
+   "seam_lowR": 3.3,
+   "mat_screw1R": 1.2,
+   "mat_screw2R": 1.6,
+   "shield_tipR": 1.5,
+   "flank_matR": 1.9,
+   "trim_tipR": 0.9,
+   "pocketR": 2.6,
+   "rail_footR": 2.8,
+   "keyR": 7.3
+  },
+  "blue_front": {
+   "ind_tipR": 0.5,
+   "ind_tipL": 0.9,
+   "ind_lowR": 1.2,
+   "ind_lowL": 1.2,
+   "ind_cornerR": 2.2,
+   "ind_cornerL": 3.7,
+   "screw_lowR": 1.1,
+   "screw_lowL": 0.7
+  },
+  "black_front": {
+   "ind_tipR": 1.1,
+   "ind_tipL": 1.1,
+   "ind_lowR": 1.3,
+   "ind_lowL": 1.5,
+   "ind_cornerR": 2.9,
+   "ind_cornerL": 3.2,
+   "screw_lowR": 1.5,
+   "screw_lowL": 2.6
+  },
+  "grey_rear": {
+   "mat_screw0R": 4.2,
+   "mat_screw1R": 4.9,
+   "rail_footR": 0.3,
+   "keyR": 3.6,
+   "tail_seam_lowR": 0.7,
+   "tail_seam_creaseR": 0.5,
+   "reflector_topR": 1.9,
+   "reflector_topL": 0.7,
+   "reflector_lowR": 8.2,
+   "reflector_lowL": 0.8
+  },
+  "grey_front": {
+   "ind_tipR": 0.5,
+   "ind_tipL": 0.4,
+   "ind_lowR": 0.3,
+   "ind_lowL": 0.9,
+   "ind_cornerR": 0.2,
+   "ind_cornerL": 1.4,
+   "screw_lowR": 0.4
+  },
+  "grey_quarter": {
+   "ind_tipL": 2.3,
+   "ind_lowL": 1.8,
+   "ind_cornerL": 2.7,
+   "screw_lowL": 0.7,
+   "mat_screw1L": 1.6,
+   "mat_screw2L": 1.6,
+   "flank_matL": 2.1,
+   "trim_tipL": 1.7,
+   "pocketL": 2.7,
+   "rail_footL": 1.3
+  },
+  "red_right": {
+   "ind_tipR": 1.7,
+   "ind_lowR": 2.6,
+   "ind_cornerR": 1.8,
+   "screw_lowR": 1.1,
+   "mat_screw1R": 0.7,
+   "mat_screw2R": 0.3,
+   "flank_matR": 3.7,
+   "trim_tipR": 1.5,
+   "pocketR": 2.3,
+   "rail_footR": 0.7,
+   "keyR": 3.0
+  },
+  "black_rear": {
+   "mat_screw0R": 1.5,
+   "mat_screw0L": 6.1,
+   "mat_screw1R": 3.3,
+   "rail_lowR": 0.5,
+   "rail_topR": 0.4,
+   "keyR": 3.0,
+   "tail_seam_lowR": 0.6,
+   "tail_seam_lowL": 0.9,
+   "tail_seam_creaseR": 1.3,
+   "tail_seam_creaseL": 0.9
+  }
+ }
+}
