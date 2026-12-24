@@ -36,6 +36,26 @@ var _materials: Array[ShaderMaterial] = []
 var _barks := {}
 var _sorted := Vector3.INF
 var _count := 0
+# Two for each variant of each kind, near form and middle one, in the order in which they were first planted.
+var _slots := 0
+# Which are drawn from where: worked out on another thread while somebody walks or drives, for it takes 5 ms. And what lies on the card.
+var _task := -1
+var _job: Job
+var _lies := {}
+
+
+# What the other thread gets, and what it gives back. For each cell the places, the slots and the poses as the card wants them, twelve numbers each.
+class Job extends RefCounted:
+	var at: Array[PackedVector3Array] = []
+	var slot: Array[PackedInt32Array] = []
+	var pose: Array[PackedFloat32Array] = []
+	var eye := Vector3.ZERO
+	var near := 0.0
+	var mid := 0.0
+	var middle_from := 0.0
+	var shade := 0.0
+	var forms: Array[PackedFloat32Array] = []
+	var shades: Array[PackedFloat32Array] = []
 
 
 static func picture(path: String) -> ImageTexture:
@@ -71,8 +91,11 @@ func clear() -> void:
 	_far_rows = {}
 	_bodies = {}
 	_materials = []
+	_wait()
 	_sorted = Vector3.INF
 	_count = 0
+	_slots = 0
+	_lies = {}
 
 
 func bark(name: String, scan: Texture2D, metres := 1.0, rings := 0.0) -> void:
@@ -109,7 +132,8 @@ func _open_kind(kind: String) -> Dictionary:
 	if _kinds.has(kind): return _kinds[kind]
 	var row: Dictionary = book.plants[kind]
 	var leaf := picture(_folder.path_join(row.leaf))
-	var made := {"forms": [], "shades": [], "variants": row.variants, "leaf": leaf}
+	var made := {"forms": [], "shades": [], "variants": row.variants, "leaf": leaf, "slot": _slots}
+	_slots += row.variants.size() * 2
 	var ends := [[0.0, profile.near], [profile.near, profile.mid]]
 	var looks := []
 	for i in 2:
@@ -163,14 +187,18 @@ func plant(kind: String, rows: PackedFloat32Array) -> void:
 	if not book.plants.has(kind):
 		push_error("No plant " + kind)
 		return
-	var variants: Array = _open_kind(kind).variants
+	var made := _open_kind(kind)
+	var variants: Array = made.variants
 	for i in range(0, rows.size() - STRIDE + 1, STRIDE):
 		var at := Vector3(rows[i], rows[i + 1], rows[i + 2])
 		var v := posmod(hash(Vector2i(roundi(at.x * 10.0), roundi(at.z * 10.0))), variants.size())
 		var pose := Transform3D(Basis(Vector3.UP, rows[i + 3]).scaled(Vector3.ONE * rows[i + 4]), at)
 		var key := Vector2i(floori(at.x / profile.cell), floori(at.z / profile.cell))
-		if not _cells.has(key): _cells[key] = []
-		_cells[key].append([kind, v, pose])
+		if not _cells.has(key): _cells[key] = [PackedVector3Array(), PackedInt32Array(), PackedFloat32Array()]
+		_cells[key][0].append(at)
+		_cells[key][1].append(made.slot + v * 2)
+		var b := pose.basis
+		_cells[key][2].append_array(PackedFloat32Array([b.x.x, b.y.x, b.z.x, at.x, b.x.y, b.y.y, b.z.y, at.y, b.x.z, b.y.z, b.z.z, at.z]))
 		var block := Vector2i(floori(at.x / profile.block), floori(at.z / profile.block))
 		if variants[v].far < 0:
 			# A hedge keeps its body at any distance.
@@ -268,40 +296,84 @@ static func _panes() -> ArrayMesh:
 func update(eye: Vector3) -> void:
 	if profile.is_empty(): return
 	for mat in _materials: mat.set_shader_parameter("eye", eye)
-	if eye.distance_to(_sorted) < profile.step: return
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task): return
+		_wait()
+		_lay(_job)
+	# Begun before the room that it leaves is used up, since the eye goes on meanwhile.
+	var went := eye.distance_to(_sorted)
+	if went < profile.step * 0.6: return
 	_sorted = eye
-	var lists := {}
-	var shades := {}
-	var reach: float = profile.mid + profile.step
-	var n := ceili(reach / profile.cell)
+	_job = _sort_from(eye)
+	if went > profile.step * 5.0:
+		# Put there, and not walked.
+		_sort(_job)
+		_lay(_job)
+	else:
+		var job := _job
+		_task = WorkerThreadPool.add_task(func(): _sort(job))
+
+
+func _wait() -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+
+
+func _exit_tree() -> void: _wait()
+
+
+func _sort_from(eye: Vector3) -> Job:
+	var job := Job.new()
+	job.eye = eye
+	# Both forms while they trade places.
+	job.near = profile.near + profile.step
+	job.mid = profile.mid + profile.step
+	job.middle_from = profile.near - profile.band - profile.step
+	job.shade = profile.shade + profile.step if profile.shade > 0.0 else 0.0
+	job.forms.resize(_slots)
+	job.shades.resize(_slots)
+	var n := ceili(job.mid / profile.cell)
 	var middle := Vector2i(floori(eye.x / profile.cell), floori(eye.z / profile.cell))
 	for i in range(-n, n + 1):
 		for j in range(-n, n + 1):
-			for row in _cells.get(middle + Vector2i(i, j), []):
-				var d: float = eye.distance_to(row[2].origin)
-				if d > reach: continue
-				# Both forms while they trade places.
-				if d < profile.near + profile.step: _note(lists, row, 0)
-				if d < profile.shade + profile.step: _note(shades, row, 0)
-				if d > profile.near - profile.band - profile.step: _note(lists, row, 1)
-	for kind in _kinds:
-		var forms: Array = _kinds[kind].forms
-		for f in forms.size():
-			var poses: Array = lists.get([kind, f], [])
-			_lay(forms[f], poses)
-			if f % 2 == 0: _lay(_kinds[kind].shades[f / 2], shades.get([kind, f], []) if profile.shade > 0.0 else poses)
+			var cell: Array = _cells.get(middle + Vector2i(i, j), [])
+			if cell.is_empty(): continue
+			job.at.append(cell[0])
+			job.slot.append(cell[1])
+			job.pose.append(cell[2])
+	return job
 
 
-static func _lay(node: MultiMeshInstance3D, poses: Array) -> void:
-	node.multimesh.instance_count = poses.size()
-	for k in poses.size(): node.multimesh.set_instance_transform(k, poses[k])
-	node.visible = not poses.is_empty()
+static func _sort(job: Job) -> void:
+	for c: int in job.at.size():
+		var at: PackedVector3Array = job.at[c]
+		var slot: PackedInt32Array = job.slot[c]
+		var pose: PackedFloat32Array = job.pose[c]
+		for i: int in at.size():
+			var d: float = job.eye.distance_to(at[i])
+			if d > job.mid: continue
+			var row: PackedFloat32Array = pose.slice(i * 12, i * 12 + 12)
+			var s: int = slot[i]
+			if d < job.near: job.forms[s].append_array(row)
+			if d < job.shade: job.shades[s].append_array(row)
+			if d > job.middle_from: job.forms[s + 1].append_array(row)
 
 
-static func _note(lists: Dictionary, row: Array, form: int) -> void:
-	var key := [row[0], row[1] * 2 + form]
-	if not lists.has(key): lists[key] = []
-	lists[key].append(row[2])
+func _lay(job: Job) -> void:
+	for kind in _kinds.values():
+		for f: int in kind.forms.size():
+			var s: int = kind.slot + f
+			_show(kind.forms[f], job.forms[s])
+			if f % 2 == 0: _show(kind.shades[f / 2], job.shades[s] if job.shade > 0.0 else job.forms[s])
+
+
+func _show(node: MultiMeshInstance3D, rows: PackedFloat32Array) -> void:
+	if _lies.has(node) and _lies[node] == rows: return
+	_lies[node] = rows
+	var count := rows.size() / 12
+	if node.multimesh.instance_count != count: node.multimesh.instance_count = count
+	if count: node.multimesh.buffer = rows
+	node.visible = count > 0
 
 
 ## What there is: plants, and triangles drawn near and a street away right now.

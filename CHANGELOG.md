@@ -696,6 +696,9 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   `footing.taken(at, room)` finds what stands in the way by squares: give that to `blocked`, and do not go through all `blocks`. Strollers took 2.9 to 5.5 ms and take half.
 - Traffic past 60 m from the eye is moved on in every third step and glides between. Vehicles past 120 m go to the card without their numbers and lean being thought about. A town's sections, cars that pass by ear and traffic that leaves are
   looked for less often. Ocean Park's main thread, fleet and crowd included, over four of its views: 31 to 56 ms a frame before, 12.7 to 14.2 after, on the same busy machine. While the car drives itself down the avenue 13.5.
+- Whatever came in one frame, found on a drive of two minutes, worst first by the time of the processor. A bus that asked for its way: 82 ms, now about 2 to 6 (`network.route` searches towards the goal and does not look for the least of all in each step).
+  Cars at the kerb of a new lane: 14 to 28, now six places a frame. A path through a park, looked through for somebody to walk on it: 20, now twelve places a frame. Plants round the eye, sorted on the main thread every 3 m: 5 to 8, now on another one.
+  Who sits at the wheel is read while the town is made ready.
 - The starter's `project.godot` has room for two reflection probes. The usual 64 take 509 MB on the card as soon as there is one, and the player's car has one. Two take 22.
 ## Large data outside Git · 24 December 2026
 

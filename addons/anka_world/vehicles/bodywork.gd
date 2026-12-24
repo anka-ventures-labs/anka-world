@@ -77,11 +77,13 @@ var picture_folder := ""
 
 func picture(finish: String, file: String) -> Texture2D:
 	if pictures.has(finish): return pictures[finish]
-	var image := Image.new()
-	var error := image.load_webp_from_buffer(FileAccess.get_file_as_bytes(picture_folder.path_join(file)))
-	assert(error == OK, "No picture called " + file)
-	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	var path := picture_folder.path_join(file)
+	return Pictures.one([path], func():
+		var image := Image.new()
+		var error := image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path))
+		assert(error == OK, "No picture called " + file)
+		image.generate_mipmaps()
+		return image)
 
 
 ## Where scanned reliefs are kept, one <name>.scan.bin each, by

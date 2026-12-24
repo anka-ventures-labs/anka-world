@@ -231,6 +231,7 @@ func dress(models: Array, rows := []) -> void:
 		for one in model.get("shows", {}).values():
 			if one not in signs: signs.append(one)
 	if distant: distant.plates(signs)
+	for one in drivers: Car.Seated.know(one)
 	for model in models:
 		var sheet: Dictionary = _sheets[model.folder]
 		var size := _scale(model)

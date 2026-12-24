@@ -11,6 +11,8 @@ extends RefCounted
 const Contact := preload("../vehicles/contact.gd")
 const REACH := 260.0
 const CELL := 64.0
+## Places at the kerb that are looked at in one frame.
+const SPOTS := 6
 
 var net
 var ground
@@ -39,6 +41,8 @@ var _things := {}
 var _total := 0.0
 var _lanes := {}
 var _left: Array = []
+# The lane that is being worked out.
+var _half := {}
 var _new := false
 
 
@@ -76,7 +80,18 @@ func follow(eye: Vector3, at_once := false) -> bool:
 		_left = _lanes.keys().filter(func(id): return not _rows.has(id))
 		_new = true
 	if not _new: return false
-	for i in _left.size() if at_once else mini(2, _left.size()): row(_left.pop_back())
+	if at_once:
+		for id in _left: row(id)
+		_left.clear()
+	# A long lane has room for seventy, and each is held against walls, trees and other lanes: 20 ms in one frame.
+	var spots := SPOTS
+	while _left and spots > 0:
+		if _half.is_empty(): _half = _begin(_left[-1])
+		spots -= _go_on(_half, spots)
+		if not _half.done: continue
+		_rows[_half.id] = _half.out
+		_half = {}
+		_left.pop_back()
 	if _left: return false
 	_new = false
 	cars.clear()
@@ -104,16 +119,37 @@ func stays(id: String, at: Vector3) -> bool:
 ## Those along one lane.
 func row(id: int) -> Array:
 	if _rows.has(id): return _rows[id]
-	var out := []
-	_rows[id] = out
+	var it: Dictionary = _begin(id) if _half.is_empty() or _half.id != id else _half
+	_go_on(it, 1 << 30)
+	_rows[id] = it.out
+	return it.out
+
+
+func _begin(id: int) -> Dictionary:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([_seed, id])
+	var it := {"id": id, "out": [], "random": random, "done": false}
+	it.s = corner + random.randf() * 4.0
+	# Cars stand in groups: near a door that people go to, and none for a while after.
+	it.here = random.randf() < share[net.lanes[id].kind]
+	return it
+
+
+# So many places more along that lane. Returns how many it looked at.
+func _go_on(it: Dictionary, spots: int) -> int:
+	var id: int = it.id
+	var out: Array = it.out
+	var random: RandomNumberGenerator = it.random
 	var full: float = share[net.lanes[id].kind]
 	var right: float = 1.0 if net.side == "right" else -1.0
-	var s := corner + random.randf() * 4.0
-	# Cars stand in groups: near a door that people go to, and none for a while after.
-	var here := random.randf() < full
+	var s: float = it.s
+	var here: bool = it.here
+	var looked := 0
 	while s < net.length(id) - corner:
+		if looked >= spots:
+			it.s = s
+			it.here = here
+			return looked
 		if random.randf() < 0.22: here = random.randf() < full
 		var pick := random.randf() * _total
 		var kind: Dictionary = kinds[-1]
@@ -124,6 +160,7 @@ func row(id: int) -> Array:
 				break
 		var step: float = kind.length + random.randf_range(0.7, 1.8)
 		if here and s + kind.length < net.length(id) - corner:
+			looked += 1
 			var middle: float = s + kind.length * 0.5
 			var way: Vector3 = net.way(id, middle)
 			var off: float = 0.95 + room + kind.width * 0.5 + random.randf_range(0.0, 0.12)
@@ -143,7 +180,8 @@ func row(id: int) -> Array:
 					out.append({"id": "%d/%d" % [id, out.size()], "kind": kind, "flat": flat, "at": at, "pick": dice})
 					_told.append({"pose": at, "half": Vector2(kind.width, kind.length) * 0.5})
 		s += step
-	return out
+	it.done = true
+	return maxi(looked, 1)
 
 
 # Metres from the middle of the lane to the kerb, or 0 where there is none.

@@ -15,6 +15,7 @@ var forks: Array[Dictionary] = []
 const CELL := 32.0
 var _near := {}
 var _boxes: Array[Rect2] = []
+var _fastest := 0.0
 var _before: Array[PackedInt32Array] = []
 
 
@@ -33,6 +34,7 @@ func setup(data: Dictionary) -> void:
 	at.clear()
 	along.clear()
 	_before.clear()
+	_fastest = 0.0
 	for row in lanes:
 		var p := PackedVector3Array()
 		for i in range(0, row.points.size(), 3): p.append(Vector3(row.points[i], row.points[i + 1], row.points[i + 2]))
@@ -314,24 +316,38 @@ func about(p: Vector3, within: float) -> PackedInt32Array:
 ## The quickest lanes and turns from one lane to another, both included. Empty if there is no way. `wide` leaves out
 ## what does not take a vehicle of that width, and `who` where its like may not drive.
 func route(from: int, to: int, wide := 0.0, who := "") -> PackedInt32Array:
+	if _fastest == 0.0:
+		for row in lanes: _fastest = maxf(_fastest, row.speed)
+	# Towards the goal first: nobody gets there quicker than in a straight line at the highest speed there is. Those at hand lie in heaps of half a second each, which spares sorting them.
+	var goal := at[to][0]
 	var cost := {from: 0.0}
 	var back := {}
-	var open_ := [from]
-	while not open_.is_empty():
-		var k := 0
-		for i in open_.size():
-			if cost[open_[i]] < cost[open_[k]]: k = i
-		var here: int = open_.pop_at(k)
-		if here == to:
-			var found := PackedInt32Array([to])
-			while back.has(found[-1]): found.append(back[found[-1]])
-			found.reverse()
-			return found
+	var heaps := {0: [from]}
+	var least := 0
+	var most := 0
+	var closed := {}
+	while least <= most:
+		if not heaps.has(least) or heaps[least].is_empty():
+			heaps.erase(least)
+			least += 1
+			# Everybody else would come later.
+			if closed.has(to): break
+			continue
+		var here: int = heaps[least].pop_back()
+		if closed.has(here) and closed[here] <= cost[here]: continue
+		closed[here] = cost[here]
 		for n in lanes[here].next:
 			if not takes(n, wide, who): continue
 			var c: float = cost[here] + length(n) / lanes[n].speed + (1.5 if is_turn(n) else 0.0)
 			if c < cost.get(n, INF):
-				if not open_.has(n): open_.append(n)
 				cost[n] = c
 				back[n] = here
-	return PackedInt32Array()
+				var heap := maxi(least, int((c + (0.0 if n == to else at[n][-1].distance_to(goal) / _fastest)) * 2.0))
+				if not heaps.has(heap): heaps[heap] = []
+				heaps[heap].append(n)
+				most = maxi(most, heap)
+	if not cost.has(to): return PackedInt32Array()
+	var found := PackedInt32Array([to])
+	while back.has(found[-1]) and found[-1] != from: found.append(back[found[-1]])
+	found.reverse()
+	return found

@@ -484,6 +484,7 @@ func manners(town: Town) -> void:
 	var rider := traffic.add(BIKE, long, 5.0)
 	for i in 60 * 14: traffic.step(1 / 60.0)
 	_kept(net)
+	_quickest(net)
 	_calm(net)
 	check(rider.lane != long or rider.s > 45.0, "a rider passes a van at the side, %.1f" % rider.s)
 	# A way to a place, and the end of it.
@@ -593,3 +594,30 @@ func _calm(net: Network) -> void:
 	check(jerks[1] < jerks[0] + 0.1, "somebody jerks by %.2f m, and by %.2f where all are moved on in each step" % [jerks[1], jerks[0]])
 	check(moves[1] < moves[0] * 0.4, "%d moves from afar, %d from near" % [moves[1], moves[0]])
 	check(metres[1] > metres[0] * 0.8 and metres[1] < metres[0] * 1.25, "%.0f m from afar, %.0f from near" % [metres[1], metres[0]])
+
+
+# The way that the search towards the goal finds takes no longer than the best one of a search in all directions.
+func _quickest(net: Network) -> void:
+	var cost := func(way: PackedInt32Array) -> float:
+		var sum := 0.0
+		for i in range(1, way.size()):
+			if not net.lanes[way[i - 1]].next.has(way[i]): return INF
+			sum += net.length(way[i]) / net.lanes[way[i]].speed + (1.5 if net.is_turn(way[i]) else 0.0)
+		return sum
+	var other := 0
+	for from in range(0, net.lanes.size(), maxi(net.lanes.size() / 7, 1)):
+		var best := {from: 0.0}
+		var todo := [from]
+		while todo:
+			var here: int = todo.pop_front()
+			for n in net.lanes[here].next:
+				if not net.takes(n, 1.85, "car"): continue
+				var c: float = best[here] + net.length(n) / net.lanes[n].speed + (1.5 if net.is_turn(n) else 0.0)
+				if c < best.get(n, INF) - 1e-9:
+					best[n] = c
+					todo.append(n)
+		for to in range(0, net.lanes.size(), maxi(net.lanes.size() / 40, 1)):
+			var way := net.route(from, to, 1.85, "car")
+			if way.is_empty() == best.has(to): other += 1
+			elif way and (way[0] != from or way[-1] != to or absf(cost.call(way) - best[to]) > 1e-3): other += 1
+	check(other == 0, "%d ways are not the quickest" % other)

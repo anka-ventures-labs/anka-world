@@ -93,6 +93,12 @@ func parked(town: Town, name: String) -> void:
 	check(one.cars.size() > 4, "%s: %d cars parked" % [name, one.cars.size()])
 	var told := one.news()
 	check(told.size() >= one.cars.size() and one.news().is_empty() and one.cars.all(func(car): return told.any(func(b): return b.pose == car.at)), name + ": the traffic does not hear of every parked car once")
+	# A few places in each frame come to the same cars as all at once.
+	var slow := Parked.new()
+	slow.setup(town.network(), town.footing, one._seed, one.share, one.kinds)
+	var frames := 0
+	while not slow.follow(one._at) and frames < 5000: frames += 1
+	check(frames > 5 and str(slow.cars) == str(one.cars), "%s: other cars after %d frames than at once" % [name, frames])
 	var ids := func(all): 
 		var out: Array = all.map(func(c): return [c.id, c.at])
 		out.sort_custom(func(a, b): return a[0] < b[0])

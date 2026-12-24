@@ -51,6 +51,23 @@ func grove(folder: String) -> void:
 		expect(got.plants == 120, "Plants were lost")
 		expect(got.near == 3 * range(40).filter(func(i): return i * 5.0 < near).size(), "Wrong number of plants near: %d" % got.near)
 		expect(got.mid == 3 * range(40).filter(func(i): return i * 5.0 > from and i * 5.0 <= mid).size(), "Wrong number of plants a street away: %d" % got.mid)
+		# On foot the plants are sorted on another thread, and come out as if one had been put there.
+		var there := func(of: Grove) -> Array: return of.get_children().filter(func(n): return n is MultiMeshInstance3D and of._lies.has(n)).map(func(n): return of._lies[n])
+		var asked := 0
+		for i in 30:
+			var was: Vector3 = plants._sorted
+			plants.update(place[0] + Vector3(i, 0, 0))
+			if plants._sorted != was: asked += 1
+			if plants._task >= 0: WorkerThreadPool.wait_for_task_completion(plants._task)
+			if plants._task >= 0:
+				plants._task = -1
+				plants._lay(plants._job)
+		expect(asked in range(12, 17), "Sorted %d times in 30 m" % asked)
+		var walked: Array = there.call(plants)
+		var from_there: Vector3 = plants._sorted
+		plants._sorted = Vector3.INF
+		plants.update(from_there)
+		expect(walked == there.call(plants), "Whoever walks sees other plants")
 		plants.update(place[0] + Vector3(100000, 0, 0))
 		expect(plants.counts().near + plants.counts().mid == 0, "Plants follow the eye")
 		plants.free()
