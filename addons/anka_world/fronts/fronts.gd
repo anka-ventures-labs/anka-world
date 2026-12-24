@@ -14,6 +14,8 @@ extends Node3D
 
 const Cells := preload("cells.gd")
 const Boards := preload("boards.gd")
+## How warm the lamps over each trade are, 1 as candles and 0 as daylight.
+const WARMTH := {"cafe": 0.95, "bakery": 1.0, "clothes": 0.6, "books": 0.8, "kitchen": 0.55, "grocer": 0.35, "hardware": 0.2, "electronics": 0.1, "pharmacy": 0.0}
 const FIELDS := 20
 const SKINS := 12
 const HERE := "res://addons/anka_world/fronts/"
@@ -23,11 +25,24 @@ var near := 110.0:
 	set(value):
 		near = value
 		tell("anka_front_near", near)
+## Metres to which every cell throws a shadow of its own, balconies and all. Past that the wall does, in a single draw. Less than half of all draws in a street
+## of Saigon were shadows of fronts that nobody could tell apart.
+var shade := 1e9:
+	set(value):
+		shade = value
+		tell("anka_front_shade", shade)
+## All near cells of one shape in one draw, whichever house they are of, in place of one for each section of the town. Fewer draws, and cells behind one's back
+## are sent along. Say so before the first fill().
+var together := false
+## Without cloths, pots, blinds and bars, for weak hardware. Before setup().
+var plain := false
 var index := {}
 var shown := {}
 var counted := {"tiles": 0, "far_triangles": 0, "near_triangles": 0, "near_nodes": 0}
 var _records := PackedFloat32Array()
 var _kinds: Array[ArrayMesh] = []
+# Which of those meshes each kind wears.
+var _worn := PackedInt32Array()
 var _bodies := {}                 # kinds that are bodies, by number
 var _solid := ShaderMaterial.new()
 var _clear := ShaderMaterial.new()
@@ -35,7 +50,11 @@ var _shell := ShaderMaterial.new()
 var _deck := ShaderMaterial.new()
 var _task := -1
 var _trades := PackedStringArray()
+var _more: Array[ShaderMaterial] = []
 var _loading: Dictionary
+var _shaded := Vector3.INF
+var _stale := {}
+var _all := {}
 var _made := {}
 var _looked := Vector3.INF         # where nothing was missing
 
@@ -58,8 +77,11 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 	near = near
 	for i in index.kinds.size():
 		var kind: Dictionary = styles.kinds[index.kinds[i]]
-		_kinds.append(Cells.mesh(kind))
 		if kind.has("body"): _bodies[i] = true
+	var bare := {"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0} if plain else {}
+	var shared := Cells.shared(index.kinds.map(func(k): return styles.kinds[k].merged(bare, true)))
+	_worn = shared[0]
+	_kinds = shared[1]
 	_far(FileAccess.get_file_as_bytes(folder.path_join("roofs.bin")).to_float32_array())
 	return true
 
@@ -73,8 +95,16 @@ func _exit_tree() -> void:
 func materials() -> Array[ShaderMaterial]: return [_solid, _shell]
 
 
+## A material of your own whose shader includes front.gdshaderinc, such as spill.gdshader, knows from now on what the walls know.
+func adopt(mat: ShaderMaterial) -> void:
+	for one in _solid.shader.get_shader_uniform_list():
+		var value = _solid.get_shader_parameter(one.name)
+		if value != null and String(one.name).begins_with("anka_front"): mat.set_shader_parameter(one.name, value)
+	_more.append(mat)
+
+
 func tell(key: String, value: Variant) -> void:
-	for mat in [_solid, _clear, _shell, _deck]: mat.set_shader_parameter(key, value)
+	for mat in [_solid, _clear, _shell, _deck] + _more: mat.set_shader_parameter(key, value)
 
 
 ## What stands across the street, for panes to mirror: metres to it, how high it is and its colour. And with it goods behind shop windows.
@@ -138,9 +168,13 @@ func goods(folder: String) -> void:
 		if layers.create_from_images(pair[1]) == OK: tell(pair[0], layers)
 	tell("anka_front_goods_kinds", float(walls.size()))
 	var eats := 0
+	var warm := PackedFloat32Array()
+	warm.resize(maxi(16, _trades.size()))
 	for i in _trades.size():
 		if _trades[i] in ["cafe"]: eats |= 1 << i
+		warm[i] = WARMTH.get(_trades[i], 0.5)
 	tell("anka_front_eats", eats)
+	tell("anka_front_warm", warm)
 
 
 ## How far years and rain show on the walls (0 to 1, a wet city up to 2), by a picture of streaks from an edge above. Dirty feet and streaks under roofs need the
@@ -274,8 +308,8 @@ func _far(flats: PackedFloat32Array) -> void:
 			add_child(_instances(sheet, tile.strips, tile.box, _shell))
 			counted.far_triangles += tile.strips.size() / FIELDS * 2
 		for kind in tile.bodies:
-			add_child(_instances(_kinds[kind], tile.bodies[kind], tile.box, _solid))
-			counted.far_triangles += tile.bodies[kind].size() / FIELDS * _triangles(kind)
+			add_child(_instances(_kinds[_worn[kind]], tile.bodies[kind], tile.box, _solid))
+			counted.far_triangles += tile.bodies[kind].size() / FIELDS * _triangles(_worn[kind])
 		if tile.at.size():
 			var up := PackedVector3Array()
 			up.resize(tile.at.size())
@@ -321,7 +355,15 @@ func _away(row: Dictionary, at: Vector3) -> float:
 
 ## Builds the nearest missing section on another thread, one at a time, and lets go of far ones.
 func follow(at: Vector3) -> void:
+	_step(at)
+	if _stale: _gather()
+
+
+func _step(at: Vector3) -> void:
 	if index.is_empty(): return
+	if shade < near and at.distance_to(_shaded) > 3.0:
+		_shaded = at
+		for id in shown: _cast(shown[id])
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		_finish()
@@ -342,14 +384,25 @@ func follow(at: Vector3) -> void:
 		_task = WorkerThreadPool.add_task(func(): _made = cells(best))
 
 
+func _cast(one: Dictionary) -> void:
+	var on := _away(one.row, _shaded) < shade + 4.0
+	if together:
+		if one.throws != on:
+			one.throws = on
+			for mesh in one.parts: _stale[mesh] = true
+		return
+	for part in one.node.get_children(): part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func fill(at: Vector3) -> void:
 	while true:
 		if _task >= 0: _finish()
-		follow(at)
-		if _task < 0: return
+		_step(at)
+		if _task < 0: break
+	if _stale: _gather()
 
 
-## A section's strips as cells: {kind: buffer for a MultiMesh}. Runs on any thread.
+## A section's strips as cells: {mesh: buffer for a MultiMesh}. Runs on any thread.
 func cells(row: Dictionary) -> Dictionary:
 	var out := {}
 	for run in _runs(row.strips):
@@ -365,13 +418,23 @@ func cells(row: Dictionary) -> Dictionary:
 				one[19] = fposmod(seed_ + storey * 0.61803, 1.0)
 				buffer.append_array(one)
 				at += FIELDS
-		out[run[0]] = buffer
+		var mesh := _worn[run[0]]
+		if out.has(mesh): out[mesh].append_array(buffer)
+		else: out[mesh] = buffer
 	return out
 
 
 func _finish() -> void:
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
+	if together:
+		var all := 0
+		for mesh in _made: all += _made[mesh].size() / FIELDS * _triangles(mesh)
+		shown[_loading.id] = {"parts": _made, "row": _loading, "triangles": all, "box": _box(_loading), "throws": _away(_loading, _shaded) < shade + 4.0 if _shaded != Vector3.INF else true}
+		counted.near_triangles += all
+		for mesh in _made: _stale[mesh] = true
+		_made = {}
+		return
 	var node := Node3D.new()
 	node.name = _loading.id
 	var triangles := 0
@@ -383,13 +446,52 @@ func _finish() -> void:
 		triangles += _made[kind].size() / FIELDS * _triangles(kind)
 	add_child(node)
 	shown[_loading.id] = {"node": node, "row": _loading, "triangles": triangles}
+	if shade < near and _shaded != Vector3.INF: _cast(shown[_loading.id])
 	counted.near_triangles += triangles
 	counted.near_nodes += node.get_child_count()
 	_made = {}
 
 
+# One MultiMesh for each shape, and a second one for those that throw no shadows.
+func _gather() -> void:
+	for mesh in _stale:
+		for throws in [true, false]:
+			var buffer := PackedFloat32Array()
+			var box := AABB()
+			for one in shown.values():
+				if one.throws != throws or not one.parts.has(mesh): continue
+				box = one.box if buffer.is_empty() else box.merge(one.box)
+				buffer.append_array(one.parts[mesh])
+			var key := Vector2i(mesh, int(throws))
+			var node: MultiMeshInstance3D = _all.get(key)
+			if node: node.visible = not buffer.is_empty()
+			if buffer.is_empty(): continue
+			if node == null:
+				node = _instances(_kinds[mesh], buffer, box, null)
+				for i in _kinds[mesh].get_surface_count(): _kinds[mesh].surface_set_material(i, _clear if i else _solid)
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if throws else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(node)
+				_all[key] = node
+				continue
+			# Room for more is made in steps, or every step would ask the card for new memory.
+			var many := node.multimesh
+			var count := buffer.size() / FIELDS
+			if many.instance_count < count or many.instance_count > count * 2 + 64: many.instance_count = count + count / 4 + 8
+			buffer.resize(many.instance_count * FIELDS)
+			many.buffer = buffer
+			many.visible_instance_count = count
+			many.custom_aabb = box
+			node.custom_aabb = box
+	_stale.clear()
+	counted.near_nodes = _all.values().filter(func(n): return n.visible).size()
+
+
 func _drop(id: String) -> void:
 	counted.near_triangles -= shown[id].triangles
+	if together:
+		for mesh in shown[id].parts: _stale[mesh] = true
+		shown.erase(id)
+		return
 	counted.near_nodes -= shown[id].node.get_child_count()
 	shown[id].node.queue_free()
 	shown.erase(id)

@@ -1,6 +1,7 @@
 {
  "like": "base",
- "life": {"bikes": 0.03, "assets": ["assets/people/walkers", "assets/goods/shops", "assets/cars/volvo_s90", "assets/cars/defender_110"]},
+ "town": {"lay_by": ["residential", "unclassified", "living_street"]},
+ "life": {"park": "road", "bikes": 0.03, "assets": ["assets/people/walkers_west", "assets/goods/shops", "assets/cars/volvo_s90", "assets/cars/defender_110"]},
  "about": "A cool, wet city of brick terraces: slate or tiled roofs, sash windows, concrete slabs, lime trees.",
  "from": "stand-in: estimated by eye from pictures of north-west European towns",
  "sky": {"clouds": 1.25, "high": 0.9, "aerosol_depth": 0.1},
@@ -60,14 +61,20 @@
      {
       "floors": 1,
       "height": 3.3,
-      "rows": {"front": {"repeat": [["entry", 2.3], ["sash window", 3.2]], "mirror": true, "plain": "blind", "least": 0.6}, "side": "blind", "party": "blind"}
+      "rows": {
+       "front": {"repeat": [["entry", 2.3], ["sash window", 3.2]], "mirror": true, "plain": "blind", "least": 0.6},
+       "side": "blind",
+       "party": "blind",
+       "corner": {"repeat": [[["blind", "sash window", "blind", "sash window"], 3.0]], "least": 0.3, "plain": "blind"}
+      }
      },
      {
       "rows": {
        "front": {"repeat": [["sash window", 2.75]], "plain": "blind", "least": 0.6},
        "back": {"repeat": [["sash window", 2.75]], "plain": "blind"},
-       "side": "blind",
-       "party": "blind"
+       "side": {"ends": [["blind", 0.8]], "repeat": [[["blind", "blind", "sash window", "blind"], 3.0]], "plain": "blind", "least": 0.5},
+       "party": "blind",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["sash window", "blind"], 2.9]], "least": 0.4, "plain": "blind"}
       }
      }
     ],
@@ -80,13 +87,23 @@
    "shops": {
     "like": "terrace",
     "zones": [
-     {"floors": 1, "height": 3.8, "rows": {"front": {"repeat": [[["shop", "shop", "roller"], 5.0]], "plain": "blind", "least": 0.4}, "side": "blind", "party": "blind"}},
+     {
+      "floors": 1,
+      "height": 3.8,
+      "rows": {
+       "front": {"repeat": [[["shop", "shop", "roller"], 5.0]], "plain": "blind", "least": 0.4},
+       "side": "blind",
+       "party": "blind",
+       "corner": {"repeat": [[["shop", "blind", "blind"], 4.2]], "least": 0.3, "plain": "blind"}
+      }
+     },
      {
       "rows": {
        "front": {"repeat": [["sash window", 2.75]], "plain": "blind", "least": 0.6},
        "back": {"repeat": [["sash window", 2.75]], "plain": "blind"},
-       "side": "blind",
-       "party": "blind"
+       "side": {"ends": [["blind", 0.8]], "repeat": [[["blind", "blind", "sash window", "blind"], 3.0]], "plain": "blind", "least": 0.5},
+       "party": "blind",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["sash window", "blind"], 2.9]], "least": 0.4, "plain": "blind"}
       }
      }
     ]
@@ -97,8 +114,14 @@
     "palettes": ["render", "brown"],
     "face": "wide",
     "zones": [
-     {"floors": 1, "height": 4.2, "rows": {"front": {"repeat": [["shop", 4.2]], "plain": "blind"}, "side": "blind"}},
-     {"rows": {"front": {"repeat": [["wide window", 3.4]], "plain": "blind"}}}
+     {
+      "floors": 1,
+      "height": 4.2,
+      "rows": {"front": {"repeat": [["shop", 4.2]], "plain": "blind"}, "side": "blind", "corner": {"repeat": [[["shop", "blind"], 4.2]], "least": 0.3, "plain": "blind"}}
+     },
+     {
+      "rows": {"front": {"repeat": [["wide window", 3.4]], "plain": "blind"}, "corner": {"ends": [["blind", 0.4]], "repeat": [[["wide window"], 3.4]], "least": 0.4, "plain": "blind"}}
+     }
     ],
     "crown": {"front": "parapet"},
     "roof": [{"kind": "plant box", "wide": 3.0, "deep": 2.0, "high": 1.6, "x": "any", "z": "any", "whole": true}]

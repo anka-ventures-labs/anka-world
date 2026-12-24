@@ -40,6 +40,9 @@ func _initialize():
 	for name in styles.kinds: faces(name, Cells.mesh(styles.kinds[name]))
 	check(Cells.numbers({}).size() == Cells.TABLE.size() * 4, "the table is not in fours")
 	check(Fronts.palette_of(styles.palettes, "cold").glass == ["#ffffff", 0.7], "a palette does not take over")
+	# What differs in looks and habits wears one mesh, which has room for all of it. What has another shape does not.
+	var shared := Cells.shared([{"out": 1.0, "rail": "bars"}, {"out": 1.0, "rail": "bars", "washing": 0.4, "signs": 0.2}, {"out": 0.8, "rail": "bars"}])
+	check(Array(shared[0]) == [0, 0, 1] and shared[1].size() == 2 and shared[1][0].surface_get_array_len(0) > shared[1][1].surface_get_array_len(0), "Kinds share meshes wrongly: %s" % [shared[0]])
 	var houses := 0
 	for part in ["a", "b"]:
 		var fronts := Fronts.new()
@@ -54,11 +57,34 @@ func _initialize():
 			for kind in made:
 				cells += made[kind].size() / 20
 				for i in range(0, made[kind].size(), 20):
-					check(int(made[kind][i + 12]) == kind and made[kind][i + 7] + made[kind][i + 17] < row.high[1], "a cell of another kind, or over the roof")
+					check(fronts._worn[int(made[kind][i + 12])] == kind and made[kind][i + 7] + made[kind][i + 17] < row.high[1], "a cell of another kind, or over the roof")
 		check(all == cells and cells > 20, "%d cells of %d" % [cells, all])
 		var there := Vector3(fronts.index.sections[0].low[0], 0, fronts.index.sections[0].low[2])
 		fronts.fill(there)
 		var due: Array = fronts.index.sections.filter(func(row): return fronts._away(row, there) < fronts.near)
+		# Only near sections throw shadows cell by cell.
+		fronts.shade = 10.0
+		fronts.follow(there + Vector3(4, 0, 0))
+		for id in fronts.shown:
+			var throws: bool = fronts.shown[id].node.get_child(0).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			check(throws == (fronts._away(fronts.shown[id].row, there + Vector3(4, 0, 0)) < 14.0), "Shadows of a section in the wrong place")
+		# The same cells in one draw for each shape and way of throwing shadows, through sections that come and go.
+		var one := Fronts.new()
+		root.add_child(one)
+		one.together = true
+		one.setup(styles, work.path_join("fronts-" + part))
+		one.near = 60.0
+		one.shade = 20.0
+		for at in [there, there + Vector3(50, 0, 0), there + Vector3(400, 0, 0), there]:
+			one.fill(at)
+			var kept := 0
+			for node: MultiMeshInstance3D in one._all.values(): kept += node.multimesh.visible_instance_count if node.visible and node.multimesh.visible_instance_count >= 0 else node.multimesh.instance_count if node.visible else 0
+			var wanted := 0
+			for row in one.shown.values():
+				for mesh in row.parts: wanted += row.parts[mesh].size() / 20
+			check(kept == wanted and (wanted > 0) == (one._away(one.index.sections[0], at) < 60.0 or not one.shown.is_empty()), "%d cells are drawn of %d" % [kept, wanted])
+			check(one._all.size() <= one._kinds.size() * 2, "More draws than shapes")
+		one.free()
 		check(fronts.shown.size() == due.size() and fronts.counted.near_triangles > 0, "%d near sections of %d" % [fronts.shown.size(), due.size()])
 		fronts.fill(there + Vector3(5000, 0, 0))
 		check(fronts.shown.is_empty() and fronts.counted.near_triangles == 0 and fronts.counted.near_nodes == 0, "far sections stay")

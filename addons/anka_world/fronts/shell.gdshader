@@ -23,7 +23,10 @@ void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_along = vec2(dot(world, normalize(MODEL_MATRIX[0].xyz)), world.y);
 	vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
-	if (distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) <= anka_front_near) VERTEX = vec3(0.0);
+	// Nearer than `shade` cells throw their own shadows. Past it one quad does for all of them, half a metre inside the wall, or it would darken its openings.
+	bool shade = IN_SHADOW_PASS && anka_front_shade < anka_front_near;
+	if (shade) VERTEX.z = -0.5;
+	if (distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) <= (shade ? anka_front_shade : anka_front_near)) VERTEX = vec3(0.0);
 	v_right = normalize(MODEL_MATRIX[0].xyz);
 	COLOR = vec4(1.0);
 }

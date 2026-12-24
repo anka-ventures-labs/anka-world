@@ -320,4 +320,9 @@ if __name__ == "__main__":
     builder.build(high, work / "town_high", dict(side="right"))
     quarter(work / "large", 12.0, 30.0, 0, yard=45)
     builder.build(work / "large", work / "town_yard", dict(side="right"))
+    # A strip to park on where the map is silent, as wide as it is said to be, for the kinds of street that are named.
+    laid = builder.build(work / "level", work / "town_laid", dict(side="right", lay_by=["residential"]))
+    from tools.finish.land import CODE, Land
+    paved = [float((Land(work / t).what == CODE["road"]).sum()) / 16 for t in ("town_right", "town_laid")]
+    assert laid["lanes"] and paved[1] - paved[0] > 300, paved
     print("PASS streets: one owner for every spot, measured widths, both sides of the road, slopes, corrections, messy maps")

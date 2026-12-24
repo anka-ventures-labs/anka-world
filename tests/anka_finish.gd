@@ -7,6 +7,7 @@ const Town := preload("res://addons/anka_world/streets/town.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Boards := preload("res://addons/anka_world/fronts/boards.gd")
 const Paving := preload("res://addons/anka_world/paving/paving.gd")
+const Parked := preload("res://addons/anka_world/streets/parked.gd")
 const Gather := preload("res://addons/anka_world/roadside/gather.gd")
 const Trade := preload("res://addons/anka_world/roadside/trade.gd")
 const Life := preload("res://addons/anka_world/streets/life.gd")
@@ -33,7 +34,9 @@ func small_things() -> void:
 	for i in 65536: noisy.set_pixel(i % 256, i / 256, Color(0.5, 0.5, clampf(dice.randfn(0.5, 0.15), 0.0, 1.0)))
 	var even := Paving._even(noisy, 1.0)
 	var sum := 0.0
-	for i in 65536: sum += even * pow(noisy.get_pixel(i % 256, i / 256).b * 2.0, 2.2)
+	for i in 65536: 
+		var l := noisy.get_pixel(i % 256, i / 256).b * 2.0
+		sum += even * pow(l if l < 1.3 else 1.3 + 0.55 * (1.0 - exp(-(l - 1.3) / 0.55)), 2.2)
 	check(even < 0.95 and absf(sum / 65536.0 - 1.0) < 0.06, "Grain changes the colour of the ground: %.3f" % (sum / 65536.0))
 	# Two cracks are two ribbons, as long as they are, and lie face up.
 	var holder := Node3D.new()
@@ -167,6 +170,18 @@ func run() -> void:
 			empty.think(0.1, Vector3.ZERO)
 			empty.free()
 		for node in [finish, town, rig]: node.free()
+	# Cars that keep to the road have all wheels on it, and stay away where there is no room.
+	for name in ["town_laid", "town_right"]:
+		var town := Town.new()
+		root.add_child(town)
+		town.open(work.path_join(name))
+		var parked := Parked.new()
+		parked.on_road = true
+		parked.setup(town.network(), town.footing, 7, {"residential": 0.9}, [{"length": 4.3, "width": 1.8, "share": 1.0, "model": 0}])
+		parked.follow(Vector3.ZERO, true)
+		check(parked.cars.size() > 3 if name == "town_laid" else parked.cars.is_empty(), "%s: %d cars at the kerb" % [name, parked.cars.size()])
+		for car in parked.cars: check(absf(car.at.basis.x.y) < 0.05, "A car climbs the kerb")
+		town.free()
 	# Without one the town says so.
 	var plain := Town.new()
 	root.add_child(plain)

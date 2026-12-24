@@ -250,6 +250,12 @@ class Bake:
         for (a, b), x in zip(edges, roles):
             out = np.array([-(b - a)[1], (b - a)[0]]) / max(x[1], 1e-9)
             if x[0] == "side" and any(out @ f < -0.8 for f in fronts): x[0] = "back"
+        # The side of a corner house looks at the street too: it touches a front, and nothing stands within a few steps of it.
+        if any("corner" in z[3] for z in zones):
+            for k, ((a, b), x) in enumerate(zip(edges, roles)):
+                out = np.array([-(b - a)[1], (b - a)[0]]) / max(x[1], 1e-9)
+                beside = {roles[k - 1][0], roles[(k + 1) % len(roles)][0]}
+                if x[0] == "side" and x[1] > 2.5 and "front" in beside and all(near(Point((a + b) / 2 + out * s), r) is None for s in (1.5, 3.0, 4.5)): x[0] = "corner"
         unit = style.get("unit")
         painted = {}
         for k, ((a, b), (role, long)) in enumerate(zip(edges, roles)):
@@ -263,9 +269,9 @@ class Bake:
                 # The two halves of a pair look at each other in a mirror.
                 self.wall(section, look, p, q, zones, role, dice, bool(style.get("pair") and count == 2 and i))
         self.flat(section, [ring, *r["holes"]], deck, base, style.get("deck", 12))
-        self.crown(section, style, base, ring, deck, top, dice, roles, edges)
+        self.crown(section, style, base, ring, deck, top, dice, roles, edges, r["holes"])
 
-    def crown(self, section, style, palette, ring, deck, top, dice, roles, edges):
+    def crown(self, section, style, palette, ring, deck, top, dice, roles, edges, holes=()):
         """What stands on the roof: bodies on the outline's rectangle, one for each unit where the style has units."""
         shape = Polygon(ring)
         box = np.array(shape.minimum_rotated_rectangle.exterior.coords)[:4]
@@ -303,6 +309,26 @@ class Bake:
                     near = corner + x * (u * i + px) + z * pz
                     whole = Polygon([near, near + x * w, near + x * w + z * d, near + z * d])
                     # A roof covers its house. Anything else stands on it with its whole foot.
+                    # Beside an L of a house its rectangle is empty: with `inside` in the styles, so much of a body has to lie over the house. What does not fit
+                    # covers the largest wing that it can.
+                    least = self.styles.get("inside", 0.0)
+                    if least:
+                        room = Polygon(ring, holes).buffer(one.get("over", 0) + 0.3)
+                        over_house = lambda p: room.intersection(p).area >= least * p.area
+                        if not over_house(whole):
+                            if loose: continue
+                            best = None
+                            for fw in (1.0, 0.85, 0.7, 0.55, 0.4):
+                                for fd in (1.0, 0.85, 0.7, 0.55, 0.4):
+                                    if fw * w < 2 or fd * d < 2 or best and fw * fd <= best[0]: continue
+                                    for sx in (0.0, 0.5, 1.0):
+                                        for sz in (0.0, 0.5, 1.0):
+                                            n = near + x * w * (1 - fw) * sx + z * d * (1 - fd) * sz
+                                            p = Polygon([n, n + x * w * fw, n + x * w * fw + z * d * fd, n + z * d * fd])
+                                            if (not best or fw * fd > best[0]) and over_house(p): best = (fw * fd, n, p, w * fw, d * fd, px + w * (1 - fw) * sx, pz + d * (1 - fd) * sz)
+                            if not best: continue
+                            _, near, whole, w, d, px, pz = best
+                            if one.get("pitch"): h = math.tan(math.radians(one["pitch"])) * min(w, d) / 2
                     if (shape.buffer(-0.2).covers(whole) if loose else shape.buffer(one.get("over", 0) + 0.6).covers(whole.centroid)): spot = near; break
                 if spot is None: continue
                 y = (top if one.get("on") == "top" else deck) + one.get("lift", 0.0)

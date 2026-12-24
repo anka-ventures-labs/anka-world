@@ -71,7 +71,7 @@ be measured from photographs: [tools/streets](tools/streets/README.md) says in w
 - houses in a style by height, size and use, three tins of every paint, streaks under sills and roofs, dirty feet, mended render, bills. Shops with scanned goods of nine trades behind their shutters, which follow the hour, and boards in eight fonts that shine at night, panes that mirror a street, rooms with a light on at night;
 - cloud, street trees in pits, shrubs in tubs, lamps that light the street, poles with cables, drains, covers, bins, litter where it gathers, puddles along the kerb;
 - people who sit, eat, sell and talk before the houses, with stools, tables, carts, crates, fruit and menus; downpipes, gutters, meters, steps, creepers and gates; cloths, pots, blinds and bars on balconies;
-- people on foot, scooters before the shops and traffic, as far as `assets/people/walkers`, `assets/bikes` and `assets/cars` are there. `new.py` brings what the pack asks for;
+- people on foot, scooters before the shops and traffic, as far as a cast of `assets/people`, `assets/bikes` and `assets/cars` are there. `new.py` brings what the pack asks for;
 - eleven street views chosen by rule, by day, at dusk, at night and in rain, in `game/data/views.json`.
 
 **None of it is your street.** It shows what such a city usually looks like, so that a player is not standing among boxes and you see what is left to do. Go on from there in this order, and give

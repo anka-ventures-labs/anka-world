@@ -527,6 +527,7 @@ class Dress:
     def openings(self):
         """What the ground floor of every front has: shops with what they sell, doors and windows. Out of what tools/fronts has just baked."""
         index, walls = json.loads((self.out / "fronts/index.json").read_text()), self.how["walls"]
+        L = self.land
         r = np.fromfile(self.out / "fronts/records.bin", "<f4").reshape(-1, index["fields"])
         r = np.concatenate([r[s["strips"][0]:sum(s["strips"])] for s in index["sections"]])
         r = r[r[:, 7] < self.land.base(r[:, 3], r[:, 11]) + 0.6]
@@ -539,6 +540,14 @@ class Dress:
             sign = signs[min(int(one[19] * 3 % 1 * len(signs) * 0.9999), len(signs) - 1)] if signs and kind.get("room", 4.5) > 7 else None
             a = np.array([one[3], one[11]], float)
             cell = (a, a + np.array([one[0], one[8]], float) * one[16], kind.get("left", 0), kind.get("right", 0), kind.get("sill", 0) + kind.get("door_sill", 0), sign.get("trade", "") if isinstance(sign, dict) else "" if sign else None)
+            if kind.get("room", 4.5) > 7 and kind.get("back", "glass") in ("glass", "shutter"):
+                # What its lamps throw on the pavement at night: spill.gdshader.
+                way = (cell[1] - a) / one[16]
+                out = np.array([-way[1], way[0]])
+                if L.at(*((a + cell[1]) / 2 + out * 0.6)) == CODE["house"]: out = -out
+                p = a + way * (cell[2] + one[16] - cell[3]) / 2 + out * 0.03
+                if L.at(*(p + out)) not in (CODE["house"], CODE["water"], 0):
+                    self.things.setdefault("spill", []).append([round(float(v), 3) for v in (p[0], L.height(*(p + out * 0.6)), p[1], math.atan2(out[0], out[1]), 1, one[16] - cell[2] - cell[3], 1, 3.2)] + [round(float(one[19]), 4), int(one[12]), int(one[13]), int(kind.get("back", "glass") == "glass")])
             for k in {tuple(np.floor(p / 8).astype(int)) for p in cell[:2]}: self.near_cells.setdefault(k, []).append(len(self.cells))
             self.cells.append(cell)
 

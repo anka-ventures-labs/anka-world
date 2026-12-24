@@ -44,6 +44,12 @@ uniform vec4 age[ROWS];
 // Grain as it was scanned: the strength (1 for the scan's own, 0 for colours from `low` to `high`), and what keeps the mean of either scan at the mean of
 // the two colours. A straight line from low to high in light had left a third of the grain.
 uniform vec4 grain[ROWS];
+
+// A scan's own light as a share of its mean. The few brightest chips are held back: on a screen they become a sieve of white dots.
+float anka_grain(float light, float strong) {
+	float l = max(light * 2.0, 0.02);
+	return pow(l < 1.3 ? l : 1.3 + 0.55 * (1.0 - exp(-(l - 1.3) / 0.55)), 2.2 * strong);
+}
 // Grooves pressed into every paver: how many squares across, how wide a groove is in metres, how dark, and the share of pavers that have them.
 uniform vec4 pressed[ROWS];
 // How strongly the wide scan shows, dirt along the kerb, how dark tyres have made their tracks, share of stones that are broken.
@@ -137,7 +143,7 @@ void fragment() {
 		// Light and dark chips keep their own hue. Smaller copies of a scan have lost the bright ones already, and with them the need to make up for these.
 		vec3 hue = colour / max(dot(colour, vec3(0.2126, 0.7152, 0.0722)), 1e-3) * dot(mean, vec3(0.2126, 0.7152, 0.0722));
 		float even = mix(mix(grain[r].y, grain[r].z, got.y), 1.0, smoothstep(0.004, 0.06, seen));
-		colour = mix(mean, hue, 0.6) * even * pow(max(light * 2.0, 0.02), 2.2 * grain[r].x);
+		colour = mix(mean, hue, 0.6) * even * anka_grain(light, grain[r].x) * mix(0.93, 1.07, anka_patch(at.xz, 1.3, 23u));
 	}
 	colour *= mix(1.0 - look[r].z, 1.0 + look[r].z, patch_);
 	float rough = mix(look[r].x, look[r].y, t);

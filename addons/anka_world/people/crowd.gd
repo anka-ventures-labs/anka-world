@@ -121,5 +121,5 @@ func _write(to: MultiMesh, rows: Array, person: Dictionary) -> void:
 		var a := int(t) % int(clip.frames)
 		var b := (a + 1) % int(clip.frames)
 		to.set_instance_transform(i, one.at)
-		to.set_instance_custom_data(i, Color(clip.from + a, clip.from + b, t - floorf(t), 1.0 if one.get("helmet", false) else 0.0))
+		to.set_instance_custom_data(i, Color(clip.from + a, clip.from + b, t - floorf(t), 1.0 if one.get("helmet", false) else (2.0 if one.get("hat", false) else 0.0)))
 		to.set_instance_color(i, one.get("tint", Color(1, 1, 1, 0)))

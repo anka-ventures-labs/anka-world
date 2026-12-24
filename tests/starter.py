@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as work:
     main.write_text(whole)
     run(sys.executable, engine / "starter/new.py", "Again", place, bad="is not empty")
     # What dresses a town comes along, and who walks in it.
-    assert (place / "game/assets/finish/common/streaks.bin").exists() and (place / "game/assets/people/walkers/crowd.json").exists()
+    assert (place / "game/assets/finish/common/streaks.bin").exists() and (place / "game/assets/people/walkers_summer/crowd.json").exists()
     assert json.loads((place / "game/data/place.json").read_text())["finish"]["pack"] == "by latitude"
     assert 'config/name="Đồi Gió 2"' in (place / "game/project.godot").read_text()
     assert "world.atum.doi-gio-2" in (place / "game/export_presets.cfg").read_text()

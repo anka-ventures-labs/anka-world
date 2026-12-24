@@ -5,7 +5,8 @@ extends RefCounted
 ##   parked.setup(town.network(), town.footing, 7, {"residential": 0.35, "service": 0.2}, [{"length": 4.5, "width": 1.85, "share": 1.0, "model": "van"}])
 ##   parked.follow(camera.position)         # when it returns true, `cars` has changed: [{"id", "kind", "at": Transform3D, "pick": 0..1}]
 ##
-## They stand half on the pavement, clear of whoever drives in the lane, and away from corners, trees and doors in `clear`.
+## They stand half on the pavement, clear of whoever drives in the lane, and away from corners, trees and doors in `clear`. With `on_road` they keep
+## all wheels on the road beside the kerb, and none stands where the road is too narrow for that.
 
 const Contact := preload("../vehicles/contact.gd")
 const REACH := 260.0
@@ -18,6 +19,7 @@ var share := {}
 var kinds: Array = []
 ## Metres between the side of a car that drives in the middle of its lane and that of a parked one.
 var room := 0.45
+var on_road := false
 ## Points that nothing may cover, such as trees, with a radius.
 var clear: Array = []
 ## Metres from the ends of a lane that stay free.
@@ -103,12 +105,30 @@ func row(id: int) -> Array:
 			var middle: float = s + kind.length * 0.5
 			var way: Vector3 = net.way(id, middle)
 			var off: float = 0.95 + room + kind.width * 0.5 + random.randf_range(0.0, 0.12)
-			var p: Vector3 = net.point(id, middle) + way.cross(Vector3.UP) * off * right
+			var side: Vector3 = way.cross(Vector3.UP) * right
+			var fits := true
+			if on_road:
+				var kerb := _kerb(net.point(id, middle), side)
+				fits = kerb - 0.12 - kind.width > 0.95 + room * 0.5
+				off = kerb - 0.12 - kind.width * 0.5
+			var p: Vector3 = net.point(id, middle) + side * off
 			var flat := Transform3D(Basis.looking_at(way).rotated(Vector3.UP, random.randf_range(-0.02, 0.02)), Vector3(p.x, 0, p.z))
-			if _free(flat, Vector2(kind.width, kind.length) * 0.5, id) and not _touches(flat, kind, out):
-				out.append({"id": "%d/%d" % [id, out.size()], "kind": kind, "flat": flat, "at": ground.ride(flat, kind.get("axles", kind.length * 0.6), kind.width), "pick": random.randf()})
+			if fits and _free(flat, Vector2(kind.width, kind.length) * 0.5, id) and not _touches(flat, kind, out):
+				var at: Transform3D = ground.ride(flat, kind.get("axles", kind.length * 0.6), kind.width)
+				var dice := random.randf()
+				# A kerb that runs in under one wheel, as at a corner.
+				if not on_road or absf(at.basis.x.y) < 0.035: out.append({"id": "%d/%d" % [id, out.size()], "kind": kind, "flat": flat, "at": at, "pick": dice})
 		s += step
 	return out
+
+
+# Metres from the middle of the lane to the kerb, or 0 where there is none.
+func _kerb(from: Vector3, side: Vector3) -> float:
+	var level: float = ground.floor_height_at(from)
+	for i in range(8, 60):
+		var y: float = ground.floor_height_at(from + side * i * 0.1)
+		if is_nan(y) or y > level + 0.07: return i * 0.1
+	return 0.0
 
 
 # Round a bend the next one may reach into the last.

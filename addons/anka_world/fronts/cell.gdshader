@@ -28,7 +28,7 @@ void vertex() {
 	if (last.z < 0.5) {
 		// Cells far from the eye are drawn by the shell.
 		vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
-		bool gone = distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > anka_front_near;
+		bool gone = distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > (IN_SHADOW_PASS ? min(anka_front_near, anka_front_shade) : anka_front_near);
 		gone = gone || (option == 1 && anka_dice(vec2(v_seed * 771.0, 4.0)) > last.y);
 		if (option > 1) gone = gone || !anka_added(kind, option, v_seed);
 		if (gone) VERTEX = vec3(0.0);

@@ -1,6 +1,6 @@
 {
  "like": "base",
- "life": {"bikes": 0.35, "assets": ["assets/people/walkers", "assets/goods/shops", "assets/cars/volvo_s90", "assets/bikes/vinfast_evo200"]},
+ "life": {"bikes": 0.35, "assets": ["assets/people/walkers_west", "assets/goods/shops", "assets/cars/volvo_s90", "assets/bikes/vinfast_evo200"]},
  "about": "A town on a coast with dry summers: thick plastered or stone houses with shutters and tiled roofs, worn pale asphalt, stone slabs, few trees in tubs and rows.",
  "from": "stand-in: estimated by eye from pictures of Mediterranean towns",
  "sky": {"clouds": 0.55, "high": 0.5, "aerosol_depth": 0.12},
@@ -61,13 +61,19 @@
      {
       "floors": 1,
       "height": 4.3,
-      "rows": {"front": {"repeat": [[["shop", "roller", "entry", "shop"], 3.4]], "plain": "blind", "least": 0.5}, "side": "blind", "party": "blind accent"}
+      "rows": {
+       "front": {"repeat": [[["shop", "roller", "entry", "shop"], 3.4]], "plain": "blind", "least": 0.5},
+       "side": "blind",
+       "party": "blind accent",
+       "corner": {"repeat": [[["blind", "shop", "entry", "roller", "blind"], 3.6]], "least": 0.3, "plain": "blind"}
+      }
      },
      {
       "rows": {
        "front": {"ends": [["blind", 0.4]], "repeat": [[["shutter window", "shutter window", "villa balcony"], 3.1]], "plain": "blind", "least": 0.5},
        "side": {"ends": [["blind", 1.0]], "repeat": [["blind", 2.0], ["shutter window", 3.0]], "plain": "blind"},
-       "party": "blind accent"
+       "party": "blind accent",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["shutter window", "shutter window", "blind"], 3.3]], "least": 0.4, "plain": "blind"}
       }
      }
     ],
@@ -82,5 +88,13 @@
   "choose": [{"height": [0, 4.5], "style": {"low": 1}}, {"style": {"house": 1}}]
  },
  "plants": {"street": {"kinds": {"street": 3.0, "palm": 1.0}, "every": 9.0, "share": 0.75}, "yard": {"kinds": {"street": 2.0, "palm": 0.5, "shrub": 3.0}}, "tubs": {"share": 0.4}},
- "things": {"litter": {"per_ten_metres": 2.0, "tones": [[0.5, 0.42, 0.26], [0.36, 0.28, 0.17], [0.56, 0.5, 0.34]]}}
+ "things": {
+  "company": {
+   "menus": [
+    {"title": "Menù", "lines": [["Caffè", "1,20"], ["Cappuccino", "1,80"], ["Cornetto", "1,50"], ["Panino", "4,50"], ["Spritz", "5,00"]]},
+    {"title": "Oggi", "lines": [["Pasta", "9,00"], ["Insalata", "7,00"], ["Pesce", "14,00"], ["Acqua", "2,00"]]}
+   ]
+  },
+  "litter": {"per_ten_metres": 2.0, "tones": [[0.5, 0.42, 0.26], [0.36, 0.28, 0.17], [0.56, 0.5, 0.34]]}
+ }
 }

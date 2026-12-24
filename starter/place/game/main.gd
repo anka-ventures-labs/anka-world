@@ -107,8 +107,9 @@ func facts() -> void:
 		place.latitude = {"value": JSON.parse_string(FileAccess.get_file_as_string(TOWN + "/town.json")).latitude, "from": "the map"}
 	finish = Finish.new()
 	add_child(finish)
-	# For weak hardware: -- --cheap
+	# For weak hardware: -- --cheap, and -- --middle between both.
 	finish.cheap = OS.get_cmdline_user_args().has("--cheap")
+	finish.middle = OS.get_cmdline_user_args().has("--middle")
 	if not finish.open(FINISH, "res://assets/finish"):
 		push_warning("The town is undressed: flat colours, an empty sky, no trees, dark at night. atum/PLAYBOOK.md, 'Finished by default'")
 		finish.free()
