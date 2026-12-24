@@ -7,8 +7,8 @@ extends SceneTree
 #
 # MODELS is the folder that tools/weapons/build.py filled. The keys are shown on the screen. Every weapon is made ready at the start, or with
 # `--quick` only when it is drawn, which stops the picture for a moment. `--film` plays by itself and ends; it
-# fails if nothing is hit. Steel hangs from 25 to 800 m, a wall of each surface stands to the left, crates to blow about and posts
-# to strike to the right. The land is in range_place.gd.
+# fails if nothing is hit. `--break` does the same with the things that break. Steel hangs from 25 to 800 m, a wall of each surface stands
+# to the left, posts to strike and things that break to the right. The land is in range_place.gd.
 const Action := preload("res://addons/anka_world/weapons/action.gd")
 const Aim := preload("res://addons/anka_world/weapons/aim.gd")
 const Moves := preload("res://addons/anka_world/weapons/moves.gd")
@@ -104,11 +104,12 @@ var slow := false
 var filming := false
 var clock := 0.0
 var waits: Array = [] # [seconds, what to do]
-var count := {"fired": 0, "struck": 0, "steel": 0, "bangs": 0, "pushed": 0}
+var count := {"fired": 0, "struck": 0, "steel": 0, "bangs": 0, "pushed": 0, "broken": 0}
 var ended := false
 var blind := 0.0 # by a flash
 var white := ColorRect.new()
 var _thread: StandardMaterial3D
+var _dusty := -1.0
 var caught := false # the mouse
 var busy := false # getting ready: nothing is played
 var all_ready := false
@@ -120,7 +121,7 @@ func _initialize() -> void:
 
 func start() -> void:
 	var args := OS.get_cmdline_user_args()
-	filming = args.has("--film")
+	filming = args.has("--film") or args.has("--break")
 	if args.is_empty() or not DirAccess.dir_exists_absolute(args[0]): return fail("Give the folder with the built models.")
 	folder = args[0]
 	for file in DirAccess.get_files_at(folder):
@@ -139,7 +140,8 @@ func start() -> void:
 	if all_ready: await get_ready()
 	if ended: return
 	take(first)
-	if filming: plan()
+	if args.has("--break") and gun.kind != "blade": plan_break()
+	elif filming: plan()
 	else: catch()
 
 
@@ -185,6 +187,7 @@ func set_up() -> void:
 	report.air = flight.air
 	report.room = 0.15
 	flight.struck.connect(on_struck)
+	for thing in ground.things: thing.broke.connect(on_broke)
 	root.add_child(trail)
 	root.add_child(hands)
 	hands.wear("res://assets/hands/" + ARMS[arms])
@@ -422,7 +425,14 @@ func on_bang(item: Dictionary, at: Vector3, normal: Vector3) -> void:
 	if flash:
 		blind = maxf(blind, Blast.dazzle(space, at, camera.global_transform, sheet.blast))
 		return
-	for hit in Blast.reach(space, at + normal * 0.05, sheet.blast):
+	# Who is reached is seen before anything breaks: a wall that falls has done its work.
+	var reached := Blast.reach(space, at + normal * 0.05, sheet.blast, ~ground.BREAKS)
+	# Walls feel the core of a blast. What carries a shaped charge breaks more than its core says. ESTIMATE
+	for thing in ground.things:
+		var before: int = thing.bits.size()
+		thing.blast(at + normal * 0.1, sheet.blast.core * 1.3 + 2.0, maxf(sheet.blast.core * 9000.0, 45000.0 if sheet.has("feed") else 0.0), 1 | ground.BREAKS)
+		if thing.bits.size() != before or not thing._late.is_empty() or not thing._blows.is_empty(): count.broken += 1
+	for hit in reached:
 		var on: Object = hit.collider
 		if on is RigidBody3D or ground.plate(on):
 			count.pushed += 1
@@ -433,7 +443,10 @@ func on_bang(item: Dictionary, at: Vector3, normal: Vector3) -> void:
 func on_struck(_shot: Dictionary, hit: Dictionary) -> void:
 	count.struck += 1
 	var surface: String = hit.collider.get_meta("surface", "stone")
-	impact.strike(hit.position, hit.normal, hit.direction, hit.energy, surface, hit.collider)
+	# What breaks away takes no mark along.
+	var breaks: bool = hit.collider.has_meta("breakable") and hit.collider.get_meta("breakable").strike(hit.position, hit.direction, hit.energy, 0.0, hit.collider)
+	if breaks: count.broken += 1
+	impact.strike(hit.position, hit.normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else "shot")
 	report.strike(surface, hit.position, hit.energy)
 	last = "%s at %.0f m after %.2f s" % [surface, hit.distance, hit.time]
 	ground.push(hit.collider, hit.position, hit.direction * 2.0 * hit.energy / maxf(hit.speed, 1.0))
@@ -443,12 +456,24 @@ func on_struck(_shot: Dictionary, hit: Dictionary) -> void:
 	last = "STEEL at %d m after %.2f s, %.0f cm from the middle" % [plate.far, hit.time, 100.0 * hit.position.distance_to(plate.body.global_position)]
 
 
+# Something came apart, by a blow or where it landed.
+func on_broke(at: Vector3, material: String, energy: float, _pieces: int) -> void:
+	if clock < _dusty + 0.05: return # a wall that comes down says it often
+	_dusty = clock
+	var surface: String = {"brick": "brick", "ceramic": "stone"}.get(material, material)
+	impact.strike(at, Vector3.UP, Vector3.DOWN, clampf(energy, 100.0, 6000.0), surface, null, "blunt")
+	report.strike(surface, at, clampf(energy, 60.0, 4000.0))
+
+
 func on_cut(hit: Dictionary) -> void:
 	count.struck += 1
 	var surface: String = hit.collider.get_meta("surface", "stone")
 	var normal: Vector3 = hit.get("normal", -hit.direction)
 	if normal == Vector3.ZERO: normal = -hit.direction
-	impact.strike(hit.position, normal, hit.direction, hit.energy, surface, hit.collider, hit.kind)
+	# A blade gives all it has, where a bullet goes through.
+	var breaks: bool = hit.collider.has_meta("breakable") and hit.collider.get_meta("breakable").strike(hit.position, hit.direction, hit.energy * 6.0, 0.08, hit.collider)
+	if breaks: count.broken += 1
+	impact.strike(hit.position, normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else hit.kind)
 	report.near(gun.sound.get("hit", "") if surface != "metal" or gun.sound.get("hit") == "club_hit" else "blade_hit_metal")
 	jolt.blow(hit.energy, head().basis.inverse() * hit.direction)
 	ground.push(hit.collider, hit.position, hit.direction * sqrt(2.0 * hit.energy * hit.mass))
@@ -824,6 +849,34 @@ func plan() -> void:
 		_: plan_shots()
 
 
+# `--break`: up to the things that break, one shot at each, and says which gave way. Glass and plaster break for whatever hits hard, a
+# wall, a slab and a crate only for some. Launchers must break the wall and a crate.
+func plan_break() -> void:
+	var bangs: bool = gun.sheet.has("blast")
+	eye = Vector3(9.0, TALL[0], 9.0) if bangs else Vector3(17.0, TALL[0], -2.5)
+	var named := {}
+	for thing in ground.things: if not thing.lies: named[thing.material] = thing
+	var goals := [[named.glass, Vector3(0.1, 0.05, 0)], [named.plaster, Vector3(0, 1.2, 0)], [named.concrete, Vector3(0.1, 0.9, 0)], [named.brick, Vector3(0.2, 1.1, 0)], [ground.things[0], Vector3.ZERO]]
+	if bangs: goals = [goals[3], goals[4]]
+	var gave := func(goal: Array) -> bool: return goal[0].bits.size() > goal[0].parts.size() or goal[0].chunks.size() > 1
+	var t := 0.6
+	waits.append([t, func(): if goals.any(gave): end("Something broke by itself.", false)])
+	for goal in goals:
+		waits.append([t, func():
+			aim_at(goal[0].global_transform * goal[1])
+			gun.wanted = true])
+		if bangs: waits.append([t + 0.7, func(): range_it()])
+		waits.append([t + 1.0, func(): trigger(true)])
+		waits.append([t + 1.9, func(): trigger(false)])
+		waits.append([t + 2.4, func(): if gun.action.count() < 2: reload()])
+		t += 7.5
+	waits.append([t, func():
+		print("broken: ", ", ".join(goals.filter(gave).map(func(goal): return goal[0].material)))
+		# What reaches a few metres only, such as a stun gun, must leave all of it whole.
+		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else false
+		end("Not what should break.", not goals.any(gave) if short else goals.slice(0, 2).all(gave))])
+
+
 func plan_shots() -> void:
 	stance = 2
 	eye.y = TALL[2]
@@ -849,7 +902,7 @@ func plan_shots() -> void:
 
 
 func plan_launch() -> void:
-	var far: Vector3 = ground.crates[2].position + Vector3(0, 0, -0.4)
+	var far: Vector3 = ground.things[2].position + Vector3(0, 0, -0.1)
 	waits.append([0.4, func():
 		aim_at(far)
 		gun.wanted = true])
@@ -857,7 +910,7 @@ func plan_launch() -> void:
 	waits.append([1.8, func(): trigger(true)])
 	waits.append([2.0, func(): trigger(false)])
 	waits.append([2.6, func(): reload()])
-	waits.append([8.0, func(): end("It hit nothing that moves.", count.bangs == 1 and count.pushed > 0 and gun.action.count() > 0)])
+	waits.append([8.0, func(): end("It hit nothing that moves.", count.bangs == 1 and count.broken > 0 and gun.action.count() > 0)])
 
 
 func plan_throw() -> void:
