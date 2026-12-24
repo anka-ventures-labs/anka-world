@@ -294,10 +294,10 @@ static func _added(s: RefCounted, clear: RefCounted, v: Callable, l: float, r: f
 			var big: float = [1.0, 0.75, 1.15, 0.85][i] if stands else 0.6
 			var foot := low if stands else sill
 			s.box(at.call(t, 0), at.call(mid - 0.1 * big, foot, z - 0.1 * big), at.call(t, 0), at.call(mid + 0.1 * big, foot + 0.2 * big, z + 0.1 * big), 23, "rltf", PLANTS)
-			for k in 18:
+			for k in 34:
 				var turn := Basis.from_euler(Vector3(dice.randf_range(-0.7, 0.7), dice.randf_range(-1.2, 1.2), dice.randf() * TAU))
-				var middle := Vector3(mid + dice.randfn(0.0, 0.09) * big, foot + (0.24 + dice.randf() * 0.42 * (1.0 if stands else 0.55)) * big, z + dice.randfn(0.0, 0.07) * big)
-				var leaf := 0.075 * big * dice.randf_range(0.7, 1.5)
+				var middle := Vector3(mid + dice.randfn(0.0, 0.09) * big, foot + (0.24 + dice.randf() * 0.4 * (1.0 if stands else 0.55)) * big, z + dice.randfn(0.0, 0.07) * big)
+				var leaf := 0.05 * big * dice.randf_range(0.7, 1.5)
 				var p := [Vector3(0, -leaf, 0), Vector3(leaf * 0.55, 0, 0), Vector3(0, leaf, 0), Vector3(-leaf * 0.55, 0, 0)].map(func(c): return [at.call(t, 0), middle + turn * c])
 				s.quad(p, (turn * Vector3.BACK + Vector3(0, 0.3, 0)).normalized(), 25, PLANTS)
 	if v.call("shut") > 0.0:

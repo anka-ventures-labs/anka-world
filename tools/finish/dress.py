@@ -521,7 +521,7 @@ class Dress:
                     s += self.dice.uniform(0.66, 0.85)
                     if s > long: break
                     foot = p + np.outer(np.linspace(-0.95, how["room"] - 1.1, 8), out)
-                    if not np.isin(L.at(foot[:, 0], foot[:, 1]), [CODE[k] for k in ("pavement", "path", "kerb", "ground")]).all() or not self.clear(*p, 0.5): continue
+                    if not np.isin(L.at(foot[:, 0], foot[:, 1]), [CODE[k] for k in ("pavement", "path", "kerb", "ground")]).all() or not all(self.clear(*(p + out * u), 0.5) for u in (-0.7, 0, 0.7)): continue
                     self.put("scooter", p, math.atan2(out[0], out[1]) + self.dice.normal(0, how.get("disorder", 0.07)), 0.5)
 
     def openings(self):
@@ -595,7 +595,7 @@ class Dress:
                 for clip, u, v, faces in kind["people"]:
                     if self.dice.random() > how["there"]: continue
                     p = place(u, v, 0.03)
-                    # People look along -Z of their own.
+                    # 0 looks to the street, 90 along the wall to its right as one leaves it, 180 at the wall. People look along -Z of their own.
                     self.guests.append([clip, round(float(p[0]), 2), round(float(L.height(*p)), 3), round(float(p[1]), 2), round(turn + math.pi + math.radians(faces) + float(self.dice.normal(0, 0.12)), 3)])
                 for p in near: self.take(*p, 0.55)
                 middle = foot + out * deep / 2

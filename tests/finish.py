@@ -55,7 +55,11 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     for clip, x, y, z, turn in company["people"]:
         assert L.at(x, z) in [CODE[k] for k in ("pavement", "path", "kerb", "ground")] and L.off(L.off_house, x, z) > 0.12, (town, clip)
         assert min(math.hypot(g[0] - x, g[2] - z) for g in company["groups"]) < 2.6
-        if clip.startswith(("low", "sit")): assert np.hypot(*(seats - [x, z]).T).min() < 0.3, (town, clip, "sits on air")
+        if clip.startswith(("low", "sit")):
+            assert np.hypot(*(seats - [x, z]).T).min() < 0.3, (town, clip, "sits on air")
+            tables = np.array([r[:3:2] for k in ("table", "low_table", "coffee_table") for r in d.things.get(k, [])]).reshape(-1, 2) - [x, z]
+            to = tables[np.hypot(*tables.T).argmin()]
+            assert to @ [-math.sin(turn), -math.cos(turn)] > 0.2 * np.hypot(*to), (town, clip, "looks away from the table")
     # Whoever drinks coffee outside does so before a shop that sells it, and no pipe or meter hangs across a window.
     wants = {k: v["trades"] for k, v in d.how["things"]["company"]["kinds"].items() if "trades" in v}
     for kind in ("table", "low_table"):
