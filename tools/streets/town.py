@@ -274,6 +274,10 @@ class Road:
         usual = lambda t: widths.get(self.kind, widths["Driving"]) if t == "Driving" else widths.get(t, 1.0)
         self.foot = all(t in FOOT | {"Sidewalk"} for t, _ in said)
         self.lanes = [] if self.foot else [[t, on, usual(t)] for t, on in said if t != "Sidewalk"]
+        # Where the map is silent about it, a kind of street may be taken to have a strip to park on, on the near side of its first lane.
+        if self.lanes and self.kind in rules.get("lay_by", []) and not any(l[0] == "Parking" for l in self.lanes) and not any(k.startswith("parking") for k in tags) and not (tags.get("width:carriageway") or tags.get("width")):
+            near = -1 if self.lanes[-1][0] == "Driving" and self.lanes[-1][1] == (rules["side"] == "right" or self.lanes[0][1] == self.lanes[-1][1]) else 0
+            if self.lanes[near][0] == "Driving": self.lanes.insert(len(self.lanes) if near else 0, ["Parking", self.lanes[near][1], usual("Parking")])
         real = number(tags.get("width:carriageway") or tags.get("width"))
         self.known = bool(real)
         if self.foot:

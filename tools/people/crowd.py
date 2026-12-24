@@ -20,7 +20,9 @@ and `rider` or `pillion`, and call the pose ride-ID or pillion-ID, which streets
 Writes OUT/crowd.json and for each person ID.crowd.bin (geometry, near and far), ID.bones.bin (half floats, three texels a bone and a
 row a frame) and ID.page.bin, a WebP under a name that no importer touches. addons/anka_world/people/crowd.gd draws them.
 
-A helmet is built round every head. crowd.gd shows it on whoever should wear one.
+A helmet is built round every head. crowd.gd shows it on whoever should wear one, and a hat of palm leaves with `"straw_hat": true`.
+A person may have somebody else's head: `"head": "m10.glb"`, with the maps of that head. Both must have the same bones. `"skin": true` then
+moves the skin of the body to the colour of the face.
 """
 import json
 import struct
@@ -246,6 +248,25 @@ def helmet(top, middle, wide, deep):
     return v, n / np.linalg.norm(n, axis=1, keepdims=True), f
 
 
+def straw_hat(top, middle):
+    """A cone of palm leaves as wide as the shoulders, tied under the chin. Both sides of it are seen."""
+    V, N, F = [], [], []
+    peak, rim, low, spokes = top + 0.125, 0.205, top - 0.052, 20
+    for side in (1, -1):
+        at = len(V)
+        for i in range(4):
+            r = rim * i / 3
+            for j in range(spokes):
+                a = j / spokes * 2 * np.pi
+                V.append([np.sin(a) * r, peak + (low - peak) * i / 3 - (0.006 if side < 0 else 0), np.cos(a) * r + middle[2]])
+                N.append([side * np.sin(a) * 0.62, side * 0.78, side * np.cos(a) * 0.62])
+        for i in range(3):
+            for j in range(spokes):
+                a, b = at + i * spokes + j, at + i * spokes + (j + 1) % spokes
+                for t in ([a, a + spokes, b], [b, a + spokes, b + spokes]): F.append(t if side > 0 else t[::-1])
+    return np.array(V), np.array(N), np.array(F)
+
+
 def geometry(body):
     out = []
     for one in body.plan["meshes"][0]["primitives"]:
@@ -266,7 +287,17 @@ def page(spec, here):
     solid = lambda im: Image.merge("RGBA", (*im.convert("RGB").split(), Image.new("L", im.size, 255)))
     dark = lambda im: Image.merge("RGBA", (*[c.point(lambda v: int(v * 0.36)) for c in im.split()[:3]], im.split()[3]))
     half = PAGE // 2
-    sheet.paste(solid(read("body")).resize((half, PAGE), Image.LANCZOS), (0, 0))
+    skin = read("body")
+    if spec.get("skin"):
+        # What is skin on both: lit, and much redder than it is green, which khaki is not.
+        def bare(image):
+            rgb = np.asarray(image.convert("RGB")).astype(float)
+            return rgb, np.clip((rgb[..., 0] / np.maximum(rgb[..., 1], 1) - 1.17) / 0.08, 0, 1) * np.clip((rgb.mean(-1) - 60) / 40, 0, 1) * (rgb[..., 0] < rgb[..., 1] * 1.9) * (rgb[..., 1] > rgb[..., 2])
+        (rgb, on), (face, there) = bare(skin), bare(read("head"))
+        mean = lambda c, w: (c * w[..., None]).sum((0, 1)) / max(w.sum(), 1)
+        rgb = rgb * (1 + on[..., None] * (mean(face, there) / np.maximum(mean(rgb, on), 1) - 1))
+        skin = Image.fromarray(rgb.clip(0, 255).astype(np.uint8), "RGB")
+    sheet.paste(solid(skin).resize((half, PAGE), Image.LANCZOS), (0, 0))
     sheet.paste(solid(read("head")).resize((half, half), Image.LANCZOS), (half, 0))
     if "opacity" in spec["maps"]:
         hair = read("opacity").resize((half, half), Image.LANCZOS)
@@ -295,6 +326,7 @@ def simple(v, f, most):
 def person(spec, whole, here, out):
     body = Body(here / spec["model"])
     parts = geometry(body)
+    if "head" in spec: parts = [p for p in parts if p[6] == 0] + [p for p in geometry(Body(here / spec["head"])) if p[6] != 0]
     rows, frames, at = {}, [], 0
     for name, row in whole["clips"].items():
         if name not in spec["clips"]: continue
@@ -316,7 +348,7 @@ def person(spec, whole, here, out):
     high = skull[skull[:, 1] > top - 0.17]
     middle = np.array([0, top - 0.115, (high[:, 2].min() + high[:, 2].max()) / 2 - 0.004])
     wide, deep = np.abs(high[:, 0]).max() * 0.94 + 0.016, (high[:, 2].max() - high[:, 2].min()) / 2 * 0.97 + 0.016
-    cap = helmet(top + 0.03, middle, wide, deep)
+    caps = [(helmet(top + 0.03, middle, wide, deep), 1.0)] + ([(straw_hat(top, middle), 0.5)] if spec.get("straw_hat") else [])
     total = sum(len(p[5]) for p in parts)
     index, blob = {"person": spec["id"], "clips": rows, "bones": len(KEEP), "rows": at, "height": float(top), "levels": []}, bytearray()
     for most in (NEAR, FAR):
@@ -330,10 +362,11 @@ def person(spec, whole, here, out):
             H.append(np.zeros(len(used)))
             F.append(back.reshape(-1, 3) + o)
             o += len(used)
-        v, n, f = cap
-        V.append(v); N.append(n); T.append(np.full((len(v), 2), 0.25)); H.append(np.ones(len(v)))
-        J.append(np.full((len(v), 4), KEEP.index("Head"))); W.append(np.tile([1.0, 0, 0, 0], (len(v), 1)))
-        F.append(f + o)
+        for (v, n, f), flag in caps:
+            V.append(v); N.append(n); T.append(np.full((len(v), 2), 0.25)); H.append(np.full(len(v), flag))
+            J.append(np.full((len(v), 4), KEEP.index("Head"))); W.append(np.tile([1.0, 0, 0, 0], (len(v), 1)))
+            F.append(f + o)
+            o += len(v)
         v, n, t, j, w, h, f = np.vstack(V), np.vstack(N), np.vstack(T), np.vstack(J), np.vstack(W), np.concatenate(H), np.vstack(F)
         w = np.round(w / np.maximum(w.sum(1, keepdims=True), 1e-9) * 255)
         w[:, 0] += 255 - w.sum(1)

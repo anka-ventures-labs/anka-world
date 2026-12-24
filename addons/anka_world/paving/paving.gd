@@ -115,7 +115,8 @@ static func _even(image: Image, strong: float) -> float:
 	var many := 0
 	for y in range(0, wide, 13):
 		for x in range(0, wide, 13):
-			sum += pow(maxf(data[(y * wide + x) * step + 2] / 127.5, 0.02), 2.2 * strong)
+			var l := maxf(data[(y * wide + x) * step + 2] / 127.5, 0.02)
+			sum += pow(l if l < 1.3 else 1.3 + 0.55 * (1.0 - exp(-(l - 1.3) / 0.55)), 2.2 * strong)
 			many += 1
 	return many / maxf(sum, 1e-3)
 

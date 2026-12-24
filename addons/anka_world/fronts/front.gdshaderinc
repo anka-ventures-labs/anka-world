@@ -163,6 +163,25 @@ uniform int anka_front_eats = 0;
 
 // Plain enough for tools/finish to work out as well, which sets tables before the shop that sells coffee.
 int anka_row(float seed) { return int(fract(seed * 3.0) * anka_front_word_rows * 0.9999); }
+const vec3 LAMPS[3] = { vec3(1.0, 0.72, 0.42), vec3(1.0, 0.86, 0.68), vec3(0.86, 0.95, 1.0) };
+// How warm the lamps of each trade are: 1 as in a bakery, 0 as in a pharmacy.
+uniform float anka_front_warm[16];
+
+// The colour and strength of the lamps in a shop. `trade` below zero: anything.
+vec3 anka_shop_lamp(int trade, float seed) {
+	float dice = anka_dice(vec2(seed * 613.0, seed * 271.0 + 18.0));
+	float warm = clamp((trade >= 0 ? anka_front_warm[min(trade, 15)] : 0.5) + (dice - 0.5) * 0.35, 0.0, 1.0);
+	return mix(LAMPS[2], LAMPS[0], warm) * mix(0.65, 1.15, fract(dice * 7.0));
+}
+
+// Two rows of lamps under the ceiling, the second one weaker: bright in the middle, dim in corners and along the back.
+float anka_shop_fall(vec3 at, vec3 size) {
+	vec3 a = at - vec3(size.x * 0.5, size.y * 0.93, size.z * 0.2), b = at - vec3(size.x * 0.5, size.y * 0.93, size.z * 0.6);
+	a.x *= 0.7;
+	b.x *= 0.7;
+	return 0.16 + 1.5 / (1.0 + 0.42 * dot(a, a)) + 0.75 / (1.0 + 0.42 * dot(b, b));
+}
+
 
 // What a pane mirrors of the street, and how much of the sky it hides. `d` looks into the wall, `m` metres along the wall and over the ground.
 vec4 anka_across(vec3 d, vec2 m, float seed) {
@@ -243,7 +262,6 @@ void anka_bills(inout vec3 color, vec2 along, float high, float pixel) {
 	}
 }
 
-const vec3 LAMPS[3] = { vec3(1.0, 0.72, 0.42), vec3(1.0, 0.86, 0.68), vec3(0.86, 0.95, 1.0) };
 
 // The room behind the glass at `p`, looking along `d` (z into the wall), in a box `w` by `h` by `deep`.
 // `night` returns the light of its lamps through the curtain, so that a window glows by what is in it.
@@ -325,7 +343,8 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		kind = said >= 0 ? float(said) : floor(anka_dice(id + 31.0) * anka_front_goods_kinds * 0.9999);
 		// A wall that one looks along is squeezed one way only. Halfway between both keeps goods readable, and calm.
 		float level = log2(max(pixel * sqrt(d.z), 1e-5) * 320.0), aside = log2(max(pixel * d.z / sqrt(max(abs(d.x), 0.02)), 1e-5) * 320.0);
-		vec3 light = anka_front_outside * (0.15 * exp(-0.35 * at.z) + 0.10) + (on ? LAMPS[1 + int(b * 1.999)] * anka_front_lamp * 1.5 : vec3(0.0));
+		vec3 light = anka_front_outside * (0.15 * exp(-0.35 * at.z) + 0.10) + (on ? anka_shop_lamp(int(kind), seed) * anka_front_lamp * anka_shop_fall(at, size) : vec3(0.0));
+		vec3 lamp_ = on ? anka_shop_lamp(int(kind), seed) * anka_front_lamp : vec3(0.0);
 		// What stands at the front, with a way in beside it.
 		float slots = max(floor(size.x / 1.5), 1.0), ts = 0.45 / d.z;
 		vec3 g = vec3(p, 0.0) + d * ts;
@@ -334,7 +353,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 			vec2 uv = vec2((inside - 0.5) * size.x / slots / 1.6 + 0.5, 1.0 - g.y / 1.2);
 			if (anka_dice(id + slot) < 0.5) uv.x = 1.0 - uv.x;
 			vec4 one = uv.x > 0.0 && uv.x < 1.0 ? textureLod(anka_front_stands, vec3(uv, kind), max(level, 0.0)) : vec4(0.0);
-			if (one.a > 0.45) return one.rgb * (anka_front_outside * 0.30 + (on ? LAMPS[1] * anka_front_lamp * 1.3 : vec3(0.0)));
+			if (one.a > 0.45) return one.rgb * (anka_front_outside * 0.30 + lamp_ * anka_shop_fall(g, size) * 0.8);
 		}
 		if (((anka_front_eats >> int(kind)) & 1) == 1) {
 			// Tops of tables and seats, seen from above. Nobody sees their legs from the street.
@@ -368,6 +387,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 			float x = t == tz ? at.x : at.z;
 			return textureLod(anka_front_goods, vec3(fract(x / 2.4 + b * 3.0), 1.0 - at.y / 2.4, kind), max((t == tz ? level : aside) + 0.7, 0.0)).rgb * light;
 		}
+		if (t == ty && d.y > 0.0) return vec3(0.55) * light + lamp_ * 2.2 * step(abs(at.x - size.x * 0.5), 0.09) * step(0.35, fract(at.z / 1.5));
 		if (t != ty) return mix(vec3(0.62, 0.60, 0.56), tint, 0.3) * light;
 		if (d.y < 0.0) return mix(vec3(0.42, 0.40, 0.37), vec3(0.26, 0.17, 0.10), step(0.6, b)) * (0.8 + 0.2 * step(0.02, min(fract(at.x / 0.4), fract(at.z / 0.4)))) * light;
 	}

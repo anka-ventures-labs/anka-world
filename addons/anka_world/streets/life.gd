@@ -33,6 +33,8 @@ const DEFAULTS := {
 	# Metres to which people sit, eat, sell and talk before the houses, how many at the most, and what share of them is there at that hour.
 	"company": 70.0, "guests": 70, "out": [[0, 0.1], [5, 0.15], [7, 0.9], [9, 0.7], [11.5, 1.0], [13.5, 0.7], [15.5, 0.55], [18, 1.0], [21, 0.9], [23, 0.4], [24, 0.1]],
 	"riders": {"two": 0.25, "helmet": 0.95, "helmets": ["#d9d9d6", "#1c1d20", "#b3202a", "#1f4f9e", "#6f7377", "#18a59f"]},
+	# The share of those outside who wear a hat of palm leaves, if the people have one: whoever sells most of all.
+	"hats": 0.0,
 	"clothes": ["#e8e6e0", "#2b2f36", "#8a3f3a", "#46617e", "#7b7f73", "#c7a98a", "#3e4a3b", "#a9b6c2"],
 	"car": {"pull": 1.7, "brake": 2.3, "pace": 0.95}, "bike": {"pull": 2.2, "brake": 3.0, "pace": 1.0, "gap": 0.7, "headway": 1.2}}
 
@@ -102,6 +104,7 @@ func setup(on, what: Dictionary) -> bool:
 		fleet.setup(traffic, models)
 		if cars:
 			parked.clear = what.get("clear", [])
+			parked.on_road = how.get("park", "half") == "road"
 			parked.setup(net, town.footing, int(how.seed), how.parked, kinds.filter(func(k): return k.as == "car"))
 		# Scooters stand in rows before shops, where the finish found room.
 		if bikes: _stands = what.get("stands", [])
@@ -187,7 +190,7 @@ func _seat(eye: Vector3) -> void:
 		var clip: String = row[0] if clips.has(row[0]) else ("idle" if row[0] in ["talk", "serve"] and clips.has("idle") else "")
 		if clip == "": continue
 		var tint: Color = strollers.tints[dice / 7 % strollers.tints.size()] if strollers.tints else Color(1, 1, 1, 0)
-		_guests.append({"who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": clip, "seconds": maxf(clips[clip].seconds, 0.1) * (0.85 + dice % 31 / 100.0), "begin": dice % 101 / 101.0, "phase": 0.0, "helmet": false, "tint": tint, "away": away})
+		_guests.append({"who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": clip, "seconds": maxf(clips[clip].seconds, 0.1) * (0.85 + dice % 31 / 100.0), "begin": dice % 101 / 101.0, "phase": 0.0, "helmet": false, "hat": (dice % 89) / 89.0 < how.hats * (2.0 if row[0] == "serve" else 1.0), "tint": tint, "away": away})
 	_guests.sort_custom(func(a, b): return a.away < b.away)
 	if _guests.size() > how.guests: _guests.resize(how.guests)
 	for i in _company.get("groups", []).size():
@@ -223,6 +226,8 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	if not crowd.people: return
 	_clock += dt
 	for one in _guests: one.phase = one.begin + _clock / one.seconds
+	if how.hats > 0.0:
+		for one in strollers.people: one.hat = absi(hash(one.id)) % 89 / 89.0 < how.hats
 	crowd.show_people(camera.global_position, strollers.people + fleet.riders + _guests)
 
 

@@ -93,14 +93,16 @@
       "rows": {
        "front": {"repeat": [[["shop", "roller", "roller", "awning shop", "awning shop", "roller", "gate"], 4.0]], "least": 0.3, "plain": "gate"},
        "side": {"repeat": [[["blind accent", "blind accent", "pipe"], 3.1]], "plain": "blind accent"},
-       "party": "blind accent"
+       "party": "blind accent",
+       "corner": {"repeat": [[["shop", "roller", "blind accent", "blind accent", "roller", "pipe"], 4.0]], "least": 0.3, "plain": "blind"}
       }
      },
      {
       "rows": {
        "front": {"repeat": [[["tube balcony", "tube glass balcony", "tube window", "tube balcony"], 4.0]], "least": 0.3, "plain": "blind"},
        "side": {"ends": [["blind accent", 0.5]], "repeat": [[["blind accent", "blind accent", "pipe", "high window", "high window", "vent"], 3.1]], "plain": "blind accent"},
-       "party": "blind accent"
+       "party": "blind accent",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["tube window", "blind accent", "tube balcony", "high window", "tube window", "pipe"], 3.3]], "least": 0.4, "plain": "blind"}
       }
      }
     ],
@@ -117,13 +119,19 @@
      {
       "floors": 1,
       "height": 3.4,
-      "rows": {"front": {"repeat": [[["gate", "roller", "entry"], 3.6]], "least": 0.3, "plain": "gate"}, "side": "blind accent", "party": "blind accent"}
+      "rows": {
+       "front": {"repeat": [[["gate", "roller", "entry"], 3.6]], "least": 0.3, "plain": "gate"},
+       "side": "blind accent",
+       "party": "blind accent",
+       "corner": {"repeat": [[["blind accent", "gate", "blind accent", "high window", "roller"], 3.6]], "least": 0.3, "plain": "blind"}
+      }
      },
      {
       "rows": {
        "front": {"repeat": [[["tube window", "tube balcony"], 3.8]], "least": 0.3, "plain": "blind"},
        "side": {"ends": [["blind accent", 0.5]], "repeat": [[["blind accent", "blind accent", "pipe", "high window", "high window", "vent"], 3.1]], "plain": "blind accent"},
-       "party": "blind accent"
+       "party": "blind accent",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["tube window", "blind accent", "high window", "tube window"], 3.3]], "least": 0.4, "plain": "blind"}
       }
      }
     ]
@@ -134,9 +142,18 @@
     "palettes": ["white", "cream", "grey"],
     "face": "wide",
     "zones": [
-     {"floors": 1, "height": 4.2, "rows": {"front": {"repeat": [["shop", 4.2]], "plain": "blind"}, "side": "blind"}},
      {
-      "rows": {"front": {"repeat": [["wide window", 3.4]], "plain": "blind"}, "side": {"repeat": [["blind", 2.0], ["wide window", 3.4]], "plain": "blind"}, "party": "blind accent"}
+      "floors": 1,
+      "height": 4.2,
+      "rows": {"front": {"repeat": [["shop", 4.2]], "plain": "blind"}, "side": "blind", "corner": {"repeat": [[["shop", "blind"], 4.2]], "least": 0.3, "plain": "blind"}}
+     },
+     {
+      "rows": {
+       "front": {"repeat": [["wide window", 3.4]], "plain": "blind"},
+       "side": {"repeat": [["blind", 2.0], ["wide window", 3.4]], "plain": "blind"},
+       "party": "blind accent",
+       "corner": {"ends": [["blind", 0.4]], "repeat": [[["wide window"], 3.4]], "least": 0.4, "plain": "blind"}
+      }
      }
     ],
     "crown": {"front": "parapet"},
@@ -169,11 +186,13 @@
   "tubs": {"share": 0.45}
  },
  "life": {
+  "people": "walkers_summer",
+  "hats": 0.22,
   "vehicles": 50,
   "walkers": 60,
   "bikes": 0.78,
   "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
-  "assets": ["assets/people/walkers", "assets/goods/shops", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
+  "assets": ["assets/people/walkers_summer", "assets/goods/shops", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
  },
  "things": {
   "trim": {

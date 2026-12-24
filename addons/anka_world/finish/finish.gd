@@ -21,6 +21,7 @@ const Fronts := preload("../fronts/fronts.gd")
 const Grove := preload("../planting/grove.gd")
 const Lawn := preload("../planting/lawn.gd")
 const Gather := preload("../roadside/gather.gd")
+const Spill := preload("../fronts/spill.gdshader")
 const Trade := preload("../roadside/trade.gd")
 const Goods := preload("../roadside/goods.gdshader")
 const Kit := preload("../roadside/kit.gd")
@@ -47,6 +48,8 @@ var counted := {}
 var _folder := ""
 ## Small things near the eye.
 var near := Gather.new()
+var _spill := ShaderMaterial.new()
+var _glows: Array = []
 var _trays := ShaderMaterial.new()
 var _menus := ShaderMaterial.new()
 var _assets := ""
@@ -231,6 +234,18 @@ func _trade(small: float) -> void:
 		near.add(row[1], poses(row[0]), row[0] == "gate", _tints(row[0], how.things.get(row[0], {}).get("tones", on_walls)))
 	near.add(Trade.creeper(), poses("creeper"))
 	near.add(Trade.creeper({"bloom": 0.45, "seed": 9}.merged(_style("creeper"), true)), poses("climber"))
+	if _things.has("spill"):
+		_spill.shader = Spill
+		fronts.adopt(_spill)
+		var quad := PlaneMesh.new()
+		quad.size = Vector2.ONE
+		quad.center_offset = Vector3(0, 0, 0.5)
+		quad.subdivide_depth = 3
+		var custom := PackedColorArray()
+		for row in _things.spill: custom.append(Color(row[8], row[9], row[10], row[11]))
+		var before := get_child_count()
+		Spread.lay(self, quad, poses("spill"), _spill, 110.0 * small, false, custom, "light of shops")
+		_glows = get_children().slice(before)
 	near.add(Trade.meters(_style("meters")), poses("meters"), false)
 	# Fruit and bread on the trays.
 	var shop := _assets.get_base_dir().path_join("goods/shops")
@@ -359,7 +374,7 @@ func furnish(footing: RefCounted) -> void:
 func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictionary:
 	var said: Dictionary = how.life.duplicate()
 	if cheap: said.merge({"whole": 8.0, "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
-	var out := {"how": said, "camera": camera, "people": assets + "/people/walkers", "drivers": assets + "/people", "cars": [], "bikes": [],
+	var out := {"how": said, "camera": camera, "people": assets.path_join("people").path_join(how.life.get("people", "walkers")), "drivers": assets + "/people", "cars": [], "bikes": [],
 		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}
 	if FileAccess.file_exists(_folder.path_join("company.json")): out.company = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("company.json")))
 	# A new place carries what every pack wants until its latitude is known. What only others want stays in the garage.
@@ -368,6 +383,8 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 	for file in DirAccess.get_files_at(packs) if DirAccess.dir_exists_absolute(packs) else PackedStringArray():
 		if file.ends_with(".json"): strange.append_array(JSON.parse_string(FileAccess.get_file_as_string(packs.path_join(file))).get("life", {}).get("assets", []))
 	strange = strange.filter(func(a): return not a in how.life.get("assets", []))
+	# Whoever carries the first seven only gets those.
+	if not FileAccess.file_exists(out.people.path_join("crowd.json")): out.people = assets + "/people/walkers"
 	for shelf in ["cars", "bikes"]:
 		var at: String = assets.path_join(shelf)
 		if not DirAccess.dir_exists_absolute(at): continue
@@ -411,6 +428,7 @@ func light(rig: Node3D, hour: float) -> void:
 	fronts.open_shops(between(how.night.open, hour), how.walls.bills)
 	grove.light(day)
 	ware.set_shader_parameter("lit", 6.0 * night)
+	for node in _glows: node.visible = night > 0.02
 	if lamps.is_inside_tree() and lamps.profile: lamps.night = night
 
 

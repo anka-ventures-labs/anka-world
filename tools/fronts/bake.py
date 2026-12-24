@@ -250,6 +250,12 @@ class Bake:
         for (a, b), x in zip(edges, roles):
             out = np.array([-(b - a)[1], (b - a)[0]]) / max(x[1], 1e-9)
             if x[0] == "side" and any(out @ f < -0.8 for f in fronts): x[0] = "back"
+        # The side of a corner house looks at the street too: it touches a front, and nothing stands within a few steps of it.
+        if any("corner" in z[3] for z in zones):
+            for k, ((a, b), x) in enumerate(zip(edges, roles)):
+                out = np.array([-(b - a)[1], (b - a)[0]]) / max(x[1], 1e-9)
+                beside = {roles[k - 1][0], roles[(k + 1) % len(roles)][0]}
+                if x[0] == "side" and x[1] > 2.5 and "front" in beside and all(near(Point((a + b) / 2 + out * s), r) is None for s in (1.5, 3.0, 4.5)): x[0] = "corner"
         unit = style.get("unit")
         painted = {}
         for k, ((a, b), (role, long)) in enumerate(zip(edges, roles)):
@@ -303,6 +309,8 @@ class Bake:
                     near = corner + x * (u * i + px) + z * pz
                     whole = Polygon([near, near + x * w, near + x * w + z * d, near + z * d])
                     # A roof covers its house. Anything else stands on it with its whole foot.
+                    # Beside an L of a house its rectangle is empty: with `inside` in the styles, so much of a body has to lie over the house.
+                    if loose is False and shape.buffer(one.get("over", 0) + 0.3).intersection(whole).area < self.styles.get("inside", 0.0) * whole.area: continue
                     if (shape.buffer(-0.2).covers(whole) if loose else shape.buffer(one.get("over", 0) + 0.6).covers(whole.centroid)): spot = near; break
                 if spot is None: continue
                 y = (top if one.get("on") == "top" else deck) + one.get("lift", 0.0)

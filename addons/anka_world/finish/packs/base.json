@@ -96,6 +96,7 @@
   "mended": {"trenches": {"every": 55.0, "wide": [0.5, 1.1]}, "patches": {"every": 30.0, "size": [0.6, 2.4]}, "walks": {"every": 45.0, "wide": [0.4, 0.9]}}
  },
  "walls": {
+  "inside": 0.85,
   "across": {"far": 13.0, "high": 9.0, "tone": "#b9ae98"},
   "signs": [],
   "bills": 0.25,
@@ -260,11 +261,12 @@
   "tubs": {"kind": "shrub", "share": 0.3, "size": [0.45, 0.8]}
  },
  "life": {
+  "people": "walkers_west",
   "vehicles": 30,
   "walkers": 26,
   "bikes": 0.1,
   "parked": {"residential": 0.35, "tertiary": 0.2, "service": 0.12},
-  "assets": ["assets/people/walkers", "assets/goods/shops", "assets/cars/volvo_s90", "assets/cars/defender_110"]
+  "assets": ["assets/people/walkers_west", "assets/goods/shops", "assets/cars/volvo_s90", "assets/cars/defender_110"]
  },
  "things": {
   "trim": {

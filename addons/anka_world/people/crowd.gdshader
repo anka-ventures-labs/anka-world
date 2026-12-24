@@ -7,6 +7,7 @@ uniform sampler2D bones : filter_nearest, repeat_disable;
 varying float hat;
 varying vec3 cap;
 varying vec3 tint;
+varying vec3 straw;
 
 vec4 row(ivec4 j, vec4 w, int y, int k) {
 	return texelFetch(bones, ivec2(j.x * 3 + k, y), 0) * w.x + texelFetch(bones, ivec2(j.y * 3 + k, y), 0) * w.y
@@ -14,7 +15,7 @@ vec4 row(ivec4 j, vec4 w, int y, int k) {
 }
 
 void vertex() {
-	// INSTANCE_CUSTOM: two rows, the share of the second, and 1 with a helmet.
+	// INSTANCE_CUSTOM: two rows, the share of the second, and 1 with a helmet or 2 with a hat of palm leaves.
 	ivec4 j = ivec4(CUSTOM0 * 255. + .5);
 	vec4 w = CUSTOM1;
 	int a = int(INSTANCE_CUSTOM.x + .5), b = int(INSTANCE_CUSTOM.y + .5);
@@ -23,17 +24,24 @@ void vertex() {
 	vec4 z = mix(row(j, w, a, 2), row(j, w, b, 2), INSTANCE_CUSTOM.z);
 	vec4 at = vec4(VERTEX, 1.);
 	hat = UV2.x;
+	straw = VERTEX;
 	VERTEX = vec3(dot(x, at), dot(y, at), dot(z, at));
 	NORMAL = normalize(vec3(dot(x.xyz, NORMAL), dot(y.xyz, NORMAL), dot(z.xyz, NORMAL)));
 	// Whoever wears none has it folded into a point.
-	if (hat > .5 && INSTANCE_CUSTOM.w < .5) VERTEX = vec3(0., -10., 0.);
+	if (hat > .25 && abs(INSTANCE_CUSTOM.w - (hat > .75 ? 1. : 2.)) > .5) VERTEX = vec3(0., -10., 0.);
 	cap = COLOR.rgb;
 	tint = mix(vec3(1.), COLOR.rgb * 1.6, COLOR.a);
 }
 
 void fragment() {
 	vec4 seen = texture(page, UV);
-	if (hat > .5) {
+	if (hat > .25 && hat < .75) {
+		// Rings of bamboo under the leaves, and the leaves' own ribs.
+		float ring = abs(fract(straw.y * 62.) - .5), rib = abs(fract(atan(straw.x, straw.z) * 9.) - .5);
+		ALBEDO = vec3(.60, .47, .27) * (1. - .22 * smoothstep(.32, .5, ring) - .12 * smoothstep(.3, .5, rib));
+		ROUGHNESS = .7;
+		SPECULAR = .3;
+	} else if (hat > .5) {
 		ALBEDO = cap;
 		ROUGHNESS = .28;
 		SPECULAR = .5;

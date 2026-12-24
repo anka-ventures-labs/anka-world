@@ -14,6 +14,8 @@ extends Node3D
 
 const Cells := preload("cells.gd")
 const Boards := preload("boards.gd")
+## How warm the lamps over each trade are, 1 as candles and 0 as daylight.
+const WARMTH := {"cafe": 0.95, "bakery": 1.0, "clothes": 0.6, "books": 0.8, "kitchen": 0.55, "grocer": 0.35, "hardware": 0.2, "electronics": 0.1, "pharmacy": 0.0}
 const FIELDS := 20
 const SKINS := 12
 const HERE := "res://addons/anka_world/fronts/"
@@ -35,6 +37,7 @@ var _shell := ShaderMaterial.new()
 var _deck := ShaderMaterial.new()
 var _task := -1
 var _trades := PackedStringArray()
+var _more: Array[ShaderMaterial] = []
 var _loading: Dictionary
 var _made := {}
 var _looked := Vector3.INF         # where nothing was missing
@@ -73,8 +76,16 @@ func _exit_tree() -> void:
 func materials() -> Array[ShaderMaterial]: return [_solid, _shell]
 
 
+## A material of your own whose shader includes front.gdshaderinc, such as spill.gdshader, knows from now on what the walls know.
+func adopt(mat: ShaderMaterial) -> void:
+	for one in _solid.shader.get_shader_uniform_list():
+		var value = _solid.get_shader_parameter(one.name)
+		if value != null and String(one.name).begins_with("anka_front"): mat.set_shader_parameter(one.name, value)
+	_more.append(mat)
+
+
 func tell(key: String, value: Variant) -> void:
-	for mat in [_solid, _clear, _shell, _deck]: mat.set_shader_parameter(key, value)
+	for mat in [_solid, _clear, _shell, _deck] + _more: mat.set_shader_parameter(key, value)
 
 
 ## What stands across the street, for panes to mirror: metres to it, how high it is and its colour. And with it goods behind shop windows.
@@ -138,9 +149,13 @@ func goods(folder: String) -> void:
 		if layers.create_from_images(pair[1]) == OK: tell(pair[0], layers)
 	tell("anka_front_goods_kinds", float(walls.size()))
 	var eats := 0
+	var warm := PackedFloat32Array()
+	warm.resize(maxi(16, _trades.size()))
 	for i in _trades.size():
 		if _trades[i] in ["cafe"]: eats |= 1 << i
+		warm[i] = WARMTH.get(_trades[i], 0.5)
 	tell("anka_front_eats", eats)
+	tell("anka_front_warm", warm)
 
 
 ## How far years and rain show on the walls (0 to 1, a wet city up to 2), by a picture of streaks from an edge above. Dirty feet and streaks under roofs need the
