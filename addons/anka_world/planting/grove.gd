@@ -35,11 +35,19 @@ var _sorted := Vector3.INF
 var _count := 0
 
 
+# Several groves of the same plants share their pictures for as long as one of them lives.
+static var _shared := {}
+
+
 static func picture(path: String) -> ImageTexture:
+	var kept: ImageTexture = _shared[path].get_ref() if _shared.has(path) else null
+	if kept: return kept
 	var image := Image.new()
 	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
 	image.generate_mipmaps()
-	return ImageTexture.create_from_image(image)
+	kept = ImageTexture.create_from_image(image)
+	_shared[path] = weakref(kept)
+	return kept
 
 
 func open(folder: String, more := {}) -> bool:

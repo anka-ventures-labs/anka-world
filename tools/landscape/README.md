@@ -10,13 +10,15 @@ A stretch of road through hills or along a coast, out of surveys and photographs
 | 3 | `tools/measuring/aerial.py` | The aerial photograph on the same metres, with infrared if there is any |
 | 4 | `tools/streets/straighten.py` | Corrections that lay the map's roads where the photograph has them, under their yellow line if there is one (`paint`). The deck of a bridge goes in as measured |
 | 5 | `tools/streets/build.py` with `"country": true` in the rules | Roads that lie in the ground as roads do, with cuts and banks, and `land.bin`, the ground around them |
-| 6 | `tools/streets/bridge.py` | An arch bridge from its measures |
+| 6 | `tools/streets/bridge.py` | An arch bridge from its measures, or a deck on beams and columns. `tools/streets/crossings.py`, before step 5, writes the plans of plain ones out of an inventory of bridges and the laser survey |
 | 7 | `colour.py` | The photograph without its sunlight and roads, as the colour of the ground |
 | 8 | `growth.py` | Trees and scrub where a laser saw them, as high as it saw them |
 | 9 | `tools/planting/grow.py` | The plants themselves, from scanned leaves |
 | 10 | `far.py` | Hills out to 24 km and their colour from a satellite |
 | 11 | `shore.py` | Where the sea breaks and how open each stretch is to the swell, for `audio/coast_sound.gd` |
 | 12 | `tools/measuring/along.py` | The road pulled straight with a ruler along it, to read off what stands beside it, such as parked cars |
+
+`heights.py` packs the heights of steps 5 and 10 to a fifth of their size. Files made before 24 December 2026 have to be made again.
 
 Every tool explains its plan at the top of its file. All take paths from the folder of the plan, and give the same files for the same input.
 
@@ -32,6 +34,18 @@ for mat in [land.material, far.material, sea.water, scrub.afar()]:
 	rig.bind(mat)
 	mat.set_shader_parameter("anka_air_share", 1.0)            # the air between the eye and the hills
 ```
+
+## A long road
+
+For a road of a hundred kilometres nobody writes these plans by hand:
+
+```sh
+python3 -m tools.streets.route route.json line.json             # the line of the road, by its numbers
+python3 -m tools.landscape.onward onward.json stretches 3       # the next three stretches: all plans of the steps above, for each
+```
+
+`onward.py` finds the newest photographs and laser surveys itself, in the USA. `"more": {"ID": {"west": 960}}` gives a stretch the ground of a landmark that stands off the road. Look at each from above once: that is how one finds it. Each stretch then takes about five minutes and some 32 MB in the game. `addons/anka_world/onward/` plays them without a stop between.
+The first stretch of a road deserves your time and eyes: its rules, colours and plants (`style`) go for all that follow. After that look at each stretch from the car and at its tallest things from the side.
 
 ## What to look at
 
@@ -51,5 +65,5 @@ At Bixby Creek a car crosses with none of its four wheels more than 0.04 m off t
 - Ground is one height for each spot: no overhangs, caves or walls. Cliffs get a scan from the side and keep the steps of the grid.
 - A road cut into a slope shows the grid's cells beside it at 4 m. Take 2 m where people walk.
 - Which kind of plant stands where is a guess from height, tone and the distance to the sea. A laser does not tell knee-high plants from the ground, so `fill` guesses those from how green it is.
-- `bridge.py` makes open spandrel arches of concrete. A truss or a hung bridge needs another one.
+- `bridge.py` makes open spandrel arches of concrete and decks on beams. A truss or a hung bridge needs another one. What `crossings.py` reckons stands in the `about` of each plan: which span is the long one, the depth of beams, columns, the pattern of a railing.
 - The sea has no tides, spray or surf that runs up a beach. For a beach take `shore/`.

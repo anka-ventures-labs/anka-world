@@ -253,7 +253,12 @@ from them belong to the private data. Somebody has to say that they show no real
 | `hair` | In place of the last two for all but the hairline: left side, back from an angle, back, above |
 | `../cast.json` | A sheet of design targets: height, girths and lengths by person, as `targets.py` reads them |
 
-Then `NAME.json`, best copied from the one whose hair is most alike, and a line each under `bodies` and `hair` in `library.json`. Nobody has to click points: every picture finds its own place.
+`python draft.py PACK [NAME ...]` does the filing: PACK is a folder or a zip with a `cast.json` (id, measures, which file shows
+what) and the sheets. It puts them where the makers look, with their hashes, and writes a first `NAME.json`: the measures, and
+the ear read off the profile. On ten people the box was right on eight, low by a finger on one with loose strands, and wrong on one whose
+ear is under her hair: look at it. `parting`, `hair` and `groom` are still set by hand.
+
+Then the rest of `NAME.json`, best copied from the one whose hair is most alike, and a line each under `bodies` and `hair` in `library.json`. Nobody has to click points: every picture finds its own place.
 
 | Step | Does | On four people |
 | --- | --- | --- |
@@ -318,6 +323,25 @@ card; NeDO, see [HANDOFF.md](HANDOFF.md); clothes of MakeHuman, whose cut is pla
 The solver here is some sixty lines on [Warp](https://github.com/NVIDIA/warp) (Apache 2.0),
 which runs on any processor. It does not see cloth touching cloth. The collar is
 stiff and laid, not hung. `tests/people_clothes.py` sews a skirt round an invented post.
+
+### Clothes out of a picture
+
+A person is one shape, a garment has to go round many and come off, so a picture is not turned into cloth. It is the measure a
+sewn garment is held against.
+
+1. `python outfit.py NAME` finds how the known body stands in `pictures/NAME/body.png` (dressed, from the front, the side and
+   the back), tells top, legs and shoes apart by colour, and prints hems, sleeves and widths in centimetres.
+2. Put the cut into `wardrobe.json`. Beside GarmentCode's own names there are `neck`, `tail`, `open`, `turnup` and `finish`, all in
+   centimetres, `for` (made for these people only) and `shoe` (what the legs fall over). `finish` says where buttons, pocket,
+   yoke and pleat sit: read them off the picture.
+3. `patterns.py`, `drape.py`, then `python outfit.py NAME top=GARMENT legs=GARMENT`: the hung garment in the pose of the picture,
+   measured the same way, side by side, with both outlines in `work/outfit.png`. Change the cut by the difference and repeat.
+4. `python cobbler.py NAME AS` makes the shoes out of the same three views: outline from the side, breadth from the front and
+   the back, colour from all three. `shoes` in NAME.json says what is read by eye.
+
+Limits: a sheet 1024 pixels high holds 5 pixels to a centimetre, enough for a cut, not for a weave or a stitch. The body fitted
+into the clothes is off by some 8 mm, and heels lengthen its legs. Cloth does not feel other cloth. A turned-up sleeve or leg is laid,
+not hung. Laces are colour, not shape.
 
 What is real in them and what is not:
 

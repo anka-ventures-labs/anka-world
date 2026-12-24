@@ -148,6 +148,12 @@
     33,
     43,
     64
+   ],
+   "for": [
+    "theo",
+    "mara",
+    "owen",
+    "zuri"
    ]
   },
   "slim_chinos": {
@@ -174,6 +180,220 @@
     188,
     164,
     128
+   ]
+  },
+  "button_down": {
+   "cut": {
+    "meta.upper": "Shirt",
+    "collar.width": -0.3,
+    "collar.fc_depth": 0.12,
+    "sleeve.sleeveless": false,
+    "sleeve.sleeve_angle": 20,
+    "shirt.length": 1.335,
+    "shirt.width": 1.1,
+    "sleeve.length": 0.468,
+    "sleeve.connecting_width": 0.25,
+    "sleeve.end_width": 0.76,
+    "collar.component.style": "Turtle",
+    "collar.component.depth": 4
+   },
+   "cloth": "poplin",
+   "collar": {
+    "stand": 2.8,
+    "lean": 0.1,
+    "fall": [
+     4.6,
+     7.6
+    ],
+    "open": 0.0,
+    "fan": 0.28
+   },
+   "look": "button_down",
+   "color": [
+    168,
+    168,
+    204
+   ],
+   "for": [
+    "lead"
+   ],
+   "tail": {
+    "sides": 4.2,
+    "back": 1.2
+   },
+   "open": 10.5,
+   "turnup": {
+    "wide": 4.6,
+    "thick": 0.5,
+    "flare": 0.06
+   },
+   "neck": {
+    "wide": 13.8,
+    "front": 7.5,
+    "back": 2.3,
+    "apart": 6.0
+   },
+   "hang": {
+    "heavy": 450
+   },
+   "finish": {
+    "placket": 3.1,
+    "buttons": [
+     1.0,
+     5.8,
+     13.0,
+     20.4,
+     28.2,
+     36.0,
+     43.3
+    ],
+    "pocket": [
+     9.4,
+     5.0,
+     9.6,
+     9.8,
+     1.5
+    ],
+    "yoke": 6.6,
+    "pleat": [
+     3.1,
+     16.0
+    ]
+   }
+  },
+  "selvedge_jeans": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.03,
+    "pants.length": 0.858,
+    "pants.width": 1.0,
+    "pants.flare": 0.6,
+    "pants.rise": 0.66
+   },
+   "cloth": "denim",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "selvedge",
+   "color": [
+    43,
+    41,
+    53
+   ],
+   "for": [
+    "lead"
+   ],
+   "turnup": {
+    "wide": 4.2,
+    "thick": 0.55,
+    "flare": 0.12
+   },
+   "inside": [
+    142,
+    146,
+    154
+   ],
+   "shoe": "lace_boots"
+  },
+  "tan_chinos": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.03,
+    "pants.length": 0.86,
+    "pants.width": 1.02,
+    "pants.flare": 0.66,
+    "pants.rise": 0.66
+   },
+   "cloth": "twill",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "chinos",
+   "color": [
+    150,
+    126,
+    98
+   ],
+   "for": [
+    "grant"
+   ]
+  },
+  "dark_jeans": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.03,
+    "pants.length": 0.87,
+    "pants.width": 1.0,
+    "pants.flare": 0.6,
+    "pants.rise": 0.72
+   },
+   "cloth": "denim",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "jeans",
+   "color": [
+    42,
+    44,
+    56
+   ],
+   "for": [
+    "bea"
+   ]
+  },
+  "black_trousers": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.03,
+    "pants.length": 0.86,
+    "pants.width": 1.02,
+    "pants.flare": 0.66,
+    "pants.rise": 0.8
+   },
+   "cloth": "twill",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "chinos",
+   "color": [
+    52,
+    52,
+    52
+   ],
+   "for": [
+    "nell"
    ]
   }
  }

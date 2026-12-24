@@ -59,9 +59,20 @@ def crowns(high, step, least):
     return at, 2 * np.sqrt(np.maximum(cells, 1) * step * step / np.pi), tall
 
 
+def sound(high, step):
+    """Without the echoes of birds and of nothing: columns that rise 40 metres out of all that is round them and are less than 8 metres wide. No tree is that."""
+    r = max(1, round(4 / step))
+    disc = np.hypot(*np.mgrid[-r:r + 1, -r:r + 1]) <= r + 0.3
+    broad = ndimage.grey_opening(high, footprint=disc)
+    # Its foot goes as well.
+    spike = ndimage.binary_dilation(high - broad > 40, iterations=2)
+    return np.where(spike, np.minimum(high, broad), high)
+
+
 def growth(plan):
     read = np.load(plan["high"])
     high, (x0, z0), step = read["height"].astype(float), read["at"], float(read["step"])
+    high = sound(high, step)
     rows, columns = high.shape
     folder, water, least = Path(plan["map"]), plan.get("water", 0.0), plan.get("from", 3.0)
     x, z = np.meshgrid(x0 + np.arange(columns) * step, z0 + np.arange(rows) * step)

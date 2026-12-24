@@ -1,0 +1,341 @@
+"""Two invented roads, each cut into stretches: python3 tests/road.py FOLDER
+
+One runs south along a coast, the other east over high dry ground in the other half of the earth, driven on the left. Hills, map, bridge, inventory and laser survey are made from the same
+few formulas, so what the tools find can be told right from wrong, and two neighbours can be laid side by side. tests/anka_onward.gd drives over the same line. No real place is in here.
+"""
+import json
+import math
+import shutil
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from tools.landscape import far, growth, heights, onward, shore  # noqa: E402
+from tools.streets import bridge, build, crossings, route  # noqa: E402
+from tools.streets.town import Plane  # noqa: E402
+
+LONG, OVER = 512, 704
+# Where the bridge is, seen along the road: its line on the map, and the deck that really spans something.
+MAP, DECK = (640, 700), (652, 688)
+
+
+class Road:
+    """`along` 1: it runs south with the sea to the west. 0: it runs east, and there is no sea."""
+
+    def __init__(self, folder, along, lat, lon, high, side):
+        self.at, self.along, self.plane, self.high, self.side = Path(folder), along, Plane(lat, lon), high, side
+        shutil.rmtree(self.at, ignore_errors=True)
+        self.at.mkdir(parents=True)
+
+    def bend(self, t): return 40 * np.sin(np.asarray(t, float) / 150)
+
+    def spot(self, t, off=0.0):
+        """On the road's map, in metres from the middle of the first stretch."""
+        side = float(self.bend(t)) + off
+        return (side, float(t)) if self.along else (float(t), side)
+
+    def degrees(self, p): return self.plane.lon + p[0] / self.plane.east, self.plane.lat - p[1] / self.plane.north
+
+    def bank(self, t): return self.high + 8 * np.sin(np.asarray(t, float) / 300)
+
+    def height(self, x, z):
+        t, o = (z, x) if self.along else (x, z)
+        beside = o - self.bend(t)
+        y = self.bank(t) + np.sign(beside) * np.maximum(np.abs(beside) - 8, 0) * 0.15
+        gully = np.clip(1 - np.maximum(np.abs(t - sum(DECK) / 2) - 12, 0) / 6, 0, 1)
+        y = y - 10 * gully
+        if self.along:
+            wet = np.clip((-120 - beside) / 20, 0, 1)
+            y = y * (1 - wet) - 9 * wet
+        return y
+
+    def above(self, x, z):
+        """What a laser finds on it: the deck, and one tree every 40 metres."""
+        t, o = (z, x) if self.along else (x, z)
+        beside = o - self.bend(t)
+        out = np.where((np.abs(beside) < 5) & (np.abs(t - sum(DECK) / 2) <= 18), np.maximum(self.bank(t) - self.height(x, z), 0), 0.0)
+        dt, do = (t + 20) % 40 - 20, beside - 60
+        return np.maximum(out, 9 * np.clip(1.3 - (np.hypot(dt, do) / 4.5) ** 2 * 1.3, 0, 1))
+
+
+def ask(collection, box):
+    """What the server would say: two summers of photographs, and one laser survey."""
+    south, west, north, east = box
+    whole = [west - 1, south - 1, east + 1, north + 1]
+    if collection == "naip":
+        return [{"id": i, "bbox": b, "properties": {"datetime": day + "T00:00:00Z"}, "assets": {"image": {"href": f"https://nowhere.example/{i}.tif?key"}}}
+                for i, b, day in (("old", whole, "2012-05-01"), ("part", [west, south, (west + east) / 2, north], "2022-05-02"), ("new", whole, "2022-05-01"), ("other", [0, 0, 1, 1], "2024-01-01"))]
+    return [{"id": "SURVEY-hag-1", "bbox": [west - 1, south - 1, 0, east + 1, north + 1, 9], "properties": {"end_datetime": "2018"}, "assets": {"data": {"href": "https://nowhere.example/hag.tif"}}}]
+
+
+def cut(road):
+    line = [road.degrees(road.spot(t)) for t in range(-1000, 2400, 10)]
+    own = [-192, -512, 256, 256] if road.along else [-512, -192, 256, 256]
+    # Its map knows 64 metres beside that and `over` beyond the end where the road goes on.
+    half = (320, 960) if road.along else (960, 320)
+    first = {"id": "one", "own": own, "box": [road.plane.lat - half[1] / road.plane.north, road.plane.lon - half[0] / road.plane.east, road.plane.lat + half[1] / road.plane.north, road.plane.lon + half[0] / road.plane.east]}
+    style = {"rules": {"country": True, "side": road.side}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, "shore": {"way": [1, 0]}}
+    plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": style, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
+    made = onward.onward(plan, road.at / "sources/stretches", ask=ask)
+    assert [m["id"] for m in made] == ["one", "two", "three"]
+    side = 3 if road.along else 2
+    assert [m["ends"] for m in made] == [[side], [side - 2, side], [side - 2, side]], [m["ends"] for m in made]
+    for a, b in zip(made, made[1:]):
+        by = [q - p for p, q in zip(a["at"], b["at"])]
+        assert all(v % onward.APART == 0 for v in by) and all(v % onward.GRID == 0 for m in (a, b) for v in m["own"]), "tiles of plants would be cut"
+        ends = [a["at"][k % 2] + a["own"][k] for k in range(4)], [b["at"][k % 2] + b["own"][k] for k in range(4)]
+        assert ends[0][side] == ends[1][side - 2], ("a gap between two stretches, or both draw the same", ends)
+        assert b["own"][side] - b["own"][side - 2] == LONG
+    # The road crosses at the same place on both flat maps, and is where it is.
+    for m in made[1:]:
+        s, w, n, e = m["box"]
+        plane = Plane((s + n) / 2, (w + e) / 2)
+        for t in range(-60, 61, 20):
+            t += made[0]["own"][side] + (0 if m["id"] == "two" else LONG)
+            p = plane.metres(*road.degrees(road.spot(t)))
+            assert math.dist([p[0] + m["at"][0], p[1] + m["at"][1]], road.spot(t)) < 0.05, ("the road jumps from map to map", m["id"], t)
+        # Whoever drives on by itself is sent to a point on the road that both know.
+        for k, on in zip(m["ends"], m["on"]):
+            t = on[side - 2] + m["at"][side - 2]
+            assert math.dist([on[0] + m["at"][0], on[1] + m["at"][1]], road.spot(t)) < 0.6, "the way on leads beside the road"
+            edge = m["own"][k]
+            # Measured along a road that bends.
+            assert 440 < (on[k % 2] - edge) * (1 if k > 1 else -1) <= onward.ON, ("the way on ends elsewhere", on, edge)
+    folder = road.at / "sources/stretches/two"
+    read = lambda name: json.loads((folder / name).read_text())
+    assert read("aerial.json")["photo"] == ["https://nowhere.example/new.tif", "https://nowhere.example/part.tif"] and "2012" not in read("aerial.json")["about"], "not the newest photographs, or not the widest first"
+    assert read("growth.json")["model"] == ["sign:https://nowhere.example/hag.tif"] and "SURVEY" in read("growth.json")["about"]
+    assert read("growing.json")["green"] == 0.1 and json.loads((folder.parent / "three/growing.json").read_text())["green"] == 0.0, "what is said of one stretch counts for another"
+    grid, own = read("ground.json")["grid"], made[1]["own"]
+    assert grid["at"][side - 2] <= own[side - 2] - OVER and grid["at"][side - 2] + (grid["size"][side - 2] - 1) * grid["step"] >= own[side] + OVER, "one drives off the edge of what is known"
+    assert read("ground.json")["model"] == ["best.tif"], "a sheet of the USGS for somewhere else"
+    return made
+
+
+def maps(road, one, folder):
+    """The map of one stretch: the road in three ways, a corner every ten metres."""
+    (folder / "map").mkdir(parents=True, exist_ok=True)
+    s, w, n, e = one["box"]
+    nodes, ways, spot = [], [], {}
+    for i, (a, b, more) in enumerate(((-1000, MAP[0], {}), (*MAP, {"bridge": "yes", "layer": "1"}), (MAP[1], 2400, {}))):
+        for t in range(a, b + 1, 10):
+            if t in spot: continue
+            spot[t] = len(spot) + 1
+            lon, lat = road.degrees(road.spot(t))
+            nodes.append(f'<node id="{spot[t]}" lat="{lat:.10f}" lon="{lon:.10f}"/>')
+        tags = {"highway": "primary", "name": "Long Road", "lanes": "2", **more}
+        ways.append(f'<way id="{i + 1}">' + "".join(f'<nd ref="{spot[t]}"/>' for t in range(a, b + 1, 10)) + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items()) + "</way>")
+    (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(nodes + ways) + "</osm>")
+    (folder / "map/map.json").write_text(json.dumps({"box": one["box"], "credit": "Nobody, it is invented"}))
+    (folder / "map/changes.json").write_text("{}")
+
+
+def stretch(road, one):
+    """All of one stretch that the game reads. Returns the heights of its streets, and of its ground."""
+    folder, game = road.at / "sources/stretches" / one["id"], road.at / "stretches" / one["id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    game.mkdir(parents=True)
+    maps(road, one, folder)
+    s, w, n, e = one["box"]
+    plane = Plane((s + n) / 2, (w + e) / 2)
+    half = [round((e - w) / 2 * plane.east), round((n - s) / 2 * plane.north)]
+    x, z = np.meshgrid(np.arange(-half[0], half[0] + 1, 2.0), np.arange(-half[1], half[1] + 1, 2.0))
+    ax, az = x + one["at"][0], z + one["at"][1]
+    at, step = np.array([-half[0], -half[1]], "f8"), np.float64(2)
+    np.savez_compressed(folder / "map/heights.npz", height=road.height(ax, az).astype("f4"), at=at, step=step)
+    np.savez_compressed(folder / "above.npz", height=road.above(ax, az).astype("f4"), at=at, step=step)
+    tone = np.dstack([90 + 20 * np.sin(ax / 40), 100 + 10 * np.sin(az / 30), 60 + 0 * ax, np.full(ax.shape, 140)])[:-1, :-1]
+    Image.fromarray(np.rint(tone).astype("u1")).save(game / "ground.webp", quality=80)
+    # The number of the bridge as an inventory has it, beside one that carries nothing we know.
+    lon, lat = road.degrees(road.spot(sum(DECK) / 2, 3))
+    row = {"at": [lon, lat], "number": "7", "over": "INVENTED CREEK", "carries": "ROAD", "where": "", "year": 1935, "stuff": "1", "kind": "04", "spans": 3, "more": 0, "span": 14.0, "long": DECK[1] - DECK[0], "road": 8.0, "deck": 9.6}
+    (folder / "map/bridges.json").write_text(json.dumps([row, {**row, "number": "8", "at": [lon + 0.1, lat]}]))
+    given = {"map": "map", "changes": "map/changes.json", "heights": "map/heights.npz", "above": "above.npz"}
+    told = crossings.crossings(given, folder, folder)
+    knows = abs(sum(DECK) / 2 - one["at"][road.along]) < half[road.along] - 40
+    assert len(told) == (1 if knows else 0) or not knows, told
+    if knows: bridged(road, one, folder, given, told, plane)
+    changes = json.loads((folder / "map/changes.json").read_text())
+    report = build.build(folder / "map", game / "town", {"country": True, "side": road.side}, changes)
+    assert not report["broken"], report
+    for plan in folder.glob("*_bridge.json"): bridge.build(json.loads(plan.read_text()), folder / "map", game / "town", game / "bridges" / plan.name.split("_bridge")[0])
+    plan = {"high": str(folder / "above.npz"), "colour": str(game / "ground.webp"), "area": {"at": [-half[0], -half[1]]}, "pixel": 2, "map": str(folder / "map"), "water": 0.0 if road.along else -100.0, "free": {"primary": 6}, "bridges": 16, "green": 0.0,
+            "trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}]}
+    (folder / "growing.json").write_text(json.dumps(plan))
+    growth.main(folder / "growing.json", game / "growth")
+    if road.along:
+        (folder / "shore.json").write_text(json.dumps({"town": str(game / "town"), "level": 0.0, "way": [1, 0]}))
+        shore.main(folder / "shore.json", game / "shore.json")
+    return bridge.grids(game / "town")
+
+
+def bridged(road, one, folder, given, told, plane):
+    """What was reckoned of the bridge, against what it is."""
+    assert "number 7 " in told[0] and "INVENTED CREEK" in told[0], told
+    made = json.loads((folder / "way_2_bridge.json").read_text())
+    changes = json.loads((folder / "map/changes.json").read_text())
+    long = made["ends"][1]
+    assert abs(long - 36) <= 1.1 and made["deck"]["edge"] == 4.8 and made["kerb"] == 4.0 and len(made["bents"]) == 2, made
+    ends = sorted(plane.metres(*p)[road.along] + one["at"][road.along] for p in changes["decks"]["way/2"])
+    assert abs(ends[0] - DECK[0]) < 3 and abs(ends[1] - DECK[1]) < 3, ("the bridge is elsewhere", ends)
+    assert abs(max(h[2] for h in changes["heights"]["way/2"]) - float(road.bank(DECK[0]))) < 0.4, "the deck is not as high as the survey says"
+    # Twice is the same as once.
+    crossings.crossings(given, folder, folder)
+    assert json.loads((folder / "map/changes.json").read_text()) == changes, "a second run finds something else"
+    # One that somebody measured stays, and so does whatever an arch is: named, not made up.
+    text = (folder / "way_2_bridge.json").read_text()
+    (folder / "way_2_bridge.json").write_text(json.dumps({k: v for k, v in made.items() if k != "made"}))
+    assert crossings.crossings(given, folder, folder) == [] and "made" not in json.loads((folder / "way_2_bridge.json").read_text()), "a measured bridge was made again"
+    (folder / "way_2_bridge.json").write_text(text)
+    book = (folder / "map/bridges.json").read_text()
+    (folder / "map/bridges.json").write_text(book.replace('"04"', '"11"'))
+    assert "Measure it" in crossings.crossings(given, folder, folder)[0] and not (folder / "way_2_bridge.json").exists(), "an arch was made up"
+    # With holes in the inventory's rows it still is that arch, and a plain one gets a plan.
+    gone = {k: None for k in ("deck", "road", "span", "year", "more")}
+    rows = json.loads(book)
+    (folder / "map/bridges.json").write_text(json.dumps([{**rows[0], **gone, "kind": "11"}]))
+    assert "Measure it" in crossings.crossings(given, folder, folder)[0], "an arch became a beam bridge, as nobody knows its width"
+    (folder / "map/bridges.json").write_text(json.dumps([{k: v for k, v in rows[0].items() if k not in gone}]))
+    assert "36 m long" in crossings.crossings(given, folder, folder)[0]
+    (folder / "map/bridges.json").write_text("[]")
+    assert "number ?" in crossings.crossings(given, folder, folder)[0] and "No bridge of" in (folder / "way_2_bridge.json").read_text()
+    (folder / "map/bridges.json").write_text(book)
+    # One of six metres.
+    short = crossings.deck(crossings.LineString([(0, 0), (6.1, 0)]), lambda p: np.where(np.abs(p[:, 0] - 3) < 1.6, 0.0, 5.0), lambda p: np.where(np.abs(p[:, 0] - 3) < 1.6, 5.0, 0.0), 0)
+    assert short and abs(short[3].max() - 5) < 0.2, short
+    crossings.crossings(given, folder, folder)
+    assert (folder / "way_2_bridge.json").read_text() == text
+
+
+def judge(road):
+    made = cut(road)
+    known = {}
+    grounds = [stretch(road, one) for one in made[:2]]
+    side = road.along
+    # Two neighbours, each made on its own, know one road and one ground.
+    line = made[0]["own"][2 + side]
+    t = np.arange(line - 150, line + 151, 5.0)
+    spots = np.array([road.spot(v) for v in t])
+    streets = [g[0](*(spots - m["at"]).T) for g, m in zip(grounds, made)]
+    assert np.abs(streets[0] - streets[1]).max() < 0.03, ("a step in the road between two stretches", np.abs(streets[0] - streets[1]).max())
+    assert np.abs(streets[0] - road.bank(t)).max() < 0.3, "the road is not as high as its ground"
+    # The approaches of the bridge lie on the ground, though the map calls them bridge, and the creek is open.
+    at = np.array(made[1]["at"])
+    for a, b in ((MAP[0], DECK[0] - 2), (DECK[1] + 2, MAP[1])):
+        p = np.array([road.spot(v) for v in np.linspace(a, b, 7)]) - at
+        assert np.abs(grounds[1][1](*p.T) - grounds[1][0](*p.T)).max() < 0.05, ("the ground falls away from the road before the bridge begins", a)
+    p = np.array(road.spot(sum(DECK) / 2)) - at
+    street, land = (float(g(np.array([p[0]]), np.array([p[1]]))[0]) for g in grounds[1])
+    assert street - land > 8, ("the creek is dammed", street, land)
+    (road.at / "road.json").write_text(json.dumps(made))
+    # The hills round both, on a grid of the road's own map, nothing open in them.
+    v = np.arange(-1920, 1921, 64.0)
+    x, z = np.meshgrid(v, v)
+    np.savez_compressed(road.at / "wide.npz", height=road.height(x, z).astype("f4"), at=np.array([-1920.0, -1920.0]), step=np.float64(64))
+    Image.fromarray(np.rint(np.dstack([90 + 20 * np.sin(x / 200), 100 + 0 * x, 70 + 0 * x])[:-1, :-1]).astype("u1")).save(road.at / "wide.png")
+    own = made[0]["own"]
+    sheet, data, picture = far.far({"heights": str(road.at / "wide.npz"), "photo": str(road.at / "wide.png"), "area": {"at": [-1920, -1920]}, "step": 64,
+                                    "near": {"picture": str(road.at / "stretches/one/ground.webp"), "area": [-320, -960, 640, 1920] if side else [-960, -320, 1920, 640]}})
+    assert heights.unpack(sheet, data)[1].sum() == 0 and own, "the hills have an opening"
+    (road.at / "far.bin").write_bytes(data)
+    (road.at / "far.json").write_text(json.dumps({"file": "far.bin", **sheet}))
+    Image.fromarray(picture).save(road.at / "far.webp")
+    # The same road with a second stretch that lacks its lanes.
+    for name, less in (("one", None), ("two", "network.json")):
+        shutil.copytree(road.at / "stretches" / name, road.at / "broken" / name, ignore=shutil.ignore_patterns(less or "none"))
+    known = {"side": 2 + side, "line": line, "gate": list(road.spot(line)), "bridge": list(road.spot(sum(DECK) / 2)), "deck": float(road.bank(sum(DECK) / 2)), "sea": side == 1}
+    (road.at / "known.json").write_text(json.dumps(known))
+
+
+def bends():
+    """A road that goes over the end of its first stretch, comes back and goes on, one that has nowhere to go on, and one that wanders off."""
+    plane = Plane(41.0, -7.0)
+    degrees = lambda p: (plane.lon + p[0] / plane.east, plane.lat - p[1] / plane.north)
+    def cut(spots, names=["two"], east=256, **more):
+        spots = np.array(spots, float)
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(spots, axis=0).T))]
+        way = np.column_stack([np.interp(np.arange(0, s[-1], 10), s, spots[:, k]) for k in (0, 1)])
+        box = [plane.lat - 960 / plane.north, plane.lon - 320 / plane.east, plane.lat + 960 / plane.north, plane.lon + 320 / plane.east]
+        return onward.cut([degrees(p) for p in way], {"id": "one", "box": box, "own": [-192, -512, east, 256]}, LONG, [192, 256], names, more)[0]
+    made = cut([(0, -900), (0, 420), (100, 420), (100, 100), (200, 100), (200, 2400)])
+    assert [m["id"] for m in made] == ["one", "two"] and made[0]["on"][0][1] == 756 and abs(made[0]["on"][0][0] - 200) < 1, ("whoever goes on is sent back", made[0])
+    x, z = (a + b for a, b in zip(made[1]["on"][0], made[1]["at"]))
+    assert -512 < z < 256 and math.dist((x, z), (200, 256)) < 500, ("whoever goes back is sent on", x, z)
+    assert cut([(0, -900), (0, 200)]) == [{**cut([(0, -900), (0, 200)])[0], "ends": [], "on": []}]
+    try: cut([(0, -900), (0, 290), (-240, 290), (-240, 200), (0, 200), (0, 2400)])
+    except SystemExit as said: assert "leaves the ground" in str(said) or "does not get into" in str(said), said
+    else: raise AssertionError("a road without ground")
+    # A rock off the road gets ground of its own, and nothing else moves on the round earth.
+    south = [(0, -900), (0, 2400)]
+    plain, wide = (cut(south, **more)[1] for more in ({}, {"two": {"west": 384}}))
+    edges = lambda m: [v + m["at"][k % 2] for k, v in enumerate(m["own"])]
+    assert np.subtract(edges(wide), edges(plain)).tolist() == [-384, 0, 0, 0], (edges(plain), edges(wide))
+    assert np.allclose(np.add(wide["on"], wide["at"]), np.add(plain["on"], plain["at"]), atol=0.01)
+    for wrong in ({"two": {"south": 64}}, {"two": {"north": 64}}, {"two": {"west": 100}}):
+        try: cut(south, **wrong)
+        except SystemExit: pass
+        else: raise AssertionError(f"{wrong} is taken")
+    # A name with a slip in it is told, also when fewer stretches are asked for. A stretch not asked for yet is none.
+    line = {"line": [degrees((0, z)) for z in range(-900, 2400, 10)], "first": {"id": "one", "box": [plane.lat - 960 / plane.north, plane.lon - 320 / plane.east, plane.lat + 960 / plane.north, plane.lon + 320 / plane.east], "own": [-192, -512, 256, 256]},
+            "names": ["two", "three"], "long": LONG, "beside": [192, 256]}
+    assert len(onward.onward({**line, "more": {"three": {"west": 64}}}, None, 0)) == 1
+    try: onward.onward({**line, "more": {"tow": {"west": 64}}}, None, 0)
+    except SystemExit as said: assert "tow" in str(said)
+    else: raise AssertionError("a slip of the pen goes unnoticed")
+    # South, east and with ground added in the north once more over that of the first.
+    turn = [(0, -900), (0, 700), (2400, 700)]
+    assert len(cut(turn, ["two", "three"], 768)) == 3
+    try: cut(turn, ["two", "three"], 768, three={"north": 448})
+    except SystemExit as said: assert "same ground" in str(said)
+    else: raise AssertionError("two stretches draw one ground")
+    assert onward.coarse([-23.1, 132.9, -23.0, 133.1]) == [] and len(onward.coarse([36.9, -122.1, 37.1, -121.9])) == 4
+
+
+def packed():
+    dice = np.random.default_rng(2)
+    own = dice.random((69, 39)) > 0.9
+    for base in (0.0, 3200.0, -400.0):
+        y = base + dice.normal(size=(70, 40)).cumsum(0).cumsum(1) * 0.1
+        data, how = heights.pack(y, own)
+        back, taken = heights.unpack({"rows": 70, "columns": 40, **how}, data)
+        assert np.abs(back - y).max() <= heights.UNIT / 2 + 1e-9 and (taken == own).all(), "heights change on the way"
+        assert (back == heights.even(y)).all() and (back.astype("f4") == back).all(), "two who round the same height do not meet"
+    # A precipice on a coarse grid takes coarser numbers, and nonsense is refused.
+    y[30:, 20:] += 300
+    data, how = heights.pack(y, own)
+    assert how["unit"] == 1 / 64 and np.abs(heights.unpack({"rows": 70, "columns": 40, **how}, data)[0] - y).max() <= 1 / 128, how
+    y[0, 5] = 1e5
+    try: heights.pack(y, own)
+    except ValueError as said: assert "no ground is like that" in str(said)
+    else: raise AssertionError("100 km high is taken for a hill")
+
+
+def routes():
+    """A road in pieces, some drawn the other way, with a gap at a junction, and a motorway beside it that is a little shorter."""
+    def way(ref, *spots): return {"tags": {"ref": ref}, "geometry": [{"lon": a / 1000, "lat": b / 1000} for a, b in spots]}
+    ways = [way("CA 1", (0, 0), (5, 3), (10, 0)), way("CA 1", (20, 0), (15, 3), (10, 0)), way("CA 1;US 101", (22, 0), (40, 0)), way("US 101", (0, 0), (0, -1), (22, -1), (22, 0)), way("CA 9", (0, 0), (40, 0))]
+    plan = {"refs": {"CA 1": 1.0, "US 101": 1.4}, "from": [0, 0], "to": [0.04, 0]}
+    made = route.route(plan, ways)
+    assert [0.005, 0.003] in made["line"] and made["gaps"] == 1 and made["line"][0] == [0, 0] and made["line"][-1] == [0.04, 0], made
+    assert abs(made["metres"] - (4 * math.hypot(556.6, 332.9) + 20 * 111.32)) < 5, made["metres"]
+    assert [0.022, -0.001] in route.route({**plan, "refs": {"CA 1": 1.0, "US 101": 1.0}}, ways)["line"], "a shorter way is not taken"
+    # A hairpin 100 metres wide is driven and not jumped across.
+    bend = route.route({"refs": {"CA 1": 1.0}, "from": [0, 0], "to": [0, 0.0009]}, [way("CA 1", (0, 0), (9, 0), (9, 0.9), (0, 0.9))])
+    assert bend["gaps"] == 0 and abs(bend["metres"] - (2 * 9 * 111.32 + 100)) < 5, bend
+    try: route.route({**plan, "refs": {"CA 9": 1.0, "CA 1": 1.0}, "from": [3, 3], "to": [0.04, 0]}, ways[:1] + [way("CA 1", (3000, 3000), (3001, 3000))])
+    except SystemExit as said: assert "No way" in str(said)
+    else: raise AssertionError("a way where there is none")
+
+
+if __name__ == "__main__":
+    folder = Path(sys.argv[1])
+    packed()
+    routes()
+    bends()
+    judge(Road(folder / "road_south", 1, 41.0, -7.0, 40.0, "right"))
+    judge(Road(folder / "road_east", 0, -23.0, 133.0, 1200.0, "left"))
+    print("PASS two invented roads in stretches, with their bridges out of an inventory")

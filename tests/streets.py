@@ -7,6 +7,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -73,7 +74,7 @@ def surfaces(out):
     """Every triangle by finish, from the files that a game reads."""
     found = {}
     for path in sorted(out.glob("*.glb.bin")):
-        data = path.read_bytes()
+        data = zlib.decompress(path.read_bytes())
         size = struct.unpack_from("<I", data, 12)[0]
         head, body = json.loads(data[20:20 + size]), data[28 + size:]
 

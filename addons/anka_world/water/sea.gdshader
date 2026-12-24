@@ -3,6 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 #include "../lighting/air.gdshaderinc"
 #include "surface.gdshaderinc"
+#include "../onward/origin.gdshaderinc"
 
 // Slopes of one square of wind sea in red and green, its height in blue. Made by sea.gd.
 uniform sampler2D ripples : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -10,6 +11,8 @@ uniform sampler2D ripples : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bed : filter_linear, repeat_disable;
 uniform vec4 bed_frame = vec4(0.0, 0.0, 0.001, 0.001);
 uniform float level = 0.0;
+// Whose sea this is, from x, y to z, w in the world, where several lie side by side over beds of their own.
+uniform vec4 part = vec4(-1e9, -1e9, 1e9, 1e9);
 uniform float wind = 6.0;
 // The way the swell runs, its height from trough to crest and its length, in metres.
 uniform vec2 swell_way = vec2(1.0, 0.0);
@@ -31,9 +34,10 @@ varying vec2 rises;
 
 float bed_at(vec2 p) {
 	vec2 uv = (p - bed_frame.xy) * bed_frame.zw;
-	// Beyond the survey it goes on down.
-	vec2 past = max(abs(uv - 0.5) - 0.5, 0.0) / bed_frame.zw;
-	return textureLod(bed, uv, 0.0).r - 0.02 * length(past);
+	// Beyond the survey it is deep before long, whatever stands at the edge. Land that goes on there is drawn by the hills, which hide the water.
+	float past = length(max(abs(uv - 0.5) - 0.5, 0.0) / bed_frame.zw);
+	float edge = textureLod(bed, uv, 0.0).r;
+	return mix(edge, min(edge - 0.02 * past, level - 30.0), smoothstep(0.0, 100.0, past));
 }
 
 // Three long waves: x, z the slope, y the height.
@@ -46,7 +50,7 @@ vec3 long_waves(vec2 p, float d) {
 		// Waves slow down over a rising bed.
 		float speed = sqrt(9.81 / k * tanh(k * max(d, 0.4)));
 		float high = swell * 0.5 * (i == 0 ? 0.62 : 0.26);
-		float phase = k * (dot(way, p) - speed * clock) + float(i) * 1.7;
+		float phase = k * (dot(way, p) - speed * clock) + mod(k * dot(way, anka_origin), 6.2831853) + float(i) * 1.7;
 		// Steeper as it gets shallow, and gone at the beach.
 		high *= smoothstep(0.0, 3.0, d);
 		sum += vec3(way.x * k * high * cos(phase), high * sin(phase), way.y * k * high * cos(phase));
@@ -57,6 +61,8 @@ vec3 long_waves(vec2 p, float d) {
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	at.y = level;
+	// The last ring hangs as high as the eye. From a hill the sheet would end below the horizon, with a dark line between it and the sky.
+	if (length(VERTEX.xz) > 250000.0) VERTEX.y += CAMERA_POSITION_WORLD.y - level;
 	depth = level - bed_at(at.xz);
 	float far = length(at.xz - CAMERA_POSITION_WORLD.xz);
 	vec3 w = long_waves(at.xz, max(depth, 0.0)) * (1.0 - smoothstep(400.0, 1500.0, far));
@@ -66,6 +72,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (any(lessThan(at.xz, part.xy)) || any(greaterThanEqual(at.xz, part.zw))) discard;
 	vec3 eye = normalize(CAMERA_POSITION_WORLD - at);
 	float far = length(CAMERA_POSITION_WORLD - at);
 	float d = level - bed_at(at.xz);
@@ -75,12 +82,12 @@ void fragment() {
 	float span = max(length(dFdx(at.xz)), length(dFdy(at.xz)));
 	// The same square of sea at three sizes and in three directions never repeats before the eye.
 	vec2 s = vec2(0.0);
-	s += (texture(ripples, at.xz / 11.0 + clock * vec2(0.043, 0.021)).rg - 0.5) * 0.9;
-	s += (texture(ripples, at.zx / 37.0 + clock * vec2(-0.017, 0.028)).gr - 0.5) * 0.8;
-	s += (texture(ripples, (at.xz + at.zx * vec2(-0.4, 0.4)) / 143.0 + clock * vec2(0.009, -0.006)).rg - 0.5) * 0.6;
+	s += (texture(ripples, anka_tile(at.xz, 11.0) + clock * vec2(0.043, 0.021)).rg - 0.5) * 0.9;
+	s += (texture(ripples, anka_tile(at.xz, 37.0).yx + clock * vec2(-0.017, 0.028)).gr - 0.5) * 0.8;
+	s += (texture(ripples, (at.xz + at.zx * vec2(-0.4, 0.4)) / 143.0 + fract((anka_origin + anka_origin.yx * vec2(-0.4, 0.4)) / 143.0) + clock * vec2(0.009, -0.006)).rg - 0.5) * 0.6;
 	float rough = anka_water_slope(wind);
 	s *= rough * 4.0;
-	float patchy = texture(ripples, at.xz / 610.0 + clock * 0.0007).b;
+	float patchy = texture(ripples, anka_tile(at.xz, 610.0) + clock * 0.0007).b;
 	s *= 0.65 + 0.7 * patchy;
 	vec3 n = normalize(vec3(-s.x - rises.x, 1.0, -s.y - rises.y));
 	float hidden = anka_water_hidden(rough, span);
@@ -89,10 +96,11 @@ void fragment() {
 	vec3 through = exp(-fades * d * (1.0 + 1.0 / max(eye.y, 0.35)));
 	vec3 body = mix(deep, sand * vec3(0.55, 0.75, 0.7), through);
 	// White water: over shoals where the swell breaks, more where the photograph shows it, in torn sheets that drift.
-	vec2 torn = at.xz / 19.0 + swell_way * clock * 0.03;
-	float lace = texture(ripples, torn).b * 0.55 + texture(ripples, at.zx / 6.3 - clock * 0.021).b * 0.45;
+	vec2 torn = anka_tile(at.xz, 19.0) + swell_way * clock * 0.03;
+	float lace = texture(ripples, torn).b * 0.55 + texture(ripples, anka_tile(at.xz, 6.3).yx - clock * 0.021).b * 0.45;
 	vec2 way = normalize(swell_way);
-	float beat = 0.5 + 0.5 * sin(6.2831853 / (swell_length * 0.42) * (dot(way, at.xz) - 3.2 * clock) + 5.0 * patchy);
+	float beats = 6.2831853 / (swell_length * 0.42);
+	float beat = 0.5 + 0.5 * sin(beats * (dot(way, at.xz) - 3.2 * clock) + mod(beats * dot(way, anka_origin), 6.2831853) + 5.0 * patchy);
 	float breaks = (1.0 - smoothstep(0.5, 2.6, d)) * mix(0.15, 1.0, beat * beat);
 	vec3 real = textureLod(photo, (at.xz - photo_frame.xy) * photo_frame.zw, 2.0).rgb;
 	float seen = smoothstep(0.24, 0.42, min(real.r, real.b)) * (1.0 - smoothstep(6.0, 14.0, d));
@@ -101,7 +109,7 @@ void fragment() {
 	// The last hand's breadth of water at the edge is always white somewhere.
 	foam = max(foam, (1.0 - smoothstep(0.05, 0.5, d)) * smoothstep(0.35, 0.6, lace + 0.2 * beat));
 	// A breeze of more than force four puts crests on the open sea.
-	float caps = smoothstep(0.80, 0.86, texture(ripples, at.xz / 53.0 + clock * 0.01).b * 0.6 + lace * 0.5) * smoothstep(5.0, 12.0, wind);
+	float caps = smoothstep(0.80, 0.86, texture(ripples, anka_tile(at.xz, 53.0) + clock * 0.01).b * 0.6 + lace * 0.5) * smoothstep(5.0, 12.0, wind);
 	foam = max(foam, caps * 0.8);
 	ALBEDO = mix(body, vec3(0.72, 0.76, 0.77), foam);
 	ROUGHNESS = mix(clamp(sqrt(hidden * 1.6), 0.06, 0.5), 0.85, foam);

@@ -23,13 +23,29 @@
   ],
   "sheet": "01-Lead",
   "head": 1.1,
-  "pupils": 0.065,
-  "crown": 0.017,
+  "pupils": 0.059,
+  "crown": 0.0248,
   "aim": {
-   "neck_cm": 40.0,
-   "inseam_cm": 80.8
+   "inseam_cm": 81.29,
+   "neck_cm": 40.5,
+   "ankle_cm": 23.74
   },
-  "neck": 1.24
+  "neck": 1.35,
+  "instead": {
+   "ipd_mm": 57.5,
+   "head_cm": 52.5,
+   "shoulder_joints_cm": 33.0,
+   "chest_cm": 104.5,
+   "rib_cm": 90.5,
+   "waist_cm": 80.0,
+   "hip_cm": 97.5,
+   "biceps_cm": 35.0,
+   "thigh_cm": 58.5,
+   "calf_cm": 39.0,
+   "neck_cm": 37.0
+  },
+  "sheet_weight": 4.0,
+  "neck_wide": 11.9
  },
  "uv_mouth": [
   0.425,
@@ -93,5 +109,17 @@
    0.05,
    0.0
   ]
+ },
+ "shoes": {
+  "lace_boots": {
+   "thick": 2.6,
+   "heel": 8.2,
+   "arch": 0.9,
+   "welt": [
+    3.5,
+    2.9
+   ],
+   "shaft": 17.0
+  }
  }
 }

@@ -25,6 +25,15 @@ assert np.abs(large-P*[1.4, 1.1]).max() < 1e-6 and np.abs(a-1.54).max() < 1e-6, 
 bent = ring+np.c_[1.5*np.sin(ring[:, 1]/6), 0*ring[:, 1]]; a = size(patterns.carried(P, T, len(ring), bent), T)/size(P, T); assert a.min() > .5, a.min()          # nothing turns over
 
 
+# a neckline of a given size, a hem that rises towards the sides, on half a shirt front: 14 cm wide, 8 deep, open by 6
+def half(kind, s=1.):
+    c = np.array([[0, 0], [25, 0], [25, 50], [12, 56], [0, 47]], float)*[s, 1]; e = [patterns.along(np.vstack([c[i], c[(i+1) % 5]]), 199) for i in range(5)]; return dict(curves=e, labels=[None, None, None, 'left_collar', None], room=lambda p: np.c_[p, np.zeros(len(p))])
+piece = {'left_ftorso': half('f'), 'left_btorso': half('b'), 'left_collar_front': dict(curves=[np.array([[0., 0], [15, 0]])], labels=[None], room=None)}; patterns.necked(piece, {'wide': 14, 'front': 8, 'back': 2, 'apart': 6}, 10); neck, mid = piece['left_ftorso']['curves'][3], piece['left_ftorso']['curves'][4]
+assert np.allclose(neck[0], piece['left_ftorso']['curves'][2][-1]) and np.allclose(neck[-1], mid[0]) and abs(neck[0, 0]-7) < 1e-6 and abs(neck[0, 1]-neck[-1, 1]-8) < 1e-6 and abs(neck[-1, 0]-3) < 1e-6 and np.abs(mid[mid[:, 1] < neck[-1, 1]-10.1, 0]).max() < 1e-6, (neck[[0, -1]], mid[[0, -1]])          # still one closed outline
+long = np.linalg.norm(np.diff(neck, axis=0), axis=1).sum(); assert abs(piece['left_collar_front']['curves'][0][1, 0]-long) < 1e-6 and abs(np.ptp(piece['left_btorso']['curves'][3][:, 1])-2) < 1e-6, long          # and the band is as long as the line it is sewn to
+side = piece['left_ftorso']['curves'][1].copy(); patterns.tailed(piece, {'sides': 4, 'back': 1}); low = piece['left_ftorso']['curves'][0]; assert abs(low[0, 1]) < 1e-6 and abs(low[-1, 1]-4) < 1e-6 and np.allclose(piece['left_ftorso']['curves'][1], piece['left_btorso']['curves'][1]) and abs(piece['left_btorso']['curves'][0][0, 1]+1) < 1e-6 and np.allclose(piece['left_ftorso']['curves'][1][-1], side[-1]), low[[0, -1]]
+
+
 # --- cloth: laid at its own scale, and no shadow of the photograph left in it
 try: import cv2, fabric
 except ImportError: print('SKIP the cloth in the picture: OpenCV is not installed')
@@ -77,6 +86,15 @@ from fit import nearest
 under = lambda c: float(((bump-nearest(bump, c, CT)[3])[:, 1]).max())
 assert under(cloth) > .004 and under(drape.cleared(cloth, CT, bump, BT)[0]) < 0, (under(cloth), under(drape.cleared(cloth, CT, bump, BT)[0]))
 
+# the end of a sleeve turned up on the outside: a ring round the cloth, no higher than it is wide, on a limb that runs aslant and with a hem cut askew
+turn = np.linspace(0, 2*np.pi, 41); limb = np.array([.6, -.8, 0]); u_ = np.array([.8, .6, 0]); v_ = np.array([0, 0, 1.]); place = lambda l, r: np.outer(l, limb)+np.outer(r*np.cos(turn), u_)+np.outer(r*np.sin(turn), v_); cloth_ = np.vstack([place(np.full(41, l)+1.2*(l/20)*np.cos(turn), 6.) for l in np.linspace(0, 20, 41)]); g_ = np.arange(40*40).reshape(40, 40); i_ = (np.arange(40)[:, None]*41+np.arange(40)).ravel(); CT_ = np.vstack([np.c_[i_, i_+41, i_+1], np.c_[i_+1, i_+41, i_+42]]); n_ = len(cloth_)
+where = np.vstack([cloth_, np.zeros((2*41*7, 3))]); d_ = {'names': np.array(['s', 'turn_r', 'turn_l']), 'panel_of': np.r_[np.zeros(n_, int), np.ones(41*7, int), np.full(41*7, 2)], 'ring/turn_r': np.arange(40*41, 41*41), 'ring/turn_l': np.arange(40*41, 41*41)}; got = drape.turned_up(d_, {'wide': 4, 'thick': .4}, 'x', where.copy(), cloth_, CT_)[n_:n_+41*7]; along_, out_ = got@limb, np.linalg.norm(got-np.outer(got@limb, limb), axis=1)
+assert out_.min() > 5.9 and out_.reshape(41, 7)[:, 2:].min() > 6.2 and out_.max() < 7.4 and along_.min() > 14 and np.allclose(got[:7], got[-7:]) and 3 < np.ptp(along_.reshape(41, 7), axis=1).mean() < 5, (out_.min(), out_.max(), along_.min(), np.ptp(along_.reshape(41, 7), axis=1).mean())
+
+# and round a limb whose hem is caught and crumpled it is as even as ever
+torn = cloth_.copy(); torn[40*41:] += np.outer(np.sin(5*turn)*2.2, limb)+np.outer(np.cos(4*turn)*1.5, u_); where = np.vstack([torn, np.zeros((2*41*7, 3))]); got = drape.turned_up(d_, {'wide': 4, 'thick': .4}, 'x', where, torn, CT_, [np.outer([-20, 10, 40], limb)])[n_:n_+41*7]; out_ = np.linalg.norm(got-np.outer(got@limb, limb), axis=1).reshape(41, 7)
+assert out_.min() > 5 and out_.max() < 8.3 and np.abs(np.diff(out_, axis=0)).max() < .85 and np.abs(np.diff((got@limb).reshape(41, 7), axis=0)).max() < .6, (out_.min(), out_.max(), np.abs(np.diff(out_, axis=0)).max(), np.abs(np.diff((got@limb).reshape(41, 7), axis=0)).max())
+
 # a sleeve round the arm, and one that lies on it
 s = np.linspace(0, 1, 13); w = np.arange(24)*2*np.pi/24; J = np.zeros((len(NAMES), 3)); J[NAMES.index('LeftUpperArm')], J[NAMES.index('LeftLowerArm')], J[NAMES.index('LeftHand')] = [20, 0, 0], [50, 0, 0], [75, 0, 0]
 J[[NAMES.index('Right'+q) for q in ('UpperArm', 'LowerArm', 'Hand')]] = [[-20, 0, 0], [-50, 0, 0], [-75, 0, 0]]
@@ -85,5 +103,13 @@ low = J.copy(); low[NAMES.index('LeftHand')] = [20+55*np.cos(.7), -55*np.sin(.7)
 flat_ = np.vstack([tube, tube*[-1, 1, 1]])*[1, 1, 0]; laid = drape.along_arms(flat_, np.zeros(len(flat_), int), ['left_sleeve_f'], low)[:, :2]; end = laid[:len(tube)][-24:]
 assert np.linalg.norm((end.max(0)+end.min(0))/2-low[NAMES.index('LeftHand'), :2]) < 1.2 and abs(laid[:24, 1].mean()-3.5) < .1 and np.abs(laid[:len(tube)]*[-1, 1]-laid[len(tube):]).max() < 1e-6, end.mean(0)
 mirror = tube*[-1, 1, 1]; assert astray(np.vstack([tube, mirror]), both, J, names, {}) == [], astray(np.vstack([tube, mirror]), both, J, names, {})
-assert astray(np.vstack([tube+[0, 0, 9], mirror]), both, J, names, {}) == ['Left forearm', 'Left upper arm', 'Left wrist'], astray(np.vstack([tube+[0, 0, 9], mirror]), both, J, names, {})
+assert astray(np.vstack([tube+[0, 0, 9], mirror]), both, J, names, {}, ) and sorted({q.split(' at ')[0] for q in astray(np.vstack([tube+[0, 0, 9], mirror]), both, J, names, {})}) == ['Left forearm', 'Left upper arm', 'Left wrist'], astray(np.vstack([tube+[0, 0, 9], mirror]), both, J, names, {})
+# --- a shoe out of an outline: as long, as high and as broad as asked, closed below, with a heel; and a trouser leg read off a picture in centimetres
+try: import cv2, outfit, cobbler
+except ImportError as e: print('SKIP shoes and measures from pictures:', e)
+else:
+    foot = np.array([[x*(3.6+1.2*(z/26))*np.sqrt(max(0, 1-((z-13)/13.2)**2))**.4, 0, z] for z in np.linspace(0, 26, 80) for x in np.linspace(-1, 1, 9)]); h_ = np.arange(0, 14, .1); q = dict(h=h_, a=np.zeros(len(h_)), b=np.interp(h_, [0, 5, 8, 14], [28, 28, 17, 11.]), top=13.5, shaft=16., low=cobbler.low_line(28., 8., .9)); H_ = np.arange(0, 24, .25)
+    V, F, upper = cobbler.build(q, {'shaft': np.full(len(H_), 8.5)}, H_, cobbler.last(foot, 10.4, 28., 8.), (3.4, 2.8), 8., .9); size_ = np.ptp(V, axis=0); assert abs(size_[2]-28) < .6 and abs(size_[1]-16) < .1 and 10.2 < size_[0] < 11.8, size_
+    under = V[upper:]; z_ = under[:, 2]; bottom = lambda a, b: under[(z_ > a) & (z_ < b), 1].min(); assert bottom(1, 7) < .05 and bottom(8.4, 9.5) > .6 and bottom(18, 21) < .05 and bottom(27, 28) > .5, [bottom(*p) for p in ((1, 7), (8.4, 9.5), (18, 21), (27, 28))]
+    leg = np.zeros((200, 200), bool); leg[20:150, 60:101] = True; leg[60:70, 150:160] = True; a_, b_ = outfit.across(leg, 80, 75); assert (a_, b_) == (60, 100) and np.isnan(outfit.across(leg, 180, 75)[0]) and outfit.across(leg, 80, 52)[0] == 60, (a_, b_)          # beside the leg by a few pixels still finds it
 print('PEOPLE CLOTHES OK: seams shut, %.1f mm off the body at the closest, sides alike to %.1f mm, hem level to %.0f mm' % (1000*off.min(), 1000*np.abs(one).max(), 1000*np.ptp(hem)))

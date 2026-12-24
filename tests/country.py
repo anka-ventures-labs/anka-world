@@ -17,10 +17,11 @@ from shapely.geometry import LineString, Point
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tools.landscape import colour, far, growth, shore, ways  # noqa: E402
+from tools.landscape import colour, far, growth, heights, shore, ways  # noqa: E402
 from tools.landscape.colour import linear, lit, shown, towards  # noqa: E402
 from tools.streets import bridge, build, straighten  # noqa: E402
 from tools.streets.grade import grade  # noqa: E402,F401
+from tools.streets.ground import RAISED  # noqa: E402
 from tools.streets.town import Map, Plane  # noqa: E402
 
 HALF, WIDE = 480, 7.0
@@ -60,12 +61,14 @@ class Coast:
             z = np.linspace(a, b, max(3, round((b - a) / 45)))
             off = np.where(np.isin(z, ends[1:3]), 0, 4.0)
             ways.append([(self.road(q) + o, q) for q, o in zip(z, off)])
+        # Fifty metres of pavement beside a view point.
+        ways.append([(self.road(z) + 14, z) for z in np.linspace(-280, -230, 6)])
         spot, text = {}, []
         for way in ways:
             for p in way: spot.setdefault((round(p[0], 3), round(p[1], 3)), len(spot) + 1)
         for (x, z), i in spot.items(): nodes.append(f'<node id="{i}" lat="{self.plane.lat - z / self.plane.north:.9f}" lon="{self.plane.lon + x / self.plane.east:.9f}"/>')
         for i, way in enumerate(ways):
-            tags = {"highway": "primary", "name": "Coast Road", "lanes": "2", **({"bridge": "yes", "layer": "1"} if i == 1 else {})}
+            tags = {"highway": "footway", "footway": "sidewalk"} if i == 3 else {"highway": "primary", "name": "Coast Road", "lanes": "2", **({"bridge": "yes", "layer": "1"} if i == 1 else {})}
             text.append(f'<way id="{i + 1}">' + "".join(f'<nd ref="{spot[(round(x, 3), round(z, 3))]}"/>' for x, z in way) + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items()) + "</way>")
         (self.at / "map/map.osm").write_text('<osm version="0.6">' + "".join(nodes + text) + "</osm>")
         box = [self.plane.lat - 300 / self.plane.north, self.plane.lon - 200 / self.plane.east, self.plane.lat + 300 / self.plane.north, self.plane.lon + 200 / self.plane.east]
@@ -88,6 +91,40 @@ class Coast:
 
 
 def near(value, wanted, by, what): assert abs(value - wanted) <= by, (what, value, wanted)
+
+
+def walls(folder):
+    """A road in the open with a pavement of its own width on both sides: there is a wall wherever a pavement ends, also where the town does."""
+    plane = Plane(41.0, 9.0)
+    (folder / "map").mkdir(parents=True)
+    spots = [(0.0, -40.0), (0.0, 40.0)]
+    degrees = lambda x, z: (plane.lat - z / plane.north, plane.lon + x / plane.east)
+    tags = {"highway": "residential", "width": "7", "sidewalk": "both", "sidewalk:both:width": "4.5"}
+    (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(f'<node id="{k + 1}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(degrees(*p) for p in spots))
+        + '<way id="1"><nd ref="1"/><nd ref="2"/>' + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items()) + "</way></osm>")
+    south, west, north, east = *degrees(-100, 100), *degrees(100, -100)
+    (folder / "map/map.json").write_text(json.dumps({"box": [south, west, north, east], "credit": "Nobody, it is invented"}))
+    v = np.arange(-120, 121, 2.0)
+    x, z = np.meshgrid(v, v)
+    np.savez_compressed(folder / "map/heights.npz", height=(20 + x * 0.05).astype("f4"), at=np.array([-120.0, -120.0]), step=np.float64(2))
+    build.build(folder / "map", folder / "town", {"country": True, "side": "right", "guess_pavements": False})
+    book, levels = json.loads((folder / "town/town.json").read_text()), (folder / "town/levels.bin").read_bytes()
+    high = sum(zlib.decompress(levels[a:a + n]).count(RAISED) for a, n in (s["levels"] for s in book["sections"])) * book["cell"] ** 2
+    long = 0.0
+    for section in book["sections"]:
+        data = zlib.decompress((folder / "town" / (section["id"] + ".glb.bin")).read_bytes())
+        size = int.from_bytes(data[12:16], "little")
+        head, body = json.loads(data[20:20 + size]), data[28 + size:]
+        for p in head["meshes"][0]["primitives"]:
+            if head["materials"][p["material"]]["name"] != "kerb": continue
+            read = lambda n, kind, wide: np.frombuffer(body, kind, head["accessors"][n]["count"] * wide, head["bufferViews"][head["accessors"][n]["bufferView"]]["byteOffset"]).reshape(-1, wide)
+            at, up = read(p["attributes"]["POSITION"], "<f4", 3), read(p["attributes"]["NORMAL"], "<f4", 3)
+            tri = read(p["indices"], {5123: "<u2", 5125: "<u4"}[head["accessors"][p["indices"]]["componentType"]], 1).reshape(-1, 3)
+            tri = tri[np.abs(up[tri[:, 0], 1]) < 0.5]
+            a, b, c = (at[tri[:, k]] for k in range(3))
+            long += np.linalg.norm(np.cross(b - a, c - a), axis=1).sum() / 2 / book["kerb"]
+    assert high > 650, ("a pavement is narrower than it was measured", high)
+    assert long > 330, ("a pavement ends without a wall", long)
 
 
 def judge(coast):
@@ -122,8 +159,12 @@ def judge(coast):
     assert spread(share) < 0.6 * spread(before), ("the light is still in the picture", spread(share), spread(before))
     assert seen[..., 3][dry & (z > 0)].mean() > seen[..., 3][dry & (z < 0)].mean() + 20, "green is not told from dry"
 
-    report = build.build(at / "map", at / "town", {"country": True, "side": coast.side}, found)
+    report = build.build(at / "map", at / "town", {"country": True, "side": coast.side, "guess_pavements": False}, found)
     assert not report["broken"] and not report["tight"], report
+    # In a town a whole block lies as high as its pavement. Here the coast would.
+    levels, book = (at / "town/levels.bin").read_bytes(), json.loads((at / "town/town.json").read_text())
+    high = sum(zlib.decompress(levels[a:a + n]).count(RAISED) for a, n in (s["levels"] for s in book["sections"])) * book["cell"] ** 2
+    assert 60 < high < 300, ("a pavement of fifty metres lifts the country beside it", high)
     street, land = bridge.grids(at / "town")
     lanes = [np.array(r["points"]).reshape(-1, 3) for r in json.loads((at / "town/network.json").read_text())["lanes"]]
     for p in lanes:
@@ -132,7 +173,7 @@ def judge(coast):
         assert rise.max(initial=0) < 0.14, ("a road goes over every bump", rise.max())
     # Where the town ends and the landscape begins there is no step, also at the ends of the bridge.
     made = json.loads((at / "town/town.json").read_text())["land"]
-    own = np.frombuffer(zlib.decompress((at / "town/land.bin").read_bytes()), "u1", offset=4 * made["rows"] * made["columns"]).reshape(made["rows"] - 1, -1) == 1
+    own = heights.unpack(made, (at / "town/land.bin").read_bytes())[1] == 1
     corners = np.zeros((made["rows"], made["columns"]), bool)
     for a in (slice(None, -1), slice(1, None)):
         for b in (slice(None, -1), slice(1, None)): corners[a, b] |= own
@@ -182,8 +223,12 @@ def judge(coast):
         if all(math.dist(p, q) > 13 for q in kept): kept.append(p)
     high = {p: 5 + 14 * dice.random() for p in kept} | {(float(coast.road(150)), 150.0): 9.0, (float(coast.road(0)) + 5, 0.0): 9.0}
 
+    echo = next((x, z) for z in range(-300, 300, 4) for x in range(-60, 60, 4) if abs(z) > coast.gorge + 30 and abs(x - coast.road(z)) > 20 and all(math.dist((x, z), p) > 14 for p in high))
+
     def plants(x, z):
         out = np.where((z > coast.gorge + 20) & (coast.height(x, z) > 20), 1.2, 0.0)
+        # An echo of a bird, 70 metres up.
+        out[(np.abs(x - echo[0]) < 3) & (np.abs(z - echo[1]) < 3)] = 70
         for (px, pz), h in high.items(): out = np.maximum(out, h * np.clip(1.3 - (np.hypot(x - px, z - pz) / 5.5) ** 2 * 1.3, 0, 1))
         return out
     coast.grid("plants.npz", 2, 400, plants)
@@ -196,6 +241,7 @@ def judge(coast):
     for p in kept[:40]:
         d = np.hypot(trees[:, 0] - p[0], trees[:, 1] - p[1])
         assert d.min() < 3 and abs(trees[d.argmin(), 2] - high[p]) < 0.25 * high[p] and trees[d.argmin(), 4] == (0 if trees[d.argmin(), 2] >= 12 else 1), (p, high[p], trees[d.argmin()])
+    assert np.hypot(trees[:, 0] - echo[0], trees[:, 1] - echo[1]).min() > 5 and trees[:, 2].max() < 25, "a bird became a tree"
     assert np.abs(trees[:, 0] - coast.road(trees[:, 1])).min() > 5, "a tree on the road"
     tall = growth.growth({**plan, "from": 12})[2]
     assert 0 < len(tall) < len(trees) and tall[:, 2].min() > 10.5, ("a bush counts as a tree", tall[:, 2].min())
@@ -215,7 +261,7 @@ def judge(coast):
     plan = {"heights": str(at / "wide.npz"), "photo": str(at / "wide.png"), "area": {"at": [-2400, -2400]}, "step": 20, "near": {"frame": [-480, -480, 960, 960], "picture": str(at / "ground.webp"), "area": [-480, -480, 960, 960]}}
     sheet, data, picture = far.far(plan)
     n = sheet["rows"]
-    y, own = np.frombuffer(data, "<f4", n * n).reshape(n, n), np.frombuffer(data, "u1", offset=4 * n * n).reshape(n - 1, n - 1)
+    y, own = heights.unpack(sheet, data)
     assert own.sum() == 14 * 14 and own[33:47, 33:47].all(), ("the opening is not where the nearer ground lies", own.sum())
     k = np.arange(n) * 60 - 2400
     gx, gz = np.meshgrid(k, k)
@@ -223,7 +269,7 @@ def judge(coast):
     assert np.abs(y[out] - coast.height(gx, gz)[out]).max() < 0.02, "hills are not as high as measured"
     land_ = picture[..., :3][(coast.height(x, z) > 20) & (np.maximum(np.abs(x), np.abs(z)) < 480)]
     near(linear(land_ / 255).mean() / bare[dry].mean(), 1, 0.35, "near and far differ in brightness")
-    (at / "far.bin").write_bytes(zlib.compress(data))
+    (at / "far.bin").write_bytes(data)
     (at / "far.json").write_text(json.dumps({"file": "far.bin", **sheet}))
     # Where the sea breaks: one line down the coast, open to a swell that comes straight in and half open to one from the side. The gorge's floor is dry.
     way = [coast.flip, 0.0]
@@ -306,6 +352,7 @@ def small(folder):
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     small(folder / "small")
+    walls(folder / "walls")
     bays()
     trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]
     print(f"PASS two invented coasts with roads, bridges and {sum(trees)} trees")

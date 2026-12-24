@@ -60,6 +60,10 @@ func write(slot: String, data: Dictionary) -> bool:
 	return DirAccess.rename_absolute(path + ".tmp", path) == OK or _fail()
 
 
+## The game cannot use what it has read, such as a place that is not there today. Nothing is saved over it until somebody reads it again.
+func refuse(slot: String, why: String) -> void: _bar(slot, why)
+
+
 func _bar(slot: String, why: String) -> bool:
 	_shut[slot] = why
 	return _fail(why)

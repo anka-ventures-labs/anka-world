@@ -51,7 +51,8 @@ func coast(folder: String, plants: String) -> void:
 	land.water = 0.0
 	town.footing.beyond = land
 	land.fill(Vector3.ZERO)
-	expect(land.complete() and land.pieces.size() == 16, "%d pieces of land" % land.pieces.size())
+	# 16 squares. Four of them lie so deep that nobody sees their ground.
+	expect(land.complete() and land.pieces.size() == 12, "%d pieces of land" % land.pieces.size())
 	var bridge := Bridge.new()
 	root.add_child(bridge)
 	expect(bridge.open(folder.path_join("bridge"), town.footing), "The bridge does not open")

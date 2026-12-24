@@ -31,20 +31,35 @@ var _folder := ""
 var _streets := {}
 
 
-func open(plan: Dictionary, folder: String) -> void:
+## `ground` are the heights of open country, landscape/heights.gd, on which its streets lie. Without them they are read again.
+func open(plan: Dictionary, folder: String, ground: RefCounted = null) -> void:
 	_folder = folder
 	kerb = plan.kerb
 	cell = plan.cell
 	size = plan.section
 	if plan.slope:
 		slope = plan.slope
-		_heights = PackedFloat32Array(slope.y)
+		if slope.get("over") == "land": _lay_over(ground if ground else preload("../landscape/heights.gd").read(plan.land, folder).get("heights"))
+		else: _heights = PackedFloat32Array(slope.y)
 	for row in plan.sections: _rows[Vector2i(roundi(row.at[0] / size), roundi(row.at[1] / size))] = row
 	_levels = FileAccess.get_file_as_bytes(folder.path_join("levels.bin"))
 	_walls = FileAccess.get_file_as_bytes(folder.path_join("walls.bin")).to_float32_array()
 	_feet.resize(_walls.size() / 5)
 	_feet.fill(-INF)
 	_sort_walls(0)
+
+
+# The ground, and what a bridge carries above it.
+func _lay_over(ground: RefCounted) -> void:
+	var wide := int(slope.columns)
+	var first := Vector2i(roundi((slope.x - ground.x) / ground.cell), roundi((slope.z - ground.z) / ground.cell))
+	if first == Vector2i.ZERO and wide == ground.columns and int(slope.rows) == ground.rows: _heights = ground.y.duplicate()       # or its bridges would dam the valleys
+	else:
+		for j in int(slope.rows):
+			var at: int = (first.y + j) * ground.columns + first.x
+			_heights.append_array(ground.y.slice(at, at + wide))
+	for k in slope.points.size(): _heights[int(slope.points[k])] = slope.y[k]
+	for spent in ["points", "y"]: slope.erase(spent)
 
 
 # Which walls stand in which block.
@@ -84,8 +99,17 @@ func kind(x: float, z: float) -> int:
 	return _open[key][clampi(int((z - key.y * size) / cell), 0, n - 1) * n + clampi(int((x - key.x * size) / cell), 0, n - 1)]
 
 
-## Who knows the ground where the town has none, such as landscape/land.gd: something with height_at(x, z) and floor_at(x, z).
+## Who knows the ground where the town has none, such as landscape/land.gd: something with height_at(x, z) and floor_at(x, z), and inside(x, z) if it does not know all.
 var beyond: Object = null
+## And who knows it beyond even that, such as the next stretch of a road: takes x and z, gives the height of the street or NAN.
+var elsewhere := Callable()
+
+
+## Whether anybody knows how high the ground is there. On a road of many stretches a car may be left in one that is no longer there.
+func knows(x: float, z: float) -> bool:
+	if slope.is_empty(): return true
+	if x >= slope.x and z >= slope.z and x <= slope.x + (slope.columns - 1) * slope.cell and z <= slope.z + (slope.rows - 1) * slope.cell: return true
+	return beyond != null and (not beyond.has_method("inside") or beyond.inside(x, z))
 
 
 ## The ground without its kerbs, also where no one may stand.

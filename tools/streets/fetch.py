@@ -6,6 +6,7 @@ the map changes every day, and a place must be able to be built again from what 
 import datetime
 import hashlib
 import json
+import math
 import sys
 import time
 import urllib.error
@@ -16,14 +17,14 @@ from pathlib import Path
 SERVER = "https://overpass-api.de/api/interpreter"
 WANTED = ["way[highway]", "node[highway]", "way[building]", "relation[building]", "way[natural]", "relation[natural]",
           "way[leisure]", "relation[leisure]", "way[landuse]", "relation[landuse]", "node[natural=tree]", "way[barrier]", "relation[restriction]"]
-# About 4 km on a side. The server is shared and free.
-LARGEST = 0.0016
+# Square kilometres, about 6 on a side. The server is shared and free.
+LARGEST = 40
 
 
 def query(box):
     south, west, north, east = box
     if not (-90 <= south < north <= 90 and -180 <= west < east <= 180): raise SystemExit("Give SOUTH WEST NORTH EAST in degrees")
-    if (north - south) * (east - west) > LARGEST: raise SystemExit("That is more than one piece of a town. Ask for less")
+    if (north - south) * (east - west) * 111.2 ** 2 * math.cos(math.radians((south + north) / 2)) > LARGEST: raise SystemExit("That is more than one piece of a town. Ask for less")
     where = f"({south},{west},{north},{east})"
     return f"[out:xml][timeout:90];({''.join(w + where + ';' for w in WANTED)});(._;>;);out;"
 

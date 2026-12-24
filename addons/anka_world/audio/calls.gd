@@ -16,6 +16,8 @@ const Outdoors := preload("outdoors.gd")
 ## Metres to a side of a square, and how many squares around the ear are listened to.
 var square := 60.0
 var reach := 2
+## Where the world's zero lies on the map of a long road, so that the squares stay where they are when it moves.
+var origin := Vector2.ZERO
 ## How many of the squares have somebody who calls.
 var kept := 0.6
 var voices := Voices.new()
@@ -59,11 +61,19 @@ func _somebody(key: Vector2i) -> Dictionary:
 static func _between(dice: RandomNumberGenerator, pair: Array) -> float: return dice.randf_range(pair[0], pair[1])
 
 
+## The whole world has moved by `by`, and its zero now lies at `from` on the map: onward/road.gd.
+func carry_over(by: Vector3, from: Vector2) -> void:
+	origin = from
+	voices.carry_over(by)
+	for one in singers.values():
+		if one.at.is_finite(): one.at += by
+
+
 # A place to sit, looked for in a corner of the square: a whole one can hold a thousand bushes.
 func _sit(key: Vector2i, one: Dictionary) -> bool:
 	var dice: RandomNumberGenerator = one.dice
 	for k in 4:
-		var part := Rect2(Vector2(key) * square + Vector2(dice.randf(), dice.randf()) * (square - 12.0), Vector2(12, 12))
+		var part := Rect2(Vector2(key) * square - origin + Vector2(dice.randf(), dice.randf()) * (square - 12.0), Vector2(12, 12))
 		var spots: PackedVector3Array = _perches.call(part, _kinds[one.name].lives)
 		if spots.is_empty(): continue
 		one.at = spots[dice.randi() % spots.size()]
@@ -76,7 +86,7 @@ func sync(dt: float, ear: Vector3, now := {}) -> void:
 	if dt <= 0.0 or _names.is_empty(): return
 	_clock += dt
 	voices.listener = ear
-	var here := Vector2i(floori(ear.x / square), floori(ear.z / square))
+	var here := Vector2i(floori((ear.x + origin.x) / square), floori((ear.z + origin.y) / square))
 	for key in singers.keys():
 		if maxi(absi(key.x - here.x), absi(key.y - here.y)) > reach + 1: singers.erase(key)
 	var looked := false

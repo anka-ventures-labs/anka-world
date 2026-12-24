@@ -1,0 +1,35 @@
+{
+ "uv_mouth": [
+  0.425,
+  0.335,
+  0.575,
+  0.445
+ ],
+ "lash": 0.8,
+ "stem": "pictures",
+ "teeth": {
+  "show": 2.3,
+  "shade": [
+   77,
+   0.8,
+   14
+  ]
+ },
+ "drape": {
+  "top": 0.012
+ },
+ "picture": {
+  "sheet": "08-Rory",
+  "stature": 1.67,
+  "like": "zuri",
+  "hair": 0.035,
+  "head": 1.1,
+  "pupils": 0.062,
+  "ear": [
+   1427,
+   283,
+   1516,
+   410
+  ]
+ }
+}

@@ -117,6 +117,12 @@ func run():
 		check(rig.profile.version == 1 and rig.profile.sun_disc == Rig.DEFAULTS.sun_disc, label + " profile defaults")
 		var follower := ShaderMaterial.new()
 		rig.bind(follower)
+		# What nobody else holds any more goes, with its pictures.
+		var spare := ShaderMaterial.new()
+		rig.bind(spare)
+		var trace: WeakRef = weakref(spare)
+		spare = null
+		check(trace.get_ref() == null, label + " a material that is taken away stays in memory")
 		var deck := ImageTexture.create_from_image(Image.create(4, 2, false, Image.FORMAT_RGB8))
 		var high_deck := ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
 		rig.set_clouds(deck, high_deck)

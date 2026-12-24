@@ -493,7 +493,7 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 - `tests/people_clothes.py` sews a skirt round an invented post, `anka_actor.gd` changes clothes in the middle of a walk. Each check was seen failing on a fault put in by hand.
 - All of it is in Atum World. The packed people stay private.
 - `tools/people/picture.py` makes a whole person out of generated pictures: body, face, eyes, ears, skin and hair. `lead` is the first. `targets.py` holds a body against a sheet of design targets. `groom.py` traces the hairline in pictures and grows locks from roots on the skull, straight to tightly curled.
-- `picture.sh NAME` runs all of it, without points set by hand. `hairmask.py` finds hair of any colour in a picture. `picture.py NAME fit` measures itself against the sheet and corrects once. `beside.py` compares colours of a drawn head with its pictures. Long hair hangs from root to cut and frames the face as pictured, and `person.gdshaderinc` no longer turns the inner side of hair grey. `grant`, `bea` and `nell` came out of it.
+- `picture.sh NAME` runs all of it, without points set by hand. `hairmask.py` finds hair of any colour in a picture. `picture.py NAME fit` measures itself against the sheet and corrects once. `beside.py` compares colours of a drawn head with its pictures. Long hair hangs from root to cut and frames the face as pictured, and `person.gdshaderinc` no longer turns the inner side of hair grey. `grant`, `bea` and `nell` came out of it. `outfit.py` measures clothes in a picture and a sewn garment in the same pose, `cobbler.py` makes shoes out of three views, and patterns take a neckline, a shirt tail, an open collar and turned-up ends in centimetres. `draft.py` files a whole pack of pictures and writes the first settings of everybody in it.
 - Not done: the last shirts and jackets are to be sewn again, nobody has judged any of it in a game or on a real GPU, cloth does not move by itself, the new man wears the older man's haircut, and the scanned clothes are still as they were.
 
 ## Real heights of land and seabed · 24 December 2026
@@ -642,3 +642,39 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   running. And the words about the source said more than it does.
 - `threads.gd`: `settle()` lets a game quit. Godot 4.7.2 never ends if work of low priority still waits for its turn at that moment, and a group that is done can leave some behind on a busy machine. It could also have caught somebody who
   plays. `landscape/land.gd` and `planting/thicket.gd` call it when they leave the tree. `tests/anka_quit.gd` hangs every time without it.
+
+## A road longer than one place · 24 December 2026
+
+- `addons/anka_world/onward/`: `road.gd` plays a road of many stretches without a stop. The next is read on another thread while somebody drives, the last one let go, and at each end the whole world moves by whole metres so that numbers
+  stay small. `stretch.gd` is one of them out of its folder, `grown.gd` tells the plants of all as one ground. Everything that keeps a place of its own has a `carry_over`.
+- `tools/landscape/onward.py` cuts a road into stretches and writes all plans for each, with the newest public photographs and laser surveys that know the ground. `tools/streets/route.py` finds the line of the road by its numbers.
+- `tools/streets/crossings.py`: plain bridges out of the National Bridge Inventory and a laser survey, each with its plan for `bridge.py`, which now makes decks on any number of beams, slabs, solid barriers and kerbs too.
+- `decks` among the corrections of a map: a bridge that is shorter than its line there, with approaches that lie on the ground.
+- **Made anew, not only updated:** `land.bin`, `far.bin` and the sections of a town are packed, a third to a fifth of their size (`tools/landscape/heights.py`). Build towns and hills again with this version, since it does not read the old ones.
+- Hills give way to the finer ground that is there while it runs (`gives_way`), so `far.py` needs no `frame` along a road. A sea can keep to a part of the water. The sea's outer edge no longer shows as a dark line from high ground.
+- Patterns of ground, sea, plants and rain hold still while the world moves, and stay fine far from the first zero.
+- Traffic no longer slows down for a tight turn that is far ahead: whoever had a turn at 9 km/h at the end of a lane drove at 9 km/h from its beginning. Self-driving finds its way when the point it is sent to lies nearer to the other lane.
+- `streets/network.gd` finds the nearest lanes by squares, and `narrow()` looks only at lanes that are near: 47 ms for the frame that goes over a line became 9.
+- `streets/bridge.gd` can be opened on another thread. It no longer reads meshes back from the graphics card, which stood still for ever if the first thread waited. `threads.gd`: `finish()` waits for a task without that.
+- `tools/landscape/growth.py` drops echoes that no tree could be: one of 82 m stood on a bare ridge.
+- `tools/measuring/along.py`: `zero` pins the beginning of the ruler.
+- `grade.py` refused heights whose box, given in degrees, ends a tenth of a millimetre beside the grid.
+- `tests/road.py` and `tests/anka_onward.gd`: two invented roads in stretches, one along a coast, one inland on the other side of the earth, driven over the line.
+- After a review by another model, fifteen repairs. A stretch that cannot be read ends the road before it instead of leaving a hole, and `start()` changes nothing if it fails. Whoever is faster than the reading waits, and
+  does not fall. Cars in the middle of a turn go over a line on their lane and give back the junction they held. `route.py` joins pieces of one road number only where they meet, `crossings.py` takes books with empty fields
+  and bridges of 6 m, `onward.py` refuses a road that leaves both boxes and asks for American photographs only in America.
+- `light_rig.gd` holds what `bind()` gets loosely, so that a place that is let go takes its pictures along. `keep.gd` has `refuse(slot, why)`: a game whose place is not there today is not saved over.
+- `ride.restore()` takes a rule for free room, and `road.clear()` is that rule on a road of many stretches. `road.whose(at)` tells whose ground a point lies on.
+
+## Open country, made right and made faster · 24 December 2026
+
+- `water/sea.gd`: beyond its survey the sea is deep after 100 m, whatever stood at the edge. A survey that ended in the middle of a rock had left a strip without water, five kilometres long. Land that goes on there is the hills' to draw.
+  `tests/anka_sea_views.gd` looks at it from above, on a GPU.
+- `tools/streets`: with `"country": true` only a pavement itself is raised, with a kerb all round. Before, whatever hung together with it was, as in a block of a town, and fifty metres of pavement at a view point put a kerb along miles of coast road.
+  `tests/country.py` has such a pavement. Towns come out as before.
+- `tools/streets/build.py` makes a stretch of road in 84 seconds where it took more than five minutes, byte for byte the same. For each tile it had grown the whole network by three centimetres to look for kerbs.
+- `tools/landscape/onward.py`: `more` gives a stretch ground on one side for a landmark that stands off the road. Point Sur, a rock with a light station 1.5 km from Highway 1, had been left to the coarse hills.
+- `tools/streets/fetch.py` counts square kilometres, 40 at most, where square degrees allowed 44 at the equator and 27 in London.
+- A car that was left where nobody knows the ground now, two stretches back, stands as high as it stood, in a saved game too. It had sunk by 49 m. `footing.knows(x, z)` tells whether the ground is known.
+- After a review by another model, five repairs to the above: a pavement of its measured width has its wall also where the town ends, two stretches that would draw one ground are refused, a slip in the names of `more` is told,
+  a provider of ground without `inside()` still works, and a car out of an older saved game stands on its street as soon as that stretch is there (`footing.elsewhere`).

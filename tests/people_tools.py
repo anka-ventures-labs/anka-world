@@ -268,4 +268,36 @@ if locks:
     ok_ = np.zeros((3, 100), bool); ok_[0, 20:35] = ok_[0, 70:90] = True; ok_[1, 40] = True; way_ = locks.aside(ok_)
     assert list(way_[0, [5, 25, 40, 60, 95]]) == [15, 0, -6, 10, -6] and way_[1, 99] == -59 and not way_[2].any(), ('beside the face', way_[0, [5, 25, 40, 60, 95]])
     print('PASS a second picture finds its camera, hair of any colour is found, long hair stays beside a face, and neighbouring locks swing together')
+# --- a pack of pictures becomes settings: an ear found on a drawn head, sheets filed once, nothing overwritten
+import json, tempfile, zipfile
+import draft
+y_, x_ = np.mgrid[0:600, 0:400]; head = ((x_-230)/150)**2+((y_-260)/200)**2 < 1; cheek = head & (x_ > np.where(y_ < 262, 262, 205+np.maximum(y_-325, 0)*.7)) & (y_ > 160); ear_ = ((x_-190)/32)**2+((y_-290)/45)**2 < 1; c_ = np.zeros((600, 400, 6), np.float32); c_[..., 0] = .1; c_[head, draft.HAIR] = 1; c_[cheek | ear_] = 0; c_[cheek | ear_, draft.FACE] = 1; box = draft.ear_box(c_)
+assert np.abs(np.array(box)-[158, 245, 222, 335]).max() < 16, box
+c_[(np.abs(x_-260-(y_-300)*.2) < 5) & cheek] = np.eye(6, dtype=np.float32)[draft.HAIR]; assert np.abs(np.array(draft.ear_box(c_))-box).max() < 6, draft.ear_box(c_)          # a loose strand across the cheek changes nothing
+with tempfile.TemporaryDirectory() as to:
+    png = lambda k: bytes([137, 80, 78, 71, 13, 10, 26, 10])+k.encode(); one = {'id': '01-Ada', 'name': 'Ada', 'targets': {'height_cm': 170, 'ipd_mm': 62}, 'sheets': {k: f'01-Ada-{k}.png' for k in draft.SHEETS}}
+    with zipfile.ZipFile(to+'/p.zip', 'w') as z: z.writestr('x/cast.json', json.dumps({'cast': [one]})); [z.writestr('x/'+v, png(k)) for k, v in one['sheets'].items()]
+    pack = draft.Pack(to+'/p.zip'); assert [draft.key(p) for p in pack.people] == ['ada'] and len(draft.filed(pack, one, to)) == 8 and draft.filed(pack, one, to) == draft.filed(pack, one, to) and open(to+'/ada/hairline.png', 'rb').read() == png('hair')
+    open(to+'/ada/suit.png', 'wb').write(png('mine')); failed = False
+    try: draft.filed(pack, one, to)
+    except SystemExit: failed = True
+    assert failed and open(to+'/ada/suit.png', 'rb').read() == png('mine'), 'a sheet on file was overwritten'
+    made = draft.start(one, {'ear': (1.2, 2, 3, 4)}); assert made['picture']['stature'] == 1.7 and made['picture']['ear'] == [1, 2, 3, 4] and 'ear' not in draft.start(one, {'ear': None})['picture'] and draft.kept({'picture': {'hair': .02}}, made)['picture'] == {**made['picture'], 'hair': .02}
+marks = np.zeros((478, 2)); marks[473] = [0, 30]; assert abs(draft.head_size(marks, 900, 180)-60) < 1e-9
+small, same = draft.start({**one, 'targets': {**one['targets'], 'head_cm': 57}}, {'eyes': 55.8}), draft.start({**one, 'targets': {**one['targets'], 'head_cm': 57}}, {'eyes': 61}); assert small['picture']['instead'] == {'ipd_mm': 55.8, 'head_cm': 51.3} and small['picture']['pupils'] == .0558 and 'instead' not in same['picture'], small          # a head drawn a tenth smaller than the sheet says goes by the pictures
+print('PASS a pack becomes settings: ear, measures, sheets filed once and nothing overwritten')
+# long hair, lock by lock: a wave with a corner pushed into it, a neck with a shoulder under it, and the picture of a lock. For waved hair 40 cm long and for a short straight one
+import tress
+bend_ = lambda p: np.arccos(np.clip((lambda d: (d[1:]*d[:-1]).sum(1))((lambda d: d/np.linalg.norm(d, axis=1, keepdims=True))(np.diff(p, axis=0))), -1, 1)); s_ = np.linspace(0, .40, 81); lock_ = np.c_[.011*np.sin(2*np.pi*s_/.108)*np.clip(s_/.1-1, 0, 1), -s_, 0*s_]; straight_ = np.c_[0*s_, -s_*.1, 0*s_]
+push_ = np.zeros((81, 3)); push_[40:46, 0] = .012; soft_ = tress.steady(lock_, push_, .02); assert np.abs(bend_(lock_+soft_)-bend_(lock_)).max() < .1 < 1. < np.abs(bend_(lock_+push_)-bend_(lock_)).max() and np.allclose(tress.steady(lock_, push_*0+.01, .02), .01), 'a push along a lock leaves no corner'
+kept_ = tress.thinned([lock_, lock_, straight_], 120, [1, .5, 1]); n_ = [len(i)-1 for i in kept_]; assert 100 <= 2*sum(n_) <= 120 and n_[0] > 1.7*n_[1] and n_[2] == 5 and all(i[0] == 0 and i[-1] == 80 and (np.diff(i) > 0).all() for i in kept_), ('rows of a ribbon', n_)
+even_ = np.linspace(0, 80, n_[0]+1).round().astype(int); assert bend_(lock_[kept_[0]]).max() < .85*bend_(lock_[even_]).max(), ('rows go where a lock bends', bend_(lock_[kept_[0]]).max(), bend_(lock_[even_]).max())
+column_, CF = limb(lambda y: .05+.10*np.clip((.2-y)/.1, 0, 1), .5); neck_ = tress.Skin(column_, CF); deep_ = np.array([[0, .4, .045], [0, .4, .052], [0, .4, .09]]); laid_ = np.linalg.norm(neck_.laid(deep_, .004, .02)[:, [0, 2]], axis=1); assert np.allclose(laid_, [.054, .054, .07], atol=.0008), ('hair on skin', laid_)
+fall_ = np.c_[0*s_, .45-s_, 0*s_+.10]; down_, was_ = tress.landed(neck_.laid(fall_, .004), neck_, .3, .01); assert .10 < down_[-1, 1] < .175 and len(down_) == 81 and (np.diff(was_) >= 0).all(), ('a lock ends where it lands', down_[-1])
+free_ = fall_+[0, 0, .10]; assert np.allclose(tress.landed(free_, neck_, .3, .01)[0], free_), 'beside the shoulder it hangs on'
+ear_ = np.random.default_rng(2).uniform([.075, 1.57, 0], [.095, 1.65, .06], (200, 3)); over_ = np.c_[0*s_+.078, 1.8-s_, 0*s_+.03]; hill_ = tress.spanned(over_, ear_, .004)[:, 0]; assert hill_.max() > .097 and np.ptp(np.sign(np.diff(hill_)[np.abs(np.diff(hill_)) > 1e-6])) == 2 and (np.diff(np.sign(np.diff(hill_)[np.abs(np.diff(hill_)) > 1e-6])) != 0).sum() == 1 and np.allclose(tress.spanned(over_*[-1, 1, 1], ear_, .004), over_*[-1, 1, 1]) and np.allclose(tress.spanned(over_*[.1, 1, 0]-[0, 0, .1], ear_, .004), over_*[.1, 1, 0]-[0, 0, .1]), ('one hill over an ear, and only on its side', hill_.max())
+tip_ = tress.ends(s_, np.tile([1., 0, 0], (81, 1)), np.tile([0, 0, 1.], (81, 1)), .01, .06, .5, .004); assert not tip_[s_ < .339].any() and -.02 < tip_[-1, 2] < -.004 and tip_[-1, 0] > .004, ('ends turn in', tip_[-1])
+for wide_, count_, thick_ in ((64, 44, 1.8), (48, 26, 2.)):
+    dense_, light_ = tress.strands(np.random.default_rng(5), wide_, 256, count_, thick_); mid_ = dense_[60:170, wide_//5:-wide_//5] > .4; assert mid_.mean() > .85 and (dense_[205:215] > .4).mean() > .4 and (dense_[253:] > .4).mean() < .1 and light_[60:170, wide_//5:-wide_//5].std() > .12, ('a full lock with an open end', mid_.mean(), (dense_[205:215] > .4).mean(), (dense_[253:] > .4).mean())
+print('PASS long locks bend without corners, lie on skin, end on shoulders and in tufts, and spend their rows where they bend')
 print('PEOPLE TOOLS OK')

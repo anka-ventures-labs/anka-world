@@ -45,6 +45,12 @@ func setup(roofs: Shelter = null, count := 1850, number := 1234) -> void:
 	if roofs: roofs.bind(drops)
 
 
+## The whole world has moved by `by`, and the drops with it: onward/road.gd.
+func carry_over(by: Vector3) -> void:
+	_eye += by
+	_fallen = (_fallen + by).posmodv(BOX)
+
+
 ## Every drawn frame. `amount` from 0 to 1, `daylight` likewise: at night only lamps would show it.
 func sync(dt: float, eye: Vector3, amount: float, daylight := 1.0) -> void:
 	visible = amount > 0.015

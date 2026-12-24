@@ -84,7 +84,7 @@ def collars(d, how, who, x, group, X, F, J):
     for i, name in enumerate(names):
         if '_collar_' not in name: continue
         k = np.where(of == i)[0]; torso = [j for j, m in enumerate(names) if 'torso' in m]; low = np.array([p for p in k if any(of[q] in torso for q in sewn.get(int(p), ()))]); f = flat[low]; o = np.argsort(f[:, 0]); low, f = low[o], f[o]; dist = np.array([np.min(np.hypot(*(f-flat[p]).T)) for p in k]); near = np.array([np.argmin(np.hypot(*(f-flat[p]).T)) for p in k]); high = how['stand']*dist/dist.max()
-        base = where[low][near]; out = base-mid; out -= np.outer(out@up, up); out /= np.linalg.norm(out, axis=1, keepdims=True); P = base+np.outer(high, up)*np.sqrt(1-how['lean']**2)-out*(high*how['lean'])[:, None]; where[k] = off(P, .45)
+        base = where[low][near]; out = base-mid; out -= np.outer(out@up, up); out /= np.linalg.norm(out, axis=1, keepdims=True); P = base+np.outer(high, up)*np.sqrt(1-how['lean']**2)-out*(high*how['lean'])[:, None]; where[k] = np.where((high > .25)[:, None], off(P, .45), base)          # at its seam it stays sewn on
         e = k[dist > dist.max()-.02]; tops[name] = where[e[np.argsort(np.arctan2(*(where[e]-mid)[:, [0, 2]].T))]]
     return where, tops, up, mid, off
 
@@ -97,12 +97,43 @@ def leaf(d, how, who, where, tops, up, mid, off, V, S):
     for n, m in (('fall_r', 1.), ('fall_l', -1.)):
         k = np.where(of == names.index(n))[0]; nv = 7; f = flat[k].reshape(-1, nv, 2); u = np.linspace(0, 1, len(f)); top = np.stack([np.interp(u, s, ring[:, i]) for i in range(3)], 1); out = top-mid; out -= np.outer(out@up, up); out /= np.linalg.norm(out, axis=1, keepdims=True); long = -f[..., 1]; v = np.linspace(0, 1, nv); P = np.zeros((len(f), nv, 3))
         for j in range(nv):          # over the edge in a small bend, then down and away from the neck
-            l = long[:, j]; r = .35; bend = np.minimum(l/r, 2.55); P[:, j] = top+up*(np.sin(np.minimum(bend, np.pi))*r)[:, None]+out*((1-np.cos(np.minimum(bend, np.pi)))*r)[:, None]+(-up*.86+out*.50)*np.maximum(l-2.55*r, 0)[:, None]; P[:, j] += np.array([side*0, 0, 0])+np.c_[side*np.maximum(u-.8, 0)/.2*v[j]*1.2, 0*u, 0*u]
+            l = long[:, j]; r = .35; bend = np.minimum(l/r, 2.55); P[:, j] = top+up*(np.sin(np.minimum(bend, np.pi))*r)[:, None]+out*((1-np.cos(np.minimum(bend, np.pi)))*r)[:, None]+(-up*np.sqrt(1-how.get('fan', .50)**2)+out*how.get('fan', .50))*np.maximum(l-2.55*r, 0)[:, None]; P[:, j] += np.array([side*0, 0, 0])+np.c_[side*np.maximum(u-.8, 0)/.2*v[j]*1.2, 0*u, 0*u]
         q = P.reshape(-1, 3); Nv = normals(V, S)
         for _ in range(3):
             q = off(q, .5); _, i, w, c = nearest(q, V, S); nn = (Nv[S[i]]*w[..., None]).sum(1); nn /= np.linalg.norm(nn, axis=1, keepdims=True)+1e-9; h = ((q-c)*nn).sum(1); t = np.tile(v, len(f)); q = q+nn*(np.maximum(.55-h, 0)*(np.abs(h) < 4)*(t > .3))[:, None]
         where[k] = q*[m, 1, 1]
     return where
+
+
+def along(limbs, mid):
+    """Up the limb that is nearest to a place, as a direction, or None."""
+    lines = [np.vstack([a+(b-a)*np.linspace(0, 1, 60)[:, None] for a, b in zip(l[:-1], l[1:])]) for l in limbs]
+    if not lines: return None
+    l = min(lines, key=lambda l: np.linalg.norm(l-mid, axis=1).min()); i = np.linalg.norm(l-mid, axis=1).argmin(); far = np.linalg.norm(l-l[i], axis=1); up = np.where((np.arange(len(l)) < i) & (far > 7))[0]; down = np.where((np.arange(len(l)) > i) & (far > 2))[0]; w = l[up[-1] if len(up) else 0]-l[down[0] if len(down) else -1]; return w/np.linalg.norm(w)
+
+
+def turned_up(d, how, who, where, V, S, limbs=()):
+    """The end of a sleeve or a leg turned up on the outside: from the hem back along the cloth, `thick` off it, stiffer than the folds underneath, and a little wider at its upper edge.
+    It goes evenly round the limb (`limbs`: lines of joints from the trunk outwards) and not along the hem, which may be caught on an elbow and crumpled: what the hem says is only how high it hangs, how it leans and which way round it runs."""
+    names, of, nv = [str(n) for n in d['names']], d['panel_of'], how.get('rows', 6)+1
+    for q in ('turn_r', 'turn_l'):
+        k = np.where(of == names.index(q))[0]; hem = where[d['ring/'+q]]; mid = hem[:-1].mean(0); near = V[np.linalg.norm(V-mid, axis=1) < 16]; axis = near.mean(0)-mid
+        axis = axis if not limbs else along(limbs, mid)
+        axis = axis/np.linalg.norm(axis); u = np.cross(axis, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(axis, u); n = len(hem); p = hem-mid; arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(d[f'flat/{who}'][d['ring/'+q]] if f'flat/{who}' in d else hem, axis=0), axis=1).clip(0, 4))]; arc /= arc[-1]; seen = np.unwrap(np.arctan2(p@v, p@u)); sg = 1. if seen[-1] > seen[0] else -1.; first = np.angle(np.exp(1j*(seen-sg*2*np.pi*arc)).mean()); t = first+sg*2*np.pi*arc; out = np.outer(np.cos(t), u)+np.outer(np.sin(t), v)
+        A = np.c_[np.ones(n), np.cos(seen), np.sin(seen)]; level = np.c_[np.ones(n), np.cos(t), np.sin(t)]@np.linalg.lstsq(A, p@axis, rcond=None)[0]; low = np.quantile(p@axis-A@np.linalg.lstsq(A, p@axis, rcond=None)[0], .04); level = level.mean()+low+(level-level.mean())*min(1, how['wide']*.35/max(np.abs(level-level.mean()).max(), 1e-6)); P = np.zeros((n, nv, 3)); up = np.linspace(0, 1, nv)*how['wide']
+        above = None
+        for j in range(nv)[::-1]:          # the cloth under each height: how far out it is at every angle. At and below the hem, as far as above it
+            c = mid+axis*(up[j]+level.mean()); band = V[(np.abs((V-c)@axis) < 1.4) & (np.linalg.norm(V-c, axis=1) < 14)]; c = c if len(band) < 8 else c+((band.max(0)+band.min(0))/2-c)-axis*(((band.max(0)+band.min(0))/2-c)@axis); r = band-c; r -= np.outer(r@axis, axis); l_ = np.linalg.norm(r, axis=1); near_ = (r/np.maximum(l_, 1e-6)[:, None])@out.T > .94 if len(band) else np.zeros((0, n), bool); far = np.where(near_.any(0), np.where(near_, l_[:, None], 0).max(0) if len(band) else 0, np.linalg.norm(p, axis=1).mean() if above is None else above); far = above if above is not None and up[j]+level.mean() < 1. else far; above = far;          # the hem itself may be crumpled and says nothing
+            far = np.maximum(.4*far+.6*nd_wrap(far[:, None], 3.)[:, 0], far-.15)
+            thick = how.get('thick', .35)*min(1., .35+j*.9); P[:, j] = c+out*(far+thick+how.get('flare', .25)*(j/(nv-1))**2)[:, None]+axis*(level-level.mean())[:, None]
+        P[:, 0] = P[:, 1]*.55+P[:, 0]*.45-axis*up[1]*.62; P[-1] = P[0]; where[k] = P.reshape(-1, 3)
+    return where
+
+
+def nd_wrap(a, s):
+    """Evened out along a closed line whose last point is its first."""
+    from scipy.ndimage import gaussian_filter1d
+    b = gaussian_filter1d(a[:-1], s, axis=0, mode='wrap'); return np.vstack([b, b[:1]])
 
 
 def over_seams(T, S, flat):
@@ -141,10 +172,13 @@ def astray(x, T, J, names, how):
         if has('pant'): look += [(S+' thigh', S+'UpperLeg', S+'LowerLeg', k) for k in (.45, .8)]+[(S+' shin', S+'LowerLeg', S+'Foot', k) for k in (.3, .7)]
     if has('torso'): look += [('trunk', 'Hips', 'Spine', .2), ('trunk', 'Spine', 'Chest', .5), ('trunk', 'Chest', 'UpperChest', .5)]          # a back that hangs before the spine is pushed up by the growing body
     m = wp.Mesh(points=wp.array(x.astype(np.float32), dtype=wp.vec3), indices=wp.array(T.ravel().astype(np.int32), dtype=int)); out = []
+    def ends(p):          # how high the hem is where it is highest, round the trunk
+        q = x[np.abs(x[:, 0]) < 20]; t = np.arctan2(q[:, 0]-p[0], q[:, 2]-p[2]); low = [q[k, 1].min() for k in (np.abs(np.angle(np.exp(1j*(t-c)))) < .4 for c in np.linspace(-np.pi, np.pi, 8, endpoint=False)) if k.any()]; return max(low)
     for what, a, b, k in look:
+        if what == 'trunk' and a == 'Hips' and ends(at(a)*(1-k)+at(b)*k) > (at(a)*(1-k)+at(b)*k)[1]-4: continue          # a short top does not come down this far
         w = at(b)-at(a); w /= np.linalg.norm(w); u = np.cross(w, [0, .3, 1.]); u /= np.linalg.norm(u); v = np.cross(w, u); p = at(a)*(1-k)+at(b)*k; way = np.stack([np.cos(t)*u+np.sin(t)*v for t in np.linspace(0, 2*np.pi, 16, endpoint=False)]).astype(np.float32); hit = wp.zeros(16, dtype=int)
         wp.launch(rays, dim=16, inputs=[m.id, wp.vec3(*p.astype(float)), wp.array(way, dtype=wp.vec3), hit]); odd = (hit.numpy() % 2 == 1).mean()
-        if odd < (.7 if 'forearm' in what or 'wrist' in what else .85): out.append(what)
+        if odd < (.7 if 'forearm' in what or 'wrist' in what else .85): out.append(what+' at %.0f cm (%.0f %%)' % (p[1], 100*odd))
     return sorted(set(out))
 
 
@@ -178,20 +212,20 @@ def cleared(V, T, X, F, gap=.0025, rounds=12):
 
 def hang(name, who, how, say=True):
     d = dict(np.load(ROOT+f'patterns/{name}.npz', allow_pickle=True)); T, flat, x0 = d['T'].astype(int), d[f'flat/{who}'], d[f'room/{who}'].copy(); r = np.load(ROOT+who+'/rest.npz', allow_pickle=True); X, F, J = r['X']*100, r['F'].astype(np.int32), r['J']*100; z = J[NAMES.index('Neck'), 2]; X = X-[0, 0, z]; n = len(flat); t0 = time.time()
-    loose = np.isin(d['panel_of'], [i for i, q in enumerate(d['names']) if q.startswith('fall')]); all_, T = T, T[~loose[T].any(1)]
+    loose = np.isin(d['panel_of'], [i for i, q in enumerate(d['names']) if q.startswith(('fall', 'turn'))]); all_, T = T, T[~loose[T].any(1)]
     # turned the right way round: outwards on the front panels, which stand before the body
     side = x0[T].mean(1); nrm = np.cross(x0[T[:, 1]]-x0[T[:, 0]], x0[T[:, 2]]-x0[T[:, 0]]); T = np.where(((nrm[:, 2]*side[:, 2]) < 0)[:, None], T[:, ::-1], T)
     inner = thin(X, r['B'].astype(float), J-[0, 0, z])
     for side in ('Left', 'Right') if 'LeftMiddleProximal' in NAMES else ():          # fingers laid together, or no cuff goes over them
         a = J[NAMES.index(side+'Hand')]-[0, 0, z]; way = J[NAMES.index(side+'MiddleProximal')]-[0, 0, z]-a
         if way@way > 0: way /= np.linalg.norm(way); k = (r['part'] == 'hand') & (X[:, 0]*np.sign(a[0]) > 0); inner[k] = a+np.maximum((X[k]-a)@way, 0)[:, None]*way
-    full = np.select([r['part'] == 'foot', r['part'] == 'hand', r['part'] == 'head'], [how.get('foot', .3), .3, .8], 1.)[:, None]; grown = lambda s: wp.array((inner+np.minimum(s*np.maximum(full, 1), full)*(X-inner)).astype(np.float32), dtype=wp.vec3); mesh = wp.Mesh(points=grown(.06), indices=wp.array(F.ravel(), dtype=int), support_winding_number=True); edges, le, bend, lb = springs(T, flat, how); seams = d['seams']; seams = seams[seams[:, 0] != seams[:, 1]]
+    full = np.select([r['part'] == 'foot', r['part'] == 'hand', r['part'] == 'head'], [how.get('foot', .3), .3, .8], 1.)[:, None]; grown = lambda s: wp.array((inner+np.minimum(s*np.maximum(full, 1), full)*(X-inner)).astype(np.float32), dtype=wp.vec3); mesh = wp.Mesh(points=grown(.06), indices=wp.array(F.ravel(), dtype=int), support_winding_number=True); edges, le, bend, lb = springs(T, flat, how); seams = d['seams'][~d['open']] if 'open' in d else d['seams']; seams = seams[seams[:, 0] != seams[:, 1]]
     # (the dummy has slim hands and feet: hems would hang on real ones)
     # each panel close before or behind the bones that it will go round, instead of a foot away
     from scipy.spatial import cKDTree
     if any('sleeve' in str(q) for q in d['names']): x0 = along_arms(x0, d['panel_of'], [str(q) for q in d['names']], J)
     near = cKDTree(inner[:, :2]).query(x0[:, :2], k=30)[1]; around = cKDTree(inner[:, :2]).query_ball_point(x0[:, :2], 7.); front = np.sign([x0[d['panel_of'] == i, 2].mean() for i in range(len(d['names']))])[d['panel_of']]; middle = inner[near, 2].mean(1); beyond = np.array([(inner[k, 2].max() if f > 0 else inner[k, 2].min()) if len(k) else m for k, f, m in zip(around, front, middle)])          # beyond the bone that stands out furthest there, or the small of a back lies in front of its panel
-    still = np.where(loose, 0., 1.)
+    still, used = np.where(loose, 0., 1.), np.zeros(0)
     right = np.sign(np.median(x0[d['twins'][:, 1], 0]))
     def run(x, e, le, soft, push, steps, down, seam, held, dt=1/60, drag=.96, pull=200., gap=how.get('gap', .35), rub=how.get('rub', .6), rounds=how.get('rounds', 14), size=None, twins=None, thin=0.):
         a = lambda v, t=float: wp.array(np.asarray(v, np.int32 if t is wp.vec2i else np.float32), dtype=t); xs = a(x, wp.vec3); was, v = wp.zeros_like(xs), wp.zeros_like(xs); w = a(still if len(still) == len(x) else np.ones(len(x))); arrays = [a(e, wp.vec2i), a(le), a(soft), a(push), a(held, wp.vec4)]
@@ -201,7 +235,8 @@ def hang(name, who, how, say=True):
             if size: wp.copy(mesh.points, grown(size(k/max(1, steps-1)))); mesh.refit()
             wp.launch(solve, dim=1, inputs=[xs, was, v, w, *arrays, mesh.id, dt, float(down), drag, gap, rub, rounds, pull, seam, int(k < thin*steps)])
             if os.environ.get('WATCH') and k % 20 == 0: q_ = xs.numpy(); print('     ', k, 'y %.1f to %.1f, z %.1f to %.1f' % (q_[:, 1].min(), q_[:, 1].max(), q_[:, 2].min(), q_[:, 2].max()))
-        out = xs.numpy().astype(float); return out, float(np.quantile(np.linalg.norm(v.numpy(), axis=1), .95))
+        out = xs.numpy().astype(float); return out, float(np.quantile(np.linalg.norm(v.numpy(), axis=1)[(still if len(still) == len(x) else used if len(used) == len(x) else np.ones(len(x))) > 0], .95))
+    heavy = how.get('heavy', 981)          # these springs give under a long garment's own weight as no cloth does: less weight, the same folds, and a true length
     free = np.zeros((n, 4)); tight, limp, easy = how.get('stretch', 1e-7), how.get('bend', 2e-5), how.get('squeeze', .35)
     e = np.vstack([edges, bend, seams]); l = np.r_[le, lb, np.zeros(len(seams))]; soft = np.r_[np.full(len(edges), tight), np.full(len(bend), limp*3), np.zeros(len(seams))]; push = np.r_[np.full(len(edges), easy), np.full(len(bend), 1.), np.ones(len(seams))]
     tries = [(beyond, 3., .4, 1.), (beyond, 3., .4, .25), (middle, 3., .4, 0.), (middle, 3., -99., 0.), (beyond, 4.5, .4, .5), (middle, 6., .3, 0.)]
@@ -210,15 +245,15 @@ def hang(name, who, how, say=True):
         x, v = run(start, e, l, soft, push, how.get('closing', 160), 0, len(edges)+len(bend), free, drag=.55, pull=60., rub=.0, gap=close, twins=d['twins'], thin=1.); open_ = np.linalg.norm(x[seams[:, 0]]-x[seams[:, 1]], axis=1)
         if say: print(name, who, 'seams open by cm, median %.2f, worst %.1f after %.0f s' % (np.median(open_), open_.max(), time.time()-t0))
         # sewn: one point where there were two or more
-        c, group = connected_components(sp.csr_matrix((np.ones(len(seams)), seams.T), (n, n)), False); size = np.bincount(group); mean = np.stack([np.bincount(group, x[:, i])/size for i in range(3)], 1); S = group[T]
+        c, group = connected_components(sp.csr_matrix((np.ones(len(seams)), seams.T), (n, n)), False); size = np.bincount(group); mean = np.stack([np.bincount(group, x[:, i])/size for i in range(3)], 1); S = group[T]; used = np.zeros(c); used[S] = 1
         both = np.unique(group[d['twins']], axis=0); pin = np.zeros((c, 4))
         if 'waist' in how:          # trousers are held up by their band
-            names = d['names']; band_ = [i for i, q in enumerate(names) if q.startswith('wb_')]; top = np.concatenate([np.where((d['panel_of'] == i) & (flat[:, 1] > flat[d['panel_of'] == i, 1].max()-.01))[0] for i in band_]); k = np.unique(group[top]); pin[k, 1] = json.load(open(ROOT+f'patterns/measures/{who}.json'))['at'][how['waist'][0]]*100+how['waist'][1]; pin[k, 3] = .2
+            names = d['names']; band_ = [i for i, q in enumerate(names) if q.startswith('wb_')]; top = np.concatenate([np.where((d['panel_of'] == i) & (flat[:, 1] > flat[d['panel_of'] == i, 1].max()-.01))[0] for i in band_]); k = np.unique(group[top]); pin[k, 1] = json.load(open(ROOT+f'patterns/measures/{who}.json'))['at'][how['waist'][0]]*100+how['waist'][1]; pin[k, 3] = how.get('held', .2)
         e = group[np.vstack([edges, bend])]; keep = e[:, 0] != e[:, 1]; l = np.r_[le, lb][keep]; soft = np.r_[np.full(len(edges), tight), np.full(len(bend), limp)][keep]; push = np.r_[np.full(len(edges), easy), np.full(len(bend), 1.)][keep]; e = e[keep]
         more = over_seams(T, S, flat); e = np.vstack([e, more[0]]); l = np.r_[l, more[1]]; soft = np.r_[soft, np.full(len(more[1]), limp)]; push = np.r_[push, np.ones(len(more[1]))]
         x, v = run(mean, e, l, soft, push, how.get('filling', 200), 0, len(e)+1, pin, drag=.6, rub=.02, size=lambda t: .06+.94*t, twins=both, gap=min(.35, how.get('gap', .35)), thin=sure); out = astray(x, S, J-[0, 0, z], [str(q) for q in d['names']], how)
         if out and 'waist' not in how: print('  ', name, who, 'is filled but does not go round the', ', '.join(out)+': once more'); continue
-        x, v = run(x, e, l, soft, push, how.get('hanging', 260), 981, len(e)+1, pin, drag=.985); x, v2 = run(x, e, l, soft, push, how.get('settling', 120), 981, len(e)+1, pin, drag=.90, rounds=how.get('rounds', 14)*2)
+        x, v = run(x, e, l, soft, push, how.get('hanging', 260), heavy, len(e)+1, pin, drag=.985); x, v2 = run(x, e, l, soft, push, how.get('settling', 120), heavy, len(e)+1, pin, drag=.90, rounds=how.get('rounds', 14)*2)
         out = astray(x, S, J-[0, 0, z], [str(q) for q in d['names']], how)
         if not out: break
         print('  ', name, who, 'does not go round the', ', '.join(out)+': once more')
@@ -227,14 +262,19 @@ def hang(name, who, how, say=True):
     if say: print('   hangs after %.0f s, still moving %.1f cm/s; cloth longer than cut, median %.1f %%, 99 of 100 below %.1f %%' % (time.time()-t0, v2, 100*np.median(long[k]/l[k]-1), 100*np.quantile(long[k]/l[k]-1, .99)))
     where = x[group]
     if 'collar' in how: B_ = [F[~np.isin(r['part'], ['hand', 'foot'])[F].any(1)], J-[0, 0, z]]; where, *rest_ = collars(d, how['collar'], who, x, group, X, *B_); first, back = np.unique(group, return_index=True)[1], group; V_ = where[first]; where = leaf(d, how['collar'], who, where, *rest_, V_, S) if 'fall' in how['collar'] else where
-    lone = all_[loose[all_].any(1)]; T = np.vstack([T, lone]); os.makedirs(ROOT+'patterns/hung', exist_ok=True); np.savez_compressed(ROOT+f'patterns/hung/{name}.{who}.npz', V=(where+[0, 0, z])/100, F=T, back=group); return (where+[0, 0, z])/100, T
+    limbs_ = [np.array([J[NAMES.index(side+n)]-[0, 0, z] for n in line]) for side in ('Left', 'Right') for line in (('UpperArm', 'LowerArm', 'Hand'), ('UpperLeg', 'LowerLeg', 'Foot'))]
+    if 'turnup' in how: where = turned_up(d, how['turnup'], who, where, x, S, limbs_)
+    lone = all_[loose[all_].any(1)]
+    for q in ('turn_r', 'turn_l') if 'turnup' in how else ():          # the strips lie on the outside of a limb: turned so that they are seen from there, whichever side they were cut for
+        k = np.isin(lone, np.where(d['panel_of'] == list(d['names']).index(q))[0]).all(1); p = where[lone[k]]; out = np.einsum('ij,ij->i', np.cross(p[:, 1]-p[:, 0], p[:, 2]-p[:, 0]), p.mean(1)-where[d['ring/'+q]].mean(0)).sum(); lone[k] = lone[k] if out > 0 else lone[k][:, ::-1]
+    T = np.vstack([T, lone]); os.makedirs(ROOT+'patterns/hung', exist_ok=True); np.savez_compressed(ROOT+f'patterns/hung/{name}.{who}.npz', V=(where+[0, 0, z])/100, F=T, back=group); return (where+[0, 0, z])/100, T
 
 
-def wear(name, who, V, T):
+def wear(name, who, V, T, shoe='plimsoll'):
     """The hung garment as library.py takes clothes: with the skin's weights, the skin it hides and its place in the picture."""
     from fit import transfer, nearest; from refit import covered, body
     d = np.load(ROOT+f'patterns/{name}.npz', allow_pickle=True); b = body(who); legs = any(n.startswith('pant') for n in d['names']); parts = ['trunk', 'leg'] if legs else ['trunk', 'arm', 'neck', 'leg']; on = np.isin(b['part'], parts); N = smooth(V, T)
-    shoe = ROOT+who+'/worn_shod_plimsoll.npz'
+    shoe = ROOT+who+f'/worn_shod_{shoe}.npz'
     if legs and os.path.exists(shoe):          # the hems fall over the shoes: outside the hull of heel and instep
         from scipy.spatial import ConvexHull; from fit import nudged
         q = np.load(shoe)['V']; H, HF = [], []
@@ -250,7 +290,7 @@ def wear(name, who, V, T):
 
 if __name__ == '__main__':
     import gl
-    LIST = json.load(open(os.path.join(HERE, 'wardrobe.json'))); name = sys.argv[1]; how = {**LIST['cloth'].get(LIST['garments'][name].get('cloth', 'cotton'), {}), **LIST['garments'][name].get('hang', {}), **{k: v for k, v in LIST['garments'][name].items() if k == 'collar'}}; shown = []
-    for who in sys.argv[2:] or LIST['bodies']:
-        V, S = hang(name, who, how); wear(name, who, V, S); r = np.load(ROOT+who+'/rest.npz', allow_pickle=True); N = smooth(V, S); m = [gl.mesh(V, S, N, c=np.tile([.75, .78, .85], (len(V), 1)), lit=.9), gl.mesh(r['X'], r['F'], c=np.tile([.8, .55, .45], (len(r['X']), 1)))]; h = V.mean(0); h = np.array([0, (V[:, 1].max()+V[:, 1].min())/2, 0]); shown += [gl.draw(m, y, h, np.ptp(V[:, 1])*.62, (640, 760)) for y in (0, .9, 3.14)]
+    LIST = json.load(open(os.path.join(HERE, 'wardrobe.json'))); name = sys.argv[1]; how = {**LIST['cloth'].get(LIST['garments'][name].get('cloth', 'cotton'), {}), **LIST['garments'][name].get('hang', {}), **{k: v for k, v in LIST['garments'][name].items() if k in ('collar', 'turnup')}}; shown = []
+    for who in sys.argv[2:] or LIST['garments'][name].get('for', LIST['bodies']):
+        V, S = hang(name, who, how); wear(name, who, V, S, LIST['garments'][name].get('shoe', 'plimsoll')); r = np.load(ROOT+who+'/rest.npz', allow_pickle=True); N = smooth(V, S); m = [gl.mesh(V, S, N, c=np.tile([.75, .78, .85], (len(V), 1)), lit=.9), gl.mesh(r['X'], r['F'], c=np.tile([.8, .55, .45], (len(r['X']), 1)))]; h = V.mean(0); h = np.array([0, (V[:, 1].max()+V[:, 1].min())/2, 0]); shown += [gl.draw(m, y, h, np.ptp(V[:, 1])*.62, (640, 760)) for y in (0, .9, 3.14)]
     gl.sheet(shown, f'hung_{name}.png')

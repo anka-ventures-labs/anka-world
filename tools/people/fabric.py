@@ -48,7 +48,7 @@ class Sheet:
         if edges: d, _ = s.field(panel, edges); s.lift(panel, -deep*np.exp(-(d/.09)**2)+fold*smooth((.95-d)/.18)); s.shade(panel, 1-.22*np.exp(-(d/.075)**2))
     def stitches(s, panel, d, along, at, thread=None, long=.30, thick=.045):
         """A row of stitches at this distance from a line: they pull the cloth down between them."""
-        on = np.exp(-((d-at)/thick)**2); beat = smooth((np.cos(2*np.pi*along/long)+.55)/.5); s.lift(panel, on*(beat*.018-.012)); s.shade(panel, 1-.10*np.exp(-((d-at)/(thick*2.2))**2))
+        thick = thick*getattr(s, 'thread', 1.) if thread is not None else thick; on = np.exp(-((d-at)/thick)**2); beat = smooth((np.cos(2*np.pi*along/long)+.55)/.5); s.lift(panel, on*(beat*.018-.012)); s.shade(panel, 1-.10*np.exp(-((d-at)/(thick*2.2))**2))
         if thread is not None: s.paint(panel, on*beat*.92, thread)
         else: s.shade(panel, 1+.05*on*beat)
     def box(s, panel, cx, cy, w, h, point=0., round_=.25):
@@ -134,6 +134,43 @@ def oxford(s, how):
         if n.startswith('fall'): b, x = -q['y'], np.abs(q['x']); m = q['m'].astype(np.uint8); d = cv2.distanceTransform(m, cv2.DIST_L2, 5)/s.px; s.stitches(n, np.where(b > 1.2, d, 9), q['x']+q['y'], .55)
 
 
+def turned(s, n, colour, stripe=None, thread=None):
+    """The strip that is turned up: it shows the inside of the cloth, its fold below and its edge above, and the side seam pressed open with the edges of the bolt."""
+    q = s.panel[n]; x, y = q['x'], q['y']; low, high = y[q['m']].min(), y[q['m']].max(); s.lift(n, .05*smooth((high-y)/.1)); s.shade(n, 1-.30*np.exp(-((high-y)/.10)**2)); s.shade(n, 1+.05*np.exp(-((y-low)/.25)**2))
+    if colour is not None: s.paint(n, np.ones(x.shape), colour); s.shade(n, .82+.30*np.clip(s.weave[q['at']].mean(2), .4, 1.6)); s.rag = getattr(s, 'rag', [])+[n]
+    if stripe is not None:
+        wide = np.ptp(x[q['m']]); d = np.abs(x-x[q['m']].min()-wide/2)
+        s.paint(n, smooth((.62-d)/.05), (70, 82, 100)); s.shade(n, 1-.35*np.exp(-(d/.06)**2)); [s.paint(n, np.exp(-((d-k)/.07)**2), stripe) for k in (.62,)]; s.lift(n, .05*smooth((.75-d)/.08))
+
+
+def button_down(s, how):
+    """An oxford shirt with a buttoned collar, everything where `finish` in wardrobe.json says, in centimetres: down from the seam of the collar in front or behind, and out from the middle."""
+    poplin(s); tops(s); f = how['finish']; pearl = (238, 236, 232); seam_ = lambda n: s.flat[np.concatenate([s.rows[e] for e in s.edges(n, 'collar')])][:, 1].min()
+    y, x = s.grid()[::-1]; s.weave *= (1+.012*s.noise(9., 3)+.03*s.noise(2.2, 4))[..., None].clip(.8, 1.2)          # threads of an oxford are uneven
+    for n in s.names:
+        q = s.panel[n]; m = q['m']
+        if 'ftorso' in n:
+            _, low = neck_and_hem(s, n); hem(s, n, low, .6, (0.,)); d, a = s.field(n, s.edges(n, 'ftorso')); left = n.startswith('left'); half = f['placket']/2; top = seam_(n); down = top-q['y']; s.lift(n, .055*smooth((half-d)/.06)); s.shade(n, 1-(.30 if left else .16)*np.exp(-((d-half-.03)/.055)**2)); s.stitches(n, d, a, half-.55, None, .26)
+            for k in f['buttons']:
+                if k < how.get('open', 0) and left: b = np.maximum(np.abs(d-.9)-.6, np.abs(down-k)-.02); s.shade(n, 1-.45*np.exp(-(np.maximum(b, 0)/.05)**2)); continue          # worn open: the button on one side, its hole on the other
+                d0 = .8 if k < how.get('open', 0) else 0.; s.button(n, np.hypot(d-d0, down-k), .52, pearl); [s.shade(n, 1-.55*np.exp(-(np.hypot(d-d0-u, down-k-v)/.07)**2)) for u, v in ((.0, .13), (.0, -.13), (.13, 0.))]
+            if left and 'pocket' in f:
+                cx, t, w, h, point = f['pocket']; sg = np.sign(q['x'][m].mean()); X = np.abs(q['x']); b = s.box(n, sg*cx, top-t-h/2, w, h, point); s.lift(n, .05*smooth(-b/.05)); s.shade(n, 1-.30*np.exp(-(b/.055)**2)); s.stitches(n, np.where(b < .3, -b, 9), q['x']+q['y'], .18, None, .24); line = down-t-2.4-point*.8*np.clip(1-np.abs(X-cx)/(w/2), 0, 1); s.shade(n, np.where(b < 0, 1-.18*np.exp(-(line/.05)**2), 1)); s.stitches(n, np.where(b < -.1, np.abs(line), 9), q['x'], .0, None, .24)
+        if 'btorso' in n:
+            _, low = neck_and_hem(s, n); hem(s, n, low, .6, (0.,)); top = seam_(n); down = top-q['y']; line = down-f['yoke']; s.lift(n, .03*smooth(-line/.06)); s.shade(n, 1-.30*np.exp(-(line/.055)**2)); s.stitches(n, np.where(line < 0, -line, 9), q['x'], .2, None, .24); d = np.abs(q['x']-q['x'][m][np.abs(q['x'][m]).argmin()]); fade = smooth((f['yoke']+f['pleat'][1]-down)/f['pleat'][1])*(line > 0); half = f['pleat'][0]/2; s.lift(n, .12*smooth((half-d)/.10)*fade); s.shade(n, 1-.34*np.exp(-((d-half-.06)/.12)**2)*fade)
+            loop = np.maximum(d-half+.35, np.abs(line-.35)-.42); s.lift(n, .08*smooth(-loop/.06)); s.shade(n, 1-.26*np.exp(-(loop/.05)**2))
+        if 'sleeve' in n and s.edges(n, free=True): pass
+        if n.startswith('fall'):          # the leaf: a stitched edge, and the button that holds its point down
+            d = cv2.distanceTransform(q['m'].astype(np.uint8), cv2.DIST_L2, 5)/s.px; b, u = -q['y'], np.abs(q['x']); s.stitches(n, np.where(b > 1., d, 9), q['x']+q['y'], .5, None, .24); s.lift(n, .03*smooth((.55-d)/.1)); wide = u[m].max(); deep = b[(u > wide-2.4) & m].max(); s.button(n, np.hypot(u-wide+1.35, b-deep+1.25), .42, pearl)
+        if n.startswith('turn_'): turned(s, n, None)
+
+
+def selvedge(s, how):
+    s.thread = 1.7; trousers(s, how, (206, 146, 82), True)
+    for n in s.names:
+        if n.startswith('turn_'): turned(s, n, how['inside'], (178, 118, 78))
+
+
 def bomber(s, how):
     nylon(s); tops(s)
     for n in s.names:
@@ -151,6 +188,7 @@ def bomber(s, how):
 def trousers(s, how, thread, jeans):
     (denim if jeans else twill)(s)
     for n in s.names:
+        if n.startswith('turn_'): continue
         q = s.panel[n]; m = q['m']; e = s.edges(n); s.seam(n, e)
         if n.startswith('wb_'):
             d, a = s.field(n, e+s.edges(n, free=True)); s.lift(n, .06); s.stitches(n, d, a, .28, thread); cx = (q['x'][m].min()+q['x'][m].max())/2; w = np.ptp(q['x'][m]); cy = q['y'][m].mean(); h = np.ptp(q['y'][m])
@@ -176,14 +214,14 @@ def trousers(s, how, thread, jeans):
                 cx = do-(do+dc)/2
                 if jeans:
                     yoke = down-(4.2+3.4*(1-np.clip(do/np.maximum(do+dc, 1), 0, 1))); s.lift(n, -.03*np.exp(-(yoke/.07)**2)+.02*smooth(-yoke/.08)); s.shade(n, 1-.28*np.exp(-(yoke/.06)**2)); [s.stitches(n, -yoke, do, k, thread) for k in (.18, .80)]
-                    x0, y0 = cx, top-17.6; b = s.pocket(q['y']-y0, cx, 14.6, 14.8, 2.4); s.lift(n, .07*smooth(-b/.06)); s.shade(n, 1-.32*np.exp(-(b/.07)**2)); [s.stitches(n, -b, cx+q['y'], k, thread) for k in (.18, .82)]; s.stitches(n, np.where(b < 0, np.abs(q['y']-(y0+7.4-1.5)), 9), cx, 0., thread)
+                    x0, y0 = cx, top-17.6; near_ = m & (np.abs(q['y']-y0) < .5); cx = q['x']-q['x'][near_][np.abs(cx[near_]).argmin()]; b = s.pocket(q['y']-y0, cx, 14.6, 14.8, 2.4); s.lift(n, .07*smooth(-b/.06)); s.shade(n, 1-.32*np.exp(-(b/.07)**2)); [s.stitches(n, -b, cx+q['y'], k, thread) for k in (.18, .82)]; s.stitches(n, np.where(b < 0, np.abs(q['y']-(y0+7.4-1.5)), 9), cx, 0., thread)
                 else: b = np.maximum(np.abs(cx)-6.6, np.abs(down-8.8)-.62); s.lift(n, .04*smooth(-b/.06)); s.shade(n, 1-.35*np.exp(-(b/.06)**2)); s.shade(n, 1-.55*np.exp(-((down-9.35)/.05)**2)*(np.abs(cx) < 6.5)); s.stitches(n, np.abs(b), cx+down, .18); s.button(n, np.hypot(cx, down-10.4), .5, tuple(np.array(how['color'])*.62))
             if jeans:          # worn a little: lighter where the thigh and the seat rub
                 length = np.ptp(q['y'][m]); mid = np.exp(-(((do-di)/np.maximum(do+di, 1))/.55)**2); wear = mid*np.exp(-((down-length*.36)/(length*.20))**2)*(1. if '_f_' in n else .55)+(.45*mid*np.exp(-((down-22)/9)**2) if '_b_' in n else 0); s.shade(n, 1+.34*wear)
 
 
 Sheet.pocket = staticmethod(lambda y, x, w, h, point: np.maximum(np.abs(x)-w/2, np.maximum(y-h/2, -h/2-point*np.clip(1-np.abs(x)/(w/2), 0, 1)-y)))
-MAKE = {'crew': crew, 'oxford': oxford, 'bomber': bomber, 'jeans': lambda s, h: trousers(s, h, (196, 138, 74), True), 'chinos': lambda s, h: trousers(s, h, None, False)}
+MAKE = {'button_down': button_down, 'selvedge': selvedge, 'crew': crew, 'oxford': oxford, 'bomber': bomber, 'jeans': lambda s, h: trousers(s, h, (196, 138, 74), True), 'chinos': lambda s, h: trousers(s, h, None, False)}
 
 if __name__ == '__main__':
     LIST = json.load(open(os.path.join(HERE, 'wardrobe.json')))['garments']

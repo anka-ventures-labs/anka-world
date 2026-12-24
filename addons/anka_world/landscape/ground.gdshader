@@ -3,6 +3,7 @@ shader_type spatial;
 // plants. The photograph alone would be a smear at a walker's feet, a scan alone the same field for kilometres.
 render_mode diffuse_burley;
 #include "../lighting/air.gdshaderinc"
+#include "../onward/origin.gdshaderinc"
 
 // Made by tools/landscape/colour.py. Alpha is how green the ground is.
 uniform sampler2D photo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -32,17 +33,38 @@ uniform float water = -1000.0;
 // Beyond this many metres nobody draws the scrub, and the ground takes its look: domes as broad as `scrub.y`, dark between them. 0 for bare country.
 uniform vec2 scrub = vec2(0.0, 2.4);
 
+// Hills far off give way to finer ground: boxes from x, y to z, w in the world. There they lie lower, and one cell further in nothing is left of them.
+uniform vec4 gives_way[4];
+uniform int gives = 0;
+uniform float gives_cell = 64.0;
+
+// Whether there is finer ground for `beside` metres to all sides, in one box or the next: two that meet have no edge between them.
+bool finer(vec2 p, float beside) {
+	for (int k = 0; k < 4; k++) {
+		vec2 q = p + beside * vec2(k < 2 ? -1.0 : 1.0, k % 2 == 0 ? -1.0 : 1.0);
+		bool within = false;
+		for (int i = 0; i < gives; i++) within = within || (all(greaterThanEqual(q, gives_way[i].xy)) && all(lessThanEqual(q, gives_way[i].zw)));
+		if (!within) return false;
+	}
+	return true;
+}
+
 varying vec3 at;
 varying vec3 out_;
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	out_ = NORMAL;
+	if (gives > 0 && finer(at.xz, 0.5)) {
+		VERTEX.y -= 25.0;
+		at.y -= 25.0;
+	}
 }
 
 // Laid on from three sides. Returns the colour, and adds the relief to `lean` as a slope in the world.
 vec3 laid(sampler2D colour, sampler2D relief, float size, vec3 share, float strength, inout vec3 lean) {
-	vec2 a = at.zy / size, b = at.xz / size, c = at.xy / size;
+	vec2 b = anka_tile(at.xz, size);
+	vec2 a = vec2(b.y, at.y / size), c = vec2(b.x, at.y / size);
 	vec3 sum = vec3(0.0);
 	// Along each side the picture's up is the world's up, and its relief leans the same way.
 	if (share.x > 0.01) {
@@ -70,12 +92,12 @@ vec3 grain_of(vec3 colour, vec3 mean) {
 }
 
 // Domes that touch, from above: how high the ground of plants stands there, 0 to 1, and which way it leans.
-vec3 domes(vec2 p) {
+vec3 domes(vec2 p, ivec2 first) {
 	ivec2 cell = ivec2(floor(p));
 	vec3 best = vec3(0.0);
 	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
 		ivec2 c = cell + ivec2(i, j);
-		uint h = uint(c.x) * 1597334677u ^ uint(c.y) * 3812015801u;
+		uint h = uint(c.x + first.x) * 1597334677u ^ uint(c.y + first.y) * 3812015801u;
 		h = (h ^ (h >> 15u)) * 2246822519u;
 		vec3 dice = vec3(uvec3(h & 511u, (h >> 9u) & 511u, (h >> 18u) & 511u)) / 511.0;
 		vec2 d = p - vec2(c) - 0.15 - 0.7 * dice.xy;
@@ -86,6 +108,7 @@ vec3 domes(vec2 p) {
 }
 
 void fragment() {
+	if (gives > 0 && finer(at.xz, gives_cell)) discard;
 	vec3 up = normalize(out_);
 	float far = length(at - CAMERA_POSITION_WORLD);
 	vec4 seen = texture(photo, (at.xz - photo_frame.xy) * photo_frame.zw);
@@ -94,7 +117,7 @@ void fragment() {
 	vec3 lean = vec3(0.0);
 	float bright = dot(seen.rgb, vec3(0.3, 0.59, 0.11));
 	// Rock breaks through where it is steep, bare ground earlier than green.
-	float grain = texture(cliff, at.xz / 23.0).g / cliff_mean.g;
+	float grain = texture(cliff, anka_tile(at.xz, 23.0)).g / cliff_mean.g;
 	float bare = smoothstep(steep.x, steep.y, up.y + 0.10 * (seen.a - 0.4) + 0.05 * (grain - 1.0));
 	bare = max(bare, (1.0 - smoothstep(0.05, 0.3, seen.a)) * smoothstep(0.93, 0.80, up.y));
 	float near = 1.0 - smoothstep(25.0, 90.0, far);
@@ -109,7 +132,7 @@ void fragment() {
 		if (green > 0.01) leaves = grain_of(laid(plants, plants_relief, sizes.x, flat_, 0.9 * near, high), plants_mean);
 		if (green < 0.99) dust = grain_of(laid(soil, soil_relief, sizes.y, flat_, 0.8 * near, low), soil_mean);
 		vec3 g = mix(dust, leaves, green);
-		vec3 wide = grain_of(texture(plants, at.xz / (sizes.x * 7.3)).rgb, plants_mean);
+		vec3 wide = grain_of(texture(plants, anka_tile(at.xz, sizes.x * 7.3)).rgb, plants_mean);
 		detail = mix(vec3(1.0), g, 0.75 * near) * mix(vec3(1.0), wide, 0.3 * mid);
 		lean += (1.0 - bare) * mix(low, high, green);
 	}
@@ -122,7 +145,7 @@ void fragment() {
 		// Where a dome is smaller than two pixels only its shade is left.
 		float seen_ = 1.0 - smoothstep(0.25, 0.8, length(fwidth(at.xz)) / scrub.y);
 		if (cover > 0.0) {
-			vec3 d = seen_ > 0.0 ? domes(at.xz / scrub.y) : vec3(0.0);
+			vec3 d = seen_ > 0.0 ? domes(anka_tile(at.xz, scrub.y), anka_cells(scrub.y)) : vec3(0.0);
 			colour *= mix(1.0, mix(0.80, mix(0.45, 1.05, smoothstep(0.0, 0.65, d.x)), seen_), cover);
 			lean += vec3(d.y, 0.0, d.z) * 0.8 * cover * seen_;
 		}

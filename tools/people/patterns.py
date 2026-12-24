@@ -6,6 +6,9 @@ of all of them: the panels of the first body are filled with triangles, and the
 same triangles are carried onto the panels of everybody else. So a garment has
 the same points and the same picture on every body, and still its true size.
 
+Beside `cut`, which are GarmentCode's own names, a garment may have a `neck` (its size), a `tail` (a hem that rises towards the sides), an
+`open` neck and a `turnup` (sleeves rolled up, or the legs of jeans), all in centimetres.
+
 Runs in an environment of its own, because GarmentCode wants an older numpy:
 GARMENTCODE is a checkout of https://github.com/maria-korosteleva/GarmentCode.
 Writes $ATUM_HUMANS/patterns/NAME.npz. drape.py sews and hangs it.
@@ -70,8 +73,29 @@ def carried(P, T, n, ring):
     W = W.tocsr(); A = sp.identity(N-n)-W[n:, n:]; return np.vstack([ring, sl.spsolve(A.tocsc(), W[n:, :n]@ring).reshape(-1, 2)])
 
 
+def tailed(ps, tail):
+    """A shirt's hem: it rises towards the side seams by `sides` centimetres and hangs lower behind by `back`. Both halves of a side seam move alike, so they stay as long as one another."""
+    torso = [n for n in ps if 'torso' in n]; wide = {n: max(np.abs(ps[n]['room'](c)[:, 0]).max() for c in ps[n]['curves']) for n in torso}; reach = tail.get('reach', 16.)
+    for n in torso:
+        low = min(ps[n]['room'](c)[:, 1].min() for c in ps[n]['curves'])
+        for c in ps[n]['curves']: p = ps[n]['room'](c); u = np.clip(np.abs(p[:, 0])/wide[n], 0, 1)**tail.get('round', 2.6); g = np.clip(1-(p[:, 1]-low)/reach, 0, 1); c[:, 1] += g*g*(3-2*g)*(tail['sides']*u-(tail.get('back', 0) if 'btorso' in n else 0)*(1-u))
+
+
+def necked(ps, neck, open_=0):
+    """A neckline of a given size: `wide` from side to side, `front` and `back` how far it dips below the shoulder's inner end, `apart` how far the two sides of an open front stand from each other at the collar. The band of a collar gets the length of the new line. GarmentCode's own depth depends on how sloped the shoulders are."""
+    long = lambda c: float(np.linalg.norm(np.diff(c, axis=0), axis=1).sum()); t = np.linspace(0, np.pi/2, 200)
+    for n in [n for n in ps if 'torso' in n]:
+        q = ps[n]; i = next(k for k, l in enumerate(q['labels']) if l and 'collar' in l); c = q['curves'][i]; was = long(c); rev = c[0, 1] < c[-1, 1]; c = c[::-1] if rev else c; A, B = c[0].copy(), c[-1].copy(); sg = np.sign(A[0]-B[0]); deep = neck['front'] if 'ftorso' in n else neck['back']
+        sh = next(k for k, e in enumerate(q['curves']) if k != i and min(np.abs(e[0]-A).max(), np.abs(e[-1]-A).max()) < 1e-6); e = q['curves'][sh]; O = e[0] if np.abs(e[-1]-A).max() < 1e-6 else e[-1]; A2 = np.array([B[0]+sg*neck['wide']/2, 0.]); A2[1] = A[1]+(A[1]-O[1])/(A[0]-O[0])*(A2[0]-A[0]); apart = neck.get('apart', 0)/2 if 'ftorso' in n else 0; B2 = np.array([B[0]+sg*apart, A2[1]-deep])
+        k = np.linspace(0, 1, 200)[:, None]; q['curves'][sh] = A2*(1-k)+O*k if np.abs(e[0]-A).max() < 1e-6 else O*(1-k)+A2*k; p = 1. if 'ftorso' in n else .75; new = np.c_[B2[0]+sg*(neck['wide']/2-apart)*np.cos(t)**p, A2[1]-deep*np.sin(t)**p]; q['curves'][i] = new[::-1] if rev else new
+        mid = next(k for k, e in enumerate(q['curves']) if k not in (i, sh) and min(np.abs(e[0]-B).max(), np.abs(e[-1]-B).max()) < 1e-6); e = q['curves'][mid]; far = e[0] if np.abs(e[-1]-B).max() < 1e-6 else e[-1]; e[:, 1] = far[1]+(e[:, 1]-far[1])*(B2[1]-far[1])/(B[1]-far[1]); u = np.clip((e[:, 1]-B2[1]+open_)/max(open_, 1e-6), 0, 1); e[:, 0] += sg*apart*u*u*(3-2*u)*.4+sg*apart*u*.6 if apart else 0
+        band = n.split('_')[0]+'_collar_'+('front' if 'ftorso' in n else 'back')
+        if band in ps:
+            for e in ps[band]['curves']: e[:, 0] *= long(new)/was
+
+
 def garment(name, how, bodies):
-    specs = {w: cut(name, how, w) for w in bodies}; first = bodies[0]; ps = {w: panels(s) for w, s in specs.items()}; base = ps[first]; stitches = specs[first].pattern['stitches']; step = how.get('step', 1.3)
+    specs = {w: cut(name, how, w) for w in bodies}; first = bodies[0]; ps = {w: panels(s) for w, s in specs.items()}; [necked(q, how['neck'], how.get('open', 0)) for q in ps.values() if 'neck' in how]; [tailed(q, how['tail']) for q in ps.values() if 'tail' in how]; base = ps[first]; stitches = specs[first].pattern['stitches']; step = how.get('step', 1.3)
     for w in bodies: assert set(ps[w]) == set(base) and all(len(ps[w][n]['curves']) == len(base[n]['curves']) for n in base), (name, w, 'is cut into other pieces')
     # how many steps each edge has: what is sewn together has as many
     of = {(n, i): (n, i) for n in base for i in range(len(base[n]['curves']))}; find = lambda a: a if of[a] == a else find(of[a]); long = lambda c: float(np.linalg.norm(np.diff(c, axis=0), axis=1).sum())
@@ -101,9 +125,27 @@ def garment(name, how, bodies):
             sheet = lambda w: np.stack([s*(u*top(w)+np.maximum(u-.8, 0)/.2*v*1.2), -v*(deep+(point-deep)*u**2.2)], 2).reshape(-1, 2); T_ = np.vstack([np.c_[g[:-1, :-1].ravel(), g[:-1, 1:].ravel(), g[1:, :-1].ravel()], np.c_[g[1:, :-1].ravel(), g[:-1, 1:].ravel(), g[1:, 1:].ravel()]]); T_ = T_ if s > 0 else T_[:, ::-1]
             names.append(n); flat.append(sheet(first)); tris.append(T_+count); which.append(np.full(len(T_), len(which))); at[n] = count; count += len(flat[-1])
             for w in bodies: shape[w].append(sheet(w)); room[w].append(np.c_[sheet(w), np.full(len(flat[-1]), 0.)])
+    # what is turned up at the end of a sleeve or a leg is a strip of its own, laid round the hem in drape.py. It begins and ends at the seam under the arm or inside the leg
+    turned = {}
+    if 'turnup' in how:
+        sewn_ = {q for p in pairs for q in p}; room_ = np.vstack(room[first])
+        for side, s in (('r', -1), ('l', 1)):
+            ends = [(n, i) for (n, i) in edge if ('sleeve' in n or 'pant' in n or 'cuff' in n) and (n, i) not in sewn_ and room_[edge[n, i], 0].mean()*s > 0]; assert len(ends) == 2, (name, 'a hem of two pieces was expected', ends)
+            a, b = (edge[q] for q in ends); inner = lambda e: e if abs(room_[e[0], 0]) < abs(room_[e[-1], 0]) else e[::-1]; ring = np.r_[inner(a), inner(b)[::-1][1:]]; nu, nv = len(ring)-1, how['turnup'].get('rows', 6); v = np.linspace(0, 1, nv+1); g = np.arange((nu+1)*(nv+1)).reshape(nu+1, nv+1); T_ = np.vstack([np.c_[g[:-1, :-1].ravel(), g[:-1, 1:].ravel(), g[1:, :-1].ravel()], np.c_[g[1:, :-1].ravel(), g[:-1, 1:].ravel(), g[1:, 1:].ravel()]])
+            def sheet(w): p = np.vstack(shape[w]); l = np.r_[0, np.cumsum(np.r_[np.linalg.norm(np.diff(p[inner(a)], axis=0), axis=1), np.linalg.norm(np.diff(p[inner(b)[::-1]], axis=0), axis=1)])]; return np.stack(np.meshgrid(l, v*how['turnup']['wide'], indexing='ij'), 2).reshape(-1, 2)
+            names.append('turn_'+side); flat.append(sheet(first)); tris.append(T_+count); which.append(np.full(len(T_), len(which))); at['turn_'+side] = count; count += len(flat[-1]); turned['turn_'+side] = ring
+        for q in ('turn_r', 'turn_l'):
+            for w in bodies:
+                a_ = turned[q]; p = np.vstack(shape[w][:len(base)+2*('fall' in how.get('collar', {}))]); half = np.flatnonzero(np.diff(a_) == 0); l = np.r_[0, np.cumsum(np.minimum(np.linalg.norm(np.diff(p[a_], axis=0), axis=1), 4.))]; nv = how['turnup'].get('rows', 6); m = np.stack(np.meshgrid(l, np.linspace(0, 1, nv+1)*how['turnup']['wide'], indexing='ij'), 2).reshape(-1, 2); shape[w].append(m); room[w].append(np.c_[m, np.zeros(len(m))])
     # which end of one edge meets which end of the other: the nearer ones
     R = np.vstack(room[first]); seams = []
     for a, b in pairs: i, j = edge[a], edge[b]; j = j if np.linalg.norm(R[i]-R[j], axis=1).sum() < np.linalg.norm(R[i]-R[j[::-1]], axis=1).sum() else j[::-1]; seams.append(np.c_[i, j])
+    # a front worn open at the neck: its uppermost centimetres are not sewn
+    open_ = [np.zeros(len(q), bool) for q in seams]
+    if how.get('open', 0):
+        for i, (a, b) in enumerate(pairs):
+            if 'ftorso' in a[0] and 'ftorso' in b[0]: y = R[seams[i][:, 0], 1]; open_[i] = y > y.max()-how['open']
+            if 'collar_front' in a[0] and 'collar_front' in b[0]: open_[i][:] = True
     # the pieces side by side in one picture, in centimetres
     size = [np.ptp(p, axis=0) for p in flat]
     def laid(side):
@@ -116,6 +158,7 @@ def garment(name, how, bodies):
     side = next(k for k in np.arange(np.sqrt(sum(s[0]*s[1] for s in size)), 400, .5) if laid(k)); place = laid(side)
     uv = np.vstack([p+place[i] for i, p in enumerate(flat)])/side; T = np.vstack(tris)
     out = dict(T=T, panel=np.concatenate(which), names=np.array(names), uv=uv, side=side, seams=np.vstack(seams), seam=np.concatenate([np.full(len(s), i) for i, s in enumerate(seams)]), edges=np.concatenate(list(edge.values())), edge=np.concatenate([np.full(len(v), i) for i, v in enumerate(edge.values())]), edge_names=np.array([f'{n}/{i}' for n, i in edge]), edge_labels=np.array([str(base[n]['labels'][i]) for n, i in edge]), bodies=np.array(bodies))
+    out['open'] = np.concatenate(open_); out.update({'ring/'+k: v for k, v in turned.items()})
     out['twins'] = np.vstack(twins) if twins else np.zeros((0, 2), int)
     out['panel_of'] = np.concatenate([np.full(len(p), i) for i, p in enumerate(flat)])
     for w in bodies: out[f'flat/{w}'] = np.vstack(shape[w]); out[f'room/{w}'] = np.vstack(room[w])
@@ -125,4 +168,4 @@ def garment(name, how, bodies):
 if __name__ == '__main__':
     CODE = os.environ['GARMENTCODE']; sys.path.insert(0, CODE); os.chdir(CODE)
     LIST = json.load(open(HERE+'/wardrobe.json')); bodies = LIST['bodies']
-    for name in sys.argv[1:] or LIST['garments']: garment(name, LIST['garments'][name], bodies)
+    for name in sys.argv[1:] or LIST['garments']: garment(name, LIST['garments'][name], LIST['garments'][name].get('for', bodies))          # `for`: made for these people only

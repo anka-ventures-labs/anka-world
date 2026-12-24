@@ -19,6 +19,32 @@ func _init(what: Dictionary, values: PackedFloat32Array) -> void:
 	y = values
 
 
+## What tools/landscape/heights.py packed, as {heights, taken}, or {} if it is something else. It counts up millions of numbers: do it on another thread.
+static func read(what: Dictionary, folder: String) -> Dictionary:
+	var wide := int(what.columns)
+	var points := wide * int(what.rows)
+	var cells := (wide - 1) * (int(what.rows) - 1)
+	var data := FileAccess.get_file_as_bytes(folder.path_join(what.file)).decompress(points * 2 + cells, FileAccess.COMPRESSION_DEFLATE)
+	if data.size() != points * 2 + cells or not what.has("unit"):
+		push_error("%s does not hold %d by %d heights. Make it again with these tools" % [what.file, wide, int(what.rows)])
+		return {}
+	var out := PackedFloat32Array()
+	out.resize(points)
+	var unit: float = what.unit
+	var run: float = what.first
+	for i in wide:
+		run += data.decode_s16(i * 2) * unit
+		out[i] = run
+	var i := wide
+	while i < points:
+		run = 0.0
+		for k in wide:
+			run += data.decode_s16(i * 2) * unit
+			out[i] = out[i - wide] + run
+			i += 1
+	return {"heights": new(what, out), "taken": data.slice(points * 2)}
+
+
 ## The ground there, on the planes that are drawn. Beyond the grid it is as high as at its edge.
 func height_at(px: float, pz: float) -> float:
 	var u := (px - x) / cell

@@ -54,11 +54,11 @@ def body(NAME, how, picture='suit', known=False):
         l, n = outline(r > 0, 1); d, k = cKDTree(q).query(l); u, w = np.unique(k, return_index=True); ok = keep[u] & (d[w] < 3); return u[ok], n[w[ok]], r > 0
     goal, tapes = {}, {}
     if how.get('sheet') and not known:          # a sheet of design targets: pictures say how he is made, the sheet how large
-        import targets; goal = {**targets.sheet(how['sheet']), **how.get('aim', {})};          # `aim`: what to ask for so that it comes out right after the face has been fitted
+        import targets; goal = {**targets.wanted(how), **how.get('aim', {})};          # `aim`: what to ask for so that it comes out right after the face has been fitted
         hj, big_ = ON[NAMES.index('Head')], how.get('head', 1.); crown_ = int(like['P'][:, 1].argmax()); sole_ = torch.as_tensor(np.where((part == 'foot') & (like['P'][:, 0] > 0))[0]); slack = {'chest_cm': 1, 'rib_cm': 1, 'waist_cm': 1, 'hip_cm': 1, 'thigh_cm': 1, 'calf_cm': 1, 'ankle_cm': 1, 'neck_cm': .4, 'biceps_cm': 1, 'wrist_cm': .5}; slack = {k: v for k, v in slack.items() if k in goal}
         def rest_(): q = pose*long; q = (q+q[:, twin])/2; p, j = m(idc, q, torch.zeros(1, 72), False); p, j = p[0]/100, j[0, :, :3]/100; low = p[:, 1].min(); d = torch.stack([low*0, low, low*0]); return p-d, j-d
         def off_sheet():
-            p, j = rest_(); far_ = lambda *n: sum((j[ON[NAMES.index(a)]]-j[ON[NAMES.index(b)]]).norm() for a, b in zip(n, n[1:])); L = sum(((targets.tape.girth(p, tapes[k])*100-goal[k])/v)**2 for k, v in slack.items()); high_ = j[hj, 1]+(p[crown_, 1]-j[hj, 1])*big_; finger = far_('LeftHand', 'LeftMiddleProximal', 'LeftMiddleIntermediate', 'LeftMiddleDistal')+(j[ON[NAMES.index('LeftMiddleDistal')]]-j[ix(TIPS['LeftMiddle'])]).norm(); z_ = p[sole_, 2]; L = L+((p[tapes['fork'], 1]*100-goal['inseam_cm'])/1.)**2+((finger*100-goal['hand_cm'])/.5)**2+(((z_.max()-z_.min())*100-goal['foot_cm'])/.5)**2; return L+((high_*100-goal['height_cm']-100*how.get('crown', 0))/.3)**2+((far_('LeftUpperArm', 'LeftLowerArm', 'LeftHand')*100+1.5-goal['arm_cm'])/1.)**2
+            p, j = rest_(); far_ = lambda *n: sum((j[ON[NAMES.index(a)]]-j[ON[NAMES.index(b)]]).norm() for a, b in zip(n, n[1:])); L = sum(((targets.tape.girth(p, tapes[k])*100-goal[k])/v)**2 for k, v in slack.items()); high_ = j[hj, 1]+(p[crown_, 1]-j[hj, 1])*big_; finger = far_('LeftHand', 'LeftMiddleProximal', 'LeftMiddleIntermediate', 'LeftMiddleDistal')+(j[ON[NAMES.index('LeftMiddleDistal')]]-j[ix(TIPS['LeftMiddle'])]).norm(); z_ = p[sole_, 2]; L = L+((p[tapes['fork'], 1]*100-goal['inseam_cm'])/1.)**2+((finger*100-goal['hand_cm'])/.5)**2+(((z_.max()-z_.min())*100-goal['foot_cm'])/.5)**2; L = L+((far_('LeftUpperArm', 'RightUpperArm')*100-goal['shoulder_joints_cm'])/.5)**2 if 'shoulder_joints_cm' in goal else L; return L+((high_*100-goal['height_cm']-100*how.get('crown', 0))/.3)**2+((far_('LeftUpperArm', 'LeftLowerArm', 'LeftHand')*100+1.5-goal['arm_cm'])/1.)**2
     steps = 200 if known else how.get('steps', 420); o = torch.optim.Adam([{'params': [idc], 'lr': 0. if known else .04}, {'params': [pose], 'lr': .008}, {'params': [shift], 'lr': 1.}, {'params': [size], 'lr': .3}, {'params': [far], 'lr': .05}]); down = torch.optim.lr_scheduler.CosineAnnealingLR(o, steps, 1e-3)
     for k in range(steps+1):
         p, q, spine = stand(); s = [look(p, i) for i in range(3)]
@@ -164,7 +164,7 @@ def head(NAME, how):
     def round_head(p):          # the tape round the skull, over the brows, without the ears
         import tape; q = p.detach().numpy().astype(float); h_ = q[hd]; e_ = h_[np.abs(h_[:, 0]) > np.abs(h_[:, 0]).max()-.012]; away_ = ~((np.abs(q[:, 0]) > .066) & (np.abs(q[:, 1]-e_[:, 1].mean()) < .045) & (np.abs(q[:, 2]-e_[:, 2].mean()) < .035)); top__ = h_[:, 1].max(); return max((l for l in (tape.outline(q, skull_[away_[skull_].all(1)], np.array([0, y, 0]), np.array([0, 1., 0])) for y in np.linspace(top__-.095, top__-.065, 6)) if l), key=lambda l: float(tape.girth(q, l)))
     girth_ = None; import tape as tape_; aim_ = None
-    if how.get('sheet'): import targets; aim_ = targets.sheet(how['sheet'])['head_cm']
+    if how.get('sheet'): import targets; aim_ = targets.wanted(how)['head_cm']
     def shape(D=None): p, _ = m(torch.where(body_, idc0, idc), P, torch.zeros(1, 72), False); p = p[0]/100; p = (p+(p-joint)*share_*(big_-1))*broad_; return p if D is None else p+D
     def look(p, i): q = (p-top)@rodrigues(r[i]).T; k = far/(far-q[:, 2]); return torch.stack([t[i, 0]+q[:, 0]*k*size[i], t[i, 1]-q[:, 1]*k*size[i]], 1), q
     def errors(p):
@@ -242,14 +242,27 @@ def whole(NAME, how):
     low = X[:, 1].min(); X[:, 1] -= low; J[:, 1] -= low; tips[:, 1] -= low
     for k in eyes:
         if k.endswith('/V'): eyes[k][:, 1] -= low
+    if how.get('sheet'): import targets; X = necked(X, F, part, J, targets.wanted(how)['neck_cm'], how.get('neck_wide'))
     np.savez_compressed(ROOT+NAME+'/rest.npz', X=X, F=F, part=part, B=D['B'], J=J, names=NAMES, parents=PARENT, tips=tips, tip_names=list(TIPS), M=np.tile(np.eye(3, 4), (len(NAMES), 1, 1)), **eyes); np.savez(ROOT+NAME+'/wrap.npz', X=X, F=F, part=part, **{k: W[k] for k in ('state', 'rstate', 'pose', 'ex')}, idc=Z['idc'], low=low); shutil.copy(ROOT+how['like']+'/head_raw.npz', ROOT+NAME+'/head_raw.npz')
     print('eyes %.1f mm apart, %.3f m tall' % (1000*np.linalg.norm(c['l']-c['r']), np.ptp(X[:, 1])))
+
+
+def necked(X, F, part, J, want, wide=None):
+    """The neck as thick as asked, in centimetres round, and as `wide` from the front if that is known. It lies between a head and a body that are each sized for themselves, and goes thin when the head gets smaller. Moved out from its middle line all round, alike over its whole height and not at all at the chin and the shoulders."""
+    import targets; w = (part == 'neck')*1.; A = adjacency(F, len(part)); many = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
+    for _ in range(5): w = .5*w+.5*(A@w)/many
+    w = np.clip(w/.75, 0, 1); a, b = J[NAMES.index('Neck')], J[NAMES.index('Head')]; way = (b-a)/np.linalg.norm(b-a); side = np.array([1., 0, 0]); deep = np.cross(side, way); X = X.copy()
+    for _ in range(12):
+        e, t = targets.lines(X.astype(float), F, part, J)[0]['neck_cm']; ring = X[e[:, 0]]*(1-t[:, None])+X[e[:, 1]]*t[:, None]; got = float(targets.tape.girth(X, (e, t)))*100; across = np.ptp(ring@side)*100
+        if abs(got-want) < .1 and (wide is None or abs(across-wide) < .1): break
+        mid = (ring.max(0)+ring.min(0))/2; d = X-mid; kx = wide/across if wide else want/got; kz = kx*(want/got) if not wide else np.clip(1+2*(want/got-1)-(kx-1), .8, 1.25); X = X+w[:, None]*(np.outer(d@side, side)*(kx-1)+np.outer(d@deep, deep)*(kz-1))
+    print('neck %.1f cm round, asked %.1f; %.1f wide' % (got, want, across)); return X
 
 
 def fit(NAME, how, rounds=2):
     """Body, head and whole, measured against the sheet, and once more with what was off asked for on top. What was asked is written into NAME.json."""
     import json, targets
-    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), NAME+'.json'); want = targets.sheet(how['sheet'])
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), NAME+'.json'); want = targets.wanted(how)
     for k in range(rounds):
         body(NAME, how); head(NAME, how); whole(NAME, how); R = np.load(ROOT+NAME+'/rest.npz', allow_pickle=True); got = targets.read(R['X'].astype(float), R['F'].astype(np.int64), R['part'], R['J'].astype(float), dict(zip(R['tip_names'], R['tips']))); off = {n: want[n]-got[n] for n in want if n in got}
         print('round', k+1, 'off by', {n: round(-v, 1) for n, v in off.items() if abs(v) > .5 and n != 'mass_kg'}, flush=True)

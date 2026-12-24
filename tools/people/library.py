@@ -194,15 +194,16 @@ def fit():
 
 def garments():
     for body, key in whom(LIST['bodies']).items():
-        r = np.load(ROOT+key+'/rest.npz', allow_pickle=True); X, F, n = r['X'], r['F'], normals(r['X'], r['F']); worn = {name: dict(np.load(ROOT+key+f"/worn_{g['from']}_{g['name']}.npz")) for name, g in LIST['garments'].items()}
-        off = {name: standoff(worn[name]['V'], X, F, np.isin(r['part'], ['trunk', 'leg', 'arm', 'neck'])) for name, g in LIST['garments'].items() if g['slot'] in ('legs', 'top', 'under')}
-        for name, g in LIST['garments'].items():
+        mine = {name: g for name, g in LIST['garments'].items() if body in g.get('for', [body])}          # some are made for one person only
+        r = np.load(ROOT+key+'/rest.npz', allow_pickle=True); X, F, n = r['X'], r['F'], normals(r['X'], r['F']); worn = {name: dict(np.load(ROOT+key+f"/worn_{g['from']}_{g['name']}.npz")) for name, g in mine.items()}
+        off = {name: standoff(worn[name]['V'], X, F, np.isin(r['part'], ['trunk', 'leg', 'arm', 'neck'])) for name, g in mine.items() if g['slot'] in ('legs', 'top', 'under')}
+        for name, g in mine.items():
             d = worn[name]
             if 'tucked' in g:               # the same shirt, inside the trousers
                 h = r['J'][NAMES.index('Hips')][1]; up = g.get('rise', {}).get(body, 0); V, f = tuck(d['V'], d['F'], d['W'], X, F, NAMES, h+g['tucked'][0]+up, h+g['tucked'][1]+up); q, T = cut(np.hstack([V, d['N'], d['uv'], d['W']]), d['F'], f); d.update(zip(('V', 'N', 'uv', 'W'), np.split(q, [3, 6, 8], 1)), F=T)
                 first, back = weld(d['V']); d['N'] = normals(d['V'][first], back[T])[back]; d['cover'], d['rim'] = covered(r, d['V'], T, d['N']); d['cover'] &= np.isin(r['part'], g.get('parts') or settings(g['from'])['garments'][g['name']]['parts'])
             parts = np.isin(r['part'], g.get('parts') or settings(g['from'])['garments'][g['name']]['parts']); k = np.where(parts)[0]; arrays = {}; pieces = {'cloth': d}
-            inner = [off[m] for m, o in LIST['garments'].items() if m in off and (m in g['on'] if 'on' in g else g['slot'] == 'top' and o['slot'] == 'legs')]
+            inner = [off[m] for m, o in mine.items() if m in off and (m in g['on'] if 'on' in g else g['slot'] == 'top' and o['slot'] == 'legs')]
             if inner:                       # an outer garment runs outside what may be worn under it
                 h = np.max(inner, 0).clip(0, g.get('room', .03)); h = h*np.clip((.13-d['rim'])/.07, 0, 1) if g['slot'] == 'top' else h         # trousers deep under a top are not drawn: only near its hem must it run outside them
                 at_ = cKDTree(X).query(d['V'])[1]; V, left = clear(d['V'], d['F'], X, F, np.maximum(h[at_]+.003, .003)); print('  %s %s: room for %.1f mm, moved out by up to %.1f mm, left short %.1f' % (name, body, 1000*np.quantile(h[h > 0], .9), 1000*np.linalg.norm(V-d['V'], axis=1).max(), left*1000))

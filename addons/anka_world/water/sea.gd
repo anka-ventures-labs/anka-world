@@ -7,30 +7,36 @@ extends MeshInstance3D
 ##   sea.blow(6.0, Vector2(1, 0.3))                      # wind in metres a second, and the way the swell runs
 ##   sea.show_at(dt, camera.global_position)            # every frame
 ##
-## One round sheet of water moves with the eye, fine near it and coarse at the horizon.
+## One round sheet of water moves with the eye, fine near it and coarse at the horizon. Along a road each stretch has a sea of its own over its own bed, and `keep_to` says how much
+## of the water is whose.
 
 const Look := preload("sea.gdshader")
 const RINGS := 150
 const SPOKES := 192
-const HORIZON := 300000.0
+const HORIZON := 290000.0
 ## Points along the side of the square of wind sea.
 const SQUARE := 256
 
 var level := 0.0
 var water := ShaderMaterial.new()
 var clock := 0.0
+static var _round: ArrayMesh
+static var _ripples: ImageTexture
 
 
 func setup(still: float, bed: Texture2D, frame: Rect2, photo: Texture2D = null, photo_frame := Rect2(0, 0, 1, 1)) -> void:
 	level = still
-	mesh = _sheet()
+	# The same for every sea.
+	if _round == null: _round = _sheet()
+	mesh = _round
+	if _ripples == null: _ripples = ripples()
 	water.shader = Look
 	material_override = water
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 8.0
 	position.y = level
 	water.set_shader_parameter("level", level)
-	water.set_shader_parameter("ripples", ripples())
+	water.set_shader_parameter("ripples", _ripples)
 	water.set_shader_parameter("bed", bed)
 	water.set_shader_parameter("bed_frame", _corner(frame))
 	if photo:
@@ -45,12 +51,18 @@ func blow(wind: float, way: Vector2, high := 1.2, long := 95.0) -> void:
 	water.set_shader_parameter("swell_length", long)
 
 
+## Water only from there to there in the world. INF for as far as one sees.
+func keep_to(low: Vector2, high: Vector2) -> void:
+	low = low.max(-Vector2.ONE * 1e9)
+	high = high.min(Vector2.ONE * 1e9)
+	water.set_shader_parameter("part", Vector4(low.x, low.y, high.x, high.y))
+
+
 func show_at(dt: float, eye: Vector3) -> void:
 	clock += dt
 	water.set_shader_parameter("clock", clock)
 	# In steps, so that the points of the sheet do not swim over the waves.
-	position.x = snappedf(eye.x, 4.0)
-	position.z = snappedf(eye.z, 4.0)
+	global_position = Vector3(snappedf(eye.x, 4.0), global_position.y, snappedf(eye.z, 4.0)) if is_inside_tree() else Vector3(snappedf(eye.x, 4.0), position.y, snappedf(eye.z, 4.0))
 
 
 static func _corner(r: Rect2) -> Vector4:

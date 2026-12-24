@@ -1,6 +1,7 @@
 // Rain on ground, walls and stone. A wet surface is darker, because light that enters the film comes back less, and it mirrors at a
 // low angle. Water first fills the pores, then stands in the low places.
 #include "res://addons/anka_world/weather/shelter.gdshaderinc"
+#include "res://addons/anka_world/onward/origin.gdshaderinc"
 uniform float wet = 0.0;         // how much water lies, 0 to 1
 uniform float falling = 0.0;     // how hard it rains now
 uniform float seconds = 0.0;
@@ -26,7 +27,8 @@ float anka_wet_noise(vec2 p) {
 vec2 anka_wet_water(vec3 world, vec3 normal, float grain) {
 	float open = wet * (anka_sheltered(world + vec3(0.0, 0.02, 0.0)) ? 0.0 : 1.0);
 	float level = smoothstep(0.55, 0.95, normal.y);
-	float low = mix(anka_wet_noise(world.xz * 0.11), anka_wet_noise(world.xz * 0.37 + 7.3), 0.38);
+	vec2 anka_at = world.xz + anka_origin;
+	float low = mix(anka_wet_noise(anka_at * 0.11), anka_wet_noise(anka_at * 0.37 + 7.3), 0.38);
 	float stands = smoothstep(0.52, 0.7, low - 0.1 * (grain - 0.5) + 0.06 * (open - 1.0)) * level * puddles * open;
 	// Walls get a share of what the ground gets.
 	return vec2(open * mix(0.45, mix(0.34, 1.0, stands), level), stands);

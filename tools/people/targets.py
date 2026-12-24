@@ -17,6 +17,11 @@ def sheet(ID, path=None):
     return next(c for c in json.load(open(path or ROOT+'pictures/cast.json'))['characters'] if c['id'] == ID)['targets']
 
 
+def wanted(how, path=None):
+    """The sheet of somebody, but for what NAME.json says `instead`: where pictures and sheet disagree, the pictures are who they are. It may also ask for what no sheet has, `shoulder_joints_cm`, how far the joints of the upper arms are apart."""
+    return {**sheet(how['sheet'], path), **how.get('instead', {})}
+
+
 def fork():
     """The point between the legs, the same on every body: found once on the shared mesh as it stands with its legs apart. On a body whose thighs touch, the lowest point of the middle is somewhere else."""
     global _fork
@@ -49,6 +54,7 @@ if __name__ == '__main__':
     R = np.load(ROOT+sys.argv[1]+'/rest.npz', allow_pickle=True); want = sheet(sys.argv[2], *sys.argv[3:]); take = lambda X: read(X.astype(float), R['F'].astype(np.int64), R['part'], R['J'].astype(float), dict(zip(R['tip_names'], R['tips'])))
     body = take(R['X_true'] if 'X_true' in R else R['X']); drawn = take(R['X'])          # supple.py moves the points of the rest pose so that arms hang and hips bend rightly
     print('%-12s %8s %8s %8s   %s' % ('', 'target', 'body', 'off by', 'as drawn at rest, after supple.py' if 'X_true' in R else ''))
+    j = R['J']; print('shoulder joints %.1f cm apart' % (100*np.linalg.norm(j[NAMES.index('LeftUpperArm')]-j[NAMES.index('RightUpperArm')])))
     for k, v in want.items():
         if k in body: print('%-12s %8.1f %8.1f %+8.1f   %s' % (k, v, body[k], body[k]-v, '%+.1f' % (drawn[k]-v) if 'X_true' in R else ''))
         elif k != 'age_years': print('%-12s %8.1f   not measured' % (k, v))
