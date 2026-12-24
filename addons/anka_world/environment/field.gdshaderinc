@@ -75,8 +75,8 @@ vec2 anka_field_occlusion(float sky, float sun) {
 // opens up with height: quickly in the open, slowly where it is hemmed in.
 vec2 anka_field_surface(vec3 world, vec3 normal) {
 	float side = 1.0 - clamp(normal.y, 0.0, 1.0);
-	field.x = mix(field.x, min(field.x / anka_field_foot, 1.0), side);
 	vec4 field = anka_field(world + vec3(normal.x, 0.0, normal.z) * 0.45);
+	field.x = mix(field.x, min(field.x / anka_field_foot, 1.0), side);
 	float over = mix(max(field.z, 0.5), mix(2.5, 0.6, smoothstep(0.2, 0.6, field.x)), side);
 	float lift = clamp((world.y - field.w) / over, 0.0, 1.0);
 	return vec2(mix(field.x, 1.0, lift * lift), mix(field.y, 1.0, lift));
