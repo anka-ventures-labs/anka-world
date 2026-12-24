@@ -8,7 +8,7 @@
    "road": {
     "scan": "asphalt",
     "metres": 2.0,
-    "grain": 1.0,
+    "grain": 1.2,
     "low": [0.2, 0.198, 0.194],
     "high": [0.53, 0.522, 0.508],
     "contrast": 1.25,
@@ -24,7 +24,7 @@
    "pavement": {
     "scan": "paver",
     "metres": 2.0,
-    "grain": 0.8,
+    "grain": 1.05,
     "low": [0.4, 0.39, 0.37],
     "high": [0.62, 0.6, 0.57],
     "contrast": 1.2,
