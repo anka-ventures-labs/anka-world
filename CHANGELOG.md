@@ -694,6 +694,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   and written in each frame: 12.5 ms by the beach before, 4.2 after. They are in the same draws as those that drive. `distant.gd` has `hold`, `done` and `let` for that. A row in `standing` that has moved must be a new one.
 - `streets/strollers.gd` works out the paces of whoever is more than 10 m off up to eight times a second and lets them glide on in between, on the spot where they were thought to be. `at` and `phase` are for drawing, `body` lies up to an eighth of a second behind.
   `footing.taken(at, room)` finds what stands in the way by squares: give that to `blocked`, and do not go through all `blocks`. Strollers took 2.9 to 5.5 ms and take half.
+- Traffic past 60 m from the eye is moved on in every third step and glides between. Vehicles past 120 m go to the card without their numbers and lean being thought about. A town's sections, cars that pass by ear and traffic that leaves are
+  looked for less often. Ocean Park's main thread, fleet and crowd included, over four of its views: 31 to 56 ms a frame before, 12.7 to 14.2 after, on the same busy machine. While the car drives itself down the avenue 13.5.
 - The starter's `project.godot` has room for two reflection probes. The usual 64 take 509 MB on the card as soon as there is one, and the player's car has one. Two take 22.
 ## Large data outside Git · 24 December 2026
 

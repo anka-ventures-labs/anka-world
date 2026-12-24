@@ -98,7 +98,9 @@ func stand(bodies: Array, more := false) -> void:
 				known.ways = _close(known.ways, [id])
 				shut = true
 		if not shut: return
-	else: _alive.clear()
+	else:
+		# Now, while a town is made ready, and not in the frame in which somebody first asks.
+		for sort in _alive: _alive[sort].ways = _ways(_alive[sort].kind)
 	_leading.clear()
 	_index()
 	for v in vehicles.duplicate():

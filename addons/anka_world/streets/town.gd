@@ -38,7 +38,10 @@ var without := []
 ## Only sections that begin in here are drawn, in its own metres. Wheels and feet know the rest as well.
 var own := Rect2(-1e9, -1e9, 2e9, 2e9)
 ## Metres around the point that follow() gets, to the edge of a section.
-var reach := 320.0
+var reach := 320.0:
+	set(to):
+		reach = to
+		_asked = Vector3.INF
 var folder := ""
 var plan := {}
 var footing: Footing
@@ -47,6 +50,8 @@ var ground := {}
 var shown := {}
 var _rows := {}
 var _task := -1
+# From where every section within reach was found to be there.
+var _asked := Vector3.INF
 var _loading := ""
 var _made: Node3D
 var _plain := {}
@@ -70,6 +75,7 @@ static func read(at: String) -> Dictionary:
 
 
 func take(got: Dictionary) -> bool:
+	_asked = Vector3.INF
 	close()
 	if got.is_empty(): return false
 	folder = got.folder
@@ -131,6 +137,8 @@ func distance(id: String, at: Vector3) -> float:
 ## Fetches the nearest missing section on another thread, one at a time, and lets go of far ones.
 func follow(at: Vector3) -> void:
 	if is_inside_tree(): at -= global_position
+	# A town has two thousand sections. Who stands still has them all already.
+	if _task < 0 and at.distance_to(_asked) < 4.0: return
 	for id in shown.keys():
 		if distance(id, at) > reach * 1.2: _drop(id)
 	if _task >= 0:
@@ -144,6 +152,7 @@ func follow(at: Vector3) -> void:
 		if d < near:
 			near = d
 			best = id
+	_asked = Vector3.INF if best else at
 	if best: _start(best)
 
 
@@ -272,6 +281,7 @@ func _finish() -> void:
 
 
 func _drop(id: String) -> void:
+	_asked = Vector3.INF
 	shown[id].queue_free()
 	shown.erase(id)
 	left.emit(id)
