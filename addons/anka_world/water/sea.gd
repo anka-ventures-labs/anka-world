@@ -12,7 +12,7 @@ extends MeshInstance3D
 const Look := preload("sea.gdshader")
 const RINGS := 150
 const SPOKES := 192
-const HORIZON := 60000.0
+const HORIZON := 300000.0
 ## Points along the side of the square of wind sea.
 const SQUARE := 256
 

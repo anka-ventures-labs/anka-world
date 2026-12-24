@@ -1,6 +1,7 @@
 shader_type spatial;
 // Open sea to the horizon, over the seabed that a survey knows. Colour comes from depth, white water from where the bed rises, light from the sky.
 render_mode cull_disabled, specular_schlick_ggx;
+#include "../lighting/air.gdshaderinc"
 #include "surface.gdshaderinc"
 
 // Slopes of one square of wind sea in red and green, its height in blue. Made by sea.gd.
@@ -22,6 +23,7 @@ uniform vec3 sand = vec3(0.30, 0.27, 0.21);
 // An aerial photograph on the frame below: where it is white, the sea breaks there on most days.
 uniform sampler2D photo : source_color, filter_linear_mipmap, repeat_disable, hint_default_black;
 uniform vec4 photo_frame = vec4(0.0, 0.0, 0.001, 0.001);
+
 
 varying vec3 at;
 varying float depth;
@@ -91,9 +93,9 @@ void fragment() {
 	float lace = texture(ripples, torn).b * 0.55 + texture(ripples, at.zx / 6.3 - clock * 0.021).b * 0.45;
 	vec2 way = normalize(swell_way);
 	float beat = 0.5 + 0.5 * sin(6.2831853 / (swell_length * 0.42) * (dot(way, at.xz) - 3.2 * clock) + 5.0 * patchy);
-	float breaks = (1.0 - smoothstep(0.6, 3.2, d)) * mix(0.35, 1.0, beat * beat);
+	float breaks = (1.0 - smoothstep(0.5, 2.6, d)) * mix(0.15, 1.0, beat * beat);
 	vec3 real = textureLod(photo, (at.xz - photo_frame.xy) * photo_frame.zw, 2.0).rgb;
-	float seen = smoothstep(0.10, 0.30, min(real.r, real.b)) * (1.0 - smoothstep(6.0, 14.0, d));
+	float seen = smoothstep(0.24, 0.42, min(real.r, real.b)) * (1.0 - smoothstep(6.0, 14.0, d));
 	float white = max(breaks, seen * mix(0.55, 1.0, beat));
 	float foam = smoothstep(1.0 - white, 1.0 - white + 0.35, lace + 0.12 * white) * smoothstep(0.0, 0.05, white);
 	// The last hand's breadth of water at the edge is always white somewhere.
@@ -105,4 +107,5 @@ void fragment() {
 	ROUGHNESS = mix(clamp(sqrt(hidden * 1.6), 0.06, 0.5), 0.85, foam);
 	SPECULAR = mix(0.26, 0.3, foam);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	FOG = anka_air(at, CAMERA_POSITION_WORLD);
 }

@@ -6,7 +6,7 @@ float bead_seed(vec2 p) {
 	return fract((s.x + s.y) * s.z);
 }
 
-vec3 beads(vec3 at, float wet) {
+vec3 beads(vec3 at, float wetness) {
 	vec2 st = (at.xz + at.y * vec2(.63, 1.1)) * 78.;
 	// Beads a pixel cannot hold only soften the shine.
 	float seen = 1. - smoothstep(.26, .82, length(fwidth(st)));
@@ -14,5 +14,5 @@ vec3 beads(vec3 at, float wet) {
 	vec2 d = fract(st) - .17 - .65 * vec2(n, bead_seed(floor(st) + 35.));
 	d.y *= .78;
 	float r = length(d);
-	return vec3(d, seen * wet * (1. - smoothstep(.04, .19, r)) * smoothstep(.17, .47, n));
+	return vec3(d, seen * wetness * (1. - smoothstep(.04, .19, r)) * smoothstep(.17, .47, n));
 }

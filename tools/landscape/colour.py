@@ -22,7 +22,7 @@ from scipy import ndimage
 
 from ..streets.build import surveyed
 from ..streets.ground import Slope
-from ..streets.town import Map
+from .ways import bridged, under
 
 
 def linear(v): return np.where(v <= 0.04045, v / 12.92, ((v + 0.055) / 1.055) ** 2.4)
@@ -63,7 +63,7 @@ def nearest(picture, gone):
 
 
 def colour(plan):
-    from PIL import Image, ImageDraw
+    from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
     raw = np.asarray(Image.open(plan["photo"]), "f4") / 255
     (x0, z0), step = plan["area"]["at"], plan["step"]
@@ -83,20 +83,8 @@ def colour(plan):
     out = linear(raw[..., :3]) / shade[..., None]
     # Roads and bridges.
     if plan.get("erase") or plan.get("bridges"):
-        changes = folder / "changes.json"
-        town = Map(folder / "map.osm", json.loads(changes.read_text()) if changes.exists() else None)
-        town.place(json.loads((folder / "map.json").read_text())["box"])
-        gone = Image.new("1", (columns, rows))
-        draw = ImageDraw.Draw(gone)
-        for way in town.ways:
-            tags = town.tags.get(way, {})
-            if "highway" not in tags: continue
-            wide = plan.get("bridges", 0) if tags.get("bridge", "no") != "no" else plan.get("erase", {}).get(tags["highway"], 0)
-            line = [((px - x0) / step, (pz - z0) / step) for px, pz in town.line(way)]
-            if wide and len(line) > 1:
-                draw.line(line, fill=1, width=max(1, round(2 * wide / step)))
-                for px, pz in line: draw.ellipse([px - wide / step, pz - wide / step, px + wide / step, pz + wide / step], fill=1)
-        out = nearest(out, np.asarray(gone))
+        wide = lambda tags: plan.get("bridges", 0) if bridged(tags) else plan.get("erase", {}).get(tags["highway"], 0)
+        out = nearest(out, under(folder, (rows, columns), (x0, z0), step, wide))
     top = np.percentile(out[:: k, :: k][:r, :c][y > water + 1], 99.5)
     out = np.clip(out * plan.get("reflects", 0.42) / top, 0, 1)
     done = shown(out)

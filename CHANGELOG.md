@@ -441,3 +441,14 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - `tools/landscape/colour.py` with `landscape/`: that ground drawn in the colours of the photograph, walked and driven on.
 - `water/sea.gd`: the open sea over a surveyed bed.
 - First used for Bixby Creek. Work in progress: tests and guides follow.
+
+## Plants and distance for open country · 24 December 2026
+
+- `tools/landscape/growth.py` finds trees and scrub in a laser survey, `planting/growth.gd` reads them, and `planting/thicket.gd` grows plants by the hundred thousand round the eye on other threads.
+- `tools/landscape/far.py`: hills as far as one sees, from coarse heights and a satellite's picture that takes its colours from the nearer photograph.
+- `lighting/air.gdshaderinc`: the air between the eye and what lies far off, for any shader. The ground, the sea and far plants use it.
+- `planting/` and `tools/planting/` come from draft #26 and now take a tone for each plant. Kinds grow beside each other, in half the time.
+- `tools/measuring/ground.py` reads sheets that need a token, sheets that cover a part, and has a height for where nobody measured. `aerial.py` fetches its pieces beside each other.
+- `tools/streets/fetch.py` no longer asks for the names of the people who drew the map.
+- Godot reads a uniform in place of a local or parameter of the same name. `tests/shader_names.py` finds such names. Six shaders had them, five without harm. In `shore/` the seed of a hash was the wrong one.
+- First used for Bixby Creek. Tests on invented ground for the new tools follow in this branch.

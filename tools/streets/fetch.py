@@ -25,7 +25,7 @@ def query(box):
     if not (-90 <= south < north <= 90 and -180 <= west < east <= 180): raise SystemExit("Give SOUTH WEST NORTH EAST in degrees")
     if (north - south) * (east - west) > LARGEST: raise SystemExit("That is more than one piece of a town. Ask for less")
     where = f"({south},{west},{north},{east})"
-    return f"[out:xml][timeout:90];({''.join(w + where + ';' for w in WANTED)});(._;>;);out meta;"
+    return f"[out:xml][timeout:90];({''.join(w + where + ';' for w in WANTED)});(._;>;);out;"
 
 
 def fetch(folder, box, server=SERVER, wait=20):

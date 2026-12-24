@@ -5,9 +5,12 @@
 plan.json, all in the place's own metres, z to the south:
   model   any file or address that rasterio opens, such as /vsicurl/https://.../model.vrt. Only the part you need is read
           Or a list of them, the best first. Each fills what those before it leave open, such as the hills behind a survey of the coast, and is bent to meet them over `ease` metres (60).
+          One of a list may cover only a part of the grid, as the sheets of a large survey do.
           All must have one datum. It says how far apart two of them are where both know the ground, and more than 5 m at the seam is refused
   frame   {"at": [lon, lat], "is": [x, z], "metres": [per degree east, per degree north]}, as in stones.py
   grid    {"at": [x, z], "step": 4, "size": [across, down]}   its first point lies at `at`
+  sign    an address that hands out { "token": ... } for the models that want one, those with "sign": in front, as in aerial.py
+  else    the height where no model knows any, such as 0 for how high the plants stand. Without it, such a place is refused
   water   the height of still water in the model's own datum, or leave it out
 
 Saves `height`, with `at` and `step` of its grid, in the model's datum and in metres whatever the model's unit, and with `water` also `shore`: how far each point lies from the water's edge, less than nothing on
@@ -15,11 +18,15 @@ land. Only the largest water counts, so pools and river mouths behind a bar are 
 
 Models that join land and seabed, public domain: CoNED of the United States Geological Survey at 1 m and CUDEM of NOAA at 3 m, both under
 https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/. EMODnet has Europe's seas, GEBCO the world at 400 m.
+Of the surveys of the United States, https://planetarycomputer.microsoft.com/api/stac/v1/search has sheets at 2 m: the ground in "3dep-lidar-dtm", and how high plants and houses
+stand on it in "3dep-lidar-hag".
 Datums differ. Mean sea level lies at 0.8 m in NAVD88 at Santa Monica: look it up at the nearest tide gauge.
 Needs numpy, scipy and rasterio.
 """
 import argparse
 import json
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from scipy import ndimage
@@ -111,13 +118,21 @@ def sample(model, frame, x, z, holes=False):
             c, r = ~d.transform * (e, n)
             col[k:k + 100], row[k:k + 100] = c.reshape(gx.shape), r.reshape(gx.shape)
         thin = max(1, int(min(np.ptp(col) / len(x), np.ptp(row) / len(z)) / 2))
-        if col.min() < 0 or row.min() < 0 or col.max() > d.width or row.max() > d.height:
-            raise ValueError("the grid reaches out of the model")
+        outside = (col < 0) | (row < 0) | (col > d.width) | (row > d.height)
+        if outside.all() and holes:
+            return np.full(col.shape, np.nan)
+        if outside.any():
+            if not holes:
+                raise ValueError("the grid reaches out of the model")
+            col, row = np.clip(col, 0, d.width), np.clip(row, 0, d.height)
         # Cells of thin by thin pixels, whole ones only, from one before the grid to one after it.
         c0, r0 = (max(0, int(v.min()) - 2 * thin) for v in (col, row))
         nc, nr = (min((size - first) // thin, int((v.max() - first) / thin) + 2) for v, first, size in ((col, c0, d.width), (row, r0, d.height)))
         at = [(row - r0) / thin - 0.5, (col - c0) / thin - 0.5]
-        if thin > 1 and any(v.min() < 0 or v.max() > n - 1 for v, n in zip(at, (nr, nc))):
+        if holes:
+            # Half a cell at the edge has no neighbour to go by.
+            outside |= np.logical_or.reduce([(v < 0) | (v > n - 1) for v, n in zip(at, (nr, nc))])
+        elif thin > 1 and any(v.min() < 0 or v.max() > n - 1 for v, n in zip(at, (nr, nc))):
             raise ValueError("the grid reaches out of the model, whose outermost half cell has no neighbour to go by")
         total, count = np.zeros((2, nr, nc))
         # The mean is taken here and not by the reader, which rounds whole numbers and overlooks missing ones. In strips, to keep little in memory.
@@ -129,7 +144,7 @@ def sample(model, frame, x, z, holes=False):
             for out, what in ((total, np.where(there, part.data, 0).astype("f8")), (count, there.astype("f8"))):
                 out[k:k + n] = what.reshape(n, thin, nc, thin).sum((1, 3))
     enough = count * 2 >= thin * thin
-    missing = ndimage.map_coordinates((~enough).astype("f8"), at, order=1, mode="nearest") > 1e-6
+    missing = outside | (ndimage.map_coordinates((~enough).astype("f8"), at, order=1, mode="nearest") > 1e-6)
     if missing.any() and not holes:
         raise ValueError(f"{missing.mean():.1%} of the grid has no data in the model")
     mean = np.where(enough, total / np.maximum(count, 1), 0)
@@ -142,7 +157,19 @@ def ground(plan):
     finer = max(1, round(grid["step"])) if water is not None else 1
     models = plan["model"] if isinstance(plan["model"], list) else [plan["model"]]
     at = points(grid, finer)
-    fine, told = join([sample(m, plan["frame"], *at, holes=len(models) > 1) for m in models], grid["step"] / finer, plan.get("ease", 60.0))
+    if any(str(m).startswith("sign:") for m in models):
+        with urllib.request.urlopen(plan["sign"], timeout=60) as answer:
+            key = json.load(answer)["token"]
+        models = ["/vsicurl/" + m[5:] + "?" + key if str(m).startswith("sign:") else m for m in models]
+    with ThreadPoolExecutor(4) as pool:
+        read = list(pool.map(lambda m: sample(m, plan["frame"], *at, holes=len(models) > 1 or "else" in plan), models))
+    if "else" in plan:
+        read.append(np.full(read[0].shape, float(plan["else"])))
+        fine, told = read[0], []
+        for more in read[1:]:
+            fine = np.where(np.isnan(fine), more, fine)
+    else:
+        fine, told = join(read, grid["step"] / finer, plan.get("ease", 60.0))
     for one in told:
         print("model {model} fills {filled:.1%}, at most {seam:.2f} m off at the seam".format(**one))
     out = {"height": fine[::finer, ::finer].astype("f4"), "at": np.array(grid["at"], "f8"), "step": np.float64(grid["step"])}

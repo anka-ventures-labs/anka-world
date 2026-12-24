@@ -2,6 +2,7 @@ shader_type spatial;
 // Open ground: the colour that an aerial photograph gives it, the grain of scans where the eye is near, rock where it is steep, and soil that shows between
 // plants. The photograph alone would be a smear at a walker's feet, a scan alone the same field for kilometres.
 render_mode diffuse_burley;
+#include "../lighting/air.gdshaderinc"
 
 // Made by tools/landscape/colour.py. Alpha is how green the ground is.
 uniform sampler2D photo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -27,6 +28,9 @@ uniform vec2 steep = vec2(0.80, 0.62);
 uniform float wet = 0.0;
 // Height of still water: what the waves reach is dark.
 uniform float water = -1000.0;
+
+// Beyond this many metres nobody draws the scrub, and the ground takes its look: domes as broad as `scrub.y`, dark between them. 0 for bare country.
+uniform vec2 scrub = vec2(0.0, 2.4);
 
 varying vec3 at;
 varying vec3 out_;
@@ -65,6 +69,22 @@ vec3 grain_of(vec3 colour, vec3 mean) {
 	return mix(vec3(light), colour / mean, 0.2);
 }
 
+// Domes that touch, from above: how high the ground of plants stands there, 0 to 1, and which way it leans.
+vec3 domes(vec2 p) {
+	ivec2 cell = ivec2(floor(p));
+	vec3 best = vec3(0.0);
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		ivec2 c = cell + ivec2(i, j);
+		uint h = uint(c.x) * 1597334677u ^ uint(c.y) * 3812015801u;
+		h = (h ^ (h >> 15u)) * 2246822519u;
+		vec3 dice = vec3(uvec3(h & 511u, (h >> 9u) & 511u, (h >> 18u) & 511u)) / 511.0;
+		vec2 d = p - vec2(c) - 0.15 - 0.7 * dice.xy;
+		float high = (0.6 + 0.4 * dice.z) * (1.0 - dot(d, d) / 0.95);
+		if (high > best.x) best = vec3(high, d * 1.5);
+	}
+	return best;
+}
+
 void fragment() {
 	vec3 up = normalize(out_);
 	float far = length(at - CAMERA_POSITION_WORLD);
@@ -94,6 +114,19 @@ void fragment() {
 		lean += (1.0 - bare) * mix(low, high, green);
 	}
 	vec3 colour = seen.rgb * detail;
+	if (scrub.x > 0.0) {
+		float cover = smoothstep(0.2, 0.42, seen.a) * (1.0 - bare);
+		// Where the scrub is drawn, the ground below it lies in its shade.
+		colour *= mix(vec3(1.0), vec3(0.56, 0.56, 0.5), cover * (1.0 - smoothstep(scrub.x - 90.0, scrub.x, far)));
+		cover *= smoothstep(scrub.x - 90.0, scrub.x, far);
+		// Where a dome is smaller than two pixels only its shade is left.
+		float seen_ = 1.0 - smoothstep(0.25, 0.8, length(fwidth(at.xz)) / scrub.y);
+		if (cover > 0.0) {
+			vec3 d = seen_ > 0.0 ? domes(at.xz / scrub.y) : vec3(0.0);
+			colour *= mix(1.0, mix(0.80, mix(0.45, 1.05, smoothstep(0.0, 0.65, d.x)), seen_), cover);
+			lean += vec3(d.y, 0.0, d.z) * 0.8 * cover * seen_;
+		}
+	}
 	if (bare > 0.01) {
 		vec3 lie = vec3(0.0);
 		vec3 whole = grain_of(laid(cliff, cliff_relief, sizes.w, share, 1.1, lie), cliff_mean);
@@ -112,4 +145,5 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.5, max(washed, wet * 0.7));
 	SPECULAR = 0.35;
+	FOG = anka_air(at, CAMERA_POSITION_WORLD);
 }

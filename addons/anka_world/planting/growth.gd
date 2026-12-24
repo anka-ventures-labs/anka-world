@@ -1,0 +1,104 @@
+extends RefCounted
+## What tools/landscape/growth.py found in a survey, as sources for thicket.gd: its trees, each where it stands, and a bush for each cell of the scrub.
+##
+##   var growth := Growth.new()
+##   growth.open("res://data/growth.json", land)      # anything with height_at(x, z)
+##   scrub.take(growth, "scrub", growth.low)
+##   trees.take(growth, "trees", growth.tall)
+
+var tall: Array = []
+var low: Array = []
+var count := 0
+var _ground: Object
+var _at := Vector2.ZERO
+var _step := 1.0
+var _columns := 0
+var _rows := 0
+var _high := PackedByteArray()
+var _tone := PackedByteArray()
+var _trees := PackedFloat32Array()
+var _blocks := {}
+
+# Metres to a side of the squares by which trees are found.
+const BLOCK := 64.0
+const TREE := 6
+
+
+func open(path: String, ground: Object) -> bool:
+	var sheet = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not sheet is Dictionary or sheet.get("version") != 1.0:
+		push_error("No growth of version 1 in " + path)
+		return false
+	var data := FileAccess.get_file_as_bytes(path.get_base_dir().path_join(sheet.file)).decompress(int(sheet.bytes), FileAccess.COMPRESSION_DEFLATE)
+	_columns = int(sheet.columns)
+	_rows = int(sheet.rows)
+	var cells := _columns * _rows
+	var half := (_columns / 2) * (_rows / 2) * 4
+	count = int(sheet.trees)
+	if data.size() != cells + half + count * TREE * 4:
+		push_error("%s is not what %s says" % [sheet.file, path])
+		return false
+	_ground = ground
+	_at = Vector2(sheet.at[0], sheet.at[1])
+	_step = sheet.step
+	_high = data.slice(0, cells)
+	_tone = data.slice(cells, cells + half)
+	_trees = data.slice(cells + half).to_float32_array()
+	tall = sheet.kinds
+	low = sheet.scrub
+	_blocks.clear()
+	for i in range(0, _trees.size(), TREE):
+		var key := Vector2i(floori(_trees[i] / BLOCK), floori(_trees[i + 1] / BLOCK))
+		if not _blocks.has(key): _blocks[key] = PackedInt32Array()
+		_blocks[key].append(i)
+	return true
+
+
+## How high the scrub stands there, in metres.
+func height(x: float, z: float) -> float:
+	var i := floori((x - _at.x) / _step + 0.5)
+	var j := floori((z - _at.y) / _step + 0.5)
+	return _high[j * _columns + i] * 0.02 if i >= 0 and j >= 0 and i < _columns and j < _rows else 0.0
+
+
+func trees(part: Rect2) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for bx in range(floori(part.position.x / BLOCK), floori(part.end.x / BLOCK) + 1):
+		for bz in range(floori(part.position.y / BLOCK), floori(part.end.y / BLOCK) + 1):
+			for i in _blocks.get(Vector2i(bx, bz), []):
+				var x := _trees[i]
+				var z := _trees[i + 1]
+				if not part.has_point(Vector2(x, z)): continue
+				# On a slope the foot stands a little in the ground.
+				out.append_array([_trees[i + 4], x, _ground.height_at(x, z) - 0.02 * _trees[i + 2] - 0.1, z, fposmod(x * 1.7 + z * 2.3, TAU), _trees[i + 2], maxf(_trees[i + 3] * 1.15, _trees[i + 2] * 0.22), _trees[i + 5]])
+	return out
+
+
+func scrub(part: Rect2) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	# Cells whose middle lies in the square, so that each belongs to one.
+	var i0 := maxi(ceili((part.position.x - _at.x) / _step), 0)
+	var j0 := maxi(ceili((part.position.y - _at.y) / _step), 0)
+	var i1 := mini(ceili((part.end.x - _at.x) / _step), _columns)
+	var j1 := mini(ceili((part.end.y - _at.y) / _step), _rows)
+	var half := _columns / 2
+	for j in range(j0, j1):
+		for i in range(i0, i1):
+			var high := _high[j * _columns + i] * 0.02
+			if high <= 0.0: continue
+			var dice := hash(Vector2i(i, j))
+			var a := (dice & 1023) / 1023.0
+			var b := ((dice >> 10) & 1023) / 1023.0
+			var c := ((dice >> 20) & 1023) / 1023.0
+			var x := _at.x + (i + (a - 0.5) * 0.95) * _step
+			var z := _at.y + (j + (b - 0.5) * 0.95) * _step
+			var t := (mini(j >> 1, _rows / 2 - 1) * half + mini(i >> 1, half - 1)) * 4
+			var kind := 1.0 if low.size() > 1 and c * 255.0 < _tone[t + 3] else 0.0
+			high *= 0.8 + 0.45 * fposmod(a * 7.0 + b, 1.0)
+			var wide := maxf(high * 1.5, 2.1) * (0.85 + 0.4 * fposmod(b * 5.0 + c, 1.0))
+			# On a slope its lower side still touches the ground.
+			var y: float = _ground.height_at(x, z)
+			var rise := minf(Vector2(_ground.height_at(x + 0.5, z) - y, _ground.height_at(x, z + 0.5) - y).length() * 2.0, 1.4)
+			out.append_array([kind, x, y - 0.12 * high - 0.05 - 0.3 * wide * rise, z, c * TAU, high + 0.15 * wide * rise, wide,
+				_tone[t] * 65536.0 + _tone[t + 1] * 256.0 + _tone[t + 2]])
+	return out
