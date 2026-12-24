@@ -526,6 +526,7 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   running. And the words about the source said more than it does.
 - `threads.gd`: `settle()` lets a game quit. Godot 4.7.2 never ends if work of low priority still waits for its turn at that moment, and a group that is done can leave some behind on a busy machine. It could also have caught somebody who
   plays. `landscape/land.gd` and `planting/thicket.gd` call it when they leave the tree. `tests/anka_quit.gd` hangs every time without it.
+  Checked afterwards with six runs of `anka_country` side by side: 71 of 262 hung without it, none of 298 with it. It is [a known fault of Godot](https://github.com/godotengine/godot/issues/126038) without a repair so far.
 
 ## A road longer than one place · 24 December 2026
 
