@@ -186,6 +186,24 @@ def sides():
     return tried
 
 
+def blinds():
+    """A zebra blind covers as much of the window as it is told, and its cloth closes when the layers are shifted."""
+    def cloth(**params):
+        place = dict(shell=dict(ceiling_height=2.6), rooms=[dict(id="a", min=[0, 0], max=[4, 3])], openings=[
+            dict(id="w", kind="window", wall_axis="z", wall_coord=0, center=2, width=1.6, from_room="a", sill=0.8, height=2.2,
+                 curtain=dict(style="zebra", params=params))])  # fmt: skip
+        s, _, _ = draw(place)
+        boxes = [q[0][:, 1] for _, m, q, _ in s.walk() if m == "textile.curtain"]
+        spans = sorted({(round(float(y.min()), 3), round(float(y.max()), 3)) for y in boxes if np.ptp(y) > 0.02})
+        return sum(b - a for a, b in spans), min((a for a, _ in spans), default=9)
+
+    open_, shut, half = cloth(drop=1), cloth(drop=1, overlap=1), cloth(drop=0.5)
+    assert 0.4 < open_[0] / shut[0] < 0.7, (open_, shut)
+    # From the foot of the blind, 6 cm above the sill, to the cassette over the head of the window.
+    assert abs(shut[0] - (2.2 - 0.045 - 0.858)) < 0.01 and abs(half[1] - (0.8 + 2.2) / 2) < 0.12, (shut, half)
+    assert cloth(drop=0.02)[0] == 0
+
+
 # ---------- whole places ----------
 
 
@@ -593,7 +611,7 @@ if __name__ == "__main__":
     assert catalog.PATH.read_text() == catalog.render(), "CATALOG.md is stale: python3 -m tools.interior.catalog"
     work.mkdir(parents=True, exist_ok=True)
     told = {}
-    for test in (every_thing, vessels, sides, turned, cloth, heights, walls, leaves, light_through, grouped, refused, readme, pictures, files):
+    for test in (every_thing, vessels, sides, blinds, turned, cloth, heights, walls, leaves, light_through, grouped, refused, readme, pictures, files):
         clock = time.time()
         told[test.__name__] = test()
         if "-v" in sys.argv:

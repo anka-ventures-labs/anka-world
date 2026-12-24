@@ -102,6 +102,8 @@ ROLES = {
     "glass": _role("glass", 181, 217, 228, opacity=0.115),
     "sheer": _role("sheer", 255, 253, 250, opacity=0.46),
     "frosted": _role("frosted", 232, 238, 240, emission=1),
+    # The sheer stripes of a blind. No lamp lights them, so they glow with the day behind them.
+    "textile.voile": _role("frosted", 250, 251, 252, opacity=0.5, emission=0.85),
     "mirror": _role("mirror", 217, 224, 226),
     "light": _role("light", 255, 229, 190, emission=1),
     "display": _role("light", 155, 218, 202, emission=0.9, roughness=0.5),

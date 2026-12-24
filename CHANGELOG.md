@@ -614,7 +614,7 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 
 ## Rooms from numbers · 24 December 2026
 
-- `tools/interior`: 87 archetypes of walls, openings, joinery, kitchens, bathrooms, furniture, lamps and small things, drawn from a description in JSON. Out come a GLB and the data that `handling` and `walking` take: doors, sliding panels,
+- `tools/interior`: 88 archetypes of walls, openings, joinery, kitchens, bathrooms, furniture, lamps and small things, drawn from a description in JSON. Out come a GLB and the data that `handling` and `walking` take: doors, sliding panels,
   curtains, seats, taps, things to pick up, blocks, floors and the walking grid. On request the light is baked with `tools/roomlight` and the finishes get pictures. Nothing here could furnish a room before.
 - A description is checked first, and a slip is told in words with the way out. `CATALOG.md` is written from the code, and a test keeps it current.
 - `addons/anka_world/interior/furnished.gd` opens such a place in a game, `baked.gdshader` shows its light with the picture of each finish.

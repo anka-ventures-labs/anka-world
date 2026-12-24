@@ -1,7 +1,7 @@
 # interior
 
 Rooms from numbers. Describe walls, openings, furniture and small things in a JSON file, and get a model with doors that open, seats
-to sit on, cups to pick up, floors to walk on and, if you like, baked light. 87 archetypes: [CATALOG.md](CATALOG.md) lists each with
+to sit on, cups to pick up, floors to walk on and, if you like, baked light. 88 archetypes: [CATALOG.md](CATALOG.md) lists each with
 its styles, sizes, finishes and parameters.
 
 ```sh
@@ -51,7 +51,7 @@ therefore lies half its depth plus half the wall (0.06 m unless `wall_thickness`
 
 | Part | Fields |
 | --- | --- |
-| `shell` | `ceiling_height`. Optional: `wall_thickness`, `ceiling_finish`, `baseboard` (`height`, `finish`), `cornice` (`height`, `depth`, `finish`), `lamp_color` |
+| `shell` | `ceiling_height`. Optional: `wall_thickness`, `ceiling_finish`, `baseboard` (`height`, `finish`), `cornice` (`height`, `depth`, `finish`), `lamp_color`, `downlight` (`deep` or `flush`) |
 | `rooms` | `id`, and `min` with `max`, or `rects` that touch, for an L. Optional: `floor_y`, `indoors`, `finishes` (`floor`, `walls`, `wall_tile`), `soffits` (lower parts of the ceiling), `accents` (a wall or a part of it in another finish), `baseboard`, `cornice: false`, `lighting` (`downlights`: `auto`, `none` or points, and lit `strips`) |
 | `openings` | `id`, `kind`, `wall_axis`, `wall_coord`, `center`, `width`, `from_room`. `wall_axis: "x"` is a wall of constant x: `wall_coord` is its x and `center` a z. `to_room` is another room, or left out for the outside. `hinge` and `active` are -1 for the low end of the wall and 1 for the high end, `swing_dir` 1 opens toward larger numbers. A window or a slider can have a `curtain`, an entrance a `landing` |
 | `fixtures` | `id`, `type`, `room`, `pos`. Optional: `style`, `yaw_deg`, `size` (what it covers on the plan **after** turning, `[along x, along z]`), `mirror_x`, `params`, `finishes`, `loose` |

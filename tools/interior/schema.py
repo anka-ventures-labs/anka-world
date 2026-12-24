@@ -264,6 +264,7 @@ def shell():
         wall_thickness=num(0.06, 0.4),
         baseboard=obj(height=num(0, 0.3), finish=ROLE),
         lamp_color=COLOUR,
+        downlight=dict(enum=["deep", "flush"]),
         cornice=obj(["height"], height=num(0, 0.3), depth=num(0.02, 0.3), finish=ROLE),
     )
 
