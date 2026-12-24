@@ -1,7 +1,7 @@
 # Credits
 
 Microsoft Rocketbox avatars and recorded motions, https://github.com/microsoft/Microsoft-Rocketbox, commit 0943055db6ec570bcef9f2c8b41c9e5467c808f9:
-Female_Adult_08, 12, 13 and 17, Male_Adult_01, 04, 06 and 16. For women and for men each: idle_neutral_01, idle_look_around_01 and 02, gestic_talk_relaxed_01,
+Female_Adult_03, 08, 12, 13 and 17, Male_Adult_01, 04, 06, 09 and 16. For women and for men each: idle_neutral_01, idle_look_around_01 and 02, gestic_talk_relaxed_01,
 gestic_listen_relaxed_01 and take_picture.
 
 Changed for Atum World: thinned, small bones joined, pictures made smaller and joined, shade baked in, motions put onto each body's own bones at twelve frames a second,
