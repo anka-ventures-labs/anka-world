@@ -41,10 +41,11 @@ static func picture(path: String) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-# The tools leave word beside a picture how Godot is to keep it. Until it has done so nothing says where.
+# Word beside a picture tells how Godot is to keep it, and where once it has. Only the word goes into Git, so in a fresh copy nothing lies there yet.
 static func _imported(path: String) -> bool:
 	var told := ConfigFile.new()
-	return told.load(path + ".import") != OK or Array(told.get_section_keys("remap")).any(func(key): return key.begins_with("path"))
+	if told.load(path + ".import") != OK: return true
+	return Array(told.get_section_keys("remap")).any(func(key): return key.begins_with("path") and FileAccess.file_exists(told.get_value("remap", key)))
 
 
 ## The mean colour of a picture, linear.

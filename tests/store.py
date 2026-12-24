@@ -29,6 +29,9 @@ def refused(words, *call):
 def tree(at): return {p.relative_to(at).as_posix(): p.read_bytes() for p in sorted(at.rglob("*")) if p.is_file()}
 
 
+def sums(rows): return hashlib.sha256("".join(f"{hashlib.sha256(body).hexdigest()}  {name}\n" for name, body, _ in sorted(rows)).encode()).hexdigest()
+
+
 def forged(shelf, book, entries, **more):
     """A pack that says it is right, with whatever inside."""
     data = io.BytesIO()
@@ -41,7 +44,7 @@ def forged(shelf, book, entries, **more):
     sha = hashlib.sha256(raw).hexdigest()
     file = f"bad-{sha[:12]}.tar.xz"
     (shelf / file).write_bytes(raw)
-    book.write_text(json.dumps({"version": 1, "packs": {"bad": {"file": file, "bytes": len(raw), "sha256": sha, "contents": "0", "files": len(entries), "size": 1000, "holds": ["data/one"], "leave": [], **more}}}))
+    book.write_text(json.dumps({"version": 1, "packs": {"bad": {"file": file, "bytes": len(raw), "sha256": sha, "contents": sums(entries), "files": len(entries), "size": sum(len(e[1]) for e in entries), "holds": ["data/one"], "leave": [], **more}}}))
 
 
 with tempfile.TemporaryDirectory() as t:
@@ -81,10 +84,16 @@ with tempfile.TemporaryDirectory() as t:
     (there / "data/one/empty").unlink()
     (there / "sources/mine.txt").write_text("mine")
     assert say("get", other)[1] == "one: 1 files brought\n" and (there / "sources/mine.txt").read_text() == "mine"
+    # The same in a folder that the pack holds: it stays, and nobody says that all is as in the list.
+    (there / "data/one/mine.txt").write_text("mine")
+    assert say("get", other) == (0, "one: there. 1 more here are in no pack\n") and (there / "data/one/mine.txt").exists() and say("check", other)[0] == 1
+    (there / "data/one/mine.txt").unlink()
+    refused("no list", "get", there / "sotre.json")
+    refused("no list", "check", there / "sotre.json")
     # Work of one's own is not written over by chance.
     (there / "data/one/ground.bin").write_bytes(b"better")
     (there / "data/one/empty").unlink()
-    assert say("check", other) == (1, "one: not as in the list\n")
+    assert say("check", other) == (1, "one: not as in the list, or there is more\n")
     refused("Keep yours", "get", other)
     assert (there / "data/one/ground.bin").read_bytes() == b"better" and not (there / "data/one/empty").exists(), "half of it was written"
     assert say("get", other, "--over")[1] == "one: 2 files brought\n" and (there / "data/one/ground.bin").read_bytes() == dice
@@ -111,17 +120,53 @@ with tempfile.TemporaryDirectory() as t:
     # Packs that lie: out of the place, beside what was named, links, too large, twice.
     file = tarfile.REGTYPE
     for entries in ([("../out", b"x", file)], [("/tmp/out", b"x", file)], [("data/two/x", b"x", file)], [("data/one/../../out", b"x", file)], [("data/one/x", b"/etc/passwd", tarfile.SYMTYPE)],
-                    [("data/one/x", b"y" * 1001, file)], [("data/one/x", b"1", file), ("data/one/x", b"2", file)]):
+                    [("data/one/x", b"1", file), ("data/one/x", b"2", file)],
+                    # A Mac has one place for both, and nothing lies in a file.
+                    [("data/one/A", b"1", file), ("data/one/a", b"2", file)], [("data/one/D/x", b"1", file), ("data/one/d/y", b"2", file)], [("data/one/x", b"1", file), ("data/one/x/y", b"2", file)],
+                    [("data/one/\u00f6", b"1", file), ("data/one/o\u0308", b"2", file)]):
         forged(shelf, other, entries)
         before = tree(there)
         try: say("get", other, "--over")
         except store.Trouble: pass
         else: raise AssertionError(f"{entries[0][0]} was taken")
         assert tree(there) == before and not (t / "out").exists(), entries[0][0]
+    # What the list says and what is inside differ: left out, too many, too few, too large, too small, other bytes.
+    two = [("data/one/x", b"xx", file), ("data/one/y.npz", b"yy", file)]
+    for wrong in ({"leave": ["*.npz"]}, {"files": 1}, {"files": 3}, {"size": 3}, {"size": 5}, {"contents": "0"}):
+        forged(shelf, other, two, **wrong)
+        before = tree(there)
+        try: say("get", other, "--over")
+        except store.Trouble: pass
+        else: raise AssertionError(f"{wrong} was taken")
+        assert tree(there) == before, wrong
     for wrong in ({"file": "../../x.tar.xz"}, {"holds": ["../here"]}, {"holds": ["/"]}):
         forged(shelf, other, [("data/one/x", b"x", file)], **wrong)
         refused("no ", "get", other)
-    # A folder here that leads elsewhere.
+    # Somebody saves a file while the pack is on its way.
+    forged(shelf, other, [("data/one/late", b"theirs", file)])
+    real, late = os.link, there / "data/one/late"
+
+    def saved(a, b):
+        late.write_text("mine")
+        return real(a, b)
+    os.link = saved
+    try: refused("meanwhile", "get", other)
+    finally: os.link = real
+    assert late.read_text() == "mine", "what somebody saved is gone"
+    late.unlink()
+
+    # A disk that knows no second name for a file.
+    def none(a, b): raise OSError("not supported")
+    os.link = none
+    try: assert say("get", other)[0] == 0 and late.read_bytes() == b"theirs"
+    finally: os.link = real
+
+    # A folder here that leads elsewhere, in the place or out of it.
+    (there / "data/two").mkdir()
+    shutil.rmtree(there / "data/one")
+    (there / "data/one").symlink_to(there / "data/two")
+    refused("link", "get", other, "--over")
+    assert not list((there / "data/two").iterdir()), "written through a link"
     forged(shelf, other, [("data/one/x", b"x", file)])
     shutil.rmtree(there / "data")
     (t / "elsewhere/one").mkdir(parents=True)
@@ -130,4 +175,28 @@ with tempfile.TemporaryDirectory() as t:
     assert not (t / "elsewhere/one/x").exists() and not list(there.glob(".store*")), "something was left behind"
     (here / "data/one/way").symlink_to("/etc")
     refused("is a link", "put", book, "one", "data/one")
+    (here / "data/one/way").unlink()
+    (t / "elsewhere/one/secret").write_text("not of this place")
+    (here / "way").symlink_to(t / "elsewhere")
+    refused("is a link", "put", book, "one", "way/one")
+
+    # Names that are free to guess lead nowhere.
+    precious = t / "precious"
+    precious.write_text("keep")
+    (here / "store.json.new").symlink_to(precious)
+    (here / "data/one/ground.bin").write_bytes(b"third")
+    say("put", book, "one", "data/one")
+    new = json.loads(book.read_text())["packs"]["one"]["file"]
+    (shelf / new).unlink()
+    (shelf / (new + ".part")).symlink_to(precious)
+    say("put", book, "one", "data/one")
+    assert precious.read_text() == "keep" and not book.is_symlink() and not (shelf / new).is_symlink(), "a link was followed"
+    # A file that is another one for the moment in which it is packed, and then as before.
+    ground, whole = here / "data/one/ground.bin", Path.read_bytes
+    Path.read_bytes = lambda at: b"other" if at.resolve() == ground.resolve() else whole(at)
+    before = book.read_text()
+    (here / "data/one/ground.bin").write_bytes(b"fourth")
+    try: refused("changed the files", "put", book, "one", "data/one")
+    finally: Path.read_bytes = whole
+    assert book.read_text() == before and not list(shelf.glob(".coming*")) and not list(here.glob(".coming*")), "half a pack was listed"
 print("PASS a store: there and back, other states, damage, lies and links")

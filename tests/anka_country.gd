@@ -136,6 +136,13 @@ func coast(folder: String, plants: String) -> void:
 	# The ground below the trees lies where they stand: a pixel for each cell, whose middles the survey names.
 	var under := Surface.picture(folder.path_join(growth.below))
 	expect(growth.below == "floor.webp" and under and Vector2(under.get_size()) * 2.0 == growth.ground().size and growth.ground().position == Vector2(-401, -401), "Below the trees: %s" % growth.ground())
+	# In a copy out of Git the word beside it names a file that nobody has made.
+	var copy: String = folder.path_join("copied.webp")
+	DirAccess.copy_absolute(folder.path_join(growth.below), copy)
+	var word := FileAccess.open(copy + ".import", FileAccess.WRITE)
+	word.store_string("[remap]\n\nimporter=\"texture\"\ntype=\"CompressedTexture2D\"\npath.bptc=\"res://.godot/imported/copied.bptc.ctex\"\npath.astc=\"res://.godot/imported/copied.astc.ctex\"\n")
+	word.close()
+	expect(Surface.picture(copy) != null, "A picture out of a fresh copy does not open")
 	var floor_ := ShaderMaterial.new()
 	floor_.shader = Surface.Look
 	Surface.below(floor_, under, growth.ground(), 80.0)
@@ -181,6 +188,14 @@ func coast(folder: String, plants: String) -> void:
 	scrub.fill(eye)
 	expect(shades.call() > first.near and shades.call() < first.near + first.mid and throwing.call() == 0, "%d plants throw shade as far as 30 m, %s stand there" % [shades.call(), first])
 	expect(scrub.counts().mid == first.mid, "Less shade, fewer plants")
+	# Never farther than plants have leaves, nor nearer than those near, and nothing far off throws any.
+	for ask in [[500.0, 50.0], [2.0, 15.0]]:
+		scrub.open(plants, {"far": 150.0, "mid": 50.0, "near": 15.0, "shade": ask[0], "far_shadows": true})
+		scrub.take(growth, "scrub", growth.low)
+		scrub.fill(eye)
+		expect(scrub.profile.shade == ask[1] and throwing.call() == 0, "Shade for %s m" % ask[0])
+		expect(shades.call() == first.near if ask[0] < 50.0 else shades.call() >= first.mid, "%d plants throw it, %s stand there" % [shades.call(), first])
+		for tile in scrub._tiles.values(): expect(tile.node == null or tile.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Panes throw shade beyond it")
 	# The same one opened again for something else has nothing left of the first.
 	expect(scrub.open(plants, {"far": 200.0, "mid": 60.0, "near": 20.0}), "It does not open again")
 	scrub.fill(eye)

@@ -85,10 +85,15 @@ def open_ground(tone, bare, step):
     return out
 
 
-def floor(tone, high, dry, step, least):
-    """What lies below crowns, red, green and blue as a picture has them, and how much they hide of it. Their shadows lie beside them, as dark places."""
+def floor(tone, high, dry, step, least, at, broad):
+    """What lies below the crowns of these trees, red, green and blue as a picture has them, and how much they hide of it. Their shadows lie beside them, as dark places."""
     seen = linear(tone[..., :3])
-    crown = ndimage.binary_dilation(high >= least * 0.8, np.ones((3, 3)))
+    if not len(at): return np.dstack([shown(open_ground(seen, dry & (high < 0.3), step)), np.zeros(high.shape)])
+    # High scrub is no crown, and what no tree stands for is not drawn as one.
+    seed, wide = np.ones(high.shape, bool), np.zeros(high.shape)
+    seed[tuple(at.T)], wide[tuple(at.T)] = False, broad
+    off, near = ndimage.distance_transform_edt(seed, return_indices=True)
+    crown = ndimage.binary_dilation((high >= least * 0.8) & (off * step < np.maximum(wide[tuple(near)] / 2, 4) + 2), np.ones((3, 3)))
     away = ndimage.distance_transform_edt(~crown) * step
     bare = dry & (high < 0.3)
     light = lambda v: v @ [0.3, 0.6, 0.1]
@@ -110,11 +115,13 @@ def growth(plan):
     y, up = ground(x, z), ground.up(x, z)
     picture = Image.open(plan["colour"]).convert("RGBA")
     (px, pz), pixel = plan["area"]["at"], plan["pixel"]
-    # One pixel for a cell, as a mean of what it covers.
-    size = round(picture.width * pixel / step), round(picture.height * pixel / step)
-    small = np.asarray(picture.resize(size, Image.BOX), "f4") / 255
-    r, c = (np.clip(np.floor((v - v0) / step).astype(int), 0, n - 1) for v, v0, n in ((z, pz, small.shape[0]), (x, px, small.shape[1])))
-    tone = small[r, c]
+    # A cell is as wide as a step around the point that was surveyed, and takes the mean of what the picture has there. Beyond its edge the picture goes on as it ends.
+    k, left, top = step / pixel, (x0 - step / 2 - px) / pixel, (z0 - step / 2 - pz) / pixel
+    more = max(0, *(int(np.ceil(v)) for v in (-left, -top, left + columns * k - picture.width, top + rows * k - picture.height)))
+    full = np.pad(np.asarray(picture), ((more, more), (more, more), (0, 0)), "edge")
+    box = (left + more, top + more, left + more + columns * k, top + more + rows * k)
+    cells = lambda what: np.asarray(Image.fromarray(what).resize((columns, rows), Image.BOX, box), "f4") / 255
+    tone = cells(full)
     green, light = tone[..., 3], tone[..., :3] @ [0.3, 0.6, 0.1]
     # What a laser calls high on a cliff is mostly the cliff.
     steep = np.hypot(up[..., 0], up[..., 2]) / np.maximum(up[..., 1], 1e-3)
@@ -145,8 +152,8 @@ def growth(plan):
         colour = np.rint(np.clip(np.stack([ndimage.uniform_filter(tone[..., b], 3)[i] for b in range(3)], 1), 0, 1) * 255) @ [65536, 256, 1]
         trees = np.column_stack([x[i], z[i], tall, broad, which, colour]).astype("f4")[which >= 0]
     # Pillow weighs colours by alpha, which is good for plants and makes sand black.
-    plain = np.asarray(picture.convert("RGB").resize(size, Image.BOX), "f4") / 255
-    below = floor(plain[r, c], high, y > water + 1.0, step, least)
+    drawn = at[which >= 0] if len(at) else at
+    below = floor(cells(np.ascontiguousarray(full[..., :3])), high, y > water + 1.0, step, least, drawn, broad[which >= 0] if len(at) else broad)
     # Under crowns stands little, and nobody sees it.
     low = np.where(ndimage.maximum_filter(high, 3) >= least, np.where(high < least, high, 0), high)
     low = np.where(low < 0.3, 0, np.minimum(low, least))

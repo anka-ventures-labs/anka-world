@@ -36,7 +36,7 @@ mattered. Half of it was one line: `ALPHA_ANTIALIASING_EDGE` makes Godot draw le
 In still pictures nobody could tell, and between frames that move by 3 cm the leaves flicker no more than before (7.0 against 7.2 of 255, trees 4.8 against 4.8). **So a game needs SMAA or the like over the whole picture**: the
 edges of leaves are no longer smoothed by the leaves themselves.
 
-`shade` is how far plants throw shade, for `thicket.gd`. Bushes need 50 m. Trees need it as far as they are drawn, which is what happens without the setting.
+`shade` is how far plants throw shade, for `thicket.gd`. Bushes need 50 m. It ends at `mid` at the latest, and nothing beyond throws any, `far_shadows` or not. Trees need it as far as they are drawn, which is what happens without the setting.
 
 **Limits.** Level ground for the lawn. Nobody pushes a branch aside. The wind is one clock, `anka_cloud_clock` of `lighting/`, and `breeze` is a setting, not the
 weather. Between 27 and 34 m two forms share the pixels, which shows as grain in a still picture without anti-aliasing over time.

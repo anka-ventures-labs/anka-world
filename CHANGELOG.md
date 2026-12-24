@@ -566,8 +566,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 ## Large data outside Git · 24 December 2026
 
 - `tools/play/store.py`: a stretch of road is some 40 MB, a hundred of them too much for Git. `put` packs what a place names into a store, a folder that a cloud drive or a disk shows, and writes size and hash into a list that belongs in Git.
-  `get` brings back the same bytes, from a folder or an https address. It opens nothing whose hash is wrong, writes only below what the list names, and never over files that were changed here unless told to. Packs are never replaced, so an older
-  state of the place finds its own.
+  `get` brings back the same bytes, from a folder or an https address. It opens nothing whose hash is wrong, looks at all of a pack before it writes any of it, goes through no links, and never over files that were changed here unless told to, nor
+  over one that somebody saves in that moment. Packs are never replaced, so an older state of the place finds its own.
 - `tests/store.py`: there and back, damaged, swapped and hostile packs, links that lead out, and changed files that stay.
 
 ## Scrub at a fair price · 24 December 2026
@@ -583,4 +583,6 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   What the ground is like below real trees nobody has seen from the air, so leaf litter is not in it.
 - It holds as far as the game draws the sun's shade, `shade` in the look of a road, 100 m. Beyond that the photograph stays as it was.
 - `tools/polyhaven.py` `told()`: how Godot is to keep a picture, now also beside the photographs that `colour.py`, `growth.py` and `far.py` write. Without that word they lay in the graphics card uncompressed and without smaller copies.
-  `ground.gd` `picture()` reads such a picture from its file as long as Godot has not imported it.
+  `ground.gd` `picture()` reads such a picture from its file as long as Godot has not imported it, as in a fresh copy out of Git.
+- `growth.py` read the photograph a metre southeast of what the laser had surveyed, half a cell. Trees stand where they stood, their tone and the edge of the green move by that metre.
+- A review by another model found ten faults in this and the two entries above, half of them in the store. All are mended.

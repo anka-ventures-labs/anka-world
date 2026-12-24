@@ -14,7 +14,8 @@ extends "grove.gd"
 
 const Threads := preload("../threads.gd")
 const ROW := 8
-# "shade": metres to which a plant throws shade, whichever form is drawn there. Without it each form throws its own as far as it is drawn.
+# "shade": metres to which plants throw shade, more than `near` and `mid` at most, whichever form is drawn there. None beyond, and so no "far_shadows".
+# Without it each form throws its own as far as it is drawn.
 const SCRUB := {"near": 24.0, "mid": 80.0, "far": 420.0, "band": 6.0, "tile": 48.0, "step": 4.0, "breeze": 0.06, "tasks": 6}
 
 var kinds: Array = []
@@ -34,7 +35,15 @@ var _shown := 0
 
 
 func open(folder: String, more := {}) -> bool:
-	return super.open(folder, SCRUB.merged(more, true))
+	if not super.open(folder, SCRUB.merged(more, true)): return false
+	if profile.has("shade"):
+		profile.shade = clampf(profile.shade, profile.near, profile.mid)
+		profile.far_shadows = false
+		if profile.shade <= profile.near: profile.mid_shadows = false
+	return true
+
+
+func _shade() -> float: return profile.get("shade", profile.near)
 
 
 func clear() -> void:

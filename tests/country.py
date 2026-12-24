@@ -272,6 +272,19 @@ def judge(coast):
         assert cell(x, z)[3] > 0.95 and cell(x + 8, z)[3] > 0.6, ("a crown or its shadow stays on the ground", (x, z), cell(x, z), cell(x + 8, z))
         assert np.abs(cell(x, z)[:3] - real(x, z)).max() < 0.08, ("the ground below a tree has another colour than beside it", (x, z), cell(x, z), real(x, z))
     lone = [below[j, i, 3] for j in range(60, 160, 5) for i in range(60, 340, 5) if min(math.dist((i * 2 - 400, j * 2 - 400), p) for p in high) > 20 and abs(i * 2 - 400 - coast.road(j * 2 - 400)) > 14]
+    # Where nothing is a tree nothing is hidden, neither by scrub as high as a man can reach nor by a dark spot.
+    flat = np.full((60, 60, 3), 0.5)
+    flat[20:24, 20:24] = 0.1
+    none = np.zeros((0, 2), int), np.zeros(0)
+    for tall_ in (0.0, 2.5):
+        assert growth.floor(flat, np.full((60, 60), tall_), np.ones((60, 60), bool), 2, 3.0, *none)[..., 3].max() == 0, ("a crown without a tree", tall_)
+    one = growth.floor(flat, np.full((60, 60), 2.5), np.ones((60, 60), bool), 2, 3.0, np.array([[30, 30]]), np.array([6.0]))[..., 3]
+    assert one[30, 30] > 0.95 and one[5, 5] == 0 and (one > 0.5).mean() < 0.05, ("scrub counts as the crown of the one tree in it", (one > 0.5).mean())
+    # Each cell has the colour of the point that was surveyed, and not of a metre beside it.
+    ramp = np.repeat(np.clip(128 + 3 * v, 0, 255)[None], len(v), 0)
+    Image.fromarray(np.rint(np.dstack([ramp, ramp.T, ramp, np.full(ramp.shape, 255)])).astype("u1")).save(at / "ramp.png")
+    got = growth.growth({**plan, "colour": str(at / "ramp.png"), "trees": []})[4][200, 200] * 255
+    assert np.abs(got[:2] - 128).max() < 1.5 and got[3] == 0, ("the photograph lies beside the survey", got)
     assert len(lone) > 20 and np.median(lone) == 0 and np.mean(lone) < 0.05, ("open ground counts as hidden", len(lone), np.mean(lone))
     assert json.loads((at / "growth.json").read_text())["floor"] == "floor.webp" and Image.open(at / "floor.webp").size == low.shape[::-1], "the ground below trees is not beside the plants"
 

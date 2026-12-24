@@ -8,9 +8,10 @@ LIST is a file such as store.json in the place's folder and belongs in Git: for 
 lies in. The store is a folder, such as one that Google Drive or a disk shows, or for `get` an https address. It is named by --store, or else by ATUM_STORE, or else by "store" in LIST.
 A folder of your own stays out of LIST: its path may hold your name.
 
-A pack is never changed in the store: new contents get a new file, so an older state of the place still finds its own. `put` reads the pack back before it goes into the list. `get` looks
-at the hash before it opens anything, takes plain files only and only below what the list says, and writes nothing if a file here is another one, unless you say --over. Files that are
-there and in no pack are left alone. The game reads the files that `get` wrote and never the store.
+A pack is never changed in the store: new contents get a new file, so an older state of the place still finds its own. `put` lists what went into the pack, and nothing if the files changed
+meanwhile. `get` looks at the hash before it opens anything, and at all of the contents before it writes. It takes plain files only, those of the list and no others, goes through no links, and
+writes nothing if a file here is another one, unless you say --over. Files of your own that are in no pack are left alone and told: `check` counts them as a difference, since it cannot know
+which they are. The game reads the files that `get` wrote and never the store.
 """
 import argparse
 import fnmatch
@@ -24,6 +25,7 @@ import shutil
 import sys
 import tarfile
 import tempfile
+import unicodedata
 import urllib.request
 from pathlib import Path, PurePosixPath
 
@@ -49,31 +51,69 @@ def plain(path):
     return path
 
 
-def left(path, leave): return any(fnmatch.fnmatch(part, g) for g in NEVER for part in PurePosixPath(path).parts) or any(fnmatch.fnmatch(path, g) for g in leave)
+def left(path, leave): return any(fnmatch.fnmatchcase(part, g) for g in NEVER for part in PurePosixPath(path).parts) or any(fnmatch.fnmatchcase(path, g) for g in leave)
+
+
+def own(home, path):
+    """Where that lies, if no link leads there."""
+    at = home
+    for part in PurePosixPath(plain(path)).parts:
+        if at != home and at.exists() and not at.is_dir(): raise Trouble(f"{at.relative_to(home)} is a file, and {path} would lie in it")
+        at = at / part
+        if at.is_symlink(): raise Trouble(f"{at.relative_to(home)} is a link. Neither a pack nor the place goes through one")
+    return at
 
 
 def files(home, holds, leave):
     """All files that belong to a pack, as they are here."""
     found = set()
-    for top in holds:
-        at = home / plain(top)
-        for p in [at] if at.is_file() or at.is_symlink() else sorted(at.rglob("*")):
-            name = p.relative_to(home).as_posix()
-            if left(name, leave): continue
-            if p.is_symlink(): raise Trouble(f"{name} is a link. A pack holds files")
-            if p.is_file(): found.add(name)
+
+    def look(at):
+        name = at.relative_to(home).as_posix()
+        if left(name, leave): return
+        if at.is_symlink(): raise Trouble(f"{name} is a link. A pack holds files")
+        if at.is_dir():
+            for one in sorted(at.iterdir()): look(one)
+        elif at.is_file(): found.add(name)
+    for top in holds: look(own(home, top))
     return sorted(found)
 
 
-def contents(home, names):
-    """One hash for all of them, names and bytes."""
-    sum_ = hashlib.sha256()
-    for name in names: sum_.update(f"{digest(home / name)}  {name}\n".encode())
-    return sum_.hexdigest()
+def apart(names):
+    """Names that every disk keeps apart: a Mac takes A for a, and a file is no folder."""
+    spelt, whole = {}, set(names)
+    for name in names:
+        parts = PurePosixPath(name).parts
+        for k in range(1, len(parts) + 1):
+            path = "/".join(parts[:k])
+            if spelt.setdefault(unicodedata.normalize("NFC", unicodedata.normalize("NFC", path).casefold()), path) != path or (k < len(parts) and path in whole):
+                raise Trouble(f"{name} and another file cannot lie on one disk")
 
 
-def read(book):
-    if not book.exists(): return {"version": 1, "packs": {}}
+def together(sums):
+    """One hash for all of them, names and bytes, out of the hash of each."""
+    return hashlib.sha256("".join(f"{sums[name]}  {name}\n" for name in sorted(sums)).encode()).hexdigest()
+
+
+def contents(home, names): return together({name: digest(home / name) for name in names})
+
+
+def publish(at, fill):
+    """A new file in one step: under a name of its own until it is whole."""
+    handle, coming = tempfile.mkstemp(prefix=".coming-", dir=at.parent)
+    os.close(handle)
+    coming = Path(coming)
+    try:
+        fill(coming)
+        coming.chmod(0o644)
+        os.replace(coming, at)
+    finally:
+        if coming.exists(): coming.unlink()
+
+
+def read(book, new=False):
+    if new and not book.exists(): return {"version": 1, "packs": {}}
+    if not book.is_file(): raise Trouble(f"There is no list {book.name} there")
     try: said = json.loads(book.read_text())
     except ValueError: raise Trouble(f"{book} is no JSON")
     if said.get("version") != 1: raise Trouble(f"{book} is of a version that this tool does not know")
@@ -83,10 +123,7 @@ def read(book):
     return said
 
 
-def write(book, said):
-    new = book.with_name(book.name + ".new")
-    new.write_text(json.dumps(said, indent=1, ensure_ascii=False, sort_keys=True) + "\n")
-    os.replace(new, book)
+def write(book, said): publish(book, lambda at: at.write_text(json.dumps(said, indent=1, ensure_ascii=False, sort_keys=True) + "\n"))
 
 
 def folder(where):
@@ -98,33 +135,38 @@ def folder(where):
 
 def put(book, name, holds, leave, where):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", name): raise Trouble(f"{name!r}: a name has letters, digits, _ and - only")
-    home, store, said = book.parent, folder(where), read(book)
+    home, store, said = book.parent, folder(where), read(book, new=True)
     for path in holds:
-        if not (home / plain(path)).exists(): raise Trouble(f"There is no {path}")
+        if not own(home, path).exists(): raise Trouble(f"There is no {path}")
     names = files(home, holds, leave)
     if not names: raise Trouble("Nothing to pack")
-    same = contents(home, names)
+    apart(names)
     old = said["packs"].get(name)
-    if old and (old["contents"], old["holds"], old["leave"]) == (same, holds, leave) and (store / old["file"]).is_file() and digest(store / old["file"]) == old["sha256"]:
+    if old and (old["holds"], old["leave"]) == (holds, leave) and old["contents"] == contents(home, names) and (store / old["file"]).is_file() and digest(store / old["file"]) == old["sha256"]:
         return old, False
     with tempfile.TemporaryDirectory(prefix="store") as work:
-        made = Path(work) / "pack"
+        made, sums, size = Path(work) / "pack", {}, 0
         with lzma.open(made, "wb", preset=6) as z, tarfile.open(fileobj=z, mode="w", format=tarfile.PAX_FORMAT) as tar:
             for path in names:
                 data = (home / path).read_bytes()
+                # The list tells of these very bytes, whatever the file holds a moment later.
+                sums[path], size = hashlib.sha256(data).hexdigest(), size + len(data)
                 # Nothing of this computer or its owner goes along.
                 one = tarfile.TarInfo(path)
                 one.size, one.mode = len(data), 0o644
                 tar.addfile(one, io.BytesIO(data))
+        same = together(sums)
+        if contents(home, files(home, holds, leave)) != same: raise Trouble("Somebody changed the files meanwhile. Once more, please")
         sha = digest(made)
         file = f"{name}-{sha[:12]}.tar.xz"
-        # Under another name until it is whole: whoever looks meanwhile finds nothing.
-        coming = store / (file + ".part")
-        shutil.copyfile(made, coming)
-        if digest(coming) != sha: raise Trouble("The store does not give back what was put there")
-        os.replace(coming, store / file)
-        if contents(home, files(home, holds, leave)) != same: raise Trouble("Somebody changed the files meanwhile. Once more, please")
-        pack = {"file": file, "bytes": made.stat().st_size, "sha256": sha, "contents": same, "files": len(names), "size": sum((home / p).stat().st_size for p in names), "holds": holds, "leave": leave}
+
+        def lay(at):
+            shutil.copyfile(made, at)
+            if digest(at) != sha: raise Trouble("The store does not give back what was put there")
+        publish(store / file, lay)
+        pack = {"file": file, "bytes": made.stat().st_size, "sha256": sha, "contents": same, "files": len(names), "size": size, "holds": holds, "leave": leave}
+    # The list may have got another pack in the meantime.
+    said = read(book, new=True)
     said["packs"][name] = pack
     write(book, said)
     return pack, True
@@ -147,33 +189,62 @@ def bring(pack, where, to):
     if to.stat().st_size != pack["bytes"] or digest(to) != pack["sha256"]: raise Trouble(f"{pack['file']} is not the file of the list. Nothing was taken from it")
 
 
+def unpack(pack, packed, work):
+    """The files of a pack by name, each lying in `work` under a number, with the hash of each. All of it is what the list says, or nothing is."""
+    came, sums, size = {}, {}, 0
+    with lzma.open(packed) as z, tarfile.open(fileobj=z, mode="r|") as tar:
+        for one in tar:
+            path = plain(one.name)
+            size += one.size
+            if not one.isreg() or path in came or len(came) == pack["files"] or size > pack["size"] or left(path, pack["leave"]) or not any(path == top or path.startswith(top + "/") for top in pack["holds"]):
+                raise Trouble(f"{pack['file']} holds {path}, which does not belong there")
+            came[path] = work / str(len(came))
+            with open(came[path], "wb") as out: shutil.copyfileobj(tar.extractfile(one), out)
+            sums[path] = digest(came[path])
+    apart(sorted(came))
+    if len(came) != pack["files"] or size != pack["size"] or together(sums) != pack["contents"]: raise Trouble(f"{pack['file']} does not hold what the list says")
+    return came, sums
+
+
+def lay_new(came, at):
+    """There where nothing is. Whatever somebody has saved there a moment ago stays."""
+    try:
+        try: os.link(came, at)
+        except FileExistsError: raise
+        except OSError:
+            # A disk without second names for one file.
+            with open(at, "xb") as out, open(came, "rb") as data:
+                try: shutil.copyfileobj(data, out)
+                except BaseException:
+                    at.unlink()
+                    raise
+    except FileExistsError: raise Trouble(f"{at.name} has come here meanwhile, and stays. Once more, please")
+
+
 def get(book, name, pack, where, over=False):
-    home = book.parent.resolve()
-    if contents(home, files(home, pack["holds"], pack["leave"])) == pack["contents"]: return 0
+    """How many files it brought, and how many there are here besides that are in no pack."""
+    home = book.parent
+    names = files(home, pack["holds"], pack["leave"])
+    if contents(home, names) == pack["contents"]: return 0, 0
     # Beside the place, so that a file goes to where it belongs in one step.
     with tempfile.TemporaryDirectory(prefix=".store", dir=home) as work:
         work = Path(work)
         bring(pack, where, work / "pack")
-        seen, size = {}, 0
-        with lzma.open(work / "pack") as z, tarfile.open(fileobj=z, mode="r|") as tar:
-            for one in tar:
-                path = plain(one.name)
-                size += one.size
-                if not one.isreg() or path in seen or size > pack["size"] or not any(path == top or path.startswith(top + "/") for top in pack["holds"]): raise Trouble(f"{pack['file']} holds {path}, which does not belong there")
-                seen[path] = work / str(len(seen))
-                with open(seen[path], "wb") as out: shutil.copyfileobj(tar.extractfile(one), out)
+        came, sums = unpack(pack, work / "pack", work)
         new, other = [], []
-        for path, came in seen.items():
-            at = home / path
-            # A folder here that is a link would lead out of the place.
-            if not at.parent.resolve().is_relative_to(home) or at.is_symlink() or at.is_dir(): raise Trouble(f"{path} here is a link or a folder")
+        for path in came:
+            at = own(home, path)
+            if at.is_dir(): raise Trouble(f"{path} is a folder here")
             if not at.exists(): new.append(path)
-            elif digest(at) != digest(came): other.append(path)
+            elif digest(at) != sums[path]: other.append(path)
         if other and not over: raise Trouble(f"{len(other)} files here are not those of the list, such as {other[0]}. Keep yours with `put`, or take the list's with --over")
         for path in new + other:
-            (home / path).parent.mkdir(parents=True, exist_ok=True)
-            os.replace(seen[path], home / path)
-    return len(new) + len(other)
+            at = own(home, path)
+            at.parent.mkdir(parents=True, exist_ok=True)
+            came[path].chmod(0o644)
+            if path in new: lay_new(came[path], at)
+            else: os.replace(came[path], at)
+    return len(new) + len(other), len(set(names) - set(came))
 
 
 def state(home, pack):
@@ -192,7 +263,7 @@ def main(words):
     ask.add_argument("--over", action="store_true")
     a = ask.parse_args(words)
     book = a.list.resolve()
-    said = read(book)
+    said = read(book, new=a.what == "put")
     where = a.store or os.environ.get("ATUM_STORE") or said.get("store")
     if a.what != "check" and not where: raise Trouble("Which store? Name it with --store or in ATUM_STORE")
     if a.what == "put":
@@ -205,12 +276,12 @@ def main(words):
     for name in a.names or sorted(said["packs"]):
         pack = said["packs"][name]
         if a.what == "get":
-            many = get(book, name, pack, where, a.over)
-            print(f"{name}: {many} files brought" if many else f"{name}: there")
+            many, more = get(book, name, pack, where, a.over)
+            print(f"{name}: " + (f"{many} files brought" if many else "there") + (f". {more} more here are in no pack" if more else ""))
         else:
             how = state(book.parent, pack)
             bad += how != "there"
-            print(f"{name}: {dict(there='there', missing='not here', other='not as in the list')[how]}")
+            print(f"{name}: {dict(there='there', missing='not here', other='not as in the list, or there is more')[how]}")
     return 1 if bad else 0
 
 
