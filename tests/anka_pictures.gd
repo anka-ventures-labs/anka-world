@@ -32,16 +32,27 @@ func _initialize() -> void:
 	draw.call(Color(0.8, 0.5, 0.3, 1.0))
 	var plain := Pictures.one([source], make)
 	check(asked[0] == 1 and not plain.get_image().is_compressed() and not DirAccess.dir_exists_absolute(Pictures.folder), "a picture is packed though nobody asked")
+	# Whoever asks for the same while it is held gets the same, and nobody keeps it after that.
+	var again := Pictures.one([source], make)
+	check(again == plain and asked[0] == 1, "the same picture lies on the card twice")
+	var gone: WeakRef = weakref(again)
+	var pixels := plain.get_image()
+	again = null
+	plain = null
+	check(gone.get_ref() == null, "a picture that nobody holds stays")
 	Pictures.packing = true
 	var packed := Pictures.one([source], make)
 	var both := Pictures.layers([source, source], func(): return [make.call(), make.call()])
 	check(DirAccess.get_files_at(Pictures.folder).size() == 2 and packed.get_image().get_format() == Image.FORMAT_BPTC_RGBA and both.get_layers() == 2, "it was not packed")
 	Pictures.packing = false
 	asked[0] = 0
+	packed = null
+	both = null
 	var read := Pictures.one([source], make)
 	check(asked[0] == 0 and Pictures.layers([source, source], make).get_layers() == 2 and asked[0] == 0, "it is made again though it lies there")
+	plain = ImageTexture.create_from_image(pixels)
 	check(Memory.weight(read) * 4 == Memory.weight(plain), "%d bytes in place of %d" % [Memory.weight(read), Memory.weight(plain)])
-	var a := plain.get_image()
+	var a := pixels
 	var b := read.get_image()
 	check(b.has_mipmaps() and b.get_size() == a.get_size(), "it has lost its mipmaps or its size")
 	b.decompress()

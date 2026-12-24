@@ -19,20 +19,29 @@ const VERSION := 1
 static var packing := false
 static var _asked := {}
 static var _told := false
+# What somebody holds now, by its name: whoever asks for the same gets the same, and it goes with the last of them.
+static var _held := {}
+static var _lock := Mutex.new()
 
 
 ## `sources` are the files that it is made of, `make` returns the Image with its mipmaps. `how` tells apart two pictures out of the same files.
 static func one(sources: Array, make: Callable, how := "") -> ImageTexture:
+	var name := _name(sources, how)
+	var kept = _kept(name)
+	if kept: return kept
 	var packed := _read(sources, how)
 	if packed.is_empty():
 		var image: Image = make.call()
 		if image == null: return null
 		packed = _pack([image], sources, how)
-	return ImageTexture.create_from_image(packed[0])
+	return _hold(name, ImageTexture.create_from_image(packed[0]))
 
 
 ## The same for pictures of one size in one array. `make` returns an Array of them, or null if one is missing.
 static func layers(sources: Array, make: Callable, how := "") -> Texture2DArray:
+	var name := _name(sources, how + " layers")
+	var kept = _kept(name)
+	if kept: return kept
 	var packed := _read(sources, how + " layers")
 	if packed.is_empty():
 		var images = make.call()
@@ -41,7 +50,25 @@ static func layers(sources: Array, make: Callable, how := "") -> Texture2DArray:
 	var out := Texture2DArray.new()
 	var typed: Array[Image] = []
 	typed.assign(packed)
-	return out if out.create_from_images(typed) == OK else null
+	return _hold(name, out) if out.create_from_images(typed) == OK else null
+
+
+static func _kept(name: String) -> Texture:
+	if packing: return null
+	# Vehicles and stretches of a road are read on other threads.
+	_lock.lock()
+	var out = _held[name].get_ref() if _held.has(name) else null
+	_lock.unlock()
+	return out
+
+
+static func _hold(name: String, what: Texture) -> Texture:
+	_lock.lock()
+	for other in _held.keys():
+		if _held[other].get_ref() == null: _held.erase(other)
+	_held[name] = weakref(what)
+	_lock.unlock()
+	return what
 
 
 static func _name(sources: Array, how: String) -> String:
@@ -51,7 +78,6 @@ static func _name(sources: Array, how: String) -> String:
 
 
 static func _read(sources: Array, how: String) -> Array:
-	# Where nobody has packed anything the sources need not be read twice.
 	if not packing and not DirAccess.dir_exists_absolute(folder):
 		if not _told and DisplayServer.get_name() != "headless" and OS.has_feature("editor"): print("The pictures of this place are not packed, so the graphics card holds four times as much of them. Once: godot --headless --path game --script .../tools/play/pack.gd")
 		_told = true
