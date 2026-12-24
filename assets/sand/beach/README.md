@@ -8,10 +8,10 @@ The relief of two real patches of sand, in metres, for dry beaches and dunes.
 | `rippled.webp.bin` | Wind ripples that fork and die out. The wind blows along +x | 5 m |
 
 ```gdscript
-relief.setup(Relief.scanned("res://assets/sand/beach", along))     # addons/anka_world/shore/sand_relief.gd
+relief.setup(Relief.scanned("res://assets/sand/beach", line))     # addons/anka_world/shore/sand_relief.gd
 ```
 
-`along` is the way the beach is walked and driven, on the ground plane. Say `1024` as a third argument for a light copy.
+`line` is a `PackedVector2Array` of points along the beach on the ground plane. The ruts keep their distance from it. Say `1024` as a third argument for a light copy.
 
 - Grey, lossless. 0.5 is the mean and the whole range is `range` metres in `sheet.json`.
 - **Measured:** the shapes, by photogrammetry, and their depth. Poly Haven's height pictures say no metres. The normals of the same scans do, and the two agree by 0.997 and 0.995 of 1.

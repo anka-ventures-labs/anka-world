@@ -72,16 +72,21 @@ relief.update()
 ### Measured relief
 
 ```gdscript
-relief.setup(Relief.scanned("res://assets/sand/beach", Vector2(beach.x, beach.z)).merged({"detail": 1.0}))
+relief.setup(Relief.scanned("res://assets/sand/beach", line))
 ```
 
 The drawn squares are a good stand-in and look drawn beside a scan: no two
 real footprints are alike, ripples fork, and a car has been there. `scanned`
 takes both squares from a folder that [relief.py](../../../tools/measuring/relief.py)
-made. The second argument is the way along the beach on the ground plane.
-Both copies of the trodden square then lie along it, one the other way
-round, so that ruts run with the shore. The third is the most texels across,
-1024 for a light profile.
+made. The second argument is a `PackedVector2Array` of points along the
+beach on the ground plane, from one end to the other. The road behind it
+will do. The sand is then laid in stretches of a few metres that keep their
+distance from this line: ruts run with the shore and round its bends, and
+as each stretch starts somewhere else in the square, nothing comes back at
+even steps. The line may lean up to 80 degrees from the straight way between
+its ends. One that turns back on itself is refused, and the sand lies as it
+was drawn. The third argument is the most texels across, 1024 for a light
+profile.
 
 Leave out `anka_sand_ruts` where the scan has ruts of its own.
 
@@ -89,8 +94,8 @@ Leave out `anka_sand_ruts` where the scan has ruts of its own.
 | --- | --- | --- |
 | `tread_heights`, `tread_span` | none, 0.16 m | A grey picture in place of the drawn square, and the metres its range spans. |
 | `ripple_heights`, `ripple_span` | none, 0.16 m | The same for ripples. |
-| `along` | none | The way both copies lie. Without it they lie as before: one straight, one turned 125 degrees. |
-| `trade` | 2.6 m | How far apart the two copies trade places. `scanned` sets 0.4 of the square. |
+| `shore` | none | The points of the line. Without it two copies lie as before: one straight, one turned 125 degrees. |
+| `trade` | 6 m | With a shore, how much of it shows one stretch before the next. `scanned` sets 0.4 of the square. |
 
 `measure(texture, across)` reads a square back as numbers (mean slope,
 steepest slope, relief in metres, least openness) and `stats()` reports the
@@ -120,7 +125,8 @@ toward on the ground plane, `sun` and `to_eye` are unit world vectors and
 
 The square would show as a grid if it were laid once. Two copies are laid,
 turned and scaled against each other, and the ground trades between them
-over a few metres, so no two prints line up along a beach. One parallax step
+over a few metres, so no two prints line up along a beach. With a `shore`
+they follow it instead, see above. One parallax step
 moves the lookup against the view so near prints have depth. `shade` comes
 from two taps toward the sun.
 

@@ -37,6 +37,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   there is flat, silver and green, and it took a minute to look up.
 - **A photograph brings its own scale of colour.** Leaves cut from pictures come out in the light of that day. Bare sand beside them has a known brightness, so the light can be taken out.
 - **A mat is not a flat bush.** Lit like a dome, a creeping plant was white on one side and black on the other. Its leaves look up, and it has to follow the ground.
+- **One direction is not enough for a coast.** Laid along the mean of 2.5 km of shore, the tracks in the sand ran 29 degrees askew at both ends. Pictures looked right. A test that compared
+  them with the shore at each place did not.
 - **A scan has ruts too.** The first try drew tyre tracks on top of a scan that already had them.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
 

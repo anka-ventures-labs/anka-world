@@ -259,7 +259,7 @@ func sand(at: String) -> void:
 			edge += absi(data[y * across] - data[y * across + across - 1])
 		check(image.get_format() == Image.FORMAT_R8 and across >= 512 and across == image.get_height() and absf(sum / across / across - 127.5) < 2.0 and cut < across * across / 1000, "%s of %s" % [square, at])
 		check(float(edge) / across < 1.5 * inside / across / (across - 1), "%s of %s shows its edge" % [square, at])
-	var less := Relief.scanned(at, Vector2.UP, 512)
+	var less := Relief.scanned(at, PackedVector2Array([Vector2.ZERO, Vector2.UP]), 512)
 	check(less.tread_size == 512 and less.ripple_size == 256, at + " has no light copy")
 
 

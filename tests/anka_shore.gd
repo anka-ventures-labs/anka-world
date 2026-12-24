@@ -119,8 +119,11 @@ func _initialize():
 	var said := FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE)
 	said.store_string('{"trodden": {"metres": 12.0, "range": 0.2}, "rippled": {"metres": 3.0, "range": 0.1}}')
 	said.close()
-	for way in [Vector2(0.0, -2.0), Vector2(3.0, 4.0)]:
-		var got := Relief.scanned(folder, way, 128)
+	# A straight shore, and one that bends by 80 degrees, in uneven steps.
+	var bend := PackedVector2Array()
+	for i in 90: bend.append(Vector2(700.0, -40.0) + 500.0 * Vector2.from_angle(0.9 - pow(i / 89.0, 1.4) * 1.4))
+	for line in [PackedVector2Array([Vector2(3.0, 4.0), Vector2(3.0, -900.0)]), bend]:
+		var got := Relief.scanned(folder, line, 128)
 		check(got.tread_size == 128 and got.ripple_size == 64 and got.tread_heights.get_width() == 128 and got.tread_tile == 12.0
 				and got.ripple_tile == 3.0 and got.tread_span == 0.2 and got.ripple_span == 0.1, "a folder of relief gives %s" % got)
 		var relief := Relief.new()
@@ -130,12 +133,24 @@ func _initialize():
 		material.shader = ground
 		relief.bind(material)
 		check(relief.baked and is_equal_approx(material.get_shader_parameter("anka_sand_frame").x, 1.0 / 12.0) and material.get_shader_parameter("anka_sand_trade") == got.trade, "measured relief is bound")
-		# Both copies lie along the beach, one of them the other way round.
-		for row in [["anka_sand_first", Vector2.RIGHT], ["anka_sand_second", Vector2.LEFT * 1.07]]:
-			var lay: Vector4 = material.get_shader_parameter(row[0])
-			var turn := Transform2D(Vector2(lay.x, lay.y), Vector2(lay.z, lay.w), Vector2.ZERO)
-			check((turn * way.normalized()).is_equal_approx(row[1]) and turn.determinant() > 0.0, "%s does not lie along %s" % [row[0], way])
+		var points: PackedVector4Array = material.get_shader_parameter("anka_sand_shore")
+		var way: Vector4 = material.get_shader_parameter("anka_sand_way")
+		check(points.size() == material.get_shader_parameter("anka_sand_shore_count") and Vector2(points[0].x, points[0].y).is_equal_approx(line[0])
+				and Vector2(points[-1].x, points[-1].y).is_equal_approx(line[-1]), "the line keeps its ends")
+		for i in points.size():
+			var at := Vector2(points[i].x, points[i].y)
+			var t := Vector2(points[i].z, points[i].w)
+			check(absf((at.dot(Vector2(way.x, way.y)) - way.z) * way.w - i) < 0.01, "point %d is out of step" % i)
+			var off := INF
+			var true_way := Vector2.ZERO
+			for j in line.size() - 1:
+				var near := Geometry2D.get_closest_point_to_segment(at, line[j], line[j + 1])
+				if near.distance_to(at) < off:
+					off = near.distance_to(at)
+					true_way = (line[j + 1] - line[j]).normalized()
+			check(off < 0.05 and t.is_normalized() and absf(t.angle_to(true_way)) < 0.03, "point %d lies %.2f off the line and %.3f askew" % [i, off, t.angle_to(true_way)])
 		relief.queue_free()
+	check(Relief.along(PackedVector2Array([Vector2.ZERO, Vector2(50, 0), Vector2(40, 30), Vector2(100, 40)])).is_empty() and Relief.along(PackedVector2Array([Vector2.ONE])).is_empty(), "a line that turns back is taken")
 	for name in DirAccess.get_files_at(folder): DirAccess.remove_absolute(folder.path_join(name))
 	DirAccess.remove_absolute(folder)
 

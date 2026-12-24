@@ -43,14 +43,18 @@ const DEFAULTS := {
 	"tread_span": 0.16,
 	"ripple_heights": null,
 	"ripple_span": 0.16,
-	# The way a beach is walked and driven, on the ground plane. Both copies
-	# of a scanned square then lie along it, tracks and all.
-	"along": Vector2.ZERO,
-	# Metres over which the two copies of the tread square trade places.
-	"trade": 2.6,
+	# Points of a line along the beach on the ground plane, such as the road
+	# behind it, from one end to the other. A scanned square then follows it,
+	# tracks and all, and shows no even repeat. Bends up to 80 degrees off the
+	# straight line between its ends. A PackedVector2Array. None: as drawn.
+	"shore": null,
+	# Metres of beach that show one copy of the square before the next.
+	"trade": 6.0,
 }
 # Process frames a draw is given before it is read back.
 const DRAW_FRAMES := 2
+# Points of the shore the shader holds.
+const SHORE := 64
 
 var profile: Dictionary
 ## True once both squares are in every bound material.
@@ -63,16 +67,17 @@ var ripple: Texture2D
 var _views: Array[SubViewport] = []
 var _followers: Array[ShaderMaterial] = []
 var _waited := 0
+var _shore := {}
 
 
 ## Overrides for setup() out of a folder of measured relief. `size` texels
 ## across the trodden square at most, half of that across the rippled one.
-static func scanned(folder: String, along := Vector2.RIGHT, size := 2048) -> Dictionary:
+static func scanned(folder: String, shore := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT]), size := 2048) -> Dictionary:
 	var sheet = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json")))
 	if not sheet is Dictionary:
 		push_error("No measured sand in " + folder)
 		return {}
-	var out := {"along": along.normalized(), "trade": sheet.trodden.metres * 0.4}
+	var out := {"shore": shore, "trade": sheet.trodden.metres * 0.4}
 	for row in [["trodden", "tread", size], ["rippled", "ripple", size / 2]]:
 		var image := Image.new()
 		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(folder.path_join(row[0] + ".webp.bin"))) != OK:
@@ -94,6 +99,8 @@ func setup(overrides: Dictionary = {}) -> void:
 	assert(profile.ripple_waves >= 8)
 	# A run of six steps must stay under half the tread square.
 	assert(profile.tread_tile >= 5.0)
+	_shore = along(profile.shore) if profile.shore else {}
+	if _shore.is_empty() and profile.shore: push_error("The shore turns back on itself")
 	tread = _level()
 	ripple = _level()
 	if DisplayServer.get_name() == "headless":
@@ -141,13 +148,33 @@ func _publish(material: ShaderMaterial) -> void:
 			1.0 / profile.tread_tile, 1.0 / profile.ripple_tile, profile.height_range,
 			profile.detail if baked else 0.0))
 	material.set_shader_parameter("anka_sand_trade", profile.trade)
-	if profile.along == Vector2.ZERO: return
-	# From the ground to a square whose x axis is `along`, and the same the
-	# other way round and a little smaller for the second copy.
-	var way: Vector2 = profile.along.normalized()
-	var lay := Vector4(way.x, -way.y, way.y, way.x)
-	material.set_shader_parameter("anka_sand_first", lay)
-	material.set_shader_parameter("anka_sand_second", lay * -1.07)
+	if _shore.is_empty(): return
+	material.set_shader_parameter("anka_sand_shore", _shore.points)
+	material.set_shader_parameter("anka_sand_shore_count", SHORE)
+	material.set_shader_parameter("anka_sand_way", _shore.way)
+
+
+## The line at even steps along the straight way between its ends, as
+## sand.gdshaderinc takes it. Empty where it turns back on itself.
+static func along(line: PackedVector2Array) -> Dictionary:
+	if line.size() < 2 or line[0].is_equal_approx(line[-1]): return {}
+	var way := (line[-1] - line[0]).normalized()
+	for i in line.size() - 1:
+		if (line[i + 1] - line[i]).normalized().dot(way) < 0.17: return {}
+	var from := line[0].dot(way)
+	var step := (line[-1].dot(way) - from) / (SHORE - 1)
+	var at := PackedVector2Array()
+	var i := 0
+	for k in SHORE:
+		var q := from + k * step
+		while i < line.size() - 2 and line[i + 1].dot(way) < q: i += 1
+		var a := line[i].dot(way)
+		at.append(line[i].lerp(line[i + 1], clampf((q - a) / (line[i + 1].dot(way) - a), 0.0, 1.0)))
+	var points := PackedVector4Array()
+	for k in SHORE:
+		var t := (at[mini(k + 1, SHORE - 1)] - at[maxi(k - 1, 0)]).normalized()
+		points.append(Vector4(at[k].x, at[k].y, t.x, t.y))
+	return {"points": points, "way": Vector4(way.x, way.y, from, 1.0 / step)}
 
 
 ## Every frame until settling() is false. Reads the squares back once the
