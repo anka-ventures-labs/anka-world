@@ -255,10 +255,12 @@ static func railing(style := {}) -> ArrayMesh:
 
 ## Posts and rails of a court fence, one bay along X. The mesh between them is `pane`.
 static func fence(style := {}) -> ArrayMesh:
-	var p := {"long": 3.0, "high": 4.0, "tone": "1f5c3c"}.merged(style, true)
+	var p := {"long": 3.0, "high": 4.0, "tone": "1f5c3c", "pillar": 0.0, "pillar_tone": "e8e9e5"}.merged(style, true)
 	var s := Shapes.new()
 	var c := tone(p.tone, 0.5)
-	_pole(s, Vector3(-p.long * 0.5, 0, 0), p.high, 0.035, 0.035, c, 6)
+	# A masonry pillar instead of a post, a little higher than the mesh.
+	if p.pillar > 0.0: _box(s, Vector3(-p.long * 0.5, p.high * 0.53, 0), Vector3(p.pillar, p.high * 1.06, p.pillar), tone(p.pillar_tone, 0.7), Basis.IDENTITY, 0.0)
+	else: _pole(s, Vector3(-p.long * 0.5, 0, 0), p.high, 0.035, 0.035, c, 6)
 	for y in [0.08, p.high * 0.5, p.high - 0.03]: _box(s, Vector3(0, y, 0), Vector3(p.long, 0.035, 0.035), c, Basis.IDENTITY, 0.002)
 	return _done(s)
 
@@ -365,4 +367,102 @@ static func cables(spans: Array, sag := 0.02, thick := 0.022) -> ArrayMesh:
 			var t := k / 6.0
 			line.append(span[0].lerp(span[1], t) - Vector3(0, 4.0 * t * (1.0 - t) * sag * far, 0))
 		s.tube(line, PackedFloat32Array([thick]), 3, tone("1a1b1c", 0.7))
+	return _done(s)
+
+
+## A flat roof on two rows of posts, open on all sides: bus depots, markets, petrol stations. It is `long` along X and `high` to its underside.
+const OPEN_ROOF := {"long": 24.0, "deep": 12.0, "high": 5.0, "thick": 0.42, "every": 8.0, "in": 0.22, "post": 0.32, "tone": "4b4f54", "top": "8d9194", "lamps": true}
+
+static func open_roof(style := {}) -> ArrayMesh:
+	var p := OPEN_ROOF.merged(style, true)
+	var s := Shapes.new()
+	var c := tone(p.tone, 0.5)
+	_box(s, Vector3(0, p.high + p.thick * 0.5, 0), Vector3(p.long, p.thick, p.deep), c, Basis.IDENTITY, 0.02)
+	_box(s, Vector3(0, p.high + p.thick + 0.03, 0), Vector3(p.long + 0.24, 0.06, p.deep + 0.24), tone(p.top, 0.45))
+	for at in open_roof_posts(p):
+		_box(s, Vector3(at.x, p.high * 0.5, at.y), Vector3(p.post, p.high, p.post), c, Basis.IDENTITY, 0.0)
+		_box(s, Vector3(at.x, p.high - 0.18, at.y), Vector3(p.post * 1.3, 0.36, p.post * 2.6), c, Basis.IDENTITY, 0.0)
+	var bays := maxi(1, roundi(p.long / p.every))
+	for i in bays + 1:
+		_box(s, Vector3((i / float(bays) - 0.5) * (p.long - 0.6), p.high - 0.13, 0), Vector3(0.2, 0.26, p.deep - 0.4), c, Basis.IDENTITY, 0.0)
+	if p.lamps:
+		for i in bays: _box(s, Vector3(((i + 0.5) / bays - 0.5) * (p.long - 0.6), p.high - 0.03, 0), Vector3(1.2, 0.05, 0.16), tone("ffffff", GLASS), Basis.IDENTITY, 0.0)
+	return _done(s)
+
+
+## Where the posts of open_roof() stand, x and z, for whoever makes them solid.
+static func open_roof_posts(style := {}) -> PackedVector2Array:
+	var p := OPEN_ROOF.merged(style, true)
+	var out := PackedVector2Array()
+	var bays := maxi(1, roundi(p.long / p.every))
+	for i in bays + 1:
+		for z in [-1.0, 1.0]: out.append(Vector2((i / float(bays) - 0.5) * (p.long - 0.6), z * p.deep * (0.5 - p["in"])))
+	return out
+
+
+## A tower crane: `high` to its jib, which reaches along +X. Lattice in square tubes, coarse, since it is seen from a street away.
+const CRANE := {"high": 60.0, "jib": 50.0, "tail": 14.0, "wide": 1.9, "bay": 3.8, "tone": "d9a21b", "hook": 0.62, "drop": 0.35}
+
+static func crane(style := {}) -> ArrayMesh:
+	var p := CRANE.merged(style, true)
+	var s := Shapes.new()
+	var c := tone(p.tone, 0.55)
+	var w: float = p.wide * 0.5
+	var bar := func(a: Vector3, b: Vector3, thick: float) -> void: s.tube(PackedVector3Array([a, b]), PackedFloat32Array([thick, thick]), 4, c)
+	_box(s, Vector3(0, 0.6, 0), Vector3(5.0, 1.2, 5.0), tone("a9a59c", 0.85))
+	for x in [-w, w]:
+		for z in [-w, w]: bar.call(Vector3(x, 1.0, z), Vector3(x, p.high, z), 0.11)
+	var many := int(p.high / p.bay)
+	for i in many:
+		var y0: float = 1.2 + i * p.bay
+		var y1: float = minf(y0 + p.bay, p.high)
+		var turn := 1.0 if i % 2 else -1.0
+		for side in 4:
+			var b := Basis(Vector3.UP, side * PI / 2)
+			bar.call(b * Vector3(-w * turn, y0, w), b * Vector3(w * turn, y1, w), 0.055)
+	var top := Vector3(0, p.high + 6.5, 0)
+	for z in [-0.6, 0.6]:
+		bar.call(Vector3(-p.tail, p.high + 0.4, z), Vector3(p.jib, p.high + 0.4, z), 0.1)
+		bar.call(Vector3(0, p.high, z), top, 0.09)
+	bar.call(Vector3(0, p.high + 1.7, 0), Vector3(p.jib - 1.0, p.high + 1.4, 0), 0.08)
+	var pieces := int(p.jib / 2.4)
+	for i in pieces:
+		var x: float = i * p.jib / pieces
+		var z := 0.6 if i % 2 else -0.6
+		bar.call(Vector3(x, p.high + 0.4, z), Vector3(x + p.jib / pieces * 0.5, p.high + 1.6, 0), 0.04)
+		bar.call(Vector3(x + p.jib / pieces * 0.5, p.high + 1.6, 0), Vector3(x + p.jib / pieces, p.high + 0.4, -z), 0.04)
+	bar.call(top, Vector3(p.jib * 0.68, p.high + 1.6, 0), 0.03)
+	bar.call(top, Vector3(-p.tail + 1.0, p.high + 0.5, 0), 0.04)
+	_box(s, Vector3(-p.tail + 1.8, p.high - 0.9, 0), Vector3(3.0, 2.4, 1.3), tone("8f8b84", 0.85))
+	_box(s, Vector3(1.3, p.high - 0.7, 1.4), Vector3(1.6, 1.9, 1.2), tone("e6e6e2", 0.4))
+	_box(s, Vector3(1.75, p.high - 0.5, 1.4), Vector3(0.75, 1.0, 1.24), tone("1c2a30", 0.31))
+	var hook: float = p.jib * p.hook
+	bar.call(Vector3(hook, p.high + 0.3, 0), Vector3(hook, p.high * (1.0 - p.drop), 0), 0.025)
+	_box(s, Vector3(hook, p.high * (1.0 - p.drop), 0), Vector3(0.5, 0.8, 0.35), tone("2b2d2f", 0.5))
+	return _done(s)
+
+
+## One panel of the hoarding round a building site, `long` along X, with its posts behind it.
+static func hoarding(style := {}) -> ArrayMesh:
+	var p := {"long": 6.0, "high": 2.4, "tone": "1f7a53", "band": "e9eae6"}.merged(style, true)
+	var s := Shapes.new()
+	_box(s, Vector3(0, p.high * 0.5 + 0.05, 0), Vector3(p.long, p.high - 0.1, 0.05), tone(p.tone, 0.45), Basis.IDENTITY, 0.0)
+	_box(s, Vector3(0, p.high * 0.72, 0.03), Vector3(p.long, p.high * 0.22, 0.012), tone(p.band, 0.45), Basis.IDENTITY, 0.0)
+	for i in int(p.long / 0.5): _box(s, Vector3(-p.long * 0.5 + 0.25 + i * 0.5, p.high * 0.3, 0.032), Vector3(0.05, p.high * 0.56, 0.016), tone(p.tone, 0.5), Basis.IDENTITY, 0.0)
+	for x in [-0.5, 0.0]: _box(s, Vector3(p.long * x + 0.05, p.high * 0.5, -0.09), Vector3(0.07, p.high, 0.09), tone("7d8184", 0.45), Basis.IDENTITY, 0.0)
+	return _done(s)
+
+
+## Site cabins: steel boxes of six metres, `storeys` on each other.
+static func cabin(style := {}) -> ArrayMesh:
+	var p := {"storeys": 2, "size": Vector3(6.06, 2.6, 2.44), "tone": "dfe3e2", "trim": "2f6da8"}.merged(style, true)
+	var s := Shapes.new()
+	var z: Vector3 = p.size
+	for k in int(p.storeys):
+		var y: float = k * z.y
+		_box(s, Vector3(0, y + z.y * 0.5, 0), Vector3(z.x, z.y - 0.06, z.z), tone(p.tone, 0.5), Basis.IDENTITY, 0.02)
+		for h in [0.09, z.y - 0.09]: _box(s, Vector3(0, y + h, 0), Vector3(z.x + 0.05, 0.16, z.z + 0.05), tone(p.trim, 0.45), Basis.IDENTITY, 0.0)
+		for x in [-1.6, 0.4]: _box(s, Vector3(x, y + 1.45, z.z * 0.5 + 0.01), Vector3(1.15, 0.95, 0.03), tone("223038", 0.31), Basis.IDENTITY, 0.0)
+		_box(s, Vector3(2.1, y + 1.12, z.z * 0.5 + 0.01), Vector3(0.85, 2.0, 0.03), tone("8f979b", 0.45), Basis.IDENTITY, 0.0)
+		if k: _box(s, Vector3(0, y + 0.05, z.z * 0.5 + 0.5), Vector3(z.x, 0.08, 1.0), tone("6a6e70", 0.45), Basis.IDENTITY, 0.0)
 	return _done(s)

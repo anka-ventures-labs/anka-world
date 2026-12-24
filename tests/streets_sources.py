@@ -28,6 +28,7 @@ def rows(plane):
         n = 1 + k % 5
         houses.append(dict(id=f"h{k}", sources=osm(f"w{100 + k}@1"), height=n * 5 / 1.1 if k < 10 else None, geometry=wkb(square(-150 + 25 * k, 20, 14, 14)), metres=5.0 * n, **{"class": "house"}))
     houses.append(dict(id="tower", sources=[dict(dataset="Google Open Buildings", record_id="x")], geometry=wkb(square(0, -60, 20, 20)), metres=99.0))
+    houses.append(dict(id="kiosk", sources=[dict(dataset="Google Open Buildings", record_id="y")], geometry=wkb(square(24, -50, 4, 4)), metres=30.0))
     houses.append(dict(id="cellar", sources=osm("w900@1"), is_underground=True, geometry=wkb(square(60, -60, 20, 20)), metres=0.0))
     return dict(
         segment=[street("a", "w7@2", [(-200, 0), (0, 0)], speed_limits=[dict(max_speed=dict(value=30, unit="km/h"))]), street("b", "w7@2", [(0, 0), (200, 0)], access_restrictions=denied(heading="backward")),
@@ -50,11 +51,25 @@ def raster(path, plane, given):
     with rasterio.open(path, "w", driver="GTiff", width=1200, height=1200, count=3, dtype="float32", crs=32734, transform=at) as d: d.write(np.stack([high * 0, high, (high > 0).astype("float32")]))
 
 
+def small():
+    """A tower of 90 m smears over the lawn beside it. What is a hut there is a house in a street of houses."""
+    box = lambda x, z, w, d: shapely.box(x, z, x + w, z + d)
+    given = {  # outline, what the raster has for it, for the open ground around it, what the map knows
+        "tower": (box(0, 0, 30, 40), 90, None, None), "kiosk by the tower": (box(36, 5, 5, 5), 14, 13, None), "taller than wide": (box(33, 30, 3, 4), 25, None, None),
+        "row house": (box(100, 0, 4, 14), 15, 3, None), "its neighbour": (box(104, 0, 5, 16), 14, 3, None), "cottage": (box(140, 0, 7, 8), 6, 5.5, None), "house next door": (box(150, 0, 9, 10), 7, 3, None),
+        "stands out from the ground": (box(36, 15, 6, 6), 9, 2.5, None), "not seen": (box(200, 0, 6, 6), 1.0, None, None), "known": (box(36, 22, 4, 4), 20, 20, 12.0), "a big hall by the tower": (box(-40, 0, 38, 30), 40, 60, None)}
+    one = lambda v: None if v is None else (v, 0.5)
+    why = dict(zip(given, heights.small([g[0] for g in given.values()], [one(g[1]) for g in given.values()], [one(g[2]) for g in given.values()], [g[3] for g in given.values()])))
+    assert {k for k, v in why.items() if v} == {"kiosk by the tower", "taller than wide", "not seen"}, why
+    assert "neighbour" in why["kiosk by the tower"] and "width" in why["taller than wide"], why
+
+
 if __name__ == "__main__":
+    small()
     work, plane = Path(tempfile.mkdtemp()), Plane(LAT, LON)
     box, given = (LAT - 0.0018, LON - 0.0021, LAT + 0.0018, LON + 0.0021), rows(plane)
     data, makers = overture.osm(given, box)
-    assert makers == {"OpenStreetMap": 12, "Google Open Buildings": 1}, makers
+    assert makers == {"OpenStreetMap": 12, "Google Open Buildings": 2}, makers
     # The order in which a bucket answers changes nothing.
     assert data == overture.osm({k: v[::-1] for k, v in given.items()}, box)[0]
     (work / "map.osm").write_bytes(data)
@@ -80,10 +95,12 @@ if __name__ == "__main__":
         made = heights.heights(work, sources=[(work / "high.tif", 32734)])
         told = made["raster"]
         assert told["compared"] == 10 and told["middle"] == told["tenth"] == 1.1, told
+        hut = [made["tags"].pop(n) for n in list(made["tags"]) if "height:why" in made["tags"][n]]
+        assert len(hut) == told["small"] == 1 and hut[0]["height"] == "3.0", hut
         assert made["tags"] == {"way/110": {"height": "5.0", "height:from": "estimate"}, "way/111": {"height": "10.0", "height:from": "estimate"}}, made["tags"]
         assert len(told["tall"]) == 1, "a height beyond the raster must be counted by somebody, not guessed"
         assert heights.compare([(99, 110)]) == dict(compared=0)
     if len(sys.argv) > 1:
         report = build.build(work, work / "town", dict(side="left"), made)
-        assert report["buildings"] == 13 and report["heights_known"] == 10 and report["heights_estimated"] == (2 if made else 0), report
-    print("PASS street sources: shared points, split ways, long rivers, heights compared and refused beyond the raster")
+        assert report["buildings"] == 14 and report["heights_known"] == 10 and report["heights_estimated"] == (2 if made else 0), report
+    print("PASS street sources: shared points, split ways, long rivers, heights compared, refused beyond the raster and for what is too small for it")

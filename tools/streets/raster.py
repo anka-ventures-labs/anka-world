@@ -9,6 +9,10 @@ An estimate is good for a skyline, not for a house that somebody stands in front
 height in metres that the map knows. In Hanoi the middle of 23 was right within 3 %, while one in ten was half and one
 in ten 1.6 times the truth. It stops near 100 m, so all towers look alike: those are listed and left alone.
 Heights are compared, not storeys: a lecture hall and a house differ by half in what a storey measures.
+
+Outlines under SMALL are too small for it: kiosks, vents and stair heads stand there with the height of the tower beside
+them. Around 1400 of them in Hanoi the open ground had 0.85 of the height of the outline itself, in the middle. Those that
+small() finds get HUT and a `height:why`; a narrow house in a row of its like keeps what the raster says.
 """
 import json
 import sys
@@ -24,6 +28,12 @@ BUCKET = "https://storage.googleapis.com/open-buildings-temporal-data/v1"
 FULL = 80.0
 # Below this there was no house yet, or it is too small to see.
 LEAST = 2.2
+# Square metres. The pictures behind the raster have pixels of 100.
+SMALL = 60.0
+# What such a thing is given: a kiosk, a guard's room, a transformer.
+HUT = 3.0
+# No house is higher than this many times its width, unless it leans on another.
+SLENDER = 3.0
 
 
 def tiles(box, year=2023):
@@ -85,24 +95,55 @@ def compare(known):
     return dict(compared=len(share), **dict(zip(("tenth", "middle", "ninth_tenth"), np.percentile(share, (10, 50, 90)).round(2).tolist())))
 
 
+def small(shapes, told, around, stands):
+    """Why the raster's height cannot be that of the outline, for each that is too small to be seen, or None.
+
+    shapes in metres, told and around as from read() for the outlines and for the open ground round them, stands: heights known otherwise, or None.
+    """
+    tree, why = shapely.STRtree(shapes), [None] * len(shapes)
+    high = [k or (v[0] if v else 0.0) for k, v in zip(stands, told)]
+    for i, s in enumerate(shapes):
+        if s.area >= SMALL or stands[i]: continue
+        if not told[i] or told[i][0] < LEAST:
+            why[i] = "small, and the raster sees nothing there"
+            continue
+        near = [int(j) for j in tree.query(s, "dwithin", 20.0) if j != i]
+        # In a row: wall to wall with something about as high.
+        if any(s.distance(shapes[j]) < 0.6 and high[j] >= 0.8 * high[i] and shapes[j].area >= s.area for j in near): continue
+        a, b, c = map(np.array, shapely.minimum_rotated_rectangle(s).exterior.coords[:3])
+        if high[i] > SLENDER * min(np.hypot(*(b - a)), np.hypot(*(c - b))): why[i] = f"small, and {high[i]:.1f} m would be over {SLENDER:g} times its width"
+        elif around[i] and around[i][0] >= 0.8 * high[i] and any(shapes[j].area >= 2 * s.area and high[j] >= 1.3 * high[i] for j in near):
+            why[i] = f"small, and its {high[i]:.1f} m are those of a taller neighbour: the open ground around has {around[i][0]:.1f}"
+    return why
+
+
 def heights(folder, changes=None, sources=None):
     folder, changes = Path(folder), json.loads(json.dumps(changes or {}))
     box = json.loads((folder / "map.json").read_text())["box"]
     town = Map(folder / "map.osm", changes)
     town.place(box)
-    plane = town.plane
-    rows = [(n, t, shapely.transform(s, lambda p: np.column_stack((p[:, 0] / plane.east + plane.lon, plane.lat - p[:, 1] / plane.north)))) for n, t, s in town.areas(["building"]) if s.intersects(town.box)]
-    told = read([r[2] for r in rows], sources or tiles(box))
+    plane, sources = town.plane, sources or tiles(box)
+    globe = lambda s: shapely.transform(s, lambda p: np.column_stack((p[:, 0] / plane.east + plane.lon, plane.lat - p[:, 1] / plane.north)))
+    rows = [(n, t, s) for n, t, s in town.areas(["building"]) if s.intersects(town.box)]
+    shapes = [r[2] for r in rows]
+    told, tree = read([globe(s) for s in shapes], sources), shapely.STRtree(shapes)
+    # Open ground within six metres of what is small, a metre clear of every outline.
+    rings = {i: s.buffer(6).difference(shapely.union_all([shapes[j].buffer(1) for j in tree.query(s, "dwithin", 8.0)])) for i, s in enumerate(shapes) if s.area < SMALL}
+    rings = {i: r for i, r in rings.items() if r.area > 25}
+    around = dict(zip(rings, read([globe(r) for r in rings.values()], sources) if rings else []))
+    stands = [number(t.get("height")) or (number(t.get("building:levels")) or 0) * 3.3 or None for _, t, _ in rows]
+    odd = small(shapes, told, [around.get(i) for i in range(len(rows))], stands)
     out, tall, unseen, count = changes.setdefault("tags", {}), [], 0, 0
-    for (name, tags, _), v in zip(rows, told):
+    for (name, tags, _), v, why in zip(rows, told, odd):
         if number(tags.get("building:levels")) or number(tags.get("height")): continue
-        if not v or v[0] < LEAST: unseen += 1
+        if why: out.setdefault(name, {}).update({"height": str(HUT), "height:from": "estimate", "height:why": why})
+        elif not v or v[0] < LEAST: unseen += 1
         elif v[0] >= FULL: tall.append(name)
         else:
             out.setdefault(name, {}).update({"height": str(round(v[0], 1)), "height:from": "estimate"})
             count += 1
     known = [(v[0], number(t["height"])) for (_, t, _), v in zip(rows, told) if v and v[0] >= LEAST and number(t.get("height")) and "height:from" not in t]
-    changes["raster"] = {**compare(known), "estimated": count, "unseen": unseen, "tall": sorted(tall), "source": BUCKET, "licence": "CC BY 4.0"}
+    changes["raster"] = {**compare(known), "estimated": count, "unseen": unseen, "small": sum(w is not None for w in odd), "tall": sorted(tall), "source": BUCKET, "licence": "CC BY 4.0"}
     return changes
 
 

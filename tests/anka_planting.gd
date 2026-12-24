@@ -82,11 +82,16 @@ func furniture() -> void:
 	# What it is, a style unlike its own, and how high it may be.
 	for row in [["lamp", {"height": 5.0, "arms": 2}, 5.6], ["lamp", {"height": 3.0, "globe": 0.2}, 3.5], ["signal_post", {"arm": 3.0}, 6.6], ["shelter", {"long": 5.0}, 2.8], ["bin", {"tones": ["777777"]}, 1.1],
 			["charger", {"high": 1.4}, 1.7], ["bollard", {}, 0.8], ["planter", {}, 0.6], ["booth", {}, 2.7], ["lift_gate", {"up": 1.2}, 4.6], ["lounger", {}, 0.9], ["parasol", {"thatch": true}, 2.6], ["railing", {"rails": 3}, 1.1],
-			["fence", {"high": 3.0}, 3.1], ["hoop", null, 4.1], ["goal", null, 2.1], ["play_tower", null, 3.4], ["swings", null, 2.5], ["cable_pole", {}, 8.8], ["manhole", {}, 0.02], ["drain", {}, 0.02]]:
+			["fence", {"high": 3.0}, 3.1], ["hoop", null, 4.1], ["goal", null, 2.1], ["play_tower", null, 3.4], ["swings", null, 2.5], ["cable_pole", {}, 8.8], ["manhole", {}, 0.02], ["drain", {}, 0.02],
+			["open_roof", {"long": 40.0, "deep": 9.0, "high": 4.0}, 4.6], ["crane", {"high": 30.0, "jib": 24.0}, 37.0], ["hoarding", {"high": 2.0}, 2.1], ["cabin", {"storeys": 3}, 8.0]]:
 		var mesh: ArrayMesh = kit.call(row[0]) if row[1] == null else kit.call(row[0], row[1])
 		var box := mesh.get_aabb()
 		expect(box.end.y < row[2] and box.position.y > -0.06, "%s stands from %.2f to %.2f" % [row[0], box.position.y, box.end.y])
 		expect(mesh.surface_get_array_index_len(0) / 3 < 1700, "%s has %d triangles" % [row[0], mesh.surface_get_array_index_len(0) / 3])
+	# A roof covers its posts, and leaves the room between them open.
+	var posts := Kit.open_roof_posts({"long": 40.0, "deep": 9.0, "every": 8.0})
+	expect(posts.size() == 12, "%d posts" % posts.size())
+	for at in posts: expect(absf(at.x) < 20.0 and absf(at.y) < 4.5 and absf(at.y) > 2.0, "A post at %s" % at)
 	var ware := ShaderMaterial.new()
 	ware.shader = load("res://addons/anka_world/roadside/ware.gdshader")
 	for name in ["plate", "signal", "pool", "mesh_fence"]: expect(load("res://addons/anka_world/roadside/%s.gdshader" % name) != null, "No shader " + name)
