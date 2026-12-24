@@ -44,6 +44,9 @@ bodies, garments, hair and clips on one shared skeleton and one rest pose.
 | White shirt, chinos | HSRD-100 `HSR0023-Body-060`, LOD0 zip, SHA-256 99560767b0d28f67009f9ae6e3c465bd2478d4e6debe88a6eb9245ffd600a135 | CC BY 4.0 |
 | Clips | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) `Assets/Animations`, commit 0943055d, and one avatar's bind pose | MIT |
 | Jumps, stairs, lying, eating, housework, backwards and sideways | CMU Graphics Lab Motion Capture Database, as [BVH by B. Hahne](https://github.com/una-dinosauria/cmu-mocap). The data was obtained from mocap.cs.cmu.edu, created with funding from NSF EIA-0196217 | free for any use |
+| Sewing patterns | [GarmentCode](https://github.com/maria-korosteleva/GarmentCode) by Maria Korosteleva and others, commit 3b3c23cf. Only its pattern programs and default measurements of cut, none of its body models | MIT |
+| Cloth: denim, twill, plain weave, knit | ambientCG [Fabric069](https://ambientcg.com/view?id=Fabric069), [Fabric077](https://ambientcg.com/view?id=Fabric077), [Fabric070](https://ambientcg.com/view?id=Fabric070) and ShareTextures fabric 104, as kept in [MatSynth](https://huggingface.co/datasets/gvecchio/MatSynth) at 5d5c84bb. SHA-256 of each in `fetch_cloth.py` | CC0 |
+| Trainers `plimsoll` | "Materials Variants Shoe", © 2021 Shopify, from the [Khronos glTF samples](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe), changed here: stripes, heel patch and loops left off, colours made plain. SHA-256 e1d7cb19…1265a7. Its logos are not covered and not used | CC BY 4.0 |
 | Face and hand landmarks | MediaPipe `face_landmarker.task`, `hand_landmarker.task` | Apache 2.0 |
 
 SHA-256: `lod1.npz` c49cbd7c…eedebef4, `rig.npz` 58edb549…de276b7.
@@ -185,7 +188,7 @@ copy `labels.npy` to `labels2.npy`, then `run.sh KEY` for the rest of the chain.
 For everybody, in this order: `refit.py` fits what our own people wore in their
 captures to each body, `library.py fit` does the same for donors, `clips.py` puts the clips named in `clips.json` on the skeleton (45 seconds
 for all), `seeclips.py` draws and measures them without Godot, `sewn.py` makes the
-tank top and T-shirt, `wear.py` the glasses, cap, watch and bag, `library.py` writes the parts,
+tank top and an older T-shirt, `wear.py` the glasses, cap, watch and bag, `library.py` writes the parts,
 and `godot/pack.gd` turns them into resources with distance levels.
 `godot/stage.gd` photographs people from the library (`stage/sheets/`), and
 `godot/touch.gd` prints how well they touch things in millimetres.
@@ -211,6 +214,92 @@ skin, read off the picture. `face.py` paints that skin from what lies round it.
 
 [HANDOFF.md](HANDOFF.md) has the exact commands, versions, checksums, what to
 do without a GPU, every known fault and the next step.
+
+## A person out of pictures
+
+**First test, one person.** `picture.py NAME` makes a body and a face from pictures of somebody from the front, the
+side and the back in tight clothes, and of the face from the front, three quarters and the side. The pictures may be
+drawn by a computer, then nobody was scanned. They belong to the private data like everything made from them, and somebody has to say
+that they show no real person and under which terms their maker allows a game.
+
+```sh
+python picture.py lead            # $ATUM_HUMANS/pictures/lead/suit.png and face.png, one minute
+python supple.py lead             # then clothes and hair as for anybody, see new.sh
+```
+
+| Step | Does | On the first person |
+| --- | --- | --- |
+| `body` | Moves the body model's shape, lengths and posture until its outline lies on the three outlines | 5 to 6 mm between the outlines on average |
+| `head` | The same with 478 points of the face and the line of the profile, then single points, alike on both sides | 1.4 mm between the points on average, 0.7 on the profile |
+| `whole` | Head on body, eyeballs behind the lids | |
+| `skin` | Lays the pictures on the head. What hair covers comes from the other half | a third of the head is seen, 46 % with the other half |
+
+A picture has no size: `stature` is told, and so is the distance of the pupils (64 mm unless said). Said and not measured too: how high the hair stands over the skull (`hair`).
+Not from the pictures yet: hair, ears, irises, pores, and the skin below the neck, which is owen's in the new tone. The lids stand too wide open. A mark on one half of the
+face is copied to the other where hair hid that.
+
+## Clean clothes, cut and sewn here
+
+Scanned clothes keep the wearer's posture, the light of the studio and torn edges. For a
+game's everyday wardrobe these are cut from sewing patterns instead, sewn round
+each body and drawn, so they are even, whole and take any dye:
+
+| Garment | Slot |
+| --- | --- |
+| `crew`, a T-shirt | `top` |
+| `oxford`, a shirt with collar, placket, buttons and pocket; `oxford_in` is the same tucked in | `top`, `under` |
+| `bomber`, a jacket with zip, ribbed collar, cuffs and hem | `over` |
+| `straight_jeans`, `slim_chinos` | `legs` |
+| `plimsoll`, plain trainers from a published model | `feet` |
+
+| Step | Does |
+| --- | --- |
+| `fitting.py [NAME]` | Takes the thirty measures a tailor would, off each body |
+| `patterns.py [GARMENT]` | GarmentCode cuts the panels to them. One mesh for all bodies: the first in `wardrobe.json` is filled with triangles, which are carried onto everybody's own panels, so one picture fits all. Seconds |
+| `drape.py GARMENT [NAME]` | Sews the panels round the body drawn in on its bones, lets the body fill it, and hangs it. Checks that every limb is in its sleeve or leg and starts again wider if not. 45 to 150 seconds for each on one core |
+| `fetch_cloth.py` | Fetches the pictures of real cloth. Once |
+| `fabric.py [GARMENT]` | Lays the photographed cloth on the flat pattern at its own scale and draws seams, stitches, buttons and pockets on it, in centimetres, some 30 texels to one |
+| `shoes.py` | Scales the trainers to length and breadth of each foot |
+
+`wardrobe.json` holds the cut (GarmentCode's own names), the cloth, how it hangs, the
+collar and the colour. A new garment of a kind GarmentCode knows is an entry there, one in
+`library.json` with `"from": "hung"`, and a few lines in `fabric.py` for its details.
+
+GarmentCode wants an older numpy, so `patterns.py` runs in an environment of its own:
+
+```sh
+git clone https://github.com/maria-korosteleva/GarmentCode && git -C GarmentCode checkout 3b3c23cff7fb541238da3bfa3dbe8263ab8a97eb
+python3 -m venv gc && gc/bin/pip install pygarment==2.0.2 'numpy<2'
+GARMENTCODE=$PWD/GarmentCode gc/bin/python patterns.py
+```
+
+Considered and not used: GarmentCode's own simulator, a fork of Warp that wants an NVIDIA
+card; NeDO, see [HANDOFF.md](HANDOFF.md); clothes of MakeHuman, whose cut is plain to see.
+The solver here is some sixty lines on [Warp](https://github.com/NVIDIA/warp) (Apache 2.0),
+which runs on any processor. It does not see cloth touching cloth. The collar is
+stiff and laid, not hung. `tests/people_clothes.py` sews a skirt round an invented post.
+
+What is real in them and what is not:
+
+| Part | From |
+| --- | --- |
+| Cut of the panels | GarmentCode's programs, on measures taken off each body |
+| Width and length on a man of size M | Published sizes of garments, see below |
+| Threads, streaks, colour of denim's threads | Photographs, evened out so that no light and no repeat shows. The height of the weave was worked out from the photograph by its makers, except the plain weave, which is a scan |
+| Scale of denim | Its 463 warp threads counted in the picture, against 55 to 64 to the inch for [14 ounce denim](https://cottonworks.com/learning-hub/denim/denim-basics/) |
+| Scale of the other cloths, the knit as the jacket's shell | **Stand-ins**, estimated |
+| Seams, stitches, buttons, zip, pockets, where jeans are worn pale, all colours | **Stand-ins**, drawn from memory at usual sizes |
+
+| On `theo`, cm | Cut here | Published for M or 32 |
+| --- | --- | --- |
+| T-shirt round the chest, length | 99, 71 | 100 to 104, [70](https://asos.com/discover/size-charts/men/tshirts-polo-shirts) to [75](https://shop.mq.edu.au/products/jay-t-shirt) |
+| Shirt round the chest, length | 112, 75 | [109, 76](https://bonobos.com/products/stretch-oxford-shirt-white) to [117, 80](https://www.ralphlauren.co.uk/en/classic-fit-oxford-shirt-100049313.html) |
+| Bomber round the chest, length | 115, 76 with its band | up to [134, 67](https://www.rothco.com/upload/dealertools/Size%20Charts/MA1_Flight_Jacket_Size_Chart.pdf). Longer here so that a T-shirt does not show below it |
+| Jeans round the hem | 43 | 39 to [44](https://www.shopbop.com/90s-relaxed-straight-leg-jeans/vp/v=1/1550937839.htm), 41 for [Levi's 514](https://www.levi.com/NL/en/p/005141286) |
+| Chinos round the hem | 37 | no published size found |
+
+`looks` in `library.json` are whole descriptions the library brings along. `man` is `theo` in
+the clean clothes: who comes when a game asks for a man and names nobody.
 
 ## Clothes from people who are not in the library
 

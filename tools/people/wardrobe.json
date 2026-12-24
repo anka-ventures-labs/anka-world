@@ -1,0 +1,180 @@
+{
+ "bodies": [
+  "theo",
+  "mara",
+  "owen",
+  "zuri",
+  "lead"
+ ],
+ "cloth": {
+  "jersey": {
+   "bend": 2e-05
+  },
+  "poplin": {
+   "bend": 4e-06,
+   "stretch": 3e-08
+  },
+  "twill": {
+   "bend": 2e-06,
+   "stretch": 1e-08
+  },
+  "denim": {
+   "bend": 1e-06,
+   "stretch": 1e-08
+  },
+  "nylon": {
+   "bend": 1.5e-06,
+   "stretch": 3e-08
+  }
+ },
+ "garments": {
+  "crew": {
+   "cut": {
+    "meta.upper": "Shirt",
+    "collar.width": -0.42,
+    "collar.fc_depth": 0.13,
+    "sleeve.sleeveless": false,
+    "sleeve.sleeve_angle": 20,
+    "shirt.length": 1.56,
+    "shirt.width": 1.12,
+    "sleeve.length": 0.34,
+    "sleeve.connecting_width": 0.35,
+    "sleeve.end_width": 0.92
+   },
+   "cloth": "jersey",
+   "look": "crew",
+   "color": [
+    226,
+    226,
+    222
+   ]
+  },
+  "oxford": {
+   "cut": {
+    "meta.upper": "Shirt",
+    "collar.width": -0.3,
+    "collar.fc_depth": 0.12,
+    "sleeve.sleeveless": false,
+    "sleeve.sleeve_angle": 20,
+    "shirt.length": 1.64,
+    "shirt.width": 1.27,
+    "sleeve.length": 0.93,
+    "sleeve.connecting_width": 0.35,
+    "sleeve.end_width": 0.5,
+    "collar.component.style": "Turtle",
+    "collar.component.depth": 4,
+    "sleeve.cuff.type": "CuffBand",
+    "sleeve.cuff.top_ruffle": 1.15,
+    "sleeve.cuff.cuff_len": 0.11
+   },
+   "cloth": "poplin",
+   "collar": {
+    "stand": 3.0,
+    "lean": 0.12,
+    "fall": [
+     4.6,
+     7.2
+    ],
+    "open": 0.0
+   },
+   "look": "oxford",
+   "color": [
+    232,
+    236,
+    242
+   ]
+  },
+  "bomber": {
+   "cut": {
+    "meta.upper": "Shirt",
+    "collar.width": -0.4,
+    "collar.fc_depth": 0.13,
+    "sleeve.sleeveless": false,
+    "sleeve.sleeve_angle": 20,
+    "shirt.length": 1.47,
+    "shirt.width": 1.3,
+    "sleeve.length": 0.93,
+    "sleeve.connecting_width": 0.35,
+    "sleeve.end_width": 0.52,
+    "collar.component.style": "Turtle",
+    "collar.component.depth": 4.5,
+    "sleeve.cuff.type": "CuffBand",
+    "sleeve.cuff.top_ruffle": 1.45,
+    "sleeve.cuff.cuff_len": 0.1,
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.28,
+    "waistband.waist": {
+     "of": "hips",
+     "by": "waist",
+     "times": 1.0
+    }
+   },
+   "cloth": "nylon",
+   "hang": {
+    "gap": 1.0
+   },
+   "collar": {
+    "stand": 3.8,
+    "lean": 0.34
+   },
+   "look": "bomber",
+   "color": [
+    58,
+    64,
+    52
+   ]
+  },
+  "straight_jeans": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.03,
+    "pants.length": 0.755,
+    "pants.width": 1.05,
+    "pants.flare": 0.74,
+    "pants.rise": 0.8
+   },
+   "cloth": "denim",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3
+   },
+   "look": "jeans",
+   "color": [
+    33,
+    43,
+    64
+   ]
+  },
+  "slim_chinos": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.03,
+    "pants.length": 0.738,
+    "pants.width": 1.03,
+    "pants.flare": 0.64,
+    "pants.rise": 0.8
+   },
+   "cloth": "twill",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3
+   },
+   "look": "chinos",
+   "color": [
+    188,
+    164,
+    128
+   ]
+  }
+ }
+}

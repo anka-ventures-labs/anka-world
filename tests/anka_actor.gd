@@ -119,7 +119,9 @@ func body(name: String, k: float) -> Resource:
 	part.about = {"kind": "body", "name": name, "bones": names.duplicate(), "parents": parents.duplicate(), "at": plain(places), "tips": tips,
 		"height": 1.7 * k, "surfaces": ["head", "body"], "textures": {}, "measures": measures, "iris": [0.5, 0.5, 30.0, 0.006]}
 	part.surfaces = {"head": lump(["Head"], 0.09 * k), "body": lump(names.filter(func(n): return n != "Head" and not "Eye" in n), 0.02 * k)}
-	for id in part.surfaces: part.ids[id] = PackedInt32Array(range(part.surfaces[id].arrays[Mesh.ARRAY_VERTEX].size()))
+	# The head's points come after the body's, so that trousers do not hide it.
+	var count: int = part.surfaces.body.arrays[Mesh.ARRAY_VERTEX].size()
+	part.ids = {"body": PackedInt32Array(range(count)), "head": PackedInt32Array(range(count, count + part.surfaces.head.arrays[Mesh.ARRAY_VERTEX].size()))}
 	part.surfaces.head.shapes = {"jaw": part.surfaces.head.arrays[Mesh.ARRAY_VERTEX].duplicate(), "smile": part.surfaces.head.arrays[Mesh.ARRAY_VERTEX].duplicate(), "purse": part.surfaces.head.arrays[Mesh.ARRAY_VERTEX].duplicate(), "blink_l": part.surfaces.head.arrays[Mesh.ARRAY_VERTEX].duplicate(), "blink_r": part.surfaces.head.arrays[Mesh.ARRAY_VERTEX].duplicate()}
 	return part
 
@@ -386,6 +388,7 @@ func run() -> void:
 	check(people.names("body").size() == 2 and people.names("garment").size() == 4, "The library lists the wrong names")
 	for name in LOOKS:
 		await dressed(people, name)
+		await changing(people, name)
 		tucked(people, name)
 		await driving(people, name)
 		await drinking(people, name)
@@ -741,6 +744,75 @@ func gap_to_thigh(who: Node3D, side: String) -> float:
 
 
 ## Expressions come and stay, and the mouth moves only while somebody speaks.
+## Other clothes while walking about with a cup, smiling: everything goes on, and the change is one frame.
+func changing(people: RefCounted, name: String) -> void:
+	var who := make(people, name)
+	var cup := Node3D.new()
+	var mine := MeshInstance3D.new()
+	mine.name = "Mine"
+	root.add_child(cup)
+	who.rig.add_child(mine)
+	who.rig.get_node("Body").layers = 5
+	who.play("Walk", 0.0)
+	who.carry(cup)
+	who.feel("smile", 0.6, 0.05)
+	await settle(20)
+	var face: MeshInstance3D = who._face[0]
+	var smile := face.get_blend_shape_value(face.find_blend_shape_by_name("smile"))
+	var told := [0]
+	who.dressed.connect(func(): told[0] += 1)
+	var time: float = who.player.current_animation_position
+	var before := cup.global_position
+	# On this very frame: made beforehand, so nothing is waited for.
+	var by := {"top": null, "legs": "trousers", "wear": [], "dye": {"legs": Color(0.7, 0.1, 0.1)}}
+	await people.prepare(People.altered(who.wants, by))
+	time = who.player.current_animation_position
+	before = cup.global_position
+	check(await people.change(who, by), "The change did not happen")
+	check(told[0] == 1, "Nobody was told of the change")
+	check(who.player.current_animation == "Walk" and who.player.current_animation_position == time, "The walk began again with the change")
+	check(cup.global_position == before and who.hands.Right.carry and who.hands.Right.thing == cup, "The cup was let go of")
+	check(not who.rig.has_node("Top") and not who.rig.has_node("Hat") and who.rig.has_node("Legs") and who.rig.has_node("Feet"), "The wrong things are worn after a change")
+	check(who.rig.has_node("Mine"), "A game's own thing on the skeleton was taken along")
+	check(who.rig.get_node("Body").layers == 5 and who.rig.get_node("Legs").layers == 5, "The layers a game gave its person were lost")
+	var worn: ShaderMaterial = who.rig.get_node("Legs").get_active_material(0)
+	check(is_equal_approx(worn.get_shader_parameter("dye").r, 0.7) and not who.wants.dye.has("top"), "The dye was not changed with the clothes")
+	var now: MeshInstance3D = who._face[0]
+	check(who._face.size() == 1 and now != face and smile > 0.1 and is_equal_approx(now.get_blend_shape_value(now.find_blend_shape_by_name("smile")), smile), "The smile was lost with the change")
+	var bare: PackedInt32Array = who.rig.get_node("Body").mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+	var chest := names.filter(func(n): return n != "Head" and not "Eye" in n).find("Chest")
+	check(Array(bare).any(func(v): return v / 6 == chest), "Skin under a shirt that was taken off is missing")
+	check(who.rig.get_children().filter(func(n): return n.name.begins_with("Body")).size() == 1, "The old skin is still there")
+	# Barefoot they stand lower, and in shoes again as before. The walk's last step would stay
+	# in the made-up clip for standing, so somebody else does this.
+	who.free()
+	who = make(people, name)
+	await settle(20)
+	for bare_feet in [true, false]:
+		check(await people.change(who, {"feet": null if bare_feet else "shoes"}), "The shoes did not change")
+		await settle(40)
+		var low := INF
+		for side in SIDES: low = minf(low, sole(who, side, "heel").y)
+		check(is_equal_approx(who.lift, 0.0 if bare_feet else 0.024) and who.tread.is_empty() == bare_feet, "The shoes' height did not go with them")
+		note("soles after a change", absf(low) * 1000, 1.0)
+	# Two at once: the later one counts, and has what the earlier one asked for.
+	var first := [null]
+	var early := func(): first[0] = await people.change(who, {"top": "shirt"})
+	early.call()
+	var last: bool = await people.change(who, {"wear": ["hat"]})
+	while first[0] == null: await process_frame
+	check(last and first[0] == false and who.rig.has_node("Top") and who.rig.has_node("Hat"), "Of two changes at once the later should hold both")
+	check(people._waiting.is_empty(), "Somebody made for a change was left over")
+	# Gone before it was ready.
+	var gone := [null]
+	var leaves := func(): gone[0] = await people.change(who, {"top": null})
+	leaves.call()
+	who.free()
+	while gone[0] == null: await process_frame
+	check(gone[0] == false, "Somebody who left was dressed")
+	cup.free()
+
+
 func feeling(people: RefCounted, name: String) -> void:
 	var who := make(people, name)
 	who.play("Rest", 0.0)

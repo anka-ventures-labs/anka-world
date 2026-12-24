@@ -14,8 +14,8 @@ measurements, are in that folder too.
 
 | | |
 | --- | --- |
-| People | `mara` and `owen`, each measured from two captures, compared with photographs of the same person. `theo` and `zuri`, mixed from four scans by `mix.py` |
-| Clothes | 16 garments, cap, glasses, watch and bag, any of them on anybody |
+| People | `mara` and `owen`, each measured from two captures, compared with photographs of the same person. `theo` and `zuri`, mixed from four scans by `mix.py`. `theo` is the man by default |
+| Clothes | 16 garments from scans and 7 clean ones cut and sewn here, which a game should take first, cap, glasses, watch and bag, any of them on anybody |
 | Hair | Two styles on any head, any colour, long hair trails |
 | Motion | 174 clips for each set, and driving, boarding, sitting, carrying, sipping, reaching, gaze, moods |
 
@@ -48,7 +48,10 @@ Everything was judged on a software renderer (lavapipe), in stills and short fil
    whose licence must be cleared first, or the weights trained again on MHR bodies.
    Best first use: baking a loose garment, not solving it in the game.
 9. No swimming, cycling or hugging.
-10. Mixed people: more faces to mix from (six persons of HSRD-100 are untouched), young men's and curly
+10. `theo` wears owen's haircut. A young man's own is the next thing to make.
+11. The clean clothes: the cloth is photographed, but stitches, buttons, pockets and colours are from memory and no garment was laid beside a photograph of a real one, and the blazer is still the scanned one, with uneven edges.
+    `Not measured`: how long the one frame of a change takes on a real machine.
+12. Mixed people: more faces to mix from (six persons of HSRD-100 are untouched), young men's and curly
     hair, their own way of standing and walking, and `t_shirt`, whose hem and sleeves are ragged on men.
 
 ## Clips
@@ -231,3 +234,16 @@ Tried on 23 December 2026 on Ubuntu 24.04 with four cores and no GPU:
 `tools/people/motion.tsv` lists every capture that is used, Rocketbox (MIT) and
 CMU (free for any use), with address and SHA-256. `fetch_motion.py` gets and
 checks them (840 MB), then `godot/clips.gd` reads the FBX into `motion/raw`.
+
+## Under way: people made from pictures, 24 December 2026
+
+`picture.py` made `lead` from the owner's reference pictures for another game (`nell`, `bea` and `grant` are there too). Body and face work, see the README.
+Next: the lids, the scar on one brow only, ears, his own hair, clothes cut to his pictures. The owner has yet to say where the pictures come from and how tall he is (183 cm was assumed).
+No test covers `picture.py` yet, except by looking.
+
+## Paused: the clean clothes, 24 December 2026
+
+Stopped on the owner's word to try people made from pictures first. Sleeves are now laid along the arms before sewing
+(`drape.along_arms`) and cuffs are checked at the wrist. Sewn with that: T-shirts, trousers and trainers on everybody, `oxford` and `bomber` on `theo`.
+To sew again: `drape.py oxford mara owen zuri` and `drape.py bomber mara owen zuri`. On `zuri` the first tries for the bomber fail at the upper arm.
+Then `library.py garments`, `pack.gd`, and look at cuffs, hems and all poses. The packed library still has the version before.

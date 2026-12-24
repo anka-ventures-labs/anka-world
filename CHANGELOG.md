@@ -484,6 +484,17 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 - All of it is in Atum World, since any place needs more than two people. Recipes are here, the people themselves stay private.
 - Not done: more faces to mix from, more hairstyles, a walk of their own, and nobody has yet judged them in a game or on a real GPU.
 
+## People: clean clothes, a young man by default, and changing on the spot · 24 December 2026
+
+- `people.change(who, {...})` gives somebody in the scene other clothes, hair, colours or things to wear in one frame. What they do, hold, look at and feel goes on. It is made in a thread. `dressed` tells a place to bind its light again.
+- `like` in a description starts from a look the library brings along. `man` is `theo`, tall, lean and in his twenties, in place of the man of fifty. `woman`, `older_man` and `older_woman` are there too.
+- A clean wardrobe that comes from no scan: T-shirt, shirt (also tucked in), bomber jacket, jeans, chinos and plain trainers, on all four bodies and in any colour. Cut by GarmentCode to each body's measures, sewn and hung by `tools/people/drape.py`,
+  given photographed cloth (CC0) by `fabric.py`, and sized against published garments. Seams, buttons and pockets are drawn from memory. A new garment is an entry in `wardrobe.json` and a few lines for its details.
+- `tests/people_clothes.py` sews a skirt round an invented post, `anka_actor.gd` changes clothes in the middle of a walk. Each check was seen failing on a fault put in by hand.
+- All of it is in Atum World. The packed people stay private.
+- `tools/people/picture.py`, a first test: a body and a face out of pictures from the front, the side and the back.
+- Not done: the last shirts and jackets are to be sewn again, nobody has judged any of it in a game or on a real GPU, cloth does not move by itself, the new man wears the older man's haircut, and the scanned clothes are still as they were.
+
 ## Real heights of land and seabed · 24 December 2026
 
 - `tools/measuring/ground.py` reads land and seabed out of a published height model, over the network and only the part needed, onto a place's own grid. With the height of still

@@ -229,6 +229,7 @@ fi
 people_python=${ATUM_HUMANS_PYTHON:-python3}
 if "$people_python" -c 'import numpy, scipy, igl' 2>/dev/null; then
   "$people_python" tests/people_tools.py
+  "$people_python" tests/people_clothes.py
 else
   echo 'SKIP people tools: numpy, scipy and libigl are not installed'
 fi

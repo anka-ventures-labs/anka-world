@@ -94,7 +94,7 @@ if __name__ == '__main__':
     # what our own people wore in their captures, on everybody: python refit.py [OWNER/NAME ...]. Donors' clothes: library.py fit
     LIST = json.load(open(os.path.join(HERE, 'library.json'))); WORN = {}
     for g in LIST['garments'].values():
-        if g['from'] != 'sewn' and person(g['from']) and (not sys.argv[1:] or g['from']+'/'+g['name'] in sys.argv[1:]): WORN.setdefault(g['from'], []).append(g['name'])
+        if g['from'] not in ('sewn', 'hung', 'shod') and person(g['from']) and (not sys.argv[1:] or g['from']+'/'+g['name'] in sys.argv[1:]): WORN.setdefault(g['from'], []).append(g['name'])
     for wearer in whom(LIST['bodies']).values():
         for owner in WORN:
             ms = []; b = body(wearer)

@@ -32,6 +32,8 @@ const STEP_OUT := 0.3
 ## "PutDown", "Drop", "Sip", "SitDown", "Rise". Each of those is answered once:
 ## by its name, or by its name and " stopped" if something else came between.
 signal finished(action: String)
+## Other clothes or hair are on: there are new `materials()`.
+signal dressed
 
 ## How much is solved, see `care`.
 enum {AUTO = -1, HIPS, LIGHT, FULL}
@@ -78,6 +80,10 @@ var ride: Node3D:
 		ride = value
 		var hair := get_node_or_null("Hair")
 		if hair: hair.frame = value
+
+## The description they were made from, with every change since. people.gd keeps it.
+var wants := {}
+var changes := 0
 
 ## The body's own surface, for finding where a hand touches.
 var flesh := []
@@ -790,6 +796,7 @@ func leap(stage: String, amount: float) -> void:
 func wear(id: String, piece: Resource, meshes: Dictionary) -> void:
 	var socket := BoneAttachment3D.new()
 	socket.name = id.capitalize()
+	socket.set_meta("made", true)
 	get_node("Skeleton3D").add_child(socket)
 	socket.bone_name = piece.about.bone
 	for name in meshes:
@@ -797,6 +804,48 @@ func wear(id: String, piece: Resource, meshes: Dictionary) -> void:
 		node.name = name
 		node.mesh = meshes[name]
 		socket.add_child(node)
+
+
+## Take over everything drawn from another actor made for the same body: skin, clothes, hair
+## and what they wear. The other one is left empty, to be freed. people.gd calls it for `change`.
+func take_clothes(from: Node3D) -> void:
+	var shapes := {}
+	for node: MeshInstance3D in _face:
+		for i in node.mesh.get_blend_shape_count(): shapes[node.mesh.get_blend_shape_name(i)] = node.get_blend_shape_value(i)
+	var skin: MeshInstance3D = rig.get_node("Body") if rig.has_node("Body") else null
+	var keeps := {}
+	if skin: keeps = {"layers": skin.layers, "gi_mode": skin.gi_mode, "visibility_range_end": skin.visibility_range_end, "visibility_range_begin": skin.visibility_range_begin}
+	# A game's own things on the skeleton, and what the hands hold, are not marked and stay.
+	for node in rig.get_children():
+		if not node.has_meta("made"): continue
+		rig.remove_child(node)
+		node.queue_free()
+	_face.clear()
+	for node in from.get_node("Skeleton3D").get_children():
+		if not node.has_meta("made"): continue
+		node.owner = null
+		node.get_parent().remove_child(node)
+		rig.add_child(node)
+		for mesh in ([node] if node is MeshInstance3D else node.get_children()):
+			for what in keeps: mesh.set(what, keeps[what])
+		if node is MeshInstance3D and node.mesh.get_blend_shape_count() > 0: _face.append(node)
+	for shape in shapes: _show(shape, shapes[shape])
+	var old := get_node_or_null("Hair")
+	var new := from.get_node_or_null("Hair")
+	if old:
+		remove_child(old)
+		old.rig = null
+		old.queue_free()
+	if new:
+		from.remove_child(new)
+		new.rig = rig
+		new.frame = ride
+		add_child(new)
+	rig.position.y += from.lift - lift
+	lift = from.lift
+	tread = from.tread
+	under = from.under
+	dressed.emit()
 
 
 # --- contacts ---------------------------------------------------------------

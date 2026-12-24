@@ -13,6 +13,12 @@ extends RefCounted
 ##
 ##   await people.prepare(look)
 ##   add_child(people.person(look))
+##
+## Anybody in the scene changes clothes, hair and colours where they are, whatever they do:
+##
+##   await people.change(mara, {top = "blouse", over = null, dye = {legs = Color.BLACK}})
+##
+## `like` starts from one of the library's own looks: people.person({like = "man", top = "shirt"}).
 
 const Part := preload("res://addons/anka_world/people/part.gd")
 const Person := preload("res://addons/anka_world/people/person.gd")
@@ -33,7 +39,7 @@ const FREE := 14
 const TUCK := 0.014
 
 ## What a description may say.
-const WORDS := ["body", "hair", "hair_color", "root_tone", "swing", "dye", "wear", "moves", "name", "seed"] + SLOTS
+const WORDS := ["like", "body", "hair", "hair_color", "root_tone", "swing", "dye", "wear", "moves", "name", "seed"] + SLOTS
 
 var folder: String
 var version: String
@@ -42,6 +48,8 @@ var _parts := {}
 var _textures := {}
 var _tones := {}
 var _waiting := {}
+## Whole descriptions that the library brings along, by name, for `like`.
+var looks := {}
 var _lock := Mutex.new()
 
 
@@ -54,6 +62,11 @@ func _init(library: String, which := "game") -> void:
 	for kind in ["surface", "cloth", "card", "fringe"]: Person.shader(kind)
 	var path := folder.path_join("textures/tones.json")
 	if FileAccess.file_exists(path): _tones = JSON.parse_string(FileAccess.get_file_as_string(path))
+	path = folder.path_join("looks.json")
+	if FileAccess.file_exists(path): looks = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for look: Dictionary in looks.values():
+		if look.has("hair_color"): look.hair_color = Color(look.hair_color)
+		for slot in look.get("dye", {}): look.dye[slot] = Color(look.dye[slot])
 
 
 ## Names on offer: kind is "body", "garment", "hair" or "piece".
@@ -74,6 +87,7 @@ func _notification(what: int) -> void:
 ## same description then hands them over. `grips` are the half thicknesses they
 ## will close a hand round, which otherwise takes some 20 ms the first time.
 func prepare(look: Dictionary, grips: Array = []) -> void:
+	look = _full(look)
 	var job := Job.new()
 	# A thread of its own: loading from one of the pool's hung now and then.
 	var thread := Thread.new()
@@ -84,6 +98,64 @@ func prepare(look: Dictionary, grips: Array = []) -> void:
 
 class Job extends RefCounted:
 	signal done
+
+
+## The look with changes made to it. null takes a thing off, dyes are changed one by one, and
+## `wear` is the whole new list. Another garment does not take over the last one's dye.
+static func altered(look: Dictionary, by: Dictionary) -> Dictionary:
+	var out := look.duplicate(true)
+	var dyes: Dictionary = out.get("dye", {})
+	for word in by:
+		if word == "dye": continue
+		if word in SLOTS and by[word] != out.get(word): dyes.erase(word)
+		if word == "wear":
+			for id in dyes.keys():
+				if not id in SLOTS and not id in (by.wear if by.wear else []): dyes.erase(id)
+		if by[word] == null: out.erase(word)
+		else: out[word] = by[word].duplicate(true) if by[word] is Array else by[word]
+	var fresh: Variant = by.get("dye", {})
+	if fresh == null: dyes = {}
+	else:
+		for id in fresh:
+			if fresh[id] == null: dyes.erase(id)
+			else: dyes[id] = fresh[id]
+	if dyes.is_empty(): out.erase("dye")
+	else: out.dye = dyes
+	return out
+
+
+# A look that starts from one of the library's, written out in full.
+func _full(look: Dictionary) -> Dictionary:
+	if not look.has("like"): return look
+	var by := look.duplicate(true)
+	by.erase("like")
+	if not looks.has(look.like):
+		push_error("The library has no look \"%s\"" % look.like)
+		return by
+	return altered(looks[look.like], by)
+
+
+## Gives somebody in the scene other clothes, hair, colours or things to wear. What they are
+## doing, hold, look at and feel goes on. The new things are made in the background, and all
+## of them change in one frame. True when they have it on; false when a later change overtook
+## this one, or they have left. `who.dressed` is emitted too, for a place that binds its
+## light to `who.materials()`. The body and its moves stay what they are.
+func change(who: Actor, by: Dictionary) -> bool:
+	for word in ["like", "body", "moves", "name", "seed"]:
+		if by.has(word) and by[word] != who.wants.get(word):
+			push_error("\"%s\" belongs to the person and cannot be changed on them" % word)
+			return false
+	var look := altered(who.wants, by)
+	who.wants = look
+	who.changes += 1
+	var turn := who.changes
+	if not _waiting.has(look): await prepare(look)
+	var one := person(look)
+	if one == null: return false
+	var late := not is_instance_valid(who) or who.is_queued_for_deletion() or who.changes != turn
+	if not late: who.take_clothes(one)
+	one.free()
+	return not late
 
 
 func _prepare(look: Dictionary, grips: Array, job: Job) -> void:
@@ -148,6 +220,7 @@ func maps(name: String) -> Dictionary:
 ## belong in that slot, is left out with an error. Without the body or its clips there is
 ## nobody: null.
 func person(look: Dictionary) -> Actor:
+	look = _full(look)
 	_lock.lock()
 	var ready: Array = _waiting.get(look, [])
 	var one: Actor = ready.pop_back()
@@ -163,6 +236,7 @@ func _person(look: Dictionary) -> Actor:
 	var clips := part("clips." + String(look.get("moves", "f")))
 	if body == null or clips == null: return null
 	var out := Actor.new()
+	out.wants = look.duplicate(true)
 	out.name = look.get("name", String(look.body).capitalize())
 	var rig := Skeleton3D.new()
 	rig.name = "Skeleton3D"
@@ -451,6 +525,7 @@ static func _add(out: Node3D, rig: Skeleton3D, skin: Skin, id: String, from: Dic
 	node.name = id.capitalize()
 	node.mesh = mesh
 	node.skin = skin
+	node.set_meta("made", true)
 	rig.add_child(node)
 	node.skeleton = NodePath("..")
 	if id in ["lashes", "mouth"]: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

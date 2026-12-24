@@ -178,6 +178,7 @@ def under(d, r):
     f, i, w, c = nearest(X[k], d['V'], d['F']); return float(np.quantile(f, .3))
 
 
+MADE = ('sewn', 'hung', 'shod')          # not captured: sewn.py, drape.py and shoes.py put these on everybody themselves
 THICK = {'under': .0012, 'top': .0016, 'legs': .002, 'over': .003}         # metres of cloth, where it ends
 
 
@@ -186,7 +187,7 @@ def fit():
     from refit import fitted, person
     done = set()
     for g in LIST['garments'].values():
-        if g['from'] == 'sewn' or person(g['from']) or (g['from'], g['name']) in done: continue
+        if g['from'] in MADE or person(g['from']) or (g['from'], g['name']) in done: continue
         done.add((g['from'], g['name']))
         for key in whom(LIST['bodies']).values(): print(g['from'], g['name'], '->', key, 'hides', int(fitted(g['from'], g['name'], key)[-1].sum()))
 
@@ -199,7 +200,7 @@ def garments():
             d = worn[name]
             if 'tucked' in g:               # the same shirt, inside the trousers
                 h = r['J'][NAMES.index('Hips')][1]; up = g.get('rise', {}).get(body, 0); V, f = tuck(d['V'], d['F'], d['W'], X, F, NAMES, h+g['tucked'][0]+up, h+g['tucked'][1]+up); q, T = cut(np.hstack([V, d['N'], d['uv'], d['W']]), d['F'], f); d.update(zip(('V', 'N', 'uv', 'W'), np.split(q, [3, 6, 8], 1)), F=T)
-                first, back = weld(d['V']); d['N'] = normals(d['V'][first], back[T])[back]; d['cover'], d['rim'] = covered(r, d['V'], T, d['N']); d['cover'] &= np.isin(r['part'], settings(g['from'])['garments'][g['name']]['parts'])
+                first, back = weld(d['V']); d['N'] = normals(d['V'][first], back[T])[back]; d['cover'], d['rim'] = covered(r, d['V'], T, d['N']); d['cover'] &= np.isin(r['part'], g.get('parts') or settings(g['from'])['garments'][g['name']]['parts'])
             parts = np.isin(r['part'], g.get('parts') or settings(g['from'])['garments'][g['name']]['parts']); k = np.where(parts)[0]; arrays = {}; pieces = {'cloth': d}
             inner = [off[m] for m, o in LIST['garments'].items() if m in off and (m in g['on'] if 'on' in g else g['slot'] == 'top' and o['slot'] == 'legs')]
             if inner:                       # an outer garment runs outside what may be worn under it
@@ -213,7 +214,7 @@ def garments():
             if g['slot'] == 'legs' and 'waist' in d:         # a made waistband: cut along its upper edge
                 d['V'] = belted(d['V'], d['F'], d['W'], X, F, d['waist'], r['J'][NAMES.index('Hips')][1]+g.get('rise', {}).get(body, settings(g['from'])['garments'][g['name']]['waist'])); first, back = weld(d['V']); d['N'] = normals(d['V'][first], back[d['F']])[back]; q, T = cut(np.hstack([d['V'], d['N'], d['uv'], d['W']]), d['F'], d['waist']); pieces['cloth'] = d = {**d, **dict(zip(('V', 'N', 'uv', 'W'), np.split(q, [3, 6, 8], 1))), 'F': T}
                 hit, rim = covered(r, d['V'], d['F'], d['N']); d['cover'] = closed(hit & parts, F); d['rim'] = depth(d['cover'], rim, X)
-            elif g['slot'] == 'legs':         # two pieces: what was captured, and the made-up cloth above its waistband
+            elif g['slot'] == 'legs' and g['from'] not in MADE:         # two pieces: what was captured, and the made-up cloth above its waistband
                 f = band(d, ROOT+g['from']+'/'+g['name']); wide = np.cumsum([3, 3, 2])
                 for id, side in (('cloth', f), ('band', -f)): q, T = cut(np.hstack([d['V'], d['N'], d['uv'], d['W']]), d['F'], side); pieces[id] = dict(zip(('V', 'N', 'uv', 'W'), np.split(q, wide, 1)), F=T)
                 low = pieces['cloth']; hit, rim = covered(r, low['V'], low['F'], low['N']); hit = closed(hit & parts, F); rim = depth(hit, rim, X)      # what the captured piece hides by itself
@@ -246,7 +247,8 @@ def even(g, stripes=False, window=.05, grain=1.):
 def plain():
     """NAME_plain_albedo: what a dye is laid over. See `even`."""
     for name, g in LIST['garments'].items():
-        if g['from'] == 'sewn' or 'plain' not in g or 'looks' in g: continue
+        if g['from'] == 'hung' and 'looks' not in g: picture(ROOT+f"hung/{g['name']}_plain.jpg", name+'_plain_albedo')
+        if g['from'] in MADE or 'plain' not in g or 'looks' in g: continue
         k = even(g, **g['plain'])
         if 'color' in g: a = (np.array(g['color'], np.float32)*255)*k[..., None]; out = name+'_albedo'          # a garment that is only sold recoloured
         else: a = np.repeat((k*140)[..., None], 3, 2); out = name+'_plain_albedo'
@@ -312,9 +314,17 @@ def textures():
         if 'looks' in g: continue
         R = ROOT+g['from']+'/'+g['name']; r = np.asarray(Image.open(R+'_relief.png').convert('RGB')).astype(np.float32); xy = (r[..., :2]-128)/127
         n = np.dstack([xy, np.sqrt(np.clip(1-(xy**2).sum(-1), .1, 1))]); n /= np.linalg.norm(n, axis=-1, keepdims=True); Image.fromarray(((n*.5+.5)*255).round().astype(np.uint8)).save('data/n.png'); picture('data/n.png', name+'_normal'); os.remove('data/n.png')
-        if 'color' not in g or g['from'] == 'sewn': picture(R+'.jpg', name+'_albedo')
+        if 'color' not in g or g['from'] in MADE: picture(R+'.jpg', name+'_albedo')
     plain()
 
 
+def looks():
+    """Whole descriptions the library brings along, for `like` in a game: `man` is who comes when nobody is named."""
+    for name, look in LIST['looks'].items():
+        for slot, id in look.items(): assert slot not in ('under', 'feet', 'legs', 'top', 'over', 'bag') or LIST['garments'][id]['slot'] == slot, (name, slot, id)
+        assert look['body'] in LIST['bodies'] and look['hair'] in LIST['hair'], name
+    json.dump(LIST['looks'], open(OUT+'looks.json', 'w'), indent=1)
+
+
 if __name__ == '__main__':
-    for step in sys.argv[1:] or ['bodies', 'garments', 'hair', 'textures']: globals()[step]()
+    for step in sys.argv[1:] or ['looks', 'bodies', 'garments', 'hair', 'textures']: globals()[step]()

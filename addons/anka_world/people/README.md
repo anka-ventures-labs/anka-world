@@ -101,6 +101,29 @@ mara.mingle("talk", "Listen", Vector2(1, 4))   # in company; "idle", "sit idle"
 mara.feel("smile", 0.5); mara.speaking = 1.0; mara.look(friend.global_position)
 ```
 
+A library can bring whole looks along (`looks.json`). `like` starts from one of them, and
+what else is said changes it. `man` is who comes when a game just wants a man:
+
+```gdscript
+add_child(people.person({like = "man"}))
+add_child(people.person({like = "man", over = "bomber", dye = {top = Color("7a2f2a")}}))
+```
+
+Somebody in the scene changes where they are, in one call:
+
+```gdscript
+await people.change(theo, {top = "oxford", over = null, dye = {top = Color("8fa9c8")}, wear = ["cap"]})
+await people.change(theo, {hair = "long", hair_color = Color("5a3a22")})
+```
+
+Only what is named changes, `null` takes a thing off, dyes are changed one by one, and `wear`
+is the whole new list. Clip, gaze, mood, held things and a seat or wheel go on. The new
+things are made in a thread, then all of them change in one frame. It returns true when they have it on, false
+when a later change overtook it or the person has left. Bind the place's light to the new
+`materials()` when the actor says `dressed`. Render layers, visibility range and what a game
+hung on the skeleton itself stay. The body, its moves and its seed belong to the person.
+There is no motion of dressing: `PutOnJacket` is a clip, change the clothes near its end.
+
 Clothes go in slots, from the skin out: `under`, `feet`, `legs`, `top`, `over`,
 `bag`. What an outer garment covers of an inner one is left out. A strap lies
 over whatever is worn, a watch under a long cuff is not drawn, and hair lies

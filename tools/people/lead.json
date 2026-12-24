@@ -1,0 +1,28 @@
+{
+ "picture": {
+  "stature": 1.83,
+  "like": "theo",
+  "hair": 0.035,
+  "scalp": "owen",
+  "eyes": "HSR0081-074",
+  "body": "owen"
+ },
+ "uv_mouth": [
+  0.425,
+  0.335,
+  0.575,
+  0.445
+ ],
+ "teeth": {
+  "show": 2.2,
+  "shade": [
+   77,
+   0.8,
+   14
+  ]
+ },
+ "lash": 0.8,
+ "drape": {
+  "top": 0.012
+ }
+}

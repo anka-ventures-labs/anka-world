@@ -47,6 +47,16 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A scan keeps the bad posture with the good cloth.** The bodies were even to a tenth of a millimetre at the joints, and people still
   looked crooked: the unevenness sat in shirts and trousers scanned on people who stood with one shoulder up, and in a stance
   copied from one man. The owner saw it, no test did. Measure every asset against its own mirror image, not only the skeleton.
+- **For a clean asset start from the pattern, not from a scan.** A day went into evening out scanned shirts and they still looked
+  worn. A sewing pattern hung on the body by a small solver was even, whole and dyeable on the first afternoon, and fits any body.
+- **Sew round a thin body, then let it grow.** Panels closed round the real body catch on hands and hips. Round its bones they close
+  in seconds, and the body fills them as an arm fills a sleeve. Then ask of each limb whether the cloth goes all the way round
+  it: two jackets hung beside their arms with every seam perfectly shut.
+- **Judge a garment when it hangs, not when it is sewn.** The first check for a limb in its sleeve looked at flat, folded sleeves and refused five good shirts in a row.
+- **Ask of each clean asset what is real in it.** The first clean clothes had cloth, sizes and stitches from memory and looked good, and the
+  owner had to ask. The shirt was 10 cm too short and as much too narrow against published sizes, and photographed denim made the drawn one look like paint.
+- **Know inside from outside before you push.** Two women's shirts were trapped in the small of the back, because the body drawn in on its bones is so folded that a face's normal lies.
+  The winding number knows. It costs five times as much and is needed only until the body is full.
 - **Look whether a setting's name is taken.** A new setting `even` met an old one of 60 in one garment's file and blew the blazer up.
   A share is now refused above 1, and a garment that moves further than a correction can is left as it was.
 - **Take proportions from a survey, not from a person or by eye.** A blend of four faces kept a heavy man's cheeks and a small woman's
