@@ -48,7 +48,7 @@ func run() -> void:
 			if key != "view": line += "  %s %d+%d draws %.2f+%.2f M" % [key, row[key].x, row[key].z, row[key].y / 1e6, row[key].w / 1e6]
 		print(line)
 	print("COST DONE")
-	preload("res://addons/anka_world/interface/leave.gd").drain()
+	preload("res://addons/anka_world/threads.gd").settle()
 	quit()
 
 

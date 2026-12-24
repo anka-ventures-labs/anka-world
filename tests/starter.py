@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
@@ -146,10 +147,34 @@ with tempfile.TemporaryDirectory() as work:
         (place / f"tests/{name}.gd").write_text("extends SceneTree\nfunc _initialize():\n" + body + "\n")
     spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", "seconds": 8} for n in scripts]}
     checks.write_text(json.dumps(spec))
+    # GODOT may be a script around Godot. Whoever hangs is gone afterwards, and not only the script.
+    around, seen, own = work / "around", work / "seen", os.environ.get("GODOT", "godot")
+    around.write_text(f'#!/bin/sh\n"{own}" "$@" &\necho $! >>"{seen}"\nwait $!\n')
+    around.chmod(0o755)
+    os.environ["GODOT"] = str(around)
     text = run(sys.executable, tool, checks, bad="Failed: quiet, code, error, hang")
-    assert re.search(r"quiet \d+ s: never said", text), text      # how long it took is up to the machine
-    for why in ("left with 3", "printed an error", "ran out of time"):
-        assert why in text, why
+    os.environ["GODOT"] = own
+    # Nor does anything go on when somebody ends the tests themselves, one after the other or side by side.
+    checks.write_text(json.dumps({**spec, "tests": [{"name": "hang", "passed": "^OK", "seconds": 60}]}))
+    for more in ([], ["--together", "2"]):
+        begun = len(seen.read_text().split())
+        one = subprocess.Popen([sys.executable, str(tool), str(checks), *more], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, "GODOT": str(around)})
+        # The import, then the test that hangs.
+        until = time.time() + 60
+        while len(seen.read_text().split()) < begun + (4 if more else 2) - bool(more) and time.time() < until: time.sleep(0.2)
+        time.sleep(1)
+        one.terminate()
+        one.wait(20)
+        time.sleep(0.5)
+    checks.write_text(json.dumps(spec))
+    # A busy machine takes its time to clear away who has ended.
+    def alive(): return [n for n in seen.read_text().split() if subprocess.run(["ps", "-o", "stat=", "-p", n], capture_output=True, text=True).stdout.strip()[:1] not in ("", "Z")]
+    until = time.time() + 10
+    while alive() and time.time() < until: time.sleep(0.2)
+    left = alive()
+    assert len(seen.read_text().split()) > 4 and not left, ("a test that hung still runs", left)
+    for why in (r"quiet \d+ s: never said", "left with 3", "printed an error", "ran out of time"):
+        assert re.search(why, text), (why, text)
     # Side by side: every test once, and a failure in any part is a failure.
     text = run(sys.executable, tool, checks, "--together", 2, bad="Failed: ")
     assert all(text.count(f"FAIL {n} ") == 1 for n in ("quiet", "code", "error", "hang")) and text.count("ok   save ") == 1, text
@@ -157,15 +182,6 @@ with tempfile.TemporaryDirectory() as work:
     parts = [check.chosen(rows, f"{i}/3") for i in (1, 2, 3)]
     assert sum(map(len, parts)) == len(rows)
     assert not {r["name"] for r in parts[0]} & {r["name"] for r in parts[1]}
-    # A test that hangs is ended with all that it started, also where GODOT is a script.
-    script = place / "godot"
-    script.write_text('#!/bin/sh\n"$REAL_GODOT" "$@" &\necho $! >"$GOING"\nwait\n')
-    script.chmod(0o755)
-    checks.write_text(json.dumps({"project": "../game", "tests": [{"name": "hang", "passed": "^OK", "seconds": 8}]}))
-    env = {**os.environ, "GODOT": str(script), "REAL_GODOT": os.environ.get("GODOT", "godot"), "GOING": str(place / "going")}
-    assert "ran out of time" in subprocess.run([sys.executable, tool, checks], env=env, capture_output=True, text=True).stdout
-    left = subprocess.run(["ps", "-o", "stat=", "-p", (place / "going").read_text().strip()], capture_output=True, text=True).stdout.strip()
-    assert left == "" or left.startswith("Z"), f"A test that hung still runs: {left}"
     print("PASS tests that fail silently, by code, by error and by time")
 
     # A file the preset forgets is named before an app is made without it.

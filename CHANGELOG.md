@@ -471,7 +471,7 @@ What stays in Malibu does not help the next place, so the general part came here
 - **Shops at night** have lamps by trade, dim corners, and throw their light on the pavement (`fronts/spill.gdshader`). **Corner houses** have windows and shops round the corner. No attic hangs over a street (`inside`). **Cars** may keep to the road (`park`, `lay_by`).
 - **Fewer draws.** From 1,294 to about 500 in the view from the wheel in Saigon: `fronts.together`, `fronts.shade`, kinds of one shape share a mesh. Off for older places. `finish.middle` is a way between full and cheap.
 - **A place's own.** Ground by polygon, trees by street, hedges and flowers along a kerb, plants of its own, what people add by style of house, hours for lights on towers: words for `finish.over`, in `finish/README.md`.
-- **Closing a game no longer hangs.** Godot 4.7.2 waits for ever if work of low priority still queues when it stops, and the renderer compiles pipelines that way. `interface/leave.gd` waits for the queue first. `streets/town.gd` and the starter call it. A game without
+- **Closing a game no longer hangs.** Godot 4.7.2 waits for ever if work of low priority still queues when it stops, and the renderer compiles pipelines that way. `threads.gd` waits for the queue first. `streets/town.gd` and the starter call it. A game without
   a town should too.
 - **Older places look as before.** A row without `grain`, a front without `goods()` and a kind without `washing` draw what they drew. `tools/play/cost.gd` counts draws and triangles by part.
 ## Ground out of several models · 24 December 2026
@@ -564,3 +564,23 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `tests/stand_person.py` with an invented person, `tests/anka_visitors.gd` with the eight, `tests/anka_visitors_views.gd` on a GPU.
 - An independent review found six faults, now mended. Hands swung up to 22 cm aside between two recorded frames, because turn and way were each taken halfway: now the point is. Somebody with missing motions stood there as an unseen
   block, somebody freed by another script left theirs behind and stopped the others, and two tests passed without any visitor.
+
+## What a coast sounds like · 24 December 2026
+
+- `audio/coast_sound.gd`: the sea along its real shore. Loudness follows the height of the waves, by a line of ours through published spectra, each stretch counts for itself, a cliff's edge muffles what lies behind it and takes the hiss first,
+  and breakers fall as often as waves of that length do.
+- `tools/landscape/shore.py` finds the shore in the heights that are drawn, and how much of the swell reaches each piece of it. Ponds do not break, a lee is quieter.
+- `audio/calls.gd`: birds that each live in one patch of ground, sit on a bush or a tree that is drawn there, sing a few songs and move on. The same patch always has the same bird. Still at night and in the rain.
+- `assets/sounds/central_california`: nine birds, 31 clips from 15 recordings, CC0.
+- `assets/sounds/everyday`: the wind comes from a canyon now and no longer from a living room's window, which whistled and chirped every five seconds. The other 39 sounds are the same bytes. Take the folder again.
+- `planting/growth.gd` says where one can sit (`perches`) and how many leaves are near (`leafy`). The starter's `ears.gd` uses all of this where a place has a shore, plants or `"calls"`.
+- `tests/anka_coast_sound.gd`, and the shore of two invented coasts, an island and a pond in `tests/country.py`.
+- The hang on Linux that `tests/limited.py` guards against: 2 of 85 runs of `anka_country` stood still while Godot was quitting, after all checks had passed. Then 3,049 short runs, with and without work on other threads, found none.
+  Then it failed a build, and Godot's source had the cause: `threads.gd`, below.
+- `tools/play/check.py` ends a test that ran out of time with everything it had started. Where `GODOT` was a script around Godot, only the script ended and Godot ran on for ever.
+- An independent review found eight faults, each with a test now where a test can tell. A hill between two looks at the ground was missed, and the sea 6 dB too loud behind it: the looks lie closer and climb to the highest part.
+  Breakers took their loudness from a round along the shore that was not finished, some 17 dB off. A shore that is taken away, or left by a jump, was still heard. Many small pieces of shore went loud and quiet in turns.
+  Ponds at the edge of a map became the sea, and straight shores came out a fifth too short. Birds sat in the ground or next door, and leaves rustled or not by which block of trees one stood in. Ending the tests left Godot
+  running. And the words about the source said more than it does.
+- `threads.gd`: `settle()` lets a game quit. Godot 4.7.2 never ends if work of low priority still waits for its turn at that moment, and a group that is done can leave some behind on a busy machine. It could also have caught somebody who
+  plays. `landscape/land.gd` and `planting/thicket.gd` call it when they leave the tree. `tests/anka_quit.gd` hangs every time without it.

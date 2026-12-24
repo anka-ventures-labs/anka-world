@@ -12,7 +12,7 @@ signal left(id: String)
 
 const Footing := preload("footing.gd")
 const Network := preload("network.gd")
-const Leave := preload("../interface/leave.gd")
+const Threads := preload("../threads.gd")
 # Plain and honest, until a place brings its own surfaces.
 const PLAIN := {
 	"road": Color(0.16, 0.16, 0.165), "pavement": Color(0.42, 0.41, 0.39), "path": Color(0.45, 0.42, 0.37), "kerb": Color(0.5, 0.49, 0.47),
@@ -81,7 +81,7 @@ func close() -> void:
 
 func _exit_tree() -> void:
 	_wait()
-	Leave.drain()
+	Threads.settle()
 
 
 func network() -> Network:

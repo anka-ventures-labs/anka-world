@@ -13,6 +13,8 @@ the recordings, the recipe and the events. Nothing here is synthesised.
 | `outdoors.gd` | One bus for everything outside, with a low-pass that closes behind glass and walls |
 | `car_sound.gd` | Everything a car sounds like, inside and beside it: tyres dry and wet, wind, motor, rain on the roof, doors, windows, wipers, indicators, knocks. It watches a `vehicles/car.gd` |
 | `air_sound.gd` | Wind, rain, leaves and crickets, as loud as it blows and rains |
+| `coast_sound.gd` | The sea along its real shore: louder with higher waves by a measured law, muffled behind a cliff's edge, single breakers as often as waves of that length fall. The shore comes from `tools/landscape/shore.py` |
+| `calls.gd` | Birds that each live in one patch of ground, sit where their kind sits, sing a few songs and move on |
 | `radio.gd` | Music, one piece at a time, with a soft change that does not dip and the credit that its licence asks for |
 | `footfall.gd` | When a drawn shoe lands, from the pose and not from a timer |
 
@@ -46,7 +48,23 @@ passes.update(delta, ear, {id: car_position}, loss)
 Outdoors.muffle(closed, delta)                 # 0 open, 1 shut glass
 ```
 
-`tests/anka_audio.gd` and `tests/sound_bank.py` check it without recordings.
+`tests/anka_audio.gd`, `tests/anka_coast_sound.gd` and `tests/sound_bank.py` check it without recordings.
 
-Limits: no echo from walls, no occlusion by buildings, and one listener.
+## A coast, and birds
+
+```gdscript
+coast.setup(bank, shore, land)                 # shore: the .json of tools/landscape/shore.py, land: anything with height_at(x, z)
+coast.swell(1.6, 110.0)                        # metres high and long, as the drawn sea has them
+coast.sync(delta, ear, loss)
+calls.setup(birds, kinds, growth.perches)      # birds: a bank such as assets/sounds/central_california, kinds: its calls.json
+calls.sync(delta, ear, {"day": rig.day, "rain": rain, "loss": loss})
+```
+
+30 m from the break surf has 62.6 + 17.7 log10(height in metres) dB(A). That line is ours, through the spectra that [Tollefsen and Byrne,
+2011](https://jcaa.caa-aca.ca/index.php/jcaa/article/view/2485) measured on a cliff 6 m high, 20 m from the high-water mark, with waves of 0.4 to 1.5 m. We read the bands off their figure
+and weighted them with A, and it goes through the four sums within half a decibel. That the waves broke 30 m away is assumed, and above 1.5 m it is guessed. What an edge takes is Maekawa's
+rule with the 20 dB at most of ISO 9613-2, for 500 Hz and 4 kHz. At Bixby Creek, with 659 pieces of shore, that is within 0.4 dB of looking at every metre of ground; 0.2 ms a frame, a round of the shore in 2.5 s, and 26 ms once
+after a jump.
+
+Limits: no echo from walls, no occlusion by buildings, and one listener. Breakers fall as often as the waves do, but not when a drawn one does.
 `passes.gd` handles cars that go by, not one keeping pace with the listener.

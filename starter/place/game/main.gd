@@ -17,7 +17,7 @@ const Parked := preload("res://addons/anka_world/streets/lot_cars.gd")
 const Visitors := preload("res://addons/anka_world/people/visitors.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
-const Leave := preload("res://addons/anka_world/interface/leave.gd")
+const Threads := preload("res://addons/anka_world/threads.gd")
 const Life := preload("res://addons/anka_world/streets/life.gd")
 const Hud := preload("hud.gd")
 const Ears := preload("ears.gd")
@@ -102,7 +102,7 @@ func _ready() -> void:
 
 
 # Whoever closes the game right after something new came into view would wait for ever.
-func _exit_tree() -> void: Leave.drain()
+func _exit_tree() -> void: Threads.settle()
 
 
 # What the town and its finish know better than a stand-in.

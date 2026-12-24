@@ -15,7 +15,8 @@ A stretch of road through hills or along a coast, out of surveys and photographs
 | 8 | `growth.py` | Trees and scrub where a laser saw them, as high as it saw them |
 | 9 | `tools/planting/grow.py` | The plants themselves, from scanned leaves |
 | 10 | `far.py` | Hills out to 24 km and their colour from a satellite |
-| 11 | `tools/measuring/along.py` | The road pulled straight with a ruler along it, to read off what stands beside it, such as parked cars |
+| 11 | `shore.py` | Where the sea breaks and how open each stretch is to the swell, for `audio/coast_sound.gd` |
+| 12 | `tools/measuring/along.py` | The road pulled straight with a ruler along it, to read off what stands beside it, such as parked cars |
 
 Every tool explains its plan at the top of its file. All take paths from the folder of the plan, and give the same files for the same input.
 
@@ -24,6 +25,7 @@ land.material = Ground.surface(scans, photo, frame, names)     # landscape/groun
 land.open(town.plan.land, "res://data/town")
 town.footing.beyond = land                                     # feet and wheels go on where the streets end
 sea.setup(level, land.picture(), land.frame(), photo, frame)   # water/sea.gd
+coast.setup(bank, shore, land); coast.swell(1.6, 110.0)        # audio/coast_sound.gd
 growth.open("res://data/growth.json", land)                    # planting/growth.gd
 scrub.open("res://assets/plants", {}); scrub.take(growth, "scrub", growth.low)
 for mat in [land.material, far.material, sea.water, scrub.afar()]:
