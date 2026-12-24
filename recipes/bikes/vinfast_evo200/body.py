@@ -159,11 +159,12 @@ if __name__ == "__main__":
         print(n, "off its lines, mm:", [f"{np.median(d):.1f} to {d.max():.1f}" for d in (s_.foot(q[::4])[2] * 1000 for q in ls)])
     walls = []
     paint = lambda s, poly, **k: H.put("body", "paint", s.cut(poly, walls=walls, **{**dict(gap=.0006, radius=.0010, cell=.014, step=.007, depth=.004), **k}), mirror=True)
-    paint(FLANK, full(FLANK).difference(SIGNAL.buffer(-.001)).difference(POCKET), middle=True)
+    paint(FLANK, full(FLANK).difference(SIGNAL.buffer(-.001)).difference(POCKET), middle=True, depth=.0012)
     paint(SHIELD, full(SHIELD).difference(TURN.buffer(-.001)), middle=True, gap=.0006, radius=.0012, depth=.0015)
     paint(BAND, full(BAND))
     paint(BOX, full(BOX), middle=True, cell=.02)
-    paint(DECK, full(DECK), middle=True)
+    # Deck and flank meet at an angle: deep black walls of one would come out through the other.
+    H.put("body", "paint", DECK.cut(full(DECK), walls=[], gap=.0006, radius=.0010, cell=.014, step=.007, depth=.0015, middle=True), mirror=True)
     paint(INNER, full(INNER), middle=True, gap=.0006, radius=.0008, depth=.0015)
     H.put("body", "mat", WEDGE.cut(full(WEDGE), gap=.001, radius=.002, depth=.012, cell=.02, middle=True), *PADS, RIB, mirror=True)
     H.put("body", "mat", FLOOR)

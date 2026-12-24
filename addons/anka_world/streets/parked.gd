@@ -87,7 +87,6 @@ func follow(eye: Vector3, at_once := false) -> bool:
 ## Whether that one is here now.
 func stays(id: String, at: Vector3) -> bool:
 	var here := absi(hash(id)) % 1009 / 1009.0 < full
-	if full >= 1.0 and not _in.has(id): return true
 	if _in.has(id) and _in[id] != here and not unseen.call(at): return _in[id]
 	_in[id] = here
 	return here

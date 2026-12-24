@@ -37,7 +37,7 @@ and the white one has red lines on its lids. Another colour or a livery is anoth
 - **Estimated:** how far the flank bulges beside its lid (5 mm), and the width of seat, rail and tail (their two sides differ by 5 to 10 mm in the one picture that shows them, the model has the mean). How deep the lid's frame is pressed in (12 mm).
   How far out the stands, springs and brake lie. Metal and flake of the paints. Hands and hips of whoever rides.
 - **The rear lamp of 2022** is seen in one photograph from the left and in the drawings from the side. Its outline is measured, its width is that of the opening, and how its red glass is shared between tail, brake and turn lamps is a guess, as is the round lock on top.
-- **Invented:** the underside, the battery's tray, the liner behind the front wheel, the inside of the wings beside the grips, the bar inside the cowl, the pattern of the tyres between their drawn cuts, the lamp's inner parts. Number plates come from the game.
+- **Invented:** the underside, the battery's tray, the liner behind the front wheel, the inside of the wings beside the grips, the bar inside the cowl, the pattern of the tyres between their drawn cuts, the lamp's inner parts and the small mirrors under all clear lenses. Number plates come from the game.
 - **Missing:** cables but for the hoses of both brakes, the lettering round the key and on the switches, the warning label under the hook, lettering on tyres and motor, a live dash, footrests that fold out, the main stand in use, the room under the seat, the studs of the footboard's
   mat (flat here).
 - `far.glb.bin` has at most 2,500 triangles.

@@ -14,7 +14,8 @@ from tools.people import crowd
 BONES = [("Pelvis", None, (0, 0.92, 0)), ("Spine", "Pelvis", (0, 1.02, 0)), ("Spine1", "Spine", (0, 1.14, 0)), ("Spine2", "Spine1", (0, 1.27, 0)), ("Neck", "Spine2", (0, 1.45, 0)), ("Head", "Neck", (0, 1.53, 0))]
 for side, x in (("L", 1), ("R", -1)):
     BONES += [(f"{side} Clavicle", "Neck", (0.05 * x, 1.42, 0)), (f"{side} UpperArm", f"{side} Clavicle", (0.18 * x, 1.41, 0)), (f"{side} Forearm", f"{side} UpperArm", (0.2 * x, 1.13, 0)),
-              (f"{side} Hand", f"{side} Forearm", (0.21 * x, 0.88, 0.02)), (f"{side} Finger2", f"{side} Hand", (0.21 * x, 0.79, 0.02)), (f"{side} Thigh", "Pelvis", (0.09 * x, 0.9, 0)),
+              (f"{side} Hand", f"{side} Forearm", (0.21 * x, 0.88, 0.02)), (f"{side} Finger2", f"{side} Hand", (0.21 * x, 0.79, 0.02)), (f"{side} Finger21", f"{side} Finger2", (0.205 * x, 0.75, 0.02)), (f"{side} Finger22", f"{side} Finger21", (0.195 * x, 0.72, 0.02)),
+              (f"{side} Finger1", f"{side} Hand", (0.21 * x, 0.79, 0.045)), (f"{side} Finger4", f"{side} Hand", (0.21 * x, 0.79, -0.015)), (f"{side} Finger0", f"{side} Hand", (0.2 * x, 0.85, 0.045)), (f"{side} Finger01", f"{side} Finger0", (0.195 * x, 0.81, 0.06)), (f"{side} Thigh", "Pelvis", (0.09 * x, 0.9, 0)),
               (f"{side} Calf", f"{side} Thigh", (0.09 * x, 0.49, 0.01)), (f"{side} Foot", f"{side} Calf", (0.09 * x, 0.08, -0.02)), (f"{side} Toe0", f"{side} Foot", (0.09 * x, 0.03, 0.12))]
 
 
@@ -69,7 +70,7 @@ def main(work):
     (work / "hop.bin").write_bytes(struct.pack("<II", frames, 1) + root.tobytes() + np.tile(np.array([0, 0, 0, 32767], "<i2"), (frames, 1)).tobytes())
     for name in ("a", "b", "c"): Image.new("RGBA", (64, 64), (200, 30, 30, 255)).save(work / f"{name}.webp")
     ride = {"hip": [0, 0.86, 0.1], "hands": [0.2, 1.0, -0.26], "feet": [0.12, 0.36, -0.15], "lean": 8}
-    spec = {"credit": "nobody", "clips": {"hop": {"seconds": 1.0, "frames": 8, "travel": 0.0}}, "poses": {"ride": ride, "ride-hopper": "hopper.json#rider",
+    spec = {"credit": "nobody", "clips": {"hop": {"seconds": 1.0, "frames": 8, "travel": 0.0}}, "poses": {"ride": ride, "ride-hopper": "hopper.json#rider", "hold": {**ride, "hands": [0, 0, 0], "grips": [0.27, 1.0, -0.24], "bar": [1, 0, 0.2]},
             "wave": {**ride, "seconds": 3.0, "frames": 8, "keys": [[0, {"right": [0.2, 1.0, -0.26]}], [0.5, {"right": [0.25, 1.3, -0.3], "nod": 10}]]}},
             "people": [{"id": "stick", "model": "stick.glb", "clips": {"hop": "hop.bin"}, "bones": {"hop": ["Bip01"]}, "maps": {"body": "a.webp", "head": "b.webp", "opacity": "c.webp"}}]}
     # A scooter that brings its own points in its sheet.
@@ -102,6 +103,14 @@ def main(work):
     for a, b in (("R UpperArm", "R Forearm"), ("R Forearm", "R Hand"), ("L Thigh", "L Calf"), ("L Calf", "L Foot")):
         assert abs(np.linalg.norm(where(row, a) - where(row, b)) - np.linalg.norm(at[a] - at[b])) < 0.004, (a, b)
     assert where(row, "R Calf")[2] < where(row, "R Thigh")[2] - 0.2
+    # A bar in each fist: the fingers' three joints go round it, no nearer than its skin and no farther than a finger is thick, and the last lies on the far side.
+    row = made["clips"]["hold"]["from"]
+    for side, x in (("R", 1), ("L", -1)):
+        on, along = np.array([0.27 * x, 1.0, -0.24]), np.array([x, 0, 0.2]) / np.hypot(1, 0.2)
+        away = {j: (lambda q: q - along * (q @ along))(where(row, f"{side} {j}") - on) for j in ("Hand", "Finger2", "Finger21", "Finger22")}
+        for j in ("Finger2", "Finger21", "Finger22"): assert 0.015 < np.linalg.norm(away[j]) < 0.055, (side, j, away[j])
+        assert away["Finger22"] @ away["Hand"] < 0 and away["Hand"][1] > 0, (side, away)
+        assert (where(row, f"{side} Finger01") - where(row, f"{side} Finger2")) @ along < -0.01, "the thumb's side is inboard"
     blob = (work / "out/stick.crowd.bin").read_bytes()
     for level in made["levels"]:
         n = level["vertices"]
@@ -113,7 +122,7 @@ def main(work):
         hat = np.frombuffer(blob, np.uint8, n * 4, level["helmet"][0]).reshape(-1, 4)[:, 0] == 255
         top = np.frombuffer(blob, "<f4", n * 3, level["position"][0]).reshape(-1, 3)
         assert hat.any() and top[hat, 1].max() > top[~hat, 1].max(), "the helmet is over the head"
-    print("PASS crowd: rest, clip, reach, lengths and helmet on a body of sticks")
+    print("PASS crowd: rest, clip, reach, lengths, a bar in the fist and helmet on a body of sticks")
 
 
 if __name__ == "__main__": main(sys.argv[1])

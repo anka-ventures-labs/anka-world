@@ -4,7 +4,8 @@ render_mode world_vertex_coords;
 #include "sway.gdshaderinc"
 #include "../roadside/lamplight.gdshaderinc"
 
-uniform sampler2D scan : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+// Without a scan it is smooth.
+uniform sampler2D scan : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tone : source_color = vec3(0.4, 0.36, 0.31);
 uniform float metres = 1.0;
 // Leaf scars round a palm: metres apart, 0 for none.

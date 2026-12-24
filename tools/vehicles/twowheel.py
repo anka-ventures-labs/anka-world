@@ -14,7 +14,7 @@ from scipy.interpolate import PchipInterpolator
 from shapely import affinity
 
 from . import panels, wheels
-from .shapes import A, arc, even, fill, frames, grid, join, lerp, nrm, oval
+from .shapes import A, arc, even, fill, frames, grid, join, lerp, nrm, oval, smoothn
 from .shapes import plate as pressed
 from .shapes import tube as swept
 from .sheet import Sheet
@@ -92,6 +92,47 @@ def plate(poly, place, thick, r=0.002, steps=3, h=None):
     return v, n, f
 
 
+def reflector(poly, place, deep=0.010, pitch=(0.012, 0.012), along=None, bowl=0.5, flute=0.0, h=0.004):
+    """What one sees through the lens of a lamp: rows of small bowls `deep` metres under it, `pitch` metres from one to the next along the lamp and across
+    it, with sharp edges between them. `poly` and `place` as for `plate`: heights are over the lens. `along`: the direction of the rows, else that of
+    the outline's longer side. `bowl`: how round each is, 1 for half a ball. `flute`: metres between the fine ribs that some have besides.
+
+    Give it a finish of kind "lamp" with metal near 1 and the lamp's colour, and lay a lens of kind "glass" with "lamp": true over it: `Skin.lamp`."""
+    poly = panels.big(poly)
+    if along is None:
+        c = A(poly.minimum_rotated_rectangle.exterior.coords)
+        along = max((c[1] - c[0], c[2] - c[1]), key=np.linalg.norm)
+    u = nrm(A(along, float))
+    M = np.stack([u, [-u[1], u[0]]])
+    flat = affinity.affine_transform(poly, [*M[0], *M[1], 0, 0])
+    x0, y0, x1, y1 = flat.bounds
+    # Whole bowls, a little larger or smaller than asked for.
+    n = [max(1, round((b - a) / p)) for a, b, p in ((x0, x1, pitch[0]), (y0, y1, pitch[1]))]
+    X, Y = np.linspace(x0, x1, n[0] + 1), np.linspace(y0, y1, n[1] + 1)
+    rise = bowl * min(X[1] - X[0], Y[1] - Y[0]) / 2
+    out = []
+    for i in range(n[0]):
+        for j in range(n[1]):
+            cell = flat.intersection(sg.box(X[i], Y[j], X[i + 1], Y[j + 1]))
+            for piece in getattr(cell, "geoms", [cell]):
+                if piece.geom_type != "Polygon" or piece.area < (X[1] - X[0]) * (Y[1] - Y[0]) * 0.02: continue
+                q, t = fill(piece, min(h, (X[1] - X[0]) / 2, (Y[1] - Y[0]) / 2))
+                if len(t) == 0: continue
+                e, g = q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]]
+                used, t = np.unique(t[np.abs(e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]) > 1e-10], return_inverse=True)
+                if len(used) == 0: continue
+                q, t = q[used], t.reshape(-1, 3)
+                a, b = (q[:, 0] - X[i : i + 2].mean()) / (X[1] - X[0]) * 2, (q[:, 1] - Y[j : j + 2].mean()) / (Y[1] - Y[0]) * 2
+                up = -deep + rise * (a * a + b * b) / 2
+                if flute: up += flute * 0.18 * np.abs(np.sin(np.pi * q[:, 0] / flute))
+                q = q @ M
+                v = place(q, up)
+                f = smoothn(v, t)
+                if (f * (place(q, up + 1e-3) - v)).sum() < 0: f, t = -f, t[:, ::-1]
+                out.append((v, f, t))
+    return join(*out)
+
+
 def tidy(poly, off=0.00025):
     """An outline without its crowds of corners: round corners from shapely have one for each tenth of a millimetre, and nothing thins those later."""
     return panels.big(poly.simplify(off))
@@ -148,6 +189,11 @@ class Skin:
     def raised(s, poly, thick, sink=0.0, r=0.0015, h=0.008, steps=2):
         """A slab that follows the sheet, such as a badge or a lamp's lens: its face stands `thick - sink` above the paint."""
         return plate(tidy(poly), lambda q, z: s.at(q, np.reshape(z, (-1, 1)) + thick - sink), thick, r, steps, h)
+
+    def lamp(s, poly, up=0.002, deep=0.010, pitch=(0.012, 0.012), rim=0.0012, middle=False, **k):
+        """A lamp let into the sheet: its clear lens, which stands `up` over the paint, and the `reflector` under it. Two meshes. `middle`: it reaches over the middle."""
+        lens = (s.slab if middle else s.raised)(poly, 0.0022, 0.0022 - up, min(rim, 0.0016), 0.008, 2)
+        return lens, reflector(panels.big(poly.buffer(-rim)), lambda q, z: (s.spread if middle else s.at)(q, np.reshape(z, (-1, 1)) + up - 0.0022), deep, pitch, **k)
 
 
 def tyre(section, aspect, rim_in, rim_w, out=0.0, OD=None, round_=0.42, around=96):

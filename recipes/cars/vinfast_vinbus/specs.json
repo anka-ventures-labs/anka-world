@@ -1,0 +1,73 @@
+{
+ "about": "Published figures, each with where it stands, beside what was measured. Metres, kilowatt hours. No page of VinFast or VinBus could be opened from here: all were read through search extracts.",
+ "name": {
+  "value": "EB10",
+  "from": "Wikipedia, https://en.wikipedia.org/wiki/VinFast, read through a search extract",
+  "about": "the entry says it has run in Vietnamese cities since 2021 as VinBus. No other source was found that uses the name for this bus"
+ },
+ "class": {
+  "value": "10 m",
+  "from": "Sustainable Bus, https://sustainable-bus.com/news/vinfast-production-electric-buses-europe, read through a search extract",
+  "about": "the best selling of VinFast's buses in Vietnam, beside one of 8 m"
+ },
+ "length": {
+  "value": null,
+  "from": null,
+  "about": "the model has 10.468 between its bumpers, measured in photographs with the number plates (330 x 165 mm) as the scale. That fits the class of 10 m"
+ },
+ "width": {
+  "value": null,
+  "from": null,
+  "about": "the model has 2.505 over the green panels, about 2.9 over the mirrors. Measured in the same way"
+ },
+ "height": {
+  "value": null,
+  "from": null,
+  "about": "the model has 3.16 over the air conditioning, whose shape is invented, and about 3.11 over the roof"
+ },
+ "wheelbase": {
+  "value": null,
+  "from": null,
+  "about": "5.556 measured"
+ },
+ "tyre": {
+  "value": null,
+  "from": null,
+  "about": "0.93 to 0.96 in diameter measured, which 275/70 R22.5 (0.957) fits. The size is a guess from that"
+ },
+ "turning": {
+  "value": null,
+  "from": null,
+  "about": "nothing found"
+ },
+ "passengers": {
+  "value": 68,
+  "from": "an article in Vietnamese on the first route, read through a search extract that did not say which of its pages",
+  "about": "28 seats, 39 standing, one wheelchair. The model has 27 plain seats"
+ },
+ "battery": {
+  "value": 281,
+  "from": "the same extract"
+ },
+ "not_this_bus": {
+  "EB 8": {
+   "value": [
+    8.61,
+    2.47,
+    3.22
+   ],
+   "wheelbase": 4.85,
+   "from": "electrive, https://www.electrive.com/2025/10/07/vinfast-presents-eb-12-and-eb-8-electric-city-buses, and Hai Duong newspaper, https://baohaiduong.vn/en/vinfast-ban-giao-lo-bus-dien-do-thi-moi-403246.html (it does not name the bus), both through search extracts",
+   "about": "a later and shorter bus. The export sheet for the USA gives 8.99 x 2.47 x 3.25"
+  },
+  "EB 12": {
+   "value": [
+    12.11,
+    2.55,
+    3.33
+   ],
+   "wheelbase": 5.9,
+   "from": "VinFast's specification sheet of September 2025, through a search extract"
+  }
+ }
+}

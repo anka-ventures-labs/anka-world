@@ -1,0 +1,438 @@
+{
+ "version": 1,
+ "id": "vinfast_vinbus",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  10.468,
+  2.505,
+  3.16
+ ],
+ "ends": [
+  5.273,
+  5.475
+ ],
+ "parts": {
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -1.073,
+    0.466,
+    -2.778
+   ],
+   "radius": 0.466
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    1.073,
+    0.466,
+    -2.778
+   ],
+   "radius": 0.466
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -1.073,
+    0.466,
+    2.778
+   ],
+   "radius": 0.466
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    1.073,
+    0.466,
+    2.778
+   ],
+   "radius": 0.466
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#7fcf3f",
+   "metal": 0.0,
+   "flake": 0.0
+  },
+  "windscreen": {
+   "kind": "glass",
+   "passes": 0.62
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.36
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#0b0c0d",
+   "rough": 0.1,
+   "metal": 0.0
+  },
+  "skirt": {
+   "kind": "trim",
+   "pigment": "#1f1f20",
+   "rough": 0.55,
+   "metal": 0.0
+  },
+  "lip": {
+   "kind": "trim",
+   "pigment": "#111213",
+   "rough": 0.5,
+   "metal": 0.0
+  },
+  "frame": {
+   "kind": "trim",
+   "pigment": "#151617",
+   "rough": 0.38,
+   "metal": 0.0
+  },
+  "matrix": {
+   "kind": "trim",
+   "pigment": "#0d0d0e",
+   "rough": 0.32,
+   "metal": 0.0
+  },
+  "stripe": {
+   "kind": "trim",
+   "pigment": "#1c86cf",
+   "rough": 0.35,
+   "metal": 0.0
+  },
+  "gap": {
+   "kind": "trim",
+   "pigment": "#050506",
+   "rough": 0.85,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#262523",
+   "rough": 0.88,
+   "metal": 0.0
+  },
+  "steel": {
+   "kind": "trim",
+   "pigment": "#8b8a85",
+   "rough": 0.5,
+   "metal": 0.55
+  },
+  "hub": {
+   "kind": "trim",
+   "pigment": "#6f6e6a",
+   "rough": 0.5,
+   "metal": 0.5
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#b8babc",
+   "rough": 0.35,
+   "metal": 0.9
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#cfd2d5",
+   "rough": 0.16,
+   "metal": 1.0
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "bowl": {
+   "kind": "trim",
+   "pigment": "#c2c6ca",
+   "rough": 0.2,
+   "metal": 0.8
+  },
+  "red": {
+   "kind": "trim",
+   "pigment": "#c5161a",
+   "rough": 0.4,
+   "metal": 0.0
+  },
+  "white": {
+   "kind": "trim",
+   "pigment": "#e8e9ea",
+   "rough": 0.4,
+   "metal": 0.0
+  },
+  "yellow": {
+   "kind": "trim",
+   "pigment": "#e0a81c",
+   "rough": 0.35,
+   "metal": 0.0
+  },
+  "amber": {
+   "kind": "trim",
+   "pigment": "#c8590c",
+   "rough": 0.2,
+   "metal": 0.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#7a0a08",
+   "rough": 0.16,
+   "metal": 0.0
+  },
+  "lining": {
+   "kind": "trim",
+   "pigment": "#a9abad",
+   "rough": 0.7,
+   "metal": 0.0
+  },
+  "floor": {
+   "kind": "trim",
+   "pigment": "#3f4247",
+   "rough": 0.8,
+   "metal": 0.0
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#1a1b1c",
+   "rough": 0.8,
+   "metal": 0.0
+  },
+  "seat": {
+   "kind": "trim",
+   "pigment": "#23314a",
+   "rough": 0.6,
+   "metal": 0.0
+  },
+  "rail": {
+   "kind": "trim",
+   "pigment": "#c9a51f",
+   "rough": 0.35,
+   "metal": 0.0
+  },
+  "aircon": {
+   "kind": "trim",
+   "pigment": "#c9ccce",
+   "rough": 0.6,
+   "metal": 0.0
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#d5d9dd",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#8f969c",
+   "glow": "#f4f8ff",
+   "rough": 0.05
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#6a0806",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "brake": {
+   "kind": "lamp",
+   "pigment": "#7d0c08",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "reverse": {
+   "kind": "lamp",
+   "pigment": "#b9bcc0",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#c98a3a",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#c98a3a",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#b5b3ae",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#b5b3ae",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.572,
+    -4.99
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": true,
+   "short": true
+  },
+  {
+   "center": [
+    0,
+    0.535,
+    5.44
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "displays": [
+  {
+   "show": "route",
+   "side": "front",
+   "center": [
+    0,
+    2.535,
+    -4.662
+   ],
+   "size": [
+    1.45,
+    0.271
+   ],
+   "glows": true,
+   "tilt": -0.204,
+   "bow": 0.057
+  },
+  {
+   "show": "route",
+   "side": "rear",
+   "center": [
+    0,
+    2.464,
+    5.423
+   ],
+   "size": [
+    1.0,
+    0.159
+   ],
+   "glows": true,
+   "tilt": -0.064
+  },
+  {
+   "show": "route",
+   "side": "right",
+   "center": [
+    1.22,
+    2.473,
+    -1.31
+   ],
+   "size": [
+    0.97,
+    0.175
+   ],
+   "glows": true
+  },
+  {
+   "show": "number",
+   "side": "rear",
+   "center": [
+    0.0,
+    1.036,
+    5.462
+   ],
+   "size": [
+    1.0,
+    0.235
+   ],
+   "glows": false
+  },
+  {
+   "show": "number",
+   "side": "right",
+   "center": [
+    1.2229999999999999,
+    1.629,
+    4.692
+   ],
+   "size": [
+    0.7,
+    0.16
+   ],
+   "glows": false
+  },
+  {
+   "show": "number",
+   "side": "left",
+   "center": [
+    -1.2229999999999999,
+    1.629,
+    4.692
+   ],
+   "size": [
+    0.7,
+    0.16
+   ],
+   "glows": false
+  }
+ ],
+ "lights": {
+  "beam": {
+   "at": [
+    0,
+    0.88,
+    -5.293
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "glow": {
+   "front": [
+    1.231,
+    0.9653,
+    -4.3497
+   ],
+   "rear": [
+    1.1222,
+    0.8204,
+    5.5268
+   ]
+  }
+ },
+ "paints": {
+  "VinBus lime": {
+   "pigment": "#7fcf3f",
+   "metal": 0.0,
+   "flake": 0.0
+  },
+  "VinBus lime, dusty": {
+   "pigment": "#78bd42",
+   "metal": 0.0,
+   "flake": 0.0
+  }
+ },
+ "share": 0.0,
+ "driver": [
+  -0.72,
+  1.88,
+  -3.5
+ ],
+ "chairs": 0,
+ "credit": "\"VinFast city bus of VinBus, 2021\" by Atum World, github.com/anka-ventures-labs/atum-world, measured from photographs. The names and the shape are VinFast's and VinBus's"
+}

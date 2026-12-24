@@ -29,6 +29,8 @@ var _cells := {}
 var _kinds := {}
 var _far_rows := {}
 var _bodies := {}
+# What finish() made.
+var _far: Array[Node] = []
 var _materials: Array[ShaderMaterial] = []
 var _barks := {}
 var _sorted := Vector3.INF
@@ -43,6 +45,7 @@ static func picture(path: String) -> ImageTexture:
 
 
 func open(folder: String, more := {}) -> bool:
+	clear()
 	profile = DEFAULTS.merged(more, true)
 	_folder = folder
 	var read = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("planting.json")))
@@ -51,6 +54,21 @@ func open(folder: String, more := {}) -> bool:
 		return false
 	book = read
 	return true
+
+
+## Nothing planted and no material any more, as before open(). Scans of bark stay.
+func clear() -> void:
+	for kind in _kinds.values():
+		for node in kind.forms + kind.shades: node.free()
+	for node in _far: node.free()
+	_far = []
+	_kinds = {}
+	_cells = {}
+	_far_rows = {}
+	_bodies = {}
+	_materials = []
+	_sorted = Vector3.INF
+	_count = 0
 
 
 func bark(name: String, scan: Texture2D, metres := 1.0, rings := 0.0) -> void:
@@ -184,6 +202,7 @@ func finish() -> void:
 		node.custom_aabb = AABB(low, high - low)
 		node.visibility_range_end = profile.far
 		add_child(node)
+		_far.append(node)
 	_far_rows.clear()
 	var looks := {}
 	for key in _bodies:
@@ -202,6 +221,7 @@ func finish() -> void:
 		node.visibility_range_end = profile.bodies
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+		_far.append(node)
 	_bodies.clear()
 
 

@@ -9,6 +9,7 @@ picture of its leaves, and one picture of all plants as they look from afar. See
 import json
 import math
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -491,26 +492,35 @@ def afar(plant, page, bark, views=((0.0, 0), (math.pi / 2, 0)), size=CELL):
     return out
 
 
+def one(name, sheet, folder, out):
+    """The files of one kind, its row of the book, and its pictures from afar."""
+    page, row, pictures = leaves(sheet, folder, {}), {"variants": []}, []
+    draw.write(out / f"{name}.leaf.bin", page)
+    for k, seed in enumerate(sheet.get("seeds", [1, 2])):
+        plant = MAKE[sheet["form"]](sheet, seed)
+        save(out / f"{name}_{k}.glb.bin", {"near": plant.near, "mid": plant.mid})
+        plant.side = max(plant.height, 2 * plant.reach) * 1.04
+        # A hedge is a body, not a picture, however far it is.
+        flat = sheet["form"] != "hedge"
+        if flat: pictures.append(afar(plant, page, sheet.get("bark_tone", [0.42, 0.38, 0.32])))
+        row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": plant.reach,
+                                "triangles": [sum(m.triangles for m in part.values()) for part in (plant.near, plant.mid)]})
+    row.update(leaf=f"{name}.leaf.bin", bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
+    return row, pictures
+
+
 def main(sheets, folder, out, only=None):
     sheets, folder, out = json.loads(Path(sheets).read_text()), Path(folder), Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    scans, rows, pictures = {}, {}, []
-    for name, sheet in sheets["plants"].items():
-        if only and name not in only: continue
-        page = leaves(sheet, folder, scans)
-        draw.write(out / f"{name}.leaf.bin", page)
-        row = rows[name] = {"variants": []}
-        for k, seed in enumerate(sheet.get("seeds", [1, 2])):
-            plant = MAKE[sheet["form"]](sheet, seed)
-            save(out / f"{name}_{k}.glb.bin", {"near": plant.near, "mid": plant.mid})
-            plant.side = max(plant.height, 2 * plant.reach) * 1.04
-            # A hedge is a body, not a picture, however far it is.
-            flat = sheet["form"] != "hedge"
-            if flat: pictures.append(afar(plant, page, sheet.get("bark_tone", [0.42, 0.38, 0.32])))
-            row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": plant.reach,
-                                    "triangles": [sum(m.triangles for m in part.values()) for part in (plant.near, plant.mid)]})
-        row.update(leaf=f"{name}.leaf.bin", bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
-        print(name, [v["triangles"] for v in row["variants"]], flush=True)
+    rows, pictures = {}, []
+    names = [n for n in sheets["plants"] if not only or n in only]
+    # Each kind on a processor of its own.
+    with ProcessPoolExecutor(max(1, min(4, len(names)))) as pool:
+        for name, (row, seen) in zip(names, pool.map(one, names, [sheets["plants"][n] for n in names], [folder] * len(names), [out] * len(names))):
+            for v in row["variants"]: v["far"] = v["far"] + len(pictures) if v["far"] >= 0 else -1
+            pictures += seen
+            rows[name] = row
+            print(name, [v["triangles"] for v in row["variants"]], flush=True)
     across = 2
     down = math.ceil(len(pictures) / across)
     whole = np.zeros((2, down * CELL, across * 3 * CELL, 4), np.float32)

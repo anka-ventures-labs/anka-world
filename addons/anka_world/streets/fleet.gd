@@ -10,7 +10,7 @@ extends Node3D
 ##       fleet.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
 ##
 ## A vehicle whose kind has no `model`, such as a tram, is not drawn here. `plate` in a model is the picture on its number plates,
-## and `plates` are several, of which each car gets one: see `plates()`.
+## and `plates` are several, of which each car gets one: see `plates()`. `shows` are the signs of a bus, as in car.gd.
 ##
 ## In a street with more than some thirty of them set `near` before setup: past it, all cars of a folder with a far.glb.bin are one draw.
 ##
@@ -23,7 +23,7 @@ const Car := preload("../vehicles/car.gd")
 const Distant := preload("../vehicles/distant.gd")
 const Lights := preload("../vehicles/lights.gd")
 const Traffic := preload("traffic.gd")
-const NOT_KIND := ["folder", "paints", "plate", "plates", "plate_size", "front", "fronts", "front_size", "size", "riders"]
+const NOT_KIND := ["folder", "paints", "plate", "plates", "plate_size", "front", "fronts", "front_size", "size", "riders", "shows"]
 # Where the hips are in the pose of people/crowd.gd.
 const HIP := Vector3(0, 0.90, 0.17)
 const HIP_BEHIND := Vector3(0, 0.95, 0.62)
@@ -119,7 +119,8 @@ static func beside(own: String) -> Array:
 		var sheet: Dictionary = Car.sheet_of(row.folder)
 		row.paints = paints_of(sheet)
 		row.share = sheet.get("share", 1.0)
-	return out
+	# A share of 0 is what only its place can send out, such as a bus on its round.
+	return out.filter(func(row): return row.share > 0.0 or row.folder == own)
 
 
 static func paints_of(sheet: Dictionary) -> Array:
@@ -272,6 +273,7 @@ func _car(id, model: int) -> Car:
 		var own = _plate(id, row.plates)
 		with.plate = own
 		if row.get("fronts"): with.merge({"front": row.fronts[row.plates.find(own)], "front_size": row.front_size})
+	if row.has("shows"): with.shows = row.shows
 	if row.has("driver"): with.driver = row.driver
 	elif drivers: with.driver = drivers[hash([id, "who"]) % drivers.size()]
 	var car := Car.new()

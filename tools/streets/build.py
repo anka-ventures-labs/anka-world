@@ -5,8 +5,10 @@ comes out. The same input gives the same files.
 """
 import json
 import math
+import os
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +22,28 @@ from .town import HERE, Map, buildings, cut, lanes, less, narrow, network, only,
 
 VERSION = 1
 MADE = "atum-world tools/streets"
+
+
+def surveyed(folder):
+    """The heights beside the map: heights.json, or else heights.npz as tools/measuring/ground.py writes it."""
+    if (folder / "heights.json").exists():
+        read = json.loads((folder / "heights.json").read_text())
+        y, x, z, cell = np.asarray(read["y"], float).reshape(read["rows"], read["columns"]), read["x"], read["z"], read["cell"]
+    elif (folder / "heights.npz").exists():
+        with np.load(folder / "heights.npz") as got:
+            if "at" not in got: raise SystemExit("heights.npz does not say where it lies. Make it again")
+            y, (x, z), cell = got["height"].astype(float), got["at"].tolist(), float(got["step"])
+    else: return None
+    if not np.isfinite(y).all(): raise SystemExit(f"The heights beside the map have holes: {np.count_nonzero(~np.isfinite(y))} points know none")
+    return dict(cell=cell, x=x, z=z, rows=y.shape[0], columns=y.shape[1], y=y)
+
+
+def cropped(of, box):
+    """The cells of it that the box touches."""
+    x0, z0, x1, z1 = box
+    i, j = max(math.floor((x0 - of["x"]) / of["cell"]), 0), max(math.floor((z0 - of["z"]) / of["cell"]), 0)
+    y = of["y"][j:math.ceil((z1 - of["z"]) / of["cell"]) + 1, i:math.ceil((x1 - of["x"]) / of["cell"]) + 1]
+    return dict(cell=of["cell"], x=of["x"] + i * of["cell"], z=of["z"] + j * of["cell"], rows=y.shape[0], columns=y.shape[1], y=y)
 
 
 def merged(base, more):
@@ -51,7 +75,16 @@ def made_here(out):
     try: plan = json.loads((out / "town.json").read_text())
     except (OSError, ValueError): return None
     if not isinstance(plan, dict) or plan.get("made") != MADE: return None
-    return [p for name in ("town.json", "network.json", "buildings.json", "levels.bin", "walls.bin", *(s["id"] + ".glb.bin" for s in plan["sections"])) if (p := out / name).is_file()]
+    return [p for name in ("town.json", "network.json", "buildings.json", "levels.bin", "walls.bin", *(["land.bin"] if plan.get("land") else []), *(s["id"] + ".glb.bin" for s in plan["sections"])) if (p := out / name).is_file()]
+
+
+def replace(old, out, target):
+    """The new files over the old ones, then away with what is left of those. town.json or bridge.json, which name the rest, come last."""
+    new = sorted(out.iterdir(), key=lambda p: p.name in ("town.json", "bridge.json"))
+    names = {p.name for p in new}
+    for one in new: os.replace(one, target / one.name)
+    for one in old:
+        if one.name not in names: one.unlink()
 
 
 def ready(out, folder):
@@ -69,12 +102,19 @@ def build(folder, out, more=None, changes=None):
     source = json.loads((folder / "map.json").read_text())
     town = Map(folder / "map.osm", changes)
     town.place(source["box"])
-    heights = json.loads((folder / "heights.json").read_text()) if (folder / "heights.json").exists() else None
-    slope = Slope(heights, rules["slope_cell"])
+    heights = surveyed(folder)
     made = lanes(town, rules)
+    if rules["country"]:
+        if heights is None: raise SystemExit("Open country needs its heights")
+        # Only this wants scipy.
+        from .grade import grade
+        street, land, own, _ = grade(heights, town, made, rules)
+        heights["y"] = street
+        land = zlib.compress(np.round(land, 3).astype("<f4").tobytes() + own.astype("u1").tobytes(), 9)
+    slope = Slope(heights and cropped(heights, town.box.bounds), rules["slope_cell"])
     houses = buildings(town, rules)
     ground = compose(town, made, houses, rules)
-    ground["whole"] = town.box
+    ground["whole"] = town.own
     rows = network(town, made, rules, ground["solid"])
     for _ in range(4):
         if not pull_back(made, rows): break
@@ -138,6 +178,7 @@ def build(folder, out, more=None, changes=None):
         levels += data
     (out / "levels.bin").write_bytes(levels)
     (out / "walls.bin").write_bytes(np.array(walls, "<f4").reshape(-1, 5).tobytes())
+    if rules["country"]: (out / "land.bin").write_bytes(land)
     for row in rows:
         p = slope.along(np.asarray(row["points"]))
         row["points"] = np.round(np.column_stack([p[:, 0], slope(p[:, 0], p[:, 1]), p[:, 1]]), 3).ravel().tolist()
@@ -162,12 +203,13 @@ def build(folder, out, more=None, changes=None):
     write(out / "town.json", dict(
         version=VERSION, made=MADE, latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
         slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], y=np.round(slope.y, 3).ravel().tolist()),
+        # The rest of the ground, for addons/anka_world/landscape: a height at every point of its grid, then a one for every cell that is drawn here.
+        **(dict(land=dict(file="land.bin", **{k: heights[k] for k in ("cell", "x", "z", "columns", "rows")})) if rules["country"] else {}),
         sections=sections, trees=trees, report=report, rules=rules, changes=changes or {}, map=source))
     target.mkdir(exist_ok=True)
     old = made_here(target) or []
     if any((target / new.name).exists() and target / new.name not in old for new in out.iterdir()): raise SystemExit(f"{target} holds other files with the names of a town. The new one is in {out}")
-    for one in old: one.unlink()
-    for new in out.iterdir(): new.rename(target / new.name)
+    replace(old, out, target)
     out.rmdir()
     return report
 

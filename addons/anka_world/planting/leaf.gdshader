@@ -11,6 +11,8 @@ uniform float rough = 0.6;
 uniform float shine = 0.16;
 // Light on level ground outside, for what of it comes through the leaves above. See grove.gd, light().
 uniform vec3 daylight = vec3(0.0);
+// Each plant brings its own tone in INSTANCE_CUSTOM.rgb, as thicket.gd reads it from a photograph.
+uniform bool toned = false;
 varying vec2 share;
 varying float open;
 varying vec3 tint;
@@ -23,6 +25,7 @@ void vertex() {
 	// No two plants are the same green.
 	vec4 dice = anka_cell_hash(ivec2(root.xz * 10.0), 5u);
 	tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice.x) * mix(0.9, 1.08, dice.y);
+	if (toned) tint = mix(vec3(1.0), tint, 0.5) * INSTANCE_CUSTOM.rgb;
 }
 
 void fragment() {

@@ -11,7 +11,7 @@ It starts between two stand-in walls. A map makes it a town, dressed in stand-in
 
 | Where | What |
 | --- | --- |
-| `game/` | The Godot project. `main.gd` puts the place together, `hud.gd` has the keys and what is written, `ears.gd` what is heard. `data/place.json` holds the facts of the place, `data/views.json` the fixed views |
+| `game/` | The Godot project. `main.gd` puts the place together, `hud.gd` has the keys and what is written, `ears.gd` what is heard. `data/place.json` holds the facts of the place, whom to thank (`credits`) and where the car drives by itself (`sights`), `data/views.json` the fixed views |
 | `game/addons/anka_world/`, `atum/` | The engine, its tools and its rules, pinned by `atum.lock.json` |
 | `tests/` | Tests and `checks.json`, the list of them |
 | `sources/` | What the place was built from: the map with its rules and corrections, heights, measurements |

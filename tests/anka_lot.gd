@@ -90,8 +90,10 @@ func light_copies() -> void:
 		check(distant.add(folder), "no copy of " + folder)
 		var mesh: ArrayMesh = distant.models[folder].node.multimesh.mesh
 		var box := mesh.get_aabb()
-		var size: Array = Distant.Folder.sheet(folder).get("size", [box.size.x, box.size.y, box.size.z])
-		check(box.size.z > 3.0 and box.size.z < 6.0 and absf(box.position.y) < 0.06, "%s stands wrong: %s" % [folder, box])
+		var size: Array = Distant.Folder.sheet(folder).get("size", [box.size.z, box.size.x, box.size.y])
+		check(box.size.z > 3.0 and box.size.z < 19.0 and absf(box.position.y) < 0.06, "%s stands wrong: %s" % [folder, box])
+		# Mirrors on arms may reach out before a bus.
+		check(size.size() == 3 and box.size.z > size[0] - 0.1 and box.size.z < size[0] + (0.4 if size[0] > 6.0 else 0.1), "%s has a copy of another length: %.2f, not %s" % [folder, box.size.z, size])
 		check(size.size() == 3 and mesh.surface_get_array_index_len(0) / 3 < 16000, "%s is no light copy: %d triangles" % [folder, mesh.surface_get_array_index_len(0) / 3])
 	for turn in 2:
 		distant.begin()

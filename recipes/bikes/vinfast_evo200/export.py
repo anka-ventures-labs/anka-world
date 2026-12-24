@@ -3,6 +3,7 @@ import pickle
 
 from kit import *
 from vehicles import pack
+from vehicles.shapes import nrm
 
 ASSET = Path(os.environ.get("ASSET", ATUM / "assets/bikes/vinfast_evo200"))
 G = {}
@@ -18,8 +19,8 @@ FINISHES = {
     "black": trim("#1b1b1d", .62, stipple=.6), "mat": trim("#232325", .78, stipple=.8), "gloss": trim("#060607", .10), "groove": trim("#08080a", .8), "seat": trim("#1d1c1d", .60, stipple=.9), "thread": trim("#8f8b86", .8),
     "rubber": trim("#29292a", .86), "rim": trim("#101012", .42, .15), "metal": trim("#a3a5a8", .34, 1.0), "alloy": trim("#cfd0d1", .42, .6), "chrome": trim("#e2e3e4", .16, 1.0), "disc": trim("#8c8b88", .33, .95), "mirror": trim("#f2f4f5", .02, 1.0),
     "screen": trim("#3c4a44", .12), "reflector": trim("#7a0806", .15), "cover": trim("#5c0b0d", .10), "lens": dict(kind="glass", passes=.86, tint="#ffffff", lamp=True),
-    "drl": lamp("#c9ccd0", "#f4f8ff"), "beam": lamp("#8a8e93", "#f4f8ff"), "tail": lamp("#b81512", "#ff1c10", rough=.2), "brake": lamp("#a5100f", "#ff1c10", rough=.2),
-    "turn-fr": lamp("#e08a24", rough=.2), "turn-fl": lamp("#e08a24", rough=.2), "turn-rr": lamp("#b9bab8", rough=.2), "turn-rl": lamp("#b9bab8", rough=.2)}
+    "drl": lamp("#c9ccd0", "#f4f8ff"), "beam": lamp("#8a8e93", "#f4f8ff"), "tail": lamp("#e0201a", "#ff1c10", rough=.2, metal=.85), "brake": lamp("#e0201a", "#ff1c10", rough=.16, metal=.85),
+    "turn-fr": lamp("#f0952a", rough=.16, metal=.85), "turn-fl": lamp("#f0952a", rough=.16, metal=.85), "turn-rr": lamp("#dcdad4", rough=.16, metal=.9), "turn-rl": lamp("#dcdad4", rough=.16, metal=.9)}
 R = 0.2334
 SHEET = {
     "version": 1, "id": "vinfast_evo200", "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles, standing upright",
@@ -31,7 +32,7 @@ SHEET = {
         "arm": dict(role="arm", pivot=near([0, .2379, .2886])), "stand": dict(role="stand", pivot=near(rest["stand"]["pivot"]), axis=near(rest["stand"]["axis"]), angle=round(rest["stand"]["angle"], 4), lean=rest["stand"]["lean"], foot=near(rest["stand"]["foot"]))},
     "finishes": FINISHES,
     # Hips, wrists and ankles as tools/people/crowd.py takes them, right side given. `grips` is where the palm closes, on the middle of the bar's end.
-    "rider": {"hip": [0, 0.845, 0.20], "hands": [.325, 1.046, -.183], "grips": near(np.array(axis["bar"]) + (np.array(axis["grip"]) - axis["bar"]) * .6), "grip": [-.035, -.1], "feet": [.135, .415, -.13], "knees": .12, "lean": 5},
+    "rider": {"hip": [0, 0.845, 0.20], "hands": [.325, 1.046, -.183], "grips": near(np.array(axis["bar"]) + (np.array(axis["grip"]) - axis["bar"]) * .6), "bar": near(nrm(np.array(axis["grip"]) - axis["bar"])), "grip": [-.035, -.1], "feet": [.135, .415, -.13], "knees": .12, "lean": 5},
     "pillion": {"hip": [0, 0.905, 0.49], "hands": [.17, .97, .30], "feet": [.255, .50, .235], "knees": .6, "lean": 4},
     "plates": [dict(center=near(rest["plate"]["center"]), size=[0.19, 0.14], tilt=round(rest["plate"]["tilt"], 4))],
     "lights": {"beam": {"at": [0, 1.041, -0.42], "reach": 22.0, "low": 0.21}, "glow": {"front": [.18, .76, -.42], "rear": [.14, .61, .76]}, "own_turns": ["f", "r"], "day": True},

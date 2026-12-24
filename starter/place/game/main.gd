@@ -53,6 +53,7 @@ var saves := "user://game"
 # The last save as it was read, with what this place has no use for today.
 var kept := {}
 var _sky := 0.0
+var _sight := 0
 
 
 func _ready() -> void:
@@ -90,6 +91,9 @@ func _ready() -> void:
 	keep = Keep.new(saves)
 	restore(keep.read("auto", snapshot()))
 	if keep.trouble: hud.say(keep.trouble)
+	# The first frame is drawn before the first _process.
+	camera.position = walker.eye(yaw)
+	camera.rotation = Vector3(pitch, yaw, 0)
 
 
 # Whoever closes the game right after something new came into view would wait for ever.
@@ -181,8 +185,21 @@ func drive_in(start: Vector3) -> void:
 		ride.free()
 		ride = null
 		return
+	# Whoever begins in sight of the car begins at its door.
+	var door := ride.leave()
+	if door.distance_to(start) < 15.0: walker.place(door)
 	dash = Dash.new()
 	dash.setup(ride)
+
+
+# The car drives by itself to the next of the places worth seeing, `sights` in data/place.json, and without any to somewhere far off.
+func show_round() -> bool:
+	for i in place.get("sights", []).size():
+		var to := vector(place.sights[(_sight + i) % place.sights.size()])
+		if to.distance_to(ride.car.position) < 60.0 or not ride.go(to): continue
+		_sight += i + 1
+		return true
+	return ride.wander()
 
 
 static func vector(v: Array) -> Vector3:
@@ -235,7 +252,7 @@ func act(id: String) -> void:
 			look(ride.car.rotation.y)
 		"self":
 			if ride.driver.driving_itself(): ride.driver.release()
-			elif not ride.wander(): hud.say("No way leads there")
+			elif not show_round(): hud.say("No way leads there")
 		"view": ride.outside = not ride.outside
 		"rescue": hud.curtain.across(ride.rescue)
 		"time":

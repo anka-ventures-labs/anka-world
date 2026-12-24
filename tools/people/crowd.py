@@ -14,7 +14,8 @@ SPEC.json, with paths beside it:
 The model is a skinned glTF in metres, Y up, looking along +Z, with materials named *_body, *_head and *_opacity, and the bones of
 a Biped, as Microsoft Rocketbox has them. A clip is uint32 frames, uint32 bones, float32 root[frames][3] and int16
 quaternion[frames][bones][4]. A pose is worked out here: the limbs reach for the points given, in metres from the ground under
-the middle, looking along -Z, with the right side given and the left mirrored. A scooter says in its sheet where hands and feet go: name the sheet
+the middle, looking along -Z, with the right side given and the left mirrored. With `grips`, the middle of a bar's end, and `bar`, its
+direction outwards, the hand takes hold there, fingers round it. Without them, or if the body has no finger bones, `hands` are the wrists. A scooter says in its sheet where hands and feet go: name the sheet
 and `rider` or `pillion`, and call the pose ride-ID or pillion-ID, which streets/fleet.gd looks for.
 
 Writes OUT/crowd.json and for each person ID.crowd.bin (geometry, near and far), ID.bones.bin (half floats, three texels a bone and a
@@ -25,6 +26,7 @@ A person may have somebody else's head: `"head": "m10.glb"`, with the maps of th
 moves the skin of the body to the colour of the face.
 """
 import json
+import re
 import struct
 import sys
 from pathlib import Path
@@ -34,7 +36,9 @@ import numpy as np
 from PIL import Image
 
 KEEP = ["Pelvis", "Spine", "Spine1", "Spine2", "Neck", "Head"] + [
-    f"{side} {part}" for side in "LR" for part in ("Clavicle", "UpperArm", "Forearm", "Hand", "Thigh", "Calf", "Foot", "Toe0")]
+    f"{side} {part}" for side in "LR" for part in ("Clavicle", "UpperArm", "Forearm", "Hand", "Thigh", "Calf", "Foot", "Toe0")] + [
+    # A thumb, and the four fingers as one, which is all that a hand on a bar or on a knee shows from a few metres.
+    f"{side} Finger{part}" for side in "LR" for part in ("0", "01", "2", "21", "22")]
 TYPES = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDE = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 NEAR, FAR = 5200, 900        # triangles
@@ -104,16 +108,22 @@ class Body:
 
     def kept(self, joint):
         """The bone of KEEP that carries it."""
-        while self.nodes[joint]["name"].replace("_", " ")[6:] not in KEEP:
+        name = lambda: re.sub(r"Finger[1-4]", "Finger2", self.nodes[joint]["name"].replace("_", " ")[6:])
+        while name() not in KEEP:
             if joint not in self.up: return 0
             joint = self.up[joint]
-        return KEEP.index(self.nodes[joint]["name"].replace("_", " ")[6:])
+        return KEEP.index(name())
+
+    def carrier(self, name):
+        """The bone called `name`, or in a body with fewer finger bones the next one towards the hand."""
+        while "Bip01 " + name not in self.named: name = name[:-1] if name[-2:].isdigit() else name.split(" ")[0] + " Hand"
+        return self.bone(name)
 
     def skin(self, world):
         """What each kept bone does to a point of the model at rest, looking along -Z."""
         about_ = np.diag([-1.0, 1.0, -1.0, 1.0])
         if not hasattr(self, "still"): self.still = self.world(*self.rest())
-        return np.array([(about_ @ world[i] @ np.linalg.inv(self.still[i]))[:3] for i in map(self.bone, KEEP)])
+        return np.array([(about_ @ world[i] @ np.linalg.inv(self.still[i]))[:3] for i in map(self.carrier, KEEP)])
 
     def stand(self, v, n, joints, weights):
         """Points and directions of the file, whatever space they are kept in, as the model stands at rest."""
@@ -148,6 +158,41 @@ def reach(body, turns, places, upper, lower, end, to, knee):
     bend = a + way * along + out * max(one * one - along * along, 0) ** 0.5
     aim(body, turns, places, upper, bend, lower)
     aim(body, turns, places, lower, a + way * far, end)
+
+
+def hold(body, turns, places, side, grip, along, palm, tube, knee):
+    """The hand on a bar at `grip`: it lies across the palm just under the knuckles, and the fingers go round it. `along` is the bar's direction towards the
+    thumb, `palm` where the palm comes from."""
+    unit = lambda a: np.asarray(a, float) / np.linalg.norm(a)
+    base = lambda a, b: np.stack([unit(a), unit(np.cross(np.cross(a, b), a)), unit(np.cross(a, b))], 1)
+    world = body.world(turns, places)
+    hand = body.bone(f"{side} Hand")
+    p = lambda n: world[body.bone(f"{side} {n}")][:3, 3]
+    ahead, across = (p("Finger1") + p("Finger4")) / 2 - p("Hand"), p("Finger1") - p("Finger4")
+    along = unit(along)
+    out = unit(palm - along * (along @ palm))
+    # Fingers at rest are a little bent, towards the palm. It faces the bar, and so the knuckles go over to where they are not a mirror image.
+    faces = np.sign(np.cross(ahead, across) @ (p("Finger22") - p("Finger2")))
+    over = np.cross(along, -faces * out)
+    more = base(over, along) @ base(ahead, across).T
+    size = np.linalg.norm(ahead)
+    wrist = grip + out * (tube + 0.017) - over * size * 0.82
+    first = world[hand][:3, :3]
+    reach(body, turns, places, *(body.bone(f"{side} {b}") for b in ("UpperArm", "Forearm", "Hand")), wrist, knee)
+    # The forearm's two bones take half of the hand's roll.
+    world = body.world(turns, places)
+    arm = body.bone(f"{side} Forearm")
+    axis = unit(world[hand][:3, 3] - world[arm][:3, 3])
+    roll = more @ first @ world[hand][:3, :3].T
+    angle = np.arctan2(axis @ [roll[2, 1] - roll[1, 2], roll[0, 2] - roll[2, 0], roll[1, 0] - roll[0, 1]], np.trace(roll) + 1)
+    turns[arm] = world[body.up[arm]][:3, :3].T @ about(axis, angle) @ world[arm][:3, :3]
+    world = body.world(turns, places)
+    turns[hand] = world[body.up[hand]][:3, :3].T @ more @ first
+    curl = np.cross(over, -out)
+    for joint, bend in (("2", 48), ("21", 62), ("22", 42), ("0", 14), ("01", 26)):
+        bone = body.bone(f"{side} Finger{joint}")
+        world = body.world(turns, places)
+        turns[bone] = world[body.up[bone]][:3, :3].T @ about(curl, np.radians(bend)) @ world[bone][:3, :3]
 
 
 def posed(how, here):
@@ -192,7 +237,9 @@ def pose(body, how):
     turns[head] = world[body.up[head]][:3, :3].T @ about([0, 1, 0], np.radians(how.get("look", 0))) @ about([1, 0, 0], np.radians(how.get("nod", 0))) @ lean.T @ world[head][:3, :3]
     for side, sign in (("R", 1), ("L", -1)):
         mirror = lambda p: flip([p[0] * sign, p[1], p[2]])
-        reach(body, turns, places, *(body.bone(f"{side} {b}") for b in ("UpperArm", "Forearm", "Hand")), flip(how["right" if side == "R" else "left"]) if ("right" if side == "R" else "left") in how else mirror(how["hands"]), flip([sign * 0.55, -1, 0.25]))
+        bar = "grips" in how and all(f"Bip01 {side} Finger{f}" in body.named for f in ("0", "01", "1", "2", "21", "22", "4"))
+        if bar: hold(body, turns, places, side, mirror(how["grips"]), -mirror(how.get("bar", [1, 0, 0])), mirror([0, 0.98, 0.20]), how.get("tube", 0.017), flip([sign * 0.55, -1, 0.25]))
+        else: reach(body, turns, places, *(body.bone(f"{side} {b}") for b in ("UpperArm", "Forearm", "Hand")), flip(how["right" if side == "R" else "left"]) if ("right" if side == "R" else "left") in how else mirror(how["hands"]), flip([sign * 0.55, -1, 0.25]))
         reach(body, turns, places, *(body.bone(f"{side} {b}") for b in ("Thigh", "Calf", "Foot")), mirror(how["feet"]), flip([sign * how.get("knees", 0.18), 0.8, -1]))
         # Soles level.
         foot = body.bone(f"{side} Foot")
@@ -202,7 +249,7 @@ def pose(body, how):
         hand = body.bone(f"{side} Hand")
         world = body.world(turns, places)
         fingers = body.named.get(f"Bip01 {side} Finger2")
-        if fingers is not None and "grip" in how: aim(body, turns, places, hand, world[hand][:3, 3] + flip([-sign * 0.15, *how["grip"]]), fingers)
+        if not bar and fingers is not None and "grip" in how: aim(body, turns, places, hand, world[hand][:3, 3] + flip([-sign * 0.15, *how["grip"]]), fingers)
     return body.skin(body.world(turns, places))
 
 

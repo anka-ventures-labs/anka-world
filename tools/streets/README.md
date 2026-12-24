@@ -70,8 +70,11 @@ round a corner is. A place gives only what differs. Look the numbers up in the c
 ## Ground that is not level
 
 Put `heights.json` beside the map: `{"cell": 8, "x": -240, "z": -240, "columns": 61, "rows": 61, "y": [...]}`. Metres east and south of the
-middle of the box, rows from north to south, and the grid covers the box. Take bare ground, not the tops of roofs. See SOURCES.md. Data at 30 m is
+middle of the box, rows from north to south, and the grid covers the box. Take bare ground, not the tops of roofs. See SOURCES.md. Without that file, `heights.npz` as `tools/measuring/ground.py` writes it does as well. Heights with holes are refused. Data at 30 m is
 no street level in a dense town: level ground is then the better guess.
+
+With `"country": true` in the rules the ground around the roads comes along, as `land.bin`, and the roads are graded into it: level across, smooth along, with cuts and banks. Bridges in the open keep the
+height that was measured for them. Gravel and earth are then drawn as such and without paint. A town does that with `"dirt_roads": true`. This part needs scipy as well. [tools/landscape](../landscape/README.md) has the order of work, `straighten.py` for roads that the map draws beside themselves, and `bridge.py`.
 
 ## What comes out
 

@@ -8,7 +8,10 @@ uniform vec2 span = vec2(0.0, 1e6);
 uniform float band = 6.0;
 // Metres that the top of a ten metre tree moves in this wind, and seconds.
 uniform float breeze = 0.10;
+#ifndef ANKA_CLOUD_CLOCK
+#define ANKA_CLOUD_CLOCK
 global uniform float anka_cloud_clock;
+#endif
 
 // How far this form has come and how far it has gone, 0 to 1 each.
 vec2 anka_share(vec3 root) {
@@ -22,11 +25,11 @@ bool anka_mine(vec2 share, vec2 pixel) {
 	return share.x > d && share.y <= d;
 }
 
-vec3 anka_bend(vec3 at, vec3 root, vec4 told, float tall, float seconds) {
+vec3 anka_bend(vec3 at, vec3 root, vec4 told, float plant_height, float seconds) {
 	float gust = 0.6 + 0.4 * sin(seconds * 0.43 + dot(root.xz, vec2(0.031, 0.047)));
 	float slow = sin(seconds * 1.21 + dot(root.xz, vec2(0.24, 0.39)));
 	float own = sin(seconds * 3.3 + told.y * 6.2832 + root.x) + 0.5 * sin(seconds * 7.1 + told.y * 17.0);
-	float lean = told.x * tall * 0.1 * breeze * gust;
+	float lean = told.x * plant_height * 0.1 * breeze * gust;
 	return at + vec3(lean * (0.7 + slow), -abs(own) * told.w * breeze * 0.12, lean * 0.6 * (0.5 + slow))
 			+ vec3(0.55, 0.5, -0.4) * own * told.w * breeze * 0.35 * gust;
 }
