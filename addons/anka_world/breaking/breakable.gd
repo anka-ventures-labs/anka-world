@@ -14,6 +14,7 @@ const Cells := preload("res://addons/anka_world/breaking/cells.gd")
 const Patterns := preload("res://addons/anka_world/breaking/patterns.gd")
 const Chunk := preload("res://addons/anka_world/breaking/chunk.gd")
 const MATERIALS := "res://addons/anka_world/breaking/materials.json"
+const TIRES := 0.3 # a blow that is less than this share of what a joint takes leaves no harm: a knife never wears down a wall. ESTIMATE
 const AT_ONCE := 5 # parts that one blow cuts at the most, the nearest: the rest may break by the next
 const TOUCH := 0.004 # metres between two parts that count as joined, with the mortar's width added by `gap`
 
@@ -247,7 +248,9 @@ func _shake(plans: Array, chunk: Node, spot: Vector3, into: float, reach: float,
 	# The blow is shared out: what stands nearer takes more, and nothing is taken twice.
 	for row in parted:
 		var bond := bonds[row[0]]
-		bond.harm += into * row[1] / maxf(sum, 1.0)
+		var got: float = into * row[1] / maxf(sum, 1.0)
+		if got < bond.tough * bond.area * TIRES: continue
+		bond.harm += got
 		if bond.harm >= bond.tough * bond.area:
 			bond.harm = INF
 			broken += 1

@@ -434,6 +434,6 @@ Panes, crates, brick walls, slabs and plaster boards that come apart where they 
 
 - A part is cut where it was hit, into pieces that fill it exactly. Pieces hold on to their neighbours, and what hangs on nothing falls in one lump and may break again where it lands. A wall that has lost its foot comes down.
 - Cracks in glass are counted on two photographs. Toughness, splinters and stones are estimates by eye, and say so.
-- On the weapon range: two windows, a brick wall, a slab, a plaster board and nine crates. Every gun, blade, grenade and rocket breaks them.
+- On the weapon range: two windows, a brick wall, a slab, a plaster board and nine crates. Tried with all 30 guns and launchers. Blades break glass and plaster, only the hardest blows a crate.
 - It needs Jolt, so `project.godot` of this repository now asks for it. All tests give the same result with it. An existing place sees no change until it uses `breaking`.
 - Not judged by a person: how it looks and sounds in motion, and what it costs on the target machine. A large brick wall drops a frame or two when hit.
