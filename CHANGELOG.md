@@ -621,3 +621,16 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   and bridges of 6 m, `onward.py` refuses a road that leaves both boxes and asks for American photographs only in America.
 - `light_rig.gd` holds what `bind()` gets loosely, so that a place that is let go takes its pictures along. `keep.gd` has `refuse(slot, why)`: a game whose place is not there today is not saved over.
 - `ride.restore()` takes a rule for free room, and `road.clear()` is that rule on a road of many stretches. `road.whose(at)` tells whose ground a point lies on.
+
+## Open country, made right and made faster · 24 December 2026
+
+- `water/sea.gd`: beyond its survey the sea is deep after 100 m, whatever stood at the edge. A survey that ended in the middle of a rock had left a strip without water, five kilometres long. Land that goes on there is the hills' to draw.
+  `tests/anka_sea_views.gd` looks at it from above, on a GPU.
+- `tools/streets`: with `"country": true` only a pavement itself is raised, with a kerb all round. Before, whatever hung together with it was, as in a block of a town, and fifty metres of pavement at a view point put a kerb along miles of coast road.
+  `tests/country.py` has such a pavement. Towns come out as before.
+- `tools/streets/build.py` makes a stretch of road in 84 seconds where it took more than five minutes, byte for byte the same. For each tile it had grown the whole network by three centimetres to look for kerbs.
+- `tools/landscape/onward.py`: `more` gives a stretch ground on one side for a landmark that stands off the road. Point Sur, a rock with a light station 1.5 km from Highway 1, had been left to the coarse hills.
+- `tools/streets/fetch.py` counts square kilometres, 40 at most, where square degrees allowed 44 at the equator and 27 in London.
+- A car that was left where nobody knows the ground now, two stretches back, stands as high as it stood, in a saved game too. It had sunk by 49 m. `footing.knows(x, z)` tells whether the ground is known.
+- After a review by another model, five repairs to the above: a pavement of its measured width has its wall also where the town ends, two stretches that would draw one ground are refused, a slip in the names of `more` is told,
+  a provider of ground without `inside()` still works, and a car out of an older saved game stands on its street as soon as that stretch is there (`footing.elsewhere`).

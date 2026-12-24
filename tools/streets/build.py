@@ -239,7 +239,7 @@ def column(ground, x0, x1):
     _, z0, _, z1 = shapely.union_all([ground["whole"].envelope, ground["solid"].envelope]).bounds
     strip = box(x0 - 2, z0 - 2, x1 + 2, z1 + 2)
     near = lambda shape: only(shapely.intersection(shape, strip))
-    return {**ground, "layers": {k: near(v) for k, v in ground["layers"].items()}, "edge": shapely.intersection(ground["edge"], strip), **{k: near(ground[k]) for k in ("raised", "road", "solid", "wet")}}
+    return {**ground, "layers": {k: near(v) for k, v in ground["layers"].items()}, "edge": shapely.intersection(ground["edge"], strip), **{k: near(ground[k]) for k in ("raised", "road", "solid", "wet", "low")}}
 
 
 def write(path, what): path.write_text(json.dumps(what, ensure_ascii=False, separators=(",", ":")) + "\n")

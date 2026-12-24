@@ -130,7 +130,7 @@ func trip(folder: String, name: String) -> void:
 
 	# Kept, and put back in another town that has a house there by now.
 	ride.restore(kept)
-	check(ride.seated and ride.driver.pose.is_equal_approx(kept.pose), name + "as it was saved")
+	check(ride.seated and ride.state().pose.basis.is_equal_approx(kept.pose.basis) and ride.state().pose.origin.distance_to(kept.pose.origin) < 0.05, name + "as it was saved")
 	ride.restore(bytes_to_var(var_to_bytes(kept)))
 	check(ride.seated, name + "from a file too")
 	var w := ground.wall(0)

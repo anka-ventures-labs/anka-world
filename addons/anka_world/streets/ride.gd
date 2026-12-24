@@ -390,7 +390,7 @@ func carry_over(on: Town, by: Vector3, what := {}) -> void:
 
 
 ## For a saved game, and back.
-func state() -> Dictionary: return {"pose": driver.pose, "seated": seated, "outside": outside, "bonnet": bonnet}
+func state() -> Dictionary: return {"pose": Transform3D(driver.pose.basis, car.position), "seated": seated, "outside": outside, "bonnet": bonnet}
 
 
 ## `walker` is where whoever got out of it stands. `clear` says whether a car has room in a pose, given that and half its size, for a road where it may stand in another place than its driver:
