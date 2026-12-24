@@ -158,7 +158,7 @@ def daylight(raw, shell, plan, tmp, kept=False, hidden={}):
     return out
 
 
-def thin(v, n, f, shade, error, turn=0.004, tone=0.0005):
+def thin(v, n, f, shade, error, turn=0.004, tone=0.0005, flags=0):
     """Drop what the eye cannot find. `error` in metres; `turn` weighs directions and
     `tone` the shading, which on light paint shows every triangle it is spread over."""
     idx, dst = f.ravel(), np.zeros(f.size, np.uint32)
@@ -177,7 +177,7 @@ def thin(v, n, f, shade, error, turn=0.004, tone=0.0005):
         None,
         3,
         error,
-        mo.SIMPLIFY_ERROR_ABSOLUTE,
+        mo.SIMPLIFY_ERROR_ABSOLUTE | flags,
         None,
     )
     return dst[:r]
@@ -220,6 +220,73 @@ def mend(v, n, f, i, sharp=0.95):
     fix = np.where(better[:, None], n[np.where(better, k[r, best], 0)], n[at])
     near[wrong[:, 0], wrong[:, 1]] = np.where(lost[:, None], want, fix)
     return t, near
+
+
+def glb(rows, out):
+    """One file from rows of (part, finish, v, n, f, uv, shade, daylight); the last three may be None.
+    Returns its bytes of mesh."""
+    data, acc, views, meshes, nodes = bytearray(), [], [], [], []
+    mats = sorted({m for _, m, *_ in rows})
+
+    def put(a, target, kind, form, box=False):
+        views.append(dict(buffer=0, byteOffset=len(data), byteLength=a.nbytes, target=target))
+        data.extend(a.tobytes())
+        data.extend(b"\0" * (-len(data) % 4))
+        d = dict(
+            bufferView=len(views) - 1,
+            componentType=form,
+            count=a.size if kind == "SCALAR" else len(a),
+            type=kind,
+        )
+        if box:
+            d.update(min=a.min(0).tolist(), max=a.max(0).tolist())
+        acc.append(d)
+        return len(acc) - 1
+
+    for g, m, v, n, f, t, seen, day in rows:
+        at = dict(
+            POSITION=put(v.astype("<f4"), 34962, "VEC3", 5126, True),
+            NORMAL=put(n.astype("<f4"), 34962, "VEC3", 5126),
+        )
+        if t is not None:
+            at["TEXCOORD_0"] = put(t[:, :2].astype("<f4"), 34962, "VEC2", 5126)
+        if seen is not None:
+            c = np.repeat((seen * 255).round().astype(np.uint8)[:, None], 4, 1)
+            c[:, 3] = 255
+            if day is not None:
+                c[:, 1:3] = (np.sqrt(np.clip(day, 0, 1)) * 255).round()
+            elif t is not None and t.shape[1] > 2:
+                c[:, 1] = (np.clip(t[:, 2], 0, 1) * 255).round()
+            at["COLOR_0"] = put(c, 34962, "VEC4", 5121)
+            acc[-1]["normalized"] = True
+        small = len(v) < 65536
+        i = put(f.astype("<u2" if small else "<u4").ravel(), 34963, "SCALAR", 5123 if small else 5125)
+        meshes.append(
+            dict(name=f"{g}_{m}", primitives=[dict(attributes=at, indices=i, material=mats.index(m))])
+        )
+        nodes.append(dict(name=f"{g}_{m}", mesh=len(meshes) - 1))
+    J = dict(
+        asset=dict(version="2.0", generator="Atum World vehicles"),
+        scene=0,
+        scenes=[dict(nodes=list(range(len(nodes))))],
+        nodes=nodes,
+        meshes=meshes,
+        materials=[dict(name=m) for m in mats],
+        accessors=acc,
+        bufferViews=views,
+        buffers=[dict(byteLength=len(data))],
+    )
+    j = json.dumps(J, separators=(",", ":")).encode()
+    j += b" " * (-len(j) % 4)
+    with open(out, "wb") as file:
+        file.write(
+            struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(data))
+            + struct.pack("<I4s", len(j), b"JSON")
+            + j
+            + struct.pack("<I4s", len(data), b"BIN\0")
+            + bytes(data)
+        )
+    return len(data)
 
 
 def inside(v, n, a, t, near, reach):
@@ -297,66 +364,6 @@ def write(
             )
         )
         count[g + "_" + m] = len(i) // 3
-    data, acc, views, meshes, nodes = bytearray(), [], [], [], []
-    mats = sorted({m for _, m, *_ in rows})
-
-    def put(a, target, kind, form, box=False):
-        views.append(dict(buffer=0, byteOffset=len(data), byteLength=a.nbytes, target=target))
-        data.extend(a.tobytes())
-        data.extend(b"\0" * (-len(data) % 4))
-        d = dict(
-            bufferView=len(views) - 1,
-            componentType=form,
-            count=a.size if kind == "SCALAR" else len(a),
-            type=kind,
-        )
-        if box:
-            d.update(min=a.min(0).tolist(), max=a.max(0).tolist())
-        acc.append(d)
-        return len(acc) - 1
-
-    for g, m, v, n, f, t, seen, day in rows:
-        at = dict(
-            POSITION=put(v.astype("<f4"), 34962, "VEC3", 5126, True),
-            NORMAL=put(n.astype("<f4"), 34962, "VEC3", 5126),
-        )
-        if t is not None:
-            at["TEXCOORD_0"] = put(t[:, :2].astype("<f4"), 34962, "VEC2", 5126)
-        if seen is not None:
-            c = np.repeat((seen * 255).round().astype(np.uint8)[:, None], 4, 1)
-            c[:, 3] = 255
-            if day is not None:
-                c[:, 1:3] = (np.sqrt(np.clip(day, 0, 1)) * 255).round()
-            elif t is not None and t.shape[1] > 2:
-                c[:, 1] = (np.clip(t[:, 2], 0, 1) * 255).round()
-            at["COLOR_0"] = put(c, 34962, "VEC4", 5121)
-            acc[-1]["normalized"] = True
-        small = len(v) < 65536
-        i = put(f.astype("<u2" if small else "<u4").ravel(), 34963, "SCALAR", 5123 if small else 5125)
-        meshes.append(
-            dict(name=f"{g}_{m}", primitives=[dict(attributes=at, indices=i, material=mats.index(m))])
-        )
-        nodes.append(dict(name=f"{g}_{m}", mesh=len(meshes) - 1))
-    J = dict(
-        asset=dict(version="2.0", generator="Atum World vehicles"),
-        scene=0,
-        scenes=[dict(nodes=list(range(len(nodes))))],
-        nodes=nodes,
-        meshes=meshes,
-        materials=[dict(name=m) for m in mats],
-        accessors=acc,
-        bufferViews=views,
-        buffers=[dict(byteLength=len(data))],
-    )
-    j = json.dumps(J, separators=(",", ":")).encode()
-    j += b" " * (-len(j) % 4)
-    with open(out, "wb") as file:
-        file.write(
-            struct.pack("<4sII", b"glTF", 2, 28 + len(j) + len(data))
-            + struct.pack("<I4s", len(j), b"JSON")
-            + j
-            + struct.pack("<I4s", len(data), b"BIN\0")
-            + bytes(data)
-        )
-    print(out, sum(count.values()), "triangles", len(rows), "nodes", round(len(data) / 1e6, 1), "MB")
+    size = glb(rows, out)
+    print(out, sum(count.values()), "triangles", len(rows), "nodes", round(size / 1e6, 1), "MB")
     return count
