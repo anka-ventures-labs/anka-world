@@ -484,6 +484,7 @@ func manners(town: Town) -> void:
 	var rider := traffic.add(BIKE, long, 5.0)
 	for i in 60 * 14: traffic.step(1 / 60.0)
 	_kept(net)
+	_calm(net)
 	check(rider.lane != long or rider.s > 45.0, "a rider passes a van at the side, %.1f" % rider.s)
 	# A way to a place, and the end of it.
 	var alley := range(net.lanes.size()).filter(func(id): return net.lanes[id].name == "Cross Street" and not net.is_turn(id))
@@ -552,3 +553,43 @@ func _kept(net: Network) -> void:
 		var kept := traffic.pose(v)
 		v.erase("stood")
 		check(kept.is_equal_approx(traffic.pose(v)), "an old place")
+
+
+# Whoever drives far from the eye is moved on in every third step and glides between: as fast as before, without a jerk, and without driving into anybody.
+func _calm(net: Network) -> void:
+	var metres := []
+	var moves := []
+	var jerks := []
+	for eye in [Vector3.INF, Vector3(5000, 0, 5000)]:
+		var traffic := Traffic.new()
+		traffic.setup(net, 11)
+		traffic.unseen = func(_at): return false
+		traffic.eye = eye
+		traffic.fill(14, [{}, {"width": 0.7, "length": 1.9, "axles": 1.3}])
+		var before := traffic.moves
+		var far := 0.0
+		var jerk := 0.0
+		var hit := 0
+		var was := {}
+		for i in 30 * 40:
+			traffic.step(1 / 30.0)
+			for v in traffic.vehicles:
+				if v.away or v.loose: continue
+				var at := traffic.pose(v).origin
+				if was.has(v.id):
+					var went: float = Vector2(at.x - was[v.id][0].x, at.z - was[v.id][0].z).length()
+					far += went
+					jerk = maxf(jerk, absf(went - maxf(v.v, was[v.id][1]) / 30.0))
+				was[v.id] = [at, v.v]
+			if i % 15: continue
+			for a in traffic.vehicles:
+				for b in traffic.vehicles:
+					if a.id < b.id and not a.away and not b.away and Contact.overlap(Traffic.flat(traffic.pose(a)), Traffic.flat(traffic.pose(b)), Traffic._half(a), Traffic._half(b)).depth > 0.3: hit += 1
+		metres.append(far)
+		moves.append(traffic.moves - before)
+		check(hit == 0, "seen from %s two drive through each other %d times" % [eye, hit])
+		jerks.append(jerk)
+	# Whoever is near goes round a corner from one piece of his lane to the next as well.
+	check(jerks[1] < jerks[0] + 0.1, "somebody jerks by %.2f m, and by %.2f where all are moved on in each step" % [jerks[1], jerks[0]])
+	check(moves[1] < moves[0] * 0.4, "%d moves from afar, %d from near" % [moves[1], moves[0]])
+	check(metres[1] > metres[0] * 0.8 and metres[1] < metres[0] * 1.25, "%.0f m from afar, %.0f from near" % [metres[1], metres[0]])

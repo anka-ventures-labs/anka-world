@@ -34,9 +34,15 @@ const REST := 1.3
 const BALKS := 25.0
 const WEARY := 90.0
 const TRIES := 4
+# Metres from the eye past which somebody is moved on in every third step only, and glides between.
+const CALM := 60.0
 const NOWHERE := [INF, -1, -1, 0.0, 0.0, 0.0, Vector3.ZERO, 0, Transform3D.IDENTITY]
 
 var net: Network
+## Where somebody looks from: streets/fleet.gd says so. INF, and all are moved on in each step.
+var eye := Vector3.INF
+## How often somebody was moved on, for a test.
+var moves := 0
 var vehicles: Array[Dictionary] = []
 var clock := 0.0
 var _frame := 0
@@ -270,7 +276,7 @@ func add(said: Dictionary, lane: int, s: float, route := PackedInt32Array()) -> 
 	var k := kind(said)
 	if not fits(lane, k): return {}
 	var v := {"kind": k, "lane": lane, "s": s, "v": net.pace(lane, s) * 0.6, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
-		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "id": _count}
+		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "late": 0.0, "id": _count}
 	_index()
 	if not _room(v, lane, s): return {}
 	choose(v)
@@ -283,7 +289,7 @@ func add(said: Dictionary, lane: int, s: float, route := PackedInt32Array()) -> 
 ## With `to`, a lane, and a place on it in metres it looks for lanes that lead there and stops there.
 func add_loose(said: Dictionary, at: Transform3D, speed := 0.0, to := -1, metres := 0.0) -> Dictionary:
 	var v := {"kind": kind(said), "lane": 0, "s": 0.0, "v": speed, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
-		"route": PackedInt32Array(), "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": INF, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "id": _count}
+		"route": PackedInt32Array(), "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": INF, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "late": 0.0, "id": _count}
 	if to >= 0: v.merge({"to": to, "to_s": metres})
 	_count += 1
 	_set_loose(v, at)
@@ -586,7 +592,7 @@ func _ahead(v: Dictionary, side: float, far: float) -> Dictionary:
 			# Nor past somebody who has begun to turn across.
 			var turns: bool = hop == 0 and o.lane == v.lane and o.s + o.kind.length * 0.5 > net.length(id) and _crossing(v, o)
 			if not turns and absf(mine - theirs) >= (o.kind.width + v.kind.width) * 0.5 + 0.25: continue
-			var d: float = before + _s_on(o, id)
+			var d: float = before + _s_on(o, id) + o.v * o.late
 			# Two at one spot, as at a merge: the lower number goes first.
 			if d < 0.0 or (d == 0.0 and o.id > v.id): continue
 			var gap: float = d - (o.kind.length + v.kind.length) * 0.5
@@ -596,7 +602,7 @@ func _ahead(v: Dictionary, side: float, far: float) -> Dictionary:
 			for o in _on.get(sister, []):
 				if is_same(o, v): continue
 				# At whatever side it is: the two ways cross where they part.
-				var rear: float = _s_on(o, sister) - o.kind.length * 0.5
+				var rear: float = _s_on(o, sister) + o.v * o.late - o.kind.length * 0.5
 				var lies: float = before + rear + o.kind.length * 0.5
 				if rear < net.forks[id][sister] + 0.5 and (lies > 0.0 or (lies == 0.0 and o.id < v.id)):
 					var gap: float = before + rear - v.kind.length * 0.5
@@ -620,8 +626,20 @@ func step(dt: float, others := []) -> void:
 	for v in vehicles:
 		if v.loose and not v.away: seen.append_array(_round(v.loose.pose, _half(v), v.loose.velocity))
 	for v in vehicles:
-		if v.loose and not v.away: _stray(v, dt)
-		else: _drive(v, dt, seen)
+		if v.loose and not v.away:
+			_stray(v, dt)
+			continue
+		v.late += dt
+		if v.get("calm", false) and (_frame + v.id) % 3: continue
+		var late: float = v.late
+		v.late = 0.0
+		_drive(v, late, seen)
+		if v.away: continue
+		moves += 1
+		if eye == Vector3.INF: v.calm = false
+		else:
+			var at := net.point(v.lane, v.s)
+			v.calm = not v.has("to") and Vector2(at.x - eye.x, at.z - eye.z).length_squared() > CALM * CALM
 
 
 static func _half(v: Dictionary) -> Vector2:
@@ -692,7 +710,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 	var k: Dictionary = v.kind
 	# Nobody decides sixty times a second: close to somebody thirty times, in free flow fifteen, standing still ten.
 	v.unseen += dt
-	var looks: bool = (_frame + v.id) % (6 if v.v < 0.1 else 2 if v.lead.gap < 8.0 else 4) == 0
+	var looks: bool = (_frame + v.id) % (6 if v.v < 0.1 or v.get("calm", false) else 2 if v.lead.gap < 8.0 else 4) == 0
 	if looks:
 		v.push = _judge(v, v.unseen, others)
 		v.unseen = 0.0
@@ -881,7 +899,7 @@ func pose(v: Dictionary) -> Transform3D:
 	# Asked for four times a frame, by whoever draws it, passes it and walks past it. Many stand.
 	var next: int = v.plan[0] if not v.plan.is_empty() else -1
 	var was: Array = v.get("stood", NOWHERE)
-	if was[0] == v.s and was[1] == v.lane and was[2] == next and was[3] == v.side and was[4] == v.drift and was[5] == v.twist and was[6] == v.ease and was[7] == v.tail.size(): return was[8]
+	if was[0] == v.s and was[1] == v.lane and was[2] == next and was[3] == v.side and was[4] == v.drift and was[5] == v.twist and was[6] == v.ease and was[7] == v.tail.size(): return was[8] if v.late == 0.0 or v.v == 0.0 else _glides(was[8], v)
 	poses += 1
 	var half: float = v.kind.axles * 0.5
 	var on: int = v.lane
@@ -894,7 +912,12 @@ func pose(v: Dictionary) -> Transform3D:
 	way = (way + way.cross(Vector3.UP) * clampf(v.drift, -0.3, 0.3)).normalized()
 	var out := Transform3D(Basis.looking_at(way).rotated(Vector3.UP, v.twist), (front + back) * 0.5 + v.ease)
 	v.stood = [v.s, v.lane, next, v.side, v.drift, v.twist, v.ease, v.tail.size(), out]
-	return out
+	return out if v.late == 0.0 or v.v == 0.0 else _glides(out, v)
+
+
+static func _glides(at: Transform3D, v: Dictionary) -> Transform3D:
+	at.origin -= at.basis.z * (v.v * v.late)
+	return at
 
 
 static func flat(at: Transform3D) -> Transform3D:

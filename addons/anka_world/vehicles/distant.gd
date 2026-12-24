@@ -37,6 +37,7 @@ var _signs_kept := []
 var _touched := {}
 # What lies on the card for those that stand, by node.
 var _card := {}
+var _boxes := {}
 const LISTS := ["rows", "mids", "thrown", "hulls"]
 
 
@@ -344,8 +345,8 @@ func finish() -> void:
 		var changed := _touched.has(folder)
 		_write(model.node, model.kept.rows, model.rows, changed, told)
 		if model.mid: _write(model.mid, model.kept.mids, model.mids, changed, told)
-		if _write(model.shade, model.kept.thrown, model.thrown, changed): _bound(model.shade, model.kept.thrown, model.thrown, model.long)
-		if _write(model.plain, model.kept.hulls, model.hulls, changed): _bound(model.plain, model.kept.hulls, model.hulls, model.long)
+		if _write(model.shade, model.kept.thrown, model.thrown, changed): _bound(model.shade, model.kept.thrown, model.thrown, model.long, changed)
+		if _write(model.plain, model.kept.hulls, model.hulls, changed): _bound(model.plain, model.kept.hulls, model.hulls, model.long, changed)
 	_write(_plates, _signs_kept, _signs, not _touched.is_empty(), func(row): return row[1])
 	_touched.clear()
 
@@ -382,10 +383,13 @@ func _tell(many: MultiMesh, i: int, row, say: Callable) -> void:
 
 
 # The engine asks for each of its shadow maps whether a node reaches into it, by the node's box and not by that of each vehicle in it. Told how far those really stand, the far maps skip the near ones.
-static func _bound(node: MultiMeshInstance3D, kept: Array, all: Array, long: float) -> void:
+func _bound(node: MultiMeshInstance3D, kept: Array, all: Array, long: float, changed: bool) -> void:
 	if kept.is_empty() and all.is_empty(): return
-	var box := AABB((all if kept.is_empty() else kept)[0].origin, Vector3.ZERO)
-	for at in kept: box = box.expand(at.origin)
+	if changed and kept:
+		var stands := AABB(kept[0].origin, Vector3.ZERO)
+		for at in kept: stands = stands.expand(at.origin)
+		_boxes[node] = stands
+	var box: AABB = _boxes[node] if kept else AABB(all[0].origin, Vector3.ZERO)
 	for at in all: box = box.expand(at.origin)
 	node.custom_aabb = box.grow(long)
 

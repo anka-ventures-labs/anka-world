@@ -72,6 +72,8 @@ var _models: Array
 var _was := {}
 # Cars whose own row says how they are painted.
 var _painted := {}
+# The colours of light copies: [paint, also].
+var _worn := {}
 var _bend := {}
 var _model_of := {}
 var _plate_of := {}
@@ -213,7 +215,7 @@ func setup(traffic: Traffic, models: Array) -> void:
 func dress(models: Array, rows := []) -> void:
 	for id in cars: cars[id].queue_free()
 	for id in _stood: distant.let(id)
-	for kept in [cars, _was, _bend, _model_of, _plate_of, _yaw, _lean, _crew, _known, _sheets, _stood, _order, _close, _sorts]: kept.clear()
+	for kept in [cars, _was, _bend, _model_of, _plate_of, _yaw, _lean, _crew, _known, _sheets, _stood, _order, _close, _sorts, _worn]: kept.clear()
 	_due.clear()
 	_models = models
 	if near < INF and not distant:
@@ -269,7 +271,7 @@ func _read_on() -> bool:
 
 func _drop(id) -> void:
 	_free_car(id)
-	for kept in [_plate_of, _yaw, _lean, _crew, _known, _painted, _mid]: kept.erase(id)
+	for kept in [_plate_of, _yaw, _lean, _crew, _known, _painted, _mid, _worn]: kept.erase(id)
 
 
 func _free_car(id) -> void:
@@ -336,10 +338,15 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	# Pictures and steps of the traffic need not come at the same rate. Wheels and springs go with the steps.
 	var step := maxf(0.0, _traffic.clock - _clock)
 	_clock = _traffic.clock
+	if distant: _traffic.eye = camera.global_position
 	var rows := []
 	for v in _traffic.vehicles:
-		if v.kind.has("model"): rows.append({"id": v.id, "model": v.kind.model, "away": v.away, "at": Transform3D() if v.away else _traffic.pose(v), "v": v.v, "turn": v.blink, "slowing": v.brake})
-		if v.has("doors") and v.kind.has("model"): rows[-1].doors = v.doors
+		if not v.kind.has("model"): continue
+		# A whole one waits out of sight, for it takes long to make.
+		if v.away and _sorts[v.kind.model].far: continue
+		var row := {"id": v.id, "model": v.kind.model, "away": v.away, "at": Transform3D() if v.away else _traffic.pose(v), "v": v.v, "turn": v.blink, "slowing": v.brake}
+		if v.has("doors"): row.doors = v.doors
+		rows.append(row)
 	if distant: _stand(rows, camera.global_position, now)
 	else: rows.append_array(standing)
 	_show(rows, step, dt, camera, now)
@@ -380,7 +387,9 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 	var eye := camera.global_position
 	for row in rows:
 		there[row.id] = true
-		if row.has("paint"): _painted[row.id] = row.paint
+		if row.has("paint") and not is_same(_painted.get(row.id), row.paint):
+			_painted[row.id] = row.paint
+			_worn.erase(row.id)
 	# First those that leave: whoever comes may want their number.
 	for id in _known.keys():
 		if there.has(id): continue
@@ -500,6 +509,7 @@ func _sort_out() -> void:
 		_due[i] = 0.0
 		_stood[row.id] = {"row": row, "form": AWAY}
 		if row.has("paint"): _painted[row.id] = row.paint
+		_worn.erase(row.id)
 		_close.erase(row.id)
 		distant.let(row.id)
 	for id in _stood.keys():
@@ -569,13 +579,15 @@ func _put_far(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transfo
 		if turn and fposmod(_beat + hash(row.id) % 64 / 64.0, Lights.BEAT) < Lights.LIT:
 			if turn != 1: lamps |= Distant.LIT.left
 			if turn != -1: lamps |= Distant.LIT.right
-	var coat := _paint(row.id, model)
-	var paint = coat.pigment
+	if not _worn.has(row.id):
+		var coat := _paint(row.id, model)
+		_worn[row.id] = [coat.pigment if coat.pigment is Color else Color(coat.pigment), coat.get("also", {})]
+	var worn: Array = _worn[row.id]
 	var stands := at.scaled_local(size) if size != Vector3.ONE else at
 	var mid := away < mid_reach * (1.15 if _mid.has(row.id) else 1.0)
 	if mid: _mid[row.id] = true
 	else: _mid.erase(row.id)
-	distant.put(model.folder, stands, paint if paint is Color else Color(paint), lamps, coat.get("also", {}), away < far_shade, away > plain_shade, mid)
+	distant.put(model.folder, stands, worn[0], lamps, worn[1], away < far_shade, away > plain_shade, mid)
 	if model.has("shows") and away < sign_reach * 2.0:
 		for spot in sheet.get("displays", []):
 			if not model.shows.get(spot.show): continue
