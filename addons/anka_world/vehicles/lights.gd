@@ -15,7 +15,7 @@ const WHITE := Color(0.96, 0.98, 1.0)
 # The picture's tone curve (AgX) turns a pure red lamp orange: 216, 48, 0 on the screen. This much blue brings it back to the red of tail lamps.
 const RED := Color(1.0, 0.0, 0.24)
 # Lamps over the seats of a bus, and how light a white card is under them.
-const SALOON := {"lamp": 3.0, "card": 1.0}
+const SALOON := {"lamp": 3.0, "card": 2.0}
 const LINE := Color(1.0, 0.42, 0.16)
 # An indicator's beat, and how much of it is lit. The rules allow 60 to 120 a minute.
 const BEAT := 0.78

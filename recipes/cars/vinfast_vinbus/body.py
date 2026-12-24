@@ -290,7 +290,8 @@ decal("stripe", BLUE.difference(ENTRY), side="right")
 decal("stripe", BLUE.intersection(ENTRY), side="right", part="door-front")
 decal("stripe", lampblue(P("s1", (1440, 823)), P("s2", (445, 826))), .003, "left")  # below the doors of the other side it goes on
 put("skirt", flare, gap=.002, back=0, inset=-.030, cell=.03, radius=.008, depth=.028)
-lay_("body", "windscreen", panels.bare(S, F, screen.intersection(full), inset=.002, cell=.12, step=.06))
+# In the light copy it counts as one of the windows, which are lit from within by night.
+lay_("body", "tint" if PLAIN else "windscreen", panels.bare(S, F, screen.intersection(full), inset=.002, cell=.12, step=.06))
 lay_("body", "tint", panels.bare(S, F, back_pane.difference(route_rear).intersection(full), inset=.002, cell=.2, step=.08))
 put("matrix", display, gap=.002, back=0, inset=.001)
 put("matrix", route_rear, gap=.002, back=0, inset=.001)

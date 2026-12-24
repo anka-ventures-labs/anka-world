@@ -12,7 +12,7 @@ A car whose `sheet.json` names a `base`, such as a taxi, brings that folder alon
 | Folder | What | Size | Read by |
 | --- | --- | --- | --- |
 | [cars/model_y](cars/model_y) | Tesla Model Y Performance 2025, inside and out, measured from 43 photographs. Built by [recipes/cars/model_y](../recipes/cars/model_y) | 19 MB | `vehicles/bodywork.gd`, `cabin.gd` |
-| [cars/vinfast_vf5](cars/vinfast_vf5) | VinFast VF 5 Plus, Vietnam, measured in seven photographs of one car. Outside only, with dark glass. Built by [recipes/cars/vinfast_vf5](../recipes/cars/vinfast_vf5) | 4 MB | `vehicles/car.gd`, `streets/fleet.gd` |
+| [cars/vinfast_vf5](cars/vinfast_vf5) | VinFast VF 5 Plus, Vietnam, measured in seven photographs of one car, its cabin in three more. The front doors open. Built by [recipes/cars/vinfast_vf5](../recipes/cars/vinfast_vf5) | 9 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/vinfast_herio](cars/vinfast_herio) | Its fleet version Herio Green as a cyan taxi without words. Builds on `vinfast_vf5`, which has to be there too. Built by [recipes/cars/vinfast_herio](../recipes/cars/vinfast_herio) | 1 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/vinfast_vinbus](cars/vinfast_vinbus) | VinFast's electric city bus of VinBus, 10.5 m, measured in six photographs. Doors on the right, plain seats seen through the windows, displays for a place's own route. Built by [recipes/cars/vinfast_vinbus](../recipes/cars/vinfast_vinbus) | 3 MB | `vehicles/car.gd`, `streets/fleet.gd` |
 | [cars/vinfast_vf6](cars/vinfast_vf6) | VinFast VF 6 Plus, Vietnam, measured in 13 photographs. No cabin. Built by [recipes/cars/vinfast_vf6](../recipes/cars/vinfast_vf6) | 5 MB | `vehicles/car.gd`, `streets/fleet.gd` |

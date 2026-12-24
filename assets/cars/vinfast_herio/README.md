@@ -1,6 +1,6 @@
 # VinFast Herio Green, a Green SM taxi
 
-The fleet version of the VF 5, in the cyan of the electric taxis of Hanoi. No cabin: dark glass with seats and a dash behind it, and room for a driver.
+The fleet version of the VF 5, in the cyan of the electric taxis of Hanoi. Whoever drives it sits in the VF 5's cabin, taken over unchanged: whether the taxi's own differs is not known. Traffic has dark glass and a driver.
 
 ```gdscript
 car.open("res://assets/cars/vinfast_herio", {"throws": false})     # vehicles/car.gd
