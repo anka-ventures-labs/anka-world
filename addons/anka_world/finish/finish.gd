@@ -379,9 +379,9 @@ func furnish(footing: RefCounted) -> void:
 ## that is somebody's own.
 func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictionary:
 	var said: Dictionary = how.life.duplicate()
-	if middle: said.merge({"whole": 13.0, "most": 3, "stands": 70.0, "vehicles": how.life.vehicles * 3 / 4, "walkers": how.life.walkers * 3 / 4, "company": 50.0, "guests": 40}, true)
+	if middle: said.merge({"whole": how.life.get("whole", 18.0) * 0.8, "most": 2, "stands": 70.0, "vehicles": how.life.vehicles * 3 / 4, "walkers": how.life.walkers * 3 / 4, "company": 50.0, "guests": 40}, true)
 	if cheap: said.merge({"company": 32.0, "guests": 18}, true)
-	if cheap: said.merge({"whole": 8.0, "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
+	if cheap: said.merge({"whole": minf(8.0, how.life.get("whole", 18.0) * 0.6), "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
 	var out := {"how": said, "camera": camera, "people": assets.path_join("people").path_join(how.life.get("people", "walkers")), "drivers": assets + "/people", "cars": [], "bikes": [],
 		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}
 	if FileAccess.file_exists(_folder.path_join("company.json")): out.company = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("company.json")))
