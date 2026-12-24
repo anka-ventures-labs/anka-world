@@ -7,6 +7,7 @@
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
 | `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres |
 | `along.py` | An aerial photograph and the line of a road | The road pulled straight with a ruler, and what you mark on it as places: parked cars, posts, gates |
+| `scattered.py` | An aerial photograph of 0.3 m a pixel or finer, and outlines of plain ground on it | What lies and stands about there: parasols, towels, boards, people, with place, size, turn and colour |
 | `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
 
@@ -47,6 +48,22 @@ python3 -m tools.measuring.along plan.json parked.json         # as places: {"at
 4. Leave out who is driving, and what stood there only that day, such as a queue at roadworks.
 
 `addons/anka_world/streets/lot_cars.gd` sets such cars down with `beside(rows, "res://assets/cars", town.footing)`. The starter does it when `game/data/parked.json` is there.
+
+## Who and what is on a beach
+
+```sh
+python3 -m tools.measuring.scattered plan.json marks.json sheets/
+python3 -m tools.people.gathering day.json gathering.json     # and a game's day of it: tools/people/README.md
+```
+
+1. **Find a photograph of a full day, and look up its date.** Surveys along a coast are flown in summer, and at 0.3 m a parasol is seven pixels wide. Photographs of one place differ: of two of Malibu's beach
+   the newer one was taken after the fires of January 2025, with ash where houses had been.
+2. Outline plain ground: dry sand, a lawn, a paved square. Leave out the wet edge, wrack, bushes and fences.
+3. Measure one shadow of a thing whose height you know, for `shade`. The photograph has one sun, so it holds everywhere on it.
+4. Look at the sheets, circle by circle. `drop` what is a vehicle or a fence, `add` what stands on wet sand or overlaps another. In Malibu 344 marks needed 5 dropped and 25 added.
+
+It knows somebody upright by a shadow longer than wide, and a parasol by a round one apart from it. What a small dark spot is, it does not know: people who sit, bags, a dog. Those are `low`, and the next tool says openly by which shares it
+makes something of them. On two invented grounds in different light everything stood within 0.6 m of its place.
 
 ## The relief of a scanned surface
 
