@@ -148,6 +148,38 @@ float anka_front_age(inout vec3 color, vec2 p, vec2 size, vec4 hole, bool open, 
 	return anka_wall_age(color, clamp(streak * much, 0.0, 1.5), min(splash * much * 1.3, 1.8), min(joint * 0.6 * anka_front_weather, 1.0));
 }
 
+// What a mason cut or cast into a wall: grooves between courses, flutes up a pilaster, a panel of lattice under a window. `p` is where in its cell of
+// `size`, `hole` the opening as left, sill, right, top, `cut` metres between grooves across and up the wall, `panel` how high the lattice is under it, and over it.
+void anka_worked(inout vec3 color, inout vec2 tilt, vec2 p, vec2 size, vec4 hole, vec2 cut, vec2 panel, float pixel) {
+	if (cut.x > 0.0) {
+		float y = mod(p.y, cut.x);
+		color *= 1.0 - 0.62 * anka_wall_line(min(y, cut.x - y), 0.035, pixel);
+		// The arris under each groove catches the sky.
+		tilt.y += (smoothstep(0.05, 0.02, cut.x - y) - smoothstep(0.05, 0.02, y)) * smoothstep(0.03, 0.01, pixel);
+	}
+	if (cut.y > 0.0) {
+		float many = max(floor((size.x - 0.1) / cut.y), 1.0), wide = many * cut.y, x = p.x - (size.x - wide) * 0.5;
+		if (x > -0.03 && x < wide + 0.03 && p.y > 0.12 && p.y < size.y - 0.16) {
+			float f = fract(x / cut.y) * cut.y;
+			color *= 1.0 - 0.5 * anka_wall_line(min(f, cut.y - f), 0.035, pixel);
+		}
+	}
+	if (panel.x > 0.0 || panel.y > 0.0) {
+		vec2 lo = vec2(hole.x, panel.x > 0.0 ? hole.y - 0.08 - panel.x : hole.w + 0.1), hi = vec2(hole.z, lo.y + max(panel.x, panel.y));
+		vec2 in_ = min(p - lo, hi - p);
+		float edge = min(in_.x, in_.y);
+		if (edge > -0.04) {
+			color *= 1.0 - 0.45 * anka_wall_line(abs(edge), 0.03, pixel);
+			if (edge > 0.09) {
+				vec2 q = (p - lo) * mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) / 0.13;
+				vec2 bar = smoothstep(vec2(0.30), vec2(0.42), abs(fract(q) - 0.5));
+				float web = mix(max(bar.x, bar.y), 0.5, smoothstep(0.02, 0.06, pixel));
+				color *= mix(0.52, 1.0, web);
+			} else if (edge > 0.0) color *= 1.0 - 0.35 * anka_wall_line(abs(edge - 0.09), 0.02, pixel);
+		}
+	}
+}
+
 // The other side of the street in a pane: the sky alone is not what a shop window shows. x: metres to the houses across, 0 for none, y: how high they are.
 uniform vec2 anka_front_across = vec2(0.0);
 uniform vec3 anka_front_across_tone = vec3(0.4, 0.36, 0.3);

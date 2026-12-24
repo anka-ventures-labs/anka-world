@@ -210,6 +210,9 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 			paint.set_pixel(Cells.SLOTS[slot], row, color)
 		# Column 15 holds numbers: how much of the house is lived in, how old its paint is, and how strongly it is floodlit.
 		paint.set_pixel(15, row, Color(palette.get("lived", 1.0), palette.get("age", 0.15), palette.get("flood", 0.0), 0.0))
+		# Column 22 is the colour of the floodlight, which is that of the strips unless `flood_tone` says so.
+		var flood := Color(str(palette.get("flood_tone", palette.get("light", ["ffffff"])[0]))).srgb_to_linear()
+		paint.set_pixel(22, row, flood)
 		row += 1
 	tell("anka_front_paint", ImageTexture.create_from_image(paint))
 	var table := Image.create_empty(Cells.TABLE.size(), styles.kinds.size(), false, Image.FORMAT_RGBAF)

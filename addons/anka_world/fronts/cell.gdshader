@@ -131,6 +131,8 @@ void fragment() {
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {
 			float age = texelFetch(anka_front_paint, ivec2(15, palette), 0).g;
 			p.color *= anka_grime(v_along, age);
+			vec4 t13 = texelFetch(anka_front_kinds, ivec2(13, v_what.z), 0);
+			if (level < 0.3 && v_cell.z > -0.02 && slot == int(t4.y + 0.5)) anka_worked(p.color, p.tilt, v_cell.xy, v_size.xy, vec4(t0.x, t0.z, v_size.x - t0.y, v_size.y - t0.w), t13.zw, texelFetch(anka_front_kinds, ivec2(14, v_what.z), 0).xy, pixel);
 			vec3 out_ = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 			if (level < 0.3 && v_cell.z > -0.02) p.rough += anka_front_age(p.color, v_cell.xy, v_size.xy, vec4(t0.x, t0.z, v_size.x - t0.y, v_size.y - t0.w), t4.x < 2.5 || t4.x > 3.5, v_along, v_world, out_, 0.5, age, pixel);
 			if (level < 0.3 && t4.x > 2.5 && anka_field_far_frame.z > 0.0) anka_bills(p.color, v_along, v_world.y - anka_field(v_world + out_ * 0.6).w, pixel);
@@ -141,7 +143,7 @@ void fragment() {
 		ROUGHNESS = p.rough;
 		METALLIC = p.metal;
 		float flood = texelFetch(anka_front_paint, ivec2(15, palette), 0).b;
-		if (flood > 0.0) EMISSION += ALBEDO * texelFetch(anka_front_paint, ivec2(19, palette), 0).rgb * flood * anka_front_show * (level > 0.75 ? 0.15 : 1.0);
+		if (flood > 0.0) EMISSION += ALBEDO * texelFetch(anka_front_paint, ivec2(22, palette), 0).rgb * flood * anka_front_show * (level > 0.75 ? 0.15 : 1.0);
 		EMISSION += ALBEDO * anka_lamplight(v_world, CAMERA_POSITION_WORLD) * (level > 0.75 ? 0.6 : 1.0);
 		vec3 side = normalize(cross(up, n) + vec3(1e-5));
 		NORMAL = normalize(NORMAL + (side * p.tilt.x + (level > 0.75 ? cross(n, side) : up) * p.tilt.y) * 0.7);

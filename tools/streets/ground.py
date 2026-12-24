@@ -77,6 +77,8 @@ def compose(town, made, houses, rules):
             drive.append(thin.taper(k, wide.half))
             if all(thin.walk): walk.append(thin.taper(k, wide.half, min(thin.walk)))
         if sum(not made["roads"][r].foot for r in j["roads"]) > 2: round_.append(j["middle"].buffer(j["reach"] + 2 * rules["corner"]))
+    # Bays, forecourts and odd junctions whose asphalt somebody drew as an outline. Footways and islands drawn so are no asphalt.
+    drive += [s for _, t, s in town.areas(["area:highway"]) if t["area:highway"] not in ("footway", "path", "steps", "pedestrian", "cycleway", "traffic_island", "prohibited", "no")]
     # Squares and pedestrian areas are drawn as outlines.
     path += [s for _, t, s in town.areas(["highway=pedestrian", "highway=footway", "place=square"]) if t.get("area") == "yes" or "place" in t]
     # Rounding leaves slits between a lane and its neighbour.
@@ -100,7 +102,10 @@ def compose(town, made, houses, rules):
         left = less(left, kinds[kind])
     # Whatever hangs together with a pavement lies as high as it does.
     wet = kinds.pop("water", Polygon())
-    raised = join([p for p in polygons(close(less(free, wet))) if p.intersection(walk).area > 0.05]) if not walk.is_empty else Polygon()
+    # So does a strip with asphalt all round, such as the one between the two halves of an avenue: it lies behind a kerb, or it would be read as paint.
+    around = road.buffer(0.05)
+    island = lambda p: p.buffer(-rules["island"] / 2).is_empty and p.exterior.intersection(around).length > 0.7 * p.exterior.length
+    raised = join([p for p in polygons(close(less(free, wet))) if (not walk.is_empty and p.intersection(walk).area > 0.05) or island(p)])
     raised = cut(raised, free)
     stone = cut(raised, road.buffer(rules["kerb_stone"], join_style="mitre"))
     # What is as good as nothing makes needles.

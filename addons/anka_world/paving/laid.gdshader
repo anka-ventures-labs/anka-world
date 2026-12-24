@@ -26,6 +26,8 @@ uniform vec4 look[ROWS];
 uniform vec4 joint[ROWS];
 // Colour of the joint against the stone, and how much one stone differs from the next.
 uniform vec4 stone[ROWS];
+// Within how many metres of the road's edge stones of another size lie, and that size.
+uniform vec4 beside[ROWS];
 // Paint on top: its colour, and how much of it is left.
 uniform vec4 paint = vec4(0.0);
 // The town from above. Red: row of plain ground. Green: bearing of the nearest street, half a turn.
@@ -42,7 +44,7 @@ uniform vec4 town_near = vec4(-1.0, -1.0, 2.0, 2.0);
 // share of the ground, how dark its cracks are.
 uniform vec4 age[ROWS];
 // Grain as it was scanned: the strength (1 for the scan's own, 0 for colours from `low` to `high`), and what keeps the mean of either scan at the mean of
-// the two colours. A straight line from low to high in light had left a third of the grain.
+// the two colours. A straight line from low to high in light had left a third of the grain. Last: 1 for paving that covers pavements and paths too, -1 for these.
 uniform vec4 grain[ROWS];
 
 // A scan's own light as a share of its mean. The few brightest chips are held back: on a screen they become a sieve of white dots.
@@ -103,7 +105,9 @@ void fragment() {
 	vec2 plan = texture(land, (loose - town.xy) / town.zw).rg * 255.0;
 	int own = marked ? int(mark.x + 0.5) - 1 : row;
 	vec4 coat = marked ? paints[int(mark.y + 0.5)] : paint;
-	int r = own >= 0 ? own : int(plan.x + 0.5);
+	int said = int(plan.x + 0.5);
+	if (own >= 0 && said < ROWS && grain[own].w < -0.5 && grain[said].w > 0.5) own = -1;
+	int r = own >= 0 ? own : said;
 	if (r > 254) {
 		float inner = min(lie.g * 6.4 - split.x, lie.b * 8.0 - split.y);
 		r = abs(inner) < 0.07 ? split_rows.z : inner < 0.0 ? split_rows.x : split_rows.y;
@@ -118,7 +122,7 @@ void fragment() {
 	float seen = min(length(fwidth(p)), 100.0);
 	if (!(seen >= 0.0)) seen = 100.0;
 	bool filled = fill.x > 0.0;
-	vec2 cell = vec2(0.0), in_ = vec2(0.0), size = joint[r].xy;
+	vec2 cell = vec2(0.0), in_ = vec2(0.0), size = lie.g * 6.4 < beside[r].x ? beside[r].yz : joint[r].xy;
 	vec4 dice = vec4(0.5);
 	bool stones = size.x > 0.0 && !filled;
 	if (stones) {

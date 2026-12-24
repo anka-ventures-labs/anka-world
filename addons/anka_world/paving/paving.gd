@@ -60,6 +60,7 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 	var look := PackedVector4Array()
 	var joint := PackedVector4Array()
 	var stone := PackedVector4Array()
+	var beside := PackedVector4Array()
 	var bands := PackedVector4Array()
 	var band_tones := PackedVector3Array()
 	names = PackedStringArray(rows.keys())
@@ -78,11 +79,15 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		age.append(Vector4(other, second.get("metres", 0.0), second.get("share", 0.5), second.get("depth", 0.0)))
 		worn.append(Vector4(row.get("wide", 0.0) if broad else 0.0, row.get("dirt", 0.0), row.get("tracks", 0.12), row.get("broken", 0.0)))
 		var strong: float = row.get("grain", 0.0)
-		grain.append(Vector4(strong, _even(images[layer], strong), _even(images[other], strong), 0.0) if strong > 0.0 else Vector4.ZERO)
+		# Paving that somebody laid from wall to kerb covers the pavement and the paths in it.
+		var over := 1.0 if row.get("over", false) else -1.0 if name in ["pavement", "path"] else 0.0
+		grain.append(Vector4(strong, _even(images[layer], strong), _even(images[other], strong), over) if strong > 0.0 else Vector4(0, 0, 0, over))
 		var into: Array = row.get("pressed", [0, 0, 0, 0])
 		pressed.append(Vector4(into[0], into[1], into[2], into[3]))
 		var j: Array = row.get("joint", [0, 0, 0, 0])
 		joint.append(Vector4(j[0], j[1], j[2], j[3]))
+		var b: Array = row.get("kerbside", [0, 0, 0])
+		beside.append(Vector4(b[0], b[1], b[2], 0.0))
 		var s: Array = row.get("stone", [0.6, 0.6, 0.6, 0.0])
 		stone.append(Vector4(s[0], s[1], s[2], s[3]))
 		for one in row.get("bands", []):
@@ -98,9 +103,9 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		push_error("Scans of one table must be of one size")
 		return false
 	while lay.size() < MOST:
-		for list in [lay, look, joint, stone, age, worn, grain, pressed]: list.append(Vector4.ZERO)
+		for list in [lay, look, joint, stone, beside, age, worn, grain, pressed]: list.append(Vector4.ZERO)
 		for list in [low, high]: list.append(Vector3.ZERO)
-	_shared = {"scans": array, "lay": lay, "low_tone": low, "high_tone": high, "look": look, "joint": joint, "stone": stone, "bands": bands, "band_tones": band_tones, "age": age, "worn": worn, "grain": grain, "pressed": pressed,
+	_shared = {"scans": array, "lay": lay, "low_tone": low, "high_tone": high, "look": look, "joint": joint, "stone": stone, "beside": beside, "bands": bands, "band_tones": band_tones, "age": age, "worn": worn, "grain": grain, "pressed": pressed,
 		"broad_scan": Vector2(far, broad.get("metres", 0.0))}
 	for key in maps: _shared[key] = maps[key]
 	return true

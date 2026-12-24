@@ -61,6 +61,7 @@ everybody is better corrected in OpenStreetMap itself.
 | `width` on a street | Kerb to kerb, all lanes and parking together |
 | `sidewalk:left:width`, `:right:`, `:both:` | The pavement alone |
 | `height`, or `building:levels` | To the roof's edge, in metres, or storeys of `storey` metres |
+| `area:highway` on an outline | Asphalt beyond the width of the street: a bay, the drive before a hotel, an odd junction. No lane leads there |
 | `lanes`, `oneway`, `turn:lanes`, `maxspeed`, `parking:both`, `motorcar`, `motorcycle`, `access`, turn restrictions | As [described](https://wiki.openstreetmap.org/wiki/Key:highway) |
 
 `rules.json` holds what is usual in a region: the driving side, which has no default, kerb height, storey, usual widths and speeds, paint, how

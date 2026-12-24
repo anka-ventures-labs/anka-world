@@ -430,7 +430,7 @@ func light(rig: Node3D, hour: float) -> void:
 	var up := maxf(high, 0.0)
 	var day: Vector3 = rig.sky_light() + rig.sun_light() * (0.3 * up + 0.05)
 	# Lamps indoors are seen at night. By day they are a hundredth of what the sun gives.
-	fronts.tell("anka_front_lamp", lerpf(0.95, 0.08, smoothstep(-0.1, 0.08, high)))
+	fronts.tell("anka_front_lamp", lerpf(how.night.get("lamp", 0.95), 0.08, smoothstep(-0.1, 0.08, high)))
 	# What shines on the outside of towers may go out before the street lamps do.
 	fronts.light(day, rig.sun_direction, between(how.night.lit, hour), minf(night, between(how.night.show, hour)) if how.night.has("show") else night)
 	fronts.open_shops(between(how.night.open, hour), how.walls.bills)

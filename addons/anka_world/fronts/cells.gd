@@ -18,14 +18,15 @@ const TABLE := [
 	["line", "line_top", "led_wide", "led_high"],           # strips of light up the left edge and along the top, metres wide. Points of light every so far
 	["proud", "pleat", "pleat_high", "led"],                # the whole cell stands out of the wall. Panels folded like a sail: width and height. Metres across a point
 	["washing", "plants", "shut", "screen"],                # what people add, each as the share of cells that have it: cloths on a line, pots, a blind let down, bars over all of it
-	["signs"]]                                              # the share of boards that a shop has written on
+	["signs", "cheeks", "courses", "flutes"],               # the share of boards that a shop has written on. 0: no side walls in the opening, for a recess that runs on from cell to cell. Metres between grooves across the wall, and up it
+	["panel", "panel_over"]]                                # a framed panel of lattice under the window, and one over it, metres high
 const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 0.0, "out": 0.0, "rail": 0, "rail_high": 1.15,
 	"door_left": 0.0, "door_right": 0.0, "door_sill": 0.0, "door_head": 0.0, "panes": 1, "transom": 0.0, "frame": 0.05, "arch": 0.0,
 	"back": 0, "wall": 0, "inner": 0, "room": 4.5, "band": 0.0, "band_out": 0.03, "hood": 0.0, "hood_out": 0.1,
 	"fin": 0.0, "fin_out": 0.0, "lit": 1.0, "slab": 0.16, "spandrel": 0.0, "ac": 0.0, "body": 0, "hood_slot": 2,
 	"cope": 0.0, "cope_out": 0.12, "surround": 0.0, "leaves": 0.0,
 	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5, "line": 0.0, "line_top": 0.0, "led_wide": 0.0, "led_high": 0.0, "proud": 0.0, "pleat": 0.0, "pleat_high": 5.0, "led": 0.3,
-	"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0, "signs": 1.0}
+	"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0, "signs": 1.0, "cheeks": 1.0, "courses": 0.0, "flutes": 0.0, "panel": 0.0, "panel_over": 0.0}
 const WORDS := {
 	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4},
 	"back": {"glass": 0, "louvre": 1, "shutter": 2, "blind": 3, "open": 4},
@@ -164,14 +165,17 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 	var o := Vector3.ZERO; var x := Vector3.RIGHT; var y := Vector3.UP; var xy := Vector3(1, 1, 0)
 	var at := func(a: float, b: float, c := 0.0) -> Vector3: return Vector3(a, b, c)
 	if back == 3 and v.call("pleat") > 0.0:
-		# Two turns of sails: each folds along a line that leans, wide at the foot of one and at the head of the next.
-		var out_ := 0.16 * v.call("pleat") as float
+		# Two turns of sails. A pale leaf hangs with its point down, a leaf of the second tone leans under it, and a steep one leads back to the wall.
+		# The ridge stands out most at the head, so that every tier has a ledge over it.
+		var one := v.call("pleat") as float
 		for i in 2:
 			var a := i * 0.5; var b := a + 0.5
-			var low_ := a + 0.5 * 0.28; var high_ := a + 0.5 * 0.72
-			var p := [Vector3(a, 0, 0), o]; var q := [Vector3(low_, 0, 0), at.call(0, 0, out_)]; var r_ := [Vector3(high_, 1, 0), at.call(0, 0, out_)]; var t_ := [Vector3(a, 1, 0), o]
-			s.quad([p, q, r_, t_], Vector3(-1, 0, 1.4).normalized(), wall)
-			s.quad([q, [Vector3(b, 0, 0), o], [Vector3(b, 1, 0), o], r_], Vector3(1, 0, 1.4).normalized(), wall)
+			var foot := [Vector3(a, 0, 0), o]; var head_ := [Vector3(a, 1, 0), o]
+			var low_ := [Vector3(a + 0.38, 0, 0), at.call(0, 0, 0.14 * one)]; var high_ := [Vector3(a + 0.35, 1, 0), at.call(0, 0, 0.32 * one)]
+			s.quad([foot, high_, head_, foot], Vector3(-0.32, 0, 0.7).normalized(), wall)
+			s.quad([foot, low_, high_, foot], Vector3(-0.12, -0.07, 0.76).normalized(), 1)
+			s.quad([low_, [Vector3(b, 0, 0), o], [Vector3(b, 1, 0), o], high_], Vector3(0.23, -0.03, 0.27).normalized(), 1)
+			s.quad([head_, high_, [Vector3(b, 1, 0), o], head_], Vector3.UP, wall)
 	elif back == 3:
 		s.face(o, o, xy, o, wall)
 	else:
@@ -191,8 +195,9 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 				var t := (i + 0.5) / 4.0 - 1.0
 				s.quad([a, b, [b[0], b[1] + Vector3(0, 0, -deep)], [a[0], a[1] + Vector3(0, 0, -deep)]], Vector3(-t, -0.7, 0).normalized(), inner)
 		if deep > 0.02:
-			s.quad([[o, at.call(l, sill)], [y, at.call(l, -head)], [y, at.call(l, -head, -deep)], [o, at.call(l, sill, -deep)]], Vector3.RIGHT, inner)
-			s.quad([[x, at.call(-r, sill)], [xy, at.call(-r, -head)], [xy, at.call(-r, -head, -deep)], [x, at.call(-r, sill, -deep)]], Vector3.LEFT, inner)
+			if v.call("cheeks") > 0.0:
+				s.quad([[o, at.call(l, sill)], [y, at.call(l, -head)], [y, at.call(l, -head, -deep)], [o, at.call(l, sill, -deep)]], Vector3.RIGHT, inner)
+				s.quad([[x, at.call(-r, sill)], [xy, at.call(-r, -head)], [xy, at.call(-r, -head, -deep)], [x, at.call(-r, sill, -deep)]], Vector3.LEFT, inner)
 			s.quad([[o, at.call(l, sill)], [x, at.call(-r, sill)], [x, at.call(-r, sill, -deep)], [o, at.call(l, sill, -deep)]], Vector3.UP, 12 if sill < 0.05 else 2)
 			if arch <= 0.0: s.quad([[y, at.call(l, -head)], [xy, at.call(-r, -head)], [xy, at.call(-r, -head, -deep)], [y, at.call(l, -head, -deep)]], Vector3.DOWN, inner)
 		var bl: float = l + v.call("door_left"); var br: float = r + v.call("door_right")

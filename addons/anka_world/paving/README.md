@@ -24,6 +24,8 @@ Ground that has been in use, all of it off unless a row says so:
 | `tracks`, `dirt` | how dark tyres have made their two lines (0.12 unless set), and dirt along the kerb, gum and stains on pavements |
 | map `mend` with `town_mend` | trenches and patches that were filled: metres into each and its number, by `tools/finish` |
 | `pools` in the maps, true | puddles in low places and along the kerb by `weather/`: give `materials()` to `wet.adopt()` |
+| `kerbside` | `[metres, length, width]`: stones of another size within so many metres of the road, up to 6 |
+| `over`, true | where the land map says this row it also covers `pavement` and `path`: a forecourt laid in one piece from the wall to the kerb |
 | `lean`, true | the cheap way: one copy of each scan, no wide one, no rings in puddles |
 
 `seams.gd` lays long cracks, open or sealed with tar, as ribbons from rows of x, y, z, width and kind. `tools/finish` works them out from the plan of the town (`cracks` in a pack).

@@ -74,6 +74,9 @@ void fragment() {
 		if (p.y > low + t[1].w - 0.06) there = 1.0;
 		seen = 1.0 - there;
 	}
+	// Sails: a pale leaf with its point down, one of the second tone under it, and a steep one back to the wall.
+	float turn = fract(p.x / w * 2.0), sail = t[11].y > 0.0 && back == 3 ? (turn < 0.7 * p.y / h ? 1.0 : (turn < 0.76 ? 2.0 : 3.0)) : 0.0;
+	if (sail > 1.5 && slot == int(t[4].y + 0.5)) slot = 1;
 	vec3 normal = N;
 	vec2 q = p;
 	float rough = 0.8, metal = 0.0, spec = 0.4;
@@ -157,6 +160,7 @@ void fragment() {
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {
 			float age = texelFetch(anka_front_paint, ivec2(15, palette), 0).g;
 			color *= anka_grime(v_along, age);
+			if (!inside && slot == int(t[4].y + 0.5)) anka_worked(color, a.tilt, p, vec2(w, h), vec4(l, s, r, top), texelFetch(anka_front_kinds, ivec2(13, v_what.y), 0).zw, texelFetch(anka_front_kinds, ivec2(14, v_what.y), 0).xy, pixel);
 			if (!inside) rough += anka_front_age(color, p, vec2(w, h), vec4(l, s, r, top), back != 3, v_along, world, wall_out, 0.5, age, pixel);
 			color *= 1.0 - 0.22 * anka_front_wet;
 			rough = mix(rough, 0.4, 0.6 * anka_front_wet);
@@ -198,13 +202,9 @@ void fragment() {
 		v_sunny = mix(v_sunny, 1.0 - 0.4 * hole, far);
 	}
 	float flood = texelFetch(anka_front_paint, ivec2(15, palette), 0).b;
-	if (flood > 0.0 && !glass) glow += color * texelFetch(anka_front_paint, ivec2(19, palette), 0).rgb * flood * anka_front_show * shade;
+	if (flood > 0.0 && !glass) glow += color * texelFetch(anka_front_paint, ivec2(22, palette), 0).rgb * flood * anka_front_show * shade;
 	if (!glass) glow += color * shade * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
-	// Sails: one side of each fold looks along the wall, the other the other way.
-	if (t[11].y > 0.0 && back == 3) {
-		float turn = fract(p.x / w * 2.0), crease = mix(0.28, 0.72, clamp(p.y / h, 0.0, 1.0));
-		normal = normalize(N + T * (turn < crease ? -0.5 : 0.5) * (1.0 - smoothstep(0.6, 1.6, pixel / t[11].y)));
-	}
+	if (sail > 0.0) normal = normalize(N + (T * (sail < 1.5 ? -0.46 : (sail < 2.5 ? -0.16 : 0.85)) - U * (sail > 1.5 && sail < 2.5 ? 0.09 : 0.0)) * (1.0 - smoothstep(0.6, 1.6, pixel / t[11].y)));
 	glow += anka_line(p.x, t[10].x, pixel, palette) + anka_line(h - p.y, t[10].y, pixel, palette) + anka_led(v_along, t[10].zw, t[11].w, pixel, palette);
 	ALBEDO = color;
 	// A single broken pixel would fill the lens with light.
