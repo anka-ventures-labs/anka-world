@@ -44,6 +44,10 @@ with tempfile.TemporaryDirectory() as work:
         return head
     run("git", "init", "-q", engine)
     git(engine, "remote", "add", "origin", "git@github.com:anka-ventures-labs/atum-world.git")
+    # Two invented cars: a taxi that builds on the plain one, and one that builds on a car nobody has.
+    for name, sheet in (("plain", {"id": "plain"}), ("taxi", {"id": "taxi", "base": "plain"}), ("lost", {"id": "lost", "base": "nowhere"}), ("sly", {"id": "sly", "base": "../../tools"})):
+        (engine / "assets/try" / name).mkdir(parents=True)
+        (engine / "assets/try" / name / "sheet.json").write_text(json.dumps(sheet))
     first = commit("main")
 
     place = work / "place"
@@ -109,6 +113,17 @@ with tempfile.TemporaryDirectory() as work:
     run(sys.executable, place / "engine.py", "drop", "assets/skies/decks")
     run(sys.executable, place / "engine.py", "drop", "tools", bad="is not something that was added")
     assert not (decks / "low.webp").exists() and (addon / "LICENSE").exists()
+    # A car that builds on another brings that one, and neither is left without the other.
+    said = run(sys.executable, place / pin[0], *pin[1:], "assets/try/taxi", "game/assets/cars/taxi")
+    assert "builds on assets/try/plain, which comes along" in said and (place / "game/assets/cars/plain/sheet.json").exists(), said
+    run(sys.executable, place / "engine.py", "update", engine, first)
+    run(sys.executable, place / "engine.py", "drop", "assets/try/plain", bad="assets/try/taxi builds on assets/try/plain")
+    run(sys.executable, place / "engine.py", "drop", "assets/try/taxi")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/try/taxi", "game/assets/taxis/taxi", bad="must lie beside it")
+    run(sys.executable, place / "engine.py", "drop", "assets/try/plain")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/try/lost", bad="builds on assets/try/nowhere, which " + first[:7] + " has not got")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/try/sly", bad="is no folder beside it")
+    assert not (place / "game/assets/try").exists() and not (place / "game/assets/cars/plain/sheet.json").exists()
     run(sys.executable, place / "engine.py")
     print("PASS a new place, its pin, edits to the copy and an upgrade there and back")
 

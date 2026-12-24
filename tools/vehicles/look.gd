@@ -4,6 +4,7 @@ extends SceneTree
 # PLAN: {"asset": folder with body.glb.bin and sheet.json, "out": folder, "views": [{"id", "at", "ahead", "up", "fov", "size", "hour"}], "street": false for an empty plain}
 # The paint mirrors a street that the camera does not see. Judge a body there: ripples in a door bend the houses, and on an empty plain they do not show.
 
+const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bodywork := preload("res://addons/anka_world/vehicles/bodywork.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Surroundings := preload("res://addons/anka_world/vehicles/surroundings.gd")
@@ -19,16 +20,17 @@ func run() -> void:
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0]))
 	var asset: String = plan.asset
 	var body := Bodywork.new()
-	body.scan_folder = asset.path_join("scans")
-	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(asset.path_join("sheet.json")))
+	body.scan_folder = Car.Folder.file(asset, "scans")
+	var sheet := Car.sheet_of(asset)
 	var stage := SubViewport.new()
 	stage.own_world_3d = true
 	stage.msaa_3d = Viewport.MSAA_4X
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(stage)
 	for file in ["body.glb.bin", "cabin.glb.bin"]:
-		if not FileAccess.file_exists(asset.path_join(file)): continue
-		var node := Bodywork.read(asset.path_join(file))
+		var path := Car.Folder.file(asset, file)
+		if file != "body.glb.bin" and not FileAccess.file_exists(path): continue
+		var node := Car.keep(asset).instantiate() if file == "body.glb.bin" else Bodywork.read(path)
 		body.setup(node, sheet)
 		stage.add_child(node)
 	var rig := Rig.new()

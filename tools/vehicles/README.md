@@ -30,6 +30,11 @@ the car to -Z, finds wheels, lamps and plates, checks the size, throws away what
 recipe: a point for each, and `adopt.py` lays the plate flat against the body there. `size` beside the point is for plates that are
 not 305 by 152 mm, such as `[0.52, 0.11]`. Take a pattern that the country never issues.
 
+## The same car with other parts
+
+`python3 -m tools.vehicles.variant WHOLE BASE OUT body_sign 'wheel-*_cover' --without 'wheel-*_rim'` turns a car that was built whole, as a taxi, into a folder that brings these parts and takes the rest from BASE. It names
+every part that only one of the two has. Build the variant's parts in groups of their own. `far.py` on such a folder thins its own parts alone. `addons/anka_world/vehicles/README.md` says what the folder holds.
+
 ## For a full street
 
 `python3 -m tools.vehicles.far assets/cars/ID` writes `far.glb.bin`, the copy that `fleet.near` draws beyond some 34 m: what nobody sees from outside is left out, and the rest is up to 15 mm off, paint 4 mm.

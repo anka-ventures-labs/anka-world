@@ -92,18 +92,19 @@ func fixture(at: String) -> void:
 
 
 func car(at: String) -> void:
-	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "sheet.json"))
+	var sheet := Car.sheet_of(at)
 	var dressed := Bodywork.new()
-	dressed.scan_folder = at + "scans"
-	var body := Bodywork.read(at + "body.glb.bin")
+	dressed.scan_folder = Car.Folder.file(at, "scans")
+	var body: Node3D = Car.keep(at).instantiate()
 	root.add_child(body)
 	dressed.setup(body, sheet)
 	var size := bounds(body)
 	check(absf(size.position.y) < 0.02, at + " does not stand on the ground: %.3f" % size.position.y)
 	check(size.size.z > 3 and size.size.z < 6 and size.size.x > 1.4 and size.size.x < 2.4 and size.size.y > 1 and size.size.y < 2.4,
 		at + " has the size of no car: %s" % size.size)
-	if FileAccess.file_exists(at + "cabin.glb.bin"):
-		var inside := Bodywork.read(at + "cabin.glb.bin")
+	var cabin_file := Car.Folder.file(at, "cabin.glb.bin")
+	if FileAccess.file_exists(cabin_file):
+		var inside := Bodywork.read(cabin_file)
 		root.add_child(inside)
 		dressed.setup(inside, sheet)
 		Cabin.seat(dressed, sheet.cabin.seats)
@@ -115,7 +116,7 @@ func car(at: String) -> void:
 	else: adopted(at, sheet, dressed)
 	for finish in sheet.finishes:
 		if sheet.finishes[finish].has("scan"):
-			check(FileAccess.file_exists(at + "scans/" + sheet.finishes[finish].scan + ".scan.bin"), at + " lacks the scan of " + finish)
+			check(FileAccess.file_exists(dressed.scan_folder + "/" + sheet.finishes[finish].scan + ".scan.bin"), at + " lacks the scan of " + finish)
 	var ends := Car.ends(sheet)
 	check(absf(ends.x + size.position.z) < 0.02 and absf(ends.y - size.end.z) < 0.02, at + " reaches %.3f ahead and %.3f behind, not as its sheet says" % [-size.position.z, size.end.z])
 	for plate in sheet.get("plates", []): check(not plate.has("picture"), at + " brings one region's number plate")

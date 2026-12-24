@@ -34,6 +34,7 @@ func _process(dt):
 | File | Is |
 | --- | --- |
 | `car.gd` | All of the below for one folder |
+| `folder.gd` | What a folder holds, and what it takes from another car's |
 | `distant.gd` | Any number of vehicles some way off at one draw a folder, each with its own paint, lamps and number, from the `far.glb.bin` that `tools/vehicles/far.py` makes |
 | `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
 | `bodywork.gd`, `paint`, `trim`, `glazing`, `lamp` | Finishes by name, from the sheet |
@@ -60,6 +61,22 @@ and up to 15 mm off. `tests/anka_car.gd` writes a van with the wheel on the righ
 A second finish of kind `paint`, such as `roof`, keeps the colour that `finishes` gives it. A colour in `paints` may change it, or any other finish, with `also`: `{"pigment": "#ab1023", "also": {"roof": "same"}}` is a car in one
 colour, `{"also": {"roof": "#101010"}}` one with a black roof. `"same"` is the paint's own colour, with its metal and flake if that finish is paint too. One folder so carries every pair that a maker sells: do not copy a car for it.
 From afar all are still one draw. `distant.gd` tells the folder's material each set of other colours once, up to 15 sets of at most four finishes. `distant.put` takes `also` as its last argument.
+
+## The same car with other parts
+
+A taxi with a sign, or the same body sold with other wheels, is not a second copy. Its folder lies beside the car it is made of and holds `sheet.json`, `README.md`, `CREDITS.md` and what differs:
+
+```json
+{"id": "vinfast_herio", "base": "vinfast_vf5", "without": ["wheel-*_rim", "body_name"], "paints": {"cyan": {"pigment": "#10b4b4"}}, "share": 4.0,
+ "finishes": {"cover": {"kind": "trim", "pigment": "#111214"}}}
+```
+
+`extra.glb.bin` has the parts that it has more, named as in `body.glb.bin`, and one of a name that the base has too takes its place. `far_extra.glb.bin` is the same for afar, `without` counts for both. Both files may be missing, for
+a car that differs in paints alone, though `Two colours` above does that without a folder. `finishes`, `parts` and `lights` are added to the base's entry by entry, every other key replaces the base's. A finish named again changes
+the base's parts too. The cabin and scans are the base's unless the folder has its own. One level only: nothing builds on a car that builds on another.
+
+The base's meshes are read once and shared by both. From afar each folder is a draw of its own. `tools/vehicles/variant.py` makes such a folder out of one that was built whole. `engine.py add` brings the base along, and `Fleet.beside`
+leaves out, with a warning, a car whose base is not there. Read a car's sheet by `Car.sheet_of(folder)`, not from the file.
 
 ## Two wheels
 

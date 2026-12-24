@@ -11,11 +11,15 @@ far copy needs none of this.
 A scooter is all small pieces, and there are many in a street. `--small` leaves out separate pieces that are no longer than so many millimetres, such as
 bolts and letters. `--worst` and `--paint` allow more than 15 and 4 mm. `--without` names finishes to leave out. `--loose` lets shapes with holes, such as
 spoked wheels, close them where that saves triangles. Paint, glass and lamps keep theirs.
+A folder that builds on another car (`base` in its sheet, see addons/anka_world/vehicles/folder.gd) gets far_extra.glb.bin from its extra.glb.bin: its own parts alone,
+TRIANGLES for them alone, and only what shows with the rest of the car around them.
+
 `--keep` names nodes that may move by 2.5 mm at most, such as the stalks of mirrors, which would leave the mirrors in the air.
 """
 import json
 import struct
 import sys
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 import meshoptimizer as mo
@@ -47,6 +51,20 @@ def rows(path):
         at = one["attributes"]
         seen = read(at["COLOR_0"])[:, 0] / 255 if "COLOR_0" in at else np.ones(len(read(at["POSITION"])))
         yield part, finish, read(at["POSITION"]), read(at["NORMAL"]), read(one["indices"]).reshape(-1, 3).astype(np.uint32), seen.astype(np.float32)
+
+
+def folder(path):
+    """The rows of a whole car with its sheet, and the names of those that the folder brings itself: all of them, unless it builds on another car."""
+    path = Path(path)
+    sheet = json.loads((path / "sheet.json").read_text())
+    if "base" not in sheet:
+        whole = list(rows(path / "body.glb.bin"))
+        return whole, sheet, {r[0] + "_" + r[1] for r in whole}
+    under, base, _ = folder(path.resolve().parent / sheet["base"])
+    more = list(rows(path / "extra.glb.bin")) if (path / "extra.glb.bin").exists() else []
+    own = {r[0] + "_" + r[1] for r in more}
+    left = [r for r in under if r[0] + "_" + r[1] not in own and not any(fnmatchcase(r[0] + "_" + r[1], w) for w in sheet.get("without", []))]
+    return left + more, {**base, **sheet, "finishes": {**base["finishes"], **sheet.get("finishes", {})}}, own
 
 
 def seen_outside(all_, sheet, cell=0.012, count=3_000_000):
@@ -135,10 +153,10 @@ def slim(all_, error, fine=(), paint=0.004, loose=(), lamps=(), keep=()):
     return out
 
 
-def main(folder, most=6000, small=0.0, worst=0.015, paint=0.004, without=(), loose=False, keep=()):
-    whole = list(rows(Path(folder) / "body.glb.bin"))
-    sheet = json.loads((Path(folder) / "sheet.json").read_text())
-    outside = seen_outside(whole, sheet)
+def main(path, most=6000, small=0.0, worst=0.015, paint=0.004, without=(), loose=False, keep=()):
+    whole, sheet, own = folder(path)
+    outside = [r for r in seen_outside(whole, sheet) if r[0] + "_" + r[1] in own]
+    whole = [r for r in whole if r[0] + "_" + r[1] in own]
     if small: outside = large(outside, small)
     outside = [r for r in outside if r[1] not in without]
     fine = {name for name, row in sheet["finishes"].items() if row["kind"] in ("paint", "glass")}
@@ -150,8 +168,8 @@ def main(folder, most=6000, small=0.0, worst=0.015, paint=0.004, without=(), loo
         if sum(len(r[4]) for r in slim(outside, middle, fine, paint, whole_ones, lamps, keep)) > most: low = middle
         else: high = middle
     made = slim(outside, high, fine, paint, whole_ones, lamps, keep)
-    size = glb(made, str(Path(folder) / "far.glb.bin"))
-    print(f"{folder}: {sum(len(r[4]) for r in whole)} triangles, {sum(len(r[4]) for r in outside)} of them outside, to {sum(len(r[4]) for r in made)}, {high * 1000:.1f} mm off, {size // 1024} KB")
+    size = glb(made, str(Path(path) / ("far_extra.glb.bin" if "base" in sheet else "far.glb.bin")))
+    print(f"{path}: {sum(len(r[4]) for r in whole)} triangles, {sum(len(r[4]) for r in outside)} of them outside, to {sum(len(r[4]) for r in made)}, {high * 1000:.1f} mm off, {size // 1024} KB")
 
 
 if __name__ == "__main__":

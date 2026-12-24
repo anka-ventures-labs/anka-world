@@ -15,6 +15,7 @@ import shapely.geometry as sg
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 from vehicles import blend, carve, crease, pack, panels, photos, shapes, skim, tuck, upholstery, wheels
 from vehicles import far as light_copy
+from vehicles import variant
 from vehicles.sheet import Sheet
 
 rng = np.random.default_rng(7)
@@ -386,5 +387,38 @@ with tempfile.TemporaryDirectory() as folder:
     off = np.abs(np.linalg.norm(middle - (0, 1, 0), axis=1) - 0.8).max()
     assert off < 0.02 and sum(len(r[4]) for r in left.values()) <= 3000, f"{off:.3f} m off, {[len(r[4]) for r in left.values()]} triangles"
 print("PASS a light copy")
+
+# A taxi made as a whole car, turned into a folder that brings its sign and its wheel covers and takes the rest from the plain one.
+with tempfile.TemporaryDirectory() as shelf:
+    shelf = Path(shelf)
+    lay_ = lambda part, finish, radius, at: (part, finish, *ball(radius, at, 24), None, np.ones(1152, np.float32), None)
+    body, rim, badge = lay_("body", "paint", 0.8, (0, 1, 0)), lay_("wheel-fl", "rim", 0.3, (-0.7, 0.3, -1.2)), lay_("body", "badge", 0.1, (0, 1, 0.8))
+    sign, cover = lay_("body", "sign", 0.2, (0, 1.9, 0)), lay_("wheel-fl", "cover", 0.31, (-0.7, 0.3, -1.2))
+    made = {"plain": [body, rim, badge], "full": [body, cover, sign]}
+    looks = {"paint": {"kind": "paint"}, "rim": {"kind": "trim"}, "badge": {"kind": "trim"}}
+    sheets = {"plain": dict(finishes=looks, share=1.0, size=[3, 2, 2], paints=["#ffffff"]), "full": dict(finishes={**looks, "sign": {"kind": "lamp"}, "cover": {"kind": "trim"}}, share=0.5, size=[3, 2, 2], paints=["#00b0b0"])}
+    for name, parts in made.items():
+        (shelf / name).mkdir()
+        for file in ("body.glb.bin", "far.glb.bin"): pack.glb(parts, str(shelf / name / file))
+        (shelf / name / "sheet.json").write_text(json.dumps({"id": name, **sheets[name]}))
+
+    def turned(*nodes, without=()):
+        with contextlib.redirect_stdout(io.StringIO()):
+            try: variant.main(shelf / "full", shelf / "plain", shelf / "taxi", nodes, without)
+            except SystemExit as why: return str(why)
+
+    assert "body_badge" in turned("body_sign", "wheel-*_cover", without=["wheel-*_rim"]), "a part that would come from the wrong car is told"
+    assert "has no body_horn" in turned("body_horn")
+    assert turned("body_sign", "wheel-*_cover", without=["wheel-*_rim", "body_badge"]) is None
+    sheet = json.loads((shelf / "taxi/sheet.json").read_text())
+    assert sheet == dict(version=1, id="taxi", base="plain", without=["wheel-*_rim", "body_badge"], finishes={"sign": {"kind": "lamp"}, "cover": {"kind": "trim"}}, share=0.5, paints=["#00b0b0"]), sheet
+    assert {p.name for p in (shelf / "taxi").iterdir()} == {"sheet.json", "extra.glb.bin", "far_extra.glb.bin"}, "no body of its own"
+    whole, together, own = light_copy.folder(shelf / "taxi")
+    assert own == {"body_sign", "wheel-fl_cover"} and {r[0] + "_" + r[1] for r in whole} == own | {"body_paint"} and set(together["finishes"]) == {*looks, "sign", "cover"}
+    before = (shelf / "plain/far.glb.bin").read_bytes()
+    with contextlib.redirect_stdout(io.StringIO()): light_copy.main(shelf / "taxi", 400)
+    left = {r[1]: len(r[4]) for r in light_copy.rows(shelf / "taxi/far_extra.glb.bin")}
+    assert set(left) == {"sign", "cover"} and sum(left.values()) <= 400 and (shelf / "plain/far.glb.bin").read_bytes() == before, left
+print("PASS a car that builds on another")
 
 print("VEHICLE TOOLS OK")

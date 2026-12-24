@@ -39,6 +39,7 @@ func run(args: PackedStringArray) -> void:
 		if name == "town_right": crowded(town, args[0])
 		town.free()
 	two_colours(args[0])
+	built_on_another(args[0])
 	if failed == 0: print("ANKA STREET LIFE OK")
 	quit(mini(failed, 1))
 
@@ -245,6 +246,87 @@ func two_colours(work: String) -> void:
 	far.finish()
 	check(afar(far, folder, 0)[1] == "#000009" and afar(far, folder, 19)[1] == "#eeeeee", "the twentieth has the file's roof")
 	far.free()
+
+
+# A taxi that builds on the plain car beside it: a sign more, other covers for the rims, no badge, its own colours, and the base's meshes for the rest.
+func built_on_another(work: String) -> void:
+	var shelf := work.path_join("shelf")
+	var write := func(name: String, sheet: Dictionary, files: Dictionary):
+		var folder := shelf.path_join(name)
+		DirAccess.make_dir_recursive_absolute(folder)
+		for file in files:
+			var scene := Node3D.new()
+			for key in files[file]:
+				var part := MeshInstance3D.new()
+				part.name = key
+				part.mesh = BoxMesh.new()
+				part.mesh.size = Vector3.ONE * files[file][key]
+				scene.add_child(part)
+			var doc := GLTFDocument.new()
+			var state := GLTFState.new()
+			doc.append_from_scene(scene, state)
+			scene.free()
+			FileAccess.open(folder.path_join(file), FileAccess.WRITE).store_buffer(doc.generate_buffer(state))
+		FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE).store_string(JSON.stringify(sheet.merged({"id": name})))
+		return folder
+	var wheel := func(x, z): return {"role": "wheel", "pivot": [x, 0.3, z], "radius": 0.3}
+	var body := {"body_paint": 1.0, "body_badge": 0.1, "body_trim": 0.4, "wheel-fl_rim": 0.3, "wheel-rr_rim": 0.3}
+	var plain: String = write.call("plain", {"size": [4.0, 1.8, 1.6], "share": 2.0, "credit": "Plain, by somebody", "paints": ["#a01010", "#1010a0"],
+		"parts": {"wheel-fl": wheel.call(-0.7, -1), "wheel-fr": wheel.call(0.7, -1), "wheel-rl": wheel.call(-0.7, 1), "wheel-rr": wheel.call(0.7, 1)},
+		"finishes": {"paint": {"kind": "paint", "pigment": "#808080"}, "trim": {"kind": "trim", "pigment": "#202020"}, "badge": {"kind": "trim"}, "rim": {"kind": "trim"}}}, {"body.glb.bin": body, "far.glb.bin": body})
+	var more := {"body_sign": 0.2, "wheel-fl_cover": 0.31, "body_trim": 0.5}
+	var taxi: String = write.call("taxi", {"base": "plain", "without": ["wheel-*_rim", "body_badge"], "share": 0.5, "paints": ["#00b0b0", "#00b0b0"], "plates": [],
+		"finishes": {"sign": {"kind": "trim", "pigment": "#f0f0f0"}, "cover": {"kind": "trim"}}}, {"extra.glb.bin": more, "far_extra.glb.bin": more})
+	var other: String = write.call("repainted", {"base": "plain", "paints": ["#ffffff", "#eeeeee"]}, {})
+	write.call("lost", {"base": "nowhere"}, {})
+	write.call("deep", {"base": "taxi"}, {})
+	# The sheet: entry by entry where there are entries, and what it does not name is the base's.
+	var sheet := Fleet.Car.sheet_of(taxi)
+	check(sheet.id == "taxi" and sheet.size == [4.0, 1.8, 1.6] and sheet.credit == "Plain, by somebody" and sheet.share == 0.5 and sheet.parts.size() == 4, "a sheet from two")
+	check(sheet.finishes.size() == 6 and sheet.finishes.trim.pigment == "#202020" and Fleet.Car.sheet_of(plain).finishes.size() == 4, "its finishes are added to the base's, not to the base")
+	# Whichever is opened first, the same meshes serve both.
+	for order in [[plain, taxi], [taxi, plain]]:
+		var cars := {}
+		for folder in order:
+			cars[folder] = Fleet.Car.new()
+			root.add_child(cars[folder])
+			cars[folder].open(folder, {"throws": false, "probe": false})
+		var a: Dictionary = cars[plain].body.parts
+		var b: Dictionary = cars[taxi].body.parts
+		var names := func(parts): return parts.body.map(func(n): return String(n.name)) + parts["wheel-fl"].map(func(n): return String(n.name))
+		var got: Array = names.call(b)
+		got.sort()
+		check(got == ["body_paint", "body_sign", "body_trim", "wheel-fl_cover"] and not b.has("wheel-rr") and names.call(a).size() == 4, "parts added, replaced and left out: %s" % [got])
+		check(cars[plain].body.node("body", "paint").mesh == cars[taxi].body.node("body", "paint").mesh, "one mesh in memory for both")
+		check(is_equal_approx(cars[taxi].body.node("body", "trim").mesh.get_aabb().size.x, 0.5) and is_equal_approx(cars[plain].body.node("body", "trim").mesh.get_aabb().size.x, 0.4), "its own trim, and the plain car keeps the old one")
+		check(cars[plain].body.finishes.paint != cars[taxi].body.finishes.paint, "but no paint in common")
+		for folder in order: cars[folder].free()
+	var bare := Fleet.Car.new()
+	root.add_child(bare)
+	bare.open(other, {"throws": false, "probe": false})
+	check(bare.body.parts.body.size() == 3, "one that brings colours alone")
+	bare.free()
+	# In traffic: near, far, and only what is all there.
+	var shelf_rows := Fleet.beside(plain)
+	check(shelf_rows.map(func(r): return r.folder.get_file()) == ["plain", "repainted", "taxi"] and shelf_rows[2].paints[0] == "#00b0b0" and shelf_rows[2].share == 0.5, "one without its base is not in the traffic, nor one on top of a taxi")
+	var fleet := Fleet.new()
+	fleet.near = 20.0
+	root.add_child(fleet)
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	var rows := range(3).map(func(i): return {"id": i, "model": i, "at": Transform3D(Basis(), Vector3(i * 3, 0, -5)), "v": 0.0})
+	fleet.dress(shelf_rows)
+	fleet.prepare()
+	for i in 4: fleet.show_rows(rows, 0.0, 0.0, eye)
+	check(fleet.cars.size() == 3 and fleet.cars[0].body.node("body", "paint").mesh == fleet.cars[2].body.node("body", "paint").mesh, "three whole ones, read on another thread")
+	check(fleet.credits() == "Plain, by somebody", "one line for whoever made it")
+	fleet.near = 0.1
+	fleet.show_rows(rows, 0.0, 0.0, eye)
+	var corners := func(folder): return fleet.distant.models[folder].node.multimesh.mesh.surface_get_array_len(0)
+	check(fleet.cars.is_empty() and corners.call(plain) == 5 * 24 and corners.call(taxi) == 4 * 24 and corners.call(other) == 5 * 24, "and three far ones")
+	check(not fleet.distant.add(shelf.path_join("lost")), "none that lacks its base")
+	fleet.free()
+	eye.free()
 
 
 # The colours of paint, roof and seat of a far car, read as distant.gdshader reads them.

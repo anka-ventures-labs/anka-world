@@ -7,6 +7,7 @@ extends Node3D
 ##   distant.put("res://assets/cars/van", at, Color("#804020"), 0, {"roof": "#e9eaea"})      # `also` of a colour in a sheet's `paints`, or "same"
 ##   distant.finish()
 
+const Folder := preload("folder.gd")
 const Look := preload("distant.gdshader")
 const Plate := preload("distant_plate.gdshader")
 const LIT := {"on": 1, "slow": 2, "left": 4, "right": 8, "beam": 16}
@@ -41,15 +42,16 @@ func _init() -> void:
 ## False if that folder has no far copy.
 func add(folder: String) -> bool:
 	if models.has(folder): return true
-	var file := folder.path_join("far.glb.bin")
-	if not FileAccess.file_exists(file): return false
-	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json")))
+	if not FileAccess.file_exists(folder.path_join("sheet.json")) or Folder.wrong(folder) != "": return false
+	var files := Folder.files(folder, "far.glb.bin")
+	if not FileAccess.file_exists(files[0]): return false
+	var sheet := Folder.sheet(folder)
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = MultiMesh.new()
 	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	node.multimesh.use_custom_data = true
 	var slots := changing(sheet)
-	node.multimesh.mesh = whole(file, sheet, slots)
+	node.multimesh.mesh = whole(files, sheet, slots)
 	node.material_override = ShaderMaterial.new()
 	node.material_override.shader = Look
 	# They are where their transforms say, which the engine would have to add up each frame.
@@ -113,13 +115,18 @@ func plates(pictures: Array) -> void:
 	_plates.material_override.set_shader_parameter("cells", Vector2(ACROSS, down))
 
 
-## Every part and finish of a file in one surface, for distant.gdshader.
-static func whole(path: String, sheet: Dictionary, slots := []) -> ArrayMesh:
+static func _read(path: String) -> Node:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var error := doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state)
 	assert(error == OK, path)
-	var root := doc.generate_scene(state)
+	return doc.generate_scene(state)
+
+
+## Every part and finish of a light copy in one surface, for distant.gdshader: of one file, or of a car's and what another adds to it.
+static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> ArrayMesh:
+	var root := _read(files[0])
+	Folder.fit(root, sheet, _read(files[1]) if files.size() > 1 else null)
 	var at := PackedVector3Array()
 	var out := PackedVector3Array()
 	var shade := PackedColorArray()

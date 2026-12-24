@@ -110,7 +110,11 @@ static func beside(own: String) -> Array:
 	var shelf := own.get_base_dir()
 	for name in DirAccess.get_directories_at(shelf):
 		var folder := shelf.path_join(name)
-		if folder != own and FileAccess.file_exists(folder.path_join("sheet.json")): out.append({"folder": folder})
+		if folder == own or not FileAccess.file_exists(folder.path_join("sheet.json")): continue
+		# One that builds on a car which this place has not got.
+		var wrong := Car.Folder.wrong(folder)
+		if wrong == "": out.append({"folder": folder})
+		else: push_warning(wrong)
 	for row in out:
 		var sheet: Dictionary = Car.sheet_of(row.folder)
 		row.paints = paints_of(sheet)
@@ -210,7 +214,7 @@ func _read_on() -> bool:
 		_tasks.erase(folder)
 	for model in _models:
 		var folder: String = model.folder
-		if _ready.has(folder) or not distant.models.has(folder) or not FileAccess.file_exists(folder.path_join("body.glb.bin")): continue
+		if _ready.has(folder) or not distant.models.has(folder) or not FileAccess.file_exists(Car.Folder.files(folder, "body.glb.bin")[0]): continue
 		_ready[folder] = null
 		_tasks[folder] = WorkerThreadPool.add_task(func(): Car.fetch(folder))
 		return true

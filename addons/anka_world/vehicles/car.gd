@@ -1,6 +1,7 @@
 extends Node3D
 ## A whole car from its folder: body, wheels on the ground, springs, lamps, and for the player's own its cabin, mirrors, screen, wipers
-## and the rain on its glass. The folder holds body.glb.bin, sheet.json and, for whoever may sit in it, cabin.glb.bin and scans/.
+## and the rain on its glass. The folder holds body.glb.bin, sheet.json and, for whoever may sit in it, cabin.glb.bin and scans/. A folder may
+## build on another car's and bring only what differs: see folder.gd.
 ##
 ##   var car := Car.new()
 ##   add_child(car)
@@ -13,6 +14,7 @@ extends Node3D
 ##       car.light(rig)
 
 const Bodywork := preload("bodywork.gd")
+const Folder := preload("folder.gd")
 const Cabin := preload("cabin.gd")
 const Seated := preload("../people/seated.gd")
 const Chassis := preload("chassis.gd")
@@ -89,9 +91,9 @@ func open(folder: String, with := {}) -> void:
 				finish.passes = minf(finish.get("passes", 1.0), 0.08)
 				finish.erase("ahead")
 			if finish.kind in ["paint", "trim", "glass", "lamp"]: finish.lined = true
-	body.scan_folder = folder.path_join("scans")
+	body.scan_folder = Folder.file(folder, "scans")
 	var inside: bool = with.get("inside", false)
-	_model = _part(folder.path_join("body.glb.bin"))
+	_model = _part(keep(folder))
 	_model.name = "body"
 	add_child(_model)
 	body.setup(_model, sheet)
@@ -159,7 +161,7 @@ func _clear() -> void:
 
 
 func _furnish(folder: String, with: Dictionary) -> void:
-	var room := _part(folder.path_join("cabin.glb.bin"))
+	var room := _part(_first(Folder.file(folder, "cabin.glb.bin")))
 	room.name = "cabin"
 	_model.add_child(room)
 	body.setup(room, sheet)
@@ -200,11 +202,8 @@ func _furnish(folder: String, with: Dictionary) -> void:
 		probe.setup(box.size, Vector3(0, box.get_center().y, box.get_center().z))
 
 
-## The sheet of the car in that folder, a new copy each time.
-static func sheet_of(folder: String) -> Dictionary:
-	var read = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json")))
-	assert(read is Dictionary, folder)
-	return read
+## The sheet of the car in that folder, a new copy each time. One that builds on another car comes with all that it takes from there: see folder.gd.
+static func sheet_of(folder: String) -> Dictionary: return Folder.sheet(folder)
 
 
 ## Metres between its axles.
@@ -232,17 +231,49 @@ func shadows(on: bool) -> void:
 
 ## Reads the body in that folder, on any thread. That is what takes long.
 static func fetch(folder: String) -> void:
-	var path := folder.path_join("body.glb.bin")
-	var node := Bodywork.read(path)
-	_lock.lock()
-	var other = _fetched.get(path)
-	_fetched[path] = node
-	_lock.unlock()
-	if other: other.free()
+	for path in Folder.files(folder, "body.glb.bin"):
+		_lock.lock()
+		var known = _read.get(path)
+		var there: bool = _fetched.has(path) or (known and known.get_ref())
+		_lock.unlock()
+		if there: continue
+		var node := Bodywork.read(path)
+		_lock.lock()
+		var other = _fetched.get(path)
+		_fetched[path] = node
+		_lock.unlock()
+		if other: other.free()
 
 
 ## Keeps the shape of the cars in that folder for as long as somebody has what this returns. Then the first opens as fast as the second.
-static func keep(folder: String) -> PackedScene: return _first(folder.path_join("body.glb.bin"))
+static func keep(folder: String) -> PackedScene:
+	var paths := Folder.files(folder, "body.glb.bin")
+	var under := _first(paths[0])
+	if Folder.base(folder) == "": return under
+	var known = _read.get(folder)
+	var whole: PackedScene = known.get_ref() if known else null
+	if whole: return whole
+	var node: Node3D = under.instantiate()
+	Folder.fit(node, sheet_of(folder), _first(paths[1]).instantiate() if paths.size() > 1 else null)
+	whole = _pack(node)
+	# While one of these is there, the next of the base finds its meshes and does not read them again.
+	whole.set_meta("base", under)
+	_know(folder, whole)
+	return whole
+
+
+static func _pack(node: Node) -> PackedScene:
+	for child in node.find_children("*", "", true, false): child.owner = node
+	var out := PackedScene.new()
+	out.pack(node)
+	node.free()
+	return out
+
+
+static func _know(key: String, scene: PackedScene) -> void:
+	_lock.lock()
+	_read[key] = weakref(scene)
+	_lock.unlock()
 
 
 static func _first(path: String) -> PackedScene:
@@ -253,17 +284,12 @@ static func _first(path: String) -> PackedScene:
 	var node: Node3D = _fetched.get(path)
 	_fetched.erase(path)
 	_lock.unlock()
-	if not node: node = Bodywork.read(path)
-	for child in node.find_children("*", "", true, false): child.owner = node
-	first = PackedScene.new()
-	first.pack(node)
-	node.free()
-	_read[path] = weakref(first)
+	first = _pack(node if node else Bodywork.read(path))
+	_know(path, first)
 	return first
 
 
-static func _part(path: String) -> Node3D:
-	var first := _first(path)
+static func _part(first: PackedScene) -> Node3D:
 	var out := first.instantiate()
 	out.set_meta("kind", first)          # kept as long as one of them is there
 	return out
