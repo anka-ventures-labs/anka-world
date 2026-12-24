@@ -202,7 +202,9 @@ func _picture(name: String) -> Texture2D:
 		out = load(path)
 	elif FileAccess.file_exists(path):
 		var image := Image.load_from_file(path)
-		if image.get_width() > size: image.resize(size, size, Image.INTERPOLATE_LANCZOS)
+		# Single hairs do not survive being halved: the strands of a lock keep their size.
+		var most := 4096 if name.contains("_ribbons") else size
+		if image.get_width() > most: image.resize(most, most, Image.INTERPOLATE_LANCZOS)
 		image.generate_mipmaps(name.ends_with("_normal"))
 		out = ImageTexture.create_from_image(image)
 	return out

@@ -239,4 +239,15 @@ with tempfile.TemporaryDirectory() as at_:
     try: tape.Survey(at_, {'sex': 'm', 'age': [20, 22]}); raise AssertionError('three people are not a crowd')
     except SystemExit: pass
 
+# A lock is made of hairs that run through: dense at half its length, thinner at its tip, and each as light all along
+try: import locks
+except ImportError: locks = None; print('SKIP hairs of a lock: OpenCV is not installed')
+if locks:
+    for seed in range(4):
+        dense, light = locks.threads(np.random.default_rng(seed), 64, 384, 30, (.62, 1.), 2.3, heads=2, root=.2, uneven=.3)
+        middle, tip = (dense[150:230] > .5).mean(), (dense[360:] > .5).mean(); assert middle > .5 and tip < .4*middle, ('a lock thins out to its tip', middle, tip)
+        rows = (dense[100:230] > .5).any(1); assert rows.all(), 'a lock is torn across'
+        on = (dense[100:229] > .9) & (dense[101:230] > .9); step = np.abs(np.diff(light[100:230], axis=0))[on]; across = light[100:230][dense[100:230] > .9].std()
+        assert across > .15 and np.median(step) < .05*across, ('hairs differ from one another and not along their way', across, np.median(step))
+    print('PASS hairs of a lock run through from root to tip')
 print('PEOPLE TOOLS OK')

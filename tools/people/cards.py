@@ -25,7 +25,7 @@ from embreex.mesh_construction import TriangleMesh
 KEY = sys.argv[1]; mk = settings(KEY); how = mk['hair']; R = ROOT+KEY+'/'
 W = dict(np.load(R+'wrap.npz', allow_pickle=True)); X, BF, part = W['X'], W['F'], W['part']; BN = normals(X, BF)
 Z = np.load(R+'guides.npz'); H, T, Hn, D = Z['H'], Z['T'], Z['Hn'], Z['d']; top = float(Z['top'])
-short = np.ptp(H[:, 1]) < .3; rng = np.random.default_rng(11); LUM = np.array([.3, .59, .11], np.float32)
+short = np.ptp(H[:, 1]) < .3; LOCKS = how.get('locks', 0) if short else 0; rng = np.random.default_rng(11); LUM = np.array([.3, .59, .11], np.float32)
 unit = lambda a: a/(np.linalg.norm(a, axis=-1, keepdims=True)+1e-9)
 flat = lambda a, n: unit(a-n*(a*n).sum(-1, keepdims=True))
 def skin(p):
@@ -41,6 +41,18 @@ for i in range(240 if short else 160): q = q+(.6 if i % 2 == 0 else -.61)*((A@q)
 H = H*(1-k)+q*k; Hn = normals(H, T); D = flat(D, Hn); Hs = Hn.copy()
 for _ in range(500 if short else 30): Hs = .4*Hs+.6*(A@Hs)/deg
 Hs = unit(unit(Hs)*.8+Hn*.2)            # what light goes by: the shape of the head. Locks and strands are in the relief
+if short and how.get('locks'):          # where hair flows away from its edge it grows there: the edge goes down to the skin. Where it flows over it, it hangs
+    e_ = rims(T); m_ = (H[e_[:, 0]]+H[e_[:, 1]])/2; near_ = cKDTree(H).query(m_, k=80)[1]; out_ = flat(m_-H[near_].mean(1), Hn[e_[:, 0]])
+    if 'back' in how:          # one side of the hairline where hair is combed back (1: his left). A picture shows which way a strand lies, not where it begins
+        side_ = how['back']; brow_ = (m_[:, 0]*side_ > .012) & (m_[:, 2] > X[part == 'head'][:, 2].max()-.085) & (m_[:, 1] > np.load(R+'rest.npz')['X'][part == 'head'][:, 1].max()-.115); d_, j_ = cKDTree(m_[brow_]).query(H, workers=-1); seed_ = d_ < .016; F_ = np.where(seed_[:, None], D*np.sign(-(D*out_[brow_][j_]).sum(1, keepdims=True)+1e-9), D*.25); far_side = ((H[:, 0]*side_) < .0) | (d_ > .085); F_[far_side] = D[far_side]; hold_ = (seed_ | far_side)[:, None]; F0 = F_.copy()
+        for _ in range(400): F_ = np.where(hold_, F0, .3*F_+.7*(A@F_)/deg)
+        turned = (D*F_).sum(1) < 0; D[turned] *= -1; print('combed back: %.0f %% of the hair turned round' % (100*turned.mean()))
+    grows = np.clip(-(D[e_[:, 0]]*out_).sum(1)*2., 0, 1)*(m_[:, 2] > X[part == 'head'][:, 2].max()-.10); d_, j_ = cKDTree(m_).query(H, k=24, workers=-1); w_ = np.exp(-(d_/.006)**2)+1e-9; far_ = d_[:, 0]; g_ = (grows[j_]*w_).sum(1)/w_.sum(1)*np.clip(1-far_/how.get('rooted', .022), 0, 1)**.8
+    g_ = g_*(far_ < .022); lift_, on_, sn_ = skin(H); down_ = g_*np.maximum(lift_-.0030, 0)
+    for _ in range(12): g_ = .5*g_+.5*(A@g_)/deg[:, 0]
+    H = np.where((lift_ > .003)[:, None], H*(1-g_[:, None])+(on_+sn_*.0030)*g_[:, None], H)          # straight down on the skin: along the hair's own slope the hairline would slip back
+    for _ in range(3): H = H+.5*g_[:, None]*((A@H)/deg-H)
+    lay_ = skin(H); H = np.where((lay_[0] < .0026)[:, None], lay_[1]+lay_[2]*.0026, H); print('hairline: %.0f %% of its edge grows, up to %.0f mm laid down' % (100*(grows > .5).mean(), 1000*down_.max())); Hn = normals(H, T); D = flat(D, Hn)
 tree = cKDTree(H); some = rng.choice(len(H), min(9000, len(H)), replace=False); wide_tree = cKDTree(H[some])
 
 
@@ -68,11 +80,17 @@ bs = np.load('mhr/assets/lod1.npz')['base_shape']/100.; bh = bs[part == 'head'];
 S = Source(KEY, mk); hv = Z['hv']; hairy = hv[S.f].all(1); scene = EmbreeScene(); hf = np.where(hairy)[0]; TriangleMesh(scene, S.v[S.f[hf]].astype(np.float32))
 
 
-def photo(p, n, reach=.009):
+middles = cKDTree(S.v[S.f[hf]].mean(1)) if how.get('locks') and short else None
+
+
+def photo(p, n, reach=.009+(how.get('deep', .007)+.016 if how.get('locks') and short else 0)):
     """What the cameras saw at a point of the hair, looking straight in: distance, face, weights. The nearest point of
     the scan will not do, for its surface is pitted and every pit takes the colour of the nearest peak."""
-    d, fi, w = S.at(p, hairy); r = scene.run((p+n*reach).astype(np.float32), (-n).astype(np.float32), output=True); k = (r['primID'] >= 0) & (r['tfar'] < reach*1.8)
-    fi[k] = hf[r['primID'][k]]; u, v = r['u'][k], r['v'][k]; w[k] = np.stack([1-u-v, u, v], 1).clip(0, 1); return np.where(k, np.abs(r['tfar']-reach), d), fi, w
+    r = scene.run((p+n*reach).astype(np.float32), (-n).astype(np.float32), output=True); k = (r['primID'] >= 0) & (r['tfar'] < reach*1.8); u, v = r['u'], r['v']; w = np.stack([1-u-v, u, v], 1).clip(0, 1).astype(float); fi = hf[np.minimum(r['primID'], len(hf)-1) if len(hf) else r['primID']].copy(); d = np.abs(r['tfar']-reach).astype(float)
+    if (~k).any():
+        if len(p) > 200000 or not LOCKS: d[~k], fi[~k], w[~k] = S.at(p[~k], hairy)
+        else: d[~k], j = middles.query(p[~k], workers=-1); fi[~k] = hf[j]; w[~k] = 1/3          # lock by lock: S.at would sort all triangles anew each time
+    return d, fi, w
 
 
 A = adjacency(T, len(H)); deg = np.asarray(A.sum(1)).ravel()+1e-9
@@ -83,15 +101,18 @@ ey = np.nanmean(np.load(R+'fine.npz')['scan'][468:478, 1]); line = lambda q: np.
 #         # mm past the edge of the closed hair, less than nothing inside it
 off = high.copy()
 for _ in range(120): off = .5*off+.5*(A@off)/deg          # how far hair stands off the skin round about
-sink = np.minimum(.001 if short else .003, high-.0026)              # a little inside, never under the skin
+sunk_ = how.get('deep', .007) if LOCKS else 0.          # locks need room under the outline they fill
+sink = np.minimum(sunk_ or (.001 if short else .003), high-.0026)              # a little inside, never under the skin
 V0 = H-Hn*sink[:, None]
 if not short: lay = skin(H); k = (np.clip((beyond+1)/5, 0, 1)*line(H)*np.clip((.0024-off)/.0016, 0, 1))[:, None]*(lay[0][:, None] < .02); V0 = V0*(1-k)+(lay[1]+lay[2]*.0022)*k          # thin hair lies on the skin
 bare = cKDTree(S.v[(S.lab == 0) & ~hv]).query(H, workers=-1)[0]; own = cKDTree(S.v[hv]).query(H, workers=-1)[0]
-edge = np.maximum(own-(bare if short else bare*0+.004)-.003, own-.02)
+edge = np.maximum(own-(bare if short else bare*0+.004)-(.001 if LOCKS else -.003), own-.02) if LOCKS else np.maximum(own-(bare if short else bare*0+.004)-.003, own-.02)
 if not short: edge = np.maximum(edge, how['low']+.045-H[:, 1])
 crown = (H[:, 1] > top-.12) & (H[:, 2] < X[part == 'head'][:, 2].max()-.07); edge = np.where(crown, -.02, edge).clip(-.02, .02)
 for _ in range(12 if short else 70): edge = .5*edge+.5*(A@edge)/deg
-Vc, Tc = cut(V0, T, edge); Vc, Tc = largest(Vc, Tc)
+within = edge.copy(); combed = (H[:, 0]*how.get('back', 0) > .004) & (H[:, 2] > X[part == 'head'][:, 2].max()-.105)          # the side of the hairline where hair is combed back
+if LOCKS: edge = edge+how.get('open', .007)*np.clip((off-.005)/.006, 0, 1)*(1-crown)*~combed          # where hair hangs free its tips are locks, and the closed layer ends before them
+Vc, Tc = cut(V0, T, edge); Vc, Tc = largest(Vc, Tc); np.savez(R+'covered.npz', V=Vc, F=Tc)          # for the roots on the skin
 v, t = fs.simplify(Vc.astype(np.float32), Tc.astype(np.int32), target_count=how.get('cap', 3600 if short else 3200), agg=3); Vc, Tc = largest(v.astype(float), t.astype(np.int64))
 vm, ix, uv = xatlas.parametrize(Vc.astype(np.float32), Tc.astype(np.uint32)); V2, T2 = Vc[vm], ix.astype(np.int64); N2 = unit(near(V2, Hs)); D2 = calm(V2, D); agree = np.clip((np.linalg.norm(D2, axis=1)-.35)/.5, 0, 1); D2 = flat(D2, N2)          # along a parting strands run apart: no common shine there
 SZ = 2048; P_, Nn, Dd, m = layout(V2, N2, D2, T2, uv, T2, SZ); at = np.where(m); p = P_[at].astype(float); n = unit(Nn[at]); f = flat(Dd[at], n); a = np.cross(n, f)
@@ -103,7 +124,7 @@ tu, bu = (lambda tg: (tg[:, :3], np.cross(N2, tg[:, :3])*tg[:, 3:]))(tangents(V2
 # no camera looked down on the crown: the scan closes it with a smooth patch, and smears what lies round it
 grain = soft(np.abs(L-soft(L, 2.)), 9)/np.maximum(soft(L, 9), 4); level = np.median(grain[m]); lost = grain < level*.38
 if not short: lost |= soft(C[..., 0]-C[..., 2], 7) < .35*np.median((C[..., 0]-C[..., 2])[m])
-lost &= big(p[:, 1]) > top-.1; lost |= big(d2) > .005
+lost &= big(p[:, 1]) > top-.1; lost |= big(d2) > .005+sunk_
 if not short:          # curdled places, where what was photographed does not run along the hair
     g_ = cv2.GaussianBlur(np.where(m, L, soft(L, 3)), (0, 0), 1.5); gx, gy = cv2.Sobel(g_, cv2.CV_32F, 1, 0), cv2.Sobel(g_, cv2.CV_32F, 0, 1); a_ = soft((gx*fx+gy*fy)**2, 11); c_ = soft((gx*fy-gy*fx)**2, 11); cross = a_/(a_+c_+1e-3); print('runs across the hair, middle and worst', np.quantile(cross[m], [.5, .9]).round(2)); lost |= m & (cross > .30) & (big(p[:, 1]) < top-.06) & (big(beyond_t) < -14)
 sure = layout(V2, N2, np.repeat(agree[:, None], 3, 1), T2, uv, T2, SZ)[2][..., 0]; in_ = layout(V2, N2, np.repeat(shelter(V2, N2)[:, None], 3, 1), T2, uv, T2, SZ)[2][..., 0]; lost |= m & (in_ < .55)        # the inside of long hair, which cameras saw badly
@@ -130,7 +151,7 @@ if not short: lay = skin(p); al[at] = al[at]*~((p[:, 1] < ey-.012) & (p[:, 2] > 
 if not short: al[at] = thinned(p, al[at], rim, line(p) > .3)          # single strokes at the hairline are hairs, not ink
 part_, of, st_ = cv2.connectedComponentsWithStats((al > .39).astype(np.uint8))[:3]; al = np.where((of > 0) & (st_[of, 4] < 220) & (big(line(p)) > .3), .15, al)         # specks
 if not short: al = big(tidy(p, al[at], rim, p[:, 1] > top-.05, (p[:, 1] < ey+.01) & (p[:, 1] > how['low']+.10), p[:, 1] < ey-.012))
-al = np.where(m, al, cv2.dilate(al, np.ones((7, 7)))); Image.fromarray(np.dstack([C, al*255]).clip(0, 255).astype(np.uint8)).save(R+'out/hairbase_albedo.png')
+al = np.where(m, al, cv2.dilate(al, np.ones((7, 7)))); Image.fromarray(np.dstack([C*np.array(how.get('warm', [1, 1, 1]), np.float32), al*255]).clip(0, 255).astype(np.uint8)).save(R+'out/hairbase_albedo.png')
 # relief: the shape of the locks from the scan, and single hairs from their lightness
 rel = sn-n*(sn*n).sum(1, keepdims=True); L = C@LUM; hi = big(rel) ; hi = hi-np.dstack([soft(hi[..., i], 45) for i in range(3)]); hi *= (1-lost)[..., None]; e = np.clip((L-soft(L, 3))/np.maximum(soft(L, 12), 6), -.6, .6); gx, gy = cv2.Sobel(e, cv2.CV_32F, 1, 0)/8, -cv2.Sobel(e, cv2.CV_32F, 0, 1)/8
 g3 = Tt[1][at]*gx[at][:, None]+Tt[2][at]*gy[at][:, None]; nm = np.stack([(hi[at]*f).sum(1), (hi[at]*a).sum(1)-(g3*a).sum(1)*1.6], 1); nm[:, 0] *= 1. if short else .3; nm *= np.minimum(1, .75/np.maximum(np.linalg.norm(nm, axis=1), 1e-6))[:, None]
@@ -164,13 +185,14 @@ def strands(count, ends, clumps, thick, roots=0., TH=TH):
     return al.astype(np.float32), cv2.GaussianBlur(br, (0, 0), .5)
 
 
-tiles = [strip(G[i]) for i in rng.choice(good, NT if short else min(NT*3, len(good)), replace=short)]; tiles = sorted(tiles, key=lambda q: -q[1])[:NT]; print('strips, worst place of the best and the last taken', round(float(tiles[0][1]), 2), round(float(tiles[-1][1]), 2))
-for k in range(NT):
-    C = tiles[k][0]; sparse = k >= NT-few; al, br = strands(*(((11, (.5, 1.), 4, 1.7, .3) if short else (15, (.35, 1.), 15, 1.35, .6)) if sparse else ((34, (.5, 1.), 5, 1.7) if short else (74, (.80, 1.), 7, 2.1, .07)))) if short or not sparse else (np.vstack(q) for q in zip(*[strands(9, (.45, 1.), 9, 1.5, .6, TH=SH) for _ in range(TH//SH)])); C = C*br[..., None]; C *= (mean@LUM)/max(np.average(C@LUM, weights=al+1e-6), 1); x, y = (k % NX)*TW, (k//NX)*TH; al[:, :1] = 0; al[:, -1:] = 0; al[-2:] = 0; al[::SH] = np.where(sparse and not short, 0, al[::SH]); atlas[y:y+TH, x:x+TW] = np.dstack([C.clip(0, 255), al*255])
-Image.fromarray(atlas.astype(np.uint8)).save(R+'out/hair_albedo.png'); ref = float((lin(atlas[..., :3])*atlas[..., 3]).sum()/atlas[..., 3].sum()); Image.fromarray(np.full((8, 8, 3), (round(np.sqrt(ref)*255), 0, 255), np.uint8)).save(R+'out/hair_surface.png'); Image.fromarray(np.full((8, 8, 3), (255, 128, 255), np.uint8)).save(R+'out/hair_flow.png')
+if not LOCKS:
+    tiles = [strip(G[i]) for i in rng.choice(good, NT if short else min(NT*3, len(good)), replace=short)]; tiles = sorted(tiles, key=lambda q: -q[1])[:NT]; print('strips, worst place of the best and the last taken', round(float(tiles[0][1]), 2), round(float(tiles[-1][1]), 2))
+    for k in range(NT):
+        C = tiles[k][0]; sparse = k >= NT-few; al, br = strands(*(((11, (.5, 1.), 4, 1.7, .3) if short else (15, (.35, 1.), 15, 1.35, .6)) if sparse else ((34, (.5, 1.), 5, 1.7) if short else (74, (.80, 1.), 7, 2.1, .07)))) if short or not sparse else (np.vstack(q) for q in zip(*[strands(9, (.45, 1.), 9, 1.5, .6, TH=SH) for _ in range(TH//SH)])); C = C*br[..., None]; C *= (mean@LUM)/max(np.average(C@LUM, weights=al+1e-6), 1); x, y = (k % NX)*TW, (k//NX)*TH; al[:, :1] = 0; al[:, -1:] = 0; al[-2:] = 0; al[::SH] = np.where(sparse and not short, 0, al[::SH]); atlas[y:y+TH, x:x+TW] = np.dstack([C.clip(0, 255), al*255])
+    Image.fromarray(atlas.astype(np.uint8)).save(R+'out/hair_albedo.png'); ref = float((lin(atlas[..., :3])*atlas[..., 3]).sum()/atlas[..., 3].sum()); Image.fromarray(np.full((8, 8, 3), (round(np.sqrt(ref)*255), 0, 255), np.uint8)).save(R+'out/hair_surface.png'); Image.fromarray(np.full((8, 8, 3), (255, 128, 255), np.uint8)).save(R+'out/hair_flow.png')
 
 # --- cards ----------------------------------------------------------------------
-tone_tree = cKDTree(p[::23]); tones = lin(shown[at][::23]); tone = lambda q: np.sqrt(tones[tone_tree.query(q, k=12, workers=-1)[1]].mean(-1)/ref)
+tone_tree = cKDTree(p[::23]); tones = lin(shown[at][::23]); tone = lambda q: np.sqrt(tones[tone_tree.query(q, k=12, workers=-1)[1]].mean(-1)/(ref if not LOCKS else 1.))
 cards = []
 
 
@@ -182,11 +204,11 @@ def card(c, n, wide, tile, lift, weight, shade, pale=1., part=None):
     cards.append(dict(V=np.vstack([c-s2*w, c+s2*w]), N=np.vstack([unit(n-s2*.3), unit(n+s2*.3)]), D=np.vstack([flat(calm(c, D), n)]*2), uv=np.vstack([np.c_[np.full(k, x0+e[0]), vv], np.c_[np.full(k, x0+e[1]), vv]]), C=np.tile(np.full(k, shade), 2), tone=np.tile(q, 2), weight=weight, rows=k))
 
 
-def track(p0, length, steps, give=None, over=.0020):
+def track(p0, length, steps, give=None, over=.0020, turn=1.):
     """From points along the hair direction, kept on the hair or, past its edge, just over the skin."""
     q = p0.copy(); out = [q.copy()]; st = length/steps; old = None
     for i in range(steps):
-        f = near(q, D); n = near(q, Hn); f = flat(f, unit(n)); f = f if give is None else unit(f+give); f = f if old is None else unit(.65*f+.35*old); old = f; q = q+f*st[:, None]
+        f = near(q, D)*turn; n = near(q, Hn); f = flat(f, unit(n)); f = f if give is None else unit(f+give); f = f if old is None else unit(.65*f+.35*old); old = f; q = q+f*st[:, None]
         g, h = near(q, H, 6), near(q, Hn, 6); off = ((q-g)*unit(h)).sum(1, keepdims=True); on = q-unit(h)*off; away = tree.query(on, workers=-1)[0]; hs, c, sn = skin(q); down = c+sn*over; k = np.clip((away-.002)/.004, 0, 1)[:, None]; q = on*(1-k)+down*k; hs, c, sn = skin(q); q = np.where((hs < over)[:, None], c+sn*over, q); out.append(q.copy())
     return np.stack(out, 1)
 
@@ -205,8 +227,12 @@ def spread(P, count, room=None):
 
 
 front = np.clip((H[:, 2]-(X[part == 'head'][:, 2].max()-.09))/.03, 0, 1)
-inb = np.where(edge < -.003)[0]
-if short:
+inb = np.where(within < -.003)[0]
+if LOCKS:
+    import locks; from types import SimpleNamespace
+    cards, card, atlas, ref = locks.lay(SimpleNamespace(rng=rng, H=H, Hn=Hn, Hs=Hs, unit=unit, near=near, flat=flat, track=track, spread=spread, tree=tree, photo=photo, S=S, LUM=LUM, inside=inb, front=front, combed=combed, high=high, deep=sunk_, tone=how.get('warm', [1, 1, 1]), skin=skin, ears=ears, top=top), LOCKS, LONG, how.get('single', 260)); NT, few = locks.SPARE, locks.SPARE//2
+    Image.fromarray(atlas.clip(0, 255).astype(np.uint8)).save(R+'out/hair_albedo.png'); Image.fromarray(np.full((8, 8, 3), (round(np.sqrt(ref)*255), 0, 255), np.uint8)).save(R+'out/hair_surface.png'); Image.fromarray(np.full((8, 8, 3), (255, 128, 255), np.uint8)).save(R+'out/hair_flow.png')
+elif short:
     pool = rng.choice(inb, min(len(inb), 14000), replace=False); up = np.clip((H[pool][:, 1]-(top-.10))/.05, 0, 1); seeds = pool[spread(H[pool], how.get('tufts', 1500), 1+.9*up+.8*front[pool])]; up = np.clip((H[seeds][:, 1]-(top-.10))/.05, 0, 1)
     L_ = rng.uniform(.75, 1.25, len(seeds))*(.018+.014*up)*LONG; steps_ = 3 if LONG < 1.5 else 6; give = rng.normal(0, .3/LONG, (len(seeds), 3)); lines = track(H[seeds], L_, steps_, give); x = np.linspace(0, 1, steps_+1)
     if LONG > 1.5:          # long tufts end soon after the hair does: none runs down a cheek or over the nose
@@ -233,6 +259,7 @@ else:
         card(c, n_, WID*rng.uniform(.7, 1.2), rng.integers(NT-few), (layer_+rng.normal(0, .0003)+.0025*x*rng.random())*low_*(1-root)-min(max(hs-.0012, 0), .006)*root, rng.uniform(.7, 1.3)*(l-a0)/.3/(1+.35*layer[i]), 1., paler[lock]*np.exp(rng.normal(0, .08)))
 body = len(cards)
 # across the hairline
+if LOCKS: thick, dense = cKDTree(p[::7]), np.where(al[at][::7] > .39, 1., 0.)
 if short:
     gap = .0016; o = rng.permutation(len(rim)); keep_ = []; free = np.ones(len(rim), bool)
     for i in o:
@@ -241,6 +268,7 @@ if short:
     back = np.where(s > .15, L_*rng.uniform(*((-.2, .8) if short else (.45, .8)), len(q0)), rng.uniform(-.001, .006, len(q0))); start = q0-fw*back[:, None]+out*np.where(s > .15, 0, rng.uniform(-.002, .0025, len(q0)))[:, None]; lines = track(start, L_, 3, rng.normal(0, .22, (len(q0), 3)), .0022); x = np.linspace(0, 1, 4)
     for q in lines:
         if tree.query(q)[0].mean() > .0045: continue        # strayed onto the cheek
+        if LOCKS and dense[thick.query(q[0], k=60)[1]].mean() < .45: continue        # no hair about it to belong to
         n_ = unit(near(q, Hn)); card(q, n_, .0085*rng.uniform(.7, 1.2), rng.integers(NT-few, NT), .0004+.0014*x*rng.random(), .02*rng.uniform(.5, 1.5) if short else rng.uniform(.25, .8), 1.)
 else:          # short fine hairs of every length, rooted all over the zone where hair thins out, lying back the way it goes
     pool = np.flatnonzero((line(H) > .5) & (beyond > -10) & (beyond < np.where(high < .0018, 7, -2))); q0 = H[pool[spread(H[pool], how.get('fine', 380))]]; b_ = past(q0); L_ = rng.uniform(.010, .038, len(q0)); x = np.linspace(0, 1, 4)

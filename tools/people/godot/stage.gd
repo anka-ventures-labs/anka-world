@@ -4,7 +4,8 @@ extends SceneTree
 ## A sheet: {who: look, does: action, times: [..], from: [..], at: [..], fov,
 ## size: [w, h], cols, prop: "cup"}. `turns` instead of `times` walks round.
 ## shut: 0 to 1 holds the eyelids there. face: how far each expression goes. swing: metres that long hair trails.
-## light: "sun" (as is), "shade" (sky alone) or "room" (one lamp, dim walls).
+## light: "sun" (as is), "shade" (sky alone), "room" (one lamp, dim walls) or "studio" (white walls all
+## round and a wide lamp before the face, as portraits are taken: for laying beside a photograph).
 ## With `film` it is a film, made with godot --fixed-fps 30: a list of
 ## [second, method of the actor, arguments ...] for `seconds`. "@Chair" stands for
 ## the prop of that name, `things` puts props down, `follow` keeps the camera with
@@ -98,12 +99,20 @@ func light() -> void:
 
 
 func set_light(kind: String) -> void:
-	sun.visible = kind == "sun"
+	sun.visible = kind in ["sun", "studio"]
+	sun.light_energy = 0.55 if kind == "studio" else 1.7
+	sun.light_color = Color.WHITE if kind == "studio" else Color(1, 0.95, 0.88)
+	sun.light_angular_distance = 25.0 if kind == "studio" else 0.0
+	sun.look_at_from_position(Vector3(0.15, 0.75, 1.0) if kind == "studio" else Vector3(0.6, 0.8, 0.9), Vector3.ZERO)
+	var dome: ProceduralSkyMaterial = air.sky.sky_material
+	if kind == "studio":
+		for part in ["sky_top_color", "sky_horizon_color", "ground_horizon_color", "ground_bottom_color"]: dome.set(part, Color(0.62, 0.63, 0.65))
+		dome.sun_angle_max = 0.0
 	lamp.visible = kind == "room"
 	air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if kind == "room" else Environment.AMBIENT_SOURCE_SKY
 	air.ambient_light_color = Color(1.0, 0.88, 0.74)
 	air.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if kind == "room" else Environment.REFLECTION_SOURCE_BG
-	air.ambient_light_energy = {"sun": 0.9, "shade": 1.5, "room": 0.35}[kind]
+	air.ambient_light_energy = {"sun": 0.9, "shade": 1.5, "room": 0.35, "studio": 1.35}[kind]
 
 
 func sheet(s: Dictionary, path: String) -> void:

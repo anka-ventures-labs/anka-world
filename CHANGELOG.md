@@ -492,7 +492,7 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
   given photographed cloth (CC0) by `fabric.py`, and sized against published garments. Seams, buttons and pockets are drawn from memory. A new garment is an entry in `wardrobe.json` and a few lines for its details.
 - `tests/people_clothes.py` sews a skirt round an invented post, `anka_actor.gd` changes clothes in the middle of a walk. Each check was seen failing on a fault put in by hand.
 - All of it is in Atum World. The packed people stay private.
-- `tools/people/picture.py`, a first test: a body and a face out of pictures from the front, the side and the back.
+- `tools/people/picture.py` makes a whole person out of generated pictures: body, face, eyes, ears, skin and hair. `lead` is the first. `locks.py` gives long hair in curved locks with the photographed strands on them.
 - Not done: the last shirts and jackets are to be sewn again, nobody has judged any of it in a game or on a real GPU, cloth does not move by itself, the new man wears the older man's haircut, and the scanned clothes are still as they were.
 
 ## Real heights of land and seabed · 24 December 2026

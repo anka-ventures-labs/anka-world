@@ -57,6 +57,13 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   owner had to ask. The shirt was 10 cm too short and as much too narrow against published sizes, and photographed denim made the drawn one look like paint.
 - **Know inside from outside before you push.** Two women's shirts were trapped in the small of the back, because the body drawn in on its bones is so folded that a face's normal lies.
   The winding number knows. It costs five times as much and is needed only until the body is full.
+- **A drawn person can be measured like a scan.** Three generated pictures of one person agreed to half a percent, and a body model fitted to their outlines in twenty seconds. What a single
+  picture cannot give is size: a height and the scale of a second picture gave it.
+- **Ask for the picture that is missing.** Two hours went into guessing the back of a haircut. One more picture from four sides made it real in ten minutes.
+- **Judge beside the photograph, in its light, from its angle.** Under a hard sun every fault looked like the light's. In studio light a hair colour was off by a fifth in red, and that could be read off.
+- **Hair needs hairs that run through.** Locks carrying cut-outs of a photograph looked chopped however they were tuned, for the cut-out's hairs end wherever the lock bends off them. Drawn hairs from root
+  to tip with only colour and shine from the photograph read as hair at once.
+- **"Same" can mean that nothing ran.** Two crashed runs left the old files behind, and comparing them found no difference. Check that a run ended well and wrote something before comparing.
 - **Look whether a setting's name is taken.** A new setting `even` met an old one of 60 in one garment's file and blew the blazer up.
   A share is now refused above 1, and a garment that moves further than a correction can is left as it was.
 - **Take proportions from a survey, not from a person or by eye.** A blend of four faces kept a heavy man's cheeks and a small woman's

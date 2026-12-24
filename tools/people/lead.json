@@ -1,6 +1,6 @@
 {
  "picture": {
-  "stature": 1.83,
+  "stature": 1.78,
   "like": "theo",
   "hair": 0.035,
   "fringe": "left",
@@ -57,9 +57,16 @@
   ],
   "least": 0.018,
   "smooth": 3,
-  "long": 2.4,
-  "tufts": 1100,
-  "whole": 1
+  "long": 1.15,
+  "whole": 1,
+  "locks": 640,
+  "deep": 0.008,
+  "warm": [
+   1.12,
+   1.04,
+   1.02
+  ],
+  "back": 1
  },
  "parting": [
   [
