@@ -690,6 +690,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   next frames as so many stops. Now only the lane that is shut and those that lead nowhere else change, and the first search follows the lanes backwards instead of going round and round.
 - A vehicle's place is worked out once a frame, not four times, and not at all while it stands. Its way ahead is laid once for all people whom it might meet there. Traffic and driver of Ocean Park's avenue: 17.2 ms of the main thread before, 4.0 after; by the beach 23.9 and 4.7.
 - `tests/anka_streets.gd` compares the quick search with the long way, and counts searches and places instead of seconds.
+- `streets/fleet.gd` draws whoever stands from what already lies on the card, and looks at each again only when the eye has gone far enough to change something about it. In Ocean Park 142 to 282 of some 350 stood and were worked out
+  and written in each frame: 12.5 ms by the beach before, 4.2 after. They are in the same draws as those that drive. `distant.gd` has `hold`, `done` and `let` for that. A row in `standing` that has moved must be a new one.
 - The starter's `project.godot` has room for two reflection probes. The usual 64 take 509 MB on the card as soon as there is one, and the player's car has one. Two take 22.
 ## Large data outside Git · 24 December 2026
 

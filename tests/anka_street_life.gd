@@ -40,6 +40,7 @@ func run(args: PackedStringArray) -> void:
 		town.free()
 	two_colours(args[0])
 	built_on_another(args[0])
+	standing(args[0])
 	if failed == 0: print("ANKA STREET LIFE OK")
 	quit(mini(failed, 1))
 
@@ -385,6 +386,113 @@ func afar(far: Fleet.Distant, folder: String, i: int) -> Array:
 		var own := Color(coat, 1.0) if looks[part * 24 * 4 + 2] == 1 or other.w > 1.5 else Color(other.x, other.y, other.z)
 		out.append("#" + (own.linear_to_srgb() if other.w > 0.5 or looks[part * 24 * 4 + 2] == 1 else Color(baked[part * 24], 1.0)).to_html(false))
 	return out
+
+
+# What lies on the card, for a renderer without a screen forgets it.
+class Card extends "res://addons/anka_world/vehicles/distant.gd":
+	var lies := {}
+	func _tell(many: MultiMesh, i: int, row, say: Callable) -> void:
+		super(many, i, row, say)
+		# More room empties it.
+		if lies.get(many, [0])[0] != many.instance_count: lies[many] = [many.instance_count, {}]
+		lies[many][1][i] = row
+	func right(node: MultiMeshInstance3D, wanted: Array) -> bool:
+		if node.multimesh.visible_instance_count != wanted.size(): return false
+		return range(wanted.size()).all(func(i): return is_same(lies[node.multimesh][1].get(i), wanted[i]))
+
+
+# Whoever stands is written once, whatever comes and goes round him.
+func _card(folder: String) -> void:
+	var card := Card.new()
+	root.add_child(card)
+	card.add(folder)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var model: Dictionary = card.models[folder]
+	var wrong := 0
+	var written := 0
+	for i in 400:
+		card.begin()
+		for k in dice.randi() % 3:
+			var id := dice.randi() % 40
+			if dice.randf() < 0.35: card.let(id)
+			else:
+				card.hold(folder, id)
+				card.put(folder, Transform3D(Basis(), Vector3(id, 0, i)), Color.RED, 0, {}, dice.randf() < 0.8, dice.randf() < 0.5)
+				card.done()
+		for k in dice.randi() % 6: card.put(folder, Transform3D(Basis(), Vector3(-k, 0, i)), Color.BLUE, 1)
+		card.finish()
+		written += card.written
+		for pair in [["node", "rows"], ["shade", "thrown"], ["plain", "hulls"]]:
+			if not card.right(model[pair[0]], model.kept[pair[1]] + model[pair[1]]): wrong += 1
+	check(wrong == 0, "%d times something else lies on the card than was put" % wrong)
+	check(card._held.size() > 10 and written < 400 * 20, "%d written a frame, %d stand" % [written / 400, card._held.size()])
+	card.free()
+
+
+# Most vehicles in a street stand. They are drawn as if each were put again in every frame, but are not.
+func standing(work: String) -> void:
+	var folder := work.path_join("shelf/plain")
+	_card(folder)
+	var bike: String = "res://assets/bikes/vinfast_evo200"
+	var all := []
+	for i in 160: all.append({"id": "stands %d" % i, "model": i % 2, "at": Transform3D(Basis(Vector3.UP, i * 0.7), Vector3(i % 20 * 9.0 - 40.0, 0, i / 20 * 14.0)), "awake": false})
+	for row in all: if row.model == 1: row.empty = true
+	all[7].paint = "#ff8000"
+	var numbers := range(12).map(func(i):
+		var one := Image.create(8, 4, false, Image.FORMAT_RGB8)
+		one.fill(Color8(i * 6, 0, 0))
+		return one)
+	var quick := Fleet.new()
+	var plain := Fleet.new()
+	for one: Fleet in [quick, plain]:
+		root.add_child(one)
+		one.near = 9.0
+		one.far_reach = 130.0
+		one.far_shade = 70.0
+		one.most = 2
+		one.dress([{"folder": folder, "paints": ["#203070", "#c0c0c0"], "plates": numbers, "plate_size": Vector2(0.3, 0.15)}, {"folder": bike, "paints": ["#a02020"]}])
+		one.prepare()
+	var traffic := Traffic.new()
+	quick._traffic = traffic
+	quick.standing = all
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	var listed := func(of: Fleet) -> Array:
+		var out := []
+		for name in of.distant.models:
+			var model: Dictionary = of.distant.models[name]
+			for list in ["rows", "mids", "thrown", "hulls"]:
+				for row in model.kept[list] + model[list]: out.append("%s %s %s" % [name.get_file(), list, row])
+		out.append(of.distant._signs_kept.size() + of.distant._signs.size())
+		out.sort_custom(func(a, b): return str(a) < str(b))
+		return out
+	var other := 0
+	var written := 0
+	var least := INF
+	for i in 240:
+		eye.position = Vector3(-60.0 + i * 0.5, 1.6, 6.0 + sin(i * 0.05) * 5.0)
+		if i == 100:
+			# One leaves, one comes, one is moved, and the rest are said anew by whoever parks them.
+			all = all.map(func(row): return row.duplicate())
+			all.remove_at(40)
+			all.append({"id": "new", "model": 0, "at": Transform3D(Basis(), Vector3(0, 0, -9)), "awake": false})
+			all[12].at = all[12].at.translated(Vector3(1, 0, 0))
+			quick.standing = all
+		if i == 150: for one: Fleet in [quick, plain]: one.far_shade = 40.0
+		quick.show_at(1 / 30.0, eye)
+		plain.show_rows(all, 0.0, 1 / 30.0, eye)
+		if listed.call(quick) != listed.call(plain): other += 1
+		written += quick.distant.written
+		if i % 20 == 19: least = minf(least, quick.distant.written)
+	check(other == 0, "in %d of 240 frames those that stand are drawn in another way than if each was put again" % other)
+	check(written < 240 * 60, "%d copies written a frame, of %d that stand" % [written / 240, all.size()])
+	quick.show_at(1 / 30.0, eye)
+	quick.show_at(1 / 30.0, eye)
+	check(quick.distant.written < 30, "nothing moves, and %d copies are written" % quick.distant.written)
+	quick.show_rows([], 0.0, 0.0, eye)
+	check(quick._plate_of.is_empty() and quick._known.is_empty() and quick.distant._held.is_empty(), "somebody stands on after all have gone")
+	for node in [quick, plain, eye]: node.free()
 
 
 # Sixty cars and scooters, and a row at the kerb: the nearest are whole, the rest are one draw for each shape.

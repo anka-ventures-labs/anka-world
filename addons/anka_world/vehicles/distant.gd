@@ -6,6 +6,8 @@ extends Node3D
 ##   distant.put("res://assets/cars/van", at, Color("#804020"), distant.LIT.on | distant.LIT.slow)
 ##   distant.put("res://assets/cars/van", at, Color("#804020"), 0, {"roof": "#e9eaea"})      # `also` of a colour in a sheet's `paints`, or "same"
 ##   distant.finish()
+##
+## Whoever stands need not be put again each frame: what is said between hold(folder, id) and done() stays, until let(id) or the next hold.
 
 const Folder := preload("folder.gd")
 const Look := preload("distant.gdshader")
@@ -26,6 +28,16 @@ var models := {}
 var _plates := MultiMeshInstance3D.new()
 var _cells := {}
 var _signs := []
+## Copies, shadows and plates written to the card since the last begin(), for a test: most of a street stands and is not among them.
+var written := 0
+# { id: { folder, rows, mids, thrown, hulls, signs } } of those that stand, whom put() speaks of now, if not of one for this frame alone, of which folders one has come or gone.
+var _held := {}
+var _now = null
+var _signs_kept := []
+var _touched := {}
+# What lies on the card for those that stand, by node.
+var _card := {}
+const LISTS := ["rows", "mids", "thrown", "hulls"]
 
 
 func _init() -> void:
@@ -86,7 +98,7 @@ func add(folder: String) -> bool:
 	plain.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	plain.multimesh.mesh = hull(node.multimesh.mesh)
 	add_child(plain)
-	models[folder] = {"node": node, "mid": mid, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
+	models[folder] = {"node": node, "mid": mid, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
 	return true
 
@@ -209,6 +221,7 @@ static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> A
 
 ## Every drawn frame: begin, put and sign_ all that are there, finish.
 func begin() -> void:
+	written = 0
 	for folder in models:
 		models[folder].rows.clear()
 		models[folder].mids.clear()
@@ -220,12 +233,44 @@ func begin() -> void:
 ## `near`: the richer copy, mid.glb.bin, if the folder has one. `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's.
 func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}, shadow := true, plain := false, near := false) -> void:
 	if shadow: throw(folder, at, plain)
-	models[folder]["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also else 0])
+	(models[folder] if _now == null else _now)["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also else 0])
+
+
+## Until done(), put() and sign_() speak of one vehicle that stands, and stays as it is.
+func hold(folder: String, id) -> void:
+	let(id)
+	_now = {"folder": folder, "rows": [], "mids": [], "thrown": [], "hulls": [], "signs": []}
+	_held[id] = _now
+
+
+func done() -> void:
+	for list in LISTS: models[_now.folder].kept[list].append_array(_now[list])
+	_signs_kept.append_array(_now.signs)
+	_touched[_now.folder] = true
+	_now = null
+
+
+## It does not stand there any more.
+func let(id) -> void:
+	if not _held.has(id): return
+	var one: Dictionary = _held[id]
+	_held.erase(id)
+	for list in LISTS: _take(models[one.folder].kept[list], one[list])
+	_take(_signs_kept, one.signs)
+	_touched[one.folder] = true
+
+
+# The last one goes where the one that leaves was, so that nobody else has to be written again.
+static func _take(from: Array, rows: Array) -> void:
+	for row in rows:
+		var i := from.find(row)
+		from[i] = from[-1]
+		from.pop_back()
 
 
 ## The shadow of a whole vehicle of that folder. A light copy throws its own: see `put`. `plain`: that of its hull, for one so far off that nobody sees the difference.
 func throw(folder: String, at: Transform3D, plain := false) -> void:
-	models[folder]["hulls" if plain else "thrown"].append(at)
+	(models[folder] if _now == null else _now)["hulls" if plain else "thrown"].append(at)
 
 
 ## A vehicle as its shadow has it from far off: twelve slices along its length, each as wide and high as what lies in it. Three hundred light copies of 2,500 to 15,000 triangles, drawn into four
@@ -290,46 +335,60 @@ static func hull(mesh: ArrayMesh) -> ArrayMesh:
 
 ## A plate with its middle at `at`, its face towards +Z. One that `glows` is a display.
 func sign_(at: Transform3D, size: Vector2, picture, glows := false) -> void:
-	if _cells.has(picture): _signs.append([at.scaled_local(Vector3(size.x, size.y, 1.0)), _cells[picture] + Color(0, 0, 1.0 if glows else 0.0, 0)])
+	if _cells.has(picture): (_signs if _now == null else _now.signs).append([at.scaled_local(Vector3(size.x, size.y, 1.0)), _cells[picture] + Color(0, 0, 1.0 if glows else 0.0, 0)])
 
 
 func finish() -> void:
 	for folder in models:
-		for pair in [["node", "rows"], ["mid", "mids"]]:
-			if models[folder][pair[0]] == null: continue
-			var rows: Array = models[folder][pair[1]]
-			var many := _room(models[folder][pair[0]].multimesh, rows.size())
-			for i in rows.size():
-				many.set_instance_transform(i, rows[i][0])
-				many.set_instance_custom_data(i, told(rows[i]))
-		var thrown: Array = models[folder].thrown
-		var to := _room(models[folder].shade.multimesh, thrown.size())
-		for i in thrown.size(): to.set_instance_transform(i, thrown[i])
-		_bound(models[folder].shade, thrown, models[folder].long)
-		var hulls: Array = models[folder].hulls
-		to = _room(models[folder].plain.multimesh, hulls.size())
-		for i in hulls.size(): to.set_instance_transform(i, hulls[i])
-		_bound(models[folder].plain, hulls, models[folder].long)
-	var to := _room(_plates.multimesh, _signs.size())
-	for i in _signs.size():
-		to.set_instance_transform(i, _signs[i][0])
-		to.set_instance_custom_data(i, _signs[i][1])
+		var model: Dictionary = models[folder]
+		var changed := _touched.has(folder)
+		_write(model.node, model.kept.rows, model.rows, changed, told)
+		if model.mid: _write(model.mid, model.kept.mids, model.mids, changed, told)
+		if _write(model.shade, model.kept.thrown, model.thrown, changed): _bound(model.shade, model.kept.thrown, model.thrown, model.long)
+		if _write(model.plain, model.kept.hulls, model.hulls, changed): _bound(model.plain, model.kept.hulls, model.hulls, model.long)
+	_write(_plates, _signs_kept, _signs, not _touched.is_empty(), func(row): return row[1])
+	_touched.clear()
+
+
+# Those that stand come first, and of them only those are written whose place on the card has another. After them come all others. False if there was nothing to write. Rows are transforms, or
+# begin with one if `say` tells the rest.
+func _write(node: MultiMeshInstance3D, kept: Array, rows: Array, changed: bool, say := Callable()) -> bool:
+	var many := node.multimesh
+	var from := kept.size()
+	var count := from + rows.size()
+	if many.instance_count < count:
+		# Room for more is made in steps, since it empties the buffer.
+		many.instance_count = count + 8
+		_card.erase(node)
+		changed = true
+	if many.visible_instance_count != count: many.visible_instance_count = count
+	elif rows.is_empty() and not changed: return false
+	if changed:
+		var there: Array = _card.get(node, [])
+		for i in from:
+			if i < there.size() and is_same(there[i], kept[i]): continue
+			_tell(many, i, kept[i], say)
+		_card[node] = kept.duplicate()
+	for i in rows.size(): _tell(many, from + i, rows[i], say)
+	return true
+
+
+func _tell(many: MultiMesh, i: int, row, say: Callable) -> void:
+	written += 1
+	if say.is_null(): many.set_instance_transform(i, row)
+	else:
+		many.set_instance_transform(i, row[0])
+		many.set_instance_custom_data(i, say.call(row))
 
 
 # The engine asks for each of its shadow maps whether a node reaches into it, by the node's box and not by that of each vehicle in it. Told how far those really stand, the far maps skip the near ones.
-static func _bound(node: MultiMeshInstance3D, all: Array, long: float) -> void:
-	if all.is_empty(): return
-	var box := AABB(all[0].origin, Vector3.ZERO)
+static func _bound(node: MultiMeshInstance3D, kept: Array, all: Array, long: float) -> void:
+	if kept.is_empty() and all.is_empty(): return
+	var box := AABB((all if kept.is_empty() else kept)[0].origin, Vector3.ZERO)
+	for at in kept: box = box.expand(at.origin)
 	for at in all: box = box.expand(at.origin)
 	node.custom_aabb = box.grow(long)
 
 
 # What the shader is told of one car.
 static func told(row: Array) -> Color: return Color(row[1].srgb_to_linear(), row[2] + row[3] * SET)
-
-
-# Room for more is made in steps, since it empties the buffer.
-static func _room(of: MultiMesh, count: int) -> MultiMesh:
-	if of.instance_count < count: of.instance_count = count + 8
-	of.visible_instance_count = count
-	return of
