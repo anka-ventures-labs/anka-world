@@ -78,3 +78,24 @@ vec2 anka_field_surface(vec3 world, vec3 normal) {
 	float lift = clamp((world.y - field.w) / span, 0.0, 1.0);
 	return vec2(mix(field.x, 1.0, lift * lift), mix(field.y, 1.0, lift));
 }
+
+// The same for a tall plain wall, where the pattern in which the field was
+// sampled would show as dark streaks standing on the ground. The pattern
+// repeats every four texels, so four places along the wall, a texel apart
+// and each between two texels, take it out whole. Close by, that is four
+// lookups instead of the two above; past the fine level it is the above.
+vec2 anka_field_wall(vec3 world, vec3 normal) {
+	float across = length(normal.xz);
+	float near = anka_field_reach(world).x;
+	if (across < 0.5 || near <= 0.0) return anka_field_surface(world, normal);
+	vec2 along = vec2(-normal.z, normal.x) / (max(abs(normal.x), abs(normal.z)) * float(textureSize(anka_field_near, 0).x));
+	vec2 uv = (world.xz + normal.xz * 0.45 - anka_field_near_frame.xy) * anka_field_near_frame.z + 0.5;
+	vec4 field = 0.25 * (textureLod(anka_field_near, uv - along * 1.5, 0.0) + textureLod(anka_field_near, uv - along * 0.5, 0.0)
+		+ textureLod(anka_field_near, uv + along * 0.5, 0.0) + textureLod(anka_field_near, uv + along * 1.5, 0.0));
+	field.w += anka_field_near_frame.w;
+	if (near < 1.0) field = mix(anka_field(world + vec3(normal.x, 0.0, normal.z) * 0.45), field, near);
+	float side = 1.0 - clamp(normal.y, 0.0, 1.0);
+	float span = mix(max(field.z, 0.5), mix(2.5, 0.6, smoothstep(0.2, 0.6, field.x)), side);
+	float lift = clamp((world.y - field.w) / span, 0.0, 1.0);
+	return vec2(mix(field.x, 1.0, lift * lift), mix(field.y, 1.0, lift));
+}
