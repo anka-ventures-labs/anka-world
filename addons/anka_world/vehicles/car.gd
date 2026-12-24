@@ -68,6 +68,7 @@ static var _lock := Mutex.new()
 ## `with`: `inside` for the player's own, `pigment` for its paint, or `paint` with pigment, metal and flake as in a sheet, and `also` {finish: pigment, or "same" for the paint's own}, `front` and `front_size` where the front plate is
 ## another one, `plates` true or false with `plate` a picture and `plate_size` its metres if not those of the sheet, `kerb` -1 where people
 ## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky,
+## `shows` {"route": picture, "number": picture} for the displays that a bus's sheet lists, lit by themselves if `glows`,
 ## `driver` a folder of somebody who sits at the wheel. A sheet that does not say where the eyes are stays a car with dark glass and nobody in it. Opened again it is another car.
 func open(folder: String, with := {}) -> void:
 	_clear()
@@ -106,6 +107,8 @@ func open(folder: String, with := {}) -> void:
 			var size = with.get("front_size" if ahead else "plate_size")
 			if size: row = row.merged({"size": [size.x, size.y]}, true)
 			_model.add_child(plate(row, with.front if ahead else with.plate))
+	for row in sheet.get("displays", []):
+		if with.get("shows", {}).get(row.show): _model.add_child(display(row, with.shows[row.show]))
 	if driven: _drive(with.driver, Cabin.vector(eyes), with.get("kerb", 1))
 	Surroundings.adopt(_model)
 	axle = axles(sheet)
@@ -155,6 +158,11 @@ func _drive(folder: String, eyes: Vector3, kerb: int) -> void:
 	var seats := [Seated.chair(folder), Seated.chair(folder)]
 	for i in 2:
 		if not seats[i]: continue
+		# A bus has its own.
+		if i >= int(sheet.get("chairs", 2)):
+			seats[i].free()
+			seats[i] = null
+			continue
 		seats[i].position = Vector3(eyes.x * (1 - 2 * i), eyes.y, eyes.z)
 	for node in [driver] + seats:
 		if not node: continue
@@ -209,6 +217,8 @@ func _furnish(folder: String, with: Dictionary) -> void:
 		_model.add_child(glass)
 		glass.setup(body, plan.windscreen, plan.rain)
 		Surroundings.adopt(glass)
+		# The body may carry wipers at rest, for a car seen from outside. Here moving ones take their place.
+		for node in body.parts.get("wiper", []): node.visible = false
 	if plan.has("display"):
 		screen = SubViewport.new()
 		screen.size = Vector2i(768, roundi(768 * plan.display.size[1] / plan.display.size[0]))
@@ -332,6 +342,7 @@ static func _part(first: PackedScene) -> Node3D:
 
 ## Whether the plate for the front goes here: ahead, and also behind where the holder has just its shape, as on cars with a long plate at both ends.
 static func takes_front(row: Dictionary, size) -> bool:
+	if row.get("short", false): return false     # a bus wears the short one at both ends
 	return row.get("front", false) or (size != null and row.has("size") and absf(row.size[0] - size.x) < 0.02 and absf(row.size[1] - size.y) < 0.02)
 
 
@@ -361,6 +372,39 @@ static func plate(row: Dictionary, picture) -> MeshInstance3D:
 	node.add_child(front)
 	node.position = Vector3(row.center[0], row.center[1], row.center[2])
 	node.rotation = Vector3(row.get("tilt", 0.0), PI if row.get("front", false) else 0.0, 0)
+	return node
+
+
+## A sign on the skin of a bus: {"show", "side": front, rear, left or right, "center", "size", "tilt" as on plates, "bow": how far its ends lie behind
+## its middle, "glows"}. What is clear in the picture stays clear.
+static func display(row: Dictionary, picture) -> MeshInstance3D:
+	# Dots and letters fall apart some way off without smaller copies of the picture.
+	var fine: Image = picture.duplicate() if picture is Image else picture.get_image()
+	if not fine.has_mipmaps(): fine.generate_mipmaps()
+	var strip := SurfaceTool.new()
+	strip.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bow: float = row.get("bow", 0.0)
+	var steps := 12 if bow else 1
+	for i in steps + 1:
+		var t := float(i) / steps
+		for up in [1.0, 0.0]:
+			strip.set_uv(Vector2(t, 1.0 - up))
+			strip.set_normal(Vector3(4.0 * bow * (2.0 * t - 1.0) / row.size[0], 0, 1).normalized())
+			strip.add_vertex(Vector3((t - 0.5) * row.size[0], (up - 0.5) * row.size[1], -bow * (2.0 * t - 1.0) ** 2))
+	for i in steps:
+		for k in [0, 2, 1, 1, 2, 3]: strip.add_index(2 * i + k)
+	var node := MeshInstance3D.new()
+	node.name = "display"
+	node.mesh = strip.commit()
+	var ink := StandardMaterial3D.new()
+	ink.albedo_texture = ImageTexture.create_from_image(fine)
+	ink.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	ink.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.roughness = 0.4
+	if row.get("glows", false): ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	node.material_override = ink
+	node.position = Vector3(row.center[0], row.center[1], row.center[2])
+	node.rotation = Vector3(row.get("tilt", 0.0), {"front": PI, "rear": 0.0, "right": PI / 2, "left": -PI / 2}[row.side], 0)
 	return node
 
 

@@ -534,7 +534,7 @@ func own_rules(folder: String) -> void:
 	drawn.dress(shelf)
 	check(drawn.credits().count("\n") == shelf.size() - 2 and drawn.credits().contains("CC BY"), "and says whom to thank")
 	check(drawn.credits(false).contains("\"VW Van\" by jesseroberts, CC BY 4.0, changed") and not drawn.credits(false).contains("/"), "briefly as well")
-	check(shelf.size() == DirAccess.get_directories_at("res://assets/cars").size() and shelf.all(func(r): return r.paints.size() > 1 and r.share > 0.0), "every shared car joins, %d" % shelf.size())
+	check(shelf.size() == Array(DirAccess.get_directories_at("res://assets/cars")).filter(func(n): return Fleet.Car.sheet_of("res://assets/cars/" + n).get("share", 1.0) > 0.0).size() and shelf.all(func(r): return r.paints.size() > 1 and r.share > 0.0), "every shared car joins, %d" % shelf.size())
 	# Number plates by tools/vehicles/plates.py: as large as that country has them, and another on each car.
 	var two := Image.create(20, 20, false, Image.FORMAT_RGB8)
 	two.fill_rect(Rect2i(0, 10, 20, 10), Color.WHITE)

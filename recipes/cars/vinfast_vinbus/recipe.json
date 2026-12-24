@@ -1,0 +1,67 @@
+{
+ "id": "vinfast_vinbus",
+ "name": "VinFast city bus of VinBus, 2021",
+ "source": {
+  "title": "VinFast city bus of VinBus, 2021",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world",
+  "licence": "the engine's own",
+  "how": "Measured from the photographs in photographs.json. No model was bought or downloaded"
+ },
+ "size": [
+  10.45,
+  2.48,
+  3.13
+ ],
+ "about_size": "Measured here, scaled by the number plates. Published is only the class of 10 m, see specs.json",
+ "wheelbase": 5.556,
+ "driver": [
+  -0.72,
+  1.88,
+  -3.5
+ ],
+ "plates": [
+  {
+   "center": [
+    0,
+    0.572,
+    -4.99
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": true,
+   "short": true
+  },
+  {
+   "center": [
+    0,
+    0.535,
+    5.44
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "share": 0.0,
+ "credit": "\"VinFast city bus of VinBus, 2021\" by Atum World, github.com/anka-ventures-labs/atum-world, measured from photographs. The names and the shape are VinFast's and VinBus's",
+ "paints": {
+  "VinBus lime": {
+   "pigment": "#7fcf3f",
+   "metal": 0.0,
+   "flake": 0.0
+  },
+  "VinBus lime, dusty": {
+   "pigment": "#78bd42",
+   "metal": 0.0,
+   "flake": 0.0
+  }
+ },
+ "chairs": 0
+}

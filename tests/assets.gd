@@ -153,7 +153,7 @@ func car(at: String) -> void:
 	dressed.setup(body, sheet)
 	var size := bounds(body)
 	check(absf(size.position.y) < 0.02, at + " does not stand on the ground: %.3f" % size.position.y)
-	check(size.size.z > 3 and size.size.z < 6 and size.size.x > 1.4 and size.size.x < 2.4 and size.size.y > 1 and size.size.y < 2.4,
+	check(size.size.z > 3 and size.size.z < 6 and size.size.x > 1.4 and size.size.x < 2.4 and size.size.y > 1 and size.size.y < 2.4 or sheet.has("displays") and size.size.z < 19 and size.size.x < 3.1 and size.size.y < 4,
 		at + " has the size of no car: %s" % size.size)
 	var cabin_file := Car.Folder.file(at, "cabin.glb.bin")
 	if FileAccess.file_exists(cabin_file):

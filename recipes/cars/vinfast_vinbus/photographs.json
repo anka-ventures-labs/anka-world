@@ -1,0 +1,272 @@
+{
+ "about": "Photographs measured or looked at. They stay outside the repository and are in no build.",
+ "measured": [
+  {
+   "name": "02",
+   "title": "Newone - VinBus 02.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_02.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    3306,
+    2480
+   ],
+   "lens": "29 mm",
+   "used": "rear left: cameras solved, tail"
+  },
+  {
+   "name": "09",
+   "title": "Newone - VinBus 09.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_09.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    2981,
+    2236
+   ],
+   "lens": "29 mm",
+   "used": "front: cameras solved, front"
+  },
+  {
+   "name": "10",
+   "title": "Newone - VinBus 10.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_10.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ],
+   "lens": "29 mm",
+   "used": "front right: cameras solved, front, mirrors, fin"
+  },
+  {
+   "name": "11",
+   "title": "Newone - VinBus 11.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_11.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ],
+   "lens": "29 mm",
+   "used": "rear right: cameras solved, tail"
+  },
+  {
+   "name": "14",
+   "title": "Newone - VinBus 14.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_14.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ],
+   "lens": "29 mm",
+   "used": "side: cameras solved, outlines of the right side"
+  },
+  {
+   "name": "15",
+   "title": "Newone - VinBus 15.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_15.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ],
+   "lens": "79 mm",
+   "used": "left side from afar: cameras solved, left side"
+  }
+ ],
+ "looked_at": [
+  {
+   "title": "Newone - VinBus 01.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_01.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    1823,
+    2430
+   ]
+  },
+  {
+   "title": "Newone - VinBus 03.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_03.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ]
+  },
+  {
+   "title": "Newone - VinBus 04.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_04.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ]
+  },
+  {
+   "title": "Newone - VinBus 05.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_05.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    3024,
+    4032
+   ]
+  },
+  {
+   "title": "Newone - VinBus 06.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_06.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    3024,
+    4032
+   ]
+  },
+  {
+   "title": "Newone - VinBus 07.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_07.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    3024,
+    4032
+   ]
+  },
+  {
+   "title": "Newone - VinBus 08.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_08.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    3024,
+    4032
+   ]
+  },
+  {
+   "title": "Newone - VinBus 12.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_12.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ]
+  },
+  {
+   "title": "Newone - VinBus 13.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_13.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ]
+  },
+  {
+   "title": "Newone - VinBus 16.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_16.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    4032,
+    3024
+   ]
+  },
+  {
+   "title": "Newone - VinBus 17.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_17.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    3024,
+    4032
+   ]
+  },
+  {
+   "title": "Newone - VinBus 18.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_18.jpg",
+   "taken": "11 April 2021, 12:27:09",
+   "size": [
+    3024,
+    4032
+   ]
+  },
+  {
+   "title": "Newone - VinBus Depot VOP.jpg",
+   "author": "Newone",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_VinBus_Depot_VOP.jpg",
+   "taken": "11 April 2021, 12:47:52",
+   "size": [
+    4096,
+    1316
+   ]
+  }
+ ]
+}
