@@ -258,6 +258,19 @@ class Tree:
         for p in parts: p.p = (p.p - aside(p.p[:, 1])).astype(np.float32)
         self.lines = [(l - aside(l[:, 1]), r) for l, r in self.lines]
 
+    def graft(self, height):
+        """The crown of a scan on a plain stem: for old, gnarled trees that stand for young ones of a nursery."""
+        (stem, thick), rest = self.lines[0], self.lines[1:]
+        top = int(np.argmax(stem[:, 1] > height)) or len(stem) - 1
+        t = np.linspace(0, 1, 9)[:-1, None]
+        crook = np.sin(t * np.pi) * [0.012 * height, 0, -0.008 * height]
+        self.lines = [(np.vstack([t * stem[top] + crook, stem[top:]]), np.r_[np.linspace(1.35, 1.0, 8) * thick[top], thick[top:]])]
+        for l, r in rest:
+            above = np.nonzero(l[:, 1] > height)[0]
+            if len(above) < 3: continue
+            if above[0] > 0: l, r = np.vstack([stem[top], l[above]]), np.r_[r[above[:1]], r[above]]
+            self.lines.append((l, r))
+
     def tone(self, sheet):
         """The mean of all leaves, and of all wood, gets the colour that was read from photographs. The scan keeps its veins and its spots."""
         for group, want, pull in ((self.leaf, sheet["leaf"]["tone"], sheet["leaf"].get("pull", 1.0)), (self.wood, np.array(sheet.get("bark_tone", BARK)) * 0.9, 1.0)):
@@ -281,6 +294,7 @@ class Tree:
         own = np.percentile(flat, 97, 0) - np.percentile(flat, 3, 0)
         wide[[0, 2]] *= (own.max() / own) ** sheet.get("round", 0.0)
         self.lines = [(l * wide, r) for l, r in self.lines]
+        if self.lines and sheet.get("graft"): self.graft(sheet["graft"])
         if self.lines and "bole" in sheet:
             l, r = self.lines[0]
             thick = np.interp(1.2, l[:, 1], r)
@@ -384,7 +398,14 @@ def photograph(tree, sheet, side=1024):
         gap = np.min([np.linalg.norm(shape[fit] - shape[c], axis=1) for c in chosen], 0)
         chosen.append(fit[gap.argmax()])
     # Thin wood that runs through a spray is seen in its picture.
-    thin = [(p, label, middles(p, label)[0]) for p, label in tree.thin]
+    thin = []
+    for p, label in tree.thin:
+        middle, skin = middles(p, label)
+        order, cuts = portions(label)
+        long = np.array([np.linalg.norm(np.ptp(p.p[p.t[order[a:b]]].reshape(-1, 3), 0)) for a, b in zip(cuts, cuts[1:])])
+        # A bough as thick as an arm would come back in every card.
+        slim = skin / (2 * math.pi * np.maximum(long, 1e-6)) < 0.012 * np.median(size)
+        thin.append((p, label, middle, slim))
     page, relief, known = np.zeros((side, side, 4), np.float32), np.full((side, side, 3), 0.5, np.float32), []
     for k in range(ACROSS ** 2):
         s = sprays[chosen[k % len(chosen)]]
@@ -392,9 +413,9 @@ def photograph(tree, sheet, side=1024):
         wide, high = np.ptp(u), np.ptp(v)
         centre = middle + across * u.mean() + ahead * v.mean()
         shown = tree.only(rows)
-        for p, label, m in thin:
+        for p, label, m, slim in thin:
             q = (m * tree.wide - centre) @ np.column_stack([across, ahead, face])
-            near = (np.abs(q) < [wide * 0.42, high * 0.45, max(wide, high) * 0.3]).all(1)
+            near = (np.abs(q) < [wide * 0.42, high * 0.45, max(wide, high) * 0.3]).all(1) & slim
             if near.any():
                 one = p.only(near[label])
                 one.p = (one.p * tree.wide).astype(np.float32)
@@ -477,7 +498,7 @@ def boughs(plant, tree, sheet, feet):
         if not np.isfinite(gap[k]): break
         if gap[k] > least:
             way = feet[k] - from_[k]
-            line = np.array([from_[k], from_[k] + way * 0.5 + [0, 0.06 * gap[k], 0], feet[k]]) if gap[k] > 2.5 * least else np.array([from_[k], feet[k]])
+            line = np.array([from_[k], from_[k] + way * 0.5 + [0, 0.06 * gap[k], 0], feet[k]]) if gap[k] > 4 * least else np.array([from_[k], feet[k]])
             plant.stem(line, np.linspace(0.0011, 0.0005, len(line)) * height, plant.near["wood"], 3, tone=float(np.clip(tree.air.open(feet[k])[0], 0.2, 1)))
         gap[k] = np.inf
         nearer = np.linalg.norm(feet - feet[k], axis=1) * 1.15
