@@ -169,6 +169,10 @@ void fragment() {
 	SPECULAR = 0.418 * skin + (grown ? 0.5 * clamp(1.0 + 0.9 * strand, 0.3, 1.9) : 0.2) * hair + 0.395 * eye + 0.3 * cloth;
 	// Where no light finds its way in, as at the back of a mouth, there is no sky to mirror.
 	if (!grown) SPECULAR *= smoothstep(0.0, 0.25, COLOR.r);
+	// Hair seen from inside, as behind a neck: the light of its outer side does not
+	// reach the eye, and a surface turned away would mirror the sky as grey as at its rim.
+	float inside = grown ? smoothstep(0.05, -0.45, dot(smooth_normal, VIEW)) : 0.0;
+	SPECULAR *= 1.0 - inside;
 	ROUGHNESS = mix(0.62, 0.36, smoothstep(0.02, 0.4, gloss)) * skin + (grown ? mix(0.48, 0.58, loose) : 0.6) * hair + 0.07 * eye + mix(0.9, 0.42, smoothstep(0.08, 0.6, gloss)) * cloth;
 
 	vec3 out_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
@@ -194,7 +198,7 @@ void fragment() {
 	}
 	float self = mix(0.2, 1.0, COLOR.r);
 	direct *= mix(1.0, self, 0.3 + 0.4 * eye);
-	AO = open * self;
+	AO = open * self * (1.0 - 0.35 * inside);
 	AO_LIGHT_AFFECT = clamp((1.0 - direct) / max(1.0 - AO, 1e-3), 0.0, 1.0);
 }
 

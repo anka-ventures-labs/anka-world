@@ -264,5 +264,8 @@ if locks:
     wave_ = locks.swing(k_, np.random.default_rng(1), {'wave': [.004, .05, 0.]}); s_ = np.linspace(0, .12, 60); side__, up__ = np.tile([1., 0, 0], (60, 1)), np.tile([0, 1., 0], (60, 1)); at__ = lambda y, x: wave_(np.tile([y, x, 0], (60, 1)), s_, side__, up__, 1., 0.)[:, 0]
     a__, b__ = zip(*[(np.corrcoef(at__(y, x)[25:], at__(y+2, x+2)[25:])[0, 1], np.corrcoef(at__(y, x)[25:], at__((y+57) % 110, (x+115) % 230)[25:])[0, 1]) for y in range(10, 100, 15) for x in range(10, 220, 30)])
     assert np.mean(a__) > .9 and abs(np.mean(b__)) < .5 and abs(at__(40, 40)[0]) < 1e-9 and np.abs(at__(40, 40)).max() > .003, ('waves', np.mean(a__), np.mean(b__))
-    print('PASS a second picture finds its camera, hair of any colour is found, and neighbouring locks swing together')
+    # a lock over the face is moved to the nearer side where hair is, one beyond the outline back into it, one in its place not at all
+    ok_ = np.zeros((3, 100), bool); ok_[0, 20:35] = ok_[0, 70:90] = True; ok_[1, 40] = True; way_ = locks.aside(ok_)
+    assert list(way_[0, [5, 25, 40, 60, 95]]) == [15, 0, -6, 10, -6] and way_[1, 99] == -59 and not way_[2].any(), ('beside the face', way_[0, [5, 25, 40, 60, 95]])
+    print('PASS a second picture finds its camera, hair of any colour is found, long hair stays beside a face, and neighbouring locks swing together')
 print('PEOPLE TOOLS OK')

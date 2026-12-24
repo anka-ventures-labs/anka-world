@@ -81,6 +81,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Ask a model where, and the colours exactly where.** A segmenter at 256 pixels knows hair from skin in any colour, but not its edge. How often each colour occurs in what it is sure of gives the edge.
 - **Measure a colour before changing it.** Fair hair looked a third too dark beside its picture. The middle colour was right to 5 %: it was too grey and too even. Brightening it would have been wrong.
 - **A curl is not a small wave.** Waves wound tighter blur into straight hair. A thousand short ringlets of two turns on a dense base read as curls at once.
+- **Long hair is not short hair made longer.** Locks spread evenly over a head and cut at a length end anywhere: a heap on top and threads below. Begin at the ears, evenly round, and follow each lock up to its root and down to the cut.
+- **Smoothing eats waves.** Four gentle passes over 26 points left a third of a wave of six points. Smooth the correction, not the lock.
+- **Hair seen from inside is not hair seen at its rim.** A normal turned away reads as a grazing view, and the strand mirrors the whole sky in grey.
 - **A cut edge is no outline.** Where hair runs out of the picture, a fit takes the border for its shape and grows horns.
 - **Points everybody has beat outlines.** A round nape says nothing about distance. Two ears do.
 - **Give a running job its own copy of the code.** Editing beside it broke three runs and left a half-written picture that failed much later, somewhere else.

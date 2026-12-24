@@ -493,7 +493,7 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 - `tests/people_clothes.py` sews a skirt round an invented post, `anka_actor.gd` changes clothes in the middle of a walk. Each check was seen failing on a fault put in by hand.
 - All of it is in Atum World. The packed people stay private.
 - `tools/people/picture.py` makes a whole person out of generated pictures: body, face, eyes, ears, skin and hair. `lead` is the first. `targets.py` holds a body against a sheet of design targets. `groom.py` traces the hairline in pictures and grows locks from roots on the skull, straight to tightly curled.
-- `picture.sh NAME` runs all of it, without points set by hand. `hairmask.py` finds hair of any colour in a picture. `picture.py NAME fit` measures itself against the sheet and corrects once. `beside.py` compares colours of a drawn head with its pictures. `grant`, `bea` and `nell` came out of it.
+- `picture.sh NAME` runs all of it, without points set by hand. `hairmask.py` finds hair of any colour in a picture. `picture.py NAME fit` measures itself against the sheet and corrects once. `beside.py` compares colours of a drawn head with its pictures. Long hair hangs from root to cut and frames the face as pictured, and `person.gdshaderinc` no longer turns the inner side of hair grey. `grant`, `bea` and `nell` came out of it.
 - Not done: the last shirts and jackets are to be sewn again, nobody has judged any of it in a game or on a real GPU, cloth does not move by itself, the new man wears the older man's haircut, and the scanned clothes are still as they were.
 
 ## Real heights of land and seabed · 24 December 2026

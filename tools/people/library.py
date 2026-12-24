@@ -266,7 +266,7 @@ def hair():
     """Every hairstyle on every head: a cap with the photographed hair, and cards over it. `few` is the game's share of the cards."""
     bod = {b: np.load(ROOT+k+'/rest.npz', allow_pickle=True) for b, k in LIST['bodies'].items()}
     for name, owner in LIST['hair'].items():
-        d = dict(np.load(ROOT+owner+'/hair_rest.npz')); a = np.load(ROOT+owner+'/rest.npz', allow_pickle=True); rows = d['rows']; tri = np.cumsum(2*(rows-1)); ver = np.cumsum(2*rows); most, steps = CARDS.get(name, GROWN)
+        d = dict(np.load(ROOT+owner+'/hair_rest.npz')); a = np.load(ROOT+owner+'/rest.npz', allow_pickle=True); rows = d['rows']; tri = np.cumsum(2*(rows-1)); ver = np.cumsum(2*rows); most, steps = CARDS.get(name, GROWN); most = settings(owner).get('groom', {}).get('triangles', most)
         swings = name in SWINGS or bool(settings(owner).get('groom', {}).get('hangs'))
         first = lambda n: min(int(np.searchsorted(tri, n, 'right')), len(rows))          # whole cards within n triangles
         k = first(most); cards = {q: d['hair/'+q] for q in ('V', 'F', 'N', 'uv', 'W', 'C', 'D')}; few = {q: v[:tri[k-1]] if q == 'F' else v[:ver[k-1]] for q, v in cards.items()}
