@@ -58,6 +58,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **One glaring spot can take the range of a whole picture.** Light in eight bits shares one scale. A few texels beside a lit strip were 51 where a wall is 0.03, and the ceiling kept six codes of 255: grey patches with hard edges, in four homes before
   anybody saw it. Ask how much one code changes an ordinary wall, not only the brightest place. `tools/roomlight` has `knee` and `check` for it.
 - **Baked shade is too deep under cards.** Rays that start under a layer of hair hit it at once, and the head turns black in spots. Give shade a floor there.
+- **What is drawn nearer than it is bends between its corners.** A far road squeezed toward the eye rose above its own cars, and only from far enough up. Give long pieces corners close together, and paint what lies on one plane in order instead of stacking it in steps.
+- **Move the eye before you call a backdrop done.** From where it was made everything fitted. From 8 m aside the painted skyline stood in front of the fields. Put a loud colour in place of the sky, and holes show themselves.
 
 ## Motion and feel
 
