@@ -14,6 +14,9 @@ const SIDE := 32.0
 var look: Material
 ## Metres to which they are drawn.
 var reach := 75.0
+## Metres to which their squares throw shadows. Past that a stool or a crate is a few pixels high, and its shadow is less.
+var shade := 40.0
+var _lit := Vector3.INF
 var _kinds: Array[Dictionary] = []
 var _cells := {}
 var _here := {}
@@ -110,12 +113,28 @@ func _put(key: Vector2i, arrays: Array) -> void:
 		node.mesh = mesh
 		node.material_override = look
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if k == 0: node.set_meta("throws", true)
 		holder.add_child(node)
 	add_child(holder)
 	_here[key] = holder
+	_throw(key)
+
+
+# Which squares throw shadows, by where the eye is now.
+func _cast(eye: Vector3) -> void:
+	if eye.distance_to(_lit) < 4.0: return
+	_lit = eye
+	for key in _here: _throw(key)
+
+
+func _throw(key: Vector2i) -> void:
+	var near := _lit == Vector3.INF or _far(key, _lit) <= shade
+	for node in _here[key].get_children():
+		if node.has_meta("throws"): node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func follow(eye: Vector3) -> void:
+	_cast(eye)
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		_finish()
@@ -141,6 +160,7 @@ func _finish() -> void:
 
 func fill(eye: Vector3) -> void:
 	if _task >= 0: _finish()
+	_cast(eye)
 	while true:
 		var next = _next(eye)
 		if next == null: return

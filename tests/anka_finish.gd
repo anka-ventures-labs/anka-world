@@ -93,6 +93,13 @@ func things() -> void:
 		count += arrays[Mesh.ARRAY_INDEX].size() / 3
 		for c in arrays[Mesh.ARRAY_COLOR]: red += int(c.r > 0.9 and c.b < 0.1)
 	check(count == one * 3 and red > 0, "%d triangles of three stools of %d" % [count, one])
+	# Far enough from all of them, and still in sight, nobody throws a shadow, and back again they do.
+	var throwing := func() -> int: return near.find_children("*", "MeshInstance3D", true, false).filter(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON).size()
+	var first: int = throwing.call()
+	near._cast(Vector3(0, 0, -45))
+	check(first == 2 and throwing.call() == 0, "%d squares throw shadows near, %d from 45 m" % [first, throwing.call()])
+	near._cast(Vector3.ZERO)
+	check(throwing.call() == first, "Shadows do not come back")
 	near.follow(Vector3(400, 0, 0))
 	for i in 2000:
 		if near._task < 0 and near._here.size() == 1: break
