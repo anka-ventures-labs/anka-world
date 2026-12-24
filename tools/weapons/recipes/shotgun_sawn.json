@@ -1,27 +1,76 @@
 {
 	"name": "Sawn-off",
 	"source": {
-		"credit": "\"Extremely Sawed Off Shotgun\" (https://sketchfab.com/3d-models/extremely-sawed-off-shotgun-d74308827c8948c1a0fcf1208b174f14) by Brendan (https://sketchfab.com/Brendan52), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: turned level, scaled, barrels set on a hinge, shells left out, a mark removed.",
-		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-056/d74308827c8948c1a0fcf1208b174f14.glb",
-		"sha256": "fc43e1d98b50601f570666a8e607473674aa4a6102e286ce073bbb23b2839f51"
+		"credit": "\"Sawed Off Shotgun\" (https://sketchfab.com/3d-models/sawed-off-shotgun-0d1d4ff3ac1b41a0b6046ffbdf737a60) by Raymond (https://sketchfab.com/rookieray), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: the closed one of two kept, turned and scaled, barrels set on their hinge, names removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-061/0d1d4ff3ac1b41a0b6046ffbdf737a60.glb",
+		"sha256": "e9be2999d779b34c2b9b37b07c2d0551d252df2403b3959627448ebdd5ceabd5"
 	},
-	"about": "ESTIMATE of the scale, by the shells the maker drew with it: at 70 mm a unit they are 70 mm long with a rim of 22 mm, as 12 gauge shells are, and the bores measure 18 mm, 18.5 is right. The whole is then 0.23 m long. An invented gun: its barrels are shorter than a shell, whose front stuck out of the muzzle, so the shells are left out. The maker laid it down with the bores 18.2 degrees off level. The origin lies between the bores, above the triggers. `Barrels` turns about the front screw, `Lever` is the thumb piece on top.",
-	"scale": 0.07,
-	"turn": [[-1, 0, 0], [0, 0.949972, 0.312335], [0, 0.312335, -0.949972]],
-	"origin": [0, 0.05555, 0.0462],
-	"leave": ["shell1_low", "polySurface2"],
+	"about": "ESTIMATE of the scale, for the maker names no gun: at 2.9 mm a unit the shells drawn with it are 68 mm long, published as 70, the barrels 236 mm and the whole 0.39 m. The bores are then 23 mm wide where 18.5 is right: he drew them a quarter too fat, and the shells with them. The source shows the gun twice, closed and open, with loose shells: the closed one is kept, and the hinge is MEASURED from the two, which differ by a turn of 45.0 degrees about one line. The origin lies between the bores, above the triggers. The two triggers are one body with their guard and do not move. `Lever` is the thumb piece on top, `Round` the two shells",
+	"scale": 0.0029,
+	"turn": [[-1, 0, 0], [0, 1, 0], [0, 0, -1]],
+	"origin": [0.1084, 0.1171, 0.0812],
+	"only": [{"from": "Object_", "low": [-0.0299, -0.1204, -0.2791], "high": [0.03, 0.0155, 0.1129]}],
 	"rest": "Body",
 	"nodes": {
-		"Barrels": {"parts": ["Barrels_low"], "at": [0.0, -0.023, -0.0953]},
-		"Lever": {"parts": ["Lever_low", "bigbolt_low"], "at": [0.0, 0.0086, -0.0332]},
-		"Trigger": {"parts": ["Trigger1_low", "Trigger2_low"], "at": [0.0, -0.0377, 0.0002]},
-		"Muzzle": {"at": [0.0, 0.001, -0.1028]},
-		"Eye": {"at": [0, 0.0135, 0.3]},
-		"Ejection": {"at": [0.0, 0.002, -0.042]},
-		"Grip": {"at": [0.0, -0.0606, 0.07]},
-		"Fore": {"at": [0.0, -0.0393, -0.0777]}
+		"Round": {
+			"loose": [
+				{"from": "Object_", "low": [0.0027, -0.012, -0.11], "high": [0.0267, 0.012, -0.0414]},
+				{"from": "Object_", "low": [-0.0266, -0.012, -0.11], "high": [-0.0026, 0.012, -0.0414]}
+			],
+			"at": [0.0, -0.0339, -0.0838]
+		},
+		"Barrels": {
+			"loose": [
+				{"from": "Object_", "low": [-0.0296, -0.0505, -0.2788], "high": [0.0296, 0.0154, -0.0416]},
+				{"from": "Object_", "low": [-0.0296, -0.051, -0.2788], "high": [0.0296, 0.0154, -0.0416]},
+				{"from": "Object_", "low": [0.0054, -0.0505, -0.1088], "high": [0.0188, -0.0139, -0.0416]},
+				{"from": "Object_", "low": [-0.0283, -0.0135, -0.0407], "high": [0.0282, 0.0127, -0.0399]}
+			],
+			"at": [0.0, -0.0339, -0.0838]
+		},
+		"Lever": {
+			"loose": [
+				{"from": "Object_", "low": [-0.004, -0.0088, -0.0296], "high": [0.0037, 0.0119, 0.0162]},
+				{"from": "Object_", "low": [-0.004, -0.0088, -0.0296], "high": [0.0037, 0.0076, 0.0144]},
+				{"from": "Object_", "low": [-0.0025, 0.0111, -0.0282], "high": [0.0022, 0.0122, -0.0234]},
+				{"from": "Object_", "low": [-0.0025, 0.0113, -0.0282], "high": [0.0022, 0.0122, -0.0234]}
+			],
+			"at": [-0.0001, 0.0047, -0.0258]
+		},
+		"Muzzle": {"at": [0.0, 0.0, -0.2784]},
+		"Eye": {"at": [0, 0.0175, 0.3]},
+		"Ejection": {"at": [0.0, 0.0018, -0.0435]},
+		"Grip": {"at": [0.0, -0.0591, 0.0696]},
+		"Fore": {"at": [0.0, -0.0388, -0.1682]}
 	},
 	"materials": {
-		"lambert1": {"blank": [[930, 946, 964, 964]]}
+		"Standardmaterial": {
+			"called": "gun",
+			"blank": [
+				[612, 410, 643, 412],
+				[608, 412, 647, 416],
+				[603, 416, 652, 418],
+				[599, 418, 656, 422],
+				[594, 422, 661, 424],
+				[591, 424, 664, 428],
+				[596, 428, 659, 430],
+				[600, 430, 655, 434],
+				[605, 434, 650, 436],
+				[609, 436, 646, 440],
+				[614, 440, 641, 442],
+				[941, 888, 972, 892],
+				[937, 892, 976, 894],
+				[932, 894, 981, 898],
+				[928, 898, 986, 900],
+				[923, 900, 990, 904],
+				[920, 904, 993, 906],
+				[925, 906, 989, 910],
+				[929, 910, 984, 912],
+				[934, 912, 979, 916],
+				[938, 916, 975, 918],
+				[943, 918, 970, 922]
+			]
+		},
+		"02___Default": {"called": "shell", "blank": [[826, 650, 938, 696, "out"]]}
 	}
 }

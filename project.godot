@@ -4,3 +4,7 @@ config/name="Atum World Lab"
 
 [shader_globals]
 anka_cloud_clock={"type": "float", "value": 0.0}
+
+[physics]
+
+3d/physics_engine="Jolt Physics"

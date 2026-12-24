@@ -1,32 +1,42 @@
 {
-	"title": "Submachine gun, 9 x 19 mm, single and automatic",
-	"load": {"mass": 0.00804, "speed": 400.0, "bc": 0.145, "drag": "G1", "powder": 0.0004, "gas": 1.75},
-	"feed": {"rounds": 30, "bolt_time": 0.075, "reload_time": 2.3, "throw": 0.4, "self_loading": true, "modes": [1, 0]},
-	"body": {"mass": 3.1, "length": 0.7, "barrel": 0.225, "sight": 0.0812, "group": 5.0, "zero": 50.0},
+	"title": "Submachine gun, 9 x 19 mm, single, three rounds and automatic",
+	"load": {"mass": 0.00804, "speed": 380.0, "bc": 0.145, "drag": "G1", "powder": 0.0004, "gas": 1.75},
+	"feed": {"rounds": 30, "bolt_time": 0.052, "reload_time": 2.3, "throw": 0.4, "self_loading": true, "modes": [1, 3, 0]},
+	"body": {"mass": 2.77, "length": 0.67, "barrel": 0.196, "sight": 0.0669, "group": 5.0, "zero": 50.0},
 	"hold": {"shoulder": 30.0, "aim": 14.0, "lever": 0.045},
-	"flash": [0.1, 3.0],
+	"flash": [0.1, 0.8],
 	"case": [[0, 0.00498], [0.0009, 0.00498], [0.001, 0.0044], [0.0025, 0.0044], [0.003, 0.00497], [0.01915, 0.00483]],
 	"sound": "shot_9mm",
-	"moves": {"lift": 0.0, "draw": 0.036, "drop": 0.24, "rock": 14.0, "pull": 12.0, "select": [45.0, 58.0], "eject": [3.0, 1.6, 0.6]},
+	"moves": {
+		"drop": 0.24,
+		"rock": 14.0,
+		"pull": 12.0,
+		"select": [29.0, 68.0, 94.0],
+		"eject": [3.0, 1.6, 0.6],
+		"parts": {
+			"Bolt": [{"on": "bolt", "move": [0, 0, 0.05], "out": [0, 0.4], "back": [0.5, 1]}],
+			"Handle": [{"on": "reload", "move": [0, 0, 0.055], "out": [0.87, 0.93], "back": [0.93, 0.97]}]
+		}
+	},
 	"sources": {
 		"sound": "A 9 mm pistol, the same cartridge from a shorter barrel",
 		"load.mass": "124 gr, the usual full metal jacket",
-		"load.speed": "400 m/s, https://army.gov.au/equipment/small-arms/mp5-9mm. All pages here as quoted by a search, page not opened",
+		"load.speed": "ESTIMATE. 400 m/s from a barrel of 225 mm, https://army.gov.au/equipment/small-arms/mp5-9mm, and 375 from one of 125 mm, see pistol9.json. All pages here as quoted by a search, not opened",
 		"load.bc, load.drag": "G1 0.145, Hornady 124 gr FMJ, https://www.sportsmans.com/shooting-gear-gun-supplies/reloading-equipment-supplies/bullets/hornady-9mm-fmj-rn-124gr-reloading-bullets-500-count/p/1663011. Other makers print 0.152 and 0.154",
 		"load.powder": "ESTIMATE. No published charge was looked for",
-		"load.gas": "SAAMI, for a bare rifle. STAND-IN for a pistol cartridge. The model's thick front tube looks like a suppressor: use 0, and about 285 m/s, if a game treats it as one",
-		"feed.rounds, feed.bolt_time": "30, and 800 rounds a minute, https://webarchive.library.unt.edu/web/20210120081058/https://en.wikipedia.org/wiki/Heckler_%26_Koch_MP5",
+		"load.gas": "SAAMI, for a bare rifle. STAND-IN for a pistol cartridge",
+		"feed.rounds, feed.bolt_time": "30, https://www.armyrecognition.com/military-products/army/weapons/sub-machine-guns/cz-scorpion-evo-a1-submachine-gun, and 1,150 rounds a minute, https://wikiwand.com/en/CZ_Scorpion_Evo_3",
 		"feed.reload_time, feed.throw": "ESTIMATE for play",
-		"feed.modes": "One round, or for as long as it is held",
-		"body.mass": "3.1 kg with a sliding stock, page of feed.rounds. Whether loaded is not said",
-		"body.length": "700 mm with the stock out, same page",
-		"body.barrel": "225 mm, ESTIMATE from memory of the same family, no page seen",
-		"body.sight": "MEASURED on the model of tools/weapons/recipes/smg.json, bore to the maker's own reticle",
+		"feed.modes": "One round, three, or for as long as it is held: the four signs on the model, safe among them",
+		"body.mass": "2.77 kg with a full magazine, page of feed.rounds",
+		"body.length": "670 mm with the stock out, page of feed.bolt_time. 675 on the other",
+		"body.barrel": "196 mm, page of feed.bolt_time",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/smg.json, bore to the middle between the hole behind and the tip in front, 1.2 mm apart in height",
 		"body.group": "ESTIMATE",
 		"body.zero": "The game's choice",
 		"flash": "ESTIMATE, by eye",
 		"case": "Rim 9.96, base 9.93, neck 9.65, length 19.15 mm, https://en.wikipedia.org/wiki/9%C3%9719mm_Parabellum. Groove ESTIMATE",
-		"moves": "For the model of tools/weapons/recipes/smg.json. ESTIMATE, set by how far the parts can go. Only safe and one fire mark are painted on it, so both fire places of the selector lie by that mark",
-		"hold": "ESTIMATE. Set by eye against film before calling it finished"
+		"moves": "For the model of tools/weapons/recipes/smg.json. ESTIMATE, set by how far the parts can go. The selector's three places are MEASURED from the signs beside it",
+		"hold": "ESTIMATE. One shot raises the muzzle by 0.5 degrees. Set by eye against film before calling it finished"
 	}
 }
