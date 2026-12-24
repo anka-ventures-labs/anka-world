@@ -95,6 +95,8 @@ diffraction or measured reverberation are modelled.
 
 ## Streets
 
+[Open country](tools/landscape/README.md) makes hills, coasts, bridges and what grows there from surveys and photographs, as far as one sees.
+
 [Streets](addons/anka_world/streets/README.md) shows a town that [tools/streets](tools/streets/README.md) made from OpenStreetMap: roads with kerbs, paint and
 crossings, buildings in their outlines, ground for a walker, and lanes with traffic that gives way, on either side of the road. The consumer supplies the box, regional
 rules, measured widths and heights, finishes and house fronts.

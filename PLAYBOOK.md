@@ -108,6 +108,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | People | Skin, hair, eyes and cloth shading, maps from a character's own textures, baked shade and garments cut to the body | Licensed characters, a map spec per character, clothing measurements and colours, animation and behaviour |
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
+| Open country | Hills, coast, sea and roads graded into surveyed ground, an arch bridge from its measures, trees and scrub where a laser saw them, ranges as far as one sees, and the air before them. See [tools/landscape](tools/landscape/README.md) | The box, addresses of the surveys, which plants grow there, measures of the bridge, the sea's level and swell |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, scanned sand, two beach plants, plant kits and cover recipes | Tides, surveyed shore, species, density and season |
 | Car parks | Ground, kerbs, stalls and paint with their real slopes and stains, cars that stand in them, whole nearby and light further off | An outline over an aerial photograph, a survey if there is one, how full it is, the colours beside each other |
@@ -150,6 +151,15 @@ python3 engine.py add ENGINE assets/cars/volvo_s90      # and it is in the traff
 python3 engine.py add ENGINE assets/people/rocketbox    # and people drive the cars
 ```
 
+### People who stand about
+
+```sh
+python3 engine.py add ENGINE assets/people/lookout      # eight visitors with recorded motions
+```
+
+The starter stands them where `game/data/people.json` says. Take the places from a photograph as you do for parked cars (`tools/measuring/along.py`: `who` and `habits` in a mark go along), or
+write down that you chose them. Those who talk stand about a metre apart and face each other. Whoever takes a picture faces what everybody comes for.
+
 Every car folder beside the player's own joins the traffic, as often and in the colours that its sheet says. [assets](assets/README.md) lists what there is. For a car that is
 missing, look for an openly licensed model and write a recipe: [tools/vehicles](tools/vehicles/README.md). Then add it to the engine, not to the place, so that the next place has it
 too. `tools/vehicles/plates.py` draws the number plates of your country. Traffic is a large part of what tells one country from another: count what passes in a street video of the place before choosing.
@@ -160,6 +170,12 @@ Rocks are not decoration to scatter. An aerial photograph says where there are a
 727 stones came out of 13 seconds of download, and they showed that 20 of the 23 reefs once spread evenly along the sand lay where there is no stone at all.
 
 [tools/measuring](tools/measuring/README.md) has the steps, [stones](addons/anka_world/stones/README.md) lays them. The same points hold walls, kerbs, posts and steps.
+
+### Hills and coasts
+
+[tools/landscape](tools/landscape/README.md) has eleven steps from public surveys to a drive along a coast. The first, Bixby Creek, went from an empty folder to a car on the bridge within a day, and nothing of its ground was
+drawn by hand. Do them in this order, because each stands on the one before: heights, roads over the photograph, bridges, colour, plants, hills beyond. Look at the
+place beside photographs after every step, and drive through it as soon as there is a road.
 
 ### Sand, and what grows on it
 

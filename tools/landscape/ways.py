@@ -1,0 +1,38 @@
+"""Where roads, bridges and houses of the map lie, on the grid of a picture."""
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+import shapely
+from shapely.geometry import LineString, Polygon
+
+from ..streets.town import Map
+
+
+def under(folder, size, at, step, wide, houses=False):
+    """True for every cell whose middle lies under a way, or in a house. The middle of the first cell is `at`. `wide(tags)` gives metres to either
+    side of a way's middle, 0 to leave it out."""
+    folder = Path(folder)
+    changes = folder / "changes.json"
+    town = Map(folder / "map.osm", json.loads(changes.read_text()) if changes.is_file() else None)
+    town.place(json.loads((folder / "map.json").read_text())["box"])
+    out = np.zeros(size, bool)
+    def fill(shape):
+        x0, z0, x1, z1 = shape.bounds
+        i0, j0 = max(math.ceil((x0 - at[0]) / step), 0), max(math.ceil((z0 - at[1]) / step), 0)
+        i1, j1 = min(math.floor((x1 - at[0]) / step) + 1, size[1]), min(math.floor((z1 - at[1]) / step) + 1, size[0])
+        if i0 >= i1 or j0 >= j1: return
+        x, z = np.meshgrid(at[0] + np.arange(i0, i1) * step, at[1] + np.arange(j0, j1) * step)
+        out[j0:j1, i0:i1] |= shapely.intersects_xy(shape, x, z)
+    for way in town.ways:
+        tags = town.tags.get(way, {})
+        if "highway" not in tags and not (houses and "building" in tags): continue
+        line = town.line(way)
+        if "building" in tags and houses and len(line) > 2: fill(shapely.make_valid(Polygon(line)))
+        r = wide(tags) if "highway" in tags else 0
+        if r > 0 and len(line) > 1: fill(LineString(line).buffer(r))
+    return out
+
+
+def bridged(tags): return tags.get("bridge", "no") != "no"

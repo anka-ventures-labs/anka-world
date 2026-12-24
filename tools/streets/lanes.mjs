@@ -1,10 +1,10 @@
-// node lanes.mjs MAP.osm OUT.json: lanes, junctions and who may go where from an OpenStreetMap extract.
-// Run by build.py, not by hand.
+// node lanes.mjs MAP.osm OUT.json [tagged]: lanes, junctions and who may go where from an OpenStreetMap extract.
+// With `tagged` only streets that say so have pavements. Run by build.py, not by hand.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 
-const [map, out] = process.argv.slice(2)
+const [map, out, pavements] = process.argv.slice(2)
 let at
 try {
   at = dirname(createRequire(import.meta.url).resolve('osm2streets-js/package.json'))
@@ -25,7 +25,7 @@ const net = new JsStreetNetwork(readFileSync(map, 'utf8'), '', {
   debug_each_step: false,
   dual_carriageway_experiment: false,
   sidepath_zipping_experiment: false,
-  inferred_sidewalks: true,
+  inferred_sidewalks: pavements !== 'tagged',
   inferred_kerbs: true,
   osm2lanes: false,
 })

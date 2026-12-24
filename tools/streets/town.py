@@ -83,6 +83,32 @@ class Map:
             if one.tag == "node": self.nodes[one.get("id")] = (float(one.get("lon")), float(one.get("lat")))
             elif one.tag == "way": self.ways[name] = [n.get("ref") for n in one.iter("nd")]
             else: self.relations[name] = [(m.get("type") + "/" + m.get("ref"), m.get("role")) for m in one.iter("member")]
+        for name, at in self.changes.get("move", {}).items():
+            if name[5:] in self.nodes: self.nodes[name[5:]] = tuple(at)
+        # Lines as straighten.py makes them. Whoever joins such a street in its middle still does.
+        shared, last = {}, max(map(int, self.nodes), default=0)
+        for name, nodes in self.ways.items():
+            if "highway" in self.tags.get(name, {}):
+                for n in set(nodes): shared[n] = shared.get(n, 0) + 1
+        for name, line in self.changes.get("lines", {}).items():
+            if name not in self.ways: raise SystemExit("The map has no " + name)
+            nodes, new = self.ways[name], []
+            for at in line[1:-1]:
+                last += 1
+                new.append(str(last))
+                self.nodes[str(last)] = tuple(at)
+            joins = [n for n in nodes[1:-1] if n in self.nodes and (shared[n] > 1 or "highway" in self.tags.get("node/" + n, {}))]
+            for n in joins:
+                x, y = self.nodes[n]
+                wide = math.cos(math.radians(y))
+                whole = np.array([self.nodes.get(m, (x, y)) for m in (nodes[0], *new, nodes[-1])])
+                a, d = whole[:-1], np.diff(whole, axis=0)
+                scale = np.array([wide, 1.0])
+                t = np.clip((((x, y) - a) * scale * d * scale).sum(1) / np.maximum(((d * scale) ** 2).sum(1), 1e-18), 0, 1)
+                k = int(np.hypot(*(((a + t[:, None] * d) - (x, y)) * scale).T).argmin())
+                self.nodes[n] = tuple((a[k] + t[k] * d[k]).tolist())
+                new.insert(k, n)
+            self.ways[name] = [nodes[0], *new, nodes[-1]]
         # A correction that hits nothing is a typing mistake or an older map.
         if unused: raise SystemExit("The map has no " + ", ".join(sorted(unused)))
         # The query brings whole ways, also where they leave the box. What counts is where streets are.
@@ -96,6 +122,8 @@ class Map:
         self.at = {k: self.plane.metres(*v) for k, v in self.nodes.items()}
         a, b = self.plane.metres(west, north), self.plane.metres(east, south)
         self.box = shapely.box(a[0], a[1], b[0], b[1])
+        # Where the town draws the ground. In open country that is less than the whole map.
+        self.own = self.box
 
     def line(self, way):
         if any(n not in self.at for n in self.ways[way]): self.broken.add(way)
@@ -269,6 +297,8 @@ class Road:
         self.name, self.kind = row["name"] or "", row["highway_type"].removesuffix("_link")
         self.ways = sorted({town.part[str(w)] for w in row["osm_ids"]})
         self.tags = tags = town.tags.get(town.part[str(row["osm_ids"][0])], {})
+        # Neither asphalt nor paint. A town has them only if its rules say so, open country always.
+        self.loose = bool(rules["dirt_roads"] or rules["country"]) and tags.get("surface") in ("unpaved", "gravel", "fine_gravel", "compacted", "dirt", "earth", "ground", "grass", "sand", "mud", "pebblestone")
         self.line = LineString([at(p) for p in row["reference_line"]["pts"]])
         said, widths = [(l["lt"] if isinstance(l["lt"], str) else next(iter(l["lt"])), l["dir"] != "Back") for l in row["lane_specs_ltr"]], rules["widths"]
         usual = lambda t: widths.get(self.kind, widths["Driving"]) if t == "Driving" else widths.get(t, 1.0)
@@ -324,7 +354,7 @@ def lanes(town, rules):
     if side not in ANCHOR: raise SystemExit("Say on which side they drive: \"side\": \"right\" or \"left\" in the rules")
     with tempfile.TemporaryDirectory() as work:
         town.moved(side, Path(work) / "map.osm")
-        done = subprocess.run(["node", HERE / "lanes.mjs", Path(work) / "map.osm", Path(work) / "out.json"], capture_output=True, text=True)
+        done = subprocess.run(["node", HERE / "lanes.mjs", Path(work) / "map.osm", Path(work) / "out.json", *([] if rules["guess_pavements"] else ["tagged"])], capture_output=True, text=True)
         if done.returncode: raise SystemExit(done.stderr.strip() or "node failed")
         made = json.loads((Path(work) / "out.json").read_text())
     net = made["network"]
@@ -513,7 +543,9 @@ def network(town, made, rules, solid):
                         if more > room: room, points = more, other
                 # Across the oncoming side one gives way to those who go on.
                 yields = first["rank"] - (0.5 if turn in ("round", "left" if side > 0 else "right") else 0.25 if turn != "straight" else 0)
-                rows.append(dict(id=len(rows), points=points, width=min(first["width"], second["width"]), speed=min(first["speed"], second["speed"], 14.0 if turn == "straight" else 2.5 if around else 6.0),
+                # Nobody on an open road slows down for a farm track.
+                past = rules.get("country") and not lit and first["rank"] == second["rank"] and first["kind"] == second["kind"] and all(row["rank"] < first["rank"] or heading(row["points"], -1) @ d0 < -0.8 for row in ins if row["road"] not in (first["road"], second["road"]))
+                rows.append(dict(id=len(rows), points=points, width=min(first["width"], second["width"]), speed=min(first["speed"], second["speed"], (99.0 if past else 14.0) if turn == "straight" else 2.5 if around else 6.0),
                                  name="", kind=first["kind"], junction=g, turn=turn, rank=yields, phase=phase, next=[two], cross=[], clear=round(min(LineString(points).distance(solid), 4.5) * 2, 2) if houses is not None else 9.0, swept=room, who=[w for w in first["who"] if w in second["who"]], **{"from": first["id"]}))
                 first["next"].append(rows[-1]["id"])
     across = {}
@@ -525,6 +557,9 @@ def network(town, made, rules, solid):
                 if LineString(a["points"]).distance(LineString(b["points"])) < near if a["from"] != b["from"] else meets_again(a["points"], b["points"], near):
                     a["cross"].append(b["id"])
                     b["cross"].append(a["id"])
+    # Where somebody of the same rank goes straight across, nobody keeps the speed of the open road.
+    for row in rows[lanes_:]:
+        if row["turn"] == "straight" and any(rows[k]["turn"] == "straight" and rows[k]["rank"] >= row["rank"] for k in row["cross"]): row["speed"] = min(row["speed"], 14.0)
     for row in rows[:lanes_]: row.pop("order"), row.pop("to"), row.pop("arrow")
     # The pieces inside a junction are part of its turns now.
     kept = [row for row in rows if row["id"] not in inner]

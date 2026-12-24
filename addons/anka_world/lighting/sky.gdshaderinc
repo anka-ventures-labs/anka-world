@@ -38,7 +38,10 @@ uniform vec3 anka_cloud_wind = vec3(0.007, 0.002, 110.0);
 uniform vec3 anka_high_wind = vec3(0.004, 0.0015, 210.0);
 // Seconds. Global, so that clouds move every frame while the light probe,
 // which is redrawn whenever a sky uniform changes, does not have to.
+#ifndef ANKA_CLOUD_CLOCK
+#define ANKA_CLOUD_CLOCK
 global uniform float anka_cloud_clock;
+#endif
 uniform sampler2D anka_overcast_map : source_color, filter_linear, repeat_enable, hint_default_black;
 uniform vec3 anka_overcast_frame = vec3(0.0, 0.0, 0.6366);
 uniform float anka_overcast_yaw = 0.0;
@@ -58,8 +61,8 @@ const float ANKA_PI = 3.14159265;
 vec3 anka_panel(vec3 dir, vec3 light, float panel) {
 	float elevation = asin(clamp(dir.y, 0.0, 1.0));
 	vec2 a = dir.xz, b = light.xz;
-	float span = length(a) * length(b);
-	float azimuth = span > 1.0e-6 ? acos(clamp(dot(a, b) / span, -1.0, 1.0)) : 0.0;
+	float lengths = length(a) * length(b);
+	float azimuth = lengths > 1.0e-6 ? acos(clamp(dot(a, b) / lengths, -1.0, 1.0)) : 0.0;
 	vec2 uv = vec2(azimuth / ANKA_PI, sqrt(elevation / (0.5 * ANKA_PI)));
 	uv = (uv * (anka_lut_size - 1.0) + 0.5) / anka_lut_size;
 	return textureLod(anka_sky_lut, vec2((uv.x + panel) * 0.5, uv.y), 0.0).rgb;
@@ -75,9 +78,9 @@ vec3 anka_atmosphere(vec3 dir) {
 // Fade radiance seen over a level path of the given length in metres.
 // Local names avoid words a host shader is likely to use for uniforms.
 vec3 anka_aerial(vec3 radiance, vec3 dir, float path) {
-	vec3 through = exp(-(anka_rayleigh + anka_mie) * path);
-	vec3 level = normalize(vec3(dir.x, max(dir.y, 0.012), dir.z));
-	return radiance * through + anka_atmosphere(level) * (1.0 - through);
+	vec3 kept = exp(-(anka_rayleigh + anka_mie) * path);
+	vec3 horizontal = normalize(vec3(dir.x, max(dir.y, 0.012), dir.z));
+	return radiance * kept + anka_atmosphere(horizontal) * (1.0 - kept);
 }
 
 // The same for something at a height above the observer, such as cloud.
@@ -85,8 +88,8 @@ vec3 anka_aerial(vec3 radiance, vec3 dir, float path) {
 vec3 anka_aerial_height(vec3 radiance, vec3 air, vec3 dir, float height) {
 	vec2 column = anka_scale_height * (1.0 - exp(-height / anka_scale_height));
 	vec3 depth = (anka_rayleigh * column.x + anka_mie * column.y) / max(dir.y, 0.02);
-	vec3 through = exp(-depth);
-	return radiance * through + air * (1.0 - through);
+	vec3 kept = exp(-depth);
+	return radiance * kept + air * (1.0 - kept);
 }
 
 float anka_hash(vec3 p) {
@@ -133,21 +136,21 @@ vec3 anka_cloud_texel(sampler2D map, vec2 ground, float yaw, float lod) {
 // x cover, y shade, z core. A flat deck is carried by the wind in two
 // overlapping lives. Each forms from its cores outward, drifts and
 // dissolves the same way, then returns as another part of the sky.
-vec3 anka_drift(sampler2D map, float base, vec3 wind, vec3 dir, float lod) {
+vec3 anka_drift(sampler2D map, float base, vec3 drift_by, vec3 dir, float lod) {
 	vec2 ground = dir.xz / max(dir.y, 0.015);
 	// Toward the sun by about a cloud's depth, for the side it lights.
 	vec2 ahead = anka_sun_dir.xz * 0.11 * (1.0 + 0.5 * length(ground));
 	vec3 both = vec3(0.0);
 	float share = 1.0e-4;
 	for (int i = 0; i < 2; i++) {
-		float life = anka_cloud_clock / wind.z + 0.5 * float(i) + 0.5;
+		float life = anka_cloud_clock / drift_by.z + 0.5 * float(i) + 0.5;
 		float turn = floor(life);
 		float age = life - turn;
 		float grown = smoothstep(0.0, 0.7, 1.0 - abs(2.0 * age - 1.0));
 		if (grown <= 0.0) {
 			continue;
 		}
-		vec2 at = ground - wind.xy * wind.z * (age - 0.5);
+		vec2 at = ground - drift_by.xy * drift_by.z * (age - 0.5);
 		float yaw = base + 2.39996 * turn + 1.3 * float(i);
 		vec3 texel = anka_cloud_texel(map, at, yaw, lod);
 		float edge = (1.0 - grown) * 0.95;

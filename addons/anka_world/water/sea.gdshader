@@ -1,0 +1,111 @@
+shader_type spatial;
+// Open sea to the horizon, over the seabed that a survey knows. Colour comes from depth, white water from where the bed rises, light from the sky.
+render_mode cull_disabled, specular_schlick_ggx;
+#include "../lighting/air.gdshaderinc"
+#include "surface.gdshaderinc"
+
+// Slopes of one square of wind sea in red and green, its height in blue. Made by sea.gd.
+uniform sampler2D ripples : filter_linear_mipmap_anisotropic, repeat_enable;
+// Metres above the same zero as `level`, and where the picture lies: corner, one over breadth and depth.
+uniform sampler2D bed : filter_linear, repeat_disable;
+uniform vec4 bed_frame = vec4(0.0, 0.0, 0.001, 0.001);
+uniform float level = 0.0;
+uniform float wind = 6.0;
+// The way the swell runs, its height from trough to crest and its length, in metres.
+uniform vec2 swell_way = vec2(1.0, 0.0);
+uniform float swell = 1.2;
+uniform float swell_length = 95.0;
+uniform float clock = 0.0;
+// Light lost per metre of water, and what deep water sends back.
+uniform vec3 fades = vec3(0.42, 0.075, 0.062);
+uniform vec3 deep = vec3(0.006, 0.030, 0.042);
+uniform vec3 sand = vec3(0.30, 0.27, 0.21);
+// An aerial photograph on the frame below: where it is white, the sea breaks there on most days.
+uniform sampler2D photo : source_color, filter_linear_mipmap, repeat_disable, hint_default_black;
+uniform vec4 photo_frame = vec4(0.0, 0.0, 0.001, 0.001);
+
+
+varying vec3 at;
+varying float depth;
+varying vec2 rises;
+
+float bed_at(vec2 p) {
+	vec2 uv = (p - bed_frame.xy) * bed_frame.zw;
+	// Beyond the survey it goes on down.
+	vec2 past = max(abs(uv - 0.5) - 0.5, 0.0) / bed_frame.zw;
+	return textureLod(bed, uv, 0.0).r - 0.02 * length(past);
+}
+
+// Three long waves: x, z the slope, y the height.
+vec3 long_waves(vec2 p, float d) {
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < 3; i++) {
+		float turn = (float(i) - 1.0) * 0.38;
+		vec2 way = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * swell_way;
+		float k = 6.2831853 / (swell_length * (1.0 - 0.27 * float(i)));
+		// Waves slow down over a rising bed.
+		float speed = sqrt(9.81 / k * tanh(k * max(d, 0.4)));
+		float high = swell * 0.5 * (i == 0 ? 0.62 : 0.26);
+		float phase = k * (dot(way, p) - speed * clock) + float(i) * 1.7;
+		// Steeper as it gets shallow, and gone at the beach.
+		high *= smoothstep(0.0, 3.0, d);
+		sum += vec3(way.x * k * high * cos(phase), high * sin(phase), way.y * k * high * cos(phase));
+	}
+	return sum;
+}
+
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	at.y = level;
+	depth = level - bed_at(at.xz);
+	float far = length(at.xz - CAMERA_POSITION_WORLD.xz);
+	vec3 w = long_waves(at.xz, max(depth, 0.0)) * (1.0 - smoothstep(400.0, 1500.0, far));
+	rises = w.xz;
+	VERTEX.y += w.y;
+	at.y += w.y;
+}
+
+void fragment() {
+	vec3 eye = normalize(CAMERA_POSITION_WORLD - at);
+	float far = length(CAMERA_POSITION_WORLD - at);
+	float d = level - bed_at(at.xz);
+	// No sea under the hills.
+	if (d < -1.5) discard;
+	d = max(d, 0.0);
+	float span = max(length(dFdx(at.xz)), length(dFdy(at.xz)));
+	// The same square of sea at three sizes and in three directions never repeats before the eye.
+	vec2 s = vec2(0.0);
+	s += (texture(ripples, at.xz / 11.0 + clock * vec2(0.043, 0.021)).rg - 0.5) * 0.9;
+	s += (texture(ripples, at.zx / 37.0 + clock * vec2(-0.017, 0.028)).gr - 0.5) * 0.8;
+	s += (texture(ripples, (at.xz + at.zx * vec2(-0.4, 0.4)) / 143.0 + clock * vec2(0.009, -0.006)).rg - 0.5) * 0.6;
+	float rough = anka_water_slope(wind);
+	s *= rough * 4.0;
+	float patchy = texture(ripples, at.xz / 610.0 + clock * 0.0007).b;
+	s *= 0.65 + 0.7 * patchy;
+	vec3 n = normalize(vec3(-s.x - rises.x, 1.0, -s.y - rises.y));
+	float hidden = anka_water_hidden(rough, span);
+	n = anka_water_visible(n, eye, hidden);
+	// Down through the water, to the bed and up again.
+	vec3 through = exp(-fades * d * (1.0 + 1.0 / max(eye.y, 0.35)));
+	vec3 body = mix(deep, sand * vec3(0.55, 0.75, 0.7), through);
+	// White water: over shoals where the swell breaks, more where the photograph shows it, in torn sheets that drift.
+	vec2 torn = at.xz / 19.0 + swell_way * clock * 0.03;
+	float lace = texture(ripples, torn).b * 0.55 + texture(ripples, at.zx / 6.3 - clock * 0.021).b * 0.45;
+	vec2 way = normalize(swell_way);
+	float beat = 0.5 + 0.5 * sin(6.2831853 / (swell_length * 0.42) * (dot(way, at.xz) - 3.2 * clock) + 5.0 * patchy);
+	float breaks = (1.0 - smoothstep(0.5, 2.6, d)) * mix(0.15, 1.0, beat * beat);
+	vec3 real = textureLod(photo, (at.xz - photo_frame.xy) * photo_frame.zw, 2.0).rgb;
+	float seen = smoothstep(0.24, 0.42, min(real.r, real.b)) * (1.0 - smoothstep(6.0, 14.0, d));
+	float white = max(breaks, seen * mix(0.55, 1.0, beat));
+	float foam = smoothstep(1.0 - white, 1.0 - white + 0.35, lace + 0.12 * white) * smoothstep(0.0, 0.05, white);
+	// The last hand's breadth of water at the edge is always white somewhere.
+	foam = max(foam, (1.0 - smoothstep(0.05, 0.5, d)) * smoothstep(0.35, 0.6, lace + 0.2 * beat));
+	// A breeze of more than force four puts crests on the open sea.
+	float caps = smoothstep(0.80, 0.86, texture(ripples, at.xz / 53.0 + clock * 0.01).b * 0.6 + lace * 0.5) * smoothstep(5.0, 12.0, wind);
+	foam = max(foam, caps * 0.8);
+	ALBEDO = mix(body, vec3(0.72, 0.76, 0.77), foam);
+	ROUGHNESS = mix(clamp(sqrt(hidden * 1.6), 0.06, 0.5), 0.85, foam);
+	SPECULAR = mix(0.26, 0.3, foam);
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	FOG = anka_air(at, CAMERA_POSITION_WORLD);
+}

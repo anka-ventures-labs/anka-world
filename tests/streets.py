@@ -5,6 +5,7 @@ import json
 import math
 import shutil
 import struct
+import subprocess
 import sys
 from pathlib import Path
 
@@ -240,6 +241,23 @@ def messy(work):
     ring = text[text.index('<way id="11"'):]
     ring = ring[:ring.index("</way>")]
     assert "relation/1" in with_("yard", (ring, ring[:ring.rindex("<nd")] + ring[ring.index("/>", ring.rindex("<nd")) + 2:]))["broken"]
+    # Gravel is drawn as such only where the rules want it.
+    layers = lambda: {f for s in json.loads((made / "town.json").read_text())["sections"] for f in s["finishes"]}
+    gravel = (long, long + '<tag k="surface" v="gravel"/>')
+    with_("plain", (long, long))
+    before = layers(), (made / "levels.bin").read_bytes()
+    with_("gravel", gravel)
+    assert "dirt" not in before[0] and (layers(), (made / "levels.bin").read_bytes()) == before, "a town changed its looks unasked"
+    builder.build(work / "gravel", made, {**right, "dirt_roads": True})
+    assert "dirt" in layers()
+    # Of two files with heights heights.json counts, and neither may have holes.
+    folder = work / "gravel"
+    np.savez(folder / "heights.npz", height=np.full((3, 3), 50.0), at=np.array([-240.0, -240.0]), step=240.0)
+    assert builder.surveyed(folder)["y"].min() == 50
+    (folder / "heights.json").write_text(json.dumps(dict(cell=240, x=-240, z=-240, columns=3, rows=3, y=[7.0] * 9)))
+    assert builder.surveyed(folder)["y"].max() == 7
+    (folder / "heights.json").write_text(json.dumps(dict(cell=240, x=-240, z=-240, columns=3, rows=3, y=[7.0] * 8 + [math.nan])))
+    refuses(lambda: builder.build(folder, made, right), "holes")
     # One straight street from west to east, and no street at all.
     plain = lambda ways: '<osm version="0.6"><node id="1" version="1" lat="12.0" lon="29.9995"/><node id="2" version="1" lat="12.0" lon="30.0005"/>' + ways + "</osm>"
     (work / "odd/map.osm").write_text(plain('<way id="1" version="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way>'))
@@ -264,7 +282,11 @@ def messy(work):
     assert all((kept / n).read_text() == '{"mine": 1}' for n in ("town.json", "network.json", "buildings.json"))
     refuses(lambda: builder.build(work / "level", work / "level", right), "folder of its own")
     (made / "notes.txt").write_text("mine")
+    # Neither does a file that only bears the name of one that open country has.
+    (made / "land.bin").write_text("mine")
     builder.build(work / "level", made, right)
+    assert (made / "land.bin").read_text() == "mine"
+    (made / "land.bin").unlink()
     assert (kept / "notes.txt").exists() and (made / "notes.txt").exists() and not list(work.glob("town*x*"))
 
 
@@ -289,6 +311,8 @@ if __name__ == "__main__":
     changed = builder.build(work / "level", work / "none", dict(side="right"), dict(remove=["way/9"], tags={"way/8": {"height": "7"}}))
     assert changed["buildings"] == 4 and changed["heights_known"] == 4 and not changed["tight"], changed
     messy(work)
+    # A town needs no scipy. Only open country does.
+    subprocess.run([sys.executable, "-c", "import sys; sys.modules['scipy'] = None; import tools.streets.build as b; b.build(*sys.argv[1:3], dict(side='right'))", work / "level", work / "none"], cwd=Path(__file__).resolve().parent.parent, check=True)
     # The same quarter a hundred metres up, and one with a yard so large that one can walk about in it for long.
     high = work / "high"
     shutil.copytree(work / "level", high, dirs_exist_ok=True)
