@@ -85,6 +85,13 @@ class Dress:
         kind = np.full(L.what.shape, self.rows.index(how["wild"]), np.uint8)
         kind[(L.off_house < how["house_reach"]) | (L.off_road < 1.5)] = self.rows.index(how["near_house"])
         # Only plain ground asks this map. The border between two kinds wanders, so what lies beside a road must not say "road".
+        self.soft = np.isin(kind, [i for i, r in enumerate(self.rows) if r in ("soil", "grass", "leaves", "sand")]) & (L.what == CODE["ground"]) | np.isin(L.what, [CODE["grass"], CODE["wood"], CODE["sand"]])
+        # Blades of grass stand where the ground is lawn, not on its last hand's breadth.
+        lawn = L.what == CODE["grass"]
+        if "grass" in self.rows: lawn |= (L.what == CODE["ground"]) & (kind == self.rows.index("grass"))
+        into = away(~lawn, L.cell) if lawn.any() else np.zeros(lawn.shape, np.float32)
+        self.save("lawn.bin", np.clip(into * 100, 0, 255).round(), L.raised * 255)
+        self.lawns = bool(lawn.any())
         by = round(1.0 / L.cell)
         coarse = kind[by // 2::by, by // 2::by]
         lines, label, spots = np.ones(coarse.shape, np.uint8), np.zeros(coarse.shape, np.uint8), []
@@ -297,7 +304,9 @@ class Dress:
             size = min(size, max(room / tall[kind][1], 0.0) if tall[kind][1] else size)
             if size < 0.45: continue
             grown(kind, *spot, size)
-            self.put("pit", spot, math.atan2(way[0], way[1]), row["clear"])
+            # An edging belongs in paving. In a lawn a tree stands in the grass.
+            if L.off(self.soft, *spot): self.take(*spot, row["clear"])
+            else: self.put("pit", spot, math.atan2(way[0], way[1]), row["clear"])
         # Trees that the map knows.
         for x, z in L.plan["trees"]:
             if L.at(x, z) not in (CODE["road"], CODE["house"], CODE["water"]) and self.clear(x, z, 1.5): grown(self.pick(row["kinds"]), x, z, self.dice.uniform(*row["size"])); self.take(x, z, 2.0)
@@ -475,7 +484,7 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     write("paths.json", {"lines": paths})
     report["footways"] = len(paths)
     # Who said what: the numbers of the pack are stand-ins, those of the place have a source of their own.
-    write("finish.json", {"version": VERSION, "made": MADE, "pack": said, "chosen": name, "stand_in": how["from"], "over": over or {}, "maps": d.maps, "sky_map": sky, "plants_at": index, "litter_at": litter, "report": report, "how": d.how})
+    write("finish.json", {"version": VERSION, "made": MADE, "pack": said, "chosen": name, "stand_in": how["from"], "over": over or {}, "maps": d.maps, "sky_map": sky, "plants_at": index, "litter_at": litter, "lawns": d.lawns, "report": report, "how": d.how})
     return report, d
 
 

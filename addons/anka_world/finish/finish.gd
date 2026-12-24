@@ -17,6 +17,7 @@ extends Node3D
 const Paving := preload("../paving/paving.gd")
 const Fronts := preload("../fronts/fronts.gd")
 const Grove := preload("../planting/grove.gd")
+const Lawn := preload("../planting/lawn.gd")
 const Kit := preload("../roadside/kit.gd")
 const Lamps := preload("../roadside/lamps.gd")
 const Spread := preload("../roadside/spread.gd")
@@ -33,6 +34,7 @@ var how := {}
 var paving := Paving.new()
 var fronts := Fronts.new()
 var grove := Grove.new()
+var lawn := Lawn.new()
 var lamps := Lamps.new()
 var still := Still.new()
 var ware := ShaderMaterial.new()
@@ -55,6 +57,13 @@ class Packed extends RefCounted:
 		if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes("%s/%s/%s_%s.bin" % [folder, name, name, part])) != OK: return null
 		image.generate_mipmaps()
 		return ImageTexture.create_from_image(image)
+
+
+# What was never put into the scene goes with it.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE: return
+	for node in [fronts, grove, lamps, lawn]:
+		if is_instance_valid(node) and not node.get_parent(): node.free()
 
 
 static func colour(v: Array) -> Color:
@@ -256,6 +265,12 @@ func furnish(footing: RefCounted) -> void:
 		if grove.book.is_empty() or grove.book.plants[kind].variants[0].height < 3.0: continue
 		for i in range(int(part[0]), int(part[0] + part[1])): rounds.append([rows[i * 5], rows[i * 5 + 2], 0.18 * rows[i * 5 + 4]])
 	footing.furnish([], rounds)
+	# Blades at one's feet, on level ground.
+	if book.get("lawns", false) and not cheap and footing.slope.is_empty():
+		var row: Dictionary = how.ground.rows.grass
+		var at: Array = book.maps.town_near
+		add_child(lawn)
+		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high)})
 
 
 ## Who is in the streets, for streets/life.gd: what the pack says of it, with the cars, bikes and people that lie in the place's assets. `without`: a car
@@ -321,6 +336,7 @@ func follow(eye: Vector3) -> void:
 	fronts.follow(eye)
 	grove.update(eye)
 	lamps.update(eye)
+	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)
 
 
@@ -328,4 +344,5 @@ func fill(eye: Vector3) -> void:
 	fronts.fill(eye)
 	grove.update(eye)
 	lamps.update(eye)
+	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)

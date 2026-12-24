@@ -48,6 +48,13 @@ var _shown := Vector3.INF
 var _keep := func(_at: Vector3) -> bool: return false
 
 
+# What was never put into the scene goes with it.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE: return
+	for node in [fleet, crowd]:
+		if is_instance_valid(node) and not node.get_parent(): node.free()
+
+
 ## False if this town has no lanes. Without a car or a bike nobody drives, without people nobody walks, and nothing else changes.
 func setup(on, what: Dictionary) -> bool:
 	town = on
