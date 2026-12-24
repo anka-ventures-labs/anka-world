@@ -86,7 +86,7 @@ func add(folder: String) -> bool:
 	var shade := MultiMeshInstance3D.new()
 	shade.multimesh = MultiMesh.new()
 	shade.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	shade.multimesh.mesh = sealed(node.multimesh.mesh)
+	shade.multimesh.mesh = sealed(node.multimesh.mesh, not sheet.has("rider"))
 	shade.material_override = ShaderMaterial.new()
 	shade.material_override.shader = Shade
 	# Two wheels are thin, and would lose half their shadow.
@@ -275,8 +275,9 @@ func throw(folder: String, at: Transform3D, plain := false) -> void:
 
 
 ## The same shape with one corner in each place, and there the mean of all the ways that it faces. A copy has several where two finishes or the two sides of a crease meet, and the shadow, which is
-## drawn a little in along them, opened there in cracks that let the sun through.
-static func sealed(mesh: ArrayMesh) -> ArrayMesh:
+## drawn a little in along them, opened there in cracks that let the sun through. `filled`: with a smaller hull inside, which stops the light at joints whose corners do not meet, and where a clear
+## pane was left out. Not for two wheels, through which one sees.
+static func sealed(mesh: ArrayMesh, filled := false) -> ArrayMesh:
 	var from := mesh.surface_get_arrays(0)
 	var points: PackedVector3Array = from[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = from[Mesh.ARRAY_NORMAL]
@@ -297,6 +298,13 @@ static func sealed(mesh: ArrayMesh) -> ArrayMesh:
 		sums[i] = sums[i].normalized() if sums[i].length() > 0.05 else Vector3.ZERO
 	var index := PackedInt32Array()
 	for i: int in from[Mesh.ARRAY_INDEX]: index.append(to[i])
+	if filled:
+		var box := mesh.get_aabb()
+		var foot := Vector3(0, box.position.y + box.size.y * 0.3, box.get_center().z)
+		for p: Vector3 in hull(mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			index.append(at.size())
+			at.append(foot + (p - foot) * Vector3(0.82, 0.8, 0.93))
+			sums.append(Vector3.ZERO)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = at
