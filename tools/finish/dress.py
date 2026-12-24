@@ -499,16 +499,10 @@ def own_views(town, path):
     return len(made)
 
 
-def asked(town):
-    """What the place into which this town goes says of its finish in data/place.json, or nothing."""
-    try: return json.loads((Path(town).resolve().parent / "place.json").read_text()).get("finish")
-    except (OSError, ValueError, AttributeError): return None
-
-
 def for_place(town):
-    """After a build: the finish that the place asks for, if it does, and street views if it has none of its own."""
-    data, want = Path(town).resolve().parent, asked(town)
-    if not want: return None
+    """After a build: the finish that data/place.json beside the town asks for, and street views if the place has none of its own."""
+    data = Path(town).resolve().parent
+    want = json.loads((data / "place.json").read_text())["finish"]
     report, _ = dress(town, data / "finish", want["pack"], want.get("over"))
     report["views"] = own_views(town, data / "views.json")
     return report
