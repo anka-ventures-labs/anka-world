@@ -36,8 +36,8 @@
   {
    "center": [
     0,
-    0.6,
-    1.93
+    0.615,
+    1.926
    ],
    "size": [
     0.33,
@@ -53,57 +53,90 @@
   "Sunset Orange": {
    "pigment": "#b86e08",
    "metal": 0.3,
-   "flake": 0.6
+   "flake": 0.6,
+   "also": {
+    "roof": "same"
+   }
   },
   "Infinity Blanc": {
    "pigment": "#dfe0df",
    "metal": 0.05,
-   "flake": 0.3
+   "flake": 0.3,
+   "also": {
+    "roof": "same"
+   }
   },
   "Crimson Red": {
    "pigment": "#a80a20",
    "metal": 0.25,
-   "flake": 0.5
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
   },
   "Zenith Grey": {
    "pigment": "#5d6166",
    "metal": 0.4,
-   "flake": 0.5
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
   },
   "VinFast Blue": {
    "pigment": "#14316e",
    "metal": 0.35,
-   "flake": 0.5
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
   },
   "Electric Blue": {
    "pigment": "#2c5db4",
    "metal": 0.2,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
   },
   "Summer Yellow": {
    "pigment": "#e0bd18",
    "metal": 0.1,
-   "flake": 0.3
+   "flake": 0.3,
+   "also": {
+    "roof": "#0f1012"
+   }
   },
   "Aquatic Azure": {
    "pigment": "#4cb6cf",
    "metal": 0.1,
-   "flake": 0.3
+   "flake": 0.3,
+   "also": {
+    "roof": "#dfe0df"
+   }
   },
   "Iris Berry": {
    "pigment": "#a06f86",
    "metal": 0.2,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "#dfe0df"
+   }
   },
   "Urban Mint": {
    "pigment": "#5e6955",
    "metal": 0.25,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
   },
   "Jet Black": {
    "pigment": "#0f1012",
    "metal": 0.2,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
   }
  }
 }

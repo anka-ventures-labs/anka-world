@@ -3,13 +3,13 @@
  "id": "vinfast_vf5",
  "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
  "size": [
-  3.973,
-  1.744,
+  3.975,
+  1.722,
   1.593
  ],
  "ends": [
   2.05,
-  1.924
+  1.925
  ],
  "parts": {
   "wheel-fl": {
@@ -49,7 +49,7 @@
   "wheel-rl": {
    "role": "wheel",
    "pivot": [
-    -0.7644,
+    -0.7534,
     0.322,
     1.257
    ],
@@ -58,7 +58,7 @@
   "wheel-rr": {
    "role": "wheel",
    "pivot": [
-    0.7644,
+    0.7534,
     0.322,
     1.257
    ],
@@ -67,6 +67,13 @@
  },
  "finishes": {
   "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#b86e08",
+   "metal": 0.3,
+   "flake": 0.6
+  },
+  "roof": {
    "kind": "paint",
    "rough": 0.42,
    "pigment": "#b86e08",
@@ -107,7 +114,7 @@
   },
   "pillar": {
    "kind": "trim",
-   "pigment": "#232427",
+   "pigment": "#2d2e30",
    "rough": 0.5,
    "metal": 0.0
   },
@@ -255,8 +262,8 @@
   {
    "center": [
     0,
-    0.6,
-    1.93
+    0.615,
+    1.926
    ],
    "size": [
     0.33,
@@ -278,14 +285,14 @@
   },
   "glow": {
    "front": [
-    0.592,
-    0.5906,
-    -2.0002
+    0.5905,
+    0.5897,
+    -2.0004
    ],
    "rear": [
-    0.6844,
-    0.6695,
-    1.9355
+    0.6821,
+    0.6694,
+    1.9357
    ]
   },
   "own_turns": [
@@ -297,57 +304,90 @@
   "Sunset Orange": {
    "pigment": "#b86e08",
    "metal": 0.3,
-   "flake": 0.6
+   "flake": 0.6,
+   "also": {
+    "roof": "same"
+   }
   },
   "Infinity Blanc": {
    "pigment": "#dfe0df",
    "metal": 0.05,
-   "flake": 0.3
+   "flake": 0.3,
+   "also": {
+    "roof": "same"
+   }
   },
   "Crimson Red": {
    "pigment": "#a80a20",
    "metal": 0.25,
-   "flake": 0.5
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
   },
   "Zenith Grey": {
    "pigment": "#5d6166",
    "metal": 0.4,
-   "flake": 0.5
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
   },
   "VinFast Blue": {
    "pigment": "#14316e",
    "metal": 0.35,
-   "flake": 0.5
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
   },
   "Electric Blue": {
    "pigment": "#2c5db4",
    "metal": 0.2,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
   },
   "Summer Yellow": {
    "pigment": "#e0bd18",
    "metal": 0.1,
-   "flake": 0.3
+   "flake": 0.3,
+   "also": {
+    "roof": "#0f1012"
+   }
   },
   "Aquatic Azure": {
    "pigment": "#4cb6cf",
    "metal": 0.1,
-   "flake": 0.3
+   "flake": 0.3,
+   "also": {
+    "roof": "#dfe0df"
+   }
   },
   "Iris Berry": {
    "pigment": "#a06f86",
    "metal": 0.2,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "#dfe0df"
+   }
   },
   "Urban Mint": {
    "pigment": "#5e6955",
    "metal": 0.25,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
   },
   "Jet Black": {
    "pigment": "#0f1012",
    "metal": 0.2,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
   }
  },
  "share": 3.0,

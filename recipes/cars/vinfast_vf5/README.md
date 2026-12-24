@@ -24,15 +24,15 @@ python check.py $ASSET && (cd ../../.. && python -m tools.vehicles.far $ASSET 60
 ## How true it is
 
 - **Published** ([VinFast's brochure](https://shop.vinfastauto.com/on/demandware.static/-/Sites-app_vinfast_vn-Library/default/dw4bdc1518/raisinghands/documents/VF5Brochure.pdf)):
-  3.967 x 1.723 x 1.578 m, wheelbase 2.514 m, tyres 205/55 R17 (press). Only the wheelbase was given to the solver. The others came out of the photographs: see the
-  numbers in `assets/cars/vinfast_vf5/README.md`.
+  3.967 x 1.723 x 1.578 m, wheelbase 2.514 m, tyres 205/55 R17 (press). Only the wheelbase was given to the solver. The width came out 21 mm too large and is taken from the
+  brochure (`narrow` in `sheets.py`); length and height came out of the photographs: see the numbers in `assets/cars/vinfast_vf5/README.md`.
 - **Measured:** seven cameras, median miss 0.8 to 1.4 pixels of a 1920 pixel picture, about 3 mm. Door, bonnet, tailgate and bumper seams, wheel arches, window edges, lamps and
   the tail's strip in space, mostly 1 to 3 pixels off in the pictures that show them; a few ends more. Spoke pattern from a rectified photograph.
 - **Read from one direction only, so some 10 to 20 mm uncertain in depth:** the middle of the nose, the grille's depth, the spoiler's middle, the skid plates.
 - **By eye:** how far folds stand out, the relief under the headlamps, the inside of the lamps, door handles' depth, the mirrors' rounding, tyre tread.
 - **Invented:** underside, wheel wells, brakes, what is seen through the glass (dark seats and dash), the Herio's roof sign without words.
-- **Missing:** two-colour roofs, tyre lettering, badges in the wheels, the sticker on the glass.
+- **Missing:** the woven pattern of the rear bumper's strip, tyre lettering, the sticker on the glass.
 
 Paint colours come from the colour chart in VinFast's brochure; Vinfast Blue, Jet Black and Sunset Orange from photographs, and Jet Black by eye. None is a laboratory value.
 
-The sheets are kept stiff on purpose (`STIFF`, `OWN` in `sheets.py`). Softer ones met the traces to 0.5 mm instead of 2 and made reflections in dark paint swim.
+The sheets are kept stiff on purpose (`STIFF`, `OWN` in `sheets.py`). Folds are pressed on top (`FOLDS` in `body.py`), and the rear bumper is one skin with its relief in one function (`stern`). Softer sheets met the traces to 0.5 mm instead of 2 and made reflections in dark paint swim.
