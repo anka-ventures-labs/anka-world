@@ -210,8 +210,15 @@ func round_of_stops(town: Town, name: String) -> void:
 		stops.append({"lane": id, "s": s, "at": [at.x, at.z]})
 	check(stops.size() >= 2 or name != "town_right", "%s: %d stops for a bus" % [name, stops.size()])
 	if stops.size() < 2: return
+	# And one in a lane that is too narrow for them: they leave it out, and nobody looks for a way there twice in a round.
+	var narrow := range(traffic.net.lanes.size()).filter(func(id): return not traffic.net.is_turn(id) and stops.all(func(stop): return stop.lane != id and traffic.net.route(stops[-1].lane, stop.lane, 2.2, "bus").find(id) < 0 and traffic.net.route(stops[0].lane, stop.lane, 2.2, "bus").find(id) < 0))
+	if narrow:
+		traffic.net.lanes[narrow[0]].clear = 1.0
+		var at := traffic.net.point(narrow[0], 1.0)
+		stops.append({"lane": narrow[0], "s": 1.0, "at": [at.x, at.z]})
 	var buses := Buses.new()
 	check(buses.setup(traffic, kind, stops, 2, 5.0, 4) and buses.all.size() > 0, name + ": buses")
+	check(narrow and buses.out_of_reach(kind).has(stops.size() - 1) and not buses.out_of_reach(kind).has(1), "%s: out of reach are %s of %d" % [name, buses.out_of_reach(kind), stops.size()])
 	var served := 0
 	var stood := 0.0
 	var doors_open := 0.0
@@ -227,6 +234,7 @@ func round_of_stops(town: Town, name: String) -> void:
 			var v: Dictionary = buses.all[k].v
 			if buses.all[k].next != was[k]:
 				served += 1
+				check(buses.all[k].next != stops.size() - 1, name + ": a bus sets off for a stop that it cannot reach")
 				check(absf(v.s - stops[was[k]].s) < 4.0 and v.lane == stops[was[k]].lane, "%s: it left from a stop, %.1f m off" % [name, v.s - stops[was[k]].s])
 			if v.v < 0.05: stood += 1.0 / 30
 	check(doors_open == 1.0 and doors_driving == 0, "%s: its doors open at a stop, and are shut before it drives (%d steps too late)" % [name, doors_driving])

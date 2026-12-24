@@ -9,7 +9,7 @@ extends RefCounted
 
 const Traffic := preload("traffic.gd")
 
-## {"v": the vehicle, "next": which stop it goes to, "stands": seconds left}
+## {"v": the vehicle, "next": which stop it goes to, "stands": seconds left, "over": how many stops after it cannot be reached and are left out}
 var all: Array[Dictionary] = []
 var stops: Array = []
 var stands := 14.0
@@ -48,8 +48,15 @@ func setup(among: Traffic, said: Dictionary, along: Array, count: int, stands_: 
 	return true
 
 
-func _seek(v: Dictionary, next: int) -> Traffic.Network.Search:
-	return traffic.net.seek(v.lane, stops[(next + 1) % stops.size()].lane, v.kind.width, "bus")
+func _after(bus: Dictionary) -> int: return (bus.next + 1 + bus.get("over", 0)) % stops.size()
+
+
+## The stops that no bus of this width gets to from the one before, for whoever sets them down: lanes too narrow for it, for instance. Takes some 60 ms for each of them in a large town.
+func out_of_reach(kind: Dictionary) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in stops.size():
+		if traffic.net.route(stops[posmod(i - 1, stops.size())].lane, stops[i].lane, kind.width, "bus").is_empty(): out.append(i)
+	return out
 
 
 func step(dt: float) -> void:
@@ -72,18 +79,28 @@ func step(dt: float) -> void:
 		if not there: continue
 		bus.stands -= dt
 		# It looks for its way while it stands, a little in each frame.
-		if not bus.has("asks"): bus.asks = _seek(v, bus.next)
+		if not bus.has("asks"): bus.asks = traffic.net.seek(v.lane, stops[_after(bus)].lane, v.kind.width, "bus")
 		bus.asks.go_on(LOOKS)
 		if bus.stands > 0.0: continue
+		if not bus.asks.done: continue
+		var way: PackedInt32Array = bus.asks.way
+		var here: bool = bus.asks.from == v.lane
+		bus.erase("asks")
+		if way.is_empty() and here:
+			# No street that takes a bus leads there. It stays a moment longer and looks for the stop after.
+			bus.over = (bus.get("over", 0) + 1) % maxi(1, stops.size() - 1)
+			bus.stands = 1.0
+			continue
+		# Somebody may have parked in it meanwhile. Then it looks once more.
+		if not here or not Array(way).all(func(id): return traffic.net.takes(id, v.kind.width, "bus")):
+			bus.stands = 1.0
+			continue
 		bus.stands = stands
-		bus.next = (bus.next + 1) % stops.size()
+		bus.next = _after(bus)
+		bus.over = 0
 		var to: Dictionary = stops[bus.next]
 		# Nothing that it was let into on its old way may stay taken.
 		for id in v.holds.duplicate(): traffic._release(v, id)
-		# Somebody may have parked in it meanwhile.
-		var way: PackedInt32Array = bus.asks.way if bus.asks.done and bus.asks.from == v.lane else PackedInt32Array()
-		if way.is_empty() or not Array(way).all(func(id): return traffic.net.takes(id, v.kind.width, "bus")): way = traffic.net.route(v.lane, to.lane, v.kind.width, "bus")
-		bus.erase("asks")
 		v.route = way
 		v.merge({"to": to.lane, "to_s": to.s, "stop": INF, "plan": PackedInt32Array()}, true)
 		traffic.choose(v)

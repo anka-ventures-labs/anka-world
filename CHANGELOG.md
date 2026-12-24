@@ -834,3 +834,4 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `tools/planting` grows fan palms whose leaves part, as those of a Washingtonia do: `"parts": 14` under `fronds`. Made for the avenue of Ocean Park and held against a photograph. Every other sheet gives the same bytes as before.
 - `assets/finish/common/granite.scan.bin`, slabs of flamed grey granite (ambientCG Granite002B, CC0). Concrete looked flat in their place.
 - `finish.land()` says what the ground of a town sends back, from its tones and the room each of them takes, for `land` in the same profile.
+- A bus leaves out a stop that no street takes it to, and looks for the one after. Before, it searched the whole town for each such stop in one frame, 44 to 50 ms, and then drove about without a goal. `buses.out_of_reach(kind)` tells which stops those are: 6 of 39 in Ocean Park, five of them in lanes with 2.8 m of room, and a bus asks for 2.85.
