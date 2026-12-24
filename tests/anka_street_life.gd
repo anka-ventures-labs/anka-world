@@ -90,6 +90,8 @@ func parked(town: Town, name: String) -> void:
 	for i in 400:
 		if two.follow(net.point(0, 5.0)): break
 	check(one.cars.size() > 4, "%s: %d cars parked" % [name, one.cars.size()])
+	var told := one.news()
+	check(told.size() >= one.cars.size() and one.news().is_empty() and one.cars.all(func(car): return told.any(func(b): return b.pose == car.at)), name + ": the traffic does not hear of every parked car once")
 	var ids := func(all): 
 		var out: Array = all.map(func(c): return [c.id, c.at])
 		out.sort_custom(func(a, b): return a[0] < b[0])
@@ -230,9 +232,20 @@ func two_colours(work: String) -> void:
 			var worn := ["paint", "roof", "seat"].map(func(f): return car.body.finishes[f].get_shader_parameter("pigment"))
 			check(worn == want[i].map(func(c): return Color(c)), "whole, %s is %s" % [want[i], worn])
 			check(car.body.finishes.roof.get_shader_parameter("metal") == (0.4 if i == 1 else 0.0) and car.body.finishes.seat.get_shader_parameter("metal") == 0.0, "a roof of the same paint shines like it, and a seat does not")
+			# Its light copy throws its shadow, in the same place, and a car that must do it alone does so again.
+			var throwing := func() -> bool: return car.body.parts.values().any(func(nodes): return nodes.any(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON))
+			check(fleet.distant.models[folder].thrown == [car.transform] and not throwing.call(), "a whole car's shadow is thrown twice, or not at all")
+			fleet.light_shadows = false
+			fleet.show_rows([row], 0.0, 0.0, eye)
+			check(fleet.distant.models[folder].thrown.is_empty() and throwing.call(), "nobody throws the car's shadow")
+			fleet.light_shadows = true
 		fleet.near = 0.1
 		fleet.show_rows([row], 0.0, 0.0, eye)
 		check(fleet.cars.is_empty() and afar(fleet.distant, folder, 0) == want[i], "far, %s is %s" % [want[i], afar(fleet.distant, folder, 0)])
+		check(fleet.distant.models[folder].thrown.size() == 1, "a far car throws one shadow")
+		fleet.shade = 3.0
+		fleet.show_rows([row], 0.0, 0.0, eye)
+		check(fleet.distant.models[folder].thrown.is_empty(), "too far off for a shadow")
 		fleet.free()
 	eye.free()
 	# All of them side by side are one draw, and a place may name colours that the sheet does not.
@@ -418,7 +431,9 @@ func crowded(town: Town, work: String) -> void:
 	check(most == 4, "%d whole cars at once" % most)
 	check(worst == 0, "each is drawn once, whole or far, %d too many or too few" % worst)
 	check(flips < 60, "none flickers between the two, %d changes in half a minute" % flips)
-	check(fleet.find_children("*", "MultiMeshInstance3D", true, false).size() == 3, "one draw for each shape, and one for the plates")
+	var draws := fleet.find_children("*", "MultiMeshInstance3D", true, false)
+	var thrown := draws.filter(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	check(draws.size() == 5 and thrown.size() == 2, "one draw for each shape, one for its shadow, and one for the plates")
 	check(lean > 0.02 and lean < 0.61, "riders lean into bends, %.2f" % lean)
 	var riding := traffic.vehicles.filter(func(v): return v.kind.model == 2 and not v.away)
 	check(fleet.riders.size() >= riding.size() and fleet.riders.size() < riding.size() * 2, "%d people on %d scooters, and nobody on the one at the kerb" % [fleet.riders.size(), riding.size()])

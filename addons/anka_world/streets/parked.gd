@@ -25,6 +25,8 @@ var on_road := false
 var full := 1.0
 var unseen := func(_at: Vector3) -> bool: return true
 var _in := {}
+# Those that the traffic has not been told of.
+var _told := []
 ## Points that nothing may cover, such as trees, with a radius.
 var clear: Array = []
 ## Metres from the ends of a lane that stay free.
@@ -84,6 +86,13 @@ func follow(eye: Vector3, at_once := false) -> bool:
 	return true
 
 
+## What traffic.gd's stand() wants to know: those that were worked out since the last time. The kerb is theirs while they are away as well.
+func news() -> Array:
+	var out := _told
+	_told = []
+	return out
+
+
 ## Whether that one is here now.
 func stays(id: String, at: Vector3) -> bool:
 	var here := absi(hash(id)) % 1009 / 1009.0 < full
@@ -130,7 +139,9 @@ func row(id: int) -> Array:
 				var at: Transform3D = ground.ride(flat, kind.get("axles", kind.length * 0.6), kind.width)
 				var dice := random.randf()
 				# A kerb that runs in under one wheel, as at a corner.
-				if not on_road or absf(at.basis.x.y) < 0.035: out.append({"id": "%d/%d" % [id, out.size()], "kind": kind, "flat": flat, "at": at, "pick": dice})
+				if not on_road or absf(at.basis.x.y) < 0.035: 
+					out.append({"id": "%d/%d" % [id, out.size()], "kind": kind, "flat": flat, "at": at, "pick": dice})
+					_told.append({"pose": at, "half": Vector2(kind.width, kind.length) * 0.5})
 		s += step
 	return out
 

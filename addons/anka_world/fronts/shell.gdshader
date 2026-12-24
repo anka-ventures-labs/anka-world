@@ -135,7 +135,7 @@ void fragment() {
 					vec3 street = anka_pane(d, vec2(v_along.x, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0)), tint.a, seed, mirror);
 					color = mix(vec3(mirror), bars.rgb, frame);
 					metal = 1.0 - frame;
-					glow = (dark ? anka_front_outside * tint.rgb * 0.03 : room * tint.rgb * (1.0 - tint.a)) * (1.0 - frame) + street * (1.0 - frame);
+					glow = (dark ? anka_front_outside * tint.rgb * 0.03 : room * anka_through(tint)) * (1.0 - frame) + street * (1.0 - frame);
 					vec2 pane = floor(vec2((b.x - lo.x) / each, dark ? 1.0 : 0.0)) + seed * 97.0;
 					vec2 fold = t[9].x > 0.0 ? anka_facet(v_along, t[9].x, t[9].yz) : vec2(0.0);
 					normal = normalize(N + T * (fold.x + (anka_dice(pane) - 0.5) * 0.02) + U * (fold.y + (anka_dice(pane + 3.0) - 0.5) * 0.02));
@@ -232,7 +232,7 @@ void fragment() {
 		if (anka_front_afar > 0.0 && back == 0) {
 			vec4 tint = texelFetch(anka_front_paint, ivec2(10, palette), 0);
 			float share = anka_front_lit * t[6].z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r * anka_floor_in(v_along);
-			glow = mix(glow, anka_cell_glow(vec2(w, h), hole * pane, seed, share, pixel) * tint.rgb * (1.0 - tint.a), far);
+			glow = mix(glow, anka_cell_glow(vec2(w, h), hole * pane, seed, share, pixel) * anka_through(tint), far);
 		}
 	}
 	float flood = texelFetch(anka_front_paint, ivec2(15, palette), 0).b;
@@ -249,6 +249,7 @@ void fragment() {
 	NORMAL = FRONT_FACING ? normal : -normal;
 	AO = shade;
 	if (anka_field_far_frame.z > 0.0 || anka_field_near_frame.z > 0.0) AO *= anka_field_surface(world, wall_out).x;
+	if (anka_front_dusk > 0.0) AO *= anka_dusk(0.0, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0));
 	AO_LIGHT_AFFECT = 0.0;
 }
 

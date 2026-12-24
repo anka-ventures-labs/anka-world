@@ -126,8 +126,10 @@ func sync(eye: Vector3) -> void:
 	_drawn = now
 	distant.begin()
 	for i in cars.size():
-		if shown.has(i): continue
 		var row: Dictionary = cars[i]
+		# The shadow of a whole one is that of its copy, which has a tenth of the triangles or fewer.
+		distant.throw(row.folder, row.at)
+		if shown.has(i): continue
 		distant.put(row.folder, row.at, Color(row.paint))
 		if row.plate == null: continue
 		for plate in row.sheet.get("plates", []):
@@ -168,4 +170,5 @@ func _bring(row: Dictionary) -> Car:
 	car.open(row.folder, how)
 	car.transform = row.at
 	car.put(0.0)
+	car.shadows(false)
 	return car

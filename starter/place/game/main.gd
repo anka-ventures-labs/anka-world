@@ -50,6 +50,7 @@ var ride: Ride
 var dash: Dash
 var parked: Parked
 var visitors: Visitors
+var beside: Array = []
 var hud: Hud
 var ears: Ears
 var keep: Keep
@@ -150,10 +151,8 @@ func build() -> void:
 		ground.blocks[name] = {"at": vector(b.at), "size": vector(b.size)}
 		box(vector(b.at), vector(b.size), Color(0.62, 0.55, 0.42))
 	# Cars that a photograph shows beside the road: atum/tools/measuring/along.py.
-	if town and FileAccess.file_exists("res://data/parked.json"):
-		parked = Parked.new()
-		add_child(parked)
-		parked.beside(JSON.parse_string(FileAccess.get_file_as_string("res://data/parked.json")), "res://assets/cars", town.footing)
+	if town and FileAccess.file_exists("res://data/parked.json"): beside = JSON.parse_string(FileAccess.get_file_as_string("res://data/parked.json"))
+	if beside and not finish: stand_beside()
 	# People who look round, talk or take pictures there: addons/anka_world/people/visitors.gd.
 	if FileAccess.file_exists("res://data/people.json"):
 		visitors = Visitors.new()
@@ -170,6 +169,8 @@ func build() -> void:
 	if town: town.fill(start)
 	if finish: finish.fill(start)
 	if finish: come_alive(start)
+	# Where traffic and people live, they look after these cars too.
+	if beside and not parked and not (life and life.stood): stand_beside()
 	if town and FileAccess.file_exists(CAR + "/sheet.json"): drive_in(start)
 
 
@@ -177,18 +178,25 @@ func build() -> void:
 func come_alive(start: Vector3) -> void:
 	life = Life.new()
 	add_child(life)
-	if not life.setup(town, finish.life(camera, "res://assets", CAR)):
+	if not life.setup(town, finish.life(camera, "res://assets", CAR).merged({"stood": beside})):
 		life.free()
 		life = null
 		return
 	life.fill(start)
 
 
+func stand_beside() -> void:
+	parked = Parked.new()
+	add_child(parked)
+	parked.beside(beside, "res://assets/cars", town.footing)
+
+
 func drive_in(start: Vector3) -> void:
 	ride = Ride.new()
 	add_child(ride)
 	# Count a film of the real street for how many, which and how they drive: addons/anka_world/streets/README.md.
-	var what := {"own": CAR, "cars": int(place.get("cars", 20)), "parked": parked.bodies() if parked else []}
+	var what := {"own": CAR, "cars": int(place.get("cars", 20))}
+	if parked: what.parked = parked.bodies()
 	if life: what.merge({"traffic": life.traffic, "models": [], "cars": 0}, true)
 	if not ride.setup(town, what):
 		ride.free()
@@ -371,6 +379,7 @@ func capture(folder: String) -> void:
 		rain = view.get("rain", 0.0)
 		wet.step(1.0, rain, true)
 		camera.look_at_from_position(vector(view.at), vector(view.look))
+		camera.fov = view.get("fov", 62.0)
 		if town: town.fill(camera.position)
 		if finish:
 			finish.fill(camera.position)

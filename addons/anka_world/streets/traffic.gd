@@ -47,6 +47,8 @@ var _random := RandomNumberGenerator.new()
 var _on := {}
 var _held := {}
 var _alive := {}
+# How wide those are that were ever asked about.
+var _wide := {}
 var _leading := {}
 var _bodies := []
 var _count := 0
@@ -70,8 +72,13 @@ func setup(network: Network, seed_ := 1) -> void:
 
 ## What never moves and reaches into a lane, such as cars parked beside it: { pose, half } each. Whoever finds no room beside it does not go there any more
 ## and looks for another way, so a car right in the lane closes it. Before anybody drives if possible: whoever is in such a lane by then is taken away.
-func stand(bodies: Array) -> void:
-	net.narrow(bodies)
+## With `more` they come to those that stand already, as when somebody comes into another street of the town.
+func stand(bodies: Array, more := false) -> void:
+	var less: Dictionary = net.narrow(bodies, more)
+	if more:
+		# Most of them stand beside lanes and shut none.
+		var shut := func(id: int, wide: float) -> bool: return less[id] >= wide + 0.3 and net.lanes[id].clear < wide + 0.3
+		if not less.keys().any(func(id): return _wide.keys().any(func(wide): return shut.call(id, wide))): return
 	_alive.clear()
 	_index()
 	for v in vehicles.duplicate():
@@ -93,6 +100,7 @@ static func kind(said: Dictionary) -> Dictionary:
 ## Whether that lane takes it and does not lead into a dead end for good. A kind with `roads`, such as ["tertiary"], keeps to those.
 func fits(id: int, k: Dictionary) -> bool:
 	var sort := "%s %.2f %s" % [k.as, k.width, k.get("roads", "")]
+	_wide[k.width] = true
 	if not _alive.has(sort):
 		var good := {}
 		for i in net.lanes.size():

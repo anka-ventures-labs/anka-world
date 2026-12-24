@@ -56,6 +56,10 @@ All of it goes into `over`, tested by `tests/finish.py`:
 | `life.people`, `life.hats` | Which folder of `assets/people` walks here, and how many outside wear a hat of palm leaves |
 | `life.park` | `"half"` on the pavement, or `"road"`: all wheels beside the kerb, and nobody where the road is too narrow. `town.lay_by` names the kinds of street that get a strip for it where the map says nothing |
 | `walls.mended` | Render mended in squares, 0 to 2, apart from `weather` |
+| `night.homes`, `.tones`, `.floors` | How lived-in towers and rows are lit: see `fronts.rooms` |
+| `walls.daylight` | How much of the sky outside a window lights the room behind it by day, 1 in the packs, 0 as before |
+| `life.parked` | The share of the kerb with cars, by kind of street, `life.home` how many of those are there at each hour, and `life.shares` how common each folder of `assets/cars` is. Only cars that nobody sees drive off or arrive |
+| `things.car` | Cars before shops and houses: `off` metres from the wall, `share` of the places, `step` between them, `least` length of the wall. A place stays empty where a hand cart and two people could not pass |
 | `night.show` | `[[hour, share], ...]`: when strips and points of light on towers burn. Without it they burn as long as street lamps do |
 
 ## Cost

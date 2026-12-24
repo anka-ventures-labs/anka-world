@@ -72,7 +72,8 @@ func setup(on: Town, what: Dictionary) -> bool:
 	if what.has("traffic"): traffic = what.traffic
 	else: traffic.setup(net, what.get("number", 1))
 	traffic.ground = town.footing
-	traffic.stand(what.get("parked", []))
+	# Traffic that a game has set up itself knows already what stands beside its lanes.
+	if what.has("parked") or not what.has("traffic"): traffic.stand(what.get("parked", []))
 	if not what.has("traffic"): traffic.unseen = func(at: Vector3) -> bool:
 		return not _camera or at.distance_to(_camera.global_position) > 160.0 or (at.distance_to(_camera.global_position) > 25.0 and not _camera.is_position_in_frustum(at + Vector3.UP))
 	var models: Array = what.get("models", Fleet.beside(what.own))

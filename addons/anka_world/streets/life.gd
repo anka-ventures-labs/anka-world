@@ -55,6 +55,9 @@ var _guests: Array[Dictionary] = []
 var _tables: Array[Dictionary] = []
 var _cars_at: Array = []
 var _cars: Array = []
+## Cars that a photograph shows beside a road, as streets/lot_cars.gd takes them for `beside`. Here every car of the town has one owner: fleet.gd draws them, the
+## footing stops whoever walks or drives into them, and the traffic knows how much room they leave.
+var stood: Array = []
 var _clock := 0.0
 var _out := 1.0
 var _stands: Array = []
@@ -112,6 +115,9 @@ func setup(on, what: Dictionary) -> bool:
 			_cars = models.filter(func(m): return m.as == "car")
 			parked.unseen = unseen
 			parked.on_road = how.get("park", "half") == "road"
+			# A little more than for a car of one's own, so that a bus gets through as well.
+			parked.room = 0.5
+			_beside(what.get("stood", []), models, kinds)
 			parked.setup(net, town.footing, int(how.seed), how.parked, kinds.filter(func(k): return k.as == "car"))
 		# Scooters stand in rows before shops, where the finish found room.
 		if bikes: _stands = what.get("stands", [])
@@ -167,6 +173,9 @@ func _stand(eye: Vector3, at_once: bool) -> void:
 	fleet.standing.clear()
 	_seat(eye)
 	for car in parked.cars: _put({"id": "life " + car.id, "model": car.kind.model, "at": car.at, "awake": false}, Vector3(car.kind.width, 1.6, car.kind.length), eye)
+	if parked.net: traffic.stand(parked.news(), true)
+	for i in stood.size():
+		if stood[i].at.origin.distance_to(eye) < Parked.REACH: _put(stood[i].row, stood[i].size, eye)
 	for i in _cars_at.size() if _cars else 0:
 		var row: Array = _cars_at[i]
 		var at := Vector3(row[0], row[1], row[2])
@@ -215,6 +224,21 @@ func _seat(eye: Vector3) -> void:
 		var at := Vector3(g[0], g[1], g[2])
 		# Those on foot go round the whole of it. What stops the player is each table, which the finish puts in.
 		if at.distance_to(eye) < 60.0: _tables.append({"at": at, "size": Vector3(g[4] - 0.5, 1.0, g[5] - 0.3), "rotation": g[3]})
+
+
+# Where a photograph has cars there are these, at every hour, and the rows by the kerb leave their places free.
+func _beside(rows: Array, models: Array, kinds: Array) -> void:
+	stood.clear()
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		var model := models.find_custom(func(m): return m.as == "car" and m.folder.get_file() == row.car)
+		if model < 0: continue
+		var kind: Dictionary = kinds[model]
+		var flat := Transform3D(Basis(Vector3.UP, row.yaw), Vector3(row.at[0], 0.0, row.at[1]))
+		var at: Transform3D = town.footing.ride(flat, kind.get("axles", kind.length * 0.6), kind.width)
+		stood.append({"at": at, "size": Vector3(kind.width, Fleet.Car.sheet_of(models[model].folder).size[2], kind.length), "row": {"id": "life beside %d" % i, "model": model, "at": at, "awake": false, "paint": row.get("paint", "#dfe1e2")}})
+		for along in [-0.4, 0.0, 0.4]: parked.clear.append([at.origin + at.basis.z * kind.length * along, 1.1])
+	if stood: traffic.stand(stood.map(func(s): return {"pose": s.at, "half": Vector2(s.size.x, s.size.z) * 0.5}))
 
 
 # One of the cars, by the shares that they have.

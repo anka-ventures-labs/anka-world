@@ -1,6 +1,8 @@
 {
  "like": "base",
+ "town": {"lay_by": ["residential", "unclassified"]},
  "life": {
+  "park": "road",
   "bikes": 0.35,
   "assets": [
    "assets/people/walkers_west",

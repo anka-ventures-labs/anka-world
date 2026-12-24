@@ -27,7 +27,7 @@ Make the records again after every new town, whose outlines they were made from.
 - **`walls`** in a row are walls read off a photograph from end to end: `[{"long": 52.4, "cells": [["window", 2.1], ["balcony", 3.4], ...]}]`, left to right as seen. A wall takes the one nearest in length, if it is within a fifth, and stretches it. Every other wall takes `repeat`.
 - **`palette`** in a zone paints these storeys from another palette, a sandstone foot under white floors.
 - **`unit`** cuts a long front into houses of about that width, each with its own palette. **`pair`** cuts it into two that mirror each other. **`face`** picks a front for a house on no street: the `wide` or the `narrow` side.
-- **`roof`**: bodies on the smallest rectangle around the outline. Sizes up to 1 are shares, above that metres. `faces` turns a gable to the front, over the wall, and mirrors it in a pair. `fill` is how much of the rectangle the outline must fill. `any` tries places until the whole foot stands on the roof.
+- **`roof`**: bodies on the smallest rectangle around the outline. Sizes up to 1 are shares, above that metres. `faces` turns a gable to the front, over the wall, and mirrors it in a pair. `fill` is how much of the rectangle the outline must fill. `any` tries places until the whole foot stands on the roof. `every` repeats a body, such as a dormer, for each so many metres of the front.
 
 ## Reading a front off a photograph
 

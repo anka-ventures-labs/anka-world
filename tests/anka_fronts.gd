@@ -107,6 +107,31 @@ func _initialize():
 				for mesh in row.parts: wanted += row.parts[mesh].size() / 20
 			check(kept == wanted and (wanted > 0) == (one._away(one.index.sections[0], at) < 60.0 or not one.shown.is_empty()), "%d cells are drawn of %d" % [kept, wanted])
 			check(one._all.size() <= one._kinds.size() * 2, "More draws than shapes")
+		# With boxes, what is high up leaves its shadow to them: the rest of each wall begins where its cells end.
+		one.tall = 6.0
+		var row: Dictionary = one.index.sections.reduce(func(a, b): return b if b.high[1] - b.low[1] > a.high[1] - a.low[1] else a)
+		there = Vector3(row.low[0], 0, row.low[2])
+		var wall := PackedFloat32Array([row.low[0], row.low[2], row.high[0], row.low[2], row.high[1]])
+		one.boxes(wall)
+		one.fill(there + Vector3(5000, 0, 0))
+		one.fill(there)
+		var over := 0
+		for id in one.shown:
+			var parts: Dictionary = one.shown[id].parts
+			for key in parts:
+				for k in range(0, parts[key].size(), 20): check((parts[key][k + 7] > one.shown[id].row.low[1] + 6.0) == (key >= one.HIGH), "a cell on the wrong side of the line")
+				if key >= one.HIGH: over += parts[key].size() / 20
+		check(over > 0, "nothing is high up")
+		# Whoever throws has none of them.
+		var thrown := 0
+		for key in one._all:
+			if key.y == 1 and one._all[key].visible: thrown += one._all[key].multimesh.visible_instance_count if one._all[key].multimesh.visible_instance_count >= 0 else one._all[key].multimesh.instance_count
+		var low := 0
+		for one_ in one.shown.values():
+			for key in one_.parts: low += one_.parts[key].size() / 20 if one_.throws and key < one.HIGH else 0
+		check(thrown == low, "%d cells throw a shadow of their own in place of %d" % [thrown, low])
+		var box: MeshInstance3D = one.get_children().filter(func(n): return n is MeshInstance3D and n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)[0]
+		check(box.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2][0].x <= row.low[1] + 6.01, "the box begins over the cells that leave it their shadow")
 		one.free()
 		check(fronts.shown.size() == due.size() and fronts.counted.near_triangles > 0, "%d near sections of %d" % [fronts.shown.size(), due.size()])
 		fronts.fill(there + Vector3(5000, 0, 0))
