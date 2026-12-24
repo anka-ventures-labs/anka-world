@@ -1,0 +1,55 @@
+{
+ "note": "An invented flat: a living room with a kitchen nook, a bedroom and a bathroom.",
+ "shell": {"ceiling_height": 2.7, "wall_thickness": 0.12, "baseboard": {"height": 0.08, "finish": "joinery.white"}},
+ "start": [2.0, 5.0],
+ "rooms": [
+  {"id": "main", "name": "Living room",
+   "rects": [{"min": [0, 0], "max": [5.2, 4]}, {"min": [0, 4], "max": [2.6, 6]}],
+   "finishes": {"floor": "floor.main"},
+   "accents": [{"axis": "x", "at": 5.2, "finish": "accent.wall", "to": 4}],
+   "lighting": {"downlights": [[1.4, 1.1], [3.8, 1.1], [1.4, 3], [3.8, 3], [1.5, 5]]}},
+  {"id": "bed", "name": "Bedroom", "min": [5.2, 0], "max": [8.6, 4], "finishes": {"floor": "floor.main"}},
+  {"id": "bath", "name": "Bathroom", "min": [2.6, 4], "max": [5.2, 6], "floor_y": -0.015,
+   "finishes": {"floor": "tile.floor", "wall_tile": "tile.cool"},
+   "soffits": [{"min": [2.6, 4], "max": [5.2, 6], "height": 2.4}]}
+ ],
+ "openings": [
+  {"id": "front_door", "kind": "door", "wall_axis": "z", "wall_coord": 6, "center": 1.9, "width": 0.92, "from_room": "main", "to_room": "exterior", "swing_dir": -1, "hinge": 1, "landing": {}},
+  {"id": "bed_door", "kind": "door", "wall_axis": "x", "wall_coord": 5.2, "center": 3.3, "width": 0.82, "from_room": "main", "to_room": "bed", "hinge": 1, "swing_dir": 1, "height": 2.1},
+  {"id": "bath_door", "kind": "door", "wall_axis": "z", "wall_coord": 4, "center": 3.3, "width": 0.76, "from_room": "main", "to_room": "bath", "hinge": -1, "swing_dir": 1, "height": 2.1},
+  {"id": "balcony", "kind": "slider", "wall_axis": "z", "wall_coord": 0, "center": 2.6, "width": 2.6, "from_room": "main", "active": 1, "height": 2.35, "curtain": {"style": "pleat_sheer"}},
+  {"id": "bed_window", "kind": "window", "wall_axis": "x", "wall_coord": 8.6, "center": 2, "width": 1.8, "from_room": "bed", "sill": 0.8, "height": 2.2, "active": -1, "curtain": {"style": "blackout"}},
+  {"id": "bath_window", "kind": "window", "style": "fixed", "wall_axis": "x", "wall_coord": 5.2, "center": 5, "width": 0.7, "from_room": "bath", "sill": 1.3, "height": 2.1, "frosted": true, "pelmet": false}
+ ],
+ "fixtures": [
+  {"id": "kitchen", "type": "kitchen_run", "room": "main", "pos": [0.395, 4.85], "yaw_deg": 90,
+   "params": {"modules": ["drawers", "door", "oven", "door"], "sink": "single", "sink_at": 1, "hob_at": 2.5}},
+  {"id": "sofa", "type": "sofa", "style": "box_3seat", "room": "main", "pos": [0.53, 1.6], "yaw_deg": 90},
+  {"id": "coffee_table", "type": "coffee_table", "style": "slab", "room": "main", "pos": [1.75, 1.6], "yaw_deg": 90},
+  {"id": "media", "type": "low_cabinet", "style": "doors", "room": "main", "pos": [4.92, 1.5], "yaw_deg": 270, "params": {"width": 1.8}},
+  {"id": "tv", "type": "tv", "room": "main", "pos": [5.08, 1.5], "yaw_deg": 270, "size": [0.1, 1.3]},
+  {"id": "picture", "type": "picture", "style": "framed", "room": "main", "pos": [0.077, 1.6], "yaw_deg": 90, "params": {"width": 1.1, "height": 0.75, "bottom": 1.3}},
+  {"id": "bed", "type": "bed", "style": "upholstered_channel", "room": "bed", "pos": [7.15, 1.145], "yaw_deg": 0, "size": [1.7, 2.17], "params": {"duvet": 0.25}},
+  {"id": "nightstand", "type": "low_cabinet", "room": "bed", "pos": [6.0, 0.26], "size": [0.45, 0.4]},
+  {"id": "wardrobe", "type": "wardrobe", "style": "sliding", "room": "bed", "pos": [7.45, 3.63], "yaw_deg": 180, "size": [2.1, 0.612], "mirror_x": true},
+  {"id": "washstand", "type": "basin_mirror", "style": "framed", "room": "bath", "pos": [4.2, 5.65], "yaw_deg": 180, "size": [0.9, 0.574], "params": {"mirror_width": 0.8}},
+  {"id": "toilet", "type": "toilet", "room": "bath", "pos": [4.78, 4.46], "yaw_deg": 270},
+  {"id": "shower", "type": "shower", "style": "walk_in", "room": "bath", "pos": [3.16, 5.45], "yaw_deg": 180, "size": [1.0, 0.98]},
+  {"id": "lamp", "type": "pendant", "room": "main", "pos": [1.75, 1.6], "params": {"drop": 0.8}}
+ ],
+ "props": [
+  {"id": "vase", "type": "vase", "on": "coffee_table.top", "offset": [0.3, 0, 0], "movable": true},
+  {"id": "cup", "type": "cup", "on": "coffee_table.top", "offset": [-0.2, 0, 0.1], "movable": true},
+  {"id": "cushion", "type": "pillow", "on": "sofa.seat", "offset": [0.7, 0, -0.12]},
+  {"id": "bed_pillow", "type": "pillow", "style": "bed", "on": "bed.pillows", "offset": [-0.35, 0, 0]},
+  {"id": "reading_lamp", "type": "table_lamp", "on": "nightstand.top"},
+  {"id": "plant", "type": "plant_pot", "room": "main", "pos": [4.75, 0.55], "params": {"diameter": 0.36}},
+  {"id": "soap", "type": "bottle", "on": "washstand.top", "offset": [0.38, 0, -0.1], "movable": true}
+ ],
+ "finishes": {
+  "floor.main": {"class": "plank", "base_rgb": [168, 132, 96]},
+  "accent.wall": {"class": "emulsion", "base_rgb": [142, 160, 150]},
+  "textile.light": {"class": "fabric", "base_rgb": [186, 176, 160]},
+  "textile.seat": {"class": "canvas", "base_rgb": [96, 112, 122]}
+ }
+}

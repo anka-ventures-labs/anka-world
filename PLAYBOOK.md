@@ -121,6 +121,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Handling | Doors, sliding panels, curtains, taps, seats and things to pick up, with the rules that keep them out of walls and walkers | The model's nodes, points and colliders, the prompts' look and the keys |
 | Walking | A body moved by keys or by a tap on the floor, its way round things and through doors, low steps, jumps, shoes on uneven ground, gait and an eye that follows | Floors, blocks, the moving leaves, the start, the keys and where the eye looks |
 | Measuring | What a finger points at, a tape that finds corners and straightens, and a verdict on furniture: room, doors, the open side and the way to it | The model's triangles by thing, floors, things, doors and panels, the pieces on offer, the words and the buttons |
+| Furnished rooms | Walls, openings, kitchens, bathrooms, furniture and small things from numbers: 87 kinds in many styles, with seats, doors, blocks, the walking grid and baked light. See [tools/interior](tools/interior/README.md) | A plan in metres, what stands where, finishes as class and colour, and what this place has that others do not |
 | Baked room light | Sky, lamps and all bounces in two pictures per page, for browsers and phones, and the shader that reads them | Surfaces with their colours, lamp places, the sky, and which things move |
 | Weapons | 45 weapons and what they need: bullets, pellets, rockets and grenades with travel time, blasts lessened by cover, smoke that hides, single to automatic fire, every kind of action and reload, recoil, moving parts, flash and cases, and swings of hand weapons that chain, strike and are parried. Tools that dress open models | What a hit does, hands and stance, keys, and the credit of every model shipped. [ROSTER.md](tools/weapons/ROSTER.md) says which are weak |
 | Fixtures | A charging post and a petrol pump, and one script that stands such things in a place, with parts that come and go, pictures of the place's own and lamps that follow the night. See [assets](assets/README.md) | Where they stand, prices and names, who uses them |
@@ -162,6 +163,15 @@ write down that you chose them. Those who talk stand about a metre apart and fac
 Every car folder beside the player's own joins the traffic, as often and in the colours that its sheet says. [assets](assets/README.md) lists what there is. For a car that is
 missing, look for an openly licensed model and write a recipe: [tools/vehicles](tools/vehicles/README.md). Then add it to the engine, not to the place, so that the next place has it
 too. `tools/vehicles/plates.py` draws the number plates of your country. Traffic is a large part of what tells one country from another: count what passes in a street video of the place before choosing.
+
+### Rooms that one can enter
+
+1. Measure or trace the plan. Room edges run along the middle of the walls. Write it down as [tools/interior](tools/interior/README.md) says, first without furniture, and walk through it.
+2. Take each piece of furniture from a photograph: its kind and style from the [catalogue](tools/interior/CATALOG.md), then its measured size. What the catalogue lacks is an `assembly` or an archetype of its own, given back here.
+3. Colours come last, from a photograph with something white in it. Get the scanned wood with `tools/polyhaven.py` before judging any.
+4. Bake a draft, look at every room, and only then bake for the game.
+
+The defaults are a neutral home of today. A café, a cabin or a house of 1900 looks wrong with them until its heights, skirtings, doors and finishes are its own.
 
 ### Rocks where they really are
 
