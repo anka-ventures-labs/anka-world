@@ -7,7 +7,8 @@
   box    [south, west, north, east] in degrees, or left out for all that the points need and 0.3 degrees more
 
 OUT.json has `line`, [[lon, lat], ...] from beginning to end, its `metres`, and who drew the map. Where the numbers have a gap, such as a junction, the line goes straight
-over it, 400 metres at most, and says how often. It is good for cutting a road into stretches (tools/landscape/onward.py). The road itself comes from the map of each stretch.
+over it, 400 metres at most, and says how often. It does so only between pieces that hang together nowhere under
+one number. It is good for cutting a road into stretches (tools/landscape/onward.py). The road itself comes from the map of each stretch.
 """
 import datetime
 import heapq
@@ -60,6 +61,25 @@ def find(ways, plan):
     near = defaultdict(list)
     cell = lambda p: (math.floor(p[0] * 100), math.floor(p[1] * 100))
     for p in roads: near[cell(p)].append(p)
+    # Whether one gets from here to there on the road of one number. A hairpin comes near itself again, and nobody jumps across.
+    parts = []
+    for ref in plan["refs"]:
+        beside, part = defaultdict(list), {}
+        for way in ways:
+            if ref not in [r.strip() for r in way["tags"]["ref"].split(";")]: continue
+            p = [(q["lon"], q["lat"]) for q in way["geometry"]]
+            for a, b in zip(p, p[1:]): beside[a].append(b); beside[b].append(a)
+        for p in beside:
+            if p in part: continue
+            part[p], heap = p, [p]
+            while heap:
+                for q in beside[heap.pop()]:
+                    if q not in part:
+                        part[q] = p
+                        heap.append(q)
+        parts.append(part)
+    joined = lambda a, b: any(a in part and part[a] == part.get(b) for part in parts)
+    gaps_ = []
     for way in ways:
         for k in (0, -1):
             a = (way["geometry"][k]["lon"], way["geometry"][k]["lat"])
@@ -69,7 +89,8 @@ def find(ways, plan):
                     for b in near[(cell(a)[0] + i, cell(a)[1] + j)]:
                         long = metres(a, b)
                         # Dear enough that nobody leaves a road which goes on.
-                        if 0 < long < GAP: roads[a].append((b, long * 4 + 50, 1)); roads[b].append((a, long * 4 + 50, 1))
+                        if 0 < long < GAP and not joined(a, b): gaps_.append((a, b, long * 4 + 50))
+    for a, b, dear in gaps_: roads[a].append((b, dear, 1)); roads[b].append((a, dear, 1))
     spots = [min(roads, key=lambda p: metres(p, q)) for q in (plan["from"], *plan.get("via", []), plan["to"])]
     line, gaps = [spots[0]], 0
     for a, b in zip(spots, spots[1:]):

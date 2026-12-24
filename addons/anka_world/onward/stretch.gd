@@ -42,6 +42,7 @@ var net: Network
 var shore := {}
 var parked: Parked
 var visitors: Visitors
+var bridges: Array[Bridge] = []
 var materials: Array[ShaderMaterial] = []
 var _to_come: Array[Callable] = []
 
@@ -51,7 +52,7 @@ static func read(from: String, row := {}, look := {}) -> Dictionary:
 	var town_ := Town.read(from.path_join("town"))
 	if town_.is_empty() or not town_.has("land"): return {}
 	var out := {"folder": from, "row": row, "town": town_, "net": Network.new(), "photo": Surface.picture(from.path_join("ground.webp")), "bed": picture(town_.land.heights)}
-	out.net.open(from.path_join("town"))
+	if out.photo == null or not out.net.open(from.path_join("town")): return {}
 	for what in ["shore", "parked", "people"]:
 		if FileAccess.file_exists(from.path_join(what + ".json")): out[what] = JSON.parse_string(FileAccess.get_file_as_string(from.path_join(what + ".json")))
 	if FileAccess.file_exists(from.path_join("growth.json")):
@@ -63,8 +64,11 @@ static func read(from: String, row := {}, look := {}) -> Dictionary:
 		for name in DirAccess.get_directories_at(shelf):
 			var bridge := Bridge.new()
 			bridge.materials = look.get("bridges", {})
-			bridge.open(shelf.path_join(name), town_.footing)
 			out.bridges.append(bridge)
+			if bridge.open(shelf.path_join(name), town_.footing): continue
+			# A road over a hole is no road.
+			for one in out.bridges: one.free()
+			return {}
 	return out
 
 
@@ -128,7 +132,13 @@ func take(got: Dictionary, look: Dictionary) -> bool:
 	for mat in materials:
 		if look.has("bind"): look.bind.call(mat)
 		mat.set_shader_parameter("anka_air_share", 1.0)
-	for bridge in got.bridges: add_child(bridge)
+	# Both neighbours know a bridge near their line. It is drawn by the one in whose ground its middle lies, and so with all that stands there.
+	bridges.assign(got.bridges)
+	for bridge in bridges:
+		add_child(bridge)
+		bridge.visible = own.has_point(bridge.middle)
+	for what in ["parked", "people"]:
+		if got.has(what): got[what] = got[what].filter(func(one): return own.has_point(Vector2(one.at[0], one.at[1])))
 	# Those who stand there come when somebody comes near them.
 	if got.has("parked") and look.has("cars"): _to_come.append(func():
 		parked = Parked.new()
@@ -151,6 +161,16 @@ func _beyond(heights: Land.Heights, side: int) -> Rect2:
 		2: high.x = heights.x + (heights.columns - 1) * heights.cell
 		3: high.y = heights.z + (heights.rows - 1) * heights.cell
 	return Rect2(low, high - low)
+
+
+## The road does not go on through that side after all, so all ground that is known there is drawn.
+func end_at(side: int) -> void:
+	own = own.merge(_beyond(land.heights, side))
+	land.own = own
+	land.take({"heights": land.heights, "taken": land._taken})
+	town.own = own
+	town.take({"folder": town.folder, "plan": town.plan, "footing": town.footing, "land": town.ground})
+	for bridge in bridges: bridge.visible = own.has_point(bridge.middle)
 
 
 ## Its place in the world, where the world's zero lies at `origin` on the road's map. Patterns stay where they are.

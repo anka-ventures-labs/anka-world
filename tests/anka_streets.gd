@@ -34,6 +34,7 @@ func run(work: String) -> void:
 		for load in [[12, []], [26, [BIKE.merged({"share": 2.0})]]]: driving(town, name, load[0], load[1])
 		manners(town)
 		crowded(town, name)
+		carried(town, name)
 		town.queue_free()
 		await process_frame
 	enclosed(work)
@@ -217,6 +218,53 @@ func crowded(town: Town, name: String) -> void:
 			if i == 399: last.append(traffic.vehicles.map(func(v): return [v.lane, v.s, v.v]))
 		check(worst < 45.0, name + ": %d cars all stand for %.0f s" % [traffic.vehicles.size(), worst])
 	check(last[0] == last[1], name + ": the same traffic again")
+
+
+# The same streets with their zero elsewhere, again and again while everybody drives: nobody moves by it, not in a junction either, nobody loses the way that it was let into, and nobody touches.
+func carried(town: Town, name: String) -> void:
+	var plain: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(town.folder.path_join("network.json")))
+	var at := Vector3.ZERO
+	var traffic := Traffic.new()
+	traffic.setup(town.network(), 3)
+	traffic.unseen = func(_p): return false
+	traffic.fill(24, [{}, BIKE])
+	var most := 0.0
+	var turns := 0
+	var held := 0
+	var lost := 0
+	var touching := 0
+	for go in 24:
+		for i in 97: traffic.step(1 / 60.0)
+		var by := Vector3(192.0 * (go % 3 - 1), 0, 192.0 * (go % 5 - 2))
+		at += by
+		var moved: Dictionary = plain.duplicate(true)
+		for lane in moved.lanes:
+			for i in range(0, lane.points.size(), 3):
+				lane.points[i] += at.x
+				lane.points[i + 2] += at.z
+		var net := Network.new()
+		net.setup(moved)
+		var was := traffic.vehicles.map(func(v): return [traffic.pose(v), v.lane, v.holds.duplicate(), v.away])
+		traffic.carry_over(net, by)
+		for i in was.size():
+			var v: Dictionary = traffic.vehicles[i]
+			if was[i][3]: continue
+			most = maxf(most, traffic.pose(v).origin.distance_to(was[i][0].origin + by))
+			turns += int(net.is_turn(was[i][1]))
+			held += was[i][2].size()
+			lost += int(v.away or not v.loose.is_empty() or v.lane != was[i][1]) + was[i][2].size() - v.holds.size()
+	for f in 600:
+		traffic.step(1 / 60.0)
+		if f % 10: continue
+		for i in traffic.vehicles.size():
+			for j in i:
+				var v: Dictionary = traffic.vehicles[i]
+				var o: Dictionary = traffic.vehicles[j]
+				if v.away or o.away or minf(v.kind.width, o.kind.width) < 1.0: continue
+				touching += int(Contact.overlap(traffic.pose(v), traffic.pose(o), Vector2(v.kind.width, v.kind.length) * 0.5, Vector2(o.kind.width, o.kind.length) * 0.5).depth > 0.05)
+	check(turns > 5 and held > 5, name + ": %d in junctions and %d ways given are too few to tell" % [turns, held])
+	check(most < 0.05 and lost == 0, name + ": the zero moves and somebody with it, %.2f m, %d lost their lane or way" % [most, lost])
+	check(touching == 0, name + ": they touched %d times after it" % touching)
 
 
 # How fast a bend lets one go, whatever specks a slope or rounding put into the line.

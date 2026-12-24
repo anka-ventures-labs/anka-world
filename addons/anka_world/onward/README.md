@@ -28,7 +28,8 @@ Numbers of 32 bits place a thing to a millimetre within some 8 km, and to 3 cm a
 moves by `moved(by)`: cars, walkers, rain, sounds, plants. `by` is a whole number of metres and of 192, so tiles, sections and dice for plants fall where they fell before. Whatever keeps a place of its own has a
 `carry_over(by)`: `streets/ride.gd`, `traffic.gd`, `driver.gd`, `fleet.gd`, `walking/walker.gd`, `weather/rain.gd`, `audio/voices.gd`, `passes.gd`, `calls.gd`, `coast_sound.gd`, `planting/thicket.gd`. A new system needs one too.
 
-A saved game names the stretch beside the place.
+A saved game names the stretch beside the place. `start()` in a running game, to load one or to look at another place, may let go of the town that a ride still stands in. Carry the ride over afterwards, as in
+`moved`, with `by` from the old `origin` to the new one. If `start()` returns false, nothing has changed: tell `keep.refuse(slot, why)`, or the next save overwrites a game that only lacks its stretch.
 
 ## What was measured
 
@@ -42,4 +43,6 @@ that drive takes 11.7 ms a frame at 1280 by 720, 23 ms or less in 99 of 100 fram
 - Self-driving looks for its way within one stretch. `onward()` gives the next point on the way, 500 m into the next one.
 - Two flat maps of a round earth fit exactly where the road crosses, and within a metre 1.5 km beside it. There a step in the ground may show from the air.
 - A road that comes back to itself, or parts, is no list of stretches yet.
+- A stretch that cannot be read ends the road before it, with an error in the log. It is not asked for again until the game starts anew.
+- When a traffic light changes depends on the number of its junction within its stretch. One that is seen from both sides of a line may change its phase there.
 - Pictures of the ground lie uncompressed in video memory, about 90 MB for each stretch that is there.

@@ -70,10 +70,11 @@ def deck(line, ground, above, long):
         side = np.column_stack([-np.gradient(p[:, 1]), np.gradient(p[:, 0])])
         side /= np.maximum(np.hypot(*side.T), 1e-9)[:, None]
         seen = np.median([ground(p + side * o) + above(p + side * o) for o in (-2.0, 0.0, 2.0)], axis=0)
-        fit = np.ones(len(s), bool)
+        fit, off = np.ones(len(s), bool), np.full(len(s), np.inf)
         # A smooth line through it. Trees that lean over it and cars are left out again and again.
         for _ in range(6):
-            if fit.sum() < 8: break
+            # A bridge of six metres has seven places.
+            if fit.sum() < 6: break
             bend = np.polyfit(s[fit] - s.mean(), seen[fit], 2)
             off = seen - np.polyval(bend, s - s.mean())
             fit = np.abs(off) < max(0.15, 1.5 * np.median(np.abs(off[fit])))
@@ -132,7 +133,8 @@ def plan(way, row, ends, s, gap, line, half):
     post = max(round(long / 3.0), 1)
     return {
         "made": MADE,
-        "about": f"Over {str(row['over']).title()}, {row['year']}: number {row['number']} of the National Bridge Inventory, public domain, which gives {kind} in {int(row['spans'] or 1) + int(row['more'] or 0)} spans up to {row['span']} m, "
+        "about": "No bridge of the National Bridge Inventory lies there, so its kind and all sizes are reckoned from its length on the map" if not row["number"] else
+            f"Over {str(row['over'] or '?').title()}, {row['year'] or 'of a year not given'}: number {row['number']} of the National Bridge Inventory, public domain, which gives {kind} in {int(row['spans'] or 1) + int(row['more'] or 0)} spans up to {row['span']} m, "
             f"{row['long']} m long, {row['road']} m between kerbs and {row['deck']} m to its edges. Place and height from the laser survey. Reckoned: beams as deep as their span asks for, the longest span over the lowest ground, columns, "
             + ("a pierced railing of its time" if old else "a solid barrier of its time"),
         "way": way, "zero": at, "towards": on, "ends": [0, long], "half": half, "kerb": inner,
@@ -154,7 +156,8 @@ def crossings(given, home, out):
     if not book.exists():
         s, w, n, e = json.loads((folder / "map.json").read_text())["box"]
         book.write_text(json.dumps(inventory((w, s, e, n)), indent=1) + "\n")
-    rows = json.loads(book.read_text())
+    # An inventory leaves out what nobody filled in.
+    rows = [{**dict.fromkeys(FIELDS), **row} for row in json.loads(book.read_text())]
     own = {}
     for path in out.glob("*_bridge.json"):
         said = json.loads(path.read_text())
@@ -170,10 +173,11 @@ def crossings(given, home, out):
         if line.length < 6: continue
         name = way.replace("/", "_")
         def off(row): return line.distance(Point(town.plane.metres(*row["at"])))
-        near = sorted((off(r), r["number"], r) for r in rows if off(r) < 60 and float(r["deck"] or 0) > 4)
-        row = near[0][2] if near else {"number": "", "over": "", "year": 0, "kind": "02", "spans": 1, "more": 0, "span": 0, "long": 0, "road": 0, "deck": 0}
+        # Less than 4 metres wide is for feet.
+        near = sorted((off(r), str(r["number"]), k) for k, r in enumerate(rows) if off(r) < 60 and (r["deck"] is None or float(r["deck"]) == 0 or float(r["deck"]) > 4))
+        row = rows[near[0][2]] if near else {**dict.fromkeys(FIELDS), "number": "", "over": "", "kind": "02"}
         if row["kind"] not in KINDS:
-            told.append(f"{way}: number {row['number']} over {row['over']}, {row['year']}, is of kind {row['kind']}. Measure it: bridge.py")
+            told.append(f"{way}: number {row['number']} over {row['over'] or '?'}, {row['year'] or '?'}, is of kind {row['kind']}. Measure it: bridge.py")
             continue
         found = deck(line, ground, above, float(row["long"] or 0))
         if found is None:
@@ -187,7 +191,7 @@ def crossings(given, home, out):
         some = np.unique(np.r_[0, np.arange(0, len(s), 3), len(s) - 1])
         heights[way] = [[*degrees(p[i]), round(float(high[i]), 2)] for i in some]
         made.append(way)
-        told.append(f"{way}: number {row['number'] or '?'} over {row['over'] or '?'}, {row['year']}, {ends[1] - ends[0]:.0f} m long, up to {gap.max():.1f} m over the ground")
+        told.append(f"{way}: number {row['number'] or '?'} over {row['over'] or '?'}, {row['year'] or '?'}, {ends[1] - ends[0]:.0f} m long, up to {gap.max():.1f} m over the ground")
     changes["heights"], changes["decks"], changes["crossings"] = heights, decks, made
     (home / given["changes"]).write_text(json.dumps(changes) + "\n")
     return told

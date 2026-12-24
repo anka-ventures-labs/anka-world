@@ -183,6 +183,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A map carries the names of those who drew it.** Ask for it without them (`out;`, not `out meta;`), before it goes into a public repository.
 - **What a survey sees is not always what it says.** It called a bridge a row of tall trees and a cliff a forest. Look at the tallest things first.
 - **A bird 80 m up is a tree to a laser.** One echo on a bare ridge became a redwood that could be seen for miles. `growth.py` drops columns that no tree could be.
+- **What is let go is still held by somebody.** A rig kept every material it had ever lit, and a ride stood in a town that was gone. Hold loosely, and test the jump to a far place, not only the drive to the next.
+- **A failure must have an end.** A stretch that could not be read left a road into nothing. Break one file on purpose in a test, and decide what the player sees.
 - **The map's bridge is longer than the bridge.** People draw it from sign to sign, and the ground beside its ends was dug away. Take the length from an inventory or a survey.
 - **Public books know every plain bridge.** Year, spans, widths, down to 6 metres long. Measure by hand only the ones that people come to see.
 - **The map's road is beside the road.** Up to 8 m in the hills. Lay it over the photograph before anything stands beside it.

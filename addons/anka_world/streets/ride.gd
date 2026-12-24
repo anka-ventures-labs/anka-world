@@ -313,14 +313,16 @@ func carry_over(on: Town, by: Vector3, what := {}) -> void:
 func state() -> Dictionary: return {"pose": driver.pose, "seated": seated, "outside": outside}
 
 
-## `walker` is where whoever got out of it stands.
-func restore(from: Dictionary, walker := Vector3.INF) -> void:
+## `walker` is where whoever got out of it stands. `clear` says whether a car has room in a pose, given that and half its size, for a road where it may stand in another place than its driver:
+## onward/road.gd has one.
+func restore(from: Dictionary, walker := Vector3.INF, clear := Callable()) -> void:
 	if not from.get("pose") is Transform3D: return
 	set_down(from.pose)
 	seated = from.get("seated", false)
 	outside = from.get("outside", false)
 	# The town may have changed since.
-	if not town.footing.body_clear(driver.pose, _half) and (seated or not park(walker if walker.is_finite() else driver.pose.origin)):
+	var room: bool = clear.call(driver.pose, _half) if clear.is_valid() and not seated else town.footing.body_clear(driver.pose, _half)
+	if not room and (seated or not park(walker if walker.is_finite() else driver.pose.origin)):
 		driver.rescue()
 		car.transform = driver.stand(0.0)
 	_solid(walker)

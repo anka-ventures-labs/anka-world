@@ -56,6 +56,8 @@ var _task := -1
 var _coming := {}
 var _box := [{}]
 var _hidden := {}
+# Of all seas, or waves would break off at the line between two.
+var _clock := 0.0
 
 
 func open(path: String, from: String) -> bool:
@@ -73,7 +75,7 @@ func open(path: String, from: String) -> bool:
 		push_error("No stretch of it in " + from)
 		return false
 	# It goes on from there, but not yet.
-	if list[-1].ends.size() > mini(list.size() - 1, 1): list[-1].open = list[-1].ends[-1]
+	if list[-1].get("ends", []).size() > mini(list.size() - 1, 1): list[-1].open = list[-1].ends[-1]
 	folder = from
 	for some in [look.get("finishes", {}), look.get("bridges", {})]:
 		for mat in some.values():
@@ -103,16 +105,19 @@ func row(id: String) -> Dictionary:
 	return {}
 
 
-## There, with all that is in sight, at once.
+## There, with all that is in sight, at once. False if there is no such stretch or it cannot be read, and then nothing has changed.
 func start(id: String, at: Vector3) -> bool:
 	_wait()
 	var one := row(id)
 	if one.is_empty():
 		push_error("The road has no stretch called " + id)
 		return false
-	_move_to(Vector2i(int(one.at[0]), int(one.at[1])))
-	if not stretches.has(id) and not _join(Stretch.read(folder.path_join(id), one, look)): return false
+	# Nothing moves before it is there.
+	if not stretches.has(id) and not _join(Stretch.read(folder.path_join(id), one, look)):
+		push_error("The stretch called %s cannot be read" % id)
+		return false
 	here = stretches[id]
+	_move_to(here.at)
 	fill(at)
 	return true
 
@@ -135,6 +140,7 @@ func follow(dt: float, eye: Vector3) -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task): _wait()
 	for id in stretches.keys():
 		var one: Stretch = stretches[id]
+		if one.sea: one.sea.clock = _clock
 		if one != here and one.away(eye) > drop: _leave(id)
 		else: one.follow(dt, eye)
 	for id in _hidden.keys():
@@ -142,6 +148,7 @@ func follow(dt: float, eye: Vector3) -> void:
 			_show(_hidden[id])
 			_hidden.erase(id)
 			break
+	_clock += dt
 	if _task < 0: _next(eye)
 	if hills:
 		_lay_hills(eye)
@@ -154,14 +161,35 @@ func follow(dt: float, eye: Vector3) -> void:
 ## Whether somebody has gone over an end by now, into the next stretch. If so, everything has moved, and `moved` has told by how much.
 func cross(body: Vector3) -> bool:
 	if here == null or here.away(body) < PAST: return false
-	for one: Stretch in stretches.values():
-		if one == here or one.away(body) > 0.0: continue
-		var by := Vector3(origin.x - one.at.x, 0, origin.y - one.at.y)
-		here = one
-		_move_to(one.at)
-		moved.emit(by)
-		return true
+	for go in 2:
+		for one: Stretch in stretches.values():
+			if one == here or one.away(body) > 0.0: continue
+			# Somebody was faster than the threads. A pause is better than no ground.
+			if _hidden.has(one.id):
+				one.fill(body)
+				_hidden.erase(one.id)
+				_show(one)
+			var by := Vector3(origin.x - one.at.x, 0, origin.y - one.at.y)
+			here = one
+			_move_to(one.at)
+			moved.emit(by)
+			return true
+		if _task < 0: break
+		_wait()
 	return false
+
+
+## The stretch that is there and whose own ground a point in the world lies on, or null.
+func whose(at: Vector3) -> Stretch:
+	for one: Stretch in stretches.values():
+		if one.box().has_point(Vector2(at.x, at.z)): return one
+	return null
+
+
+## Whether a car of half that size has room in a pose, for ride.restore(). Where nobody knows the ground now it may stay as it is.
+func clear(pose: Transform3D, half: Vector2) -> bool:
+	var one := whose(pose.origin)
+	return one == null or one.town.footing.body_clear(pose.translated(-one.position), half)
 
 
 ## The ground in the world, where any stretch that is there knows it.
@@ -233,8 +261,20 @@ func _wait() -> void:
 	if _task < 0: return
 	Threads.finish(_task)
 	_task = -1
-	if not _join(_box[0]): list = list.filter(func(one): return one.id != _coming.id)
+	var fine := _join(_box[0])
 	_box = [{}]
+	if fine: return
+	push_error("The stretch called %s cannot be read. The road ends before it" % _coming.id)
+	var bad := list.find_custom(func(one): return one.id == _coming.id)
+	var mine := list.find_custom(func(one): return here != null and one.id == here.id)
+	list = list.slice(bad + 1) if bad < mine else list.slice(0, bad)
+	if list.is_empty(): return
+	var last: Dictionary = list[0] if bad < mine else list[-1]
+	if last.get("ends", []).is_empty(): return
+	last.open = last.ends[0] if bad < mine else last.ends[-1]
+	if stretches.has(last.id):
+		stretches[last.id].end_at(int(last.open))
+		_share_out()
 
 
 func _join(got: Dictionary) -> bool:

@@ -17,8 +17,13 @@ var _near := {}
 var _boxes: Array[Rect2] = []
 
 
-func open(folder: String) -> void:
-	setup(JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("network.json"))))
+func open(folder: String) -> bool:
+	var got = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("network.json")))
+	if not got is Dictionary or not got.get("lanes") is Array:
+		push_error("No lanes in " + folder)
+		return false
+	setup(got)
+	return true
 
 
 func setup(data: Dictionary) -> void:

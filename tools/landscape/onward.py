@@ -21,7 +21,8 @@ from one to the next is adding a whole number of metres. North is up in all of t
 
 OUT/../stretches.json lists what was cut, [{"id", "at": [x, z] of its middle seen from that of the first, "own": [x0, z0, x1, z1], "ends": sides through
 which the road goes on, 0 west, 1 north, 2 east, 3 south, "on": a point of the road beyond each of these, "box"}]. Photographs and laser surveys are found at Microsoft's
-Planetary Computer: NAIP and USGS 3DEP, both public domain. Elsewhere, write `photo` and `high` for each stretch yourself.
+Planetary Computer: NAIP and USGS 3DEP, both public domain. Outside the United States it cuts the road, but finds
+no photograph and stops: another source of them has to be added first.
 """
 import json
 import math
@@ -63,6 +64,32 @@ def further(line, i, start, metres):
     rest = np.vstack([start, line[i + 1:]])
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(rest, axis=0).T))]
     return [round(float(np.interp(metres, s, rest[:, k])), 1) for k in (0, 1)]
+
+
+def beyond(line, i, start, own):
+    """Half a kilometre along a line from `start`, or as far as that gets into the ground `own`: a road may turn back over the end once more."""
+    x0, z0, x1, z1 = own
+    for metres in range(ON, 0, -20):
+        x, z = further(line, i, start, metres)
+        if x0 < x < x1 and z0 < z < z1: return [x, z]
+    raise SystemExit(f"The road does not get into the next stretch at {[round(float(v)) for v in start]}")
+
+
+def for_good(line, own, begin, long):
+    """The last time that a line leaves the box before it stays outside for the length of a stretch, as crossing() tells it."""
+    found = crossing(line, own, begin)
+    x0, z0, x1, z1 = own
+    while found:
+        i, t, side = found
+        start = line[i] + t * (line[i + 1] - line[i])
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(np.vstack([start, line[i + 1:]]), axis=0).T))][1:]
+        back = np.flatnonzero((s < long) & (line[i + 1:, 0] > x0) & (line[i + 1:, 0] < x1) & (line[i + 1:, 1] > z0) & (line[i + 1:, 1] < z1))
+        # The point after the end lies on its line now and then.
+        if not len(back) or back[0] == 0 and len(back) == 1: return found
+        more = crossing(line, own, i + 1 + int(back[-1]))
+        if more is None or more == found: return found
+        found = more
+    return None
 
 
 def onto(v, up): return int((math.ceil if up else math.floor)(v / GRID) * GRID)
@@ -107,36 +134,41 @@ def cut(line, first, long, beside, names):
     """The stretches, and for each the line of the road in its own metres."""
     south, west, north, east = first["box"]
     plane = Plane((south + north) / 2, (west + east) / 2)
-    out = [{"id": first["id"], "at": [0, 0], "own": list(first["own"]), "box": list(first["box"])}]
+    out = [{"id": first["id"], "at": [0, 0], "own": list(first["own"]), "box": list(first["box"]), "ends": [], "on": []}]
     own, at, begin, planes = first["own"], (0, 0), 0, [plane]
     for name in names:
         here = np.array([plane.metres(*p) for p in line])
         inside = (here[:, 0] >= own[0]) & (here[:, 0] <= own[2]) & (here[:, 1] >= own[1]) & (here[:, 1] <= own[3])
         if len(out) == 1: begin = int(np.argmax(inside)) if inside.any() else 0
-        left = crossing(here, own, begin)
+        left = for_good(here, own, begin, long)
         if left is None: break
         i, t, side = left
         start = here[i] + t * (here[i + 1] - here[i])
         found = ahead(here, i, start, side, long, beside, own)
         if found is None: break
         box, leaves = found
+        # Whoever drives along it has ground everywhere, also where it goes over the end more than once.
+        way = here[begin + 1:i + 1]
+        lost = ~np.any([(way >= b[:2]).all(1) & (way <= b[2:]).all(1) for b in (np.array(own), np.array(box))], axis=0)
+        if lost.any(): raise SystemExit(f"The road leaves the ground of {out[-1]['id']} at {line[begin + 1 + int(lost.argmax())]}. Make `beside` wider or `long` another length")
         middle = [round((box[k] + box[k + 2]) / 2 / APART) * APART for k in (0, 1)]
         # Its middle on the round earth, so that the road crosses at the same place in both.
         lon, lat = line[i][0] + t * (line[i + 1][0] - line[i][0]), line[i][1] + t * (line[i + 1][1] - line[i][1])
         x, z = start[0] - middle[0], start[1] - middle[1]
         new = Plane(lat + z / plane.north, lon)
         for _ in range(4): new = Plane(lat + z / new.north, lon - x / new.east)
+        before = [v - middle[k % 2] for k, v in enumerate(own)]
         plane, own, at, begin = new, [v - middle[k % 2] for k, v in enumerate(box)], (at[0] + middle[0], at[1] + middle[1]), i
         planes.append(plane)
         # Half a kilometre on, each way: where whoever drives by itself is going, and so comes over the end.
-        out[-1]["ends"] = out[-1].get("ends", []) + [side]
-        out[-1]["on"] = out[-1].get("on", []) + [further(here, i, start, ON)]
+        out[-1]["ends"].append(side)
+        out[-1]["on"].append(beyond(here, i, start, box))
         there = np.array([plane.metres(*p) for p in line])
         entry = np.array(plane.metres(lon, lat))
-        out.append({"id": name, "at": [int(v) for v in at], "own": [int(v) for v in own], "ends": [(side + 2) % 4], "on": [further(there[::-1], len(line) - 2 - i, entry, ON)], "box": None})
+        out.append({"id": name, "at": [int(v) for v in at], "own": [int(v) for v in own], "ends": [(side + 2) % 4], "on": [beyond(there[::-1], len(line) - 2 - i, entry, before)], "box": None})
     if len(out) > 1:
         # The last goes on as well, one day. Until then its road ends short of there.
-        left = crossing(there, own, begin)
+        left = for_good(there, own, begin, long)
         out[-1]["ends"].append(leaves)
         out[-1]["on"].append(further(there, left[0], there[left[0]] + left[1] * (there[left[0] + 1] - there[left[0]]), ON) if left else out[-1]["on"][0])
     return out, planes
@@ -175,8 +207,9 @@ def plants(box, ask=sheets):
 
 
 def coarse(box):
-    """Sheets of the USGS at a third of an arc second, a degree wide, named by their north-western corner."""
+    """Sheets of the USGS at a third of an arc second, a degree wide, named by their north-western corner. None outside the United States without Alaska."""
     south, west, north, east = box
+    if south < 17 or north > 50 or west < -161 or east > -64: return []
     out = []
     for lat in range(math.floor(south) + 1, math.floor(north) + 2):
         for lon in range(math.floor(west), math.floor(east) + 1):

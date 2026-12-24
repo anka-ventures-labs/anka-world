@@ -527,7 +527,7 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `threads.gd`: `settle()` lets a game quit. Godot 4.7.2 never ends if work of low priority still waits for its turn at that moment, and a group that is done can leave some behind on a busy machine. It could also have caught somebody who
   plays. `landscape/land.gd` and `planting/thicket.gd` call it when they leave the tree. `tests/anka_quit.gd` hangs every time without it.
 
-## A road longer than one place · 25 December 2026
+## A road longer than one place · 24 December 2026
 
 - `addons/anka_world/onward/`: `road.gd` plays a road of many stretches without a stop. The next is read on another thread while somebody drives, the last one let go, and at each end the whole world moves by whole metres so that numbers
   stay small. `stretch.gd` is one of them out of its folder, `grown.gd` tells the plants of all as one ground. Everything that keeps a place of its own has a `carry_over`.
@@ -544,3 +544,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `tools/measuring/along.py`: `zero` pins the beginning of the ruler.
 - `grade.py` refused heights whose box, given in degrees, ends a tenth of a millimetre beside the grid.
 - `tests/road.py` and `tests/anka_onward.gd`: two invented roads in stretches, one along a coast, one inland on the other side of the earth, driven over the line.
+- After a review by another model, fifteen repairs. A stretch that cannot be read ends the road before it instead of leaving a hole, and `start()` changes nothing if it fails. Whoever is faster than the reading waits, and
+  does not fall. Cars in the middle of a turn go over a line on their lane and give back the junction they held. `route.py` joins pieces of one road number only where they meet, `crossings.py` takes books with empty fields
+  and bridges of 6 m, `onward.py` refuses a road that leaves both boxes and asks for American photographs only in America.
+- `light_rig.gd` holds what `bind()` gets loosely, so that a place that is let go takes its pictures along. `keep.gd` has `refuse(slot, why)`: a game whose place is not there today is not saved over.
+- `ride.restore()` takes a rule for free room, and `road.clear()` is that rule on a road of many stretches. `road.whose(at)` tells whose ground a point lies on.

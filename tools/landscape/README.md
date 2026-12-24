@@ -18,7 +18,7 @@ A stretch of road through hills or along a coast, out of surveys and photographs
 | 11 | `shore.py` | Where the sea breaks and how open each stretch is to the swell, for `audio/coast_sound.gd` |
 | 12 | `tools/measuring/along.py` | The road pulled straight with a ruler along it, to read off what stands beside it, such as parked cars |
 
-`heights.py` packs the heights of steps 5 and 10 to a fifth of their size. Files made before 25 December 2026 have to be made again.
+`heights.py` packs the heights of steps 5 and 10 to a fifth of their size. Files made before 24 December 2026 have to be made again.
 
 Every tool explains its plan at the top of its file. All take paths from the folder of the plan, and give the same files for the same input.
 

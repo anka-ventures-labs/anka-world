@@ -7,6 +7,8 @@ extends Node3D
 ##   bridge.open("res://data/bridges/bixby", town.footing)            # its railings stop feet and wheels
 
 var materials := {}
+## Where its middle lies, in its own metres.
+var middle := Vector2.ZERO
 var _plain := StandardMaterial3D.new()
 
 
@@ -16,6 +18,7 @@ func open(folder: String, footing: Object = null) -> bool:
 		push_error("No bridge of version 1 in " + folder)
 		return false
 	_plain.albedo_color = Color(0.42, 0.4, 0.36)
+	var all := AABB()
 	for name: String in read.pieces:
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()
@@ -23,7 +26,11 @@ func open(folder: String, footing: Object = null) -> bool:
 			push_error("Unreadable piece " + name)
 			return false
 		# As they were read and not back from the graphics card, which would wait for a frame: this also runs on other threads.
-		for one: GLTFMesh in state.meshes: add_child(_lighter(one.mesh))
+		for one: GLTFMesh in state.meshes:
+			var node := _lighter(one.mesh)
+			all = node.mesh.get_aabb() if get_child_count() == 0 else all.merge(node.mesh.get_aabb())
+			add_child(node)
+	middle = Vector2(all.get_center().x, all.get_center().z)
 	if footing: footing.add_walls(read.walls)
 	return true
 

@@ -99,6 +99,9 @@ func _finds() -> bool:
 	me.stop = me.to_s if me.lane == me.to else INF
 	me.plan = PackedInt32Array()
 	traffic.choose(me)
+	# What it was let into and does not take now is free for others.
+	for id in me.holds.duplicate():
+		if id != me.lane and not me.plan.has(id) and not me.tail.has(id): traffic._release(me, id)
 	return true
 
 
