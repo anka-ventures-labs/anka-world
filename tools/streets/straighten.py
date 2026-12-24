@@ -246,7 +246,7 @@ def straighten(plan):
                 if np.isfinite(given).any() and np.hypot(*(line[np.isfinite(given)] + (given[:, None] * across(line))[np.isfinite(given)] - p).T).min() < STEP: off[i] = 0.0
             sure = np.isfinite(off)
             lined = float(sure.mean())
-            if sure.any(): found = smooth(found + bridged_over(off)[:, None] * across(found), 4.0)
+            if sure.any(): found = found + ndimage.gaussian_filter1d(bridged_over(off), 4.0 / STEP, mode="nearest")[:, None] * across(found)
         # Where this road meets another, that one has to follow.
         for i, node in enumerate(nodes):
             near = found[np.hypot(*(found - raw[i]).T).argmin()]

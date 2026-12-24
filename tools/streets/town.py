@@ -557,6 +557,9 @@ def network(town, made, rules, solid):
                 if LineString(a["points"]).distance(LineString(b["points"])) < near if a["from"] != b["from"] else meets_again(a["points"], b["points"], near):
                     a["cross"].append(b["id"])
                     b["cross"].append(a["id"])
+    # Where somebody of the same rank goes straight across, nobody keeps the speed of the open road.
+    for row in rows[lanes_:]:
+        if row["turn"] == "straight" and any(rows[k]["turn"] == "straight" and rows[k]["rank"] >= row["rank"] for k in row["cross"]): row["speed"] = min(row["speed"], 14.0)
     for row in rows[:lanes_]: row.pop("order"), row.pop("to"), row.pop("arrow")
     # The pieces inside a junction are part of its turns now.
     kept = [row for row in rows if row["id"] not in inner]

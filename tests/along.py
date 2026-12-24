@@ -70,10 +70,11 @@ def judge(at, lat, lon, flip, side, dash):
     Image.fromarray(fine[: 900]).save(at / "part.png")
     part = beside(plan | {"paint": {"photo": str(at / "part.png"), "area": area, "step": 0.25, "roads": ["primary"]}})
     assert part[1] < before[1] + 1.0, ("beyond the photograph the road strays", part[1], before[1])
-    # Some way beyond it the road lies as it does without.
+    # Beyond the 80 metres over which it goes back, and what smoothing adds to them, the road lies as it does without.
     lie = lambda found: LineString([plane.metres(*p) for w in ("way/1", "way/2") for p in found["lines"][w]])
-    away = [lie(before[2][1]).distance(Point(p)) for p in lie(part[2][1]).segmentize(4).coords if 110 < p[1] < 170]
-    assert max(away) < 0.15, ("what is seen on the photograph moves what is not on it", max(away))
+    away = [lie(before[2][1]).distance(Point(p)) for p in lie(part[2][1]).segmentize(4).coords if 122 < p[1] < 170]
+    # The finished line is thinned to within 6 cm.
+    assert max(away) < 0.07, ("what is seen on the photograph moves what is not on it", max(away))
     found = after[2][1]
     assert found["remove"] == ["way/4"], "corrections of one's own are lost"
     (at / "map/changes.json").write_text(json.dumps(found))
@@ -149,7 +150,19 @@ def oddities(at):
     assert len(cross) == 4 and max(cross) <= 14.0, ("two big roads cross at full speed", cross)
     assert len(past) == 2 and min(past) == 20.0, ("one slows down for a lane", past)
     paint = painted(at / "town")["line_edge"]
-    missing = [x for x in range(128, 199) if not len(paint.query(Point(x, 3.4).buffer(0.4), "intersects"))]
+    # Two one-way roads that cross at a narrow angle, each coming towards the other.
+    narrow = at / "narrow"
+    (narrow / "map").mkdir(parents=True, exist_ok=True)
+    ways = {1: [(-200, 0), (0, 0), (200, 0)], 2: [(162, 118), (0, 0), (-162, -118)]}
+    spots = {p: i + 1 for i, p in enumerate(dict.fromkeys(p for line in ways.values() for p in line))}
+    text = "".join(f'<node id="{i}" lat="{plane.lat - z / plane.north:.9f}" lon="{plane.lon + x / plane.east:.9f}"/>' for (x, z), i in spots.items())
+    text += "".join(f'<way id="{w}">' + "".join(f'<nd ref="{spots[p]}"/>' for p in line) + f'<tag k="highway" v="primary"/><tag k="ref" v="X {w}"/><tag k="oneway" v="yes"/><tag k="lanes" v="2"/></way>' for w, line in ways.items())
+    (narrow / "map/map.osm").write_text(f'<osm version="0.6">{text}</osm>')
+    for name in ("map.json", "heights.npz"): (narrow / "map" / name).write_bytes((at / "map" / name).read_bytes())
+    build.build(narrow / "map", narrow / "town", {"country": True, "side": "right", "widths": {"primary": 3.6}, "speeds": {"primary": 72}})
+    cross = [lane["speed"] for lane in json.loads((narrow / "town/network.json").read_text())["lanes"] if lane.get("turn") == "straight"]
+    assert len(cross) == 4 and max(cross) <= 14.0, ("two one-way roads cross at full speed", cross)
+    missing = [x for x in range(114, 199) if not len(paint.query(Point(x, 3.4).buffer(0.4), "intersects"))]
     assert not missing, ("a lane beside the road takes its edge line away", missing)
 
 

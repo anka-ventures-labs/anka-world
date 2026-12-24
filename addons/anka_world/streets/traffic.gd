@@ -48,8 +48,6 @@ var _on := {}
 var _held := {}
 var _alive := {}
 var _bodies := []
-var _parked := []
-var _stands := {}
 var _count := 0
 var _thinks := false
 
@@ -63,59 +61,25 @@ func setup(network: Network, seed_ := 1) -> void:
 	_alive.clear()
 	_on.clear()
 	_bodies.clear()
-	_parked.clear()
-	_stands.clear()
 	_count = 0
 	_frame = 0
 	clock = 0.0
 
 
-## What never moves and may reach into a lane, such as cars parked beside it: { pose, half } each. Nobody drives into them or turns up on them. They wait
-## behind one that leaves no room, so put it there only if that is meant. What stands clear of every lane costs nothing. Once, after setup().
+## What never moves and reaches into a lane, such as cars parked beside it: { pose, half } each. Whoever finds no room beside it does not go there any more
+## and looks for another way, so a car right in the lane closes it. Before anybody drives if possible: whoever is in such a lane by then is taken away.
 func stand(bodies: Array) -> void:
-	_parked.clear()
-	_stands.clear()
-	for body in bodies:
-		var reach: float = body.half.length()
-		var here := Vector2(body.pose.origin.x, body.pose.origin.z)
-		var met := false
-		for id in net.lanes.size():
-			var wide: float = net.lanes[id].width * 0.5
-			var line := net.at[id]
-			var near := false
-			for i in line.size() - 1:
-				var a := Vector2(line[i].x, line[i].z)
-				var b := Vector2(line[i + 1].x, line[i + 1].z)
-				near = Geometry2D.get_closest_point_to_segment(here, a, b).distance_to(here) < reach + wide
-				if near: break
-			if not near: continue
-			# Its outline, a point for every half metre, beside the middle of the lane.
-			var row := {"from": INF, "to": -INF, "low": INF, "high": -INF}
-			for i in range(-10, 11):
-				for spot in [Vector2(i / 10.0, 1), Vector2(i / 10.0, -1), Vector2(1, i / 10.0), Vector2(-1, i / 10.0)]:
-					var p: Vector3 = body.pose * Vector3(spot.x * body.half.x, 0, spot.y * body.half.y)
-					var on := _abreast(id, p)
-					if absf(on.y) > wide: continue
-					row = {"from": minf(row.from, on.x), "to": maxf(row.to, on.x), "low": minf(row.low, on.y), "high": maxf(row.high, on.y)}
-			if row.from == INF: continue
-			if not _stands.has(id): _stands[id] = []
-			_stands[id].append(row)
-			met = true
-		if met: _parked.append(body)
-
-
-# How far along a lane a point is, and how far to the right of its middle. Heights do not count.
-func _abreast(id: int, p: Vector3) -> Vector2:
-	var best := Vector2(0, INF)
-	var line := net.at[id]
-	for i in line.size() - 1:
-		var a := Vector2(line[i].x, line[i].z)
-		var b := Vector2(line[i + 1].x, line[i + 1].z)
-		var here := Vector2(p.x, p.z)
-		var on := Geometry2D.get_closest_point_to_segment(here, a, b)
-		if on.distance_to(here) >= absf(best.y): continue
-		best = Vector2(net.along[id][i] + a.distance_to(on), on.distance_to(here) * (1.0 if (b - a).cross(here - on) >= 0.0 else -1.0))
-	return best
+	net.narrow(bodies)
+	_alive.clear()
+	_index()
+	for v in vehicles.duplicate():
+		if v.away or v.loose: continue
+		if ([v.lane] + Array(v.tail) + Array(v.plan)).all(func(id): return net.takes(id, v.kind.width, v.kind.as)): continue
+		# The player's car is one of them while it drives by itself. It has to find another way.
+		if v.has("to"): _let_go(v)
+		else: send_off(v)
+	vehicles = vehicles.filter(func(v): return not v.has("gone"))
+	_index()
 
 
 static func kind(said: Dictionary) -> Dictionary:
@@ -223,7 +187,6 @@ func _index() -> void:
 
 
 func _room(v: Dictionary, lane: int, s: float) -> bool:
-	if _stands.get(lane, []).any(func(o): return v.side + v.kind.width * 0.5 + 0.15 > o.low and v.side - v.kind.width * 0.5 - 0.15 < o.high and s + v.kind.length * 0.5 + 1.0 > o.from and s - v.kind.length * 0.5 - 1.0 < o.to): return false
 	return not _on.get(lane, []).any(func(o): return not is_same(o, v) and _beside(o, v.side, v.kind.width) and absf(_s_on(o, lane) - s) < (o.kind.length + v.kind.length) * 0.5 + 2.0)
 
 
@@ -239,7 +202,7 @@ func _s_on(v: Dictionary, lane: int) -> float:
 
 # How far off the middle of a lane it can ride.
 func _play(v: Dictionary, id: int) -> float:
-	return maxf((net.lanes[id].width - v.kind.width) * 0.5 - 0.15, 0.0)
+	return maxf((minf(net.lanes[id].width, net.lanes[id].get("beside", INF)) - v.kind.width) * 0.5 - 0.15, 0.0)
 
 
 static func _beside(o: Dictionary, side: float, width: float) -> bool:
@@ -469,10 +432,6 @@ func _ahead(v: Dictionary, side: float, far: float) -> Dictionary:
 			if d < 0.0 or (d == 0.0 and o.id > v.id): continue
 			var gap: float = d - (o.kind.length + v.kind.length) * 0.5
 			if gap < best.gap: best = {"gap": gap, "v": o.v}
-		for o in _stands.get(id, []):
-			if side + v.kind.width * 0.5 + 0.15 <= o.low or side - v.kind.width * 0.5 - 0.15 >= o.high or before + (o.from + o.to) * 0.5 < 0.0: continue
-			var gap: float = before + o.from - v.kind.length * 0.5
-			if gap < best.gap: best = {"gap": gap, "v": 0.0}
 		# Who has just taken another turn from the same lane is still in front for a while.
 		for sister in net.forks[id]:
 			for o in _on.get(sister, []):
@@ -496,11 +455,9 @@ func step(dt: float, others := []) -> void:
 	_index()
 	_thinks = false
 	_bodies = others.filter(func(o): return o.has("pose"))
-	var moving := _bodies
-	_bodies = _bodies + _parked
 	# Whoever drives sees a long body as three round ones. Out of their lanes, vehicles are such bodies too.
 	var seen := others.filter(func(o): return not o.has("pose"))
-	for o in moving: seen.append_array(_round(o.pose, o.half, o.get("velocity", Vector3.ZERO)))
+	for o in _bodies: seen.append_array(_round(o.pose, o.half, o.get("velocity", Vector3.ZERO)))
 	for v in vehicles:
 		if v.loose and not v.away: seen.append_array(_round(v.loose.pose, _half(v), v.loose.velocity))
 	for v in vehicles:

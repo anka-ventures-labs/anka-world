@@ -38,6 +38,7 @@ func _lift() -> void:
 	if is_instance_valid(_footing):
 		for name in _solid: _footing.blocks.erase(name)
 	_solid.clear()
+	_footing = null
 
 
 func setup(rows: Array, kinds: Array, plates := {}) -> void:
@@ -69,7 +70,7 @@ func setup(rows: Array, kinds: Array, plates := {}) -> void:
 
 
 ## Cars at places of their own on the ground of `footing`, which knows them from then on as blocks: they stop whoever walks, whoever drives and whoever
-## looks for room to park. `shelf` is the folder that the cars lie in. One that is not there is left out. Traffic has to be told: `traffic.stand(bodies())`.
+## looks for room to park. `shelf` is the folder that the cars lie in. One that is not there is left out. Traffic has to be told: give `bodies()` to ride.gd as `parked`, or to `traffic.stand()`.
 func beside(rows: Array, shelf: String, footing, plates := {}) -> void:
 	var stand := []
 	var kinds := []

@@ -150,9 +150,10 @@ def paint(town, made, rules, asphalt):
         for road, k in big: on_[road.id, k] = tuple((a + b) / 2)
         for road, k in small:
             if road.foot: continue
-            # Only as far as it is on its way out: later it may run along beside the big road.
+            # Only as far as it is on its way out: it may turn and run along beside the big road.
             line, wide = road.line if k == 0 else road.line.reverse(), big[0][0].half + road.half + 1.0
-            out = next((s for s in np.arange(1.0, min(line.length, 25.0), 1.0) if min(r.line.distance(line.interpolate(s)) for r, _ in big) > wide), min(line.length, 25.0))
+            away = [min(r.line.distance(line.interpolate(s)) for r, _ in big) for s in np.arange(0.0, min(line.length, 25.0) + 1.0)]
+            out = min(next((s for s in range(1, len(away)) if away[s] > wide or away[s] - away[s - 1] < 0.25), len(away)), line.length)
             mouth = substring(line, 0.0, out).buffer(road.half + 1.0, cap_style="flat")
             for r, _ in big: mouths.setdefault(r.id, []).append(mouth)
     stops = {i for i, j in made["junctions"].items() if j["control"] == "Signalled"}
