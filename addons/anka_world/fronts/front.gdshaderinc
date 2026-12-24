@@ -332,17 +332,22 @@ float anka_floor_in(vec2 along) {
 	return d < anka_front_floors ? 0.12 : (1.0 - 0.12 * anka_front_floors) / (1.0 - anka_front_floors);
 }
 
+// A lamp at home. Bright ones lose their colour in a picture, and those of whoever wants more light than one bulb need a deeper one to be seen as warm.
+vec3 anka_home_tone(int k) {
+	return k == 2 ? LAMPS[2] : mix(LAMPS[k], pow(LAMPS[k], vec3(1.7)), anka_front_afar);
+}
+
 // The lamp of a room, by the same dice as the room itself.
 vec3 anka_room_lamp(float seed) {
 	vec2 id = vec2(seed * 917.0, seed * 331.0 + 3.0);
 	float c = anka_dice(id + 9.7), e = anka_dice(id + 17.3);
-	return LAMPS[e < anka_front_tones.x ? 0 : (e < anka_front_tones.x + anka_front_tones.y ? 1 : 2)] * (anka_front_lamp * anka_front_homes * (0.45 + 0.9 * c));
+	return anka_home_tone(e < anka_front_tones.x ? 0 : (e < anka_front_tones.x + anka_front_tones.y ? 1 : 2)) * (anka_front_lamp * anka_front_homes * (0.45 + 0.9 * c));
 }
 
 // How bright a cell of `size` with that much glass looks by night from so far that its room is not seen: a pixel wide, metres.
 vec3 anka_cell_glow(vec2 size, float glass, float seed, float share, float pixel) {
 	float on = step(anka_dice(vec2(seed * 917.0, seed * 331.0 + 3.0)), share);
-	vec3 mean = (LAMPS[0] * anka_front_tones.x + LAMPS[1] * anka_front_tones.y + LAMPS[2] * anka_front_tones.z) * anka_front_lamp * anka_front_homes * 0.9 * share;
+	vec3 mean = (anka_home_tone(0) * anka_front_tones.x + anka_home_tone(1) * anka_front_tones.y + anka_home_tone(2) * anka_front_tones.z) * anka_front_lamp * anka_front_homes * 0.9 * share;
 	return mix(anka_room_lamp(seed) * on, mean, smoothstep(0.9, 2.2, pixel / max(min(size.x, size.y), 0.5))) * glass * 0.42;
 }
 
