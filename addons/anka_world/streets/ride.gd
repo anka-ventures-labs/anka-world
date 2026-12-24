@@ -180,6 +180,9 @@ func leave() -> Vector3:
 
 
 func _free(at: Vector3) -> bool:
+	# Beside the road on a bridge there is ground as well, far below. A hill may be steep, but no door opens onto a drop.
+	var foot := town.footing.floor_height_at(at)
+	if is_nan(foot) or absf(foot - at.y) > 1.5 + _gap(driver.pose, at): return false
 	return _gap(driver.pose, at) > 0.25 and town.footing.room(at) and traffic.touched(Transform3D(Basis(), Vector3(at.x, 0, at.z)), Vector2.ONE * 0.3).is_empty()
 
 

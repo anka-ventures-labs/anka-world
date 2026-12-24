@@ -115,6 +115,15 @@ with tempfile.TemporaryDirectory() as work:
     refuses("off at the seam", lambda: ground.ground(two))
     laid = ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False, "else": 0})["height"]
     assert laid[20, 15] == 0 and abs(laid[19, 13] - got["height"][19, 13] - 18) < 0.4 and abs(laid[5, 5] - got["height"][5, 5]) < 0.01, (laid[20, 15], laid[19, 13])
+    # A sheet that knows nothing here changes nothing, first or last.
+    write(np.full((400, 400), -9999.0))
+    model, empty = Path(work) / "empty.tif", model
+    empty.rename(model)
+    model = first_model
+    write(hole)
+    one = ground.ground({**said, "else": 0})["height"]
+    for order in ([model, Path(work) / "empty.tif"], [Path(work) / "empty.tif", model]):
+        assert np.array_equal(ground.ground({**said, "model": [str(m) for m in order], "else": 0})["height"], one)
     refuses("no data", lambda: ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False}))
 
     # A photograph whose pixels are counted in degrees.

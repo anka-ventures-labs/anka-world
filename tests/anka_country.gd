@@ -13,6 +13,11 @@ const Thicket := preload("res://addons/anka_world/planting/thicket.gd")
 var failed := 0
 
 
+class Plain:
+	var heights := PackedFloat32Array([3.0])
+	func height_at(_x: float, _z: float) -> float: return heights[0]
+
+
 func expect(ok: bool, what: String) -> void:
 	if ok: return
 	failed += 1
@@ -80,6 +85,21 @@ func coast(folder: String, plants: String) -> void:
 	expect(absf(ride.car.position.y - known.deck) < 0.5, "The car is not on the bridge")
 	var out := ride.leave()
 	expect(out.is_finite() and absf(out.y - known.deck) < 0.5 and ride.near(out), "Whoever gets out on the bridge falls off it, to %s" % out)
+	# As near to the railing as it can be parked: one door opens onto the drop.
+	var across := Vector2(way.y, -way.x).normalized()
+	for side in [-1.0, 1.0]:
+		var most := Transform3D()
+		for i in 60:
+			var spot: Vector2 = middle + across * side * i * 0.1
+			var pose := Transform3D(Basis.looking_at(Vector3(way.x, 0, way.y)), Vector3(spot.x, 0, spot.y))
+			if town.footing.body_clear(pose, ride._half + Vector2(0.15, 0.3)): most = pose
+		ride.set_down(most)
+		ride.enter()
+		ride.step(1 / 60.0)
+		var there := ride.leave()
+		expect(there.is_finite() and absf(there.y - known.deck) < 0.5 and ride.near(there), "Beside the railing one gets out to %s" % there)
+	ride.set_down(Transform3D(Basis.looking_at(Vector3(way.x, 0, way.y)), Vector3(middle.x, known.deck, middle.y)))
+	ride.step(1 / 60.0)
 	expect(not ride.near(foot), "Somebody under the bridge gets into the car on it")
 	var walker := Walker.new()
 	walker.setup(town.footing)
@@ -123,6 +143,12 @@ func coast(folder: String, plants: String) -> void:
 			for n in range(0, rows.size(), Thicket.ROW):
 				expect(absf(rows[n + 2] - land.height_at(rows[n + 1], rows[n + 3])) < 0.7, "A tree floats, or is buried")
 	expect(trees == known.trees and bushes == known.scrub, "%d trees and %d bushes out of %d and %d" % [trees, bushes, known.trees, known.scrub])
+	# Whoever has heights of a kind of their own may lend the ground as well.
+	var own := Plain.new()
+	expect(Growth.new().open(folder.path_join("growth.json"), own) and own.height_at(0, 0) == 3.0, "Heights of another kind are refused")
+	var lent := Growth.new()
+	lent.open(folder.path_join("growth.json"), own)
+	expect(lent.trees(Rect2(-400, -400, 800, 800)).size() == known.trees * Thicket.ROW, "Nothing grows on them")
 	var scrub := Thicket.new()
 	root.add_child(scrub)
 	expect(scrub.open(plants, {"far": 150.0, "mid": 50.0, "near": 15.0}), "The scrub does not open")
@@ -137,6 +163,8 @@ func coast(folder: String, plants: String) -> void:
 	expect(scrub.counts().plants == 0 and scrub.counts().near == 0, "Scrub stays behind, out of sight")
 	# The same one opened again for something else has nothing left of the first.
 	expect(scrub.open(plants, {"far": 200.0, "mid": 60.0, "near": 20.0}), "It does not open again")
+	scrub.fill(eye)
+	expect(scrub.counts().plants == 0, "It still grows what it was told before")
 	scrub.take(growth, "trees", growth.tall)
 	scrub.fill(Vector3(0, known.deck, 0))
 	var again := 0

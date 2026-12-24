@@ -76,6 +76,12 @@ def join(models, step, ease=60.0, whole=True):
         open_, both = np.isnan(out), np.isfinite(out) & np.isfinite(more)
         if not open_.any():
             break
+        # A sheet that knows nothing here says nothing about the others either.
+        if not np.isfinite(more).any():
+            continue
+        if open_.all():
+            out = np.array(more, "f8")
+            continue
         if not both.any():
             raise ValueError(f"model {nth} meets none before it, so nothing says that they fit")
         apart = np.where(both, out - np.where(both, more, 0), 0)

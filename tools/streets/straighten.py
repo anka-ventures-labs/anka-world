@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Point
 
 from .build import surveyed
 from .ground import Slope
@@ -51,13 +51,19 @@ def smooth(line, metres, step=STEP):
     return ndimage.gaussian_filter1d(whole, metres / step, axis=0)[pad:-pad]
 
 
+def round_(town, way):
+    """Whether it goes round in a ring, or is a part of one."""
+    return town.ways[way][0] == town.ways[way][-1] or town.tags.get(way, {}).get("junction") in ("roundabout", "circular")
+
+
 def chains(town, kinds):
-    """Ways that go on into each other as one road, as lists of nodes."""
+    """Ways that go on into each other as one road, as lists of nodes. A ring is a road of its own, and no road comes back to where it has been."""
     ways = {w: [n for n in nodes if n in town.at] for w, nodes in town.ways.items() if town.tags.get(w, {}).get("highway") in kinds}
     ways = {w: n for w, n in ways.items() if len(n) > 1}
     at = lambda n: np.array(town.at[n])
     ends = {}
     for w, nodes in ways.items():
+        if round_(town, w): continue
         for k in (0, -1): ends.setdefault(nodes[k], []).append((w, k))
     on = {}
     for node, meet in ends.items():
@@ -78,9 +84,13 @@ def chains(town, kinds):
             b, k = on[end]
             seen.add(b)
             end = (b, -1 if k == 0 else 0)
-        line = []
+        line, been = [], set()
         while True:
             b, k = end
+            if been & set(ways[b][1:] if k == 0 else ways[b][:-1]):
+                out.append(line)
+                line, been = [], set()
+            been |= set(ways[b])
             done.add(b)
             line.append((b, ways[b] if k == 0 else ways[b][::-1]))
             end = on.get((b, -1 if k == 0 else 0))
@@ -146,7 +156,7 @@ def straighten(plan):
     todo = []
     for chain in sorted(chains(town, plan["roads"]), key=lambda c: -sum(len(n) for _, n in c)):
         nodes = [n for k, (_, part) in enumerate(chain) for n in part[1 if k else 0:]]
-        if nodes[0] == nodes[-1] or any(w in plan.get("leave", []) for w, _ in chain):
+        if round_(town, chain[0][0]) or any(w in plan.get("leave", []) for w, _ in chain):
             for n in nodes: moved[n] = np.array(town.at[n])
         else: todo.append((chain, nodes))
     fixed = set(moved)
@@ -165,6 +175,10 @@ def straighten(plan):
                 rel = deck - p
                 j = np.abs(rel @ np.array([-n[i][1], n[i][0]])).argmin()
                 if abs(rel[j] @ np.array([-n[i][1], n[i][0]])) < STEP and abs(rel[j] @ n[i]) < reach * 2: given[i] = rel[j] @ n[i]
+        # What stays where it is and joins this road on its way is passed through.
+        for n in set(nodes[1:-1]) & fixed:
+            i = np.hypot(*(line - moved[n]).T).argmin()
+            given[i] = (moved[n] - line[i]) @ across(line)[i]
         off = shifted(line, half, look, reach, given if np.isfinite(given).any() else None, ground and (lambda p: ground(p[..., 0], p[..., 1])))
         found = line + off[:, None] * across(line)
         off = ndimage.gaussian_filter1d(off, 2.0)
@@ -179,7 +193,12 @@ def straighten(plan):
             last = begin + len(part) - 1
             a, b = spots[begin], spots[last]
             mid = found[min(a, b) + 1:max(a, b)][::1 if a <= b else -1]
-            whole = np.array([moved[part[0]], *mid, moved[part[-1]]])
+            whole = [moved[part[0]], *mid, moved[part[-1]]]
+            for n in part[1:-1]:
+                if n not in fixed: continue
+                k = min(range(len(whole) - 1), key=lambda k: LineString(whole[k:k + 2]).distance(Point(moved[n])))
+                whole.insert(k + 1, moved[n])
+            whole = np.array(whole)
             lines[w] = [part, whole]
             begin = last
         told.append((chain[0][0], town.tags[chain[0][0]].get("name", ""), len(line) * STEP, float(np.median(np.abs(off))), float(np.abs(off).max())))
@@ -188,7 +207,9 @@ def straighten(plan):
     for w, (part, whole) in lines.items():
         # The first and last way of a chain were read backwards where the map draws them so.
         if town.ways[w][0] != part[0]: whole = whole[::-1]
-        whole = np.array(LineString(whole).simplify(0.06).coords)
+        # Between what stays exactly where it is.
+        stay = [0, *(k for k in range(1, len(whole) - 1) if any((whole[k] == moved[n]).all() for n in part[1:-1] if n in fixed)), len(whole) - 1]
+        whole = np.concatenate([whole[:1], *(np.array(LineString(whole[a:b + 1]).simplify(0.06).coords)[1:] for a, b in zip(stay, stay[1:]))])
         out[w] = [degrees(x, z) for x, z in whole]
     high = {w: [[*degrees(*p[:2]), p[2]] for p in line] for w, line in known.items() if len(line[0]) > 2}
     return town, dict(lines=out, heights=high, move={"node/" + n: degrees(*p) for n, p in moved.items() if n not in fixed}), told, (photo, x0, z0, step)

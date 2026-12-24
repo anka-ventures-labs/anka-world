@@ -20,6 +20,7 @@ OUT gets bridge.json, with the railings as walls, and pieces for addons/anka_wor
 """
 import json
 import math
+import re
 import sys
 import tempfile
 import zlib
@@ -31,7 +32,7 @@ import shapely
 from shapely.geometry import LineString, Point
 
 from tools.solids.glb import save
-from .build import Part
+from .build import Part, replace
 from .ground import Slope
 from .town import Map
 
@@ -311,7 +312,7 @@ def made_here(out):
     except (OSError, ValueError): return []
     # Those of the first days do not say who made them.
     if not isinstance(book, dict) or book.get("made", MADE) != MADE or not {"way", "pieces", "walls"} <= set(book): return []
-    return [p for name in ("bridge.json", *book["pieces"]) if Path(name).name == name and (p := out / name).is_file()]
+    return [p for name in ("bridge.json", *(n for n in book["pieces"] if re.fullmatch(r"piece_\d+\.glb\.bin", str(n)))) if (p := out / name).is_file()]
 
 
 def build(plan, folder, town, out):
@@ -337,8 +338,7 @@ def build(plan, folder, town, out):
     target.mkdir(exist_ok=True)
     old = made_here(target)
     if any((target / new.name).exists() and target / new.name not in old for new in out.iterdir()): raise SystemExit(f"{target} holds other files with the names of a bridge. The new one is in {out}")
-    for one in old: one.unlink()
-    for new in out.iterdir(): new.rename(target / new.name)
+    replace(old, out, target)
     out.rmdir()
     return total
 

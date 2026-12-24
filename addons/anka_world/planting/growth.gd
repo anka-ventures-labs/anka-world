@@ -38,7 +38,8 @@ func open(path: String, ground: Object) -> bool:
 	if data.size() != cells + half + count * TREE * 4:
 		push_error("%s is not what %s says" % [sheet.file, path])
 		return false
-	_ground = ground.heights if "heights" in ground else ground
+	var lent = ground.get("heights")
+	_ground = lent if lent is Object and lent.has_method("height_at") else ground
 	_at = Vector2(sheet.at[0], sheet.at[1])
 	_step = sheet.step
 	_high = data.slice(0, cells)

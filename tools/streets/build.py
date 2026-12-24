@@ -5,6 +5,7 @@ comes out. The same input gives the same files.
 """
 import json
 import math
+import os
 import sys
 import tempfile
 import zlib
@@ -74,6 +75,15 @@ def made_here(out):
     except (OSError, ValueError): return None
     if not isinstance(plan, dict) or plan.get("made") != MADE: return None
     return [p for name in ("town.json", "network.json", "buildings.json", "levels.bin", "walls.bin", *(["land.bin"] if plan.get("land") else []), *(s["id"] + ".glb.bin" for s in plan["sections"])) if (p := out / name).is_file()]
+
+
+def replace(old, out, target):
+    """The new files over the old ones, then away with what is left of those. town.json or bridge.json, which name the rest, come last."""
+    new = sorted(out.iterdir(), key=lambda p: p.name in ("town.json", "bridge.json"))
+    names = {p.name for p in new}
+    for one in new: os.replace(one, target / one.name)
+    for one in old:
+        if one.name not in names: one.unlink()
 
 
 def ready(out, folder):
@@ -195,8 +205,7 @@ def build(folder, out, more=None, changes=None):
     target.mkdir(exist_ok=True)
     old = made_here(target) or []
     if any((target / new.name).exists() and target / new.name not in old for new in out.iterdir()): raise SystemExit(f"{target} holds other files with the names of a town. The new one is in {out}")
-    for one in old: one.unlink()
-    for new in out.iterdir(): new.rename(target / new.name)
+    replace(old, out, target)
     out.rmdir()
     return report
 

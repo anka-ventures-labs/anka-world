@@ -38,6 +38,8 @@ func clear() -> void:
 	for tile in _tiles.values():
 		if tile.node: tile.node.free()
 	super()
+	_from = null
+	kinds = []
 	_tiles = {}
 	_shapes = []
 	_sorting = []
@@ -116,6 +118,7 @@ func _mean(image: Image, n: int) -> Vector3:
 
 ## Every drawn frame.
 func follow(eye: Vector3) -> void:
+	if _from == null: return
 	if _pane == null: _begin()
 	for mat in _materials: mat.set_shader_parameter("eye", eye)
 	if _task >= 0 and WorkerThreadPool.is_group_task_completed(_task): _show()
@@ -137,6 +140,7 @@ func follow(eye: Vector3) -> void:
 
 ## All that is in sight, at once: for a first picture, behind a curtain.
 func fill(eye: Vector3) -> void:
+	if _from == null: return
 	_wait()
 	_gathered = Vector3.INF
 	follow(eye)

@@ -172,9 +172,9 @@ func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> b
 			var to := at + Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 8)
 			var key := Vector2i(roundi(to.x), roundi(to.z))
 			if been.has(key) or not opens(at, to, radius, step): continue
-			if _streets.has(key): return true
 			# Uphill and down, so that nobody ends up under a bridge by standing still in height.
 			to.y = floor_height_at(to)
+			if _streets.has(key) and not below(to): return true
 			var left := street.distance_to(Vector2(to.x, to.z))
 			been[key] = true
 			if not ways.has(int(left)): ways[int(left)] = []

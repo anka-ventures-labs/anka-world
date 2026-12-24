@@ -468,3 +468,6 @@ An independent review by another model found 15 faults, and all of them were rea
   `"fit": false` is for what is no ground. A road clears the same ground whichever way it is drawn. `from` holds for tall trees too.
 - **Towns in general** look as before the open country came: dirt roads only with `"dirt_roads": true`, `heights.json` before `heights.npz`, and no need for scipy.
 - `tests/shader_names.py` reads every name of a declaration.
+- A second look at these repairs found nine more faults, now mended: a car door beside the railing that opened onto the drop, a file taken for part of an old bridge, a roundabout that a road runs into along its side,
+  roads to be left alone that were still moved by those they join, a street overhead taken for a way out, a thicket that remembered what it grew before, ground lent by somebody with a `heights` of another kind,
+  empty sheets among height models, and wheels measured at the width of the body. New files now go over old ones before anything is removed.

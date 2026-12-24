@@ -21,7 +21,7 @@ from tools.landscape import colour, far, growth, ways  # noqa: E402
 from tools.landscape.colour import linear, lit, shown, towards  # noqa: E402
 from tools.streets import bridge, build, straighten  # noqa: E402
 from tools.streets.grade import grade  # noqa: E402,F401
-from tools.streets.town import Plane  # noqa: E402
+from tools.streets.town import Map, Plane  # noqa: E402
 
 HALF, WIDE = 480, 7.0
 DECK = 62.0
@@ -152,8 +152,12 @@ def judge(coast):
     # Twice: the second takes the place of the first, and of nothing else.
     (at / "bridge").mkdir()
     (at / "bridge/piece_mine.glb.bin").write_text("mine")
+    # A book of somebody else's that lists a file which no bridge makes.
+    (at / "bridge/notes.txt").write_text("mine")
+    (at / "bridge/bridge.json").write_text('{"way": "way/1", "walls": [], "pieces": ["notes.txt", "piece_1.glb.bin"]}')
+    (at / "bridge/piece_1.glb.bin").write_text("of an earlier one")
     for _ in range(2): many = bridge.build(plan, at / "map", at / "town", at / "bridge")
-    assert (at / "bridge/piece_mine.glb.bin").read_text() == "mine" and not list(at.glob("bridge?*")), "the bridge took somebody's file"
+    assert (at / "bridge/piece_mine.glb.bin").read_text() == (at / "bridge/notes.txt").read_text() == "mine" and not (at / "bridge/piece_1.glb.bin").exists() and not list(at.glob("bridge?*")), "the bridge took somebody's file"
     book, points = json.loads((at / "bridge/bridge.json").read_text()), []
     for name in book["pieces"]:
         data = (at / "bridge" / name).read_bytes()
@@ -245,6 +249,20 @@ def small(folder):
     _, found, _, _ = straighten.straighten({"map": str(folder), "photo": str(folder / "photo.png"), "area": {"at": [-250, -250]}, "step": 1, "roads": {"primary": 7}})
     assert "way/1" not in found["lines"] and "way/2" in found["lines"] and "node/1" not in found["move"], "a roundabout does not keep its shape"
     a = plane.metres(*found["lines"]["way/2"][0])
+    # One that runs into the ring along it, and a road that somebody wants to stay where it crosses another.
+    kept = '<way id="4"><nd ref="101"/><nd ref="25"/><nd ref="102"/><tag k="highway" v="primary"/></way>'
+    more = "".join(f'<node id="{i}" lat="{plane.lat - z / plane.north:.10f}" lon="{plane.lon + x / plane.east:.10f}"/>' for i, x, z in ((101, 0.0, 60.0), (102, 0.0, 130.0), (103, 30.0, -80.0), (104, 30.0, -150.0)))
+    text = (folder / "map.osm").read_text()
+    (folder / "map.osm").write_text(text.replace("<way", more + "<way", 1).replace("</osm>", kept + '<way id="5"><nd ref="104"/><nd ref="103"/><nd ref="1"/><tag k="highway" v="primary"/></way></osm>'))
+    plan = {"map": str(folder), "photo": str(folder / "photo.png"), "area": {"at": [-250, -250]}, "step": 1, "roads": {"primary": 7}, "leave": ["way/4"]}
+    town, again, _, _ = straighten.straighten(plan)
+    assert not {"way/1", "way/4"} & set(again["lines"]) and "way/5" in again["lines"], sorted(again["lines"])
+    for w, line in again["lines"].items():
+        there = [plane.metres(*p) for p in line]
+        assert LineString(there).length > 0.9 * LineString(town.line(w)).length, ("a road fell in on itself", w)
+    after = Map(folder / "map.osm", again)
+    after.place(json.loads((folder / "map.json").read_text())["box"])
+    assert math.dist(after.at["25"], (0.0, 90.2)) < 0.02 and math.dist(after.at["1"], ring[0]) < 0.02, ("what stays was moved", after.at["25"])
     assert math.dist(a, ring[0]) < 0.05 and abs(plane.metres(*found["lines"]["way/2"][-2])[1] - 4) < 1.5, "what meets the roundabout does not come to it"
 
 
