@@ -1,0 +1,324 @@
+{
+ "version": 1,
+ "id": "vinfast_ecvan",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  3.779,
+  1.707,
+  1.799
+ ],
+ "ends": [
+  1.82,
+  1.96
+ ],
+ "parts": {
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.75,
+    0.3178,
+    -1.26
+   ],
+   "radius": 0.3178
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.75,
+    0.3178,
+    -1.26
+   ],
+   "radius": 0.3178
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.75,
+    0.3178,
+    1.26
+   ],
+   "radius": 0.3178
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.75,
+    0.3178,
+    1.26
+   ],
+   "radius": 0.3178
+  },
+  "door-fl": {
+   "role": "door",
+   "pivot": [
+    -0.79,
+    0.75,
+    -0.92
+   ],
+   "angle": -1.12
+  },
+  "door-fr": {
+   "role": "door",
+   "pivot": [
+    0.79,
+    0.75,
+    -0.92
+   ],
+   "angle": 1.12
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#e3e4e3",
+   "metal": 0.02,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "roof": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#e3e4e3",
+   "metal": 0.02,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "windscreen": {
+   "kind": "glass",
+   "passes": 0.72
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.2,
+   "ahead": [
+    0.62,
+    0.6
+   ]
+  },
+  "rearscreen": {
+   "kind": "glass",
+   "passes": 0.2
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.9,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#2b2c2e",
+   "rough": 0.62,
+   "metal": 0.0,
+   "stipple": 0.7
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#070708",
+   "rough": 0.2,
+   "metal": 0.0
+  },
+  "gloss": {
+   "kind": "trim",
+   "pigment": "#060607",
+   "rough": 0.1,
+   "metal": 0.0
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "steel": {
+   "kind": "trim",
+   "pigment": "#141416",
+   "rough": 0.35,
+   "metal": 0.0
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#6d6f72",
+   "rough": 0.45,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#c9ccd0",
+   "rough": 0.14,
+   "metal": 1.0
+  },
+  "silver": {
+   "kind": "trim",
+   "pigment": "#b9bcc0",
+   "rough": 0.22,
+   "metal": 0.8
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#8d0f0c",
+   "rough": 0.22,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#3a3e44",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#aeb2b6",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#6a0906",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "brake": {
+   "kind": "lamp",
+   "pigment": "#7a0c08",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "reverse": {
+   "kind": "lamp",
+   "pigment": "#c3c6c9",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#94552e",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#94552e",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#a05a34",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#a05a34",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.445,
+    -1.82
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.802,
+    1.932
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": false,
+  "beam": {
+   "at": [
+    0,
+    0.86,
+    -1.86
+   ],
+   "reach": 28.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.66,
+    0.86,
+    -1.7
+   ],
+   "rear": [
+    0.74,
+    1.05,
+    1.8
+   ]
+  }
+ },
+ "driver": [
+  -0.36,
+  1.36,
+  0.02
+ ],
+ "credit": "VinFast EC Van, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_ecvan. Not made or endorsed by VinFast",
+ "paints": {
+  "Infinity Blanc": {
+   "pigment": "#e3e4e3",
+   "metal": 0.02,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Solar Ruby": {
+   "pigment": "#8f0d16",
+   "metal": 0.45,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Jet Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.05,
+   "flake": 0.25,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 3.0
+}

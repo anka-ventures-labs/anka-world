@@ -386,6 +386,12 @@ with tempfile.TemporaryDirectory() as folder:
     middle = left["paint"][2][left["paint"][4]].mean(1)
     off = np.abs(np.linalg.norm(middle - (0, 1, 0), axis=1) - 0.8).max()
     assert off < 0.02 and sum(len(r[4]) for r in left.values()) <= 3000, f"{off:.3f} m off, {[len(r[4]) for r in left.values()]} triangles"
+# Two plates with a finger's gap between them: the dark skin under them has none.
+quad = lambda x0, x1: ("body", "paint", np.array([(x, 1.0, z) for x in np.linspace(x0, x1, 9) for z in np.linspace(-0.5, 0.5, 11)]), np.tile([0.0, 1, 0], (99, 1)), np.array([t for i in range(8) for j in range(10) for a in [i * 11 + j] for t in ((a, a + 1, a + 12), (a, a + 12, a + 11))]), np.ones(99))
+_, dark_, v, n, f, _ = light_copy.core([quad(-0.5, -0.015), quad(0.015, 0.5), ("wheel-fl", "paint", *quad(3, 4)[2:])], {"paint"}, 0.02, 0.06)
+flat_ = v[f][:, :, [0, 2]]
+area_ = np.abs((flat_[:, 1, 0] - flat_[:, 0, 0]) * (flat_[:, 2, 1] - flat_[:, 0, 1]) - (flat_[:, 2, 0] - flat_[:, 0, 0]) * (flat_[:, 1, 1] - flat_[:, 0, 1])).sum() / 2
+assert dark_ == "within" and np.allclose(v[f][:, :, 1], 0.98, atol=0.001) and area_ > 0.93 and np.abs(v[f][:, :, 0]).max() < 0.6 and len(f) < 60, f"one dark skin under both, none under wheels: {area_}, {len(f)}"
 print("PASS a light copy")
 
 # A taxi made as a whole car, turned into a folder that brings its sign and its wheel covers and takes the rest from the plain one.
@@ -521,6 +527,21 @@ for surface_, box_, up_ in ((Creased(side_, [dict(line=[(0.4, 0.5), (1.6, 0.5)],
     assert (im_[..., 2] > im_[..., 0] + 20).sum() > 500, "seen in the quick picture"
     p_ = cam_.project(H_["door-fr", "chrome"][0][0].mean(0, keepdims=True))[0]
     assert np.linalg.norm(sk_.lay(cam_, p_)[0] - [1, 0.3]) < 0.01, "a place in a photograph is laid back where it came from"
+# Parts that every car needs, at two sizes.
+for size_, steel_ in ((0.62, 0.165), (0.72, 0.2286)):
+    H_ = outside.Heap(); z_ = np.linspace(-0.5, 0.5, 40) * size_; arch_ = np.c_[np.full(40, 0.8), 0.3 + np.sqrt((0.55 * size_) ** 2 - z_**2), z_]
+    outside.arch(H_, np.vstack([[(0.8, 0.2, z_[0])], arch_, [(0.8, 0.2, z_[-1])]]), arch_, 0.0, 0.3)
+    v, n, f = H_["body", "within"][0]
+    assert wound(v, n, f) > 0.99 and ((np.array([0.6, 0.3, 0]) - v)[:, 1:] * n[:, 1:]).sum(1).mean() > 0 and v[:, 0].min() < 0.41, "a wheel's tunnel faces the wheel and goes in"
+    told_ = outside.mirror(H_, "door-fr", (0.95, 1.2, -0.6), 0.25 * size_, 0.17 * size_, 0.1 * size_, foot=(0.8, 1.1, -0.6), square=2.5 + 5 * (size_ > 0.7))
+    shell_ = np.vstack([m[0] for m in H_["door-fr", "gloss"]])
+    assert np.isclose(np.ptp(shell_[:, 1]) + 0.02, 0.17 * size_, atol=0.04) and told_["part"] == "door-fr" and told_["center"][2] > -0.6 and H_["door-fr", "mirror"][0][1][:, 2].mean() > 0 and ("door-fl", "mirror") in H_, "a mirror has its size, and its glass looks back"
+    for name, m in [*wheels.pressed(steel_), ("rubber", wheels.tread(0.18, size_ / 2, steel_, 0.13))]:
+        assert wound(*(np.asarray(q) for q in m[:3])) > 0.98 and np.hypot(*np.asarray(m[0])[:, 1:].T).max() <= size_ / 2 + 1e-6, f"{name} within the tyre's radius"
+    assert np.asarray(wheels.pressed(steel_)[0][1][1])[:, 0].mean() > 0, "a wheel shows its face"
+ridge_ = outside.Heap(); outside.ridged(ridge_, outside.Skin(lid_), "body", "chrome", sg.box(0.5, 0.2, 0.9, 0.24), [(0.5, 0.22), (0.9, 0.22)], 0.004, 0.012)
+v = ridge_["body", "chrome"][0][0]; up_ = v[:, 1] - lid_.eval(*lid_.foot(v)[:2])[:, 1]
+assert 0.0105 < up_.max() < 0.0125 and np.ptp(v[up_ > 0.0115][:, 0]) < 0.012, f"highest along its spine: {up_.max()}"
 assert len(outside.each(sg.MultiPolygon([sg.box(0, 0, 1, 1), sg.box(2, 0, 2.001, 1), sg.box(3, 0, 3.001, 0.001)]))) == 1, "no slivers and crumbs"
 plain_, along_ = (panels.mesh2d(np.array([(0, 0), (1, 0), (1, 1), (0, 1.0)]), [], 0.1, k)[0] for k in ((), ([(0.1, 0.53), (0.9, 0.53)],)))
 assert np.abs(plain_[4:, 1] - 0.53).min() > 0.01 and (np.abs(along_[:, 1] - 0.53) < 1e-9).sum() > 50, "triangles follow a line that is named"

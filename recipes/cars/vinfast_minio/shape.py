@@ -79,7 +79,7 @@ def flat(a, b, y, n=(150, 60), away=(0, 0, 0)):
 def bonnet(fit=True):
     s = flat(-1.56, -.78, .95, (100, 72)); f = Fit()
     if not fit: return s
-    f.add(put("bon_side", 60), 9); f.add(put("bon_front", 60), 6); f.add(put("ws_low", 50), 1.5); f.add([(x, y - .12 * x * x, z) for y, z in ((.932, -1.38), (.955, -1.30), (.980, -1.22), (1.004, -1.14)) for x in (0, .2)], 2)      # its crown, off the show car's outline
+    f.add(put("bon_side", 60), 9); f.add(put("bon_front", 60), 6); f.add(put("ws_low", 50), 1.5); f.add([(x, y - .12 * x * x, z) for y, z in ((.932, -1.38), (.955, -1.30), (.980, -1.22), (1.004, -1.14)) for x in (0, .2)], 2); f.add([(x, y, z) for y, z in ((.920, -1.40), (.942, -1.30), (.970, -1.20), (.998, -1.12)) for x in (.36, .43)], 2)      # its crown, off the show car's outline; its sides fuller, for the taxi's photograph asks for more
     return f.run("bonnet", s, outlines=outline("over_nose", (.15, .8, -1.2), lambda q: (q[:, 2] > -1.50) & (q[:, 2] < -.88) & (q[:, 0] < .56), ("k5", "k6")), hold=3, stiff=(2e-2, 2e-2), centre=("v0",))
 def roof(fit=True):
     s = flat(-.40, 1.52, 1.5, (130, 60)); f = Fit()

@@ -41,6 +41,7 @@ every part that only one of the two has. Build the variant's parts in groups of 
 
 `python3 -m tools.vehicles.far assets/cars/ID` writes `far.glb.bin`, the copy that `fleet.near` draws beyond some 34 m: what nobody sees from outside is left out, and the rest is up to 15 mm off, paint 4 mm.
 Six thousand triangles are the aim. Put it beside the whole car at 36 m before you believe it.
+If daylight flickers in its shut lines, `--under 20 --cell 80` lays one closed dark skin under the panels, in the finish `within`.
 
 A scooter is all small pieces: `python3 -m tools.vehicles.far assets/bikes/ID 2500 --small 45 --worst 24 --paint 6 --without disc,groove,thread,screen --loose --keep bar_black,bar_gloss`. The head of [far.py](far.py) says what each allows.
 
@@ -72,14 +73,15 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Pressed creases | `crease.Creased` | A sheet, lines on it, how far they stand out | The same sheet with folds, for the steps below |
 | Creases | `blend.Blend` | Two sheets that meet badly | One curve across their seam |
 | Panels | `panels.faces`, `panels.panel` | A sheet and the lines on it | Panels with rounded edges, true gaps and walls that go in. `along`: folds that keep their edge |
-| Outside, whole | `outside` | Surfaces and flat outlines | `Skin.lay`: a trace of one photograph on the surface. `panel`, `raised`, `strip`, `lamp` with a depth, `cover`, `word`, `block`, and a `Heap` that makes the left side |
+| Outside, whole | `outside` | Surfaces and flat outlines | `Skin.lay`: a trace of one photograph on the surface. `panel`, `raised`, `strip`, `ridged`, `lamp` with a depth, `cover`, `arch`, `mirror`, `word`, `block`, and a `Heap` that makes the left side |
 | A look in a second | `glance.paint`, `beside` | The heap, a camera | A picture beside its photograph, or level stripes in the paint, without an engine. Needs a C compiler |
 | Traffic beyond 40 m | `panels.bare` | The same faces | Panels without rims in few triangles |
 | Mirrors, lamps, handles | `carve.fit`, `carve.piece` | Outlines from all round | A closed body, cut into parts |
 | Trim | `shapes` | Measured rails and outlines | Skins, tubes, slabs, thread |
 | Seats and covers | `upholstery.Cover` | A flat pattern and its seams | Puffed panels, tucks and stitches |
-| Wheels | `wheels` | A face-on trace, a profile, the tyre's size mark | Spokes, rim, tyre, disc |
+| Wheels | `wheels` | A face-on trace, a profile, the tyre's size mark | Spokes, rim, tyre, disc. `pressed` and `tread`: a steel wheel and a plain tyre from their size alone |
 | Two wheels | `twowheel` | Measured edges, the slant of the fork legs, a tyre's size mark | A sheet lofted over lines that belong together (`walk`, `loft`), shapes that melt into each other (`melt`, `skinned`), steering axis, round tyre, springs, bars, badges on a sheet |
+| Small print | `printed` | Shapes in metres, a place on the body | A patch with its picture's coordinates, and the picture |
 | Cabin inside body | `tuck.Skin` | The finished shell | Interior parts held inside it |
 | Small print | `printed` | Shapes in metres, a place on the body | A patch with its picture's coordinates, and the picture |
 | Cabin | `cabin`, `seats`, `linings` | The solved inside photographs, the glass lines, the body's heap | See "A cabin" below |

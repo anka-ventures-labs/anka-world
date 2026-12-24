@@ -13,8 +13,8 @@ orr = np.vstack([[(.880, .225, .930)], orr, [(.870, .300, 1.905)]]); pr = np.vst
 arch(-AXLE, of, pf, .003); arch(AXLE, orr, pr, .003)
 # sill: a ledge under the doors, a flat side, a round foot
 z = np.linspace(-.985, .960, 74); at = lambda n, k: np.interp(z, L[n][np.argsort(L[n][:, 2]), 2], L[n][np.argsort(L[n][:, 2]), k]); sx, sy = at("sill_hi", 0), at("sill_hi", 1); lx, ly = at("sill_lo", 0), at("sill_lo", 1); out_ = np.interp(z, [-.985, -.6, .5, .96], [.905, .902, .908, .912])
-rows = [np.c_[sx - .012, sy + .006, z], np.c_[sx + .004, sy - .003, z], np.c_[np.maximum(out_ - .006, sx + .008), sy - .012, z], np.c_[out_, sy - .024, z], np.c_[out_ + .002, (sy + ly) / 2 + .01, z], np.c_[lerp(out_, lx, .25), ly + .022, z], np.c_[lx, ly, z], np.c_[lx - .10, ly - .006, z]]
-H.put("body", "trim", face(skin(rows[:3], [2, 2]), (6, 1.6, 0)), face(skin(rows[2:6], [2, 3, 3]), (6, .4, 0)), face(skin(rows[5:], [3, 2]), (3, -2, 0)))
+rows = [np.c_[sx - .030, sy + .035, z], np.c_[sx - .012, sy + .006, z], np.c_[sx + .004, sy - .003, z], np.c_[np.maximum(out_ - .006, sx + .008), sy - .012, z], np.c_[out_, sy - .024, z], np.c_[out_ + .002, (sy + ly) / 2 + .01, z], np.c_[lerp(out_, lx, .25), ly + .022, z], np.c_[lx, ly, z], np.c_[lx - .10, ly - .006, z]]
+H.put("body", "trim", face(skin(rows[:4], [1, 2, 2]), (6, 1.6, 0)), face(skin(rows[3:7], [2, 3, 3]), (6, .4, 0)), face(skin(rows[6:], [3, 2]), (3, -2, 0)))
 # ---------------------------------------------------------------- front bumper, cut from the hull, with a lip that stands out and a grille that lies in
 ym = lambda y, z: pt((.002, y, z))[0][1]
 dark_f = outline(ln["clad_f"], [(-.02, ln["clad_f"][-1][1]), (-.02, ym(.255, -2.3))], pt((.35, .255, -2.27), (.62, .250, -2.15), (.80, .240, -1.98), (.862, .235, -1.930)), ln["arch_f"][:3][::-1]).intersection(B.box())
@@ -33,7 +33,7 @@ dark_r = outline(ln["clad_r"], ln["arch_r"][-3:], pt((.870, .300, 1.905), (.86, 
 well = tidy(sg.Polygon(pt((-.002, .568, 2.4), (.245, .562, 2.38), (.300, .400, 2.36), (.340, .345, 2.35), (-.002, .345, 2.4))).union(sg.box(U - .001, xm(.345), U + .02, xm(.568)))); wd = bowl(well.union(sg.box(U - .001, xm(.300), U + .3, xm(.568))), .016, .030)
 def tailin(q): return -.005 + wd(q) * (q[:, 1] < xm(.575))
 H.put("body", "trim", B.cut(dark_r, gap=0, cell=.010, step=.007, radius=.004, depth=.03, inset=tailin, along=[A(q.exterior.coords) for q in (well, well.buffer(-.015), well.buffer(-.030))])); raised(H, B, "body", "reflector", rr, .0075, .0015, .010)
-panel(H, B, "body", "black", rv, gap=.002, radius=.002, depth=.01, inset=lambda q: sink(q) + .006, cell=.010, step=.006, back=0)
+panel(H, B, "body", "black", rv, gap=.002, radius=.002, depth=.01, inset=lambda q: sink(q) + .006, cell=.010, step=.006, back=0); H.put("body", "within", B.cut(rv.buffer(.012), gap=0, inset=.075, cell=.05, step=.03, radius=.001, depth=.002))
 # the vent's pattern: small pyramids in staggered rows
 net = rv.buffer(-.006); shapely.prepare(net); x0, y0, x1, y1 = net.bounds; s_ = .019; P_ = A([(x + (j % 2) * s_ / 2, y) for j, y in enumerate(np.arange(y0, y1, s_ * .62)) for x in np.arange(x0, x1, s_)]); P_ = P_[shapely.contains_xy(net, P_[:, 0], P_[:, 1])]
 c4 = [B.at(P_ + A(o) * s_ * .46, sink(P_ + A(o) * s_ * .46) + .005) for o in ((-1, -.55), (1, -.55), (1, .55), (-1, .55))]; tip = B.at(P_, sink(P_) - .004); tri = np.concatenate([np.stack([c4[i], c4[(i + 1) % 4], tip], 1) for i in range(4)]); nn = nrm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])); up_ = np.tile(B.normal(P_), (4, 1)); bad = (nn * up_).sum(1) < 0; tri[bad] = tri[bad][:, ::-1]; nn[bad] *= -1

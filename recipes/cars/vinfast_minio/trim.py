@@ -2,8 +2,8 @@
 from body import *
 # ---------------------------------------------------------------- the front's black band, a bright bar and the V on it, round lamps under the bonnet's lip
 panel(H, B, "body", "gloss", band, gap=.003, radius=.003, depth=.012, cell=.012, step=.006, inset=.002, back=0)
-bar_f = tidy(sg.Polygon(px("n", (868, 642), (650, 664), (440, 682), (250, 690), (170, 692), (130, 708), (95, 738), (40, 805), (-8, 868), (-8, 906), (22, 908), (90, 850), (165, 790), (200, 768), (300, 765), (480, 755), (700, 738), (868, 716)))); raised(H, B, "body", "chrome", bar_f, .011, .006, .016, cell=.006)
-vt, vb, vn = px("m", (1490, 712), (1388, 905), (1388, 850)); raised(H, B, "body", "chrome", badge(vt, vn[1], vb[1], .044), .011, .003, .014, cell=.006)
+bar_f = tidy(sg.Polygon(px("z", (632, 186), (520, 196), (400, 203), (260, 208), (192, 210), (165, 222), (62, 340), (88, 344), (175, 264), (215, 248), (330, 245), (520, 238), (632, 230)))); ridged(H, B, "body", "chrome", bar_f, px("z", (630, 204), (520, 213), (400, 221), (260, 225), (200, 227), (172, 240), (80, 336)), .007, .017)
+vt, vb, vn = px("m", (1490, 712), (1388, 905), (1388, 850)); ridged(H, B, "body", "chrome", *badge(vt, vn[1], vb[1], .044), .007, .015)
 deep = bowl(hl, .045, .020); lamp(H, B, "body", "black", hl.buffer(.0015), lambda q: .003 + deep(q), .005); eye = px("n", (1108, 668))[0]; disc = lambda r, r0=0.: sg.Point(eye).buffer(r, 40).difference(sg.Point(eye).buffer(r0, 40)) if r0 else sg.Point(eye).buffer(r, 40)
 inside = hl.buffer(-.004); raised(H, B, "body", "silver", disc(.060, .056).intersection(inside), -.012, .002, .02); lamp(H, B, "body", "drl", disc(.056, .043).intersection(inside), .016, .004); raised(H, B, "body", "silver", disc(.043, .031).intersection(inside), -.024, .002, .02)
 lamp(H, B, "body", "beam", disc(.0305).intersection(inside), lambda q: .022 + .012 * ((q - eye) ** 2).sum(1) / .0305 ** 2, .004); lamp(H, B, "body", "turn-fr", disc(.075, .069).intersection(inside).intersection(sg.box(-9, -9, 99, eye[1] - .03)), .014, .005); cover(H, B, "body", inside, .0005)
@@ -13,18 +13,24 @@ def arch(z0, edge, own):
     n = 96; o = resample(own, n); inn = o + [-.012, 0, 0]; inn[:, 1:] += nrm(A([.266, z0]) - o[:, 1:]) * .010; H.put("body", "paint", face(skin([o - [.002, 0, 0], inn], 2), (.74, .266, z0))); o = resample(edge, n); inn = o + [-.012, 0, 0]; inn[:, 1:] += nrm(A([.266, z0]) - o[:, 1:]) * .010; back = inn + [-.05, 0, 0]; tun = np.c_[np.full(n, .44), lerp(back[:, 1:], A([[.266, z0]]), .02)]
     H.put("body", "within", face(skin([inn, back, tun], [2, 3]), (.6, .266, z0)))
 foot = lambda p, y: p + [0, 0, 0] if abs(p[1] - y) < .01 else A([p[0], y, p[2]])
-arch(-AXLE, np.vstack([[foot(L["arch_f"][0], .24)], L["arch_f"][::3], [foot(L["arch_f"][-1], .22)]]), L["arch_f"][::3]); arch(AXLE, np.vstack([[foot(L["arch_r"][0], .22)], L["arch_r"][::3], [foot(L["arch_r"][-1], .27)]]), L["arch_r"][::3])
+af_, ar_ = B.at(ln["arch_f"][::3], .001), B.at(ln["arch_r"][::3], .001)
+arch(-AXLE, np.vstack([[foot(af_[0], .24) - [.02, 0, 0]], af_, [foot(af_[-1], .22)]]), af_); arch(AXLE, np.vstack([[foot(ar_[0], .22)], ar_, [foot(ar_[-1], .27) - [.02, 0, 0]]]), ar_)
 # sill: a dark ledge under the door that draws in to the floor
 z = np.linspace(L["arch_f"][-1][2] - .004, L["arch_r"][0][2] + .004, 60); at = lambda n, k: np.interp(z, L[n][np.argsort(L[n][:, 2]), 2], L[n][np.argsort(L[n][:, 2]), k]); sx, sy, lx, ly = at("sill_hi", 0), at("sill_hi", 1), at("sill_lo", 0), at("sill_lo", 1)
 rows = [np.c_[sx - .012, sy + .008, z], np.c_[sx - .001, sy + .001, z], np.c_[sx + .001, sy - .010, z], np.c_[lerp(sx, lx, .35), (sy + ly) / 2, z], np.c_[lx, ly + .010, z], np.c_[lx - .012, ly, z], np.c_[lx - .10, ly - .004, z]]
 H.put("body", "trim", face(skin(rows[:3], [2, 2]), (6, 1.2, 0)), face(skin(rows[2:6], [3, 3, 2]), (6, .2, 0)), face(skin(rows[5:], [2]), (3, -2, 0)))
 # ---------------------------------------------------------------- bumpers
-ym = lambda y, z: pt((.002, y, z))[0][1]; lowf = pt((.20, .235, -1.55), (.45, .235, -1.50), (.62, .24, -1.42), (.70, .248, -1.375)); af = foot(L["arch_f"][0], .25)
-dark_f = outline(ln["arch_f"][:1], bf, [(-.02, ym(.235, -1.55))], lowf, pt(af)).intersection(B.box()); mouth = tidy(sg.Polygon([(-.02, ym(.42, -1.55)), *pt((.24, .42, -1.53), (.30, .40, -1.52), (.27, .30, -1.52)), (-.02, ym(.30, -1.55))]), .01).intersection(B.box()); both_m = mouth.union(affinity.scale(mouth, -1, 1, origin=(0, 0))).buffer(1e-5); inm = bowl(both_m, .014, .012)      # with its other half, or the middle would count as outside
-H.put("body", "trim", B.cut(dark_f, gap=0, cell=.012, step=.007, radius=.004, depth=.03, inset=lambda q: -.004 + np.clip(inm(q), 0, None) * shapely.contains_xy(both_m, q[:, 0], q[:, 1])))
-for j, y in enumerate(np.arange(.312, .415, .018)):                       # its grille is rows of upright slots, every other one shifted
-    for x in np.arange(.011 + (j % 2) * .011, .30, .022): c = pt((x, y, -1.53))[0]; raised(H, B, "body", "black", sg.box(c[0] - .0035, c[1] - .006, c[0] + .0035, c[1] + .006).intersection(mouth.buffer(.02)), -.0125 if mouth.contains(sg.Point(c)) else .0046, .0005, .001)
-ar = foot(L["arch_r"][-1], .28); lowr = pt((.70, .275, 1.36), (.60, .262, 1.45), (.45, .255, 1.51), (.20, .25, 1.545)); dark_r = outline(ln["bump_r"][:1], past(ln["bump_r"], U, V), [(U + .02, ym(.25, 1.55))], lowr[::-1], pt(ar), ln["arch_r"][-2:]).intersection(B.box())
+ym = lambda y, z: pt((.002, y, z))[0][1]; lowf = pt((.20, .235, -1.55), (.45, .235, -1.50), (.62, .24, -1.42), (.70, .248, -1.375)); af = foot(af_[0], .25)
+dark_f = outline(ln["arch_f"][:1], bf, [(-.02, ym(.235, -1.55))], lowf, pt(af)).intersection(B.box())
+# Its openings, off the brightened head-on photograph: a plain panel for the plate, four staggered columns of upright slots on either side of it, rows of them below, small square ones under the upper edge.
+slots = []
+for k in range(1, 19):
+    top_, low_ = (95, [405, 385, 357, 285][k - 15]) if k >= 15 else (330, 428)
+    for y in np.arange(top_ + 23.5 * (k % 2), low_, 47): slots.append((1037 + 28.7 * k, y + 12, .0036, .0085))
+slots += [(1037 + 59.5 * (k + .3), 77, .0048, .0044) for k in range(8)]
+at_ = px("h", *[(x, y) for x, y, _, _ in slots]); holes = so.unary_union([sg.box(x - a, y - b, x + a, y + b) for (x, y), (_, _, a, b) in zip(at_, slots)])
+H.put("body", "trim", B.cut(tidy(dark_f.difference(holes)), gap=0, cell=.012, step=.007, radius=.0008, depth=.012, inset=-.004)); H.put("body", "within", B.cut(tidy(holes.buffer(.03).buffer(-.02)).intersection(B.box()), gap=0, inset=.012, cell=.03, step=.02, radius=.001, depth=.002))
+ar = foot(ar_[-1], .28); lowr = pt((.70, .275, 1.36), (.60, .262, 1.45), (.45, .255, 1.51), (.20, .25, 1.545)); dark_r = outline(ln["bump_r"][:1], past(ln["bump_r"], U, V), [(U + .02, ym(.25, 1.55))], lowr[::-1], pt(ar), ln["arch_r"][-2:]).intersection(B.box())
 well = tidy(sg.Polygon([*pt((.30, .535, 1.55), (.285, .36, 1.55)), *pt((.24, .32, 1.55)), (U + .02, ym(.32, 1.55)), (U + .02, ym(.54, 1.55))]), .01).intersection(B.box()); both_w = well.union(affinity.scale(well, -1, 1, origin=(U, 0))).buffer(1e-5); wb_ = bowl(both_w, .012, .025)
 H.put("body", "trim", B.cut(dark_r, gap=0, cell=.012, step=.007, radius=.004, depth=.03, inset=lambda q: -.004 + np.clip(wb_(q), 0, None) * shapely.contains_xy(both_w, q[:, 0], q[:, 1]), along=[A(q.exterior.coords) for q in (well, well.buffer(-.0125), well.buffer(-.025))]))
 rr = tidy(sg.Polygon(px("i", (122, 1361), (132, 1342), (352, 1335), (352, 1352))), .002); raised(H, B, "body", "reflector", rr, .006, .0015, .008)

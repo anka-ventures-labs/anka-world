@@ -1,0 +1,43 @@
+{
+ "id": "vinfast_ecvan",
+ "name": "VinFast EC Van, 2025 on",
+ "source": {
+  "title": "VinFast EC Van, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_ecvan"
+ },
+ "credit": "VinFast EC Van, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_ecvan. Not made or endorsed by VinFast",
+ "size": [
+  3.767,
+  1.68,
+  1.79
+ ],
+ "wheelbase": 2.52,
+ "paints": {
+  "Infinity Blanc": {
+   "pigment": "#e3e4e3",
+   "metal": 0.02,
+   "flake": 0.2,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Solar Ruby": {
+   "pigment": "#8f0d16",
+   "metal": 0.45,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Jet Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.05,
+   "flake": 0.25,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 3.0
+}

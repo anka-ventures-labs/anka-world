@@ -162,6 +162,20 @@ def raised(H, sk, part, finish, p, high, r=0.002, depth=0.012, round_=0.0, cell=
         H.put(part, finish, sk.cut(g, gap=0, inset=-high, radius=r, depth=depth, cell=cell, step=step), mirror=mirror)
 
 
+def ridged(H, sk, part, finish, p, spine, low, high, depth=0.014, cell=0.005, step=0.003, mirror=True):
+    """Bright trim with a ridge: `low` proud at its edges and `high` along `spine`, a line or several, so that one flank mirrors the sky and the other the ground."""
+    lines = [np.asarray(q, float) for q in (spine if np.ndim(spine[0]) == 2 else [spine])]
+    for g in each(p, 1e-5):
+        edge, top = g.boundary, sg.MultiLineString(lines)
+
+        def rise(q):
+            q = shapely.points(q)
+            a, b = shapely.distance(q, edge), shapely.distance(q, top)
+            return -(low + (high - low) * a / (a + b + 1e-6))
+
+        H.put(part, finish, sk.cut(g, gap=0, inset=rise, radius=0.0008, depth=depth, cell=cell, step=step, along=lines), mirror=mirror)
+
+
 def strip(H, sk, part, finish, line, wide, high, r=0.0015, depth=0.006, **k):
     raised(H, sk, part, finish, sg.LineString(line).buffer(wide / 2, cap_style=2, join_style=2), high, r, depth, **k)
 
@@ -190,7 +204,54 @@ def cover(H, sk, part, p, high=0.0015, finish="lens", mirror=True):
         H.put(part, finish, sk.cut(g.buffer(0.0015), gap=0, inset=-high, radius=0.0015, depth=0.004, cell=0.03, step=0.008), mirror=mirror)
 
 
-STROKES = dict(L=[(0, 1), (0, 0), (1, 0)], I=[(0.5, 0), (0.5, 1)], M=[(0, 0), (0, 1), (0.5, 0.35), (1, 1), (1, 0)], O=[(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)], G=[(1, 1), (0, 1), (0, 0), (1, 0), (1, 0.5), (0.55, 0.5)], R=[(0, 0), (0, 1), (1, 1), (1, 0.5), (0, 0.5), (0.45, 0.5), (1, 0)], E=[(1, 1), (0, 1), (0, 0), (1, 0), (0, 0), (0, 0.5), (0.85, 0.5)], N=[(0, 0), (0, 1), (1, 0), (1, 1)])
+def arch(H, edge, own, z0, high, deep=0.40, lip=0.012, part="body", finish="paint", behind="within"):
+    """What lies behind a wheel arch. edge: the opening from foot over top to foot, down to the floor; own: the finished part of it, which alone turns in by `lip`; then a dark tunnel to x = deep. (z0, high): the wheel's middle."""
+    from .sheet import resample
+    from .shapes import face, lerp, skin
+
+    mid = A([high, z0])
+    o = resample(own, 96)
+    inn = o - [lip, 0, 0]
+    inn[:, 1:] += nrm(mid - o[:, 1:]) * 0.010
+    H.put(part, finish, face(skin([o - [0.002, 0, 0], inn], 2), (o[:, 0].mean(), high, z0)))
+    o = resample(edge, 96) - [lip, 0, 0]
+    o[:, 1:] += nrm(mid - o[:, 1:]) * 0.010
+    back = o - [0.05, 0, 0]
+    H.put(part, behind, face(skin([o, back, np.c_[np.full(96, deep), lerp(back[:, 1:], mid[None], 0.02)]], [2, 3]), (0.6, high, z0)))
+
+
+def mirror(H, part, c, wide=0.165, high=0.105, deep=0.068, foot=None, cap="gloss", low="trim", square=2.7):
+    """A mirror: a shell round c with its lower third in another finish, the glass behind, and an arm to `foot`. square: how angular it is, 2 an egg, 6 a box. Returns what a sheet needs for the picture in it."""
+    from .shapes import grid, oval
+
+    c = A(c, float)
+    out, back = nrm(A([1.0, 0, 0.16])), nrm(A([-0.16, 0, 1.0]))
+    s = np.r_[0, 0.03, 0.08, 0.18, 0.35, 0.55, 0.72, 0.86, 0.95, 1.0]
+    e = np.interp(square, [2, 6], [0.0, 1.0])
+    full = lambda *y: np.interp(s, [0, 0.08, 0.35, 0.7, 0.9, 1], y) * (1 - e) + e * np.interp(s, [0, 0.03, 0.08, 0.92, 0.97, 1], [0.86, 0.95, 1, 1, 0.95, 0.86])
+    hi, lo, dp = 0.60 * high * full(0.62, 0.90, 1, 0.92, 0.68, 0.36), 0.40 * high * full(0.90, 0.95, 1, 0.92, 0.65, 0.45), deep * full(0.68, 0.90, 1, 0.88, 0.62, 0.42)
+    a = np.linspace(0, 2 * np.pi, 56, endpoint=False)
+    ca, sa, pw = np.cos(a), np.sin(a), lambda v, p: np.sign(v) * np.abs(v) ** (2 / p)
+    ring = []
+    for k, h, l, d in zip(s, hi, lo, dp):
+        ring.append(c + (k - 0.5) * wide * out + [0, (h - l) / 2, 0] + np.outer(np.where(ca > 0, 0.22 * deep * pw(ca, 7), d * pw(ca, 2.3)), back) + np.outer((h + l) / 2 * pw(sa, square), [0, 1, 0]))
+    ends = [r.mean(0) + (r - r.mean(0)) * k for r, k in ((ring[0], 0.3), (ring[-1], 0.2))]
+    v, n, f = grid(np.stack([ends[0], *ring, ends[1]]), closed=True)
+    if ((v - v.mean(0)) * n).sum() < 0:
+        n, f = -n, f[:, ::-1]
+    dark = v[f].mean(1)[:, 1] < c[1] - 0.15 * high
+    H.put(part, cap, (v, n, f[~dark]))
+    H.put(part, low, (v, n, f[dark]))
+    g = sg.box(-0.42 * wide, -0.31 * high, 0.41 * wide, 0.47 * high).buffer(-0.12 * high).buffer(0.12 * high)
+    gc = c + back * 0.24 * deep + [0, 0.0, 0]
+    H.put(part, "mirror", plate(g, lambda p, h: gc + p[:, :1] * out + p[:, 1:] * A([[0, 1.0, 0]]) + np.reshape(h, (-1, 1)) * back, 0.004, 0.0015, 2))
+    if foot is not None:
+        b = c - [0.27 * wide, 0.33 * high, 0]
+        H.put(part, low, tube(A([foot, (A(foot, float) + b) / 2, b]), np.stack([oval(x, y, 20, 4) for x, y in ((0.050, 0.018), (0.040, 0.015), (0.034, 0.013))]), up=(0, 1, 0)))
+    return dict(part=part, center=gc.round(4).tolist())
+
+
+STROKES = dict(A=[(0, 0), (0, 1), (1, 1), (1, 0), (1, 0.45), (0, 0.45)], C=[(1, 1), (0, 1), (0, 0), (1, 0)], V=[(0, 1), (0.5, 0), (1, 1)], L=[(0, 1), (0, 0), (1, 0)], I=[(0.5, 0), (0.5, 1)], M=[(0, 0), (0, 1), (0.5, 0.35), (1, 1), (1, 0)], O=[(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)], G=[(1, 1), (0, 1), (0, 0), (1, 0), (1, 0.5), (0.55, 0.5)], R=[(0, 0), (0, 1), (1, 1), (1, 0.5), (0, 0.5), (0.45, 0.5), (1, 0)], E=[(1, 1), (0, 1), (0, 0), (1, 0), (0, 0), (0, 0.5), (0.85, 0.5)], N=[(0, 0), (0, 1), (1, 0), (1, 1)])
 
 
 def word(H, sk, part, finish, text, a, b, high, thick=0.0031, proud=0.003):

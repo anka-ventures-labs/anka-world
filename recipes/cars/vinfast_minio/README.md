@@ -33,6 +33,6 @@ Fewer and worse photographs than for the other cars, and it shows.
 - Side, windows, rear lamp and tail: seams and edges mostly 1 to 5 mm off in the photographs of the taxi. Marks: median miss 1 to 4 mm.
 - **The two side views of the show car do not agree with the rest** at the door's front seam (2.5 cm) and beside the bonnet (up to 9 cm). Why is not known. Both seams follow the taxi's photograph and the head-on one.
 - **It is some 5 cm too wide** at the wheel arches and too long by as much. The front is seen whole in one photograph only, taken at 3 m: its depth is good to 2 or 3 cm.
-- A ribbon hid part of the front bumper. That bumper's lower half and its grille are drawn after the little that shows. Which parts of the nose are black on a coloured car comes from a poster.
+- A ribbon hid part of the front bumper. The pattern of its slots was read off that photograph, brightened: columns on both sides and the rows below are seen, those behind the ribbon are filled in. Which parts of the nose are black on a coloured car comes from a poster.
 - **By eye:** depth of lamps, handles and recesses, the hollow in the door (its place is measured). **Colours:** Jet Black compared with the show car, yellow from that poster, the others from this maker's other cars.
 - **Invented:** underside, wheel wells, what is behind the glass. The name on the tail is in plain strokes, not in the maker's letters.
