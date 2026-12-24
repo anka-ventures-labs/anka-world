@@ -86,6 +86,11 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   window. One loop is heard again and again, so take one with nothing in it that anybody could recognise.
 - **Silence is a state.** Pause, mute, teleport and a despawned car each left something playing or remembered.
 
+## Leaving
+
+- **Work that nobody needs any more can keep a game from quitting.** After `wait_for_group_task_completion` helpers of the group may still wait for their turn, and Godot 4.7.2 then waits for ever. Call `threads.gd`'s `settle()` when the tree is left,
+  and wait for every task, above all for a lambda. Three thousand tries to catch it by chance found nothing; reading the engine's source for the lock that both threads held found it in ten minutes.
+
 ## Speed
 
 - **Count each frame once.** A timer that counted two frames as one blamed 8 ms on mirrors that cost nothing. Use `lab/pace.gd`.
