@@ -1,5 +1,5 @@
-// How paint on a street wears, for every ground that has lines on it. The rule is that of the car parks (streets/lot.gdshaderinc), which can
-// include this file and call it once both are in one engine: with the same words it gives the same lines.
+// How paint on a street wears, for every ground that has lines on it. The rule is that of the car parks: streets/lot.gdshaderinc and laid.gdshader
+// both call it.
 // Needs anka_wet_noise of ../weather/wet.gdshaderinc.
 
 // Share of the paint that is left, 0 to 1. worn: 0 for fresh paint, 1 for nearly none. light: how light the grain is here against its mean, 1 being

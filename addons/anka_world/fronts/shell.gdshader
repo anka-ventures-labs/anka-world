@@ -107,6 +107,12 @@ void fragment() {
 					vec2 fold = t[9].x > 0.0 ? anka_facet(v_along, t[9].x, t[9].yz) : vec2(0.0);
 					normal = normalize(N + T * (fold.x + (anka_dice(pane) - 0.5) * 0.02) + U * (fold.y + (anka_dice(pane + 3.0) - 0.5) * 0.02));
 					rough = mix(0.06, 0.5, frame);
+				} else if (back == 2 && t[4].w > 7.0 && anka_dice(vec2(seed * 431.0, 6.0)) < anka_front_open) {
+					// Rolled up: the shop without a pane.
+					glass = true;
+					color = vec3(0.0);
+					rough = 1.0;
+					glow = anka_shop(b, d, vec3(w, h, t[4].w), seed, anka_front_lit * t[6].z + step(0.02, anka_front_lit) * 0.6, t[9].w) * 1.25;
 				} else slot = back == 1 ? 9 : 8;
 			}
 			shade = mix(1.0, 0.55, smoothstep(0.0, 1.5, deep));

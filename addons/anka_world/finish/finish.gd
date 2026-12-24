@@ -226,11 +226,28 @@ func furnish(footing: RefCounted) -> void:
 	footing.furnish([], rounds)
 
 
+## Who is in the streets, for streets/life.gd: what the pack says of it, with the cars, bikes and people that lie in the place's assets. `without`: a car
+## that is somebody's own.
+func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictionary:
+	var out := {"how": how.life, "camera": camera, "people": assets + "/people/walkers", "drivers": assets + "/people", "cars": [], "bikes": [],
+		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}
+	for shelf in ["cars", "bikes"]:
+		var at: String = assets.path_join(shelf)
+		if not DirAccess.dir_exists_absolute(at): continue
+		for name in DirAccess.get_directories_at(at):
+			if at.path_join(name) != without and FileAccess.file_exists(at.path_join(name + "/sheet.json")): out[shelf].append(at.path_join(name))
+	for kind in ["lamp", "pole", "bin", "pit", "tub"]:
+		for row in _things.get(kind, []): out.clear.append([Vector3(row[0], 0, row[2]), 0.4])
+	return out
+
+
 ## Cloud for lighting/light_rig.gd: fair weather decks, if the place carries them. At night the sky over a town is not black, and what lamps and windows
 ## throw on one side of a street comes back from the other.
 func sky(rig: Node3D, decks := "res://assets/skies/decks") -> void:
 	rig.profile.cloud_amount = float(how.sky.clouds)
 	rig.profile.high_amount = float(how.sky.high)
+	# Between day and night the blue of the sky lights a street, not the brown of its walls.
+	rig.profile.twilight = 2
 	rig.profile.night_glow = colour(how.night.glow)
 	rig.profile.bounce_night = Color(how.night.fill[0])
 	rig.profile.bounce_energy = Vector2(how.night.fill[1], rig.profile.bounce_energy.y)
@@ -249,8 +266,9 @@ func light(rig: Node3D, hour: float) -> void:
 	var up := maxf(high, 0.0)
 	var day: Vector3 = rig.sky_light() + rig.sun_light() * (0.3 * up + 0.05)
 	# Lamps indoors are seen at night. By day they are a hundredth of what the sun gives.
-	fronts.tell("anka_front_lamp", lerpf(1.7, 0.08, smoothstep(-0.1, 0.08, high)))
+	fronts.tell("anka_front_lamp", lerpf(0.95, 0.08, smoothstep(-0.1, 0.08, high)))
 	fronts.light(day, rig.sun_direction, between(how.night.lit, hour), night)
+	fronts.open_shops(between(how.night.open, hour), how.walls.bills)
 	grove.light(day)
 	ware.set_shader_parameter("lit", 6.0 * night)
 	if lamps.is_inside_tree() and lamps.profile: lamps.night = night

@@ -9,6 +9,7 @@ PACK is how the streets look until you have measured them: tropical_city, dry_co
 it all three come along and the latitude of the town chooses.
 """
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -51,7 +52,9 @@ def main():
     if packs:
         said = folder / "game/data/place.json"
         if args.finish: said.write_text(said.read_text().replace('"pack": "by latitude"', f'"pack": "{args.finish}"'))
-        wanted = ["assets/finish/common", *[f"assets/finish/{p}" for p in packs if args.finish in (None, p)], "assets/skies/decks"]
+        # And who is in its streets, as each pack says.
+        who = [a for p in packs if args.finish in (None, p) for a in json.loads(git("show", f"{head}:addons/anka_world/finish/packs/{p}.json"))["life"]["assets"]]
+        wanted = [*dict.fromkeys(who), "assets/finish/common", *[f"assets/finish/{p}" for p in packs if args.finish in (None, p)], "assets/skies/decks"]
         subprocess.run([sys.executable, str(folder / "engine.py"), "add", str(HERE.parent), *wanted], check=True)
     print(f"{folder}\nNext: read AGENTS.md there, then fill data/place.json from real sources.")
 

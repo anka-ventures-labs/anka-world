@@ -44,7 +44,25 @@ void fragment() {
 	vec2 m = level > 0.75 ? v_world.xz : vec2(dot(v_world, normalize(cross((INV_VIEW_MATRIX * vec4(up, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + vec3(1e-5))), v_world.y);
 	float pixel = max(length(dFdx(v_world)), length(dFdy(v_world)));
 	vec4 t0 = texelFetch(anka_front_kinds, ivec2(0, v_what.z), 0), t4 = texelFetch(anka_front_kinds, ivec2(4, v_what.z), 0), t6 = texelFetch(anka_front_kinds, ivec2(6, v_what.z), 0), t7 = texelFetch(anka_front_kinds, ivec2(7, v_what.z), 0);
-	if (slot == 18) {
+	// A shutter that is up shows the shop behind it, without a pane.
+	bool rolled = slot == 8 && t4.x > 1.5 && t4.x < 2.5 && t4.w > 7.0 && v_cell.z < -0.02 && anka_dice(vec2(v_seed * 431.0, 6.0)) < anka_front_open;
+	if (rolled && abs(dot(n, normalize((VIEW_MATRIX * vec4(v_right, 0.0)).xyz))) < 0.5 && level < 0.5) {
+		vec3 T = normalize((VIEW_MATRIX * vec4(v_right, 0.0)).xyz);
+		vec3 d = vec3(-dot(VIEW, T), -dot(VIEW, up), dot(VIEW, n));
+		// The curtain hangs rolled up under the lintel.
+		float under = v_size.y - t0.w - v_cell.y;
+		vec4 t9 = texelFetch(anka_front_kinds, ivec2(9, v_what.z), 0);
+		if (under < 0.28) {
+			AnkaPaint p = anka_paint(8, palette, m, pixel);
+			ALBEDO = p.color * (0.55 + 0.45 * fract(under / 0.07));
+			ROUGHNESS = p.rough;
+		} else {
+			ALBEDO = vec3(0.0);
+			SPECULAR = 0.0;
+			ROUGHNESS = 1.0;
+			EMISSION = anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, max(anka_front_lit * t6.z, 0.0) + step(0.02, anka_front_lit) * 0.6, t9.w) * 1.25;
+		}
+	} else if (slot == 18) {
 		ALBEDO = vec3(0.70, 0.70, 0.68);
 		vec2 c = v_cell.xy - vec2(t0.x + 0.12, 0.0);
 		// The fan's grille, wherever the unit hangs.
@@ -104,6 +122,7 @@ void fragment() {
 			p.color *= anka_grime(v_along, age);
 			vec3 out_ = (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz;
 			if (level < 0.3 && v_cell.z > -0.02) p.rough += anka_front_age(p.color, v_cell.xy, v_size.xy, vec4(t0.x, t0.z, v_size.x - t0.y, v_size.y - t0.w), t4.x < 2.5 || t4.x > 3.5, v_along, v_world, out_, 0.5, age, pixel);
+			if (level < 0.3 && t4.x > 2.5 && anka_field_far_frame.z > 0.0) anka_bills(p.color, v_along, v_world.y - anka_field(v_world + out_ * 0.6).w, pixel);
 			p.color *= 1.0 - 0.22 * anka_front_wet;
 			p.rough = mix(p.rough, 0.4, 0.6 * anka_front_wet);
 		}

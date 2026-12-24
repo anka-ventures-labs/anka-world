@@ -26,6 +26,9 @@ uniform vec3 anka_front_sun = vec3(0.0, 1.0, 0.0);
 // How far the weather shows: streaks under sills and roofs, dirty feet, joints between storeys. 0 leaves only the soft grime of `age`.
 uniform float anka_front_weather : hint_range(0.0, 2.0) = 0.0;
 uniform sampler2D anka_front_streaks : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+// Share of roller shutters that are up now, over kinds whose `room` is deep enough for a shop. And how many bills are stuck to blind walls.
+uniform float anka_front_open : hint_range(0.0, 1.0) = 0.0;
+uniform float anka_front_bills : hint_range(0.0, 1.0) = 0.0;
 uniform float anka_front_wet : hint_range(0.0, 1.0) = 0.0;
 // Whether the colours of scans are read as the screen shows them, which is what they are. Older places measured their paint without.
 uniform bool anka_front_true = false;
@@ -120,6 +123,17 @@ float anka_front_age(inout vec3 color, vec2 p, vec2 size, vec4 hole, bool open, 
 		if (house.z > 2.0) streak = max(streak, 1.6 * anka_wall_trails(anka_front_streaks, along.x + 3.1, house.w + house.z - world.y, 3.2, fract(house.z * 3.7)));
 		splash = anka_wall_foot(max(world.y - anka_field(world + out_ * 0.6).w, 0.0), along.x, 0.37, 1.1);
 	}
+	if (!open) {
+		// A wall without windows shows what was done to it: render mended in pieces of a day's work, and pipes that were moved.
+		vec2 q = along / vec2(2.7, 1.9) + vec2(0.0, seed * 3.0);
+		q.x += 0.37 * anka_dice(vec2(floor(q.y), 5.0));
+		vec2 id = floor(q), f = fract(q);
+		float a = anka_dice(id + 41.0), b = anka_dice(id + 47.0);
+		vec2 half_ = vec2(mix(0.12, 0.42, b), mix(0.1, 0.36, a));
+		vec2 off = abs(f - 0.5) - half_ + (anka_soft(along * 6.0) - 0.5) * 0.05;
+		float in_ = smoothstep(0.012 + pixel * 0.4, -0.012 - pixel * 0.4, max(off.x, off.y));
+		if (a < 0.34 * anka_front_weather) color *= mix(vec3(1.0), mix(vec3(0.72, 0.71, 0.69), vec3(1.16, 1.15, 1.12), b), in_ * 0.8);
+	}
 	float joint = anka_wall_line(min(p.y, size.y - p.y), 0.014, pixel);
 	float much = anka_front_weather * mix(0.35, 1.0, age);
 	return anka_wall_age(color, clamp(streak * much, 0.0, 1.5), min(splash * much * 1.3, 1.8), min(joint * 0.6 * anka_front_weather, 1.0));
@@ -143,7 +157,7 @@ vec4 anka_across(vec3 d, vec2 m, float seed) {
 	vec3 tone = anka_front_across_tone * mix(0.7, 1.25, anka_dice(vec2(house, 9.0)));
 	vec2 u = vec2(fract(at.x / 2.1), fract(at.y / 3.4));
 	float hole = smoothstep(0.2, 0.26, u.x) * smoothstep(0.8, 0.74, u.x) * smoothstep(0.25, 0.3, u.y) * smoothstep(0.82, 0.77, u.y);
-	tone = mix(tone, vec3(0.06), hole * 0.85);
+	tone = mix(tone, vec3(0.06), hole * 0.6);
 	// The nearer trees stand before them.
 	float crown = smoothstep(0.47, 0.6, anka_soft(at * vec2(0.17, 0.26) + 31.0) * 0.75 + anka_soft(at * 1.3) * 0.25) * smoothstep(2.0, 3.6, at.y);
 	tone = mix(tone, vec3(0.05, 0.08, 0.025), crown);
@@ -178,6 +192,26 @@ vec2 anka_facet(vec2 m, float slope, vec2 size) {
 	q.x += 0.5 * mod(floor(q.y), 2.0);
 	vec2 p = fract(q) - 0.5;
 	return slope * (abs(p.x) > abs(p.y) ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y)));
+}
+
+// Bills and stencils, at the height of a hand, where a wall offers nothing else. `high`: metres over the ground.
+void anka_bills(inout vec3 color, vec2 along, float high, float pixel) {
+	if (anka_front_bills <= 0.0 || high < 0.7 || high > 2.3 || pixel > 0.05) return;
+	for (int i = 0; i < 2; i++) {
+		vec2 cell = vec2(0.62, 0.8), q = (vec2(along.x + float(i) * 0.31, high - 0.7 + float(i) * 0.2)) / cell;
+		vec2 id = floor(q), dice = vec2(anka_dice(id + 3.0 + float(i) * 9.0), anka_dice(id + 11.0 + float(i) * 9.0));
+		// They come in clusters.
+		if (dice.x > anka_front_bills * smoothstep(0.45, 0.8, anka_soft(vec2(along.x * 0.21, float(i) * 4.0)))) continue;
+		vec2 size = mix(vec2(0.10, 0.07), vec2(0.21, 0.29), dice.y);
+		vec2 at = (fract(q) - 0.5) * cell - (vec2(dice.y, dice.x) - 0.5) * 0.12;
+		at = vec2(at.x + at.y * (dice.x - 0.5) * 0.2, at.y);
+		vec2 off = abs(at) - size;
+		if (max(off.x, off.y) > 0.0) continue;
+		vec3 paper = mix(vec3(0.62, 0.60, 0.55), 0.25 + 0.5 * vec3(anka_dice(id + 21.0), anka_dice(id + 22.0), anka_dice(id + 23.0)), step(0.5, dice.y) * 0.7);
+		float line = step(0.45, fract(at.y / 0.035)) * step(abs(at.x), size.x * 0.8) * step(at.y, size.y * 0.55);
+		float torn = smoothstep(0.25, 0.3, anka_soft(along * 9.0 + id));
+		color = mix(color, paper * mix(1.0, 0.45, line * step(pixel, 0.012) + 0.35 * line * step(0.012, pixel)), torn * 0.9);
+	}
 }
 
 const vec3 LAMPS[3] = { vec3(1.0, 0.72, 0.42), vec3(1.0, 0.86, 0.68), vec3(0.86, 0.95, 1.0) };

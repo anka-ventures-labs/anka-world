@@ -92,6 +92,7 @@
  "walls": {
   "across": {"far": 13.0, "high": 9.0, "tone": "#b9ae98"},
   "signs": [],
+  "bills": 0.25,
   "true_colour": true,
   "weather": 1.0,
   "vary": 3,
@@ -143,9 +144,10 @@
     "hood_out": 0.2,
     "hood_slot": "sign",
     "transom": 2.5,
-    "lit": 1.5
+    "lit": 1.5,
+    "shelves": 0.65
    },
-   "roller": {"left": 0.2, "right": 0.2, "head": 0.8, "deep": 0.25, "back": "shutter"},
+   "roller": {"left": 0.2, "right": 0.2, "head": 0.8, "deep": 0.25, "back": "shutter", "room": 9.0, "shelves": 0.75, "hood": 0.7, "hood_out": 0.18, "hood_slot": "sign", "lit": 1.6},
    "gate": {"left": 0.25, "right": 0.25, "head": 0.6, "deep": 0.25, "back": "shutter"},
    "tube balcony": {
     "left": 0.25,
@@ -239,6 +241,10 @@
     "inner": "wall"
    },
    "wide window": {"left": 0.5, "right": 0.5, "sill": 0.9, "head": 0.55, "deep": 0.12, "panes": 3, "room": 4.5, "frame": 0.06, "inner": "wall"},
+   "awning shop": {"left": 0.2, "right": 0.2, "head": 1.05, "deep": 0.25, "back": "shutter", "room": 9.0, "shelves": 0.6, "hood": 0.1, "hood_out": 1.35, "hood_slot": "roof", "lit": 1.6},
+   "pipe": {"back": "blind", "wall": "accent", "fin": 0.11, "fin_out": 0.1},
+   "high window": {"left": 1.1, "right": 1.1, "sill": 2.0, "head": 0.55, "deep": 0.1, "panes": 2, "room": 3.0, "frame": 0.05, "wall": "accent", "hood": 0.1, "hood_out": 0.3},
+   "vent": {"left": 1.35, "right": 1.35, "sill": 2.15, "head": 0.5, "deep": 0.08, "back": "louvre", "wall": "accent"},
    "entry": {"left": 0.6, "right": 0.6, "sill": 0.0, "head": 0.8, "deep": 0.4, "back": "shutter", "inner": "wall", "surround": 0.12}
   }
  },
@@ -246,6 +252,13 @@
   "street": {"kinds": {"street": 1.0}, "every": 8.0, "walk": 2.4, "kerb": 0.75, "share": 0.85, "size": [0.8, 1.15], "clear": 1.6},
   "yard": {"kinds": {"street": 1.0, "shrub": 2.0}, "gap": 5.0, "share": 0.5},
   "tubs": {"kind": "shrub", "share": 0.3, "size": [0.45, 0.8]}
+ },
+ "life": {
+  "vehicles": 30,
+  "walkers": 26,
+  "bikes": 0.1,
+  "parked": {"residential": 0.35, "tertiary": 0.2, "service": 0.12},
+  "assets": ["assets/people/walkers", "assets/cars/volvo_s90"]
  },
  "things": {
   "lamp": {"every": 27.0, "kerb": 0.45, "style": {"height": 7.5}},
@@ -262,6 +275,7 @@
   "spill": 2.6,
   "glow": [0.0125, 0.0105, 0.0125],
   "fill": ["b79a78", 0.34],
+  "open": [[0, 0.0], [6, 0.0], [7, 0.3], [9, 0.85], [20.5, 0.85], [22, 0.35], [23.5, 0.0], [24, 0.0]],
   "lit": [[0, 0.12], [1, 0.05], [5, 0.04], [6, 0.14], [7.5, 0.08], [16, 0.06], [17.5, 0.3], [18.5, 0.5], [20, 0.62], [22, 0.5], [23, 0.28], [24, 0.12]]
  }
 }

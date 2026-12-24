@@ -1,5 +1,6 @@
 {
  "like": "base",
+ "life": {"bikes": 0.03, "assets": ["assets/people/walkers", "assets/cars/volvo_s90"]},
  "about": "A cool, wet city of brick terraces: slate or tiled roofs, sash windows, concrete slabs, lime trees.",
  "from": "stand-in: estimated by eye from pictures of north-west European towns",
  "sky": {"clouds": 1.25, "high": 0.9, "aerosol_depth": 0.1},

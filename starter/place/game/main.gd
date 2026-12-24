@@ -15,6 +15,7 @@ const Town := preload("res://addons/anka_world/streets/town.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
+const Life := preload("res://addons/anka_world/streets/life.gd")
 const Hud := preload("hud.gd")
 const Ears := preload("ears.gd")
 const Keep := preload("res://addons/anka_world/interface/keep.gd")
@@ -40,6 +41,8 @@ var camera := Camera3D.new()
 var town: Town
 ## What the streets are dressed in, or null.
 var finish: Finish
+## Everybody else in the streets, or null.
+var life: Life
 var ride: Ride
 var dash: Dash
 var hud: Hud
@@ -138,14 +141,28 @@ func build() -> void:
 	yaw = place.start.yaw
 	if town: town.fill(start)
 	if finish: finish.fill(start)
+	if finish: come_alive(start)
 	if town and FileAccess.file_exists(CAR + "/sheet.json"): drive_in(start)
+
+
+# People, scooters and traffic, out of whatever cars, bikes and people lie in assets/. How many is the pack's guess until somebody has counted.
+func come_alive(start: Vector3) -> void:
+	life = Life.new()
+	add_child(life)
+	if not life.setup(town, finish.life(camera, "res://assets", CAR)):
+		life.free()
+		life = null
+		return
+	life.fill(start)
 
 
 func drive_in(start: Vector3) -> void:
 	ride = Ride.new()
 	add_child(ride)
 	# Count a film of the real street for how many, which and how they drive: addons/anka_world/streets/README.md.
-	if not ride.setup(town, {"own": CAR, "cars": int(place.get("cars", 20))}):
+	var what := {"own": CAR, "cars": int(place.get("cars", 20))}
+	if life: what.merge({"traffic": life.traffic, "models": [], "cars": 0}, true)
+	if not ride.setup(town, what):
 		ride.free()
 		ride = null
 		return
@@ -241,7 +258,8 @@ func _process(dt: float) -> void:
 	wet.step(dt, rain)
 	var wish: Vector2 = hud.keys.way("move", state())
 	var seated := state() == "car"
-	if ride: ride.step(dt, wish if seated else Vector2.ZERO, seated and hud.keys.held("brake", "car"), rain, walker.body)
+	if life: life.think(dt, camera.position, [{"at": walker.body, "radius": 0.4, "velocity": walker.stride.velocity}], ride == null)
+	if ride: ride.step(dt, wish if seated else Vector2.ZERO, seated and hud.keys.held("brake", "car"), rain, walker.body, life.on_the_road() if life else [])
 	if seated:
 		camera.global_transform = ride.eye(dt, yaw, pitch)
 		walker.body = ride.car.position
@@ -253,6 +271,7 @@ func _process(dt: float) -> void:
 	if finish:
 		finish.follow(camera.position)
 		finish.weather(wet)
+	if life: life.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
 	if ride:
 		dash.show_now({"hour": clock.hour, "music": ears.radio.line()})
 		ride.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "page": dash.page()})
@@ -312,13 +331,15 @@ func capture(folder: String) -> void:
 		if finish:
 			finish.fill(camera.position)
 			finish.weather(wet)
+		if life: life.fill(camera.position)
 		rig.toward = -camera.global_basis.z
 		# The sky's light on surfaces and the shadows need a few frames after a jump in time. The first of them need no town, which takes long to draw.
 		for i in 12:
-			for node in [town, finish]:
+			for node in [town, finish, life]:
 				if node: node.visible = i > 8
 			light(true)
 			drops.sync(1 / 60.0, camera.position, rain, rig.day)
+			if life: life.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})
 			if ride:
 				ride.step(1 / 60.0)
 				ride.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})

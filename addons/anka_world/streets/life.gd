@@ -1,0 +1,180 @@
+extends Node3D
+## Who is in the streets of a town: traffic with riders and drivers, cars and scooters that stand, and people on foot, out of whatever cars, bikes and people
+## the place carries. It puts together around.gd, traffic.gd, parked.gd, strollers.gd, fleet.gd and people/crowd.gd, which can all be used without it.
+##
+##   var life := Life.new()
+##   add_child(life)
+##   if life.setup(town, {"cars": folders, "bikes": folders, "people": "res://assets/people/walkers", "paths": {"lines": [...]}, "stands": [[x, y, z, turn], ...], "camera": camera}):
+##       life.fill(eye)
+##       life.think(dt, eye, others)                  # every frame: whoever else is in the road, as traffic.gd wants it
+##       life.show_at(dt, camera, {"daylight": 1.0})  # and drawn
+##
+## Nobody turns up where the camera looks. How many and which is a guess until somebody has counted a film: DEFAULTS.
+
+const Around := preload("around.gd")
+const Fleet := preload("fleet.gd")
+const Parked := preload("parked.gd")
+const Strollers := preload("strollers.gd")
+const Traffic := preload("traffic.gd")
+const Crowd := preload("../people/crowd.gd")
+
+const DEFAULTS := {
+	"seed": 7, "vehicles": 40, "walkers": 40, "far": 260.0,
+	# Of all that moves, the share on two wheels. How busy one sort of road is against another.
+	"bikes": 0.2, "busy": {"primary": 3.0, "secondary": 3.0, "tertiary": 2.2, "residential": 1.0, "service": 0.3, "living_street": 0.5},
+	# The share of the kerb with a car at it, by kind of road.
+	"parked": {"residential": 0.25, "tertiary": 0.15, "service": 0.1},
+	# Metres to which a vehicle is drawn whole, and how many at once.
+	"whole": 34.0, "most": 8,
+	"riders": {"two": 0.25, "helmet": 0.95, "helmets": ["#d9d9d6", "#1c1d20", "#b3202a", "#1f4f9e", "#6f7377", "#18a59f"]},
+	"clothes": ["#e8e6e0", "#2b2f36", "#8a3f3a", "#46617e", "#7b7f73", "#c7a98a", "#3e4a3b", "#a9b6c2"],
+	"car": {"pull": 1.7, "brake": 2.3, "pace": 0.95}, "bike": {"pull": 2.2, "brake": 3.0, "pace": 1.0, "gap": 0.7, "headway": 1.2}}
+
+var how := {}
+var traffic := Traffic.new()
+var around := Around.new()
+var parked := Parked.new()
+var strollers := Strollers.new()
+var fleet := Fleet.new()
+var crowd := Crowd.new()
+var town
+var _camera: Camera3D
+var _drawn := true
+var _stands: Array = []
+var _scooter := -1
+var _bikes := 0
+var _shown := Vector3.INF
+# The player's own car, which nobody may stand in.
+var _keep := func(_at: Vector3) -> bool: return false
+
+
+## False if this town has no lanes. Without a car or a bike nobody drives, without people nobody walks, and nothing else changes.
+func setup(on, what: Dictionary) -> bool:
+	town = on
+	how = DEFAULTS.merged(what.get("how", {}), true)
+	_camera = what.get("camera")
+	_drawn = DisplayServer.get_name() != "headless"
+	var net = town.network()
+	if net.lanes.is_empty(): return false
+	traffic.setup(net, int(how.seed))
+	traffic.ground = town.footing
+	traffic.unseen = unseen
+	add_child(crowd)
+	add_child(fleet)
+	var walkers: String = what.get("people", "")
+	if walkers and FileAccess.file_exists(walkers.path_join("crowd.json")): crowd.open(walkers)
+	var cars: Array = what.get("cars", [])
+	var bikes: Array = what.get("bikes", [])
+	if crowd.people.is_empty(): bikes = []       # nobody to sit on them
+	_bikes = bikes.size()
+	var models := []
+	var two: float = how.bikes if cars else 1.0
+	for folder in bikes: models.append({"folder": folder, "as": "motorcycle", "share": two / bikes.size(), "riders": how.riders.merged({"cast": crowd.people.size()})}.merged(how.bike))
+	for folder in cars: models.append({"folder": folder, "as": "car", "share": Fleet.Car.sheet_of(folder).get("share", 1.0) * (1.0 - (two if bikes else 0.0)) / cars.size()}.merged(how.car))
+	for row in models: row.paints = Fleet.paints_of(Fleet.Car.sheet_of(row.folder))
+	fleet.near = how.whole
+	fleet.most = int(how.most)
+	if models:
+		fleet.drivers = Fleet.people(what.get("drivers", "res://assets/people"))
+		var kinds := Fleet.kinds(models)
+		around.busy = how.busy
+		around.count = int(how.vehicles)
+		around.far = how.far
+		around.setup(traffic, kinds, int(how.seed))
+		fleet.setup(traffic, models)
+		if cars:
+			parked.clear = what.get("clear", [])
+			parked.setup(net, town.footing, int(how.seed), how.parked, kinds.filter(func(k): return k.as == "car"))
+		# Scooters stand in rows before shops, where the finish found room.
+		if bikes: _stands = what.get("stands", [])
+	else: around.count = 0
+	strollers.count = int(how.walkers) if crowd.people else 0
+	strollers.cast = maxi(1, crowd.people.size())
+	strollers.tints = how.clothes.map(func(c): return Color(Color(c), 0.35))
+	strollers.travel = func(who): return crowd.travel("walk", who) if who < crowd.people.size() else 1.3
+	strollers.unseen = unseen
+	strollers.blocked = _taken
+	strollers.setup(what.get("paths", {"lines": []}), town.footing, int(how.seed))
+	return true
+
+
+## Whose work it is. The game must show it.
+func credits() -> String:
+	var out := PackedStringArray()
+	for line in [fleet.credits(false), crowd.credit]:
+		if line: out.append(line)
+	return "\n".join(out)
+
+
+## Whether nobody would see something appear there.
+func unseen(at: Vector3) -> bool:
+	if not _camera or not _camera.is_inside_tree(): return true
+	var far := at.distance_to(_camera.global_position)
+	return far > 240.0 or (far > 55.0 and not _camera.is_position_in_frustum(at + Vector3.UP))
+
+
+## Who is on foot in the road, for a car that somebody else moves.
+func on_the_road() -> Array: return strollers.on_the_road()
+
+
+## Everybody moves on. With `drives` false somebody else steps the traffic, as streets/ride.gd does.
+func think(dt: float, eye: Vector3, others := [], drives := true) -> void:
+	if dt <= 0.0: return
+	if around.count > 0: around.step(dt, eye)
+	if drives: traffic.step(dt, others + on_the_road())
+	_stand(eye, false)
+	if strollers.count > 0: strollers.step(dt, eye, traffic)
+
+
+# What stands is solid for whoever walks or drives into it.
+func _stand(eye: Vector3, at_once: bool) -> void:
+	var new: bool = parked.follow(eye, at_once) if parked.net else false
+	if not new and _shown.distance_to(eye) < 20.0 and not at_once: return
+	_shown = eye
+	var blocks: Dictionary = town.footing.blocks
+	for key in blocks.keys():
+		if key is String and key.begins_with("life "): blocks.erase(key)
+	fleet.standing.clear()
+	for car in parked.cars: _put({"id": "life " + car.id, "model": car.kind.model, "at": car.at, "awake": false}, Vector3(car.kind.width, 1.6, car.kind.length), eye)
+	for i in _stands.size():
+		var row: Array = _stands[i]
+		var at := Vector3(row[0], row[1], row[2])
+		if at.distance_to(eye) > 170.0: continue
+		_put({"id": "life scooter %d" % i, "model": i % _bikes, "at": Transform3D(Basis(Vector3.UP, row[3]), at), "awake": false, "lean": 0.14, "empty": true}, Vector3(0.7, 1.2, 1.85), eye)
+
+
+func _put(row: Dictionary, size: Vector3, eye: Vector3) -> void:
+	if _keep.call(row.at.origin): return
+	fleet.standing.append(row)
+	if row.at.origin.distance_to(eye) < 95.0: town.footing.blocks[row.id] = {"at": row.at.origin + Vector3.UP * size.y * 0.5, "size": size, "rotation": row.at.basis.get_euler().y}
+
+
+func _taken(at: Vector3) -> bool:
+	for b in town.footing.blocks.values() + town.footing.bodies.values():
+		var off: Vector3 = at - b.at
+		if absf(off.x) + absf(off.z) > 5.0: continue
+		off = off.rotated(Vector3.UP, -b.get("rotation", 0.0))
+		if absf(off.x) < b.size.x * 0.5 + 0.35 and absf(off.z) < b.size.z * 0.5 + 0.35: return true
+	return false
+
+
+## Somewhere nothing may stand, such as where the player's own car is: a function of a point.
+func keep_free(where: Callable) -> void:
+	_keep = where
+
+
+func show_at(dt: float, camera: Camera3D, now := {}) -> void:
+	if not _drawn: return
+	if around.count > 0: fleet.show_at(dt, camera, now)
+	if crowd.people: crowd.show_people(camera.global_position, strollers.people + fleet.riders)
+
+
+## Everybody near, at once, spread out as they would be after a while. For a first picture, behind a curtain.
+func fill(eye: Vector3, settle := 12.0) -> void:
+	if around.count > 0: around.fill(eye)
+	_stand(eye, true)
+	if strollers.count > 0: strollers.fill(eye)
+	if _drawn and around.count > 0: fleet.prepare()
+	for i in int(settle * 20.0):
+		traffic.step(1.0 / 20, on_the_road())
+		if strollers.count > 0: strollers.step(1.0 / 20, eye, traffic)

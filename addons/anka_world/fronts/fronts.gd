@@ -80,6 +80,13 @@ func across(far: float, high: float, tone: Color) -> void:
 	tell("anka_front_across_tone", Vector3(c.r, c.g, c.b))
 
 
+## The share of roller shutters that are up at this hour, and how many bills are stuck to blind walls. Only kinds with a `room` deeper than 7 m have a
+## shop behind their shutter.
+func open_shops(share: float, bills := 0.0) -> void:
+	tell("anka_front_open", share)
+	tell("anka_front_bills", bills)
+
+
 ## Writing on the boards of shops, from a list that the place brings, in whatever language it speaks. Drawn once in the engine's own font, or in yours.
 func signs(words: Array, font: Font = null) -> void:
 	if words.is_empty() or DisplayServer.get_name() == "headless": return
