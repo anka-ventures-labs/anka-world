@@ -1,7 +1,7 @@
 extends SceneTree
 # A yard on a slope with a raised pavement, as tools/streets/lot.py writes it: heights, where one may go, how cars stand, and the light copies that stand there.
 const Lot := preload("res://addons/anka_world/streets/lot.gd")
-const Parked := preload("res://addons/anka_world/streets/parked.gd")
+const Parked := preload("res://addons/anka_world/streets/lot_cars.gd")
 const Distant := preload("res://addons/anka_world/vehicles/distant.gd")
 var spare := OS.get_temp_dir().path_join("anka_lot_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()])
 var failed := false

@@ -394,10 +394,10 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
 A car park, forecourt or yard as it really is: its slopes under the parked cars that hide them, kerbs with dropped stretches, stalls that lean, arrows and wheelchair signs, and the stains in its tar.
 
 - `tools/streets/lot.py` makes one from a laser survey and a plan drawn over aerial photographs. Photographs of several years give the stains: what stood there in one year only drops out.
-- `streets/lot.gd` draws it and knows its height, where one walks and drives, how a car stands on a slope and which stalls are taken. `streets/parked.gd` stands the cars there: whole ones near the
+- `streets/lot.gd` draws it and knows its height, where one walks and drives, how a car stands on a slope and which stalls are taken. `streets/lot_cars.gd` stands the cars there: whole ones near the
   eye, light copies beyond, solid for whoever comes near.
 - `props/street_lamp.gd`: a pole, an arm and a head from height and reach, and where its light comes out.
-- `vehicles/distant.gd` with `tools/vehicles/far.py`, and a light copy of every car on the shelf, brought forward unchanged from draft #26.
+- `vehicles/distant.gd` with `tools/vehicles/far.py`, and a light copy of every car on the shelf, brought forward from draft #26, which has since given `distant.gd` second colours.
 - Used for the 86 stalls beside Malibu's pier, and tested on an invented yard on a slope beside a bend.
 - Existing places see no change.
 - An independent review found that a walker could edge into a parked car along its side, and stand on nothing a hair beyond the ground's edge, that a line with points far apart or with a corner misplaced or lost the survey, and
