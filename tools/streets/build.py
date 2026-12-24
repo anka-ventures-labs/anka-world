@@ -106,10 +106,11 @@ def build(folder, out, more=None, changes=None):
     if rules["country"]:
         if heights is None: raise SystemExit("Open country needs its heights")
         # Only this wants scipy.
+        from ..landscape.heights import even, pack
         from .grade import grade
         street, land, own, _ = grade(heights, town, made, rules)
-        heights["y"] = street
-        land = zlib.compress(np.round(land, 3).astype("<f4").tobytes() + own.astype("u1").tobytes(), 9)
+        heights["y"], land = even(street), even(land)
+        packed, how = pack(land, own)
     slope = Slope(heights and cropped(heights, town.box.bounds), rules["slope_cell"])
     houses = buildings(town, rules)
     ground = compose(town, made, houses, rules)
@@ -167,6 +168,8 @@ def build(folder, out, more=None, changes=None):
         name = f"s_{i}_{j}"
         pieces = [m.piece(k) for k, m in sorted(kept.items())]
         save(out / (name + ".glb.bin"), name, [Part(p) for p in pieces])
+        # A third is left of it.
+        (out / (name + ".glb.bin")).write_bytes(zlib.compress((out / (name + ".glb.bin")).read_bytes(), 9))
         data = picture(ground, tile, rules["level_cell"])
         ends = np.concatenate([p[1] for p in pieces])
         sections.append(dict(id=name, at=[i * size, j * size], low=np.round(ends.min(0), 2).tolist(), high=np.round(ends.max(0), 2).tolist(),
@@ -174,7 +177,7 @@ def build(folder, out, more=None, changes=None):
         levels += data
     (out / "levels.bin").write_bytes(levels)
     (out / "walls.bin").write_bytes(np.array(walls, "<f4").reshape(-1, 5).tobytes())
-    if rules["country"]: (out / "land.bin").write_bytes(land)
+    if rules["country"]: (out / "land.bin").write_bytes(packed)
     for row in rows:
         p = slope.along(np.asarray(row["points"]))
         row["points"] = np.round(np.column_stack([p[:, 0], slope(p[:, 0], p[:, 1]), p[:, 1]]), 3).ravel().tolist()
@@ -198,9 +201,9 @@ def build(folder, out, more=None, changes=None):
         stuck=[r["id"] for r in drive if not r["next"] and not r["leave"]])
     write(out / "town.json", dict(
         version=VERSION, made=MADE, latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
-        slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], y=np.round(slope.y, 3).ravel().tolist()),
+        packed=True, slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], **(over(slope, dict(heights, y=land)) if rules["country"] else dict(y=np.round(slope.y, 3).ravel().tolist()))),
         # The rest of the ground, for addons/anka_world/landscape: a height at every point of its grid, then a one for every cell that is drawn here.
-        **(dict(land=dict(file="land.bin", **{k: heights[k] for k in ("cell", "x", "z", "columns", "rows")})) if rules["country"] else {}),
+        **(dict(land=dict(file="land.bin", **{k: heights[k] for k in ("cell", "x", "z", "columns", "rows")}, **how)) if rules["country"] else {}),
         sections=sections, trees=trees, report=report, rules=rules, changes=changes or {}, map=source))
     target.mkdir(exist_ok=True)
     old = made_here(target) or []
@@ -208,6 +211,14 @@ def build(folder, out, more=None, changes=None):
     replace(old, out, target)
     out.rmdir()
     return report
+
+
+def over(slope, land):
+    """In open country a street lies on the ground, but for bridges: only where it does not is said, as numbers of points along the rows and their heights."""
+    i, j = (round((a - b) / slope.cell) for a, b in ((slope.x, land["x"]), (slope.z, land["z"])))
+    ground = land["y"][j:j + slope.y.shape[0], i:i + slope.y.shape[1]]
+    at = np.flatnonzero(slope.y != ground)
+    return dict(over="land", points=at.tolist(), y=slope.y.ravel()[at].tolist())
 
 
 class Part(tuple):

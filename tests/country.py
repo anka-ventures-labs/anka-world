@@ -7,7 +7,6 @@ import json
 import math
 import shutil
 import sys
-import zlib
 from pathlib import Path
 
 import numpy as np
@@ -17,7 +16,7 @@ from shapely.geometry import LineString, Point
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tools.landscape import colour, far, growth, shore, ways  # noqa: E402
+from tools.landscape import colour, far, growth, heights, shore, ways  # noqa: E402
 from tools.landscape.colour import linear, lit, shown, towards  # noqa: E402
 from tools.streets import bridge, build, straighten  # noqa: E402
 from tools.streets.grade import grade  # noqa: E402,F401
@@ -132,7 +131,7 @@ def judge(coast):
         assert rise.max(initial=0) < 0.14, ("a road goes over every bump", rise.max())
     # Where the town ends and the landscape begins there is no step, also at the ends of the bridge.
     made = json.loads((at / "town/town.json").read_text())["land"]
-    own = np.frombuffer(zlib.decompress((at / "town/land.bin").read_bytes()), "u1", offset=4 * made["rows"] * made["columns"]).reshape(made["rows"] - 1, -1) == 1
+    own = heights.unpack(made, (at / "town/land.bin").read_bytes())[1] == 1
     corners = np.zeros((made["rows"], made["columns"]), bool)
     for a in (slice(None, -1), slice(1, None)):
         for b in (slice(None, -1), slice(1, None)): corners[a, b] |= own
@@ -182,8 +181,12 @@ def judge(coast):
         if all(math.dist(p, q) > 13 for q in kept): kept.append(p)
     high = {p: 5 + 14 * dice.random() for p in kept} | {(float(coast.road(150)), 150.0): 9.0, (float(coast.road(0)) + 5, 0.0): 9.0}
 
+    echo = next((x, z) for z in range(-300, 300, 4) for x in range(-60, 60, 4) if abs(z) > coast.gorge + 30 and abs(x - coast.road(z)) > 20 and all(math.dist((x, z), p) > 14 for p in high))
+
     def plants(x, z):
         out = np.where((z > coast.gorge + 20) & (coast.height(x, z) > 20), 1.2, 0.0)
+        # An echo of a bird, 70 metres up.
+        out[(np.abs(x - echo[0]) < 3) & (np.abs(z - echo[1]) < 3)] = 70
         for (px, pz), h in high.items(): out = np.maximum(out, h * np.clip(1.3 - (np.hypot(x - px, z - pz) / 5.5) ** 2 * 1.3, 0, 1))
         return out
     coast.grid("plants.npz", 2, 400, plants)
@@ -196,6 +199,7 @@ def judge(coast):
     for p in kept[:40]:
         d = np.hypot(trees[:, 0] - p[0], trees[:, 1] - p[1])
         assert d.min() < 3 and abs(trees[d.argmin(), 2] - high[p]) < 0.25 * high[p] and trees[d.argmin(), 4] == (0 if trees[d.argmin(), 2] >= 12 else 1), (p, high[p], trees[d.argmin()])
+    assert np.hypot(trees[:, 0] - echo[0], trees[:, 1] - echo[1]).min() > 5 and trees[:, 2].max() < 25, "a bird became a tree"
     assert np.abs(trees[:, 0] - coast.road(trees[:, 1])).min() > 5, "a tree on the road"
     tall = growth.growth({**plan, "from": 12})[2]
     assert 0 < len(tall) < len(trees) and tall[:, 2].min() > 10.5, ("a bush counts as a tree", tall[:, 2].min())
@@ -215,7 +219,7 @@ def judge(coast):
     plan = {"heights": str(at / "wide.npz"), "photo": str(at / "wide.png"), "area": {"at": [-2400, -2400]}, "step": 20, "near": {"frame": [-480, -480, 960, 960], "picture": str(at / "ground.webp"), "area": [-480, -480, 960, 960]}}
     sheet, data, picture = far.far(plan)
     n = sheet["rows"]
-    y, own = np.frombuffer(data, "<f4", n * n).reshape(n, n), np.frombuffer(data, "u1", offset=4 * n * n).reshape(n - 1, n - 1)
+    y, own = heights.unpack(sheet, data)
     assert own.sum() == 14 * 14 and own[33:47, 33:47].all(), ("the opening is not where the nearer ground lies", own.sum())
     k = np.arange(n) * 60 - 2400
     gx, gz = np.meshgrid(k, k)
@@ -223,7 +227,7 @@ def judge(coast):
     assert np.abs(y[out] - coast.height(gx, gz)[out]).max() < 0.02, "hills are not as high as measured"
     land_ = picture[..., :3][(coast.height(x, z) > 20) & (np.maximum(np.abs(x), np.abs(z)) < 480)]
     near(linear(land_ / 255).mean() / bare[dry].mean(), 1, 0.35, "near and far differ in brightness")
-    (at / "far.bin").write_bytes(zlib.compress(data))
+    (at / "far.bin").write_bytes(data)
     (at / "far.json").write_text(json.dumps({"file": "far.bin", **sheet}))
     # Where the sea breaks: one line down the coast, open to a swell that comes straight in and half open to one from the side. The gorge's floor is dry.
     way = [coast.flip, 0.0]

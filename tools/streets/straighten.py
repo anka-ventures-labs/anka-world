@@ -195,16 +195,17 @@ def straighten(plan):
     town = Map(folder / "map.osm", own)
     town.place(json.loads((folder / "map.json").read_text())["box"])
     Image.MAX_IMAGE_PIXELS = None
-    photo = np.asarray(Image.open(plan["photo"]), "f4")[..., :3] / 255
+    # A sharp picture of five kilometres is large. It stays in bytes until somebody looks at it.
+    photo = np.asarray(Image.open(plan["photo"]))[..., :3]
     (x0, z0), step, reach = plan["area"]["at"], plan["step"], plan.get("reach", 9.0)
     def seen(photo, x0, z0, step, beyond="nearest"):
         def look(p):
             at = [(p[..., 1] - z0) / step - 0.5, (p[..., 0] - x0) / step - 0.5]
-            return np.stack([ndimage.map_coordinates(photo[..., c], at, order=1, mode=beyond) for c in range(3)], -1)
+            return np.stack([ndimage.map_coordinates(photo[..., c], at, output="f4", order=1, mode=beyond) for c in range(3)], -1) / 255
         return look
     look = seen(photo, x0, z0, step)
     paint, close = plan.get("paint"), None
-    if paint: close = seen(np.asarray(Image.open(paint["photo"]), "f4")[..., :3] / 255, *paint["area"]["at"], paint["step"], "constant")
+    if paint: close = seen(np.asarray(Image.open(paint["photo"]))[..., :3], *paint["area"]["at"], paint["step"], "constant")
     survey = surveyed(folder)
     ground = Slope(survey) if survey else None
     known, lines, moved, told = plan.get("known", {}), {}, {}, []
@@ -284,7 +285,7 @@ def sheet(town, lines, photo, at, size, out, grow=2):
     from PIL import Image, ImageDraw
     picture, x0, z0, step = photo
     i, j, w, h = (round(v / step) for v in (at[0] - x0, at[1] - z0, *size))
-    im = Image.fromarray((picture[max(j, 0):j + h, max(i, 0):i + w] * 255).astype("u1")).resize((w * grow, h * grow))
+    im = Image.fromarray(picture[max(j, 0):j + h, max(i, 0):i + w]).resize((w * grow, h * grow))
     draw = ImageDraw.Draw(im)
     put = lambda p: tuple(((np.asarray(p) - (max(i, 0) * step + x0, max(j, 0) * step + z0)) / step * grow).tolist())
     for w_, line in lines.items():

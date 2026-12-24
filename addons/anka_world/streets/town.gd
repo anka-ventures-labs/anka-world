@@ -6,12 +6,15 @@ extends Node3D
 ##   town.materials = {"road": asphalt, "wall": plaster}       # by finish, plain colours for the rest
 ##   town.open("res://data/town")
 ##   town.follow(camera.position)                              # every frame
+##
+## Reading a large one takes a while, which another thread can spend: town.take(Town.read("res://data/town")). `own` keeps it to a part of its ground, where another town goes on.
 
 signal came(id: String, node: Node3D)
 signal left(id: String)
 
 const Footing := preload("footing.gd")
 const Network := preload("network.gd")
+const Heights := preload("../landscape/heights.gd")
 # Plain and honest, until a place brings its own surfaces.
 const PLAIN := {
 	"road": Color(0.16, 0.16, 0.165), "pavement": Color(0.42, 0.41, 0.39), "path": Color(0.45, 0.42, 0.37), "kerb": Color(0.5, 0.49, 0.47),
@@ -20,11 +23,15 @@ const PLAIN := {
 	"line_centre": Color(0.72, 0.72, 0.7), "line_lane": Color(0.72, 0.72, 0.7), "line_stop": Color(0.72, 0.72, 0.7)}
 
 var materials := {}
+## Only sections that begin in here are drawn, in its own metres. Wheels and feet know the rest as well.
+var own := Rect2(-1e9, -1e9, 2e9, 2e9)
 ## Metres around the point that follow() gets, to the edge of a section.
 var reach := 320.0
 var folder := ""
 var plan := {}
 var footing: Footing
+## The open ground around it, for land.take(), or {}.
+var ground := {}
 var shown := {}
 var _rows := {}
 var _task := -1
@@ -33,17 +40,32 @@ var _made: Node3D
 var _plain := {}
 
 
-func open(at: String) -> bool:
-	close()
-	folder = at
-	var read = JSON.parse_string(FileAccess.get_file_as_string(at.path_join("town.json")))
-	if not read is Dictionary or read.get("version") != 1.0:
+func open(at: String) -> bool: return take(read(at))
+
+
+## All that has to be read before anything is drawn: { folder, plan, footing, and land in open country }, or {} if there is no town.
+static func read(at: String) -> Dictionary:
+	var got = JSON.parse_string(FileAccess.get_file_as_string(at.path_join("town.json")))
+	if not got is Dictionary or got.get("version") != 1.0:
 		push_error("No town of version 1 in " + at)
-		return false
-	plan = read
-	for row in plan.sections: _rows[row.id] = row
-	footing = Footing.new()
-	footing.open(plan, at)
+		return {}
+	var out := {"folder": at, "plan": got, "footing": Footing.new()}
+	if got.has("land"):
+		out.land = Heights.read(got.land, at)
+		if out.land.is_empty(): return {}
+	out.footing.open(got, at, out.land.heights if out.has("land") else null)
+	return out
+
+
+func take(got: Dictionary) -> bool:
+	close()
+	if got.is_empty(): return false
+	folder = got.folder
+	plan = got.plan
+	for row in plan.sections:
+		if own.has_point(Vector2(row.at[0], row.at[1])): _rows[row.id] = row
+	footing = got.footing
+	ground = got.get("land", {})
 	return true
 
 
@@ -82,6 +104,7 @@ func distance(id: String, at: Vector3) -> float:
 
 ## Fetches the nearest missing section on another thread, one at a time, and lets go of far ones.
 func follow(at: Vector3) -> void:
+	if is_inside_tree(): at -= global_position
 	for id in shown.keys():
 		if distance(id, at) > reach * 1.2: _drop(id)
 	if _task >= 0:
@@ -107,19 +130,23 @@ func fill(at: Vector3) -> void:
 
 
 func complete(at: Vector3) -> bool:
+	if is_inside_tree(): at -= global_position
 	return _task < 0 and not _rows.keys().any(func(id): return not shown.has(id) and distance(id, at) < reach)
 
 
 func _start(id: String) -> void:
 	_loading = id
 	var path := folder.path_join(id + ".glb.bin")
-	_task = WorkerThreadPool.add_task(func(): _made = _read(path))
+	var packed: bool = plan.get("packed", false)
+	_task = WorkerThreadPool.add_task(func(): _made = _read(path, packed))
 
 
-static func _read(path: String) -> Node3D:
+static func _read(path: String, packed: bool) -> Node3D:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
-	if doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state) != OK: return null
+	var data := FileAccess.get_file_as_bytes(path)
+	if packed: data = data.decompress_dynamic(-1, FileAccess.COMPRESSION_DEFLATE)
+	if doc.append_from_buffer(data, "", state) != OK: return null
 	return doc.generate_scene(state)
 
 

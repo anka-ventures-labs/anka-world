@@ -82,6 +82,55 @@ func stand(bodies: Array) -> void:
 	_index()
 
 
+## The same vehicles in the streets of the next place on a long road (onward/road.gd), whose zero lies elsewhere: everything moves by `by`. Whoever drives goes on in the lane that lies where
+## its own was, a hand's breadth beside it perhaps, which it eases out. Whoever has no lane there is away, and turns up again where nobody looks. One with a place to go to, `to`, is
+## for its driver to tell where that is now.
+func carry_over(network: Network, by: Vector3) -> void:
+	var stood := {}
+	for v in vehicles:
+		if not v.away and not v.loose:
+			# Along the lane and not as it lies on the ground, so that a slope does not matter.
+			stood[v.id] = [flat(pose(v)), net.way(v.lane, v.s)]
+	for v in vehicles: v.holds = PackedInt32Array()
+	net = network
+	_held.clear()
+	_alive.clear()
+	_on.clear()
+	_bodies.clear()
+	for v in vehicles:
+		v.merge({"plan": PackedInt32Array(), "tail": PackedInt32Array(), "route": PackedInt32Array(), "stop": INF, "lead": {"gap": 0.0, "v": 0.0}}, true)
+		if v.loose:
+			v.loose.pose.origin += by
+			v.loose.merge({"back": null, "lane": -1, "held": 0.0}, true)
+			continue
+		if v.away: continue
+		var was: Transform3D = stood[v.id][0]
+		was.origin += by
+		var at := was.origin
+		if ground and ground.has_method("base"): at.y = ground.base(at.x, at.z)
+		var on := net.nearest(at, stood[v.id][1], 8.0)
+		if on.is_empty() or not fits(on.lane, v.kind):
+			if v.has("to"):
+				_set_loose(v, was)
+				continue
+			v.away = true
+			v.v = 0.0
+			continue
+		v.lane = on.lane
+		v.s = on.s
+		choose(v)
+		# Where its rear stands, if the lane has just begun.
+		for id in net.lanes.size():
+			if v.s >= v.kind.length: break
+			if net.lanes[id].next.has(v.lane):
+				v.tail = PackedInt32Array([id])
+				break
+		var off := was.origin - flat(pose(v)).origin
+		off.y = 0.0
+		if off.length() < 3.0: v.ease += off
+	_index()
+
+
 static func kind(said: Dictionary) -> Dictionary:
 	var k := KIND.merged(said, true)
 	if not k.has("as"): k.as = "motorcycle" if k.width <= k.narrow else "car"
@@ -486,10 +535,11 @@ func _judge(v: Dictionary, dt: float, others: Array) -> float:
 	# Slow down in time for the bends to come.
 	var to := left
 	for id in v.plan:
+		# A turn a kilometre ahead slows nobody down yet.
+		if to > far: break
 		var pace: float = net.pace(id, 0.0) * k.pace
 		if v.v > pace: push = minf(push, -(v.v * v.v - pace * pace) / (2.0 * maxf(to, 1.0)))
 		to += net.length(id)
-		if to > far: break
 	var ends := left
 	var may := true
 	for id in v.plan:
@@ -848,7 +898,7 @@ func _lane_for(v: Dictionary) -> int:
 	var here := _on_lane(v.loose)
 	var way: Vector3 = -v.loose.pose.basis.z
 	var found := []
-	for id in net.lanes.size():
+	for id in net.about(here, 24.0):
 		if net.is_turn(id) or not fits(id, v.kind): continue
 		var on := net.project(id, here)
 		if on.away > 24.0: continue

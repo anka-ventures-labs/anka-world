@@ -23,7 +23,7 @@ void vertex() {
 	open = COLOR.b;
 	VERTEX = anka_bend(VERTEX, root, COLOR, length(MODEL_MATRIX[1].xyz) * 10.0, anka_cloud_clock);
 	// No two plants are the same green.
-	vec4 dice = anka_cell_hash(ivec2(root.xz * 10.0), 5u);
+	vec4 dice = anka_plant_dice(root);
 	tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice.x) * mix(0.9, 1.08, dice.y);
 	if (toned) tint = mix(vec3(1.0), tint, 0.5) * INSTANCE_CUSTOM.rgb;
 }

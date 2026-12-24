@@ -22,20 +22,19 @@ func open(folder: String, footing: Object = null) -> bool:
 		if doc.append_from_buffer(FileAccess.get_file_as_bytes(folder.path_join(name)), "", state) != OK:
 			push_error("Unreadable piece " + name)
 			return false
-		var made := doc.generate_scene(state)
-		for one: MeshInstance3D in made.find_children("*", "MeshInstance3D", true, false): add_child(_lighter(one.mesh))
-		made.free()
+		# As they were read and not back from the graphics card, which would wait for a frame: this also runs on other threads.
+		for one: GLTFMesh in state.meshes: add_child(_lighter(one.mesh))
 	if footing: footing.add_walls(read.walls)
 	return true
 
 
 # The same mesh with fewer triangles for far away, which the engine picks by itself.
-func _lighter(from: Mesh) -> MeshInstance3D:
+func _lighter(from: ImporterMesh) -> MeshInstance3D:
 	var to := ImporterMesh.new()
 	var names := []
 	for i in from.get_surface_count():
-		to.add_surface(Mesh.PRIMITIVE_TRIANGLES, from.surface_get_arrays(i))
-		names.append(from.surface_get_material(i).resource_name)
+		to.add_surface(Mesh.PRIMITIVE_TRIANGLES, from.get_surface_arrays(i))
+		names.append(from.get_surface_material(i).resource_name)
 	to.generate_lods(25.0, 60.0, [])
 	var node := MeshInstance3D.new()
 	node.mesh = to.get_mesh()

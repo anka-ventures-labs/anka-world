@@ -43,6 +43,12 @@ func play(name: String, level: float, at = null, bus := &"Master", vary := 0.04,
 	return player
 
 
+## The whole world has moved by `by`, with all that sounds in it: onward/road.gd.
+func carry_over(by: Vector3) -> void:
+	listener += by
+	for player in _placed: player.position += by
+
+
 # An idle player, or the quietest one.
 func _free(from: Array) -> Node:
 	var best: Node = from[0]

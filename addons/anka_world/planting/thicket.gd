@@ -7,6 +7,8 @@ extends "grove.gd"
 ##   scrub.open("res://assets/plants", {"far": 400.0})
 ##   scrub.take(growth, "scrub", ["coyote", "sage"])      # see growth.gd: scrub(Rect2) -> PackedFloat32Array
 ##   scrub.follow(camera.position)            # every frame
+##   scrub.carry_over(by)                     # when the whole world moves under the eye, as onward/road.gd does. Whole tiles only: see fits()
+##   scrub.forget(Rect2(...))                 # there is something else to tell about that ground
 ##
 ## A row is ROW floats: number of the kind, x, y, z, turn, height and breadth in metres, and its tone in sRGB as 65536 r + 256 g + b with bytes, or -1.
 
@@ -58,6 +60,45 @@ func _rest() -> void:
 	_sort = -1
 
 
+## Whether the world can move by that much without anything being grown anew.
+func fits(by: Vector3) -> bool:
+	return is_zero_approx(fposmod(by.x + 0.5, profile.tile) - 0.5) and is_zero_approx(fposmod(by.z + 0.5, profile.tile) - 0.5)
+
+
+## Everything moves by that much, the function that tells what stands somewhere as well. `origin` as in onward/origin.gdshaderinc.
+func carry_over(by: Vector3, origin := Vector2.ZERO) -> void:
+	_wait()
+	for mat in _materials: mat.set_shader_parameter("anka_origin", origin)
+	if not fits(by):
+		push_error("Plants cannot move by %s: their tiles are %.0f m wide" % [by, profile.tile])
+		return
+	var on := Vector2i(roundi(by.x / profile.tile), roundi(by.z / profile.tile))
+	var tiles := {}
+	for key in _tiles:
+		var tile: Dictionary = _tiles[key]
+		tile.base += by
+		if tile.node: tile.node.position = tile.base
+		tiles[key + on] = tile
+	_tiles = tiles
+	for kind in _kinds.values():
+		for node in kind.forms + kind.shades: node.position += by
+	if _gathered.is_finite(): _gathered += by
+
+
+## What stands there is asked for again.
+func forget(part: Rect2) -> void:
+	_wait()
+	var size: float = profile.tile
+	for key in _tiles.keys():
+		if Rect2(Vector2(key) * size, Vector2.ONE * size).intersects(part): _let_go(key)
+
+
+func _let_go(key: Vector2i) -> void:
+	if _tiles[key].node: _tiles[key].node.queue_free()
+	_shown -= _tiles[key].rows.size() / ROW
+	_tiles.erase(key)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE: _rest()
 
@@ -69,6 +110,12 @@ func take(from: Object, what: StringName, names: Array) -> void:
 	_from = from
 	_what = what
 	kinds = names
+
+
+## Somebody else tells from now on, of the same kinds. What has been told already stays: see forget().
+func ask(from: Object) -> void:
+	_wait()
+	_from = from
 
 
 ## The material of all that stands far off, for whoever adds air to it.
@@ -131,7 +178,7 @@ func follow(eye: Vector3) -> void:
 		var rows := []
 		var reach: float = profile.mid + profile.step
 		for key in _tiles:
-			if _tiles[key].rows.size() and _away(key, eye) < reach: rows.append(_tiles[key].rows)
+			if _tiles[key].rows.size() and _away(key, eye) < reach: rows.append([_tiles[key].rows, _tiles[key].base])
 		var how := profile
 		var shapes := _shapes
 		var out := [{}]
@@ -175,9 +222,7 @@ func _ask(eye: Vector3) -> void:
 	var size: float = profile.tile
 	for key in _tiles.keys():
 		if _away(key, eye) > profile.far + size * 2.0:
-			if _tiles[key].node: _tiles[key].node.queue_free()
-			_shown -= _tiles[key].rows.size() / ROW
-			_tiles.erase(key)
+			_let_go(key)
 	var n := ceili(profile.far / size)
 	var middle := Vector2i(floori(eye.x / size), floori(eye.z / size))
 	var wanted := []
@@ -256,7 +301,7 @@ func _show() -> void:
 	_task = -1
 	for k in _batch.size():
 		var made: Dictionary = _made[k]
-		var tile := {"rows": made.rows, "node": null}
+		var tile := {"rows": made.rows, "node": null, "base": Vector3.ZERO}
 		_tiles[_batch[k]] = tile
 		if made.far.is_empty(): continue
 		_shown += made.rows.size() / ROW
@@ -282,9 +327,11 @@ static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) 
 	var near: float = how.near + how.step
 	var from: float = how.near - how.band - how.step
 	var mid: float = how.mid + how.step
-	for rows: PackedFloat32Array in tiles:
+	for tile: Array in tiles:
+		var rows: PackedFloat32Array = tile[0]
+		var base: Vector3 = tile[1]
 		for i in range(0, rows.size(), ROW):
-			var d := Vector3(rows[i + 1], rows[i + 2], rows[i + 3]).distance_to(eye)
+			var d := (Vector3(rows[i + 1], rows[i + 2], rows[i + 3]) + base).distance_to(eye)
 			if d > mid: continue
 			var k := int(rows[i])
 			var shape: Dictionary = shapes[k]
@@ -292,6 +339,9 @@ static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) 
 			var row := PackedFloat32Array()
 			row.resize(16)
 			_pose(row, 0, rows, i, shape.variants[v])
+			row[3] += base.x
+			row[7] += base.y
+			row[11] += base.z
 			var tint := _tint(rows[i + 7], shape.mean)
 			row[12] = tint.x
 			row[13] = tint.y
@@ -318,6 +368,7 @@ func _lay_near() -> void:
 
 
 static func _put(node: MultiMeshInstance3D, rows: Array) -> void:
+	node.position = Vector3.ZERO
 	var all := PackedFloat32Array()
 	for row in rows: all.append_array(row)
 	var many := node.multimesh

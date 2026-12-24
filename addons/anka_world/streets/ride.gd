@@ -292,6 +292,23 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	_cut = false
 
 
+## On into the next place of a long road, whose zero lies elsewhere: see onward/road.gd. Everybody drives on, and nobody in the car notices. `what`: `parked` as for setup(), `net` if another
+## thread has read its lanes already, and `to` where the car is going there while it drives itself.
+func carry_over(on: Town, by: Vector3, what := {}) -> void:
+	town.footing.bodies = {}
+	town = on
+	traffic.ground = on.footing
+	var net: Traffic.Network = what.net if what.get("net") else on.network()
+	# What stands there narrows its lanes before anybody is put into one.
+	net.narrow(what.get("parked", []))
+	traffic.carry_over(net, by)
+	driver.carry_over(on.footing, by, what.get("to", Vector3.INF))
+	fleet.carry_over(by)
+	car.position += by
+	_chase.origin += by
+	_from.origin += by
+
+
 ## For a saved game, and back.
 func state() -> Dictionary: return {"pose": driver.pose, "seated": seated, "outside": outside}
 

@@ -16,8 +16,8 @@ from pathlib import Path
 SERVER = "https://overpass-api.de/api/interpreter"
 WANTED = ["way[highway]", "node[highway]", "way[building]", "relation[building]", "way[natural]", "relation[natural]",
           "way[leisure]", "relation[leisure]", "way[landuse]", "relation[landuse]", "node[natural=tree]", "way[barrier]", "relation[restriction]"]
-# About 4 km on a side. The server is shared and free.
-LARGEST = 0.0016
+# About 6 km on a side. The server is shared and free.
+LARGEST = 0.0036
 
 
 def query(box):

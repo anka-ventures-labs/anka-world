@@ -93,6 +93,27 @@ func along(shore: Dictionary, ground: Object) -> void:
 	_forget()
 
 
+## More of the same shore, or the whole world has moved by `by` under the ear: what is heard goes on, and changes as it is gone round again.
+func carry_over(shore: Dictionary, ground: Object, by := Vector3.ZERO) -> void:
+	var stood := _ear
+	var heard := [roar, hiss, spread, _near, _near_level]
+	_level = shore.level
+	_shore.clear()
+	for row in shore.shore: _shore.append_array([row[0], row[1], row[2], maxf(row[3], LEAST) ** 0.885])
+	var lent = ground.get("heights")
+	_ground = lent if lent is Object and lent.has_method("height_at") else ground
+	_more.resize(_shore.size() / 4)
+	_more.fill(0.0)
+	_begin()
+	roar = heard[0]
+	hiss = heard[1]
+	spread = heard[2]
+	_near = heard[3] + by
+	_near_level = heard[4]
+	_ear = stood + by if stood.is_finite() else stood
+	for player in waves: player.position += by
+
+
 # Nothing of another shore, or of where one stood before, is heard any longer.
 func _forget() -> void:
 	stop()

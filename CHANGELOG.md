@@ -526,3 +526,21 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   running. And the words about the source said more than it does.
 - `threads.gd`: `settle()` lets a game quit. Godot 4.7.2 never ends if work of low priority still waits for its turn at that moment, and a group that is done can leave some behind on a busy machine. It could also have caught somebody who
   plays. `landscape/land.gd` and `planting/thicket.gd` call it when they leave the tree. `tests/anka_quit.gd` hangs every time without it.
+
+## A road longer than one place · 25 December 2026
+
+- `addons/anka_world/onward/`: `road.gd` plays a road of many stretches without a stop. The next is read on another thread while somebody drives, the last one let go, and at each end the whole world moves by whole metres so that numbers
+  stay small. `stretch.gd` is one of them out of its folder, `grown.gd` tells the plants of all as one ground. Everything that keeps a place of its own has a `carry_over`.
+- `tools/landscape/onward.py` cuts a road into stretches and writes all plans for each, with the newest public photographs and laser surveys that know the ground. `tools/streets/route.py` finds the line of the road by its numbers.
+- `tools/streets/crossings.py`: plain bridges out of the National Bridge Inventory and a laser survey, each with its plan for `bridge.py`, which now makes decks on any number of beams, slabs, solid barriers and kerbs too.
+- `decks` among the corrections of a map: a bridge that is shorter than its line there, with approaches that lie on the ground.
+- **Made anew, not only updated:** `land.bin`, `far.bin` and the sections of a town are packed, a third to a fifth of their size (`tools/landscape/heights.py`). Build towns and hills again with this version, since it does not read the old ones.
+- Hills give way to the finer ground that is there while it runs (`gives_way`), so `far.py` needs no `frame` along a road. A sea can keep to a part of the water. The sea's outer edge no longer shows as a dark line from high ground.
+- Patterns of ground, sea, plants and rain hold still while the world moves, and stay fine far from the first zero.
+- Traffic no longer slows down for a tight turn that is far ahead: whoever had a turn at 9 km/h at the end of a lane drove at 9 km/h from its beginning. Self-driving finds its way when the point it is sent to lies nearer to the other lane.
+- `streets/network.gd` finds the nearest lanes by squares, and `narrow()` looks only at lanes that are near: 47 ms for the frame that goes over a line became 9.
+- `streets/bridge.gd` can be opened on another thread. It no longer reads meshes back from the graphics card, which stood still for ever if the first thread waited. `threads.gd`: `finish()` waits for a task without that.
+- `tools/landscape/growth.py` drops echoes that no tree could be: one of 82 m stood on a bare ridge.
+- `tools/measuring/along.py`: `zero` pins the beginning of the ruler.
+- `grade.py` refused heights whose box, given in degrees, ends a tenth of a millimetre beside the grid.
+- `tests/road.py` and `tests/anka_onward.gd`: two invented roads in stretches, one along a coast, one inland on the other side of the earth, driven over the line.

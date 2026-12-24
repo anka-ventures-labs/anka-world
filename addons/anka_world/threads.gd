@@ -14,3 +14,11 @@ static func settle() -> void:
 
 
 static func _nothing() -> void: pass
+
+
+## Waits for a task that loads things, on the main thread. It may be asking the renderer something, which answers from this thread only: whoever simply waits here waits for ever.
+static func finish(task: int) -> void:
+	while not WorkerThreadPool.is_task_completed(task):
+		RenderingServer.force_sync()
+		OS.delay_usec(500)
+	WorkerThreadPool.wait_for_task_completion(task)
