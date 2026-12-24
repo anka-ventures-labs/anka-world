@@ -145,7 +145,9 @@ with tempfile.TemporaryDirectory() as work:
         one.wait(20)
         time.sleep(0.5)
     checks.write_text(json.dumps(spec))
-    left = [n for n in seen.read_text().split() if subprocess.run(["ps", "-p", n], capture_output=True).returncode == 0]
+    # One that is dead and not yet cleared away by the system, state Z, does not run.
+    def lives(n): return subprocess.run(["ps", "-o", "stat=", "-p", n], capture_output=True, text=True).stdout.strip()[:1] not in ("", "Z")
+    left = [n for n in seen.read_text().split() if lives(n)]
     assert len(seen.read_text().split()) > 4 and not left, ("a test that hung still runs", left)
     # Each for its own reason, however long this machine takes.
     for name, why in {"quiet": "never said", "code": "left with 3", "error": "printed an error", "hang": "ran out of time"}.items():
