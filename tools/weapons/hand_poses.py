@@ -365,7 +365,7 @@ def direction(hands, name):
     d, x, z = common(*zip(*some), side=30 if name == "forearm" else 12)  # an arm comes from anywhere
     side = np.array([not s[2] for s in some])
     # Seen from the side, a picture disagrees by both: across it and into it.
-    return d, dict(photographs=len(some), off=[round(float(np.median(x))), round(float(np.median(np.abs(z[side])))) if side.any() else None])
+    return d, dict(hands=len(some), off=[round(float(np.median(x))), round(float(np.median(np.abs(z[side])))) if side.any() else None])
 
 
 def hold(marks, side, edge=False, hands=None, together=True):
@@ -374,7 +374,7 @@ def hold(marks, side, edge=False, hands=None, together=True):
     seen = np.array([shut(m.get("hidden", "")) for m in marks]) > 0
     bend, raw = np.array([h["bend"] for h in hands]), np.array([h["seen"] for h in hands])
     many, _ = fit_many([(h["flat"], h["turn"], h["weight"]) for h in hands]) if together and len(hands) > 2 else (None, None)
-    out = dict(hand=side, photographs=len(marks), bend=[], spread=[], count=[], seen=[], joint=[] if many is not None else None)
+    out = dict(hand=side, hands=len(marks), photographs=len({m.get("photo", k) for k, m in enumerate(marks)}), bend=[], spread=[], count=[], seen=[], joint=[] if many is not None else None)
     for f in range(5):
         for j in range(4):
             ok = seen[:, CHAIN[f][max(j, 1)]]
@@ -425,7 +425,7 @@ def hold(marks, side, edge=False, hands=None, together=True):
             up, x, z = upright(*zip(*level), bore[0])
             place = np.stack([np.cross(bore[0], up), up, -bore[0]]) * flip * flip[:, None]
             out["lies"] = dict(x=np.round(place[:, 0], 3).tolist(), y=np.round(place[:, 1], 3).tolist(), z=np.round(place[:, 2], 3).tolist(),
-                               photographs=len(level), off=[round(float(np.median(x))), round(float(np.median(z)))])
+                               hands=len(level), off=[round(float(np.median(x))), round(float(np.median(z)))])
     return out
 
 

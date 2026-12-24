@@ -1,7 +1,7 @@
 extends "res://tools/weapons/range.gd"
 # Plays on the range through the keys and the mouse, and does what a player does wrong: clicks too early, lets go too late, switches while
 # firing. Needs built models, so tests/weapon_ranges.py runs it and tests/run.sh does not.
-#   godot --headless --path . --audio-driver Dummy --fixed-fps 60 --script tests/anka_range_keys.gd -- MODELS bolt_300wm
+#   godot --headless --path . --audio-driver Dummy --fixed-fps 60 --script tests/anka_range_keys.gd -- MODELS bolt_300wm --quick
 var bad := false
 
 
@@ -179,6 +179,42 @@ func play() -> void:
 	mouse(MOUSE_BUTTON_LEFT, false)
 	await wait(0.4)
 	check(gun.moves.open == 0.0, "whoever strikes with it opens it first: %.2f" % gun.moves.open)
+	# A folded knife does not cut: a heavy blow opens it, and it is not folded in the middle of one.
+	eye = ground.posts[0].position + Vector3(0, 0.67, 0.75)
+	yaw = 0.0
+	pitch = 0.0
+	key(KEY_X)
+	await wait(0.8)
+	key(KEY_F)
+	await wait(0.12)
+	check(gun.moves.open < 0.1, "a heavy blow opens it too: %.2f" % gun.moves.open)
+	key(KEY_X)
+	await wait(0.3)
+	check(gun.moves.open < 0.1, "nobody folds it while it strikes")
+	await wait(1.5)
+	# A blow that was put away does not go on when the weapon is drawn again.
+	take("bat")
+	await wait(0.3)
+	key(KEY_F)
+	await wait(0.1)
+	take("ak")
+	await wait(0.2)
+	var before: int = count.struck
+	take("bat")
+	await wait(1.5)
+	check(count.struck == before and gun.blade.doing == "", "drawn again it rests: %d" % (count.struck - before))
+	# Getting everything ready beforehand, also for other sleeves, with keys pressed meanwhile.
+	var everything := guns
+	guns = ["bat", "pistol9", "dao"]
+	all_ready = true
+	key(KEY_G)
+	key(KEY_E)
+	mouse(MOUSE_BUTTON_LEFT, true)
+	check(busy and gun.id == "bat" and gun.blade.doing == "", "nothing is played meanwhile")
+	await wait(3.0)
+	check(not busy and guns.all(func(id): return kept[id].gripped == arms), "all of them are ready")
+	all_ready = false
+	guns = everything
 	# The belt is there, and goes with its gun.
 	take("lmg")
 	await wait(0.2)

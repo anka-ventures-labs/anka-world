@@ -48,7 +48,7 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(3) as pool:
         faults = [fault for fault in pool.map(lambda name: shoot(out, name), names) if fault]
     if {"bolt_300wm", "ak"} <= set(names):  # the keys and the mouse, once
-        fault = run("keys", "--fixed-fps", "60", "--script", "tests/anka_range_keys.gd", "--", out, "bolt_300wm")
+        fault = run("keys", "--fixed-fps", "60", "--script", "tests/anka_range_keys.gd", "--", out, "bolt_300wm", "--quick")
         faults += [fault] if fault else []
     print("\n".join(faults) or f"PASS weapon ranges: {len(names)} weapons fired, swung or thrown")
     sys.exit(bool(faults))

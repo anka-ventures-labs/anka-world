@@ -2,10 +2,11 @@ extends SceneTree
 # A range to play on with every weapon that was built: guns, launchers, grenades and hand weapons. What they feel like can only be
 # judged here.
 #
-#   godot --path . --script tools/weapons/range.gd -- MODELS [first weapon]
+#   godot --path . --script tools/weapons/range.gd -- MODELS [first weapon] [--quick]
 #   godot --path . --script tools/weapons/range.gd --audio-driver Dummy --fixed-fps 60 --write-movie OUT.avi -- MODELS bolt_300wm --film
 #
-# MODELS is the folder that tools/weapons/build.py filled. The keys are shown on the screen. `--film` plays by itself and ends; it
+# MODELS is the folder that tools/weapons/build.py filled. The keys are shown on the screen. Every weapon is made ready at the start, or with
+# `--quick` only when it is drawn, which stops the picture for a moment. `--film` plays by itself and ends; it
 # fails if nothing is hit. Steel hangs from 25 to 800 m, a wall of each surface stands to the left, crates to blow about and posts
 # to strike to the right. The land is in range_place.gd.
 const Action := preload("res://addons/anka_world/weapons/action.gd")
@@ -108,6 +109,8 @@ var blind := 0.0 # by a flash
 var white := ColorRect.new()
 var _thread: StandardMaterial3D
 var caught := false # the mouse
+var busy := false # getting ready: nothing is played
+var all_ready := false
 
 
 func _initialize() -> void:
@@ -129,11 +132,14 @@ func start() -> void:
 	ground.build(root)
 	set_up()
 	var first: String = args[1] if args.size() > 1 and guns.has(args[1]) else guns[0]
+	root.window_input.connect(on_input)
+	process_frame.connect(frame)
+	all_ready = not filming and not args.has("--quick")
+	if all_ready: await get_ready()
+	if ended: return
 	take(first)
 	if filming: plan()
 	else: catch()
-	root.window_input.connect(on_input)
-	process_frame.connect(frame)
 
 
 func fail(why: String) -> void:
@@ -201,7 +207,9 @@ func take(id: String) -> void:
 		if gun.aim:
 			gun.aim.aiming = false
 			gun.aim.steady = false
-		if gun.blade: gun.blade.guard(false)
+		if gun.blade:
+			var fresh := Blade.new(gun.sheet, sets) # a blow that was begun does not go on when it is drawn again
+			swap(gun, fresh)
 		for m in [gun.model, gun.twin]: if m: m.hide()
 		if gun.scope: gun.scope.hide()
 	cooking = -1.0
@@ -213,7 +221,8 @@ func take(id: String) -> void:
 	gun = kept[id]
 	gun.model.visible = true
 	if gun.twin: gun.twin.show()
-	grip()
+	grip(gun)
+	hands.take(gun.model)
 	if gun.aim: gun.aim.ready = 0.0
 	if folds():
 		gun.moves.open = 1.0 # comes out of the pocket folded
@@ -224,6 +233,13 @@ func take(id: String) -> void:
 	for label in [words, help]:
 		if label.get_parent(): layer.remove_child(label)
 		layer.add_child(label) # over the eyepiece
+
+
+func swap(g: Held, blade: RefCounted) -> void:
+	if g.blade: for s: Signal in [g.blade.swung, g.blade.struck]: for c in s.get_connections(): s.disconnect(c.callable)
+	g.blade = blade
+	blade.swung.connect(func(_speed, _hand): report.near(g.sound.get("air", "")))
+	blade.struck.connect(on_cut)
 
 
 func folds() -> bool:
@@ -253,10 +269,8 @@ func made(id: String) -> Held:
 	g.moves = Moves.new(g.model, g.sheet.get("moves", {}))
 	for scabbard in g.model.find_children("Scabbard", "", true, false): scabbard.hide()
 	if g.kind == "blade":
-		g.blade = Blade.new(g.sheet, sets)
 		g.sound = g.sheet.get("sounds", {})
-		g.blade.swung.connect(func(_speed, _hand): report.near(g.sound.get("air", "")))
-		g.blade.struck.connect(on_cut)
+		swap(g, Blade.new(g.sheet, sets))
 		if g.sheet.set == "twin":
 			g.twin = g.model.duplicate()
 			root.add_child(g.twin)
@@ -461,7 +475,9 @@ func trigger(on: bool) -> void:
 
 func second(on: bool) -> void:
 	match gun.kind:
-		"blade": gun.blade.guard(on)
+		"blade":
+			if on: unfold(true)
+			gun.blade.guard(on)
 		"thrown": if on: for f in flying.duplicate(): if f.item.state == "stuck": thrown.set_off(f.item)
 		_: gun.aim.aiming = on
 
@@ -489,7 +505,8 @@ func catch() -> void:
 
 
 func on_input(event: InputEvent) -> void:
-	if filming or ended: return
+	if busy and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE: leave()
+	if filming or ended or busy: return
 	if event is InputEventMouseMotion and caught:
 		# As fast on the picture whatever the power.
 		turned += Vector2(event.relative.x, -event.relative.y) * 0.0022 * tan(deg_to_rad(camera.fov) / 2.0) / tan(deg_to_rad(WIDE) / 2.0)
@@ -519,8 +536,10 @@ func on_input(event: InputEvent) -> void:
 			KEY_1: take_kind(["gun"])
 			KEY_2: take_kind(["launcher", "thrown"])
 			KEY_3: take_kind(["blade"])
-			KEY_F: if gun.blade: gun.blade.attack("heavy")
-			KEY_X: unfold(gun.shut)
+			KEY_F: if gun.blade:
+				unfold(true)
+				gun.blade.attack("heavy")
+			KEY_X: if gun.blade and gun.blade.doing == "": unfold(gun.shut) # not in the middle of a blow
 			KEY_V: range_it()
 			KEY_BRACKETLEFT: if gun.aim: gun.aim.feel = maxf(gun.aim.feel - 0.2, 0.0)
 			KEY_BRACKETRIGHT: if gun.aim: gun.aim.feel += 0.2
@@ -536,20 +555,38 @@ func on_input(event: InputEvent) -> void:
 # Other arms forget what they learnt, so every weapon that was out is learnt again.
 func dress_arms() -> void:
 	hands.wear("res://assets/hands/" + ARMS[arms])
-	grip()
+	if all_ready: await get_ready()
+	if ended: return
+	grip(gun)
+	hands.take(gun.model)
 
 
 # How a weapon is held is worked out once for each pair of arms, with every part at rest and a knife open.
-func grip() -> void:
-	if gun.gripped != arms:
-		var open: Variant = gun.moves.open
-		gun.moves.open = 0.0 if gun.kind == "blade" else false
-		gun.moves.pose("", 0.0)
-		var thing: Object = hands.learn(gun.model, gun.sheet, gun.id, gun.twin)
-		if gun.aim: gun.aim.hip.z = Aim.new(gun.sheet, gun.model).hip.z + thing.nearer # as near as both arms can reach
-		gun.moves.open = open
-		gun.gripped = arms
-	hands.take(gun.model)
+func grip(g: Held) -> void:
+	if g.gripped == arms: return
+	var open: Variant = g.moves.open
+	g.moves.open = 0.0 if g.kind == "blade" else false
+	g.moves.pose("", 0.0)
+	var thing: Object = hands.learn(g.model, g.sheet, g.id, g.twin)
+	if g.aim: g.aim.hip.z = Aim.new(g.sheet, g.model).hip.z + thing.nearer # as near as both arms can reach
+	g.moves.open = open
+	g.gripped = arms
+
+
+# Everything is brought and learnt before one plays, or each weapon would stop the picture for a moment when it is first drawn.
+func get_ready() -> void:
+	busy = true
+	for i in guns.size():
+		words.text = "Getting ready: %d of %d" % [i + 1, guns.size()]
+		await process_frame
+		if ended: return
+		if not kept.has(guns[i]):
+			var g := made(guns[i])
+			if not g: return
+			kept[guns[i]] = g
+			for m in [g.model, g.twin]: if m: m.hide()
+		grip(kept[guns[i]])
+	busy = false
 
 
 # The next weapon of these kinds.
@@ -597,7 +634,7 @@ func range_it() -> void:
 # --- every frame
 
 func frame() -> void:
-	if ended: return
+	if ended or busy or not gun: return
 	var dt := minf(root.get_process_delta_time(), 0.1) * (0.2 if slow else 1.0)
 	clock += dt
 	while waits.size() and clock >= waits[0][0]: waits.pop_front()[1].call()
