@@ -1,0 +1,124 @@
+{
+ "note": "Looked at and measured. None of these pictures, nor a cut or a texture from one, is in this repository or in a build.",
+ "looked_at": "65 pictures of the car on Wikimedia Commons were gone through; most were left out as too small, blurred, wrapped in a chequered film, or showing a dark-wheeled Indonesian or Philippine taxi",
+ "measured": [
+  {
+   "file": "Horizontal_shot_of_VinFast_VF_e34.jpg",
+   "title": "Horizontal shot of VinFast VF e34.jpg",
+   "author": "Baoothersks",
+   "date": "5 April 2023, 12:29:31",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Horizontal_shot_of_VinFast_VF_e34.jpg",
+   "sha256": "2e77f09c4a1eb7258b6aa178fa7f09674e31743ab9950dba63c2bcc94729ed17",
+   "used_for": "camera p11: right side, wheel, tyre mark"
+  },
+  {
+   "file": "Newone_-_GSM_Cyan_electric_SUV_VinFast_VF_e34_02.jpg",
+   "title": "Newone - GSM Cyan electric SUV VinFast VF e34 02.jpg",
+   "author": "Newone",
+   "date": "27 March 2023, 12:11:01",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Newone_-_GSM_Cyan_electric_SUV_VinFast_VF_e34_02.jpg",
+   "sha256": "098a6e0d2ae9157dc7b9c5247c1dc5edfe6aa4ee1b2421be59dcf8f71b0fcc68",
+   "used_for": "taxi colour, taken in Ocean Park under an overcast sky"
+  },
+  {
+   "file": "Taxi_Xanh_SM_cropped_.jpg",
+   "title": "Taxi Xanh SM (cropped).jpg",
+   "author": "Lê Huỳnh Bộ",
+   "date": "16 May 2025 (according to Exif data)",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Taxi_Xanh_SM_%28cropped%29.jpg",
+   "sha256": "689de8d1a71fcfc4601a08f34f91437cdb51b80a241ac64b8ef81c69ad0bb7d8",
+   "used_for": "camera p53: front, right side"
+  },
+  {
+   "file": "Taxi_Xanh_SM.jpg",
+   "title": "Taxi Xanh SM.jpg",
+   "author": "Lê Huỳnh Bộ",
+   "date": "16 May 2025 (according to Exif data)",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Taxi_Xanh_SM.jpg",
+   "sha256": "a418d534eb34e9669d5e27b616c0463c8c314c5b13eaabbb5dcc526931a6dba5",
+   "used_for": "where the crop above was cut from"
+  },
+  {
+   "file": "VF_e34_Future_Blue_2_cropped_.jpg",
+   "title": "VF e34 Future Blue (2) (cropped).jpg",
+   "author": "Baoothersks",
+   "date": "3 March 2023, 10:03:13",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:VF_e34_Future_Blue_%282%29_%28cropped%29.jpg",
+   "sha256": "cf01751d43a313afdf5edae75f73c891cc740ca08bfeb43e553c12e89e6fcb23",
+   "used_for": "camera p58: front, left side, lamps, tyre mark 215/45 R18"
+  },
+  {
+   "file": "VF_e34_Future_Blue_2_.jpg",
+   "title": "VF e34 Future Blue (2).jpg",
+   "author": "Baoothersks",
+   "date": "3 March 2023, 10:03:13",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:VF_e34_Future_Blue_%282%29.jpg",
+   "sha256": "4be13189e73fd2dcaaeb91df6105195f4157233575edc603537280737637892f",
+   "used_for": "where the crop above was cut from"
+  },
+  {
+   "file": "VinFast_VFe34_rear_view.png",
+   "title": "VinFast VFe34 rear view.png",
+   "author": "Tttrung",
+   "date": "15 January 2022",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:VinFast_VFe34_rear_view.png",
+   "sha256": "23318c8064d2297d1b73ef196202ac43460e8c6dbd69c53f639f1950a2f89852",
+   "used_for": "camera p63: rear, lamps"
+  },
+  {
+   "file": "VinFast_VFe34.png",
+   "title": "VinFast VFe34.png",
+   "author": "Tttrung",
+   "date": "15 January 2022",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:VinFast_VFe34.png",
+   "sha256": "fc1a5636a79aca846d209bd97aa083a8ac3987c7089798b016931570204a0ad8",
+   "used_for": "camera p62: front, lamps"
+  },
+  {
+   "file": "Xe_Taxi_Xanh_SM.jpg",
+   "title": "Xe Taxi Xanh SM.jpg",
+   "author": "Lê Huỳnh Bộ",
+   "date": "16 May 2025 (according to Exif data)",
+   "licence": [
+    "CC by-sa/4.0"
+   ],
+   "page": "https://commons.wikimedia.org/wiki/File:Xe_Taxi_Xanh_SM.jpg",
+   "sha256": "f2b542bd48f9c9b0d9d8f5feaa3acf76f033671ef8583b774baaf4abb98965f3",
+   "used_for": "camera p64: tail, right side, wheel"
+  },
+  {
+   "file": "VFe34_FRG_VI_1703302928.pdf",
+   "title": "VinFast VF e34, first responders' guide (Hướng dẫn ứng phó khẩn cấp), 21 December 2023",
+   "author": "VinFast",
+   "licence": [
+    "all rights reserved"
+   ],
+   "page": "https://static-cms-prod.vinfastauto.com/VFe34_FRG_VI_1703302928.pdf",
+   "used_for": "cameras S, S2, F, R, T, Q: drawings of the car on pages 5, 11, 20, 23 and 28. Measured only; no picture of it is kept here or in any build"
+  }
+ ]
+}
