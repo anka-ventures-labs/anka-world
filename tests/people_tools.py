@@ -268,6 +268,45 @@ if locks:
     ok_ = np.zeros((3, 100), bool); ok_[0, 20:35] = ok_[0, 70:90] = True; ok_[1, 40] = True; way_ = locks.aside(ok_)
     assert list(way_[0, [5, 25, 40, 60, 95]]) == [15, 0, -6, 10, -6] and way_[1, 99] == -59 and not way_[2].any(), ('beside the face', way_[0, [5, 25, 40, 60, 95]])
     print('PASS a second picture finds its camera, hair of any colour is found, long hair stays beside a face, and neighbouring locks swing together')
+    # glasses painted onto a face: found, and filled with what a smaller, darker picture without them shows
+    import unworn
+    yy_, xx_ = np.mgrid[0:300, 0:300].astype(np.float32); face_ = lambda x, y: np.stack([190+25*np.sin(x/9)*np.cos(y/7), 140+20*np.sin(x/9)*np.cos(y/7), 110+10*np.cos(y/7)], -1).astype(np.float32)
+    bare_ = face_(xx_, yy_); ring_ = np.minimum(np.abs(np.hypot(xx_-110, yy_-140)-28), np.abs(np.hypot(xx_-190, yy_-140)-28)) < 3; with_ = np.where(ring_[..., None], np.float32(20), bare_); other_ = .8*face_(xx_*1.25-20, yy_*1.25-10); q_ = rng_.uniform([60, 70], [240, 240], (200, 2)); there_ = (q_+[20, 10])/1.25
+    mask_ = unworn.worn(ring_.astype(np.float32), q_); shade_ = locks.cv2.dilate(ring_.astype(np.uint8), np.ones((7, 7))) > 0; assert mask_[shade_].all() and mask_.mean() < 6*ring_.mean(), ('glasses and the shade beside them found', mask_[shade_].mean(), mask_.mean()/ring_.mean())
+    pic_, may_, far_ = unworn.lay(other_, there_, q_, (300, 300), (60, 220, 50, 250)); new_, share_ = unworn.filled(with_, mask_, [(pic_, may_)]); wrong_ = np.abs(new_-bare_)[mask_].mean(); none_ = np.abs(unworn.filled(with_, mask_, [])[0]-bare_)[mask_].mean()
+    assert far_ < 1e-3 and share_[0] > .99 and wrong_ < 2.5 and wrong_ < .5*none_, ('the skin under the glasses', far_, share_, wrong_, none_)
+    print('PASS glasses are taken off a picture')
+    # an ear in the skin of a profile: a face whose skin begins at a slanting hairline, and an ear further back below the temple. Hair over it: no box
+    for metre_, at_ in ((2000., 230), (2400., 200)):
+        y_, x_ = np.mgrid[0:700, 0:600]; eye_ = 300; cheek_ = x_ > 330-.3*(y_-eye_); ear__ = (np.hypot((x_-at_-.019*metre_)/(.019*metre_), (y_-eye_-.022*metre_)/(.028*metre_)) < 1) | (y_ > eye_+.022*metre_) & (x_ > at_+.012*metre_) & (y_ < eye_+.05*metre_)
+        box_ = hairmask.ear(cheek_ | ear__, eye_, metre_); assert box_ and abs(box_[0]-at_) < .004*metre_ and abs(box_[1]-(eye_-.006*metre_)) < .004*metre_, ('an ear found', box_, at_); assert hairmask.ear(cheek_, eye_, metre_) is None, 'an ear under hair'
+    import combed
+    for fair_ in ((190, 150, 100), (120, 80, 55)):          # a slanting black band in fair and in brown hair with dark depths, before a grey wall
+        q_ = np.full((300, 400, 3), (180., 180., 182.), np.float32); y_, x_ = np.mgrid[0:300, 0:400]; q_[40:, 60:] = np.array(fair_)*(1+.25*np.sin(x_[40:, 60:]/3.))[..., None]; band_ = (np.abs((x_-200)+(y_-120)) < 60) & (np.abs((x_-200)-(y_-120)*-1-0*x_) < 60) & (np.abs((x_-200)*.7+(y_-120)*.7) < 14) & (np.abs((x_-200)*.7-(y_-120)*.7) < 32); q_[band_] = (24, 23, 25); hairy_ = np.zeros((300, 400), bool); hairy_[40:, 60:] = True
+        yb_, xb_ = np.where(band_); got_ = combed.find_tie(q_, hairy_, 2000.); assert got_ and np.abs(np.array(got_)-[xb_.min(), yb_.max(), xb_.max(), yb_.min()]).max() < 7, ('the band of a tail', got_, [xb_.min(), yb_.max(), xb_.max(), yb_.min()]); q_[band_] = fair_; assert combed.find_tie(q_, hairy_, 2000.) is None
+    print('PASS an ear and the band of a tail are found in a profile')
+    # combed hair on two round heads with necks and shoulders: from the parting to one cut, each half on its side, outside the body, and behind the ears where a picture says so
+    import combed
+    for size_, long_ in ((.09, .17), (.10, .23)):
+        h_ = locks.Head.__new__(locks.Head); h_.E = np.linspace(-1.45, np.pi/2, 160); h_.A = np.linspace(-np.pi, np.pi, 360, endpoint=False); e__, a__ = np.meshgrid(h_.E, h_.A, indexing='ij'); h_.D = np.stack([np.sin(a__)*np.cos(e__), np.sin(e__), np.cos(a__)*np.cos(e__)], -1); h_.mid = np.array([0, 1.6, 0.]); h_.shape = e__.shape
+        h_.skull = np.full(h_.shape, size_); down_ = np.clip(-h_.D[..., 1], .05, 1); h_.hair = np.where(h_.D[..., 1] < 0, np.minimum((size_+.02)/np.maximum(np.cos(h_.E)[:, None], .3), (long_+.03)/down_), size_+.02); h_.M = ((h_.D[..., 1] > .3) | (h_.D[..., 2] < 0) & (h_.D[..., 1] > -.4)).astype(np.float32); h_.P = h_.mid+h_.D*h_.skull[..., None]
+        neck_, NF_ = limb(size_+.005, .18, start=1.32); how_ = dict(hanging=80, rows=24, turned=.02, cut=.002, layered=0.); eyes_ = 1.6; line_ = np.array([[0, 1.6+size_*.8, size_*.6], [0, 1.6+size_, -.02]]); made_ = combed.parted(h_, np.random.default_rng(1), how_, line_, eyes_-long_, neck_, NF_, eyes_)
+        ends_ = np.array([c['p'][-1, 1] for c in made_]); x_ = np.array([c['p'][:, 0] for c in made_]); first_ = np.quantile([abs(c['p'][0, 0]) for c in made_], .35); assert np.abs(ends_-(eyes_-long_)).max() < .012, ('one cut', ends_.min(), ends_.max())
+        assert (np.abs(np.sign(x_[:, 6:-1]).sum(1)) == x_[:, 6:-1].shape[1]).all() and first_ < .02, ('from the parting down its own side', first_)
+        r_ = np.concatenate([np.hypot(c['p'][:, 0], c['p'][:, 2])[c['p'][:, 1] < 1.5] for c in made_]); assert r_.min() > size_+.005+.002, ('not through a stiff collar', r_.min())
+        # longer than the neck: over a barrel twice as broad as deep it falls before the shoulders on the left and behind them on the right, never across the top, and lies on the body
+        barrel_, BF__ = limb(1., .5, 40, 60, .95); barrel_ = barrel_*[.17, 1, .10]; how_ = dict(how_, shoulders=1, fore=(0, .6)); made_ = combed.parted(h_, np.random.default_rng(1), how_, line_, 1.2, barrel_, BF__, eyes_, np.ones(len(barrel_), bool)); P__ = np.concatenate([c['p'][c['p'][:, 1] < 1.40] for c in made_]); turn__ = np.abs(np.arctan2(P__[:, 0], P__[:, 2])); out__ = np.hypot(P__[:, 0]/.17, P__[:, 2]/.10)
+        assert out__.min() > 1.02 and ((turn__ < 1.0) | (turn__ > 1.9)).mean() > .97 and (turn__[P__[:, 0] < 0] > 1.5).mean() > .97 and (turn__[P__[:, 0] > 0] < 1.2).mean() > .2, ('before or behind the shoulders', out__.min(), ((turn__ < 1.0) | (turn__ > 1.9)).mean())
+        low__ = combed.above(lambda p: p+[.05, 0, 0], 1.45, h_.mid)(np.array([[-.09, 1.6, 0], [-.09, 1.4, 0], [-.03, 1.6, 0]])); assert np.allclose(low__[:, 0], [-.04, -.09, -.03]), ('the picture counts above the shoulders and on its own side', low__[:, 0])
+        # an ear in the picture from the left: 60 rows of skin before the hair. A lock over it goes behind it, one over the hair stays
+        ok_ = np.ones((400, 400), bool); ok_[170:230, 200:] = False; see_ = lambda p: np.stack([200+p[:, 2]*1000, 200-(p[:, 1]-1.58)*1000], 1); behind_ = combed.tucked({1: (see_, combed.behind(ok_, 1), .001)}, h_.mid, eyes_); lock_ = np.stack([np.full(24, .09), np.linspace(1.66, 1.45, 24), np.full(24, .03)], 1); got_ = behind_(lock_); on_ = np.abs(lock_[:, 1]-1.58) < .025
+        assert got_[on_, 2].max() < .001 and np.abs(got_[-3:, 2]-.03).max() < .012 and np.abs(np.diff(got_[:, 2])).max() < .02 and np.abs(behind_(lock_-[0, 0, .06])-lock_+[0, 0, .06]).max() < 1e-9, ('behind the ear', got_[on_, 2].max())
+        # a tail: every lock of it leaves the band and hangs inside its outline, all others end at the band
+        t_ = type('T', (), {})(); t_.at = h_.mid+np.array([0, .8, -.6])*(size_+.015); t_.half, t_.up, t_.out, t_.wide, t_.low, t_.high = .015, np.array([0, .6, .8]), np.array([0, .8, -.6]), 1., t_.at[1]-.35, t_.at[1]+.03; t_.middle = lambda y: (np.full(np.shape(y), t_.at[2]-.05), np.full(np.shape(y), .035)); t_.colour = None
+        made_ = combed.tailed(h_, np.random.default_rng(2), dict(hanging=60, combed=60, wisps=6), t_, neck_, NF_, eyes_); hang_ = [c for c in made_ if 'paint' in c]; over_ = [c for c in made_ if c['kind'] == 5 and 'paint' not in c and 'solid' not in c and c.get('slim', 1) == 1]
+        assert len(hang_) == 60 and max(np.linalg.norm(c['p'][0]-t_.at) for c in hang_) < .02 and min(c['p'][-1, 1] for c in hang_) > t_.low-.01 and max(np.hypot(c['p'][-8:, 0], c['p'][-8:, 2]-t_.at[2]+.05).max() for c in hang_) < .06, 'the tail hangs from its band'
+        assert len(over_) > 40 and max(np.linalg.norm(c['p'][-1]-t_.at) for c in over_) < .035 and min(np.linalg.norm(c['p']-h_.mid, axis=1).min() for c in over_) > size_ and sum('solid' in c for c in made_) == 3 and all(c['trail'][0] == 0 and c['trail'][-1] > .2 for c in hang_), 'over the head to the band'
+    print('PASS hair combed from a parting, behind the ears, and into a tail')
 # --- a pack of pictures becomes settings: an ear found on a drawn head, sheets filed once, nothing overwritten
 import json, tempfile, zipfile
 import draft

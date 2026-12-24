@@ -240,7 +240,7 @@ do without a GPU, every known fault and the next step.
 ## A person out of pictures
 
 `picture.sh NAME` makes a whole person from pictures drawn by a computer, so nobody is scanned and nothing on them is
-anybody else's. Four so far: `lead` (dark, swept), `grant` (fair, wavy), `bea` (tight curls) and `nell` (long, highlighted). The pictures and everything made
+anybody else's. Seven so far: `lead` (dark, swept), `grant` (fair, wavy), `bea` (tight curls), `nell` (long, highlighted), `mina` (sleek, parted), `imogen` (long waves, made from pictures with glasses on) and `cass` (a tail). `rory`, `vera` and `lucia` have only their first settings. The pictures and everything made
 from them belong to the private data. Somebody has to say that they show no real person, and under which terms their maker allows a game: `$ATUM_HUMANS/pictures/README.md`.
 
 | Picture, in `pictures/NAME/` | Shows |
@@ -323,6 +323,19 @@ card; NeDO, see [HANDOFF.md](HANDOFF.md); clothes of MakeHuman, whose cut is pla
 The solver here is some sixty lines on [Warp](https://github.com/NVIDIA/warp) (Apache 2.0),
 which runs on any processor. It does not see cloth touching cloth. The collar is
 stiff and laid, not hung. `tests/people_clothes.py` sews a skirt round an invented post.
+
+### Hair that is combed, tied or under glasses
+
+| Tool | Does |
+| --- | --- |
+| `tress.py` | Loose long hair, lock by lock: bends without corners, lies on temple and shoulder, ends in tufts. With `hangs` |
+| `combed.py` | Sleek hair from a parting (`parted`), behind the ears (`tucked`), before and behind the shoulders (`shoulders`), and hair tied to a tail with its band, strands and wisps (`tail`) |
+| `unworn.py` | Finds glasses in a picture of a face, takes them off and fills in the skin from pictures without them |
+| `quick.py` | Head and hair in seconds, without the engine. Good for shape, not for colour |
+
+Limits: locks are ribbons and look it up close, hairlines are harder than real ones, a trace of the glasses stays under the eyes, and a tail
+comes apart in fast motion, because `person.gdshaderinc` keeps all hair from moving against its own surface.
+The ear is found twice, by `draft.py` for a new pack and by `picture.py` when no box is given: these should become one.
 
 ### Clothes out of a picture
 

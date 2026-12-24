@@ -1,0 +1,121 @@
+{
+ "picture": {
+  "sheet": "06-Imogen",
+  "stature": 1.7,
+  "like": "zuri",
+  "hair": 0.05,
+  "head": 1.1,
+  "pupils": 0.0644,
+  "crown": 0.0065,
+  "ear": [
+   1434,
+   295,
+   1518,
+   420
+  ],
+  "aim": {
+   "rib_cm": 75.58,
+   "waist_cm": 70.41,
+   "inseam_cm": 79.53,
+   "neck_cm": 33.5,
+   "ankle_cm": 22.56
+  },
+  "neck": 1.35,
+  "reach": 0.9,
+  "off": 0.27,
+  "apart": [
+   "back"
+  ],
+  "freckles": 0.8,
+  "even_hair": 0.4,
+  "clean": 1
+ },
+ "uv_mouth": [
+  0.425,
+  0.335,
+  0.575,
+  0.445
+ ],
+ "lash": 0.8,
+ "stem": "pictures",
+ "hair": {
+  "width": 0.009,
+  "guides": 900,
+  "tone": [
+   1,
+   1,
+   1
+  ],
+  "least": 0.018,
+  "smooth": 3,
+  "whole": 1,
+  "low": 1.18,
+  "scalp": [
+   46,
+   32,
+   24
+  ]
+ },
+ "parting": [
+  [
+   -0.012,
+   1.73,
+   0.08
+  ],
+  [
+   -0.005,
+   1.75,
+   -0.03
+  ]
+ ],
+ "groom": {
+  "long": 1.4,
+  "warm": [
+   1.2,
+   0.98,
+   0.8
+  ],
+  "locks": 0,
+  "wave": [
+   0.011,
+   0.085,
+   0.3
+  ],
+  "hangs": 1,
+  "rows": 40,
+  "single": 45,
+  "line": 150,
+  "broad": 1.35,
+  "together": 0.024,
+  "sides_flat": 0,
+  "thick": 0.05,
+  "hanging": 520,
+  "layered": 0.6,
+  "triangles": 46000,
+  "streaks": 0.7,
+  "parted": 1,
+  "shoulders": 1,
+  "layers": 0.14,
+  "cut": 0.018,
+  "lower": 0.03,
+  "beside": 0.72,
+  "before": 1.0,
+  "rise": 0.009,
+  "fore": [
+   0,
+   0.9
+  ],
+  "tucked": [
+   1,
+   0
+  ]
+ },
+ "teeth": {
+  "show": 2.3,
+  "shade": [
+   77,
+   0.8,
+   14
+  ]
+ }
+}

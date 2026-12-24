@@ -1,5 +1,6 @@
 #!/bin/sh
 # A person out of pictures to the packed library: picture.sh NAME [from STEP]
+# Somebody with glasses in face.png: unworn.py NAME before this. quick.py NAME draws head and hair in ten seconds.
 # Before it: the sheets in pictures/NAME (README, "A person out of pictures"), the targets in pictures/cast.json, NAME.json
 # with "picture", "hair", "groom" and "parting", and NAME in library.json. GODOT and STAGE as for new.sh.
 # Steps: fit shell strands hairline grow skin supple library. About fifteen minutes on four cores, without clothes.

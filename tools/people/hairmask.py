@@ -45,3 +45,13 @@ def hair(img, parts=None):
     if n: size = np.bincount(l.ravel()); out = np.where(m & (size[l] < .02*max(size[1:].max(), 1)), 0, out)
     l, n = nd.label(~m); size = np.bincount(l.ravel()); out = np.where(~m & (size[l] < .0015*m.size), 1, out).astype(np.float32)
     return cv2.GaussianBlur(out, (0, 0), .7)
+
+
+def ear(skin, eye, metre, tall=.056, wide=.037):
+    """The box round an ear in a picture of the right side of a head: left, top, right, bottom, or nothing where hair covers it. `skin`: which pixels are skin, `eye`: the row of the eyes,
+    `metre`: pixels to one. Down from the temple the skin suddenly begins much further back: there is the top of the ear. How far down and forward it goes is what ears measure, not seen."""
+    first = np.array([w[0] if len(w := np.flatnonzero(r)) else skin.shape[1] for r in cv2.morphologyEx(skin.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))]); step = max(int(.003*metre), 2); rows = np.arange(max(int(eye-.020*metre), 0), min(int(eye+.022*metre), len(first)-step))
+    if not len(rows): return None
+    jump = first[rows]-np.array([first[y+1:y+1+step].min() for y in rows]); top = int(rows[jump.argmax()])
+    if jump.max() < .030*metre: return None
+    back = int(np.quantile(first[top+int(.008*metre):top+int(.035*metre)], .1)); return [back, top+1, int(back+wide*metre), int(top+1+tall*metre)]

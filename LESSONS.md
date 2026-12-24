@@ -89,6 +89,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **What the check calls `not measured` is what will be wrong.** The tapes were all right, and the complaint was about the one line that had none.
 - **Compare the textures too, not only the shapes,** and delete the old output first, or a step that failed counts as `the same`.
 - **Colour every kind of lock differently once.** It shows at a glance which one makes the stubs.
+- **Look at which points of an outline a fit really uses before tuning it.** Hair before the far cheek was taken for the cheek, and a head was turned 14 degrees instead of 30.
+- **When two people change the same function, prove the merge by its results.** Seven heads grown again, compared array by array and texture by texture, said more than reading the conflict did.
 - **A chain of steps must stop at the first that fails.** One was killed for lack of memory and the next went on with yesterday's file, which looks like success.
 - **Smoothing eats waves.** Four gentle passes over 26 points left a third of a wave of six points. Smooth the correction, not the lock.
 - **Hair seen from inside is not hair seen at its rim.** A normal turned away reads as a grazing view, and the strand mirrors the whole sky in grey.
