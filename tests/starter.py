@@ -1,10 +1,12 @@
 """Start a place, run its own checks, change its engine copy, upgrade it, and judge pictures."""
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
@@ -123,7 +125,30 @@ with tempfile.TemporaryDirectory() as work:
         (place / f"tests/{name}.gd").write_text("extends SceneTree\nfunc _initialize():\n" + body + "\n")
     spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", **({"seconds": 8} if n == "hang" else {})} for n in scripts]}
     checks.write_text(json.dumps(spec))
+    # GODOT may be a script around Godot. Whoever hangs is gone afterwards, and not only the script.
+    around, seen, own = work / "around", work / "seen", os.environ.get("GODOT", "godot")
+    around.write_text(f'#!/bin/sh\n"{own}" "$@" &\necho $! >>"{seen}"\nwait $!\n')
+    around.chmod(0o755)
+    os.environ["GODOT"] = str(around)
     text = run(sys.executable, tool, checks, bad="Failed: quiet, code, error, hang")
+    os.environ["GODOT"] = own
+    # Nor does anything go on when somebody ends the tests themselves, one after the other or side by side.
+    checks.write_text(json.dumps({**spec, "tests": [{"name": "hang", "passed": "^OK", "seconds": 60}]}))
+    for more in ([], ["--together", "2"]):
+        begun = len(seen.read_text().split())
+        one = subprocess.Popen([sys.executable, str(tool), str(checks), *more], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, "GODOT": str(around)})
+        # The import, then the test that hangs.
+        until = time.time() + 60
+        while len(seen.read_text().split()) < begun + (4 if more else 2) - bool(more) and time.time() < until: time.sleep(0.2)
+        time.sleep(1)
+        one.terminate()
+        one.wait(20)
+        time.sleep(0.5)
+    checks.write_text(json.dumps(spec))
+    # One that is dead and not yet cleared away by the system, state Z, does not run.
+    def lives(n): return subprocess.run(["ps", "-o", "stat=", "-p", n], capture_output=True, text=True).stdout.strip()[:1] not in ("", "Z")
+    left = [n for n in seen.read_text().split() if lives(n)]
+    assert len(seen.read_text().split()) > 4 and not left, ("a test that hung still runs", left)
     # Each for its own reason, however long this machine takes.
     for name, why in {"quiet": "never said", "code": "left with 3", "error": "printed an error", "hang": "ran out of time"}.items():
         assert re.search(rf"^FAIL {name} \d+ s: {why}", text, re.M), f"{name}: {why}, in: {text}"

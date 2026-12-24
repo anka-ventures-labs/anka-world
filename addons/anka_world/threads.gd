@@ -1,0 +1,16 @@
+extends RefCounted
+## Work on other threads, and how a game ends while there is some.
+##
+## Godot 4.7.2 never quits if a task of low priority still waits for its turn at that moment (`WorkerThreadPool::exit_languages_threads`): a thread that sees one waiting
+## goes back to sleep, and nobody wakes it to look again. Tasks are of low priority unless told otherwise. A group is done with its last element, while helpers
+## that found nothing to do may still wait, so `wait_for_group_task_completion` is not enough. It took a busy machine, and one run in fifty.
+## The other way not to quit: a lambda given to `add_task` that nobody ever waits for.
+
+
+## Until nothing that was asked for before is waiting for its turn. Whoever starts groups calls it when leaving the tree, after waiting for its own.
+static func settle() -> void:
+	# They take turns in the order in which they came.
+	WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(_nothing))
+
+
+static func _nothing() -> void: pass

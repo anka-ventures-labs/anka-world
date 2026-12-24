@@ -1,0 +1,578 @@
+{
+ "name": "sounds",
+ "sources": {
+  "1912480": {
+   "title": "Chamaea fasciata, iNaturalist observation 356542598",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/356542598",
+   "url": "https://static.inaturalist.org/sounds/1912480.wav?1777479606",
+   "sha256": "d0bbb2169138f2e62739db4f391a5541dd02ed1eecbcaf1d0276028f27e5d6d8",
+   "place": "Sierra Azul OSP, Santa Clara County, CA, USA",
+   "date": "2026-04-27"
+  },
+  "514298": {
+   "title": "Chamaea fasciata, iNaturalist observation 129421025",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/129421025",
+   "url": "https://static.inaturalist.org/sounds/514298.wav?1659627896",
+   "sha256": "ab9be0b88fbbd3c9ede8172a14c47309e602b70a9376737c5b1ae4b7055480c5",
+   "place": "Sierra Azul OSP, Santa Clara County, CA, USA",
+   "date": "2022-08-03"
+  },
+  "838759": {
+   "title": "Zonotrichia leucophrys, iNaturalist observation 189360972",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/189360972",
+   "url": "https://static.inaturalist.org/sounds/838759.wav?1698594553",
+   "sha256": "76666ea138357c2aab7e9bf3e06428bf8f7665c757c7d8f9aec7b356058f422c",
+   "place": "Joseph D. Grant County Park, CA, USA",
+   "date": "2023-10-22"
+  },
+  "958705": {
+   "title": "Zonotrichia leucophrys, iNaturalist observation 206115903",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/206115903",
+   "url": "https://static.inaturalist.org/sounds/958705.wav?1712601697",
+   "sha256": "af9c3fd2d39230ca8a4c68a4663f459c3d3ed956d7994c17decf0470b9fc51c8",
+   "place": "Joseph D. Grant County Park, CA, USA",
+   "date": "2024-04-07"
+  },
+  "1849690": {
+   "title": "Callipepla californica, iNaturalist observation 348606732",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/348606732",
+   "url": "https://static.inaturalist.org/sounds/1849690.wav?1775779241",
+   "sha256": "1de34c999a4ba24e3c096addf06fd19f1ccb39ec1bfc20aa66f850f6b0a48910",
+   "place": "Almaden Quicksilver County Park, San Jose, CA, USA",
+   "date": "2026-04-07"
+  },
+  "1312263": {
+   "title": "Cyanocitta stelleri, iNaturalist observation 262540543",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/262540543",
+   "url": "https://static.inaturalist.org/sounds/1312263.wav?1740148163",
+   "sha256": "51f340b11e21c8332de557f8e652285afc21a121f5aa4f84aaf783430a2210f3",
+   "place": "Almaden Quicksilver County Park, San Jose, CA, USA",
+   "date": "2025-02-19"
+  },
+  "355803": {
+   "title": "Cyanocitta stelleri, iNaturalist observation 106510172",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/106510172",
+   "url": "https://static.inaturalist.org/sounds/355803.wav?1644525316",
+   "sha256": "cd511f65c2d1a4776a6fa5c8bc01324afa66117ba2aea530122805d809a3c51f",
+   "place": "Calero County Park, SCC, CA, USA",
+   "date": "2022-02-09"
+  },
+  "330756": {
+   "title": "Corvus corax, iNaturalist observation 101485133",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/101485133",
+   "url": "https://static.inaturalist.org/sounds/330756.wav?1637353134",
+   "sha256": "4576eafdaa79c0e657ce09692c94da41749e5fa6939146d251e4cccc4ceb9aee",
+   "place": "Santa Cruz, CA, USA",
+   "date": "2021-11-14"
+  },
+  "1912561": {
+   "title": "Corvus corax, iNaturalist observation 356550450",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/356550450",
+   "url": "https://static.inaturalist.org/sounds/1912561.wav?1777481033",
+   "sha256": "ab16380a38d3ee49b85723a006926e062a9963c95315c75f5b93d9d323ec099a",
+   "place": "Santa Teresa County Park, CA, USA",
+   "date": "2026-04-24"
+  },
+  "1743748": {
+   "title": "Melospiza melodia, iNaturalist observation 335123548",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/335123548",
+   "url": "https://static.inaturalist.org/sounds/1743748.wav?1768687834",
+   "sha256": "3d4ccb8c7ec4d2258841725768e53114328f7e5163e23f02085769e29dbae201",
+   "place": "Baylands, Santa Clara County, CA, USA",
+   "date": "2026-01-16"
+  },
+  "1281767": {
+   "title": "Sayornis nigricans, iNaturalist observation 257751871",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/257751871",
+   "url": "https://static.inaturalist.org/sounds/1281767.wav?1736294748",
+   "sha256": "98e327e89300fc4c16ac86b691d76a2f5af56559fa8056923d51d87a5da4592b",
+   "place": "Ed R. Levin County Park, CA, USA",
+   "date": "2024-12-20"
+  },
+  "310274": {
+   "title": "Sayornis nigricans, iNaturalist observation 96408387",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/96408387",
+   "url": "https://static.inaturalist.org/sounds/310274.wav?1632778400",
+   "sha256": "fdde5f9f4b28d60310bc5b041b6474b9f758e526170ef847a862294886f58947",
+   "place": "Baylands, Santa Clara County, CA, USA",
+   "date": "2021-09-27"
+  },
+  "1312452": {
+   "title": "Pipilo maculatus, iNaturalist observation 262576022",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/262576022",
+   "url": "https://static.inaturalist.org/sounds/1312452.wav?1740160926",
+   "sha256": "a5563cfeb2bb404c012497bb94d11ebb40a2e4f8033dc30ce7dd537f3003e686",
+   "place": "Almaden Quicksilver County Park, San Jose, CA, USA",
+   "date": "2025-02-19"
+  },
+  "1474600": {
+   "title": "Pipilo maculatus, iNaturalist observation 282691666",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/282691666",
+   "url": "https://static.inaturalist.org/sounds/1474600.wav?1747765006",
+   "sha256": "bd8d231e636ee8c58061c896729244d71638ac7f240ee32f39a88ef20855f71f",
+   "place": "Calero County Park, SCC, CA, USA",
+   "date": "2025-05-18"
+  },
+  "782542": {
+   "title": "Melanerpes formicivorus, iNaturalist observation 175978188",
+   "by": "an observer on iNaturalist",
+   "license": "CC0-1.0",
+   "page": "https://www.inaturalist.org/observations/175978188",
+   "url": "https://static.inaturalist.org/sounds/782542.wav?1690829387",
+   "sha256": "ec33f51b814c5cf5ede56531d943bba5b3ea8af7778b6ea63279c77bf964d1bd",
+   "place": "Cupertino, CA, USA",
+   "date": "2012-09-09"
+  }
+ },
+ "clips": {
+  "wrentit": [
+   {
+    "from": "1912480",
+    "at": [
+     0.7,
+     4.0
+    ],
+    "low": 1100,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "514298",
+    "at": [
+     13.4,
+     16.5
+    ],
+    "low": 1100,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1912480",
+    "at": [
+     8.9,
+     11.95
+    ],
+    "low": 1100,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ],
+  "white_crowned_sparrow": [
+   {
+    "from": "838759",
+    "at": [
+     1.4,
+     3.8
+    ],
+    "low": 1800,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "838759",
+    "at": [
+     12.2,
+     14.6
+    ],
+    "low": 1800,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "958705",
+    "at": [
+     0.9,
+     3.3
+    ],
+    "low": 1800,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "958705",
+    "at": [
+     16.2,
+     18.3
+    ],
+    "low": 1800,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ],
+  "california_quail": [
+   {
+    "from": "1849690",
+    "at": [
+     10.5,
+     15.1
+    ],
+    "low": 450,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1849690",
+    "at": [
+     0.0,
+     1.5
+    ],
+    "low": 450,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ],
+  "stellers_jay": [
+   {
+    "from": "1312263",
+    "at": [
+     0.7,
+     4.8
+    ],
+    "low": 700,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1312263",
+    "at": [
+     6.7,
+     9.9
+    ],
+    "low": 700,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "355803",
+    "at": [
+     14.0,
+     15.7
+    ],
+    "low": 700,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "355803",
+    "at": [
+     17.1,
+     18.8
+    ],
+    "low": 700,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "355803",
+    "at": [
+     34.4,
+     36.0
+    ],
+    "low": 700,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ],
+  "raven": [
+   {
+    "from": "330756",
+    "at": [
+     0.3,
+     2.6
+    ],
+    "low": 350,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "330756",
+    "at": [
+     8.5,
+     11.2
+    ],
+    "low": 350,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1912561",
+    "at": [
+     14.6,
+     16.2
+    ],
+    "low": 350,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ],
+  "song_sparrow": [
+   {
+    "from": "1743748",
+    "at": [
+     9.4,
+     12.7
+    ],
+    "low": 1600,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1743748",
+    "at": [
+     1.2,
+     4.2
+    ],
+    "low": 1600,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1743748",
+    "at": [
+     24.0,
+     27.0
+    ],
+    "low": 1600,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ],
+  "black_phoebe": [
+   {
+    "from": "1281767",
+    "at": [
+     0.05,
+     0.6
+    ],
+    "low": 2200,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1281767",
+    "at": [
+     10.1,
+     11.7
+    ],
+    "low": 2200,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "310274",
+    "at": [
+     6.4,
+     7.1
+    ],
+    "low": 2200,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "310274",
+    "at": [
+     8.35,
+     9.0
+    ],
+    "low": 2200,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ],
+  "spotted_towhee": [
+   {
+    "from": "1312452",
+    "at": [
+     10.7,
+     12.0
+    ],
+    "low": 1500,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1312452",
+    "at": [
+     17.2,
+     18.5
+    ],
+    "low": 1500,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1474600",
+    "at": [
+     8.3,
+     9.3
+    ],
+    "low": 1500,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "1474600",
+    "at": [
+     14.6,
+     15.6
+    ],
+    "low": 1500,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ],
+  "acorn_woodpecker": [
+   {
+    "from": "782542",
+    "at": [
+     10.5,
+     13.4
+    ],
+    "low": 700,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "782542",
+    "at": [
+     16.4,
+     20.8
+    ],
+    "low": 700,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   },
+   {
+    "from": "782542",
+    "at": [
+     1.4,
+     3.8
+    ],
+    "low": 700,
+    "clean": 18,
+    "fade": [
+     0.05,
+     0.25
+    ]
+   }
+  ]
+ }
+}

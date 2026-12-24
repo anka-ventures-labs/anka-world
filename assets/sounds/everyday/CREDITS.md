@@ -15,7 +15,7 @@ Every recording is CC0 1.0, from Freesound through the [FSD50K](https://zenodo.o
 | [car door close.wav](https://freesound.org/s/173009/) | ninebilly |
 | [110713_01 seagulls (8).wav](https://freesound.org/s/174888/) | toiletrolltube |
 | [110728_01 (2) seagull.wav](https://freesound.org/s/174903/) | toiletrolltube |
-| [living room window 7 - 3.2.11.wav](https://freesound.org/s/182912/) | toiletrolltube |
+| [Windy Canyon.wav](https://freesound.org/s/135447/) | ciccarelli |
 | [Crickets.wav](https://freesound.org/s/220281/) | michaeljblake |
 | [MERCEDES passing medium speed.wav](https://freesound.org/s/241721/) | addiofbaddi |
 | [12 V cap open.wav](https://freesound.org/s/244409/) | 961_Studios |

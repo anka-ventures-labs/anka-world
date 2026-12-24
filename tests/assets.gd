@@ -230,6 +230,10 @@ func sounds(at: String) -> void:
 	for name in index.clips:
 		var stream: AudioStreamWAV = bank.stream(name)
 		check(stream != null and stream.get_length() > 0.02, at + " cannot play " + name)
+	if FileAccess.file_exists(at + "calls.json"):
+		var kinds: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "calls.json")).kinds
+		check(kinds.keys().all(func(k): return index.clips.has(k)) and index.clips.keys().all(func(k): return kinds.has(k)), at + " has birds without a call, or calls of no bird")
+		for name in kinds: check(kinds[name].has_all(["level", "lives", "share", "songs", "every", "rest"]) and kinds[name].lives in ["tree", "scrub", "either"], at + " does not say how lives " + name)
 	print("%s %d sounds" % [at.get_base_dir().get_file(), index.clips.size()])
 
 
