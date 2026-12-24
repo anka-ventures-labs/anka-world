@@ -134,6 +134,9 @@ grep -q '^ANKA PEOPLE OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 fi
 if part things; then
+if command -v node >/dev/null; then
+  node tests/stream.mjs
+fi
 "${GODOT:-godot}" --headless --path . --quit-after 100 --script tests/anka_display.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
 grep -q '^ANKA DISPLAY OK' "$log"
@@ -185,6 +188,12 @@ else
   echo 'SKIP character maps: numpy and Pillow are not installed'
 fi
 python3 tests/polyhaven.py
+if python3 -c 'import numpy, scipy, PIL' 2>/dev/null; then
+  python3 tests/relief.py
+  python3 tests/sprigs.py
+else
+  echo 'SKIP relief and sprigs: numpy, scipy or Pillow is not installed'
+fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
   python3 tests/lot.py
 else

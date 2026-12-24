@@ -33,6 +33,14 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Godot thins by the length of edges.** Scans keep their detail in the relief picture, so a `lod_bias` of 0.2 looked the same and took four fifths off the cost.
 - **Invented ground finds what the eye does not.** Ellipses over the photograph looked right and were a third too wide, since blurring draws a foot out. A test with stones
   of known size showed it at once.
+- **Ask which plants grow there.** Malibu's dunes had tufts of tall grass, as dunes have in pictures. Of all sightings within six kilometres not one is of such a grass. What grows
+  there is flat, silver and green, and it took a minute to look up.
+- **A photograph brings its own scale of colour.** Leaves cut from pictures come out in the light of that day. Bare sand beside them has a known brightness, so the light can be taken out.
+- **A mat is not a flat bush.** Lit like a dome, a creeping plant was white on one side and black on the other. Its leaves look up, and it has to follow the ground.
+- **One direction is not enough for a coast.** Laid along the mean of 2.5 km of shore, the tracks in the sand ran 29 degrees askew at both ends. Pictures looked right. A test that compared
+  them with the shore at each place did not. Then a reviewer found that neighbouring stretches still disagreed by 45 cm on a bend, because each looked for its place along a straight line and
+  not straight across to the shore.
+- **A scan has ruts too.** The first try drew tyre tracks on top of a scan that already had them.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
 
 ## Motion and feel
@@ -73,6 +81,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A busy Mac lies.** Under heavy swap Metal timed out, frames came back black and tests hung. Repeat on a quiet machine before
   believing a failure or a saving. Run one job on the graphics device at a time.
 - **Release the importer's data.** Freeing the glTF state as soon as the scene exists cut the peak by 134 MB for one model.
+- **Reading a picture back is a wait, not a copy.** `get_image()` on a 1280 by 720 view cost 26 ms a frame on an M2, nearly all of it waiting for the card and turning formats. Asking for
+  the bytes and taking them two frames later costs nothing that shows.
+- **Compare like with like before blaming the new part.** The streamed game ran at half the speed of the window beside it, because it was driving and the window stood still.
 
 ## Tests and builds
 
@@ -130,6 +141,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Look at a thing from every distance that it is seen from.** At three metres the paint of a car was perfect. At eight its lighter copy let scraps of the inner panel through as black specks.
 - **Glass in one mesh is drawn in the order of its triangles.** From outside, the far windows of an empty car were drawn over the near ones and looked like shards. They are left out.
 - **Large triangles smear.** Shade is stored at corners. A door of two triangles spreads the dark of its gap over the whole panel, and a pane whose corners are hidden counts as hidden.
+- **A video that says nothing about its order is held back.** H.264 without `max_num_reorder_frames` makes a browser keep five pictures, a sixth of a second. The low delay setting of the
+  encoder writes it down.
+- **Look at the whole screen, not only at the place.** A line down the middle of the picture was the credits, one letter wide, beside a key sheet that thought it was open. Every test read
+  words and sizes and passed. The first picture with the interface on showed it.
 
 ## Sources
 

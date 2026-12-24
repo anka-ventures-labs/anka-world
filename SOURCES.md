@@ -28,6 +28,7 @@ they change, and one collection can hold several. Record each use in the place's
 | --- | --- | --- | --- |
 | [Wikimedia Commons](https://commons.wikimedia.org/) and [Openverse](https://openverse.org/) | Photographs of nearly everything from many sides | Per picture | Used: 43 of them measured the Model Y, 8 a charging post and a petrol pump. Full size keeps the lens data. Their servers refuse a hurried reader: one request every few seconds, and 1280 pixels where that is enough |
 | [Mapillary](https://www.mapillary.com/) | Street pictures with position and direction | CC BY-SA. Data derived from it carries conditions of its own | Not used yet. Good for frontages, widths and signs |
+| [iNaturalist](https://www.inaturalist.org/pages/api+reference) | Which plants and animals grow and live at a place, with photographs of them | Per picture: take CC0 and CC BY. Most are CC BY-NC. The API asks for no more than about one request a second | Used for the plants of a beach: sightings within 6 km said which grow there, four photographs gave the leaves. A count says what people noticed, not how much there is |
 | Your own pictures and video | Exactly what is missing, at a known distance with a ruler in view | Yours. Faces and number plates stay private | Best of all. Film a walk and a drive for pace, cadence and light |
 | Makers' specifications and owner's manuals | Sizes, tyre marks, clearances | Facts may be used. Their pictures may not be passed on | Used. Three known lengths fix the scale of a set of photographs |
 | Standards and building codes | Kerbs, rails, steps, signs, lamp posts, lane paint | Facts | Used. Each country has its own |
@@ -37,7 +38,7 @@ they change, and one collection can hold several. Record each use in the place's
 
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
-| [Poly Haven](https://polyhaven.com/license) | Scanned materials with real sizes, props, sky photographs | CC0 | Used for most surfaces, plants, props and every sky. `tools/polyhaven.py` finds, brings, pins and credits them |
+| [Poly Haven](https://polyhaven.com/license) | Scanned materials with real sizes, props, sky photographs | CC0 | Used for most surfaces, plants, props and every sky. `tools/polyhaven.py` finds, brings, pins and credits them. With `--heights` also a surface's relief, whose depth in metres `tools/measuring/relief.py` works out |
 | [ambientCG](https://docs.ambientcg.com/license) | Materials | CC0 | Not used yet. Some are scans and some are made, and only a scan is evidence |
 | [PD12M](https://huggingface.co/datasets/Spawning/PD12M) | 12 million photographs and pictures with captions, address, licence and holding collection for each | Each public domain or CC0, the list itself CDLA-Permissive-2.0 | Used to measure 314 hands on weapons and tools, `tools/weapons/hand_poses.py`, and to count the cracks in two broken panes, `breaking/patterns.gd`. Search the captions: they say what is seen and seldom a model's name. People can be recognised, so the photographs stay out of Git and out of builds |
 | [Khronos sample assets](https://github.com/KhronosGroup/glTF-Sample-Assets) | Test models | Per model | Used once |

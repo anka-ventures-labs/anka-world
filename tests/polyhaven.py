@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import polyhaven
 
 CDN = "https://dl.polyhaven.org/file/"
-data = {CDN + n: n.encode() * 9 for n in ("w_diff.jpg", "w_nor.jpg", "w_arm.jpg", "c.gltf", "c.bin", "c_t.jpg", "s.hdr")}
+data = {CDN + n: n.encode() * 9 for n in ("w_diff.jpg", "w_nor.jpg", "w_arm.jpg", "w_disp.png", "w_nor.png", "c.gltf", "c.bin", "c_t.jpg", "s.hdr")}
 
 
 def file(name):
@@ -25,7 +25,7 @@ def answer(url):
         "info/wall": {"type": 1, "name": "Wall", "authors": {"B": "All", "A": "All"}, "dimensions": [2100.4, 1999.96]},
         "info/chair": {"type": 2, "name": "Chair", "authors": {"C": "All"}, "dimensions": [500, 500, 900]},
         "info/sky": {"type": 0, "name": "Sky", "authors": {"D": "All"}},
-        "files/wall": {"Diffuse": {"2k": {"jpg": file("w_diff.jpg")}}, "nor_gl": {"2k": {"jpg": file("w_nor.jpg")}}, "arm": {"2k": {"jpg": file("w_arm.jpg")}}},
+        "files/wall": {"Diffuse": {"2k": {"jpg": file("w_diff.jpg")}}, "nor_gl": {"2k": {"jpg": file("w_nor.jpg"), "png": file("w_nor.png")}}, "Displacement": {"2k": {"png": file("w_disp.png")}}, "arm": {"2k": {"jpg": file("w_arm.jpg")}}},
         "files/chair": {"gltf": {"2k": {"gltf": {**file("c.gltf"), "include": {"textures/c_t.jpg": file("c_t.jpg"), "c.bin": file("c.bin")}}}}},
         "files/sky": {"hdri": {"2k": {"hdr": file("s.hdr")}}},
         "info/bad": {"type": 2, "name": "Bad", "authors": {}},
@@ -69,6 +69,11 @@ with tempfile.TemporaryDirectory() as work:
     refuses(lambda: polyhaven.get(folder, ["../wall"], "2k"), "not an id")
     refuses(lambda: polyhaven.get(folder, ["bad"], "2k"), "Refused the file name")
     assert not (Path(work).parent / "escape").exists()
+    deep = Path(work) / "heights"
+    deep.mkdir()
+    with redirect_stdout(io.StringIO()): polyhaven.get(deep, ["wall"], "2k", True)
+    assert {p.name for p in (deep / "wall").glob("*.png")} == {"wall_disp.png", "wall_nor_gl.png"}
+    refuses(lambda: polyhaven.get(deep, ["chair"], "2k", True), "no heights")
     data[CDN + "w_arm.jpg"] = b"changed since"
     (folder / "wall/wall_arm.jpg").unlink()
     refuses(lambda: polyhaven.restore(folder), "no longer what was pinned")

@@ -1,0 +1,202 @@
+{
+ "cell": [256, 384],
+ "columns": 6,
+ "photos": {
+  "beach bur, Ventura": {
+   "file": "6093565.jpg",
+   "by": "Adam J. Searcy",
+   "license": "CC BY 4.0",
+   "page": "https://www.inaturalist.org/photos/6093565",
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/6093565/original.jpg",
+   "sha256": "248ceab3a50b34b7be3ee303319e90061b5f3eaac0490fc1f6bef1e4da174d3a",
+   "ground": [
+    [400, 220, 700, 400],
+    [300, 650, 560, 760],
+    [1560, 1220, 1750, 1430],
+    [1190, 890, 1225, 925],
+    [1445, 630, 1475, 680],
+    [1405, 810, 1440, 840],
+    [790, 1140, 840, 1160]
+   ],
+   "plant": [
+    [1350, 560, 1420, 600],
+    [860, 730, 890, 800],
+    [645, 740, 660, 830],
+    [1165, 1130, 1200, 1180],
+    [1290, 770, 1310, 800],
+    [1240, 540, 1290, 575]
+   ],
+   "ground_albedo": [0.38, 0.33, 0.26],
+   "sprigs": [
+    {
+     "plant": "beach_bur",
+     "root": [655, 940],
+     "tip": [645, 680],
+     "width": 170
+    },
+    {
+     "plant": "beach_bur",
+     "root": [895, 900],
+     "tip": [872, 695],
+     "width": 170
+    },
+    {
+     "plant": "beach_bur",
+     "root": [1185, 522],
+     "tip": [1460, 600],
+     "width": 250
+    },
+    {
+     "plant": "beach_bur",
+     "root": [1455, 405],
+     "tip": [1265, 240],
+     "width": 190
+    },
+    {
+     "plant": "beach_bur",
+     "root": [1385, 925],
+     "tip": [1168, 735],
+     "width": 210
+    },
+    {
+     "plant": "beach_bur",
+     "root": [1150, 1240],
+     "tip": [912, 1375],
+     "width": 210
+    },
+    {
+     "plant": "beach_bur",
+     "root": [1300, 950],
+     "tip": [1110, 1215],
+     "width": 230
+    },
+    {
+     "plant": "beach_bur",
+     "root": [460, 1110],
+     "tip": [318, 985],
+     "width": 170
+    },
+    {
+     "plant": "beach_bur",
+     "root": [1505, 450],
+     "tip": [1665, 610],
+     "width": 190
+    },
+    {
+     "plant": "beach_bur",
+     "root": [1080, 370],
+     "tip": [1175, 205],
+     "width": 150
+    }
+   ]
+  },
+  "sea rocket, Malibu": {
+   "file": "32449541.jpg",
+   "by": "als93",
+   "license": "CC BY 4.0",
+   "page": "https://www.inaturalist.org/photos/32449541",
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/32449541/original.jpg",
+   "sha256": "fc630c4acc477b84b6ccf62622edf55c05137f78971e89f6b83941a264b2527c",
+   "ground": [
+    [380, 1220, 620, 1330],
+    [1200, 1260, 1480, 1400],
+    [700, 640, 770, 760]
+   ],
+   "plant": [
+    [298, 770, 325, 850],
+    [462, 740, 482, 860],
+    [572, 810, 592, 900],
+    [190, 750, 220, 775],
+    [1085, 1510, 1105, 1535],
+    [960, 880, 975, 960]
+   ],
+   "ground_albedo": [0.25, 0.215, 0.17],
+   "sprigs": [
+    {
+     "plant": "sea_rocket",
+     "root": [705, 1130],
+     "tip": [110, 690],
+     "width": 420
+    },
+    {
+     "plant": "sea_rocket",
+     "root": [1070, 1130],
+     "tip": [1430, 840],
+     "width": 330
+    },
+    {
+     "plant": "sea_rocket",
+     "root": [900, 1260],
+     "tip": [1145, 1605],
+     "width": 320
+    }
+   ]
+  },
+  "sea rocket, Zuma Beach": {
+   "file": "18261513.jpg",
+   "by": "als93",
+   "license": "CC BY 4.0",
+   "page": "https://www.inaturalist.org/photos/18261513",
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/18261513/original.jpg",
+   "sha256": "1de7097643971c5e3967f81f464111c5bcd5fc34424e35ee49e478c30243a3e6",
+   "ground": [
+    [100, 120, 480, 460],
+    [1150, 80, 1450, 200],
+    [560, 1880, 680, 1960]
+   ],
+   "plant": [
+    [1005, 200, 1030, 260],
+    [1125, 320, 1155, 430],
+    [740, 500, 770, 560],
+    [540, 640, 555, 740],
+    [520, 1700, 545, 1780]
+   ],
+   "ground_albedo": [0.38, 0.33, 0.26],
+   "sprigs": [
+    {
+     "plant": "sea_rocket",
+     "root": [1075, 560],
+     "tip": [975, 80],
+     "width": 280
+    },
+    {
+     "plant": "sea_rocket",
+     "root": [525, 1330],
+     "tip": [525, 1915],
+     "width": 260
+    }
+   ]
+  },
+  "sea rocket in flower, Malibu": {
+   "file": "718688342.jpg",
+   "by": "Christopher Cooke",
+   "license": "CC BY 4.0",
+   "page": "https://www.inaturalist.org/photos/718688342",
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/718688342/original.jpg",
+   "sha256": "79d92c199c5e5848de53f2a45bdc57b98257c59976f4e655c201e1efe0a947cd",
+   "ground": [
+    [20, 120, 380, 330],
+    [1480, 840, 1750, 1000],
+    [1500, 520, 1700, 700]
+   ],
+   "plant": [
+    [740, 300, 820, 400],
+    [760, 500, 830, 600],
+    [1080, 1000, 1160, 1180],
+    [1200, 920, 1260, 1000],
+    [940, 280, 990, 380]
+   ],
+   "ground_albedo": [0.12, 0.095, 0.075],
+   "sprigs": [
+    {
+     "plant": "sea_rocket_flower",
+     "root": [880, 650],
+     "tip": [880, 245],
+     "width": 375,
+     "whole": true,
+     "foot": 1
+    }
+   ]
+  }
+ }
+}

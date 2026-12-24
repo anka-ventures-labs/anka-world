@@ -33,10 +33,12 @@ static func stage(parent: Node, shader: Shader, size: int, params: Dictionary, h
 ## The square as a texture with mipmaps, or null when the graphics card has
 ## not drawn it yet (no drawable this frame), in which case the draw is
 ## asked for again. Blocks on the graphics card. Does not free the view.
-static func read(view: SubViewport) -> ImageTexture:
+## `format`: of Image, to keep it smaller than it was drawn.
+static func read(view: SubViewport, format := -1) -> ImageTexture:
 	var image := view.get_texture().get_image()
 	if image == null or image.is_empty():
 		view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return null
+	if format >= 0: image.convert(format)
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
