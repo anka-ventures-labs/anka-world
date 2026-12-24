@@ -45,6 +45,13 @@ def P(crop, *pts, left=False):
     return panels.lay(c.place * m - [0, GROUND, 0], list(d), S, F)
 
 
+def V(view, *pts):
+    """The same, from pixels of the photograph."""
+    c = CAMS[view]
+    d = c.sight(A(pts, float))
+    return panels.lay(c.place - [0, GROUND, 0], list(d), S, F)
+
+
 def at(q, inset=0.0):
     u, v = F.back(np.atleast_2d(q))
     X = S.eval(u, v)
@@ -69,10 +76,7 @@ def put(finish, p, side="both", part="body", dark="gap", back=.02, **k):
     """A panel, its shut lines dark, a board behind it. side: both, right or left."""
     k = dict(gap=.004, cell=.05, step=.025, radius=.003, depth=.010) | k
     if PLAIN:
-        k["gap"], k["radius"] = 0, min(k["radius"], .002)
-        back, dark = 0, finish
-        if k["depth"] < .025:
-            k["depth"] = .003
+        return plain(finish, p, side, part, k)
     w, out = [], []
     for g in polys(p.intersection(full)):
         if k["gap"] and g.buffer(-.006).is_empty:
@@ -84,6 +88,41 @@ def put(finish, p, side="both", part="body", dark="gap", back=.02, **k):
     out += [(dark, m) for m in w]
     for f, m in out:
         lay_(part, f, m, side)
+
+
+def plain(finish, p, side, part, k):
+    """The same in few triangles that keep the sheet's own directions. Thinning a fine panel instead leaves dents in the paint. What stands proud gets its sides."""
+    i = k.get("inset", 0.0)
+    flat_ = lambda q: float(np.median(i(q))) if callable(i) else i
+    for g in polys(p.intersection(full)):
+        if g.area < 6e-4:
+            continue
+        g = panels.big(g.simplify(.004 if finish == "paint" else .012))
+        d = flat_(A(g.representative_point().coords))
+        # Large ones in strips, for a triangle across the shoulder of the roof would cut it off.
+        rows_ = [g.intersection(sg.box(-9, a, 99, b)) for a, b in zip(PLAIN_ROWS, PLAIN_ROWS[1:])] if g.bounds[3] > PLAIN_ROWS[1] and g.area > .1 else [g]
+        for r in rows_:
+            for h in polys(r):
+                if h.buffer(-.003).is_empty:
+                    continue
+                lay_(part, finish, panels.bare(S, F, h, inset=d, cell=.45, step=float(np.clip(h.area**.5 / 5, .02, .08 if finish == "paint" else .16))), side)
+        if d < -.015:
+            for ring in [g.exterior, *g.interiors]:
+                q = panels.evenc(A(ring.coords)[:-1], .25)
+                a, b = at(q, d), at(q, .02)
+                n = nrm(np.cross(np.roll(a, -1, 0) - np.roll(a, 1, 0), a - b))
+                c = at(q)
+                if ((n * (c - at(q * .999 + .001 * A(g.representative_point().coords), 0))).sum(1)).mean() < 0:
+                    n = -n
+                m, j = len(q), np.arange(len(q))
+                f = np.vstack([np.c_[j, (j + 1) % m, j + m], np.c_[(j + 1) % m, (j + 1) % m + m, j + m]])
+                v, nn = np.vstack([a, b]), np.vstack([n, n])
+                if (np.cross(v[f[0, 1]] - v[f[0, 0]], v[f[0, 2]] - v[f[0, 0]]) * nn[f[0, 0]]).sum() < 0:
+                    f = f[:, ::-1]
+                lay_(part, finish, (v, nn, f), side)
+
+
+PLAIN_ROWS = [-9, 2.62, 2.74, 2.86, 2.97, 99]
 
 
 def lay_(part, finish, m, side="both"):
@@ -167,10 +206,10 @@ route_side = quad(s2((505, 228), (752, 232), (752, 276), (505, 270)), .004)
 route_rear = sg.box(P("r", (700, 350), left=True)[0, 0], P("r", (929, 408), left=True)[0, 1], UB + .02, P("r", (929, 322), left=True)[0, 1])
 
 # ---------------------------------------------------------------- the skin
-def decal(finish, p, out=.0025, side="both", step=.012):
+def decal(finish, p, out=.0025, side="both", step=.012, part="body"):
     """A film on the skin: a face without a rim, for the thinner takes a rim's directions for the face's on things so slight."""
     for g in polys(p.intersection(full)):
-        lay_("body", finish, panels.bare(S, F, g, inset=-out, cell=.12, step=step), side)
+        lay_(part, finish, panels.bare(S, F, g, inset=-out, cell=.12 if not PLAIN else .6, step=step if not PLAIN else .13), side)
 
 
 green = lambda p, **k: put("paint", p, **(dict(inset=-.030, radius=.010, depth=.030, gap=.006, back=0) | k))
@@ -179,7 +218,8 @@ GREENS = so.unary_union([fin, box, bumper, stern])
 joints = [s2((793, 150))[0, 0], s2((101, 150))[0, 0], s1((655, 100))[0, 0], P("a", (812, 190))[0, 0] - .0]
 for a, b in zip([-.02, *sorted(joints)], [*sorted(joints), UB + .02]):
     put("paint", above.intersection(sg.box(a, -1, b, 9)), gap=.004, inset=-.010, radius=.006, depth=.020, cell=.06)
-green(fin.intersection(sg.box(-9, sill_y + .002, door_x, 9)))
+green(fin.intersection(sg.box(-9, sill_y + .002, door_x, 99)), side="left")
+green(fin.intersection(sg.box(-9, sill_y + .002, door_x, 99)), side="right", part="door-front")
 green(fin.intersection(sg.box(-9, -9, door_x, sill_y - .002)))
 green(fin.intersection(sg.box(door_x, -9, 99, 9)))
 nick = panels.rnd(sg.box(-.02, P("f", (800, 948))[0, 1], P("f", (694, 900))[0, 0], P("f", (800, 868))[0, 1]), 0)  # the plate's shallow field
@@ -202,7 +242,7 @@ if PLAIN:
     green(box.intersection(sg.box(-9, -9, split_, 99)))
     tall = (slats.bounds[3] - y0) / 14
     for i in range(14):
-        decal("lip", slats.intersection(sg.box(-9, y0 + (i + .72) * tall, 99, y0 + (i + 1.0) * tall)), .034, step=.2)
+        decal("matrix", slats.intersection(sg.box(-9, y0 + (i + .72) * tall, 99, y0 + (i + 1.0) * tall)), .034, step=.2)
 else:
     green(box.intersection(sg.box(-9, -9, split_, 9)).difference(slats.buffer(.02)), inset=louvre, cell=.022, step=.018)
     green(slats.buffer(.02), inset=louvre, cell=.0085, step=.01, gap=0, radius=.0005, depth=.001, back=.03)
@@ -223,6 +263,9 @@ for q in ((400, 1402), (729, 1380)):
 
 # black: what is neither green nor open. Lower down it is dull with dust
 dark = body_.difference(above).difference(GREENS.buffer(.002)).difference(lip.buffer(.002)).difference(wells).difference(BLUE.buffer(.0005)).difference(flare)
+if PLAIN:  # behind every seam, so that no light comes through where coarse edges do not meet
+    for g in polys(body_.difference(so.unary_union([wells.buffer(.03), screen.buffer(-.03), back_pane.buffer(-.03), exit_, entry]))):
+        lay_("body", "gap", panels.bare(S, F, g, inset=.016, cell=.6, step=.35))
 dusty = sg.box(front_x + .1, -9, split_, spot((1.22, .92, 0))[1])
 left_open = so.unary_union([*W_BACK, *W_MID, *PANE_LEFT])
 right_open = so.unary_union([*W_BACK, *W_MID, exit_.buffer(.004), entry.buffer(.004)])
@@ -241,7 +284,10 @@ for side, open_ in (("right", right_open.union(route_side)), ("left", left_open)
             lay_("body", "lining", (v, -n, f[:, ::-1]), side)
     for g in ([*W_BACK, *W_MID] if side == "right" else [*W_BACK, *W_MID, *PANE_LEFT]):
         lay_("body", "tint", panels.bare(S, F, g, inset=.002, cell=.25, step=.1), side)
-decal("stripe", BLUE)
+ENTRY = sg.box(front_x + .004, sill_y, door_x - .002, entry.bounds[3])
+decal("stripe", BLUE, side="left")
+decal("stripe", BLUE.difference(ENTRY), side="right")
+decal("stripe", BLUE.intersection(ENTRY), side="right", part="door-front")
 decal("stripe", lampblue(P("s1", (1440, 823)), P("s2", (445, 826))), .003, "left")  # below the doors of the other side it goes on
 put("skirt", flare, gap=.002, back=0, inset=-.030, cell=.03, radius=.008, depth=.028)
 lay_("body", "windscreen", panels.bare(S, F, screen.intersection(full), inset=.002, cell=.12, step=.06))
@@ -252,25 +298,33 @@ put("matrix", route_side, "right", gap=.002, back=0, inset=.001)
 
 # the doors, on the right only
 leafs = [exit_.intersection(sg.box(mid_x + .006, -9, 99, 9)), exit_.intersection(sg.box(-9, -9, mid_x - .006, 9))]
-for g in leafs:
-    put("frame", g.difference(so.unary_union(PANES_EXIT)), "right", gap=.008, inset=.030, back=0, depth=.03)
-put("rubber", sg.box(mid_x - .012, exit_.bounds[1], mid_x + .012, exit_.bounds[3]), "right", gap=0, inset=.024, back=0)
+LEAVES = ("door-ahead", "door-behind")  # the exit's, by where they hang
+shut = so.unary_union(PANES_EXIT)
+rubber = sg.box(mid_x - .012, exit_.bounds[1], mid_x + .012, exit_.bounds[3])
+for g, name, half in zip(leafs[::-1], LEAVES, (sg.box(-9, -9, mid_x, 99), sg.box(mid_x, -9, 99, 99))):
+    put("frame", g.difference(shut), "right", part=name, gap=.008, inset=.030, back=0, depth=.03)
+    put("rubber", rubber.intersection(half), "right", part=name, gap=0, inset=.024, back=0)
 door_f = entry.difference(fin.buffer(.004)).difference(PANE_ENTRY).difference(BLUE)
-put("frame", door_f, "right", gap=.008, inset=.012, back=0, depth=.03)
+put("frame", door_f, "right", part="door-front", gap=.008, inset=.012, back=0, depth=.03)
 for g in [*PANES_EXIT, PANE_ENTRY]:
-    lay_("body", "tint", panels.bare(S, F, g, inset=.034 if g is not PANE_ENTRY else .016, cell=.25, step=.1), "right")
+    name = "door-front" if g is PANE_ENTRY else LEAVES[int(g.centroid.x > mid_x)]
+    lay_(name, "tint", panels.bare(S, F, g, inset=.034 if g is not PANE_ENTRY else .016, cell=.25, step=.1), "right")
+for g, name, d in ((leafs[1].difference(shut), LEAVES[0], .062), (leafs[0].difference(shut), LEAVES[1], .062), (entry.difference(PANE_ENTRY), "door-front", .050)):  # seen from inside, and from outside when they stand open
+    for h in polys(g.buffer(-.010)):
+        v, n, f = panels.bare(S, F, h, inset=d, cell=.4, step=.2)
+        lay_(name, "frame", (v, -n, f[:, ::-1]), "right")
 sill = s2((90, 820), (436, 820))
 lay_("body", "metal", tube(at(join_(*[lerp(sill[:1], sill[1:], t) for t in np.linspace(0, 1, 6)]), -.004), oval(.012, .02, 12, 4), up=(0, 1, 0)), "right")
 
 # ---------------------------------------------------------------- small things on the skin
-disc = lambda p, r, finish, out, side="right", n=28: decal(finish, sg.Point(*p).buffer(r, n // 4), out, side)
+disc = lambda p, r, finish, out, side="right", n=28, part="body": decal(finish, sg.Point(*p).buffer(r, n // 4), out, side, part=part)
 for c in ((180, 448), (358, 453)):  # no entry, and enter here
     p = s2(c)[0]
-    disc(p, .098, "red", -.028)
-    decal("white", sg.box(p[0] - .055, p[1] - .013, p[0] + .055, p[1] + .013), -.026, "right")
+    disc(p, .098, "red", -.028, part=LEAVES[int(p[0] > mid_x)])
+    decal("white", sg.box(p[0] - .055, p[1] - .013, p[0] + .055, p[1] + .013), -.026, "right", part=LEAVES[int(p[0] > mid_x)])
 p = s2((1293, 470))[0]
-disc(p, .088, "paint", -.012)
-decal("white", affinity.translate(sg.Polygon([(-.012, -.05), (.012, -.05), (.012, .008), (.036, .008), (0, .055), (-.036, .008), (-.012, .008)]), *p), -.010, "right")
+disc(p, .088, "paint", -.012, part="door-front")
+decal("white", affinity.translate(sg.Polygon([(-.012, -.05), (.012, -.05), (.012, .008), (.036, .008), (0, .055), (-.036, .008), (-.012, .008)]), *p), -.010, "right", part="door-front")
 for c, o in ((s1((1396, 612))[0], .004), (s2((1150, 574))[0], .036)):
     disc(c, .042, "yellow", o)
     disc(c, .024, "red", o + .006)
@@ -280,7 +334,7 @@ for c, o in ((s1((320, 522))[0], .034), (s1((1154, 790))[0], .006), (s2((495, 79
 c = s2((1150, 615))[0]
 put("turn-fr", panels.rnd(sg.box(c[0] - .062, c[1] - .013, c[0] + .062, c[1] + .013), .006), gap=0, back=0, inset=-.034, cell=.05, step=.02, radius=.004, depth=.010)
 c = s2((1253, 626))[0]
-put("lip", panels.rnd(sg.box(c[0] - .06, c[1] - .045, c[0] + .06, c[1] + .045), .012), "right", gap=0, back=0, inset=-.032, cell=.05, step=.02, radius=.002, depth=.003)
+put("lip", panels.rnd(sg.box(c[0] - .06, c[1] - .045, c[0] + .06, c[1] + .045), .012), "right", part="door-front", gap=0, back=0, inset=-.032, cell=.05, step=.02, radius=.002, depth=.003)
 put("reflector", poly(P("r", (424, 100), (470, 107), (490, 118), (503, 133), (470, 132), (436, 122), left=True), .002), gap=0, back=0, inset=-.020, cell=.03, step=.02, radius=.004, depth=.012)
 # headlamps: three round eyes in the black
 for name, r, finish in (("l1", .036, "turn-fr"), ("l2", .050, "beam"), ("l3", .044, "beam")):
@@ -304,19 +358,89 @@ def badge(c, n, wide, high, w=.18, dip=.36, out=.008):
 badge(at([(0, P("f", (817, 815))[0, 1])])[0], nrm(normal((0, 1.0)) * [0, 1, 1]), .245, .225, .20)
 q = P("r", (929, 866), left=True)[0]
 badge(at([(UB, q[1])])[0], nrm(normal((UB, q[1])) * [0, 1, 1]), .165, .155, .20)
-for s in (1, -1):  # on both sides of the roof, a pair of wings
-    p0, p1, p2 = s2((1113, 247), (1150, 185), (1079, 183))
-    mid = s2((1100, 215))[0]
-    for tri in ([p0, p1, p1 + (p2 - p1) * .16, p0 + (p2 - p0) * .22], [p0 + (p1 - p0) * -.02 + [.012, .05], p2, p2 + (p1 - p2) * .10 + [0, -.01], p0 + [-.0, .08]]):
-        g = sg.Polygon(tri).convex_hull
-        lay_("body", "chrome", panels.cut(S, F, g, gap=0, inset=-.022, cell=.05, step=.03, radius=.003, depth=.010), "right" if s > 0 else "left")
+
+
+def word(polys_, box_, side="right"):
+    """Shapes drawn from 0 to 1 along the line and up, between the four places box_ (lower left, lower right, upper right, upper left) on the sheet.
+    On the left the words run the other way along the sheet, or they would be read in a mirror."""
+    a, b, c, d = box_ if side == "right" else (box_[1], box_[0], box_[3], box_[2])
+
+    def to(q):
+        x, y = q[:, :1], q[:, 1:]
+        return (a * (1 - x) + b * x) * (1 - y) + (d * (1 - x) + c * x) * y
+
+    return [sg.Polygon(to(A(p[0], float)), [to(A(h, float)) for h in p[1:]]).buffer(0) for p in polys_]
+
+
+def strokes(lines, wide, aspect, square=True):
+    """Letters of our own from strokes, each a line in a field of 1 by 1. aspect: how wide the field is for its height."""
+    out = so.unary_union([sg.LineString(A(q, float) * [aspect, 1]).buffer(wide / 2, cap_style="flat" if square else "round", join_style="round", quad_segs=3) for q in lines])
+    return [[A(g.exterior.coords)[:-1] / [aspect, 1]] + [A(h.coords)[:-1] / [aspect, 1] for h in g.interiors] for g in polys(out)]
+
+
+def spaced(letters, widths, gap):
+    """One word, 0 to 1 along, from letters drawn in fields of their own."""
+    x, out, all_ = 0, [], sum(widths) + gap * (len(widths) - 1)
+    for lines, w in zip(letters, widths):
+        out += [[(x + w * a, b) for a, b in q] for q in lines]
+        x += w + gap
+    return [[(a / all_, b) for a, b in q] for q in out], all_
+
+
+SIGNS = json.loads((HERE / "measured/letters.json").read_text())["words"]
+if not PLAIN:
+    e, m_ = .08, .5
+    LET = dict(
+        V=[[(0, 1), (.5, .02), (1, 1)]], I=[[(.5, 0), (.5, 1)]], N=[[(e, 0), (e, .92), (1 - e, .08), (1 - e, 1)]],
+        B=[[(0, 1 - e), (.8, 1 - e), (.93, .82), (.93, .66), (.8, .54), (.16, .54)], [(.8, .54), (1 - e / 2, .40), (1 - e / 2, .22), (.82, e), (.22, e), (e, .2), (e, .74)]],
+        U=[[(e, 1), (e, .24), (.24, e), (.76, e), (1 - e, .24), (1 - e, 1)]],
+        S=[[(1, 1 - e), (.24, 1 - e), (e, .84), (e, .64), (.22, .53), (.78, .53), (1 - e, .40), (1 - e, .2), (.78, e), (0, e)]],
+    )  # fmt: skip
+    lines, all_ = spaced([LET[k] for k in "VINBUS"], [.86, .16, .82, .80, .82, .82], .16)
+    name = strokes(lines, .145, all_)
+    where = V("10", (882.6, 419.0), (957.6, 402.4), (957.8, 385.2), (882.8, 400.8))
+    # the bus company's mark: a short wing and a long one, each of two blades
+    K = lambda *q: V("10", *[(890 + (x - 174) / 8.25, 280 + (y - 46) / 8.2) for x, y in q])
+    wings = [K((182, 232), (412, 385), (380, 440), (232, 332)), K((175, 250), (232, 335), (335, 490), (285, 537)), K((690, 78), (716, 118), (625, 268), (345, 668), (288, 560)), K((716, 100), (720, 132), (445, 878), (425, 893), (392, 870), (358, 765), (632, 268))]
+    middle = K((450, 480))[0, 0]
+    for side in ("right", "left"):
+        for g in word(name, where, side):
+            put("chrome", g, side, gap=0, back=0, inset=-.017, cell=.03, step=.005, radius=.002, depth=.007)
+        for q in wings:
+            g = panels.rnd(sg.Polygon(q if side == "right" else [2 * middle, 0] + q * [-1, 1]).buffer(0), .004)
+            put("chrome", g, side, gap=0, back=0, inset=-.026, cell=.03, step=.02, radius=.005, depth=.014)
+    for text, corners in (("CỬA LÊN", V("10", (1090.2, 430.2), (1148.5, 420.0), (1148.6, 403.0), (1090.5, 413.0))), ("CỬA XUỐNG", V("14", (916.9, 658.8), (960.2, 660.2), (960.2, 652.9), (916.9, 651.6)))):
+        for g in word(SIGNS[text], corners):
+            decal("white", g, .003, "right", step=.004)
+    GR = dict(
+        G=[[(1, .90), (.26, .90), (.10, .74), (.10, .26), (.24, .10), (.86, .10), (.86, .52), (.52, .52)]],
+        R=[[(.10, 0), (.10, .90), (.80, .90), (.90, .80), (.90, .60), (.80, .48), (.16, .48)], [(.52, .48), (.92, 0)]],
+        E=[[(1, .90), (.24, .90), (.10, .76), (.10, .24), (.24, .10), (1, .10)], [(.12, .50), (.90, .50)]], N=[[(.10, 0), (.10, .86), (.90, .14), (.90, 1)]])  # fmt: skip
+    lines, all_ = spaced([GR[k] for k in "GREEN"], [.92, .92, .86, .86, .96], .14)
+    for g in word(strokes(lines, .20, all_), V("02", (1498.2, 1072.6), (1597.0, 1067.6), (1604.0, 1047.7), (1504.5, 1052.5))):
+        put("paint", g, "right", gap=0, back=0, inset=-.004, cell=.03, step=.006, radius=.001, depth=.004)
+    # across the middle of the tail: the sheet ends there, so the half that lies beyond is turned back and goes to the left side
+    q = V("02", (1110.0, 469.8), (1110.0, 437.5))
+    low_, high_ = q[:, 1]
+    reach = abs(UB - V("02", (1398, 470))[0, 0])
+    corners = A([(UB + reach, low_), (UB - reach, low_), (UB - reach, high_), (UB + reach, high_)])
+    for g in word(SIGNS["HOTLINE 1900 866 663"], corners):
+        decal("white", g.intersection(full), .003, "right", step=.004)
+        decal("white", affinity.scale(g, -1, 1, origin=(UB, 0)).intersection(full), .003, "left", step=.004)
+# grilles over the number, as three blades that lean out below
+for k in range(3):
+    q = V("11", *(A([(448.5, 869.7), (752.7, 874.5), (762.4, 890.9), (441.2, 881.8)]) + [(-5 * k, 27.0 * k), (12 * k, 29.0 * k), (12 * k, 29.0 * k), (-5 * k, 26.0 * k)]))
+    lo, hi = sorted(q[1:3, 1])
+    w = UB - q[1:3, 0].min()
+    blade = sg.Polygon([(UB - w, lo), (UB + .02, lo), (UB + .02, hi), (UB - w + .03, hi)])
+    put("black" if PLAIN else "matrix", blade, gap=0, back=0, inset=lambda q, lo=lo, hi=hi: -.004 - .016 * np.clip((hi - q[:, 1]) / (hi - lo), 0, 1), cell=.05, step=.05, radius=.002, depth=.012)
 
 # ---------------------------------------------------------------- the roof's top
 edge = at(np.c_[F.pu, np.full(len(F.pu), VB)])[::4]
 edge[0, 0] = edge[-1, 0] = 0
 ring_ = join_(edge, (edge * [-1, 1, 1])[::-1][1:-1])
 lid = sg.Polygon(ring_[:, [0, 2]]).buffer(0)
-v2, t2 = fill(lid, .16)
+v2, t2 = fill(lid, .16 if not PLAIN else .42)
 d = shapely.distance(shapely.points(v2), lid.exterior)
 w = 1 / (np.linalg.norm(v2[:, None] - ring_[None][:, :, [0, 2]], axis=2) + 1e-6) ** 4  # the rim's height all round, the nearest most: no ridges as from the nearest alone
 near = (w * ring_[:, 1]).sum(1) / w.sum(1)
@@ -435,6 +559,9 @@ v2, t2 = fill(sg.box(-1.12, -4.3, 1.12, 5.2))
 v = np.c_[v2[:, 0], np.full(len(v2), 2.60), v2[:, 1]]
 c = np.cross(v[t2[:, 1]] - v[t2[:, 0]], v[t2[:, 2]] - v[t2[:, 0]])[:, 1]
 H.put("body", "lining", (v, np.tile(A([0, -1.0, 0]), (len(v), 1)), np.where((c > 0)[:, None], t2[:, ::-1], t2)), mirror=False)
+for x in (-.52, .52):
+    v, n, f = plate(sg.box(-.055, -3.0, .055, 4.9), lambda q, k: np.c_[x + q[:, 0], 2.596 - np.reshape(k, -1), q[:, 1]], .012, .004, 1)
+    H.put("body", "saloon", (v, n, f), mirror=False)
 raised = 2.05  # behind this the floor is higher, over battery and motor
 block((-1.10, .37, raised), (1.10, .80, 5.15), .02, "floor")
 for z in (-AXLE, AXLE - .0):
@@ -488,6 +615,8 @@ def flat_on(q0, q1):
 
 
 INFO = dict(pivots=PIV)
+hang = lambda u, inward: [round(float(x), 3) for x in at([(u, .9)], .05)[0] * [1, 0, 1]]
+INFO["doors"] = {"door-front": dict(pivot=hang(door_x - .02, 1), angle=1.5), "door-ahead": dict(pivot=hang(exit_.bounds[0] + .03, 1), angle=-1.5), "door-behind": dict(pivot=hang(exit_.bounds[2] - .03, 1), angle=1.5)}
 d = display.bounds
 INFO["displays"] = [
     dict(show="route", side="front", center=[0, round(float(at([(0, (d[1] + d[3]) / 2)])[0][1]), 3), round(float(at([(0, (d[1] + d[3]) / 2)])[0][2]) - .004, 3)], size=[round(2 * d[2], 2), round(d[3] - d[1], 3)]),

@@ -4,6 +4,7 @@ extends Node3D
 ##   beam  {at, reach, low}        between the headlamps, and how far ahead and how high the cut-off meets the road
 ##   glow  {front, rear}           right-hand corner lamps, for the amber on the road beside them. The left is its mirror image
 ##   own_turns ["f", "r"]          ends whose indicators are lamps of their own, dark until they blink. Otherwise the daytime or tail lamp blinks
+##   saloon ["floor", "seat"]      a bus by night: its finish `saloon` is a lamp then, which lights these finishes
 ##   day false                     a car from before daytime lamps: drl, and by day the tail lamps, are off
 
 const Surroundings := preload("surroundings.gd")
@@ -13,6 +14,8 @@ const AMBER := Color(1.0, 0.36, 0.02)
 const WHITE := Color(0.96, 0.98, 1.0)
 # The picture's tone curve (AgX) turns a pure red lamp orange: 216, 48, 0 on the screen. This much blue brings it back to the red of tail lamps.
 const RED := Color(1.0, 0.0, 0.24)
+# Lamps over the seats of a bus, and how light a white card is under them.
+const SALOON := {"lamp": 3.0, "card": 1.0}
 const LINE := Color(1.0, 0.42, 0.16)
 # An indicator's beat, and how much of it is lit. The rules allow 60 to 120 a minute.
 const BEAT := 0.78
@@ -30,6 +33,7 @@ var ticking := false
 var back := false
 var _clock := 0.0
 var _own := []
+var _saloon := []
 var _day := true
 static var _pattern: ImageTexture
 
@@ -52,6 +56,7 @@ static func pattern() -> Image:
 func setup(plan: Dictionary, kerb := 1, throws := true) -> void:
 	_own = plan.get("own_turns", [])
 	_day = plan.get("day", true)
+	_saloon = plan.get("saloon", [])
 	if not throws: return
 	if plan.has("beam"): _throw(plan.beam, kerb)
 	for end in plan.get("glow", {}):
@@ -128,6 +133,10 @@ func sync(body, dt: float, awake: bool, slowing: bool, turn: int, daylight: floa
 		for end in ["f", "r"]:
 			if glows.has(end + side): glows[end + side].visible = on
 	lit["in-strip"] = [0.9 if awake else 0.0, LINE]
+	if _saloon:
+		var over := smoothstep(0.05, 0.6, night) if awake else 0.0
+		lit.saloon = [SALOON.lamp * over, WHITE]
+		body.lamplight(_saloon, Vector3(0.93, 0.97, 1.0) * SALOON.card * over)
 	for lamp in lit: body.light(lamp, lit[lamp][0], lit[lamp][1])
 	if not beam: return
 	beam.visible = burns

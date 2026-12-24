@@ -12,6 +12,7 @@ sh recipes/cars/vinfast_vinbus/build.sh ~/vinbus-build        # PYTHON and BLEND
 | `skin.py`, `sheets_common.py` | One large sheet, from the middle of the nose round the right side to the middle of the tail |
 | `body.py` | Outlines traced in the photographs, laid on that sheet and cut into panels. Then mirrors, wheels and the inside. `plain` makes the simpler bus from which the far copy is thinned |
 | `export.py` | Finishes, traced shade, `body.glb.bin` and `sheet.json`. `draft` leaves the shade out |
+| `measured/letters.json` | Outlines of the words on black, from Inter Bold by Rasmus Andersson (SIL Open Font License 1.1). VINBUS and GREEN are strokes in `body.py` |
 | `specs.json` | What is published, with sources, beside what was measured |
 
 The sheet is the right side. The left is its reflection, with windows where the other has doors. Two photographs were cropped by their maker, so there the middle of the lens

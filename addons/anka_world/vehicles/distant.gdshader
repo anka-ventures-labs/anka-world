@@ -5,11 +5,13 @@ varying flat vec4 look;     // rough, metal, what it is, and which of `others` i
 varying flat vec3 coat;
 varying flat float lamps;
 varying flat vec4 other;
+varying float tall;
 // Four for each set of colours: linear, and w 0 as the file has it, 1 this colour, 2 the car's paint. Set 0 is always the file's.
 uniform vec4 others[64];
 
 void vertex() {
 	look = CUSTOM0;
+	tall = VERTEX.y;
 	// INSTANCE_CUSTOM: the paint, and which lamps are lit: 1 lights, 2 brakes, 4 left, 8 right, 16 low beam. From 32 on, the set of other colours.
 	coat = INSTANCE_CUSTOM.rgb;
 	int said = int(INSTANCE_CUSTOM.a + .5), slot = int(look.w * 255. + .5);
@@ -35,6 +37,13 @@ void fragment() {
 		ROUGHNESS = .05;
 		METALLIC = 0.;
 		SPECULAR = .8;
+	} else if (kind == 11) {
+		// A window of a bus, lit from within once its headlamps burn: light above, seats and people below.
+		ALBEDO = vec3(.012, .014, .015);
+		ROUGHNESS = .05;
+		METALLIC = 0.;
+		SPECULAR = .8;
+		if ((lit & 16) != 0) EMISSION = vec3(.93, .97, 1.) * mix(.03, .13, smoothstep(1.1, 2.3, tall));
 	} else if (kind >= 3) {
 		bool on = (lit & 1) != 0, slow = (lit & 2) != 0;
 		vec3 glow = vec3(0.);

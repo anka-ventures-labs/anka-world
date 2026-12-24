@@ -115,6 +115,12 @@ func light(finish: String, power: float, colour := Color.WHITE) -> void:
 	finishes[finish].set_shader_parameter("glow", colour)
 
 
+## The lamplight on what is inside: `names` of finishes of kind "trim".
+func lamplight(names: Array, value: Vector3) -> void:
+	for finish in names:
+		if finishes.has(finish): finishes[finish].set_shader_parameter("lamplight", value)
+
+
 func _share(key: String, value: float, kinds: Array) -> void:
 	for finish in finishes:
 		if sheet.finishes[finish].kind in kinds: finishes[finish].set_shader_parameter(key, value)

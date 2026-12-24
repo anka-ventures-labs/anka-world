@@ -25,7 +25,7 @@ def finishes():
     F.update(rubber=trim("#262523", .88), steel=trim("#8b8a85", .5, .55), hub=trim("#6f6e6a", .5, .5), metal=trim("#b8babc", .35, .9), chrome=trim("#cfd2d5", .16, 1.0), mirror=trim("#f2f4f5", .02, 1.0), bowl=trim("#c2c6ca", .2, .8))
     F.update(red=trim("#c5161a", .4), white=trim("#e8e9ea", .4), yellow=trim("#e0a81c", .35), amber=trim("#c8590c", .2), reflector=trim("#7a0a08", .16))
     F.update(lining=trim("#a9abad", .7), floor=trim("#3f4247", .8), within=trim("#1a1b1c", .8), seat=trim("#23314a", .6), rail=trim("#c9a51f", .35), aircon=trim("#c9ccce", .6))
-    F.update(drl=lamp("#d5d9dd", white), beam=lamp("#8f969c", white, rough=.05), tail=lamp("#6a0806", red), brake=lamp("#7d0c08", red), reverse=lamp("#b9bcc0", white))
+    F.update(saloon=lamp("#e6e8ea", white), drl=lamp("#d5d9dd", white), beam=lamp("#8f969c", white, rough=.05), tail=lamp("#6a0806", red), brake=lamp("#7d0c08", red), reverse=lamp("#b9bcc0", white))
     F.update({f"turn-{e}{s}": lamp("#c98a3a" if e == "f" else "#b5b3ae", amber) for e in "fr" for s in "lr"})
     return F
 
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     F = finishes()
     need = {m for _, m in H}
     assert not need - set(F), need - set(F)
-    TOL = dict(paint=.0008, black=.0012, skirt=.0015, gap=.004, lining=.004, floor=.004, within=.003, seat=.002, rail=.0012, steel=.0010, rubber=.0012, stripe=.0008, hub=.0008, tint=.002, lip=.0008)
+    TOL = dict(paint=.0008, black=.0012, skirt=.0015, gap=.004, lining=.004, floor=.004, within=.003, seat=.002, rail=.0012, steel=.0010, rubber=.0012, stripe=.0008, hub=.0008, tint=.002, lip=.0008, white=.0002, chrome=.0004)
 
     def lighter(v, n, f, error):
         """Fewer corners before light is traced, for it is traced at every one."""
@@ -62,12 +62,14 @@ if __name__ == "__main__":
         for s, k in (("l", -1), ("r", 1)):
             x, y, z = info["pivots"][end]
             parts[f"wheel-{end}{s}"] = dict(role="wheel", pivot=r4((k * x, y, z)), radius=round(y, 4))
+    for name, row in info["doors"].items():
+        parts[name] = dict(role="door", pivot=row["pivot"], angle=row["angle"])
     nose = float(a[:, 2].min())  # the mirror reaches ahead of the bumper
     S = dict(version=1, id=ID, units="metres, X right, Y up, -Z forward, origin on the ground between the axles")
     S["size"] = [round(float(np.ptp(side[:, 2])), 3), round(float(np.ptp(side[:, 0])), 3), round(float(a[:, 1].max()), 3)]
     S["ends"] = [round(float(-a[:, 2].min()), 3), round(float(a[:, 2].max()), 3)]
     S["parts"], S["finishes"], S["plates"], S["displays"] = parts, {k: v for k, v in F.items() if k in need}, RECIPE["plates"], info["displays"]
-    S["lights"] = dict(beam=dict(at=[0, round(float(lamp("beam")[:, 1].mean()), 3), round(nose - .02, 3)], reach=26.0, low=.21), own_turns=["f", "r"], glow=dict(front=r4(lamp("turn-fr").mean(0) + [.05, 0, -.1]), rear=r4(lamp("turn-rr").mean(0) + [.05, 0, .1])))
+    S["lights"] = dict(beam=dict(at=[0, round(float(lamp("beam")[:, 1].mean()), 3), round(nose - .02, 3)], reach=26.0, low=.21), own_turns=["f", "r"], saloon=["lining", "floor", "within", "seat", "rail", "frame"], glow=dict(front=r4(lamp("turn-fr").mean(0) + [.05, 0, -.1]), rear=r4(lamp("turn-rr").mean(0) + [.05, 0, .1])))
     S["paints"], S["share"], S["driver"], S["chairs"], S["credit"] = (RECIPE[k] for k in ("paints", "share", "driver", "chairs", "credit"))
     ASSET.mkdir(parents=True, exist_ok=True)
     shutil.copy(out, str(ASSET / "body.glb.bin") + ".new")

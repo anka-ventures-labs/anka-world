@@ -96,6 +96,7 @@ func open(folder: String, with := {}) -> void:
 				finish.erase("ahead")
 			if finish.kind in ["paint", "trim", "glass", "lamp"]: finish.lined = true
 	body.scan_folder = Folder.file(folder, "scans")
+	body.picture_folder = folder
 	var inside: bool = with.get("inside", false)
 	_model = _part(keep(folder))
 	_model.name = "body"
@@ -375,6 +376,11 @@ static func plate(row: Dictionary, picture) -> MeshInstance3D:
 	return node
 
 
+## Which way a display looks, as angles.
+static func faces(row: Dictionary) -> Vector3:
+	return Vector3(row.get("tilt", 0.0), {"front": PI, "rear": 0.0, "right": PI / 2, "left": -PI / 2}[row.side], 0)
+
+
 ## A sign on the skin of a bus: {"show", "side": front, rear, left or right, "center", "size", "tilt" as on plates, "bow": how far its ends lie behind
 ## its middle, "glows"}. What is clear in the picture stays clear.
 static func display(row: Dictionary, picture) -> MeshInstance3D:
@@ -404,7 +410,7 @@ static func display(row: Dictionary, picture) -> MeshInstance3D:
 	if row.get("glows", false): ink.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	node.material_override = ink
 	node.position = Vector3(row.center[0], row.center[1], row.center[2])
-	node.rotation = Vector3(row.get("tilt", 0.0), {"front": PI, "rear": 0.0, "right": PI / 2, "left": -PI / 2}[row.side], 0)
+	node.rotation = faces(row)
 	return node
 
 

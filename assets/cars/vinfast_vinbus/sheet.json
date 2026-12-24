@@ -47,6 +47,33 @@
     2.778
    ],
    "radius": 0.466
+  },
+  "door-front": {
+   "role": "door",
+   "pivot": [
+    1.172,
+    0.0,
+    -3.634
+   ],
+   "angle": 1.5
+  },
+  "door-ahead": {
+   "role": "door",
+   "pivot": [
+    1.172,
+    0.0,
+    -0.604
+   ],
+   "angle": -1.5
+  },
+  "door-behind": {
+   "role": "door",
+   "pivot": [
+    1.172,
+    0.0,
+    0.723
+   ],
+   "angle": 1.5
   }
  },
  "finishes": {
@@ -215,6 +242,12 @@
    "rough": 0.6,
    "metal": 0.0
   },
+  "saloon": {
+   "kind": "lamp",
+   "pigment": "#e6e8ea",
+   "glow": "#f4f8ff",
+   "rough": 0.2
+  },
   "drl": {
    "kind": "lamp",
    "pigment": "#d5d9dd",
@@ -275,7 +308,7 @@
    "center": [
     0,
     0.572,
-    -4.99
+    -4.998
    ],
    "size": [
     0.33,
@@ -289,7 +322,7 @@
    "center": [
     0,
     0.535,
-    5.44
+    5.462
    ],
    "size": [
     0.33,
@@ -401,6 +434,14 @@
   "own_turns": [
    "f",
    "r"
+  ],
+  "saloon": [
+   "lining",
+   "floor",
+   "within",
+   "seat",
+   "rail",
+   "frame"
   ],
   "glow": {
    "front": [

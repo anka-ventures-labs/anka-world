@@ -106,6 +106,13 @@ func plates(pictures: Array) -> void:
 	for i in pictures.size():
 		var one: Image = (pictures[i].get_image() if pictures[i] is Texture2D else pictures[i]).duplicate()
 		one.clear_mipmaps()
+		if one.detect_alpha():
+			# Signs are clear between their letters, and dark behind.
+			one.convert(Image.FORMAT_RGBA8)
+			var dark := Image.create(one.get_width(), one.get_height(), false, Image.FORMAT_RGBA8)
+			dark.fill(Color(0.015, 0.015, 0.017))
+			dark.blend_rect(one, Rect2i(Vector2i.ZERO, one.get_size()), Vector2i.ZERO)
+			one = dark
 		one.convert(Image.FORMAT_RGB8)
 		one.resize(CELL.x, CELL.y, Image.INTERPOLATE_LANCZOS)
 		page.blit_rect(one, Rect2i(Vector2i.ZERO, CELL), Vector2i(i % ACROSS, i / ACROSS) * CELL)
@@ -142,6 +149,7 @@ static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> A
 		if row.kind == "lamp":
 			for name in LAMPS:
 				if finish.begins_with(name): kind = LAMPS[name]
+		if row.kind == "glass" and finish != "windscreen" and sheet.get("lights", {}).has("saloon"): kind = 11
 		# Clear covers of lamps would hide them.
 		if row.kind == "glass" and (row.get("lamp", false) or row.get("passes", 0.0) > 0.8): continue
 		var arrays := part.mesh.surface_get_arrays(0)
@@ -181,9 +189,9 @@ func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}) 
 	models[folder].rows.append([at, paint, lamps, _coats(folder, also) if also else 0])
 
 
-## A plate with its middle at `at`, its face towards +Z.
-func sign_(at: Transform3D, size: Vector2, picture) -> void:
-	if _cells.has(picture): _signs.append([at.scaled_local(Vector3(size.x, size.y, 1.0)), _cells[picture]])
+## A plate with its middle at `at`, its face towards +Z. One that `glows` is a display.
+func sign_(at: Transform3D, size: Vector2, picture, glows := false) -> void:
+	if _cells.has(picture): _signs.append([at.scaled_local(Vector3(size.x, size.y, 1.0)), _cells[picture] + Color(0, 0, 1.0 if glows else 0.0, 0)])
 
 
 func finish() -> void:

@@ -445,4 +445,21 @@ with tempfile.TemporaryDirectory() as folder:
 assert np.allclose(middles["seat"], (0, 0.6, 0), atol=0.01) and np.allclose(middles["cabin"], (0, 1, -0.5), atol=0.01), f"only the seat is counted from its own place: {middles}"
 print("PASS a cabin's parts")
 
+from vehicles import shows
+
+for size in ((1.45, 0.271), (0.97, 0.175)):
+    lit = shows.dots("*OCP1* OCEAN PARK *01*", size)
+    assert lit.shape == (32, round(32 * size[0] / size[1])) and lit.any(1).sum() < 24, "a sign fills its display and leaves air above and below"
+    assert abs(np.flatnonzero(lit.any(0))[0] - (lit.shape[1] - 1 - np.flatnonzero(lit.any(0))[-1])) <= 1, "in its middle"
+assert shows.dots("*A*", (1, 1)).sum() > 2 * shows.dots("A", (1, 1)).sum(), "words between stars are taller and thicker"
+assert not (shows.dots("Ổ", (1, 1)) == shows.dots("O", (1, 1))).all() and shows.dots("đ", (1, 1)).sum() > shows.dots("d", (1, 1)).sum(), "marks of Vietnamese"
+try:
+    shows.dots("FAR TOO LONG A NAME FOR SO SMALL A SIGN", (0.3, 0.2))
+    raise AssertionError("a sign that does not fit is refused")
+except SystemExit:
+    pass
+seen = np.asarray(shows.picture("1", (0.4, 0.2)))
+assert seen.shape[2] == 4 and seen[..., 3].min() == 0 and seen[..., 3].max() == 255, "clear between its dots"
+print("PASS the sign of a bus")
+
 print("VEHICLE TOOLS OK")
