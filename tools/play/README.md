@@ -6,6 +6,7 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
 | File | Use |
 | --- | --- |
 | `engine.py` | Lives at the root of a place as a copy. `python3 engine.py update ENGINE SHA` |
+| `try.py` | `sh tools/try.sh` in a place, for whoever has only a clone of it: fetches the engine, makes the place, plays it, shows it in a browser. After a pull it makes again what is old. See below |
 | `check.py` | `GODOT=... python3 check.py tests/checks.json --together 4`, or `--shard 1/3` on each of three machines |
 | `verify_views.py` | `python3 verify_views.py views.json CAPTURES --require trees.drawn` |
 | `compare_views.py` | `python3 compare_views.py BEFORE AFTER --sheet changed.png --expect pier`: how far each fixed view moved, and those that did side by side |
@@ -17,6 +18,18 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
 | `godot_notice.gd` | What Godot and the libraries in it ask to be told, as text. `package_mac.py` runs it |
 | `mac_display.gd` | Both settings that a sharp picture on a Retina screen needs. `package_mac.py` runs it |
 | `stream/serve.mjs` | `GODOT=... node stream/serve.mjs GAME --share 75`: the game runs here and is played in a browser elsewhere. See below |
+
+## From a clone to playing
+
+`sh tools/try.sh` is one command for somebody who has never seen the place: an owner on their own computer, a tester. New places have it. An older one takes `starter/place/tools/try.sh` and writes a `try.json`; the head of `try.py` says what may stand in it.
+
+- It asks for Godot, for a Python that has ready-made packages for the tools and for whatever the build `needs`, and says what to install if one is missing. Packages go into `build/venv`, so nothing on the computer changes.
+- **After `git pull`** it compares what Git has in the places that the build is made `from`, in the pin and in `try.json` with what it last built from. If something is new, it throws away what Git ignores in `clean`, imports and builds again.
+  A pull that only laid new files beside old ones had given a town with some streets of yesterday. Saved games lie elsewhere and stay.
+- **Somebody's workshop is never touched**: the script only cleans where it fetched the engine itself, into `build/atum-world`. With ENGINE set, or a clone of your own beside the place, it builds what is missing and no more.
+- **`browser`** starts `stream/serve.mjs` and prints both addresses, and the one line that Tailscale wants once.
+
+Made for Ocean Park, where the first start from a fresh clone had failed after 25 seconds, and tried there on Linux. Nobody has run it on a Mac yet. Windows has no `sh`: untried.
 
 ## Packing pictures
 

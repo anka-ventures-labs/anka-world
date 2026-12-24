@@ -154,6 +154,17 @@ with tempfile.TemporaryDirectory() as work:
     tool = place / "atum/tools/play/check.py"
     checks = place / "tests/checks.json"
     assert "1 checks passed" in run(sys.executable, tool, checks)
+    # Somebody who has only a clone plays it with one command. There is no screen here, so Godot gets one word more.
+    shown = work / "shown"
+    shown.write_text(f'#!/bin/sh\n[ "$1" = --version ] && exec "{os.environ.get("GODOT", "godot")}" --version\necho "$@" >>"{work / "asked"}"\nexec "{os.environ.get("GODOT", "godot")}" --headless --quit-after 5 "$@"\n')
+    shown.chmod(0o755)
+    before = os.environ.get("GODOT", "godot")
+    os.environ["GODOT"] = str(shown)
+    said = run("sh", place / "tools/try.sh", cwd=work)
+    assert "ERROR" not in said, said
+    assert (work / "asked").read_text().strip().endswith(f"--path {place / 'game'} -- --middle"), (work / "asked").read_text()
+    run("sh", place / "tools/try.sh", "best", bad="sh tools/try.sh")
+    os.environ["GODOT"] = before
     scripts = {
         "quiet": "\tquit(0)", "code": "\tprint('OK')\n\tquit(3)", "error": "\tprint('OK')\n\tpush_error('no')\n\tquit(0)",
         "hang": "\tprint('OK')", "save": "\tprint(OS.get_user_data_dir())\n\tprint('OK')\n\tquit(0)"}

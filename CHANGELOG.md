@@ -877,3 +877,9 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/play/stream`: a place was drawn a second time for every other picture, because Godot draws by itself while a picture is being read back. Driving in Malibu went from 17 to between 22 and 25 pictures a second, standing
   from 23 to 28. Bixby had its 30 already and keeps them.
 - Shaders were only told of time by those second draws. In a light place water and wind stood still, in a heavy one they were slow. They now keep the place's own time, to a tenth of a second in fourteen.
+
+## From a clone to playing, with one command · 25 December 2026
+
+- `tools/play/try.py` and `starter/place/tools/try.sh`: fetch the pinned engine, make the place, make it again after a pull that brought something new, play it, show it in a browser. What is different in a place stands in its `try.json`. From Ocean Park, where it had
+  its names, versions and ports written into it. `tests/try_place.py` has an invented place with a build of its own, and `tests/starter.py` plays the starter's with the real Godot.
+- `browser` does not know whether Tailscale serves already: it prints the command each time.
