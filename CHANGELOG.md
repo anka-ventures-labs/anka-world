@@ -555,8 +555,10 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 
 ## Classical fronts, evening windows, light shadows · 24 December 2026
 
-- **Shadows by light copies.** Every whole vehicle but the player's own, and everybody on foot, throws the shadow of their far form. Houses past 40 m, and above 24 m always, throw that of a plain box (`fronts.boxes`), trees only to 80 m.
-  In three views of Ocean Park the triangles of shadows fell from 8.7, 13.0 and 5.2 million to 2.3, 4.8 and 0.7. `fleet.light_shadows` and `crowd.light_shadows` turn it back to compare.
+- **Shadows of vehicles by plain hulls.** Three hundred light copies of 2,500 to 15,000 triangles, all of them in all four shadow maps, were most of the shadows in a street. Past 45 m (`fleet.plain_shade`) a vehicle now throws that of a hull of 140 triangles at most, cut from its
+  copy, out to 400 m (`far_shade`). With every vehicle throwing, before and after, all shadows of three views of Ocean Park went from 8.0, 8.7 and 5.0 million triangles to 1.5, 4.2 and 0.6. Whole vehicles near by borrow the shadow of their light copy, and so do people,
+  which saves little: 0.06 million at most in those views.
+  A version of the same day (a166fc2) reached almost these numbers by leaving out every shadow past 90 m, and called that a saving. Houses past 40 m, and everything over 24 m, throw that of a plain box (`fronts.boxes`), small things by the pavement only to 40 m. Trees change from leaves to panes at 80 m.
 - **Classical fronts**: pilasters, ribs, courses, cornices with teeth, quoins, frames and crowns round openings, iron rails that belly out, awnings, sheets of steel over shops, mansards with dormers. `palazzo` in `dry_coast` and `mansion` in
   `temperate_brick` use them. A course less than nothing is counted down from the head of its cell.
 - **Windows at night** (`fronts.rooms`, `night.homes`, `.tones`, `.floors` of a pack): warm and white lamps mixed, one lamp under the ceiling with its light falling off, dark storeys, panes that let light through instead of dyeing it, roofs and high storeys that street lamps do not reach.

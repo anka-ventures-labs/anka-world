@@ -83,9 +83,19 @@ way leads there, for when `go` found none. A game with traffic of its own gives 
 
 ## Shadows of vehicles
 
-A whole scooter has some 80,000 triangles and its light copy 2,500, and the sun draws everything again for each of its shadow maps. In Ocean Park vehicles and people made 5 to 7 of 9 to 13 million triangles of shadows. So each
-whole vehicle throws the shadow of its light copy, drawn in by 25 mm so that it does not fall on the body itself, and by 12 mm on two wheels. `fleet.light_shadows = false` gives back their own, and `crowd.light_shadows` does the same for people. Beside each other at 3, 6 and 10 m
-by a sun at 13°, a car, a scooter with its rider and people differ by more than a tenth of full brightness in 0.1 % of the picture or less. A bus does in 0.4 %: light through its windows no longer falls on the ground behind it, for its light copy has dark panes. A car that somebody drives (`ride.gd`) throws its own.
+Every vehicle that is drawn throws exactly one shadow, by a copy that is not seen itself (`vehicles/distant.gd`): a light one up to `plain_shade` (45 m), past that a hull of 140 triangles at most in twelve slices, out to `far_shade` (400 m).
+
+| Shadows of everything in view, million triangles | lagoon | Sapphire | Hải Âu |
+| --- | --- | --- | --- |
+| Without vehicles | 1.33 | 3.92 | 0.46 |
+| Each light copy throws its own, whole ones theirs | 8.04 | 8.68 | 5.01 |
+| Copies near by, hulls past 45 m | 1.74 | 4.53 | 0.69 |
+| The same, each node with the box of what stands in it | 1.53 | 4.21 | 0.58 |
+
+230 to 330 vehicles were in reach. Compared at 15 to 200 m by a sun at 13°, through a long lens that makes them equally large, less than 1 % of the picture differs by more than a tenth of full brightness: the edges of the shadows. The light copy is drawn in by 25 mm, and by 12 mm on two wheels,
+or it would fall on the whole body that borrows it at 3 to 10 m. A bus lets no light through its windows onto the ground. `fleet.light_shadows = false` gives whole ones their own, and `crowd.light_shadows` does the same for people, who throw none past 26 m. A car that somebody drives (`ride.gd`) throws its own.
+
+Godot draws a node into each of the sun's four maps that its box reaches into. It does not ask for each copy in a MultiMesh, so a vehicle 200 m off is still drawn into the near maps if one of its kind stands near.
 
 ## Fewer draws
 

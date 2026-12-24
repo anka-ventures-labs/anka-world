@@ -116,8 +116,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Release the importer's data.** Freeing the glTF state as soon as the scene exists cut the peak by 134 MB for one model.
 - **Reading a picture back is a wait, not a copy.** `get_image()` on a 1280 by 720 view cost 26 ms a frame on an M2, nearly all of it waiting for the card and turning formats. Asking for
   the bytes and taking them two frames later costs nothing that shows.
-- **Count what throws a shadow before you count what is seen.** Two thirds of all triangles in Ocean Park were shadows, and most of those came from a dozen whole scooters and cars, 80,000 triangles each, drawn again into four maps. Their light copies throw the same shadow to the eye, at
-  three metres and by low sun. `tools/play/cost.gd` tells the two apart.
+- **A saving is only a saving if the picture at the far end was looked at.** Shadows in Ocean Park fell from 8.0 to 2.1 million triangles, and three pictures at three, six and ten metres were the same as before. At 120 m every car floated: a limit of 90 m had left the shadows out, and trees lost theirs
+  in a ring of twenty metres. The part that had been praised for it had saved nothing. Look at the distance where a rule begins and past it, and count again with one rule at a time turned off.
+- **Count what throws a shadow, and into how many maps.** Godot asks for each of its four sun maps whether a node's box reaches into it, not where each copy in a MultiMesh stands. Three hundred cars in one node with a box round the whole world were drawn four times over. A plain hull made that cheap,
+  and a true box spared another 7 to 16 per cent. `tools/play/cost.gd` tells shadows apart from what is seen.
 - **Compare like with like before blaming the new part.** The streamed game ran at half the speed of the window beside it, because it was driving and the window stood still.
 
 - **Another thread that asks the renderer waits for the next frame.** `Mesh.surface_get_arrays` in a worker cost a frame each time, and at the end of the game for ever. Keep the arrays beside the mesh. A test that never draws shows it.

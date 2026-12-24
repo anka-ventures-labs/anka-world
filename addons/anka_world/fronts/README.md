@@ -80,8 +80,8 @@ fronts.open_shops(0.85, 0.3)                         # the share of shutters tha
 
 - `fronts.rooms(daylight, tones, floors, homes, afar)`: how light rooms are by day, which share of lamps is warm, middling and white, which share of whole storeys is dark, how many lamps of a home burn beside those of `light()`, and how much a lit window
   gives beyond the size of a pixel. A window a kilometre off is smaller than one, so its light went missing and towers were black. A pack says all of it in `night` and `walls.daylight`.
-- `fronts.boxes(outlines)`: past `shade` metres a house throws the shadow of a plain box, two triangles for each wall. `finish/` calls it with `footing.outlines`. With `together`, cells more than `tall` metres (24) over the ground leave it to the box near by as well:
-  under a tower of Ocean Park cells high up were 2 of 5 million triangles of shadows. Their balconies throw none on the wall then, as past `shade`.
+- `fronts.boxes(outlines)`: past `shade` metres a house throws the shadow of a plain box, two triangles for each wall. `finish/` calls it with `footing.outlines`. With `together`, cells more than `tall` metres (24) over the ground leave it to the box near by as well.
+  Their balconies throw none on the wall then, as past `shade`.
 - `"true_colour": true` in the styles reads scans as what they are. **Without it walls with a scan come out too bright**, by about 1 + `own` in the case of pale plaster: their colours were divided by the mean in linear light
   without being linear. It stays off for places that chose their paint by eye with it. Turn it on in new ones.
 - What the years do to a wall is said once, in `architecture/wall.gdshaderinc`, for this module and for buildings of their own.
