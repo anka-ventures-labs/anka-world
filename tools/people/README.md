@@ -217,26 +217,37 @@ do without a GPU, every known fault and the next step.
 
 ## A person out of pictures
 
-**First test, one person.** `picture.py NAME` makes a body and a face from pictures of somebody from the front, the
-side and the back in tight clothes, and of the face from the front, three quarters and the side. The pictures may be
-drawn by a computer, then nobody was scanned. They belong to the private data like everything made from them, and somebody has to say
-that they show no real person and under which terms their maker allows a game.
+`picture.py NAME` makes a whole person from pictures drawn by a computer, so nobody is scanned and nothing on them is
+anybody else's. **One person so far, `lead`.** The pictures belong to the private data. Somebody has to say that they show no real person,
+and under which terms their maker allows a game: `$ATUM_HUMANS/pictures/README.md`.
+
+| Picture | Shows |
+| --- | --- |
+| `suit.png` | Front, side and back in one row, in tight clothes, barefoot, arms off the body, plain ground, even light |
+| `swim.png` | The same in swimwear. It stays on them as part of the skin, so nobody is ever bare |
+| `face.png` | Front, three quarters and side, as large as possible |
 
 ```sh
-python picture.py lead            # $ATUM_HUMANS/pictures/lead/suit.png and face.png, one minute
-python supple.py lead             # then clothes and hair as for anybody, see new.sh
+python picture.py lead && python supple.py lead                             # two minutes
+python picture.py lead shell && python hair.py lead && python cards.py lead  # his hair, three minutes
 ```
 
 | Step | Does | On the first person |
 | --- | --- | --- |
 | `body` | Moves the body model's shape, lengths and posture until its outline lies on the three outlines | 5 to 6 mm between the outlines on average |
 | `head` | The same with 478 points of the face and the line of the profile, then single points, alike on both sides | 1.4 mm between the points on average, 0.7 on the profile |
-| `whole` | Head on body, eyeballs behind the lids | |
-| `skin` | Lays the pictures on the head. What hair covers comes from the other half | a third of the head is seen, 46 % with the other half |
+| `whole` | Head on body, ears to the size and place in the profile, eyeballs where the irises are, lids as far open as in the picture | |
+| `skin` | Lays the pictures on the head. What hair covers comes from the other half. Marks where hair has its roots, reads the iris | 45 % of the head is seen with the other half, the rest is hair or carried on |
+| `trunk` | The same for the body with `swim.png`, lamps taken out, in the tone of the head | 71 % seen with the other half |
+| `shell` | A shell round the skull, blown up until it fills the hair in every picture, with the pictures on it, written like a scan. `hair.py` and `cards.py` go on from there | 1.5 mm at the outline. 65 % of it seen with the other half |
 
-A picture has no size: `stature` is told, and so is the distance of the pupils (64 mm unless said). Said and not measured too: how high the hair stands over the skull (`hair`).
-Not from the pictures yet: hair, ears, irises, pores, and the skin below the neck, which is owen's in the new tone. The lids stand too wide open. A mark on one half of the
-face is copied to the other where hair hid that.
+In `NAME.json`: `stature` and the distance of the `pupils` (64 mm unless said) are told, because a picture has no size, and so is `hair`, how high it stands over the skull.
+`ear` and `scar` are boxes in `face.png`, `fringe` the side it falls to. `long` under `hair` is the length of the tufts in cropped ones.
+
+Scans still help in one technical place: where the 478 points of the face lie on the shared mesh was learnt from one of them. The body starts from `like`, whose build comes from the survey.
+
+Limits: the pictures are not quite the same person three times, so no view fits perfectly. The back of the hair is made up. Locks are flatter than in the picture and have no loose
+curls. Pores are made up, because the picture's own grain is curls and not skin. Three things are read by eye: `ear`, `scar` and the parting.
 
 ## Clean clothes, cut and sewn here
 

@@ -140,7 +140,7 @@ lin = lambda c: (c/255.)**2.2@np.array([.2126, .7152, .0722]); wide = np.sqrt(np
 
 # --- strands on the cards ------------------------------------------------------
 TW, TH = 128, 512 if short else 2048; NX, NY = 16, 2048//TH; NT = NX*NY; few = NT*2//5 if short else 4; SH = 256; WID = .0085 if short else .016
-G = np.split(Z['P'], np.cumsum(Z['n'])[:-1]); ln = np.array([np.linalg.norm(np.diff(g, axis=0), axis=1).sum() for g in G]); LEN = .034 if short else .42
+G = np.split(Z['P'], np.cumsum(Z['n'])[:-1]); ln = np.array([np.linalg.norm(np.diff(g, axis=0), axis=1).sum() for g in G]); LONG = how.get('long', 1.); LEN = .034*LONG if short else .42          # `long`: how many times the tufts of a cropped head
 atlas = np.zeros((2048, 2048, 4), np.float32); good = np.where(ln > min(LEN*1.05, np.quantile(ln, .8)))[0]
 
 
@@ -208,9 +208,11 @@ front = np.clip((H[:, 2]-(X[part == 'head'][:, 2].max()-.09))/.03, 0, 1)
 inb = np.where(edge < -.003)[0]
 if short:
     pool = rng.choice(inb, min(len(inb), 14000), replace=False); up = np.clip((H[pool][:, 1]-(top-.10))/.05, 0, 1); seeds = pool[spread(H[pool], how.get('tufts', 1500), 1+.9*up+.8*front[pool])]; up = np.clip((H[seeds][:, 1]-(top-.10))/.05, 0, 1)
-    L_ = rng.uniform(.75, 1.25, len(seeds))*(.018+.014*up); give = rng.normal(0, .3, (len(seeds), 3)); lines = track(H[seeds], L_, 3, give); x = np.linspace(0, 1, 4)
+    L_ = rng.uniform(.75, 1.25, len(seeds))*(.018+.014*up)*LONG; steps_ = 3 if LONG < 1.5 else 6; give = rng.normal(0, .3/LONG, (len(seeds), 3)); lines = track(H[seeds], L_, steps_, give); x = np.linspace(0, 1, steps_+1)
+    if LONG > 1.5:          # long tufts end soon after the hair does: none runs down a cheek or over the nose
+        away = tree.query(lines.reshape(-1, 3), workers=-1)[0].reshape(lines.shape[:2]); far_ = away > how.get('overhang', .009); end = np.where(far_.any(1), np.maximum(far_.argmax(1)-1, 1), steps_)/steps_; j = x[None]*end[:, None]*steps_; i0 = np.minimum(j.astype(int), steps_-1); f_ = (j-i0)[..., None]; r_ = np.arange(len(lines))[:, None]; lines = lines[r_, i0]*(1-f_)+lines[r_, i0+1]*f_; L_ = L_*end; keep = end > .34; lines, up, L_ = lines[keep], up[keep], L_[keep]
     for q, u, l in zip(lines, up, L_):
-        rise = rng.uniform(.2, 1.)*(.0012+.0034*u); card(q, near(q, Hs), WID*rng.uniform(.75, 1.2), rng.integers(NT-few), -.0012+(rise+.0012)*x**.8, l*rng.uniform(.6, 1.4), 1.)
+        rise = rng.uniform(.2, 1.)*(.0012+.0034*u)*LONG; card(q, near(q, Hs), WID*rng.uniform(.75, 1.2), rng.integers(NT-few), -.0012+(rise+.0012)*x**.8, l*rng.uniform(.6, 1.4), 1.)
 else:
     layer = Z['layer']; order = [i for i in rng.permutation(len(G)) if ln[i] > .08]; order.sort(key=lambda i: layer[i]); order = order[:how.get('ribbons', 420)]
     over = lambda g: g-unit(near(g, Hn))*(((g-near(g, H, 6))*unit(near(g, Hn))).sum(1)*np.clip((g[:, 1]-top+.1)/.03, 0, 1))[:, None]          # the crown has been calmed since they were drawn

@@ -14,13 +14,7 @@ for s,i in (('r',468),('l',473)):
 Image.fromarray(np.vstack(pol).astype(np.uint8)).save('o1.png')
 # iris: the unlit, unglazed sectors of both eyes, by radius; fibres from noise that follows the radius
 half=np.concatenate([p[:,(a>np.radians(200))&(a<np.radians(340))] for p in pol],1); mid=np.median(half,1); lum=mid@[.3,.59,.11]; pr=np.linspace(0,.0095,240); lim=pr[np.argmax(np.gradient(cv2.GaussianBlur(lum[None].astype(np.float32),(0,0),4)[0])*(pr>.004)*(pr<.0078))]; print('limbus mm',lim*1000,'profile',mid[::24].round().tolist())
-IR=.0059; SZ=1024; ext=.0135; yy,xx=np.mgrid[0:SZ,0:SZ]; dx=(xx+.5-SZ/2)/(SZ/2)*ext; dy=-(yy+.5-SZ/2)/(SZ/2)*ext; r=np.hypot(dx,dy); th=np.arctan2(dy,dx); rng=np.random.default_rng(5)
-def ring(n,s): z=rng.normal(size=(1,n)).astype(np.float32); z=cv2.GaussianBlur(np.tile(z,(1,3)),(0,0),s)[0][n:2*n]; return z/z.std()
-fib=.6*ring(720,1.1)+.4*ring(720,3.); wob=ring(720,30); t=(th/(2*np.pi)*720)%720; fi_=np.interp((t+cv2.GaussianBlur(rng.normal(size=(SZ,SZ)).astype(np.float32),(0,0),14)*55),np.arange(-60,780),np.take(fib,np.arange(-60,780)%720)); 
-u=r/IR; col=np.array(mk.get('iris',[80,51,34]),np.float32); iris=col*(1+.23*fi_[...,None])*np.interp(u,[0,.38,.5,.75,.92,1.02],[.6,.95,1.12,1.0,.62,.30])[...,None]
-pu=np.clip((u-.33-.006*np.interp(t,np.arange(720),wob))/.035,0,1)[...,None]; iris=iris*pu+np.array([9,7,7])*(1-pu)
-white=np.array([214,206,200],np.float32); ve=np.clip(np.abs(cv2.GaussianBlur(rng.normal(size=(SZ,SZ)).astype(np.float32),(0,0),9)*22)*-1+.10,0,.1)*10; scl=white*np.interp(r,[.0055,.008,.0125],[1.,.98,.86])[...,None]; scl=scl*(1-ve[...,None]*np.clip((r-.0075)/.004,0,1)[...,None]*np.array([.01,.045,.04]))*np.interp(r,[.007,.0125],[1,1])[...,None]; scl[...,1:]*=np.interp(r,[.006,.0125],[1,.95])[...,None]
-k=np.clip((u-.95)/.13,0,1)[...,None]; k=k*k*(3-2*k); tex=iris*(1-k)+scl*k; Image.fromarray(tex.clip(0,255).astype(np.uint8)).save(R+'out/eye_albedo.png')
+import iris as drawn; ext=.0135; Image.fromarray(drawn.picture(mk.get('iris',[80,51,34]))).save(R+'out/eye_albedo.png')
 # one ball: rings about the gaze, front to 100 degrees, planar picture coordinates; the cornea stands 0.6 mm proud
 def ball(c,g,sx):
     x=np.array([1,0,0])-g*g[0]; x/=np.linalg.norm(x); y=np.cross(g,x); th=np.radians(np.r_[0,np.linspace(4,30,8),np.linspace(35,100,10)]); n=40; V=[c+g*(RAD+.0006)];U=[[.5,.5]];Nn=[g]

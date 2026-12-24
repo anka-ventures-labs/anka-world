@@ -3,9 +3,24 @@
   "stature": 1.83,
   "like": "theo",
   "hair": 0.035,
-  "scalp": "owen",
-  "eyes": "HSR0081-074",
-  "body": "owen"
+  "fringe": "left",
+  "ear": [
+   1410,
+   351,
+   1502,
+   483
+  ],
+  "scar": [
+   415,
+   292,
+   475,
+   330
+  ],
+  "hair_color": [
+   26,
+   21,
+   19
+  ]
  },
  "uv_mouth": [
   0.425,
@@ -24,5 +39,38 @@
  "lash": 0.8,
  "drape": {
   "top": 0.012
- }
+ },
+ "stem": "pictures",
+ "hair": {
+  "width": 0.009,
+  "guides": 900,
+  "low": 1.55,
+  "tone": [
+   1,
+   1,
+   1
+  ],
+  "scalp": [
+   26,
+   21,
+   19
+  ],
+  "least": 0.018,
+  "smooth": 3,
+  "long": 2.4,
+  "tufts": 1100,
+  "whole": 1
+ },
+ "parting": [
+  [
+   0.03,
+   1.82,
+   0.08
+  ],
+  [
+   0.03,
+   1.83,
+   0.0
+  ]
+ ]
 }

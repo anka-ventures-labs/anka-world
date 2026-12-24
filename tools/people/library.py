@@ -257,7 +257,7 @@ def plain():
 
 # Triangles of cards in the game version, and what is left of them as the head gets smaller: the edge length
 # Godot compares with a pixel, and the share of the cards. They are in order of importance, so a share is the first ones.
-CARDS = {'short': (6400, ((.0032, .5), (.007, .18), (.015, .03))), 'long': (6900, ((.0032, .55), (.007, .25), (.015, .06)))}
+CARDS = {'short': (6400, ((.0032, .5), (.007, .18), (.015, .03))), 'swept': (11000, ((.0032, .5), (.007, .18), (.015, .03))), 'long': (6900, ((.0032, .55), (.007, .25), (.015, .06)))}
 SWINGS = ('long',)          # hair that hangs free, and trails behind a moving head (hair.gd)
 
 
@@ -280,7 +280,7 @@ def hair():
                     else: V = eased(V, n*np.maximum(room(.014, .0020)-up, 0)[:, None]*(f < .05)[:, None], rows[:np.searchsorted(ver, len(V))+1])
                 swing = np.clip((b['J'][NAMES.index('Head')][1]-.01-V[:, 1])/.34, 0, 1)**1.5 if name in SWINGS else C[:, 0]*0; s, src, _ = surface(V, F, N, U, F, W, np.stack([C[:, 0], C[:, 1], swing, C[:, 0]*0], 1)); t = D[src]-N[src]*(D[src]*N[src]).sum(1, keepdims=True)
                 s['tangent'] = np.c_[t/(np.linalg.norm(t, axis=1, keepdims=True)+1e-9), np.ones(len(t))].astype(np.float32); arrays.update({f'{id}/{k_}': v for k_, v in s.items()})
-            write(f'hair.{name}.{body}', dict(kind='hair', name=name, body=body, surfaces=['cap', 'ribbons'], levels=levels, swings=name in SWINGS, loose=1. if name == 'short' else .15, textures={'cap': name+'_cap', 'ribbons': name+'_ribbons'}), arrays)
+            write(f'hair.{name}.{body}', dict(kind='hair', name=name, body=body, surfaces=['cap', 'ribbons'], levels=levels, swings=name in SWINGS, loose=.15 if name == 'long' else 1., textures={'cap': name+'_cap', 'ribbons': name+'_ribbons'}), arrays)
 
 
 def hair_textures():

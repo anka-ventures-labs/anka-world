@@ -237,9 +237,8 @@ checks them (840 MB), then `godot/clips.gd` reads the FBX into `motion/raw`.
 
 ## Under way: people made from pictures, 24 December 2026
 
-`picture.py` made `lead` from the owner's reference pictures for another game (`nell`, `bea` and `grant` are there too). Body and face work, see the README.
-Next: the lids, the scar on one brow only, ears, his own hair, clothes cut to his pictures. The owner has yet to say where the pictures come from and how tall he is (183 cm was assumed).
-No test covers `picture.py` yet, except by looking.
+`lead` is whole: body, face, eyes, ears, skin and hair out of the owner's pictures, nothing from a scan. The owner said they are computer-generated; the tool and its terms are not written down yet.
+Next: `nell`, `bea` and `grant` from the same set, then clothes cut to the pictures. 183 cm was assumed for `lead`. `picture.py` has no test yet.
 
 ## Paused: the clean clothes, 24 December 2026
 

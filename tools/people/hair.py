@@ -23,7 +23,11 @@ P,n=S.v[hv],S.n[hv]
 sk_=part=='head'; SX=X[sk_]; SN_=normals(X,W0['F'])[sk_]; hd_=cKDTree(P); k=(SX[:,1]>top_-.13)&(SX[:,2]<hx[:,2].max()-.06)&(hd_.query(SX)[0]>.02); up_=cKDTree(SX); f_,i_=up_.query(P); thick=((P-SX[i_])*SN_[i_]).sum(1); near_=P[:,1]>top_-.12
 if k.sum():
     dd,j_=cKDTree(P[near_]).query(SX[k],k=60); w_=1/(dd+.004)**2; t_=(thick[near_][j_]*w_).sum(1)/w_.sum(1); G_=SX[k]+SN_[k]*t_[:,None]; G_=np.vstack([G_,(G_[:,None]+rng.normal(0,.0035,(len(G_),14,3))).reshape(-1,3)]); NG=np.vstack([SN_[k],np.repeat(SN_[k],14,0)]); G_=G_-NG*0; P=np.vstack([P,G_]); n=np.vstack([n,NG])
-print('top of the head filled from the skull:',int(k.sum())); H,T=poisson(P,n,8,.007); H,T=largest(H,T,least=.5); H=smooth(H,T,mk['hair'].get('smooth',12)); Hn=normals(H,T); print('hair surface',len(H),len(T)); tree=cKDTree(H)
+print('top of the head filled from the skull:',int(k.sum())); 
+if mk['hair'].get('whole'):          # made by picture.py: it has no holes, and its opening for the face must stay open
+    f_=S.f[(S.lab==1)[S.f].all(1)]; u_,i_=np.unique(np.round(S.v[f_].reshape(-1,3),5),axis=0,return_inverse=True); f_=i_.ravel().reshape(-1,3); f_=f_[(f_[:,0]!=f_[:,1])&(f_[:,1]!=f_[:,2])&(f_[:,0]!=f_[:,2])]; H,T=largest(u_.astype(float),f_,least=.5)
+else: H,T=poisson(P,n,8,.007); H,T=largest(H,T,least=.5)
+H=smooth(H,T,mk['hair'].get('smooth',12)); Hn=normals(H,T); print('hair surface',len(H),len(T)); tree=cKDTree(H)
 # 2. strand direction, from the picture's own grain in many views
 im=cv2.resize(S.img,(8192,8192),interpolation=cv2.INTER_AREA); kf=hv[S.f].all(1); tx=gl.tex(im); m_=gl.mesh(S.v,S.f[kf],t=S.t,g=S.g[kf],tx=tx,lit=0.); Q=np.zeros((len(H),3,3)); W_=np.zeros(len(H)); w,h=1000,1200; half=.17
 for at in ([[mid_[0],top_-.13,mid_[2]],[mid_[0],top_-.33,mid_[2]]] if tall>.3 else [[mid_[0],top_-.10,mid_[2]]]):

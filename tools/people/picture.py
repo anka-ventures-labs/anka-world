@@ -34,8 +34,9 @@ def outline(m, step=3):
     n = np.where(m[y, x].mean() > .5, -1, 1)*n; return s[::step], n[::step]
 
 
-def body(NAME, how):
-    a, masks = cutouts(ROOT+f'pictures/{NAME}/suit.png'); like = np.load(ROOT+how['like']+'/person.npz', allow_pickle=True); F, part = like['F'].astype(np.int64), like['part']; m = MHR.from_files(folder='mhr/assets', device=torch.device('cpu'), lod=1); PN = MHR_PARAMETERS; at = {n: i for i, n in enumerate(PN)}
+def body(NAME, how, picture='suit', known=False):
+    """`known`: the body is there already, find only how it stands in this picture, and give back the posed points and the cameras."""
+    a, masks = cutouts(ROOT+f'pictures/{NAME}/{picture}.png'); like = dict(np.load(ROOT+(NAME if known else how['like'])+'/person.npz', allow_pickle=True)); like['pose'] = like['posture'] if known else like['pose']; F, part = like['F'].astype(np.int64), like['part']; m = MHR.from_files(folder='mhr/assets', device=torch.device('cpu'), lod=1); PN = MHR_PARAMETERS; at = {n: i for i, n in enumerate(PN)}
     from tape import Survey
     long = T([any(k in n for k in ('scale', 'length', 'width')) for n in PN]); other = {'l_': 'r_', 'r_': 'l_', 'scale_l_': 'scale_r_', 'scale_r_': 'scale_l_'}; twin = [next((at[b+n[len(a):]] for a, b in other.items() if n.startswith(a) and b+n[len(a):] in at), i) for i, n in enumerate(PN)]; centre = torch.as_tensor([i for i, n in enumerate(MHR_NAMES) if n.startswith('c_')])
     lines = [outline(q) for q in masks]; feet = max(l[:, 1].max() for l, _ in lines); high = min(l[:, 1].min() for l, _ in lines); skull = how.get('hair', .035); scale = (feet-high)/(how['stature']+skull); print('one metre is %.0f pixels, the hair stands %.0f mm over the skull (said, not measured)' % (scale, skull*1000))
@@ -51,7 +52,7 @@ def body(NAME, how):
         r = np.zeros((H, W), np.uint8); cv2.setNumThreads(2)
         for t in q[F].round().astype(np.int32): cv2.fillConvexPoly(r, t, 1)
         l, n = outline(r > 0, 1); d, k = cKDTree(q).query(l); u, w = np.unique(k, return_index=True); ok = keep[u] & (d[w] < 3); return u[ok], n[w[ok]], r > 0
-    steps = how.get('steps', 420); o = torch.optim.Adam([{'params': [idc], 'lr': .04}, {'params': [pose], 'lr': .008}, {'params': [shift], 'lr': 1.}, {'params': [size], 'lr': .3}, {'params': [far], 'lr': .05}]); down = torch.optim.lr_scheduler.CosineAnnealingLR(o, steps, 1e-3)
+    steps = 200 if known else how.get('steps', 420); o = torch.optim.Adam([{'params': [idc], 'lr': 0. if known else .04}, {'params': [pose], 'lr': .008}, {'params': [shift], 'lr': 1.}, {'params': [size], 'lr': .3}, {'params': [far], 'lr': .05}]); down = torch.optim.lr_scheduler.CosineAnnealingLR(o, steps, 1e-3)
     for k in range(steps+1):
         p, q, spine = stand(); s = [look(p, i) for i in range(3)]
         if k % 10 == 0:
@@ -63,13 +64,14 @@ def body(NAME, how):
             u, n, _ = R[i]; v = s[i][torch.as_tensor(u)]; c, cn = want[i]; vv = v.detach().numpy(); f = lambda x, nx: np.c_[x, nx*25]          # near, and facing the same way
             d, j = cKDTree(f(vv, n)).query(f(c, cn)); g = np.clip(1.5-d/60, 0, 1); e = ((v[torch.as_tensor(j)]-T(c))*T(cn)).sum(1); L = L+(T(g)*torch.nn.functional.huber_loss(e, torch.zeros_like(e), reduction='none', delta=8.)).mean()
             d, j = cKDTree(f(c, cn)).query(f(vv, n)); g = np.clip(1.5-d/60, 0, 1)*(vv[:, 1] > high+(feet-high)*.135); e = ((v-T(c[j]))*T(cn[j])).sum(1); L = L+(T(g)*torch.nn.functional.huber_loss(e, torch.zeros_like(e), reduction='none', delta=8.)).mean()
-        L = L+how.get('hold', .08)*((idc-idc0)**2).sum()+4e4*(spine**2).sum()+how.get('stiff', 12.)*(((pose-start)*long)**2).sum()+.6*((pose*free*(1-long))**2).sum()+50*((size/scale-1)**2).sum()*10+.2*((far-6)**2).sum(); o.zero_grad(); L.backward(); o.step(); down.step()
+        L = L+how.get('hold', .08)*((idc-idc0)**2).sum()+4e4*(spine**2).sum()+(1e4 if known else how.get('stiff', 12.))*(((pose-start)*long)**2).sum()+.6*((pose*free*(1-long))**2).sum()+50*((size/scale-1)**2).sum()*10+.2*((far-6)**2).sum(); o.zero_grad(); L.backward(); o.step(); down.step()
     with torch.no_grad(): p, q, _ = stand(); s = [look(p, i).numpy() for i in range(3)]
     print('camera %.1f m away, stature with that skull %.3f m' % (float(far), float(p[:, 1].max()))); print('shape numbers', idc.detach().numpy()[0, :20].round(2).tolist())
     show = []
     for i in range(3):
         c = (a*255).astype(np.uint8).copy(); r = rim(s[i])[2]; e = r ^ nd.binary_erosion(r, iterations=1); c[e] = (0, 0, 255); y, x = np.where(masks[i]); show.append(cv2.resize(c[y.min()-5:y.max()+5, int((x.min()+x.max())/2)-230:int((x.min()+x.max())/2)+230], None, fx=1.6, fy=1.6))
     h = min(x.shape[0] for x in show); cv2.imwrite('picture_body.png', np.hstack([x[:h] for x in show]))
+    if known: return p.numpy().astype(float), a, masks, [dict(shift=shift[i].detach().numpy(), size=float(size), far=float(far), eye=float(eye)) for i in range(3)]
     P = (q*long).detach().numpy(); I = idc.detach().numpy(); state = lambda P_: m(T(I), T(P_), torch.zeros(1, 72), False)
     with torch.no_grad(): rest, st = state(P); posed, ps = state(q.detach().numpy())
     os.makedirs(ROOT+NAME+'/out', exist_ok=True); np.savez(ROOT+NAME+'/person.npz', P=rest[0].numpy()/100, F=like['F'], part=part, pose=P, posture=q.detach().numpy(), idc=I, ex=np.zeros((1, 72), np.float32), state=st[0].numpy(), rstate=st[0].numpy(), rest=rest[0].numpy()/100, size=like['size'], neck=like['neck'])
@@ -162,28 +164,65 @@ def whole(NAME, how):
     mid = (c['l']+c['r']*[-1, 1, 1])/2; c = {'l': mid, 'r': mid*[-1, 1, 1]}
     for s, n in (('l', 'LeftEye'), ('r', 'RightEye')):
         i = NAMES.index(n); eyes[f'eye_{s}/V'] = eyes[f'eye_{s}/V']-D['J'][i]+c[s]; J[i] = c[s]; near = np.where(np.linalg.norm(X-c[s], axis=1) < .03)[0]; d = X[near]-c[s]; r = np.linalg.norm(d, axis=1); k = (r < .01245) & (d[:, 2] > 0); X[near[k]] = c[s]+d[k]/r[k, None]*.01245
-    # the rims of the lids lie on the ball, and the skin round about goes with them
+    # ears first, then the rims of the lids: they lie on the ball, where the picture shows them, and the skin round about goes with them
     import scipy.sparse as sp, scipy.sparse.linalg as sl
-    move, hold = np.zeros_like(X), np.zeros(len(X)); skin_ = np.delete(F, np.r_[caps['cap_l'], caps['cap_r']], 0)
-    for s in 'lr': i = caps['loop_'+s]; d = X[i]-c[s]; q = np.linalg.norm(d, axis=1); side = np.clip((np.abs(d[:, 0])-.008)/.005, 0, 1); move[i] = d/q[:, None]*(np.clip(q, .01245, .0129+.003*side)-q)[:, None]; hold[i] = 1e4; print('rim of the lid', s, 'moved by up to %.1f mm' % (1000*np.linalg.norm(move[i], axis=1).max()))
+    if 'ear' in how: X = ears(X, part, how['ear'], Z)
+    move, hold = np.zeros_like(X), np.zeros(len(X)); skin_ = np.delete(F, np.r_[caps['cap_l'], caps['cap_r']], 0); clean = 'l' if how.get('fringe', 'left') == 'left' else 'r'; M = Z['marks'][0]; flip = np.array([-1., 1, 1])
+    UP = {'l': [362, 398, 384, 385, 386, 387, 388, 466, 263], 'r': [133, 173, 157, 158, 159, 160, 161, 246, 33]}; LOW = {'l': [362, 382, 381, 380, 374, 373, 390, 249, 263], 'r': [133, 155, 154, 153, 145, 144, 163, 7, 33]}
+    def back_(px, c_):          # where the line of sight through a pixel meets the ball, or the plane of the corner beside it
+        z = np.full(len(px), c_[2]+.011)
+        for _ in range(12):
+            q3 = Z['r0'][2]@np.stack([np.zeros(len(px)), np.zeros(len(px)), z-Z['top'][2]]); k = Z['far']/(Z['far']-q3); q1, q2 = (px[:, 0]-Z['t0'][0])/(Z['s0']*k), -(px[:, 1]-Z['t0'][1])/(Z['s0']*k); w_ = np.stack([q1, q2, q3], 1)@Z['r0']+Z['top']; rr = (w_[:, 0]-c_[0])**2+(w_[:, 1]-c_[1])**2; z = c_[2]+np.sqrt(np.maximum(.0126**2-rr, .0062**2))
+        return np.c_[w_[:, :2], z]
+    up, low_ = (back_(M[q[clean]], c[clean]) for q in (UP, LOW))
+    for s in 'lr':
+        i = caps['loop_'+s]; u, l = (up, low_) if s == clean else (up*flip, low_*flip); sg = 1 if s == 'l' else -1; L = X[i]; n_ = len(i); x = L[:, 0]*sg; inn, out_ = x.argmin(), x.argmax(); r1 = np.arange(inn, inn+(out_-inn) % n_+1) % n_; r2 = np.arange(out_, out_+(inn-out_) % n_+1) % n_; top_ = r1 if L[r1][:, 1].mean() > L[r2][:, 1].mean() else r2
+        t = (x-x.min())/np.ptp(x); goal = np.zeros_like(L)
+        for k_, line in ((np.arange(n_), l), (top_, u)): e = line[:, 0]*sg; o = np.argsort(e); f_ = (e[o]-e.min())/np.ptp(e); goal[k_] = np.stack([np.interp(t[k_], f_, line[o, j]) for j in range(3)], 1)
+        move[i] = goal-L; hold[i] = 1e4; print('lid', s, 'opens %.1f mm, was %.1f' % (1000*(np.interp(.5, *(lambda q: (np.sort(t[q]), goal[q][np.argsort(t[q]), 1]))(top_))-np.interp(.5, *(lambda q: (np.sort(t[q]), goal[q][np.argsort(t[q]), 1]))(np.setdiff1d(np.arange(n_), top_)))), 1000*(L[top_, 1].max()-L[:, 1].min())), 'moved by up to %.1f' % (1000*np.linalg.norm(move[i], axis=1).max()))
     near = np.min([np.linalg.norm(X-c[s], axis=1) for s in 'lr'], 0); hold[(near > .024) & (hold == 0)] = 1e4; A = adjacency(skin_, len(X)); G = sp.identity(len(X))-sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(), 1))@A; X = X+sl.splu((sp.diags(np.maximum(hold, 1e-9))+(G.T@G)).tocsc()).solve(hold[:, None]*move)
     for s in 'lr': d = X-c[s]; q = np.linalg.norm(d, axis=1); k = (q < .01245) & (d[:, 2] > 0); X[k] = c[s]+d[k]/q[k, None]*.01245
     low = X[:, 1].min(); X[:, 1] -= low; J[:, 1] -= low; tips[:, 1] -= low
     for k in eyes:
         if k.endswith('/V'): eyes[k][:, 1] -= low
-    np.savez_compressed(ROOT+NAME+'/rest.npz', X=X, F=F, part=part, B=D['B'], J=J, names=NAMES, parents=PARENT, tips=tips, tip_names=list(TIPS), **eyes); np.savez(ROOT+NAME+'/wrap.npz', X=X, F=F, part=part, **{k: W[k] for k in ('state', 'rstate', 'pose', 'ex')}, idc=Z['idc']); shutil.copy(ROOT+how['like']+'/head_raw.npz', ROOT+NAME+'/head_raw.npz')
+    np.savez_compressed(ROOT+NAME+'/rest.npz', X=X, F=F, part=part, B=D['B'], J=J, names=NAMES, parents=PARENT, tips=tips, tip_names=list(TIPS), M=np.tile(np.eye(3, 4), (len(NAMES), 1, 1)), **eyes); np.savez(ROOT+NAME+'/wrap.npz', X=X, F=F, part=part, **{k: W[k] for k in ('state', 'rstate', 'pose', 'ex')}, idc=Z['idc'], low=low); shutil.copy(ROOT+how['like']+'/head_raw.npz', ROOT+NAME+'/head_raw.npz')
     print('eyes %.1f mm apart, %.3f m tall' % (1000*np.linalg.norm(c['l']-c['r']), np.ptp(X[:, 1])))
 
 
+def ears(X, part, box, Z):
+    """Both ears moved and sized until the near one fills its box in the profile (left, top, right, bottom, read off the picture)."""
+    base = np.load('mhr/assets/lod1.npz')['base_shape']/100.; hd = part == 'head'; at = base[hd].mean(0); y, z = base[:, 1]-at[1], base[:, 2]-at[2]          # where the ear lies on the shared mesh: 34 by 52 mm, read off a picture of it
+    away = np.hypot((z+.0716)/.017, (y+.0123)/.026); side = np.abs(base[:, 0]); far = side[hd].max(); w = np.where(hd & (side > .05), np.clip((1.75-away)/.55, 0, 1), 0); w = w*w*(3-2*w); near = hd & (away < 1.12) & (side > far-.020) & (X[:, 0] < 0)
+    cam = lambda p: (lambda q: np.stack([Z['t2'][0]+q[:, 0]*Z['s2']*Z['far']/(Z['far']-q[:, 2]), Z['t2'][1]-q[:, 1]*Z['s2']*Z['far']/(Z['far']-q[:, 2])], 1))((p-Z['top'])@Z['r2'].T)
+    q = cam(X[near]); lo, hi = q.min(0), q.max(0); want = np.array(box, float); k = (want[2:]-want[:2])/(hi-lo); mid, goal = (lo+hi)/2, (want[:2]+want[2:])/2; print('ear: %.0f by %.0f mm, was %.0f by %.0f, moved %.0f mm back and %.0f up' % (*(1000*(want[2:]-want[:2])/Z['s2']), *(1000*(hi-lo)/Z['s2']), -1000*(goal-mid)[0]/Z['s2'], -1000*(goal-mid)[1]/Z['s2']))
+    c = np.array([X[near][:, 1].min()+X[near][:, 1].max(), X[near][:, 2].min()+X[near][:, 2].max()])/2; Y = X.copy(); y, z = X[:, 1], X[:, 2]; Y[:, 2] = z+w*((c[1]+(goal-mid)[0]/Z['s2']+(z-c[1])*k[0])-z); Y[:, 1] = y+w*((c[0]-(goal-mid)[1]/Z['s2']+(y-c[0])*k[1])-y); return Y
+
+
+def solid(X, F):
+    from embreex.rtcore_scene import EmbreeScene; from embreex.mesh_construction import TriangleMesh
+    caps = np.load('data/mhr_eyes.npz'); s = EmbreeScene(); TriangleMesh(s, X[np.delete(F, np.r_[caps['cap_r'], caps['cap_l']], 0)].astype(np.float32)); return s
+
+
+def relief(C, m, fine, strong=1.5):
+    L = C@np.array([.3, .59, .11], np.float32); h = np.clip((L-cv2.GaussianBlur(L, (0, 0), fine))/255, -.04, .04); h = cv2.GaussianBlur(h, (0, 0), .9); n = np.dstack([-cv2.Sobel(h, cv2.CV_32F, 1, 0)*strong, cv2.Sobel(h, cv2.CV_32F, 0, 1)*strong]); n = np.dstack([n, np.sqrt(np.clip(1-(n**2).sum(-1), .05, 1))]); return np.where(m[..., None], n, [0, 0, 1]), h
+
+
+def pores(size, seed=2):
+    rng = np.random.default_rng(seed); return sum(cv2.resize(cv2.GaussianBlur(rng.normal(size=(size//k, size//k)).astype(np.float32), (0, 0), 1.2), (size, size), interpolation=cv2.INTER_CUBIC)*v for k, v in ((1, 4.), (2, 4.), (8, 4.), (32, 5.)))
+
+
+def save(a, path, size): Image.fromarray(np.clip(a+.5, 0, 255).astype(np.uint8)).resize((size, size), Image.LANCZOS).save(path)
+
+
 def skin(NAME, how):
-    """The three pictures laid onto the head, each where it looks straight at it. What hair covers is taken from the other half of the face. Then on like a person that was mixed."""
-    import mix; from bake import layout, fill; from embreex.rtcore_scene import EmbreeScene; from embreex.mesh_construction import TriangleMesh; import shutil
-    S = 2048; a, cut, masks = panels(ROOT+f'pictures/{NAME}/face.png'); Z = np.load(ROOT+NAME+'/face_fit.npz'); X, top, far = Z['X'], Z['top'], float(Z['far']); W = np.load(ROOT+NAME+'/wrap.npz', allow_pickle=True); F, part = W['F'], W['part']; R = np.load(ROOT+NAME+'/head_raw.npz'); ab, ff = R['ab'], R['ff']; q = np.load('mhr/assets/lod1.npz'); uv, uf = q['texcoords'].astype(float), q['texcoord_faces']; u2 = (uv-ab[:2])/(ab[2:]-ab[:2])
-    P, N, _, m = layout(X, normals(X, F), X, F[ff], u2, uf[ff], S); N = N/(np.linalg.norm(N, axis=2, keepdims=True)+1e-9); caps = np.load('data/mhr_eyes.npz'); scene = EmbreeScene(); solid = np.delete(F, np.r_[caps['cap_r'], caps['cap_l']], 0) if 'cap_r' in caps else F; TriangleMesh(scene, X[solid].astype(np.float32)); lum = a.astype(np.float32)@np.array([.11, .59, .3], np.float32); sums, weights, single = 0, 0, []
+    """The three pictures laid onto the head, each where it looks straight at it. What hair covers is taken from the other half of the face. Nothing is anybody else's."""
+    import iris; from bake import layout, fill
+    S = 4096; a, cut, masks = panels(ROOT+f'pictures/{NAME}/face.png'); Z = np.load(ROOT+NAME+'/face_fit.npz'); W = np.load(ROOT+NAME+'/wrap.npz', allow_pickle=True); top, far = Z['top'], float(Z['far']); X = W['X']+[0, float(W['low']), 0]; F, part = W['F'], W['part']; R = np.load(ROOT+NAME+'/head_raw.npz'); ab, ff = R['ab'], R['ff']; q = np.load('mhr/assets/lod1.npz'); uv, uf = q['texcoords'].astype(float), q['texcoord_faces']; u2 = (uv-ab[:2])/(ab[2:]-ab[:2]); base = q['base_shape']/100.
+    P, N, _, m = layout(X, normals(X, F), base, F[ff], u2, uf[ff], S); N = N/(np.linalg.norm(N, axis=2, keepdims=True)+1e-9); scene = solid(X, F); lum = a.astype(np.float32)@np.array([.11, .59, .3], np.float32); single, crown, known = [], np.zeros((S, S), np.float32), np.zeros((S, S), np.float32)
     for i in range(3):
-        r, t, s = Z[f'r{i}'], Z[f't{i}'], float(Z[f's{i}']); z = (P-top)@r.T; k = far/(far-z[..., 2]); px = np.stack([t[0]+z[..., 0]*k*s, t[1]-z[..., 1]*k*s], 2).astype(np.float32); eye = top+np.array([0, 0, far])@r; to = eye-P; to /= np.linalg.norm(to, axis=2, keepdims=True); face = (to*N).sum(2); on = m & (face > .15); hit = np.zeros(m.shape, bool); hit[on] = scene.run((P[on]+N[on]*.0012).astype(np.float32), to[on].astype(np.float32)) >= 0
+        r, t, s = Z[f'r{i}'], Z[f't{i}'], float(Z[f's{i}']); z = (P-top)@r.T; k = far/(far-z[..., 2]); px = np.stack([t[0]+z[..., 0]*k*s, t[1]-z[..., 1]*k*s], 2).astype(np.float32); eye = top+np.array([0, 0, far])@r; to = eye-P; to /= np.linalg.norm(to, axis=2, keepdims=True); face = (to*N).sum(2).astype(np.float32); on = m & (face > .12); hit = np.zeros(m.shape, bool); hit[on] = scene.run((P[on]+N[on]*.0012).astype(np.float32), to[on].astype(np.float32)) >= 0; see = on & ~hit
         # hair: dark, and hanging together with the crown
-        dark = (lum < how.get('dark', 62)).astype(np.uint8); dark[:, :cut[i]] = 0; dark[:, cut[i+1]:] = 0; dark = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((3, 3))); l_, n_ = nd.label(dark); size = nd.sum(dark, l_, range(1, n_+1)); hair = l_ == 1+int(np.argmax(size)); hair = cv2.dilate(hair.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))); bad = (hair > 0) | ~masks[i]; ground = cv2.erode(1-bad.astype(np.uint8), np.ones((7, 7))); soft = cv2.GaussianBlur(ground.astype(np.float32), (0, 0), 3)*ground
+        dark = (lum < how.get('dark', 62)).astype(np.uint8); dark[:, :cut[i]] = 0; dark[:, cut[i+1]:] = 0; dark = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((3, 3))); l_, n_ = nd.label(dark); size = nd.sum(dark, l_, range(1, n_+1)); hair = (l_ == 1+int(np.argmax(size))).astype(np.uint8); core = cv2.erode(cv2.morphologyEx(hair, cv2.MORPH_CLOSE, np.ones((9, 9))), np.ones((9, 9))); hair = cv2.dilate(hair, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15))); bad = (hair > 0) | ~masks[i]
         M = Z['marks'][0 if i == 0 else i]; level = M[[33, 263], 1].mean(); long = M[152, 1]-level; bad_ = np.zeros(a.shape[:2], bool); y_, x_ = np.mgrid[0:a.shape[0], 0:a.shape[1]]
         if i < 2:          # strands of the fringe: thin, darker than the skin beside them. What lies behind them, towards the hair, goes too
             thin = cv2.morphologyEx(cv2.GaussianBlur(lum, (0, 0), 1), cv2.MORPH_CLOSE, np.ones((25, 25)))-cv2.GaussianBlur(lum, (0, 0), 1) > 14; left = how.get('fringe', 'left') == 'left'; inner, outer = (M[285 if left else 55, 0], M[33 if left else 263, 0])
@@ -191,19 +230,108 @@ def skin(NAME, how):
                 end = inner-6 if y < level-long*.10 else outer-6; x = np.where(thin[y, cut[i]:cut[i+1]] | (hair[y, cut[i]:cut[i+1]] > 0))[0]+cut[i]; x = x[x < end] if left else x[x > 2*M[1, 0]-end]
                 if len(x): bad_[y, cut[i]:x.max()+14] = left; bad_[y, x.min()-14:cut[i+1]] |= not left
         else: bad_ |= y_ < level+long*.12
+        if i == 2 and 'ear' in how: b = how['ear']; bad_[int(b[1])-4:int(b[3])+6, int(b[0])-6:int(b[2])+8] = False; bad[int(b[1]):int(b[3])+4, int(b[0])-2:int(b[2])+4] &= hair[int(b[1]):int(b[3])+4, int(b[0])-2:int(b[2])+4] > 0
         shirt = cv2.medianBlur(((a[..., 0].astype(np.float32) > a[..., 2]) & masks[i]).astype(np.uint8), 7); shirt[:int(M[152, 1])] = 0; row = np.where(shirt[:, cut[i]:cut[i+1]].sum(1) > 15)[0]; bad_ |= y_ > (row.min()-10 if len(row) else 1e9)
-        soft = soft*(1-cv2.GaussianBlur(bad_.astype(np.float32), (0, 0), 4))*~bad_
-        blue = a[..., 0].astype(np.float32) > a[..., 2]; soft *= 1-cv2.dilate((cv2.medianBlur(blue.astype(np.uint8), 7)*(np.arange(a.shape[0])[:, None] > float(Z['t0'][1]))).astype(np.uint8), np.ones((15, 15)))          # the shirt
-        C = cv2.remap(a, px[..., 0], px[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)[..., ::-1]; w = cv2.remap(soft, px[..., 0], px[..., 1], cv2.INTER_LINEAR)*on*~hit*np.clip((face-.2)/.6, 0, 1)**2; w = cv2.GaussianBlur(cv2.erode(w.astype(np.float32), np.ones((5, 5))), (0, 0), 3)*(w > 0); single.append((C, w))
-    # one light for all: the broad tone of the second and third picture goes to that of the first where both see
-    C0, w0 = single[0]; out = [(C0, w0*2.5)]
-    for C, w in single[1:]: both = np.minimum(w0, w); d = np.log((C0+4)/(C+4)); g = fill(d, np.clip(both*3, 0, 1)*(both > .05)); g = cv2.GaussianBlur(g.astype(np.float32), (0, 0), S/24); out.append((C*np.exp(g), w))
-    full = sum(C*(w**2)[..., None] for C, w in out)/np.maximum(sum(w**2 for C, w in out), 1e-6)[..., None]; w = np.clip(np.max([w for C, w in out], 0)*2, 0, 1); C2, w2 = full[:, ::-1], w[:, ::-1]*.9; own = np.clip(w*1.6, 0, 1); K = full*own[..., None]+C2*((1-own)*np.clip(w2*1.6, 0, 1))[..., None]; k = own+(1-own)*np.clip(w2*1.6, 0, 1); K = fill(K/np.maximum(k, 1e-3)[..., None], k*(k > .1)); print('seen: %.0f %% of the head, with the other half %.0f %%' % (100*(w > .5)[m].mean(), 100*(k > .5)[m].mean()))
-    src = ROOT+NAME+'_photo/'; os.makedirs(src+'out', exist_ok=True); Image.fromarray(np.clip(K, 0, 255).round().astype(np.uint8)).resize((4096, 4096), Image.LANCZOS).save(src+'out/head_albedo.png')
-    for n in ('head_normal', 'head_surface'): shutil.copy(ROOT+how['like']+f'/out/{n}.png', src+f'out/{n}.png')
-    Image.fromarray((np.clip(k, 0, 1)*255).astype(np.uint8)).resize((900, 900)).save('picture_seen.png'); me = NAME+'_photo'; mix.skin(NAME, {'tone': {me: 1.}, 'detail': {'all': {me: 1.}, 'crown': {how['scalp']: 1.}, 'ears': {how['scalp']: 1.}}, 'scalp': how['scalp'], 'eyes': how['eyes'], 'body': how['body'], 'even': how.get('even', 0.)}); mix.look(NAME)
+        ground = cv2.erode(1-(bad | bad_).astype(np.uint8), np.ones((7, 7))); soft = cv2.GaussianBlur(ground.astype(np.float32), (0, 0), 3)*ground
+        C = cv2.remap(a, px[..., 0], px[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)[..., ::-1]; w = cv2.remap(soft, px[..., 0], px[..., 1], cv2.INTER_LINEAR)*see*np.clip((face-.2)/.6, 0, 1)**2; w = cv2.GaussianBlur(cv2.erode(w.astype(np.float32), np.ones((9, 9))), (0, 0), 6)*(w > 0); single.append((C, w)); h = cv2.remap(core.astype(np.float32), px[..., 0], px[..., 1], cv2.INTER_LINEAR)*see*(face > .25); crown = np.maximum(crown, h); known = np.maximum(known, see*(face > .25)*1.)
+    C0, w0 = single[0]; out = [(C0, w0*2.5)]          # one light for all: the broad tone of the second and third picture goes to that of the first where both see
+    small = lambda x: cv2.resize(x.astype(np.float32), (1024, 1024), interpolation=cv2.INTER_AREA); big = lambda x: cv2.resize(x, (S, S), interpolation=cv2.INTER_CUBIC)
+    for C, w in single[1:]: both = small(np.minimum(w0, w)); d = np.log((small(C0)+4)/(small(C)+4)); g = fill(d, np.clip(both*3, 0, 1)*(both > .05)); out.append((C*np.exp(big(cv2.GaussianBlur(g.astype(np.float32), (0, 0), 42))), w))
+    full = sum(C*(w**2)[..., None] for C, w in out)/np.maximum(sum(w**2 for C, w in out), 1e-6)[..., None]; w = np.clip(np.max([w for C, w in out], 0)*2, 0, 1); own = np.clip(w*1.6, 0, 1); other = full[:, ::-1].copy(); w2 = w[:, ::-1]
+    # a scar or mole of one half is not given to the other: small pale lines across the brow are filled from beside them
+    if how.get('scar'):
+        x0, y0, x1, y1 = how['scar']; box = np.zeros(a.shape[:2], np.float32); box[y0:y1, x0:x1] = 1; r, t, s = Z['r0'], Z['t0'], float(Z['s0']); z = (P-top)@r.T; k = far/(far-z[..., 2]); on = cv2.remap(box, (t[0]+z[..., 0]*k*s).astype(np.float32), (t[1]-z[..., 1]*k*s).astype(np.float32), cv2.INTER_LINEAR)*m > .5; on = on[:, ::-1]; j = np.where(on); sl_ = slice(max(j[0].min()-40, 0), j[0].max()+40), slice(max(j[1].min()-40, 0), j[1].max()+40); part_ = np.clip(other[sl_], 0, 255).astype(np.uint8); L = part_.astype(np.float32)@np.array([.3, .59, .11], np.float32); line = (cv2.morphologyEx(L, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (45, 45))) > 16) & on[sl_]; line = cv2.dilate(line.astype(np.uint8), np.ones((9, 9))); other[sl_] = cv2.inpaint(part_, line, 9, cv2.INPAINT_TELEA)
+    K = full*own[..., None]+other*((1-own)*np.clip(w2*1.6, 0, 1))[..., None]; k = own+(1-own)*np.clip(w2*1.6, 0, 1); print('seen: %.0f %% of the head, with the other half %.0f %%' % (100*(w > .5)[m].mean(), 100*(k > .5)[m].mean())); K = K/np.maximum(k, 1e-3)[..., None]; throat = m & (P[..., 1] < top[1]-.13) & (k > .6); K = fill(K, k*(k > .1)).astype(np.float32); down_ = np.clip((float(np.quantile(P[..., 1][throat], .1))+.012-P[..., 1])/.02, 0, 1)*m if throat.any() else np.zeros((S, S)); K = K*(1-down_[..., None])+np.median(K[throat], 0)*down_[..., None] if throat.any() else K
+    # the picture's own grain is no skin: curls some pixels long. Evened out away from the features, with pores instead
+    s_ = np.clip(K, 0, 255).astype(np.uint8); calm = cv2.resize(cv2.bilateralFilter(cv2.resize(s_, (2048, 2048), interpolation=cv2.INTER_AREA), 11, 16, 6), (S, S), interpolation=cv2.INTER_CUBIC).astype(np.float32); edge = K@np.array([.3, .59, .11], np.float32); edge = cv2.GaussianBlur(np.abs(edge-cv2.GaussianBlur(edge, (0, 0), 24)), (0, 0), 24); g = np.clip((edge-5)/6, 0, 1)[..., None]; K = K*g+calm*(1-g)
+    # roots of hair: where every picture that looks there sees hair, on this half and the other, and no skin
+    k_ = np.maximum(known, known[:, ::-1]); h = np.maximum(crown, crown[:, ::-1])*(k < .25); h = fill(cv2.resize(h, (1024, 1024), interpolation=cv2.INTER_AREA), (cv2.resize(k_, (1024, 1024), interpolation=cv2.INTER_AREA) > .9).astype(np.float32)); h = cv2.erode((h > .5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))).astype(np.float32); h = cv2.GaussianBlur(h, (0, 0), 11); h = cv2.resize(h, (S, S)); no = pores(S, 5); no /= no.std(); roots = np.clip((h+no*.10*np.clip(4*h*(1-h), 0, 1)-.35)/.3, 0, 1); hairc = np.array(how.get('hair_color', [24, 20, 18]), np.float32)
+    lit = np.clip(K, 0, 255)*(1+pores(S)[..., None]/255*.55*(1-g*.6)); out = lit*(1-roots[..., None]*.86)+hairc*roots[..., None]*.86; out = np.where(m[..., None], out, fill(cv2.resize(out, (2048, 2048), interpolation=cv2.INTER_AREA).astype(np.float32), cv2.resize(m.astype(np.float32), (2048, 2048), interpolation=cv2.INTER_AREA) >= 1).repeat(2, 0).repeat(2, 1)); O = ROOT+NAME+'/out/'; os.makedirs(O, exist_ok=True)
+    n, h1 = relief(out.astype(np.float32), m, 9); n[..., :2] *= (1-roots[..., None]*.7); front = base[part == 'head'][:, 2].max(); mk = Z['marks'][0]; lips = np.clip((out[..., 0]-out[..., 1]-58)/22, 0, 1)*(np.abs(P[..., 1]-top[1]-(-(mk[[13, 14], 1].mean()-Z['t0'][1])/Z['s0'])) < .016)*(np.abs(P[..., 0]) < .034)*(P[..., 2] > X[part == 'head'][:, 2].max()-.06)
+    glo = np.maximum((.13+.07*np.clip(1-np.abs(P[..., 0])/.045, 0, 1)*(P[..., 2] > X[part == 'head'][:, 2].max()-.06))*(1-.5*roots), lips*.33)+np.clip(h1*1.5, -.05, .05); save(out, O+'head_albedo.png', S); save((n*.5+.5)*255, O+'head_normal.png', S); save(np.dstack([glo*255, 255-255*roots, 255*roots]), O+'head_surface.png', 1024)
+    c = Z['marks'][0][468]; rad = np.linalg.norm(Z['marks'][0][469:473]-c, axis=1).mean(); y_, x_ = np.mgrid[0:a.shape[0], 0:a.shape[1]]; d = np.hypot(x_-c[0], y_-c[1])/rad; tone = np.median(a[(d > .5) & (d < .8) & (y_ > c[1]) & (lum < 120)], 0)[::-1]; tone = np.array(how.get('iris', tone*1.15)); print('iris', tone.round()); Image.fromarray(iris.picture(tone.tolist())).save(O+'eye_albedo.png')
+
+
+def trunk(NAME, how):
+    """Skin below the neck, from the three pictures in swimwear, in the tone of the head. What is worn in them stays on, so nobody is ever bare."""
+    from bake import layout, fill
+    P0, a, masks, cams = body(NAME, how, 'swim', True); S = 2048; W = np.load(ROOT+NAME+'/wrap.npz', allow_pickle=True); X, F, part = W['X'], W['F'], W['part']; R = np.load(ROOT+NAME+'/head_raw.npz'); ab, ff = R['ab'], R['ff']; rest = np.ones(len(F), bool); rest[ff] = False; q = np.load('mhr/assets/lod1.npz'); uv, uf = q['texcoords'].astype(float), q['texcoord_faces']; img = (a*255).astype(np.float32); P, N, _, m = layout(P0, normals(P0, F), P0, F[rest], uv, uf[rest], S); N /= np.linalg.norm(N, axis=2, keepdims=True)+1e-9; scene = solid(P0, F); limbs = layout(P0, normals(P0, F), np.repeat(np.isin(part, ['arm', 'hand'])[:, None], 3, 1).astype(float), F[rest], uv, uf[rest], S)[2][..., 0] > .5; LUM = np.array([.3, .59, .11], np.float32); got = []
+    for i, v in enumerate(VIEWS):
+        c = cams[i]; ax = {'front': (P[..., 0], P[..., 2], [0, 0, 1]), 'back': (-P[..., 0], -P[..., 2], [0, 0, -1]), 'side': (P[..., 2], -P[..., 0], [-1, 0, 0])}[v]; k = c['far']/(c['far']-ax[1]); px = np.stack([c['shift'][0]+ax[0]*k*c['size'], c['shift'][1]-((P[..., 1]-c['eye'])*k+c['eye'])*c['size']], 2).astype(np.float32); eye = np.array(ax[2])*c['far']+[0, c['eye'], 0]; to = eye-P; to /= np.linalg.norm(to, axis=2, keepdims=True); face = (to*N).sum(2); on = m & (face > .15); hit = np.zeros(m.shape, bool); hit[on] = scene.run((P[on]+N[on]*.002).astype(np.float32), to[on].astype(np.float32)) >= 0
+        ground = cv2.GaussianBlur(cv2.erode(masks[i].astype(np.uint8), np.ones((5, 5))).astype(np.float32), (0, 0), 1.2); C = cv2.remap(img, px[..., 0], px[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)[..., ::-1]; w = cv2.remap(ground, px[..., 0], px[..., 1], cv2.INTER_LINEAR); w = np.where(w > .97, w, 0)*on*~hit*(~limbs | cv2.erode(((C[..., 0] > C[..., 2]*1.12) & (C[..., 0] > 60)).astype(np.uint8), np.ones((7, 7))).astype(bool))*np.clip((face-.2)/.6, 0, 1)**2; got.append((C, w.astype(np.float32)))
+    layout_trunk = layout(P0, normals(P0, F), np.repeat(np.isin(part, ['trunk', 'leg'])[:, None], 3, 1).astype(float), F[rest], uv, uf[rest], S)[2][..., 0]
+    # what the lamps did to a body of one colour: brightness as a smooth function of the way the skin faces, taken out
+    skin_ = lambda C: (C[..., 0] > C[..., 2]*1.12) & (C[..., 0] > 60); sh = lambda n: np.stack([np.ones(n.shape[:-1]), n[..., 0], n[..., 1], n[..., 2], n[..., 0]*n[..., 1], n[..., 1]*n[..., 2], n[..., 2]**2, n[..., 0]*n[..., 2], n[..., 0]**2-n[..., 1]**2], -1); flat = []
+    for C, w in got: k = (w > .4) & skin_(C); b = np.linalg.lstsq(sh(N[k][::7]), np.log(C[k][::7]@LUM+4), rcond=None)[0]; f = sh(N)@b; f = f-np.median(f[k]); flat.append((C*np.exp(-f*how.get('unlit', .8))[..., None], w))
+    ref = np.median(flat[0][0][(flat[0][1] > .4) & skin_(flat[0][0])], 0); flat = [(C*(ref/np.median(C[(w > .4) & skin_(C)], 0)), w) for C, w in flat]; full = sum(C*(w**2)[..., None] for C, w in flat)/np.maximum(sum(w**2 for C, w in flat), 1e-6)[..., None]; w = np.clip(np.max([w for C, w in flat], 0)*2, 0, 1)
+    # the other half of the body: by place, since the picture of the body is not laid out in halves
+    flip = np.array([-1., 1, 1]); idx = np.where(m); tree = cKDTree(P[idx][::3]); need = m & (w < .5); d, j = tree.query(P[need]*flip, workers=-1); src = tuple(i[::3][j] for i in idx); C2, w2 = np.zeros_like(full), np.zeros_like(w); C2[need] = full[src]; w2[need] = w[src]*(d < .006); own = np.clip(w*1.6, 0, 1); o2 = (1-own)*np.clip(w2*1.6, 0, 1); k = own+o2; print('seen: %.0f %% of the body, with the other half %.0f %%' % (100*(w > .5)[m].mean(), 100*(k > .5)[m].mean()))
+    mix_ = (full*own[..., None]+C2*o2[..., None])/np.maximum(k, 1e-3)[..., None]; clean_ = cv2.erode((k > .15).astype(np.uint8), np.ones((5, 5)))          # an arm before the hip leaves its edge on it
+    K = fill(mix_, k*clean_).astype(np.float32); level_ = P[..., 1]; cloth = (k > .3) & ~skin_(mix_) & (level_ > P0[part == 'leg'][:, 1].max()-.35) & (level_ < P0[part == 'trunk'][:, 1].max()-.1) & np.isin(layout(P0, normals(P0, F), np.repeat((part == 'hand')[:, None], 3, 1).astype(float), F[rest], uv, uf[rest], S)[2][..., 0] < .1, True)
+    for lo_ in np.arange(level_[cloth].min(), level_[cloth].max(), .01):          # a ring round the body at one height: where most of it is cloth, all of it is
+        ring_ = m & (np.abs(level_-lo_-.005) < .005) & (layout_trunk > .5); c_ = cloth & ring_; s_ = ring_ & (k > .3) & skin_(mix_)
+        if c_.sum() > 1.2*s_.sum(): fix = ring_ & ~cloth; K[fix] = np.median(mix_[c_], 0)
+    k = cv2.GaussianBlur(k.astype(np.float32), (0, 0), 4)
+    # one tone with the head: read at the seam, running out over the body
+    O = ROOT+NAME+'/out/'; H = cv2.GaussianBlur(np.asarray(Image.open(O+'head_albedo.png').convert('RGB')).astype(np.float32), (0, 0), 16); B_ = cv2.GaussianBlur(K, (0, 0), 6); at_ = lambda I, u: I[np.clip(((1-u[:, 1])*len(I)).astype(int), 0, len(I)-1), np.clip((u[:, 0]*len(I)).astype(int), 0, len(I)-1)]; u2 = (uv-ab[:2])/(ab[2:]-ab[:2]); fv, fu = F[ff].ravel(), uf[ff].ravel(); bv, bu = F[rest].ravel(), uf[rest].ravel(); both = np.intersect1d(fv, bv); one = lambda v, u: dict(zip(v, u)); hu, bu_ = one(fv, fu), one(bv, bu); go = np.zeros((len(X), 3)); hold = np.full(len(X), 1e-6); go[both] = np.log((at_(H, u2[[hu[v] for v in both]])+3)/(at_(B_, uv[[bu_[v] for v in both]])+3)); mean = np.median(go[both], 0); hold[both] = 1e3; print('the body becomes %s of its picture to go with the head' % np.exp(mean).round(2))
+    import scipy.sparse as sp, scipy.sparse.linalg as sl
+    A = adjacency(F, len(X)); G = sp.diags(np.asarray(A.sum(1)).ravel())-A; hold = np.where(hold > 1, 1e3, 3e-3); go = sl.splu((sp.diags(hold)+G).tocsc()).solve(hold[:, None]*np.where(hold[:, None] > 1, go, mean)); T_ = layout(X, normals(X, F), go, F[rest], uv, uf[rest], S)[2]; T_ = fill(T_, m.astype(np.float32)); worn = cv2.GaussianBlur(((~skin_(K)) & (P[..., 1] > .5) & m).astype(np.float32), (0, 0), 1.5)[..., None]; out = K*np.exp(T_*(1-worn))
+    out = cv2.resize(out.astype(np.float32), (4096, 4096), interpolation=cv2.INTER_CUBIC); m4 = cv2.resize(m.astype(np.uint8), (4096, 4096), interpolation=cv2.INTER_NEAREST) > 0; out = out*(1+pores(4096)[..., None]/255*.9); n, h1 = relief(out, m4, 9, 1.); save(out, O+'body_albedo.png', 4096); save((n*.5+.5)*255, O+'body_normal.png', 4096); save(np.dstack([.13*255+h1*200, np.full(h1.shape, 255.), h1*0]), O+'body_surface.png', 512)
+    import mix; mix.look(NAME)
+
+
+def views(NAME, how, P):
+    """For points P (rest pose, soles on 0) their pixels in the three pictures of the face, and how squarely each camera looks at them, given the way out N."""
+    Z = np.load(ROOT+NAME+'/face_fit.npz'); low = float(np.load(ROOT+NAME+'/wrap.npz', allow_pickle=True)['low']); out = []
+    for i in range(3):
+        r, t, s_ = Z[f'r{i}'], Z[f't{i}'], float(Z[f's{i}']); q = (P+[0, low, 0]-Z['top'])@r.T; k = Z['far']/(Z['far']-q[..., 2]); eye = Z['top']-[0, low, 0]+np.array([0, 0, float(Z['far'])])@r; out.append((np.stack([t[0]+q[..., 0]*k*s_, t[1]-q[..., 1]*k*s_], -1), eye))
+    return out
+
+
+def shell(NAME, how):
+    """A captured head of hair that nobody captured: a shell round the skull, blown up until its outline fills that of the hair in every picture, with the pictures on it. Written like a scan, so that hair.py and cards.py take it from there."""
+    a, cut, masks = panels(ROOT+f'pictures/{NAME}/face.png'); W = np.load(ROOT+NAME+'/wrap.npz', allow_pickle=True); X, F, part = W['X'], W['F'], W['part']; hd = part == 'head'; r_ = np.load(ROOT+NAME+'/rest.npz', allow_pickle=True); J = r_['J']; eyes = np.stack([J[NAMES.index(n)] for n in ('RightEye', 'LeftEye')]); mid = np.array([0, eyes[0, 1]+.025, (X[hd][:, 2].max()+X[hd][:, 2].min())/2-.004]); lum = a.astype(np.float32)@np.array([.11, .59, .3], np.float32)
+    hairs = []
+    for i in range(3):
+        d = (lum < how.get('dark', 62)+10).astype(np.uint8); d[:, :cut[i]] = 0; d[:, cut[i+1]:] = 0; l, n = nd.label(cv2.morphologyEx(d, cv2.MORPH_CLOSE, np.ones((5, 5)))); size = nd.sum(d, l, range(1, n+1)); h = nd.binary_fill_holes(l == 1+int(np.argmax(size))); hairs.append(cv2.morphologyEx(h.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5))) > 0)
+    na, nl = 91, 180; el = np.linspace(-.62*np.pi/2, np.pi/2, na); az = np.linspace(-np.pi, np.pi, nl, endpoint=False); E, A_ = np.meshgrid(el, az, indexing='ij'); D = np.stack([np.sin(A_)*np.cos(E), np.sin(E), np.cos(A_)*np.cos(E)], -1).reshape(-1, 3); g = np.arange(na*nl).reshape(na, nl); G2 = np.roll(g, -1, 1); T_ = np.vstack([np.c_[g[:-1].ravel(), G2[:-1].ravel(), g[1:].ravel()], np.c_[G2[:-1].ravel(), G2[1:].ravel(), g[1:].ravel()]])
+    from embreex.rtcore_scene import EmbreeScene; from embreex.mesh_construction import TriangleMesh
+    sc = EmbreeScene(); TriangleMesh(sc, X[F[np.isin(part, ['head', 'neck'])[F].all(1)]].astype(np.float32)); hit = sc.run((mid+D*.4).astype(np.float32), (-D).astype(np.float32), output=True); R0 = np.where(hit['primID'] >= 0, .4-hit['tfar'], .08).reshape(na, nl); R0 = nd.gaussian_filter(R0, (1.5, 2), mode=('nearest', 'wrap')).ravel()
+    Rt, Dt, mt = T(R0), T(D), T(mid); up = np.clip((D[:, 1]+.35)/.6, 0, 1); start = T(.006+.020*up); off = start.clone().requires_grad_(True); o = torch.optim.Adam([off], lr=.0008); Z = np.load(ROOT+NAME+'/face_fit.npz'); low = float(W['low']); cam = [(T(Z[f'r{i}']), T(Z[f't{i}']), float(Z[f's{i}'])) for i in range(3)]; tp, far = T(Z['top']-[0, low, 0]), float(Z['far'])
+    lines = []
+    for i in range(3):          # only that part of the outline which is hair
+        l, n = outline(masks[i] | hairs[i], 1); near = cv2.dilate(hairs[i].astype(np.uint8), np.ones((9, 9)))[l[:, 1].astype(int).clip(0, a.shape[0]-1), l[:, 0].astype(int).clip(0, a.shape[1]-1)] > 0; sm = np.stack([nd.gaussian_filter1d(l[:, j], 7, mode='wrap') for j in (0, 1)], 1); lines.append((sm[near][::3], n[near][::3]))
+    def look(p, i): r, t, s_ = cam[i]; q = (p-tp)@r.T; k = far/(far-q[:, 2]); return torch.stack([t[0]+q[:, 0]*k*s_, t[1]-q[:, 1]*k*s_], 1)
+    Hh, Ww = a.shape[:2]
+    for step in range(320):
+        p = mt+Dt*(Rt+off)[:, None]; q = [look(p, i) for i in range(3)]
+        if step % 16 == 0:
+            rim = []
+            for i in range(3):
+                c = np.zeros((Hh, Ww), np.uint8); v = q[i].detach().numpy()
+                for t_ in v[T_].round().astype(np.int32): cv2.fillConvexPoly(c, t_, 1)
+                l, n = outline(c > 0, 1); d, k = cKDTree(v).query(l); u, w = np.unique(k, return_index=True); rim.append((u[d[w] < 6], n[w[d[w] < 6]]))
+            if step % 96 == 0: print(step, 'outline of the hair off by mm:', ', '.join('%.1f' % (1000/cam[i][2]*np.mean(cKDTree(q[i].detach().numpy()[rim[i][0]]).query(lines[i][0])[0])) for i in range(3)), flush=True)
+        L = 0
+        for i in range(3): u, n = rim[i]; c, cn = lines[i]; v = q[i][torch.as_tensor(u)]; d, j = cKDTree(np.c_[v.detach().numpy(), n*30]).query(np.c_[c, cn*30]); e = ((v[torch.as_tensor(j)]-T(c))*T(cn)).sum(1)/cam[i][2]*1000; L = L+torch.nn.functional.huber_loss(e, torch.zeros_like(e), delta=8.)
+        f = (off*1000).view(na, nl); L = L+how.get('even_hair', .9)*(((f[1:]-f[:-1])**2).mean()*6+((torch.roll(f, -1, 1)-f)**2*T(np.cos(el))[:, None]).mean()*6)+.010*((off-start)*1000).pow(2).mean()+.012*((f-torch.flip(torch.roll(f, -1, 1), [1]))**2).mean(); o.zero_grad(); L.backward(); o.step(); off.data.clamp_(.003, .09)
+    # finer, and each point asked: does the camera that looks straight at it see hair there?
+    K = 4; fine = lambda f: cv2.resize(np.hstack([f, f[:, :1]]).astype(np.float32), (nl*K+1, (na-1)*K+1), interpolation=cv2.INTER_LINEAR); r = fine((R0+off.detach().numpy()).reshape(na, nl)); ma, ml = r.shape; el2, az2 = np.linspace(el[0], el[-1], ma), np.linspace(-np.pi, np.pi, ml); E2, A2 = np.meshgrid(el2, az2, indexing='ij'); D2 = np.stack([np.sin(A2)*np.cos(E2), np.sin(E2), np.cos(A2)*np.cos(E2)], -1); V = mid+D2*r[..., None]; g = np.arange(ma*ml).reshape(ma, ml); Fh = np.vstack([np.c_[g[:-1, :-1].ravel(), g[:-1, 1:].ravel(), g[1:, :-1].ravel()], np.c_[g[:-1, 1:].ravel(), g[1:, 1:].ravel(), g[1:, :-1].ravel()]]); vv = V.reshape(-1, 3); Nn = normals(vv, Fh); Nn = Nn if (Nn*D2.reshape(-1, 3)).sum(1).mean() > 0 else -Nn
+    SZ = 4096; tall_ = SZ//2; im = lambda f: cv2.resize(f.astype(np.float32), (SZ, tall_), interpolation=cv2.INTER_LINEAR)[::-1]; P, N = im(V), im(Nn.reshape(ma, ml, 3)); N = N/(np.linalg.norm(N, axis=2, keepdims=True)+1e-9); got, skinw, hairw = [], np.zeros((tall_, SZ), np.float32), np.zeros((tall_, SZ), np.float32)
+    for i, (px, eye) in enumerate(views(NAME, how, P)):
+        # `dim`: what shines through between the strands is the ground, not hair
+        to = eye-P; to /= np.linalg.norm(to, axis=2, keepdims=True); face = (to*N).sum(2); w = np.clip((face-.10)/.7, 0, 1)**2; px = px.astype(np.float32); C = cv2.remap(a, px[..., 0], px[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)[..., ::-1]; dim = cv2.erode((hairs[i] & (cv2.GaussianBlur(lum, (0, 0), 1) < how.get('gleam', 88)) & cv2.erode(masks[i].astype(np.uint8), np.ones((9, 9))).astype(bool)).astype(np.uint8), np.ones((3, 3))).astype(np.float32); h = cv2.remap(cv2.GaussianBlur(hairs[i].astype(np.float32), (0, 0), 1.5), px[..., 0], px[..., 1], cv2.INTER_LINEAR); got.append((C, (w*h*cv2.remap(dim, px[..., 0], px[..., 1], cv2.INTER_LINEAR)).astype(np.float32))); hairw = np.maximum(hairw, w*(h > .5)); skinw = np.maximum(skinw, w*(h <= .5))
+    back = lambda x: x[:, ::-1]; full = sum(C*(w**2)[..., None] for C, w in got)/np.maximum(sum(w**2 for C, w in got), 1e-6)[..., None]; w = np.max([w for C, w in got], 0); own = np.clip(w/.12, 0, 1); w2 = back(w); o2 = (1-own)*np.clip(w2/.12, 0, 1); k = own+o2; from bake import fill
+    tone = np.median(full[w > .5], 0); C = (full*own[..., None]+back(full)*o2[..., None])/np.maximum(k, 1e-3)[..., None]; pad = lambda x: np.vstack([x, x]) if x.ndim == 2 else np.vstack([x, x]); C = fill(pad(C), pad(np.clip(k, 0, 1)*(k > .3)))[:tall_]; print('hair seen: %.0f %%, with the other half %.0f %% of the shell; its colour %s' % (100*(w > .12).mean(), 100*(k > .5).mean(), tone.round()))
+    say = np.where(np.maximum(hairw, skinw) > .06, hairw > skinw, np.where(np.maximum(back(hairw), back(skinw)) > .06, back(hairw) > back(skinw), True)); prof = np.where(hairs[2][:, cut[2]:int(cut[2]+(cut[3]-cut[2])*.45)].any(1))[0]; Zt = np.load(ROOT+NAME+'/face_fit.npz'); nape = float(Zt['top'][1])-low-(np.quantile(prof, .985)-Zt['t2'][1])/float(Zt['s2']); say &= P[..., 1] > nape; say = cv2.medianBlur(say.astype(np.uint8), 21)
+    lab_h = cv2.remap(say[::-1].astype(np.float32), ((A2+np.pi)/(2*np.pi)*(SZ-1)).astype(np.float32), ((E2-el2[0])/(el2[-1]-el2[0])*(tall_-1)).astype(np.float32), cv2.INTER_NEAREST).ravel() > .5
+    # one picture for shell and head, as a scan has it
+    q = np.load('mhr/assets/lod1.npz'); uv, uf = q['texcoords'].astype(float), q['texcoord_faces']; R = np.load(ROOT+NAME+'/head_raw.npz'); ab, ff = R['ab'], R['ff']; u2 = np.clip((uv-ab[:2])/(ab[2:]-ab[:2]), 0, 1); pic = np.zeros((SZ, SZ, 3), np.float32); pic[:tall_] = C; pic[tall_:, :tall_] = np.asarray(Image.open(ROOT+NAME+'/out/head_albedo.png').convert('RGB').resize((tall_, tall_), Image.LANCZOS)); th = np.c_[((A2+np.pi)/(2*np.pi)).ravel(), .5+.5*((E2-el2[0])/(el2[-1]-el2[0])).ravel()].clip(1e-4, 1-1e-4); tb = u2*.5
+    on = lab_h[Fh].any(1); fh = Fh[on]; v = np.vstack([vv, X]); f = np.vstack([fh, F[ff]+len(vv)]); t = np.vstack([th, tb]); g_ = np.vstack([fh, uf[ff]+len(th)]); lab = np.r_[np.where(lab_h, 1, 0), np.zeros(len(X), int)]; use = np.unique(f); again = np.full(len(v), -1); again[use] = np.arange(len(use)); v, f, lab = v[use], again[f], lab[use]
+    stem = settings(NAME)['stem']; save(pic, ROOT+f'{NAME}/{stem}_u0_v0_diffuse.png', SZ); Image.open(ROOT+f'{NAME}/{stem}_u0_v0_diffuse.png').save(ROOT+NAME+'/color8k.jpg', quality=95); np.savez(ROOT+NAME+'/scan.npz', v=v.astype(np.float32), t=t.astype(np.float32), f=f.astype(np.int32), g=g_.astype(np.int32)); np.save(ROOT+NAME+'/labels2.npy', lab); np.save(ROOT+NAME+'/labels.npy', lab); m = np.full((478, 3), np.nan); m[468:473], m[473:478] = eyes; np.savez(ROOT+NAME+'/fine.npz', scan=m); print('nape at %.3f, top of the hair %.3f, crown of the skull %.3f' % (nape, v[lab == 1][:, 1].max(), X[:, 1].max()))
+    import gl; tx = gl.tex(Image.fromarray(np.clip(pic, 0, 255).astype(np.uint8))); me = gl.mesh(v, f, normals(v, f), t=t, g=g_, tx=tx, lit=.15); gl.sheet([gl.draw([me], y, mid, .17, (560, 640), p) for y, p in ((0, 0), (.56, 0), (1.57, 0), (3.14, 0), (-1.57, 0), (0, 1.3))], 'picture_hair.png')
 
 
 if __name__ == '__main__':
     NAME = sys.argv[1]; HOW = settings(NAME)['picture']
-    for step in sys.argv[2:] or ['body', 'head', 'whole', 'skin']: print('==', step); globals()[step](NAME, HOW)
+    for step in sys.argv[2:] or ['body', 'head', 'whole', 'skin', 'trunk']: print('==', step); globals()[step](NAME, HOW)

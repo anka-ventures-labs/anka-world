@@ -6,7 +6,7 @@
   "older_woman": {"body": "mara", "moves": "f", "hair": "long", "top": "oxford", "legs": "straight_jeans", "feet": "plimsoll"}
  },
  "sets": {"f": "mara", "m": "owen"}, "stands": {"f": ["HSR0028-058"], "m": ["HSR0028-058", "HSR0081-074"]},
- "hair": {"long": "HSR0028-058", "short": "HSR0040-037"},
+ "hair": {"long": "HSR0028-058", "short": "HSR0040-037", "swept": "lead"},
  "garments": {
   "blouse": {"from": "HSR0028-058", "name": "top", "slot": "top"},
   "blue_jeans": {"from": "HSR0028-058", "name": "legs", "slot": "legs", "rough": 0.82, "plain": {}},
