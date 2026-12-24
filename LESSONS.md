@@ -176,5 +176,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Ask what makes a check fail.** "Every gun breaks things" passed for a stun gun that hit nothing, because crates cracked while they settled. A check looks at what was aimed at, and first that it was whole.
 - **Run a test with threads forty times.** One run in twelve failed. A thread was inside a function of the thing that was being freed. What runs beside the game is static and gets all it needs handed over.
 - **Test sizes far apart.** Joints were measured on shapes shrunk by two in a hundred. At 0.6 m nobody could tell, at 1 m nothing held together.
+- **Many shapes on one body: change them out of the world.** Taking 580 bricks from a standing wall cost 61 ms, for the engine made the body anew after each. With the body out of its space meanwhile it cost 3.
+- **Look at the fixes too.** Pushes were capped one by one. Once all blows of a frame came together, a shotgun threw shards at 84 m/s. The second look found it, the tests did not.
 - **No error is not a pass.** A test of the tests looked for `ERROR:` and called a crash "missed". Ask for the OK line and for no error.
 - **Count, do not remember.** A note said six long cracks and four short ones. Unrolled about the hole the photograph had five and five. Write the number down while looking, with the address beside it.

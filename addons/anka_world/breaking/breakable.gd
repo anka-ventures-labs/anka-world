@@ -10,7 +10,7 @@ extends Node3D
 #   wall.broke.connect(func(at, material, energy, pieces): ...)       for dust and sound
 #
 # `parts` are boxes: {"size": Vector3, "place": Transform3D}. What touches is joined, as by mortar, nails or glue. A part may carry a
-# "collar", the size of a box of mortar about it, which is drawn and solid until the part breaks.
+# "collar", an AABB of mortar about it in its own space, which is drawn and solid until the part breaks.
 const Cells := preload("res://addons/anka_world/breaking/cells.gd")
 const Patterns := preload("res://addons/anka_world/breaking/patterns.gd")
 const Chunk := preload("res://addons/anka_world/breaking/chunk.gd")
@@ -96,10 +96,17 @@ static func bricks(size: Vector3, brick := Vector3(0.215, 0.065, 0.1025), mortar
 				var long := minf(first, size.x / 2.0 - x)
 				out.append({"size": Vector3(long, brick.y, brick.z), "place": Transform3D(Basis.IDENTITY,
 						Vector3(x + long / 2.0, (y + 0.5) * (brick.y + mortar), (z - (deep - 1) / 2.0) * (brick.z + mortar))),
-						"collar": Vector3(long + mortar, brick.y + mortar, brick.z - 0.008)}) # raked out 4 mm deep. ESTIMATE
+						"collar": _collar(x, long, size.x / 2.0, brick, mortar)})
 				x += long + mortar
 				first = brick.x
 	return out
+
+
+# Mortar half way to each neighbour, none beyond the wall's ends, raked out 4 mm deep. ESTIMATE
+static func _collar(x: float, long: float, end: float, brick: Vector3, mortar: float) -> AABB:
+	var from := maxf(x - mortar / 2.0, -end) - x - long / 2.0
+	var to := minf(x + long + mortar / 2.0, end) - x - long / 2.0
+	return AABB(Vector3(from, -(brick.y + mortar) / 2.0, 0.004 - brick.z / 2.0), Vector3(to - from, brick.y + mortar, brick.z - 0.008))
 
 
 # A crate of boards about the origin: posts in the corners and boards all round.
@@ -165,7 +172,7 @@ func _open(at: Vector3, near: Vector3, middle: Vector3, cover: int, own: Array[R
 	var space := get_world_3d().direct_space_state
 	var out := 0.0
 	for to in [near, middle]:
-		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + (to - at) * 0.98, cover, own)).is_empty(): out += 0.5
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at, to - (to - at).limit_length(0.01), cover, own)).is_empty(): out += 0.5
 	return out
 
 
@@ -246,9 +253,6 @@ func _physics_process(_dt: float) -> void:
 		WorkerThreadPool.wait_for_task_completion(late[0])
 		_late.erase(late)
 		if chunks.has(late[2]): _shake(late[1], late[2], late[3], late[4], late[5], late[6], late[7], late[8])
-	var waited := _waiting
-	_waiting = []
-	for w in waited: if chunks.has(w[0]): _harm(w[0], w[0].global_transform * w[1], w[2], w[3], w[4], w[5], w[6])
 	# However many blows, a lump is taken apart and made anew once a frame.
 	for chunk in _blows.keys():
 		if chunks.has(chunk) and _is_busy(chunk): continue
@@ -258,6 +262,13 @@ func _physics_process(_dt: float) -> void:
 		var stood: bool = chunk.held
 		_part(chunk, blows)
 		if stood: _weigh_all()
+	# Only now those that waited, or a thing of many panes would hang there for as long as it is shot at.
+	var waited := _waiting
+	_waiting = []
+	for w in waited:
+		if not chunks.has(w[0]): continue
+		var at: Vector3 = w[0].global_transform * w[1]
+		_harm(w[0] if w[6] != null else _nearest(at), at, w[2], w[3], w[4], w[5], w[6])
 	# What bears too much gives way, one look a frame, so that a wall comes down and does not jump down.
 	for chunk in _weigh.keys():
 		if chunks.has(chunk) and _is_busy(chunk): continue
@@ -323,7 +334,7 @@ func _shake(plans: Array, chunk: Node, spot: Vector3, into: float, reach: float,
 		if not _blows.has(chunk): _blows[chunk] = []
 		_blows[chunk].append([at, push, reach, from])
 		return true
-	elif not chunk.held: _push(chunk, at, push, reach, from)
+	elif not chunk.held: _push(chunk, [[at, push, reach, from]])
 	return false
 
 
@@ -340,6 +351,8 @@ func _part(chunk: Node, blows: Array) -> void:
 	var out := [chunk]
 	for i in groups.size():
 		if i == keeps: continue
+		# More than may lie about would be made only to be cleared away. The groups are sorted, so these are the smallest.
+		if out.size() > Chunk.most and not (chunk.held and _is_held(groups[i])): continue
 		var other := Chunk.new(self, groups[i])
 		add_child(other)
 		other.global_transform = chunk.global_transform
@@ -350,14 +363,20 @@ func _part(chunk: Node, blows: Array) -> void:
 	chunk.bits.assign(groups[keeps])
 	var stood: bool = chunk.held
 	for one in out: one.settle(stood and _is_held(one.bits))
-	for one in out: for b in blows: _push(one, b[0], b[1], b[2], b[3])
+	for one in out: _push(one, blows)
+	# A blast that waits is meant for all that came off, a shot for what is there now.
+	for w in _waiting.duplicate(): if w[6] != null and is_same(w[0], chunk):
+		for one in out.slice(1): _waiting.append([one] + w.slice(1))
 
 
-func _push(chunk: Node, at: Vector3, push: Vector3, reach: float, from) -> void:
+func _push(chunk: Node, blows: Array) -> void:
 	if chunk.held: return
-	var far: float = chunk.middle().distance_to(at)
-	var by := push * exp(-far / maxf(reach * 1.5, 0.05))
-	if from != null: by = (chunk.middle() - from).normalized() * push.length() * exp(-far / maxf(reach * 3.0, 0.05))
+	var middle: Vector3 = chunk.middle()
+	var by := Vector3.ZERO
+	for b in blows: # [at, push, reach, from]
+		var far := middle.distance_to(b[0])
+		if b[3] == null: by += b[1] * exp(-far / maxf(b[2] * 1.5, 0.05))
+		else: by += (middle - b[3]).normalized() * b[1].length() * exp(-far / maxf(b[2] * 3.0, 0.05))
 	# Nothing small is thrown faster than a hard ball.
 	var fast := by.length() / maxf(chunk.mass, 0.01)
 	if fast > 14.0: by *= 14.0 / fast
@@ -484,12 +503,12 @@ func _add(part: int, pieces: Array) -> void:
 		for p in bit.corners: bit.box = bit.box.expand(p)
 		for s in 3: bit.arrays.append([PackedVector3Array(), PackedVector3Array(), PackedFloat32Array(), PackedVector2Array()])
 		if pieces.size() == 1 and parts[part].has("collar"):
-			var collar: Vector3 = parts[part].collar
-			var around := collar.max(parts[part].size) * 0.499
+			var collar: AABB = parts[part].collar
+			var solid := collar.merge(AABB(-parts[part].size / 2.0, parts[part].size))
 			points.clear()
-			for k in 8: points.append(place * (around * Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1)))
-			if not _wholes.has(collar): _wholes[collar] = Cells.cut(Cells.box(collar), PackedVector3Array([Vector3.ZERO]))[0]
-			for f in _wholes[collar].faces: _draw_face(bit.arrays[2], f, place, part)
+			for k in 8: points.append(place * solid.get_endpoint(k))
+			if not _wholes.has(collar.size): _wholes[collar.size] = Cells.cut(Cells.box(collar.size), PackedVector3Array([Vector3.ZERO]))[0]
+			for f in _wholes[collar.size].faces: _draw_face(bit.arrays[2], f, place.translated_local(collar.get_center()), part)
 		bit.shape = ConvexPolygonShape3D.new()
 		bit.shape.points = points
 		bit.shape.margin = 0.001
@@ -577,7 +596,22 @@ func _touch(i: int, j: int, near: float) -> void:
 		if here < area:
 			area = here
 			at = axes * both.get_center()
+	# Sticks that cross askew pass each other where no side of either tells: along what is square to an edge of both.
+	if seen.size() == 2:
+		for u in 3: for v in 3:
+			var way: Vector3 = seen[0][u].cross(seen[1][v])
+			if way.length() < 0.01: continue
+			way = way.normalized()
+			var a := _along(bits[i].corners, way)
+			var b := _along(bits[j].corners, way)
+			if maxf(a.x - b.y, b.x - a.y) > near: return
 	if area > 1e-5: _bond(i, j, area, at, is_.joint)
+
+
+static func _along(points: PackedVector3Array, way: Vector3) -> Vector2:
+	var out := Vector2(INF, -INF)
+	for p in points: out = Vector2(minf(out.x, p.dot(way)), maxf(out.y, p.dot(way)))
+	return out
 
 
 static func _box_along(points: PackedVector3Array, axes: Basis) -> AABB:

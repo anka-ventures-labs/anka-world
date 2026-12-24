@@ -49,6 +49,9 @@ func settle(stands: bool) -> void:
 	set_meta("breakable", thing)
 	var here := {}
 	for i in bits: here[i] = true
+	# The engine makes the whole body anew for every shape that comes or goes, unless the body is out of the world meanwhile.
+	var out := stands and is_inside_tree() and absi(_owners.size() - bits.size()) > 8
+	if out: PhysicsServer3D.body_set_space(get_rid(), RID())
 	for i in _owners.keys():
 		if here.has(i): continue
 		remove_shape_owner(_owners[i])
@@ -63,6 +66,7 @@ func settle(stands: bool) -> void:
 			shape_owner_add_shape(_owners[i], bit.shape)
 		heavy += bit.volume * thing.is_.density
 		for s in 3: for k in 4: all[s][k].append_array(bit.arrays[s][k])
+	if out: PhysicsServer3D.body_set_space(get_rid(), get_world_3d().space)
 	mass = maxf(heavy, 0.005)
 	var mesh := ArrayMesh.new()
 	var looks := [thing.skin, thing.inside, thing.mortar if thing.mortar else thing.inside]
@@ -121,8 +125,14 @@ func middle() -> Vector3:
 func leave() -> void:
 	loose.erase(self)
 	_counts = false
-	var at := middle()
-	for other in loose: if other.sleeping and other.middle().distance_to(at) < 1.0: other.sleeping = false
+	var box: AABB = thing.bits[bits[0]].box
+	for i in bits: box = box.merge(thing.bits[i].box)
+	var near := PhysicsShapeQueryParameters3D.new()
+	near.shape = BoxShape3D.new()
+	near.shape.size = box.size + Vector3.ONE * 0.1
+	near.transform = global_transform.translated_local(box.get_center())
+	for hit in get_world_3d().direct_space_state.intersect_shape(near, 64):
+		if hit.collider is RigidBody3D and hit.collider.sleeping: hit.collider.sleeping = false
 	thing.chunks.erase(self)
 	queue_free()
 

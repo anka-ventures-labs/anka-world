@@ -43,13 +43,13 @@ One slow computer without a graphics card, five seeds, the longest frame of each
 
 | | Made | Rifle shot | Grenade beside it |
 | --- | --- | --- | --- |
-| Pane 1.5 × 1 m | 1 ms | 6 to 10 ms | 1 to 2 ms, already in pieces |
-| Wall of 648 bricks | 170 to 180 ms | 25 to 27 ms, nine pellets at once 38 to 40 ms | 22 to 23 ms |
+| Pane 1.5 × 1 m | 1 ms | 7 to 10 ms | 1 to 2 ms, already in pieces |
+| Wall of 648 bricks | 115 to 125 ms | 25 to 27 ms, nine pellets at once 38 to 47 ms | 22 to 25 ms. All of it coming down: one frame of 62 to 69 ms, one of 35 to 39 |
 | Crate of 28 boards | 4 to 5 ms | 2 ms | 3 ms |
-| Slab of concrete | 1 ms | 6 to 9 ms | 2 to 3 ms, already in pieces |
+| Slab of concrete | 1 ms | 6 to 10 ms | 2 to 3 ms, already in pieces |
 
-So a large wall drops a frame or two when it is hit. Make it while loading. A pane or a slab is cut on another thread and breaks a frame or two after
-the blow. 160 loose lumps lie about in the whole world at most, `Chunk.most`. Beyond that the lightest of the older half goes, at once and without
+So a large wall drops a frame or two when it is hit, and stops for a moment when all of it falls. Make it while loading. A pane or a slab is cut on another thread and breaks a frame or two after
+the blow. Of many panes hit in one frame the last breaks some twenty frames later. 160 loose lumps lie about in the whole world at most, `Chunk.most`. Beyond that the lightest of the older half goes, at once and without
 fading, so a wall that comes down leaves less rubble than it had bricks. What is still whole, such as a crate nobody hit, never goes.
 
 ## Where it comes from
