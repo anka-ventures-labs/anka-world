@@ -1,0 +1,542 @@
+"""A scanned tree or shrub of millions of triangles made into the few thousand that grove.gd draws.
+
+The boughs of the scan are followed from the foot up and swept again as tubes, so the skeleton is the real one. Its leaves are gathered into sprays,
+a handful of those are photographed from the scan itself, and every spray of the crown wears the one that is most like it, where it grew and as it lay.
+How much sky each corner sees and which way the leaves around it face is counted in the scan. grow.py calls this for plants of the form `scan`.
+"""
+import math
+
+import cv2
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components, dijkstra
+from scipy.spatial import cKDTree
+
+from . import draw, scan
+
+ACROSS = 3
+BARK = [0.42, 0.38, 0.32]
+
+
+def pieces(part):
+    """Which piece each triangle belongs to: what hangs together, whatever corners the scan has doubled."""
+    weld = np.unique(np.round(part.p.astype(np.float64) * 2e4).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+    t = weld[part.t]
+    n = int(t.max()) + 1
+    _, label = connected_components(coo_matrix((np.ones(len(t) * 2, np.int8), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), (n, n)), False)
+    return np.unique(label[t[:, 0]], return_inverse=True)[1].ravel(), weld
+
+
+def middles(part, label):
+    """Middle and surface of each piece."""
+    a, b, c = (part.p[part.t[:, k]].astype(np.float64) for k in range(3))
+    area = np.maximum(np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2, 1e-12)
+    whole = np.bincount(label, area)
+    return np.column_stack([np.bincount(label, area * ((a + b + c) / 3)[:, k]) for k in range(3)]) / whole[:, None], whole
+
+
+def portions(label):
+    """An order in which the triangles of each piece stand together, and where each piece begins."""
+    order = np.argsort(label, kind="stable")
+    return order, np.r_[0, np.nonzero(np.diff(label[order]))[0] + 1, len(order)]
+
+
+def follow(part, step, foot, least=8):
+    """The lines along which wood grows: [(points, radii, height of the parent's point)], the first from the foot, forks as lines of their own.
+
+    Every corner knows how far it is from the foot over the bark. Those of one distance that hang together are a ring round one bough."""
+    weld = np.unique(np.round(part.p.astype(np.float64) * 2e4).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    p, t = part.p[weld[1]].astype(np.float64), weld[2].ravel()[part.t]
+    n = len(p)
+    i, j = np.r_[t[:, 0], t[:, 1], t[:, 2]], np.r_[t[:, 1], t[:, 2], t[:, 0]]
+    long = np.linalg.norm(p[i] - p[j], axis=1) + 1e-9
+    near = np.nonzero(np.linalg.norm(p - foot, axis=1) < np.linalg.norm(p - foot, axis=1).min() + step * 0.8)[0]
+    graph = coo_matrix((np.r_[long, long], (np.r_[i, j], np.r_[j, i])), (n, n)).tocsr()
+    # Doubled edges were added up: nearly the same way for all.
+    far = dijkstra(graph, False, near, min_only=True)
+    ok = np.isfinite(far)
+    ring = np.where(ok, far // step, -1).astype(int)
+    same = ring[i] == ring[j]
+    _, label = connected_components(coo_matrix((np.ones(same.sum()), (i[same], j[same])), (n, n)), False)
+    count = np.bincount(label)
+    middle = np.column_stack([np.bincount(label, p[:, k]) for k in range(3)]) / np.maximum(count, 1)[:, None]
+    level = np.zeros(len(count), int)
+    level[label] = ring
+    good = (count >= least) & (level >= 0)
+    up = np.full(len(count), -1)
+    a, b = np.r_[label[i], label[j]], np.r_[label[j], label[i]]
+    lower = level[a] == level[b] - 1
+    up[b[lower]] = a[lower]
+    # The radius is the distance from the line, not from the middle of the ring.
+    ahead = middle - np.where((up >= 0)[:, None], middle[up], middle - [0, 1, 0])
+    ahead /= np.maximum(np.linalg.norm(ahead, axis=1, keepdims=True), 1e-9)
+    off = p - middle[label]
+    off -= ahead[label] * (off * ahead[label]).sum(1, keepdims=True)
+    radius = np.bincount(label, np.linalg.norm(off, axis=1)) / np.maximum(count, 1)
+    children = {}
+    for k in np.nonzero(good)[0]:
+        if up[k] >= 0: children.setdefault(up[k], []).append(k)
+    reach = np.zeros(len(count))
+    for k in np.argsort(-level):
+        if good[k] and up[k] >= 0: reach[up[k]] = max(reach[up[k]], reach[k] + step)
+    roots = [k for k in np.nonzero(good)[0] if level[k] == 0]
+    lines, todo = [], [(max(roots, key=lambda k: count[k]), None)] if roots else []
+    while todo:
+        k, before = todo.pop()
+        points, radii = ([middle[before]] if before is not None else []), ([min(radius[before], radius[k])] if before is not None else [])
+        while True:
+            points.append(middle[k])
+            radii.append(radius[k])
+            next_ = sorted(children.get(k, []), key=lambda c: -(radius[c] * (0.3 + reach[c])))
+            todo += [(c, k) for c in next_[1:]]
+            if not next_: break
+            k = next_[0]
+        if len(points) > 2: lines.append((np.array(points), np.array(radii)))
+    return sorted(lines, key=lambda l: -l[1][:4].mean() * np.linalg.norm(np.diff(l[0], axis=0), axis=1).sum())
+
+
+def fewer(points, radii, slack):
+    """The bends of a line that matter."""
+    keep, todo = {0, len(points) - 1}, [(0, len(points) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2: continue
+        way = points[b] - points[a]
+        t = np.clip((points[a + 1:b] - points[a]) @ way / max(way @ way, 1e-12), 0, 1)
+        off = np.linalg.norm(points[a + 1:b] - points[a] - t[:, None] * way, axis=1)
+        k = int(off.argmax())
+        if off[k] > slack: keep.add(a + 1 + k); todo += [(a, a + 1 + k), (a + 1 + k, b)]
+    keep = sorted(keep)
+    return points[keep], radii[keep]
+
+
+def smooth(line, radii):
+    for _ in range(2):
+        if len(line) > 3:
+            line = np.vstack([line[:1], (line[:-2] + 2 * line[1:-1] + line[2:]) / 4, line[-1:]])
+            radii = np.concatenate([radii[:1], (radii[:-2] + 2 * radii[1:-1] + radii[2:]) / 4, radii[-1:]])
+    return line, radii
+
+
+class Air:
+    """How thick the leaves stand everywhere in a crown: how much sky a place sees through them, and which way is out."""
+
+    def __init__(self, at, area, cell):
+        self.cell, self.low = cell, at.min(0) - 4 * cell
+        self.middle, self.half = (at.max(0) + at.min(0)) / 2, np.maximum(np.ptp(at, 0) / 2, 1e-6)
+        self.size = np.ceil((at.max(0) - self.low) / cell).astype(int) + 5
+        self.grid = np.zeros(self.size, np.float32)
+        np.add.at(self.grid, tuple(((at - self.low) / cell).astype(int).T), area)
+        # Square metres of leaf in a cubic metre.
+        self.grid = gaussian_filter(self.grid / cell ** 3, 0.6)
+        self.wide = gaussian_filter(self.grid, 2.4)
+        self.slope = np.stack(np.gradient(self.wide), -1)
+        k = np.arange(24) + 0.5
+        y = 1 - 1.25 * k / 24
+        self.sky = np.column_stack([np.sqrt(1 - y * y) * np.cos(k * 2.39996), y, np.sqrt(1 - y * y) * np.sin(k * 2.39996)])
+        self.weight = np.clip(y + 0.35, 0.1, 1)
+        # Counted once for each cube, for the light changes slowly.
+        spots = np.stack(np.meshgrid(*[np.arange(n) for n in self.size], indexing="ij"), -1).reshape(-1, 3)
+        light = np.zeros(len(spots), np.float32)
+        for way, w in zip(self.sky, self.weight):
+            deep = np.zeros(len(spots), np.float32)
+            for s in range(1, int(max(self.size)) + 1): deep += map_coordinates(self.grid, (spots + way * s).T, order=1, mode="constant") * cell
+            light += w * np.exp(-0.5 * deep)
+        self.light = (light / self.weight.sum()).reshape(self.size)
+
+    def _at(self, field, p): return map_coordinates(field, ((np.atleast_2d(p) - self.low) / self.cell - 0.5).T, order=1, mode="nearest")
+
+    def open(self, p): return self._at(self.light, p)
+
+    def out(self, p):
+        """Which way is out of the lump of leaves that a place belongs to, and of the crown."""
+        n = -np.column_stack([self._at(self.slope[..., k], p) for k in range(3)])
+        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)
+        n = 0.6 * n + 0.4 * (np.atleast_2d(p) - self.middle) / self.half
+        return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-6)
+
+
+def gather(at, area, many, dice):
+    """Sprays: pieces of leaf in `many` groups of neighbours, weighed by their surface."""
+    many = min(many, len(at))
+    share = area / area.sum()
+    middle = at[dice.choice(len(at), many, False, share)]
+    for _ in range(14):
+        who = cKDTree(middle).query(at)[1]
+        whole = np.bincount(who, area, many)
+        moved = np.column_stack([np.bincount(who, area * at[:, k], many) for k in range(3)]) / np.maximum(whole, 1e-12)[:, None]
+        # An empty one starts again where leaves are.
+        empty = whole <= 0
+        moved[empty] = at[dice.choice(len(at), empty.sum(), True, share)]
+        middle = moved
+    return cKDTree(middle).query(at)[1]
+
+
+def frame(places, middle, wood, leaves_face):
+    """How a spray lies: which way it grows, what lies across, and its face."""
+    away = middle - wood
+    d = places - middle
+    spread, turn = np.linalg.eigh(d.T @ d / max(len(d), 1))
+    ahead = turn[:, 2] * np.sign(turn[:, 2] @ away + 1e-9)
+    ahead = ahead + away / max(np.linalg.norm(away), 1e-9) * 0.8
+    ahead /= np.linalg.norm(ahead)
+    face = turn[:, 0] * np.sign(turn[:, 0] @ leaves_face + 1e-9) + leaves_face * 0.6
+    face -= ahead * (face @ ahead)
+    if np.linalg.norm(face) < 1e-3: face = np.cross(ahead, [0.3, 0.5, 0.8])
+    face /= np.linalg.norm(face)
+    across = np.cross(ahead, face)
+    return ahead, across, face
+
+
+class Tree:
+    """What of a scan does not change from one variant to the next, in metres of the finished plant."""
+
+    def __init__(self, sheet, folder):
+        name = sheet["scan"]
+        nodes = scan.read(folder / name / f"{name}.gltf")
+        wanted = sheet.get("nodes")
+        parts = [p for n, ps in nodes.items() if not wanted or n in wanted for p in ps]
+        if not parts: raise SystemExit(f"{name} has none of {wanted}. It has {', '.join(nodes)}")
+        self.leaf, self.wood = [p for p in parts if p.leaf], [p for p in parts if not p.leaf]
+        self.tone(sheet)
+        every = np.concatenate([p.p for p in parts])
+        low, high = every.min(0), every.max(0)
+        # The stem is the longest piece of wood that begins at the ground.
+        self.thin, stem = [(p, pieces(p)[0]) for p in self.wood], None
+        for p, label in self.thin:
+            order, cuts = portions(label)
+            for a, b in zip(cuts, cuts[1:]):
+                own = p.p[p.t[order[a:b]]].reshape(-1, 3)
+                tall = np.ptp(own[:, 1])
+                if own[:, 1].min() < low[1] + 0.1 * (high[1] - low[1]) and (stem is None or tall > stem[0]): stem = (tall, p, order[a:b], own)
+        ground = stem[3] if stem else every
+        foot = ground[ground[:, 1] < ground[:, 1].min() + 0.03 * (high[1] - low[1])].mean(0)
+        foot[1] = low[1] + sheet.get("sunk", 0.0)
+        self.size = sheet["height"] / (high[1] - foot[1])
+        for p in parts: p.p = ((p.p - foot) * self.size).astype(np.float32)
+        self.stand(sheet, parts)
+        dice = np.random.default_rng(5)
+        self.lines = []
+        if stem:
+            self.lines = follow(stem[1].only(stem[2]), sheet["height"] / 60, np.zeros(3))
+            # Knots and stubs are not boughs.
+            long = lambda l: np.linalg.norm(np.diff(l[0], axis=0), axis=1).sum()
+            self.lines = self.lines[:1] + [l for l in self.lines[1:] if long(l) > 0.05 * sheet["height"]]
+            self.straighten(sheet, parts)
+            rest = []
+            for p, label in self.thin:
+                order, cuts = portions(label)
+                for a, b in zip(cuts, cuts[1:]):
+                    size = np.ptp(p.p[p.t[order[a:b]]].reshape(-1, 3), 0).max()
+                    if size > 0.03 * sheet["height"] and not (p is stem[1] and order[a] == stem[2][0]): rest.append((size, p, order[a:b]))
+            # The longest are drawn as boughs, each from the one that bears it. All of them are in the pictures of the sprays.
+            left = [p.only(rows) for _, p, rows in sorted(rest, key=lambda r: -r[0])[:sheet.get("twigs", 60)]]
+            for _ in range(4):
+                tree, later = cKDTree(np.concatenate([l[0] for l in self.lines])), []
+                for one in left:
+                    gap = tree.query(one.p)
+                    k = gap[0].argmin()
+                    if gap[0][k] > 0.02 * sheet["height"]: later.append(one)
+                    else: self.lines += [(np.vstack([tree.data[gap[1][k]], l]), np.r_[r[:1], r]) for l, r in follow(one, np.ptp(one.p, 0).max() / 7, one.p[k], 4)[:1]]
+                left = later
+        self.shape(sheet)
+        self.again(sheet)
+        self.pick(sheet, dice)
+
+    def stand(self, sheet, parts):
+        """`mirror` makes another plant of the same scan."""
+        if not sheet.get("mirror"): return
+        for p in parts: p.p, p.n, p.t = p.p * np.float32([-1, 1, 1]), p.n * np.float32([-1, 1, 1]), p.t[:, ::-1]
+
+    def straighten(self, sheet, parts):
+        """Trees along a street are chosen and staked for a straight stem: `straight`, 0 to 1, takes so much of its bends away and moves the crown with it."""
+        line = self.lines[0][0]
+        rising = np.maximum.accumulate(line[:, 1])
+        ok = np.r_[True, np.diff(rising) > 1e-6] & (rising < sheet.get("straight_to", 0.55) * sheet["height"])
+        aside = lambda y: np.column_stack([np.interp(y, rising[ok], line[ok, 0]), np.zeros(len(y)), np.interp(y, rising[ok], line[ok, 2])]) * sheet.get("straight", 0.0)
+        for p in parts: p.p = (p.p - aside(p.p[:, 1])).astype(np.float32)
+        self.lines = [(l - aside(l[:, 1]), r) for l, r in self.lines]
+
+    def tone(self, sheet):
+        """The mean of all leaves, and of all wood, gets the colour that was read from photographs. The scan keeps its veins and its spots."""
+        for group, want, pull in ((self.leaf, sheet["leaf"]["tone"], sheet["leaf"].get("pull", 1.0)), (self.wood, np.array(sheet.get("bark_tone", BARK)) * 0.9, 1.0)):
+            seen = []
+            for p in group:
+                rgb, a, _ = p.skin.at(p.uv[p.t].mean(1))
+                size = np.linalg.norm(np.cross(p.p[p.t[:, 1]] - p.p[p.t[:, 0]], p.p[p.t[:, 2]] - p.p[p.t[:, 0]]), axis=1) * (1 if a is None else a > 0.5)
+                seen.append(np.r_[(rgb * size[:, None]).sum(0), size.sum()])
+            whole = np.sum(seen, 0) if seen else None
+            for p in group:
+                share = (np.array(want) / np.maximum(whole[:3] / whole[3], 1e-3)) ** pull
+                p.skin = scan.Skin(np.clip(p.skin.colour * share.astype(np.float32), 0, 1), p.skin.slope, p.skin.opacity, p.skin.scale, p.skin.offset)
+
+    def shape(self, sheet):
+        """The breadth and the bole that were measured, and nothing below the first bough."""
+        leaves = [(p, *middles(p, label), label) for p in self.leaf for label in [pieces(p)[0]]]
+        flat = np.concatenate([m[:, [0, 2]] for _, m, _, _ in leaves])
+        reach = np.percentile(np.linalg.norm(flat, axis=1), 98)
+        wide = self.wide = np.array([sheet["reach"] / reach, 1, sheet["reach"] / reach]) if "reach" in sheet else np.ones(3)
+        # `round`, 0 to 1: how far a crown that is longer one way than the other is evened out.
+        own = np.percentile(flat, 97, 0) - np.percentile(flat, 3, 0)
+        wide[[0, 2]] *= (own.max() / own) ** sheet.get("round", 0.0)
+        self.lines = [(l * wide, r) for l, r in self.lines]
+        if self.lines and "bole" in sheet:
+            l, r = self.lines[0]
+            thick = np.interp(1.2, l[:, 1], r)
+            self.lines = [(l, np.maximum(r * sheet["bole"] / thick, 0.004)) for l, r in self.lines]
+        self.pieces = []
+        for p, middle, area, label in leaves:
+            moved = middle * wide
+            p.p = (p.p + (moved - middle)[self.owner(p, label)]).astype(np.float32)
+            keep = moved[:, 1] > sheet.get("clear", 0)
+            self.pieces.append((p, label, moved, area, keep))
+
+    def again(self, sheet):
+        """`again`: [[turn in degrees, size]] sets the crown of the scan once more on the same stem, for a kind that is fuller than what was scanned."""
+        leaves, wood = list(self.pieces), list(self.lines)
+        if not wood: return
+        stem = wood[0][0]
+        for turn, size in sheet.get("again", []):
+            c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+            way = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+            first = sheet.get("clear", 0) or 0.2 * sheet["height"]
+            on = np.array([np.interp(first, stem[:, 1], stem[:, 0]), first, np.interp(first, stem[:, 1], stem[:, 2])])
+            to = lambda p: ((p - on) @ way.T * size + on)
+            for p, label, m, a, keep in leaves:
+                q = scan.Part(p.name, to(p.p).astype(np.float32), (p.n @ way.T).astype(np.float32), p.uv, p.t, p.skin)
+                q.leaf = True
+                self.pieces.append((q, label, to(m), a * size * size, keep))
+            for l, r in wood[1:]:
+                l = to(l)
+                # Its boughs begin on the stem as well.
+                k = np.abs(stem[:, 1] - l[0, 1]).argmin()
+                if np.linalg.norm(l[0] - stem[k]) < 0.05 * sheet["height"]: l = np.vstack([stem[k], l[1:]])
+                self.lines.append((l, r * size))
+
+    @staticmethod
+    def owner(part, label):
+        """The piece of every corner: leaves move as a whole and are not stretched."""
+        out = np.zeros(len(part.p), int)
+        out[part.t.ravel()] = np.repeat(label, 3)
+        return out
+
+    def pick(self, sheet, dice):
+        self.at = np.concatenate([m[k] for _, _, m, _, k in self.pieces])
+        self.area = np.concatenate([a[k] for *_, a, k in self.pieces])
+        self.air = Air(self.at, self.area, max(np.ptp(self.at, 0).max() / 30, 1e-3))
+        # Every leaf's own face, turned to the sky, since both sides are leaf.
+        faces, ends = [], []
+        for p, label, m, a, keep in self.pieces:
+            t = p.p[p.t].astype(np.float64)
+            n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+            n *= np.sign(n[:, 1:2] + 1e-12)
+            faces.append(np.column_stack([np.bincount(label, n[:, k]) for k in range(3)])[keep])
+            low, high = np.full((len(m), 3), np.inf), np.full((len(m), 3), -np.inf)
+            np.minimum.at(low, np.repeat(label, 3), t.reshape(-1, 3))
+            np.maximum.at(high, np.repeat(label, 3), t.reshape(-1, 3))
+            ends.append(np.stack([low, high], 1)[keep])
+        self.face, self.ends = np.concatenate(faces), np.concatenate(ends)
+        self.face /= np.maximum(np.linalg.norm(self.face, axis=1, keepdims=True), 1e-9)
+        self.boughs = cKDTree(np.concatenate([l[0] for l in self.lines])) if self.lines else cKDTree([[0, 0, 0]])
+
+    def sprays(self, many, seed):
+        """[(row numbers of the pieces, middle, ahead, across, face, from where to where across and along, and with every last leaf)]"""
+        who = gather(self.at, self.area, many, np.random.default_rng(seed))
+        order = np.argsort(who, kind="stable")
+        out = []
+        for rows in np.split(order, np.nonzero(np.diff(who[order]))[0] + 1):
+            w = self.area[rows]
+            middle = (self.at[rows] * w[:, None]).sum(0) / w.sum()
+            wood = self.boughs.data[self.boughs.query(middle)[1]]
+            ahead, across, face = frame(self.at[rows], middle, wood, (self.face[rows] * w[:, None]).sum(0))
+            corners = self.ends[rows].reshape(-1, 3) - middle
+            u, v = corners @ across, corners @ ahead
+            out.append((rows, middle, ahead, across, face, np.percentile(u, [1.5, 98.5]), np.percentile(v, [1.5, 98.5]), max(np.ptp(u), np.ptp(v))))
+        return out
+
+    def only(self, rows):
+        """The triangles of some pieces, and the thin wood among them."""
+        out, first = [], 0
+        for p, label, m, a, keep in self.pieces:
+            number = np.where(keep, np.cumsum(keep) - 1 + first, -1)
+            first += keep.sum()
+            mine = np.isin(number[label], rows)
+            if mine.any(): out.append(p.only(mine))
+        return out
+
+
+def photograph(tree, sheet, side=1024):
+    """The page of sprays that every card of the plant wears: straight from the scan, in the tone of the real leaf. Also their relief, and how each lies."""
+    cell = side // ACROSS
+    sprays = tree.sprays(sheet.get("sprays", 420), 3)
+    size = np.array([[np.ptp(s[5]), np.ptp(s[6])] for s in sprays])
+    full = np.array([tree.area[s[0]].sum() for s in sprays]) / size.prod(1)
+    shape = np.column_stack([np.log(size[:, 0] / size[:, 1]), np.log(full), np.log(size.max(1))])
+    shape = (shape - shape.mean(0)) / (shape.std(0) + 1e-6)
+    # One leaf far from the others would make the picture mostly empty.
+    lone = np.array([s[7] for s in sprays]) / size.max(1)
+    # Usual ones that are unlike each other, not the odd ones at the edge.
+    fit = np.nonzero((np.abs(shape) < 1.5).all(1) & (full > np.quantile(full, 0.3)) & (lone < np.quantile(lone, 0.6)))[0]
+    if len(fit) < ACROSS ** 2: fit = np.arange(len(sprays))
+    chosen = [fit[np.abs(shape[fit]).sum(1).argmin()]]
+    while len(chosen) < min(ACROSS ** 2, len(fit)):
+        gap = np.min([np.linalg.norm(shape[fit] - shape[c], axis=1) for c in chosen], 0)
+        chosen.append(fit[gap.argmax()])
+    # Thin wood that runs through a spray is seen in its picture.
+    thin = [(p, label, middles(p, label)[0]) for p, label in tree.thin]
+    page, relief, known = np.zeros((side, side, 4), np.float32), np.full((side, side, 3), 0.5, np.float32), []
+    for k in range(ACROSS ** 2):
+        s = sprays[chosen[k % len(chosen)]]
+        rows, middle, ahead, across, face, u, v, _ = s
+        wide, high = np.ptp(u), np.ptp(v)
+        centre = middle + across * u.mean() + ahead * v.mean()
+        shown = tree.only(rows)
+        for p, label, m in thin:
+            q = (m * tree.wide - centre) @ np.column_stack([across, ahead, face])
+            near = (np.abs(q) < [wide * 0.42, high * 0.45, max(wide, high) * 0.3]).all(1)
+            if near.any():
+                one = p.only(near[label])
+                one.p = (one.p * tree.wide).astype(np.float32)
+                shown.append(one)
+        image, normal, layers, _ = scan.look(shown, across, ahead, centre, wide * 1.03, high * 1.03, (cell - 4, cell - 4), 3, k)
+        y, x = k // ACROSS * cell + 2, k % ACROSS * cell + 2
+        page[y:y + cell - 4, x:x + cell - 4] = draw.spread(image, 16)
+        relief[y:y + cell - 4, x:x + cell - 4] = np.dstack([normal[:, :, :2] * 0.5 + 0.5, np.exp(-0.7 * np.maximum(layers - 1, 0))])
+        known.append((np.log(wide / high), float(image[:, :, 3].mean())))
+    return page, relief, known
+
+
+def dressed(plant, tree, sheet, known, near, count, seed):
+    """Cards for the near or the simple form."""
+    dice, feet = np.random.default_rng(seed), []
+    air, cell = tree.air, 1 / ACROSS
+    for rows, middle, ahead, across, face, u, v, _ in tree.sprays(count, seed):
+        wide, high = np.ptp(u), np.ptp(v)
+        rank = np.argsort([abs(k[0] - math.log(wide / high)) + dice.uniform(0, 0.35) for k in known])
+        flip = dice.random() < 0.5
+        k = int(rank[0])
+        # As large as its leaves reach, and a little more, for one flat picture stands for a spray that is deep.
+        grow = sheet.get("full", 1.25)
+        foot = middle + across * u.mean() + ahead * (v.mean() - high * grow / 2)
+        feet.append(foot + ahead * high * 0.2)
+        turns = ((0.0, k),) if not near else ((0.0, k), (dice.uniform(1.0, 1.9), int(rank[1 % len(rank)])))
+        for turn, k_ in turns:
+            f = face * math.cos(turn) + across * math.sin(turn)
+            u0, v0 = (k_ % ACROSS + 0.006) * cell, (k_ // ACROSS + 0.006) * cell
+            region = [u0, v0, u0 + cell * 0.988, v0 + cell * 0.988]
+            if flip: region[0], region[2] = region[2], region[0]
+            spray(plant, air, foot, ahead, f, high * grow, wide * grow if turn == 0 else min(wide, max(np.ptp(v) * 0.7, wide * 0.6)) * grow, region, near, dice.random(), sheet.get("flutter", 1.0))
+    return np.array(feet)
+
+
+def spray(plant, air, foot, ahead, face, long, wide, region, near, phase, flutter):
+    """One picture on two triangles. Each corner is lit as the crown around it faces, and by as much sky as reaches it."""
+    across = np.cross(ahead, face)
+    # The picture was taken with `across` to the right and `ahead` up.
+    p = np.array([foot + ahead * long - across * wide / 2, foot + ahead * long + across * wide / 2, foot + across * wide / 2, foot - across * wide / 2])
+    u0, v0, u1, v1 = region
+    middle = p.mean(0)
+    # Half way in, or the corners of cards at the rim would all look into the open air.
+    look = middle + (p - middle) * 0.6
+    n = air.out(look) + 0.45 * face * np.sign(face @ air.out(middle)[0] + 0.3) + [0, 0.18, 0]
+    n /= np.linalg.norm(n, axis=1, keepdims=True)
+    open_ = np.clip(air.open(look) * 1.25, 0.12, 1)
+    told = np.concatenate([plant.data(p[:2], 1.0, flutter, phase), plant.data(p[2:], 1.0, 0.15 * flutter, phase)])
+    told[:, 2] = open_
+    mesh = (plant.near if near else plant.mid)["leaf"]
+    mesh.add(p, n, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], told, [[0, 1, 2], [0, 2, 3]])
+
+
+def boughs(plant, tree, sheet, feet):
+    """The skeleton as tubes: round where it is thick, three-sided where it is thin, and from a street away only what is thick. No spray hangs in the air:
+    each of `feet` is joined to the nearest bough or to a spray that is joined already."""
+    height = sheet["height"]
+    for k, (line, radii) in enumerate(tree.lines):
+        line, radii = smooth(line, radii)
+        if k == 0: radii = radii * np.interp(line[:, 1], [0, 0.02 * height, 0.06 * height], [1.35, 1.1, 1.0])
+        else: radii = np.minimum(radii, np.linspace(radii[0], radii[0] * 0.3, len(radii)))
+        thick = radii[: max(len(radii) // 2, 1)].mean()
+        a, r = fewer(line, radii, max(thick * 0.3, height * 0.0025))
+        sides = 10 if k == 0 else 6 if thick > height * 0.005 else 4 if thick > height * 0.0025 else 3
+        b, q = fewer(line, radii, max(thick * 0.8, height * 0.004))
+        for mesh, l, r_, n in ((plant.near, a, r, sides), (plant.mid, b, q, max(sides // 2, 3))):
+            if mesh is plant.mid and thick < height * 0.0035: continue
+            plant.stem(l, r_, mesh["wood"], n, sheet.get("bark_metres", 1.0))
+            c = mesh["wood"].c[-1].copy()
+            c[:, 2] = np.repeat(np.clip(tree.air.open(l) * 1.2, 0.2, 1), n + 1)
+            mesh["wood"].c[-1] = c
+        plant.wood.append((a, r))
+    if not tree.lines: return
+    held, least = [l[0] for l in tree.lines], sheet.get("gap", 0.04) * height
+    wood = np.concatenate([np.vstack([a + (b - a) * s for s in (0, 0.5)]) for l in held for a, b in [(l[:-1], l[1:])]])
+    gap, at = cKDTree(wood).query(feet)
+    from_ = wood[at]
+    for _ in range(len(feet)):
+        k = int(gap.argmin())
+        if not np.isfinite(gap[k]): break
+        if gap[k] > least:
+            way = feet[k] - from_[k]
+            line = np.array([from_[k], from_[k] + way * 0.5 + [0, 0.06 * gap[k], 0], feet[k]]) if gap[k] > 2.5 * least else np.array([from_[k], feet[k]])
+            plant.stem(line, np.linspace(0.0011, 0.0005, len(line)) * height, plant.near["wood"], 3, tone=float(np.clip(tree.air.open(feet[k])[0], 0.2, 1)))
+        gap[k] = np.inf
+        nearer = np.linalg.norm(feet - feet[k], axis=1) * 1.15
+        closer = np.isfinite(gap) & (nearer < gap)
+        gap[closer], from_[closer] = nearer[closer], feet[k]
+
+
+def afar(plant, tree, sheet, page, size):
+    """The scan itself from two sides and from above, with its own shade inside the crown. The wood is that of the tubes."""
+    side = plant.side
+    skin = scan.Skin(np.full((1, 1, 3), sheet.get("bark_tone", BARK), np.float32) * 0.9)
+    shown = [p.only(keep[label]) for p, label, _, _, keep in tree.pieces]
+    if plant.near["wood"].count:
+        p, n, uv, _, t = plant.near["wood"].arrays()
+        shown.append(scan.Part("wood", p, n, uv, t, skin))
+    out = []
+    light = lambda p: 0.35 + 0.65 * np.clip(tree.air.open(p) * 1.25, 0, 1)
+    for right, up, middle in (([1, 0, 0], [0, 1, 0], [0, side / 2, 0]), ([0, 0, -1], [0, 1, 0], [0, side / 2, 0]), ([1, 0, 0], [0, 0, -1], [0, 0, 0])):
+        image, normal, _, _ = scan.look(shown, right, up, middle, side, side, (size, size), 3, 1, light)
+        # Leaf by leaf it would glitter. The eye sees the lumps of the crown.
+        a = image[:, :, 3:]
+        soft = cv2.GaussianBlur(normal * a, (0, 0), 2.5) / np.maximum(cv2.GaussianBlur(np.dstack([a] * 3), (0, 0), 2.5), 1e-3)
+        n = lumps(tree, plant, right, up, middle, side, size) * 0.75 + soft * 0.4
+        n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-6)
+        out.append((draw.spread(image, 24), np.dstack([n * 0.5 + 0.5, a])))
+    return out
+
+
+def lumps(tree, plant, right, up, middle, side, size):
+    """Which way the crown faces at each spot of a picture, from how its leaves thin out."""
+    right, up = np.array(right, float), np.array(up, float)
+    ahead = np.cross(right, up)
+    k = (np.arange(size // 4) + 0.5) / (size // 4) - 0.5
+    x, y = np.meshgrid(k * side, -k * side)
+    foot = np.array(middle, float) + right * x[..., None] + up * y[..., None]
+    n = np.zeros((*x.shape, 3))
+    rest = np.ones(x.shape)
+    for s in np.linspace(side / 2, -side / 2, 48):
+        q = (foot + ahead * s).reshape(-1, 3)
+        thick = tree.air._at(tree.air.wide, q).reshape(x.shape) * side / 48 * 0.5
+        stop = rest * (1 - np.exp(-thick))
+        n += tree.air.out(q).reshape(*x.shape, 3) * stop[..., None]
+        rest -= stop
+    n = np.stack([n @ right, n @ up, np.maximum(n @ ahead, 0.05)], -1) + [0, 0, 0.12]
+    return cv2.resize(n.astype(np.float32), (size, size), interpolation=cv2.INTER_CUBIC)
+
+
+def one(sheet, folder, Plant):
+    """Page, relief and [(plant, tree)] of a kind of the form `scan`."""
+    plants, page, relief, known = [], None, None, None
+    for k, more in enumerate(sheet.get("variants", [{}])):
+        own = {**sheet, **more}
+        tree = Tree(own, folder)
+        if page is None:
+            page, relief, known = photograph(tree, own)
+        plant = Plant(own, own.get("seed", k + 1))
+        boughs(plant, tree, own, dressed(plant, tree, own, known, True, own.get("sprays", 420), 3))
+        dressed(plant, tree, {**own, "full": own.get("full_mid", 1.35)}, known, False, own.get("sprays_mid", 230), 4)
+        plant.height = float(tree.at[:, 1].max())
+        plant.reach = float(np.percentile(np.linalg.norm(tree.at[:, [0, 2]], axis=1), 99.5))
+        plants.append((plant, tree, own))
+    return page, relief, plants

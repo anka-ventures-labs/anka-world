@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import draw
+from . import adopt, draw
 from .mesh import Mesh, save
 
 GOLDEN = math.pi * (3 - math.sqrt(5))
@@ -569,16 +569,18 @@ def afar(plant, page, bark, views=((0.0, 0), (math.pi / 2, 0)), size=CELL):
 
 def one(name, sheet, folder, out):
     """The files of one kind, its row of the book, and its pictures from afar."""
-    page, row, pictures = leaves(sheet, folder, {}), {"variants": []}, []
+    row, pictures = {"variants": []}, []
+    if sheet["form"] == "scan":
+        page, _, plants = adopt.one(sheet, folder, Plant)
+    else: page, plants = leaves(sheet, folder, {}), [(MAKE[sheet["form"]](sheet, seed), None, sheet) for seed in sheet.get("seeds", [1, 2])]
     draw.write(out / f"{name}.leaf.bin", page)
-    for k, seed in enumerate(sheet.get("seeds", [1, 2])):
-        plant = MAKE[sheet["form"]](sheet, seed)
+    for k, (plant, tree, own) in enumerate(plants):
         save(out / f"{name}_{k}.glb.bin", {"near": plant.near, "mid": plant.mid})
         plant.side = max(plant.height, 2 * plant.reach) * 1.04
         # A hedge is a body, not a picture, however far it is.
         flat = sheet["form"] != "hedge"
-        if flat: pictures.append(afar(plant, page, sheet.get("bark_tone", [0.42, 0.38, 0.32])))
-        row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": plant.reach,
+        if flat: pictures.append(adopt.afar(plant, tree, own, page, CELL) if tree else afar(plant, page, sheet.get("bark_tone", [0.42, 0.38, 0.32])))
+        row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": round(plant.reach, 3),
                                 "triangles": [sum(m.triangles for m in part.values()) for part in (plant.near, plant.mid)]})
     row.update(leaf=f"{name}.leaf.bin", bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
     return row, pictures
