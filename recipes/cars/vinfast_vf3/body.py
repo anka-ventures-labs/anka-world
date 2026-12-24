@@ -220,6 +220,7 @@ rs_ = tidy(sg.Polygon(np.vstack([hon((.0, 1.158, 1.452), (.40, 1.16, 1.436), (.4
 panel(HS, "body", "tint", rs_.intersection(HS.box()), gap=0, radius=.001, depth=.003, cell=.04, step=.015, inset=.0015, back=0)
 # the black rim and pillars, open behind every pane, so that whoever drives is seen
 PANES = so.unary_union([HS.shrunk(p, .008) for p in (tidy(wsp, .012).intersection(HS.box()), glass_f, glass_q, rs_.intersection(HS.box()))])
+(WORK / "panes.wkt").write_text(PANES.wkt)   # the cabin is lined round these
 rim_ = HS.box().difference(finH).difference(PANES)
 panel(HS, "body", "gloss", rim_, gap=0, radius=.001, depth=.003, cell=.03, step=.02, inset=.004, back=0)
 def strip_(sk, part, fin, line, wide, high, **k): raised(sk, part, fin, sg.LineString(line).buffer(wide / 2, cap_style=2, join_style=2), high, .0015, .006, **k)
@@ -266,8 +267,7 @@ handle()
 fin_ = [(1.045, 1.600), (1.10, 1.626), (1.150, 1.656), (1.172, 1.661), (1.180, 1.646), (1.186, 1.590)]
 z_ = np.linspace(1.045, 1.188, 18); top_ = np.interp(z_, [q[0] for q in fin_], [q[1] for q in fin_]); w_ = .024 * np.sin(np.pi * np.clip((z_ - 1.04) / .20, 0, 1)) ** .6
 R_ = np.stack([np.c_[w_ * np.cos(t), 1.578 + (top_ - 1.578) * np.sin(t) ** .8, z_] for t in np.linspace(0, np.pi, 13)], 1); H.put("body", "gloss", face(grid(R_), (0, 9, 1.1)), mirror=False)
-for x0_, x1_ in ((.34, -.16), (-.06, -.55)):  # wipers at rest, on the glass itself
-    x_ = np.linspace(x0_, x1_, 14); s_ = np.where(x_ < 0, -1, 1); y__ = np.linspace(1.104, 1.122, 14); P = HS.at(HS.on(A([(abs(a), y, -.88 + .25 * a * a) for a, y in zip(x_, y__)]), n=14), -.009); P[:, 0] = x_; H.put("body", "trim", tube(P, oval(.005, .008, 8), up=(0, 1, 0)), mirror=False)
+# the game draws the wipers, from cabin.rain in the sheet
 sc = [np.c_[np.linspace(0, .70, 30), np.full(30, y), z0_ + .16 * np.linspace(0, 1, 30) ** 2.4] for y, z0_ in ((1.098, -.80), (1.072, -.85), (1.062, -.93))]; H.put("body", "trim", face(skin(sc, 2), (0, 9, -2)))   # scuttle
 
 # ---------------------------------------------------------------- wheels: a steel disc with 16 holes round a plain cap, 5.5 in wide
@@ -307,8 +307,8 @@ m = grid(A([[(.62, .29, -1.44), (.79, .29, -1.44)], [(.60, .195, -1.43), (.785, 
 def block(c, s, r=.03, mirror=True): 
     P = sg.box(-s[0] / 2 + r, -s[1] / 2 + r, s[0] / 2 - r, s[1] / 2 - r).buffer(r, quad_segs=3)
     for way in (1, -1): H.put("body", "within", face(plate(sg.polygon.orient(P), lambda p, h: np.c_[p[:, 0] * way, p[:, 1], (np.broadcast_to(np.reshape(h, -1), len(p)) + s[2] / 2) * way] + A(c), s[2] / 2 + .001, .01, 2), A(c) + [0, 0, 9 * way]), mirror=mirror)
-block((0, .90, -.60), (1.36, .36, .30), .05, False)          # dash
-block((.36, .92, .98), (.50, .44, .12))                      # rear bench
+block((0, .84, -.63), (1.20, .30, .18), .05, False)          # a stand-in for the dash, small enough to lie inside the real one of cabin.py
+block((.27, .88, 1.17), (.42, .40, .06), .025)               # and for the rear bench
 json.dump(dict(pivots=PIV, mirror=MIRROR, front=float(FB.at(FB.on([(0, .468, -1.6), (0, .4681, -1.6)], n=2)[:1], .009)[0, 2]), rear=float(RB.at(RB.on([(0, .507, 1.6), (0, .5071, 1.6)], n=2)[:1], .024)[0, 2])), open(WORK / "body.json", "w")); pickle.dump(dict(H), open(WORK / "body.pkl", "wb"))
 c = {}
 for (p, f), ms in H.items(): c[f] = c.get(f, 0) + sum(len(m[2]) for m in ms)
