@@ -415,3 +415,4 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - Existing places see no change: without measured relief the sand is drawn as before, and so are plants without `drape`.
 - An independent review found ruts that jumped by up to half a metre between stretches on a bend, a flat scan that came out as a black picture, a loop without end for tiny pictures, and a shore that
   stayed on a material when drawn sand took it over. Each has a test now.
+- `interface/legend.gd` is hidden from the start, until it has something to show. A place that put its credits beside an empty key sheet drew them as a line down the middle of the screen.
