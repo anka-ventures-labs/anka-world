@@ -109,13 +109,13 @@ def read(path):
 
 
 def strew(part, density, dice, tilt=True):
-    """Points strewn over the triangles, `density` to the square metre: place, colour, direction. Where the leaf's picture is empty there are none."""
+    """Points strewn over the triangles, `density` to the square metre: place, colour, direction, and the triangle's own. Where the leaf's picture is empty there are none."""
     a, b, c = (part.p[part.t[:, k]] for k in range(3))
     area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
     want = area * density
     many = (want + dice.random(len(want))).astype(int)
     which = np.repeat(np.arange(len(many)), many)
-    if not len(which): return np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 3))
+    if not len(which): return (np.zeros((0, 3)),) * 4
     u, v = dice.random((2, len(which)), np.float32)
     over = u + v > 1
     u[over], v[over] = 1 - u[over], 1 - v[over]
@@ -136,9 +136,10 @@ def strew(part, density, dice, tilt=True):
         t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12)
         s = np.cross(face, t) * -np.sign(det)[which][:, None]
         n = slope * 2 - 1
-        face = t * n[:, :1] - s * n[:, 1:2] + face * np.maximum(n[:, 2:], 0.2)
+        face = t * n[:, :1] + s * n[:, 1:2] + face * np.maximum(n[:, 2:], 0.2)
         face /= np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-9)
-    return place, colour, face
+    flat = np.cross(b - a, c - a)[which]
+    return place, colour, face, flat / np.maximum(np.linalg.norm(flat, axis=1, keepdims=True), 1e-20)
 
 
 def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, lay=3.0, dark=0.0):
@@ -162,17 +163,14 @@ def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, l
         cuts = np.searchsorted(area, np.arange(4e6, area[-1], 4e6)) if len(area) else []
         for rows in np.split(np.arange(len(part.t)), cuts):
             if not len(rows): continue
-            p, c, n = strew(Part(part.name, part.p, part.n, part.uv, part.t[rows], part.skin), density, dice)
+            p, c, n, flat = strew(Part(part.name, part.p, part.n, part.uv, part.t[rows], part.skin), density, dice)
             if not len(p): continue
             q = p - middle
             x, y = np.floor((q @ right / wide + 0.5) * w).astype(int), np.floor((0.5 - q @ up / high) * h).astype(int)
             ok = (x >= 0) & (x < w) & (y >= 0) & (y < h)
             k, deep = (y * w + x)[ok], (q @ ahead)[ok]
-            if part.leaf:
-                n = n[ok]
-                slant = np.abs(n @ ahead)
-                np.add.at(layers, k, (slant / lay).astype(np.float32))
-            else: n = n[ok]
+            n = n[ok]
+            if part.leaf: np.add.at(layers, k, (np.abs(flat[ok] @ ahead) / lay).astype(np.float32))
             order = np.argsort(deep, kind="stable")
             k, deep = k[order], deep[order]
             # Of the points of one pixel the nearest is written last.
