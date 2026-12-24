@@ -56,6 +56,8 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
             u, v = (g.ravel() for g in np.meshgrid(np.linspace(0.1, 0.9, 5), np.linspace(0.1, 0.9, 5)))
             x, z = r[3] + r[0] * u * r[16] + r[2] * v * r[18], r[11] + r[8] * u * r[16] + r[10] * v * r[18]
             assert (L.off(L.off_house, x, z) < 0.6).mean() > 0.7, (town, index["kinds"][int(r[12])], r.tolist())
+    hips = sum(index["kinds"][int(r[12])].startswith("hip") for s in index["sections"] for r in records[s["blocks"][0]:sum(s["blocks"])])
+    assert name != "dry_coast" or hips >= 0.8 * report["houses"]["styles"]["house"], ("Roofs went missing", hips, report["houses"]["styles"])
     # Whoever sits does so on something, off the road, clear of walls, and with a group round him.
     company = json.loads((out / "company.json").read_text())
     assert len(company["groups"]) == sum(report["company"].values()) and (company["people"] or name != "tropical_city"), report["company"]

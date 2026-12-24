@@ -309,8 +309,26 @@ class Bake:
                     near = corner + x * (u * i + px) + z * pz
                     whole = Polygon([near, near + x * w, near + x * w + z * d, near + z * d])
                     # A roof covers its house. Anything else stands on it with its whole foot.
-                    # Beside an L of a house its rectangle is empty: with `inside` in the styles, so much of a body has to lie over the house.
-                    if self.styles.get("inside") and Polygon(ring, holes).buffer(one.get("over", 0) + 0.3).intersection(whole).area < self.styles.get("inside", 0.0) * whole.area: continue
+                    # Beside an L of a house its rectangle is empty: with `inside` in the styles, so much of a body has to lie over the house. What does not fit
+                    # covers the largest wing that it can.
+                    least = self.styles.get("inside", 0.0)
+                    if least:
+                        room = Polygon(ring, holes).buffer(one.get("over", 0) + 0.3)
+                        over_house = lambda p: room.intersection(p).area >= least * p.area
+                        if not over_house(whole):
+                            if loose: continue
+                            best = None
+                            for fw in (1.0, 0.85, 0.7, 0.55, 0.4):
+                                for fd in (1.0, 0.85, 0.7, 0.55, 0.4):
+                                    if fw * w < 2 or fd * d < 2 or best and fw * fd <= best[0]: continue
+                                    for sx in (0.0, 0.5, 1.0):
+                                        for sz in (0.0, 0.5, 1.0):
+                                            n = near + x * w * (1 - fw) * sx + z * d * (1 - fd) * sz
+                                            p = Polygon([n, n + x * w * fw, n + x * w * fw + z * d * fd, n + z * d * fd])
+                                            if (not best or fw * fd > best[0]) and over_house(p): best = (fw * fd, n, p, w * fw, d * fd, px + w * (1 - fw) * sx, pz + d * (1 - fd) * sz)
+                            if not best: continue
+                            _, near, whole, w, d, px, pz = best
+                            if one.get("pitch"): h = math.tan(math.radians(one["pitch"])) * min(w, d) / 2
                     if (shape.buffer(-0.2).covers(whole) if loose else shape.buffer(one.get("over", 0) + 0.6).covers(whole.centroid)): spot = near; break
                 if spot is None: continue
                 y = (top if one.get("on") == "top" else deck) + one.get("lift", 0.0)
