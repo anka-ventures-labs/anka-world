@@ -439,6 +439,14 @@ What stays in Malibu does not help the next place, so the general part came here
 - `tools/play/bar.py` says what is measurably bare against the best earlier place, and what it cannot say.
 - **Older places look as before**: each of these is off until asked for. Two things to ask for soon: `"true_colour": true` in the styles of fronts, since pale plaster was drawn about 1.4 times too bright, and `grove.light()`.
 - `engine.py add` takes several folders at once.
+## Play in a browser · 24 December 2026
+
+- `tools/play/stream`: a place runs on one computer and is played in a browser on another, with picture, sound, keys, mouse and fingers. For a private network. Needs Node and ffmpeg, no package.
+- First used for the native Malibu. Tested with the starter, a place of ten lines and an encoder that stalls.
+- The starter no longer stands still when no window draws it. Existing places keep their `main.gd`: take `if not RenderingServer.render_loop_enabled: return` out of it to play them this way.
+- An independent review found the starter frozen, two games on one save after a quick return, saves lost behind a stalled encoder or a stopped server, keys let go by somebody who only watched,
+  a hidden page that took over, a mouse button that stayed down, sound at the wrong pitch for 48 kHz places, and a blank page in old browsers. The server and the host have a test for each of theirs. The page was tried by hand.
+
 ## Real sand and beach plants · 24 December 2026
 
 - `assets/sand/beach`: footprints with ruts, and wind ripples, from two scans, CC0, 1.4 MB. `shore/sand_relief.gd` takes them with `scanned()` and lays them along any shore, round its bends and

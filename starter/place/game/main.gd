@@ -74,6 +74,8 @@ func _ready() -> void:
 	light(true)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--capture"):
+		# A picture stands still. Nothing else may stop the game: it can also be played where no window draws it.
+		set_process(false)
 		capture.call_deferred(args[args.find("--capture") + 1])
 		return
 	Panel_.fit(get_window(), Vector2i(1280, 720))
@@ -250,7 +252,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(dt: float) -> void:
-	if not RenderingServer.render_loop_enabled: return
 	clock.step(dt)
 	_sky += dt
 	rig.time += dt
