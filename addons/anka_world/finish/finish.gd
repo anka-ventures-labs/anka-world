@@ -277,7 +277,9 @@ func furnish(footing: RefCounted) -> void:
 ## Who is in the streets, for streets/life.gd: what the pack says of it, with the cars, bikes and people that lie in the place's assets. `without`: a car
 ## that is somebody's own.
 func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictionary:
-	var out := {"how": how.life, "camera": camera, "people": assets + "/people/walkers", "drivers": assets + "/people", "cars": [], "bikes": [],
+	var said: Dictionary = how.life.duplicate()
+	if cheap: said.merge({"whole": 8.0, "most": 1, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
+	var out := {"how": said, "camera": camera, "people": assets + "/people/walkers", "drivers": assets + "/people", "cars": [], "bikes": [],
 		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}
 	for shelf in ["cars", "bikes"]:
 		var at: String = assets.path_join(shelf)

@@ -24,8 +24,9 @@ const DEFAULTS := {
 	"bikes": 0.2, "busy": {"primary": 3.0, "secondary": 3.0, "tertiary": 2.2, "residential": 1.0, "service": 0.3, "living_street": 0.5},
 	# The share of the kerb with a car at it, by kind of road.
 	"parked": {"residential": 0.25, "tertiary": 0.15, "service": 0.1},
-	# Metres to which a vehicle is drawn whole, and how many at once.
-	"whole": 34.0, "most": 8,
+	# Metres to which a vehicle is drawn whole, and how many at once. A whole scooter has 72,000 triangles and a car up to 170,000, drawn again for each
+	# shadow map: eight of them were five of the eight million triangles in a street.
+	"whole": 18.0, "most": 4,
 	"riders": {"two": 0.25, "helmet": 0.95, "helmets": ["#d9d9d6", "#1c1d20", "#b3202a", "#1f4f9e", "#6f7377", "#18a59f"]},
 	"clothes": ["#e8e6e0", "#2b2f36", "#8a3f3a", "#46617e", "#7b7f73", "#c7a98a", "#3e4a3b", "#a9b6c2"],
 	"car": {"pull": 1.7, "brake": 2.3, "pace": 0.95}, "bike": {"pull": 2.2, "brake": 3.0, "pace": 1.0, "gap": 0.7, "headway": 1.2}}
