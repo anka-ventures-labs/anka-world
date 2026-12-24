@@ -12,6 +12,7 @@ extends Node3D
 ## The engine draws far pieces with fewer triangles. Their edges keep every point, so no piece ever gapes at its neighbour.
 
 const Heights := preload("heights.gd")
+const Threads := preload("../threads.gd")
 # Cells along the side of a piece.
 const PIECE := 64
 
@@ -67,6 +68,7 @@ func close() -> void:
 
 func _exit_tree() -> void:
 	_wait()
+	Threads.settle()
 
 
 ## The ground there, on the same planes that are drawn. Beyond the grid it is as high as at its edge.

@@ -55,7 +55,7 @@ func run() -> void:
 	var screen: float = await Memory.screen(target, Vector2i(2560, 1440), self, Capture.draw)
 	print(Memory.table(game, screen, float(args[args.find("--budget") + 1]) if args.has("--budget") else 3000.0))
 	print("COST DONE")
-	preload("res://addons/anka_world/interface/leave.gd").drain()
+	preload("res://addons/anka_world/threads.gd").settle()
 	quit()
 
 

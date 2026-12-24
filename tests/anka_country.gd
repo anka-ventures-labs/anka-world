@@ -2,7 +2,6 @@ extends SceneTree
 ## Open country without a graphics device, on the two coasts and the plants that tests/country.py and tests/planting.py made in the folder that follows `--`:
 ## the ground is where it was measured, feet go over the bridge and not through its railing, nobody walks in the sea, and every plant stands on the ground once.
 
-const Leave := preload("res://addons/anka_world/interface/leave.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
 const Bridge := preload("res://addons/anka_world/streets/bridge.gd")
 const Land := preload("res://addons/anka_world/landscape/land.gd")
@@ -35,8 +34,6 @@ func run() -> void:
 		expect(look.get_shader_uniform_list().size() > 3, "Unreadable shader " + shader)
 	for name in ["coast_right", "coast_left"]: coast(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA COUNTRY OK")
-	# Without it Godot may wait for ever as it stops, after everything has passed.
-	Leave.drain()
 	quit(1 if failed else 0)
 
 

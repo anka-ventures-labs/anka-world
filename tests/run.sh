@@ -296,7 +296,6 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   python3 tests/finish.py "$work"
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_finish.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA FINISH OK' "$log"
-  timeout 40 "${GODOT:-godot}" --headless --path . --script tests/leave.gd >/dev/null 2>&1 || { echo "A game with work still queued does not end"; exit 1; }
   if grep -q 'ERROR:' "$log"; then exit 1; fi
   "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 town_right >"$work/right.log" 2>&1 & drive=$!
   "${GODOT:-godot}" --headless --path . --script tests/anka_ride.gd -- "$work" >"$work/ride.log" 2>&1 & ride=$!
@@ -356,6 +355,15 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
     grep -E '^ANKA (PLANTING|COUNTRY) OK' "$log"
     if grep -q 'ERROR:' "$log"; then exit 1; fi
   done
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_coast_sound.gd -- "$work" "$work/coast_right" "$work/coast_left" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep -E '^ANKA COAST SOUND OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+  for t in land thicket; do
+    "${GODOT:-godot}" --headless --path . --script tests/anka_quit.gd -- $t >"$log" 2>&1 || { cat "$log"; exit 1; }
+    grep -q '^ANKA QUIT OK' "$log"
+    if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
+  done
+  echo 'PASS quitting while others work'
 else
   echo 'SKIP country: numpy, scipy, shapely, mapbox_earcut, Pillow or opencv is not installed, or npm ci --prefix tools/streets was not run'
 fi
