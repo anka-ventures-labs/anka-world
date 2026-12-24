@@ -494,3 +494,13 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   tree in it, and the starter named no makers without a car of one's own.
 - A second look at these repairs found that vehicles which stopped for a parked car could shut a whole junction, turn up inside it at the start, or steer through it. Now nobody goes where there is no room, and all that is gone.
   It also found two one-way roads that cross at a narrow angle at full speed, a corner in a lane of two metres, and an edge line wiped out for twenty metres past a lane.
+
+## People who stand about · 24 December 2026
+
+- `people/standing.gd` draws somebody who looks round, talks, listens or takes a picture as a real person did when it was recorded. One mesh, one draw, no skeleton in the scene: the graphics card bends it by a small picture of
+  turns. `people/visitors.gd` sets several down, solid for walkers. From three metres on: whoever is met face to face needs `person.gd`.
+- `assets/people/lookout`: four women and four men of Microsoft Rocketbox in everyday clothes, three with a telephone. MIT, the notice must come with the game.
+- `tools/people/stand.py` makes them from a rigged person and recorded motions. It keeps each body's own lengths, leads every motion back into one stance, and holds a thing in the hand.
+- The starter puts people where `game/data/people.json` says. `tools/measuring/along.py` places them from marks on a photograph, as it does cars.
+- Drivers seen from behind: hair is no longer black in places. `seated.gdshader` turned the back of a card round a second time, which Godot has done by then, and shade under the hair was as deep as in a cave.
+- `tests/stand_person.py` with an invented person, `tests/anka_visitors.gd` with the eight.

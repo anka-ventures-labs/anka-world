@@ -13,6 +13,7 @@ const Walker := preload("res://addons/anka_world/walking/walker.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Parked := preload("res://addons/anka_world/streets/lot_cars.gd")
+const Visitors := preload("res://addons/anka_world/people/visitors.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Hud := preload("hud.gd")
 const Ears := preload("ears.gd")
@@ -39,6 +40,7 @@ var town: Town
 var ride: Ride
 var dash: Dash
 var parked: Parked
+var visitors: Visitors
 var hud: Hud
 var ears: Ears
 var keep: Keep
@@ -115,6 +117,11 @@ func build() -> void:
 		parked = Parked.new()
 		add_child(parked)
 		parked.beside(JSON.parse_string(FileAccess.get_file_as_string("res://data/parked.json")), "res://assets/cars", town.footing)
+	# People who look round, talk or take pictures there: addons/anka_world/people/visitors.gd.
+	if FileAccess.file_exists("res://data/people.json"):
+		visitors = Visitors.new()
+		add_child(visitors)
+		visitors.set_down(JSON.parse_string(FileAccess.get_file_as_string("res://data/people.json")), "res://assets/people/lookout", ground)
 	walker.setup(ground)
 	var start := vector(place.start.at)
 	if town: start = town.footing.standing(start)
@@ -245,6 +252,7 @@ func _process(dt: float) -> void:
 		camera.rotation = Vector3(pitch, yaw, 0)
 	if town: town.follow(camera.position)
 	if parked: parked.sync(camera.global_position)
+	if visitors: visitors.step(dt, camera.global_position)
 	if ride:
 		dash.show_now({"hour": clock.hour, "music": ears.radio.line()})
 		ride.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "page": dash.page()})
@@ -301,6 +309,7 @@ func capture(folder: String) -> void:
 			light(true)
 			drops.sync(1 / 60.0, camera.position, rain, rig.day)
 			if parked: parked.sync(camera.position)
+			if visitors: visitors.step(1 / 60.0, camera.position)
 			if ride:
 				ride.step(1 / 60.0)
 				ride.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})

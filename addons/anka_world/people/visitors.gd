@@ -1,0 +1,68 @@
+extends Node3D
+## People who stand about at places of their own: at a lookout, before a shop, two who talk. All of them solid.
+##
+##   visitors.set_down(rows, "res://assets/people/lookout", town.footing)
+##       rows: [{"at": [x, z], "yaw": 0 looks north, "who": folder in the shelf, "habits": {"look": 2, "picture": 1}}, ...]
+##   visitors.step(delta, eye)                        # every drawn frame
+##
+## Measure where people stand, or say that you chose it. standing.gd says what one of them can do.
+
+const Standing := preload("standing.gd")
+## Metres from which on nobody is drawn, and up to which each moves in every frame. Further off a third of that is enough.
+const FAR := 260.0
+const NEAR := 30.0
+
+var people: Array[Standing] = []
+var _footing
+var _solid := []
+var _late := PackedFloat32Array()
+var _turn := 0
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: _lift()
+
+
+# Whoever is not there any more stops nobody.
+func _lift() -> void:
+	if is_instance_valid(_footing):
+		for name in _solid: _footing.blocks.erase(name)
+	_solid.clear()
+
+
+## On the ground of `footing`, which knows them from then on as blocks. Somebody whose folder is not there is left out, and so is who would stand on no ground.
+func set_down(rows: Array, shelf: String, footing) -> void:
+	_lift()
+	_footing = footing
+	for one in people: one.queue_free()
+	people.clear()
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		var folder: String = shelf.path_join(row.who)
+		if not FileAccess.file_exists(folder.path_join("standing.json")): continue
+		var high: float = footing.floor_height_at(Vector3(row.at[0], row.get("y", 1e4), row.at[1]))
+		if is_nan(high):
+			push_warning("No ground under visitor %d" % i)
+			continue
+		var one := Standing.new()
+		add_child(one)
+		one.habits = row.get("habits", {})
+		one.open(folder, hash([i, row.at]))
+		one.transform = Transform3D(Basis(Vector3.UP, row.yaw), Vector3(row.at[0], high, row.at[1]))
+		one.visibility_range_end = FAR
+		people.append(one)
+		_solid.append("visitor %d.%d" % [get_instance_id(), i])
+		footing.blocks[_solid[-1]] = {"at": one.position + Vector3.UP * 0.9, "size": Vector3(0.5, 1.8, 0.4), "rotation": row.yaw}
+	_late.resize(people.size())
+	_late.fill(0.0)
+
+
+## `eye` in this node's own frame.
+func step(dt: float, eye: Vector3) -> void:
+	_turn += 1
+	for i in people.size():
+		_late[i] += dt
+		var away := people[i].position.distance_to(eye)
+		if away > NEAR and (_turn + i) % (3 if away < FAR else 30): continue
+		people[i].step(_late[i])
+		_late[i] = 0.0

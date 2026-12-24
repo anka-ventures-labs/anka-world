@@ -1,0 +1,92 @@
+{
+ "id": "m16",
+ "tall": 1.805,
+ "room": [
+  [
+   -0.481,
+   -0.15,
+   -0.572
+  ],
+  [
+   0.542,
+   1.955,
+   0.441
+  ]
+ ],
+ "bones": [
+  "Pelvis",
+  "Spine",
+  "Spine1",
+  "Spine2",
+  "Neck",
+  "Head",
+  "RUpperlip",
+  "LUpperlip",
+  "L Clavicle",
+  "L UpperArm",
+  "L Forearm",
+  "L Hand",
+  "L Finger0",
+  "L Finger01",
+  "L Finger02",
+  "L Finger1",
+  "L Finger11",
+  "L Finger12",
+  "L Finger2",
+  "L Finger21",
+  "L Finger22",
+  "L Finger3",
+  "L Finger31",
+  "L Finger32",
+  "L Finger4",
+  "L Finger41",
+  "L Finger42",
+  "R Clavicle",
+  "R UpperArm",
+  "R Forearm",
+  "R Hand",
+  "R Finger0",
+  "R Finger01",
+  "R Finger02",
+  "R Finger1",
+  "R Finger11",
+  "R Finger12",
+  "R Finger2",
+  "R Finger21",
+  "R Finger22",
+  "R Finger3",
+  "R Finger31",
+  "R Finger32",
+  "R Finger4",
+  "R Finger41",
+  "R Finger42",
+  "L Thigh",
+  "L Calf",
+  "L Foot",
+  "R Thigh",
+  "R Calf",
+  "R Foot"
+ ],
+ "motions": {
+  "stand": {
+   "first": 0,
+   "frames": 141,
+   "rate": 12.0
+  },
+  "look": {
+   "first": 141,
+   "frames": 57,
+   "rate": 12.0863
+  },
+  "look2": {
+   "first": 198,
+   "frames": 55,
+   "rate": 12.0
+  },
+  "picture": {
+   "first": 253,
+   "frames": 103,
+   "rate": 12.0
+  }
+ }
+}
