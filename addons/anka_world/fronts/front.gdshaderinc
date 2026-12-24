@@ -317,7 +317,8 @@ float anka_dusk(float up, float high) {
 // What a pane lets through. Its colour is that of its mirror and its edge: looked through once, clear glass takes a tenth and hardly tints.
 vec3 anka_through(vec4 tint) {
 	float most = max(max(tint.r, tint.g), max(tint.b, 1e-3));
-	return mix(tint.rgb, mix(vec3(1.0), tint.rgb / most, 0.35) * pow(most, 0.35), anka_front_afar) * (1.0 - tint.a);
+	// That is for lamps by night. By day a room behind dark glass is as dark as the glass says: it was twice too light.
+	return mix(tint.rgb, mix(vec3(1.0), tint.rgb / most, 0.35) * pow(most, 0.35), anka_front_afar * smoothstep(0.02, 0.15, anka_front_lit)) * (1.0 - tint.a);
 }
 
 // What a window of `size.x` by `size.y` lets in, `z` metres behind it, as a share of the light outside: the part of the room's view that is sky, and what the

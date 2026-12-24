@@ -27,7 +27,7 @@ void fragment() {
 	// Cracks close up for a hand or two, and bitumen wears through where tyres run.
 	float gone = anka_patch(vec2(UV.y, 21.0), 0.7, 83u);
 	cover *= mix(smoothstep(0.2, 0.34, gone), smoothstep(0.08, 0.2, gone), sealed);
-	vec3 colour = mix(vec3(0.012, 0.011, 0.010), vec3(0.030, 0.030, 0.032) * mix(0.8, 1.5, anka_patch(at.xz, 0.5, 84u)), sealed);
+	vec3 colour = mix(vec3(0.012, 0.011, 0.010), vec3(0.050, 0.050, 0.051) * mix(0.8, 1.4, anka_patch(at.xz, 0.5, 84u)), sealed);
 	ALBEDO = colour * (1.0 - 0.3 * wet);
 	ALPHA = cover * mix(0.85, 0.94, sealed);
 	// Old bitumen is dull. The sky in it made a grey band out of a black one.

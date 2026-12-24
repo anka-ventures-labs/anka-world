@@ -311,6 +311,20 @@ func _even(rig, afternoon: Vector3, label: String) -> void:
 	rig.sun_direction = afternoon
 	check(fills[["sun", true]] == fills[["sun", false]] and fills[["night", true]] == fills[["night", false]] and fills[["cloud", true]].is_equal_approx(Vector2.ONE), "%s: fill by an even sky: %s" % [label, fills])
 	check(rig.environment.sky.process_mode == Sky.PROCESS_MODE_REALTIME, label + " the sky is gathered in another way unasked")
+	# Shade and light found on the screen: nobody has them unasked, and in a car, which has light of its own, they rest.
+	var e: Environment = rig.environment
+	check(not e.ssil_enabled and not e.ssao_enabled, label + " has shade from the screen unasked")
+	for row in [["full", true, false], ["both", true, true], ["light", false, false], ["middle", true, false]]:
+		rig.depth(row[0])
+		check(e.ssil_enabled == row[1] and e.ssao_enabled == row[2], "%s: depth %s" % [label, row[0]])
+	rig.aboard(true)
+	check(not e.ssil_enabled, label + " light from the screen in a car")
+	rig.depth("full")
+	check(not e.ssil_enabled, label + " light from the screen in a car, asked for there")
+	rig.aboard(false)
+	check(e.ssil_enabled, label + " no light from the screen once one gets out")
+	rig.depth("none")
+	check(not e.ssil_enabled, label + " light from the screen that nobody wants")
 	var evenly = rig.get_script().new()
 	root.add_child(evenly)
 	evenly.setup({"even_sky": true})

@@ -98,7 +98,7 @@ const DEFAULTS := {
 }
 
 ## See depth(). `thrown`: metres that light and shade reach from one thing to the next on the screen, and how strong. `shade`: metres, how strong, how much of it in fine corners, and how much of the
-## sun it takes too. The numbers of Malibu, found by eye there. On 18 spots of a yard under a closed sky, against traced light (tests/yard.json), field shade as towns have it was off by 0.26 of the
+## sun it takes too. The numbers were found by eye on a coast road. On 18 spots of a yard under a closed sky, against traced light (tests/yard.json), field shade as towns have it was off by 0.26 of the
 ## open sky on the mean, with `thrown` by 0.11, and `shade` besides changed nothing worth its price.
 const DEPTH := {
 	"full": {"thrown": [2.6, 1.25]},
