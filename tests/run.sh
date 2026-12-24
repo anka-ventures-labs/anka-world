@@ -37,6 +37,10 @@ only=$ANKA_PART
 began=$(date +%s)
 work=$(mktemp -d)
 log="$work/smoke.log"
+# A Godot that hangs is ended after four minutes, and says where it was.
+printf '#!/bin/sh\nexec python3 tests/limited.py 240 "%s" "$@"\n' "${GODOT:-godot}" >"$work/godot"
+chmod +x "$work/godot"
+export GODOT="$work/godot"
 light=
 # An early end stops the test beside it before its folder goes.
 drive=
@@ -276,6 +280,7 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   mkdir -p "$play/addons" "$play/assets/cars" "$play/assets/sounds"
   cp -R starter/place/game/. starter/place/tests/start.gd "$play"
   cp -R "$work/town_left" "$play/data/town"
+  echo '[{"at": [40, 12], "yaw": 0.3, "car": "vw_t1"}]' >"$play/data/parked.json"
   ln -s "$PWD/addons/anka_world" "$play/addons/anka_world"
   ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
   ln -s "$PWD/assets/cars/vw_t1" "$play/assets/cars/vw_t1"
@@ -298,6 +303,7 @@ if part country; then
 python3 tests/shader_names.py
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
+  python3 tests/along.py "$work/along"
   python3 tests/country.py "$work"
   wait "$light" || { light=; cat "$work/plants.log"; exit 1; }
   light=

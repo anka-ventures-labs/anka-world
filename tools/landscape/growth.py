@@ -10,6 +10,7 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
   free     metres beside the middle of each kind of road where nothing grows, {"primary": 5.0}, and 3 beside others
   bridges  metres beside the middle of a bridge, 14: a laser takes its deck for the tops of trees
   green    how green a place has to be in the photograph for a plant to stand there, 0.12
+  bare     [[x, z, metres], ...]: round places where no plant stands, though the laser says so. It takes a pole for a tree, and a tree may be gone
   fill     metres that plants stand high where the photograph is as green as `lush` (0.3) and the laser saw none: it does not tell a knee-high plant from the ground. 0 for none
   from     the height at which a plant is a tree, 3 metres
   trees    kinds, the first whose rule holds: [{"kind": "redwood", "over": 15}, {"kind": "cypress", "shore": 300, "dark": 0.3}, {"kind": "alder"}]
@@ -84,7 +85,12 @@ def growth(plan):
     high[(y < water + 1.0) | (green < plan.get("green", 0.12))] = 0
     wide = lambda tags: plan.get("free", {}).get(tags["highway"], 3.0) if not bridged(tags) else plan.get("bridges", 14.0)
     high[under(folder, high.shape, (x0, z0), step, wide, houses=True)] = 0
+    for bx, bz, far in plan.get("bare", []): high[np.hypot(x - bx, z - bz) < far] = 0
     at, broad, tall = crowns(high, step, least)
+    # A crown beside a bare spot may have its middle in it.
+    clear = np.ones(len(at), bool)
+    for bx, bz, far in plan.get("bare", []): clear &= np.hypot(x0 + at[:, 1] * step - bx, z0 + at[:, 0] * step - bz) >= far
+    at, broad, tall = at[clear], broad[clear], tall[clear]
     shore = ndimage.distance_transform_edt(y > water) * step
     kinds, trees = [k["kind"] for k in plan["trees"]], np.zeros((0, 6), "f4")
     if len(at):
