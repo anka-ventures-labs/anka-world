@@ -100,6 +100,27 @@ assert abs(np.dot(long, tips[1] - tips[0])) / np.linalg.norm(tips[1] - tips[0]) 
 finger = lambda f: at(bent(body, rows, f), "R Finger12") - at(bent(body, rows, f), "R Hand")
 assert abs(np.linalg.norm(finger(0)) - np.linalg.norm(finger(middle))) < 2e-3, "the grip stays"
 
+# Lower hips: the feet stay, bones keep their lengths, and a leg that is straight for a moment bends the way it bends in the next.
+order, parent = [str(n)[6:] for n in small["names"]], list(small["parent"])
+hip, knee, foot = (order.index(f"L {part}") for part in ("Thigh", "Calf", "Foot"))
+seen = np.repeat(small["at"][None, :, :3, 3], 3, axis=0)
+for f, ahead in ((0, 0.0), (1, 0.2), (2, 0.0)):
+    for s in "LR":
+        top, mid, end = (order.index(f"{s} {part}") for part in ("Thigh", "Calf", "Foot"))
+        seen[f, mid] = (seen[f, top] + seen[f, end]) / 2 + [0, 0, ahead]
+by, there = stand.lower(np.tile(np.eye(3), (3, len(order), 1, 1)), seen.copy(), order, parent, 0.12)
+assert np.isfinite(by).all() and np.isfinite(there).all(), "a straight leg goes nowhere"
+assert np.allclose(there[:, foot], seen[:, foot]) and np.allclose(there[:, hip], seen[:, hip] - [0, 0.12, 0])
+for a, b in ((hip, knee), (knee, foot)):
+    assert np.allclose(np.linalg.norm(there[:, a] - there[:, b], axis=1), np.linalg.norm(seen[:, a] - seen[:, b], axis=1)), "a bone changes its length"
+assert (there[:, knee, 2] > seen[:, knee, 2] + 0.05).all(), ("the knee stays in front", there[:, knee, 2])
+try:
+    stand.lower(np.tile(np.eye(3), (1, len(order), 1, 1)), seen[:1].copy(), order, parent, 0.12)
+except SystemExit:
+    pass
+else:
+    raise AssertionError("a knee that nothing is known of")
+
 # Nobody stands in a way that the motions do not know.
 less = {k: (a[:, 1:] if k[:3] in ("tur", "at_") else a) for k, a in clips.items()} | {"names": clips["names"][1:]}
 try:
