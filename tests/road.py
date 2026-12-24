@@ -255,12 +255,12 @@ def bends():
     """A road that goes over the end of its first stretch, comes back and goes on, one that has nowhere to go on, and one that wanders off."""
     plane = Plane(41.0, -7.0)
     degrees = lambda p: (plane.lon + p[0] / plane.east, plane.lat - p[1] / plane.north)
-    def cut(spots, **more):
+    def cut(spots, names=["two"], east=256, **more):
         spots = np.array(spots, float)
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(spots, axis=0).T))]
         way = np.column_stack([np.interp(np.arange(0, s[-1], 10), s, spots[:, k]) for k in (0, 1)])
         box = [plane.lat - 960 / plane.north, plane.lon - 320 / plane.east, plane.lat + 960 / plane.north, plane.lon + 320 / plane.east]
-        return onward.cut([degrees(p) for p in way], {"id": "one", "box": box, "own": [-192, -512, 256, 256]}, LONG, [192, 256], ["two"], more)[0]
+        return onward.cut([degrees(p) for p in way], {"id": "one", "box": box, "own": [-192, -512, east, 256]}, LONG, [192, 256], names, more)[0]
     made = cut([(0, -900), (0, 420), (100, 420), (100, 100), (200, 100), (200, 2400)])
     assert [m["id"] for m in made] == ["one", "two"] and made[0]["on"][0][1] == 756 and abs(made[0]["on"][0][0] - 200) < 1, ("whoever goes on is sent back", made[0])
     x, z = (a + b for a, b in zip(made[1]["on"][0], made[1]["at"]))
@@ -275,10 +275,23 @@ def bends():
     edges = lambda m: [v + m["at"][k % 2] for k, v in enumerate(m["own"])]
     assert np.subtract(edges(wide), edges(plain)).tolist() == [-384, 0, 0, 0], (edges(plain), edges(wide))
     assert np.allclose(np.add(wide["on"], wide["at"]), np.add(plain["on"], plain["at"]), atol=0.01)
-    for wrong in ({"two": {"south": 64}}, {"two": {"north": 64}}, {"two": {"west": 100}}, {"three": {"west": 64}}):
+    for wrong in ({"two": {"south": 64}}, {"two": {"north": 64}}, {"two": {"west": 100}}):
         try: cut(south, **wrong)
         except SystemExit: pass
         else: raise AssertionError(f"{wrong} is taken")
+    # A name with a slip in it is told, also when fewer stretches are asked for. A stretch not asked for yet is none.
+    line = {"line": [degrees((0, z)) for z in range(-900, 2400, 10)], "first": {"id": "one", "box": [plane.lat - 960 / plane.north, plane.lon - 320 / plane.east, plane.lat + 960 / plane.north, plane.lon + 320 / plane.east], "own": [-192, -512, 256, 256]},
+            "names": ["two", "three"], "long": LONG, "beside": [192, 256]}
+    assert len(onward.onward({**line, "more": {"three": {"west": 64}}}, None, 0)) == 1
+    try: onward.onward({**line, "more": {"tow": {"west": 64}}}, None, 0)
+    except SystemExit as said: assert "tow" in str(said)
+    else: raise AssertionError("a slip of the pen goes unnoticed")
+    # South, east and with ground added in the north once more over that of the first.
+    turn = [(0, -900), (0, 700), (2400, 700)]
+    assert len(cut(turn, ["two", "three"], 768)) == 3
+    try: cut(turn, ["two", "three"], 768, three={"north": 448})
+    except SystemExit as said: assert "same ground" in str(said)
+    else: raise AssertionError("two stretches draw one ground")
     assert onward.coarse([-23.1, 132.9, -23.0, 133.1]) == [] and len(onward.coarse([36.9, -122.1, 37.1, -121.9])) == 4
 
 

@@ -138,7 +138,6 @@ def cut(line, first, long, beside, names, more={}):
     plane = Plane((south + north) / 2, (west + east) / 2)
     out = [{"id": first["id"], "at": [0, 0], "own": list(first["own"]), "box": list(first["box"]), "ends": [], "on": []}]
     own, at, begin, planes = first["own"], (0, 0), 0, [plane]
-    if lost := set(more) - set(names): raise SystemExit(f"`more` names {', '.join(sorted(lost))}, which is no stretch after the first")
     for name in names:
         here = np.array([plane.metres(*p) for p in line])
         inside = (here[:, 0] >= own[0]) & (here[:, 0] <= own[2]) & (here[:, 1] >= own[1]) & (here[:, 1] <= own[3])
@@ -174,6 +173,12 @@ def cut(line, first, long, beside, names, more={}):
         there = np.array([plane.metres(*p) for p in line])
         entry = np.array(plane.metres(lon, lat))
         out.append({"id": name, "at": [int(v) for v in at], "own": [int(v) for v in own], "ends": [(side + 2) % 4], "on": [beyond(there[::-1], len(line) - 2 - i, entry, before)], "box": None})
+    # Two that own one ground would both draw it, with all that grows there.
+    edges = [[v + m["at"][k % 2] for k, v in enumerate(m["own"])] for m in out]
+    for k, a in enumerate(edges):
+        for l, b in enumerate(edges[:k]):
+            if min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1]):
+                raise SystemExit(f"{out[l]['id']} and {out[k]['id']} would draw the same ground. Give them less of it with `more` or `beside`, or make `long` another length")
     if len(out) > 1:
         # The last goes on as well, one day. Until then its road ends short of there.
         left = for_good(there, own, begin, long)
@@ -268,8 +273,9 @@ def plans(one, plane, line, plan, ask=sheets):
 
 
 def onward(plan, out, count=None, ask=sheets):
-    names = plan["names"][:count]
-    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in plan.get("more", {}).items() if k in names})
+    names, more = plan["names"][:count], plan.get("more", {})
+    if lost := set(more) - set(plan["names"]): raise SystemExit(f"`more` names {', '.join(sorted(lost))}, which is no stretch after the first")
+    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in more.items() if k in names})
     for one, plane in zip(made[1:], planes[1:]):
         folder = out / one["id"]
         for name, what in plans(one, plane, plan["line"], plan, ask).items():

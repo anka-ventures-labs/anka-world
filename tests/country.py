@@ -93,6 +93,40 @@ class Coast:
 def near(value, wanted, by, what): assert abs(value - wanted) <= by, (what, value, wanted)
 
 
+def walls(folder):
+    """A road in the open with a pavement of its own width on both sides: there is a wall wherever a pavement ends, also where the town does."""
+    plane = Plane(41.0, 9.0)
+    (folder / "map").mkdir(parents=True)
+    spots = [(0.0, -40.0), (0.0, 40.0)]
+    degrees = lambda x, z: (plane.lat - z / plane.north, plane.lon + x / plane.east)
+    tags = {"highway": "residential", "width": "7", "sidewalk": "both", "sidewalk:both:width": "4.5"}
+    (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(f'<node id="{k + 1}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(degrees(*p) for p in spots))
+        + '<way id="1"><nd ref="1"/><nd ref="2"/>' + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items()) + "</way></osm>")
+    south, west, north, east = *degrees(-100, 100), *degrees(100, -100)
+    (folder / "map/map.json").write_text(json.dumps({"box": [south, west, north, east], "credit": "Nobody, it is invented"}))
+    v = np.arange(-120, 121, 2.0)
+    x, z = np.meshgrid(v, v)
+    np.savez_compressed(folder / "map/heights.npz", height=(20 + x * 0.05).astype("f4"), at=np.array([-120.0, -120.0]), step=np.float64(2))
+    build.build(folder / "map", folder / "town", {"country": True, "side": "right", "guess_pavements": False})
+    book, levels = json.loads((folder / "town/town.json").read_text()), (folder / "town/levels.bin").read_bytes()
+    high = sum(zlib.decompress(levels[a:a + n]).count(RAISED) for a, n in (s["levels"] for s in book["sections"])) * book["cell"] ** 2
+    long = 0.0
+    for section in book["sections"]:
+        data = zlib.decompress((folder / "town" / (section["id"] + ".glb.bin")).read_bytes())
+        size = int.from_bytes(data[12:16], "little")
+        head, body = json.loads(data[20:20 + size]), data[28 + size:]
+        for p in head["meshes"][0]["primitives"]:
+            if head["materials"][p["material"]]["name"] != "kerb": continue
+            read = lambda n, kind, wide: np.frombuffer(body, kind, head["accessors"][n]["count"] * wide, head["bufferViews"][head["accessors"][n]["bufferView"]]["byteOffset"]).reshape(-1, wide)
+            at, up = read(p["attributes"]["POSITION"], "<f4", 3), read(p["attributes"]["NORMAL"], "<f4", 3)
+            tri = read(p["indices"], {5123: "<u2", 5125: "<u4"}[head["accessors"][p["indices"]]["componentType"]], 1).reshape(-1, 3)
+            tri = tri[np.abs(up[tri[:, 0], 1]) < 0.5]
+            a, b, c = (at[tri[:, k]] for k in range(3))
+            long += np.linalg.norm(np.cross(b - a, c - a), axis=1).sum() / 2 / book["kerb"]
+    assert high > 650, ("a pavement is narrower than it was measured", high)
+    assert long > 330, ("a pavement ends without a wall", long)
+
+
 def judge(coast):
     at, plane = coast.at, coast.plane
     coast.maps()
@@ -318,6 +352,7 @@ def small(folder):
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     small(folder / "small")
+    walls(folder / "walls")
     bays()
     trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]
     print(f"PASS two invented coasts with roads, bridges and {sum(trees)} trees")

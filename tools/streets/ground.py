@@ -125,7 +125,7 @@ def compose(town, made, houses, rules):
     if layers["dirt"].is_empty: del layers["dirt"]
     layers["kerb"] = tidy(stone)
     if not wet.is_empty: layers["water"] = tidy(wet)
-    return dict(layers=layers, raised=raised, road=road, solid=solid, wet=wet, low=less(join([road, free]), raised) if rules["country"] else road)
+    return dict(layers=layers, raised=raised, road=road, solid=solid, wet=wet, low=less(raised.buffer(0.5), join([raised, solid])) if rules["country"] else road)
 
 
 def paint(town, made, rules, asphalt):
