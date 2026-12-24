@@ -58,6 +58,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **The first thing that reads as writing or goods is judged first.** Once walls and ground held up, plain blocks behind a pane were what one saw. Nine pictures of real shelves cost 600 kB and an evening of a slow machine.
 - **Far things need the air before them.** Hills without it stood like cut card, however good their colour. With the sky's own scattering they were ten kilometres away.
 - **A thousand balls are not a hillside.** Bushes drawn as single lit balls looked like pebbles from afar. Scrub closes: light it nearly as level ground, and darken the ground under it.
+- **A window at night is a lamp, and a pixel holds many.** Averaging a far wall gave a tower of lit flats the brown of its walls. Work out what light leaves the windows and add that, however small they are. And a room that is lit alike all over is a sheet of paper: hang one lamp in it.
+- **What is decided for a cell must not be asked of a pixel.** Dark storeys were worked out from the height of each spot on the wall, and ended in black rectangles half way up a pane.
 - **The end of the survey is a hole.** Past the box lay a brown void, and from a high road one sees it at once. Coarse heights and a satellite's picture fill it in an hour.
 
 ## Motion and feel
@@ -100,6 +102,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Release the importer's data.** Freeing the glTF state as soon as the scene exists cut the peak by 134 MB for one model.
 - **Reading a picture back is a wait, not a copy.** `get_image()` on a 1280 by 720 view cost 26 ms a frame on an M2, nearly all of it waiting for the card and turning formats. Asking for
   the bytes and taking them two frames later costs nothing that shows.
+- **Count what throws a shadow before you count what is seen.** Two thirds of all triangles in Ocean Park were shadows, and most of those came from a dozen whole scooters and cars, 80,000 triangles each, drawn again into four maps. Their light copies throw the same shadow to the eye, at
+  three metres and by low sun. `tools/play/cost.gd` tells the two apart.
 - **Compare like with like before blaming the new part.** The streamed game ran at half the speed of the window beside it, because it was driving and the window stood still.
 
 - **Another thread that asks the renderer waits for the next frame.** `Mesh.surface_get_arrays` in a worker cost a frame each time, and at the end of the game for ever. Keep the arrays beside the mesh. A test that never draws shows it.

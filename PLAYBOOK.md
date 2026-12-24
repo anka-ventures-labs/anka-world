@@ -69,6 +69,7 @@ be measured from photographs: [tools/streets](tools/streets/README.md) says in w
 
 - asphalt with as much grain at your feet as a photograph of a street has, long cracks open or sealed with tar, patches, trenches and squares round covers that somebody filled, tyre tracks, dirt along the kerb, paint worn where wheels go. Pavers of a real size, some of them broken;
 - houses in a style by height, size and use, three tins of every paint, streaks under sills and roofs, dirty feet, mended render, bills. Shops with scanned goods of nine trades behind their shutters, which follow the hour, and boards in eight fonts that shine at night, panes that mirror a street, rooms with a light on at night;
+- in Mediterranean and northern towns some houses with a classical front: pilasters, cornices, iron balconies, awnings, mansards with dormers. Lit windows by the hour that one still sees a kilometre off, and rows of parked cars that thin out by day;
 - cloud, street trees in pits, shrubs in tubs, lamps that light the street, poles with cables, drains, covers, bins, litter where it gathers, puddles along the kerb;
 - people who sit, eat, sell and talk before the houses, with stools, tables, carts, crates, fruit and menus; downpipes, gutters, meters, steps, creepers and gates; cloths, pots, blinds and bars on balconies;
 - people on foot, scooters before the shops and traffic, as far as a cast of `assets/people`, `assets/bikes` and `assets/cars` are there. `new.py` brings what the pack asks for;
@@ -102,7 +103,7 @@ the general part here with the place that needs it. Say so in a pull request fir
 | Lakes among streets, fields and villages out to the horizon | `hanoi/game/place/ground.gd`, `delta.gdshader`, `village.gdshader` in Wanderlust | Tones and distances of one delta |
 | Signs, courts and bus stops out of the map | `hanoi/tools/furniture.py`, `furniture_signs.py` | Rules of one country |
 
-Nobody has made street stalls, awnings of cloth, steps before doors, gutters and downpipes that lead somewhere, creepers, flags, washing, or people who sit, buy and talk on a pavement.
+Nobody has made street stalls, steps that lead to the very door, flags, or people who buy.
 
 ## 1. Define a small playable route
 
