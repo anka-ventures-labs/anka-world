@@ -330,6 +330,7 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
   python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
   python3 tests/along.py "$work/along"
   python3 tests/scattered.py
+  python3 tests/kerbside.py
   python3 tests/road.py "$work" >"$work/roads.log" 2>&1 & drive=$!
   python3 tests/country.py "$work"
   wait "$drive" || { drive=; cat "$work/roads.log"; exit 1; }

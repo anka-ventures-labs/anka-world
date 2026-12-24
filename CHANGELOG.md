@@ -656,3 +656,5 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   what a look at its sheets shows. `along.py` lends it `taken()`.
 - `streets/lot_cars.gd`: `place` and `draw` apart, so that a road is solid before it is shown. Hundreds of cars cost what the near ones cost: `reach`, squares of the ground for `blocked`.
 - `vehicles/distant.gd`: `put(..., plain)` draws a car a hundred metres off with about a tenth of its triangles.
+- Whoever is caught in the gap between two parked cars, as after an old save, walks out along them.
+- `tests/kerbside.py`: two invented streets, a wide one with lines and a narrow one without, in different light and with people driving on different sides. `tests/anka_lot.gd`: three hundred cars along two kilometres.

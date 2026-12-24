@@ -202,7 +202,8 @@ static func hits(box: Transform3D, half_of: Vector2, at: Vector3, r: float, befo
 	if room >= r: return false
 	if not before.is_finite(): return true
 	var had := _room(box, half_of, before)
-	return had >= r or room <= had
+	# Along its side is no nearer, though the numbers may differ in the fifth place.
+	return had >= r or room < had - 0.0002
 
 
 ## Metres between a point and a box, less than nothing inside.
