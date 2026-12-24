@@ -76,6 +76,14 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   comes down to the skin there, had a natural one at the first try.
 - **Proportion before surface.** A drawn head was a tenth too small for its body and nobody saw it for hours: it only looked "not quite him". One sheet of girths and the distance of the eyes said so at once.
 - **Match the light before the colour.** Hair had been tuned beside a photograph in a light half as bright. Set the lamp by something whose colour is known, skin or a wall, and only then touch a colour.
+- **The second person is the test.** Tools that fitted the first one held five habits of his: dark hair, a wall of one shade, a face found from the side, points set by hand, shadows made for black.
+  Every one broke on the second, third or fourth, and none could be seen on the first.
+- **Ask a model where, and the colours exactly where.** A segmenter at 256 pixels knows hair from skin in any colour, but not its edge. How often each colour occurs in what it is sure of gives the edge.
+- **Measure a colour before changing it.** Fair hair looked a third too dark beside its picture. The middle colour was right to 5 %: it was too grey and too even. Brightening it would have been wrong.
+- **A curl is not a small wave.** Waves wound tighter blur into straight hair. A thousand short ringlets of two turns on a dense base read as curls at once.
+- **A cut edge is no outline.** Where hair runs out of the picture, a fit takes the border for its shape and grows horns.
+- **Points everybody has beat outlines.** A round nape says nothing about distance. Two ears do.
+- **Give a running job its own copy of the code.** Editing beside it broke three runs and left a half-written picture that failed much later, somewhere else.
 - **Look whether a setting's name is taken.** A new setting `even` met an old one of 60 in one garment's file and blew the blazer up.
   A share is now refused above 1, and a garment that moves further than a correction can is left as it was.
 - **Take proportions from a survey, not from a person or by eye.** A blend of four faces kept a heavy man's cheeks and a small woman's
@@ -84,9 +92,14 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Far things need the air before them.** Hills without it stood like cut card, however good their colour. With the sky's own scattering they were ten kilometres away.
 - **A thousand balls are not a hillside.** Bushes drawn as single lit balls looked like pebbles from afar. Scrub closes: light it nearly as level ground, and darken the ground under it.
 - **The end of the survey is a hole.** Past the box lay a brown void, and from a high road one sees it at once. Coarse heights and a satellite's picture fill it in an hour.
+- **Godot turns the normal of a back face round by itself** where a shader has `cull_disabled`. Doing it again (`if (!FRONT_FACING) NORMAL = -NORMAL`) draws hair, leaves and cloth black from behind. Only a closed
+  part that a mirror turned inside out wants it. Four squares facing four ways, drawn once, settle which case it is.
+- **Baked shade is too deep under cards.** Rays that start under a layer of hair hit it at once, and the head turns black in spots. Give shade a floor there.
 
 ## Motion and feel
 
+- **Between two frames blend points, not a turn and a way.** Where a bone's turn is told about the feet, half a turn with half a way throws the hand aside: 22 cm here, unseen in still pictures of whole frames. Look between the frames too.
+- **Look at how a recorded motion begins and ends.** Motions of one set are said to share a stance, and one of them held a hand 79 degrees off it. Measure that for every bone, and lead over the ends.
 - **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.
   Test at 30, 55, 60 and 144.
 - **Feet stand on what is drawn.** A height rule and the drawn slab differed by 3 to 21 cm. Bake the footing from the drawn mesh.
@@ -116,7 +129,16 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 - **Synthesised sounds are heard as fake at once.** Recordings, placed by dB(A) at the ear from published measurements.
 - **Tie a sound to what is drawn.** The step when the shoe lands, the pass when the car is nearest, the breaker when the swell breaks.
+- **A shore is a line, not a point.** Distance to the nearest water made the sea as loud behind a cliff as on its edge. Count each stretch of shore, with what the ground between takes from it.
+- **Compare steps with no steps.** Steps that grow along a way over the ground looked thorough and missed a hill 14 m high. A slow version that takes every metre tells at once how good the quick one is.
+- **Look at the mix as well as at the clip.** `AudioEffectRecord` on the master bus and a spectrogram of 20 seconds showed a chirp every 4.7 s and a whistle that wandered: the wind had been recorded at a living room's
+  window. One loop is heard again and again, so take one with nothing in it that anybody could recognise.
 - **Silence is a state.** Pause, mute, teleport and a despawned car each left something playing or remembered.
+
+## Leaving
+
+- **Work that nobody needs any more can keep a game from quitting.** After `wait_for_group_task_completion` helpers of the group may still wait for their turn, and Godot 4.7.2 then waits for ever. Call `threads.gd`'s `settle()` when the tree is left,
+  and wait for every task, above all for a lambda. Three thousand tries to catch it by chance found nothing; reading the engine's source for the lock that both threads held found it in ten minutes.
 
 ## Speed
 
@@ -196,6 +218,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Without a screen, threads may not make meshes.** Godot's stand-in renderer loses count of them, and a test fails once in ten runs. Make the arrays on other threads and the mesh on the first.
 - **Work on other threads may not run in a node's own method.** Godot refuses to free an object while one of its methods runs elsewhere, and what it lent may be gone. Hand a static function copies and things that are counted.
 - **A bridge is two places on one spot.** Whatever asks by x and z alone gets the wrong one: getting out of a car, its handle, railings, other cars. Pass the height, and test each on the deck and below it.
+- **Two points a centimetre apart have no direction.** Bends measured from neighbour to neighbour slowed a whole highway to 25 km/h, and nobody saw it as an error. Measure over metres, and look at the speeds.
 - **An invented place has to obey what real places obey.** A test road that leaned with its hill was not found, rightly: roads are cut level.
 
 ## Sources
@@ -203,6 +226,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A map carries the names of those who drew it.** Ask for it without them (`out;`, not `out meta;`), before it goes into a public repository.
 - **What a survey sees is not always what it says.** It called a bridge a row of tall trees and a cliff a forest. Look at the tallest things first.
 - **The map's road is beside the road.** Up to 8 m in the hills. Lay it over the photograph before anything stands beside it.
+- **Follow the paint, not the edge.** From above a verge looks like asphalt, and a road found by its edges lay 2 m off for a kilometre without looking wrong. Its yellow line is one thing only. Pull the road straight beside a ruler: then it shows.
+- **What is seen ends somewhere.** Past the last place where a line was seen, its correction went on for 300 m as if it had been. Let it fade, and test with a picture that ends too soon.
+- **Test at both ends.** Sampling every four metres looked right along a kilometre and missed the corner in the last three, where a junction comes.
+- **A photograph from the air counts cars.** Where they stand, which way they lie, how many drive. Read them off before you invent any.
 - **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
 - **Expiring addresses.** Dated map snapshots vanish. Keep the original bytes and their hash.
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.

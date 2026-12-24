@@ -1,9 +1,9 @@
 Two ways to make people:
 
-- **[People in a pose](#people-in-a-pose):** still, light figures seen in passing, such as drivers in traffic.
+- **[People in a pose, and people who stand about](#people-in-a-pose-and-people-who-stand-about):** light figures seen in passing, such as drivers in traffic and visitors at a lookout.
 - **[Photographed people](#photographed-people):** people seen close, who move, act and change clothes.
 
-# People in a pose
+# People in a pose, and people who stand about
 
 ```sh
 export BLENDER=/path/to/blender        # 4.2 or later
@@ -26,7 +26,28 @@ elbows and knees bent the right way, and fingers closed round what they hold. `p
 | `read_fbx.py` | Blender's part: skeleton, weights and corners as plain arrays. Nothing is drawn or posed there |
 | `person_view.gd` | The picture from four sides |
 
-Limits: bones need Rocketbox's names (`Bip01 ...`), which 3ds Max bipeds share. One pose per file. Clothes do not fold anew, so a coat follows the body. The bars of a scooter (`grips`) are
+## Somebody who stands about
+
+```sh
+python3 tools/people/stand.py recipes/people/lookout/f17/recipe.json SOURCES assets/people/lookout/f17
+godot --path . --script tools/people/standing_view.gd -- assets/people/lookout/f17 out.png     # moments of every motion. From behind: add 205
+```
+
+`stand.py` takes recorded motions from anybody with the same bones, turns each bone as it turned there, and keeps the person's own lengths. The result is a mesh with four bones for each
+corner and a small picture of turns and ways, by which the graphics card bends it: no skeleton in the scene, one draw each. `people/standing.gd` draws one, `people/visitors.gd` sets
+several down.
+
+1. **Copy a recipe** and change the files and hashes. The first motion's first frame is the stance. Take motions that begin and end near it: the tool says how far off they are, and stops where it is too far.
+2. **Something held** by both hands in one motion, such as a telephone (`holds`), stays in one of them in all others.
+3. **Look at every motion from the front and from behind.** Hands, hair and feet show mistakes first.
+
+| File | Is |
+| --- | --- |
+| `stand.py` | Motions, stance, thing in the hand, mesh and picture |
+| `read_motion.py` | Blender's part: how each bone lies in each frame, as plain arrays |
+| `standing_view.gd` | A sheet of moments |
+
+Limits: bones need Rocketbox's names (`Bip01 ...`), which 3ds Max bipeds share. One pose per file for who sits. Clothes do not fold anew, so a coat follows the body. The bars of a scooter (`grips`) are
 tested on an invented person only: nobody has ridden one yet.
 
 # Photographed people
@@ -48,6 +69,7 @@ bodies, garments, hair and clips on one shared skeleton and one rest pose.
 | Cloth: denim, twill, plain weave, knit | ambientCG [Fabric069](https://ambientcg.com/view?id=Fabric069), [Fabric077](https://ambientcg.com/view?id=Fabric077), [Fabric070](https://ambientcg.com/view?id=Fabric070) and ShareTextures fabric 104, as kept in [MatSynth](https://huggingface.co/datasets/gvecchio/MatSynth) at 5d5c84bb. SHA-256 of each in `fetch_cloth.py` | CC0 |
 | Trainers `plimsoll` | "Materials Variants Shoe", © 2021 Shopify, from the [Khronos glTF samples](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe), changed here: stripes, heel patch and loops left off, colours made plain. SHA-256 e1d7cb19…1265a7. Its logos are not covered and not used | CC BY 4.0 |
 | Face and hand landmarks | MediaPipe `face_landmarker.task`, `hand_landmarker.task` | Apache 2.0 |
+| Hair, skin, cloth and wall in a picture | MediaPipe [`selfie_multiclass_256x256`](https://storage.googleapis.com/mediapipe-assets/Model%20Card%20Multiclass%20Segmentation.pdf), float 32, as `data/parts.tflite` | Apache 2.0 |
 
 SHA-256: `lod1.npz` c49cbd7c…eedebef4, `rig.npz` 58edb549…de276b7.
 
@@ -69,7 +91,7 @@ from `~/Library/Caches`, probably to an age-based cleaner. `touch` them.
 - `library/raw/` parts, `library/textures/`, `library/close/` and `library/game/`
   the Godot resources.
 - `work/` run from here: `m/` (Python 3.12 environment), `data/` (`face.task`,
-  `hand.task`, `mhr_eyes.npz`), `mhr/assets/`, `stage/` (a Godot project with
+  `hand.task`, `parts.tflite`, `mhr_eyes.npz`), `mhr/assets/`, `stage/` (a Godot project with
   `addons` linked to this repository's).
 
 ## The shared rest pose
@@ -217,46 +239,44 @@ do without a GPU, every known fault and the next step.
 
 ## A person out of pictures
 
-`picture.py NAME` makes a whole person from pictures drawn by a computer, so nobody is scanned and nothing on them is
-anybody else's. **One person so far, `lead`.** The pictures belong to the private data. Somebody has to say that they show no real person,
-and under which terms their maker allows a game: `$ATUM_HUMANS/pictures/README.md`.
+`picture.sh NAME` makes a whole person from pictures drawn by a computer, so nobody is scanned and nothing on them is
+anybody else's. Four so far: `lead` (dark, swept), `grant` (fair, wavy), `bea` (tight curls) and `nell` (long, highlighted). The pictures and everything made
+from them belong to the private data. Somebody has to say that they show no real person, and under which terms their maker allows a game: `$ATUM_HUMANS/pictures/README.md`.
 
-| Picture | Shows |
+| Picture, in `pictures/NAME/` | Shows |
 | --- | --- |
-| `suit.png` | Front, side and back in one row, in tight clothes, barefoot, arms off the body, plain ground, even light |
-| `swim.png` | The same in swimwear. It stays on them as part of the skin, so nobody is ever bare |
-| `face.png` | Front, three quarters and side, as large as possible |
-| `hair.png` | Four fields: left side, back from an angle, back, and the bowed head from above. Without it the left side is a mirror image and the back is made up |
-| `hairline.webp` | Six fields: front with the hair swept back, right side, left side, above, nape, back from an angle. Without it a fringe hides where hair begins |
-| `../cast.json` | If there is one: a sheet of design targets, girths and lengths by person |
+| `suit` | Front, side and back in one row, in tight clothes, barefoot, arms off the body, plain ground, even light |
+| `swim` | The same in swimwear. It stays on them as part of the skin, so nobody is ever bare |
+| `face` | Front, three quarters and right side, as large as possible |
+| `hairline` | Two rows of three: front with the hair moved aside, right side, left side; bowed head from above, nape, back from an angle. Without it a fringe hides where hair begins |
+| `angles` | Two by two, of which the first is used: the left side |
+| `hair` | In place of the last two for all but the hairline: left side, back from an angle, back, above |
+| `../cast.json` | A sheet of design targets: height, girths and lengths by person, as `targets.py` reads them |
 
-```sh
-python picture.py lead && python supple.py lead                             # two minutes
-python picture.py lead shell && python hair.py lead && python cards.py lead  # his hair, three minutes
-```
+Then `NAME.json`, best copied from the one whose hair is most alike, and a line each under `bodies` and `hair` in `library.json`. Nobody has to click points: every picture finds its own place.
 
-| Step | Does | On the first person |
+| Step | Does | On four people |
 | --- | --- | --- |
-| `body` | Moves the body model's shape, lengths and posture until its outline lies on the three outlines | 5 to 6 mm between the outlines on average |
-| `head` | The same with 478 points of the face and the line of the profile, then single points, alike on both sides | 1.4 mm between the points on average, 0.7 on the profile |
-| `whole` | Head on body, ears to the size and place in the profile, eyeballs where the irises are, lids as far open as in the picture | |
-| `skin` | Lays the pictures on the head. What hair covers comes from the other half. Marks where hair has its roots, reads the iris | 45 % of the head is seen with the other half, the rest is hair or carried on |
-| `trunk` | The same for the body with `swim.png`, lamps taken out, in the tone of the head | 71 % seen with the other half |
-| `shell` | A shell round the skull, blown up until it fills the hair in every picture, with the pictures on it, written like a scan. It finds where the cameras of `hair.png` stood. `hair.py` reads the strands off it, `groom.py` grows hair up to it | 1.2 to 2.2 mm at the outline in seven pictures. 83 % of it seen, 64 % with three pictures |
-| `groom.py`, own program | `hairline` lays the six fields over the known pictures and traces where hair grows. `grow` lets every lock start at a root on the skull and rise to the outside of the hair, over a closed layer that lies on the skin at the hairline | Points off by 0.1 to 1.6 mm. 960 locks, 29,000 triangles, 50 seconds |
-| `targets.py`, own program | Measures the body the way the sheet defines it and prints target, body and difference | `lead`: 14 of 18 numbers within 1 cm, the eyes within 1 mm. Ribs, hips and neck are 1.4 to 1.5 cm thin |
+| `picture.py NAME fit` | `body` moves the shape, lengths and posture of the body model until its outline lies on the three outlines and its girths are those of the sheet. `head` does it with 478 points of the face, the profile and the far cheek, then point by point. `whole` puts them together, ears and lids as pictured. Then `targets.py` measures, and a second round asks for what was off on top | Of 18 measures 17 of `bea`, 16 of `nell`, 11 of `grant` and 10 of `lead` within 0.5 cm, all within 1.1 but the necks of `grant` (2.3) and `lead` (1.4) and the weight. `supple.py` afterwards moves the resting body by up to 2.5 cm at ribs and arms so that joints bend rightly: `targets.py` prints both. Outlines 6 to 9 mm off, points of the face 1.5 |
+| `shell` | A shell round the skull, blown up until it fills the hair in seven pictures, with the pictures on it. `hair.py` reads the strands off it | 1 to 3 mm at the outline. Three quarters of it seen |
+| `groom.py NAME hairline` | Lays the close pictures over the known ones and traces how thick hair grows, place by place, on the skull | Alike by 0.82 to 0.96. Against points set by hand the line moved by 1 mm |
+| `groom.py NAME grow` | Every lock starts at a root on the skull and rises to the outside of the hair, over a closed layer that lies on the skin at the hairline. Neighbours swing together | About 1,000 locks, 24,000 triangles and more with curls, 50 seconds, 1.8 GB |
+| `picture.py NAME skin trunk` | Lays the pictures on head and body. What hair covers comes from the other half, roots from the hairline | A third to a half of the head seen |
 
-In `NAME.json`: `stature` and the distance of the `pupils` (64 mm unless said) are told, because a picture has no size, and so is `hair`, how high it stands over the skull.
-`ear` and `scar` are boxes in `face.png`, `fringe` the side it falls to. `long` under `hair` is the length of the tufts in cropped ones.
+| Tool | For anybody |
+| --- | --- |
+| `hairmask.py` | Where hair is in a picture, of any colour and curl. A small model says roughly where, colours say exactly |
+| `targets.py NAME ID` | A tape measure for any body of the shared mesh against a sheet |
+| `beside.py NAME drawn.png` | Colour of hair and skin in a drawn head beside its pictures, and the factor that is missing |
+| `groom.same_view` | Where a close picture lies in another of the same view, by skin, ears, brows and eyes alone |
 
-Scans still help in one technical place: where the 478 points of the face lie on the shared mesh was learnt from one of them. The body starts from `like`, whose build comes from the survey.
+What a style is, stands under `groom`: `long`, `wave` (how far locks swing in metres, over which length, and 0 for a flat wave to 1 for a corkscrew), `hangs` for long hair, `rows` of points along a lock (at
+least four to a wave), `locks`, `line`, `single`, `fringe`, `broad`, `rise`, `fill`, `warm`. Tight curls are made another way: `ringlets` many short ones with some `turns` each, off a layer that is thick right behind the hairline (`ramp`). `parting` is two points where hair parts, front and crown. Under `picture`: `sheet`, `like` a person to start from, `hair` how high it stands,
+`pupils`, `head`, `neck`, `crown` and `aim` are what `fit` found, `apart` names views in which the hair is worn differently, such as a nape with the hair pinned up: they serve the hairline only. `freckles` keeps the picture's own spots. `ear` and `scar` are boxes in `face`, `fringe` the side it falls to, `reach` and `off` how far down and out long hair goes.
 
-Under `picture`: `sheet` the person in `cast.json`, `aim` what to ask for instead so that it comes out right after the face is fitted, `head` and `neck` how much larger and broader
-than the body model makes them, `pupils` their distance in metres. Pictures of a whole body drew the head a tenth too small: trust the picture of the face and the sheet. Under `groom`: see `groom.py`.
-
-Limits: the pictures are not quite the same person each time, so no view fits perfectly. The waves are weaker than in the pictures, the fringe is thinner, and at the lower edge of the nape skin shows between the locks. Girths of the sheet win over the outlines, which then are 6 to 7 mm off. Pores are made up,
-because the picture's own grain is curls and not skin. Read by eye: `ear`, `scar`, the parting and `back`. The strands of a lock need a picture 4096 wide in the game too, 21 MB on the card.
-Nothing is measured on a real graphics card.
+Limits: the pictures are not quite the same person each time, so no view fits perfectly. Pictures of a whole body drew the head a tenth too small: trust the picture of the face and the sheet. Pores are made up,
+because the picture's own grain is curls and not skin. Read by eye: `ear`, `scar` and the parting. Jewellery is taken off the skin and has to be made as a thing of its own, which nobody has done yet. Long hair trails behind a moving head but goes through shoulders. The locks need a picture 4096 wide in the game too, 21 MB on the card.
+`hairmask.py` puts the model right within a 64th of the picture's height, not further. Only `lead` has clothes that fit. Seen on a software renderer only, nothing is measured on a real graphics card.
 
 ## Clean clothes, cut and sewn here
 

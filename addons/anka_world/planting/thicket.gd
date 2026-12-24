@@ -10,6 +10,7 @@ extends "grove.gd"
 ##
 ## A row is ROW floats: number of the kind, x, y, z, turn, height and breadth in metres, and its tone in sRGB as 65536 r + 256 g + b with bytes, or -1.
 
+const Threads := preload("../threads.gd")
 const ROW := 8
 const SCRUB := {"near": 24.0, "mid": 80.0, "far": 420.0, "band": 6.0, "tile": 48.0, "step": 4.0, "breeze": 0.06, "tasks": 6}
 
@@ -160,6 +161,7 @@ func _wait() -> void:
 
 func _exit_tree() -> void:
 	_wait()
+	Threads.settle()
 
 
 func _away(key: Vector2i, eye: Vector3) -> float:

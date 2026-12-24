@@ -1,12 +1,12 @@
 {
- "bodies": {"mara": "mara", "owen": "owen", "theo": "theo", "zuri": "zuri", "lead": "lead"}, "looks": {
+ "bodies": {"mara": "mara", "owen": "owen", "theo": "theo", "zuri": "zuri", "lead": "lead", "grant": "grant", "bea": "bea", "nell": "nell"}, "looks": {
   "man": {"body": "theo", "moves": "m", "hair": "short", "hair_color": "2e2018", "top": "crew", "legs": "slim_chinos", "feet": "plimsoll"},
   "woman": {"body": "zuri", "moves": "f", "hair": "long", "hair_color": "1a1310", "top": "crew", "legs": "straight_jeans", "feet": "plimsoll"},
   "older_man": {"body": "owen", "moves": "m", "hair": "short", "under": "oxford_in", "over": "blazer", "legs": "slim_chinos", "feet": "plimsoll"},
   "older_woman": {"body": "mara", "moves": "f", "hair": "long", "top": "oxford", "legs": "straight_jeans", "feet": "plimsoll"}
  },
  "sets": {"f": "mara", "m": "owen"}, "stands": {"f": ["HSR0028-058"], "m": ["HSR0028-058", "HSR0081-074"]},
- "hair": {"long": "HSR0028-058", "short": "HSR0040-037", "swept": "lead"},
+ "hair": {"long": "HSR0028-058", "short": "HSR0040-037", "swept": "lead", "waved": "grant", "coils": "bea", "lob": "nell"},
  "garments": {
   "blouse": {"from": "HSR0028-058", "name": "top", "slot": "top"},
   "blue_jeans": {"from": "HSR0028-058", "name": "legs", "slot": "legs", "rough": 0.82, "plain": {}},

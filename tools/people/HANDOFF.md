@@ -15,6 +15,7 @@ measurements, are in that folder too.
 | | |
 | --- | --- |
 | People | `mara` and `owen`, each measured from two captures, compared with photographs of the same person. `theo` and `zuri`, mixed from four scans by `mix.py`. `theo` is the man by default |
+| People out of pictures | `lead`, `grant`, `bea` and `nell`, by `picture.sh`. Nothing on them comes from a scan of a person. `grant`, `bea` and `nell` have no fitted clothes yet: enter them in `wardrobe.json` and run the clothes part of `new.sh`. Their straps and earrings: the swimwear on the skin is torn at the shoulders, studs and hoops are still to be made as things |
 | Clothes | 16 garments from scans and 7 clean ones cut and sewn here, which a game should take first, cap, glasses, watch and bag, any of them on anybody |
 | Hair | Two styles on any head, any colour, long hair trails |
 | Motion | 174 clips for each set, and driving, boarding, sitting, carrying, sipping, reaching, gaze, moods |
@@ -227,6 +228,7 @@ Tried on 23 December 2026 on Ubuntu 24.04 with four cores and no GPU:
 | `work/mhr/assets/rig.npz` | .../v1.2.2/mhr-assets-v1-common.zip | Apache 2.0 | `58edb549bda280c0f42a991b5d7f623cf5193c95afc524b252bf0c546de276b7` |
 | `work/data/face.task` | https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task | Apache 2.0 | `64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff` |
 | `work/data/hand.task` | https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task | Apache 2.0 | `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1` |
+| `work/data/parts.tflite` | https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite | Apache 2.0 | `c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0` |
 | `motion/cmu/16_01.bvh` | https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/016/16_01.bvh | CMU, free for any use | `f989be024ec2b26099300707e182c0b96c22fdf7843757f0ba36e75a475c309c` |
 | `motion/cmu/16_05.bvh` | .../016/16_05.bvh | same | `a68f6c5e0db8ac7d5c6e7097fc4cb643a8204e0cce45fb66135eba168b518864` |
 | `motion/avatar/rocketbox.glb` | Rocketbox `Female_Adult_03`, saved as glTF | MIT, Microsoft Rocketbox | `1c0a9fc8eb72e0229af30d17d8cd02fcccc3039e54b5fb3225b7bf3da8c264ac` |

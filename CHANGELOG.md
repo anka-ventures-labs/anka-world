@@ -492,7 +492,8 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
   given photographed cloth (CC0) by `fabric.py`, and sized against published garments. Seams, buttons and pockets are drawn from memory. A new garment is an entry in `wardrobe.json` and a few lines for its details.
 - `tests/people_clothes.py` sews a skirt round an invented post, `anka_actor.gd` changes clothes in the middle of a walk. Each check was seen failing on a fault put in by hand.
 - All of it is in Atum World. The packed people stay private.
-- `tools/people/picture.py` makes a whole person out of generated pictures: body, face, eyes, ears, skin and hair. `lead` is the first. `targets.py` holds a body against a sheet of design targets. `groom.py` traces the hairline in pictures and grows locks from roots on the skull.
+- `tools/people/picture.py` makes a whole person out of generated pictures: body, face, eyes, ears, skin and hair. `lead` is the first. `targets.py` holds a body against a sheet of design targets. `groom.py` traces the hairline in pictures and grows locks from roots on the skull, straight to tightly curled.
+- `picture.sh NAME` runs all of it, without points set by hand. `hairmask.py` finds hair of any colour in a picture. `picture.py NAME fit` measures itself against the sheet and corrects once. `beside.py` compares colours of a drawn head with its pictures. `grant`, `bea` and `nell` came out of it.
 - Not done: the last shirts and jackets are to be sewn again, nobody has judged any of it in a game or on a real GPU, cloth does not move by itself, the new man wears the older man's haircut, and the scanned clothes are still as they were.
 
 ## Real heights of land and seabed · 24 December 2026
@@ -586,3 +587,58 @@ An independent review by another model found 15 faults, and all of them were rea
 - A second look at these repairs found nine more faults, now mended: a car door beside the railing that opened onto the drop, a file taken for part of an old bridge, a roundabout that a road runs into along its side,
   roads to be left alone that were still moved by those they join, a street overhead taken for a way out, a thicket that remembered what it grew before, ground lent by somebody with a `heights` of another kind,
   empty sheets among height models, and wheels measured at the width of the body. New files now go over old ones before anything is removed.
+
+## Beside the road · 24 December 2026
+
+From the turn-outs of Bixby Creek, read off a public photograph.
+
+- `tools/measuring/along.py` pulls a road straight out of an aerial photograph, with a ruler along it, and turns marks on that picture into places. `lot_cars.gd` sets cars down there with `beside()`, solid for walkers and drivers.
+  The starter reads them from `game/data/parked.json`.
+- `tools/streets/straighten.py` follows the yellow line of a road (`paint`). Found by its edges alone, Highway 1 lay 2 m beside itself. It also takes `changes`, corrections of your own that go with its result.
+- **The lines of a road go on past a track, drive or path that joins it.** Only the edge line opens at the mouth. Before, all paint ended before every junction. Lights, and junctions of two painted roads, stay as they were.
+- **Every place of a lane has its own pace**, `net.pace(lane, s)`. The tightest bend used to slow down a lane of a kilometre, and specks of a centimetre, left by slopes and rounding, counted as bends: traffic crossed Bixby Creek
+  Bridge at 25 km/h and now does so at 55. Places that take this version see faster traffic between bends. In open country nobody slows down any more where only a lesser road joins.
+- `tools/landscape/growth.py`: `bare` names places where no plant stands, though a laser took a pole for a tree.
+- **Traffic knows of parked cars**: `ride.setup(town, {"parked": cars.bodies(), ...})`, or `traffic.stand()`. A car that reaches into a lane leaves it narrower, and whoever does not fit past it takes another way, as beside
+  a wall (`net.narrow`). `Fleet.thanks(folders)` gives the credits of any cars,
+  so that a place with parked cars alone names their makers too.
+- `tests/run.sh` ends a Godot that hangs after four minutes and says which test it was (`tests/limited.py`). Once in a while one did on Linux, and the build ran out of time without a word.
+- `tests/along.py`, invented roads; bends and a car in the lane in `tests/anka_streets.gd`; parked cars in `tests/anka_lot.gd`.
+- An independent review found twelve faults, each with a test now that fails without its repair: a corner near the end of a lane was not seen and taken at full speed, and so was a crossing of two big roads. A second lot of
+  parked cars took away the first one's blocks, and freed cars left theirs behind. Traffic drove through a car parked in the lane. What a photograph showed at its edge moved the road beyond it. A lane that ran along beside
+  the big road wiped out its edge line. The ruler took the longest street of a name even off the map, and wrote places that are no numbers where a line doubles back. A limit of 5 km/h became 7. `bare` could still have a
+  tree in it, and the starter named no makers without a car of one's own.
+- A second look at these repairs found that vehicles which stopped for a parked car could shut a whole junction, turn up inside it at the start, or steer through it. Now nobody goes where there is no room, and all that is gone.
+  It also found two one-way roads that cross at a narrow angle at full speed, a corner in a lane of two metres, and an edge line wiped out for twenty metres past a lane.
+
+## People who stand about · 24 December 2026
+
+- `people/standing.gd` draws somebody who looks round, talks, listens or takes a picture as a real person did when it was recorded. One mesh, one draw, no skeleton in the scene: the graphics card bends it by a small picture of
+  turns. `people/visitors.gd` sets several down, solid for walkers. From three metres on: whoever is met face to face needs `person.gd`.
+- `assets/people/lookout`: four women and four men of Microsoft Rocketbox in everyday clothes, three with a telephone. MIT, the notice must come with the game.
+- `tools/people/stand.py` makes them from a rigged person and recorded motions. It keeps each body's own lengths, leads every motion back into one stance, and holds a thing in the hand.
+- The starter puts people where `game/data/people.json` says. `tools/measuring/along.py` places them from marks on a photograph, as it does cars.
+- Drivers seen from behind: hair is no longer black in places. `seated.gdshader` turned the back of a card round a second time, which Godot has done by then, and shade under the hair was as deep as in a cave.
+- `tests/stand_person.py` with an invented person, `tests/anka_visitors.gd` with the eight, `tests/anka_visitors_views.gd` on a GPU.
+- An independent review found six faults, now mended. Hands swung up to 22 cm aside between two recorded frames, because turn and way were each taken halfway: now the point is. Somebody with missing motions stood there as an unseen
+  block, somebody freed by another script left theirs behind and stopped the others, and two tests passed without any visitor.
+
+## What a coast sounds like · 24 December 2026
+
+- `audio/coast_sound.gd`: the sea along its real shore. Loudness follows the height of the waves, by a line of ours through published spectra, each stretch counts for itself, a cliff's edge muffles what lies behind it and takes the hiss first,
+  and breakers fall as often as waves of that length do.
+- `tools/landscape/shore.py` finds the shore in the heights that are drawn, and how much of the swell reaches each piece of it. Ponds do not break, a lee is quieter.
+- `audio/calls.gd`: birds that each live in one patch of ground, sit on a bush or a tree that is drawn there, sing a few songs and move on. The same patch always has the same bird. Still at night and in the rain.
+- `assets/sounds/central_california`: nine birds, 31 clips from 15 recordings, CC0.
+- `assets/sounds/everyday`: the wind comes from a canyon now and no longer from a living room's window, which whistled and chirped every five seconds. The other 39 sounds are the same bytes. Take the folder again.
+- `planting/growth.gd` says where one can sit (`perches`) and how many leaves are near (`leafy`). The starter's `ears.gd` uses all of this where a place has a shore, plants or `"calls"`.
+- `tests/anka_coast_sound.gd`, and the shore of two invented coasts, an island and a pond in `tests/country.py`.
+- The hang on Linux that `tests/limited.py` guards against: 2 of 85 runs of `anka_country` stood still while Godot was quitting, after all checks had passed. Then 3,049 short runs, with and without work on other threads, found none.
+  Then it failed a build, and Godot's source had the cause: `threads.gd`, below.
+- `tools/play/check.py` ends a test that ran out of time with everything it had started. Where `GODOT` was a script around Godot, only the script ended and Godot ran on for ever.
+- An independent review found eight faults, each with a test now where a test can tell. A hill between two looks at the ground was missed, and the sea 6 dB too loud behind it: the looks lie closer and climb to the highest part.
+  Breakers took their loudness from a round along the shore that was not finished, some 17 dB off. A shore that is taken away, or left by a jump, was still heard. Many small pieces of shore went loud and quiet in turns.
+  Ponds at the edge of a map became the sea, and straight shores came out a fifth too short. Birds sat in the ground or next door, and leaves rustled or not by which block of trees one stood in. Ending the tests left Godot
+  running. And the words about the source said more than it does.
+- `threads.gd`: `settle()` lets a game quit. Godot 4.7.2 never ends if work of low priority still waits for its turn at that moment, and a group that is done can leave some behind on a busy machine. It could also have caught somebody who
+  plays. `landscape/land.gd` and `planting/thicket.gd` call it when they leave the tree. `tests/anka_quit.gd` hangs every time without it.

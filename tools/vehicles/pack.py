@@ -250,6 +250,10 @@ def glb(rows, out):
         )
         if t is not None:
             at["TEXCOORD_0"] = put(t[:, :2].astype("<f4"), 34962, "VEC2", 5126)
+            if t.shape[1] == 7:
+                # Godot has these two pairs as CUSTOM0.
+                at["TEXCOORD_2"] = put(t[:, 3:5].astype("<f4"), 34962, "VEC2", 5126)
+                at["TEXCOORD_3"] = put(t[:, 5:7].astype("<f4"), 34962, "VEC2", 5126)
         if seen is not None:
             c = np.repeat((seen * 255).round().astype(np.uint8)[:, None], 4, 1)
             c[:, 3] = 255
@@ -320,7 +324,8 @@ def write(
 
     error, usual: how far a finish may move, in metres. turn: how much its reflections
     count. tone: how much its baked shading does. rounded: finishes that are curved all over and keep the directions they have.
-    mapped: finishes that keep their pattern places. A third column beside u and v goes into COLOR_0.g. sun: `shell` and `plan` for
+    mapped: finishes that keep their pattern places. A third column beside u and v goes into COLOR_0.g, four more
+    along as they are, into TEXCOORD_2 and 3. sun: `shell` and `plan` for
     skylit.py. kept: use the bakes already beside `tmp`. covered: corners that see no
     more than this are inside another part, and take their shade from their neighbours.
     seams: finishes whose gaps stay narrow however wide the triangles beside them, and how far in their shade is read, as 0.006.

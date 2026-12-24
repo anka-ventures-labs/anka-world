@@ -6,6 +6,7 @@
 | `stones.py` | Those points and outlines traced on an aerial photograph | Every stone: place, length, breadth, height, direction |
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
 | `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres |
+| `along.py` | An aerial photograph and the line of a road | The road pulled straight with a ruler, and what you mark on it as places: parked cars, posts, gates |
 | `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
 
@@ -29,6 +30,22 @@ photograph afterwards: a seam shows there before it shows in the numbers.
 Some sheets need a token that anybody may ask for: `sign` in the plan names where, and `sign:` before a sheet says that it needs one. `else` is the height where no sheet knows any. How high plants stand is no ground: `"fit": false` lays such sheets side by side and bends none.
 
 Needs numpy, scipy and rasterio.
+
+## What stands along a road
+
+```sh
+python3 -m tools.measuring.along plan.json sheets/             # six rows of 240 m a picture, metres along on top
+python3 -m tools.measuring.along plan.json sheets/ --marks     # with your marks drawn over it
+python3 -m tools.measuring.along plan.json parked.json         # as places: {"at": [x, z], "yaw": 1.16, "car": "volvo_s90", ...}
+```
+
+1. Lay the road right first (`tools/streets/straighten.py` with `paint`). Marks count from its line, so they move with it.
+2. Read the marks off the sheet: metres along, metres to the left, degrees turned. A public photograph of 0.6 m a pixel shows where a car stands, which way it lies and whether it is
+   light or dark. It does not show which end is the nose or what make it is. Say in the plan's `about` what is seen and what is guessed.
+3. Draw them over the picture and look. All 15 cars at Bixby Creek came to lie within half a metre of those in the photograph.
+4. Leave out who is driving, and what stood there only that day, such as a queue at roadworks.
+
+`addons/anka_world/streets/lot_cars.gd` sets such cars down with `beside(rows, "res://assets/cars", town.footing)`. The starter does it when `game/data/parked.json` is there.
 
 ## The relief of a scanned surface
 

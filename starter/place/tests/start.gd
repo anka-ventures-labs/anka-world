@@ -58,7 +58,21 @@ func run() -> void:
 	for i in 5: await process_frame
 	check(scene.hud.guide.visible and scene.hud.dial.visible and scene.drops.visible and scene.wet.amount > 0.0, "Keys, guide, rain")
 	var makers: Array = scene.place.get("credits", []) + ([scene.ride.fleet.credits()] if scene.ride else [])
+	if scene.parked: makers += Array(scene.hud.Fleet.thanks(scene.parked.folders()).split("\n"))
 	for maker in makers: check(maker == "" or scene.hud.credit.text.contains(maker), "Not beside the guide: " + maker)
+	if scene.parked:
+		# The makers of parked cars are named without a car of one's own as well.
+		var ride = scene.ride
+		scene.ride = null
+		check(scene.parked.cars.is_empty() or scene.hud.thanks().contains(scene.hud.Fleet.thanks(scene.parked.folders())), "Nobody thanks the makers of the parked cars")
+		scene.ride = ride
+	if FileAccess.file_exists("res://data/people.json"):
+		check(scene.visitors != null, "Nobody reads data/people.json")
+	if scene.visitors:
+		var one = scene.visitors.people[0] if scene.visitors.people else null
+		var row: float = one.get_instance_shader_parameter("row") if one else 0.0
+		for i in 5: await process_frame
+		check(one != null and one.get_instance_shader_parameter("row") != row, "Nobody of data/people.json stands there, or nobody moves")
 	var thanked: Rect2 = scene.hud.credit.get_rect()
 	check(not thanked.intersects(scene.hud.hint.get_rect()) and Rect2(Vector2.ZERO, root.get_visible_rect().size).encloses(thanked), "The credits cover the hint, or leave the window: %s" % thanked)
 	press(scene, "guide")

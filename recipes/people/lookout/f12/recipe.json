@@ -1,0 +1,51 @@
+{
+ "id": "f12",
+ "source": {
+  "title": "Microsoft Rocketbox, Female_Adult_12",
+  "author": "Microsoft",
+  "page": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "licence": "MIT",
+  "taken": "2026-12-24"
+ },
+ "files": {
+  "model": {
+   "path": "Assets/Avatars/Adults/Female_Adult_12/Export/Female_Adult_12.fbx",
+   "sha256": "e7f1d9af57cfbac0be76c2c31c9c695aec2204e09e6616abda61df71bf4a7f67"
+  },
+  "body": {
+   "path": "Assets/Avatars/Adults/Female_Adult_12/Textures/f012_body_color.tga",
+   "sha256": "7f517e4c12738bda2638786f8d6557920e3481a80a9b34d7af4f1c2f30e20dca"
+  },
+  "head": {
+   "path": "Assets/Avatars/Adults/Female_Adult_12/Textures/f012_head_color.tga",
+   "sha256": "1ae65738cd3660055236357a525c3dc8edda56e64a5275f5a083e8c7c356d941"
+  },
+  "hair": {
+   "path": "Assets/Avatars/Adults/Female_Adult_12/Textures/f012_opacity_color.tga",
+   "sha256": "6a8ef2b5554b504a298a17856de12bdee7fee5a87265726ee0b373f0752a95c7"
+  }
+ },
+ "motions": {
+  "stand": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_idle_neutral_01.max.fbx",
+   "sha256": "fd68b33ea9e290dc734ca8c3a71ef5842bb2dfe719853ff84f6336d06d39fdcb"
+  },
+  "look": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_idle_look_around_01.max.fbx",
+   "sha256": "61a70b35f08d5308c01fd1bce75ecbdb2cd320193ee900bbef26ad0e9d52261e"
+  },
+  "look2": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_idle_look_around_02.max.fbx",
+   "sha256": "d12287ec903f8fa09cf789b59cdc5be45fcd95d726b3178a5ba37c42513c8b38"
+  },
+  "talk": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_gestic_talk_relaxed_01.max.fbx",
+   "sha256": "a22d59d1d0cc34a16df70a994ef829d3206034f6416bc9bd3de387fb3f204c61"
+  },
+  "listen": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_gestic_listen_relaxed_01.max.fbx",
+   "sha256": "df0a16f6db2f0ba3fdae9742923c870efd257d324016b8fa7ce4ad34f2cf36b8"
+  }
+ }
+}

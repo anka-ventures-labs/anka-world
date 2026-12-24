@@ -228,11 +228,24 @@ def cushion(at, size, lean, square=0.35, steps=(20, 12)):
     return v @ turn.T + at, n / np.linalg.norm(n, axis=1, keepdims=True) @ turn.T, f
 
 
-def picture(files, texels):
+def padded(im):
+    """Black where nothing was painted shows as a hole wherever a corner reaches a little too far. Such places take the colour beside them."""
+    from scipy import ndimage
+
+    a = np.asarray(im.convert("RGBA")).copy()
+    bare = ndimage.binary_opening(a[..., :3].max(2) <= 6, iterations=2)
+    painted = ~ndimage.binary_dilation(bare, iterations=2) & (a[..., 3] > 200)
+    if bare.any() and painted.any():
+        near = ndimage.distance_transform_edt(~painted, return_distances=False, return_indices=True)
+        a[bare, :3] = a[..., :3][tuple(near)][bare]
+    return Image.fromarray(a) if im.mode == "RGBA" else Image.fromarray(a[..., :3])
+
+
+def picture(files, texels, pad=False):
     """The person's pictures side by side, and a dark strip under them for what is not the person."""
     out = Image.new("RGBA", (texels * len(files), texels + 16), (22, 22, 24, 255))
     for k, path in enumerate(files):
-        im = Image.open(path)
+        im = padded(Image.open(path)) if pad else Image.open(path)
         clear = im.mode == "RGBA"
         im = im.convert("RGBA")
         if clear:

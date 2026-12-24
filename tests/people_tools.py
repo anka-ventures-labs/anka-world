@@ -253,8 +253,16 @@ if locks:
     # a camera that shows the same as a known one: turned by 5 degrees, 1.4 times as large, moved
     rng_ = np.random.default_rng(3); known = dict(r=np.eye(3), t=np.array([300., 200.]), s=2000.); P_ = rng_.uniform(-.08, .08, (9, 3)); old_ = locks.seen(P_, known, np.zeros(3), 2.2); c_, s_ = np.cos(np.radians(5)), np.sin(np.radians(5)); new_ = 1.4*old_@np.array([[c_, -s_], [s_, c_]]).T+[40, -25]
     cam_, left_over = locks.moved(known, old_, new_); assert left_over.max() < 1e-6 and np.abs(locks.seen(P_, cam_, np.zeros(3), 2.2)-new_).max() < 1e-6, ('the camera of a second picture', np.abs(locks.seen(P_, cam_, np.zeros(3), 2.2)-new_).max())
-    # dark hair above, skin below, one thin strand across the skin: the line is found and the strand is not
-    im_ = np.full((300, 300, 3), (195., 136., 112.), np.float32); im_[:120] = (36, 30, 30); im_[120:260, 150:153] = (36, 30, 30); thick_, _ = locks.thickness(im_)
-    assert thick_[:110].min() > .8 and thick_[135:].max() < .2, ('how thick hair stands', thick_[:110].min(), thick_[135:].max())
-    print('PASS a second picture finds its camera, and a hairline is not taken in by a loose strand')
+    # fair hair above skin and beside a pale wall, a strand across the skin, and a model that is five pixels wrong everywhere: colour says where hair really ends
+    import hairmask
+    im_ = np.full((400, 400, 3), (195., 136., 112.), np.float32); im_[:, :110] = (179, 180, 181); im_[:180, 60:] = (168, 134, 88); im_[180:360, 250:253] = (168, 134, 88); im_ += rng_.normal(0, 5, im_.shape); truth_ = np.zeros((400, 400), bool); truth_[:180, 60:] = True
+    def wrong(img, by=5): c = np.zeros((*img.shape[:2], 6), np.float32); c[..., hairmask.FACE] = 1; c[:, :110+by, :] = 0; c[:, :110+by, hairmask.GROUND] = 1; c[:180+by, 60+by:, :] = 0; c[:180+by, 60+by:, hairmask.HAIR] = 1; return locks.cv2.GaussianBlur(c, (0, 0), 3)
+    real_, hairmask.classes = hairmask.classes, wrong; found_ = hairmask.hair(im_) > .5; rough_ = wrong(im_)[..., hairmask.HAIR] > .5; count_ = np.ones_like(truth_); count_[175:, 243:260] = False; off_, was_ = ((x != truth_)[count_].mean() for x in (found_, rough_)); assert off_ < .3*was_ and off_ < .01, ('hair of any colour', off_, was_)
+    thick_ = locks.thickness(im_); assert thick_[230:, 245:258].max() < .3, ('a loose strand is no hairline', thick_[230:, 245:258].max()); hairmask.classes = real_
+    # waves: neighbours swing together, strangers do not, and a lock leaves its root where it grows
+    k_ = type('K', (), {})(); k_.shape = (120, 240); k_.even = lambda f, m: locks.cv2.GaussianBlur(np.concatenate([f, f, f], 1), (0, 0), 14)[:, 240:480]; k_.at = lambda f, u: f[u[..., 0].astype(int), u[..., 1].astype(int)]
+    wave_ = locks.swing(k_, np.random.default_rng(1), {'wave': [.004, .05, 0.]}); s_ = np.linspace(0, .12, 60); side__, up__ = np.tile([1., 0, 0], (60, 1)), np.tile([0, 1., 0], (60, 1)); at__ = lambda y, x: wave_(np.tile([y, x, 0], (60, 1)), s_, side__, up__, 1., 0.)[:, 0]
+    a__, b__ = zip(*[(np.corrcoef(at__(y, x)[25:], at__(y+2, x+2)[25:])[0, 1], np.corrcoef(at__(y, x)[25:], at__((y+57) % 110, (x+115) % 230)[25:])[0, 1]) for y in range(10, 100, 15) for x in range(10, 220, 30)])
+    assert np.mean(a__) > .9 and abs(np.mean(b__)) < .5 and abs(at__(40, 40)[0]) < 1e-9 and np.abs(at__(40, 40)).max() > .003, ('waves', np.mean(a__), np.mean(b__))
+    print('PASS a second picture finds its camera, hair of any colour is found, and neighbouring locks swing together')
 print('PEOPLE TOOLS OK')

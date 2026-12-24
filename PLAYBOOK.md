@@ -107,6 +107,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Rooms and canopies | Bounced light, lamps by day and night, and an eye that adapts at the door | One record per building type: boxes of air, lamp positions and levels, surface colours |
 | People | Skin, hair, eyes and cloth shading, maps from a character's own textures, baked shade and garments cut to the body | Licensed characters, a map spec per character, clothing measurements and colours, animation and behaviour |
 | People who act | `people/people.gd` makes a person from a description: body, hair, colours, clothes, things worn, or `like = "man"`, and changes any of it on somebody in the scene. `people/actor.gd` plays 174 captured clips and puts hands, feet, seat and eyes where they belong: walk, sit, drive, board, carry, sip, reach, idle, talk | A library of people (private: made from scans), seats, wheels, things to hold, `floor_at` for stairs and slopes |
+| People out of pictures | A sheet of pictures and one of measures become a person who can act: body to the centimetre, face, skin, and hair that grows from its own hairline, straight to tightly curled. `tools/people/picture.sh` runs it. See [A person out of pictures](tools/people/README.md#a-person-out-of-pictures) | The pictures and the right to use them, height and girths, a settings file per person |
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
 | Open country | Hills, coast, sea and roads graded into surveyed ground, an arch bridge from its measures, trees and scrub where a laser saw them, ranges as far as one sees, and the air before them. See [tools/landscape](tools/landscape/README.md) | The box, addresses of the surveys, which plants grow there, measures of the bridge, the sea's level and swell |
@@ -125,7 +126,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Weapons | 45 weapons and what they need: bullets, pellets, rockets and grenades with travel time, blasts lessened by cover, smoke that hides, single to automatic fire, every kind of action and reload, recoil, moving parts, flash and cases, and swings of hand weapons that chain, strike and are parried. Tools that dress open models | What a hit does, hands and stance, keys, and the credit of every model shipped. [ROSTER.md](tools/weapons/ROSTER.md) says which are weak |
 | Fixtures | A charging post and a petrol pump, and one script that stands such things in a place, with parts that come and go, pictures of the place's own and lamps that follow the night. See [assets](assets/README.md) | Where they stand, prices and names, who uses them |
 | Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
-| Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, and outdoors heard through glass | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
+| Sound | Banks made from recordings with their credits, continuous beds, passing cars timed to the drawn car, footsteps from the pose, outdoors heard through glass, surf along the real shore as loud as its waves are high, and birds that live somewhere | Licensed recordings and a recipe, levels in dB(A), and which event plays what |
 | Quality lab | Camera measurements, capture records and image comparisons | Route, reference frames, motion paths and acceptance criteria |
 
 Start each visible thing from a photograph, a scan, a survey or a published dimension, and write the source beside the number. The first playtest of Malibu found that the parts players called odd (hovering boats, a sitter inside a bench, a plastic cabin, a still sky) were the parts made by eye. Compare drawn frames with photographs of the same kind of place before calling them finished.
@@ -150,6 +151,15 @@ python3 engine.py add ENGINE assets/cars/volvo_s90      # and it is in the traff
 python3 engine.py add ENGINE assets/people/rocketbox    # and people drive the cars
 ```
 
+### People who stand about
+
+```sh
+python3 engine.py add ENGINE assets/people/lookout      # eight visitors with recorded motions
+```
+
+The starter stands them where `game/data/people.json` says. Take the places from a photograph as you do for parked cars (`tools/measuring/along.py`: `who` and `habits` in a mark go along), or
+write down that you chose them. Those who talk stand about a metre apart and face each other. Whoever takes a picture faces what everybody comes for.
+
 Every car folder beside the player's own joins the traffic, as often and in the colours that its sheet says. [assets](assets/README.md) lists what there is. For a car that is
 missing, look for an openly licensed model and write a recipe: [tools/vehicles](tools/vehicles/README.md). Then add it to the engine, not to the place, so that the next place has it
 too. `tools/vehicles/plates.py` draws the number plates of your country. Traffic is a large part of what tells one country from another: count what passes in a street video of the place before choosing.
@@ -163,7 +173,7 @@ Rocks are not decoration to scatter. An aerial photograph says where there are a
 
 ### Hills and coasts
 
-[tools/landscape](tools/landscape/README.md) has ten steps from public surveys to a drive along a coast. The first, Bixby Creek, went from an empty folder to a car on the bridge within a day, and nothing of its ground was
+[tools/landscape](tools/landscape/README.md) has eleven steps from public surveys to a drive along a coast. The first, Bixby Creek, went from an empty folder to a car on the bridge within a day, and nothing of its ground was
 drawn by hand. Do them in this order, because each stands on the one before: heights, roads over the photograph, bridges, colour, plants, hills beyond. Look at the
 place beside photographs after every step, and drive through it as soon as there is a road.
 

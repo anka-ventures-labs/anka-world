@@ -6,6 +6,7 @@ const Legend := preload("res://addons/anka_world/interface/legend.gd")
 const Photo := preload("res://addons/anka_world/interface/photo.gd")
 const Dial := preload("res://addons/anka_world/interface/dial.gd")
 const Curtain := preload("res://addons/anka_world/interface/curtain.gd")
+const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 
 var keys := Keys.new([
 	{"id": "move", "keys": [KEY_W, KEY_A, KEY_S, KEY_D], "says": "Move", "group": "Move", "hint": true},
@@ -60,7 +61,10 @@ func thanks() -> String:
 	var out := [game.town.credit() if game.town else ""]
 	if guide.visible:
 		out = game.place.get("credits", []) + out
-		if game.ride: out.push_front(game.ride.fleet.credits())
+		var cars := []
+		if game.ride: cars += game.ride.fleet.folders()
+		if game.parked: cars += game.parked.folders()
+		out.push_front(Fleet.thanks(cars))
 	return "\n".join(out.filter(func(line): return line != ""))
 
 
