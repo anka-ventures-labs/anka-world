@@ -283,6 +283,26 @@ if python3 -c 'import numpy' 2>/dev/null; then
 else
   echo 'SKIP measuring: numpy is not installed'
 fi
+if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
+  python3 tests/fronts.py "$work" | grep '^PASS'
+  "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_fronts.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA FRONTS OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+  if python3 -c 'import cv2, scipy' 2>/dev/null; then python3 tests/fronts_read.py "$work" | grep '^PASS'; else echo 'SKIP fronts from a photograph: cv2 or scipy is not installed'; fi
+else
+  echo 'SKIP fronts: numpy, shapely, mapbox_earcut or Pillow is not installed'
+fi
+if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
+  python3 tests/houses.py "$work" | grep '^PASS'
+  "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_houses.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA HOUSES OK' "$log"
+  if grep 'ERROR:' "$log" | grep -v 'are not whole'; then exit 1; fi
+else
+  echo 'SKIP houses: numpy, scipy, shapely, mapbox_earcut or Pillow is not installed'
+fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_pictures.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA PICTURES OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 fi
 if part streets; then
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
@@ -330,6 +350,7 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
   python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
   python3 tests/along.py "$work/along"
   python3 tests/scattered.py
+  python3 tests/kerbside.py
   python3 tests/road.py "$work" >"$work/roads.log" 2>&1 & drive=$!
   python3 tests/country.py "$work"
   wait "$drive" || { drive=; cat "$work/roads.log"; exit 1; }

@@ -65,6 +65,10 @@ negative height). `UV` is a seed for the building and one for the block.
   straight line.
 - `wall.gdshaderinc` gives control joints, runoff under a top edge and
   splash at a foot as pure functions of the wall coordinates.
+  `anka_wall_trails()` takes the runoff from a photographed mask instead, and
+  `anka_wall_age()` is the one place that says how runoff, splash and joints
+  change a paint. `fronts/` uses both. A wall shader that mixes them itself,
+  as Malibu's `plaster.gdshader` does, can call it and look the same.
 - `pane.gdshaderinc` gives each pane its own normal and balances the room
   behind against the reflection in front by daylight.
 - `kit.gd` collects the flat-faced solids the two builders emit.
