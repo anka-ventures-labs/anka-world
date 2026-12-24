@@ -40,7 +40,7 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
             assert abs(y - float(L.height(x, z))) < 0.02, (town, kind, y)
     trees = np.frombuffer((out / "plants.bin").read_bytes(), "<f4").reshape(-1, 5)[:report_at["litter_at"][0]]
     assert len(trees) and set(L.at(trees[:, 0], trees[:, 2])) <= {CODE[k] for k in ("pavement", "path", "ground", "grass", "wood", "sand", "kerb")}, town
-    for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach * 0.8 - 0.3, "A crown grows into a house"
+    for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach - 0.15, "A crown grows into a house"
     assert report["things"]["lamp"] and report["things"]["litter"] and report["things"]["drain"], report
     # Whoever walks has a way that is no house, and it leads on at its ends.
     paths = json.loads((out / "paths.json").read_text())["lines"]
@@ -72,9 +72,11 @@ dress.dress(work / "town_left", again, "tropical_city")
 for one in sorted((work / "finish_town_left").rglob("*")):
     if one.is_file(): assert one.read_bytes() == (again / one.relative_to(work / "finish_town_left")).read_bytes(), one.name
 # A place's own value lies over the pack, beside what it does not touch, and the kinds of a list are one choice.
-_, d = dress.dress(work / "town_left", again, "tropical_city", {"from": "photograph 3", "ground": {"rows": {"road": {"low": [0.1, 0.1, 0.1]}}}, "plants": {"street": {"kinds": {"avenue": 1}}, "yard": {"kinds": {"avenue": 1}}}})
+_, d = dress.dress(work / "town_left", again, "tropical_city", {"from": "photograph 3", "ground": {"rows": {"road": {"low": [0.1, 0.1, 0.1]}}}, "plants": {"street": {"kinds": {"avenue": 1}, "size": [3, 3]}, "yard": {"kinds": {"avenue": 1}}}})
 said = json.loads((again / "finish.json").read_text())
 assert said["how"]["ground"]["rows"]["road"]["low"] == [0.1] * 3 and said["how"]["ground"]["rows"]["road"]["street"] and said["how"]["plants"]["street"]["kinds"] == {"avenue": 1}
+# Trees that are asked for three times as large still grow into nobody's rooms.
+assert d.trunks and all(float(d.land.off(d.land.off_house, x, z)) > reach - 0.15 for x, _, z, _, reach in d.trunks), "A crown grows into a house"
 assert said["over"]["from"] == "photograph 3" and "stand-in" in said["stand_in"]
 assert [dress.pack("by latitude", a)[0] for a in (10, -35, 52)] == ["tropical_city", "dry_coast", "temperate_brick"]
 (work / "mine").mkdir()

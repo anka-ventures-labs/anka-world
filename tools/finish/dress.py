@@ -309,7 +309,12 @@ class Dress:
             else: self.put("pit", spot, math.atan2(way[0], way[1]), row["clear"])
         # Trees that the map knows.
         for x, z in L.plan["trees"]:
-            if L.at(x, z) not in (CODE["road"], CODE["house"], CODE["water"]) and self.clear(x, z, 1.5): grown(self.pick(row["kinds"]), x, z, self.dice.uniform(*row["size"])); self.take(x, z, 2.0)
+            if L.at(x, z) in (CODE["road"], CODE["house"], CODE["water"]) or not self.clear(x, z, 1.5): continue
+            kind = self.pick(row["kinds"])
+            size = min(self.dice.uniform(*row["size"]), (float(L.off(L.off_house, x, z)) - 0.3) / tall[kind][1])
+            if size < 0.25: continue
+            grown(kind, x, z, size)
+            self.take(x, z, 2.0)
         yard = how["yard"]
         free = np.isin(L.what, [CODE["grass"], CODE["wood"]]) | (L.what == CODE["ground"]) & (L.off_road > 2.0)
         free &= (L.off_house > 2.6) & (L.off_road > 1.2) & (away(L.what == CODE["path"], L.cell) > 1.0)
