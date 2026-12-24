@@ -6,16 +6,17 @@
 		"takes": "share of a blow that goes into breaking. A bullet carries most of its energy on",
 		"reach": "metres over which a blow of 1000 J is felt, grows with the cube root of the energy",
 		"bears": "N/m2 that a joint of pieces carries by its area before it gives way under weight. ESTIMATE",
+		"drop": "metres it falls without any harm. ESTIMATE",
 		"pattern": "how the pieces lie, see patterns.gd. `size` metres of a usual piece",
 		"held": "J that take a piece out of its frame, for each metre it is wide. Without it what is fixed stays for good",
 		"crack": "metres that a crack is seen wide on the face",
 		"glass": "The cracks are counted on two photographs, see patterns.gd",
 		"windscreen": "Not here: laminated glass stays up, `impact.gd` marks it"
 	},
-	"glass": {"density": 2500, "tough": 12, "joint": 12, "takes": 0.05, "reach": 0.3, "bears": 180000, "pattern": "star", "size": 0.16, "held": 25, "crack": 0.0024, "surface": "glass"},
-	"wood": {"density": 550, "tough": 9000, "joint": 2500, "takes": 0.5, "reach": 0.16, "bears": 2700000, "pattern": "grain", "size": 0.11, "long": 5.0, "surface": "wood"},
-	"brick": {"density": 1900, "tough": 16000, "joint": 1800, "takes": 0.35, "reach": 0.16, "bears": 135000, "pattern": "even", "size": 0.12, "surface": "brick"},
-	"concrete": {"density": 2300, "tough": 2200, "joint": 900, "takes": 0.35, "reach": 0.2, "bears": 270000, "pattern": "burst", "size": 0.2, "surface": "concrete"},
-	"plaster": {"density": 850, "tough": 500, "joint": 300, "takes": 0.4, "reach": 0.2, "bears": 60000, "pattern": "burst", "size": 0.14, "surface": "plaster"},
-	"ceramic": {"density": 2200, "tough": 60, "joint": 60, "takes": 0.3, "reach": 0.3, "bears": 180000, "pattern": "burst", "size": 0.04, "surface": "stone"}
+	"glass": {"density": 2500, "drop": 0.1, "tough": 12, "joint": 12, "takes": 0.05, "reach": 0.3, "bears": 180000, "pattern": "star", "size": 0.16, "held": 25, "crack": 0.0024, "surface": "glass"},
+	"wood": {"density": 550, "drop": 1.0, "tough": 9000, "joint": 2500, "takes": 0.5, "reach": 0.16, "bears": 2700000, "pattern": "grain", "size": 0.11, "long": 5.0, "surface": "wood"},
+	"brick": {"density": 1900, "drop": 1.0, "tough": 16000, "joint": 1800, "takes": 0.35, "reach": 0.16, "bears": 135000, "pattern": "even", "size": 0.12, "surface": "brick"},
+	"concrete": {"density": 2300, "drop": 0.8, "tough": 2200, "joint": 900, "takes": 0.35, "reach": 0.2, "bears": 270000, "pattern": "burst", "size": 0.2, "surface": "concrete"},
+	"plaster": {"density": 850, "drop": 0.4, "tough": 500, "joint": 300, "takes": 0.4, "reach": 0.2, "bears": 60000, "pattern": "burst", "size": 0.14, "surface": "plaster"},
+	"ceramic": {"density": 2200, "drop": 0.15, "tough": 60, "joint": 60, "takes": 0.3, "reach": 0.3, "bears": 180000, "pattern": "burst", "size": 0.04, "surface": "stone"}
 }

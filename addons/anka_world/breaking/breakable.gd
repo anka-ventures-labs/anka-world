@@ -9,7 +9,8 @@ extends Node3D
 #   wall.blast(place, radius, joules)                     from a grenade
 #   wall.broke.connect(func(at, material, energy, pieces): ...)       for dust and sound
 #
-# `parts` are boxes: {"size": Vector3, "place": Transform3D}. What touches is joined, as by mortar, nails or glue.
+# `parts` are boxes: {"size": Vector3, "place": Transform3D}. What touches is joined, as by mortar, nails or glue. A part may carry a
+# "collar", the size of a box of mortar about it, which is drawn and solid until the part breaks.
 const Cells := preload("res://addons/anka_world/breaking/cells.gd")
 const Patterns := preload("res://addons/anka_world/breaking/patterns.gd")
 const Chunk := preload("res://addons/anka_world/breaking/chunk.gd")
@@ -25,8 +26,9 @@ class Bit:
 	var centre: Vector3
 	var volume := 0.0
 	var shape: ConvexPolygonShape3D
+	var corners := PackedVector3Array()
 	var box: AABB
-	var arrays := [] # skin and inside: [corners, normals, tangents, places]
+	var arrays := [] # skin, inside and mortar: [corners, normals, tangents, places]
 	var fixed := false
 	var harm := 0.0 # J that pulled at its hold
 	var loose := false # was cut from its part, and not a whole one
@@ -48,6 +50,7 @@ var gap := 0.0 # metres between parts that are still joined: mortar
 var fixed := Callable()
 var skin: Material
 var inside: Material
+var mortar: Material # of the collars. Without it `inside`
 var lies := false # lies about from the start, as a crate does, and is held by nothing
 var layer := 1
 var mask := 1
@@ -60,7 +63,9 @@ var _cut := {} # part -> true once it is in pieces
 var _wholes := {} # size -> its one piece, only read
 var _links := {} # bit -> bonds
 var _rng := RandomNumberGenerator.new()
-var _late: Array = [] # cuts on their way: [task, what `_harm` needs]
+var _late: Array = [] # cuts on their way: [task, what `_shake` needs]
+var _waiting: Array = [] # blows on a lump that is being cut: [chunk, place in it, what `_harm` needs]
+var _blows := {} # chunk -> what hit it since it was last taken apart: [at, push, reach, from]
 var _weigh := {} # chunks to be looked at for what is too heavy
 
 
@@ -90,7 +95,8 @@ static func bricks(size: Vector3, brick := Vector3(0.215, 0.065, 0.1025), mortar
 			while x < size.x / 2.0 - 0.02:
 				var long := minf(first, size.x / 2.0 - x)
 				out.append({"size": Vector3(long, brick.y, brick.z), "place": Transform3D(Basis.IDENTITY,
-						Vector3(x + long / 2.0, (y + 0.5) * (brick.y + mortar), (z - (deep - 1) / 2.0) * (brick.z + mortar)))})
+						Vector3(x + long / 2.0, (y + 0.5) * (brick.y + mortar), (z - (deep - 1) / 2.0) * (brick.z + mortar))),
+						"collar": Vector3(long + mortar, brick.y + mortar, brick.z - 0.008)}) # raked out 4 mm deep. ESTIMATE
 				x += long + mortar
 				first = brick.x
 	return out
@@ -129,6 +135,8 @@ func build() -> void:
 
 # A blow at a place, going `way`, with so many joules. `wide`: metres it is spread over at once, for a club or a fist.
 func strike(at: Vector3, way: Vector3, energy: float, wide := 0.0, on: Node = null) -> bool:
+	if not (energy > 0.0 and is_finite(energy) and at.is_finite() and way.is_finite()): return false
+	_tidy()
 	var here := on if on else _nearest(at)
 	if not here: return false
 	var into: float = energy * is_.takes
@@ -136,18 +144,39 @@ func strike(at: Vector3, way: Vector3, energy: float, wide := 0.0, on: Node = nu
 	return _harm(here, at, into, reach, way.normalized() * sqrt(energy) * 0.05, energy)
 
 
-# An explosion. `energy` in joules at one metre.
-func blast(at: Vector3, radius: float, energy: float) -> void:
+# An explosion. `energy` in joules at one metre. `cover`: layers whose bodies stand in its way. A lump is looked at in its nearest
+# place and in its middle: hidden there twice it feels nothing, once it feels half. The thing itself never covers itself.
+func blast(at: Vector3, radius: float, energy: float, cover := 0) -> void:
+	if not (energy > 0.0 and is_finite(energy) and at.is_finite() and radius > 0.0): return
+	_tidy()
+	var own: Array[RID] = []
+	for chunk in chunks: own.append(chunk.get_rid())
 	for chunk in chunks.duplicate():
 		var near: Vector3 = chunk.nearest(at)
 		var far := maxf(at.distance_to(near), 0.4)
 		if far > radius: continue
 		var hit := energy / (far * far) * (1.0 - far / radius)
+		if cover: hit *= _open(at, near, chunk.middle(), cover, own)
+		if hit <= 0.0: continue
 		_harm(chunk, near, hit * is_.takes, 0.35 + radius * 0.12, (near - at).normalized() * sqrt(hit) * 0.12, hit, at)
+
+
+func _open(at: Vector3, near: Vector3, middle: Vector3, cover: int, own: Array[RID]) -> float:
+	var space := get_world_3d().direct_space_state
+	var out := 0.0
+	for to in [near, middle]:
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + (to - at) * 0.98, cover, own)).is_empty(): out += 0.5
+	return out
+
+
+# The game may have freed a lump.
+func _tidy() -> void:
+	chunks = chunks.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
 
 
 # Pieces that hang on something, of all.
 func standing() -> int:
+	_tidy()
 	var out := 0
 	for chunk in chunks: if chunk.held: out += chunk.bits.size()
 	return out
@@ -166,6 +195,10 @@ func _nearest(at: Vector3) -> Node:
 
 func _harm(chunk: Node, at: Vector3, into: float, reach: float, push: Vector3, energy: float, from = null) -> bool:
 	var spot: Vector3 = chunk.global_transform.affine_inverse() * at
+	# What is being cut cannot take a blow. It gets this one as soon as it is in pieces.
+	if _is_busy(chunk):
+		_waiting.append([chunk, spot, into, reach, push, energy, from])
+		return true
 	# Parts that are hit hard enough to break are cut first, where they were hit.
 	var hit := []
 	for i in chunk.bits:
@@ -186,42 +219,63 @@ func _harm(chunk: Node, at: Vector3, into: float, reach: float, push: Vector3, e
 	var plans := []
 	var long := 0
 	for row in hit:
-		_cut[row[1]] = true
 		var size: Vector3 = parts[row[1]].size
 		var plan := [row[1], size, Patterns.sites(is_.pattern, size, row[2], is_.size, _rng, most), []]
 		long += plan[2].size()
 		plans.append(plan)
 	if threaded and long > 16:
-		_late.append([WorkerThreadPool.add_task(_cut_all.bind(plans)), plans, chunk, spot, into, reach, push, energy, from])
+		_late.append([WorkerThreadPool.add_task(_cut_all.bind(plans, is_.pattern, is_.get("long", 1.0))), plans, chunk, spot, into, reach, push, energy, from])
 		return true
-	_cut_all(plans)
+	_cut_all(plans, is_.pattern, is_.get("long", 1.0))
 	return _shake(plans, chunk, spot, into, reach, push, energy, from)
 
 
-# Beside the game: touches nothing but `plans`.
-func _cut_all(plans: Array) -> void:
-	for plan in plans: plan[3] = Cells.cut(Cells.box(plan[1]), plan[2], Patterns.grain(is_.pattern, plan[1], is_.get("long", 1.0)))
+# Beside the game: touches nothing but `plans`. Static, or the thing could not be freed while a thread is in one of its functions.
+static func _cut_all(plans: Array, pattern: String, long: float) -> void:
+	for plan in plans: plan[3] = Cells.cut(Cells.box(plan[1]), plan[2], Patterns.grain(pattern, plan[1], long))
+
+
+func _is_busy(chunk: Node) -> bool:
+	return _late.any(func(late): return is_same(late[2], chunk))
 
 
 func _physics_process(_dt: float) -> void:
+	_tidy()
 	for late in _late.duplicate():
 		if not WorkerThreadPool.is_task_completed(late[0]): continue
 		WorkerThreadPool.wait_for_task_completion(late[0])
 		_late.erase(late)
-		if is_instance_valid(late[2]): _shake(late[1], late[2], late[3], late[4], late[5], late[6], late[7], late[8])
+		if chunks.has(late[2]): _shake(late[1], late[2], late[3], late[4], late[5], late[6], late[7], late[8])
+	var waited := _waiting
+	_waiting = []
+	for w in waited: if chunks.has(w[0]): _harm(w[0], w[0].global_transform * w[1], w[2], w[3], w[4], w[5], w[6])
+	# However many blows, a lump is taken apart and made anew once a frame.
+	for chunk in _blows.keys():
+		if chunks.has(chunk) and _is_busy(chunk): continue
+		var blows: Array = _blows[chunk]
+		_blows.erase(chunk)
+		if not chunks.has(chunk): continue
+		var stood: bool = chunk.held
+		_part(chunk, blows)
+		if stood: _weigh_all()
 	# What bears too much gives way, one look a frame, so that a wall comes down and does not jump down.
 	for chunk in _weigh.keys():
+		if chunks.has(chunk) and _is_busy(chunk): continue
 		_weigh.erase(chunk)
-		if not is_instance_valid(chunk) or not chunk.held or not _too_heavy(chunk.bits): continue
-		_part(chunk, chunk.middle(), Vector3.ZERO, 1.0)
-		# What gave way leaves its load to others, so all that stands is looked at again.
-		for other in chunks: if other.held: _weigh[other] = true
+		if not chunks.has(chunk) or not chunk.held or not _too_heavy(chunk.bits): continue
+		_part(chunk, [])
+		_weigh_all() # what gave way leaves its load to others
 		break
+
+
+func _weigh_all() -> void:
+	for chunk in chunks: if chunk.held: _weigh[chunk] = true
 
 
 func _exit_tree() -> void:
 	for late in _late: WorkerThreadPool.wait_for_task_completion(late[0])
 	_late.clear()
+	_waiting.clear()
 
 
 # The blow itself, once the parts it breaks are in pieces.
@@ -266,27 +320,24 @@ func _shake(plans: Array, chunk: Node, spot: Vector3, into: float, reach: float,
 			broken += 1
 	if broken or fresh:
 		broke.emit(at, material, energy, broken)
-		_part(chunk, at, push, reach, from)
-		if chunk.held and broken: _weigh[chunk] = true
+		if not _blows.has(chunk): _blows[chunk] = []
+		_blows[chunk].append([at, push, reach, from])
 		return true
 	elif not chunk.held: _push(chunk, at, push, reach, from)
 	return false
 
 
 # Which pieces of a chunk still hang together, and what falls.
-func _part(chunk: Node, at: Vector3, push: Vector3, reach: float, from = null) -> void:
+func _part(chunk: Node, blows: Array) -> void:
 	var groups := _groups(chunk.bits)
-	if groups.size() == 1 and _is_held(groups[0], chunk) == chunk.held:
-		chunk.settle(chunk.held)
-		_push(chunk, at, push, reach, from)
-		return
 	# The one that stays, or the largest, keeps the body.
 	groups.sort_custom(func(a, b): return a.size() > b.size())
 	var keeps := 0
 	for i in groups.size():
-		if chunk.held and _is_held(groups[i], chunk):
+		if chunk.held and _is_held(groups[i]):
 			keeps = i
 			break
+	var out := [chunk]
 	for i in groups.size():
 		if i == keeps: continue
 		var other := Chunk.new(self, groups[i])
@@ -295,12 +346,11 @@ func _part(chunk: Node, at: Vector3, push: Vector3, reach: float, from = null) -
 		other.linear_velocity = chunk.linear_velocity
 		other.angular_velocity = chunk.angular_velocity
 		chunks.append(other)
-		other.settle(chunk.held and _is_held(groups[i], chunk))
-		_push(other, at, push, reach, from)
+		out.append(other)
 	chunk.bits.assign(groups[keeps])
-	var stays: bool = chunk.held and _is_held(groups[keeps], chunk)
-	chunk.settle(stays)
-	if not stays: _push(chunk, at, push, reach, from)
+	var stood: bool = chunk.held
+	for one in out: one.settle(stood and _is_held(one.bits))
+	for one in out: for b in blows: _push(one, b[0], b[1], b[2], b[3])
 
 
 func _push(chunk: Node, at: Vector3, push: Vector3, reach: float, from) -> void:
@@ -316,7 +366,7 @@ func _push(chunk: Node, at: Vector3, push: Vector3, reach: float, from) -> void:
 	chunk.angular_velocity += Vector3(_rng.randfn(), _rng.randfn(), _rng.randfn()) * minf(by.length() / maxf(chunk.mass, 0.01), 9.0) * 0.8
 
 
-func _is_held(group: Array, _chunk: Node) -> bool:
+func _is_held(group: Array) -> bool:
 	return group.any(func(i): return bits[i].fixed)
 
 
@@ -394,6 +444,8 @@ func _whole(part: Dictionary) -> Cells.Piece:
 func _split(chunk: Node, part: int, pieces: Array) -> void:
 	var old := -1
 	for i in chunk.bits: if bits[i].part == part: old = i
+	if old == -1 or _cut.has(part): return
+	_cut[part] = true
 	var beside := {}
 	for k in _links.get(old, []):
 		if bonds[k].harm < INF: beside[bonds[k].b if bonds[k].a == old else bonds[k].a] = true
@@ -426,27 +478,37 @@ func _add(part: int, pieces: Array) -> void:
 			seen[key] = true
 			# A little smaller than drawn, or neighbours would push each other away.
 			points.append(q.lerp(bit.centre, 0.02))
+			bit.corners.append(q)
 			if fixed.is_valid() and fixed.call(q): bit.fixed = true
-		bit.box = AABB(points[0], Vector3.ZERO)
-		for p in points: bit.box = bit.box.expand(p)
+		bit.box = AABB(bit.corners[0], Vector3.ZERO)
+		for p in bit.corners: bit.box = bit.box.expand(p)
+		for s in 3: bit.arrays.append([PackedVector3Array(), PackedVector3Array(), PackedFloat32Array(), PackedVector2Array()])
+		if pieces.size() == 1 and parts[part].has("collar"):
+			var collar: Vector3 = parts[part].collar
+			var around := collar.max(parts[part].size) * 0.499
+			points.clear()
+			for k in 8: points.append(place * (around * Vector3(1 if k & 1 else -1, 1 if k & 2 else -1, 1 if k & 4 else -1)))
+			if not _wholes.has(collar): _wholes[collar] = Cells.cut(Cells.box(collar), PackedVector3Array([Vector3.ZERO]))[0]
+			for f in _wholes[collar].faces: _draw_face(bit.arrays[2], f, place, part)
 		bit.shape = ConvexPolygonShape3D.new()
 		bit.shape.points = points
 		bit.shape.margin = 0.001
-		for s in 2: bit.arrays.append([PackedVector3Array(), PackedVector3Array(), PackedFloat32Array(), PackedVector2Array()])
-		for f in piece.faces:
-			var into: Array = bit.arrays[0 if f.to == -1 else 1]
-			var u := f.normal.cross(Vector3.UP if absf(f.normal.y) < 0.8 else Vector3.RIGHT).normalized()
-			var v := u.cross(f.normal)
-			var n := place.basis * f.normal
-			var t := place.basis * u
-			for i in range(1, f.points.size() - 1):
-				for k in [0, i + 1, i]:
-					into[0].append(place * f.points[k])
-					into[1].append(n)
-					into[2].append_array([t.x, t.y, t.z, 1.0])
-					into[3].append(Vector2(f.points[k].dot(u), -f.points[k].dot(v)) + Vector2(part * 0.37, part * 0.61))
+		for f in piece.faces: _draw_face(bit.arrays[0 if f.to == -1 else 1], f, place, part)
 		if is_.has("crack") and pieces.size() > 1: _cracks(bit, piece, place, parts[part].size, is_.crack)
 		bits.append(bit)
+
+
+func _draw_face(into: Array, f: Cells.Face, place: Transform3D, part: int) -> void:
+	var u := f.normal.cross(Vector3.UP if absf(f.normal.y) < 0.8 else Vector3.RIGHT).normalized()
+	var v := u.cross(f.normal)
+	var n := place.basis * f.normal
+	var t := place.basis * u
+	for i in range(1, f.points.size() - 1):
+		for k in [0, i + 1, i]:
+			into[0].append(place * f.points[k])
+			into[1].append(n)
+			into[2].append_array([t.x, t.y, t.z, 1.0])
+			into[3].append(Vector2(f.points[k].dot(u), -f.points[k].dot(v)) + Vector2(part * 0.37, part * 0.61))
 
 
 # A crack is seen as a bright line on the face of a pane, where two pieces meet.
@@ -489,11 +551,40 @@ func _join(some: Array, others: Array = []) -> void:
 			var j: int = row[m]
 			if bits[j].box.position.y > a.end.y: break
 			if bits[i].part == bits[j].part or not (is_new.has(i) or is_new.has(j)) or not a.intersects(bits[j].box): continue
-			var both: AABB = a.intersection(bits[j].box.grow(near))
-			var size := both.size
-			var thin := size.min_axis_index()
-			var area := size[(thin + 1) % 3] * size[(thin + 2) % 3]
-			if area > 1e-5: _bond(i, j, area, both.get_center(), is_.joint)
+			_touch(i, j, near)
+
+
+# A bond where two pieces meet. Each is looked at along its own part's axes, or two boards that stand askew would join by their boxes.
+func _touch(i: int, j: int, near: float) -> void:
+	var area := INF
+	var at := Vector3.ZERO
+	var seen := []
+	for one in [i, j]:
+		var axes: Basis = parts[bits[one].part].place.basis.orthonormalized()
+		if seen.has(axes): continue
+		seen.append(axes)
+		var a: AABB = bits[i].box
+		var b: AABB = bits[j].box
+		if axes != Basis.IDENTITY:
+			a = _box_along(bits[i].corners, axes)
+			b = _box_along(bits[j].corners, axes)
+		a = a.grow(near)
+		b = b.grow(near)
+		if not a.intersects(b): return
+		var both := a.intersection(b)
+		var thin := both.size.min_axis_index()
+		var here := both.size[(thin + 1) % 3] * both.size[(thin + 2) % 3]
+		if here < area:
+			area = here
+			at = axes * both.get_center()
+	if area > 1e-5: _bond(i, j, area, at, is_.joint)
+
+
+static func _box_along(points: PackedVector3Array, axes: Basis) -> AABB:
+	var back := axes.inverse()
+	var out := AABB(back * points[0], Vector3.ZERO)
+	for p in points: out = out.expand(back * p)
+	return out
 
 
 func _bond(a: int, b: int, area: float, at: Vector3, tough: float) -> void:

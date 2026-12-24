@@ -87,4 +87,6 @@ static func _star(size: Vector3, at: Vector3, piece: float, rng: RandomNumberGen
 		place.call(a, r)
 		# Long shards break across now and then, far out.
 		if rng.randf() < 0.45: place.call(a + rng.randf_range(-0.06, 0.06), r * rng.randf_range(4.0, 7.0))
+	# Too small for a star.
+	if out.size() < 4: return _even(size, minf(piece, size[size.max_axis_index()] / 3.0), rng, most, 1.0, at)
 	return out.slice(0, most)

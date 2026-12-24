@@ -28,6 +28,11 @@ func run() -> void:
 	await crate()
 	await slab()
 	await many()
+	await joined()
+	await hurried()
+	await thrown_far()
+	await rubble()
+	await odd()
 	if not failed: print("ANKA BREAKING OK")
 	quit(int(failed))
 
@@ -276,7 +281,7 @@ func crate() -> void:
 		other.position = Vector3(0, 0.3 + case[0], 0)
 		root.add_child(other)
 		await wait(4.0)
-		check((other.chunks.size() > 1) == case[1], "dropped %.1f m: %d lumps" % [case[0], other.chunks.size()])
+		check((other.chunks.size() > 1) == case[1] and (other.bits.size() > other.parts.size()) == case[1], "dropped %.1f m: %d lumps, %d pieces" % [case[0], other.chunks.size(), other.bits.size()])
 		other.queue_free()
 	earth.queue_free()
 	await physics_frame
@@ -335,7 +340,225 @@ func many() -> void:
 	await physics_frame
 	pane.strike(Vector3(0, 1, 0), Vector3.FORWARD, 900.0)
 	pane.free()
+	# At any moment of the cut, a thread is in the middle of it.
+	for i in 40:
+		pane = Breakable.new("glass", [{"size": Vector3(1.5, 1.0, 0.006), "place": Transform3D.IDENTITY}], i)
+		root.add_child(pane)
+		pane.strike(Vector3.ZERO, Vector3.FORWARD, 900.0)
+		OS.delay_usec(i * 250)
+		pane.free()
 	await wait(0.2)
 	check(Chunk.loose.is_empty(), "none is left: %d" % Chunk.loose.size())
 	Chunk.most = before
 	earth.queue_free()
+
+
+func block(of: String, parts: Array, hold := Callable(), threaded := false) -> Node3D:
+	var out := Breakable.new(of, parts, 3)
+	out.threaded = threaded
+	out.fixed = hold
+	root.add_child(out)
+	return out
+
+
+func part(size: Vector3, at := Vector3.ZERO, turn := Basis.IDENTITY) -> Dictionary:
+	return {"size": size, "place": Transform3D(turn, at)}
+
+
+# What touches is joined whatever its size, and what does not is not.
+func joined() -> void:
+	for side in [0.1, 0.5, 1.0, 3.0]:
+		var two := block("concrete", [part(Vector3.ONE * side), part(Vector3.ONE * side, Vector3(0, side, 0))])
+		check(two.bonds.size() == 1, "two blocks of %.1f m are joined: %d" % [side, two.bonds.size()])
+		two.free()
+	for side in [0.5, 0.8, 1.2, 1.75]:
+		var box := block("wood", Breakable.crate(Vector3.ONE * side))
+		check(box._groups(box.chunks[0].bits).size() == 1, "a crate of %.2f m is one thing" % side)
+		box.free()
+	var turn := Basis(Vector3.UP, PI / 4.0)
+	for case in [[0.71, 0], [0.05, 1]]:
+		var boards := block("wood", [part(Vector3(2, 1, 0.05), Vector3.ZERO, turn), part(Vector3(2, 1, 0.05), turn.z * case[0], turn)])
+		check(boards.bonds.size() == case[1], "boards askew, %.2f m apart: %d joints" % [case[0], boards.bonds.size()])
+		boards.free()
+	# A wall is tight, also at its joints.
+	var wall := block("brick", Breakable.bricks(Vector3(2.2, 1.8, 0.2)), func(p): return p.y < 0.01)
+	wall.gap = 0.01
+	await physics_frame
+	await physics_frame
+	var space := root.world_3d.direct_space_state
+	var through := 0
+	for i in 3000:
+		var at := Vector3(randf_range(-1.0, 1.0), randf_range(0.1, 1.7), 0)
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0, 1), at - Vector3(0, 0, 1))).is_empty(): through += 1
+	check(through < 15, "%d of 3000 bullets find a slit in a whole wall" % through)
+	# It is drawn: faces, insides and mortar.
+	check(wall.chunks[0]._view.mesh.get_surface_count() == 2 and wall.chunks[0]._view.mesh.get_faces().size() >= wall.bits.size() * 72, "bricks and mortar are drawn")
+	wall.free()
+
+
+# Many blows at once, also while it is being cut on the thread: nothing is doubled, nothing lost, and the frame holds as without.
+func hurried() -> void:
+	var stay := []
+	for threaded in [false, true]:
+		var sum := 0
+		for turn in 4:
+			var pane := block("glass", [part(Vector3(1.5, 1.0, 0.006))], func(p): return absf(p.x) > 0.745 or absf(p.y) > 0.495, threaded)
+			await physics_frame
+			for i in 9: pane.strike(Vector3(0.1 + cos(i * 2.4) * 0.05, sin(i * 2.4) * 0.05, 0.003), Vector3.FORWARD, 250.0)
+			while pane._late or pane._waiting or pane._blows: await physics_frame
+			sum += pane.standing()
+			pane.free()
+		stay.append(sum / 4.0)
+	check(stay[0] > 5.0 and stay[1] > stay[0] * 0.6, "nine pellets leave glass in the frame, %.0f pieces, and %.0f with the thread" % stay)
+	for turn in 8:
+		var row := block("glass", [part(Vector3(0.8, 1, 0.006), Vector3(-0.8, 0, 0)), part(Vector3(0.8, 1, 0.006)), part(Vector3(0.8, 1, 0.006), Vector3(0.8, 0, 0))], func(p): return p.y > 0.495, true)
+		await physics_frame
+		row.strike(Vector3(-0.42, 0.1, 0), Vector3.FORWARD, 1800.0)
+		row.strike(Vector3(0.42, -0.1, 0), Vector3.FORWARD, 1800.0)
+		row.blast(Vector3(0, 0, 1), 5.0, 9000.0)
+		while row._late or row._waiting or row._blows: await physics_frame
+		check(row._cut.size() == 3, "no blow is forgotten while another is cut: %d of 3 panes broke" % row._cut.size())
+		var volume := 0.0
+		for c in row.chunks: for i in c.bits: volume += row.bits[i].volume
+		check(absf(volume / 0.0144 - 1.0) < 2e-3, "three panes hit at once: %.3f of the glass is there" % (volume / 0.0144))
+		row.free()
+	# Out of the world and back while it is cut: it can still break.
+	var away := block("glass", [part(Vector3(1.5, 1.0, 0.006))], Callable(), true)
+	await physics_frame
+	away.strike(Vector3.ZERO, Vector3.FORWARD, 480.0)
+	root.remove_child(away)
+	root.add_child(away)
+	away.strike(Vector3.ZERO, Vector3.FORWARD, 480.0)
+	while away._late or away._blows: await physics_frame
+	check(away.chunks.size() > 3, "breaks after it was away: %d" % away.chunks.size())
+	away.free()
+
+
+# Pushes go the right way, lumps keep their speed when they part, cover holds, and what fell from high is broken.
+func thrown_far() -> void:
+	for case in [[Vector3(0, 0, 1.5), -1.0], [Vector3(0, 0, -1.5), 1.0]]:
+		var pane := block("glass", [part(Vector3(1.0, 1.0, 0.006), Vector3(0, 0, 0))])
+		await physics_frame
+		pane.blast(case[0], 8.0, 45000.0)
+		await physics_frame
+		await physics_frame
+		var way := 0.0
+		for c in pane.chunks: way += c.linear_velocity.z / pane.chunks.size()
+		check(way * case[1] > 1.0, "a blast pushes away from itself: %.1f" % way)
+		pane.free()
+	var pane := block("glass", [part(Vector3(1.0, 1.0, 0.006))])
+	pane.chunks[0].settle(false)
+	await physics_frame
+	pane.chunks[0].linear_velocity = Vector3(8, 0, 0)
+	pane.strike(Vector3.ZERO, Vector3.FORWARD, 300.0)
+	await physics_frame
+	await physics_frame
+	var slow := INF
+	for c in pane.chunks: slow = minf(slow, c.linear_velocity.x)
+	check(pane.chunks.size() > 3 and slow > 6.5, "pieces go on with the speed of the whole: %.1f of 8 m/s" % slow)
+	pane.free()
+	var screen := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(6, 6, 0.5)
+	screen.add_child(shape)
+	screen.position.z = 1.0
+	screen.collision_layer = 4
+	root.add_child(screen)
+	for case in [[0, false], [4, true]]:
+		var behind := block("glass", [part(Vector3(1.0, 1.0, 0.006))], func(p): return absf(p.x) > 0.49)
+		await physics_frame
+		await physics_frame
+		behind.blast(Vector3(0, 0, 2.0), 8.0, 45000.0, case[0])
+		await physics_frame
+		check((behind.bits.size() == 1) == case[1], "behind a wall, asked for cover %s: %d pieces" % [case[1], behind.bits.size()])
+		behind.free()
+	screen.free()
+	var earth := ground()
+	for case in [["glass", Vector3(1, 1, 0.006), 6.0, true], ["ceramic", Vector3(0.3, 0.02, 0.3), 6.0, true], ["brick", Vector3(0.215, 0.065, 0.1025), 0.5, false]]:
+		var one := block(case[0], [part(case[1])])
+		one.position.y = case[2] + case[1].y * 0.5
+		one.chunks[0].settle(false)
+		await wait(3.0)
+		check((one.bits.size() > 1) == case[3], "%s dropped %.1f m: %d pieces" % [case[0], case[2], one.bits.size()])
+		one.free()
+	earth.free()
+
+
+# What is whole stays however much lies about, old small pieces go before large and new ones, and a freed lump harms nobody.
+func rubble() -> void:
+	var earth := ground()
+	var before: int = Chunk.most
+	Chunk.most = 12
+	var whole := []
+	for i in 4:
+		# A crate, and a tile lighter than any rubble.
+		var box := block("wood", Breakable.crate(Vector3.ONE * 0.5)) if i % 2 else block("ceramic", [part(Vector3(0.05, 0.005, 0.05))])
+		box.position = Vector3(20 + i * 1.5, 0.25 if i % 2 else 0.0025, 0)
+		box.chunks[0].settle(false)
+		whole.append(box)
+	var heap := []
+	for i in 4:
+		var slab_ := block("concrete", [part(Vector3(0.6, 0.6, 0.1))])
+		slab_.position = Vector3(i * 2.0, 0.3, 0)
+		await physics_frame
+		slab_.strike(slab_.position, Vector3.FORWARD, 17000.0)
+		await wait(0.3)
+		heap.append(slab_)
+	for box in whole: check(box.chunks.size() == 1 and is_instance_valid(box.chunks[0]), "what is whole is never cleared away")
+	check(Chunk.loose.size() == 12 and heap[3].chunks.size() > 2, "the newest pieces lie there: %d" % heap[3].chunks.size())
+	Chunk.most = before
+	# One is gone and one is about to go.
+	heap[3].chunks[1].queue_free()
+	await process_frame
+	await process_frame
+	heap[3].chunks.push_front(gone())
+	heap[3].chunks.back().queue_free()
+	heap[3].blast(heap[3].position, 5.0, 20000.0)
+	heap[3].strike(heap[3].position, Vector3.FORWARD, 900.0)
+	check(heap[3].standing() == 0, "a freed lump is forgotten")
+	await wait(0.2)
+	for thing in whole + heap: thing.free()
+	earth.free()
+
+
+# Small panes, wrong numbers, and two standing halves that each carry something.
+func odd() -> void:
+	for size in [Vector3(0.03, 0.03, 0.004), Vector3(0.05, 0.05, 0.004), Vector3(1.0, 0.02, 0.006)]:
+		var bit := block("glass", [part(size)])
+		await physics_frame
+		bit.strike(Vector3.ZERO, Vector3.FORWARD, 2000.0)
+		await physics_frame
+		check(bit.bits.size() > 2, "glass of %s breaks" % size)
+		bit.free()
+	var pane := block("glass", [part(Vector3(1, 1, 0.006))])
+	await physics_frame
+	for wrong in [NAN, INF, -5.0, 0.0]:
+		check(not pane.strike(Vector3.ZERO, Vector3.FORWARD, wrong), "a blow of %s is none" % wrong)
+		pane.blast(Vector3(0, 0, 1), 5.0, wrong)
+	check(pane.bits.size() == 1, "and does nothing")
+	pane.layer = 8
+	pane.mask = 16
+	pane.strike(Vector3.ZERO, Vector3.ZERO, 480.0)
+	await physics_frame
+	await physics_frame
+	check(pane.chunks.all(func(c): return c.collision_layer == 8 and c.collision_mask == 16 and c.linear_velocity.is_finite()), "layers are kept")
+	pane.free()
+	# One leg is shot away. What stands on the other, thin one is more than it bears, though more pieces stand elsewhere.
+	var parts := [part(Vector3(0.03, 1, 0.03), Vector3(0, 0.5, 0)), part(Vector3(1, 0.4, 0.4), Vector3(0.4, 1.2, 0)), part(Vector3(0.1, 1, 0.1), Vector3(0.8, 0.5, 0))]
+	for i in 4: parts.append(part(Vector3(0.1, 0.1, 0.1), Vector3(0.9 + i * 0.1, 0.05, 0)))
+	var table := block("brick", parts, func(p): return p.y < 0.01)
+	await physics_frame
+	for bond in table.bonds:
+		if bond.a == 1 and bond.b == 2 or bond.a == 2 and bond.b == 1: bond.harm = INF
+	table._blows[table.chunks[0]] = []
+	for i in 5: await physics_frame
+	check(table.chunks.any(func(c): return not c.held and c.bits.has(1)), "a load on a thin leg comes down")
+	table.free()
+
+
+# What is left in a list when its body was freed.
+func gone() -> Variant:
+	var body := Chunk.new()
+	body.free()
+	return body

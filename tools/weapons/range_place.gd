@@ -8,6 +8,7 @@ const STEEL := [[25, 0.2, -0.26], [50, 0.25, -0.13], [100, 0.3, -0.06], [200, 0.
 
 var world: Window
 var plates: Array[Dictionary] = []
+const BREAKS := 2 # layer of things that break
 var things: Array[Node3D] = [] # that break
 var posts: Array[StaticBody3D] = [] # to be struck by hand
 
@@ -177,6 +178,7 @@ func yard(wood: Material) -> void:
 	var wall := Breakable.new("brick", Breakable.bricks(Vector3(2.6, 2.0, 0.2)), 50)
 	wall.gap = 0.01
 	wall.fixed = func(p): return p.y < 0.01
+	wall.mortar = plain(Color(0.55, 0.53, 0.49), 1.0)
 	add_thing(wall, Vector3(17.5, 0, -11.0), brick, broken)
 	var grey := noise_look(Color(0.5, 0.5, 0.48), Color(0.64, 0.63, 0.6), 0.8)
 	var inner := noise_look(Color(0.42, 0.41, 0.39), Color(0.7, 0.68, 0.64), 0.08)
@@ -193,6 +195,9 @@ func add_thing(thing: Node3D, at: Vector3, skin: Material, inside: Material, lie
 	thing.skin = skin
 	thing.inside = inside
 	thing.lies = lies
+	# On a layer of its own: a wall has hundreds of shapes, and a blast that looks for people would see nothing else.
+	thing.layer = BREAKS
+	thing.mask = BREAKS | 1
 	thing.position = at
 	world.add_child(thing)
 	things.append(thing)

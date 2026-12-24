@@ -425,14 +425,15 @@ func on_bang(item: Dictionary, at: Vector3, normal: Vector3) -> void:
 	if flash:
 		blind = maxf(blind, Blast.dazzle(space, at, camera.global_transform, sheet.blast))
 		return
+	# Who is reached is seen before anything breaks: a wall that falls has done its work.
+	var reached := Blast.reach(space, at + normal * 0.05, sheet.blast, ~ground.BREAKS)
 	# Walls feel the core of a blast. What carries a shaped charge breaks more than its core says. ESTIMATE
 	for thing in ground.things:
 		var before: int = thing.bits.size()
-		thing.blast(at + normal * 0.1, sheet.blast.core * 1.3 + 2.0, maxf(sheet.blast.core * 9000.0, 45000.0 if sheet.has("feed") else 0.0))
-		if thing.bits.size() != before or thing.chunks.size() > 1: count.broken += 1
-	for hit in Blast.reach(space, at + normal * 0.05, sheet.blast):
+		thing.blast(at + normal * 0.1, sheet.blast.core * 1.3 + 2.0, maxf(sheet.blast.core * 9000.0, 45000.0 if sheet.has("feed") else 0.0), 1 | ground.BREAKS)
+		if thing.bits.size() != before or not thing._late.is_empty() or not thing._blows.is_empty(): count.broken += 1
+	for hit in reached:
 		var on: Object = hit.collider
-		if on.has_meta("breakable"): continue
 		if on is RigidBody3D or ground.plate(on):
 			count.pushed += 1
 			ground.push(on, hit.position, (hit.way + Vector3.UP * 0.35) * hit.share * (110.0 if on is RigidBody3D else 60.0))
@@ -848,23 +849,32 @@ func plan() -> void:
 		_: plan_shots()
 
 
-# `--break`: up to the things that break, and shoots or blows up one after the other.
+# `--break`: up to the things that break, one shot at each, and says which gave way. Glass and plaster break for whatever hits hard, a
+# wall, a slab and a crate only for some. Launchers must break the wall and a crate.
 func plan_break() -> void:
-	eye = Vector3(17.0, TALL[0], -2.5 if not gun.sheet.has("blast") else 9.0)
+	var bangs: bool = gun.sheet.has("blast")
+	eye = Vector3(9.0, TALL[0], 9.0) if bangs else Vector3(17.0, TALL[0], -2.5)
 	var named := {}
-	for thing in ground.things: named[thing.material] = thing
+	for thing in ground.things: if not thing.lies: named[thing.material] = thing
 	var goals := [[named.glass, Vector3(0.1, 0.05, 0)], [named.plaster, Vector3(0, 1.2, 0)], [named.concrete, Vector3(0.1, 0.9, 0)], [named.brick, Vector3(0.2, 1.1, 0)], [ground.things[0], Vector3.ZERO]]
-	if gun.sheet.has("blast"): goals = [goals[3], goals[4]]
+	if bangs: goals = [goals[3], goals[4]]
+	var gave := func(goal: Array) -> bool: return goal[0].bits.size() > goal[0].parts.size() or goal[0].chunks.size() > 1
 	var t := 0.6
+	waits.append([t, func(): if goals.any(gave): end("Something broke by itself.", false)])
 	for goal in goals:
 		waits.append([t, func():
 			aim_at(goal[0].global_transform * goal[1])
 			gun.wanted = true])
+		if bangs: waits.append([t + 0.7, func(): range_it()])
 		waits.append([t + 1.0, func(): trigger(true)])
 		waits.append([t + 1.9, func(): trigger(false)])
-		if gun.sheet.has("blast"): waits.append([t + 2.4, func(): reload()])
-		t += 7.0 if gun.sheet.has("blast") else 3.0
-	waits.append([t + 0.5, func(): end("Too little broke.", ground.things.filter(func(thing): return thing.bits.size() > thing.parts.size()).size() >= goals.size() - 1)])
+		waits.append([t + 2.4, func(): if gun.action.count() < 2: reload()])
+		t += 7.5
+	waits.append([t, func():
+		print("broken: ", ", ".join(goals.filter(gave).map(func(goal): return goal[0].material)))
+		# What reaches a few metres only, such as a stun gun, must leave all of it whole.
+		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else false
+		end("Not what should break.", not goals.any(gave) if short else goals.slice(0, 2).all(gave))])
 
 
 func plan_shots() -> void:
