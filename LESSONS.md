@@ -81,6 +81,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A busy Mac lies.** Under heavy swap Metal timed out, frames came back black and tests hung. Repeat on a quiet machine before
   believing a failure or a saving. Run one job on the graphics device at a time.
 - **Release the importer's data.** Freeing the glTF state as soon as the scene exists cut the peak by 134 MB for one model.
+- **Reading a picture back is a wait, not a copy.** `get_image()` on a 1280 by 720 view cost 26 ms a frame on an M2, nearly all of it waiting for the card and turning formats. Asking for
+  the bytes and taking them two frames later costs nothing that shows.
+- **Compare like with like before blaming the new part.** The streamed game ran at half the speed of the window beside it, because it was driving and the window stood still.
 
 ## Tests and builds
 
@@ -138,6 +141,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Look at a thing from every distance that it is seen from.** At three metres the paint of a car was perfect. At eight its lighter copy let scraps of the inner panel through as black specks.
 - **Glass in one mesh is drawn in the order of its triangles.** From outside, the far windows of an empty car were drawn over the near ones and looked like shards. They are left out.
 - **Large triangles smear.** Shade is stored at corners. A door of two triangles spreads the dark of its gap over the whole panel, and a pane whose corners are hidden counts as hidden.
+- **A video that says nothing about its order is held back.** H.264 without `max_num_reorder_frames` makes a browser keep five pictures, a sixth of a second. The low delay setting of the
+  encoder writes it down.
+- **Look at the whole screen, not only at the place.** A line down the middle of the picture was the credits, one letter wide, beside a key sheet that thought it was open. Every test read
+  words and sizes and passed. The first picture with the interface on showed it.
 
 ## Sources
 
