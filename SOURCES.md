@@ -52,8 +52,8 @@ they change, and one collection can hold several. Record each use in the place's
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
 | [MakeHuman](https://static.makehumancommunity.org/about/license.html) core assets and packs | Bodies, hair, clothes, teeth, eyes | CC0 for the packs used. Community add-ons differ | Used |
-| [CMU motion capture](http://mocap.cs.cmu.edu/faqs.php) | Walking, running, sitting | Free to use and change | Used for walking and running |
-| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and captured clips: sitting down, standing up, turning, opening a door | MIT | Used for the cast, for getting in and out of a car, for the drivers in `assets/people/rocketbox` and for who stands about in `assets/people/lookout` |
+| [CMU motion capture](http://mocap.cs.cmu.edu/faqs.php) | Walking, running, sitting, and much that is hard to find elsewhere: getting up from the ground, limping, falling from a pulled rug, stumbling | Free to use and change. They ask for a line of thanks, see `assets/walkers` | Used for walking and running, and for get-ups and hurt walks. [As BVH](https://github.com/una-dinosauria/cmu-mocap) with an index one can search |
+| [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and captured clips: sitting down, standing up, turning, opening a door | MIT | Used for the cast, for getting in and out of a car, for the drivers in `assets/people/rocketbox` and for who stands about in `assets/people/lookout`, and for `assets/walkers` |
 
 ## Sound
 

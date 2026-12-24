@@ -205,7 +205,7 @@ func add_thing(thing: Node3D, at: Vector3, skin: Material, inside: Material, lie
 
 # A push of so many N s at a place on whatever hangs or lies loose.
 func push(on: Object, at: Vector3, by: Vector3) -> void:
-	if on.has_meta("breakable"): return # it took its push with the blow
+	if on.has_meta("breakable") or on.has_meta("reacting"): return # it took its push with the blow
 	if on is RigidBody3D: on.apply_impulse(by, at - on.global_position)
 	for p in plates:
 		if p.body == on: p.speed += -by.z * (p.top.y - at.y) / (p.mass * p.down * p.down * 1.3)
