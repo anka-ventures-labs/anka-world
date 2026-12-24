@@ -103,6 +103,17 @@ assert lot.painted(plan["marks"][1]).bounds[0] < 28.6 and lot.painted({"arrow": 
 chair = lot.wheelchair(1.2)
 assert len(lot.polygons(chair)) <= 2 and 1.0 < chair.bounds[3] - chair.bounds[1] < 1.3
 
+# Four years of one yard, each lit another way: what stood there once falls out, a stain and a car that is always there do not.
+finishes = np.ones((80, 200), int)
+finishes[:20] = 2
+years = np.where(finishes[None, ..., None] == 1, 0.2, 0.3) * np.array([1, 1.3, 0.8, 1.1])[:, None, None, None] * np.ones((4, 80, 200, 3))
+years[:, 40:60, 30:50] *= 0.9
+years[1, 50:70, 100:110] = 0.9
+years[:, 50:62, 150:160] = 0.02
+share = lot.middle_of(years, finishes, 0.8, 1.2, 0.25)
+assert abs(share[50, 40] - 0.9) < 0.01 and abs(share[5] - 1).max() < 0.01
+assert abs(share[45:75, 90:180] - 1).max() < 0.02, "a car stayed on the ground"
+
 with tempfile.TemporaryDirectory() as folder:
     # Stains come from a picture laid out along the line, a grey of its own left as it is.
     picture = np.full((20, 60, 3), 128, "u1")
@@ -111,7 +122,7 @@ with tempfile.TemporaryDirectory() as folder:
     toned = {**plan, "tone": {"picture": "tone.png", "along": [0, 60], "out": [12, 34], "grey": 128 / 255}}
     mesh = next(m for m in lot.make(toned, {"yard": sheet}, Path(folder))["meshes"] if m["finish"] == "asphalt")
     s = np.array(mesh["lay"])[:, 0]
-    shade = np.array(mesh["tone"])[:, 0]
+    shade = np.array(mesh["tone"])
     assert np.allclose(shade[s < 29], 1, atol=0.01) and np.allclose(shade[s > 31], 0.5, atol=0.01)
     # As a command, with its line in a file of its own, twice the same.
     Path(folder, "line.json").write_text(json.dumps(bend))

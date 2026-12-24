@@ -1,0 +1,199 @@
+extends Node3D
+## A car park, a forecourt or a yard that tools/streets/lot.py laid out: its ground, where one can walk and drive on it, and the cars that stand there.
+##
+##   var lot := Lot.new()
+##   add_child(lot)
+##   lot.finishes = {"asphalt": {"colour": Color("77756f"), "scan": scans, "name": "asphalt_02"}, "white": {"colour": Color("d8d6cd"), "worn": 0.5}}
+##   lot.open("res://data/lot/lot.json")
+##   var cars := lot.parked(7, 0.6, models)                  # who stands where, always the same for the same number
+##   walker.y = lot.height(x, z)                             # NAN beside it
+##
+## A finish without words gets a plain colour.
+
+const Look := preload("lot.gdshader")
+const Paint := preload("lot_paint.gdshader")
+const PLAIN := {
+	"asphalt": {"colour": Color("7d7a73")}, "road": {"colour": Color("5e5e5c")}, "concrete": {"colour": Color("a19c91"), "joints": Vector2(4.5, 0)},
+	"paving": {"colour": Color("b0aa9d"), "joints": Vector2(1.5, 1.5)}, "kerb": {"colour": Color("aaa498")}, "kerb red": {"colour": Color("9b3b33")},
+	"white": {"colour": Color("d9d7cf"), "worn": 0.45}, "blue": {"colour": Color("3f7fb5"), "worn": 0.5}, "red": {"colour": Color("a63a32"), "worn": 0.4},
+	"yellow": {"colour": Color("d0a33a"), "worn": 0.45},
+}
+
+## By finish: `colour`, `scan` {"grain", "relief": Texture2D, "metres"}, `depth`, `rough`, `strength`, `worn` for paint, `joints`. Or a Material.
+var finishes := {}
+## How far away it is drawn.
+var reach := 900.0
+var stalls: Array = []
+var materials: Array[ShaderMaterial] = []
+var bounds := AABB()
+var _ground: TriangleMesh
+var _rings := {}
+var _boxes := {}
+
+
+## False if there is nothing to read.
+func open(path: String) -> bool:
+	var plan = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not plan is Dictionary or not plan.has("meshes"):
+		push_error("No lot in " + path)
+		return false
+	var soil := PackedVector3Array()
+	var first := true
+	for row in plan.meshes:
+		var at := PackedVector3Array()
+		var out := PackedVector3Array()
+		var lay := PackedVector2Array()
+		var shade := PackedColorArray()
+		for i in row.at.size():
+			at.append(Vector3(row.at[i][0], row.at[i][1], row.at[i][2]))
+			out.append(Vector3(row.normal[i][0], row.normal[i][1], row.normal[i][2]))
+			lay.append(Vector2(row.lay[i][0], row.lay[i][1]))
+			# Halved, or a light patch would not fit into a colour.
+			shade.append(Color(row.tone[i] * 0.5, 0, 0))
+		# Counter-clockwise there, clockwise here.
+		var index := PackedInt32Array()
+		for i in range(0, row.index.size(), 3): index.append_array([int(row.index[i]), int(row.index[i + 2]), int(row.index[i + 1])])
+		if row.kind == "ground":
+			for i in index: soil.append(at[i])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = at
+		arrays[Mesh.ARRAY_NORMAL] = out
+		arrays[Mesh.ARRAY_TEX_UV] = lay
+		arrays[Mesh.ARRAY_COLOR] = shade
+		arrays[Mesh.ARRAY_INDEX] = index
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var node := MeshInstance3D.new()
+		node.name = "%s_%s" % [row.kind, row.finish.replace(" ", "_")]
+		node.mesh = mesh
+		node.material_override = _finish(row.finish, row.kind == "paint")
+		node.visibility_range_end = reach
+		# Flat ground throws no shadow worth its price.
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		bounds = mesh.get_aabb() if first else bounds.merge(mesh.get_aabb())
+		first = false
+	_ground = TriangleMesh.new()
+	_ground.create_from_faces(soil)
+	for which in ["walk", "drive", "ground"]:
+		_rings[which] = []
+		var box := Rect2()
+		for ring in plan[which]:
+			var points := PackedVector2Array()
+			for p in ring: points.append(Vector2(p[0], p[1]))
+			_rings[which].append(points)
+			for p in points: box = Rect2(p, Vector2.ZERO) if box == Rect2() else box.expand(p)
+		_boxes[which] = box
+	stalls = plan.stalls
+	return true
+
+
+func _finish(name: String, paint: bool) -> Material:
+	var wish = finishes.get(name, PLAIN.get(name, {}))
+	if wish is Material: return wish
+	var mat := ShaderMaterial.new()
+	mat.shader = Paint if paint else Look
+	mat.resource_name = name
+	mat.set_shader_parameter("colour", wish.get("colour", Color(0.5, 0.5, 0.5)))
+	mat.set_shader_parameter("worn", wish.get("worn", 0.4 if paint else 0.0))
+	mat.set_shader_parameter("rough", wish.get("rough", 0.8 if paint else 0.92))
+	mat.set_shader_parameter("strength", wish.get("strength", 0.35 if paint else 1.0))
+	mat.set_shader_parameter("joints", wish.get("joints", Vector2.ZERO))
+	var scan: Dictionary = wish.get("scan", {})
+	if scan.has("grain"):
+		mat.set_shader_parameter("grain", scan.grain)
+		mat.set_shader_parameter("mean", scan.get("mean", mean_of(scan.grain)))
+		mat.set_shader_parameter("metres", scan.get("metres", 2.0))
+	if scan.has("relief"): mat.set_shader_parameter("relief", scan.relief)
+	mat.set_shader_parameter("depth", wish.get("depth", 1.0) if scan.has("relief") else 0.0)
+	if paint: mat.render_priority = 1
+	materials.append(mat)
+	return mat
+
+
+## A picture's mean colour, linear.
+static func mean_of(picture: Texture2D) -> Vector3:
+	var small := picture.get_image().duplicate() as Image
+	if small.is_compressed(): small.decompress()
+	small.clear_mipmaps()
+	small.convert(Image.FORMAT_RGB8)
+	small.resize(16, 16, Image.INTERPOLATE_TRILINEAR)
+	var sum := Vector3.ZERO
+	for y in 16:
+		for x in 16:
+			var one := small.get_pixel(x, y).srgb_to_linear()
+			sum += Vector3(one.r, one.g, one.b)
+	return (sum / 256.0).max(Vector3.ONE * 0.001)
+
+
+## Height of the ground in this node's own frame, NAN beside it.
+func height(x: float, z: float) -> float:
+	if _ground == null or not _boxes.ground.grow(0.01).has_point(Vector2(x, z)): return NAN
+	var hit := _ground.intersect_ray(Vector3(x, bounds.end.y + 1.0, z), Vector3.DOWN)
+	return hit.position.y if hit else NAN
+
+
+## Whether a circle lies on ground to walk on, or to drive on.
+func walks(x: float, z: float, radius := 0.0) -> bool:
+	return _inside("walk", Vector2(x, z), radius)
+
+
+func drives(x: float, z: float, radius := 0.0) -> bool:
+	return _inside("drive", Vector2(x, z), radius)
+
+
+func _inside(which: String, at: Vector2, radius: float) -> bool:
+	if not _boxes.has(which) or not _boxes[which].has_point(at): return false
+	var odd := false
+	for ring: PackedVector2Array in _rings[which]:
+		if Geometry2D.is_point_in_polygon(at, ring): odd = not odd
+	if not odd or radius <= 0.0: return odd
+	for ring: PackedVector2Array in _rings[which]:
+		var from := ring[ring.size() - 1]
+		for to in ring:
+			if Geometry2D.get_closest_point_to_segment(at, from, to).distance_squared_to(at) < radius * radius: return false
+			from = to
+	return true
+
+
+## How a body with its feet at `at` stands: the ground's height and slope under its four wheels, turned by `yaw`, its nose along -Z. `base` is half of its wheelbase and track.
+func stand(at: Vector3, yaw: float, base := Vector2(1.4, 0.8)) -> Transform3D:
+	var turn := Basis(Vector3.UP, yaw)
+	var feet := []
+	for corner in [Vector3(-base.y, 0, -base.x), Vector3(base.y, 0, -base.x), Vector3(-base.y, 0, base.x), Vector3(base.y, 0, base.x)]:
+		var p: Vector3 = at + turn * corner
+		var y := height(p.x, p.z)
+		feet.append(Vector3(p.x, at.y if is_nan(y) else y, p.z))
+	var ahead: Vector3 = (feet[0] + feet[1] - feet[2] - feet[3]).normalized()
+	var right: Vector3 = (feet[1] + feet[3] - feet[0] - feet[2]).normalized()
+	var up := right.cross(ahead).normalized()
+	return Transform3D(Basis(up.cross(-ahead).normalized(), up, -ahead).orthonormalized(), Vector3(at.x, (feet[0].y + feet[1].y + feet[2].y + feet[3].y) / 4.0, at.z))
+
+
+## Who stands there: [{"stall", "at": Transform3D, "model"}, ...], the same for the same `seed`. `full` is the share of stalls taken. Each of `models` is {"length", "width"} and may say `share`,
+## how common it is. Some stand the other way round, none exactly in the middle.
+func parked(luck_of: int, full: float, models: Array, how := {}) -> Array:
+	var rows := []
+	var total := 0.0
+	for model in models: total += model.get("share", 1.0)
+	for i in stalls.size():
+		var luck := RandomNumberGenerator.new()
+		luck.seed = hash([luck_of, i])
+		# Asked in the same order whatever comes of it, so that a fuller lot keeps those who are there.
+		var taken := luck.randf() < full
+		var pick := luck.randf() * total
+		var backwards: bool = luck.randf() < how.get("backwards", 0.12)
+		var off := Vector3(luck.randfn(0.0, 0.10), 0, luck.randfn(0.0, 0.16))
+		var turn := luck.randfn(0.0, 0.022)
+		var stall: Dictionary = stalls[i]
+		if stall.get("closed", false) or not taken: continue
+		var model := 0
+		while model < models.size() - 1 and pick >= models[model].get("share", 1.0):
+			pick -= models[model].get("share", 1.0)
+			model += 1
+		var yaw := atan2(-stall.nose[0], -stall.nose[1]) + turn + (PI if backwards else 0.0)
+		off = off.clamp(Vector3(-0.22, 0, -0.35), Vector3(0.22, 0, 0.35))
+		var middle := Vector3(stall.at[0], stall.at[1], stall.at[2]) + Basis(Vector3.UP, yaw) * off
+		rows.append({"stall": i, "at": stand(middle, yaw), "model": model})
+	return rows

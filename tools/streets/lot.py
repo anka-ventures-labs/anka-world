@@ -1,6 +1,7 @@
 """A car park, a forecourt or a yard beside a road, out of a laser survey and a plan drawn over aerial photographs.
 
     python3 -m tools.streets.lot fit plan.json sheets.json      the heights of its surfaces, from the survey
+    python3 -m tools.streets.lot tone plan.json tone.png a.tif b.tif ...          if there are aerial photographs of several years
     python3 -m tools.streets.lot make plan.json sheets.json lot.json
 
 Everything lies in metres along a line, usually the middle of the road, and out from it to the `side`: 1 is the left of the way the line runs, -1 the right. So a kerb that follows
@@ -24,10 +25,11 @@ plan.json:
             "hatch": [[along, out], ...], "width", "every", "turn": degrees
             "arrow": [along, out], "turn": degrees, 0 along the line, "long": 3
             "wheelchair": [along, out], "turn", "size": 1.2}]
-  tone     {"picture": file, "along": [a, b], "out": [a, b], "grey": the value that is left as it is}   stains and patches from an aerial photograph laid out along the line
+  tone     {"picture": file, "along": [a, b], "out": [a, b], "grey": the value that is left as it is, "least": 0.8, "most": 1.2}   stains and patches of the real ground, which `tone` takes out of
+           photographs that rasterio opens. What was there in one year only, as most cars, falls out. What is darker or lighter than the last two is taken for something else that stood there
   grain    [1, 0.7]   how fine the ground is cut, along and out
 
-Needs numpy, scipy, shapely and mapbox_earcut, `tone` Pillow, and `fit` laspy and lazrs.
+Needs numpy, scipy, shapely and mapbox_earcut, a tone Pillow, `tone` rasterio, and `fit` laspy and lazrs.
 """
 import argparse
 import json
@@ -324,22 +326,74 @@ class Tone:
         from PIL import Image
 
         self.spec = spec
-        self.light = np.asarray(Image.open(folder / spec["picture"]).convert("RGB"), float) / 255 / spec["grey"]
+        self.light = np.asarray(Image.open(folder / spec["picture"]).convert("L"), float) / 255 / spec["grey"]
 
     def at(self, s, d):
-        """How light the ground is there, 1 being the finish as it is. The picture's rows run out from the line, its columns along it."""
+        """How light the ground is there, 1 being its finish as it is. The picture's rows run out from the line, its columns along it."""
         from scipy.ndimage import map_coordinates
 
         (a, b), (c, e) = self.spec["along"], self.spec["out"]
-        rows, columns = self.light.shape[:2]
+        rows, columns = self.light.shape
         where = [(d - c) / (e - c) * rows - 0.5, (s - a) / (b - a) * columns - 0.5]
-        return np.stack([map_coordinates(self.light[..., i], where, order=1, mode="nearest") for i in range(3)], -1)
+        return map_coordinates(self.light, where, order=1, mode="nearest")
+
+
+def middle_of(looks, finishes, least, most, step):
+    """The ground of several pictures [picture, out, along, colour] as shares of its finish's own colour. `finishes` numbers them, 0 for none of the lot."""
+    from scipy.ndimage import binary_dilation, gaussian_filter
+
+    share = np.ones(looks.shape)
+    for finish in np.unique(finishes[finishes > 0]):
+        here = finishes == finish
+        share[:, here] = looks[:, here] / np.maximum(np.median(looks[:, here], 1, keepdims=True), 1e-6)
+    share = np.median(share, 0)
+    light = share.mean(-1)
+    # A car that comes to the same place every year may be as light as the ground, but seldom of its hue.
+    strange = (light < least) | (light > most) | (share.max(-1) - share.min(-1) > 0.1)
+    known = (finishes > 0) & ~binary_dilation(strange, iterations=max(1, round(0.4 / step)))
+    # What was taken out goes on from around it.
+    weight = gaussian_filter(known.astype(float), 1.5 / step)
+    around = gaussian_filter(np.where(known, light, 0), 1.5 / step)
+    around = np.where(weight > 0.02, around / np.maximum(weight, 0.02), 1.0)
+    return np.clip(gaussian_filter(np.where(known, light, around), 0.3 / step), least, most)
+
+
+def tone(plan, files, step=0.25):
+    """The picture that plan["tone"] names, as bytes, from photographs of several years."""
+    import rasterio
+    from rasterio.warp import transform
+    from rasterio.windows import Window
+    from scipy.ndimage import map_coordinates
+
+    spec, line = plan["tone"], Line(plan["line"], plan.get("side", 1))
+    (a, b), (c, e) = spec["along"], spec["out"]
+    s, d = np.meshgrid(a + (np.arange(round((b - a) / step)) + 0.5) * step, c + (np.arange(round((e - c) / step)) + 0.5) * step)
+    x, z = np.moveaxis(line.world(s, d), -1, 0)
+    lon0, lat0 = plan["frame"]["at"]
+    x0, z0 = plan["frame"]["is"]
+    east, north = plan["frame"]["metres"]
+    looks = []
+    for file in files:
+        with rasterio.open(file) as photo:
+            at = np.array(transform("EPSG:4326", photo.crs, (lon0 + (x - x0) / east).ravel(), (lat0 - (z - z0) / north).ravel()))
+            columns, rows = ~photo.transform * at
+            left, top = int(columns.min()) - 2, int(rows.min()) - 2
+            if left < 0 or top < 0 or columns.max() + 2 > photo.width or rows.max() + 2 > photo.height:
+                raise SystemExit(f"{file} does not show all of it")
+            seen = photo.read([1, 2, 3], window=Window(left, top, int(columns.max()) + 3 - left, int(rows.max()) + 3 - top)).astype(float)
+            looks.append(np.stack([map_coordinates(one, [rows - top - 0.5, columns - left - 0.5], order=1, mode="nearest").reshape(s.shape) for one in seen], -1))
+    names = {}
+    finishes = np.zeros(s.shape, int)
+    for area in plan["areas"]:
+        finishes[shapely.contains_xy(Polygon(area["outline"]).buffer(-step), s, d)] = names.setdefault(area["finish"], len(names) + 1)
+    share = middle_of(np.array(looks), finishes, spec.get("least", 0.8), spec.get("most", 1.2), step)
+    return np.round(share * spec["grey"] * 255).clip(0, 255).astype("u1")
 
 
 def make(plan, fitted, folder=Path(".")):
     line = Line(plan["line"], plan.get("side", 1))
     sheets = Sheets(plan, fitted)
-    tone = Tone(plan["tone"], folder) if "tone" in plan else None
+    stains = Tone(plan["tone"], folder) if "tone" in plan else None
     grain = plan.get("grain", [1.0, 0.7])
     shapes = [Polygon(a["outline"]) for a in plan["areas"]]
     for area, shape in zip(plan["areas"], shapes):
@@ -374,8 +428,7 @@ def make(plan, fitted, folder=Path(".")):
         mesh["at"] += at.round(4).tolist()
         mesh["normal"] += normal.round(4).tolist()
         mesh["lay"] += lay.round(4).tolist()
-        if shade is not None:
-            mesh["tone"] += shade.round(3).tolist()
+        mesh["tone"] += (np.ones(len(at)) if shade is None else shade.round(3)).tolist()
         mesh["index"] += (faces + first).ravel().tolist()
 
     def flat(kind, finish, sheet, shape, shaded):
@@ -386,7 +439,7 @@ def make(plan, fitted, folder=Path(".")):
             if line.side < 0:
                 index = index.reshape(-1, 3)[:, ::-1].ravel()
             s, d = at.T
-            add(kind, finish, world(s, d, sheets.at(sheet, s, d)), at, index, tone.at(s, d) if shaded and tone else None)
+            add(kind, finish, world(s, d, sheets.at(sheet, s, d)), at, index, stains.at(s, d) if shaded and stains else None)
 
     for area, shape in zip(plan["areas"], shapes):
         flat("ground", area["finish"], area["sheet"], shape, area.get("tone", True))
@@ -442,10 +495,9 @@ def make(plan, fitted, folder=Path(".")):
 
 def main():
     ask = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ask.add_argument("do", choices=("fit", "make"))
+    ask.add_argument("do", choices=("fit", "tone", "make"))
     ask.add_argument("plan", type=Path)
-    ask.add_argument("sheets", type=Path)
-    ask.add_argument("out", type=Path, nargs="?")
+    ask.add_argument("files", type=Path, nargs="+")
     said = ask.parse_args()
     plan = json.loads(said.plan.read_text())
     if isinstance(plan["line"], str):
@@ -457,12 +509,17 @@ def main():
         sheets = {name: fit(s, d, h, spec) for name, spec in plan["sheets"].items() if "copies" not in spec}
         for name, sheet in sheets.items():
             print(f"{name}: {sheet['points']} of {sheet['of']} points, {sheet['off'] * 100:.1f} cm off it")
-        said.sheets.write_text(json.dumps({"road": road, "sheets": sheets}, separators=(",", ":")) + "\n")
+        said.files[0].write_text(json.dumps({"road": road, "sheets": sheets}, separators=(",", ":")) + "\n")
         return
-    if not said.out:
-        ask.error("make needs a file to write")
-    lot = make(plan, json.loads(said.sheets.read_text())["sheets"], said.plan.parent)
-    said.out.write_text(json.dumps(lot, separators=(",", ":")) + "\n")
+    if len(said.files) < 2:
+        ask.error(f"{said.do} needs a file to read and one to write")
+    if said.do == "tone":
+        from PIL import Image
+
+        Image.fromarray(tone(plan, said.files[1:])).save(said.files[0])
+        return
+    lot = make(plan, json.loads(said.files[0].read_text())["sheets"], said.plan.parent)
+    said.files[1].write_text(json.dumps(lot, separators=(",", ":")) + "\n")
     print({m["finish"] + " " + m["kind"]: len(m["index"]) // 3 for m in lot["meshes"]}, len(lot["stalls"]), "stalls")
 
 

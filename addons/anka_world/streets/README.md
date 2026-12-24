@@ -39,6 +39,7 @@ if `assets/people/rocketbox` is there. Without anybody the glass is dark.
 
 | File | Is |
 | --- | --- |
+| `lot.gd` | A car park, forecourt or yard made by `tools/streets/lot.py`: its ground and paint, where one can walk and drive, how a car stands there and who is parked |
 | `town.gd` | The picture. `came(id, node)` and `left(id)` tell when a section is there, to dress it with fronts, trees and lamps |
 | `footing.gd` | The ground for a walker. `kind(x, z)` says what lies there. A room inside a house is a rectangle in `floors`, and its door an opening in `gaps`. `room(at)` says whether somebody can stand there among walls, blocks and cars |
 | `network.gd` | Lanes and turns. `nearest(point, heading)` finds the lane somebody is in, `route(from, to, wide)` the quickest way |
@@ -122,3 +123,16 @@ came 0.2 m into the corner of one that waited.
 
 Overtaking on the other side, changing lanes between junctions, roundabout manners beyond giving way, parking, trams, people who cross, riders who fall. No lights or wheels
 are drawn: see `vehicles/`. A tap on the ground (`walker.go`) needs the grid of `tools/walking`, which is made for rooms, not for towns.
+
+## A car park
+
+```gdscript
+lot.finishes = {"asphalt": {"colour": Color("77756f"), "scan": {"grain": picture, "relief": slopes, "metres": 2.0}}}     # the rest gets a plain colour
+lot.open("res://data/lot/lot.json")
+for row in lot.parked(7, 0.6, models):              # the same cars every time. `models` say how common each is
+	distant.put(models[row.model].folder, row.at, paint)
+```
+
+`height(x, z)` is the ground there and NAN beside it. `walks` and `drives` tell whether a circle lies on ground for people or for cars, `stand` tilts a car as its four wheels stand. Hand its `materials` to
+`weather/wet.gd` with `adopt` and to the sky's shade as you do with the ground. `vehicles/distant.gd` draws any number of standing cars at one draw a model. Whole ones cost some seventy draws each, so keep them for
+those within a few metres.
