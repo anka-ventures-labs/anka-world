@@ -8,3 +8,5 @@ node_modules/
 /build/
 .env
 game/data/pictures/
+/pictures/
+/numbers.txt

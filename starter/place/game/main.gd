@@ -3,7 +3,7 @@ extends Node3D
 # and saves. With a town from atum/tools/streets in data/town it stands in the real streets, with traffic, and with assets/cars/model_y there is a car
 # to get into. With assets/sounds/everyday it can be heard. Take out what this place does not want.
 # How the town looks comes from a finish pack until somebody has measured it: data/place.json, `finish`.
-#   -- --capture FOLDER [--only ID,ID] [--size 640x360]   draws data/views.json, or some of it, into FOLDER and leaves
+#   -- --capture FOLDER [--only ID,ID] [--size 640x360] [--views FILE]   draws data/views.json, or some of it, or another list, into FOLDER and leaves
 
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Clock := preload("res://addons/anka_world/lighting/clock.gd")
@@ -373,6 +373,39 @@ func restore(from: Dictionary) -> void:
 	light(true)
 
 
+# A row of data/views.json or data/drive.json, and the game goes on from there: on foot with `at` and `look`, or at the wheel with `car` and `way`, each [x, z],
+# seen from behind, or with "seat": "inside" from the seat. False if it wants a car and there is none. atum/tools/play/numbers.gd and cpu.gd measure by it.
+func show_view(view: Dictionary) -> bool:
+	if view.has("car") and not ride: return false
+	clock.hour = view.hour
+	rain = view.get("rain", 0.0)
+	wet.step(1.0, rain, true)
+	if ride: ride.seated = view.has("car")
+	if view.has("car"):
+		var there := Vector3(view.car[0], 0, view.car[1])
+		there.y = town.footing.floor_height_at(there)
+		ride.set_down(Transform3D(Basis.looking_at(Vector3(view.way[0], 0, view.way[1])), there))
+		ride.outside = view.get("seat", "behind") == "behind"
+		look(0.0)
+		walker.body = ride.car.position
+		camera.global_transform = ride.eye(1.0)
+	else:
+		# Exactly there for a picture. Whoever goes on from it stands on the ground below.
+		camera.look_at_from_position(vector(view.at), vector(view.look), vector(view.up) if view.has("up") else Vector3.UP)
+		walker.place(camera.position)
+		yaw = camera.rotation.y
+		pitch = camera.rotation.x
+	camera.fov = view.get("fov", 62.0)
+	if town: town.fill(camera.position)
+	if finish:
+		finish.fill(camera.position)
+		finish.weather(wet)
+	if life:
+		life.hour(view.hour)
+		life.fill(camera.position)
+	return true
+
+
 func capture(folder: String) -> void:
 	if DisplayServer.get_name() == "headless" or not DirAccess.dir_exists_absolute(folder):
 		push_error("Capture needs a graphics device and a folder that exists")
@@ -387,20 +420,12 @@ func capture(folder: String) -> void:
 	target.add_child(camera)
 	camera.current = true
 	var records := {}
-	for view in JSON.parse_string(FileAccess.get_file_as_string("res://data/views.json")):
+	var list = JSON.parse_string(FileAccess.get_file_as_string(args[args.find("--views") + 1] if args.has("--views") else "res://data/views.json"))
+	for view in list.views if list is Dictionary else list:
 		if only and not only.has(view.id): continue
-		clock.hour = view.hour
-		rain = view.get("rain", 0.0)
-		wet.step(1.0, rain, true)
-		camera.look_at_from_position(vector(view.at), vector(view.look))
-		camera.fov = view.get("fov", 62.0)
-		if town: town.fill(camera.position)
-		if finish:
-			finish.fill(camera.position)
-			finish.weather(wet)
-		if life:
-			life.hour(view.hour)
-			life.fill(camera.position)
+		if not show_view(view):
+			print("Left out, there is no car: ", view.id)
+			continue
 		rig.toward = -camera.global_basis.z
 		# The sky's light on surfaces and the shadows need a few frames after a jump in time. The first of them need no town, which takes long to draw.
 		# What paint mirrors takes a face a frame, and then its blurred copies.

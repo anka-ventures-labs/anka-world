@@ -372,6 +372,14 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   "${GODOT:-godot}" --headless --path "$play" --quit-after 3000 --script start.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^START OK, on foot and at the wheel' "$log"
   if grep -A3 'ERROR:' "$log"; then exit 1; fi
+  # The same town measured at the wheel and on foot.
+  echo '[{"id": "a", "car": [40, 12], "way": [0, -1], "hour": 10}, {"id": "b", "at": [42, 1.6, 16], "look": [42, 1.6, 0], "hour": 20}]' >"$play/data/drive.json"
+  for t in numbers cpu; do
+    [ -e /proc/self/stat ] || [ "$t" = numbers ] || continue
+    "${GODOT:-godot}" --headless --path "$play" --script "$PWD/tools/play/$t.gd" -- --settle 2 --seconds 0.1 --frames 5 >"$log" 2>&1 || { cat "$log"; exit 1; }
+    grep -E '^(NUMBERS|CPU) DONE' "$log"
+    if grep -A3 -E 'ERROR:|left out' "$log"; then exit 1; fi
+  done
   "${GODOT:-godot}" --headless --path . --script tests/anka_street_life.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA STREET LIFE OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi

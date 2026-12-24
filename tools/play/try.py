@@ -1,6 +1,8 @@
-"""Everything between a clone of a place and somebody who plays it: fetch, make, make again after a pull, play, show it in a browser.
+"""Everything between a clone of a place and somebody who plays it: fetch, make, make again after a pull, play, measure, take pictures, show it in a browser.
 
     sh tools/try.sh                    plays it at the usual quality. `full`, `middle`, `cheap` or whatever try.json calls them are the others
+    sh tools/try.sh numbers [LEVEL]    how fast each view of data/drive.json is on this computer, into numbers.txt
+    sh tools/try.sh pictures           the same views as pictures, 1920 x 1080, into pictures/
     sh tools/try.sh browser [NAME]     plays it here and shows it in a browser elsewhere, on a private network of your own. Ctrl+C ends it
     sh tools/try.sh build              only makes it ready
 
@@ -160,13 +162,19 @@ class Place:
 def main(folder, words):
     place = Place(folder)
     word, rest = (words[0] if words else place.level), words[1:]
-    if word in ("-h", "--help") or word not in (*place.levels, "browser", "build") or len(rest) > (word == "browser"):
+    if word in ("-h", "--help") or word not in (*place.levels, "numbers", "pictures", "browser", "build") or len(rest) > (word in ("numbers", "browser")):
         raise SystemExit(__doc__)
+    level = rest[0] if word == "numbers" and rest else place.level
+    if level not in place.levels: raise Missing(f"No quality called {level}. There are: {', '.join(place.levels)}")
     program = godot()
     place.ready(program)
     game = [program, "--path", str(place.at / "game")]
     if word == "build": return
-    if word == "browser": run = place.browser(program, rest[0] if rest else "")
+    if word == "numbers": run = [*game, "--resolution", "1920x1080", "--script", str(HERE / "numbers.gd"), "--", "--level", level, *place.levels[level]]
+    elif word == "pictures":
+        (place.at / "pictures").mkdir(exist_ok=True)
+        run = [*game, "--resolution", "1920x1080", "--", "--views", "res://data/drive.json", "--capture", str(place.at / "pictures")]
+    elif word == "browser": run = place.browser(program, rest[0] if rest else "")
     else: run = [*game, "--", *place.levels[word]] if place.levels[word] else game
     sys.stdout.flush()
     os.chdir(place.at)

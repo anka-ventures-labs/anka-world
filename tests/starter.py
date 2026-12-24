@@ -165,6 +165,20 @@ with tempfile.TemporaryDirectory() as work:
     assert (work / "asked").read_text().strip().endswith(f"--path {place / 'game'} -- --middle"), (work / "asked").read_text()
     run("sh", place / "tools/try.sh", "best", bad="sh tools/try.sh")
     os.environ["GODOT"] = before
+    # The views of its drive, measured without a screen: the same words as with one.
+    quick = ("--settle", "2", "--seconds", "0.1", "--frames", "5")
+    program = [before, "--headless", "--path", place / "game", "--script"]
+    said = run(*program, place / "atum/tools/play/numbers.gd", "--", "--level", "cheap", "--cheap", *quick)
+    book = (place / "numbers.txt").read_text()
+    assert "ERROR" not in said and "NUMBERS DONE" in said and all(v["says"] in book for v in json.loads((place / "game/data/drive.json").read_text())["views"]) and "   cheap   " in book, said
+    said = run(*program, place / "atum/tools/play/numbers.gd", "--", "--only", "drive-night", *quick)
+    book = (place / "numbers.txt").read_text()
+    assert book.count("start, night") == 2 and book.count("start, morning") == 1, book
+    if Path("/proc/self/stat").exists():
+        said = run(*program, place / "atum/tools/play/cpu.gd", "--", *quick)
+        assert "ERROR" not in said and said.count("main thread") == 3 and "CPU DONE" in said, said
+    run(*program, place / "atum/tools/play/numbers.gd", "--", "--only", "nothing", bad="No views to stand in")
+    print("PASS a clone is played and measured with one command")
     scripts = {
         "quiet": "\tquit(0)", "code": "\tprint('OK')\n\tquit(3)", "error": "\tprint('OK')\n\tpush_error('no')\n\tquit(0)",
         "hang": "\tprint('OK')", "save": "\tprint(OS.get_user_data_dir())\n\tprint('OK')\n\tquit(0)"}

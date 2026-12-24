@@ -135,6 +135,12 @@ esac
     go(bad="wants Godot 4.7, and here is 4.6.1", SAYS="4.6.1.stable")
     go(bad="Godot 4.7 is missing", GODOT=str(work / "nowhere"))
 
+    did = go("numbers", "cheap")[0].strip()
+    assert did.endswith("numbers.gd -- --level cheap --cheap") and "--resolution 1920x1080" in did, did
+    assert go("numbers")[0].strip().endswith("-- --level middle --middle")
+    go("numbers", "best", bad="No quality called best. There are: full, middle, cheap")
+    assert go("pictures")[0].strip().endswith(f"-- --views res://data/drive.json --capture {place / 'pictures'}") and (place / "pictures").is_dir()
+
     # A place that has nothing to make plays at once.
     (place / "try.json").unlink()
     assert go()[0].strip() == f"godot --path {place / 'game'}"

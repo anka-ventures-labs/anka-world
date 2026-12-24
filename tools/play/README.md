@@ -11,6 +11,8 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
 | `verify_views.py` | `python3 verify_views.py views.json CAPTURES --require trees.drawn` |
 | `compare_views.py` | `python3 compare_views.py BEFORE AFTER --sheet changed.png --expect pier`: how far each fixed view moved, and those that did side by side |
 | `bar.py` | `python3 bar.py game build/views --sheet bar.jpg --photos mine.json --best FOLDER`: what is still measurably bare, and the views beside those of an earlier place and of the real street |
+| `numbers.gd` | `sh tools/try.sh numbers`: how many pictures a second each view of `data/drive.json` gets on this computer, how long the slow ones take, and what is drawn. Added to `numbers.txt` each time |
+| `cpu.gd` | `godot --headless --path game --script .../cpu.gd`: processor time of a frame in the same views, without a screen, where other work on the computer disturbs less. Linux only |
 | `cost.gd` | `godot --path game --script .../cost.gd -- --only drive-day`: draws and triangles by view and part, and what the game holds in memory against a budget of 3,000 MB |
 | `pack.gd` | `godot --headless --path game --script .../pack.gd`: packs pictures for the graphics card into `data/pictures`, a quarter of their memory. See below |
 | `packed.py` | `python3 packed.py game`: whether that has been done and is still true, in a second. Leaves with 1 if not, for a script that starts the game |
@@ -28,6 +30,9 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
   A pull that only laid new files beside old ones had given a town with some streets of yesterday. Saved games lie elsewhere and stay.
 - **Somebody's workshop is never touched**: the script only cleans where it fetched the engine itself, into `build/atum-world`. With ENGINE set, or a clone of your own beside the place, it builds what is missing and no more.
 - **`browser`** starts `stream/serve.mjs` and prints both addresses, and the one line that Tailscale wants once.
+
+- **`numbers` and `pictures`** go through the views of `game/data/drive.json`: what somebody sees who is shown round. A row has `at` and `look`, or `car` and `way` to sit at the wheel. Unlike `views.json` nothing is judged by it,
+  so it may change with what one wants to show. The place needs `show_view(view)` in its `main.gd`, as the starter has it. A place that is older gets told so.
 
 Made for Ocean Park, where the first start from a fresh clone had failed after 25 seconds, and tried there on Linux. Nobody has run it on a Mac yet. Windows has no `sh`: untried.
 

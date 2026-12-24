@@ -883,3 +883,9 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/play/try.py` and `starter/place/tools/try.sh`: fetch the pinned engine, make the place, make it again after a pull that brought something new, play it, show it in a browser. What is different in a place stands in its `try.json`. From Ocean Park, where it had
   its names, versions and ports written into it. `tests/try_place.py` has an invented place with a build of its own, and `tests/starter.py` plays the starter's with the real Godot.
 - `browser` does not know whether Tailscale serves already: it prints the command each time.
+
+## How fast a place is, view by view · 25 December 2026
+
+- `sh tools/try.sh numbers` and `pictures`, from Ocean Park: `tools/play/numbers.gd` stands in each view of `data/drive.json` while the game goes on, and `cpu.gd` counts processor time there without a screen. New places have three views to begin with.
+- The starter's `main.gd` has `show_view(view)`: on foot or at the wheel, and one goes on from there. `--capture` uses it, takes another list with `--views FILE`, a leaning camera with `up`, and views from the car.
+- Tried without a screen in the starter's empty place and in an invented town with a car. The numbers of a graphics card have been seen only with the software renderer and the version in Ocean Park.

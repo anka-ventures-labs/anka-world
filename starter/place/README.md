@@ -3,7 +3,7 @@
 A place on [Atum World](https://github.com/anka-ventures-labs/atum-world). Needs Godot 4.7.2 and Python 3.
 
 ```sh
-sh tools/try.sh           # for whoever has only a clone: makes it ready and plays it. `browser` shows it on your other devices
+sh tools/try.sh           # for whoever has only a clone: makes it ready and plays it. `numbers` measures it, `pictures` draws it, `browser` shows it on your other devices
 $GODOT --path game        # W A S D to walk, mouse to look, H for all keys, Escape lets the mouse go
 ```
 
@@ -15,7 +15,7 @@ A place by the sea is heard as one with `data/shore.json` from `atum/tools/lands
 
 | Where | What |
 | --- | --- |
-| `game/` | The Godot project. `main.gd` puts the place together, `hud.gd` has the keys and what is written, `ears.gd` what is heard. `data/place.json` holds the facts of the place, whom to thank (`credits`) and where the car drives by itself (`sights`), `data/views.json` the fixed views |
+| `game/` | The Godot project. `main.gd` puts the place together, `hud.gd` has the keys and what is written, `ears.gd` what is heard. `data/place.json` holds the facts of the place, whom to thank (`credits`) and where the car drives by itself (`sights`), `data/views.json` the fixed views, `data/drive.json` those that somebody is shown round by |
 | `game/addons/anka_world/`, `atum/` | The engine, its tools and its rules, pinned by `atum.lock.json` |
 | `tools/try.sh`, `try.json` | From a clone to playing. When the place gets tools of its own to build it with, name them under `build` in `try.json`: the head of `atum/tools/play/try.py` says how |
 | `tests/` | Tests and `checks.json`, the list of them |
