@@ -12,6 +12,7 @@ extends Node3D
 ## within `near` metres across the ground, as cells of real geometry. The same record makes both, and the shaders agree
 ## strip by strip about which of them is drawn, so nothing overlaps and nothing is missing.
 
+const Threads := preload("../threads.gd")
 const Pictures := preload("../pictures.gd")
 const Cells := preload("cells.gd")
 const Boards := preload("boards.gd")
@@ -100,7 +101,7 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 
 
 func _exit_tree() -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	if _task >= 0: Threads.finish(_task)
 	_task = -1
 
 
@@ -529,7 +530,7 @@ func cells(row: Dictionary) -> Dictionary:
 
 
 func _finish() -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Threads.finish(_task)
 	_task = -1
 	if together:
 		var all := 0

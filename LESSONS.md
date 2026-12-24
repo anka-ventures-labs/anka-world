@@ -231,6 +231,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Packed arrays are shared, not copied.** In GDScript `var mine := other.y` and a write to `mine[0]` changes both. A ground lost its valleys when the town wrote its roads into "its own" copy. `duplicate()` before the first write.
 - **A mesh asked for its arrays asks the graphics card.** On another thread that waits for the first one, and if the first one waits for the thread, the game stands still for ever, and only with a screen. Keep the arrays from before
   they became a mesh, and wait with `Threads.finish()`.
+- **A safe wait beside the unsafe one is not enough.** `Threads.finish()` was there and one script of ten used it. The others were harmless until somebody moved one more line to the other thread, and the whole suite passed, for without a screen
+  nobody has to answer. Make the safe way the only one and let a test read the scripts for the other. And look into a render that was ended for doing nothing: it had happened once before and was put down to a full machine.
 - **Two that touch need one answer between them.** Hills gave way to each of two neighbours, one cell short of its edge as usual, and stood up as a wall exactly on the line between them. Ask about all of them together.
 - **Look only as far as one looks.** A car slowed down for a tight turn a kilometre ahead, since the first turn on its way was counted before the distance was. It crept there at 9 km/h, and every other test drove past no such turn.
 - **A test that saves finds what the last one saved.** A measurement began where an earlier run had ended. Give each run a folder of its own and take it away.

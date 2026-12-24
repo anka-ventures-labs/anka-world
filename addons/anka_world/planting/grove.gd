@@ -9,6 +9,7 @@ extends Node3D
 ##   grove.finish()                                           # after the last one
 ##   grove.update(camera.position)                            # every frame
 
+const Threads := preload("../threads.gd")
 const Pictures := preload("../pictures.gd")
 const DEFAULTS := {
 	# Metres to which a plant is drawn leaf by leaf, then with a tenth of the triangles, then as a picture on two panes.
@@ -311,7 +312,7 @@ func _sort(work: Callable) -> void:
 
 
 func _drop_sort() -> void:
-	if _sorts >= 0: WorkerThreadPool.wait_for_task_completion(_sorts)
+	if _sorts >= 0: Threads.finish(_sorts)
 	_sorts = -1
 
 

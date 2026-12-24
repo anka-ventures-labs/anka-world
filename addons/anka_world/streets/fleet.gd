@@ -120,7 +120,7 @@ class Shelf extends RefCounted:
 
 func _exit_tree() -> void:
 	for folder in _tasks:
-		WorkerThreadPool.wait_for_task_completion(_tasks[folder])
+		Threads.finish(_tasks[folder])
 		_shelf.take(folder)
 	_tasks.clear()
 
@@ -266,7 +266,7 @@ func _has_far(model: int) -> bool: return distant != null and distant.models.has
 func prepare() -> void:
 	while distant and _read_on():
 		for folder in _tasks:
-			WorkerThreadPool.wait_for_task_completion(_tasks[folder])
+			Threads.finish(_tasks[folder])
 			_ready[folder] = _shelf.take(folder)
 		_tasks.clear()
 
@@ -275,7 +275,7 @@ func prepare() -> void:
 func _read_on() -> bool:
 	for folder in _tasks.keys():
 		if not WorkerThreadPool.is_task_completed(_tasks[folder]): return true
-		WorkerThreadPool.wait_for_task_completion(_tasks[folder])
+		Threads.finish(_tasks[folder])
 		_ready[folder] = _shelf.take(folder)
 		_tasks.erase(folder)
 	for model in _models:

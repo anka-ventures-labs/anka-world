@@ -762,3 +762,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 ## What lies where has a name · 24 December 2026
 
 - `tools/finish` writes `lies.bin`, what lies on each square metre of a town, and `finish.tell_lies()` gives it to a shader of the place, with names for the numbers in `paving/lies.gdshaderinc`. The channels of the other maps are not to be borrowed: `paving/README.md`.
+
+## One way to wait for a thread · 24 December 2026
+
+- Since the first car of a kind is put together on another thread, a street could stand still for ever on a screen: `fleet.prepare()` simply waited, and that thread waited for the renderer, which answers from the first one only. It did so at the first try.
+  Whoever waits now does it with `Threads.finish()` or `finish_group()`, which answer meanwhile, in all nine scripts that had a plain wait. `tests/anka_scripts.gd` refuses any other.

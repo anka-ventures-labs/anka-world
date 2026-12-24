@@ -254,7 +254,7 @@ func _wait() -> void:
 
 
 func _finish() -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Threads.finish(_task)
 	_task = -1
 	var node := _made
 	_made = null

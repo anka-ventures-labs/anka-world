@@ -9,6 +9,7 @@ extends Node3D
 ##   gather.follow(eye)          # every frame. Squares are put together on another thread, one at a time
 ##   gather.fill(eye)            # or all at once, behind a curtain
 
+const Threads := preload("../threads.gd")
 const SIDE := 32.0
 
 var look: Material
@@ -152,7 +153,7 @@ func follow(eye: Vector3) -> void:
 
 
 func _finish() -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Threads.finish(_task)
 	_task = -1
 	_put(_key, _made)
 	_made = []
@@ -168,5 +169,5 @@ func fill(eye: Vector3) -> void:
 
 
 func _exit_tree() -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	if _task >= 0: Threads.finish(_task)
 	_task = -1

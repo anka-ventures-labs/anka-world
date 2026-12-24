@@ -12,7 +12,6 @@ extends "grove.gd"
 ##
 ## A row is ROW floats: number of the kind, x, y, z, turn, height and breadth in metres, and its tone in sRGB as 65536 r + 256 g + b with bytes, or -1.
 
-const Threads := preload("../threads.gd")
 const ROW := 8
 # "shade": metres to which plants throw shade, more than `near` and `mid` at most, whichever form is drawn there. None beyond, and so no "far_shadows".
 # Without it, or with 0, each form throws its own as far as it is drawn.
@@ -58,7 +57,7 @@ func clear() -> void:
 
 # Until nobody else works for it. What they made is dropped.
 func _rest() -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_group_task_completion(_task)
+	if _task >= 0: Threads.finish_group(_task)
 	_task = -1
 	_drop_sort()
 
@@ -304,7 +303,7 @@ static func _tint(tone: float, mean: Vector3) -> Vector3:
 
 
 func _show() -> void:
-	WorkerThreadPool.wait_for_group_task_completion(_task)
+	Threads.finish_group(_task)
 	_task = -1
 	for k in _batch.size():
 		var made: Dictionary = _made[k]
