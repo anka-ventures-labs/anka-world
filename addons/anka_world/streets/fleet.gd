@@ -47,6 +47,8 @@ var _mid := {}
 ## A whole vehicle throws the shadow of its light copy, if its folder has one and `near` is set: a whole scooter has some 80,000 triangles and its copy 2,500, and
 ## each is drawn again for every shadow map that it reaches into. False: its own, to compare. A car that somebody drives is not in here and throws its own.
 var light_shadows := true
+## What paint near the eye mirrors, vehicles/surroundings.gd with share(): one for the whole town. Without one it mirrors the sky alone, as if all stood in an open field.
+var mirror: ReflectionProbe
 ## Metres past which a car is one of many in a single draw, if its folder has a far copy. Whole ones go back a little farther out, so
 ## that none flickers. INF, and all are whole, as far as `reach`.
 var near := INF
@@ -349,6 +351,7 @@ func _car(id, model: int) -> Car:
 	var car := Car.new()
 	add_child(car)
 	car.open(row.folder, with)
+	Car.Surroundings.adopt(car, Car.Surroundings.LAYER | Car.Surroundings.OTHERS)
 	cars[id] = car
 	_model_of[id] = model
 	_known[id] = true
@@ -482,6 +485,7 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 				_bend[id] = lerpf(_bend.get(id, 0.0), clampf(atan(turned * car.axle / went), -0.6, 0.6), 1.0 - exp(-8.0 * step))
 		_was[id] = at
 		car.visible = true
+		if mirror: mirror.offer(at.origin + at.basis.y * (sheet.get("size", [0, 0, 1.6])[2] + 0.15))
 		car.transform = at.scaled_local(size) if size != Vector3.ONE else at
 		if not drove:
 			_bend.erase(id)
@@ -502,7 +506,9 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 		for key in ["slowing", "awake"]:
 			if row.has(key): its[key] = row[key]
 		car.show_at(dt, camera, now.merged(its, true))
-	if distant: distant.finish()
+	if distant:
+		distant.for_paint = mirror != null
+		distant.finish()
 
 
 # Of 330 light copies in a street 250 stood, and were worked out and written again in each frame.

@@ -786,3 +786,11 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `distant.gd` still takes FINE, PLAIN and SHADE as its fifth word, but makes no simpler mesh of its own any more: `simplified()` is gone. It took a tenth of copies that had up to 15,000 triangles. They have 2,500 now, and simplified again a windscreen
   melted into the bonnet. 341 cars of six models along a road, seen from the middle of it: 3.3 million triangles before with PLAIN, shadows included, 1.25 now without. Cars past `plain` have no numbers, and now they do throw a shadow.
 - `Car.kept(folder)` holds one of a kind, also for a folder that builds on another car.
+
+## Paint mirrors its street · 24 December 2026
+
+- Every vehicle near the eye mirrors the houses, trees, kerb and lamps round it, by one reflection probe for all (`vehicles/surroundings.gd`, `share`, `offer`, `about`). Only the car that the player sits in did so before. All others mirrored the sky and looked like
+  blue plastic in an overcast street, and like black holes at night. `finish.gd` keeps it as `mirror`, `life.gd` and `ride.gd` take it. A game that builds its street without these keeps what it had.
+- New layers: `SMALL` for what is too fine for paint, in place of layer 1 (people, lawn, goods, litter, wires of the finish), `OTHERS` and `PAINT`. A camera with a `cull_mask` of its own has to name `SMALL` now, or it sees no people: `vehicles/README.md`.
+- Whoever looks back over his tail on the car's screen sees the whole cars behind him. They were left out with his own.
+- The starter's pictures wait until the probe has its six faces and their blurred copies: 14 frames more.

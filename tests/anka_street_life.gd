@@ -41,6 +41,7 @@ func run(args: PackedStringArray) -> void:
 	two_colours(args[0])
 	built_on_another(args[0])
 	standing(args[0])
+	mirrored(args[0])
 	if failed == 0: print("ANKA STREET LIFE OK")
 	quit(mini(failed, 1))
 
@@ -550,6 +551,41 @@ func standing(work: String) -> void:
 	for node in [quick, plain, eye]: node.free()
 
 
+# The paint of all vehicles near mirrors one picture of the street: whole ones say where they stand, light copies use it and are in it, and who looks back over his tail sees them.
+func mirrored(work: String) -> void:
+	var mirror := Fleet.Car.Surroundings.new()
+	root.add_child(mirror)
+	mirror.share()
+	var fleet := Fleet.new()
+	root.add_child(fleet)
+	fleet.near = 13.0
+	fleet.most = 3
+	fleet.mirror = mirror
+	var rows := range(5).map(func(i): return {"id": i, "model": 0, "at": Transform3D(Basis(), Vector3(i * 6.0 + 3.0, 0, 0)), "v": 0.0})
+	fleet.dress([{"folder": work.path_join("shelf/plain"), "paints": ["#203070"]}], rows)
+	fleet.prepare()
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	for i in 4:
+		mirror._spots.clear()
+		fleet.show_rows(rows, 0.0, 0.0, eye)
+	check(fleet.cars.size() == 2 and mirror._spots.size() == 2, "%d whole ones, %d roofs" % [fleet.cars.size(), mirror._spots.size()])
+	mirror.about(Vector3(0, 1.6, 0), 1.0)
+	check(absf(mirror.global_position.x - 3.0) < 0.5 and mirror.global_position.y > 1.0, "over the first: %s" % mirror.global_position)
+	var layers := {}
+	for node in fleet.cars[0].find_children("*", "MeshInstance3D", true, false): layers[node.layers] = true
+	check(layers.size() == 1 and layers.keys()[0] & mirror.cull_mask == 0 and layers.keys()[0] & mirror.reflection_mask and layers.keys()[0] & ~mirror.reflection_mask, "layers of a whole one %s" % [layers.keys()])
+	var far: MultiMeshInstance3D = fleet.distant.models.values()[0].node
+	check(far.layers & mirror.cull_mask and far.layers & mirror.reflection_mask, "layers of a light one %d" % far.layers)
+	# A richer copy mirrors the street and is not in the picture. The light one stands there for it, and no camera sees that.
+	for model in fleet.distant.models.values():
+		if model.mid == null: continue
+		check(model.mid.layers & mirror.cull_mask == 0 and model.mid.layers & mirror.reflection_mask and model.mid.layers & 0xFFFFF, "layers of a richer one %d" % model.mid.layers)
+		check(model.low.layers & mirror.cull_mask and model.low.layers & 0xFFFFF == 0, "layers of what stands for it %d" % model.low.layers)
+		check(model.low.multimesh.visible_instance_count == model.mid.multimesh.visible_instance_count, "%d richer ones, %d for the paint" % [model.mid.multimesh.visible_instance_count, model.low.multimesh.visible_instance_count])
+	for node in [fleet, eye, mirror]: node.free()
+
+
 # Sixty cars and scooters, and a row at the kerb: the nearest are whole, the rest are one draw for each shape.
 func crowded(town: Town, work: String) -> void:
 	var moped := work.path_join("moped")
@@ -624,7 +660,7 @@ func crowded(town: Town, work: String) -> void:
 	var draws := fleet.find_children("*", "MultiMeshInstance3D", true, false)
 	var thrown := draws.filter(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	var richer: int = fleet.distant.models.values().filter(func(model): return model.mid != null).size()
-	check(draws.size() == 7 + richer and thrown.size() == 4, "one draw for each shape and one for its richer copy, one for its shadow, one for that of its hull, and one for the plates")
+	check(draws.size() == 7 + richer * 2 and thrown.size() == 4 and draws.filter(func(node): return node.layers & 0xFFFFF).size() == 7 + richer, "one draw for each shape and one for its richer copy, with one more that only paint sees, one for its shadow, one for that of its hull, and one for the plates")
 	check(lean > 0.02 and lean < 0.61, "riders lean into bends, %.2f" % lean)
 	var riding := traffic.vehicles.filter(func(v): return v.kind.model == 2 and not v.away)
 	check(fleet.riders.size() >= riding.size() and fleet.riders.size() < riding.size() * 2, "%d people on %d scooters, and nobody on the one at the kerb" % [fleet.riders.size(), riding.size()])

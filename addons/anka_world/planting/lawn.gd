@@ -4,6 +4,7 @@ extends Node3D
 ##   lawn.setup(map, Vector4(x, z, width, depth), {"low": Color(...), "high": Color(...)})
 ##   lawn.update(eye)                                        # every frame
 
+const Surroundings := preload("../vehicles/surroundings.gd")
 const DEFAULTS := {"spacing": 0.13, "radius": 12.0, "tall": Vector2(0.03, 0.07), "ground": 0.125, "low": Color(0.2, 0.28, 0.1), "high": Color(0.42, 0.5, 0.2), "blades": 7}
 var material := ShaderMaterial.new()
 var _tiles: Array[MultiMeshInstance3D] = []
@@ -33,6 +34,7 @@ func setup(map: Texture2D, town: Vector4, more := {}) -> void:
 		for k in spots.size(): many.set_instance_transform(k, Transform3D(Basis(), Vector3(spots[k].x, 0, spots[k].y)))
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
+		node.layers = Surroundings.SMALL
 		node.material_override = material
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var low: Vector2 = Vector2(tile % 4 * part - n, tile / 4 * part - n) * p.spacing

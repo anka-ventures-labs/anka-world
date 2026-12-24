@@ -255,6 +255,7 @@ func _bring(row: Dictionary) -> Car:
 	var how := {"pigment": row.paint, "throws": false, "probe": false}
 	if row.plate != null: how.merge({"plate": row.plate, "plate_size": row.plate_size})
 	car.open(row.folder, how)
+	Car.Surroundings.adopt(car, Car.Surroundings.LAYER | Car.Surroundings.OTHERS)
 	car.shadows(false)
 	car.transform = row.at
 	car.put(0.0)

@@ -101,6 +101,7 @@ func setup(on, what: Dictionary) -> bool:
 	for row in models: row.paints = Fleet.paints_of(Fleet.Car.sheet_of(row.folder))
 	fleet.near = how.whole
 	fleet.most = int(how.most)
+	fleet.mirror = what.get("mirror")
 	if models:
 		fleet.drivers = Fleet.people(what.get("drivers", "res://assets/people"))
 		var kinds := Fleet.kinds(models)

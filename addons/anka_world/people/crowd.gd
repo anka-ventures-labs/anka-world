@@ -9,6 +9,7 @@ extends Node3D
 ## `phase` is the share of the clip that has gone by. For a walk, add metres walked / travel("walk", who), and the soles do not
 ## slide. People look along -Z and stand on their origin. Nobody casts a shadow past `shade` metres.
 
+const Surroundings := preload("../vehicles/surroundings.gd")
 const Pictures := preload("../pictures.gd")
 const Look := preload("crowd.gdshader")
 const FAR := 26.0
@@ -51,6 +52,7 @@ func open(folder: String) -> bool:
 		look.set_shader_parameter("bones", ImageTexture.create_from_image(rows))
 		for i in 2:
 			var node := MultiMeshInstance3D.new()
+			node.layers = Surroundings.SMALL
 			node.multimesh = MultiMesh.new()
 			node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 			node.multimesh.use_colors = true

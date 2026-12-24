@@ -204,6 +204,7 @@ func drive_in(start: Vector3) -> void:
 	# Count a film of the real street for how many, which and how they drive: addons/anka_world/streets/README.md.
 	var what := {"own": CAR, "cars": int(place.get("cars", 20))}
 	if parked: what.parked = parked.bodies()
+	if finish: what.mirror = finish.mirror
 	if life: what.merge({"traffic": life.traffic, "models": [], "cars": 0}, true)
 	if not ride.setup(town, what):
 		ride.free()
@@ -397,7 +398,10 @@ func capture(folder: String) -> void:
 			life.fill(camera.position)
 		rig.toward = -camera.global_basis.z
 		# The sky's light on surfaces and the shadows need a few frames after a jump in time. The first of them need no town, which takes long to draw.
-		for i in 12:
+		# What paint mirrors takes a face a frame, and then its blurred copies.
+		var mirror: ReflectionProbe = finish.mirror if finish else null
+		for i in 26 if mirror else 12:
+			if i == 12: mirror.about(camera.position, rig.day, true)
 			for node in [town, finish, life]:
 				if node: node.visible = i > 8
 			light(true)

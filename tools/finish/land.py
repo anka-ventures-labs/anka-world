@@ -13,7 +13,7 @@ import numpy as np
 
 FINISH = ["", "road", "pavement", "path", "kerb", "ground", "grass", "wood", "sand", "water", "house"]
 CODE = {name: i for i, name in enumerate(FINISH)}
-SAME = {"line_centre": "road", "line_lane": "road", "line_stop": "road", "zebra": "road", "roof": "house"}
+SAME = {"line_centre": "road", "line_edge": "road", "line_lane": "road", "line_stop": "road", "zebra": "road", "roof": "house"}
 
 
 def section(path):

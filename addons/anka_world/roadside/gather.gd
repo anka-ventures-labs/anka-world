@@ -9,6 +9,7 @@ extends Node3D
 ##   gather.follow(eye)          # every frame. Squares are put together on another thread, one at a time
 ##   gather.fill(eye)            # or all at once, behind a curtain
 
+const Surroundings := preload("../vehicles/surroundings.gd")
 const Threads := preload("../threads.gd")
 const SIDE := 32.0
 
@@ -112,6 +113,7 @@ func _put(key: Vector2i, arrays: Array) -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays[k])
 		var node := MeshInstance3D.new()
 		node.mesh = mesh
+		node.layers = Surroundings.SMALL
 		node.material_override = look
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if k == 0: node.set_meta("throws", true)

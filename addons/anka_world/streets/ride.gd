@@ -29,6 +29,8 @@ const NEAR := 9.0
 
 var town: Town
 var car := Car.new()
+## One picture for the paint of all vehicles, as fleet.gd has it: finish.gd keeps one. Without it the player's car has its own.
+var mirror: ReflectionProbe
 var driver := Driver.new()
 var traffic := Traffic.new()
 var fleet := Fleet.new()
@@ -81,7 +83,9 @@ func setup(on: Town, what: Dictionary) -> bool:
 		var plates := Fleet.plates(what.plates)
 		models = models.map(func(row): return row.merged(plates))
 	add_child(car)
-	car.open(what.own, {"inside": true, "kerb": -1 if net.side == "left" else 1}.merged(what.get("with", {}), true))
+	mirror = what.get("mirror")
+	fleet.mirror = mirror
+	car.open(what.own, {"inside": true, "probe": mirror == null, "kerb": -1 if net.side == "left" else 1}.merged(what.get("with", {}), true))
 	_half = Vector2(car.sheet.size[1], car.sheet.size[0]) * 0.5
 	_side = signf(car.sheet.cabin.eye[0])
 	for key in car.sheet.parts:
@@ -369,6 +373,7 @@ func _open(p: Vector3) -> bool: return town.footing.kind(p.x, p.z) != Footing.HO
 func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	_camera = camera
 	if fleet._models: fleet.show_at(dt, camera, now)
+	if mirror: mirror.offer(car.position + Vector3.UP * (car.sheet.size[2] + 0.15))
 	car.show_at(dt, camera, {"awake": seated or signals == 2, "inside": seated and not outside and not bonnet and _since > 0.4, "turn": blink(), "cut": _cut, "reversing": seated and gear() == "R"}.merged(now))
 	_cut = false
 

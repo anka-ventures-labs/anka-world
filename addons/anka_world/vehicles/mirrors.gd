@@ -23,7 +23,7 @@ func setup(body, rows: Array, across := 320) -> void:
 		add_child(viewport)
 		var camera := Camera3D.new()
 		# The middle one looks back through the car, past its seats.
-		camera.cull_mask = 1 | Surroundings.LAYER | (0 if row.toe != 0 else Surroundings.INSIDE)
+		camera.cull_mask = 1 | Surroundings.LAYER | Surroundings.SMALL | (0 if row.toe != 0 else Surroundings.INSIDE)
 		camera.near = 0.12
 		camera.far = 650
 		camera.fov = row.fov

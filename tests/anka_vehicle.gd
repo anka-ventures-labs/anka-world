@@ -91,5 +91,24 @@ func _initialize() -> void:
 	Surroundings.adopt(inside, Surroundings.INSIDE)
 	check(probe.cull_mask & (Surroundings.LAYER | Surroundings.INSIDE) == 0, "A car does not mirror itself")
 	check(body.node("cabin", "cloth").layers == Surroundings.INSIDE, "Cabin layer")
+	# One for a whole street stands over whoever is nearest to the eye, stays there while two are about as near, and asks for a new picture only when it has to.
+	var wide := Surroundings.new()
+	root.add_child(wide)
+	wide.share(22.0, 200.0, 1.2)
+	check(wide.cull_mask & (Surroundings.LAYER | Surroundings.OTHERS) == 0, "A whole car is in no picture for paint")
+	var here := func(eye: Vector3, spots: Array) -> Vector3:
+		for spot: Vector3 in spots: wide.offer(spot)
+		wide.about(eye, 1.0)
+		return wide.position
+	var two := [Vector3(4, 1.9, 0), Vector3(-5, 1.9, 0)]
+	check(here.call(Vector3(0, 1.6, 0), two).is_equal_approx(two[0]), "Over the nearest roof")
+	var asked: float = wide.max_distance
+	for i in 20: here.call(Vector3(-1, 1.6, 0), two)
+	check(wide.position.is_equal_approx(two[0]) and wide.max_distance == asked, "Two about as near: it stays, and nothing is drawn again")
+	for i in 20: here.call(Vector3(-4, 1.6, 0), two)
+	check(wide.position.is_equal_approx(two[1]) and wide.max_distance != asked, "Now the other one is nearer")
+	for i in 20: here.call(Vector3(9, 1.6, 9), [])
+	check(wide.position.is_equal_approx(Vector3(9, 1.6, 9)), "Nobody near: over the eye itself")
+	wide.free()
 	if not failed: print("anka vehicle passed")
 	quit(1 if failed else 0)

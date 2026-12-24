@@ -103,6 +103,34 @@ bring other finishes along: `"also": {"seat": "#4b3d37"}`. The wheels stand stil
 On an M2 at 1280 x 720, 24 Model Y in a street of Naples take 5.8 ms of a frame, with their shadows. Further ones use lighter copies by themselves. The first car takes 0.4 to 0.7 s to
 read, the cabin included. A cabin adds 1 to 2 ms at the wheel. Another car of a folder that is open already takes 0.5 to 2 ms on one core of a server.
 
+## What paint mirrors
+
+Without anything the sky alone, as if the car stood in an open field: an even blue, like plastic. The car that somebody sits in takes a picture of its own street as it goes, `surroundings.gd`: a reflection probe, one face a frame, and only
+when it has moved 1.2 m, turned or the light has changed. **One for all** near the eye is better:
+
+```gdscript
+var mirror := Surroundings.new()
+mirror.share(22.0, 200.0, 1.2)                # metres to each side, how far it sees, and how far one goes before it is taken again
+add_child(mirror)
+fleet.mirror = mirror                         # and ride.setup(town, {"mirror": mirror, ...}), or its car has one more
+mirror.about(camera.position, light)          # every frame: it stands over the roof of the nearest whole vehicle
+```
+
+`finish.gd` does all of that by itself (`mirror`): 22 m on the full level, 14 m and seldom on the middle one, none on the light one. Vehicles farther off mirror the sky.
+
+| Layer | Who |
+| --- | --- |
+| `LAYER` | mirrors the street. Whole vehicles, and all copies |
+| `OTHERS` | whole vehicles and richer copies that are not the player's: in no picture for paint, but seen by a camera that looks back |
+| `SMALL` | in place of 1: people, lawn, goods, litter, wires. Not in the picture |
+| `PAINT` | past the twenty layers that cameras see: light copies for the picture, where the eye has richer ones |
+
+A camera with a `cull_mask` of its own has to name `SMALL` and `LAYER`, or people and cars are missing. A place puts what is fine and has many triangles on `SMALL` as well.
+
+Costs, counted with cameras in place of the six faces, in three views of a street in Saigon: 100 to 115 draws and 1.0 to 1.25 million triangles in a frame that takes a face, without shadows, and nothing while nobody moves. With people, lawn and goods in it
+it was 155 to 170 draws and 1.5 to 2.1 million, which the player's own car had cost so far while it drove. Two thirds of what is left are fronts and trees. Frame times are not measured.
+`project.godot` needs `reflections/reflection_atlas/reflection_count=2`: Godot makes room for 64 with the first one, 509 MB in place of 22.
+
 ## Not here
 
 Drivers in the other cars, a filled boot, tyre smoke, damage. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.

@@ -29,10 +29,11 @@ const Lamps := preload("../roadside/lamps.gd")
 const Spread := preload("../roadside/spread.gd")
 const Debris := preload("../vegetation/debris.gd")
 const Still := preload("../environment/still.gd")
+const Surroundings := preload("../vehicles/surroundings.gd")
 const SWEPT := 16.0
-const LIGHT := {"shade_trees": 35.0, "near": 14.0, "mid": 60.0, "fronts": 45.0, "shade": 18.0, "lamps": 5, "small": 0.5}
-const FULL := {"shade_trees": 80.0, "near": 28.0, "mid": 100.0, "fronts": 90.0, "shade": 40.0, "lamps": 14, "small": 1.0}
-const MIDDLE := {"shade_trees": 55.0, "near": 20.0, "mid": 75.0, "fronts": 62.0, "shade": 28.0, "lamps": 9, "small": 0.75}
+const LIGHT := {"shade_trees": 35.0, "near": 14.0, "mid": 60.0, "fronts": 45.0, "shade": 18.0, "lamps": 5, "small": 0.5, "mirror": []}
+const FULL := {"shade_trees": 80.0, "near": 28.0, "mid": 100.0, "fronts": 90.0, "shade": 40.0, "lamps": 14, "small": 1.0, "mirror": [22.0, 200.0, 1.2]}
+const MIDDLE := {"shade_trees": 55.0, "near": 20.0, "mid": 75.0, "fronts": 62.0, "shade": 28.0, "lamps": 9, "small": 0.75, "mirror": [14.0, 110.0, 5.0]}
 
 ## Set it before open(). For weak hardware: one copy of each scan on the ground, geometry of fronts and trees only close by, a few real lamps.
 var cheap := false
@@ -46,6 +47,9 @@ var grove := Grove.new()
 var lawn := Lawn.new()
 var lamps := Lamps.new()
 var still := Still.new()
+## What the paint and glass of vehicles near the eye mirror, one picture for all: `life()` hands it on, ride.gd takes it as `mirror` in setup(). None on the light level.
+var mirror: ReflectionProbe
+var _bright := 1.0
 var ware := ShaderMaterial.new()
 var counted := {}
 var _folder := ""
@@ -124,6 +128,10 @@ func tell_lies(mat: ShaderMaterial) -> bool:
 
 func dress(town: Node3D) -> void:
 	var rule: Dictionary = LIGHT if cheap else MIDDLE if middle else FULL
+	if rule.mirror:
+		mirror = Surroundings.new()
+		mirror.share(rule.mirror[0], rule.mirror[1], rule.mirror[2])
+		add_child(mirror)
 	var maps := {}
 	for key in book.maps: maps[key] = Vector4(book.maps[key][0], book.maps[key][1], book.maps[key][2], book.maps[key][3])
 	for pair in [["land", "land"], ["near_", "near"], ["mend", "mend"]]: maps[pair[0]] = Paving.map(_folder.path_join(pair[1] + ".bin"), pair[0] != "near_")
@@ -327,6 +335,7 @@ func _wires() -> void:
 	for key in by:
 		for i in 2:
 			var node := MeshInstance3D.new()
+			node.layers = Surroundings.SMALL
 			node.mesh = Kit.cables(by[key][i], [0.016, 0.03][i], [0.012, 0.019][i])
 			node.material_override = ware
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -350,6 +359,7 @@ func _litter(small: float) -> void:
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.mesh = Debris.litter({"seed": i + 3, "leaves": int(row.leaves), "twigs": int(row.twigs), "leaf": row.leaf, "tones": row.tones.map(func(t): return colour(t))})
 		var node := MultiMeshInstance3D.new()
+		node.layers = Surroundings.SMALL
 		node.multimesh = many
 		node.material_override = ware
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -400,7 +410,7 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 	if cheap: said.merge({"company": 32.0, "guests": 18}, true)
 	if cheap: said.merge({"whole": minf(8.0, how.life.get("whole", 18.0) * 0.6), "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
 	var out := {"how": said, "camera": camera, "people": assets.path_join("people").path_join(how.life.get("people", "walkers")), "drivers": assets + "/people", "cars": [], "bikes": [],
-		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "cars_at": _things.get("car", []), "clear": []}
+		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "cars_at": _things.get("car", []), "clear": [], "mirror": mirror}
 	# Nobody parks before the eye of a fixed view, or its picture shows a door handle.
 	var fixed := _folder.get_base_dir().path_join("views.json")
 	for view in JSON.parse_string(FileAccess.get_file_as_string(fixed)) if FileAccess.file_exists(fixed) else []:
@@ -453,6 +463,7 @@ func light(rig: Node3D, hour: float) -> void:
 	var night := smoothstep(0.05, -0.05, high)
 	var up := maxf(high, 0.0)
 	var day: Vector3 = rig.sky_light() + rig.sun_light() * (0.3 * up + 0.05)
+	_bright = day.y + 0.3 * night
 	# Lamps indoors are seen at night. By day they are a hundredth of what the sun gives.
 	fronts.tell("anka_front_lamp", lerpf(how.night.get("lamp", 0.95), 0.08, smoothstep(-0.1, 0.08, high)))
 	fronts.tell("anka_front_dusk", night * how.night.get("dusk", 1.0))
@@ -482,6 +493,7 @@ func follow(eye: Vector3) -> void:
 	lamps.update(eye)
 	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)
+	if mirror: mirror.about(eye, _bright + maxf(_wet, 0.0))
 
 
 func fill(eye: Vector3) -> void:
