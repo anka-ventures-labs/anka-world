@@ -436,23 +436,40 @@ def hedge(sheet, seed):
     dice, h, w, size = plant.dice, sheet["height"], sheet["reach"], sheet["twig"]
     wall = (0.004, 0.004, 0.996, 0.496)
 
-    def core(mesh, wide, high, low=0.0):
-        for face, right, up, at, long, tall in (((0, 0, 1), (1, 0, 0), (0, 1, 0), (0, 0, wide), 1.0, high), ((0, 0, -1), (-1, 0, 0), (0, 1, 0), (0, 0, -wide), 1.0, high),
-                                                ((0, 1, 0), (1, 0, 0), (0, 0, -1), (0, high, wide), 1.0, 2 * wide), ((1, 0, 0), (0, 0, -1), (0, 1, 0), (0.5, 0, 0), 2 * wide, high), ((-1, 0, 0), (0, 0, 1), (0, 1, 0), (-0.5, 0, 0), 2 * wide, high)):
-            right, up, at = np.array(right, float), np.array(up, float), np.array(at, float)
-            p = [at + right * long * (u - 0.5) + up * tall * v for u, v in ((0, 1), (1, 1), (1, 0), (0, 0))]
-            span = tall / 0.5 * (wall[3] - wall[1])
-            uv = [[wall[0], wall[3] - min(span, wall[3] - wall[1])], [wall[0] + long * (wall[2] - wall[0]), wall[3] - min(span, wall[3] - wall[1])], [wall[0] + long * (wall[2] - wall[0]), wall[3]], [wall[0], wall[3]]]
-            open_ = [1.0, 1.0, 0.95, 0.95] if face[1] else [0.85, 0.85, 0.45, 0.45]
-            mesh.add(p, np.array(face, float) + [0, 0.25, 0], uv, plant.data(np.array(p), np.array(open_)) * [0, 1, 1, 1], [[0, 1, 2], [0, 2, 3]])
+    round_ = sheet.get("round", 0.0)
 
-    core(plant.near[LEAF], w * 0.86, h * 0.92)
-    core(plant.mid[LEAF], w, h)
+    def core(mesh, wide, high, steps):
+        # From the foot of one side over the top to the other foot. `round` is how much of the breadth and height its shoulders take.
+        r = round_ * min(wide, high)
+        turn = np.linspace(0, math.pi / 2, steps if r else 1)
+        line = [(wide, 0.0)] + [(wide - r + r * math.cos(a), high - r + r * math.sin(a)) for a in turn]
+        line = np.array(line + [(-z, y) for z, y in line[::-1]] if r else [(wide, 0.0), (wide, high), (-wide, high), (-wide, 0.0)])
+        far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+        for k, (a, b) in enumerate(zip(line, line[1:])):
+            n = np.array([0, abs(a[0] - b[0]), (b[1] - a[1]) if a[0] + b[0] > 0 else (a[1] - b[1])])
+            out = lambda q: unit([0, max(q[1] - high + r, 0) + 0.25 * r, math.copysign(max(abs(q[0]) - wide + r, 0), q[0])]) if r else unit(n + [0, 0.25 * np.linalg.norm(n), 0])
+            # The picture stands upright on both sides and ends on the middle of the top.
+            v = [wall[3] - min(s, far[-1] - s) / max(far[-1] / 2, 0.5) * (wall[3] - wall[1]) for s in far[k:k + 2]]
+            p = [[-0.5, a[1], a[0]], [0.5, a[1], a[0]], [0.5, b[1], b[0]], [-0.5, b[1], b[0]]]
+            open_ = [0.45 + 0.55 * q[1] / high for q in p]
+            mesh.add(p, [out(a), out(a), out(b), out(b)], [[wall[0], v[0]], [wall[2], v[0]], [wall[2], v[1]], [wall[0], v[1]]], plant.data(np.array(p), np.array(open_)) * [0, 1, 1, 1], [[0, 1, 2], [0, 2, 3]])
+        for x in (-0.5, 0.5):
+            p = [[x, y, z] for z, y in line]
+            uv = [[wall[0] + (0.5 + z) * (wall[2] - wall[0]), wall[3] - min(y / 0.5, 1) * (wall[3] - wall[1])] for z, y in line]
+            mesh.add(p, [2 * x, 0.25, 0], uv, plant.data(np.array(p), np.array([0.45 + 0.4 * y / high for _, y in line])) * [0, 1, 1, 1], [[0, i, i + 1] for i in range(1, len(line) - 1)])
+
+    core(plant.near[LEAF], w * 0.86, h * 0.92, 4)
+    core(plant.mid[LEAF], w, h, 2)
     for k in range(sheet["twigs"]):
         s = dice.uniform(0, 2 * h + 2 * w)
         x = dice.uniform(-0.5, 0.5)
         if s < 2 * h: at, n = np.array([x, s % h, w * (1 if s < h else -1)]), np.array([0, 0.1, 1.0 if s < h else -1.0])
         else: at, n = np.array([x, h, s - 2 * h - w]), np.array([0, 1.0, 0])
+        if round_:
+            # On the round of the shoulder and not out in the corner.
+            r = round_ * min(w, h)
+            off = np.array([0, max(at[1] - h + r, 0), math.copysign(max(abs(at[2]) - w + r, 0), at[2])])
+            if off[1] and off[2]: n = unit(off); at = at - off + n * r
         way = unit(np.cross(n, dice.normal(0, 1, 3)) + n * 0.45 + [0, 0.5, 0])
         c = dice.integers(2)
         region = (c / 2 + 0.004, 0.504, c / 2 + 0.496, 0.996)
@@ -470,6 +487,14 @@ def leaves(sheet, folder, scans):
     page = np.zeros((1024, 1024, 4), np.float32)
     pick = sheet["leaf"]
     kind = pick["scan"]
+    if (folder / kind / f"{kind}.gltf").exists():
+        # Whole sprays of a scanned plant. On a clipped face they lie over each other as they would on the bush.
+        sprays = adopt.sprays_of(pick, folder, 2)[0]
+        if sheet["form"] != "hedge": return sprays
+        cut = [sprays[y:y + 512, x:x + 512] for y in (0, 512) for x in (0, 512)]
+        page[512:] = sprays[:512]
+        page[:512] = draw.wall(cut, (1024, 512), sheet.get("leaf_size", 0.12) * 1024, layers=sheet.get("layers", 7.0))
+        return page
     if kind not in scans:
         found = {p.name.rsplit("_", 1)[1].split(".")[0]: p for p in (folder / kind).iterdir() if "_" in p.name}
         scans[kind] = draw.leaves(found["Color"], found["Opacity"])

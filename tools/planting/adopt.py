@@ -77,9 +77,11 @@ def follow(part, step, foot, least=8):
     children = {}
     for k in np.nonzero(good)[0]:
         if up[k] >= 0: children.setdefault(up[k], []).append(k)
-    reach = np.zeros(len(count))
+    # The stem goes on where most height is still to come, and not along a root.
+    top = middle[:, 1].copy()
     for k in np.argsort(-level):
-        if good[k] and up[k] >= 0: reach[up[k]] = max(reach[up[k]], reach[k] + step)
+        if good[k] and up[k] >= 0: top[up[k]] = max(top[up[k]], top[k])
+    reach = np.maximum(top - middle[:, 1], 0) + step
     roots = [k for k in np.nonzero(good)[0] if level[k] == 0]
     lines, todo = [], [(max(roots, key=lambda k: count[k]), None)] if roots else []
     while todo:
@@ -198,6 +200,9 @@ class Tree:
         wanted = sheet.get("nodes")
         parts = [p for n, ps in nodes.items() if not wanted or n in wanted for p in ps]
         if not parts: raise SystemExit(f"{name} has none of {wanted}. It has {', '.join(nodes)}")
+        if not any(p.leaf for p in parts):
+            # Leaves cut out as triangles need no opacity.
+            for p in parts: p.leaf = True
         self.leaf, self.wood = [p for p in parts if p.leaf], [p for p in parts if not p.leaf]
         self.tone(sheet)
         every = np.concatenate([p.p for p in parts])
@@ -255,6 +260,10 @@ class Tree:
         rising = np.maximum.accumulate(line[:, 1])
         ok = np.r_[True, np.diff(rising) > 1e-6] & (rising < sheet.get("straight_to", 0.55) * sheet["height"])
         aside = lambda y: np.column_stack([np.interp(y, rising[ok], line[ok, 0]), np.zeros(len(y)), np.interp(y, rising[ok], line[ok, 2])]) * sheet.get("straight", 0.0)
+        if sheet.get("graft"):
+            # The new stem stands upright under the first fork.
+            top = line[int(np.argmax(line[:, 1] > sheet["graft"]))] * [1, 0, 1]
+            aside = lambda y: np.clip(y / sheet["graft"], 0, 1)[:, None] * top
         for p in parts: p.p = (p.p - aside(p.p[:, 1])).astype(np.float32)
         self.lines = [(l - aside(l[:, 1]), r) for l, r in self.lines]
 
@@ -295,6 +304,8 @@ class Tree:
         wide[[0, 2]] *= (own.max() / own) ** sheet.get("round", 0.0)
         self.lines = [(l * wide, r) for l, r in self.lines]
         if self.lines and sheet.get("graft"): self.graft(sheet["graft"])
+        # What grew below the crown was cut off when the tree was planted.
+        self.lines = self.lines[:1] + [l for l in self.lines[1:] if l[0][:, 1].max() > 1.2 * sheet.get("clear", 0)]
         if self.lines and "bole" in sheet:
             l, r = self.lines[0]
             thick = np.interp(1.2, l[:, 1], r)
@@ -380,23 +391,40 @@ class Tree:
         return out
 
 
-def photograph(tree, sheet, side=1024):
+def photograph(tree, sheet, across_=ACROSS, side=1024):
     """The page of sprays that every card of the plant wears: straight from the scan, in the tone of the real leaf. Also their relief, and how each lies."""
-    cell = side // ACROSS
-    sprays = tree.sprays(sheet.get("sprays", 420), 3)
+    cell = side // across_
+    # `leaf_size`: how much larger a leaf is on the card than in the scan. The picture then holds a smaller spray.
+    sprays = tree.sprays(int(sheet.get("sprays", 420) * sheet.get("leaf_size", 1.0) ** 2), 3)
     size = np.array([[np.ptp(s[5]), np.ptp(s[6])] for s in sprays])
-    full = np.array([tree.area[s[0]].sum() for s in sprays]) / size.prod(1)
-    shape = np.column_stack([np.log(size[:, 0] / size[:, 1]), np.log(full), np.log(size.max(1))])
-    shape = (shape - shape.mean(0)) / (shape.std(0) + 1e-6)
-    # One leaf far from the others would make the picture mostly empty.
     lone = np.array([s[7] for s in sprays]) / size.max(1)
-    # Usual ones that are unlike each other, not the odd ones at the edge.
-    fit = np.nonzero((np.abs(shape) < 1.5).all(1) & (full > np.quantile(full, 0.3)) & (lone < np.quantile(lone, 0.6)))[0]
-    if len(fit) < ACROSS ** 2: fit = np.arange(len(sprays))
-    chosen = [fit[np.abs(shape[fit]).sum(1).argmin()]]
-    while len(chosen) < min(ACROSS ** 2, len(fit)):
-        gap = np.min([np.linalg.norm(shape[fit] - shape[c], axis=1) for c in chosen], 0)
-        chosen.append(fit[gap.argmax()])
+    if len(sprays) <= across_ ** 2: trials = np.arange(len(sprays))
+    else: trials = np.nonzero((np.abs(np.log(size.max(1) / np.median(size.max(1)))) < 0.6) & (lone <= np.quantile(lone, 0.7)))[0]
+    trials = np.random.default_rng(9).permutation(trials)[:sheet.get("trials", 60)]
+
+    def view(k, px, wood=(), dark=0.0):
+        rows, middle, ahead, across, face, u, v, _ = sprays[k]
+        wide, high = np.ptp(u) * 1.06, np.ptp(v) * 1.06
+        centre, turn = middle + across * u.mean() + ahead * v.mean(), np.column_stack([across, ahead, face])
+        # Whole leaves only: one cut off at the edge would show as a straight line in the crown.
+        reach = (tree.ends[rows].reshape(-1, 3) - centre) @ turn[:, :2]
+        inside = (np.abs(reach) < [wide / 2, high / 2]).all(1).reshape(-1, 2).all(1)
+        shown = tree.only(rows[inside])
+        for p, label, m, slim in wood:
+            near = (np.abs((m * tree.wide - centre) @ turn) < [wide * 0.42, high * 0.45, max(wide, high) * 0.3]).all(1) & slim
+            if near.any():
+                one = p.only(near[label])
+                one.p = (one.p * tree.wide).astype(np.float32)
+                shown.append(one)
+        return scan.look(shown, across, ahead, centre, wide, high, (px, px), 3, k, dark=dark), math.log(wide / high)
+
+    # A good card is well filled, from side to side, and still shows sky between its leaves.
+    want, marks = sheet.get("cover", 0.52), []
+    for k in trials:
+        a = view(k, 24)[0][0][:, :, 3]
+        blocks = cv2.resize(a, (4, 4), interpolation=cv2.INTER_AREA)
+        marks.append(abs(a.mean() - want) + 0.5 * (blocks < 0.12).mean() + 0.25 * blocks.std())
+    chosen = [int(trials[i]) for i in np.argsort(marks)[:across_ ** 2]]
     # Thin wood that runs through a spray is seen in its picture.
     thin = []
     for p, label in tree.thin:
@@ -407,25 +435,19 @@ def photograph(tree, sheet, side=1024):
         slim = skin / (2 * math.pi * np.maximum(long, 1e-6)) < 0.012 * np.median(size)
         thin.append((p, label, middle, slim))
     page, relief, known = np.zeros((side, side, 4), np.float32), np.full((side, side, 3), 0.5, np.float32), []
-    for k in range(ACROSS ** 2):
-        s = sprays[chosen[k % len(chosen)]]
-        rows, middle, ahead, across, face, u, v, _ = s
-        wide, high = np.ptp(u), np.ptp(v)
-        centre = middle + across * u.mean() + ahead * v.mean()
-        shown = tree.only(rows)
-        for p, label, m, slim in thin:
-            q = (m * tree.wide - centre) @ np.column_stack([across, ahead, face])
-            near = (np.abs(q) < [wide * 0.42, high * 0.45, max(wide, high) * 0.3]).all(1) & slim
-            if near.any():
-                one = p.only(near[label])
-                one.p = (one.p * tree.wide).astype(np.float32)
-                shown.append(one)
-        image, normal, layers, _ = scan.look(shown, across, ahead, centre, wide * 1.03, high * 1.03, (cell - 4, cell - 4), 3, k)
-        y, x = k // ACROSS * cell + 2, k % ACROSS * cell + 2
+    for k in range(across_ ** 2):
+        (image, normal, layers, _), shape = view(chosen[k % len(chosen)], cell - 4, thin, sheet.get("dark", 0.55))
+        y, x = k // across_ * cell + 2, k % across_ * cell + 2
         page[y:y + cell - 4, x:x + cell - 4] = draw.spread(image, 16)
         relief[y:y + cell - 4, x:x + cell - 4] = np.dstack([normal[:, :, :2] * 0.5 + 0.5, np.exp(-0.7 * np.maximum(layers - 1, 0))])
-        known.append((np.log(wide / high), float(image[:, :, 3].mean())))
+        known.append((shape, float(image[:, :, 3].mean())))
     return page, relief, known
+
+
+def sprays_of(leaf, folder, across_=ACROSS):
+    """The page of a kind that wears the leaves of a scan of its own: `leaf` names the `scan`, its `height` in metres, and into how many `sprays` it falls."""
+    own = {"height": 1.0, "sprays": 9, "twigs": 0, **{k: v for k, v in leaf.items() if k != "tone"}, "leaf": leaf}
+    return photograph(Tree(own, folder), own, across_)
 
 
 def dressed(plant, tree, sheet, known, near, count, seed):
@@ -444,6 +466,11 @@ def dressed(plant, tree, sheet, known, near, count, seed):
         turns = ((0.0, k),) if not near else ((0.0, k), (dice.uniform(1.0, 1.9), int(rank[1 % len(rank)])))
         for turn, k_ in turns:
             f = face * math.cos(turn) + across * math.sin(turn)
+            if not near:
+                # Whoever is a street away looks from the side. A card that lies flat would be a line.
+                f = f * [1, 0.25, 1] + 0.35 * np.array([math.cos(turn_ := dice.uniform(0, 2 * math.pi)), 0, math.sin(turn_)])
+                f -= ahead * (f @ ahead)
+                f /= max(np.linalg.norm(f), 1e-9)
             u0, v0 = (k_ % ACROSS + 0.006) * cell, (k_ // ACROSS + 0.006) * cell
             region = [u0, v0, u0 + cell * 0.988, v0 + cell * 0.988]
             if flip: region[0], region[2] = region[2], region[0]
@@ -469,10 +496,17 @@ def spray(plant, air, foot, ahead, face, long, wide, region, near, phase, flutte
     mesh.add(p, n, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], told, [[0, 1, 2], [0, 2, 3]])
 
 
+def bare(tree, height):
+    """Boughs that end far from any leaf are left out."""
+    leaves = cKDTree(tree.at)
+    return tree.lines[:1] + [l for l in tree.lines[1:] if leaves.query(l[0][-1])[0] < 0.05 * height]
+
+
 def boughs(plant, tree, sheet, feet):
     """The skeleton as tubes: round where it is thick, three-sided where it is thin, and from a street away only what is thick. No spray hangs in the air:
     each of `feet` is joined to the nearest bough or to a spray that is joined already."""
     height = sheet["height"]
+    tree.lines = bare(tree, height)
     for k, (line, radii) in enumerate(tree.lines):
         line, radii = smooth(line, radii)
         if k == 0: radii = radii * np.interp(line[:, 1], [0, 0.02 * height, 0.06 * height], [1.35, 1.1, 1.0])
@@ -546,17 +580,42 @@ def lumps(tree, plant, right, up, middle, side, size):
     return cv2.resize(n.astype(np.float32), (size, size), interpolation=cv2.INTER_CUBIC)
 
 
+def thinned(plant, tree, sheet):
+    """Plants of a few large leaves keep them: the triangles of the scan, as many as `keep` allows near by and from a street away, with its own picture."""
+    from ..scan_model import join, lighten
+    skins = {id(p.skin) for p, *_ in tree.pieces}
+    if len(skins) != 1: raise SystemExit("`keep` needs a scan whose leaves share one picture")
+    parts = [p.only(k[label]) for p, label, _, _, k in tree.pieces]
+    sizes = np.cumsum([0] + [len(p.p) for p in parts])
+    v, n, uv = (np.concatenate([getattr(p, k) for p in parts]) for k in ("p", "n", "uv"))
+    v, n, uv, t = join(v, n, uv, np.concatenate([p.t + s for p, s in zip(parts, sizes)]).astype(np.uint32))
+    dice = np.random.default_rng(3)
+    for mesh, want in ((plant.near, sheet["keep"][0]), (plant.mid, sheet["keep"][1])):
+        f, _ = lighten(v, n, t, want)
+        used, f = np.unique(f, return_inverse=True)
+        p = v[used].astype(float)
+        up = n[used] * np.sign(n[used][:, 1:2] + 1e-6)
+        face = 0.7 * up + 0.4 * tree.air.out(p) + [0, 0.2, 0]
+        told = plant.data(p, np.clip(tree.air.open(p) * 1.25, 0.12, 1), 0.5 * np.clip(p[:, 1] / sheet["height"], 0, 1), dice.random())
+        mesh["leaf"].add(p, face, uv[used] % 1.0, told, f.reshape(-1, 3))
+    skin = parts[0].skin
+    small = lambda i: cv2.resize(i, (1024, 1024), interpolation=cv2.INTER_AREA)
+    return draw.spread(np.dstack([small(skin.colour), small(np.ones(skin.colour.shape[:2], np.float32) if skin.opacity is None else skin.opacity)]).astype(np.float32), 16)
+
+
 def one(sheet, folder, Plant):
     """Page, relief and [(plant, tree)] of a kind of the form `scan`."""
     plants, page, relief, known = [], None, None, None
     for k, more in enumerate(sheet.get("variants", [{}])):
         own = {**sheet, **more}
         tree = Tree(own, folder)
-        if page is None:
-            page, relief, known = photograph(tree, own)
         plant = Plant(own, own.get("seed", k + 1))
-        boughs(plant, tree, own, dressed(plant, tree, own, known, True, own.get("sprays", 420), 3))
-        dressed(plant, tree, {**own, "full": own.get("full_mid", 1.35)}, known, False, own.get("sprays_mid", 230), 4)
+        if "keep" in own: page = thinned(plant, tree, own)
+        elif page is None:
+            page, relief, known = sprays_of(own["leaf"], folder) if own["leaf"].get("scan", own["scan"]) != own["scan"] else photograph(tree, own)
+        if "keep" not in own:
+            boughs(plant, tree, own, dressed(plant, tree, own, known, True, own.get("sprays", 420), 3))
+            dressed(plant, tree, {**own, "full": own.get("full_mid", 1.35)}, known, False, own.get("sprays_mid", 230), 4)
         plant.height = float(tree.at[:, 1].max())
         plant.reach = float(np.percentile(np.linalg.norm(tree.at[:, [0, 2]], axis=1), 99.5))
         plants.append((plant, tree, own))

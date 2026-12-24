@@ -141,11 +141,11 @@ def strew(part, density, dice, tilt=True):
     return place, colour, face
 
 
-def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, lay=3.0):
+def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, lay=3.0, dark=0.0):
     """What parts look like from far off: `size` (across, down) pixels for `wide` by `high` metres round `middle`. Seen along -(right x up).
 
     Returns colour with straight opacity, the directions as (right, up, to the eye), and how many layers of leaf lie behind each other. `sky` gives
-    each point its share of light from its place: f(places) -> 0 to 1."""
+    each point its share of light from its place: f(places) -> 0 to 1. `dark` darkens what lies behind other leaves or stands aslant, 0 to 1."""
     right, up, middle = np.asarray(right, float), np.asarray(up, float), np.asarray(middle, float)
     ahead, dice = np.cross(right, up), np.random.default_rng(seed)
     w, h = size[0] * fine, size[1] * fine
@@ -153,9 +153,9 @@ def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, l
     best, rgb, face, layers = np.full(w * h, -np.inf), np.zeros((w * h, 3), np.float32), np.zeros((w * h, 3), np.float32), np.zeros(w * h, np.float32)
     for part in parts:
         flat = part.p - middle
-        x, y = np.abs(flat @ right) * 2 / wide, np.abs(flat @ up) * 2 / high
-        # What lies wholly outside is not worth a point.
-        part = part.only((np.minimum(x, y)[part.t].min(1) < 1) & (x[part.t].min(1) < 1.2) & (y[part.t].min(1) < 1.2))
+        x, y = (flat @ right * 2 / wide)[part.t], (flat @ up * 2 / high)[part.t]
+        # What lies wholly to one side is not worth a point.
+        part = part.only((x.min(1) < 1) & (x.max(1) > -1) & (y.min(1) < 1) & (y.max(1) > -1))
         if not len(part.t): continue
         # In portions, or a whole tree would not fit into memory.
         area = np.linalg.norm(np.cross(part.p[part.t[:, 1]] - part.p[part.t[:, 0]], part.p[part.t[:, 2]] - part.p[part.t[:, 0]]), axis=1).cumsum() / 2 * density
@@ -186,6 +186,12 @@ def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, l
             shade = c[ok][who]
             if sky is not None: shade = shade * sky(p[ok][who])[:, None]
             rgb[spot], face[spot] = shade, n[who]
+    if dark:
+        seen = np.isfinite(best)
+        if seen.any():
+            low, top = np.percentile(best[seen], [4, 90])
+            share = np.clip((best[seen] - low) / max(top - low, 1e-6), 0, 1) ** 0.8 * (0.55 + 0.45 * np.abs(face[seen] @ ahead))
+            rgb[seen] *= (1 - dark + dark * 1.7 * share)[:, None].astype(np.float32)
     image, turn = rgb.reshape(h, w, 3), face.reshape(h, w, 3)
     a = np.isfinite(best).reshape(h, w).astype(np.float32)
     # A leaf seen from behind is lit like one seen from the front.
