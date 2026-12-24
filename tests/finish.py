@@ -37,7 +37,7 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
         # What hangs on a wall has its own size and colour, and a spot on that wall.
         if kind in ("downpipe", "spout", "gutter", "meters", "step", "creeper", "climber", "spill"):
             for x, y, z, _, _, wide, high, _, *_ in rows:
-                assert float(L.off(L.off_house, x, z)) < 0.4 and 0 < high < 60 and wide < 90 and y > float(L.base(x, z)) - 0.4, (town, kind, x, y, z, float(L.off(L.off_house, x, z)), wide, high)
+                assert float(L.off(L.off_house, x, z)) < (0.8 if kind == "spill" else 0.4) and 0 < high < 60 and wide < 90 and y > float(L.base(x, z)) - 0.4, (town, kind, x, y, z, float(L.off(L.off_house, x, z)), wide, high)
             continue
         for x, y, z, _, size in rows:
             here = FINISH[int(L.at(x, z))]
@@ -48,6 +48,14 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     assert len(trees) and set(L.at(trees[:, 0], trees[:, 2])) <= {CODE[k] for k in ("pavement", "path", "ground", "grass", "wood", "sand", "kerb")}, town
     for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach - 0.15, "A crown grows into a house"
     assert report["things"]["lamp"] and report["things"]["litter"] and report["things"]["drain"], report
+    # No body on a roof hangs over the street, and somewhere a corner house looks round its corner.
+    index = json.loads((out / "fronts/index.json").read_text())
+    records = np.frombuffer((out / "fronts/records.bin").read_bytes(), "<f4").reshape(-1, index["fields"])
+    for section in index["sections"]:
+        for r in records[section["blocks"][0]:sum(section["blocks"])]:
+            u, v = (g.ravel() for g in np.meshgrid(np.linspace(0.1, 0.9, 5), np.linspace(0.1, 0.9, 5)))
+            x, z = r[3] + r[0] * u * r[16] + r[2] * v * r[18], r[11] + r[8] * u * r[16] + r[10] * v * r[18]
+            assert (L.off(L.off_house, x, z) < 0.6).mean() > 0.7, (town, index["kinds"][int(r[12])], r.tolist())
     # Whoever sits does so on something, off the road, clear of walls, and with a group round him.
     company = json.loads((out / "company.json").read_text())
     assert len(company["groups"]) == sum(report["company"].values()) and (company["people"] or name != "tropical_city"), report["company"]

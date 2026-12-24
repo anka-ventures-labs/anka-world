@@ -269,9 +269,9 @@ class Bake:
                 # The two halves of a pair look at each other in a mirror.
                 self.wall(section, look, p, q, zones, role, dice, bool(style.get("pair") and count == 2 and i))
         self.flat(section, [ring, *r["holes"]], deck, base, style.get("deck", 12))
-        self.crown(section, style, base, ring, deck, top, dice, roles, edges)
+        self.crown(section, style, base, ring, deck, top, dice, roles, edges, r["holes"])
 
-    def crown(self, section, style, palette, ring, deck, top, dice, roles, edges):
+    def crown(self, section, style, palette, ring, deck, top, dice, roles, edges, holes=()):
         """What stands on the roof: bodies on the outline's rectangle, one for each unit where the style has units."""
         shape = Polygon(ring)
         box = np.array(shape.minimum_rotated_rectangle.exterior.coords)[:4]
@@ -310,7 +310,7 @@ class Bake:
                     whole = Polygon([near, near + x * w, near + x * w + z * d, near + z * d])
                     # A roof covers its house. Anything else stands on it with its whole foot.
                     # Beside an L of a house its rectangle is empty: with `inside` in the styles, so much of a body has to lie over the house.
-                    if loose is False and shape.buffer(one.get("over", 0) + 0.3).intersection(whole).area < self.styles.get("inside", 0.0) * whole.area: continue
+                    if self.styles.get("inside") and Polygon(ring, holes).buffer(one.get("over", 0) + 0.3).intersection(whole).area < self.styles.get("inside", 0.0) * whole.area: continue
                     if (shape.buffer(-0.2).covers(whole) if loose else shape.buffer(one.get("over", 0) + 0.6).covers(whole.centroid)): spot = near; break
                 if spot is None: continue
                 y = (top if one.get("on") == "top" else deck) + one.get("lift", 0.0)
