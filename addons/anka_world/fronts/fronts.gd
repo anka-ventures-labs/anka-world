@@ -46,6 +46,8 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 	index = read
 	if Array(index.kinds) != styles.kinds.keys() or Array(index.palettes) != styles.palettes.keys():
 		push_error("The records in %s were made with other styles. Run tools/fronts/bake.py again" % folder)
+		# Nothing is drawn then. Reading on would run out of the records on another thread, and the game would never end.
+		index = {}
 		return false
 	_records = FileAccess.get_file_as_bytes(folder.path_join("records.bin")).to_float32_array()
 	for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
@@ -299,6 +301,7 @@ func _away(row: Dictionary, at: Vector3) -> float:
 
 ## Builds the nearest missing section on another thread, one at a time, and lets go of far ones.
 func follow(at: Vector3) -> void:
+	if index.is_empty(): return
 	if _task >= 0:
 		if not WorkerThreadPool.is_task_completed(_task): return
 		_finish()
