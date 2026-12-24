@@ -1,0 +1,17 @@
+{
+	"beach_bur": {
+		"radius": [0.35, 1.0], "height": [0.1, 0.24], "seeds": [2, 5, 9],
+		"layers": [
+			{"of": "beach_bur", "count": 190, "scatter": true, "pitch": [4, 40], "start": [0.45, 0.96], "lift": [0.02, 0.25], "size": [0.13, 0.24], "roll": 35, "droop": 0.12, "taper": 1.0, "flat": 0.35, "rows": 2},
+			{"of": "beach_bur", "count": 170, "scatter": true, "pitch": [15, 65], "start": [0.0, 0.72], "lift": [0.2, 0.6], "size": [0.13, 0.24], "roll": 45, "droop": 0.12, "taper": 1.0, "flat": 0.35, "rows": 2}
+		]
+	},
+	"sea_rocket": {
+		"radius": [0.18, 0.42], "height": [0.16, 0.42], "seeds": [3, 7, 12],
+		"layers": [
+			{"of": "sea_rocket", "count": 26, "pitch": [30, 86], "start": [0.0, 0.25], "lift": [0.0, 0.2], "size": [0.4, 0.75], "roll": 80, "droop": 0.1, "taper": 1.0, "flat": 0.35, "rows": 2},
+			{"of": "sea_rocket", "count": 80, "scatter": true, "pitch": [8, 70], "start": [0.2, 0.75], "lift": [0.05, 0.6], "size": [0.24, 0.42], "roll": 80, "droop": 0.12, "taper": 1.0, "flat": 0.35, "rows": 2},
+			{"of": "sea_rocket_flower", "count": 12, "scatter": true, "pitch": [20, 70], "start": [0.1, 0.6], "lift": [0.72, 0.95], "size": [0.05, 0.075], "roll": 60, "taper": 1.0, "flat": 0.8, "rows": 1}
+		]
+	}
+}

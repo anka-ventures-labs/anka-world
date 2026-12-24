@@ -13,6 +13,7 @@ Wanderlust repository.
 
 | Part | File | Purpose |
 | --- | --- | --- |
+| Shelf | `shelf.gd` | Opens a folder of plants, such as [assets/plants/beach](../../../assets/plants/beach): leaves cut from photographs and the kits made of them. |
 | Kit | `kit.gd` | Builds one plant from many cards cut out of an atlas plate and set inside a unit dome. A recipe is data. |
 | Stand | `stand.gd`, `plant.gdshader` | Draws registered plants as kits inside a ring round the eye. Outside it the plant's far form (its baked card) draws as before. |
 | Cover | `cover.gd`, `cover.gdshader` | Draws layers of stones, litter, tufts, seedlings and stalks on a grid that travels with the eye. |
@@ -37,6 +38,27 @@ height in the dome (CUSTOM0) and its place across the dome (UV2).
 that sways on world position, and to give leaves near the core less sky and
 sun than leaves at the rim. Shade comes from that depth, from the shadow map
 and from the environment field. Nothing is darkened by a painted gradient.
+
+## Plants from photographs
+
+`tools/sprigs.py` cuts leaves, sprays and flowers out of photographs taken
+on bare ground and gives them the colour they have in any light.
+`shelf.gd` opens the result:
+
+```gdscript
+var shelf := preload("res://addons/anka_world/vegetation/shelf.gd").new("res://assets/plants/beach")
+for id in shelf.kinds: stand.add_kit(id, shelf.meshes(id), shelf.material())
+stand.add_plants(&"beach_bur", shelf.plant(&"beach_bur", at, seed))
+field.bind(shelf.material())
+```
+
+`plant()` draws size, turn and tone from the seed: many small ones, a few
+old ones. Show `shelf.credits` where the licence asks for it.
+
+A plant wider than tall creeps. `drape` of `plant.gdshader` lets it follow
+the ground of the environment field, up to a slope of 0.7, and turns its
+leaves to the sky. The shelf sets it to 1. It is 0 otherwise, and then a
+kit looks as it always did. Without a bound field nothing drapes.
 
 ## Stand
 
