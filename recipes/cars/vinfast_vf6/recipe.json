@@ -1,0 +1,51 @@
+{
+ "id": "vinfast_vf6",
+ "name": "VinFast VF 6 Plus, 2023 on, as sold in Vietnam",
+ "built_by": "recipes/cars/vinfast_vf6",
+ "source": {
+  "title": "VinFast VF 6 Plus, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_vf6",
+  "how": "Measured in the photographs of photographs.json. No model was bought or downloaded"
+ },
+ "size": [
+  4.241,
+  1.834,
+  1.595
+ ],
+ "wheelbase": 2.73,
+ "share": 1.6,
+ "credit": "VinFast VF 6 Plus, measured in photographs by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_vf6. The name and the shape are VinFast's",
+ "paints": {
+  "Infinity Blanc": {
+   "pigment": "#e3e4e3",
+   "metal": 0.02,
+   "flake": 0.2
+  },
+  "Crimson Red": {
+   "pigment": "#8f1420",
+   "metal": 0.45,
+   "flake": 0.5
+  },
+  "Zenith Grey": {
+   "pigment": "#4b4d4e",
+   "metal": 0.45,
+   "flake": 0.5
+  },
+  "Jet Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.05,
+   "flake": 0.25
+  },
+  "Desat Silver": {
+   "pigment": "#b3b5b7",
+   "metal": 0.7,
+   "flake": 0.5
+  },
+  "Urban Mint": {
+   "pigment": "#8c917e",
+   "metal": 0.35,
+   "flake": 0.45
+  }
+ }
+}

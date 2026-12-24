@@ -1,11 +1,17 @@
 """A light copy of a finished car, for traffic some way off.
 
     python3 -m tools.vehicles.far assets/cars/model_y [TRIANGLES]      from the root of this repository
+    python3 -m tools.vehicles.far assets/bikes/vinfast_evo200 2500 --small 45 --worst 20 --paint 6 --without disc,groove,thread,screen --loose --keep bar_black,bar_gloss
 
 Reads body.glb.bin and writes far.glb.bin beside it: the same parts and finishes, without what nobody sees from outside, and the rest thinned until
 the whole is below TRIANGLES (6000 if not said) or 15 mm off. Paint and glass are never more than 4 mm off, for a dent in them shows as far as a car does.
 If it says that it has more triangles than you asked for, the car has many loose small pieces: let its recipe drop some. A car whose maker drew its own
 far copy needs none of this.
+
+A scooter is all small pieces, and there are many in a street. `--small` leaves out separate pieces that are no longer than so many millimetres, such as
+bolts and letters. `--worst` and `--paint` allow more than 15 and 4 mm. `--without` names finishes to leave out. `--loose` lets shapes with holes, such as
+spoked wheels, close them where that saves triangles. Paint, glass and lamps keep theirs.
+`--keep` names nodes that may move by 2.5 mm at most, such as the stalks of mirrors, which would leave the mirrors in the air.
 """
 import json
 import struct
@@ -76,13 +82,45 @@ def seen_outside(all_, sheet, cell=0.012, count=3_000_000):
     return out
 
 
-def slim(all_, error, fine=()):
+def large(all_, small):
+    """Without separate pieces shorter than `small`. Lamps stay: they are what is seen of a bike at night."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
     out = []
     for part, finish, v, n, f, seen in all_:
-        off = min(error, 0.004) if finish in fine else error
+        _, at = np.unique(np.round(v / 1e-4), axis=0, return_inverse=True)
+        t = at.ravel()[f]
+        i = np.r_[t[:, 0], t[:, 1]]
+        _, piece = connected_components(coo_matrix((np.ones(len(i)), (i, np.r_[t[:, 1], t[:, 2]])), shape=(at.max() + 1,) * 2), directed=False)
+        of = piece[t[:, 0]]
+        low, high = np.full((of.max() + 1, 3), np.inf), np.full((of.max() + 1, 3), -np.inf)
+        for k in range(3):
+            np.minimum.at(low, of, v[f[:, k]])
+            np.maximum.at(high, of, v[f[:, k]])
+        keep = (np.linalg.norm(high - low, axis=1) > small)[of]
+        if keep.any() or finish.startswith(("turn", "tail", "beam", "drl", "brake")): out.append((part, finish, v, n, f[keep] if keep.any() else f, seen))
+    return out
+
+
+def sloppy(v, i, error):
+    """Thinning that does not mind holes: spokes grow together where nobody could tell them apart."""
+    size = float(np.ptp(v, axis=0).max())
+    out = np.zeros(len(i), np.uint32)
+    n = mo.simplify_sloppy(out, i, v.astype(np.float32), target_index_count=max(36, len(i) // 12 * 3), target_error=error / size)
+    return out[:n]
+
+
+def slim(all_, error, fine=(), paint=0.004, loose=(), lamps=(), keep=()):
+    out = []
+    for part, finish, v, n, f, seen in all_:
+        off = min(error, paint) if finish in fine or finish in lamps else error
+        if part + "_" + finish in keep: off = min(off, 0.0025)
         # Corners of one place are one, or every seam between two directions stays as it is.
         _, first, back = np.unique(np.round(v / 1e-4), axis=0, return_index=True, return_inverse=True)
-        i = thin(v[first].copy(), n[first].copy(), back.ravel()[f].astype(np.uint32).copy(), seen[first].copy(), off, 0.02 * min(1.0, off / 0.01), 0.0, mo.SIMPLIFY_PRUNE).reshape(-1, 3)
+        i = thin(v[first].copy(), n[first].copy(), back.ravel()[f].astype(np.uint32).copy(), seen[first].copy(), off, 0.02 * min(1.0, off / 0.01), 0.0, 0 if finish in lamps else mo.SIMPLIFY_PRUNE)
+        if loose and finish not in loose and part + "_" + finish not in keep and len(i) > 180: i = sloppy(v[first].copy(), i.copy(), off)
+        i = i.reshape(-1, 3)
         i = i[(i[:, 0] != i[:, 1]) & (i[:, 1] != i[:, 2]) & (i[:, 0] != i[:, 2])]
         if not len(i): continue
         v_, n_ = v[first][i], n[first][i]
@@ -97,19 +135,35 @@ def slim(all_, error, fine=()):
     return out
 
 
-def main(folder, most=6000):
+def main(folder, most=6000, small=0.0, worst=0.015, paint=0.004, without=(), loose=False, keep=()):
     whole = list(rows(Path(folder) / "body.glb.bin"))
     sheet = json.loads((Path(folder) / "sheet.json").read_text())
     outside = seen_outside(whole, sheet)
+    if small: outside = large(outside, small)
+    outside = [r for r in outside if r[1] not in without]
     fine = {name for name, row in sheet["finishes"].items() if row["kind"] in ("paint", "glass")}
-    low, high = 0.0005, 0.015
+    lamps = {name for name, row in sheet["finishes"].items() if row["kind"] == "lamp"} if small else set()
+    whole_ones = fine | lamps if loose else ()
+    low, high = 0.0005, worst
     for _ in range(8):
         middle = (low * high) ** 0.5
-        if sum(len(r[4]) for r in slim(outside, middle, fine)) > most: low = middle
+        if sum(len(r[4]) for r in slim(outside, middle, fine, paint, whole_ones, lamps, keep)) > most: low = middle
         else: high = middle
-    made = slim(outside, high, fine)
+    made = slim(outside, high, fine, paint, whole_ones, lamps, keep)
     size = glb(made, str(Path(folder) / "far.glb.bin"))
     print(f"{folder}: {sum(len(r[4]) for r in whole)} triangles, {sum(len(r[4]) for r in outside)} of them outside, to {sum(len(r[4]) for r in made)}, {high * 1000:.1f} mm off, {size // 1024} KB")
 
 
-if __name__ == "__main__": main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 6000)
+if __name__ == "__main__":
+    import argparse
+    a = argparse.ArgumentParser()
+    a.add_argument("folder")
+    a.add_argument("most", type=int, nargs="?", default=6000)
+    a.add_argument("--small", type=float, default=0.0)
+    a.add_argument("--worst", type=float, default=15.0)
+    a.add_argument("--paint", type=float, default=4.0)
+    a.add_argument("--without", type=lambda q: q.split(","), default=[])
+    a.add_argument("--loose", action="store_true")
+    a.add_argument("--keep", type=lambda q: q.split(","), default=[])
+    a = a.parse_args()
+    main(a.folder, a.most, a.small / 1000, a.worst / 1000, a.paint / 1000, a.without, a.loose, a.keep)
