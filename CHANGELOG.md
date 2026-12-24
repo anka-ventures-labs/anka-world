@@ -569,3 +569,9 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   `get` brings back the same bytes, from a folder or an https address. It opens nothing whose hash is wrong, writes only below what the list names, and never over files that were changed here unless told to. Packs are never replaced, so an older
   state of the place finds its own.
 - `tests/store.py`: there and back, damaged, swapped and hostile packs, links that lead out, and changed files that stay.
+
+## Scrub at a fair price · 24 December 2026
+
+- `planting/leaf.gdshader`, `far.gdshader`: leaves are drawn with the solid things and no longer with the transparent ones. A frame in open scrub took 16.9 ms on an M2 and takes 13.7, one among cypresses 11.3 instead of 13.1. The edges
+  are left to SMAA, which a game has to switch on. 18 views before and after look alike, and in motion the leaves flicker no more.
+- `planting/thicket.gd`: `shade` tells how far plants throw shade. `onward/road.gd` sets 50 m for scrub. Trees throw it as far as before.

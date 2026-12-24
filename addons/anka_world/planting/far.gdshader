@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, world_vertex_coords, diffuse_lambert, alpha_to_coverage;
+render_mode cull_disabled, world_vertex_coords, diffuse_lambert;
 #include "../lighting/air.gdshaderinc"
 // A plant from afar: one pane that turns to the eye and one that lies flat for whoever looks down. In the shadow pass it turns to the sun.
 #include "sway.gdshaderinc"
@@ -70,9 +70,8 @@ void fragment() {
 	float smaller = max(textureQueryLod(map, UV).x, 0.0);
 	ALBEDO = leaf.rgb * tint;
 	ALPHA = clamp(leaf.a * (1.0 + 0.3 * smaller), 0.0, 1.0);
+	// Not ALPHA_ANTIALIASING_EDGE: that would draw all leaves among the transparent things, at twice the price. README.md has the numbers.
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
-	ALPHA_ANTIALIASING_EDGE = 0.25;
-	ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(map, 0));
 	vec3 n = texture(faces, UV).rgb * 2.0 - 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(normalize(right * n.x + up * n.y + out_ * (n.z + 1e-3)), vec3(0.0, 1.0, 0.0), level), 0.0)).xyz);
 	BACKLIGHT = ALBEDO * through;

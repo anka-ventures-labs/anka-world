@@ -162,6 +162,17 @@ func coast(folder: String, plants: String) -> void:
 	expect(scrub.counts() == first, "It grows twice")
 	scrub.fill(eye + Vector3(5000, 0, 0))
 	expect(scrub.counts().plants == 0 and scrub.counts().near == 0, "Scrub stays behind, out of sight")
+	# Shade that ends before the plants do: thrown once by all within it, whichever form they show.
+	var shades := func() -> int: return scrub._kinds.values().reduce(func(sum, kind): return sum + kind.shades.reduce(func(n, node): return n + node.multimesh.instance_count, 0), 0)
+	var throwing := func() -> int: return scrub._kinds.values().reduce(func(sum, kind): return sum + kind.forms.filter(func(node): return node.cast_shadow).size(), 0)
+	scrub.fill(eye)
+	expect(shades.call() == first.near, "%d plants throw the shade of %d near ones" % [shades.call(), first.near])
+	expect(throwing.call() > 0, "The second form throws no shade")
+	scrub.open(plants, {"far": 150.0, "mid": 50.0, "near": 15.0, "shade": 30.0})
+	scrub.take(growth, "scrub", growth.low)
+	scrub.fill(eye)
+	expect(shades.call() > first.near and shades.call() < first.near + first.mid and throwing.call() == 0, "%d plants throw shade as far as 30 m, %s stand there" % [shades.call(), first])
+	expect(scrub.counts().mid == first.mid, "Less shade, fewer plants")
 	# The same one opened again for something else has nothing left of the first.
 	expect(scrub.open(plants, {"far": 200.0, "mid": 60.0, "near": 20.0}), "It does not open again")
 	scrub.fill(eye)

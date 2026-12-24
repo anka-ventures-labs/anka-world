@@ -14,6 +14,7 @@ extends "grove.gd"
 
 const Threads := preload("../threads.gd")
 const ROW := 8
+# "shade": metres to which a plant throws shade, whichever form is drawn there. Without it each form throws its own as far as it is drawn.
 const SCRUB := {"near": 24.0, "mid": 80.0, "far": 420.0, "band": 6.0, "tile": 48.0, "step": 4.0, "breeze": 0.06, "tasks": 6}
 
 var kinds: Array = []
@@ -327,6 +328,7 @@ static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) 
 	var near: float = how.near + how.step
 	var from: float = how.near - how.band - how.step
 	var mid: float = how.mid + how.step
+	var shade: float = how.get("shade", how.near) + how.step
 	for tile: Array in tiles:
 		var rows: PackedFloat32Array = tile[0]
 		var base: Vector3 = tile[1]
@@ -348,6 +350,7 @@ static func _gather(tiles: Array, eye: Vector3, how: Dictionary, shapes: Array) 
 			row[14] = tint.z
 			if d < near: _add(lists, Vector3i(k, v, 0), row)
 			if d > from: _add(lists, Vector3i(k, v, 1), row)
+			if d < shade: _add(lists, Vector3i(k, v, 2), row)
 	return lists
 
 
@@ -364,7 +367,7 @@ func _lay_near() -> void:
 		for f in kind.forms.size():
 			var rows: Array = _sorting[0].get(Vector3i(k, f / 2, f % 2), [])
 			_put(kind.forms[f], rows)
-			if f % 2 == 0: _put(kind.shades[f / 2], rows)
+			if f % 2 == 0: _put(kind.shades[f / 2], _sorting[0].get(Vector3i(k, f / 2, 2), []))
 
 
 static func _put(node: MultiMeshInstance3D, rows: Array) -> void:

@@ -15,7 +15,7 @@ const DEFAULTS := {
 	# How far the eye moves before the plants around it are sorted again.
 	"step": 3.0,
 	"bodies": 900.0, "cell": 48.0, "block": 320.0, "breeze": 0.1,
-	# Beyond this, shade comes from the panes alone.
+	# Whether plants in the second form throw shade.
 	"mid_shadows": true,
 }
 const STRIDE := 5
@@ -130,13 +130,13 @@ func _open_kind(kind: String) -> Dictionary:
 		for i in 2:
 			var mesh: ArrayMesh = (scene.find_child(["near", "mid"][i]) as MeshInstance3D).mesh
 			for s in mesh.get_surface_count(): mesh.surface_set_material(s, looks[i][mesh.surface_get_material(s).resource_name])
-			made.forms.append(_many(mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 1 and profile.mid_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
+			made.forms.append(_many(mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 1 and profile.mid_shadows and not profile.has("shade") else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
 			if i == 0: continue
 			# Near plants throw the shade of the simpler form: nobody can tell, and it is a tenth of the triangles in each of four shadow maps.
 			var shade: ArrayMesh = mesh.duplicate()
 			for s in shade.get_surface_count():
 				var look: ShaderMaterial = mesh.surface_get_material(s).duplicate()
-				look.set_shader_parameter("span", Vector2(0.0, profile.near))
+				look.set_shader_parameter("span", Vector2(0.0, profile.get("shade", profile.near)))
 				_materials.append(look)
 				shade.surface_set_material(s, look)
 			made.shades.append(_many(shade, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY))
