@@ -427,3 +427,25 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - Existing places see no change.
 - An independent review found that a walker could edge into a parked car along its side, and stand on nothing a hair beyond the ground's edge, that a line with points far apart or with a corner misplaced or lost the survey, and
   that a bend tighter than the car park gave ground that folds over. Each has a test now. `lot.read` gives the ground without a picture, for a game that runs without one, and `lot.open` may be called again.
+
+## Play in a browser · 24 December 2026
+
+- `tools/play/stream`: a place runs on one computer and is played in a browser on another, with picture, sound, keys, mouse and fingers. For a private network. Needs Node and ffmpeg, no package.
+- First used for the native Malibu. Tested with the starter, a place of ten lines and an encoder that stalls.
+- The starter no longer stands still when no window draws it. Existing places keep their `main.gd`: take `if not RenderingServer.render_loop_enabled: return` out of it to play them this way.
+- An independent review found the starter frozen, two games on one save after a quick return, saves lost behind a stalled encoder or a stopped server, keys let go by somebody who only watched,
+  a hidden page that took over, a mouse button that stayed down, sound at the wrong pitch for 48 kHz places, and a blank page in old browsers. The server and the host have a test for each of theirs. The page was tried by hand.
+
+## Real sand and beach plants · 24 December 2026
+
+- `assets/sand/beach`: footprints with ruts, and wind ripples, from two scans, CC0, 1.4 MB. `shore/sand_relief.gd` takes them with `scanned()` and lays them along any shore, round its bends and
+  without a repeat at even steps.
+- `tools/measuring/relief.py` finds the depth of a scanned surface in metres from its normals. `tools/polyhaven.py get --heights` brings what it reads.
+- `assets/plants/beach`: beach bur and sea rocket, from four photographs under CC BY 4.0, whose credits a game must show. `vegetation/shelf.gd` opens such a folder.
+- `tools/sprigs.py` cuts leaves and flowers out of photographs on bare ground and takes the light of the day out of their colour.
+- `vegetation/plant.gdshader`: `drape`, for plants that creep over the ground. 0 by default.
+- Used on the beaches and dunes of Malibu.
+- Existing places see no change: without measured relief the sand is drawn as before, and so are plants without `drape`.
+- An independent review found ruts that jumped by up to half a metre between stretches on a bend, a flat scan that came out as a black picture, a loop without end for tiny pictures, and a shore that
+  stayed on a material when drawn sand took it over. Each has a test now.
+- `interface/legend.gd` is hidden from the start, until it has something to show. A place that put its credits beside an empty key sheet drew them as a line down the middle of the screen.
