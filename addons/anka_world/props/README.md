@@ -7,6 +7,7 @@ Things built from published dimensions, in metres. Each takes a style dictionary
 | `shapes.gd` | Bars, tubes, turned shapes and smooth sheets for the rest | |
 | `bench.gd` | A slatted bench on cast ends. `seat()` gives the hip point for a sitter | Photographs of the benches on Malibu Pier |
 | `bulkhead.gd` | A caged bulkhead lamp | Common marine lamp sizes |
+| `street_lamp.gd` | A street lamp with a bent arm. `lens()` says where its light comes out | Height and arm of the lamps at Malibu's car park, off a laser survey. The head is a common size |
 | `sloop.gd` | A cruising sloop with rig and sails | Published Catalina 30 dimensions |
 | `carry.gd` | A half-litre bottle and a snack pouch, with the origin in the hand | Packaging sizes, PCO 1881 neck |
 

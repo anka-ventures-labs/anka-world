@@ -33,6 +33,14 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Godot thins by the length of edges.** Scans keep their detail in the relief picture, so a `lod_bias` of 0.2 looked the same and took four fifths off the cost.
 - **Invented ground finds what the eye does not.** Ellipses over the photograph looked right and were a third too wide, since blurring draws a foot out. A test with stones
   of known size showed it at once.
+- **Ask which plants grow there.** Malibu's dunes had tufts of tall grass, as dunes have in pictures. Of all sightings within six kilometres not one is of such a grass. What grows
+  there is flat, silver and green, and it took a minute to look up.
+- **A photograph brings its own scale of colour.** Leaves cut from pictures come out in the light of that day. Bare sand beside them has a known brightness, so the light can be taken out.
+- **A mat is not a flat bush.** Lit like a dome, a creeping plant was white on one side and black on the other. Its leaves look up, and it has to follow the ground.
+- **One direction is not enough for a coast.** Laid along the mean of 2.5 km of shore, the tracks in the sand ran 29 degrees askew at both ends. Pictures looked right. A test that compared
+  them with the shore at each place did not. Then a reviewer found that neighbouring stretches still disagreed by 45 cm on a bend, because each looked for its place along a straight line and
+  not straight across to the shore.
+- **A scan has ruts too.** The first try drew tyre tracks on top of a scan that already had them.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
 - **The nearest point smears past every edge.** Where clean cloth ended, its last colour ran on for a centimetre as rays. Take a colour only from straight underneath.
 - **Choose pieces together, not texel by texel.** Picking the best of five captures for each point gave confetti. A graph cut that charges for visible seams gave cloth.
@@ -68,6 +76,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   A share is now refused above 1, and a garment that moves further than a correction can is left as it was.
 - **Take proportions from a survey, not from a person or by eye.** A blend of four faces kept a heavy man's cheeks and a small woman's
   skull. Six head measures of people of the wanted build put that right where turning the shares did not.
+
+- **Far things need the air before them.** Hills without it stood like cut card, however good their colour. With the sky's own scattering they were ten kilometres away.
+- **A thousand balls are not a hillside.** Bushes drawn as single lit balls looked like pebbles from afar. Scrub closes: light it nearly as level ground, and darken the ground under it.
+- **The end of the survey is a hole.** Past the box lay a brown void, and from a high road one sees it at once. Coarse heights and a satellite's picture fill it in an hour.
 
 ## Motion and feel
 
@@ -110,6 +122,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A busy Mac lies.** Under heavy swap Metal timed out, frames came back black and tests hung. Repeat on a quiet machine before
   believing a failure or a saving. Run one job on the graphics device at a time.
 - **Release the importer's data.** Freeing the glTF state as soon as the scene exists cut the peak by 134 MB for one model.
+- **Reading a picture back is a wait, not a copy.** `get_image()` on a 1280 by 720 view cost 26 ms a frame on an M2, nearly all of it waiting for the card and turning formats. Asking for
+  the bytes and taking them two frames later costs nothing that shows.
+- **Compare like with like before blaming the new part.** The streamed game ran at half the speed of the window beside it, because it was driving and the window stood still.
 
 ## Tests and builds
 
@@ -155,6 +170,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **An exception for walking off made a question about standing blind.** Whoever is too near a wall may step away from it, so a test of one point, which goes nowhere, always
   passed. People got out of the car into walls and into other cars.
 - **Ask again after the wait.** Between the key and the dark screen the driver had got out, and the car was set down on them.
+- **A tolerance is only as wide as what comes after it.** A car on its way round another could end 50 cm beside the lane, and the rule for waiting left 42. It stopped beside the car that it wanted to pass.
+- **A step in the data is a step under somebody's foot.** One centimetre between two sources of the same ground made people stumble as they got out of the car.
 - **Skipped starts are failures.** 126 runs of 150 were reported as all of them, until impossible starts were counted too.
 - **Break the check, not only the code.** A test said that every credit was held, and passed with a false maker in it. Ask of each promise which false thing it would let through.
 - **Let a handler call back.** Rounds were counted right through thousands of random runs, and doubled as soon as a game pulled the trigger from one of the gun's own signals.
@@ -165,9 +182,23 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Look at a thing from every distance that it is seen from.** At three metres the paint of a car was perfect. At eight its lighter copy let scraps of the inner panel through as black specks.
 - **Glass in one mesh is drawn in the order of its triangles.** From outside, the far windows of an empty car were drawn over the near ones and looked like shards. They are left out.
 - **Large triangles smear.** Shade is stored at corners. A door of two triangles spreads the dark of its gap over the whole panel, and a pane whose corners are hidden counts as hidden.
+- **A video that says nothing about its order is held back.** H.264 without `max_num_reorder_frames` makes a browser keep five pictures, a sixth of a second. The low delay setting of the
+  encoder writes it down.
+- **Look at the whole screen, not only at the place.** A line down the middle of the picture was the credits, one letter wide, beside a key sheet that thought it was open. Every test read
+  words and sizes and passed. The first picture with the interface on showed it.
+
+- **A shader may read the wrong name and say nothing.** Godot takes a uniform for a local or parameter of the same name, also from an included file. With another type it does not compile. With the same type it draws with
+  the wrong number. `tests/shader_names.py` looks for such names.
+- **Without a screen, threads may not make meshes.** Godot's stand-in renderer loses count of them, and a test fails once in ten runs. Make the arrays on other threads and the mesh on the first.
+- **Work on other threads may not run in a node's own method.** Godot refuses to free an object while one of its methods runs elsewhere, and what it lent may be gone. Hand a static function copies and things that are counted.
+- **A bridge is two places on one spot.** Whatever asks by x and z alone gets the wrong one: getting out of a car, its handle, railings, other cars. Pass the height, and test each on the deck and below it.
+- **An invented place has to obey what real places obey.** A test road that leaned with its hill was not found, rightly: roads are cut level.
 
 ## Sources
 
+- **A map carries the names of those who drew it.** Ask for it without them (`out;`, not `out meta;`), before it goes into a public repository.
+- **What a survey sees is not always what it says.** It called a bridge a row of tall trees and a cliff a forest. Look at the tallest things first.
+- **The map's road is beside the road.** Up to 8 m in the hills. Lay it over the photograph before anything stands beside it.
 - **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
 - **Expiring addresses.** Dated map snapshots vanish. Keep the original bytes and their hash.
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.

@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-# Four parts that share nothing run beside each other, each in a folder of its own. `tests/run.sh streets` runs one.
-parts='picture things streets light'
+# Five parts that share nothing run beside each other, each in a folder of its own. `tests/run.sh streets` runs one.
+parts='picture things streets country light'
 if [ -z "${ANKA_PART:-}" ]; then
   for p in "$@"; do
     case " $parts " in *" $p "*) ;; *) echo "No part called $p. There are: $parts"; exit 1;; esac
@@ -143,6 +143,9 @@ grep '^ANKA HAIR OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 fi
 if part things; then
+if command -v node >/dev/null; then
+  node tests/stream.mjs
+fi
 "${GODOT:-godot}" --headless --path . --quit-after 100 --script tests/anka_display.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
 grep -q '^ANKA DISPLAY OK' "$log"
@@ -194,6 +197,20 @@ else
   echo 'SKIP character maps: numpy and Pillow are not installed'
 fi
 python3 tests/polyhaven.py
+if python3 -c 'import numpy, scipy, PIL' 2>/dev/null; then
+  python3 tests/relief.py
+  python3 tests/sprigs.py
+else
+  echo 'SKIP relief and sprigs: numpy, scipy or Pillow is not installed'
+fi
+if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
+  python3 tests/lot.py
+else
+  echo 'SKIP car parks: numpy, scipy, shapely, mapbox_earcut or Pillow is not installed'
+fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_lot.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA LOT OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 if python3 -c 'import numpy, scipy' 2>/dev/null; then
   python3 tests/stones.py
   python3 tests/ground.py
@@ -291,6 +308,23 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   done
 else
   echo 'SKIP streets: numpy, shapely, mapbox_earcut or Pillow is not installed, or npm ci --prefix tools/streets was not run'
+fi
+fi
+if part country; then
+python3 tests/shader_names.py
+if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/null && [ -d tools/streets/node_modules ]; then
+  python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
+  python3 tests/country.py "$work"
+  wait "$light" || { light=; cat "$work/plants.log"; exit 1; }
+  light=
+  grep '^PASS' "$work/plants.log"
+  for t in planting country; do
+    "${GODOT:-godot}" --headless --path . --quit-after 600 --script "tests/anka_$t.gd" -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+    grep -E '^ANKA (PLANTING|COUNTRY) OK' "$log"
+    if grep -q 'ERROR:' "$log"; then exit 1; fi
+  done
+else
+  echo 'SKIP country: numpy, scipy, shapely, mapbox_earcut, Pillow or opencv is not installed, or npm ci --prefix tools/streets was not run'
 fi
 fi
 if part light; then

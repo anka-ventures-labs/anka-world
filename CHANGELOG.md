@@ -503,3 +503,86 @@ Boulders measured one by one from a public laser survey, and scans to stand in t
   look found that the reading library's own means round whole numbers and hide missing ones, so the tool takes them itself. Each has a test now, and CI installs rasterio to run them.
 - Used for 6.5 km of Malibu: its road stood 2.3 m above the sea and belongs at 4.3 to 7.8. Tested on an invented coast in another projection.
 - Existing places see no change.
+
+## Car parks · 24 December 2026
+
+A car park, forecourt or yard as it really is: its slopes under the parked cars that hide them, kerbs with dropped stretches, stalls that lean, arrows and wheelchair signs, and the stains in its tar.
+
+- `tools/streets/lot.py` makes one from a laser survey and a plan drawn over aerial photographs. Photographs of several years give the stains: what stood there in one year only drops out.
+- `streets/lot.gd` draws it and knows its height, where one walks and drives, how a car stands on a slope and which stalls are taken. `streets/lot_cars.gd` stands the cars there: whole ones near the
+  eye, light copies beyond, solid for whoever comes near.
+- `props/street_lamp.gd`: a pole, an arm and a head from height and reach, and where its light comes out.
+- `vehicles/distant.gd` with `tools/vehicles/far.py`, and a light copy of every car on the shelf, brought forward from draft #26, which has since given `distant.gd` second colours.
+- Used for the 86 stalls beside Malibu's pier, and tested on an invented yard on a slope beside a bend.
+- Existing places see no change.
+- An independent review found that a walker could edge into a parked car along its side, and stand on nothing a hair beyond the ground's edge, that a line with points far apart or with a corner misplaced or lost the survey, and
+  that a bend tighter than the car park gave ground that folds over. Each has a test now. `lot.read` gives the ground without a picture, for a game that runs without one, and `lot.open` may be called again.
+
+## Play in a browser · 24 December 2026
+
+- `tools/play/stream`: a place runs on one computer and is played in a browser on another, with picture, sound, keys, mouse and fingers. For a private network. Needs Node and ffmpeg, no package.
+- First used for the native Malibu. Tested with the starter, a place of ten lines and an encoder that stalls.
+- The starter no longer stands still when no window draws it. Existing places keep their `main.gd`: take `if not RenderingServer.render_loop_enabled: return` out of it to play them this way.
+- An independent review found the starter frozen, two games on one save after a quick return, saves lost behind a stalled encoder or a stopped server, keys let go by somebody who only watched,
+  a hidden page that took over, a mouse button that stayed down, sound at the wrong pitch for 48 kHz places, and a blank page in old browsers. The server and the host have a test for each of theirs. The page was tried by hand.
+
+## Real sand and beach plants · 24 December 2026
+
+- `assets/sand/beach`: footprints with ruts, and wind ripples, from two scans, CC0, 1.4 MB. `shore/sand_relief.gd` takes them with `scanned()` and lays them along any shore, round its bends and
+  without a repeat at even steps.
+- `tools/measuring/relief.py` finds the depth of a scanned surface in metres from its normals. `tools/polyhaven.py get --heights` brings what it reads.
+- `assets/plants/beach`: beach bur and sea rocket, from four photographs under CC BY 4.0, whose credits a game must show. `vegetation/shelf.gd` opens such a folder.
+- `tools/sprigs.py` cuts leaves and flowers out of photographs on bare ground and takes the light of the day out of their colour.
+- `vegetation/plant.gdshader`: `drape`, for plants that creep over the ground. 0 by default.
+- Used on the beaches and dunes of Malibu.
+- Existing places see no change: without measured relief the sand is drawn as before, and so are plants without `drape`.
+- An independent review found ruts that jumped by up to half a metre between stretches on a bend, a flat scan that came out as a black picture, a loop without end for tiny pictures, and a shore that
+  stayed on a material when drawn sand took it over. Each has a test now.
+- `interface/legend.gd` is hidden from the start, until it has something to show. A place that put its credits beside an empty key sheet drew them as a line down the middle of the screen.
+
+## Ground out of several models · 24 December 2026
+
+- `tools/measuring/ground.py` takes a list of height models, the best first. Each fills what those before it leave open and is bent to meet them, so a survey of a coast can go on into the hills behind it.
+  More than 5 m apart at the seam is refused, since the heights then count from another sea.
+- First used for Bixby Creek in Big Sur: a coastal model at 1 m and the national one at 10 m, which lie 2.9 m apart at the seam at most and 0.2 m in the middle.
+- Existing places see no change: one model works as before.
+
+## Open country · 24 December 2026
+
+- `tools/measuring/aerial.py`: the aerial photograph of a place on its own grid.
+- `tools/streets/straighten.py`: the map's roads laid where the photograph and the survey show them.
+- `tools/streets/grade.py`, `"country": true` in a town's rules: the whole surveyed ground, with roads cut into it and carried by it, instead of a plain around a town.
+- `tools/streets/bridge.py` with `streets/bridge.gd`: an arch bridge from a page of measures.
+- `tools/landscape/colour.py` with `landscape/`: that ground drawn in the colours of the photograph, walked and driven on.
+- `water/sea.gd`: the open sea over a surveyed bed.
+- First used for Bixby Creek. Work in progress: tests and guides follow.
+
+## Plants and distance for open country · 24 December 2026
+
+- `tools/landscape/growth.py` finds trees and scrub in a laser survey, `planting/growth.gd` reads them, and `planting/thicket.gd` grows plants by the hundred thousand round the eye on other threads.
+- `tools/landscape/far.py`: hills as far as one sees, from coarse heights and a satellite's picture that takes its colours from the nearer photograph.
+- `lighting/air.gdshaderinc`: the air between the eye and what lies far off, for any shader. The ground, the sea and far plants use it.
+- `planting/` and `tools/planting/` come from draft #26 and now take a tone for each plant. Kinds grow beside each other, in half the time.
+- `tools/measuring/ground.py` reads sheets that need a token, sheets that cover a part, and has a height for where nobody measured. `aerial.py` fetches its pieces beside each other.
+- `tools/streets/fetch.py` no longer asks for the names of the people who drew the map.
+- Godot reads a uniform in place of a local or parameter of the same name. `tests/shader_names.py` finds such names. Six shaders had them, five without harm. In `shore/` the seed of a hash was the wrong one.
+- `starter/`: a new place begins at the door of its car, `credits` and `sights` in `data/place.json` are shown and driven to, and its test no longer asks for a car with a maker to thank.
+- `tests/run.sh country`: two invented coasts from map, photograph and survey to a walk over the bridge. It found that Godot without a screen loses count of meshes made by several threads, which `land.gd` now avoids.
+- First used for Bixby Creek, which existing places do not notice.
+
+## Open country, after its review · 24 December 2026
+
+An independent review by another model found 15 faults, and all of them were real. Each has a test now.
+
+- **Under and over a bridge.** Whoever got out of a car on a bridge landed in the creek 72 m below. Getting out, getting in, railings and other cars now ask how high somebody stands. `Footing.below(p)` tells, and walls may say where their foot is.
+- **Files.** Building a town removed any `land.bin`, and building a bridge any `piece_*`, whoever had put them there. Both now take away only what an earlier build says is its own, once the new one is whole.
+- **Threads.** Land or plants that were freed while still growing stopped with an error. Threads now get `landscape/heights.gd` and copies, and nothing of a node.
+- **Opening again.** `Thicket.open()` and `Grove.open()` begin anew. A thicket used to keep its old plants.
+- **Joins.** Road and landscape were up to 0.6 m apart at the ends of a bridge. They now share every height.
+- **Tools.** A roundabout keeps its shape in `straighten.py`, and what meets a road that is to stay comes to it. Photographs in degrees are read. Heights with holes are refused, and `else` no longer lets models pass that do not fit:
+  `"fit": false` is for what is no ground. A road clears the same ground whichever way it is drawn. `from` holds for tall trees too.
+- **Towns in general** look as before the open country came: dirt roads only with `"dirt_roads": true`, `heights.json` before `heights.npz`, and no need for scipy.
+- `tests/shader_names.py` reads every name of a declaration.
+- A second look at these repairs found nine more faults, now mended: a car door beside the railing that opened onto the drop, a file taken for part of an old bridge, a roundabout that a road runs into along its side,
+  roads to be left alone that were still moved by those they join, a street overhead taken for a way out, a thicket that remembered what it grew before, ground lent by somebody with a `heights` of another kind,
+  empty sheets among height models, and wheels measured at the width of the body. New files now go over old ones before anything is removed.

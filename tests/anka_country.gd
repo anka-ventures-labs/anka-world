@@ -1,0 +1,187 @@
+extends SceneTree
+## Open country without a graphics device, on the two coasts and the plants that tests/country.py and tests/planting.py made in the folder that follows `--`:
+## the ground is where it was measured, feet go over the bridge and not through its railing, nobody walks in the sea, and every plant stands on the ground once.
+
+const Town := preload("res://addons/anka_world/streets/town.gd")
+const Bridge := preload("res://addons/anka_world/streets/bridge.gd")
+const Land := preload("res://addons/anka_world/landscape/land.gd")
+const Sea := preload("res://addons/anka_world/water/sea.gd")
+const Ride := preload("res://addons/anka_world/streets/ride.gd")
+const Walker := preload("res://addons/anka_world/walking/walker.gd")
+const Growth := preload("res://addons/anka_world/planting/growth.gd")
+const Thicket := preload("res://addons/anka_world/planting/thicket.gd")
+var failed := 0
+
+
+class Plain:
+	var heights := PackedFloat32Array([3.0])
+	func height_at(_x: float, _z: float) -> float: return heights[0]
+
+
+func expect(ok: bool, what: String) -> void:
+	if ok: return
+	failed += 1
+	push_error(what)
+
+
+func _init() -> void: run.call_deferred()
+
+
+func run() -> void:
+	var work: String = OS.get_cmdline_user_args()[0]
+	for shader in ["landscape/ground", "water/sea", "planting/far", "planting/leaf", "planting/stem"]:
+		var look: Shader = load("res://addons/anka_world/%s.gdshader" % shader)
+		expect(look.get_shader_uniform_list().size() > 3, "Unreadable shader " + shader)
+	for name in ["coast_right", "coast_left"]: coast(work.path_join(name), work.path_join("planting/plants"))
+	if failed == 0: print("ANKA COUNTRY OK")
+	quit(1 if failed else 0)
+
+
+func read(path: String) -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func coast(folder: String, plants: String) -> void:
+	var known := read(folder.path_join("known.json"))
+	var town := Town.new()
+	root.add_child(town)
+	expect(town.open(folder.path_join("town")), "The town does not open")
+	var land := Land.new()
+	root.add_child(land)
+	expect(land.open(town.plan.land, folder.path_join("town")), "The land does not open")
+	land.water = 0.0
+	town.footing.beyond = land
+	land.fill(Vector3.ZERO)
+	expect(land.complete() and land.pieces.size() == 16, "%d pieces of land" % land.pieces.size())
+	var bridge := Bridge.new()
+	root.add_child(bridge)
+	expect(bridge.open(folder.path_join("bridge"), town.footing), "The bridge does not open")
+
+	# Along the road, over the gorge, in steps as feet take them.
+	var last := NAN
+	var road := []
+	for p in known.road: road.append(Vector2(p[0], p[1]))
+	for i in road.size() - 1:
+		for k in 20:
+			var at: Vector2 = road[i].lerp(road[i + 1], k / 20.0)
+			var y: float = town.footing.floor_height_at(Vector3(at.x, known.deck, at.y))
+			expect(is_finite(y) and (is_nan(last) or absf(y - last) < 0.5), "No footing on the road at %s: %.2f after %.2f" % [at, y, last])
+			last = y
+	var middle: Vector2 = road[road.size() / 2]
+	expect(absf(town.footing.floor_height_at(Vector3(middle.x, known.deck, middle.y)) - known.deck) < 0.5, "The deck is not where it was measured")
+	expect(land.height_at(middle.x, middle.y) < known.deck - 40.0, "No gorge below the bridge")
+	expect(town.footing.hit(Vector3(middle.x, known.deck, middle.y), Vector3(middle.x + 8.0, known.deck, middle.y), 0.2) >= 0, "One walks through the railing")
+	# Under the bridge nothing that is on it is in the way, neither railing nor car.
+	var low := land.height_at(middle.x, middle.y)
+	var foot := Vector3(middle.x, low, middle.y)
+	expect(town.footing.below(foot) and not town.footing.below(Vector3(middle.x, known.deck, middle.y)), "Below and above are not told apart")
+	expect(town.footing.hit(foot, foot + Vector3(8, 0, 0), 0.2) < 0, "The railing stops whoever walks under it")
+	var ride := Ride.new()
+	root.add_child(ride)
+	expect(ride.setup(town, {"own": "res://assets/cars/model_y", "with": {"probe": false}}), "Nobody drives here")
+	var way: Vector2 = road[road.size() / 2 + 1] - middle
+	ride.set_down(Transform3D(Basis.looking_at(Vector3(way.x, 0, way.y)), Vector3(middle.x, known.deck, middle.y)))
+	ride.enter()
+	ride.step(1 / 60.0)
+	expect(absf(ride.car.position.y - known.deck) < 0.5, "The car is not on the bridge")
+	var out := ride.leave()
+	expect(out.is_finite() and absf(out.y - known.deck) < 0.5 and ride.near(out), "Whoever gets out on the bridge falls off it, to %s" % out)
+	# As near to the railing as it can be parked: one door opens onto the drop.
+	var across := Vector2(way.y, -way.x).normalized()
+	for side in [-1.0, 1.0]:
+		var most := Transform3D()
+		for i in 60:
+			var spot: Vector2 = middle + across * side * i * 0.1
+			var pose := Transform3D(Basis.looking_at(Vector3(way.x, 0, way.y)), Vector3(spot.x, 0, spot.y))
+			if town.footing.body_clear(pose, ride._half + Vector2(0.15, 0.3)): most = pose
+		ride.set_down(most)
+		ride.enter()
+		ride.step(1 / 60.0)
+		var there := ride.leave()
+		expect(there.is_finite() and absf(there.y - known.deck) < 0.5 and ride.near(there), "Beside the railing one gets out to %s" % there)
+	ride.set_down(Transform3D(Basis.looking_at(Vector3(way.x, 0, way.y)), Vector3(middle.x, known.deck, middle.y)))
+	ride.step(1 / 60.0)
+	expect(not ride.near(foot), "Somebody under the bridge gets into the car on it")
+	var walker := Walker.new()
+	walker.setup(town.footing)
+	walker.place(foot)
+	ride.step(1 / 60.0, Vector2.ZERO, false, 0.0, foot)
+	expect(town.footing.room(foot), "A car on the bridge stands in the way below it")
+	ride.step(1 / 60.0, Vector2.ZERO, false, 0.0, out)
+	expect(not town.footing.room(ride.car.position), "One walks through the car on the bridge")
+	ride.free()
+	expect(is_nan(land.floor_at(known.sea[0], known.sea[1])) and land.height_at(known.sea[0], known.sea[1]) < -5.0, "One walks on the bed of the sea")
+	expect(is_nan(land.floor_at(9999, 0)) and not land.inside(9999, 0), "There is ground where none was measured")
+
+	var beyond := Land.new()
+	root.add_child(beyond)
+	expect(beyond.open(read(folder.path_join("far.json")), folder), "The hills beyond do not open")
+	expect(beyond.taken(0, 0) and not beyond.taken(1500, 1500), "The hills have no opening, or it is elsewhere")
+	beyond.fill(Vector3.ZERO)
+	expect(beyond.complete(), "The hills beyond are not drawn")
+	beyond.free()
+
+	var sea := Sea.new()
+	root.add_child(sea)
+	sea.setup(0.0, land.picture(), land.frame())
+	sea.blow(7.0, Vector2(3, 4))
+	sea.show_at(0.5, Vector3(100, 30, -50))
+	expect(is_equal_approx(sea.clock, 0.5) and is_equal_approx(Vector2(sea.water.get_shader_parameter("swell_way")).length(), 1.0), "The sea stands still")
+	sea.free()
+
+	var growth := Growth.new()
+	expect(growth.open(folder.path_join("growth.json"), land), "The plants do not open")
+	expect(growth.count == known.trees, "%d trees" % growth.count)
+	# The same squares side by side hold each plant once.
+	var trees := 0
+	var bushes := 0
+	for i in range(-5, 5):
+		for j in range(-5, 5):
+			var part := Rect2(i * 90.0, j * 90.0, 90, 90)
+			var rows := growth.trees(part)
+			trees += rows.size() / Thicket.ROW
+			bushes += growth.scrub(part).size() / Thicket.ROW
+			for n in range(0, rows.size(), Thicket.ROW):
+				expect(absf(rows[n + 2] - land.height_at(rows[n + 1], rows[n + 3])) < 0.7, "A tree floats, or is buried")
+	expect(trees == known.trees and bushes == known.scrub, "%d trees and %d bushes out of %d and %d" % [trees, bushes, known.trees, known.scrub])
+	# Whoever has heights of a kind of their own may lend the ground as well.
+	var own := Plain.new()
+	expect(Growth.new().open(folder.path_join("growth.json"), own) and own.height_at(0, 0) == 3.0, "Heights of another kind are refused")
+	var lent := Growth.new()
+	lent.open(folder.path_join("growth.json"), own)
+	expect(lent.trees(Rect2(-400, -400, 800, 800)).size() == known.trees * Thicket.ROW, "Nothing grows on them")
+	var scrub := Thicket.new()
+	root.add_child(scrub)
+	expect(scrub.open(plants, {"far": 150.0, "mid": 50.0, "near": 15.0}), "The scrub does not open")
+	scrub.take(growth, "scrub", growth.low)
+	var eye := Vector3(road[-1].x, known.deck + 2.0, road[-1].y)
+	scrub.fill(eye)
+	var first := scrub.counts()
+	expect(first.plants > 500 and first.near > 0 and first.mid > first.near, "The scrub does not grow: %s" % first)
+	scrub.fill(eye)
+	expect(scrub.counts() == first, "It grows twice")
+	scrub.fill(eye + Vector3(5000, 0, 0))
+	expect(scrub.counts().plants == 0 and scrub.counts().near == 0, "Scrub stays behind, out of sight")
+	# The same one opened again for something else has nothing left of the first.
+	expect(scrub.open(plants, {"far": 200.0, "mid": 60.0, "near": 20.0}), "It does not open again")
+	scrub.fill(eye)
+	expect(scrub.counts().plants == 0, "It still grows what it was told before")
+	scrub.take(growth, "trees", growth.tall)
+	scrub.fill(Vector3(0, known.deck, 0))
+	var again := 0
+	for tile in scrub._tiles.values(): again += tile.rows.size() / Thicket.ROW
+	expect(scrub.counts().plants == again and again > 0 and again <= known.trees, "%d trees after the scrub" % scrub.counts().plants)
+	expect(scrub.afar().get_shader_parameter("span") == Vector2(60, 200), "The old distances still hold")
+	# The land goes while plants are still being asked for, and then they do.
+	scrub.open(plants, {"far": 400.0})
+	scrub.take(growth, "scrub", growth.low)
+	scrub.follow(eye)
+	land.free()
+	scrub.free()
+	for one in [bridge, town]: one.free()
+	# So may the land itself, half made.
+	for i in 10:
+		var short := Land.new()
+		root.add_child(short)
+		short.open(read(folder.path_join("far.json")) if i % 2 else read(folder.path_join("town/town.json")).land, folder if i % 2 else folder.path_join("town"))
+		short.follow(Vector3.ZERO)
+		short.free()

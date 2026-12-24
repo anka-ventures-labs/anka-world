@@ -59,8 +59,11 @@ round a corner is. A place gives only what differs. Look the numbers up in the c
 ## Ground that is not level
 
 Put `heights.json` beside the map: `{"cell": 8, "x": -240, "z": -240, "columns": 61, "rows": 61, "y": [...]}`. Metres east and south of the
-middle of the box, rows from north to south, and the grid covers the box. Take bare ground, not the tops of roofs. See SOURCES.md. Data at 30 m is
+middle of the box, rows from north to south, and the grid covers the box. Take bare ground, not the tops of roofs. See SOURCES.md. Without that file, `heights.npz` as `tools/measuring/ground.py` writes it does as well. Heights with holes are refused. Data at 30 m is
 no street level in a dense town: level ground is then the better guess.
+
+With `"country": true` in the rules the ground around the roads comes along, as `land.bin`, and the roads are graded into it: level across, smooth along, with cuts and banks. Bridges in the open keep the
+height that was measured for them. Gravel and earth are then drawn as such and without paint. A town does that with `"dirt_roads": true`. This part needs scipy as well. [tools/landscape](../landscape/README.md) has the order of work, `straighten.py` for roads that the map draws beside themselves, and `bridge.py`.
 
 ## What comes out
 
@@ -93,3 +96,15 @@ towns. It was not used because the same definition must also carry feet and traf
 The map is © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright). Show that credit in the game. What this tool writes is a
 database derived from it: whoever gets the game may ask for it under the same licence. Keeping `sources/map` and the result public settles that. Do not mix in
 data whose terms forbid it.
+
+## Beside the road: car parks, forecourts, yards
+
+`lot.py` makes one from a laser survey and a plan drawn over aerial photographs: surfaces with their real slopes under the parked cars that hide them, kerbs with dropped
+stretches, stalls that a car can stand in, arrows, hatching and signs of access. Everything is laid out in metres along the road and out from it, so it follows a bend.
+
+```sh
+python3 -m tools.streets.lot fit plan.json sheets.json          # reads the survey once. Keep the file with the place
+python3 -m tools.streets.lot make plan.json sheets.json lot.json
+```
+
+The head of the file lists all that a plan can say. `python3 tests/lot.py` holds it to an invented yard on a slope beside a bend.

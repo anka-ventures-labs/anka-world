@@ -1,0 +1,50 @@
+{
+ "aerial_beach_01": {
+  "title": "Aerial Beach 01",
+  "by": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/aerial_beach_01",
+  "kind": "textures",
+  "size": "2k",
+  "files": {
+   "aerial_beach_01_disp.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/aerial_beach_01/aerial_beach_01_disp_2k.png",
+    "sha256": "0e4d9e1ffeba996231abffb5fbea39d5688593e0180d5cde8f91dc6e63e3e79f"
+   },
+   "aerial_beach_01_nor_gl.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/aerial_beach_01/aerial_beach_01_nor_gl_2k.png",
+    "sha256": "e4d4e3aae7f104c6481d1ec8ff93003a3128fb623adcb78c3b005c1e29b730bd"
+   }
+  },
+  "metres": [
+   30.0,
+   30.0
+  ]
+ },
+ "aerial_sand": {
+  "title": "Aerial Sand",
+  "by": [
+   "Rob Tuytel"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/aerial_sand",
+  "kind": "textures",
+  "size": "2k",
+  "files": {
+   "aerial_sand_disp.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/aerial_sand/aerial_sand_disp_2k.png",
+    "sha256": "64d20442b9b28c5d9a7d8cd3ff85d7ba247335bcfc8ccfb2c9789742dd8debe6"
+   },
+   "aerial_sand_nor_gl.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/aerial_sand/aerial_sand_nor_gl_2k.png",
+    "sha256": "a5aa69825dc831e18a471cefff441942e5232ceeed75110688e516f04923206d"
+   }
+  },
+  "metres": [
+   15.0,
+   15.0
+  ]
+ }
+}

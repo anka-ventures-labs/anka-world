@@ -146,7 +146,7 @@ func _gap(at: Transform3D, from: Vector3) -> float:
 	return Vector2(maxf(absf(p.x) - _half.x, 0.0), maxf(absf(p.z) - _half.y, 0.0)).length()
 
 
-func near(from: Vector3) -> bool: return not seated and away(from) < arm
+func near(from: Vector3) -> bool: return not seated and away(from) < arm and absf(from.y - car.position.y) < 2.5
 
 
 ## The eye goes over from where the camera is.
@@ -159,11 +159,13 @@ func enter(camera: Camera3D = null) -> void:
 func leave() -> Vector3:
 	if absf(driver.speed()) > 0.6: return Vector3.INF
 	var at := Vector3.INF
+	# On a bridge there is ground below as well, so it matters how high the car stands.
+	var stands := Transform3D(driver.pose.basis, Vector3(driver.pose.origin.x, car.position.y, driver.pose.origin.z))
 	for p in [Vector2(_side, 0.1), Vector2(-_side, 0.1), Vector2(_side, 0.8), Vector2(-_side, 0.8), Vector2(0, 1.0), Vector2(0, -1.0)]:
 		var side := Vector3(p.x * _half.x, 0, p.y * _half.y)
-		var beside: Vector3 = driver.pose * (side + Vector3(p.x, 0, p.y if p.x == 0.0 else 0.0) * 0.5)
+		var beside: Vector3 = stands * (side + Vector3(p.x, 0, p.y if p.x == 0.0 else 0.0) * 0.5)
 		# Not through a wall either.
-		if not _free(beside) or town.footing.hit(driver.pose * side, beside, 0.05) >= 0: continue
+		if not _free(beside) or town.footing.hit(stands * side, beside, 0.05) >= 0: continue
 		at = beside
 		break
 	if at == Vector3.INF: at = _somewhere()
@@ -178,15 +180,19 @@ func leave() -> Vector3:
 
 
 func _free(at: Vector3) -> bool:
+	# Beside the road on a bridge there is ground as well, far below. A hill may be steep, but no door opens onto a drop.
+	var foot := town.footing.floor_height_at(at)
+	if is_nan(foot) or absf(foot - at.y) > 1.5 + _gap(driver.pose, at): return false
 	return _gap(driver.pose, at) > 0.25 and town.footing.room(at) and traffic.touched(Transform3D(Basis(), Vector3(at.x, 0, at.z)), Vector2.ONE * 0.3).is_empty()
 
 
 # Shut in on all sides: the nearest free place from which one gets to a street.
 func _somewhere() -> Vector3:
 	var shut := {}
+	var middle := Vector3(driver.pose.origin.x, car.position.y, driver.pose.origin.z)
 	for ring in range(2, 60):
 		for i in ring * 6:
-			var p := driver.pose.origin + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / (ring * 6))
+			var p := middle + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / (ring * 6))
 			if _free(p) and not shut.has(Vector2i(roundi(p.x), roundi(p.z))) and town.footing.gets_out(p, 0.184, 0.2, shut): return p
 	return Vector3.INF
 
@@ -228,7 +234,8 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 	var left := minf(dt, 0.1)
 	if left <= 0.0: return
 	var all := people.duplicate()
-	if not seated and walker != Vector3.INF: all.append({"at": walker, "radius": 0.4})
+	# Nobody brakes for whoever walks under a bridge.
+	if not seated and walker != Vector3.INF and not town.footing.below(walker): all.append({"at": walker, "radius": 0.4})
 	var parts := ceili(left * 30.0 - 0.01)
 	for i in parts:
 		var part := left / parts
