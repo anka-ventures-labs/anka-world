@@ -24,6 +24,7 @@ engine, of `tools/` and of these rules, so a new session needs no briefing. Its 
 | `verify_views.py` | Refuses captured views that are blank, flat, missing, repeated or not what was recorded |
 | `compare_views.py` | Says how far a change moved each fixed view, shows those side by side, and fails if one moved that should not |
 | `package_mac.py` | A signed Mac app with everybody's credits and licences beside it, and a list of files it would lack |
+| `stream/serve.mjs` | Runs the game here and lets somebody play it in a browser on your private network, on a phone too. The quickest way to have a build looked at |
 
 A place started before 24 December 2026 takes the new `engine.py` once by hand after its next upgrade: `cp atum/tools/play/engine.py engine.py`. From then on
 it renews itself. The starter's own files are yours and do not change by themselves: compare your `game/` with `starter/place/game/` of the newer engine and take over what you want.

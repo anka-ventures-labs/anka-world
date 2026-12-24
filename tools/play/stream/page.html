@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Play</title>
+    <style>
+      * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1117; color: #eef; font: 15px system-ui, sans-serif; touch-action: none; overscroll-behavior: none }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain }
+      #start { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; padding: 24px; background: #0b1117 }
+      #start[hidden] { display: none }
+      #start h1 { font-weight: 500; font-size: 26px; margin: 0 }
+      #start p { margin: 0; max-width: 34em; opacity: 0.75; line-height: 1.5 }
+      #start button { font: inherit; font-size: 18px; padding: 14px 34px; border: 0; border-radius: 99px; background: #e8663d; color: #fff }
+      #say { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 99px; background: #0009; font-size: 13px; pointer-events: none }
+      #say:empty { display: none }
+      #fingers { display: none }
+      .fingers #fingers { display: block }
+      #stick { position: fixed; left: calc(22px + env(safe-area-inset-left)); bottom: calc(22px + env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; background: #0005; border: 1px solid #fff5 }
+      #stick i { position: absolute; left: 39px; top: 39px; width: 54px; height: 54px; border-radius: 50%; background: #fffb }
+      #keys { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 10px; width: 212px; opacity: 0.8 }
+      #keys button { width: 64px; height: 50px; padding: 2px; border-radius: 14px; border: 1px solid #fff5; background: #0006; color: #fff; font: 12px system-ui, sans-serif }
+      #keys button.down { background: #e8663dcc }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <div id="fingers"><div id="stick"><i></i></div><div id="keys"></div></div>
+    <div id="say"></div>
+    <div id="start">
+      <h1></h1>
+      <p id="how"></p>
+      <button>Play</button>
+    </div>
+    <script type="module">
+      const about = /*ABOUT*/
+      const $ = (at) => document.querySelector(at)
+      const canvas = $('canvas'),
+        pen = canvas.getContext('2d', { alpha: false, desynchronized: true })
+      const say = (text = '') => ($('#say').textContent = text)
+      const fingers = matchMedia('(hover: none) and (pointer: coarse)').matches
+      document.title = $('h1').textContent = about.name
+      document.body.classList.toggle('fingers', fingers)
+      $('#how').textContent = fingers
+        ? 'Hold the phone sideways. Stick on the left, buttons on the right, one finger anywhere else to look around.'
+        : 'W A S D to move, drag to look around. The game plays on another computer and shows itself here.'
+      canvas.width = about.width
+      canvas.height = about.height
+
+      let line, decoder, whole, sound, tries = 0
+      const tell = (what) => line?.readyState === 1 && line.send(JSON.stringify(what))
+
+      function picture() {
+        if (decoder && decoder.state !== 'closed') decoder.close()
+        whole = false
+        decoder = new VideoDecoder({
+          output(frame) {
+            shown++
+            pen.drawImage(frame, 0, 0, canvas.width, canvas.height)
+            frame.close()
+          },
+          error(wrong) {
+            console.error(wrong)
+            say('The picture broke. Reload the page')
+          },
+        })
+      }
+      const hex = (v) => v.toString(16).padStart(2, '0')
+      // With ?numbers behind the address: how it goes.
+      const numbers = location.search === '?numbers'
+      let came = 0, shown = 0
+      function take({ data }) {
+        const kind = new Uint8Array(data, 0, 1)[0],
+          body = new Uint8Array(data, 1)
+        if (kind === 0) {
+          picture()
+          came = shown = 0
+          decoder.configure({ codec: 'avc1.' + hex(body[1]) + hex(body[2]) + hex(body[3]), description: body, optimizeForLatency: true })
+        } else if (kind < 3) {
+          if (kind === 1) whole = true
+          if (!whole || decoder?.state !== 'configured') return
+          // Behind by more than half a second: go on with the next whole picture.
+          if (decoder.decodeQueueSize > 15) return void (whole = false)
+          came++
+          decoder.decode(new EncodedVideoChunk({ type: kind === 1 ? 'key' : 'delta', timestamp: performance.now() * 1000, data: body }))
+        } else if (kind === 3) sound?.port.postMessage(body.slice().buffer)
+        else {
+          const what = JSON.parse(new TextDecoder().decode(body))
+          if (what.state === 'starting') say('The game is starting. It takes up to half a minute')
+          if (what.state === 'on') say()
+          if (what.state === 'over') over(what.why)
+          if ('watching' in what) say(what.watching ? 'Somebody else plays now. Reload to take over' : '')
+          if (what.fps && numbers) say(`${what.fps.toFixed(0)} pictures a second there, ${came - shown} on their way to the screen here`)
+        }
+      }
+      function over(why) {
+        line.onclose = null
+        line.close()
+        say()
+        $('#how').textContent = why ?? 'The game has ended.'
+        $('#start').hidden = false
+      }
+      function call() {
+        line = new WebSocket(location.origin.replace('http', 'ws') + '/play')
+        line.binaryType = 'arraybuffer'
+        line.onopen = () => (tries = 0)
+        line.onmessage = take
+        line.onclose = () => {
+          if (tries++ > 20) return over('No connection to the other computer.')
+          say('Connecting again')
+          setTimeout(call, 1000)
+        }
+      }
+
+      // Sound, a tenth of a second behind so that a late piece leaves no gap.
+      const PLAYER = `registerProcessor('player', class extends AudioWorkletProcessor {
+        constructor() { super(); this.held = new Float32Array(48000 * 2); this.from = 0; this.to = 0; this.on = false
+          this.port.onmessage = ({ data }) => { const a = new Int16Array(data); for (const v of a) this.held[this.to++ % this.held.length] = v / 32768
+            if (this.to - this.from > 24000) this.from = this.to - 9600 } }
+        process(_, [out]) { const n = out[0].length
+          if (!this.on && this.to - this.from > 9600) this.on = true
+          if (this.to - this.from < n * 2) this.on = false
+          if (this.on) for (let i = 0; i < n; i++) { out[0][i] = this.held[this.from++ % this.held.length]; (out[1] ?? out[0])[i] = this.held[this.from++ % this.held.length] }
+          return true } })`
+      async function listen() {
+        const room = new AudioContext({ sampleRate: SAMPLES, latencyHint: 'interactive' })
+        await room.audioWorklet.addModule(URL.createObjectURL(new Blob([PLAYER], { type: 'text/javascript' })))
+        sound = new AudioWorkletNode(room, 'player', { numberOfInputs: 0, outputChannelCount: [2] })
+        sound.connect(room.destination)
+        room.resume()
+        addEventListener('pointerdown', () => room.state === 'running' || room.resume())
+      }
+      const SAMPLES = 44100
+
+      $('#start button').onclick = async () => {
+        $('#start').hidden = true
+        if (!('VideoDecoder' in window)) return over(isSecureContext ? 'This browser is too old to show the picture.' : 'The page needs an https address to show the picture.')
+        if (fingers) document.documentElement.requestFullscreen?.().then(() => screen.orientation.lock?.('landscape')).catch(() => {})
+        if (!sound) await listen().catch(console.error)
+        tries = 0
+        call()
+      }
+
+      // ---- Keys, by their place on the keyboard, in Godot's words.
+      const NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', ControlRight: 'Ctrl', AltLeft: 'Alt', AltRight: 'Alt', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
+        Escape: 'Escape', Tab: 'Tab', Enter: 'Enter', Backspace: 'Backspace', Comma: 'Comma', Period: 'Period', Slash: 'Slash', Backslash: 'BackSlash', Semicolon: 'Semicolon', Quote: 'Apostrophe', Minus: 'Minus', Equal: 'Equal',
+        BracketLeft: 'BracketLeft', BracketRight: 'BracketRight', Backquote: 'QuoteLeft' }
+      const named = (code) => NAMES[code] ?? /^(?:Key|Digit)(.)$/.exec(code)?.[1] ?? /^F\d+$/.exec(code)?.[0]
+      const typed = (e) => {
+        const key = named(e.code)
+        if (!key || e.metaKey || !$('#start').hidden) return
+        e.preventDefault()
+        if (!e.repeat) tell({ key, down: e.type === 'keydown' })
+      }
+      addEventListener('keydown', typed)
+      addEventListener('keyup', typed)
+      const release = () => (drop(), tell({ release: true }))
+      addEventListener('blur', release)
+      // Nobody looks: let the other computer rest. Whoever comes back finds the game as it was left.
+      let away = false
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          release()
+          away = line?.readyState < 2
+          if (away) (line.onclose = null), line.close()
+        } else if (away) (away = false), call()
+      })
+      addEventListener('contextmenu', (e) => e.preventDefault())
+
+      // ---- The view, by mouse or one finger. Shares of the picture.
+      let by = null
+      const look = (e, down) => {
+        const box = canvas.getBoundingClientRect(),
+          s = Math.min(box.width / canvas.width, box.height / canvas.height)
+        tell({ look: [0.5 + (e.clientX - box.width / 2) / (canvas.width * s), 0.5 + (e.clientY - box.height / 2) / (canvas.height * s), down] })
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        if (by !== null) return
+        by = e.pointerId
+        canvas.setPointerCapture(by)
+        look(e, e.pointerType === 'touch' ? 1 : e.buttons & 3)
+      })
+      canvas.addEventListener('pointermove', (e) => (e.pointerId === by || (by === null && e.pointerType === 'mouse')) && look(e, e.pointerType === 'touch' ? 1 : e.buttons & 3))
+      for (const end of ['pointerup', 'pointercancel'])
+        canvas.addEventListener(end, (e) => {
+          if (e.pointerId !== by) return
+          by = null
+          look(e, 0)
+        })
+      addEventListener('wheel', (e) => tell({ wheel: e.deltaY }), { passive: true })
+
+      // ---- Fingers: a stick that presses W A S D, and a button for each key the place named.
+      const pad = $('#stick'), knob = pad.firstChild, down = new Set()
+      let thumb = null
+      const press = (key, on) => {
+        if (down.has(key) === on) return
+        on ? down.add(key) : down.delete(key)
+        tell({ key, down: on })
+      }
+      const lean = (e) => {
+        const box = pad.getBoundingClientRect(), reach = box.width * 0.36
+        let x = (e.clientX - box.left - box.width / 2) / reach, y = (e.clientY - box.top - box.height / 2) / reach
+        const far = Math.max(1, Math.hypot(x, y))
+        knob.style.transform = `translate(${(x /= far) * reach}px,${(y /= far) * reach}px)`
+        press('W', y < -0.35), press('S', y > 0.35), press('A', x < -0.3), press('D', x > 0.3)
+      }
+      function drop() {
+        thumb = null
+        knob.style.transform = ''
+        for (const key of [...down]) press(key, false)
+        document.querySelectorAll('#keys .down').forEach((b) => b.classList.remove('down'))
+      }
+      pad.addEventListener('pointerdown', (e) => thumb === null && (pad.setPointerCapture((thumb = e.pointerId)), lean(e)))
+      pad.addEventListener('pointermove', (e) => e.pointerId === thumb && lean(e))
+      for (const end of ['pointerup', 'pointercancel']) pad.addEventListener(end, (e) => {
+        if (e.pointerId !== thumb) return
+        thumb = null
+        knob.style.transform = ''
+        for (const key of 'WASD') press(key, false)
+      })
+      for (const [key, word] of about.touch) {
+        const button = document.createElement('button')
+        button.textContent = word
+        const set = (on) => (button.classList.toggle('down', on), press(key, on))
+        button.addEventListener('pointerdown', (e) => (button.setPointerCapture(e.pointerId), set(true)))
+        for (const end of ['pointerup', 'pointercancel']) button.addEventListener(end, () => set(false))
+        $('#keys').append(button)
+      }
+    </script>
+  </body>
+</html>
