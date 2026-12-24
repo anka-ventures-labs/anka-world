@@ -14,9 +14,10 @@ extends Node3D
 ##
 ## In a street with more than some thirty of them set `near` before setup: past it, all cars of a folder with a far.glb.bin are one draw.
 ##
-## More that a model may say: `paints` with {pigment, metal, flake} instead of colours, `size` [long, wide, high] for one whose shape is
+## More that a model may say: `paints` with {pigment, metal, flake, also} instead of colours, `size` [long, wide, high] for one whose shape is
 ## borrowed from another car, and for a folder whose sheet has a `rider`, `riders` {cast, two, helmet, helmets}: how many characters
-## people/crowd.gd has, the share with somebody behind, with a helmet, and the helmets' colours. Give `riders` to the crowd each frame.
+## people/crowd.gd has, the share with somebody behind, with a helmet, and the helmets' colours, and `clips`, the names of its poses if one of
+## them was made for a scooter: ride-ID and pillion-ID, with ID from the sheet. Give `riders` to the crowd each frame.
 
 const Car := preload("../vehicles/car.gd")
 const Distant := preload("../vehicles/distant.gd")
@@ -25,6 +26,9 @@ const Traffic := preload("traffic.gd")
 const NOT_KIND := ["folder", "paints", "plate", "plates", "plate_size", "front", "fronts", "front_size", "size", "riders"]
 # Where the hips are in the pose of people/crowd.gd.
 const HIP := Vector3(0, 0.90, 0.17)
+const HIP_BEHIND := Vector3(0, 0.95, 0.62)
+# How far to the left people turn the bar of a scooter that they leave.
+const LEFT := 0.5
 
 ## For a car whose sheet names no `paints` of its own.
 const ORDINARY := ["#dfe1e2", "#1b1c1e", "#6d7174", "#20304a", "#7a1418"]
@@ -331,7 +335,7 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 		var ends := Car.ends(sheet) if sheet.has("size") else Vector2.ZERO
 		var at: Transform3D = row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5 * size.z))
 		if sheet.has("rider"):
-			at.basis = at.basis * Basis(Vector3.BACK, _leans(row, step))
+			at.basis = at.basis * Basis(Vector3.BACK, _leans(row, step, sheet))
 			if away < far_reach * 0.25: _mount(row, model, sheet, at)
 		if far and not whole.has(id):
 			_free_car(id)
@@ -360,7 +364,12 @@ func show_rows(rows: Array, step: float, dt: float, camera: Camera3D, now := {})
 		if not drove:
 			_bend.erase(id)
 			car.put(speed)
-		car.move(step, speed, _bend.get(id, 0.0), now.get("rain", 0.0))
+		if row.get("empty", false) and sheet.has("rider"):
+			car.stand = 1.0
+			car.move(step, speed, row.get("steer", LEFT), now.get("rain", 0.0))
+		else:
+			car.stand = 0.0
+			car.move(step, speed, _bend.get(id, 0.0), now.get("rain", 0.0))
 		car.shadows(away < shade)
 		var its := {"turn": row.get("turn", 0)}
 		for key in ["slowing", "awake"]:
@@ -393,8 +402,9 @@ func _put_far(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transfo
 		if turn and fposmod(_beat + hash(row.id) % 64 / 64.0, Lights.BEAT) < Lights.LIT:
 			if turn != 1: lamps |= Distant.LIT.left
 			if turn != -1: lamps |= Distant.LIT.right
-	var paint = _paint(row.id, model).pigment
-	distant.put(model.folder, at.scaled_local(size) if size != Vector3.ONE else at, paint if paint is Color else Color(paint), lamps)
+	var coat := _paint(row.id, model)
+	var paint = coat.pigment
+	distant.put(model.folder, at.scaled_local(size) if size != Vector3.ONE else at, paint if paint is Color else Color(paint), lamps, coat.get("also", {}))
 	if not model.get("plates") or away > sign_reach:
 		_plate_of.erase(row.id)
 		return
@@ -407,7 +417,11 @@ func _put_far(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transfo
 
 
 # Two wheels lean into a bend by as much as the bend pushes.
-func _leans(row: Dictionary, step: float) -> float:
+func _leans(row: Dictionary, step: float, sheet: Dictionary) -> float:
+	# One that nobody holds leans as far as its own stand is long.
+	if row.get("empty", false):
+		for part in sheet.get("parts", {}).values():
+			if part.role == "stand": return part.get("lean", 0.14)
 	if row.has("lean"): return row.lean
 	var yaw: float = row.at.basis.get_euler().y
 	var turned := angle_difference(_yaw.get(row.id, yaw), yaw)
@@ -427,7 +441,18 @@ func _mount(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transform
 		for i in 1 + int(random.randf() < plan.get("two", 0.0)):
 			var hat: Color = Color(plan.helmets[random.randi() % plan.helmets.size()]).srgb_to_linear() if plan.has("helmets") else Color.WHITE
 			_crew[row.id].append({"who": random.randi() % int(plan.cast), "helmet": random.randf() < plan.get("helmet", 1.0), "tint": Color(hat, 0.0), "phase": 0.0, "clip": "pillion" if i else "ride"})
-	var hip: Array = sheet.rider.get("hip", [HIP.x, HIP.y, HIP.z])
+	var hip := _three(sheet.rider.get("hip", [HIP.x, HIP.y, HIP.z]))
+	# Whoever sits behind moves as the rider does if the sheet knows no place of their own.
+	var behind := _three(sheet.pillion.hip) - HIP_BEHIND if sheet.get("pillion", {}).has("hip") else hip - HIP
 	for one in _crew[row.id]:
-		one.at = at * Transform3D(Basis(), Vector3(hip[0], hip[1], hip[2]) - HIP)
+		var second: bool = one.clip.begins_with("pillion")
+		var own := "%s-%s" % ["pillion" if second else "ride", sheet.get("id", "")]
+		if own in model.riders.get("clips", []):
+			# This pose holds the bar and stands on the board of this very scooter.
+			one.clip = own
+			one.at = at
+		else: one.at = at * Transform3D(Basis(), behind if second else hip - HIP)
 		riders.append(one)
+
+
+static func _three(of: Array) -> Vector3: return Vector3(of[0], of[1], of[2])

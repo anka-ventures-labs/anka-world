@@ -4,6 +4,7 @@ extends Node3D
 ##   distant.add("res://assets/cars/van")                       # far.glb.bin by tools/vehicles/far.py, or drawn by hand
 ##   distant.begin()
 ##   distant.put("res://assets/cars/van", at, Color("#804020"), distant.LIT.on | distant.LIT.slow)
+##   distant.put("res://assets/cars/van", at, Color("#804020"), 0, {"roof": "#e9eaea"})      # `also` of a colour in a sheet's `paints`, or "same"
 ##   distant.finish()
 
 const Look := preload("distant.gdshader")
@@ -12,6 +13,10 @@ const LIT := {"on": 1, "slow": 2, "left": 4, "right": 8, "beam": 16}
 const KINDS := {"paint": 1, "glass": 2}
 # Finishes of kind "lamp", by the start of their names.
 const LAMPS := {"drl": 3, "beam": 8, "reverse": 9, "tail": 4, "turn-l": 5, "turn-fl": 5, "turn-rl": 5, "turn-r": 6, "turn-fr": 6, "turn-rr": 6, "brake": 7}
+# Finishes of one car that may take another colour than the file has, and how many sets of such colours a folder may be seen in.
+const SLOTS := 4
+const SETS := 16
+const SET := 32      # beside LIT in the same number
 const CELL := Vector2i(128, 64)
 const ACROSS := 8
 
@@ -43,14 +48,51 @@ func add(folder: String) -> bool:
 	node.multimesh = MultiMesh.new()
 	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	node.multimesh.use_custom_data = true
-	node.multimesh.mesh = whole(file, sheet)
+	var slots := changing(sheet)
+	node.multimesh.mesh = whole(file, sheet, slots)
 	node.material_override = ShaderMaterial.new()
 	node.material_override.shader = Look
 	# They are where their transforms say, which the engine would have to add up each frame.
 	node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	add_child(node)
-	models[folder] = {"node": node, "rows": []}
+	models[folder] = {"node": node, "rows": [], "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
+	models[folder].others.resize(SLOTS * SETS)
 	return true
+
+
+## The finishes that a colour in `paints` brings along, and any second paint.
+static func changing(sheet: Dictionary) -> Array:
+	var out := []
+	var paints = sheet.get("paints", [])
+	for one in paints.values() if paints is Dictionary else paints:
+		if one is Dictionary:
+			for finish in one.get("also", {}): if finish not in out: out.append(finish)
+	for finish in sheet.finishes:
+		if sheet.finishes[finish].kind == "paint" and finish != "paint" and finish not in out: out.append(finish)
+	assert(out.size() <= SLOTS, "%s: too many finishes that change colour" % sheet.get("id", ""))
+	return out
+
+
+# Which set of other colours that is, 0 for the file's own. A new one is told to the folder's material once.
+func _coats(folder: String, also: Dictionary) -> int:
+	var model: Dictionary = models[folder]
+	var key := also.hash()
+	if model.sets.has(key): return model.sets[key]
+	var set_: int = model.sets.size()
+	if set_ >= SETS:
+		if set_ == SETS: push_warning("%s is seen in more than %d sets of colours: the rest look like the file" % [folder, SETS])
+		model.sets[key] = 0
+		return 0
+	for finish in also:
+		var slot: int = model.slots.find(finish)
+		if slot < 0: continue
+		var colour = also[finish]
+		var same: bool = colour is String and colour == "same"
+		var to: Color = Color.BLACK if same else (colour if colour is Color else Color(colour)).srgb_to_linear()
+		model.others[set_ * SLOTS + slot] = Vector4(to.r, to.g, to.b, 2.0 if same else 1.0)
+	model.node.material_override.set_shader_parameter("others", model.others)
+	model.sets[key] = set_
+	return set_
 
 
 ## The pictures that plates may show, for `sign_`.
@@ -72,7 +114,7 @@ func plates(pictures: Array) -> void:
 
 
 ## Every part and finish of a file in one surface, for distant.gdshader.
-static func whole(path: String, sheet: Dictionary) -> ArrayMesh:
+static func whole(path: String, sheet: Dictionary, slots := []) -> ArrayMesh:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var error := doc.append_from_buffer(FileAccess.get_file_as_bytes(path), "", state)
@@ -88,7 +130,7 @@ static func whole(path: String, sheet: Dictionary) -> ArrayMesh:
 		var row: Dictionary = sheet.finishes.get(finish, {"kind": "trim"})
 		if row.kind == "inside": continue
 		var kind: int = KINDS.get(row.kind, 0)
-		# Only the finish called paint takes the car's own colour. A white roof stays white.
+		# Only the finish called paint takes the car's own colour. A white roof stays white, unless `also` says otherwise.
 		if row.kind == "paint" and finish != "paint": kind = 10
 		if row.kind == "lamp":
 			for name in LAMPS:
@@ -99,7 +141,7 @@ static func whole(path: String, sheet: Dictionary) -> ArrayMesh:
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var seen = arrays[Mesh.ARRAY_COLOR]
 		var own := Color(row.get("pigment", "#202020")) if row.get("pigment", "#202020") is String else Color(0.1, 0.1, 0.1)
-		var look := PackedByteArray([roundi(row.get("rough", 0.5) * 255), roundi(row.get("metal", 0.0) * 255), kind, roundi(row.get("flake", 0.0) * 255)])
+		var look := PackedByteArray([roundi(row.get("rough", 0.5) * 255), roundi(row.get("metal", 0.0) * 255), kind, slots.find(finish) + 1])
 		var from := at.size()
 		at.append_array(points)
 		out.append_array(arrays[Mesh.ARRAY_NORMAL])
@@ -127,9 +169,9 @@ func begin() -> void:
 	_signs.clear()
 
 
-## `lamps` adds up what is lit, of LIT.
-func put(folder: String, at: Transform3D, paint: Color, lamps := 0) -> void:
-	models[folder].rows.append([at, paint, lamps])
+## `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's.
+func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}) -> void:
+	models[folder].rows.append([at, paint, lamps, _coats(folder, also) if also else 0])
 
 
 ## A plate with its middle at `at`, its face towards +Z.
@@ -142,14 +184,16 @@ func finish() -> void:
 		var rows: Array = models[folder].rows
 		var to := _room(models[folder].node.multimesh, rows.size())
 		for i in rows.size():
-			var coat: Color = rows[i][1].srgb_to_linear()
-			coat.a = rows[i][2]
 			to.set_instance_transform(i, rows[i][0])
-			to.set_instance_custom_data(i, coat)
+			to.set_instance_custom_data(i, told(rows[i]))
 	var to := _room(_plates.multimesh, _signs.size())
 	for i in _signs.size():
 		to.set_instance_transform(i, _signs[i][0])
 		to.set_instance_custom_data(i, _signs[i][1])
+
+
+# What the shader is told of one car.
+static func told(row: Array) -> Color: return Color(row[1].srgb_to_linear(), row[2] + row[3] * SET)
 
 
 # Room for more is made in steps, since it empties the buffer.

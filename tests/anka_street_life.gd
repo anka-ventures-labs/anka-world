@@ -38,6 +38,7 @@ func run(args: PackedStringArray) -> void:
 		round_of_stops(town, name)
 		if name == "town_right": crowded(town, args[0])
 		town.free()
+	two_colours(args[0])
 	if failed == 0: print("ANKA STREET LIFE OK")
 	quit(mini(failed, 1))
 
@@ -179,6 +180,91 @@ func round_of_stops(town: Town, name: String) -> void:
 				check(absf(v.s - stops[was[k]].s) < 4.0 and v.lane == stops[was[k]].lane, "%s: it left from a stop, %.1f m off" % [name, v.s - stops[was[k]].s])
 			if v.v < 0.05: stood += 1.0 / 30
 	check(served >= 4 and stood > served * 4.0, "%s: %d stops served, %.0f s stood" % [name, served, stood])
+
+
+# One car that is sold with a roof of its own colour, with a white one and with a black one, and a seat that goes with one of the paints: near and far.
+func two_colours(work: String) -> void:
+	var folder := work.path_join("two")
+	DirAccess.make_dir_recursive_absolute(folder)
+	var scene := Node3D.new()
+	var names := ["body_paint", "body_roof", "body_seat", "body_tail", "wheel-fl_rubber"]
+	for name in names:
+		var part := MeshInstance3D.new()
+		part.name = name
+		part.mesh = BoxMesh.new()
+		scene.add_child(part)
+	for file in ["body.glb.bin", "far.glb.bin"]:
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		doc.append_from_scene(scene, state)
+		FileAccess.open(folder.path_join(file), FileAccess.WRITE).store_buffer(doc.generate_buffer(state))
+	scene.free()
+	var wheel := func(x, z): return {"role": "wheel", "pivot": [x, 0.3, z], "radius": 0.3}
+	FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE).store_string(JSON.stringify({"id": "two", "size": [3.2, 1.7, 1.6],
+		"parts": {"wheel-fl": wheel.call(-0.7, -1), "wheel-fr": wheel.call(0.7, -1), "wheel-rl": wheel.call(-0.7, 1), "wheel-rr": wheel.call(0.7, 1)},
+		"finishes": {"paint": {"kind": "paint", "pigment": "#808080", "metal": 0.0, "flake": 0.1}, "roof": {"kind": "paint", "pigment": "#eeeeee", "metal": 0.0, "flake": 0.1}, "seat": {"kind": "trim", "pigment": "#303030", "metal": 0.0}, "tail": {"kind": "lamp"}, "rubber": {"kind": "trim"}},
+		"paints": {"plain": {"pigment": "#c02020"}, "same": {"pigment": "#2040c0", "metal": 0.4, "flake": 0.5, "also": {"roof": "same"}}, "black": {"pigment": "#20a040", "also": {"roof": "#101010", "seat": "#a06030"}}}}))
+	var named: Dictionary = Fleet.Car.sheet_of(folder).paints
+	var paints := ["plain", "same", "black"].map(func(name): return named[name])
+	var want := [["#c02020", "#eeeeee", "#303030"], ["#2040c0", "#2040c0", "#303030"], ["#20a040", "#101010", "#a06030"]]
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	for i in 3:
+		var fleet := Fleet.new()
+		root.add_child(fleet)
+		var row := {"id": 1, "model": 0, "at": Transform3D(Basis(), Vector3(0, 0, -5)), "v": 0.0, "slowing": true}
+		fleet.near = 20.0
+		fleet.dress([{"folder": folder, "paints": [paints[i]]}], [row])
+		fleet.prepare()
+		fleet.show_rows([row], 0.0, 0.0, eye)
+		var car: Fleet.Car = fleet.cars.get(1)
+		check(car != null, "near it is a whole car")
+		if car:
+			var worn := ["paint", "roof", "seat"].map(func(f): return car.body.finishes[f].get_shader_parameter("pigment"))
+			check(worn == want[i].map(func(c): return Color(c)), "whole, %s is %s" % [want[i], worn])
+			check(car.body.finishes.roof.get_shader_parameter("metal") == (0.4 if i == 1 else 0.0) and car.body.finishes.seat.get_shader_parameter("metal") == 0.0, "a roof of the same paint shines like it, and a seat does not")
+		fleet.near = 0.1
+		fleet.show_rows([row], 0.0, 0.0, eye)
+		check(fleet.cars.is_empty() and afar(fleet.distant, folder, 0) == want[i], "far, %s is %s" % [want[i], afar(fleet.distant, folder, 0)])
+		fleet.free()
+	eye.free()
+	# All of them side by side are one draw, and a place may name colours that the sheet does not.
+	var far := Fleet.Distant.new()
+	root.add_child(far)
+	far.add(folder)
+	for turn in 2:
+		far.begin()
+		for i in 3: far.put(folder, Transform3D(), Color(want[i][0]), 19, paints[i].get("also", {}))
+		far.put(folder, Transform3D(), Color("#ffffff"), 31, {"roof": Color("#123456")})
+		far.finish()
+	check(far.models.size() == 1 and far.models[folder].sets.size() == 4, "one draw, and each set of colours is told once")
+	check(range(3).all(func(i): return afar(far, folder, i) == want[i]) and afar(far, folder, 3) == ["#ffffff", "#123456", "#303030"], "each its own")
+	# More sets than there is room for look like the file, and harm nobody.
+	far.begin()
+	for i in 20: far.put(folder, Transform3D(), Color("#ffffff"), 31, {"roof": Color8(i, 0, 9)})
+	far.finish()
+	check(afar(far, folder, 0)[1] == "#000009" and afar(far, folder, 19)[1] == "#eeeeee", "the twentieth has the file's roof")
+	far.free()
+
+
+# The colours of paint, roof and seat of a far car, read as distant.gdshader reads them.
+func afar(far: Fleet.Distant, folder: String, i: int) -> Array:
+	var model: Dictionary = far.models[folder]
+	var mesh: ArrayMesh = model.node.multimesh.mesh
+	var looks: PackedByteArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+	var baked: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var coat := Fleet.Distant.told(model.rows[i])
+	var said := roundi(coat.a)
+	check(said % 32 & 2, "its brake lamps stay lit")
+	var others = model.node.material_override.get_shader_parameter("others")
+	var out := []
+	# Boxes of 24 corners, in the order of the file.
+	for part in 3:
+		var slot := looks[part * 24 * 4 + 3]
+		var other: Vector4 = others[said / 32 * 4 + slot - 1] if slot and others else Vector4()
+		var own := Color(coat, 1.0) if looks[part * 24 * 4 + 2] == 1 or other.w > 1.5 else Color(other.x, other.y, other.z)
+		out.append("#" + (own.linear_to_srgb() if other.w > 0.5 or looks[part * 24 * 4 + 2] == 1 else Color(baked[part * 24], 1.0)).to_html(false))
+	return out
 
 
 # Sixty cars and scooters, and a row at the kerb: the nearest are whole, the rest are one draw for each shape.

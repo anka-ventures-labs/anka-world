@@ -150,6 +150,10 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA CAR OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_bike.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^ANKA BIKE OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_everyday.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
 grep -q '^ANKA EVERYDAY OK' "$log"
@@ -172,6 +176,7 @@ else
 fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, meshoptimizer' 2>/dev/null; then
   python3 tests/vehicle_tools.py
+  python3 tests/two_wheels.py "$work"
   python3 tests/adopt_car.py
   python3 tests/plates.py
   python3 tests/seat_person.py

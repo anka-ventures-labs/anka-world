@@ -6,14 +6,16 @@ SPEC.json, with paths beside it:
     {"credit": "...",
      "clips": {"walk": {"travel": 1.21, "seconds": 1.2, "frames": 24}, "idle": {"seconds": 6.0, "frames": 24}},
      "poses": {"ride": {"hip": [0, 0.86, 0.22], "hands": [0.31, 1.02, -0.36], "feet": [0.14, 0.33, -0.16], "lean": 8},
-               "sit": {"hip": [0, 0.5, 0], "hands": [0.12, 0.62, -0.3], "feet": [0.12, 0.09, -0.42], "lean": 4}},
+               "sit": {"hip": [0, 0.5, 0], "hands": [0.12, 0.62, -0.3], "feet": [0.12, 0.09, -0.42], "lean": 4},
+               "ride-vinfast_evo200": "game/assets/bikes/vinfast_evo200/sheet.json#rider"},
      "people": [{"id": "ann", "model": "f03.glb", "clips": {"walk": "clip_f_walk.bin"}, "bones": {"walk": [names]},
                  "maps": {"body": "f03_body_color.webp", "head": "...", "opacity": "..."}, "dark_hair": true}]}
 
 The model is a skinned glTF in metres, Y up, looking along +Z, with materials named *_body, *_head and *_opacity, and the bones of
 a Biped, as Microsoft Rocketbox has them. A clip is uint32 frames, uint32 bones, float32 root[frames][3] and int16
 quaternion[frames][bones][4]. A pose is worked out here: the limbs reach for the points given, in metres from the ground under
-the middle, looking along -Z, with the right side given and the left mirrored.
+the middle, looking along -Z, with the right side given and the left mirrored. A scooter says in its sheet where hands and feet go: name the sheet
+and `rider` or `pillion`, and call the pose ride-ID or pillion-ID, which streets/fleet.gd looks for.
 
 Writes OUT/crowd.json and for each person ID.crowd.bin (geometry, near and far), ID.bones.bin (half floats, three texels a bone and a
 row a frame) and ID.page.bin, a WebP under a name that no importer touches. addons/anka_world/people/crowd.gd draws them.
@@ -144,6 +146,13 @@ def reach(body, turns, places, upper, lower, end, to, knee):
     bend = a + way * along + out * max(one * one - along * along, 0) ** 0.5
     aim(body, turns, places, upper, bend, lower)
     aim(body, turns, places, lower, a + way * far, end)
+
+
+def posed(how, here):
+    """The points of a pose, or those that a scooter's sheet holds."""
+    if not isinstance(how, str): return how
+    file, who = how.split("#")
+    return json.loads((here / file).read_text())[who]
 
 
 def pose(body, how):
@@ -325,6 +334,7 @@ def main(spec, out):
     spec, out = Path(spec), Path(out)
     whole = json.loads(spec.read_text())
     out.mkdir(parents=True, exist_ok=True)
+    whole["poses"] = {name: posed(how, spec.parent) for name, how in whole.get("poses", {}).items()}
     made = [person(p, whole, (spec.parent / whole.get("folder", ".")).resolve(), out) for p in whole["people"]]
     (out / "crowd.json").write_text(json.dumps({"version": 1, "credit": whole["credit"], "people": made}) + "\n")
 

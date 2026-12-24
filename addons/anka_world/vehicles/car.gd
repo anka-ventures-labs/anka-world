@@ -41,6 +41,8 @@ var doors := {}
 ## How far the side windows are down, 0 to 1, by finish.
 var windows := {}
 var wiper_mode := 0
+## How far a scooter stands on its side stand, 0 folded to 1 out. Lean it by `stand_lean()` and turn its wheel to the left as well, as people leave them.
+var stand := 0.0
 ## Distance between the axles, from the sheet.
 var axle := 2.8
 ## Whoever drives a car of the traffic, a people/seated.gd, or null.
@@ -58,15 +60,25 @@ static var _fetched := {}
 static var _lock := Mutex.new()
 
 
-## `with`: `inside` for the player's own, `pigment` for its paint, or `paint` with pigment, metal and flake as in a sheet, `front` and `front_size` where the front plate is
+## `with`: `inside` for the player's own, `pigment` for its paint, or `paint` with pigment, metal and flake as in a sheet, and `also` {finish: pigment, or "same" for the paint's own}, `front` and `front_size` where the front plate is
 ## another one, `plates` true or false with `plate` a picture and `plate_size` its metres if not those of the sheet, `kerb` -1 where people
 ## drive on the left, `throws` false for cars whose lamps need not light the road, `probe` false to mirror only the sky,
 ## `driver` a folder of somebody who sits at the wheel. A sheet that does not say where the eyes are stays a car with dark glass and nobody in it. Opened again it is another car.
 func open(folder: String, with := {}) -> void:
 	_clear()
 	sheet = sheet_of(folder)
-	if with.get("paint"): sheet.finishes.paint.merge(with.paint, true)
+	if with.get("paint"):
+		var coat: Dictionary = with.paint.duplicate()
+		coat.erase("also")
+		sheet.finishes.paint.merge(coat, true)
 	if with.has("pigment"): sheet.finishes.paint.pigment = with.pigment
+	# Some colours come with a roof, a seat or a floor of another colour, or with a roof of the same.
+	for finish in with.paint.get("also", {}) if with.get("paint") else {}:
+		var colour = with.paint.also[finish]
+		if not colour is String or colour != "same": sheet.finishes[finish].pigment = colour
+		else:
+			for key in ["pigment", "metal", "flake"] if sheet.finishes[finish].kind == "paint" else ["pigment"]:
+				if sheet.finishes.paint.has(key): sheet.finishes[finish][key] = sheet.finishes.paint[key]
 	var eyes: Array = sheet.get("driver", sheet.get("cabin", {}).get("eye", []))
 	var driven: bool = with.get("driver") and not eyes.is_empty()
 	if not with.get("inside", false):
@@ -138,6 +150,7 @@ func _clear() -> void:
 	_spin = {}
 	speed = 0.0
 	wheel_angle = 0.0
+	stand = 0.0
 	_thrust = 0.0
 	_braking = 0.0
 	_sat = false
@@ -310,10 +323,15 @@ func move(dt: float, to_speed: float, wheels: float, rain := 0.0, lever := 0.56)
 
 
 func _place(dt: float) -> void:
+	var fork := _fork()
+	# Two wheels are leant by whoever moves them. Only four roll outwards on their springs.
+	if fork: springs.roll = 0.0
 	_model.transform = springs.body()
 	# The body rides its springs, and the wheels stay on the ground.
 	var planted := _model.transform.affine_inverse()
 	var tangent := tan(wheel_angle)
+	var steered := Transform3D()
+	if fork: steered = about(Cabin.vector(fork.pivot), Cabin.vector(fork.axis), bar_angle(fork))
 	for key in sheet.parts:
 		var part: Dictionary = sheet.parts[key]
 		var at := Cabin.vector(part.pivot) if part.has("pivot") else Vector3.ZERO
@@ -323,16 +341,46 @@ func _place(dt: float) -> void:
 				# Every wheel stands at right angles to the one point that the car turns round, on the line of the rear axle.
 				var along: float = 1.0 + at.x * tangent / axle
 				var across := tangent if at.z < 0.0 else 0.0
-				turned = Basis(Vector3.UP, atan2(across, along))
+				if not fork: turned = Basis(Vector3.UP, atan2(across, along))
 				if part.role == "wheel":
 					_spin[key] = fmod(_spin.get(key, 0.0) - speed * dt * Vector2(along, across).length() / part.radius, TAU)
 					turned *= Basis(Vector3.RIGHT, _spin[key])
 			"steering": turned = Basis(Cabin.vector(part.axis).normalized(), rim_angle(wheel_angle))
 			"door": turned = Basis(Vector3.UP, part.angle * doors.get(key, 0.0))
+			"stand": turned = Basis(Cabin.vector(part.axis).normalized(), part.angle * stand)
+			"fork", "arm": pass
 			_: continue
 		var there := Transform3D(turned, at - turned * at)
-		if part.role in ["wheel", "hub"]: there = planted * there
+		if part.role == "fork" or part.has("on"): there = steered * there
+		if part.role in ["wheel", "hub", "arm"] or part.get("planted", false): there = planted * there
 		for node in body.parts.get(key, []): node.transform = there
+
+
+# The steering of two wheels, or nothing: the first part whose role is "fork".
+func _fork() -> Dictionary:
+	for part in sheet.parts.values():
+		if part.role == "fork": return part
+	return {}
+
+
+static func about(at: Vector3, axis: Vector3, angle: float) -> Transform3D:
+	var turned := Basis(axis.normalized(), angle)
+	return Transform3D(turned, at - turned * at)
+
+
+## How far the bar is turned, radians to the left, for the bend that `wheel_angle` asks for. A fork slants, so that its wheel turns less on
+## the road than the bar does, and a leant wheel turns more.
+func bar_angle(fork: Dictionary) -> float:
+	var slant := Cabin.vector(fork.axis).normalized().y
+	var upright := sqrt(maxf(0.1, 1.0 - pow(global_basis.x.normalized().y, 2))) if is_inside_tree() else 1.0
+	return clampf(atan(tan(wheel_angle) * upright / slant), -fork.get("lock", 0.7), fork.get("lock", 0.7))
+
+
+## Radians that it leans to the left on its side stand. 0 for whatever stands by itself.
+func stand_lean() -> float:
+	for part in sheet.parts.values():
+		if part.role == "stand": return part.get("lean", 0.14)
+	return 0.0
 
 
 ## The rim, radians to the left. Hands stay on it, so a quarter turn stands for the whole lock, and small angles at speed still show.

@@ -47,12 +47,35 @@ func _process(dt):
 ## What the sheet holds
 
 `parts` with role, pivot and angle, `finishes`, `size` (long, wide without mirrors, high), `ends` (how far it reaches ahead of the origin and behind; without it half of `size` each), `plates`, `lights` (`beam`: where it starts, how far ahead and how high its edge meets the road;
-`glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `port`: where a charging plug goes in and which way it stands out, `driver`: where the driver's eyes are, without it `cabin.eye`, `paints` (colours, or names with pigment, metal and flake) and `share` for traffic, `rider` with the `hip` of whoever sits on it, for two wheels, `credit` that
+`glow`: the corner lamps; `own_turns`: ends whose indicators are dark until they blink; `day` false: no lamps by day, as on older cars), `port`: where a charging plug goes in and which way it stands out, `driver`: where the driver's eyes are, without it `cabin.eye`, `paints` (colours, or names with pigment, metal, flake and `also`, see below) and `share` for traffic, `rider` with the `hip` of whoever sits on it, for two wheels, `credit` that
 a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`, `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
 A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A car made for the other side has an `arc` that starts on the left and a
 stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. Finishes `brake`, `reverse`, `turn-l` and
 `turn-r` are lamps of their own where a car has them. `far.glb.bin`, made by `tools/vehicles/far.py`, is what `distant.gd` draws: the shared cars have one, of 6,000 to 15,000 triangles
 and up to 15 mm off. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
+
+## Two colours
+
+A second finish of kind `paint`, such as `roof`, keeps the colour that `finishes` gives it. A colour in `paints` may change it, or any other finish, with `also`: `{"pigment": "#ab1023", "also": {"roof": "same"}}` is a car in one
+colour, `{"also": {"roof": "#101010"}}` one with a black roof. `"same"` is the paint's own colour, with its metal and flake if that finish is paint too. One folder so carries every pair that a maker sells: do not copy a car for it.
+From afar all are still one draw. `distant.gd` tells the folder's material each set of other colours once, up to 15 sets of at most four finishes. `distant.put` takes `also` as its last argument.
+
+## Two wheels
+
+A scooter is such a folder too, `assets/bikes/vinfast_evo200` for one, and `car.gd` and `../streets/fleet.gd` take it like a car. Upright in the file, its origin on the ground between the axles. What its sheet has more:
+
+| Part | Role | Does |
+| --- | --- | --- |
+| `bar` | `fork`: `pivot`, `axis` (pointing up and back), `lock` | Handlebar, cowl, headlamp, mirrors. Turns about the slanting axis. A bend to the left turns it left, a little further than the wheel turns on the road |
+| `fork` | `fork` with `planted: true` | Legs, mudguard, brake. Turns along, and stays on the ground while the body nods |
+| `wheel-f` | `wheel` with `"on": "fork"` | Rolls about its axle and turns with the fork |
+| `wheel-r`, `arm` | `wheel`, `arm` | The motor in the wheel, and what holds it. Both stay on the ground while the body nods |
+| `stand` | `stand`: `pivot`, `axis`, `angle`, `lean`, `foot` | Folded in the file. `car.stand = 1.0` swings it out. Lean the scooter by `car.stand_lean()` to the left and the foot is on the ground |
+
+`rider` and `pillion` say where hips, wrists and ankles go, right side given, in the scooter's own metres, as `tools/people/crowd.py` wants them. Name the sheet there (`"ride-ID": "sheet.json#rider"`), and
+`fleet.gd` uses that pose if the model's `riders.clips` lists it. Otherwise it shifts its usual rider by the hips, and the hands may miss the bar by some centimetres. `rider.grips` is where a palm closes. A colour in `paints` may
+bring other finishes along: `"also": {"seat": "#4b3d37"}`. The wheels stand still in the sheet's frame: whoever moves it gives the lean, as `fleet.gd` does from the bend, and nothing rolls outwards on springs.
+`fleet` rows with `empty` stand on their stand, the bar turned to the left. `tests/anka_bike.gd` writes a scooter in 30 lines. `tools/vehicles/twowheel.py` has the parts to build one from photographs.
 
 ## Costs
 

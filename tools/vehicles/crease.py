@@ -43,14 +43,21 @@ class Creased:
         out = np.zeros(len(p))
         for at, way, high, left, right, sharp, tree in self.folds:
             _, i = tree.query(p)
-            w = p - at[i]
-            along = (w * way[i]).sum(1)
-            d = way[i][:, 0] * w[:, 1] - way[i][:, 1] * w[:, 0]
-            wide = np.where(d > 0, left[i], right[i])
+            along = ((p - at[i]) * way[i]).sum(1)
+            # Read between the samples. From the nearest one alone a fold that tapers climbs in steps of some hundredths of a millimetre,
+            # nothing to a ruler and ragged marks in gloss paint.
+            step = np.linalg.norm(at[1] - at[0])
+            k = np.clip(i + along / step, 0, len(at) - 1)
+            between = lambda a: np.interp(k, np.arange(len(at)), a)
+            t = np.stack([between(way[:, 0]), between(way[:, 1])], 1)
+            t /= np.linalg.norm(t, axis=1)[:, None]
+            w = p - np.stack([between(at[:, 0]), between(at[:, 1])], 1)
+            d = t[:, 0] * w[:, 1] - t[:, 1] * w[:, 0]
+            wide = np.where(d > 0, between(left), between(right))
             # Beyond an end only its own height, fading with the distance from it.
-            far = np.hypot(d, np.where((i == 0) | (i == len(at) - 1), along, 0))
+            far = np.hypot(d, np.where((k == 0) | (k == len(at) - 1), (w * t).sum(1), 0))
             r = np.sqrt(far**2 + sharp**2) - sharp
-            out += high[i] * np.clip(1 - r / wide, 0, 1) ** 2
+            out += between(high) * np.clip(1 - r / wide, 0, 1) ** 2
         return out
 
     def eval(self, u, v):

@@ -1,22 +1,27 @@
 shader_type spatial;
 // A whole car in one surface, for traffic some way off: every finish is a few numbers at its corners. See distant.gd.
 render_mode cull_disabled;
-varying flat vec4 look;     // rough, metal, what it is, flake
+varying flat vec4 look;     // rough, metal, what it is, and which of `others` it may take, from 1
 varying flat vec3 coat;
 varying flat float lamps;
+varying flat vec4 other;
+// Four for each set of colours: linear, and w 0 as the file has it, 1 this colour, 2 the car's paint. Set 0 is always the file's.
+uniform vec4 others[64];
 
 void vertex() {
 	look = CUSTOM0;
-	// INSTANCE_CUSTOM: the paint, and which lamps are lit: 1 lights, 2 brakes, 4 left, 8 right, 16 low beam.
+	// INSTANCE_CUSTOM: the paint, and which lamps are lit: 1 lights, 2 brakes, 4 left, 8 right, 16 low beam. From 32 on, the set of other colours.
 	coat = INSTANCE_CUSTOM.rgb;
-	lamps = INSTANCE_CUSTOM.a;
+	int said = int(INSTANCE_CUSTOM.a + .5), slot = int(look.w * 255. + .5);
+	lamps = float(said % 32);
+	other = slot > 0 ? others[said / 32 * 4 + slot - 1] : vec4(0.);
 }
 
 void fragment() {
 	int kind = int(look.z * 255. + .5), lit = int(lamps + .5);
 	vec3 own = pow(COLOR.rgb, vec3(2.2));
 	float open = COLOR.a;
-	ALBEDO = kind == 1 ? coat : own;
+	ALBEDO = kind == 1 || other.w > 1.5 ? coat : other.w > .5 ? other.rgb : own;
 	ROUGHNESS = look.x;
 	METALLIC = look.y;
 	SPECULAR = .5 * open;

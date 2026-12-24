@@ -35,6 +35,8 @@ not 305 by 152 mm, such as `[0.52, 0.11]`. Take a pattern that the country never
 `python3 -m tools.vehicles.far assets/cars/ID` writes `far.glb.bin`, the copy that `fleet.near` draws beyond some 34 m: what nobody sees from outside is left out, and the rest is up to 15 mm off, paint 4 mm.
 Six thousand triangles are the aim. Put it beside the whole car at 36 m before you believe it.
 
+A scooter is all small pieces: `python3 -m tools.vehicles.far assets/bikes/ID 2500 --small 45 --worst 24 --paint 6 --without disc,groove,thread,screen --loose --keep bar_black,bar_gloss`. The head of [far.py](far.py) says what each allows.
+
 # Cars from photographs
 
 Measure a car in ordinary photographs and build it, with numbers for everything that
@@ -66,6 +68,7 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Trim | `shapes` | Measured rails and outlines | Skins, tubes, slabs, thread |
 | Seats and covers | `upholstery.Cover` | A flat pattern and its seams | Puffed panels, tucks and stitches |
 | Wheels | `wheels` | A face-on trace, a profile, the tyre's size mark | Spokes, rim, tyre, disc |
+| Two wheels | `twowheel` | Measured edges, the slant of the fork legs, a tyre's size mark | A sheet lofted over lines that belong together (`walk`, `loft`), shapes that melt into each other (`melt`, `skinned`), steering axis, round tyre, springs, bars, badges on a sheet |
 | Cabin inside body | `tuck.Skin` | The finished shell | Interior parts held inside it |
 | Shade and one file | `pack.write` | `{(part, finish): [mesh, ...]}` | A GLB with nodes named `<part>_<finish>` |
 
@@ -79,6 +82,21 @@ the drawing's edges laid over the photograph. `GODOT` names the program.
 At run time `addons/anka_world/vehicles/bodywork.gd` reads the file and a data sheet
 that gives each finish its paint, cloth or glass and each part its pivot.
 
+## Calm reflections and crisp folds
+
+A panel can lie within 3 mm of every photograph and still look dented: gloss paint shows slopes, and a trace that wanders by a millimetre over 5 cm tilts it by a
+degree. Look at the sheets before anything is cut, with stripes mirrored in them (`recipes/cars/vinfast_vf7/zeb.py`, some seconds without the engine), and at the car
+in black in the street of `look.py`. Lines should run long and even. Rings and islands are dents.
+
+1. **The sheet carries the size, not the traces.** Few knots, half a metre and more apart, and more stiffness until the rings go. Compare the outlines before and
+   after: on the VF 7 eight times the stiffness left them where they were. For a bonnet or a window a polynomial of low order over the ground plan is better still.
+   What its edges miss is evened out along each edge and faded in over 10 to 15 cm.
+2. **The fold is added on top** with `crease.Creased`. Never bend the sheet to make it. Its line is a clean curve through the trace, with one height for each place
+   along it: a trace that grazes the edge of the panel doubles back, and the fold tears there. Let `high` run to 0 at both ends.
+3. **Widths:** `wide` 9 to 18 cm, `sharp` 16 to 22 mm for the soft folds of today's doors and bonnets, 3 to 5 mm for an edge that is pressed sharp.
+4. **Triangles finer than the fold:** `cell` at most half of `sharp`, or it comes out ragged.
+5. **Square at the middle:** a sheet that was lofted and never fitted needs one `fit(..., centre=("u0",))`, or both halves meet in a crease.
+
 ## What went wrong before, so that it need not again
 
 - Sideways positions stay soft until two photographs look almost straight at the front
@@ -88,6 +106,10 @@ that gives each finish its paint, cloth or glass and each part its pivot.
 - `Camera.sight` returns directions that are not of unit length.
 - A traced line must be the same physical edge in every photograph. Paint edge and
   rubber edge are 5 mm apart and look alike.
+- A studio picture cut out of a larger one has its lens axis anywhere: name it in `solve(loose=[...])`. Do so only if you must. Freed for two side views of a scooter it went 700 pixels astray, no mark
+  missed by more, and the whole frame stood 2.4 degrees out of square. The published length, which nobody had put in, showed it.
+- Lines between two sheets come out of smoothing up to 1 cm off. Give the second sheet the first one's edge as it came out, not the measured one again.
+- Where two sheets meet at a sharp edge the walls of the gap come out through the other one and draw a black stripe. Give them 1 to 2 mm of depth there.
 - `panels.cut` sets each edge back by half the gap plus what the rounding shows, so
   `gap` is the slot that is seen. Ask `panels.panel` for its `walls` to finish them dark.
 

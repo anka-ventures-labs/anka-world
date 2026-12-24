@@ -5,7 +5,7 @@ const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
-const KINDS := ["cars", "forecourt", "people", "sounds", "skies", "stones"]
+const KINDS := ["bikes", "cars", "forecourt", "people", "sounds", "skies", "stones"]
 const Fixture := preload("res://addons/anka_world/props/fixture.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
 
@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["cars", "forecourt", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["bikes", "cars", "forecourt", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -31,6 +31,7 @@ func run() -> void:
 				check(FileAccess.get_file_as_string(at.path_join(file)).length() > 100, "%s has no %s" % [at, file])
 			check(FileAccess.get_file_as_string("res://assets/README.md").contains("%s/%s" % [kind, name]), at + " is not in the list")
 	for name in DirAccess.get_directories_at("res://assets/cars"): car("res://assets/cars/%s/" % name)
+	for name in DirAccess.get_directories_at("res://assets/bikes"): bike("res://assets/bikes/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/forecourt"): fixture("res://assets/forecourt/%s" % name)
 	for name in DirAccess.get_directories_at("res://assets/people"): people("res://assets/people/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/sounds"): sounds("res://assets/sounds/%s/" % name)
@@ -118,6 +119,45 @@ func car(at: String) -> void:
 	var ends := Car.ends(sheet)
 	check(absf(ends.x + size.position.z) < 0.02 and absf(ends.y - size.end.z) < 0.02, at + " reaches %.3f ahead and %.3f behind, not as its sheet says" % [-size.position.z, size.end.z])
 	for plate in sheet.get("plates", []): check(not plate.has("picture"), at + " brings one region's number plate")
+	print("%s %.3f x %.3f x %.3f m" % [at.get_base_dir().get_file(), size.size.x, size.size.y, size.size.z])
+	body.free()
+
+
+# Two wheels, one behind the other: upright on the ground, no larger than published, and as light as a street full of them needs. How they steer and stand
+# is in tests/anka_bike.gd.
+func bike(at: String) -> void:
+	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "sheet.json"))
+	var dressed := Bodywork.new()
+	var body := Bodywork.read(at + "body.glb.bin")
+	root.add_child(body)
+	dressed.setup(body, sheet)
+	var size := bounds(body)
+	check(absf(size.position.y) < 0.015, at + " does not stand on the ground: %.3f" % size.position.y)
+	var ends := Car.ends(sheet)
+	check(absf(ends.x + size.position.z) < 0.015 and absf(ends.y - size.end.z) < 0.015, at + " reaches %.3f ahead and %.3f behind, not as its sheet says" % [-size.position.z, size.end.z])
+	check(absf(size.size.z / sheet.size[0] - 1.0) < 0.02, at + " is %.3f m long, and published are %.3f" % [size.size.z, sheet.size[0]])
+	var wide := 0.0
+	for node: MeshInstance3D in dressed.parts.bar:
+		if String(node.name).ends_with("_rubber"): wide = node.get_aabb().size.x
+	check(wide > sheet.size[1] * 0.88 and wide < sheet.size[1] + 0.01, at + " has grips %.3f m apart, and %.3f are published over all" % [wide, sheet.size[1]])
+	for key in ["wheel-f", "wheel-r"]:
+		var wheel: Dictionary = sheet.parts[key]
+		var tyre := dressed.node(key, "rubber").get_aabb()
+		check(absf(tyre.position.y) < 0.004 and absf(tyre.get_center().z - wheel.pivot[2]) < 0.005 and absf(tyre.get_center().x) < 0.002 and absf(tyre.size.y * 0.5 - wheel.radius) < 0.004, at + key + " is not where the sheet says")
+	check(absf(sheet.parts["wheel-f"].pivot[2] + sheet.parts["wheel-r"].pivot[2]) < 0.01, at + " does not have its origin between the axles")
+	for finish in ["beam", "tail", "turn-fl", "turn-fr", "turn-rl", "turn-rr"]: check(dressed.finishes.has(finish), at + " has no " + finish)
+	for finish in sheet.finishes: check(dressed.finishes.has(finish), at + " has a finish that nothing wears: " + finish)
+	for name in ["rider", "pillion"]:
+		for point in ["hip", "hands", "feet"]: check(sheet[name].has(point), at + " does not say where the %s of its %s are" % [point, name])
+	for plate in sheet.plates: check(not plate.has("picture"), at + " brings one region's number plate")
+	check(sheet.paints.size() > 1, at + " comes in one colour")
+	var count := {"body.glb.bin": 90000, "far.glb.bin": 2500}
+	for file in count:
+		var read := Bodywork.read(at + file)
+		var faces := 0
+		for node: MeshInstance3D in read.find_children("*", "MeshInstance3D", true, false): faces += node.mesh.surface_get_array_index_len(0) / 3
+		check(faces <= count[file], "%s%s has %d triangles" % [at, file, faces])
+		read.free()
 	print("%s %.3f x %.3f x %.3f m" % [at.get_base_dir().get_file(), size.size.x, size.size.y, size.size.z])
 	body.free()
 
