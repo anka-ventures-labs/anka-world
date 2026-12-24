@@ -121,7 +121,7 @@ func tube(path: PackedVector3Array, radius: PackedFloat32Array, sides: int, tint
 			var a := TAU * k / sides
 			ring.append(path[i] + (side * cos(a) + up * sin(a)) * r)
 		rings.append(ring)
-	skin(rings, tint, true)
+	skin(rings, tint, true, [], -1.0)
 
 
 ## A smooth sheet through rows of points, such as a hull, a dome or a sail.

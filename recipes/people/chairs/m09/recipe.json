@@ -1,0 +1,52 @@
+{
+ "id": "m09",
+ "source": {
+  "title": "Microsoft Rocketbox, Male_Adult_09",
+  "author": "Microsoft",
+  "page": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "licence": "MIT",
+  "taken": "2026-12-24"
+ },
+ "files": {
+  "model": {
+   "path": "Assets/Avatars/Adults/Male_Adult_09/Export/Male_Adult_09.fbx",
+   "sha256": "ebb89800dbad28b4352369c7149314e010806268a28d7f5bb954a4393bba3d00"
+  },
+  "body": {
+   "path": "Assets/Avatars/Adults/Male_Adult_09/Textures/m017_body_color.tga",
+   "sha256": "6959a7dca441963ac10b0f86df4b3191ad5da839c16a1fc972da8464b6807b65"
+  },
+  "head": {
+   "path": "Assets/Avatars/Adults/Male_Adult_09/Textures/m017_head_color.tga",
+   "sha256": "5e4b4af1dc24660607fb96cebdafacae649f36d4a7bc8af99178634126664cb8"
+  },
+  "hair": {
+   "path": "Assets/Avatars/Adults/Male_Adult_09/Textures/m017_opacity_color.tga",
+   "sha256": "510c4b20b534a1b3d488638a33319968c4108f1aac887ab50188a77980cf1bc0"
+  }
+ },
+ "motions": {
+  "sit": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_breathe_01.max.fbx",
+   "sha256": "8e4dae334b6036bf7da539e2763d57b453b4f382cb1b024e441f5329ce66ea0c"
+  },
+  "rest": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_idle_neutral_01.max.fbx",
+   "sha256": "c5aeab85a7daa50770f70644b1651ff7811594500a702e8b454e7386566e1df2"
+  },
+  "look": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_idle_look_around.max.fbx",
+   "sha256": "08fbd2b1a75fa6c697e652905749187bc0cd5647d20bc6184d618032972cf3c2"
+  },
+  "ease": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_idle_relaxed_01.max.fbx",
+   "sha256": "f5d2ebb6c21e0067a9c9b065ff9d14f2ac3dba688b6eec9090b6e8f3af55e7d7"
+  },
+  "talk": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/m_sit_chair_gestic_shrug_01.max.fbx",
+   "sha256": "e5ed5b720dad5d6fde47e6da0c599f3a34716ff44022eb88979c589fa999ba1e"
+  }
+ },
+ "seat": 0.46
+}

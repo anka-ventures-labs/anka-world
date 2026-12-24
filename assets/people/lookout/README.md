@@ -1,6 +1,6 @@
-# Eight people who stand about
+# Ten people who stand about
 
-Four women and four men who look round, talk, listen or take a picture: visitors at a lookout, a queue, a corner. For three metres and further. Their mouths do not move and
+Five women and five men who look round, talk, listen or take a picture: visitors at a lookout, a queue, a corner. For three metres and further. Their mouths do not move and
 their clothes do not fold, so whoever the player speaks with needs more than this.
 
 ```gdscript
@@ -11,7 +11,7 @@ visitors.step(delta, eye)          # every drawn frame
 | | |
 | --- | --- |
 | `f17`, `m01`, `m16` | `stand`, `look`, `look2`, `picture`. A telephone in the right hand all the time |
-| `f08`, `f12`, `f13`, `m04`, `m06` | `stand`, `look`, `look2`, `talk`, `listen`. Put two or three together, a metre apart, turned to each other |
+| `f03`, `f08`, `f12`, `f13`, `m04`, `m06`, `m09` | `stand`, `look`, `look2`, `talk`, `listen`. Put two or three together, a metre apart, turned to each other |
 | Each | 4,700 to 6,400 triangles in one draw, 0.7 to 1.6 MB |
 | Origin | On the ground between the feet, -Z ahead, metres, as tall as the original |
 

@@ -11,6 +11,8 @@ The recipe names the person's files and the recorded motions (each with its SHA-
 `holds` is a thing that both hands hold up in the middle of the motion `in`: wide from hand to hand, high and thick. It stays in `hand` from then on, whose
 fingers keep the grip that this motion begins with.
 
+`seat`, 0.45 say, is how high somebody is to sit whose motions were recorded on another chair: the hips go there and the knees bend, the feet stay.
+
 The first motion's first frame is the stance. All must begin and end in it, as Rocketbox's do, or nearly: then any may follow any. The tool says
 how far they are from it, and leads them over in half a second.
 Writes OUT/standing.glb.bin, the mesh in that stance on the ground, facing -Z, with four bones for each corner; OUT/standing.webp.bin, its picture;
@@ -79,6 +81,47 @@ def carry(rest, at, parent, turn, hips, top):
     return by, there
 
 
+def lower(by, there, names, parent, down):
+    """Everybody's hips `down` metres lower and the feet where they were: thigh and calf keep their lengths, and the knee goes on pointing where it did."""
+    feet = {i for s in "LR" for i in under(parent, names.index(f"{s} Foot"))}
+    was = there.copy()
+    there[:, [i for i in range(len(names)) if i not in feet]] -= [0, down, 0]
+    for s in "LR":
+        hip, knee, foot = (names.index(f"{s} {part}") for part in ("Thigh", "Calf", "Foot"))
+        h, a = there[:, hip], there[:, foot]
+        one, two = (np.linalg.norm(was[:, b] - was[:, a], axis=1) for a, b in ((hip, knee), (knee, foot)))
+        way = a - h
+        far = np.linalg.norm(way, axis=1)
+        if (far > one + two).any() or (far < np.abs(one - two)).any(): raise SystemExit("no leg bends that far")
+        way /= far[:, None]
+        along = (one**2 - two**2 + far**2) / (2 * far)
+        out = was[:, knee] - was[:, hip]
+        out -= way * (out * way).sum(1, keepdims=True)
+        # A straight leg does not say which way its knee goes: as in the frames in which it does.
+        size = np.linalg.norm(out, axis=1)
+        bent = size > 0.02 * one
+        if not bent.any(): raise SystemExit("legs that are straight all the time do not say which way their knees bend")
+        near = np.flatnonzero(bent)[np.abs(np.arange(len(out))[:, None] - np.flatnonzero(bent)).argmin(1)]
+        out = out[near] - way * (out[near] * way).sum(1, keepdims=True)
+        out /= np.linalg.norm(out, axis=1, keepdims=True)
+        new = h + way * along[:, None] + out * np.sqrt(np.maximum(one**2 - along**2, 0))[:, None]
+        for top, end, a0, b0, a1, b1 in ((hip, knee, was[:, hip], was[:, knee], h, new), (knee, foot, was[:, knee], was[:, foot], new, a)):
+            turn = np.stack([Rotation.align_vectors(q[None], p[None])[0].as_matrix() for p, q in zip(b0 - a0, b1 - a1)])
+            for i in set(under(parent, top)) - set(under(parent, end)):
+                there[:, i] = np.einsum("fij,fj->fi", turn, was[:, i] - a0) + a1
+                by[:, i] = np.einsum("fij,fjk->fik", turn, by[:, i])
+    if not (np.isfinite(by).all() and np.isfinite(there).all()): raise SystemExit("a leg went nowhere")
+    return by, there
+
+
+def seat_of(body):
+    """How high the underside of thighs and hips is, and how far ahead of the feet's origin the hips are. Nothing for who stands."""
+    hips, head = (body["home"][body["bones"].index(name)] for name in ("Pelvis", "Head"))
+    if hips[1] > 0.55 * head[1]: return None
+    near = (np.abs(body["v"][:, 2] - hips[2]) < 0.18) & (np.abs(body["v"][:, 0] - hips[0]) < 0.2)
+    return [round(float(np.quantile(body["v"][near, 1], 0.04)), 3), round(float(hips[2]), 3)]
+
+
 def pose(v, n, home, turn, where, most, share):
     """Corners and directions with their bones turned by `turn` round `home` and brought to `where`."""
     there, way = np.zeros(v.shape), np.zeros(n.shape)
@@ -89,7 +132,7 @@ def pose(v, n, home, turn, where, most, share):
     return there, way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
 
 
-def stand(z, clips, order, holds=None):
+def stand(z, clips, order, holds=None, down=0.0):
     """The stance and every motion as turns and ways from it, in the drawn frame: -Z ahead, the ground at 0. `order` names the clips."""
     short = lambda row: [str(n).removeprefix("Bip01 ") for n in row]
     names, said, parent = short(z["names"]), short(clips["names"]), z["parent"]
@@ -131,6 +174,7 @@ def stand(z, clips, order, holds=None):
             turn[f, i] = Rotation.from_rotvec(gap * s[f]).as_matrix() @ stance[0][i]
         hips = stance[1] + (hips - stance[1]) * s[:, None]
         by, there = carry(rest, at, parent, turn, hips, top)
+        if down: by, there = lower(by, there, names, parent, down)
         # Fewer frames, both ends kept.
         long = (len(turn) - 1) / rate
         frames = np.linspace(0, len(turn) - 1, max(round(long * RATE), 1) + 1).round().astype(int)
@@ -200,7 +244,11 @@ def main(recipe_path, sources, out, tmp=None):
                 raise SystemExit(f"{path} is not the file that the recipe was written for: {sum_}")
     files = {k: p for (kind, k), p in find.items() if kind == "files"}
     z = seat.read(files["model"], recipe["id"], tmp)
-    body, rows, places, apart = stand(z, motions([p for (kind, _), p in find.items() if kind == "motions"], tmp), recipe["motions"], recipe.get("holds"))
+    clips = motions([p for (kind, _), p in find.items() if kind == "motions"], tmp)
+    body, rows, places, apart = stand(z, clips, recipe["motions"], recipe.get("holds"))
+    if "seat" in recipe:
+        if not (sits := seat_of(body)): raise SystemExit("a seat is named, and in these motions nobody sits")
+        body, rows, places, apart = stand(z, clips, recipe["motions"], recipe.get("holds"), sits[0] - recipe["seat"])
     if apart > 1.6:
         raise SystemExit(f"the motions do not begin and end in one stance: a bone is {np.degrees(apart):.0f} degrees off")
     texels = recipe.get("texels", 768)
@@ -231,6 +279,7 @@ def main(recipe_path, sources, out, tmp=None):
     feet = [body["bones"].index(s + " Foot") for s in "LR"]
     slide = float(np.linalg.norm((where[:, feet] - where[0, feet])[:, :, [0, 2]], axis=2).max())
     about = dict(id=recipe["id"], tall=round(float(body["v"][:, 1].max()), 3), room=[low.round(3).tolist(), high_.round(3).tolist()], bones=body["bones"], motions=places)
+    if sits := seat_of(body): about["seat"] = sits
     if pictures[-1] == "hair":
         about["hair"] = round(2 / 3, 5)
     (out / "standing.json").write_text(json.dumps(about, indent=1) + "\n")

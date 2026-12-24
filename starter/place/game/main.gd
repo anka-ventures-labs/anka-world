@@ -14,6 +14,7 @@ const Town := preload("res://addons/anka_world/streets/town.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Parked := preload("res://addons/anka_world/streets/lot_cars.gd")
 const Visitors := preload("res://addons/anka_world/people/visitors.gd")
+const Gathering := preload("res://addons/anka_world/people/gathering.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Hud := preload("hud.gd")
 const Ears := preload("ears.gd")
@@ -41,6 +42,7 @@ var ride: Ride
 var dash: Dash
 var parked: Parked
 var visitors: Visitors
+var gathering: Gathering
 var hud: Hud
 var ears: Ears
 var keep: Keep
@@ -122,6 +124,11 @@ func build() -> void:
 		visitors = Visitors.new()
 		add_child(visitors)
 		visitors.set_down(JSON.parse_string(FileAccess.get_file_as_string("res://data/people.json")), "res://assets/people/lookout", ground)
+	# A beach or a market that fills and empties with the hours: addons/anka_world/people/gathering.gd.
+	if FileAccess.file_exists("res://data/gathering.json"):
+		gathering = Gathering.new()
+		add_child(gathering)
+		gathering.set_down(JSON.parse_string(FileAccess.get_file_as_string("res://data/gathering.json")), "res://assets/people", ground)
 	walker.setup(ground)
 	var start := vector(place.start.at)
 	if town: start = town.footing.standing(start)
@@ -253,6 +260,7 @@ func _process(dt: float) -> void:
 	if town: town.follow(camera.position)
 	if parked: parked.sync(camera.global_position)
 	if visitors: visitors.step(dt, camera.global_position)
+	if gathering: gathering.step(dt, camera, Gathering.full(clock.hour, rain))
 	if ride:
 		dash.show_now({"hour": clock.hour, "music": ears.radio.line()})
 		ride.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "page": dash.page()})
@@ -310,6 +318,7 @@ func capture(folder: String) -> void:
 			drops.sync(1 / 60.0, camera.position, rain, rig.day)
 			if parked: parked.sync(camera.position)
 			if visitors: visitors.step(1 / 60.0, camera.position)
+			if gathering: gathering.step(1 / 60.0, camera, Gathering.full(clock.hour, rain), true)
 			if ride:
 				ride.step(1 / 60.0)
 				ride.show_at(1 / 60.0, camera, {"daylight": rig.day, "rain": rain})
