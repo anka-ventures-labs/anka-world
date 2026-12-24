@@ -1,0 +1,83 @@
+{
+	"name": "Service pistol",
+	"source": {
+		"credit": "\"Beretta M9A1\" (https://sketchfab.com/3d-models/beretta-m9a1-94b88255551048d7990252946b5195be) by Hung Do (https://sketchfab.com/hungdo), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts regrouped, hammer cocked, brands removed.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-070/94b88255551048d7990252946b5195be.glb",
+		"sha256": "33a21bffe870e413a735be9a46a20d4bceec7a479fcfe97ec6056e9ed4a3a0af"
+	},
+	"about": "MEASURED: scaled to 217 mm, published for this pattern, https://en.wikipedia.org/wiki/Beretta_M9 as quoted by a search, page not opened. It then stands 140 mm high, published as 137 to 140, and the barrel is 130 mm long, published as 125. The origin is on the bore above the trigger. The hammer lay forward in the source and is turned 50 degrees back here, ready to fire. The light can be hidden. The handwritten marks 14 and 08 and a stock number are the maker's of the model and stay",
+	"scale": 0.0966162,
+	"turn": [[0, 0, -1], [0, 1, 0], [1, 0, 0]],
+	"origin": [0, 0.12795, 0.00483],
+	"moved": [{"pick": {"from": "M9_pistol:M9", "low": [-0.0038, -0.0296, 0.0619], "high": [0.0038, 0.0053, 0.0829]}, "turn": [50, 0, 0], "about": [0.0, -0.0235, 0.0752]}],
+	"rest": "Body",
+	"nodes": {
+		"Hammer": {
+			"loose": [
+				{"from": "M9_pistol:M9", "low": [-0.0036, -0.03, 0.055], "high": [0.0036, 0.0125, 0.105]},
+				{"from": "M9_pistol:M9", "low": [-0.0019, -0.0269, 0.0718], "high": [0.0018, -0.0201, 0.0786]}
+			],
+			"at": [0.0, -0.0235, 0.0752]
+		},
+		"Barrel": {"loose": [{"from": "M9_pistol:M9", "low": [-0.0077, -0.0184, -0.1211], "high": [0.0077, 0.0077, 0.0098]}], "at": [0, 0, -0.05]},
+		"Magazine": {
+			"loose": [
+				{"from": "M9_pistol:M9", "low": [-0.0108, -0.1222, 0.0208], "high": [0.0109, -0.0064, 0.0812]},
+				{"from": "M9_pistol:M9", "low": [-0.0129, -0.1273, 0.0406], "high": [0.0129, -0.1203, 0.0814]},
+				{"from": "M9_pistol:M9", "low": [-0.0077, -0.0338, 0.0251], "high": [0.0028, -0.0234, 0.0552]},
+				{"from": "M9_pistol:M9", "low": [-0.0063, -0.0164, 0.0218], "high": [0.0042, -0.0059, 0.0518]},
+				{"from": "M9_pistol:M9", "low": [-0.0031, -0.0256, 0.0231], "high": [0.0074, -0.0151, 0.0531]},
+				{"from": "M9_pistol:M9", "low": [-0.0022, -0.0413, 0.0271], "high": [0.0083, -0.0309, 0.0571]}
+			],
+			"at": [0.0, -0.0651, 0.0512]
+		},
+		"Slide": {
+			"loose": [
+				{"from": "M9_pistol:M9", "low": [-0.0137, -0.0276, -0.1146], "high": [0.0137, 0.0132, 0.0816]},
+				{"from": "M9_pistol:M9", "low": [-0.0065, 0.0064, 0.0512], "high": [0.0066, 0.0132, 0.0612]},
+				{"from": "M9_pistol:M9", "low": [-0.016, -0.0071, 0.0459], "high": [0.0134, 0.0066, 0.0664]},
+				{"from": "M9_pistol:M9", "low": [0.0093, -0.0067, 0.0445], "high": [0.0168, 0.0045, 0.0613]},
+				{"from": "M9_pistol:M9", "low": [0.0037, -0.0005, 0.0023], "high": [0.0098, 0.0052, 0.0407]},
+				{"from": "M9_pistol:M9", "low": [0.0, 0.0013, 0.0418], "high": [0.0038, 0.0089, 0.0516]}
+			],
+			"at": [0, 0, 0]
+		},
+		"Trigger": {"loose": [{"from": "M9_pistol:M9", "low": [-0.0048, -0.0607, -0.0095], "high": [0.0048, -0.0271, 0.0127]}], "at": [0.0, -0.0323, 0.0029]},
+		"Light": {"parts": ["M9_pistol:XC2", "M9_pistol:Glass3"], "at": [0.0, -0.0275, -0.058]},
+		"Muzzle": {"at": [0.0, 0.0, -0.1207]},
+		"Eye": {"at": [0, 0.0128, 0.35]},
+		"Ejection": {"at": [0.008, 0.014, -0.012]},
+		"Grip": {"at": [0, -0.07, 0.056]},
+		"Fore": {"at": [0, -0.07, 0.032]}
+	},
+	"materials": {
+		"material": {
+			"blank": [
+				[528, 878, 776, 899],
+				[250, 846, 473, 862],
+				[30, 918, 156, 940, "out"],
+				[635, 559, 734, 572],
+				[42, 380, 174, 399, "out"],
+				[42, 520, 126, 532],
+				[985, 495, 1019, 516],
+				[947, 985, 969, 1021],
+				[481, 166, 497, 170, "out"],
+				[475, 170, 503, 175, "out"],
+				[470, 175, 508, 182, "out"],
+				[466, 182, 512, 196, "out"],
+				[470, 196, 508, 203, "out"],
+				[475, 203, 503, 208, "out"],
+				[481, 208, 497, 212, "out"],
+				[410, 374, 426, 378, "out"],
+				[404, 378, 432, 383, "out"],
+				[399, 383, 437, 390, "out"],
+				[395, 390, 441, 404, "out"],
+				[399, 404, 437, 411, "out"],
+				[404, 411, 432, 416, "out"],
+				[410, 416, 426, 420, "out"]
+			]
+		},
+		"material_1": {"called": "light", "blank": [[50, 13, 100, 160, "out"], [362, 22, 404, 150, "out"], [82, 488, 130, 536, "out"], [336, 635, 453, 657]]},
+		"Glass": {"called": "lens", "alpha": "BLEND"}
+	}
+}

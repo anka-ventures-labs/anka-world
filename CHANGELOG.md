@@ -367,6 +367,31 @@ A charging post and a petrol pump measured from photographs, and the tools that 
   has `cable()`.
 - `tools/vehicles/pack.py`: `seams`. Thinning weighs shading by area and gave up the narrow dark row along a gap, so its dark ran across the next wide triangle. Off by default: cars come out as before.
 
+## How a shot feels · 24 December 2026
+
+The weapons had right numbers and played flat. This is what lies between the trigger and the hit, with a sniper rifle as the first example.
+
+- `weapons/aim.gd`: how somebody holds a gun. To the eye, breath, wander by stance and effort, holding the breath, the lag behind a quick turn, steps, and a kick that comes from momentum, so a pistol
+  and a .50 differ without tuning. The three scoped rifles show more of it by `hold.feel`, set by eye.
+- `weapons/scope.gd`: the picture through a telescopic sight, with marks of true angles, power, turrets that click, and the shadow that closes in when a kick takes the eye from the tube.
+- `weapons/wake.gd`: the bent air behind a bullet, which shows where a miss went.
+- `weapons/impact.gd` and `surfaces.json`: dust, chips, sparks, a column of water and marks that stay, on fourteen kinds of surface, by energy.
+- `weapons/report.gd`: a shot as it is heard at the muzzle, beside the way of the bullet and far off, and what it hits, each when the sound arrives.
+- `weapons/jolt.gd`: a blade stands still for a moment when it bites, and a blast is felt when its wave arrives. `weapons/trail.gd`: the smoke behind a rocket.
+- `weapons/hands.gd` and `assets/hands`: two arms, in three sets, that hold every weapon and work it: bolt, slide, pump, magazine, shells, cylinder, crank, swings and throws.
+- `tools/weapons/hand_poses.py` measures how hands lie from photographs: 314 hands from 269 public-domain pictures, looked at one by one. Nothing of the photographs is in the repository.
+- `weapons/belt.gd`: the belt of a machine gun. `moves.flip`: a folding knife opens by its spring and is folded by hand.
+- A long staff, a tiger fork and a police baton are made here from published sizes, by `limbs` in `tools/weapons/dress.py`. The old baton is gone: its maker's page says it came after one in a known game.
+- `models.json` says for every model what its maker says of the origin: 27 of 43 clear, 16 silent, none doubtful. `tests/weapon_roster.py` fails when that is missing.
+- `tools/weapons/range.gd`: a range to play on with every weapon that was built: guns, launchers, grenades and hand weapons. `tests/weapon_ranges.py` uses each of them on it, and once goes through them all by key and mouse.
+- Five models: a 9 mm service pistol, which the roster lacked, and better ones for the sawn-off shotgun, the .50, the hunting rifle and the police submachine gun. Chosen from the metadata of all 798,759 models
+  of the collection. For these five `models.json` quotes what the makers say of the origin. That is still to be done for the others.
+- 19 more sounds in `assets/sounds/guns`, all CC0: heavy rifles and .45 pistols in an open field, the crack of real bullets, hits, breath and handling. Several are stand-ins, and its README says which.
+- Two new fields in the sheets: `hold.feel`, how much more a kick shows than momentum gives, and `scope`.
+- `tools/weapons/build.py` builds the sniper rifle with all others, as `bolt_300wm`.
+- Beside it, `tests/starter.py` no longer fails on a busy machine: it asked for a step to take 0 s.
+- Existing places see no change until they use these.
+
 ## Stones where they lie · 24 December 2026
 
 Boulders measured one by one from a public laser survey, and scans to stand in their places.
@@ -403,6 +428,17 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - An independent review found that a walker could edge into a parked car along its side, and stand on nothing a hair beyond the ground's edge, that a line with points far apart or with a corner misplaced or lost the survey, and
   that a bend tighter than the car park gave ground that folds over. Each has a test now. `lot.read` gives the ground without a picture, for a game that runs without one, and `lot.open` may be called again.
 
+## Things that break · 24 December 2026
+
+Panes, crates, brick walls, slabs and plaster boards that come apart where they are hit: `addons/anka_world/breaking`.
+
+- A part is cut where it was hit, into pieces that fill it exactly. Pieces hold on to their neighbours, and what hangs on nothing falls in one lump and may break again where it lands. A wall that has lost its foot comes down.
+- Cracks in glass are counted on two photographs. Toughness, splinters and stones are estimates by eye, and say so.
+- On the weapon range: two windows, a brick wall, a slab, a plaster board and nine crates. Of 30 guns and launchers 29 break glass and plaster or, launchers, the wall and a crate. A stun gun breaks nothing. Pistols leave the slab whole. Blades break glass and plaster, only the hardest blows a crate.
+- It needs Jolt, so `project.godot` of this repository now asks for it. All tests give the same result with it. An existing place sees no change until it uses `breaking`.
+- An independent review found fifteen faults the tests had not seen, among them: parts longer than 0.2 m were not joined, whole crates were cleared away as rubble, a lump freed by the game crashed the engine, bullets flew through
+  the joints of a wall, and a shotgun emptied a whole window. All are fixed and each has a test, but for the wear of a slab, which is under "Cannot". A second look at the fixes found six more, also fixed.
+- Not judged by a person: how it looks and sounds in motion, and what it costs on the target machine. A large brick wall drops a frame or two when hit.
 ## Play in a browser · 24 December 2026
 
 - `tools/play/stream`: a place runs on one computer and is played in a browser on another, with picture, sound, keys, mouse and fingers. For a private network. Needs Node and ffmpeg, no package.
@@ -425,6 +461,18 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
   stayed on a material when drawn sand took it over. Each has a test now.
 - `interface/legend.gd` is hidden from the start, until it has something to show. A place that put its credits beside an empty key sheet drew them as a line down the middle of the screen.
 
+## People who are hit · 24 December 2026
+
+`addons/anka_world/reacting`: people rock, step to catch themselves, fall with their arms out, lie, get up, hold where it hurts, limp and die.
+
+- Stands on [godot-active-ragdoll](https://github.com/DanilKhmyrov/godot-active-ragdoll) (MIT), brought in at a pinned commit by a script that holds our 17 changes. Three open projects were compared, two of them with the same blows on the same person.
+- Getting up, limping and holding the belly are recorded people from the CMU database. The get-up that starts most like somebody lies is taken. Falling is physics.
+- `assets/walkers/rocketbox`: a man and a woman with skeletons and 12 clips, 3 MB, made by `tools/reacting`.
+- On the weapon range five people stand and walk. Tried with all 30 guns and launchers. How much somebody bears is made up there and belongs to each game.
+- Existing places see no change. Needs Jolt.
+- Not judged by a person: how it looks in motion, and what it costs on the target machine. Reaction times come from studies as a search quoted them, the papers were not open to us.
+- An independent review found fourteen faults the tests had not seen, among them: whoever had got up once could hardly be knocked over again, people were drawn for one frame metres away as they got up, they got up
+  through walls and at the height they had fallen from, and one swing of a sword struck them up to five times. All are fixed and tested, but for the feet that slide a little, which is under "Cannot". A second look found seven more, among them people put under the ground beside a bench. Also fixed: they now look for a place with room.
 ## Ground out of several models · 24 December 2026
 
 - `tools/measuring/ground.py` takes a list of height models, the best first. Each fills what those before it leave open and is bent to meet them, so a survey of a coast can go on into the hills behind it.
@@ -526,6 +574,7 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   running. And the words about the source said more than it does.
 - `threads.gd`: `settle()` lets a game quit. Godot 4.7.2 never ends if work of low priority still waits for its turn at that moment, and a group that is done can leave some behind on a busy machine. It could also have caught somebody who
   plays. `landscape/land.gd` and `planting/thicket.gd` call it when they leave the tree. `tests/anka_quit.gd` hangs every time without it.
+  Checked afterwards with six runs of `anka_country` side by side: 71 of 262 hung without it, none of 298 with it. It is [a known fault of Godot](https://github.com/godotengine/godot/issues/126038) without a repair so far.
 
 ## A road longer than one place · 24 December 2026
 
@@ -574,3 +623,29 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   street of two, crowns without trunks from a low floor, a band of nothing between houses and skyline from 150 m up, sides of cars missing for an eye aside, and houses without a light at night.
 - The ground is painted in order and leaves no depth. Before, its patches lay on each other in steps of 0.12 m, and the last of 25 stood 3 m above the street.
 - `tests/outlook.py` casts rays at patches and cars from three eyes and spoils 1,000 plans. `tests/anka_outlook_views.gd` counts holes and flicker from 18 eyes on a real renderer. Both renderers were looked at by software rendering only, by day, evening and night.
+## Large data outside Git · 24 December 2026
+
+- `tools/play/store.py`: a stretch of road is some 40 MB, a hundred of them too much for Git. `put` packs what a place names into a store, a folder that a cloud drive or a disk shows, and writes size and hash into a list that belongs in Git.
+  `get` brings back the same bytes, from a folder or an https address. It opens nothing whose hash is wrong, looks at all of a pack before it writes any of it, goes through no links, and never over files that were changed here unless told to, nor
+  over one that somebody saves in that moment. Packs are never replaced, so an older state of the place finds its own.
+- `tests/store.py`: there and back, damaged, swapped and hostile packs, links that lead out, and changed files that stay.
+- A second look by the same model found narrower gaps, mended too: a folder that turns into a link while a pack is laid out, a file that somebody saves in the moment in which the disk fills up, a folder that stays out with all that is in it,
+  a list with wrong counts beside right files, and files that change while a slow drive takes the pack.
+
+## Scrub at a fair price · 24 December 2026
+
+- `planting/leaf.gdshader`, `far.gdshader`: leaves are drawn with the solid things and no longer with the transparent ones. A frame in open scrub took 16.9 ms on an M2 and takes 13.7, one among cypresses 11.3 instead of 13.1. The edges
+  are left to SMAA, which a game has to switch on. 18 views before and after look alike, and in motion the leaves flicker no more.
+- `planting/thicket.gd`: `shade` tells how far plants throw shade. `onward/road.gd` sets 50 m for scrub. Trees throw it as far as before.
+
+## Ground below trees · 24 December 2026
+
+- `tools/landscape/growth.py` writes `floor.webp` beside what grows: where crowns and their shadows hide the ground in a photograph, and the colour of the open ground around. `landscape/ground.gd` has `below()` for it, and `onward/stretch.gd`
+  takes it when it is there. A wood had its shadows twice, from the photograph and from the sun of the game, and counted as scrub besides: at three in the afternoon one stood on black. Half a megabyte for a stretch of 4 km.
+  What the ground is like below real trees nobody has seen from the air, so leaf litter is not in it.
+- It holds as far as the game draws the sun's shade, `shade` in the look of a road, 100 m. Beyond that the photograph stays as it was.
+- `tools/polyhaven.py` `told()`: how Godot is to keep a picture, now also beside the photographs that `colour.py`, `growth.py` and `far.py` write. Without that word they lay in the graphics card uncompressed and without smaller copies.
+  `ground.gd` `picture()` reads such a picture from its file as long as Godot has not imported it, as in a fresh copy out of Git.
+- `growth.py` read the photograph a metre southeast of what the laser had surveyed, half a cell. Trees stand where they stood, their tone and the edge of the green move by that metre.
+- A review by another model found ten faults in this and the two entries above, half of them in the store. All are mended.
+- `planting/thicket.gd`, `growth.gd`, `onward/grown.gd`: everything that several threads reckon with has a type. Without one Godot could crash in the first seconds: `threads.gd` says why.

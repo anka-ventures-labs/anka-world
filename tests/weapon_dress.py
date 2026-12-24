@@ -418,3 +418,95 @@ else:
     assert left <= 120 and np.allclose(box("Body"), [[-.1, -.02, -.02], [.1, .02, .02]], atol=1e-6), left
 
 print("PASS weapon model: parts, metres, brand, wear, own paint, loose pieces and every kind of source")
+
+# Limbs: bodies along a line. Two unlike ones, a thin round bar with a bend and a stout square one: closed, facing outward, of the thickness asked for.
+import limbs  # noqa: E402
+
+bar = dict(name="Bar", finish="wood", path=[[0, 0, 0], [0, .01, -.3], [0, 0, -.6]], size=[.02, .02, .02], ends=[.002, .002], knots=[[.3, 90, .012, .002]])
+post = dict(name="Post", finish="iron", path=[[0, 0, 0], [0, .2, 0], [0, .4, 0]], size=[[.05, .03]] * 3, corner=8, sides=32)
+hoop = dict(name="Hoop", finish="iron", path=[[.05 * np.cos(a), .05 * np.sin(a), 0] for a in np.linspace(0, 2 * np.pi, 13)], size=[.01] * 13, step=.01)
+
+
+def body(piece):
+    """Its volume, once it is sure that every edge has two sides that agree which way is out."""
+    _, weld = np.unique(np.round(piece["spot"], 7) + 0., axis=0, return_inverse=True)
+    face = weld.ravel()[piece["face"]]
+    face = face[(face[:, 0] != face[:, 1]) & (face[:, 1] != face[:, 2]) & (face[:, 2] != face[:, 0])]
+    edges = np.concatenate([face[:, [0, 1]], face[:, [1, 2]], face[:, [2, 0]]])
+    assert len(np.unique(edges, axis=0)) == len(edges) and {tuple(e) for e in edges} == {tuple(e[::-1]) for e in edges}, piece["name"] + " is open or folded"
+    a, b, c = (piece["spot"][piece["face"][:, k]] for k in range(3))
+    way = np.cross(b - a, c - a)
+    whole = np.linalg.norm(way, axis=1) > 1e-10
+    assert ((way * piece["normal"][piece["face"]].sum(1)).sum(1)[whole] > 0).all(), piece["name"] + " faces inward"
+    return (a * np.cross(b, c)).sum() / 6
+
+
+grown = [limbs.limb(bar), limbs.limb(post), limbs.limb(hoop)]
+for piece, want in zip(grown, (np.pi * .01 ** 2 * .601, .05 * .03 * .4, np.pi * .005 ** 2 * np.pi * .1)):
+    assert .92 * want < body(piece) < 1.02 * want, (piece["name"], body(piece) / want)
+assert np.allclose(np.ptp(grown[1]["spot"], axis=0), [.05, .4, .03], atol=1e-5) or np.allclose(np.ptp(grown[1]["spot"], axis=0), [.03, .4, .05], atol=1e-5)
+swollen = np.linalg.norm(grown[0]["spot"] - [0, .01, -.3], axis=1)
+assert .0115 < swollen[abs(grown[0]["spot"][:, 2] + .3) < .002].max() < .0125, "a knot stands out as far as it was told"
+
+# Unrolled: every strip its own place in the picture, at one scale, and still the same bodies.
+packed = limbs.pack(grown)
+size, taken = 512, np.zeros((512, 512), int)
+for number, piece in enumerate(packed):
+    assert piece["uv"].min() > 0 and piece["uv"].max() < 1 and np.isclose(body(piece), body(grown[number]))
+    for part in dress.loose({**piece, "tangent": piece["spot"], "spot": np.c_[piece["uv"], np.zeros(len(piece["uv"]))]}):
+        low, high = (part["uv"].min(0) * size).astype(int), np.ceil(part["uv"].max(0) * size).astype(int)
+        assert not taken[low[1]:high[1], low[0]:high[0]].any(), "two strips on one place"
+        taken[low[1]:high[1], low[0]:high[0]] = 1
+scales = [np.linalg.norm(p["uv"][p["face"][:, 1]] - p["uv"][p["face"][:, 0]], axis=1).sum() / np.linalg.norm(p["spot"][p["face"][:, 1]] - p["spot"][p["face"][:, 0]], axis=1).sum()
+          for p in packed]
+assert max(scales) / min(scales) < 1.15, scales
+
+# A relief leans the way it rises, whichever way the texture runs: a slope up to +X looks to -X.
+x, y = np.meshgrid(np.arange(32) * .001, np.arange(32) * .001)
+flat = np.stack([x, y, 0 * x], -1)
+for sign, w in ((1, 1), (1, -1), (-1, 1)):
+    side, up = np.zeros((32, 32, 4)) + [sign, 0, 0, w], np.zeros((32, 32, 3)) + [0, 0, 1]
+    lean = limbs.slopes(.1 * x + .2 * y, flat, side, up, np.zeros((32, 32), int))[5:-5, 5:-5]
+    world = side[5:-5, 5:-5, :3] * lean[..., :1] + np.cross(up, side[..., :3])[5:-5, 5:-5] * w * lean[..., 1:]
+    assert np.allclose(world, [-.1, -.2, 0], atol=1e-6)
+assert (limbs.slopes(.1 * x, flat, side, up, (x > .015).astype(int))[:, 15:17] == 0).all(), "no slope across the gap between two strips"
+
+# Through the whole tool: the grain runs along the shaft and a knot is dark, the hammer leaves marks, a joint is dark, and only then.
+own.update(blocks=[], limbs=[dict(bar, material="Bar"), dict(post, material="Post")], nodes={}, materials=dict(
+    Bar=dict(size=512, finishes=["wood"]), Post=dict(size=256, finishes=["iron"], close=.01)))
+own["finishes"] = dict(
+    wood={"from": [200, 180, 150], "colour": [200, 180, 150], "rough": .5, "metal": 0, "mottle": 0, "wood": dict(dark=[90, 60, 30], hands=[[-.5, .05, 1]])},
+    iron={"from": [90, 90, 90], "colour": [90, 90, 90], "rough": .4, "metal": 1, "forged": dict(scale=[40, 40, 40], rust=[90, 50, 30], bright=[200, 200, 200], ground=[[0, .4, 0, .06]])})
+
+
+def grow():
+    (work / "own.json").write_text(json.dumps(own))
+    dress.main(work / "own.json", "-", work / "gun/own.gltf")
+    return {f"{m}_{tag}": np.asarray(Image.open(work / f"gun/own_{m}_{tag}.jpg")).astype(float) for m in ("bar", "post") for tag in ("colour", "surface", "normal")}
+
+
+seen = grow()
+piece = limbs.pack([limbs.limb(own["limbs"][0])])[0]
+place, normal, _, owner = dress.spread([{**piece, "tangent": dress.along(piece)}], 512)
+tone, on = seen["bar_colour"].mean(-1), owner >= 0
+eye = np.linalg.norm(place - np.array(piece["knots"][0][0]), axis=-1)
+assert tone[on & (eye < .003)].mean() < .75 * tone[on & (eye > .03)].mean(), "a knot is dark"
+rows = tone[8:-8, 8:-8]
+assert np.abs(rows[:, 8:] - rows[:, :-8])[on[8:-8, 16:-8] & on[8:-8, 8:-16]].mean() < .6 * np.abs(rows[8:] - rows[:-8])[on[16:-8, 8:-8] & on[8:-16, 8:-8]].mean(), "along the shaft it changes little"
+held = abs(place[..., 2] + .5) < .02
+assert seen["bar_surface"][..., 1][on & held].mean() < seen["bar_surface"][..., 1][on & (place[..., 2] > -.25)].mean() - 20, "a hand has polished it"
+piece = limbs.pack([limbs.limb(own["limbs"][1])])[0]
+place, normal, _, owner = dress.spread([{**piece, "tangent": dress.along(piece)}], 256)
+on, tone = owner >= 0, seen["post_colour"].mean(-1)
+assert seen["post_normal"][on][:, :2].std() > 5, "the hammer left marks"
+assert tone[on & (place[..., 1] > .39)].mean() > 1.6 * tone[on & (place[..., 1] < .3) & (place[..., 1] > .1)].mean(), "ground bright at the end"
+shade = seen["post_surface"][..., 0]
+assert shade[on & (np.linalg.norm(place, axis=-1) < .018)].mean() < 160 and shade[on & (place[..., 1] > .1)].min() > 220, "the shaft that meets it darkens it, and only there"
+for finish in ("wood", "iron"):
+    own["finishes"][finish].pop(dict(wood="wood", iron="forged")[finish])
+plain = grow()
+assert plain["post_normal"][on][:, :2].std() < 2 and plain["bar_colour"][dress.spread([{**(p := limbs.pack([limbs.limb(own["limbs"][0])])[0]), "tangent": dress.along(p)}], 512)[3] >= 0].std(0).max() < 12
+own["blocks"] = [dict(name="Crate", material="Post", finish="iron", size=[.1, .04, .2], at=[0, 0, 0])]
+with np.testing.assert_raises_regex(SystemExit, "Crate"):
+    grow()
+print("PASS weapon limbs: grown, unrolled, painted")

@@ -144,6 +144,9 @@ skips its test, and says so, where numpy is missing.
 published dimensions and measured drag. The host decides what a hit does.
 [Gun models](tools/weapons/README.md) are dressed from openly licensed ones:
 parts named, brands off, surfaces repainted.
+[Things that break](addons/anka_world/breaking/README.md): panes, crates,
+brick walls and slabs come apart where they are hit. It needs Jolt.
+[People who are hit](addons/anka_world/reacting/README.md) step, fall and get up.
 
 ## The view out of a window
 

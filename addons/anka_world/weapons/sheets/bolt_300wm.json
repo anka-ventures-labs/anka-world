@@ -2,8 +2,13 @@
 	"title": "Bolt-action sniper rifle, .300 Winchester Magnum, suppressed",
 	"load": { "mass": 0.01426, "speed": 869.0, "bc": 0.310, "drag": "G7", "powder": 0.0047, "gas": 0.0 },
 	"feed": { "rounds": 5, "bolt_time": 1.1, "reload_time": 2.6, "throw": 0.4 },
-	"body": { "mass": 7.95, "length": 1.18, "barrel": 0.61, "sight": 0.06, "group": 1.0, "zero": 100.0 },
-	"hold": { "shoulder": 30.0, "aim": 12.0, "lever": 0.03 },
+	"body": { "mass": 7.95, "length": 1.18, "barrel": 0.61, "sight": 0.0716, "group": 1.0, "zero": 100.0 },
+	"hold": { "shoulder": 30.0, "aim": 12.0, "lever": 0.03, "feel": 2.4 },
+	"case": [[0, 0.00676], [0.0012, 0.00676], [0.0014, 0.006], [0.0024, 0.006], [0.0026, 0.00676], [0.0056, 0.00676], [0.0058, 0.0065], [0.0544, 0.0062], [0.0598, 0.0043], [0.0671, 0.0043]],
+	"flash": [0.1, 0.0],
+	"sound": "shot_heavy",
+	"moves": { "lift": 50.0, "draw": 0.1, "drop": 0.2, "pull": 12.0 },
+	"scope": { "power": [5, 25], "click": 0.1 },
 	"sources": {
 		"load.mass, load.speed": "Mk 248 Mod 1: 220 gr at a nominal 869 +/- 15 m/s, https://en.wikipedia.org/wiki/M2010_Enhanced_Sniper_Rifle",
 		"load.bc": "G7 0.310 measured by Bryan Litz, same page",
@@ -13,8 +18,14 @@
 		"feed.bolt_time, feed.reload_time, feed.throw": "ESTIMATE for play",
 		"body.mass": "Loaded with scope, https://modernfirearms.net/en/sniper-rifles/standart-caliber-rifles/u-s-a-standart-caliber-rifles/xm2010-esr-eng/",
 		"body.length": "46.5 in without suppressor. body.barrel 24 in, same pages",
-		"body.sight": "ESTIMATE from photographs",
+		"body.sight": "Measured on the model",
+		"case": "2.62 in long, rim and belt 0.532 in, shoulder 0.489 in, neck 0.339 in: published size of the cartridge, from memory, no page opened. The rest is ESTIMATE",
+		"flash": "None with the suppressor",
+		"sound": "STAND-IN. Two .308 rifles in an open field, made quieter and duller as a suppressor would. No suppressed one was found",
+		"moves": "Lift, draw, drop and pull by eye on the model",
 		"body.group": "At most 1 minute of angle before acceptance, first page",
+		"scope": "ESTIMATE. A usual sight of this class. The model's own is not marked with its power",
+		"hold.feel": "By eye, for a screen. 1 is what momentum gives",
 		"hold": "ESTIMATE. Set by eye against film of the rifle fired before calling it finished"
 	}
 }

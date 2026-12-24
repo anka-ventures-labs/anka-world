@@ -1,0 +1,22 @@
+{
+	"rocketbox": "0943055",
+	"cmu": "master",
+	"people": {
+		"m01": {"avatar": "Assets/Avatars/Adults/Male_Adult_01/Export/Male_Adult_01.fbx", "pictures": "m002"},
+		"f01": {"avatar": "Assets/Avatars/Adults/Female_Adult_01/Export/Female_Adult_01.fbx", "pictures": "f001"}
+	},
+	"clips": {
+		"Idle": {"from": "Assets/Animations/all_animations_max_motextr_static/m_idle_neutral_01.max.fbx", "kind": "loop"},
+		"Walk": {"from": "Assets/Animations/all_animations_max_motextr_xy/m_walk_neutral.max.fbx", "kind": "loop"},
+		"Run": {"from": "Assets/Animations/all_animations_max_motextr_xy/m_run_neutral.max.fbx", "kind": "loop"},
+		"HurtLeg": {"from": "cmu 91_24.bvh", "kind": "loop"},
+		"HurtStomach": {"from": "cmu 91_26.bvh", "kind": "loop", "cut": [0, 8]},
+		"HurtBadly": {"from": "cmu 77_19.bvh", "kind": "loop"},
+		"UpFront1": {"from": "cmu 140_01.bvh", "kind": "up"},
+		"UpFront2": {"from": "cmu 140_02.bvh", "kind": "up"},
+		"UpSide1": {"from": "cmu 140_03.bvh", "kind": "up"},
+		"UpSide2": {"from": "cmu 140_04.bvh", "kind": "up"},
+		"UpBack1": {"from": "cmu 140_08.bvh", "kind": "up"},
+		"UpBack2": {"from": "cmu 140_09.bvh", "kind": "up"}
+	}
+}
