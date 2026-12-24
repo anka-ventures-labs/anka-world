@@ -1,6 +1,7 @@
 shader_type spatial;
 // Many people in one draw. Bones are texels: three to a bone, one row to a moment. See crowd.gd.
 render_mode cull_disabled;
+#include "../environment/field.gdshaderinc"
 uniform sampler2D page : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // Metres by which the whole body is drawn in, for one that only throws a shadow.
 uniform float inset = 0.0;
@@ -10,6 +11,8 @@ varying float hat;
 varying vec3 cap;
 varying vec3 tint;
 varying vec3 straw;
+// Sky over the street where one stands.
+varying float street;
 
 vec4 row(ivec4 j, vec4 w, int y, int k) {
 	return texelFetch(bones, ivec2(j.x * 3 + k, y), 0) * w.x + texelFetch(bones, ivec2(j.y * 3 + k, y), 0) * w.y
@@ -25,6 +28,7 @@ void vertex() {
 	vec4 y = mix(row(j, w, a, 1), row(j, w, b, 1), INSTANCE_CUSTOM.z);
 	vec4 z = mix(row(j, w, a, 2), row(j, w, b, 2), INSTANCE_CUSTOM.z);
 	vec4 at = vec4(VERTEX, 1.);
+	street = anka_field(MODEL_MATRIX[3].xyz + vec3(0., 1., 0.)).x;
 	hat = UV2.x;
 	straw = VERTEX;
 	VERTEX = vec3(dot(x, at), dot(y, at), dot(z, at));
@@ -56,4 +60,5 @@ void fragment() {
 		SPECULAR = .35;
 	}
 	if (!FRONT_FACING) NORMAL = -NORMAL;
+	AO = street;
 }

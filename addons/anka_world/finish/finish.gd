@@ -40,6 +40,8 @@ const MIDDLE := {"shade_trees": 55.0, "near": 20.0, "mid": 75.0, "fronts": 62.0,
 var cheap := false
 ## The way between: everything is there, and gives way nearer to the eye. Also before open().
 var middle := false
+## Shade in corners and light thrown from wall to wall, lighting/light_rig.gd depth(): as strong as the two above say, or one of its words, or "own" where a place sees to it itself. Before sky().
+var depth := ""
 var book := {}
 var how := {}
 var paving := Paving.new()
@@ -204,6 +206,8 @@ func dress(town: Node3D) -> void:
 	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")), how.walls.get("sign_tones", []))
 	_plant(rule)
 	_stand(rule)
+	# Plants and street furniture stand in the shade of the same houses.
+	for mat in grove.materials() + [ware, _trays, _menus]: still.bind(mat)
 	# Houses past the reach of their own balconies throw the shadow of a box, whoever stands the furniture there.
 	if town.footing: fronts.boxes(town.footing.outlines)
 
@@ -441,7 +445,7 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 	if cheap: said.merge({"company": 32.0, "guests": 18}, true)
 	if cheap: said.merge({"whole": minf(8.0, how.life.get("whole", 18.0) * 0.6), "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
 	var out := {"how": said, "camera": camera, "people": assets.path_join("people").path_join(how.life.get("people", "walkers")), "drivers": assets + "/people", "cars": [], "bikes": [],
-		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "cars_at": _things.get("car", []), "clear": [], "mirror": mirror}
+		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "cars_at": _things.get("car", []), "clear": [], "mirror": mirror, "still": still}
 	# Nobody parks before the eye of a fixed view, or its picture shows a door handle.
 	var fixed := _folder.get_base_dir().path_join("views.json")
 	for view in JSON.parse_string(FileAccess.get_file_as_string(fixed)) if FileAccess.file_exists(fixed) else []:
@@ -480,6 +484,8 @@ func sky(rig: Node3D, decks := "res://assets/skies/decks") -> void:
 	rig.profile.night_glow = colour(how.night.glow)
 	rig.profile.bounce_night = Color(how.night.fill[0])
 	rig.profile.bounce_energy = Vector2(how.night.fill[1], rig.profile.bounce_energy.y)
+	# A place that has set its own keeps it.
+	if depth != "own": rig.depth(depth if depth else "light" if cheap else "middle" if middle else "full")
 	if ResourceLoader.exists(decks + "/low.webp"): rig.set_clouds(load(decks + "/low.webp"), load(decks + "/high.webp"))
 
 

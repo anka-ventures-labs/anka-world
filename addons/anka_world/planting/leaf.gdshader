@@ -3,6 +3,7 @@ render_mode cull_disabled, world_vertex_coords, diffuse_lambert;
 // Leaves of a plant grown by tools/planting: pictures of twigs or fronds, lit through and shaded by their depth in the crown.
 #include "sway.gdshaderinc"
 #include "../roadside/lamplight.gdshaderinc"
+#include "../environment/foliage.gdshaderinc"
 
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float cutoff = 0.42;
@@ -16,12 +17,14 @@ uniform bool toned = false;
 varying vec2 share;
 varying float open;
 varying vec3 tint;
+varying vec3 at;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	share = anka_share(root);
 	open = COLOR.b;
 	VERTEX = anka_bend(VERTEX, root, COLOR, length(MODEL_MATRIX[1].xyz) * 10.0, anka_cloud_clock);
+	at = VERTEX;
 	// No two plants are the same green.
 	vec4 dice = anka_plant_dice(root);
 	tint = mix(vec3(0.86, 0.9, 0.84), vec3(1.14, 1.08, 1.02), dice.x) * mix(0.9, 1.08, dice.y);
@@ -32,7 +35,7 @@ void fragment() {
 	if (!anka_mine(share, FRAGCOORD.xy)) discard;
 	vec4 leaf = texture(map, UV);
 	float smaller = max(textureQueryLod(map, UV).x, 0.0);
-	vec3 colour = leaf.rgb * tint * mix(0.72, 1.1, open);
+	vec3 colour = leaf.rgb * tint * mix(0.92, 1.1, open);
 	ALBEDO = colour;
 	// A smaller copy of a leafy picture is thinner than the leaves. This gives them their width back.
 	ALPHA = clamp(leaf.a * (1.0 + 0.22 * smaller), 0.0, 1.0);
@@ -45,10 +48,11 @@ void fragment() {
 	// Street lamps stand below most of a crown: its underside is bright, its top is not.
 	float under = 0.5 - 0.5 * (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	EMISSION = colour * (vec3(0.8) + 4.0 * through) * mix(0.25, 1.0, open) * mix(0.3, 1.0, under) * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
-	// A leaf lets through about as much as it throws back, yellower. Each layer of leaves on the way takes its share.
-	EMISSION += colour * (0.35 + 1.6 * through) * daylight * mix(0.10, 0.42, open * open) * mix(0.35, 1.0, under);
+	float street = anka_crown_sky(at, 1.0);
+	EMISSION += anka_through_leaves(colour, through, daylight * street, under);
 	ROUGHNESS = rough;
 	SPECULAR = shine * open;
-	AO = mix(0.42, 1.0, open);
+	// tools/planting reckons it for each corner. Held against light through a round crown, it is right to 0.06.
+	AO = open * street;
 	AO_LIGHT_AFFECT = 0.15;
 }

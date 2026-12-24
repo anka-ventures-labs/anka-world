@@ -90,6 +90,7 @@ func setup(on, what: Dictionary) -> bool:
 	add_child(fleet)
 	var walkers: String = what.get("people", "")
 	if walkers and FileAccess.file_exists(walkers.path_join("crowd.json")): crowd.open(walkers)
+	if what.get("still"): crowd.stand_in(what.still)
 	var cars: Array = what.get("cars", [])
 	var bikes: Array = what.get("bikes", [])
 	if crowd.people.is_empty(): bikes = []       # nobody to sit on them

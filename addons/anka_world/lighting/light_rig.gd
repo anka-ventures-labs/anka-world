@@ -97,7 +97,17 @@ const DEFAULTS := {
 	"exposure": Vector2(1.22, 1.0),
 }
 
+## See depth(). `shade`: metres that it reaches, how strong, how much of it in fine corners, and how much of the sun it takes too. `thrown`: metres and strength.
+## The numbers of Malibu, where they were found by eye beside photographs.
+const DEPTH := {
+	"full": {"shade": [0.65, 1.65, 0.8, 0.24], "thrown": [2.6, 1.25]},
+	"middle": {"shade": [0.65, 1.65, 0.8, 0.24], "thrown": [2.6, 1.25]},
+	"light": {"shade": [0.65, 1.65, 0.0, 0.24]},
+}
+
 var profile: Dictionary
+var _thrown := false
+var _aboard := false
 var model: Atmosphere
 var sun := DirectionalLight3D.new()
 var environment := Environment.new()
@@ -212,6 +222,31 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	environment.fog_aerial_perspective = 0.0 if profile.distance > 0.0 else 1.0
 	environment.fog_sky_affect = 0.0
 	environment.fog_enabled = profile.distance > 0.0
+
+
+## Shade where things meet and light that they throw at each other, out of what is on the screen: under cars and tables, in corners, below balconies. Without it a town is flat, however well its
+## walls are lit. "full", "middle", "light", or "none". Nobody has it unasked: finish.gd asks for its places.
+func depth(level: String) -> void:
+	var row: Dictionary = DEPTH.get(level, {})
+	if level != "none" and row.is_empty(): push_error("No such depth: " + level)
+	environment.ssao_enabled = row.has("shade")
+	if row.has("shade"):
+		environment.ssao_radius = row.shade[0]
+		environment.ssao_intensity = row.shade[1]
+		environment.ssao_detail = row.shade[2]
+		environment.ssao_light_affect = row.shade[3]
+	_thrown = row.has("thrown")
+	environment.ssil_enabled = _thrown and not _aboard
+	if _thrown:
+		environment.ssil_radius = row.thrown[0]
+		environment.ssil_intensity = row.thrown[1]
+
+
+## While the eye sits in a car or a room that has light of its own. Light thrown by what is on the screen leaves dark specks there, where a bright pane meets a dim lining.
+func aboard(sits: bool) -> void:
+	if sits == _aboard: return
+	_aboard = sits
+	if _thrown: environment.ssil_enabled = not sits
 
 
 ## Cloud decks from tools/cloud_deck.py, with mipmaps. Either may be null.

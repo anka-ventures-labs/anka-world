@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back;
 #include "lamplight.gdshaderinc"
+#include "../environment/field.gdshaderinc"
 // Painted and bare metal, plastic, concrete and timber of street furniture, in the colour of each corner.
 // COLOR.a is roughness. Below 0.02 it is the glass of a lamp and shines by `lit`. Below 0.3 it is bare metal.
 uniform float lit = 0.0;
@@ -26,6 +27,7 @@ void vertex() {
 
 void fragment() {
 	float a = COLOR.a;
+	AO = anka_field_surface(at, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).x;
 	// Rain dust on what looks up, splashes near the ground.
 	float up = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
 	float low = smoothstep(0.6, 0.0, fract(at.y / 50.0) * 50.0 - 0.1);
