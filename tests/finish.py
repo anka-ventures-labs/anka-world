@@ -161,6 +161,9 @@ assert (land == dress.SPLIT).any() and (land == d.rows.index("sand")).any()
 lies = cv2.imdecode(np.fromfile(work / "known/lies.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2]
 step = round(1 / d.land.cell)
 assert (lies == d.land.what[step // 2::step, step // 2::step]).all() and len(np.unique(lies)) > 4, np.unique(lies)
+for town in ("town_left", "town_high", "town_right"):
+    wet = cv2.imdecode(np.fromfile(work / f"finish_{town}/lies.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2] == CODE["water"]
+    assert abs(int(wet.sum()) - 400) < 45, f"The pond of {town} has {wet.sum()} square metres"
 paving = Path(__file__).resolve().parent.parent / "addons/anka_world/paving"
 assert json.loads(re.search(r"const LIES := (\[.*?\])", (paving / "paving.gd").read_text())[1]) == FINISH
 assert re.findall(r"const int ANKA_(\w+) = (\d+);", (paving / "lies.gdshaderinc").read_text()) == [((n or "nothing").upper(), str(i)) for i, n in enumerate(FINISH)]
