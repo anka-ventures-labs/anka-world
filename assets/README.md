@@ -23,6 +23,7 @@ python3 engine.py drop assets/cars/model_y
 | [skies/decks](skies/decks) | A low and a high layer of cloud from sky photographs | 4 MB | `lighting/light_rig.gd` `set_clouds()` |
 | [plants/beach](plants/beach) | Beach bur and sea rocket, from leaves cut out of photographs. **CC BY 4.0: the game must show their credits.** Built by [recipes/plants/beach](../recipes/plants/beach) | 0.2 MB | `vegetation/shelf.gd` |
 | [sand/beach](sand/beach) | The relief of trodden and of wind-blown sand, in metres, from scans. Built by [recipes/sand/beach](../recipes/sand/beach) | 1.4 MB | `shore/sand_relief.gd` |
+| [walls/coast](walls/coast) | Eight scanned walls and roofs of a sunny coast: plaster, boards, shakes, concrete, clay tiles, shingles, felt, wood. CC0. Built by [recipes/walls/coast](../recipes/walls/coast) | 3 MB | `skins` in a style of `fronts/` |
 | [stones/boulders](stones/boulders) | Five scanned boulders of 1.2 to 3 m, for banks, beaches and slopes. Built by [recipes/stones/boulders](../recipes/stones/boulders) | 5 MB | `stones/stones.gd` |
 
 Scanned surfaces, props and skies are not stored here. `tools/polyhaven.py` brings any of them at full quality, with true size, credits and a
