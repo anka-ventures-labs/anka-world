@@ -13,6 +13,7 @@ import numpy as np
 import shapely.geometry as sg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+from vehicles import far as light_copy
 from vehicles import blend, carve, pack, panels, photos, shapes, tuck, upholstery, wheels
 from vehicles.sheet import Sheet
 
@@ -328,4 +329,26 @@ with tempfile.TemporaryDirectory() as folder:
     else:
         print("SKIP traced shade: Blender is not installed")
 print("PASS packing and traced light")
+# A light copy for the distance: what is shut in goes, the outside stays where it is.
+def ball(radius, at, n=60):
+    a, b = np.meshgrid(np.linspace(0, np.pi, n), np.linspace(0, 2 * np.pi, 2 * n), indexing="ij")
+    way = np.stack([np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)], -1).reshape(-1, 3)
+    k = (np.arange(n - 1)[:, None] * 2 * n + np.arange(2 * n - 1)).ravel()
+    return way * radius + at, way, np.r_[np.c_[k, k + 1, k + 2 * n], np.c_[k + 1, k + 2 * n + 1, k + 2 * n]]
+
+
+with tempfile.TemporaryDirectory() as folder:
+    lay_ = lambda part, finish, radius, at: (part, finish, *ball(radius, at), None, np.ones(7200, np.float32), None)
+    pack.glb([lay_("body", "paint", 0.8, (0, 1, 0)), lay_("body", "engine", 0.4, (0, 1, 0)), lay_("body", "cover", 0.95, (0, 1, 0)), lay_("ball", "trim", 0.1, (0, 0.1, 1.5))], str(Path(folder) / "body.glb.bin"))
+    looks = {"paint": {"kind": "paint"}, "engine": {"kind": "trim"}, "cover": {"kind": "glass", "lamp": True}, "trim": {"kind": "trim"}}
+    (Path(folder) / "sheet.json").write_text(json.dumps({"finishes": looks}))
+    with contextlib.redirect_stdout(io.StringIO()):
+        light_copy.main(folder, 3000)
+    left = {r[1]: r for r in light_copy.rows(Path(folder) / "far.glb.bin")}
+    assert set(left) == {"paint", "trim"}, f"what nobody sees is gone, and the clear cover: {set(left)}"
+    middle = left["paint"][2][left["paint"][4]].mean(1)
+    off = np.abs(np.linalg.norm(middle - (0, 1, 0), axis=1) - 0.8).max()
+    assert off < 0.02 and sum(len(r[4]) for r in left.values()) <= 3000, f"{off:.3f} m off, {[len(r[4]) for r in left.values()]} triangles"
+print("PASS a light copy")
+
 print("VEHICLE TOOLS OK")
