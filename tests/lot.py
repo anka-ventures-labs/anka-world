@@ -49,6 +49,10 @@ rise = lambda s, d: float(sheets.at("walk", s, d) - sheets.at("yard", s, d))
 assert abs(rise(22, 12)) < 1e-9 and abs(rise(22, 14) - 0.12) < 0.02 and abs(rise(18, 12) - 0.12) < 1e-9
 assert abs(rise(19.5, 12) - 0.06) < 1e-9
 
+# Up to the level of the road, over ten metres.
+flush = lot.Sheets({"sheets": {"road": {"level": 0.02}, "yard": {**spec, "meets": [{"sheet": "road", "along": [50, 99], "out": [98, 99], "taper": 10}]}}}, {"yard": sheet})
+assert abs(flush.at("yard", 55, 20) - 0.02) < 1e-9 and abs(flush.at("yard", 40, 20) - sheets.at("yard", 40, 20)) < 1e-9 and sheets.at("yard", 45, 20) < flush.at("yard", 45, 20) < 0
+
 plan = {
     "line": bend, "side": 1, "sheets": {"yard": spec, "walk": {"copies": "yard", "by": 0.12}},
     "areas": [
@@ -57,6 +61,7 @@ plan = {
     ],
     "faces": [{"finish": "kerb", "line": [[58, 13], [2, 13]], "top": "walk", "bottom": 0.2}],
     "rows": [{"along": 6, "pitch": 2.7, "count": 10, "out": [16.5, 21], "lean": 0.5, "nose": "in", "sheet": "yard", "paint": "white", "closed": [3]}],
+    "things": [{"kind": "lamp", "at": [10, 15], "sheet": "walk", "turn": -90, "height": 9}, {"kind": "wall", "at": [2, 16], "to": [2, 30], "sheet": "yard"}],
     "marks": [
         {"paint": "white", "sheet": "yard", "line": [[4, 24], [50, 24]], "dash": [2, 1]},
         {"paint": "white", "sheet": "yard", "arrow": [30, 26], "turn": 180},
@@ -93,6 +98,10 @@ for side in (1, -1):
         here, way, away = line.frame(s)
         nose = np.array([stall["nose"][0], stall["nose"][1]])
         assert nose @ away < -0.85 and nose @ way < 0 and stall["up"][1] > 0.99
+    lamp, wall = made["things"]
+    here, way, away = line.frame(10)
+    assert lamp["height"] == 9 and np.allclose(lamp["nose"], -away, atol=1e-3) and np.allclose([lamp["at"][0], lamp["at"][2]], here + away * 15, atol=2e-3)
+    assert abs(lamp["at"][1] - sheets.at("yard", 10, 15) - 0.12) < 2e-3 and np.allclose([wall["end"][0], wall["end"][2]], line.world(2, 30), atol=2e-3)
     walk, drive = (Polygon(made[k][0]) for k in ("walk", "drive"))
     assert walk.contains(Point(line.world(np.array(30.0), np.array(14.0)))) and not drive.contains(Point(line.world(np.array(30.0), np.array(14.0))))
     assert drive.contains(Point(line.world(np.array(30.0), np.array(20.0))))

@@ -24,6 +24,8 @@ var finishes := {}
 ## How far away it is drawn.
 var reach := 900.0
 var stalls: Array = []
+## What the plan puts there: lamps, bins, walls. Each has `kind`, `at`, `nose`, a wall also `end`, and whatever else the plan says of it. `place` tells where one stands.
+var things: Array = []
 var materials: Array[ShaderMaterial] = []
 var bounds := AABB()
 var _ground: TriangleMesh
@@ -86,6 +88,7 @@ func open(path: String) -> bool:
 			for p in points: box = Rect2(p, Vector2.ZERO) if box == Rect2() else box.expand(p)
 		_boxes[which] = box
 	stalls = plan.stalls
+	things = plan.get("things", [])
 	return true
 
 
@@ -125,6 +128,11 @@ static func mean_of(picture: Texture2D) -> Vector3:
 			var one := small.get_pixel(x, y).srgb_to_linear()
 			sum += Vector3(one.r, one.g, one.b)
 	return (sum / 256.0).max(Vector3.ONE * 0.001)
+
+
+## Where a thing stands, its front towards -Z.
+static func place(thing: Dictionary) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, atan2(-thing.nose[0], -thing.nose[1])), Vector3(thing.at[0], thing.at[1], thing.at[2]))
 
 
 ## Height of the ground in this node's own frame, NAN beside it.

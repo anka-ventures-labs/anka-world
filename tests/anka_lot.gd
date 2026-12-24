@@ -34,7 +34,7 @@ func _initialize():
 	stalls[5].closed = true
 	var file := FileAccess.open(spare, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"meshes": [slab("ground", "asphalt", yard, 0.0), slab("ground", "paving", walk, 0.12), slab("paint", "white", Rect2(4, 4, 0.1, 5), 0.0)],
-		"stalls": stalls, "walk": [ring(yard.merge(walk))], "drive": [ring(yard)], "ground": [ring(yard.merge(walk))]}))
+		"stalls": stalls, "things": [{"kind": "lamp", "at": [5, 1, 6], "nose": [1.0, 0.0]}], "walk": [ring(yard.merge(walk))], "drive": [ring(yard)], "ground": [ring(yard.merge(walk))]}))
 	file.close()
 	var lot := Lot.new()
 	root.add_child(lot)
@@ -57,6 +57,8 @@ func _initialize():
 	var down: Transform3D = lot.stand(Vector3(20, 0, 10), PI)
 	check(absf(down.origin.y + 0.5) < 1e-4 and absf(-down.basis.z.y + 0.05) < 1e-3 and -down.basis.z.z > 0.99, "a car on a slope")
 	check(absf(lot.stand(Vector3(20, 0, 10), PI * 0.5).basis.y.z - 0.05) < 1e-3, "a car across a slope")
+	var lamp: Transform3D = Lot.place(lot.things[0])
+	check(lamp.origin == Vector3(5, 1, 6) and lamp.basis.z.distance_to(Vector3.LEFT) < 1e-4, "a thing looks elsewhere")
 	var models := [{"share": 3.0}, {"share": 1.0}]
 	var some: Array = lot.parked(4, 0.5, models)
 	var all: Array = lot.parked(4, 1.0, models)

@@ -11,10 +11,11 @@ plan.json:
   line     [[x, z] or [x, y, z], ...]   metres, z to the south. A height is that of the road there, 0 where it says none
   side     1 or -1
   survey, frame    a laser store and where it lies, as in tools/measuring/stones.py. Only `fit` needs them
-  datum    {"out": [a, b]}   where the road's own height is read, which then becomes the line's
+  datum    {"out": [a, b], "step": 10, "stiff": 3}   where the road's own height is read, which then becomes the line's
   sheets   {name: {"along": [a, b], "out": [a, b], "step": [4, 1], "stiff": 1}}   a surface without a break, so one for the road's edge, one for the pavement, one for the yard
            "meets": [{"sheet": other, "along": [a, b], "out": [a, b], "taper": 1}]   comes down to another one there: a dropped kerb. It is wholly the other at the first `out`
            "copies": other, "by": 0.12   another one, higher by so much, instead of a fit
+           "level": 0   as high as the line all over, or by so much more
   areas    [{"finish", "sheet", "outline": [[along, out], ...], "drive": true, "walk": true}]
   faces    [{"finish", "line": [[along, out], ...], "top": sheet, "bottom": sheet or metres below}]   upright, seen from the left of its line on a plan with along to the right and out up
   rows     [{"along": first line, "pitch", "count", "out": [a, b], "lean": metres along per metre out, "nose": "in" or "out", "sheet", "paint": "white", "closed": [stalls that nobody parks in]}]
@@ -25,6 +26,8 @@ plan.json:
             "hatch": [[along, out], ...], "width", "every", "turn": degrees
             "arrow": [along, out], "turn": degrees, 0 along the line, "long": 3
             "wheelchair": [along, out], "turn", "size": 1.2}]
+  things   [{"kind", "at": [along, out], "sheet", "turn": degrees, 0 along the line and 90 out from it, "to": [along, out] for a wall, and whatever else the place wants to know}]
+           come out with their place and heading in the world, for the game to put something there
   tone     {"picture": file, "along": [a, b], "out": [a, b], "grey": the value that is left as it is, "least": 0.8, "most": 1.2}   stains and patches of the real ground, which `tone` takes out of
            photographs that rasterio opens. What was there in one year only, as most cars, falls out. What is darker or lighter than the last two is taken for something else that stood there
   grain    [1, 0.7]   how fine the ground is cut, along and out
@@ -208,6 +211,8 @@ class Sheets:
         s, d = np.broadcast_arrays(np.asarray(s, float), np.asarray(d, float))
         if "copies" in spec:
             h = self.at(spec["copies"], s, d, (*seen, name)) + spec.get("by", 0)
+        elif "level" in spec:
+            h = np.full(s.shape, float(spec["level"]))
         else:
             sheet = self.fitted.get(name)
             if sheet is None:
@@ -481,6 +486,18 @@ def make(plan, fitted, folder=Path(".")):
     for mark in plan.get("marks", []):
         flat("paint", mark["paint"], mark["sheet"], painted(mark), False)
 
+    things = []
+    for thing in plan.get("things", []):
+        row = {k: v for k, v in thing.items() if k not in ("at", "to", "turn", "sheet")}
+        for key, name in (("at", "at"), ("to", "end")):
+            if key in thing:
+                s, d = (np.array([v], float) for v in thing[key])
+                row[name] = world(s, d, sheets.at(thing["sheet"], s, d))[0].round(3).tolist()
+        _, way, away = line.frame(thing["at"][0])
+        turn = math.radians(thing.get("turn", 0))
+        row["nose"] = (way * math.cos(turn) + away * math.sin(turn)).round(4).tolist()
+        things.append(row)
+
     def edges(which):
         shape = unary_union([s.buffer(0.005, join_style="mitre") for a, s in zip(plan["areas"], shapes) if a.get(which, True)])
         rings = []
@@ -490,7 +507,7 @@ def make(plan, fitted, folder=Path(".")):
                 rings.append(line.world(*some.T).round(3).tolist())
         return rings
 
-    return {"meshes": list(meshes.values()), "stalls": places, "walk": edges("walk"), "drive": edges("drive"), "ground": edges("all")}
+    return {"meshes": list(meshes.values()), "stalls": places, "things": things, "walk": edges("walk"), "drive": edges("drive"), "ground": edges("all")}
 
 
 def main():
@@ -506,7 +523,7 @@ def main():
         line = Line(plan["line"], plan.get("side", 1))
         s, d, h = survey(plan, line)
         h, road = level(s, d, h, plan, line)
-        sheets = {name: fit(s, d, h, spec) for name, spec in plan["sheets"].items() if "copies" not in spec}
+        sheets = {name: fit(s, d, h, spec) for name, spec in plan["sheets"].items() if "along" in spec}
         for name, sheet in sheets.items():
             print(f"{name}: {sheet['points']} of {sheet['of']} points, {sheet['off'] * 100:.1f} cm off it")
         said.files[0].write_text(json.dumps({"road": road, "sheets": sheets}, separators=(",", ":")) + "\n")
