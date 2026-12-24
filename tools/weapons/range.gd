@@ -87,6 +87,7 @@ var flying: Array[Dictionary] = [] # {item, sheet, seen}
 var bursts: Array[Node] = []
 var loops: Array = [] # [seconds, name, place, until]
 var cooking := -1.0 # seconds since the pin was pulled
+var next_one := 0.0 # seconds until the hand has another
 var line := MeshInstance3D.new() # where a throw goes
 var sets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/swings.json"))
 var rng := RandomNumberGenerator.new()
@@ -418,7 +419,7 @@ func trigger(on: bool) -> void:
 	match gun.kind:
 		"blade": if on: gun.blade.attack()
 		"thrown":
-			if on and gun.spare > 0 and cooking < 0.0: cooking = 0.0
+			if on and gun.spare > 0 and cooking < 0.0 and next_one <= 0.0: cooking = 0.0
 			elif not on and cooking >= 0.0: let_fly()
 		_:
 			if on: gun.action.trigger()
@@ -440,6 +441,7 @@ func let_fly() -> void:
 	line.mesh.clear_surfaces()
 	count.fired += 1
 	gun.spare -= 1
+	next_one = 0.7
 	var h := head()
 	report.near("whoosh_light")
 	send(gun.sheet, Transform3D(h.basis, h * HAND), aim_of_throw(), gun.model)
@@ -646,7 +648,8 @@ func hold_thrown(dt: float, h: Transform3D) -> void:
 	camera.global_transform = h
 	var pin := gun.model.find_child("Pin", true, false) as Node3D
 	if pin: pin.visible = cooking < 0.25
-	gun.model.visible = gun.spare > 0
+	next_one = maxf(next_one - dt, 0.0)
+	gun.model.visible = gun.spare > 0 and next_one < 0.3
 	line.mesh.clear_surfaces()
 	var back := 0.0
 	if cooking >= 0.0:
@@ -657,7 +660,8 @@ func hold_thrown(dt: float, h: Transform3D) -> void:
 			line.mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, thread())
 			for p in path: line.mesh.surface_add_vertex(p)
 			line.mesh.surface_end()
-	gun.model.global_transform = h * Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.15 + 0.6 * back), HAND + Vector3(0.09, 0.1, 0.34) * back)
+	var rises := Vector3(0, -0.3, 0.1) * smoothstep(0.0, 0.3, next_one)
+	gun.model.global_transform = h * Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.15 + 0.6 * back), HAND + Vector3(0.09, 0.1, 0.34) * back + rises)
 
 
 func thread() -> StandardMaterial3D:

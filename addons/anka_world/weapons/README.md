@@ -14,6 +14,8 @@ data sheet, 47 of them in `sheets/`. Models are made with [tools/weapons](../../
 | `wake.gd`, `wake.gdshader` | The bent air behind a bullet, seen from behind the gun |
 | `impact.gd`, `surfaces.json`, `impact.gdshader`, `impact_mark.gdshader` | What one sees where a shot or a blade lands: dust, chips, sparks, a column of water, and a mark that stays |
 | `report.gd` | How a shot is heard: one's own, somebody else's near or far, the crack before the bang, automatic fire, and what was hit |
+| `jolt.gd` | What a body feels besides the kick: the stop of a blade that bites, a blow taken, an explosion near or far |
+| `trail.gd` | The smoke a rocket leaves behind |
 | `moves.gd` | Every working part of a model, moved to match the action, by tracks in the sheet |
 | `thrown.gd` | Grenades, launched rounds and rockets: arcs, bounces, rolling, sticking, fuses, thrust, and the arc for an aiming line |
 | `blast.gd` | Who is reached by a blast and how much cover helps, and whom a flash blinds |
@@ -121,6 +123,20 @@ func _on_struck(_shot, hit):                           # flight.struck. hit.kind
 A game adds its own: `impact.surfaces.tile = {"like": "plaster"}`. An unknown name looks like stone and warns once. Lengths and counts grow with the cube root of the energy.
 Marks follow the body that was hit and go with it, 160 at most, the oldest first. They are quads and not Decals, which the Compatibility renderer does not draw. `impact.wind`, `impact.ground` (the
 mask of what bits fall on), `impact.clear()`. For slow motion `set_process(false)` after `add_child`, and `tick(dt)`.
+
+### Blows, blasts and a rocket's smoke
+
+```gdscript
+var jolt := Jolt.new()                                 # jolt.strength = 0 for players whom it makes sick
+blade.struck.connect(_on_cut)                          # jolt.blow(hit.energy, head.basis.inverse() * hit.direction)
+jolt.blast(ear.distance_to(at), sheet.blast.radius)    # when it goes off. Felt when the wave arrives
+# each frame
+blade.tick(jolt.slow(dt), head, space)                 # stands nearly still for 0.02 to 0.09 s when it bites
+jolt.tick(dt)
+camera.global_transform = camera.global_transform * jolt.view()
+```
+
+`var trail := Trail.new(); add_child(trail)`, then `trail.follow(item, sheet.trail, sheet.throw)` for a thrown item whose sheet has `trail`, and `trail.tick(dt)` after `thrown.tick`.
 
 ### How it sounds
 

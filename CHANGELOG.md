@@ -377,7 +377,8 @@ The weapons had right numbers and played flat. This is what lies between the tri
 - `weapons/wake.gd`: the bent air behind a bullet, which shows where a miss went.
 - `weapons/impact.gd` and `surfaces.json`: dust, chips, sparks, a column of water and marks that stay, on fourteen kinds of surface, by energy.
 - `weapons/report.gd`: a shot as it is heard at the muzzle, beside the way of the bullet and far off, and what it hits, each when the sound arrives.
-- `tools/weapons/range.gd`: a range to play on with every gun that was built. `tests/weapon_ranges.py` lets each gun shoot steel on it.
+- `weapons/jolt.gd`: a blade stands still for a moment when it bites, and a blast is felt when its wave arrives. `weapons/trail.gd`: the smoke behind a rocket.
+- `tools/weapons/range.gd`: a range to play on with every weapon that was built: guns, launchers, grenades and hand weapons. `tests/weapon_ranges.py` uses each of them on it, and once goes through them all by key and mouse.
 - Five models: a 9 mm service pistol, which the roster lacked, and better ones for the sawn-off shotgun, the .50, the hunting rifle and the police submachine gun. Chosen from the metadata of all 798,759 models
   of the collection. For these five `models.json` quotes what the makers say of the origin. That is still to be done for the others.
 - 19 more sounds in `assets/sounds/guns`, all CC0: heavy rifles and .45 pistols in an open field, the crack of real bullets, hits, breath and handling. Several are stand-ins, and its README says which.

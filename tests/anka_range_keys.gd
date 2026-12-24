@@ -114,7 +114,7 @@ func play() -> void:
 		mouse(MOUSE_BUTTON_LEFT, true)
 		await wait(0.5)
 		mouse(MOUSE_BUTTON_LEFT, false)
-		await wait(0.2)
+		await wait(0.9)
 	mouse(MOUSE_BUTTON_LEFT, true)
 	await wait(0.3)
 	key(KEY_3)
