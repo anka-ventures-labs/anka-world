@@ -25,13 +25,30 @@ static func surface(scans: RefCounted, photo: Texture2D, frame: Rect2, names: Di
 	return mat
 
 
+## What the ground is like under trees, floor.webp of tools/landscape/growth.py, on the ground `frame`. `shade`: metres to which the sun's shade is drawn.
+static func below(mat: ShaderMaterial, picture: Texture2D, frame: Rect2, shade := 100.0) -> void:
+	mat.set_shader_parameter("below", picture)
+	mat.set_shader_parameter("below_frame", Vector4(frame.position.x, frame.position.y, 1.0 / frame.size.x, 1.0 / frame.size.y))
+	mat.set_shader_parameter("below_to", shade)
+
+
 ## A picture made by the tools: as Godot has imported it, or straight from its file where nobody has.
 static func picture(path: String) -> Texture2D:
-	if ResourceLoader.exists(path): return load(path)
+	if ResourceLoader.exists(path) and _imported(path):
+		var kept: Texture2D = load(path)
+		# There may be one for other graphics cards only.
+		if kept: return kept
 	var image := Image.load_from_file(path)
 	if image == null: return null
 	image.generate_mipmaps()
 	return ImageTexture.create_from_image(image)
+
+
+# Word beside a picture tells how Godot is to keep it, and where once it has. Only the word goes into Git, so in a fresh copy nothing lies there yet.
+static func _imported(path: String) -> bool:
+	var told := ConfigFile.new()
+	if told.load(path + ".import") != OK: return true
+	return Array(told.get_section_keys("remap")).any(func(key): return key.begins_with("path") and FileAccess.file_exists(told.get_value("remap", key)))
 
 
 ## The mean colour of a picture, linear.

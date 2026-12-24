@@ -17,6 +17,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Keep data pictures lossless.** A cloud map saved as lossy WebP gave a blocky sky, because its colour channels are numbers.
 - **Generated tangents turn normal maps.** Skin and cloth were lit from 90 degrees away until tangents came from the texture layout.
 - **Sharpening needs smooth edges first.** An upscaler makes stair steps clearer. Give it SMAA and 4x multisampling.
+- **Leaves belong with the solid things.** `ALPHA_ANTIALIASING_EDGE` in a leaf shader sends every leaf to the pass for transparent things. In open scrub that was 3 ms of a 17 ms frame, and with SMAA over the picture nobody could see it.
+  Fewer triangles had saved nothing. Switch parts of a shader off while it runs before thinning out what it draws.
+- **A photograph from above has shadows and crowns on it.** Drawn on the ground below trees that stand there again, they made it black. Take off a photograph whatever the game draws itself: light, roads, trees.
 - **Average what is smaller than a pixel.** Ripples, leaves and boards alias into gravel and sparkle. Widen roughness by the slope that was lost.
 - **Mirrors and glass show what is there.** Trim that reflects an open sky in a closed cabin looks like plastic. Let light in only through the measured
   windows.
@@ -172,6 +175,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 - **A shader may read the wrong name and say nothing.** Godot takes a uniform for a local or parameter of the same name, also from an included file. With another type it does not compile. With the same type it draws with
   the wrong number. `tests/shader_names.py` looks for such names.
+- **Types are for threads as well.** A test crashed once in some fifty runs, in a function that only reads. Where Godot 4.7.2 does not know the types in `a - b` it notes how to do it the first time the line runs, in the script all threads share,
+  and a second thread that comes in that moment calls an address that is not there yet. Three thousand functions of one untyped line, each called by eight threads, failed in 2 of 6 runs, and in none of 6 with types. In whatever `add_group_task` runs,
+  give a type to all that comes out of a Dictionary, an Array or a call on a plain Object. The crash report of macOS named the place: `otool` shows a call through an empty register.
 - **Without a screen, threads may not make meshes.** Godot's stand-in renderer loses count of them, and a test fails once in ten runs. Make the arrays on other threads and the mesh on the first.
 - **Work on other threads may not run in a node's own method.** Godot refuses to free an object while one of its methods runs elsewhere, and what it lent may be gone. Hand a static function copies and things that are counted.
 - **A bridge is two places on one spot.** Whatever asks by x and z alone gets the wrong one: getting out of a car, its handle, railings, other cars. Pass the height, and test each on the deck and below it.

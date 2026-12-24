@@ -631,3 +631,29 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - Mended: `curtain_mesh()` was too narrow near the floor for a sheer, which stopped 15% short there when it was drawn and left a gap in the middle. The grid is now as wide as the cloth. On drapes under 0.1% of a picture changes.
 - With `daylight` a drape is drawn before its sheer. Looked at from outside, a drape had covered the sheer that hangs in front of it. Old entries still do that.
 - `tests/anka_curtains_views.gd` measures the drawn edges against `outline()`, and draws everything from both sides for looking at.
+## Large data outside Git · 24 December 2026
+
+- `tools/play/store.py`: a stretch of road is some 40 MB, a hundred of them too much for Git. `put` packs what a place names into a store, a folder that a cloud drive or a disk shows, and writes size and hash into a list that belongs in Git.
+  `get` brings back the same bytes, from a folder or an https address. It opens nothing whose hash is wrong, looks at all of a pack before it writes any of it, goes through no links, and never over files that were changed here unless told to, nor
+  over one that somebody saves in that moment. Packs are never replaced, so an older state of the place finds its own.
+- `tests/store.py`: there and back, damaged, swapped and hostile packs, links that lead out, and changed files that stay.
+- A second look by the same model found narrower gaps, mended too: a folder that turns into a link while a pack is laid out, a file that somebody saves in the moment in which the disk fills up, a folder that stays out with all that is in it,
+  a list with wrong counts beside right files, and files that change while a slow drive takes the pack.
+
+## Scrub at a fair price · 24 December 2026
+
+- `planting/leaf.gdshader`, `far.gdshader`: leaves are drawn with the solid things and no longer with the transparent ones. A frame in open scrub took 16.9 ms on an M2 and takes 13.7, one among cypresses 11.3 instead of 13.1. The edges
+  are left to SMAA, which a game has to switch on. 18 views before and after look alike, and in motion the leaves flicker no more.
+- `planting/thicket.gd`: `shade` tells how far plants throw shade. `onward/road.gd` sets 50 m for scrub. Trees throw it as far as before.
+
+## Ground below trees · 24 December 2026
+
+- `tools/landscape/growth.py` writes `floor.webp` beside what grows: where crowns and their shadows hide the ground in a photograph, and the colour of the open ground around. `landscape/ground.gd` has `below()` for it, and `onward/stretch.gd`
+  takes it when it is there. A wood had its shadows twice, from the photograph and from the sun of the game, and counted as scrub besides: at three in the afternoon one stood on black. Half a megabyte for a stretch of 4 km.
+  What the ground is like below real trees nobody has seen from the air, so leaf litter is not in it.
+- It holds as far as the game draws the sun's shade, `shade` in the look of a road, 100 m. Beyond that the photograph stays as it was.
+- `tools/polyhaven.py` `told()`: how Godot is to keep a picture, now also beside the photographs that `colour.py`, `growth.py` and `far.py` write. Without that word they lay in the graphics card uncompressed and without smaller copies.
+  `ground.gd` `picture()` reads such a picture from its file as long as Godot has not imported it, as in a fresh copy out of Git.
+- `growth.py` read the photograph a metre southeast of what the laser had surveyed, half a cell. Trees stand where they stood, their tone and the edge of the green move by that metre.
+- A review by another model found ten faults in this and the two entries above, half of them in the store. All are mended.
+- `planting/thicket.gd`, `growth.gd`, `onward/grown.gd`: everything that several threads reckon with has a type. Without one Godot could crash in the first seconds: `threads.gd` says why.

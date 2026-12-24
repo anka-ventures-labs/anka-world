@@ -9,6 +9,8 @@ extends RefCounted
 var tall: Array = []
 var low: Array = []
 var count := 0
+## The file beside it that tells what the ground is like under trees, for landscape/ground.gd, or "".
+var below := ""
 var _ground: Object
 var _at := Vector2.ZERO
 var _step := 1.0
@@ -47,12 +49,17 @@ func open(path: String, ground: Object) -> bool:
 	_trees = data.slice(cells + half).to_float32_array()
 	tall = sheet.kinds
 	low = sheet.scrub
+	below = sheet.get("floor", "")
 	_blocks.clear()
 	for i in range(0, _trees.size(), TREE):
 		var key := Vector2i(floori(_trees[i] / BLOCK), floori(_trees[i + 1] / BLOCK))
 		if not _blocks.has(key): _blocks[key] = PackedInt32Array()
 		_blocks[key].append(i)
 	return true
+
+
+## The ground that the survey covers, to the outer edges of its cells.
+func ground() -> Rect2: return Rect2(_at - Vector2.ONE * _step * 0.5, Vector2(_columns, _rows) * _step)
 
 
 ## How high the scrub stands there, in metres.
@@ -62,16 +69,18 @@ func height(x: float, z: float) -> float:
 	return _high[j * _columns + i] * 0.02 if i >= 0 and j >= 0 and i < _columns and j < _rows else 0.0
 
 
+# Many threads ask these two at once: see threads.gd about types.
 func trees(part: Rect2) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for bx in range(floori(part.position.x / BLOCK), floori(part.end.x / BLOCK) + 1):
 		for bz in range(floori(part.position.y / BLOCK), floori(part.end.y / BLOCK) + 1):
-			for i in _blocks.get(Vector2i(bx, bz), []):
+			for i: int in _blocks.get(Vector2i(bx, bz), []):
 				var x := _trees[i]
 				var z := _trees[i + 1]
 				if not part.has_point(Vector2(x, z)): continue
 				# On a slope the foot stands a little in the ground.
-				out.append_array([_trees[i + 4], x, _ground.height_at(x, z) - 0.02 * _trees[i + 2] - 0.1, z, fposmod(x * 1.7 + z * 2.3, TAU), _trees[i + 2], maxf(_trees[i + 3] * 1.15, _trees[i + 2] * 0.22), _trees[i + 5]])
+				var y: float = _ground.height_at(x, z)
+				out.append_array([_trees[i + 4], x, y - 0.02 * _trees[i + 2] - 0.1, z, fposmod(x * 1.7 + z * 2.3, TAU), _trees[i + 2], maxf(_trees[i + 3] * 1.15, _trees[i + 2] * 0.22), _trees[i + 5]])
 	return out
 
 
@@ -99,7 +108,9 @@ func scrub(part: Rect2) -> PackedFloat32Array:
 			var wide := maxf(high * 1.5, 2.1) * (0.85 + 0.4 * fposmod(b * 5.0 + c, 1.0))
 			# On a slope its lower side still touches the ground.
 			var y: float = _ground.height_at(x, z)
-			var rise := minf(Vector2(_ground.height_at(x + 0.5, z) - y, _ground.height_at(x, z + 0.5) - y).length() * 2.0, 1.4)
+			var east: float = _ground.height_at(x + 0.5, z)
+			var south: float = _ground.height_at(x, z + 0.5)
+			var rise := minf(Vector2(east - y, south - y).length() * 2.0, 1.4)
 			out.append_array([kind, x, y - 0.12 * high - 0.05 - 0.3 * wide * rise, z, c * TAU, high + 0.15 * wide * rise, wide,
 				_tone[t] * 65536.0 + _tone[t + 1] * 256.0 + _tone[t + 2]])
 	return out
@@ -124,7 +135,7 @@ func leafy(at: Vector3, wide := 12.0) -> float:
 	var reach := wide * 1.5
 	for bx in range(floori((at.x - reach) / BLOCK), floori((at.x + reach) / BLOCK) + 1):
 		for bz in range(floori((at.z - reach) / BLOCK), floori((at.z + reach) / BLOCK) + 1):
-			for i in _blocks.get(Vector2i(bx, bz), []):
+			for i: int in _blocks.get(Vector2i(bx, bz), []):
 				# Those at the brink count little, so that nothing jumps at a step.
 				sum += _trees[i + 2] * 2.5 * maxf(1.0 - Vector2(_trees[i] - at.x, _trees[i + 1] - at.z).length() / reach, 0.0)
 	return clampf(sum / 50.0, 0.0, 1.0)
