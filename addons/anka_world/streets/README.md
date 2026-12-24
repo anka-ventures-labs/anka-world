@@ -140,4 +140,4 @@ model. Up close such a copy looks crumpled. `blocked` keeps walkers and other ca
 bench of the plan where it belongs: `props/street_lamp.gd` and `props/bench.gd` build two of them.
 
 Hundreds of cars along a road are the same: `place(rows, models)` makes them solid without a picture, `draw(plates)` shows them. With `reach` those further off are not drawn, and beyond `plain` (90 m) a car has a tenth of
-its triangles and no shadow. Beside a wide road in Malibu 340 cars cost 1.5 to 3 ms a frame on an M2 at 1280 x 720, half of it for the three or four whole ones: with `near` at 14 m on foot and 9 m at the wheel nobody saw a difference to 30. `blocked` looks only at the cars in its own square of the ground, so it costs the same for ten and for a thousand.
+its triangles and no shadow. Beside a wide road in Malibu 340 cars cost 1.5 to 3.5 ms a frame on an M2 at 1280 x 720, half of it for the three or four whole ones: with `near` at 14 m on foot and 9 m at the wheel nobody saw a difference to 30. `blocked` looks only at the cars in its own square of the ground, so it costs the same for ten and for a thousand.
