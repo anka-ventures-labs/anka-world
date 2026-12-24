@@ -61,15 +61,15 @@ func around(town: Town, name: String) -> void:
 	for id in traffic.net.lanes.size():
 		if not other.is_empty(): break
 		if not traffic.net.is_turn(id) and traffic.net.length(id) > 20.0: other = traffic.add(BIKE, id, 10.0)
-	var sudden := 0
+	var sudden := [0]      # in an array: a lambda gets a copy of a number
 	var most := 0
-	some.came.connect(func(v): if traffic.pose(v).origin.distance_to(eye.at) < 44.0: sudden += 1)
+	some.came.connect(func(v): if traffic.pose(v).origin.distance_to(eye.at) < 44.0: sudden[0] += 1)
 	for i in 30 * 120:
 		if i == 30 * 60: eye.at += Vector3(70, 0, 30)
 		some.step(1.0 / 30, eye.at)
 		traffic.step(1.0 / 30)
 		most = maxi(most, some.mine.size())
-	check(sudden == 0, "%s: %d turned up where somebody looked" % [name, sudden])
+	check(sudden[0] == 0, "%s: %d turned up where somebody looked" % [name, sudden[0]])
 	check(most <= 14 and some.mine.size() > 5, "%s: %d are there, at most %d" % [name, some.mine.size(), most])
 	check(other.is_empty() or traffic.vehicles.any(func(v): return is_same(v, other)), name + ": a stranger was taken away")
 	check(some.turned_up > 14, name + ": nobody new came")

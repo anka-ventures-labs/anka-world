@@ -29,8 +29,11 @@ def poly(sk, *lines, r=0.):
 # ---------------------------------------------------------------- the painted band
 AS, RS = A([(.752, .789, -1.352)]), A([(.732, .814, 1.374)])  # where the joints in the front and the rear arch meet the paint
 on = lambda *p, ext=0.: B.on(np.vstack([fair(q) if isinstance(q, list) else q for q in p]), ext=ext)
-door_fold = on([(.80, .885, .80), (.80, .845, .55), (.80, .765, .32), (.79, .665, .08), (.79, .57, -.15), (.79, .50, -.34)]); nose_line = on([(0, .640, -1.57), (.2, .640, -1.57), (.42, .640, -1.555), (.52, .642, -1.54), (.60, .655, -1.515), (.67, .69, -1.485)])
-B.S = Creased(B.S, [dict(line=door_fold, high=np.interp(np.linspace(0, 1, 200), [0, .2, .55, 1], [.004, .015, .012, 0]), wide=(.16, .17), sharp=.014), dict(line=nose_line, high=np.interp(np.linspace(0, 1, 200), [0, .6, .85, 1], [-.0055, -.0055, -.003, 0]), wide=(.028, .032), sharp=.003)]); B.F = panels.Flat(B.S); U, V = B.size
+# The crease from over the rear arch down and forwards over the door, where two photographs lay it within 1 cm of each other: crisp behind the handle, gone before the door's
+# middle, a steep drop below it and a long flat above. How high it stands is by eye. The bright line along the shoulder is no fold: it lies elsewhere in each photograph.
+door_fold = on(A([(.777, .893, .95), (.778, .890, .80), (.778, .880, .71), (.778, .865, .643), (.776, .826, .525), (.774, .772, .408), (.773, .713, .275), (.771, .647, .128), (.767, .590, .02), (.763, .545, -.10), (.760, .520, -.20)]))
+nose_line = on([(0, .640, -1.57), (.2, .640, -1.57), (.42, .640, -1.555), (.52, .642, -1.54), (.60, .655, -1.515), (.67, .69, -1.485)])
+B.S = Creased(B.S, [dict(line=door_fold, high=np.interp(np.linspace(0, 1, 200), [0, .13, .25, .5, .72, 1], [0, .004, .014, .013, .006, 0]), wide=(.075, .22), sharp=.003), dict(line=nose_line, high=np.interp(np.linspace(0, 1, 200), [0, .6, .85, 1], [-.0055, -.0055, -.003, 0]), wide=(.030, .034), sharp=.007)]); B.F = panels.Flat(B.S); U, V = B.size
 def past(q): q = A(q, float); q[q[:, 0] < .003, 0] = -.01; q[q[:, 0] > U - .003, 0] = U + .01; return q
 box = [A([(0, 0), (U, 0)]), A([(U, 0), (U, V)]), A([(U, V), (0, V)]), A([(0, V), (0, 0)])]
 belt = L["belt"][L["belt"][:, 2] < .97]
@@ -69,19 +72,18 @@ PAINT = dict(gap=.0038, cell=.014)
 wing, nose = pick((.79, .92, -1.0)), pick((.3, .62, -1.57))
 door, quarter = pick((.80, .7, 0.)), pick((.81, .98, 1.0))
 gate_up, gate_dn, lip = pick((.3, 1.08, 1.51)), pick((.3, .73, 1.565)), pick((.65, .72, 1.52))
-panel(B, "body", "paint", wing, **PAINT); panel(B, "body", "paint", nose, gap=.0038, cell=.0075, step=.005); dc = B.on([(.80, .944, .468), (.80, .9441, .468)], n=2)[0]; dish = affinity.scale(sg.Point(dc).buffer(1., 24), .056, .046)
+panel(B, "body", "paint", wing, **PAINT); panel(B, "body", "paint", nose, gap=.0038, cell=.005, step=.005); dc = B.on([(.80, .944, .468), (.80, .9441, .468)], n=2)[0]; dish = affinity.scale(sg.Point(dc).buffer(1., 24), .056, .046)
 bowl = lambda q: .016 * np.clip(1 - ((q[:, 0] - dc[0]) / .056) ** 2 - ((q[:, 1] - dc[1]) / .046) ** 2, 0, 1) ** .8
-panel(B, "door-fr", "paint", door.difference(dish), **PAINT); H.put("door-fr", "paint", B.cut(dish, gap=0, inset=bowl, radius=.0005, depth=.001, cell=.006, step=.006))
+panel(B, "door-fr", "paint", door.difference(dish), gap=.0038, cell=.008); H.put("door-fr", "paint", B.cut(dish, gap=0, inset=bowl, radius=.0005, depth=.001, cell=.006, step=.006))
 flap = [(.800, 1.058, .948), (.800, 1.058, 1.128), (.808, .884, 1.128), (.808, .884, .948)]  # charging flap, on the right alone
 fp = tidy(sg.Polygon(B.on(flap, n=4)).buffer(0), .016)
-panel(B, "body", "paint", quarter, mirror="left", **PAINT); panel(B, "body", "paint", quarter.difference(fp), mirror=False, **PAINT); panel(B, "body", "paint", fp, mirror=False, **PAINT)
+panel(B, "body", "paint", quarter, mirror="left", gap=.0038, cell=.009); panel(B, "body", "paint", quarter.difference(fp), mirror=False, gap=.0038, cell=.009); panel(B, "body", "paint", fp, mirror=False, **PAINT)
 for q in (gate_up, gate_dn, lip): panel(B, "body", "paint", q, gap=.0038, cell=.009)
 # the bonnet runs from its own line to the middle
 panel(HD, "body", "paint", HD.box(), **PAINT)
 
 # ---------------------------------------------------------------- front face
 gi = B.shrunk(grille, .004)
-panel(B, "body", "black", gi, gap=.002, radius=.006, inset=.002, depth=.02, back=.03)
 def head(p):
     """Places in the enlarged piece n1 of the head-on photograph, on the band."""
     q = A(p, float) / 2.8 + [410, 110]; return B.lay("front", q, flip=True)
@@ -92,14 +94,26 @@ def raised(sk, part, finish, p, high, r=.002, depth=.012, r2=0., **k):
     H.put(part, finish, sk.cut(q, gap=0, inset=-high, radius=r, depth=depth, cell=.010, step=.004, **k))
 lamp_up = tidy(sg.Polygon(head([(1090, 630), (1108, 606), (1124, 599), (1319, 592), (1327, 600), (1328, 629)])), .001)
 lamp_lo = tidy(sg.Polygon(head([(1083, 657), (1200, 654), (1324, 650), (1326, 690), (1308, 716), (1270, 738), (1190, 742), (1112, 742), (1102, 730)])), .002)
-seat = lamp_up.union(lamp_lo).buffer(.010).buffer(-.004)
-for p_, fin_, i_ in ((lamp_up, "turn-fr", .004), (lamp_lo, "beam", .006)): H.put("body", "silver", B.cut(p_, gap=0, inset=-.001, radius=.001, depth=.004, cell=.03, step=.012))
-H.put("body", "lens", B.cut(lamp_up.buffer(.002), gap=0, inset=-.007, radius=.003, depth=.006, cell=.03, step=.01)); H.put("body", "lens", B.cut(lamp_lo.buffer(.002), gap=0, inset=-.007, radius=.003, depth=.006, cell=.03, step=.01))
-amber = tidy(sg.Polygon(head([(1202, 602), (1262, 599), (1262, 627), (1206, 628)])), .001); raised(B, "body", "turn-fr", amber, .0025, .001, .003)
-raised(B, "body", "drl", tidy(sg.Polygon(head([(1124, 604), (1196, 601), (1200, 626), (1104, 628)])), .001), .0025, .001, .003)
-raised(B, "body", "drl", tidy(sg.Polygon(head([(1267, 598), (1318, 596), (1322, 625), (1267, 626)])), .001), .0025, .001, .003)
-c = head([(1240, 684)])[0]; hole = sg.Point(c).buffer(.027, 24); raised(B, "body", "metal", sg.Point(c).buffer(.031, 24), .0016, .001, .003); raised(B, "body", "black", hole, .0030, .002, .004); raised(B, "body", "beam", sg.Point(c).buffer(.0165, 20), .0050, .005, .005)
-for a, b in ((672, 684), (690, 702), (708, 720)): raised(B, "body", "metal", tidy(sg.Polygon(head([(1098, a), (1200, a - 2), (1200, b - 3), (1100, b)])), .001), .0022, .001, .002)
+def bowl(p, deep, rim=.012, more=None):
+    """How far in a lamp's reflector lies: slanting from its outline down to a floor, with whatever pattern the floor has."""
+    b = p.boundary; shapely.prepare(p)
+    def f(q):
+        d = shapely.distance(shapely.points(q), b) * np.where(shapely.contains_xy(p, q[:, 0], q[:, 1]), 1, -1); t = np.clip(d / rim, 0, 1); return deep * t * t * (3 - 2 * t) + (0 if more is None else more(q) * t)
+    return f
+saw = lambda x, step: np.abs((x / step) % 1 * 2 - 1)  # 0 to 1 and back
+def lamp(p, f, finish="silver", cell=.005): H.put("body", finish, B.cut(p, gap=0, inset=f, radius=.0006, depth=.002, cell=cell, step=.004))
+def cover(p, high=.0015): H.put("body", "lens", B.cut(p.buffer(.0015), gap=0, inset=-high, radius=.0015, depth=.004, cell=.03, step=.008))
+prism = lambda q: .0035 * saw(q[:, 0], .009) + .0015 * saw(q[:, 1], .012)
+low_, high_ = bowl(lamp_lo, .032, .016), bowl(lamp_up, .013, .008, prism); lamp(lamp_lo, low_); lamp(lamp_up, high_, cell=.003); cover(lamp_lo); cover(lamp_up)
+patch = lambda *p: tidy(sg.Polygon(head(p)), .001)
+for p_, fin_ in ((patch((1202, 602), (1262, 599), (1262, 627), (1206, 628)), "turn-fr"), (patch((1126, 606), (1196, 603), (1200, 625), (1110, 627)), "drl"), (patch((1268, 600), (1316, 598), (1320, 624), (1268, 625)), "drl")): lamp(p_, lambda q: high_(q) - .0045, fin_, .003)
+raised(B, "body", "silver", patch((1263, 598), (1267, 598), (1267, 627), (1263, 627)), -.003, .0008, .012)
+c = head([(1240, 684)])[0]; pod = sg.Point(c).buffer(.031, 32).intersection(sg.box(c[0] - 1, c[1] - .0225, c[0] + 1, c[1] + .0225)).buffer(-.004).buffer(.004)  # the projector: a barrel cut off above and below
+raised(B, "body", "silver", pod.buffer(.006).difference(pod), -.006, .002, .026)
+dome = lambda top, r: lambda q: top + .010 * np.clip((q - c) ** 2 @ A([1, 1]) / r ** 2, 0, 1.2)
+lamp(pod.buffer(.0005), dome(.0075, .031), "black"); lamp(sg.Point(c).buffer(.0195, 24), dome(.0066, .031), "beam")
+for y_ in (676, 694, 712): raised(B, "body", "silver", patch((1106, y_), (1196, y_ - 2), (1196, y_ + 4), (1108, y_ + 6)), -.019, .0015, .012)
+panel(B, "body", "face", gi.difference(lamp_lo).difference(lamp_up), gap=.002, radius=.006, inset=.002, depth=.02, back=.045)
 bar = tidy(sg.Polygon(head([(1327, 629), (1326, 645), (1200, 650), (1000, 656), (884, 658), (862, 664), (846, 680), (818, 717), (793, 717), (836, 652), (848, 643), (866, 640), (1000, 638), (1200, 632)])), .0012)
 raised(B, "body", "chrome", bar, .015, .005, .016)
 vee = sg.Polygon(head([(749, 727), (770, 688), (793, 639), (787, 640), (762, 684), (749, 703)])); vee = tidy(vee.union(sg.box(-.01, vee.bounds[1], .0, vee.bounds[1] + .001)), 0)
@@ -114,12 +128,16 @@ v = np.stack([c0, c1, c3, c1, c2, c3], 1).reshape(-1, 3); f = i[:, None, None] *
 v = v[f].reshape(-1, 3); f = np.arange(len(v)).reshape(-1, 3); s_ = (nn * np.repeat(B.normal(pts), 6, 0)).sum() ; H.put("body", "grille", (v, nn if s_ > 0 else -nn, f if s_ > 0 else f[:, ::-1]))
 
 # ---------------------------------------------------------------- tail face
-ti = B.shrunk(tail, .0025); panel(B, "body", "black", ti, gap=.001, radius=.005, inset=-.001, depth=.02, back=.03)
+ti = B.shrunk(tail, .0025)
 up_ = tidy(sg.Polygon(tailward("r1", [(787, 836), (900, 842), (1028, 849), (1028, 898), (900, 895), (786, 892)])), .001)
 dn_ = tidy(sg.Polygon(tailward("r2", [(790, 214), (900, 217), (1026, 217), (1020, 264), (1002, 292), (968, 330), (930, 352), (850, 361), (792, 361)])), .003)
-for p_ in (up_, dn_): H.put("body", "tail" if p_ is dn_ else "silver", B.cut(p_, gap=0, inset=-.0025, radius=.002, depth=.004, cell=.02, step=.01)); H.put("body", "lens", B.cut(p_.buffer(.002), gap=0, inset=-.010, radius=.003, depth=.010, cell=.03, step=.01))
-bx = up_.bounds; w_ = bx[2] - bx[0]; raised(B, "body", "turn-rr", up_.intersection(sg.box(bx[0] - 1, bx[1], bx[0] + .10 * w_, bx[3])).buffer(-.002), .0045, .001, .003); raised(B, "body", "reverse", up_.intersection(sg.box(bx[0] + .55 * w_, bx[1], bx[2], bx[3])).buffer(-.003), .0045, .001, .003)
-bx = dn_.bounds; raised(B, "body", "brake", dn_.intersection(sg.box(bx[0] + .38 * (bx[2] - bx[0]), bx[1], bx[0] + .78 * (bx[2] - bx[0]), bx[3])).buffer(-.006), .0045, .002, .003)
+panel(B, "body", "face", ti.difference(up_).difference(dn_), gap=.001, radius=.005, inset=-.001, depth=.02, back=.03)
+bx = dn_.bounds; third = (bx[2] - bx[0]) / 3; x3 = lambda k: bx[0] + k * third
+red = bowl(dn_, .012, .006, lambda q: .008 * saw(q[:, 0] - bx[0], third) + .0012 * saw(q[:, 1], .009)); lamp(dn_, red, "tail", .004)   # three upright troughs, the brake lamp in the middle one
+lamp(dn_.intersection(sg.box(x3(1.08), bx[1], x3(1.92), bx[3])).buffer(-.006), lambda q: red(q) - .0045, "brake", .004)
+ux = up_.bounds; w_ = ux[2] - ux[0]; clear_ = bowl(up_, .012, .006, prism); lamp(up_, clear_, cell=.003)
+for a_, b_, fin_ in ((.03, .42, "turn-rr"), (.50, .97, "reverse")): lamp(up_.intersection(sg.box(ux[0] + a_ * w_, ux[1], ux[0] + b_ * w_, ux[3])).buffer(-.004), lambda q: clear_(q) - .0045, fin_, .003)
+cover(up_, .004); cover(dn_, .004)
 tbar = tidy(sg.Polygon(np.vstack([tailward("r1", [(1018, 908), (1016, 936), (900, 929), (770, 918), (600, 908), (500, 902), (474, 903), (458, 916), (434, 958), (402, 958), (430, 884), (440, 871), (456, 867), (600, 879), (780, 895), (900, 902)])])), .0012)
 raised(B, "body", "chrome", tbar, .016, .005, .016)
 vb = A([B.on([p, A(p) + [0, 1e-4, 0]], n=2)[0] for p in [(0, .869, 1.57), (.0, .892, 1.57), (.016, .922, 1.57), (.035, .973, 1.565), (.045, .972, 1.565), (.028, .915, 1.57)]])

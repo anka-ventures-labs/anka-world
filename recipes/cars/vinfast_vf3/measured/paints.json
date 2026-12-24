@@ -4,7 +4,7 @@
   "metal": 0.0,
   "flake": 0.1
  },
- "two": {
+ "paints": {
   "Summer Yellow": {
    "pigment": "#e5b30e",
    "metal": 0.0,
@@ -19,32 +19,39 @@
    "pigment": "#16a9cf",
    "metal": 0.05,
    "flake": 0.2
-  }
- },
- "one": {
+  },
   "Infinity Blanc": {
    "pigment": "#e9eaea",
    "metal": 0.0,
-   "flake": 0.1
+   "flake": 0.1,
+   "also": {
+    "roof": "same"
+   }
   },
   "Zenith Grey": {
    "pigment": "#9a9cab",
    "metal": 0.25,
-   "flake": 0.35
+   "flake": 0.35,
+   "also": {
+    "roof": "same"
+   }
   },
   "Solar Ruby": {
    "pigment": "#ab1023",
    "metal": 0.15,
-   "flake": 0.3
+   "flake": 0.3,
+   "also": {
+    "roof": "same"
+   }
   },
   "Urban Mint": {
    "pigment": "#72806a",
    "metal": 0.3,
-   "flake": 0.4
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
   }
  },
- "share": {
-  "two": 1.7,
-  "one": 2.3
- }
+ "share": 4.0
 }

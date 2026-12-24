@@ -10,10 +10,9 @@ Built from published sizes and 14 photographs: 12 with solved cameras, two for c
 | `measure/colours.py` | Paint beside something white in the same light. `measured/paints.json` holds what was chosen |
 | `sheets.py` | The large surfaces: body, bonnet, glasshouse, roof, bumpers. Tables of places, then moved onto the lines and outlines |
 | `body.py`, `mirror.py`, `kit.py` | Panels, lamps, grille, badge, cladding, glass, wheels |
-| `export.py` | Traced shade, thinning, the files, and both `recipe.json` |
-| `light.py` | The light copy for traffic beyond 40 m |
+| `export.py` | Traced shade, thinning, the files, and `recipe.json` |
 | `measure/check.py`, `see.py`, `over.py` | Outline against the photographs in millimetres, a quick picture without an engine, marks over a photograph |
-| `build.sh` | All of it in a folder of your choice |
+| `build.sh` | All of it in a folder of your choice, and the light copy for traffic beyond 40 m by `tools/vehicles/far.py` |
 
 ```sh
 PYTHON=~/car-env/bin/python BLENDER=/path/to/Blender sh recipes/cars/vinfast_vf3/build.sh ~/vf3-build
@@ -42,12 +41,17 @@ Two real number plates, 520 by 110 mm in front and 330 by 165 mm behind, settled
 - Marks: median miss 2 to 5 mm in each photograph. Seams and edges seen in several: 1 to 5 mm.
 - Outline of the roof and bonnet against the background: median 2 to 13 mm off, the worst twentieth 5 to 30 mm (`measured/outlines.json`, five and three photographs).
   The aim was 15 mm throughout, and parts of the bonnet and the front of the roof miss it. The outline of the lower body was only looked at.
-- **Estimated:** depth of the grille, lamps and bumper recesses, the crease in the door, the front and rear ends to about 2 cm, how high it rides.
+- **Estimated:** depth of the grille, lamps and bumper recesses, how high the crease in the door stands (where it runs is measured, two photographs agree within 1 cm), the front and rear ends to about 2 cm, how high it rides.
 - **Colours** are chosen by eye between patches of paint read from photographs in different light. Only Summer Yellow, Rose Pink and Zenith Grey had something white beside them
   to go by. Solar Ruby, Sky Blue and Urban Mint had no usable reference, and Infinity Blanc is taken to be the roof's white. Sky Blue was seen on one car, whose roof was blue too:
   that it is sold with a white roof is from VinFast's shop, read through a search extract.
+  Every colour is in one file: `also` in `paints` makes the roof the body's colour.
 - **Invented:** underside, wheel wells, the dark shapes behind the glass, tyre tread and side.
 - **Missing:** the wipers (two plain rods stand for them), washer jets, tow cover, tyre lettering, "VINFAST" on the tailgate, the plate lamp, reversing camera.
 
-The Minio Green is another car and not a variant: its photographs show a sloping nose with separate lamps, other windows and tailgate, and no dark cladding round
-the wheels. It is also 18 cm narrower (reported 3.090 by 1.496 m). Nothing of this body fits it.
+## The Minio Green
+
+Another car and not a variant: its photographs show a sloping nose with separate lamps, other windows and tailgate, and no dark cladding round the wheels. It is also 18 cm
+narrower (reported 3.090 by 1.496 m, 155/65 R13, not from VinFast itself). It needs a build of its own. `photographs.json` lists under `minio_green` what was found for it: nine
+pictures by Newone on Wikimedia Commons, three of a turquoise taxi on the road (behind twice, side) and six of a black one on a stand (side three times, head-on once, two
+mostly hidden by people). The titles of the black one say "Limo Green", but the stand says Minio Green. No front three quarters, no rear of the black one: enough for the side, thin for the nose.

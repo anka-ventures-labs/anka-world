@@ -1,7 +1,6 @@
 {
  "id": "vinfast_vf3",
- "name": "VinFast VF 3, 2024 on, white roof",
- "built_by": "recipes/cars/vinfast_vf3",
+ "name": "VinFast VF 3, 2024 on",
  "source": {
   "title": "VinFast VF 3, measured in photographs",
   "author": "Atum World",
@@ -29,7 +28,39 @@
    "pigment": "#16a9cf",
    "metal": 0.05,
    "flake": 0.2
+  },
+  "Infinity Blanc": {
+   "pigment": "#e9eaea",
+   "metal": 0.0,
+   "flake": 0.1,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Zenith Grey": {
+   "pigment": "#9a9cab",
+   "metal": 0.25,
+   "flake": 0.35,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Solar Ruby": {
+   "pigment": "#ab1023",
+   "metal": 0.15,
+   "flake": 0.3,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Urban Mint": {
+   "pigment": "#72806a",
+   "metal": 0.3,
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
   }
  },
- "share": 1.7
+ "share": 4.0
 }
