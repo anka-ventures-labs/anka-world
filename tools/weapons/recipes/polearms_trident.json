@@ -1,34 +1,164 @@
 {
 	"name": "Trident",
-	"source": {
-		"credit": "\"10 Polearms\" (https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by Gintoki1234 (https://sketchfab.com/Gintoki1234), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of ten taken out, turned, repainted.",
-		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-057/31f7cd2d75914dc2af54a360039a1a05.glb",
-		"sha256": "6871baccbc8475fff421a947d12a833d78ee91b68e1ec4b7e753ef2b3d21c670"
-	},
-	"about": "Metres. A trident with three barbed points and a ball on the end: a fishing spear or a stage prop. Stands in for the Chinese fork (sancha), whose outer prongs curve and carry no barbs. ESTIMATE: 2.00 m, the size its author drew it at. Second dimension, MEASURED on the model: the head is 243 mm wide, on a Chinese tiger fork 542 mm, https://atarn.mandarinmansion.com/item/chinese-tiger-fork, as quoted by a search, page not opened. The shaft is 36 mm thick. The prongs stand one above the other, so that a sweep leads with a prong. Colours are new and an ESTIMATE. The grip is the rear hand, 0.5 m from the end.",
-	"scale": 1.0,
-	"turn": [[0.0, 0.0, 1.0], [-1.0, 0.0, 0.0], [0.0, -1.0, 0.0]],
-	"origin": [0.0, -3.417347, -0.5],
-	"only": ["Trident"],
-	"reach": 0.0014,
-	"dirt": [62, 52, 42],
-	"finishes": {
-		"steel": {"from": [157, 157, 157], "colour": [118, 116, 112], "rough": 0.42, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [186, 184, 180], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.35}},
-		"edge": {"from": [190, 190, 190], "colour": [150, 148, 143], "rough": 0.34, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [186, 184, 180], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.35}},
-		"rust": {"from": [126, 100, 88], "colour": [84, 66, 54], "rough": 0.65, "metal": 1, "mottle": 0.12, "smudge": 0.5, "grain": 0.004, "dirt": 0.4, "worn": {"colour": [186, 184, 180], "rough": 0.28, "metal": 1, "bend": 500, "much": 0.6, "marks": 0.35}},
-		"wood": {"from": [139, 62, 35], "colour": [104, 62, 38], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [130, 77, 47], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
-		"wood dark": {"from": [128, 54, 31], "colour": [92, 53, 32], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [115, 66, 40], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
-		"wood light": {"from": [152, 75, 43], "colour": [116, 72, 45], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [145, 90, 56], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}},
-		"wood pale": {"from": [175, 100, 65], "colour": [130, 84, 54], "rough": 0.52, "metal": 0, "mottle": 0.12, "grain": 0.006, "dirt": 0.45, "worn": {"colour": [162, 105, 67], "rough": 0.42, "metal": 0, "bend": 700, "much": 0.35, "marks": 0.35}}
-	},
+	"source": {"made": true, "credit": "Made for this repository, from nothing but this recipe."},
+	"about": "Metres. A Chinese tiger fork (hu cha, sancha): a long middle prong and two shorter ones that sweep out and curve in again, forged, in a socket on a stout ash shaft. PUBLISHED: 2.26 m over all, a head 0.635 m long and 0.362 m wide, https://swords-and-more.com/en/Tiger-Fork-86409/. PUBLISHED for an old one in iron: a middle prong of 362 mm, 24 by 19 mm at its base and 18.5 by 15 mm at its middle, https://atarn.mandarinmansion.com/item/chinese-tiger-fork. Both as quoted by a search, pages not opened. That one is 542 mm wide; the prong here has its length and nearly its thickness on the narrower head. The outer prongs curve inwards as on the first. ESTIMATE: the line of their curve, a socket of 0.14 m, a shaft of 34 mm that thins to 30, hammer marks, all colours. No rings and no rattles: no source showed any on this kind. No photograph was laid beside it. The prongs stand one above the other, so that a sweep leads with a prong. The grip is the rear hand, 0.5 m from the end.",
 	"rest": "Body",
-	"nodes": {
-		"Base": {"at": [0.0, 0.0, -1.25]},
-		"Tip": {"at": [0.0, 0.0, -1.5045]},
-		"Grip": {"at": [0.0, 0.0, 0.0]},
-		"Fore": {"at": [0.0, 0.0, -0.42]}
+	"reach": 0.0014,
+	"dirt": [46, 38, 31],
+	"nodes": {"Base": {"at": [0, 0, -1.25]}, "Tip": {"at": [0, 0, -1.76]}, "Grip": {"at": [0, 0, 0]}, "Fore": {"at": [0, 0, -0.42]}},
+	"limbs": [
+		{
+			"name": "Shaft",
+			"material": "Shaft",
+			"finish": "ash",
+			"sides": 20,
+			"step": 0.05,
+			"ends": [0.006, 0],
+			"path": [[0.0006, -0.001, 0.5], [-0.001, 0.0004, 0.1], [0.0008, -0.0014, -0.4], [-0.0006, -0.0006, -0.9], [0, 0, -1.27], [0, 0, -1.33]],
+			"size": [0.0335, 0.034, 0.0335, 0.032, 0.03, 0.027],
+			"knots": [[0.71, 200, 0.012, 0.0005], [1.33, 75, 0.009, 0.0004]]
+		},
+		{
+			"name": "Socket",
+			"material": "Head",
+			"finish": "iron",
+			"sides": 28,
+			"step": 0.01,
+			"ends": [0.0015, 0],
+			"corner": [2, 2, 2, 2.2, 2.5, 2.4, 1.8],
+			"uneven": 0.012,
+			"path": [[0, 0, -1.262], [0.0002, 0, -1.275], [-0.0002, 0.0003, -1.32], [0, 0, -1.365], [0, 0, -1.392], [0, 0, -1.412], [0, 0, -1.44]],
+			"size": [[0.0375, 0.0375], [0.0365, 0.0365], [0.034, 0.034], [0.0288, 0.03], [0.0268, 0.035], [0.0252, 0.0345], [0.014, 0.017]]
+		},
+		{
+			"name": "Band",
+			"uneven": 0.01,
+			"material": "Head",
+			"finish": "iron",
+			"sides": 28,
+			"step": 0.004,
+			"ends": [0.003, 0.003],
+			"path": [[0, 0, -1.2585], [0, 0, -1.265], [0, 0, -1.2725]],
+			"size": [0.0405, 0.0418, 0.0402]
+		},
+		{
+			"name": "Spike",
+			"uneven": 0.03,
+			"material": "Head",
+			"finish": "iron",
+			"sides": 24,
+			"step": 0.011,
+			"ends": [0, 0.0012],
+			"corner": [2.4, 2.0, 1.5, 1.4, 1.4, 1.4, 1.5],
+			"path": [
+				[0, 0, -1.395],
+				[0, 0.0002, -1.425],
+				[0.0004, 0.0006, -1.47],
+				[-0.0004, 0.0004, -1.57],
+				[0.0003, -0.0006, -1.66],
+				[0, -0.0002, -1.725],
+				[0, 0, -1.76]
+			],
+			"size": [[0.02, 0.025], [0.019, 0.0235], [0.018, 0.0225], [0.016, 0.02], [0.0135, 0.0165], [0.0082, 0.0098], [0.0018, 0.002]]
+		},
+		{
+			"name": "Prongs",
+			"uneven": 0.03,
+			"material": "Head",
+			"finish": "iron",
+			"sides": 24,
+			"step": 0.011,
+			"ends": [0.0012, 0.0012],
+			"corner": [1.5, 1.4, 1.4, 1.4, 1.5, 1.7, 2.2, 2.6, 2.2, 1.7, 1.5, 1.4, 1.4, 1.4, 1.5],
+			"path": [
+				[0, 0.1635, -1.655],
+				[0, 0.177, -1.61],
+				[0, 0.181, -1.56],
+				[0, 0.1755, -1.498],
+				[0, 0.146, -1.441],
+				[0, 0.092, -1.411],
+				[0, 0.04, -1.4035],
+				[0, 0, -1.402],
+				[0, -0.04, -1.4035],
+				[0, -0.092, -1.411],
+				[0, -0.146, -1.441],
+				[0, -0.1755, -1.498],
+				[0, -0.181, -1.56],
+				[0, -0.177, -1.61],
+				[0, -0.1635, -1.655]
+			],
+			"size": [
+				[0.0022, 0.003],
+				[0.0085, 0.0105],
+				[0.0122, 0.015],
+				[0.0138, 0.017],
+				[0.0148, 0.018],
+				[0.0158, 0.0188],
+				[0.018, 0.0215],
+				[0.0225, 0.025],
+				[0.018, 0.0215],
+				[0.0158, 0.0188],
+				[0.0148, 0.018],
+				[0.0138, 0.017],
+				[0.0122, 0.015],
+				[0.0085, 0.0105],
+				[0.0022, 0.003]
+			]
+		},
+		{
+			"name": "Rivet",
+			"material": "Head",
+			"finish": "iron",
+			"sides": 20,
+			"step": 0.008,
+			"ends": [0.003, 0.003],
+			"blunt": 0.12,
+			"path": [[-0.0202, 0.0002, -1.306], [0, 0.0002, -1.306], [0.0199, -0.0002, -1.3065]],
+			"size": [0.0085, 0.0078, 0.0088]
+		}
+	],
+	"finishes": {
+		"ash": {
+			"from": [222, 200, 165],
+			"rough": 0.5,
+			"metal": 0,
+			"smudge": 0,
+			"mottle": 0.1,
+			"grain": 0.004,
+			"colour": [142, 104, 68],
+			"wood": {
+				"dark": [84, 54, 30],
+				"lines": 0.8,
+				"pores": 0.7,
+				"scraped": 0.00012,
+				"hands": [[0.0, 0.16, 0.7], [-0.42, 0.17, 0.7]],
+				"handled": [190, 146, 100]
+			}
+		},
+		"iron": {
+			"from": [110, 110, 110],
+			"colour": [80, 79, 78],
+			"rough": 0.46,
+			"metal": 1,
+			"smudge": 0,
+			"mottle": 0.08,
+			"grain": 0.004,
+			"dirt": 0.35,
+			"forged": {
+				"blow": 0.0145,
+				"deep": 0.0008,
+				"scale": [52, 50, 50],
+				"rust": [82, 56, 40],
+				"rusty": 0.5,
+				"flaked": 0.3,
+				"bright": [176, 174, 168],
+				"ground": [[0, 0, -1.77, 0.075], [0, 0.166, -1.66, 0.055], [0, -0.166, -1.66, 0.055]]
+			},
+			"worn": {"colour": [172, 170, 164], "rough": 0.3, "metal": 1, "bend": 230, "much": 0.85, "marks": 0.25}
+		}
 	},
 	"materials": {
-		"Trident": {"size": 1024, "finishes": ["steel", "edge", "rust", "wood", "wood dark", "wood light", "wood pale"], "scratches": 60}
+		"Shaft": {"size": 2048, "finishes": ["ash"], "scratches": 70, "close": 0.004},
+		"Head": {"size": 2048, "finishes": ["iron"], "scratches": 90, "close": 0.006}
 	}
 }

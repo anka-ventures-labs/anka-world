@@ -6,13 +6,25 @@
 	"hold": { "shoulder": 30.0, "aim": 12.0, "lever": 0.06 },
 	"flash": [0.2, 0.8],
 	"case": [[0, 0.0048], [0.0011, 0.0048], [0.0012, 0.0042], [0.003, 0.0042], [0.0035, 0.00478], [0.0365, 0.0045], [0.0396, 0.00321], [0.0447, 0.00321]],
+	"belt": {
+		"pitch": 0.0125,
+		"path": [[-0.002, 0.0165, -0.076], [-0.018, 0.0165, -0.076], [-0.034, 0.0145, -0.076], [-0.0505, 0.0045, -0.076], [-0.0605, -0.0115, -0.076], [-0.0625, -0.028, -0.076], [-0.0585, -0.0445, -0.076], [-0.052, -0.06, -0.076], [-0.05, -0.078, -0.076]],
+		"free": [2, 6],
+		"hang": [[-0.002, 0.0165, -0.076], [-0.018, 0.0165, -0.076], [-0.034, 0.0145, -0.076], [-0.0475, 0.0045, -0.076], [-0.0515, -0.0115, -0.076], [-0.0525, -0.028, -0.076], [-0.053, -0.05, -0.076], [-0.053, -0.08, -0.076]],
+		"bullet": [[0.0440, 0.0029], [0.0465, 0.00285], [0.0495, 0.00255], [0.0525, 0.0019], [0.0552, 0.00105], [0.0574, 0.0004]],
+		"tip": { "from": 0.0538, "colour": [0.13, 0.26, 0.13] },
+		"link": { "from": 0.0095, "wide": 0.0185, "thick": 0.0005, "at": [0.034, 0.004, -0.085], "away": [1.4, -0.2, -0.3] },
+		"shake": 0.0022,
+		"feed": [0.1, 0.8], "leave": [0.12, 0.2], "enter": [0.62, 0.74]
+	},
 	"sound": "shot_556",
 	"moves": {
 		"pull": 12.0, "eject": [2.4, -0.4, 0.4],
 		"parts": {
-			"Cover": [{ "on": "reload", "move": [0, 0, 0], "turn": [-62, 0, 0], "out": [0.06, 0.18], "back": [0.72, 0.82] }],
-			"Scope": [{ "on": "reload", "move": [0, 0, 0], "turn": [-62, 0, 0], "out": [0.06, 0.18], "back": [0.72, 0.82] }],
-			"Handle": [{ "on": "reload", "move": [0, 0, 0.055], "out": [0.86, 0.91], "back": [0.93, 0.98] }]
+			"Magazine": [{ "on": "reload", "move": [-0.03, -0.2, 0], "out": [0.2, 0.36], "back": [0.42, 0.6] }],
+			"Cover": [{ "on": "reload", "move": [0, 0, 0], "turn": [-62, 0, 0], "out": [0.04, 0.12], "back": [0.77, 0.86] }],
+			"Scope": [{ "on": "reload", "move": [0, 0, 0], "turn": [-62, 0, 0], "out": [0.04, 0.12], "back": [0.77, 0.86] }],
+			"Handle": [{ "on": "reload", "move": [0, 0, 0.055], "out": [0.88, 0.93], "back": [0.94, 0.99] }]
 		}
 	},
 	"sources": {
@@ -31,7 +43,12 @@
 		"body.zero": "The game's choice",
 		"body.group": "ESTIMATE",
 		"flash": "ESTIMATE. Metres and strength",
-		"case": "As carbine.json, which says where from. The links of the belt are not thrown",
+		"case": "As carbine.json, which says where from. What falls beside them are the links of `belt`",
+		"belt.pitch": "ESTIMATE from the picture of loaded belts: the rounds nearly touch, 9.6 mm thick. No published figure was found",
+		"belt.path, belt.free, belt.hang": "ESTIMATE for the model of tools/weapons/recipes/lmg.json: from the port under its cover to the rim on the box, which are MEASURED on it",
+		"belt.bullet, belt.tip": "57.4 mm over all and 5.69 mm thick, PUBLISHED, https://en.wikipedia.org/wiki/5.56%C3%9745mm_NATO as quoted by a search, page not opened. How it narrows and the green are ESTIMATE",
+		"belt.link": "ESTIMATE. One piece bent into two part cylinders, https://en.wikipedia.org/wiki/M27_link, quoted the same way. Here a little simpler",
+		"belt.shake, belt.feed, belt.leave, belt.enter": "ESTIMATE, by eye",
 		"sound": "Recorded from a rifle of this calibre, but not this gun",
 		"moves": "For the model of tools/weapons/recipes/lmg.json. ESTIMATE, set by how far the parts can go",
 		"hold": "ESTIMATE. One shot raises the muzzle by 0.2 degrees, and they add up. Set by eye against film before calling it finished"

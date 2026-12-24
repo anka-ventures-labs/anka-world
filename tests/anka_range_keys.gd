@@ -167,6 +167,22 @@ func play() -> void:
 	eye = ground.posts[1].position + Vector3(0.01, 0.6, 0.02)
 	await wait(0.1)
 	check(Vector2(eye.x - ground.posts[1].position.x, eye.z - ground.posts[1].position.z).length() > 0.45, "nobody stands in a post")
+	# A folding knife comes out open, folds and comes out again.
+	take("switchblade")
+	check(gun.moves.open == 1.0, "drawn folded")
+	await wait(0.4)
+	check(gun.moves.open == 0.0, "and open at once: %.2f" % gun.moves.open)
+	key(KEY_X)
+	await wait(0.8)
+	check(gun.moves.open == 1.0, "folded away: %.2f" % gun.moves.open)
+	mouse(MOUSE_BUTTON_LEFT, true)
+	mouse(MOUSE_BUTTON_LEFT, false)
+	await wait(0.4)
+	check(gun.moves.open == 0.0, "whoever strikes with it opens it first: %.2f" % gun.moves.open)
+	# The belt is there, and goes with its gun.
+	take("lmg")
+	await wait(0.2)
+	check(gun.belt != null and gun.belt.places.size() > 3 and gun.belt.is_visible_in_tree(), "a belt")
 	# Through everything there is, with every key on each.
 	for id in guns:
 		take(id)

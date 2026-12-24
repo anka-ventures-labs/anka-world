@@ -14,6 +14,7 @@ data sheet, 47 of them in `sheets/`. Models are made with [tools/weapons](../../
 | `wake.gd`, `wake.gdshader` | The bent air behind a bullet, seen from behind the gun |
 | `impact.gd`, `surfaces.json`, `impact.gdshader`, `impact_mark.gdshader` | What one sees where a shot or a blade lands: dust, chips, sparks, a column of water, and a mark that stays |
 | `report.gd` | How a shot is heard: one's own, somebody else's near or far, the crack before the bang, automatic fire, and what was hit |
+| `belt.gd` | The belt of a machine gun: it feeds, shakes, runs out, is changed with its box and drops its links |
 | `jolt.gd` | What a body feels besides the kick: the stop of a blade that bites, a blow taken, an explosion near or far |
 | `trail.gd` | The smoke a rocket leaves behind |
 | `moves.gd` | Every working part of a model, moved to match the action, by tracks in the sheet |
@@ -138,6 +139,18 @@ camera.global_transform = camera.global_transform * jolt.view()
 
 `var trail := Trail.new(); add_child(trail)`, then `trail.follow(item, sheet.trail, sheet.throw)` for a thrown item whose sheet has `trail`, and `trail.tick(dt)` after `thrown.tick`.
 
+### Belts and folding knives
+
+```gdscript
+if sheet.has("belt"):
+	belt = Belt.new(gun, sheet); model.add_child(belt); root.add_child(belt.links)
+belt.tick(dt, space)                                   # each frame after gun.tick(dt)
+
+moves.open = 1.0                                       # a knife that comes out folded
+moves.flip(true)                                       # out by its spring, false: folded by hand. Returns the seconds it takes
+moves.tick(dt); moves.pose("", 0.0)                    # each frame
+```
+
 ### How it sounds
 
 ```gdscript
@@ -235,7 +248,7 @@ shadows, for a frame. Neither has been measured on a Mac or a phone.
 - What lies on a truck never slides, however hard it brakes. A moving deck made of a triangle mesh can pass over a thing in the air.
 - Bullets meet bodies, not `Area3D`, and a blast finds areas only if asked to (the last argument of `Blast.reach`). For hitboxes made of areas use bodies on a layer of their own.
 - Turning barrels held on the sky for ten seconds keep some 470 bullets in the air, 6 ms a frame on a busy cloud machine. Shorten `flight.reach` or `life` for them.
-- A belt, its links and its box are not drawn, and there is no recording for spinning barrels.
+- A belt shakes with the shots but does not swing when the player turns: 32 µs a frame while firing. There is no recording for spinning barrels.
 - Thrown things: 14 to 36 µs an item and frame in the air and 3 µs at rest, a prediction 2 to 5 ms, a burst 0.1 to 0.3 ms, on a busy cloud machine. Every ground bounces alike. Smoke casts no shadow.
 - Hand weapons: 1 µs at rest, up to 0.2 ms a frame while a swing can hit. Things thinner than 4 cm can slip through. The poses are ESTIMATES, no film was compared.
   A person made of several bodies is struck once on each.

@@ -4,7 +4,7 @@
 `addons/anka_world/weapons/sheets/` under the same name. `build.py` makes the models. They are not in this repository.
 
 **A game shows the credit of every model it ships.** The full text, with what was changed, is `source.credit` in the recipe, and Godot keeps it as the
-model's copyright. All models but one are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by their makers, and all were changed, each in its own way. Four gun shots in `assets/sounds/guns` need a credit too.
+model's copyright. Models with a maker's name below are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by that maker, and all were changed, each in its own way. The others were made here. Four gun shots in `assets/sounds/guns` need a credit too.
 
 | Role | Name | What it is | Model |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ model's copyright. All models but one are licensed under [CC BY 4.0](https://cre
 | Combat knife | `knife` | Combat knife, clip point, leather handle | [Fighting Ka-Bar knifes](https://sketchfab.com/3d-models/fighting-ka-bar-knifes-b3c3a8c7c28349268f6631567cf01d8a) by [vitvitskyi](https://sketchfab.com/vitvitskyi) |
 | Switchblade | `switchblade` | Switchblade, stiletto | [Switchblade](https://sketchfab.com/3d-models/switchblade-87f95a3ddbb44a75b3ad86a61b6a88e6) by [Mitchell Bekke](https://sketchfab.com/MitchellBekke) |
 | Folding knife | `balisong` | Folding knife with two handles | [Butterfly Knife NOX Balisong / НОКС Балисонг](https://sketchfab.com/3d-models/butterfly-knife-nox-balisong-e2b7ed11b1b443c69bb6b3d7ce9aeed8) by [Frobin_G](https://sketchfab.com/frobin) |
-| Baton | `baton` | Side-handle baton, one fixed length | [Police Baton](https://sketchfab.com/3d-models/police-baton-fcb66e56da374ddaadfd4ab57b2f944e) by [milacetious](https://sketchfab.com/milacetious) |
+| Baton | `baton` | Side-handle baton, one fixed length | Made for this repository, from nothing but this recipe. |
 | Bat | `bat` | Bat of wood, taped grip | [Baseball bat](https://sketchfab.com/3d-models/baseball-bat-2669cf86386747449611396c0409db47) by [Koyshem](https://sketchfab.com/koyshem) |
 | Stun gun | `stun` | Stun gun, one cartridge with two darts on wires | [Pulse Taser (Project Breakdown)](https://sketchfab.com/3d-models/pulse-taser-project-breakdown-f4ec395c27f84f319822efee1b205f18) by [Zachary Godbey](https://sketchfab.com/ZachGodbey) |
 | Chinese dao | `dao` | Willow-leaf sabre | [Willow Leaf Saber (Liu Ye Dao)](https://sketchfab.com/3d-models/willow-leaf-saber-liu-ye-dao-fcab57f916cc456f8d114f7027644033) by [Arnold Konrad](https://sketchfab.com/akonrad) |
@@ -50,8 +50,8 @@ model's copyright. All models but one are licensed under [CC BY 4.0](https://cre
 | Straight sword | `jian` | Bronze jian, straight and sharp on both edges | [Ancient Chinese Sword](https://sketchfab.com/3d-models/ancient-chinese-sword-acd5ac4cca104805a5afa43c43480dec) by [Johanes Chendra](https://sketchfab.com/venombite) |
 | Polearms | `polearms_guandao` | Guandao, a crescent blade on a pole | [10 Polearms](https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by [Gintoki1234](https://sketchfab.com/Gintoki1234) |
 | Polearms | `polearms_spear` | Spear | [10 Polearms](https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by [Gintoki1234](https://sketchfab.com/Gintoki1234) |
-| Polearms | `polearms_staff` | Staff with studded iron ends | [10 Polearms](https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by [Gintoki1234](https://sketchfab.com/Gintoki1234) |
-| Polearms | `polearms_trident` | Trident | [10 Polearms](https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by [Gintoki1234](https://sketchfab.com/Gintoki1234) |
+| Polearms | `polearms_staff` | Staff of white wax wood | Made for this repository, from nothing but this recipe. |
+| Polearms | `polearms_trident` | Tiger fork, three prongs | Made for this repository, from nothing but this recipe. |
 | Crossbow | `crossbow` | Crossbow, steel bow, wound by hand | [Medieval crosbow](https://sketchfab.com/3d-models/medieval-crosbow-0368b8111f5e4731beb025cd625b48a2) by [Cyril43](https://sketchfab.com/Cyril43) |
 | Butterfly swords | `butterfly_swords` | Butterfly swords, a pair | [Wing Chun Butterfly Knife (BAAT CHAM DAO八斩刀)](https://sketchfab.com/3d-models/wing-chun-butterfly-knife-baat-cham-dao-386b6deea56f47be8b0f825c4bec4101) by [leeeck](https://sketchfab.com/leeeck) |
 
@@ -61,16 +61,29 @@ model's copyright. All models but one are licensed under [CC BY 4.0](https://cre
   post, and grenades and launchers went off where the aiming line said.
 - **Not done:** a real graphics card and the lower quality level, the cost on a Mac or a phone, a comparison with photographs or film, and an ear on the sounds.
 - Published sizes and speeds were quoted by a web search. Nearly none of the pages could be opened. Each sheet says so, and what is a STAND-IN or an ESTIMATE.
-- **Where the models come from** rests on what stands inside each file: maker, page and licence, written there by Sketchfab. The live pages were not read, for the site refuses
-  scripts, and nobody has proved that every maker made what they gave away. The names inside all files were read for signs of a game or a film. One was refused over it: see
-  `charge` in `models.json`. For `pistol9`, `smg`, `shotgun_sawn`, `hunting` and `sniper50` the maker's own words on the page, kept in the collection's metadata, were read too and are
-  quoted there. For the others that is still to be done. Look at the page of a model before a game that is sold ships it.
+- **Where the models come from:** see [below](#where-the-models-come-from). Look at the page of a model before a game that is sold ships it.
+
+## Where the models come from
+
+Every credit was held against the file and the collection's record: maker, title, page and licence agree for all, and nowhere is another licence named. Then the maker's own
+words, his other models, the names inside each file and all its paint were read. `origin` and `note` in `models.json` say what was found, with the words quoted.
+
+| | |
+| --- | --- |
+| **Clear.** The maker says that the work is his own, or shows it as his | `bolt_300wm` `pistol9` `pistol45` `heavy_pistol` `compact_pistol` `machine_pistol` `smg` `shotgun` `shotgun_auto` `shotgun_double` `shotgun_sawn` `carbine` `ak` `rifle_battle` `marksman` `hunting` `sniper50` `lmg` `launcher_grenade` `grenade_frag` `grenade_flash` `grenade_smoke` `knife` `switchblade` `stun` `dao` `jian` |
+| **Silent.** He does not say so, and nothing speaks against him | `pistol` `revolver` `smg_modern` `smg_bullpup` `smg_drum` `rifle_compact` `lever` `minigun` `launcher_rocket` `balisong` `bat` `sabre` `butterfly_swords` `crossbow` `polearms_guandao` `polearms_spear` |
+| **Refused.** Drawn after a game, or with its names inside. Made here instead | `charge` `baton` |
+
+- **This is not proof.** Anybody can put another's work on such a site under his own name. The words are those of 2022, when the collection was made. The live pages were not
+  read, for the site refuses scripts, nor the ArtStation pages that some makers point to. For the silent ones, `minigun`, `smg_modern` and `rifle_compact` first, a look at the page or a line to the maker is worth it.
+- **The licence covers the model, not the thing it shows.** The makers of real guns own their names and signs, and some object: two makers of models used here tell that
+  another gun of theirs was taken down for it. Names and signs were removed wherever they were seen, the shapes are those of real products. Whether a game that is sold wants that is a question for a lawyer.
 
 ## Weak ones, first to replace
 
 | | Why |
 | --- | --- |
-| `polearms_trident`, `polearms_staff` | A fishing trident and a studded staff, not Chinese weapons. Nothing better was found among the 800,000 models of the collection |
+| `baton` | Made here from a few published measures. Its ribs and stops are estimated, and it is plain up close |
 | `shotgun_sawn` | Its barrels are a quarter too fat for a 12 gauge, and the triggers do not move. 6,700 triangles |
 | `sniper50` | Its paint was one flat colour, so it is painted again: plain up close. Barrel and scope have twelve sides |
 | `hunting` | A luxury rifle with gold engraving and a very lively wood, not a plain one. A smooth patch under the stock where a monogram was |

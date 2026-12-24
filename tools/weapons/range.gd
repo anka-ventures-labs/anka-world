@@ -24,6 +24,7 @@ const Thrown := preload("res://addons/anka_world/weapons/thrown.gd")
 const Blast := preload("res://addons/anka_world/weapons/blast.gd")
 const Burst := preload("res://addons/anka_world/weapons/burst.gd")
 const Blade := preload("res://addons/anka_world/weapons/blade.gd")
+const Belt := preload("res://addons/anka_world/weapons/belt.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Place := preload("res://tools/weapons/range_place.gd")
 const SHEETS := "res://addons/anka_world/weapons/sheets/"
@@ -46,8 +47,8 @@ class Held:
 	var twin: Node3D # the second of a pair
 	var blade: RefCounted
 	var sound := {}
-	var open := 1.0 # a folding blade
-	var shut := false
+	var belt: MultiMeshInstance3D
+	var shut := false # a folding knife that was folded away
 	var up := 0.0 # radians a launcher is held higher, by V
 	var action: RefCounted
 	var aim: RefCounted
@@ -205,12 +206,26 @@ func take(id: String) -> void:
 	gun.model.visible = true
 	if gun.twin: gun.twin.show()
 	if gun.aim: gun.aim.ready = 0.0
-	if gun.sheet.get("moves", {}).get("parts", {}) and gun.kind == "blade": gun.open = 0.0 if not gun.shut else 1.0
+	if folds():
+		gun.moves.open = 1.0 # comes out of the pocket folded
+		gun.shut = true
+		unfold(true)
 	held = false
 	by_hand = -1.0
 	for label in [words, help]:
 		if label.get_parent(): layer.remove_child(label)
 		layer.add_child(label) # over the eyepiece
+
+
+func folds() -> bool:
+	return gun.kind == "blade" and gun.sheet.get("moves", {}).has("parts")
+
+
+func unfold(out: bool) -> void:
+	if not folds() or gun.shut != out: return
+	gun.shut = not out
+	gun.moves.flip(out)
+	report.near("hammer_click")
 
 
 func made(id: String) -> Held:
@@ -265,6 +280,11 @@ func made(id: String) -> Held:
 	g.action.ejected.connect(func(_live): if g.port and not g.sheet.feed.get("caseless", false): g.brass.throw(g.port.global_transform))
 	g.action.spare.connect(func(n): g.spare += n)
 	g.brass.landed.connect(func(at, speed): if speed > 1.0: report.at("case_fall", at))
+	if g.sheet.has("belt"):
+		g.belt = Belt.new(g.action, g.sheet)
+		g.model.add_child(g.belt)
+		root.add_child(g.belt.links)
+		g.belt.links.landed.connect(func(at, speed): if speed > 1.0: report.at("case_fall", at))
 	g.aim.held.connect(func(): report.near("breath_in"))
 	g.aim.let_go.connect(func(_spent): report.near("breath_out"))
 	g.action.fed.connect(func(): if not g.sheet.feed.get("self_loading", false): report.near("bolt_close"))
@@ -417,7 +437,9 @@ func on_cut(hit: Dictionary) -> void:
 func trigger(on: bool) -> void:
 	held = on
 	match gun.kind:
-		"blade": if on: gun.blade.attack()
+		"blade": if on:
+			unfold(true)
+			gun.blade.attack()
 		"thrown":
 			if on and gun.spare > 0 and cooking < 0.0 and next_one <= 0.0: cooking = 0.0
 			elif not on and cooking >= 0.0: let_fly()
@@ -489,7 +511,7 @@ func on_input(event: InputEvent) -> void:
 			KEY_2: take_kind(["launcher", "thrown"])
 			KEY_3: take_kind(["blade"])
 			KEY_F: if gun.blade: gun.blade.attack("heavy")
-			KEY_X: gun.shut = not gun.shut
+			KEY_X: unfold(gun.shut)
 			KEY_V: range_it()
 			KEY_BRACKETLEFT: if gun.aim: gun.aim.feel = maxf(gun.aim.feel - 0.2, 0.0)
 			KEY_BRACKETRIGHT: if gun.aim: gun.aim.feel += 0.2
@@ -576,7 +598,9 @@ func frame() -> void:
 		elif clock >= l[0]:
 			report.at(l[1], l[2])
 			l[0] += 3.8
-	for g: Held in kept.values(): if g.brass: g.brass.tick(dt, space)
+	for g: Held in kept.values():
+		if g.brass: g.brass.tick(dt, space)
+		if g.belt: g.belt.tick(dt, space)
 	wake.tick(dt, camera, flight.wind)
 	report.listen(camera.global_transform)
 	report.tick(dt)
@@ -679,9 +703,8 @@ func hold_blade(dt: float, h: Transform3D) -> void:
 	camera.global_transform = h
 	var part := jolt.slow(dt)
 	gun.blade.tick(part, h, root.world_3d.direct_space_state)
-	if gun.sheet.get("moves", {}).get("parts", {}):
-		gun.open = move_toward(gun.open, 0.0 if gun.shut else 1.0, dt / (0.5 if gun.shut else 0.12))
-		gun.moves.open = gun.open
+	if folds():
+		gun.moves.tick(dt)
 		gun.moves.pose("", 0.0)
 	gun.model.global_transform = h * gun.blade.pose()
 	if gun.twin: gun.twin.global_transform = h * gun.blade.pose(1)
@@ -793,6 +816,7 @@ func leave() -> void:
 	for g: Held in kept.values():
 		var all: Array[Signal] = []
 		if g.action: all.append_array([g.action.fired, g.action.ejected, g.action.spare, g.action.fed, g.action.loaded, g.aim.held, g.aim.let_go, g.brass.landed])
+		if g.belt: all.append(g.belt.links.landed)
 		if g.blade: all.append_array([g.blade.swung, g.blade.struck])
 		for s in all: for c in s.get_connections(): s.disconnect(c.callable)
 	for s: Signal in [flight.struck, thrown.went_off, thrown.lost, thrown.bounced, thrown.stuck]:
