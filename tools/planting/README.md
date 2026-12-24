@@ -1,0 +1,39 @@
+# Plants from proportions and scanned leaves
+
+```sh
+python3 -m tools.planting.grow SPECIES.json LEAVES OUT [id,id]      # numpy, opencv. Twenty seconds a kind
+```
+
+`LEAVES` holds one folder for each scanned sheet of leaves, with a `_Color` and an `_Opacity` picture, such as [ambientCG](https://ambientcg.com)'s LeafSets and Foliage (CC0).
+The leaves are cut apart, set on twigs or fronds, and those on boughs. `addons/anka_world/planting/grove.gd` shows what comes out:
+
+| File | Holds |
+| --- | --- |
+| `ID_K.glb.bin` | Variant K at two distances, `near` and `mid`, each of `leaf` and `wood`. `COLOR_0`: how far a corner leans with the plant, its phase, how much sky it sees, how it trembles |
+| `ID.leaf.bin` | 1024 px of twigs, or of a frond, leaflets and stalks. WebP |
+| `far.bin`, `far_n.bin` | Every variant from two sides and from above, and the way each spot faces |
+| `planting.json` | Sizes, triangles, which picture is whose |
+
+## A sheet
+
+```json
+{"plants": {"royal": {"form": "palm", "height": 8.0, "reach": 3.6, "stem": [[0, 0.27], [0.35, 0.24], [1, 0.14]], "shaft": {"length": 1.5, "tone": [0.36, 0.48, 0.2]},
+  "leaf": {"scan": "Foliage006", "use": [1, 2, 6, 7], "tone": [0.27, 0.39, 0.13]}, "bark": "bark_palm", "bark_tone": [0.62, 0.6, 0.55], "seeds": [1, 2],
+  "fronds": {"kind": "feather", "count": 16, "length": 3.9, "angle": [84, -8], "droop": 1.25, "stalk": 0.12, "pairs": 64, "leaflet": 0.72, "blade": 0.045, "rows": [-28, 5, 38]}}}}
+```
+
+| Word | Means |
+| --- | --- |
+| `form` | `tree` (boughs that fill an egg, or `tiers` of them), `palm`, `bush`, `hedge` (one metre of it) |
+| `height` `reach` `clear` `bole` | To the top, from stem to rim, to the first bough, radius of the stem |
+| `leaf.tone` | Mean colour of the leaves on a photograph in even light, sRGB. The scan keeps its veins. `flip`: leaves whose stalk was taken for the tip |
+| `twig` `twigs_like` | Metres that one picture of a twig covers, and how leaves sit on it: `leaves` `leaf` `rosettes` `droop` `forks` |
+| `stem` | Radius along a palm's stem from foot (0) to head (1) |
+| `fronds` | `feather` or `fan`, `angle` over the horizon of the youngest and the oldest, `droop` and `hang` by their own weight, `pairs` of leaflets and their size, `rows` that make a leaf full like a brush |
+
+Take the numbers from a photograph with a person or a door beside the plant. Look at `far.bin` before anything else: it shows at a glance whether a kind is itself.
+
+**Considered.** Poly Haven and ambientCG have no palm and no tropical street tree (December 2026), and scanned trees have millions of triangles. Tree generators such as Sapling and ez-tree
+make no palms with real leaflets and no pictures for afar. No picture of a leaf was drawn by hand here.
+
+**Limits.** Boughs do not fork more than twice. No blossoms or roots. Twigs are flat pictures with one fold: from a hand's width they show it.

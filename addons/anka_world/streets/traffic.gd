@@ -66,6 +66,22 @@ func setup(network: Network, seed_ := 1) -> void:
 	clock = 0.0
 
 
+## What never moves and reaches into a lane, such as cars parked beside it: { pose, half } each. Whoever finds no room beside it does not go there any more
+## and looks for another way, so a car right in the lane closes it. Before anybody drives if possible: whoever is in such a lane by then is taken away.
+func stand(bodies: Array) -> void:
+	net.narrow(bodies)
+	_alive.clear()
+	_index()
+	for v in vehicles.duplicate():
+		if v.away or v.loose: continue
+		if ([v.lane] + Array(v.tail) + Array(v.plan)).all(func(id): return net.takes(id, v.kind.width, v.kind.as)): continue
+		# The player's car is one of them while it drives by itself. It has to find another way.
+		if v.has("to"): _let_go(v)
+		else: send_off(v)
+	vehicles = vehicles.filter(func(v): return not v.has("gone"))
+	_index()
+
+
 static func kind(said: Dictionary) -> Dictionary:
 	var k := KIND.merged(said, true)
 	if not k.has("as"): k.as = "motorcycle" if k.width <= k.narrow else "car"
@@ -94,7 +110,7 @@ func fits(id: int, k: Dictionary) -> bool:
 func add(said: Dictionary, lane: int, s: float, route := PackedInt32Array()) -> Dictionary:
 	var k := kind(said)
 	if not fits(lane, k): return {}
-	var v := {"kind": k, "lane": lane, "s": s, "v": net.lanes[lane].speed * 0.6, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
+	var v := {"kind": k, "lane": lane, "s": s, "v": net.pace(lane, s) * 0.6, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "holds": PackedInt32Array(),
 		"route": route, "stop": INF, "blink": 0, "tail": PackedInt32Array(), "brake": false, "drift": 0.0, "lead": {"gap": 0.0, "v": 0.0}, "push": 0.0, "unseen": 0.0, "away": false, "twist": 0.0, "ease": Vector3.ZERO, "loose": {}, "id": _count}
 	_index()
 	if not _room(v, lane, s): return {}
@@ -186,7 +202,7 @@ func _s_on(v: Dictionary, lane: int) -> float:
 
 # How far off the middle of a lane it can ride.
 func _play(v: Dictionary, id: int) -> float:
-	return maxf((net.lanes[id].width - v.kind.width) * 0.5 - 0.15, 0.0)
+	return maxf((minf(net.lanes[id].width, net.lanes[id].get("beside", INF)) - v.kind.width) * 0.5 - 0.15, 0.0)
 
 
 static func _beside(o: Dictionary, side: float, width: float) -> bool:
@@ -460,10 +476,9 @@ static func _round(at: Transform3D, half: Vector2, velocity: Vector3) -> Array:
 # How hard to pull or to brake, from everything it sees.
 func _judge(v: Dictionary, dt: float, others: Array) -> float:
 	var k: Dictionary = v.kind
-	var lane: Dictionary = net.lanes[v.lane]
 	var left: float = net.length(v.lane) - v.s
 	var far: float = v.v * 3.5 + 18.0
-	var want: float = lane.speed * k.pace
+	var want: float = net.pace(v.lane, v.s) * k.pace
 	v.lead = _ahead(v, v.side, far)
 	var lead: Dictionary = v.lead
 	var push := _follow(v, want, lead.gap, lead.v)
@@ -471,7 +486,7 @@ func _judge(v: Dictionary, dt: float, others: Array) -> float:
 	# Slow down in time for the bends to come.
 	var to := left
 	for id in v.plan:
-		var pace: float = net.lanes[id].speed * k.pace
+		var pace: float = net.pace(id, 0.0) * k.pace
 		if v.v > pace: push = minf(push, -(v.v * v.v - pace * pace) / (2.0 * maxf(to, 1.0)))
 		to += net.length(id)
 		if to > far: break
@@ -515,7 +530,7 @@ func _drive(v: Dictionary, dt: float, others: Array) -> void:
 		v.unseen = 0.0
 	var push: float = v.push
 	var lead: Dictionary = v.lead
-	var want: float = net.lanes[v.lane].speed * k.pace
+	var want: float = net.pace(v.lane, v.s) * k.pace
 	# Still half beside its lane.
 	if k.width > k.narrow and absf(v.side) > 0.4 and v.v > 3.0: push = minf(push, -1.0)
 	v.brake = push < -0.6 or v.v < 0.1
@@ -600,7 +615,7 @@ func _again(v: Dictionary, out := false) -> void:
 	var way := net.way(id, 0.0)
 	# Nor onto a car that is not in the traffic, such as the player's, parked there.
 	if not _none_there(v, flat(Transform3D(Basis.looking_at(way), net.point(id, v.kind.length * 0.5))), _half(v) + Vector2(0.2, 1.5)): return
-	v.merge({"loose": {}, "twist": 0.0, "ease": Vector3.ZERO, "lane": id, "s": v.kind.length * 0.5, "v": net.lanes[id].speed * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
+	v.merge({"loose": {}, "twist": 0.0, "ease": Vector3.ZERO, "lane": id, "s": v.kind.length * 0.5, "v": net.pace(id, v.kind.length * 0.5) * 0.5, "side": 0.0, "goal": 0.0, "wait": 0.0, "plan": PackedInt32Array(), "lead": {"gap": 0.0, "v": 0.0}, "away": false}, true)
 	choose(v)
 	if not _on.has(id): _on[id] = []
 	_on[id].append(v)

@@ -108,12 +108,12 @@ void anka_sand_line(float q, out vec2 at, out vec2 way) {
 // One stretch of a shore: its copy keeps its distance from the line, so
 // ruts run on from stretch to stretch and round a bend, and starts
 // anywhere along it, so no print comes back at even steps.
-void anka_sand_stretch(float middle, float salt, out mat2 turn, out vec2 slide) {
+void anka_sand_stretch(float middle, float own_salt, out mat2 turn, out vec2 slide) {
 	vec2 here;
 	vec2 t;
 	anka_sand_line(middle, here, t);
 	turn = mat2(vec2(t.x, -t.y), vec2(t.y, t.x));
-	slide = vec2(anka_sand_hash(vec2(floor(middle), salt)), -(turn * here).y * anka_sand_frame.x);
+	slide = vec2(anka_sand_hash(vec2(floor(middle), own_salt)), -(turn * here).y * anka_sand_frame.x);
 }
 
 AnkaSandLay anka_sand_lay(vec2 at) {

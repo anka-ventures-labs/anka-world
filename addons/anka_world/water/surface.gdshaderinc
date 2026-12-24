@@ -12,8 +12,8 @@
 #define ANKA_WATER_SURFACE
 
 // Standard deviation of slope for wind in metres per second at mast height.
-float anka_water_slope(float wind) {
-	return sqrt((0.003 + 0.00512 * wind) * 0.5);
+float anka_water_slope(float metres_a_second) {
+	return sqrt((0.003 + 0.00512 * metres_a_second) * 0.5);
 }
 
 // The part of that slope lost inside one pixel. `span` is the longer side

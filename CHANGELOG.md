@@ -449,3 +449,85 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - An independent review found ruts that jumped by up to half a metre between stretches on a bend, a flat scan that came out as a black picture, a loop without end for tiny pictures, and a shore that
   stayed on a material when drawn sand took it over. Each has a test now.
 - `interface/legend.gd` is hidden from the start, until it has something to show. A place that put its credits beside an empty key sheet drew them as a line down the middle of the screen.
+
+## Ground out of several models · 24 December 2026
+
+- `tools/measuring/ground.py` takes a list of height models, the best first. Each fills what those before it leave open and is bent to meet them, so a survey of a coast can go on into the hills behind it.
+  More than 5 m apart at the seam is refused, since the heights then count from another sea.
+- First used for Bixby Creek in Big Sur: a coastal model at 1 m and the national one at 10 m, which lie 2.9 m apart at the seam at most and 0.2 m in the middle.
+- Existing places see no change: one model works as before.
+
+## Open country · 24 December 2026
+
+- `tools/measuring/aerial.py`: the aerial photograph of a place on its own grid.
+- `tools/streets/straighten.py`: the map's roads laid where the photograph and the survey show them.
+- `tools/streets/grade.py`, `"country": true` in a town's rules: the whole surveyed ground, with roads cut into it and carried by it, instead of a plain around a town.
+- `tools/streets/bridge.py` with `streets/bridge.gd`: an arch bridge from a page of measures.
+- `tools/landscape/colour.py` with `landscape/`: that ground drawn in the colours of the photograph, walked and driven on.
+- `water/sea.gd`: the open sea over a surveyed bed.
+- First used for Bixby Creek. Work in progress: tests and guides follow.
+
+## Plants and distance for open country · 24 December 2026
+
+- `tools/landscape/growth.py` finds trees and scrub in a laser survey, `planting/growth.gd` reads them, and `planting/thicket.gd` grows plants by the hundred thousand round the eye on other threads.
+- `tools/landscape/far.py`: hills as far as one sees, from coarse heights and a satellite's picture that takes its colours from the nearer photograph.
+- `lighting/air.gdshaderinc`: the air between the eye and what lies far off, for any shader. The ground, the sea and far plants use it.
+- `planting/` and `tools/planting/` come from draft #26 and now take a tone for each plant. Kinds grow beside each other, in half the time.
+- `tools/measuring/ground.py` reads sheets that need a token, sheets that cover a part, and has a height for where nobody measured. `aerial.py` fetches its pieces beside each other.
+- `tools/streets/fetch.py` no longer asks for the names of the people who drew the map.
+- Godot reads a uniform in place of a local or parameter of the same name. `tests/shader_names.py` finds such names. Six shaders had them, five without harm. In `shore/` the seed of a hash was the wrong one.
+- `starter/`: a new place begins at the door of its car, `credits` and `sights` in `data/place.json` are shown and driven to, and its test no longer asks for a car with a maker to thank.
+- `tests/run.sh country`: two invented coasts from map, photograph and survey to a walk over the bridge. It found that Godot without a screen loses count of meshes made by several threads, which `land.gd` now avoids.
+- First used for Bixby Creek, which existing places do not notice.
+
+## Open country, after its review · 24 December 2026
+
+An independent review by another model found 15 faults, and all of them were real. Each has a test now.
+
+- **Under and over a bridge.** Whoever got out of a car on a bridge landed in the creek 72 m below. Getting out, getting in, railings and other cars now ask how high somebody stands. `Footing.below(p)` tells, and walls may say where their foot is.
+- **Files.** Building a town removed any `land.bin`, and building a bridge any `piece_*`, whoever had put them there. Both now take away only what an earlier build says is its own, once the new one is whole.
+- **Threads.** Land or plants that were freed while still growing stopped with an error. Threads now get `landscape/heights.gd` and copies, and nothing of a node.
+- **Opening again.** `Thicket.open()` and `Grove.open()` begin anew. A thicket used to keep its old plants.
+- **Joins.** Road and landscape were up to 0.6 m apart at the ends of a bridge. They now share every height.
+- **Tools.** A roundabout keeps its shape in `straighten.py`, and what meets a road that is to stay comes to it. Photographs in degrees are read. Heights with holes are refused, and `else` no longer lets models pass that do not fit:
+  `"fit": false` is for what is no ground. A road clears the same ground whichever way it is drawn. `from` holds for tall trees too.
+- **Towns in general** look as before the open country came: dirt roads only with `"dirt_roads": true`, `heights.json` before `heights.npz`, and no need for scipy.
+- `tests/shader_names.py` reads every name of a declaration.
+- A second look at these repairs found nine more faults, now mended: a car door beside the railing that opened onto the drop, a file taken for part of an old bridge, a roundabout that a road runs into along its side,
+  roads to be left alone that were still moved by those they join, a street overhead taken for a way out, a thicket that remembered what it grew before, ground lent by somebody with a `heights` of another kind,
+  empty sheets among height models, and wheels measured at the width of the body. New files now go over old ones before anything is removed.
+
+## Beside the road · 24 December 2026
+
+From the turn-outs of Bixby Creek, read off a public photograph.
+
+- `tools/measuring/along.py` pulls a road straight out of an aerial photograph, with a ruler along it, and turns marks on that picture into places. `lot_cars.gd` sets cars down there with `beside()`, solid for walkers and drivers.
+  The starter reads them from `game/data/parked.json`.
+- `tools/streets/straighten.py` follows the yellow line of a road (`paint`). Found by its edges alone, Highway 1 lay 2 m beside itself. It also takes `changes`, corrections of your own that go with its result.
+- **The lines of a road go on past a track, drive or path that joins it.** Only the edge line opens at the mouth. Before, all paint ended before every junction. Lights, and junctions of two painted roads, stay as they were.
+- **Every place of a lane has its own pace**, `net.pace(lane, s)`. The tightest bend used to slow down a lane of a kilometre, and specks of a centimetre, left by slopes and rounding, counted as bends: traffic crossed Bixby Creek
+  Bridge at 25 km/h and now does so at 55. Places that take this version see faster traffic between bends. In open country nobody slows down any more where only a lesser road joins.
+- `tools/landscape/growth.py`: `bare` names places where no plant stands, though a laser took a pole for a tree.
+- **Traffic knows of parked cars**: `ride.setup(town, {"parked": cars.bodies(), ...})`, or `traffic.stand()`. A car that reaches into a lane leaves it narrower, and whoever does not fit past it takes another way, as beside
+  a wall (`net.narrow`). `Fleet.thanks(folders)` gives the credits of any cars,
+  so that a place with parked cars alone names their makers too.
+- `tests/run.sh` ends a Godot that hangs after four minutes and says which test it was (`tests/limited.py`). Once in a while one did on Linux, and the build ran out of time without a word.
+- `tests/along.py`, invented roads; bends and a car in the lane in `tests/anka_streets.gd`; parked cars in `tests/anka_lot.gd`.
+- An independent review found twelve faults, each with a test now that fails without its repair: a corner near the end of a lane was not seen and taken at full speed, and so was a crossing of two big roads. A second lot of
+  parked cars took away the first one's blocks, and freed cars left theirs behind. Traffic drove through a car parked in the lane. What a photograph showed at its edge moved the road beyond it. A lane that ran along beside
+  the big road wiped out its edge line. The ruler took the longest street of a name even off the map, and wrote places that are no numbers where a line doubles back. A limit of 5 km/h became 7. `bare` could still have a
+  tree in it, and the starter named no makers without a car of one's own.
+- A second look at these repairs found that vehicles which stopped for a parked car could shut a whole junction, turn up inside it at the start, or steer through it. Now nobody goes where there is no room, and all that is gone.
+  It also found two one-way roads that cross at a narrow angle at full speed, a corner in a lane of two metres, and an edge line wiped out for twenty metres past a lane.
+
+## People who stand about · 24 December 2026
+
+- `people/standing.gd` draws somebody who looks round, talks, listens or takes a picture as a real person did when it was recorded. One mesh, one draw, no skeleton in the scene: the graphics card bends it by a small picture of
+  turns. `people/visitors.gd` sets several down, solid for walkers. From three metres on: whoever is met face to face needs `person.gd`.
+- `assets/people/lookout`: four women and four men of Microsoft Rocketbox in everyday clothes, three with a telephone. MIT, the notice must come with the game.
+- `tools/people/stand.py` makes them from a rigged person and recorded motions. It keeps each body's own lengths, leads every motion back into one stance, and holds a thing in the hand.
+- The starter puts people where `game/data/people.json` says. `tools/measuring/along.py` places them from marks on a photograph, as it does cars.
+- Drivers seen from behind: hair is no longer black in places. `seated.gdshader` turned the back of a card round a second time, which Godot has done by then, and shade under the hair was as deep as in a cave.
+- `tests/stand_person.py` with an invented person, `tests/anka_visitors.gd` with the eight, `tests/anka_visitors_views.gd` on a GPU.
+- An independent review found six faults, now mended. Hands swung up to 22 cm aside between two recorded frames, because turn and way were each taken halfway: now the point is. Somebody with missing motions stood there as an unseen
+  block, somebody freed by another script left theirs behind and stopped the others, and two tests passed without any visitor.

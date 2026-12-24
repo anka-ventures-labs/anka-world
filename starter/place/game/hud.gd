@@ -6,6 +6,7 @@ const Legend := preload("res://addons/anka_world/interface/legend.gd")
 const Photo := preload("res://addons/anka_world/interface/photo.gd")
 const Dial := preload("res://addons/anka_world/interface/dial.gd")
 const Curtain := preload("res://addons/anka_world/interface/curtain.gd")
+const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 
 var keys := Keys.new([
 	{"id": "move", "keys": [KEY_W, KEY_A, KEY_S, KEY_D], "says": "Move", "group": "Move", "hint": true},
@@ -55,11 +56,16 @@ func setup(for_game) -> void:
 	if game.ride: game.ride.stuck.connect(func(): curtain.across(game.ride.rescue))
 
 
-# The map's makers always, the cars' beside the guide.
+# The map's makers always. Beside the guide those of the cars, and whoever else asks for it: `credits` in data/place.json.
 func thanks() -> String:
-	var out: String = game.town.credit() if game.town else ""
-	if guide.visible and game.ride: out = game.ride.fleet.credits() + "\n" + out
-	return out
+	var out := [game.town.credit() if game.town else ""]
+	if guide.visible:
+		out = game.place.get("credits", []) + out
+		var cars := []
+		if game.ride: cars += game.ride.fleet.folders()
+		if game.parked: cars += game.parked.folders()
+		out.push_front(Fleet.thanks(cars))
+	return "\n".join(out.filter(func(line): return line != ""))
 
 
 func say(words: String) -> void:

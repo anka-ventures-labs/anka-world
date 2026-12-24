@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-# Four parts that share nothing run beside each other, each in a folder of its own. `tests/run.sh streets` runs one.
-parts='picture things streets light'
+# Five parts that share nothing run beside each other, each in a folder of its own. `tests/run.sh streets` runs one.
+parts='picture things streets country light'
 if [ -z "${ANKA_PART:-}" ]; then
   for p in "$@"; do
     case " $parts " in *" $p "*) ;; *) echo "No part called $p. There are: $parts"; exit 1;; esac
@@ -37,6 +37,10 @@ only=$ANKA_PART
 began=$(date +%s)
 work=$(mktemp -d)
 log="$work/smoke.log"
+# A Godot that hangs is ended after four minutes, and says where it was.
+printf '#!/bin/sh\nexec python3 tests/limited.py 240 "%s" "$@"\n' "${GODOT:-godot}" >"$work/godot"
+chmod +x "$work/godot"
+export GODOT="$work/godot"
 light=
 # An early end stops the test beside it before its folder goes.
 drive=
@@ -132,6 +136,9 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^ANKA PEOPLE OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --script tests/anka_visitors.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA VISITORS OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 fi
 if part things; then
 if command -v node >/dev/null; then
@@ -178,6 +185,7 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, meshoptimizer' 2>/de
   python3 tests/adopt_car.py
   python3 tests/plates.py
   python3 tests/seat_person.py
+  python3 tests/stand_person.py
   python3 tests/measured.py
 else
   echo 'SKIP vehicle tools: numpy, scipy, shapely, mapbox_earcut or meshoptimizer is not installed'
@@ -283,10 +291,14 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   mkdir -p "$play/addons" "$play/assets/cars" "$play/assets/sounds"
   cp -R starter/place/game/. starter/place/tests/start.gd "$play"
   cp -R "$work/town_left" "$play/data/town"
+  echo '[{"at": [40, 12], "yaw": 0.3, "car": "vw_t1"}]' >"$play/data/parked.json"
+  echo '[{"at": [42, 16], "yaw": 0.3, "who": "f17"}]' >"$play/data/people.json"
   ln -s "$PWD/addons/anka_world" "$play/addons/anka_world"
   ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
   ln -s "$PWD/assets/cars/vw_t1" "$play/assets/cars/vw_t1"
   ln -s "$PWD/assets/sounds/everyday" "$play/assets/sounds/everyday"
+  mkdir "$play/assets/people"
+  ln -s "$PWD/assets/people/lookout" "$play/assets/people/lookout"
   "${GODOT:-godot}" --headless --path "$play" --quit-after 3000 --script start.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^START OK, on foot and at the wheel' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
@@ -299,6 +311,24 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   done
 else
   echo 'SKIP streets: numpy, shapely, mapbox_earcut or Pillow is not installed, or npm ci --prefix tools/streets was not run'
+fi
+fi
+if part country; then
+python3 tests/shader_names.py
+if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/null && [ -d tools/streets/node_modules ]; then
+  python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
+  python3 tests/along.py "$work/along"
+  python3 tests/country.py "$work"
+  wait "$light" || { light=; cat "$work/plants.log"; exit 1; }
+  light=
+  grep '^PASS' "$work/plants.log"
+  for t in planting country; do
+    "${GODOT:-godot}" --headless --path . --quit-after 600 --script "tests/anka_$t.gd" -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+    grep -E '^ANKA (PLANTING|COUNTRY) OK' "$log"
+    if grep -q 'ERROR:' "$log"; then exit 1; fi
+  done
+else
+  echo 'SKIP country: numpy, scipy, shapely, mapbox_earcut, Pillow or opencv is not installed, or npm ci --prefix tools/streets was not run'
 fi
 fi
 if part light; then
