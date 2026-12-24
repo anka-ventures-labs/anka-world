@@ -520,3 +520,13 @@ An independent review by another model found 15 faults, and all of them were rea
 - A second look at these repairs found nine more faults, now mended: a car door beside the railing that opened onto the drop, a file taken for part of an old bridge, a roundabout that a road runs into along its side,
   roads to be left alone that were still moved by those they join, a street overhead taken for a way out, a thicket that remembered what it grew before, ground lent by somebody with a `heights` of another kind,
   empty sheets among height models, and wheels measured at the width of the body. New files now go over old ones before anything is removed.
+
+## Classical fronts, forecourts and islands · 24 December 2026
+
+From photographs of Vinhomes Ocean Park, off for whoever does not ask.
+
+- `fronts/`: `courses` (grooves across a wall), `flutes` (up a pilaster), `panel` and `panel_over` (lattice under and over a window) are drawn by the shader, near and far, and cost no mesh. `cheeks: 0` for a recess behind
+  pillars that runs on. `pleat` now has three leaves in two tones, as the folded wall it was made from. `flood_tone`: a floodlight with a colour of its own.
+- `finish/`: `night.lamp`, how bright lit rooms are. Behind tinted glass they were lost.
+- `paving/`: `over`, a forecourt laid in one piece from the wall to the kerb, and `kerbside`, stones of another size beside the road.
+- `tools/streets`: an outline with `area:highway` is asphalt, such as a bay. A strip with road all round, up to `island` metres wide, lies behind a kerb. Before it lay flush and read as a broad white line.

@@ -68,7 +68,7 @@ static func said(kind: Dictionary, key: String) -> float:
 
 
 ## What only a shader reads, and what a cell may or may not have. Kinds that differ in nothing else share one mesh: the shader knows each cell's kind.
-const LOOKS := ["lit", "room", "shelves", "signs"]
+const LOOKS := ["lit", "room", "shelves", "signs", "courses", "flutes", "panel", "panel_over"]
 const OPTIONS := ["ac", "washing", "plants", "shut", "screen"]
 
 

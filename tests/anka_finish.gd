@@ -38,6 +38,12 @@ func small_things() -> void:
 		var l := noisy.get_pixel(i % 256, i / 256).b * 2.0
 		sum += even * pow(l if l < 1.3 else 1.3 + 0.55 * (1.0 - exp(-(l - 1.3) / 0.55)), 2.2)
 	check(even < 0.95 and absf(sum / 65536.0 - 1.0) < 0.06, "Grain changes the colour of the ground: %.3f" % (sum / 65536.0))
+	# Paving laid from the wall to the kerb covers pavement and path, and nothing else gives way to it.
+	var laid := Paving.new()
+	var scan := "asphalt"
+	var row := {"scan": scan, "metres": 2.0, "low": [0.4, 0.4, 0.4], "high": [0.6, 0.6, 0.6]}
+	check(laid.open("res://assets/finish/common", {"road": row, "pavement": row, "path": row.merged({"grain": 1.0}), "slabs": row.merged({"over": true, "joint": [0.4, 0.8, 0.01, 0.0], "kerbside": [5.0, 0.4, 0.4]})}), "no paving")
+	check(Array(laid._shared.grain).slice(0, 5).map(func(v): return v.w) == [0.0, -1.0, -1.0, 1.0, 0.0] and laid._shared.beside[3] == Vector4(5.0, 0.4, 0.4, 0.0) and laid._shared.beside.size() == Paving.MOST, "who gives way to a forecourt")
 	# Two cracks are two ribbons, as long as they are, and lie face up.
 	var holder := Node3D.new()
 	Seams.lay(holder, PackedFloat32Array([0, 1, 0, 0.05, 3, 1, 1, 0, 0.05, 1, 2, 1, 0.2, 0.05, 1, 5, 1, 5, 0.01, 2, 5, 1, 6, 0.01, 0]))
