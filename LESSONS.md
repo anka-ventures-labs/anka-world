@@ -208,5 +208,6 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **An addon has a convention for bones.** One took each bone's Y for the way of the limb. With bones that rest unturned the arms reached the wrong way in a fall, and it looked nearly right. Test with both kinds.
 - **Measure what is drawn, not what is reckoned.** Nobody's limbs jumped, said the test, and it was right about the physics. On the screen people flashed up metres away for one frame each time they got up.
 - **Test the second time.** The first fall was fine. After one get-up a clock that was never set back kept people on their feet for ever. Do everything twice, break it off in the middle, and do it beside a wall, on a slope and at a ledge.
+- **Look for a place, do not push into one.** Moving a body until it no longer touches put people under the ground beside a bench and on top of tables. Test a handful of places for room and take the nearest, or wait.
 - **People need a moment.** Feet that step the instant somebody is shoved look like a machine. A fifth of a second made it human.
 - **Search a motion library by what goes wrong in life.** Falls, limps and get-ups were in the free recordings all along, under words nobody had looked for.

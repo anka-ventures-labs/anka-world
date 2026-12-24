@@ -472,7 +472,7 @@ Panes, crates, brick walls, slabs and plaster boards that come apart where they 
 - Existing places see no change. Needs Jolt.
 - Not judged by a person: how it looks in motion, and what it costs on the target machine. Reaction times come from studies as a search quoted them, the papers were not open to us.
 - An independent review found fourteen faults the tests had not seen, among them: whoever had got up once could hardly be knocked over again, people were drawn for one frame metres away as they got up, they got up
-  through walls and at the height they had fallen from, and one swing of a sword struck them up to five times. All are fixed and tested, but for the feet that slide a little, which is under "Cannot".
+  through walls and at the height they had fallen from, and one swing of a sword struck them up to five times. All are fixed and tested, but for the feet that slide a little, which is under "Cannot". A second look found seven more, among them people put under the ground beside a bench. Also fixed: they now look for a place with room.
 ## Ground out of several models · 24 December 2026
 
 - `tools/measuring/ground.py` takes a list of height models, the best first. Each fills what those before it leave open and is bent to meet them, so a survey of a coast can go on into the hills behind it.

@@ -35,7 +35,8 @@ one of 15 limbs while they are physical, so:
 
 - **Jolt**, like `breaking`.
 - A skeleton with Godot's humanoid bone names, facing +Z, in metres. Its bones may rest along the limbs or unturned. Neck, shoulders and toes may be missing.
-- A character that is not scaled. Its feet jump at each blow if it is. Scale the model under it.
+- Nothing scaled, neither the character nor the model under it: the feet jump at each blow and float while the body is physical. Somebody of another size
+  needs a skeleton of that size.
 - An `AnimationLibrary` with `Idle`, `Walk`, `Run`, and what there is of `Up…`, `HurtLeg`, `HurtStomach`, `HurtBadly`. The clips of
   `assets/walkers` are made for unturned bones and for bodies of common build.
 
@@ -84,6 +85,7 @@ Three projects got the same blows in newton seconds on the same person, except t
 - Keep both feet planted before the first step: a hard shove drags them by up to 9 cm, for the leg is too short for a body that leans so far.
 - Show the blow itself while pain is shown: from the belt up one sees the recording then.
 - Step over things, hold on to something, or fall down stairs believably. Not tried.
+- Get up where there is no room, as under a table or with somebody standing on the spot. They lie on and try again twice a second, and `rise` says false.
 - Set the feet right on a slope, or be turned over by somebody.
 - Show blood, wounds or a face in pain, or make a sound.
 - Slow down with a game's own slow motion. Use `Engine.time_scale`.

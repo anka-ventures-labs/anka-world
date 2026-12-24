@@ -80,16 +80,16 @@ func draw(sk: Skeleton3D, much: float) -> void:
 class Shown extends SkeletonModifier3D:
 	var of: SkeletonModifier3D
 	var off := false # while the arms are needed to catch a fall
-	var moved := false
+	var moved := -1 # the tick in which the character was moved
 	var level := 0.0
 	var _lay: Transform3D
 
 	func stay(hips: Transform3D) -> void:
 		_lay = hips
-		moved = true
+		moved = Engine.get_physics_frames()
 
 	func _process_modification_with_delta(dt: float) -> void:
 		var sk := get_skeleton()
-		if moved: sk.set_bone_global_pose(sk.find_bone("Hips"), sk.global_transform.affine_inverse() * _lay)
+		if moved == Engine.get_physics_frames(): sk.set_bone_global_pose(sk.find_bone("Hips"), sk.global_transform.affine_inverse() * _lay)
 		level = move_toward(level, 0.0 if off else of.level, dt / SOFT)
 		if level > 0.0: of.draw(sk, level)

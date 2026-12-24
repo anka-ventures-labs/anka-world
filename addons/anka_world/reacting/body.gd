@@ -40,12 +40,16 @@ var layer := 1 << 9: # of the limbs while they are physical. What shoots, looks 
 		layer = to
 		if ragdoll: _set_layer()
 var _own_layer := 1
+var _hidden := false
 var _step := Vector3.ZERO
 var _calm := 0.0
 var _lies := 0.0
 var _clip := ""
 var _going := Vector3.ZERO
 var _rise_left := 0.0
+var _rise_long := 1.0
+var _from := Vector3.ZERO
+var _to := Vector3.ZERO
 var _quicker: Tween
 var _roll := {} # get-up clip -> how the pelvis lies when it starts
 
@@ -89,7 +93,10 @@ func _ready() -> void:
 
 func _set_layer() -> void:
 	ragdoll.collision_layer = layer
-	for limb: PhysicalBone3D in ragdoll.bones.values(): if limb.collision_layer: limb.collision_layer = layer
+	for limb: PhysicalBone3D in ragdoll.bones.values():
+		if limb.collision_layer == 0: continue
+		limb.collision_layer = layer
+		limb.collision_mask = ragdoll.collision_mask | layer # each other
 
 
 # The same clips for a skeleton of another name. Everybody shares them.
@@ -171,7 +178,7 @@ func _down(how: String, by: Vector3, part: String) -> void:
 	who.velocity = Vector3.ZERO
 
 
-# Up, by the recording that starts most like they lie. False if they do not lie or have no such clip.
+# Up, by the recording that starts most like they lie. False if they do not lie, have no such clip, or no room to stand.
 func rise() -> bool:
 	if state != LIES or _roll.is_empty(): return false
 	var limb: PhysicalBone3D = ragdoll.bones.Hips
@@ -184,17 +191,15 @@ func rise() -> bool:
 			off = d
 			best = name
 	var clip := player.get_animation(best)
-	# Until the next tick the drawn body still counts from where the character was.
-	_shown.stay(limb.global_transform * limb.body_offset.affine_inverse())
-	var size := who.scale
 	var to := ragdoll.get_up_transform(who, Ragdoll.clip_pose(skeleton, clip, "Hips"))
-	# On the ground they lie on, wherever they fell from, and on this side of any wall.
-	var over := limb.global_position
-	var under := who.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(over + Vector3.UP * 0.2, over + Vector3.DOWN * 1.5, ragdoll.collision_mask, [who.get_rid()]))
-	over.y = under.position.y if under else over.y - 0.1
-	who.global_transform = Transform3D(to.basis.scaled(size), over + Vector3.UP * 0.02)
-	who.move_and_collide(Vector3(to.origin.x - over.x, 0, to.origin.z - over.z))
-	who.move_and_collide(Vector3.DOWN * 1.2)
+	var spot := _room(limb.global_position, to)
+	if spot == Transform3D(): return false
+	# In this tick the drawn body still counts from where the character was.
+	_shown.stay(limb.global_transform * limb.body_offset.affine_inverse())
+	# It starts where the recording fits the body, and comes to the place with room as they rise.
+	_from = Vector3(to.origin.x, spot.origin.y, to.origin.z)
+	_to = spot.origin
+	who.global_transform = Transform3D(spot.basis, _from)
 	who.velocity = Vector3.ZERO
 	state = RISES
 	_clip = best
@@ -206,7 +211,48 @@ func rise() -> bool:
 	_quicker = create_tween()
 	_quicker.tween_property(player, "speed_scale", 1.0, 0.5).set_ease(Tween.EASE_IN)
 	_rise_left = clip.length + 0.35
+	_rise_long = _rise_left
 	ragdoll.get_up(_rise_left, 0.35)
+	return true
+
+
+# Where to stand up: as near as can be to where the recording wants it, on the ground they lie on, on their side of any wall, and with room
+# for all of them. An empty Transform3D if there is none.
+func _room(hips: Vector3, to: Transform3D) -> Transform3D:
+	var space := who.get_world_3d().direct_space_state
+	var turn := to.basis.scaled(who.scale)
+	var ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, ragdoll.collision_mask, [who.get_rid()])
+	var goal := Vector3(to.origin.x, hips.y, to.origin.z)
+	var spots := [goal, hips]
+	for share in [0.75, 0.5, 0.25]: spots.append(hips.lerp(goal, share))
+	for far in [0.35, 0.7]: for i in 8: spots.append(hips + Vector3(far, 0, 0).rotated(Vector3.UP, TAU * i / 8.0))
+	spots.sort_custom(func(a, b): return a.distance_squared_to(goal) < b.distance_squared_to(goal))
+	for at: Vector3 in spots:
+		var walled := false
+		for high in [0.15, 0.8]:
+			ray.from = hips + Vector3.UP * high
+			ray.to = at + Vector3.UP * high
+			if at != hips and space.intersect_ray(ray): walled = true
+		if walled: continue
+		ray.from = at + Vector3.UP * 0.45
+		ray.to = at + Vector3.DOWN * 0.9 # who sits against a wall has the hips higher
+		var under := space.intersect_ray(ray)
+		if under.is_empty() or under.normal.y < 0.6: continue
+		var spot := Transform3D(turn, under.position + Vector3.UP * 0.05)
+		if _fits(space, spot): return spot
+	return Transform3D()
+
+
+func _fits(space: PhysicsDirectSpaceState3D, spot: Transform3D) -> bool:
+	for id in who.get_shape_owners():
+		if who.is_shape_owner_disabled(id): continue
+		for n in who.shape_owner_get_shape_count(id):
+			var query := PhysicsShapeQueryParameters3D.new()
+			query.shape = who.shape_owner_get_shape(id, n)
+			query.transform = spot * who.shape_owner_get_transform(id)
+			query.collision_mask = who.collision_mask
+			query.exclude = [who.get_rid()]
+			if not space.intersect_shape(query, 1).is_empty(): return false
 	return true
 
 
@@ -233,17 +279,20 @@ func mass() -> float:
 # Every physics tick, with the velocity the game wants. Moves the character.
 func go(want: Vector3, dt: float) -> void:
 	_calm += dt
-	_shown.moved = false
 	_shown.off = state != STANDS or ragdoll.stumbling()
 	if state != STANDS:
 		who.velocity = Vector3(0, who.velocity.y - 9.81 * dt if state == RISES and not who.is_on_floor() else 0.0, 0)
 		if state == RISES:
-			who.move_and_slide()
 			_rise_left -= dt
+			var k := (1.0 - _rise_left / _rise_long) / 0.6
+			if k < 1.0:
+				who.velocity = Vector3.ZERO
+				who.global_position = _from.lerp(_to, smoothstep(0.0, 1.0, k))
+			else: who.move_and_slide()
 			if _rise_left <= 0.0: _stand()
 		elif state == LIES:
 			_lies = _lies + dt if ragdoll.hips_speed() < 0.4 else 0.0
-			if lie_for >= 0.0 and _lies > lie_for: rise()
+			if lie_for >= 0.0 and _lies > lie_for and not rise(): _lies = lie_for - 0.5 # no room yet
 		return
 	var flat := Vector3(who.velocity.x, 0, who.velocity.z)
 	flat = flat.move_toward(Vector3(want.x, 0, want.z), 8.0 * dt)
@@ -288,8 +337,15 @@ func _wake() -> void:
 
 # The limbs are there now and take what comes. The character itself is nobody's target.
 func _hide() -> void:
-	if who.collision_layer: _own_layer = who.collision_layer
+	if not _hidden: _own_layer = who.collision_layer
+	_hidden = true
 	who.collision_layer = 0
+
+
+# Its own layer again, or the one that the game has given it meanwhile.
+func _unhide() -> void:
+	if _hidden and who.collision_layer == 0: who.collision_layer = _own_layer
+	_hidden = false
 
 
 # Fades from the physical body into the drawn one, which stands in the same pose.
@@ -297,7 +353,7 @@ func _rest(dt: float) -> void:
 	ragdoll.simulator.influence -= dt * 4.0
 	if ragdoll.simulator.influence > 0.0: return
 	ragdoll.puppet(false)
-	who.collision_layer = _own_layer
+	_unhide()
 
 
 func _stand() -> void:
@@ -315,7 +371,7 @@ func reset() -> void:
 	_stop_rising()
 	player.speed_scale = 1.0
 	flinch.stop()
-	if who.collision_layer == 0: who.collision_layer = _own_layer
+	_unhide()
 	who.velocity = Vector3.ZERO
 	_step = Vector3.ZERO
 	state = STANDS

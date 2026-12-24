@@ -47,6 +47,7 @@ func run() -> void:
 	await walks()
 	await again()
 	await places()
+	await cramped()
 	await smooth()
 	await settings()
 	await swung()
@@ -664,3 +665,95 @@ func swung() -> void:
 	check(met[0] > 2, "the blade itself meets several: %d" % met[0])
 	physics_frame.disconnect(tick)
 	world.free()
+
+
+# Beside a step or a bench, near an edge, and under a table: stands up where there is room, on the ground they lie on, or not yet.
+func cramped() -> void:
+	var far := Vector3(-60, 0, 0)
+	for high in [0.15, 0.45]:
+		for i in 6:
+			var turn := TAU * i / 6.0
+			var bench := solid(Vector3(3, high, 0.8), far + Vector3(0, high * 0.5, -1.15))
+			var body := person("shared", far, turn)
+			body.lie_for = 0.3
+			await wait(0.4)
+			shove(body, Vector3.FORWARD, 230.0)
+			await until(body, [Body.LIES], 3.0)
+			var low := 0.0
+			var leap := 0.0
+			var was := {}
+			for k in roundi(16.0 / STEP):
+				await physics_frame
+				low = minf(low, body.who.position.y)
+				for name in ["Head", "Hips", "LeftFoot", "RightHand"]:
+					var now := bone(body, name)
+					if was.has(name): leap = maxf(leap, now.distance_to(was[name]))
+					was[name] = now
+				if body.state == Body.STANDS: break
+			check(body.state == Body.STANDS and low > -0.1 and leap < 0.45, "beside %.2f m, turned by %.1f: state %d, %.2f m under the ground, leaps %.2f m" % [high, turn, body.state, -low, leap])
+			gone(body)
+			bench.free()
+	var stage := solid(Vector3(3, 3, 3), far + Vector3(0, 1.5, 0))
+	for i in 6:
+		var body := person("shared", far + Vector3(0, 3.01, 0.9), TAU * i / 6.0)
+		body.lie_for = 0.3
+		await wait(0.4)
+		body.fall(Vector3(0, 0, 25))
+		await until(body, [Body.RISES], 6.0)
+		var above := limb(body, "Hips").y > 2.9
+		await until(body, [Body.STANDS], 9.0)
+		check(not above or body.who.position.y > 2.9, "near an edge, turned by %.1f: lay above and stands at %.2f m" % [TAU * i / 6.0, body.who.position.y])
+		gone(body)
+	stage.free()
+	var body := person("shared", far)
+	body.lie_for = 0.3
+	await wait(0.4)
+	body.fall(Vector3(0, 0, -90))
+	await wait(0.9)
+	var table := solid(Vector3(5, 0.06, 5), limb(body, "Hips") * Vector3(1, 0, 1) + Vector3.UP * 0.75)
+	await wait(5.0)
+	check(body.state == Body.LIES and not body.rise() and limb(body, "Head").y < 0.7, "lies under a table: state %d, head %.2f" % [body.state, limb(body, "Head").y])
+	table.free()
+	check(await until(body, [Body.STANDS], 9.0) > 0.0, "and gets up when it has gone")
+	gone(body)
+	# Slumped against a wall, the hips high above the ground.
+	var wall := solid(Vector3(8, 3, 0.2), far + Vector3(0, 1.5, -1.0))
+	body = person("shared", far + Vector3(0, 0, 20))
+	await wait(0.2)
+	var spot := body._room(far + Vector3(-0.1, 0.7, -0.78), Transform3D(Basis.IDENTITY, far + Vector3(0.3, 0, -0.6)))
+	check(spot != Transform3D() and absf(spot.origin.y) < 0.1 and spot.origin.z > -0.67, "slumped against a wall with the hips at 0.7 m: room at %s" % (spot.origin - far))
+	gone(body)
+	wall.free()
+	# `rise` called by the game before `go`, in the same tick.
+	for way in [Vector3.RIGHT, Vector3.LEFT]:
+		body = person("shared", far)
+		body.lie_for = -1.0
+		await wait(0.4)
+		shove(body, way, 230.0)
+		await wait(3.0)
+		bodies.erase(body)
+		var was := {}
+		var leap := 0.0
+		for k in 40:
+			if k == 5: check(body.rise(), "rises when told")
+			body.go(Vector3.ZERO, STEP)
+			await physics_frame
+			for name in body.ragdoll.bones:
+				var now := bone(body, name)
+				if was.has(name): leap = maxf(leap, now.distance_to(was[name]))
+				was[name] = now
+		check(leap < 0.2, "told to rise before `go`: leaps %.2f m" % leap)
+		gone(body)
+	# On no layer before, on none after, and a layer given meanwhile stays.
+	for case in [[0, -1, 0], [1, 8, 8]]:
+		body = person("shared", far)
+		body.who.collision_layer = case[0]
+		await wait(0.3)
+		shove(body, Vector3.FORWARD, 5.0)
+		if case[1] >= 0: body.who.collision_layer = case[1]
+		body.layer = 1 << 6
+		await physics_frame
+		check(body.ragdoll.bones.Head.collision_mask & (1 << 6), "limbs meet each other on the new layer")
+		await wait(3.5)
+		check(body.who.collision_layer == case[2], "on layer %d before, %d given, %d after" % [case[0], case[1], body.who.collision_layer])
+		gone(body)
