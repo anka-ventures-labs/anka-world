@@ -56,7 +56,7 @@ def wanted(kind, files, name, size, heights=False):
     return {f"{name}.gltf": main, **main.get("include", {})}
 
 
-# Without smaller copies a surface glitters from ten metres on. Godot makes them only when it is told to.
+# Without smaller copies a surface glitters from ten metres on, and a large picture fills the graphics card. Godot makes them, and packs it, only when it is told to.
 IMPORT = """[remap]
 
 importer="texture"
@@ -65,9 +65,16 @@ type="CompressedTexture2D"
 [params]
 
 compress/mode=2
+compress/high_quality={}
 compress/normal_map={}
 mipmaps/generate=true
 """
+
+
+def told(picture, fine=False, relief=False):
+    """Writes how Godot is to keep a picture beside it, unless that is said already. `fine` for one seen as it is, `relief` for normals."""
+    beside = picture.with_name(picture.name + ".import")
+    if not beside.exists(): beside.write_text(IMPORT.format(str(fine).lower(), int(relief)))
 
 
 def save(folder, name, data):
@@ -77,9 +84,7 @@ def save(folder, name, data):
     path = folder.joinpath(*parts)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
-    told = path.with_name(path.name + ".import")
-    if path.suffix in (".jpg", ".png") and not told.exists():
-        told.write_text(IMPORT.format(int("nor_gl" in path.name)))
+    if path.suffix in (".jpg", ".png"): told(path, relief="nor_gl" in path.name)
 
 
 def get(folder, ids, size, heights=False):
