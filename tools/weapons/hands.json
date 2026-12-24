@@ -1,0 +1,84 @@
+{
+	"source": {
+		"title": "Microsoft Rocketbox avatars",
+		"author": "Microsoft",
+		"page": "https://github.com/microsoft/Microsoft-Rocketbox",
+		"commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+		"licence": "MIT",
+		"taken": "2026-12-24"
+	},
+	"people": {
+		"field": {
+			"title": "Microsoft Rocketbox, Male_Adult_05",
+			"looks": "Olive sleeves, bare hands, light skin",
+			"files": {
+				"model": {
+					"path": "Assets/Avatars/Adults/Male_Adult_05/Export/Male_Adult_05.fbx",
+					"sha256": "cd0e17505d7b4148cf3b19ccdec9a90f063671f841b60d193d3527a0980052d0"
+				},
+				"colour": {
+					"path": "Assets/Avatars/Adults/Male_Adult_05/Textures/m009_body_color.tga",
+					"sha256": "cf5704a0c083d57dab9b7cfdb797d8440fffd0128c7b560b8daad15c5dbcaad7"
+				},
+				"normal": {
+					"path": "Assets/Avatars/Adults/Male_Adult_05/Textures/m009_body_normal.tga",
+					"sha256": "17fe756165fb9d39ee0c1bbae956bcc01360fd2a333c258b95bbe4002975458d"
+				},
+				"specular": {
+					"path": "Assets/Avatars/Adults/Male_Adult_05/Textures/m009_body_specular.tga",
+					"sha256": "9c2240291c1c3bddac51036a894fb47b8c5d4fd3ff8fc9f448183ace34669b61"
+				}
+			}
+		},
+		"denim": {
+			"title": "Microsoft Rocketbox, Male_Adult_12",
+			"looks": "Denim jacket, bare hands, dark skin",
+			"files": {
+				"model": {
+					"path": "Assets/Avatars/Adults/Male_Adult_12/Export/Male_Adult_12.fbx",
+					"sha256": "b44fa6011b934abd69954fd6c5025c1e2011e05c7892acb6bbc2e9cf70a84014"
+				},
+				"colour": {
+					"path": "Assets/Avatars/Adults/Male_Adult_12/Textures/m007_body_color.tga",
+					"sha256": "9e5951e67e90ade61f33c51c9673aa1b974358dac12dc0a9abdd4b281cda6b61"
+				},
+				"normal": {
+					"path": "Assets/Avatars/Adults/Male_Adult_12/Textures/m007_body_normal.tga",
+					"sha256": "284dbc5116370225af96d98bfc1c3dc77a6c695c53558f32445e8d5af4d6ae1d"
+				},
+				"specular": {
+					"path": "Assets/Avatars/Adults/Male_Adult_12/Textures/m007_body_specular.tga",
+					"sha256": "2e9b4ada013a7fbc334cb69c44ad2a2cbc93c0e384c49961e2e10af36072f31f"
+				}
+			},
+			"shade": [
+				0.95,
+				0.92,
+				0.9
+			],
+			"contrast": 1.25
+		},
+		"gloves": {
+			"title": "Microsoft Rocketbox, Police_Male_02",
+			"looks": "Black jacket, black gloves without finger ends, light skin",
+			"files": {
+				"model": {
+					"path": "Assets/Avatars/Professions/Police_Male_02/Export/Police_Male_02.fbx",
+					"sha256": "4eaef4f8a4043cc72f20c68e0515fb1616ec07a6ef11cd74916b9b7d7eb6cdf4"
+				},
+				"colour": {
+					"path": "Assets/Avatars/Professions/Police_Male_02/Textures/m158_body_color.tga",
+					"sha256": "3b1ef3bc24d4a44accfae161b0b7b8e68131e4692396cc1ef774c9f99d870c9e"
+				},
+				"normal": {
+					"path": "Assets/Avatars/Professions/Police_Male_02/Textures/m158_body_normal.tga",
+					"sha256": "9bb4bd6de3a695a7ca47ca87cdfd537465ecf5f707bf9dd90767c4da0b5a91db"
+				},
+				"specular": {
+					"path": "Assets/Avatars/Professions/Police_Male_02/Textures/m158_body_specular.tga",
+					"sha256": "99f28e5e74cb61c8d3ceb3819d108969cf72d5eb09fa289cd104081f41d432af"
+				}
+			}
+		}
+	}
+}

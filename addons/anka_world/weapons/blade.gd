@@ -274,8 +274,8 @@ func _look(from: Transform3D, to: Transform3D, share: float, dt: float, space: P
 				_ray(space, ray, now[hand] * Vector3(0, 0, -part[0]), now[hand] * Vector3(0, 0, -part[1]), hand, part, true, found)
 				var points := ceili((part[1] - part[0]) / APART)
 				for i in points + 1:
-					var spot := Vector3(0, 0, -lerpf(part[0], part[1], float(i) / points))
-					_ray(space, ray, was[hand] * spot, now[hand] * spot, hand, part, false, found)
+					var reach := lerpf(part[0], part[1], float(i) / points)
+					_ray(space, ray, was[hand] * Vector3(0, 0, -reach), now[hand] * Vector3(0, 0, -reach), hand, part, false, found, reach)
 		if found.is_empty(): break
 		var hits := found.values()
 		hits.sort_custom(func(a, b): return a.share < b.share)
@@ -287,7 +287,7 @@ func _look(from: Transform3D, to: Transform3D, share: float, dt: float, space: P
 				return 0.0
 			_met[hit.rid] = true
 			skip.append(hit.rid)
-			clock = due - (1.0 - hit.share) * span
+			clock = _moment(hit, due - span, due) if hit.share < 1.0 else due
 			_describe(hit, holder, from, to, dt)
 			clock = maxf(clock, _shown) # never back to before what was drawn
 			var over := due - clock
@@ -392,7 +392,7 @@ func _strike(held: Dictionary) -> bool:
 
 # `along` marks a ray that looks along the weapon, not after a point of it. The nearest is kept for each thing, but the
 # blade goes before the shaft.
-func _ray(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, from: Vector3, to: Vector3, hand: int, part: Array, along: bool, found: Dictionary) -> void:
+func _ray(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, from: Vector3, to: Vector3, hand: int, part: Array, along: bool, found: Dictionary, reach := 0.0) -> void:
 	ray.from = from
 	ray.to = to
 	var hit := space.intersect_ray(ray)
@@ -401,8 +401,23 @@ func _ray(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, fr
 	hit.share = 1.0 if along else way / maxf(from.distance_to(to), 1e-6)
 	hit.hand = hand
 	hit.part = part
+	hit.spot = reach
 	var other = found.get(hit.rid)
 	if other == null or (part[2] and not other.part[2]) or (part[2] == other.part[2] and hit.share < other.share): found[hit.rid] = hit
+
+
+# When the point that struck had gone that share of its way between two looks. It does not go evenly: a thrust slows down at its end.
+func _moment(hit: Dictionary, from: float, to: float) -> float:
+	var spot := Vector3(0, 0, -hit.spot)
+	var a := _place(hit.hand, from) * spot
+	var way := _place(hit.hand, to) * spot - a
+	var low := from
+	var high := to
+	for i in 10:
+		var middle := (low + high) / 2.0
+		if (_place(hit.hand, middle) * spot - a).dot(way) < hit.share * way.length_squared(): low = middle
+		else: high = middle
+	return (low + high) / 2.0
 
 
 # How fast the weapon goes at the point that struck, and the mass behind it there. A free body hit off its centre gives

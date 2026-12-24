@@ -1,0 +1,99 @@
+{
+	"about": {
+		"note": "What impact.gd shows where something lands, for 1000 J. Lengths and counts grow with the cube root of the energy, speeds and times with the sixth, so that a crater's volume goes with the energy. `like` takes everything from another surface and changes what stands beside it. Metres, seconds, m/s, degrees, colours linear.",
+		"dust": "`size` how far it is thrown off the surface, `wide` its breadth as a share of that, `last` s, `quick` s until it is thrown out, `dense` 0 to 1, `grow` how much a puff widens while it hangs, 0.9 if not given, `heavy` the share of its weight it falls with: 0 hangs in the air",
+		"bits": "`kind`: chip, splinter, shard, clod, spark, drop, blade (of grass, or a thread). `many`, `size` its longest side, `speed`, `cone` degrees off the normal, `lean` back along the way the shot came (below 0: on along it), `drag` 1/s, `last` s",
+		"mark": "`kind`: crater, metal, wood, glass, earth, ring. `size` radius. A ring runs out on water and leaves nothing. A surface without one keeps no mark",
+		"flash": "metres across, for one frame",
+		"loud": "dB(A) for voices.gd at 1000 J, with 10 dB for ten times the energy. ESTIMATE",
+		"sources": {
+			"stone mark size": "Craters of single rifle bullets in sandstone and limestone 22 to 74 mm across and 3 to 24 mm deep, limestone up to twice as large. Campbell and others 2022, Surface damage from perpendicular and oblique bullet impacts in stone, Royal Society Open Science, https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9257596/, as quoted by a search, page not opened. The energies are not known, 1000 to 2000 J assumed",
+			"stone mark shape": "A cone is within 5 percent of the volume. Bullet impacts in building stone excavate approximately conical craters, Scientific Reports 2022, https://www.nature.com/articles/s41598-022-22624-z, as quoted by a search, page not opened",
+			"steel": "ESTIMATE, by eye. A thick hard plate that is not pierced: the lead goes to a grey splash wider than it is deep. `metal` is sheet, as on a car",
+			"sparks on metal": "ESTIMATE, by eye. Fragments leave along the face of a hard plate to all sides, and on along the way of the shot when it comes in flat (below about 27 degrees).",
+			"all else": "ESTIMATE, by eye. No film or photograph was compared"
+		}
+	},
+	"stone": {
+		"dust": {"size": 0.42, "wide": 0.42, "last": 1.5, "quick": 0.07, "dense": 0.62, "heavy": 0.012, "puffs": 7, "colour": [0.286, 0.272, 0.252]},
+		"bits": [{"kind": "chip", "many": 16, "size": 0.015, "speed": 4.2, "cone": 62, "lean": 0.3, "drag": 0.5, "last": 5.0, "colour": [0.36, 0.34, 0.31]}],
+		"mark": {"kind": "crater", "size": 0.024, "colour": [0.36, 0.346, 0.317]},
+		"loud": 74
+	},
+	"concrete": {"like": "stone"},
+	"brick": {
+		"like": "stone",
+		"dust": {"size": 0.45, "wide": 0.45, "last": 1.5, "quick": 0.07, "dense": 0.62, "heavy": 0.015, "puffs": 7, "colour": [0.17, 0.094, 0.064]},
+		"bits": [{"kind": "chip", "many": 16, "size": 0.016, "speed": 4.0, "cone": 62, "lean": 0.3, "drag": 0.5, "last": 5.0, "colour": [0.34, 0.13, 0.07]}],
+		"mark": {"kind": "crater", "size": 0.027, "colour": [0.36, 0.173, 0.108]}
+	},
+	"plaster": {
+		"dust": {"size": 0.5, "wide": 0.5, "last": 2.0, "quick": 0.08, "dense": 0.72, "heavy": 0.008, "puffs": 8, "colour": [0.49, 0.476, 0.449]},
+		"bits": [{"kind": "chip", "many": 12, "size": 0.018, "speed": 2.8, "cone": 55, "lean": 0.25, "drag": 1.0, "last": 5.0, "colour": [0.7, 0.68, 0.64]}],
+		"mark": {"kind": "crater", "size": 0.027, "colour": [0.533, 0.518, 0.49]},
+		"loud": 68
+	},
+	"metal": {
+		"flash": 0.1,
+		"dust": {"size": 0.16, "wide": 0.6, "last": 0.6, "quick": 0.05, "dense": 0.28, "heavy": 0.0, "puffs": 3, "colour": [0.204, 0.204, 0.211]},
+		"bits": [{"kind": "spark", "many": 16, "size": 0.0022, "speed": 9.5, "cone": 86, "lean": -0.5, "drag": 3.5, "last": 0.42, "colour": [1.0, 0.72, 0.32]}],
+		"mark": {"kind": "metal", "size": 0.021, "colour": [0.62, 0.62, 0.6]},
+		"loud": 82
+	},
+	"steel": {
+		"like": "metal",
+		"dust": {"size": 0.42, "wide": 0.75, "last": 1.1, "quick": 0.06, "dense": 0.6, "heavy": 0.01, "puffs": 7, "colour": [0.24, 0.235, 0.23]},
+		"mark": {"kind": "metal", "size": 0.034, "colour": [0.62, 0.62, 0.6]},
+		"loud": 90
+	},
+	"wood": {
+		"dust": {"size": 0.26, "wide": 0.45, "last": 0.9, "quick": 0.07, "dense": 0.4, "heavy": 0.02, "puffs": 4, "colour": [0.313, 0.238, 0.15]},
+		"bits": [
+			{"kind": "splinter", "many": 9, "size": 0.034, "speed": 4.0, "cone": 50, "lean": 0.3, "drag": 1.2, "last": 5.0, "colour": [0.55, 0.38, 0.2]},
+			{"kind": "chip", "many": 4, "size": 0.009, "speed": 3.6, "cone": 60, "lean": 0.3, "drag": 1.2, "last": 5.0, "colour": [0.5, 0.34, 0.18]}],
+		"mark": {"kind": "wood", "size": 0.024, "colour": [0.432, 0.302, 0.166]},
+		"loud": 70
+	},
+	"earth": {
+		"dust": {"size": 0.8, "wide": 0.3, "last": 2.4, "quick": 0.09, "dense": 0.7, "heavy": 0.04, "puffs": 9, "colour": [0.136, 0.099, 0.061]},
+		"bits": [
+			{"kind": "clod", "many": 14, "size": 0.026, "speed": 4.8, "cone": 34, "lean": 0.45, "drag": 0.4, "last": 5.0, "colour": [0.1, 0.066, 0.038]},
+			{"kind": "clod", "many": 10, "size": 0.009, "speed": 6.0, "cone": 42, "lean": 0.45, "drag": 0.8, "last": 4.0, "colour": [0.13, 0.09, 0.055]}],
+		"mark": {"kind": "earth", "size": 0.055, "colour": [0.108, 0.072, 0.045]},
+		"loud": 64
+	},
+	"soil": {"like": "earth"},
+	"sand": {
+		"like": "earth",
+		"dust": {"size": 0.85, "wide": 0.42, "last": 1.5, "quick": 0.09, "dense": 0.75, "heavy": 0.05, "puffs": 9, "colour": [0.34, 0.272, 0.177]},
+		"bits": [{"kind": "clod", "many": 18, "size": 0.006, "speed": 5.5, "cone": 38, "lean": 0.45, "drag": 1.0, "last": 2.0, "colour": [0.42, 0.33, 0.2]}],
+		"mark": {"kind": "earth", "size": 0.065, "colour": [0.288, 0.223, 0.137]}
+	},
+	"grass": {
+		"dust": {"size": 0.5, "wide": 0.4, "last": 1.1, "quick": 0.09, "dense": 0.5, "heavy": 0.05, "puffs": 6, "colour": [0.116, 0.092, 0.054]},
+		"bits": [
+			{"kind": "clod", "many": 11, "size": 0.019, "speed": 4.4, "cone": 36, "lean": 0.4, "drag": 0.4, "last": 5.0, "colour": [0.09, 0.062, 0.036]},
+			{"kind": "blade", "many": 10, "size": 0.045, "speed": 3.6, "cone": 48, "lean": 0.3, "drag": 3.0, "last": 5.0, "colour": [0.1, 0.17, 0.035]}],
+		"mark": {"kind": "earth", "size": 0.05, "colour": [0.072, 0.05, 0.03]},
+		"loud": 62
+	},
+	"water": {
+		"dust": {"size": 1.35, "wide": 0.075, "last": 0.95, "quick": 0.25, "dense": 0.42, "heavy": 0.55, "grow": 0.35, "puffs": 18, "colour": [0.49, 0.517, 0.53]},
+		"bits": [
+			{"kind": "drop", "many": 34, "size": 0.012, "speed": 4.4, "cone": 5, "lean": 0.1, "drag": 0.3, "last": 1.6, "colour": [0.78, 0.82, 0.85]},
+			{"kind": "drop", "many": 10, "size": 0.009, "speed": 2.6, "cone": 38, "lean": 0.1, "drag": 0.5, "last": 1.2, "colour": [0.78, 0.82, 0.85]}],
+		"mark": {"kind": "ring", "size": 0.5, "last": 1.5, "colour": [0.75, 0.8, 0.83]},
+		"loud": 68
+	},
+	"glass": {
+		"dust": {"size": 0.16, "wide": 0.6, "last": 0.5, "quick": 0.06, "dense": 0.3, "heavy": 0.03, "puffs": 3, "colour": [0.49, 0.517, 0.517]},
+		"bits": [{"kind": "shard", "many": 20, "size": 0.012, "speed": 3.6, "cone": 58, "lean": 0.2, "drag": 0.5, "last": 5.0, "colour": [0.6, 0.72, 0.7]}],
+		"mark": {"kind": "glass", "size": 0.09, "colour": [0.85, 0.9, 0.9]},
+		"loud": 76
+	},
+	"cloth_body": {
+		"dust": {"size": 0.24, "wide": 0.55, "last": 0.8, "quick": 0.06, "dense": 0.4, "heavy": 0.01, "puffs": 5, "colour": [0.13, 0.125, 0.115]},
+		"bits": [{"kind": "blade", "many": 5, "size": 0.014, "speed": 2.4, "cone": 55, "lean": 0.4, "drag": 4.0, "last": 1.2, "colour": [0.32, 0.31, 0.29]}],
+		"loud": 64
+	}
+}
