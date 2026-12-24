@@ -58,7 +58,8 @@ Off until a place asks, so that older ones look as they did:
 fronts.weather(1.0, streaks)                         # streaks under sills and roofs, dirty feet, joints, mended render. A wet city up to 2
 for mat in fronts.materials(): still.bind(mat)       # environment/field.gd or still.gd: where the ground lies, how high the house is, how much sky it sees
 fronts.across(13.0, 9.0, Color("b9ae98"))            # panes mirror a street 13 m away, and goods stand behind shop windows
-fronts.signs(["CAFE", "BAKERY"])                     # writing for the boards, whatever the place speaks
+fronts.goods("res://assets/goods/shops")             # what stands behind panes: shelves and shop fronts by trade. Before signs()
+fronts.signs(["CAFE", {"say": "Bakery", "under": "since 1998", "trade": "bakery", "font": "lobster", "look": "letters"}], Fronts.Boards.fonts(FOLDER))   # boards.gd says what else an entry may hold
 fronts.open_shops(0.85, 0.3)                         # the share of shutters that are up now, and of bills on blind walls
 ```
 

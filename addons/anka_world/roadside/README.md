@@ -6,6 +6,9 @@ whole town's lamps are a handful of draws with a MultiMesh and `ware.gdshader`. 
 | File | Makes |
 | --- | --- |
 | `kit.gd` | `lamp` `signal_post` `post` `shelter` `bin` `charger` `bollard` `planter` `booth` `lift_gate` `lounger` `parasol` `railing` `fence` `hoop` `goal` `net_posts` `play_tower` `swings` `cable_pole` `cables` `manhole` `drain` `pit` `tub` `lamp_arm`, for depots and building sites `open_roof` (with `open_roof_posts` for what stops wheels) `crane` `hoarding` `cabin`, and `pane` for plates and nets |
+| `trade.gd` | What people sit on, eat at and sell from (`stool` `chair` `table` `cart` `stand` `heap` `crates` `easel`), and what hangs on walls: `downpipe` `spout` `gutter` `meters` `step` `gate` `creeper` |
+| `goods.gdshader` | Pictures on trays and menu boards: one of many below each other, chosen by each copy |
+| `gather.gd` | Many small things of many kinds near the eye, melted by squares into two draws. For what is seen from 75 m. Use `spread.gd` for what is seen from afar |
 | `spread.gd` | One thing in many places, in squares of the town: a MultiMesh each, gone beyond the distance that it is seen from |
 | `courts.gd` | Tennis, badminton, pickleball, volleyball, basketball (half of it where only half fits), football, table tennis and playgrounds, with lines to the games' rules |
 | `lamps.gd`, `pool.gdshader` | Night light of any number of lamps: real lights without shadows for the nearest, a pool on the ground for the rest |
