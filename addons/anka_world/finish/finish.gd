@@ -20,6 +20,8 @@ const Seams := preload("../paving/seams.gd")
 const Fronts := preload("../fronts/fronts.gd")
 const Grove := preload("../planting/grove.gd")
 const Lawn := preload("../planting/lawn.gd")
+const Trade := preload("../roadside/trade.gd")
+const Goods := preload("../roadside/goods.gdshader")
 const Kit := preload("../roadside/kit.gd")
 const Lamps := preload("../roadside/lamps.gd")
 const Spread := preload("../roadside/spread.gd")
@@ -42,6 +44,8 @@ var still := Still.new()
 var ware := ShaderMaterial.new()
 var counted := {}
 var _folder := ""
+var _trays := ShaderMaterial.new()
+var _menus := ShaderMaterial.new()
 var _assets := ""
 var _things := {}
 var _wet := -1.0
@@ -150,7 +154,10 @@ func _plant(rule: Dictionary) -> void:
 
 
 static func pose(row) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, row[3]).scaled(Vector3.ONE * row[4]), Vector3(row[0], row[1], row[2]))
+	var size: Vector3 = Vector3.ONE * float(row[4])
+	# What is fitted to a wall has a size along each of its own axes.
+	if row.size() > 7: size *= Vector3(row[5], row[6], row[7])
+	return Transform3D(Basis(Vector3.UP, row[3]) * Basis.from_scale(size), Vector3(row[0], row[1], row[2]))
 
 
 func poses(kind: String) -> Array[Transform3D]:
@@ -177,6 +184,7 @@ func _stand(rule: Dictionary) -> void:
 	Spread.lay(self, Kit.pit(_style("pit")), poses("pit"), ware, 90.0 * small, false, [], "tree pits")
 	Spread.lay(self, Kit.tub(_style("tub")), poses("tub"), ware, 80.0 * small, true, [], "tubs")
 	Spread.lay(self, Kit.cable_pole(_style("pole")), poses("pole"), ware, 300.0 * small, true, [], "poles")
+	_trade(small)
 	_wires()
 	_litter(small)
 	add_child(lamps)
@@ -190,7 +198,61 @@ func _stand(rule: Dictionary) -> void:
 		for at in poses("pole"): heads.append([at * Kit.lamp_at(held), float(held.height)])
 	if heads:
 		lamps.setup(heads, {"tone": how.night.tone, "energy": how.night.energy, "pool": how.night.pool, "head": how.night.head, "spill": how.night.spill, "lights": rule.lamps})
-		lamps.reach([ware] + fronts.materials() + grove.materials())
+		lamps.reach([ware, _trays, _menus] + fronts.materials() + grove.materials())
+
+
+# A colour for each copy: what the sheet says of it, or one of `tones` by where it stands.
+func _tints(kind: String, tones: Array) -> PackedColorArray:
+	var out := PackedColorArray()
+	for row in _things.get(kind, []): out.append(Color(row[8] if row.size() > 8 else tones[posmod(hash(Vector2(row[0], row[2])), tones.size())]))
+	return out
+
+
+# What people sell from, sit on and eat at, and what hangs on the walls.
+func _trade(small: float) -> void:
+	var plastic: Array = how.things.get("company", {}).get("tones", Trade.TONES)
+	var on_walls: Array = ["9a978e"]
+	for row in [["stool", Trade.stool(), 45.0], ["high_stool", Trade.stool({"high": 0.46, "wide": 0.32}), 45.0], ["chair", Trade.chair(_style("chair")), 60.0], ["low_table", Trade.table(_style("low_table")), 55.0],
+			["coffee_table", Trade.table({"high": 0.44, "wide": 0.5, "deep": 0.42, "drinks": true}), 55.0], ["table", Trade.table({"high": 0.74, "wide": 0.72, "round": true, "tone": "4b4d4f", "top": "d8d3c6", "drinks": true}.merged(_style("table"), true)), 60.0],
+			["cart", Trade.cart(_style("cart")), 90.0], ["stand", Trade.stand(), 80.0], ["crates", Trade.crates(), 55.0], ["easel", Trade.easel(), 60.0]]:
+		if _things.has(row[0]): Spread.lay(self, row[1], poses(row[0]), ware, row[2] * small, row[0] != "easel", [], row[0], _tints(row[0], plastic))
+	for row in [["downpipe", Trade.downpipe(), 75.0], ["spout", Trade.spout(), 40.0], ["gutter", Trade.gutter(), 70.0], ["step", Trade.step(), 60.0], ["gate", Trade.gate(_style("gate")), 90.0]]:
+		if _things.has(row[0]): Spread.lay(self, row[1], poses(row[0]), ware, row[2] * small, row[0] == "gate", [], row[0], _tints(row[0], how.things.get(row[0], {}).get("tones", on_walls)))
+	if _things.has("meters"): Spread.lay(self, Trade.meters(), poses("meters"), ware, 45.0 * small, false, [], "meters")
+	# Fruit and bread on the trays.
+	var shop := _assets.get_base_dir().path_join("goods")
+	if _things.has("stand") and FileAccess.file_exists(shop.path_join("goods.json")):
+		var kinds: Array = JSON.parse_string(FileAccess.get_file_as_string(shop.path_join("goods.json"))).trays
+		var image := Image.new()
+		image.load_webp_from_buffer(FileAccess.get_file_as_bytes(shop.path_join("trays.bin")))
+		image.generate_mipmaps()
+		_trays.shader = Goods
+		_trays.set_shader_parameter("picture", ImageTexture.create_from_image(image))
+		_trays.set_shader_parameter("count", float(kinds.size()))
+		var heaps: Array[Transform3D] = []
+		var which := PackedColorArray()
+		for at in poses("stand"):
+			var slots := Trade.slots()
+			for k in slots.size():
+				heaps.append(at * slots[k])
+				which.append(Color(posmod(hash(Vector2i(at.origin.x * 10.0, at.origin.z * 10.0)) / 7 + k * 5, kinds.size()), 0, 0))
+		Spread.lay(self, Trade.heap(), heaps, _trays, 60.0 * small, false, which, "heaps")
+	var menus: Array = how.things.get("company", {}).get("menus", [])
+	if menus and _things.has("easel") and DisplayServer.get_name() != "headless": _write_menus(menus, small)
+
+
+func _write_menus(menus: Array, small: float) -> void:
+	_menus.shader = Goods
+	_menus.set_shader_parameter("count", float(menus.size()))
+	var which := PackedColorArray()
+	for at in poses("easel"): which.append(Color(posmod(hash(Vector2(at.origin.x, at.origin.z)), menus.size()), 0, 0))
+	Spread.lay(self, Trade.face(), poses("easel"), _menus, 45.0 * small, false, which, "menus")
+	var boards := Fronts.Boards.new()
+	add_child(boards)
+	var picture: ImageTexture = await boards.menus(menus, Fronts.Boards.fonts(_assets.path_join("common/fonts")))
+	if not is_inside_tree(): return
+	_menus.set_shader_parameter("picture", picture)
+	boards.queue_free()
 
 
 # Thick bundles that sag from pole to pole, one above the other, each with a slack of its own.
@@ -263,7 +325,7 @@ func _sweep(eye: Vector3) -> void:
 ## Whatever stands on the ground, for feet and wheels: streets/footing.gd.
 func furnish(footing: RefCounted) -> void:
 	var rounds := []
-	for kind in [["lamp", 0.12], ["pole", 0.2], ["bin", 0.3], ["bollard", 0.12], ["tub", 0.3]]:
+	for kind in [["lamp", 0.12], ["pole", 0.2], ["bin", 0.3], ["bollard", 0.12], ["tub", 0.3], ["low_table", 0.3], ["coffee_table", 0.27], ["table", 0.36], ["cart", 0.6], ["stand", 0.7], ["crates", 0.22], ["easel", 0.25], ["gate", 0.4]]:
 		for row in _things.get(kind[0], []): rounds.append([row[0], row[2], kind[1] * row[4]])
 	var rows := FileAccess.get_file_as_bytes(_folder.path_join("plants.bin")).to_float32_array()
 	for kind in book.plants_at:
@@ -286,6 +348,7 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 	if cheap: said.merge({"whole": 8.0, "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
 	var out := {"how": said, "camera": camera, "people": assets + "/people/walkers", "drivers": assets + "/people", "cars": [], "bikes": [],
 		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}
+	if FileAccess.file_exists(_folder.path_join("company.json")): out.company = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("company.json")))
 	for shelf in ["cars", "bikes"]:
 		var at: String = assets.path_join(shelf)
 		if not DirAccess.dir_exists_absolute(at): continue

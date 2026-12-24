@@ -6,8 +6,8 @@ extends RefCounted
 const LARGEST := 200.0
 
 
-## `seen`: metres to which it is drawn. `custom`: INSTANCE_CUSTOM of each, if wanted. Returns how many nodes it took.
-static func lay(parent: Node3D, mesh: Mesh, poses: Array[Transform3D], look: Material, seen: float, shade := true, custom := PackedColorArray(), title := "") -> int:
+## `seen`: metres to which it is drawn. `custom`: INSTANCE_CUSTOM of each, and `tints`: a colour of each, if wanted. Returns how many nodes it took.
+static func lay(parent: Node3D, mesh: Mesh, poses: Array[Transform3D], look: Material, seen: float, shade := true, custom := PackedColorArray(), title := "", tints := PackedColorArray()) -> int:
 	var blocks := {}
 	var side := clampf(seen * 0.6, 48.0, LARGEST)
 	for i in poses.size():
@@ -19,11 +19,13 @@ static func lay(parent: Node3D, mesh: Mesh, poses: Array[Transform3D], look: Mat
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
 		many.use_custom_data = not custom.is_empty()
+		many.use_colors = not tints.is_empty()
 		many.mesh = mesh
 		many.instance_count = rows.size()
 		for k in rows.size():
 			many.set_instance_transform(k, poses[rows[k]])
 			if custom.size(): many.set_instance_custom_data(k, custom[rows[k]])
+			if tints.size(): many.set_instance_color(k, tints[rows[k]])
 		var node := MultiMeshInstance3D.new()
 		if title: node.name = title
 		node.multimesh = many

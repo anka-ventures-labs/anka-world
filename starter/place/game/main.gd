@@ -15,6 +15,7 @@ const Town := preload("res://addons/anka_world/streets/town.gd")
 const Ride := preload("res://addons/anka_world/streets/ride.gd")
 const Dash := preload("res://addons/anka_world/streets/dash.gd")
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
+const Leave := preload("res://addons/anka_world/interface/leave.gd")
 const Life := preload("res://addons/anka_world/streets/life.gd")
 const Hud := preload("hud.gd")
 const Ears := preload("ears.gd")
@@ -87,6 +88,10 @@ func _ready() -> void:
 	keep = Keep.new(saves)
 	restore(keep.read("auto", snapshot()))
 	if keep.trouble: hud.say(keep.trouble)
+
+
+# Whoever closes the game right after something new came into view would wait for ever.
+func _exit_tree() -> void: Leave.drain()
 
 
 # What the town and its finish know better than a stand-in.
@@ -260,7 +265,9 @@ func _process(dt: float) -> void:
 	wet.step(dt, rain)
 	var wish: Vector2 = hud.keys.way("move", state())
 	var seated := state() == "car"
-	if life: life.think(dt, camera.position, [{"at": walker.body, "radius": 0.4, "velocity": walker.stride.velocity}], ride == null)
+	if life:
+		life.hour(clock.hour)
+		life.think(dt, camera.position, [{"at": walker.body, "radius": 0.4, "velocity": walker.stride.velocity}], ride == null)
 	if ride: ride.step(dt, wish if seated else Vector2.ZERO, seated and hud.keys.held("brake", "car"), rain, walker.body, life.on_the_road() if life else [])
 	if seated:
 		camera.global_transform = ride.eye(dt, yaw, pitch)
@@ -333,7 +340,9 @@ func capture(folder: String) -> void:
 		if finish:
 			finish.fill(camera.position)
 			finish.weather(wet)
-		if life: life.fill(camera.position)
+		if life:
+			life.hour(view.hour)
+			life.fill(camera.position)
 		rig.toward = -camera.global_basis.z
 		# The sky's light on surfaces and the shadows need a few frames after a jump in time. The first of them need no town, which takes long to draw.
 		for i in 12:

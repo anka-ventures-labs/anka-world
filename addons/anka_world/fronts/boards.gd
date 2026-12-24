@@ -79,6 +79,34 @@ func draw(rows: Array, faces: Dictionary) -> ImageTexture:
 	return ImageTexture.create_from_image(whole)
 
 
+## Menus and price lists, upright, below each other: {"title": "Menu", "lines": [["Coffee", "2.50"], ...], "tones": [ground, ink], "font": name}.
+func menus(rows: Array, faces: Dictionary) -> ImageTexture:
+	var tall := 480
+	size = Vector2i(308, tall * rows.size())
+	disable_3d = true
+	render_target_update_mode = UPDATE_ALWAYS
+	_light = false
+	var plain: Font = faces.get("be-vietnam-pro")
+	for i in rows.size():
+		var row: Dictionary = rows[i]
+		var tones: Array = row.get("tones", [["26302a", "f3efe2"], ["f5f0e1", "8a1f17"], ["fbfaf5", "1d3f63"], ["7a1712", "ffe7a3"]][i % 4])
+		var ink := Color(tones[1])
+		_patch(Rect2(0, i * tall, 308, tall), Color(tones[0]))
+		_write(row.title, Rect2(20, i * tall + 14, 268, 62), faces.get(row.get("font", faces.keys()[(i * 3 + 2) % faces.size()] if faces else "")), ink, 0.0)
+		_patch(Rect2(20, i * tall + 82, 268, 3), ink)
+		var step := minf(56.0, 380.0 / maxf(row.lines.size(), 1.0))
+		for k in row.lines.size():
+			var y: float = i * tall + 94 + k * step
+			_write(row.lines[k][0], Rect2(20, y, 178, step * 0.8), plain, ink, 0.0, Color(0, 0, 0, 0), HORIZONTAL_ALIGNMENT_LEFT)
+			_write(row.lines[k][1], Rect2(204, y, 84, step * 0.8), plain, ink, 0.0, Color(0, 0, 0, 0), HORIZONTAL_ALIGNMENT_RIGHT)
+	for k in 2: await RenderingServer.frame_post_draw
+	render_target_update_mode = UPDATE_DISABLED
+	var image := get_texture().get_image()
+	image.convert(Image.FORMAT_RGB8)
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
 func _patch(at: Rect2, tone: Color, shines := 0.0) -> void:
 	var one := ColorRect.new()
 	one.position = at.position
@@ -87,7 +115,7 @@ func _patch(at: Rect2, tone: Color, shines := 0.0) -> void:
 	add_child(one)
 
 
-func _write(text: String, at: Rect2, face: Font, tone: Color, shines: float, edge := Color(0, 0, 0, 0)) -> void:
+func _write(text: String, at: Rect2, face: Font, tone: Color, shines: float, edge := Color(0, 0, 0, 0), side := HORIZONTAL_ALIGNMENT_CENTER) -> void:
 	if text == "": return
 	var one := Label.new()
 	one.text = text
@@ -100,7 +128,7 @@ func _write(text: String, at: Rect2, face: Font, tone: Color, shines: float, edg
 	if edge.a > 0.0:
 		one.add_theme_constant_override("outline_size", 10)
 		one.add_theme_color_override("font_outline_color", Color(shines, shines, shines) if _light else edge)
-	one.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	one.horizontal_alignment = side
 	one.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	one.position = at.position
 	one.size = at.size

@@ -170,5 +170,73 @@
   "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
   "assets": ["assets/people/walkers", "assets/goods", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
  },
- "things": {"scooter": {"share": 0.5, "row": [2, 7], "room": 2.5}, "pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}}
+ "things": {
+  "trim": {
+   "pipes": {"share": 0.7, "tones": ["8f9189", "5c86a0", "9a9a94", "7d7a70"]},
+   "gutters": {"share": 0.25},
+   "meters": {"share": 0.4},
+   "steps": {"share": 0.75, "wide": [1.4, 3.6], "high": [0.08, 0.2], "tones": ["8f8a80", "7c4a3a", "a39c90", "6d6a66"]}
+  },
+  "gate": {"share": 0.7, "tones": ["2f5d8a", "7b7f80", "3a5a48", "8a3a2c"]},
+  "company": {
+   "share": 0.5,
+   "wall": 0.3,
+   "there": 0.72,
+   "tones": ["b3261e", "b3261e", "1f56a3", "1f56a3", "2b7a4b", "d9a32b", "c9472b"],
+   "menus": [
+    {"title": "THỰC ĐƠN", "lines": [["Cà phê đen", "18K"], ["Cà phê sữa", "22K"], ["Bạc xỉu", "25K"], ["Trà đào", "30K"], ["Nước cam", "30K"], ["Sinh tố bơ", "35K"]]},
+    {"title": "Cơm trưa", "lines": [["Cơm sườn", "45K"], ["Cơm gà", "45K"], ["Bún thịt", "40K"], ["Canh chua", "20K"], ["Trà đá", "3K"]]},
+    {"title": "PHỞ", "lines": [["Tái", "50K"], ["Chín", "50K"], ["Gầu", "55K"], ["Đặc biệt", "70K"]]},
+    {"title": "Bánh mì", "lines": [["Thịt", "25K"], ["Trứng", "20K"], ["Chả", "22K"], ["Pa-tê", "22K"]]}
+   ],
+   "kinds": {
+    "cafe": {"share": 0},
+    "greengrocer": {"share": 0.7},
+    "talk": {"share": 0.8},
+    "noodles": {
+     "share": 2.2,
+     "size": [4.0, 2.3],
+     "things": [
+      ["cart", -1.2, 0.75],
+      ["low_table", 0.35, 0.75],
+      ["stool", 0.35, 0.28],
+      ["stool", 0.35, 1.24],
+      ["stool", -0.2, 0.75],
+      ["low_table", 1.45, 1.25],
+      ["stool", 1.45, 0.78],
+      ["stool", 1.45, 1.74],
+      ["stool", 1.98, 1.25],
+      ["crates", 1.8, 0.2]
+     ],
+     "people": [
+      ["serve", -1.2, 0.2, 0],
+      ["low_eat", 0.35, 0.28, 0],
+      ["low_eat", 0.35, 1.24, 180],
+      ["low_talk", 1.45, 0.78, 0],
+      ["low_eat", 1.45, 1.74, 180],
+      ["low_eat", 1.98, 1.25, 90],
+      ["talk", -1.4, 1.7, 180]
+     ]
+    },
+    "coffee": {
+     "share": 2.0,
+     "size": [3.2, 1.7],
+     "things": [
+      ["coffee_table", -0.9, 0.85],
+      ["stool", -1.4, 0.8],
+      ["stool", -0.42, 0.8],
+      ["coffee_table", 0.75, 0.75],
+      ["stool", 0.3, 0.35],
+      ["stool", 0.75, 1.22],
+      ["stool", 1.25, 0.75],
+      ["easel", 1.4, 1.45]
+     ],
+     "people": [["low", -1.4, 0.8, -90], ["low_talk", -0.42, 0.8, 90], ["low", 0.3, 0.35, -45], ["low_talk", 1.25, 0.75, 90]]
+    },
+    "bread": {"share": 0.8, "size": [2.0, 1.8], "things": [["cart", 0, 0.75]], "people": [["serve", 0.1, 0.2, 0], ["talk", 0.3, 1.6, 180]]}
+   }
+  },
+  "scooter": {"share": 0.5, "row": [2, 7], "room": 2.5, "disorder": 0.2},
+  "pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}
+ }
 }

@@ -33,6 +33,11 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     # Nothing stands in a house or on the road, and everything stands on the ground that is drawn.
     for kind, rows in d.things.items():
         if kind == "wires": continue
+        # What hangs on a wall has its own size and colour, and a spot on that wall.
+        if kind in ("downpipe", "spout", "gutter", "meters", "step"):
+            for x, y, z, _, _, wide, high, _, *_ in rows:
+                assert float(L.off(L.off_house, x, z)) < 0.4 and 0 < high < 60 and wide < 90 and y > float(L.base(x, z)) - 0.4, (town, kind, x, y, z, float(L.off(L.off_house, x, z)), wide, high)
+            continue
         for x, y, z, _, size in rows:
             here = FINISH[int(L.at(x, z))]
             assert here not in ("house", "water", ""), (town, kind, here)
@@ -42,6 +47,14 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     assert len(trees) and set(L.at(trees[:, 0], trees[:, 2])) <= {CODE[k] for k in ("pavement", "path", "ground", "grass", "wood", "sand", "kerb")}, town
     for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach - 0.15, "A crown grows into a house"
     assert report["things"]["lamp"] and report["things"]["litter"] and report["things"]["drain"], report
+    # Whoever sits does so on something, off the road, clear of walls, and with a group round him.
+    company = json.loads((out / "company.json").read_text())
+    assert len(company["groups"]) == sum(report["company"].values()) and (company["people"] or name != "tropical_city"), report["company"]
+    seats = np.array([r[:3:2] for k in ("stool", "chair") for r in d.things.get(k, [])]).reshape(-1, 2)
+    for clip, x, y, z, turn in company["people"]:
+        assert L.at(x, z) in [CODE[k] for k in ("pavement", "path", "kerb", "ground")] and L.off(L.off_house, x, z) > 0.12, (town, clip)
+        assert min(math.hypot(g[0] - x, g[2] - z) for g in company["groups"]) < 2.6
+        if clip.startswith(("low", "sit")): assert np.hypot(*(seats - [x, z]).T).min() < 0.3, (town, clip, "sits on air")
     # Cracks lie on the road and nowhere else, are as wide as a finger or a hand, and none is a single point.
     cracks = np.frombuffer((out / "seams.bin").read_bytes(), "<f4").reshape(-1, 5)
     assert len(cracks) > 40 and (L.at(cracks[:, 0], cracks[:, 2]) == CODE["road"]).all() and cracks[:, 3].min() > 0.005 and cracks[:, 3].max() < 0.12, (town, len(cracks))

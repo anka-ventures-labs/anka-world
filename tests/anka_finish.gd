@@ -25,13 +25,14 @@ func _initialize() -> void:
 
 func small_things() -> void:
 	# A colour that was measured stays the mean of the ground however strong its grain is.
-	var noisy := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var noisy := Image.create(256, 256, false, Image.FORMAT_RGB8)
 	var dice := RandomNumberGenerator.new()
-	for i in 4096: noisy.set_pixel(i % 64, i / 64, Color(0.5, 0.5, clampf(dice.randfn(0.5, 0.15), 0.0, 1.0)))
+	dice.seed = 4
+	for i in 65536: noisy.set_pixel(i % 256, i / 256, Color(0.5, 0.5, clampf(dice.randfn(0.5, 0.15), 0.0, 1.0)))
 	var even := Paving._even(noisy, 1.0)
 	var sum := 0.0
-	for i in 4096: sum += even * pow(noisy.get_pixel(i % 64, i / 64).b * 2.0, 2.2)
-	check(even < 0.95 and absf(sum / 4096.0 - 1.0) < 0.06, "Grain changes the colour of the ground: %.3f" % (sum / 4096.0))
+	for i in 65536: sum += even * pow(noisy.get_pixel(i % 256, i / 256).b * 2.0, 2.2)
+	check(even < 0.95 and absf(sum / 65536.0 - 1.0) < 0.06, "Grain changes the colour of the ground: %.3f" % (sum / 65536.0))
 	# Two cracks are two ribbons, as long as they are, and lie face up.
 	var holder := Node3D.new()
 	Seams.lay(holder, PackedFloat32Array([0, 1, 0, 0.05, 3, 1, 1, 0, 0.05, 1, 2, 1, 0.2, 0.05, 1, 5, 1, 5, 0.01, 2, 5, 1, 6, 0.01, 0]))

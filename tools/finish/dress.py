@@ -454,7 +454,111 @@ class Dress:
                     if s > long: break
                     foot = p + np.outer(np.linspace(-0.95, how["room"] - 1.1, 8), out)
                     if not np.isin(L.at(foot[:, 0], foot[:, 1]), [CODE[k] for k in ("pavement", "path", "kerb", "ground")]).all() or not self.clear(*p, 0.5): continue
-                    self.put("scooter", p, math.atan2(out[0], out[1]) + self.dice.uniform(-0.12, 0.12), 0.5)
+                    self.put("scooter", p, math.atan2(out[0], out[1]) + self.dice.normal(0, how.get("disorder", 0.07)), 0.5)
+
+    def company(self):
+        """People who sit, eat, sell and talk before the houses, with what they sit on: groups that the pack describes. Returns how many of each."""
+        L, how = self.land, self.how["things"].get("company")
+        self.guests, self.groups, count = [], [], {}
+        if not how: return count
+        kinds = {k: v["share"] for k, v in how["kinds"].items() if v["share"] > 0}
+        free = [CODE[k] for k in ("pavement", "path", "kerb", "ground")]
+        for house in L.houses:
+            for f in house["fronts"]:
+                a, b = np.array(f[:2]), np.array(f[2:4])
+                long = np.hypot(*(b - a))
+                if not kinds or long < 2.5 or self.dice.random() > how["share"]: continue
+                along = (b - a) / long
+                out = np.array([-along[1], along[0]])
+                if L.at(*((a + b) / 2 + out * 0.7)) == CODE["house"]: out = -out
+                name = self.pick(kinds)
+                kind = how["kinds"][name]
+                wide, deep = kind["size"]
+                if wide > long + 0.8: continue
+                side = np.array([out[1], -out[0]])                    # +x of whoever has the wall behind
+                foot = (a + b) / 2 + along * self.dice.uniform(-0.5, 0.5) * max(long - wide, 0) + out * how["wall"]
+                x, z = (g.ravel() for g in np.meshgrid(np.linspace(-wide / 2, wide / 2, 7), np.linspace(0, deep, 6)))
+                spots = foot + np.outer(x, side) + np.outer(z, out)
+                if not np.isin(L.at(spots[:, 0], spots[:, 1]), free).all() or L.off(L.off_house, spots[:, 0], spots[:, 1]).min() < 0.1: continue
+                near = [(foot + side * u + out * v) for u in np.arange(-wide / 2 + 0.4, wide / 2, 0.8) for v in np.arange(0.3, deep, 0.8)]
+                if not all(self.clear(*p, 0.55) for p in near): continue
+                turn = math.atan2(out[0], out[1])
+                place = lambda u, v, loose: foot + side * (u + self.dice.normal(0, loose)) + out * (v + self.dice.normal(0, loose))
+                for row in kind["things"]:
+                    what, u, v = row[:3]
+                    self.put(what, place(u, v, 0.04), turn + math.radians(row[3] if len(row) > 3 else 0) + self.dice.normal(0, 0.09), 0)
+                for clip, u, v, faces in kind["people"]:
+                    if self.dice.random() > how["there"]: continue
+                    p = place(u, v, 0.03)
+                    # People look along -Z of their own.
+                    self.guests.append([clip, round(float(p[0]), 2), round(float(L.height(*p)), 3), round(float(p[1]), 2), round(turn + math.pi + math.radians(faces) + float(self.dice.normal(0, 0.12)), 3)])
+                for p in near: self.take(*p, 0.55)
+                middle = foot + out * deep / 2
+                self.groups.append([round(float(v), 2) for v in (middle[0], L.height(*middle), middle[1], turn, wide, deep)])
+                count[name] = count.get(name, 0) + 1
+        return count
+
+    def trim(self):
+        """Pipes, gutters, meters, steps and gates on the houses. A thing here has a size of its own along each axis."""
+        L, how = self.land, self.how["things"].get("trim")
+        if not how: return
+        tones = how["pipes"]["tones"]
+        def on(kind, p, turn, size=(1, 1, 1), lift=None, tint=None):
+            y = float(L.height(*(p + facing * 0.3))) if lift is None else lift
+            self.things.setdefault(kind, []).append([round(float(v), 3) for v in (p[0], y, p[1], turn, 1.0, *size)] + ([tint] if tint else []))
+        for house in L.houses:
+            style = random.Random(house["id"] + " trim")
+            tint = style.choice(tones)
+            eave = style.random() < how["gutters"]["share"] and house["height"] <= how["gutters"]["below"]
+            for f in house["fronts"]:
+                a, b = np.array(f[:2]), np.array(f[2:4])
+                long = np.hypot(*(b - a))
+                if long < 2.0: continue
+                along = (b - a) / long
+                facing = np.array([-along[1], along[0]])
+                if L.at(*((a + b) / 2 + facing * 0.7)) == CODE["house"]: facing = -facing
+                turn = math.atan2(facing[0], facing[1])
+                ground = float(L.height(*((a + b) / 2 + facing * 0.4)))
+                high = house["top"] - ground
+                if high < 2.5: continue
+                if style.random() < how["pipes"]["share"]:
+                    p = (a + along * 0.16) if style.random() < 0.5 else (b - along * 0.16)
+                    # Not into a neighbour who stands further out.
+                    if L.off(L.off_house, *(p + facing * 0.25)) > 0.12:
+                        here = float(L.height(*(p + facing * 0.3)))
+                        on("downpipe", p, turn, (1, round(house["top"] - here - 0.65, 2), 1), here + 0.35, tint)
+                        on("spout", p, turn, tint=tint)
+                if eave: on("gutter", (a + b) / 2, turn, (round(long, 2), 1, 1), house["top"] - 0.12, tint)
+                if style.random() < how["meters"]["share"]:
+                    p = a + along * style.choice([0.55, long - 0.55])
+                    if L.off(L.off_house, *(p + facing * 0.3)) > 0.15: on("meters", p, turn)
+                if style.random() < how["steps"]["share"]:
+                    wide = min(style.uniform(*how["steps"]["wide"]), long - 0.3)
+                    p = a + along * style.uniform(wide / 2 + 0.1, long - wide / 2 - 0.1)
+                    if wide > 0.8 and L.at(*(p + facing * 0.5)) != CODE["road"]:
+                        high_ = style.uniform(*how["steps"]["high"])
+                        on("step", p, turn, (round(wide, 2), round(high_, 3), style.uniform(0.8, 1.3)), tint=style.choice(how["steps"]["tones"]))
+
+    def gates(self):
+        """Where a house stands back from the pavement, its yard is closed off with a gate."""
+        L, how, dice = self.land, self.how["things"].get("gate"), self.dice
+        if not how: return
+        for house in L.houses:
+            for f in house["fronts"][:1]:
+                a, b = np.array(f[:2]), np.array(f[2:4])
+                long = np.hypot(*(b - a))
+                if long < 3 or dice.random() > how["share"]: continue
+                along = (b - a) / long
+                out = np.array([-along[1], along[0]])
+                if L.at(*((a + b) / 2 + out * 0.7)) == CODE["house"]: out = -out
+                s = np.arange(0.4, 14, L.cell)
+                p = (a + b) / 2 + np.outer(s, out)
+                what = L.at(p[:, 0], p[:, 1])
+                yard = np.isin(what, [CODE[k] for k in ("ground", "grass")])
+                far = np.flatnonzero(~yard)
+                if not len(far) or not 2.0 < s[far[0]] < 12 or what[far[0]] not in (CODE["pavement"], CODE["path"], CODE["kerb"], CODE["road"]): continue
+                spot = p[far[0]] - out * 0.35
+                if self.clear(*spot, 1.6): self.put("gate", spot, math.atan2(out[0], out[1]), 1.6)
 
     def litter(self):
         """Where wind and brooms leave it: along kerbs, at the foot of walls, under trees."""
@@ -519,11 +623,15 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     d.furniture()
     report["mended"] = d.mended()
     report["cracks"] = d.seams()
+    # Whoever sells comes before the scooters do: a row of them leaves no room for a table.
+    report["company"] = d.company()
+    d.gates()
     d.scooters()
     if plants: d.green(plants)
     d.litter()
     sky = d.sky()
     report["houses"] = d.houses()
+    d.trim()
     data, index, at = b"", {}, 0
     for kind, rows in sorted(d.plants.items()):
         index[kind] = [at, len(rows)]
@@ -539,6 +647,7 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     write("things.json", d.things)
     paths = d.footways()
     write("paths.json", {"lines": paths})
+    write("company.json", {"people": d.guests, "groups": d.groups})
     report["footways"] = len(paths)
     # Who said what: the numbers of the pack are stand-ins, those of the place have a source of their own.
     write("finish.json", {"version": VERSION, "made": MADE, "pack": said, "chosen": name, "stand_in": how["from"], "over": over or {}, "maps": d.maps, "sky_map": sky, "plants_at": index, "litter_at": litter, "lawns": d.lawns, "report": report, "how": d.how})
