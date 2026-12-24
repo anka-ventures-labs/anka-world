@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -44,10 +45,15 @@ def chosen(tests, shard="1/1", only=None):
 def run(godot, project, folder, row, seconds):
     command = [godot, "--headless", "--path", str(project), "--script", f"res://tests/{row['name']}.gd",
                "--", *row.get("args", [])]
+    # GODOT may be a script that starts Godot. As a group of its own everything ends together, and a test that hangs leaves nobody behind.
+    going = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", start_new_session=True)
     try:
-        done = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=row.get("seconds", seconds))
-        out, code = done.stdout + done.stderr, done.returncode
-    except subprocess.TimeoutExpired as late:
+        said, wrong = going.communicate(timeout=row.get("seconds", seconds))
+        out, code = said + wrong, going.returncode
+    except BaseException as late:
+        os.killpg(going.pid, signal.SIGKILL)
+        going.communicate()
+        if not isinstance(late, subprocess.TimeoutExpired): raise
         out = "".join((s if isinstance(s, str) else s.decode(errors="replace")) for s in (late.stdout, late.stderr) if s)
         return out, "ran out of time"
     if "ERROR:" in out:
