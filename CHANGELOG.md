@@ -405,6 +405,8 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 
 ## Play in a browser · 24 December 2026
 
-- `tools/play/stream`: any place runs on one computer and is played in a browser on another, with picture, sound, keys, mouse and fingers. For a private network. Needs Node and ffmpeg, no package.
-- First used to show the native Malibu on a phone.
-- Existing places see no change.
+- `tools/play/stream`: a place runs on one computer and is played in a browser on another, with picture, sound, keys, mouse and fingers. For a private network. Needs Node and ffmpeg, no package.
+- First used for the native Malibu. Tested with the starter, a place of ten lines and an encoder that stalls.
+- The starter no longer stands still when no window draws it. Existing places keep their `main.gd`: take `if not RenderingServer.render_loop_enabled: return` out of it to play them this way.
+- An independent review found the starter frozen, two games on one save after a quick return, saves lost behind a stalled encoder or a stopped server, keys let go by somebody who only watched,
+  a hidden page that took over, sound at the wrong pitch for 48 kHz places, and a blank page in old browsers. The server and the host have a test for each of theirs. The page was tried by hand.

@@ -49,7 +49,9 @@
       canvas.width = about.width
       canvas.height = about.height
 
-      let line, decoder, whole, sound, tries = 0
+      let line, again, decoder, whole, sound, tries = 0
+      // Samples a second in the game, and whether it has caught the mouse.
+      let rate = 44100, mouse = false
       const tell = (what) => line?.readyState === 1 && line.send(JSON.stringify(what))
 
       function picture() {
@@ -89,50 +91,68 @@
         else {
           const what = JSON.parse(new TextDecoder().decode(body))
           if (what.state === 'starting') say('The game is starting. It takes up to half a minute')
-          if (what.state === 'on') say()
+          if (what.state === 'on') {
+            say()
+            rate = what.rate
+            sound?.port.postMessage(rate)
+          }
+          if ('mouse' in what) {
+            mouse = what.mouse
+            if (!mouse && document.pointerLockElement) document.exitPointerLock()
+          }
           if (what.state === 'over') over(what.why)
           if ('watching' in what) say(what.watching ? 'Somebody else plays now. Reload to take over' : '')
           if (what.fps && numbers) say(`${what.fps.toFixed(0)} pictures a second there, ${came - shown} on their way to the screen here`)
         }
       }
       function over(why) {
-        line.onclose = null
-        line.close()
+        hang()
         say()
         $('#how').textContent = why ?? 'The game has ended.'
         $('#start').hidden = false
       }
+      function hang() {
+        clearTimeout(again)
+        if (line) (line.onclose = null), line.close()
+        line = null
+        drop()
+      }
       function call() {
+        hang()
         line = new WebSocket(location.origin.replace('http', 'ws') + '/play')
         line.binaryType = 'arraybuffer'
         line.onopen = () => (tries = 0)
         line.onmessage = take
         line.onclose = () => {
           if (tries++ > 20) return over('No connection to the other computer.')
+          drop()
           say('Connecting again')
-          setTimeout(call, 1000)
+          again = setTimeout(call, 1000)
         }
       }
 
       // Sound, a tenth of a second behind so that a late piece leaves no gap.
       const PLAYER = `registerProcessor('player', class extends AudioWorkletProcessor {
-        constructor() { super(); this.held = new Float32Array(48000 * 2); this.from = 0; this.to = 0; this.on = false
-          this.port.onmessage = ({ data }) => { const a = new Int16Array(data); for (const v of a) this.held[this.to++ % this.held.length] = v / 32768
-            if (this.to - this.from > 24000) this.from = this.to - 9600 } }
-        process(_, [out]) { const n = out[0].length
-          if (!this.on && this.to - this.from > 9600) this.on = true
-          if (this.to - this.from < n * 2) this.on = false
-          if (this.on) for (let i = 0; i < n; i++) { out[0][i] = this.held[this.from++ % this.held.length]; (out[1] ?? out[0])[i] = this.held[this.from++ % this.held.length] }
+        constructor() { super(); this.held = new Float32Array(2 ** 18); this.from = 0; this.to = 0; this.on = false; this.rate = 44100
+          // Counted in pairs, left and right. The card may play at another rate than the game mixes at.
+          this.port.onmessage = ({ data }) => { if (typeof data === 'number') return void (this.rate = data)
+            const a = new Int16Array(data); for (let i = 0; i < a.length; i += 2, this.to++) for (const k of [0, 1]) this.held[(this.to * 2 + k) % this.held.length] = a[i + k] / 32768
+            if (this.to - this.from > this.rate / 4) this.from = this.to - this.rate / 10 } }
+        process(_, [out]) { const n = out[0].length, step = this.rate / sampleRate
+          if (!this.on && this.to - this.from > this.rate / 10) this.on = true
+          if (this.to - this.from < n * step + 2) this.on = false
+          if (this.on) for (let i = 0; i < n; i++, this.from += step) { const at = Math.floor(this.from), t = this.from - at
+            for (const k of [0, 1]) (out[k] ?? out[0])[i] = this.held[(at * 2 + k) % this.held.length] * (1 - t) + this.held[(at * 2 + 2 + k) % this.held.length] * t }
           return true } })`
       async function listen() {
-        const room = new AudioContext({ sampleRate: SAMPLES, latencyHint: 'interactive' })
+        const room = new AudioContext({ latencyHint: 'interactive' })
         await room.audioWorklet.addModule(URL.createObjectURL(new Blob([PLAYER], { type: 'text/javascript' })))
         sound = new AudioWorkletNode(room, 'player', { numberOfInputs: 0, outputChannelCount: [2] })
+        sound.port.postMessage(rate)
         sound.connect(room.destination)
         room.resume()
         addEventListener('pointerdown', () => room.state === 'running' || room.resume())
       }
-      const SAMPLES = 44100
 
       $('#start button').onclick = async () => {
         $('#start').hidden = true
@@ -149,10 +169,12 @@
         BracketLeft: 'BracketLeft', BracketRight: 'BracketRight', Backquote: 'QuoteLeft' }
       const named = (code) => NAMES[code] ?? /^(?:Key|Digit)(.)$/.exec(code)?.[1] ?? /^F\d+$/.exec(code)?.[0]
       const typed = (e) => {
-        const key = named(e.code)
-        if (!key || e.metaKey || !$('#start').hidden) return
+        const key = named(e.code), on = e.type === 'keydown'
+        // While Command is down a Mac tells of no other key that goes up.
+        if (e.key === 'Meta') return release()
+        if (!key || !$('#start').hidden || (on && e.metaKey)) return
         e.preventDefault()
-        if (!e.repeat) tell({ key, down: e.type === 'keydown' })
+        if (!e.repeat) press(key, on)
       }
       addEventListener('keydown', typed)
       addEventListener('keyup', typed)
@@ -163,8 +185,8 @@
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           release()
-          away = line?.readyState < 2
-          if (away) (line.onclose = null), line.close()
+          away = !!line
+          if (away) hang()
         } else if (away) (away = false), call()
       })
       addEventListener('contextmenu', (e) => e.preventDefault())
@@ -177,13 +199,22 @@
         tell({ look: [0.5 + (e.clientX - box.width / 2) / (canvas.width * s), 0.5 + (e.clientY - box.height / 2) / (canvas.height * s), down] })
       }
       canvas.addEventListener('pointerdown', (e) => {
+        if (mouse && e.pointerType === 'mouse' && !document.pointerLockElement) canvas.requestPointerLock()
         if (by !== null) return
         by = e.pointerId
-        canvas.setPointerCapture(by)
+        // Not while the mouse is caught.
+        try {
+          canvas.setPointerCapture(by)
+        } catch {}
         look(e, e.pointerType === 'touch' ? 1 : e.buttons & 3)
       })
-      canvas.addEventListener('pointermove', (e) => (e.pointerId === by || (by === null && e.pointerType === 'mouse')) && look(e, e.pointerType === 'touch' ? 1 : e.buttons & 3))
-      for (const end of ['pointerup', 'pointercancel'])
+      const turn = (e) => tell({ move: [e.movementX / canvas.clientWidth, e.movementY / canvas.clientHeight] })
+      // Escape lets go of the mouse here, and the page never hears of that key. The game wants to.
+      document.addEventListener('pointerlockchange', () => {
+        if (!document.pointerLockElement && mouse) for (const down of [true, false]) tell({ key: 'Escape', down })
+      })
+      canvas.addEventListener('pointermove', (e) => document.pointerLockElement ? turn(e) : (e.pointerId === by || (by === null && e.pointerType === 'mouse')) && look(e, e.pointerType === 'touch' ? 1 : e.buttons & 3))
+      for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'])
         canvas.addEventListener(end, (e) => {
           if (e.pointerId !== by) return
           by = null
@@ -207,7 +238,7 @@
         press('W', y < -0.35), press('S', y > 0.35), press('A', x < -0.3), press('D', x > 0.3)
       }
       function drop() {
-        thumb = null
+        thumb = by = null
         knob.style.transform = ''
         for (const key of [...down]) press(key, false)
         document.querySelectorAll('#keys .down').forEach((b) => b.classList.remove('down'))

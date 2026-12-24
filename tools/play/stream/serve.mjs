@@ -39,8 +39,10 @@ const about = { name: option('name', 'Play'), touch, width, height }
 
 const BIG = 2_000_000
 const watchers = new Set()
+// The game that runs, also while it saves and ends. There is never a second one: both would write the same save.
 let game = null
 let leaving = null
+let closed = false
 
 // ---- Frames of a WebSocket, as far as this needs them.
 function frame(kind, data) {
@@ -82,6 +84,7 @@ function clean(what) {
   if (Array.isArray(what.look) && what.look.length === 3 && what.look.every(number))
     return { look: [...what.look.slice(0, 2).map((v) => Math.min(9, Math.max(-9, v))), what.look[2] & 3] }
   if (number(what.wheel)) return { wheel: Math.sign(what.wheel) }
+  if (Array.isArray(what.move) && what.move.length === 2 && what.move.every(number)) return { move: what.move.map((v) => Math.min(9, Math.max(-9, v))) }
   if (what.release === true) return { release: true }
   return null
 }
@@ -105,10 +108,11 @@ function join_(socket) {
   watchers.add(one)
   clearTimeout(leaving)
   socket.setNoDelay(true)
-  words(one, { state: game?.ready ? 'on' : 'starting' })
-  if (game?.config) send(one, 0, game.config)
+  words(one, game?.about && !game.over ? game.about : { state: 'starting' })
+  if (game?.config && !game.over) send(one, 0, game.config)
   const gone = () => {
-    if (!watchers.delete(one)) return
+    const played = one === player()
+    if (!watchers.delete(one) || !played) return
     game?.tell({ release: true })
     const next = player()
     if (next) return words(next, { watching: false })
@@ -132,20 +136,25 @@ function join_(socket) {
       if (kind === 1) hear(one, body.toString())
     }
   })
-  game ??= start()
+  start()
 }
 
 // ---- The game and the encoder.
 const port = (server) => new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server.address().port)))
 
 function start() {
-  const run = { ready: false, config: null, tell() {}, stop() {} }
-  run.done = begin(run).catch((wrong) => {
-    console.error(wrong)
-    run.stop(String(wrong.message))
-  })
-  return run
+  if (game || closed) return
+  const run = { about: null, config: null, over: false, tell() {}, stop() {} }
+  game = run
+  run.gone = begin(run)
+    .catch((wrong) => console.error(wrong))
+    .then(() => {
+      game = null
+      // Somebody came while it was saving.
+      if (watchers.size) start()
+    })
 }
+const ended = (child) => new Promise((ok) => child.on('error', ok).on('close', ok))
 
 async function begin(run) {
   const relay = listen()
@@ -162,44 +171,65 @@ async function begin(run) {
   const godot = spawn(process.env.GODOT || 'godot', ['--path', project, '--audio-driver', 'Dummy', '--script', join(here, 'host.gd'), '--', '--stream-video', ports[0], '--stream-relay', ports[1],
     '--stream-width', width, '--stream-height', height, '--stream-fps', fps, '--stream-share', share, ...extra, '-NSAppSleepDisabled', 'YES'].map(String),
     { stdio: ['ignore', 'inherit', 'inherit'], env: { ...process.env, ...(home && { HOME: home }) } })
-  let over = false
+  const out = Promise.all([ended(godot), ended(encoder)])
+  let film = null
   run.stop = (why) => {
-    if (over) return
-    over = true
+    if (run.over) return
+    run.over = true
     run.tell({ quit: true })
+    // The game may be waiting for an encoder that takes nothing any more.
+    film?.destroy()
+    encoder.stdin.destroy()
     // It gets a moment to save.
-    setTimeout(() => godot.kill('SIGKILL'), 5000).unref()
-    setTimeout(() => encoder.kill('SIGKILL'), 5500).unref()
+    const late = [setTimeout(() => godot.kill('SIGKILL'), 8000), setTimeout(() => encoder.kill('SIGKILL'), 2000)]
+    out.then(() => late.forEach(clearTimeout))
     relay.close()
     pictures.close()
-    all(4, Buffer.from(JSON.stringify({ state: 'over', why })))
-    if (game === run) game = null
+    // Whoever is still there has seen it end by itself, and says when to go on.
+    for (const one of [...watchers]) {
+      words(one, { state: 'over', why })
+      watchers.delete(one)
+      one.socket.end(frame(8, Buffer.alloc(0)))
+    }
   }
   godot.on('exit', (code) => run.stop(code ? 'The game stopped by itself' : undefined))
   godot.on('error', () => run.stop('Godot is not where GODOT says'))
   encoder.on('error', () => run.stop('ffmpeg is not installed'))
   encoder.on('exit', () => run.stop('The encoder stopped'))
   encoder.stdin.on('error', () => {})
-  pictures.on('connection', (socket) => socket.on('error', () => {}).pipe(encoder.stdin))
+  pictures.on('connection', (socket) => {
+    if (film) return socket.destroy()
+    film = socket
+    socket.on('error', () => {}).pipe(encoder.stdin)
+  })
+  let voice = null
   relay.on('connection', (socket) => {
+    if (voice) return socket.destroy()
+    voice = socket
     let data = Buffer.alloc(0)
     socket.setNoDelay(true)
     run.tell = (what) => socket.destroyed || socket.write(JSON.stringify(what) + '\n')
     socket.on('error', () => {})
+    socket.on('close', () => run.stop('The game stopped by itself'))
     socket.on('data', (more) => {
+      if (run.over) return
       data = Buffer.concat([data, more])
       for (;;) {
         const end = data.indexOf(10)
-        if (end < 0) return
-        const what = JSON.parse(data.subarray(0, end).toString())
-        const size = what.sound ?? 0
+        if (end < 0 && data.length < 4096) return
+        let what
+        try {
+          what = JSON.parse(data.subarray(0, end).toString())
+        } catch {}
+        const size = what?.sound ?? 0
+        if (!what || !Number.isInteger(size) || size < 0 || size % 8 || size > BIG) return run.stop('The game says what nobody understands')
         if (data.length < end + 1 + size) return
         if (size) all(3, short(data.subarray(end + 1, end + 1 + size)))
         else {
-          if (what.ready) run.ready = true
-          if (what.ready && what.rate !== 44100) console.error('Its sound has ' + what.rate + ' samples a second, the page plays 44100')
+          if (what.ready) run.about = { state: 'on', rate: what.rate, mouse: false }
+          if ('mouse' in what) run.about.mouse = what.mouse
           if (what.fps) console.log(`${what.fps.toFixed(1)} frames a second, ${what.ms.toFixed(1)} ms each, ${what.dropped} left out`)
-          all(4, Buffer.from(JSON.stringify(what.ready ? { state: 'on' } : what)))
+          all(4, Buffer.from(JSON.stringify(what.ready ? run.about : what)))
         }
         data = data.subarray(end + 1 + size)
       }
@@ -209,6 +239,7 @@ async function begin(run) {
   let flv = Buffer.alloc(0)
   let begun = false
   encoder.stdout.on('data', (more) => {
+    if (run.over) return
     flv = Buffer.concat([flv, more])
     if (!begun) {
       if (flv.length < 13) return
@@ -227,6 +258,8 @@ async function begin(run) {
       } else if (body[1] === 1) all(body[0] >> 4 === 1 ? 1 : 2, body.subarray(5))
     }
   })
+  await out
+  run.stop()
 }
 
 const page = createServer((ask, answer) => {
@@ -244,13 +277,16 @@ page.on('upgrade', (ask, socket) => {
   } catch {}
   if (from.host !== ask.headers.host || !hosts.has(from.hostname) || !ask.headers['sec-websocket-key']) return socket.end('HTTP/1.1 403 Forbidden\r\n\r\n')
   const key = createHash('sha1').update(ask.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')
+  if (closed) return socket.destroy()
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${key}\r\n\r\n`)
   join_(socket)
 })
 page.listen(Number(option('port', 8010)), '127.0.0.1', () => console.log('http://127.0.0.1:' + page.address().port))
 for (const signal of ['SIGINT', 'SIGTERM'])
-  process.on(signal, () => {
+  process.on(signal, async () => {
+    closed = true
+    page.close()
     game?.stop()
-    setTimeout(() => process.exit(), game ? 6000 : 0)
-    game = null
+    await game?.gone
+    process.exit()
   })

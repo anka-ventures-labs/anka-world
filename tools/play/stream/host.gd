@@ -15,6 +15,8 @@ var picture := PackedByteArray()
 var closing := false
 var said := ""
 var held := {}
+# Whether the place has caught the mouse, as places seen through somebody's eyes do.
+var holds := false
 var buttons := 0
 var at := Vector2()
 var took := 0.0
@@ -48,6 +50,8 @@ func run() -> void:
 		push_error("Nobody takes the picture")
 		quit(1)
 		return
+	# Somebody may be working at this computer.
+	root.unfocusable = true
 	Engine.max_fps = value("--stream-fps", 30)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	target = SubViewport.new()
@@ -87,17 +91,27 @@ func run() -> void:
 		frames += 1
 		sound()
 		hear()
+		var caught := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+		if caught != holds:
+			holds = caught
+			tell({"mouse": caught})
 		if Time.get_ticks_msec() - began > 5000:
 			tell({"fps": frames * 1000.0 / (Time.get_ticks_msec() - began), "ms": took / frames, "dropped": dropped})
 			began = Time.get_ticks_msec()
 			took = 0.0
 			frames = 0
 			dropped = 0
-	ready_.post()
-	sender.wait_to_finish()
 	# As if its window were closed, so that it can save.
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	quit()
+
+
+# Also when the game ended by itself. The relay lets go of the picture once this has let go of the relay, so the sender does not wait for ever.
+func _finalize() -> void:
+	closing = true
+	relay.disconnect_from_host()
+	ready_.post()
+	if sender.is_started(): sender.wait_to_finish()
 
 
 func take(data: PackedByteArray) -> void:
@@ -152,6 +166,7 @@ func hear() -> void:
 func act(what: Dictionary) -> void:
 	if what.has("key"): key(OS.find_keycode_from_string(str(what.key)), bool(what.get("down", false)))
 	elif what.has("look"): mouse(Vector2(what.look[0], what.look[1]) * Vector2(target.size), int(what.look[2]))
+	elif what.has("move"): moved(Vector2(what.move[0], what.move[1]) * Vector2(target.size))
 	elif what.has("wheel"):
 		for down in [true, false]: button(MOUSE_BUTTON_WHEEL_UP if what.wheel < 0 else MOUSE_BUTTON_WHEEL_DOWN, down)
 	elif what.has("quit"): closing = true
@@ -195,11 +210,15 @@ func mouse(to: Vector2, down: int) -> void:
 			# A finger that lands elsewhere has not dragged the view there.
 			from = to
 			button(index, bool(down & bit))
-	if from == to: return
+	moved(to - from)
+
+
+func moved(by: Vector2) -> void:
+	if by == Vector2.ZERO: return
 	var event := InputEventMouseMotion.new()
-	event.position = to
-	event.global_position = to
-	event.relative = to - from
+	event.position = at
+	event.global_position = at
+	event.relative = by
 	event.button_mask = buttons
 	give(event)
 
