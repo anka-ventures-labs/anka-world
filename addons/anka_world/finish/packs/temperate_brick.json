@@ -1,6 +1,6 @@
 {
  "like": "base",
- "life": {"bikes": 0.03, "assets": ["assets/people/walkers", "assets/cars/volvo_s90"]},
+ "life": {"bikes": 0.03, "assets": ["assets/people/walkers", "assets/goods/shops", "assets/cars/volvo_s90", "assets/cars/defender_110"]},
  "about": "A cool, wet city of brick terraces: slate or tiled roofs, sash windows, concrete slabs, lime trees.",
  "from": "stand-in: estimated by eye from pictures of north-west European towns",
  "sky": {"clouds": 1.25, "high": 0.9, "aerosol_depth": 0.1},
@@ -15,7 +15,23 @@
   "house_reach": 3.0
  },
  "walls": {
-  "signs": ["BAKERY", "PHARMACY", "BOOKS", "NEWSAGENT", "CAFE", "HARDWARE", "BUTCHER", "SHOE REPAIRS", "FLOWERS", "OFF LICENCE", "TAILOR", "GROCER"],
+  "dress": {"terrace": {"plants": 0.15, "ac": 0.0, "washing": 0.1, "shut": 0.12, "screen": 0.0}},
+  "signs": [
+   {"say": "Bakery", "under": "Fresh every morning", "trade": "bakery"},
+   {"say": "PHARMACY", "trade": "pharmacy"},
+   {"say": "Books", "under": "New and second-hand", "trade": "books"},
+   {"say": "NEWSAGENT", "trade": "grocer"},
+   {"say": "Café", "trade": "cafe"},
+   {"say": "HARDWARE", "under": "Tools · Paint · Keys", "trade": "hardware"},
+   {"say": "Butcher", "trade": "grocer"},
+   {"say": "SHOE REPAIRS", "trade": "clothes"},
+   {"say": "The Kitchen Shop", "trade": "kitchen"},
+   {"say": "OFF LICENCE", "trade": "grocer"},
+   {"say": "Tailor", "trade": "clothes"},
+   {"say": "GROCER", "under": "Fruit and vegetables", "trade": "grocer"},
+   {"say": "PHONE REPAIRS", "trade": "electronics"},
+   {"say": "Tea Room", "trade": "cafe"}
+  ],
   "usual": "terrace",
   "palettes": {
    "red": {

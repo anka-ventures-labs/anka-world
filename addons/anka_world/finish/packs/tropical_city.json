@@ -7,7 +7,15 @@
  "ground": {
   "rows": {
    "road": {"wide": 1.0, "second": {"share": 0.4}},
-   "pavement": {"joint": [0.3, 0.3, 0.006, 0.0], "low": [0.36, 0.33, 0.31], "high": [0.6, 0.55, 0.51], "stone": [0.4, 0.38, 0.33, 0.2], "dirt": 0.85, "broken": 0.08},
+   "pavement": {
+    "joint": [0.3, 0.3, 0.006, 0.0],
+    "pressed": [4, 0.011, 0.5, 0.75],
+    "low": [0.36, 0.33, 0.31],
+    "high": [0.6, 0.55, 0.51],
+    "stone": [0.4, 0.38, 0.33, 0.2],
+    "dirt": 0.85,
+    "broken": 0.08
+   },
    "soil": {"low": [0.24, 0.17, 0.11], "high": [0.5, 0.38, 0.27]}
   },
   "wild": "yard"
@@ -15,7 +23,35 @@
  "walls": {
   "weather": 1.7,
   "bills": 0.7,
-  "signs": ["CÀ PHÊ", "TẠP HÓA", "NHÀ THUỐC", "BÁNH MÌ", "CƠM TẤM", "PHỞ", "SỬA XE", "ĐIỆN THOẠI", "KHÁCH SẠN", "TIỆM VÀNG", "QUẦN ÁO", "TRÀ SỮA", "IN ẤN", "HỚT TÓC"],
+  "dress": {
+   "tube": {"ac": 0.5, "washing": 0.4, "plants": 0.45, "shut": 0.2, "screen": 0.25},
+   "home": {"ac": 0.45, "washing": 0.35, "plants": 0.4, "shut": 0.15, "screen": 0.2},
+   "block": {"ac": 0.5, "washing": 0.35, "plants": 0.25, "shut": 0.1, "screen": 0.15}
+  },
+  "signs": [
+   {"say": "CÀ PHÊ", "under": "Sáng · Trưa · Tối", "trade": "cafe"},
+   {"say": "TẠP HÓA", "trade": "grocer"},
+   {"say": "Nhà thuốc", "trade": "pharmacy"},
+   {"say": "Bánh mì", "under": "Giòn nóng mỗi ngày", "trade": "bakery"},
+   {"say": "CƠM TẤM", "under": "Sườn · Bì · Chả", "trade": "cafe"},
+   {"say": "PHỞ BÒ", "under": "Tái · Nạm · Gầu", "trade": "cafe"},
+   {"say": "SỬA XE MÁY", "under": "Vá ruột · Thay nhớt", "trade": "hardware"},
+   {"say": "ĐIỆN THOẠI", "under": "Mua bán · Sửa chữa", "trade": "electronics"},
+   {"say": "Thời trang nữ", "trade": "clothes"},
+   {"say": "QUẦN ÁO TRẺ EM", "trade": "clothes"},
+   {"say": "Trà sữa", "trade": "cafe"},
+   {"say": "NHÀ SÁCH", "under": "Văn phòng phẩm", "trade": "books"},
+   {"say": "ĐỒ GIA DỤNG", "trade": "kitchen"},
+   {"say": "KIM KHÍ ĐIỆN NƯỚC", "trade": "hardware"},
+   {"say": "BÁCH HÓA", "under": "Gạo · Mắm · Dầu ăn", "trade": "grocer"},
+   {"say": "Tiệm bánh ngọt", "trade": "bakery"},
+   {"say": "BÚN CHẢ", "trade": "cafe"},
+   {"say": "TÂN DƯỢC", "trade": "pharmacy"},
+   {"say": "Giày dép", "trade": "clothes"},
+   {"say": "SIM THẺ", "under": "Nạp tiền", "trade": "electronics"},
+   {"say": "CHÈ · SINH TỐ", "trade": "cafe"},
+   {"say": "TRÁI CÂY", "under": "Tươi mỗi ngày", "trade": "grocer"}
+  ],
   "usual": "tube",
   "palettes": {
    "white": {"like": "base", "wall": ["#d5d0c4", "plaster"], "trim": ["#cfcabd", "plaster"], "roof": ["#8a3b2e", "sheet"], "age": 0.6},
@@ -137,7 +173,78 @@
   "walkers": 60,
   "bikes": 0.78,
   "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
-  "assets": ["assets/people/walkers", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
+  "assets": ["assets/people/walkers", "assets/goods/shops", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
  },
- "things": {"scooter": {"share": 0.5, "row": [2, 7], "room": 2.5}, "pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}}
+ "things": {
+  "trim": {
+   "pipes": {"share": 0.7, "tones": ["8f9189", "5c86a0", "9a9a94", "7d7a70"]},
+   "gutters": {"share": 0.25},
+   "creepers": {"share": 0.05},
+   "meters": {"share": 0.4},
+   "steps": {"share": 0.75, "wide": [1.4, 3.6], "high": [0.08, 0.2], "tones": ["8f8a80", "7c4a3a", "a39c90", "6d6a66"]}
+  },
+  "gate": {"share": 0.7, "tones": ["2f5d8a", "7b7f80", "3a5a48", "8a3a2c"]},
+  "company": {
+   "share": 0.75,
+   "quiet": 0.3,
+   "wall": 0.3,
+   "there": 0.72,
+   "tones": ["b3261e", "b3261e", "1f56a3", "1f56a3", "2b7a4b", "d9a32b", "c9472b"],
+   "menus": [
+    {"title": "THỰC ĐƠN", "lines": [["Cà phê đen", "18K"], ["Cà phê sữa", "22K"], ["Bạc xỉu", "25K"], ["Trà đào", "30K"], ["Nước cam", "30K"], ["Sinh tố bơ", "35K"]]},
+    {"title": "Cơm trưa", "lines": [["Cơm sườn", "45K"], ["Cơm gà", "45K"], ["Bún thịt", "40K"], ["Canh chua", "20K"], ["Trà đá", "3K"]]},
+    {"title": "PHỞ", "lines": [["Tái", "50K"], ["Chín", "50K"], ["Gầu", "55K"], ["Đặc biệt", "70K"]]},
+    {"title": "Bánh mì", "lines": [["Thịt", "25K"], ["Trứng", "20K"], ["Chả", "22K"], ["Pa-tê", "22K"]]}
+   ],
+   "kinds": {
+    "cafe": {"share": 0},
+    "greengrocer": {"share": 0.7},
+    "talk": {"share": 0.8},
+    "noodles": {
+     "share": 2.2,
+     "trades": ["cafe"],
+     "size": [4.0, 2.3],
+     "things": [
+      ["cart", -1.2, 0.75],
+      ["low_table", 0.35, 0.75],
+      ["stool", 0.35, 0.28],
+      ["stool", 0.35, 1.24],
+      ["stool", -0.2, 0.75],
+      ["low_table", 1.45, 1.25],
+      ["stool", 1.45, 0.78],
+      ["stool", 1.45, 1.74],
+      ["stool", 1.98, 1.25],
+      ["crates", 1.8, 0.2]
+     ],
+     "people": [
+      ["serve", -1.2, 0.2, 0],
+      ["low_eat", 0.35, 0.28, 0],
+      ["low_eat", 0.35, 1.24, 180],
+      ["low_talk", 1.45, 0.78, 0],
+      ["low_eat", 1.45, 1.74, 180],
+      ["low_eat", 1.98, 1.25, -90],
+      ["talk", -1.4, 1.7, 180]
+     ]
+    },
+    "coffee": {
+     "share": 2.0,
+     "size": [3.2, 1.7],
+     "things": [
+      ["coffee_table", -0.9, 0.85],
+      ["stool", -1.4, 0.8],
+      ["stool", -0.42, 0.8],
+      ["coffee_table", 0.75, 0.75],
+      ["stool", 0.3, 0.35],
+      ["stool", 0.75, 1.22],
+      ["stool", 1.25, 0.75],
+      ["easel", 1.4, 1.45]
+     ],
+     "people": [["low", -1.4, 0.8, 90], ["low_talk", -0.42, 0.8, -90], ["low", 0.3, 0.35, 45], ["low_talk", 1.25, 0.75, -90]]
+    },
+    "bread": {"share": 0.8, "trades": ["bakery"], "size": [2.0, 1.8], "things": [["cart", 0, 0.75]], "people": [["serve", 0.1, 0.2, 0], ["talk", 0.3, 1.6, 180]]}
+   }
+  },
+  "scooter": {"share": 0.5, "row": [2, 7], "room": 2.5, "disorder": 0.2},
+  "pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}
+ }
 }

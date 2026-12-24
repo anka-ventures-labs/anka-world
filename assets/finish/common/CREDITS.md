@@ -11,6 +11,7 @@ All are in the public domain (CC0 1.0). `recipes/finish/make.py` brings them aga
 - `lawn`: [Grass004](https://ambientcg.com/a/Grass004), ambientCG, CC0 1.0, 1.6 m across. Scaled and repacked.
 - `bark_smooth`: [Bark007](https://ambientcg.com/a/Bark007), ambientCG, CC0 1.0, 1.0 m across. Scaled and repacked.
 - `bark_rough`: [Bark012](https://ambientcg.com/a/Bark012), ambientCG, CC0 1.0, 1.0 m across. Scaled and repacked.
+- `paver`: [gravel_embedded_concrete](https://polyhaven.com/a/gravel_embedded_concrete), Poly Haven, CC0 1.0, 2.0 m across. Scaled and repacked.
 - `painted_plaster_wall`: [painted_plaster_wall](https://polyhaven.com/a/painted_plaster_wall), Poly Haven, CC0 1.0, 2.0 m across. Scaled and repacked.
 - `red_brick_03`: [red_brick_03](https://polyhaven.com/a/red_brick_03), Poly Haven, CC0 1.0, 1.0 m across. Scaled and repacked.
 - `concrete_wall_007`: [concrete_wall_007](https://polyhaven.com/a/concrete_wall_007), Poly Haven, CC0 1.0, 2.16 m across. Scaled and repacked.

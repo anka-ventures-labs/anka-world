@@ -69,7 +69,8 @@ def main(work):
     (work / "hop.bin").write_bytes(struct.pack("<II", frames, 1) + root.tobytes() + np.tile(np.array([0, 0, 0, 32767], "<i2"), (frames, 1)).tobytes())
     for name in ("a", "b", "c"): Image.new("RGBA", (64, 64), (200, 30, 30, 255)).save(work / f"{name}.webp")
     ride = {"hip": [0, 0.86, 0.1], "hands": [0.2, 1.0, -0.26], "feet": [0.12, 0.36, -0.15], "lean": 8}
-    spec = {"credit": "nobody", "clips": {"hop": {"seconds": 1.0, "frames": 8, "travel": 0.0}}, "poses": {"ride": ride, "ride-hopper": "hopper.json#rider"},
+    spec = {"credit": "nobody", "clips": {"hop": {"seconds": 1.0, "frames": 8, "travel": 0.0}}, "poses": {"ride": ride, "ride-hopper": "hopper.json#rider",
+            "wave": {**ride, "seconds": 3.0, "frames": 8, "keys": [[0, {"right": [0.2, 1.0, -0.26]}], [0.5, {"right": [0.25, 1.3, -0.3], "nod": 10}]]}},
             "people": [{"id": "stick", "model": "stick.glb", "clips": {"hop": "hop.bin"}, "bones": {"hop": ["Bip01"]}, "maps": {"body": "a.webp", "head": "b.webp", "opacity": "c.webp"}}]}
     # A scooter that brings its own points in its sheet.
     lower = {**ride, "hip": [0, 0.80, 0.12]}
@@ -92,6 +93,11 @@ def main(work):
     for bone, want in (("Pelvis", lower["hip"]), ("R Hand", lower["hands"]), ("L Foot", [-0.12, *lower["feet"][1:]])):
         off = np.linalg.norm(where(made["clips"]["ride-hopper"]["from"], bone) - want)
         assert off < 0.012, f"{bone} is {off * 100:.1f} cm off the scooter's own point"
+    # A pose that moves goes from one point to the other and back, one hand of it only.
+    wave = made["clips"]["wave"]
+    assert wave["frames"] == 8 and wave["seconds"] == 3.0
+    for k, high in ((0, 1.0), (4, 1.3), (6, 1.15), (2, 1.15)):
+        assert abs(where(wave["from"] + k, "R Hand")[1] - high) < 0.02 and abs(where(wave["from"] + k, "L Hand")[1] - 1.0) < 0.012, (k, where(wave["from"] + k, "R Hand"))
     # Nothing was stretched to get there, and the knees are in front of the hips.
     for a, b in (("R UpperArm", "R Forearm"), ("R Forearm", "R Hand"), ("L Thigh", "L Calf"), ("L Calf", "L Foot")):
         assert abs(np.linalg.norm(where(row, a) - where(row, b)) - np.linalg.norm(at[a] - at[b])) < 0.004, (a, b)

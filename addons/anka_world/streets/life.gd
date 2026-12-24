@@ -4,7 +4,8 @@ extends Node3D
 ##
 ##   var life := Life.new()
 ##   add_child(life)
-##   if life.setup(town, {"cars": folders, "bikes": folders, "people": "res://assets/people/walkers", "paths": {"lines": [...]}, "stands": [[x, y, z, turn], ...], "camera": camera}):
+##   if life.setup(town, {"cars": folders, "bikes": folders, "people": "res://assets/people/walkers", "paths": {"lines": [...]}, "stands": [[x, y, z, turn], ...],
+##           "company": {"people": [[clip, x, y, z, turn], ...], "groups": [[x, y, z, turn, wide, deep], ...]}, "camera": camera}):
 ##       life.fill(eye)
 ##       life.think(dt, eye, others)                  # every frame: whoever else is in the road, as traffic.gd wants it
 ##       life.show_at(dt, camera, {"daylight": 1.0})  # and drawn
@@ -29,6 +30,8 @@ const DEFAULTS := {
 	"whole": 18.0, "most": 4,
 	# Metres to which scooters stand before shops. 300 light copies within 170 m, with their shadows, were half of all triangles in a street of Saigon.
 	"stands": 100.0,
+	# Metres to which people sit, eat, sell and talk before the houses, how many at the most, and what share of them is there at that hour.
+	"company": 70.0, "guests": 70, "out": [[0, 0.1], [5, 0.15], [7, 0.9], [9, 0.7], [11.5, 1.0], [13.5, 0.7], [15.5, 0.55], [18, 1.0], [21, 0.9], [23, 0.4], [24, 0.1]],
 	"riders": {"two": 0.25, "helmet": 0.95, "helmets": ["#d9d9d6", "#1c1d20", "#b3202a", "#1f4f9e", "#6f7377", "#18a59f"]},
 	"clothes": ["#e8e6e0", "#2b2f36", "#8a3f3a", "#46617e", "#7b7f73", "#c7a98a", "#3e4a3b", "#a9b6c2"],
 	"car": {"pull": 1.7, "brake": 2.3, "pace": 0.95}, "bike": {"pull": 2.2, "brake": 3.0, "pace": 1.0, "gap": 0.7, "headway": 1.2}}
@@ -43,6 +46,11 @@ var crowd := Crowd.new()
 var town
 var _camera: Camera3D
 var _drawn := true
+var _company := {}
+var _guests: Array[Dictionary] = []
+var _tables: Array[Dictionary] = []
+var _clock := 0.0
+var _out := 1.0
 var _stands: Array = []
 var _scooter := -1
 var _bikes := 0
@@ -98,6 +106,7 @@ func setup(on, what: Dictionary) -> bool:
 		# Scooters stand in rows before shops, where the finish found room.
 		if bikes: _stands = what.get("stands", [])
 	else: around.count = 0
+	if crowd.people: _company = what.get("company", {})
 	strollers.count = int(how.walkers) if crowd.people else 0
 	strollers.far = how.strolls
 	strollers.cast = maxi(1, crowd.people.size())
@@ -146,12 +155,46 @@ func _stand(eye: Vector3, at_once: bool) -> void:
 	for key in blocks.keys():
 		if key is String and key.begins_with("life "): blocks.erase(key)
 	fleet.standing.clear()
+	_seat(eye)
 	for car in parked.cars: _put({"id": "life " + car.id, "model": car.kind.model, "at": car.at, "awake": false}, Vector3(car.kind.width, 1.6, car.kind.length), eye)
 	for i in _stands.size():
 		var row: Array = _stands[i]
 		var at := Vector3(row[0], row[1], row[2])
 		if at.distance_to(eye) > how.stands: continue
 		_put({"id": "life scooter %d" % i, "model": i % _bikes, "at": Transform3D(Basis(Vector3.UP, row[3]), at), "awake": false, "lean": 0.14, "empty": true}, Vector3(0.7, 1.2, 1.85), eye)
+
+
+## What hour it is, for how many sit outside.
+func hour(now: float) -> void:
+	for i in how.out.size() - 1:
+		if now >= how.out[i][0] and now <= how.out[i + 1][0]: _out = remap(now, how.out[i][0], how.out[i + 1][0], how.out[i][1], how.out[i + 1][1])
+
+
+# Who sits, sells and talks near `eye`. Each always is the same person, so that nobody changes while one looks away.
+func _seat(eye: Vector3) -> void:
+	_guests.clear()
+	_tables.clear()
+	var rows: Array = _company.get("people", [])
+	for i in rows.size():
+		var row: Array = rows[i]
+		var at := Vector3(row[1], row[2], row[3])
+		var away := at.distance_to(eye)
+		var dice := absi(hash(i * 7919))
+		if away > how.company or (dice % 997) / 997.0 > _out: continue
+		var who := dice / 1000 % crowd.people.size()
+		var clips: Dictionary = crowd.people[who].clips
+		# People made before these poses were sit as they can, or stay away.
+		var clip: String = row[0] if clips.has(row[0]) else ("idle" if row[0] in ["talk", "serve"] and clips.has("idle") else "")
+		if clip == "": continue
+		var tint: Color = strollers.tints[dice / 7 % strollers.tints.size()] if strollers.tints else Color(1, 1, 1, 0)
+		_guests.append({"who": who, "at": Transform3D(Basis(Vector3.UP, row[4]), at), "clip": clip, "seconds": maxf(clips[clip].seconds, 0.1) * (0.85 + dice % 31 / 100.0), "begin": dice % 101 / 101.0, "phase": 0.0, "helmet": false, "tint": tint, "away": away})
+	_guests.sort_custom(func(a, b): return a.away < b.away)
+	if _guests.size() > how.guests: _guests.resize(how.guests)
+	for i in _company.get("groups", []).size():
+		var g: Array = _company.groups[i]
+		var at := Vector3(g[0], g[1], g[2])
+		# Those on foot go round the whole of it. What stops the player is each table, which the finish puts in.
+		if at.distance_to(eye) < 60.0: _tables.append({"at": at, "size": Vector3(g[4] - 0.5, 1.0, g[5] - 0.3), "rotation": g[3]})
 
 
 func _put(row: Dictionary, size: Vector3, eye: Vector3) -> void:
@@ -161,7 +204,7 @@ func _put(row: Dictionary, size: Vector3, eye: Vector3) -> void:
 
 
 func _taken(at: Vector3) -> bool:
-	for b in town.footing.blocks.values() + town.footing.bodies.values():
+	for b in town.footing.blocks.values() + town.footing.bodies.values() + _tables:
 		var off: Vector3 = at - b.at
 		if absf(off.x) + absf(off.z) > 5.0: continue
 		off = off.rotated(Vector3.UP, -b.get("rotation", 0.0))
@@ -177,7 +220,10 @@ func keep_free(where: Callable) -> void:
 func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	if not _drawn: return
 	if around.count > 0: fleet.show_at(dt, camera, now)
-	if crowd.people: crowd.show_people(camera.global_position, strollers.people + fleet.riders)
+	if not crowd.people: return
+	_clock += dt
+	for one in _guests: one.phase = one.begin + _clock / one.seconds
+	crowd.show_people(camera.global_position, strollers.people + fleet.riders + _guests)
 
 
 ## Everybody near, at once, spread out as they would be after a while. For a first picture, behind a curtain.

@@ -11,11 +11,12 @@ varying flat vec3 v_right;      // along the wall, in the world. In a fragment M
 void vertex() {
 	vec3 size = INSTANCE_CUSTOM.xyz;
 	VERTEX += CUSTOM0.xyz * size;
-	v_what = ivec2(int(COLOR.g + 0.5), int(CUSTOM0.w + 0.5));
+	int what = int(CUSTOM0.w + 0.5), option = what / 32;
+	v_what = ivec2(int(COLOR.g + 0.5), what - option * 32);
 	v_cell = VERTEX;
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
-	if (distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > anka_front_near) VERTEX = vec3(0.0);
+	if (distance(foot.xz, MAIN_CAM_INV_VIEW_MATRIX[3].xz) > anka_front_near || (option > 1 && !anka_added(int(COLOR.r + 0.5), option, INSTANCE_CUSTOM.w))) VERTEX = vec3(0.0);
 	v_right = normalize(MODEL_MATRIX[0].xyz);
 	COLOR = vec4(1.0);
 }

@@ -19,10 +19,14 @@ Ground that has been in use, all of it off unless a row says so:
 | --- | --- |
 | `second` | `{scan, metres, share, depth}`: another scan, such as cracked asphalt, trades places with the first over `share` of the ground, its cracks `depth` darker. With pavers it shows on the `broken` share of them |
 | `wide` | how strongly the scan of many metres shows that `open()` gets as its fourth word, `{"scan": "asphalt_wide", "metres": 30}`: tyre marks, seams, old repairs |
+| `grain` | how strongly the scan's own light and dark show, 1 for all of it. Without the word a row mixes from `low` to `high` along a line, which leaves a third of a scan's grain (2 m from the eye 4 in place of 10, where photographs of streets have 5 to 13). The mean of `low` and `high` stays the mean of the ground, and two copies of a scan trade places in a sharper line |
+| `pressed` | `[squares across a paver, width of the groove in metres, how much darker, share of pavers that have them]`: the small squares that keep feet from slipping |
 | `tracks`, `dirt` | how dark tyres have made their two lines (0.12 unless set), and dirt along the kerb, gum and stains on pavements |
 | map `mend` with `town_mend` | trenches and patches that were filled: metres into each and its number, by `tools/finish` |
 | `pools` in the maps, true | puddles in low places and along the kerb by `weather/`: give `materials()` to `wet.adopt()` |
 | `lean`, true | the cheap way: one copy of each scan, no wide one, no rings in puddles |
+
+`seams.gd` lays long cracks, open or sealed with tar, as ribbons from rows of x, y, z, width and kind. `tools/finish` works them out from the plan of the town (`cracks` in a pack).
 
 `wear.gdshaderinc` holds the one rule for worn paint, which car parks (`streets/lot.gdshaderinc`) use as well.
 

@@ -150,10 +150,10 @@ static func charger(style := {}) -> ArrayMesh:
 
 ## A round iron cover that lies in the road, and a grate at the kerb.
 static func manhole(style := {}) -> ArrayMesh:
-	var p := {"radius": 0.36, "tone": "4f4a45"}.merged(style, true)
+	var p := {"radius": 0.36, "tone": "4f4a45", "ring": "8b8880"}.merged(style, true)
 	var s := Shapes.new()
 	var flat := Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3.ZERO)
-	s.turned(flat, PackedVector2Array([Vector2(p.radius + 0.09, 0.0), Vector2(p.radius + 0.08, 0.007), Vector2(p.radius, 0.008)]), 20, tone("8b8880", 0.9))
+	s.turned(flat, PackedVector2Array([Vector2(p.radius + 0.09, 0.0), Vector2(p.radius + 0.08, 0.007), Vector2(p.radius, 0.008)]), 20, tone(p.ring, 0.9))
 	s.turned(flat, PackedVector2Array([Vector2(p.radius, 0.004), Vector2(p.radius - 0.03, 0.009), Vector2(0.0, 0.009)]), 20, tone(p.tone, 0.42))
 	for k in 7:
 		var x: float = (k - 3) * p.radius * 0.26

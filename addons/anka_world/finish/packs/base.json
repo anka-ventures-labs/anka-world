@@ -8,6 +8,7 @@
    "road": {
     "scan": "asphalt",
     "metres": 2.0,
+    "grain": 1.1,
     "low": [0.2, 0.198, 0.194],
     "high": [0.53, 0.522, 0.508],
     "contrast": 1.25,
@@ -21,8 +22,9 @@
     "second": {"scan": "asphalt_cracked", "metres": 3.0, "share": 0.36, "depth": 0.75}
    },
    "pavement": {
-    "scan": "concrete",
-    "metres": 2.1,
+    "scan": "paver",
+    "metres": 2.0,
+    "grain": 1.05,
     "low": [0.4, 0.39, 0.37],
     "high": [0.62, 0.6, 0.57],
     "contrast": 1.2,
@@ -39,6 +41,7 @@
    "path": {
     "scan": "concrete",
     "metres": 2.1,
+    "grain": 1.0,
     "low": [0.4, 0.38, 0.34],
     "high": [0.6, 0.57, 0.51],
     "contrast": 1.2,
@@ -51,6 +54,7 @@
    "kerb": {
     "scan": "concrete",
     "metres": 2.1,
+    "grain": 1.0,
     "low": [0.42, 0.41, 0.385],
     "high": [0.63, 0.61, 0.57],
     "contrast": 1.2,
@@ -64,6 +68,7 @@
    "yard": {
     "scan": "concrete",
     "metres": 2.1,
+    "grain": 1.0,
     "low": [0.4, 0.39, 0.36],
     "high": [0.62, 0.6, 0.55],
     "contrast": 1.2,
@@ -73,9 +78,9 @@
     "wide": 0.5,
     "dirt": 0.7
    },
-   "soil": {"scan": "soil", "metres": 2.0, "low": [0.25, 0.2, 0.14], "high": [0.52, 0.44, 0.33], "rough": [0.93, 0.98], "patches": 0.25, "relief": 1.2},
-   "leaves": {"scan": "leaves", "metres": 2.3, "low": [0.13, 0.1, 0.06], "high": [0.42, 0.34, 0.2], "rough": [0.9, 0.97], "patches": 0.2, "relief": 1.2},
-   "grass": {"scan": "lawn", "metres": 1.6, "low": [0.15, 0.2, 0.08], "high": [0.38, 0.43, 0.19], "rough": [0.92, 0.98], "patches": 0.3, "relief": 1.1},
+   "soil": {"scan": "soil", "metres": 2.0, "grain": 1.0, "low": [0.25, 0.2, 0.14], "high": [0.52, 0.44, 0.33], "rough": [0.93, 0.98], "patches": 0.25, "relief": 1.2},
+   "leaves": {"scan": "leaves", "metres": 2.3, "grain": 1.0, "low": [0.13, 0.1, 0.06], "high": [0.42, 0.34, 0.2], "rough": [0.9, 0.97], "patches": 0.2, "relief": 1.2},
+   "grass": {"scan": "lawn", "metres": 1.6, "grain": 1.0, "low": [0.15, 0.2, 0.08], "high": [0.38, 0.43, 0.19], "rough": [0.92, 0.98], "patches": 0.3, "relief": 1.1},
    "sand": {"scan": "soil", "metres": 2.0, "low": [0.6, 0.54, 0.44], "high": [0.82, 0.76, 0.65], "contrast": 0.6, "rough": [0.93, 0.98], "patches": 0.1, "relief": 0.8}
   },
   "wild": "soil",
@@ -87,6 +92,7 @@
    "line_stop": {"tone": [0.8, 0.79, 0.75], "left": 0.6},
    "zebra": {"tone": [0.8, 0.79, 0.75], "left": 0.58}
   },
+  "cracks": {"across": 17.0, "along": 0.45, "mended": 0.5, "open": [0.008, 0.02], "sealed": [0.05, 0.1]},
   "mended": {"trenches": {"every": 55.0, "wide": [0.5, 1.1]}, "patches": {"every": 30.0, "size": [0.6, 2.4]}, "walks": {"every": 45.0, "wide": [0.4, 0.9]}}
  },
  "walls": {
@@ -258,13 +264,58 @@
   "walkers": 26,
   "bikes": 0.1,
   "parked": {"residential": 0.35, "tertiary": 0.2, "service": 0.12},
-  "assets": ["assets/people/walkers", "assets/cars/volvo_s90"]
+  "assets": ["assets/people/walkers", "assets/goods/shops", "assets/cars/volvo_s90", "assets/cars/defender_110"]
  },
  "things": {
+  "trim": {
+   "pipes": {"share": 0.55, "tones": ["8d8a80", "6f7274", "a59c88", "55504a"]},
+   "gutters": {"share": 0.7, "below": 14.0},
+   "creepers": {"share": 0.07},
+   "meters": {"share": 0.12},
+   "steps": {"share": 0.4, "wide": [0.9, 1.5], "high": [0.1, 0.24], "tones": ["9b968b", "8a857b", "a8a094"]}
+  },
+  "gate": {"share": 0.5, "tones": ["2f3a35", "4a4d50", "6d6a60", "3a2f28"]},
+  "company": {
+   "share": 0.4,
+   "quiet": 0.15,
+   "wall": 0.35,
+   "there": 0.55,
+   "tones": ["c9c4b6", "8a8d8f", "4d5a52", "a8462f"],
+   "menus": [
+    {"title": "Menu", "lines": [["Coffee", "2.20"], ["Tea", "2.00"], ["Soup", "5.50"], ["Sandwich", "4.80"], ["Cake", "3.60"]]},
+    {"title": "Today", "lines": [["Lunch", "8.90"], ["Salad", "6.40"], ["Pasta", "9.20"], ["Juice", "3.10"]]}
+   ],
+   "kinds": {
+    "cafe": {
+     "share": 3,
+     "trades": ["cafe", "bakery"],
+     "size": [3.4, 1.9],
+     "things": [
+      ["table", -0.8, 0.95],
+      ["chair", -0.8, 0.3, 180],
+      ["chair", -0.8, 1.6, 0],
+      ["table", 0.9, 0.95],
+      ["chair", 0.3, 0.95, -90],
+      ["chair", 1.5, 0.95, 90],
+      ["easel", 1.75, 1.6]
+     ],
+     "people": [["sit_eat", -0.8, 0.3, 0], ["sit", -0.8, 1.6, 180], ["sit_eat", 0.3, 0.95, 90], ["sit", 1.5, 0.95, -90]]
+    },
+    "greengrocer": {
+     "share": 1,
+     "trades": ["grocer"],
+     "size": [2.6, 1.7],
+     "things": [["stand", 0, 0.6], ["crates", 1.2, 0.3]],
+     "people": [["serve", -0.4, 1.45, 180], ["talk", 0.6, 1.55, 195]]
+    },
+    "talk": {"share": 2, "size": [1.6, 1.4], "things": [], "people": [["talk", -0.4, 0.7, 90], ["talk", 0.45, 0.75, -90]]}
+   }
+  },
   "lamp": {"every": 27.0, "kerb": 0.45, "style": {"height": 7.5}},
   "bin": {"every": 70.0, "kerb": 0.5, "style": {}},
   "drain": {"every": 24.0},
-  "manhole": {"every": 34.0},
+  "manhole": {"every": 34.0, "style": {"ring": "6a675f"}},
+  "meters": {"style": {"many": 1}},
   "litter": {"per_ten_metres": 3.0, "under_tree": 5, "leaf": 0.026, "leaves": 30, "twigs": 3, "tones": [[0.42, 0.33, 0.19], [0.3, 0.23, 0.13], [0.5, 0.44, 0.2]]}
  },
  "night": {

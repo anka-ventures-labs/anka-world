@@ -52,6 +52,8 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		return layers.size() - 1
 	var age := PackedVector4Array()
 	var worn := PackedVector4Array()
+	var grain := PackedVector4Array()
+	var pressed := PackedVector4Array()
 	var lay := PackedVector4Array()
 	var low := PackedVector3Array()
 	var high := PackedVector3Array()
@@ -75,6 +77,10 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		if other < 0: return false
 		age.append(Vector4(other, second.get("metres", 0.0), second.get("share", 0.5), second.get("depth", 0.0)))
 		worn.append(Vector4(row.get("wide", 0.0) if broad else 0.0, row.get("dirt", 0.0), row.get("tracks", 0.12), row.get("broken", 0.0)))
+		var strong: float = row.get("grain", 0.0)
+		grain.append(Vector4(strong, _even(images[layer], strong), _even(images[other], strong), 0.0) if strong > 0.0 else Vector4.ZERO)
+		var into: Array = row.get("pressed", [0, 0, 0, 0])
+		pressed.append(Vector4(into[0], into[1], into[2], into[3]))
 		var j: Array = row.get("joint", [0, 0, 0, 0])
 		joint.append(Vector4(j[0], j[1], j[2], j[3]))
 		var s: Array = row.get("stone", [0.6, 0.6, 0.6, 0.0])
@@ -92,12 +98,26 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		push_error("Scans of one table must be of one size")
 		return false
 	while lay.size() < MOST:
-		for list in [lay, look, joint, stone, age, worn]: list.append(Vector4.ZERO)
+		for list in [lay, look, joint, stone, age, worn, grain, pressed]: list.append(Vector4.ZERO)
 		for list in [low, high]: list.append(Vector3.ZERO)
-	_shared = {"scans": array, "lay": lay, "low_tone": low, "high_tone": high, "look": look, "joint": joint, "stone": stone, "bands": bands, "band_tones": band_tones, "age": age, "worn": worn,
+	_shared = {"scans": array, "lay": lay, "low_tone": low, "high_tone": high, "look": look, "joint": joint, "stone": stone, "bands": bands, "band_tones": band_tones, "age": age, "worn": worn, "grain": grain, "pressed": pressed,
 		"broad_scan": Vector2(far, broad.get("metres", 0.0))}
 	for key in maps: _shared[key] = maps[key]
 	return true
+
+
+# One over the mean of a scan's grain in light, so that a colour stays what was measured however strong the grain is.
+static func _even(image: Image, strong: float) -> float:
+	var data := image.get_data()
+	var wide := image.get_width()
+	var step := 3 if image.get_format() == Image.FORMAT_RGB8 else 4
+	var sum := 0.0
+	var many := 0
+	for y in range(0, wide, 13):
+		for x in range(0, wide, 13):
+			sum += pow(maxf(data[(y * wide + x) * step + 2] / 127.5, 0.02), 2.2 * strong)
+			many += 1
+	return many / maxf(sum, 1e-3)
 
 
 ## Lets the shader draw paving along kerbs and walls and lawn beyond it, where the land map says 255.

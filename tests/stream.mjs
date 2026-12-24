@@ -201,7 +201,9 @@ connect(port('--stream-relay'), '127.0.0.1').on('close', () => process.exit()).o
   // What every new place begins as. It walks, and keeps where it stood.
   cpSync(join(engine, 'starter/place/game'), join(work, 'starter'), { recursive: true })
   const its = join(work, 'starter/main.gd')
-  writeFileSync(its, readFileSync(its, 'utf8') + '\nfunc _exit_tree(): print("AT ", walker.body.z, " HOUR ", clock.hour)\n')
+  const leaves = 'func _exit_tree() -> void: '
+  if (readFileSync(its, 'utf8').split(leaves).length != 2) throw Error('The starter no longer leaves in one line, which this test adds to')
+  writeFileSync(its, readFileSync(its, 'utf8').replace(leaves, leaves + 'print("AT ", walker.body.z, " HOUR ", clock.hour); '))
   mkdirSync(join(work, 'starter/addons'), { recursive: true })
   symlinkSync(join(engine, 'addons/anka_world'), join(work, 'starter/addons/anka_world'))
   await new Promise((ok) => spawn(join(work, 'bin/godot'), ['--import', '--path', join(work, 'starter')]).on('close', ok))

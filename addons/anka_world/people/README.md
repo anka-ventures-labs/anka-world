@@ -101,5 +101,6 @@ crowd.show_people(eye, [{"who": 0, "clip": "walk", "phase": metres / crowd.trave
 ```
 
 - Fingers and faces do not move. Skin is an ordinary surface here: for somebody close by use `person.gd`.
+- A pose may move: `keys` in the sheet of `tools/people/crowd.py` give the points at some moments, and the body goes from one to the next. The walkers eat, talk and serve that way.
 - A pose that suits one scooter reaches past the handlebar of another. Shift the rider by the difference of the hip points.
 - Tried with seven characters of Microsoft Rocketbox (MIT). `tests/crowd.py` checks clips, reach and lengths on a body of sticks.

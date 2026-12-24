@@ -5,7 +5,12 @@ extends SceneTree
 const Finish := preload("res://addons/anka_world/finish/finish.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
+const Boards := preload("res://addons/anka_world/fronts/boards.gd")
+const Paving := preload("res://addons/anka_world/paving/paving.gd")
+const Gather := preload("res://addons/anka_world/roadside/gather.gd")
+const Trade := preload("res://addons/anka_world/roadside/trade.gd")
 const Life := preload("res://addons/anka_world/streets/life.gd")
+const Seams := preload("res://addons/anka_world/paving/seams.gd")
 const Wet := preload("res://addons/anka_world/weather/wet.gd")
 var ok := true
 
@@ -20,8 +25,77 @@ func _initialize() -> void:
 	run.call_deferred()
 
 
+func small_things() -> void:
+	# A colour that was measured stays the mean of the ground however strong its grain is.
+	var noisy := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4
+	for i in 65536: noisy.set_pixel(i % 256, i / 256, Color(0.5, 0.5, clampf(dice.randfn(0.5, 0.15), 0.0, 1.0)))
+	var even := Paving._even(noisy, 1.0)
+	var sum := 0.0
+	for i in 65536: sum += even * pow(noisy.get_pixel(i % 256, i / 256).b * 2.0, 2.2)
+	check(even < 0.95 and absf(sum / 65536.0 - 1.0) < 0.06, "Grain changes the colour of the ground: %.3f" % (sum / 65536.0))
+	# Two cracks are two ribbons, as long as they are, and lie face up.
+	var holder := Node3D.new()
+	Seams.lay(holder, PackedFloat32Array([0, 1, 0, 0.05, 3, 1, 1, 0, 0.05, 1, 2, 1, 0.2, 0.05, 1, 5, 1, 5, 0.01, 2, 5, 1, 6, 0.01, 0]))
+	var mesh: ArrayMesh = holder.get_child(0).mesh if holder.get_child_count() == 1 else null
+	check(mesh != null and mesh.get_faces().size() == 18, "Two cracks of two and one pieces make six triangles")
+	if mesh:
+		var f := mesh.get_faces()
+		for i in range(0, f.size(), 3): check((f[i + 2] - f[i]).cross(f[i + 1] - f[i]).y > 0.0, "A crack looks down")
+	holder.free()
+	# Blanks in an entry are filled the same way every time, and what it says itself stays.
+	var one := Boards.filled({"say": "CAFE", "look": "split"}, 3, ["anton", "lobster"])
+	check(one == Boards.filled({"say": "CAFE", "look": "split"}, 3, ["anton", "lobster"]) and one.look == "split" and one.has("font") and one.has("tones"), "Boards: %s" % one)
+	var faces := Boards.fonts("res://assets/finish/common/fonts")
+	check(faces.size() >= 8, "%d fonts" % faces.size())
+	for name in faces: check(faces[name].get_string_size("PHỞ Ộ Ử ß é", HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x > 60.0 and faces[name].has_char("P".unicode_at(0)) and faces[name].fallbacks.any(func(f): return f.has_char("Ở".unicode_at(0))) , name + " cannot write Vietnamese")
+
+
+	things()
+
+
+func things() -> void:
+	# As large as they are in a street, standing on it, and light enough for hundreds.
+	for row in [["stool", Trade.stool(), 0.25, 0.35], ["chair", Trade.chair(), 0.8, 1.0], ["table", Trade.table(), 0.6, 0.75], ["cart", Trade.cart(), 2.1, 2.4], ["stand", Trade.stand(), 0.6, 1.1], ["crates", Trade.crates(), 0.7, 0.95],
+			["easel", Trade.easel(), 0.9, 1.1], ["gate", Trade.gate(), 2.0, 2.4], ["downpipe", Trade.downpipe(), 0.98, 1.02], ["step", Trade.step(), 0.98, 1.02], ["creeper", Trade.creeper(), 3.0, 4.6]]:
+		var box: AABB = row[1].get_aabb()
+		check(box.end.y > row[2] and box.end.y < row[3] and box.position.y > -0.05, "%s is %.2f m high and starts at %.2f" % [row[0], box.end.y, box.position.y])
+		check(row[1].get_faces().size() / 3 < 3500, "%s has %d triangles" % [row[0], row[1].get_faces().size() / 3])
+	# Melted squares hold every thing once, in its own colour, near the eye and nowhere else.
+	var near := Gather.new()
+	root.add_child(near)
+	near.look = ShaderMaterial.new()
+	var stool := Trade.stool()
+	var one: int = stool.get_faces().size() / 3
+	var at: Array[Transform3D] = []
+	for x in [1.0, 5.0, 40.0, 400.0]: at.append(Transform3D(Basis.IDENTITY, Vector3(x, 0, 3)))
+	near.add(stool, at, true, PackedColorArray([Color.RED, Color.BLUE, Color.RED, Color.RED]))
+	near.add(Trade.step(), [Transform3D(Basis.from_scale(Vector3(2, 0.2, 1)), Vector3(3, 1, 5))] as Array[Transform3D], false)
+	near.fill(Vector3.ZERO)
+	var count := 0
+	var red := 0
+	for node: MeshInstance3D in near.find_children("*", "MeshInstance3D", true, false):
+		var arrays := node.mesh.surface_get_arrays(0)
+		if node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			var box: AABB = node.mesh.get_aabb()
+			check(absf(box.size.x - 2.0) < 0.01 and absf(box.end.y - 1.2) < 0.01, "A step lies wrong: %s" % box)
+			continue
+		count += arrays[Mesh.ARRAY_INDEX].size() / 3
+		for c in arrays[Mesh.ARRAY_COLOR]: red += int(c.r > 0.9 and c.b < 0.1)
+	check(count == one * 3 and red > 0, "%d triangles of three stools of %d" % [count, one])
+	near.follow(Vector3(400, 0, 0))
+	for i in 2000:
+		if near._task < 0 and near._here.size() == 1: break
+		OS.delay_msec(2)
+		near.follow(Vector3(400, 0, 0))
+	check(near._here.has(Vector2i(12, 0)), "The square at 400 m did not come")
+	near.free()
+
+
 func run() -> void:
 	var work := OS.get_cmdline_user_args()[0]
+	small_things()
 	for name in ["town_left", "town_high"]:
 		var town := Town.new()
 		root.add_child(town)

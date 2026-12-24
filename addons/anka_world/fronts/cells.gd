@@ -16,13 +16,16 @@ const TABLE := [
 	["cope", "cope_out", "surround", "leaves"],              # a course along the top, a raised border and open shutters round the opening
 	["facet", "facet_wide", "facet_high", "shelves"],       # panes folded into diamonds: the slope and size. Share of shops with shelves
 	["line", "line_top", "led_wide", "led_high"],           # strips of light up the left edge and along the top, metres wide. Points of light every so far
-	["proud", "pleat", "pleat_high", "led"]]                # the whole cell stands out of the wall. Panels folded like a sail: width and height. Metres across a point
+	["proud", "pleat", "pleat_high", "led"],                # the whole cell stands out of the wall. Panels folded like a sail: width and height. Metres across a point
+	["washing", "plants", "shut", "screen"],                # what people add, each as the share of cells that have it: cloths on a line, pots, a blind let down, bars over all of it
+	["signs"]]                                              # the share of boards that a shop has written on
 const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 0.0, "out": 0.0, "rail": 0, "rail_high": 1.15,
 	"door_left": 0.0, "door_right": 0.0, "door_sill": 0.0, "door_head": 0.0, "panes": 1, "transom": 0.0, "frame": 0.05, "arch": 0.0,
 	"back": 0, "wall": 0, "inner": 0, "room": 4.5, "band": 0.0, "band_out": 0.03, "hood": 0.0, "hood_out": 0.1,
 	"fin": 0.0, "fin_out": 0.0, "lit": 1.0, "slab": 0.16, "spandrel": 0.0, "ac": 0.0, "body": 0, "hood_slot": 2,
 	"cope": 0.0, "cope_out": 0.12, "surround": 0.0, "leaves": 0.0,
-	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5, "line": 0.0, "line_top": 0.0, "led_wide": 0.0, "led_high": 0.0, "proud": 0.0, "pleat": 0.0, "pleat_high": 5.0, "led": 0.3}
+	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5, "line": 0.0, "line_top": 0.0, "led_wide": 0.0, "led_high": 0.0, "proud": 0.0, "pleat": 0.0, "pleat_high": 5.0, "led": 0.3,
+	"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0, "signs": 1.0}
 const WORDS := {
 	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4},
 	"back": {"glass": 0, "louvre": 1, "shutter": 2, "blind": 3, "open": 4},
@@ -32,13 +35,18 @@ const SLOTS := {"wall": 0, "accent": 1, "trim": 2, "frame": 3, "rail": 4, "base"
 # Things that only some cells have: the shader folds them away by dice.
 const ALWAYS := 0
 const AC := 1
+const WASHING := 2
+const PLANTS := 3
+const SHUT := 4
+const SCREEN := 5
 
 
-## A kind as the shaders read it, twelve rows of four.
+## A kind as the shaders read it, rows of four.
 static func numbers(kind: Dictionary) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for row in TABLE:
 		for key in row: out.append(said(kind, key))
+		while out.size() % 4: out.append(0.0)
 	return out
 
 
@@ -241,6 +249,7 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 		s.box(o, at.call(fx, foot, fz - 0.3), o, at.call(fx + 0.8, foot + 0.56, fz), 18, "rltbf", AC)
 
 
+	if back != 3: _added(s, clear, v, l, r, sill, head, deep, out)
 	var proud: float = v.call("proud")
 	if proud > 0.0:
 		for part in [s, clear]:
@@ -253,6 +262,56 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 	if line > 0.0: s.box(o, at.call(0, 0, proud), y, at.call(line, 0, proud + 0.05), 19, "rlf")
 	var over: float = v.call("line_top")
 	if over > 0.0: s.box(y, at.call(0, -over, proud), xy, at.call(0, 0, proud + 0.05), 19, "tbf")
+
+
+# What people hang, stand and screw on. The shader folds away what a cell does not have.
+static func _added(s: RefCounted, clear: RefCounted, v: Callable, l: float, r: float, sill: float, head: float, deep: float, out: float) -> void:
+	var o := Vector3.ZERO; var x := Vector3.RIGHT; var y := Vector3.UP; var xy := Vector3(1, 1, 0)
+	var at := func(a: float, b: float, c := 0.0) -> Vector3: return Vector3(a, b, c)
+	# On a balcony or a loggia one stands. A window has only its sill.
+	var stands := out > 0.6 or deep > 0.6
+	var low := 0.02 if out > 0.6 else sill
+	var edge := out if out > 0.6 else 0.0
+	if stands and v.call("washing") > 0.0:
+		var z := edge - 0.32
+		s.box(o, at.call(l + 0.1, low + 1.86, z - 0.012), x, at.call(-r - 0.1, low + 1.884, z + 0.012), 14, "tbfk", WASHING)
+		for i in 7:
+			var t := (i + 0.5) / 7.0
+			var mid := (l + 0.2) * (1.0 - t) - (r + 0.2) * t
+			var drop: float = [0.62, 0.86, 0.5, 0.95, 0.7, 0.42, 0.8][i]
+			var half: float = [0.2, 0.17, 0.24, 0.16, 0.22, 0.13, 0.19][i]
+			var sway: float = [0.03, -0.02, 0.05, 0.0, -0.04, 0.02, 0.03][i]
+			var p := [[at.call(t, 0), at.call(mid - half, low + 1.87 - drop, z + sway)], [at.call(t, 0), at.call(mid + half, low + 1.87 - drop, z + sway)], [at.call(t, 0), at.call(mid + half * 0.92, low + 1.87, z)], [at.call(t, 0), at.call(mid - half * 0.92, low + 1.87, z)]]
+			s.quad(p, Vector3.BACK, 24, WASHING)
+			s.quad(p, Vector3.FORWARD, 24, WASHING)
+	if v.call("plants") > 0.0:
+		var z := edge - 0.24 if stands else 0.13
+		var dice := RandomNumberGenerator.new()
+		dice.seed = 11
+		for i in 4 if stands else 3:
+			var t: float = [0.08, 0.36, 0.66, 0.93][i]
+			var mid := (l + 0.18) * (1.0 - t) - (r + 0.18) * t
+			var big: float = [1.0, 0.75, 1.15, 0.85][i] if stands else 0.6
+			var foot := low if stands else sill
+			s.box(at.call(t, 0), at.call(mid - 0.1 * big, foot, z - 0.1 * big), at.call(t, 0), at.call(mid + 0.1 * big, foot + 0.2 * big, z + 0.1 * big), 23, "rltf", PLANTS)
+			for k in 34:
+				var turn := Basis.from_euler(Vector3(dice.randf_range(-0.7, 0.7), dice.randf_range(-1.2, 1.2), dice.randf() * TAU))
+				var middle := Vector3(mid + dice.randfn(0.0, 0.09) * big, foot + (0.24 + dice.randf() * 0.4 * (1.0 if stands else 0.55)) * big, z + dice.randfn(0.0, 0.07) * big)
+				var leaf := 0.05 * big * dice.randf_range(0.7, 1.5)
+				var p := [Vector3(0, -leaf, 0), Vector3(leaf * 0.55, 0, 0), Vector3(0, leaf, 0), Vector3(-leaf * 0.55, 0, 0)].map(func(c): return [at.call(t, 0), middle + turn * c])
+				s.quad(p, (turn * Vector3.BACK + Vector3(0, 0.3, 0)).normalized(), 25, PLANTS)
+	if v.call("shut") > 0.0:
+		# Rolled down to a hand above the rail, at the edge of a balcony or before the glass.
+		var z := edge - 0.1 if stands else minf(-deep + 0.03, 0.02)
+		var p := [[y, at.call(l + 0.04, -head - 0.02 - 1.35 if stands else -head - 0.75, z)], [xy, at.call(-r - 0.04, -head - 0.02 - 1.35 if stands else -head - 0.75, z)], [xy, at.call(-r - 0.04, -head - 0.02, z)], [y, at.call(l + 0.04, -head - 0.02, z)]]
+		s.quad(p, Vector3.BACK, 26, SHUT)
+		s.quad(p, Vector3.FORWARD, 26, SHUT)
+	if v.call("screen") > 0.0:
+		var z := edge - 0.05 if stands else 0.05
+		var from: float = low + v.call("rail_high") + 0.04 if stands and v.call("rail") > 0.0 else sill + 0.02
+		clear.quad([[o, at.call(l + 0.02, from, z)], [x, at.call(-r - 0.02, from, z)], [xy, at.call(-r - 0.02, -head - 0.02, z)], [y, at.call(l + 0.02, -head - 0.02, z)]], Vector3.BACK, 16, SCREEN)
+		for up in [0.35, 0.99]:
+			s.box(o + y * up, at.call(l + 0.02, from * (1.0 - up) - head * up - 0.015, z - 0.015), x + y * up, at.call(-r - 0.02, from * (1.0 - up) - head * up + 0.015, z + 0.015), 14, "tbfk", SCREEN)
 
 
 static func _body(s: RefCounted, kind: Dictionary) -> void:

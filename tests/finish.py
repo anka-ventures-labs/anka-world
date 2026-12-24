@@ -10,6 +10,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "tools/play"))
+import cv2
 import bar
 from tools.finish import dress, views
 from tools.finish.land import CODE, FINISH, Land
@@ -33,6 +34,11 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     # Nothing stands in a house or on the road, and everything stands on the ground that is drawn.
     for kind, rows in d.things.items():
         if kind == "wires": continue
+        # What hangs on a wall has its own size and colour, and a spot on that wall.
+        if kind in ("downpipe", "spout", "gutter", "meters", "step", "creeper", "climber"):
+            for x, y, z, _, _, wide, high, _, *_ in rows:
+                assert float(L.off(L.off_house, x, z)) < 0.4 and 0 < high < 60 and wide < 90 and y > float(L.base(x, z)) - 0.4, (town, kind, x, y, z, float(L.off(L.off_house, x, z)), wide, high)
+            continue
         for x, y, z, _, size in rows:
             here = FINISH[int(L.at(x, z))]
             assert here not in ("house", "water", ""), (town, kind, here)
@@ -42,6 +48,34 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
     assert len(trees) and set(L.at(trees[:, 0], trees[:, 2])) <= {CODE[k] for k in ("pavement", "path", "ground", "grass", "wood", "sand", "kerb")}, town
     for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach - 0.15, "A crown grows into a house"
     assert report["things"]["lamp"] and report["things"]["litter"] and report["things"]["drain"], report
+    # Whoever sits does so on something, off the road, clear of walls, and with a group round him.
+    company = json.loads((out / "company.json").read_text())
+    assert len(company["groups"]) == sum(report["company"].values()) and (company["people"] or name != "tropical_city"), report["company"]
+    seats = np.array([r[:3:2] for k in ("stool", "chair") for r in d.things.get(k, [])]).reshape(-1, 2)
+    for clip, x, y, z, turn in company["people"]:
+        assert L.at(x, z) in [CODE[k] for k in ("pavement", "path", "kerb", "ground")] and L.off(L.off_house, x, z) > 0.12, (town, clip)
+        assert min(math.hypot(g[0] - x, g[2] - z) for g in company["groups"]) < 2.6
+        if clip.startswith(("low", "sit")):
+            assert np.hypot(*(seats - [x, z]).T).min() < 0.3, (town, clip, "sits on air")
+            tables = np.array([r[:3:2] for k in ("table", "low_table", "coffee_table") for r in d.things.get(k, [])]).reshape(-1, 2) - [x, z]
+            to = tables[np.hypot(*tables.T).argmin()]
+            assert to @ [-math.sin(turn), -math.cos(turn)] > 0.2 * np.hypot(*to), (town, clip, "looks away from the table")
+    # Whoever drinks coffee outside does so before a shop that sells it, and no pipe or meter hangs across a window.
+    wants = {k: v["trades"] for k, v in d.how["things"]["company"]["kinds"].items() if "trades" in v}
+    for kind in ("table", "low_table"):
+        for x, _, z, *_ in d.things.get(kind, []):
+            near = [c[5] for c in d.cells if c[5] is not None and np.hypot(*((c[0] + c[1]) / 2 - [x, z])) < 5]
+            assert any(t in {"cafe", "bakery"} for t in near), (town, kind, near)
+    for kind in ("downpipe", "meters"):
+        for x, _, z, *_ in d.things.get(kind, []):
+            for p, q, left, right, *_ in d.cells:
+                way = (q - p) / np.hypot(*(q - p))
+                s = (np.array([x, z]) - p) @ way
+                assert not (abs((np.array([x, z]) - p) @ [-way[1], way[0]]) < 0.3 and left + 0.03 < s < np.hypot(*(q - p)) - right - 0.03), (town, kind, x, z)
+    # Cracks lie on the road and nowhere else, are as wide as a finger or a hand, and none is a single point.
+    cracks = np.frombuffer((out / "seams.bin").read_bytes(), "<f4").reshape(-1, 5)
+    assert len(cracks) > 40 and (L.at(cracks[:, 0], cracks[:, 2]) == CODE["road"]).all() and cracks[:, 3].min() > 0.005 and cracks[:, 3].max() < 0.12, (town, len(cracks))
+    assert abs(cracks[:, 1] - L.base(cracks[:, 0], cracks[:, 2])).max() < 0.001 and report["cracks"] == (cracks[:, 4] > 1.5).sum() > 3
     # Whoever walks has a way that is no house, and it leads on at its ends.
     paths = json.loads((out / "paths.json").read_text())["lines"]
     ends = {}
@@ -86,6 +120,32 @@ assert said["how"]["ground"]["rows"]["road"]["low"] == [0.1] * 3 and said["how"]
 # Trees that are asked for three times as large still grow into nobody's rooms.
 assert d.trunks and all(float(d.land.off(d.land.off_house, x, z)) > reach - 0.15 for x, _, z, _, reach in d.trunks), "A crown grows into a house"
 assert said["over"]["from"] == "photograph 3" and "stand-in" in said["stand_in"]
+# A place that knows its streets: trees by name and by kind, a row down the middle, flowers along a kerb, ground by area, and what people add to one style of house.
+class Known(dress.Dress):
+    def mended(self):
+        # The fixtures have no street with two carriageways, so another road runs five metres behind each kerb of this one.
+        L = self.land
+        self.was = L.what.copy()
+        L.what[(L.off_road > 5.0) & (L.off_road < 8.0)] = CODE["road"]
+        return 0
+    def scooters(self): pass
+    def company(self): self.guests, self.groups = [], []; return {}
+    def litter(self): self.land.what[:] = self.was
+plain, dress.Dress = dress.Dress, Known
+try:
+    report, d = dress.dress(work / "town_left", work / "known", "tropical_city", {
+        "ground": {"areas": [{"row": "sand", "ring": [[-60, -60], [60, -60], [60, 60], [-60, 60]]}, {"row": "split", "ring": [[-20, -20], [20, -20], [20, 20], [-20, 20]]}], "split": {"paved": "yard", "lawn": "grass", "edge": "kerb", "metres": [2.0, 3.0]}},
+        "plants": {"street": {"kinds": {"street": 1}, "share": 0.0, "named": {"Long Road": {"tree": ["tiered"], "median": "avenue", "rows": 2, "apart": 1.2, "every": 7.0, "share": 0.0}}, "by_kind": {"residential": {"tree": "tiered", "share": 1.0, "every": 6.0}}},
+                   "yard": {"kinds": {"shrub": 1}, "share": 0.0}, "tubs": {"share": 0.0}, "beds": [{"street": "Long Road", "rows": [{"off": 0.6, "plants": ["shrub"], "every": 0.5}]}]},
+        "walls": {"dress": {"tube": {"washing": 1.0, "plants": 0.7}}, "sign_share": {"tube": 0.2}}})
+finally: dress.Dress = plain
+land = cv2.imdecode(np.fromfile(work / "known/land.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2]
+assert (land == dress.SPLIT).any() and (land == d.rows.index("sand")).any()
+assert len(d.plants["avenue"]) > 6 and len(d.plants["tiered"]) > 6 and len(d.plants["shrub"]) > 100 and len(d.plants.get("street", [])) < 3, {k: len(v) for k, v in d.plants.items()}
+kinds = d.how["walls"]["kinds"]
+assert kinds["tube balcony of tube"]["washing"] == 1.0 and kinds["shop of tube"]["signs"] == 0.2 and "washing" not in kinds["shop of tube"] and "washing" not in kinds["tube balcony"]
+refused("No ground called", work / "town_left", work / "other", "tropical_city", {"ground": {"areas": [{"row": "cheese", "ring": [[0, 0], [1, 0], [1, 1]]}]}})
+refused("wants the tree palm", work / "town_left", work / "other", "tropical_city", {"plants": {"street": {"named": {"Long Road": {"tree": "palm"}}}}})
 assert [dress.pack("by latitude", a)[0] for a in (10, -35, 52)] == ["tropical_city", "dry_coast", "temperate_brick"]
 (work / "mine").mkdir()
 (work / "mine/letter.txt").write_text("keep")
@@ -96,8 +156,6 @@ refused("No finish called", work / "town_left", work / "other", "moon")
 walls = dress.varied(dress.pack("tropical_city")[1]["walls"])
 assert len({walls["palettes"][k]["wall"][0] for k in walls["palettes"] if k.startswith("white")}) == 3
 # A trench is as wide as it was dug, to two centimetres, though the squares are 25 cm.
-from tools.planting import draw  # noqa: E402,F401
-import cv2  # noqa: E402
 mend = cv2.imread(str(work / "finish_town_left/mend.bin"), cv2.IMREAD_UNCHANGED)
 assert mend.shape[2] == 3 and (mend[:, :, 2] > 128).any() and (mend[:, :, 2] == 0).any()
 print("PASS finishes: the same twice, a place's own values, refusals, neighbours, trenches")

@@ -155,6 +155,23 @@ def posed(how, here):
     return json.loads((here / file).read_text())[who]
 
 
+def between_poses(how):
+    """A row for each moment of a pose. With `keys`, [[share of the time, what differs then], ...], it goes from one to the next and back to the first."""
+    if "keys" not in how: return [how]
+    still = {k: v for k, v in how.items() if k not in ("keys", "frames", "seconds")}
+    keys = [(at, {**still, **more}) for at, more in how["keys"]]
+    keys.append((1.0, keys[0][1]))
+    out = []
+    for i in range(how["frames"]):
+        t = i / how["frames"]
+        k = max(j for j, (at, _) in enumerate(keys[:-1]) if at <= t)
+        (a, one), (b, two) = keys[k], keys[k + 1]
+        f = (t - a) / (b - a)
+        f = f * f * (3 - 2 * f)
+        out.append({name: (np.asarray(one[name], float) * (1 - f) + np.asarray(two[name], float) * f) if name in two and not isinstance(one[name], str) else one[name] for name in one})
+    return out
+
+
 def pose(body, how):
     turns, places = body.rest()
     root = body.named["Bip01"]
@@ -169,10 +186,11 @@ def pose(body, how):
     turns[spine] = world[body.up[spine]][:3, :3].T @ lean @ world[spine][:3, :3]
     head = body.bone("Neck")
     world = body.world(turns, places)
-    turns[head] = world[body.up[head]][:3, :3].T @ lean.T @ world[head][:3, :3]
+    # The face looks ahead, or `nod` degrees down and `look` degrees to the left.
+    turns[head] = world[body.up[head]][:3, :3].T @ about([0, 1, 0], np.radians(how.get("look", 0))) @ about([1, 0, 0], np.radians(how.get("nod", 0))) @ lean.T @ world[head][:3, :3]
     for side, sign in (("R", 1), ("L", -1)):
         mirror = lambda p: flip([p[0] * sign, p[1], p[2]])
-        reach(body, turns, places, *(body.bone(f"{side} {b}") for b in ("UpperArm", "Forearm", "Hand")), mirror(how["hands"]), flip([sign * 0.55, -1, 0.25]))
+        reach(body, turns, places, *(body.bone(f"{side} {b}") for b in ("UpperArm", "Forearm", "Hand")), flip(how["right" if side == "R" else "left"]) if ("right" if side == "R" else "left") in how else mirror(how["hands"]), flip([sign * 0.55, -1, 0.25]))
         reach(body, turns, places, *(body.bone(f"{side} {b}") for b in ("Thigh", "Calf", "Foot")), mirror(how["feet"]), flip([sign * how.get("knees", 0.18), 0.8, -1]))
         # Soles level.
         foot = body.bone(f"{side} Foot")
@@ -285,9 +303,10 @@ def person(spec, whole, here, out):
         frames += made
         at += len(made)
     for name, how in whole.get("poses", {}).items():
-        rows[name] = {"from": at, "frames": 1, "seconds": 1.0, "travel": 0}
-        frames.append(pose(body, how))
-        at += 1
+        made = [pose(body, one) for one in between_poses(how)]
+        rows[name] = {"from": at, "frames": len(made), "seconds": how.get("seconds", 1.0), "travel": 0}
+        frames += made
+        at += len(made)
     np.array(frames).reshape(at, len(KEEP) * 3, 4).astype("<f2").tofile(out / f"{spec['id']}.bones.bin")
     # The head at rest, for the helmet.
     crown = [p for p in parts if p[6] == 1][0]

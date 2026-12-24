@@ -9,6 +9,7 @@ draws nothing itself. It gives `paving/`, `fronts/`, `planting/`, `roadside/`, `
 | File | Is |
 | --- | --- |
 | `finish.gd` | Puts it together. Its head says in which order |
+| `../roadside/gather.gd` | Melts the small things near the eye together, two draws for a square of 32 m |
 | `packs/base.json` | What every pack stands on |
 | `packs/tropical_city.json` | Narrow plastered houses over shops, small pavers, poles with cables, evergreen trees, scooters |
 | `packs/dry_coast.json` | Thick plastered or stone houses with shutters and tiled roofs, slabs, palms and oaks |
@@ -30,13 +31,28 @@ Words in `over` replace single values. A list, or a choice such as `kinds` and `
 | Part | Holds |
 | --- | --- |
 | `town` | What `tools/streets/rules.json` should guess here: storeys, widths |
-| `ground` | `rows` for `paving/`, `broad`, `paint`, how often a street was dug up (`mended`), what plain ground is (`wild`, `near_house`) |
-| `walls` | `skins`, `palettes`, `kinds` and `styles` for `fronts/`. `choose` says by height, area, use and number of fronts which house gets which style. `vary` and `differ` make several tins of every paint. `weather`, `bills`, `across`, `signs` |
+| `ground` | `rows` for `paving/`, `broad`, `paint`, how often a street was dug up (`mended`), long cracks and sealed seams (`cracks`), what plain ground is (`wild`, `near_house`) |
+| `walls` | `skins`, `palettes`, `kinds` and `styles` for `fronts/`. `choose` says by height, area, use and number of fronts which house gets which style. `vary` and `differ` make several tins of every paint. `weather`, `bills`, `across`. `signs`: what is written over shops, in which font and look, and the `trade` that says which goods lie under it (`assets/goods/shops`) |
 | `plants` | Which of the plants in `assets/finish/PACK` stand along streets, in yards and in tubs, how far apart |
-| `things` | Lamps, poles with cables, bins, drains, manholes, scooters before shops, litter |
+| `things` | Lamps, poles with cables, bins, drains, manholes, scooters before shops, litter. `company`: the groups that sit, eat, sell and talk before the houses, each a list of things and people in metres from the wall, with `menus`. `trim`: downpipes, gutters, meters, steps and creepers. `gate`: yards behind bars |
 | `life` | How many drive and walk, how many of them on two wheels, and which `assets` a new place should carry for that |
 | `night` | Lamps, the share of rooms with a light and of shutters that are up, by the hour |
 | `sky` | How much cloud and haze |
+
+### What a place knows better than its pack
+
+All of it goes into `over`, tested by `tests/finish.py`:
+
+| Word | Does |
+| --- | --- |
+| `ground.areas` | `[{"row": "soil", "ring": [[x, z], ...]}]`: plain ground by polygon. The row `split` is a plot that is paved at its edges and lawn within, by `ground.split`: `{"paved": "yard", "lawn": "grass", "edge": "kerb", "metres": [from the kerb, from a wall]}` |
+| `plants.folder`, `plants.barks` | Its own plants, as `tools/planting` makes them, by their path in the game: `"assets/plants"`. `barks`: `{"bark_palm": {"scan": "assets/scans/bark_palm.scan.bin", "rings": 0.11}}` |
+| `plants.street.named`, `.by_kind` | Trees by the name or the kind of a street: `{"Hải Âu 10": {"tree": ["mango", "mango", "flame"], "every": 7, "median": "fan", "rows": 2, "apart": 7}}`. `median` is what stands down the middle between two carriageways |
+| `plants.beds` | Hedges and flowers in rows beside a kerb: `[{"street": name, "beside": a house, "within": 95, "rows": [{"off": 0.42, "plants": ["hedge"], "every": 0.55}]}]` |
+| `walls.dress` | What people add, by style: the shares of cells with `ac`, `washing`, `plants`, `shut` (a blind let down) and `screen` (bars over all of it) |
+| `walls.sign_share`, `walls.sign_tones` | How many of the shops of a style have a sign, and pairs of ground and ink for all signs |
+| `walls.mended` | Render mended in squares, 0 to 2, apart from `weather` |
+| `night.show` | `[[hour, share], ...]`: when strips and points of light on towers burn. Without it they burn as long as street lamps do |
 
 ## Cost
 
@@ -53,7 +69,7 @@ Counted in a quarter of Saigon of 500 by 440 m with 1,006 houses. **Frame times 
 
 - It knows rules, not your street. Whoever lives there will see at once that it is another one.
 - Level pavements only in the pictures: on a slope trees, lamps and litter stand right, joints of pavers run with the nearest street.
-- One picture of streaks for all walls. No creepers, no gutters that lead anywhere, no steps before doors.
+- One picture of streaks for all walls. Steps lie before a house and not before its very door, for only the shader knows where that is. Pipes and meters may cross a window.
 - Panes mirror an invented row of houses, not the real one across.
 
 Checked by `tests/finish.py` and `tests/anka_finish.gd` in the invented quarters, one on a slope, and by eye in Saigon.

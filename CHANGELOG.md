@@ -460,3 +460,14 @@ What stays in Malibu does not help the next place, so the general part came here
 - An independent review found ruts that jumped by up to half a metre between stretches on a bend, a flat scan that came out as a black picture, a loop without end for tiny pictures, and a shore that
   stayed on a material when drawn sand took it over. Each has a test now.
 - `interface/legend.gd` is hidden from the start, until it has something to show. A place that put its credits beside an empty key sheet drew them as a line down the middle of the screen.
+
+## Grain, goods and people who sit · 24 December 2026
+
+- **Ground.** `paving/` mixed a scan's light along a straight line between two colours, which left a third of its grain. With `grain` in a row all of it shows, and the mean colour stays. Pavers may have `pressed` squares, `paving/seams.gd` lays long cracks,
+  open or sealed, and a square is dug round every cover.
+- **Shops.** `assets/goods/shops`: shelves, shop fronts and trays of nine trades, drawn by `recipes/goods` out of scans of Poly Haven. `fronts/boards.gd` draws signs and menus in eight open fonts, and says how much of each shines at night.
+- **Pavements.** `roadside/trade.gd` makes what people sit on, eat at and sell from, and what hangs on walls. `roadside/gather.gd` melts small things near the eye into two draws a square. Seven walkers can sit low, eat, talk and serve: `keys` in `tools/people/crowd.py`.
+- **A place's own.** Ground by polygon, trees by street, hedges and flowers along a kerb, plants of its own, what people add by style of house, hours for lights on towers: words for `finish.over`, in `finish/README.md`.
+- **Closing a game no longer hangs.** Godot 4.7.2 waits for ever if work of low priority still queues when it stops, and the renderer compiles pipelines that way. `interface/leave.gd` waits for the queue first. `streets/town.gd` and the starter call it. A game without
+  a town should too.
+- **Older places look as before.** A row without `grain`, a front without `goods()` and a kind without `washing` draw what they drew. `tools/play/cost.gd` counts draws and triangles by part.
