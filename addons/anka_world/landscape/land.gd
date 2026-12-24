@@ -31,6 +31,7 @@ var _left: Array[Vector2i] = []
 var _task := -1
 var _batch: Array[Vector2i] = []
 var _made: Array = []
+var _blind := DisplayServer.get_name() == "headless"
 
 
 func open(what: Dictionary, folder: String) -> bool:
@@ -147,14 +148,14 @@ func _show() -> void:
 	for k in _batch.size():
 		if _made[k] == null: continue
 		var node := MeshInstance3D.new()
-		node.mesh = _made[k]
+		node.mesh = _made[k].get_mesh() if _blind else _made[k]
 		node.position = Vector3(x + _batch[k].x * cell, 0, z + _batch[k].y * cell)
 		node.material_override = material
 		add_child(node)
 		pieces[_batch[k]] = node
 
 
-func _piece(first: Vector2i) -> Mesh:
+func _piece(first: Vector2i) -> Resource:
 	var nx := mini(PIECE, columns - 1 - first.x)
 	var nz := mini(PIECE, rows - 1 - first.y)
 	var wide := nx + 1
@@ -188,4 +189,5 @@ func _piece(first: Vector2i) -> Mesh:
 	var mesh := ImporterMesh.new()
 	mesh.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.generate_lods(25.0, 60.0, [])
-	return mesh.get_mesh()
+	# Godot 4.7 without a screen loses count of meshes that several threads make at once, so there _show makes them.
+	return mesh if _blind else mesh.get_mesh()

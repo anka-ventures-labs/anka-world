@@ -43,6 +43,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A scan has ruts too.** The first try drew tyre tracks on top of a scan that already had them.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
 
+- **Far things need the air before them.** Hills without it stood like cut card, however good their colour. With the sky's own scattering they were ten kilometres away.
+- **A thousand balls are not a hillside.** Bushes drawn as single lit balls looked like pebbles from afar. Scrub closes: light it nearly as level ground, and darken the ground under it.
+- **The end of the survey is a hole.** Past the box lay a brown void, and from a high road one sees it at once. Coarse heights and a satellite's picture fill it in an hour.
+
 ## Motion and feel
 
 - **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.
@@ -146,8 +150,16 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Look at the whole screen, not only at the place.** A line down the middle of the picture was the credits, one letter wide, beside a key sheet that thought it was open. Every test read
   words and sizes and passed. The first picture with the interface on showed it.
 
+- **A shader may read the wrong name and say nothing.** Godot takes a uniform for a local or parameter of the same name, also from an included file. With another type it does not compile. With the same type it draws with
+  the wrong number. `tests/shader_names.py` looks for such names.
+- **Without a screen, threads may not make meshes.** Godot's stand-in renderer loses count of them, and a test fails once in ten runs. Make the arrays on other threads and the mesh on the first.
+- **An invented place has to obey what real places obey.** A test road that leaned with its hill was not found, rightly: roads are cut level.
+
 ## Sources
 
+- **A map carries the names of those who drew it.** Ask for it without them (`out;`, not `out meta;`), before it goes into a public repository.
+- **What a survey sees is not always what it says.** It called a bridge a row of tall trees and a cliff a forest. Look at the tallest things first.
+- **The map's road is beside the road.** Up to 8 m in the hills. Lay it over the photograph before anything stands beside it.
 - **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
 - **Expiring addresses.** Dated map snapshots vanish. Keep the original bytes and their hash.
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.

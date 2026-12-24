@@ -55,11 +55,13 @@ func setup(for_game) -> void:
 	if game.ride: game.ride.stuck.connect(func(): curtain.across(game.ride.rescue))
 
 
-# The map's makers always, the cars' beside the guide.
+# The map's makers always. Beside the guide those of the cars, and whoever else asks for it: `credits` in data/place.json.
 func thanks() -> String:
-	var out: String = game.town.credit() if game.town else ""
-	if guide.visible and game.ride: out = game.ride.fleet.credits() + "\n" + out
-	return out
+	var out := [game.town.credit() if game.town else ""]
+	if guide.visible:
+		out = game.place.get("credits", []) + out
+		if game.ride: out.push_front(game.ride.fleet.credits())
+	return "\n".join(out.filter(func(line): return line != ""))
 
 
 func say(words: String) -> void:

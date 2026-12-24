@@ -62,6 +62,9 @@ Put `heights.json` beside the map: `{"cell": 8, "x": -240, "z": -240, "columns":
 middle of the box, rows from north to south, and the grid covers the box. Take bare ground, not the tops of roofs. See SOURCES.md. Data at 30 m is
 no street level in a dense town: level ground is then the better guess.
 
+With `"country": true` in the rules the ground around the roads comes along, as `land.bin`, and the roads are graded into it: level across, smooth along, with cuts and banks. Bridges in the open keep the
+height that was measured for them. [tools/landscape](../landscape/README.md) has the order of work, `straighten.py` for roads that the map draws beside themselves, and `bridge.py`.
+
 ## What comes out
 
 | File | Holds |

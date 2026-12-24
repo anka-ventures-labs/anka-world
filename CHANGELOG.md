@@ -451,4 +451,6 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - `tools/measuring/ground.py` reads sheets that need a token, sheets that cover a part, and has a height for where nobody measured. `aerial.py` fetches its pieces beside each other.
 - `tools/streets/fetch.py` no longer asks for the names of the people who drew the map.
 - Godot reads a uniform in place of a local or parameter of the same name. `tests/shader_names.py` finds such names. Six shaders had them, five without harm. In `shore/` the seed of a hash was the wrong one.
-- First used for Bixby Creek. Tests on invented ground for the new tools follow in this branch.
+- `starter/`: a new place begins at the door of its car, `credits` and `sights` in `data/place.json` are shown and driven to, and its test no longer asks for a car with a maker to thank.
+- `tests/run.sh country`: two invented coasts from map, photograph and survey to a walk over the bridge. It found that Godot without a screen loses count of meshes made by several threads, which `land.gd` now avoids.
+- First used for Bixby Creek, which existing places do not notice.
