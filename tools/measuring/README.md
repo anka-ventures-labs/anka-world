@@ -40,6 +40,7 @@ python3 -m tools.measuring.along plan.json parked.json         # as places: {"at
 ```
 
 1. Lay the road right first (`tools/streets/straighten.py` with `paint`). Marks count from its line, so they move with it.
+   `zero` pins the beginning of the ruler to a point, or marks go wrong when the map gets longer.
 2. Read the marks off the sheet: metres along, metres to the left, degrees turned. A public photograph of 0.6 m a pixel shows where a car stands, which way it lies and whether it is
    light or dark. It does not show which end is the nose or what make it is. Say in the plan's `about` what is seen and what is guessed.
 3. Draw them over the picture and look. All 15 cars at Bixby Creek came to lie within half a metre of those in the photograph.

@@ -2,7 +2,7 @@
 
 The line between land and sea, out of the heights that are drawn, as a list of short pieces. Each says how long it is and how much of the swell reaches it.
 
-  town     the folder of the streets, with town.json and land.bin
+  town     the folder of the streets, with town.json and land.bin, found from the folder of PLAN.json
   level    height of the sea
   way      where the swell runs to, [x, z]
   reach    metres out to sea that have to be open for the swell to come in, 400
@@ -14,11 +14,12 @@ direction, by the square of the cosine. Water that has no way to the edge of the
 """
 import json
 import sys
-import zlib
 from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
+
+from .heights import unpack
 
 RAYS = np.radians(np.arange(-80, 81, 20))
 
@@ -86,11 +87,10 @@ def shore(high, at, cell, plan):
 
 
 def main(plan, out):
-    plan = json.loads(Path(plan).read_text())
-    town = Path(plan["town"])
+    home, plan = Path(plan).parent, json.loads(Path(plan).read_text())
+    town = home / plan["town"]
     land = json.loads((town / "town.json").read_text())["land"]
-    n, m = int(land["rows"]), int(land["columns"])
-    high = np.frombuffer(zlib.decompress((town / land["file"]).read_bytes()), "<f4", n * m).reshape(n, m)
+    high, _ = unpack(land, (town / land["file"]).read_bytes())
     found = shore(high, (land["x"], land["z"]), land["cell"], plan)
     Path(out).write_text(json.dumps({"level": plan["level"], "shore": found}, separators=(",", ":")))
     print(f"{len(found)} pieces, {sum(p[2] for p in found) / 1000:.1f} km of shore")

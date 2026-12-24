@@ -1,6 +1,7 @@
 // How a plant grown by tools/planting moves, and which of its three forms draws a pixel.
 // COLOR of a corner: how far it leans with the plant, its own phase, how much sky it sees, how it trembles.
 #include "../vegetation/vegetation.gdshaderinc"
+#include "../onward/origin.gdshaderinc"
 
 uniform vec3 eye = vec3(0.0);
 // This form is drawn from x to y metres from the eye. Over the last `band` metres before each it trades pixels with the next form.
@@ -25,7 +26,11 @@ bool anka_mine(vec2 share, vec2 pixel) {
 	return share.x > d && share.y <= d;
 }
 
+// The same dice for the same plant wherever the world's zero lies.
+vec4 anka_plant_dice(vec3 root) { return anka_cell_hash(ivec2(floor(root.xz * 10.0 + 0.5)) + ivec2(anka_origin) * 10, 5u); }
+
 vec3 anka_bend(vec3 at, vec3 root, vec4 told, float plant_height, float seconds) {
+	root.xz += anka_origin;
 	float gust = 0.6 + 0.4 * sin(seconds * 0.43 + dot(root.xz, vec2(0.031, 0.047)));
 	float slow = sin(seconds * 1.21 + dot(root.xz, vec2(0.24, 0.39)));
 	float own = sin(seconds * 3.3 + told.y * 6.2832 + root.x) + 0.5 * sin(seconds * 7.1 + told.y * 17.0);

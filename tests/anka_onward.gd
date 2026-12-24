@@ -1,0 +1,227 @@
+extends SceneTree
+## Two invented roads that tests/road.py has cut into stretches, driven over the end of one into the next: godot --script tests/anka_onward.gd -- FOLDER ROAD
+## What must hold: nothing in the world moves against anything else, both sides know one road, one ground and one lot of plants, and what is far behind is let go.
+
+const Road := preload("res://addons/anka_world/onward/road.gd")
+const Ride := preload("res://addons/anka_world/streets/ride.gd")
+const DT := 1.0 / 60
+
+var failed := 0
+var road: Road
+
+
+## Four scans that need no pictures from the net.
+class Scans:
+	extends RefCounted
+	var rows := {}
+	func surface(name: String) -> StandardMaterial3D:
+		rows[name] = {"metres": [2.0, 2.0]}
+		var mat := StandardMaterial3D.new()
+		var image := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		image.fill(Color(0.4, 0.35, 0.3))
+		mat.albedo_texture = ImageTexture.create_from_image(image)
+		mat.normal_texture = mat.albedo_texture
+		return mat
+
+
+func expect(ok: bool, what: String) -> void:
+	if ok: return
+	failed += 1
+	push_error(what)
+
+
+func _init() -> void: run.call_deferred()
+
+
+func read(path: String) -> Variant: return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+
+func on_map(at: Vector3) -> Vector3: return at + Vector3(road.origin.x, 0, road.origin.y)
+
+
+func in_world(on_map_: Array, y := 0.0) -> Vector3: return Vector3(on_map_[0] - road.origin.x, y, on_map_[1] - road.origin.y)
+
+
+# In the lane there that leads this way.
+func stand(ride: Ride, at: Vector3, way: Vector3) -> void:
+	var net = road.here.net
+	for id in net.lanes.size():
+		var on = net.project(id, at)
+		if net.is_turn(id) or on.away > 6.0 or net.way(id, on.s).dot(way) < 0.5: continue
+		ride.set_down(Transform3D(Basis.looking_at(net.way(id, on.s)), net.point(id, on.s)))
+		return
+	expect(false, "No lane leads that way")
+
+
+func run() -> void:
+	var work: String = OS.get_cmdline_user_args()[0]
+	if OS.get_cmdline_user_args()[1] == "broken":
+		# This one prints errors, as it should.
+		ending(work.path_join(OS.get_cmdline_user_args()[2]))
+		if failed == 0: print("ANKA ROAD ENDS OK")
+		quit(1 if failed else 0)
+		return
+	for name in OS.get_cmdline_user_args().slice(1): await over(work.path_join(name), work.path_join("planting/plants"))
+	if failed == 0: print("ANKA ONWARD OK")
+	quit(1 if failed else 0)
+
+
+# A stretch that cannot be read: nobody gets into it, and the road ends before it with ground under it.
+func ending(folder: String) -> void:
+	var known: Dictionary = read(folder.path_join("known.json"))
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}}
+	root.add_child(road)
+	road.open(folder.path_join("road.json"), folder.path_join("broken"))
+	road.fetch = 100.0
+	var gate := in_world(known.gate)
+	var on := Vector3(0, 0, 1) if known.side == 3 else Vector3(1, 0, 0)
+	expect(road.start("one", gate - on * 300.0), "The first is whole")
+	var one = road.here
+	expect(not road.start("two", Vector3.ZERO) and road.here == one and road.origin == Vector2i.ZERO and one.position == Vector3.ZERO, "What cannot be read has moved the world")
+	expect(not one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 300.0), "It ends at the line at first")
+	road.fill(gate)
+	expect(road.list.size() == 1 and one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 600.0) and one.complete(gate), "The road does not end where it does")
+	var to := road.onward()
+	expect(to.is_finite() and one.box().has_point(Vector2(to.x, to.z)) and not road.cross(gate + on * 100.0), "One is sent off the end of the world")
+	road.free()
+
+
+func over(folder: String, plants: String) -> void:
+	var known: Dictionary = read(folder.path_join("known.json"))
+	var south: bool = known.side == 3
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "plants": {"folder": plants, "scrub": ["ball"], "trees": ["storeys", "round"]},
+		"hills": [{"file": folder.path_join("far"), "at": [0, 0]}]}
+	if known.sea: road.look.sea = {"level": 0.0, "wind": 6.0, "way": [1, 0], "swell": 1.0, "length": 90.0}
+	root.add_child(road)
+	expect(road.open(folder.path_join("road.json"), folder.path_join("stretches")), "The road does not open")
+	expect(road.list.size() == 2 and road.row("three").is_empty(), "A stretch that nobody has made is on the road")
+	var seen := []
+	road.came.connect(func(one): seen.append(one.id))
+	road.left.connect(func(id): seen.append("-" + id))
+	road.fetch = 100.0
+	var gate := in_world(known.gate)
+	var back := Vector3(0, 0, -1) if south else Vector3(-1, 0, 0)
+	expect(road.start("one", gate + back * 300.0), "It does not start")
+	gate.y = road.height_at(gate.x, gate.z)
+	expect(road.here.id == "one" and road.stretches.size() == 1 and seen == ["one"], "It begins with %s" % [seen])
+	expect(not road.onward(-1).is_finite() and road.onward().is_finite(), "Before the first stretch there is nothing, and after it something")
+
+	# Nearer to its end the next is fetched while time goes on.
+	var frames := 0
+	while seen.size() < 2 and frames < 3000:
+		road.follow(DT, gate + back * 60.0 + Vector3.UP * 3)
+		frames += 1
+		await process_frame
+	expect(seen == ["one", "two"] and road.stretches.two.visible, "The next stretch does not come")
+	road.fill(gate)
+	var one = road.stretches.one
+	var two = road.stretches.two
+	expect(not one.away(gate + back) and not two.away(gate - back), "Neither has the ground at its end")
+
+	# One road and one ground, whoever is asked. The hills give way to both.
+	var last := NAN
+	for i in range(-100, 101, 4):
+		var at := gate + back * i
+		var y := road.height_at(at.x, at.z)
+		expect(absf(one.land.height_at(at.x, at.z) - two.land.height_at(at.x - two.position.x, at.z - two.position.z)) < 0.05 and (is_nan(last) or absf(y - last) < 1.5), "A step in the ground at %d" % i)
+		last = y
+	expect(road.hills.material.get_shader_parameter("gives") == 2, "The hills know %s stretches" % road.hills.material.get_shader_parameter("gives"))
+	expect(one.sea == null or two.sea.water.get_shader_parameter("part") != one.sea.water.get_shader_parameter("part"), "Two seas in one place")
+	var drawn: Array = (one.bridges + two.bridges).filter(func(bridge): return bridge.visible)
+	expect(drawn.size() == 1 and one.bridges.size() + two.bridges.size() >= 1, "%d bridges are drawn where one is" % drawn.size())
+	road.follow(DT, gate)
+	expect(one.sea == null or one.sea.clock == two.sea.clock, "Waves break off at the line")
+	expect(absf(two.town.footing.base(in_world(known.bridge).x - two.position.x, in_world(known.bridge).z - two.position.z) - known.deck) < 0.5, "Nobody can stand on the bridge")
+
+	# Each plant once: a box over the line has as many as its two halves, and none stands where it does not belong.
+	var box := Rect2(Vector2(gate.x, gate.z) - Vector2.ONE * 150.0, Vector2.ONE * 300.0)
+	var whole: PackedFloat32Array = road.grown.trees(box)
+	expect(whole.size() / 8 >= 6 and whole.size() / 8 <= 8, "%d trees where 7 are" % (whole.size() / 8))
+	for i in range(0, whole.size(), 8): expect(whole[i] == 1.0 and absf(whole[i + 2] - road.height_at(whole[i + 1], whole[i + 3])) < 1.0, "A tree of another kind, or in the air")
+
+	# A car that drives itself over the line. Everything stays where it is on the map, whatever the world's numbers say.
+	var ride := Ride.new()
+	root.add_child(ride)
+	expect(ride.setup(road.here.town, {"own": "res://assets/cars/model_y", "with": {"probe": false}, "net": road.here.net}), "Nobody drives here")
+	# From the other side of the road first, whose way leads to a tight turn a kilometre off: nobody creeps all the way there.
+	stand(ride, gate + back * 60.0, back)
+	ride.enter()
+	expect(ride.driver.go(road.onward()), "It knows no way round")
+	for i in 600: ride.step(DT)
+	expect(ride.driver.speed() > 8.0, "It creeps along at %.1f m/s, as a tight turn is far ahead" % ride.driver.speed())
+	ride.driver.release()
+	ride.driver.drive.stop()
+	stand(ride, gate + back * 60.0, -back)
+	ride.driver.go(road.onward())
+	expect(ride.driver.driving_itself(), "It knows no way on")
+	var moved := []
+	road.moved.connect(func(by):
+		moved.append(by)
+		var there := road.onward()
+		ride.carry_over(road.here.town, by, {"net": road.here.net, "to": there if there.is_finite() else ride.car.position}))
+	var before := on_map(ride.car.position)
+	var most := 0.0
+	var rise := 0.0
+	var after := 0
+	var time := 0.0
+	while time < 60.0 and after < 180:
+		ride.step(DT)
+		var stood := on_map(ride.car.position)
+		var stones := on_map(two.position)
+		var hills_ := on_map(road.hills.position)
+		var trees := road.grown.trees(Rect2(ride.car.position.x - 100, ride.car.position.z - 100, 200, 200))
+		if road.cross(ride.car.position):
+			var by: Vector3 = moved[-1]
+			expect(by == by.round() and int(by.x) % 192 == 0 and int(by.z) % 192 == 0, "The world moves by %s" % by)
+			expect(on_map(ride.car.position).distance_to(stood) < 0.002 and on_map(two.position) == stones and on_map(road.hills.position) == hills_, "Something moved when the zero did")
+			var now := road.grown.trees(Rect2(ride.car.position.x - 100, ride.car.position.z - 100, 200, 200))
+			expect(now.size() == trees.size() and now.size() > 0, "%d trees round the car, and then %d" % [trees.size() / 8, now.size() / 8])
+			expect(road.here.id == "two" and two.position == Vector3.ZERO, "It is not in the next stretch")
+			expect(road.here.away(ride.car.position) == 0.0 and Vector2(ride.car.position.x, ride.car.position.z).distance_to(Vector2(in_world(known.gate).x, in_world(known.gate).z)) > Road.PAST - 1.0, "It crossed before the line")
+			expect(two.land.material.get_shader_parameter("anka_origin") == Vector2(road.origin), "Patterns jump")
+		var at := on_map(ride.car.position)
+		most = maxf(most, Vector2(at.x - before.x, at.z - before.z).length())
+		rise = maxf(rise, absf(at.y - before.y))
+		before = at
+		if road.here.id == "two": after += 1
+		time += DT
+	expect(moved.size() == 1 and road.here.id == "two", "It crossed %d times" % moved.size())
+	expect(most < 0.6 and rise < 0.05 and ride.driver.driving_itself(), "The car jumps: %.2f m, %.2f m up, or gave up" % [most, rise])
+	# Back over the line it takes as long as it did to come, or whoever stands on it goes to and fro.
+	expect(not road.cross(in_world(known.gate) + back * 8.0) and road.here.id == "two", "On the line one goes to and fro")
+	# It is parked, somebody walks over the line, and the game is saved there. It stands where it stood.
+	ride.driver.release()
+	ride.driver.drive.stop()
+	ride.seated = false
+	expect(road.cross(in_world(known.gate) + back * 40.0) and road.here.id == "one", "Not back over the line")
+	var stands := ride.car.position
+	ride.restore(ride.state(), in_world(known.gate) + back * 40.0, road.clear)
+	stands.y = ride.car.position.y
+	expect(ride.car.position.distance_to(stands) < 0.1, "A parked car is %.1f m away in a saved game" % ride.car.position.distance_to(stands))
+	expect(road.cross(in_world(known.gate) - back * 40.0), "Not over the line once more")
+	for go in road.moved.get_connections(): road.moved.disconnect(go.callable)
+	ride.free()
+
+	# What lies far behind is let go, and comes again.
+	var ground_: WeakRef = weakref(one.land.material)
+	one = null
+	road.drop = 250.0
+	road.follow(DT, in_world(known.gate) - back * 300.0)
+	expect(not road.stretches.has("one") and seen[-1] == "-one" and road.hills.material.get_shader_parameter("gives") == 1, "What is far behind stays: %s" % [seen])
+	expect(road.cross(in_world(known.gate) + back * 40.0) == false, "Into a stretch that is not there")
+	await process_frame
+	expect(ground_.get_ref() == null, "Its pictures stay in memory")
+	# Whoever comes faster than it is read gets there all the same, onto ground that is drawn.
+	road.follow(DT, in_world(known.gate))
+	expect(road._task >= 0 and road.cross(in_world(known.gate) + back * 40.0) and road.here.id == "one" and road.here.visible and road.here.complete(in_world(known.gate) + back * 40.0), "Somebody stands in a stretch that nobody sees")
+	expect(road.cross(in_world(known.gate) - back * 40.0), "And back")
+	road.follow(DT, in_world(known.gate) - back * 300.0)
+	await process_frame
+	# Freed while another thread reads: it waits, and nothing is left behind.
+	road.follow(DT, in_world(known.gate))
+	expect(road._task >= 0, "Nobody fetches it again")
+	road.free()
+	await process_frame
+	print("PASS %s: over the line in %.0f s, at most %.2f m and %.3f m up a frame, %d frames for a stretch" % [folder.get_file(), time, most, rise, frames])

@@ -9,6 +9,7 @@ plan.json, its files named from where the plan lies:
   step    metres a pixel, 0.3
   line    [[x, z], ...], the middle of the road. Or `map` {"folder", "changes", "road"}: the longest run of the streets with that name or `ref` in the map
   from    [x, z], and it begins at the end nearer to this. A map may turn its streets round from one day to the next
+  zero    [x, z], and there its ruler begins, if the line begins before that. So marks stay right when the map gets longer
   wide    metres to be seen on each side, 14
   row     metres of road in one row of a picture, 240
   marks   [{"s": metres from the beginning, "off": metres to the left of whoever goes that way, "turn": degrees to the left, ...}, ...]
@@ -24,17 +25,18 @@ from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
-from shapely.geometry import LineString
-from shapely.ops import linemerge
+from shapely.geometry import LineString, Point
+from shapely.ops import linemerge, substring
 
 FINE = 6        # pixels a metre in the pictures
 
 
 def line_of(plan, here):
     line = road_of(plan, here)
-    if "from" not in plan: return line
-    ends = [math.dist(plan["from"], line.coords[k][:2]) for k in (0, -1)]
-    return line if ends[0] <= ends[1] else line.reverse()
+    if "from" in plan:
+        ends = [math.dist(plan["from"], line.coords[k][:2]) for k in (0, -1)]
+        if ends[0] > ends[1]: line = line.reverse()
+    return substring(line, line.project(Point(plan["zero"])), line.length) if "zero" in plan else line
 
 
 def road_of(plan, here):

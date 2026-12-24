@@ -184,6 +184,12 @@ func settle() -> void:
 	_bend.clear()
 
 
+## The whole world moves by that much, with all cars in it.
+func carry_over(by: Vector3) -> void:
+	for id in cars: cars[id].position += by
+	for id in _was: _was[id].origin += by
+
+
 ## One row for each car: `id`, `model` (which of the models), `at` (on the ground under the middle of its length, as traffic keeps room
 ## for it), `v` in m/s,
 ## `turn` -1 left, 1 right or 2 both. `away` hides it, and `slowing` lights its brake lamps if the car should not tell by itself.

@@ -50,6 +50,12 @@ func place(at: Vector3) -> void:
 	body = Vector3(at.x, at.y if is_nan(y) else y, at.z)
 
 
+## The whole world has moved by `by` under the feet, as onward/road.gd does it, and `ground` is the one there. Whoever walks goes on.
+func carry_over(by: Vector3) -> void:
+	stop()
+	body += by
+
+
 func go(to: Vector3) -> bool:
 	return way.go(body, to)
 

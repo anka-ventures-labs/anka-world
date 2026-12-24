@@ -11,10 +11,19 @@ var at: Array[PackedVector3Array] = []
 var along: Array[PackedFloat32Array] = []
 ## For every turn: the other turns from the same lane, and for how many metres they are still one path.
 var forks: Array[Dictionary] = []
+# Which pieces of which lanes come near a square of CELL metres: rows of a lane and the first point of a piece.
+const CELL := 32.0
+var _near := {}
+var _boxes: Array[Rect2] = []
 
 
-func open(folder: String) -> void:
-	setup(JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("network.json"))))
+func open(folder: String) -> bool:
+	var got = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("network.json")))
+	if not got is Dictionary or not got.get("lanes") is Array:
+		push_error("No lanes in " + folder)
+		return false
+	setup(got)
+	return true
 
 
 func setup(data: Dictionary) -> void:
@@ -43,6 +52,23 @@ func setup(data: Dictionary) -> void:
 	for row in lanes:
 		if row.has("road"): beside[row.road] = beside.get(row.road, 0) + 1
 	for row in lanes: row.alone = beside.get(row.get("road", -1), 1) == 1
+	_boxes.clear()
+	for line in at:
+		var box := Rect2(line[0].x, line[0].z, 0, 0)
+		for p in line: box = box.expand(Vector2(p.x, p.z))
+		_boxes.append(box)
+	_near.clear()
+	for id in at.size():
+		if is_turn(id): continue
+		for i in at[id].size() - 1:
+			var a := at[id][i]
+			var b := at[id][i + 1]
+			for x in range(floori(minf(a.x, b.x) / CELL), floori(maxf(a.x, b.x) / CELL) + 1):
+				for z in range(floori(minf(a.z, b.z) / CELL), floori(maxf(a.z, b.z) / CELL) + 1):
+					var key := Vector2i(x, z)
+					if not _near.has(key): _near[key] = PackedInt32Array()
+					_near[key].append(id)
+					_near[key].append(i)
 	forks.assign(lanes.map(func(_row): return {}))
 	for row in lanes:
 		if row.has("junction"): continue
@@ -74,31 +100,22 @@ func narrow(bodies: Array) -> void:
 		lane.erase("open")
 		lane.erase("beside")
 	if bodies.is_empty(): return
-	const CELL := 16.0
 	const WIDEST := 4.0
-	var near := {}
-	for i in bodies.size():
-		var there := Rect2(bodies[i].pose.origin.x, bodies[i].pose.origin.z, 0, 0).grow(bodies[i].half.length() + WIDEST)
-		for x in range(floori(there.position.x / CELL), floori(there.end.x / CELL) + 1):
-			for z in range(floori(there.position.y / CELL), floori(there.end.y / CELL) + 1):
-				var cell := Vector2i(x, z)
-				if not near.has(cell): near[cell] = []
-				near[cell].append(i)
 	for id in lanes.size():
 		var line := at[id]
 		var least := INF
-		for i in line.size() - 1:
-			var a := Vector2(line[i].x, line[i].z)
-			var b := Vector2(line[i + 1].x, line[i + 1].z)
-			var met := {}
-			for x in range(floori(minf(a.x, b.x) / CELL), floori(maxf(a.x, b.x) / CELL) + 1):
-				for z in range(floori(minf(a.y, b.y) / CELL), floori(maxf(a.y, b.y) / CELL) + 1):
-					for k in near.get(Vector2i(x, z), []): met[k] = true
-			for k in met:
+		for body in bodies:
+			var middle := Vector2(body.pose.origin.x, body.pose.origin.z)
+			var reach: float = body.half.length() + WIDEST
+			if not _boxes[id].grow(reach).has_point(middle): continue
+			for i in line.size() - 1:
+				var a := Vector2(line[i].x, line[i].z)
+				var b := Vector2(line[i + 1].x, line[i + 1].z)
+				if middle.distance_to(Geometry2D.get_closest_point_to_segment(middle, a, b)) > reach: continue
 				# Neither on the bridge above nor on the road below.
-				var high: float = bodies[k].pose.origin.y
+				var high: float = body.pose.origin.y
 				if high < minf(line[i].y, line[i + 1].y) - 2.5 or high > maxf(line[i].y, line[i + 1].y) + 2.5: continue
-				least = minf(least, _from_box(a, b, bodies[k].pose, bodies[k].half))
+				least = minf(least, _from_box(a, b, body.pose, body.half))
 		if least > WIDEST: continue
 		lanes[id].open = lanes[id].clear
 		lanes[id].beside = least * 2.0
@@ -212,9 +229,16 @@ func project(id: int, p: Vector3) -> Dictionary:
 ## lanes that go that way.
 func nearest(p: Vector3, heading := Vector3.ZERO, within := 40.0) -> Dictionary:
 	var best := {}
-	for id in at.size():
-		if is_turn(id): continue
-		for i in at[id].size() - 1:
+	var pieces: Array[PackedInt32Array] = []
+	if within < CELL * 4.0:
+		for x in range(floori((p.x - within) / CELL), floori((p.x + within) / CELL) + 1):
+			for z in range(floori((p.z - within) / CELL), floori((p.z + within) / CELL) + 1):
+				if _near.has(Vector2i(x, z)): pieces.append(_near[Vector2i(x, z)])
+	else: pieces.assign(_near.values())
+	for some in pieces:
+		for k in range(0, some.size(), 2):
+			var id := some[k]
+			var i := some[k + 1]
 			var a := at[id][i]
 			var b := at[id][i + 1]
 			var on := Geometry3D.get_closest_point_to_segment(p, a, b)
@@ -223,6 +247,15 @@ func nearest(p: Vector3, heading := Vector3.ZERO, within := 40.0) -> Dictionary:
 			within = d
 			best = {"lane": id, "s": along[id][i] + a.distance_to(on), "off": (p - on).dot((b - a).normalized().cross(Vector3.UP))}
 	return best
+
+
+## The lanes that may come within so many metres of a point, seen from above, turns as well. project() tells which do.
+func about(p: Vector3, within: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var there := Vector2(p.x, p.z)
+	for id in _boxes.size():
+		if there.distance_to(there.clamp(_boxes[id].position, _boxes[id].end)) <= within: out.append(id)
+	return out
 
 
 ## The quickest lanes and turns from one lane to another, both included. Empty if there is no way. `wide` leaves out

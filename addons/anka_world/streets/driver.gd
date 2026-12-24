@@ -21,6 +21,8 @@ const Drive := preload("../vehicles/drive.gd")
 const Traffic := preload("traffic.gd")
 # Seconds without getting anywhere, with the pedal down and by itself.
 const HELD := 2.6
+# How much farther from a place than the nearest lane the other side of the street may be, in metres.
+const ACROSS := 6.0
 const QUEUED := 45.0
 
 var ground
@@ -68,6 +70,60 @@ func place(at: Vector3, yaw: float) -> void:
 	_calm()
 
 
+## Into the streets of the next place, as traffic.carry_over() says, after the traffic. `to` is where it is going there, while it drives itself.
+func carry_over(on, by: Vector3, to := Vector3.INF) -> void:
+	ground = on
+	pose.origin += by
+	_drawn.origin += by
+	if _anchor.is_finite(): _anchor += by
+	if goal.is_finite(): goal += by
+	if to.is_finite(): goal = to
+	if driving_itself() and not _aim(): release()
+
+
+# Its place in the traffic gets the way to its goal, without stopping for it.
+func _aim() -> bool:
+	for end in _ends(goal):
+		me.to = end.lane
+		me.to_s = end.s
+		if _finds(): return true
+	return false
+
+
+func _finds() -> bool:
+	if me.loose: return traffic._lane_for(me) >= 0
+	# Past the place on the same lane it cannot.
+	if me.lane == me.to and me.s > me.to_s: return false
+	me.route = traffic.net.route(me.lane, me.to, kind.width, kind.as)
+	if me.route.is_empty(): return false
+	me.stop = me.to_s if me.lane == me.to else INF
+	me.plan = PackedInt32Array()
+	traffic.choose(me)
+	# What it was let into and does not take now is free for others.
+	for id in me.holds.duplicate():
+		if id != me.lane and not me.plan.has(id) and not me.tail.has(id): traffic._release(me, id)
+	return true
+
+
+# The lanes beside a point, the nearest first, and where on each to stop. Nobody stops with the nose over the end of a lane. Where only the other side of the street can be reached, that will do.
+func _ends(to: Vector3) -> Array:
+	var found := []
+	# Close by first, for there is nearly always a lane.
+	for within in [30.0, INF]:
+		for id in traffic.net.about(to, within):
+			if not traffic.net.is_turn(id) and traffic.fits(id, kind): found.append([traffic.net.project(id, to).away, id])
+		found.sort()
+		if found and found[0][0] < within - ACROSS: break
+		if within == INF: break
+		found.clear()
+	var out := []
+	for row in found:
+		if row[0] > found[0][0] + ACROSS: break
+		var last: float = traffic.net.length(row[1]) - _half.y - kind.gap - 0.4
+		out.append({"lane": row[1], "s": clampf(traffic.net.project(row[1], to).s, minf(_half.y, last), last) if last > 0.0 else traffic.net.length(row[1]) * 0.5})
+	return out
+
+
 func speed() -> float:
 	return drive.speed
 
@@ -84,21 +140,12 @@ func driving_itself() -> bool:
 ## Self-driving to the lane nearest to a point. False if no lane leads there.
 func go(to: Vector3) -> bool:
 	release()
-	var lane := -1
-	var best := INF
-	for id in traffic.net.lanes.size():
-		if traffic.net.is_turn(id) or not traffic.fits(id, kind): continue
-		var away: float = traffic.net.project(id, to).away
-		if away < best:
-			best = away
-			lane = id
-	if lane < 0: return false
+	var ends := _ends(to)
+	if ends.is_empty(): return false
 	goal = to
-	# Nobody stops with the nose over the end of a lane.
-	var last: float = traffic.net.length(lane) - _half.y - kind.gap - 0.4
-	me = traffic.add_loose(kind, pose, maxf(drive.speed, 0.0), lane, clampf(traffic.net.project(lane, to).s, minf(_half.y, last), last) if last > 0.0 else traffic.net.length(lane) * 0.5)
+	me = traffic.add_loose(kind, pose, maxf(drive.speed, 0.0), ends[0].lane, ends[0].s)
 	# Whether any lane near it leads there is known at once.
-	if traffic._lane_for(me) < 0:
+	if not _aim():
 		release()
 		return false
 	_calm()
@@ -234,6 +281,8 @@ func _lost(v: Dictionary) -> void:
 ## Onto the nearest free place in a lane that goes its way. Do it while nobody sees, for others may have to vanish.
 func rescue() -> void:
 	var to := goal if driving_itself() else Vector3.INF
+	var asks := {"kind": kind}
+	if driving_itself(): asks.merge({"to": me.to, "to_s": me.to_s})
 	var tries := _rescues + 1
 	release()
 	var net := traffic.net
@@ -241,10 +290,6 @@ func rescue() -> void:
 	# Twice it may try again from where it stands. After that it is set down where it wanted to go, or it could go on for ever.
 	if to != Vector3.INF and tries > 2: at = to
 	elif ground.has_method("base"): at.y = ground.base(at.x, at.z)
-	var asks := {"kind": kind}
-	if to != Vector3.INF:
-		var end := net.nearest(to, Vector3.ZERO, INF)
-		asks.merge({"to": end.lane, "to_s": end.s})
 	var places := []
 	for id in net.lanes.size():
 		if net.is_turn(id) or not traffic.fits(id, kind): continue

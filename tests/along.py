@@ -3,6 +3,7 @@ import json
 import math
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -171,7 +172,7 @@ def painted(town):
     from shapely import STRtree, polygons
     points = {"line_centre": [], "line_edge": []}
     for piece in town.glob("s_*.glb.bin"):
-        data = piece.read_bytes()
+        data = zlib.decompress(piece.read_bytes())
         size = int.from_bytes(data[12:16], "little")
         head, body = json.loads(data[20:20 + size]), data[28 + size:]
         for p in head["meshes"][0]["primitives"]:

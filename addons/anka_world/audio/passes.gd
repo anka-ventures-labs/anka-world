@@ -107,6 +107,12 @@ func update(dt: float, listener: Vector3, sources: Dictionary, loss := 0.0) -> v
 			_going.erase(id)
 
 
+## The whole world has moved by `by`, with all that drives in it: onward/road.gd.
+func carry_over(by: Vector3) -> void:
+	for id in _seen: _seen[id] += by
+	for id in _going: _going[id].player.position += by
+
+
 func _start(id, at: Vector3, near: Vector2, closing: float, speed: float) -> void:
 	if not _next.has(id): _next[id] = bank.take(clip)
 	var take: Dictionary = _next[id]

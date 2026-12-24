@@ -4,6 +4,7 @@ extends RefCounted
 ##   land.material = Ground.surface(scans, load("res://data/ground.webp"), Rect2(-1100, -2400, 3500, 4800), {"plants": "grass_ground", "soil": "dry_ground_rocks", "rock": "rock_face_03", "cliff": "aerial_rocks_02"})
 
 const Look := preload("ground.gdshader")
+static var _means := {}
 
 
 static func surface(scans: RefCounted, photo: Texture2D, frame: Rect2, names: Dictionary) -> ShaderMaterial:
@@ -24,8 +25,24 @@ static func surface(scans: RefCounted, photo: Texture2D, frame: Rect2, names: Di
 	return mat
 
 
+## A picture made by the tools: as Godot has imported it, or straight from its file where nobody has.
+static func picture(path: String) -> Texture2D:
+	if ResourceLoader.exists(path): return load(path)
+	var image := Image.load_from_file(path)
+	if image == null: return null
+	image.generate_mipmaps()
+	return ImageTexture.create_from_image(image)
+
+
 ## The mean colour of a picture, linear.
 static func mean(picture: Texture2D) -> Vector3:
+	# Every stretch of a road has a ground of the same scans.
+	if _means.has(picture.get_rid()): return _means[picture.get_rid()]
+	_means[picture.get_rid()] = _mean(picture)
+	return _means[picture.get_rid()]
+
+
+static func _mean(picture: Texture2D) -> Vector3:
 	var image := picture.get_image()
 	if image.is_compressed(): image.decompress()
 	image.clear_mipmaps()
