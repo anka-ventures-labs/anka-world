@@ -70,6 +70,8 @@ func run() -> void:
 		scene.ride = ride
 	if FileAccess.file_exists("res://data/people.json"):
 		check(scene.visitors != null, "Nobody reads data/people.json")
+	if FileAccess.file_exists("res://data/gathering.json"):
+		check(scene.gathering != null and not scene.gathering.parties.is_empty(), "Nobody comes by data/gathering.json")
 	if scene.visitors:
 		var one = scene.visitors.people[0] if scene.visitors.people else null
 		var row: float = one.get_instance_shader_parameter("row") if one else 0.0

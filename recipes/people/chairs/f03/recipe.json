@@ -1,0 +1,52 @@
+{
+ "id": "f03",
+ "source": {
+  "title": "Microsoft Rocketbox, Female_Adult_03",
+  "author": "Microsoft",
+  "page": "https://github.com/microsoft/Microsoft-Rocketbox",
+  "commit": "0943055db6ec570bcef9f2c8b41c9e5467c808f9",
+  "licence": "MIT",
+  "taken": "2026-12-24"
+ },
+ "files": {
+  "model": {
+   "path": "Assets/Avatars/Adults/Female_Adult_03/Export/Female_Adult_03.fbx",
+   "sha256": "d8930ca41e72166310622c9ffacd752d93459518ca5e59c84a32b07a10acaebd"
+  },
+  "body": {
+   "path": "Assets/Avatars/Adults/Female_Adult_03/Textures/f003_body_color.tga",
+   "sha256": "fc22fd6bd6686d5638bab7d24cdb435d180e6065325796b41b1966f047843e2c"
+  },
+  "head": {
+   "path": "Assets/Avatars/Adults/Female_Adult_03/Textures/f003_head_color.tga",
+   "sha256": "4c45609d3385a5358378424f72615637e061ff56c66343a71045adc04b7a27df"
+  },
+  "hair": {
+   "path": "Assets/Avatars/Adults/Female_Adult_03/Textures/f003_opacity_color.tga",
+   "sha256": "31c5ae34c355c71aef8ec8c67ece37009f385a1081db378df5e7987158aec523"
+  }
+ },
+ "motions": {
+  "sit": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_sit_chair_breathe_01.max.fbx",
+   "sha256": "3ca0abad7b573b22b3b9684d96835ce8bdc956e11e7008f86d9c66d3eca38be7"
+  },
+  "rest": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_sit_chair_idle_neutral_01.max.fbx",
+   "sha256": "45a11c11fa22364eb0ea0a0f20c05771aeefa92a7fbe89361eed90e218e58abb"
+  },
+  "look": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_sit_chair_idle_look_around.max.fbx",
+   "sha256": "8a6129aece3d382cecb4db5c3ef62a9e2826ef776a7cbec84eb5e28771d699f9"
+  },
+  "ease": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_sit_chair_idle_relaxed_01.max.fbx",
+   "sha256": "4d7fa1f1fe8f2bd3bee686888cf0d123620b8c35bec2c9aff25d6cd5a8c63388"
+  },
+  "talk": {
+   "path": "Assets/Animations/all_animations_max_motextr_static/f_sit_chair_gestic_shrug_01.max.fbx",
+   "sha256": "a44b633bdd09541936c63feaac3d1366cd0999be06aa2e8eae9f659b907578d6"
+  }
+ },
+ "seat": 0.46
+}
