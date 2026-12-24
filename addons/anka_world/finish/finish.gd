@@ -110,7 +110,8 @@ func dress(town: Node3D) -> void:
 	town.together = paving.together(finishes)
 	for mat in paving.materials(): still.bind(mat)
 	# The same outlines keep stopping whoever walks into them.
-	town.without = ["wall", "roof"]
+	for finish in ["wall", "roof"]:
+		if not town.without.has(finish): town.without.append(finish)
 	add_child(fronts)
 	var scans := Packed.new()
 	scans.folder = _assets.path_join("common/walls")
