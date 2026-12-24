@@ -826,3 +826,9 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   the ground of the town, the richer light copies, the numbers on plates, cracks in the road, and the car that somebody will sit in.
 - A place asks for two of these itself, as the starter does: `Ride.Car.ahead(folder)` first of all, and `town.ahead(start)` as soon as `finish.dress()` is over and the start is known. `town.fill()` last. Without them everything is as before.
 - For the first second near vehicles are their light copies, until the richer ones are made.
+
+## The light of the sky on matt surfaces · 24 December 2026
+
+- Under a closed sky a white wall got 0.39 of the light of the road, where 0.49 to 0.50 is right. The renderer's quick way of gathering the sky gives level surfaces too much and upright ones too little, and by a low sun those that face it nearly half too much.
+  `"even_sky": true` in the profile of `lighting/light_rig.gd` gathers it evenly: 0.52, and each of six directions within a tenth of the sum of what can be seen from there. New places start with it. **Older ones keep their picture until they ask for it, and will then look different under cloud: walls lighter, ground a little darker.**
+- `finish.land()` says what the ground of a town sends back, from its tones and the room each of them takes, for `land` in the same profile.

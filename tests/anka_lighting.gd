@@ -261,6 +261,8 @@ func run():
 		for when in ["sun", "night"]:
 			for i in 4: check(absf(seen[[when, 1.0]][i] - seen[[when, 2.0]][i]) <= 0.002 * maxf(seen[[when, 1.0]][i], 1e-3), "%s: overcast_gain changes the %s, %s and %s" % [label, when, seen[[when, 1.0]], seen[[when, 2.0]]])
 		check(absf(seen[["cloud", 2.0]][0] / seen[["cloud", 1.0]][0] - 2.0) < 0.05, "%s: twice the gain is not twice as bright under cloud: %s, %s" % [label, seen[["cloud", 1.0]], seen[["cloud", 2.0]]])
+		# The light of the sky gathered evenly, for a place that says so: no uniform fill under cloud, and by sun and by night the same as ever.
+		_even(rig, afternoon, label)
 		# A deck high above the ground keeps the sun after it has set below.
 		rig.cover = 0.0
 		var gone := Vector3(cos(deg_to_rad(-2.0)), sin(deg_to_rad(-2.0)), 0.0)
@@ -292,3 +294,25 @@ func run():
 	await process_frame
 	print("anka lighting ", "failed" if failed else "ok")
 	quit(1 if failed else 0)
+
+
+func _even(rig, afternoon: Vector3, label: String) -> void:
+	var fills := {}
+	for even in [false, true]:
+		rig.profile.even_sky = even
+		for when in [["sun", afternoon, 0.0], ["cloud", afternoon, 1.0], ["night", Vector3(0.4, -0.8, 0.2).normalized(), 0.0]]:
+			rig._solved = Vector3.INF
+			rig.sun_direction = when[1]
+			rig.cover = when[2]
+			rig.update_light()
+			fills[[when[0], even]] = Vector2(rig.environment.ambient_light_energy, rig.environment.ambient_light_sky_contribution)
+	rig.profile.even_sky = false
+	rig._solved = Vector3.INF
+	rig.sun_direction = afternoon
+	check(fills[["sun", true]] == fills[["sun", false]] and fills[["night", true]] == fills[["night", false]] and fills[["cloud", true]].is_equal_approx(Vector2.ONE), "%s: fill by an even sky: %s" % [label, fills])
+	check(rig.environment.sky.process_mode == Sky.PROCESS_MODE_REALTIME, label + " the sky is gathered in another way unasked")
+	var evenly = rig.get_script().new()
+	root.add_child(evenly)
+	evenly.setup({"even_sky": true})
+	check(evenly.environment.sky.process_mode == Sky.PROCESS_MODE_INCREMENTAL and evenly.environment.sky.radiance_size == Sky.RADIANCE_SIZE_128, "Nobody gathers the sky evenly")
+	evenly.free()

@@ -70,7 +70,7 @@ func _ready() -> void:
 	facts()
 	clock = Clock.new(place.latitude.value, place.declination.value, place.hour)
 	add_child(rig)
-	rig.setup({"distance": 1.0, "atmosphere": {"aerosol_depth": place.aerosol_depth.value}})
+	rig.setup({"distance": 1.0, "even_sky": true, "atmosphere": {"aerosol_depth": place.aerosol_depth.value}})
 	rig.sun.shadow_enabled = true
 	var world := WorldEnvironment.new()
 	world.environment = rig.environment
@@ -142,6 +142,7 @@ func build() -> void:
 		if finish:
 			finish.furnish(ground)
 			finish.sky(rig)
+			rig.profile.land = finish.land()
 		# Real streets need no stand-ins.
 		place.floors = place.floors.filter(func(f): return f.from != "stand-in")
 		for name in place.blocks.keys():

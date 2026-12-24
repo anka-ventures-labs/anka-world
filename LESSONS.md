@@ -314,3 +314,5 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Search a motion library by what goes wrong in life.** Falls, limps and get-ups were in the free recordings all along, under words nobody had looked for.
 - **A width is a source too.** A highway got the width that a browser game had guessed, and kept it through two engines: 12.6 m instead of 25. Nobody asked, for each part of it looked right. Lay one photograph over the plan of
   anything that was taken over from earlier work, before more is built beside it.
+- **Put a matt patch in the open before you repaint a wall.** White fronts were too dark under cloud. Their paint, their dirt and the picture's curve were all suspected in turn. Two patches of a known tone, one upright and one level, showed in one picture that it was the light.
+- **Wait for a thread in one way only.** A second way, three lines long, stood the game still a few hours after the rule was written down, and every test without a screen was green. The rule is a test now.

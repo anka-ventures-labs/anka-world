@@ -156,6 +156,16 @@ func run() -> void:
 				pond += 1
 				if town.footing.kind(frame.x + (i + 0.5) / lies.get_width() * frame.z, frame.y + (j + 0.5) / lies.get_height() * frame.w) != town.footing.WET: dry += 1
 		check(absi(pond - 400) < 45 and dry < 20, "%s: a pond of %d square metres, %d of them dry" % [name, pond, dry])
+		# What the ground sends back is the mean of what lies there, and not of what the pack has.
+		var sum := Vector3.ZERO
+		var squares := 0
+		for i in lies.get_width():
+			for j in lies.get_height():
+				var row = finish.how.ground.rows.get(Paving.LIES[roundi(lies.get_pixel(i, j).r * 255.0)])
+				if row == null: continue
+				sum += (Paving.linear(row.low) + Paving.linear(row.high)) * 0.5
+				squares += 1
+		check(finish.land().distance_to(sum / squares) < 0.01, "%s: the ground sends back %s, and by the metre %s" % [name, finish.land(), sum / squares])
 		check(roads >= 7 and lies.get_format() == Image.FORMAT_R8, "%s: road in %d of 8 places in a lane" % [name, roads])
 		# Lamps by night, rooms too, leaves lit through by day.
 		var rig := Rig.new()

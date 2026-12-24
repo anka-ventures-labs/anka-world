@@ -38,6 +38,19 @@ func _process(_delta):
 
 `sun_direction` has X east, Y up and Z south. Rotate it if a region's axes differ. `update_light()` solves the model again only when the sun, haze or cover has moved. `update_sky()` redraws the table only when the sun or haze has moved, and otherwise just advances the clouds. A place whose light never changes calls both once.
 
+`even_sky`, false unless a place says so, is how matt surfaces get the light of the sky. The renderer's quick way is wrong for them. Patches in the open, over land that sends back a fifth, against the sum of what can be seen from there:
+
+| | level | upright | downwards | upright of the level one |
+|---|---|---|---|---|
+| closed sky, should | 0.53 | 0.26 | 0.10 | 0.49 to 0.50 |
+| closed sky, quick | 0.56 | 0.22 | 0.11 | 0.39 |
+| closed sky, `even_sky` | 0.51 | 0.27 | 0.11 | 0.52 |
+| low sun, facing it: should, quick, even | | 1.5, 2.2, 1.6 | | |
+
+White fronts under cloud come out a fifth too dark in the quick way, and no paint mends that. New places take `rig.setup({"even_sky": true})`. After a leap in time, seven pictures go by until surfaces have the new light, and none when the light is set once at the start.
+On a processor that draws in software the whole of it took a third of the quick way, 109 ms instead of 299 to 324. No real card has been asked. The sky that polished things mirror has half the edge.
+`land` is what the ground around sends back. `finish.land()` reckons it from the tones and the room of what lies in a town.
+
 `bounce_day` is the light that sunlit surroundings send back into the shade. Under cloud the rig dims it and turns it grey.
 
 A region that draws open water, surveyed ridge lines or anything else at the horizon writes its own `sky()` around the include and passes that shader as the second argument of `setup()`. Other materials that include `sky.gdshaderinc` call `rig.bind(material)` once, are held only as long as somebody else holds them, and then read the same sky through `anka_sky()`, `anka_atmosphere()` and `anka_aerial()`.

@@ -130,6 +130,28 @@ func tell_lies(mat: ShaderMaterial) -> bool:
 	return true
 
 
+## What the ground of this town sends back of the light that falls on it, for `land` in the profile of lighting/light_rig.gd: a mean of its tones by the room each of them takes.
+## Without what lies where, all kinds count the same. Houses are left out, since who stands in the street does not see their roofs.
+func land() -> Vector3:
+	var room := {}
+	if FileAccess.file_exists(_folder.path_join("lies.bin")):
+		if _what_lies == null: _what_lies = Paving.lies(_folder)
+		var each := PackedInt32Array()
+		each.resize(256)
+		var squares := _what_lies.get_image().get_data()
+		# Twenty thousand of them say enough. An odd step does not follow the rows.
+		for i in range(0, squares.size(), maxi(1, squares.size() / 20000) | 1): each[squares[i]] += 1
+		for k in Paving.LIES.size(): room[Paving.LIES[k]] = each[k]
+	var sum := Vector3.ZERO
+	var all := 0.0
+	for name in how.ground.rows:
+		var row: Dictionary = how.ground.rows[name]
+		var share: float = room.get(name, 0) if room else 1
+		sum += (Paving.linear(row.low) + Paving.linear(row.high)) * 0.5 * share
+		all += share
+	return sum / all if all > 0.0 else Vector3(0.21, 0.19, 0.16)
+
+
 func dress(town: Node3D) -> void:
 	var rule: Dictionary = LIGHT if cheap else MIDDLE if middle else FULL
 	if rule.mirror:

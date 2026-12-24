@@ -75,6 +75,13 @@ const DEFAULTS := {
 	"bounce_night": Color("a5b7dc"),
 	"bounce_energy": Vector2(0.14, 0.2),
 	"sky_contribution": Vector2(0.08, 0.86),
+	# How the light of the sky is gathered for matt surfaces. False is the
+	# renderer's quick way, which gives level ones a fifth too much, upright
+	# ones a seventh too little under cloud, and those that face a low sun half
+	# as much again. True gathers it evenly, a part of the work each frame, and
+	# leaves out the uniform fill under a closed sky, where nothing sunlit
+	# stands about.
+	"even_sky": false,
 	# Linear reflectance of the level land that sky.gdshader draws below the
 	# horizon. It is lit by the same sun, sky and moon as everything else.
 	"land": Vector3(0.21, 0.19, 0.16),
@@ -187,7 +194,12 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	add_child(sun)
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = Sky.new()
-	environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	if profile.even_sky:
+		# Matt surfaces get the same light from half the edge, and the work of it falls to a quarter.
+		environment.sky.radiance_size = Sky.RADIANCE_SIZE_128
+		environment.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	else:
+		environment.sky.process_mode = Sky.PROCESS_MODE_REALTIME
 	environment.sky.sky_material = sky_material
 	# Diffuse and specular both sample the sky the player sees.
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -302,6 +314,8 @@ func update_light() -> void:
 		sun.look_at(sun.global_position - aim, Vector3.UP if Vector2(aim.x, aim.z).length() > 0.001 * aim.y else Vector3.FORWARD)
 	var bounce: Vector2 = profile.bounce_energy
 	var share: Vector2 = profile.sky_contribution
+	# The sky and the land below it are all there is under cloud.
+	if profile.even_sky: share.y = lerpf(1.0, share.y, (1.0 - cover) * (1.0 - cover))
 	var exposure: Vector2 = profile.exposure
 	if int(profile.twilight) == 2:
 		# Ambient light is energy * (contribution * sky + (1 - contribution)
