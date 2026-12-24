@@ -1,0 +1,274 @@
+"""Fronts for houses that were measured: python3 -m tools.houses.dress houses.json styles.json OUT
+
+houses.json comes from `massing.py`: every house as boxes with their own height and roof. styles.json says what stands along a wall, as for
+`tools/fronts` (its README has the words), and OUT is read by `addons/anka_world/fronts` together with the styles.json that is written there. What this adds to `tools/fronts.bake`, which knows one height for a house:
+
+- A wall is only where nothing of its own house stands before it, and begins over the roof that does. So a window is never cut by the roof of the garage.
+- Roles of a wall: `street` is what looks at the street and stands nearest to it, `front` looks there from further back or higher up, `back` looks
+  away from it, `side` to a neighbour at some distance, `party` at one within `near` metres (1.6). A missing role takes `side`, then `front`.
+- `under`: what stands below the ground floor, on piles over a beach or a slope: {"kind", "deep": metres, "roles": [...]}
+- `most`: {"door": 1}: how many of a kind one house has. The widest part at the street comes first
+- `edges`: {"wall": {"kinds": [...], "palettes": [...]}, "hedge": {...}} for what the survey found between the houses along the street
+
+    "roofs": {"roof": [{"warm": [1.7, 99], "skin": "tile"}, {"skin": "shingle"}], "deck": [{"skin": "felt"}]}
+                                                                                              the skin over the colour that tones.py read, by red over blue
+    "choose": [{"style": {"low": 1, "boards": 2}, "high": [0, 4.5], "pitched": true, "warm": [1.7, 99], "area": [0, 300]}, ...]    the first that fits, by dice
+    "named": {"ID": {"style": "boards", "palette": "grey"}}                                    what somebody has seen goes before all rules
+
+Needs numpy, shapely and mapbox_earcut.
+"""
+import json
+import math
+import random
+import sys
+import zlib
+from pathlib import Path
+
+import numpy as np
+from shapely.geometry import Polygon
+from shapely.strtree import STRtree
+
+from tools.fronts.bake import Bake, save, taken
+from tools.houses.massing import basis, corners
+
+TILE = 64.0
+SLIVER = 0.3        # metres. Less of a wall than this stays blind
+
+
+def hexed(linear):
+    """A linear colour as styles write one."""
+    return "#%02x%02x%02x" % tuple(round(255 * min(max(12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055, 0), 1)) for v in linear)
+
+
+def top_at(p, x, z):
+    """How high the roof of a part is over a place in the frame of its house."""
+    x0, z0, x1, z1 = p["box"]
+    if p["roof"] == "flat": return p["eave"]
+    u, v = (x - x0) / (x1 - x0), (z - z0) / (z1 - z0)
+    a, b = (x1 - x0) / 2, (z1 - z0) / 2
+    if p["roof"] == "shed": f = (u, v, 1 - u, 1 - v)[p["way"]]
+    elif p["roof"] == "gable": f = 1 - abs(2 * v - 1) if p["way"] == 0 else 1 - abs(2 * u - 1)
+    else: f = min(min(u, 1 - u) * 2 * a, min(v, 1 - v) * 2 * b) / min(a, b)
+    return p["eave"] + p["rise"] * min(max(f, 0.0), 1.0)
+
+
+def exposed(parts, k):
+    """What of the walls of part k can be seen: [(side, from, to, above)]. `side` 0 is +z, 1 +x, 2 -z, 3 -x, and from and to run left to right as seen
+    from outside, in metres along x or z. `above` is the height over which nothing of the same house stands before it."""
+    x0, z0, x1, z1 = parts[k]["box"]
+    out = []
+    for side in range(4):
+        low, high = (x0, x1) if side % 2 == 0 else (z0, z1)
+        line = (z1, x1, z0, x0)[side]
+        step = 0.1 if side < 2 else -0.1
+        others = [q for i, q in enumerate(parts) if i != k]
+        cuts = {low, high}
+        for q in others:
+            b = q["box"]
+            across = (b[1], b[3]) if side % 2 == 0 else (b[0], b[2])
+            if across[0] < line + step < across[1]:
+                cuts |= {min(max(v, low), high) for v in ((b[0], b[2]) if side % 2 == 0 else (b[1], b[3]))}
+        cuts = sorted(cuts)
+        run = []
+        for a, b in zip(cuts, cuts[1:]):
+            if b - a < 0.02: continue
+            mid = (a + b) / 2
+            above = 0.0
+            for q in others:
+                bx = q["box"]
+                for t in (a + 0.02, mid, b - 0.02):
+                    x, z = (t, line + step) if side % 2 == 0 else (line + step, t)
+                    if bx[0] < x < bx[2] and bx[1] < z < bx[3]: above = max(above, top_at(q, x, z))
+            if run and abs(run[-1][2] - above) < 0.15: run[-1] = [run[-1][0], b, max(run[-1][2], above)]
+            else: run.append([a, b, above])
+        for a, b, above in run:
+            if above > parts[k]["eave"] - 0.1: continue
+            # Left to right as seen from outside: the far side and the left one run backwards.
+            out.append((side, *((a, b) if side in (0, 3) else (b, a)), above))
+    return out
+
+
+def wall_ends(part, side, a, b):
+    x0, z0, x1, z1 = part["box"]
+    if side == 0: return (a, z1), (b, z1)
+    if side == 1: return (x1, a), (x1, b)
+    if side == 2: return (a, z0), (b, z0)
+    return (x0, a), (x0, b)
+
+
+class Walls(Bake):
+    """A Bake that knows what a house has already: `most` of a style, as {"door": 1, "garage": 2}. What is left over of a wall gets none."""
+    most, spent = {}, {}
+
+    def layout(self, row, length, dice):
+        out, plain = [], row.get("plain", "wall")
+        for name, wide in super().layout(row, length, dice):
+            if name in self.most:
+                self.spent[name] = self.spent.get(name, 0) + 1
+                if self.spent[name] > self.most[name]: name = plain
+            # One blind piece after the other is one wall.
+            if out and name == plain == out[-1][0]: out[-1] = (name, out[-1][1] + wide)
+            else: out.append((name, wide))
+        return out
+
+
+class Dress:
+    def __init__(self, styles):
+        self.styles, self.work = styles, Walls(styles, styles["kinds"])
+        self.hips = {k: v["inset"] for k, v in styles["kinds"].items() if v.get("body") == "hip"}
+        self.lean = next((k for k, v in styles["kinds"].items() if v.get("body") == "lean"), None)
+
+    def painted(self, name, one):
+        """The palette `name` with this house's own roof and deck, where a photograph has told them (tones.py)."""
+        said = {}
+        for slot, seen in (("roof", one.get("roof")), ("deck", one.get("deck"))):
+            rule = self.styles.get("roofs", {}).get(slot)
+            if not seen or not rule: continue
+            warm = seen[0] / max(seen[2], 1e-3)
+            said[slot] = [hexed(seen), next((r["skin"] for r in rule if r.get("warm", [0, 99])[0] <= warm < r.get("warm", [0, 99])[1]), rule[-1]["skin"])]
+        if not said: return name
+        full = "%s %s" % (name, " ".join(v for pair in said.values() for v in pair))
+        if full not in self.work.palettes:
+            self.styles["palettes"][full] = {"like": name, **said}
+            self.work.palettes[full] = len(self.work.palettes)
+        return full
+
+    def choose(self, one, dice):
+        named = self.styles.get("named", {}).get(str(one["id"]))
+        if named and "style" in named: return dict(named)
+        seen = one.get("roof") or one.get("deck")
+        warm = seen[0] / max(seen[2], 1e-3) if seen else None
+        area = lambda p: (p["box"][2] - p["box"][0]) * (p["box"][3] - p["box"][1])
+        whole = sum(map(area, one["parts"]))
+        high = sum(area(p) * (p["eave"] + p["rise"] / 2) for p in one["parts"]) / whole
+        pitched = sum(area(p) for p in one["parts"] if p["roof"] != "flat") > 0.5 * whole
+        for rule in self.styles.get("choose", []):
+            if "high" in rule and not rule["high"][0] <= high < rule["high"][1]: continue
+            if "pitched" in rule and rule["pitched"] != pitched: continue
+            if "warm" in rule and (warm is None or not rule["warm"][0] <= warm < rule["warm"][1]): continue
+            if "area" in rule and not rule["area"][0] <= whole < rule["area"][1]: continue
+            return {**(named or {}), "style": dice.choices(list(rule["style"]), list(rule["style"].values()))[0]}
+        return {**(named or {}), "style": self.styles["usual"]}
+
+    def house(self, one, tree, shapes, own):
+        work, dice = self.work, random.Random(f"{one['id']} {one['at']}")
+        choice = self.choose(one, dice)
+        style = taken(self.styles["styles"], choice["style"])
+        palette = self.painted(choice.get("palette") or dice.choice(style["palettes"]), one)
+        parts, turn, at = one["parts"], basis(one["yaw"]), np.array(one["at"])
+        section = "h_%d_%d" % tuple(math.floor(v / TILE) for v in one["at"])
+        place = lambda x, z: np.array([x, z]) @ turn + at
+        line = max(p["box"][3] for p in parts)
+        storey, parapet = style["storey"], style.get("parapet", 0.0)
+        ground, upper = style["zones"][0], style["zones"][-1]
+        work.most, work.spent = style.get("most", {}), {}
+        # What a house has only once goes where there is most room for it.
+        for k, part in sorted(enumerate(parts), key=lambda p: (round(line - p[1]["box"][3], 0) > 1, p[1]["box"][0] - p[1]["box"][2])):
+            eave, flat = part["eave"], part["roof"] == "flat"
+            many = max(1, round(eave / storey))
+            # A garage under a high roof keeps a door of its own size, with blind wall over it.
+            each = min(eave / many, storey * 1.08)
+            for side, a, b, above in exposed(parts, k):
+                p, q = (place(*v) for v in wall_ends(part, side, a, b))
+                if np.hypot(*(q - p)) < 0.02: continue
+                deep = line - part["box"][3]
+                role = "side"
+                if side == 0: role = "street" if deep < style.get("reach", 1.5) and above == 0 else "front"
+                elif side == 2: role = "back"
+                out = np.array([-(q - p)[1], (q - p)[0]]) / np.hypot(*(q - p))
+                near = style.get("near", 1.6)
+                strip = Polygon([p + out * 0.05, q + out * 0.05, q + out * near, p + out * near])
+                # A few centimetres of a neighbour do not make a party wall.
+                if any(i not in own and shapes[i].intersection(strip).area > 0.3 * strip.area for i in tree.query(strip)): role = "party"
+                wide = float(np.hypot(*(q - p)))
+                # Storeys that stand whole over what lies before the wall. The rest of it is blind.
+                first = 0 if above == 0 else math.ceil((above + 0.12) / each - 1e-6)
+                blind = min(first * each, eave) - above
+                zones = []
+                plain = {"front": style.get("plain", "blind")}
+                if blind > 0.02: zones.append((above, blind, 1, plain, None))
+                for n in range(first, many):
+                    zone = ground if n == 0 else upper
+                    zones.append((n * each, each, 1, zone["rows"] if wide > SLIVER else plain, zone.get("palette")))
+                rest = eave - max(many * each, above)
+                if rest > 0.02: zones.append((eave - rest, rest, 1, plain, None))
+                crown = parapet if flat else 0.0
+                if crown: zones.append((eave, crown, 1, style.get("crown", plain), None))
+                under = style.get("under")
+                if above == 0:
+                    if under and role in under.get("roles", ["back", "side", "party", "front"]): zones.append((-under["deep"], under["deep"], 1, {"front": under["kind"]}, under.get("palette")))
+                    else: zones.append((-0.6, 0.6, 1, plain, None))
+                for z in zones:
+                    # What has no row for the street looks at it as any front does.
+                    work.wall(section, palette, p, q, [z], "front" if role == "street" and "street" not in z[3] and "front" in z[3] else role, dice)
+                work.boxes.append((*q, *p, eave + crown, 0.0 if above == 0 else above))
+            self.roof(section, part, place, palette, style)
+        return choice["style"]
+
+    def roof(self, section, part, place, palette, style):
+        x0, z0, x1, z1 = part["box"]
+        ring = np.array([place(*c) for c in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))])
+        if part["roof"] == "flat":
+            self.work.flat(section, [ring], part["eave"], palette, style.get("deck", 12))
+            return
+        over, w, d = style.get("over", 0.3), x1 - x0, z1 - z0
+        way, rise = part["way"], part["rise"]
+        if part["roof"] == "shed":
+            # It rises towards `way`, and the body rises away from its own front.
+            quarter = {3: 0, 0: 1, 1: 2, 2: 3}[way]
+            start, along, long, deep = self.frame(x0, z0, x1, z1, quarter)
+            self.body(section, self.lean, palette, place, start, along, (long, rise, deep), part["eave"])
+            return
+        # The ridge lies along the body's x. The roof goes on over the walls at its own slope.
+        if part["roof"] == "hip": way = 0 if w >= d else 1
+        start, along, long, deep = self.frame(x0 - over, z0 - over, x1 + over, z1 + over, 0 if way == 0 else 1)
+        slope = rise / ((d if way == 0 else w) / 2)
+        inset = min(0.5, deep / 2 / long) if part["roof"] == "hip" else 0.0
+        name = min(self.hips, key=lambda k: abs(self.hips[k] - inset))
+        self.body(section, name, palette, place, start, along, (long, rise + slope * over, deep), part["eave"] - slope * over + 0.05)
+
+    @staticmethod
+    def frame(x0, z0, x1, z1, quarter):
+        """A rectangle seen from its side `quarter` (0: +z, 1: -x, 2: -z, 3: +x): the far left corner, the way along and both lengths."""
+        w, d = x1 - x0, z1 - z0
+        return {0: ((x0, z0), (1, 0), w, d), 1: ((x1, z0), (0, 1), d, w), 2: ((x1, z1), (-1, 0), w, d), 3: ((x0, z1), (0, -1), d, w)}[quarter]
+
+    def body(self, section, name, palette, place, start, along, size, y):
+        a, b = place(*start), place(start[0] + along[0], start[1] + along[1])
+        self.work.block(section, name, palette, a, y, b - a, size, 0.5)
+
+    def edge(self, one, k):
+        """A wall, a gate or a hedge between two houses."""
+        said = self.styles.get("edges", {}).get("hedge" if one["green"] else "wall")
+        if not said: return
+        dice = random.Random(f"{k} {one['from']}")
+        a, b = np.array(one["from"]), np.array(one["to"])
+        long = float(np.hypot(*(b - a)))
+        along, thick = (b - a) / long, said.get("thick", 0.2)
+        section = "h_%d_%d" % tuple(math.floor(v / TILE) for v in (a + b) / 2)
+        out = np.array([-along[1], along[0]])
+        self.work.block(section, dice.choice(said["kinds"]), dice.choice(said["palettes"]), a - out * thick / 2, -0.2, along, (long, one["high"] + 0.2, thick), round(dice.random(), 4))
+
+
+def dress(said, styles, out, source=b""):
+    styles = {**styles, "palettes": dict(styles["palettes"])}
+    made = Dress(styles)
+    shapes, owner = [], []
+    for i, one in enumerate(said["houses"]):
+        for part in one["parts"]: shapes.append(Polygon(corners(one, part))), owner.append(i)
+    tree, count = STRtree(shapes), {}
+    for i, one in enumerate(said["houses"]):
+        own = {k for k, o in enumerate(owner) if o == i}
+        name = made.house(one, tree, shapes, own)
+        count[name] = count.get(name, 0) + 1
+    for k, one in enumerate(said.get("edges", [])): made.edge(one, k)
+    did = save(made.work, styles, out, count, dict(houses=zlib.crc32(source), buildings=len(said["houses"])))
+    # With the palettes that were made on the way: fronts.gd wants the very styles that the records were made with.
+    (Path(out) / "styles.json").write_text(json.dumps(styles, ensure_ascii=False, separators=(",", ":")) + "\n")
+    return did
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4: raise SystemExit(__doc__)
+    raw = Path(sys.argv[1]).read_bytes()
+    print(json.dumps(dress(json.loads(raw), json.loads(Path(sys.argv[2]).read_text()), sys.argv[3], raw), ensure_ascii=False))
