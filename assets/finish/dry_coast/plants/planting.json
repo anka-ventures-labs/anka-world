@@ -11,23 +11,23 @@
     {
      "mesh": "palm_0.glb.bin",
      "far": 0,
-     "side": 10.846,
-     "height": 10.43,
-     "reach": 2.35,
+     "side": 11.491,
+     "height": 11.05,
+     "reach": 3.5,
      "triangles": [
-      6112,
-      1154
+      15044,
+      1418
      ]
     },
     {
      "mesh": "palm_1.glb.bin",
      "far": 1,
-     "side": 10.613,
-     "height": 10.2,
-     "reach": 2.35,
+     "side": 11.47,
+     "height": 11.03,
+     "reach": 3.5,
      "triangles": [
-      6112,
-      1154
+      15044,
+      1418
      ]
     }
    ],

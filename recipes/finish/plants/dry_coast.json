@@ -3,28 +3,37 @@
  "plants": {
   "palm": {
    "form": "palm",
-   "species": "fan palm with a skirt of old leaves",
-   "from": "stand-in: a sheet made for another place, sizes not measured here",
-   "height": 8.5,
-   "reach": 2.35,
+   "species": "Canary Island date palm, Phoenix canariensis: a thick stem and a round head of many feathers",
+   "from": "stand-in: proportions as the species is described, sizes not measured here",
+   "height": 7.5,
+   "reach": 3.5,
    "bark": "bark_rough",
    "bark_tone": [
     0.36,
     0.29,
     0.22
    ],
+   "bark_metres": 0.6,
    "stem": [
     [
      0,
-     0.2
+     0.42
     ],
     [
-     0.1,
-     0.15
+     0.08,
+     0.33
+    ],
+    [
+     0.8,
+     0.32
+    ],
+    [
+     0.95,
+     0.4
     ],
     [
      1,
-     0.15
+     0.3
     ]
    ],
    "leaf": {
@@ -37,8 +46,8 @@
     ],
     "tone": [
      0.25,
-     0.35,
-     0.14
+     0.34,
+     0.15
     ],
     "flip": [
      1,
@@ -48,28 +57,28 @@
     ]
    },
    "fronds": {
-    "kind": "fan",
-    "count": 44,
-    "length": 1.25,
+    "kind": "feather",
+    "count": 66,
+    "length": 3.7,
     "angle": [
-     86,
-     -62
+     88,
+     -48
     ],
-    "droop": 0.5,
-    "blade_length": 0.95,
-    "spread": 300,
-    "blades": 46,
-    "joined": 0.5,
-    "hang": 0.65,
-    "cup": 0.2,
+    "droop": 1.15,
     "stalk": 0.1,
-    "blade": 0.03,
-    "leaflet": 1,
-    "tilt": 0.9,
+    "pairs": 24,
+    "leaflet": 0.5,
+    "blade": 0.055,
+    "rows": [
+     -12,
+     12
+    ],
+    "vee": 18,
+    "rib": 0.02,
     "rib_tone": [
-     0.45,
      0.5,
-     0.22
+     0.5,
+     0.24
     ]
    },
    "seeds": [

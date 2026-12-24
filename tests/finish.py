@@ -158,6 +158,14 @@ land = cv2.imdecode(np.fromfile(work / "known/land.bin", np.uint8), cv2.IMREAD_C
 assert (land == dress.SPLIT).any() and (land == d.rows.index("sand")).any()
 assert len(d.plants["avenue"]) > 6 and len(d.plants["tiered"]) > 6 and len(d.plants["shrub"]) > 100 and len(d.plants.get("street", [])) < 3, {k: len(v) for k, v in d.plants.items()}
 kinds = d.how["walls"]["kinds"]
+# Shops side by side sell different things.
+signs, index_ = d.how["walls"].get("signs", []), json.loads((d.out / "fronts/index.json").read_text())
+shops = np.fromfile(d.out / "fronts/records.bin", "<f4").reshape(-1, index_["fields"])
+shops = shops[np.isin(shops[:, 12], [k for k, n in enumerate(index_["kinds"]) if n.split(" of ")[0] == "shop"])]
+at = shops[:, [3, 11]] + shops[:, [0, 8]] * shops[:, 16:17] / 2
+trade = np.array([zlib.crc32(signs[min(int(x * 3 % 1 * len(signs) * 0.9999), len(signs) - 1)]["trade"].encode()) for x in shops[:, 19]])
+near_ = np.hypot(*(at[:, None] - at[None]).transpose(2, 0, 1)) + np.eye(len(at)) * 99
+assert len(at) > 10 and (near_.min(1) < 8).sum() > 4 and ((near_ < 8) & (trade[:, None] == trade[None])).sum() == 0, "two of a trade side by side"
 assert d.things.get("car") and all(d.land.at(r[0], r[2]) in (CODE["pavement"], CODE["path"], CODE["ground"]) for r in d.things["car"]), "Cars before houses"
 assert kinds["tube balcony of tube"]["washing"] == 1.0 and kinds["shop of tube"]["signs"] == 0.2 and "washing" not in kinds["shop of tube"] and "washing" not in kinds["tube balcony"]
 refused("No ground called", work / "town_left", work / "other", "tropical_city", {"ground": {"areas": [{"row": "cheese", "ring": [[0, 0], [1, 0], [1, 1]]}]}})

@@ -21,7 +21,7 @@ const TABLE := [
 	["signs", "cheeks", "courses", "flutes"],               # the share of boards that a shop has written on. 0: no side walls in the opening, for a recess that runs on from cell to cell. Metres between grooves across the wall, and up it
 	["panel", "panel_over"],                                # a framed panel of lattice under the window, and one over it, metres high
 	["pilaster", "pilaster_out", "capital", "plinth"],      # a flat pillar on each edge of the cell, half of it here and half next door, with a head and a foot of that height
-	["course_at", "course_high", "course_out", "quoin"],    # a string course at that height over the floor. Corner stones, metres long
+	["course_at", "course_high", "course_out", "quoin"],    # a string course at that height over the floor, or so far under the head if less than nothing. Corner stones, metres long
 	["cornice", "cornice_out", "dentil", "crown"],          # a moulding of three steps along the top, with teeth of that width. What stands over the opening: see WORDS
 	["awning", "awning_drop", "bracket", "crown_high"],     # a striped sheet over the opening, how far out and down. Stone arms under a balcony, metres high
 	["ribs", "rib", "rib_wide", "arms"],                     # so many flat pillars in the middle of the cell, how wide each and all of them are, under one capital. Steel arms under the hood, or under a course that stands out as far as an awning does, metres high
@@ -368,7 +368,9 @@ static func _classical(s: RefCounted, v: Callable, l: float, r: float, head: flo
 			pillar.call(0.5, a, a + one, "rlf")
 		head_.call(0.5, -all * 0.5, all * 0.5, "rlf", 0.05, 0.05)
 	var high: float = v.call("course_high")
-	if high > 0.0: s.box(o, at.call(0, v.call("course_at")), x, at.call(0, v.call("course_at") + high, v.call("course_out")), int(v.call("course_slot")), "tbf")
+	# Counted down from the head where it is less than nothing, as boards are: the lowest storey reaches below the ground.
+	var from_top: bool = v.call("course_at") < 0.0
+	if high > 0.0: s.box(y if from_top else o, at.call(0, v.call("course_at")), y + x if from_top else x, at.call(0, v.call("course_at") + high, v.call("course_out")), int(v.call("course_slot")), "tbf")
 	var stone: float = v.call("quoin")
 	if stone > 0.0:
 		for i in 10:
@@ -408,7 +410,7 @@ static func _classical(s: RefCounted, v: Callable, l: float, r: float, head: flo
 	var sheet: bool = high > 0.0 and v.call("course_out") > 0.5
 	if steel > 0.0 and (sheet or v.call("hood") > 0.0):
 		var far: float = v.call("course_out") if sheet else v.call("hood_out")
-		var hung := o if sheet else y
+		var hung := o if sheet and v.call("course_at") >= 0.0 else y
 		var up: float = v.call("course_at") if sheet else -head
 		for i in 4:
 			var t := (i + 0.5) / 4.0

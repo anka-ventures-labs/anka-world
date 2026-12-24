@@ -271,6 +271,30 @@ class Bake:
         self.flat(section, [ring, *r["holes"]], deck, base, style.get("deck", 12))
         self.crown(section, style, base, ring, deck, top, dice, roles, edges, r["holes"])
 
+    def neighbours(self, signs):
+        """No two shops of one trade side by side, and none of one name in sight of each other: a board that would repeat a near one takes another. `signs` as
+        fronts.gd has them, chosen by the seed as anka_row() does in front.gdshaderinc."""
+        if len(signs) < 4: return
+        own = {i for name, i in self.kinds.items() if (lambda k: k.get("hood") and k.get("hood_slot") == "sign" and k.get("room", 4.5) > 7)(taken(self.styles["kinds"], name))}
+        trade = [s.get("trade", s["say"]) if isinstance(s, dict) else s for s in signs]
+        hung = {}
+        for section in sorted(self.strips):
+            rows = self.strips[section]
+            for n, row in enumerate(rows):
+                if row[12] not in own: continue
+                p = (row[3] + row[0] * row[16] / 2, row[11] + row[8] * row[16] / 2)
+                cell = [int(v // 40) for v in p]
+                seen = [(math.dist(p, q), r) for i in (-1, 0, 1) for j in (-1, 0, 1) for q, r in hung.get((cell[0] + i, cell[1] + j), [])]
+                best = None
+                for k in range(14):
+                    seed = round((row[19] + k * 0.2137) % 1, 4)
+                    r = min(int(seed * 3 % 1 * len(signs) * 0.9999), len(signs) - 1)
+                    bad = sum(20 if d < 8 else 4 for d, o in seen if d < 16 and trade[o] == trade[r]) + sum(1 for d, o in seen if d < 40 and o == r)
+                    if best is None or bad < best[0]: best = (bad, seed, r)
+                    if not bad: break
+                rows[n] = (*row[:19], best[1])
+                hung.setdefault(tuple(cell), []).append((p, best[2]))
+
     def crown(self, section, style, palette, ring, deck, top, dice, roles, edges, holes=()):
         """What stands on the roof: bodies on the outline's rectangle, one for each unit where the style has units."""
         shape = Polygon(ring)
@@ -375,6 +399,7 @@ def bake(town, styles, choice, out):
             for lower, part in stacked(row, r, one["parts"]): work.house(lower, part, part["style"] or name, one, near)
         else: work.house(row, r, name, one, near)
         for screen in one.get("screens", []): work.screen(r["section"], screen)
+    work.neighbours(styles.get("signs", []))
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     names = lambda s: tuple(int(v) for v in s.split("_")[1:])

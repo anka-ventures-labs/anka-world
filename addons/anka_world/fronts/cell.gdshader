@@ -107,7 +107,7 @@ void fragment() {
 		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share);
 		// A mirror as strong as the glass and its coating are, seen straight on. What passes comes back from the room.
 		float mirror;
-		vec3 street = anka_pane(d, vec2(v_along.x, v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0)), tint.a, v_seed, mirror);
+		vec3 street = anka_pane(d, vec2(v_along.x, v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0)), tint.a, v_seed, anka_front_afar > 0.0 ? anka_lamplight(v_world, CAMERA_POSITION_WORLD) : vec3(0.0), mirror);
 		ALBEDO = vec3(mirror);
 		METALLIC = 1.0;
 		EMISSION = street + (dark ? anka_front_outside * tint.rgb * 0.03 : room * anka_through(tint));

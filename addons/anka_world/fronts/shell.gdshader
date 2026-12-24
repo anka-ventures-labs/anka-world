@@ -85,6 +85,7 @@ void fragment() {
 		if (below < 0.0) { slot = 2; inside = false; relief = 1.0; }
 		else under = max(under, step(below, cor2.y * clamp(fall, 0.0, 3.0)) * step(0.0, sun.z));
 	}
+	if (cor.x < 0.0) cor.x += h;
 	if (cor.y > 0.0) {
 		if (p.y > cor.x && p.y < cor.x + cor.y) { slot = int(texelFetch(anka_front_kinds, ivec2(20, v_what.y), 0).x + 0.5); inside = false; relief = 1.0; }
 		else if (p.y < cor.x) under = max(under, step(cor.x - p.y, cor.z * clamp(fall, 0.0, 3.0)) * step(0.0, sun.z));
@@ -132,7 +133,7 @@ void fragment() {
 					vec3 room = t[4].w > 7.0 ? anka_shop(b, d, vec3(w, h, t[4].w), seed, share, t[9].w, pixel) : anka_room(b, d, vec3(w, h, t[4].w), seed, share);
 					glass = true;
 					float mirror;
-					vec3 street = anka_pane(d, vec2(v_along.x, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0)), tint.a, seed, mirror);
+					vec3 street = anka_pane(d, vec2(v_along.x, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0)), tint.a, seed, anka_front_afar > 0.0 ? anka_lamplight(world, CAMERA_POSITION_WORLD) : vec3(0.0), mirror);
 					color = mix(vec3(mirror), bars.rgb, frame);
 					metal = 1.0 - frame;
 					glow = (dark ? anka_front_outside * tint.rgb * 0.03 : room * anka_through(tint)) * (1.0 - frame) + street * (1.0 - frame);

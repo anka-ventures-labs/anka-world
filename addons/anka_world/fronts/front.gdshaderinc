@@ -218,12 +218,14 @@ float anka_shop_fall(vec3 at, vec3 size) {
 
 
 // What a pane mirrors of the street, and how much of the sky it hides. `d` looks into the wall, `m` metres along the wall and over the ground.
-vec4 anka_across(vec3 d, vec2 m, float seed) {
+vec4 anka_across(vec3 d, vec2 m, float seed, vec3 lamps) {
 	if (anka_front_across.x <= 0.0) return vec4(0.0);
+	// By night the lamps that light this wall light that one too, up to where they hang.
+	vec3 outside = anka_front_outside + lamps * 0.9;
 	float z = max(d.z, 0.05), t = anka_front_across.x / z;
 	vec2 at = m + d.xy * t;
 	// Pavement and road before the houses. A mirror of this kind is a little soft.
-	if (at.y < 0.0) return vec4(anka_front_outside * mix(0.13, 0.27, smoothstep(0.75, 0.9, (m.y / max(-d.y, 1e-3)) * z / anka_front_across.x)), 1.0);
+	if (at.y < 0.0) return vec4(outside * mix(0.13, 0.27, smoothstep(0.75, 0.9, (m.y / max(-d.y, 1e-3)) * z / anka_front_across.x)), 1.0);
 	float house = floor(at.x / 6.3), high = anka_front_across.y * (0.7 + 0.6 * anka_dice(vec2(house, 3.0)));
 	vec3 tone = anka_front_across_tone * mix(0.7, 1.25, anka_dice(vec2(house, 9.0)));
 	vec2 u = vec2(fract(at.x / 2.1), fract(at.y / 3.4));
@@ -232,12 +234,12 @@ vec4 anka_across(vec3 d, vec2 m, float seed) {
 	// The nearer trees stand before them.
 	float crown = smoothstep(0.47, 0.6, anka_soft(at * vec2(0.17, 0.26) + 31.0) * 0.75 + anka_soft(at * 1.3) * 0.25) * smoothstep(2.0, 3.6, at.y);
 	tone = mix(tone, vec3(0.05, 0.08, 0.025), crown);
-	return vec4(anka_front_outside * 0.55 * tone, max(smoothstep(high + 0.25, high - 0.25, at.y), crown * smoothstep(9.5, 7.0, at.y)));
+	return vec4(outside * 0.55 * tone, max(smoothstep(high + 0.25, high - 0.25, at.y), crown * smoothstep(9.5, 7.0, at.y)));
 }
 
 // Glass over what lies behind it: how strongly it mirrors what stands across, and what is left of the sky in it. Changes `mirror` to that.
-vec3 anka_pane(vec3 d, vec2 m, float share, float seed, out float mirror) {
-	vec4 street = anka_across(d, m, seed);
+vec3 anka_pane(vec3 d, vec2 m, float share, float seed, vec3 lamps, out float mirror) {
+	vec4 street = anka_across(d, m, seed, lamps);
 	float grazing = pow(1.0 - clamp(d.z, 0.0, 1.0), 5.0);
 	mirror = share * (1.0 - street.a);
 	return street.rgb * street.a * mix(share, 1.0, grazing);
@@ -394,9 +396,23 @@ vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share) {
 	// Daylight falls off into the room, lamps shine from the ceiling.
 	vec3 day = anka_front_outside * mix(0.16 * exp(-2.2 * into) + 0.015, anka_day_in(size.xy, into * size.z), anka_front_daylight);
 	vec3 night = on ? lamp * (0.65 + 0.35 * at.y / size.y) : vec3(0.0);
+	// One lamp hangs under the middle of the ceiling. A room lit alike from wall to wall looks like a sheet of paper from the street.
+	vec3 bulb = vec3(size.x * 0.5, size.y - 0.35, size.z * 0.5);
+	if (anka_front_afar > 0.0) {
+		vec3 q = mix(at, f, bulk) - bulb;
+		night *= mix(1.0, 0.13 + 0.95 / (1.0 + 0.75 * dot(q, q)), anka_front_afar);
+	}
 	vec3 seen = color * (day + night);
 	if (on && t == ty && d.y > 0.0 && length((at.xz - size.xz * 0.5)) < 0.22) seen = lamp * 6.0;
-	vec3 hung = cloth * (anka_front_outside * 0.16 + (on ? lamp * 0.42 : vec3(0.0)));
+	// Through a curtain one sees where the lamp is, and nothing else.
+	vec2 off = p + d.xy / d.z * 0.5 * size.z - bulb.xy;
+	vec3 hung = cloth * (anka_front_outside * 0.16 + (on ? lamp * mix(0.42, 0.10 + 0.5 / (1.0 + 0.6 * dot(off, off)), anka_front_afar) : vec3(0.0)));
+	if (on && anka_front_afar > 0.0) {
+		// The shade that it wears.
+		float reach = (bulb.z) / d.z;
+		vec3 s = vec3(p, 0.0) + d * reach - bulb;
+		if (reach < t && abs(s.x) < 0.2 && abs(s.y) < 0.13) seen = lamp * (s.y > -0.1 ? 1.6 : 3.0);
+	}
 	return mix(seen, hung, drawn);
 }
 
