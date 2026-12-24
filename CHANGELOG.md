@@ -559,3 +559,4 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `tools/streets/build.py` makes a stretch of road in 84 seconds where it took more than five minutes, byte for byte the same. For each tile it had grown the whole network by three centimetres to look for kerbs.
 - `tools/landscape/onward.py`: `more` gives a stretch ground on one side for a landmark that stands off the road. Point Sur, a rock with a light station 1.5 km from Highway 1, had been left to the coarse hills.
 - `tools/streets/fetch.py` counts square kilometres, 40 at most, where square degrees allowed 44 at the equator and 27 in London.
+- A car that was left where nobody knows the ground now, two stretches back, stands as high as it stood, in a saved game too. It had sunk by 49 m. `footing.knows(x, z)` tells whether the ground is known.

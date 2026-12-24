@@ -65,6 +65,7 @@ func setup(on, among: Traffic, sheet := {}, size := {}) -> void:
 func place(at: Vector3, yaw: float) -> void:
 	release()
 	pose = Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, 0, at.z))
+	_drawn = Transform3D(pose.basis, at)
 	drive.stop(yaw)
 	_fresh = true
 	_calm()
@@ -316,6 +317,8 @@ func rescue() -> void:
 
 ## The pose to draw: on the ground, tilted by slopes, and eased over kerbs.
 func stand(dt: float) -> Transform3D:
+	# Left behind where nobody knows the ground now, it stands as it stood.
+	if ground.has_method("knows") and not ground.knows(pose.origin.x, pose.origin.z): return Transform3D(_drawn.basis, Vector3(pose.origin.x, _drawn.origin.y, pose.origin.z))
 	var now: Transform3D = ground.ride(pose, kind.axles, kind.width) if ground.has_method("ride") else pose
 	var share := 1.0 if _fresh else 1.0 - exp(-18.0 * dt)
 	_fresh = false

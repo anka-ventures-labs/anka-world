@@ -103,6 +103,13 @@ func kind(x: float, z: float) -> int:
 var beyond: Object = null
 
 
+## Whether anybody knows how high the ground is there. On a road of many stretches a car may be left in one that is no longer there.
+func knows(x: float, z: float) -> bool:
+	if slope.is_empty(): return true
+	if x >= slope.x and z >= slope.z and x <= slope.x + (slope.columns - 1) * slope.cell and z <= slope.z + (slope.rows - 1) * slope.cell: return true
+	return beyond != null and beyond.inside(x, z)
+
+
 ## The ground without its kerbs, also where no one may stand.
 func base(x: float, z: float) -> float:
 	if slope.is_empty(): return 0.0
