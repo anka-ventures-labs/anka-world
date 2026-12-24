@@ -30,9 +30,9 @@ python3 tools/weapons/build.py WORK OUT
 godot --path . --script tools/weapons/range.gd -- "$PWD/OUT" bolt_300wm
 ```
 
-Steel from 25 to 800 m, a wall of each surface, crates, posts to strike, wind, slow motion, and all 47 weapons on Q and E. The keys are on the screen. It makes them all ready first, 18 s on a cloud machine
+Steel from 25 to 800 m, a wall of each surface, posts to strike, crates, windows, a brick wall, a slab and a plaster board that break, wind, slow motion, and all 47 weapons on Q and E. The keys are on the screen. It makes them all ready first, 18 s on a cloud machine
 and some 2.2 GB of memory; `--quick` skips that and stops for a moment at each new weapon instead. The brackets make the kick stronger or weaker: that number belongs into the
-sheet as `hold.feel`. What a shot feels like can only be judged here, with a mouse and ears:
+sheet as `hold.feel`. `--break` shoots at the things that break by itself, and fails if they do not. What a shot feels like can only be judged here, with a mouse and ears:
 
 - the kick of each gun by the brackets, the wander and the breath behind the scope (aim lying down, hold Shift),
 - the sound: one's own shot, the hit coming back from far steel, stand-ins such as the bolt and the magazine,

@@ -4,7 +4,7 @@ extends RefCounted
 # Nothing is lost however small or thin the thing is, and each face knows which piece lies behind it.
 #
 # Written after measuring VoronoiShatter (MIT, github.com/robertvaradan/voronoishatter, cfce8cf): a 10 cm tile came out as nothing, a
-# window pane lost up to a quarter, and a cut took 70 to 320 ms. The idea to clip things of any shape by Godot's own CSG is from there.
+# window pane lost up to a quarter, and a cut took 58 to 320 ms. The idea to clip things of any shape by Godot's own CSG is from there.
 
 class Face:
 	var points: PackedVector3Array # round, seen from outside against the clock as Godot's front faces are

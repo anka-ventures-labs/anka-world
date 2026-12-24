@@ -1,0 +1,125 @@
+extends RigidBody3D
+# Pieces of a breakable that hang together: what still stands, or a lump that falls. One mesh for all of them.
+const HARD := 1.2 # m/s below which a landing breaks nothing
+
+static var loose: Array = [] # lumps lying about in all of the world, the oldest first
+static var most := 160 # so many of them. The oldest goes when there are more
+
+var thing: Node3D
+var bits: Array = []
+var held := false # stands or hangs, and does not move
+var _view := MeshInstance3D.new()
+var _owners := {} # bit -> its shape
+var _landed := 0.0
+var _before := [Vector3.ZERO, Vector3.ZERO] # how it went one and two steps ago: one engine tells of a landing late
+static var _rough: PhysicsMaterial
+
+
+func _init(of: Node3D = null, some: Array = []) -> void:
+	thing = of
+	bits.assign(some)
+	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+	angular_damp = 1.2 # small things do not roll on for ever
+	linear_damp = 0.15
+	continuous_cd = true # a shard is thinner than its way in one step
+	if not _rough:
+		_rough = PhysicsMaterial.new()
+		_rough.friction = 0.85
+		_rough.bounce = 0.05
+	physics_material_override = _rough
+	add_child(_view)
+
+
+func _exit_tree() -> void:
+	loose.erase(self)
+
+
+# Makes body and picture anew from the pieces that are left.
+func settle(stands: bool) -> void:
+	held = stands
+	freeze = stands
+	collision_layer = thing.layer
+	collision_mask = thing.mask
+	set_meta("surface", thing.is_.surface)
+	set_meta("breakable", thing)
+	var here := {}
+	for i in bits: here[i] = true
+	for i in _owners.keys():
+		if here.has(i): continue
+		remove_shape_owner(_owners[i])
+		_owners.erase(i)
+	var all := [[PackedVector3Array(), PackedVector3Array(), PackedFloat32Array(), PackedVector2Array()], [PackedVector3Array(), PackedVector3Array(), PackedFloat32Array(), PackedVector2Array()]]
+	var heavy := 0.0
+	for i in bits:
+		var bit: Object = thing.bits[i]
+		if not _owners.has(i):
+			_owners[i] = create_shape_owner(self)
+			shape_owner_add_shape(_owners[i], bit.shape)
+		heavy += bit.volume * thing.is_.density
+		for s in 2: for k in 4: all[s][k].append_array(bit.arrays[s][k])
+	mass = maxf(heavy, 0.005)
+	var mesh := ArrayMesh.new()
+	for s in 2:
+		if all[s][0].is_empty(): continue
+		var rows := []
+		rows.resize(Mesh.ARRAY_MAX)
+		rows[Mesh.ARRAY_VERTEX] = all[s][0]
+		rows[Mesh.ARRAY_NORMAL] = all[s][1]
+		rows[Mesh.ARRAY_TANGENT] = all[s][2]
+		rows[Mesh.ARRAY_TEX_UV] = all[s][3]
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, rows)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, thing.skin if s == 0 else thing.inside)
+	_view.mesh = mesh
+	contact_monitor = not stands and bits.size() > 1
+	max_contacts_reported = 4 if contact_monitor else 0
+	if stands or loose.has(self): return
+	loose.append(self)
+	while loose.size() > most: loose[0].leave()
+
+
+# The nearest place of it to a point of the world, by its pieces' corners and middles.
+func nearest(at: Vector3) -> Vector3:
+	var here := global_transform.affine_inverse() * at
+	var best := Vector3.ZERO
+	var far := INF
+	for i in bits:
+		var box: AABB = thing.bits[i].box
+		var p := here.clamp(box.position, box.end)
+		var d := p.distance_squared_to(here)
+		if d < far:
+			far = d
+			best = p
+	return global_transform * best
+
+
+func middle() -> Vector3:
+	var out := Vector3.ZERO
+	var all := 0.0
+	for i in bits:
+		out += thing.bits[i].centre * thing.bits[i].volume
+		all += thing.bits[i].volume
+	return global_transform * (out / maxf(all, 1e-9))
+
+
+# Too many lie about: the oldest one goes.
+func leave() -> void:
+	loose.erase(self)
+	thing.chunks.erase(self)
+	queue_free()
+
+
+# A lump that lands hard breaks on.
+func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
+	_landed -= state.step
+	var fast := maxf(_before[0].length(), _before[1].length())
+	_before = [state.linear_velocity, _before[0]]
+	if held or bits.size() < 2 or _landed > 0.0 or fast < HARD or state.get_contact_count() == 0: return
+	var lost := 0.5 * mass * maxf(fast * fast - state.linear_velocity.length_squared(), 0.0)
+	if lost < 0.5: return
+	_landed = 0.12
+	_land.call_deferred(state.get_contact_local_position(0), lost, fast)
+
+
+func _land(at: Vector3, lost: float, fast: float) -> void:
+	if not is_inside_tree() or held: return
+	thing._harm(self, at, lost, 0.15 + fast * 0.03, Vector3.ZERO, lost)
