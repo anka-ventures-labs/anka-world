@@ -88,28 +88,34 @@ class Line:
         return np.interp(along, self.along, self.high)
 
     def back(self, x, z):
-        """Metres along and out of points in the world."""
+        """Metres along and out of points in the world. Not a number for one that no way out leads to, as inside of a bend."""
         at = np.stack([np.asarray(x, float), np.asarray(z, float)], -1)
-        along = np.empty(len(at))
+        marks = np.unique(np.concatenate([np.linspace(a, b, max(2, math.ceil(b - a) + 1)) for a, b in zip(self.along, self.along[1:])]))
+        here, way, _ = self.frame(marks)
+        along = np.full(len(at), np.nan)
         for i in range(0, len(at), 4096):
-            some = at[i : i + 4096, None]
-            # The nearest stretch, however long, and past either end straight on.
-            steps = np.diff(self.flat, axis=0)
-            part = ((some - self.flat[None, :-1]) * steps).sum(-1) / (steps**2).sum(-1)
-            near = ((self.flat[None, :-1] + np.clip(part, 0, 1)[..., None] * steps - some) ** 2).sum(-1).argmin(1)
-            part = part[np.arange(len(near)), near]
-            part = np.clip(part, np.where(near == 0, -np.inf, 0), np.where(near == len(steps) - 1, np.inf, 1))
-            along[i : i + 4096] = self.along[near] + part * np.diff(self.along)[near]
-        for _ in range(40):
-            here, way, _ = self.frame(along)
-            miss = ((at - here) * way).sum(-1)
-            if not len(miss) or np.abs(miss).max() < 1e-4:
-                break
-            along = along + np.clip(miss, -5, 5)
-        here, way, out = self.frame(along)
-        # Inside of a bend there are points that no way out leads to. They are nowhere.
-        lost = np.abs(((at - here) * way).sum(-1)) > 0.05
-        return np.where(lost, np.nan, along), np.where(lost, np.nan, ((at - here) * out).sum(-1))
+            some = at[i : i + 4096]
+            # How far ahead of each mark a point lies. Where that turns to behind, its own place is in between, and there may be several.
+            ahead = some @ way.T - (here * way).sum(-1)
+            far = ((some[:, None] - here[None]) ** 2).sum(-1)
+            turns = np.where((ahead[:, :-1] >= 0) & (ahead[:, 1:] <= 0), np.minimum(far[:, :-1], far[:, 1:]), np.inf)
+            best, rows = turns.argmin(1), np.arange(len(some))
+            near = turns[rows, best]
+            low, high = marks[best].copy(), marks[best + 1].copy()
+            for _ in range(40):
+                middle = (low + high) / 2
+                spot, on, _ = self.frame(middle)
+                past = ((some - spot) * on).sum(-1) > 0
+                low, high = np.where(past, middle, low), np.where(past, high, middle)
+            found = np.where(np.isfinite(near), (low + high) / 2, np.nan)
+            # Past either end the line goes straight on.
+            for end, behind in ((0, ahead[:, 0] < 0), (-1, ahead[:, -1] > 0)):
+                aside = far[:, end] - ahead[:, end] ** 2
+                take = behind & (aside < near)
+                found, near = np.where(take, marks[end] + ahead[:, end], found), np.where(take, aside, near)
+            along[i : i + 4096] = found
+        spot, _, out = self.frame(along)
+        return along, ((at - spot) * out).sum(-1)
 
 
 # Heights

@@ -28,6 +28,12 @@ for side in (1, -1):
     s = np.array([-90.0, 5, 82, 120, 150, 151, 200, 299, 420])
     s1, d1 = lot.Line([[0, 0], [300, 0]], side).back(s, np.full(len(s), -7.0))
     assert np.abs(s1 - s).max() < 1e-3 and np.abs(np.abs(d1) - 7).max() < 1e-3, s1
+    # A corner between two long stretches, seen from its outside.
+    corner = lot.Line([[0, 0], [20, 0], [20, 20]], side)
+    s, d = np.linspace(-9, 49, 401), np.full(401, 30.0 if side > 0 else 6.0)
+    s1, d1 = corner.back(*corner.world(s, d).T)
+    if side > 0:
+        assert np.abs(s1 - s).max() < 1e-3 and np.abs(d1 - d).max() < 1e-3, (np.nanmax(np.abs(s1 - s)), np.isnan(s1).sum())
     north = lot.Line([[0, 0], [0, -10]], side)
     assert np.allclose(north.world(np.array([5.0]), np.array([2.0])), [[-2 * side, -5]])
 
