@@ -88,5 +88,13 @@
   "choose": [{"height": [0, 4.5], "style": {"low": 1}}, {"style": {"house": 1}}]
  },
  "plants": {"street": {"kinds": {"street": 3.0, "palm": 1.0}, "every": 9.0, "share": 0.75}, "yard": {"kinds": {"street": 2.0, "palm": 0.5, "shrub": 3.0}}, "tubs": {"share": 0.4}},
- "things": {"litter": {"per_ten_metres": 2.0, "tones": [[0.5, 0.42, 0.26], [0.36, 0.28, 0.17], [0.56, 0.5, 0.34]]}}
+ "things": {
+  "company": {
+   "menus": [
+    {"title": "Menù", "lines": [["Caffè", "1,20"], ["Cappuccino", "1,80"], ["Cornetto", "1,50"], ["Panino", "4,50"], ["Spritz", "5,00"]]},
+    {"title": "Oggi", "lines": [["Pasta", "9,00"], ["Insalata", "7,00"], ["Pesce", "14,00"], ["Acqua", "2,00"]]}
+   ]
+  },
+  "litter": {"per_ten_metres": 2.0, "tones": [[0.5, 0.42, 0.26], [0.36, 0.28, 0.17], [0.56, 0.5, 0.34]]}
+ }
 }

@@ -51,6 +51,10 @@ All of it goes into `over`, tested by `tests/finish.py`:
 | `plants.beds` | Hedges and flowers in rows beside a kerb: `[{"street": name, "beside": a house, "within": 95, "rows": [{"off": 0.42, "plants": ["hedge"], "every": 0.55}]}]` |
 | `walls.dress` | What people add, by style: the shares of cells with `ac`, `washing`, `plants`, `shut` (a blind let down) and `screen` (bars over all of it) |
 | `walls.sign_share`, `walls.sign_tones` | How many of the shops of a style have a sign, and pairs of ground and ink for all signs |
+| `walls.styles.NAME.zones[].rows.corner` | The side of a corner house, beside `front` and `side`: windows and shops round the corner in place of a bare wall |
+| `walls.inside` | How much of a body on a roof has to lie over its house, 0.85 in the packs. An L-shaped house once carried a row of attics across the street |
+| `life.people`, `life.hats` | Which folder of `assets/people` walks here, and how many outside wear a hat of palm leaves |
+| `life.park` | `"half"` on the pavement, or `"road"`: all wheels beside the kerb, and nobody where the road is too narrow. `town.lay_by` names the kinds of street that get a strip for it where the map says nothing |
 | `walls.mended` | Render mended in squares, 0 to 2, apart from `weather` |
 | `night.show` | `[[hour, share], ...]`: when strips and points of light on towers burn. Without it they burn as long as street lamps do |
 
@@ -60,6 +64,7 @@ Counted in a quarter of Saigon of 500 by 440 m with 1,006 houses. **Frame times 
 
 - A pixel of street reads 9 pictures instead of 5: a finer copy of the scan at one's feet, a wide one, the map of trenches and the sky share came to it. With `lean` it is 6. A wall reads 3 to 5 more than before.
 - Sky share and ground height of the whole town are one map (`environment/still.gd`), worked out beforehand. Nothing is drawn for it.
+- `finish.middle = true` before `open()`, or `-- --middle` for the starter: geometry of fronts to 62 m, trees leaf by leaf to 20 m, three quarters of the people and cars.
 - `finish.cheap = true` before `open()`, or `-- --cheap` for the starter: one copy of each scan, geometry of fronts to 45 m in place of 90, trees leaf by leaf to 14 m in place of 28, five real lamps in place of fourteen, small things half as far.
 - In the street view from the wheel: 1,294 draws and 7.9 million triangles, shadow maps counted, before scooters and whole vehicles were kept nearer to the eye. That has cut the cheap way from 6.0 to 2.6 million at 584 draws. The full
   way was not counted again. Light copies of scooters and their shadows were the largest part: `life.stands`, `life.whole` and `life.most` are the first to turn down.
