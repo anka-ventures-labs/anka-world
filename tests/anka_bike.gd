@@ -148,6 +148,7 @@ func stands(bike: Car) -> void:
 	check(bike.stand_lean() > 0.08 and bike.stand_lean() < 0.3, name + "it leans on its stand by %.2f" % bike.stand_lean())
 	check(absf(low) < 0.012 and left < -0.12, name + "the foot of its stand is %.0f mm over the ground, %.0f mm to the left" % [low * 1000, -left * 1000])
 	check(part.pivot[0] < 0.0, name + "the stand is on the left")
+	check(bike.under.global_basis.y.normalized().is_equal_approx(Vector3.UP), name + "it leans over its shade, which stays flat on the road")
 	bike.transform = Transform3D()
 	bike.stand = 0.0
 

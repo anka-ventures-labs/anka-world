@@ -415,9 +415,10 @@ func _put_far(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transfo
 	var own = _plate(row.id, model.plates)
 	for spot in sheet.get("plates", []):
 		var ahead: bool = spot.get("front", false)
-		var picture = model.fronts[model.plates.find(own)] if ahead and model.get("fronts") else own
+		var long: bool = model.get("fronts") and Car.takes_front(spot, model.get("front_size"))
+		var picture = model.fronts[model.plates.find(own)] if long else own
 		var there := Transform3D(Basis.from_euler(Vector3(spot.get("tilt", 0.0), PI if ahead else 0.0, 0)), Vector3(spot.center[0], spot.center[1], spot.center[2]) * size)
-		distant.sign_(at * there.translated_local(Vector3(0, 0, 0.012)), model.front_size if ahead and model.get("fronts") else model.plate_size, picture)
+		distant.sign_(at * there.translated_local(Vector3(0, 0, 0.012)), model.front_size if long else model.plate_size, picture)
 
 
 # Two wheels lean into a bend by as much as the bend pushes.

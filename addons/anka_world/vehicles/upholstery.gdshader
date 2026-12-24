@@ -8,6 +8,7 @@ shader_type spatial;
 // and at night by the car's own light lines and screen. All in body metres.
 render_mode cull_disabled;
 #include "../interior/windows.gdshaderinc"
+#include "../roadside/lamplight.gdshaderinc"
 uniform vec3 pigment : source_color = vec3(.1);
 uniform float metal : hint_range(0, 1);
 uniform float rough : hint_range(0, 1) = .6;
@@ -28,6 +29,9 @@ uniform vec3 sunlight = vec3(0.);
 uniform vec4 sun;
 // Light on level ground outside times its colour, as a white card would show.
 uniform vec3 groundlight = vec3(.2);
+// What a town throws about by night, windows, signs and the sky over it, on a card outside. Street lamps come from their own map, for materials
+// that Lamps.reach() was given.
+uniform vec3 nightlight = vec3(0.);
 // The eye opens to a cabin that is darker than the road.
 uniform float adapted = 1.;
 // And more so to its darkest corners: 0 for not at all.
@@ -41,6 +45,8 @@ uniform int lines = 0;
 // One lit panel, such as the centre screen.
 uniform vec3 panel_corner[4];
 uniform vec3 panel_glow = vec3(0.);
+// Share of the screen's light that seats, people and lining hand back to what does not face it, the wheel and the dashboard around it.
+uniform float panel_back = 0.;
 // Where this copy stands in the body, for a mesh that is used twice.
 instance uniform vec3 place = vec3(0.);
 varying vec3 at;
@@ -110,6 +116,8 @@ void fragment() {
 		lit += line_glow * max(0., .15 + .85 * dot(bent, to / d)) * .006 / (d + .012);
 	}
 	if (panel_glow.r + panel_glow.g + panel_glow.b > 0.) {
+		// It comes from behind, where the seats are.
+		lit += panel_glow * panel_back * (.65 + .35 * bent.z);
 		vec3 a = panel_corner[0] - p, b = panel_corner[1] - p, c = panel_corner[2] - p, e = panel_corner[3] - p;
 		// Only from the side it shows its picture to.
 		if (dot(cross(b, e), a) > 0.) {
@@ -119,8 +127,11 @@ void fragment() {
 			lit += panel_glow * max(0., dot(f, bent));
 		}
 	}
+	vec3 town = nightlight + anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.)).xyz, CAMERA_POSITION_WORLD);
+	// It comes from the side as much as from above, so more of it reaches seats and doors than the sky's alone.
+	day += town * (traced.g * traced.g + .5 * traced.b * traced.b);
 	vec3 around = (day * turned + passed) * adapted;
-	float share = dot(day, vec3(.3333)) / max(dot(skylight, vec3(.3333)), 1e-4);
+	float share = dot(day, vec3(.3333)) / max(dot(skylight + town, vec3(.3333)), 1e-4);
 	around *= pow(clamp(share * 4., .01, 1.), -lifted);
 	IRRADIANCE = vec4(around + lit * mix(1., open, .5), 1.);
 	vec3 mirror = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.)).xyz * mat3(MODEL_MATRIX);
