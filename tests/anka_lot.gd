@@ -1,6 +1,7 @@
 extends SceneTree
 # A yard on a slope with a raised pavement, as tools/streets/lot.py writes it: heights, where one may go, how cars stand, and the light copies that stand there.
 const Lot := preload("res://addons/anka_world/streets/lot.gd")
+const Parked := preload("res://addons/anka_world/streets/parked.gd")
 const Distant := preload("res://addons/anka_world/vehicles/distant.gd")
 var spare := OS.get_temp_dir().path_join("anka_lot_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()])
 var failed := false
@@ -68,6 +69,7 @@ func _initialize():
 	for row in all:
 		check(absf(row.at.origin.x - stalls[row.stall].at[0]) < 0.3 and absf(row.at.origin.z - 4.0) < 0.4 and absf(row.at.basis.z.z) > 0.99, "a car beside its stall")
 	light_copies()
+	standing(all)
 	if not failed: print("ANKA LOT OK")
 	quit(1 if failed else 0)
 
@@ -90,3 +92,27 @@ func light_copies() -> void:
 		for i in 30 - turn * 20: distant.put(folders[0], Transform3D(Basis.IDENTITY, Vector3(i * 3.0, 0, 0)), Color("#804020"))
 		distant.finish()
 	check(distant.models[folders[0]].node.multimesh.visible_instance_count == 10 and distant.models[folders[1]].node.multimesh.visible_instance_count == 0, "how many are drawn")
+
+
+# Eleven cars three metres apart: whole ones come near the eye, one a frame, and go again. Each is in the way once, whole or not.
+func standing(rows: Array) -> void:
+	var kinds := Array(DirAccess.get_directories_at("res://assets/cars")).slice(0, 2).map(func(name): return {"folder": "res://assets/cars/" + name, "paint": "#6f7274"})
+	var cars := Parked.new()
+	root.add_child(cars)
+	cars.whole = 3
+	cars.near = 12.0
+	cars.setup(rows, kinds)
+	var drawn := func() -> int: return cars.distant.models.values().reduce(func(sum, model): return sum + model.node.multimesh.visible_instance_count, 0)
+	for turn in [[Vector3(200, 1.6, 4), 0], [Vector3(3, 1.6, 10), 3], [Vector3(36, 1.6, 10), 3], [Vector3(200, 1.6, 4), 0]]:
+		for i in 5:
+			var before: int = cars.shown.size()
+			cars.sync(turn[0])
+			check(cars.shown.size() <= maxi(before, 0) + 1 and cars.shown.size() + drawn.call() == rows.size(), "a car is drawn twice, or not at all")
+		check(cars.shown.size() == turn[1], "%d whole cars from %s" % [cars.shown.size(), turn[0]])
+		for i in cars.shown: check(cars.cars[i].body.origin.distance_to(turn[0]) < 14.5, "a far one is whole")
+	for row in cars.cars:
+		var at: Vector3 = row.body.origin
+		check(cars.blocked(at, 0.2) and not cars.blocked(at + Vector3(0.05, 0, 0), 0.2, at), "a parked car is solid, but lets go")
+		var side: Vector3 = row.body.basis.x
+		check(cars.blocked(at + side * (row.half.x + 0.1), 0.2) and cars.blocked(at + row.body.basis.z * (row.half.y + 0.1), 0.2), "as wide and long as it is")
+		check(not Parked.hits(row.body, row.half, at + side * (row.half.x + 0.3), 0.2), "and no wider")

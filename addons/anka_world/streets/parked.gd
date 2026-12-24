@@ -1,0 +1,102 @@
+extends Node3D
+## Cars that stand in a car park: whole ones near the eye, light copies beyond, and all of them solid.
+##
+##   standing.setup(lot.parked(7, 0.4, kinds), kinds, {"plates": pictures, "plate_size": Vector2(0.3, 0.15)})
+##   standing.sync(eye)                                  # every drawn frame
+##   if standing.blocked(at, 0.25, before): ...          # a circle, for walkers and cars
+##
+## `kinds` are the models that lot.parked chose among: {"folder": of the car, "paint": Color or name, "share": how common}. A folder needs body and far copy.
+
+const Car := preload("../vehicles/car.gd")
+const Distant := preload("../vehicles/distant.gd")
+
+## Up close a light copy looks crumpled. Ten whole cars cost 1.5 ms on an M2 Mac mini, so this many are whole at once, and none further off than `near`.
+var near := 26.0
+var whole := 10
+## {"body": the middle of what it takes up, "half": of that, across and along, "at": the middle of its axles, "folder", "paint", "plate", "plate_size", "sheet"}
+var cars: Array = []
+var distant: Distant
+var shown := {}
+var _drawn: Array = [null]
+
+
+func setup(rows: Array, kinds: Array, plates := {}) -> void:
+	for child in get_children(): child.queue_free()
+	cars.clear()
+	shown.clear()
+	_drawn = [null]
+	distant = Distant.new()
+	add_child(distant)
+	var pictures: Array = plates.get("plates", [])
+	distant.plates(pictures)
+	for row in rows:
+		var kind: Dictionary = kinds[row.model]
+		if not distant.add(kind.folder):
+			push_error("No light copy of " + kind.folder)
+			continue
+		var sheet: Dictionary = Car.sheet_of(kind.folder)
+		var ends := Car.ends(sheet)
+		cars.append({
+			"body": row.at, "half": Vector2(sheet.size[1], ends.x + ends.y) * 0.5, "at": row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5)), "folder": kind.folder, "paint": kind.paint, "sheet": sheet,
+			"plate": pictures[(int(row.stall) * 7 + 3) % pictures.size()] if pictures else null, "plate_size": plates.get("plate_size", Vector2(0.3, 0.15)),
+		})
+
+
+## `eye` in this node's own frame, as everything here. Whole cars come one at a time, so that no frame waits for many.
+func sync(eye: Vector3) -> void:
+	if distant == null: return
+	var close := []
+	for i in cars.size():
+		var away: float = cars[i].body.origin.distance_to(eye)
+		# One that is whole stays so a little longer, or it would flicker at the edge.
+		if away < near * (1.2 if shown.has(i) else 1.0): close.append([away * (0.85 if shown.has(i) else 1.0), i])
+	close.sort()
+	close = close.slice(0, whole).map(func(row): return row[1])
+	for i in shown.keys():
+		if i in close: continue
+		shown[i].queue_free()
+		shown.erase(i)
+	for i in close:
+		if shown.has(i): continue
+		shown[i] = _bring(cars[i])
+		break
+	var now := shown.keys()
+	if now == _drawn: return
+	_drawn = now
+	distant.begin()
+	for i in cars.size():
+		if shown.has(i): continue
+		var row: Dictionary = cars[i]
+		distant.put(row.folder, row.at, Color(row.paint))
+		if row.plate == null: continue
+		for plate in row.sheet.get("plates", []):
+			var there := Transform3D(Basis.from_euler(Vector3(plate.get("tilt", 0.0), PI if plate.get("front", false) else 0.0, 0)), Vector3(plate.center[0], plate.center[1], plate.center[2]))
+			distant.sign_(row.at * there.translated_local(Vector3(0, 0, 0.012)), row.plate_size, row.plate)
+	distant.finish()
+
+
+## Whether a circle of `r` runs into one of them. Who is too near already may go away: `before` is where it came from.
+func blocked(at: Vector3, r: float, before := Vector3.INF) -> bool:
+	for car in cars:
+		if hits(car.body, car.half, at, r, before): return true
+	return false
+
+
+## The same for any box: `box` its middle, `half_of` its half across and along.
+static func hits(box: Transform3D, half_of: Vector2, at: Vector3, r: float, before := Vector3.INF) -> bool:
+	var off := Vector2(box.origin.x - at.x, box.origin.z - at.z).length()
+	if off > half_of.length() + r: return false
+	var q := box.affine_inverse() * at
+	if Vector2(maxf(absf(q.x) - half_of.x, 0.0), maxf(absf(q.z) - half_of.y, 0.0)).length() >= r: return false
+	return not (before.is_finite() and off > Vector2(box.origin.x - before.x, box.origin.z - before.z).length())
+
+
+func _bring(row: Dictionary) -> Car:
+	var car := Car.new()
+	add_child(car)
+	var how := {"pigment": row.paint, "throws": false, "probe": false}
+	if row.plate != null: how.merge({"plate": row.plate, "plate_size": row.plate_size})
+	car.open(row.folder, how)
+	car.transform = row.at
+	car.put(0.0)
+	return car
