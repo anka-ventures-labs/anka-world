@@ -53,6 +53,13 @@ var _trades := PackedStringArray()
 var _more: Array[ShaderMaterial] = []
 var _loading: Dictionary
 var _shaded := Vector3.INF
+## Metres over the ground above which only the box of a house throws a shadow, if there are any (`boxes`, with `together`). A tower of forty storeys has thousands
+## of cells, and all but the lowest are far off for whoever stands at its foot.
+var tall := 24.0
+# Whether houses throw the shadows of boxes, and what is added to the number of a mesh for cells so high up that only the box throws one.
+var _boxed := false
+const HIGH := 100000
+var _grid := {}
 var _strips: Array[MultiMeshInstance3D] = []
 var _shadow_box := ShaderMaterial.new()
 var _stale := {}
@@ -352,26 +359,42 @@ func boxes(outlines: PackedFloat32Array, foot := -0.5) -> void:
 	_shadow_box.shader = load(HERE + "box.gdshader")
 	_shadow_box.set_shader_parameter("anka_front_shade", shade)
 	_more.append(_shadow_box)
+	_boxed = true
 	var by := {}
+	_grid.clear()
+	var lowest := INF
+	for row in index.get("sections", []): lowest = minf(lowest, row.low[1])
+	for row in index.get("sections", []):
+		for x in range(floori(row.low[0] / 64.0), floori(row.high[0] / 64.0) + 1):
+			for z in range(floori(row.low[2] / 64.0), floori(row.high[2] / 64.0) + 1):
+				if not _grid.has(Vector2i(x, z)): _grid[Vector2i(x, z)] = []
+				_grid[Vector2i(x, z)].append(row)
 	for i in range(0, outlines.size(), 5):
 		var a := Vector2(outlines[i], outlines[i + 1])
 		var b := Vector2(outlines[i + 2], outlines[i + 3])
 		var middle := (a + b) * 0.5
 		var key := Vector2i(floori(middle.x / 384.0), floori(middle.y / 384.0))
-		if not by.has(key): by[key] = [PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
+		if not by.has(key): by[key] = [PackedVector3Array(), PackedVector2Array(), PackedInt32Array(), PackedVector2Array()]
 		var part: Array = by[key]
 		# Half a metre inside, or it would darken doors and balconies of the wall itself.
 		var way := (b - a).normalized() * 0.5
 		var in_ := Vector2(-way.y, way.x)
 		var first: int = part[0].size()
 		part[0].append_array([Vector3(a.x + in_.x, foot, a.y + in_.y), Vector3(b.x + in_.x, foot, b.y + in_.y), Vector3(b.x + in_.x, outlines[i + 4], b.y + in_.y), Vector3(a.x + in_.x, outlines[i + 4], a.y + in_.y)])
-		for k in 4: part[1].append(middle)
+		# Over that height the cells of a wall leave it to the box, even near by. Where two sections meet on a slope the lower one counts, for a gap would let the sun through.
+		var over := INF
+		for row in _sections_at(a, b) if outlines[i + 4] > lowest + tall else []:
+			if minf(a.x, b.x) <= row.high[0] and maxf(a.x, b.x) >= row.low[0] and minf(a.y, b.y) <= row.high[2] and maxf(a.y, b.y) >= row.low[2]: over = minf(over, row.low[1])
+		for k in 4:
+			part[1].append(middle)
+			part[3].append(Vector2(over + tall if is_finite(over) and together else 1e6, 0.0))
 		part[2].append_array([first, first + 1, first + 2, first, first + 2, first + 3])
 	for key in by:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = by[key][0]
 		arrays[Mesh.ARRAY_TEX_UV] = by[key][1]
+		arrays[Mesh.ARRAY_TEX_UV2] = by[key][3]
 		arrays[Mesh.ARRAY_INDEX] = by[key][2]
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -382,6 +405,14 @@ func boxes(outlines: PackedFloat32Array, foot := -0.5) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		add_child(node)
 	for node in _strips: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+# The sections that a wall may reach into.
+func _sections_at(a: Vector2, b: Vector2) -> Array:
+	var out := []
+	for x in range(floori(minf(a.x, b.x) / 64.0), floori(maxf(a.x, b.x) / 64.0) + 1):
+		for z in range(floori(minf(a.y, b.y) / 64.0), floori(maxf(a.y, b.y) / 64.0) + 1): out.append_array(_grid.get(Vector2i(x, z), []))
+	return out
 
 
 func _triangles(kind: int) -> int:
@@ -444,7 +475,7 @@ func _cast(one: Dictionary) -> void:
 	if together:
 		if one.throws != on:
 			one.throws = on
-			for mesh in one.parts: _stale[mesh] = true
+			for mesh in one.parts: _stale[mesh % HIGH] = true
 		return
 	for part in one.node.get_children(): part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -460,8 +491,10 @@ func fill(at: Vector3) -> void:
 ## A section's strips as cells: {mesh: buffer for a MultiMesh}. Runs on any thread.
 func cells(row: Dictionary) -> Dictionary:
 	var out := {}
+	var upper: float = row.low[1] + tall if _boxed and together else INF
 	for run in _runs(row.strips):
 		var buffer := PackedFloat32Array()
+		var tops := PackedFloat32Array()
 		var at := 0
 		for i in range(run[1], run[2]):
 			var one := _records.slice(i * FIELDS, (i + 1) * FIELDS)
@@ -471,11 +504,16 @@ func cells(row: Dictionary) -> Dictionary:
 			for storey in int(one[14]):
 				one[7] = y + storey * high
 				one[19] = fposmod(seed_ + storey * 0.61803, 1.0)
-				buffer.append_array(one)
+				if one[7] > upper: tops.append_array(one)
+				else: buffer.append_array(one)
 				at += FIELDS
 		var mesh := _worn[run[0]]
-		if out.has(mesh): out[mesh].append_array(buffer)
-		else: out[mesh] = buffer
+		for k in 2:
+			var some := tops if k else buffer
+			if some.is_empty(): continue
+			var key := mesh + HIGH * k
+			if out.has(key): out[key].append_array(some)
+			else: out[key] = some
 	return out
 
 
@@ -484,10 +522,10 @@ func _finish() -> void:
 	_task = -1
 	if together:
 		var all := 0
-		for mesh in _made: all += _made[mesh].size() / FIELDS * _triangles(mesh)
+		for mesh in _made: all += _made[mesh].size() / FIELDS * _triangles(mesh % HIGH)
 		shown[_loading.id] = {"parts": _made, "row": _loading, "triangles": all, "box": _box(_loading), "throws": _away(_loading, _shaded) < shade + 4.0 if _shaded != Vector3.INF else true}
 		counted.near_triangles += all
-		for mesh in _made: _stale[mesh] = true
+		for mesh in _made: _stale[mesh % HIGH] = true
 		_made = {}
 		return
 	var node := Node3D.new()
@@ -514,9 +552,10 @@ func _gather() -> void:
 			var buffer := PackedFloat32Array()
 			var box := AABB()
 			for one in shown.values():
-				if one.throws != throws or not one.parts.has(mesh): continue
-				box = one.box if buffer.is_empty() else box.merge(one.box)
-				buffer.append_array(one.parts[mesh])
+				for part in [mesh, mesh + HIGH]:
+					if (one.throws and part == mesh) != throws or not one.parts.has(part): continue
+					box = one.box if buffer.is_empty() else box.merge(one.box)
+					buffer.append_array(one.parts[part])
 			var key := Vector2i(mesh, int(throws))
 			var node: MultiMeshInstance3D = _all.get(key)
 			if node: node.visible = not buffer.is_empty()
@@ -544,7 +583,7 @@ func _gather() -> void:
 func _drop(id: String) -> void:
 	counted.near_triangles -= shown[id].triangles
 	if together:
-		for mesh in shown[id].parts: _stale[mesh] = true
+		for mesh in shown[id].parts: _stale[mesh % HIGH] = true
 		shown.erase(id)
 		return
 	counted.near_nodes -= shown[id].node.get_child_count()
