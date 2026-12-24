@@ -30,6 +30,17 @@ driver.position = eyes    # the origin is between the eyes, -Z is ahead
 driver.look(0.4)          # radians to the left
 ```
 
+## Standing about
+
+`standing.gd` draws somebody who looks round, talks or takes a picture as a real person did when it was recorded: one mesh, one draw, bent on the graphics card. `visitors.gd` puts several on
+the ground, solid for who walks. Eight are ready in [assets/people/lookout](../../../assets/people/lookout). They hold up from three metres on. Between this and the player's own company
+lies whoever is seen close: use the skinned character above for that.
+
+```gdscript
+visitors.set_down(rows, "res://assets/people/lookout", town.footing)     # [{"at": [x, z], "yaw": 0, "who": "f17", "habits": {"look": 2, "picture": 1}}, ...]
+visitors.step(delta, camera_position)
+```
+
 ## Steps
 
 1. **Maps, once per character.** `tools/person_maps.py SPEC SOURCE OUT` tells
@@ -82,7 +93,8 @@ bake wear the garment, set the others’ body material `tuck` to zero.
 
 `tests/anka_people.gd` (headless) checks shade and curvature against known
 shapes and cuts one garment to two bodies in different frames and units.
-`tests/person_maps.py` checks the maps on a drawn atlas.
+`tests/person_maps.py` checks the maps on a drawn atlas. `tests/stand_person.py` and `tests/anka_visitors.gd` check who stands about, and `tests/anka_visitors_views.gd`, which needs a GPU, that nobody leaves their way
+between two recorded frames.
 `tests/anka_people_views.gd` needs a GPU: skin returns what paint does, the
 edge of the light is red, hair shines across its strands, and a card looks
 the same from behind.
