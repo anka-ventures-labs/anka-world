@@ -6,7 +6,7 @@
 	"hold": {"shoulder": 30.0, "aim": 14.0, "lever": 0.03},
 	"flash": [0.12, 3.0],
 	"case": [[0, 0.0061], [0.0012, 0.0061], [0.0013, 0.0053], [0.003, 0.0053], [0.0035, 0.00605], [0.0228, 0.006]],
-	"sound": "shot_38",
+	"sound": "shot_45",
 	"moves": {
 		"lift": 0.0,
 		"draw": 0.03,
@@ -32,7 +32,7 @@
 		"body.group": "ESTIMATE",
 		"body.zero": "The game's choice",
 		"flash": "ESTIMATE, by eye",
-		"sound": "STAND-IN. A .38 Special revolver. No .45 has been recorded",
+		"sound": "STAND-IN. Two .45 pistols in an open field, Cooper and Shaw, CC0",
 		"case": "Rim 12.2, base 12.1, neck 12.0, length 22.8 mm, page of load.mass. Groove ESTIMATE",
 		"moves": "For the model of tools/weapons/recipes/smg_modern.json. ESTIMATE, set by how far the parts can go and by its painted marks",
 		"hold": "ESTIMATE. Set by eye against film before calling it finished. The real one is known for little muzzle rise, so the lever is short"

@@ -1,21 +1,69 @@
 {
 	"name": "Staff",
-	"source": {
-		"credit": "\"10 Polearms\" (https://sketchfab.com/3d-models/10-polearms-31f7cd2d75914dc2af54a360039a1a05) by Gintoki1234 (https://sketchfab.com/Gintoki1234), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: one of ten taken out, turned, made slimmer.",
-		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-057/31f7cd2d75914dc2af54a360039a1a05.glb",
-		"sha256": "6871baccbc8475fff421a947d12a833d78ee91b68e1ec4b7e753ef2b3d21c670"
-	},
-	"about": "Metres. A staff with iron sleeves and studs on both ends and gilt patterns between them. Fancy: nearest to the Chinese wolf-tooth club (langyabang), which has one studded head. ESTIMATE: 1.82 m, the size its author drew it at, about as high as a man. Everything but the length is made 0.78 as large: the middle was 42 mm thick and is 33 mm now, the ends 52 mm over the studs. The grip is the rear hand, 0.5 m from the end; the far end strikes, a blow with the near end is not in the set of swings.",
-	"scale": 1.0,
-	"turn": [[0.0, 0.0, 0.78], [-0.78, 0.0, 0.0], [0.0, -1.0, 0.0]],
-	"origin": [0.0, 1e-06, -0.5],
-	"only": ["Battle"],
+	"source": {"made": true, "credit": "Made for this repository, from nothing but this recipe."},
+	"about": "Metres. A plain long staff of white wax wood, a kind of ash, one peeled young stem: thick at the rear hand and thin at the far end. Length 1.829 m (72 in), 31.75 mm thick at the butt and 21.6 mm at the tip (1.25 and 0.85 in) are PUBLISHED for a natural staff of this kind, https://wle.com/products/natural-finish-single-tapered-wax-wood-staff, as quoted by a search, page not opened. That it is one stem with its bark taken off, of natural taper and neither quite smooth nor quite straight is from https://www.kungfudirect.com/southern-wax-wood-bo-staff, quoted the same way. ESTIMATE: how much it bends (5 mm), how large and how many its knots are, all colours. The knots stand in pairs, each pair a quarter turn from the last, as twigs of an ash do. No photograph was laid beside it. The grip is the rear hand, 0.5 m from the thick end.",
 	"rest": "Body",
-	"nodes": {
-		"Base": {"at": [0.0, 0.0, -0.86]},
-		"Tip": {"at": [0.0046, 0.0, -1.3164]},
-		"Grip": {"at": [0.0, 0.0, 0.0]},
-		"Fore": {"at": [0.0, 0.0, -0.42]}
+	"reach": 0.0014,
+	"dirt": [70, 56, 40],
+	"nodes": {"Base": {"at": [0.0024, -0.0007, -0.86]}, "Tip": {"at": [-0.0012, 0.0005, -1.329]}, "Grip": {"at": [0, 0, 0]}, "Fore": {"at": [0, 0, -0.42]}},
+	"limbs": [
+		{
+			"name": "Shaft",
+			"material": "Shaft",
+			"finish": "waxwood",
+			"sides": 20,
+			"step": 0.022,
+			"ends": [0.005, 0.004],
+			"path": [
+				[0.001, -0.002, 0.5],
+				[-0.0022, 0.0006, 0.27],
+				[0.0002, 0.0008, 0.0],
+				[0.003, -0.0024, -0.26],
+				[-0.0014, -0.004, -0.52],
+				[0.0028, -0.0006, -0.8],
+				[0.0014, 0.0034, -1.06],
+				[-0.0012, 0.0005, -1.329]
+			],
+			"size": [0.03175, 0.0309, 0.0292, 0.0277, 0.0266, 0.025, 0.0233, 0.0216],
+			"knots": [
+				[0.1138, 10, 0.009, 0.00058],
+				[0.1186, 207, 0.0138, 0.00101],
+				[0.2651, 123, 0.0088, 0.00097],
+				[0.4177, 220, 0.0117, 0.00131],
+				[0.417, 390, 0.0115, 0.00081],
+				[0.7123, 571, 0.0126, 0.00107],
+				[0.8785, 471, 0.0092, 0.00058],
+				[0.8751, 663, 0.0091, 0.00073],
+				[1.0229, 582, 0.0085, 0.00069],
+				[1.022, 780, 0.0091, 0.0006],
+				[1.1676, 661, 0.0105, 0.00074],
+				[1.1732, 857, 0.0075, 0.00088],
+				[1.388, 770, 0.0085, 0.00072],
+				[1.5812, 846, 0.0078, 0.00065],
+				[1.7161, 937, 0.0076, 0.00059],
+				[1.7118, 1113, 0.0114, 0.00073]
+			]
+		}
+	],
+	"finishes": {
+		"waxwood": {
+			"from": [222, 200, 165],
+			"rough": 0.52,
+			"metal": 0,
+			"smudge": 0,
+			"mottle": 0.1,
+			"grain": 0.004,
+			"colour": [214, 190, 150],
+			"wood": {
+				"dark": [128, 92, 54],
+				"lines": 0.6,
+				"pores": 0.55,
+				"scraped": 0.00022,
+				"bark": {"colour": [112, 82, 54], "much": 0.42},
+				"hands": [[0.0, 0.13, 0.8], [-0.42, 0.15, 0.75], [-0.9, 0.2, 0.3]],
+				"handled": [208, 166, 114]
+			}
+		}
 	},
-	"materials": {}
+	"materials": {"Shaft": {"size": 2048, "finishes": ["waxwood"], "scratches": 50}}
 }

@@ -4,6 +4,8 @@ extends RefCounted
 ## Godot 4.7.2 never quits if a task of low priority still waits for its turn at that moment (`WorkerThreadPool::exit_languages_threads`): a thread that sees one waiting
 ## goes back to sleep, and nobody wakes it to look again. Tasks are of low priority unless told otherwise. A group is done with its last element, while helpers
 ## that found nothing to do may still wait, so `wait_for_group_task_completion` is not enough. It took a busy machine, and one run in fifty.
+## Known to Godot as https://github.com/godotengine/godot/issues/126038, which names 4.8 beta 4 too. Its main code had no repair on 24 December 2026. `settle()` can go once that is repaired in the Godot we use and
+## `tests/anka_quit.gd -- none` comes to an end.
 ## The other way not to quit: a lambda given to `add_task` that nobody ever waits for.
 
 

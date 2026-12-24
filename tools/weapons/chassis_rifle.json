@@ -2,7 +2,7 @@
 	"name": "ChassisRifle",
 	"source": {
 		"title": "Sniper Rifle",
-		"credit": "\"Sniper Rifle\" by awakov_dawid (sketchfab.com/awakov_dawid), CC BY 4.0, changed: see tools/weapons/README.md",
+		"credit": "\"Sniper Rifle\" (https://sketchfab.com/3d-models/sniper-rifle-e5930a4ddbec4cae9909706e29c8d55a) by awakov_dawid (https://sketchfab.com/awakov_dawid), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled and levelled, parts regrouped, brands removed, all surfaces repainted, a suppressor added.",
 		"page": "https://sketchfab.com/3d-models/sniper-rifle-e5930a4ddbec4cae9909706e29c8d55a",
 		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/e5930a4ddbec4cae9909706e29c8d55a.glb",
 		"licence": "https://creativecommons.org/licenses/by/4.0/",
