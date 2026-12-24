@@ -24,6 +24,7 @@ var cars: Array = []
 var distant: Distant
 var shown := {}
 var _drawn: Array = [null]
+var _mid := {}
 # The ground that knows them as blocks, and under which names.
 var _footing
 var _solid := []
@@ -46,6 +47,7 @@ func setup(rows: Array, kinds: Array, plates := {}) -> void:
 	for child in get_children(): child.queue_free()
 	cars.clear()
 	shown.clear()
+	_mid.clear()
 	_drawn = [null]
 	distant = Distant.new()
 	add_child(distant)
@@ -121,7 +123,11 @@ func sync(eye: Vector3) -> void:
 		if shown.has(i): continue
 		shown[i] = _bring(cars[i])
 		break
-	var now := shown.keys()
+	# Those a few steps away are their richer copy, where there is one.
+	for i in cars.size():
+		if cars[i].body.origin.distance_to(eye) < near * (1.8 if _mid.has(i) else 1.6): _mid[i] = true
+		else: _mid.erase(i)
+	var now := [shown.keys(), _mid.keys()]
 	if now == _drawn: return
 	_drawn = now
 	distant.begin()
@@ -131,7 +137,7 @@ func sync(eye: Vector3) -> void:
 		if shown.has(i):
 			distant.throw(row.folder, row.at)
 			continue
-		distant.put(row.folder, row.at, Color(row.paint))
+		distant.put(row.folder, row.at, Color(row.paint), 0, {}, true, false, _mid.has(i))
 		if row.plate == null: continue
 		for plate in row.sheet.get("plates", []):
 			var there := Transform3D(Basis.from_euler(Vector3(plate.get("tilt", 0.0), PI if plate.get("front", false) else 0.0, 0)), Vector3(plate.center[0], plate.center[1], plate.center[2]))

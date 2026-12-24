@@ -18,6 +18,7 @@ const VERSION := 1
 ## Set by tools/play/pack.gd: pack whatever is asked for and not there yet.
 static var packing := false
 static var _asked := {}
+static var _told := false
 
 
 ## `sources` are the files that it is made of, `make` returns the Image with its mipmaps. `how` tells apart two pictures out of the same files.
@@ -51,9 +52,12 @@ static func _name(sources: Array, how: String) -> String:
 
 static func _read(sources: Array, how: String) -> Array:
 	# Where nobody has packed anything the sources need not be read twice.
-	if not packing and not DirAccess.dir_exists_absolute(folder): return []
+	if not packing and not DirAccess.dir_exists_absolute(folder):
+		if not _told and DisplayServer.get_name() != "headless" and OS.has_feature("editor"): print("The pictures of this place are not packed, so the graphics card holds four times as much of them. Once: godot --headless --path game --script .../tools/play/pack.gd")
+		_told = true
+		return []
 	var path := _name(sources, how)
-	_asked[path.get_file()] = true
+	_asked[path.get_file()] = sources
 	if not OS.has_feature("bptc") or not FileAccess.file_exists(path): return []
 	var file := FileAccess.open(path, FileAccess.READ)
 	var about = JSON.parse_string(file.get_line())
@@ -85,10 +89,14 @@ static func _pack(images: Array, sources: Array, how: String) -> Array:
 	return out
 
 
-## Takes away files that nobody has asked for since the game began. Returns how many stay.
+## Takes away files that nobody has asked for since the game began, and writes down what the others were made from, for tools/play/packed.py. Returns how many stay.
 static func tidy() -> int:
 	var stay := 0
 	for name in DirAccess.get_files_at(folder) if DirAccess.dir_exists_absolute(folder) else PackedStringArray():
 		if _asked.has(name): stay += 1
 		elif name.ends_with(".bin"): DirAccess.remove_absolute(folder.path_join(name))
+	var from := {}
+	for name in _asked:
+		for path in _asked[name]: from[path] = FileAccess.get_md5(path)
+	if stay: FileAccess.open(folder.path_join("packed.json"), FileAccess.WRITE).store_string(JSON.stringify({"about": "Written by tools/play/pack.gd: what the pictures here were made from", "from": from}, " "))
 	return stay

@@ -58,6 +58,7 @@ func _initialize() -> void:
 	Pictures._asked.clear()
 	Pictures.packing = true
 	Pictures.one([source], make)
-	check(Pictures.tidy() == 1 and DirAccess.get_files_at(Pictures.folder).size() == 1, "old files stay")
+	check(Pictures.tidy() == 1 and Array(DirAccess.get_files_at(Pictures.folder)).filter(func(f): return f.ends_with(".bin")).size() == 1, "old files stay")
+	check(JSON.parse_string(FileAccess.get_file_as_string(Pictures.folder.path_join("packed.json"))).from == {source: FileAccess.get_md5(source)}, "nobody knows what it was made from")
 	if not failed: print("ANKA PICTURES OK")
 	quit(int(failed))

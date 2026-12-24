@@ -60,6 +60,16 @@ func add(folder: String) -> bool:
 	# Shadows have a copy of their own: it also stands where a whole vehicle does, and only as far off as somebody sees a shadow.
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	# A richer copy for those a few steps away, if the folder has one of its own: a taxi does not borrow that of the plain car. It wears the same finishes and throws no shadow: the light one does.
+	var mid: MultiMeshInstance3D
+	var richer := folder.path_join("mid.glb.bin")
+	if FileAccess.file_exists(richer):
+		mid = node.duplicate()
+		mid.multimesh = MultiMesh.new()
+		mid.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		mid.multimesh.use_custom_data = true
+		mid.multimesh.mesh = whole(PackedStringArray([richer]), sheet, slots)
+		add_child(mid)
 	var shade := MultiMeshInstance3D.new()
 	shade.multimesh = MultiMesh.new()
 	shade.multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -76,7 +86,7 @@ func add(folder: String) -> bool:
 	plain.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	plain.multimesh.mesh = hull(node.multimesh.mesh)
 	add_child(plain)
-	models[folder] = {"node": node, "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
+	models[folder] = {"node": node, "mid": mid, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
 	return true
 
@@ -201,15 +211,16 @@ static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> A
 func begin() -> void:
 	for folder in models:
 		models[folder].rows.clear()
+		models[folder].mids.clear()
 		models[folder].thrown.clear()
 		models[folder].hulls.clear()
 	_signs.clear()
 
 
-## `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's.
-func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}, shadow := true, plain := false) -> void:
+## `near`: the richer copy, mid.glb.bin, if the folder has one. `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's.
+func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}, shadow := true, plain := false, near := false) -> void:
 	if shadow: throw(folder, at, plain)
-	models[folder].rows.append([at, paint, lamps, _coats(folder, also) if also else 0])
+	models[folder]["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also else 0])
 
 
 ## The shadow of a whole vehicle of that folder. A light copy throws its own: see `put`. `plain`: that of its hull, for one so far off that nobody sees the difference.
@@ -284,13 +295,15 @@ func sign_(at: Transform3D, size: Vector2, picture, glows := false) -> void:
 
 func finish() -> void:
 	for folder in models:
-		var rows: Array = models[folder].rows
-		var to := _room(models[folder].node.multimesh, rows.size())
-		for i in rows.size():
-			to.set_instance_transform(i, rows[i][0])
-			to.set_instance_custom_data(i, told(rows[i]))
+		for pair in [["node", "rows"], ["mid", "mids"]]:
+			if models[folder][pair[0]] == null: continue
+			var rows: Array = models[folder][pair[1]]
+			var many := _room(models[folder][pair[0]].multimesh, rows.size())
+			for i in rows.size():
+				many.set_instance_transform(i, rows[i][0])
+				many.set_instance_custom_data(i, told(rows[i]))
 		var thrown: Array = models[folder].thrown
-		to = _room(models[folder].shade.multimesh, thrown.size())
+		var to := _room(models[folder].shade.multimesh, thrown.size())
 		for i in thrown.size(): to.set_instance_transform(i, thrown[i])
 		_bound(models[folder].shade, thrown, models[folder].long)
 		var hulls: Array = models[folder].hulls

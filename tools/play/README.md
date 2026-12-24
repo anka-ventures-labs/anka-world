@@ -11,11 +11,26 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
 | `compare_views.py` | `python3 compare_views.py BEFORE AFTER --sheet changed.png --expect pier`: how far each fixed view moved, and those that did side by side |
 | `bar.py` | `python3 bar.py game build/views --sheet bar.jpg --photos mine.json --best FOLDER`: what is still measurably bare, and the views beside those of an earlier place and of the real street |
 | `cost.gd` | `godot --path game --script .../cost.gd -- --only drive-day`: draws and triangles by view and part, and what the game holds in memory against a budget of 3,000 MB |
-| `pack.gd` | `godot --headless --path game --script .../pack.gd`: packs pictures for the graphics card into `data/pictures`, a quarter of their memory. Once, and again after new scans, plants or cars. See `addons/anka_world/pictures.gd` |
+| `pack.gd` | `godot --headless --path game --script .../pack.gd`: packs pictures for the graphics card into `data/pictures`, a quarter of their memory. See below |
+| `packed.py` | `python3 packed.py game`: whether that has been done and is still true, in a second. Leaves with 1 if not, for a script that starts the game |
 | `package_mac.py` | `GODOT=... python3 package_mac.py game build/app --version 0.1.0`. Godot packs scripts, scenes, imported files and JSON by itself. Anything else must be in the preset's `include_filter`, and the tool names what is not. `NOTICES.txt` beside the app holds every credit and licence of the game and of Godot: pass both on together |
 | `godot_notice.gd` | What Godot and the libraries in it ask to be told, as text. `package_mac.py` runs it |
 | `mac_display.gd` | Both settings that a sharp picture on a Retina screen needs. `package_mac.py` runs it |
 | `stream/serve.mjs` | `GODOT=... node stream/serve.mjs GAME --share 75`: the game runs here and is played in a browser elsewhere. See below |
+
+## Packing pictures
+
+Without it a place looks the same and the card holds four times as much of its scans, leaves, goods and people: in Ocean Park 1,085 MB in all in place of 750. It must run
+
+- once after cloning or making a place, since `data/pictures` is built and lies in no repository,
+- before an export, which takes the folder along,
+- after a new or changed scan, plant, cast of people, shelf of goods, or vehicle, and after an engine update that brings any of those. Maps, streets and fronts do not matter.
+
+The first time takes some four seconds for each million pixels: two minutes for a quarter of Saigon and nine for Ocean Park, on four cores that others used as well. After that only what is new is packed. A game started from the editor's program without it says so once.
+
+```sh
+"$PYTHON" atum/tools/play/packed.py game || "$GODOT" --headless --path game --script "$PWD/atum/tools/play/pack.gd"
+```
 
 ## What `bar.py` can and cannot tell
 

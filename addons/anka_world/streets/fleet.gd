@@ -40,6 +40,9 @@ var shade := 90.0
 var far_shade := 400.0
 ## Metres past which it is the shadow of a plain hull.
 var plain_shade := 45.0
+## Metres to which a vehicle that is not whole is its richer copy, mid.glb.bin, if its folder has one. It goes a little farther out before it changes, so that none flickers.
+var mid_reach := 40.0
+var _mid := {}
 ## A whole vehicle throws the shadow of its light copy, if its folder has one and `near` is set: a whole scooter has some 80,000 triangles and its copy 2,500, and
 ## each is drawn again for every shadow map that it reaches into. False: its own, to compare. A car that somebody drives is not in here and throws its own.
 var light_shadows := true
@@ -245,7 +248,7 @@ func _read_on() -> bool:
 
 func _drop(id) -> void:
 	_free_car(id)
-	for kept in [_plate_of, _yaw, _lean, _crew, _known, _painted]: kept.erase(id)
+	for kept in [_plate_of, _yaw, _lean, _crew, _known, _painted, _mid]: kept.erase(id)
 
 
 func _free_car(id) -> void:
@@ -441,7 +444,10 @@ func _put_far(row: Dictionary, model: Dictionary, sheet: Dictionary, at: Transfo
 	var coat := _paint(row.id, model)
 	var paint = coat.pigment
 	var stands := at.scaled_local(size) if size != Vector3.ONE else at
-	distant.put(model.folder, stands, paint if paint is Color else Color(paint), lamps, coat.get("also", {}), away < far_shade, away > plain_shade)
+	var mid := away < mid_reach * (1.15 if _mid.has(row.id) else 1.0)
+	if mid: _mid[row.id] = true
+	else: _mid.erase(row.id)
+	distant.put(model.folder, stands, paint if paint is Color else Color(paint), lamps, coat.get("also", {}), away < far_shade, away > plain_shade, mid)
 	if model.has("shows") and away < sign_reach * 2.0:
 		for spot in sheet.get("displays", []):
 			if not model.shows.get(spot.show): continue

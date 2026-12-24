@@ -4,7 +4,7 @@ extends SceneTree
 ##   godot --headless --path game --script /WHERE/atum/tools/play/pack.gd
 ##
 ## It starts the game without a screen, packs whatever that asks for, and writes data/pictures (see addons/anka_world/pictures.gd). Some four seconds for each million pixels the
-## first time, and only what is new after that. Needs the Godot editor's program, not an exported game. Run it again when scans, plants or cars change.
+## first time, and only what is new after that. Needs the Godot editor's program, not an exported game. Run it again when scans, plants, people, goods or cars change: packed.py tells.
 
 const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
 const Pictures := preload("res://addons/anka_world/pictures.gd")

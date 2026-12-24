@@ -243,10 +243,29 @@ func two_colours(work: String) -> void:
 		fleet.show_rows([row], 0.0, 0.0, eye)
 		check(fleet.cars.is_empty() and afar(fleet.distant, folder, 0) == want[i], "far, %s is %s" % [want[i], afar(fleet.distant, folder, 0)])
 		check(fleet.distant.models[folder].thrown.size() == 1, "a far car throws one shadow")
+		# Between whole and far there may be a richer copy. A folder without one does without.
+		check(fleet.distant.models[folder].mid == null and fleet.distant.models[folder].rows.size() == 1, "a middle that nobody made")
 		fleet.far_shade = 3.0
 		fleet.show_rows([row], 0.0, 0.0, eye)
 		check(fleet.distant.models[folder].thrown.is_empty(), "too far off for a shadow")
 		fleet.free()
+	DirAccess.copy_absolute(folder.path_join("far.glb.bin"), folder.path_join("mid.glb.bin"))
+	var three := Fleet.new()
+	root.add_child(three)
+	three.near = 0.1
+	var one := {"id": 1, "model": 0, "at": Transform3D(Basis(), Vector3(0, 0, -5)), "v": 0.0}
+	three.dress([{"folder": folder, "paints": [paints[1]]}], [one])
+	three.prepare()
+	var made: Dictionary = three.distant.models[folder]
+	# Out and back again: it changes at 46 m on the way out and at 40 on the way in, is there once, and one light shadow goes with it all the way.
+	for step in [[5.0, true], [39.0, true], [44.0, true], [47.0, false], [44.0, false], [39.0, true], [120.0, false]]:
+		one.at.origin.z = -step[0]
+		three.show_rows([one], 0.0, 0.0, eye)
+		check(made.mids.size() == int(step[1]) and made.rows.size() == int(not step[1]), "at %.0f m it is the wrong copy" % step[0])
+		check(made.thrown.size() + made.hulls.size() == 1 and made.mid.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "at %.0f m it has %d shadows" % [step[0], made.thrown.size() + made.hulls.size()])
+	check(Fleet.Distant.told(made.rows[0]).is_equal_approx(Fleet.Distant.told([one.at, Color("#2040c0"), made.rows[0][2], made.rows[0][3]])) and made.mid.material_override == made.node.material_override, "it changes its colour on the way")
+	three.free()
+	DirAccess.remove_absolute(folder.path_join("mid.glb.bin"))
 	eye.free()
 	# All of them side by side are one draw, and a place may name colours that the sheet does not.
 	var far := Fleet.Distant.new()
@@ -423,7 +442,7 @@ func crowded(town: Town, work: String) -> void:
 		fleet.show_at(1.0 / 60, eye, {"daylight": 1.0})
 		most = maxi(most, fleet.cars.size())
 		var drawn: int = fleet.cars.size()
-		for folder in fleet.distant.models: drawn += fleet.distant.models[folder].rows.size()
+		for folder in fleet.distant.models: drawn += fleet.distant.models[folder].rows.size() + fleet.distant.models[folder].mids.size()
 		worst = maxi(worst, absi(drawn - traffic.vehicles.filter(func(v): return not v.away).size() - 2))
 		# Whoever is near enough throws one shadow, and nobody two: the copy that only throws, for whole and light ones alike.
 		var own: int = fleet.cars.values().filter(func(car): return car.body.parts.values().any(func(nodes): return nodes.any(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON))).size()
