@@ -138,7 +138,7 @@ A renderer with needs of its own extends `Scene` and gives it to `draw(place, sc
 - **Nobody looks whether two fixtures stand in each other**, whether a door hits a wardrobe, or whether a room is pleasant. Look at a picture:
   `tests/anka_interior_views.gd` takes some.
 - Doors between rooms are drawn standing open, and light and grid are made that way. `"shut": true` only puts `rests` into the data. The game closes the door.
-- `handling.gd` draws a tied drape (`tied`, `parted`, `drapes`) as a plain one, and `tv` is a kind it does not know.
+- `handling.gd` ties, parts and holds back curtains as the data says (`tied`, `parted`, `drapes`). For sheers that daylight comes through, add `"daylight": true` to an entry. `tv` is a kind it does not know.
 - Handles, pulls and cloth may stand up to 10 cm beyond a footprint, leaves and lamps on stems up to 22 cm.
 - `furnished.gd` shows colour and baked light, no gloss and no relief. Mirrors stay black without a sky or a mirror of the game's own. The GLB has the maps for more.
 - Import the light pages lossless, without mipmaps. A large place fills its page, and the light gets coarser.
