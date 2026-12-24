@@ -22,6 +22,7 @@ extends Node3D
 const Car := preload("../vehicles/car.gd")
 const Distant := preload("../vehicles/distant.gd")
 const Lights := preload("../vehicles/lights.gd")
+const Threads := preload("../threads.gd")
 const Traffic := preload("traffic.gd")
 const NOT_KIND := ["folder", "paints", "plate", "plates", "plate_size", "front", "fronts", "front_size", "size", "riders", "shows"]
 # Where the hips are in the pose of people/crowd.gd.
@@ -241,7 +242,7 @@ func _read_on() -> bool:
 		var folder: String = model.folder
 		if _ready.has(folder) or not distant.models.has(folder) or not FileAccess.file_exists(Car.Folder.files(folder, "body.glb.bin")[0]): continue
 		_ready[folder] = null
-		_tasks[folder] = WorkerThreadPool.add_task(func(): Car.fetch(folder))
+		_tasks[folder] = Threads.loading(func(): Car.fetch(folder))
 		return true
 	return false
 

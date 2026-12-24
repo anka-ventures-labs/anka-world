@@ -165,13 +165,13 @@ func _start(id: String) -> void:
 	var path := folder.path_join(id + ".glb.bin")
 	var packed: bool = plan.get("packed", false)
 	if not _rows[id].has("of"):
-		_task = WorkerThreadPool.add_task(func(): _made = _read(path, packed))
+		_task = Threads.loading(func(): _made = _read(path, packed))
 		return
 	var paths: Array = _rows[id].of.map(func(one): return folder.path_join(one + ".glb.bin"))
 	var marks: Dictionary = together.get("marks", {})
 	var not_these := without.duplicate()
 	var cast := throws.duplicate()
-	_task = WorkerThreadPool.add_task(func(): _made = _join(paths, marks, not_these, cast, packed))
+	_task = Threads.loading(func(): _made = _join(paths, marks, not_these, cast, packed))
 
 
 static func _read(path: String, packed: bool) -> Node3D:

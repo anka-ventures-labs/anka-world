@@ -1,0 +1,40 @@
+{
+	"title": "Service pistol, 9 x 19 mm",
+	"load": {"mass": 0.00804, "speed": 375.0, "bc": 0.145, "drag": "G1", "powder": 0.0004, "gas": 1.75},
+	"feed": {"rounds": 15, "bolt_time": 0.1, "reload_time": 1.8, "throw": 0.4, "self_loading": true, "holds_open": true},
+	"body": {"mass": 1.145, "length": 0.217, "barrel": 0.125, "sight": 0.0128, "group": 5.0, "zero": 25.0},
+	"hold": {"shoulder": 34.0, "aim": 15.0, "lever": 0.0115},
+	"flash": [0.08, 0.7],
+	"case": [[0, 0.00498], [0.0009, 0.00498], [0.001, 0.0044], [0.0025, 0.0044], [0.003, 0.00497], [0.01915, 0.00483]],
+	"sound": "shot_9mm",
+	"moves": {
+		"pull": 14.0,
+		"eject": [2.6, 1.8, 0.6],
+		"parts": {
+			"Slide": [{"on": "bolt", "move": [0, 0, 0.045], "out": [0, 0.35], "back": [0.45, 1]}],
+			"Barrel": [{"on": "bolt", "move": [0, 0, 0.006], "out": [0, 0.08], "back": [0.7, 0.95]}],
+			"Hammer": [{"on": "bolt", "turn": [-50, 0, 0], "out": [0, 0.02], "back": [0.06, 0.3]}, {"on": "open", "turn": [50, 0, 0]}],
+			"Magazine": [{"on": "reload", "move": [0, -0.2, 0.05], "out": [0.08, 0.36], "back": [0.6, 0.86]}]
+		}
+	},
+	"sources": {
+		"load.mass": "124 gr, https://feedback.bistudio.com/T173684, a post that cites the army's specification. All pages here as quoted by a search, not opened",
+		"load.speed": "1,230 ft/s, the pistol's manual as cited in the same post, which doubts it a little. An older test there has 388 m/s",
+		"load.bc, load.drag": "G1 0.145, Hornady 124 gr FMJ, page of load.bc in smg.json",
+		"load.powder": "ESTIMATE. No published charge was looked for",
+		"load.gas": "SAAMI, for a bare rifle. STAND-IN for a pistol cartridge",
+		"feed.rounds": "15, https://en.wikipedia.org/wiki/Beretta_M9",
+		"feed.bolt_time": "ESTIMATE. A real slide is there and back in about half of it, too fast to be seen",
+		"feed.reload_time, feed.throw": "ESTIMATE for play",
+		"body.mass": "1,145 g with 15 rounds, https://strategywiki.org/wiki/America%27s_Army/M9_Pistol, a page on a game. Unloaded 970 g, page of feed.rounds. Without the light",
+		"body.length, body.barrel": "217 and 125 mm, page of feed.rounds. The model's barrel is 130 mm",
+		"body.sight": "MEASURED on the model of tools/weapons/recipes/pistol9.json, bore to the top of the front sight",
+		"body.group": "ESTIMATE",
+		"body.zero": "The game's choice",
+		"hold": "ESTIMATE. The lever is smaller than the bore really stands above the hand, because the arms behind it are not in the sum. One shot raises the muzzle by 2.9 degrees. Set by eye against film before calling it finished",
+		"flash": "ESTIMATE, by eye",
+		"case": "Rim 9.96, base 9.93, neck 9.65, length 19.15 mm, https://en.wikipedia.org/wiki/9%C3%9719mm_Parabellum. Groove ESTIMATE",
+		"sound": "A 9 mm pistol",
+		"moves": "For the model of tools/weapons/recipes/pistol9.json. ESTIMATE, set by how far the parts can go"
+	}
+}

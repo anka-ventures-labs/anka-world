@@ -1,51 +1,110 @@
 {
 	"name": "HeavySniper",
 	"source": {
-		"credit": "\"Barrett M82 .50 BMG sniper rifle.\" (https://sketchfab.com/3d-models/barrett-m82-50-bmg-sniper-rifle-69d12bfd535248838e245afb66f94836) by Aid (https://sketchfab.com/aid2901), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: levelled and scaled, box and loose rounds left out, parts separated, repainted, lenses made clear.",
-		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-070/69d12bfd535248838e245afb66f94836.glb",
-		"sha256": "ee63fa0b3a2fce919dd7b5124bde8843d30b78e4cf4c4302c96f3134f6896f0c"
+		"credit": "\"M-107 gameready model\" (https://sketchfab.com/3d-models/m-107-gameready-model-ffed56f45b594dada306fb25e13d7994) by AngryBearr (https://sketchfab.com/AngryBearr), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts separated, brands removed, repainted, lenses made clear, a ring added inside the scope.",
+		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-021/ffed56f45b594dada306fb25e13d7994.glb",
+		"sha256": "92d7976741a8f71283dc648ca0dc2ce96168aa5efa62dc180cb02c84e42e371f"
 	},
-	"about": "A solid ball filled the scope: it is cut open and a turned ring, made up here, gives the opening its round shape. The source leans the rifle in its open box: `turn` levels it, from the barrel's axis and the flat of the receiver, MEASURED. Scaled to 57 in, https://en.wikipedia.org/wiki/Barrett_M82 as quoted by a search, page not opened. Its own loose cases are then 95 mm long where 99.3 is published, 4 percent short, and the slots of its rails repeat every 8.6 mm, not 10.0: they are drawn too fine. The source has no bipod and no sights but the scope. A ball inside the scope is cut open so that one can look through. Its paint had white edges on one side only and pure black grips: the receiver, grip and scope are painted again. The barrel slides back when it fires, so it is a node of its own. The origin is on the bore above the trigger.",
-	"scale": 0.082702,
-	"turn": [[0.723118, 0.687447, 0.067208], [-0.690724, 0.719687, 0.07036], [0, -0.0973, 0.995255]],
-	"origin": [0.120251, 0.225988, 0.3129],
-	"only": [{"from": "defaultMaterial", "low": [-0.0525, -0.1685, -1.048], "high": [0.0525, 0.1245, 0.402]}],
-	"leave": [{"from": "defaultMaterial", "low": [-0.0178, 0.0518, -0.131], "high": [0.0178, 0.0874, -0.075], "faces": true}],
-	"turned": [{"name": "EyeRing", "finish": "receiver", "centre": [0, 0.0696], "profile": [[-0.135, 0.0175], [-0.135, 0.0085], [-0.068, 0.0085], [-0.068, 0.0175]]}],
+	"about": "MEASURED: scaled to 1,448 mm, 57 in, https://www.silencershop.com/barrett-m107a1.html as quoted by a search, page not opened. The slots of its rail then repeat every 9.98 mm, the standard says 10.008, and the scope's tube is 29.9 mm thick, where 30 is usual. The origin is on the bore above the trigger. The source had one flat colour for each surface, all of it bare metal, so it is painted again. The block under the turrets shut the tube: its two ends are cut away and a turned ring, made up here, closes what is open round it. The barrel slides back when it fires, so it is a node of its own. `Sight` is the iron sight folded under the scope. The bipod turns about X to fold forward",
+	"scale": 0.00037611,
+	"turn": [[0, 0, 1], [0, 1, 0], [-1, 0, 0]],
+	"origin": [0.000167, 0.008585, 0.14894],
+	"rest": "Body",
+	"nodes": {
+		"Barrel": {
+			"loose": [
+				{"from": "2_Material", "low": [-0.0143, -0.0143, -0.9326], "high": [0.0143, 0.0143, -0.3408]},
+				{"from": "2_Material", "low": [-0.0208, -0.0229, -1.0508], "high": [0.0208, 0.0229, -0.932]},
+				{"from": "2_Material", "low": [-0.0156, -0.021, -0.9399], "high": [0.0156, 0.0156, -0.9319]},
+				{"from": "2_Material", "low": [-0.0121, -0.0205, -0.9396], "high": [0.0127, -0.0132, -0.9323]}
+			],
+			"at": [0.0, 0.0, -0.3411]
+		},
+		"Bolt": {"loose": [{"from": "2_Material", "low": [-0.0057, -0.0106, -0.2274], "high": [0.0666, 0.0258, 0.0401]}], "at": [0.0, 0.0, -0.0937]},
+		"Magazine": {"loose": [{"from": "2_Material", "low": [-0.013, -0.1693, -0.1799], "high": [0.013, -0.0317, -0.0389]}], "at": [0.0, -0.0575, -0.1094]},
+		"Trigger": {"loose": [{"from": "2_Material", "low": [-0.0029, -0.0916, -0.0071], "high": [0.0029, -0.0566, 0.0071]}], "at": [0.0, -0.0579, 0.0]},
+		"Sight": {
+			"loose": [
+				{"from": "2_Material", "low": [-0.0066, 0.0499, 0.0404], "high": [0.0066, 0.0513, 0.0752]},
+				{"from": "2_Material", "low": [-0.0096, 0.0282, 0.0702], "high": [0.0096, 0.0528, 0.0868]},
+				{"from": "2_Material", "low": [-0.0074, 0.0442, 0.0369], "high": [0.0074, 0.0513, 0.0862]},
+				{"from": "2_Material", "low": [0.0084, 0.0406, 0.0724], "high": [0.0128, 0.0527, 0.0846]},
+				{"from": "2_Material", "low": [-0.0106, 0.0449, 0.0767], "high": [0.0117, 0.0487, 0.0805]},
+				{"from": "2_Material", "low": [-0.0131, 0.0418, 0.0738], "high": [-0.0087, 0.0517, 0.0837]},
+				{"from": "2_Material", "low": [-0.0001, 0.0438, 0.0368], "high": [0.0072, 0.0511, 0.0401]}
+			],
+			"at": [0.0, 0.0478, 0.0782]
+		},
+		"Scope": {
+			"parts": ["EyeRing"],
+			"loose": [
+				{"from": "2_Material", "low": [-0.0344, 0.0474, -0.325], "high": [0.0345, 0.1163, 0.0843]},
+				{"from": "2_Material", "low": [-0.0279, 0.0329, -0.1565], "high": [0.0279, 0.0998, -0.1384]},
+				{"from": "2_Material", "low": [-0.0279, 0.0329, -0.0669], "high": [0.0279, 0.0998, -0.0488]},
+				{"from": "2_Material", "low": [-0.0438, 0.064, -0.1108], "high": [-0.0155, 0.0971, -0.0776]},
+				{"from": "2_Material", "low": [-0.0166, 0.096, -0.1108], "high": [0.0166, 0.1279, -0.0776]},
+				{"from": "2_Material", "low": [0.0159, 0.064, -0.1108], "high": [0.0371, 0.0971, -0.0776]}
+			],
+			"at": [0.0, 0.0818, -0.1098]
+		},
+		"Bipod": {"loose": [{"from": "2_Material", "low": [-0.1728, -0.2478, -0.4908], "high": [0.1729, -0.0247, -0.4254]}], "at": [0.0, -0.0462, -0.4528]},
+		"Muzzle": {"at": [0.0, 0.0, -1.0504]},
+		"Eye": {"at": [0.0, 0.0818, 0.1637]},
+		"Ejection": {"at": [0.03, 0.012, -0.125]},
+		"Grip": {"at": [0.0, -0.1083, 0.0673]},
+		"Fore": {"at": [0.0, -0.0312, -0.2731]},
+		"Shoulder": {"at": [0.0, -0.0406, 0.3975]}
+	},
+	"glass": {
+		"colour": [0.05, 0.08, 0.08, 0.12],
+		"loose": [
+			{"from": "2_Material", "low": [-0.0319, 0.0499, -0.3152], "high": [0.0319, 0.1137, -0.3091], "faces": true},
+			{"from": "2_Material", "low": [-0.0202, 0.0615, 0.0718], "high": [0.0202, 0.102, 0.0756], "faces": true}
+		]
+	},
+	"leave": [
+		{"from": "2_Material", "low": [-0.0194, 0.0613, -0.0759], "high": [0.0194, 0.1002, -0.0747], "faces": true},
+		{"from": "2_Material", "low": [-0.0194, 0.0613, -0.1135], "high": [0.0194, 0.1002, -0.1123], "faces": true}
+	],
+	"turned": [{"name": "EyeRing", "finish": "receiver", "centre": [0, 0.0818], "profile": [[-0.1129, 0.0186], [-0.1129, 0.0151], [-0.0753, 0.0151], [-0.0753, 0.0186]]}],
 	"reach": 0.0014,
 	"dirt": [70, 59, 46],
 	"finishes": {
-		"receiver": {"from": [43, 43, 43], "colour": [36, 36, 36], "rough": 0.42, "metal": 0.3, "mottle": 0.1, "smudge": 0.0, "grain": 0.002, "dirt": 0.12,
-			"worn": {"colour": [112, 111, 109], "rough": 0.34, "metal": 0.95, "bend": 300, "much": 0.75, "marks": 0.5}},
-		"polymer": {"from": [0, 0, 0], "colour": [21, 21, 22], "rough": 0.55, "metal": 0.0, "mottle": 0.06, "smudge": 0.0, "grain": 0.003, "dirt": 0.1,
-			"worn": {"colour": [52, 51, 50], "rough": 0.45, "metal": 0.0, "bend": 500, "much": 0.6, "marks": 0.4}}
+		"receiver": {
+			"from": [55, 55, 63],
+			"colour": [44, 44, 45],
+			"rough": 0.46,
+			"metal": 0.35,
+			"mottle": 0.1,
+			"smudge": 0.3,
+			"grain": 0.002,
+			"dirt": 0.14,
+			"worn": {"colour": [116, 115, 113], "rough": 0.34, "metal": 0.95, "bend": 300, "much": 0.7, "marks": 0.45}
+		},
+		"shaded": {
+			"from": [36, 36, 43],
+			"colour": [40, 40, 41],
+			"rough": 0.47,
+			"metal": 0.35,
+			"mottle": 0.1,
+			"smudge": 0.3,
+			"grain": 0.002,
+			"dirt": 0.14,
+			"worn": {"colour": [104, 103, 101], "rough": 0.36, "metal": 0.95, "bend": 300, "much": 0.6, "marks": 0.4}
+		},
+		"polymer": {"from": [34, 34, 34], "colour": [27, 27, 28], "rough": 0.58, "metal": 0.0, "mottle": 0.06, "smudge": 0.2, "grain": 0.003, "dirt": 0.1},
+		"rubber": {"from": [8, 8, 8], "colour": [17, 17, 17], "rough": 0.75, "metal": 0.0, "mottle": 0.05, "smudge": 0.0, "grain": 0.004, "dirt": 0.12},
+		"steel": {"from": [144, 144, 144], "colour": [120, 119, 117], "rough": 0.38, "metal": 0.95, "mottle": 0.06, "smudge": 0.3, "dirt": 0.2}
 	},
-	"rest": "Body",
-	"nodes": {
-		"Barrel": {"loose": [
-			{"from": "defaultMaterial", "low": [-0.0395, -0.0188, -1.048], "high": [0.0395, 0.0186, -0.948]},
-			{"from": "defaultMaterial", "low": [-0.015, -0.015, -0.971], "high": [0.015, 0.015, -0.24]}
-		], "at": [0, 0, -0.241]},
-		"Bolt": {"loose": [
-			{"from": "defaultMaterial", "low": [-0.0315, -0.026, -0.205], "high": [0.0306, 0.0264, 0.012]},
-			{"from": "defaultMaterial", "low": [0.0159, -0.0025, -0.2058], "high": [0.0448, 0.038, -0.1884]}
-		], "at": [0, 0, -0.1]},
-		"Magazine": {"loose": [{"from": "defaultMaterial", "low": [-0.0178, -0.168, -0.183], "high": [0.0178, -0.0174, -0.0398]}], "at": [0, -0.06, -0.17]},
-		"Trigger": {"loose": [{"from": "defaultMaterial", "low": [-0.0034, -0.09, -0.0071], "high": [0.0035, -0.0543, 0.0071]}], "at": [0, -0.057, 0]},
-		"Scope": {"parts": ["EyeRing"], "loose": [
-			{"from": "defaultMaterial", "low": [-0.0525, 0.0345, -0.3256], "high": [0.0525, 0.1245, 0.0817]},
-			{"from": "defaultMaterial", "low": [-0.0234, 0.028, -0.1643], "high": [0.0234, 0.07, -0.044]}
-		], "at": [0, 0.0696, -0.1]},
-		"Muzzle": {"at": [0, 0, -1.047]},
-		"Eye": {"at": [0, 0.0696, 0.165]},
-		"Ejection": {"at": [0.03, 0.01, -0.12]},
-		"Grip": {"at": [0, -0.1, 0.06]},
-		"Fore": {"at": [0, -0.045, -0.31]},
-		"Shoulder": {"at": [0, -0.045, 0.4]}
-	},
-	"glass": {"colour": [0.05, 0.08, 0.08, 0.12], "loose": [
-		{"from": "defaultMaterial", "low": [-0.0333, 0.036, -0.3228], "high": [0.0347, 0.1039, -0.3114]},
-		{"from": "defaultMaterial", "low": [-0.0218, 0.049, 0.0703], "high": [0.0203, 0.0911, 0.0777]}
-	]},
-	"materials": {"EyeRing": {"size": 256, "finishes": ["receiver"]}, "lambert1": {"size": 2048, "finishes": ["receiver", "polymer"], "scratches": 200, "double": true}, "bolt": {}, "material": {"double": true}}
+	"materials": {
+		"EyeRing": {"size": 256, "finishes": ["receiver"]},
+		"Material.002": {
+			"called": "rifle",
+			"size": 2048,
+			"finishes": ["receiver", "shaded", "polymer", "rubber", "steel"],
+			"scratches": 160,
+			"double": true,
+			"blank": [[641, 40, 661, 118, "out"], [543, 377, 565, 442, "out"], [29, 552, 45, 613, "out"], [360, 706, 384, 726, "out"]]
+		}
+	}
 }

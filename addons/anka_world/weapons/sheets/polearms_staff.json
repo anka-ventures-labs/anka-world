@@ -1,15 +1,15 @@
 {
-	"title": "Staff with studded iron ends",
+	"title": "Staff of white wax wood",
 	"set": "pole",
 	"kind": ["blunt"],
-	"blade": { "base": 0.86, "tip": 1.316 },
-	"body": { "mass": 3.0, "length": 1.816, "balance": 0.41 },
+	"blade": { "base": 0.86, "tip": 1.329 },
+	"body": { "mass": 0.54, "length": 1.829, "balance": 0.3 },
 	"sounds": { "air": "whoosh_heavy", "hit": "club_hit" },
 	"sources": {
-		"blade": "MEASURED on the model of tools/weapons/recipes/polearms_staff.json, metres before the grip",
-		"body.mass": "ESTIMATE. Modern wolf-tooth clubs of 1.9 to 2.0 m have 5 to 8.2 lb (2.3 to 3.7 kg), https://wle.com/products/wolf-teeth-club and https://www.kungfudirect.com/tlw018-wolf-teeth-mace, as quoted by a search, page not opened",
-		"body.length": "The model",
-		"body.balance": "Its middle, both ends being alike",
+		"blade": "The model of tools/weapons/recipes/polearms_staff.json, metres before the grip. The far quarter counts as its striking end",
+		"body.mass": "PUBLISHED, 1 lb 3 oz for a natural one of this length and thickness, https://wle.com/products/natural-finish-single-tapered-wax-wood-staff, as quoted by a search, page not opened. For the 1041 cm3 of the model that is 520 kg/m3",
+		"body.length": "PUBLISHED, 72 in, same page",
+		"body.balance": "COMPUTED from the shape of the model, all of it one wood",
 		"sounds": "STAND-IN. Shared recordings, not of this weapon"
 	}
 }

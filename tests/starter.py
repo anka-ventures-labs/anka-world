@@ -155,7 +155,7 @@ with tempfile.TemporaryDirectory() as work:
         "hang": "\tprint('OK')", "save": "\tprint(OS.get_user_data_dir())\n\tprint('OK')\n\tquit(0)"}
     for name, body in scripts.items():
         (place / f"tests/{name}.gd").write_text("extends SceneTree\nfunc _initialize():\n" + body + "\n")
-    spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", "seconds": 8} for n in scripts]}
+    spec = {"project": "../game", "tests": [{"name": n, "passed": "^OK", **({"seconds": 8} if n == "hang" else {})} for n in scripts]}
     checks.write_text(json.dumps(spec))
     # GODOT may be a script around Godot. Whoever hangs is gone afterwards, and not only the script.
     around, seen, own = work / "around", work / "seen", os.environ.get("GODOT", "godot")
@@ -183,8 +183,9 @@ with tempfile.TemporaryDirectory() as work:
     while alive() and time.time() < until: time.sleep(0.2)
     left = alive()
     assert len(seen.read_text().split()) > 4 and not left, ("a test that hung still runs", left)
-    for why in (r"quiet \d+ s: never said", "left with 3", "printed an error", "ran out of time"):
-        assert re.search(why, text), (why, text)
+    # Each for its own reason, however long this machine takes.
+    for name, why in {"quiet": "never said", "code": "left with 3", "error": "printed an error", "hang": "ran out of time"}.items():
+        assert re.search(rf"^FAIL {name} \d+ s: {why}", text, re.M), f"{name}: {why}, in: {text}"
     # Side by side: every test once, and a failure in any part is a failure.
     text = run(sys.executable, tool, checks, "--together", 2, bad="Failed: ")
     assert all(text.count(f"FAIL {n} ") == 1 for n in ("quiet", "code", "error", "hang")) and text.count("ok   save ") == 1, text

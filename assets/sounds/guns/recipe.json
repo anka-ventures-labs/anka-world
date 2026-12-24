@@ -65,7 +65,41 @@
   "332602": {"title": "Smoke Bomb", "by": "vckhaze", "license": "CC0-1.0", "page": "https://freesound.org/s/332602/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/332602.wav", "sha256": "0035e026eeb20a9622bcdc7694382043d59383e6ec3cad694ba61346ff4e7484"},
   "348767": {"title": "road flare ignite burns.wav", "by": "frankelmedico", "license": "CC0-1.0", "page": "https://freesound.org/s/348767/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/348767.wav", "sha256": "7a9fb7b393af3c5c05f2e8273061508522c7f6af59af9761fe279791d6ace500"},
   "234882": {"title": "Stove electric ignition", "by": "leosalom", "license": "CC0-1.0", "page": "https://freesound.org/s/234882/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/234882.wav", "sha256": "46fe339bca365fce5406c169f9de2e302d71a4109b31e6e9ee00a03456153159"},
-  "396240": {"title": "Welding_Electric Sparks.wav", "by": "weaveofkev", "license": "CC0-1.0", "page": "https://freesound.org/s/396240/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/396240.wav", "sha256": "93366afe329a7331f6533d30c72fc3cdfdc3736b5a87b753261aa50a00e918e6"}
+  "396240": {"title": "Welding_Electric Sparks.wav", "by": "weaveofkev", "license": "CC0-1.0", "page": "https://freesound.org/s/396240/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/396240.wav", "sha256": "93366afe329a7331f6533d30c72fc3cdfdc3736b5a87b753261aa50a00e918e6"},
+  "ipod_mic4": {"title": "Gunshots recorded in an open field using iPod Touch devices, mic4raw.wav", "by": "Seth Cooper and Steven Shaw", "license": "CC0-1.0", "page": "https://zenodo.org/records/3997406", "url": "https://zenodo.org/api/records/3997406/files/mic4raw.wav/content", "sha256": "3ed11574a456958d8f25afdf317abe7b81006fee416f3a47b06b75d679ae087b"},
+  "ipod_mic1": {"title": "Gunshots recorded in an open field using iPod Touch devices, mic1raw.wav", "by": "Seth Cooper and Steven Shaw", "license": "CC0-1.0", "page": "https://zenodo.org/records/3997406", "url": "https://zenodo.org/api/records/3997406/files/mic1raw.wav/content", "sha256": "ae1b102e15d074d4644dbee35a8529060a9ea906fdd0f985bc11eb4473e2f265"},
+  "391492": {"title": "Shovel Gong 170504_1500.wav", "by": "megashroom", "license": "CC0-1.0", "page": "https://freesound.org/s/391492/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/391492.wav", "sha256": "87595f6c20360d978b1c24e78d2cc030d6346c1560eb09f80cdf4500ccf93af8"},
+  "391493": {"title": "Shovel Gong 170504_1498.wav", "by": "megashroom", "license": "CC0-1.0", "page": "https://freesound.org/s/391493/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/391493.wav", "sha256": "c7074824b987f2769afdec94f42989874d5f786bc2f6d83d726fb03506397bf7"},
+  "391494": {"title": "Shovel Gong 170504_1497.wav", "by": "megashroom", "license": "CC0-1.0", "page": "https://freesound.org/s/391494/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/391494.wav", "sha256": "266057ca61245b0ddeda861805fff87317685dd63c82ff99c8c837cebce354b2"},
+  "319529": {"title": "metal-hammer-hit-01.wav", "by": "Vehicle", "license": "CC0-1.0", "page": "https://freesound.org/s/319529/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/319529.wav", "sha256": "37990de989cce34cffe463d167398b3678630e3ab64ffca0f7629c8d1598522c"},
+  "96134": {"title": "Clink1.wav", "by": "BMacZero", "license": "CC0-1.0", "page": "https://freesound.org/s/96134/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/96134.wav", "sha256": "88b21fe17c2e6f2d687dbb12c7ba9201ac822203cf0191c9fc81e2e52c3ce72f"},
+  "176227": {"title": "Clank2.wav", "by": "markgia", "license": "CC0-1.0", "page": "https://freesound.org/s/176227/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/176227.wav", "sha256": "eb2bfdbd029430edf1bc6929b7d0fd5f0855e7cb69fad8aab9ebb9f97df0ccd9"},
+  "344438": {"title": "Crashing wall with a hammer.aif", "by": "thiagoriedel", "license": "CC0-1.0", "page": "https://freesound.org/s/344438/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/344438.wav", "sha256": "bf136b90e8a8468a44e114cba7ecfc1bad56b0b8ac412d02c60a35eb6ce25d92"},
+  "386224": {"title": "Wood - Chopping 1 snappy", "by": "ldezem", "license": "CC0-1.0", "page": "https://freesound.org/s/386224/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/386224.wav", "sha256": "b054d6253daff7a7c8c03e10ab871d2c574e83d05c8bcfd1a004e7ca23ea73bf"},
+  "386223": {"title": "Wood - Chopping 1", "by": "ldezem", "license": "CC0-1.0", "page": "https://freesound.org/s/386223/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/386223.wav", "sha256": "9a46c128e7c988cccb6045008c736be3ef19eecb59ab048f9b89c4d6b01ddb82"},
+  "406277": {"title": "hit - wooden 05.wav", "by": "Anthousai", "license": "CC0-1.0", "page": "https://freesound.org/s/406277/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/406277.wav", "sha256": "018e3fffef4bc490f7606a7e0e8194cd9101c575006b4ef8f6a5924bdb13f121"},
+  "386007": {"title": "Rabbit Thump on Soil", "by": "kessir", "license": "CC0-1.0", "page": "https://freesound.org/s/386007/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/386007.wav", "sha256": "c02b0da780eaa6c75b89a585970cc6f9b3daa3838bfe3555e74ac6e997954ace"},
+  "389630": {"title": "Thump 2", "by": "_stubb", "license": "CC0-1.0", "page": "https://freesound.org/s/389630/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/389630.wav", "sha256": "aee7a76cd125f6f1adfe6e00a0843ea352018aef977a2d8141632f21dd4adabd"},
+  "50623": {"title": "water_splash_10shots.wav", "by": "vibe_crc", "license": "CC0-1.0", "page": "https://freesound.org/s/50623/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/50623.wav", "sha256": "bffa36ffd2420ca55523ae899497288580f52dcc8311ea94eb377692faa3b22f"},
+  "164595": {"title": "Water splash 6.wav", "by": "Adam_N", "license": "CC0-1.0", "page": "https://freesound.org/s/164595/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/164595.wav", "sha256": "230176d3080c807be52f7aedcb27f8d35e70bce1d2eb9cb386ce84e58db310e3"},
+  "364700": {"title": "Water Splash", "by": "alegemaate", "license": "CC0-1.0", "page": "https://freesound.org/s/364700/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/364700.wav", "sha256": "1f93a0eac1ea6bddde893a160ca536e29c30d74727afbb14037f686cf2af508a"},
+  "422633": {"title": "Break something (ice/glass/...)", "by": "Aurelon", "license": "CC0-1.0", "page": "https://freesound.org/s/422633/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/422633.wav", "sha256": "2aab544819a48baff861969e4cdeda86de06eb8fb9cc9da7bdec125ff7cb1b51"},
+  "127543": {"title": "Glass-Hit.wav", "by": "romulofs", "license": "CC0-1.0", "page": "https://freesound.org/s/127543/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/127543.wav", "sha256": "883c1701e29660e58e2af9d2afc6e88348b0dbba96a0c55944f82e2c7c80c4db"},
+  "173606": {"title": "010.wav", "by": "gevaroy", "license": "CC0-1.0", "page": "https://freesound.org/s/173606/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/173606.wav", "sha256": "222f37d5f324e0afaa17a72dcab0cbcf4531c89847c04d58aebdab9af0fffc89"},
+  "173581": {"title": "007.wav", "by": "gevaroy", "license": "CC0-1.0", "page": "https://freesound.org/s/173581/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/173581.wav", "sha256": "97f0b2d94e240cc82fd1bf12fb3e2e668c08e2d439c450ee6bc7f337d2c26852"},
+  "148836": {"title": "12gauge gunside.mp3", "by": "cedarstudios", "license": "CC0-1.0", "page": "https://freesound.org/s/148836/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/148836.wav", "sha256": "5b0857a8fb9717d0351b590bd043991f1b1b25e9f5d844b45b7e86d3e018603f"},
+  "379037": {"title": "Odepnuti pasu v aute.wav", "by": "13FPanska_Stewart_Gerron", "license": "CC0-1.0", "page": "https://freesound.org/s/379037/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/379037.wav", "sha256": "aea963ae2ccfbde7d9119fe946fddbe217047023b432f2618bbf32a8ef6f50ab"},
+  "52286": {"title": "open door seat belt.aif", "by": "trip2000", "license": "CC0-1.0", "page": "https://freesound.org/s/52286/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/52286.wav", "sha256": "37c4a22ffa7c6714b43cde8f4f31564681f7f720c94bb9414596ce80236ee2e9"},
+  "414763": {"title": "Click", "by": "michorvath", "license": "CC0-1.0", "page": "https://freesound.org/s/414763/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/414763.wav", "sha256": "833ab5968fe3b80339e2579430202e6fbfe510737d7376204e36efc60ba05673"},
+  "353108": {"title": "Analog Stopwatch Winding", "by": "Kinoton", "license": "CC0-1.0", "page": "https://freesound.org/s/353108/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/353108.wav", "sha256": "8d0bd54003dda29ab3073314a4f15ebcbb6c33e9d46d73c3fef47d3c4e977d46"},
+  "399291": {"title": "breathe in, breathe out", "by": "chestnutjam", "license": "CC0-1.0", "page": "https://freesound.org/s/399291/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/eval/399291.wav", "sha256": "4d2caf9fc05837c715c963be174bb7329bb47f4f7bf729c4e7c1f7edf185f587"},
+  "65621": {"title": "Inhale_10115b.wav", "by": "otherthings", "license": "CC0-1.0", "page": "https://freesound.org/s/65621/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/65621.wav", "sha256": "ee1bea278d83509f1af3b2487a138aff045ea83b4da7970522716b317ef12893"},
+  "65619": {"title": "Exhale_10115a.wav", "by": "otherthings", "license": "CC0-1.0", "page": "https://freesound.org/s/65619/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/65619.wav", "sha256": "e4ee81e66d7a9292e292094b55118c76584bc10f363c2eb9fd29848f7604b409"},
+  "340984": {"title": "Exhale", "by": "SoundsAreGr8", "license": "CC0-1.0", "page": "https://freesound.org/s/340984/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/340984.wav", "sha256": "0ceb881fc72fe51a061d9581232a224da8fd94a469640112fc0bb9915d2c9e24"},
+  "396429": {"title": "ClothingEquip.mp3", "by": "SoundEffEcks", "license": "CC0-1.0", "page": "https://freesound.org/s/396429/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/396429.wav", "sha256": "7568cdfad9a8ae7ff623bf0708d7cb60c7ebf3e96ae3dcfb5ffd9e488c8a6d10"},
+  "97167": {"title": "Skinnjacka.wav", "by": "Ryding", "license": "CC0-1.0", "page": "https://freesound.org/s/97167/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/97167.wav", "sha256": "3e63b1873e17b4b712fc833976bf3df1199644b89a42a7d3eb9be71fe08a8795"},
+  "332538": {"title": "Unzip, dig through bag, zip", "by": "jeffdutton10", "license": "CC0-1.0", "page": "https://freesound.org/s/332538/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/332538.wav", "sha256": "13809402ca7814ce9d8d730e0d9d486e9b504c0e6b6326933a9960d3927d103e"},
+  "264653": {"title": "Bundeswehr Bag, Light, Heavy Movement, PROCESSED, 24bit96kHz_003.wav", "by": "Michael Klier", "license": "CC0-1.0", "page": "https://freesound.org/s/264653/", "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/264653.wav", "sha256": "b0ba6d236d8f5c42a2f5ead4f647d77fe4145a61ca230fd21798baadd98efb26"}
  },
  "clips": {
   "shot_556": [
@@ -200,6 +234,115 @@
    {"from": "234882", "at": [2.391, 2.591], "low": 200, "fade": [0.0005, 0.08]},
    {"from": "234882", "at": [3.032, 3.232], "low": 200, "fade": [0.0005, 0.08]}
   ],
-  "arc_crackle": {"from": "396240", "at": [1.72, 4.28], "low": 100, "loop": 0.4}
+  "arc_crackle": {"from": "396240", "at": [1.72, 4.28], "low": 100, "loop": 0.4},
+  "shot_heavy": [
+   {"from": "ipod_mic4", "at": [1468.6185, 1468.7935], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [1479.167, 1479.342], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [1491.0083, 1491.1863], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [1571.2674, 1571.4424], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [1581.4886, 1581.6636], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [1594.9236, 1595.1016], "low": 30, "fade": [0.001, 0.06]}
+  ],
+  "shot_45": [
+   {"from": "ipod_mic4", "at": [204.5935, 204.7695], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [208.3583, 208.5343], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [212.5218, 212.6978], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [236.8187, 236.9947], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [240.0281, 240.2041], "low": 30, "fade": [0.001, 0.06]},
+   {"from": "ipod_mic4", "at": [242.9713, 243.1473], "low": 30, "fade": [0.001, 0.06]}
+  ],
+  "shot_roll": [
+   {"from": "ipod_mic4", "at": [1468.8835, 1471.0835], "low": 30, "high": 6000, "fade": [0.012, 1.0]},
+   {"from": "ipod_mic4", "at": [1479.432, 1481.632], "low": 30, "high": 6000, "fade": [0.012, 1.0]},
+   {"from": "ipod_mic4", "at": [1491.2763, 1493.4763], "low": 30, "high": 6000, "fade": [0.012, 1.0]},
+   {"from": "ipod_mic4", "at": [1571.5324, 1573.7324], "low": 30, "high": 6000, "fade": [0.012, 1.0]},
+   {"from": "ipod_mic4", "at": [1581.7536, 1583.9536], "low": 30, "high": 6000, "fade": [0.012, 1.0]},
+   {"from": "ipod_mic4", "at": [1595.1916, 1597.3916], "low": 30, "high": 6000, "fade": [0.012, 1.0]}
+  ],
+  "crack": [
+   {"from": "ipod_mic1", "at": [1655.4266, 1655.4796], "low": 120, "fade": [0.0005, 0.015]},
+   {"from": "ipod_mic1", "at": [1665.9755, 1666.0285], "low": 120, "fade": [0.0005, 0.015]},
+   {"from": "ipod_mic1", "at": [1677.8197, 1677.8727], "low": 120, "fade": [0.0005, 0.015]},
+   {"from": "ipod_mic1", "at": [1758.0782, 1758.1302], "low": 120, "fade": [0.0005, 0.015]},
+   {"from": "ipod_mic1", "at": [1768.3001, 1768.3521], "low": 120, "fade": [0.0005, 0.015]},
+   {"from": "ipod_mic1", "at": [1554.9623, 1555.0213], "low": 120, "fade": [0.0005, 0.015]},
+   {"from": "ipod_mic1", "at": [1565.4833, 1565.5423], "low": 120, "fade": [0.0005, 0.015]}
+  ],
+  "steel": [
+   {"from": "391492", "at": [0, 2.2], "low": 60, "fade": [0.001, 0.9]},
+   {"from": "391493", "at": [0, 2.2], "low": 60, "fade": [0.001, 0.9]},
+   {"from": "391494", "at": [0, 2.2], "low": 60, "fade": [0.001, 0.9]}
+  ],
+  "hit_metal": [
+   {"from": "319529", "at": [0.018, 0.62], "low": 100, "fade": [0.001, 0.25]},
+   {"from": "96134", "at": [0.022, 0.3], "low": 100, "fade": [0.001, 0.1]},
+   {"from": "176227", "at": [0.055, 0.6], "low": 100, "fade": [0.001, 0.25]},
+   {"from": "176227", "at": [7.3236, 7.87], "low": 100, "fade": [0.001, 0.25]}
+  ],
+  "hit_stone": [
+   {"from": "344438", "at": [0.5094, 0.8424], "low": 80, "fade": [0.001, 0.12]},
+   {"from": "344438", "at": [4.5098, 4.8428], "low": 80, "fade": [0.001, 0.12]},
+   {"from": "344438", "at": [9.269, 9.602], "low": 80, "fade": [0.001, 0.12]},
+   {"from": "344438", "at": [9.773, 10.106], "low": 80, "fade": [0.001, 0.12]},
+   {"from": "344438", "at": [10.2793, 10.6123], "low": 80, "fade": [0.001, 0.12]}
+  ],
+  "hit_wood": [
+   {"from": "34708", "at": [4.4056, 4.4596], "low": 250, "fade": [0.002, 0.03]},
+   {"from": "386224", "at": [0, 0.34], "low": 60, "fade": [0.001, 0.12]},
+   {"from": "386223", "at": [0, 0.36], "low": 60, "fade": [0.001, 0.12]},
+   {"from": "406277", "at": [0, 0.3], "low": 60, "fade": [0.001, 0.12]}
+  ],
+  "hit_earth": [
+   {"from": "386007", "at": [0.648, 0.95], "low": 40, "clean": 10, "fade": [0.001, 0.15]},
+   {"from": "386007", "at": [3.879, 4.18], "low": 40, "clean": 10, "fade": [0.001, 0.15]},
+   {"from": "389630", "at": [0.17, 0.62], "low": 40, "fade": [0.004, 0.2]}
+  ],
+  "hit_water": [
+   {"from": "50623", "at": [1.7509, 2.3609], "low": 100, "clean": 8, "fade": [0.002, 0.2]},
+   {"from": "50623", "at": [5.4045, 6.0145], "low": 100, "clean": 8, "fade": [0.002, 0.2]},
+   {"from": "50623", "at": [8.6857, 9.2957], "low": 100, "clean": 8, "fade": [0.002, 0.2]},
+   {"from": "50623", "at": [12.0927, 12.7027], "low": 100, "clean": 8, "fade": [0.002, 0.2]},
+   {"from": "164595", "at": [0.9, 1.55], "low": 60, "fade": [0.002, 0.2]},
+   {"from": "364700", "at": [0.025, 0.7], "low": 60, "fade": [0.002, 0.2]}
+  ],
+  "hit_glass": [
+   {"from": "422633", "at": [0.28, 1.0], "low": 150, "fade": [0.001, 0.3]},
+   {"from": "127543", "at": [0.065, 0.86], "low": 150, "fade": [0.001, 0.3]},
+   {"from": "173606", "at": [0.043, 1.84], "low": 150, "fade": [0.001, 0.9]},
+   {"from": "173581", "at": [0.03, 1.83], "low": 150, "fade": [0.001, 0.9]}
+  ],
+  "bolt_open": [
+   {"from": "148836", "at": [0.17, 0.42], "low": 120, "fade": [0.004, 0.08]},
+   {"from": "148836", "at": [3.29, 3.62], "low": 120, "fade": [0.004, 0.06]}
+  ],
+  "bolt_close": [
+   {"from": "148836", "at": [0.44, 0.74], "low": 120, "fade": [0.004, 0.12]},
+   {"from": "148836", "at": [3.645, 3.95], "low": 120, "fade": [0.004, 0.12]}
+  ],
+  "magazine_out": {"from": "379037", "at": [1.2, 1.8], "low": 120, "clean": 10, "fade": [0.01, 0.1]},
+  "magazine_in": {"from": "52286", "at": [8.17, 8.55], "low": 120, "clean": 12, "fade": [0.01, 0.1]},
+  "scope_click": [
+   {"from": "414763", "at": [0.15, 0.255], "low": 200, "fade": [0.001, 0.04]},
+   {"from": "353108", "at": [13.9358, 14.0148], "low": 200, "fade": [0.001, 0.03]},
+   {"from": "353108", "at": [10.638, 10.717], "low": 200, "fade": [0.001, 0.03]},
+   {"from": "353108", "at": [8.0598, 8.1388], "low": 200, "fade": [0.001, 0.03]},
+   {"from": "353108", "at": [5.1913, 5.2703], "low": 200, "fade": [0.001, 0.03]}
+  ],
+  "breath_in": [
+   {"from": "399291", "at": [0, 0.86], "low": 100, "fade": [0.03, 0.15]},
+   {"from": "65621", "at": [0.1, 0.92], "low": 100, "fade": [0.03, 0.15]}
+  ],
+  "breath_out": [
+   {"from": "399291", "at": [1.05, 2.1], "low": 100, "fade": [0.02, 0.3]},
+   {"from": "65619", "at": [0.19, 1.1], "low": 100, "fade": [0.02, 0.3]},
+   {"from": "340984", "at": [0.26, 0.98], "low": 100, "fade": [0.02, 0.15]}
+  ],
+  "cloth": [
+   {"from": "396429", "at": [0.72, 1.35], "low": 100, "fade": [0.05, 0.15]},
+   {"from": "97167", "at": [7.95, 8.5], "low": 100, "clean": 8, "fade": [0.05, 0.15]},
+   {"from": "97167", "at": [0.25, 0.95], "low": 100, "clean": 8, "fade": [0.05, 0.15]},
+   {"from": "332538", "at": [1.92, 2.4], "low": 100, "fade": [0.02, 0.15]},
+   {"from": "264653", "at": [0.05, 0.55], "low": 60, "fade": [0.03, 0.2]}
+  ]
  }
 }

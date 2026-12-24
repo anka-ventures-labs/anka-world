@@ -4,6 +4,7 @@
 	"feed": {"rounds": 6, "bolt_time": 0.75, "reload_time": 0.6, "throw": 0.42, "tube": true},
 	"body": {"mass": 3.9, "length": 1.062, "barrel": 0.645, "sight": 0.0458, "group": 3.0, "zero": 100.0},
 	"hold": {"shoulder": 28.0, "aim": 12.0, "lever": 0.055},
+	"scope": { "power": [3, 9], "click": 0.1 },
 	"flash": [0.18, 0.7],
 	"case": [[0, 0.0064], [0.0016, 0.0064], [0.0017, 0.0053], [0.0366, 0.0051], [0.0395, 0.0042], [0.0518, 0.0042]],
 	"sound": "shot_556",
@@ -17,6 +18,7 @@
 		}
 	},
 	"sources": {
+		"scope": "ESTIMATE. A usual hunting sight. The model's own is not marked",
 		"load.mass, load.speed, load.bc": "170 gr at 2,200 ft/s, G1 0.254, https://shooterscalculator.com/cartridges/30-30-winchester as quoted by a search, page not opened. Others give 0.24 to 0.31",
 		"load.powder": "ESTIMATE. No published charge was found",
 		"load.gas": "SAAMI, for a bare rifle. Use 0 with the suppressor",

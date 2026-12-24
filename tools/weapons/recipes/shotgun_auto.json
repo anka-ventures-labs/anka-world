@@ -1,15 +1,18 @@
 {
 	"name": "Self-loading shotgun",
 	"source": {
-		"credit": "\"Benelli M4\" (https://sketchfab.com/3d-models/benelli-m4-7f88ac8b30084142b74443bfd173b33d) by Se_Oscar_Ya (https://sketchfab.com/Se_Oscar_Ya), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts separated, loose shell left out, brands removed.",
+		"credit": "\"Benelli M4\" (https://sketchfab.com/3d-models/benelli-m4-7f88ac8b30084142b74443bfd173b33d) by Se_Oscar_Ya (https://sketchfab.com/Se_Oscar_Ya), CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changed: scaled, parts separated, loose shell and front grip left out, brands removed.",
 		"file": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-020/7f88ac8b30084142b74443bfd173b33d.glb",
 		"sha256": "128d33445176d39ffb7cc14efc6e973f260c23511a534ede33bb6b5c4fba5349"
 	},
-	"about": "MEASURED: scaled to 1,011 mm with the stock out, https://zh.wikipedia.org/zh-hans/%E4%BC%AF%E5%A5%88%E5%88%A9M4_Super_90%E5%8D%8A%E8%87%AA%E5%8B%95%E9%9C%B0%E5%BD%88%E6%A7%8D as quoted by a search, page not opened. The bore then measures 17.9 mm, 18.5 is right, and bolt face to muzzle 464 mm, 470 is published. The slots of its rail repeat every 13.3 mm and should every 10.0: the maker drew the rail too coarse. The origin is on the bore above the trigger. `Light` is a lamp with its lead and switch and can be hidden.",
+	"about": "MEASURED: scaled to 1,011 mm with the stock out, https://zh.wikipedia.org/zh-hans/%E4%BC%AF%E5%A5%88%E5%88%A9M4_Super_90%E5%8D%8A%E8%87%AA%E5%8B%95%E9%9C%B0%E5%BD%88%E6%A7%8D as quoted by a search, page not opened. The bore then measures 17.9 mm, 18.5 is right, and bolt face to muzzle 464 mm, 470 is published. The slots of its rail repeat every 13.3 mm and should every 10.0: the maker drew the rail too coarse. The origin is on the bore above the trigger. The short grip under the fore-end leans too much for a hand and is left out: the fore-end itself is held. `Light` is a lamp with its lead and switch and can be hidden.",
 	"scale": 0.2431,
 	"turn": [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
 	"origin": [-0.0341, 0.04536, 0.1604],
-	"leave": [{"from": "Shotgun2_low", "low": [0.226, -0.0258, -0.2227], "high": [0.2461, 0.0326, -0.2026]}],
+	"leave": [{"from": "Shotgun2_low", "low": [0.226, -0.0258, -0.2227], "high": [0.2461, 0.0326, -0.2026]},
+		{"from": "Handguard_low", "low": [-0.018, -0.114, -0.314], "high": [0.018, -0.045, -0.235]},
+		{"from": "Handguard_low", "low": [-0.013, -0.054, -0.32], "high": [0.013, -0.044, -0.237]},
+		{"from": "Handguard_low", "low": [-0.018, -0.054, -0.286], "high": [0.019, -0.046, -0.278]}],
 	"rest": "Body",
 	"nodes": {
 		"Bolt": {"loose": [
@@ -29,7 +32,7 @@
 		"Eye": {"at": [-0.0, 0.0307, 0.0705]},
 		"Ejection": {"at": [0.0195, 0.0033, -0.1458]},
 		"Grip": {"at": [0.0001, -0.1061, 0.0657]},
-		"Fore": {"at": [0.0001, -0.0502, -0.2819]},
+		"Fore": {"at": [0.0001, -0.0452, -0.28]},
 		"Shoulder": {"at": [0.0001, -0.094, 0.3528]}
 	},
 	"materials": {
