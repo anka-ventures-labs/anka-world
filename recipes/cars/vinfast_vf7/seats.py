@@ -1,4 +1,5 @@
-"""Seats, sewn from flat patterns. Front seat: its own frame, x across, y up from the ground, -z forward."""
+"""Seats, sewn from flat patterns: brown below, a black yoke over the shoulders and black headrests, triangles pressed into the punched middle, as in two photographs
+of the Indian car, which has the same seats. Front seat: its own frame, x across, y up from the ground, -z forward."""
 from kit import *
 import shapely
 import shapely.geometry as sg
@@ -29,8 +30,8 @@ def section(s, flat, rise, r, dish=0.0, wall=1.0):
 class Seat:
     """Collects sewn pieces by finish. `main` and `centre` are the finishes of the panels."""
 
-    def __init__(s, main="in-hide", centre="in-perf", shell="in-low"):
-        s.out, s.main, s.centre, s.shell = {}, main, centre, shell
+    def __init__(s, main="in-hide", centre="in-perf", shell="in-low", yoke="in-yoke"):
+        s.out, s.main, s.centre, s.shell, s.yoke = {}, main, centre, shell, yoke
 
     def put(s, finish, *M):
         for m in M:
@@ -41,9 +42,25 @@ class Seat:
         c = Cover(outline, place, seams, puff, width, 0.0028, h).face(A([middle], float), toward)
         for q in c.panels():
             p = q.representative_point()
-            s.put(s.centre if centre and centre(p.x, p.y) else s.main, c.mesh(q))
+            f = centre(p.x, p.y) if centre else s.main
+            s.put(f if isinstance(f, str) else s.centre if f else s.main, c.mesh(q))
         s.put("in-thread", c.thread())
         return c
+
+    def lattice(s, c, field, step=0.062, r=0.00075):
+        """Lines in three directions that make triangles, pressed into a panel: fine cords that lie half in the hide."""
+        x0, y0, x1, y1 = field.bounds
+        field = field.buffer(-0.010)
+        for a in (0, 60, 120):
+            d, n = A([np.cos(np.radians(a)), np.sin(np.radians(a))]), A([-np.sin(np.radians(a)), np.cos(np.radians(a))])
+            m = A([(x0 + x1) / 2, (y0 + y1) / 2])
+            for k in range(-14, 15):
+                l = sg.LineString([m + n * k * step * 0.866 - d, m + n * k * step * 0.866 + d]).intersection(field)
+                for g in getattr(l, "geoms", [l]):
+                    if g.length < 0.02:
+                        continue
+                    p = even(A(g.coords), max(6, int(g.length / 0.012)), False)
+                    s.put(s.main, tube(c.at(p) + c.n(p) * 0.0001, oval(r * 1.5, r, 6), up=c.n(p[:1])[0], caps=False))
 
 
 def profile(P):
@@ -89,8 +106,8 @@ def front(main="in-hide", centre="in-perf"):
     cut = curve([(-0.19, f(0.505) + 0.012), (-0.08, f(0.505)), (0.08, f(0.505)), (0.19, f(0.505) + 0.012)])
     clip = lambda L: L[np.abs(L[:, 0]) <= np.interp(L[:, 1], side_(1)[:, 1], side_(1)[:, 0]) + 0.002]
     seams = [dict(line=side_(g), twin=0.0045) for g in (1, -1)] + [dict(line=edge(g), twin=0) for g in (1, -1)]
-    seams += [dict(line=clip(q), twin=0, soft=0.8) for q in ribs] + [dict(line=clip(cut), twin=0)]
-    S.dress(sg.box(-W, 0, W, T - 0.001), place, seams, (0, 3, -0.3), (0, 0.3), lambda x, y: abs(x) < 0.15 and y < f(0.505))
+    c = S.dress(sg.box(-W, 0, W, T - 0.001), place, seams, (0, 3, -0.3), (0, 0.3), lambda x, y: abs(x) < 0.15)
+    S.lattice(c, sg.box(-0.150, 0.06, 0.150, f(0.53)))
     # Backrest, leaning 24 degrees back as a driver sets it. Points are (forward, up).
     lean = np.tan(np.radians(24))
     B = [(0.135, 0.575), (0.150, 0.63), (0.140, 0.72), (0.118, 0.82), (0.086, 0.92), (0.052, 1.02), (0.022, 1.10), (-0.006, 1.155), (-0.036, 1.178), (-0.070, 1.172), (-0.094, 1.150)]
@@ -99,15 +116,24 @@ def front(main="in-hide", centre="in-perf"):
                      [(0, 0.045), (0.12, 0.058), (0.32, 0.055), (0.45, 0.032), (0.55, 0.010), (0.75, 0)], [(0, 0.032), (0.75, 0.030)], [(0, 0.012), (0.35, 0.010), (0.5, 0), (0.75, 0)], -1,
                      lambda x, q: 0.045 * np.clip(np.abs(x) / 0.25, 0, 1) ** 2.6 * ease(np.clip((q - 0.42) / 0.17, 0, 1)), [(0, 1), (0.40, 0.9), (0.52, 0.45), (0.60, 0.15), (0.75, 0.05)])
     TB = tb[-1]
-    inner = lambda g: [(g * 0.146, -0.01), (g * 0.150, v(0.70)), (g * 0.158, v(0.85)), (g * 0.162, v(0.98)), (g * 0.150, v(1.05)), (g * 0.118, v(1.085)), (0, v(1.095))]
+    inner = lambda g: [(g * 0.146, -0.01), (g * 0.150, v(0.70)), (g * 0.158, v(0.85)), (g * 0.158, v(0.93)), (g * 0.140, v(0.985)), (g * 0.108, v(1.008)), (0, v(1.014))]
     loop = curve(inner(-1) + inner(1)[::-1][1:], 420)
     inside_ = sg.Polygon(loop)
     seams = [dict(line=loop, twin=0.0045)]
     seams += [dict(line=curve([(g * 0.234, -0.01), (g * 0.250, v(0.75)), (g * 0.252, v(0.95)), (g * 0.238, v(1.07)), (g * 0.205, v(1.16)), (g * 0.18, TB + 0.01)]), twin=0) for g in (1, -1)]
-    for y in (0.72, 0.81, 0.90, 0.99):
-        L = curve([(-0.17, v(y) + 0.012), (-0.08, v(y)), (0.08, v(y)), (0.17, v(y) + 0.012)])
-        seams.append(dict(line=L[shapely.contains_xy(inside_.buffer(0.002), L[:, 0], L[:, 1])], twin=0, soft=0.8))
-    S.dress(sg.box(-0.385, 0, 0.385, TB - 0.001), place, seams, (0, 0.95, -3), (0, 0.3), lambda x, y: inside_.contains(sg.Point(x, y)))
+    # The yoke: black over the shoulders, down the bolsters to a slanted seam.
+    for g in (-1, 1):
+        L = curve([(g * 0.157, v(0.935)), (g * 0.20, v(0.918)), (g * 0.26, v(0.895)), (g * 0.32, v(0.875)), (g * 0.40, v(0.850))], 200)
+        seams.append(dict(line=L, twin=0.0040))
+    black = lambda x, y: y > np.interp(abs(x), [0.15, 0.20, 0.26, 0.32, 0.40], [v(0.935), v(0.918), v(0.895), v(0.875), v(0.850)])
+    c = S.dress(sg.box(-0.385, 0, 0.385, TB - 0.001), place, seams, (0, 0.95, -3), (0, 0.3), lambda x, y: S.centre if inside_.contains(sg.Point(x, y)) else S.yoke if black(x, y) else S.main)
+    S.lattice(c, inside_)
+    # Piping where the cover meets the shell: it also closes the join.
+    for g in (-1, 1):
+        e = even(A([(g * 0.383, q) for q in np.linspace(0.02, TB - 0.03, 40)]), 90, False)
+        S.put(S.yoke, tube(c.at(e), oval(0.0042, 0.0042, 10), up=(0, 0, 1)))
+    e = np.c_[np.linspace(-0.383, 0.383, 90), np.full(90, TB - 0.004)]
+    S.put(S.yoke, tube(c.at(e), oval(0.0042, 0.0042, 10), up=(0, 1, 0)))
     # Headrest: a closed shield on two posts.
     H = table([(1.196, 0.090, -0.030, 0.062), (1.206, 0.112, -0.004, 0.084), (1.235, 0.130, 0.018, 0.098), (1.29, 0.138, 0.030, 0.104), (1.34, 0.134, 0.028, 0.100), (1.385, 0.120, 0.012, 0.090), (1.408, 0.096, -0.010, 0.074), (1.418, 0.060, -0.034, 0.055)])
 
@@ -120,21 +146,22 @@ def front(main="in-hide", centre="in-perf"):
 
     HA, HH = 0.115 * np.pi, 0.2218
     q = lambda g: curve([(g * 0.098, -0.01), (g * 0.106, 0.05), (g * 0.110, 0.11), (g * 0.104, 0.17), (g * 0.088, HH + 0.01)])
-    S.dress(sg.box(-HA + 1e-6, 2e-4, HA - 1e-6, HH - 2e-4), head, [dict(line=q(1), twin=0.0042), dict(line=q(-1), twin=0.0042)], (0, 1.3, -3), (0, 0.12), None, puff=0.004, h=0.0095)
+    S.dress(sg.box(-HA + 1e-6, 2e-4, HA - 1e-6, HH - 2e-4), head, [dict(line=q(1), twin=0.0042), dict(line=q(-1), twin=0.0042)], (0, 1.3, -3), (0, 0.12), lambda x, y: S.yoke, puff=0.004, h=0.0095)
     for z, up in ((HH - 3e-4, 1), (3e-4, -1)):
         r = A([head(A([[a, z]]))[0] for a in np.linspace(-HA, HA, 60)[:-1]])
         w = np.vstack([r.mean(0) + [0, 0.0035 * up, 0], r])
         f3 = A([(0, 1 + i, 1 + (i + 1) % 59) for i in range(59)])
         g = np.cross(w[f3[:, 1]] - w[0], w[f3[:, 2]] - w[0])[:, 1].mean() * up > 0
-        S.put(main, (w, np.tile([0.0, up, 0], (60, 1)), f3 if g else f3[:, ::-1]))
+        S.put(S.yoke, (w, np.tile([0.0, up, 0], (60, 1)), f3 if g else f3[:, ::-1]))
     for g in (-1, 1):
+        S.put("in-low", tube(A([(g * 0.060, 1.150, 0.031), (g * 0.060, 1.186, 0.039)]), oval(0.0135, 0.0105, 18, 3), up=(0, 0, 1)))
         S.put("in-satin", tube(A([(g * 0.060, 1.10, 0.020), (g * 0.060, 1.16, 0.034), (g * 0.060, 1.22, 0.046)]), oval(0.006, 0.006, 14), up=(0, 0, 1)))
     # The shell behind, the base and its rails. No photograph shows them: invented.
     y = np.linspace(0, 1, 28)
     x = np.linspace(-1, 1, 33)
     Y, X = np.meshgrid(y, x, indexing="ij")
-    hy = lerp(0.50, 1.165, Y)
-    w = np.interp(hy, [0.50, 0.65, 0.85, 1.0, 1.08, 1.165], [0.238, 0.262, 0.270, 0.255, 0.235, 0.178])
+    hy = lerp(0.50, 1.150, Y)
+    w = np.interp(hy, [0.50, 0.65, 0.85, 1.0, 1.08, 1.165], [0.246, 0.274, 0.282, 0.262, 0.232, 0.168])
     zc = -np.interp(hy, [0.50, 0.63, 0.82, 1.02, 1.12, 1.165], [0.045, 0.020, -0.020, -0.066, -0.090, -0.085])
     hy = hy - 0.05 * np.abs(X) ** 2.4 * ease(np.clip((Y - 0.80) / 0.2, 0, 1))
     bulge = 0.030 * (1 - np.abs(X) ** 3) * np.clip(1.4 - 1.2 * Y, 0, 1) - 0.055 * np.abs(X) ** 6
@@ -185,8 +212,10 @@ def bench(main="in-hide", centre="in-perf", back=1.06, floor=0.0):
     for g in (1, -1):
         X = lambda L: curve([(g * a, b) for a, b in L])
         seams += [dict(line=X([(0.215, -0.01), (0.215, 0.2), (0.205, 0.36), (0.200, 0.50), (0.200, T + 0.01)]), twin=0.0045), dict(line=X([(0.520, -0.01), (0.522, 0.2), (0.518, 0.36), (0.512, 0.50), (0.510, T + 0.01)]), twin=0.0045)]
-        seams += [dict(line=X([(0.206, y(k)), (0.30, y(k) - 0.012), (0.43, y(k) - 0.012), (0.5215, y(k))]), twin=0, soft=0.8) for k in (0.13, 0.26, 0.39)]
-    S.dress(sg.box(-W, 0, W, T - 0.001), f, seams, (0, 3, 0.8), (0, 0.2), lambda a, b: 0.21 < abs(a) < 0.52 and b < y(0.39), h=0.0105)
+        seams += [dict(line=X([(0.206, y(0.40)), (0.30, y(0.40) - 0.004), (0.43, y(0.40) - 0.004), (0.5215, y(0.40))]), twin=0)]
+    c = S.dress(sg.box(-W, 0, W, T - 0.001), f, seams, (0, 3, 0.8), (0, 0.2), lambda a, b: 0.21 < abs(a) < 0.52 and b < y(0.395), h=0.0105)
+    for g in (0.365, -0.365):
+        S.lattice(c, sg.box(g - 0.150, 0.03, g + 0.150, y(0.39)))
     B = [(0.02, 0.565), (0.005, 0.64), (-0.028, 0.74), (-0.066, 0.85), (-0.106, 0.96), (-0.142, 1.055), (-0.172, 1.115), (-0.206, 1.142), (-0.250, 1.140), (-0.290, 1.120)]
     f, tb = place(B, 0.655, -1, lambda q: 1 - ease(np.clip((q - 0.46) / 0.10, 0, 1)))
     TB = tb[-1]
@@ -194,13 +223,13 @@ def bench(main="in-hide", centre="in-perf", back=1.06, floor=0.0):
     seams, loops = [], []
     for g in (1, -1):
         X = lambda L, n=160: curve([(g * a, b) for a, b in L], n)
-        loops.append(X([(0.222, -0.01), (0.214, v(0.70)), (0.212, v(0.85)), (0.222, v(0.98)), (0.262, v(1.045)), (0.365, v(1.060)), (0.468, v(1.045)), (0.508, v(0.98)), (0.518, v(0.85)), (0.516, v(0.70)), (0.508, -0.01)], 420))
+        loops.append(X([(0.222, -0.01), (0.214, v(0.70)), (0.212, v(0.85)), (0.218, v(0.90)), (0.262, v(0.955)), (0.365, v(0.968)), (0.468, v(0.955)), (0.512, v(0.90)), (0.518, v(0.85)), (0.516, v(0.70)), (0.508, -0.01)], 420))
         seams += [dict(line=loops[-1], twin=0.0045), dict(line=X([(0.128, -0.01), (0.128, v(0.8)), (0.128, v(1.1)), (0.128, TB + 0.01)]), twin=0, soft=2.0)]
-        inside_ = sg.Polygon(loops[-1]).buffer(0.002)
-        for k in (0.74, 0.84, 0.94):
-            L = X([(0.19, v(k) + 0.012), (0.29, v(k)), (0.44, v(k)), (0.54, v(k) + 0.012)])
-            seams.append(dict(line=L[shapely.contains_xy(inside_, L[:, 0], L[:, 1])], twin=0, soft=0.8))
-    S.dress(sg.box(-0.69, 0, 0.69, TB - 0.001), f, seams, (0, 1.5, -1), (0, 0.3), lambda a, b: any(sg.Polygon(l).contains(sg.Point(a, b)) for l in loops), h=0.0105)
+        seams.append(dict(line=X([(0.516, v(0.90)), (0.60, v(0.885)), (0.70, v(0.875))]), twin=0.004))
+        seams.append(dict(line=X([(0.0, v(0.90)), (0.10, v(0.90)), (0.2165, v(0.90))]), twin=0.004))
+    c = S.dress(sg.box(-0.69, 0, 0.69, TB - 0.001), f, seams, (0, 1.5, -1), (0, 0.3), lambda a, b: S.centre if any(sg.Polygon(l).contains(sg.Point(a, b)) for l in loops) else S.yoke if b > v(0.893) else S.main, h=0.0105)
+    for l in loops:
+        S.lattice(c, sg.Polygon(l).buffer(0))
     H = table([(0.0, 0.070, 0.0, 0.020), (0.010, 0.098, 0.020, 0.036), (0.045, 0.122, 0.034, 0.044), (0.10, 0.130, 0.040, 0.048), (0.145, 0.124, 0.034, 0.046), (0.172, 0.104, 0.018, 0.036), (0.186, 0.070, 0.0, 0.018)])
     for cx, k in ((-0.365, 1.0), (0.365, 1.0), (0, 0.72)):
 
@@ -213,12 +242,12 @@ def bench(main="in-hide", centre="in-perf", back=1.06, floor=0.0):
 
         HB = 0.10 * np.pi
         s_ = lambda g: curve([(g * 0.080, -0.01), (g * 0.088, 0.05), (g * 0.090, 0.10), (g * 0.082, 0.15), (g * 0.070, 0.19)])
-        S.dress(sg.box(-HB + 1e-6, 2e-4, HB - 1e-6, 0.1857), head, [dict(line=s_(1), twin=0.004), dict(line=s_(-1), twin=0.004)], (cx, 1.25, -3), (0, 0.10), None, puff=0.004, h=0.0105)
+        S.dress(sg.box(-HB + 1e-6, 2e-4, HB - 1e-6, 0.1857), head, [dict(line=s_(1), twin=0.004), dict(line=s_(-1), twin=0.004)], (cx, 1.25, -3), (0, 0.10), lambda a, b: S.yoke, puff=0.004, h=0.0105)
         r = head(np.c_[np.linspace(-HB, HB, 50)[:-1], np.full(49, 0.1856)])
         w = np.vstack([r.mean(0) + [0, 0.003, 0], r])
         t3 = A([(0, 1 + (i + 1) % 49, 1 + i) for i in range(49)])
         up = np.cross(w[t3[:, 1]] - w[0], w[t3[:, 2]] - w[0])[:, 1].mean() > 0
-        S.put(main, (w, np.tile([0.0, 1, 0], (50, 1)), t3 if up else t3[:, ::-1]))
+        S.put(S.yoke, (w, np.tile([0.0, 1, 0], (50, 1)), t3 if up else t3[:, ::-1]))
     g = np.stack(np.meshgrid(np.linspace(0, 1, 9), np.linspace(-0.62, 0.62, 13), indexing="ij"), -1)
     m = grid(np.stack([g[..., 1], lerp(0.56, 1.125, g[..., 0]) + floor, back + lerp(0.10, 0.285, g[..., 0])], -1))
     S.put("in-carpet", face(m, (0, 0.9, 5)))

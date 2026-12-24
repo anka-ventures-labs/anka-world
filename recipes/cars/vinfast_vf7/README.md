@@ -1,24 +1,34 @@
-# A VinFast VF 7 Plus AWD
+# A VinFast VF 7 Plus, Vietnam, left-hand drive
 
-**State: the way from lines to a loadable car works. The lines are placeholders.** `draft.py` wrote them from published
-sizes and descriptions, because no photograph had arrived. Nothing in this folder is measured yet.
+Built from 16 photographs with solved cameras, VinFast's published sizes and its brochure of 10 April 2026. Pictures stay outside git.
+`photographs.json` lists them with makers, licences and pages.
 
 | File | What |
 | --- | --- |
-| `draft.py` | The placeholder lines, in the form that `measured/lines.json` will take |
-| `sheets.py`, `body.py` | Large sheets, panels cut along traces, glass, wheels. A trace names its photograph, or a flat view in metres |
-| `seats.py`, `dash.py`, `steering.py`, `tub.py` | The cabin, hung on the body's glass lines so that it follows them |
-| `export.py`, `cabexport.py` | Traced light, the GLB files and the sheet |
-| `build.sh` | All of it, in a folder of your choice |
+| `measured/marks.json`, `cameras.json`, `points.json` | The same corners marked in the photographs, each camera, each corner in space |
+| `measured/traces.json`, `lines3.json`, `outlines.json` | Seams, lamps and glass edges as traced, the same in space, outlines against the background |
+| `measured/cabin.json`, `paints.json` | Two inside cameras and what they fix; colours |
+| `measure/` | The scripts that made these: marks (`mont.py`, `fixd.py`), cameras (`ba.py`), traces (`trace.py`, `t_*.py`), lines (`space.py`), the cabin's cameras (`cabcam.py`) |
+| `band.py`, `skins.py`, `flatmap.py` | The large sheets: wall round the car, bonnet, windscreen, roof, side glass; pressed folds |
+| `body.py` | Panels, lamps, glass, trim, wheels |
+| `dash.py`, `steering.py`, `seats.py`, `tub.py`, `lines_cab.py` | The cabin, hung on the body's glass lines |
+| `export.py`, `cabexport.py`, `build.sh` | Traced light, the GLB files, the sheet. `fast` leaves the light out, to look at shapes in a minute |
+| `check.py`, `quick.py`, `quickcab.py`, `looks.py` | Outline misses in millimetres; pictures beside the photographs, with and without the engine |
 
-## To make it the real car
+`ras.c` is what `quick.py` draws with: `cc -O2 -shared -fPIC -o ras.so ras.c -lm`. Scripts look for the photographs in the folder named at the head of `crop.py`.
 
-1. Solve cameras with `photos.solve` (the nine grey frames first) and save them as `measured/cameras.json`.
-2. Solve the lines named in `draft.py` with `photos.line` into `measured/lines.json`; give each trace its photograph's name and pixels.
-   `build.sh` then takes these and leaves the draft alone.
-3. Draw the sheets onto them with `Sheet.fit`, and onto outlines with `skim.fit`. Add folds with `crease.Creased`.
-4. Replace the invented wheel, lamps, mirror, rear end and seats, put paints read from photographs in `measured/paints.json`, and compare with `tools/vehicles/look.py`.
+## How true it is
 
-Sizes and their sources: length, width, wheelbase and tyres are VinFast Vietnam's
-([brochure](https://static-cms-prod.vinfastauto.com/statics/shared/10042026-Brochur-%20VF-7.pdf), read through search extracts),
-the track is [Autocar India's](https://www.autocarindia.com/car-reviews/vinfast-vf7-road-test-review-440434).
+- **Cameras.** A mark misses by 1 to 3.5 pixels in the middle in most photographs of 3,840, about 1 to 4 mm on the car; 5 in `blue`, a wide lens close by. One
+  green car was left out: its lens would not solve.
+- **Finished outline** against 23 traced outlines in five photographs (`check.py`): 4.8 mm in the middle, 23 mm at nine tenths. The aim of 15 mm is kept by the roof,
+  bonnet, nose and flanks. Worst: the front bumper's lower corners seen from ahead (26 mm, 40 at one place), the black blades beside the tail glass (27), and the top of
+  the screen, 62 mm at one place in one side view.
+- **Reflections** (`zeb.py`, `shine.py`): sheets of low order, folds added on top. See "Calm reflections" in `tools/vehicles/README.md`.
+- **Length** 4,555 mm, published 4,545. **Width** 1,890 between the arches, held to the published figure. **Height**: roof 1.58 m, aerial 1.59. VinFast gives 1,635.75
+  for Vietnam and 1,596 for India. The photographs agree with the second.
+- **Cabin.** The wheel, screen, vents, gear keys, cups, knob and brake pedal are placed from two photographs that share 19 marks. Two outside photographs tie
+  them to the body through the windscreen. About 2 cm. Armrest and door linings miss by more: their marks did not solve.
+- **Estimated:** the bonnet between its measured points, how far the pressed folds stand out, lamp depth, wiper spindles, the height of the driver's eye.
+- **Invented:** underside, wheel wells, brakes, tyre tread, seat shapes behind the front, door jambs, boot, headliner details, belts.
+- **Missing:** the diamond pattern sewn into the seats, parking sensors, washer jets, the door's inner edge, the charge port behind its flap.

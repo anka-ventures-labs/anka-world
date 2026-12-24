@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ATUM = HERE.parent.parent.parent
+ATUM = Path(os.environ["ATUM"]) if "ATUM" in os.environ else HERE.parent.parent.parent
 sys.path.insert(0, str(ATUM / "tools"))
 import numpy as np
 
@@ -15,7 +15,7 @@ A = np.array
 AXLE = 2.840 / 2
 TYRE = 0.5080 + 2 * 0.245 * 0.45
 TRACK = 1.604
-MEASURED = HERE / "measured"
+MEASURED = Path(os.environ.get("MEASURED", HERE / "measured"))
 
 
 def measured(name):

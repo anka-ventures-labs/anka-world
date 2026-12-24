@@ -6,7 +6,7 @@ import shutil
 from vehicles import pack
 
 GLASS = ["windscreen", "rearscreen", "roof", "tint", "pane-l", "pane-r", "lens", "smoke"]
-CURVED = ["rim", "rubber", "metal", "caliper", "beam", "drl", "reflector", "tail", "brake", "turn-fl", "turn-fr", "turn-rl", "turn-rr", "chrome"]
+CURVED = ["rim", "rubber", "metal", "caliper", "beam", "drl", "reflector", "tail", "brake", "turn-fl", "turn-fr", "turn-rl", "turn-rr", "chrome", "alloy", "aero", "piano"]
 r4 = lambda q: [round(float(x), 4) for x in q]
 
 # Colours named by VinFast. `measured` in README.md says which were read from a photograph.
@@ -19,10 +19,10 @@ def finishes():
     lamp = lambda c, g, **k: dict(kind="lamp", pigment=c, glow=g, **k)
     white, red, amber = "#f4f8ff", "#ff1c10", "#ff7a10"
     first = next(iter(PAINTS.values()))
-    F = dict(paint=dict(kind="paint", rough=0.42, **first), windscreen=glass(0.75), rearscreen=glass(0.24), roof=glass(0.05), tint=glass(0.24), lens=glass(0.88, tint="#ffffff"), smoke=glass(0.42, tint="#ffffff"))
-    F.update(trim=trim("#1b1c1e", 0.58, stipple=0.7), black=trim("#070708", 0.22), rubber=trim("#232221", 0.86), rim=trim("#55575b", 0.36, 0.85), metal=trim("#8d8f92", 0.38, 1.0), chrome=trim("#c9ccd0", 0.12, 1.0), mirror=trim("#f2f4f5", 0.02, 1.0), caliper=trim("#3a3b3d", 0.45), reflector=trim("#6a0906", 0.12), aero=trim("#1d1e20", 0.42))
-    F.update(drl=lamp("#a9adb2", white), beam=lamp("#54575b", white), tail=lamp("#4a0504", red, rough=0.2), brake=lamp("#4a0504", red, rough=0.2), reverse=lamp("#b9bcc0", white))
-    F.update({"turn-fl": lamp("#a9adb2", white), "turn-fr": lamp("#a9adb2", white), "turn-rl": lamp("#6a2a08", amber, rough=0.2), "turn-rr": lamp("#6a2a08", amber, rough=0.2)})
+    F = dict(paint=dict(kind="paint", rough=0.42, **first), windscreen=glass(0.75), rearscreen=glass(0.12), roof=glass(0.05), tint=glass(0.16), lens=glass(0.90, tint="#ffffff", lamp=True), smoke=glass(0.74, tint="#ffffff", lamp=True))
+    F.update(trim=trim("#34373a", 0.55, stipple=0.6), black=trim("#060607", 0.10), piano=trim("#060607", 0.10), rubber=trim("#232221", 0.86), rim=trim("#55575b", 0.36, 0.85), metal=trim("#8d8f92", 0.38, 1.0), chrome=trim("#c9ccd0", 0.14, 1.0), alloy=trim("#b9b8b5", 0.30, 0.95), mirror=trim("#f2f4f5", 0.02, 1.0), caliper=trim("#3a3b3d", 0.45), reflector=trim("#6a0906", 0.12), aero=trim("#1d1e20", 0.42))
+    F.update(drl=lamp("#a9adb2", white), beam=lamp("#54575b", white), tail=lamp("#4a0504", red, rough=0.2), brake=lamp("#4a0504", red, rough=0.2), reverse=lamp("#eceef0", white))
+    F.update({"turn-fl": lamp("#a9adb2", white), "turn-fr": lamp("#a9adb2", white), "turn-rl": lamp("#e6e8ea", amber), "turn-rr": lamp("#e6e8ea", amber)})
     for side, s in (("l", 1), ("r", -1)):
         F["pane-" + side] = glass(0.69, axis=r4([s * PANE["axis"][0], PANE["axis"][1]]), travel=round(s * PANE["travel"], 4), belt=r4(PANE["belt"]))
     return F
@@ -42,16 +42,18 @@ def parts(piv, hinge):
 
 
 if __name__ == "__main__":
-    kept = "kept" in sys.argv
+    kept, fast = "kept" in sys.argv, "fast" in sys.argv  # fast: no traced shade, to look at shapes
+    if fast:
+        np.savez(WORK / "bake-none-open.npz", none=np.zeros(1))
     H = pickle.load(open(WORK / "body.pkl", "rb"))
     info = json.loads((WORK / "body.json").read_text())
     PANE = info["pane"]
-    TOL = dict(paint=0.00015, rubber=0.0006, rim=0.00025, trim=0.0003, black=0.0003, metal=0.0004)
+    TOL = dict(paint=0.00015, rubber=0.0009, rim=0.0004, trim=0.0004, black=0.0003, metal=0.0005, alloy=0.0003, aero=0.0004, chrome=0.0003, piano=0.00006)
     clear = ("paint", "black", "tint", "trim", "lens", "smoke", "roof", "windscreen", "rearscreen", "pane-l", "pane-r", "mirror")
     out = WORK / "body.glb"
     pack.write(
         H, str(out), error=TOL, turn=dict.fromkeys(clear, 0.02), tone={"paint": 0.003, "black": 0.0015, "trim": 0.001}, rounded=CURVED,
-        shade=dict(clear=GLASS, ground=[-0.93, -2.25, 0.93, 2.2], alone=["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"], samples=int(os.environ.get("SAMPLES", 128))), kept=kept, tmp=str(WORK / "bake-body"),
+        shade=dict(clear=GLASS, ground=[-0.93, -2.25, 0.93, 2.2], alone=["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"], samples=int(os.environ.get("SAMPLES", 128))), kept=kept or fast, seams=dict(paint=0.006, black=0.006), tmp=str(WORK / ("bake-none" if fast else "bake-body")),
     )  # fmt: skip
     ASSET.mkdir(parents=True, exist_ok=True)
     old = json.loads((ASSET / "sheet.json").read_text()) if (ASSET / "sheet.json").exists() else {}
@@ -64,7 +66,12 @@ if __name__ == "__main__":
     S["paints"] = PAINTS
     if "cabin" in old:
         S["cabin"] = old["cabin"]
-    S["plates"] = info["plates"]
+    S["plates"] = [dict(center=p["center"], size=p["size"], tilt=round(float(np.radians(p["tilt"])), 3), front=p["face"] < 0) for p in info["plates"]]
+    S["size"], S["ends"] = [4.545, 1.89, 1.60], [round(-info["ends"][0], 3), round(info["ends"][1], 3)]
+    S["lights"] = dict(own_turns=["f", "r"], beam=dict(at=[0, 0.66, -2.0], reach=26.0, low=0.21), glow=dict(front=[0.74, 0.66, -1.98], rear=[0.80, 1.045, 2.02]))
+    S["driver"] = [-0.375, 1.235, 0.16]
+    S["share"] = 1.0
+    S["credit"] = json.loads((MEASURED.parent / "recipe.json").read_text())["credit"]
     need = {m for _, m in H}
     assert not need - set(S["finishes"]), need - set(S["finishes"])
     shutil.copy(out, str(ASSET / "body.glb.bin") + ".new")
