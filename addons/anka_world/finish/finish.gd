@@ -361,11 +361,17 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 	var out := {"how": said, "camera": camera, "people": assets + "/people/walkers", "drivers": assets + "/people", "cars": [], "bikes": [],
 		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}
 	if FileAccess.file_exists(_folder.path_join("company.json")): out.company = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("company.json")))
+	# A new place carries what every pack wants until its latitude is known. What only others want stays in the garage.
+	var strange := []
+	var packs := "res://addons/anka_world/finish/packs"
+	for file in DirAccess.get_files_at(packs) if DirAccess.dir_exists_absolute(packs) else PackedStringArray():
+		if file.ends_with(".json"): strange.append_array(JSON.parse_string(FileAccess.get_file_as_string(packs.path_join(file))).get("life", {}).get("assets", []))
+	strange = strange.filter(func(a): return not a in how.life.get("assets", []))
 	for shelf in ["cars", "bikes"]:
 		var at: String = assets.path_join(shelf)
 		if not DirAccess.dir_exists_absolute(at): continue
 		for name in DirAccess.get_directories_at(at):
-			if at.path_join(name) != without and FileAccess.file_exists(at.path_join(name + "/sheet.json")) and Folder.wrong(at.path_join(name)) == "": out[shelf].append(at.path_join(name))
+			if at.path_join(name) != without and not "assets/%s/%s" % [shelf, name] in strange and FileAccess.file_exists(at.path_join(name + "/sheet.json")) and Folder.wrong(at.path_join(name)) == "": out[shelf].append(at.path_join(name))
 	for kind in ["lamp", "pole", "bin", "pit", "tub"]:
 		for row in _things.get(kind, []): out.clear.append([Vector3(row[0], 0, row[2]), 0.4])
 	return out

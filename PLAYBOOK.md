@@ -66,10 +66,11 @@ be measured from photographs: [tools/streets](tools/streets/README.md) says in w
 
 `tools.streets.build` dresses the town as it builds it, because `game/data/place.json` of a new place names a **finish pack**. For nothing you get:
 
-- asphalt with chips at your feet, cracks, patches and trenches that somebody filled, tyre tracks, dirt along the kerb, paint worn where wheels go. Pavers of a real size, some of them broken;
-- houses in a style by height, size and use, three tins of every paint, streaks under sills and roofs, dirty feet, mended render, bills. Shops with goods and writing whose shutters follow the hour, panes that mirror a street, rooms with a light on at night;
+- asphalt with as much grain at your feet as a photograph of a street has, long cracks open or sealed with tar, patches, trenches and squares round covers that somebody filled, tyre tracks, dirt along the kerb, paint worn where wheels go. Pavers of a real size, some of them broken;
+- houses in a style by height, size and use, three tins of every paint, streaks under sills and roofs, dirty feet, mended render, bills. Shops with scanned goods of nine trades behind their shutters, which follow the hour, and boards in eight fonts that shine at night, panes that mirror a street, rooms with a light on at night;
 - cloud, street trees in pits, shrubs in tubs, lamps that light the street, poles with cables, drains, covers, bins, litter where it gathers, puddles along the kerb;
-- people, scooters before the shops and traffic, as far as `assets/people/walkers`, `assets/bikes` and `assets/cars` are there. `new.py` brings what the pack asks for;
+- people who sit, eat, sell and talk before the houses, with stools, tables, carts, crates, fruit and menus; downpipes, gutters, meters, steps, creepers and gates; cloths, pots, blinds and bars on balconies;
+- people on foot, scooters before the shops and traffic, as far as `assets/people/walkers`, `assets/bikes` and `assets/cars` are there. `new.py` brings what the pack asks for;
 - eleven street views chosen by rule, by day, at dusk, at night and in rain, in `game/data/views.json`.
 
 **None of it is your street.** It shows what such a city usually looks like, so that a player is not standing among boxes and you see what is left to do. Go on from there in this order, and give
@@ -77,8 +78,8 @@ every value its source:
 
 1. **What is where.** Widths of the streets in use and heights of their houses, as `tools/streets/README.md` says. Everything else hangs on them.
 2. **Colours and sizes underfoot**, off photographs with a known size and a white thing in them: `finish.over.ground.rows`, `from` beside each. See [paving](addons/anka_world/paving/README.md).
-3. **House fronts** of the streets that a player uses: `tools/fronts/read.py`, then `finish.over.walls`: a style of its own, and `named` for single houses. Names over shops go into `signs`.
-4. **Trees**: which kind, how high, how far apart. A sheet of your own for `tools/planting`.
+3. **House fronts** of the streets that a player uses: `tools/fronts/read.py`, then `finish.over.walls`: a style of its own, and `named` for single houses. Names over shops go into `signs`, each with its `trade`, and what people add to their balconies into `dress`.
+4. **Trees**: which kind, how high, how far apart, street by street (`plants.street.named`). A sheet of your own for `tools/planting`, named in `plants.folder`.
 5. **Who drives and walks**, counted in a film: `finish.over.life`.
 6. **Night and air**: the hue of the lamps, how many windows burn, haze from the nearest AERONET station.
 

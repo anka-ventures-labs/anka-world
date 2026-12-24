@@ -45,6 +45,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   before you trust it on a good one.
 - **Paint a map of kinds only where it is asked.** The border between two kinds of ground wanders by half a metre, so that it is no staircase. Where the map said "road" beside a yard, puddles of asphalt lay in the yard.
 
+- **A colour ramp eats a scan.** Mixing between a dark and a light tone by the scan's own light looks right at arm's length and kept a third of its contrast. Compute what a scan shows through your camera before you look for a finer one:
+  2048 pixels in place of 1024 added a twentieth, taking the scan's light as it is doubled it.
+- **The first thing that reads as writing or goods is judged first.** Once walls and ground held up, plain blocks behind a pane were what one saw. Nine pictures of real shelves cost 600 kB and an evening of a slow machine.
+
 ## Motion and feel
 
 - **Move bodies every drawn frame, not every physics tick.** At 55 frames a second a 60 Hz tick made clips change 20 times in two seconds and speed swing between 4 and 8 m/s.
@@ -84,9 +88,12 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   believing a failure or a saving. Run one job on the graphics device at a time.
 - **Release the importer's data.** Freeing the glTF state as soon as the scene exists cut the peak by 134 MB for one model.
 
+- **Another thread that asks the renderer waits for the next frame.** `Mesh.surface_get_arrays` in a worker cost a frame each time, and at the end of the game for ever. Keep the arrays beside the mesh. A test that never draws shows it.
+
 ## Tests and builds
 
 - **Godot leaves with 0 after a script error.** Look for `ERROR:` in the output and for a line that says it passed. `tools/play/check.py` does.
+- **A game that hangs while it closes** may wait for work that nobody drew yet: see `addons/anka_world/interface/leave.gd`. `gdb -p PID -batch -ex "thread apply all bt"` said so in a second.
 - **An awaited test that breaks hangs.** Always bound the time.
 - **Test in a copy with its own user folder.** Or a test writes over a real trip.
 - **A trimmed copy hides needs.** A test passed by hand on the full game and failed in the runner, which left out the scenery.
