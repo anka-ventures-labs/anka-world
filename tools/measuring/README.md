@@ -7,7 +7,10 @@
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
 | `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres |
 | `along.py` | An aerial photograph and the line of a road | The road pulled straight with a ruler, and what you mark on it as places: parked cars, posts, gates |
+| `kerbside.py` | The same of 0.3 m a pixel or finer, and how far out the kerbs are | Every car parked along them: place, length, colour |
+| `scattered.py` | An aerial photograph of 0.3 m a pixel or finer, and outlines of plain ground on it | What lies and stands about there: parasols, towels, boards, people, with place, size, turn and colour |
 | `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
+| `look.py` | Photographs, and pictures of the built place from the same cameras | The exposure and white balance that the photographs have |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
 
 ## The ground and the seabed
@@ -47,6 +50,52 @@ python3 -m tools.measuring.along plan.json parked.json         # as places: {"at
 4. Leave out who is driving, and what stood there only that day, such as a queue at roadworks.
 
 `addons/anka_world/streets/lot_cars.gd` sets such cars down with `beside(rows, "res://assets/cars", town.footing)`. The starter does it when `game/data/parked.json` is there.
+
+## Hundreds of cars along a kerb
+
+```sh
+python3 -m tools.measuring.kerbside plan.json parked.json sheets/
+```
+
+1. Measure the road on the sheets of `along.py`: lines, lanes, kerbs. **Do it before anything else.** Malibu's highway was built 12.6 m wide after a guess, and is 25. Everything beside it stood wrong.
+2. Give the finder both kerbs and, if the road has a painted line at its edges, how far out that is (`paint`). It then finds the middle by itself, and a map that lies a metre off does no harm.
+3. Look at the sheets, where every found car has a frame. `drop` what is none (the shadow of a house, a hedge, a bin lorry), `add` what was missed, `skip` junctions. Of 360 cars in Malibu one in eight was put right this way.
+4. Colours come with the light of the day, the sky in the varnish and the photograph's own cast taken out. The length picks the model, the make is yours to choose.
+5. Leave places free where the game has to stop, and say so in the data.
+
+`lot_cars.gd` draws them: `place` at the start, `draw` when there is a picture, `reach` some hundred metres.
+
+## Who and what is on a beach
+
+```sh
+python3 -m tools.measuring.scattered plan.json marks.json sheets/
+python3 -m tools.people.gathering day.json gathering.json     # and a game's day of it: tools/people/README.md
+```
+
+1. **Find a photograph of a full day, and look up its date.** Surveys along a coast are flown in summer, and at 0.3 m a parasol is seven pixels wide. Photographs of one place differ: of two of Malibu's beach
+   the newer one was taken after the fires of January 2025, with ash where houses had been.
+2. Outline plain ground: dry sand, a lawn, a paved square. Leave out the wet edge, wrack, bushes and fences.
+3. Measure one shadow of a thing whose height you know, for `shade`. The photograph has one sun, so it holds everywhere on it.
+4. Look at the sheets, circle by circle. `drop` what is a vehicle or a fence, `add` what stands on wet sand or overlaps another. In Malibu 344 marks needed 5 dropped and 25 added.
+
+It knows somebody upright by a shadow longer than wide, and a parasol by a round one apart from it. What a small dark spot is, it does not know: people who sit, bags, a dog. Those are `low`, and the next tool says openly by which shares it
+makes something of them. On two invented grounds in different light everything stood within 0.6 m of its place.
+
+## How bright and how white the photographs are
+
+```sh
+python3 tools/measuring/look.py photos/ pictures/ --exposure 1 --warmth 1     # LOOK_OK {"look": {"exposure": 1.32, "warmth": 0.82}, "pairs": 19}
+```
+
+A photographer opens the camera for a dark interior and lets its lamps look white. With one setting for every place, a room of dark timber comes out dim and brown beside its photographs. Draw the place from the photographs' own cameras,
+give the pictures the photographs' names, and compare. Say with which exposure and warmth they were drawn.
+
+`exposure` is a factor on the camera's exposure. `warmth` is red over blue: multiply the red of the light by its root and divide the blue by it. The middle of all pairs decides, three at least, and it goes 70% of the way, because published
+photographs are lifted beyond what a room looks like (`--trust`). The display gets brighter with the exposure to the power 1.2 under Godot's AgX curve (`--slope`). Measure that for another curve: draw one view twice.
+
+Do it last, when finishes and lamps are right, and then look: it cannot tell a dark wall from a dark picture. It was tried on one real home and on invented pictures.
+
+Needs numpy and Pillow. For Mirasa: it takes `--exposure` and `--warmth` in place of `--unit`.
 
 ## The relief of a scanned surface
 

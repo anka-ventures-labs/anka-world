@@ -148,6 +148,9 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --script tests/anka_visitors.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA VISITORS OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --script tests/anka_gathering.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA GATHERING OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 fi
 if part things; then
 if command -v node >/dev/null; then
@@ -201,8 +204,9 @@ else
 fi
 if python3 -c 'import numpy, PIL' 2>/dev/null; then
   python3 tests/person_maps.py "$work"
+  python3 tests/look.py "$work"
 else
-  echo 'SKIP character maps: numpy and Pillow are not installed'
+  echo 'SKIP character maps and the look of photographs: numpy and Pillow are not installed'
 fi
 python3 tests/polyhaven.py
 if python3 -c 'import numpy, scipy, PIL' 2>/dev/null; then
@@ -296,6 +300,34 @@ if python3 -c 'import numpy' 2>/dev/null; then
 else
   echo 'SKIP measuring: numpy is not installed'
 fi
+if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
+  python3 tests/fronts.py "$work" | grep '^PASS'
+  "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_fronts.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA FRONTS OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+  if python3 -c 'import cv2, scipy' 2>/dev/null; then python3 tests/fronts_read.py "$work" | grep '^PASS'; else echo 'SKIP fronts from a photograph: cv2 or scipy is not installed'; fi
+else
+  echo 'SKIP fronts: numpy, shapely, mapbox_earcut or Pillow is not installed'
+fi
+if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
+  python3 tests/houses.py "$work" | grep '^PASS'
+  "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_houses.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA HOUSES OK' "$log"
+  if grep 'ERROR:' "$log" | grep -v 'are not whole'; then exit 1; fi
+else
+  echo 'SKIP houses: numpy, scipy, shapely, mapbox_earcut or Pillow is not installed'
+fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_pictures.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA PICTURES OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+if python3 -c 'import numpy, PIL' 2>/dev/null; then
+  python3 tests/outlook.py "$work"
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_outlook.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA OUTLOOK OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP outlook: numpy or Pillow is not installed'
+fi
 fi
 if part streets; then
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
@@ -316,6 +348,7 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   cp -R "$work/town_left" "$play/data/town"
   echo '[{"at": [40, 12], "yaw": 0.3, "car": "vw_t1"}]' >"$play/data/parked.json"
   echo '[{"at": [42, 16], "yaw": 0.3, "who": "f17"}]' >"$play/data/people.json"
+  echo '{"people": [{"at": [44, 16], "yaw": 0.3, "who": "lookout/m16"}], "things": [{"what": "parasol", "at": [44, 17]}]}' >"$play/data/gathering.json"
   ln -s "$PWD/addons/anka_world" "$play/addons/anka_world"
   ln -s "$PWD/assets/cars/model_y" "$play/assets/cars/model_y"
   ln -s "$PWD/assets/cars/vw_t1" "$play/assets/cars/vw_t1"
@@ -324,7 +357,7 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   ln -s "$PWD/assets/people/lookout" "$play/assets/people/lookout"
   "${GODOT:-godot}" --headless --path "$play" --quit-after 3000 --script start.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^START OK, on foot and at the wheel' "$log"
-  if grep -q 'ERROR:' "$log"; then exit 1; fi
+  if grep -A3 'ERROR:' "$log"; then exit 1; fi
   wait "$drive" || { drive=; cat "$work/right.log"; exit 1; }
   drive=
   "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 town_left,town_high >"$log" 2>&1 || { cat "$log"; exit 1; }
@@ -341,6 +374,8 @@ python3 tests/shader_names.py
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
   python3 tests/along.py "$work/along"
+  python3 tests/scattered.py
+  python3 tests/kerbside.py
   python3 tests/road.py "$work" >"$work/roads.log" 2>&1 & drive=$!
   python3 tests/country.py "$work"
   wait "$drive" || { drive=; cat "$work/roads.log"; exit 1; }
@@ -386,5 +421,14 @@ if [ -n "$light" ]; then
   if grep -q 'ERROR:' "$log"; then exit 1; fi
 else
   echo 'SKIP room light: numpy, Pillow or embreex is not installed'
+fi
+if python3 -c 'import numpy, PIL' 2>/dev/null; then
+  python3 tests/interior.py "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep -E '^(PASS|SKIP) ' "$log"
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_interior.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA INTERIOR OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP interiors: numpy or Pillow is not installed'
 fi
 fi

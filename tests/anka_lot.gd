@@ -77,6 +77,7 @@ func _initialize():
 	light_copies()
 	standing(all)
 	beside()
+	highway()
 	again()
 	if not failed: print("ANKA LOT OK")
 	quit(1 if failed else 0)
@@ -110,12 +111,14 @@ func standing(rows: Array) -> void:
 	cars.whole = 3
 	cars.near = 12.0
 	cars.setup(rows, kinds)
-	var drawn := func() -> int: return cars.distant.models.values().reduce(func(sum, model): return sum + model.node.multimesh.visible_instance_count, 0)
+	var drawn := func(shades := false) -> int:
+		return cars.distant.models.keys().filter(func(name): return name.ends_with(" shade") == shades).reduce(func(sum, name): return sum + cars.distant.models[name].node.multimesh.visible_instance_count, 0)
 	for turn in [[Vector3(200, 1.6, 4), 0], [Vector3(3, 1.6, 10), 3], [Vector3(36, 1.6, 10), 3], [Vector3(200, 1.6, 4), 0]]:
 		for i in 5:
 			var before: int = cars.shown.size()
 			cars.sync(turn[0])
 			check(cars.shown.size() <= maxi(before, 0) + 1 and cars.shown.size() + drawn.call() == rows.size(), "a car is drawn twice, or not at all")
+			check(drawn.call(true) == cars.shown.size(), "%d shadows for %d whole cars" % [drawn.call(true), cars.shown.size()])
 		check(cars.shown.size() == turn[1], "%d whole cars from %s" % [cars.shown.size(), turn[0]])
 		for i in cars.shown: check(cars.cars[i].body.origin.distance_to(turn[0]) < 14.5, "a far one is whole")
 	for row in cars.cars:
@@ -170,6 +173,82 @@ func beside() -> void:
 	check(ground.blocks.size() == 2, "cars that are gone still stop people")
 	more.free()
 	check(ground.blocks.size() == 1 and ground.blocks.has("shed"), "freed cars still stop people")
+	cars.queue_free()
+
+
+# Three hundred cars along two kilometres: solid before there is a picture, drawn no further than `reach`, those beyond `plain` in few triangles, and as solid as
+# if everybody had been asked.
+func highway() -> void:
+	var names := Array(DirAccess.get_directories_at("res://assets/cars")).slice(0, 2)
+	var kinds := names.map(func(name): return {"folder": "res://assets/cars/" + name, "paint": "#6f7274"})
+	var rows := []
+	for i in 300:
+		var turn := sin(i * 0.05) * 0.6
+		rows.append({"at": Transform3D(Basis(Vector3.UP, turn), Vector3(-900.0 + (i / 2) * 13.0, 0, -11.0 if i % 2 else 11.0)), "model": i % 2, "stall": i})
+	var cars := Parked.new()
+	root.add_child(cars)
+	cars.place(rows, kinds)
+	check(cars.cars.size() == 300 and cars.get_child_count() == 0 and cars.blocked(rows[7].at.origin, 0.3), "not solid before it is drawn, or drawn already")
+	cars.sync(Vector3.ZERO)
+	var random := RandomNumberGenerator.new()
+	random.seed = 4
+	for i in 3000:
+		var at := Vector3(random.randf_range(-920, 1100), 0, random.randf_range(-15, 15))
+		check(cars.blocked(at, 0.4) == cars.cars.any(func(car): return Parked.hits(car.body, car.half, at, 0.4)), "a car is missed at %v" % at)
+	cars.reach = 200.0
+	cars.whole = 0
+	cars.draw({"plates": [ImageTexture.create_from_image(Image.create(8, 4, false, Image.FORMAT_RGB8))]})
+	check(cars.cars.all(func(car): return car.plate != null), "plates that came later")
+	var drawn := func(simple: bool) -> int:
+		var sum := 0
+		for folder in cars.distant.models:
+			if folder.ends_with(" plain") == simple and not folder.ends_with(" shade"): sum += cars.distant.models[folder].node.multimesh.visible_instance_count
+		return sum
+	for x in [-800.0, 0.0, 500.0]:
+		var eye := Vector3(x, 1.5, 0)
+		cars.sync(eye)
+		var far := func(low: float, high: float) -> int:
+			return cars.cars.filter(func(car):
+				var away: float = car.body.origin.distance_to(eye)
+				return away > low and away <= high).size()
+		check(drawn.call(false) == far.call(-1.0, 90.0) and drawn.call(true) == far.call(90.0, 200.0), "%d near and %d far at %.0f" % [drawn.call(false), drawn.call(true), x])
+	# Somebody who finds himself in the gap between two of them, closer to both than he could have come, walks out along their sides.
+	var tight := Parked.new()
+	root.add_child(tight)
+	var long: float = cars.cars[0].half.y * 2.0
+	tight.place([{"at": Transform3D(Basis(), Vector3(900, 0, 0)), "model": 0, "stall": 0}, {"at": Transform3D(Basis(), Vector3(900, 0, long + 0.4)), "model": 0, "stall": 1}], kinds)
+	var p: Vector3 = tight.cars[0].body.origin + Vector3(0, 0, long * 0.5 + 0.2)
+	check(tight.blocked(p, 0.245), "this gap is too wide for what is asked")
+	for i in 100:
+		var next := p + Vector3(0.025, 0, 0)
+		if not tight.blocked(next, 0.245, p): p = next
+	check(not tight.blocked(p, 0.245), "caught between two cars, %.2f m out" % (p.x - 900.0))
+	# Rows without a stall, and nothing whole beyond `reach`. What is gone is not held.
+	tight.near = 26.0
+	tight.reach = 10.0
+	tight.setup([{"at": Transform3D(Basis(), Vector3(900, 0, 0)), "model": 0}, {"at": Transform3D(Basis(), Vector3(915, 0, 0)), "model": 1}], kinds)
+	for i in 4: tight.sync(Vector3(900, 1.6, 0))
+	check(tight.cars.size() == 2 and tight.shown.keys() == [0], "%d cars without a stall, whole ones %s" % [tight.cars.size(), tight.shown.keys()])
+	tight.sync(Vector3(890.5, 1.6, 0))
+	check(tight.shown.keys() == [0], "gone before `reach`")
+	tight.sync(Vector3(889.5, 1.6, 0))
+	check(tight.shown.is_empty(), "whole beyond `reach`")
+	tight.place([], [])
+	check(tight._kept.is_empty(), "the models of cars that are gone are still held")
+	tight.queue_free()
+	# A step or two changes nothing, a dozen metres do.
+	var before: int = drawn.call(false) + drawn.call(true)
+	cars.reach = 50.0
+	cars.sync(Vector3(505, 1.5, 0))
+	check(drawn.call(false) + drawn.call(true) == before, "put out anew at every step")
+	cars.sync(Vector3(513, 1.5, 0))
+	check(drawn.call(true) == 0 and drawn.call(false) < before, "never put out again")
+	for kind in kinds:
+		var fine: Mesh = cars.distant.models[kind.folder].node.multimesh.mesh
+		var plain: Mesh = cars.distant.models[kind.folder + " plain"].node.multimesh.mesh
+		var few: float = float(plain.surface_get_array_index_len(0)) / fine.surface_get_array_index_len(0)
+		check(few < 0.35, "%s is hardly simpler far off: %.2f" % [kind.folder, few])
+		check(plain.get_aabb().size.distance_to(fine.get_aabb().size) < 0.25, "%s is of another size far off" % kind.folder)
 	cars.queue_free()
 
 

@@ -42,10 +42,9 @@
    "biceps_cm": 35.0,
    "thigh_cm": 58.5,
    "calf_cm": 39.0,
-   "neck_cm": 37.0
+   "neck_cm": 34.5
   },
-  "sheet_weight": 4.0,
-  "neck_wide": 11.9
+  "sheet_weight": 4.0
  },
  "uv_mouth": [
   0.425,

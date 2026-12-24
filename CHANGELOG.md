@@ -728,6 +728,35 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - After a review by another model, five repairs to the above: a pavement of its measured width has its wall also where the town ends, two stretches that would draw one ground are refused, a slip in the names of `more` is told,
   a provider of ground without `inside()` still works, and a car out of an older saved game stands on its street as soon as that stretch is there (`footing.elsewhere`).
 
+## Rooms from numbers · 24 December 2026
+
+- `tools/interior`: 88 archetypes of walls, openings, joinery, kitchens, bathrooms, furniture, lamps and small things, drawn from a description in JSON. Out come a GLB and the data that `handling` and `walking` take: doors, sliding panels,
+  curtains, seats, taps, things to pick up, blocks, floors and the walking grid. On request the light is baked with `tools/roomlight` and the finishes get pictures. Nothing here could furnish a room before.
+- A description is checked first, and a slip is told in words with the way out. `CATALOG.md` is written from the code, and a test keeps it current.
+- `addons/anka_world/interior/furnished.gd` opens such a place in a game, `baked.gdshader` shows its light with the picture of each finish.
+- Two examples unlike each other: a flat, and a ship's cabin, 2.15 m high, lying the other way. `tests/interior.py` draws all 161 styles, checks 49 hollow bodies and 256 sides, turns both places by 90 degrees and compares.
+  `tests/anka_interior.gd` opens the doors, sits down, lifts a cup, draws the curtains and walks to every room. `tests/anka_interior_views.gd` takes pictures on a GPU.
+- Moved from Mirasa. Three homes drawn by both kits came out equal in every corner, colour and collider. One fault mended: the leaves of `branch_tree` were lit from behind.
+- Stays in Mirasa: reading colours from photographs, evidence and privacy rules, reflections, texture packs for each device, and setting aside faces that nobody sees. The last would move with the second place whose light page is too full.
+## Smooth ceilings, coloured coves and L-shaped rooms · 24 December 2026
+
+From Mirasa's homes, where a flat with hidden light showed what baked rooms lacked.
+
+- `tools/roomlight`: `lightmap(..., knee=KNEE)` bends the glare beside a lamp under a limit and mixes two codes where a page lies between them. One scale serves a whole page, and a few texels beside a lit strip had left a ceiling six of 255 codes.
+- A strip can have a `hue`. The colour is part of the solution, so it bounces on and both sides of a seam agree. Mirasa had put it on afterwards, on the first surface alone, and had to join every seam again.
+- `check()` reads the finished pages and names steps across seams, codes that are too coarse, and dark edges that nothing explains. **Without `knee` and `hue` every byte is as before**, in two drafts and a full bake of test rooms.
+- `addons/anka_world/roomlight/boxes.gdshaderinc` and `boxes.neighbours()`: up to four reflection boxes of one room mix over 0.6 m. `tests/anka_roomlight_boxes.gd` draws it in both renderers, on a screen, so the suite only compiles it.
+- `tools/measuring/look.py` measures exposure and white balance from pairs of photograph and picture. It lies with the tools that read photographs, not in the lab, whose scripts run inside Godot.
+- Stays in Mirasa: baking the pictures of the reflections, since it reads that project's materials, and the gates on exported files. A second place with baked reflections would move the first.
+
+## Curtains tied back, and sheers that daylight comes through · 24 December 2026
+
+- `handling`: a curtain may be `tied`, let `daylight` through its sheer, leave its `drapes` hanging while the sheer draws, and leave the middle `parted`. `Handling.rail()` says where the ends of a rail are that is longer than its window.
+  A curtain without these fields on the same mesh draws as before, pixel for pixel in six views.
+- `drape.gdshader` and the new `sheer.gdshader` share one shape in `cloth.gdshaderinc`. Whoever copies single files needs that one too.
+- Mended: `curtain_mesh()` was too narrow near the floor for a sheer, which stopped 15% short there when it was drawn and left a gap in the middle. The grid is now as wide as the cloth. On drapes under 0.1% of a picture changes.
+- With `daylight` a drape is drawn before its sheer. Looked at from outside, a drape had covered the sheer that hangs in front of it. Old entries still do that.
+- `tests/anka_curtains_views.gd` measures the drawn edges against `outline()`, and draws everything from both sides for looking at.
 ## Large data outside Git · 24 December 2026
 
 - `tools/play/store.py`: a stretch of road is some 40 MB, a hundred of them too much for Git. `put` packs what a place names into a store, a folder that a cloud drive or a disk shows, and writes size and hash into a list that belongs in Git.
@@ -754,3 +783,57 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `growth.py` read the photograph a metre southeast of what the laser had surveyed, half a cell. Trees stand where they stood, their tone and the edge of the green move by that metre.
 - A review by another model found ten faults in this and the two entries above, half of them in the store. All are mended.
 - `planting/thicket.gd`, `growth.gd`, `onward/grown.gd`: everything that several threads reckon with has a type. Without one Godot could crash in the first seconds: `threads.gd` says why.
+
+## The view out of a window · 24 December 2026
+
+- `tools/outlook/`: what one sees from a flat, an office or a hotel room that is high up, drawn from a page of numbers into one atlas and 10,000 to 45,000 triangles: neighbours with their storeys and roofs, trees, courts, roads with cars, and
+  fields or roofs to the horizon. It comes from Mirasa's homes (revision `ed8efe0`), without everything about photographed views and reviews. The move alone changed no byte of three of its views.
+- `addons/anka_world/outlook/` shows it. What is far is drawn near and moves with the eye by the right amount, so a camera needs to see 500 m only. The hour comes from four settings, from numbers of your own or from the light rig.
+- What differs from country to country, such as the side people drive on, car paints, house widths, shops and roof colours, is under `local`. Its defaults are invented, and the tool names those that a place left as they were.
+- `tools/outlook/nearby.py` finds how far neighbours stand from the storeys that a photograph shows, through cameras that `tools/solids/measured.py` solved.
+- Mended on the way, seen from two invented places: a ring of haze where the near ground ended, the skyline in front of the land for an eye 8 m aside, cars sunk into long roads by up to their roofs, seams and two greens in the grass, four lanes on a
+  street of two, crowns without trunks from a low floor, a band of nothing between houses and skyline from 150 m up, sides of cars missing for an eye aside, and houses without a light at night.
+- The ground is painted in order and leaves no depth. Before, its patches lay on each other in steps of 0.12 m, and the last of 25 stood 3 m above the street.
+- `tests/outlook.py` casts rays at patches and cars from three eyes and spoils 1,000 plans. `tests/anka_outlook_views.gd` counts holes and flicker from 18 eyes on a real renderer. Both renderers were looked at by software rendering only, by day, evening and night.
+## People at the beach · 24 December 2026
+
+- `tools/measuring/scattered.py` finds what lies and stands about on plain ground in an aerial photograph: parasols by their round shadow, towels, boards, people by theirs, with place, size, turn and colour.
+  `tools/people/gathering.py` makes a day of it, by shares and a seed for what a photograph cannot show. `tests/scattered.py` does both on two invented grounds in different light.
+- `people/gathering.gd`: people and their things who come and go with the hours and the rain, never before one's eyes. `props/beach.gd`: parasols, towels, folding chairs, cool boxes, surfboards. `visitors.gd` can send its people away
+  and have them back (`here`). `tests/anka_gathering.gd`. The starter reads `data/gathering.json`.
+- `assets/people/chairs`: six people who sit, with recorded motions. `stand.py` sets them on a seat of the height asked for. Two more, in light clothes, in `assets/people/lookout`.
+- A review by another model found eleven faults here, all mended. What belongs together may share a `party` and then comes and goes as one, also where a square ends. `kept_free` is where the player sits, `taken()` whether
+  somebody does. A visitor whom somebody frees leaves no block behind. A towel stays off the edge of the ground. `gathering.py` reads the line with its beginning and direction, as the finder does, or a file of nothing but points.
+- `props/shapes.gd`: the normals of `tube()` pointed inwards, so poles, lamp posts and masts were lit from the wrong side.
+
+## A highway with cars along its kerbs · 25 December 2026
+
+- `tools/measuring/kerbside.py` reads the cars parked along a road off an aerial photograph: where, how long, of what colour. It finds the middle of the road from its painted edges and takes `drop`, `add` and `skip` for
+  what a look at its sheets shows. `along.py` lends it `taken()`.
+- `streets/lot_cars.gd`: `place` and `draw` apart, so that a road is solid before it is shown. Hundreds of cars cost what the near ones cost: `reach`, squares of the ground for `blocked`.
+- `vehicles/distant.gd`: `put(..., PLAIN)` draws a car a hundred metres off with about a tenth of its triangles.
+- Whole cars in a lot leave their shadow to the light copy (`Distant.SHADE`), and one of each model stays loaded (`Car.kept`): the next one came with a wait of up to 34 ms.
+- Whoever is caught in the gap between two parked cars, as after an old save, walks out along them.
+- Rows without a `stall` are parked as before, nothing is whole beyond `reach`, and a lot that is emptied lets go of its models. The finder says so when a car it is told to add lies outside the picture or when a road has no
+  painted lines, keeps one that stands across the end of it, and does not take the kept strip of one photograph for another of the same name.
+- `tests/kerbside.py`: two invented streets, a wide one with lines and a narrow one without, in different light and with people driving on different sides. `tests/anka_lot.gd`: three hundred cars along two kilometres.
+
+## Real houses out of a laser survey · 25 December 2026
+
+- `tools/houses`: `massing.py` cuts outlines into boxes with the heights and roofs that a laser saw, finds houses that are on no map and the walls and hedges between them, and with `--sheets` shows what was seen beside
+  what was made, the worst first. `tones.py` reads the colour of each roof off an aerial photograph. `dress.py` gives them fronts, and lists their doors for `architecture/entry_lights.gd`.
+- `fronts/`, `tools/fronts`, `pictures.gd` and `lab/memory.gd` are here, from the draft with Hanoi's share. New in them: `body: "lean"`, a roof with one slope, and `slats`, the spacing of grooves in a shutter.
+- `assets/walls/coast`: eight scanned walls and roofs, with their recipe.
+- `tests/houses.py` and `tests/anka_houses.gd`: a level row on a beach and a village askew on a slope, both invented.
+- After an independent review: walls begin at the lowest point of a sloping roof before them, so that no sky shows between; `foot` says how deep walls go where ground falls away; the two sides of a street are measured
+  apart; houses keep `clear` with their whole outline on a bend; no door behind a hedge that was seen; `edges.open`; a palm cut in two is one palm; half a set of records is refused, and a place without houses is fine.
+- Plain walls had dark streaks standing on the ground: the pattern in which the shade was sampled, drawn out upwards. `anka_field_wall` in `environment/field.gdshaderinc` averages it away, and fronts use it.
+  A crown whose halves are of different height is cut off whole.
+- After a second look: a wall over a roof that climbs away from it begins at the wall and not a step before it; no wall is made twice in one plane; a house in the corner of two streets keeps clear of both, and is left out
+  where there is no room; the index says how many `boxes` belong to it, and a cut file of them is refused.
+
+## A place shown in a browser is drawn once · 25 December 2026
+
+- `tools/play/stream`: a place was drawn a second time for every other picture, because Godot draws by itself while a picture is being read back. Driving in Malibu went from 17 to between 22 and 25 pictures a second, standing
+  from 23 to 28. Bixby had its 30 already and keeps them.
+- Shaders were only told of time by those second draws. In a light place water and wind stood still, in a heavy one they were slow. They now keep the place's own time, to a tenth of a second in fourteen.

@@ -212,6 +212,18 @@ func shadows(on: bool) -> void:
 
 
 static func _part(path: String) -> Node3D:
+	var first := _whole(path)
+	var out := first.instantiate()
+	out.set_meta("kind", first)          # kept as long as one of them is there
+	return out
+
+
+## Whoever holds on to this has the next car of the folder at once, though no other is there. Reading one takes some hundredths of a second.
+static func kept(folder: String) -> PackedScene:
+	return _whole(folder.path_join("body.glb.bin"))
+
+
+static func _whole(path: String) -> PackedScene:
 	if not _read.has(path): _read[path] = weakref(null)
 	var first: PackedScene = _read[path].get_ref()
 	if first == null:
@@ -221,9 +233,7 @@ static func _part(path: String) -> Node3D:
 		first.pack(node)
 		node.free()
 		_read[path] = weakref(first)
-	var out := first.instantiate()
-	out.set_meta("kind", first)          # kept as long as one of them is there
-	return out
+	return first
 
 
 ## A pressed sheet with the place's own picture on it.

@@ -266,21 +266,8 @@ def whole(NAME, how):
     low = X[:, 1].min(); X[:, 1] -= low; J[:, 1] -= low; tips[:, 1] -= low
     for k in eyes:
         if k.endswith('/V'): eyes[k][:, 1] -= low
-    if how.get('sheet') and how.get('neck_wide'): import targets; X = necked(X, F, part, J, targets.wanted(how)['neck_cm'], how.get('neck_wide'))
     np.savez_compressed(ROOT+NAME+'/rest.npz', X=X, F=F, part=part, B=D['B'], J=J, names=NAMES, parents=PARENT, tips=tips, tip_names=list(TIPS), M=np.tile(np.eye(3, 4), (len(NAMES), 1, 1)), **eyes); np.savez(ROOT+NAME+'/wrap.npz', X=X, F=F, part=part, **{k: W[k] for k in ('state', 'rstate', 'pose', 'ex')}, idc=Z['idc'], low=low); shutil.copy(ROOT+how['like']+'/head_raw.npz', ROOT+NAME+'/head_raw.npz')
     print('eyes %.1f mm apart, %.3f m tall' % (1000*np.linalg.norm(c['l']-c['r']), np.ptp(X[:, 1])))
-
-
-def necked(X, F, part, J, want, wide=None):
-    """The neck as thick as asked, in centimetres round, and as `wide` from the front if that is known. It lies between a head and a body that are each sized for themselves, and goes thin when the head gets smaller. Moved out from its middle line all round, alike over its whole height and not at all at the chin and the shoulders."""
-    import targets; w = (part == 'neck')*1.; A = adjacency(F, len(part)); many = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
-    for _ in range(5): w = .5*w+.5*(A@w)/many
-    w = np.clip(w/.75, 0, 1); a, b = J[NAMES.index('Neck')], J[NAMES.index('Head')]; way = (b-a)/np.linalg.norm(b-a); side = np.array([1., 0, 0]); deep = np.cross(side, way); X = X.copy()
-    for _ in range(12):
-        e, t = targets.lines(X.astype(float), F, part, J)[0]['neck_cm']; ring = X[e[:, 0]]*(1-t[:, None])+X[e[:, 1]]*t[:, None]; got = float(targets.tape.girth(X, (e, t)))*100; across = np.ptp(ring@side)*100
-        if abs(got-want) < .1 and (wide is None or abs(across-wide) < .1): break
-        mid = (ring.max(0)+ring.min(0))/2; d = X-mid; kx = wide/across if wide else want/got; kz = kx*(want/got) if not wide else np.clip(1+2*(want/got-1)-(kx-1), .8, 1.25); X = X+w[:, None]*(np.outer(d@side, side)*(kx-1)+np.outer(d@deep, deep)*(kz-1))
-    print('neck %.1f cm round, asked %.1f; %.1f wide' % (got, want, across)); return X
 
 
 def fit(NAME, how, rounds=2, necks=2):

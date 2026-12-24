@@ -119,7 +119,7 @@ says so, where they are missing.
 
 ## Handling
 
-[Doors, curtains, seats and things to pick up](addons/anka_world/handling/README.md)
+[Doors, curtains with sheers and ties, seats and things to pick up](addons/anka_world/handling/README.md)
 for rooms built elsewhere. The host keeps its own prompts and keys.
 
 ## Walking
@@ -148,12 +148,29 @@ parts named, brands off, surfaces repainted.
 brick walls and slabs come apart where they are hit. It needs Jolt.
 [People who are hit](addons/anka_world/reacting/README.md) step, fall and get up.
 
+## The view out of a window
+
+[Neighbours, roads and the land to the horizon](tools/outlook/README.md) for a
+room that is high up, drawn from numbers into one atlas, and the
+[script and shaders](addons/anka_world/outlook/README.md) that light it by the
+hour. It needs numpy and Pillow when a view is made. The suite skips its test,
+and says so, where they are missing.
+
 ## Room light
 
 [Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
 browser or a phone must show. It needs numpy, Pillow and embreex when a room
-is baked. [Two shaders](addons/anka_world/roomlight/README.md) read it. The
+is baked. [Shaders](addons/anka_world/roomlight/README.md) read it and mix the
+reflections of L-shaped rooms, and a check looks for steps and dark edges. The
 suite skips its test, and says so, where embreex is missing.
+
+## Furnished rooms
+
+[Interior](tools/interior/README.md) draws rooms from a description in
+numbers: walls, openings, joinery, furniture and small things, with doors,
+seats, blocks and floors as data. It needs numpy when a room is made and
+nothing at run time. The suite skips its test, and says so, where numpy or
+Pillow is missing.
 
 ## Closed solids
 
