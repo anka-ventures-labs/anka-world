@@ -12,5 +12,4 @@ $py "$here/body.py"
 printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$(command -v "$py")" "$here/shade.py" > shade.sh; chmod +x shade.sh
 BLENDER=${BLENDER:-$WORK/shade.sh} $py "$here/export.py"
 $py "$here/check.py" body.pkl
-# The copy for traffic is drawn from the same outlines, not thinned from the car: thinning tore its narrow panels.
-FAR=1 KEEP=1 $py "$here/body.py"; BLENDER=${BLENDER:-$WORK/shade.sh} $py "$here/export.py" far
+cd "$here/../../.." && $py -m tools.vehicles.far "$WORK/asset"

@@ -37,7 +37,7 @@ By night a cabin gets the town's light from the rig, and the street lamps' if th
 | --- | --- |
 | `car.gd` | All of the below for one folder |
 | `folder.gd` | What a folder holds, and what it takes from another car's |
-| `distant.gd` | Any number of vehicles some way off at one draw a folder, each with its own paint, lamps and number, from the `far.glb.bin` that `tools/vehicles/far.py` makes |
+| `distant.gd` | Any number of vehicles some way off at one draw a folder, each with its own paint, lamps and number, from the light copies that `tools/vehicles/far.py` makes |
 | `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
 | `bodywork.gd`, `paint`, `trim`, `glazing`, `lamp` | Finishes by name, from the sheet |
 | `cabin.gd`, `upholstery` | The light that comes in through the glass, seats, steering wheel, screen |
@@ -56,8 +56,8 @@ By night a cabin gets the town's light from the rig, and the street lamps' if th
 a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display` (with `bounce`, the share of the screen's light that comes back from the seats onto wheel and dashboard, for a car without light lines), `windscreen`, `rain` (spindles, stroke, which panes get wet and which way water runs).
 A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A finish of kind `lamp` with `metal` near 1 is the mirror behind such a lens, in the lamp's colour: `tools/vehicles/twowheel.py` `reflector` and `Skin.lamp` make one. A finish of kind `print` shows the picture that `picture` names, a WebP in the car's folder called NAME.webp.bin: small lettering, which as meshes breaks up from 2 m on. `tools/vehicles/printed.py` makes picture and patch. A car made for the other side has an `arc` that starts on the left and a
 stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. Finishes `brake`, `reverse`, `turn-l` and
-`turn-r` are lamps of their own where a car has them. `far.glb.bin`, made by `tools/vehicles/far.py`, is what `distant.gd` draws: the shared cars have one, of 6,000 to 15,000 triangles
-and up to 15 mm off. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
+`turn-r` are lamps of their own where a car has them. `mid.glb.bin` and `far.glb.bin`, made by `tools/vehicles/far.py`, are what `distant.gd` draws to 40 m and beyond:
+a car has 12,000 and 2,500 triangles there, a scooter 6,000 and 1,500. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
 
 ## Two colours
 
@@ -74,8 +74,8 @@ A taxi with a sign, or the same body sold with other wheels, is not a second cop
  "finishes": {"cover": {"kind": "trim", "pigment": "#111214"}}}
 ```
 
-`extra.glb.bin` has the parts that it has more, named as in `body.glb.bin`, and one of a name that the base has too takes its place. `far_extra.glb.bin` is the same for afar, `without` counts for both. Both files may be missing, for
-a car that differs in paints alone, though `Two colours` above does that without a folder. `finishes`, `parts` and `lights` are added to the base's entry by entry, every other key replaces the base's. A finish named again changes
+`extra.glb.bin` has the parts that it has more, named as in `body.glb.bin`, and one of a name that the base has too takes its place. `mid.glb.bin` and `far.glb.bin` are
+light copies of the whole vehicle, its own. Without them it has the base's from afar. All these files may be missing, for a car that differs in paints alone, though `Two colours` above does that without a folder. `finishes`, `parts` and `lights` are added to the base's entry by entry, every other key replaces the base's. A finish named again changes
 the base's parts too. The cabin and scans are the base's unless the folder has its own. One level only: nothing builds on a car that builds on another.
 
 The base's meshes are read once and shared by both. From afar each folder is a draw of its own. `tools/vehicles/variant.py` makes such a folder out of one that was built whole. `engine.py add` brings the base along, and `Fleet.beside`

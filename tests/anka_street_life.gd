@@ -323,7 +323,7 @@ func built_on_another(work: String) -> void:
 		"finishes": {"paint": {"kind": "paint", "pigment": "#808080"}, "trim": {"kind": "trim", "pigment": "#202020"}, "badge": {"kind": "trim"}, "rim": {"kind": "trim"}}}, {"body.glb.bin": body, "far.glb.bin": body})
 	var more := {"body_sign": 0.2, "wheel-fl_cover": 0.31, "body_trim": 0.5}
 	var taxi: String = write.call("taxi", {"base": "plain", "without": ["wheel-*_rim", "body_badge"], "share": 0.5, "paints": ["#00b0b0", "#00b0b0"], "plates": [],
-		"finishes": {"sign": {"kind": "trim", "pigment": "#f0f0f0"}, "cover": {"kind": "trim"}}}, {"extra.glb.bin": more, "far_extra.glb.bin": more})
+		"finishes": {"sign": {"kind": "trim", "pigment": "#f0f0f0"}, "cover": {"kind": "trim"}}}, {"extra.glb.bin": more, "far.glb.bin": {"far_paint": 1.0, "far_sign": 0.2, "far_cover": 0.31, "far_trim": 0.5}, "mid.glb.bin": {"far_paint": 1.0, "far_sign": 0.2}})
 	var other: String = write.call("repainted", {"base": "plain", "paints": ["#ffffff", "#eeeeee"]}, {})
 	write.call("lost", {"base": "nowhere"}, {})
 	write.call("deep", {"base": "taxi"}, {})
@@ -353,6 +353,10 @@ func built_on_another(work: String) -> void:
 	bare.open(other, {"throws": false, "probe": false})
 	check(bare.body.parts.body.size() == 3, "one that brings colours alone")
 	bare.free()
+	# Light copies are its own and whole, or else the base's. Nothing of them is left out by the names of the body's parts.
+	var Folder := preload("res://addons/anka_world/vehicles/folder.gd")
+	check(Folder.files(taxi, "far.glb.bin") == PackedStringArray([taxi.path_join("far.glb.bin")]) and Folder.files(taxi, "mid.glb.bin") == PackedStringArray([taxi.path_join("mid.glb.bin")]), "a copy of its own stands alone")
+	check(Folder.files(other, "far.glb.bin") == PackedStringArray([plain.path_join("far.glb.bin")]) and Folder.files(taxi, "body.glb.bin").size() == 2, "without one it has the base's, and a body from both")
 	# In traffic: near, far, and only what is all there.
 	var shelf_rows := Fleet.beside(plain)
 	check(shelf_rows.map(func(r): return r.folder.get_file()) == ["plain", "repainted", "taxi"] and shelf_rows[2].paints[0] == "#00b0b0" and shelf_rows[2].share == 0.5, "one without its base is not in the traffic, nor one on top of a taxi")
@@ -576,7 +580,8 @@ func crowded(town: Town, work: String) -> void:
 	check(flips < 60, "none flickers between the two, %d changes in half a minute" % flips)
 	var draws := fleet.find_children("*", "MultiMeshInstance3D", true, false)
 	var thrown := draws.filter(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-	check(draws.size() == 7 and thrown.size() == 4, "one draw for each shape, one for its shadow, one for that of its hull, and one for the plates")
+	var richer: int = fleet.distant.models.values().filter(func(model): return model.mid != null).size()
+	check(draws.size() == 7 + richer and thrown.size() == 4, "one draw for each shape and one for its richer copy, one for its shadow, one for that of its hull, and one for the plates")
 	check(lean > 0.02 and lean < 0.61, "riders lean into bends, %.2f" % lean)
 	var riding := traffic.vehicles.filter(func(v): return v.kind.model == 2 and not v.away)
 	check(fleet.riders.size() >= riding.size() and fleet.riders.size() < riding.size() * 2, "%d people on %d scooters, and nobody on the one at the kerb" % [fleet.riders.size(), riding.size()])
@@ -598,7 +603,9 @@ func crowded(town: Town, work: String) -> void:
 	# Lamps of far ones.
 	var lit := func(row: Dictionary, now: Dictionary) -> int:
 		fleet.show_rows([{"id": 1, "model": 0, "at": there, "v": 0.0}.merged(row, true)], 0.0, 0.0, eye, now)
-		return fleet.distant.models[OWN].rows[0][2]
+		var seen: Array = fleet.distant.models[OWN].rows + fleet.distant.models[OWN].mids
+		check(seen.size() == 1, "one car is %d light copies" % seen.size())
+		return seen[0][2]
 	check(lit.call({}, {}) == 1 and lit.call({"slowing": true}, {"daylight": 0.0}) == 19 and lit.call({"awake": false}, {"daylight": 0.0}) == 0, "far ones show their lamps too")
 	check(fleet.distant._signs.size() == 2, "and their plates")
 	# Nothing flies off, whatever comes and goes.

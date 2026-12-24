@@ -428,3 +428,124 @@ def parts_by(mesh, *rules):
         out.append((v, n, f[k]))
         left &= ~k
     return out + [(v, n, f[left])]
+
+
+# -------------------------------------------------------------------------------------------------- wire wheels, pipes and pegs of a motorcycle
+def laced(hub, rim, half, count=36, cross=2, wire=0.0013, nipple=(0.0032, 0.014), sides=5, shift=0.004):
+    """The spokes of a wire wheel: (wires, nipples), in the frame of `tyre`, x outboard.
+
+    `hub`: radius of the circle of holes, `half`: how far each flange lies from the middle, one number or (right, left). `rim`: radius where the spokes end.
+    Half of `count` leave each flange, every other one leaning forwards, and each meets the rim `cross` flange holes further on. All ends at the rim are evenly apart.
+    `shift`: spokes pass each other, those with their heads inside that much further out than the others."""
+    n = count // 2
+    if n % 2: raise ValueError("a flange holds pairs of spokes that lean to either side: count has to be a multiple of 4")
+    step = 2 * np.pi / n
+    wires, ends = [], []
+    for s, h in zip((1, -1), np.broadcast_to(half, 2)):
+        for i in range(n):
+            a = i * step + (step / 2 if s < 0 else 0)
+            lean = 1 if i % 2 else -1
+            b = a + lean * cross * step
+            p = A([s * (h + (shift if i % 2 else 0)), hub * np.cos(a), hub * np.sin(a)])
+            q = A([s * 0.002, rim * np.cos(b), rim * np.sin(b)])
+            wires.append(tube([p, q], wire, sides))
+            way = nrm(p - q)
+            ends.append(tube([q - way * nipple[1] * 0.2, q + way * nipple[1]], nipple[0], sides))
+    return join(*wires), join(*ends)
+
+
+def guard(P, sections, turn, out=0.004, thick=0.0015, up=(0, 1, 0), edge=0.0, n=20, share=(0.0, 1.0), steps=40):
+    """A shield that lies on part of a pipe or silencer. `P` and `sections` as for `bar`, [k, 2] each; `turn` = (from, to), the directions it covers, in radians from the
+    section's first axis to its second, or two such pairs for its start and its end. It stands `out` metres off and its long edges bend back by `edge`."""
+    P, sec = np.asarray(P, float), np.asarray(sections, float)
+    if sec.ndim == 2: sec = np.repeat(sec[None], len(P), 0)
+    s = arc(P) / arc(P)[-1]
+    t = np.linspace(*share, steps)
+    C = np.stack([np.interp(t, s, P[:, i]) for i in range(3)], 1)
+    _, x, y = frames(C, up)
+    ring = np.linspace(0, 2 * np.pi, sec.shape[1], endpoint=False)
+    turn = np.asarray(turn, float)
+    turn = np.repeat(turn[None], 2, 0) if turn.ndim == 1 else turn
+    rows = []
+    for i, k in enumerate(t):
+        q = np.stack([[np.interp(k, s, sec[:, j, a]) for j in range(sec.shape[1])] for a in (0, 1)], 1)
+        a = np.linspace(*lerp(turn[0], turn[1], (k - share[0]) / max(share[1] - share[0], 1e-9)), n)
+        # The section seen by direction: where a ray at each angle leaves it.
+        w = np.unwrap(np.arctan2(q[:, 1], q[:, 0]))
+        o = np.argsort(np.mod(w, 2 * np.pi))
+        r = np.interp(np.mod(a, 2 * np.pi), np.r_[np.mod(w[o], 2 * np.pi) - 2 * np.pi, np.mod(w[o], 2 * np.pi), np.mod(w[o], 2 * np.pi) + 2 * np.pi], np.tile(np.linalg.norm(q[o], axis=1), 3))
+        r = r + out - edge * np.clip(1 - np.minimum(a - a.min(), a.max() - a) / 0.22, 0, 1) ** 2
+        rows.append(C[i] + (r * np.cos(a))[:, None] * x[i] + (r * np.sin(a))[:, None] * y[i])
+    face = np.stack(rows)
+    v, m, f = grid(face)
+    middle = np.repeat(C, n, 0)
+    if ((v - middle) * m).sum() < 0: m = -m
+    g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    f = np.where(((g * m[f[:, 0]]).sum(1) < 0)[:, None], f[:, ::-1], f)
+    # Its back and the rim between, so that it is a sheet of metal and not a film.
+    k = len(v)
+    at = np.arange(k).reshape(len(t), n)
+    loop = np.r_[at[0], at[1:, -1], at[-1, -2::-1], at[-2:0:-1, 0]]
+    a, b = loop, np.roll(loop, -1)
+    back = v - m * thick
+    side = nrm(np.cross(v[b] - v[a], m[a]))
+    if ((v[a] - v.mean(0)) * side).sum() < 0: side = -side
+    j = len(loop)
+    q = np.vstack([v[a], back[a]])
+    e = np.arange(j)
+    w = np.vstack([np.c_[e, (e + 1) % j, (e + 1) % j + j], np.c_[e, (e + 1) % j + j, e + j]])
+    g = np.cross(q[w[:, 1]] - q[w[:, 0]], q[w[:, 2]] - q[w[:, 0]])
+    w = np.where(((g * np.vstack([side, side])[w[:, 0]]).sum(1) < 0)[:, None], w[:, ::-1], w)
+    return join((v, m, f), (back, -m, f[:, ::-1]), (q, np.vstack([side, side]), w))
+
+
+def ribbed(a, b, wide, high, ribs=9, deep=0.0018, up=(0, 1, 0), power=3.0, n=14):
+    """The rubber of a footrest or a pedal from a to b: a bar with ribs round it, its ends a little smaller. `wide` and `high` are half its section."""
+    a, b = A(a, float), A(b, float)
+    t = np.linspace(0, 1, ribs * 4 + 1)
+    r = 1 - np.where(np.arange(len(t)) % 4 < 2, 0, deep / min(wide, high))
+    r = r * np.interp(t, [0, 0.03, 0.97, 1], [0.86, 1, 1, 0.86])
+    return bar(a + (b - a) * t[:, None], np.stack([oval(wide * k, high * k, n, power) for k in r]), up=up)
+
+
+def turned(prof, n=96):
+    """A closed section of (radius, x) turned round the axle, in the frame of `tyre`: rims, hubs. Each of its edges by itself, so that corners stay sharp."""
+    prof = A(prof, float)
+    prof = prof if panels.area(prof) > 0 else prof[::-1]
+    q = np.vstack([prof, prof[:1]])
+    d = nrm(np.diff(q, axis=0))
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    e, e1 = np.arange(n), (np.arange(n) + 1) % n
+    v, m, f = [], [], []
+    for i in range(len(d)):
+        b = 2 * i * n
+        for r, x in q[i : i + 2]:
+            v.append(np.c_[np.full(n, x), r * np.cos(a), r * np.sin(a)])
+            m.append(np.c_[np.full(n, -d[i, 0]), d[i, 1] * np.cos(a), d[i, 1] * np.sin(a)])
+        f.append(np.vstack([np.c_[b + e, b + e1, b + n + e1], np.c_[b + e, b + n + e1, b + n + e]]))
+    v, m, f = np.vstack(v), np.vstack(m), np.vstack(f)
+    g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+    return v, m, np.where(((g * m[f[:, 0]]).sum(1) < 0)[:, None], f[:, ::-1], f)
+
+
+def brake_disc(outer, inner, holes=36, thick=0.004, arms=5, radius=0.0034):
+    """A drilled brake disc, its face at x = 0 and looking to +x, in the frame of `tyre`: (disc, the dark holes on both sides, bolts). The holes are dots, not holes: nobody sees through them."""
+    ring = sg.Point(0, 0).buffer(outer, 72).difference(sg.Point(0, 0).buffer(inner, 40))
+    ring = ring.difference(shapely.unary_union([sg.Point((inner + .013) * np.cos(t), (inner + .013) * np.sin(t)).buffer(.0100, 8) for t in np.linspace(0, 2 * np.pi, arms, endpoint=False) + .3])).simplify(.0002)
+    at = lambda x: (lambda q, h: np.c_[x + np.reshape(h, -1), q[:, 0], q[:, 1]])
+    dots, bolts = [], []
+    for k in range(holes):
+        t = 2 * np.pi * k / holes
+        c = A([np.cos(t), np.sin(t)]) * outer * (.94, .83, .72)[k % 3]
+        for s in (1, -1):
+            v, n, f = pressed(sg.Point(*c).buffer(radius, 3), lambda q, h: np.c_[np.full(len(q), .0005 if s > 0 else -thick - .0005), q], 1e-5, 0, 1)
+            top = (np.abs(v[f][:, :, 0] - v[0, 0]) < 1e-9).all(1)
+            n, f = np.tile([s, 0.0, 0.0], (len(v), 1)), f[top]
+            g = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])[:, 0] * s
+            dots.append((v, n, np.where((g < 0)[:, None], f[:, ::-1], f)))
+    for k in range(arms):
+        t = 2 * np.pi * k / arms + .93
+        bolts.append(bolt([.0005, np.cos(t) * (inner + .012), np.sin(t) * (inner + .012)], [1, 0, 0], .0065, .005))
+    # A plate has no back of its own.
+    back = plate(ring, lambda q, h: np.c_[-thick - np.reshape(h, -1), q[:, 0], q[:, 1]], 1e-5, 0, 1)
+    return join(plate(ring, at(0.0), thick, .0005, 1), back), join(*dots), join(*bolts)

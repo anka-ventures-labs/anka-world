@@ -35,15 +35,18 @@ not 305 by 152 mm, such as `[0.52, 0.11]`. Take a pattern that the country never
 ## The same car with other parts
 
 `python3 -m tools.vehicles.variant WHOLE BASE OUT body_sign 'wheel-*_cover' --without 'wheel-*_rim'` turns a car that was built whole, as a taxi, into a folder that brings these parts and takes the rest from BASE. It names
-every part that only one of the two has. Build the variant's parts in groups of their own. `far.py` on such a folder thins its own parts alone. `addons/anka_world/vehicles/README.md` says what the folder holds.
+every part that only one of the two has. Build the variant's parts in groups of their own. Its light copies are whole ones of its own: run `far.py` on the new folder. `addons/anka_world/vehicles/README.md` says what the folder holds.
 
 ## For a full street
 
-`python3 -m tools.vehicles.far assets/cars/ID` writes `far.glb.bin`, the copy that `fleet.near` draws beyond some 34 m: what nobody sees from outside is left out, and the rest is up to 15 mm off, paint 4 mm.
-Six thousand triangles are the aim. Put it beside the whole car at 36 m before you believe it.
-If daylight flickers in its shut lines, `--under 20 --cell 80` lays one closed dark skin under the panels, in the finish `within`.
+`python3 -m tools.vehicles.far` makes the light copies of every car and scooter on the shelf, and with a folder those of one: `mid.glb.bin`, which `fleet.gd` draws from some 10 to 40 m, and `far.glb.bin` beyond.
+Nothing has to be set for a vehicle. A car has 12,000 and 2,500 triangles, a scooter 6,000 and 1,500, a bus 14,000 and 3,500. It takes some two to five minutes each and needs a C compiler (`cc`).
 
-A scooter is all small pieces: `python3 -m tools.vehicles.far assets/bikes/ID 2500 --small 45 --worst 24 --paint 6 --without disc,groove,thread,screen --loose --keep bar_black,bar_gloss`. The head of [far.py](far.py) says what each allows.
+How it works: [wrap.py](wrap.py) casts the whole vehicle in one closed skin on a grid of 5 to 12 mm, which shuts its gaps and fills its cabin, and lays that back onto what is seen of the real surface, with its finishes. [thin.c](thin.c) then takes
+out the edges whose loss shows least, in place or in direction. Last, directions and shade are fitted to the full body, so that no dark seam is smeared over a door. Pieces thinned one by one do all of that wrong.
+What it cannot do: things thinner than the grid, such as spokes and cables, come out thicker or go, and shut lines are gone from 10 m on.
+
+`tests/assets.gd` fails if a copy is crumpled, that is if its paint and glass look other ways than the body's or are darker. `CALM=1` in front of it prints the numbers.
 
 # Cars from photographs
 
@@ -80,7 +83,7 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Trim | `shapes` | Measured rails and outlines | Skins, tubes, slabs, thread |
 | Seats and covers | `upholstery.Cover` | A flat pattern and its seams | Puffed panels, tucks and stitches |
 | Wheels | `wheels` | A face-on trace, a profile, the tyre's size mark | Spokes, rim, tyre, disc. `pressed` and `tread`: a steel wheel and a plain tyre from their size alone |
-| Two wheels | `twowheel` | Measured edges, the slant of the fork legs, a tyre's size mark | A sheet lofted over lines that belong together (`walk`, `loft`), shapes that melt into each other (`melt`, `skinned`), steering axis, round tyre, springs, bars, badges on a sheet |
+| Two wheels | `twowheel` | Measured edges, the slant of the fork legs, a tyre's size mark | A sheet lofted over lines that belong together (`walk`, `loft`), shapes that melt into each other (`melt`, `skinned`), steering axis, round tyre, wire spokes (`laced`), rims and hubs (`turned`), drilled discs (`brake_disc`), a guard round an exhaust (`guard`), ribbed rests, springs, bars, badges on a sheet |
 | Small print | `printed` | Shapes in metres, a place on the body | A patch with its picture's coordinates, and the picture |
 | Cabin inside body | `tuck.Skin` | The finished shell | Interior parts held inside it |
 | Small print | `printed` | Shapes in metres, a place on the body | A patch with its picture's coordinates, and the picture |

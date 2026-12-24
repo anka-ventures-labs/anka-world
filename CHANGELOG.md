@@ -734,3 +734,18 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - A review by another model found eleven faults here, all mended. What belongs together may share a `party` and then comes and goes as one, also where a square ends. `kept_free` is where the player sits, `taken()` whether
   somebody does. A visitor whom somebody frees leaves no block behind. A towel stays off the edge of the ground. `gathering.py` reads the line with its beginning and direction, as the finder does, or a file of nothing but points.
 - `props/shapes.gd`: the normals of `tube()` pointed inwards, so poles, lamp posts and masts were lit from the wrong side.
+
+## Light copies that are not crumpled · 24 December 2026
+
+- `python3 -m tools.vehicles.far` makes the light copies of all vehicles, with nothing to set for any of them: `mid.glb.bin` for 10 to 40 m and `far.glb.bin` beyond. It casts the whole vehicle in one closed skin, lays that on what is seen of the body,
+  thins it by place and direction together (`tools/vehicles/thin.c`, compiled when first used) and fits directions and shade to the full body. Before, each part was thinned by itself: panels parted, layers under the paint came through,
+  and the dark of a shut line was smeared over whole doors. A tenth of the paint was too dark by 0.1 to 0.5 of the full light, and now by 0.06 at most.
+- A car has 12,000 and 2,500 triangles, a scooter 6,000 and 1,500, a bus 14,000 and 3,500. A copy that would tear keeps up to three times as many: the Defender with its cage has the most. Shut lines are closed from 10 m on, and beyond 40 m thin tubes are gone, such as a roof cage.
+- A folder that builds on another car brings whole light copies of its own. `far_extra.glb.bin` is gone. Whoever made such a folder: run the command on it.
+- The options of `far.py` are gone, and so are its functions `slim`, `sloppy`, `large`, `core` and `seen_outside`. Old command lines still work and say what is not needed any more.
+- `tests/assets.gd` compares each copy with its body: which way paint and glass look, how dark they are, and how much of them lies off the body. `CALM=1` prints the numbers.
+
+## Cars and motorcycles of other makes · 24 December 2026
+
+- `assets/cars`: `toyota_vios`, `mazda_cx5` and `kia_morning`; `assets/bikes`: `honda_wave_alpha` and `honda_vision`, for the traffic of Vietnamese streets. Measured in photographs with the recipes beside them; no cabins. Colours are by eye.
+- `tools/vehicles/twowheel.py`: wire wheels (`laced`), a shield on the exhaust, ribbed footrests, turned hubs and brake discs.

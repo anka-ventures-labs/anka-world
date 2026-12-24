@@ -1,0 +1,61 @@
+{
+ "id": "kia_morning",
+ "name": "Kia Morning GT-Line, 2020 on",
+ "source": {
+  "title": "Kia Morning GT-Line, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/kia_morning",
+  "licence": "the engine's own",
+  "how": "Drawn from published sizes and five photographs of one car with solved cameras, by the recipe on that page"
+ },
+ "credit": "Kia Morning GT-Line, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/kia_morning. Not made or endorsed by Kia",
+ "size": [
+  3.595,
+  1.595,
+  1.485
+ ],
+ "wheelbase": 2.4,
+ "paints": {
+  "Clear White": {
+   "pigment": "#e7e9e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Milky Beige": {
+   "pigment": "#cfcdc0",
+   "metal": 0.0,
+   "flake": 0.05,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Astro Grey": {
+   "pigment": "#5a5d60",
+   "metal": 0.6,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Aurora Black Pearl": {
+   "pigment": "#0b0c0f",
+   "metal": 0.1,
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Signal Red": {
+   "pigment": "#a5101a",
+   "metal": 0.2,
+   "flake": 0.3,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}

@@ -1,0 +1,69 @@
+{
+ "about": "The pictures that the CX-5 was measured in. They are in no repository and no build. Twelve more were looked at.",
+ "measured": [
+  {
+   "name": "uk1",
+   "title": "2019 Mazda CX-5 SE-L NAV+ Diesel 2.2 Front.jpg",
+   "author": "Vauxford",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:2019_Mazda_CX-5_SE-L_NAV%2B_Diesel_2.2_Front.jpg",
+   "used": "camera, marks, lines, lamps, grille"
+  },
+  {
+   "name": "uk2",
+   "title": "2019 Mazda CX-5 SE-L NAV+ Diesel 2.2 Rear.jpg",
+   "author": "Vauxford",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:2019_Mazda_CX-5_SE-L_NAV%2B_Diesel_2.2_Rear.jpg",
+   "used": "camera, marks, lines, tail lamps, tailgate"
+  },
+  {
+   "name": "jp1",
+   "title": "2020-2021 Mazda CX-5 XD AWD.jpg",
+   "author": "TTTNIS",
+   "licence": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:2020-2021_Mazda_CX-5_XD_AWD.jpg",
+   "used": "camera, marks, lines, fog lamp's slot"
+  },
+  {
+   "name": "jp2",
+   "title": "2020-2021 Mazda CX-5 XD AWD rear.jpg",
+   "author": "TTTNIS",
+   "licence": "CC0",
+   "page": "https://commons.wikimedia.org/wiki/File:2020-2021_Mazda_CX-5_XD_AWD_rear.jpg",
+   "used": "camera, marks, lines, number plate as a scale, reflector"
+  },
+  {
+   "name": "ge2",
+   "title": "Mazda CX-5 SKYACTIV-D 150 Exclusive-Line (II) – Heckansicht, 24. Dezember 2017, Düsseldorf.jpg",
+   "author": "© M 93",
+   "licence": "CC BY-SA 3.0 de",
+   "page": "https://commons.wikimedia.org/wiki/File:Mazda_CX-5_SKYACTIV-D_150_Exclusive-Line_%28II%29_%E2%80%93_Heckansicht%2C_24._Dezember_2017%2C_D%C3%BCsseldorf.jpg",
+   "used": "camera, marks, lines"
+  },
+  {
+   "name": "sd",
+   "title": "Mazda CX5 2017 Seitenansicht.JPG",
+   "author": "KarleHorn",
+   "licence": "CC BY 3.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Mazda_CX5_2017_Seitenansicht.JPG",
+   "used": "camera, marks, lines, windows, the wheel's face"
+  },
+  {
+   "name": "rv",
+   "title": "The rearview of Mazda CX-5 XD L Package 4WD (LDA-KF2P).jpg",
+   "author": "Tokumeigakarinoaoshima",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:The_rearview_of_Mazda_CX-5_XD_L_Package_4WD_%28LDA-KF2P%29.jpg",
+   "used": "camera, marks, tailgate"
+  },
+  {
+   "name": "gt1",
+   "title": "2018 Mazda CX-5 (KF) GT AWD wagon (2018-09-28) 01.jpg",
+   "author": "EurovisionNim",
+   "licence": "CC BY-SA 4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:2018_Mazda_CX-5_%28KF%29_GT_AWD_wagon_%282018-09-28%29_01.jpg",
+   "used": "camera, marks, lines"
+  }
+ ]
+}

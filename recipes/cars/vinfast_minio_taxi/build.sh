@@ -11,5 +11,5 @@ out=${ASSET:-$engine/assets/cars/vinfast_minio_taxi}; base=${BASE:-$engine/asset
 "$P" "$car/trim.py"
 ASSET=$WORK/whole "$P" "$car/export.py"
 cd "$engine"
-"$P" -m tools.vehicles.far "$WORK/whole" --small 60 --worst 18 --keep body_chrome,body_within,body_decal,body_signal,door-fl_decal,door-fl_signal,door-fr_decal,door-fr_signal --loose --under 20 --cell 70
 "$P" -m tools.vehicles.variant "$WORK/whole" "$base" "$out" '*_decal' '*_signal'
+"$P" -m tools.vehicles.far "$out"

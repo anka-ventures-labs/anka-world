@@ -4,7 +4,7 @@ Built from published sizes, four pictures in VinFast's own brochure and three ph
 
 ```sh
 PYTHON=~/car-env/bin/python BLENDER=/path/to/blender sh recipes/bikes/vinfast_evo200/build.sh ~/bike-build        # `fast` behind it leaves out the traced shade
-python3 -m tools.vehicles.far assets/bikes/vinfast_evo200 2460 --small 50 --worst 27 --paint 6 --without print,disc,groove,thread,screen --loose --keep bar_black,bar_gloss
+python3 -m tools.vehicles.far assets/bikes/vinfast_evo200
 ```
 
 The meshes take half a minute. A second build in an empty folder gave the same file to the byte.

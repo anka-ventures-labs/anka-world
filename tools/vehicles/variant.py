@@ -3,7 +3,7 @@
     python3 -m tools.vehicles.variant WHOLE BASE OUT NODE [NODE ...] [--without NODE,NODE]
 
 WHOLE is a finished folder of the variant with a body of its own, BASE the folder of the car that it is built on, OUT the new folder, which must lie beside BASE.
-NODE names what the variant brings, such as body_sign or wheel-*_cover, taken from WHOLE's body.glb.bin and far.glb.bin with their traced shade. `--without`
+NODE names what the variant brings, such as body_sign or wheel-*_cover, taken from WHOLE's body.glb.bin with their traced shade. Its light copies are its own and whole: make them with far.py afterwards. `--without`
 names nodes of BASE to leave out. Nodes that only one of the two has and that nobody named are an error, and so is a name that fits nothing: say what they are.
 Nodes of one name that differ in size are told, since two builds of one body are never the same to the triangle, but a painted edge that moved is worth knowing.
 The sheet keeps the keys that are not BASE's. addons/anka_world/vehicles/folder.gd puts the two together again.
@@ -17,9 +17,6 @@ from .far import rows
 from .pack import glb
 
 BY_ENTRY = ("finishes", "parts", "lights")
-FILES = {"body.glb.bin": "extra.glb.bin", "far.glb.bin": "far_extra.glb.bin"}
-
-
 def fits(name, wanted): return any(fnmatchcase(name, w) for w in wanted)
 
 
@@ -45,16 +42,10 @@ def main(whole, base, out, nodes, without=()):
     for n in a:
         if n in b and not fits(n, nodes) and len(a[n][4]) != len(b[n][4]): print(f"{n}: {len(a[n][4])} triangles in {whole.name}, {len(b[n][4])} in {base.name}, whose own is taken")
     out.mkdir(exist_ok=True)
-    # What the variant brings stands in for the base's of that name. Where one of its files has none, as when a small part is gone from the far copy, the base's must not show through.
     without = list(without)
-    for file in FILES:
-        there, under = ({r[0] + "_" + r[1] for r in rows(p / file)} for p in (whole, base))
-        for n in sorted(under - there):
-            if fits(n, nodes) and not fits(n, without): without.append(n); print(f"{n}: not in {whole.name}'s {file}, so {base.name}'s is left out")
-    for file, extra in FILES.items():
-        # part, finish, places, directions, triangles, no pattern, shade, no daylight
-        picked = [(p, f, v, n, t, None, seen, None) for p, f, v, n, t, seen in rows(whole / file) if fits(p + "_" + f, nodes)]
-        if picked: print(out / extra, glb(picked, str(out / extra)) // 1024, "KB")
+    # part, finish, places, directions, triangles, no pattern, shade, no daylight
+    picked = [(p, f, v, n, t, None, seen, None) for p, f, v, n, t, seen in a.values() if fits(p + "_" + f, nodes)]
+    if picked: print(out / "extra.glb.bin", glb(picked, str(out / "extra.glb.bin")) // 1024, "KB")
     own, under = (json.loads((p / "sheet.json").read_text()) for p in (whole, base))
     worn = {r[1] for n, r in b.items() if not fits(n, without)} | {r[1] for n, r in a.items() if fits(n, nodes)}
     sheet = dict(version=own.get("version", 1), id=out.name, base=base.name)

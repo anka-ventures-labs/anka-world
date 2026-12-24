@@ -1,0 +1,40 @@
+{
+ "about": "Published figures, each with where it stands. Metres. Toyota Vietnam's own paper could not be opened from here; these are from the car market bonbanh.com and the press, read through search extracts.",
+ "length": {
+  "value": 4.425,
+  "from": "bonbanh.com, G 1.5 CVT 2021; vnexpress.net"
+ },
+ "width": {
+  "value": 1.73,
+  "from": "bonbanh.com",
+  "about": "without mirrors. Set in the measuring"
+ },
+ "height": {
+  "value": 1.475,
+  "from": "bonbanh.com",
+  "about": "set: the crown of the roof"
+ },
+ "wheelbase": {
+  "value": 2.55,
+  "from": "bonbanh.com",
+  "about": "set in the measuring"
+ },
+ "track": {
+  "value": [
+   1.475,
+   1.46
+  ],
+  "from": null,
+  "about": "remembered, without a source at hand. The cameras were solved with the wheels held near these figures, so the photographs do not confirm them"
+ },
+ "clearance": {
+  "value": 0.133,
+  "from": "bonbanh.com",
+  "about": "not used"
+ },
+ "tyres": {
+  "value": "185/60 R15",
+  "from": "bonbanh.com and Toyota Vietnam's catalogue",
+  "about": ""
+ }
+}

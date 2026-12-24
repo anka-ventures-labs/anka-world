@@ -2,11 +2,11 @@ extends RefCounted
 ## What lies in a car's folder. One whose sheet says `"base": "vinfast_vf5"` builds on the folder of that name beside it and brings only what differs:
 ##   sheet.json          the keys that are another here. In `finishes`, `parts` and `lights` entry by entry, everything else as a whole
 ##   extra.glb.bin       parts that it has more, named as in body.glb.bin. One that the base has too takes its place
-##   far_extra.glb.bin   the same for far.glb.bin
-## `without` in the sheet names nodes of the base that are left out, near and far: ["wheel-*_rim", "body_name"].
+##   mid.glb.bin, far.glb.bin   light copies of its own, each of the whole vehicle. Without them the base's are taken
+## `without` in the sheet names nodes of the base that are left out: ["wheel-*_rim", "body_name"].
 ## The base's meshes are read and kept once for both. car.gd, distant.gd and fleet.gd ask here, so nobody else needs to know.
 
-const EXTRA := {"body.glb.bin": "extra.glb.bin", "far.glb.bin": "far_extra.glb.bin"}
+const EXTRA := {"body.glb.bin": "extra.glb.bin"}
 const BY_ENTRY := ["finishes", "parts", "lights"]
 
 
@@ -53,12 +53,12 @@ static func file(folder: String, name: String) -> String:
 	return own if under == "" else under.path_join(name)
 
 
-## The files that make up a body or a light copy: one, or the base's and what this folder adds.
+## The files that make up a body or a light copy: its own, or else the base's and what this folder adds to it.
 static func files(folder: String, name: String) -> PackedStringArray:
 	var under := base(folder)
-	if under == "": return [folder.path_join(name)]
+	if under == "" or FileAccess.file_exists(folder.path_join(name)): return [folder.path_join(name)]
 	var out := PackedStringArray([under.path_join(name)])
-	if FileAccess.file_exists(folder.path_join(EXTRA[name])): out.append(folder.path_join(EXTRA[name]))
+	if EXTRA.has(name) and FileAccess.file_exists(folder.path_join(EXTRA[name])): out.append(folder.path_join(EXTRA[name]))
 	return out
 
 

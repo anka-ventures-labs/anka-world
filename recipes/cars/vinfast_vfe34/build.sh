@@ -11,7 +11,7 @@ for KIND in "" taxi; do
   if [ -n "$KIND" ]; then export TAXI=1 ASSET="$WORK/whole_taxi"; else export TAXI=0 ASSET="$WORK/vinfast_vfe34"; fi
   "$P" "$HERE/body.py"
   "$P" "$HERE/export.py"
-  "$P" "$HERE/farther.py" "$ASSET"
 done
 cd "$HERE/../../.."
 "$P" -m tools.vehicles.variant "$WORK/whole_taxi" "$WORK/vinfast_vfe34" "$WORK/vinfast_vfe34_taxi" frames_black frames_paint caps_black body_decal body_signal --without caps_paint
+"$P" -m tools.vehicles.far "$WORK/vinfast_vfe34" "$WORK/vinfast_vfe34_taxi"

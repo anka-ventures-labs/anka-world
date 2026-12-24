@@ -10,4 +10,5 @@ for step in sheets body; do echo "== $step"; ${PYTHON:-python3} "$here/$step.py"
 ${PYTHON:-python3} "$here/export.py" ${2:-}
 if [ "${2:-}" = quick ]; then fast=fast; else fast=; fi
 ${PYTHON:-python3} "$here/cabin.py" $fast
-${PYTHON:-python3} "$here/light.py" "${ASSET:-$WORK/asset}"
+cd "$here/../../.."
+${PYTHON:-python3} -m tools.vehicles.far "${ASSET:-$WORK/asset}"

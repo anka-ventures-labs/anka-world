@@ -20,7 +20,7 @@ Built from published sizes and photographs, with no bought or downloaded model. 
 export WORK=~/vf5-build ASSET=~/vf5 BLENDER=/path/to/blender     # CAR=vinfast_herio for the other
 mkdir -p $WORK && python marks.py && python lines.py             # only after a change of marks or traces; needs the photographs' names, not the pictures
 python body.py && python export.py && python cabin.py           # export.py draft and cabin.py fast leave the traced shade out, to look at shapes
-python check.py $ASSET && (cd ../../.. && python -m tools.vehicles.far $ASSET 6000 --small 50 --paint 5 --without gap,metal)
+python check.py $ASSET && (cd ../../.. && python -m tools.vehicles.far $ASSET)
 ```
 
 ## How true it is

@@ -1,0 +1,38 @@
+{
+ "about": "Published figures, each with where it stands. Metres.",
+ "length": {
+  "value": 4.55,
+  "from": "brochure of Mazda Viet Nam and bonbanh.com, read through search extracts",
+  "about": "another brochure of Mazda Viet Nam says 4.590"
+ },
+ "width": {
+  "value": 1.84,
+  "from": "brochure of Mazda Viet Nam and bonbanh.com, read through search extracts",
+  "about": "another says 1.845. Set in the measuring"
+ },
+ "height": {
+  "value": 1.68,
+  "from": "brochure of Mazda Viet Nam and bonbanh.com, read through search extracts",
+  "about": "set: the crown of the roof"
+ },
+ "wheelbase": {
+  "value": 2.7,
+  "from": "brochure of Mazda Viet Nam and bonbanh.com, read through search extracts",
+  "about": "set in the measuring"
+ },
+ "clearance": {
+  "value": 0.2,
+  "from": "brochure of Mazda Viet Nam and bonbanh.com, read through search extracts",
+  "about": "not used"
+ },
+ "track": {
+  "value": null,
+  "from": null,
+  "about": "not looked up. The wheels were held at a guess when the cameras were solved"
+ },
+ "tyres": {
+  "value": "225/55 R19",
+  "from": "bonbanh.com",
+  "about": ""
+ }
+}

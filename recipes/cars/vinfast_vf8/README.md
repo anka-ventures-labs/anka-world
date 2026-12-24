@@ -9,7 +9,7 @@ cars of June 2022 in the United States, except for a look at details.
 | [photographs.json](photographs.json) | Which pictures were measured, which only looked at, which left out and why. None of them is in the repository or a build |
 | [measured/](measured) | `marks.json` corners marked in the pictures, `cameras.json` and `points.json` the solved cameras and corners, `traces.json` lines read off the pictures, `lines.json` those lines in space, `paints.json` colours, `wheel.json` the wheel's bright faces, `cabin.json` marks and cameras of the inside |
 | `measure/` | `marks0.py`, `ba.py`: marks and cameras. `traces.py`, `lines.py`: lines. `outline.py`: the finished car against VinFast's drawings. `cabcam.py`: the inside photographs. `rimtrace.py`: the wheel's pattern |
-| `sheets.py`, `body.py`, `export.py`, `light.py` | The large surfaces; panels, glass, lamps, trim and wheels; traced shade and the files the game reads; the copy for afar |
+| `sheets.py`, `body.py`, `export.py` | The large surfaces; panels, glass, lamps, trim and wheels; traced shade and the files the game reads |
 | `cabin.py` | Dash, screen, vents, wheel, console and doors, with the seats and linings of `tools/vehicles` |
 | `glance.py`, `look.py` | A quick look without a graphics program, and `tools/vehicles/look.py` for cropped pictures |
 

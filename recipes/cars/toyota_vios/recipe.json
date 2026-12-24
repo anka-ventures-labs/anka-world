@@ -1,0 +1,44 @@
+{
+ "id": "toyota_vios",
+ "name": "Toyota Vios 1.5 G, third generation with the face of 2021",
+ "source": {
+  "title": "Toyota Vios, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/toyota_vios"
+ },
+ "credit": "Toyota Vios, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/toyota_vios. Not made or endorsed by Toyota",
+ "size": [
+  4.425,
+  1.73,
+  1.475
+ ],
+ "wheelbase": 2.55,
+ "paints": {
+  "White": {
+   "pigment": "#e2e3e2",
+   "metal": 0.0,
+   "flake": 0.0
+  },
+  "Silver": {
+   "pigment": "#a6a8aa",
+   "metal": 0.65,
+   "flake": 0.5
+  },
+  "Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.05,
+   "flake": 0.25
+  },
+  "Red": {
+   "pigment": "#8c0e17",
+   "metal": 0.4,
+   "flake": 0.45
+  },
+  "Beige": {
+   "pigment": "#94866f",
+   "metal": 0.6,
+   "flake": 0.5
+  }
+ },
+ "share": 3.0
+}

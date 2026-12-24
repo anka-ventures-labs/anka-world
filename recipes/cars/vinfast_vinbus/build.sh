@@ -9,9 +9,5 @@ ASSET=${ASSET:-$engine/assets/cars/vinfast_vinbus}; export ASSET; P=${PYTHON:-py
 cd "$here"
 "$P" body.py
 SAMPLES=${SAMPLES:-96} "$P" export.py
-# The far copy comes from a plainer bus, whose large panels are drawn in few triangles from the start.
-"$P" body.py plain
-ASSET=$WORK/plain SAMPLES=${SAMPLES:-64} "$P" export.py plain
 cd "$engine"
-"$P" -m tools.vehicles.far "$WORK/plain" 6000 --small 120 --worst 48 --paint 3 --without rail,bowl,seat,within,lining,floor,saloon,metal,hub --keep body_paint,body_black,body_skirt,body_stripe,body_matrix
-cp "$WORK/plain/far.glb.bin" "$ASSET/far.glb.bin"
+"$P" -m tools.vehicles.far "$ASSET"

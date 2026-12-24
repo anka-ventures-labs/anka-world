@@ -126,10 +126,47 @@ def prints(work):
     assert img.shape == (160, 720) and img[:80, :240].mean() > 90 and img[90:].max() < 12 and img[:, 300:].max() < 12
 
 
+def wires():
+    """Spokes run from hub to rim, evenly apart there, half to each side; a guard hugs its pipe on the side that was asked for; ribs stay within their bar."""
+    w, e = t.laced(.07, .20, (.03, .025), 36, 2)
+    r = np.hypot(w[0][:, 1], w[0][:, 2])
+    assert abs(r.max() - .20) < .002 and abs(r.min() - .07) < .003, (r.min(), r.max())
+    assert .029 < w[0][:, 0].max() < .036 and -.031 < w[0][:, 0].min() < -.024
+    k = len(e[0]) // 36
+    a = np.sort(np.mod([np.arctan2(*q.mean(0)[[2, 1]]) for q in e[0].reshape(36, k, 3)], 2 * np.pi))
+    assert np.allclose(np.diff(a), np.pi / 18, atol=.02), np.degrees(np.diff(a))
+    from tools.vehicles.shapes import oval
+    P = np.c_[np.zeros(5), np.linspace(0, .1, 5), np.linspace(0, .5, 5)]
+    g = t.guard(P, oval(.04, .05, 24), (-.8, .8), out=.004, thick=.002)
+    whole, volume = closed(g, 1e-7)
+    assert whole and volume > 0, (whole, volume)
+    off = np.linalg.norm(np.cross(g[0], [0, .1, .5]), axis=1) / np.hypot(.1, .5)
+    assert .040 < off.min() and off.max() < .055 and abs(abs(g[0][:, 0]).max() - .044) < 5e-4 and (g[0][:, 0].min() > .015 or g[0][:, 0].max() < -.015), (off.min(), off.max())
+    q = t.ribbed([.1, 0, 0], [.2, 0, 0], .012, .010)
+    assert np.allclose([q[0][:, 0].min(), q[0][:, 0].max()], [.1, .2]) and abs(np.ptp(q[0][:, 1:], axis=0).max() - .024) < 1e-3
+    whole, volume = closed(q, 1e-7)
+    assert whole and volume > 0, (whole, volume)
+
+
+def turnings():
+    """A rim's section turned round is closed and has the volume that Pappus says; a disc's dots look away from it on both sides."""
+    whole, volume = closed(t.turned([(.10, -.01), (.12, -.01), (.12, .01), (.10, .01)], 128), 1e-7)
+    assert whole and abs(volume / (np.pi * (.12**2 - .10**2) * .02) - 1) < .002, (whole, volume)
+    disc, dots, bolts = t.brake_disc(.10, .04)
+    assert abs(disc[0][:, 0].max()) < 1e-6 and abs(disc[0][:, 0].min() + .004) < 2e-5
+    p = disc[0][disc[2]]
+    face = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])[:, 0] / 2
+    assert face[face > 0].sum() > .015 and abs(face[face > 0].sum() / -face[face < 0].sum() - 1) < .03, "a side is missing"
+    g = np.cross(dots[0][dots[2][:, 1]] - dots[0][dots[2][:, 0]], dots[0][dots[2][:, 2]] - dots[0][dots[2][:, 0]])[:, 0]
+    front = dots[0][dots[2][:, 0], 0] > -.002
+    assert (g[front] > 0).all() and (g[~front] < 0).all() and front.any() and (~front).any()
+
+
 def fars(work):
-    """Bolts and a disc go, a spoked wheel closes, lamps stay however small."""
+    """A wheel keeps its holes and its place, a lamp stays however small, and loose bolts cost next to nothing."""
     folder = Path(work) / "far"
     folder.mkdir(parents=True, exist_ok=True)
+    import shapely
     import shapely.geometry as sg
     from tools.vehicles.shapes import plate
     flat = lambda q, h: np.c_[q[:, 0], q[:, 1] + .3, np.reshape(h, -1) * np.ones(len(q))]
@@ -137,16 +174,18 @@ def fars(work):
     bolts = [t.bolt((x, .3, .02), (0, 0, 1), .006) for x in np.linspace(-.1, .1, 9)]
     G = {("body", "rim"): [plate(spokes, flat, .02, h=.01), *bolts], ("body", "disc"): [plate(sg.Point(0, 0).buffer(.1), lambda q, h: flat(q, h) + [0, 0, .1], .004)], ("body", "tail"): [t.bolt((0, .6, 0), (0, 0, 1), .008)], ("body", "paint"): [t.skinned(t.ball((0, .8, 0), .1), (0, .6, -.2), (.2, 1, .2), .008)]}
     looks = {"rim": {"kind": "trim"}, "disc": {"kind": "trim"}, "tail": {"kind": "lamp"}, "paint": {"kind": "paint"}}
-    (folder / "sheet.json").write_text(json.dumps({"finishes": looks}))
+    (folder / "sheet.json").write_text(json.dumps({"finishes": looks, "rider": {}}))
     rows = [(g, m, *pack.join(L)[:3], None, None, None) for (g, m), L in G.items()]
     pack.glb(rows, str(folder / "body.glb.bin"))
-    far.main(folder, 300, .02, .02, .004)
-    plain = {r[1]: len(r[4]) for r in far.rows(folder / "far.glb.bin")}
-    far.main(folder, 300, .02, .02, .004, ["disc"], True)
-    made = {r[1]: r for r in far.rows(folder / "far.glb.bin")}
-    assert "disc" in plain and "disc" not in made and "tail" in made, (list(plain), list(made))
-    assert len(made["rim"][4]) < plain["rim"] * 0.85, (len(made["rim"][4]), plain["rim"])
-    assert np.abs(made["rim"][2]).max(0)[2] < .021 and made["rim"][2][:, 0].max() > .17
+    far.main(folder, dict(mid=1500, far=500))
+    for level, most in (("mid", 1500), ("far", 500)):
+        made = {r[1]: r for r in far.rows(folder / f"{level}.glb.bin")}
+        assert {"rim", "tail", "paint"} <= set(made) and sum(len(r[4]) for r in made.values()) <= most, {k: len(r[4]) for k, r in made.items()}
+        v, f = made["rim"][2], made["rim"][4]
+        assert np.abs(v[:, 2]).max() < .032 and abs(v[:, 0].max() - .2) < .012, (np.abs(v[:, 2]).max(), v[:, 0].max())
+        face = shapely.union_all([sg.Polygon(q) for q in v[f][:, :, :2]])
+        holes = [face.intersection(sg.Point(np.cos(a) * .12, np.sin(a) * .12 + .3).buffer(.015)).area / (np.pi * .015**2) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)]
+        assert level == "far" or np.median(holes) < .3, f"holes that are closed: {np.round(holes, 2)}"
 
 
 loose()
@@ -156,5 +195,7 @@ melts()
 tyres()
 mirrors()
 prints(sys.argv[1])
+wires()
+turnings()
 fars(sys.argv[1])
-print("PASS two wheels: a cut picture's lens axis, steering, lofts, melted shapes, tyres, lamps, print, far copies")
+print("PASS two wheels: a cut picture's lens axis, steering, lofts, melted shapes, tyres, lamps, print, wire wheels, guards, far copies")

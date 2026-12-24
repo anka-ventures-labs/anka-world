@@ -1,0 +1,265 @@
+{
+ "points": {
+  "notch": [
+   0.13772,
+   0.57884,
+   0.13131
+  ],
+  "mat_low": [
+   0.18572,
+   0.29524,
+   -0.30405
+  ],
+  "lens_top": [
+   0.16348,
+   0.88311,
+   -0.36338
+  ],
+  "lens_low": [
+   0.04494,
+   0.69364,
+   -0.55786
+  ],
+  "guard_tip": [
+   -0.00049,
+   0.54532,
+   -0.82592
+  ],
+  "skirt": [
+   0.11685,
+   0.52048,
+   -0.47092
+  ],
+  "axle_f": [
+   0.09459,
+   0.27585,
+   -0.63829
+  ],
+  "grip": [
+   0.33498,
+   1.00571,
+   -0.1584
+  ],
+  "rail_tip": [
+   0.01938,
+   0.86185,
+   0.97036
+  ],
+  "lamp_tip": [
+   -0.01223,
+   0.81046,
+   0.92917
+  ],
+  "signal": [
+   0.16034,
+   0.75069,
+   0.78407
+  ],
+  "flap": [
+   0.03989,
+   0.33524,
+   1.00863
+  ],
+  "plate_top": [
+   0.1019,
+   0.57814,
+   0.88408
+  ],
+  "plate_low": [
+   0.10152,
+   0.44557,
+   0.95035
+  ],
+  "seam_low": [
+   0.09876,
+   0.20406,
+   -0.31549
+  ],
+  "badge_low": [
+   0.03287,
+   0.8502,
+   -0.46306
+  ],
+  "bolt_a": [
+   0.20402,
+   0.34515,
+   0.66415
+  ],
+  "bolt_b": [
+   0.20721,
+   0.28134,
+   0.49838
+  ],
+  "red_low": [
+   0.16506,
+   0.6487,
+   0.5639
+  ],
+  "grey_low": [
+   0.18461,
+   0.59733,
+   0.4548
+  ],
+  "line_front": [
+   0.15748,
+   0.63994,
+   -0.44318
+  ],
+  "line_back": [
+   0.20538,
+   0.66527,
+   -0.33333
+  ]
+ },
+ "miss_mm": {
+  "t0": {
+   "lens_topR": 2.5,
+   "lens_topL": 0.5,
+   "lens_lowR": 1.6,
+   "lens_lowL": 1.3,
+   "skirtR": 1.1,
+   "skirtL": 2.8,
+   "axle_fR": 0.6,
+   "axle_fL": 1.3,
+   "badge_lowR": 2.9,
+   "badge_lowL": 5.6,
+   "line_frontR": 1.2,
+   "line_frontL": 2.7
+  },
+  "t1": {
+   "notchL": 1.0,
+   "mat_lowL": 0.9,
+   "lens_topL": 1.8,
+   "lens_lowL": 4.9,
+   "guard_tip": 2.5,
+   "skirtL": 5.5,
+   "axle_fL": 1.6,
+   "gripL": 0.2,
+   "rail_tipL": 3.8,
+   "seam_lowL": 1.3,
+   "badge_lowR": 3.4,
+   "badge_lowL": 11.4,
+   "red_lowL": 1.9,
+   "grey_lowL": 3.9,
+   "line_frontL": 2.0,
+   "line_backL": 3.1
+  },
+  "t2": {
+   "notchL": 0.6,
+   "mat_lowL": 0.6,
+   "lens_topL": 3.0,
+   "guard_tip": 3.9,
+   "skirtL": 5.3,
+   "axle_fL": 1.2,
+   "gripL": 3.0,
+   "lamp_tipL": 2.0,
+   "flapL": 0.5,
+   "seam_lowL": 3.6,
+   "red_lowL": 2.3,
+   "grey_lowL": 1.8,
+   "line_frontL": 2.4,
+   "line_backL": 2.1
+  },
+  "t3": {
+   "notchL": 6.2,
+   "mat_lowL": 1.3,
+   "guard_tip": 7.4,
+   "skirtL": 12.5,
+   "axle_fL": 1.6,
+   "gripR": 4.4,
+   "gripL": 4.4,
+   "rail_tipL": 0.9,
+   "lamp_tipL": 0.8,
+   "signalL": 6.5,
+   "flapR": 3.4,
+   "flapL": 2.7,
+   "plate_topR": 7.3,
+   "plate_topL": 0.3,
+   "plate_lowR": 11.9,
+   "plate_lowL": 4.6,
+   "red_lowL": 1.2,
+   "grey_lowL": 1.9,
+   "line_frontL": 0.5,
+   "line_backL": 0.6
+  },
+  "t4": {
+   "gripR": 3.0,
+   "gripL": 6.1,
+   "signalR": 4.6,
+   "signalL": 3.5,
+   "flapR": 2.2,
+   "flapL": 6.1,
+   "plate_topR": 0.6,
+   "plate_topL": 4.3,
+   "plate_lowR": 3.4,
+   "plate_lowL": 4.9,
+   "red_lowR": 2.0,
+   "red_lowL": 3.6,
+   "grey_lowR": 2.2,
+   "grey_lowL": 1.4
+  },
+  "t5": {
+   "notchR": 1.1,
+   "mat_lowR": 1.2,
+   "guard_tip": 3.2,
+   "skirtR": 7.5,
+   "axle_fR": 2.9,
+   "gripR": 5.9,
+   "gripL": 2.6,
+   "rail_tipR": 0.8,
+   "lamp_tipR": 2.4,
+   "signalR": 1.4,
+   "flapR": 2.1,
+   "flapL": 1.0,
+   "plate_topR": 4.6,
+   "plate_topL": 1.5,
+   "plate_lowR": 4.1,
+   "plate_lowL": 5.1,
+   "bolt_aR": 0.8,
+   "bolt_bR": 1.6,
+   "red_lowR": 1.0,
+   "grey_lowR": 1.9,
+   "line_frontR": 1.9,
+   "line_backR": 0.7
+  },
+  "t6": {
+   "notchR": 4.7,
+   "mat_lowR": 3.8,
+   "lens_topR": 1.2,
+   "guard_tip": 2.8,
+   "skirtR": 6.9,
+   "axle_fR": 1.6,
+   "gripR": 6.8,
+   "lamp_tipR": 2.3,
+   "flapR": 1.0,
+   "seam_lowR": 4.1,
+   "bolt_aR": 0.5,
+   "bolt_bR": 0.6,
+   "red_lowR": 1.4,
+   "grey_lowR": 2.8,
+   "line_frontR": 1.1,
+   "line_backR": 3.4
+  },
+  "t7": {
+   "notchR": 3.0,
+   "mat_lowR": 0.7,
+   "lens_topR": 2.7,
+   "lens_lowR": 5.8,
+   "guard_tip": 2.8,
+   "skirtR": 0.9,
+   "axle_fR": 2.3,
+   "gripR": 6.0,
+   "rail_tipR": 1.8,
+   "seam_lowR": 1.0,
+   "badge_lowR": 4.3,
+   "badge_lowL": 2.6,
+   "bolt_aR": 1.5,
+   "bolt_bR": 1.4,
+   "red_lowR": 5.0,
+   "grey_lowR": 9.0,
+   "line_frontR": 5.5,
+   "line_backR": 2.3
+  }
+ },
+ "rim": 0.2032
+}

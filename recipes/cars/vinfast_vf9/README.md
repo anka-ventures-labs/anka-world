@@ -12,7 +12,6 @@ Built from published sizes and photographs. Everything needed to build it again 
 | `skins.py` | The smooth sheets: body, bonnet, canopy from belt to roof, screens, spoiler |
 | `wheel.py`, `car.py` | The wheel; every panel, gap, lamp, pane, badge and trim |
 | `export.py` | Traced shade, thinning, `body.glb.bin` and `sheet.json`. `quick` leaves the shade out, `kept` uses the last one |
-| `far.py` | `far.glb.bin`: the same pieces on the same sheets, without rims. The shared `tools/vehicles/far.py` tore holes in this car below 9,000 triangles |
 | `crop.py`, `see.py`, `resect.py`, `sil.py` | Rulers on a photograph, a quick renderer, a further camera, and the check against outlines |
 
 ```sh

@@ -131,15 +131,26 @@ func standing(rows: Array) -> void:
 	cars.whole = 3
 	cars.near = 12.0
 	cars.setup(rows, kinds)
-	var drawn := func() -> int: return cars.distant.models.values().reduce(func(sum, model): return sum + model.node.multimesh.visible_instance_count, 0)
+	# The light ones, both the richer copy a few steps away and the lightest beyond.
+	var drawn := func() -> int: return cars.distant.models.values().reduce(func(sum, model): return sum + model.node.multimesh.visible_instance_count + (model.mid.multimesh.visible_instance_count if model.mid else 0), 0)
+	# Where each stands that is drawn, whole or light: as many places as cars, so none is there twice while another is missing.
+	var places := func() -> int:
+		var out := {}
+		for i in cars.shown: out[cars.cars[i].at.origin.snappedf(0.01)] = true
+		for model in cars.distant.models.values():
+			for row in model.rows + model.mids: out[row[0].origin.snappedf(0.01)] = true
+		return out.size()
+	var richer := 0
 	for turn in [[Vector3(200, 1.6, 4), 0], [Vector3(3, 1.6, 10), 3], [Vector3(36, 1.6, 10), 3], [Vector3(200, 1.6, 4), 0]]:
 		for i in 5:
 			var before: int = cars.shown.size()
 			cars.sync(turn[0])
-			check(cars.shown.size() <= maxi(before, 0) + 1 and cars.shown.size() + drawn.call() == rows.size(), "a car is drawn twice, or not at all")
+			check(cars.shown.size() <= maxi(before, 0) + 1 and cars.shown.size() + drawn.call() == rows.size() and places.call() == rows.size(), "a car is drawn twice, or not at all")
+			for model in cars.distant.models.values(): richer += model.mids.size()
 		check(cars.shown.size() == turn[1], "%d whole cars from %s" % [cars.shown.size(), turn[0]])
 		check(cars.distant.models.values().reduce(func(sum, model): return sum + model.shade.multimesh.visible_instance_count, 0) == rows.size(), "each throws one shadow")
 		for i in cars.shown: check(cars.cars[i].body.origin.distance_to(turn[0]) < 14.5, "a far one is whole")
+	check(richer > 0, "nobody a few steps away is the richer copy")
 	for row in cars.cars:
 		var at: Vector3 = row.body.origin
 		check(cars.blocked(at, 0.2) and not cars.blocked(at + Vector3(0.05, 0, 0), 0.2, at), "a parked car is solid, but lets go")

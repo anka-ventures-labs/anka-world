@@ -1,0 +1,46 @@
+{
+ "about": "Names from the photographs' own titles and from Kia's lists for Korea. The colours are by eye, off photographs of white, black, grey, red and beige cars.",
+ "paints": {
+  "Clear White": {
+   "pigment": "#e7e9e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Milky Beige": {
+   "pigment": "#cfcdc0",
+   "metal": 0.0,
+   "flake": 0.05,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Astro Grey": {
+   "pigment": "#5a5d60",
+   "metal": 0.6,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Aurora Black Pearl": {
+   "pigment": "#0b0c0f",
+   "metal": 0.1,
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Signal Red": {
+   "pigment": "#a5101a",
+   "metal": 0.2,
+   "flake": 0.3,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}

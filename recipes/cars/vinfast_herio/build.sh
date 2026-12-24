@@ -11,5 +11,5 @@ cd "$here/../vinfast_vf5"
 "$P" body.py
 ASSET=$WORK/whole "$P" export.py
 cd "$engine"
-"$P" -m tools.vehicles.far "$WORK/whole" 6000 --small 50 --paint 5 --without gap,metal
 "$P" -m tools.vehicles.variant "$WORK/whole" "$base" "$out" name_chrome 'post_*' 'sign_*' 'wheel-*_cover' 'wheel-*_black' 'wheel-*_rubber' --without 'wheel-*_rim,wheel-*_metal,wheel-*_chrome'
+"$P" -m tools.vehicles.far "$out"

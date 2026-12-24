@@ -4,7 +4,7 @@ Built from published sizes, the four line drawings in VinFast's owner's manual, 
 
 ```sh
 PYTHON=~/car-env/bin/python BLENDER=/path/to/blender sh recipes/bikes/vinfast_klara_s/build.sh ~/bike-build        # `fast` behind it leaves out the traced shade
-python3 -m tools.vehicles.far assets/bikes/vinfast_klara_s 2480 --small 60 --worst 26 --paint 7 --without disc,groove,thread,screen,green,reflector --loose --keep body_silver
+python3 -m tools.vehicles.far assets/bikes/vinfast_klara_s
 ```
 
 | File | What |

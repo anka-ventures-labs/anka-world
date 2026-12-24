@@ -1,0 +1,44 @@
+{
+ "id": "mazda_cx5",
+ "name": "Mazda CX-5 (KF), sold in Viet Nam from 2017",
+ "source": {
+  "title": "Mazda CX-5, measured in photographs",
+  "author": "Atum World",
+  "page": "https://github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/mazda_cx5"
+ },
+ "credit": "Mazda CX-5, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/mazda_cx5. Not made or endorsed by Mazda",
+ "size": [
+  4.55,
+  1.84,
+  1.68
+ ],
+ "wheelbase": 2.7,
+ "paints": {
+  "Snowflake White Pearl": {
+   "pigment": "#dfe1e2",
+   "metal": 0.05,
+   "flake": 0.25
+  },
+  "Soul Red Crystal": {
+   "pigment": "#8a0a18",
+   "metal": 0.6,
+   "flake": 0.5
+  },
+  "Machine Gray": {
+   "pigment": "#4a4d51",
+   "metal": 0.75,
+   "flake": 0.45
+  },
+  "Jet Black": {
+   "pigment": "#0b0c0e",
+   "metal": 0.1,
+   "flake": 0.3
+  },
+  "Deep Crystal Blue": {
+   "pigment": "#141d33",
+   "metal": 0.4,
+   "flake": 0.45
+  }
+ },
+ "share": 3.0
+}

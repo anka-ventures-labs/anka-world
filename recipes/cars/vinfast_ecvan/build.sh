@@ -8,6 +8,5 @@ export WORK=$PWD ASSET=${ASSET:-$here/../../../assets/cars/vinfast_ecvan} PYTHON
 ${PYTHON:-python3} "$here/shape.py"
 ${PYTHON:-python3} "$here/body.py"
 ${PYTHON:-python3} "$here/export.py"
-# Without the dark insides and the skin under the panels daylight would show in the light copy, through arches and shut lines.
 cd "$here/../../.."
-${PYTHON:-python3} -m tools.vehicles.far "$ASSET" --small 70 --worst 24 --paint 5 --without silver,metal,reflector --keep body_within --loose --under 20 --cell 130
+${PYTHON:-python3} -m tools.vehicles.far "$ASSET"

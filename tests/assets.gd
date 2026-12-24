@@ -18,6 +18,9 @@ const Hands := preload("res://addons/anka_world/weapons/hands.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
 const Standing := preload("res://addons/anka_world/people/standing.gd")
 
+# What a light copy may differ from its body: see `calm`. A scooter has far more edges for its size than a car.
+const MAY := {"car": {"mid.glb.bin": [2.0, 15.0, 0.08, 0.01], "far.glb.bin": [3.0, 18.0, 0.12, 0.01]}, "bike": {"mid.glb.bin": [5.5, 27.0, 0.08, 0.01], "far.glb.bin": [7.5, 32.0, 0.12, 0.02]}}
+
 var failed := false
 
 
@@ -196,11 +199,92 @@ func car(at: String) -> void:
 	for finish in sheet.finishes:
 		if sheet.finishes[finish].has("scan"):
 			check(FileAccess.file_exists(dressed.scan_folder + "/" + sheet.finishes[finish].scan + ".scan.bin"), at + " lacks the scan of " + finish)
+	calm(at, sheet, {"mid.glb.bin": 14000, "far.glb.bin": 3500} if size.size.z > 6 else {"mid.glb.bin": 12000, "far.glb.bin": 2500})
 	var ends := Car.ends(sheet)
 	check(absf(ends.x + size.position.z) < 0.02 and absf(ends.y - size.end.z) < 0.02, at + " reaches %.3f ahead and %.3f behind, not as its sheet says" % [-size.position.z, size.end.z])
 	for plate in sheet.get("plates", []): check(not plate.has("picture"), at + " brings one region's number plate")
 	print("%s %.3f x %.3f x %.3f m" % [at.get_base_dir().get_file(), size.size.x, size.size.y, size.size.z])
 	body.free()
+
+
+# Points on paint and glass, one for each `step` square metres: by finish, their places, directions, whether that is a side that the triangle shows, and shades. Triangles smaller than that share one.
+func spread(meshes: Array, sheet: Dictionary, step: float) -> Dictionary:
+	var out := {}
+	for part: MeshInstance3D in meshes:
+		var finish := String(part.name).get_slice("_", 1)
+		var look: Dictionary = sheet.finishes.get(finish, {})
+		if not look.get("kind", "") in ["paint", "glass"] or look.get("lamp", false) or look.get("passes", 0.0) > 0.8: continue
+		var arrays := part.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var way: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var seen = arrays[Mesh.ARRAY_COLOR]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var rows: Array = out.get_or_add(finish, [])
+		var sum := 0.0
+		for i in range(0, index.size(), 3):
+			var a := index[i]
+			var b := index[i + 1]
+			var c := index[i + 2]
+			var face := (at[c] - at[a]).cross(at[b] - at[a])
+			sum += face.length() * 0.5
+			while sum > step:
+				sum -= step
+				var u := fposmod(rows.size() * 0.7548776662, 1.0)
+				var v := fposmod(rows.size() * 0.5698402910, 1.0)
+				if u + v > 1.0: u = 1.0 - u; v = 1.0 - v
+				var w := 1.0 - u - v
+				var looks := (way[a] * w + way[b] * u + way[c] * v).normalized()
+				rows.append([at[a] * w + at[b] * u + at[c] * v, looks, looks.dot(face) > 0.0, seen[a].r * w + seen[b].r * u + seen[c].r * v if seen else 1.0])
+	return out
+
+
+# A light copy that was thinned badly is crumpled: its paint and glass look other ways than the body's, or are dark where that is light. In degrees and in shares of the light,
+# for the middle one of all places and for nine tenths of them. And the share that lies 5 cm off the body, as torn triangles do.
+func calm(at: String, sheet: Dictionary, most: Dictionary) -> void:
+	var body := Bodywork.read(Car.Folder.files(at, "body.glb.bin")[0])
+	var more = Car.Folder.files(at, "body.glb.bin")
+	Car.Folder.fit(body, sheet, Bodywork.read(more[1]) if more.size() > 1 else null)
+	var full := spread(body.find_children("*", "MeshInstance3D", true, false), sheet, 0.0004)
+	body.free()
+	var near := {}
+	for finish in full:
+		for row in full[finish]: near.get_or_add([finish, Vector3i((row[0] * 25.0).floor())], []).append(row)
+	for file in most:
+		check(FileAccess.file_exists(at.path_join(file)), "%s has no %s: python3 -m tools.vehicles.far %s" % [at, file, at.trim_prefix("res://")])
+		if not FileAccess.file_exists(at.path_join(file)): continue
+		var copy := Bodywork.read(at.path_join(file))
+		var meshes := copy.find_children("*", "MeshInstance3D", true, false)
+		var faces: int = meshes.reduce(func(sum, one): return sum + one.mesh.surface_get_array_index_len(0) / 3, 0)
+		# Up to three times as many where fewer would tear it, as with a cage of tubes on the roof.
+		check(faces <= most[file] * 3 and faces > most[file] * 0.8, "%s%s has %d triangles" % [at, file, faces])
+		var turned := []
+		var dark := []
+		var astray := 0
+		var asked := 0
+		var made := spread(meshes, sheet, 0.012 if most[file] > 6000 else 0.004 if sheet.size[0] > 2.5 else 0.0015)
+		for finish in made:
+			for row in made[finish]:
+				var cell := Vector3i((row[0] * 25.0).floor())
+				var best := INF
+				var found: Array
+				for x in [-1, 0, 1]: for y in [-1, 0, 1]: for z in [-1, 0, 1]:
+					for one in near.get([finish, cell + Vector3i(x, y, z)], []):
+						# A mudguard is a thin shell, of which the body has only one side.
+						var off: float = one[0].distance_squared_to(row[0]) + (1.0 - absf(one[1].dot(row[1]))) * 8e-4
+						if off < best: best = off; found = one
+				asked += 1
+				if best > 0.0025: astray += 1
+				if best < INF:
+					turned.append(rad_to_deg(acos(clampf(absf(row[1].dot(found[1])), 0.0, 1.0))) if row[2] else 180.0)
+					dark.append(found[3] - row[3])
+		copy.free()
+		turned.sort()
+		dark.sort()
+		var n := turned.size()
+		var got := [turned[n / 2], turned[n * 9 / 10], dark[n * 9 / 10], astray / float(asked)]
+		if OS.has_environment("CALM"): print("CALM %s %s %d of %d: %.1f %.1f %.2f %.3f" % ([at.trim_suffix("/").get_file(), file, faces, n] + got))
+		var may: Array = MAY["bike" if sheet.has("rider") else "car"][file]
+		check(n > 200 and got[0] < may[0] and got[1] < may[1] and got[2] < may[2] and got[3] < may[3], "%s%s is crumpled: turned by %.1f degrees in the middle and %.1f for a tenth, darker by %.2f, and %.3f of it lies 5 cm off" % ([at, file] + got))
 
 
 # Two wheels, one behind the other: upright on the ground, no larger than published, and as light as a street full of them needs. How they steer and stand
@@ -238,7 +322,8 @@ func bike(at: String) -> void:
 		for point in ["hip", "hands", "feet"]: check(sheet[name].has(point), at + " does not say where the %s of its %s are" % [point, name])
 	for plate in sheet.plates: check(not plate.has("picture"), at + " brings one region's number plate")
 	check(sheet.paints.size() > 1, at + " comes in one colour")
-	var count := {"body.glb.bin": 90000, "far.glb.bin": 2500}
+	calm(at, sheet, {"mid.glb.bin": 6000, "far.glb.bin": 1500})
+	var count := {"body.glb.bin": 90000}
 	for file in count:
 		var read := Bodywork.read(at + file)
 		var faces := 0

@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import shapely
 import shapely.geometry as sg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
@@ -378,20 +379,61 @@ with tempfile.TemporaryDirectory() as folder:
     lay_ = lambda part, finish, radius, at: (part, finish, *ball(radius, at), None, np.ones(7200, np.float32), None)
     pack.glb([lay_("body", "paint", 0.8, (0, 1, 0)), lay_("body", "engine", 0.4, (0, 1, 0)), lay_("body", "cover", 0.95, (0, 1, 0)), lay_("ball", "trim", 0.1, (0, 0.1, 1.5))], str(Path(folder) / "body.glb.bin"))
     looks = {"paint": {"kind": "paint"}, "engine": {"kind": "trim"}, "cover": {"kind": "glass", "lamp": True}, "trim": {"kind": "trim"}}
-    (Path(folder) / "sheet.json").write_text(json.dumps({"finishes": looks}))
+    (Path(folder) / "sheet.json").write_text(json.dumps({"finishes": looks, "size": [10, 2, 2]}))      # as large as a bus, for its grid is the coarsest
     with contextlib.redirect_stdout(io.StringIO()):
-        light_copy.main(folder, 3000)
-    left = {r[1]: r for r in light_copy.rows(Path(folder) / "far.glb.bin")}
-    assert set(left) == {"paint", "trim"}, f"what nobody sees is gone, and the clear cover: {set(left)}"
-    middle = left["paint"][2][left["paint"][4]].mean(1)
-    off = np.abs(np.linalg.norm(middle - (0, 1, 0), axis=1) - 0.8).max()
-    assert off < 0.02 and sum(len(r[4]) for r in left.values()) <= 3000, f"{off:.3f} m off, {[len(r[4]) for r in left.values()]} triangles"
-# Two plates with a finger's gap between them: the dark skin under them has none.
-quad = lambda x0, x1: ("body", "paint", np.array([(x, 1.0, z) for x in np.linspace(x0, x1, 9) for z in np.linspace(-0.5, 0.5, 11)]), np.tile([0.0, 1, 0], (99, 1)), np.array([t for i in range(8) for j in range(10) for a in [i * 11 + j] for t in ((a, a + 1, a + 12), (a, a + 12, a + 11))]), np.ones(99))
-_, dark_, v, n, f, _ = light_copy.core([quad(-0.5, -0.015), quad(0.015, 0.5), ("wheel-fl", "paint", *quad(3, 4)[2:])], {"paint"}, 0.02, 0.06)
-flat_ = v[f][:, :, [0, 2]]
-area_ = np.abs((flat_[:, 1, 0] - flat_[:, 0, 0]) * (flat_[:, 2, 1] - flat_[:, 0, 1]) - (flat_[:, 2, 0] - flat_[:, 0, 0]) * (flat_[:, 1, 1] - flat_[:, 0, 1])).sum() / 2
-assert dark_ == "within" and np.allclose(v[f][:, :, 1], 0.98, atol=0.001) and area_ > 0.93 and np.abs(v[f][:, :, 0]).max() < 0.6 and len(f) < 60, f"one dark skin under both, none under wheels: {area_}, {len(f)}"
+        light_copy.main(folder, dict(mid=9000, far=2000))
+    for level, most in (("mid", 9000), ("far", 2000)):
+        left = {r[1]: r for r in light_copy.rows(Path(folder) / f"{level}.glb.bin")}
+        assert set(left) == {"paint", "trim"} and {r[0] for r in left.values()} == {"far"}, f"what nobody sees is gone, and the clear cover: {set(left)}"
+        t = left["paint"][2][left["paint"][4]]
+        shown_ = t.mean(1)[:, 1] > 0.6      # nobody sees it from below
+        off = np.abs(np.linalg.norm(t.mean(1) - (0, 1, 0), axis=1) - 0.8).max()
+        # What is drawn in the middle of a triangle looks away from the ball's own middle, as the ball itself does there.
+        turned_ = np.degrees(np.arccos(np.clip((shapes.nrm(left["paint"][3][left["paint"][4]].sum(1)) * shapes.nrm(t.mean(1) - (0, 1, 0))).sum(1), -1, 1)))[shown_]
+        assert off < 0.02 and sum(len(r[4]) for r in left.values()) <= most and np.percentile(turned_, 90) < 2, f"{level}: {off:.3f} m off, turned by {np.percentile(turned_, [50, 90])}"
+
+    # A box of two panels with a gap of 8 mm between them, dark in the gap and on its walls, a stripe laid on one, and a dark block that fills them. Afterwards it is one flat top in plain
+    # light: no gap, no dark spread out from it, the stripe a finish of the skin, and nothing from below.
+    def slab(x0, x1, finish="paint", top=1.0, z=1.0, foot=0.4):
+        rim = 0.004
+        x = np.r_[x0, x0, x0 + rim, np.linspace(x0 + 0.01, x1 - 0.01, 12), x1 - rim, x1, x1]
+        y = np.r_[foot, top - rim, top, np.full(12, top), top, top - rim, foot]
+        way = shapes.nrm(np.r_[[(-1, 0), (-1, 0.4), (-0.4, 1)], np.tile([(0, 1)], (12, 1)), [(0.4, 1), (1, 0.4), (1, 0)]].astype(float))
+        dark = np.r_[0.05, 0.1, 0.3, np.ones(12), 0.3, 0.1, 0.05]
+        zs = np.linspace(-z, z, 21)
+        v = np.array([(a, b, c) for a, b in zip(x, y) for c in zs])
+        n = np.repeat(np.c_[way, np.zeros(18)], 21, 0)
+        f = np.array([q for i in range(17) for j in range(20) for a in [i * 21 + j] for q in ((a, a + 1, a + 22), (a, a + 22, a + 21))])
+        return "body", finish, v, n, f, None, np.repeat(dark, 21).astype(np.float32), None
+
+    looks = {"paint": {"kind": "paint"}, "stripe": {"kind": "trim"}, "within": {"kind": "trim", "pigment": "#000000"}}
+    (Path(folder) / "sheet.json").write_text(json.dumps({"finishes": looks}))
+    stripe_ = list(slab(0.2, 0.5, "stripe", 1.001, 0.6, 1.0005))
+    stripe_[6] = np.ones(len(stripe_[2]), np.float32)
+    ends_ = np.array([(x, y, z) for x in (-0.89, 0.89) for y in (0.4, 0.98) for z in (-0.99, 0.99)])
+    sides_ = np.array([(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    ways_ = np.repeat([(-1.0, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1)], 4, 0)
+    core_ = "body", "within", ends_[sides_.ravel()], ways_, np.array([(k, k + 1, k + 2, k, k + 2, k + 3) for k in range(0, 24, 4)]).reshape(-1, 3), None, np.ones(24, np.float32), None
+    pack.glb([slab(-0.9, -0.004), ("door", *slab(0.004, 0.9)[1:]), tuple(stripe_), core_], str(Path(folder) / "body.glb.bin"))
+    with contextlib.redirect_stdout(io.StringIO()): light_copy.main(folder, dict(mid=800, far=400))
+    for level in ("mid", "far"):
+        left = list(light_copy.rows(Path(folder) / f"{level}.glb.bin"))
+        flat_, stripes, poor, all_ = [], [], 0.0, 0.0
+        for _, finish, v, n, f, seen in left:
+            t = v[f]
+            g = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+            up = (g[:, 1] > 0.9 * np.linalg.norm(g, axis=1)) & (t[:, :, 1].min(1) > 0.96)
+            polygons = [sg.Polygon(q[:, [0, 2]]).buffer(1e-4) for q in t[up]]
+            flat_ += polygons
+            if finish == "stripe": stripes += polygons
+            inner = (np.abs(t[up].mean(1)[:, 0]) < 0.8) & (np.abs(t[up].mean(1)[:, 2]) < 0.9)
+            size_ = np.linalg.norm(g[up][inner], axis=1)
+            all_ += size_.sum()
+            poor += size_[(shapes.nrm(n[f][up][inner].sum(1))[:, 1] < np.cos(np.radians(6))) | (seen[f][up][inner].mean(1) < 0.85)].sum()
+        top_ = shapely.union_all(flat_)
+        assert top_.area > 1.7 * 1.9 and top_.intersection(sg.box(-0.02, -0.9, 0.02, 0.9)).area > 0.98 * 0.04 * 1.8, f"{level}: the gap is closed: {top_.area:.2f}"
+        assert not any((np.abs(r[2][r[4]].mean(1) / (0.9, 1, 1) - (0, 1, 0)) < (0.95, 0.1, 0.95)).all(1).any() for r in left if r[1] == "within") and abs(shapely.union_all(stripes).area / (0.3 * 1.2) - 1) < 0.12, f"{level}: a stripe in the skin of {shapely.union_all(stripes).area:.2f} m2, and nothing from below"
+        assert poor < 0.02 * all_, f"{level}: flat and light beside the gap too, but for {poor / all_:.1%}"
 print("PASS a light copy")
 
 # A taxi made as a whole car, turned into a folder that brings its sign and its wheel covers and takes the rest from the plain one.
@@ -405,7 +447,7 @@ with tempfile.TemporaryDirectory() as shelf:
     sheets = {"plain": dict(finishes=looks, share=1.0, size=[3, 2, 2], paints=["#ffffff"]), "full": dict(finishes={**looks, "sign": {"kind": "lamp"}, "cover": {"kind": "trim"}}, share=0.5, size=[3, 2, 2], paints=["#00b0b0"])}
     for name, parts in made.items():
         (shelf / name).mkdir()
-        for file in ("body.glb.bin", "far.glb.bin"): pack.glb(parts, str(shelf / name / file))
+        pack.glb(parts, str(shelf / name / "body.glb.bin"))
         (shelf / name / "sheet.json").write_text(json.dumps({"id": name, **sheets[name]}))
 
     def turned(*nodes, without=()):
@@ -418,17 +460,15 @@ with tempfile.TemporaryDirectory() as shelf:
     assert turned("body_sign", "wheel-*_cover", without=["wheel-*_rim", "body_badge"]) is None
     sheet = json.loads((shelf / "taxi/sheet.json").read_text())
     assert sheet == dict(version=1, id="taxi", base="plain", without=["wheel-*_rim", "body_badge"], finishes={"sign": {"kind": "lamp"}, "cover": {"kind": "trim"}}, share=0.5, paints=["#00b0b0"]), sheet
-    assert {p.name for p in (shelf / "taxi").iterdir()} == {"sheet.json", "extra.glb.bin", "far_extra.glb.bin"}, "no body of its own"
+    assert {p.name for p in (shelf / "taxi").iterdir()} == {"sheet.json", "extra.glb.bin"}, "no body of its own"
     whole, together, own = light_copy.folder(shelf / "taxi")
     assert own == {"body_sign", "wheel-fl_cover"} and {r[0] + "_" + r[1] for r in whole} == own | {"body_paint"} and set(together["finishes"]) == {*looks, "sign", "cover"}
-    before = (shelf / "plain/far.glb.bin").read_bytes()
-    with contextlib.redirect_stdout(io.StringIO()): light_copy.main(shelf / "taxi", 400)
-    left = {r[1]: len(r[4]) for r in light_copy.rows(shelf / "taxi/far_extra.glb.bin")}
-    assert set(left) == {"sign", "cover"} and sum(left.values()) <= 400 and (shelf / "plain/far.glb.bin").read_bytes() == before, left
-    # A post that the taxi wears in its own colour, and whose dark edge is too small for the taxi's far copy: the plain car's must not stand there.
-    post, edge = lay_("post", "paint", 0.1, (0.8, 1, 0)), lay_("post", "badge", 0.1, (0.8, 1, 0))
-    for name, file, parts in (("full", "body", [body, post, edge]), ("full", "far", [body, post]), ("plain", "body", [body, edge]), ("plain", "far", [body, edge])): pack.glb(parts, str(shelf / name / f"{file}.glb.bin"))
-    assert turned("post_*") is None and json.loads((shelf / "taxi/sheet.json").read_text())["without"] == ["post_badge"], "it does not come back from afar"
+    sheet["size"] = [10, 2, 2]
+    (shelf / "taxi/sheet.json").write_text(json.dumps(sheet))
+    with contextlib.redirect_stdout(io.StringIO()): light_copy.main(shelf / "taxi", dict(mid=1500, far=600))
+    for level, most in (("mid", 1500), ("far", 600)):
+        left = {r[1]: len(r[4]) for r in light_copy.rows(shelf / f"taxi/{level}.glb.bin")}
+        assert set(left) == {"paint", "sign", "cover"} and sum(left.values()) <= most and not (shelf / f"plain/{level}.glb.bin").exists(), f"a whole copy of its own: {left}"
 print("PASS a car that builds on another")
 
 # What a cabin is put together from.

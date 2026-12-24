@@ -1,0 +1,376 @@
+{
+ "version": 1,
+ "id": "kia_morning",
+ "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
+ "size": [
+  3.598,
+  1.595,
+  1.498
+ ],
+ "ends": [
+  1.877,
+  1.721
+ ],
+ "parts": {
+  "wheel-fl": {
+   "role": "wheel",
+   "pivot": [
+    -0.687,
+    0.2909,
+    -1.2
+   ],
+   "radius": 0.29095
+  },
+  "wheel-fr": {
+   "role": "wheel",
+   "pivot": [
+    0.687,
+    0.2909,
+    -1.2
+   ],
+   "radius": 0.29095
+  },
+  "wheel-rl": {
+   "role": "wheel",
+   "pivot": [
+    -0.693,
+    0.2909,
+    1.2
+   ],
+   "radius": 0.29095
+  },
+  "wheel-rr": {
+   "role": "wheel",
+   "pivot": [
+    0.693,
+    0.2909,
+    1.2
+   ],
+   "radius": 0.29095
+  },
+  "door-fl": {
+   "role": "door",
+   "pivot": [
+    -0.74,
+    0.65,
+    -0.82
+   ],
+   "angle": -1.12
+  },
+  "door-fr": {
+   "role": "door",
+   "pivot": [
+    0.74,
+    0.65,
+    -0.82
+   ],
+   "angle": 1.12
+  },
+  "door-rl": {
+   "role": "door",
+   "pivot": [
+    -0.76,
+    0.65,
+    0.22
+   ],
+   "angle": -1.12
+  },
+  "door-rr": {
+   "role": "door",
+   "pivot": [
+    0.76,
+    0.65,
+    0.22
+   ],
+   "angle": 1.12
+  }
+ },
+ "finishes": {
+  "paint": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#e7e9e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "roof": {
+   "kind": "paint",
+   "rough": 0.42,
+   "pigment": "#e7e9e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "windscreen": {
+   "kind": "glass",
+   "passes": 0.72
+  },
+  "tint": {
+   "kind": "glass",
+   "passes": 0.2,
+   "ahead": [
+    0.62,
+    0.6
+   ]
+  },
+  "rearscreen": {
+   "kind": "glass",
+   "passes": 0.2
+  },
+  "lens": {
+   "kind": "glass",
+   "passes": 0.9,
+   "tint": "#ffffff",
+   "lamp": true
+  },
+  "trim": {
+   "kind": "trim",
+   "pigment": "#2b2c2e",
+   "rough": 0.62,
+   "metal": 0.0,
+   "stipple": 0.7
+  },
+  "black": {
+   "kind": "trim",
+   "pigment": "#070708",
+   "rough": 0.2,
+   "metal": 0.0
+  },
+  "gloss": {
+   "kind": "trim",
+   "pigment": "#060607",
+   "rough": 0.1,
+   "metal": 0.0
+  },
+  "grille": {
+   "kind": "trim",
+   "pigment": "#17181a",
+   "rough": 0.42,
+   "metal": 0.0
+  },
+  "within": {
+   "kind": "trim",
+   "pigment": "#0b0b0c",
+   "rough": 0.9,
+   "metal": 0.0
+  },
+  "rubber": {
+   "kind": "trim",
+   "pigment": "#232221",
+   "rough": 0.86,
+   "metal": 0.0
+  },
+  "rim": {
+   "kind": "trim",
+   "pigment": "#b4b7bb",
+   "rough": 0.3,
+   "metal": 0.85
+  },
+  "rimdark": {
+   "kind": "trim",
+   "pigment": "#2a2b2d",
+   "rough": 0.36,
+   "metal": 0.4
+  },
+  "smoke": {
+   "kind": "trim",
+   "pigment": "#3a3c40",
+   "rough": 0.16,
+   "metal": 0.5
+  },
+  "metal": {
+   "kind": "trim",
+   "pigment": "#8a8c8f",
+   "rough": 0.35,
+   "metal": 1.0
+  },
+  "chrome": {
+   "kind": "trim",
+   "pigment": "#c9ccd0",
+   "rough": 0.14,
+   "metal": 1.0
+  },
+  "silver": {
+   "kind": "trim",
+   "pigment": "#b9bcc0",
+   "rough": 0.22,
+   "metal": 0.8
+  },
+  "mirror": {
+   "kind": "trim",
+   "pigment": "#f2f4f5",
+   "rough": 0.02,
+   "metal": 1.0
+  },
+  "reflector": {
+   "kind": "trim",
+   "pigment": "#8d0f0c",
+   "rough": 0.22,
+   "metal": 0.0
+  },
+  "beam": {
+   "kind": "lamp",
+   "pigment": "#5a5e64",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "drl": {
+   "kind": "lamp",
+   "pigment": "#b4b8bc",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "tail": {
+   "kind": "lamp",
+   "pigment": "#7a0906",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "brake": {
+   "kind": "lamp",
+   "pigment": "#5e0906",
+   "glow": "#ff1c10",
+   "rough": 0.2
+  },
+  "reverse": {
+   "kind": "lamp",
+   "pigment": "#b4b7ba",
+   "glow": "#f1f5ff",
+   "rough": 0.2
+  },
+  "turn-fl": {
+   "kind": "lamp",
+   "pigment": "#8f8a84",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-fr": {
+   "kind": "lamp",
+   "pigment": "#8f8a84",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rl": {
+   "kind": "lamp",
+   "pigment": "#aaa49c",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  },
+  "turn-rr": {
+   "kind": "lamp",
+   "pigment": "#aaa49c",
+   "glow": "#ff7a10",
+   "rough": 0.2
+  }
+ },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.448,
+    -1.875
+   ],
+   "size": [
+    0.52,
+    0.11
+   ],
+   "tilt": 0.0,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.51,
+    1.669
+   ],
+   "size": [
+    0.33,
+    0.165
+   ],
+   "tilt": 0.0,
+   "front": false
+  }
+ ],
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "day": true,
+  "beam": {
+   "at": [
+    0,
+    0.76,
+    -1.91
+   ],
+   "reach": 28.0,
+   "low": 0.2
+  },
+  "glow": {
+   "front": [
+    0.56,
+    0.77,
+    -1.6
+   ],
+   "rear": [
+    0.66,
+    0.9,
+    1.56
+   ]
+  }
+ },
+ "driver": [
+  -0.32,
+  1.2,
+  0.08
+ ],
+ "credit": "Kia Morning GT-Line, measured in photographs, by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/kia_morning. Not made or endorsed by Kia",
+ "paints": {
+  "Clear White": {
+   "pigment": "#e7e9e8",
+   "metal": 0.0,
+   "flake": 0.0,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Milky Beige": {
+   "pigment": "#cfcdc0",
+   "metal": 0.0,
+   "flake": 0.05,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Astro Grey": {
+   "pigment": "#5a5d60",
+   "metal": 0.6,
+   "flake": 0.5,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Aurora Black Pearl": {
+   "pigment": "#0b0c0f",
+   "metal": 0.1,
+   "flake": 0.4,
+   "also": {
+    "roof": "same"
+   }
+  },
+  "Signal Red": {
+   "pigment": "#a5101a",
+   "metal": 0.2,
+   "flake": 0.3,
+   "also": {
+    "roof": "same"
+   }
+  }
+ },
+ "share": 1.0
+}
