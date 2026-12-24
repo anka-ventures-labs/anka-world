@@ -157,6 +157,14 @@ Rocks are not decoration to scatter. An aerial photograph says where there are a
 
 [tools/measuring](tools/measuring/README.md) has the steps, [stones](addons/anka_world/stones/README.md) lays them. The same points hold walls, kerbs, posts and steps.
 
+### The height of the road over the sea
+
+A plan can be right in every line and the place still look wrong, because its heights were guessed. In Malibu the outline of the coast was surveyed and the road stood 2.3 m
+above the water. It is 4.3 to 7.8 m. With the real heights the pier had legs again, the bank was a bank and the beach had a slope.
+
+`tools/measuring/ground.py` takes land and seabed out of a published height model. Do this before anything stands on the ground: afterwards umbrellas, waves and towels have to
+follow, and each that keeps a height of its own will float.
+
 ### Cars from photographs
 
 A car can be built from specifications and pictures, as scenery is. The first one, a Model Y in Malibu, was measured from 43 photographs under open licences, 23 of them with solved cameras, and the maker's published sizes. `tools/vehicles/` does the measuring and the modelling, and `addons/anka_world/vehicles/` paints, glazes, lights and moves the result. The tools' [README](tools/vehicles/README.md) gives the order of work.
