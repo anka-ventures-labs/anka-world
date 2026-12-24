@@ -288,7 +288,7 @@ Then the rest of `NAME.json`, best copied from the one whose hair is most alike,
 
 What a style is, stands under `groom`: `long`, `wave` (how far locks swing in metres, over which length, and 0 for a flat wave to 1 for a corkscrew), `hangs` for long hair (its locks run from the root over the head to the cut, as many at the bottom as over the top, and are laid beside the face as the pictures from the front and from three quarters show; `hanging`, `layered`, `before`, `forward`, `thick`), `streaks` for how much of its own hue each place keeps, `triangles`, `rows` of points along a lock (at
 least four to a wave), `locks`, `line`, `single`, `fringe`, `broad`, `rise`, `fill`, `warm`. Tight curls are made another way: `ringlets` many short ones with some `turns` each, off a layer that is thick right behind the hairline (`ramp`). `parting` is two points where hair parts, front and crown. Under `picture`: `sheet`, `like` a person to start from, `hair` how high it stands,
-`pupils`, `head`, `neck`, `crown` and `aim` are what `fit` found, `apart` names views in which the hair is worn differently, such as a nape with the hair pinned up: they serve the hairline only. `freckles` keeps the picture's own spots. `ear` and `scar` are boxes in `face`, `fringe` the side it falls to, `reach` and `off` how far down and out long hair goes.
+`pupils`, `head`, `neck`, `crown` and `aim` are what `fit` found, `apart` names views in which the hair is worn differently, such as a nape with the hair pinned up: they serve the hairline only. `freckles` keeps the picture's own spots. `ear` and `scar` are boxes in `face`, `fringe` the side it falls to ("none" where no hair hangs over the brow, or the brow there is cut away with it), `reach` and `off` how far down and out long hair goes.
 
 Limits: the pictures are not quite the same person each time, so no view fits perfectly. Pictures of a whole body drew the head a tenth too small: trust the picture of the face and the sheet. Pores are made up,
 because the picture's own grain is curls and not skin. Read by eye: `ear`, `scar` and the parting. Jewellery is taken off the skin and has to be made as a thing of its own, which nobody has done yet. Long hair trails behind a moving head but goes through shoulders. The locks need a picture 4096 wide in the game too, 21 MB on the card.
@@ -349,6 +349,7 @@ A body whose girths are right can still lean and have a belly: the lines from th
 | Tool | Does |
 | --- | --- |
 | `tress.py` | Loose long hair, lock by lock: bends without corners, lies on temple and shoulder, ends in tufts. With `hangs` |
+| `ear.py` | An ear put where the profile has it: it travels round the head and takes the skin along. Up to 36 mm tried |
 | `combed.py` | Sleek hair from a parting (`parted`), behind the ears (`tucked`), before and behind the shoulders (`shoulders`), and hair tied to a tail with its band, strands and wisps (`tail`) |
 | `unworn.py` | Finds glasses in a picture of a face, takes them off and fills in the skin from pictures without them |
 | `quick.py` | Head and hair in seconds, without the engine. Good for shape, not for colour |

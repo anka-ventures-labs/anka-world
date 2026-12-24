@@ -5,8 +5,8 @@
   "like": "zuri",
   "hair": 0.045,
   "head": 1.1,
-  "pupils": 0.0657,
-  "crown": 0.0215,
+  "pupils": 0.066,
+  "crown": 0.0201,
   "ear": [
    1449,
    276,
@@ -14,13 +14,17 @@
    386
   ],
   "aim": {
-   "rib_cm": 82.1,
-   "waist_cm": 77.55,
-   "inseam_cm": 81.02,
-   "neck_cm": 32.5,
-   "ankle_cm": 24.42
+   "rib_cm": 81.5,
+   "hip_cm": 116.54,
+   "waist_cm": 79.5,
+   "chest_cm": 104.68,
+   "inseam_cm": 81.5,
+   "neck_cm": 35.5,
+   "ankle_cm": 23.75,
+   "biceps_cm": 29.5,
+   "forearm_cm": 30.5
   },
-  "neck": 0.75,
+  "neck": 0.9,
   "apart": [
    "back",
    "back, turned",
@@ -36,7 +40,21 @@
    45
   ],
   "tight": 0.022,
-  "roots": 0.5
+  "roots": 0.5,
+  "views": [
+   3,
+   5,
+   3
+  ],
+  "sheet_weight": 1.0,
+  "instead": {
+   "hip_cm": 118.0,
+   "waist_cm": 78.0,
+   "chest_cm": 104.0,
+   "calf_cm": 42.0,
+   "forearm_cm": 29.0
+  },
+  "fringe": "none"
  },
  "uv_mouth": [
   0.425,
@@ -99,11 +117,11 @@
   "triangles": 46000,
   "streaks": 0.7,
   "tail": 1,
-  "combed": 330,
+  "combed": 460,
   "wide": 1.0,
-  "rise": 0.005,
-  "framing": 6,
-  "wisps": 8
+  "rise": 0.02,
+  "framing": 16,
+  "wisps": 12
  },
  "teeth": {
   "show": 2.3,

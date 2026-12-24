@@ -8,6 +8,7 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'people'))
 import itertools
 from fit import belted, clear, closed, crotch, depth, evened, facing, follow, loops, nearest, raised, sewn_up, standoff, transfer, tuck, unfrayed
+from ear import slid
 from trimath import normals
 import tape
 
@@ -339,4 +340,35 @@ tip_ = tress.ends(s_, np.tile([1., 0, 0], (81, 1)), np.tile([0, 0, 1.], (81, 1))
 for wide_, count_, thick_ in ((64, 44, 1.8), (48, 26, 2.)):
     dense_, light_ = tress.strands(np.random.default_rng(5), wide_, 256, count_, thick_); mid_ = dense_[60:170, wide_//5:-wide_//5] > .4; assert mid_.mean() > .85 and (dense_[205:215] > .4).mean() > .4 and (dense_[253:] > .4).mean() < .1 and light_[60:170, wide_//5:-wide_//5].std() > .12, ('a full lock with an open end', mid_.mean(), (dense_[205:215] > .4).mean(), (dense_[253:] > .4).mean())
 print('PASS long locks bend without corners, lie on skin, end on shoulders and in tufts, and spend their rows where they bend')
+def eared(rows=90, around=140):
+    """A made-up head with an ear on each side: an egg 20 cm deep, 16 wide, the ear a bump 34 by 52 mm that stands 2 cm off."""
+    t, a = [g.ravel() for g in np.meshgrid(np.linspace(.12, np.pi-.12, rows), np.linspace(0, 2*np.pi, around, endpoint=False), indexing='ij')]
+    P = np.c_[.08*np.sin(t)*np.sin(a), 1.6+.12*np.cos(t), .10*np.sin(t)*np.cos(a)]; far = np.hypot((P[:, 2]+.02)/.017, (P[:, 1]-1.59)/.026)
+    i = np.arange((rows-1)*around); j = i-i % around+(i+1) % around; F = np.r_[np.c_[i, i+around, j], np.c_[j, i+around, j+around]]; near = far < 1.12; rise = np.clip(1.2-far, 0, 1); P[:, 0] += np.sign(P[:, 0])*.02*rise*(np.abs(P[:, 0]) > .03)
+    return P, F, far, near & (np.abs(P[:, 0]) > .03)
+
+
+def ears_travel():
+    P, F, far, ear = eared(); near = ear & (P[:, 0] < 0); w = np.clip((1.75-far)/.55, 0, 1)*(np.abs(P[:, 0]) > .03); head = np.ones(len(P), bool); n = lambda X: np.cross(X[F[:, 1]]-X[F[:, 0]], X[F[:, 2]]-X[F[:, 0]]); before = n(P)
+    for up, on in ((.004, -.012), (0., -.036), (-.003, .010)):
+        Y = slid(P, head, P, far, w, near, up, on, np.ones(2)); after = n(Y); turned = (before*after).sum(1) < 0; assert not turned.any(), 'an ear moved %.0f mm folds %d triangles' % (1000*on, turned.sum())
+        size = (np.linalg.norm(after, axis=1)/np.linalg.norm(before, axis=1))[far[F].min(1) > 1.3]; assert .1 < size.min() and size.max() < 3, 'the skin round a moved ear is squeezed to %.2f and stretched to %.2f' % (size.min(), size.max())
+        for side in (-1, 1): e = ear & (side*P[:, 0] > 0); by = Y[e].mean(0)-P[e].mean(0); assert abs(by[2]-on) < .004 and abs(by[1]-up) < .003, 'the ear went %.1f mm on and %.1f up, not %.1f and %.1f' % (*(1000*by[2:0:-1]), 1000*on, 1000*up)
+        front = P[:, 2] > .07; assert np.abs(Y[front]-P[front]).max() < 1e-9, 'moving an ear moves the face'
+
+
+ears_travel()
+print('PASS an ear moved round a made-up head folds no skin and leaves the face alone')
+
+
+def strand_is_no_hairline():
+    import types; import combed
+    E, A = np.linspace(-1.2, 1.5, 300), np.linspace(-np.pi, np.pi, 700, endpoint=False); M = np.zeros((300, 700), np.float32); M[E > .4] = 1; low = E > -.3; strand, burn = np.abs(A-.8) < .06, np.abs(A-1.5) < .20; M[np.ix_(low, strand | burn)] = 1          # on a skull of 9 cm: a strand 11 mm wide, a sideburn 36 mm
+    G = combed.without_strands(types.SimpleNamespace(E=E, A=A, M=M, shape=M.shape)); at = lambda e, a: G[np.abs(E-e).argmin(), np.abs(A-a).argmin()]
+    assert at(0., .8) < .1, 'a loose strand before the cheek counts as a place where hair grows'
+    assert at(0., 1.5) > .9 and at(.8, 0.) > .9 and at(.8, np.pi-.02) > .9, 'the sideburn or the hair on the head is lost with the strands'
+
+
+try: strand_is_no_hairline(); print('PASS a loose strand is no hairline, a sideburn is')
+except ImportError as e: print('SKIP loose strands:', e)
 print('PEOPLE TOOLS OK')

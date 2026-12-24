@@ -837,3 +837,10 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/play/stream`: a place was drawn a second time for every other picture, because Godot draws by itself while a picture is being read back. Driving in Malibu went from 17 to between 22 and 25 pictures a second, standing
   from 23 to 28. Bixby had its 30 already and keeps them.
 - Shaders were only told of time by those second draws. In a light place water and wind stood still, in a heavy one they were slow. They now keep the place's own time, to a tenth of a second in fourteen.
+
+## Ears, brows and loose strands of people from pictures · 25 December 2026
+
+- `tools/people/ear.py`: an ear travels round the head to where the profile has it, and the skin follows. Moved in a straight line inside a narrow rim it folded the cheek.
+- `picture.fringe` "none": the skin step no longer cuts the brows of people without a fringe. Lashes do not run into skin that nobody saw.
+- Hair tied back: loose strands narrower than 22 mm are no hairline, locks begin as a few hairs and lie flat, and the strands that frame the face are finer and start at the hairline.
+- One person refitted from the side. `flared_jeans` in the wardrobe is a stand-in: the legs bulge, and it has no flare from the knee yet.

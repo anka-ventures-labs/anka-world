@@ -395,6 +395,37 @@
    "for": [
     "nell"
    ]
+  },
+  "flared_jeans": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.0,
+    "pants.length": 0.92,
+    "pants.width": 0.93,
+    "pants.flare": 0.95,
+    "pants.rise": 0.72
+   },
+   "cloth": "denim",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "jeans",
+   "color": [
+    72,
+    92,
+    124
+   ],
+   "for": [
+    "cass"
+   ]
   }
  }
 }
