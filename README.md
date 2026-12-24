@@ -119,7 +119,7 @@ says so, where they are missing.
 
 ## Handling
 
-[Doors, curtains, seats and things to pick up](addons/anka_world/handling/README.md)
+[Doors, curtains with sheers and ties, seats and things to pick up](addons/anka_world/handling/README.md)
 for rooms built elsewhere. The host keeps its own prompts and keys.
 
 ## Walking

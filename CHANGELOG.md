@@ -622,3 +622,12 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `addons/anka_world/roomlight/boxes.gdshaderinc` and `boxes.neighbours()`: up to four reflection boxes of one room mix over 0.6 m. `tests/anka_roomlight_boxes.gd` draws it in both renderers, on a screen, so the suite only compiles it.
 - `tools/measuring/look.py` measures exposure and white balance from pairs of photograph and picture. It lies with the tools that read photographs, not in the lab, whose scripts run inside Godot.
 - Stays in Mirasa: baking the pictures of the reflections, since it reads that project's materials, and the gates on exported files. A second place with baked reflections would move the first.
+
+## Curtains tied back, and sheers that daylight comes through · 24 December 2026
+
+- `handling`: a curtain may be `tied`, let `daylight` through its sheer, leave its `drapes` hanging while the sheer draws, and leave the middle `parted`. `Handling.rail()` says where the ends of a rail are that is longer than its window.
+  A curtain without these fields on the same mesh draws as before, pixel for pixel in six views.
+- `drape.gdshader` and the new `sheer.gdshader` share one shape in `cloth.gdshaderinc`. Whoever copies single files needs that one too.
+- Mended: `curtain_mesh()` was too narrow near the floor for a sheer, which stopped 15% short there when it was drawn and left a gap in the middle. The grid is now as wide as the cloth. On drapes under 0.1% of a picture changes.
+- With `daylight` a drape is drawn before its sheer. Looked at from outside, a drape had covered the sheer that hangs in front of it. Old entries still do that.
+- `tests/anka_curtains_views.gd` measures the drawn edges against `outline()`, and draws everything from both sides for looking at.
