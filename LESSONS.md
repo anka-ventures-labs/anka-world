@@ -260,3 +260,5 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Search a motion library by what goes wrong in life.** Falls, limps and get-ups were in the free recordings all along, under words nobody had looked for.
 - **A width is a source too.** A highway got the width that a browser game had guessed, and kept it through two engines: 12.6 m instead of 25. Nobody asked, for each part of it looked right. Lay one photograph over the plan of
   anything that was taken over from earlier work, before more is built beside it.
+- **A switch that says off may not be all of it.** A stream ran at half speed for a day with the engine's drawing loop switched off. Reading a picture back leaves work behind, and the engine draws everything to get it done. Timing
+  the parts found nothing. A stack sample of the running game, `sample PID 5` on a Mac, showed the same call at two places in ten seconds.

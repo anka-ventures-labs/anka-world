@@ -60,8 +60,9 @@ func run() -> void:
 	target.handle_input_locally = true
 	target.audio_listener_enable_3d = true
 	target.audio_listener_enable_2d = true
-	target.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	# Drawn when asked, not when a window wants it: the screen here may be locked or covered.
+	# Drawn when asked, not when a window wants it: the screen here may be locked or covered. And once each time: while a picture is on its way back, the
+	# engine draws by itself, loop or no loop, and drew the whole place again for nobody. A view that is drawn once is left out then.
+	target.render_target_update_mode = SubViewport.UPDATE_ONCE
 	RenderingServer.render_loop_enabled = false
 	root.add_child(target)
 	root.disable_3d = true
@@ -80,10 +81,20 @@ func run() -> void:
 	var black := PackedByteArray()
 	if device == null: black.resize(target.size.x * target.size.y * 4)
 	var began := Time.get_ticks_msec()
+	# Seconds that shaders have not been told of yet, and the length of the last frame. The engine's own draws tell theirs.
+	var owed := 0.0
+	var last := 0.0
+	var drawn := Engine.get_frames_drawn()
 	while not closing:
 		await process_frame
 		var from := Time.get_ticks_usec()
-		RenderingServer.force_draw(false)
+		if Engine.get_frames_drawn() != drawn: owed -= last
+		drawn = Engine.get_frames_drawn()
+		last = root.get_process_delta_time()
+		owed += last
+		target.render_target_update_mode = SubViewport.UPDATE_ONCE
+		RenderingServer.force_draw(false, maxf(owed, 0.0))
+		owed = minf(owed, 0.0)
 		# Comes two frames later, as it is. Waiting for it and converting it costs more than drawing it.
 		if device: device.texture_get_data_async(RenderingServer.texture_get_rd_texture(target.get_texture().get_rid()), 0, take)
 		else: take(black)
