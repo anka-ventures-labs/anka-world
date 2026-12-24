@@ -130,6 +130,7 @@ func setup(on, what: Dictionary) -> bool:
 	strollers.travel = func(who): return crowd.travel("walk", who) if who < crowd.people.size() else 1.3
 	strollers.unseen = unseen
 	strollers.blocked = _taken
+	strollers.others = func() -> Array: return _guests + fleet.riders
 	strollers.setup(what.get("paths", {"lines": []}), town.footing, int(how.seed))
 	return true
 

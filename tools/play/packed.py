@@ -23,7 +23,8 @@ def told(game):
     known, kinds = {here(p) for p in made}, (".page.bin", ".shelves.bin", ".leaf.bin")
     for folder in {p.parent for p in known if p.name.endswith(kinds)}:
         for file in sorted(folder.iterdir()):
-            if file.name.endswith(kinds) and file not in known: return f"{file.relative_to(game)} is new since the pictures were packed."
+            # The same picture under two names is packed once and noted under one of them.
+            if file.name.endswith(kinds) and file not in known and hashlib.md5(file.read_bytes()).hexdigest() not in made.values(): return f"{file.relative_to(game)} is new since the pictures were packed."
     return None
 
 

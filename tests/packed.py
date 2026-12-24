@@ -23,6 +23,8 @@ with tempfile.TemporaryDirectory() as where:
     (game / "assets/finish/common/road.scan.bin").write_bytes(b"road")
     (game / "assets/people/cast/bob.page.bin").write_bytes(b"bob")
     assert "bob.page.bin is new" in told(game)
+    (game / "assets/people/cast/bob.page.bin").write_bytes(b"ann")
+    assert told(game) is None, "the same picture under another name"
     (game / "assets/people/cast/bob.page.bin").unlink()
     (game / "assets/people/cast/ann.page.bin").unlink()
     assert "ann.page.bin is gone" in told(game)

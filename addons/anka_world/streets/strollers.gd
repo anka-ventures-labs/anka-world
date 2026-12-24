@@ -25,6 +25,10 @@ var cast := 1
 var standing := 0.12
 var pairs := 0.25
 var tints: Array = []
+## Metres to the next one with the same face when somebody turns up, as long as there are faces enough.
+var apart := 30.0
+## Whoever else is there out of the same cast, such as those who sit or ride: rows of { who, at }.
+var others := func() -> Array: return []
 var pace := Vector2(0.95, 1.4)
 ## Metres that one round of the walk moves character i: people/crowd.gd, travel().
 var travel := func(_who: int) -> float: return 1.3
@@ -150,7 +154,7 @@ func _one(eye: Vector3, low: float, high: float, hidden: bool) -> bool:
 
 func _person(spot: Array, side: float) -> Dictionary:
 	_made += 1
-	var one := {"id": _made, "line": spot[0], "s": spot[1], "sense": 1.0 if _random.randf() < 0.5 else -1.0, "side": side, "own": side, "pace": _random.randf_range(pace.x, pace.y), "who": _who(),
+	var one := {"id": _made, "line": spot[0], "s": spot[1], "sense": 1.0 if _random.randf() < 0.5 else -1.0, "side": side, "own": side, "pace": _random.randf_range(pace.x, pace.y), "who": _who(_goal_of(spot)),
 		"clip": "idle" if _random.randf() < standing else "walk", "phase": _random.randf(), "helmet": false, "wait": 0.0, "speed": 0.0, "blocked": false, "late": 0.0, "glide": Vector3.ZERO, "off": Vector3.ZERO, "slip": 0.0, "beat": 0.0,
 		"tint": tints[_random.randi() % tints.size()] if tints else Color(1, 1, 1, 0)}
 	one.body = _down(_goal(one, one.s))
@@ -162,14 +166,28 @@ func _person(spot: Array, side: float) -> Dictionary:
 	return one
 
 
-# Whoever is seen least at the moment, so that twins do not walk past each other.
-func _who() -> int:
+func _goal_of(spot: Array) -> Vector2: return point(spot[0], spot[1])
+
+
+# Somebody whose double is far off, and of those whoever is seen least at the moment. With more people than faces there is always a double somewhere. It should not be in the same look.
+func _who(at: Vector2) -> int:
 	var seen := PackedInt32Array()
 	seen.resize(cast)
-	for one in people: seen[one.who] += 1
-	if people and people[-1].id == _made - 1: seen[people[-1].who] += 1
-	var least: int = Array(seen).min()
-	var free := range(cast).filter(func(i): return seen[i] == least)
+	var near := PackedFloat32Array()
+	near.resize(cast)
+	near.fill(INF)
+	for one in people:
+		seen[one.who] += 1
+		near[one.who] = minf(near[one.who], at.distance_to(Vector2(one.body.x, one.body.z)))
+	for one in others.call():
+		if one.who < cast: near[one.who] = minf(near[one.who], at.distance_to(Vector2(one.at.origin.x, one.at.origin.z)))
+	var far := range(cast).filter(func(i): return near[i] >= apart)
+	if far.is_empty():
+		var best := 0
+		for i in cast: if near[i] > near[best]: best = i
+		return best
+	var least: int = far.map(func(i): return seen[i]).min()
+	var free := far.filter(func(i): return seen[i] == least)
 	return free[_random.randi() % free.size()]
 
 

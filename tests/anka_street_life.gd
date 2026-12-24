@@ -138,6 +138,7 @@ func strollers(town: Town, name: String) -> void:
 	var eye: Vector3 = net.point(0, 5.0)
 	some.fill(eye)
 	check(some.people.size() >= 8, "%s: %d people" % [name, some.people.size()])
+	_faces(lines, town, eye, name)
 	var metres := 0.0
 	var jumps := 0
 	var wet := 0
@@ -165,6 +166,31 @@ func strollers(town: Town, name: String) -> void:
 	check(jumps == 0, "%s: %d jumps" % [name, jumps])
 	check(wet == 0, "%s: %d times in a wall, in water or off the map" % [name, wet])
 	check(slides < 0.03, "%s: feet slide by %.3f of a round" % [name, slides])
+
+
+# Nobody turns up beside somebody with the same face, whether that one walks or sits, while there are faces enough. With too few they are as far apart as can be.
+func _faces(lines: Array, town: Town, eye: Vector3, name: String) -> void:
+	for cast in [24, 2]:
+		var some := Strollers.new()
+		some.count = 40
+		some.far = 90.0
+		some.cast = cast
+		some.pairs = 0.5
+		some.apart = 25.0
+		var sits := [{"who": 1, "at": Transform3D(Basis(), eye)}]
+		some.others = func() -> Array: return sits
+		some.setup({"lines": lines}, town.footing, 9)
+		var twins := 0
+		var faces := {}
+		some.fill(eye)
+		for i in some.people.size():
+			var one := some.people[i]
+			faces[one.who] = true
+			for other in some.people.slice(0, i):
+				if other.who == one.who and other.body.distance_to(one.body) < 22.0: twins += 1
+			if one.who == 1 and one.body.distance_to(eye) < 22.0: twins += 1
+		if cast > 2: check(twins == 0, "%s: %d doubles beside each other among %d people" % [name, twins, some.people.size()])
+		check(faces.size() >= mini(cast, 10), "%s: only %d faces of %d" % [name, faces.size(), cast])
 
 
 # Two buses from stop to stop, each of which they stand at for a while.
@@ -428,13 +454,16 @@ func _card(folder: String) -> void:
 	dice.seed = 5
 	var model: Dictionary = card.models[folder]
 	# Its shadow has one corner in each place, so that nothing opens when it is drawn a little smaller.
-	for of in [[model.node.multimesh.mesh, model.shade.multimesh.mesh]] + ["res://assets/cars/volvo_s90", "res://assets/bikes/vinfast_evo200"].map(func(f):
-			var one := card.whole(PackedStringArray([f + "/far.glb.bin"]), Fleet.Car.sheet_of(f))
-			return [one, card.sealed(one)]):
-		var corners: PackedVector3Array = of[1].surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for f in [folder, "res://assets/cars/volvo_s90", "res://assets/bikes/vinfast_evo200"]:
+		var one := card.whole(PackedStringArray([f + "/far.glb.bin"]), Fleet.Car.sheet_of(f))
+		var skin := card.sealed(one)
+		var corners: PackedVector3Array = skin.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 		var places := {}
 		for p in corners: places[p] = true
-		check(places.size() == corners.size() and of[1].get_aabb().is_equal_approx(of[0].get_aabb()) and of[1].surface_get_array_index_len(0) == of[0].surface_get_array_index_len(0), "a shadow with seams, %d corners in %d places" % [corners.size(), places.size()])
+		check(places.size() == corners.size() and skin.get_aabb().is_equal_approx(one.get_aabb()) and skin.surface_get_array_index_len(0) == one.surface_get_array_index_len(0), "a shadow with seams, %d corners in %d places" % [corners.size(), places.size()])
+		# What fills it sticks out nowhere.
+		var full := card.sealed(one, true)
+		check(full.get_aabb().is_equal_approx(one.get_aabb()) and full.surface_get_array_index_len(0) - one.surface_get_array_index_len(0) in range(30, 450), "what fills a shadow is larger than the car")
 	var wrong := 0
 	var written := 0
 	for i in 400:

@@ -702,6 +702,8 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - `thicket.gd` and `grove.gd` sort their plants on another thread in one way. `tests/anka_scripts.gd` loads every script in two seconds: one that builds on another that has changed is found before the hillsides are bare.
 - The body of the first car of a kind is put together on the thread that reads it: 3 to 18 ms that one frame had to wait for.
 - The shadow of a light copy is one skin (`distant.gd` `sealed`). Copies with several corners in one place let specks of sun through where it is drawn in.
+- Nobody turns up on a footway within 30 m of somebody with the same face, whether that one walks, rides or sits (`strollers.gd`: `apart`, `others`). The same woman had come three times within 20 m.
+- `tools/play/packed.py` knows a picture that lies there under two names.
 - The starter's `project.godot` has room for two reflection probes. The usual 64 take 509 MB on the card as soon as there is one, and the player's car has one. Two take 22.
 ## Large data outside Git · 24 December 2026
 
