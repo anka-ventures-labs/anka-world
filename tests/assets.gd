@@ -244,6 +244,9 @@ func people(at: String) -> void:
 		for who in crowd.people.size():
 			for clip in ["walk", "idle", "ride", "pillion", "sit"]: check(crowd.people[who].clips.has(clip), "%s %d cannot %s" % [at, who, clip])
 			check(crowd.travel("walk", who) > 0.9 and crowd.travel("walk", who) < 1.9, "%s %d walks %.2f m a round" % [at, who, crowd.travel("walk", who)])
+		# Only those near by throw a shadow, by their far form.
+		crowd.show_people(Vector3.ZERO, [4.0, 90.0].map(func(z): return {"who": 0, "at": Transform3D(Basis(), Vector3(0, 0, z)), "clip": "walk", "phase": 0.0, "helmet": false, "tint": Color.WHITE}))
+		check(crowd._near[0].multimesh.visible_instance_count == 1 and crowd._far[0].multimesh.visible_instance_count == 1 and crowd._shades[0].multimesh.visible_instance_count == 1 and crowd._shades[0].multimesh.mesh == crowd._far[0].multimesh.mesh, "the shadow of a near one")
 		crowd.free()
 		return
 	var credits := FileAccess.get_file_as_string(at + "CREDITS.md")

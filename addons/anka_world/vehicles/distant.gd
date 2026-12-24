@@ -10,6 +10,7 @@ extends Node3D
 const Folder := preload("folder.gd")
 const Look := preload("distant.gdshader")
 const Plate := preload("distant_plate.gdshader")
+const Shade := preload("distant_shade.gdshader")
 const LIT := {"on": 1, "slow": 2, "left": 4, "right": 8, "beam": 16}
 const KINDS := {"paint": 1, "glass": 2}
 # Finishes of kind "lamp", by the start of their names.
@@ -56,8 +57,19 @@ func add(folder: String) -> bool:
 	node.material_override.shader = Look
 	# They are where their transforms say, which the engine would have to add up each frame.
 	node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
+	# Shadows have a copy of their own: it also stands where a whole vehicle does, and only as far off as somebody sees a shadow.
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
-	models[folder] = {"node": node, "rows": [], "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
+	var shade := MultiMeshInstance3D.new()
+	shade.multimesh = MultiMesh.new()
+	shade.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	shade.multimesh.mesh = node.multimesh.mesh
+	shade.material_override = ShaderMaterial.new()
+	shade.material_override.shader = Shade
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.custom_aabb = node.custom_aabb
+	add_child(shade)
+	models[folder] = {"node": node, "shade": shade, "thrown": [], "rows": [], "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
 	return true
 
@@ -180,13 +192,20 @@ static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> A
 
 ## Every drawn frame: begin, put and sign_ all that are there, finish.
 func begin() -> void:
-	for folder in models: models[folder].rows.clear()
+	for folder in models:
+		models[folder].rows.clear()
+		models[folder].thrown.clear()
 	_signs.clear()
 
 
 ## `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's.
 func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also := {}) -> void:
 	models[folder].rows.append([at, paint, lamps, _coats(folder, also) if also else 0])
+
+
+## The shadow of one of that folder there, whether the light copy is drawn or a whole vehicle.
+func throw(folder: String, at: Transform3D) -> void:
+	models[folder].thrown.append(at)
 
 
 ## A plate with its middle at `at`, its face towards +Z. One that `glows` is a display.
@@ -201,6 +220,9 @@ func finish() -> void:
 		for i in rows.size():
 			to.set_instance_transform(i, rows[i][0])
 			to.set_instance_custom_data(i, told(rows[i]))
+		var thrown: Array = models[folder].thrown
+		to = _room(models[folder].shade.multimesh, thrown.size())
+		for i in thrown.size(): to.set_instance_transform(i, thrown[i])
 	var to := _room(_plates.multimesh, _signs.size())
 	for i in _signs.size():
 		to.set_instance_transform(i, _signs[i][0])

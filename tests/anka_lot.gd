@@ -117,6 +117,7 @@ func standing(rows: Array) -> void:
 			cars.sync(turn[0])
 			check(cars.shown.size() <= maxi(before, 0) + 1 and cars.shown.size() + drawn.call() == rows.size(), "a car is drawn twice, or not at all")
 		check(cars.shown.size() == turn[1], "%d whole cars from %s" % [cars.shown.size(), turn[0]])
+		check(cars.distant.models.values().reduce(func(sum, model): return sum + model.shade.multimesh.visible_instance_count, 0) == rows.size(), "each throws one shadow")
 		for i in cars.shown: check(cars.cars[i].body.origin.distance_to(turn[0]) < 14.5, "a far one is whole")
 	for row in cars.cars:
 		var at: Vector3 = row.body.origin
