@@ -5,8 +5,11 @@ const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Scanned := preload("res://addons/anka_world/environment/scanned.gd")
-const KINDS := ["bikes", "cars", "forecourt", "people", "sounds", "skies", "stones"]
+const KINDS := ["bikes", "cars", "finish", "forecourt", "people", "sounds", "skies", "stones"]
 const Fixture := preload("res://addons/anka_world/props/fixture.gd")
+const Crowd := preload("res://addons/anka_world/people/crowd.gd")
+const Grove := preload("res://addons/anka_world/planting/grove.gd")
+const Paving := preload("res://addons/anka_world/paving/paving.gd")
 const Seated := preload("res://addons/anka_world/people/seated.gd")
 
 var failed := false
@@ -23,7 +26,7 @@ func _initialize() -> void:
 
 
 func run() -> void:
-	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["bikes", "cars", "forecourt", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
+	check(DirAccess.get_directories_at("res://assets") == PackedStringArray(["bikes", "cars", "finish", "forecourt", "people", "skies", "sounds", "stones"]), "Test the new kind of asset here")
 	for kind in KINDS:
 		for name in DirAccess.get_directories_at("res://assets/" + kind):
 			var at := "res://assets/%s/%s" % [kind, name]
@@ -36,9 +39,32 @@ func run() -> void:
 	for name in DirAccess.get_directories_at("res://assets/people"): people("res://assets/people/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/sounds"): sounds("res://assets/sounds/%s/" % name)
 	for name in DirAccess.get_directories_at("res://assets/skies"): decks("res://assets/skies/%s/" % name)
+	dressed()
 	surfaces()
 	if not failed: print("ASSETS OK")
 	quit(1 if failed else 0)
+
+
+# Every pack finds the scans, the plants and the assets that it asks for, and no plant is taller than its sheet says.
+func dressed() -> void:
+	var packs := "res://addons/anka_world/finish/packs/"
+	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(packs + "base.json"))
+	for row in base.ground.rows.values():
+		for scan in [row.scan] + ([row.second.scan] if row.has("second") else []): check(Paving.scan("res://assets/finish/common/%s.scan.bin" % scan) != null, "No scan " + scan)
+	for skin in base.walls.skins.values():
+		if skin.has("scan"): check(FileAccess.file_exists("res://assets/finish/common/walls/{0}/{0}_diff.bin".format([skin.scan])), "No scan " + skin.scan)
+	for file in DirAccess.get_files_at(packs):
+		if file == "base.json" or not file.ends_with(".json"): continue
+		var pack: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(packs + file))
+		check("stand-in" in pack.from, file + " does not say that it is made of stand-ins")
+		for asset in pack.life.assets: check(DirAccess.dir_exists_absolute("res://" + asset), "%s asks for %s" % [file, asset])
+		var grove := Grove.new()
+		root.add_child(grove)
+		if not grove.open("res://assets/finish/%s/plants" % file.get_basename()): check(false, file + " has no plants")
+		else:
+			for where in ["street", "yard"]:
+				for kind in pack.plants[where].get("kinds", {}): check(grove.book.plants.has(kind), "%s has no plant %s" % [file, kind])
+		grove.free()
 
 
 func bounds(from: Node3D) -> AABB:
@@ -182,6 +208,16 @@ func adopted(at: String, sheet: Dictionary, dressed: Bodywork) -> void:
 
 # People by tools/people/seat.py. The origin is between their eyes.
 func people(at: String) -> void:
+	if FileAccess.file_exists(at + "crowd.json"):
+		# Those who walk: every one of them has the clips and poses that a street needs.
+		var crowd := Crowd.new()
+		root.add_child(crowd)
+		check(crowd.open(at) and crowd.people.size() > 3 and crowd.credit != "", at + " cannot be opened")
+		for who in crowd.people.size():
+			for clip in ["walk", "idle", "ride", "pillion", "sit"]: check(crowd.people[who].clips.has(clip), "%s %d cannot %s" % [at, who, clip])
+			check(crowd.travel("walk", who) > 0.9 and crowd.travel("walk", who) < 1.9, "%s %d walks %.2f m a round" % [at, who, crowd.travel("walk", who)])
+		crowd.free()
+		return
 	var credits := FileAccess.get_file_as_string(at + "CREDITS.md")
 	for name in DirAccess.get_directories_at(at):
 		var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recipes/people/%s/%s/recipe.json" % [at.get_base_dir().get_file(), name]))

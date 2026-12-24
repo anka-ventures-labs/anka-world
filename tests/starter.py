@@ -32,7 +32,8 @@ with tempfile.TemporaryDirectory() as work:
     # The working tree as a commit of its own, so that the test sees what is about to be committed.
     names = run("git", "-C", HERE, "ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
     for name in filter(None, names):
-        if (HERE / name).is_file():
+        # Large bodies and pictures say nothing here, and each step of a pin reads every file again.
+        if (HERE / name).is_file() and not (name.startswith(("assets/cars/", "assets/people/", "assets/bikes/", "assets/finish/", "assets/sounds/")) and (HERE / name).stat().st_size > 200_000):
             (engine / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(HERE / name, engine / name)
 
@@ -98,7 +99,10 @@ with tempfile.TemporaryDirectory() as work:
 
     # Assets come one at a time, stay with the pin and leave without a trace.
     pin = ("engine.py", "add", engine)
-    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks")
+    run(sys.executable, place / "engine.py", "drop", "assets/skies/decks")
+    run(sys.executable, place / pin[0], *pin[1:], "assets/skies/decks", "assets/stones/boulders")
+    assert (place / "game/assets/stones/boulders").is_dir()
+    run(sys.executable, place / "engine.py", "drop", "assets/stones/boulders")
     decks = place / "game/assets/skies/decks"
     assert (decks / "CREDITS.md").exists() and (decks / "low.webp").read_bytes() == (engine / "assets/skies/decks/low.webp").read_bytes()
     (decks / "low.webp.import").write_text("Godot writes this")

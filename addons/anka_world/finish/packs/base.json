@@ -1,7 +1,7 @@
 {
  "about": "What every pack stands on. No number in here was measured for your place: all are stand-ins until you say otherwise in data/place.json, `finish.over`.",
  "from": "stand-in: estimated from photographs of other towns",
- "sky": {"clouds": 0.85, "high": 0.6, "aerosol_depth": 0.15},
+ "sky": {"overcast": 2.1, "clouds": 0.85, "high": 0.6, "aerosol_depth": 0.15},
  "ground": {
   "broad": {"scan": "asphalt_wide", "metres": 30.0},
   "rows": {

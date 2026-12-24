@@ -428,3 +428,14 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - Existing places see no change.
 - An independent review found that a walker could edge into a parked car along its side, and stand on nothing a hair beyond the ground's edge, that a line with points far apart or with a corner misplaced or lost the survey, and
   that a bend tighter than the car park gave ground that folds over. Each has a test now. `lot.read` gives the ground without a picture, for a game that runs without one, and `lot.open` may be called again.
+
+## A new town opens finished · 24 December 2026
+
+What stays in Malibu does not help the next place, so the general part came here. `starter/new.py` and a map now give aged ground, weathered fronts with open shops, cloud, trees, lamps, wires, litter, people and traffic, out of a
+**finish pack**: `addons/anka_world/finish`, `tools/finish`, `assets/finish`. Three packs: tropical city, dry coast, temperate brick. Every value in them is a stand-in and says so. A place lays its measurements over them.
+
+- `paving/`: cracks by a second scan, a wide scan, trenches and patches, dirt, puddles. `fronts/`: streaks, dirty feet, joints, mended render, bills, shutters by the hour, writing, mirrored street. `planting/`: light through leaves.
+  `environment/still.gd`, `roadside/spread.gd`, `streets/life.gd`, `assets/people/walkers`. One rule for wall ageing and one for worn paint.
+- `tools/play/bar.py` says what is measurably bare against the best earlier place, and what it cannot say.
+- **Older places look as before**: each of these is off until asked for. Two things to ask for soon: `"true_colour": true` in the styles of fronts, since pale plaster was drawn about 1.4 times too bright, and `grove.light()`.
+- `engine.py add` takes several folders at once.

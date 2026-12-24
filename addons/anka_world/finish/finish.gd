@@ -278,6 +278,8 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 func sky(rig: Node3D, decks := "res://assets/skies/decks") -> void:
 	rig.profile.cloud_amount = float(how.sky.clouds)
 	rig.profile.high_amount = float(how.sky.high)
+	# A camera opens up under a grey sky.
+	rig.profile.overcast_gain = float(how.sky.overcast)
 	# Between day and night the blue of the sky lights a street, not the brown of its walls.
 	rig.profile.twilight = 2
 	rig.profile.night_glow = colour(how.night.glow)

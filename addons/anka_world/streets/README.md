@@ -163,6 +163,8 @@ func _process(dt):
 	if parked.follow(eye): stand_them_up(parked.cars)
 ```
 
+`life.gd` is all of this in one node, with rows of scooters that stand before shops, for a place that has not counted anything yet: `life.setup(town, finish.life(camera))`.
+
 - A vehicle keeps its `kind` with every key you gave it, so `v.kind.model` says what to draw. `vehicles/fleet.gd` draws them and `people/crowd.gd` the people.
 - `traffic.unseen` and `strollers.unseen` decide where one may appear. A kind with `roads` keeps to those kinds of road.
 - A parked car stands half on the pavement, `room` metres clear of a car that drives in the middle of the lane, and wholly nearer to its own lane than to any

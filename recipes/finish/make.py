@@ -84,6 +84,9 @@ def main(args):
         for name in {p["leaf"]["scan"] for p in json.loads(sheet.read_text())["plants"].values()}: bring(cache, held, pin, {"id": name, "from": "ambientcg", "size": "1K"})
         grow.main(sheet, cache, OUT / sheet.stem / "plants")
         (OUT / sheet.stem / "CREDITS.md").write_text("# Plants in this folder\n\nGrown by `tools/planting` out of leaves scanned by [ambientCG](https://ambientcg.com), CC0 1.0: " + ", ".join(sorted({p["leaf"]["scan"] for p in json.loads(sheet.read_text())["plants"].values()})) + ". Shapes and sizes are stand-ins, as each sheet in `recipes/finish/plants` says.\n")
+    for name, what in {"common": "Scans of ground and walls that every finish pack uses, packed by `tools/scan_pack.py`. `streaks.bin` is where rain has run down a wall, photographed.",
+                       **{p.stem: f"The plants of the finish pack `{p.stem}`, grown by `tools/planting` from `recipes/finish/plants/{p.name}`. Kinds, heights and crowns are stand-ins: nobody has measured the trees of your street yet." for p in (HERE / "plants").glob("*.json")}}.items():
+        (OUT / name / "README.md").write_text(f"# {name}\n\n{what}\n\n`addons/anka_world/finish/finish.gd` reads it. Made by `recipes/finish/make.py`.\n")
     if pin: book["sums"] = {**book.get("sums", {}), **held}
     LOCK.write_text(json.dumps(book, indent=1) + "\n")
 

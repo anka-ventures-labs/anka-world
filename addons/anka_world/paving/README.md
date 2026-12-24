@@ -13,6 +13,19 @@ town.materials["ground"] = paving.material("")                                  
 A row: `scan`, `metres` it covers, `low` and `high` (sRGB of its dark and light spots), and if wanted `rough` [dark, light], `contrast`, `relief`, `patches` (how much
 stretches of some metres differ), `joint` [length, width, gap, shift of each course], `stone` [colour of the gap against the stone, difference between stones], `street`, `bands` [[from, to, colour, how much], ...]: pavers of another colour along the road, metres from its edge, four in a table.
 
+Ground that has been in use, all of it off unless a row says so:
+
+| Word | Means |
+| --- | --- |
+| `second` | `{scan, metres, share, depth}`: another scan, such as cracked asphalt, trades places with the first over `share` of the ground, its cracks `depth` darker. With pavers it shows on the `broken` share of them |
+| `wide` | how strongly the scan of many metres shows that `open()` gets as its fourth word, `{"scan": "asphalt_wide", "metres": 30}`: tyre marks, seams, old repairs |
+| `tracks`, `dirt` | how dark tyres have made their two lines (0.12 unless set), and dirt along the kerb, gum and stains on pavements |
+| map `mend` with `town_mend` | trenches and patches that were filled: metres into each and its number, by `tools/finish` |
+| `pools` in the maps, true | puddles in low places and along the kerb by `weather/`: give `materials()` to `wet.adopt()` |
+| `lean`, true | the cheap way: one copy of each scan, no wide one, no rings in puddles |
+
+`wear.gdshaderinc` holds the one rule for worn paint, which car parks (`streets/lot.gdshaderinc`) use as well.
+
 - **No repeat shows:** two copies of a scan, turned against each other, trade places over a few metres, and patches of 7 and 31 m lie over them.
 - **Pavers** are drawn, not scanned, so their size is the measured one. They follow the nearest street, whose bearing is green in the land map.
 - **Streets** get two darker tracks a lane, a line of oil between them, and dust at the kerb, from the distances in the `near_` map: red metres to the
@@ -20,5 +33,6 @@ stretches of some metres differ), `joint` [length, width, gap, shift of each cou
 - **255 in the land map** is a plot that is paved along kerbs and walls and lawn beyond (`split`).
 - What is finer than a pixel becomes roughness or its mean, so nothing glitters in the distance.
 
-**Limits.** Sixteen rows. All scans of one table have one size. Relief only on level ground. Wear follows rules, not photographs of this street. One material for
-each finish, or one for all with `together()`, which `../streets/town.gd` lays into one mesh: a dozen texture reads a pixel, 17 on streets. `wet` darkens and polishes everywhere alike, without puddles.
+**Limits.** Sixteen rows. All scans of one table have one size. Relief only on level ground. Wear follows rules, not photographs of this street. Tracks, dirt, cracks and
+trenches lie by rules and dice, not where they are in the real street. One material for
+each finish, or one for all with `together()`, which `../streets/town.gd` lays into one mesh: 5 pictures read a pixel, 9 on a street with everything on (counted in the shader). Without `pools` rain darkens and polishes everywhere alike.

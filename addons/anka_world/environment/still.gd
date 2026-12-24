@@ -3,7 +3,7 @@ extends RefCounted
 ## change, so nothing is drawn for it at run time. It knows no shade of a moving sun under trees: use field.gd where that is wanted.
 ##
 ##   var still := Still.new()
-##   still.open("res://data/finish/sky.bin", {"size": 910, "frame": [x, z, 1 / side, 0]})
+##   still.open("FOLDER/sky.bin", {"size": 910, "frame": [x, z, 1 / side, 0]})
 ##   still.bind(material)                                    # any ShaderMaterial that includes field.gdshaderinc
 
 var map: ImageTexture
