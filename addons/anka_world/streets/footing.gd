@@ -21,6 +21,9 @@ var _rows := {}
 var _levels := PackedByteArray()
 var _open := {}
 var _walls := PackedFloat32Array()
+## The outlines of all houses: x and z of both ends of each wall, and how high it goes. Do not change it.
+var outlines: PackedFloat32Array:
+	get: return _walls
 var _near := {}
 var _folder := ""
 # The middle of every lane, in metres.

@@ -20,6 +20,11 @@ var kinds: Array = []
 ## Metres between the side of a car that drives in the middle of its lane and that of a parked one.
 var room := 0.45
 var on_road := false
+## How many of those who park here are in now, 0 to 1, for an hour of the day. Each car has its own patience, so the same ones come and go, and none does before
+## one's eyes if `unseen` can say so.
+var full := 1.0
+var unseen := func(_at: Vector3) -> bool: return true
+var _in := {}
 ## Points that nothing may cover, such as trees, with a radius.
 var clear: Array = []
 ## Metres from the ends of a lane that stay free.
@@ -75,8 +80,17 @@ func follow(eye: Vector3, at_once := false) -> bool:
 	cars.clear()
 	for id in _lanes:
 		for car in _rows[id]:
-			if car.at.origin.distance_to(eye) < REACH: cars.append(car)
+			if car.at.origin.distance_to(eye) < REACH and stays(car.id, car.at.origin): cars.append(car)
 	return true
+
+
+## Whether that one is here now.
+func stays(id: String, at: Vector3) -> bool:
+	var here := absi(hash(id)) % 1009 / 1009.0 < full
+	if full >= 1.0 and not _in.has(id): return true
+	if _in.has(id) and _in[id] != here and not unseen.call(at): return _in[id]
+	_in[id] = here
+	return here
 
 
 ## Those along one lane.

@@ -37,8 +37,41 @@ def beside(land, at, way, width):
 def turned(way, a): return np.array([way[0] * np.cos(a) - way[1] * np.sin(a), way[0] * np.sin(a) + way[1] * np.cos(a)])
 
 
-def choose(land):
-    """{kind: (eye, target)} in metres, x y z."""
+def hidden(eye, way, posts):
+    """How much of the picture posts, trunks, tables and cars close by would fill, about the share of its width. `posts`: x, z, radius."""
+    if not len(posts): return 0.0
+    d = posts[:, :2] - eye
+    far, aside_ = d @ way, d @ np.array([-way[1], way[0]])
+    near = np.hypot(*d.T)
+    fills = np.where((far > 0) & (near < 9) & (np.abs(aside_) < 0.95 * far + posts[:, 2]), posts[:, 2] / np.maximum(near, 0.3), 0.0)
+    return float(np.where(fills > 0.012, fills, 0).sum() + (near < posts[:, 2] + 0.5).sum() * 5)
+
+
+def aside(land, eye, target, posts):
+    """The same view from a step or two away, if something stands in it."""
+    e, way = np.array([eye[0], eye[2]]), np.array([target[0] - eye[0], target[2] - eye[2]])
+    way = way / max(np.hypot(*way), 1e-6)
+    side, kind = np.array([-way[1], way[0]]), int(land.at(*e))
+    best, move = hidden(e, way, posts), np.zeros(2)
+    for s in (0.6, -0.6, 1.2, -1.2, 1.8, -1.8, 0.0):
+        for f in (0.0, 1.5, -1.5, 3.0, -3.0, 5.0, -5.0):
+            m = side * s + way * f
+            if int(land.at(*(e + m))) != kind or land.off(land.off_house, *(e + m)) < 0.45: continue
+            much = hidden(e + m, way, posts) + 0.004 * np.hypot(*m)
+            if much < best - 0.01: best, move = much, m
+    up = float(land.height(*(e + move)) - land.height(*e))
+    shift = lambda p: [round(p[0] + float(move[0]), 2), round(p[1] + up, 2), round(p[2] + float(move[1]), 2)]
+    return shift(eye), shift(target)
+
+
+def choose(land, posts=()):
+    """{kind: (eye, target)} in metres, x y z. `posts`: what stands about and could hide the view, [[x, z, radius], ...]."""
+    spots = _choose(land)
+    posts = np.array(posts, float).reshape(-1, 3)
+    return {k: aside(land, *v, posts) for k, v in spots.items()} if len(posts) else spots
+
+
+def _choose(land):
     turns = [points(l) for l in land.lanes if "junction" in l]
     turns = np.concatenate(turns) if turns else np.full((1, 2), 1e6)
     spots, middle = {}, np.array([(land.box[0] + land.box[2]) / 2, (land.box[1] + land.box[3]) / 2])

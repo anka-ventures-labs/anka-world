@@ -30,9 +30,9 @@ const Spread := preload("../roadside/spread.gd")
 const Debris := preload("../vegetation/debris.gd")
 const Still := preload("../environment/still.gd")
 const SWEPT := 16.0
-const LIGHT := {"near": 14.0, "mid": 60.0, "fronts": 45.0, "shade": 18.0, "lamps": 5, "small": 0.5}
-const FULL := {"near": 28.0, "mid": 100.0, "fronts": 90.0, "shade": 40.0, "lamps": 14, "small": 1.0}
-const MIDDLE := {"near": 20.0, "mid": 75.0, "fronts": 62.0, "shade": 28.0, "lamps": 9, "small": 0.75}
+const LIGHT := {"shade_trees": 35.0, "near": 14.0, "mid": 60.0, "fronts": 45.0, "shade": 18.0, "lamps": 5, "small": 0.5}
+const FULL := {"shade_trees": 80.0, "near": 28.0, "mid": 100.0, "fronts": 90.0, "shade": 40.0, "lamps": 14, "small": 1.0}
+const MIDDLE := {"shade_trees": 55.0, "near": 20.0, "mid": 75.0, "fronts": 62.0, "shade": 28.0, "lamps": 9, "small": 0.75}
 
 ## Set it before open(). For weak hardware: one copy of each scan on the ground, geometry of fronts and trees only close by, a few real lamps.
 var cheap := false
@@ -146,6 +146,8 @@ func dress(town: Node3D) -> void:
 	for mat in fronts.materials(): still.bind(mat)
 	var over: Dictionary = how.walls.across
 	fronts.across(over.far, over.high, Color(over.tone))
+	var tones: Array = how.night.get("tones", [0.5, 0.36, 0.14])
+	fronts.rooms(how.walls.get("daylight", 1.0), Vector3(tones[0], tones[1], tones[2]), how.night.get("floors", 0.0), how.night.get("homes", 1.0))
 	fronts.goods(_assets.get_base_dir().path_join("goods/shops"))
 	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")), how.walls.get("sign_tones", []))
 	_plant(rule)
@@ -157,7 +159,7 @@ func _plant(rule: Dictionary) -> void:
 	# A place may bring plants of its own, as tools/planting makes them.
 	var from: String = "res://" + how.plants.folder if how.plants.has("folder") else "%s/%s/plants" % [_assets, book.pack]
 	if book.plants_at.is_empty(): return
-	if not grove.open(from, {"near": rule.near, "mid": rule.mid}):
+	if not grove.open(from, {"near": rule.near, "mid": rule.mid, "shade": rule.shade_trees}):
 		push_error("No plants for this pack. Run: python3 engine.py add ENGINE assets/finish/" + book.pack)
 		return
 	for name in ["bark_smooth", "bark_rough"]: grove.bark(name, ImageTexture.create_from_image(Paving.scan("%s/common/%s.scan.bin" % [_assets, name])))
@@ -367,6 +369,8 @@ func furnish(footing: RefCounted) -> void:
 		if grove.book.is_empty() or grove.book.plants[kind].variants[0].height < 3.0: continue
 		for i in range(int(part[0]), int(part[0] + part[1])): rounds.append([rows[i * 5], rows[i * 5 + 2], 0.18 * rows[i * 5 + 4]])
 	footing.furnish([], rounds)
+	# Houses past the reach of their own balconies throw the shadow of a box.
+	fronts.boxes(footing.outlines)
 	# Blades at one's feet, on level ground.
 	if book.get("lawns", false) and not cheap and footing.slope.is_empty():
 		var row: Dictionary = how.ground.rows.grass
@@ -383,7 +387,14 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 	if cheap: said.merge({"company": 32.0, "guests": 18}, true)
 	if cheap: said.merge({"whole": minf(8.0, how.life.get("whole", 18.0) * 0.6), "most": 1, "stands": 45.0, "vehicles": how.life.vehicles / 2, "walkers": how.life.walkers / 2}, true)
 	var out := {"how": said, "camera": camera, "people": assets.path_join("people").path_join(how.life.get("people", "walkers")), "drivers": assets + "/people", "cars": [], "bikes": [],
-		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "clear": []}
+		"paths": JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("paths.json"))), "stands": _things.get("scooter", []), "cars_at": _things.get("car", []), "clear": []}
+	# Nobody parks before the eye of a fixed view, or its picture shows a door handle.
+	var fixed := _folder.get_base_dir().path_join("views.json")
+	for view in JSON.parse_string(FileAccess.get_file_as_string(fixed)) if FileAccess.file_exists(fixed) else []:
+		if not view.has("at") or not view.has("look"): continue
+		var eye := Vector3(view.at[0], 0, view.at[2])
+		var way := (Vector3(view.look[0], 0, view.look[2]) - eye).normalized()
+		for step in [[0.0, 2.2], [2.5, 1.8], [5.0, 1.3]]: out.clear.append([eye + way * step[0], step[1]])
 	if FileAccess.file_exists(_folder.path_join("company.json")): out.company = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("company.json")))
 	# A new place carries what every pack wants until its latitude is known. What only others want stays in the garage.
 	var strange := []

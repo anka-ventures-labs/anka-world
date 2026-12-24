@@ -25,6 +25,8 @@ const DEFAULTS := {
 	"bikes": 0.2, "busy": {"primary": 3.0, "secondary": 3.0, "tertiary": 2.2, "residential": 1.0, "service": 0.3, "living_street": 0.5},
 	# The share of the kerb with a car at it, by kind of road.
 	"parked": {"residential": 0.25, "tertiary": 0.15, "service": 0.1},
+	# Which part of those is there at that hour: at night everybody is at home. And a share for a model that differs from what its own sheet says.
+	"home": [[0, 1.0], [24, 1.0]], "shares": {},
 	# Metres to which a vehicle is drawn whole, and how many at once. A whole scooter has 72,000 triangles and a car up to 170,000, drawn again for each
 	# shadow map.
 	"whole": 18.0, "most": 4,
@@ -51,6 +53,8 @@ var _drawn := true
 var _company := {}
 var _guests: Array[Dictionary] = []
 var _tables: Array[Dictionary] = []
+var _cars_at: Array = []
+var _cars: Array = []
 var _clock := 0.0
 var _out := 1.0
 var _stands: Array = []
@@ -90,7 +94,7 @@ func setup(on, what: Dictionary) -> bool:
 	var models := []
 	var two: float = how.bikes if cars else 1.0
 	for folder in bikes: models.append({"folder": folder, "as": "motorcycle", "share": two / bikes.size(), "riders": how.riders.merged({"cast": crowd.people.size()})}.merged(how.bike))
-	for folder in cars: models.append({"folder": folder, "as": "car", "share": Fleet.Car.sheet_of(folder).get("share", 1.0) * (1.0 - (two if bikes else 0.0)) / cars.size()}.merged(how.car))
+	for folder in cars: models.append({"folder": folder, "as": "car", "share": how.shares.get(folder.get_file(), Fleet.Car.sheet_of(folder).get("share", 1.0)) * (1.0 - (two if bikes else 0.0)) / cars.size()}.merged(how.car))
 	for row in models: row.paints = Fleet.paints_of(Fleet.Car.sheet_of(row.folder))
 	fleet.near = how.whole
 	fleet.most = int(how.most)
@@ -104,6 +108,9 @@ func setup(on, what: Dictionary) -> bool:
 		fleet.setup(traffic, models)
 		if cars:
 			parked.clear = what.get("clear", [])
+			_cars_at = what.get("cars_at", [])
+			_cars = models.filter(func(m): return m.as == "car")
+			parked.unseen = unseen
 			parked.on_road = how.get("park", "half") == "road"
 			parked.setup(net, town.footing, int(how.seed), how.parked, kinds.filter(func(k): return k.as == "car"))
 		# Scooters stand in rows before shops, where the finish found room.
@@ -160,6 +167,13 @@ func _stand(eye: Vector3, at_once: bool) -> void:
 	fleet.standing.clear()
 	_seat(eye)
 	for car in parked.cars: _put({"id": "life " + car.id, "model": car.kind.model, "at": car.at, "awake": false}, Vector3(car.kind.width, 1.6, car.kind.length), eye)
+	for i in _cars_at.size() if _cars else 0:
+		var row: Array = _cars_at[i]
+		var at := Vector3(row[0], row[1], row[2])
+		if at.distance_to(eye) > 170.0 or not parked.stays("before %d" % i, at): continue
+		var kind: Dictionary = _pick(absi(hash([i, how.seed])))
+		var flat := Transform3D(Basis(Vector3.UP, row[3]), Vector3(at.x, 0, at.z))
+		_put({"id": "life before %d" % i, "model": kind.model, "at": town.footing.ride(flat, kind.get("axles", kind.length * 0.6), kind.width), "awake": false}, Vector3(kind.width, 1.6, kind.length), eye)
 	for i in _stands.size():
 		var row: Array = _stands[i]
 		var at := Vector3(row[0], row[1], row[2])
@@ -169,6 +183,8 @@ func _stand(eye: Vector3, at_once: bool) -> void:
 
 ## What hour it is, for how many sit outside.
 func hour(now: float) -> void:
+	for i in how.home.size() - 1:
+		if now >= how.home[i][0] and now <= how.home[i + 1][0]: parked.full = remap(now, how.home[i][0], how.home[i + 1][0], how.home[i][1], how.home[i + 1][1])
 	for i in how.out.size() - 1:
 		if now >= how.out[i][0] and now <= how.out[i + 1][0]: _out = remap(now, how.out[i][0], how.out[i + 1][0], how.out[i][1], how.out[i + 1][1])
 
@@ -199,6 +215,17 @@ func _seat(eye: Vector3) -> void:
 		var at := Vector3(g[0], g[1], g[2])
 		# Those on foot go round the whole of it. What stops the player is each table, which the finish puts in.
 		if at.distance_to(eye) < 60.0: _tables.append({"at": at, "size": Vector3(g[4] - 0.5, 1.0, g[5] - 0.3), "rotation": g[3]})
+
+
+# One of the cars, by the shares that they have.
+func _pick(dice: int) -> Dictionary:
+	var total := 0.0
+	for k in parked.kinds: total += k.get("share", 1.0)
+	var left := dice % 9973 / 9973.0 * total
+	for k in parked.kinds:
+		left -= k.get("share", 1.0)
+		if left <= 0.0: return k
+	return parked.kinds[-1]
 
 
 func _put(row: Dictionary, size: Vector3, eye: Vector3) -> void:

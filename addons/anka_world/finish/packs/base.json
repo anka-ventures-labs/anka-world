@@ -267,7 +267,8 @@
   "vehicles": 30,
   "walkers": 26,
   "bikes": 0.1,
-  "parked": {"residential": 0.35, "tertiary": 0.2, "service": 0.12},
+  "parked": {"residential": 0.55, "unclassified": 0.45, "living_street": 0.4, "tertiary": 0.25, "service": 0.12},
+  "home": [[0, 1.0], [6, 0.95], [9.5, 0.62], [12, 0.68], [16.5, 0.7], [19.5, 0.95], [24, 1.0]],
   "assets": ["assets/people/walkers_west", "assets/goods/shops", "assets/cars/volvo_s90", "assets/cars/defender_110"]
  },
  "things": {
@@ -323,6 +324,9 @@
   "litter": {"per_ten_metres": 3.0, "under_tree": 5, "leaf": 0.026, "leaves": 30, "twigs": 3, "tones": [[0.42, 0.33, 0.19], [0.3, 0.23, 0.13], [0.5, 0.44, 0.2]]}
  },
  "night": {
+  "tones": [0.55, 0.3, 0.15],
+  "homes": 1.9,
+  "floors": 0.08,
   "tone": "ffd2a0",
   "energy": 26.0,
   "pool": 0.85,

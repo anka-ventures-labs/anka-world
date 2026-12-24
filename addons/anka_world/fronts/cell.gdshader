@@ -103,7 +103,7 @@ void fragment() {
 		vec4 t9 = texelFetch(anka_front_kinds, ivec2(9, v_what.z), 0);
 		vec2 fold = t9.x > 0.0 ? anka_facet(v_along, t9.x, t9.yz) : vec2(0.0);
 		bool dark = v_cell.y < t0.z + t7.x && t7.x > 0.0;
-		float share = anka_front_lit * t6.z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r;
+		float share = anka_front_lit * t6.z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r * anka_floor_in(v_along);
 		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share);
 		// A mirror as strong as the glass and its coating are, seen straight on. What passes comes back from the room.
 		float mirror;

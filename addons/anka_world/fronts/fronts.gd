@@ -53,6 +53,8 @@ var _trades := PackedStringArray()
 var _more: Array[ShaderMaterial] = []
 var _loading: Dictionary
 var _shaded := Vector3.INF
+var _strips: Array[MultiMeshInstance3D] = []
+var _shadow_box := ShaderMaterial.new()
 var _stale := {}
 var _all := {}
 var _made := {}
@@ -112,6 +114,16 @@ func across(far: float, high: float, tone: Color) -> void:
 	tell("anka_front_across", Vector2(far, high))
 	var c := tone.srgb_to_linear()
 	tell("anka_front_across_tone", Vector3(c.r, c.g, c.b))
+
+
+## How rooms are lit. `daylight`: how much of the sky they get through their own window. `tones`: shares with a warm, a neutral and a cold lamp. `floors`: the share
+## of floors of large buildings that stay dark. `homes`: how much brighter a lit room is than a shop, for in a picture of a night street it burns out.
+func rooms(daylight := 1.0, tones := Vector3(0.5, 0.36, 0.14), floors := 0.0, homes := 1.0, afar := true) -> void:
+	tell("anka_front_homes", homes)
+	tell("anka_front_daylight", daylight)
+	tell("anka_front_tones", tones)
+	tell("anka_front_floors", floors)
+	tell("anka_front_afar", float(afar))
 
 
 ## The share of roller shutters that are up at this hour, and how many bills are stuck to blind walls. Only kinds with a `room` deeper than 7 m have a
@@ -308,7 +320,9 @@ func _far(flats: PackedFloat32Array) -> void:
 			tile.code.append(Vector2(flats[i + 3], 0))
 	for tile in tiles.values():
 		if tile.strips.size():
-			add_child(_instances(sheet, tile.strips, tile.box, _shell))
+			var strips := _instances(sheet, tile.strips, tile.box, _shell)
+			_strips.append(strips)
+			add_child(strips)
 			counted.far_triangles += tile.strips.size() / FIELDS * 2
 		for kind in tile.bodies:
 			add_child(_instances(_kinds[_worn[kind]], tile.bodies[kind], tile.box, _solid))
@@ -330,6 +344,43 @@ func _far(flats: PackedFloat32Array) -> void:
 			add_child(node)
 			counted.far_triangles += tile.at.size() / 3
 	counted.tiles = tiles.size()
+
+
+## Far houses throw the shadows of plain boxes, one quad for each wall, in place of one for each strip of windows: a tower has thousands of those. `outlines` is what
+## streets/footing.gd has of them. Set `shade` first: nearer than that nothing changes.
+func boxes(outlines: PackedFloat32Array, foot := -0.5) -> void:
+	_shadow_box.shader = load(HERE + "box.gdshader")
+	adopt(_shadow_box)
+	var by := {}
+	for i in range(0, outlines.size(), 5):
+		var a := Vector2(outlines[i], outlines[i + 1])
+		var b := Vector2(outlines[i + 2], outlines[i + 3])
+		var middle := (a + b) * 0.5
+		var key := Vector2i(floori(middle.x / 384.0), floori(middle.y / 384.0))
+		if not by.has(key): by[key] = [PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
+		var part: Array = by[key]
+		# Half a metre inside, or it would darken doors and balconies of the wall itself.
+		var way := (b - a).normalized() * 0.5
+		var in_ := Vector2(-way.y, way.x)
+		var first: int = part[0].size()
+		part[0].append_array([Vector3(a.x + in_.x, foot, a.y + in_.y), Vector3(b.x + in_.x, foot, b.y + in_.y), Vector3(b.x + in_.x, outlines[i + 4], b.y + in_.y), Vector3(a.x + in_.x, outlines[i + 4], a.y + in_.y)])
+		for k in 4: part[1].append(middle)
+		part[2].append_array([first, first + 1, first + 2, first, first + 2, first + 3])
+	for key in by:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = by[key][0]
+		arrays[Mesh.ARRAY_TEX_UV] = by[key][1]
+		arrays[Mesh.ARRAY_INDEX] = by[key][2]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var node := MeshInstance3D.new()
+		node.name = "boxes"
+		node.mesh = mesh
+		node.material_override = _shadow_box
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		add_child(node)
+	for node in _strips: node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _triangles(kind: int) -> int:
