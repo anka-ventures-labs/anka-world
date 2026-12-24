@@ -562,3 +562,15 @@ From the turn-outs of Bixby Creek, read off a public photograph.
 - A car that was left where nobody knows the ground now, two stretches back, stands as high as it stood, in a saved game too. It had sunk by 49 m. `footing.knows(x, z)` tells whether the ground is known.
 - After a review by another model, five repairs to the above: a pavement of its measured width has its wall also where the town ends, two stretches that would draw one ground are refused, a slip in the names of `more` is told,
   a provider of ground without `inside()` still works, and a car out of an older saved game stands on its street as soon as that stretch is there (`footing.elsewhere`).
+
+## The view out of a window · 24 December 2026
+
+- `tools/outlook/`: what one sees from a flat, an office or a hotel room that is high up, drawn from a page of numbers into one atlas and 10,000 to 45,000 triangles: neighbours with their storeys and roofs, trees, courts, roads with cars, and
+  fields or roofs to the horizon. It comes from Mirasa's homes (revision `ed8efe0`), without everything about photographed views and reviews. The move alone changed no byte of three of its views.
+- `addons/anka_world/outlook/` shows it. What is far is drawn near and moves with the eye by the right amount, so a camera needs to see 500 m only. The hour comes from four settings, from numbers of your own or from the light rig.
+- What differs from country to country, such as the side people drive on, car paints, house widths, shops and roof colours, is under `local`. Its defaults are invented, and the tool names those that a place left as they were.
+- `tools/outlook/nearby.py` finds how far neighbours stand from the storeys that a photograph shows, through cameras that `tools/solids/measured.py` solved.
+- Mended on the way, seen from two invented places: a ring of haze where the near ground ended, the skyline in front of the land for an eye 8 m aside, cars sunk into long roads by up to their roofs, seams and two greens in the grass, four lanes on a
+  street of two, crowns without trunks from a low floor, a band of nothing between houses and skyline from 150 m up, sides of cars missing for an eye aside, and houses without a light at night.
+- The ground is painted in order and leaves no depth. Before, its patches lay on each other in steps of 0.12 m, and the last of 25 stood 3 m above the street.
+- `tests/outlook.py` casts rays at patches and cars from three eyes and spoils 1,000 plans. `tests/anka_outlook_views.gd` counts holes and flicker from 18 eyes on a real renderer. Both renderers were looked at by software rendering only, by day, evening and night.

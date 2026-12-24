@@ -145,6 +145,14 @@ published dimensions and measured drag. The host decides what a hit does.
 [Gun models](tools/weapons/README.md) are dressed from openly licensed ones:
 parts named, brands off, surfaces repainted.
 
+## The view out of a window
+
+[Neighbours, roads and the land to the horizon](tools/outlook/README.md) for a
+room that is high up, drawn from numbers into one atlas, and the
+[script and shaders](addons/anka_world/outlook/README.md) that light it by the
+hour. It needs numpy and Pillow when a view is made. The suite skips its test,
+and says so, where they are missing.
+
 ## Room light
 
 [Baked light](tools/roomlight/README.md) with every bounce, for rooms that a
