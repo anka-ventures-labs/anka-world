@@ -1,12 +1,13 @@
 """Real scanned surfaces, things and skies from Poly Haven (CC0), pinned and credited.
 
     python3 polyhaven.py find WORDS... [--kind textures|models|hdris]
-    python3 polyhaven.py get FOLDER ID... [--size 2k]
+    python3 polyhaven.py get FOLDER ID... [--size 2k] [--heights]
     python3 polyhaven.py restore FOLDER
 
 `get` saves FOLDER/ID/ and writes FOLDER/polyhaven.json: every file's address and SHA-256, the makers,
 the page, and `metres`, the true size of what was scanned. `restore` brings back the same bytes on
-another machine, so the pictures may stay out of Git. Give FOLDER a place inside the game, such as
+another machine, so the pictures may stay out of Git. `--heights` takes the lossless height and normal
+pictures of a surface instead, for tools/measuring/relief.py. Give FOLDER a place inside the game, such as
 game/assets/scans, then let Godot import it once: `godot --headless --path game --import`.
 `addons/anka_world/environment/scanned.gd` makes a material of a surface at its true size.
 Content comes from https://polyhaven.com through its public API, whose terms ask for a name in each call.
@@ -23,6 +24,7 @@ AGENT = "Atum World scan tool"
 KINDS = ["hdris", "textures", "models"]
 # What a surface needs, and the name each picture gets here.
 MAPS = {"Diffuse": "diff", "nor_gl": "nor_gl", "arm": "arm"}
+HEIGHTS = {"Displacement": "disp", "nor_gl": "nor_gl"}
 
 
 def fetch(url):
@@ -36,12 +38,16 @@ def ask(path):
     return json.loads(fetch(API + path))
 
 
-def wanted(kind, files, name, size):
+def wanted(kind, files, name, size, heights=False):
     """{file name: {url, md5}} of what is worth having of one asset."""
     def at(row):
         if size not in row:
             raise SystemExit(f"{name} has no {size}. It has {', '.join(row)}")
         return row[size]
+    if heights and (kind != "textures" or not HEIGHTS.keys() <= files.keys()):
+        raise SystemExit(f"{name} has no heights to measure")
+    if heights:
+        return {f"{name}_{short}.png": at(files[key])["png"] for key, short in HEIGHTS.items()}
     if kind == "textures":
         return {f"{name}_{short}.jpg": at(files[key])["jpg"] for key, short in MAPS.items() if key in files}
     if kind == "hdris":
@@ -76,7 +82,7 @@ def save(folder, name, data):
         told.write_text(IMPORT.format(int("nor_gl" in path.name)))
 
 
-def get(folder, ids, size):
+def get(folder, ids, size, heights=False):
     lock = folder / "polyhaven.json"
     held = json.loads(lock.read_text()) if lock.exists() else {}
     for name in ids:
@@ -88,7 +94,7 @@ def get(folder, ids, size):
                "kind": kind, "size": size, "files": {}}
         if info.get("dimensions"):
             row["metres"] = [round(v / 1000, 4) for v in info["dimensions"]]
-        for file, source in wanted(kind, ask("files/" + name), name, size).items():
+        for file, source in wanted(kind, ask("files/" + name), name, size, heights).items():
             data = fetch(source["url"])
             if hashlib.md5(data).hexdigest() != source["md5"]:
                 raise SystemExit(f"{file} arrived damaged")
@@ -136,9 +142,10 @@ if __name__ == "__main__":
     one.add_argument("folder", type=Path)
     one.add_argument("ids", nargs="+")
     one.add_argument("--size", default="2k")
+    one.add_argument("--heights", action="store_true")
     one = parts.add_parser("restore")
     one.add_argument("folder", type=Path)
     a = parser.parse_args()
     if a.do == "find": find(a.words, a.kind)
-    elif a.do == "get": get(a.folder, a.ids, a.size)
+    elif a.do == "get": get(a.folder, a.ids, a.size, a.heights)
     else: restore(a.folder)

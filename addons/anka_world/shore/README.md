@@ -11,15 +11,16 @@ the beach and what lies on it. Malibu's adapter is `godot/malibu/coast.gd`
 in the Wanderlust repository, and its ground shader shows the include in
 use.
 
-Nothing here is an asset. The relief and the wrack are drawn once on the
-graphics card when a place loads and kept in memory, so the download does
-not grow and nothing is read from disk.
+Nothing here is an asset. The wrack is drawn once on the graphics card when
+a place loads and kept in memory. So is the relief, unless a place brings
+measured relief such as [assets/sand/beach](../../../assets/sand/beach),
+which looks better and adds 1.4 MB.
 
 ## What it does
 
 | Part | File | Purpose |
 | --- | --- | --- |
-| Relief | `sand_relief.gd`, `sand_tread.gdshader`, `sand_ripple.gdshader` | Bakes two repeating squares: sand churned by feet, and wind ripples. Hands them to every bound material. |
+| Relief | `sand_relief.gd`, `sand_heights.gdshader`, `sand_tread.gdshader`, `sand_ripple.gdshader` | Bakes two repeating squares: sand churned by feet, and wind ripples, from measured heights or drawn. Hands them to every bound material. |
 | Sand | `sand.gdshaderinc` | Turns the squares into slope, height, shade and openness for a ground shader, and draws tyre ruts along a line the game supplies. |
 | Strand | `strand.gd`, `strand.gdshader` | Draws layers of things in bands of height above a datum, on grids that travel with the eye. |
 | Plates | `wrack_plate.gdshader` | Bakes a picture of tangled grass, kelp and broken pieces for flat layers to be cut from. |
@@ -68,6 +69,36 @@ relief.update()
 | `height_range` | 0.16 m | Height the blue channel spans. |
 | `detail` | 1.0 | 0 leaves out parallax and the shadow a print casts: the economy path. |
 
+### Measured relief
+
+```gdscript
+relief.setup(Relief.scanned("res://assets/sand/beach", line))
+```
+
+The drawn squares are a good stand-in and look drawn beside a scan: no two
+real footprints are alike, ripples fork, and a car has been there. `scanned`
+takes both squares from a folder that [relief.py](../../../tools/measuring/relief.py)
+made. The second argument is a `PackedVector2Array` of points along the
+beach on the ground plane, from one end to the other. The road behind it
+will do. The sand is then laid in stretches of a few metres that keep their
+distance from this line: ruts run with the shore and round its bends, and
+as each stretch starts somewhere else in the square, nothing comes back at
+even steps. The line may lean up to 80 degrees from the straight way between
+its ends. One that turns back on itself is refused, and the sand lies as it
+was drawn. It should not bend more tightly than the beach is wide.
+`facing(along(line), at)` gives the distance along and off the line for any
+place. The third argument is the most texels across, 1024 for a light
+profile.
+
+Leave out `anka_sand_ruts` where the scan has ruts of its own.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `tread_heights`, `tread_span` | none, 0.16 m | A grey picture in place of the drawn square, and the metres its range spans. |
+| `ripple_heights`, `ripple_span` | none, 0.16 m | The same for ripples. |
+| `shore` | none | The points of the line. Without it two copies lie as before: one straight, one turned 125 degrees. |
+| `trade` | 6 m | With a shore, how much of it shows one stretch before the next. `scanned` sets 0.4 of the square. |
+
 `measure(texture, across)` reads a square back as numbers (mean slope,
 steepest slope, relief in metres, least openness) and `stats()` reports the
 profile and the time the bake took. A headless run has no graphics card: the
@@ -96,7 +127,8 @@ toward on the ground plane, `sun` and `to_eye` are unit world vectors and
 
 The square would show as a grid if it were laid once. Two copies are laid,
 turned and scaled against each other, and the ground trades between them
-over a few metres, so no two prints line up along a beach. One parallax step
+over a few metres, so no two prints line up along a beach. With a `shore`
+they follow it instead, see above. One parallax step
 moves the lookup against the view so near prints have depth. `shade` comes
 from two taps toward the sun.
 

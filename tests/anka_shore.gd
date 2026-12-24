@@ -55,7 +55,7 @@ func _initialize():
 			var shader: Shader = load(DIR + file)
 			check(shader != null and not shader.get_shader_uniform_list().is_empty(), file + " does not parse")
 			shaders += 1
-	check(shaders == 4, "expected four shaders, found %d" % shaders)
+	check(shaders == 5, "expected five shaders, found %d" % shaders)
 	# A ground shader of another game can include the sand by itself.
 	var ground := Shader.new()
 	ground.code = "shader_type spatial;\n#include \"%ssand.gdshaderinc\"\nvoid fragment(){ AnkaSand s = anka_sand(vec2(0.0), 1.0, 1.0, vec2(1.0, 0.0), vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 0.0), 1.0); ALBEDO = vec3(s.shade * anka_sand_patch(vec2(0.0), 1.0) + anka_sand_ruts(0.0, 0.0, 1.6, 1.0, 0.01).x); }" % DIR
@@ -106,6 +106,75 @@ func _initialize():
 		check(stats.baked and stats.tread_tile == relief.profile.tread_tile, "stats %s" % stats)
 		relief.update()
 		relief.queue_free()
+
+	# Measured relief: any folder with two grey pictures and their sizes, laid along any beach. Headless it stays level.
+	var folder := OS.get_cache_dir().path_join("anka_shore_%d" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(folder)
+	var picture := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	for x in 256: picture.fill_rect(Rect2i(x, 0, 1, 256), Color.from_hsv(0.0, 0.0, 0.5 + 0.3 * sin(x * TAU / 32.0)))
+	for name in ["trodden", "rippled"]:
+		var file := FileAccess.open(folder.path_join(name + ".webp.bin"), FileAccess.WRITE)
+		file.store_buffer(picture.save_webp_to_buffer())
+		file.close()
+	var said := FileAccess.open(folder.path_join("sheet.json"), FileAccess.WRITE)
+	said.store_string('{"trodden": {"metres": 12.0, "range": 0.2}, "rippled": {"metres": 3.0, "range": 0.1}}')
+	said.close()
+	# A straight shore, and one that bends by 80 degrees, in uneven steps.
+	var bend := PackedVector2Array()
+	for i in 90: bend.append(Vector2(700.0, -40.0) + 500.0 * Vector2.from_angle(0.9 - pow(i / 89.0, 1.4) * 1.4))
+	for line in [PackedVector2Array([Vector2(3.0, 4.0), Vector2(3.0, -900.0)]), bend]:
+		var got := Relief.scanned(folder, line, 128)
+		check(got.tread_size == 128 and got.ripple_size == 64 and got.tread_heights.get_width() == 128 and got.tread_tile == 12.0
+				and got.ripple_tile == 3.0 and got.tread_span == 0.2 and got.ripple_span == 0.1, "a folder of relief gives %s" % got)
+		var relief := Relief.new()
+		root.add_child(relief)
+		relief.setup(got)
+		var material := ShaderMaterial.new()
+		material.shader = ground
+		relief.bind(material)
+		check(relief.baked and is_equal_approx(material.get_shader_parameter("anka_sand_frame").x, 1.0 / 12.0) and material.get_shader_parameter("anka_sand_trade") == got.trade, "measured relief is bound")
+		var points: PackedVector4Array = material.get_shader_parameter("anka_sand_shore")
+		var way: Vector4 = material.get_shader_parameter("anka_sand_way")
+		check(points.size() == material.get_shader_parameter("anka_sand_shore_count") and Vector2(points[0].x, points[0].y).is_equal_approx(line[0])
+				and Vector2(points[-1].x, points[-1].y).is_equal_approx(line[-1]), "the line keeps its ends")
+		for i in points.size():
+			var at := Vector2(points[i].x, points[i].y)
+			var t: Vector2 = Relief.line({"points": points, "way": way}, way.z + i / way.w)[1]
+			check(absf((at.dot(Vector2(way.x, way.y)) - way.z) * way.w - i) < 0.01, "point %d is out of step" % i)
+			var off := INF
+			var true_way := Vector2.ZERO
+			for j in line.size() - 1:
+				var near := Geometry2D.get_closest_point_to_segment(at, line[j], line[j + 1])
+				if near.distance_to(at) < off:
+					off = near.distance_to(at)
+					true_way = (line[j + 1] - line[j]).normalized()
+			check(off < 0.05 and absf(t.angle_to(true_way)) < 0.03, "point %d lies %.2f off the line and %.3f askew" % [i, off, t.angle_to(true_way)])
+		# Where one stretch hands over to the next both put a rut in the same place, far out beside the bend as well, and past the ends.
+		var shore := {"points": points, "way": way}
+		var worst := 0.0
+		for i in range(-3, 104):
+			var q: float = way.z + i / 100.0 * (points.size() - 1) / way.w
+			var on := Relief.line(shore, q)
+			for out in [-40.0, -15.0, 20.0, 40.0]:
+				var at: Vector2 = on[0] + on[1].orthogonal() * -out + (on[1] * (q - clampf(q, way.z, way.z + (points.size() - 1) / way.w)))
+				var seen := Relief.facing(shore, at)
+				check(absf(absf(seen.y) - absf(out)) < 0.05, "%s lies %.2f off the shore, not %.2f" % [at, seen.y, out])
+				var a := Relief.line(shore, seen.x - got.trade / 2.0)
+				var b := Relief.line(shore, seen.x + got.trade / 2.0)
+				worst = maxf(worst, absf(a[1].cross(at - a[0]) - b[1].cross(at - b[0])))
+		check(worst < 0.03, "ruts jump by %.3f m between stretches" % worst)
+		# A material that another place's sand held before keeps nothing of its shore.
+		var plain := Relief.new()
+		root.add_child(plain)
+		plain.setup()
+		plain.bind(material)
+		check(material.get_shader_parameter("anka_sand_shore_count") == 0, "drawn sand follows a shore of before")
+		plain.queue_free()
+		relief.queue_free()
+	check(Relief.scanned(folder, PackedVector2Array([Vector2.ZERO, Vector2.ONE]), 1).ripple_size == 16, "a scan shrinks for ever")
+	check(Relief.along(PackedVector2Array([Vector2.ZERO, Vector2(50, 0), Vector2(40, 30), Vector2(100, 40)])).is_empty() and Relief.along(PackedVector2Array([Vector2.ONE])).is_empty(), "a line that turns back is taken")
+	for name in DirAccess.get_files_at(folder): DirAccess.remove_absolute(folder.path_join(name))
+	DirAccess.remove_absolute(folder)
 
 	# Strand: slots are the cells of a disc, a smaller reach draws fewer,
 	# and a layer's material carries what the shader needs.
