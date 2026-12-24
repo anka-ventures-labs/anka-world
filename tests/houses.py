@@ -113,6 +113,21 @@ def check_dress(out, said, styles):
     return index, full, names
 
 
+def whole(said, styles, out):
+    """Each wall is made once from its lowest to its highest place, without a gap and without a second one in the same plane."""
+    made, before = {}, Walls.wall
+    def wall(self, section, palette, p, q, zones, *rest):
+        made.setdefault((section, *np.round([*p, *q], 3)), []).extend((z[0], z[0] + z[1]) for z in zones)
+        return before(self, section, palette, p, q, zones, *rest)
+    Walls.wall = wall
+    try: dress(said, styles, out)
+    finally: Walls.wall = before
+    assert made
+    for where, runs in made.items():
+        runs.sort()
+        assert all(abs(a[1] - b[0]) < 0.021 for a, b in zip(runs, runs[1:])), f"a wall made twice, or with a gap: {where} {runs}"
+
+
 def main(work):
     work, dice = Path(work), np.random.default_rng(3)
     # A hedge thinner than about a metre and a half is taken for a wall.
@@ -193,6 +208,13 @@ def main(work):
     rows = [r for s in index["sections"] for r in rows[s["strips"][0]:s["strips"][0] + s["strips"][1]] if r[10] > 0.9 and abs(r[11] - 6) < 0.01]
     assert min(r[7] for r in rows) < 3.1 and all(r[7] >= 5.9 for r in rows if index["kinds"][int(r[12])] == "window"), "a hole over the low end, or a window behind the roof"
 
+    # A roof that climbs away from the wall is lowest at the wall itself. And each wall is made once from its lowest to its highest place, without a gap.
+    climbs = [both[0], part([0, 6, 8, 12], "shed", 3.0, 3.0, 1)]
+    assert [(low, above) for side, _, _, low, above in exposed(climbs, 0) if side == 0] == [(approx(3.0), approx(3.0))]
+    under = [part([0, 0, 8, 6], "flat", 5.0), part([0, 6, 8, 12], "shed", 2.0, 2.6, 0)]
+    whole({"houses": [dict(id=str(i), at=[40.0 * i, 0.0], yaw=0.3 * i, parts=parts) for i, parts in enumerate((both, climbs, under))]}, STYLES, work / "houses-e")
+    whole(said, STYLES, work / "houses-e")
+
     # The two sides of a street are two rows, each with its own wall. On a bend nothing of a house comes nearer than was asked for. And there may be nothing at all.
     way = np.arange(0, 40, 0.1)
     x, z = (np.concatenate(v) for v in zip(*[(way, np.full(len(way), far)) for far in (4.0, 4.1, -4.0, -4.1)]))
@@ -202,6 +224,11 @@ def main(work):
     bend, wide = LineString([(-10, 0), (0, 4), (10, 0)]), dict(id="wide", at=[0.0, 9.0], yaw=0.0, parts=[part([-8, -3, 8, 3], "flat", 5.0)])
     (moved,), _ = massing.fitted({"clear": 4.0}, bend, [wide], [])
     assert bend.distance(Polygon(massing.corners(moved, moved["parts"][0]))) > 3.98 and moved["moved"] > 1.0, moved
+    # In a corner of two streets it is kept from both, and where there is no room it is not built.
+    corner, near = LineString([(-40, 0), (0, 0), (0, 40)]), dict(id="corner", at=[-12.0, 5.0], yaw=0.0, parts=[part([-8.5, -2, 8.5, 2], "flat", 5.0)])
+    (moved,), _ = massing.fitted({"clear": 4.0}, corner, [near], [])
+    assert corner.distance(Polygon(massing.corners(moved, moved["parts"][0]))) > 3.98 and moved["moved"] < 2.0, moved
+    assert massing.fitted({"clear": 4.0}, LineString([(-40, 0), (0, 0), (0, 10), (-40, 10)]), [near], []) == ([], []), "a house where there is no room"
     assert dress({"houses": [], "edges": []}, STYLES, work / "houses-none")["records"] == 0
 
     # A door behind a hedge that was seen is no door, and a wall beside falling ground goes down as far as asked.
@@ -239,6 +266,7 @@ def main(work):
         assert all("yard" not in p for p in h["parts"])
     assert said["houses"][0]["parts"][0]["roof"] == "gable" and any(p["roof"] == "hip" for p in said["houses"][1]["parts"]), said["houses"][:2]
     dress(said, STYLES, work / "houses-b")
+    whole(said, STYLES, work / "houses-e")
     (work / "houses-b.json").write_text(json.dumps(said))
     check_dress(work / "houses-b", said, STYLES)
     print("PASS houses from two surveys")

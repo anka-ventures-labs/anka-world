@@ -41,6 +41,7 @@ from tools.houses.massing import basis, corners, top_at
 TILE = 64.0
 SLOTS = {"wall": 0, "accent": 1, "trim": 2, "base": 5, "roof": 6, "deck": 12}
 SLIVER = 0.3        # metres. Less of a wall than this stays blind
+TUCK = 0.03         # metres. So far a wall goes on down into the roof before it, or light would show in the seam
 
 
 def hexed(linear):
@@ -73,9 +74,10 @@ def exposed(parts, k):
             tops = [0.0, 0.0, 0.0]
             for q in others:
                 bx = q["box"]
-                for i, t in enumerate((a + 0.02, mid, b - 0.02)):
-                    x, z = (t, line + step) if side % 2 == 0 else (line + step, t)
-                    if bx[0] < x < bx[2] and bx[1] < z < bx[3]: tops[i] = max(tops[i], float(top_at(q, x, z)))
+                for i, t in enumerate((a, mid, b)):
+                    # What stands there is asked a step in front of the wall, and how high it is right at the wall: a roof may climb away from it.
+                    x, z = (mid, line + step) if side % 2 == 0 else (line + step, mid)
+                    if bx[0] < x < bx[2] and bx[1] < z < bx[3]: tops[i] = max(tops[i], float(top_at(q, *((t, line) if side % 2 == 0 else (line, t)))))
             low, above = min(tops), max(tops)
             if run and abs(run[-1][3] - above) < 0.15 and (low == 0) == (run[-1][2] == 0): run[-1] = [run[-1][0], b, min(run[-1][2], low), max(run[-1][3], above)]
             else: run.append([a, b, low, above])
@@ -198,6 +200,7 @@ class Dress:
             for side, a, b, low, above in exposed(parts, k):
                 p, q = (place(*v) for v in wall_ends(part, side, a, b))
                 if np.hypot(*(q - p)) < 0.02: continue
+                low = max(low - TUCK, 0.0)
                 deep = line - part["box"][3]
                 role = "side"
                 if side == 0: role = "street" if deep < style.get("reach", 1.5) and above == 0 else "front"
@@ -217,8 +220,8 @@ class Dress:
                 for n in range(first, many):
                     zone = ground if n == 0 else upper
                     zones.append((n * each, each, 1, zone["rows"] if wide > SLIVER else plain, zone.get("palette")))
-                rest = eave - max(many * each, low)
-                if rest > 0.02: zones.append((eave - rest, rest, 1, plain, None))
+                rest = eave - many * each
+                if rest > 0.02 and first <= many: zones.append((eave - rest, rest, 1, plain, None))
                 crown = parapet if flat else 0.0
                 if crown: zones.append((eave, crown, 1, style.get("crown", plain), None))
                 under = style.get("under")

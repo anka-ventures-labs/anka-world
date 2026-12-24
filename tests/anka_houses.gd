@@ -52,15 +52,16 @@ func _initialize():
 	# Half a set of files is none, and says so. A place without houses is as good as any.
 	var copy := work.path_join("houses-half")
 	DirAccess.make_dir_recursive_absolute(copy)
-	for file in ["index.json", "records.bin", "roofs.bin"]:
-		var bytes := FileAccess.get_file_as_bytes(work.path_join("houses-a").path_join(file))
-		var to := FileAccess.open(copy.path_join(file), FileAccess.WRITE)
-		to.store_buffer(bytes.slice(0, bytes.size() / 2) if file == "roofs.bin" else bytes)
-		to.close()
-	var half := Fronts.new()
-	print("The next error is meant to be there:")
-	check(not half.setup(read(work + "/houses-a/styles.json"), copy) and half.get_child_count() == 0, "half a roof is taken for a whole one")
-	half.free()
+	for short in ["records.bin", "roofs.bin", "boxes.bin", ""]:
+		for file in ["index.json", "records.bin", "roofs.bin", "boxes.bin"]:
+			var bytes := FileAccess.get_file_as_bytes(work.path_join("houses-a").path_join(file))
+			var to := FileAccess.open(copy.path_join(file), FileAccess.WRITE)
+			to.store_buffer(bytes.slice(0, bytes.size() - 4) if file == short else bytes)
+			to.close()
+		var half := Fronts.new()
+		if short: print("The next error is meant to be there:")
+		check(half.setup(read(work + "/houses-a/styles.json"), copy) == (short == "") and (short == "" or half.get_child_count() == 0), "a %s cut short is taken for a whole one" % short)
+		half.free()
 	var none := Fronts.new()
 	check(none.setup(read(work + "/houses-none/styles.json"), work + "/houses-none"), "no house is not nothing")
 	none.free()

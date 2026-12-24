@@ -673,3 +673,5 @@ From the turn-outs of Bixby Creek, read off a public photograph.
   apart; houses keep `clear` with their whole outline on a bend; no door behind a hedge that was seen; `edges.open`; a palm cut in two is one palm; half a set of records is refused, and a place without houses is fine.
 - Plain walls had dark streaks standing on the ground: the pattern in which the shade was sampled, drawn out upwards. `anka_field_wall` in `environment/field.gdshaderinc` averages it away, and fronts use it.
   A crown whose halves are of different height is cut off whole.
+- After a second look: a wall over a roof that climbs away from it begins at the wall and not a step before it; no wall is made twice in one plane; a house in the corner of two streets keeps clear of both, and is left out
+  where there is no room; the index says how many `boxes` belong to it, and a cut file of them is refused.

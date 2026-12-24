@@ -439,7 +439,7 @@ def save(work, styles, out, count, made_from):
     (out / "records.bin").write_bytes(records.tobytes())
     (out / "roofs.bin").write_bytes(flats.tobytes())
     (out / "boxes.bin").write_bytes(np.array(work.boxes, "<f4").reshape(-1, 6).tobytes())
-    index = dict(version=VERSION, fields=FIELDS, kinds=kinds, palettes=list(work.palettes), sections=sections, houses=count, made_from=made_from)
+    index = dict(version=VERSION, fields=FIELDS, kinds=kinds, palettes=list(work.palettes), sections=sections, boxes=len(work.boxes), houses=count, made_from=made_from)
     (out / "index.json").write_text(json.dumps(index, separators=(",", ":")) + "\n")
     cells = {k: 0 for k in kinds}
     for r in records: cells[kinds[int(r[12])]] += int(r[14])

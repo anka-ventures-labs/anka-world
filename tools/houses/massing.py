@@ -32,6 +32,7 @@ Needs numpy, scipy and shapely.
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -330,16 +331,20 @@ def fitted(plan, street, houses, between):
         return s.min(), s.max(), shapely.distance(p, street).min()
 
     def back(shape):
-        """How far to move away from the street, as a vector. On a bend the street may come closest to the middle of a wall, and to another one after a move."""
+        """How far to move away from the street, as a vector, or None where that much room cannot be had. On a bend the street may come closest to the middle of a
+        wall, and after a move to another one. In a corner it is close on two sides, and the way out is found in turns."""
         by, clear = np.zeros(2), plan.get("clear", 0)
-        for _ in range(12):
+        for _ in range(200):
             now = affinity.translate(shape, *by)
             near = now.distance(street)
-            if near >= clear - 0.005: break
-            middle = np.array(now.centroid.coords[0])
-            out = middle - np.array(street.interpolate(street.project(Point(middle))).coords[0][:2])
-            by = by + out / max(np.hypot(*out), 1e-6) * (clear - near + 0.002)
-        return by
+            if near >= clear - 0.005: return by
+            # Away from the nearest place on the street. A house that stands on the street goes to where its middle is.
+            if near > 0.01: a, b = (np.array(p[:2]) for p in shapely.shortest_line(street, now).coords)
+            else:
+                b = np.array(now.centroid.coords[0])
+                a = np.array(street.interpolate(street.project(Point(b))).coords[0][:2])
+            by = by + (b - a) / max(np.hypot(*(b - a)), 1e-6) * (clear - near + 0.002)
+        return None
 
     shut = lambda points: any(a < reach(points)[1] - 1 and reach(points)[0] + 1 < b for a, b in plan.get("open", []))
     kept = []
@@ -347,13 +352,18 @@ def fitted(plan, street, houses, between):
         points = np.concatenate([corners(one, p) for p in one["parts"]])
         if shut(points): continue
         by = back(shapely.union_all([Polygon(corners(one, p)) for p in one["parts"]]))
+        if by is None:
+            print("house", one["id"], "is left out: no room beside the street", file=sys.stderr)
+            continue
         if "clear" in plan: one = {**one, "parts": [{**p, "yard": np.round(shapely.distance(shapely.points(corners(one, p)[[3, 2]] + by), street) - plan["clear"], 2).tolist()} for p in one["parts"]]}
         kept.append({**one, "at": np.round(np.array(one["at"]) + by, 2).tolist(), **({"moved": round(float(np.hypot(*by)), 2)} if by.any() else {})})
     left = []
     for one in between:
         points = np.array([one["from"], one["to"]])
         if any(a < reach(points)[1] and reach(points)[0] < b for a, b in plan.get("open", []) + plan["edges"].get("open", [])): continue
-        points = np.round(points + back(LineString(points)), 2)
+        by = back(LineString(points))
+        if by is None: continue
+        points = np.round(points + by, 2)
         left.append({**one, "from": points[0].tolist(), "to": points[1].tolist()})
     return kept, left
 
@@ -540,4 +550,4 @@ if __name__ == "__main__":
     if a.sheets: sheets(said, plan, here, a.sheets)
     Path(a.out).write_text(json.dumps(said, separators=(",", ":")))
     found = said["houses"]
-    print(len(found), "houses,", sum(len(h["parts"]) for h in found), "parts, roofs off by", round(float(np.median([h["off"] for h in found])), 2), "m,", len(said.get("edges", [])), "walls and hedges between them")
+    print(len(found), "houses,", sum(len(h["parts"]) for h in found), "parts, roofs off by", round(float(np.median([h["off"] for h in found])), 2) if found else 0.0, "m,", len(said.get("edges", [])), "walls and hedges between them")
