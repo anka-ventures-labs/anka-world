@@ -694,3 +694,9 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   A crown whose halves are of different height is cut off whole.
 - After a second look: a wall over a roof that climbs away from it begins at the wall and not a step before it; no wall is made twice in one plane; a house in the corner of two streets keeps clear of both, and is left out
   where there is no room; the index says how many `boxes` belong to it, and a cut file of them is refused.
+
+## A place shown in a browser is drawn once · 25 December 2026
+
+- `tools/play/stream`: a place was drawn a second time for every other picture, because Godot draws by itself while a picture is being read back. Driving in Malibu went from 17 to between 22 and 25 pictures a second, standing
+  from 23 to 28. Bixby had its 30 already and keeps them.
+- Shaders were only told of time by those second draws. In a light place water and wind stood still, in a heavy one they were slow. They now keep the place's own time, to a tenth of a second in fourteen.
