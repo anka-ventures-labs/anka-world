@@ -4,7 +4,24 @@
 | --- | --- | --- |
 | `lidar.py` | A public laser survey over the network, only the nodes that touch your boxes | Points with height, class and return |
 | `stones.py` | Those points and outlines traced on an aerial photograph | Every stone: place, length, breadth, height, direction |
+| `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
+
+## The ground and the seabed
+
+```sh
+python3 tools/measuring/ground.py plan.json ground.npz
+```
+
+`plan.json` and the models to read are described at the top of the file. A coast of 6.5 by 1.9 km at 4 m took under a minute and needed no file of many gigabytes.
+
+1. Look up the height of the sea in the model's own datum at the nearest tide gauge.
+2. Draw a few cross-sections: road, crest, water's edge, bed. Compare them with a photograph before anything is changed.
+3. **A game's flat road is not at a height of its own choosing.** Set the sea where it lies below the real road, and fit the ground between. Say in the place's notes what
+   was scaled and by how much.
+4. Then ask what stood on the old ground. Whatever keeps its height by a number, and not by asking the ground, now hangs in the air.
+
+Needs numpy, scipy and rasterio.
 
 ## Stones from a survey
 

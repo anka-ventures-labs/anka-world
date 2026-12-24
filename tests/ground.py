@@ -1,0 +1,155 @@
+"""tools/measuring/ground.py on an invented coast: a beach that falls one in ten to the south, with a pool behind it."""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.measuring import ground  # noqa: E402
+
+
+def refuses(what, call):
+    try:
+        call()
+    except ValueError as wrong:
+        assert what in str(wrong), wrong
+        return
+    raise AssertionError("took " + what)
+
+
+grid = {"at": [100, -40], "step": 4, "size": [31, 41]}
+x, z = ground.points(grid)
+assert (x[0], x[-1], z[0], z[-1]) == (100, 220, -40, 120)
+fx, fz = ground.points(grid, 4)
+assert np.allclose(fx[::4], x) and np.allclose(fz[::4], z)
+# Water stands where z is over 40. The pool lies on land.
+height = np.repeat(4 - fz[:, None] / 10, len(fx), 1)
+height[(fz > -20) & (fz < -10)] = -3
+d = ground.shore(height, 0.0, 1.0)
+assert abs(d[fz == 100] - 60).max() < 0.6 and abs(d[fz == 0] + 40).max() < 0.6 and d[fz == -15].max() < -54, "the pool is land"
+refuses("below the water", lambda: ground.shore(height + 90, 0.0, 1.0))
+refuses("above the water", lambda: ground.shore(height - 90, 0.0, 1.0))
+refuses("two points", lambda: ground.points({**grid, "size": [1, 5]}))
+print("GROUND OK, the edge of the water")
+
+try:
+    import rasterio
+    from rasterio.transform import from_origin
+    from rasterio.warp import transform
+except ImportError:
+    print("SKIP height model: rasterio is not installed")
+    sys.exit()
+
+# The same beach as a map of one metre in UTM. North is up there, and 1 degree is not as wide as it is high.
+frame = {"at": [-118.6, 34.03], "is": [160, 40], "metres": [92270, 110920]}
+with tempfile.TemporaryDirectory() as work:
+    e, n = (v[0] for v in transform("EPSG:4326", "EPSG:26911", [-118.6], [34.03]))
+    across = np.arange(400)
+    down = np.arange(400)[:, None]
+    model = Path(work) / "model.tif"
+
+    def write(data):
+        with rasterio.open(model, "w", driver="GTiff", width=400, height=400, count=1, dtype="float32", crs="EPSG:26911", nodata=-9999,
+                           transform=from_origin(e - 200, n + 200, 1, 1)) as out:
+            out.write(data.astype("f4"), 1)
+
+    # Its row 200 is z = 40, where the water stands. It rises to the east a little.
+    whole = 0.05 * (across - 200) - (down - 200) / 10 + 0.8
+    write(np.broadcast_to(whole, (400, 400)))
+    plan = Path(work) / "plan.json"
+    said = {"model": str(model), "frame": frame, "grid": grid, "water": 0.8}
+    plan.write_text(json.dumps(said))
+    out = Path(work) / "out.npz"
+    subprocess.run([sys.executable, ROOT / "tools/measuring/ground.py", plan, out], check=True)
+    got = np.load(out)
+    assert got["height"].shape == got["shore"].shape == (41, 31)
+    # UTM is turned against north by a degree or so here, and its metre is a little short.
+    want = 0.8 + 0.05 * (x[None] - 160) - (z[:, None] - 40) / 10
+    assert abs(got["height"] - want).max() < 0.35, abs(got["height"] - want).max()
+    edge = got["shore"][:, 15]
+    assert np.sign(edge[z < 36]).max() == -1 and np.sign(edge[z > 44]).min() == 1, edge
+    refuses("out of the model", lambda: ground.ground({**said, "grid": {**grid, "at": [900, 0]}}))
+    hole = np.array(np.broadcast_to(whole, (400, 400)))
+    hole[190:210, 190:210] = -9999
+    write(hole)
+    refuses("no data", lambda: ground.ground(said))
+
+    # What a model says about itself: a scale, a unit, a mask in a file beside it.
+    from rasterio.enums import MaskFlags
+
+    few = {"at": [130, 10], "step": 1, "size": [30, 30]}
+    fx, fz = ground.points(few)
+    plain = Path(work) / "plain.tif"
+
+    def model_of(data, path=plain, nodata=None, mask=None, dtype="float32", **about):
+        with rasterio.open(path, "w", driver="GTiff", width=400, height=400, count=1, dtype=dtype, crs="EPSG:26911", nodata=nodata,
+                           transform=from_origin(e - 200, n + 200, 1, 1)) as out:
+            out.write(np.broadcast_to(data, (400, 400)).astype(dtype), 1)
+            for name, value in about.items():
+                setattr(out, name, (value,))
+            if mask is not None:
+                out.write_mask(mask)
+        return str(path)
+
+    assert np.allclose(ground.sample(model_of(10, scales=0.1, offsets=-2.0), frame, fx, fz), -1)
+    assert np.allclose(ground.sample(model_of(10, units="ft"), frame, fx, fz), 3.048)
+    refuses("heights in", lambda: ground.sample(model_of(10, units="fathom"), frame, fx, fz))
+    holed = np.full((400, 400), 255, "u1")
+    holed[180:205, 180:205] = 0
+    with rasterio.Env(GDAL_TIFF_INTERNAL_MASK=False):
+        beside = model_of(np.where(holed, 5, 9999), Path(work) / "beside.tif", mask=holed)
+    assert Path(beside + ".msk").exists()
+    with rasterio.open(beside) as d:
+        assert MaskFlags.per_dataset in d.mask_flag_enums[0]
+    refuses("no data", lambda: ground.sample(beside, frame, fx, fz))
+
+    # A grid far coarser than the model, on a slope: no shift anywhere, and a hole under a point is seen.
+    wide = {"at": [10, -100], "step": 20, "size": [15, 14]}
+    wx, wz = ground.points(wide)
+    slope = across + 0.5
+    col = [transform("EPSG:4326", "EPSG:26911", [-118.6 + (v - 160) / 92270], [34.03 - (wz[0] - 40) / 110920])[0][0] - e + 200 for v in wx]
+    got = ground.sample(model_of(slope), frame, wx, wz)
+    assert abs(got[0] - col).max() < 0.02, got[0] - col
+    gap = np.array(np.broadcast_to(slope, (400, 400)))
+    gap[190:215, 190:215] = -9999
+    refuses("no data", lambda: ground.sample(model_of(gap, nodata=-9999), frame, wx, wz))
+    # Of every 16 pixels one is there: too little, however the model says so. Twelve are enough, and their mean is of them alone.
+    for some, enough in ((1, False), (12, True)):
+        here = np.zeros((4, 4), bool)
+        here.flat[:some] = True
+        here = np.tile(here, (100, 100))
+        with rasterio.Env(GDAL_TIFF_INTERNAL_MASK=False):
+            ways = [model_of(np.where(here, 7, -9999), nodata=-9999), model_of(np.where(here, 7, np.nan)),
+                    model_of(np.where(here, 7, 500), Path(work) / f"few{some}.tif", mask=here.astype("u1") * 255),
+                    model_of(np.where(here, 7, 500), Path(work) / f"ones{some}.tif", mask=here.astype("u1"))]
+        for way in ways:
+            if enough:
+                assert np.allclose(ground.sample(way, frame, wx, wz), 7), way
+            else:
+                refuses("no data", lambda: ground.sample(way, frame, wx, wz))
+    whole_numbers = ground.sample(model_of(across, dtype="int16"), frame, wx, wz)
+    assert abs(whole_numbers[0] - (np.array(col) - 0.5)).max() < 0.02, whole_numbers[0] - col
+    # Near the edge a coarse grid is right or refused, never shifted.
+    right = 0
+    for shift in range(0, 60, 3):
+        near = np.arange(12) * 20.0 + 160 - 200 - 6 + shift
+        try:
+            got = ground.sample(model_of(slope), frame, near, wz)
+        except ValueError as wrong:
+            assert "out of the model" in str(wrong), wrong
+            continue
+        want = [transform("EPSG:4326", "EPSG:26911", [-118.6 + (v - 160) / 92270], [34.03 - (wz[0] - 40) / 110920])[0][0] - e + 200 for v in near]
+        assert abs(got[0] - want).max() < 0.02, (shift, got[0] - want)
+        right += 1
+    assert 10 < right < 20, right
+    # Up to the edge of the model, and not over it.
+    rows = np.array([20.0, 21.0])
+    first = transform("EPSG:4326", "EPSG:26911", [-118.6 - 199 / 92270] * 2, [34.03 + 20 / 110920, 34.03 + 19 / 110920])[0]
+    first = 160 - 199 - (min(first) - e + 200) + 0.1  # a tenth of a metre inside the model, nearer than the middle of its first cell
+    assert abs(ground.sample(model_of(7), frame, first + np.arange(3), rows) - 7).max() < 1e-6
+    refuses("out of the model", lambda: ground.sample(model_of(7), frame, first - 0.5 + np.arange(3), rows))
+print("GROUND OK, a height model")
