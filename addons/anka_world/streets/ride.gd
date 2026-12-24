@@ -64,7 +64,7 @@ var _handle := ""
 
 ## `own` is the player's car folder. The rest may be left out: `with` for its car.gd, `drive` for its drive.gd, `models` as in fleet.gd (every
 ## car that lies beside its own), `plates` a folder by tools/vehicles/plates.py, `drivers` as in fleet.gd (everybody in assets/people), `kinds` of traffic besides, `cars` how many, `number` the seed. A game that has its own `traffic`, set up already, gives it,
-## and `models` [] if it draws the others itself. False if nothing drives in this town.
+## and `models` [] if it draws the others itself. `parked` is what reaches into the lanes, as traffic.stand() takes it. False if nothing drives in this town.
 func setup(on: Town, what: Dictionary) -> bool:
 	town = on
 	var net := town.network()
@@ -72,6 +72,7 @@ func setup(on: Town, what: Dictionary) -> bool:
 	if what.has("traffic"): traffic = what.traffic
 	else: traffic.setup(net, what.get("number", 1))
 	traffic.ground = town.footing
+	traffic.stand(what.get("parked", []))
 	if not what.has("traffic"): traffic.unseen = func(at: Vector3) -> bool:
 		return not _camera or at.distance_to(_camera.global_position) > 160.0 or (at.distance_to(_camera.global_position) > 25.0 and not _camera.is_position_in_frustum(at + Vector3.UP))
 	var models: Array = what.get("models", Fleet.beside(what.own))

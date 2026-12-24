@@ -188,6 +188,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Without a screen, threads may not make meshes.** Godot's stand-in renderer loses count of them, and a test fails once in ten runs. Make the arrays on other threads and the mesh on the first.
 - **Work on other threads may not run in a node's own method.** Godot refuses to free an object while one of its methods runs elsewhere, and what it lent may be gone. Hand a static function copies and things that are counted.
 - **A bridge is two places on one spot.** Whatever asks by x and z alone gets the wrong one: getting out of a car, its handle, railings, other cars. Pass the height, and test each on the deck and below it.
+- **Two points a centimetre apart have no direction.** Bends measured from neighbour to neighbour slowed a whole highway to 25 km/h, and nobody saw it as an error. Measure over metres, and look at the speeds.
 - **An invented place has to obey what real places obey.** A test road that leaned with its hill was not found, rightly: roads are cut level.
 
 ## Sources
@@ -199,6 +200,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A map carries the names of those who drew it.** Ask for it without them (`out;`, not `out meta;`), before it goes into a public repository.
 - **What a survey sees is not always what it says.** It called a bridge a row of tall trees and a cliff a forest. Look at the tallest things first.
 - **The map's road is beside the road.** Up to 8 m in the hills. Lay it over the photograph before anything stands beside it.
+- **Follow the paint, not the edge.** From above a verge looks like asphalt, and a road found by its edges lay 2 m off for a kilometre without looking wrong. Its yellow line is one thing only. Pull the road straight beside a ruler: then it shows.
+- **What is seen ends somewhere.** Past the last place where a line was seen, its correction went on for 300 m as if it had been. Let it fade, and test with a picture that ends too soon.
+- **Test at both ends.** Sampling every four metres looked right along a kilometre and missed the corner in the last three, where a junction comes.
+- **A photograph from the air counts cars.** Where they stand, which way they lie, how many drive. Read them off before you invent any.
 - **Local beats beautiful.** A sky from elsewhere is fine as light. A building from elsewhere is wrong at a glance.
 - **Expiring addresses.** Dated map snapshots vanish. Keep the original bytes and their hash.
 - **The map gives the plan, not the sizes.** Of 464 streets in five towns ten had a width, and in Saigon 8 of 149 houses had a height. Count the guesses and replace the ones in view.

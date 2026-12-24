@@ -43,7 +43,30 @@ func _initialize():
 	# What differs in looks and habits wears one mesh, which has room for all of it. What has another shape does not.
 	var shared := Cells.shared([{"out": 1.0, "rail": "bars"}, {"out": 1.0, "rail": "bars", "washing": 0.4, "signs": 0.2}, {"out": 0.8, "rail": "bars"}])
 	check(Array(shared[0]) == [0, 0, 1] and shared[1].size() == 2 and shared[1][0].surface_get_array_len(0) > shared[1][1].surface_get_array_len(0), "Kinds share meshes wrongly: %s" % [shared[0]])
+	# Sails of two tones, and a recess behind pillars that runs on: it has no walls at its sides.
+	var sail := Cells.mesh({"back": "blind", "pleat": 1.75, "accent": 1})
+	faces("sail", sail)
+	var slots := {}
+	var how: PackedFloat32Array = sail.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0]
+	for i in range(3, how.size(), 4): slots[int(how[i])] = true
+	check(slots.size() == 2, "a sail of one tone")
+	var recess := {"deep": 2.0, "sill": 0.1, "head": 1.0}
+	var open_ := Cells.mesh(recess.merged({"cheeks": 0}))
+	faces("recess", open_)
+	check(Cells.mesh(recess).surface_get_array_index_len(0) - open_.surface_get_array_index_len(0) == 12, "a recess keeps its cheeks")
+	# What a mason cut is drawn by the shader and costs no mesh. Every word has its place in the table.
+	check(Cells.shared([{}, {"courses": 0.5, "flutes": 0.3, "panel": 0.6, "panel_over": 0.7}])[1].size() == 1, "grooves want a mesh of their own")
+	for key in Cells.DEFAULTS: check(Cells.TABLE.any(func(row): return key in row) or key == "body", "the table has no " + key)
 	var houses := 0
+	# A floodlight has the colour of the strips, or its own.
+	var lamps := Fronts.new()
+	root.add_child(lamps)
+	var dyed: Dictionary = styles.duplicate(true)
+	var first: String = dyed.palettes.keys()[0]
+	dyed.palettes[first].flood_tone = "#0000ff"
+	lamps._tables(dyed, null)
+	var paint: Image = lamps._solid.get_shader_parameter("anka_front_paint").get_image()
+	check(paint.get_pixel(22, 0).is_equal_approx(Color(0, 0, 1, 1)), "the floodlight has another colour: %s" % paint.get_pixel(22, 0))
 	for part in ["a", "b"]:
 		var fronts := Fronts.new()
 		root.add_child(fronts)
