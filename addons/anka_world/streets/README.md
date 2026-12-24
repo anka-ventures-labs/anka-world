@@ -134,7 +134,7 @@ standing.setup(lot.parked(7, 0.6, models), models, plates)      # parked.gd. The
 standing.sync(eye)                                              # every drawn frame
 ```
 
-`height(x, z)` is the ground there and NAN beside it. `walks` and `drives` tell whether a circle lies on ground for people or for cars, `stand` tilts a car as its four wheels stand. Hand its `materials` to
+`open` is `read` and `draw`. A game that simulates before it draws, or in tests without a picture, needs only `read`. `height(x, z)` is the ground there and NAN beside it. `walks` and `drives` tell whether a circle lies on ground for people or for cars, `stand` tilts a car as its four wheels stand. Hand its `materials` to
 `weather/wet.gd` with `adopt` and to the sky's shade as you do with the ground. `parked.gd` stands the cars there: whole ones within 26 m of the eye, ten at the most and one more a frame, and beyond them light copies by `vehicles/distant.gd` at one draw a
 model. Up close such a copy looks crumpled. `blocked` keeps walkers and other cars out of them, and `hits` does the same for any box that stands in the way. `Lot.place(thing)` puts a lamp, a bin or a
 bench of the plan where it belongs: `props/street_lamp.gd` and `props/bench.gd` build two of them.

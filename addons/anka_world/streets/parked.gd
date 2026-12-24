@@ -40,6 +40,11 @@ func setup(rows: Array, kinds: Array, plates := {}) -> void:
 			"body": row.at, "half": Vector2(sheet.size[1], ends.x + ends.y) * 0.5, "at": row.at.translated_local(Vector3(0, 0, (ends.x - ends.y) * 0.5)), "folder": kind.folder, "paint": kind.paint, "sheet": sheet,
 			"plate": pictures[(int(row.stall) * 7 + 3) % pictures.size()] if pictures else null, "plate_size": plates.get("plate_size", Vector2(0.3, 0.15)),
 		})
+	# They stay where they are, so they need not be drawn while nobody looks this way.
+	if cars.is_empty(): return
+	var room := AABB(cars[0].body.origin, Vector3.ZERO)
+	for car in cars: room = room.expand(car.body.origin)
+	for node in distant.get_children(): node.custom_aabb = room.grow(4.0)
 
 
 ## `eye` in this node's own frame, as everything here. Whole cars come one at a time, so that no frame waits for many.
@@ -75,7 +80,7 @@ func sync(eye: Vector3) -> void:
 	distant.finish()
 
 
-## Whether a circle of `r` runs into one of them. Who is too near already may go away: `before` is where it came from.
+## Whether a circle of `r` runs into one of them. Who is too near already may go away, but nobody comes nearer: `before` is where it was.
 func blocked(at: Vector3, r: float, before := Vector3.INF) -> bool:
 	for car in cars:
 		if hits(car.body, car.half, at, r, before): return true
@@ -84,11 +89,19 @@ func blocked(at: Vector3, r: float, before := Vector3.INF) -> bool:
 
 ## The same for any box: `box` its middle, `half_of` its half across and along.
 static func hits(box: Transform3D, half_of: Vector2, at: Vector3, r: float, before := Vector3.INF) -> bool:
-	var off := Vector2(box.origin.x - at.x, box.origin.z - at.z).length()
-	if off > half_of.length() + r: return false
+	if Vector2(box.origin.x - at.x, box.origin.z - at.z).length() > half_of.length() + r: return false
+	var room := _room(box, half_of, at)
+	if room >= r: return false
+	if not before.is_finite(): return true
+	var had := _room(box, half_of, before)
+	return had >= r or room <= had
+
+
+## Metres between a point and a box, less than nothing inside.
+static func _room(box: Transform3D, half_of: Vector2, at: Vector3) -> float:
 	var q := box.affine_inverse() * at
-	if Vector2(maxf(absf(q.x) - half_of.x, 0.0), maxf(absf(q.z) - half_of.y, 0.0)).length() >= r: return false
-	return not (before.is_finite() and off > Vector2(box.origin.x - before.x, box.origin.z - before.z).length())
+	var off := Vector2(absf(q.x), absf(q.z)) - half_of
+	return off.max(Vector2.ZERO).length() + minf(maxf(off.x, off.y), 0.0)
 
 
 func _bring(row: Dictionary) -> Car:

@@ -24,6 +24,10 @@ for side in (1, -1):
     s1, d1 = line.back(*line.world(s, d).T)
     # Between two points of a bend the way out turns with it, and a point lies where its own way out leads.
     assert np.abs(s1 - s).max() < 0.02 and np.abs(d1 - d).max() < 0.02, (np.abs(s1 - s).max(), np.abs(d1 - d).max())
+    # Two points that lie far apart are a line as well, and go on past their ends.
+    s = np.array([-90.0, 5, 82, 120, 150, 151, 200, 299, 420])
+    s1, d1 = lot.Line([[0, 0], [300, 0]], side).back(s, np.full(len(s), -7.0))
+    assert np.abs(s1 - s).max() < 1e-3 and np.abs(np.abs(d1) - 7).max() < 1e-3, s1
     north = lot.Line([[0, 0], [0, -10]], side)
     assert np.allclose(north.world(np.array([5.0]), np.array([2.0])), [[-2 * side, -5]])
 
@@ -145,7 +149,8 @@ with tempfile.TemporaryDirectory() as folder:
     assert texts[0] == texts[1]
 
 for wrong in ({"areas": [{**plan["areas"][0], "outline": [[0, 16], [20, 30], [20, 16], [0, 30]]}]}, {"areas": plan["areas"] + [plan["areas"][1]]}, {"areas": [{**plan["areas"][0], "sheet": "none"}]},
-              {"sheets": {**plan["sheets"], "yard": {"copies": "walk"}}}, {"marks": [{"paint": "white", "sheet": "yard"}]}, {"side": 0}):
+              {"sheets": {**plan["sheets"], "yard": {"copies": "walk"}}}, {"marks": [{"paint": "white", "sheet": "yard"}]}, {"side": 0},
+              {"line": [[0, 0], [10, 0], [0, 0]]}, {"line": [[float(10 * np.sin(a)), float(10 - 10 * np.cos(a))] for a in np.linspace(0, 6, 60)], "side": -1}):
     try:
         lot.make({**plan, **wrong}, {"yard": sheet})
     except SystemExit:

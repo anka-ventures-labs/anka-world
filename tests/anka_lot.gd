@@ -68,8 +68,14 @@ func _initialize():
 	for row in some: check(all.any(func(other): return str(other) == str(row)), "somebody left when others came")
 	for row in all:
 		check(absf(row.at.origin.x - stalls[row.stall].at[0]) < 0.3 and absf(row.at.origin.z - 4.0) < 0.4 and absf(row.at.basis.z.z) > 0.99, "a car beside its stall")
+	# Whoever may walk somewhere stands on something, up to the very edge.
+	for i in 4000:
+		var p := Vector2(randf_range(-0.2, 40.2), randf_range(-3.2, 20.2))
+		check(not lot.walks(p.x, p.y) or not is_nan(lot.height(p.x, p.y)), "nothing to stand on at %v" % p)
+	check(not is_nan(lot.height(20, 0)) and not is_nan(lot.height(20, 10)), "a slit between triangles")
 	light_copies()
 	standing(all)
+	again()
 	if not failed: print("ANKA LOT OK")
 	quit(1 if failed else 0)
 
@@ -116,3 +122,23 @@ func standing(rows: Array) -> void:
 		var side: Vector3 = row.body.basis.x
 		check(cars.blocked(at + side * (row.half.x + 0.1), 0.2) and cars.blocked(at + row.body.basis.z * (row.half.y + 0.1), 0.2), "as wide and long as it is")
 		check(not Parked.hits(row.body, row.half, at + side * (row.half.x + 0.3), 0.2), "and no wider")
+		# Along its side one gets further from its middle all the time, and still not in.
+		for way in 48:
+			var p: Vector3 = at + side * (row.half.x + 0.25)
+			for step in 200:
+				var next := p + Vector3.RIGHT.rotated(Vector3.UP, way * TAU / 48.0) * 0.02
+				if not Parked.hits(row.body, row.half, next, 0.2, p): p = next
+			check(not Parked.hits(row.body, row.half, p, 0.199), "walked into a car")
+
+
+# Read without a picture, drawn, and opened again: nothing is left of the first.
+func again() -> void:
+	var file := FileAccess.open(spare, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"meshes": [slab("ground", "asphalt", Rect2(0, 0, 9, 9), 0.0)], "stalls": [], "walk": [ring(Rect2(0, 0, 9, 9))], "drive": [], "ground": [ring(Rect2(0, 0, 9, 9))]}))
+	file.close()
+	var lot := Lot.new()
+	root.add_child(lot)
+	check(lot.read(spare) and lot.get_child_count() == 0 and is_equal_approx(lot.height(4, 4), -0.2) and lot.walks(4, 4) and not lot.drives(4, 4), "ground without a picture")
+	lot.draw()
+	for turn in 2: check(lot.open(spare) and lot.get_child_count() == 1 and lot.materials.size() == 1, "%d nodes after another opening" % lot.get_child_count())
+	DirAccess.remove_absolute(spare)

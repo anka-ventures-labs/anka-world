@@ -400,3 +400,5 @@ A car park, forecourt or yard as it really is: its slopes under the parked cars 
 - `vehicles/distant.gd` with `tools/vehicles/far.py`, and a light copy of every car on the shelf, brought forward unchanged from draft #26.
 - Used for the 86 stalls beside Malibu's pier, and tested on an invented yard on a slope beside a bend.
 - Existing places see no change.
+- An independent review found that a walker could edge into a parked car along its side, and stand on nothing a hair beyond the ground's edge, that a line with points far apart misplaced the survey, and
+  that a bend tighter than the car park gave ground that folds over. Each has a test now. `lot.read` gives the ground without a picture, for a game that runs without one, and `lot.open` may be called again.

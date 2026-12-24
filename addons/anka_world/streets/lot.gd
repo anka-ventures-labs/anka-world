@@ -29,19 +29,60 @@ var things: Array = []
 var materials: Array[ShaderMaterial] = []
 var bounds := AABB()
 var _ground: TriangleMesh
+var _meshes: Array = []
+var _drawn: Array[Node] = []
 var _rings := {}
 var _boxes := {}
 
 
-## False if there is nothing to read.
+## False if there is nothing to read. Whatever lay here before goes.
 func open(path: String) -> bool:
+	if not read(path): return false
+	draw()
+	return true
+
+
+## Only what one stands on and where one may go, without a picture: for a game that runs without one, or before there is one. `draw` adds it.
+func read(path: String) -> bool:
 	var plan = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not plan is Dictionary or not plan.has("meshes"):
 		push_error("No lot in " + path)
 		return false
 	var soil := PackedVector3Array()
-	var first := true
 	for row in plan.meshes:
+		if row.kind != "ground": continue
+		# Counter-clockwise there, clockwise here.
+		for i in range(0, row.index.size(), 3):
+			for k in [0, 2, 1]:
+				var p: Array = row.at[int(row.index[i + k])]
+				soil.append(Vector3(p[0], p[1], p[2]))
+	bounds = AABB(soil[0], Vector3.ZERO) if soil else AABB()
+	for p in soil: bounds = bounds.expand(p)
+	_ground = TriangleMesh.new()
+	_ground.create_from_faces(soil)
+	for which in ["walk", "drive", "ground"]:
+		_rings[which] = []
+		var box := Rect2()
+		for ring in plan[which]:
+			var points := PackedVector2Array()
+			for p in ring: points.append(Vector2(p[0], p[1]))
+			_rings[which].append(points)
+			for p in points: box = Rect2(p, Vector2.ZERO) if box == Rect2() else box.expand(p)
+		_boxes[which] = box
+	stalls = plan.stalls
+	things = plan.get("things", [])
+	_meshes = plan.meshes
+	return true
+
+
+## Set `finishes` before.
+func draw() -> void:
+	for node in _drawn:
+		remove_child(node)
+		node.queue_free()
+	_drawn.clear()
+	materials.clear()
+	for row in _meshes:
 		var at := PackedVector3Array()
 		var out := PackedVector3Array()
 		var lay := PackedVector2Array()
@@ -55,8 +96,6 @@ func open(path: String) -> bool:
 		# Counter-clockwise there, clockwise here.
 		var index := PackedInt32Array()
 		for i in range(0, row.index.size(), 3): index.append_array([int(row.index[i]), int(row.index[i + 2]), int(row.index[i + 1])])
-		if row.kind == "ground":
-			for i in index: soil.append(at[i])
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = at
@@ -74,22 +113,7 @@ func open(path: String) -> bool:
 		# Flat ground throws no shadow worth its price.
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
-		bounds = mesh.get_aabb() if first else bounds.merge(mesh.get_aabb())
-		first = false
-	_ground = TriangleMesh.new()
-	_ground.create_from_faces(soil)
-	for which in ["walk", "drive", "ground"]:
-		_rings[which] = []
-		var box := Rect2()
-		for ring in plan[which]:
-			var points := PackedVector2Array()
-			for p in ring: points.append(Vector2(p[0], p[1]))
-			_rings[which].append(points)
-			for p in points: box = Rect2(p, Vector2.ZERO) if box == Rect2() else box.expand(p)
-		_boxes[which] = box
-	stalls = plan.stalls
-	things = plan.get("things", [])
-	return true
+		_drawn.append(node)
 
 
 func _finish(name: String, paint: bool) -> Material:
@@ -138,11 +162,14 @@ static func place(thing: Dictionary) -> Transform3D:
 ## Height of the ground in this node's own frame, NAN beside it.
 func height(x: float, z: float) -> float:
 	if _ground == null or not _boxes.ground.grow(0.01).has_point(Vector2(x, z)): return NAN
-	var hit := _ground.intersect_ray(Vector3(x, bounds.end.y + 1.0, z), Vector3.DOWN)
-	return hit.position.y if hit else NAN
+	# Between two triangles a ray may slip through. One a centimetre beside it does not.
+	for aside in [Vector3.ZERO, Vector3(0.007, 0, 0.004), Vector3(-0.004, 0, 0.007), Vector3(-0.007, 0, -0.004), Vector3(0.004, 0, -0.007)]:
+		var hit := _ground.intersect_ray(Vector3(x, bounds.end.y + 1.0, z) + aside, Vector3.DOWN)
+		if hit: return hit.position.y
+	return NAN
 
 
-## Whether a circle lies on ground to walk on, or to drive on.
+## Whether a circle lies on ground to walk on, or to drive on. Where it does, `height` has an answer.
 func walks(x: float, z: float, radius := 0.0) -> bool:
 	return _inside("walk", Vector2(x, z), radius)
 
@@ -156,7 +183,9 @@ func _inside(which: String, at: Vector2, radius: float) -> bool:
 	var odd := false
 	for ring: PackedVector2Array in _rings[which]:
 		if Geometry2D.is_point_in_polygon(at, ring): odd = not odd
-	if not odd or radius <= 0.0: return odd
+	# The outline is a little wider than what is drawn, and rounder.
+	if not odd or is_nan(height(at.x, at.y)): return false
+	if radius <= 0.0: return true
 	for ring: PackedVector2Array in _rings[which]:
 		var from := ring[ring.size() - 1]
 		for to in ring:

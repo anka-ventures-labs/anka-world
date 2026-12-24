@@ -64,6 +64,8 @@ class Line:
         self.along = np.r_[0, np.cumsum(steps)]
         ways = np.diff(self.flat, axis=0) / steps[:, None]
         mean = np.r_[ways[:1], ways[:-1] + ways[1:], ways[-1:]]
+        if np.hypot(*mean.T).min() < 0.5:
+            raise SystemExit("The line turns back on itself")
         self.ways = mean / np.hypot(*mean.T)[:, None]
         self.side = side
 
@@ -90,13 +92,24 @@ class Line:
         at = np.stack([np.asarray(x, float), np.asarray(z, float)], -1)
         along = np.empty(len(at))
         for i in range(0, len(at), 4096):
-            some = at[i : i + 4096]
-            along[i : i + 4096] = self.along[((some[:, None] - self.flat[None]) ** 2).sum(-1).argmin(1)]
-        for _ in range(12):
+            some = at[i : i + 4096, None]
+            # The nearest stretch, however long, and past either end straight on.
+            steps = np.diff(self.flat, axis=0)
+            part = ((some - self.flat[None, :-1]) * steps).sum(-1) / (steps**2).sum(-1)
+            near = ((self.flat[None, :-1] + np.clip(part, 0, 1)[..., None] * steps - some) ** 2).sum(-1).argmin(1)
+            part = part[np.arange(len(near)), near]
+            part = np.clip(part, np.where(near == 0, -np.inf, 0), np.where(near == len(steps) - 1, np.inf, 1))
+            along[i : i + 4096] = self.along[near] + part * np.diff(self.along)[near]
+        for _ in range(40):
             here, way, _ = self.frame(along)
-            along = along + np.clip(((at - here) * way).sum(-1), -5, 5)
-        here, _, out = self.frame(along)
-        return along, ((at - here) * out).sum(-1)
+            miss = ((at - here) * way).sum(-1)
+            if not len(miss) or np.abs(miss).max() < 1e-4:
+                break
+            along = along + np.clip(miss, -5, 5)
+        here, way, out = self.frame(along)
+        # Inside of a bend there are points that no way out leads to. They are nowhere.
+        lost = np.abs(((at - here) * way).sum(-1)) > 0.05
+        return np.where(lost, np.nan, along), np.where(lost, np.nan, ((at - here) * out).sum(-1))
 
 
 # Heights
@@ -425,6 +438,10 @@ def make(plan, fitted, folder=Path(".")):
         mesh = meshes.setdefault((kind, finish), {"kind": kind, "finish": finish, "at": [], "normal": [], "lay": [], "tone": [], "index": []})
         faces = index.reshape(-1, 3)
         turn = np.cross(at[faces[:, 1]] - at[faces[:, 0]], at[faces[:, 2]] - at[faces[:, 0]])
+        if not np.isfinite(at).all():
+            raise SystemExit(f"{finish} has no height or place somewhere")
+        if kind != "face" and turn[:, 1].min() < -1e-6:
+            raise SystemExit(f"{finish} reaches past the middle of a bend, where the ground would fold over")
         normal = np.zeros_like(at)
         for i in range(3):
             np.add.at(normal, faces[:, i], turn)
