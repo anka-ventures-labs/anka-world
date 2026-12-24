@@ -6,7 +6,6 @@ from vehicles.sheet import Sheet, resample
 L = LINES
 # The middle of the car from the foot of the windscreen to the edge of the spoiler: (y, z) of the outline seen from the side.
 SPINE = A([(1.082, -1.170), (1.103, -1.128), (1.238, -.892), (1.370, -.652), (1.467, -.440), (1.519, -.275), (1.556, 0), (1.573, .30), (1.574, .60), (1.560, 1.05), (1.530, 1.36), (1.496, 1.57), (1.457, 1.725)])
-SPAN = A([0, .10, .3, .5, .66, .74, .82, .86, .90, .95, 1.0])
 
 
 # The gap beside the tail gate, from the roof down between the fin and the pillar: met in the side view and a rear view.
@@ -88,7 +87,9 @@ def hood(top):
     P = (1 - U) * f[None] + U * b[None] + (1 - V) * m[:, None] + V * r[:, None] - ((1 - U) * (1 - V) * f[0] + (1 - U) * V * f[-1] + U * (1 - V) * b[0] + U * V * b[-1])
     crown = (m - (f[0] + (b[0] - f[0]) * g[:, None]))[:, None]; bow = (r - (f[-1] + (b[-1] - f[-1]) * g[:, None]))[:, None]
     P = P + 0 * crown + (.022 * np.sin(np.pi * U) * np.sin(np.pi * V) * [0, 1, 0])
-    return outward_from(table(P[::2], np.linspace(0, 1, 9), np.linspace(0, 1, 9), 120, 120), A([0, .5, -1.4]))
+    kv = np.r_[np.linspace(0, .75, 5), .87, .94, 1]; S = table(P, np.r_[0, .06, .16, .32, .5, .68, .84, .94, 1], kv, 200, 200)
+    # The patch passes its edges and is otherwise as calm as they allow.
+    Q = P[::2, ::2]; held = np.zeros(Q.shape[:2]) + .004; held[[0, -1]] = 1; held[:, -1] = 1; held[:, 0] = .12; S.fit(Q.reshape(-1, 3), held.ravel(), stiff=2e-3, centre=("v0",), rounds=5); return outward_from(S, A([0, .5, -1.4]))
 
 
 if __name__ == "__main__":

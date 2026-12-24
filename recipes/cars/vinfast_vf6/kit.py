@@ -43,7 +43,7 @@ def outward(m):
     return v, n, f
 
 
-COLOUR = dict(paint=(.45, .47, .50), clad=(.13, .13, .14), black=(.02, .02, .025), trim=(.13, .13, .135), net=(.06, .06, .065), chrome=(.85, .85, .87), windscreen=(.05, .07, .08), tint=(.03, .04, .05), rearscreen=(.03, .04, .05), lens=(.25, .27, .3), drl=(.95, .95, .95), beam=(1, 1, 1), tail=(.6, .03, .03), brake=(.7, .05, .05), rubber=(.05, .05, .05), rim=(.75, .75, .77), rimdark=(.04, .04, .045), metal=(.4, .4, .4), mirror=(.6, .65, .7), white=(.8, .8, .8))
+COLOUR = dict(paint=(.45, .47, .50), clad=(.13, .13, .14), black=(.02, .02, .025), within=(.02, .02, .02), trim=(.13, .13, .135), net=(.06, .06, .065), chrome=(.85, .85, .87), letters=(.85, .85, .87), windscreen=(.05, .07, .08), tint=(.03, .04, .05), rearscreen=(.03, .04, .05), lens=(.25, .27, .3), drl=(.95, .95, .95), beam=(1, 1, 1), tail=(.6, .03, .03), brake=(.7, .05, .05), rubber=(.05, .05, .05), rim=(.75, .75, .77), rimdark=(.04, .04, .045), metal=(.4, .4, .4), mirror=(.6, .65, .7), white=(.8, .8, .8))
 
 
 def paint(meshes, camera, wide=1000, light=(-.3, .8, -.5)):

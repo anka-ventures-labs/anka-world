@@ -3,12 +3,12 @@
  "id": "vinfast_vf6",
  "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
  "size": [
-  4.256,
-  1.84,
+  4.249,
+  1.85,
   1.596
  ],
  "ends": [
-  2.167,
+  2.16,
   2.089
  ],
  "parts": {
@@ -120,6 +120,12 @@
    "rough": 0.2,
    "metal": 0.0
   },
+  "within": {
+   "kind": "trim",
+   "pigment": "#060606",
+   "rough": 0.85,
+   "metal": 0.0
+  },
   "rubber": {
    "kind": "trim",
    "pigment": "#232221",
@@ -148,6 +154,12 @@
    "kind": "trim",
    "pigment": "#cfd1d4",
    "rough": 0.14,
+   "metal": 1.0
+  },
+  "letters": {
+   "kind": "trim",
+   "pigment": "#cfd1d4",
+   "rough": 0.2,
    "metal": 1.0
   },
   "mirror": {
@@ -244,7 +256,7 @@
    "center": [
     0.0,
     0.5,
-    -2.15
+    -2.128
    ],
    "size": [
     0.52,
