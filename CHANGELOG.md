@@ -908,3 +908,10 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `check.py` runs a shared check of a name that the place has no test for.
 - `tests/town_checks.py`: two invented towns with a pond, covered by the wrong map, by no map and by a sheet that asks nobody. In Ocean Park the shared checks agree with its own: 175 of 544,480 square metres of water lie under the land, along the banks (its own, which
   asks the drawn lakes: 122 of 530,594), and 24 of 57,328 things stand wrong (its own: 11 of 55,345). Ten of the others are gates of `tools/finish` that its own never looked at.
+
+## Parked cars leave a bus its way · 25 December 2026
+
+- `streets/parked.gd` has `passes`, 2.5 m, and `make_way()` for cars set by a rule or a list: whoever would shut a lane to a bus stands further back or is left out. **Cars at the kerb may stand some centimetres from where they were, and a few are gone.** From Ocean Park, which had
+  both a wider `room` and a function of its own for it. With the shared one and the usual `room` it has 41 parked cars more and all 39 stops in reach. Working them out took 1.9 s for 7,400 cars, as before.
+- `network.gd` has `passing(body)`, which lanes lie beside a body and how near, and `takes(..., empty)`, whether a lane would do with nobody parked in it.
+- `buses.gd` refused every stop that lies more than 2 m above or below zero, as those of another town. It looks from above now. Found by the test for the above, in a town on a slope.

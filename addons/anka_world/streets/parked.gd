@@ -7,6 +7,8 @@ extends RefCounted
 ##
 ## They stand half on the pavement, clear of whoever drives in the lane, and away from corners, trees and doors in `clear`. With `on_road` they keep
 ## all wheels on the road beside the kerb, and none stands where the road is too narrow for that.
+##
+## Cars that a rule or a list has set beside a road go through make_way(), so that a bus reaches its stop past them as well.
 
 const Contact := preload("../vehicles/contact.gd")
 const REACH := 260.0
@@ -22,6 +24,8 @@ var kinds: Array = []
 ## Metres between the side of a car that drives in the middle of its lane and that of a parked one.
 var room := 0.45
 var on_road := false
+## How wide a vehicle still comes past whoever parks here, wherever one as wide could drive before: a bus. Whoever is in its way stands further back, or is not there. 0 for nobody.
+var passes := 2.5
 ## How many of those who park here are in now, 0 to 1, for an hour of the day. Each car has its own patience, so the same ones come and go, and none does before
 ## one's eyes if `unseen` can say so.
 var full := 1.0
@@ -172,6 +176,10 @@ func _go_on(it: Dictionary, spots: int) -> int:
 				off = kerb - 0.12 - kind.width * 0.5
 			var p: Vector3 = net.point(id, middle) + side * off
 			var flat := Transform3D(Basis.looking_at(way).rotated(Vector3.UP, random.randf_range(-0.02, 0.02)), Vector3(p.x, 0, p.z))
+			if fits and passes > 0.0:
+				# With all wheels on the road there is nowhere to go back to.
+				flat = make_way(net, ground, flat, Vector2(kind.width, kind.length) * 0.5, passes, 0.02 if on_road else 0.6)
+				fits = flat.origin.is_finite()
 			if fits and _free(flat, Vector2(kind.width, kind.length) * 0.5, id) and not _touches(flat, kind, out):
 				var at: Transform3D = ground.ride(flat, kind.get("axles", kind.length * 0.6), kind.width)
 				var dice := random.randf()
@@ -182,6 +190,32 @@ func _go_on(it: Dictionary, spots: int) -> int:
 		s += step
 	it.done = true
 	return maxi(looked, 1)
+
+
+## Where a car that stands at `at`, half as wide and long as `half`, leaves room in every lane beside it for somebody `wide` metres wide: there, or up to `most` metres back from the lane that it
+## reaches into. Only lanes that take one that wide with nobody parked count. An origin of INF if there is no such place, or something else is there.
+static func make_way(on, footing, at: Transform3D, half: Vector2, wide := 2.5, most := 1.0) -> Transform3D:
+	var none := Transform3D(at.basis, Vector3.INF)
+	var there := at
+	for i in 5:
+		var lack := 0.0
+		var by := -1
+		# Asked for on the ground: from anywhere else a lane may be one on a bridge.
+		var y: float = footing.floor_height_at(there.origin)
+		var near: Dictionary = on.passing({"pose": Transform3D(there.basis, Vector3(there.origin.x, there.origin.y if is_nan(y) else y, there.origin.z)), "half": half}, wide * 0.5 + 0.2)
+		for id: int in near:
+			# What network.gd's takes() asks for, and a finger more.
+			var short: float = (wide + 0.3) * 0.5 + 0.01 - near[id]
+			if short > lack and on.takes(id, wide, "bus", true):
+				lack = short
+				by = id
+		if by < 0: return there if there == at or footing.body_clear(there, half) else none
+		var middle: Vector3 = on.point(by, on.project(by, there.origin).s)
+		var out := Vector3(there.origin.x - middle.x, 0, there.origin.z - middle.z)
+		if out.length() < 0.05: return none
+		there.origin += out.normalized() * (lack + 0.005)
+		if there.origin.distance_to(at.origin) > most: return none
+	return none
 
 
 # Metres from the middle of the lane to the kerb, or 0 where there is none.

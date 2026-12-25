@@ -92,11 +92,12 @@ func setup(data: Dictionary) -> void:
 
 
 ## Whether a vehicle that wide belongs there: it fits between the walls, may drive there, and where others come towards it
-## or beside it, each keeps to a lane as wide as itself. `who` is "car", "motorcycle" or "bus".
-func takes(id: int, width: float, who := "") -> bool:
+## or beside it, each keeps to a lane as wide as itself. `who` is "car", "motorcycle" or "bus". With `empty` nobody is parked there.
+func takes(id: int, width: float, who := "", empty := false) -> bool:
 	var lane: Dictionary = lanes[id]
+	var clear: float = lane.get("open", lane.clear) if empty else lane.clear
 	# A long body needs more room round a corner than the line that it follows.
-	var room: float = lane.clear if width <= 1.0 else minf(lane.clear, lane.get("swept", INF))
+	var room: float = clear if width <= 1.0 else minf(clear, lane.get("swept", INF))
 	if room < width + 0.3 or not (who == "" or lane.get("who", [who]).has(who)): return false
 	return is_turn(id) or lane.alone or lane.width >= width + 0.1
 
@@ -115,31 +116,11 @@ func narrow(bodies: Array, more := false) -> Dictionary:
 			lane.erase("beside")
 	if bodies.is_empty(): return less
 	narrowed = true
-	const WIDEST := 4.0
-	_sort_turns()
 	# Each body is held against the lanes that come near it, and not each lane of a town against all bodies.
 	var least := {}
 	for body in bodies:
-		var at_: Vector3 = body.pose.origin
-		var middle := Vector2(at_.x, at_.z)
-		var reach: float = body.half.length() + WIDEST
-		var asked := {}
-		for x in range(floori((at_.x - reach) / CELL), floori((at_.x + reach) / CELL) + 1):
-			for z in range(floori((at_.z - reach) / CELL), floori((at_.z + reach) / CELL) + 1):
-				var there: PackedInt32Array = _near.get(Vector2i(x, z), PackedInt32Array())
-				for k in range(0, there.size(), 2): asked[there[k]] = true
-				for id in _turns.get(Vector2i(x, z), PackedInt32Array()): asked[id] = true
-		for id: int in asked:
-			if not _boxes[id].grow(reach).has_point(middle): continue
-			var line := at[id]
-			for i in line.size() - 1:
-				var a := Vector2(line[i].x, line[i].z)
-				var b := Vector2(line[i + 1].x, line[i + 1].z)
-				if middle.distance_to(Geometry2D.get_closest_point_to_segment(middle, a, b)) > reach: continue
-				# Neither on the bridge above nor on the road below.
-				if at_.y < minf(line[i].y, line[i + 1].y) - 2.5 or at_.y > maxf(line[i].y, line[i + 1].y) + 2.5: continue
-				var away := _from_box(a, b, body.pose, body.half)
-				if away <= WIDEST: least[id] = minf(away, least.get(id, INF))
+		var near_: Dictionary = passing(body)
+		for id: int in near_: least[id] = minf(near_[id], least.get(id, INF))
 	for id: int in least:
 		var room: float = least[id] * 2.0
 		if not lanes[id].has("open"): lanes[id].open = lanes[id].clear
@@ -147,6 +128,33 @@ func narrow(bodies: Array, more := false) -> Dictionary:
 		if room < lanes[id].clear: less[id] = lanes[id].clear
 		lanes[id].clear = minf(lanes[id].clear, room)
 	return less
+
+
+## The lanes and turns beside a body { pose, half }, and how many metres their middles pass from its side, up to `most`: { lane: metres }.
+func passing(body: Dictionary, most := 4.0) -> Dictionary:
+	_sort_turns()
+	var out := {}
+	var at_: Vector3 = body.pose.origin
+	var middle := Vector2(at_.x, at_.z)
+	var reach: float = body.half.length() + most
+	var asked := {}
+	for x in range(floori((at_.x - reach) / CELL), floori((at_.x + reach) / CELL) + 1):
+		for z in range(floori((at_.z - reach) / CELL), floori((at_.z + reach) / CELL) + 1):
+			var there: PackedInt32Array = _near.get(Vector2i(x, z), PackedInt32Array())
+			for k in range(0, there.size(), 2): asked[there[k]] = true
+			for id in _turns.get(Vector2i(x, z), PackedInt32Array()): asked[id] = true
+	for id: int in asked:
+		if not _boxes[id].grow(reach).has_point(middle): continue
+		var line := at[id]
+		for i in line.size() - 1:
+			var a := Vector2(line[i].x, line[i].z)
+			var b := Vector2(line[i + 1].x, line[i + 1].z)
+			if middle.distance_to(Geometry2D.get_closest_point_to_segment(middle, a, b)) > reach: continue
+			# Neither on the bridge above nor on the road below.
+			if at_.y < minf(line[i].y, line[i + 1].y) - 2.5 or at_.y > maxf(line[i].y, line[i + 1].y) + 2.5: continue
+			var away := _from_box(a, b, body.pose, body.half)
+			if away <= most: out[id] = minf(away, out.get(id, INF))
+	return out
 
 
 func _sort_turns() -> void:
