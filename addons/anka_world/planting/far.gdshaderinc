@@ -26,7 +26,12 @@ void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	share = anka_share(root);
 	float side = INSTANCE_CUSTOM.y * length(MODEL_MATRIX[1].xyz);
-	float wide = INSTANCE_CUSTOM.y * length(MODEL_MATRIX[0].xyz);
+	// Without what the slope adds: thicket.gd, _lean().
+	vec3 to_x = MODEL_MATRIX[0].xyz;
+	vec3 to_z = MODEL_MATRIX[2].xyz;
+	float turn = to_x.x * to_z.z - to_x.z * to_z.x;
+	float broad = sqrt(max(abs(turn), 1e-8));
+	float wide = INSTANCE_CUSTOM.y * broad;
 	vec3 to = CAMERA_POSITION_WORLD - root;
 	// A light far away has no place, only a direction.
 	if (PROJECTION_MATRIX[3][3] > 0.5) to = INV_VIEW_MATRIX[2].xyz * 100.0;
@@ -40,11 +45,13 @@ void vertex() {
 		right = normalize(vec3(ahead.z, 0.0, -ahead.x));
 		up = normalize(vec3(0.0, sqrt(1.0 - above * above) + 1e-3, 0.0) - ahead * above);
 		out_ = normalize(ahead * sqrt(1.0 - above * above) + vec3(0.0, above, 0.0));
-		vec3 own = normalize(MODEL_MATRIX[0].xyz);
+		vec3 own = normalize(vec3(to_x.x, 0.0, to_x.z) + vec3(1e-6, 0.0, 0.0));
 		picture = abs(dot(own, right)) > 0.7071 ? 0.0 : 1.0;
-		if (dot(own, right) + dot(normalize(MODEL_MATRIX[2].xyz), right) < 0.0) { at.x = 1.0 - at.x; right = -right; }
+		if (dot(own, right) + dot(vec3(to_z.x, 0.0, to_z.z) / broad, right) < 0.0) { at.x = 1.0 - at.x; right = -right; }
 		float lean = (1.0 - UV.y) * (1.0 - UV.y) * side * 0.1 * breeze * sin(anka_cloud_clock * 1.21 + dot(root.xz + anka_origin, vec2(0.24, 0.39)));
 		VERTEX = root + right * (at.x - 0.5) * wide + up * (1.0 - UV.y) * side + right * lean;
+		vec2 climbs = vec2(to_x.y * to_z.z - to_z.y * to_x.z, to_z.y * to_x.x - to_x.y * to_z.x) / (abs(turn) < 1e-8 ? 1.0 : turn);
+		VERTEX.y += dot(climbs, VERTEX.xz - root.xz);
 	} else {
 		right = normalize(MODEL_MATRIX[0].xyz);
 		up = -normalize(MODEL_MATRIX[2].xyz);

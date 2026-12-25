@@ -26,7 +26,7 @@ STYLES = {
         "wall": {"back": "blind"}, "garage": {"left": 0.3, "right": 0.3, "head": 0.5, "deep": 0.2, "back": "shutter", "slats": 0.5}, "door": {"left": 0.3, "right": 0.3, "head": 0.8, "deep": 0.2, "back": "shutter"},
         "low door": {"left": 0.2, "right": 0.2, "head": 0.25, "deep": 0.2, "back": "shutter"},
         "window": {"left": 0.5, "right": 0.5, "sill": 0.9, "head": 0.5, "deep": 0.1}, "piles": {"left": 0.1, "right": 0.1, "head": 0.2, "deep": 0.3, "back": "louvre"},
-        "gable": {"body": "hip", "inset": 0.0}, "hipped": {"body": "hip", "inset": 0.3}, "lean": {"body": "lean"}, "fence": {"body": "box"}},
+        "gable": {"body": "hip", "inset": 0.0}, "hipped": {"body": "hip", "inset": 0.3}, "lean": {"body": "lean"}, "cone": {"body": "cone"}, "fence": {"body": "box"}},
     "usual": "house", "lamps": ["door", "garage", "low door"], "room": {"door": [0.8, 1.95, "low door"], "low door": [0.8, 1.95], "garage": [2.2, 1.95]}, "yard": {"palette": "white", "high": 0.1},
     "roofs": {"roof": [{"warm": [1.7, 99], "skin": "clay"}, {"skin": "plain"}], "deck": [{"skin": "plain"}]},
     "choose": [{"warm": [1.7, 99], "style": {"tiled": 1}}],

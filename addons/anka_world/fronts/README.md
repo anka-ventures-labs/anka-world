@@ -60,6 +60,7 @@ One dictionary, usually a JSON file:
 | `quoin` | Corner stones, long and short by turns |
 | `awning`, `awning_drop` | Cloth over a shop in the stripes of slot 27, on arms |
 | `rail: "iron"`, `bracket` | Bellied bars every 0.13 m, and stones under the slab |
+| `body: "cone"` | The pointed roof of a round house, from the middle of its square to a circle that fills it |
 | `body: "mansard"`, `"dormer"` | A steep roof with `inset` below and `inset_deep` above, and a window in it. In `roof` of a style `"every": 3.0` sets one for each three metres of the front |
 
   Near by these are geometry with a shadow. As a strip far off they are drawn into the quad, with the shade below them, at no cost in triangles. `dry_coast` has `palazzo` as an example.

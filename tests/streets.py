@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
-from shapely import LineString, STRtree, box
+from shapely import LineString, Polygon, STRtree, box
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.streets import build as builder
@@ -289,6 +289,28 @@ def messy(work):
     assert "dirt" not in before[0] and (layers(), (made / "levels.bin").read_bytes()) == before, "a town changed its looks unasked"
     builder.build(work / "gravel", made, {**right, "dirt_roads": True})
     assert "dirt" in layers()
+    # So is concrete, as long and as broad as its way, and the paint lies on it as on asphalt.
+    with_("slab", (long, long + '<tag k="surface" v="concrete"/>'))
+    assert layers() == before[0] and "concrete" not in (made / "town.json").read_text(), "a town changed its looks unasked"
+    builder.build(work / "slab", made, {**right, "concrete_roads": True})
+    assert layers() - before[0] == {"concrete_road"}, layers()
+    # Beside asphalt, round a corner, and beside a square of concrete that is no road.
+    spot = lambda n, x, z: f'<node id="{n}" version="1" lat="{12 - z / 110628:.8f}" lon="{30 + x / 108902:.8f}"/>'
+    way = lambda n, nodes, *tags: f'<way id="{n}" version="1">' + "".join(f'<nd ref="{k}"/>' for k in nodes) + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags) + "</way>"
+    slabs = (("highway", "residential"), ("surface", "concrete"))
+    (work / "odd/map.osm").write_text('<osm version="0.6">' + "".join(spot(*s) for s in ((1, -40, 0), (2, 40, 0), (3, -40, 6.2), (4, 40, 6.2), (5, -30, -60), (6, 0, -60), (7, 0, -30), (8, 20, -50), (9, 25, -50), (10, 25, -45), (11, 20, -45)))
+        + way(1, (1, 2), *slabs) + way(2, (3, 4), ("highway", "residential"), ("surface", "asphalt")) + way(3, (5, 6, 7), *slabs) + way(4, (8, 9, 10, 11, 8), ("leisure", "pitch"), ("surface", "concrete")) + "</osm>")
+    sizes = {}
+    for asked in (False, True):
+        builder.build(work / "odd", made, {**right, "corner": 0.0, "ground": {"concrete": ["leisure=pitch"]}, "widths": {"residential": 3.0}, "concrete_roads": asked})
+        sizes[asked] = {k: float(np.abs(np.linalg.det(at[:, 1:, ::2] - at[:, :1, ::2])).sum() / 2) for k, (at, _) in surfaces(made).items()}
+    was, now = sizes[False], sizes[True]
+    assert abs(was["concrete"] - now["concrete"]) < 0.5 and now["concrete"] > 20, ("the square is gone", was, now)
+    assert abs(now["road"] + now["concrete_road"] - was["road"]) < 0.5, ("ground is lost", was, now)
+    # The asphalt from x = -38 to 38, and the corner of the other road.
+    inside = lambda name, where: sum(Polygon(t[:, ::2]).intersection(box(*where)).area for t in surfaces(made)[name][0])
+    assert inside("concrete_road", (-38, 3.2, 38, 9.2)) < 0.5 and inside("road", (-38, 3.2, 38, 9.2)) > 455, "concrete lies on asphalt"
+    assert abs(inside("concrete_road", (-3, -63, 3, -57)) - 36) < 0.2, "a corner of the concrete is asphalt"
     # Of two files with heights heights.json counts, and neither may have holes.
     folder = work / "gravel"
     np.savez(folder / "heights.npz", height=np.full((3, 3), 50.0), at=np.array([-240.0, -240.0]), step=240.0)
