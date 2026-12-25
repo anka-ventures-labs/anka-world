@@ -16,7 +16,10 @@ import cv2
 import numpy as np
 
 from tools.fronts import bake
+from tools.grounds import plan as grounds_, town as grounds_town
 from tools.planting import draw
+
+from tools.streets.ground import Mesh, Slope
 
 from . import views
 from .land import CODE, Land, away, points, walk
@@ -69,6 +72,21 @@ def suited(walls):
     return {**walls, "kinds": kinds, "styles": styles}
 
 
+def unsold(walls, name):
+    """The same style of house without shops: whoever has one on the ground floor gets the windows of the floor above there. Made when first asked for."""
+    own, whole = name + " without shops", bake.taken(walls["styles"], name)
+    zones = whole.get("zones", [])
+    def sells(cell):
+        if isinstance(cell, dict): return any(sells(v) for v in cell.values())
+        if isinstance(cell, list): return any(sells(v) for v in cell)
+        return isinstance(cell, str) and cell in walls["kinds"] and bake.taken(walls["kinds"], cell).get("room", 4.5) > 7
+    if not any(sells(z.get("rows", {})) for z in zones): return name
+    plain = next((z["rows"] for z in zones if not sells(z.get("rows", {}))), None)
+    if plain is None: return name
+    if own not in walls["styles"]: walls["styles"][own] = {**{k: v for k, v in whole.items() if k != "like"}, "zones": [{**z, "rows": plain} if sells(z.get("rows", {})) else z for z in zones]}
+    return own
+
+
 def varied(walls, seed=1):
     """Each paint a few times over, a little lighter or darker, warmer or colder, older or younger: no two neighbours bought the same tin."""
     many, how, dice = walls.get("vary", 1), walls.get("differ", {}), random.Random(seed)
@@ -102,6 +120,69 @@ class Dress:
         self.land = Land(town, 0.25 if side < 800 else 0.5 if side < 2200 else 1.0)
         self.rows = list(how["ground"]["rows"])
         self.taken, self.things, self.plants, self.trunks = {}, {}, {}, []
+        self.plots, self.yards, self.shut = [], set(), None
+
+    # Schools, temples and the like, each on a ground of its own: tools/grounds.
+
+    def grounds(self):
+        """Where their walls, gates, courts and paths are. Before all others, so that lamps and trees keep out of the gates."""
+        L, how = self.land, self.how.get("grounds") or {}
+        self.plots = grounds_town.planned(L, how)
+        if not self.plots: return []
+        flats, data, walls, names, boards, at = [], [], [], [], [], 0
+        ground = Slope(L.plan["slope"]) if L.plan["slope"] else Slope()
+        for k, one in enumerate(self.plots):
+            if not one.parts: continue
+            if one.how.get("lawn", "grass"):
+                for p in one.parts: self.how["ground"].setdefault("areas", []).append({"row": one.how.get("lawn", "grass"), "ring": [list(c) for c in p.exterior.coords]})
+            closed = one.how.get("edge", "none") != "none"
+            if closed:
+                self.yards |= {h[1] for h in one.inside}
+                if self.shut is None: self.shut = np.zeros(L.what.shape, np.uint8)
+                for p in one.parts: cv2.fillPoly(self.shut, [np.round((np.array(p.exterior.coords) - L.box[:2]) / L.cell - 0.5).astype(np.int32)], 1)
+            court = one.how.get("court", {})
+            for row, shape in ((court.get("row", "path"), one.court.difference(one.fields).difference(one.rounds)), (court.get("bands", {}).get("row", "path"), one.fields.difference(one.rounds)),
+                               ("grass", one.rounds), (one.how.get("path_row", "path"), one.paths.difference(one.court))):
+                if row not in self.rows: raise SystemExit(f"{one.name or one.kind} wants a ground called {row}. There are: {', '.join(self.rows)}")
+                mesh = Mesh()
+                for p in grounds_.polygons(shape, 0.3):
+                    x, z = p.representative_point().coords[0]
+                    mesh.level(p, ground, float(L.height(x, z) - L.base(x, z)) + 0.015)
+                if not mesh.count: continue
+                _, points_, _, _, index = mesh.piece(row)
+                flats.append({"row": row, "plot": k, "at": at, "points": len(points_), "corners": int(index.size)})
+                data += [np.asarray(points_, "<f4").tobytes(), np.asarray(index, "<u4").tobytes()]
+                at += points_.size + index.size
+            look = one.how.get("edge", "none")
+            for x, z, turn, long, last in one.edge:
+                self.put("edge " + look, (x, z), turn, 0)
+                self.things["edge " + look][-1] += [round(long / one.how.get("bay", 3.0), 4), 1, 1]
+            high = how.get("looks", {}).get(look, {}).get("high", 2.0)
+            for c in one.rows:
+                for a, b in zip(c, c[1:]):
+                    y = float(L.height(*((a + b) / 2)))
+                    walls.append([round(float(v), 3) for v in (*a, *b, y + high, y - 0.5)])
+                for p in c: self.put("pier " + look, p, 0, 0)
+            # Beside the gate, or on the beam over it.
+            beam = how.get("looks", {}).get(look, {}).get("gate", {}).get("arch", 0) > 0 and one.how.get("name", {}).get("on", "wall") == "wall"
+            for g in one.gates:
+                self.take(*g["at"], g["wide"] / 2 + 1)
+                for u in (3.0, 6.0): self.take(*(np.array(g["at"]) + g["out"] * u), g["wide"] / 2)
+                names.append({"plot": k, "look": look, "at": [round(float(v), 3) for v in (g["at"][0], L.height(*g["at"]), g["at"][1])], "turn": round(g["turn"], 4), "wide": round(g["wide"], 2), "post": g["post"],
+                              "main": g["main"], "drive": g["drive"], "name": one.name if "panel" in g or beam and g["main"] else "", **({"own": one.how["name"]} if "name" in one.how and ("panel" in g or beam and g["main"]) else {}), **({"panel": {**g["panel"], "at": [round(v, 3) for v in g["panel"]["at"]]}} if "panel" in g else {})})
+            if one.named: boards.append({"plot": k, "look": look, "name": one.name, "long": round(one.named["long"], 2), "turn": round(one.named["turn"], 4), **({"roof": True} if "top" in one.named else {}), **({"own": one.how["name"]} if "name" in one.how else {}),
+                                         "at": [round(float(v), 3) for v in (one.named["at"][0], one.named.get("top", L.height(*one.named["at"])), one.named["at"][1])]})
+            for x, z, paved in one.trees: self.take(x, z, 2.0)
+            for x, z, turn in one.benches: self.put("bench", (x, z), turn, 1.2)
+            for kind, x, z, turn in one.things: self.put(kind, (x, z), turn, 1.2)
+            for x, z in one.beds: self.take(x, z, 0.4)
+        (self.out / "grounds.bin").write_bytes(b"".join(data))
+        (self.out / "grounds.json").write_text(json.dumps({"flats": flats, "walls": walls, "gates": names, "boards": boards}, ensure_ascii=False, separators=(",", ":")) + "\n")
+        return [one.said for one in self.plots]
+
+    def outside(self):
+        """Houses that stand on no closed ground: nobody parks, sells or eats before the others."""
+        return [h for h in self.land.houses if h["id"] not in self.yards]
 
     # The ground, seen from above.
 
@@ -116,6 +197,13 @@ class Dress:
         lawn = L.what == CODE["grass"]
         if "grass" in self.rows: lawn |= (L.what == CODE["ground"]) & (kind == self.rows.index("grass"))
         if "split" in how: lawn |= (kind == SPLIT) & (L.off_road > how["split"]["metres"][0]) & (L.off_house > how["split"]["metres"][1]) & (L.what == CODE["ground"])
+        # No blade grows through the paving of a court.
+        for one in self.plots:
+            for p in grounds_.polygons(one.hard.difference(one.rounds)) if one.parts else []:
+                paved = np.zeros(lawn.shape, np.uint8)
+                pix = lambda r: np.round((np.array(r.coords) - L.box[:2]) / L.cell - 0.5).astype(np.int32)
+                cv2.fillPoly(paved, [pix(p.exterior), *[pix(h) for h in p.interiors]], 1)
+                lawn &= paved == 0
         into = away(~lawn, L.cell) if lawn.any() else np.zeros(lawn.shape, np.float32)
         self.save("lawn.bin", np.clip(into * 100, 0, 255).round(), L.raised * 255)
         self.lawns = bool(lawn.any())
@@ -332,6 +420,8 @@ class Dress:
                     spot = p + out * (s[k] + kerb)
                     if wide < max(walk_, kerb + 0.2) or what[min(k + 2, len(what) - 1)] not in (CODE["pavement"], CODE["kerb"], CODE["path"], CODE["grass"], CODE["ground"]): continue
                     if L.off(L.off_road, *spot) < kerb * 0.6: continue
+                    # The drives of a school are streets on the map, but the town sets no posts and plants no trees along them.
+                    if self.shut is not None and L.off(self.shut, *spot): continue
                     yield spot, -out, left, float(wide), road
 
     def put(self, kind, spot, turn, gap, size=1.0, lift=0.0):
@@ -383,6 +473,17 @@ class Dress:
         for name in how["street"]["kinds"], how["yard"]["kinds"]:
             for k in name:
                 if k not in sheet: raise SystemExit(f"The pack wants the plant {k}, which its plants do not have: {', '.join(sheet)}")
+        # Grounds of schools and the like were planned before all this. In paving a tree stands in an edging.
+        for one in self.plots:
+            said, low = one.how.get("trees", {}), [k for k in how["yard"]["kinds"] if tall[k][0] < 3] or [k for k in tall if tall[k][0] < 3]
+            high = {k: v for k, v in (said.get("kinds") or {k: v for k, v in how["street"]["kinds"].items() if tall[k][0] >= 3}).items() if k in sheet}
+            kind = self.pick(high) if high else None
+            for x, z, paved in one.trees if kind else []:
+                size = min(self.dice.uniform(*said.get("size", [0.6, 0.85])), max(float(one.around.solid.distance(grounds_.Point(x, z))) - 0.3, 0.6) / tall[kind][1])
+                grown(kind, x, z, size)
+                if paved and not (said.get("court") or {}).get("round"): self.put("pit", (x, z), 0.0, 0)
+                if paved and (said.get("court") or {}).get("stakes"): self.put("stakes", (x, z), float(self.dice.uniform(0, 6.28)), 0)
+            for x, z in one.beds if low else []: self.tree(str(self.dice.choice([k for k in one.how.get("shrubs", low) if k in sheet] or low)), x, z, self.dice.uniform(*one.how.get("shrub_size", [0.4, 0.6])))
         # A street may have trees of its own, by its name or by its kind.
         streets, mine, order = L.streets(), {}, {}
         for road, lanes in sorted(streets.items()):
@@ -438,6 +539,8 @@ class Dress:
             self.take(x, z, 2.0)
         yard = how["yard"]
         free = np.isin(L.what, [CODE["grass"], CODE["wood"]]) | (L.what == CODE["ground"]) & (L.off_road > 2.0)
+        # Whoever has a ground with an edge has planted it already.
+        if self.shut is not None: free &= self.shut == 0
         free &= (L.off_house > 2.6) & (L.off_road > 1.2) & (away(L.what == CODE["path"], L.cell) > 1.0)
         spots = np.argwhere(free)
         want = int(len(spots) * L.cell ** 2 / yard["gap"] ** 2 * 1.4 * yard["share"])
@@ -452,7 +555,7 @@ class Dress:
         # In a tub beside a door.
         tubs = how.get("tubs")
         if tubs:
-            for house in L.houses:
+            for house in self.outside():
                 for f in house["fronts"]:
                     a, b = np.array(f[:2]), np.array(f[2:4])
                     long = np.hypot(*(b - a))
@@ -493,6 +596,8 @@ class Dress:
                     else:
                         if len(part) > 2: lines.append(("sidewalk", part))
                         part = [spot] if spot is not None else []
+        if self.plots: lines = [(kind, list(p)) for kind, p in grounds_.mended(lines, self.plots)]
+        shut = grounds_.closed(self.plots)
         # From where one ends to the next, if no house stands between.
         ends = [(k, e, l[e]) for k, (_, l) in enumerate(lines) for e in (0, -1)]
         spots = np.array([e[2] for e in ends]).reshape(-1, 2)
@@ -502,14 +607,14 @@ class Dress:
             for j in np.argsort(d)[1:6]:
                 if d[j] > 16 or ends[j][0] == k or j < i: continue
                 between = p + np.outer(np.linspace(0, 1, 12), spots[j] - p)
-                if L.off(L.off_house, between[:, 0], between[:, 1]).min() > 0.4: over.append(("crossing" if (L.at(between[:, 0], between[:, 1]) == CODE["road"]).any() else "sidewalk", [p, spots[j]]))
+                if L.off(L.off_house, between[:, 0], between[:, 1]).min() > 0.4 and not shut(p, spots[j]): over.append(("crossing" if (L.at(between[:, 0], between[:, 1]) == CODE["road"]).any() else "sidewalk", [p, spots[j]]))
         return [{"kind": kind, "points": [round(float(c), 2) for p in line for c in p]} for kind, line in lines + over]
 
     def scooters(self):
         """Rows of them before the houses, nose to the wall, where people can still pass."""
         L, how = self.land, self.how["things"].get("scooter")
         if not how: return
-        for house in L.houses:
+        for house in self.outside():
             for f in house["fronts"]:
                 a, b = np.array(f[:2]), np.array(f[2:4])
                 long = np.hypot(*(b - a))
@@ -574,7 +679,7 @@ class Dress:
         free = [CODE[k] for k in ("pavement", "path", "kerb", "ground")]
         walls = how["wall"] if isinstance(how["wall"], list) else [how["wall"]]
         # A row of shops is one house on many maps, and one group before a hundred metres of them looks forsaken: `each` "shop" asks every shop.
-        fronts = [(np.array(f[:2]), np.array(f[2:4])) for house in L.houses for f in house["fronts"]]
+        fronts = [(np.array(f[:2]), np.array(f[2:4])) for house in self.outside() for f in house["fronts"]]
         if how.get("each") == "shop": fronts = [one for a, b in fronts for one in self.shops(a, b) or [(a, b)]]
         for a, b in fronts:
             long = np.hypot(*(b - a))
@@ -683,7 +788,7 @@ class Dress:
         """Where a house stands back from the pavement, its yard is closed off with a gate."""
         L, how, dice = self.land, self.how["things"].get("gate"), self.dice
         if not how: return
-        for house in L.houses:
+        for house in self.outside():
             for f in house["fronts"][:1]:
                 a, b = np.array(f[:2]), np.array(f[2:4])
                 long = np.hypot(*(b - a))
@@ -704,7 +809,7 @@ class Dress:
         """Cars on the paving before houses, along the wall in rows so many metres out, where a cart and two people still pass."""
         L, how = self.land, self.how["things"].get("car")
         if not how: return
-        for house in L.houses:
+        for house in self.outside():
             for f in house["fronts"]:
                 a, b = np.array(f[:2]), np.array(f[2:4])
                 long = np.hypot(*(b - a))
@@ -755,6 +860,8 @@ class Dress:
             else: raise SystemExit("No rule of the pack takes a house of " + str(size))
             dice = random.Random(row["id"])
             name = dice.choices(list(rule["style"]), list(rule["style"].values()))[0]
+            # Nobody sells telephones out of a school.
+            if row["id"] in self.yards and row["id"] not in walls.get("named", {}): name = unsold(walls, name)
             choice[row["id"]] = walls.get("named", {}).get(row["id"], name)
             count[name] = count.get(name, 0) + 1
         said = bake.bake(self.town, walls, choice, self.out / "fronts")
@@ -794,6 +901,8 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     d = Dress(town, how, seed)
     d.out = out
     report = {"pack": said}
+    yards = d.grounds()
+    if yards: report["grounds"] = yards
     d.ground()
     d.furniture()
     report["mended"] = d.mended()
@@ -840,6 +949,12 @@ def own_views(town, path, posts=()):
     made = [{**r, "from": "chosen by rule"} for r in views.rows(views.choose(Land(town), posts))]
     if made: path.write_text("[\n" + ",\n".join("  " + json.dumps(r) for r in made) + "\n]\n")
     return len(made)
+
+
+def plots(town, name="by latitude", over=None):
+    """The grounds of a town as dress() will lay them, for tools that come before it: the same words, the same plots. See tools/grounds/plan.py for what each has."""
+    land = grounds_town.Bare(town)
+    return grounds_town.planned(land, laid(pack(name, land.plan["latitude"])[1], {k: v for k, v in (over or {}).items() if k not in ("about", "from")}).get("grounds") or {})
 
 
 def for_place(town):

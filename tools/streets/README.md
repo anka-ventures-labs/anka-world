@@ -70,7 +70,7 @@ everybody is better corrected in OpenStreetMap itself.
 | `lanes`, `oneway`, `turn:lanes`, `maxspeed`, `parking:both`, `motorcar`, `motorcycle`, `access`, turn restrictions | As [described](https://wiki.openstreetmap.org/wiki/Key:highway) |
 
 `rules.json` holds what is usual in a region: the driving side, which has no default, kerb height, storey, usual widths and speeds, paint, how
-round a corner is. A place gives only what differs. Look the numbers up in the country's road standard and write down which one it was.
+round a corner is, and `plots`: tags of outlines that are the ground of a school, a temple and so on, for [tools/grounds](../grounds/README.md). A place gives only what differs. Look the numbers up in the country's road standard and write down which one it was.
 
 ## Ground that is not level
 

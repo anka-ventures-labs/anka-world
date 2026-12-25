@@ -323,6 +323,25 @@
   "meters": {"style": {"many": 1}},
   "litter": {"per_ten_metres": 3.0, "under_tree": 5, "leaf": 0.026, "leaves": 30, "twigs": 3, "tones": [[0.42, 0.33, 0.19], [0.3, 0.23, 0.13], [0.5, 0.44, 0.2]]}
  },
+ "grounds": {
+  "about": "What stands round a school, a temple and the like, and in it: tools/grounds. The map gives the outline and the name, all the rest is a rule",
+  "kinds": {
+   "school": {"edge": "bars", "bay": 3.0, "gate": {"wide": 8.0, "small": 2.6, "post": 0.9, "many": 1}, "panel": {"long": 5.2}, "court": {"border": 2.4, "reach": 26.0, "row": "path"}, "path": 3.0,
+    "trees": {"edge": {"every": 7.0}, "court": {"every": 8.0}}, "beds": {"every": 0.6}, "hedge": {}, "benches": {"every": 15.0}, "racks": 6, "flag": true, "porch": true},
+   "kindergarten": {"edge": "bars", "bay": 3.0, "gate": {"wide": 5.0, "small": 2.4, "post": 0.7, "many": 1}, "panel": {"long": 4.2}, "court": {"border": 2.4, "reach": 10.0, "row": "path"}, "path": 2.4,
+    "trees": {"edge": {"every": 6.0}, "court": {"every": 9.0}}, "beds": {"every": 0.6}, "hedge": {}, "benches": {"every": 12.0}, "flag": true, "porch": true},
+   "hospital": {"edge": "bars", "bay": 3.0, "gate": {"wide": 8.0, "small": 2.6, "post": 0.9, "many": 2}, "panel": {"long": 5.2}, "court": {"border": 6.0, "reach": 9.0, "row": "path"}, "path": 3.6,
+    "trees": {"edge": {"every": 8.0}, "along": {"every": 9.0}}, "beds": {"every": 0.6}, "hedge": {}, "benches": {"every": 18.0, "lanes": true}, "porch": true},
+   "temple": {"edge": "wall", "bay": 3.0, "gate": {"wide": 3.4, "small": 2.0, "post": 0.8, "many": 1}, "court": {"border": 4.0, "reach": 8.0, "row": "path"}, "path": 2.6,
+    "trees": {"edge": {"every": 9.0, "in": 2.4}}, "benches": {"every": 20.0}},
+   "office": {"edge": "bars", "bay": 3.0, "gate": {"wide": 6.0, "small": 2.4, "post": 0.8, "many": 1}, "panel": {"long": 4.6}, "court": {"border": 2.0, "reach": 14.0, "row": "path"}, "path": 3.0,
+    "trees": {"edge": {"every": 8.0}}, "beds": {"every": 0.6}, "benches": {"every": 20.0}, "flag": true, "porch": true},
+   "campus": {"edge": "none", "path": 3.0, "trees": {"along": {"every": 9.0}, "groups": {"every": 24.0, "many": [3, 5], "apart": 6.0}}, "beds": {"every": 0.6}, "benches": {"every": 24.0, "lanes": true}},
+   "estate": {"edge": "none", "path": 2.4, "trees": {"along": {"every": 9.0}, "groups": {"every": 24.0, "many": [3, 5], "apart": 5.0}}, "beds": {"every": 0.6}, "benches": {"every": 28.0, "lanes": true}}
+  },
+  "together": [],
+  "looks": {"bars": {}, "wall": {"base": 1.9, "high": 1.9, "pier_high": 2.1, "tone": "e3d3a4", "cap": "8a4a36", "gate": {"leaf": "none", "arch": 0.7, "pier_high": 3.1}}}
+ },
  "night": {
   "tones": [0.55, 0.3, 0.15],
   "homes": 2.3,

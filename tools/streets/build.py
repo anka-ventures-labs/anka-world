@@ -71,6 +71,20 @@ def fronts(houses, streets):
             house["fronts"].append([*np.round(p, 2).tolist(), *np.round(q, 2).tolist(), name])
 
 
+def grounds(town, rules, roads):
+    """The outlines of schools, temples and the like with their names, for tools/grounds: whatever `plots` in the rules asks for by its tags, with the footways that the map has in them. A house that has the tag itself is no ground."""
+    out, foot = [], [r.line for r in roads if r.foot and r.tags.get("footway") != "sidewalk"]
+    for kind, wanted in rules.get("plots", {}).items():
+        for name, tags, shape in town.areas(wanted):
+            if "building" in tags or any(p["id"] == name for p in out): continue
+            for p in polygons(shape.intersection(town.box)):
+                if p.area < rules["plot_area"]: continue
+                ring = lambda r: np.round(np.array(r.coords)[:-1], 2).tolist()
+                walks = [np.round(np.array(l.coords), 2).tolist() for f in foot if f.intersects(p) for c in [f.intersection(p)] for l in getattr(c, "geoms", [c]) if l.geom_type == "LineString" and l.length > 4]
+                out.append(dict(id=name, kind=kind, name=tags.get("name", ""), ring=ring(p.exterior), **({"holes": [ring(h) for h in p.interiors]} if p.interiors else {}), **({"walks": walks} if walks else {})))
+    return out
+
+
 def made_here(out):
     """The files of an earlier town in that folder, or None if there is none. Its own town.json says so, and names them."""
     try: plan = json.loads((out / "town.json").read_text())
@@ -199,7 +213,9 @@ def build(folder, out, more=None, changes=None):
                                         middle=[round(h["shape"].centroid.x, 2), round(h["shape"].centroid.y, 2)], fronts=h["fronts"]) for h in houses])
     trees = [np.round(town.at[k[5:]], 2).tolist() for k, t in town.tags.items() if k.startswith("node/") and t.get("natural") == "tree" and town.box.contains_properly(box(*town.at[k[5:]], *town.at[k[5:]]))]
     drive = [r for r in rows if "junction" not in r]
+    plots = grounds(town, rules, made["roads"].values())
     report = dict(
+        **({"grounds": len(plots)} if plots else {}),
         streets=len({r["road"] for r in drive}), lanes=len(drive), turns=len(rows) - len(drive), buildings=len(houses),
         heights_known=sum(h["known"] not in ("guess", "estimate") for h in houses), heights_estimated=sum(h["known"] == "estimate" for h in houses), triangles=sum(s["triangles"] for s in sections),
         # Bridges over a street and tunnels, which are not there.
@@ -218,7 +234,7 @@ def build(folder, out, more=None, changes=None):
         packed=True, slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], **(over(slope, dict(heights, y=land)) if rules["country"] else dict(y=np.round(slope.y, 3).ravel().tolist()))),
         # The rest of the ground, for addons/anka_world/landscape: a height at every point of its grid, then a one for every cell that is drawn here.
         **(dict(land=dict(file="land.bin", **{k: heights[k] for k in ("cell", "x", "z", "columns", "rows")}, **how)) if rules["country"] else {}),
-        sections=sections, trees=trees, report=report, rules=rules, changes=changes or {}, map=source))
+        sections=sections, trees=trees, **({"plots": plots} if plots else {}), report=report, rules=rules, changes=changes or {}, map=source))
     target.mkdir(exist_ok=True)
     old = made_here(target) or []
     if any((target / new.name).exists() and target / new.name not in old for new in out.iterdir()): raise SystemExit(f"{target} holds other files with the names of a town. The new one is in {out}")

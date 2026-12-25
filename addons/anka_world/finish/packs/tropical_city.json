@@ -197,6 +197,10 @@
   "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
   "assets": ["assets/people/walkers_summer", "assets/goods/shops", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
  },
+ "grounds": {
+  "together": ["Mầm non", "Tiểu học", "Trung học", "cơ sở", "phổ thông", "Đại học", "Cao đẳng", "Học viện", "Bệnh viện", "Phòng khám", "Đa khoa", "Uỷ ban", "Nhân dân"],
+  "looks": {"wall": {"tone": "e6c878"}}
+ },
  "things": {
   "trim": {
    "pipes": {"share": 0.7, "tones": ["8f9189", "5c86a0", "9a9a94", "7d7a70"]},

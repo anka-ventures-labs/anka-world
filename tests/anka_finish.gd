@@ -12,6 +12,7 @@ const Gather := preload("res://addons/anka_world/roadside/gather.gd")
 const Trade := preload("res://addons/anka_world/roadside/trade.gd")
 const Life := preload("res://addons/anka_world/streets/life.gd")
 const Seams := preload("res://addons/anka_world/paving/seams.gd")
+const Grounds := preload("res://addons/anka_world/roadside/grounds.gd")
 const Wet := preload("res://addons/anka_world/weather/wet.gd")
 var ok := true
 
@@ -110,6 +111,32 @@ func things() -> void:
 	near.free()
 
 
+# Its edge stops whoever comes, and each gate lets one through, as far as the door.
+func school(finish: Node3D, footing: RefCounted) -> void:
+	var asked := 0
+	for w in finish.grounds.book.walls:
+		var a := Vector3(w[0], w[5] + 0.5, w[1])
+		var b := Vector3(w[2], w[5] + 0.5, w[3])
+		var aside := (b - a).normalized().cross(Vector3.UP) * 0.8
+		for k in maxi(1, int(a.distance_to(b))):
+			var p := a.lerp(b, (k + 0.5) / maxi(1, int(a.distance_to(b))))
+			asked += 1
+			if footing.hit(p - aside, p + aside, 0.2) < 0: check(false, "One walks through the edge at %s" % p)
+	for row in finish.grounds.book.gates:
+		var pose := Transform3D(Basis(Vector3.UP, row.turn), Vector3(row.at[0], row.at[1], row.at[2]))
+		check(finish.life(null).clear.any(func(c): return c[0].distance_to(pose * Vector3(0, -row.at[1], 4.5)) < 0.1 and c[1] > row.wide * 0.5), "Somebody may park before the gate at %s" % [row.at])
+		check(footing.opens(pose * Vector3(0, 0, 1.0), pose * Vector3(0, 0, -1.5), 0.25, 0.2), "The gate at %s is shut" % [row.at])
+		check(not footing.opens(pose * Vector3(row.wide * 0.5 + row.post * 0.5, 0, 1.2), pose * Vector3(row.wide * 0.5 + row.post * 0.5, 0, -1.2), 0.2, 0.2), "One walks through its pier")
+	check(asked > 100 and finish.grounds.find_children("court*", "MeshInstance3D", false, false).size() >= 1, "%d metres of edge" % asked)
+	for node: MeshInstance3D in finish.grounds.find_children("court*", "MeshInstance3D", false, false):
+		var f := node.mesh.get_faces()
+		for i in range(0, f.size(), 3): check((f[i + 2] - f[i]).cross(f[i + 1] - f[i]).y > -1e-4, "A court looks down")
+	# Slid to one side, a gate leaves its middle free, and so does one with leaves.
+	for leaf in ["lattice", "bars"]:
+		var box: AABB = Grounds.gate({"gate": {"leaf": leaf}}, {"wide": 8.0, "post": 0.9, "main": true}).get_aabb()
+		check(absf(box.size.x - 9.92) < 0.05 and box.end.z < 0.6, "A gate opens onto the street: %s" % box)
+
+
 func run() -> void:
 	var work := OS.get_cmdline_user_args()[0]
 	small_things()
@@ -134,9 +161,13 @@ func run() -> void:
 		# A trunk stops whoever walks into it. So does a lamp.
 		var things: Dictionary = finish._things
 		for kind in ["lamp", "tub"]:
-			for row in things[kind].slice(0, 5):
+			# Nobody sets tubs before the houses of a school.
+			check(things.has(kind) or name == "town_high", "%s: no %s" % [name, kind])
+			for row in things.get(kind, []).slice(0, 5):
 				var at := Vector3(row[0], row[1], row[2])
 				check(town.footing._stands(at - Vector3(1, 0, 0), at, 0.25), "%s: one walks through a %s" % [name, kind])
+		if name == "town_high": school(finish, town.footing)
+		else: check(finish.grounds == null or finish.grounds.book.is_empty(), "A school out of nothing")
 		# A shader of a place asks what lies where by name, and not in a map that the streets are paved by.
 		var asks := ShaderMaterial.new()
 		asks.shader = Shader.new()

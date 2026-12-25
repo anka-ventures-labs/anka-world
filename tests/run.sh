@@ -353,6 +353,7 @@ if part streets; then
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/streets.py "$work"
   python3 tests/streets_sources.py build
+  python3 tests/grounds.py
   python3 tests/finish.py "$work"
   python3 tests/town_checks.py "$work"
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_finish.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }

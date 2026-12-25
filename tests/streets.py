@@ -23,7 +23,7 @@ from tools.streets.ground import FLUSH, HOUSE, RAISED, WET, Slope
 from tools.streets.town import Plane, beneath, meets_again, swept
 
 
-def quarter(folder, lat, lon, turn, yard=0, close=False):
+def quarter(folder, lat, lon, turn, yard=0, close=False, school=""):
     """A main road crossed by a street with lights, an alley, a one-way street, houses, a yard, a park and a pond. `close`: houses wall to wall, one like a wedge, one that is turned, and one in the yard of another."""
     plane, c, s = Plane(lat, lon), math.cos(math.radians(turn)), math.sin(math.radians(turn))
     nodes, ways, relations, spot = [], [], [], {}
@@ -65,6 +65,8 @@ def quarter(folder, lat, lon, turn, yard=0, close=False):
         way([(-90, -80), (-20, -80), (-20, -12), (-90, -12), (-90, -80)], leisure="park")                    # 12
         way([(-70, -60), (-50, -60), (-50, -40), (-70, -40), (-70, -60)], natural="water")                   # 13
     node(-30, -30, natural="tree")
+    # Round two of the houses and a part of a third, with a bend, over the pavements of two streets.
+    if school: way([(-97, 5), (-5, 5), (-5, 57), (-64, 57), (-64, 40), (-97, 40), (-97, 5)], amenity="school", name=school)
     relations.append(([("way", 10, "outer"), ("way", 11, "inner")], {"type": "multipolygon", "building": "yes", "height": "15"}))
     text = ['<osm version="0.6">']
     say = lambda tags: "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items())
@@ -418,9 +420,12 @@ if __name__ == "__main__":
     subprocess.run([sys.executable, "-c", "import sys; sys.modules['scipy'] = None; import tools.streets.build as b; b.build(*sys.argv[1:3], dict(side='right'))", work / "level", work / "none"], cwd=Path(__file__).resolve().parent.parent, check=True)
     # The same quarter a hundred metres up, and one with a yard so large that one can walk about in it for long.
     high = work / "high"
-    shutil.copytree(work / "level", high, dirs_exist_ok=True)
+    quarter(high, 12.0, 30.0, 0, school="Invented School")
     (high / "heights.json").write_text(json.dumps(dict(cell=8, x=-240, z=-240, columns=61, rows=61, y=[100.0] * 3721)))
-    builder.build(high, work / "town_high", dict(side="right"))
+    made = builder.build(high, work / "town_high", dict(side="right"))
+    plots = json.loads((work / "town_high/town.json").read_text())["plots"]
+    assert made["grounds"] == 1 and [(p["kind"], p["name"], len(p["ring"])) for p in plots] == [("school", "Invented School", 6)], plots
+    assert "plots" not in json.loads((work / "town_right/town.json").read_text())
     quarter(work / "large", 12.0, 30.0, 0, yard=45)
     builder.build(work / "large", work / "town_yard", dict(side="right"))
     # A strip to park on where the map is silent, as wide as it is said to be, for the kinds of street that are named.

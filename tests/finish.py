@@ -42,7 +42,11 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
             for x, y, z, _, _, wide, high, _, *_ in rows:
                 assert float(L.off(L.off_house, x, z)) < (0.8 if kind == "spill" else 0.4) and 0 < high < 60 and wide < 90 and y > float(L.base(x, z)) - 0.4, (town, kind, x, y, z, float(L.off(L.off_house, x, z)), wide, high)
             continue
-        for x, y, z, _, size in rows:
+        # A way in stands with its back at a wall.
+        if kind == "porch":
+            assert all(float(L.off(L.off_house, r[0], r[2])) < 0.4 for r in rows)
+            continue
+        for x, y, z, _, size, *_ in rows:
             here = FINISH[int(L.at(x, z))]
             assert here not in ("house", "water", ""), (town, kind, here)
             assert (here == "road") == (kind in ("drain", "manhole")), (town, kind, here)
@@ -195,6 +199,25 @@ assert (land == dress.SPLIT).any() and (land == d.rows.index("sand")).any()
 lies = cv2.imdecode(np.fromfile(work / "known/lies.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2]
 step = round(1 / d.land.cell)
 assert (lies == d.land.what[step // 2::step, step // 2::step]).all() and len(np.unique(lies)) > 4, np.unique(lies)
+# The school of one of them: its edge is shut but for the gates, its walks lead out of them and onto a footway, and nobody parks or sells inside.
+report, there = dress.dress(work / "town_high", again, "temperate_brick")
+book = json.loads((again / "grounds.json").read_text())
+said, = report["grounds"]
+assert said["name"] == "Invented School" and said["houses"] == 3 and said["gates"] >= 1 and said["edge_metres"] > 150 and said["trees"] > 4 and said["benches"] and not (work / "finish_town_left/grounds.json").exists(), said
+assert [g["name"] for g in book["gates"] if g["main"]] == ["Invented School"]
+# Whoever plants before the town is dressed gets the same plots.
+before, = dress.plots(work / "town_high", "temperate_brick")
+assert before.said == there.plots[0].said and before.trees == there.plots[0].trees and before.shape.equals(there.plots[0].shape)
+walls = [np.array(w[:4]).reshape(2, 2) for w in book["walls"]]
+paths = [np.array(p["points"]).reshape(-1, 2) for p in json.loads((again / "paths.json").read_text())["lines"]]
+cross = lambda a, b, p, q: np.linalg.det([b - a, p - a]) * np.linalg.det([b - a, q - a]) < 0 and np.linalg.det([q - p, a - p]) * np.linalg.det([q - p, b - p]) < 0
+assert not any(cross(a, b, p, q) for c in paths for p, q in zip(c, c[1:]) for a, b in walls), "A footway through a wall"
+for g in book["gates"]:
+    at, out = np.array(g["at"])[::2], np.array([math.sin(g["turn"]), math.cos(g["turn"])])
+    way = next(c for c in paths if any(cross(p, q, at - out[::-1] * [1, -1] * g["wide"] / 2, at + out[::-1] * [1, -1] * g["wide"] / 2) for p, q in zip(c, c[1:])))
+    assert sum(min(np.hypot(*(way[0] - c[k])) for k in (0, -1)) < 0.5 for c in paths if c is not way) >= 1, "The walk through a gate ends on no footway"
+assert not any(there.shut[tuple(np.array(there.land.index(r[0], r[2])[:2])[::-1])] for k in ("scooter", "stool", "cart") for r in there.things.get(k, []))
+print("PASS a school with", said["edge_metres"], "m of edge and", said["gates"], "gates")
 for town in ("town_left", "town_high", "town_right"):
     wet = cv2.imdecode(np.fromfile(work / f"finish_{town}/lies.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2] == CODE["water"]
     assert abs(int(wet.sum()) - 400) < 45, f"The pond of {town} has {wet.sum()} square metres"

@@ -16,6 +16,7 @@ python3 -m tools.finish.views TOWN VIEWS.json                                  #
 | `sky.bin` | Share of the sky over every spot, height of what stands there, height of the ground: 16 directions, 50 m |
 | `plants.bin`, `things.json`, `paths.json` | Trees and shrubs, furniture, lines to walk along |
 | `fronts/` | Records of `tools/fronts` |
+| `grounds.json`, `grounds.bin` | Edges, gates, names and courts of schools and the like: [tools/grounds](../grounds/README.md). Only in a town that has some |
 
 The same town and the same words give the same bytes. `land.py` reads a built town as a picture from above, for tools of a place too.
 

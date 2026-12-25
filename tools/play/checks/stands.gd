@@ -9,7 +9,7 @@ extends SceneTree
 
 const Footing := preload("res://addons/anka_world/streets/footing.gd")
 # On walls and in the air, with sizes of their own.
-const HUNG := ["wires", "downpipe", "spout", "gutter", "meters", "step", "creeper", "climber", "spill"]
+const HUNG := ["wires", "downpipe", "spout", "gutter", "meters", "step", "creeper", "climber", "spill", "porch"]
 
 # A cover beside a kerb and a gate where the pavement ends may lie as high as either side.
 const NEAR := [Vector2.ZERO, Vector2(0.3, 0), Vector2(-0.3, 0), Vector2(0, 0.3), Vector2(0, -0.3)]
