@@ -44,6 +44,7 @@ func run(args: PackedStringArray) -> void:
 	built_on_another(args[0])
 	standing(args[0])
 	mirrored(args[0])
+	looked_at(args[0])
 	if failed == 0: print("ANKA STREET LIFE OK")
 	quit(mini(failed, 1))
 
@@ -590,7 +591,7 @@ func built_on_another(work: String) -> void:
 	var rows := range(3).map(func(i): return {"id": i, "model": i, "at": Transform3D(Basis(), Vector3(i * 3, 0, -5)), "v": 0.0})
 	fleet.dress(shelf_rows)
 	fleet.prepare()
-	for i in 4: fleet.show_rows(rows, 0.0, 0.0, eye)
+	for i in 20: fleet.show_rows(rows, 0.0, 0.0, eye)
 	check(fleet.cars.size() == 3 and fleet.cars[0].body.node("body", "paint").mesh == fleet.cars[2].body.node("body", "paint").mesh, "three whole ones, read on another thread")
 	check(fleet.credits() == "Plain, by somebody", "one line for whoever made it")
 	fleet.near = 0.1
@@ -740,6 +741,63 @@ func standing(work: String) -> void:
 	for node in [quick, plain, eye]: node.free()
 
 
+# Whole are those that one sees, the largest in the picture first. Whoever turns the head finds them there soon, one after the other, and those behind go only if their places are needed.
+func looked_at(work: String) -> void:
+	var fleet := Fleet.new()
+	root.add_child(fleet)
+	fleet.near = 18.0
+	fleet.most = 2
+	var rows := []
+	for spot in [["near", 0.0, -6.0], ["next", 2.5, -9.0], ["third", -3.0, -13.0], ["behind", 0.5, 4.0], ["behind too", -2.5, 7.0], ["far", 0.0, -30.0]]:
+		rows.append({"id": spot[0], "model": 0, "at": Transform3D(Basis(), Vector3(spot[1], 0, spot[2])), "v": 0.0})
+	fleet.dress([{"folder": work.path_join("shelf/plain"), "paints": ["#203070"]}], rows)
+	fleet.prepare()
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	var names := func(): return ",".join(fleet.cars.keys().map(func(id): return str(id)))
+	var look := func(angle: float, frames: int) -> int:
+		eye.rotation.y = angle
+		var swaps := 0
+		for i in frames:
+			var was: Array = fleet.cars.keys()
+			fleet.show_rows(rows, 1.0 / 60, 1.0 / 60, eye)
+			for id in fleet.cars: swaps += int(not was.has(id))
+			if fleet.cars.size() > was.size() + 1: swaps += 100
+		return swaps
+	check(look.call(0.0, 1) == 1 and fleet.waits == 1, "one in the first frame, and it says that one is to come: %d" % fleet.waits)
+	look.call(0.0, 30)
+	check(fleet.cars.has("near") and fleet.cars.has("next") and fleet.cars.size() == 2 and fleet.waits == 0, "the two largest before the eye, and not the nearest, which is behind: " + names.call())
+	# A look over the shoulder and back swaps nobody, and neither does an eye that wavers at the edge of a car.
+	check(look.call(PI, 45) == 0 and look.call(0.0, 60) == 0, "a glance back changes who is whole: " + names.call())
+	check(look.call(PI, 200) == 2 and fleet.cars.has("behind") and fleet.cars.has("behind too"), "who looks back for long finds them whole there: " + names.call())
+	look.call(0.0, 200)
+	var swaps := 0
+	for i in 40: swaps += look.call(0.9 if i % 2 else 1.1, 8)
+	check(swaps <= 2, "%d swaps while the eye wavers" % swaps)
+	# What a mirror shows counts as seen.
+	look.call(0.0, 200)
+	fleet.most = 3
+	var back := Camera3D.new()
+	root.add_child(back)
+	back.rotation.y = PI
+	back.fov = 30.0
+	fleet.eyes = [back]
+	look.call(0.0, 60)
+	check(fleet.cars.has("behind") and fleet.cars.size() == 3, "who stands in the mirror is whole: " + names.call())
+	# For a picture they are there at once. One without traffic has no more to ask.
+	fleet.eyes = []
+	look.call(0.0, 200)
+	eye.rotation.y = PI
+	var traffic := Traffic.new()
+	fleet._traffic = traffic
+	fleet.distant.add_child(Node3D.new())
+	fleet.standing = rows
+	fleet.complete(eye)
+	check(fleet.cars.has("behind") and fleet.cars.has("behind too") and fleet.waits == 0, "all whole for a picture: " + names.call())
+	check(is_equal_approx(fleet.distant.models.values()[0].node.material_override.get_shader_parameter("coat_rough"), 0.35), "the coat of copies")
+	for node in [fleet, eye, back]: node.free()
+
+
 # The paint of all vehicles near mirrors one picture of the street: whole ones say where they stand, light copies use it and are in it, and who looks back over his tail sees them.
 func mirrored(work: String) -> void:
 	var mirror := Fleet.Car.Surroundings.new()
@@ -755,7 +813,8 @@ func mirrored(work: String) -> void:
 	fleet.prepare()
 	var eye := Camera3D.new()
 	root.add_child(eye)
-	for i in 4:
+	eye.look_at_from_position(Vector3.ZERO, Vector3.RIGHT)
+	for i in 20:
 		mirror._spots.clear()
 		fleet.show_rows(rows, 0.0, 0.0, eye)
 	check(fleet.cars.size() == 2 and mirror._spots.size() == 2, "%d whole ones, %d roofs" % [fleet.cars.size(), mirror._spots.size()])

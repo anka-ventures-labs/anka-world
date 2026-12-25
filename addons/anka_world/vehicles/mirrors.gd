@@ -59,6 +59,10 @@ static func charted(mesh: Mesh) -> ArrayMesh:
 	return out
 
 
+## The cameras whose pictures somebody in the car sees, for whoever has to know what is looked at: streets/fleet.gd's `eyes`. None from the street.
+func eyes() -> Array: return views.map(func(view): return view.camera) if _inside else []
+
+
 ## False when all four corners lie outside one side of the picture.
 func in_view(view: Dictionary, car: Transform3D, planes: Array[Plane]) -> bool:
 	for plane in planes:

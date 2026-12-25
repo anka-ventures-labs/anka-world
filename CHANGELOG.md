@@ -1171,3 +1171,11 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 
 - `town.json` has `tools`, a mark of `tools/streets` as it was. `tools/play/check.py` fails when a town in `data/` was built by others than those beside it, and says so once of one from before this mark; `python3 -m tools.streets.stamp GAME/data/town` asks for one. A place had taken a newer engine and kept its town: its checks ran on a town that no
   fresh clone gets. **Whoever pins this builds the town again**, since every town from before lacks the mark.
+
+## Whole cars are those one looks at, and light copies no longer look like foil · 25 December 2026
+
+- **Changes every place with traffic without asking.** Light copies had a clear coat as sharp as a real one, roughness 0.05. Their normals are right to about one degree, but turn at every edge of their triangles, and each door mirrored the street as crumpled foil. The coat has 0.35 now: `coat_rough` of `Fleet` and `Distant`.
+- `fleet.most` places for whole cars went to the nearest, also behind the eye: in six of seven views of a drive one of two stood where nobody saw it. They go to those that are largest in the picture now. Who has just gone out of sight keeps his place for a second, so a glance over the shoulder swaps nobody, and one that nobody sees is
+  never made whole. `fleet.eyes` takes further cameras, such as those of the mirrors: `mirrors.eyes()`.
+- At least `pause` (5) frames lie between one car made whole and the next.
+- `fleet.waits` counts those that are still to come. For a picture `fleet.complete(camera)` and `life.complete(camera)` read all bodies and make whole who should be, or it shows light copies that a player sees for a moment only. The starter's `--capture` does that now.

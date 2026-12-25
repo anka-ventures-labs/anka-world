@@ -35,7 +35,7 @@ if `assets/people/rocketbox` is there. Without anybody the glass is dark.
 
 `Fleet.plates(folder)` reads the number plates that `tools/vehicles/plates.py` drew for your country. `ride.gd` takes the folder as `plates`.
 
-A street with more than some thirty of them: `fleet.near = 34.0` before `setup`. Then the `most` nearest, eight if you do not say, are whole cars, and all others of a
+A street with more than some thirty of them: `fleet.near = 34.0` before `setup`. Then the `most` that are largest in the picture, eight if you do not say, are whole cars (none behind the eye, see `eyes` for mirrors, and `waits` for whoever takes a picture), and all others of a
 folder that has a `far.glb.bin` are **one draw**, with paint, lamps, blinkers and number. Bodies are read on another thread. `fleet.prepare()` waits for them, for a picture. `fleet.standing` are
 rows for cars at the kerb. A model may borrow another's shape at its own `size`, and one whose sheet has a `rider` leans into bends and is ridden:
 `crowd.show_people(eye, strollers.people + fleet.riders)`. A folder may even have a far copy and no body.

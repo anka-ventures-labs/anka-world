@@ -291,6 +291,11 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	crowd.show_people(camera.global_position, strollers.people + fleet.riders + _guests)
 
 
+## For a picture, after fill(): whole cars where a player sees them. See fleet.gd's complete().
+func complete(camera: Camera3D, now := {}) -> void:
+	if _drawn and around.count > 0: fleet.complete(camera, now)
+
+
 ## Everybody near, at once, spread out as they would be after a while. For a first picture, behind a curtain.
 func fill(eye: Vector3, settle := 12.0) -> void:
 	if around.count > 0: around.fill(eye)

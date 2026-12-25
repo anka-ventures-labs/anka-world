@@ -32,6 +32,8 @@ const CELL := Vector2i(128, 64)
 const ACROSS := 8
 
 var models := {}
+## How rough the clear coat of a copy is, 0.05 as on a whole car to 1. Set it before add(). See distant.gdshader.
+var coat_rough := 0.35
 ## Whether somebody takes a picture of the street for paint to mirror (surroundings.gd), in which near vehicles are light copies too.
 var for_paint := false
 var _plates := MultiMeshInstance3D.new()
@@ -86,6 +88,7 @@ func add(folder: String, later := false) -> bool:
 	node.multimesh.mesh = whole(files, sheet, slots)
 	node.material_override = ShaderMaterial.new()
 	node.material_override.shader = Look
+	node.material_override.set_shader_parameter("coat_rough", coat_rough)
 	# They are where their transforms say, which the engine would have to add up each frame.
 	node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	# Shadows have a copy of their own: it also stands where a whole vehicle does, and only as far off as somebody sees a shadow.
