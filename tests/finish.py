@@ -9,6 +9,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+from shapely.geometry import Point
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
@@ -212,7 +213,8 @@ report, there = dress.dress(work / "town_high", again, "temperate_brick")
 book = json.loads((again / "grounds.json").read_text())
 said, = report["grounds"]
 assert said["name"] == "Invented School" and said["houses"] == 3 and said["gates"] >= 1 and said["edge_metres"] > 150 and said["trees"] > 4 and said["benches"] and not (work / "finish_town_left/grounds.json").exists(), said
-assert [g["name"] for g in book["gates"] if g["main"]] == ["Invented School"]
+assert [(g["drive"], g["wide"] < 2) for g in book["gates"]] == [(True, False), (False, True)], book["gates"]
+assert [g["name"] for g in [*book["gates"], *book["boards"]] if g["name"]] == ["Invented School"], (book["gates"], book["boards"])
 # Whoever plants before the town is dressed gets the same plots.
 before, = dress.plots(work / "town_high", "temperate_brick")
 assert before.said == there.plots[0].said and before.trees == there.plots[0].trees and before.shape.equals(there.plots[0].shape)
@@ -221,9 +223,19 @@ paths = [np.array(p["points"]).reshape(-1, 2) for p in json.loads((again / "path
 cross = lambda a, b, p, q: np.linalg.det([b - a, p - a]) * np.linalg.det([b - a, q - a]) < 0 and np.linalg.det([q - p, a - p]) * np.linalg.det([q - p, b - p]) < 0
 assert not any(cross(a, b, p, q) for c in paths for p, q in zip(c, c[1:]) for a, b in walls), "A footway through a wall"
 for g in book["gates"]:
+    if g["drive"]: continue
     at, out = np.array(g["at"])[::2], np.array([math.sin(g["turn"]), math.cos(g["turn"])])
     way = next(c for c in paths if any(cross(p, q, at - out[::-1] * [1, -1] * g["wide"] / 2, at + out[::-1] * [1, -1] * g["wide"] / 2) for p, q in zip(c, c[1:])))
     assert sum(min(np.hypot(*(way[0] - c[k])) for k in (0, -1)) < 0.5 for c in paths if c is not way) >= 1, "The walk through a gate ends on no footway"
+# Nor does anybody walk along the drive in it: whatever lies in the ground is off the road, but for the few steps over it.
+road = lambda p, q: int((there.land.at(*np.linspace(p, q, 9).T) == CODE["road"]).sum())
+grounds = there.plots[0].shape
+for c in paths:
+    run = 0.0
+    for p, q in zip(c, c[1:]):
+        within = grounds.contains(Point(*p)) and grounds.contains(Point(*q))
+        run = run + np.hypot(*(q - p)) if within and road(p, q) == 9 else 0.0
+        assert run < 9, ("Somebody walks along a drive", c[0], c[-1])
 assert not any(there.shut[tuple(np.array(there.land.index(r[0], r[2])[:2])[::-1])] for k in ("scooter", "stool", "cart") for r in there.things.get(k, []))
 print("PASS a school with", said["edge_metres"], "m of edge and", said["gates"], "gates")
 for town in ("town_left", "town_high", "town_right"):

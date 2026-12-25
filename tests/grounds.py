@@ -71,6 +71,35 @@ beside, into = (LineString([(-60, 62), (20, 62)]), 2.5, "service", ""), (LineStr
 one_way = g.Around(houses, streets + [beside, into], unary_union([roads, pond, *[s[0].buffer(s[1]) for s in (beside, into)]]), asphalt=unary_union([s[0].buffer(s[1]) for s in streets + [beside, into]]))
 drop, = g.plan([school], one_way, KINDS)
 assert not drop.shape.buffer(-0.1).intersects(beside[0].buffer(2.0)) and any(q["main"] and q["drive"] and abs(q["at"][0] + 30) < 1.5 for q in drop.gates), [(q["at"], q["drive"]) for q in drop.gates]
+# Nobody walks along a drive. Round it where there is room, over it by the short way, and where it fills the gap between two houses not at all.
+def yard(drive, half, houses, top=0):
+    lane, street = LineString(drive), LineString([(-20, 70), (130, 70)])
+    return g.plan([{"kind": "school", "name": "", "ring": [(0, top), (110, top), (110, 60), (0, 60)]}], g.Around([(box(*h), str(k), 9.0) for k, h in enumerate(houses)], [(street, 5.0, "residential", ""), (lane, half, "service", "")],
+        street.buffer(7), asphalt=lane.buffer(half)), KINDS)[0]
+def square(p):
+    """No walk lies on a carriageway for longer than that is wide, by the angle at which it goes over: 50 degrees at the least."""
+    lanes = [s for s in p.around.streets if s[2] == "service"]
+    for w in p.ways:
+        for a, b in zip(w.coords, w.coords[1:]):
+            for line, half, *_ in lanes:
+                on = LineString([a, b]).intersection(line.buffer(half - 0.05)).length
+                if on > 2 * half / math.sin(math.radians(50)): return False
+    return True
+through = yard([(5, 30), (105, 30)], 2.5, [(10, 10, 40, 24), (70, 38, 100, 52)])
+assert len(through.ways) >= 2 and square(through) and any(w.crosses(through.drive) for w in through.ways), through.said
+narrow = yard([(0, 28), (110, 28)], 4.5, [(20, 32, 90, 59), (20, 10, 90, 24), (2, 12, 12, 23), (98, 12, 108, 23)], 9)
+assert square(narrow) and narrow.said["not"]["walks that would run along a drive"] >= 1, narrow.said
+# A lane into it, and one along it: cars have the wide gate, those on foot a small one beside it, and from the pavement to the door nobody walks on either.
+lead = [LineString([(55, 70), (55, 30)]), LineString([(55, 32), (105, 32)])]
+served = g.plan([{"kind": "school", "name": "Lane School", "ring": [(0, 0), (110, 0), (110, 60), (0, 60)]}], g.Around([(box(20, 8, 100, 22), "one", 9.0), (box(70, 40, 100, 54), "two", 9.0)], [(LineString([(-20, 70), (130, 70)]), 5.0, "residential", ""), *[(l, 2.5, "service", "") for l in lead]],
+    LineString([(-20, 70), (130, 70)]).buffer(8), asphalt=unary_union([LineString([(-20, 70), (130, 70)]).buffer(5), *[l.buffer(2.5) for l in lead]])), KINDS)[0]
+wide, foot = next(q for q in served.gates if q["drive"]), next(q for q in served.gates if q.get("foot"))
+assert wide["main"] and foot["wide"] < 2 and np.hypot(*(np.array(foot["at"]) - wide["at"])) < 12 and square(served) and served.ways and shut(served) < 0.6, (served.gates, served.said)
+pavement = [("sidewalk", [(x, 63.5) for x in range(-18, 131, 3)])]
+lines = g.mended(pavement, [served])
+assert any(np.hypot(*(np.array(c[k]) - served.ways[0].coords[-1])) < 0.1 for _, c in lines for k in (0, -1)) and not any(g.lengthwise(LineString(c), served.road) for _, c in lines), lines
+look = g.astray([served])
+assert look((55, 58), (55, 34)) and not look((50, 40), (60, 40))
 # Between towers no wall and no gate, walks and what stands along them.
 estate = one([{**school, "kind": "estate", "name": "Towers"}])["estate"]
 assert not estate.edge and not estate.gates and estate.trees and estate.benches and estate.paths.area > 50, estate.said

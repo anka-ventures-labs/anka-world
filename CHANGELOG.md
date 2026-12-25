@@ -1223,6 +1223,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   name, a paved court, walks to its doors, trees, hedges and benches, and a school a flag and racks. A town that is not built again stays as it was. `"grounds": {"kinds": {"school": null}}` in the finish of a place switches a kind off.
 - [tools/grounds](tools/grounds/README.md) plans them out of the outline alone, so all of it is a stand-in. A place that has a photograph says what it knows of one of them under `named`: where the name stands and in which colours, the stones of the court, the edge.
 - The edge is in the footing, for people and cars. Footways end at it, and lead through the gates to the doors. Whoever lives, sells, sits or parks before houses does so before none of a closed ground.
+- Walks cross drives, service roads and parking lanes squarely and never lie along them. A drive's gate has a small one beside it for those on foot.
 - `campus` and `estate` have no edge: walks, beds, benches and groups of trees. Estates are never taken from the map by themselves; name them in `rules.json`.
 - `tools/streets/fetch.py` asks for the outlines of these places as well. Maps that it brought before today lack them: fetch again. Those from `overture.py` have them.
 - `tests/grounds.py`: a plot with a bend, a hole and a street through it, with a pond on its corner and a temple in it. `tests/finish.py`, `tests/anka_finish.gd`: a school in a town.

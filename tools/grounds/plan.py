@@ -55,8 +55,24 @@ def frame(line, s):
     return (a + b) / 2, way
 
 
-def route(start, goal, free, step=1.0, room=2.0):
-    """The shortest way on foot from one point to another within `free`, a little off its edges, as few straight pieces. None if there is none."""
+def lengthwise(way, road, most=12.0):
+    """How many metres of a way lie along a road and not over it: all stretches that are longer than the road is wide there, but for a fifth. Zero for one that crosses squarely, or nearly so."""
+    if road is None or road.is_empty: return 0.0
+    out = 0.0
+    for l in lines(way.intersection(road)):
+        if l.length < 1.0: continue
+        p = np.array(l.interpolate(0.5, True).coords[0])
+        across = most
+        for t in np.linspace(0, math.pi, 24, endpoint=False):
+            d = np.array([math.cos(t), math.sin(t)]) * most
+            for piece in lines(LineString([p - d, p + d]).intersection(road)):
+                if piece.distance(Point(p)) < 1e-6: across = min(across, piece.length)
+        if l.length > min(across * 1.2 + 0.4, most): out += l.length
+    return out
+
+
+def route(start, goal, free, road=None, step=1.0, room=2.0):
+    """The shortest way on foot from one point to another within `free`, a little off its edges, as few straight pieces. None if there is none. Along a `road` only where nothing else is left: it goes across."""
     x0, z0, x1, z1 = free.bounds
     step = max(step, math.sqrt((x1 - x0) * (z1 - z0) / 90000))
     n, m = int((x1 - x0) / step) + 2, int((z1 - z0) / step) + 2
@@ -65,6 +81,11 @@ def route(start, goal, free, step=1.0, room=2.0):
     inside = shapely.contains_xy(free, X, Z)
     edge = shapely.distance(free.boundary, shapely.points(X, Z))
     cost = np.where(edge < room, 1 + 1.5 * (1 - edge / room), 1.0)
+    if road is not None and not road.is_empty:
+        # Nobody walks right beside the wheels either, where there is room.
+        near_road = road.buffer(0.4)
+        cost = np.where(shapely.contains_xy(near_road, X, Z), cost * 8, np.where(shapely.contains_xy(road.buffer(1.2), X, Z), cost * 2.5, cost))
+    else: near_road = Polygon()
     spots = np.argwhere(inside)
     if not len(spots): return None
     near = lambda p: tuple(spots[np.argmin(np.hypot(X[inside] - p[0], Z[inside] - p[1]))])
@@ -86,9 +107,13 @@ def route(start, goal, free, step=1.0, room=2.0):
     points = [np.asarray(start, float), *[np.array([X[p], Z[p]]) for p in way[::-1]], np.asarray(goal, float)]
     # From each point as far as one sees.
     out, k = [points[0]], 0
+    # A straight piece may lie on the road for no longer than the steps that it stands for.
+    steps = [near_road.intersection(LineString([p, q])).length if not near_road.is_empty and np.hypot(*(q - p)) > 1e-9 else 0.0 for p, q in zip(points, points[1:])]
+    on = np.concatenate([[0.0], np.cumsum(steps)])
+    short = lambda i, j: near_road.is_empty or near_road.intersection(LineString([points[i], points[j]])).length <= on[j] - on[i] + 0.7
     wide = free.buffer(0.05)
     while k < len(points) - 1:
-        j = next((j for j in range(len(points) - 1, k + 1, -1) if wide.covers(LineString([points[k], points[j]]))), k + 1)
+        j = next((j for j in range(len(points) - 1, k + 1, -1) if wide.covers(LineString([points[k], points[j]])) and short(k, j)), k + 1)
         out.append(points[j])
         k = j
     return LineString(out)
@@ -103,7 +128,7 @@ class Plot:
         self.walks = [LineString(w) for w in plot.get("walks", [])]
         self.gates, self.edge, self.rows, self.trees, self.beds, self.benches, self.things, self.ways = [], [], [], [], [], [], [], []
         self.named = None
-        self.court = self.paths = self.fields = self.rounds = Polygon()
+        self.court = self.paths = self.fields = self.rounds = self.road = Polygon()
 
     def note(self, what, many=1): self.said.setdefault("not", {})[what] = self.said.get("not", {}).get(what, 0) + many
 
@@ -139,6 +164,8 @@ class Plot:
         self.shape = unary_union(self.parts) if self.parts else Polygon()
         # Where the map's lanes have ended already, in a junction, there is asphalt all the same.
         self.drive = unary_union([drive, self.around.asphalt]).intersection(self.shape)
+        # Whatever cars drive or park on, in it and before it.
+        self.road = (self.around.asphalt.intersection(self.shape.buffer(25)) if not self.around.asphalt.is_empty else drive).buffer(0)
         self.inside = [h for h in self.around.houses if h[0].intersects(self.shape)]
         self.solid = unary_union([h[0] for h in self.inside]) if self.inside else Polygon()
         self.said["houses"] = len(self.inside)
@@ -268,7 +295,7 @@ class Plot:
         how = self.how.get("gate")
         if not how or not self.open: return
         post = how.get("post", 0.6)
-        def put(line, s, wide, main, drive):
+        def put(line, s, wide, main, drive, post=post):
             p, way = frame(line, s)
             out = self.outward(p, way)
             self.gates.append({"at": [float(v) for v in p], "turn": math.atan2(out[0], out[1]), "out": out, "wide": float(wide), "post": post, "main": main, "drive": drive})
@@ -330,7 +357,47 @@ class Plot:
             here = [s for s in spots if part.distance(Point(s[3])) < 0.5]
             if not here: self.note("gates of a part"); continue
             put(here[0][1], here[0][2], small, False, False)
+        # Cars fill the gate of a drive, so whoever walks has a small one of his own beside it.
+        foot, thin = how.get("foot", 1.6), min(post, 0.45)
+        for part in self.parts:
+            here = [g for g in self.gates if part.distance(Point(g["at"])) < 0.5]
+            if not here or any(not g["drive"] for g in here): continue
+            by = max(here, key=lambda g: g["main"])
+            found = []
+            for line in self.open:
+                if line.distance(part) > 0.5: continue
+                for s in np.arange(foot / 2 + thin + 0.3, line.length - foot / 2 - thin - 0.3, 1.0):
+                    (p, way), (_, a), (_, b) = frame(line, s), frame(line, s - foot / 2 - thin), frame(line, s + foot / 2 + thin)
+                    away = np.hypot(*(p - by["at"]))
+                    if away > 40 or a @ way < 0.98 or b @ way < 0.98 or any(np.hypot(*(p - g["at"])) < g["wide"] / 2 + g["post"] + foot / 2 + thin + 0.2 for g in self.gates): continue
+                    out = self.outward(p, way)
+                    before = LineString([p - out * 1.6, p + out * 1.2]).buffer(foot / 2, cap_style="flat")
+                    if self.street_at(p, out) is None or before.intersects(self.around.solid) or before.intersects(self.road): continue
+                    found.append((away, line, s, p, out))
+            found.sort(key=lambda f: f[0])
+            last = None
+            for away, line, s, p, out in found:
+                # Two steps further along the edge each time, until there is a way to the door that no car has to stop for.
+                if last is not None and np.hypot(*(p - last)) < 2.0: continue
+                last = p
+                # To the main door, or if a drive cuts that off, to the nearest.
+                to = next((main_ for main_ in {by["main"]: 0, False: 0} if self.walk(p, out, main_)[0] is not None), None)
+                if to is None: continue
+                put(line, s, foot, False, False, thin)
+                self.gates[-1].update(foot=True, far=to)
+                break
+            else: self.note("a gate for those on foot")
         self.said["gates"] = len(self.gates)
+
+    def walk(self, p, out, main):
+        """The way from a gate to a door, and that door. None if there is none, or only one along a drive."""
+        house = min((h[0] for h in self.beside(p)), key=lambda s: s.distance(Point(p)), default=None) if not main else self.main_house()
+        door = house is not None and self.door(house, p)
+        if not door: return None, None, "doors for a gate"
+        way = route(p - out * 1.6, door[0] + door[1], self.shape.buffer(-1.0).difference(self.solid.buffer(0.9)), self.road)
+        if way is None: return None, door, "ways to a door"
+        way = LineString([p + out * 0.4, *way.coords])
+        return (None, door, "walks that would run along a drive") if lengthwise(way, self.road) else (way, door, "")
 
     def beside(self, p):
         """The houses that one reaches from there without going over a street."""
@@ -363,20 +430,15 @@ class Plot:
         gates = [g for g in self.gates if g["main"]] + [g for g in self.gates if not g["main"]]
         for g in gates:
             p, out = np.array(g["at"]), g["out"]
-            start, inner = p + out * 0.4, p - out * 1.6
-            house = min((h[0] for h in self.beside(p)), key=lambda s: s.distance(Point(p)), default=None) if not g["main"] else self.main_house()
-            door = house is not None and self.door(house, p)
-            if not door: self.note("doors for a gate"); continue
-            goal = door[0] + door[1] * 1.0
-            way = route(inner, goal, self.shape.buffer(-1.0).difference(self.solid.buffer(0.9)))
-            if way is None: self.note("ways to a door"); continue
-            way = LineString([start, *way.coords])
+            if g["drive"]: continue
+            way, door, why = self.walk(p, out, g["main"] or g.get("far", False))
+            if way is None: self.note(why); continue
             self.ways.append(way)
             # One stops a step before the door, the paving goes on.
             way = LineString([*way.coords, door[0] + door[1] * 0.3])
-            ways.append(way.buffer((g["wide"] if g["main"] else max(wide, g["wide"])) / 2, cap_style="flat", **MITRE) if not g["drive"] else way.buffer(wide / 2, cap_style="flat", **MITRE))
+            ways.append(way.buffer((g["wide"] if g["main"] else max(wide, g["wide"])) / 2, cap_style="flat", **MITRE))
         # From the first door to the others.
-        linked = [d for d in (self.door(h[0], np.array(self.shape.centroid.coords[0])) for h in self.inside if h[0].area > how.get("house", 60.0)) if d]
+        linked = [d for d in (self.door(h[0], np.array(self.shape.centroid.coords[0])) for h in sorted(self.inside, key=lambda h: h[0] is not self.main_house()) if h[0].area > how.get("house", 60.0)) if d]
         known = unary_union([w.intersection(self.shape) for w in [*self.around.footways, *self.walks]]) if self.walks or self.around.footways else None
         if how.get("link", True) and known is not None and not known.is_empty and not self.gates:
             # Where the map has walks between the houses, each door leads to the nearest.
@@ -384,19 +446,30 @@ class Plot:
                 start = d[0] + d[1] * 1.6
                 goal = np.array(known.interpolate(known.project(Point(start))).coords[0])
                 if np.hypot(*(goal - start)) < wide: continue
-                way = route(start, goal, self.shape.difference(self.solid.buffer(0.9))) if np.hypot(*(goal - start)) < how.get("lead", 40.0) else None
+                way = route(start, goal, self.shape.difference(self.solid.buffer(0.9)), self.road) if np.hypot(*(goal - start)) < how.get("lead", 40.0) else None
                 if way is None: self.note("ways from a door"); continue
+                if lengthwise(way, self.road): self.note("walks that would run along a drive"); continue
                 self.ways.append(way)
                 ways.append(LineString([d[0], *way.coords]).buffer(wide / 2, cap_style="flat", **MITRE))
         elif how.get("link", True) and len(linked) > 1:
             spots = [d[0] + d[1] * 1.6 for d in linked]
             done, rest = [0], list(range(1, len(spots)))
+            tried, why = set(), {}
             while rest:
-                i, j = min(((i, j) for i in done for j in rest), key=lambda e: np.hypot(*(spots[e[0]] - spots[e[1]])))
+                pairs = [(i, j) for i in done for j in rest if (i, j) not in tried]
+                # Who is reached from none of the nearest three stays by himself.
+                if not pairs:
+                    for j in rest: self.note(why.get(j, "ways between houses"))
+                    break
+                i, j = min(pairs, key=lambda e: np.hypot(*(spots[e[0]] - spots[e[1]])))
+                tried.add((i, j))
+                if not any(p.buffer(0.5).contains(Point(spots[i])) and p.buffer(0.5).contains(Point(spots[j])) for p in self.parts):
+                    why.setdefault(j, "houses over a street")
+                    continue
+                way = route(spots[i], spots[j], self.shape.buffer(-1.0).difference(self.solid.buffer(0.9)), self.road) if sum(t[1] == j for t in tried) < 4 else None
+                if way is None: why.setdefault(j, "ways between houses"); continue
+                if lengthwise(way, self.road): why[j] = "walks that would run along a drive"; continue
                 rest.remove(j); done.append(j)
-                if not any(p.buffer(0.5).contains(Point(spots[i])) and p.buffer(0.5).contains(Point(spots[j])) for p in self.parts): continue
-                way = route(spots[i], spots[j], self.shape.buffer(-1.0).difference(self.solid.buffer(0.9)))
-                if way is None: self.note("ways between houses"); continue
                 self.ways.append(way)
                 ways.append(unary_union([way.buffer(wide / 2, cap_style="square", **MITRE), *[LineString([linked[k][0], spots[k]]).buffer(wide / 2, cap_style="flat") for k in (i, j)]]))
         for k, d in enumerate(linked if how.get("porch") else []):
@@ -557,12 +630,19 @@ def mended(paths, plots):
             if gate is None:
                 out.append(("path", line))
                 continue
-            best = None
+            near = []
             for k, (kind, points) in enumerate(out):
                 if kind == "path" and any(k == j for j in said): continue
                 for i, p in enumerate(points):
                     away = np.hypot(*(p - c[0]))
-                    if away < 16 and (best is None or away < best[0]) and (p - np.array(gate["at"])) @ gate["out"] > 0.2 and not crosses(c[0], p): best = (away, k, i)
+                    if away < 16 and (p - np.array(gate["at"])) @ gate["out"] > 0.2: near.append((away, k, i))
+            # The nearest that one reaches without going through a wall or along a road, best without going over one.
+            best = None
+            for far, k, i in sorted(near):
+                if best is not None and far > best[0]: break
+                link = LineString([c[0], out[k][1][i]])
+                over_ = link.intersection(one.road).length
+                if not crosses(c[0], out[k][1][i]) and not lengthwise(link, one.road) and (best is None or far + 2 * over_ < best[0]): best = (far + 2 * over_, k, i)
             if best is None: one.note("walks outside a gate")
             else:
                 _, k, i = best
@@ -574,6 +654,14 @@ def mended(paths, plots):
             said.append(len(out))
             out.append(("path", line))
     return out
+
+
+def astray(plots):
+    """Whether somebody who goes straight from one point to another in a ground, or out of it, would walk along a road."""
+    def look(p, q):
+        line = LineString([p, q])
+        return any(line.distance(one.shape) < 1.0 and lengthwise(line, one.road) > 0 for one in plots if one.parts)
+    return look
 
 
 def plan(plots, around, kinds, seed=7):

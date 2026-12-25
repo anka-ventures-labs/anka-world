@@ -44,7 +44,7 @@ def quarter(folder, lat, lon, turn, yard=0, close=False, school=""):
     def house(x, z, w, d, **tags): return way([(x, z), (x + w, z), (x + w, z + d), (x, z + d), (x, z)], **{"building": "yes", **tags})
     node(0, 0, highway="traffic_signals")
     node(-40, 0, highway="crossing", crossing="marked")
-    way([(-400, 0), (-100, 0), (-40, 0), (0, 0), (60, 0), (400, 0)], highway="secondary", name="Long Road", lanes="2", width="9", sidewalk="both", sidewalk__both__width="3")      # 1: runs past the map
+    way([(-400, 0), (-100, 0), *([(-52.6, 0)] if school else []), (-40, 0), (0, 0), (60, 0), (400, 0)], highway="secondary", name="Long Road", lanes="2", width="9", sidewalk="both", sidewalk__both__width="3")      # 1: runs past the map
     way([(0, -90), (0, 0), (0, 60), (0, 90)], highway="residential", name="Cross Street", sidewalk="both")   # 2
     way([(0, 60), (60, 60), (60, 0)], highway="residential", name="One Way", oneway="yes", sidewalk="no")    # 3
     way([(-100, 0), (-100, 60), (0, 60)], highway="service", name="Alley")                                   # 4
@@ -67,6 +67,8 @@ def quarter(folder, lat, lon, turn, yard=0, close=False, school=""):
     node(-30, -30, natural="tree")
     # Round two of the houses and a part of a third, with a bend, over the pavements of two streets.
     if school: way([(-97, 5), (-5, 5), (-5, 57), (-64, 57), (-64, 40), (-97, 40), (-97, 5)], amenity="school", name=school)
+    # And a drive into its yard, close to a wall, so that there is no room beside it.
+    if school: way([(-52.6, 0), (-52.6, 42)], highway="service")
     relations.append(([("way", 10, "outer"), ("way", 11, "inner")], {"type": "multipolygon", "building": "yes", "height": "15"}))
     text = ['<osm version="0.6">']
     say = lambda tags: "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items())

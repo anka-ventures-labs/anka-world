@@ -40,5 +40,9 @@ In `data/place.json`, under `finish`, `over`:
 
 `grounds` in the report counts what each has, what was cut from it, and under `not` what found no room. A spot that a tree or a bench has already taken counts too.
 
-**Limits.** One name a plot. Courts are level within each piece of ground and lie 1.5 cm over it, so a steep plot shows it at the edge. Gates always stand open. A plot that is all house gets nothing. Nobody has compared
+**Nobody walks along a carriageway**, and service roads and parking lanes are one. A walk crosses it squarely, or at 55 degrees at the least. Cars fill a gate that a drive goes through, so whoever walks has a small one beside it, as wide as
+`gate.foot`, 1.6 m. Where a drive fills the gap between two houses there is no walk, and the report counts it under "walks that would run along a drive": nobody comes to that door on foot. `lengthwise(way, road)` measures it, and
+`astray(plots)` answers for a straight link that somebody adds to the lines of `mended()`.
+
+**Limits.** One name a plot. A drive of a closed plot stays open to all traffic that the map lets in. Courts are level within each piece of ground and lie 1.5 cm over it, so a steep plot shows it at the edge. Gates always stand open. A plot that is all house gets nothing. Nobody has compared
 the rules with a survey. `tests/grounds.py` plans invented plots, `tests/finish.py` and `tests/anka_finish.gd` a school in a town.

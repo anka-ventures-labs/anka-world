@@ -14,6 +14,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import shapely
 
 from tools.fronts import bake
 from tools.grounds import plan as grounds_, town as grounds_town
@@ -167,7 +168,7 @@ class Dress:
             beam = how.get("looks", {}).get(look, {}).get("gate", {}).get("arch", 0) > 0 and one.how.get("name", {}).get("on", "wall") == "wall"
             for g in one.gates:
                 self.take(*g["at"], g["wide"] / 2 + 1)
-                for u in (3.0, 6.0): self.take(*(np.array(g["at"]) + g["out"] * u), g["wide"] / 2)
+                for u in (1.5, 3.0, 4.5, 6.0): self.take(*(np.array(g["at"]) + g["out"] * u), max(g["wide"] / 2, 1.2))
                 names.append({"plot": k, "look": look, "at": [round(float(v), 3) for v in (g["at"][0], L.height(*g["at"]), g["at"][1])], "turn": round(g["turn"], 4), "wide": round(g["wide"], 2), "post": g["post"],
                               "main": g["main"], "drive": g["drive"], "name": one.name if "panel" in g or beam and g["main"] else "", **({"own": one.how["name"]} if "name" in one.how and ("panel" in g or beam and g["main"]) else {}), **({"panel": {**g["panel"], "at": [round(v, 3) for v in g["panel"]["at"]]}} if "panel" in g else {})})
             if one.named: boards.append({"plot": k, "look": look, "name": one.name, "long": round(one.named["long"], 2), "turn": round(one.named["turn"], 4), **({"roof": True} if "top" in one.named else {}), **({"own": one.how["name"]} if "name" in one.how else {}),
@@ -578,6 +579,9 @@ class Dress:
     def footways(self):
         """Lines that people walk: along the middle of each pavement, or the edge of a street that has none, and over the street where two of them end."""
         L, lines = self.land, []
+        # A lane without a pavement is walked along its edge, but not the drive of a school: tools/grounds has laid its walks.
+        inside = shapely.union_all([p.shape for p in self.plots]) if self.plots else None
+        if inside is not None: shapely.prepare(inside)
         for lanes in L.streets().values():
             for side in (-1, 1):
                 at, way = walk(points(lanes[0]), 3.0, 0.5)
@@ -594,13 +598,13 @@ class Dress:
                             run = np.flatnonzero(~np.isin(what[past[0]:], [CODE[k] for k in ("pavement", "path", "kerb", "ground", "grass")]))
                             wide = (run[0] if len(run) else len(s) - past[0]) * L.cell
                             spot = p + out * (s[past[0]] + min(wide / 2, 1.6) if wide > 1.3 else max(s[past[0]] - 0.6, 0.3))
-                            if L.off(L.off_house, *spot) < 0.45: spot = None
+                            if L.off(L.off_house, *spot) < 0.45 or inside is not None and L.at(*spot) == CODE["road"] and shapely.contains_xy(inside, *spot): spot = None
                     if spot is not None and (not part or np.hypot(*(spot - part[-1])) < 4.5): part.append(spot)
                     else:
                         if len(part) > 2: lines.append(("sidewalk", part))
                         part = [spot] if spot is not None else []
         if self.plots: lines = [(kind, list(p)) for kind, p in grounds_.mended(lines, self.plots)]
-        shut = grounds_.closed(self.plots)
+        shut, astray = grounds_.closed(self.plots), grounds_.astray(self.plots)
         # From where one ends to the next, if no house stands between.
         ends = [(k, e, l[e]) for k, (_, l) in enumerate(lines) for e in (0, -1)]
         spots = np.array([e[2] for e in ends]).reshape(-1, 2)
@@ -610,7 +614,7 @@ class Dress:
             for j in np.argsort(d)[1:6]:
                 if d[j] > 16 or ends[j][0] == k or j < i: continue
                 between = p + np.outer(np.linspace(0, 1, 12), spots[j] - p)
-                if L.off(L.off_house, between[:, 0], between[:, 1]).min() > 0.4 and not shut(p, spots[j]): over.append(("crossing" if (L.at(between[:, 0], between[:, 1]) == CODE["road"]).any() else "sidewalk", [p, spots[j]]))
+                if L.off(L.off_house, between[:, 0], between[:, 1]).min() > 0.4 and not shut(p, spots[j]) and not astray(p, spots[j]): over.append(("crossing" if (L.at(between[:, 0], between[:, 1]) == CODE["road"]).any() else "sidewalk", [p, spots[j]]))
         return [{"kind": kind, "points": [round(float(c), 2) for p in line for c in p]} for kind, line in lines + over]
 
     def scooters(self):

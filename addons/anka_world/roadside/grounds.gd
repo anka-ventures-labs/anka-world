@@ -59,8 +59,9 @@ static func gate(said: Dictionary, row: Dictionary) -> ArrayMesh:
 	for side in [-1.0, 1.0]:
 		Kit._box(s, Vector3(side * (half + row.post * 0.5), high * 0.5 - 0.1, 0), Vector3(row.post, high + 0.2, g.deep if row.main else row.post), stone, Basis.IDENTITY, 0.015)
 		Kit._box(s, Vector3(side * (half + row.post * 0.5), high + 0.04, 0), Vector3(row.post + 0.12, 0.08, (g.deep if row.main else row.post) + 0.12), Kit.tone(p.cap, 0.85), Basis.IDENTITY, 0.01)
-	if g.leaf == "lattice": _lattice(s, -half, _slid(p, row) - 0.33, g.high, Kit.tone(g.tone, 0.24))
-	elif g.leaf == "bars":
+	# A small gate has two leaves, whatever the large one does.
+	if g.leaf == "lattice" and row.wide >= 3.0: _lattice(s, -half, _slid(p, row) - 0.33, g.high, Kit.tone(g.tone, 0.24))
+	elif g.leaf != "none":
 		# Inwards, away from the street.
 		for side in [-1.0, 1.0]:
 			var leaf := Transform3D(Basis(Vector3.UP, side * -1.35), Vector3(side * half, 0, 0))
@@ -349,7 +350,7 @@ func furnish(footing: RefCounted, looks := {}) -> void:
 		for side in [-1.0, 1.0]:
 			var at := pose * Vector3(side * (half + row.post * 0.5), 0, 0)
 			boxes.append([at.x, at.z, row.post * 0.5, (p.gate.deep if row.main else row.post) * 0.5, row.turn])
-		if p.gate.leaf == "lattice":
+		if p.gate.leaf == "lattice" and row.wide >= 3.0:
 			var to := _slid(p, row)
 			var at := pose * Vector3((to - half) * 0.5, 0, 0)
 			boxes.append([at.x, at.z, (to + half) * 0.5, 0.2, row.turn])
