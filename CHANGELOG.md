@@ -938,3 +938,19 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/landscape/colour.py` works on one band at a time: 1.6 GB for a stretch of five kilometres instead of more than a computer with 8 has. One spot in 200,000 differs, by one step of 256.
 - `planting/far.gdshader` with `far_n.bin`: from afar a stem lets no light through, keeps its own tone and stands in the shade of its boughs. Pictures without that alpha look as before.
 - `tests/crowns.py`, and new cases in `tests/streets.py`, `along.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.
+## Depth: shade where things meet, light from wall to wall, leaves inside a crown · 25 December 2026
+
+**Every town that wears a finish looks different with this, and every place with plants of `tools/planting`, without asking for it.** What a place has to ask for is marked so. Plants of `vegetation/` are as they were. A place that never calls `finish.sky()` gets no light from the screen.
+
+- `finish.sky(rig)` turns on what the lighting has for depth, `rig.depth("full")`: light and shade that things throw at each other, found on the screen (SSIL). On 18 spots of a yard under a closed sky, against traced light (`tests/yard.json`, `tests/anka_depth_views.gd`),
+  a town without any shade was off by 0.36 of the open sky on the mean, with its field shade alone by 0.26, and now by 0.11. `--middle` has it too, `--cheap` has not. A place that sets its own says `finish.depth = "own"` before `sky()`. Asked for: `"both"` adds a second, finer shade (SSAO), which
+  made no difference on those spots. In a car it rests, since the cabin has light of its own.
+- It costs 42 MB on the card at 1280 x 720. Drawn in software it was the dearest part of a picture without much in it, 330 ms beside 257 for all else, SSAO half of that. Nobody has measured it on a real card. Drop it first if a place is too slow: `finish.depth = "light"`.
+- Plants, street furniture, lawns and walkers stand in the shade of the houses round them, as ground and fronts do since long: the same map of the town, which nobody had handed them.
+- A wall keeps its own half of the sky. The map says how much of it the ground sees, and at the foot of a wall the wall itself takes half. So wall feet were too dark by a fifth.
+- Leaves deep in a crown get as much of the sky as `tools/planting` reckons for them. The shader had made 0.62 out of 0.34. Leaves that look up no longer have five times too much light coming through them, and have a sheen of the sky.
+- Asked for: a kind of plant may bring the slopes of its leaves, `leaf_n` in planting.json. See `tools/planting/README.md`.
+- Right under a car 0.03 of the light is left, not 0.16, and it falls off to the edge as traced light does.
+- By day a room behind dark glass is as dark as the glass says. A share meant for lamps at night had made it twice too light.
+- Filled cracks in a road are grey, not black. By eye: no photograph of one was at hand.
+- `tests/anka_scripts.gd` compiles all shaders as well, without a screen. Two faults of this change would have gone out as white trees.
