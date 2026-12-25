@@ -20,7 +20,7 @@ The cyan taxi is made by [vinfast_minio_taxi](../vinfast_minio_taxi) after every
 
 | | Published | Built |
 | --- | --- | --- |
-| Length | 3.090 m | 3.15 m, over the lower edges of the bumpers |
+| Length | 3.090 m | 3.12 m, over the lower edges of the bumpers |
 | Width without mirrors | 1.496 m | 1.55 m |
 | Height | 1.625 m, others up to 1.663 m | 1.62 m with the aerial |
 | Wheelbase | 2.065 m | 2.065 m, set |
@@ -31,6 +31,7 @@ The cyan taxi is made by [vinfast_minio_taxi](../vinfast_minio_taxi) after every
 Fewer and worse photographs than for the other cars, and it shows.
 
 - Side, windows, rear lamp and tail: seams and edges mostly 1 to 5 mm off in the photographs of the taxi. Marks: median miss 1 to 4 mm.
+- The hull passes its points by 2.8 mm in the median. It could follow them closer, but then doors and tail mirror what each one is off by. Seen in the photographs, 52 traced seams miss by 2.6 mm in the median; before the hull was made stiffer it was 2.0. The worst tenth misses by 15 mm, as before.
 - **The two side views of the show car do not agree with the rest** at the door's front seam (2.5 cm) and beside the bonnet (up to 9 cm). Why is not known. Both seams follow the taxi's photograph and the head-on one.
 - **It is some 5 cm too wide** at the wheel arches and too long by as much. The front is seen whole in one photograph only, taken at 3 m: its depth is good to 2 or 3 cm.
 - A ribbon hid part of the front bumper. The pattern of its slots was read off that photograph, brightened: columns on both sides and the rows below are seen, those behind the ribbon are filled in. Which parts of the nose are black on a coloured car comes from a poster.
