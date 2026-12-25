@@ -170,20 +170,30 @@ func seen(place: Transform3D, size: Vector2) -> Dictionary:
 	return out
 
 
-## A house is gone: nothing is drawn within this outline any more, walls, roofs and what stands on them. `others`: the outlines of its neighbours, which keep theirs.
-func raze(ring: PackedVector2Array, others := []) -> void:
+## A house is gone: nothing is drawn within this outline any more, walls, roofs and what stands on them. `stays` says of a place, a Vector2, whether another house stands
+## there, whose eaves are kept, and `yards` are outlines in it that are not the house.
+func raze(ring: PackedVector2Array, stays := Callable(), yards := []) -> void:
 	var wide: Array = Geometry2D.offset_polygon(ring, 0.7)
 	if wide.is_empty(): return
 	# The thread that makes cells reads what is changed here.
 	if _task >= 0: _finish()
+	var mine := func(p: Vector2) -> bool: return Geometry2D.is_point_in_polygon(p, ring) and not yards.any(func(yard): return Geometry2D.is_point_in_polygon(p, yard))
+	var eaves := []
+	for yard in yards: eaves.append_array(Geometry2D.offset_polygon(yard, -0.7))
 	# By a place a little inside of what it stands on, or the wall of a neighbour that it leans on would go as well.
 	var strip := func(rows: PackedFloat32Array, i: int) -> bool:
-		var out := Vector2(rows[i + 2], rows[i + 10]).normalized() * 0.3
-		# A body such as a roof runs towards the viewer from its far edge.
-		if Cells.said(_styles.kinds[index.kinds[int(rows[i + 12])]], "body") > 0.0: out *= -rows[i + 18] * 0.5 / 0.3
-		return Geometry2D.is_point_in_polygon(Vector2(rows[i + 3] + rows[i] * rows[i + 16] * 0.5, rows[i + 11] + rows[i + 8] * rows[i + 16] * 0.5) - out, ring)
+		var from := Vector2(rows[i + 3], rows[i + 11])
+		var along := Vector2(rows[i], rows[i + 8]) * rows[i + 16]
+		var out := Vector2(rows[i + 2], rows[i + 10]).normalized()
+		if Cells.said(_styles.kinds[index.kinds[int(rows[i + 12])]], "body") == 0.0: return mine.call(from + along * 0.5 - out * 0.3)
+		# A body such as a roof runs towards the viewer from its far edge, and may hang over a yard: by most of it.
+		return [0.1, 0.5, 0.9].filter(func(share):
+			var p: Vector2 = from + along * share + out * rows[i + 18] * 0.5
+			return Geometry2D.is_point_in_polygon(p, ring) and not (stays.is_valid() and stays.call(p))).size() > 1
 	# Eaves stand out, but not those of the house beside it.
-	var gone := func(p: Vector2) -> bool: return Geometry2D.is_point_in_polygon(p, ring) or Geometry2D.is_point_in_polygon(p, wide[0]) and not others.any(func(other): return Geometry2D.is_point_in_polygon(p, other))
+	var gone := func(p: Vector2) -> bool:
+		if mine.call(p): return true
+		return Geometry2D.is_point_in_polygon(p, wide[0]) and not eaves.any(func(yard): return Geometry2D.is_point_in_polygon(p, yard)) and not (stays.is_valid() and stays.call(p))
 	for i in range(0, _records.size(), FIELDS):
 		# The middle of a strip or a body.
 		if strip.call(_records, i): for k in 12: _records[i + k] = 0.0

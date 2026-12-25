@@ -22,7 +22,7 @@ from tools.streets.town import Plane, beneath, meets_again, swept
 
 
 def quarter(folder, lat, lon, turn, yard=0, close=False):
-    """A main road crossed by a street with lights, an alley, a one-way street, houses, a yard, a park and a pond. `close`: houses wall to wall, one like a wedge and one that is turned."""
+    """A main road crossed by a street with lights, an alley, a one-way street, houses, a yard, a park and a pond. `close`: houses wall to wall, one like a wedge, one that is turned, and one in the yard of another."""
     plane, c, s = Plane(lat, lon), math.cos(math.radians(turn)), math.sin(math.radians(turn))
     nodes, ways, relations, spot = [], [], [], {}
 
@@ -55,6 +55,7 @@ def quarter(folder, lat, lon, turn, yard=0, close=False):
     way([(10, n), (e, n), (e, -20), (10, -20), (10, n)])                                                     # 10, outer
     way([(20, n + 10), (e - 10, n + 10), (e - 10, -30), (20, -30), (20, n + 10)])                            # 11, inner
     if close:
+        house(26, -44, 8, 8, building__levels="2")
         house(-30, 10, 18, 12, building__levels="2")
         way([(-90, -14), (-60, -14), (-75, -24), (-90, -14)], building="yes", building__levels="3")
         way([(-52, -45), (-32, -65), (-12, -45), (-32, -25), (-52, -45)], building="yes", building__levels="3")

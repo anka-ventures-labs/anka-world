@@ -39,8 +39,10 @@ func run() -> void:
 			await corners(folder)
 			await saved(folder)
 			await one_by_one(folder)
+			if args[0] != "none" and folder.ends_with("close"): await undressed(folder, args[0])
 			continue
 		await steps(folder)
+		await cellar(folder)
 		await town(folder)
 		await falling(folder)
 		await driving(folder)
@@ -87,6 +89,10 @@ func carving() -> void:
 	var again := Carve.out(made, turn * Transform3D(Basis(), Vector3(4, 1, 0)), Vector2(3, 2))
 	near(area(Carve.faces(again)), 114.0, 0.001, "cut twice")
 	near(area(Carve.faces(Carve.out(arrays, turn * Transform3D(Basis(), Vector3(5, -1, 0)), Vector2(20, 20)))), 60.0, 0.001, "all of it")
+	# Of two walls back to back the one that looks along Z.
+	var pair := arrays.duplicate()
+	pair[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2])
+	near(area(Carve.faces(Carve.out(pair, turn * Transform3D(Basis(), Vector3(4, 1, 0)), Vector2(3, 2), 0.05, true))), 114.0, 0.001, "one of two walls")
 	near(area(Carve.faces(Carve.without(arrays, func(p, _out): return (to * p).z < -1.0))), 60.0, 0.001, "without the one behind")
 
 
@@ -225,6 +231,9 @@ func town(folder: String) -> void:
 	check(ground.breaches.has(i) and ground.opens(at, at - n * 2.2, 0.2, 0.3), name + "nobody gets in: %s" % [ground.breaches])
 	near(ground.floor_height_at(at - n * 2.2), house.foot, 0.02, name + "the floor in there")
 	check(not ground.opens(at - n * 2.2, at - n * (row.deep + 3.0), 0.2, 0.3) and not ground.opens(at - n * 2.2, at - n * 2.2 + x * 4.0, 0.2, 0.3), name + "nor stays in the room")
+	var stand: Vector3 = spot - n * 1.6
+	near(past(stand, stand + Vector3.DOWN * 4.0).get("position", Vector3.INF).y, house.foot, 0.03, name + "the floor that is drawn")
+	near(past(stand, stand + Vector3.UP * 4.0).get("position", Vector3.INF).y, house.foot + house.high - Ruins.THICK, 0.03, name + "its ceiling")
 	# Along its wall one slides, on any bearing.
 	var beside: Vector3 = at - n * 2.2 + x * (row.size.x * 0.5 - 0.21)
 	check(ground.slide(beside, (x - n) * 0.2, 0.184, 0.2).distance_to(beside) > 0.1, name + "somebody is stuck on the wall of the room")
@@ -489,12 +498,24 @@ func corners(folder: String) -> void:
 				var hit := past(row.at * Vector3(0, 1.0, 2.0), row.at * Vector3(0, 1.0, -1.5))
 				check(hit.is_empty(), name + "the room next door stands in the hole %s: %s" % [key, hit])
 	check(tried > 0, name + "no corner was tried")
+	# Two stretches side by side are one room.
+	var pairs := 0
+	for i in ruins._walls:
+		var one: Dictionary = ruins._walls[i]
+		if one.many < 4 or pairs > 2 or range(4).any(func(bay): return ruins.bays.has(Vector3i(i, bay, 0)) or ruins._shut(Vector3i(i, bay, 0)) or ruins._step(i, bay).is_empty()): continue
+		for bay in [1, 2]: door(ruins, i, bay)
+		if [1, 2].any(func(bay): return ruins.bays[Vector3i(i, bay, 0)].deep < 3.0): continue
+		pairs += 1
+		await frames(20)
+		var p: Array = [1, 2].map(func(bay): return ground_at(all[0].footing, one.at * Vector3((bay + 0.5) * one.long / one.many, 0, -1.5)))
+		check(all[0].footing.opens(p[0], p[1], 0.18, 0.2) and past(p[0] + Vector3.UP, p[1] + Vector3.UP).is_empty(), name + "a wall between two stretches of %d" % i)
+	check(pairs > 0, name + "no two stretches were tried")
 	var yards := ruins.houses.filter(func(house): return not house.yards.is_empty())
-	check(yards.size() == 1 and ruins.houses.size() == (8 if folder.ends_with("close") else 5), name + "%d houses, %d with yards" % [ruins.houses.size(), yards.size()])
+	check(yards.size() == 1 and ruins.houses.size() == (9 if folder.ends_with("close") else 5), name + "%d houses, %d with yards" % [ruins.houses.size(), yards.size()])
 	for house in yards:
 		var middle := Vector2.ZERO
 		for p in house.yards[0]: middle += p / house.yards[0].size()
-		check(ruins.inside(Vector3(middle.x, house.foot, middle.y)) == -1 and ruins.inside(Vector3(house.ring[0].x, house.foot + 1.0, house.ring[0].y).lerp(Vector3(middle.x, house.foot + 1.0, middle.y), 0.1)) >= 0, name + "whoever stands in the yard is in the house")
+		check(ruins.inside(Vector3(house.yards[0][0].x, house.foot, house.yards[0][0].y).lerp(Vector3(middle.x, house.foot, middle.y), 0.1)) == -1 and ruins.inside(Vector3(house.ring[0].x, house.foot + 1.0, house.ring[0].y).lerp(Vector3(middle.x, house.foot + 1.0, middle.y), 0.1)) >= 0, name + "whoever stands in the yard is in the house")
 	await close(all)
 	for off in [0.0, 1.0, 1.5, 2.0]:
 		var there: Array = await driven(folder, 14.0, off)
@@ -559,7 +580,15 @@ func one_by_one(folder: String) -> void:
 	var ruins: Ruins = all[2]
 	await frames(3)
 	var leaning := 0
+	# Over a corner of each, for its middle may lie in a yard.
+	var over := func(house: Dictionary) -> Dictionary:
+		var p: Vector3 = Vector3(house.ring[0].x, 0, house.ring[0].y).lerp(Vector3(house.middle.x, 0, house.middle.z), 0.12)
+		return past(Vector3(p.x, house.top + 9.0, p.z), Vector3(p.x, house.foot, p.z))
+	var roofs := ruins.houses.map(func(house): return over.call(house).get("position", Vector3.INF).y)
 	for number in ruins.houses.size():
+		for i in ruins.houses[number].walls:
+			if ruins._walls.has(i) and ruins._step(i, 0) and not ruins._shut(Vector3i(i, 0, ruins._step(i, 0).storey)): door(ruins, i, 0)
+		await frames(14)
 		var against := []
 		for i in ruins._walls: for bay in ruins._walls[i].many:
 			if ruins.houses[ruins._walls[i].house].fallen or ruins._walls[i].house == number: continue
@@ -571,15 +600,19 @@ func one_by_one(folder: String) -> void:
 			check(ruins.open(key).is_empty(), name + "the wall between two houses opens")
 		ruins.fall(number)
 		await frames(3)
+		for k in ruins.houses.size():
+			if not ruins.houses[k].fallen: near(over.call(ruins.houses[k]).get("position", Vector3.INF).y, roofs[k], 0.01, name + "%d fell, and the roof of %d" % [number, k])
 		for key in against:
 			var place := ruins._place(key)
 			var hit := past(place[0] * Vector3(0, 1.0, 1.0), place[0] * Vector3(0, 1.0, -1.0))
 			check(hit and absf((place[0].affine_inverse() * hit.position).z) < 0.05, name + "the neighbour of %d lost its wall: %s" % [number, hit.get("position")])
+			check(not ruins._shut(key), name + "a bare wall cannot be broken")
 			var drawn := 0.0
 			for id in ruins._drawn: for part in ruins._drawn[id].get("wall", []): drawn += area(Carve.faces(part.arrays)) - area(Carve.faces(Carve.out(part.arrays, place[0], place[1], 0.05, true)))
 			near(drawn, place[1].x * place[1].y, 0.3, name + "square metres of it that are drawn")
 	if folder.ends_with("close"):
 		check(leaning > 2, name + "no house leans on another")
+	check(all[0].footing.rooms.is_empty() and all[0].footing._rooms_in.is_empty(), name + "rooms are left of houses that are gone")
 	for body in ruins.get_children(): check(not body is RigidBody3D or body.position.is_finite(), name + "a piece is nowhere")
 	check(all[1].bodies.size() > 0, name + "nothing is solid")
 	# At rest all pieces of a house are one thing.
@@ -601,7 +634,6 @@ func steps(folder: String) -> void:
 	var shut := 0
 	for i in ruins._walls:
 		var one: Dictionary = ruins._walls[i]
-		if ruins.is_framed(one.house): continue
 		var step := ruins._step(i, 0)
 		var before: Vector3 = (one.at as Transform3D) * Vector3(one.long / one.many * 0.5, 0, 0.4)
 		var was: float = ground.floor_height_at(ground_at(ground, before))
@@ -619,5 +651,83 @@ func steps(folder: String) -> void:
 			tried += 1
 			steep += int(maxf(step.rise.x, step.rise.y) > 0.3)
 			check(gets_in(ruins, i, 0), name + "nobody gets in at %d, %s" % [i, step])
-	check(tried > 5 and (steep > 1 if folder.ends_with("left") else steep == 0), name + "%d ways, %d of them steep, %d shut" % [tried, steep, shut])
+	# No room sticks out into a street, however deep it is.
+	var one: Dictionary = ruins._walls[a_wall(ruins, false)]
+	var beyond: Vector3 = ground_at(ground, one.at * Vector3(one.long * 0.5, 0, -1.0))
+	for away in range(2, 60):
+		beyond = one.at * Vector3(one.long * 0.5, 0, -away)
+		if ground.kind(beyond.x, beyond.z) in [ground.FLUSH, ground.RAISED] and ruins.inside(beyond + Vector3.UP) < 0: break
+	var was_: float = ground.floor_height_at(beyond)
+	ground.add_room({"at": one.at.translated_local(Vector3(one.long * 0.5, 7.0, 0)), "half": 3.0, "deep": 70.0, "rise": Vector2.ZERO})
+	check(is_finite(was_) and ground.floor_height_at(beyond) == was_, name + "a room reaches into the street at %s" % beyond)
+	check(tried > 5 and (steep > 1 and shut > 0 if folder.ends_with("left") else steep + shut == 0), name + "%d ways, %d of them steep, %d shut" % [tried, steep, shut])
+	await close(all)
+
+
+# Fronts of houses that fall one after another: each takes its own strips along and nobody else's.
+func undressed(folder: String, work: String) -> void:
+	var name := folder.get_file() + ", undressed: "
+	var all := opened(folder)
+	var ruins: Ruins = all[2]
+	var fronts := Fronts.new()
+	root.add_child(fronts)
+	fronts.breaks = true
+	check(fronts.setup(JSON.parse_string(FileAccess.get_file_as_string(work.path_join("fronts-styles.json"))), work.path_join(folder.get_file())), name + "no fronts")
+	fronts.fill(Vector3.ZERO)
+	ruins.fronts = fronts
+	await frames(2)
+	# Whose each is, by a place behind it, or by the middle of what stands on a roof.
+	var whose := []
+	var count := []
+	count.resize(ruins.houses.size())
+	count.fill(0)
+	for i in range(0, fronts._records.size(), 20):
+		var r := fronts._records.slice(i, i + 20)
+		var from := Vector2(r[3], r[11])
+		var along := Vector2(r[0], r[8]) * r[16]
+		var out := Vector2(r[2], r[10]).normalized()
+		var body: bool = Fronts.Cells.said(fronts._styles.kinds[fronts.index.kinds[int(r[12])]], "body") > 0.0
+		var of := -1
+		for k in ruins.houses.size():
+			# What hangs over a yard belongs to the house round it, unless one in the yard is below.
+			if body and of >= 0 and ruins.houses[k].box.size.x > ruins.houses[of].box.size.x: continue
+			if [0.1, 0.5, 0.9].filter(func(share): return (Geometry2D.is_point_in_polygon(from + along * share + out * r[18] * 0.5, ruins.houses[k].ring) if body else Ruins._in(ruins.houses[k], from + along * share + out * -0.3))).size() > 1: of = k
+		check(of >= 0, name + "strip %d is nobody's" % (i / 20))
+		whose.append(of)
+		count[of] += 1
+	check(count.min() > 3, name + "strips of each house: %s" % [count])
+	for number in ruins.houses.size():
+		ruins.fall(number)
+		var wrong := 0
+		for i in whose.size(): wrong += int((fronts._records[i * 20 + 5] == 0.0) != bool(ruins.houses[whose[i]].fallen))
+		check(wrong == 0, name + "with house %d %d strips went that should not, or stayed" % [number, wrong])
+		await frames(1)
+	await close(all + [fronts])
+
+
+# A house on a hill with a storey below the street. Somebody is in the one above when two stretches of the lower one go.
+func cellar(folder: String) -> void:
+	var name := folder.get_file() + ": "
+	var all := opened(folder)
+	var ruins: Ruins = all[2]
+	var ground: Object = all[0].footing
+	ruins.framed = func(_house, _storeys): return false
+	await frames(2)
+	var i := a_wall(ruins, false)
+	var house: Dictionary = ruins.houses[ruins._walls[i].house]
+	var down: Vector3 = Vector3.UP * house.high
+	house.foot -= house.high
+	house.storeys += 1
+	house.middle -= down
+	house.box = AABB(house.box.position - down, house.box.size + down)
+	for k in house.walls: if ruins._walls.has(k): ruins._walls[k].at.origin -= down
+	check(ruins._step(i, 1).get("storey", -1) == 1, name + "the street leads into %s" % [ruins._step(i, 1)])
+	door(ruins, i, 1)
+	await frames(30)
+	check(gets_in(ruins, i, 1), name + "nobody gets in over a cellar")
+	for bay in 2: ruins.open(Vector3i(i, bay, 0)).thing.loosen(func(_box): return true)
+	ruins._busy[ruins._walls[i].house] = 60
+	await frames(150)
+	check(ruins.bays[Vector3i(i, 1, 1)].falls and not house.fallen and gets_in(ruins, i, 1), name + "somebody is shut in when the cellar goes")
+	check(ruins.bays[Vector3i(i, 0, 1)].falls and not gets_in(ruins, i, 0), name + "one stands where the floor went")
 	await close(all)

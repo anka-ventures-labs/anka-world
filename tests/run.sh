@@ -326,8 +326,8 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   "${GODOT:-godot}" --headless --fixed-fps 60 --path . --script tests/anka_wrecks.gd -- "$work/town_right" "$work/town_left" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA WRECKS OK' "$log"
   if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
-  python3 tests/fronts.py "$work" town_right town_left
-  "${GODOT:-godot}" --headless --fixed-fps 60 --path . --script tests/anka_ruins.gd -- none "$work/town_close" "$work/town_high" >"$work/ruins.log" 2>&1 & ruins=$!
+  python3 tests/fronts.py "$work" town_right town_left town_close
+  "${GODOT:-godot}" --headless --fixed-fps 60 --path . --script tests/anka_ruins.gd -- "$work/dressed" "$work/town_close" "$work/town_high" >"$work/ruins.log" 2>&1 & ruins=$!
   "${GODOT:-godot}" --headless --fixed-fps 60 --path . --script tests/anka_ruins.gd -- "$work/dressed" "$work/town_right" "$work/town_left" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA RUINS OK' "$log"
   wait "$ruins" || { ruins=; cat "$work/ruins.log"; exit 1; }

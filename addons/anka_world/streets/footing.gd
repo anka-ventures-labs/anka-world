@@ -18,6 +18,7 @@ var gaps: Array = []
 ## Rooms behind walls that broke, on any bearing, by ruins.gd: {at: Transform3D, on the floor in the middle of its open side, X along the wall, Z out of it, half: metres to either side, deep, rise: Vector2, how much higher
 ## the ground outside lies at its left and right end}. Whoever gets through an opening stands on their floor, and rooms that touch are one.
 var rooms: Array = []
+var _rooms_in := {} # block -> those that reach into it
 ## Which stretches of a wall are open at the foot, by its number: pairs of metres from its first end. See ruins.gd.
 var breaches := {}
 ## What moves and stops only those who walk, such as cars: name -> { at, size, rotation }, as in `blocks`.
@@ -107,17 +108,35 @@ const JAMB := 0.35 # metres before a wall that the map still counts as the house
 const RAMP := 1.5 # metres in which rubble leads from the ground outside to the floor
 const ARM := 0.2 # metres that somebody keeps from the walls of a room
 
+func add_room(one: Dictionary) -> void:
+	rooms.append(one)
+	var box := AABB(one.at.origin, Vector3.ZERO)
+	for x in [-one.half, one.half]: for z in [JAMB, -one.deep]: box = box.expand(one.at * Vector3(x, 0, z))
+	for x in range(floori(box.position.x / BLOCK), floori(box.end.x / BLOCK) + 1):
+		for z in range(floori(box.position.z / BLOCK), floori(box.end.z / BLOCK) + 1): _rooms_in.get_or_add(Vector2i(x, z), []).append(one)
+
+
+func drop_rooms(which: Callable) -> void:
+	var left := rooms.filter(func(one): return not which.call(one))
+	rooms.clear()
+	_rooms_in.clear()
+	for one in left: add_room(one)
+
+
+func _rooms_at(x: float, z: float) -> Array: return _rooms_in.get(Vector2i(floori(x / BLOCK), floori(z / BLOCK)), [])
+
+
 # The room somebody is in, that whose floor is nearest to them if they say how high they are.
 func _room(x: float, z: float, y := NAN) -> Dictionary:
 	var best := {}
 	var least := INF
-	for one in rooms:
+	for one in _rooms_at(x, z):
 		var p := _within(one, x, z)
 		if p == Vector2.INF: continue
 		var free := true
 		for off in [Vector2(-ARM, 0), Vector2(ARM, 0), Vector2(0, -ARM)]:
 			var q: Vector3 = one.at * Vector3(p.x + off.x, 0, minf(p.y + off.y, -0.05))
-			if _within(one, q.x, q.z) == Vector2.INF and not rooms.any(func(other): return absf(other.at.origin.y - one.at.origin.y) < 0.3 and _within(other, q.x, q.z) != Vector2.INF): free = false
+			if _within(one, q.x, q.z) == Vector2.INF and not _rooms_at(q.x, q.z).any(func(other): return absf(other.at.origin.y - one.at.origin.y) < 0.3 and _within(other, q.x, q.z) != Vector2.INF): free = false
 		if not free: continue
 		var away := 0.0 if is_nan(y) else absf(_floor(one, p) - y)
 		if away >= least: continue
