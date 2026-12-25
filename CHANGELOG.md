@@ -736,3 +736,9 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/landscape/colour.py` works on one band at a time: 1.6 GB for a stretch of five kilometres instead of more than a computer with 8 has. One spot in 200,000 differs, by one step of 256.
 - `planting/far.gdshader` with `far_n.bin`: from afar a stem lets no light through, keeps its own tone and stands in the shade of its boughs. Pictures without that alpha look as before.
 - `tests/crowns.py`, and new cases in `tests/streets.py`, `along.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.
+
+## A game that goes on begins sooner · 25 December 2026
+
+- `onward/road.gd`: `start(id, at, within)` and `fill(at, within)` wait only for stretches of the road that near. The others come while one plays, whole, as they do on the way. Without `within` all is as before.
+- `landscape/land.gd`: `fill()` gives all pieces to the threads at once and no longer sorts what is left for every eight of them: a sixth faster.
+- `onward/README.md`: read a saved game before anything is built. Bixby Creek had built its first stretch and then the one where somebody had stopped.

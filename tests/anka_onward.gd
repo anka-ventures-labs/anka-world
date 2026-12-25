@@ -61,6 +61,7 @@ func run() -> void:
 		if failed == 0: print("ANKA ROAD ENDS OK")
 		quit(1 if failed else 0)
 		return
+	for name in OS.get_cmdline_user_args().slice(1): soon(work.path_join(name))
 	for name in OS.get_cmdline_user_args().slice(1): await over(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA ONWARD OK")
 	quit(1 if failed else 0)
@@ -84,6 +85,33 @@ func ending(folder: String) -> void:
 	expect(road.list.size() == 1 and one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 600.0) and one.complete(gate), "The road does not end where it does")
 	var to := road.onward()
 	expect(to.is_finite() and one.box().has_point(Vector2(to.x, to.z)) and not road.cross(gate + on * 100.0), "One is sent off the end of the world")
+	road.free()
+
+
+# Whoever does not want to wait for the stretch after this one begins without it. It comes by itself, and not before it is whole.
+func soon(folder: String) -> void:
+	var known: Dictionary = read(folder.path_join("known.json"))
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "hills": [{"file": folder.path_join("far"), "at": [0, 0]}]}
+	root.add_child(road)
+	road.open(folder.path_join("road.json"), folder.path_join("stretches"))
+	road.fetch = 500.0
+	var gate := in_world(known.gate)
+	var at := gate + (Vector3(0, 0, -300) if known.side == 3 else Vector3(-300, 0, 0))
+	expect(road.start("one", at, 100.0) and road.stretches.size() == 1 and road.here.complete(at) and road.hills.complete(), "It waits for the next stretch, or is not whole itself")
+	var until := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < until and not (road.stretches.has("two") and road.stretches.two.visible):
+		road.follow(1 / 60.0, at)
+		if road.stretches.has("two"): expect(not road.stretches.two.visible or road.stretches.two.complete(at), "The next stretch is seen before it is whole")
+		OS.delay_msec(2)
+	expect(road.stretches.has("two") and road.stretches.two.visible, "The next stretch does not come")
+	road.free()
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}}
+	root.add_child(road)
+	road.open(folder.path_join("road.json"), folder.path_join("stretches"))
+	road.fetch = 500.0
+	expect(road.start("one", at, 400.0) and road.stretches.size() == 2 and road.stretches.two.visible, "What is near is not there from the start")
 	road.free()
 
 

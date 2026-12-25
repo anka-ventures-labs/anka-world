@@ -105,8 +105,9 @@ func row(id: String) -> Dictionary:
 	return {}
 
 
-## There, with all that is in sight, at once. False if there is no such stretch or it cannot be read, and then nothing has changed.
-func start(id: String, at: Vector3) -> bool:
+## There, with all that is in sight, at once, or without the stretches further off than `within` metres: see fill(). False if there is no such stretch or it cannot be read, and then nothing
+## has changed.
+func start(id: String, at: Vector3, within := INF) -> bool:
 	_wait()
 	var one := row(id)
 	if one.is_empty():
@@ -118,13 +119,14 @@ func start(id: String, at: Vector3) -> bool:
 		return false
 	here = stretches[id]
 	_move_to(here.at)
-	fill(at)
+	fill(at, within)
 	return true
 
 
-## All that can be seen from there, behind a curtain: also the stretches next to it.
-func fill(at: Vector3) -> void:
-	while _next(at): _wait()
+## All that can be seen from there, behind a curtain: also the stretches next to it, as far as `fetch` or `within` says. Others come while somebody is there already, as they do on the way.
+func fill(at: Vector3, within := INF) -> void:
+	_wait()
+	while _next(at, minf(fetch, within)): _wait()
 	for one in stretches.values(): one.fill(at)
 	for one in _hidden.values(): _show(one)
 	_hidden.clear()
@@ -239,10 +241,9 @@ func _exit_tree() -> void:
 
 
 # The nearest one that is missing is read on another thread. False if none is.
-func _next(eye: Vector3) -> bool:
+func _next(eye: Vector3, near := fetch) -> bool:
 	if _task >= 0: return true
 	var best := {}
-	var near := fetch
 	for one in list:
 		if stretches.has(one.id): continue
 		var from := Vector2(one.at[0] - origin.x, one.at[1] - origin.y)
