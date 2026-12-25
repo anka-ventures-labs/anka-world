@@ -139,7 +139,7 @@ esac
     assert did.endswith("numbers.gd -- --level cheap --cheap") and "--resolution 1920x1080" in did, did
     assert go("numbers")[0].strip().endswith("-- --level middle --middle")
     go("numbers", "best", bad="No quality called best. There are: full, middle, cheap")
-    assert go("pictures")[0].strip().endswith(f"-- --views res://data/drive.json --capture {place / 'pictures'}") and (place / "pictures").is_dir()
+    assert go("pictures")[0].strip().endswith(f"-- --views res://data/drive.json --capture {place / 'pictures'} --size 1920x1080") and (place / "pictures").is_dir()
 
     # A place that has nothing to make plays at once.
     (place / "try.json").unlink()

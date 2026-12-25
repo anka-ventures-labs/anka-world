@@ -173,7 +173,7 @@ def main(folder, words):
     if word == "numbers": run = [*game, "--resolution", "1920x1080", "--script", str(HERE / "numbers.gd"), "--", "--level", level, *place.levels[level]]
     elif word == "pictures":
         (place.at / "pictures").mkdir(exist_ok=True)
-        run = [*game, "--resolution", "1920x1080", "--", "--views", "res://data/drive.json", "--capture", str(place.at / "pictures")]
+        run = [*game, "--resolution", "1920x1080", "--", "--views", "res://data/drive.json", "--capture", str(place.at / "pictures"), "--size", "1920x1080"]
     elif word == "browser": run = place.browser(program, rest[0] if rest else "")
     else: run = [*game, "--", *place.levels[word]] if place.levels[word] else game
     sys.stdout.flush()

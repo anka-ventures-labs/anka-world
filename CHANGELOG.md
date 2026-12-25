@@ -969,3 +969,4 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Palms: `crook` and `vary`, and two CC0 scans of palm bark in place of rings that stood like a ladder.
 - `planting.json` tells the height that a mesh has, twigs and all, where it told the sheet's: a bush of 1.1 m stands 1.3 m high.
 - Checked by `tests/scanned_plants.py` on an invented tree, by `tests/anka_planting.gd` and `tests/assets.gd`. Seen by software rendering only.
+- `sh tools/try.sh pictures` gave 1280 by 720 and not the 1920 by 1080 that it says, because a capture has a size of its own. It now asks for it with `--size`, which the starter knows. A place that has its own `capture()` has to read that word.
