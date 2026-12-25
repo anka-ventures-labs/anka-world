@@ -283,3 +283,5 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   before starting three, and let a picture stay in bytes until it is worked on.
 - **Asking again helps only if the wrong answer is forgotten.** A photograph that broke off was read again four times, each time out of the library's own memory. Test a repair of the network with a server that really breaks off.
 - **Look at a thing while it happens, not only at how it ends.** A test asked whether a saved game had built the right place, and it had, after building two others first. Write down what is done in what order, and ask about that.
+- **Read what a tool counts, and drive over what it built.** A town reported one road on another level, among ten other numbers. It was the bridge of the main road, and both lanes turned round before it. A tool should name what it leaves out, not
+  count it, and a new stretch is looked at from the wheel, with every bridge from its side, before anything else is done with it.

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.measuring import along  # noqa: E402
@@ -79,6 +79,25 @@ def judge(at, lat, lon, flip, side, dash):
     back = beside(lured | {"paint": {"photo": str(at / "lure_fine.png"), "area": area, "step": 0.25, "roads": ["primary"]}})
     assert astray[1] > 4.0, ("nothing lures the road away: this proves nothing", astray[1])
     assert back[0] < 0.2 and back[1] < 0.8, ("the road went after a yard beside it", back[:2])
+    # A wood hides the road for ninety metres, where it bends. Another summer shows it there, hides it elsewhere, and lies two metres beside the first.
+    def wood(step, over, shift=(0.0, 0.0), sort=1):
+        k = [round(s / step) for s in shift]
+        out = np.roll(drawn(step)[0], k[::-1], (0, 1)).astype(float)
+        z = np.arange(-HALF, HALF, step) + step / 2
+        green = ndimage.gaussian_filter(np.random.default_rng(sort).normal(size=out.shape[:2]), 1.5 / step) * step * 60
+        for a, b in over: out[(z > a) & (z < b)] = np.array([62, 78, 50]) + green[(z > a) & (z < b)][..., None]
+        return Image.fromarray(out.clip(0, 255).astype("u1"))
+    for name, step in (("coarse", 1.0), ("fine", 0.25)): wood(step, [(65, 155)]).save(at / f"wood_{name}.png")
+    wood(0.25, [(-150, -90)], (1.5, -1.25), 2).save(at / "wood_older.png")
+    # Whoever drew the map saw no more, and guessed.
+    guess = [i for i, p in enumerate(line) if 90 < p[1] < 140]
+    guess = {"move": {f"node/{i + 1}": [plane.lon + (line[i][0] + 4) / plane.east, plane.lat - line[i][1] / plane.north] for i in guess}}
+    woods = plan | {"changes": plan["changes"] | guess, "photo": str(at / "wood_coarse.png"), "paint": {"photo": str(at / "wood_fine.png"), "area": area, "step": 0.25, "roads": ["primary"]}}
+    hidden = beside(woods)
+    shown = beside(woods | {"paint": woods["paint"] | {"older": [str(at / "wood_older.png")]}})
+    assert hidden[1] > 1.5, ("the wood hides nothing: this proves nothing", hidden[1])
+    assert shown[0] < 0.2 and shown[1] < 0.7, ("what an older summer shows is not used, or used where it lies", shown[:2])
+    assert shown[2][2][0][-1] > hidden[2][2][0][-1] + 0.15, ("the line was not seen in the older picture", shown[2][2])
     # A photograph that ends before the road does, and one without any line, move nothing far.
     Image.fromarray(fine[: 900]).save(at / "part.png")
     part = beside(plan | {"paint": {"photo": str(at / "part.png"), "area": area, "step": 0.25, "roads": ["primary"]}})
@@ -262,7 +281,41 @@ def painted(town):
     return {k: STRtree(polygons(np.concatenate(v))) for k, v in points.items()}
 
 
+def in_the_way(turn, wide):
+    """Houses traced onto a road: one moves out, two that share a wall go together, one with another house right behind it stays, and one far off is left alone."""
+    from types import SimpleNamespace
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    at, ways, tags = {}, {}, {}
+
+    def house(name, x, z, w, d):
+        nodes = []
+        for p in ((x, z), (x + w, z), (x + w, z + d), (x, z + d)):
+            n = str(p)
+            at[n] = (p[0] * c - p[1] * s, p[0] * s + p[1] * c)
+            nodes.append(n)
+        ways[name], tags[name] = nodes + nodes[:1], {"building": "yes"}
+    house("cabin", 0, wide - 2, 8, 6)
+    house("left", 40, wide - 1, 5, 7)
+    house("right", 45, wide - 1, 6, 7)
+    house("stuck", 80, wide - 2, 9, 5)
+    house("shed", 78, wide + 3.2, 13, 9)
+    house("far", 0, wide + 30, 8, 6)
+    town = SimpleNamespace(at=at, ways=ways, tags=tags)
+    road = LineString([(-50 * c, -50 * s), (150 * c, 150 * s)]).buffer(wide, cap_style="flat")
+    before = {w: Polygon([at[n] for n in ways[w]]) for w in ways}
+    moved, told = straighten.aside(town, [road], 1.0, 8.0)
+    after = {w: Polygon([moved.get(n, at[n]) for n in ways[w]]) for w in ways}
+    told = dict(told)
+    assert after["cabin"].distance(road) >= 0.99 and 2.9 <= told["cabin"] <= 3.3, ("a house stays in the road, or goes too far", told)
+    assert told["left"] == told["right"] and after["left"].distance(road) >= 0.99 and after["left"].touches(after["right"]), "two houses with one wall come apart"
+    assert told["stuck"] is None and after["stuck"].equals(before["stuck"]), "a house moves into another one"
+    assert after["shed"].equals(before["shed"]) and after["far"].equals(before["far"]) and not {"shed", "far"} & told.keys(), "a house moves that was not in the way"
+    assert abs(after["cabin"].area - before["cabin"].area) < 1e-6, "a house has another size"
+
+
 if __name__ == "__main__":
+    in_the_way(0, 3.6)
+    in_the_way(127, 2.5)
     folder = Path(sys.argv[1])
     oddities(folder / "odd")
     side_by_side(folder / "beside")

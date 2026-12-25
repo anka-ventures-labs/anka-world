@@ -13,6 +13,8 @@ asked of anybody: a place in the list is enough. `sh rebuild.sh ID` of a place t
   more     {"ID": {"west": 1152}}: ground that a stretch draws beyond that on a side, in steps of 64, for a landmark that stands off the road. Not on a side through which the road goes on
   models   height models for all of them, the best first, as in tools/measuring/ground.py. Sheets of the USGS at 10 metres are added for what these leave open
   style    {"rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
+           "summers": 2 reads the yellow line out of so many summers of photographs, and not of the newest alone: trees that hide it in one may show it in the next, `older` in
+           tools/streets/straighten.py. Each takes a minute or two to fetch
   water    height of still water
   build, game   where the steps leave their work and what the game reads, seen from OUT/ID: "../../../build/ID" and "../../../game/data/stretches/ID"
   each     {"ID": {"growing": {...}, ...}}: what differs in one stretch, laid over the style
@@ -202,13 +204,18 @@ def covers(sheet, box):
     return max(min(e, east) - max(w, west), 0) * max(min(n, north) - max(s, south), 0)
 
 
-def photographs(box, ask=sheets):
-    """The newest summer of NAIP that knows this box, those that show most of it first."""
-    found = [f for f in ask("naip", box) if covers(f, box) > 0]
-    if not found: return [], None
-    year = max(f["properties"]["datetime"][:4] for f in found)
-    found = sorted((f for f in found if f["properties"]["datetime"][:4] == year), key=lambda f: (-covers(f, box), f["id"]))
-    return [f["assets"]["image"]["href"].split("?")[0] for f in found], sorted({f["properties"]["datetime"][:10] for f in found})
+def photographs(box, ask=sheets, summers=1):
+    """The newest summers of NAIP that know this box, [(photographs, their days)], in each those that show most of it first. An older one only if it shows as much as the newest."""
+    years, whole = {}, (box[2] - box[0]) * (box[3] - box[1])
+    for f in ask("naip", box):
+        if covers(f, box) > 0: years.setdefault(f["properties"]["datetime"][:4], []).append(f)
+    shows = {y: min(sum(covers(f, box) for f in found) / whole, 1) for y, found in years.items()}
+    order = sorted(years, reverse=True)
+    out = []
+    for y in [y for y in order if shows[y] > shows[order[0]] - 0.01][:summers]:
+        found = sorted(years[y], key=lambda f: (-covers(f, box), f["id"]))
+        out.append(([f["assets"]["image"]["href"].split("?")[0] for f in found], sorted({f["properties"]["datetime"][:10] for f in found})))
+    return out
 
 
 def plants(box, ask=sheets):
@@ -248,21 +255,24 @@ def plans(one, plane, line, plan, ask=sheets):
     grid = {"at": [ax, az], "step": 2, "size": [(bx - ax) // 2 + 1, (bz - az) // 2 + 1]}
     area = {"at": [ax, az], "size": [bx - ax, bz - az]}
     style = merged(plan.get("style", {}), plan.get("each", {}).get(one["id"], {}))
-    photo, days = photographs(box, ask)
+    summers = photographs(box, ask, style.get("summers", 1))
     laser, surveys = plants(box, ask)
-    if not photo: raise SystemExit(f"{one['id']}: no photograph knows it")
+    if not summers: raise SystemExit(f"{one['id']}: no photograph knows it")
     near = here[(here > (ax, az)).all(1) & (here < (bx, bz)).all(1)]
     low, high = np.floor((near.min(0) - 60) / 20) * 20, np.ceil((near.max(0) + 60) / 20) * 20
     low, high = np.maximum(low, (ax, az)).tolist(), np.minimum(high, (bx, bz)).tolist()
-    naip = {"about": f"NAIP, {' and '.join(days)}, United States Department of Agriculture, public domain, from Microsoft's Planetary Computer", "photo": photo, "sign": NAIP, "frame": frame,
-            # Off a coast there are squares of sea that nobody photographs.
-            **({"sea": {"heights": "map/heights.npz", "water": water}} if "shore" in style else {})}
+    naip = [{"about": f"NAIP, {' and '.join(days)}, United States Department of Agriculture, public domain, from Microsoft's Planetary Computer", "photo": photo, "sign": NAIP, "frame": frame,
+             # Off a coast there are squares of sea that nobody photographs.
+             **({"sea": {"heights": "map/heights.npz", "water": water}} if "shore" in style else {})} for photo, days in summers]
+    fine = {"area": {"at": low, "size": [high[0] - low[0], high[1] - low[1]]}, "step": 0.4, "bands": [1, 2, 3]}
+    older = {f"aerial_fine_{days[0][:4]}": one for one, (_, days) in zip(naip[1:], summers[1:])}
     out = {
         "ground.json": {"model": plan.get("models", []) + coarse(box), "frame": frame, "grid": grid},
-        "aerial.json": {**naip, "area": area, "step": 1, "bands": [1, 2, 3, 4]},
-        "aerial_fine.json": {**naip, "area": {"at": low, "size": [high[0] - low[0], high[1] - low[1]]}, "step": 0.4, "bands": [1, 2, 3]},
+        "aerial.json": {**naip[0], "area": area, "step": 1, "bands": [1, 2, 3, 4]},
+        "aerial_fine.json": {**naip[0], **fine},
+        **{name + ".json": {**one, **fine} for name, one in older.items()},
         "map/rules.json": {**style.get("rules", {}), **({"above": f"../{build}/growth.npz"} if laser and "growing" in style else {})},
-        "roads.json": merged({"map": "map", "photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "paint": {"photo": build + "/aerial_fine.png", "area": {"at": low}, "step": 0.4, "roads": ["primary"]}}, style.get("roads", {})),
+        "roads.json": merged({"map": "map", "photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "houses": {"clear": 1.0, "most": 8}, "paint": {"photo": build + "/aerial_fine.png", "area": {"at": low}, "step": 0.4, "roads": ["primary"], **({"older": [f"{build}/{name}.png" for name in older]} if older else {})}}, style.get("roads", {})),
         "colour.json": merged({"photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "map": "map", "water": water}, style.get("colour", {})),
     }
     out["crossings.json"] = merged({"map": "map", "changes": "map/changes.json", "heights": "map/heights.npz", "roads": ["primary"], **({"above": build + "/growth.npz"} if laser else {})}, style.get("crossings", {}))

@@ -193,6 +193,7 @@ def build(folder, out, more=None, changes=None):
     report = dict(
         streets=len({r["road"] for r in drive}), lanes=len(drive), turns=len(rows) - len(drive), buildings=len(houses),
         heights_known=sum(h["known"] != "guess" for h in houses), triangles=sum(s["triangles"] for s in sections),
+        # Bridges over a street and tunnels, which are not there.
         other_levels=made["skipped"], widths_known=sum(r.known for r in made["roads"].values()),
         # The extract lacks a part of these.
         broken=sorted(town.broken),
@@ -242,4 +243,5 @@ if __name__ == "__main__":
     report = build(sys.argv[1], sys.argv[2], *[json.loads(Path(p).read_text()) for p in sys.argv[3:]])
     print(json.dumps({k: v if not isinstance(v, list) else len(v) for k, v in report.items()}))
     if report["broken"]: print("in parts only:", ", ".join(report["broken"][:12]))
+    if report["other_levels"]: print("left out, on another level:", ", ".join(report["other_levels"][:12]))
     for one in report["tight"][:12]: print(f"tight: {one['name'] or 'unnamed'} ({', '.join(one['way'])}) leaves {one['clear']} m between buildings")
