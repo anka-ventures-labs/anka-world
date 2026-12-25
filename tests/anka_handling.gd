@@ -568,12 +568,15 @@ func drapery() -> void:
 	ticks(h, 4)
 	var read := func(k: int, what: String): return h.panels[k].get_shader_parameter(what)
 	var file := func(k: int): return h.panels[k].shader.resource_path.get_file()
-	for k in 7: check(file.call(k) == ("sheer.gdshader" if k == 5 else "drape.gdshader"), "The shader of cloth %d" % k)
+	for k in 7: check(file.call(k) == ("sheer.gdshader" if k in [1, 3, 5] else "drape.gdshader"), "The shader of cloth %d" % k)
+	check([1, 3, 5].map(func(k): return read.call(k, "daylight")) == [false, false, true], "Light comes through one sheer")
 	check([0, 1, 2, 3, 4, 5, 6].map(func(k): return read.call(k, "tied") == true) == [false, false, true, false, false, false, false], "Drapes are tied, sheers never")
 	check([0, 1, 2, 3, 4].all(func(k): return is_equal_approx(read.call(k, "extent"), 1.6)) and is_equal_approx(read.call(5, "extent"), 1.2), "Parted sheers stop short")
 	check([0, 1, 2, 3, 5].all(func(k): return read.call(k, "draw") == 1. and absf(read.call(k, "hem") - 1.) < .01), "All that moves is drawn")
 	check([4, 6].all(func(k): return not read.call(k, "draw") and not read.call(k, "hem")), "The rest hangs where it was")
-	check(range(7).map(func(k): return h.panels[k].render_priority) == [0, 0, 0, 0, -1, 0, 0], "A drape is drawn before its sheer")
+	# A shader that writes ALPHA leaves no depth in the Compatibility renderer of most phones, and the sheer behind would cover the drape.
+	var words := RegEx.create_from_string("//[^\n]*").sub(FileAccess.get_file_as_string("res://addons/anka_world/handling/drape.gdshader"), "", true)
+	check(not "ALPHA" in words and not "alpha" in words, "A drape is opaque")
 	room.free()
 
 

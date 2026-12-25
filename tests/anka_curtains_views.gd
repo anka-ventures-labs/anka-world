@@ -93,6 +93,30 @@ func edge(title: String, place: Transform3D, axis: String, h: Node3D, drawn: boo
 		if found != [true, false]:
 			failed = true
 			push_error("%s: the edge at %.2f of the height is not %.3f m from the end of the rail: %s" % [title, up, reach, found])
+	# What stands behind the drape stays hidden: its own sheer, painted in a colour nothing else has. Compatibility on a phone or a Mac once drew it in front.
+	if not drawn and title != "beside":
+		var sheer: ShaderMaterial = h.panels[-1]
+		var white: Color = sheer.get_shader_parameter("tint")
+		sheer.set_shader_parameter("tint", Color.RED)
+		sheer.set_shader_parameter("around", Vector3.ONE)
+		for up in [.2, .42, .7]:
+			var there := Vector3(-Handling.outline(up, tied) * .5, 2.5 * up, .235)
+			var back := Vector3(0, 0, 1.2)
+			if axis != "x":
+				there = Vector3(there.z, there.y, there.x)
+				back = Vector3(1.2, 0, 0)
+			there += node.position
+			eye.transform = place * Transform3D(Basis.looking_at(-back), there + back)
+			for i in 2:
+				await process_frame
+				RenderingServer.force_draw(false)
+			var image := root.get_texture().get_image()
+			var c := image.get_pixelv(image.get_size() / 2)
+			if c.r > .5 * c.g:
+				failed = true
+				push_error("%s: the sheer shows through its drape at %.2f of the height: %s" % [title, up, c])
+		sheer.set_shader_parameter("tint", white)
+		sheer.set_shader_parameter("around", Vector3.ZERO)
 	if other: other.show()
 	root.size = full
 	drape.set_shader_parameter("tint", colour)
