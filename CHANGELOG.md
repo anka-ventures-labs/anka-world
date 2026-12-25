@@ -1298,3 +1298,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 
 - **Changes whoever has a `parasol` with `thatch`:** it is a hut now, 3 m across and 3.5 m high on a thick post, a steep cone in four tiers with ragged hems, after a photograph of a beach in Ocean Park. `high` is its tip and `drop` the height of the roof. 508 triangles, where it had some 80.
 - `lounger` takes `"slats": true`: bars of wood in place of cushions, 656 triangles.
+## Folds that mirror as folds · 25 December 2026
+
+- `pack.write` has `mirrors`, the finishes whose reflections somebody looks at. Thinning took the narrow triangles beside a fold first and reached across it with large ones, so shoulders and shelves mirrored in shards, whatever the shape was. Now every corner beside a fold stays.
+- A recipe that does not name any gets what it got before. **VF 9 and VF 8 are made anew with it.** Their shape is as it was, their full bodies have 168,000 triangles instead of 139,000 and 189,000 instead of 135,000. At most a few whole cars are drawn at once. Not timed on a real graphics card.

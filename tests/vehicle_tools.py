@@ -331,6 +331,37 @@ with tempfile.TemporaryDirectory() as folder:
         )
     else:
         print("SKIP traced shade: Blender is not installed")
+# A bent panel with a fold of 20 degrees that runs across it in a curve, thinned: beside the fold each side still mirrors as it did, and the panel is far lighter than it was.
+z_, x_ = np.linspace(0, 1.2, 101), np.r_[np.linspace(-0.4, -0.012, 34), np.linspace(-0.0095, 0.0095, 9), np.linspace(0.012, 0.4, 34)]
+lean_ = lambda d: -np.tan(np.radians(10) * np.clip(d / 0.004, -1, 1) + 0.02 * d)  # how it falls away from the fold, d metres beside it
+run_ = lambda z: 0.05 * np.sin(4 * z)
+def true_(x, z):
+    d = x - run_(z)
+    return shapes.nrm(np.stack([-lean_(d), np.ones_like(d), lean_(d) * 0.2 * np.cos(4 * z) + 0.16 * z], -1))
+fine_ = np.linspace(-0.5, 0.5, 20001)
+deep_ = np.concatenate([[0], np.cumsum((lean_(fine_)[1:] + lean_(fine_)[:-1]) / 2 * np.diff(fine_))])
+X_, Z_ = (q.ravel() for q in np.meshgrid(x_, z_, indexing="ij"))
+X_ = X_ + run_(Z_)
+g_ = np.arange(len(z_) * len(x_)).reshape(len(x_), len(z_))
+fold_ = (np.stack([X_, np.interp(X_ - run_(Z_), fine_, deep_) - 0.08 * Z_**2, Z_], -1), true_(X_, Z_),
+         np.concatenate([np.stack([g_[:-1, :-1], g_[:-1, 1:], g_[1:, 1:]], -1).reshape(-1, 3), np.stack([g_[:-1, :-1], g_[1:, 1:], g_[1:, :-1]], -1).reshape(-1, 3)]))  # fmt: skip
+assert wound(*fold_) == 1
+off_ = {}
+with tempfile.TemporaryDirectory() as tmp:
+    for name, how in (("before", dict(error={"paint": 0.0003}, turn={"paint": 0.025})), ("now", dict(mirrors=("paint",)))):
+        flat_open, pack.openness = pack.openness, lambda raw, *a, **k: {}
+        with contextlib.redirect_stdout(io.StringIO()): pack.write({("body", "paint"): [fold_]}, str(Path(tmp) / name), tmp=str(Path(tmp) / "bake"), **how)
+        pack.openness = flat_open
+        _, _, v, n, f, _ = next(light_copy.rows(Path(tmp) / name))
+        w = rng.dirichlet((1, 1, 1), 30)
+        at, drawn = np.einsum("ki,tij->tkj", w, v[f]).reshape(-1, 3), shapes.nrm(np.einsum("ki,tij->tkj", w, n[f]).reshape(-1, 3))
+        beside_ = (np.abs(at[:, 0] - run_(at[:, 2])) > 0.012) & (np.abs(at[:, 0] - run_(at[:, 2])) < 0.05)
+        size_ = np.repeat(np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1), 30)
+        miss_ = np.degrees(np.linalg.norm(drawn - true_(at[:, 0], at[:, 2]), axis=1))[beside_]
+        o = np.argsort(miss_)
+        off_[name] = miss_[o][np.searchsorted(np.cumsum(size_[beside_][o]), 0.97 * size_[beside_].sum())], len(f)
+assert off_["now"][0] < 0.3 and off_["now"][1] < len(fold_[2]) / 3, off_
+print("     beside a fold, degrees off and triangles:", {k: (round(float(a), 2), b) for k, (a, b) in off_.items()})
 print("PASS packing and traced light")
 # A roof known only by its edge and by its outline in three photographs from one side.
 roof = lambda x, z: 1.4 - 0.25 * x**2 - 0.12 * z**2 + 0.03 * np.sin(2 * z)
