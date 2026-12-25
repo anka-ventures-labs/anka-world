@@ -38,7 +38,7 @@ uniform vec2 scrub = vec2(0.0, 2.4);
 uniform sampler2D below : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 below_frame = vec4(0.0, 0.0, 0.001, 0.001);
 uniform float below_to = 0.0;
-// Needles and dead leaves that lie there, a scan `litter_size` metres wide, in its own colour. 0 for none.
+// Needles and dead leaves that lie there, a scan `litter_size` metres wide, in the colour that `below` has: redwoods drop red ones and alders grey ones. 0 for none.
 uniform sampler2D litter : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D litter_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 litter_mean = vec3(0.1);
@@ -197,7 +197,7 @@ void fragment() {
 		float lies = smoothstep(0.45, 0.8, hidden + 0.3 * (wide.g - 1.0)) * (1.0 - bare);
 		vec3 fallen = vec3(0.0);
 		vec3 leaf = strewn(0.9 * near, fallen);
-		colour = mix(colour, leaf * mix(vec3(1.0), wide, 0.4), lies);
+		colour = mix(colour, seen.rgb * leaf / litter_mean * mix(vec3(1.0), wide, 0.4), lies);
 		lean = mix(lean, fallen, lies);
 	}
 	if (bare > 0.01) {

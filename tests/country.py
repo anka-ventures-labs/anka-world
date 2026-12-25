@@ -282,6 +282,14 @@ def judge(coast):
         assert cell(x, z)[3] > 0.95 and cell(x + 8, z)[3] > 0.6, ("a crown or its shadow stays on the ground", (x, z), cell(x, z), cell(x + 8, z))
         assert np.abs(cell(x, z)[:3] - real(x, z)).max() < 0.08, ("the ground below a tree has another colour than beside it", (x, z), cell(x, z), real(x, z))
     lone = [below[j, i, 3] for j in range(60, 160, 5) for i in range(60, 340, 5) if min(math.dist((i * 2 - 400, j * 2 - 400), p) for p in high) > 20 and abs(i * 2 - 400 - coast.road(j * 2 - 400)) > 14]
+    # What a tree has dropped lies below it in its own colour. Another kind that says nothing of it stands on the ground around, and the open ground stays as it is.
+    red = [0.6, 0.3, 0.2]
+    strewn = growth.growth({**plan, "colour": str(at / "seen.png"), "trees": [{**plan["trees"][0], "litter": red}, plan["trees"][1]]})[4]
+    alone = [(x, z) for x, z in open_ if min(math.dist((x, z), q) for q in kept if q != (x, z)) > 18]
+    ask = {k: [strewn[round((z + 400) / 2), round((x + 400) / 2)] for x, z in alone if (high[x, z] > 12.6) == k and abs(high[x, z] - 12) > 0.6] for k in (True, False)}
+    assert min(map(len, ask.values())) > 1, ("too few trees alone", {k: len(v) for k, v in ask.items()})
+    assert np.abs(np.array(ask[True])[:, :3] - red).max() < 0.09, ("not the colour of what fell", np.array(ask[True]).round(2))
+    assert np.abs(strewn - below)[..., 3].max() == 0 and np.abs(np.array(ask[False])[:, :3] - red).max() > 0.12 and np.abs(strewn - below)[..., :3][below[..., 3] == 0].mean() < 0.01, "litter in the open, or below the wrong tree"
     # Where nothing is a tree nothing is hidden, neither by scrub as high as a man can reach nor by a dark spot.
     flat = np.full((60, 60, 3), 0.5)
     flat[20:24, 20:24] = 0.1

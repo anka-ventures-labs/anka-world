@@ -15,7 +15,8 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
   fill     metres that plants stand high where the photograph is as green as `lush` (0.3) and the laser saw none: it does not tell a knee-high plant from the ground. 0 for none
   from     the height at which a plant is a tree, 3 metres
   trees    kinds, the first whose rule holds: [{"kind": "redwood", "over": 15}, {"kind": "cypress", "shore": 300, "dark": 0.3}, {"kind": "alder"}]
-           `over` metres high, `shore` metres from the water at most, `dark` in the photograph. `lifted`: its boughs begin so high that it may hang over a road
+           `over` metres high, `shore` metres from the water at most, `dark` in the photograph. `lifted`: its boughs begin so high that it may hang over a road.
+           `litter`: [0.53, 0.40, 0.27], the colour in even light of what lies below it, from a photograph of such a wood. Without it the ground there is like that around
   scrub    [{"kind": "coyote"}, {"kind": "sage"}]: the second where the photograph is grey
   under    {"kinds": ["fern"], "share": 0.4, "high": [0.4, 0.9]}: what grows below the trees, on that share of the ground there, in drifts, and more of it where a slope looks north
            (`south`: true turns that round). Neither laser nor photograph sees through a wood, so where they stand is a guess. Which plants do is known to whoever counts them: SOURCES.md
@@ -89,8 +90,9 @@ def open_ground(tone, bare, step):
     return out
 
 
-def floor(tone, high, dry, step, least, at, broad):
-    """What lies below the crowns of these trees, red, green and blue as a picture has them, and how much they hide of it. Their shadows lie beside them, as dark places."""
+def floor(tone, high, dry, step, least, at, broad, fallen=None):
+    """What lies below the crowns of these trees, red, green and blue as a picture has them, and how much they hide of it. Their shadows lie beside them, as dark places.
+    `fallen`: for each tree the colour of what it has dropped, or NaN."""
     seen = linear(tone[..., :3])
     if not len(at): return np.dstack([shown(open_ground(seen, dry & (high < 0.3), step)), np.zeros(high.shape)])
     # High scrub is no crown, and what no tree stands for is not drawn as one.
@@ -105,6 +107,16 @@ def floor(tone, high, dry, step, least, at, broad):
     # With the soft edge of a shadow.
     hidden = crown | ndimage.binary_dilation(dark, np.ones((3, 3)))
     out = open_ground(seen, bare & ~hidden, step)
+    if fallen is not None and np.isfinite(fallen).any():
+        whose = np.zeros(high.shape, int)
+        whose[tuple(at.T)] = np.arange(len(at))
+        lies = fallen[whose[tuple(near)]]
+        share = (crown & np.isfinite(lies[..., 0])).astype("f4")
+        # It thins out at the edge of a crown, and two kinds that stand together have theirs mixed.
+        weigh = lambda v: ndimage.gaussian_filter(v, 3 / step)
+        much = weigh(share)
+        mixed = np.stack([weigh(np.where(share > 0, linear(np.nan_to_num(lies[..., k])), 0).astype("f4")) for k in range(3)], -1) / np.maximum(much, 1e-4)[..., None]
+        out += (mixed - out) * np.clip(1.5 * much, 0, 1)[..., None]
     return np.dstack([shown(out), ndimage.gaussian_filter(hidden.astype("f4"), 0.7)])
 
 
@@ -180,7 +192,8 @@ def growth(plan):
         trees = np.column_stack([x[i], z[i], tall, wide, which, colour]).astype("f4")[which >= 0]
     # Pillow weighs colours by alpha, which is good for plants and makes sand black.
     drawn = at[which >= 0] if len(at) else at
-    below = floor(cells(np.ascontiguousarray(full[..., :3])), high, y > water + 1.0, step, least, drawn, broad[which >= 0] if len(at) else broad)
+    fallen = np.array([rule.get("litter", [np.nan] * 3) for rule in plan["trees"]], float).reshape(-1, 3)
+    below = floor(cells(np.ascontiguousarray(full[..., :3])), high, y > water + 1.0, step, least, drawn, broad[which >= 0] if len(at) else broad, fallen[which[which >= 0]] if len(at) else None)
     # Under crowns stands little, and nobody sees it.
     low = np.where(ndimage.maximum_filter(high, 3) >= least, np.where(high < least, high, 0), high)
     low = np.where(low < 0.3, 0, np.minimum(low, least))

@@ -263,7 +263,7 @@ func _next(eye: Vector3, near := fetch) -> bool:
 	_box = box
 	var path := folder.path_join(best.id)
 	var how := look
-	_task = WorkerThreadPool.add_task(func(): box[0] = Stretch.read(path, best, how))
+	_task = Threads.loading(func(): box[0] = Stretch.read(path, best, how))
 	return true
 
 

@@ -3,7 +3,7 @@ extends RefCounted
 ##
 ##   land.material = Ground.surface(scans, load("res://data/ground.webp"), Rect2(-1100, -2400, 3500, 4800), {"plants": "grass_ground", "soil": "dry_ground_rocks", "rock": "rock_face_03", "cliff": "aerial_rocks_02"})
 ##
-## A fifth, "litter", is what lies below trees, in its own colour, where below() says that they stand: {"litter": "forest_leaves_04"}. Without it the ground there is like that around.
+## A fifth, "litter", is what lies below trees, where below() says that they stand and in the colour that its picture has there: {"litter": "forest_leaves_04"}. Without it the ground there is like that around.
 
 const Look := preload("ground.gdshader")
 static var _means := {}
