@@ -135,9 +135,9 @@ func _crashed(what: Dictionary, ride) -> void:
 	var at: Vector3 = to * what.at
 	if what.normal.dot(-what.way) > 0.4: press("own", own, car.transform * at, hill * -what.way, what.energy, low.merged({"wide": what.wide, "normal": hill * what.normal}), what.closing)
 	else:
-		# All along it, from the corner on.
+		# All along it, from the corner on: it comes to lie flat against it.
 		at.z = move_toward(at.z, 0.0, GRAZES)
-		press("own", own, car.transform * at, hill * what.normal, what.energy, low.merged({"wide": GRAZES}), what.closing)
+		press("own", own, car.transform * at, car.transform.basis.x * signf((to.basis * what.normal).x), what.energy, low.merged({"wide": GRAZES}), what.closing)
 	if not what.has("id"): return
 	var v: Dictionary = what.vehicle
 	if not v.kind.has("model"): return

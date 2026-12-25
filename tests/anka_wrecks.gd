@@ -452,7 +452,7 @@ func riding(folder: String) -> void:
 		return {"from": flat, "at": flat * Vector3(x, 0.5, -2.2), "normal": flat.basis * normal.normalized(), "way": flat.basis * Vector3.FORWARD, "closing": 4.0, "energy": energy, "wide": wide}
 	wrecks._crashed(blow.call(-0.97, Vector3(0.97, 0, 0.24), 8e3, INF), ride)
 	check(own.depth[2] > 0.03 and own.depth[2] < 0.25 and own.depth[0] == 0.0, name + "along a wall: %s" % own.depth)
-	check(own.at(Vector3(-0.95, 0.6, -0.5)).x > 0.03 and own.at(Vector3(-0.95, 0.6, 1.9)).x < 0.01, name + "not where it touched")
+	check(own.at(Vector3(-0.95, 0.6, -0.9)).x > 0.02 and own.at(Vector3(-0.95, 0.6, 0.3)).x > 0.006 and own.at(Vector3(-0.95, 0.6, 1.9)).x < 0.01, name + "not where it touched")
 	# High on a hill, leaning, as on flat ground.
 	var depths := []
 	for high in [0.0, 100.0]:
