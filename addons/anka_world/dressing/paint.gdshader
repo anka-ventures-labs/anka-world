@@ -15,7 +15,7 @@ varying vec3 at;
 
 void vertex() {
 	at = VERTEX;
-	bend(VERTEX, NORMAL);
+	bend(VERTEX, NORMAL, 1.);
 }
 
 void fragment() {

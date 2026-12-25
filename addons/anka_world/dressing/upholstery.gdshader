@@ -52,7 +52,7 @@ void vertex() {
 	facing = NORMAL;
 	if (bends) {
 		vec3 there = at;
-		bend(there, NORMAL);
+		bend(there, NORMAL, 1.);
 		VERTEX = there - place;
 	}
 }

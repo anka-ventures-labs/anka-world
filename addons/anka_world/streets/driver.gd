@@ -64,6 +64,9 @@ var _dead := 0.0
 const TOLD := 1e9
 const APART := 0.25 # s between two blows of walls, or a corner that rattles along one would tell of each frame. ESTIMATE
 var _struck := 1.0
+const AFTER := 1.0 # s without a touch of the same car after which it is another crash
+var _met := {}
+var _clock := 0.0
 const STRIDE := 0.5 # metres along a wall that show which way it runs
 # Share of the speed with which metal springs back: 56.6 km/h into a wall and 12.8 out of it (NHTSA test 11288).
 const BACK := 0.22
@@ -202,6 +205,7 @@ func step(dt: float, pedal := 0.0, wheel := 0.0, hand := false, wet := 0.0) -> v
 	if dt <= 0.0: return
 	if me and me.has("gone"): me = {}
 	_struck += dt
+	_clock += dt
 	if worn.is_empty() or not worn.dead: _dead = 0.0
 	if worn:
 		if worn.dead:
@@ -278,7 +282,11 @@ func _make_way(next: Transform3D) -> bool:
 		# Only the first blow costs speed. Pushing on is a steady drag.
 		if _hit.has(v.id): drive.speed *= 0.99
 		else:
+			var again: bool = hard and _clock - _met.get(v.id, -INF) < AFTER
+			_met[v.id] = _clock
 			drive.speed = blow.speed if not hard else drive.speed - signf(drive.speed) * minf((1.0 + BACK) * both * blow.closing / mass * ahead, absf(drive.speed) * 1.2)
+			# It leaves slower than this one came and is caught up with. That is still the same crash.
+			if again: continue
 			bumped.emit(blow.closing, touch.normal)
 			var lands := _touching(next, _half, body, other)
 			# Both give way alike, so each keeps half.

@@ -7,7 +7,7 @@ uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repe
 uniform float power = .8;
 uniform float rough : hint_range(0, 1) = .3;
 
-void vertex() { bend(VERTEX, NORMAL); }
+void vertex() { bend(VERTEX, NORMAL, 1.); }
 
 void fragment() {
 	float open = clamp(COLOR.r, 0., 1.);

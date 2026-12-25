@@ -194,7 +194,26 @@ func others() -> void:
 		check(w.form.panes.filter(func(p): return p.what == "tempered").size() >= 4 and w.form.wheels.size() == 4, name + " has no windows or wheels")
 		for side in [-1.0, 1.0]: check(w.form.panes.any(func(p): return p.what == "lamp" and p.box.get_center().z < 0.0 and p.box.get_center().x * side > 0.0), name + " lacks a lamp")
 		w.press(HEAD_ON[0], HEAD_ON[1], 0.5 * 1500.0 * 15.6 * 15.6)
+		var went := w.wheel("wheel-fl").z
+		check(went >= 0.0 and went < 0.2, "%s: a front wheel goes back %.2f" % [name, went])
 		check(w.depth[0] > 0.25 and w.depth[0] < 0.6 and w.dark().has("fl") and w.dark().has("fr") and not w.dark().has("rl"), "%s at 56 km/h: %.2f %s" % [name, w.depth[0], w.dark()])
+		# A dent in a door leaves the wheels alone, and a light one in front too.
+		w.heal()
+		w.hit(Blow.of(Vector3(w.form.from.x, 0.7, 0.2), Vector3.RIGHT, 150.0, 6.0, "blunt"), Transform3D())
+		check(not w.whole(), name + " has a door like a wall")
+		for key in w.form.wheels: check(w.wheel(key).length() < 0.005, "%s: a club on a door moves %s" % [name, key])
+		w.press(HEAD_ON[0], HEAD_ON[1], 20e3)
+		check(w.depth[0] > 0.03 and w.wheel("wheel-fr").length() < 0.03, "%s: %.2f in front move a wheel by %.2f" % [name, w.depth[0], w.wheel("wheel-fr").length()])
+	# One without metal before its front tyres, as an old off-roader may be.
+	var bare := Wreck.new(OWN)
+	bare.form = bare.form.duplicate(true)
+	bare.form.near[0].fill(1.3)
+	bare.hit(Blow.of(Vector3(bare.form.from.x, 0.7, 0.2), Vector3.RIGHT, 150.0, 6.0, "blunt"), Transform3D())
+	check(not bare.whole() and bare.wheel("wheel-fl").length() < 0.005, "a club on a door moves a bare wheel by %.2f" % bare.wheel("wheel-fl").length())
+	# Two posts are not a wall.
+	var posts := Wreck.new(OWN)
+	for x in [-0.75, 0.75]: posts.press(Vector3(x, 0.5, -2.4), Vector3.BACK, 60e3, {"wide": 0.2})
+	check(front(posts, -0.8) > 0.2 and front(posts, 0.0) < 0.08, "between two posts: %.2f and %.2f" % [front(posts, -0.8), front(posts, 0.0)])
 	check(Wreck.new(OWN).form.panes.filter(func(p): return p.finish == "roof")[0].what == "laminated", "a glass roof falls out")
 	check(Wreck.shape_of(OWN) == Wreck.shape_of(OWN) and is_same(Wreck.new(OWN).form, Wreck.new(OWN).form), "a car is read twice")
 
@@ -420,6 +439,7 @@ func riding(folder: String) -> void:
 	if said and wrecks.all.has(v.id):
 		check(own.depth[0] > 0.03 and wrecks.all[v.id].depth[1] > 0.02 and wrecks.all[v.id].depth[0] == 0.0, name + "into the back at %.1f: %s and %s" % [said[0].closing, own.depth, wrecks.all[v.id].depth])
 		check(ride.fleet.cars[v.id].wreck == wrecks.all[v.id], name + "the other looks whole")
+		check(said.size() == 1, name + "one crash is told %d times" % said.size())
 		# Together they go on as fast as before, by what both weigh.
 		var weight: float = 0.85 * v.kind.width / driver.kind.width
 		near(kick.length() * weight + left, fast + said[0].velocity.length() * weight, 1.2, name + "what one loses the other gets")

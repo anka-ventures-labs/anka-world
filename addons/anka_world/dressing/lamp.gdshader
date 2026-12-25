@@ -14,7 +14,7 @@ varying vec3 whole;
 
 void vertex() {
 	whole = VERTEX;
-	bend(VERTEX, NORMAL);
+	bend(VERTEX, NORMAL, 1.);
 }
 
 void fragment() {

@@ -26,7 +26,7 @@ enum {FRONT, REAR, LEFT, RIGHT, TOP}
 # side: from what is left for the car in one test at 62 km/h, 19 cm deep (NHTSA test 10083). ESTIMATE. top: ESTIMATE.
 const CRUSH := {"front": [82.2e3, 1.197e6], "rear": [117e3, 2.55e6], "side": [60e3, 0.5e6], "top": [30e3, 0.4e6]}
 # Those numbers are for a car as flat as a box. Ours curve away at their corners, so they take this much more for the same depth: fitted to the same three tests.
-const CURVED := {"front": 1.3, "rear": 0.75, "side": 0.78, "top": 1.0}
+const CURVED := {"front": 1.3, "rear": 0.75, "side": 0.66, "top": 1.0}
 const NAMES := ["front", "rear", "side", "side", "top"]
 const STEP := 0.18 # metres between the places of the grid, about
 const SQUEEZED := 3.7 # times the depth, along the car: the front axle of the Model Y went back 9.5 cm of 41
@@ -42,6 +42,7 @@ const SPLITS := 0.015 # metres by which the frame of a pane has to be bent befor
 const BURSTS := 0.06 # the same for a side window: that of the driver broke with its sill 10.7 cm in and its top 1 cm
 const LAMP := 0.05 # ESTIMATE
 const TAP := 5.0 # J on a pane of a side window. ESTIMATE
+const ROOM := 0.05 # metres between a tyre and what has been pushed against it. ESTIMATE
 const SAG := 0.075 # metres that a wheel without air stands lower. ESTIMATE
 const TYRE := 0.3 # metres of bending across a wheel that tear its tyre. ESTIMATE
 const SKIN := 190e3 # N/m of a door's skin pressed in at one place: 4 cm for 150 J. ESTIMATE
@@ -290,7 +291,13 @@ func _dragged(face: int) -> PackedFloat32Array:
 	# A wall takes the whole nose along. A post goes through what lies between its strong places.
 	var struck := {}
 	for col in _k[face].size(): if _k[face][col] > 0.0: struck[col % many.x] = true
-	var broad: float = struck.size() * form.step[2 if a == 0 else 0]
+	# The longest stretch without a break: two posts are not a wall.
+	var run := 0
+	var longest := 0
+	for i in many.x:
+		run = run + 1 if struck.has(i) else 0
+		longest = maxi(longest, run)
+	var broad: float = longest * form.step[2 if a == 0 else 0]
 	var lose := Vector2(lerpf(maxf(NARROW, DRAGS[face]), DRAGS[face], smoothstep(0.5, 1.0, broad)) * form.step[2 if a == 0 else 0], HANGS[face] * form.step[2 if a == 1 else 1])
 	var out: PackedFloat32Array = _k[face].duplicate()
 	for pass_ in 2:
@@ -474,8 +481,10 @@ func wheel(key: String) -> Vector3:
 	var bumper := Vector3(one.at.x, 0.5, form.from.z + near if ahead else form.from.z + form.size.z - near)
 	var face: float = bumper.z + at(bumper).z
 	var tyre: float = one.at.z + (-one.radius if ahead else one.radius)
-	if ahead: by.z = maxf(by.z, face + 0.05 - tyre)
-	else: by.z = minf(by.z, face - 0.05 - tyre)
+	# On some cars no metal lies before the tyre at that height.
+	if (tyre - bumper.z) * (1.0 if ahead else -1.0) < ROOM: return by
+	if ahead: by.z = maxf(by.z, face + ROOM - tyre)
+	else: by.z = minf(by.z, face - ROOM - tyre)
 	return by
 
 
@@ -597,7 +606,7 @@ static func shape_of(folder: String) -> Dictionary:
 		if sheet.parts.get(part, {}).get("role") in ["wheel", "hub", "steering"] or row.kind == "inside": continue
 		var arrays := node.mesh.surface_get_arrays(0)
 		var own: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		if row.kind in ["paint", "trim"]: points.append_array(own)
+		if row.kind in ["paint", "trim"]: _cover(points, own, arrays[Mesh.ARRAY_INDEX])
 		elif row.kind in ["glass", "lamp"] and not finish.begins_with("in-"): _panes(out.panes, finish, row, own, arrays[Mesh.ARRAY_INDEX], arrays[Mesh.ARRAY_NORMAL])
 	model.free()
 	var box := AABB(points[0], Vector3.ZERO)
@@ -655,6 +664,19 @@ static func shape_of(folder: String) -> Dictionary:
 	if behind: out.room[REAR] = maxf(box.end.z - behind.box.end.z + 0.1, 0.1)
 	for pane in out.panes: if pane.what == "laminated" and pane.finish not in out.holds: out.holds.append(pane.finish)
 	return out
+
+
+# Its corners, and places between them where they lie far apart: the side of a van is two triangles.
+static func _cover(all: PackedVector3Array, points: PackedVector3Array, index: PackedInt32Array) -> void:
+	all.append_array(points)
+	for t in range(0, index.size(), 3):
+		var a := points[index[t]]
+		var u := points[index[t + 1]] - a
+		var v := points[index[t + 2]] - a
+		var long := maxf(maxf(u.length(), v.length()), (u - v).length())
+		if long < STEP * 0.6: continue
+		var n := ceili(long / (STEP * 0.6))
+		for i in n + 1: for j in n + 1 - i: all.append(a + u * (float(i) / n) + v * (float(j) / n))
 
 
 # The separate sheets of one finish: corners that share a triangle belong together, and so do sheets of which one lies in the other.

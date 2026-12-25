@@ -39,14 +39,23 @@ vec3 bent_place(vec3 p) {
 }
 
 // The normal of the bent sheet from two neighbours on it.
-void bend(inout vec3 vertex, inout vec3 normal) {
+// `creases` 0 for glass, which goes along with its frame and does not fold itself.
+void bend(inout vec3 vertex, inout vec3 normal, float creases) {
 	if (!bends) return;
 	vec3 n = dot(normal, normal) > 1e-6 ? normalize(normal) : vec3(0., 1., 0.);
 	vec3 a = normalize(cross(n, abs(n.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.)));
 	vec3 b = cross(n, a);
 	const float NEAR = .015;
 	vec3 here = bent_place(vertex);
-	vec3 u = bent_place(vertex + a * NEAR) - here, v = bent_place(vertex + b * NEAR) - here;
+	vec3 u, v;
+	if (creases > .5) {
+		u = bent_place(vertex + a * NEAR) - here;
+		v = bent_place(vertex + b * NEAR) - here;
+	} else {
+		vec3 by = bent_by(vertex).xyz;
+		u = a * NEAR + bent_by(vertex + a * NEAR).xyz - by;
+		v = b * NEAR + bent_by(vertex + b * NEAR).xyz - by;
+	}
 	vec3 now = cross(u, v);
 	if (dot(now, now) > 1e-12) normal = normalize(now) * (dot(cross(a, b), n) < 0. ? -1. : 1.);
 	vertex = here;

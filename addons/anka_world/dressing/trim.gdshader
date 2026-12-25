@@ -20,7 +20,7 @@ float height(vec2 p) {
 
 void vertex() {
 	at = VERTEX;
-	bend(VERTEX, NORMAL);
+	bend(VERTEX, NORMAL, 1.);
 }
 
 void fragment() {

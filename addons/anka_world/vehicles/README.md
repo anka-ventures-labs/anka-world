@@ -71,20 +71,20 @@ In a town `../streets/wrecks.gd` does all that. One coarse grid says where each 
 | | measured | here |
 | --- | --- | --- |
 | Model Y into a wall at 56.6 km/h, mean depth | 40.9 cm | 41 cm |
-| its corners and its middle | 35 to 38, 42 cm | 31, 45 cm |
-| its front wheels go back | 11 and 8 cm | 8 cm |
+| its corners and its middle | 35 to 38, 42 cm | 31, 44 cm |
+| its front wheels go back | 11 and 8 cm | 7 cm |
 | its glass | whole | whole |
-| another car, 58 cm deep | small cracks from the corners of the bonnet | the same from 58 cm on |
-| Model X struck in its side at 62 km/h: door, window sill, roof | 19, 11, 1 cm, driver's window broken | 19, 14, 0 cm, broken |
-| rear struck at 48 km/h, one car | 12 to 19 cm | 13 to 18 cm |
+| another car, 58 cm deep | small cracks from the corners of the bonnet | the same from 57 cm on |
+| Model X struck in its side at 62 km/h: door, window sill, roof | 19, 11, 1 cm, driver's window broken | 20, 15, 0 cm, broken |
+| rear struck at 48 km/h, one car | 12 to 19 cm | 12 to 16 cm |
 
 Nearly all of this was fitted, so it shows that the model can be like the tests and not that it foretells others: the strengths to the first row, the side and the rear, how far the squeezing reaches to the front wheels, how a dent runs out to the side
 test, and when glass breaks to the three rows with glass. Only the shape from corner to middle was not, and there it is up to 7 cm off. The energy left in the car in the side test is an ESTIMATE. A sheet's `crush`
 gives a car its own strength, `{"front": [82200, 1197000]}`. All others share the mean of 2,072 tests, so a Defender and a bus are as strong as a Model Y: STAND-IN.
 
-Compared by eye with photographs of the same car after its test, from three sides: the outline, the bonnet's fold and the untouched cabin agree. The bumper's lip does not hang down, the lamps do not come out of their holes, and in the gap beside the bonnet one sees black and no engine bay.
+Compared by eye with photographs of the same car after its test, from three sides: the outline, the bonnet's fold and the untouched cabin agree. The bumper's lip does not hang down, the lamps do not come out of their holes, and in the gap beside the bonnet one sees black and no engine bay. In a crooked crash a front tyre may look out past the corner of the bumper, and heavy blows from both sides can turn the metal between them over itself.
 
-A crash takes 3 to 6 ms once on the cloud machine, a shot 0.02 ms, the first wreck of each folder 30 to 50 ms: call `Wreck.shape_of(folder)` while loading. The hull for bullets follows some 50 ms after a crash, and one frame then takes 15 ms. What the bent paint costs the graphics card is not measured.
+A crash takes 3 to 6 ms once on the cloud machine, a shot 0.02 ms, the first wreck of each folder 50 to 80 ms: call `Wreck.shape_of(folder)` while loading. The hull for bullets follows some 50 ms after a crash, and one frame then takes 15 ms. What the bent paint costs the graphics card is not measured.
 
 ## Costs
 

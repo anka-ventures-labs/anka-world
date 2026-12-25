@@ -33,7 +33,7 @@ void vertex() {
 	VERTEX.xy = axis + vec2(c * d.x - s * d.y, s * d.x + c * d.y);
 	NORMAL.xy = vec2(c * NORMAL.x - s * NORMAL.y, s * NORMAL.x + c * NORMAL.y);
 	at = VERTEX;
-	bend(VERTEX, NORMAL);
+	bend(VERTEX, NORMAL, 0.);
 }
 
 void fragment() {
@@ -69,7 +69,7 @@ void fragment() {
 		ALPHA = mix(ALPHA, 1., split * .85);
 		// It scatters the light that falls on it from outside, also towards the seats.
 		if (within) {
-			NORMAL = normalize(mix(NORMAL, -NORMAL, split));
+			if (split > .1) NORMAL = -NORMAL;
 			ALPHA = mix(ALPHA, 1., split);
 		}
 	}
