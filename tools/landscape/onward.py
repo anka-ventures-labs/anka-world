@@ -273,13 +273,15 @@ def plans(one, plane, line, plan, ask=sheets):
         **{name + ".json": {**one, **fine} for name, one in older.items()},
         "map/rules.json": {**style.get("rules", {}), **({"above": f"../{build}/growth.npz"} if laser and "growing" in style else {})},
         "roads.json": merged({"map": "map", "photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "houses": {"clear": 1.0, "most": 8}, "paint": {"photo": build + "/aerial_fine.png", "area": {"at": low}, "step": 0.4, "roads": ["primary"], **({"older": [f"{build}/{name}.png" for name in older]} if older else {})}}, style.get("roads", {})),
-        "colour.json": merged({"photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "map": "map", "water": water}, style.get("colour", {})),
+        "colour.json": merged({"photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "map": "map", "water": water, **({"high": build + "/growth.npz"} if laser and "growing" in style and "shade" in style.get("colour", {}) else {})}, style.get("colour", {})),
     }
     out["crossings.json"] = merged({"map": "map", "changes": "map/changes.json", "heights": "map/heights.npz", "roads": ["primary"], **({"above": build + "/growth.npz"} if laser else {})}, style.get("crossings", {}))
     if laser and "growing" in style:
         out["growth.json"] = {"about": f"How high plants and houses stand on the ground: USGS 3DEP, {', '.join(surveys)}, public domain, worked out by Microsoft's Planetary Computer",
                               "model": laser, "sign": LASER, "frame": frame, "grid": grid, "fit": False, "else": 0}
         out["growing.json"] = merged({"high": build + "/growth.npz", "colour": game + "/ground.webp", "area": {"at": area["at"]}, "pixel": 1, "map": "map", "water": water}, style["growing"])
+    # Without a survey of the plants nobody knows a dark wood from a shadow.
+    elif "shade" in out["colour.json"]: del out["colour.json"]["shade"]
     if "shore" in style: out["shore.json"] = merged({"town": game + "/town", "level": water}, style["shore"])
     return out
 

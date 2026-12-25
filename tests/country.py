@@ -91,7 +91,11 @@ class Coast:
         light = np.where(self.deep, 0.06, light)
         ground = np.where(self.wood[..., None], [0.012, 0.02, 0.008], ground)
         out = shown(np.clip(ground * light[..., None], 0, 1))
-        infra = shown(np.clip(np.where(self.wood, 0.1, np.where(z > 0, 0.5, 0.3)) * light, 0, 1))
+        # In deep shadow bare ground is green to the infrared.
+        infra = shown(np.clip(np.where(self.wood, 0.1, np.where(self.deep, 6, np.where(z > 0, 0.5, 0.3))) * light, 0, 1))
+        plants = np.zeros((HALF + 1, HALF + 1), "f4")
+        plants[self.wood[::2, ::2].nonzero()] = 8
+        np.savez_compressed(self.at / "above.npz", height=plants, at=np.array([-HALF, -HALF], "f8"), step=np.float64(2))
         Image.fromarray(np.rint(np.dstack([out, infra]) * 255).astype("u1")).save(self.at / "photo.png")
 
 
@@ -181,12 +185,15 @@ def judge(coast):
 
     plan = {"photo": str(at / "photo.png"), "map": str(at / "map"), "area": {"at": [-HALF, -HALF]}, "step": 1, "erase": {"primary": 6}, "bridges": 8, "water": 0.0, "sun": coast.sun}
     # Of ground in deep shadow the photograph tells nothing. A dark wood is dark.
-    left, seen = colour.colour(plan), colour.colour({**plan, "shade": 0.03})
+    left, seen = colour.colour(plan), colour.colour({**plan, "shade": 0.04, "high": str(at / "above.npz")})
     of = lambda picture, where: linear(picture[..., :3] / 255.0)[where].mean() / coast.tone[where].mean()
     assert of(left, coast.deep) < 0.2, ("the test has no shadow", of(left, coast.deep))
     lit_there = of(seen, ndimage.binary_dilation(coast.deep, iterations=12) & ~ndimage.binary_dilation(coast.deep, iterations=4))
     near(of(seen, coast.deep) / lit_there, 1, 0.15, "ground in deep shadow is black")
-    near(of(seen, coast.wood) / of(left, coast.wood), 1, 0.05, "a dark wood is taken for a shadow")
+    assert left[..., 3][coast.deep].mean() > 200 and seen[..., 3][coast.deep].mean() < 100, ("a shadow is green", left[..., 3][coast.deep].mean(), seen[..., 3][coast.deep].mean())
+    # The survey has cells of two metres.
+    inside = ndimage.binary_erosion(coast.wood, iterations=3)
+    near(of(seen, inside) / of(left, inside), 1, 0.05, "a dark wood is taken for a shadow")
     Image.fromarray(seen).save(at / "ground.webp", quality=88, exact=True)
     bare = linear(seen[..., :3] / 255.0)
     v = np.arange(-HALF, HALF) + 0.5
