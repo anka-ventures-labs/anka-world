@@ -31,6 +31,18 @@ class Plain:
 	func height_at(_x: float, _z: float) -> float: return heights[0]
 
 
+# Land begins some metres to the east.
+class Bay:
+	extends "res://addons/anka_world/streets/footing.gd"
+	var land := 0.0
+	var asked := 0
+	func room(at: Vector3, _radius := 0.184) -> bool:
+		asked += 1
+		return at.x > land
+	func gets_out(_from: Vector3, _radius: float, _step: float, _known: Dictionary) -> bool: return true
+	func floor_height_at(_p: Vector3) -> float: return 0.0
+
+
 func expect(ok: bool, what: String) -> void:
 	if ok: return
 	failed += 1
@@ -45,6 +57,12 @@ func run() -> void:
 	for shader in ["landscape/ground", "water/sea", "planting/far", "planting/leaf", "planting/stem"]:
 		var look: Shader = load("res://addons/anka_world/%s.gdshader" % shader)
 		expect(look.get_shader_uniform_list().size() > 3, "Unreadable shader " + shader)
+	# To the shore from close by, to half a metre. And from the middle of a bay, without asking of a million places.
+	for metres in [7.3, 350.0]:
+		var bay := Bay.new()
+		bay.land = metres
+		var ashore := bay.standing(Vector3.ZERO)
+		expect(ashore.x > metres and ashore.length() < metres * 1.06 + 0.5 and bay.asked < 20000, "The shore %.1f m away is found at %s after %d places" % [metres, ashore, bay.asked])
 	for name in ["coast_right", "coast_left"]: coast(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA COUNTRY OK")
 	quit(1 if failed else 0)

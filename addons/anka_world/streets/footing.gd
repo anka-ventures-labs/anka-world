@@ -168,14 +168,18 @@ func level(from: Vector3, to: Vector3, step: float) -> bool:
 func standing(near: Vector3, radius := 0.184, step := 0.2) -> Vector3:
 	var known := {}
 	var tried := 0
-	for ring in 800:
-		var count := maxi(1, ring * 6)
+	var away := 0.0
+	while away < 400.0:
+		# Every half metre close by. Far off, as from the middle of a bay, that would be millions of places.
+		var gap := maxf(0.5, away * 0.05)
+		var count := maxi(1, roundi(away * 6.0 / gap))
 		for i in count:
-			var p := near + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / count)
+			var p := near + Vector3(away, 0, 0).rotated(Vector3.UP, i * TAU / count)
 			if known.has(Vector2i(roundi(p.x), roundi(p.z))) or not room(p, radius): continue
 			tried += 1
 			if gets_out(p, radius, step, known): return Vector3(p.x, floor_height_at(p), p.z)
 			if tried > 400: return Vector3.INF
+		away += gap
 	return Vector3.INF
 
 
