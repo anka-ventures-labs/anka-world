@@ -286,6 +286,14 @@ def painted(town):
     return {k: STRtree(polygons(np.concatenate(v))) for k, v in points.items()}
 
 
+def as_wide():
+    """What a house keeps out of is as wide as the town draws it."""
+    from tools.streets.town import HERE
+    widths = json.loads((HERE / "rules.json").read_text())["widths"]
+    of = lambda kind, **tags: straighten.width({"highway": kind, **tags}, {"primary": 7.3}, widths)
+    assert (of("primary"), of("service", width="7 m"), of("service"), of("service", oneway="yes"), of("tertiary", lanes="3"), of("path")) == (7.3, 7, 5.2, 2.6, 9, 2)
+
+
 def in_the_way(turn, wide):
     """Houses traced onto a road: one moves out, two that share a wall go together, one with another house right behind it stays, and one far off is left alone."""
     from types import SimpleNamespace
@@ -324,10 +332,12 @@ def in_the_way(turn, wide):
         there = Polygon([moved.get(n, at[n]) for n in ways["cabin"]])
         stood, stands = (sum(p.intersection(d).area for d in drives) for p in (before["cabin"], there))
         assert stands <= stood + 0.06, ("a house moves into a drive", turn, stood, stands)
+        for drive in drives: assert there.intersection(drive).area <= before["cabin"].intersection(drive).area + 0.06, ("out of one drive a house moves into another", turn)
         assert (dict(told)["cabin"] is None) == (there.distance(road) < 0.99), "it says that a house moved, and it did not"
 
 
 if __name__ == "__main__":
+    as_wide()
     in_the_way(0, 3.6)
     in_the_way(127, 2.5)
     folder = Path(sys.argv[1])

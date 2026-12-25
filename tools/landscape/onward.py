@@ -198,9 +198,11 @@ def sheets(collection, box, server=STAC):
 
 
 def part(sheet, box):
-    """What a sheet may know of the box, in degrees."""
-    from shapely.geometry import box as square
+    """What a sheet knows of the box, in degrees: inside its outline, which may lie aslant, or where the server names none within its bounds."""
+    from shapely import make_valid
+    from shapely.geometry import box as square, shape
     south, west, north, east = box
+    if sheet.get("geometry"): return make_valid(shape(sheet["geometry"])).intersection(square(west, south, east, north))
     w, s, e, n = sheet["bbox"][:2] + sheet["bbox"][-2:] if len(sheet["bbox"]) == 4 else (sheet["bbox"][0], sheet["bbox"][1], sheet["bbox"][3], sheet["bbox"][4])
     return square(w, s, e, n).intersection(square(west, south, east, north))
 

@@ -305,6 +305,11 @@ def messy(work):
     # A short one over a street, whose ends would leave nothing between them.
     road = lambda half, *points: SimpleNamespace(half=half, line=LineString(points))
     assert beneath(road(3.66, (0, 0), (12, 0)), road(3.0, (6, -20), (6, 20))) and not beneath(road(3.66, (0, 0), (12, 0)), road(3.0, (0.3, -20), (0.3, 1))), "a short bridge has no street below it"
+    for turned in (1, -1):
+        through, drive = [(3.75, -20), (3.75, 20)][::turned], [(3.75, -20), (3.75, 1)][::turned]
+        for long in (12, 40):
+            assert beneath(road(3.66, (0, 0), (long, 0)), road(3.0, *through)) and not beneath(road(3.66, (0, 0), (long, 0)), road(3.0, *([(2.0, -20), (2.0, 20)][::turned]))), "a street that fits below the end of a bridge is lost, or one is seen in its bank"
+        assert not beneath(road(3.66, (0, 0), (40, 0)), road(3.0, *drive)), "a drive that ends on a bridge passes below it"
     # What is not an earlier town stays.
     kept = work / "kept"
     shutil.rmtree(kept, ignore_errors=True)

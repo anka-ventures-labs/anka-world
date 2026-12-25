@@ -115,6 +115,9 @@ def cut(road):
     assert [Path(p).stem for p in older] == (["aerial_fine_2012"] if road.side == "right" else []) == [p.stem for p in folder.glob("aerial_fine_*.json")], ("which summers", older)
     if older: assert read("aerial_fine_2012.json")["photo"] == ["https://nowhere.example/old.tif"] and read("aerial_fine_2012.json")["area"] == read("aerial_fine.json")["area"], "the older picture shows another piece"
     assert read("colour.json")["shade"] == 0.04 and read("colour.json")["high"] == read("growing.json")["high"], "nobody can tell a shadow from a wood"
+    # One whose outline lies aslant in its bounds knows no more than that outline.
+    whole = {"id": "aslant", "bbox": [0, 0, 1, 1], "geometry": {"type": "Polygon", "coordinates": [[[0, 0.2], [0.8, 0], [1, 0.8], [0.2, 1], [0, 0.2]]]}}
+    assert abs(onward.covers([0, 0, 1, 1], whole) - 0.68) < 1e-9 and onward.covers([0, 0, 1, 1], {**whole, "geometry": None}) == 1, "the corners outside of a photograph count as known"
     # Two sheets of 60% each that lie over one another know 70%, not all.
     assert "2016" not in "".join(p.name for p in folder.iterdir()), "a summer that shows two thirds counts as whole"
     # Only the road along a coast has a sea.

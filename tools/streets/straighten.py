@@ -34,7 +34,9 @@ from shapely.geometry import LineString, Point, Polygon
 
 from .build import surveyed
 from .ground import Slope
-from .town import Map, one_sided
+from .town import HERE, Map, number, one_sided
+
+PATHS = ("footway", "path", "steps", "cycleway", "pedestrian", "bridleway")
 
 STEP = 3.0
 SIDE = 0.5
@@ -243,6 +245,14 @@ def bridged_over(off, gap=150.0, fade=80.0):
     return np.where(short, np.interp(at, seen, off[seen]), way * k * k * (3 - 2 * k))
 
 
+def width(tags, known, widths):
+    """How wide the town may draw a way: as somebody measured it, as the plan has it, or as wide as its lanes, of which there is one each way unless the map says otherwise. `widths` as in rules.json."""
+    kind, real = tags["highway"], number(tags.get("width:carriageway") or tags.get("width"))
+    if real or kind in known: return real or known[kind]
+    if kind in PATHS: return widths["Footway"]
+    return (number(tags.get("lanes")) or (1 if one_sided(tags) else 2)) * widths.get(kind, widths["Driving"])
+
+
 def aside(town, roads, clear, most, others=()):
     """Houses out of the roads: ({node: (x, z)}, [(way, metres or None where there is no room)]). Houses that share a corner move as one. `roads` are shapes, as wide as what is driven on.
     `others` are those of drives and paths, whose lines nobody corrected: a house may stand in one, as at the end of its own drive, but none moves further into one."""
@@ -268,11 +278,12 @@ def aside(town, roads, clear, most, others=()):
         if not any(shape.intersection(r).area > 0.1 for r in near): continue
         # What it touched before, such as a porch drawn on its own, is no obstacle.
         houses = shapely.union_all([o for k, o in shapes.items() if k != g and o.distance(shape) < most and not o.intersects(shape)])
-        full, paths = shapely.union_all(near), shapely.union_all([others[i] for i in ways_by.query(shape.buffer(most))])
-        stood = shape.intersection(paths).area + 0.05
+        full, paths = shapely.union_all(near), np.array([others[i] for i in ways_by.query(shape.buffer(most))], object)
+        # Of each on its own: out of one drive is no leave to go into another.
+        stood = shapely.area(shapely.intersection(shape, paths)) + 0.05
         place = None if any(n in held for w in groups[g] for n in town.ways[w]) else next(
             ((d * math.cos(a), d * math.sin(a)) for d in np.arange(0.5, most + 0.01, 0.25) for a in np.linspace(0, 2 * math.pi, 48, endpoint=False)
-             if not (there := shapely.affinity.translate(shape, d * math.cos(a), d * math.sin(a))).intersects(full) and not there.intersects(houses) and there.intersection(paths).area <= stood), None)
+             if not (there := shapely.affinity.translate(shape, d * math.cos(a), d * math.sin(a))).intersects(full) and not there.intersects(houses) and (shapely.area(shapely.intersection(there, paths)) <= stood).all()), None)
         told += [(w, place and math.hypot(*place)) for w in groups[g]]
         if place:
             shapes[g] = shapely.affinity.translate(shape, *place)
@@ -400,8 +411,8 @@ def straighten(plan):
     if plan.get("houses"):
         there = [LineString(whole).buffer(plan["roads"][town.tags[w]["highway"]] / 2, cap_style="flat") for w, (_, whole) in lines.items() if town.tags[w].get("tunnel", "no") == "no" and "covered" not in town.tags[w]]
         # Every other way as well, where it ends up: those that are not in the plan, too short to be looked for or left alone.
-        wide = lambda kind: plan["roads"].get(kind, 1.5 if kind in ("footway", "path", "steps", "cycleway", "pedestrian", "bridleway") else 3.0)
-        rest = [LineString([moved.get(n, town.at[n]) for n in nodes]).buffer(wide(town.tags[w]["highway"]) / 2, cap_style="flat") for w, nodes in town.ways.items()
+        rules = json.loads((HERE / "rules.json").read_text())["widths"] | (json.loads((folder / "rules.json").read_text()).get("widths", {}) if (folder / "rules.json").exists() else {})
+        rest = [LineString([moved.get(n, town.at[n]) for n in nodes]).buffer(width(town.tags[w], plan["roads"], rules) / 2, cap_style="flat") for w, nodes in town.ways.items()
                 if "highway" in town.tags.get(w, {}) and w not in lines and town.tags[w].get("tunnel", "no") == "no" and "covered" not in town.tags[w] and len(nodes) > 1 and all(n in town.at for n in nodes)]
         out_of, houses = aside(town, there, plan["houses"].get("clear", 1.0), plan["houses"].get("most", 8.0), rest)
         moved |= {n: p for n, p in out_of.items() if n not in fixed}
