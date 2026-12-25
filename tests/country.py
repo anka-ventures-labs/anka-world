@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 from tools.landscape import colour, far, growth, heights, shore, ways  # noqa: E402
 from tools.landscape.colour import linear, lit, shown, towards  # noqa: E402
 from tools.streets import bridge, build, straighten  # noqa: E402
-from tools.streets.grade import grade  # noqa: E402,F401
+from tools.streets.grade import grade, seams  # noqa: E402,F401
 from tools.streets.ground import RAISED  # noqa: E402
 from tools.streets.town import Map, Plane  # noqa: E402
 
@@ -167,6 +167,42 @@ def aslant(folder, turn, cell):
             two = q[0, 0] + (u * (q[0, 1] - q[0, 0]) + w * (q[1, 1] - q[0, 1]) if u > w else w * (q[1, 0] - q[0, 0]) + u * (q[1, 1] - q[1, 0]))
             worst = max(worst, one - 50, two - 50)
     assert -20 < worst < -0.03, ("the landscape comes through the road of a bridge", turn, worst)
+    # Where the ground of the town ends higher than the landscape, a wall of soil closes it: no slit beside the asphalt.
+    street, _ = bridge.grids(folder / "town")
+    walls = set()
+    for section in book["sections"]:
+        data = zlib.decompress((folder / "town" / (section["id"] + ".glb.bin")).read_bytes())
+        n = int.from_bytes(data[12:16], "little")
+        doc, more = json.loads(data[20:20 + n]), data[28 + n:]
+        for mesh in doc["meshes"]:
+            for part in mesh["primitives"]:
+                at = doc["accessors"][part["attributes"]["POSITION"]]
+                view = doc["bufferViews"][at["bufferView"]]
+                p = np.frombuffer(more, "<f4", at["count"] * 3, view.get("byteOffset", 0) + at.get("byteOffset", 0)).reshape(-1, 3)
+                walls |= {(round(a, 2), round(b, 2), round(y, 1)) for a, y, b in p.tolist()}
+    x, z = (book["land"][k] + np.arange(book["land"][n]) * cell for k, n in (("x", "columns"), ("z", "rows")))
+    slits = 0
+    for j, i in np.argwhere(own[:, :-1] != own[:, 1:]).tolist():
+        for n in (j, j + 1):
+            high, low = float(street(x[i + 1], z[n])), float(land[n, i + 1])
+            assert high - low < 0.21, ("the ground beside a road ends in a step", turn, high - low)
+            if high - low < 0.02: continue
+            slits += 1
+            assert all((round(float(x[i + 1]), 2), round(float(z[n]), 2), round(y, 1)) in walls for y in (high, low)), ("one looks into the ground beside the asphalt", turn, (x[i + 1], z[n]))
+    print(f"{turn} degrees: {slits} ends of slits, closed")
+
+
+def facing():
+    """The walls that close those slits are seen from the landscape: a field of four squares, higher than what is around it."""
+    own = np.zeros((4, 4), bool)
+    own[1:3, 1:3] = True
+    v, all_ = np.arange(5) * 2.0, np.ones((5, 5), bool)
+    found = seams(own, all_, v, v, all_ * 0.0, all_ * 1.0)
+    assert len(found) == 8, found
+    for a, b, low, high in found:
+        half = (np.array(b) - a) / 2
+        x, z = (np.array(a) + b) / 2 + np.array([-half[1], half[0]]) / 2
+        assert not own[int(z // 2), int(x // 2)] and low == (0, 0) and high == (1, 1), ("a wall shows its back", a, b)
 
 
 def judge(coast):
@@ -185,12 +221,19 @@ def judge(coast):
     (at / "map/changes.json").write_text(json.dumps(found))
 
     plan = {"photo": str(at / "photo.png"), "map": str(at / "map"), "area": {"at": [-HALF, -HALF]}, "step": 1, "erase": {"primary": 6}, "bridges": 8, "water": 0.0, "sun": coast.sun}
+    v = np.arange(-HALF, HALF) + 0.5
+    x, z = np.meshgrid(v, v)
     # Of ground in deep shadow the photograph tells nothing. A dark wood is dark.
     left, seen = colour.colour(plan), colour.colour({**plan, "shade": 0.04, "high": str(at / "above.npz")})
     of = lambda picture, where: linear(picture[..., :3] / 255.0)[where].mean() / coast.tone[where].mean()
     assert of(left, coast.deep) < 0.2, ("the test has no shadow", of(left, coast.deep))
     lit_there = of(seen, ndimage.binary_dilation(coast.deep, iterations=12) & ~ndimage.binary_dilation(coast.deep, iterations=4))
     near(of(seen, coast.deep) / lit_there, 1, 0.15, "ground in deep shadow is black")
+    # Colour and green out of the same ground: with one tone all around it, the shadow has that green, whatever stood on the road beside it.
+    around = ndimage.binary_dilation(coast.deep, iterations=12) & ~ndimage.binary_dilation(coast.deep, iterations=4) & (np.abs(x - coast.road(z)) > 7)
+    near(seen[..., 3][coast.deep].mean() / 255, seen[..., 3][around].mean() / 255, 0.04, "a shadow has another green than the ground around it")
+    alone = np.ones((4, 4, 1))
+    assert (colour.nearest(alone * 0.3, np.ones((4, 4), bool)) == 0.3).all(), "without any ground in the light a colour is made up"
     assert left[..., 3][coast.deep].mean() > 200 and seen[..., 3][coast.deep].mean() < 100, ("a shadow is green", left[..., 3][coast.deep].mean(), seen[..., 3][coast.deep].mean())
     # The survey has cells of two metres.
     inside = ndimage.binary_erosion(coast.wood, iterations=3)
@@ -200,8 +243,6 @@ def judge(coast):
     subprocess.run([sys.executable, "-m", "tools.landscape.colour", str(at / "colour.json"), str(at / "ground.webp")], check=True, cwd=Path(__file__).parents[1], stdout=subprocess.DEVNULL)
     assert np.abs(np.asarray(Image.open(at / "ground.webp").convert("RGB"), int) - seen[..., :3]).mean() < 4, "the tool makes another picture when it is called by name"
     bare = linear(seen[..., :3] / 255.0)
-    v = np.arange(-HALF, HALF) + 0.5
-    x, z = np.meshgrid(v, v)
     dry = (coast.height(x, z) > 8) & (np.abs(z) > coast.gorge + 30) & (np.abs(z) < 400)
     on, beside = (np.abs(x - coast.road(z)) < 3) & dry, (np.abs(np.abs(x - coast.road(z)) - 14) < 3) & dry
     near(bare[on].mean() / bare[beside].mean(), 1, 0.12, "a road is left in the colour of the ground")
@@ -494,6 +535,7 @@ if __name__ == "__main__":
     small(folder / "small")
     walls(folder / "walls")
     for turn, cell in ((35, 2.0), (128, 4.0), (0, 2.0), (57, 2.0)): aslant(folder / f"aslant{turn}", turn, cell)
+    facing()
     bays()
     undergrowth()
     trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]

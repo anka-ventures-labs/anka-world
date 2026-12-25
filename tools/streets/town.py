@@ -414,7 +414,8 @@ class Road:
 def beneath(bridge, road):
     """Does a street pass below a bridge? One that touches its end does not: it joins there, or runs along the bank, however the map's lines happen to cross."""
     if not bridge.line.crosses(road.line): return False
-    met, end = bridge.line.intersection(road.line), bridge.half + road.half
+    # On a short bridge the ends are at most a third of it each, or nothing would be left between them.
+    met, end = bridge.line.intersection(road.line), min(bridge.half + road.half, bridge.line.length / 3)
     return any(end < bridge.line.project(Point(p)) < bridge.line.length - end for part in getattr(met, "geoms", [met]) for p in part.coords)
 
 

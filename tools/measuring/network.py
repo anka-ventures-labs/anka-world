@@ -1,4 +1,5 @@
 """Reading over the network from public archives, which now and then drop a call. One dropped call out of hundreds must not end the work of minutes."""
+import http.client
 import sys
 import time
 
@@ -14,7 +15,8 @@ def patiently(read, name, tries=4):
     if not name.startswith(("http", "/vsicurl", "/vsis3", "/vsigs", "/vsiaz")): return read()
     for nth in range(tries):
         try: return read()
-        except OSError as error:  # rasterio's own and those of urllib are of this kind
+        # rasterio's own errors and those of urllib are of the first kind, an answer that ends too soon is of the second.
+        except (OSError, http.client.HTTPException) as error:
             if nth + 1 == tries: raise
             # Not the whole address: a key may stand behind the question mark.
             print(f"{name.split('?')[0].rsplit('/', 1)[-1]}: {type(error).__name__}, once more in {WAIT * 2 ** nth:.0f} s", file=sys.stderr, flush=True)

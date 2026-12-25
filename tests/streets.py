@@ -302,6 +302,9 @@ def messy(work):
             assert not beneath(over, road(other, (0.3, -20), (0.3, 1))) and not beneath(over, road(other, (long - 0.3, -1), (long - 0.3, 20))), "a drive at the end of a bridge takes the bridge away"
             assert beneath(over, road(other, (long / 2, -20), (long / 2, 20))) and not beneath(over, road(other, (0, 30), (long, 30))), "a street below a bridge is not seen"
             assert beneath(over, road(other, (0.3, 20), (0.3, -5), (long / 2, -5), (long / 2, 20))), "of two crossings only the first counts"
+    # A short one over a street, whose ends would leave nothing between them.
+    road = lambda half, *points: SimpleNamespace(half=half, line=LineString(points))
+    assert beneath(road(3.66, (0, 0), (12, 0)), road(3.0, (6, -20), (6, 20))) and not beneath(road(3.66, (0, 0), (12, 0)), road(3.0, (0.3, -20), (0.3, 1))), "a short bridge has no street below it"
     # What is not an earlier town stays.
     kept = work / "kept"
     shutil.rmtree(kept, ignore_errors=True)

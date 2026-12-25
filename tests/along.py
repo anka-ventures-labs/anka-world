@@ -98,6 +98,11 @@ def judge(at, lat, lon, flip, side, dash):
     assert hidden[1] > 1.5, ("the wood hides nothing: this proves nothing", hidden[1])
     assert shown[0] < 0.2 and shown[1] < 0.7, ("what an older summer shows is not used, or used where it lies", shown[:2])
     assert shown[2][2][0][-1] > hidden[2][2][0][-1] + 0.15, ("the line was not seen in the older picture", shown[2][2])
+    # A newest summer that shows nothing of it at all: the older one is all there is, and counts as it lies.
+    wood(0.25, [(-HALF, HALF)]).save(at / "wood_whole.png")
+    blind = woods | {"paint": woods["paint"] | {"photo": str(at / "wood_whole.png")}}
+    alone = beside(blind | {"paint": blind["paint"] | {"older": [str(at / "fine.png")]}})
+    assert beside(blind)[2][2][0][-1] == 0 and alone[0] < 0.2 and alone[2][2][0][-1] > 0.6, ("an older summer is not asked where the newest shows nothing", alone[:2], alone[2][2])
     # A photograph that ends before the road does, and one without any line, move nothing far.
     Image.fromarray(fine[: 900]).save(at / "part.png")
     part = beside(plan | {"paint": {"photo": str(at / "part.png"), "area": area, "step": 0.25, "roads": ["primary"]}})
@@ -311,6 +316,15 @@ def in_the_way(turn, wide):
     assert told["stuck"] is None and after["stuck"].equals(before["stuck"]), "a house moves into another one"
     assert after["shed"].equals(before["shed"]) and after["far"].equals(before["far"]) and not {"shed", "far"} & told.keys(), "a house moves that was not in the way"
     assert abs(after["cabin"].area - before["cabin"].area) < 1e-6, "a house has another size"
+    # A drive that nobody straightened runs right behind the cabin, and one ends in it.
+    turned = lambda *points: LineString([(x * c - z * s, x * s + z * c) for x, z in points])
+    behind, own = turned((-30, wide + 6), (30, wide + 6)).buffer(1.5, cap_style="flat"), turned((4, wide + 30), (4, wide + 2)).buffer(1.5, cap_style="flat")
+    for drives in ([behind], [behind, own], [own]):
+        moved, told = straighten.aside(town, [road], 1.0, 8.0, drives)
+        there = Polygon([moved.get(n, at[n]) for n in ways["cabin"]])
+        stood, stands = (sum(p.intersection(d).area for d in drives) for p in (before["cabin"], there))
+        assert stands <= stood + 0.06, ("a house moves into a drive", turn, stood, stands)
+        assert (dict(told)["cabin"] is None) == (there.distance(road) < 0.99), "it says that a house moved, and it did not"
 
 
 if __name__ == "__main__":

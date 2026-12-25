@@ -167,10 +167,12 @@ with tempfile.TemporaryDirectory() as work:
     network.WAIT, network.NETWORK["GDAL_HTTP_RETRY_DELAY"] = 0.05, "0.05"
     copy(model, Path(work) / "heights.tif")
     copy(shot, Path(work) / "never.tif")
-    with subprocess.Popen([sys.executable, ROOT / "tests/moody.py", work, "shot.tif=2", "heights.tif=2", "never.tif=1000"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
+    with subprocess.Popen([sys.executable, ROOT / "tests/moody.py", work, "sign.json=2", "shot.tif=2", "heights.tif=2", "never.tif=1000"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
         there = f"http://127.0.0.1:{int(server.stdout.readline())}/"
         ask = {"photo": there + "shot.tif", "frame": frame, "area": {"at": [152, 32], "size": [16, 16]}, "step": 2}
-        assert np.array_equal(aerial.photograph(ask), seen), "a dropped call changed the photograph"
+        # The key to an archive is asked for over the same network.
+        (Path(work) / "sign.json").write_text(json.dumps({"token": "sesame=1"}))
+        assert np.array_equal(aerial.photograph({**ask, "sign": there + "sign.json"}), seen), "a dropped call changed the photograph"
         assert np.array_equal(ground.ground({**said, "else": 0, "model": "/vsicurl/" + there + "heights.tif"})["height"], one), "a dropped call changed the heights"
         try: aerial.photograph({**ask, "photo": there + "never.tif"})
         except OSError: pass

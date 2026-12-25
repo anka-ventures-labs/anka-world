@@ -43,6 +43,19 @@ class Bay:
 	func floor_height_at(_p: Vector3) -> float: return 0.0
 
 
+# A yard of 144 metres between walls, on soil or on the pavement of a town.
+class Yard:
+	extends "res://addons/anka_world/streets/footing.gd"
+	var paved := false
+	func _init() -> void:
+		beyond = self
+		_streets = {Vector2i(500, 0): true}
+	func kind(_x: float, _z: float) -> int: return RAISED if paved else NOTHING
+	func opens(_from: Vector3, to: Vector3, _radius: float, _step: float, _without := []) -> bool: return maxf(absf(to.x), absf(to.z)) < 72.0
+	func floor_height_at(_p: Vector3) -> float: return 0.0
+	func below(_p: Vector3) -> bool: return false
+
+
 func expect(ok: bool, what: String) -> void:
 	if ok: return
 	failed += 1
@@ -63,6 +76,11 @@ func run() -> void:
 		bay.land = metres
 		var ashore := bay.standing(Vector3.ZERO)
 		expect(ashore.x > metres and ashore.length() < metres * 1.06 + 0.5 and bay.asked < 20000, "The shore %.1f m away is found at %s after %d places" % [metres, ashore, bay.asked])
+	for paved in [false, true]:
+		var yard := Yard.new()
+		yard.paved = paved
+		expect(yard.gets_out(Vector3.ZERO, 0.184, 0.2, {}) != paved, "A paved yard is no hillside, however large" if paved else "On a wide hillside one is shut in")
+		yard.beyond = null
 	for name in ["coast_right", "coast_left"]: coast(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA COUNTRY OK")
 	quit(1 if failed else 0)

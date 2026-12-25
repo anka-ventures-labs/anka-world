@@ -59,8 +59,10 @@ def light(bright, up, land, sun=None):
 
 
 def nearest(picture, gone, useless=None):
-    """Whatever is gone takes the colour of what is nearest to it, a little spread. What is useless stays, and nothing takes its colour."""
-    at = ndimage.distance_transform_edt(gone if useless is None else gone | useless, return_distances=False, return_indices=True)
+    """Whatever is gone takes the colour of what is nearest to it, a little spread. What is useless stays, and nothing takes its colour. If nothing else is there, all stays as it is."""
+    useless = gone if useless is None else gone | useless
+    if useless.all(): return picture.copy()
+    at = ndimage.distance_transform_edt(useless, return_distances=False, return_indices=True)
     out = picture.copy()
     for c in range(picture.shape[2]): out[gone, c] = ndimage.gaussian_filter(picture[..., c][tuple(at)], 2.0)[gone]
     return out
@@ -112,6 +114,9 @@ def colour(plan):
         useless = ~free | ndimage.binary_dilation(dark, iterations=max(1, round(1 / step)))
         dark = useless & free
         gone |= dark
+        # Colour and green come from the same places. Where no open ground lies in the light at all, a crown is better than nothing.
+        useless |= gone
+        if useless.all(): useless = gone.copy()
         del land, free
     if gone.any(): out = nearest(out, gone, useless)
     top = brightest()

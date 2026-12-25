@@ -20,6 +20,8 @@ STEP = 2.0
 KNOWN = 30.0
 # beside: metres next to a road that the town draws. ease: metres from the road's own level back to the ground. smooth: waves in the ground shorter than
 # this do not reach the road. doubt: metres off a smooth road at which the ground there begins to count for less. deck: how thick a bridge is at least, so that no ground comes through it.
+# How far below the asphalt the ground stays where both would lie at the end of a bridge.
+LOWER = 0.2
 USUAL = {"beside": 4.0, "ease": 6.0, "smooth": 60.0, "doubt": 0.7, "deck": 1.5}
 
 
@@ -105,6 +107,20 @@ def profiles(roads, heights, how, known={}):
     return {r: (s, y[ids]) for r, (s, ids) in along.items()}
 
 
+def seams(own, hides, x, z, land, street):
+    """Where the ground of the town ends above that of the landscape, as [(a, b, heights below, heights above)], with the landscape on the right from a to b. Beside the asphalt one sees into it."""
+    out = []
+    for down in (False, True):
+        first, second = (own[:, :-1], own[:, 1:]) if down else (own[:-1], own[1:])
+        for j, i in zip(*np.nonzero(first != second)):
+            a, b = ((j, i + 1), (j + 1, i + 1)) if down else ((j + 1, i), (j + 1, i + 1))
+            if not (hides[a] or hides[b]): continue
+            # Along x the right is where z grows, along z it is where x falls.
+            if first[j, i] == down: a, b = b, a
+            out.append(tuple((float(x[k]), float(z[n])) for n, k in (a, b)) + tuple((float(of[a]), float(of[b])) for of in (land, street)))
+    return out
+
+
 def grade(ground, town, made, rules):
     """ground is { cell, x, z, y: rows from north to south }. Returns what streets lie on, what the landscape is, the cells that streets own, and
     the shape in which the town draws."""
@@ -170,12 +186,15 @@ def grade(ground, town, made, rules):
     land = np.where(free & ~np.isnan(deck), np.minimum(np.where(np.isnan(deck), 0, land), deck - how["deck"]), land)
     # Where both draw, both have the height of the road, or there is a step between them at the end of a bridge.
     land = np.where(free, land, street)
-    # The two meet in steps under a bridge that runs aslant, and a cell of the landscape with three corners there would lie in the road. It stays a foot below it, where the road covers that.
+    # The two meet in steps under a bridge that runs aslant, and a cell of the landscape with three corners there would lie in the road. It stays a hand below it, where the road covers that.
     hides = np.zeros(raw.shape, bool)
     for a in (slice(None, -1), slice(1, None)):
         for b in (slice(None, -1), slice(1, None)): hides[a, b] |= bridged
     hides &= ~free
     if hides.any(): hides[hides] = shapely.contains(join([r.strip(max(r.half - 0.2, 0.1)) for r in roads.values()]), spots[hides])
-    land = np.where(hides, street - 0.35, land)
+    land = np.where(hides, street - LOWER, land)
+    # In the steps in which both are kept.
+    from ..landscape.heights import even
+    town.seams = seams(own, hides, x, z, even(land), even(street))
     town.own = join([*boxes[own], *(r.strip(r.half) for r in roads.values() if spans(r))]).intersection(town.box)
     return street, land, own, found

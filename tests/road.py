@@ -68,7 +68,8 @@ def ask(collection, box):
     whole = [west - 1, south - 1, east + 1, north + 1]
     if collection == "naip":
         return [{"id": i, "bbox": b, "properties": {"datetime": day + "T00:00:00Z"}, "assets": {"image": {"href": f"https://nowhere.example/{i}.tif?key"}}}
-                for i, b, day in (("old", whole, "2012-05-01"), ("part", [west, south, (west + east) / 2, north], "2022-05-02"), ("new", whole, "2022-05-01"), ("other", [0, 0, 1, 1], "2024-01-01"))]
+                for i, b, day in (("old", whole, "2012-05-01"), ("part", [west, south, (west + east) / 2, north], "2022-05-02"), ("new", whole, "2022-05-01"), ("left", [west, south, west + 0.6 * (east - west), north], "2016-05-01"), ("more", [west + 0.1 * (east - west), south, west + 0.7 * (east - west), north], "2016-05-02"),
+                                  ("other", [0, 0, 1, 1], "2024-01-01"))]
     return [{"id": "SURVEY-hag-1", "bbox": [west - 1, south - 1, 0, east + 1, north + 1, 9], "properties": {"end_datetime": "2018"}, "assets": {"data": {"href": "https://nowhere.example/hag.tif"}}}]
 
 
@@ -114,6 +115,8 @@ def cut(road):
     assert [Path(p).stem for p in older] == (["aerial_fine_2012"] if road.side == "right" else []) == [p.stem for p in folder.glob("aerial_fine_*.json")], ("which summers", older)
     if older: assert read("aerial_fine_2012.json")["photo"] == ["https://nowhere.example/old.tif"] and read("aerial_fine_2012.json")["area"] == read("aerial_fine.json")["area"], "the older picture shows another piece"
     assert read("colour.json")["shade"] == 0.04 and read("colour.json")["high"] == read("growing.json")["high"], "nobody can tell a shadow from a wood"
+    # Two sheets of 60% each that lie over one another know 70%, not all.
+    assert "2016" not in "".join(p.name for p in folder.iterdir()), "a summer that shows two thirds counts as whole"
     # Only the road along a coast has a sea.
     sea = read("aerial.json").get("sea")
     assert (sea is not None) == (road.side == "right") and (not sea or (folder / sea["heights"]).resolve() == (folder / "map/heights.npz").resolve() and sea["water"] == read("shore.json")["level"]), "the open sea has no colour"

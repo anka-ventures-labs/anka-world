@@ -12,7 +12,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Point, box
 from shapely.strtree import STRtree
 
 from tools.solids.glb import save
@@ -154,6 +154,8 @@ def build(folder, out, more=None, changes=None):
         for a, b in kerbs(ground, slope, tile):
             low = [float(slope(*p)) for p in (a, b)]
             meshes.setdefault("kerb", Mesh()).wall(a, b, low, [y + rules["kerb"] for y in low])
+        for a, b, low, high in getattr(town, "seams", []):
+            if tile.contains(Point((a[0] + b[0]) / 2 + 1e-6, (a[1] + b[1]) / 2 + 1e-6)): meshes.setdefault("ground", Mesh()).wall(a, b, low, high)
         first = len(walls)
         for house in houses:
             if house["section"] != (i, j): continue

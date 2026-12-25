@@ -197,32 +197,39 @@ def sheets(collection, box, server=STAC):
     return found
 
 
-def covers(sheet, box):
-    """Square degrees of the box that a sheet may know."""
+def part(sheet, box):
+    """What a sheet may know of the box, in degrees."""
+    from shapely.geometry import box as square
     south, west, north, east = box
     w, s, e, n = sheet["bbox"][:2] + sheet["bbox"][-2:] if len(sheet["bbox"]) == 4 else (sheet["bbox"][0], sheet["bbox"][1], sheet["bbox"][3], sheet["bbox"][4])
-    return max(min(e, east) - max(w, west), 0) * max(min(n, north) - max(s, south), 0)
+    return square(w, s, e, n).intersection(square(west, south, east, north))
+
+
+def covers(box, *sheets):
+    """Square degrees of the box that all of them know together. Sheets overlap."""
+    from shapely import union_all
+    return union_all([part(one, box) for one in sheets]).area
 
 
 def photographs(box, ask=sheets, summers=1):
     """The newest summers of NAIP that know this box, [(photographs, their days)], in each those that show most of it first. An older one only if it shows as much as the newest."""
     years, whole = {}, (box[2] - box[0]) * (box[3] - box[1])
     for f in ask("naip", box):
-        if covers(f, box) > 0: years.setdefault(f["properties"]["datetime"][:4], []).append(f)
-    shows = {y: min(sum(covers(f, box) for f in found) / whole, 1) for y, found in years.items()}
+        if covers(box, f) > 0: years.setdefault(f["properties"]["datetime"][:4], []).append(f)
+    shows = {y: min(covers(box, *found) / whole, 1) for y, found in years.items()}
     order = sorted(years, reverse=True)
     out = []
     for y in [y for y in order if shows[y] > shows[order[0]] - 0.01][:summers]:
-        found = sorted(years[y], key=lambda f: (-covers(f, box), f["id"]))
+        found = sorted(years[y], key=lambda f: (-covers(box, f), f["id"]))
         out.append(([f["assets"]["image"]["href"].split("?")[0] for f in found], sorted({f["properties"]["datetime"][:10] for f in found})))
     return out
 
 
 def plants(box, ask=sheets):
     """How high plants stand, by the newest laser first."""
-    found = [f for f in ask("3dep-lidar-hag", box) if covers(f, box) > 0]
+    found = [f for f in ask("3dep-lidar-hag", box) if covers(box, f) > 0]
     when = lambda f: f["properties"].get("end_datetime") or f["properties"].get("datetime") or ""
-    found.sort(key=lambda f: (when(f), covers(f, box), f["id"]), reverse=True)
+    found.sort(key=lambda f: (when(f), covers(box, f), f["id"]), reverse=True)
     return ["sign:" + f["assets"]["data"]["href"].split("?")[0] for f in found], sorted({f["id"].split("-hag")[0] for f in found})
 
 
