@@ -379,13 +379,19 @@ def judge(coast):
     x0, z0 = (float(v) for v in kept[int(np.argmax([z for _, z in kept]))])
     corners = [plane.degrees(x0 + a, z0 + b) if hasattr(plane, "degrees") else (plane.lat - (z0 + b) / plane.north, plane.lon + (x0 + a) / plane.east) for a, b in ((-20, -20), (20, -20), (20, 20), (-20, 20))]
     text = "".join(f'<node id="{7001 + k}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(corners))
-    text += '<way id="700">' + "".join(f'<nd ref="{7001 + k % 4}"/>' for k in range(5)) + '<tag k="natural" v="beach"/></way>'
+    # On one coast the beach is a way, on the other a relation whose way has no tag.
+    tag = '<tag k="natural" v="beach"/>'
+    text += '<way id="700">' + "".join(f'<nd ref="{7001 + k % 4}"/>' for k in range(5)) + (tag if coast.flip > 0 else "") + "</way>"
+    if coast.flip < 0: text += f'<relation id="701"><member type="way" ref="700" role="outer"/>{tag}<tag k="type" v="multipolygon"/></relation>'
     (at / "beach/map.osm").write_text((at / "map/map.osm").read_text().replace("</osm>", text + "</osm>"))
     litter = [{**kind, "litter": [0.6, 0.3, 0.2]} for kind in plan["trees"]]
     before, after = (growth.growth({**plan, "trees": litter, "map": str(at / "beach"), "beaches": yes}) for yes in (False, True))
     sand = (np.abs(gx - x0) < 19) & (np.abs(gz - z0) < 19)
     beyond_ = (np.abs(gx - x0) > 24) | (np.abs(gz - z0) > 24)
     assert before[3][sand].max() > 1 and before[4][sand][:, 3].max() > 0.9, "nothing grows there that a beach could be free of"
+    # A bush stands anywhere in its cell.
+    beside_ = np.hypot(np.maximum(np.abs(gx - x0) - 20, 0), np.maximum(np.abs(gz - z0) - 20, 0)) < growth.JITTER * 2 * math.sqrt(2) - 0.02
+    assert (beside_ & ~sand).any() and after[3][beside_].max() == 0 and after[3][~sand & (np.abs(gx - x0) < 26) & (np.abs(gz - z0) < 26)].max() > 0, "a bush may stand on the sand, or none beside it"
     assert after[3][sand].max() == 0 and after[4][sand][:, 3].max() == 0, "scrub or the floor of a wood on the sand"
     ferns_ = [np.frombuffer(g[1][-(low.shape[0] // 2) * (low.shape[1] // 2):], "u1").reshape(low.shape[0] // 2, -1) for g in (before, after)]
     inner = sand[: low.shape[0] // 2 * 2: 2, : low.shape[1] // 2 * 2: 2] & sand[1::2, 1::2][: low.shape[0] // 2, : low.shape[1] // 2]

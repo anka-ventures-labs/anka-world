@@ -219,9 +219,10 @@ def stretch(road, one):
     if road.along:
         (folder / "shore.json").write_text(json.dumps({"town": str(game / "town"), "level": 0.0, "way": [1, 0]}))
         shore.main(folder / "shore.json", game / "shore.json")
-        # One fall on either side of the line, and each stretch knows both, as a tool finds them that looks at the whole map.
-        rows = [{"id": f"fall_{k}", "drop": 20.0, "flow": 0.1, "pool": 2.0, "run": [],
-                 "path": [[p[0] - one["at"][0], y, p[1] - one["at"][1], s, 1.0, 2.0] for y, s in ((30, 0.0), (20, 1.4), (10, 2.0))]} for k, p in enumerate((road.spot(LONE - 40, 40), road.spot(LONE + 40, 40)))]
+        # One fall on either side of the line, and each stretch knows both, as a tool finds them that looks at the whole map. Two on the line itself: each map has them a
+        # centimetre further, once so that both would claim it and once so that neither would.
+        rows = [{"id": f"fall_{k}", "drop": 20.0, "flow": 0.1, "pool": 2.0, "run": [[p[0] - one["at"][0], 10, p[1] - one["at"][1]]],
+                 "path": [[p[0] - one["at"][0], y, p[1] - one["at"][1], s, 1.0, 2.0] for y, s in ((30, 0.0), (20, 1.4), (10, 2.0))]} for k, p in enumerate((road.spot(LONE - 40, 40), road.spot(LONE + 40, 40), (road.spot(LONE, 40)[0], LONE + (0.006 if one["id"] == "one" else -0.006)), (road.spot(LONE, 60)[0], LONE - (0.006 if one["id"] == "one" else -0.006))))]
         (game / "falls.json").write_text(json.dumps({"falls": rows}))
     return bridge.grids(game / "town")
 

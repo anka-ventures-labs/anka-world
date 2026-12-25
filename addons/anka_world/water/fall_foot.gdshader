@@ -4,7 +4,7 @@ render_mode cull_disabled, world_vertex_coords, diffuse_lambert, shadows_disable
 // Where falling water lands: a white boil in the middle, rings that run outwards and lose their foam, and the thin sheet that runs off. fall.gd builds it.
 
 uniform float clock = 0.0;
-uniform float seed = 0.0;
+uniform float salt = 0.0;
 // Metres to the edge of the ring, and metres a second at which it spreads.
 uniform float pool = 2.0;
 uniform float pace = 0.9;
@@ -34,7 +34,7 @@ void fragment() {
 		float far = length(UV) / pool;
 		// One wave after another, a foot and a half apart, each with a ragged front of foam that tears into beads as it goes out.
 		vec2 out_ = UV - normalize(UV + 1e-4) * clock * pace;
-		float ragged = cloud(UV * 2.1 + seed) * 0.5 + cloud(UV * 5.3 - seed) * 0.3;
+		float ragged = cloud(UV * 2.1 + salt) * 0.5 + cloud(UV * 5.3 - salt) * 0.3;
 		// Two trains that cross, since a splash is not a stone in a pond.
 		float ring = fract((length(UV) + ragged * 0.45 - clock * pace) / 0.34);
 		float other = fract((length(UV + vec2(0.11, -0.07)) + ragged * -0.38 - clock * pace * 0.86) / 0.47);
@@ -46,7 +46,7 @@ void fragment() {
 		foam = clamp(boil + lace * (1.0 - 0.55 * far), 0.0, 1.0) * (1.0 - edge);
 		wet = 1.0 - edge;
 	} else {
-		float edge = abs(UV.y) + (cloud(vec2(UV.x * 0.8, UV.y * 1.5 + seed)) - 0.5) * 0.6 * (1.0 - UV.y * UV.y);
+		float edge = abs(UV.y) + (cloud(vec2(UV.x * 0.8, UV.y * 1.5 + salt)) - 0.5) * 0.6 * (1.0 - UV.y * UV.y);
 		wet = (1.0 - smoothstep(0.25, 0.95, edge)) * UV2.y;
 		// Threads of foam that lie along the way it runs.
 		float threads = cloud(vec2(UV.x * 3.5 - clock * 2.2, UV.y * 23.0)) * 0.5 + cloud(vec2(UV.x * 11.0 - clock * 7.0, UV.y * 47.0)) * 0.5;

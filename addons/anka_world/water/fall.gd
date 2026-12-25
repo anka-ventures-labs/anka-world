@@ -20,8 +20,12 @@ const RINGS := 6
 const SPOKES := 24
 # Metres over the ground, for what lies on it.
 const LAID := 0.05
+# Metres to the side in the first second, and with its square.
+const UNREST := 0.05
 # Metres up for each metre outwards.
-const CLIMB := 0.1
+const CLIMB := 0.22
+# Metres that the strip goes on into the ground, or one would see between it and the ring.
+const INTO := 0.4
 
 var id := ""
 var row := {}
@@ -44,13 +48,16 @@ func setup(from: Dictionary, ground: Object) -> bool:
 	foot = Vector3(path[-1][0], path[-1][1], path[-1][2])
 	# Small numbers, and a middle by which it is sorted among other things that one can see through.
 	position = foot
-	var seed_ := float(absi(hash(id)) % 97)
-	_draw(_jet(path), JET, {"seed": seed_, "unrest": 0.05}, lip.y - foot.y)
-	_draw(_pool(from, ground), FOOT, {"seed": seed_, "pool": from.pool}, 1.0)
+	var salt := float(absi(hash(id)) % 97)
+	var broad := 0.0
+	for p in path: broad = maxf(broad, p[4])
+	_draw(_jet(path), JET, {"salt": salt, "unrest": UNREST}, broad * 0.75 + UNREST * path[-1][3] ** 2 + 1.0)
+	_draw(_pool(from, ground), FOOT, {"salt": salt, "pool": from.pool}, 1.0)
 	return true
 
 
-func _draw(mesh: Mesh, shader: Shader, told: Dictionary, high: float) -> void:
+# `out`: metres that the shader moves its points beyond their own box.
+func _draw(mesh: Mesh, shader: Shader, told: Dictionary, out: float) -> void:
 	if mesh == null: return
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
@@ -60,8 +67,7 @@ func _draw(mesh: Mesh, shader: Shader, told: Dictionary, high: float) -> void:
 	one.material_override = mat
 	one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	one.visibility_range_end = SEEN
-	# The strip turns to the eye, so it reaches farther than its points.
-	one.extra_cull_margin = maxf(high * 0.2, 3.0)
+	one.extra_cull_margin = out
 	add_child(one)
 	materials.append(mat)
 
@@ -84,8 +90,9 @@ func _jet(path: Array) -> ArrayMesh:
 		var down := Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalized()
 		# A thread is as deep as it is wide. A curtain is not, and spreads as it falls.
 		var deep := minf(path[i][4], 0.35 + 0.03 * (lip.y - p.y))
+		var at := p - foot - (Vector3(0, INTO, 0) if i == path.size() - 1 else Vector3.ZERO)
 		for k in PANES + 1:
-			points.append(p - foot)
+			points.append(at)
 			normals.append(across)
 			uv.append(Vector2(float(k) / PANES, float(i) / (path.size() - 1)))
 			falls.append_array([down.x, down.y, down.z, path[i][3]])
@@ -113,14 +120,15 @@ func _pool(from: Dictionary, ground: Object) -> ArrayMesh:
 	var uv := PackedVector2Array()
 	var what := PackedVector2Array()
 	var index := PackedInt32Array()
-	# Water that lands in water lies on that. The tool has let it end there.
+	# Water that lands in water lies on that, however deep it is. The tool says so.
 	# And it climbs no wall: from the middle at `mid`, `off` metres away, it rises no more than CLIMB allows. Rock that is steeper hides it.
 	var lay := func(x: float, z: float, low: float, mid: float, off: float) -> Vector3: return Vector3(x, clampf(ground.height_at(x, z) + LAID, low, mid + LAID + CLIMB * off), z) - foot
-	var level := foot.y - 0.12 if foot.y - ground.height_at(foot.x, foot.z) > 0.5 else -INF
+	var level := foot.y + LAID if from.get("in_water", false) else -INF
+	var mid := foot.y if from.get("in_water", false) else float(ground.height_at(foot.x, foot.z))
 	for r in RINGS + 1:
 		for s in SPOKES:
 			var off := Vector2.from_angle(TAU * s / SPOKES) * float(from.pool) * r / RINGS
-			points.append(lay.call(foot.x + off.x, foot.z + off.y, level, maxf(ground.height_at(foot.x, foot.z), foot.y - 0.17), off.length()))
+			points.append(lay.call(foot.x + off.x, foot.z + off.y, level, mid, off.length()))
 			uv.append(off)
 			what.append(Vector2(1, 0))
 			if r == 0: continue

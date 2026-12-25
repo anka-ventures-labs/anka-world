@@ -8,7 +8,7 @@ render_mode cull_disabled, world_vertex_coords, diffuse_lambert, shadows_disable
 uniform float clock = 0.0;
 // Metres to the side by which the jet wanders while it falls for a second.
 uniform float unrest = 0.05;
-uniform float seed = 0.0;
+uniform float salt = 0.0;
 varying float left;      // seconds since it left the edge
 varying float dense;     // optical depth of its drops
 varying float side;      // -1 to 1 from edge to edge
@@ -47,7 +47,7 @@ void vertex() {
 	vec3 out_ = normalize(cross(NORMAL, down) + vec3(1e-5, 0.0, 0.0));
 	// As broad as an ellipse is from there.
 	broad = length(vec2(dot(right, NORMAL) * CUSTOM1.x, dot(right, out_) * CUSTOM1.y));
-	float sway = (cloud(vec2((clock - left) * 1.7, seed)) - 0.5) * 2.0 * unrest * left * left;
+	float sway = (cloud(vec2((clock - left) * 1.7, salt)) - 0.5) * 2.0 * unrest * max(left, 0.0) * max(left, 0.0);
 	// Beyond its mean breadth fly single drops.
 	VERTEX += right * (side * broad * 0.75 + sway) + normalize(to) * CUSTOM1.y * 0.35;
 	at = VERTEX;
@@ -60,8 +60,8 @@ void fragment() {
 	vec2 across = vec2(x, when);
 	// Strands an inch across and a twentieth of a second long, which at the foot of a high fall is a metre, and larger puffs. The eye does not see a drop: in the time that it needs for a picture the drop has gone on by a foot.
 	vec2 fine = across * vec2(mix(11.0, 15.0, 1.0 - shut), 30.0);
-	vec2 puffs = across * vec2(3.0, 7.0) + vec2(seed * 7.0, 0.0);
-	float a = patch_(fine + vec2(seed * 13.0, 0.0), fwidth(fine));
+	vec2 puffs = across * vec2(3.0, 7.0) + vec2(salt * 7.0, 0.0);
+	float a = patch_(fine + vec2(salt * 13.0, 0.0), fwidth(fine));
 	float b = patch_(puffs, fwidth(puffs));
 	float c = patch_(fine * 2.7 + 17.0, fwidth(fine) * 2.7);
 	// Drops go in crowds with gaps between them: a little less of either cloud leaves a hole, a little more a white knot. The mean stays what it was.
@@ -72,7 +72,7 @@ void fragment() {
 	float deep = dense * shape * mix(torn, 1.0, shut * 0.6);
 	float white = 1.0 - exp(-deep);
 	// Water that has not broken up is clear, and shows by what it mirrors: folds along the way it falls.
-	float folds = patch_(vec2(x * 16.0 + seed, when * 5.0 + left * 3.0), fwidth(vec2(x * 16.0, when * 5.0)));
+	float folds = patch_(vec2(x * 16.0 + salt, when * 5.0 + left * 3.0), fwidth(vec2(x * 16.0, when * 5.0)));
 	float thread = smoothstep(0.55, 0.85, folds + 0.25 * a);
 	float clear = shape * (0.28 + 0.5 * thread);
 	ALPHA = clamp(mix(white, clear, shut), 0.0, 1.0);

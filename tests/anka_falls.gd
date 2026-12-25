@@ -69,7 +69,7 @@ func drawn(of: Dictionary, ground: Object, level: float) -> void:
 	expect(fall.get_child_count() == 2 and fall.materials.size() == 2 and fall.lip.y - fall.foot.y > 20.0, "%d draws" % fall.get_child_count())
 	var strip: Mesh = fall.get_child(0).mesh
 	var shape: AABB = strip.get_aabb()
-	expect(absf(shape.size.y - of.drop) < 0.1 and absf(shape.position.y) < 0.1, "The strip is %.1f m high and falls %.1f" % [shape.size.y, of.drop])
+	expect(absf(shape.size.y - of.drop - Fall.INTO) < 0.1 and absf(shape.position.y + Fall.INTO) < 0.1, "The strip is %.1f m high and falls %.1f" % [shape.size.y, of.drop])
 	expect(strip.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0].size() == strip.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() * 4, "Half of what the shader reads is missing")
 	# What lies at its foot lies on the ground or on the water, and climbs no wall.
 	var pool: PackedVector3Array = fall.get_child(1).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -77,9 +77,13 @@ func drawn(of: Dictionary, ground: Object, level: float) -> void:
 	for p in pool:
 		var at := p + fall.position
 		out = maxf(out, Vector2(p.x, p.z).length())
-		expect(at.y <= maxf(ground.height_at(at.x, at.z), level) + 0.11 and at.y < fall.foot.y + 0.1 * Vector2(p.x, p.z).length() + 0.3, "The ring climbs to %.1f m over its foot" % p.y)
-		if level > -INF: expect(absf(at.y - level) < 0.3, "The ring lies %.1f m over the lake" % (at.y - level))
+		expect(at.y <= maxf(ground.height_at(at.x, at.z), level) + 0.11 and at.y < fall.foot.y + Fall.CLIMB * Vector2(p.x, p.z).length() + 0.1, "The ring climbs to %.1f m over its foot" % p.y)
+		if level > -INF: expect(at.y > level and at.y < level + 0.1, "The ring lies %.2f m over the lake" % (at.y - level))
 	expect(out >= of.pool - 0.01, "The ring is %.1f m wide instead of %.1f" % [out, of.pool])
+	# The shader moves the points of the strip to its sides, which their own box does not know.
+	var broad := 0.0
+	for p in of.path: broad = maxf(broad, p[4])
+	expect(fall.get_child(0).extra_cull_margin >= broad * 0.75 + 0.05 * of.path[-1][3] ** 2, "It vanishes at the edge of the view")
 	fall.show_at(0.25)
 	fall.show_at(3600.0)
 	expect(absf(fall.materials[0].get_shader_parameter("clock") - 0.25) < 0.01, "It stands still, or its clock runs out")
@@ -109,6 +113,30 @@ func heard(thread: Dictionary, curtain: Dictionary, bank: Bank) -> void:
 	expect(away.call(70.0) - behind > 12.0 and away.call(70.0) - behind < 30.0, "A hill takes %.1f dB" % (away.call(70.0) - behind))
 	sound.free()
 	coast.free()
+
+	# Another comes, and the one that is heard goes on without a break. The same list, emptied and filled again, is no trouble.
+	sound = Sound.new()
+	root.add_child(sound)
+	sound.setup(bank)
+	var list := [thread]
+	sound.along(list)
+	ear = end + Vector3(-15, 1, 0)
+	for i in 240: sound.sync(1 / 60.0, ear)
+	var on: float = sound.beds[0].level
+	list.push_front(curtain)
+	sound.along(list)
+	expect(sound._plays[0] == 1 and sound.beds[0].level == on and on > 0.0 and sound.beds[0].player.playing, "It breaks off when another fall comes")
+	sound.sync(1 / 60.0, ear)
+	expect(absf(sound.beds[0].level - on) < 0.02 * on, "It jumps when another fall comes")
+	list.clear()
+	sound.along(list)
+	for i in 3: sound.sync(1 / 60.0, ear)
+	list.append(thread)
+	sound.sync(1 / 60.0, ear)
+	sound.along(list)
+	for i in 3: sound.sync(1 / 60.0, ear)
+	expect(sound._plays.has(0) and sound.levels.size() == 1, "It does not come back")
+	sound.free()
 
 	# In the open, with two falls and room for both. The loudest plays, the world moves and nothing starts again.
 	sound = Sound.new()

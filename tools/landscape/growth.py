@@ -143,14 +143,27 @@ def below_trees(wood, up, step, under):
     return np.rint(np.where(four(wood).all((1, 3)), four(cover).mean((1, 3)), 0) * 15).astype("u1") * 17
 
 
-def wet(falls):
-    """Round places that cover all water of these, as `bare` has them."""
+def wet(falls, more=0.0):
+    """Round places that cover all water of these, as `bare` has them, with `more` metres around."""
     out = []
     for fall in falls:
         # A bush is broader than its place.
-        out += [[x, z, wide / 2 + BUSH] for x, _, z, _, wide, _ in fall["path"]]
-        out.append([fall["path"][-1][0], fall["path"][-1][2], fall["pool"] + BUSH])
-        out += [[x, z, 0.8 * fall["pool"] + BUSH] for x, _, z in fall["run"][::2]]
+        out += [[x, z, wide / 2 + BUSH + more] for x, _, z, _, wide, _ in fall["path"]]
+        out.append([fall["path"][-1][0], fall["path"][-1][2], fall["pool"] + BUSH + more])
+        out += [[x, z, 0.8 * fall["pool"] + BUSH + more] for x, _, z in fall["run"][::2]]
+    return out
+
+
+def around(circles, at, step, size, more=0.0):
+    """True for every cell whose middle lies in one of these round places, or `more` metres beside it."""
+    out = np.zeros(size, bool)
+    for x, z, far in circles:
+        far += more
+        i0, j0 = (max(math.floor((v - far - a) / step), 0) for v, a in ((x, at[0]), (z, at[1])))
+        i1, j1 = (min(math.ceil((v + far - a) / step) + 1, n) for v, a, n in ((x, at[0], size[1]), (z, at[1], size[0])))
+        if i0 >= i1 or j0 >= j1: continue
+        u, v = np.meshgrid(at[0] + np.arange(i0, i1) * step, at[1] + np.arange(j0, j1) * step)
+        out[j0:j1, i0:i1] |= np.hypot(u - x, v - z) < far
     return out
 
 
@@ -185,10 +198,12 @@ def growth(plan):
     beside = lambda tags: plan.get("free", {}).get(tags["highway"], 3.0) if not bridged(tags) else plan.get("bridges", 14.0)
     road = under(folder, high.shape, (x0, z0), step, beside)
     high[road | under(folder, high.shape, (x0, z0), step, lambda tags: 0, houses=True)] = 0
+    # A bush stands anywhere in its cell, up to so far from the middle of it.
+    reach = JITTER * step * math.sqrt(2)
     bare = list(plan.get("bare", []))
-    if plan.get("falls"): bare += wet(json.loads(Path(plan["falls"]).read_text())["falls"])
-    for bx, bz, far in bare: high[np.hypot(x - bx, z - bz) < far] = 0
-    sand = under(folder, high.shape, (x0, z0), step, lambda tags: 0, also=lambda tags: tags.get("natural") == "beach") if plan.get("beaches") else np.zeros(high.shape, bool)
+    if plan.get("falls"): bare += wet(json.loads(Path(plan["falls"]).read_text())["falls"], reach)
+    high[around(bare, (x0, z0), step, high.shape)] = 0
+    sandy = lambda more: under(folder, high.shape, (x0, z0), step, lambda tags: 0, also=lambda tags: more if tags.get("natural") == "beach" else None) if plan.get("beaches") else np.zeros(high.shape, bool)
     at, broad, tall = crowns(high, step, least)
     # A crown beside a bare spot may have its middle in it.
     clear = np.ones(len(at), bool)
@@ -213,7 +228,7 @@ def growth(plan):
     drawn = at[which >= 0] if len(at) else at
     fallen = np.array([rule.get("litter", [np.nan] * 3) for rule in plan["trees"]], float).reshape(-1, 3)
     below = floor(cells(np.ascontiguousarray(full[..., :3])), high, y > water + 1.0, step, least, drawn, broad[which >= 0] if len(at) else broad, fallen[which[which >= 0]] if len(at) else None)
-    below[sand, 3] = 0
+    below[sandy(0.0), 3] = 0
     # Under crowns stands little, and nobody sees it.
     low = np.where(ndimage.maximum_filter(high, 3) >= least, np.where(high < least, high, 0), high)
     low = np.where(low < 0.3, 0, np.minimum(low, least))
@@ -222,7 +237,7 @@ def growth(plan):
     far = beyond(folder, high.shape, (x0, z0), step, beside, 12.0)
     room = far - JITTER * step + plan.get("trimmed", 1.2)
     low = np.where(far >= 12.0, low, np.where(room < LEAST, 0, np.minimum(low, room / BUSH)))
-    low[(low < 0.3) | sand] = 0
+    low[(low < 0.3) | sandy(reach)] = 0
     grey = np.clip(1 - (tone[..., :3].max(-1) - tone[..., :3].min(-1)) / np.maximum(tone[..., :3].max(-1), 1e-3) * 3.6, 0, 1)
     two = np.dstack([tone[..., :3], grey])[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2, 4).mean((1, 3))
     data = np.rint(low * 50).clip(0, 255).astype("u1").tobytes() + np.rint(two * 255).astype("u1").tobytes() + trees.tobytes()
@@ -236,8 +251,7 @@ def growth(plan):
         clear = 0.75 * step + 0.8
         roads = under(folder, high.shape, (x0, z0), step, lambda tags: beside(tags) + clear if beside(tags) > 0 else 0)
         houses = under(folder, high.shape, (x0, z0), step, lambda tags: 0, houses=True)
-        shut = roads | ndimage.binary_dilation(houses, np.ones((3, 3)), iterations=math.ceil(clear / step)) | (y < water + 1.0) | (steep > 1.0) | sand
-        for bx, bz, far in bare: shut |= np.hypot(x - bx, z - bz) < far + clear
+        shut = roads | ndimage.binary_dilation(houses, np.ones((3, 3)), iterations=math.ceil(clear / step)) | (y < water + 1.0) | (steep > 1.0) | sandy(clear) | around(bare, (x0, z0), step, high.shape, clear)
         data += below_trees((off * step < crown[tuple(near)]) & ~shut if len(drawn) else np.zeros(high.shape, bool), up, step, plan["under"]).tobytes()
         more = {"under": plan["under"]["kinds"], "under_high": plan["under"].get("high", [0.4, 0.9])}
     sheet = {"version": 2, "at": [float(x0), float(z0)], "step": step, "columns": columns, "rows": rows, "bytes": len(data), "trees": len(trees), "kinds": kinds, "scrub": [k["kind"] for k in plan["scrub"]], **more}

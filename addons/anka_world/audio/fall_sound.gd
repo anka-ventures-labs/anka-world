@@ -46,15 +46,21 @@ func setup(bank: Bank, coast: Coast = null) -> void:
 
 
 func along(falls: Array) -> void:
-	var same: bool = falls.size() == _falls.size() and range(falls.size()).all(func(i): return falls[i].id == _falls[i].id)
-	_falls = falls
-	if same: return
-	levels.resize(falls.size())
-	_more.resize(falls.size())
-	_more.fill(-INF)
-	for i in beds.size():
-		_plays[i] = -1
-		beds[i].stop()
+	# Those that stay are heard on, whatever comes or goes beside them.
+	var was := {}
+	for i in _falls.size(): was[_falls[i].id] = [i, levels[i], _more[i]]
+	_falls = falls.duplicate()
+	levels.resize(_falls.size())
+	_more.resize(_falls.size())
+	var now := {}
+	for i in _falls.size():
+		var old: Array = was.get(_falls[i].id, [-1, 0.0, -INF])
+		levels[i] = old[1]
+		_more[i] = old[2]
+		if old[0] >= 0: now[old[0]] = i
+	for k in beds.size():
+		if _plays[k] >= 0: _plays[k] = now.get(_plays[k], -1)
+		if _plays[k] < 0: beds[k].stop()
 
 
 ## dB of sound power that this much water makes, in cubic metres a second and metres.

@@ -47,6 +47,16 @@ def survey(where, spots):
     return {"lat": lat, "lon": lon, "z": y, "kind": kind.astype(int)}
 
 
+REAL = falls.Ground
+
+
+def grid(cell, y):
+    """A ground as the game has it."""
+    out = REAL.__new__(REAL)
+    out.what, out.y = {"x": 0.0, "z": 0.0, "cell": cell}, np.array(y, float)
+    return out
+
+
 def make(work, name, where, plan):
     here = work / name
     (here / "map").mkdir(parents=True)
@@ -58,8 +68,11 @@ def make(work, name, where, plan):
     return json.loads((here / "falls.json").read_text())["falls"], said.getvalue()
 
 
-def refused(plan, points, word):
-    try: falls.heights(plan, points, PLANE)
+def refused(plan, points, word): refuse(lambda: falls.heights(plan, points, PLANE), word)
+
+
+def refuse(what, word):
+    try: what()
     except SystemExit as e: assert word in str(e), e
     else: raise AssertionError(f"nobody minds: {word}")
 
@@ -97,19 +110,78 @@ def main(work):
     assert path[0, 5] > 5 * path[-1, 5] and abs(path[-1, 4] - 1.0) < 0.01, "it does not thin out"
     assert abs(rows[0]["pool"] - (0.75 + 0.06 * drop)) < 0.1 and len(run) > 50 and run[-1, 0] < -30 and abs(run[-1, 2]) < 0.5, "it does not run down the beach"
 
-    broad = {"id": "curtain", "lip": [*away(3, 0.05), 120.0], "foot": [*away(3, 7), 95.0], "wide": [18, 22], "flow": 12.0, "pool": 6.0}
+    broad = {"id": "curtain", "lip": [*away(3, 0.05), 120.0], "foot": [*away(3, 7.8), 95.0], "wide": [18, 22], "flow": 12.0, "pool": 6.0}
     rows, _ = make(work, "curtain", curtain, {"level": 95.0, "falls": [broad]})
     path, run = judge(rows[0], 12.0)
     assert not len(run) and abs(path[-1, 1] - 95) < 0.15 and rows[0]["pool"] == 6.0, "it goes on below the lake"
     # Rock carries it: never in it, some of the way close on it, and later down than a stone.
     over = path[:, 1] - np.maximum(curtain(path[:, 0], path[:, 2]), 95 - falls.FILM)
+    assert abs(path[-1, 2] - 7.8) < 0.1, ("it misses the foot that was measured", path[-1])
     assert over.min() > -0.3 and (over[5:-5] < 0.3).sum() >= 5, ("it falls through the rock or past it", over)
     assert path[-1, 3] > math.sqrt(2 * 25 / 9.81) + 0.1 and abs(path[:, 0] - 3).max() < 0.01, "rock does not hold it up"
+
+    # A little nearer to the rock no slow water comes down, since the bulge throws it over that. Faster water flies there.
+    path = falls.fallen(np.array([3.0, 120, 0.05]), np.array([3.0, 95, 7]), curtain, 95.0)
+    assert abs(path[-1, 2] - 7) < 0.02 and 3 < path[0, 4] < 3.2, ("a foot that can be reached is missed", path[0], path[-1])
 
     # What cannot be reckoned is said.
     points = survey(thread, [(6.0, 0.0)])
     refused(one, None, "how high is its lip")
     refused(one, points, "no survey of the ground at its foot")
+    lost = lambda lip, foot, where: refuse(lambda: falls.fallen(np.array(lip, float), np.array(foot, float), where), "no water gets from its lip")
+    # Ground as high as the lip all over, a lip that hides below the ground that is drawn, a ledge that nothing leaves in time.
+    lost((0, 25, 0), (0, 0, 0), lambda x, z: 25.0 + 0 * np.asarray(x, float))
+    lost((0, 25, 0), (6, 0, 0), lambda x, z: 25.0 + 0 * np.asarray(x, float))
+    lost((0, 25, 0), (18, 0, 0), lambda x, z: np.where(np.asarray(x, float) < 16, 7.0, 0.0))
+    # Straight down is straight down.
+    down = falls.fallen(np.array([0.0, 25, 0]), np.array([0.0, 0, 0]), lambda x, z: 0 * np.asarray(x, float))
+    assert np.abs(down[:, [0, 2]]).max() < 0.01 and abs(down[-1, 3] - math.sqrt(50 / 9.81)) < 0.05, ("it does not fall straight down", down[-1])
+
+    # Rock is where it is drawn: on planes between the points of a survey, and not on the bent sheet between them.
+    rock = grid(2.0, [[10, 10], [10, 0]])
+    assert float(rock([1.0], [1.0])[0]) == 10 and abs(float(rock([1.5], [1.5])[0]) - 5) < 1e-9 and abs(float(rock([0.5], [1.0])[0]) - 10) < 1e-9
+    path = falls.fallen(np.array([0.0, 10, 0]), np.array([2.0, 0, 2]), rock)
+    assert (path[:, 1] - rock(path[:, 0], path[:, 2])).min() > 0, "water in the rock"
+    # Down a steep face it never leaves the rock, and time begins at the edge of that all the same. All of the water passes, slow or fast.
+    face = grid(2.0, [[10, 10, 10, 0, 0]] * 5)
+    path = falls.fallen(np.array([0.0, 9, 4]), np.array([6.1, 0, 4]), face)
+    edge = path[np.abs(path[:, 3]).argmin()]
+    assert abs(edge[0] - 4) < 0.6 and path[-1, 3] < 3, ("the time begins elsewhere than at the edge", edge, path[-1])
+    (work / "face/map").mkdir(parents=True)
+    (work / "face/map/map.json").write_text(json.dumps({"box": BOX}))
+    falls.Ground = lambda town: lambda x, z: face(x, np.asarray(z, float) + 4)
+    plan = {"map": "map", "town": "town", "falls": [{"id": "face", "lip": [*away(0, 0), 9.0], "foot": [*away(6.1, 0), 0.0], "wide": [1, 2, 3], "flow": 0.4}]}
+    with contextlib.redirect_stdout(io.StringIO()): path = np.array(falls.falls(plan, work / "face")["falls"][0]["path"])
+    middle = np.abs(path[:, 1] - (path[0, 1] + path[-1, 1]) / 2).argmin()
+    assert abs(path[middle, 4] - 2 + 2 * ((path[0, 1] - path[middle, 1]) / (path[0, 1] - path[-1, 1]) - 0.5) * -1) < 0.01, ("breadth goes by the way and not by the height", path[middle])
+    slow = (path[:, 0] > 0.8) & (path[:, 0] < 3)
+    speed = np.hypot(np.gradient(path[:, 0]), np.gradient(path[:, 1])) / np.gradient(path[:, 3])
+    assert slow.sum() > 2 and np.abs((path[:, 5] * 0.005 / 1.5 * path[:, 4] * speed)[slow] / 0.4 - 1).max() < 0.05, "slow water has lost some"
+
+    # It runs into a hollow and stays there.
+    hollow = grid(2.0, [[2, 0, 2, 4]] * 4)
+    run = np.array(falls.running(np.array([0.1, 2, 2]), hollow, -math.inf))
+    assert abs(run[-1, 0] - 2) < 0.5 and len(run) < 8 and (np.diff(run[:, 1]) < 0).all(), ("it climbs out of a hollow", run)
+
+    # A second fall asks the survey again, and what is known is not asked for twice.
+    from tools.measuring import lidar
+    asked, honest = [], lidar.fetch
+    lidar.fetch = lambda survey_, boxes: asked.append(len(boxes)) or survey(thread, [plane_(b) for b in boxes])
+    plane_ = lambda b: (((b[0] + b[2]) / 2 - PLANE.lon) * PLANE.east, (PLANE.lat - (b[1] + b[3]) / 2) * PLANE.north)
+    here = {"points": "later.npz", "survey": "nowhere", "falls": [one]}
+    two = {**here, "falls": [one, {**one, "id": "second", "lip": away(1.0, 100), "foot": away(-2.5, 100)}]}
+    falls.survey(here, work, PLANE), falls.survey(here, work, PLANE), falls.heights(two["falls"][1], falls.survey(two, work, PLANE), PLANE), falls.survey(two, work, PLANE)
+    lidar.fetch = honest
+    assert asked == [2, 4], ("the survey is asked at the wrong times", asked)
+
+    # Round places are the same whether one looks at the whole map or only near them.
+    dice = np.random.default_rng(4)
+    circles = [[*dice.uniform(-30, 130, 2), dice.uniform(0.5, 25)] for _ in range(40)]
+    x, z = np.meshgrid(np.arange(50) * 2.0 + 3, np.arange(60) * 2.0 - 7)
+    for more in (0.0, 2.3):
+        whole = np.any([np.hypot(x - a, z - b) < far + more for a, b, far in circles], 0)
+        assert (growth.around(circles, (3, -7), 2.0, x.shape, more) == whole).all() and 0 < whole.sum() < whole.size, "a part of a round place is missing"
+
     (work / "bad").mkdir()
     try: make(work / "bad", "up", thread, {"falls": [{**broad, "lip": [*away(1, 0), 3.0], "foot": [*away(-3, 0), 9.0]}]})
     except SystemExit as e: assert "no higher than its foot" in str(e)

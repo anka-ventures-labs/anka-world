@@ -10,9 +10,9 @@ from shapely.geometry import LineString, Polygon
 from ..streets.town import Map
 
 
-def under(folder, size, at, step, wide, houses=False, also=lambda tags: False):
-    """True for every cell whose middle lies under a way, or in a house, or in any other area whose tags `also` says yes to. The middle of the first cell is `at`. `wide(tags)` gives metres to either
-    side of a way's middle, 0 to leave it out."""
+def under(folder, size, at, step, wide, houses=False, also=None):
+    """True for every cell whose middle lies under a way, or in a house, or in an area that `also(tags)` gives metres for. The middle of the first cell is `at`. `wide(tags)`
+    gives metres to either side of a way's middle, 0 to leave it out, and `also` metres around the area, None to leave it out."""
     folder = Path(folder)
     changes = folder / "changes.json"
     town = Map(folder / "map.osm", json.loads(changes.read_text()) if changes.is_file() else None)
@@ -27,13 +27,16 @@ def under(folder, size, at, step, wide, houses=False, also=lambda tags: False):
         out[j0:j1, i0:i1] |= shapely.intersects_xy(shape, x, z)
     for way in town.ways:
         tags = town.tags.get(way, {})
-        area = not "highway" in tags and also(tags)
-        if "highway" not in tags and not (houses and "building" in tags) and not area: continue
+        if "highway" not in tags and not (houses and "building" in tags): continue
         line = town.line(way)
-        if area and len(line) > 2: fill(shapely.make_valid(Polygon(line)))
         if "building" in tags and houses and len(line) > 2: fill(shapely.make_valid(Polygon(line)))
         r = wide(tags) if "highway" in tags else 0
         if r > 0 and len(line) > 1: fill(LineString(line).buffer(r))
+    # Areas in several pieces and with holes are relations, and may have no tag on any of their ways.
+    for name, tags in town.tags.items() if also else ():
+        more = None if name.startswith("node/") else also(tags)
+        shape = town.area(name) if more is not None else None
+        if shape is not None: fill(shape.buffer(more) if more else shape)
     return out
 
 
