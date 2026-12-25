@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from houses import STYLES  # noqa: E402
 from tools.houses import scattered  # noqa: E402
-from tools.landscape import far, growth, heights, onward, shore  # noqa: E402
+from tools.landscape import far, growth, heights, onward, shore, swell  # noqa: E402
 from tools.streets import bridge, build, crossings, route  # noqa: E402
 from tools.streets.town import Plane  # noqa: E402
 
@@ -286,6 +286,9 @@ def judge(road):
     street, land = (float(g(np.array([p[0]]), np.array([p[1]]))[0]) for g in grounds[1])
     assert street - land > 8, ("the creek is dammed", street, land)
     (road.at / "road.json").write_text(json.dumps(made))
+    if road.along:
+        told = swell.road({"level": 0.0, "way": [1, 0], "length": 90.0, "swell": 1.0}, made, road.at / "stretches")
+        assert len(told) == 2 and all((road.at / "stretches" / name / "swell.bin").exists() for name in ("one", "two")), told
     # The hills round both, on a grid of the road's own map, nothing open in them.
     v = np.arange(-1920, 1921, 64.0)
     x, z = np.meshgrid(v, v)
