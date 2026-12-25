@@ -17,7 +17,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from houses import STYLES  # noqa: E402
 from tools.houses import scattered  # noqa: E402
 from tools.landscape import far, growth, heights, onward, shore, swell  # noqa: E402
-from tools.streets import bridge, build, crossings, route  # noqa: E402
+from tools.streets import bridge, build, crossings, profile, route  # noqa: E402
 from tools.streets.town import Map, Plane  # noqa: E402
 
 LONG, OVER = 512, 704
@@ -322,6 +322,21 @@ def judge(road):
     street, land = (float(g(np.array([p[0]]), np.array([p[1]]))[0]) for g in grounds[1])
     assert street - land > 8, ("the creek is dammed", street, land)
     (road.at / "road.json").write_text(json.dumps(made))
+    # A ruler down the road: all of it is there and even. A step in it is found, and a bridge that was left out.
+    for one in made[:2]:
+        source, town = road.at / "sources/stretches" / one["id"], road.at / "stretches" / one["id"] / "town"
+        long, worst, wrong = profile.profile(one, source, town, ("name", "Long Road"))
+        assert abs(long - (one["own"][2 + side] - one["own"][side])) < 40 and not wrong and worst[0] < 0.1, (long, worst, wrong)
+    assert profile.profile(one, source, town, ("name", "Long Road"), worst[0] / 2)[2], "nothing is too steep for it"
+    missed = []
+    for one in made[:2]:
+        lost = road.at / "lost" / one["id"]
+        shutil.copytree(road.at / "stretches" / one["id"] / "town", lost)
+        broken = json.loads((lost / "town.json").read_text())
+        broken["report"]["other_levels"] = ["way/2"]
+        (lost / "town.json").write_text(json.dumps(broken))
+        missed += [w for w in profile.profile(one, road.at / "sources/stretches" / one["id"], lost, ("name", "Long Road"))[2] if "way/2 is missing" in w]
+    assert missed, "nobody misses a bridge"
     if road.along:
         told = swell.road({"level": 0.0, "way": [1, 0], "length": 90.0, "swell": 1.0}, made, road.at / "stretches")
         assert len(told) == 2 and all((road.at / "stretches" / name / "swell.bin").exists() for name in ("one", "two")), told
