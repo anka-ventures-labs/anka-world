@@ -1,5 +1,6 @@
 extends RefCounted
 # The ground, the targets and the light of range.gd. What a bullet can meet carries the name of its surface as `surface`.
+const Blow := preload("res://addons/anka_world/blow.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
 const Breakable := preload("res://addons/anka_world/breaking/breakable.gd")
 # Metres away, metres wide, and metres to the right for each metre away: no bank of earth hides the next plate.
@@ -121,6 +122,10 @@ func build(root: Window) -> void:
 		var plate := solid(Vector3(wide, wide, 0.012), at + Vector3(0, up - wide * 0.5, 0), "steel", plain(Color(0.75, 0.2, 0.07), 0.6))
 		plates.append({"body": plate, "top": at + Vector3(0, up + 0.12, 0), "down": 0.12 + wide * 0.5, "angle": 0.0, "speed": 0.0,
 				"mass": wide * wide * 0.012 * 7850.0, "far": far})
+		var hangs := Hangs.new()
+		hangs.p = plates[-1]
+		plates[-1].hangs = hangs # or nobody would keep it
+		Blow.feel(plate, hangs)
 		var sign := Label3D.new()
 		sign.text = "%d" % far
 		sign.pixel_size = 0.0022 * wide / 0.25
@@ -203,12 +208,12 @@ func add_thing(thing: Node3D, at: Vector3, skin: Material, inside: Material, lie
 	things.append(thing)
 
 
-# A push of so many N s at a place on whatever hangs or lies loose.
-func push(on: Object, at: Vector3, by: Vector3) -> void:
-	if on.has_meta("breakable") or on.has_meta("reacting"): return # it took its push with the blow
-	if on is RigidBody3D: on.apply_impulse(by, at - on.global_position)
-	for p in plates:
-		if p.body == on: p.speed += -by.z * (p.top.y - at.y) / (p.mass * p.down * p.down * 1.3)
+# Steel that hangs swings by what it is given.
+class Hangs:
+	var p: Dictionary
+	func struck(blow: Dictionary) -> Dictionary:
+		p.speed += -blow.way.z * blow.push * (p.top.y - blow.at.y) / (p.mass * p.down * p.down * 1.3)
+		return {}
 
 
 func plate(on: Object) -> Dictionary:

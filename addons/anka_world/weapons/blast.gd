@@ -69,6 +69,36 @@ static func dazzle(space: PhysicsDirectSpaceState3D, at: Vector3, eye: Transform
 	return bright * lerpf(1.0, blast.get("behind", 0.15), smoothstep(deg_to_rad(40.0), deg_to_rad(100.0), off))
 
 
+# The pieces of a grenade's body, each along a line of its own, evenly to all sides. `fragments` is a data sheet's: `many`, `mass` in kg, `speed` in m/s when they part, and `slows`, metres
+# after which one has 1/e of that. Returns what each met that still brings `least` joules, as flight.gd tells a hit: {position, normal, collider, shape, rid, direction, distance, speed, energy, mass}.
+# All in one go: at 2 km/s they are where they stop within a frame. One ray each.
+static func fragments(space: PhysicsDirectSpaceState3D, at: Vector3, of: Dictionary, rng: RandomNumberGenerator, mask := 0xFFFFFFFF, exclude: Array[RID] = [], least := 8.0) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var far: float = of.slows * log(of.speed / sqrt(2.0 * least / of.mass))
+	if far <= 0.0: return out
+	var ray := PhysicsRayQueryParameters3D.create(at, at, mask, exclude)
+	ray.hit_from_inside = false
+	# Along a spiral from pole to pole, turned by chance and each a little beside its place.
+	var turn := Basis(Quaternion(Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized(), rng.randf() * TAU))
+	var many: int = of.many
+	var beside := sqrt(4.0 * PI / many) * 0.5
+	for i in many:
+		var y := 1.0 - 2.0 * (i + 0.5) / many
+		var wide := sqrt(1.0 - y * y)
+		var round_ := i * 2.399963
+		var way := (turn * Vector3(cos(round_) * wide, y, sin(round_) * wide) + Vector3(rng.randf_range(-beside, beside), rng.randf_range(-beside, beside), rng.randf_range(-beside, beside))).normalized()
+		ray.to = at + way * far
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty(): continue
+		hit.direction = way
+		hit.distance = at.distance_to(hit.position)
+		hit.speed = of.speed * exp(-hit.distance / of.slows)
+		hit.mass = of.mass
+		hit.energy = 0.5 * of.mass * hit.speed * hit.speed
+		out.append(hit)
+	return out
+
+
 static func fall(distance: float, blast: Dictionary) -> float:
 	if distance <= blast.core: return 1.0
 	return clampf((blast.radius - distance) / maxf(blast.radius - blast.core, 1e-6), 0.0, 1.0)

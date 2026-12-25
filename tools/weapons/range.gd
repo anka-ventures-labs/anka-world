@@ -24,6 +24,7 @@ const Jolt := preload("res://addons/anka_world/weapons/jolt.gd")
 const Trail := preload("res://addons/anka_world/weapons/trail.gd")
 const Thrown := preload("res://addons/anka_world/weapons/thrown.gd")
 const Blast := preload("res://addons/anka_world/weapons/blast.gd")
+const Lands := preload("res://addons/anka_world/weapons/lands.gd")
 const Burst := preload("res://addons/anka_world/weapons/burst.gd")
 const Blade := preload("res://addons/anka_world/weapons/blade.gd")
 const Belt := preload("res://addons/anka_world/weapons/belt.gd")
@@ -86,6 +87,7 @@ var help := Label.new()
 var flight := Flight.new()
 var wake := Wake.new()
 var impact: Node
+var lands := Lands.new()
 var report: Node
 var ground := Place.new()
 var people := People.new()
@@ -146,7 +148,7 @@ func start() -> void:
 	if ended: return
 	take(first)
 	if args.has("--break") and gun.kind != "blade": plan_break()
-	elif args.has("--people") and gun.kind not in ["blade", "thrown"]: plan_people()
+	elif args.has("--people") and gun.kind != "blade": plan_people()
 	elif filming: plan()
 	else: catch()
 
@@ -192,8 +194,13 @@ func set_up() -> void:
 	report.set_process(false) # slow motion slows the sound too
 	report.air = flight.air
 	report.room = 0.15
+	lands.impact = impact
+	lands.report = report
+	lands.walls = ground.BREAKS
+	root.add_child(lands)
+	lands.landed.connect(on_landed)
 	flight.struck.connect(on_struck)
-	for thing in ground.things: thing.broke.connect(on_broke)
+	for thing in ground.things: thing.broke.connect(lands.broke)
 	root.add_child(trail)
 	root.add_child(hands)
 	hands.wear("res://assets/hands/" + ARMS[arms])
@@ -251,7 +258,7 @@ func swap(g: Held, blade: RefCounted) -> void:
 	g.blade = blade
 	blade.swung.connect(func(_speed, _hand): report.near(g.sound.get("air", "")))
 	blade.struck.connect(on_cut)
-	blade.began.connect(func(_kind, _index): people.swing())
+	blade.began.connect(func(_kind, _index): lands.swing())
 
 
 func folds() -> bool:
@@ -432,62 +439,36 @@ func on_bang(item: Dictionary, at: Vector3, normal: Vector3) -> void:
 	if flash:
 		blind = maxf(blind, Blast.dazzle(space, at, camera.global_transform, sheet.blast))
 		return
-	# Who is reached is seen before anything breaks: a wall that falls has done its work.
-	var reached := Blast.reach(space, at + normal * 0.05, sheet.blast, ~ground.BREAKS)
-	# Walls feel the core of a blast. What carries a shaped charge breaks more than its core says. ESTIMATE
-	for thing in ground.things:
-		var before: int = thing.bits.size()
-		thing.blast(at + normal * 0.1, sheet.blast.core * 1.3 + 2.0, maxf(sheet.blast.core * 9000.0, 45000.0 if sheet.has("feed") else 0.0), 1 | ground.BREAKS)
-		if thing.bits.size() != before or not thing._late.is_empty() or not thing._blows.is_empty(): count.broken += 1
-	people.blasted(reached)
-	for hit in reached:
-		var on: Object = hit.collider
-		if on.has_meta("reacting"): continue
-		if on is RigidBody3D or ground.plate(on):
-			count.pushed += 1
-			ground.push(on, hit.position, (hit.way + Vector3.UP * 0.35) * hit.share * (110.0 if on is RigidBody3D else 60.0))
-	impact.strike(at, normal if normal else Vector3.UP, Vector3.DOWN, 20000.0, "earth")
+	var before: Array = ground.things.map(func(thing): return thing.bits.size())
+	lands.bang(sheet, at, normal)
+	for i in before.size():
+		var thing: Node = ground.things[i]
+		if thing.bits.size() != before[i] or not thing._late.is_empty() or not thing._blows.is_empty(): count.broken += 1
 
 
-func on_struck(_shot: Dictionary, hit: Dictionary) -> void:
+# Every blow, whoever gave it.
+func on_landed(blow: Dictionary, came: Dictionary, _surface: String) -> void:
+	if came.get("broke", false): count.broken += 1
+	if came.has("part"): people.counts.hit += 1
+	if blow.kind == "blast" and not came.has("part"): count.pushed += 1
+
+
+func on_struck(shot: Dictionary, hit: Dictionary) -> void:
 	count.struck += 1
-	var surface: String = hit.collider.get_meta("surface", "stone")
-	# What breaks away takes no mark along.
-	var breaks: bool = hit.collider.has_meta("breakable") and hit.collider.get_meta("breakable").strike(hit.position, hit.direction, hit.energy, 0.0, hit.collider)
-	if breaks: count.broken += 1
-	impact.strike(hit.position, hit.normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else "shot")
-	report.strike(surface, hit.position, hit.energy)
-	last = "%s at %.0f m after %.2f s" % [surface, hit.distance, hit.time]
-	people.struck(hit.collider, hit.position, hit.direction, 2.0 * hit.energy / maxf(hit.speed, 1.0), hit.energy)
-	ground.push(hit.collider, hit.position, hit.direction * 2.0 * hit.energy / maxf(hit.speed, 1.0))
+	lands.shot(shot, hit)
+	last = "%s at %.0f m after %.2f s" % [Lands.Blow.surface(hit.collider), hit.distance, hit.time]
 	var plate := ground.plate(hit.collider)
 	if plate.is_empty(): return
 	count.steel += 1
 	last = "STEEL at %d m after %.2f s, %.0f cm from the middle" % [plate.far, hit.time, 100.0 * hit.position.distance_to(plate.body.global_position)]
 
 
-# Something came apart, by a blow or where it landed.
-func on_broke(at: Vector3, material: String, energy: float, _pieces: int) -> void:
-	if clock < _dusty + 0.05: return # a wall that comes down says it often
-	_dusty = clock
-	var surface: String = {"brick": "brick", "ceramic": "stone"}.get(material, material)
-	impact.strike(at, Vector3.UP, Vector3.DOWN, clampf(energy, 100.0, 6000.0), surface, null, "blunt")
-	report.strike(surface, at, clampf(energy, 60.0, 4000.0))
-
-
 func on_cut(hit: Dictionary) -> void:
 	count.struck += 1
-	var surface: String = hit.collider.get_meta("surface", "stone")
-	var normal: Vector3 = hit.get("normal", -hit.direction)
-	if normal == Vector3.ZERO: normal = -hit.direction
-	# A blade gives all it has, where a bullet goes through.
-	var breaks: bool = hit.collider.has_meta("breakable") and hit.collider.get_meta("breakable").strike(hit.position, hit.direction, hit.energy * 6.0, 0.08, hit.collider)
-	if breaks: count.broken += 1
-	impact.strike(hit.position, normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else hit.kind)
+	var surface := Lands.Blow.surface(hit.collider)
+	lands.cut(hit)
 	report.near(gun.sound.get("hit", "") if surface != "metal" or gun.sound.get("hit") == "club_hit" else "blade_hit_metal")
 	jolt.blow(hit.energy, head().basis.inverse() * hit.direction)
-	people.cut(hit.collider, hit.position, hit.direction, sqrt(2.0 * hit.energy * hit.mass), hit.energy, hit.kind == "blunt")
-	ground.push(hit.collider, hit.position, hit.direction * sqrt(2.0 * hit.energy * hit.mass))
 	last = "%s, %s, %.0f J at %.0f m/s" % [surface, hit.kind, hit.energy, hit.speed]
 	# Wood and steel stop a weapon, a stuffed man lets it through.
 	if surface != "cloth_body": gun.blade.stop()
@@ -860,6 +841,14 @@ func plan() -> void:
 		_: plan_shots()
 
 
+# What is thrown by hand is laid down beside its goal and set off there: nobody is meant to find out here how well this script throws.
+func lay(at: Vector3) -> void:
+	send(gun.sheet, Transform3D(Basis.IDENTITY, at), Vector3.DOWN, gun.model)
+	var item: Dictionary = flying[-1].item
+	item.velocity = Vector3.ZERO
+	waits.push_front([clock + 0.5, func(): thrown.set_off(item)])
+
+
 # `--break`: up to the things that break, one shot at each, and says which gave way. Glass and plaster break for whatever hits hard, a
 # wall, a slab and a crate only for some. Launchers must break the wall and a crate.
 func plan_break() -> void:
@@ -873,6 +862,10 @@ func plan_break() -> void:
 	var t := 0.6
 	waits.append([t, func(): if goals.any(gave): end("Something broke by itself.", false)])
 	for goal in goals:
+		if gun.kind == "thrown":
+			waits.append([t, func(): lay(goal[0].global_transform * goal[1] + Vector3(0, -0.4, 1.2))])
+			t += 4.0
+			continue
 		waits.append([t, func():
 			aim_at(goal[0].global_transform * goal[1])
 			gun.wanted = true])
@@ -884,7 +877,7 @@ func plan_break() -> void:
 	waits.append([t, func():
 		print("broken: ", ", ".join(goals.filter(gave).map(func(goal): return goal[0].material)))
 		# What reaches a few metres only, such as a stun gun, must leave all of it whole.
-		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else false
+		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else not gun.sheet.has("breaks")
 		end("Not what should break.", not goals.any(gave) if short else goals.slice(0, 2).all(gave))])
 
 
@@ -896,6 +889,10 @@ func plan_people() -> void:
 	var spins: bool = not bangs and gun.sheet.feed.has("spin_up")
 	for goal in ([[2, "LeftFoot"]] if bangs else [[0, "LeftLowerLeg"], [1, "Spine"], [2, "Head"]]):
 		var body: Node = people.all[goal[0]]
+		if gun.kind == "thrown":
+			waits.append([t, func(): lay(body.who.global_position + Vector3(0, 0.3, 3.0))])
+			t += 6.0
+			continue
 		waits.append([t, func():
 			aim_at(body.skeleton.global_transform * body.skeleton.get_bone_global_pose(body.skeleton.find_bone(goal[1])).origin + (Vector3.UP * 0.1 if goal[1] == "Head" else Vector3.ZERO))
 			gun.wanted = true])
@@ -907,7 +904,7 @@ func plan_people() -> void:
 	waits.append([t, func():
 		print("people: ", people.counts, " ", people.all.map(func(body): return [body.state, body.limp]))
 		# What reaches a few metres only must leave them alone.
-		var short: bool = not bangs and gun.sheet.load.get("reach", INF) < 6.0
+		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else not gun.sheet.has("breaks")
 		end("Not what should happen to them.", people.counts.hit == 0 if short else people.counts.hit >= (1 if bangs else 3) and people.counts.died + people.counts.fell >= 1)])
 
 

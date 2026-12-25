@@ -11,6 +11,7 @@
 	},
 	"trail": { "every": 1.6, "size": 0.32, "last": 2.6, "colour": [0.46, 0.45, 0.44], "dense": 0.5 },
 	"blast": { "core": 2.0, "radius": 10.0 },
+	"breaks": { "radius": 4.60, "energy": 45000.0 },
 	"burst": {
 		"flash": 2.8,
 		"light": { "energy": 24.0, "range": 28.0, "time": 0.22 },
@@ -43,6 +44,7 @@
 		"throw.radius": "MEASURED on the model: 72 mm across the head",
 		"throw.bounce, throw.grip": "ESTIMATE, for one that met something too soon",
 		"blast": "ESTIMATE for play",
+		"breaks": "ESTIMATE, by eye, what a wall feels: J at one metre. What carries a shaped charge breaks more than its blast says",
 		"burst, behind": "BY EYE. No photograph or film has been compared yet. `behind` is what comes out of the rear, `away` metres behind the node `Vent`: the push goes both ways, so there is no `load` and no kick",
 		"moves": "For the model of tools/weapons/recipes/launcher_rocket.json. ESTIMATE"
 	}

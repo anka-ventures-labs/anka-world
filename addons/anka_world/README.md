@@ -7,8 +7,8 @@ another module. Whoever is handed a thing and asks it something, as `audio/car_s
 A new module gets its row here, `| [name](name/README.md) | What it is |`. Which layer? One that serves whatever stands there, with light, weather, sound, picture, finish, measure, keys or feet, is a basic. One that
 is about things of one kind, or of several that have nothing to do with each other, is a thing. One that joins several kinds and keeps them going is a system. What knows a name, a coordinate or a story belongs to the place.
 
-What lies loose beside this page is no module, needs none, and is there for all: `origin.gdshaderinc` for patterns in a world that moves, `pictures.gd` for pictures from files, `threads.gd` for work on other threads, and
-`underfoot.gd`, which says what may be asked of the ground.
+What lies loose beside this page is no module, needs none, and is there for all: `origin.gdshaderinc` for patterns in a world that moves, `pictures.gd` for pictures from files, `threads.gd` for work on other threads, `matter.gd` with
+`matter.json` for what things are made of, `underfoot.gd`, which says what may be asked of the ground, and `blow.gd`, which says what a blow is and how whatever is hit answers.
 
 ## Basics
 

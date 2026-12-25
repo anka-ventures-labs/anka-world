@@ -1,5 +1,7 @@
 extends RigidBody3D
 # Pieces of a breakable that hang together: what still stands, or a lump that falls. One mesh for all of them.
+const Blow := preload("../blow.gd")
+const Matter := preload("../matter.gd")
 const HARD := 1.2 # m/s below which a landing breaks nothing
 
 static var loose: Array = [] # lumps lying about in all of the world, the oldest first
@@ -45,8 +47,9 @@ func settle(stands: bool) -> void:
 	freeze = stands
 	collision_layer = thing.layer
 	collision_mask = thing.mask
-	set_meta("surface", thing.is_.surface)
+	set_meta("surface", thing.material)
 	set_meta("breakable", thing)
+	Blow.feel(self, thing)
 	var here := {}
 	for i in bits: here[i] = true
 	# The engine makes the whole body anew for every shape that comes or goes, unless the body is out of the world meanwhile.
@@ -59,12 +62,13 @@ func settle(stands: bool) -> void:
 	var all := []
 	for s in 3: all.append([PackedVector3Array(), PackedVector3Array(), PackedFloat32Array(), PackedVector2Array()])
 	var heavy := 0.0
+	var dense: float = Matter.row(thing.material).density
 	for i in bits:
 		var bit: Object = thing.bits[i]
 		if not _owners.has(i):
 			_owners[i] = create_shape_owner(self)
 			shape_owner_add_shape(_owners[i], bit.shape)
-		heavy += bit.volume * thing.is_.density
+		heavy += bit.volume * dense
 		for s in 3: for k in 4: all[s][k].append_array(bit.arrays[s][k])
 	if out: PhysicsServer3D.body_set_space(get_rid(), get_world_3d().space)
 	mass = maxf(heavy, 0.005)
