@@ -117,6 +117,31 @@ func parked(town: Town, name: String) -> void:
 		out.sort_custom(func(a, b): return a[0] < b[0])
 		return out
 	check(ids.call(one.cars) == ids.call(two.cars), name + ": other cars after a walk round the block")
+	# As many cars in shorter rows.
+	var runs := func(chance: float) -> Array:
+		var all := Parked.new()
+		all.mixed = chance
+		all.passes = 0.0
+		all.setup(net, town.footing, 4, {"a": 0.45}, [CAR])
+		all.share = {}
+		for lane in net.lanes: all.share[lane.get("kind", "")] = 0.45
+		var long := 0
+		var many := 0
+		for turn in 30:
+			all._seed = turn
+			all._rows.clear()
+			for id in net.lanes.size():
+				if net.is_turn(id) or net.length(id) < 40.0: continue
+				var row := 1
+				var cars: Array = all.row(id)
+				many += cars.size()
+				for k in range(1, cars.size()):
+					row = row + 1 if cars[k].flat.origin.distance_to(cars[k - 1].flat.origin) < 8.0 else 1
+					long += int(row == 6)
+		return [many, long]
+	var few: Array = runs.call(0.7)
+	var usual: Array = runs.call(0.22)
+	check(few[1] * 2 < usual[1] and absf(few[0] - usual[0]) < 0.2 * usual[0], "%s: %d long rows among %d cars, and %d among %d as it was" % [name, few[1], few[0], usual[1], usual[0]])
 	# The same town with its lanes numbered the other way round has the same cars in the same places.
 	var other = renumbered(town.folder)
 	var three := Parked.new()

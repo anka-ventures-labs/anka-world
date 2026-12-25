@@ -36,6 +36,8 @@ var _in := {}
 var _told := []
 ## Points that nothing may cover, such as trees, with a radius.
 var clear: Array = []
+## How likely the kerb changes from taken to free, or back, with each place. With less there are long full rows and long gaps, with 0.6 two or three cars and a gap. The share of the kerb stays.
+var mixed := 0.22
 ## Metres from the ends of a lane that stay free.
 var corner := 9.0
 var _seed := 1
@@ -164,7 +166,7 @@ func _go_on(it: Dictionary, spots: int) -> int:
 			it.s = s
 			it.here = here
 			return looked
-		if random.randf() < 0.22: here = random.randf() < full
+		if random.randf() < mixed: here = random.randf() < full
 		var pick := random.randf() * _total
 		var kind: Dictionary = kinds[-1]
 		for k in kinds:

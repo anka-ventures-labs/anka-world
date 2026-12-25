@@ -1067,6 +1067,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 
 - `streets/parked.gd` throws its dice by the name of a street and where a lane begins, not by the number of the lane. After one more street on the map every parked car of Ocean Park had stood elsewhere. **They stand elsewhere once more with this, and then stay.** Each car also says its `lane`,
   since its `id` no longer does.
+- `mixed` says how soon a row of parked cars is broken by a gap. With 0.22, as before, a street that is not half full still has rows of eight cars and more. With 0.7 two or three stand together, and as many in all.
 - Two faults that the new dice showed: round a bend the nose of a parked car could reach over the middle of its own lane, and cars of one row all left for the day together, since two words that differ in their last letter alone have nearly the same number.
 - `paving/`: a row may `drift`, `{"tint": [1.5, 1.05, 0.95], "metres": 11}`, for lawns that are one even green from thirty metres on. Blades wear it as well, and `Paving.drift_of(row)` gives it to a place that draws its land from afar. Off unless a row says so. Measured on one drone photograph
   of a mown lawn: red to green goes from 0.42 to 0.62.
