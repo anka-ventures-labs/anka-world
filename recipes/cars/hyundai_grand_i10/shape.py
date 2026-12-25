@@ -17,7 +17,9 @@ measured = lambda n: json.loads((HERE / "measured" / (n + ".json")).read_text())
 L = {k: A(r["at"]) for k, r in measured("lines").items()}; _X = measured("points"); M = {**{k[:-2]: A(p) * [-1, 1, 1] for k, p in _X.items() if k.endswith("_l")}, **{k[:-2]: A(p) for k, p in _X.items() if k.endswith("_r")}}; K = survey.load(HERE / "measured/cameras.json"); T = measured("traces")
 _c = L["cowl"][L["cowl"][:, 0] > .16]; _x = np.linspace(_c[-1][0], 0, 30); L["cowl"] = np.vstack([_c, np.c_[_x, np.full(30, _c[-1][1]), _c[-1][2] - .16 * (_c[-1][0] ** 2 - _x ** 2)][1:]])      # wipers hide its middle
 def put(name, n=60, lo=0., hi=1., move=(0, 0, 0)): p = resample(L[name], 240); return p[np.linspace(lo * 239, hi * 239, n).astype(int)] + A(move)
-def ring(p, a, b): p = A(p, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; return CubicSpline(s / s[-1], p, bc_type=((1, a), (1, b)))
+def ring(p, a, b):
+    """By its true length at the ends too. Where it ran slower, at nose and tail, the grid was closer and gave way sooner: a soft ridge down the middle of the car."""
+    p = A(p, float); d = np.linalg.norm(np.diff(p, axis=0), axis=1); whole = d.sum(); way = lambda q: A(q, float) / np.linalg.norm(q) * whole; return CubicSpline(np.r_[0, np.cumsum(d)] / whole, p, bc_type=((1, way(a)), (1, way(b))))
 LOW = ring([(0, -1.875), (.24, -1.862), (.45, -1.81), (.62, -1.71), (.74, -1.56), (.80, -1.40), (.818, -1.2), (.82, -.6), (.82, 0), (.82, .6), (.825, 1.2), (.80, 1.45), (.72, 1.63), (.58, 1.73), (.30, 1.80), (0, 1.82)], (2, 0), (-2, 0))
 HIGH = ring([(0, -1.36), (.2, -1.32), (.38, -1.16), (.47, -.85), (.52, -.5), (.545, 0), (.545, .6), (.53, 1.0), (.49, 1.20), (.38, 1.31), (.20, 1.36), (0, 1.375)], (2, 0), (-2, 0))
 LONG, FORCE, STIFF = 5.0, 12., (.12, .006)
@@ -29,8 +31,11 @@ class Fit:
     def __init__(s): s.P, s.W = [], []
     def add(s, p, w=1.): p = np.atleast_2d(A(p, float)); p = p[p[:, 0] > -.004]; s.P.append(p); s.W.append(np.full(len(p), float(w)))
     def web(s, a, b, xs, n, out, w=1.):
-        """Between two lines that cross nose or tail the skin runs nearly straight, `out` metres bowed."""
-        a, b = (q[np.argsort(q[:, 0])] for q in (a, b)); at = lambda q, x: A([np.interp(x, q[:, 0], q[:, k]) for k in range(3)])
+        """Between two lines that cross nose or tail the skin runs nearly straight, `out` metres bowed. Each line is taken as one even bow about the car's middle:
+        its own wobble of some millimetres belongs to whoever traced it, and helpers that repeat it five times over press it into the paint."""
+        def bow(q):
+            q = q[(np.abs(q[:, 0]) < max(xs) + .03)]; f = lambda x: np.stack([np.ones_like(x), x ** 2, x ** 4], 1); c = np.linalg.lstsq(f(q[:, 0]), q[:, 1:], rcond=None)[0]; return lambda x: A([x, *(f(A([x]))[0] @ c)])
+        a, b, at = bow(a), bow(b), lambda q, x: q(x)
         for x in xs:
             for t in np.linspace(0, 1, n + 2)[1:-1]: s.add(at(a, x) * (1 - t) + at(b, x) * t + [0, 0, out * 4 * t * (1 - t)], w)
     def run(s, name, r, force=4., **k):
@@ -55,7 +60,7 @@ def hull(fit=True):
     if not fit: return s
     for n in ("dA", "dB", "dC", "qs", "fs", "gate", "pillar"): f.add(put(n), 2)
     for n in ("arch_f", "arch_r", "gr_u", "gr_l", "low_f", "low_r", "sill_hi"): f.add(put(n, 70), 1.5)
-    f.add(put("sill_lo", 40), .4); f.add(put("belt", 90), 2); f.add(put("dlo_top", 100), 1.5); f.add(put("lamp_fl", 70), 2); f.add(put("lamp_fu", 60), 1.5); f.add(put("lamp_r", 100), 2); f.add(put("glass_lo", 60), 2); f.add(put("gate_lo", 80), 2); f.add(put("bon_front", 40), 1.5); f.add(put("bon_side", 40), 2); f.add(put("ws_side", 40), 1); f.add(put("groove", 60, 0, .97), 1.5); f.add(put("glass_up", 40), 1.5)
+    f.add(put("sill_lo", 40), .4); f.add(put("belt", 90), 2); f.add(put("dlo_top", 100), 1.5); f.add(put("lamp_fl", 70), 2); f.add(put("lamp_fu", 60), 1.5); f.add(put("lamp_r", 100), 2); f.add(put("gate_lo", 80), 2); f.add(put("glass_lo", 60), 6); f.add(put("bon_front", 40), 6); f.add(put("bon_side", 40), 8); f.add(put("ws_side", 40), 3); f.add(put("groove", 60, 0, .97), 6); f.add(put("glass_up", 40), 4)
     f.add(put("crease", 60), 1)
     # nose: the strip under the bonnet's edge, and the grille's opening
     nose = np.vstack([M["li"], (.30, .708, -1.800), (.18, .708, -1.812), (0, .708, -1.816)]); f.web(L["bon_front"], nose, np.linspace(.004, .38, 7), 2, -.004); f.web(L["gr_u"], nose, np.linspace(.004, .36, 7), 2, -.006); f.add(nose, 1); f.web(L["gr_u"], L["gr_l"], np.linspace(.004, .45, 9), 5, -.012)
@@ -66,9 +71,11 @@ def hull(fit=True):
         a, b = (A([np.interp(z, q[:, 2], q[:, k]) for k in range(3)]) for q in (low, up))
         for t in (.2, .4, .6, .8): f.add(a * (1 - t) + b * t + [.036 * t * (1 - t), 0, 0], 1)
     on = lambda p: np.stack(s.drop(p)[:2], 1)
-    def soft(u, y): z = LOW(np.clip(u.ravel() / LONG, 0, 1))[:, 1].reshape(u.shape); return (.04 + .96 * np.clip((np.where(z > 0, 1.40, 1.45) - np.abs(z)) / .25, 0, 1)) * np.where(y > 1.05, .3, 1) * np.where((y > .78) & (z < -1.0), .3, 1)
+    # The ends may bend some seven times as easily as a side, no more, or they go through every line and mirror each millimetre that those are off. The doors are ten times stiffer yet: their gaps,
+    # handles and mouldings disagree by some millimetres, and in the photographs their paint mirrors in even bands.
+    def soft(u, y): z = LOW(np.clip(u.ravel() / LONG, 0, 1))[:, 1].reshape(u.shape); return (.15 + .85 * np.clip((np.where(z > 0, 1.40, 1.45) - np.abs(z)) / .25, 0, 1)) * np.where(y > 1.05, .3, 1) * np.where((y > .78) & (z < -1.0), .3, 1) * (1 + 9 * np.clip((1.25 - np.abs(z)) / .35, 0, 1) * np.clip((1.02 - y) / .12, 0, 1))
     edge = outline("over_tail", (0, .6, 1.2), lambda q: (q[:, 2] > 1.40) & (q[:, 1] < .80), near=("o6",)) + outline("over_front", (0, .5, -1.2), lambda q: (q[:, 2] < -1.35) & (q[:, 1] < .72)) + outline("over_nose", (0, .5, -1.0), lambda q: (q[:, 2] < -1.35) & (q[:, 1] < .80), views=("o6",), near=("o6",)) + outline("over_glass", (0, 1.1, 1.0), lambda q: (q[:, 2] > 1.2) & (q[:, 1] > 1.0), near=("o6",))
-    how = dict(outlines=edge, hold=6, reach=.08, folds=[(on(put("belt")), .15, .014), (on(put("gate_lo", 80)), .30, .030), (on(put("glass_lo", 60)), .2, .015)], centre=("u0", "u1"), stiff=STIFF, soft=soft)
+    how = dict(outlines=edge, hold=12, reach=.08, folds=[(on(put("belt")), .15, .014), (on(put("gate_lo", 80)), .30, .030), (on(put("glass_lo", 60)), .2, .015)], centre=("u0", "u1"), stiff=STIFF, soft=soft)
     f.run("hull", s, FORCE, **how); s.F0 = Flat(s); c = press(s); P = np.concatenate(f.P); u, v = s.drop(P)[:2]; f.P = [P - s.frame(u, v)[2] * c.rise(s.F0.to(u, v))[:, None]]; f.W = [np.concatenate(f.W)]      # what was measured has the folds in it, the sheet under them has not
     return f.run("hull without its folds", s, FORCE, **how)
 def bumper(fit=True):

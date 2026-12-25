@@ -3,13 +3,13 @@
  "id": "hyundai_grand_i10",
  "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
  "size": [
-  3.747,
+  3.749,
   1.658,
   1.518
  ],
  "ends": [
   1.889,
-  1.858
+  1.86
  ],
  "parts": {
   "wheel-fl": {
@@ -261,7 +261,7 @@
    "center": [
     0,
     0.488,
-    -1.878
+    -1.88
    ],
    "size": [
     0.52,
@@ -274,7 +274,7 @@
    "center": [
     0,
     0.44,
-    1.853
+    1.854
    ],
    "size": [
     0.33,
