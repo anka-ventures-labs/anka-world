@@ -1296,7 +1296,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Stays out: the way, length and height of a place's swell.
 ## Huts of palm leaf, and loungers of wood · 25 December 2026
 
-- **Changes whoever has a `parasol` with `thatch`:** it is a hut now, 3 m across and 3.5 m high on a thick post, a steep cone in four tiers with ragged hems, after a photograph of a beach in Ocean Park. `high` is its tip and `drop` the height of the roof. 508 triangles, where it had some 80.
+- **Changes whoever has a `parasol` with `thatch`:** it is a hut now, 3 m across and 3.5 m high on a thick post, a steep cone in four tiers with ragged hems, after a photograph of a beach in Ocean Park. `high` is its tip and `drop` the height of the roof. some 650 triangles, where it had some 80.
 - `lounger` takes `"slats": true`: bars of wood in place of cushions, 656 triangles.
 ## Folds that mirror as folds · 25 December 2026
 

@@ -290,7 +290,7 @@ static func _hut(p: Dictionary) -> ArrayMesh:
 	var c := tone(p.tone, 0.97)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 4
-	const SIDES := 56
+	const SIDES := 72
 	var tiers := int(p.tiers)
 	for t in tiers:
 		# Each tier hangs over the next one below it, which begins a little under its hem.
@@ -302,7 +302,8 @@ static func _hut(p: Dictionary) -> ArrayMesh:
 			var a := TAU * k / SIDES
 			var way := Vector3(cos(a), 0, sin(a))
 			# The last is the first again.
-			var long := 0.0 if k == SIDES else dice.randf_range(-0.03, 0.03)
+			# Every second one hangs lower: the hem frays.
+			var long := 0.0 if k == SIDES else dice.randf_range(0.02, 0.085) if k % 2 else dice.randf_range(-0.035, 0.01)
 			var shade := 0.0 if k == SIDES else dice.randf()
 			if k == SIDES:
 				rows[0].append(rows[0][0])
