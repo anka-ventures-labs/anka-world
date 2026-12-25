@@ -10,7 +10,7 @@ extends Node3D
 ##   wrecks.struck.connect(func(id, came, closing): ...)
 ##
 ## A joined ride drives as a real car does when it hits something hard: what goes into a wall is gone at once, and it bounces back a little. ride.rescue() makes the player's car whole again.
-## Cars of the traffic that drive no more stand with their hazard lights on for `wait` seconds, and are whole when they come back into the town somewhere out of sight.
+## Cars of the traffic that drive no more stand with their hazard lights on for `wait` seconds and until nobody looks. Whoever comes into the town for them is whole.
 
 const Blow := preload("../blow.gd")
 const Car := preload("../vehicles/car.gd")
@@ -21,6 +21,7 @@ const Wreck := preload("../vehicles/wreck.gd")
 const OF_WALL := 0.35 # share of the energy that stays in the car when a wall breaks. ESTIMATE
 const OF_BODY := 0.3 # and when somebody or something loose is thrown. ESTIMATE
 const GRAZES := 0.9 # metres, half of what a wall touches that a car slides along. ESTIMATE
+const SEEN := 4.0 # times that long it stands if somebody always looks. Then it drives off after all, or it would close the street for good
 const HEADS := 9.0 # m/s from which somebody who is run over cracks the windscreen. ESTIMATE
 
 ## came: {crush, broke, flat} as wreck.gd has it.
@@ -30,7 +31,7 @@ var impact
 var report
 ## The ground under a place, for what falls. Set by join().
 var ground := func(_at: Vector3) -> float: return 0.0
-## Seconds that one of the traffic stands after it was wrecked.
+## Seconds that one of the traffic stands after it was wrecked, before it is gone as soon as nobody looks.
 var wait := 60.0
 ## id -> wreck.gd
 var all := {}
@@ -67,12 +68,14 @@ func join(ride) -> void:
 	ride.wrecks = self
 	ride.driver.hard = true
 	ride.driver.crashed.connect(_crashed.bind(ride))
+	ride.traffic.turned_up.connect(func(v): _forget(v.id, ride))
 	if ride.bumps: ride.bumps.bumped.connect(_bumped.bind(ride))
 	ground = func(at: Vector3) -> float: return ride.town.footing.floor_height_at(at)
 
 
 func feel(hulls: Hulls) -> void:
 	_hulls = hulls
+	hulls.made.connect(func(id): if all.has(id) and all[id].folder == hulls.folder(id) and not all[id].whole(): hulls.bend(id, all[id]))
 	hulls.struck.connect(func(id, blow, _surface):
 		if not hulls.bodies.has(id): return
 		place(id, hulls.bodies[id].transform)
@@ -83,16 +86,19 @@ func feel(hulls: Hulls) -> void:
 func place(id, at: Transform3D, velocity := Vector3.ZERO) -> void: _places[id] = [at, velocity]
 
 
+func _place(id) -> Array: return _places.get(id, [Transform3D(), Vector3.ZERO])
+
+
 ## A blow of blow.gd on a car.
 func hit(id, folder: String, blow: Dictionary, closing := 0.0) -> Dictionary:
 	var it := of(id, folder)
-	return _done(id, it, it.hit(blow, _places[id][0]), closing)
+	return _done(id, it, it.hit(blow, _place(id)[0]), closing)
 
 
 ## So many joules left in a car by something at `at` that goes into it along `way`, both in the world. `patch` as in wreck.gd.
 func press(id, folder: String, at: Vector3, way: Vector3, energy: float, patch := {}, closing := 0.0) -> Dictionary:
 	var it := of(id, folder)
-	var to: Transform3D = _places[id][0].affine_inverse()
+	var to: Transform3D = _place(id)[0].affine_inverse()
 	var came := {"crush": 0.0, "broke": [], "flat": []}
 	if patch.has("normal"): patch = patch.merged({"normal": to.basis * patch.normal}, true)
 	came.crush = it.press(to * at, (to.basis * way).normalized(), energy, patch, came)
@@ -106,10 +112,10 @@ func _done(id, it: Wreck, came: Dictionary, closing: float) -> Dictionary:
 
 
 func _broke(what: String, box: AABB, id) -> void:
-	var at: Transform3D = _places[id][0]
+	var at: Transform3D = _place(id)[0]
 	var moved: Vector3 = all[id].at(box.get_center())
 	var middle := at * (box.get_center() + moved)
-	if what == "tempered": crumbs.fall(box, at, _places[id][1], ground.call(middle))
+	if what == "tempered": crumbs.fall(box, at, _place(id)[1], ground.call(middle))
 	elif impact and what != "tyre": impact.strike(middle, at.basis * Vector3(0, 0, signf(box.get_center().z)), at.basis * Vector3(0, 0, -signf(box.get_center().z)), 700.0, "glass", null, "blunt")
 	if report: report.strike("rubber" if what == "tyre" else "glass", middle, 900.0 if what == "tempered" else 250.0)
 
@@ -123,18 +129,24 @@ func _crashed(what: Dictionary, ride) -> void:
 	var own: String = ride.folder
 	# What it drives into meets its front, though it stands askew. Only what it grazes meets its side.
 	var low := {"low": 0.25, "high": 0.75} if what.has("id") else {}
-	if what.normal.dot(-what.way) > 0.4: press("own", own, what.at, -what.way, what.energy, low.merged({"wide": what.wide, "normal": what.normal}), what.closing)
+	# The driver knows a flat world. The car stands on a hill, so all of it goes through the car's own space.
+	var to: Transform3D = what.from.affine_inverse()
+	var hill := car.transform.basis * to.basis
+	var at: Vector3 = to * what.at
+	if what.normal.dot(-what.way) > 0.4: press("own", own, car.transform * at, hill * -what.way, what.energy, low.merged({"wide": what.wide, "normal": hill * what.normal}), what.closing)
 	else:
 		# All along it, from the corner on.
-		var back: Vector3 = car.transform.origin - what.at
-		press("own", own, what.at + back.slide(what.normal.normalized()).limit_length(GRAZES), what.normal, what.energy, low.merged({"wide": GRAZES}), what.closing)
+		at.z = move_toward(at.z, 0.0, GRAZES)
+		press("own", own, car.transform * at, hill * what.normal, what.energy, low.merged({"wide": GRAZES}), what.closing)
 	if not what.has("id"): return
 	var v: Dictionary = what.vehicle
 	if not v.kind.has("model"): return
 	var folder: String = ride.models[v.kind.model].folder
-	place(v.id, Hulls.axles_of(folder, ride.traffic.pose(v)), what.velocity)
-	press(v.id, folder, what.at, -what.normal, what.energy, {"wide": what.wide, "low": 0.25, "high": 0.75, "normal": -what.normal}, what.closing)
-	if all[v.id].limits().dead and v.loose: v.loose.rest = -wait
+	var stands: Transform3D = ride.traffic.pose(v)
+	to = what.other.affine_inverse()
+	hill = stands.basis * to.basis
+	place(v.id, Hulls.axles_of(folder, stands), what.velocity)
+	press(v.id, folder, stands * (to * what.at), hill * -what.normal, what.energy, {"wide": what.wide, "low": 0.25, "high": 0.75, "normal": hill * -what.normal}, what.closing)
 
 
 # With what breaks, flies or falls: bumps.gd.
@@ -167,7 +179,7 @@ func run_into(id, folder: String, blow: Dictionary, came: Dictionary) -> void:
 	if not alive or closing < HEADS: return
 	# Their head meets the glass above where their legs met the bumper.
 	var it := of(id, folder)
-	var p: Vector3 = _places[id][0].affine_inverse() * (blow.at as Vector3)
+	var p: Vector3 = _place(id)[0].affine_inverse() * (blow.at as Vector3)
 	if p.z > 0.0: return
 	for pane in it.form.panes:
 		if pane.what != "laminated" or absf(pane.normal.z) < 0.15: continue
@@ -188,14 +200,25 @@ func sync(ride) -> void:
 		if v.away: continue
 		there[v.id] = true
 		if not all.has(v.id): continue
+		if v.loose and all[v.id].limits().dead:
+			# It stands, and once nobody looks somebody has towed it away.
+			if not v.loose.has("wait"): v.loose.wait = wait * SEEN
+			elif v.loose.rest > wait and ride.traffic.unseen.call(ride.traffic.pose(v).origin): ride.traffic.send_off(v)
 		var car: Car = ride.fleet.cars.get(v.id)
 		if car and car.wreck != all[v.id] and all[v.id].folder == ride.models[v.kind.model].folder: car.wear(all[v.id])
 	for id in all.keys():
 		if id is String or id is Array or there.has(id): continue
-		all.erase(id)
-		_places.erase(id)
-		var car: Car = ride.fleet.cars.get(id)
-		if car: car.wear(null)
+		_forget(id, ride)
+
+
+# It left, and whoever comes under its number is another one.
+func _forget(id, ride) -> void:
+	if not all.has(id): return
+	all.erase(id)
+	_places.erase(id)
+	if _hulls: _hulls.bend(id, null)
+	var car: Car = ride.fleet.cars.get(id)
+	if car: car.wear(null)
 
 
 ## For a saved game, and back. The traffic is made anew by a place, so only the player's own is kept.

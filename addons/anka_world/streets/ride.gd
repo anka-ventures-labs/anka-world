@@ -162,6 +162,7 @@ func near(from: Vector3) -> bool: return not seated and away(from) < arm and abs
 ## The eye goes over from where the camera is.
 func enter(camera: Camera3D = null) -> void:
 	seated = true
+	driver.entered()
 	_begin(camera)
 
 

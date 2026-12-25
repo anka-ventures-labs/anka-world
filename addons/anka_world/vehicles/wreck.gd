@@ -32,6 +32,7 @@ const STEP := 0.18 # metres between the places of the grid, about
 const SQUEEZED := 3.7 # times the depth, along the car: the front axle of the Model Y went back 9.5 cm of 41
 const TIGHT := 0.65 # metal cannot be squeezed by more than this share. ESTIMATE
 const DRAGS := [0.6, 0.6, 0.5, 0.5, 1.2] # share of the depth that is lost a metre to the side of what was pressed. The sides from test 10083, the others ESTIMATE
+const NARROW := 1.7 # the same for a post. ESTIMATE
 const HANGS := [0.6, 0.6, 1.6, 1.6, 1.2] # and a metre up or down
 const RAILS := Vector2(0.25, 0.75) # metres above the road between which nearly all the strength of a car lies. ESTIMATE
 const BEHIND := 0.25 # metres. ESTIMATE
@@ -44,8 +45,10 @@ const TAP := 5.0 # J on a pane of a side window. ESTIMATE
 const SAG := 0.075 # metres that a wheel without air stands lower. ESTIMATE
 const TYRE := 0.3 # metres of bending across a wheel that tear its tyre. ESTIMATE
 const SKIN := 190e3 # N/m of a door's skin pressed in at one place: 4 cm for 150 J. ESTIMATE
+const DOOR := 0.16 # metres that a panel can go in before it lies on what is behind it. ESTIMATE
 const POPS := 8.0 # J after which it springs back into its shape. ESTIMATE
 const PANEL := 12.0 # kg of a door's skin that a blast sets in motion. ESTIMATE
+const MOST := 2.5 # m/s2 that broken wheels hold it back at most: it can always pull itself free. ESTIMATE
 const ENDS := 0.3 # metres into the front after which it drives no more. ESTIMATE: airbags fire far below that, and an electric car then cuts its battery off
 
 var folder := ""
@@ -123,10 +126,10 @@ func hit(blow: Dictionary, place: Transform3D) -> Dictionary:
 	var came := {"crush": 0.0, "broke": [], "flat": []}
 	var energy: float = blow.energy
 	match blow.kind:
-		"car": came.crush = press(at, way, energy, blow.get("press", {"wide": maxf(blow.wide, 0.1)}), came)
+		"car": came.crush = _press(at, way, energy, blow.get("press", {"wide": maxf(blow.wide, 0.1)}), came)
 		"blast":
 			# The wave pushes a whole side, and takes every pane that sees it.
-			came.crush = press(at, way, blow.push * blow.push / (2.0 * PANEL), {"wide": 0.5, "low": at.y - 0.4, "high": at.y + 0.4, "skin": true}, came)
+			came.crush = _press(at, way, blow.push * blow.push / (2.0 * PANEL), {"wide": 0.5, "low": at.y - 0.4, "high": at.y + 0.4, "skin": true}, came)
 			for i in form.panes.size():
 				var pane: Dictionary = form.panes[i]
 				if (pane.box.get_center() - at).normalized().dot(pane.normal) < 0.0 and blow.get("share", 0.0) > (0.12 if pane.what == "tempered" else 0.4): _lose(i, came)
@@ -154,13 +157,19 @@ func _point(at: Vector3, way: Vector3, energy: float, came: Dictionary, pierces 
 			came.broke.append(pane.what)
 		else: _lose(i, came)
 		return 0.0
-	return 0.0 if pierces else press(at, way, energy, {"wide": 0.06, "low": at.y - 0.06, "high": at.y + 0.06, "skin": true}, came)
+	return 0.0 if pierces else _press(at, way, energy, {"wide": 0.06, "low": at.y - 0.06, "high": at.y + 0.06, "skin": true}, came)
 
 
 ## Something comes into the car along `way` at `at` and leaves `energy` joules in it. `patch`: `wide` metres to each side (INF: a wall), `low` and `high` above the road, `normal` of its face
 ## towards the car if it stands askew. Returns the metres that it went in further than before.
 func press(at: Vector3, way: Vector3, energy: float, patch := {}, came := {"broke": [], "flat": []}) -> float:
-	if energy <= 0.0 or form.is_empty(): return 0.0
+	var further := _press(at, way, energy, patch, came)
+	if further > 0.0: changed.emit()
+	return further
+
+
+func _press(at: Vector3, way: Vector3, energy: float, patch: Dictionary, came: Dictionary) -> float:
+	if not energy > 0.0 or form.is_empty() or not (at.is_finite() and way.is_finite()) or way.length() < 0.1: return 0.0
 	var face := face_of(way)
 	var many := _columns(face)
 	var a := _along(face)
@@ -201,7 +210,7 @@ func press(at: Vector3, way: Vector3, energy: float, patch := {}, came := {"brok
 		var was := 0.0
 		for row in rows: if lead - row[3] + row[1] < 0.03: was = maxf(was, row[4])
 		if energy <= POPS: return 0.0
-		least = sqrt(was * was + 2.0 * (energy - POPS) / SKIN)
+		least = maxf(minf(sqrt(was * was + 2.0 * (energy - POPS) / SKIN), DOOR), was)
 		return _pushed(face, rows, least, lead, came)
 	# What springs back again.
 	var width := {}
@@ -209,6 +218,8 @@ func press(at: Vector3, way: Vector3, energy: float, patch := {}, came := {"brok
 	var left: float = energy - 0.5 * law[0] * law[0] / law[1] * step[u] * width.size() * (0.2 if wide < 0.3 else 1.0)
 	if left <= 0.0: return 0.0
 	var most: float = form.size[a] * (0.42 if a == 2 else 0.6 if a == 0 else 0.5)
+	# What came in from the other side is in the way.
+	if a != 1: most = clampf(form.size[a] * 0.75 - depth[face ^ 1], 0.0, most)
 	for i in 18:
 		var mid := (least + most) * 0.5
 		var work := 0.0
@@ -231,7 +242,6 @@ func _pushed(face: int, rows: Array, deep: float, lead: float, came: Dictionary)
 	if further <= 0.0: return 0.0
 	_bend()
 	_judge(came)
-	changed.emit()
 	return further
 
 
@@ -277,7 +287,11 @@ func _deep(c: float, d: float, face: int) -> float:
 func _dragged(face: int) -> PackedFloat32Array:
 	var many := _columns(face)
 	var a := _along(face)
-	var lose := Vector2(DRAGS[face] * form.step[2 if a == 0 else 0], HANGS[face] * form.step[2 if a == 1 else 1])
+	# A wall takes the whole nose along. A post goes through what lies between its strong places.
+	var struck := {}
+	for col in _k[face].size(): if _k[face][col] > 0.0: struck[col % many.x] = true
+	var broad: float = struck.size() * form.step[2 if a == 0 else 0]
+	var lose := Vector2(lerpf(maxf(NARROW, DRAGS[face]), DRAGS[face], smoothstep(0.5, 1.0, broad)) * form.step[2 if a == 0 else 0], HANGS[face] * form.step[2 if a == 1 else 1])
 	var out: PackedFloat32Array = _k[face].duplicate()
 	for pass_ in 2:
 		var from := out.duplicate()
@@ -407,10 +421,10 @@ func _judge(came: Dictionary) -> void:
 				# From the corners that were pushed, further the more they were.
 				var runs := clampf(0.18 + (bent - SPLITS) * 5.0, 0.0, 1.6)
 				var middle: Vector3 = pane.box.get_center()
-				crack(worst.lerp(middle, 0.08), runs)
+				var fresh := crack(worst.lerp(middle, 0.08), runs)
 				var other := at(Vector3(2.0 * middle.x - worst.x, worst.y, worst.z))
 				if other.length() > far * 0.7: crack(Vector3(2.0 * middle.x - worst.x, worst.y, worst.z).lerp(middle, 0.08), runs * 0.8)
-				came.broke.append(pane.what)
+				if fresh: came.broke.append(pane.what)
 			"tempered": if bent > BURSTS: _lose(i, came)
 			_: if far > LAMP: _lose(i, came)
 	for key in form.wheels:
@@ -418,14 +432,16 @@ func _judge(came: Dictionary) -> void:
 		if not flat.has(key) and at(wheel.at + Vector3(0, 0, wheel.radius)).distance_to(at(wheel.at - Vector3(0, 0, wheel.radius))) > TYRE: _let_out(key, came)
 
 
-## A crack in glass that holds together, or one that runs further.
-func crack(p: Vector3, runs: float) -> void:
+## A crack in glass that holds together, or one that runs further. False if it was there already.
+func crack(p: Vector3, runs: float) -> bool:
 	for i in cracks.size():
 		if Vector3(cracks[i].x, cracks[i].y, cracks[i].z).distance_to(p) < 0.05:
+			var further := runs > cracks[i].w + 0.05
 			cracks[i].w = maxf(cracks[i].w, runs)
-			return
+			return further
 	if cracks.size() >= 8: cracks.remove_at(0)
 	cracks.append(Vector4(p.x, p.y, p.z, runs))
+	return true
 
 
 func _lose(i: int, came: Dictionary) -> void:
@@ -445,7 +461,22 @@ func _let_out(key: String, came: Dictionary) -> void:
 # --- how it stands and drives
 
 ## How far a wheel went with the metal round it.
-func wheel(key: String) -> Vector3: return at(form.wheels[key].at) * Vector3(1, 0, 1) if form.wheels.has(key) else Vector3.ZERO
+func wheel(key: String) -> Vector3:
+	if _field.is_empty() or not form.wheels.has(key): return Vector3.ZERO
+	var one: Dictionary = form.wheels[key]
+	var by := at(one.at) * Vector3(1, 0, 1)
+	# The bumper that reaches it pushes it along.
+	var ahead: bool = one.at.z < 0.0
+	var i := clampi(roundi((one.at.x - form.from.x) / form.step.x), 0, form.many.x - 1)
+	var j := clampi(roundi((0.5 - form.from.y) / form.step.y), 0, form.many.y - 1)
+	var near: float = form.near[FRONT if ahead else REAR][i + j * form.many.x]
+	if not is_finite(near): return by
+	var bumper := Vector3(one.at.x, 0.5, form.from.z + near if ahead else form.from.z + form.size.z - near)
+	var face: float = bumper.z + at(bumper).z
+	var tyre: float = one.at.z + (-one.radius if ahead else one.radius)
+	if ahead: by.z = maxf(by.z, face + 0.05 - tyre)
+	else: by.z = minf(by.z, face - 0.05 - tyre)
+	return by
 
 
 ## The body leans to where the air is out: a transform to put under it.
@@ -477,6 +508,7 @@ func limits() -> Dictionary:
 		out.top = minf(out.top, lerpf(20.0, 6.0, clampf(by.length() / 0.3, 0.0, 1.0)))
 		out.drag += by.length() * 3.0
 		if form.wheels[key].at.z < 0.0: out.pull += clampf(-signf(form.wheels[key].at.x) * by.z * 0.4, -0.1, 0.1)
+	out.drag = minf(out.drag, MOST)
 	out.dead = mortal and depth[FRONT] > ENDS
 	return out
 
@@ -514,6 +546,7 @@ func dress(finishes: Dictionary) -> void:
 			mat.set_shader_parameter("bent_grid", _picture)
 			mat.set_shader_parameter("bent_from", form.from)
 			mat.set_shader_parameter("bent_step", form.step)
+			mat.set_shader_parameter("bent_lid", form.lid)
 		if mat.shader not in [Bodywork.Glazing, Bodywork.Lamp]: continue
 		mat.set_shader_parameter("gones", at_.size())
 		if at_: mat.set_shader_parameter("gone_at", at_)
@@ -596,6 +629,11 @@ static func shape_of(folder: String) -> Dictionary:
 		near[TOP][i] = minf(near[TOP][i], box.size.y - q.y)
 		top[i] = maxf(top[i], p.y)
 	out.near = near
+	# Where the bonnet ends: between the last place of the grid that rises and the first that does not.
+	out.lid = 0.0
+	for i in many.x:
+		var x := box.position.x + i * step.x
+		if x > 0.0 and x <= box.size.x * 0.5 * LID: out.lid = x + step.x * 0.5
 	out.top = top
 	# Between bumper and windscreen, and between the rear one and the tail. Beside and above there is none.
 	out.room = [0.3, 0.3, 0.35, 0.35, 0.3]

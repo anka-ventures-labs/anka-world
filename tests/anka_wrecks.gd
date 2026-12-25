@@ -100,7 +100,7 @@ func metal() -> void:
 	var beside := front(w, -0.6)
 	w.heal()
 	w.press(HEAD_ON[0], HEAD_ON[1], 100e3)
-	check(at_post > front(w, 0.5) * 1.5 and beside < at_post * 0.5, "a post: %.2f, beside it %.2f, a wall %.2f" % [at_post, beside, front(w, 0.5)])
+	check(at_post > front(w, 0.5) * 1.5 and beside < at_post * 0.2, "a post: %.2f, beside it %.2f, a wall %.2f" % [at_post, beside, front(w, 0.5)])
 	# A crooked wall takes the corner that it meets.
 	w.heal()
 	w.press(Vector3(-0.9, 0.5, -2.4), Vector3.BACK, 60e3, {"normal": Vector3(0.5, 0, 0.87)})
@@ -121,6 +121,23 @@ func metal() -> void:
 	check(w.press(Vector3(0, 1.6, 0), Vector3.DOWN, 20e3) > 0.03 and w.at(Vector3(0, 1.5, 0)).y < -0.03, "the roof bears all")
 	w.heal()
 	check(w.press(HEAD_ON[0], HEAD_ON[1], 0.0) == 0.0 and w.press(Vector3(50, 0, 0), Vector3.BACK, 1e5, {"wide": 0.2}) == 0.0 and w.whole(), "a blow beside it bends it")
+	for way in [Vector3.ZERO, Vector3(NAN, 0, 1)]: check(w.press(HEAD_ON[0], way, WALL) == 0.0, "from nowhere")
+	check(w.press(Vector3(0, NAN, 0), Vector3.BACK, WALL) == 0.0 and w.press(HEAD_ON[0], HEAD_ON[1], NAN) == 0.0 and w.whole(), "nowhere")
+	# However often, it is not turned inside out, and one blow is told once.
+	var told := [0]
+	w.changed.connect(func(): told[0] += 1)
+	for i in 30:
+		w.hit(Blow.of(Vector3(-0.97, 0.7, 0.2), Vector3.RIGHT, 600.0, 6.0, "blunt"), Transform3D())
+		if i == 0: check(told[0] == 1, "one blow is told %d times" % told[0])
+	check(w.depth[2] > 0.1 and w.depth[2] < 0.2, "a door after thirty blows: %.2f" % w.depth[2])
+	for i in 8: for side in [-1.0, 1.0]: w.press(Vector3(side, 0.6, 0), Vector3(-side, 0, 0), 300e3)
+	check(w.at(Vector3(-0.95, 0.6, 0)).x - 0.95 < w.at(Vector3(0.95, 0.6, 0)).x + 0.95 - 0.2, "its sides pass through each other")
+	# A very fast one keeps its tyres behind the bumper.
+	w.heal()
+	w.press(HEAD_ON[0], HEAD_ON[1], 1.4e6)
+	for key in ["wheel-fl", "wheel-fr"]:
+		var wheel: Dictionary = w.form.wheels[key]
+		check(wheel.at.z - wheel.radius + w.wheel(key).z > w.form.from.z + w.form.near[0][clampi(roundi((wheel.at.x - w.form.from.x) / w.form.step.x), 0, w.form.many.x - 1) + 2 * w.form.many.x] + front(w, wheel.at.x) - 0.02, key + " stands out of the bumper")
 
 
 func breaks() -> void:
@@ -138,6 +155,12 @@ func breaks() -> void:
 	check(got.broke == ["laminated"] and w.cracks.size() == 1 and w.cracks[0].w < 0.2 and w.gone.size() == 1, "a windscreen that was shot: %s" % [got])
 	shot.call(screen.box.get_center() + Vector3(0.4, 0, 0), Vector3.BACK, 150.0, "blunt")
 	check(w.cracks.size() == 2 and w.cracks[1].w > w.cracks[0].w, "a club cracks it no wider than a bullet")
+	# The same dent again breaks nothing new.
+	var deep := Wreck.new(OWN)
+	deep.press(HEAD_ON[0], HEAD_ON[1], 520e3)
+	var later := came()
+	deep.press(Vector3(0.9, 0.6, 1.2), Vector3.LEFT, 6e3, {"wide": 0.3}, later)
+	check(not later.broke.has("laminated"), "an old crack is told as a new one")
 	for i in 20: w.crack(Vector3(i * 0.06, 1.2, -0.8), 0.1)
 	check(w.cracks.size() == 8, "%d cracks" % w.cracks.size())
 	# The hole in a door is impact.gd's. A club dents it.
@@ -187,7 +210,8 @@ func limits() -> void:
 	w.heal()
 	w.mortal = false
 	w.press(HEAD_ON[0], HEAD_ON[1], WALL * 3.0)
-	check(not w.limits().dead and w.limits().top >= 5.0, "one that never dies does: %s" % [w.limits()])
+	for key in w.form.wheels: w.flat[key] = true
+	check(not w.limits().dead and w.limits().top >= 5.0 and w.limits().drag < 2.6, "one that never dies does: %s" % [w.limits()])
 
 
 func kept() -> void:
@@ -265,11 +289,20 @@ func hull() -> void:
 	var was: Vector3 = ahead.call(at).position
 	wrecks.place("a", at)
 	wrecks.press("a", OWN, at * Vector3(0, 0.5, -2.4), at.basis * Vector3.BACK, WALL)
-	for i in 300:
+	for i in 3000:
 		await physics_frame
 		OS.delay_msec(2)
 		if ahead.call(at).position.distance_to(was) > 0.1: break
 	near(ahead.call(at).position.distance_to(was), wrecks.all.a.at(Vector3(0.1, 0.6, -2.35)).z, 0.06, "the hull's nose is back by")
+	# Out of reach and back again it has a new hull, and that is bent as well.
+	hulls.sync([], at.origin)
+	await physics_frame
+	hulls.sync([{"id": "a", "folder": OWN, "at": at}, {"id": "b", "folder": OWN, "at": at.translated(Vector3(10, 0, 0))}], at.origin)
+	for i in 3000:
+		await physics_frame
+		OS.delay_msec(2)
+		if i > 3 and ahead.call(at).position.distance_to(was) > 0.1: break
+	near(ahead.call(at).position.distance_to(was), wrecks.all.a.at(Vector3(0.1, 0.6, -2.35)).z, 0.06, "a new hull's nose is back by")
 	near(ahead.call(at.translated(Vector3(10, 0, 0))).position.distance_to(was + Vector3(10, 0, 0)), 0.0, 0.01, "that of its twin")
 	# Shot, a window falls out in crumbs.
 	var blow := Blow.of(at * Vector3(-0.8, 1.25, -0.1), at.basis * Vector3.RIGHT, 1800.0, 6.0, "shot", {"on": hulls.bodies.a, "shape": 0})
@@ -346,6 +379,18 @@ func riding(folder: String) -> void:
 	near(own.depth[0], same.depth[0], 0.1, name + "as deep as such a wall makes it")
 	check(back < -1.0 and back > -6.0, name + "it comes back with %.1f m/s" % back)
 	check(ride.car.wreck == own and driver.worn.dead and absf(driver.speed()) < 0.1 and stuck[0] == 1, name + "a dead car: %.1f m/s, stuck %d times" % [driver.speed(), stuck[0]])
+	# Out and in again, and it still does not drive: somebody has to be told again.
+	ride.enter()
+	for i in 260: ride.step(1.0 / 60.0, Vector2(0, 1))
+	check(stuck[0] == 2, name + "in a dead car again nobody is told")
+	wrecks.heal("own")
+	wrecks.sync(ride)
+	ride.step(1.0 / 60.0)
+	wrecks.place("own", ride.car.transform)
+	wrecks.press("own", OWN, ride.car.transform * HEAD_ON[0], ride.car.transform.basis * HEAD_ON[1], WALL)
+	wrecks.sync(ride)
+	for i in 260: ride.step(1.0 / 60.0, Vector2(0, 1))
+	check(stuck[0] == 3, name + "nor when it dies again")
 	ride.rescue()
 	check(own.whole() and driver.worn.is_empty(), name + "rescued it is still a wreck")
 	for i in 60: ride.step(1.0 / 60.0, Vector2(0, 1))
@@ -359,8 +404,15 @@ func riding(folder: String) -> void:
 	var models := range(ride.models.size())
 	var v: Dictionary = ride.traffic.add(Wrecks.Fleet.kinds(ride.models)[models[0]], lane, 22.0)
 	driver.drive.speed = 16.0
+	fast = 0.0
+	var left := 0.0
+	var kick := Vector3.ZERO
 	for i in 200:
+		if said.is_empty(): fast = driver.speed()
 		ride.step(1.0 / 60.0, Vector2(0, 1 if said.is_empty() else 0))
+		if said and left == 0.0:
+			left = driver.speed()
+			kick = v.loose.velocity
 		ride.show_at(1.0 / 60.0, root.get_camera_3d() if root.get_camera_3d() else eye(), {})
 		wrecks.sync(ride)
 		if i % 10 == 0: await physics_frame
@@ -368,14 +420,48 @@ func riding(folder: String) -> void:
 	if said and wrecks.all.has(v.id):
 		check(own.depth[0] > 0.03 and wrecks.all[v.id].depth[1] > 0.02 and wrecks.all[v.id].depth[0] == 0.0, name + "into the back at %.1f: %s and %s" % [said[0].closing, own.depth, wrecks.all[v.id].depth])
 		check(ride.fleet.cars[v.id].wreck == wrecks.all[v.id], name + "the other looks whole")
-		ride.traffic.send_off(v)
+		# Together they go on as fast as before, by what both weigh.
+		var weight: float = 0.85 * v.kind.width / driver.kind.width
+		near(kick.length() * weight + left, fast + said[0].velocity.length() * weight, 1.2, name + "what one loses the other gets")
+		# A dead one of the traffic stands there while somebody looks.
+		wrecks.wait = 5.0
+		var looks := [true]
+		ride.traffic.unseen = func(_at): return not looks[0]
+		wrecks.press(v.id, OWN, wrecks._places[v.id][0] * HEAD_ON[0], wrecks._places[v.id][0].basis * HEAD_ON[1], WALL)
+		for i in 240:
+			ride.step(1.0 / 60.0)
+			wrecks.sync(ride)
+		var stood: Vector3 = ride.traffic.pose(v).origin
+		for i in 900:
+			ride.step(1.0 / 60.0)
+			wrecks.sync(ride)
+		check(v.loose and stood.distance_to(ride.traffic.pose(v).origin) < 0.05 and wrecks.all.has(v.id) and not v.away, name + "a dead one of the traffic drives off: %.1f m" % stood.distance_to(ride.traffic.pose(v).origin))
+		looks[0] = false
 		wrecks.sync(ride)
-		check(not wrecks.all.has(v.id) and (not ride.fleet.cars.has(v.id) or ride.fleet.cars[v.id].wreck == null), name + "one that left comes back as a wreck")
+		wrecks.sync(ride)
+		check(v.away and not wrecks.all.has(v.id) and (not ride.fleet.cars.has(v.id) or ride.fleet.cars[v.id].wreck == null), name + "one that left comes back as a wreck")
+		# Gone and there again in one step.
+		wrecks.of(v.id, OWN)._let_out("wheel-fl", came())
+		ride.traffic.turned_up.emit(v)
+		check(not wrecks.all.has(v.id), name + "and so does one that nobody saw leave")
 	else: check(false, name + "the other feels nothing")
 	# Along a wall it is the side that is scraped, all along and not deep.
 	ride.rescue()
-	wrecks._crashed({"at": ride.car.transform * Vector3(-0.97, 0.5, -2.2), "normal": ride.car.transform.basis * Vector3(0.97, 0, 0.24).normalized(), "way": ride.car.transform.basis * Vector3.FORWARD, "closing": 4.0, "energy": 8e3, "wide": INF}, ride)
+	var blow := func(x: float, normal: Vector3, energy: float, wide: float) -> Dictionary:
+		var flat := driver.pose
+		return {"from": flat, "at": flat * Vector3(x, 0.5, -2.2), "normal": flat.basis * normal.normalized(), "way": flat.basis * Vector3.FORWARD, "closing": 4.0, "energy": energy, "wide": wide}
+	wrecks._crashed(blow.call(-0.97, Vector3(0.97, 0, 0.24), 8e3, INF), ride)
 	check(own.depth[2] > 0.03 and own.depth[2] < 0.25 and own.depth[0] == 0.0, name + "along a wall: %s" % own.depth)
+	check(own.at(Vector3(-0.95, 0.6, -0.5)).x > 0.03 and own.at(Vector3(-0.95, 0.6, 1.9)).x < 0.01, name + "not where it touched")
+	# High on a hill, leaning, as on flat ground.
+	var depths := []
+	for high in [0.0, 100.0]:
+		own.heal()
+		ride.car.transform = Transform3D(driver.pose.basis * Basis.from_euler(Vector3(0.06 if high else 0.0, 0, 0.05 if high else 0.0)), driver.pose.origin + Vector3.UP * high)
+		wrecks._crashed(blow.call(-0.45, Vector3.BACK, 100e3, 0.5), ride)
+		depths.append(own.at(Vector3(-0.5, 0.5, -2.2)).z)
+	check(depths[0] > 0.2, name + "on flat ground %s" % [depths])
+	near(depths[1], depths[0], 0.02, name + "on a hill")
 	# Somebody run over cracks the glass, and a car that drives itself stops for good when it is dead.
 	ride.rescue()
 	wrecks.place("own", Transform3D())
@@ -389,6 +475,18 @@ func riding(folder: String) -> void:
 		wrecks.sync(ride)
 		ride.step(1.0 / 60.0)
 	check(not driver.driving_itself() and absf(driver.speed()) < 0.1 and stuck[0] == 1, name + "dead and by itself: %.1f m/s, stuck %d times" % [driver.speed(), stuck[0]])
+	# Whoever is told of a knock hears the speed after it, with or without wrecks.
+	ride.rescue()
+	driver.hard = false
+	driver.place(net.point(lane, 6.0), atan2(-along.x, -along.z))
+	ride.traffic.add(Wrecks.Fleet.kinds(ride.models)[0], lane, 16.0)
+	driver.drive.speed = 14.0
+	var heard := []
+	driver.bumped.connect(func(_c, _n): heard.append(ride.driver.speed()))
+	for i in 120:
+		if heard.is_empty(): ride.step(1.0 / 60.0, Vector2(0, 1))
+	check(heard.size() == 1 and absf(heard[0] - driver.speed()) < 0.01, name + "a knock is told before it is felt: %s, %.1f" % [heard, driver.speed()])
+	wrecks.press("own", OWN, wrecks._places.own[0] * HEAD_ON[0], wrecks._places.own[0].basis * HEAD_ON[1], WALL)
 	# Saved and read again.
 	var kept_ := wrecks.state()
 	wrecks.heal("own")

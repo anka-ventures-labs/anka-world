@@ -78,10 +78,11 @@ In a town `../streets/wrecks.gd` does all that. One coarse grid says where each 
 | Model X struck in its side at 62 km/h: door, window sill, roof | 19, 11, 1 cm, driver's window broken | 19, 14, 0 cm, broken |
 | rear struck at 48 km/h, one car | 12 to 19 cm | 13 to 18 cm |
 
-The front, side and rear strengths were fitted to the first, the fifth and the last of these, so those rows show that it fits and not that it foretells. The energy left in the car in the side test is an ESTIMATE. A sheet's `crush`
+Nearly all of this was fitted, so it shows that the model can be like the tests and not that it foretells others: the strengths to the first row, the side and the rear, how far the squeezing reaches to the front wheels, how a dent runs out to the side
+test, and when glass breaks to the three rows with glass. Only the shape from corner to middle was not, and there it is up to 7 cm off. The energy left in the car in the side test is an ESTIMATE. A sheet's `crush`
 gives a car its own strength, `{"front": [82200, 1197000]}`. All others share the mean of 2,072 tests, so a Defender and a bus are as strong as a Model Y: STAND-IN.
 
-Compared by eye with photographs of the same car after its test, from three sides: the outline, the bonnet's fold and the untouched cabin agree. The bumper's lip does not hang down, the lamps do not come out of their holes, and the gap beside the bonnet is black where one would see the engine bay.
+Compared by eye with photographs of the same car after its test, from three sides: the outline, the bonnet's fold and the untouched cabin agree. The bumper's lip does not hang down, the lamps do not come out of their holes, and in the gap beside the bonnet one sees black and no engine bay.
 
 A crash takes 3 to 6 ms once on the cloud machine, a shot 0.02 ms, the first wreck of each folder 30 to 50 ms: call `Wreck.shape_of(folder)` while loading. The hull for bullets follows some 50 ms after a crash, and one frame then takes 15 ms. What the bent paint costs the graphics card is not measured.
 

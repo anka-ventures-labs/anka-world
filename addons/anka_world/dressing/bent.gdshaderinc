@@ -4,6 +4,8 @@ uniform bool bends = false;
 uniform sampler3D bent_grid : filter_linear, repeat_disable, hint_default_black;
 uniform vec3 bent_from;
 uniform vec3 bent_step = vec3(1.);
+// Metres from the middle to where a bonnet ends.
+uniform float bent_lid = .7;
 
 vec4 bent_by(vec3 p) {
 	vec3 many = vec3(textureSize(bent_grid, 0));
@@ -50,12 +52,14 @@ void bend(inout vec3 vertex, inout vec3 normal) {
 	vertex = here;
 }
 
-// A bonnet that folds up comes loose from the wings beside it: metres it rises for each metre across.
+// A bonnet that folds up comes loose from the wings beside it: a long gap that is widest where it stands highest.
 bool torn(vec3 at) {
 	if (!bends) return false;
-	const vec3 SIDE = vec3(.07, 0., 0.);
-	float steep = abs(bent_by(at + SIDE).y - bent_by(at - SIDE).y) / (2. * SIDE.x);
-	return steep > .62 + .12 * sin(at.z * 19.) * sin(at.z * 47.);
+	float side = sign(at.x);
+	float rise = bent_by(vec3(side * (bent_lid - .09), at.yz)).y - bent_by(vec3(side * (bent_lid + .09), at.yz)).y;
+	if (rise < .1) return false;
+	float edge = bent_lid + .012 * bent_hills(vec3(at.z * 5., side, 0.)) + .004 * bent_hills(vec3(at.z * 31., side, 3.));
+	return abs(abs(at.x) - edge) < min((rise - .1) * .3, .032);
 }
 
 // 0 whole paint to 1 bare, where something hard went along it: thin streaks lengthwise, dense in the middle of the dent.

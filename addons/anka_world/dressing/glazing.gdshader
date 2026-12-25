@@ -67,5 +67,10 @@ void fragment() {
 		ALBEDO = mix(ALBEDO, vec3(.62, .66, .66), split);
 		ROUGHNESS = mix(ROUGHNESS, .5, split);
 		ALPHA = mix(ALPHA, 1., split * .85);
+		// It scatters the light that falls on it from outside, also towards the seats.
+		if (within) {
+			NORMAL = normalize(mix(NORMAL, -NORMAL, split));
+			ALPHA = mix(ALPHA, 1., split);
+		}
 	}
 }

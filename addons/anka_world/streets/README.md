@@ -106,8 +106,8 @@ Costs on the cloud machine, nothing measured on a Mac: 0.006 ms a frame for a ca
 25 to 60 ms, so call `Hulls.shapes(folder)` while loading, and the frame in which a car breaks a wall of 650 bricks takes 20 to 50 ms.
 
 **Wrecks.** `wrecks.join(ride)` once, and `wrecks.sync(ride)` after each `ride.step()`. Without it nothing changes and no car is ever dented. With it a car also drives as real ones do: what goes into a wall or another car is gone at
-once, by the weights of both, and it bounces back with a fifth. At an angle the corner is hit and the car turns, which leaves less in its metal, but it is not turned by the blow here. From about 45 km/h into a wall it is dead: `ride.stuck`
-says so after 3.6 s, and `ride.rescue()` gives a whole one. `wreck.mortal = false` for a game in which it limps on. A dead one of the traffic stands for `wrecks.wait` seconds with its hazard lights on and is in everybody's way.
+once, by the weights of both, and it bounces back with a fifth. At an angle the corner is hit and the car turns, which leaves less in its metal, but it is not turned by the blow here. From about 40 km/h into a wall it is dead: `ride.stuck`
+says so after 3.6 s, again whenever somebody gets in, and `ride.rescue()` gives a whole one. `wreck.mortal = false` for a game in which it limps on. A dead one of the traffic stands with its hazard lights on, in everybody's way: for `wrecks.wait` seconds and until nobody looks, at most four times as long.
 Traffic never crashes by itself. House walls are asked at a few places only, so how square a car meets them is known to some 15 degrees.
 
 Traffic does not run into people or walls by itself, only when it was shoved and rolls. A wall of triangles needs the metadata `box`, or a car drives through it. Whoever feels blows and sits in the car is named in `bumps.exclude`.

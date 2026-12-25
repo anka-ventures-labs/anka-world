@@ -16,7 +16,7 @@ signal stuck
 ## How hard something was touched, in metres a second, and from which side.
 signal bumped(closing: float, normal: Vector3)
 ## The same in full, for what it leaves in the metal: {at, normal: from what was met to this car, way: where this car went, closing, energy: joules for this car, wide: half the width that touches} and, if it was one of the
-## traffic, {id, vehicle, velocity: how that moved}.
+## traffic, {id, vehicle, velocity: how that moved, other: how it stood}. All on flat ground, `from` is how this car stood: see wrecks.gd for a hill.
 signal crashed(what: Dictionary)
 
 const Underfoot := preload("../underfoot.gd")
@@ -62,6 +62,8 @@ var _fresh := true
 # Seconds since somebody wanted a car to go that does not, and TOLD once it was said.
 var _dead := 0.0
 const TOLD := 1e9
+const APART := 0.25 # s between two blows of walls, or a corner that rattles along one would tell of each frame. ESTIMATE
+var _struck := 1.0
 const STRIDE := 0.5 # metres along a wall that show which way it runs
 # Share of the speed with which metal springs back: 56.6 km/h into a wall and 12.8 out of it (NHTSA test 11288).
 const BACK := 0.22
@@ -176,6 +178,10 @@ func go(to: Vector3) -> bool:
 	return true
 
 
+## Somebody gets in: a car that is dead says so again.
+func entered() -> void: _dead = 0.0
+
+
 func release() -> void:
 	if me: traffic.remove(me)
 	me = {}
@@ -195,6 +201,8 @@ func seen() -> Array:
 func step(dt: float, pedal := 0.0, wheel := 0.0, hand := false, wet := 0.0) -> void:
 	if dt <= 0.0: return
 	if me and me.has("gone"): me = {}
+	_struck += dt
+	if worn.is_empty() or not worn.dead: _dead = 0.0
 	if worn:
 		if worn.dead:
 			# It rolls out, and somebody has to help.
@@ -254,24 +262,30 @@ func _make_way(next: Transform3D) -> bool:
 		# Coming out of a touch is always allowed.
 		if touch.depth <= Contact.overlap(pose, body, _half, other).depth: continue
 		var way := Drive.forward(drive.heading)
+		var heads := signf(drive.speed)
 		var going: Vector3 = v.loose.velocity if v.loose else -body.basis.z * v.v
 		var mass: float = drive.car.mass
 		var blow := Contact.impact(next, way, drive.speed, mass, body, going, mass * 0.85 * v.kind.width / kind.width, touch.normal)
+		var weight: float = mass * 0.85 * v.kind.width / kind.width
+		var both := mass * weight / (mass + weight)
+		var ahead := absf(way.dot(touch.normal))
+		if hard and not _hit.has(v.id):
+			# What this one loses the other one gets.
+			blow.velocity = going + touch.normal * (1.0 + BACK) * both * blow.closing / weight
+			blow.exact = true
 		if not traffic.shove(v, next, _half, way * signf(drive.speed), absf(drive.speed), blow): return false
 		still[v.id] = true
 		# Only the first blow costs speed. Pushing on is a steady drag.
 		if _hit.has(v.id): drive.speed *= 0.99
 		else:
+			drive.speed = blow.speed if not hard else drive.speed - signf(drive.speed) * minf((1.0 + BACK) * both * blow.closing / mass * ahead, absf(drive.speed) * 1.2)
 			bumped.emit(blow.closing, touch.normal)
-			var weight: float = mass * 0.85 * v.kind.width / kind.width
-			var both := mass * weight / (mass + weight)
 			var lands := _touching(next, _half, body, other)
 			# Both give way alike, so each keeps half.
 			var mine := mass * _bears(next, lands.at, touch.normal)
 			var theirs := weight * _bears(body, lands.at, touch.normal)
-			crashed.emit({"at": lands.at, "normal": -touch.normal, "way": way * signf(drive.speed), "closing": blow.closing, "energy": 0.25 * mine * theirs / (mine + theirs) * blow.closing * blow.closing * (1.0 - BACK * BACK), "wide": lands.wide,
+			crashed.emit({"from": next, "other": body, "at": lands.at, "normal": -touch.normal, "way": way * heads, "closing": blow.closing, "energy": 0.25 * mine * theirs / (mine + theirs) * blow.closing * blow.closing * (1.0 - BACK * BACK), "wide": lands.wide,
 				"id": v.id, "vehicle": v, "velocity": going})
-			drive.speed = blow.speed if not hard else drive.speed - signf(drive.speed) * minf((1.0 + BACK) * both * blow.closing / mass * absf(way.dot(touch.normal)), absf(drive.speed) * 1.2)
 	_hit = still
 	return true
 
@@ -343,7 +357,9 @@ func _into(next: Transform3D, came: float) -> Transform3D:
 		# Askew it is the corner that goes in, whichever is nearest to the wall.
 		var ahead := signf(way.dot(-at.basis.z))
 		place = at.origin - at.basis.z * _half.y * ahead + at.basis.x * _half.x * (1.0 if at.basis.x.dot(normal) < 0.0 else -1.0)
-	crashed.emit({"at": place + Vector3.UP * 0.5, "normal": normal, "way": way, "closing": into, "energy": 0.5 * drive.car.mass * _bears(at, place, normal) * into * into * (1.0 - BACK * BACK), "wide": INF if left == right else half.x})
+	if _struck < APART: return pose
+	_struck = 0.0
+	crashed.emit({"from": at, "at": place + Vector3.UP * 0.5, "normal": normal, "way": way, "closing": into, "energy": 0.5 * drive.car.mass * _bears(at, place, normal) * into * into * (1.0 - BACK * BACK), "wide": INF if left == right else half.x})
 	if not hard: return pose
 	_bounced = bend >= 1.2
 	drive.speed = (-BACK * into if _bounced else came * cos(bend)) * signf(drive.speed)

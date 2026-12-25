@@ -12,6 +12,8 @@ const Car := preload("../vehicles/car.gd")
 const Bodywork := preload("../dressing/bodywork.gd")
 
 signal struck(id: Variant, blow: Dictionary, surface: String)
+## A car has a body now, a whole one: whoever knows better bends it.
+signal made(id: Variant)
 
 ## Metres from the eye within which cars have bodies.
 var reach := 150.0
@@ -136,6 +138,7 @@ func _make(id, folder: String) -> void:
 	Blow.feel(body, feels)
 	bodies[id] = body
 	add_child(body)
+	made.emit(id)
 
 
 ## {shapes, surfaces} of a car's folder, made once, or {} if it has no light copy.
