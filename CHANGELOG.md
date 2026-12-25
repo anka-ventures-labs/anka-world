@@ -736,3 +736,23 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/landscape/colour.py` works on one band at a time: 1.6 GB for a stretch of five kilometres instead of more than a computer with 8 has. One spot in 200,000 differs, by one step of 256.
 - `planting/far.gdshader` with `far_n.bin`: from afar a stem lets no light through, keeps its own tone and stands in the shade of its boughs. Pictures without that alpha look as before.
 - `tests/crowns.py`, and new cases in `tests/streets.py`, `along.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.
+
+## A game that goes on begins sooner · 25 December 2026
+
+- `onward/road.gd`: `start(id, at, within)` and `fill(at, within)` wait only for stretches of the road that near. The others come while one plays, whole, as they do on the way. Without `within` all is as before.
+- `landscape/land.gd`: `fill()` gives all pieces to the threads at once and no longer sorts what is left for every eight of them: a sixth faster.
+- `onward/README.md`: read a saved game before anything is built. Bixby Creek had built its first stretch and then the one where somebody had stopped.
+
+## The floor of a wood · 25 December 2026
+
+- `landscape/ground.gdshader`: a fifth scan, `litter`, lies under trees, from place to place another part of it, so that no tile shows. Without it nothing changes.
+- `tools/landscape/growth.py`: `under` says which plants stand below the trees, on what share of the ground and how high. They stand in drifts, off roads and houses, and more of them on slopes that face away from the sun. Where they stand is a
+  guess, and the tool says so: no survey sees through a wood. It takes one byte for every second cell, 200 KB for a stretch of six by five kilometres. Files without it are read as before.
+  Each kind of tree may name the colour of its `litter`, and `floor.webp` has it below its crowns: on photographs of Big Sur the ground is red under redwoods and nearly grey under alders.
+- `planting/growth.gd` `under()`, `onward/road.gd` a third thicket, `planting/thicket.gd` plants as broad as they are made: a breadth of 0.
+- `tools/planting/scanned.py`: low plants that somebody modelled from life, near as they came, farther off a tenth of the triangles, afar a picture. First used for the sword ferns of Big Sur, from Poly Haven's `fern_02`.
+- `tools/polyhaven.py` brings the picture that cuts leaves out, which a model does not name. Without it a fern is a bunch of green ribbons.
+- `tools/planting/draw.py`: a bent pane that is seen on its edge no longer smears its picture over the plant.
+- Cost between the redwoods on an Apple M2: 0.4 to 0.6 ms of 14 to 18.
+- Tests in `polyhaven.py`, `planting.py`, `country.py`, `anka_country.gd`, `road.py` and `anka_onward.gd`: two plants unlike each other, two coasts, two roads of which one has nothing below its trees.
+- `onward/road.gd` reads the next stretch, and `streets/town.gd` its next section, through `threads.gd` `loading()`: Godot's stand-in for a renderer lost count of meshes that two threads made at once, and a test failed by chance at its very end. With a screen nothing changes.

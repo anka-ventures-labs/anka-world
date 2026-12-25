@@ -275,7 +275,10 @@ static func _grow(key: Vector2i, size: float, from: Object, what: StringName, sh
 		out[n + 14] = across
 		out[n + 15] = floorf(minf(tint.x * 128.0, 255.0)) * 65536.0 + floorf(minf(tint.y * 128.0, 255.0)) * 256.0 + floorf(minf(tint.z * 128.0, 255.0))
 		var at := Vector3(rows[i + 1], rows[i + 2], rows[i + 3])
-		var side := Vector3(rows[i + 6], 0, rows[i + 6])
+		var tall: float = variant[2]
+		var reach: float = variant[3]
+		var broad := rows[i + 6] if rows[i + 6] > 0.0 else rows[i + 5] / tall * reach
+		var side := Vector3(broad, 0, broad)
 		low = low.min(at - side)
 		high = high.max(at + side + Vector3(0, rows[i + 5] * 1.1, 0))
 		n += 16
@@ -288,7 +291,8 @@ static func _variant(x: float, z: float, many: int) -> int: return posmod(hash(V
 static func _pose(out: PackedFloat32Array, n: int, rows: PackedFloat32Array, i: int, variant: Array) -> void:
 	var reach: float = variant[3]
 	var tall: float = variant[2]
-	var wide := rows[i + 6] / reach
+	# 0 for as broad as it is made.
+	var wide := rows[i + 6] / reach if rows[i + 6] > 0.0 else rows[i + 5] / tall
 	var c := cos(rows[i + 4]) * wide
 	var s := sin(rows[i + 4]) * wide
 	out[n] = c

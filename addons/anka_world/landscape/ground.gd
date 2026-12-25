@@ -2,6 +2,8 @@ extends RefCounted
 ## The material of open ground: ground.gdshader with the scans of environment/scanned.gd and the photograph of tools/landscape/colour.py.
 ##
 ##   land.material = Ground.surface(scans, load("res://data/ground.webp"), Rect2(-1100, -2400, 3500, 4800), {"plants": "grass_ground", "soil": "dry_ground_rocks", "rock": "rock_face_03", "cliff": "aerial_rocks_02"})
+##
+## A fifth, "litter", is what lies below trees, where below() says that they stand and in the colour that its picture has there: {"litter": "forest_leaves_04"}. Without it the ground there is like that around.
 
 const Look := preload("ground.gdshader")
 static var _means := {}
@@ -22,6 +24,12 @@ static func surface(scans: RefCounted, photo: Texture2D, frame: Rect2, names: Di
 		sizes[part] = scans.rows[names[kind]].metres[0]
 		part += 1
 	mat.set_shader_parameter("sizes", sizes)
+	if names.has("litter"):
+		var scan: StandardMaterial3D = scans.surface(names.litter)
+		mat.set_shader_parameter("litter", scan.albedo_texture)
+		mat.set_shader_parameter("litter_relief", scan.normal_texture)
+		mat.set_shader_parameter("litter_mean", mean(scan.albedo_texture))
+		mat.set_shader_parameter("litter_size", scans.rows[names.litter].metres[0])
 	return mat
 
 
