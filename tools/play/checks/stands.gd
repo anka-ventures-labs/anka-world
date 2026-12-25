@@ -59,7 +59,10 @@ func _initialize() -> void:
 			for row in list[kind]: put(all, kind, row[0], row[1], row[2], row[4] if row.size() > 4 else 1.0)
 	# What grows in a tub stands higher than the ground.
 	var tubs := {}
-	for p: Vector4 in all.get("tub", []): tubs[Vector2i(roundi(p.x * 10.0), roundi(p.z * 10.0))] = p.y
+	for p: Vector4 in all.get("tub", []):
+		var square := Vector2i(floori(p.x), floori(p.z))
+		if not tubs.has(square): tubs[square] = []
+		tubs[square].append(p)
 	var left := said("--leave", "").split(",", false)
 	var bad := 0
 	var count := 0
@@ -81,7 +84,7 @@ func _initialize() -> void:
 				var y := feet.floor_height_at(Vector3(p.x + by.x, p.y + 1.0, p.z + by.y))
 				if not is_nan(y) and absf(y - p.y - p.w * sunk.get(kind, 0.0)) < 0.02: off = false
 				if not off: break
-			if off and p.y - tubs.get(Vector2i(roundi(p.x * 10.0), roundi(p.z * 10.0)), INF) > 0.05: off = false
+			if off and in_a_tub(p, tubs): off = false
 			high += int(off)
 			if where == "" and (off or what not in [Footing.FLUSH, Footing.RAISED]): where = "%.1f, %.2f, %.1f" % [p.x, p.y, p.z]
 		var wrong: int = got[Footing.NOTHING] + got[Footing.HOUSE] + got[Footing.WET] + high
@@ -91,6 +94,15 @@ func _initialize() -> void:
 	var ok := count > 0 and bad * 2000 <= count
 	print("%s %d of %d things stand wrong" % ["STANDS OK" if ok else "STANDS FAILED", bad, count])
 	quit(0 if ok else 1)
+
+
+# The list of tubs is rounded to a millimetre and that of plants is not, so the same spot is not the same number, and may lie on either side of a square's edge.
+func in_a_tub(p: Vector4, tubs: Dictionary) -> bool:
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for q: Vector4 in tubs.get(Vector2i(floori(p.x) + i, floori(p.z) + j), []):
+				if Vector2(p.x - q.x, p.z - q.z).length() < 0.05 and p.y > q.y and p.y < q.y + 1.0: return true
+	return false
 
 
 func put(all: Dictionary, kind: String, x: float, y: float, z: float, size: float) -> void:

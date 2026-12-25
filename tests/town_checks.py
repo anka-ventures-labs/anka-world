@@ -104,6 +104,13 @@ with tempfile.TemporaryDirectory() as folder:
         check(place, bad="stands", says="1 too high or low")
         ask("stands", "--set", "res://data/own.json", "--sunk", "urn:0.5")
         check(place)
+        # In a tub it may, and nobody rounds the two spots alike. Beside it, it may not.
+        x, z = round(lamp[0], 1) + 0.05, round(lamp[2], 1) + 0.05
+        for off, bad in ((-0.0004, None), (0.0004, None), (0.4, "stands")):
+            own["set"] = {"tub": [[x, lamp[1], z, 0, 1]], "bush": [[x + off, lamp[1] + 0.2, z + off, 0, 1]]}
+            (game / "data/own.json").write_text(json.dumps(own))
+            ask("stands", "--set", "res://data/own.json")
+            check(place, bad=bad, says="bush: of 1" if bad else None)
         ask("stands", "--set", "res://data/nowhere.json")
         check(place, bad="stands", says="No list of things")
         # A place's own test of that name comes first.
