@@ -1063,3 +1063,10 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 
 - `vinfast_vf7`: the lower edge of the rear bumper stood 4 cm too high in the middle and 3 at 0.7 m, so that a camera behind the car saw road where the car should be. It is traced now, in three photographs, and the seam between
   black and grey with it. In the two close photographs both lie within 12 mm of it. From the chase camera the car still shows more road below it than the Model Y: the real one does.
+## Parked cars belong to their street, and lawns drift between green and yellow · 25 December 2026
+
+- `streets/parked.gd` throws its dice by the name of a street and where a lane begins, not by the number of the lane. After one more street on the map every parked car of Ocean Park had stood elsewhere. **They stand elsewhere once more with this, and then stay.** Each car also says its `lane`,
+  since its `id` no longer does.
+- Two faults that the new dice showed: round a bend the nose of a parked car could reach over the middle of its own lane, and cars of one row all left for the day together, since two words that differ in their last letter alone have nearly the same number.
+- `paving/`: a row may `drift`, `{"tint": [1.5, 1.05, 0.95], "metres": 11}`, for lawns that are one even green from thirty metres on. Blades wear it as well, and `Paving.drift_of(row)` gives it to a place that draws its land from afar. Off unless a row says so. Measured on one drone photograph
+  of a mown lawn: red to green goes from 0.42 to 0.62.

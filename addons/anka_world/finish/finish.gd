@@ -434,7 +434,7 @@ func furnish(footing: RefCounted) -> void:
 		var row: Dictionary = how.ground.rows.grass
 		var at: Array = book.maps.town_near
 		add_child(lawn)
-		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high)})
+		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high), "drift": Paving.drift_of(row)})
 
 
 ## Who is in the streets, for streets/life.gd: what the pack says of it, with the cars, bikes and people that lie in the place's assets. `without`: a car

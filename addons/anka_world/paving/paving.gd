@@ -56,6 +56,12 @@ static func map(path: String, two := false) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
+## `drift` of a row, {"tint": [r, g, b], "metres"}, as shaders take it. A place that draws a lawn of its own, from afar for instance, gives it the same.
+static func drift_of(row: Dictionary) -> Vector4:
+	var said: Dictionary = row.get("drift", {})
+	return Vector4(said.tint[0], said.tint[1], said.tint[2], said.metres) if said else Vector4.ZERO
+
+
 ## `rows` is {name: {scan, metres, low, high, ...}} in the order that the land map counts in. `maps` holds land, near and town.
 ## `broad` is a scan of many metres, {scan, metres}, for rows that say how strongly it shows (`wide`).
 func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
@@ -84,6 +90,7 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 	var low := PackedVector3Array()
 	var high := PackedVector3Array()
 	var look := PackedVector4Array()
+	var drift := PackedVector4Array()
 	var joint := PackedVector4Array()
 	var stone := PackedVector4Array()
 	var beside := PackedVector4Array()
@@ -99,6 +106,7 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		high.append(linear(row.high))
 		var rough: Array = row.get("rough", [0.85, 0.95])
 		look.append(Vector4(rough[0], rough[1], row.get("patches", 0.12), 1.0 if row.get("street", false) else 0.0))
+		drift.append(drift_of(row))
 		var second: Dictionary = row.get("second", {})
 		var other: int = bring.call(second.scan) if second else 0
 		if other < 0: return false
@@ -132,9 +140,9 @@ func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:
 		push_error("Scans of one table must be of one size")
 		return false
 	while lay.size() < MOST:
-		for list in [lay, look, joint, stone, beside, age, worn, grain, pressed]: list.append(Vector4.ZERO)
+		for list in [lay, look, drift, joint, stone, beside, age, worn, grain, pressed]: list.append(Vector4.ZERO)
 		for list in [low, high]: list.append(Vector3.ZERO)
-	_shared = {"scans": array, "lay": lay, "low_tone": low, "high_tone": high, "look": look, "joint": joint, "stone": stone, "beside": beside, "bands": bands, "band_tones": band_tones, "age": age, "worn": worn, "grain": grain, "pressed": pressed,
+	_shared = {"scans": array, "lay": lay, "low_tone": low, "high_tone": high, "look": look, "drift": drift, "joint": joint, "stone": stone, "beside": beside, "bands": bands, "band_tones": band_tones, "age": age, "worn": worn, "grain": grain, "pressed": pressed,
 		"broad_scan": Vector2(far, broad.get("metres", 0.0))}
 	for key in maps: _shared[key] = maps[key]
 	return true

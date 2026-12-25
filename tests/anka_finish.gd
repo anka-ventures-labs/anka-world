@@ -42,8 +42,9 @@ func small_things() -> void:
 	var laid := Paving.new()
 	var scan := "asphalt"
 	var row := {"scan": scan, "metres": 2.0, "low": [0.4, 0.4, 0.4], "high": [0.6, 0.6, 0.6]}
-	check(laid.open("res://assets/finish/common", {"road": row, "pavement": row, "path": row.merged({"grain": 1.0}), "slabs": row.merged({"over": true, "joint": [0.4, 0.8, 0.01, 0.0], "kerbside": [5.0, 0.4, 0.4]})}), "no paving")
+	check(laid.open("res://assets/finish/common", {"road": row, "pavement": row, "path": row.merged({"grain": 1.0, "drift": {"tint": [1.5, 1.05, 0.95], "metres": 11}}), "slabs": row.merged({"over": true, "joint": [0.4, 0.8, 0.01, 0.0], "kerbside": [5.0, 0.4, 0.4]})}), "no paving")
 	check(Array(laid._shared.grain).slice(0, 5).map(func(v): return v.w) == [0.0, -1.0, -1.0, 1.0, 0.0] and laid._shared.beside[3] == Vector4(5.0, 0.4, 0.4, 0.0) and laid._shared.beside.size() == Paving.MOST, "who gives way to a forecourt")
+	check(laid._shared.drift[2] == Vector4(1.5, 1.05, 0.95, 11.0) and laid._shared.drift[0] == Vector4.ZERO and laid._shared.drift.size() == Paving.MOST, "Which row drifts, and how")
 	# Two cracks are two ribbons, as long as they are, and lie face up.
 	var holder := Node3D.new()
 	Seams.lay(holder, PackedFloat32Array([0, 1, 0, 0.05, 3, 1, 1, 0, 0.05, 1, 2, 1, 0.2, 0.05, 1, 5, 1, 5, 0.01, 2, 5, 1, 6, 0.01, 0]))
