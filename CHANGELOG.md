@@ -763,3 +763,10 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   `onward/origin.gdshaderinc` lies at the root as `origin.gdshaderinc`, beside `threads.gd`. `vehicles/bodywork.gd` with its six shaders and `wet.gdshaderinc` is a module, `dressing`, since petrol pumps and charging posts wear those finishes too, and people are read with it.
 - `vehicles/bodywork.gd` still leads to it, for places that load it from there. It extends the new one, so whoever tests or types `car.body` against it loads the new path. The shaders and `origin.gdshaderinc` have no such file at their old path. No place on the fourteen newest branches of Wanderlust names them.
 - `tests/circles.py` names a circle for every module that is in one, with the files that close it, and fails. It also fails when something at the root needs a module, and when a path leads nowhere. `--who` shows who needs whom. On the commit before this it names seven circles. Data files, scenes and `class_name` are not followed; the addon has no scenes and no `class_name`.
+
+## A drape hides its sheer · 25 December 2026
+
+- `handling/drape.gdshader` is opaque. It wrote `ALPHA`, so in the Compatibility renderer on Apple and phone chips the sheer behind it was drawn in front. Forward+ and software renderers looked right.
+- `handling/sheer.gdshader` draws every sheer. One without `daylight: true` looks as before.
+- `tests/anka_curtains_views.gd` paints the sheer red and looks at the drape. It fails on the shader before this, in Compatibility on a Mac.
+- Two lessons: this one, and lamps that a VoxelGI takes although their bake mode says no.
