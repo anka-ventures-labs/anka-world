@@ -3,6 +3,7 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 // Long cracks in asphalt, open or sealed with a band of bitumen, as ribbons over the road: too thin and too long for a scan or a map. seams.gd builds them.
 #include "../vegetation/vegetation.gdshaderinc"
 #include "../weather/wet.gdshaderinc"
+#include "../finite.gdshaderinc"
 varying vec3 at;
 
 void vertex() {
@@ -15,9 +16,10 @@ void vertex() {
 
 // UV: metres across from the middle, and along. UV2: how wide it is, metres, and 1 where it was sealed.
 void fragment() {
+	if (!anka_somewhere(at)) discard;
 	float wide = UV2.x, sealed = UV2.y;
-	float pixel = max(length(dFdx(at.xz)), length(dFdy(at.xz)));
-	float across = max(fwidth(UV.x), 1e-4);
+	float pixel = anka_bounded(max(length(dFdx(at.xz)), length(dFdy(at.xz))));
+	float across = max(anka_bounded(fwidth(UV.x)), 1e-4);
 	// Nobody pours a straight edge, and no crack is as wide here as there.
 	float rag = anka_patch(vec2(UV.y, 3.0 + UV2.x * 50.0), 0.16, 81u) * 0.7 + anka_patch(vec2(UV.y, 9.0), 0.06, 82u) * 0.3;
 	float own = wide * mix(mix(0.25, 1.35, rag), mix(0.8, 1.2, rag), sealed);
