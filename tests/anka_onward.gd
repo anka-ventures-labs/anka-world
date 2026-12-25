@@ -62,6 +62,7 @@ func run() -> void:
 		if failed == 0: print("ANKA ROAD ENDS OK")
 		quit(1 if failed else 0)
 		return
+	for name in OS.get_cmdline_user_args().slice(1): soon(work.path_join(name))
 	for name in OS.get_cmdline_user_args().slice(1): await over(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA ONWARD OK")
 	quit(1 if failed else 0)
@@ -120,11 +121,41 @@ func ending(folder: String) -> void:
 	road.free()
 
 
+# Whoever does not want to wait for the stretch after this one begins without it. It comes by itself, and not before it is whole.
+func soon(folder: String) -> void:
+	var known: Dictionary = read(folder.path_join("known.json"))
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "hills": [{"file": folder.path_join("far"), "at": [0, 0]}]}
+	root.add_child(road)
+	road.open(folder.path_join("road.json"), folder.path_join("stretches"))
+	road.fetch = 500.0
+	var gate := in_world(known.gate)
+	var at := gate + (Vector3(0, 0, -300) if known.side == 3 else Vector3(-300, 0, 0))
+	expect(road.start("one", at, 100.0) and road.stretches.size() == 1 and road.here.complete(at) and road.hills.complete(), "It waits for the next stretch, or is not whole itself")
+	var until := Time.get_ticks_msec() + 20000
+	while Time.get_ticks_msec() < until and not (road.stretches.has("two") and road.stretches.two.visible):
+		road.follow(1 / 60.0, at)
+		if road.stretches.has("two"): expect(not road.stretches.two.visible or road.stretches.two.complete(at), "The next stretch is seen before it is whole")
+		OS.delay_msec(2)
+	expect(road.stretches.has("two") and road.stretches.two.visible, "The next stretch does not come")
+	road.free()
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}}
+	root.add_child(road)
+	road.open(folder.path_join("road.json"), folder.path_join("stretches"))
+	road.fetch = 500.0
+	expect(road.start("one", at, 400.0) and road.stretches.size() == 2 and road.stretches.two.visible, "What is near is not there from the start")
+	road.free()
+
+
 func over(folder: String, plants: String) -> void:
 	var known: Dictionary = read(folder.path_join("known.json"))
 	var south: bool = known.side == 3
+	var kinds := {"folder": plants, "scrub": ["ball"], "trees": ["storeys", "round"]}
+	# The other road's look knows nothing of what grows below trees.
+	if south: kinds.under = ["row", "ball"]
 	road = Road.new()
-	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "plants": {"folder": plants, "scrub": ["ball"], "trees": ["storeys", "round"]},
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "plants": kinds,
 		"hills": [{"file": folder.path_join("far"), "at": [0, 0]}]}
 	if known.sea: road.look.sea = {"level": 0.0, "wind": 6.0, "way": [1, 0], "swell": 1.0, "length": 90.0}
 	root.add_child(road)
@@ -173,6 +204,20 @@ func over(folder: String, plants: String) -> void:
 	var whole: PackedFloat32Array = road.grown.trees(box)
 	expect(whole.size() / 8 >= 6 and whole.size() / 8 <= 8, "%d trees where 7 are" % (whole.size() / 8))
 	for i in range(0, whole.size(), 8): expect(whole[i] == 1.0 and absf(whole[i + 2] - road.height_at(whole[i + 1], whole[i + 3])) < 1.0, "A tree of another kind, or in the air")
+
+	# So does what stands below them, and nowhere else.
+	expect((road.under != null) == south, "Something grows below the trees, or nothing does")
+	if south:
+		var ferns: PackedFloat32Array = road.grown.under(box)
+		var halves := 0
+		for half in [Rect2(box.position, Vector2(300, gate.z - box.position.y)), Rect2(box.position.x, gate.z, 300, box.end.y - gate.z)]: halves += road.grown.under(half).size()
+		expect(ferns.size() / 8 > 40 and halves == ferns.size(), "%d ferns, and %d in both halves" % [ferns.size() / 8, halves / 8])
+		for i in range(0, ferns.size(), 8):
+			var beside := INF
+			for k in range(0, whole.size(), 8): beside = minf(beside, Vector2(ferns[i + 1] - whole[k + 1], ferns[i + 3] - whole[k + 3]).length())
+			expect(ferns[i] == 1.0 and absf(ferns[i + 2] - road.height_at(ferns[i + 1], ferns[i + 3])) < 0.1 and (beside < 12.0 or not box.grow(-12).has_point(Vector2(ferns[i + 1], ferns[i + 3]))), "A fern of another kind, in the air or in the open, %.0f m from a tree" % beside)
+		road.under.fill(gate + Vector3.UP * 2)
+		expect(road.under.counts().plants > 0, "Nobody sees them")
 
 	# A car that drives itself over the line. Everything stays where it is on the map, whatever the world's numbers say.
 	var ride := Ride.new()

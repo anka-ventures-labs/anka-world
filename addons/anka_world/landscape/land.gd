@@ -123,8 +123,12 @@ func follow(at: Vector3) -> void:
 	if is_inside_tree(): at -= global_position
 	var here := Vector2((at.x - x) / cell, (at.z - z) / cell) - Vector2.ONE * PIECE * 0.5
 	_left.sort_custom(func(a, b): return here.distance_squared_to(a) < here.distance_squared_to(b))
-	# The threads get the heights and nothing of this node: Godot refuses to free whoever has a method running elsewhere.
-	var batch := _left.slice(0, 8)
+	_make(_left.slice(0, 8))
+	_left = _left.slice(8)
+
+
+# The threads get the heights and nothing of this node: Godot refuses to free whoever has a method running elsewhere.
+func _make(batch: Array) -> void:
 	var made := []
 	made.resize(batch.size())
 	var from := heights
@@ -134,7 +138,6 @@ func follow(at: Vector3) -> void:
 	only.end = Vector2i(mini(floori((own.end.x - x) / cell), columns), mini(floori((own.end.y - z) / cell), rows))
 	# Nobody sees through that much water, and waves never bare it.
 	var deep := water - 3.0
-	_left = _left.slice(8)
 	_batch = batch
 	_made = made
 	_task = WorkerThreadPool.add_group_task(func(k): made[k] = _piece(batch[k], from, taken_, blind, only, deep), batch.size())
@@ -142,9 +145,11 @@ func follow(at: Vector3) -> void:
 
 ## All of it at once: for a first picture, behind a curtain.
 func fill(at: Vector3) -> void:
-	while not complete():
-		_wait()
-		follow(at)
+	_wait()
+	if _left.is_empty(): return
+	_make(_left)
+	_left = []
+	_wait()
 
 
 func _wait() -> void:

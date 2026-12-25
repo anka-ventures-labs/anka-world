@@ -8,7 +8,7 @@ For plants that are known by place and kind, such as street trees. `vegetation/`
 | `grove.gd` | Every plant in one of three forms by distance: leaf by leaf, a tenth of that, two panes. Forms trade places pixel by pixel |
 | `leaf.gdshader`, `stem.gdshader`, `far.gdshader` | Their looks. `far_air.gdshader` is the last with its own air, for `thicket.gd`: whatever writes FOG loses the haze of its surroundings. `sway.gdshaderinc` holds the wind and the change of form that all share |
 | `thicket.gd` | The same plants by the hundred thousand, such as the scrub on a hillside. They grow round the eye on other threads, each with its own height, breadth and tone. `open()` again begins anew, and the new materials want light and air again |
-| `growth.gd` | Tells `thicket.gd` what `tools/landscape/growth.py` found in a survey, birds where they can sit (`perches`), the wind how many leaves are near (`leafy`), and which picture shows the ground under trees (`below`) |
+| `growth.gd` | Tells `thicket.gd` what `tools/landscape/growth.py` found in a survey, birds where they can sit (`perches`), the wind how many leaves are near (`leafy`), which picture shows the ground under trees (`below`), and where ferns and their like stand below them (`under`), if the plan of the tool asked for any |
 | `lawn.gd`, `lawn.gdshader`, `turf.gdshader` | A grid of tufts that travels with the eye, wherever a map from above says lawn or weeds. With `"turf": FOLDER`, made by `tools/planting/turf.py`, they are photographs of scanned blades, 3 to 5 cm high, thin over the closed picture of the ground, in its mean colour, a few longer ones at kerbs, for three quarters of the triangles. Give `low` and `high` as the row of the ground has them. Patches one sees from afar are the ground's own (`patches`) |
 
 ```gdscript
@@ -39,6 +39,8 @@ edges of leaves are no longer smoothed by the leaves themselves.
 In a wood the shade is the price. Between tall redwoods in Big Sur a frame took 38 ms and 11 without any shade. A map of 4096 for the sun is painted over by every bough on the way to it, and with
 `lights_and_shadows/directional_shadow/size=2048` the same frame takes 17, and 15.6 with `near` at 24 m. The spots of light on the road become a little softer. Fewer triangles in the shade, by letting the pictures of far trees throw it, saved 0.3 ms
 more and was not kept: from 40 m on it turned spots of light into patches. Godot goes to the next power of two, so 3072 is 4096.
+
+Ferns below those trees, up to one on a square metre and drawn for 80 m, cost 0.4 to 0.6 ms there, with a scanned litter on the ground (69 near, 410 farther, 171,000 triangles).
 
 `shade` is how far plants throw shade, for `thicket.gd`. Bushes need 50 m. It ends at `mid` at the latest, and nothing beyond throws any, `far_shadows` or not. Trees need it as far as they are drawn, which is what happens without the setting.
 
