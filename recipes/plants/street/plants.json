@@ -150,9 +150,9 @@
     "height": 0.22,
     "sprays": 9,
     "tone": [
-     0.25,
-     0.38,
-     0.13
+     0.33,
+     0.46,
+     0.19
     ]
    },
    "leaf_size": 0.2,
@@ -164,7 +164,7 @@
     4
    ],
    "wall": 2.0,
-   "from": "estimate, as in data/green.json of Ocean Park"
+   "from": "size: estimate, as in data/green.json of Ocean Park. Colour: that of `ball`, whose leaves are of the same scan and measured on a photograph. No photograph shows this hedge beside a lawn by day"
   },
   "ball": {
    "form": "bush",
@@ -979,7 +979,7 @@
   "fan": {
    "form": "palm",
    "species": "Washingtonia, fan palm with a skirt of old leaves",
-   "from": "Newone - first blue VinFast VF 9 Plus 6 seats 03, camera solved: the four nearest palms of the avenue stand some 6 m apart in depth from 36 m on, as their spacing says. All four then come to the same: top 8.7 m up, the stalks part at 6.7, old leaves hang down to 4.3, 4.6 to 5.3 m across. Single stiff fans with sky between them, blades free over two thirds of their length",
+   "from": "Newone - first blue VinFast VF 9 Plus 6 seats 03, camera solved: the four nearest palms of the avenue stand some 6 m apart in depth from 36 m on, as their spacing says. All four then come to the same: top 8.7 m up, the stalks part at 6.7, old leaves hang down to 4.3, 4.6 to 5.3 m across. Single stiff fans with sky between them, blades free over two thirds of their length. Tone: the crowns on 02, 03 and 04 under a closed sky, 0.10 to 0.18 of the light of the sky and some 0.5 of that of the lawn. With 0.032 for the leaf ours came to 0.28 of the lawn, so twice that, for the old leaves as well",
    "height": 6.6,
    "reach": 2.75,
    "bark": "bark_fan",
@@ -1015,9 +1015,9 @@
      7
     ],
     "tone": [
-     0.155,
      0.215,
-     0.115
+     0.295,
+     0.155
     ],
     "flip": [
      1,
@@ -1054,9 +1054,9 @@
     "roll": 0.55,
     "old": 0.74,
     "old_tone": [
-     0.2,
-     0.21,
-     0.105
+     0.275,
+     0.29,
+     0.145
     ],
     "rib": 0.018,
     "collar": 1.2,
