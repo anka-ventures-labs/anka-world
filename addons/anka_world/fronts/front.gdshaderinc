@@ -519,3 +519,23 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 	if (on && t == ty && d.y > 0.0) seen += lamp * 4.0 * step(abs(fract(at.x / 1.5) - 0.5), 0.06) * step(0.3, fract(at.z / 1.6));
 	return seen;
 }
+
+#ifdef ANKA_HOLES
+// Stretches of wall that something else is drawn in place of: see fronts.gd, `open`.
+const int ANKA_MOST_HOLES = 64;
+uniform int anka_front_holes = 0;
+uniform vec4 anka_front_hole_at[ANKA_MOST_HOLES];   // the lower middle, and half as wide as it is
+uniform vec4 anka_front_hole_way[ANKA_MOST_HOLES];  // along the wall: x and z, and how high
+
+bool anka_hole(vec3 world) {
+	for (int i = 0; i < anka_front_holes; i++) {
+		vec3 d = world - anka_front_hole_at[i].xyz;
+		vec4 way = anka_front_hole_way[i];
+		if (d.y < 0.0 || d.y > way.z || abs(dot(d.xz, way.xy)) > anka_front_hole_at[i].w) continue;
+		// What hangs before it goes with it, and the rooms behind it too.
+		float out_ = dot(d.xz, vec2(-way.y, way.x));
+		if (out_ > -1.6 && out_ < 2.4) return true;
+	}
+	return false;
+}
+#endif

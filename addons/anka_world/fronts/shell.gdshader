@@ -32,6 +32,9 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef ANKA_HOLES
+	if (anka_hole((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) discard;
+#endif
 	int palette = v_what.x;
 	vec4 t[12];
 	for (int i = 0; i < 12; i++) t[i] = texelFetch(anka_front_kinds, ivec2(i, v_what.y), 0);

@@ -15,6 +15,10 @@ const WIDE := 10000
 
 ## Openings in outer walls: { at: Vector3, width }.
 var gaps: Array = []
+## Rooms behind walls that broke, on any bearing: {at: Transform3D, the middle of the floor, X along the wall, half: Vector2, along and deep}. Whoever gets through an opening stands on their floor.
+var rooms: Array = []
+## Which stretches of a wall are open at the foot, by its number: pairs of metres from its first end. See ruins.gd.
+var breaches := {}
 ## What moves and stops only those who walk, such as cars: name -> { at, size, rotation }, as in `blocks`.
 var bodies := {}
 var kerb := 0.0
@@ -85,12 +89,37 @@ func add_walls(rows: Array) -> void:
 	_sort_walls(first)
 
 
+# What still stands of a wall that broke, or all of it.
+func _stretches(i: int) -> Array:
+	var w := wall(i)
+	if not breaches.has(i): return [w]
+	var out := []
+	var long: float = w[0].distance_to(w[1])
+	var from := 0.0
+	for open_ in breaches[i] + [Vector2(long, long)]:
+		if open_.x - from > 0.01: out.append([w[0].lerp(w[1], from / long), w[0].lerp(w[1], open_.x / long)])
+		from = open_.y
+	return out
+
+
+func _room(x: float, z: float) -> Dictionary:
+	for one in rooms:
+		var p: Vector3 = one.at.affine_inverse() * Vector3(x, one.at.origin.y, z)
+		if absf(p.x) <= one.half.x and absf(p.z) <= one.half.y: return one
+	return {}
+
+
 func wall(i: int) -> Array:
 	return [Vector2(_walls[i * 5], _walls[i * 5 + 1]), Vector2(_walls[i * 5 + 2], _walls[i * 5 + 3])]
 
 
 ## What lies there: one of the words above.
 func kind(x: float, z: float) -> int:
+	if rooms and _room(x, z): return FLUSH
+	return _drawn(x, z)
+
+
+func _drawn(x: float, z: float) -> int:
 	var key := Vector2i(floori(x / size), floori(z / size))
 	if not _rows.has(key): return NOTHING
 	var n := roundi(size / cell)
@@ -139,6 +168,9 @@ func base(x: float, z: float) -> float:
 func floor_height_at(p: Vector3) -> float:
 	var y := height(floors, p)
 	if not is_nan(y): return y
+	if rooms:
+		var one := _room(p.x, p.z)
+		if one: return one.at.origin.y
 	var what := kind(p.x, p.z)
 	# Off the road the open ground goes on, and below a bridge it always did.
 	if beyond and (what == NOTHING or below(p)): return beyond.floor_at(p.x, p.z)
@@ -251,16 +283,16 @@ func hit(from: Vector3, to: Vector3, radius: float) -> int:
 				if seen.has(i): continue
 				seen[i] = true
 				if _feet[i] > from.y + HEAD: continue
-				var w := wall(i)
-				var pair := Geometry2D.get_closest_points_between_segments(a, b, w[0], w[1])
-				var d := pair[0].distance_to(pair[1])
-				if d >= least: continue
-				# On the way out of it. Who only stands there is not.
-				var now := Geometry2D.get_closest_point_to_segment(a, w[0], w[1]).distance_to(a)
-				if a != b and d >= now - HAIR and Geometry2D.get_closest_point_to_segment(b, w[0], w[1]).distance_to(b) >= now - HAIR and d > 0.0: continue
-				if gaps.any(func(g): return Vector2(g.at.x, g.at.z).distance_to(pair[1]) < g.width * 0.5 - radius): continue
-				least = d
-				best = i
+				for w in _stretches(i):
+					var pair := Geometry2D.get_closest_points_between_segments(a, b, w[0], w[1])
+					var d := pair[0].distance_to(pair[1])
+					if d >= least: continue
+					# On the way out of it. Who only stands there is not.
+					var now := Geometry2D.get_closest_point_to_segment(a, w[0], w[1]).distance_to(a)
+					if a != b and d >= now - HAIR and Geometry2D.get_closest_point_to_segment(b, w[0], w[1]).distance_to(b) >= now - HAIR and d > 0.0: continue
+					if gaps.any(func(g): return Vector2(g.at.x, g.at.z).distance_to(pair[1]) < g.width * 0.5 - radius): continue
+					least = d
+					best = i
 	return best
 
 
@@ -315,10 +347,10 @@ func body_clear(pose: Transform3D, half: Vector2) -> bool:
 			for n in _near.get(Vector2i(i, j), PackedInt32Array()):
 				if seen.has(n): continue
 				seen[n] = true
-				var w := wall(n)
-				var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
-				var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
-				if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
+				for w in _stretches(n):
+					var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
+					var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
+					if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
 	for b in blocks.values():
 		var size_: Vector3 = b.size
 		if Vector2(b.at.x - pose.origin.x, b.at.z - pose.origin.z).length() > reach + Vector2(size_.x, size_.z).length() * 0.5: continue

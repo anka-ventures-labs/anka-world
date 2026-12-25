@@ -38,6 +38,9 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef ANKA_HOLES
+	if (anka_hole(v_world)) discard;
+#endif
 	int slot = v_what.x, palette = v_what.y;
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	vec3 n = NORMAL;

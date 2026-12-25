@@ -22,6 +22,9 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef ANKA_HOLES
+	if (anka_hole(v_world)) discard;
+#endif
 	if (v_what.y != 11) {
 		vec3 right = normalize((VIEW_MATRIX * vec4(v_right, 0.0)).xyz);
 		float across = abs(dot(NORMAL, right)) > 0.7 ? v_cell.z : v_cell.x;
