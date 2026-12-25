@@ -849,7 +849,7 @@ func crowded(town: Town, work: String) -> void:
 	var draws := fleet.find_children("*", "MultiMeshInstance3D", true, false)
 	var thrown := draws.filter(func(node): return node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	var richer: int = fleet.distant.models.values().filter(func(model): return model.mid != null).size()
-	check(draws.size() == 7 + richer * 2 and thrown.size() == 4 and draws.filter(func(node): return node.layers & 0xFFFFF).size() == 7 + richer, "one draw for each shape and one for its richer copy, with one more that only paint sees, one for its shadow, one for that of its hull, and one for the plates")
+	check(draws.size() == 8 + richer * 2 and thrown.size() == 4 and draws.filter(func(node): return node.layers & 0xFFFFF).size() == 8 + richer, "one draw for each shape and one for its richer copy, with one more that only paint sees, one for its shadow, one for that of its hull, one for the plates and one for the dark under all of them")
 	check(lean > 0.02 and lean < 0.61, "riders lean into bends, %.2f" % lean)
 	var riding := traffic.vehicles.filter(func(v): return v.kind.model == 2 and not v.away)
 	check(fleet.riders.size() >= riding.size() and fleet.riders.size() < riding.size() * 2, "%d people on %d scooters, and nobody on the one at the kerb" % [fleet.riders.size(), riding.size()])

@@ -110,7 +110,8 @@ func add(folder: String, later := false) -> bool:
 	add_child(plain)
 	models[folder] = {"node": node, "mid": null, "low": null, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
-	models[folder].foot = Color(_foot.kind(Car.shaded(sheet)), 0, 0, 0)
+	var numbers := Car.shaded(sheet)
+	models[folder].foot = null if numbers.is_empty() else Color(_foot.kind(numbers), 0, 0, 0)
 	# A richer copy for those a few steps away, if the folder has one of its own: a taxi does not borrow that of the plain car.
 	if not later and richer(folder): give(folder, whole(PackedStringArray([richer(folder)]), sheet, slots))
 	return true
@@ -305,7 +306,7 @@ func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also = {}, s
 	if shadow or how == SHADE: throw(folder, at, plain or how == PLAIN)
 	if how == SHADE: return
 	# A hundred metres off nobody sees it.
-	if how == FINE: (_feet if _now == null else _now.feet).append([at, models[folder].foot])
+	if how == FINE and models[folder].foot != null: (_feet if _now == null else _now.feet).append([at, models[folder].foot])
 	(models[folder] if _now == null else _now)["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also is Dictionary and also else 0])
 
 

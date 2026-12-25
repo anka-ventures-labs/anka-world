@@ -78,6 +78,9 @@ func planted() -> void:
 
 # Light copies have it, all in one draw. The shadow of a whole car and one a hundred metres off have none.
 func vehicles() -> void:
+	# A light copy may say its size and nothing else, or not even that.
+	var plain := Car.shaded({"size": [4.5, 1.85, 1.5]})
+	check(plain.track > 0.5 and plain.axles.x > 100.0 and not plain.has("wheel") and Car.shaded({"size": [1.9, 0.7, 1.1]}).solid < 1.0 and Car.shaded({}).is_empty(), "A sheet with a size alone: %s" % plain)
 	var far := Distant.new()
 	root.add_child(far)
 	for name in ["cars/vinfast_vf3", "bikes/honda_vision"]: far.add("res://assets/" + name)

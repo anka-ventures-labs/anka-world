@@ -127,17 +127,22 @@ func open(folder: String, with := {}) -> void:
 
 ## What the dark below a vehicle is made from, by its sheet: numbers for lighting/foot.gd, fitted to light traced under two cars, a bus and a scooter. See tests/ground_shade.gd.
 static func shaded(of: Dictionary) -> Dictionary:
+	if not of.has("size"): return {}
 	var reach := ends(of)
 	var tall: float = of.size[2]
 	var stands := []
 	var out := {"middle": (reach.y - reach.x) * 0.5, "half_size": Vector2(of.size[1] * 0.5, (reach.x + reach.y) * 0.5 - 0.1), "track": 0.0}
-	for part in of.parts.values():
+	for part in of.get("parts", {}).values():
 		if part.role != "wheel": continue
 		stands.append(part.pivot[2])
 		out.track = maxf(out.track, absf(part.pivot[0]))
 		# Tyres are 0.2 to 0.3 wide, and the wheel keeps its light a little beyond.
 		out.wheel = Vector2(part.radius, 0.11 + part.radius * 0.12)
 	if stands: out.axles = Vector2(stands.min(), stands.max())
+	else:
+		# A light copy may say its size alone. Nobody knows where its tyres stand, so they have no dark of their own, wherever that would be.
+		out.axles = Vector2.ONE * 1e3
+		out.track = 0.0 if of.size[1] < 1.0 else of.size[1] * 0.42
 	# One sees through two wheels, and they are narrower than their handlebars.
 	if out.track == 0.0:
 		out.half_size -= Vector2(0.13, 0.04)
@@ -147,7 +152,9 @@ static func shaded(of: Dictionary) -> Dictionary:
 
 
 func _shade_ground() -> void:
-	under = Foot.one(shaded(sheet))
+	var numbers := shaded(sheet)
+	if numbers.is_empty(): return
+	under = Foot.one(numbers)
 	under.name = "under"
 	add_child(under)
 
