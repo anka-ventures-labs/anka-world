@@ -1,15 +1,23 @@
 extends SceneTree
-# Every script of the engine compiles, also one that builds on another which has changed, and waits for other threads in the one way that cannot stand still. godot --headless --path . --script tests/anka_scripts.gd
+# Every script and every shader of the engine compiles, also one that builds on another which has changed, and scripts wait for other threads in the one way that cannot stand still. godot --headless --path . --script tests/anka_scripts.gd
 
 
 func _initialize() -> void:
 	var bad := 0
 	var many := 0
+	var shaders := 0
 	var folders := ["res://addons/anka_world", "res://starter"]
 	while folders:
 		var folder: String = folders.pop_back()
 		for name in DirAccess.get_directories_at(folder): folders.append(folder.path_join(name))
 		for name in DirAccess.get_files_at(folder):
+			if name.get_extension() == "gdshader":
+				# A shader that does not compile is a white thing on a screen, and without one nobody notices: then Godot knows none of its uniforms.
+				var shader: Shader = load(folder.path_join(name))
+				if shader.get_shader_uniform_list().is_empty() and shader.code.contains("\nuniform "):
+					push_error("Does not compile: " + folder.path_join(name))
+					bad += 1
+				shaders += 1
 			if name.get_extension() != "gd": continue
 			many += 1
 			var script = load(folder.path_join(name))
@@ -24,5 +32,5 @@ func _initialize() -> void:
 			if script is GDScript and script.can_instantiate(): continue
 			push_error("Does not compile: " + folder.path_join(name))
 			bad += 1
-	if bad == 0 and many > 100: print("ANKA SCRIPTS OK: %d" % many)
-	quit(1 if bad or many <= 100 else 0)
+	if bad == 0 and many > 100 and shaders > 50: print("ANKA SCRIPTS OK: %d, and %d shaders" % [many, shaders])
+	quit(1 if bad or many <= 100 or shaders <= 50 else 0)
