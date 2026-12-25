@@ -8,7 +8,8 @@ extends Node3D
 ##   here.fill(eye)
 ##   here.follow(dt, eye)                                                  # every frame, both in the world
 ##
-## In the folder: town/, ground.webp, and if there are any growth.json with floor.webp, shore.json, bridges/*, parked.json, people.json.
+## In the folder: town/, ground.webp, and if there are any growth.json with floor.webp, shore.json, bridges/*, parked.json, people.json,
+## houses/ of tools/houses/scattered.py.
 
 const Town := preload("../streets/town.gd")
 const Land := preload("../landscape/land.gd")
@@ -19,6 +20,7 @@ const Bridge := preload("../streets/bridge.gd")
 const Parked := preload("../streets/lot_cars.gd")
 const Visitors := preload("../people/visitors.gd")
 const Network := preload("../streets/network.gd")
+const Fronts := preload("../fronts/fronts.gd")
 ## What the town draws of open ground, which is the land's to dress.
 const GROUND := ["ground", "grass", "wood", "sand", "path"]
 # Metres from its parked cars and people within which they are looked after.
@@ -43,8 +45,13 @@ var shore := {}
 var parked: Parked
 var visitors: Visitors
 var bridges: Array[Bridge] = []
+## The houses, if somebody measured them. Without, the town draws its own plain ones.
+var houses: Fronts
+var _styles := {}
 var materials: Array[ShaderMaterial] = []
 var _to_come: Array[Callable] = []
+var _look := {}
+var _lit := []
 
 
 ## All of it that needs no scene, or {} if there is no such stretch. `row` is its line in the list of tools/landscape/onward.py, and `look` as for take().
@@ -59,6 +66,7 @@ static func read(from: String, row := {}, look := {}) -> Dictionary:
 		var grown := Growth.new()
 		if grown.open(from.path_join("growth.json"), town_.land.heights): out.growth = grown
 		if out.has("growth") and grown.below: out.below = Surface.picture(from.path_join(grown.below))
+	if FileAccess.file_exists(from.path_join("houses/index.json")): out.houses = JSON.parse_string(FileAccess.get_file_as_string(from.path_join("houses/styles.json")))
 	out.bridges = []
 	var shelf := from.path_join("bridges")
 	if DirAccess.dir_exists_absolute(shelf):
@@ -88,12 +96,14 @@ static func picture(heights: Land.Heights) -> ImageTexture:
 ##   sea        {"level", "wind", "way": [x, z], "swell", "length"}, or none for dry country
 ##   cars, people   shelves for those who stand there: "res://assets/cars", "res://assets/people/lookout"
 ##   bind       a function that gets every new material that shows the air, such as light_rig.gd's bind()
+##   houses     what the fronts of houses are told: a function that gets each new fronts/fronts.gd before its setup()
 ##   scrub      metres from which on the ground itself looks like scrub, as nobody draws it any more
 ##   shade      metres to which the sun's shade is drawn, 100 as Godot has it: directional_shadow_max_distance
 ##   reach      metres to which streets are seen, 4000
 func take(got: Dictionary, look: Dictionary) -> bool:
 	if got.is_empty(): return false
 	folder = got.folder
+	_look = look
 	var row: Dictionary = got.row
 	id = row.get("id", folder.get_file())
 	name = id
@@ -124,6 +134,9 @@ func take(got: Dictionary, look: Dictionary) -> bool:
 	town.materials = look.get("finishes", {}).duplicate()
 	# The town draws the strip beside its roads. It is the same ground.
 	for finish in GROUND: town.materials[finish] = land.material
+	if got.get("houses") is Dictionary:
+		_styles = got.houses
+		_build(look)
 	town.take(got.town)
 	town.footing.beyond = land
 	if water:
@@ -154,6 +167,26 @@ func take(got: Dictionary, look: Dictionary) -> bool:
 	return true
 
 
+# The houses as they were measured, and none of the town's.
+func _build(look: Dictionary) -> void:
+	town.without = []
+	houses = Fronts.new()
+	houses.own = own
+	houses.together = true
+	if look.has("houses"): look.houses.call(houses)
+	add_child(houses)
+	if not houses.setup(_styles, folder.path_join("houses"), look.scans if DisplayServer.get_name() != "headless" else null):
+		houses.free()
+		houses = null
+		return
+	houses.boxes()
+	houses.lie()
+	if _lit: houses.light(_lit[0], _lit[1], _lit[2])
+	town.without = ["wall", "roof"]
+	if look.has("bind"):
+		for mat in houses.materials(): look.bind.call(mat)
+
+
 # Where the road ends for now, all ground that is known is drawn: the half beyond that side as well.
 func _beyond(heights: Land.Heights, side: int) -> Rect2:
 	var low := own.position
@@ -172,6 +205,9 @@ func end_at(side: int) -> void:
 	land.own = own
 	land.take({"heights": land.heights, "taken": land._taken})
 	town.own = own
+	if houses:
+		houses.free()
+		_build(_look)
 	town.take({"folder": town.folder, "plan": town.plan, "footing": town.footing, "land": town.ground})
 	for bridge in bridges: bridge.visible = own.has_point(bridge.middle)
 
@@ -180,6 +216,7 @@ func end_at(side: int) -> void:
 func lie(origin: Vector2i) -> void:
 	position = Vector3(at.x - origin.x, 0, at.y - origin.y)
 	for mat in materials: mat.set_shader_parameter("anka_origin", Vector2(origin))
+	if houses: houses.lie()
 	# Pictures of the ground lie on the ground.
 	var first := Vector2(land.x + position.x, land.z + position.z)
 	var size := Vector2((land.columns - 1) * land.cell, (land.rows - 1) * land.cell)
@@ -203,18 +240,26 @@ func away(from: Vector3) -> float:
 	return p.distance_to(p.clamp(b.position, b.end))
 
 
+## Light on level ground outside, the way to the sun, and the share of rooms with a lamp on: fronts/fronts.gd, light().
+func light(outside: Vector3, sun: Vector3, lit: float) -> void:
+	_lit = [outside, sun, lit]
+	if houses: houses.light(outside, sun, lit)
+
+
 func complete(eye: Vector3) -> bool: return land.complete() and town.complete(eye)
 
 
 ## All that is in sight, at once: behind a curtain.
 func fill(eye: Vector3) -> void:
 	town.fill(eye)
+	if houses: houses.fill(eye - position)
 	land.fill(eye)
 	while _to_come: _to_come.pop_front().call()
 
 
 func follow(dt: float, eye: Vector3) -> void:
 	town.follow(eye)
+	if houses: houses.follow(eye - position)
 	land.follow(eye)
 	if sea: sea.show_at(dt, eye)
 	var far := away(eye)

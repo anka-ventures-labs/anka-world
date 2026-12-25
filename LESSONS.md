@@ -215,6 +215,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 ## Sources
 
 - **A map of houses is years old.** Along one beach road several houses were gone and seven stood on no map. The laser knows: an outline without height is gone, a height without outline is new.
+- **What stands high lies beside itself on the map.** The outlines of a light station on a rock were 5 to 7 m off, all the same way, since whoever drew them had a picture taken at an angle. The laser saw no roof
+  where the map had the house, and it was nearly written off as hidden by trees. Move the outline before giving up on the survey.
+- **A bare slope fits a shed roof to three centimetres.** How well a shape fits says nothing about whether anything stands there. A house under trees had got its roof from the hillside between them, 9 cm off, which looked better than any real one beside it. Ask first what the survey itself calls soil, and how much of the outline stands over it.
+- **A measure of a whole house condemns it for one tree.** An inn 50 m long was thrown out for a redwood over its end. Judge what is left when the tree is gone.
 - **Look at what was seen beside what was made, the worst first.** Four roofs began under the ground and ten new houses were trees. All tests had passed, and one sheet of pictures showed both in a minute.
 - **Cleaning once may uncover more to clean.** Half a palm stood on a roof because the other half, higher still, was cut off after it had been judged. Repeat until nothing changes.
 - **A pattern that is fine on the ground is a flaw on a wall.** Shade sampled in a small pattern looks soft underfoot. Read for a wall it became dark streaks two metres high, and was first taken for dirt, then for the house's own
@@ -302,3 +306,5 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A sign means nothing where it was never tried.** To the infrared, green is what lives. In deep shadow bare rock is as green, since only the blue sky shines there. Before a rule decides over a million points, look at what it says of the ones it is for.
 - **Break the neighbour's wall too, in the test.** Houses fell, holes opened, and every test town had its houses standing alone. In a town with houses wall to wall the neighbour lost its side, a second hole at a corner shut the first, and on a hill no car got through at all. Whoever writes
   the test builds the town that the code was thought out for. Let somebody else build the next one.
+- **Read what the map already says before inventing.** Three circles in an outline were three tanks, and `surface=concrete` stood on the bridges from the first day. Both were thrown away, and what was drawn in their place had been guessed. For each new kind
+  of thing list all that its source says of it, and what of that nobody uses yet.

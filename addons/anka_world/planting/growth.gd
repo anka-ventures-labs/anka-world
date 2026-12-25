@@ -29,6 +29,8 @@ var _blocks := {}
 const Underfoot := preload("../underfoot.gd")
 const BLOCK := 64.0
 const TREE := 6
+# Metres of climb on a metre. Along a steeper face leaves would be drawn out like threads.
+const STEEPEST := 1.8
 
 
 func open(path: String, ground: Object) -> bool:
@@ -117,12 +119,9 @@ func scrub(part: Rect2) -> PackedFloat32Array:
 			var kind := 1.0 if low.size() > 1 and c * 255.0 < _tone[t + 3] else 0.0
 			high *= 0.8 + 0.45 * fposmod(a * 7.0 + b, 1.0)
 			var wide := maxf(high * 1.5, 2.1) * (0.85 + 0.4 * fposmod(b * 5.0 + c, 1.0))
-			# On a slope its lower side still touches the ground.
+			# On a slope it lies along the ground: slopes().
 			var y: float = _ground.height_at(x, z)
-			var east: float = _ground.height_at(x + 0.5, z)
-			var south: float = _ground.height_at(x, z + 0.5)
-			var rise := minf(Vector2(east - y, south - y).length() * 2.0, 1.4)
-			out.append_array([kind, x, y - 0.12 * high - 0.05 - 0.3 * wide * rise, z, c * TAU, high + 0.15 * wide * rise, wide,
+			out.append_array([kind, x, y - 0.12 * high - 0.05, z, c * TAU, high, wide,
 				_tone[t] * 65536.0 + _tone[t + 1] * 256.0 + _tone[t + 2]])
 	return out
 
@@ -156,6 +155,25 @@ func under(part: Rect2) -> PackedFloat32Array:
 				var y: float = _ground.height_at(x, z)
 				# As broad as they are made.
 				out.append_array([float((dice >> 8) % shaded.size()), x, y - 0.04 * high, z, fposmod(a * 5.0 + b * 3.0, 1.0) * TAU, high, 0.0, -1.0])
+	return out
+
+
+## How the ground climbs under each of those rows, a metre to the east and a metre to the south, over the breadth of the plant. Nothing for trees, which stand upright.
+func slopes(what: StringName, rows: PackedFloat32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if what == &"trees": return out
+	out.resize(rows.size() / 4)
+	for i in range(0, rows.size(), 8):
+		var x := rows[i + 1]
+		var z := rows[i + 3]
+		var half := maxf(0.4 * maxf(rows[i + 5], rows[i + 6]), 0.25)
+		var east: float = _ground.height_at(x + half, z)
+		var west: float = _ground.height_at(x - half, z)
+		var south: float = _ground.height_at(x, z + half)
+		var north: float = _ground.height_at(x, z - half)
+		var climb := Vector2(east - west, south - north).limit_length(STEEPEST * 2.0 * half) / (2.0 * half)
+		out[i / 4] = climb.x
+		out[i / 4 + 1] = climb.y
 	return out
 
 

@@ -25,7 +25,7 @@ const TABLE := [
 	["cornice", "cornice_out", "dentil", "crown"],          # a moulding of three steps along the top, with teeth of that width. What stands over the opening: see WORDS
 	["awning", "awning_drop", "bracket", "crown_high"],     # a striped sheet over the opening, how far out and down. Stone arms under a balcony, metres high
 	["ribs", "rib", "rib_wide", "arms"],                     # so many flat pillars in the middle of the cell, how wide each and all of them are, under one capital. Steel arms under the hood, or under a course that stands out as far as an awning does, metres high
-	["course_slot", "slats"]]                               # what a course is made of: `frame` for a steel sheet over the shops. Metres between the grooves of a shutter: 0.53 in a garage door of four sections
+	["course_slot", "slats", "lights", "lights_up"]]        # what a course is made of: `frame` for a steel sheet over the shops. Metres between the grooves of a shutter: 0.53 in a garage door of four sections. Small lights that thin bars cut each pane into, across and up
 const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 0.0, "out": 0.0, "rail": 0, "rail_high": 1.15,
 	"door_left": 0.0, "door_right": 0.0, "door_sill": 0.0, "door_head": 0.0, "panes": 1, "transom": 0.0, "frame": 0.05, "arch": 0.0,
 	"back": 0, "wall": 0, "inner": 0, "room": 4.5, "band": 0.0, "band_out": 0.03, "hood": 0.0, "hood_out": 0.1,
@@ -34,12 +34,14 @@ const DEFAULTS := {"left": 0.0, "right": 0.0, "sill": 0.0, "head": 0.0, "deep": 
 	"facet": 0.0, "facet_wide": 12.0, "facet_high": 16.0, "shelves": 0.5, "line": 0.0, "line_top": 0.0, "led_wide": 0.0, "led_high": 0.0, "proud": 0.0, "pleat": 0.0, "pleat_high": 5.0, "led": 0.3,
 	"washing": 0.0, "plants": 0.0, "shut": 0.0, "screen": 0.0, "signs": 1.0, "cheeks": 1.0, "courses": 0.0, "flutes": 0.0, "panel": 0.0, "panel_over": 0.0,
 	"pilaster": 0.0, "pilaster_out": 0.1, "capital": 0.0, "plinth": 0.0, "course_at": 0.0, "course_high": 0.0, "course_out": 0.08, "quoin": 0.0,
-	"cornice": 0.0, "cornice_out": 0.45, "dentil": 0.0, "crown": 0, "awning": 0.0, "awning_drop": 0.55, "bracket": 0.0, "crown_high": 0.4, "ribs": 0, "rib": 0.3, "rib_wide": 0.0, "arms": 0.0, "course_slot": 2, "slats": 0.08}
+	"cornice": 0.0, "cornice_out": 0.45, "dentil": 0.0, "crown": 0, "awning": 0.0, "awning_drop": 0.55, "bracket": 0.0, "crown_high": 0.4, "ribs": 0, "rib": 0.3, "rib_wide": 0.0, "arms": 0.0, "course_slot": 2, "slats": 0.08, "lights": 1, "lights_up": 1}
 const WORDS := {
 	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4, "iron": 5},
 	"crown": {"none": 0, "flat": 1, "triangle": 2, "arch": 3},
 	"back": {"glass": 0, "louvre": 1, "shutter": 2, "blind": 3, "open": 4},
-	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5, "mansard": 6, "dormer": 7, "lean": 8}}
+	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5, "mansard": 6, "dormer": 7, "lean": 8, "cone": 9}}
+# Metres across a bar between small lights.
+const BAR := 0.024
 const SLOTS := {"wall": 0, "accent": 1, "trim": 2, "frame": 3, "rail": 4, "base": 5, "roof": 6, "sign": 7, "door": 8, "louvre": 9,
 	"glass": 10, "clear": 11, "deck": 12, "plant": 13, "steel": 14, "light": 19, "led": 20, "led b": 21}
 # Things that only some cells have: the shader folds them away by dice.
@@ -232,6 +234,18 @@ static func _cell(s: RefCounted, clear: RefCounted, v: Callable) -> void:
 					var t := float(i) / panes
 					var mid := bl * (1.0 - t) - br * t
 					s.box(at.call(t, 0), at.call(mid - f * 0.5, bs + f, z0), at.call(t, 1), at.call(mid + f * 0.5, -bh - f, z1), 3, "rlf")
+				# Thin bars show from the front only: nobody sees two centimetres from the side.
+				var wide := maxi(int(v.call("lights")), 1) * maxi(panes, 1)
+				for i in range(1, wide):
+					if i * maxi(panes, 1) % wide == 0: continue
+					var t := float(i) / wide
+					var mid := bl * (1.0 - t) - br * t
+					s.box(at.call(t, 0), at.call(mid - BAR * 0.5, bs + f, z0), at.call(t, 1), at.call(mid + BAR * 0.5, -bh - f, z1 - 0.015), 3, "f")
+				var up := int(v.call("lights_up"))
+				for i in range(1, up):
+					var t := float(i) / up
+					var mid := bs * (1.0 - t) - bh * t
+					s.box(at.call(0, t), at.call(bl + f, mid - BAR * 0.5, z0), at.call(1, t), at.call(-br - f, mid + BAR * 0.5, z1 - 0.015), 3, "f")
 				var transom: float = v.call("transom")
 				if transom > 0.0: s.box(o, at.call(bl + f, transom, z0), x, at.call(-br - f, transom + f, z1), 3, "tbf")
 				if spandrel > 0.0: s.box(o, at.call(bl + f, bs + spandrel, z0), x, at.call(-br - f, bs + spandrel + f, z1), 3, "tbf")
@@ -501,6 +515,18 @@ static func _body(s: RefCounted, kind: Dictionary) -> void:
 			s.quad([c, b, q, q], Vector3(1, 1, 0).normalized(), 6 if inset > 0.0 else 0)
 			# The eaves have a thickness and an underside.
 			s.box(o, Vector3(0, -e, 0), Vector3(1, 0, 1), o, 2, "rlbfk")
+		"cone":
+			# Over a round house: from the middle of the box to a circle that fills it.
+			var many := 24
+			var e := 0.16
+			var top := [Vector3(0.5, 1, 0.5), o]
+			for i in many:
+				var at := [i, i + 1].map(func(k: int) -> Vector3: return Vector3(0.5 + 0.5 * cos(TAU * k / many), 0, 0.5 + 0.5 * sin(TAU * k / many)))
+				var out := Vector3(cos(TAU * (i + 0.5) / many), 0, sin(TAU * (i + 0.5) / many))
+				var low := Vector3(0, -e, 0)
+				s.quad([[at[1], o], [at[0], o], top, top], (out + Vector3.UP * 1.25).normalized(), 6)
+				s.quad([[at[1], low], [at[0], low], [at[0], o], [at[1], o]], out, 2)
+				s.quad([[at[0], low], [at[1], low], [Vector3(0.5, 0, 0.5), low], [Vector3(0.5, 0, 0.5), low]], Vector3.DOWN, 2)
 		"shed":
 			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, 1, 0.3).normalized(), slot)
 			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, -1, -0.3).normalized(), slot)

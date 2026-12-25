@@ -35,4 +35,28 @@ def under(folder, size, at, step, wide, houses=False):
     return out
 
 
+def beyond(folder, size, at, step, wide, most):
+    """How far the middle of every cell lies beyond the strips that `under` fills, in metres: 0 in them, and `most` for all that is as far or farther."""
+    folder = Path(folder)
+    changes = folder / "changes.json"
+    town = Map(folder / "map.osm", json.loads(changes.read_text()) if changes.is_file() else None)
+    town.place(json.loads((folder / "map.json").read_text())["box"])
+    out = np.full(size, float(most))
+    for way in town.ways:
+        tags, line = town.tags.get(way, {}), town.line(way)
+        r = wide(tags) if "highway" in tags else 0
+        if not r > 0 or len(line) < 2: continue
+        # Piece by piece: a long road has few cells beside it and many in the box around it.
+        for a, b in zip(line, line[1:]):
+            low, high = np.minimum(a, b) - r - most, np.maximum(a, b) + r + most
+            i0, j0 = (max(math.ceil((low[k] - at[k]) / step), 0) for k in (0, 1))
+            i1, j1 = (min(math.floor((high[k] - at[k]) / step) + 1, size[1 - k]) for k in (0, 1))
+            if i0 >= i1 or j0 >= j1: continue
+            x, z = np.meshgrid(at[0] + np.arange(i0, i1) * step - a[0], at[1] + np.arange(j0, j1) * step - a[1])
+            u, v = b[0] - a[0], b[1] - a[1]
+            t = np.clip((x * u + z * v) / max(u * u + v * v, 1e-12), 0, 1)
+            out[j0:j1, i0:i1] = np.minimum(out[j0:j1, i0:i1], np.maximum(np.hypot(x - t * u, z - t * v) - r, 0))
+    return out
+
+
 def bridged(tags): return tags.get("bridge", "no") != "no"

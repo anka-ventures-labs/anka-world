@@ -230,6 +230,7 @@ an aerial photograph, and dresses them in styles of the place. Along Malibu's be
 1. Do the width of the road first. The houses begin where the pavement ends.
 2. Look at the sheets before dressing anything. A wrong roof is seen there in a second, and in the game never.
 3. Take the old houses out of everything that knew them: walls to bump into, shade on the ground, sound, gardens, the paths of people.
+   In open country [`scattered.py`](tools/houses/README.md#houses-that-stand-alone-each-on-ground-of-its-own) does it for every house of a stretch, and the town's own boxes go by themselves.
 4. Drive past in both directions, walk behind the houses, and look again at night.
 
 ### Car parks and yards

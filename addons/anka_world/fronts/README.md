@@ -55,10 +55,12 @@ One dictionary, usually a JSON file:
 | `course_at`, `course_high`, `course_out`, `course_slot` | A band across the wall. With `course_out` over 0.5 and `arms` it is a sheet of steel over the shops, on brackets |
 | `cornice`, `cornice_out`, `dentil` | Three steps under the head of the cell, with teeth. A balcony of the storey above may stand on it |
 | `surround`, `crown`: `flat`, `triangle`, `arch`, `crown_high` | A frame of stone round the opening, and what lies on it |
+| `lights`, `lights_up` | Thin bars that cut each pane into so many small lights across, and the window into so many up |
 | `slats` | Metres between the grooves of a `shutter`, 0.08 for a rolling one. 0.5 makes the sections of a garage door, and more than the door is high a plain leaf |
 | `quoin` | Corner stones, long and short by turns |
 | `awning`, `awning_drop` | Cloth over a shop in the stripes of slot 27, on arms |
 | `rail: "iron"`, `bracket` | Bellied bars every 0.13 m, and stones under the slab |
+| `body: "cone"` | The pointed roof of a round house, from the middle of its square to a circle that fills it |
 | `body: "mansard"`, `"dormer"` | A steep roof with `inset` below and `inset_deep` above, and a window in it. In `roof` of a style `"every": 3.0` sets one for each three metres of the front |
 
   Near by these are geometry with a shadow. As a strip far off they are drawn into the quad, with the shade below them, at no cost in triangles. `dry_coast` has `palazzo` as an example.
