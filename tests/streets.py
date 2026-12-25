@@ -1,6 +1,8 @@
 """An invented quarter, built twice: on the level where they drive on the right, and moved, turned and on a slope where they
 drive on the left. No real place is in here."""
+import contextlib
 import hashlib
+import io
 import json
 import math
 import shutil
@@ -352,15 +354,18 @@ def messy(work):
     from tools.streets import stamp
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools/play"))
     import check as checks
+    def quietly():
+        """What it says of the towns below, without its words: they would read like a failure of this test."""
+        with contextlib.redirect_stdout(io.StringIO()): return checks.towns(place)
     place = work / "stamped"
     shutil.rmtree(place, ignore_errors=True)
     shutil.copytree(made, place / "data/town")
     plan = json.loads((made / "town.json").read_text())
-    assert stamp.older(made) is None and checks.towns(place) == [], "a town just built passes for older than its tools"
+    assert stamp.older(made) is None and quietly() == [], "a town just built passes for older than its tools"
     (place / "data/town/town.json").write_text(json.dumps({**plan, "tools": "0123456789abcdef"}))
-    assert "other tools" in stamp.older(place / "data/town") and checks.towns(place) == ["data/town"], "a town of other tools is not noticed"
+    assert "other tools" in stamp.older(place / "data/town") and quietly() == ["data/town"], "a town of other tools is not noticed"
     (place / "data/town/town.json").write_text(json.dumps({k: v for k, v in plan.items() if k != "tools"}))
-    assert "does not say" in stamp.older(place / "data/town") and checks.towns(place) == [], "one from before the mark fails, or nothing is said of it"
+    assert "does not say" in stamp.older(place / "data/town") and quietly() == [], "one from before the mark fails, or nothing is said of it"
     # What is not an earlier town stays.
     kept = work / "kept"
     shutil.rmtree(kept, ignore_errors=True)

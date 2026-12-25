@@ -530,7 +530,8 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 			_put_far(row, model, sheet, at, size, away, now)
 			continue
 		if _model_of.get(id, -1) != row.model:
-			if made or _rests > 0:
+			# Only whoever has a copy that stands there meanwhile can wait for the others.
+			if made or far and _rests > 0:
 				waits += 1
 				if cars.has(id): cars[id].visible = false
 				if far: _put_far(row, model, sheet, at, size, away, now)

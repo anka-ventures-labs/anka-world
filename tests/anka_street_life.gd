@@ -45,6 +45,7 @@ func run(args: PackedStringArray) -> void:
 	standing(args[0])
 	mirrored(args[0])
 	looked_at(args[0])
+	without_copies()
 	if failed == 0: print("ANKA STREET LIFE OK")
 	quit(mini(failed, 1))
 
@@ -796,6 +797,20 @@ func looked_at(work: String) -> void:
 	check(fleet.cars.has("behind") and fleet.cars.has("behind too") and fleet.waits == 0, "all whole for a picture: " + names.call())
 	check(is_equal_approx(fleet.distant.models.values()[0].node.material_override.get_shader_parameter("coat_rough"), 0.35), "the coat of copies")
 	for node in [fleet, eye, back]: node.free()
+
+
+# Who has no light copy is not there at all until he is whole, so he does not wait: one a frame, without a pause.
+func without_copies() -> void:
+	var fleet := Fleet.new()
+	root.add_child(fleet)
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	var rows := range(4).map(func(i): return {"id": i, "model": 0, "at": Transform3D(Basis(), Vector3(i * 3, 0, -8)), "v": 0.0})
+	fleet.dress([{"folder": OWN, "paints": ["#203070"]}])
+	for i in 4:
+		fleet.show_rows(rows, 0.0, 0.0, eye)
+		check(fleet.cars.size() == i + 1, "%d of %d without copies" % [fleet.cars.size(), i + 1])
+	for node in [fleet, eye]: node.free()
 
 
 # The paint of all vehicles near mirrors one picture of the street: whole ones say where they stand, light copies use it and are in it, and who looks back over his tail sees them.
