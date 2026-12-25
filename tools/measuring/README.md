@@ -105,7 +105,7 @@ python3 tools/measuring/light.py research/light.json photos/ --picture build/vie
 ```
 
 `look.py` wants pairs from one camera and says how to expose. This one takes any photographs in the same weather and asks how many times as bright a white wall is as the road before it, which no exposure explains away. In Ocean Park under a closed sky
-the middle of five photographs is 3.1 and the picture had 2.5: the light on upright surfaces was at fault, not the paint and not the camera. The head of the file has the layout of the list, which names pages and boxes and holds no photograph.
+the middle of five photographs is 3.1 and the picture has 2.5, so exposure alone will not bring the walls up. The tool does not say why: paint, light and curve all can. The head of the file has the layout of the list, which names pages and boxes and holds no photograph.
 
 Read the box of a wall where it is one colour, name it in `plain` if windows or leaves are before it, and take several photographs: the five go from 2.8 to 3.7. A telephone bends bright parts by a curve of its own that nobody undoes here.
 
