@@ -624,8 +624,10 @@ def main(sheets, folder, out, only=None):
     out.mkdir(parents=True, exist_ok=True)
     rows, pictures = {}, []
     names = [n for n in sheets["plants"] if not only or n in only]
-    # Each kind on a processor of its own.
-    with ProcessPoolExecutor(max(1, min(4, len(names)))) as pool:
+    # Each kind on a processor of its own. A scan of a tree takes up to 2 GB while it is read, so only two of those at a time.
+    scan = lambda sheet: sheet.get("scan") or sheet.get("leaf", {}).get("scan", "")
+    scans = any((folder / scan(sheets["plants"][n]) / f"{scan(sheets['plants'][n])}.gltf").exists() for n in names)
+    with ProcessPoolExecutor(max(1, min(2 if scans else 4, len(names)))) as pool:
         for name, (row, seen) in zip(names, pool.map(one, names, [sheets["plants"][n] for n in names], [folder] * len(names), [out] * len(names))):
             for v in row["variants"]: v["far"] = v["far"] + len(pictures) if v["far"] >= 0 else -1
             pictures += seen
