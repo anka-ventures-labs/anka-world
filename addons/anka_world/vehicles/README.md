@@ -36,8 +36,8 @@ func _process(dt):
 | `car.gd` | All of the below for one folder |
 | `distant.gd` | Any number of vehicles some way off at one draw a folder, each with its own paint, lamps and number, from the `far.glb.bin` that `tools/vehicles/far.py` makes |
 | `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
-| `bodywork.gd`, `paint`, `trim`, `glazing`, `lamp` | Finishes by name, from the sheet |
-| `cabin.gd`, `upholstery` | The light that comes in through the glass, seats, steering wheel, screen |
+| `../dressing/` | Finishes by name, from the sheet: paint, trim, glass, lamps, seats. `bodywork.gd` here only leads there |
+| `cabin.gd` | The light that comes in through the glass, seats, steering wheel, screen |
 | `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
 | `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |

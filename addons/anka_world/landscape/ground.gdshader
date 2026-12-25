@@ -3,7 +3,7 @@ shader_type spatial;
 // plants. The photograph alone would be a smear at a walker's feet, a scan alone the same field for kilometres.
 render_mode diffuse_burley;
 #include "../lighting/air.gdshaderinc"
-#include "../onward/origin.gdshaderinc"
+#include "../origin.gdshaderinc"
 
 // Made by tools/landscape/colour.py. Alpha is how green the ground is.
 uniform sampler2D photo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
