@@ -121,6 +121,11 @@ def main(work):
         assert look[1] * h["at"][1] < 0, ("it turns its back on the road", h)
     # Above the road the hill lies against the back, below it against nothing, and there the wall goes down.
     assert by["way/1"]["parts"][0]["soil"][2] > 1.0 and by["way/1"]["parts"][0]["soil"][0] < 0.2 and by["way/2"]["deep"] > 1.0, (by["way/1"], by["way/2"])
+    # A shed at the back of an inn, dug into the hill, leaves its floor where it was. A house that is all low goes down.
+    slope = lambda x, z: np.where(np.asarray(z) > 4, 0.0, 1.0)
+    inn, shed, low = part([-10, -5, 10, 5], "flat", 5.0), part([-2, -8, 2, -5], "flat", 2.8), part([-10, -5, 10, 5], "flat", 2.8)
+    bases = [scattered.settled({"at": [0, 0], "yaw": 0.0, "from": 0.0, "parts": parts}, slope)["base"] for parts in ([inn], [inn, shed], [low])]
+    assert np.allclose(bases, [1.0, 1.0, 0.7], atol=0.01), bases
     # A wall of a storey and a half is one storey if somebody says how low one may be.
     tall = {"houses": [{"id": "t", "at": [0, 0], "yaw": 0.0, "parts": [part([-5, -4, 5, 4], "flat", 4.6)]}]}
     counts = []

@@ -50,6 +50,8 @@ MOST = 11.0       # metres. Three storeys and a roof on a slope
 POOR = 1.5        # metres between a roof and its points. That is a tangle of boughs
 EDGE = 0.5        # metres in from the walls: the laser sees the roof there, and not what lies below
 STANDS = 1.5      # metres over the ground beside it: lower than that is no roof
+SMALL = 0.1       # of a house: so much of it may be lower than a room
+LEAST = 1.2       # metres from the floor to the eaves of that
 LOWEST = 2.1      # no floor so high that the eaves come nearer to it
 
 
@@ -242,8 +244,11 @@ def settled(one, ground):
     # Rather on the high side of its ground, but nobody climbs a ladder to the front door.
     base = min(float(np.quantile(every, 0.8)), float(np.quantile(before, 0.5)) + STEP)
     if "from" in one:
-        lowest = min(p["eave"] for p in one["parts"]) + one["from"]
-        base = max(min(base, lowest - LOWEST), float(every.min()))
+        # A lean-to under the hill may be lower than anybody stands, but it does not pull a whole inn into the ground.
+        eaves = sorted((p["eave"] + one["from"], (p["box"][2] - p["box"][0]) * (p["box"][3] - p["box"][1])) for p in one["parts"])
+        less = np.cumsum([a for _, a in eaves])
+        lowest = eaves[int((less > SMALL * less[-1]).argmax())][0]
+        base = max(min(base, lowest - LOWEST, eaves[0][0] - LEAST), float(every.min()))
     by = one.get("from", base) - base
     # On top of another one there is no soil.
     if "over" in one: return {**{k: v for k, v in one.items() if k != "over"}, "base": round(base + one["over"], 2), "deep": 0.0}
