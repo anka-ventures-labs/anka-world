@@ -170,6 +170,9 @@ func dress(town: Node3D) -> void:
 	var maps := {}
 	for key in book.maps: maps[key] = Vector4(book.maps[key][0], book.maps[key][1], book.maps[key][2], book.maps[key][3])
 	for pair in [["land", "land"], ["near_", "near"], ["mend", "mend"]]: maps[pair[0]] = Paving.map(_folder.path_join(pair[1] + ".bin"), pair[0] != "near_")
+	# Where a lawn is large enough to drift, if the place says so.
+	var drifts := _folder.path_join("drifts.bin")
+	if FileAccess.file_exists(drifts): maps.drifts = _drifts(drifts)
 	maps.pools = true
 	maps.lean = cheap
 	if not paving.open(_assets.path_join("common"), how.ground.rows, maps, how.ground.broad): return
@@ -452,6 +455,19 @@ func _sweep(eye: Vector3) -> void:
 		for k in by[i].size(): _heaps[i].multimesh.set_instance_transform(k, by[i][k])
 
 
+## What a lawn.gd of the place's own is told of the drift from place to place. Empty if the folder has no drifts.bin.
+func drifting() -> Dictionary:
+	var town: Array = book.maps.town
+	return {"drifts": paving._shared.drifts, "drifts_town": Vector4(town[0], town[1], town[2], town[3])} if paving._shared.has("drifts") else {}
+
+
+static func _drifts(path: String) -> ImageTexture:
+	var image := Image.new()
+	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+	image.convert(Image.FORMAT_R8)
+	return ImageTexture.create_from_image(image)
+
+
 ## Whatever stands on the ground, for feet and wheels: streets/footing.gd.
 func furnish(footing: RefCounted) -> void:
 	var rounds := []
@@ -469,7 +485,7 @@ func furnish(footing: RefCounted) -> void:
 		var row: Dictionary = how.ground.rows.grass
 		var at: Array = book.maps.town_near
 		add_child(lawn)
-		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high), "drift": Paving.drift_of(row)})
+		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high), "drift": Paving.drift_of(row)}.merged(drifting()))
 
 
 ## Who is in the streets, for streets/life.gd: what the pack says of it, with the cars, bikes and people that lie in the place's assets. `without`: a car

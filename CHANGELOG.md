@@ -1226,3 +1226,6 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - `campus` and `estate` have no edge: walks, beds, benches and groups of trees. Estates are never taken from the map by themselves; name them in `rules.json`.
 - `tools/streets/fetch.py` asks for the outlines of these places as well. Maps that it brought before today lack them: fetch again. Those from `overture.py` have them.
 - `tests/grounds.py`: a plot with a bend, a hole and a street through it, with a pond on its corner and a temple in it. `tests/finish.py`, `tests/anka_finish.gd`: a school in a town.
+## A small lawn need not drift · 25 December 2026
+
+- A place may write `drifts.bin` beside `land.bin`, as large: how much of a row's `drift` a lawn has there, 0 to 255. Stretches of colour some metres wide are right on a meadow and read as stains on a lawn of twenty metres. Ground and blades follow it, and `finish.drifting()` gives it to a `lawn.gd` of the place's own. Without the file all is as before.

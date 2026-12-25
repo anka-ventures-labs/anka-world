@@ -44,6 +44,7 @@ Ground that has been in use, all of it off unless a row says so:
 | Map | Red | Green | Blue |
 | --- | --- | --- | --- |
 | `land.bin`, a square metre each | row of the table, 255 for `split` | bearing of the nearest street, 255 for half a turn | nothing, and not on the card |
+| `drifts.bin`, as `land.bin`, only if a place writes one | how much of its `drift` a lawn has there, 255 for all | nothing | nothing |
 | `near.bin`, finer | metres to the middle of the lane × 100 | metres to the kerb × 40 | metres to a wall × 32 |
 | `mend.bin`, finer | metres into a trench | its number | nothing, and not on the card |
 | `lies.bin`, a square metre each | what lies there, one of `Paving.LIES` | | |

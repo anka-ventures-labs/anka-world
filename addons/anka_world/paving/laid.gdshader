@@ -39,6 +39,8 @@ uniform sampler2D near_ : filter_linear, repeat_disable;
 // Where red says 255, ground within x metres of a kerb or y of a wall is row `split_rows.x`, the rest is y, with an edging of row z between.
 uniform vec2 split = vec2(3.0, 3.5);
 uniform ivec3 split_rows = ivec3(0);
+// How much of its drift a lawn has there, over the same ground as `land`: 0 on small ones. White, and all of it, if nobody says.
+uniform sampler2D drifts : hint_default_white, filter_linear, repeat_disable;
 // What each of the two covers: corner and size, metres.
 uniform vec4 town = vec4(-1.0, -1.0, 2.0, 2.0);
 uniform vec4 town_near = vec4(-1.0, -1.0, 2.0, 2.0);
@@ -152,7 +154,7 @@ void fragment() {
 		colour = mix(mean, hue, 0.6) * even * anka_grain(light, grain[r].x) * mix(0.93, 1.07, anka_patch(at.xz, 1.3, 23u));
 	}
 	colour *= mix(1.0 - look[r].z, 1.0 + look[r].z, patch_);
-	if (!upright) colour *= anka_lawn_tint(at.xz, drift[r]);
+	if (!upright && drift[r].w > 0.0) colour *= anka_lawn_tint(at.xz, drift[r], texture(drifts, where).r);
 	float rough = mix(look[r].x, look[r].y, t);
 	slope *= lay[r].w;
 	// Cracks are darker than any stone in the asphalt.

@@ -46,6 +46,19 @@ func small_things() -> void:
 	check(laid.open("res://assets/finish/common", {"road": row, "pavement": row, "path": row.merged({"grain": 1.0, "drift": {"tint": [1.5, 1.05, 0.95], "metres": 11}}), "slabs": row.merged({"over": true, "joint": [0.4, 0.8, 0.01, 0.0], "kerbside": [5.0, 0.4, 0.4]})}), "no paving")
 	check(Array(laid._shared.grain).slice(0, 5).map(func(v): return v.w) == [0.0, -1.0, -1.0, 1.0, 0.0] and laid._shared.beside[3] == Vector4(5.0, 0.4, 0.4, 0.0) and laid._shared.beside.size() == Paving.MOST, "who gives way to a forecourt")
 	check(laid._shared.drift[2] == Vector4(1.5, 1.05, 0.95, 11.0) and laid._shared.drift[0] == Vector4.ZERO and laid._shared.drift.size() == Paving.MOST, "Which row drifts, and how")
+	# How much of it a lawn has from place to place is a map that a place may write. Ground and blades are told the same, or neither.
+	var share := ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_R8))
+	for told in [{}, {"drifts": share}]:
+		var ground := Paving.new()
+		ground.open("res://assets/finish/common", {"grass": row}, told.merged({"town": Vector4(-4, -4, 8, 8)}))
+		var whole := Finish.new()
+		whole.paving = ground
+		whole.book = {"maps": {"town": [-4, -4, 8, 8]}}
+		var blades := preload("res://addons/anka_world/planting/lawn.gd").new()
+		blades.setup(share, Vector4(0, 0, 8, 8), {"drift": Vector4(1.5, 1, 1, 9)}.merged(whole.drifting()))
+		check(ground.material("grass").get_shader_parameter("drifts") == told.get("drifts") and blades.material.get_shader_parameter("drifts") == told.get("drifts"), "Ground and blades know another drift")
+		check(told.is_empty() or blades.material.get_shader_parameter("drifts_town") == Vector4(-4, -4, 8, 8), "The blades look in the wrong place")
+		for node in [whole, blades]: node.free()
 	# Two cracks are two ribbons, as long as they are, and lie face up.
 	var holder := Node3D.new()
 	Seams.lay(holder, PackedFloat32Array([0, 1, 0, 0.05, 3, 1, 1, 0, 0.05, 1, 2, 1, 0.2, 0.05, 1, 5, 1, 5, 0.01, 2, 5, 1, 6, 0.01, 0]))
