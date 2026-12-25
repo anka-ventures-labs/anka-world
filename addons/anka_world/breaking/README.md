@@ -8,7 +8,7 @@ hangs on anything falls, in one lump that may break again where it lands. Knows 
 | --- | --- |
 | `cells.gd` | Cuts a convex solid into cells that fill it exactly and know their neighbours, stretched along a grain if asked |
 | `patterns.gd` | Where the pieces lie: a star of cracks in glass, long splinters in wood, small near the hit in stone |
-| `materials.json` | Glass, wood, brick, concrete, plaster, ceramic: weight, toughness, how much of a blow they take, and what is an estimate |
+| [`../matter.json`](../matter.json) | Glass, wood, brick, concrete, plaster, ceramic: weight, and under `breaks` toughness, how much of a blow they take, and what is an estimate |
 | `breakable.gd` | The thing itself: parts, joints, blows, blasts, weight |
 | `chunk.gd` | A lump of pieces: what still stands, or a body that falls |
 
@@ -20,7 +20,7 @@ wall.skin = brick; wall.inside = broken_brick; wall.mortar = grey      # the fac
 wall.broke.connect(func(at, material, energy, pieces): ...)     # dust and sound
 add_child(wall)
 
-var hit_it: bool = hit.collider.has_meta("breakable") and hit.collider.get_meta("breakable").strike(hit.position, hit.direction, hit.energy, 0.0, hit.collider)
+wall.strike(hit.position, hit.direction, hit.energy, 0.0, hit.collider)
 wall.blast(place, radius, joules_at_one_metre, cover)    # layers of what may stand in its way, 0 for none
 ```
 
@@ -29,8 +29,10 @@ joined. A crate that lies about and is held by nothing gets `lies = true`. `stri
 piece that flies off. Each lump carries `surface` and `breakable` as metadata. Blows are gathered and a lump is made anew once a frame, so a
 thing changes one frame after it was hit.
 
-Give breakables a **layer of their own**, `layer` and `mask`. A brick wall has hundreds of shapes, and `Blast.reach`, which looks at 128, would
-find nobody behind or beside it. Ask it who is hurt before the wall is blown up, or the wall gives no cover.
+A thing hears of bullets, blades and cars by itself, as [blow.gd](../blow.gd) says (`struck`), and of blasts by its group: `weapons/lands.gd` and `streets/bumps.gd` tell it. Without them call `strike` and `blast`.
+
+Give breakables a **layer of their own**, `layer` and `mask`, and tell it `lands.walls`. A brick wall has hundreds of shapes, and a blast that looks for people looks at each of them. Ask who is hurt before
+the wall is blown up, or the wall gives no cover: `lands.gd` does.
 
 ## Needs
 

@@ -128,6 +128,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 ## Tests and builds
 
+- **Jolt counts every triangle in `intersect_shape`.** A car asked for 64 shapes around it, got 64 triangles of its own hull and drove past people as if nobody stood there. A street does the same to a blast. `Blow.around()` puts aside what fills the list and asks again.
+- **A test that says OK may have looked at nothing.** The range's `--break` with a grenade had ended in a script error for days and passed. Print what was seen, and count it.
 - **Godot leaves with 0 after a script error.** Look for `ERROR:` in the output and for a line that says it passed. `tools/play/check.py` does.
 - **An awaited test that breaks hangs.** Always bound the time.
 - **Test in a copy with its own user folder.** Or a test writes over a real trip.
@@ -296,6 +298,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   count it, and a new stretch is looked at from the wheel, with every bridge from its side, before anything else is done with it.
 - **Two that meet are measured alike.** A better way to find a road went into the newest stretch alone, and it met its neighbour, traced the old way, with a kink of 1.8 m. Mended there, the next line had one of 2.2. When a measure gets better, whatever touches
   the new piece is measured again, and one test goes over every line that there is, not only over the new one.
+- **A fix gets the same look as what it mends.** The second look at a review's fixes found a new hole in one: a fast car went straight through a wall that it met off its middle. The shallowest side of an overlap is the side it
+  came through only as long as it moves slowly. Try each new rule for contact at 8 and at 40 m/s, in the middle and at the edge.
 - **A sign means nothing where it was never tried.** To the infrared, green is what lives. In deep shadow bare rock is as green, since only the blue sky shines there. Before a rule decides over a million points, look at what it says of the ones it is for.
 - **Read what the map already says before inventing.** Three circles in an outline were three tanks, and `surface=concrete` stood on the bridges from the first day. Both were thrown away, and what was drawn in their place had been guessed. For each new kind
   of thing list all that its source says of it, and what of that nobody uses yet.

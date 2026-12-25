@@ -47,6 +47,9 @@ if `assets/people/rocketbox` is there. Without anybody the glass is dark.
 | `traffic.gd` | Who drives. No drawing, no nodes |
 | `driver.gd` | The player's car: by hand, by itself, and out of trouble |
 | `ride.gd` | All of it as one thing, with the cars drawn: parked at a kerb, walked up to, entered, driven, left again, saved. Start with this one |
+| `solid.gd` | Bodies for the town out of what is drawn, each finish of its matter, so that bullets, grenades and rubble meet it. `solid.of.wall = "brick"` for what your place is built of |
+| `hulls.gd` | The same for cars that drive or stand: glass is glass, a tyre is rubber. `struck` tells which car was hit, where and how hard |
+| `bumps.gd` | What a car runs into that can feel it: people, crates, walls that break. `ride.bumps = bumps`, or `run()` for a car of your own |
 | `dash.gd` | The car's screen: speed, gear, indicators, the streets around, the time, the music |
 
 The start of a walk comes from `town.footing.standing(near)`: the nearest place from which one can walk to a public street, so not in a house, a pond or a
@@ -92,6 +95,16 @@ does not go round corners where its body would touch a house, which can leave na
 
 In `tests/anka_driver.gd` a careless player holds random keys for half a minute, asks to be driven somewhere, and does so six times in a row. In the two invented quarters
 and on the maps of Naples, London, Amsterdam and Saigon it always arrived.
+
+## What gives and what does not
+
+`solid.gd`, `hulls.gd` and `bumps.gd` join a town and its cars to [blow.gd](../blow.gd). A car slides along what does not give, as along a house, and stops when it runs straight into it. With the pedal down it then eases past the nearer end. A wall that breaks costs it the
+weight of what it set in motion, a person 4 % of its speed. At a walking pace nobody is hurt: they are shoved along, a crate too, and between a car and a wall one steps aside. The car that drives itself cannot leave its lane, so it stops, and `ride.stuck` says so if that lasts.
+
+Costs on the cloud machine, nothing measured on a Mac: 0.006 ms a frame for a car on an empty road, 60 to 100 hulls 0.1 to 0.2 ms, 0.2 ms to make one. **These can be seen as a hitch:** the first car of each folder takes
+25 to 60 ms, so call `Hulls.shapes(folder)` while loading, and the frame in which a car breaks a wall of 650 bricks takes 20 to 50 ms.
+
+Not here: dents, broken lamps and flat tyres. Traffic does not run into people or walls by itself, only when it was shoved and rolls. A wall of triangles needs the metadata `box`, or a car drives through it. Whoever feels blows and sits in the car is named in `bumps.exclude`.
 
 ## Traffic
 

@@ -202,7 +202,9 @@ func _ride_along(dt: float) -> void:
 	var turned := angle_difference(was.basis.get_euler().y, drive.heading)
 	var went := (pose.origin - was.origin).length()
 	if went > 0.001: wheel_angle = lerpf(wheel_angle, atan(clampf(turned / went, -0.25, 0.25) * drive.car.axle) * (1.0 if went * me.v >= 0.0 else -1.0), 1.0 - exp(-10.0 * dt))
-	if me.loose: return
+	if me.loose:
+		_watch(dt, true, QUEUED)
+		return
 	# Somebody may be standing where it wanted to stop.
 	_waits = _waits + dt if me.lane == me.to and me.v < 0.05 else 0.0
 	if _waits > 0.0 and me.to_s - me.s < (2.5 if _waits < 6.0 else 8.0):

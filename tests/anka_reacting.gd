@@ -638,7 +638,7 @@ func settings() -> void:
 	gone(other)
 
 
-# One swing meets somebody once, though they turn from one body into fifteen limbs. By the rules of the range.
+# One swing meets somebody once, though they turn from one body into fifteen limbs. With the people of the range, joined to the blade by lands.gd.
 func swung() -> void:
 	var people: Object = load("res://tools/weapons/range_people.gd").new()
 	var world := Node3D.new()
@@ -651,17 +651,21 @@ func swung() -> void:
 	var blade: RefCounted = load("res://addons/anka_world/weapons/blade.gd").new(JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/sabre.json")),
 			JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/swings.json")))
 	var met := [0]
-	blade.began.connect(func(_kind, _index): people.swing())
+	var counts := [0]
+	var lands: Node = load("res://addons/anka_world/weapons/lands.gd").new()
+	world.add_child(lands)
+	lands.landed.connect(func(_blow, came, _surface): if came.has("part"): counts[0] += 1)
+	blade.began.connect(func(_kind, _index): lands.swing())
 	blade.struck.connect(func(hit):
 		met[0] += 1
-		people.cut(hit.collider, hit.position, hit.direction, sqrt(2.0 * hit.energy * hit.mass), hit.energy, false))
+		lands.cut(hit))
 	for swing in 2:
 		blade.attack()
 		var eye := Transform3D(Basis.IDENTITY, body.who.global_position + Vector3(0, 1.6, 0.85))
 		for i in 60:
 			blade.tick(STEP, eye, root.world_3d.direct_space_state)
 			await physics_frame
-		check(people.counts.hit == swing + 1, "swing %d of a sabre met %d bodies and counts as %d" % [swing + 1, met[0], people.counts.hit])
+		check(counts[0] == swing + 1, "swing %d of a sabre met %d bodies and counts as %d" % [swing + 1, met[0], counts[0]])
 	check(met[0] > 2, "the blade itself meets several: %d" % met[0])
 	physics_frame.disconnect(tick)
 	world.free()
