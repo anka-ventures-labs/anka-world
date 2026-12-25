@@ -40,6 +40,7 @@ const WALKS := 1.9 # metres of room that a head needs
 const EACH := 6 # physics frames between two looks at what still stands
 
 signal broke(house: int, storey: int, at: Vector3)
+## It has begun to fall. Whoever is inside(), the game has to hurt or to put outside, with town.footing.standing(), for nobody walks out of rubble. A car gets out by ride.rescue()
 signal fell(house: int, at: Vector3)
 
 ## wall, inside (of a wall, where it broke), room, floor, rubble.
@@ -61,7 +62,8 @@ var _walls := {} # wall -> {house, at: its lower left corner as seen from the st
 var _drawn := {} # section -> {finish: {node, arrays}}
 var _busy := {} # houses to be looked at -> frames left
 var _frame := 0
-var _falling := [] # [piece of a house, the frame from which it lies still]
+var _clouds := [] # [frame, house, which wave]
+var _falling := [] # [piece of a house, the frame from which it lies still, how low it may get]
 var _plain := {}
 
 
@@ -78,6 +80,13 @@ func take(from: Town, bodies = null) -> void:
 
 
 func join(ride) -> void: ride.driver.wall_gives = _rammed
+
+
+## The house in whose outline somebody is, or -1.
+func inside(at: Vector3) -> int:
+	for i in houses.size():
+		if at.y > houses[i].foot - 1.0 and at.y < houses[i].top and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), houses[i].ring): return i
+	return -1
 
 
 # --- what stands where
@@ -335,7 +344,7 @@ func _change(id: String, finishes: Array, how: Callable) -> void:
 					var node := MeshInstance3D.new()
 					node.set_meta("ruins", true)
 					node.material_override = part.get_surface_override_material(i)
-					part.set_surface_override_material(i, _nothing())
+					part.set_surface_override_material(i, nothing())
 					part.add_child(node)
 					found.append({"node": node, "arrays": part.mesh.surface_get_arrays(i)})
 			_drawn[id][finish] = found
@@ -350,7 +359,8 @@ func _change(id: String, finishes: Array, how: Callable) -> void:
 
 
 static var _gone: ShaderMaterial
-static func _nothing() -> ShaderMaterial:
+## For the walls and roofs of a town whose houses wear fronts: they stop bodies and are not drawn.
+static func nothing() -> ShaderMaterial:
 	if not _gone:
 		_gone = ShaderMaterial.new()
 		_gone.shader = Shader.new()
@@ -453,7 +463,12 @@ func _physics_process(_dt: float) -> void:
 	while _falling and _falling[0][1] < _frame:
 		var body = _falling.pop_front()[0]
 		if is_instance_valid(body): body.freeze = true
+	while _clouds and _clouds[0][0] <= _frame:
+		var one: Array = _clouds.pop_front()
+		_cloud(one[1], one[2])
 	if _frame % EACH: return
+	# In the crush one is pressed through the thin ground now and then. Nobody sees it any more.
+	for one in _falling: if is_instance_valid(one[0]) and one[0].position.y < one[2]: one[0].queue_free()
 	for house in _busy.keys():
 		_busy[house] -= 1
 		_look_at(house)
@@ -680,24 +695,22 @@ func fall(number: int) -> void:
 	var each := clampi(PIECES / maxi(slabs.size(), 1), 1, 7)
 	for slab in slabs: _slab(slab[0], slab[1], slab[2], house, each)
 	_heap(house, true)
-	_cloud(house)
+	for wave in 5: _clouds.append([_frame + wave * 0.35 * Engine.physics_ticks_per_second, house, wave])
+	_clouds.sort_custom(func(a, b): return a[0] < b[0])
 	if report: report.strike("brick", house.middle, 1e5)
 	fell.emit(number, house.middle)
 
 
 # Dust all round, from the foot up, for as long as it falls.
-func _cloud(house: Dictionary) -> void:
-	if not impact: return
-	for wave in 5:
-		if wave: await get_tree().create_timer(0.35).timeout
-		if not is_instance_valid(impact) or not is_inside_tree(): return
-		for i in house.ring.size():
-			var a: Vector2 = house.ring[i]
-			var b: Vector2 = house.ring[(i + 1) % house.ring.size()]
-			for k in maxi(int(a.distance_to(b) / 5.0), 1):
-				var p := a.lerp(b, (k + randf()) / maxi(int(a.distance_to(b) / 5.0), 1))
-				var at := Vector3(p.x, house.foot + randf_range(0.3, 1.0) * (house.top - house.foot) * (1.0 - wave * 0.18), p.y)
-				impact.strike(at, ((at - house.middle) * Vector3(1, 0, 1)).normalized(), Vector3.DOWN, 1.5e5, "plaster", null, "blunt")
+func _cloud(house: Dictionary, wave: int) -> void:
+	if not is_instance_valid(impact): return
+	for i in house.ring.size():
+		var a: Vector2 = house.ring[i]
+		var b: Vector2 = house.ring[(i + 1) % house.ring.size()]
+		for k in maxi(int(a.distance_to(b) / 5.0), 1):
+			var p := a.lerp(b, (k + randf()) / maxi(int(a.distance_to(b) / 5.0), 1))
+			var at := Vector3(p.x, house.foot + randf_range(0.3, 1.0) * (house.top - house.foot) * (1.0 - wave * 0.18), p.y)
+			impact.strike(at, ((at - house.middle) * Vector3(1, 0, 1)).normalized(), Vector3.DOWN, 1.5e5, "plaster", null, "blunt")
 
 
 # Squares of floor and roof that lie within its outline.
@@ -763,7 +776,7 @@ func _slab(at: Transform3D, size: Vector3, look: String, house: Dictionary, each
 		body.transform = at.translated_local(piece.at)
 		body.linear_velocity = into * randf_range(-1.5, 3.5) * low + Vector3(randf_range(-1, 1), randf_range(-2.5, -0.5), randf_range(-1, 1))
 		body.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.6 + low * 1.5)
-		_falling.append([body, _frame + (12.0 + randf() * 2.0) * Engine.physics_ticks_per_second])
+		_falling.append([body, _frame + (12.0 + randf() * 2.0) * Engine.physics_ticks_per_second, house.foot - 2.5])
 
 
 # What is left of it: a mound as wide as the house, a quarter as high.

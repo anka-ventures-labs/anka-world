@@ -844,3 +844,13 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - Looked at and not used: [carcrashsimulator](https://github.com/lightcodegit/carcrashsimulator) (MIT) pushes each corner of a light model on the processor by a round dent. Ours have 320,000 corners, and a round dent is not what a wall
   leaves. `RoniSaroniemi/car-sim-lowpoly` (MIT), which bends a skeleton of nodes, could not be opened from here and was not read.
 - Stays out: nothing. It is all shared. Not here: parts that fall off, airbags, steam, fire, traffic that crashes by itself, and nothing was seen on a Mac.
+
+## Houses break · 25 December 2026
+
+- `streets/ruins.gd`: explosions and the player's car open the walls of any town by `tools/streets`, with a bare room behind. Blocks over an opening bridge it but for a triangle, over a wide one the wall above falls, and with half of a storey gone the
+  house. Feet and wheels go where nothing stands any more. Nothing is made before it is hit, and without it nothing changes.
+- `breaking/`: `carve.gd` cuts a rectangle out of a drawn wall. `breakable.gd` has `blocks()`, `loosen()`, `let_go()` and `stands()`.
+- `fronts.gd`: `breaks`, `open()`, `seen()` and `raze()`. `streets/solid.gd` changes one finish of a section, `footing.gd` knows openings and rooms, and `driver.gd` asks `wall_gives` before it crashes.
+- The range has a street: `--street TOWN [FRONTS]`.
+- Known by their descriptions only, and not used: [shattergrid](https://github.com/JulianDr14/shattergrid) (Apache-2.0) breaks a world of voxels that it draws itself, and ours are triangles and shaders. `godot-destruction-core-lite` (MIT) is for 2D.
+- `tests/anka_ruins.gd`. Stays out: nothing. How large a hole is, and when a house falls, are estimates by eye, and nothing was seen on a Mac.

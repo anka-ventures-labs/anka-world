@@ -8,7 +8,7 @@ extends SceneTree
 # MODELS is the folder that tools/weapons/build.py filled. The keys are shown on the screen. Every weapon is made ready at the start, or with
 # `--quick` only when it is drawn, which stops the picture for a moment. `--film` plays by itself and ends; it
 # fails if nothing is hit. `--break` does the same with the things that break,
-# `--people` with people, `--cars` with cars. Steel hangs from 25 to 800 m, a wall of each surface stands
+# `--people` with people, `--cars` with cars. `--street TOWN [FRONTS]` is another place, a street whose houses break: see range_street.gd. With `--film` it plays by itself there. Steel hangs from 25 to 800 m, a wall of each surface stands
 # to the left, posts to strike and things that break to the right. The land is in range_place.gd.
 const Action := preload("res://addons/anka_world/weapons/action.gd")
 const Aim := preload("res://addons/anka_world/weapons/aim.gd")
@@ -32,6 +32,7 @@ const Hands := preload("res://addons/anka_world/weapons/hands.gd")
 const ARMS := ["field", "denim", "gloves"]
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Place := preload("res://tools/weapons/range_place.gd")
+const Street := preload("res://tools/weapons/range_street.gd")
 const People := preload("res://tools/weapons/range_people.gd")
 const Cars := preload("res://tools/weapons/range_cars.gd")
 const SHEETS := "res://addons/anka_world/weapons/sheets/"
@@ -44,7 +45,7 @@ Guns        right button: aim      left button: fire. A bolt is worked when you 
 Scope      Shift: hold the breath      wheel: power      V: dial the distance under the cross      Up Down Left Right: turrets
 Grenades  left button: pin out, let go: throw      right button: set off a charge that sticks
 Blades      left button: strike, again and again: a row      F: heavy blow      right button: guard      X: fold a folding knife
-C stand, kneel, lie      G other sleeves      [ ] weaker or stronger kick      T wind      M slow motion      K a car comes through      H this      Esc end"""
+C stand, kneel, lie      G other sleeves      [ ] weaker or stronger kick      T wind      M slow motion      K a car comes through, or in a street: get in and out      H this      Esc end"""
 
 class Held:
 	var kind: String # gun, launcher, thrown or blade
@@ -79,6 +80,7 @@ var yaw := 0.0
 var pitch := 0.0
 var turned := Vector2.ZERO
 var stance := 0
+var high: float = TALL[0] # of the eye over the feet, in a street
 var held := false
 var by_hand := -1.0
 var camera := Camera3D.new()
@@ -91,8 +93,9 @@ var impact: Node
 var lands := Lands.new()
 var report: Node
 var ground := Place.new()
+var street: Street # the ground, if it is one
 var people := People.new()
-var cars := Cars.new()
+var cars: Cars # not in a street
 var thrown := Thrown.new()
 var trail := Trail.new()
 var jolt := Jolt.new()
@@ -138,13 +141,25 @@ func start() -> void:
 		if kind_of(sheet) != "": guns.append(id)
 	guns.sort_custom(func(a, b): return KINDS.find(kind_of(read(a))) < KINDS.find(kind_of(read(b))) if kind_of(read(a)) != kind_of(read(b)) else a < b)
 	if guns.is_empty(): return fail("No gun in there that has a sheet.")
+	var there := args.find("--street")
+	if there > 0:
+		if args.size() < there + 2: return fail("Give the folder of a town after --street.")
+		street = Street.new()
+		street.open(args[there + 1], args[there + 2] if args.size() > there + 2 and not args[there + 2].begins_with("--") else "")
+		ground = street
 	ground.build(root)
-	people.build(root)
+	if street and not street.ride.driver.drive: return fail("No street to stand in.")
+	if not street: people.build(root)
 	physics_frame.connect(func(): if not ended:
+		if street:
+			street.drive(1.0 / Engine.physics_ticks_per_second)
+			return
 		people.tick(1.0 / Engine.physics_ticks_per_second)
 		cars.tick(1.0 / Engine.physics_ticks_per_second))
-	root.add_child(cars)
-	cars.build()
+	if not street:
+		cars = Cars.new()
+		root.add_child(cars)
+		cars.build()
 	set_up()
 	var first: String = args[1] if args.size() > 1 and guns.has(args[1]) else guns[0]
 	root.window_input.connect(on_input)
@@ -153,7 +168,8 @@ func start() -> void:
 	if all_ready: await get_ready()
 	if ended: return
 	take(first)
-	if args.has("--break") and gun.kind != "blade": plan_break()
+	if street and filming: plan_street()
+	elif args.has("--break") and gun.kind != "blade": plan_break()
 	elif args.has("--people") and gun.kind != "blade": plan_people()
 	elif args.has("--cars"): plan_cars()
 	elif filming: plan()
@@ -203,6 +219,9 @@ func set_up() -> void:
 	report.room = 0.15
 	lands.impact = impact
 	lands.report = report
+	if street:
+		street.ruins.impact = impact
+		street.ruins.report = report
 	lands.walls = ground.BREAKS
 	root.add_child(lands)
 	lands.landed.connect(on_landed)
@@ -484,6 +503,7 @@ func on_cut(hit: Dictionary) -> void:
 # --- what the player does
 
 func trigger(on: bool) -> void:
+	if street and street.ride.seated: return
 	held = on
 	match gun.kind:
 		"blade": if on:
@@ -574,7 +594,9 @@ func on_input(event: InputEvent) -> void:
 				dress_arms()
 			KEY_T: flight.wind = Vector3.ZERO if flight.wind.x else Vector3(4, 0, 0)
 			KEY_M: slow = not slow
-			KEY_K: cars.send()
+			KEY_K:
+				if street: street.seat(camera)
+				else: cars.send()
 			KEY_H: help.visible = not help.visible
 			KEY_ESCAPE: leave()
 
@@ -677,6 +699,12 @@ func frame() -> void:
 		"blade": hold_blade(dt, h)
 		"thrown": hold_thrown(dt, h)
 		_: hold_gun(dt, speed)
+	if street and street.ride.seated:
+		camera.global_transform = street.ride.eye(dt, 0.0, pitch)
+		gun.model.visible = false
+		if gun.twin: gun.twin.visible = false
+		hands.visible = false
+		line.visible = false
 	jolt.tick(dt)
 	if jolt.busy(): camera.global_transform = camera.global_transform * jolt.view()
 	var space := root.world_3d.direct_space_state
@@ -724,6 +752,13 @@ func move(dt: float) -> float:
 		run = shift and not aiming and stance == 0
 		if gun.aim: gun.aim.steady = shift and aiming
 	var speed: float = [4.5 if run else 1.5, 1.0, 0.4][stance] * walk.limit_length().length()
+	if street:
+		yaw -= turned.x
+		pitch = clampf(pitch + turned.y, -1.4, 1.4)
+		high = lerpf(high, TALL[stance], 1.0 - exp(-dt * 9.0))
+		if not street.ride.seated: street.walk(dt, walk, yaw, speed / maxf(walk.limit_length().length(), 0.01))
+		eye = street.walker.body + Vector3.UP * (high - street.walker.rise)
+		return 0.0 if street.ride.seated else speed
 	var step := Basis(Vector3.UP, yaw) * Vector3(walk.x, 0, -walk.y).limit_length() * speed * dt
 	eye.x = clampf(eye.x + step.x, -28.0, 28.0)
 	eye.z = clampf(eye.z + step.z, -9.0, 3.0)
@@ -951,6 +986,41 @@ func plan_shots() -> void:
 	var near: float = gun.sheet.load.get("reach", INF) # some only reach a few metres
 	var many: bool = gun.sheet.feed.rounds > 1 and not gun.sheet.load.has("pellets")
 	waits.append([t + 0.6, func(): end("The steel was missed.", count.steel >= (2 if many else 1) if near > 60.0 else count.struck >= 1)])
+
+
+# In a street: at a wall, then through the next one by car, out again, and last the first house comes down.
+func plan_street() -> void:
+	var bangs: bool = gun.sheet.has("blast") and gun.sheet.has("breaks")
+	var goal := street.target(18.0 if gun.kind == "launcher" else 7.0)
+	if goal.is_empty(): return end("No wall to shoot at.", false)
+	street.walker.place(goal.from)
+	waits.append([0.6, func():
+		if street.told.broke: end("Something broke by itself.", false)
+		aim_at(goal.at)
+		gun.wanted = true])
+	waits.append([1.4, func(): if gun.kind == "launcher": range_it()])
+	waits.append([1.8, func():
+		if gun.kind == "thrown": lay(goal.at + goal.out * 0.15)
+		else: trigger(true)])
+	waits.append([2.4, func(): if gun.kind != "thrown": trigger(false)])
+	waits.append([6.0, func():
+		if (street.ruins.bays.size() > 0) != bangs: end("A wall %s." % ("stands" if bangs else "breaks for what breaks none"), false)
+		if not street.start_at(goal.wall): end("No room for a car.", false)
+		street.ride.enter(camera)
+		street.wish = Vector2(0, 1)])
+	waits.append([8.5, func(): street.wish = Vector2(0, -1)])
+	waits.append([12.0, func():
+		street.wish = Vector2.ZERO
+		if street.told.broke == 0: end("The car broke no wall.", false)
+		street.ride.driver.drive.stop()
+		street.seat(camera)])
+	waits.append([13.0, func():
+		aim_at(goal.at + Vector3.UP * 3.0)
+		if street.ride.seated: end("Nobody gets out.", false)
+		street.ruins.fall(goal.house)])
+	waits.append([20.0, func():
+		print("street: ", street.told)
+		end("The house stands.", street.told.fell == 1)])
 
 
 func plan_launch() -> void:

@@ -272,6 +272,10 @@ func falling(folder: String) -> void:
 		var heavy := ruins.get_children().filter(func(n): return n is RigidBody3D)
 		check(heavy.size() > 60 and heavy.size() <= Ruins.PIECES * 1.4, name + "%d pieces" % heavy.size())
 		for body in heavy: check(body.position.is_finite() and body.position.y > house.foot - 3.0 and body.position.distance_to(house.middle) < 80.0, name + "a piece flew to %s" % body.position)
+		# Whoever was in there gets out.
+		var in_it: Vector3 = one.at * Vector3(2.0, 0.1, -2.0)
+		var out_of_it: Vector3 = all[0].footing.standing(in_it)
+		check(ruins.inside(in_it) == one.house and out_of_it.is_finite() and ruins.inside(out_of_it) == -1 and ruins.inside(one.at * Vector3(2.0, 0.1, 2.0)) == -1, name + "somebody is buried at %s" % out_of_it)
 		ruins.fall(one.house)
 		check(told.size() == 1, name + "it falls twice")
 		# Read again it is a heap at once.

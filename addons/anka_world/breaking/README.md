@@ -10,6 +10,7 @@ hangs on anything falls, in one lump that may break again where it lands. Knows 
 | `patterns.gd` | Where the pieces lie: a star of cracks in glass, long splinters in wood, small near the hit in stone |
 | [`../matter.json`](../matter.json) | Glass, wood, brick, concrete, plaster, ceramic: weight, and under `breaks` toughness, how much of a blow they take, and what is an estimate |
 | `breakable.gd` | The thing itself: parts, joints, blows, blasts, weight |
+| `carve.gd` | Cuts an upright rectangle out of the triangles of a drawn wall, corners, colours and all |
 | `chunk.gd` | A lump of pieces: what still stands, or a body that falls |
 
 ```gdscript
@@ -24,12 +25,12 @@ wall.strike(hit.position, hit.direction, hit.energy, 0.0, hit.collider)
 wall.blast(place, radius, joules_at_one_metre, cover)    # layers of what may stand in its way, 0 for none
 ```
 
-`parts` are boxes, `{"size", "place"}`. `bricks()` and `crate()` make two sets of them, anything else is a list of one's own. What touches is
+`parts` are boxes, `{"size", "place"}`, and with `face` only the side that looks there wears the skin. `bricks()`, `blocks()` for a plastered wall with openings, and `crate()` make sets of them, anything else is a list of one's own. What touches is
 joined. A crate that lies about and is held by nothing gets `lies = true`. `strike` says whether it breaks, so that no bullet mark is put on a
 piece that flies off. Each lump carries `surface` and `breakable` as metadata. Blows are gathered and a lump is made anew once a frame, so a
 thing changes one frame after it was hit.
 
-A thing hears of bullets, blades and cars by itself, as [blow.gd](../blow.gd) says (`struck`), and of blasts by its group: `weapons/lands.gd` and `streets/bumps.gd` tell it. Without them call `strike` and `blast`.
+A thing hears of bullets, blades and cars by itself, as [blow.gd](../blow.gd) says (`struck`), and of blasts by its group: `weapons/lands.gd` and `streets/bumps.gd` tell it. Without them call `strike` and `blast`. `loosen(which)` takes parts out without a blow, `let_go(which)` lets go of what was held, and `stands()` says what still does.
 
 Give breakables a **layer of their own**, `layer` and `mask`, and tell it `lands.walls`. A brick wall has hundreds of shapes, and a blast that looks for people looks at each of them. Ask who is hurt before
 the wall is blown up, or the wall gives no cover: `lands.gd` does.
