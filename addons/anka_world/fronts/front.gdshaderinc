@@ -454,7 +454,8 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 	int scene = -1;
 	if (sells) {
 		int said = anka_front_word_rows > 0.0 ? anka_front_trade[min(anka_row(seed), 47)] : -1;
-		kind = said >= 0 ? float(said) : floor(anka_dice(id + 31.0) * anka_front_goods_kinds * 0.9999);
+		// A sign that does not say what is sold hangs over a bare, painted room (15), never over goods that do not fit it. By lot only where no sign has words.
+		kind = said >= 0 ? float(said) : (anka_front_word_rows > 0.0 ? 15.0 : floor(anka_dice(id + 31.0) * anka_front_goods_kinds * 0.9999));
 		if (anka_front_rooms_at.x > 0) scene = anka_front_scene[min(int(kind), 15)];
 		// Behind the counter is a wall. Kitchen and store lie beyond it.
 		if (scene >= 0) size.z = min(size.z, 4.6 + 1.2 * anka_dice(id + 51.0));
@@ -521,7 +522,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		}
 		if (scene < 0 && ((anka_front_eats >> int(kind)) & 1) == 1) {
 			// Tops of tables and seats, seen from above. Nobody sees their legs from the street.
-			for (int i = 0; i < 2; i++) {
+			for (int i = 0; i < 2 && kind < 14.5; i++) {
 				float high = i == 0 ? 0.74 : 0.45, tp = d.y < -1e-3 ? (high - p.y) / d.y : 1e4;
 				if (tp > t || tp < 0.0) continue;
 				vec3 q = vec3(p, 0.0) + d * tp;
@@ -530,7 +531,7 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 				if (i == 0 && max(abs(f.x), abs(f.y) - 0.15) < 0.34) return mix(vec3(0.55, 0.53, 0.50), vec3(0.30, 0.18, 0.09), step(0.5, b)) * light * (step(length(f - vec2(0.1, 0.05)), 0.09) * 0.7 + 1.0);
 				if (i == 1 && min(length(f - vec2(0.0, 0.62)), length(f + vec2(0.0, 0.62))) < 0.16) return mix(vec3(0.45, 0.03, 0.02), vec3(0.03, 0.10, 0.35), step(0.5, a)) * light;
 			}
-			if (t != ty && (t != tz || at.y < 0.9)) {
+			if (t != ty && (t != tz || at.y < 0.9 || kind > 14.5)) {
 				// Painted to the shoulder, paler above, and a picture here and there.
 				vec2 w = vec2((t == tz ? at.x : at.z) / 1.7, at.y);
 				vec3 paint = mix(vec3(0.60, 0.57, 0.50), tint, 0.5);

@@ -164,7 +164,7 @@ func open_shops(share: float, bills := 0.0) -> void:
 
 
 ## Boards over the shops, in whatever language the place speaks: texts, or entries as boards.gd wants them, 48 at the most. `trade` in an entry names what is sold
-## there, one of the pictures given to goods(). `faces`: Boards.fonts(folder). `tones`: pairs of ground and ink that a place's signs wear. Drawn once, when the engine has drawn two frames.
+## there, one of the pictures given to goods(), and goes with its sign. Without it the room behind that sign is bare. `faces`: Boards.fonts(folder). `tones`: pairs of ground and ink that a place's signs wear. Drawn once, when the engine has drawn two frames.
 func signs(words: Array, faces := {}, tones := []) -> void:
 	if words.is_empty(): return
 	words = words.slice(0, 48)
@@ -216,7 +216,8 @@ func goods(folder: String) -> void:
 		if layers: tell(pair[0], layers)
 	tell("anka_front_goods_kinds", float(walls.size()))
 	_rooms(folder.path_join("rooms"))
-	var eats := 0
+	# Whoever does not say what is sold has painted walls, too.
+	var eats := 1 << 15
 	var warm := PackedFloat32Array()
 	warm.resize(maxi(16, _trades.size()))
 	for i in _trades.size():
@@ -239,7 +240,7 @@ func _rooms(folder: String) -> void:
 		return image))
 	if layers == null: return
 	for kind in book.kinds:
-		if not _trades.has(kind) and _trades.size() < 16: _trades.append(kind)
+		if not _trades.has(kind) and _trades.size() < 15: _trades.append(kind)
 	var scenes := PackedInt32Array()
 	var uppers := PackedInt32Array()
 	scenes.resize(16)

@@ -67,6 +67,13 @@ func _initialize():
 	lamps._tables(dyed, null)
 	var paint: Image = lamps._solid.get_shader_parameter("anka_front_paint").get_image()
 	check(paint.get_pixel(22, 0).is_equal_approx(Color(0, 0, 1, 1)), "the floodlight has another colour: %s" % paint.get_pixel(22, 0))
+	# In a town a sign and the room behind it agree, so every sign of a pack names a trade that has been drawn.
+	var drawn := Array(DirAccess.get_files_at("res://assets/goods/shops")).filter(func(file): return file.ends_with(".shelves.bin")).map(func(file): return file.trim_suffix(".shelves.bin"))
+	drawn += JSON.parse_string(FileAccess.get_file_as_string("res://assets/goods/shops/rooms/rooms.json")).kinds
+	for file in DirAccess.get_files_at("res://addons/anka_world/finish/packs"):
+		if not file.ends_with(".json"): continue
+		var said: Array = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/finish/packs/" + file)).get("walls", {}).get("signs", [])
+		for sign in said: check(sign is Dictionary and sign.get("trade", "") in drawn, "%s: nobody knows what this sign sells: %s" % [file, sign])
 	# Trades with whole rooms, and who stands in for them where a plain look has none.
 	for plain in [false, true]:
 		var street := Fronts.new()
@@ -82,7 +89,8 @@ func _initialize():
 		if not plain:
 			var scenes: PackedInt32Array = street._solid.get_shader_parameter("anka_front_scene")
 			check(scenes[trades[0]] == 1 and scenes[trades[2]] == -1 and scenes[street._trades.find("cafe")] == 0, "The wrong rooms: %s" % scenes)
-			# Whoever has no sign is drawn by lot among those that have shelves.
+			check((int(street._solid.get_shader_parameter("anka_front_eats")) >> 15) & 1 == 1 and scenes[15] == -1 and street._trades.size() < 16, "A sign that names no trade has goods behind it")
+			# Where no sign has words, a lot is drawn among those that have shelves.
 			check(int(street._solid.get_shader_parameter("anka_front_goods_kinds")) == street._trades.find("restaurant"), "Rooms among the shelves")
 		street.free()
 	for part in ["a", "b"]:
