@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from shapely.geometry import Point
 
-from tools.houses.massing import basis
+from tools.houses.massing import basis, within
 from tools.measuring import along
 
 INSIDE = 0.5     # metres in from the edge: the photograph and the map never agree better
@@ -29,7 +29,9 @@ def linear(v):
 def points(one, part, step=0.25):
     x0, z0, x1, z1 = part["box"]
     x, z = (np.arange(a + min(INSIDE, (b - a) / 4), b - min(INSIDE, (b - a) / 4) + 1e-6, step) for a, b in ((x0, x1), (z0, z1)))
-    return np.stack(np.meshgrid(x, z), -1).reshape(-1, 2) @ basis(one["yaw"]) + np.array(one["at"])
+    p = np.stack(np.meshgrid(x, z), -1).reshape(-1, 2)
+    if part.get("round"): p = p[within(part, p[:, 0], p[:, 1], min(INSIDE, (x1 - x0) / 4))]
+    return p @ basis(one["yaw"]) + np.array(one["at"])
 
 
 def tone(seen, lift=0.0, gain=1.0):

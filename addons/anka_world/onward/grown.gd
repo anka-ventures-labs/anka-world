@@ -20,6 +20,43 @@ func scrub(part: Rect2) -> PackedFloat32Array: return _rows(part, "scrub")
 func under(part: Rect2) -> PackedFloat32Array: return _rows(part, "under")
 
 
+## How the ground climbs under each of those rows: growth.gd.
+func slopes(what: StringName, rows: PackedFloat32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if what == &"trees": return out
+	var from := 0
+	while from < rows.size():
+		var one := _part(rows, from)
+		var to := from + 8
+		while to < rows.size() and _part(rows, to) == one: to += 8
+		if one < 0: out.resize(to / 4)
+		else:
+			var zero: Vector2 = parts[one][1]
+			var mine := rows.slice(from, to)
+			for i in range(0, mine.size(), 8):
+				mine[i + 1] -= zero.x
+				mine[i + 3] -= zero.y
+			out.append_array(parts[one][0].call(&"slopes", what, mine))
+		from = to
+	return out
+
+
+func _part(rows: PackedFloat32Array, i: int) -> int:
+	# A bush stands anywhere in a cell whose middle belongs to its stretch, so some stand just over the line or out of all of them: the nearest knows.
+	var best := -1
+	var least := 16.0
+	for one in parts.size():
+		var zero: Vector2 = parts[one][1]
+		var own: Rect2 = parts[one][2]
+		var at := Vector2(rows[i + 1], rows[i + 3]) - zero
+		if own.has_point(at): return one
+		var off := at.distance_squared_to(at.clamp(own.position, own.end))
+		if off < least:
+			least = off
+			best = one
+	return best
+
+
 # Many threads ask at once: see threads.gd about types.
 func _rows(part: Rect2, what: String) -> PackedFloat32Array:
 	var out := PackedFloat32Array()

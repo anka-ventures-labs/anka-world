@@ -80,11 +80,18 @@ func ending(folder: String) -> void:
 	expect(road.start("one", gate - on * 300.0), "The first is whole")
 	var one = road.here
 	expect(not road.start("two", Vector3.ZERO) and road.here == one and road.origin == Vector2i.ZERO and one.position == Vector3.ZERO, "What cannot be read has moved the world")
+	road.light(Vector3(3, 2, 1), Vector3.UP, 0.5)
 	expect(not one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 300.0), "It ends at the line at first")
 	road.fill(gate)
+	expect(one.houses != null and one.houses.index.sections.any(func(row): return row.low[2] > gate.z if known.side == 3 else row.low[0] > gate.x), "The houses beyond the line are gone with the road")
+	expect(one.houses.materials()[0].get_shader_parameter("anka_front_outside") == Vector3(3, 2, 1), "Whoever is built again forgets the sun")
 	expect(road.list.size() == 1 and one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 600.0) and one.complete(gate), "The road does not end where it does")
 	var to := road.onward()
 	expect(to.is_finite() and one.box().has_point(Vector2(to.x, to.z)) and not road.cross(gate + on * 100.0), "One is sent off the end of the world")
+	# Houses that cannot be read a second time give way to the plain ones of the town.
+	one.folder = folder.path_join("nowhere")
+	one.end_at(int(known.side))
+	expect(one.houses == null and one.town.without.is_empty(), "Neither the houses nor those of the town are there")
 	road.free()
 
 
@@ -166,6 +173,19 @@ func over(folder: String, plants: String) -> void:
 	expect(one.sea == null or one.sea.clock == two.sea.clock, "Waves break off at the line")
 	expect(absf(two.town.footing.base(in_world(known.bridge).x - two.position.x, in_world(known.bridge).z - two.position.z) - known.deck) < 0.5, "Nobody can stand on the bridge")
 
+	# Each house once, whichever of the two knows it, and lit as those were told that came first. Where nobody measured any the town draws its own.
+	expect((one.houses != null) == south and (two.houses != null) == south, "Houses where none are, or none where some are")
+	for at in known.houses if south else []:
+		var spot := in_world(at)
+		var by := 0
+		for stretch in [one, two]:
+			by += stretch.houses.index.sections.filter(func(row): return spot.x > row.low[0] + stretch.position.x and spot.x < row.high[0] + stretch.position.x and spot.z > row.low[2] + stretch.position.z and spot.z < row.high[2] + stretch.position.z).size()
+		expect(by == 1, "%d stretches draw the house at %s" % [by, at])
+	road.light(Vector3(3, 2, 1), Vector3.UP, 0.5)
+	for stretch in [one, two] if south else []:
+		expect(stretch.houses.materials()[0].get_shader_parameter("anka_front_outside") == Vector3(3, 2, 1), "The houses of %s stay dark" % stretch.id)
+		expect(stretch.houses.materials()[0].get_shader_parameter("anka_front_zero") == Vector2(stretch.position.x, stretch.position.z), "The houses of %s are drawn by other dice" % stretch.id)
+
 	# Each plant once: a box over the line has as many as its two halves, and none stands where it does not belong.
 	var box := Rect2(Vector2(gate.x, gate.z) - Vector2.ONE * 150.0, Vector2.ONE * 300.0)
 	var whole: PackedFloat32Array = road.grown.trees(box)
@@ -183,6 +203,20 @@ func over(folder: String, plants: String) -> void:
 			var beside := INF
 			for k in range(0, whole.size(), 8): beside = minf(beside, Vector2(ferns[i + 1] - whole[k + 1], ferns[i + 3] - whole[k + 3]).length())
 			expect(ferns[i] == 1.0 and absf(ferns[i + 2] - road.height_at(ferns[i + 1], ferns[i + 3])) < 0.1 and (beside < 12.0 or not box.grow(-12).has_point(Vector2(ferns[i + 1], ferns[i + 3]))), "A fern of another kind, in the air or in the open, %.0f m from a tree" % beside)
+		# Each stretch knows how its own ground climbs, in its own metres, and the nearest of them how it does on the line and just outside of all.
+		for off in [-0.6, -0.005, 0.0, 0.005, 0.6]: ferns.append_array([1.0, gate.x + 30.0, 0.0, gate.z + off, 0.0, 1.0, 1.0, 0.0])
+		var climbs: PackedFloat32Array = road.grown.slopes("under", ferns)
+		expect(climbs.size() == ferns.size() / 4, "%d slopes for %d ferns" % [climbs.size() / 2, ferns.size() / 8])
+		for i in range(0, ferns.size(), 8):
+			var half: float = maxf(0.4 * maxf(ferns[i + 5], ferns[i + 6]), 0.25)
+			var east: float = (road.height_at(ferns[i + 1] + half, ferns[i + 3]) - road.height_at(ferns[i + 1] - half, ferns[i + 3])) / (2.0 * half)
+			var down: float = (road.height_at(ferns[i + 1], ferns[i + 3] + half) - road.height_at(ferns[i + 1], ferns[i + 3] - half)) / (2.0 * half)
+			var true_ := Vector2(east, down).limit_length(1.8)
+			expect(true_.distance_to(Vector2(climbs[i / 4], climbs[i / 4 + 1])) < 0.1, "A fern lies along other ground: %s, not %s" % [Vector2(climbs[i / 4], climbs[i / 4 + 1]), true_])
+		var edge: Rect2 = road.grown.parts[0][2]
+		edge.position += road.grown.parts[0][1]
+		var out := Vector2(edge.position.x - 1.0, edge.get_center().y)
+		expect(road.grown._part(PackedFloat32Array([0, out.x, 0, out.y, 0, 1, 1, 0]), 0) == 0 and road.grown._part(PackedFloat32Array([0, out.x - 40.0, 0, out.y, 0, 1, 1, 0]), 0) == -1, "A bush just outside of all ground lies flat, or one far off does not")
 		road.under.fill(gate + Vector3.UP * 2)
 		expect(road.under.counts().plants > 0, "Nobody sees them")
 
