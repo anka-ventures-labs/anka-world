@@ -136,7 +136,7 @@ void fragment() {
 			vec4 board = anka_board((v_cell.xy - vec2(t0.x, v_size.y - t0.w)) / board_size, board_size, v_seed);
 			board = anka_unsigned(board, v_seed, texelFetch(anka_front_kinds, ivec2(13, v_what.z), 0).x);
 			p.color = board.rgb;
-			EMISSION = board.rgb * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
+			EMISSION = board.rgb * board.a * (anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3 + anka_front_outside * anka_front_sign_day);
 			p.rough = 0.4;
 		}
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {

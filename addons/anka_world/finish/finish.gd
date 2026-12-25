@@ -204,6 +204,7 @@ func dress(town: Node3D) -> void:
 	fronts.rooms(how.walls.get("daylight", 1.0), Vector3(tones[0], tones[1], tones[2]), how.night.get("floors", 0.0), how.night.get("homes", 1.0))
 	fronts.goods(_assets.get_base_dir().path_join("goods/shops"))
 	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")), how.walls.get("sign_tones", []))
+	fronts.signs_by_day(float(how.walls.get("signs_by_day", 0.0)))
 	_plant(rule)
 	_stand(rule)
 	# Plants and street furniture stand in the shade of the same houses.

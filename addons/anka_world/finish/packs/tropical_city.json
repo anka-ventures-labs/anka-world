@@ -55,6 +55,7 @@
    {"say": "NHA KHOA", "trade": "clinic"}
   ],
   "usual": "tube",
+  "signs_by_day": 0.5,
   "palettes": {
    "white": {"like": "base", "wall": ["#d5d0c4", "plaster"], "trim": ["#cfcabd", "plaster"], "roof": ["#8a3b2e", "sheet"], "age": 0.6},
    "cream": {

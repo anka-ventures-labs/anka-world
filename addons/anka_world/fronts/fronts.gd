@@ -188,6 +188,10 @@ func signs(words: Array, faces := {}, tones := []) -> void:
 	boards.queue_free()
 
 
+## Lit lettering burns by day too in many streets. In photographs of one under a closed sky it had once to twice the light of the white wall that it hung on: 0.5. Without this it is paint until lamps come on.
+func signs_by_day(share: float) -> void: tell("anka_front_sign_day", share)
+
+
 ## What shops sell: pictures of shelves and of what stands at the front, by trade, from recipes/goods. Before signs().
 func goods(folder: String) -> void:
 	var walls := []

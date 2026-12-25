@@ -67,6 +67,24 @@ func _initialize():
 	lamps._tables(dyed, null)
 	var paint: Image = lamps._solid.get_shader_parameter("anka_front_paint").get_image()
 	check(paint.get_pixel(22, 0).is_equal_approx(Color(0, 0, 1, 1)), "the floodlight has another colour: %s" % paint.get_pixel(22, 0))
+	# Trades with whole rooms, and who stands in for them where a plain look has none.
+	for plain in [false, true]:
+		var street := Fronts.new()
+		root.add_child(street)
+		street.plain = plain
+		street._tables(styles, null)
+		street.goods("res://assets/goods/shops")
+		street.signs([{"say": "A", "trade": "restaurant"}, {"say": "B", "trade": "clinic"}, {"say": "C", "trade": "books"}, {"say": "D"}])
+		var trades: PackedInt32Array = street._solid.get_shader_parameter("anka_front_trade")
+		var told = street._solid.get_shader_parameter("anka_front_rooms_at")
+		check((told == null) == plain and trades[2] == street._trades.find("books") and trades[3] == -1, "Rooms %s, trades %s" % [told, trades.slice(0, 4)])
+		check(trades[0] == street._trades.find("cafe" if plain else "restaurant") and trades[1] == street._trades.find("pharmacy" if plain else "clinic") and trades[0] >= 0, "Nobody stands in for a trade: %s of %s" % [trades.slice(0, 2), street._trades])
+		if not plain:
+			var scenes: PackedInt32Array = street._solid.get_shader_parameter("anka_front_scene")
+			check(scenes[trades[0]] == 1 and scenes[trades[2]] == -1 and scenes[street._trades.find("cafe")] == 0, "The wrong rooms: %s" % scenes)
+			# Whoever has no sign is drawn by lot among those that have shelves.
+			check(int(street._solid.get_shader_parameter("anka_front_goods_kinds")) == street._trades.find("restaurant"), "Rooms among the shelves")
+		street.free()
 	for part in ["a", "b"]:
 		var fronts := Fronts.new()
 		root.add_child(fronts)

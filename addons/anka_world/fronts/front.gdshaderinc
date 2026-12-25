@@ -186,6 +186,8 @@ uniform vec3 anka_front_across_tone = vec3(0.4, 0.36, 0.3);
 // Boards over shops, `rows` below each other, each eight times as wide as high: how one looks, and in alpha how much of itself every spot shines at night. See boards.gd.
 uniform sampler2D anka_front_words : source_color, filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;
 uniform float anka_front_word_rows = 0.0;
+// How strongly lettering that shines at night burns by day as well, against the light outside.
+uniform float anka_front_sign_day = 0.0;
 // What is sold under each of them: the layer of the pictures of goods, below zero for anything.
 uniform int anka_front_trade[48];
 // Walls of shelves, 2.4 m square, and what stands at the front of a shop, 1.6 by 1.2 m, drawn by recipes/goods. How many there are.
