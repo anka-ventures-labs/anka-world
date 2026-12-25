@@ -299,3 +299,6 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A sign means nothing where it was never tried.** To the infrared, green is what lives. In deep shadow bare rock is as green, since only the blue sky shines there. Before a rule decides over a million points, look at what it says of the ones it is for.
 - **Read what the map already says before inventing.** Three circles in an outline were three tanks, and `surface=concrete` stood on the bridges from the first day. Both were thrown away, and what was drawn in their place had been guessed. For each new kind
   of thing list all that its source says of it, and what of that nobody uses yet.
+- **Let a thing end where it was seen to end.** Water left an edge as fast as a plain formula said, and landed a metre and a half beside the foot that a survey had, since the edge that is drawn is not quite the real one. What is known at both ends
+  is solved for what lies between. An invented cliff in a test showed it, and not the picture, which looked right.
+- **After new data, import before looking.** A forest floor still lay on a beach although the file was already free of it: the picture came out of the engine's store of the day before. One look at the numbers in the file shows which of the two is wrong.

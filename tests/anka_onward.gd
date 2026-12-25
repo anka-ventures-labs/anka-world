@@ -186,6 +186,13 @@ func over(folder: String, plants: String) -> void:
 		expect(stretch.houses.materials()[0].get_shader_parameter("anka_front_outside") == Vector3(3, 2, 1), "The houses of %s stay dark" % stretch.id)
 		expect(stretch.houses.materials()[0].get_shader_parameter("anka_front_zero") == Vector2(stretch.position.x, stretch.position.z), "The houses of %s are drawn by other dice" % stretch.id)
 
+	# So is each fall, and whoever listens has it where it is.
+	var falls: Array = road.falls()
+	expect(falls.size() == (2 if south else 0) and one.falls.size() == falls.size() / 2 and two.falls.size() == falls.size() / 2, "%d falls are there" % falls.size())
+	for row in falls:
+		var foot := Vector3(row.path[-1][0], row.path[-1][1], row.path[-1][2])
+		expect(road.whose(foot).falls.any(func(f): return f.id == row.id and f.global_position.distance_to(foot) < 0.01), "A fall is heard where none is")
+
 	# Each plant once: a box over the line has as many as its two halves, and none stands where it does not belong.
 	var box := Rect2(Vector2(gate.x, gate.z) - Vector2.ONE * 150.0, Vector2.ONE * 300.0)
 	var whole: PackedFloat32Array = road.grown.trees(box)

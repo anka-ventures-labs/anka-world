@@ -225,6 +225,17 @@ func shore() -> Dictionary:
 	return out
 
 
+## The waterfalls of all that is there, for audio/fall_sound.gd, in the metres of the world.
+func falls() -> Array:
+	var out := []
+	for one: Stretch in stretches.values():
+		for fall in one.falls:
+			var row: Dictionary = fall.row.duplicate()
+			row.path = row.path.map(func(p): return [p[0] + one.position.x, p[1], p[2] + one.position.z] + p.slice(3))
+			out.append(row)
+	return out
+
+
 ## The place to drive to for whoever goes on: a little way into the stretch after this one, or with -1 before it. In the last one it is where the road ends for now, and INF before the first.
 func onward(step := 1) -> Vector3:
 	var i := list.find_custom(func(one): return one.id == here.id)

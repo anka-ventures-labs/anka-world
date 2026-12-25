@@ -1,0 +1,24 @@
+{
+ "name": "sounds",
+ "sources": {
+  "395105": {
+   "title": "torrential1.wav",
+   "by": "AGC66",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/395105/",
+   "url": "https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/clips/dev/395105.wav",
+   "sha256": "1f686b91144062fce3133936fa2c0b88e49d580a093bc28d198799d9744857f9"
+  }
+ },
+ "clips": {
+  "fall": {
+   "from": "395105",
+   "at": [
+    0.5,
+    18.8
+   ],
+   "loop": 2.0,
+   "low": 60
+  }
+ }
+}

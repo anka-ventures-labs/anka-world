@@ -10,8 +10,8 @@ from shapely.geometry import LineString, Polygon
 from ..streets.town import Map
 
 
-def under(folder, size, at, step, wide, houses=False):
-    """True for every cell whose middle lies under a way, or in a house. The middle of the first cell is `at`. `wide(tags)` gives metres to either
+def under(folder, size, at, step, wide, houses=False, also=lambda tags: False):
+    """True for every cell whose middle lies under a way, or in a house, or in any other area whose tags `also` says yes to. The middle of the first cell is `at`. `wide(tags)` gives metres to either
     side of a way's middle, 0 to leave it out."""
     folder = Path(folder)
     changes = folder / "changes.json"
@@ -27,8 +27,10 @@ def under(folder, size, at, step, wide, houses=False):
         out[j0:j1, i0:i1] |= shapely.intersects_xy(shape, x, z)
     for way in town.ways:
         tags = town.tags.get(way, {})
-        if "highway" not in tags and not (houses and "building" in tags): continue
+        area = not "highway" in tags and also(tags)
+        if "highway" not in tags and not (houses and "building" in tags) and not area: continue
         line = town.line(way)
+        if area and len(line) > 2: fill(shapely.make_valid(Polygon(line)))
         if "building" in tags and houses and len(line) > 2: fill(shapely.make_valid(Polygon(line)))
         r = wide(tags) if "highway" in tags else 0
         if r > 0 and len(line) > 1: fill(LineString(line).buffer(r))
