@@ -152,6 +152,8 @@ func over(folder: String, plants: String) -> void:
 	while seen.size() < 2 and frames < 3000:
 		road.follow(DT, gate + back * 60.0 + Vector3.UP * 3)
 		frames += 1
+		var told := road.falls().map(func(row): return row.id)
+		expect(told.size() == (0 if not south else 3 if seen.size() < 2 else 4), "%s fall while the next stretch comes" % [told])
 		await process_frame
 	expect(seen == ["one", "two"] and road.stretches.two.visible, "The next stretch does not come")
 	road.fill(gate)

@@ -383,11 +383,19 @@ def judge(coast):
     tag = '<tag k="natural" v="beach"/>'
     text += '<way id="700">' + "".join(f'<nd ref="{7001 + k % 4}"/>' for k in range(5)) + (tag if coast.flip > 0 else "") + "</way>"
     if coast.flip < 0: text += f'<relation id="701"><member type="way" ref="700" role="outer"/>{tag}<tag k="type" v="multipolygon"/></relation>'
+    # A beach round a rock, whose outline has the tag as well.
+    ring = [(plane.lat - (z0 - 260 + b * r) / plane.north, plane.lon + (x0 + a * r) / plane.east) for r in (12, 5) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    text += "".join(f'<node id="{7101 + k}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(ring))
+    for w, first, t in ((710, 7101, tag), (711, 7105, "")): text += f'<way id="{w}">' + "".join(f'<nd ref="{first + k % 4}"/>' for k in range(5)) + t + "</way>"
+    text += f'<relation id="712"><member type="way" ref="710" role="outer"/><member type="way" ref="711" role="inner"/>{tag}<tag k="type" v="multipolygon"/></relation>'
     (at / "beach/map.osm").write_text((at / "map/map.osm").read_text().replace("</osm>", text + "</osm>"))
     litter = [{**kind, "litter": [0.6, 0.3, 0.2]} for kind in plan["trees"]]
     before, after = (growth.growth({**plan, "trees": litter, "map": str(at / "beach"), "beaches": yes}) for yes in (False, True))
+    rock = ways.under(at / "beach", low.shape, (-400, -400), 2.0, lambda tags: 0, also=lambda tags: 0.0 if tags.get("natural") == "beach" else None)
+    square = lambda r: (np.abs(gx - x0) < r) & (np.abs(gz - z0 + 260) < r)
+    assert rock[square(11) & ~square(6)].all() and not rock[square(4)].any() and square(4).any(), "the rock in a beach is sand"
     sand = (np.abs(gx - x0) < 19) & (np.abs(gz - z0) < 19)
-    beyond_ = (np.abs(gx - x0) > 24) | (np.abs(gz - z0) > 24)
+    beyond_ = ((np.abs(gx - x0) > 24) | (np.abs(gz - z0) > 24)) & ((np.abs(gx - x0) > 16) | (np.abs(gz - z0 + 260) > 16))
     assert before[3][sand].max() > 1 and before[4][sand][:, 3].max() > 0.9, "nothing grows there that a beach could be free of"
     # A bush stands anywhere in its cell.
     beside_ = np.hypot(np.maximum(np.abs(gx - x0) - 20, 0), np.maximum(np.abs(gz - z0) - 20, 0)) < growth.JITTER * 2 * math.sqrt(2) - 0.02

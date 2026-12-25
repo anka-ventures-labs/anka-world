@@ -33,8 +33,11 @@ def under(folder, size, at, step, wide, houses=False, also=None):
         r = wide(tags) if "highway" in tags else 0
         if r > 0 and len(line) > 1: fill(LineString(line).buffer(r))
     # Areas in several pieces and with holes are relations, and may have no tag on any of their ways.
-    for name, tags in town.tags.items() if also else ():
-        more = None if name.startswith("node/") else also(tags)
+    areas = {name: also(tags) for name, tags in town.tags.items() if not name.startswith("node/")} if also else {}
+    # An outline may have the tag as well, and knows nothing of the holes.
+    outlines = {way for name in areas if areas[name] is not None for way, role in town.relations.get(name, []) if role != "inner"}
+    for name, more in areas.items():
+        if name in outlines: continue
         shape = town.area(name) if more is not None else None
         if shape is not None: fill(shape.buffer(more) if more else shape)
     return out

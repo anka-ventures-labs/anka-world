@@ -229,6 +229,8 @@ func shore() -> Dictionary:
 func falls() -> Array:
 	var out := []
 	for one: Stretch in stretches.values():
+		# What nobody sees yet is told with `came`.
+		if not one.visible: continue
 		var there := func(p: Array) -> Array: return [p[0] + one.position.x, p[1], p[2] + one.position.z] + p.slice(3)
 		for fall in one.falls:
 			if not fall.visible: continue

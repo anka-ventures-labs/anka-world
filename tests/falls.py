@@ -8,6 +8,7 @@ import io
 import json
 import math
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -82,11 +83,11 @@ def judge(fall, flow, level=-math.inf):
     assert (np.diff(path[:, 1]) < 0.01).all() and (np.diff(path[:, 3]) > 0).all(), "water falls up, or back in time"
     assert np.linalg.norm(np.diff(path[:, :3], axis=0), axis=1).max() < 0.7, "the strip has long pieces"
     # As much water passes every height: thickness by breadth by speed. Density is three halves of the thickness of drops over their size.
-    speed = np.linalg.norm(np.gradient(path[:, :3], axis=0), axis=1) / np.gradient(path[:, 3])
+    speed = np.linalg.norm(np.gradient(path[:, :3], path[:, 3], axis=0), axis=1)
     passes = path[:, 5] * 0.005 / 1.5 * path[:, 4] * speed
-    # Not where it turns over the edge, between two points of the strip.
-    bent = np.r_[0, np.abs(np.diff(path[:, 1], 2)), 0] > 0.05
-    whole = ~ndimage.binary_dilation(bent, iterations=2)
+    # Not where it turns over the edge or hits a rock, between two points of the strip.
+    steep = np.diff(path[:, 1]) / np.linalg.norm(np.diff(path[:, :3], axis=0), axis=1)
+    whole = ~ndimage.binary_dilation(np.r_[0, np.abs(np.diff(steep)) > 0.03, 0], iterations=2)
     whole[:3] = whole[-3:] = False
     assert whole.sum() > 25 and np.abs(passes[whole] / flow - 1).max() < 0.06, ("water is lost on the way", passes / flow)
     run = np.array(fall["run"])
@@ -133,6 +134,25 @@ def main(work):
     lost((0, 25, 0), (0, 0, 0), lambda x, z: 25.0 + 0 * np.asarray(x, float))
     lost((0, 25, 0), (6, 0, 0), lambda x, z: 25.0 + 0 * np.asarray(x, float))
     lost((0, 25, 0), (18, 0, 0), lambda x, z: np.where(np.asarray(x, float) < 16, 7.0, 0.0))
+    # The foot is six metres over all ground that there is.
+    lost((0, 10, 0), (3, 6, 0), lambda x, z: 0 * np.asarray(x, float))
+    # Fast enough for no fall here: nobody goes beyond the fastest.
+    lost((0, 10, 0), (13.0, 0, 0), lambda x, z: 0 * np.asarray(x, float))
+    near_ = falls.fallen(np.array([0.0, 10, 0]), np.array([11.6, 0, 0]), lambda x, z: 0 * np.asarray(x, float))
+    assert near_[0, 4] <= falls.FASTEST and abs(near_[-1, 0] - 11.6) < 0.5, near_[-1]
+    # Ledge after ledge: only a narrow band of speeds comes to the foot, between two that were tried.
+    steps = grid(1.0, [[20, 20, 19.8, 17.5, 17.5, 12.4, 12.4, 10.3, 10.1, 8, 8, 8] + [0] * 20] * 3)
+    path = falls.fallen(np.array([0.0, 20, 1]), np.array([24.85, 0, 1]), steps)
+    assert abs(path[-1, 0] - 24.85) < 0.1, ("a foot that a narrow band of speeds comes to is missed", path[-1])
+    # A long level bed before the edge takes slow water longer than anybody waits. It does not land by itself then.
+    bed = lambda x, z: np.interp(np.asarray(x, float), [10, 10.5], [25.0, 0.0])
+    ends = falls.flown(np.array([0.0, 25, 0]), np.array([10.5, 0, 0]), np.array([1.0, 0]), np.array([0.35, 1.0]), bed, -math.inf)[0]
+    assert np.isnan(ends[0]) and ends[1] > 10.5, ("what never lands has a place where it does", ends)
+    path = falls.fallen(np.array([0.0, 25, 0]), np.array([10.5, 0, 0]), bed)
+    assert (np.diff(path[:, 1]) > -0.4).all() and path[-1, 3] < 2.6, ("it is moved to the ground", path[-3:])
+    # A slope of four in five is no edge, and water gets faster on it. Time begins there.
+    path = falls.fallen(np.array([0.0, 8, 0]), np.array([13.1, 0, 0]), lambda x, z: np.interp(np.asarray(x, float), [3, 13], [8.0, 0.0]))
+    assert abs(path[np.abs(path[:, 3]).argmin(), 0] - 3) < 0.3 and path[0, 3] < -0.3, ("the way to the slope counts as falling", path[0])
     # Straight down is straight down.
     down = falls.fallen(np.array([0.0, 25, 0]), np.array([0.0, 0, 0]), lambda x, z: 0 * np.asarray(x, float))
     assert np.abs(down[:, [0, 2]]).max() < 0.01 and abs(down[-1, 3] - math.sqrt(50 / 9.81)) < 0.05, ("it does not fall straight down", down[-1])
@@ -158,6 +178,14 @@ def main(work):
     speed = np.hypot(np.gradient(path[:, 0]), np.gradient(path[:, 1])) / np.gradient(path[:, 3])
     assert slow.sum() > 2 and np.abs((path[:, 5] * 0.005 / 1.5 * path[:, 4] * speed)[slow] / 0.4 - 1).max() < 0.05, "slow water has lost some"
 
+    # So does the strip, which has fewer points: it bends where the rock does.
+    fine = np.concatenate([np.linspace(a, b, 20) for a, b in zip(path[:-1, :2], path[1:, :2])])
+    assert (fine[:, 1] - face(fine[:, 0], np.full(len(fine), 4.0))).min() > 0, "the strip cuts the edge"
+    # A hand's breadth of water is water.
+    falls.Ground = lambda town: lambda x, z: np.where(np.asarray(x, float) < 1, 9.0, -0.1)
+    with contextlib.redirect_stdout(io.StringIO()): row = falls.falls({**plan, "level": 0.0, "falls": [{**plan["falls"][0], "foot": [*away(4, 0), 0.0]}]}, work / "face")["falls"][0]
+    assert row["in_water"] and row["path"][-1][1] == 0 and row["run"] == [], ("it lands below the water", row["path"][-1])
+
     # It runs into a hollow and stays there.
     hollow = grid(2.0, [[2, 0, 2, 4]] * 4)
     run = np.array(falls.running(np.array([0.1, 2, 2]), hollow, -math.inf))
@@ -171,9 +199,15 @@ def main(work):
     here = {"points": "later.npz", "survey": "nowhere", "falls": [one]}
     two = {**here, "falls": [one, {**one, "id": "second", "lip": away(1.0, 100), "foot": away(-2.5, 100)}]}
     falls.survey(here, work, PLANE), falls.survey(here, work, PLANE), falls.heights(two["falls"][1], falls.survey(two, work, PLANE), PLANE), falls.survey(two, work, PLANE)
+    # One that is moved a little is still known, and one at the edge of what was asked for is not, whatever points lie there.
+    aside = lambda d: {**here, "falls": [{**one, "foot": away(-2.5 - d, 0)}]}
+    falls.survey(aside(5.0), work, PLANE), falls.survey(aside(7.0), work, PLANE)
     lidar.fetch = honest
-    assert asked == [2, 4], ("the survey is asked at the wrong times", asked)
+    assert asked == [2, 4, 2], ("the survey is asked at the wrong times", asked)
 
+    began = time.monotonic()
+    growth.around([[*p, 6.0] for p in np.random.default_rng(1).uniform(0, 6000, (400, 2))], (0, 0), 2.0, (3000, 3000))
+    assert time.monotonic() - began < 3, "each round place looks at the whole map"
     # Round places are the same whether one looks at the whole map or only near them.
     dice = np.random.default_rng(4)
     circles = [[*dice.uniform(-30, 130, 2), dice.uniform(0.5, 25)] for _ in range(40)]

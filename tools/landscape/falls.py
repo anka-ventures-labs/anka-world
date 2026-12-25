@@ -36,7 +36,7 @@ STEP = 0.01          # seconds
 FILM = 0.12          # metres over the drawn ground, for water that slides on it
 RUB = 0.35           # of the weight on a slope is lost on wet rock
 SLOWEST, FASTEST = 0.3, 8.0
-TRIES = 41
+TRIES = 401           # speeds between them
 LONGEST = 30.0       # seconds
 APART = 0.6          # metres between two points of the path
 
@@ -90,67 +90,78 @@ def fallen(lip, foot, ground, level=-math.inf, name="it"):
         d = np.array([float(ground([lip[0] + a], [lip[2] + b])[0]) for a, b in ((0.5, 0), (-0.5, 0), (0, 0.5), (0, -0.5))])
         way = np.array([d[1] - d[0], d[3] - d[2]])
         way = way / np.hypot(*way) if np.hypot(*way) > 1e-6 else np.array([1.0, 0.0])
-    def miss(begins):
-        path = leaves(lip, foot, way, begins, ground, level)
-        return abs(float((path[-1, [0, 2]] - lip[[0, 2]]) @ way) - far), path
-    # A ledge or a bulge may throw slower water farther, so all speeds are tried. Of several that hit, a creek has the slowest.
+    def beside(speeds):
+        """How far from the foot each lands, infinite if it does not land at all."""
+        x = flown(lip, foot, way, speeds, ground, level)[0]
+        return np.where(np.isnan(x), np.inf, np.abs(x - far))
+    # A ledge or a bulge may throw slower water farther, so all speeds are tried, close together. Of several that hit, a creek has the slowest.
     speeds = np.linspace(0, FASTEST, TRIES)
-    tried = [(*miss(v), v) for v in speeds]
-    best, path = math.inf, None
-    for k, (off, way_there, at) in enumerate(tried):
-        if any(tried[n][0] < off for n in (k - 1, k + 1) if 0 <= n < TRIES): continue
-        step = speeds[1]
-        while step > 0.004 and off > 0.01:
-            step /= 2
-            for v in (at - step, at + step):
-                now, other = miss(v) if v >= 0 else (math.inf, None)
-                if now < off: off, way_there, at = now, other, v
-        if off < best: best, path = off, way_there
+    off = beside(speeds)
+    best, found = math.inf, 0.0
+    around = np.minimum(np.r_[np.inf, off[:-1]], np.r_[off[1:], np.inf])
+    for k in np.flatnonzero(np.isfinite(off) & (off <= around)):
+        here, miss, step = speeds[k], off[k], speeds[1]
+        for _ in range(3):
+            if miss < 0.01: break
+            near = np.clip(np.linspace(here - step, here + step, 17), 0, FASTEST)
+            each = beside(near)
+            if each.min() < miss: here, miss = near[each.argmin()], each.min()
+            step /= 8
+        if miss < best: best, found = miss, here
         if best < 0.1: break
-    high = lip[1] - foot[1]
-    if best > 0.5 + 0.03 * high or path[-1, 1] - foot[1] > 0.35 * high or path[0, 1] - path[-1, 1] < 0.5 * high:
-        raise SystemExit(f"{name}: no water gets from its lip to its foot over the ground that is drawn. It lands {best:.1f} m beside it, {path[-1, 1] - foot[1]:.1f} m over it. Look at the ground between them, or move one of them")
+    if not math.isfinite(best): raise SystemExit(f"{name}: no water gets from its lip to its foot over the ground that is drawn. It never lands")
+    path = flown(lip, foot, way, np.array([found]), ground, level)[1]
+    high, over = lip[1] - foot[1], path[-1, 1] - max(foot[1], level)
+    if best > 0.5 + 0.03 * high or abs(over) > 1 + 0.1 * high or path[0, 1] - path[-1, 1] < 0.5 * high:
+        raise SystemExit(f"{name}: no water gets from its lip to its foot over the ground that is drawn. It lands {best:.1f} m beside it and {over:.1f} m over it. Look at the ground between them, or move one of them")
     return path
 
 
-def leaves(lip, foot, way, begins, ground, level):
-    """The same, if it `begins` with so many metres a second."""
+def flown(lip, foot, way, begins, ground, level):
+    """Water that leaves the lip with each of these speeds, all at once: how far along the way each lands, or not a number, and all of the way of the first: [[x, y, z, seconds, metres a second], ...]."""
     high = max(lip[1] - foot[1], 0.1)
-    floor = lambda x, z: max(float(ground([x], [z])[0]) + FILM, level)
-    speed = np.array([begins, 0.0])
+    def floor(a):
+        y = np.asarray(ground(lip[0] + way[0] * a, lip[2] + way[1] * a), float)
+        return np.where(y < level, level, y + FILM)
+    n = len(begins)
+    a, u, v = np.zeros(n), np.array(begins, float), np.zeros(n)
     # A drawn edge may stand a little beside or over the real one. The water begins on what is drawn.
-    at = np.array([0.0, max(lip[1], floor(lip[0], lip[2]))])
-    out, t, over = [], 0.0, None
-    while t < LONGEST:
-        x, z = lip[[0, 2]] + way * at[0]
-        out.append([x, at[1], z, t, float(np.hypot(*speed))])
-        speed[1] -= G * STEP
-        at = at + speed * STEP
-        x, z = lip[[0, 2]] + way * at[0]
-        low = floor(x, z)
-        if at[1] <= low:
-            # What it has come over, close by: a step ahead may be the edge, and it is not over that yet.
-            slope = (low - floor(*(np.array([x, z]) - way * 0.05))) / 0.05
-            # Where it is flatter than one in two it has landed.
-            if low <= level or (slope > -0.5 and at[1] - foot[1] < 0.35 * high): break
-            along = np.array([1.0, slope]) / math.hypot(1.0, slope)
-            # A bed that is nearly level keeps it as fast as it comes.
-            speed = along * max(float(speed @ along) - (RUB * G * along[0] * STEP if slope < -RUB else 0.0), SLOWEST)
-            at[1] = low
-            if slope < -1 and over is None: over = t
-        elif over is None and at[1] > low + FILM: over = t
+    y = np.maximum(lip[1], floor(a))
+    ends, flies, over, out, t = np.full(n, np.nan), np.ones(n, bool), None, [], 0.0
+    for _ in range(int(LONGEST / STEP)):
+        if flies[0]: out.append([a[0], y[0], t, math.hypot(u[0], v[0])])
+        v = v - G * STEP
+        a, y = a + u * STEP, y + v * STEP
         t += STEP
-    out.append([x, low, z, t + STEP, float(np.hypot(*speed))])
+        low = floor(a)
+        on = y <= low
+        # What it has come over, close by: a step ahead may be the edge, and it is not over that yet.
+        slope = np.where(on, (low - floor(a - 0.05)) / 0.05, 0.0)
+        # Where it is flatter than one in two it has landed.
+        lands = flies & on & ((low <= level) | ((slope > -0.5) & (y - foot[1] < 0.35 * high)))
+        ends[lands] = a[lands]
+        if lands[0]: out.append([a[0], low[0], t, math.hypot(u[0], v[0])])
+        flies &= ~lands
+        if flies[0] and over is None and (slope[0] < -RUB if on[0] else y[0] > low[0] + FILM): over = t
+        if not flies.any(): break
+        # A bed that is nearly level keeps it as fast as it comes.
+        long = np.hypot(1.0, slope)
+        fast = np.maximum((u + v * slope) / long - np.where(slope < -RUB, RUB * G * STEP / long, 0.0), SLOWEST)
+        u, v, y = np.where(on, fast / long, u), np.where(on, fast * slope / long, v), np.where(on, low, y)
     out = np.array(out)
-    # It is over the edge at 0: in the air, or on rock steeper than one in one.
-    out[:, 3] -= over or 0.0
-    return out
+    # It is over the edge at 0: in the air, or on rock so steep that it gets faster on it.
+    return ends, np.column_stack([lip[0] + way[0] * out[:, 0], out[:, 1], lip[2] + way[1] * out[:, 0], out[:, 2] - (over or 0.0), out[:, 3]])
 
 
 def spaced(way):
-    """The same with a point every APART metres, the last one kept."""
+    """The same with a point every APART metres and one at every bend, the last one kept."""
     gone = np.r_[0, np.cumsum(np.linalg.norm(np.diff(way[:, :3], axis=0), axis=1))]
     at = np.linspace(0, gone[-1], max(int(gone[-1] / APART), 2) + 1)
+    while True:
+        # What the strip cuts off at an edge would lie in the rock.
+        off = np.linalg.norm(np.column_stack([np.interp(gone, at, np.interp(at, gone, way[:, k])) for k in range(3)]) - way[:, :3], axis=1)
+        if off.max() < FILM / 4: break
+        at = np.sort(np.append(at, gone[off.argmax()]))
     return np.column_stack([np.interp(at, gone, way[:, k]) for k in range(way.shape[1])])
 
 
@@ -181,13 +192,17 @@ def survey(plan, here, plane):
     file = here / plan["points"]
     if file.is_file():
         with np.load(file) as d: points = {k: d[k] for k in d.files}
-        if all(soil(points, spot(f, name, plane), NEAR[name][0], plane).sum() >= 4 for f, name in asked): return points
-    if "survey" not in plan: raise SystemExit(f"{plan['points']} has no points around all falls. Say which survey has them")
+        # Points that somebody else brought are taken as they are.
+        if "survey" not in plan: return points
+        inside = lambda f, name, b: b[0] <= f[name][1] - NEAR[name][0] / plane.east and b[2] >= f[name][1] + NEAR[name][0] / plane.east and b[1] <= f[name][0] - NEAR[name][0] / plane.north and b[3] >= f[name][0] + NEAR[name][0] / plane.north
+        if all(any(inside(f, name, b) for b in points.get("asked", [])) for f, name in asked): return points
+    if "survey" not in plan: raise SystemExit(f"There is no {plan['points']}. Say which survey has the points")
     from ..measuring import lidar
     boxes = [(f[name][1] - 8 / plane.east, f[name][0] - 8 / plane.north, f[name][1] + 8 / plane.east, f[name][0] + 8 / plane.north) for f, name in asked]
     points = lidar.fetch(plan["survey"], boxes)
     file.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(file, **points)
+    # And where they were looked for, or nobody could tell a gap from an edge.
+    np.savez_compressed(file, **points, asked=np.array(boxes))
     return points
 
 
@@ -208,7 +223,7 @@ def falls(plan, here):
         thick = fall["flow"] / (wide * np.maximum(way[:, 4], SLOWEST))
         dense = 1.5 * thick / fall.get("grain", 0.005)
         pool = fall.get("pool", 0.75 * float(wide[-1]) + 0.06 * drop)
-        wet = float(ground([way[-1, 0]], [way[-1, 2]])[0]) + FILM <= level
+        wet = float(ground([way[-1, 0]], [way[-1, 2]])[0]) < level
         run = [] if wet else running(way[-1, :3], ground, level)
         out.append({"id": fall["id"], "drop": round(drop, 2), "flow": fall["flow"], "pool": round(pool, 2), "in_water": wet,
                     "path": np.round(np.column_stack([way[:, :4], wide, dense]), 3).tolist(), "run": np.round(run, 2).tolist()})
