@@ -16,7 +16,7 @@ const Patterns := preload("res://addons/anka_world/breaking/patterns.gd")
 const Chunk := preload("res://addons/anka_world/breaking/chunk.gd")
 const Matter := preload("../matter.gd")
 const Blow := preload("../blow.gd")
-const GIVES := {"cut": 6.0, "thrust": 6.0, "blunt": 6.0, "car": 3.0} # `takes` is for what goes on through. What gives all it has gives so many times more. ESTIMATE
+const GIVES := {"cut": 6.0, "thrust": 6.0, "blunt": 6.0, "car": 2.0} # `takes` is for what goes on through. What gives all it has gives so many times more. ESTIMATE
 const BLADE := 0.08 # metres over which a blade or a club is felt
 const TIRES := 0.3 # a blow that is less than this share of what a joint takes leaves no harm: a knife never wears down a wall. ESTIMATE
 const AT_ONCE := 5 # parts that one blow cuts at the most, the nearest: the rest may break by the next
@@ -146,7 +146,14 @@ func build() -> void:
 # As blow.gd says.
 func struck(blow: Dictionary) -> Dictionary:
 	var wide: float = maxf(blow.wide, BLADE if blow.kind in ["cut", "thrust", "blunt"] else 0.0)
-	return {"broke": strike(blow.at, blow.way, blow.energy * GIVES.get(blow.kind, 1.0), wide, blow.on)}
+	var busy := blow.on != null and _is_busy(blow.on)
+	var came := {"broke": strike(blow.at, blow.way, blow.energy * GIVES.get(blow.kind, 1.0), wide, blow.on)}
+	# What a car sets in motion with it.
+	if blow.kind == "car" and came.broke and blow.on in chunks and not busy:
+		var spot: Vector3 = blow.on.global_transform.affine_inverse() * blow.at
+		came.mass = 0.0
+		for i in blow.on.bits: if bits[i].centre.distance_to(spot) < wide: came.mass += bits[i].volume * float(Matter.row(material).density)
+	return came
 
 
 # A blow at a place, going `way`, with so many joules. `wide`: metres it is spread over at once, for a club or a fist.

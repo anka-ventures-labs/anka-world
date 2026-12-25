@@ -16,6 +16,10 @@ extends RefCounted
 ##   struck(blow) -> Dictionary     what came of it. {} is nothing worth telling. Else any of
 ##       broke     true: it came apart there, so no mark is left on it
 ##       part      which limb it was
+##       mass      kg that a car sets in motion with it, if it is made of many bodies
+## and may have
+##   mass() -> float                what it weighs, if that is not its body's own mass. Whoever has neither stands fast
+##   carried(way, speed, box, place)      a car's front goes on pushing: whatever of it lies in that box goes at least so fast. Every physics frame while they touch
 ## A loose body that feels nothing is pushed. Everything else stands as if nothing had been.
 ##
 ## A blast reaches many at once. weapons/blast.gd finds bodies. What is made of hundreds of them, such as a wall, joins the group BLASTS instead and has
@@ -58,6 +62,22 @@ static func land(blow: Dictionary) -> Dictionary:
 	if who: return who.struck(blow)
 	if is_instance_valid(blow.on) and blow.on is RigidBody3D and not blow.on.freeze: blow.on.apply_impulse(blow.way * blow.push, blow.at - blow.on.global_position)
 	return {}
+
+
+## Whatever lies in a shape, as intersect_shape tells it, however much of it there is. Jolt counts each triangle of a mesh, so one street or one car fills any list and hides who stands on it. So long as
+## the list is full, those found are put aside and it is asked again.
+static func around(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D, most := 64, times := 12) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var but := query.exclude
+	for i in times:
+		var found := space.intersect_shape(query, most)
+		out.append_array(found)
+		if found.size() < most: break
+		var more := query.exclude
+		for one in found: if one.rid not in more: more.append(one.rid)
+		query.exclude = more
+	query.exclude = but
+	return out
 
 
 ## What a body is made of there.

@@ -8,7 +8,7 @@ extends SceneTree
 # MODELS is the folder that tools/weapons/build.py filled. The keys are shown on the screen. Every weapon is made ready at the start, or with
 # `--quick` only when it is drawn, which stops the picture for a moment. `--film` plays by itself and ends; it
 # fails if nothing is hit. `--break` does the same with the things that break,
-# `--people` with people. Steel hangs from 25 to 800 m, a wall of each surface stands
+# `--people` with people, `--cars` with cars. Steel hangs from 25 to 800 m, a wall of each surface stands
 # to the left, posts to strike and things that break to the right. The land is in range_place.gd.
 const Action := preload("res://addons/anka_world/weapons/action.gd")
 const Aim := preload("res://addons/anka_world/weapons/aim.gd")
@@ -33,6 +33,7 @@ const ARMS := ["field", "denim", "gloves"]
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Place := preload("res://tools/weapons/range_place.gd")
 const People := preload("res://tools/weapons/range_people.gd")
+const Cars := preload("res://tools/weapons/range_cars.gd")
 const SHEETS := "res://addons/anka_world/weapons/sheets/"
 const WIDE := 72.0
 const KINDS := ["gun", "launcher", "thrown", "blade"]
@@ -43,7 +44,7 @@ Guns        right button: aim      left button: fire. A bolt is worked when you 
 Scope      Shift: hold the breath      wheel: power      V: dial the distance under the cross      Up Down Left Right: turrets
 Grenades  left button: pin out, let go: throw      right button: set off a charge that sticks
 Blades      left button: strike, again and again: a row      F: heavy blow      right button: guard      X: fold a folding knife
-C stand, kneel, lie      G other sleeves      [ ] weaker or stronger kick      T wind      M slow motion      H this      Esc end"""
+C stand, kneel, lie      G other sleeves      [ ] weaker or stronger kick      T wind      M slow motion      K a car comes through      H this      Esc end"""
 
 class Held:
 	var kind: String # gun, launcher, thrown or blade
@@ -91,6 +92,7 @@ var lands := Lands.new()
 var report: Node
 var ground := Place.new()
 var people := People.new()
+var cars := Cars.new()
 var thrown := Thrown.new()
 var trail := Trail.new()
 var jolt := Jolt.new()
@@ -126,7 +128,7 @@ func _initialize() -> void:
 
 func start() -> void:
 	var args := OS.get_cmdline_user_args()
-	filming = args.has("--film") or args.has("--break") or args.has("--people")
+	filming = args.has("--film") or args.has("--break") or args.has("--people") or args.has("--cars")
 	if args.is_empty() or not DirAccess.dir_exists_absolute(args[0]): return fail("Give the folder with the built models.")
 	folder = args[0]
 	for file in DirAccess.get_files_at(folder):
@@ -138,7 +140,11 @@ func start() -> void:
 	if guns.is_empty(): return fail("No gun in there that has a sheet.")
 	ground.build(root)
 	people.build(root)
-	physics_frame.connect(func(): if not ended: people.tick(1.0 / Engine.physics_ticks_per_second))
+	physics_frame.connect(func(): if not ended:
+		people.tick(1.0 / Engine.physics_ticks_per_second)
+		cars.tick(1.0 / Engine.physics_ticks_per_second))
+	root.add_child(cars)
+	cars.build()
 	set_up()
 	var first: String = args[1] if args.size() > 1 and guns.has(args[1]) else guns[0]
 	root.window_input.connect(on_input)
@@ -149,6 +155,7 @@ func start() -> void:
 	take(first)
 	if args.has("--break") and gun.kind != "blade": plan_break()
 	elif args.has("--people") and gun.kind != "blade": plan_people()
+	elif args.has("--cars"): plan_cars()
 	elif filming: plan()
 	else: catch()
 
@@ -567,6 +574,7 @@ func on_input(event: InputEvent) -> void:
 				dress_arms()
 			KEY_T: flight.wind = Vector3.ZERO if flight.wind.x else Vector3(4, 0, 0)
 			KEY_M: slow = not slow
+			KEY_K: cars.send()
 			KEY_H: help.visible = not help.visible
 			KEY_ESCAPE: leave()
 
@@ -906,6 +914,19 @@ func plan_people() -> void:
 		# What reaches a few metres only must leave them alone.
 		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else not gun.sheet.has("breaks")
 		end("Not what should happen to them.", people.counts.hit == 0 if short else people.counts.hit >= (1 if bangs else 3) and people.counts.died + people.counts.fell >= 1)])
+
+
+# `--cars`: at the one that stands there, and then one through the people, the wall and the crates.
+func plan_cars() -> void:
+	waits.append([0.5, func():
+		aim_at(cars.stands.global_position + Vector3.UP * 0.7)
+		if gun.kind == "thrown": lay(cars.stands.global_position + Vector3(0, 0.3, 3.0))
+		else: trigger(true)])
+	waits.append([1.2, func(): if gun.kind != "thrown": trigger(false)])
+	for i in 3: waits.append([2.0 + i * 5.5, func(): cars.send()])
+	waits.append([19.0, func():
+		print("cars: ", cars.told, "  people: ", people.counts)
+		end("Not what a car should do.", not cars.told.shot.is_empty() and cars.told.hit >= 2 and cars.told.broke >= 2 and people.counts.died + people.counts.fell >= 2 and not people.all.any(func(body): return body.skeleton.global_position.length() > 200.0))])
 
 
 func plan_shots() -> void:

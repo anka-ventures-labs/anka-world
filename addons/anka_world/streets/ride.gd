@@ -31,6 +31,8 @@ var driver := Driver.new()
 var traffic := Traffic.new()
 var fleet := Fleet.new()
 var seated := false
+## What the car runs into that can feel it: a bumps.gd with its `space`, or null. Call step() in the physics frame then.
+var bumps: RefCounted
 ## The view from behind instead of from the seat.
 var outside := false
 ## Metres from the car at which one can get in.
@@ -244,6 +246,7 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 		if seated: driver.step(part, clampf(wish.y, -1, 1), clampf(-wish.x, -1, 1), hand, rain)
 		traffic.step(part, all + driver.seen())
 	car.transform = driver.stand(left)
+	if bumps: bumps.drive(self)
 	car.move(left, driver.speed(), driver.wheel_angle, rain)
 	_door += left
 	# Open, and shut again, while somebody gets in or out.

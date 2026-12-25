@@ -15,6 +15,7 @@ const Flinch := preload("res://addons/anka_world/reacting/flinch.gd")
 const Bears := preload("res://addons/anka_world/reacting/bears.gd")
 const Blow := preload("res://addons/anka_world/blow.gd")
 const HEAD := 0.75 # how firmly the head keeps its place over the chest, 0 to 1. ESTIMATE, by eye
+const SLOPE := 0.15 # how much of a car's push goes up. ESTIMATE
 const CALM := 2.0 # seconds after the last blow until the body is only drawn again. ESTIMATE
 
 signal stumbled(way: Vector3)
@@ -133,11 +134,20 @@ func struck(blow: Dictionary) -> Dictionary:
 			part = "Hips"
 			var fast: float = blow.push / maxf(mass(), 1.0)
 			if state in [STANDS, RISES]: who.velocity = blow.way * fast
-			else: _shift(blow.way * blow.push / drama, part)
 		_: part = hit(blow.at, blow.way, blow.push)
 	if part and state != DEAD and bears: bears.felt(self, blow, part)
 	if blow.kind == "blast" and state == STANDS and bears: hit(blow.at, blow.way, blow.push)
 	return {"part": part} if part else {}
+
+
+# The front of a car goes on pushing. A front is stiff and somebody is not, so each limb that lies in it goes as fast as the car, and a little up: it slopes.
+func carried(way: Vector3, speed: float, box: Vector3, place: Transform3D) -> void:
+	if not ragdoll.is_running() or state in [STANDS, RISES]: return
+	var to := place.affine_inverse()
+	var room := AABB(-box * 0.5, box).grow(0.1)
+	for limb: PhysicalBone3D in ragdoll.bones.values():
+		var lacks := speed - limb.linear_velocity.dot(way)
+		if lacks > 0.0 and room.has_point(to * limb.global_position): limb.linear_velocity += (way + Vector3.UP * SLOPE) * lacks
 
 
 # A blow at a place in the world, going `way`, in newton seconds: mass times speed of what hits, and up to twice that if it bounces off.

@@ -2,6 +2,7 @@ extends RefCounted
 # Who is reached by a blast, and who by a flash. Counts how much of a body can be seen from where it went off. What that
 # does to the body is for the game to say. All static, nothing is kept.
 
+const Blow := preload("../blow.gd")
 const RAYS := 4 # 4 x 4 over the body as the blast sees it, so half a body behind a wall is half covered
 
 
@@ -9,7 +10,7 @@ const RAYS := 4 # 4 x 4 over the body as the blast sees it, so half a body behin
 # a source's "half of those standing there" radius lies half way. Returns {collider, rid, position: its nearest point,
 # distance, share: 0 to 1, open: how much of it is not covered, way: from the blast to its middle, for a push}, the
 # most hurt first. Bodies fully covered are left out. Meshes and height maps of the ground have no size here and are left out too.
-# `most` counts shapes: give a `mask` with what can be hurt, or a city's walls fill it up.
+# `most` is how many shapes are asked for at once. Give a `mask` with what can be hurt: a city's walls cost time.
 # With `areas` it also finds hitboxes made of Area3D, one entry for each. Only bodies give cover, and the body that wears the
 # hitboxes would hide them: leave it out by `cover` or `exclude`.
 static func reach(space: PhysicsDirectSpaceState3D, at: Vector3, blast: Dictionary, mask := 0xFFFFFFFF, exclude: Array[RID] = [],
@@ -26,7 +27,7 @@ static func reach(space: PhysicsDirectSpaceState3D, at: Vector3, blast: Dictiona
 	# One box in the body's own axes around those of its shapes that are near.
 	var boxes := {}
 	var owners := {}
-	for found in space.intersect_shape(query, most):
+	for found in Blow.around(space, query, most):
 		var area := found.collider is Area3D
 		var size := _size(PhysicsServer3D.area_get_shape(found.rid, found.shape) if area else PhysicsServer3D.body_get_shape(found.rid, found.shape))
 		if size.size == Vector3.ZERO: continue
