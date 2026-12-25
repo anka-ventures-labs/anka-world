@@ -919,3 +919,8 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 ## Road, wall and sky on photographs · 25 December 2026
 
 - `tools/measuring/light.py`: how bright the parts of a street are beside each other, on anybody's list of photographs and on a picture of one's own, and what more light or another white point would make of that picture before it is drawn again. From Ocean Park, and gives the same numbers there.
+
+## What stands beside a kerb stands on the ground · 25 December 2026
+
+- `tools/finish` asks the levels that feet walk on for the height of a gate, a lamp or a tree. It had read them off its own map, whose squares are a metre wide in a large town: ten gates of Ocean Park stood 12.5 cm too low, sunk into the pavement. `checks/stands.gd` found them.
+  A town that is dressed again has the same things in the same places, some of them a kerb higher or lower.
