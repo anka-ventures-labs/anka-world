@@ -1,6 +1,7 @@
 shader_type spatial;
 // Moulded plastic, rubber, bare and coated metal on a car's outside.
 render_mode cull_disabled;
+#include "bent.gdshaderinc"
 uniform vec3 pigment : source_color = vec3(.1);
 uniform float metal : hint_range(0, 1);
 uniform float rough : hint_range(0, 1) = .6;
@@ -17,7 +18,10 @@ float height(vec2 p) {
 	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
 }
 
-void vertex() { at = VERTEX; }
+void vertex() {
+	at = VERTEX;
+	bend(VERTEX, NORMAL, 1.);
+}
 
 void fragment() {
 	float open = clamp(COLOR.r, 0., 1.);

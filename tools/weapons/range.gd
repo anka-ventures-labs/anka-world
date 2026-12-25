@@ -916,17 +916,17 @@ func plan_people() -> void:
 		end("Not what should happen to them.", people.counts.hit == 0 if short else people.counts.hit >= (1 if bangs else 3) and people.counts.died + people.counts.fell >= 1)])
 
 
-# `--cars`: at the one that stands there, and then one through the people, the wall and the crates.
+# `--cars`: at the one that stands there, and then one through the people, the wall, the crates and into concrete.
 func plan_cars() -> void:
 	waits.append([0.5, func():
 		aim_at(cars.stands.global_position + Vector3.UP * 0.7)
 		if gun.kind == "thrown": lay(cars.stands.global_position + Vector3(0, 0.3, 3.0))
 		else: trigger(true)])
 	waits.append([1.2, func(): if gun.kind != "thrown": trigger(false)])
-	for i in 3: waits.append([2.0 + i * 5.5, func(): cars.send()])
-	waits.append([19.0, func():
+	for i in 4: waits.append([2.0 + i * 5.5, func(): cars.send()])
+	waits.append([25.0, func():
 		print("cars: ", cars.told, "  people: ", people.counts)
-		end("Not what a car should do.", not cars.told.shot.is_empty() and cars.told.hit >= 2 and cars.told.broke >= 2 and people.counts.died + people.counts.fell >= 2 and not people.all.any(func(body): return body.skeleton.global_position.length() > 200.0))])
+		end("Not what a car should do.", not cars.told.shot.is_empty() and cars.told.crush > 0.35 and cars.told.stopped > 0 and cars.told.broken and cars.told.hit >= 2 and cars.told.broke >= 2 and people.counts.died + people.counts.fell >= 2 and not people.all.any(func(body): return body.skeleton.global_position.length() > 200.0))])
 
 
 func plan_shots() -> void:

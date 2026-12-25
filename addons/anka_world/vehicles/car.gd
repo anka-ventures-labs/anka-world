@@ -21,6 +21,7 @@ const Mirrors := preload("mirrors.gd")
 const GlassRain := preload("glass_rain.gd")
 const Surroundings := preload("surroundings.gd")
 const Wipers := preload("wipers.gd")
+const Wreck := preload("wreck.gd")
 const SHADOWLESS := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 var body := Bodywork.new()
@@ -45,6 +46,8 @@ var wiper_mode := 0
 var axle := 2.8
 ## Whoever drives a car of the traffic, a people/seated.gd, or null.
 var driver: Seated
+## What blows have done to it, or null: see `wear`.
+var wreck: Wreck
 var _model: Node3D
 var _time := 0.0
 var _spin := {}
@@ -113,6 +116,7 @@ func _drive(folder: String, eyes: Vector3, kerb: int) -> void:
 
 
 func _clear() -> void:
+	wear(null)
 	driver = null
 	for node in [_model, lights, mirrors, probe, screen]:
 		if node:
@@ -200,6 +204,29 @@ static func ends(of: Dictionary) -> Vector2:
 	return Vector2(out[0], out[1])
 
 
+## From now on it looks and stands as this wreck.gd says, whatever happens to that. Null for a whole car again. The same wreck may be worn by a second car after the first is gone.
+func wear(it: Wreck) -> void:
+	if it == wreck: return
+	if wreck and wreck.changed.is_connected(_bent): wreck.changed.disconnect(_bent)
+	wreck = it
+	if it: it.changed.connect(_bent)
+	_bent()
+
+
+func _bent() -> void:
+	if body.finishes.is_empty(): return
+	var it := wreck if wreck else Wreck.new()
+	if wreck == null or not wreck.whole():
+		# Wheels are pushed about, and stay round.
+		for key in sheet.parts:
+			if sheet.parts[key].role not in ["wheel", "hub"]: continue
+			for node: MeshInstance3D in body.parts.get(key, []):
+				if node.material_override in body.finishes.values(): node.material_override = node.material_override.duplicate()
+	it.dress(body.finishes)
+	lights.out = it.dark()
+	_place(0.0)
+
+
 ## Whether it throws a shadow. One far away need not.
 func shadows(on: bool) -> void:
 	if on == _shades: return
@@ -285,7 +312,7 @@ func move(dt: float, to_speed: float, wheels: float, rain := 0.0, lever := 0.56)
 
 
 func _place(dt: float) -> void:
-	_model.transform = springs.body()
+	_model.transform = springs.body() if wreck == null else springs.body() * wreck.lean()
 	# The body rides its springs, and the wheels stay on the ground.
 	var planted := _model.transform.affine_inverse()
 	var tangent := tan(wheel_angle)
@@ -306,7 +333,12 @@ func _place(dt: float) -> void:
 			"door": turned = Basis(Vector3.UP, part.angle * doors.get(key, 0.0))
 			_: continue
 		var there := Transform3D(turned, at - turned * at)
-		if part.role in ["wheel", "hub"]: there = planted * there
+		if part.role in ["wheel", "hub"]:
+			if wreck and not wreck.whole():
+				var wheel: String = key.replace("hub", "wheel")
+				there.origin += wreck.wheel(wheel)
+				if wreck.flat.has(wheel): there.origin.y -= Wreck.SAG
+			there = planted * there
 		for node in body.parts.get(key, []): node.transform = there
 
 

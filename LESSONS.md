@@ -298,6 +298,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   count it, and a new stretch is looked at from the wheel, with every bridge from its side, before anything else is done with it.
 - **Two that meet are measured alike.** A better way to find a road went into the newest stretch alone, and it met its neighbour, traced the old way, with a kink of 1.8 m. Mended there, the next line had one of 2.2. When a measure gets better, whatever touches
   the new piece is measured again, and one test goes over every line that there is, not only over the new one.
+- **Look up what happened to the very thing.** A windscreen was about to crack in every crash, as in films. The report on the same car after the same crash says: windscreen, none; windows, none. It took ten minutes to find
+  and gave the depth at six places, the way of the wheels and photographs from all sides as well.
+- **A fault that everything sees means the test is broken.** 59 of 58 faults were seen, because the copy without a fault failed too. Run that one first, and count it apart.
 - **A fix gets the same look as what it mends.** The second look at a review's fixes found a new hole in one: a fast car went straight through a wall that it met off its middle. The shallowest side of an overlap is the side it
   came through only as long as it moves slowly. Try each new rule for contact at 8 and at 40 m/s, in the middle and at the edge.
 - **A sign means nothing where it was never tried.** To the infrared, green is what lives. In deep shadow bare rock is as green, since only the blue sky shines there. Before a rule decides over a million points, look at what it says of the ones it is for.

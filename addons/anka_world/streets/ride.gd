@@ -33,6 +33,11 @@ var fleet := Fleet.new()
 var seated := false
 ## What the car runs into that can feel it: a bumps.gd with its `space`, or null. Call step() in the physics frame then.
 var bumps: RefCounted
+## A wrecks.gd that joined it, or null.
+var wrecks: Node
+## The folder of its own car, and the models of the traffic as fleet.gd has them.
+var folder := ""
+var models: Array = []
 ## The view from behind instead of from the seat.
 var outside := false
 ## Metres from the car at which one can get in.
@@ -60,7 +65,8 @@ func setup(on: Town, what: Dictionary) -> bool:
 	traffic.stand(what.get("parked", []))
 	traffic.unseen = func(at: Vector3) -> bool:
 		return not _camera or at.distance_to(_camera.global_position) > 160.0 or (at.distance_to(_camera.global_position) > 25.0 and not _camera.is_position_in_frustum(at + Vector3.UP))
-	var models: Array = what.get("models", Fleet.beside(what.own))
+	folder = what.own
+	models = what.get("models", Fleet.beside(what.own))
 	if what.has("plates"):
 		var plates := Fleet.plates(what.plates)
 		models = models.map(func(row): return row.merged(plates))
@@ -156,6 +162,7 @@ func near(from: Vector3) -> bool: return not seated and away(from) < arm and abs
 ## The eye goes over from where the camera is.
 func enter(camera: Camera3D = null) -> void:
 	seated = true
+	driver.entered()
 	_begin(camera)
 
 
@@ -228,6 +235,9 @@ func wander() -> bool:
 ## Out of any trouble. Do it in the dark. Whoever has got out by then has no more trouble, and may stand where it would go.
 func rescue() -> void:
 	if not seated: return
+	if wrecks:
+		wrecks.heal("own")
+		driver.worn = {}
 	driver.rescue()
 	car.transform = driver.stand(0.0)
 	_cut = true
@@ -307,6 +317,7 @@ func carry_over(on: Town, by: Vector3, what := {}) -> void:
 	traffic.carry_over(net, by)
 	driver.carry_over(on.footing, by, what.get("to", Vector3.INF))
 	fleet.carry_over(by)
+	if wrecks: wrecks.carry_over(by)
 	car.position += by
 	_chase.origin += by
 	_from.origin += by
