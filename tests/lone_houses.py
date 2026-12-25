@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(HERE), str(HERE / "tests")]
@@ -71,7 +72,7 @@ def place(folder, rows, high, points, line, changes, plan):
     data, how = pack(high(*np.meshgrid(g, g)), np.zeros((80, 80)))
     (folder / "town/land.bin").write_bytes(data)
     (folder / "town/town.json").write_text(json.dumps({"land": {"x": -80, "z": -80, "cell": 2, "rows": 81, "columns": 81, "file": "land.bin", **how}}))
-    (folder / "town/buildings.json").write_text(json.dumps([{"id": f"way/{one['id']}", "use": "yes", "name": "", "height": 3.2, "known": one.get("known", "guess")} for one in rows]))
+    (folder / "town/buildings.json").write_text(json.dumps([{"id": f"way/{one['id']}", "use": "yes", "name": "", "height": 3.2, "known": one.get("known", "guess"), "middle": one.get("middle", one["at"])} for one in rows]))
     (folder / "town/network.json").write_text(json.dumps({"lanes": [{"points": [v for x, z in line for v in (x, 0.0, z)]}]}))
     np.savez(folder / "points.npz", **points)
     (folder / "styles.json").write_text(json.dumps(STYLES))
@@ -131,6 +132,24 @@ def main(work):
     assert counts == [[0.0, 2.3], [0.0]], counts
     # Nobody knows the one under the tree. It is as high as was asked for, and where the map knows better as high as that, whatever its ground does.
     assert abs(max(p["eave"] for p in by["way/4"]["parts"]) - 2.7) < 0.01 and abs(max(p["eave"] for p in by["way/5"]["parts"]) - (3.2 - 0.65)) < 0.01, (by["way/4"], by["way/5"])
+    # A survey that came before the houses saw a bare slope, which has the shape of a roof. The next one is asked. One reading without a height spoils nothing.
+    bare, real = survey([], high, [], dice), survey(row, high, trees, dice)
+    real["y0"][np.hypot(real["x0"] - 8, real["z0"] + 18).argmin()] = np.nan
+    both = {**bare, **{k[:-1] + "1": v for k, v in real.items()}, "names": np.array(["before", "after"])}
+    for names in (["before", "after"], ["after", "before"]):
+        again = scattered.make(place(work / "bare", row, high, both, [[-70, 0], [70, 0]], {}, {"surveys": names}), work / "bare")
+        assert [h["seen"] for h in again["houses"]] == [True, True, True, False, False], (names, again)
+        for one, h in zip(row[:2], again["houses"]):
+            close(one, h, dice)
+            assert math.isfinite(h["off"]), h
+    # No door below the soil, and every window that lies over it.
+    bank = {"id": "b", "at": [0, 0], "yaw": 0.0, "base": 100.0, "parts": [part([-6, -4, 6, 4], "flat", 3.0)]}
+    for soil, some in ((0.0, {"door", "garage", "window"}), (0.8, {"window"}), (1.4, set())):
+        bank["parts"][0]["soil"] = [soil] * 4
+        dress({"houses": [bank]}, STYLES, work / "houses-bank")
+        names = json.loads((work / "houses-bank/index.json").read_text())["kinds"]
+        found = {names[int(r[12])] for r in np.fromfile(work / "houses-bank/records.bin", "<f4").reshape(-1, FIELDS)} & {"door", "low door", "garage", "window"}
+        assert found == some, (soil, found)
     scattered.main(work / "hill/plan.json", work / "houses-hill")
     (work / "houses-hill.json").write_text(json.dumps(said))
     whole(said, STYLES, work / "houses-hill-whole")
@@ -163,6 +182,16 @@ def main(work):
     close(row[1], by["way/2"], dice, 0.05)
     assert by["way/1"]["deep"] < 0.02 and abs(by["way/1"]["base"] - 12) < 0.02 and not any(sum(p["soil"]) for p in by["way/1"]["parts"]), ("level ground is a hill", by["way/1"])
     assert abs(by["way/2 lantern"]["base"] - 20) < 0.02 and by["way/2 lantern"]["deep"] == 0, by["way/2 lantern"]
+    # One that went out of a road has the colour of its roof still, which the picture shows where it stood.
+    picture = np.full((400, 400, 3), 128, "u1")
+    x, z = np.meshgrid(np.arange(400) / 2 - 99.75, np.arange(400) / 2 - 99.75)
+    picture[np.hypot(x + 30, z - 20) < 8] = (200, 60, 40)
+    Image.fromarray(picture).save(work / "plain/photo.png")
+    aside = {**changes, "aside": {"way/1": [0, 30]}}
+    plan = place(work / "plain", [beside, row[1]], flat, points, line, aside, {"photo": {"file": "photo.png", "area": {"at": [-100, -100]}, "step": 0.5}})
+    red = scattered.make(plan, work / "plain")["houses"][0]
+    assert red["roof"][0] > 3 * red["roof"][2] and np.allclose(red["at"], np.add(by["way/1"]["at"], [0, 30]), atol=0.02), red
+    plan = place(work / "plain", [beside, {**row[1], "ring": [[24, -11], [26, -11], [26, -9]]}], flat, points, line, changes, {"given": {"way/2": hand, "way/2 lantern": lantern}})
     town = scattered.Map(work / "plain/map/map.osm", changes)
     town.place(json.loads((work / "plain/map/map.json").read_text())["box"])
     assert abs(town.area("way/2").area - 144) < 2, "a house drawn anew has its old outline"
@@ -175,6 +204,9 @@ def main(work):
     try: scattered.make({**plan, "given": {"way/7": hand}}, work / "plain")
     except SystemExit as no: assert "way/7" in str(no)
     else: raise AssertionError("a house that is on no map is taken")
+    try: scattered.make({**plan, "given": {"way/2": {"yaw": 0.0, "parts": []}}}, work / "plain")
+    except SystemExit as no: assert "way/2 is given without at" in str(no)
+    else: raise AssertionError("a house without a place is taken")
     print("PASS houses that stand alone, on a hill and on a plain")
 
 

@@ -88,6 +88,10 @@ func ending(folder: String) -> void:
 	expect(road.list.size() == 1 and one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 600.0) and one.complete(gate), "The road does not end where it does")
 	var to := road.onward()
 	expect(to.is_finite() and one.box().has_point(Vector2(to.x, to.z)) and not road.cross(gate + on * 100.0), "One is sent off the end of the world")
+	# Houses that cannot be read a second time give way to the plain ones of the town.
+	one.folder = folder.path_join("nowhere")
+	one.end_at(int(known.side))
+	expect(one.houses == null and one.town.without.is_empty(), "Neither the houses nor those of the town are there")
 	road.free()
 
 

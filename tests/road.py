@@ -25,6 +25,8 @@ LONG, OVER = 512, 704
 MAP, DECK = (640, 700), (652, 688)
 # The first stretch ends at 256.
 HOUSES = (186, 246, 330)
+# One across the road lies on both sides of that.
+LONE = 256
 
 
 class Road:
@@ -155,6 +157,10 @@ def maps(road, one, folder):
         corners = [road.degrees(np.add(road.spot(t, -30), p)) for p in ((-5, -4), (5, -4), (5, 4), (-5, 4))]
         nodes += [f'<node id="{9001 + i * 4 + k}" lat="{lat:.10f}" lon="{lon:.10f}"/>' for k, (lon, lat) in enumerate(corners)]
         ways.append(f'<way id="{90 + i}">' + "".join(f'<nd ref="{9001 + i * 4 + k % 4}"/>' for k in range(5)) + '<tag k="building" v="yes"/></way>')
+    # Its middle lies on this side of the line and the middle of its walls on the other.
+    corners = [road.degrees(np.add(road.spot(LONE, 30), (q, p) if road.along else (p, q))) for p, q in ((-8, 0), (10, 0), (10, 4), (-2, 4), (-2, 16), (-8, 16))]
+    nodes += [f'<node id="{9101 + k}" lat="{lat:.10f}" lon="{lon:.10f}"/>' for k, (lon, lat) in enumerate(corners)]
+    ways.append('<way id="99">' + "".join(f'<nd ref="{9101 + k % 6}"/>' for k in range(7)) + '<tag k="building" v="yes"/></way>')
     (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(nodes + ways) + "</osm>")
     (folder / "map/map.json").write_text(json.dumps({"box": one["box"], "credit": "Nobody, it is invented"}))
     (folder / "map/changes.json").write_text("{}")
@@ -204,6 +210,12 @@ def stretch(road, one):
         (folder / plan["style"]).write_text(json.dumps(STYLES))
         (folder / "houses.json").write_text(json.dumps({**plan, "town": str(game / "town")}))
         scattered.main(folder / "houses.json", game / "houses")
+        # Whoever goes on beside it may have the plain town only. Each house is drawn once then if both have it in the same section.
+        said = {h["id"]: h for h in json.loads((game / "houses/houses.json").read_text())["houses"]}
+        there = {row["id"] for row in json.loads((game / "houses/index.json").read_text())["sections"]}
+        for row in json.loads((game / "town/buildings.json").read_text()):
+            assert said[row["id"]]["home"] == row["middle"] and "h_%d_%d" % tuple(math.floor(v / 64) for v in row["middle"]) in there, ("a house is in another section than in the town", row, there)
+            if row["id"] == "way/99": assert math.floor(row["middle"][road.along] / 64) != math.floor(said["way/99"]["at"][road.along] / 64), ("it proves nothing", row, said["way/99"])
     if road.along:
         (folder / "shore.json").write_text(json.dumps({"town": str(game / "town"), "level": 0.0, "way": [1, 0]}))
         shore.main(folder / "shore.json", game / "shore.json")
@@ -284,8 +296,16 @@ def judge(road):
     # The same road with a second stretch that lacks its lanes.
     for name, less in (("one", None), ("two", "network.json")):
         shutil.copytree(road.at / "stretches" / name, road.at / "broken" / name, ignore=shutil.ignore_patterns(less or "none"))
-    known = {"side": 2 + side, "line": line, "gate": list(road.spot(line)), "bridge": list(road.spot(sum(DECK) / 2)), "houses": [list(road.spot(t, -30)) for t in HOUSES], "deck": float(road.bank(sum(DECK) / 2)), "sea": side == 1}
+    known = {"side": 2 + side, "line": line, "gate": list(road.spot(line)), "bridge": list(road.spot(sum(DECK) / 2)), "houses": [list(road.spot(t, -30)) for t in HOUSES] + [list(road.spot(LONE - 5, 32))], "deck": float(road.bank(sum(DECK) / 2)), "sea": side == 1}
     (road.at / "known.json").write_text(json.dumps(known))
+
+
+def surveys():
+    """Of two surveys of the same ground the newest comes first, whatever it is called."""
+    box = [0.0, 0.0, 1.0, 1.0]
+    sheet = lambda name, day: {"id": name + "-hag-2m-1-1", "geometry": {"type": "Polygon", "coordinates": [[[-1, -1], [2, -1], [2, 2], [-1, 2], [-1, -1]]]}, "bbox": [-1, -1, 2, 2], "properties": {"end_datetime": day}, "assets": {"data": {"href": f"https://it/{name}.tif?x"}}}
+    laser, names = onward.plants(box, lambda kind, box: [sheet("A_2010", "2010-05-01T00:00:00Z"), sheet("Z_2025", "2025-05-01T00:00:00Z"), sheet("Z_2025", "2025-04-01T00:00:00Z")])
+    assert names == ["Z_2025", "A_2010"] and "Z_2025" in laser[0], names
 
 
 def bends():
@@ -373,6 +393,7 @@ if __name__ == "__main__":
     packed()
     routes()
     bends()
+    surveys()
     judge(Road(folder / "road_south", 1, 41.0, -7.0, 40.0, "right"))
     judge(Road(folder / "road_east", 0, -23.0, 133.0, 1200.0, "left"))
     print("PASS two invented roads in stretches, with their bridges out of an inventory")

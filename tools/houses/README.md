@@ -34,8 +34,9 @@ python3 -m tools.houses.scattered houses.json OUT                     # points, 
 ```
 
 1. **Ask for `--shifts` first.** Whoever draws a map from a picture taken at an angle draws what stands on a rock beside itself: by 5 to 7 m around a light station 100 m over the sea. What is right goes into
-   the map's own `changes.json` as `shift`, and an outline that is wrong altogether as `outlines`. Then town, plants and houses agree. Build the streets again.
-2. **Read what it says.** Of 358 houses beside 32 km of Highway 1 a survey saw 274 and two were measured by hand, off by 0.3 to 0.5 m in the middle. The others are under trees and get the stock house `unseen`.
+   the map's own `changes.json` as `shift`, and an outline that is wrong altogether as `outlines`. Where [straighten.py](../streets/straighten.py) writes that file they go into `changes` of its plan, or the
+   next run forgets them. Then town, plants and houses agree. Build the streets again.
+2. **Read what it says.** Of 358 houses beside 32 km of Highway 1 a survey saw 269 and two were measured by hand, off by 0.3 to 0.5 m in the middle. The others are under trees and get the stock house `unseen`.
 3. **`given`** for the few that people know by sight and the points show well, but no rule makes right: a tower, a lantern on it. Measure them by hand in the points, not in a photograph.
 4. **`choose` by `id`** where a group of houses has a look of its own: a station of white boards, a camp of concrete block.
 

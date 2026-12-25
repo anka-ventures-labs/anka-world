@@ -233,7 +233,7 @@ def plants(box, ask=sheets):
     found = [f for f in ask("3dep-lidar-hag", box) if covers(box, f) > 0]
     when = lambda f: f["properties"].get("end_datetime") or f["properties"].get("datetime") or ""
     found.sort(key=lambda f: (when(f), covers(box, f), f["id"]), reverse=True)
-    return ["sign:" + f["assets"]["data"]["href"].split("?")[0] for f in found], sorted({f["id"].split("-hag")[0] for f in found})
+    return ["sign:" + f["assets"]["data"]["href"].split("?")[0] for f in found], list(dict.fromkeys(f["id"].split("-hag")[0] for f in found))
 
 
 def coarse(box):
@@ -287,12 +287,12 @@ def plans(one, plane, line, plan, ask=sheets):
     }
     out["crossings.json"] = merged({"map": "map", "changes": "map/changes.json", "heights": "map/heights.npz", "roads": ["primary"], **({"above": build + "/growth.npz"} if laser else {})}, style.get("crossings", {}))
     if laser and "growing" in style:
-        out["growth.json"] = {"about": f"How high plants and houses stand on the ground: USGS 3DEP, {', '.join(surveys)}, public domain, worked out by Microsoft's Planetary Computer",
+        out["growth.json"] = {"about": f"How high plants and houses stand on the ground: USGS 3DEP, {', '.join(sorted(surveys))}, public domain, worked out by Microsoft's Planetary Computer",
                               "model": laser, "sign": LASER, "frame": frame, "grid": grid, "fit": False, "else": 0}
         out["growing.json"] = merged({"high": build + "/growth.npz", "colour": game + "/ground.webp", "area": {"at": area["at"]}, "pixel": 1, "map": "map", "water": water}, style["growing"])
     # Without a survey of the plants nobody knows a dark wood from a shadow.
     elif "shade" in out["colour.json"]: del out["colour.json"]["shade"]
-    # The same surveys as points, which tell a gable from a flat roof.
+    # The same surveys as points, the newest first, which tell a gable from a flat roof.
     if laser and "houses" in style:
         out["houses.json"] = merged({"map": "map", "town": game + "/town", "surveys": [POINTS + name for name in surveys], "points": build + "/houses.npz",
                                      "photo": {"file": build + "/aerial_fine.png", "area": {"at": low}, "step": 0.4}}, style["houses"])

@@ -118,6 +118,18 @@ class Map:
             last += len(ring)
             self.nodes.update(zip(new, map(tuple, ring)))
             self.ways[name] = [*new, new[0]]
+        # Whole outlines that go so many metres east and south: `shift` for one drawn from a picture taken at an angle, `aside` for one that straighten.py took out of a road. Each gets
+        # corners of its own, so that a neighbour or a fence that had one with it stays as it is, and two that go the same way stay joined.
+        both, own, self.by = [self.changes.get(k, {}) for k in ("shift", "aside")], {}, {}
+        for name in {**both[0], **both[1]}:
+            if name not in self.ways: raise SystemExit("The map has no " + name)
+            by = tuple(round(sum(one.get(name, (0, 0))[k] for one in both), 3) for k in (0, 1))
+            for n in self.ways[name]:
+                if (n, by) in own: continue
+                last += 1
+                own[n, by], self.by[str(last)] = str(last), by
+                if n in self.nodes: self.nodes[str(last)] = self.nodes[n]
+            self.ways[name] = [own[n, by] for n in self.ways[name]]
         # The query brings whole ways, also where they leave the box. What counts is where streets are.
         self.box = None
         # What the extract has only in part.
@@ -127,10 +139,7 @@ class Map:
         south, west, north, east = box
         self.plane = Plane((south + north) / 2, (west + east) / 2)
         self.at = {k: self.plane.metres(*v) for k, v in self.nodes.items()}
-        # A whole outline that was drawn from a picture taken at an angle, by so many metres east and south.
-        for name, by in self.changes.get("shift", {}).items():
-            if name not in self.ways: raise SystemExit("The map has no " + name)
-            for n in set(self.ways[name]) & self.at.keys(): self.at[n] = (self.at[n][0] + by[0], self.at[n][1] + by[1])
+        for n in self.by.keys() & self.at.keys(): self.at[n] = (self.at[n][0] + self.by[n][0], self.at[n][1] + self.by[n][1])
         a, b = self.plane.metres(west, north), self.plane.metres(east, south)
         self.box = shapely.box(a[0], a[1], b[0], b[1])
         # Where the town draws the ground. In open country that is less than the whole map.

@@ -169,6 +169,7 @@ func take(got: Dictionary, look: Dictionary) -> bool:
 
 # The houses as they were measured, and none of the town's.
 func _build(look: Dictionary) -> void:
+	town.without = []
 	houses = Fronts.new()
 	houses.own = own
 	houses.together = true

@@ -16,10 +16,11 @@ plan.json, its files named from where the plan lies:
   unseen    {"eave": 2.7, "rise": 1.3}: the house that is guessed where no survey saw a roof. A height that the map or the town knows goes before it
 
 What comes out is OUT, for addons/anka_world/fronts, with houses.json in it: besides what massing.py says, `base` is how high the floor of a house stands, `deep` how far the ground
-falls away below that, `soil` for each part how high the ground stands at each of its walls, but for the highest quarter,, in the order of dress.py, and `seen` whether a survey knows its roof.
+falls away below that, `soil` for each part how high the ground stands at each of its walls, but for the highest quarter, in the order of dress.py, `home` the middle of its outline in the town, whose section it is drawn with, and `seen` whether a survey knows its roof.
 
 `--shifts` says instead which outlines do not lie where the laser saw their house. Who draws a map from a picture taken at an angle draws what stands on a rock beside itself.
-Look at them, and what is right goes into changes.json of the map, where the town and everything after it find it too: "shift": {"way/ID": [metres east, metres south]}.
+Look at them, and what is right goes into changes.json of the map, where the town and everything after it find it too: "shift": {"way/ID": [metres east, metres south]}. Where
+tools/streets/straighten.py writes that file, it goes into `changes` of its plan, or it is lost with the next one.
 
 A house stands on the ground at its front. Where the hill is higher behind it the wall is blind as far as the soil goes, and where it falls away the wall goes down to it.
 Needs numpy, scipy, shapely, mapbox_earcut, Pillow, and laspy with lazrs to fetch.
@@ -48,6 +49,7 @@ STEP = 1.1        # metres that a front may stand over its ground, for a few ste
 MOST = 11.0       # metres. Three storeys and a roof on a slope
 POOR = 1.5        # metres between a roof and its points. That is a tangle of boughs
 EDGE = 0.5        # metres in from the walls: the laser sees the roof there, and not what lies below
+STANDS = 1.5      # metres over the ground beside it: lower than that is no roof
 LOWEST = 2.1      # no floor so high that the eaves come nearer to it
 
 
@@ -67,7 +69,12 @@ class Ground:
 def fetched(plan, here, plane, rings):
     """The points around these outlines, of each survey: [{x, z, y, kind, nth}]."""
     file = here / plan["points"]
-    if not file.is_file():
+    names = []
+    if file.is_file():
+        with np.load(file) as d: names = d["names"].tolist() if "names" in d else plan["surveys"]
+    # A survey that was asked for and has nothing here is in the list as well.
+    if not file.is_file() or set(plan["surveys"]) - set(names):
+        names = plan["surveys"]
         from ..measuring import lidar
         out, near = {}, shapely.union_all([shapely.box(*Polygon(r).buffer(AROUND).bounds) for r in rings])
         boxes = [shapely.box(*p.bounds).bounds for p in polygons(near)]
@@ -90,11 +97,11 @@ def fetched(plan, here, plane, rings):
             x, z = plane.metres(one["lon"], one["lat"])
             for key, value in dict(x=x.astype("f8"), z=z.astype("f8"), y=one["z"].astype("f4"), kind=one["kind"].astype("u1"), nth=one["nth"].astype("u1")).items(): out[f"{key}{k}"] = value
         file.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(file, **out)
+        np.savez_compressed(file, names=np.array(names), **out)
     with np.load(file) as d:
-        found = [{key: d[f"{key}{k}"] for key in ("x", "z", "y", "kind", "nth")} for k in range(len(plan["surveys"])) if f"x{k}" in d]
+        found = [{key: d[f"{key}{k}"] for key in ("x", "z", "y", "kind", "nth")} for k in map(names.index, plan["surveys"]) if f"x{k}" in d]
     for one in found:
-        fine = ~np.isin(one["kind"], (7, 18))
+        fine = ~np.isin(one["kind"], (7, 18)) & np.isfinite(one["x"]) & np.isfinite(one["z"]) & np.isfinite(one["y"])
         for key in one: one[key] = one[key][fine]
         one["tree"] = cKDTree(np.c_[one["x"], one["z"]])
     return found
@@ -117,7 +124,11 @@ def seen(ring, survey, ground, by, most):
     # From the lowest ground that the house touches, so that nothing of it is taken for soil.
     edge = np.asarray(ring)[:, :2]
     low = float(ground(edge[:, 0] + by[0], edge[:, 1] + by[1]).min())
-    x, z, high = x[keep], z[keep], high[keep] - low
+    x, z, high, soil = x[keep], z[keep], high[keep], kind[keep] == 2
+    # A bare slope has a roof's shape. What is soil to the survey is none, and nothing stands there.
+    inner = shapely.contains_xy(shape.buffer(-EDGE), x, z)
+    if not inner.any() or np.mean(~soil[inner] & (high[inner] - ground(x[inner] + by[0], z[inner] + by[1]) > STANDS)) < 0.3: return None
+    high = np.where(soil, 0.0, high - low)
     one = massing.house(edge, cKDTree(np.c_[x, z]), high)
     # What stands higher than any house here is a tree, and what it hides is not known. Where it hides half of a house, neither is the house.
     area = lambda parts: sum((p["box"][2] - p["box"][0]) * (p["box"][3] - p["box"][1]) for p in parts)
@@ -132,7 +143,7 @@ def seen(ring, survey, ground, by, most):
         left.append(massing.top_at(p, *own[here].T) - high[here])
     left = np.concatenate(left)
     one["off"] = round(math.sqrt(np.mean(left ** 2)), 2) if len(left) else 0.0
-    if one["off"] > POOR: return None
+    if not one["off"] <= POOR: return None
     under = max(fine, key=lambda p: area([p]))
     return {**one, "parts": [p if p in fine else {**p, "roof": "flat", "eave": under["eave"], "rise": 0.0, "way": 0} for p in one["parts"]], "from": low}
 
@@ -246,7 +257,7 @@ def opened(plan, here):
     changes = here / plan["map"] / "changes.json"
     changes = json.loads(changes.read_text()) if changes.is_file() else {}
     # As the houses stand in the game, and as they stood when the laser saw them.
-    now, then = Map(here / plan["map"] / "map.osm", changes), Map(here / plan["map"] / "map.osm", {k: v for k, v in changes.items() if k != "move"})
+    now, then = Map(here / plan["map"] / "map.osm", changes), Map(here / plan["map"] / "map.osm", {k: v for k, v in changes.items() if k not in ("move", "aside")})
     for one in (now, then): one.place(source["box"])
     town = here / plan["town"]
     ground = Ground(town)
@@ -272,6 +283,8 @@ def make(plan, here):
     surveys, ground, lanes, rows = opened(plan, here)
     streets = shapely.STRtree(lanes)
     out, blind, given = [], plan.get("unseen", {}), plan.get("given", {})
+    for name, one in given.items():
+        if lost := {"at", "yaw", "parts"} - one.keys(): raise SystemExit(f"{name} is given without {', '.join(sorted(lost))}")
     for row, name, ring, by in rows:
         one = given.get(name) and {**given[name], "off": 0.0} or next((o for o in (seen(ring, s, ground, by, plan.get("most", MOST)) for s in surveys) if o), None)
         known = one is not None or name in given
@@ -282,25 +295,29 @@ def make(plan, here):
             one = guessed(ring, eave, rise)
         if name not in given: one = {**one, "at": np.round(np.array(one["at"]) + by, 2).tolist()}
         if lanes and name not in given: one = massing.face(one, lanes[streets.nearest(Point(one["at"]))])
-        out.append({"id": name, "use": row["use"], **({"name": row["name"]} if row["name"] else {}), "seen": known, **settled(one, ground)})
+        out.append({"id": name, "use": row["use"], **({"name": row["name"]} if row["name"] else {}), "home": row["middle"], "seen": known, **settled(one, ground)})
     for name in given.keys() - {r[1] for r in rows}:
         if "use" not in given[name]: raise SystemExit("The map has no " + name)
     out += [{"id": name, "seen": True, "off": 0.0, **settled(one, ground)} for name, one in given.items() if name not in {r[1] for r in rows}]
+    if "photo" in plan:
+        from PIL import Image
+        from .tones import read
+        photo = plan["photo"]
+        Image.MAX_IMAGE_PIXELS = None
+        # Its roof lies in the picture where the laser saw it, and not where the house went out of a road.
+        was = {name: by for _, name, _, by in rows}
+        there = [{**one, "at": (np.array(one["at"]) - was.get(one["id"], 0)).tolist()} for one in out]
+        read(there, np.asarray(Image.open(here / photo["file"]).convert("RGB")), np.array(photo["area"]["at"]), photo["step"], photo.get("lift", 0.0), photo.get("gain", 1.0))
+        out = [{**one, "at": own["at"]} for one, own in zip(there, out)]
     return {"houses": out}
 
 
 def main(file, out):
     here, plan = file.resolve().parent, json.loads(file.read_text())
     said = make(plan, here)
-    if "photo" in plan:
-        from PIL import Image
-        from .tones import read
-        photo = plan["photo"]
-        Image.MAX_IMAGE_PIXELS = None
-        read(said["houses"], np.asarray(Image.open(here / photo["file"]).convert("RGB")), np.array(photo["area"]["at"]), photo["step"], photo.get("lift", 0.0), photo.get("gain", 1.0))
     from .dress import dress
     out.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(said, ensure_ascii=False, separators=(",", ":"))
+    text = json.dumps(said, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     did = dress(said, json.loads((here / plan["style"]).read_text()), out, text.encode())
     (out / "houses.json").write_text(text + "\n")
     rows = said["houses"]

@@ -46,6 +46,7 @@ TILE = 64.0
 SLOTS = {"wall": 0, "accent": 1, "trim": 2, "base": 5, "roof": 6, "deck": 12}
 SLIVER = 0.3        # metres. Less of a wall than this stays blind
 SOIL = 1.0       # metres of soil before a wall: up to the sill of an ordinary window it hides nothing
+STAIR = 0.3         # metres of soil before a wall that a door still opens over
 TUCK = 0.03         # metres. So far a wall goes on down into the roof before it, or light would show in the seam
 
 
@@ -104,7 +105,7 @@ def wall_ends(part, side, a, b):
 class Walls(Bake):
     """A Bake that knows what a house has already: `most` of a style, as {"door": 1, "garage": 2}, and how high the storey is. What is left over
     of a wall gets none, and neither does a storey too low for it."""
-    most, spent, high, inside, edges, base = {}, {}, 99.0, False, None, 0.0
+    most, spent, high, inside, edges, base, soil = {}, {}, 99.0, False, None, 0.0, 0.0
 
     def strip(self, section, name, palette, at, y, along, width, height, floors, seed, deep=0.0):
         # Nobody has a door behind a hedge. The hedge was seen, the door was not.
@@ -135,6 +136,8 @@ class Walls(Bake):
         for name, wide in cells:
             # A low door is the door of its house as well: it is counted under the name that was asked for.
             asked, name = name, self.fitting(name, wide) or plain
+            # Nothing opens into a bank: `soil` is how high it lies over the foot of this storey.
+            if name != plain and self.styles["kinds"][name].get("sill", 0) < self.soil - STAIR: name = plain
             if name != plain and asked in self.most:
                 self.spent[asked] = self.spent.get(asked, 0) + 1
                 if self.spent[asked] > self.most[asked]: name = plain
@@ -191,7 +194,8 @@ class Dress:
         style = taken(self.styles["styles"], choice["style"])
         palette = self.painted(choice.get("palette") or dice.choice(style["palettes"]), one)
         parts, turn, at = one["parts"], basis(one["yaw"]), np.array(one["at"])
-        section = "h_%d_%d" % tuple(math.floor(v / TILE) for v in one["at"])
+        # Where a town goes on in the next one, each draws the sections in its own ground. So a house has to lie in the section that the town has it in, by the middle of its outline.
+        section = "h_%d_%d" % tuple(math.floor(v / TILE) for v in one.get("home", one["at"]))
         place = lambda x, z: np.array([x, z]) @ turn + at
         line = max(p["box"][3] for p in parts)
         base, foot = one.get("base", 0.0), max(style.get("foot", 0.6), one.get("deep", 0.0) + 0.3)
@@ -243,7 +247,7 @@ class Dress:
                         zones.append((-deeper, deeper, 1, {"front": under["kind"]}, under.get("palette")))
                     else: zones.append((-foot, foot, 1, plain, None))
                 for z in zones:
-                    work.high = z[1]
+                    work.high, work.soil = z[1], soil - z[0]
                     z = (z[0] + base, *z[1:])
                     # What has no row for the street looks at it as any front does.
                     work.wall(section, palette, p, q, [z], "front" if role == "street" and "street" not in z[3] and "front" in z[3] else role, dice)

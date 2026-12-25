@@ -43,6 +43,14 @@ def check(url):
 _open = threading.local()
 
 
+def _whole(url, answer):
+    """All that an answer has in it, or None if it broke off. read(n) says nothing of that itself."""
+    if int(answer.headers.get("Content-Length") or 0) > LARGEST: raise SystemExit(f"{url} is larger than {LARGEST >> 20} MB")
+    data = answer.read(LARGEST + 1)
+    if len(data) > LARGEST: raise SystemExit(f"{url} is larger than {LARGEST >> 20} MB")
+    return None if answer.length else data
+
+
 def _kept(url):
     """The bytes behind an address over a connection that stays open, or None: a new one for every small piece took most of the time. Whatever is not a plain answer is left to _read()."""
     at = urllib.parse.urlsplit(url)
@@ -52,8 +60,8 @@ def _kept(url):
         try:
             line.request("GET", at.path + ("?" + at.query if at.query else ""), headers={"User-Agent": "Atum World map tool"})
             answer = line.getresponse()
-            data = answer.read(LARGEST + 1)
-            if answer.status == 200 and len(data) <= LARGEST: return data
+            data = _whole(url, answer) if answer.status == 200 else None
+            if data is not None: return data
         except (OSError, http.client.HTTPException): pass
         # The other side may have hung up meanwhile. Once more on a new one.
         line.close()
@@ -66,9 +74,8 @@ def _read(url):
     data = _kept(url)
     if data is not None: return data
     with urllib.request.build_opener(Safe).open(url, timeout=60) as answer:
-        data = answer.read(LARGEST + 1)
-    if len(data) > LARGEST:
-        raise SystemExit(f"{url} is larger than {LARGEST >> 20} MB")
+        data = _whole(url, answer)
+    if data is None: raise SystemExit(f"{url} broke off")
     return data
 
 
