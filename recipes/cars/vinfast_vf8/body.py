@@ -50,6 +50,8 @@ class Skin:
     def __init__(s, sheet):
         s.S, s.F = sheet, panels.Flat(sheet)
         s.w, s.h = s.F.pu[-1], s.F.pv[-1]
+        # The folds, pressed ones and those between two rails. Every panel's triangles follow them, or a fold mirrors as a saw.
+        s.along = [q[0] for q in getattr(sheet, "folds", ())] + [s.F.to(np.linspace(sheet.gu[0], sheet.gu[-1], 200), np.full(200, v)) for v in getattr(sheet, "creases", ())]
 
     def seam(s, P, run=0.05, near=0.012):
         """A long line that runs off the surface: the part that lies on it, carried straight on past its ends."""
@@ -80,7 +82,7 @@ class Skin:
 
     def cut(s, poly, **k):
         poly = sg.Polygon(poly.exterior, [r for r in poly.interiors if sg.Polygon(r).area > 1.5e-5]).simplify(2e-5)
-        return panels.cut(s.S, s.F, poly, **k)
+        return panels.cut(s.S, s.F, poly, **{"along": s.along, **k})
 
     def at(s, q, inset=0.0):
         u, v = s.F.back(np.atleast_2d(q))
