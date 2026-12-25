@@ -1179,3 +1179,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   never made whole. `fleet.eyes` takes further cameras, such as those of the mirrors: `mirrors.eyes()`.
 - At least `pause` (5) frames lie between one car made whole and the next.
 - `fleet.waits` counts those that are still to come. For a picture `fleet.complete(camera)` and `life.complete(camera)` read all bodies and make whole who should be, or it shows light copies that a player sees for a moment only. The starter's `--capture` does that now.
+
+## The dark at the foot of booths, benches and shelters · 25 December 2026
+
+- `Foot.block(size)` is something square that stands flat on the ground, within 0.045 of traced rays. `Foot.feet_of(mesh)` measures what a thing stands on: one square for a booth, four feet for a bench or a shelter. Give each to `plant()`. The shader is as it was.
