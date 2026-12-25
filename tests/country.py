@@ -263,6 +263,13 @@ def judge(coast):
     gx, gz = np.meshgrid(u, u)
     assert low[np.abs(gx - coast.road(gz)) < 4].max() == 0 and 1.0 < np.median(low[low > 0]) < 1.4, "scrub on the road, or not as high as it is"
 
+    # Ferns below the trees that are drawn: none where no rule takes a tree, and no byte for them where the plan names no kind.
+    half = (low.shape[0] // 2) * (low.shape[1] // 2)
+    ferns = lambda plan: growth.growth(plan)[1][-half:]
+    assert max(ferns(plan)) == 255 and max(ferns({**plan, "trees": [{"kind": "round", "over": 60}]})) == 0, "ferns below trees that nobody draws"
+    empty = growth.growth({**plan, "under": {"kinds": []}})
+    assert len(empty[1]) == len(growth.growth({k: v for k, v in plan.items() if k != "under"})[1]) == empty[0]["bytes"] and "under" not in empty[0], "room for ferns of no kind"
+
     # A photograph with crowns and their shadows on it, of ground that is not green, which has no alpha: what lies below is the ground beside them.
     with Image.open(at / "ground.webp") as whole: clean = np.asarray(whole.convert("RGB"), "f4") / 255
     v = np.arange(clean.shape[0]) - HALF + 0.5
@@ -341,21 +348,21 @@ def undergrowth():
     for step in (1.0, 2.0):
         n = 201
         x, z = np.meshgrid(np.arange(n) * step, np.arange(n) * step)
-        high, shut = np.where(x < 150 * step, 22.0, 0.0), np.abs(x - 60 * step) < 5
+        wood = (x < 150 * step) & (np.abs(x - 60 * step) >= 5)
         lean = np.where(z < 100 * step, -0.35, 0.35)
         up = np.dstack([np.zeros_like(x), np.sqrt(1 - lean ** 2), lean])
         for share in (0.2, 0.6):
-            got = growth.below_trees(high, shut, up, step, 3.0, {"share": share})
-            assert got.shape == (n // 2, n // 2) and (got == growth.below_trees(high, shut, up, step, 3.0, {"share": share})).all(), "other drifts every time"
+            got = growth.below_trees(wood, up, step, {"share": share})
+            assert got.shape == (n // 2, n // 2) and (got == growth.below_trees(wood, up, step, {"share": share})).all(), "other drifts every time"
             i = np.arange(n // 2) * 2
-            wood = (i < 146) & (np.abs(i * step - 60 * step) > 5 + 2 * step)
-            near((got[:, wood] / 255).mean(), share, 0.08, "ferns on another share of the wood than asked")
+            among = (i < 146) & (np.abs(i * step - 60 * step) > 5 + 2 * step)
+            near((got[:, among] / 255).mean(), share, 0.08, "ferns on another share of the wood than asked")
             assert got[:, (np.abs(i * step - 60 * step) < 4) | (i > 154)].max() == 0, "ferns on the road or in the open"
-            north, south = got[:45, wood].mean(), got[55:, wood].mean()
+            north, south = got[:45, among].mean(), got[55:, among].mean()
             assert north > 1.5 * south, ("as many on the sunny side", north, south)
-            other = growth.below_trees(high, shut, up, step, 3.0, {"share": share, "south": True})
-            assert other[55:, wood].mean() > 1.5 * other[:45, wood].mean(), "south of the equator the shade lies on the other side"
-    assert growth.below_trees(np.zeros((40, 40)), np.zeros((40, 40), bool), np.ones((40, 40, 3)), 2.0, 3.0, {}).max() == 0, "ferns without a tree"
+            other = growth.below_trees(wood, up, step, {"share": share, "south": True})
+            assert other[55:, among].mean() > 1.5 * other[:45, among].mean(), "south of the equator the shade lies on the other side"
+    assert growth.below_trees(np.zeros((40, 40), bool), np.ones((40, 40, 3)), 2.0, {}).max() == 0, "ferns without a tree"
 
 
 def bays():

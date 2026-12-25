@@ -153,8 +153,9 @@ func under(part: Rect2) -> PackedFloat32Array:
 				if not part.has_point(Vector2(x, z)): continue
 				# In the middle of a drift they stand higher than at its edge.
 				var high := lerpf(_cover_high.x, _cover_high.y, c * (0.5 + 0.5 * cover / 255.0))
+				var y: float = _ground.height_at(x, z)
 				# As broad as they are made.
-				out.append_array([float((dice >> 8) % shaded.size()), x, _ground.height_at(x, z) - 0.04 * high, z, fposmod(a * 5.0 + b * 3.0, 1.0) * TAU, high, 0.0, -1.0])
+				out.append_array([float((dice >> 8) % shaded.size()), x, y - 0.04 * high, z, fposmod(a * 5.0 + b * 3.0, 1.0) * TAU, high, 0.0, -1.0])
 	return out
 
 

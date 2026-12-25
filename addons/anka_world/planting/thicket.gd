@@ -275,7 +275,9 @@ static func _grow(key: Vector2i, size: float, from: Object, what: StringName, sh
 		out[n + 14] = across
 		out[n + 15] = floorf(minf(tint.x * 128.0, 255.0)) * 65536.0 + floorf(minf(tint.y * 128.0, 255.0)) * 256.0 + floorf(minf(tint.z * 128.0, 255.0))
 		var at := Vector3(rows[i + 1], rows[i + 2], rows[i + 3])
-		var broad := maxf(rows[i + 6], rows[i + 5] / variant[2] * variant[3]) if rows[i + 6] <= 0.0 else rows[i + 6]
+		var tall: float = variant[2]
+		var reach: float = variant[3]
+		var broad := rows[i + 6] if rows[i + 6] > 0.0 else rows[i + 5] / tall * reach
 		var side := Vector3(broad, 0, broad)
 		low = low.min(at - side)
 		high = high.max(at + side + Vector3(0, rows[i + 5] * 1.1, 0))

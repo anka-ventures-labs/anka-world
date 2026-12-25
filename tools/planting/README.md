@@ -36,7 +36,8 @@ The leaves are cut apart, set on twigs or fronds, and those on boughs. `addons/a
 
 **A plant that somebody has modelled from life is better than any made here.** `{"form": "scanned", "model": "fern_02", "height": 0.7, "seeds": [0, 1, 2, 3]}` takes the glTF in that folder beside the leaves, as
 `tools/polyhaven.py get LEAVES fern_02 --size 1k` leaves it, with a picture of its leaves (`_diff`) and one of where they end (`_alpha`). `seeds` are the numbers of the models in the file. Near it is what came. Farther off
-each leaf is a strip of `panes` (3) that keeps its bend: a tenth of the triangles. It serves plants of leaves alone, such as ferns, agaves and broad weeds, and none with wood.
+each leaf is a strip of `panes` (3) that keeps its bend: a tenth of the triangles. It serves plants of leaves alone, such as ferns, agaves and broad weeds, and none with wood. It needs scipy, and a glTF of plain
+triangles whose models are neither turned nor stretched: it says so of any other.
 
 **Tall trees come out of a laser survey**: `tools/measuring/crowns.py` tells how high they are, where the crown begins and how far it reaches at each height. A photograph from the ground shows none of that.
 **Grow a kind near the size it will stand in.** A game may stretch it by half. A tree of 24 m that stood in for one of 45 had leaves as long as an arm and boughs down to the ground: take two kinds, a young and a tall one.

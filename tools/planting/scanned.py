@@ -9,8 +9,6 @@ from urllib.parse import unquote
 
 import cv2
 import numpy as np
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 
 from . import draw
 
@@ -33,10 +31,13 @@ def read(path):
         out = np.frombuffer(rows.tobytes(), kind).reshape(-1, wide)
         return out if kind.kind == "f" or not a.get("normalized") else out / np.iinfo(kind).max
 
+    for node in sheet.get("nodes", []):
+        if node.keys() & {"rotation", "scale", "matrix"}: raise SystemExit(f"{path.name} turns or stretches {node.get('name', 'a model')}, which nobody here undoes: apply that in Blender first")
     out = []
     for mesh in sheet["meshes"]:
         got, count = [[], [], [], []], 0
         for part in mesh["primitives"]:
+            if part.get("mode", 4) != 4 or "indices" not in part: raise SystemExit(f"{path.name} is not made of triangles with an index")
             p, n, uv = (numbers(part["attributes"][k]).astype(float) for k in ("POSITION", "NORMAL", "TEXCOORD_0"))
             for to, what in zip(got, (p, n, uv, numbers(part["indices"]).astype(int).reshape(-1, 3) + count)): to.append(what)
             count += len(p)
@@ -46,6 +47,9 @@ def read(path):
 
 def pieces(count, triangles):
     """Which leaf each corner belongs to: those that triangles join are one."""
+    # Here, so that all other plants need no scipy.
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
     a, b = np.r_[triangles[:, 0], triangles[:, 1]], np.r_[triangles[:, 1], triangles[:, 2]]
     return connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(count, count)), directed=False)
 

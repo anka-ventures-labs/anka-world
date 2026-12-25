@@ -193,6 +193,14 @@ func coast(folder: String, plants: String) -> void:
 		expect(ferns[n + 5] > 0.299 and ferns[n + 5] < 0.801 and ferns[n + 6] == 0.0 and ferns[n + 7] == -1.0, "A fern %.2f m high" % ferns[n + 5])
 		kinds[ferns[n]] = true
 	expect(kinds.size() == 2, "One kind for all")
+	# With all their breadth beside the lanes as they are built, not only as the map has them.
+	var net := town.network()
+	var closest := INF
+	for id in net.lanes.size():
+		for s in range(0, int(net.length(id)), 3):
+			var p := net.point(id, s)
+			for n in range(0, ferns.size(), Thicket.ROW): closest = minf(closest, Vector2(ferns[n + 1] - p.x, ferns[n + 3] - p.z).length() - net.lanes[id].width * 0.5)
+	expect(closest > 0.8, "A fern %.2f m beside a lane" % closest)
 	# A file of version 1 has them as they were counted, and they are made broader here.
 	var old: Dictionary = read(folder.path_join("growth.json"))
 	old.version = 1

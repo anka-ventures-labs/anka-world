@@ -108,10 +108,20 @@ def low(folder):
         top = seen[k // 2 * cell:k // 2 * cell + cell, k % 2 * 3 * cell + 2 * cell:k % 2 * 3 * cell + 3 * cell, 3] > 128
         side = row["side"]
         assert 0.1 < top.mean() * side ** 2 / (many * 0.5 * 0.12 * 0.6 * (row["reach"] / 0.5) ** 2) < 1.6, (name, "is smeared", top.mean())
+    # What would be read wrongly is refused.
+    at = leaves / "few/few.gltf"
+    sheet = json.loads(at.read_text())
+    strip = {**sheet, "meshes": [{"primitives": [{**sheet["meshes"][0]["primitives"][0], "mode": 5}]}]}
+    for wrong in ({**sheet, "nodes": [{"mesh": 0, "scale": [2, 2, 2]}]}, strip):
+        (leaves / "few/wrong.gltf").write_text(json.dumps(wrong))
+        try: scanned.read(leaves / "few/wrong.gltf")
+        except SystemExit: pass
+        else: raise AssertionError("a model that is stretched, or a strip of triangles, is taken for what it is not")
+    assert len(scanned.read(at)) == 1
     # A pane on its edge crosses itself. It is thin, whatever a picture laid on it would do.
     canvas = draw.Canvas(64, 64)
     canvas.quad(np.ones((64, 64, 4), np.float32), [[10, 10], [50, 12], [12, 11], [48, 13]])
-    assert (canvas.picture()[..., 3] > 0.1).mean() < 0.05, "a pane that crosses itself fills the picture"
+    assert (canvas.picture()[..., 3] > 0.1).mean() < 0.01, "a pane that crosses itself fills the picture"
 
 
 def plants(folder):
