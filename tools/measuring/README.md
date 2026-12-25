@@ -6,7 +6,7 @@
 | `stones.py` | Those points and outlines traced on an aerial photograph | Every stone: place, length, breadth, height, direction |
 | `crowns.py` | Those points in a wood | How tall trees are built there: height, distance to the next, where the crown begins and how far it reaches at each height |
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
-| `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres |
+| `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres. Open sea that nobody photographed takes the colour of the water beside it |
 | `along.py` | An aerial photograph and the line of a road | The road pulled straight with a ruler, and what you mark on it as places: parked cars, posts, gates |
 | `kerbside.py` | The same of 0.3 m a pixel or finer, and how far out the kerbs are | Every car parked along them: place, length, colour |
 | `scattered.py` | An aerial photograph of 0.3 m a pixel or finer, and outlines of plain ground on it | What lies and stands about there: parasols, towels, boards, people, with place, size, turn and colour |
@@ -21,6 +21,7 @@ python3 tools/measuring/ground.py plan.json ground.npz
 ```
 
 `plan.json` and the models to read are described at the top of the file. A coast of 6.5 by 1.9 km at 4 m took under a minute and needed no file of many gigabytes.
+A call that the archive drops is made again up to three times (`network.py`).
 
 1. Look up the height of the sea in the model's own datum at the nearest tide gauge.
 2. Draw a few cross-sections: road, crest, water's edge, bed. Compare them with a photograph before anything is changed.

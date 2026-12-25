@@ -286,3 +286,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **What stands for a thing from afar has to be made of the same things.** A tree in one picture let the sun through its trunk as through its leaves. One in ten kinds showed it: the first with a long bare trunk.
 - **Beside each other only if all fit.** Three steps of a build at once wanted 12 GB on a computer with 8. Each needed a quarter of a minute alone, and together they had done nothing after four. Look at the memory of one
   before starting three, and let a picture stay in bytes until it is worked on.
+- **Asking again helps only if the wrong answer is forgotten.** A photograph that broke off was read again four times, each time out of the library's own memory. Test a repair of the network with a server that really breaks off.
+- **Look at a thing while it happens, not only at how it ends.** A test asked whether a saved game had built the right place, and it had, after building two others first. Write down what is done in what order, and ask about that.
+- **Read what a tool counts, and drive over what it built.** A town reported one road on another level, among ten other numbers. It was the bridge of the main road, and both lanes turned round before it. A tool should name what it leaves out, not
+  count it, and a new stretch is looked at from the wheel, with every bridge from its side, before anything else is done with it.
+- **Two that meet are measured alike.** A better way to find a road went into the newest stretch alone, and it met its neighbour, traced the old way, with a kink of 1.8 m. Mended there, the next line had one of 2.2. When a measure gets better, whatever touches
+  the new piece is measured again, and one test goes over every line that there is, not only over the new one.
+- **A sign means nothing where it was never tried.** To the infrared, green is what lives. In deep shadow bare rock is as green, since only the blue sky shines there. Before a rule decides over a million points, look at what it says of the ones it is for.

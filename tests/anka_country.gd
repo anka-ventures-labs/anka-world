@@ -31,6 +31,31 @@ class Plain:
 	func height_at(_x: float, _z: float) -> float: return heights[0]
 
 
+# Land begins some metres to the east.
+class Bay:
+	extends "res://addons/anka_world/streets/footing.gd"
+	var land := 0.0
+	var asked := 0
+	func room(at: Vector3, _radius := 0.184) -> bool:
+		asked += 1
+		return at.x > land
+	func gets_out(_from: Vector3, _radius: float, _step: float, _known: Dictionary) -> bool: return true
+	func floor_height_at(_p: Vector3) -> float: return 0.0
+
+
+# A yard of 144 metres between walls, on soil or on the pavement of a town.
+class Yard:
+	extends "res://addons/anka_world/streets/footing.gd"
+	var paved := false
+	func _init() -> void:
+		beyond = self
+		_streets = {Vector2i(500, 0): true}
+	func kind(_x: float, _z: float) -> int: return RAISED if paved else NOTHING
+	func opens(_from: Vector3, to: Vector3, _radius: float, _step: float, _without := []) -> bool: return maxf(absf(to.x), absf(to.z)) < 72.0
+	func floor_height_at(_p: Vector3) -> float: return 0.0
+	func below(_p: Vector3) -> bool: return false
+
+
 func expect(ok: bool, what: String) -> void:
 	if ok: return
 	failed += 1
@@ -45,6 +70,17 @@ func run() -> void:
 	for shader in ["landscape/ground", "water/sea", "planting/far", "planting/leaf", "planting/stem"]:
 		var look: Shader = load("res://addons/anka_world/%s.gdshader" % shader)
 		expect(look.get_shader_uniform_list().size() > 3, "Unreadable shader " + shader)
+	# To the shore from close by, to half a metre. And from the middle of a bay, without asking of a million places.
+	for metres in [7.3, 350.0]:
+		var bay := Bay.new()
+		bay.land = metres
+		var ashore := bay.standing(Vector3.ZERO)
+		expect(ashore.x > metres and ashore.length() < metres * 1.06 + 0.5 and bay.asked < 20000, "The shore %.1f m away is found at %s after %d places" % [metres, ashore, bay.asked])
+	for paved in [false, true]:
+		var yard := Yard.new()
+		yard.paved = paved
+		expect(yard.gets_out(Vector3.ZERO, 0.184, 0.2, {}) != paved, "A paved yard is no hillside, however large" if paved else "On a wide hillside one is shut in")
+		yard.beyond = null
 	for name in ["coast_right", "coast_left"]: coast(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA COUNTRY OK")
 	quit(1 if failed else 0)
@@ -123,6 +159,7 @@ func coast(folder: String, plants: String) -> void:
 	ride.step(1 / 60.0, Vector2.ZERO, false, 0.0, out)
 	expect(not town.footing.room(ride.car.position), "One walks through the car on the bridge")
 	ride.free()
+	shut_in(town, land)
 	expect(is_nan(land.floor_at(known.sea[0], known.sea[1])) and land.height_at(known.sea[0], known.sea[1]) < -5.0, "One walks on the bed of the sea")
 	expect(is_nan(land.floor_at(9999, 0)) and not land.inside(9999, 0), "There is ground where none was measured")
 
@@ -281,3 +318,26 @@ func coast(folder: String, plants: String) -> void:
 		short.open(read(folder.path_join("far.json")) if i % 2 else read(folder.path_join("town/town.json")).land, folder if i % 2 else folder.path_join("town"))
 		short.follow(Vector3.ZERO)
 		short.free()
+
+
+# In a small yard one is shut in. Whoever can walk over a hectare is not, though no way leads from there to a road: a hillside between cliffs is no yard, and pacing off all of it takes minutes.
+func shut_in(town: Town, land: Land) -> void:
+	var middle := Vector3.INF
+	for x in range(-320, 321, 40):
+		for z in range(-320, 321, 40):
+			var good := true
+			for i in 49: good = good and is_finite(land.floor_at(x + (i % 7 - 3) * 24.0, z + (i / 7 - 3) * 24.0)) and town.footing.kind(x + (i % 7 - 3) * 24.0, z + (i / 7 - 3) * 24.0) == 0
+			if good and not middle.is_finite(): middle = Vector3(x, land.height_at(x, z), z)
+	expect(middle.is_finite(), "The coast has no wild place")
+	var yard := func(half: float) -> Array:
+		var a := middle.x - half
+		var b := middle.z - half
+		var c := middle.x + half
+		var d := middle.z + half
+		return [[a, b, c, b, 999.0], [c, b, c, d, 999.0], [c, d, a, d, 999.0], [a, d, a, b, 999.0]]
+	town.footing.add_walls(yard.call(72.0))
+	var shut := {}
+	expect(town.footing.gets_out(middle, 0.184, 0.2, shut) and shut.is_empty(), "On a wide hillside one is shut in")
+	shut = {}
+	town.footing.add_walls(yard.call(12.0))
+	expect(not town.footing.gets_out(middle, 0.184, 0.2, shut) and shut.size() > 400 and shut.size() < 700, "In a small yard one is not shut in: %d" % shut.size())

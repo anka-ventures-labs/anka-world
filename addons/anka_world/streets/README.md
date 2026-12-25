@@ -50,7 +50,7 @@ if `assets/people/rocketbox` is there. Without anybody the glass is dark.
 | `dash.gd` | The car's screen: speed, gear, indicators, the streets around, the time, the music |
 
 The start of a walk comes from `town.footing.standing(near)`: the nearest place from which one can walk to a public street, so not in a house, a pond or a
-closed yard, however large.
+closed yard, however large. In open country, where cliffs cut hillsides off from every road, a hectare of ground to walk on is enough.
 
 ## A car to get into
 
