@@ -14,7 +14,7 @@ from shapely.geometry import LineString, Point
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.measuring import along  # noqa: E402
 from tools.streets import build, straighten  # noqa: E402
-from tools.streets.town import Plane  # noqa: E402
+from tools.streets.town import chained, exact, Plane  # noqa: E402
 
 HALF = 200
 
@@ -39,11 +39,16 @@ def judge(at, lat, lon, flip, side, dash):
     np.savez_compressed(at / "map/heights.npz", height=np.add.outer(v * 0.02, v * 0.01).astype("f4") + 30, at=np.array([-240.0, -240.0]), step=np.float64(4))
 
     # Asphalt as wide as the road, and three metres more of it on one side only. The line is worn off for 30 metres.
-    def drawn(step):
+    def drawn(step, lure=False):
         v = np.arange(-HALF, HALF, step) + step / 2
         x, z = np.meshgrid(v, v)
         off = (x - road(z)) * np.cos(np.arctan(np.gradient(road(v), step)))[:, None]
         out = np.where(((off > -3.6) & (off < 6.6))[..., None], [104, 106, 108], [150, 128, 96]).astype(float)
+        if lure:
+            # Trees throw their shade on the road, and a bare yard beside it looks more like a road than the road does.
+            there = np.abs(z - 100) < 45
+            out[there & (np.abs(off) < 3.6)] = np.array([52, 60, 50]) + 45.0 * (ndimage.gaussian_filter(np.random.default_rng(6).normal(size=x.shape), 1.5 / step) > 0.1 * step)[there & (np.abs(off) < 3.6)][:, None]
+            out[there & (np.abs(off + 9) < 3.6)] = [104, 106, 108]
         out[((np.abs(off) < 0.25) & ((z % 12 < dash)) & (np.abs(z + 60) > 15))] = [196, 160, 70]
         out += np.random.default_rng(4).normal(0, 5, x.shape)[..., None]
         # The car: white, four and a half metres long, beside the road and along it.
@@ -67,6 +72,13 @@ def judge(at, lat, lon, flip, side, dash):
     assert before[0] > 0.7, ("the road is found without its line: this proves nothing", before[0])
     assert after[0] < 0.2 and after[1] < 0.6, ("the road is not under its yellow line", after[:2])
     assert after[2][2][0][-1] > 0.6, ("the line was not seen", after[2][2])
+    # Where the search for asphalt goes astray, the line that is seen beside it brings it back.
+    for name, step in (("coarse", 1.0), ("fine", 0.25)): Image.fromarray(drawn(step, True)[0]).save(at / f"lure_{name}.png")
+    lured = plan | {"photo": str(at / "lure_coarse.png")}
+    astray = beside(lured)
+    back = beside(lured | {"paint": {"photo": str(at / "lure_fine.png"), "area": area, "step": 0.25, "roads": ["primary"]}})
+    assert astray[1] > 4.0, ("nothing lures the road away: this proves nothing", astray[1])
+    assert back[0] < 0.2 and back[1] < 0.8, ("the road went after a yard beside it", back[:2])
     # A photograph that ends before the road does, and one without any line, move nothing far.
     Image.fromarray(fine[: 900]).save(at / "part.png")
     part = beside(plan | {"paint": {"photo": str(at / "part.png"), "area": area, "step": 0.25, "roads": ["primary"]}})
@@ -111,16 +123,81 @@ def judge(at, lat, lon, flip, side, dash):
         assert seen("line_edge", mouth + d, -3.4 * east), ("the line at the far edge is broken", d)
         if abs(d) > 9 or abs(d) < 1: assert seen("line_edge", mouth + d, 3.4 * east) == (abs(d) > 9), ("the edge line at the mouth", d)
     assert all(seen(f, path + d, off) for d in range(-8, 9) for f, off in (("line_centre", 0.0), ("line_edge", 3.4), ("line_edge", -3.4))), "a path breaks the lines"
+    # A lane keeps its place beside the line of the map all along. osm2streets cuts bends by half a metre, and two maps of the same road by another half.
+    whole = LineString([plane.metres(*p) for w in ("way/1", "way/2") for p in found["lines"][w]])
+    strays = [whole.distance(Point(p[0], p[2])) for lane in net_of(at) if lane["kind"] == "primary" and "junction" not in lane for p in np.array(lane["points"]).reshape(-1, 3) if abs(p[2]) < 170 and abs(p[2] - 20) > 25]
+    assert len(strays) > 100 and max(abs(d - 1.8) for d in strays) < 0.12, ("a lane strays from its road", min(strays), max(strays))
     # Whoever stays on the big road does not slow down for it.
-    net = json.loads((at / "town/network.json").read_text())["lanes"]
+    net = net_of(at)
     on = [lane["speed"] for lane in net if "junction" in lane and lane["turn"] == "straight" and lane["kind"] == "primary"]
     off = [lane["speed"] for lane in net if "junction" in lane and lane["turn"] in ("left", "right")]
     assert len(on) >= 2 and min(on) == 20.0 and len(off) >= 4 and max(off) <= 6.0, (on, off)
     return before[0], after[0]
 
 
+def side_by_side(at):
+    """Two roads eight metres apart, of which one, the other, both or none has a yellow line. Each stays where it is, two-way or not."""
+    (at / "map").mkdir(parents=True, exist_ok=True)
+    plane = Plane(52.0, 13.0)
+    size = 90
+    bend = lambda z: 6 * np.sin(np.asarray(z, float) / 50)
+    v = np.arange(-size, size, 0.25) + 0.125
+    x, z = np.meshgrid(v, v)
+    x = x - bend(z)
+    apart, area = (0.0, 8.0), {"at": [-size, -size]}
+    zs = list(range(-72, 73, 12))
+    (at / "map/map.json").write_text(json.dumps({"box": [plane.lat - 80 / plane.north, plane.lon - 80 / plane.east, plane.lat + 80 / plane.north, plane.lon + 80 / plane.east], "credit": "Nobody, it is invented"}))
+    # What is painted, which has one way, how patchy the first road's asphalt is, how much wider the asphalt than the road, what stays.
+    for lines, one_way, patchy, shoulder, leave in (((8.0,), {}, 0, 0, []), ((8.0,), {1: "yes"}, 0, 0, []), ((0.0,), {}, 0, 0, []), ((0.0, 8.0), {}, 0, 0, []), ((2.6, 8.0), {1: "yes"}, 0, 0, []), ((), {}, 0, 0, []),
+                                                    ((8.0,), {}, 0, 0, ["way/2"]), ((8.0,), {}, 40, 0, []), ((), {}, 40, 0, ["way/2"]), ((-3.4, 8.0), {1: "reverse"}, 0, 1.5, []), ((-3.4, 8.0), {1: "-1"}, 0, 1.5, [])):
+        nodes = "".join(f'<node id="{k * 100 + i}" lat="{plane.lat - b / plane.north:.9f}" lon="{plane.lon + (a + bend(b)) / plane.east:.9f}"/>' for k, a in enumerate(apart, 1) for i, b in enumerate(zs))
+        ways = "".join(f'<way id="{k}">' + "".join(f'<nd ref="{k * 100 + i}"/>' for i in range(len(zs))) + f'<tag k="highway" v="primary"/><tag k="oneway" v="{one_way.get(k, "no")}"/></way>' for k in (1, 2))
+        (at / "map/map.osm").write_text(f'<osm version="0.6">{nodes}{ways}</osm>')
+        first = (x > -3 - 2 * shoulder) & (x < 3)
+        out = np.where((first | (np.abs(x - 8) < 3))[..., None], [104, 106, 108], [150, 128, 96]).astype(float)
+        out[first] += patchy * np.where((z[first] // 4 + x[first] // 2) % 2, 1, -1)[:, None]
+        for a in lines: out[np.abs(x - a) < 0.25] = [196, 160, 70]
+        out += np.random.default_rng(3).normal(0, 4, x.shape)[..., None]
+        fine = ndimage.gaussian_filter(out, (1, 1, 0)).clip(0, 255).astype("u1")
+        Image.fromarray(fine).save(at / "fine.png")
+        Image.fromarray(fine.reshape(size * 2, 4, size * 2, 4, 3).mean((1, 3)).astype("u1")).save(at / "coarse.png")
+        for reach in (2, 6):
+            found = straighten.straighten({"map": str(at / "map"), "photo": str(at / "coarse.png"), "area": area, "step": 1, "roads": {"primary": 6}, "leave": leave,
+                                           "paint": {"photo": str(at / "fine.png"), "area": area, "step": 0.25, "roads": ["primary"], "reach": reach}})[1]["lines"]
+            for k, a in enumerate(apart, 1):
+                if f"way/{k}" in leave: continue
+                off = [p[0] - bend(p[1]) - a for p in (plane.metres(*q) for q in found[f"way/{k}"])]
+                assert np.abs(off).max() < 1.2 + shoulder, ("a road went over to the one beside it", lines, one_way, patchy, leave, reach, k, off)
+
+
+def net_of(at): return json.loads((at / "town/network.json").read_text())["lanes"]
+
+
 def oddities(at):
     """Two big roads that cross, a lane that turns back beside one of them, a street of the same name far away, and lines that double back."""
+    # Lines that go on into each other, whichever way each is drawn.
+    a, b, c = [(0.0, 0.0), (1.0, 0.0)], [(3.0, 1.0), (2.0, 0.0), (1.0, 0.0)], [(-2.0, 1.0), (0.0, 0.0)]
+    whole = [(-2.0, 1.0), (0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 1.0)]
+    assert chained([a, b, c]) == whole and chained([a, c, b]) == whole and chained([a[::-1], b, c]) == whole[::-1], "a road of three lines"
+    assert chained([a, [(5.0, 5.0), (6.0, 6.0)]]) is None, "lines that do not meet are no road"
+    # A road that comes back to where it began, and only a part of a way.
+    ring = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 0.0), (0.0, -20.0)]
+    assert exact(LineString(ring[:5]), ring).length == 40 and exact(LineString([ring[5], ring[4]]), ring).length == 20, "the wrong part of a way"
+    # Round a ring there are two ways, and a street keeps its own.
+    for one in (ring[:5], ring[:5][::-1]):
+        for drawn in (ring, ring[::-1]): assert list(exact(LineString(one), drawn).coords) == one, ("a ring turned round", one, drawn)
+    # A street that passes the place where the drawing of its ring begins.
+    circle = [(20 * math.cos(a), 20 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 64, endpoint=False)]
+    for piece in (circle[48:] + circle[:17], (circle[48:] + circle[:17])[::-1]):
+        got = exact(LineString(piece).simplify(0.5), circle + circle[:1])
+        assert LineString(piece).simplify(0.5).hausdorff_distance(LineString(piece)) > 0.3 and got.hausdorff_distance(LineString(piece)) < 0.031, "a ring is cut where its drawing begins"
+    # A bend that lost its corners gets them back, either way.
+    bend = LineString([(30 * math.cos(a), 30 * math.sin(a)) for a in np.linspace(0, 1.5, 40)])
+    thin = bend.simplify(0.5)
+    assert thin.hausdorff_distance(bend) > 0.3, "nothing was lost: this proves nothing"
+    for one in (thin, thin.reverse()):
+        got = exact(one, list(bend.coords))
+        assert got.hausdorff_distance(bend) < 0.031 and got.coords[0] == one.coords[0] and got.coords[-1] == one.coords[-1], "a bend without its corners"
     (at / "map").mkdir(parents=True, exist_ok=True)
     plane = Plane(41.0, -7.0)
     ways = {1: ([(-300, 0), (-150, 0), (0, 0), (100, 0), (300, 0)], dict(highway="primary", ref="X 1")), 2: ([(-150, -300), (-150, 0), (-150, 300)], dict(highway="primary", ref="X 2")),
@@ -188,5 +265,6 @@ def painted(town):
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     oddities(folder / "odd")
+    side_by_side(folder / "beside")
     for case in ((folder / "right", 41.0, -7.0, 1, "right", 12), (folder / "left", -38.5, 145.0, -1, "left", 4)):
         print("PASS a yellow line, a car and a lane: %.2f m beside the road without the line, %.2f m with it" % judge(*case))

@@ -23,6 +23,15 @@ def worn(other, points, least=.35, grown=13, shade=6):
     k = cv2.dilate(m, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (grown, grown))); return cv2.dilate(k, np.pad(np.ones((shade+1, 1), np.uint8), ((0, shade), (0, 0))), anchor=(0, shade)) > 0
 
 
+OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
+
+
+def strands(hair, points, grown=11):
+    """Hair that hangs over the face, inside its outline and above the nose: for the skin under it another picture is asked."""
+    m = np.zeros(hair.shape, np.uint8); q = points[OVAL]; q = q.mean(0)+(q-q.mean(0))*[.97, .99]; cv2.fillPoly(m, [q.round().astype(np.int32)], 1); m[int(points[4, 1]):] = 0; on = ((hair > .35) & (m > 0)).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(on); on = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 4e-5*hair.size]).astype(np.uint8)
+    return cv2.dilate(on, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (grown, grown))) > 0
+
+
 def lay(new, there, here, shape, near):
     """`new` drawn as it would lie in a picture of `shape` in which its points `there` are `here`. Returns the picture, where it has any, and how far off its points are after size and turn alone, in shares of the distance."""
     a, b = there-there.mean(0), here-here.mean(0); U, S, Vt = np.linalg.svd(b.T@a); R = U@np.diag([1, np.sign(np.linalg.det(U@Vt))])@Vt; k = S.sum()/(a**2).sum(); off = np.linalg.norm(k*a@R.T-b, axis=1).mean()/np.linalg.norm(b, axis=1).mean()
@@ -53,7 +62,7 @@ def main(NAME):
                 for flip in (False, True):
                     p = cv2.flip(q, 1) if flip else q; big = cv2.copyMakeBorder(p, pad, 2*pad, pad, pad, cv2.BORDER_CONSTANT, value=(170, 170, 170)); w = big.shape[1]; m = landmarks(np.hstack([big]*3), [0, w, 2*w, 3*w])[0]
                     if m is not None: every.append((f'{name} {i+1}.{j+1}'+(' mirrored' if flip else ''), p.astype(np.float32), m[:468]-pad))
-    out = a.astype(np.float32)
+    out = a.astype(np.float32); under = None
     for i in range(3):
         if L[i] is None: print('no face found in picture', i+1); continue
         img = a[:, cut[i]:cut[i+1]]; pts = L[i][:468]-[cut[i], 0]; P = hairmask.classes(img[..., ::-1].astype(np.float32)); mask = worn(P[..., hairmask.OTHER], pts)
@@ -66,7 +75,21 @@ def main(NAME):
             pic, may, off = lay(p, m[on], pts[on], img.shape[:2], near); Q = hairmask.classes(pic[..., ::-1])*may[..., None]; may &= np.where(hairy, Q[..., hairmask.HAIR] > .5, Q[..., hairmask.FACE] > .5); got.append((off, name, pic, may))
         got.sort(key=lambda g: g[0]); got = [g for g in got if g[0] < max(1.6*got[0][0], .06)][:3] if got else []; new, share = filled(img, mask, [(g[2], g[3]) for g in got]); out[:, cut[i]:cut[i+1]] = new
         print('picture', i+1, 'worn on %.1f %% of it, from' % (100*mask.mean()), ', '.join('%s %.0f %% (points off by %.1f %%)' % (g[1], 100*s, 100*g[0]) for g, s in zip(got, share)) or 'nothing', 'and painted over %.0f %%' % (100*(1-sum(share))))
-    cv2.imwrite(ROOT+NAME+'/face_bare.png', out.round().astype(np.uint8)); cv2.imwrite(ROOT+'work/unworn.png', np.vstack([a, out.round().astype(np.uint8)]))
+    # a fringe stays in face_bare, as it belongs to the hair, but it is no skin: face_skin.png is for picture.py's `skin` alone
+    under = out.copy()
+    for i in range(2):
+        if L[i] is None: continue
+        img = out[:, cut[i]:cut[i+1]]; pts = L[i][:468]-[cut[i], 0]; h = hairmask.hair(img[..., ::-1]); mask = strands(h, pts)
+        if mask.mean() < .002: print('picture', i+1, 'no hair over the face'); continue
+        y, x = np.where(mask); near = max(y.min()-60, 0), min(y.max()+60, img.shape[0]), max(x.min()-60, 0), min(x.max()+60, img.shape[1]); got = []
+        for name, p, m in every:
+            on = (m[:, 0] > 4) & (m[:, 1] > 4) & (m[:, 0] < p.shape[1]-5) & (m[:, 1] < p.shape[0]-5) & (np.abs(pts[:, 1]-y.mean()) < 1.6*np.ptp(y))
+            if on.sum() < 60: continue
+            pic, may, off = lay(p, m[on], pts[on], img.shape[:2], near); Q = hairmask.classes(pic[..., ::-1]); may &= (Q[..., hairmask.FACE] > .6) & (hairmask.hair(pic[..., ::-1], Q) < .3); got.append((off-.04*(may & mask).sum()/mask.sum(), name, pic, may))
+        got.sort(key=lambda g: g[0]); got = got[:3]; new, share = filled(img, mask, [(g[2], g[3]) for g in got]); under[:, cut[i]:cut[i+1]] = new
+        print('picture', i+1, 'hair over %.1f %% of it, the skin under it from' % (100*mask.mean()), ', '.join('%s %.0f %%' % (g[1], 100*s) for g, s in zip(got, share)) or 'nothing', 'and painted over %.0f %%' % (100*(1-sum(share))))
+    cv2.imwrite(ROOT+NAME+'/face_skin.png', np.clip(under, 0, 255).round().astype(np.uint8))
+    cv2.imwrite(ROOT+NAME+'/face_bare.png', out.round().astype(np.uint8)); cv2.imwrite(ROOT+'work/unworn.png', np.vstack([a, out.round().astype(np.uint8), np.clip(under, 0, 255).round().astype(np.uint8)]))
 
 
 if __name__ == '__main__': main(sys.argv[1])

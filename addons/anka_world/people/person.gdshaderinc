@@ -86,6 +86,7 @@ void fragment() {
 		base.rgb *= COLOR.g * 2.5;
 	}
 	float eye = grown ? 0.0 : smoothstep(0.4, 0.6, COLOR.b);
+	float lid = 1.0;       // how much sky an upper lid leaves an eye
 #if defined(ANKA_HAIR_CARD) || defined(ANKA_HAIR_FRINGE)
 	float skin = 0.0;
 	float hair = 1.0;
@@ -129,8 +130,15 @@ void fragment() {
 		vec2 lean = off * (1.0 / 0.0078 - 1.0 / 0.012) * cap;
 		// The atlas runs down and the binormal runs up.
 		NORMAL = normalize(smooth_normal + TANGENT * lean.x - BINORMAL * lean.y);
-		// The white of an eye is wet tissue in the shade of its own lids.
-		ALBEDO *= mix(vec3(0.72, 0.68, 0.66), vec3(1.0), 1.0 - smoothstep(iris.w * 0.9, iris.w * 1.1, r));
+		// The white of an eye is wet tissue in the shade of its own lids, and a white that
+		// glows evenly is a stare. The upper lid and its lashes keep the sky off what lies
+		// under them, iris and all, and the corners lie deepest. The lids are not known
+		// here, but they follow the gaze, so they are taken from the middle of the iris.
+		float white = smoothstep(iris.w * 0.9, iris.w * 1.1, r);
+		float under = smoothstep(-0.1, 1.0, -off.y / iris.w);
+		float corner = smoothstep(0.95, 2.1, abs(off.x) / iris.w);
+		ALBEDO *= mix(vec3(1.0), vec3(0.62, 0.57, 0.55), white) * mix(1.0, 0.36, under) * mix(1.0, 0.55, corner * white);
+		lid = 1.0 - 0.75 * under;
 	}
 
 	vec2 turn = texture(texture_flow, UV).rg * 2.0 - 1.0;
@@ -173,6 +181,7 @@ void fragment() {
 	// reach the eye, and a surface turned away would mirror the sky as grey as at its rim.
 	float inside = grown ? smoothstep(0.05, -0.45, dot(smooth_normal, VIEW)) : 0.0;
 	SPECULAR *= 1.0 - inside;
+	if (eye >= 0.5) SPECULAR *= lid;
 	ROUGHNESS = mix(0.62, 0.36, smoothstep(0.02, 0.4, gloss)) * skin + (grown ? mix(0.48, 0.58, loose) : 0.6) * hair + 0.07 * eye + mix(0.9, 0.42, smoothstep(0.08, 0.6, gloss)) * cloth;
 
 	vec3 out_normal = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;

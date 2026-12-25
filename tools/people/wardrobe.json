@@ -332,7 +332,11 @@
    ],
    "for": [
     "grant"
-   ]
+   ],
+   "knee": {
+    "narrow": 0.88,
+    "hem": 0.95
+   }
   },
   "dark_jeans": {
    "cut": {
@@ -499,6 +503,111 @@
    "knee": {
     "narrow": 0.84,
     "hem": 0.95
+   }
+  },
+  "rory_trousers": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.0,
+    "pants.length": 0.87,
+    "pants.width": 0.94,
+    "pants.flare": 0.6,
+    "pants.rise": 0.72
+   },
+   "cloth": "denim",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "jeans",
+   "color": [
+    35,
+    34,
+    37
+   ],
+   "for": [
+    "rory"
+   ],
+   "knee": {
+    "narrow": 0.8,
+    "hem": 0.72
+   }
+  },
+  "vera_trousers": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.0,
+    "pants.length": 0.87,
+    "pants.width": 0.94,
+    "pants.flare": 0.6,
+    "pants.rise": 0.72
+   },
+   "cloth": "twill",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "chinos",
+   "color": [
+    171,
+    161,
+    156
+   ],
+   "for": [
+    "vera"
+   ],
+   "knee": {
+    "narrow": 0.8,
+    "hem": 0.72
+   }
+  },
+  "lucia_trousers": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.0,
+    "pants.length": 0.87,
+    "pants.width": 0.94,
+    "pants.flare": 0.6,
+    "pants.rise": 0.72
+   },
+   "cloth": "twill",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "chinos",
+   "color": [
+    60,
+    57,
+    57
+   ],
+   "for": [
+    "lucia"
+   ],
+   "knee": {
+    "narrow": 0.8,
+    "hem": 0.72
    }
   }
  }

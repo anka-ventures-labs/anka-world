@@ -89,6 +89,24 @@ def lashes(X, eyes, caps, moves, size=1.):
     src = np.concatenate(src); return np.vstack(V), np.array(F), np.vstack(N), np.vstack(U), {k: m[src] for k, m in moves.items()}
 
 
+def iris_of(key):
+    """Radius of the iris on that person's eye_albedo, metres."""
+    p = ROOT+key+'/face_fit.npz'
+    if not os.path.exists(p): return .0059
+    Z = np.load(p); from picture import iris_radius; return round(iris_radius(Z), 5) if 'marks' in Z and 's0' in Z else .0059
+
+
+def corners(X, caps, eyes, rows=5):
+    """The tissue between an eyeball and the corners of its lids: a ball does not reach into a corner, and without this one looks past it into the dark. From the rim of the lids a cone goes back into the ball.
+    Coloured by the two outer corners of iris.py's picture, a white in deep shade and, next to the nose, pink. Returns points, triangles and places on that picture."""
+    V, F, U = [], [], []
+    for s in 'lr':
+        ring = X[caps['loop_'+s]]; n = len(ring); to = eyes[s]-np.array([0, 0, .0030]); t = np.linspace(0, 1, rows)[:, None, None]; out = ring+(ring-ring.mean(0))*[.02, .02, 0]-[0, 0, .0004]; P = (out*(1-t)+to*t).reshape(-1, 3); i = np.arange((rows-1)*n); j = i-i % n+(i+1) % n; f = np.r_[np.c_[i, j, i+n], np.c_[j, j+n, i+n]]
+        if normals(P, f)[:n, 2].mean() < 0: f = f[:, ::-1]
+        F.append(f+sum(len(v) for v in V)); V.append(P); a = np.abs(ring[:, 0]); by = np.clip((.17-(a-a.min())/np.ptp(a))/.06, 0, 1); U.append(np.tile(np.c_[.02+.96*by, np.full(n, .02)], (rows, 1)))
+    return np.vstack(V), np.vstack(F), np.vstack(U)
+
+
 def bodies():
     q = np.load('mhr/assets/lod1.npz'); uv, uf = q['texcoords'].astype(float), q['texcoord_faces']; caps = np.load('data/mhr_eyes.npz')
     for name, key in whom(LIST['bodies']).items():
@@ -103,7 +121,8 @@ def bodies():
         surf = {}; hf = np.setdiff1d(Z['ff'], cap); rest = np.setdiff1d(np.arange(len(F)), np.r_[Z['ff'], cap])
         surf['head'] = surface(X, F[hf], N, (uv-ab[:2])/(ab[2:]-ab[:2]), uf[hf], B); surf['body'] = surface(X, F[rest], N, uv, uf[rest], B)
         ev = [r[f'eye_{s}/{k}'] for s in 'lr' for k in ('V', 'F', 'N', 'uv', 'W')]; n = len(ev[0]); EF = np.vstack([ev[1], ev[6]+n])
-        surf['eyes'] = surface(np.vstack([ev[0], ev[5]]), EF, np.vstack([ev[2], ev[7]]), np.vstack([ev[3], ev[8]]), EF, np.vstack([ev[4], ev[9]]))
+        cv, cf, cu = corners(X, caps, eyes); cw = np.zeros((len(cv), len(NAMES))); cw[:, NAMES.index('Head')] = 1; EF = np.vstack([EF, cf+n+len(ev[5])])
+        surf['eyes'] = surface(np.vstack([ev[0], ev[5], cv]), EF, np.vstack([ev[2], ev[7], normals(cv, cf)]), np.vstack([ev[3], ev[8], cu]), EF, np.vstack([ev[4], ev[9], cw]))
         V, LF, LN, LU, lm = lashes(X, eyes, caps, move, settings(key).get('lash', 1.)); w = np.zeros((len(V), len(NAMES))); w[:, NAMES.index('Head')] = 1; surf['lashes'] = surface(V, LF, LN, LU, LF, w, np.tile([.8, .06, 0, 0], (len(V), 1)))
         o = np.cumsum([0]+[len(q['V']) for q in inner.values()]); V, MF, U, dp = np.vstack([q['V'] for q in inner.values()]), np.vstack([q['F']+i for q, i in zip(inner.values(), o)]), np.vstack([q['uv'] for q in inner.values()]), np.concatenate([q['depth'] for q in inner.values()])
         mm = {k: np.vstack([q['shape'][k] for q in inner.values()]) if k in ('jaw', 'smile', 'purse') else V*0 for k in SHAPES}; w = np.zeros((len(V), len(NAMES))); w[:, NAMES.index('Head')] = 1; light = np.concatenate([np.full(len(q['V']), l) for q, l in zip(inner.values(), (.62, .55, .42, .36, .8, .05))])*(1-dp)**np.concatenate([np.full(len(q['V']), .9 if k == 'tongue' else 1.7) for k, q in inner.items()])+.01
@@ -116,7 +135,7 @@ def bodies():
                 for k in SHAPES: arrays[f'{s}/shape/{k}'] = {'head': move, 'lashes': lm, 'mouth': mm}[s][k][src].astype(np.float32)
             print(' ', name, s, 'tris', len(a['index']), 'weight left out by four bones: mean %.4f, worst %.2f' % (lost.mean(), lost.max()))
         head = dict(kind='body', name=name, bones=NAMES, parents=PARENT.tolist(), at=J.round(6).tolist(), tips=dict(zip([str(t) for t in r['tip_names']], r['tips'].round(6).tolist())), height=float(X[:, 1].max()),
-                    vertices=len(X), surfaces=list(surf), textures={**{s: f'{name}_{s}' for s in ('head', 'body', 'eyes', 'mouth')}, 'lashes': 'lashes'}, measures={**measures(X, F, N, part, B, J, uv, uf, Z, settings(key)), **sitting(X, part, B, J)}, iris=[.5, .5, 1/.027, .0059])
+                    vertices=len(X), surfaces=list(surf), textures={**{s: f'{name}_{s}' for s in ('head', 'body', 'eyes', 'mouth')}, 'lashes': 'lashes'}, measures={**measures(X, F, N, part, B, J, uv, uf, Z, settings(key)), **sitting(X, part, B, J)}, iris=[.5, .5, 1/.027, iris_of(key)])
         print(' ', head['measures']); write('body.'+name, head, arrays)
 
 
@@ -294,7 +313,9 @@ def hair_textures():
 
 def lash_texture():
     """One set of lashes for everybody. The lower row is thin and pale: cut out hard it turns into a row of dots."""
-    im = np.asarray(Image.open(ROOT+LIST['bodies'][next(iter(LIST['bodies']))]+'/out/lash_albedo.png').convert('RGBA')).astype(np.float32); h = len(im)//2
+    p = ROOT+LIST['bodies'][next(iter(LIST['bodies']))]+'/out/lash_albedo.png'
+    if not os.path.exists(p): return          # it is there already, from those who have
+    im = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32); h = len(im)//2
     im[h:, :, 3] *= .38; im[h:, :, :3] = im[h:, :, :3]*.6+np.array([70, 50, 40])*.4; os.makedirs('data', exist_ok=True); Image.fromarray(im.clip(0, 255).astype(np.uint8)).save('data/lash.png'); picture('data/lash.png', 'lashes_albedo'); os.remove('data/lash.png')
 
 
@@ -330,4 +351,7 @@ def looks():
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['only']:          # `only a,b`: of the garments and hair those with these names, for one person who is new
+        for k in ('garments', 'hair'): LIST[k] = {n: v for n, v in LIST[k].items() if n in sys.argv[2].split(',')}
+        del sys.argv[1:3]
     for step in sys.argv[1:] or ['looks', 'bodies', 'garments', 'hair', 'textures']: globals()[step]()

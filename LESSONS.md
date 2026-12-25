@@ -97,6 +97,15 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Look at which points of an outline a fit really uses before tuning it.** Hair before the far cheek was taken for the cheek, and a head was turned 14 degrees instead of 30.
 - **When two people change the same function, prove the merge by its results.** Seven heads grown again, compared array by array and texture by texture, said more than reading the conflict did.
 - **Look at a body from the side as well.** Every girth and every front width was right, and he had a belly: the trunk leaned back and the hips came forward. Giving the outlines, and the side above all, more say than the girths brought nearly everything within a centimetre at once.
+- **A stare is made of light, not of lids.** Eyes looked startled on everybody. The lids were right to half a millimetre; the white glowed evenly, the iris was one size for all, and one looked past the ball into the corners. A shadow under the upper lid,
+  whites two thirds as light, irises as large as in the picture and tissue in the corners, and the same face looks at you.
+- **A cold run is the only test of one command.** Three people nobody had tuned found in an hour what seven tuned ones had hidden: a kind of hair that was missing, a fringe baked into a forehead, a body as dark as the shadow of a chin, a list in which
+  somebody new came first. Keep some input that nobody has worked on.
+- **What a picture hides, another sheet shows.** Skin under a fringe was made up from the other half of the face. The sheet with the hair moved aside had it all along.
+- **What was set by eye seven times can be read off.** Thirty numbers for a head of hair took days a person. Seven people settled by hand were enough to sort hair into six kinds by six measures, and to see which of the numbers follow
+  from the picture. Do it by hand until the values repeat, then write the reader and check it on the ones done by hand before somebody new.
+- **Judge a difference as an eye sees it.** Black hair at 42 instead of 35 of 255 is "20 % too light" and nobody can see it. A step that corrects by ratios would have changed a colour that was already right.
+- **`print(...) or work()` does the work.** A line that said clothes were kept went on to overwrite them, as `print` returns nothing. What keeps something needs an `if`, and a look at the file afterwards.
 - **A body model makes everybody average.** Five women in a row had waists one to two centimetres too broad and hips too narrow, though every girth was within one. The owner saw it at once: "flattened". Measure the outline at every height, not girths at five of them, and move the fitted body to it (`figure.py`). A table that says "within a centimetre" is no proof against an eye that says no.
 - **Straight legs flatten a figure again.** Trousers cut in a line from hip to hem hang off the hip like a sack. A knee in the pattern (`knee`) shows the leg. The loose tee did the same above: judge a figure in clothes that lie close.
 - **A thing that moves takes its surroundings along.** An ear was moved 36 mm inside a rim of 9 mm, and the cheek folded. It now travels round the head and the skin follows over two and a half times the way. Ask what the largest move is before choosing how soft its edge is.
@@ -255,7 +264,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   the wrong number. `tests/shader_names.py` looks for such names.
 - **Types are for threads as well.** A test crashed once in some fifty runs, in a function that only reads. Where Godot 4.7.2 does not know the types in `a - b` it notes how to do it the first time the line runs, in the script all threads share,
   and a second thread that comes in that moment calls an address that is not there yet. Three thousand functions of one untyped line, each called by eight threads, failed in 2 of 6 runs, and in none of 6 with types. In whatever `add_group_task` runs,
-  give a type to all that comes out of a Dictionary, an Array or a call on a plain Object. The crash report of macOS named the place: `otool` shows a call through an empty register.
+  give a type to all that comes out of a Dictionary, an Array or a call on a plain Object. The crash report of macOS named the place: `otool` shows a call through an empty register. It is [godotengine/godot#124010](https://github.com/godotengine/godot/issues/124010), and a fix is under way there.
 - **Without a screen, threads may not make meshes.** Godot's stand-in renderer loses count of them, and a test fails once in ten runs. Make the arrays on other threads and the mesh on the first.
 - **Work on other threads may not run in a node's own method.** Godot refuses to free an object while one of its methods runs elsewhere, and what it lent may be gone. Hand a static function copies and things that are counted.
 - **A bridge is two places on one spot.** Whatever asks by x and z alone gets the wrong one: getting out of a car, its handle, railings, other cars. Pass the height, and test each on the deck and below it.
@@ -339,3 +348,11 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   anything that was taken over from earlier work, before more is built beside it.
 - **A switch that says off may not be all of it.** A stream ran at half speed for a day with the engine's drawing loop switched off. Reading a picture back leaves work behind, and the engine draws everything to get it done. Timing
   the parts found nothing. A stack sample of the running game, `sample PID 5` on a Mac, showed the same call at two places in ten seconds.
+- **A guess that suits one place is a mistake in the next.** Two to four storeys are right for a street in a town. Along a road through a wood it put blocks of flats beside the lodges, and nobody noticed, since the number was in no
+  list of the place. Look at the tallest things of every new piece from the road, and ask of each number that nobody measured where it came from.
+- **A thing that is stretched is stretched in all its parts.** A tree of twice its height has leaves of twice their length. When something looks like a toy, look at the size of its smallest part first.
+- **Let the surest sign lead, not correct.** A road was first looked for by its asphalt and then moved under its yellow line. In the shade of trees the first search went 9 m into the verge, and the line was out of reach
+  for the second. But first ask whose sign it is: beside a second road the only yellow line drew both roads onto itself. Ask the sharpest measure first and let the others fill in between. And measure the result again on the picture it came from: how far the finished road lies from the line that is still seen.
+- **What stands for a thing from afar has to be made of the same things.** A tree in one picture let the sun through its trunk as through its leaves. One in ten kinds showed it: the first with a long bare trunk.
+- **Beside each other only if all fit.** Three steps of a build at once wanted 12 GB on a computer with 8. Each needed a quarter of a minute alone, and together they had done nothing after four. Look at the memory of one
+  before starting three, and let a picture stay in bytes until it is worked on.

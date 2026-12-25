@@ -153,6 +153,35 @@ class Tail:
         z, d = o.middle(p[..., 1]); q = p*[0, 1, 1]; q[..., 2] = np.clip(q[..., 2], z-d*.82, z+d*.9); m = o.pixel(q).astype(np.float32); return cv2.remap(o.img, m[..., 0], m[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
+class Braid:
+    """Hair combed back to the nape and plaited from there, over one shoulder and down before it. `how`: `side` 1 for her or his left, `x` how far from the middle it hangs in front, `wide`, `end`, a height.
+    Where a tail has a band this has the place at which the plait begins."""
+    def __init__(o, how, k, X, F, eyes):
+        o.how = {'side': 1, 'x': .10, 'wide': .040, 'end': eyes-.36, **how}; s, w = o.how['side'], o.how['wide']; back = lambda y: float(X[(np.abs(X[:, 1]-y) < .008) & (np.abs(X[:, 0]) < .02)][:, 2].min())
+        o.at = np.array([s*.012, eyes-.050, back(eyes-.050)-w*.35]); o.half = w*.42; o.out = unit(np.array([s*.35, -.8, -.25])); o.up = unit(np.cross(o.out, [1., 0, 0])); o.up = o.up*np.sign(o.up[1]) if abs(o.up[1]) > .1 else o.up
+        top = lambda x: float(X[(np.abs(X[:, 0]-x) < .012) & (X[:, 1] < eyes-.13)][:, 1].max()); x1 = s*.092; way = [o.at, [s*.045, eyes-.105, back(eyes-.105)-w*.30], [s*.075, max(top(s*.075), eyes-.17)+w*.55, back(eyes-.12)+.035], [x1, top(x1)+w*.45, back(eyes-.12)+.085]]
+        y = top(x1)-.035
+        while y > o.how['end']: x = s*np.interp(y, [o.how['end'], top(x1)], [abs(o.how['x']), .098]); near = (np.abs(X[:, 1]-y) < .010) & (np.abs(X[:, 0]-x) < .015); way.append([x, y, float(X[near][:, 2].max())+w*.42 if near.any() else way[-1][2]]); y -= .03
+        way.append([way[-1][0], o.how['end'], way[-1][2]]); q = np.array(way, float); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]; keep = np.r_[True, np.diff(t) > 1e-4]; from scipy.interpolate import PchipInterpolator; u = np.linspace(0, t[keep][-1], 260); p = np.stack([PchipInterpolator(t[keep], q[keep][:, j])(u) for j in range(3)], 1)
+        for _ in range(60): p[1:-1] = .5*p[1:-1]+.25*(p[2:]+p[:-2])
+        for _ in range(8): p[8:-8] = outside(p[None, 8:-8], X, F, np.array([w*.36]), eyes)[0]; p[1:-1] = .5*p[1:-1]+.25*(p[2:]+p[:-2])
+        o.path, o.s = evenly(p, 260); o.X, o.F = X, F; print('plait: %.0f cm long from the nape, over the %s shoulder, down to %.2f m' % (100*o.s[-1], 'left' if s > 0 else 'right', o.path[-1, 1]))
+
+    def locks(o, rng, k, rows):
+        """Three bundles that go round one another, each a tube of flat locks, then the tie and what sticks out under it."""
+        import igl
+        w, made = o.how['wide'], []; fw = unit(np.gradient(o.path, axis=0)); d, f, c = igl.point_mesh_squared_distance(o.path, o.X, o.F)[:3]; n = unit(o.path-c); n = unit(nd.gaussian_filter1d(n-fw*(n*fw).sum(1, keepdims=True), 12, axis=0)); r = np.cross(fw, n); long = o.s[-1]; tuft = .045; thin = np.interp(o.s/long, [0, .06, .75, 1.], [.80, 1., .92, .62]); turn = 2*np.pi*o.s/(w*2.1); stop = int(np.searchsorted(o.s, long-tuft)); around = 15
+        for b in range(3):
+            a = turn+2*np.pi*b/3; mid = o.path+r*(w*.27*np.sin(a)*thin)[:, None]+n*(w*.17*np.sin(2*a)*thin)[:, None]; along = unit(np.gradient(mid, axis=0)); e1 = unit(n-along*(n*along).sum(1, keepdims=True)); e2 = np.cross(along, e1); fat = w*.265*thin
+            for i in range(around*2):
+                deep = 1. if i < around else .8; ph = 2*np.pi*(i+.5*(i >= around))/around+rng.normal(0, .08)+.9*o.s/w*.25; out = e1*np.cos(ph)[:, None]+e2*np.sin(ph)[:, None]; at = np.linspace(rng.integers(0, 6), stop-1, rows*4).round().astype(int); q = (mid+out*(fat*deep*rng.uniform(.93, 1.04))[:, None])[at]
+                made.append(dict(p=q, u=unit(q-k.mid), s=o.s[at]-o.s[at[0]], layer=deep, up=0., kind=5, calm=0., n=out[at], look=np.tile(unit(np.array([o.how['side']*.75, .35, -.45+rng.normal(0, .25)])), (len(at), 1)), root=0., ends=(1., 1.03), taper=.03, slim=.62*w/.045, shade=.45+.55*max(float((out[at]*n[at]).sum(1).mean()), 0)+.15*(deep == 1.), trail=np.zeros(len(at))))
+        for i in range(46):          # under the tie it opens
+            g = rng.normal(0, 1, 2); t = np.linspace(0, 1, 14)[:, None]; q = o.path[stop]+(o.path[-1]-o.path[stop])*t*rng.uniform(.6, 1.1)+(r[stop]*g[0]+n[stop]*abs(g[1]))*w*(.10+.16*np.sin(np.pi*np.minimum(t, .7))); made.append(dict(p=q, u=unit(q-k.mid), s=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], layer=1., up=0., kind=5, calm=0., n=np.tile(unit(n[stop]*.8+r[stop]*g[0]*.4), (14, 1)), look=np.tile(unit(np.array([o.how['side']*.75, .35, -.45])), (14, 1)), slim=.42, trail=np.zeros(14)))
+        for h in (-.003, .002): t = np.linspace(0, 2*np.pi, rows); ring = o.path[stop]+fw[stop]*h+(r[stop]*np.cos(t)[:, None]+n[stop]*np.sin(t)[:, None])*w*.24; made.append(dict(p=ring, u=unit(ring-k.mid), s=t*w*.24, layer=1., up=0., kind=5, calm=0., n=unit(ring-o.path[stop]-fw[stop]*h), side=np.repeat(fw[stop][None], rows, 0), solid=(24, 23, 25), broad=.0034, trail=np.zeros(rows)))
+        return made
+
+
 def to_the_tie(k, tail):
     """For each direction of the head the way along the skull to the band."""
     from groom import flat
@@ -163,6 +192,21 @@ def without_strands(k, least=.022):
     """Where hair grows, without what is narrower than that many metres: a loose strand before the cheek is seen as hair, and no hair grows there."""
     px = least/(.09*(k.E[1]-k.E[0])); n = k.shape[1]//4; g = (np.hstack([k.M[:, -n:], k.M, k.M[:, :n]]) > .5).astype(np.uint8); e, a = np.mgrid[-1:1:complex(0, int(px)|1), -1:1:complex(0, int(px)|1)]
     return (cv2.GaussianBlur(cv2.morphologyEx(g, cv2.MORPH_OPEN, (np.hypot(e, a) <= 1).astype(np.uint8)).astype(np.float32), (0, 0), px*.12)[:, n:-n]*np.maximum(k.M, .5)*2).clip(0, 1)
+
+
+def beside_eyes(P, balls, near=.030):
+    """1 where hair may have its root, 0 beside the outer corner of an eye: what is seen there hangs over it, and grows further back."""
+    return np.min([np.clip((np.linalg.norm(P-(b+[np.sign(b[0])*.020, 0, .004]), axis=-1)-near)/.004, 0, 1) for b in balls], 0).astype(np.float32)
+
+
+def at_the_nape(P, eyes, mid):
+    """1 where hair may have its root as far as the neck goes: below the ears it grows at the back alone. What is seen beside the throat of somebody with their hair tied are strands that slipped out."""
+    round_ = np.abs(np.arctan2(P[..., 0]-mid[0], P[..., 2]-mid[2])); return np.maximum(ease((P[..., 1]-eyes+.058)/.012), ease((round_-2.15)/.25)).astype(np.float32)
+
+
+def over_the_throat(p, eyes, middle):
+    """Whether a lock goes from one side to the other in front, below the chin."""
+    on = (p[:, 1] < eyes-.075) & (p[:, 2] > middle+.005); x = p[on, 0]; return bool(on.any() and (np.abs(x).min() < .012 or x.min()*x.max() < 0))
 
 
 def tailed(k, rng, how, tail, X, F, eyes):
@@ -176,15 +220,17 @@ def tailed(k, rng, how, tail, X, F, eyes):
         a = roots[i]; far = np.arccos(np.clip(a@goal, -1, 1))
         if far < .25: continue
         layer = rng.uniform(.6, 1.) if outer[i] else rng.uniform(.1, .95); end = goal+rng.normal(0, .10, 3); u = unit(slerp(a, unit(end), np.linspace(0, 1, 30))); r0, r1 = k.at(k.skull, u), k.at(k.hair, u); m = np.linspace(0, far, 30)*r0; f = layer*(1-np.exp(-m/how.get('rise', .020))); r = r0+.0018+np.maximum(np.minimum(r1-r0, how.get('tight', .02))-.002, .003)*f; near = ease((m-m[-1]+.045)/.045); r = r*(1-near)+near*(reach+rng.normal(-.002, .003)); q, x = evenly(k.mid+u*r[:, None], rows); look = unit(q-k.mid); look = unit(np.c_[np.where(look[:, 0] < 0, -1, 1)*np.maximum(np.abs(look[:, 0]), how.get('top_from', .5)), look[:, 1:]]); made.append(dict(p=q, u=unit(q-k.mid), s=x, layer=layer, up=.3, kind=5, calm=.25, root=.35 if outer[i] else .1, look=look, fine=.022 if outer[i] else 0., trail=np.zeros(rows)))          # nobody took the crown from above: its colours come from beside it
-    # 2. the tail: every lock has its place in an oval that goes down with it
-    n = how.get('hanging', 300); ax = np.array([1., 0, 0]); tall = tail.at[1]-tail.low; crest = tail.high-tail.at[1]
-    for i in range(n):
-        phi, rho = rng.uniform(0, 2*np.pi), np.sqrt(rng.uniform(.03, 1.))*.97; rho = max(rho, .9) if i < n*.45 else rho; b, c = np.cos(phi)*rho, np.sin(phi)*rho          # b: 1 at the back, -1 next to the head
-        start = tail.at+(ax*c+tail.up*b)*tail.half*.8; long = tall*np.clip(1-abs(rng.normal(0, how.get('layered', .16)))-.05*rho, .35, 1.02); y1 = tail.at[1]-.015-.02*(1-b)/2; y = np.linspace(y1, tail.at[1]-long, 40); z, d = tail.middle(y); thin = (1-.25*ease((tail.at[1]-y)/long*2-1))*(.7+.3*ease((tail.at[1]-y)/.13));          # narrow at the band, fullest a hand below it
-        hang = np.stack([tail.wide*d*c*thin, y, z-d*b*.96], 1)
-        push = crest*(.9+1.35*(b+1)/2)+.012; t = np.linspace(0, 1, 16)[:, None]; m0 = (tail.out*1.0+np.array([0, .25*(b+.4), 0])+ax*c*.35)*push*2.4; m1 = np.array([0, -1., 0])*(.05+.05*(b+1)/2); arc = (2*t**3-3*t**2+1)*start+(t**3-2*t**2+t)*m0+(-2*t**3+3*t**2)*hang[0]+(t**3-t**2)*m1
-        q = np.vstack([arc[:-1], hang]); drift = np.cumsum(rng.normal(0, .0012, (len(q), 2)), 0); drift -= drift[:1]; q[:, 0] += drift[:, 0]; q[:, 2] += drift[:, 1]*.5; q, x = evenly(q, rows); lo = q[:, 1]; z, d = tail.middle(lo); nn = unit(np.stack([q[:, 0]/np.maximum(tail.wide, .5), 0*lo+.05, (q[:, 2]-z)], 1)); nn[x < .03] = unit(nn[x < .03]+tail.up*.8)
-        made.append(dict(p=q, u=unit(q-k.mid), s=x, layer=float(.35+.65*rho), up=1., kind=5, calm=1., n=nn, kin=np.tile(unit(np.array([np.sin(phi), .8*rho-.2, np.cos(phi)])), (rows, 1)), paint=tail.colour, shade=float(.55+.45*rho), streaks=.95, trail=np.clip(x/max(tall, .1), 0, 1)**1.3))
+    if isinstance(tail, Braid): made += tail.locks(rng, k, rows); n = 0
+    else:
+        # 2. the tail: every lock has its place in an oval that goes down with it
+        n = how.get('hanging', 300); ax = np.array([1., 0, 0]); tall = tail.at[1]-tail.low; crest = tail.high-tail.at[1]
+        for i in range(n):
+            phi, rho = rng.uniform(0, 2*np.pi), np.sqrt(rng.uniform(.03, 1.))*.97; rho = max(rho, .9) if i < n*.45 else rho; b, c = np.cos(phi)*rho, np.sin(phi)*rho          # b: 1 at the back, -1 next to the head
+            start = tail.at+(ax*c+tail.up*b)*tail.half*.8; long = tall*np.clip(1-abs(rng.normal(0, how.get('layered', .16)))-.05*rho, .35, 1.02); y1 = tail.at[1]-.015-.02*(1-b)/2; y = np.linspace(y1, tail.at[1]-long, 40); z, d = tail.middle(y); thin = (1-.25*ease((tail.at[1]-y)/long*2-1))*(.7+.3*ease((tail.at[1]-y)/.13));          # narrow at the band, fullest a hand below it
+            hang = np.stack([tail.wide*d*c*thin, y, z-d*b*.96], 1)
+            push = crest*(.9+1.35*(b+1)/2)+.012; t = np.linspace(0, 1, 16)[:, None]; m0 = (tail.out*1.0+np.array([0, .25*(b+.4), 0])+ax*c*.35)*push*2.4; m1 = np.array([0, -1., 0])*(.05+.05*(b+1)/2); arc = (2*t**3-3*t**2+1)*start+(t**3-2*t**2+t)*m0+(-2*t**3+3*t**2)*hang[0]+(t**3-t**2)*m1
+            q = np.vstack([arc[:-1], hang]); drift = np.cumsum(rng.normal(0, .0012, (len(q), 2)), 0); drift -= drift[:1]; q[:, 0] += drift[:, 0]; q[:, 2] += drift[:, 1]*.5; q, x = evenly(q, rows); lo = q[:, 1]; z, d = tail.middle(lo); nn = unit(np.stack([q[:, 0]/np.maximum(tail.wide, .5), 0*lo+.05, (q[:, 2]-z)], 1)); nn[x < .03] = unit(nn[x < .03]+tail.up*.8)
+            made.append(dict(p=q, u=unit(q-k.mid), s=x, layer=float(.35+.65*rho), up=1., kind=5, calm=1., n=nn, kin=np.tile(unit(np.array([np.sin(phi), .8*rho-.2, np.cos(phi)])), (rows, 1)), paint=tail.colour, shade=float(.55+.45*rho), streaks=.95, trail=np.clip(x/max(tall, .1), 0, 1)**1.3))
     # 3. what slipped out: strands that frame the face from the middle of the hairline, some before the ears, all of them free of the skin by some millimetres
     front = [k.E[max(np.flatnonzero(k.M[:, a_] > .5).min(), 1)] if (k.M[:, a_] > .5).any() else .8 for a_ in np.searchsorted(k.A, [-.35, .35])]; begins = lambda t: (lambda c: k.mid[1]+np.sin(k.E[c.min()])*k.at(k.skull, unit(np.array([[np.sin(t), np.tan(k.E[c.min()]), np.cos(t)]])))[0] if len(c) else top_)(np.flatnonzero(k.M[:, np.searchsorted(k.A, t).clip(0, len(k.A)-1)] > .5)); top_ = k.mid[1]+.07; many = how.get('framing', 6)
     for i in range(many+how.get('wisps', 10)):
@@ -195,5 +241,5 @@ def tailed(k, rng, how, tail, X, F, eyes):
         q[:, 2] += .004*np.sin(t*2.1+own[0])*np.clip(t/t[-1]*2-.6, 0, 1); q, x = evenly(q, rows); q = outside(q[None], X, F, np.array([.003]), eyes+.06)[0]; made.append(dict(p=q, u=unit(q-k.mid), s=x, layer=1., up=1., kind=5 if frames else 2, calm=.7, slim=rng.uniform(.18, .42) if frames else .3, light=how.get('fair', 1.25), look=np.tile(unit(np.array([s*.8, .45, .5])), (rows, 1)), trail=.6*np.clip(x/.25, 0, 1)**1.5))
     # 4. the band: a ring of short straps that nothing shines through
     t = np.linspace(0, 2*np.pi, rows)
-    for w in (-.0045, 0., .0045): ring = tail.at+tail.out*(w+.002)+(ax*np.cos(t)[:, None]+tail.up*np.sin(t)[:, None])*(tail.half*(1.03 if w == 0 else .97)); made.append(dict(p=ring, u=unit(ring-k.mid), s=t*tail.half, layer=1., up=0., kind=5, calm=0., n=unit(ring-tail.at-tail.out*(w+.002)), side=np.repeat(tail.out[None], rows, 0), solid=(24, 23, 25), broad=.0034, trail=np.zeros(rows)))
+    for w in () if isinstance(tail, Braid) else (-.0045, 0., .0045): ring = tail.at+tail.out*(w+.002)+(ax*np.cos(t)[:, None]+tail.up*np.sin(t)[:, None])*(tail.half*(1.03 if w == 0 else .97)); made.append(dict(p=ring, u=unit(ring-k.mid), s=t*tail.half, layer=1., up=0., kind=5, calm=0., n=unit(ring-tail.at-tail.out*(w+.002)), side=np.repeat(tail.out[None], rows, 0), solid=(24, 23, 25), broad=.0034, trail=np.zeros(rows)))
     print('tail: %d locks over the head, %d in the tail, %d loose, and the band' % (sum('n' not in c for c in made)-how.get('wisps', 10)-many, n, how.get('wisps', 10)+many)); return made

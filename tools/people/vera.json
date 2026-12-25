@@ -1,4 +1,43 @@
 {
+ "picture": {
+  "fringe": "none",
+  "clean": 1,
+  "reach": 0.73,
+  "off": 0.09,
+  "apart": [
+   "back"
+  ],
+  "even_hair": 0.4,
+  "roots": 0.5,
+  "sheet": "09-Vera",
+  "stature": 1.8,
+  "like": "zuri",
+  "hair": 0.035,
+  "head": 1.1,
+  "views": [
+   3,
+   5,
+   3
+  ],
+  "sheet_weight": 1.5,
+  "pupils": 0.0674,
+  "ear": [
+   1368,
+   277,
+   1471,
+   423
+  ],
+  "aim": {
+   "rib_cm": 72.91,
+   "hip_cm": 92.32,
+   "waist_cm": 67.06,
+   "inseam_cm": 87.44,
+   "neck_cm": 33.5,
+   "ankle_cm": 22.63
+  },
+  "crown": 0.01,
+  "neck": 1.108
+ },
  "uv_mouth": [
   0.425,
   0.335,
@@ -17,19 +56,5 @@
  },
  "drape": {
   "top": 0.012
- },
- "picture": {
-  "sheet": "09-Vera",
-  "stature": 1.8,
-  "like": "zuri",
-  "hair": 0.035,
-  "head": 1.1,
-  "pupils": 0.064,
-  "ear": [
-   1368,
-   277,
-   1471,
-   423
-  ]
  }
 }

@@ -1,4 +1,42 @@
 {
+ "picture": {
+  "fringe": "left",
+  "clean": 1,
+  "reach": 0.81,
+  "off": 0.13,
+  "apart": [
+   "back"
+  ],
+  "even_hair": 0.4,
+  "freckles": 0.8,
+  "sheet": "08-Rory",
+  "stature": 1.67,
+  "like": "zuri",
+  "hair": 0.035,
+  "head": 1.1,
+  "views": [
+   3,
+   5,
+   3
+  ],
+  "sheet_weight": 1.5,
+  "pupils": 0.0644,
+  "ear": [
+   1427,
+   283,
+   1516,
+   410
+  ],
+  "aim": {
+   "rib_cm": 73.5,
+   "hip_cm": 95.37,
+   "waist_cm": 69.5,
+   "inseam_cm": 79.5,
+   "neck_cm": 33.5
+  },
+  "crown": 0.0066,
+  "neck": 1.073
+ },
  "uv_mouth": [
   0.425,
   0.335,
@@ -17,19 +55,5 @@
  },
  "drape": {
   "top": 0.012
- },
- "picture": {
-  "sheet": "08-Rory",
-  "stature": 1.67,
-  "like": "zuri",
-  "hair": 0.035,
-  "head": 1.1,
-  "pupils": 0.062,
-  "ear": [
-   1427,
-   283,
-   1516,
-   410
-  ]
  }
 }

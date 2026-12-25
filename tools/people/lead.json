@@ -23,12 +23,15 @@
   ],
   "sheet": "01-Lead",
   "head": 1.1,
-  "pupils": 0.059,
-  "crown": 0.0248,
+  "pupils": 0.0591,
+  "crown": 0.0215,
   "aim": {
-   "inseam_cm": 81.29,
-   "neck_cm": 40.5,
-   "ankle_cm": 23.74
+   "rib_cm": 89.95,
+   "waist_cm": 81.16,
+   "inseam_cm": 80.5,
+   "neck_cm": 35.0,
+   "ankle_cm": 23.92,
+   "biceps_cm": 36.5
   },
   "neck": 1.35,
   "instead": {
@@ -44,8 +47,12 @@
    "calf_cm": 39.0,
    "neck_cm": 34.5
   },
-  "sheet_weight": 4.0,
-  "figure": 0
+  "sheet_weight": 1.5,
+  "views": [
+   3,
+   5,
+   3
+  ]
  },
  "uv_mouth": [
   0.425,

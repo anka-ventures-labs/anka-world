@@ -7,6 +7,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'people'))
 import itertools
+import json
 from fit import belted, clear, closed, crotch, depth, evened, facing, follow, loops, nearest, raised, sewn_up, standoff, transfer, tuck, unfrayed
 from ear import slid
 from trimath import normals
@@ -387,4 +388,42 @@ def flat_figure():
 
 
 flat_figure(); print('PASS a trunk is given a waist, a bust and a seat, and keeps its height and its flanks')
+
+
+def one_command():
+    """What make.py decides by itself: the kind of hair, the cut of trousers, which steps run, and what is good enough."""
+    import dress, make, style
+    m = lambda **k: {'falls': .09, 'neck_seen': .14, 'fringe_right': 0., 'fringe_left': 0., 'bends_short': 5., 'bends_long': 20., 'light': 50., 'dark_colour': [20, 15, 10], 'parting': 0., 'spots': 0., **k}          # made-up measures, each a clear case
+    for want, q in (('short', m()), ('ringlets', m(bends_short=16.)), ('sleek', m(falls=.17, neck_seen=.10, bends_long=7.)), ('sleek', m(falls=.12, neck_seen=.125, bends_long=5.)), ('loose', m(falls=.18, neck_seen=.10)), ('long', m(falls=.27, neck_seen=.09)), ('curly', m(falls=.17, neck_seen=.10, bends_short=8.5, bends_long=25.)), ('tied', m(falls=.28)), ('tied', m(falls=.28, falls_right=.15, falls_left=.03, on_the_chest=.2)), ('braid', m(falls=.2, falls_left=.2, falls_right=.04, on_the_chest=.35))): assert style.kind(q) == want, (want, 'was taken for', style.kind(q))
+    k, a = style.suggest(m(falls=.18, neck_seen=.10, bends_long=15., fringe_right=.7, parting=-.03), 1.70); _, b = style.suggest(m(falls=.18, neck_seen=.10, bends_long=25.), 1.70)
+    assert a['picture']['fringe'] == 'left' and a['parting'][0][0] > 0, 'hair that falls over the one brow parts on the other side'; assert b['picture']['fringe'] == 'none', 'a fringe nobody has'
+    assert b['groom']['wave'][1] < a['groom']['wave'][1], 'tighter waves are not shorter'; assert a['hair']['low'] < 1.70-.117-.18, 'hair is cut off above its end'
+    _, c = style.suggest(m(falls=.2, falls_left=.04, falls_right=.2, on_the_chest=.35, ends_at=1.1, x_right=-.08, wide_right=.04, x_left=.07, wide_left=.03), 1.55); assert c['groom']['braid'] == {'side': -1, 'x': .08, 'wide': .04, 'end': 1.1}, 'a plait hangs over the other shoulder'
+    kept = style.merged({'groom': {'warm': [1, 2, 3]}}, a); assert kept['groom']['warm'] == [1, 2, 3] and kept['groom']['wave'] == a['groom']['wave'], 'what somebody set by hand is lost'
+    assert [dress.trousers(*q)[0] for q in ((1.25, 2.1), (1.05, 1.10), (1.25, 1.35))] == ['flared', 'skinny', 'straight']; assert dress.built_like({'hip_cm': 98, 'waist_cm': 70}) != dress.built_like({'hip_cm': 97, 'waist_cm': 82})
+    assert make.span(['a.zip', 'from', 'fit', 'to', 'grow']) == ('a.zip', ('fit', 'shell', 'strands', 'hairline', 'grow')) and make.span([]) == (None, make.STEPS); assert set(make.lacking({})) == {'sew', 'pack', 'draw', 'tone', 'report'} and not make.lacking(dict.fromkeys(('GODOT', 'STAGE', 'PATTERNS', 'GARMENTCODE'), 'x'))
+    t = '{"bodies": {"a": "a", "b": "b"},\n "x": 1}'; t = dress.last(t, t.index('"bodies": {'), 'c', 'c'); assert list(json.loads(t)['bodies']) == ['a', 'b', 'c'], 'somebody new is not the last: shared clothes are cut on the first'
+    lines = make.judged({'height': .4, 'waist': -3., 'seat': float('nan'), 'unknown': 9.}); assert lines[0].startswith('LOOK  waist') and lines[1].startswith('fine  height') and len(lines) == 2, lines
+
+
+def rules_of_hair():
+    """What holds for any head: no lock across the throat, no root beside an eye, and a plait that lies on the chest and goes through nobody."""
+    import types; import combed
+    t = np.linspace(0, 1, 30); fall = lambda x0, x1, z=.08: np.c_[x0+(x1-x0)*t, 1.6-.3*t, np.full(30, z)]
+    assert combed.over_the_throat(fall(.08, -.08), 1.6, 0.) and combed.over_the_throat(fall(.06, .0), 1.6, 0.) and not combed.over_the_throat(fall(.08, .07), 1.6, 0.) and not combed.over_the_throat(fall(.08, -.08, -.08), 1.6, 0.), 'a lock over the throat stays, or one beside it goes'
+    m = combed.beside_eyes(np.array([[.060, 1.6, .06], [.075, 1.63, .0], [0, 1.72, .07]]), [np.array([.032, 1.6, .07]), np.array([-.032, 1.6, .07])]); assert m[0] == 0 and m[1] == 1 and m[2] == 1, 'hair grows beside an eye'
+    m = combed.at_the_nape(np.array([[.05, 1.50, .02], [0, 1.50, -.08], [.07, 1.60, .02]]), 1.6, np.array([0, 1.6, 0.])); assert m[0] == 0 and m[1] == 1 and m[2] == 1, 'hair grows on the side of a neck'
+    # a made-up body: trunk 40 by 24 cm, neck and head
+    def tube(y0, y1, a, b, n=60, k=80): y, w = np.meshgrid(np.linspace(y0, y1, n), np.linspace(0, 2*np.pi, k, endpoint=False), indexing='ij'); i = np.arange((n-1)*k); j = i-i % k+(i+1) % k; return np.c_[a*np.sin(w).ravel(), y.ravel(), b*np.cos(w).ravel()], np.r_[np.c_[i, j, i+k], np.c_[j, j+k, i+k]]
+    parts = [tube(.8, 1.38, .19, .12), tube(1.36, 1.50, .055, .06), tube(1.48, 1.72, .075, .095)]; V, F, at = [], [], 0
+    for v, f in parts: V.append(v); F.append(f+at); at += len(v)
+    cap = np.arange(80); V.append([[0, 1.38, 0]]); F.append(np.c_[cap+59*80, np.roll(cap, -1)+59*80, np.full(80, at)]); V, F = np.vstack(V), np.vstack(F); eyes = 1.60
+    for side in (1, -1):
+        b = combed.Braid({'side': side, 'x': .09, 'wide': .04, 'end': 1.15}, types.SimpleNamespace(mid=np.array([0, 1.58, 0.])), V, F, eyes); p = b.path; front = p[p[:, 1] < 1.30]
+        assert abs(p[-1, 1]-1.15) < .02 and (np.sign(p[60:, 0]) == side).all() and (front[:, 2] > 0).all(), 'the plait does not come down in front on its side'
+        locks = b.locks(np.random.default_rng(1), types.SimpleNamespace(mid=np.array([0, 1.58, 0.])), 26); q = np.vstack([l['p'] for l in locks if l['p'][:, 1].max() < 1.34 and 'solid' not in l] or [locks[0]['p']]); inside = (q[:, 0]/.19)**2+(q[:, 2]/.12)**2 < .80; assert inside.mean() < .02, 'the plait goes through the chest'
+        one, two = (np.stack([l['p'][:104] for l in locks[a:a+30]]).mean(0)[:, 0] for a in (0, 30)); off = (one-two)[70:100]; assert off.max() > .006 and off.min() < -.006, 'the bundles do not go round one another'
+
+
+one_command(); rules_of_hair(); print('PASS the kind of hair, the cut of trousers, the steps and the verdicts of a person made in one go')
 print('PEOPLE TOOLS OK')

@@ -1,4 +1,44 @@
 {
+ "picture": {
+  "fringe": "none",
+  "clean": 1,
+  "apart": [
+   "back",
+   "back, turned",
+   "above"
+  ],
+  "tight": 0.022,
+  "sheet": "10-Lucia",
+  "stature": 1.55,
+  "like": "zuri",
+  "hair": 0.035,
+  "head": 1.1,
+  "views": [
+   3,
+   5,
+   3
+  ],
+  "sheet_weight": 1.5,
+  "pupils": 0.062,
+  "ear": [
+   1353,
+   358,
+   1464,
+   517
+  ],
+  "aim": {
+   "rib_cm": 74.5,
+   "hip_cm": 98.5,
+   "waist_cm": 70.5,
+   "chest_cm": 101.36,
+   "inseam_cm": 71.3,
+   "neck_cm": 32.25,
+   "ankle_cm": 20.03,
+   "biceps_cm": 26.5
+  },
+  "crown": 0.0024,
+  "neck": 1.036
+ },
  "uv_mouth": [
   0.425,
   0.335,
@@ -18,18 +58,64 @@
  "drape": {
   "top": 0.012
  },
- "picture": {
-  "sheet": "10-Lucia",
-  "stature": 1.55,
-  "like": "zuri",
-  "hair": 0.035,
-  "head": 1.1,
-  "pupils": 0.06,
-  "ear": [
-   1353,
-   358,
-   1464,
-   517
+ "hair": {
+  "width": 0.009,
+  "guides": 900,
+  "tone": [
+   1,
+   1,
+   1
+  ],
+  "least": 0.018,
+  "smooth": 3,
+  "whole": 1,
+  "low": 1.19,
+  "scalp": [
+   24,
+   17,
+   14
   ]
- }
+ },
+ "groom": {
+  "long": 1.0,
+  "locks": 0,
+  "rows": 40,
+  "single": 40,
+  "line": 260,
+  "broad": 1.2,
+  "together": 0.03,
+  "sides_flat": 0,
+  "hanging": 300,
+  "triangles": 46000,
+  "streaks": 0.3,
+  "tail": 1,
+  "combed": 460,
+  "wide": 1.0,
+  "rise": 0.02,
+  "framing": 10,
+  "wisps": 8,
+  "wave": [
+   0.004,
+   0.12,
+   0.2
+  ],
+  "braid": {
+   "side": 1,
+   "x": 0.082,
+   "wide": 0.042,
+   "end": 1.09
+  }
+ },
+ "parting": [
+  [
+   0.0,
+   1.573,
+   0.08
+  ],
+  [
+   0.0,
+   1.591,
+   -0.02
+  ]
+ ]
 }

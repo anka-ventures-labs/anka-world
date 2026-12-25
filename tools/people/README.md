@@ -264,12 +264,22 @@ from them belong to the private data. Somebody has to say that they show no real
 | `hair` | In place of the last two for all but the hairline: left side, back from an angle, back, above |
 | `../cast.json` | A sheet of design targets: height, girths and lengths by person, as `targets.py` reads them |
 
-`python draft.py PACK [NAME ...]` does the filing: PACK is a folder or a zip with a `cast.json` (id, measures, which file shows
-what) and the sheets. It puts them where the makers look, with their hashes, and writes a first `NAME.json`: the measures, and
-the ear read off the profile. On ten people the box was right on eight, low by a finger on one with loose strands, and wrong on one whose
-ear is under her hair: look at it. `parting`, `hair` and `groom` are still set by hand.
+**One command does all of it:** `python make.py NAME PACK`. PACK is a folder or a zip with a `cast.json` (id, measures, which file shows what)
+and the sheets. It files them, reads eyes, ear, kind of hair and the cut of the clothes off the pictures, fits, grows, sews a first set of clothes,
+packs, draws, corrects the colour of the hair, and ends with `NAME/report.png` (the pictures beside the person) and one line for each measure: `fine`
+or `LOOK`. Nothing is asked in between. It stops at the first step that fails, says why, and goes on with `make.py NAME from STEP`.
 
-Then the rest of `NAME.json`, best copied from the one whose hair is most alike, and a line each under `bodies` and `hair` in `library.json`. Nobody has to click points: every picture finds its own place.
+| It decides | From | In |
+| --- | --- | --- |
+| Whose body the fit begins at, eyes, head, ear | measures, profile | `draft.py` |
+| Kind of hair, one of eight (short, ringlets, curly, loose, long, sleek, tied, braid), and its thirty numbers: how far it falls, waves, parting, side of the fringe, light roots, freckles | `face` | `style.py` |
+| Whether anything is worn on the face, and the skin under a fringe | `face` against `hairline` and `angles` | `unworn.py` |
+| Figure | `suit`, at every height | `figure.py` |
+| Skinny, straight or flared, and the colours | `body` | `dress.py` |
+
+The eight kinds of hair in `style.py` are what the first seven people ended with after days by eye. Somebody new gets the nearest and their own numbers in it.
+What `NAME.json` says already is never changed, so a value set by hand stays; `look.json` in the person's folder likewise, for clothes of their own.
+`picture.sh` runs the makers alone, without the decisions.
 
 | Step | Does | On four people |
 | --- | --- | --- |
@@ -350,6 +360,8 @@ A body whose girths are right can still lean and have a belly: the lines from th
 | --- | --- |
 | `tress.py` | Loose long hair, lock by lock: bends without corners, lies on temple and shoulder, ends in tufts. With `hangs` |
 | `figure.py` | The figure of the pictures on the fitted body: outline read at every height from three sides, trunk and thighs moved to it, what stands out most moves most. `fit` ends with it; `figure` 0 leaves it out; `figure.py NAME off` takes it back. Needs a body whose posture is right: a leaning back is not straightened but bent |
+| `make.py` | A pack in, a dressed person and a report out |
+| `style.py`, `dress.py`, `report.py` | What it decides about hair and clothes, and what it says at the end |
 | `ear.py` | An ear put where the profile has it: it travels round the head and takes the skin along. Up to 36 mm tried |
 | `combed.py` | Sleek hair from a parting (`parted`), behind the ears (`tucked`), before and behind the shoulders (`shoulders`), and hair tied to a tail with its band, strands and wisps (`tail`) |
 | `unworn.py` | Finds glasses in a picture of a face, takes them off and fills in the skin from pictures without them |

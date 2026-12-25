@@ -27,6 +27,10 @@ class Scene:
         else:
             from picture import body
             s.P, a, s.masks, s.cams = body(NAME, settings(NAME)['picture'], picture, True); np.savez(kept, P=s.P, a=a, masks=np.array(s.masks), cams=np.array(s.cams, object))
+        W = np.load(ROOT+NAME+'/person.npz', allow_pickle=True); q = ROOT+NAME+'/wrap.npz'
+        if 'rest' in W and os.path.exists(q):          # head and neck were made after the body: what stands in the picture is the finished person
+            import figure; Q = np.load(q); on = np.isin(W['part'], ['head', 'neck'])
+            if 'low' in Q: s.P = s.P.copy(); s.P[on] += (Q['X']-figure.of(NAME)+[0, float(Q['low']), 0]-W['rest'])[on]
         s.rgb = np.clip(a[..., ::-1]*255, 0, 255).astype(np.float32); s.lab = cv2.cvtColor(cv2.GaussianBlur(a, (0, 0), 1.2), cv2.COLOR_BGR2LAB); s.part = np.load(ROOT+NAME+'/person.npz', allow_pickle=True)['part']; s.px = s.cams[0]['size']/100
         r = np.load(ROOT+NAME+'/rest.npz', allow_pickle=True); s.B, s.X = r['B'], r['X']
         # a joint in this pose: the mean of the skin round it, moved as that skin moved
