@@ -273,10 +273,10 @@ def rims(folder, back, side=False):
     lonlat = lambda x, z: (plane.lon + x / plane.east, plane.lat - z / plane.north)
     # Both rims lie 30 m from the middle, and the slopes run down from there. After the second one the map begins a new way 14 m on, where a track joins.
     ground = lambda x: 50 - 0.02 * x - np.clip((30 - np.abs(x)) * 0.6, 0, 12)
-    spots = {1: -200, 2: -22, 3: 18, 4: 44, 5: 200, 6: 24}
+    spots = {1: -200, 8: -100, 9: -100, 2: -22, 3: 18, 4: 44, 5: 200, 6: 24}
     nodes = "".join('<node id="%d" lat="%.10f" lon="%.10f"/>' % (n, *lonlat(x, 0)[::-1]) for n, x in spots.items()) + '<node id="7" lat="%.10f" lon="%.10f"/>' % lonlat(24 if side else 44, 80)[::-1]
     def way(i, refs, kind="primary", more=""): return f'<way id="{i}">' + "".join(f'<nd ref="{n}"/>' for n in (refs[::-1] if back else refs)) + f'<tag k="highway" v="{kind}"/>{more}</way>'
-    (folder / "map/map.osm").write_text('<osm version="0.6">' + nodes + way(1, [1, 2]) + way(2, [2, 3], more='<tag k="bridge" v="yes"/><tag k="layer" v="1"/>') + way(3, [3, 6, 4]) + way(4, [4, 5]) + way(5, [6 if side else 4, 7], "track") + "</osm>")
+    (folder / "map/map.osm").write_text('<osm version="0.6">' + nodes + way(1, [1, 8, 9, 2]) + way(6, [8, 7], "track") + way(2, [2, 3], more='<tag k="bridge" v="yes"/><tag k="layer" v="1"/>') + way(3, [3, 6, 4]) + way(4, [4, 5]) + way(5, [6 if side else 4, 7], "track") + "</osm>")
     (folder / "map/map.json").write_text(json.dumps({"box": [plane.lat - 100 / plane.north, plane.lon - 250 / plane.east, plane.lat + 100 / plane.north, plane.lon + 250 / plane.east], "credit": "Nobody, it is invented"}))
     (folder / "map/changes.json").write_text("{}")
     (folder / "map/bridges.json").write_text("[]")
@@ -290,10 +290,13 @@ def rims(folder, back, side=False):
     ends = sorted(p[0] for p in (town.line("way/2")[0], town.line("way/2")[-1]))
     assert abs(ends[0] + 30) < 2.5 and (abs(ends[1] - 18) < 0.1 if side else abs(ends[1] - 30) < 2.5), ("the bridge does not reach its banks", back, side, ends)
     assert any("another road joins" in t for t in told) == side, told
+    # A drive joins the road before it, where whoever drew the map set two points in one place. No road falls into pieces there.
+    town.moved("right", folder / "moved.osm", True)
+    assert sorted(town.part.values()) == sorted(town.ways), ("a road is cut in two", back, side, town.part)
     # The others begin where it ends, and none turns back.
     for w in ("way/1", "way/3"):
         line = [p[0] for p in town.line(w)]
-        assert min(abs(line[k] - e) for k in (0, -1) for e in ends) < 0.01 and (np.diff(line) * (-1 if back else 1) > 0).all(), ("a road beside a bridge is torn", w, line, ends)
+        assert min(abs(line[k] - e) for k in (0, -1) for e in ends) < 0.01 and (np.diff(line) * (-1 if back else 1) >= 0).all(), ("a road beside a bridge is torn", w, line, ends)
     if not side:
         high = np.array([[plane.metres(*h[:2])[0], h[2]] for h in changes["heights"]["way/2"]])
         assert np.abs(high[:, 1] - (50 - 0.02 * high[:, 0])).max() < 0.25, ("the road dives below its banks", high)
@@ -337,6 +340,11 @@ def judge(road):
         (lost / "town.json").write_text(json.dumps(broken))
         missed += [w for w in profile.profile(one, road.at / "sources/stretches" / one["id"], lost, ("name", "Long Road"))[2] if "way/2 is missing" in w]
     assert missed, "nobody misses a bridge"
+    # Lanes that end in the middle look like any others.
+    net = json.loads((lost / "network.json").read_text())
+    for lane in net["lanes"]: lane["next"] = []
+    (lost / "network.json").write_text(json.dumps(net))
+    assert sum("no lane leads" in w for w in profile.profile(one, road.at / "sources/stretches" / one["id"], lost, ("name", "Long Road"))[2]) == 2, "nobody notices that a road leads nowhere"
     if road.along:
         told = swell.road({"level": 0.0, "way": [1, 0], "length": 90.0, "swell": 1.0}, made, road.at / "stretches")
         assert len(told) == 2 and all((road.at / "stretches" / name / "swell.bin").exists() for name in ("one", "two")), told

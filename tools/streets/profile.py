@@ -1,7 +1,7 @@
 """Drives down a road that was built, with a ruler: python3 -m tools.streets.profile ROAD.json SOURCES STRETCHES KEY=VALUE [--steep 0.15]
 
 Names whatever is missing of it and where it is steeper over eight metres than a road can be. Both are faults of a map or of a tool that nobody sees on a picture from the wrong side: a bridge that
-was left out, or one whose end hangs over the slope below its bank. Ends with 1 if there is any.
+was left out, or one whose end hangs over the slope below its bank. Then it asks whether the lanes lead from one line to the next, both ways. Ends with 1 if there is anything wrong.
 
 ROAD.json is the list of onward.py, SOURCES/ID/map the maps of its stretches with their corrections, STRETCHES/ID/town what build.py made of them. KEY=VALUE is the tag that the road's ways have on
 the map, as "ref=CA 1".
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Point
 
 from .bridge import grids
 from .town import Map
@@ -45,6 +45,18 @@ def profile(row, source, town, tag, steep=0.15):
         k = int(rise.argmax())
         if rise[k] > worst[0]: worst = (round(float(rise[k]), 3), way, p[k + 2].round(1).tolist())
         if rise[k] > steep: wrong.append(f"{row['id']}: {way} rises {rise[k]:.0%} at {p[k + 2].round(1).tolist()}")
+    # And whether a car finds its way from one end to the other, both ways.
+    if len(row.get("on", [])) == 2:
+        lanes = json.loads((town / "network.json").read_text())["lanes"]
+        drawn = [np.array(l["points"]).reshape(-1, 3)[:, [0, 2]] for l in lanes]
+        near = [{l["id"] for l, p in zip(lanes, drawn) if LineString(p).distance(Point(at)) < 8} for at in row["on"]]
+        after = {l["id"]: l["next"] for l in lanes}
+        for a, b, name in ((0, 1, "first to the last"), (1, 0, "last to the first")):
+            seen, todo = set(near[a]), list(near[a])
+            while todo:
+                for two in after[todo.pop()]:
+                    if two not in seen: seen.add(two); todo.append(two)
+            if not seen & near[b]: wrong.append(f"{row['id']}: no lane leads from its {name} end")
     return long, worst, wrong
 
 
