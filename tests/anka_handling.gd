@@ -434,6 +434,11 @@ func posts(h, mug: Dictionary) -> void:
 	h.use(mug)
 	ticks(h, 1)
 	check(h.placement != null and h.snap == 1.0, "Out to the surface")
+	# Whoever tips it to look inside has it in the hand, all the way and at any frame rate.
+	h.tilt_pointer = 0
+	h.tilt_goal = 0.4
+	ticks(h, 1)
+	check(h.placement == null and h.snap == 0.0 and (mug.mesh.transform * mug.point).distance_to(h.hand(h.reach)) < 0.0001, "Back in the hand while it is tipped")
 	h.leave()
 	for part in [[0.045, 0.002], [0.06, 0.02], [0.08, 0.02]]:
 		for i in range(1, 12):

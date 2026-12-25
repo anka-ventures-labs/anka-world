@@ -770,3 +770,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `handling/sheer.gdshader` draws every sheer. One without `daylight: true` looks as before.
 - `tests/anka_curtains_views.gd` paints the sheer red and looks at the drape. It fails on the shader before this, in Compatibility on a Mac.
 - Two lessons: this one, and lamps that a VoxelGI takes although their bake mode says no.
+
+## A held thing comes all the way back to the hand · 25 December 2026
+
+- `handling/handling.gd`: a thing that had gone out to a surface stopped short of the hand by its last step, 5 to 42 mm in three runs of one check depending on the frame rate, and stayed there while it was tipped or carried on. `tests/anka_handling.gd` fails on the code before this.
