@@ -3,7 +3,7 @@ extends RefCounted
 ##
 ##   var parked := Parked.new()
 ##   parked.setup(town.network(), town.footing, 7, {"residential": 0.35, "service": 0.2}, [{"length": 4.5, "width": 1.85, "share": 1.0, "model": "van"}])
-##   parked.follow(camera.position)         # when it returns true, `cars` has changed: [{"id", "kind", "at": Transform3D, "pick": 0..1}]
+##   parked.follow(camera.position)         # when it returns true, `cars` has changed: [{"id", "lane", "kind", "at": Transform3D, "pick": 0..1}]
 ##
 ## They stand half on the pavement, clear of whoever drives in the lane, and away from corners, trees and doors in `clear`. With `on_road` they keep
 ## all wheels on the road beside the kerb, and none stands where the road is too narrow for that.
@@ -114,7 +114,8 @@ func news() -> Array:
 
 ## Whether that one is here now.
 func stays(id: String, at: Vector3) -> bool:
-	var here := absi(hash(id)) % 1009 / 1009.0 < full
+	# A list, because two words that differ in their last letter alone have nearly the same number, and a whole row left at once.
+	var here := absi(hash([id])) % 1009 / 1009.0 < full
 	if _in.has(id) and _in[id] != here and not unseen.call(at): return _in[id]
 	_in[id] = here
 	return here
@@ -129,10 +130,18 @@ func row(id: int) -> Array:
 	return it.out
 
 
+# A lane by its street, where it begins and where it goes, and not by its number: a town that is built anew numbers its lanes anew, and every car had stood elsewhere after one more street.
+func _place(id: int) -> int:
+	var p: Vector3 = net.point(id, 0.0)
+	var way: Vector3 = net.way(id, 0.0)
+	return hash([net.lanes[id].get("name", ""), roundi(p.x / 4.0), roundi(p.z / 4.0), roundi(atan2(way.x, way.z) / PI * 4.0)])
+
+
 func _begin(id: int) -> Dictionary:
 	var random := RandomNumberGenerator.new()
-	random.seed = hash([_seed, id])
-	var it := {"id": id, "out": [], "random": random, "done": false}
+	var place := _place(id)
+	random.seed = hash([_seed, place])
+	var it := {"id": id, "place": place, "out": [], "random": random, "done": false}
 	it.s = corner + random.randf() * 4.0
 	# Cars stand in groups: near a door that people go to, and none for a while after.
 	it.here = random.randf() < share[net.lanes[id].kind]
@@ -180,12 +189,16 @@ func _go_on(it: Dictionary, spots: int) -> int:
 				# With all wheels on the road there is nowhere to go back to.
 				flat = make_way(net, ground, flat, Vector2(kind.width, kind.length) * 0.5, passes, 0.02 if on_road else 0.6)
 				fits = flat.origin.is_finite()
+			# Round a bend its nose or tail may reach over the middle of its own lane.
+			if fits:
+				var y: float = ground.floor_height_at(flat.origin)
+				fits = not net.passing({"pose": Transform3D(flat.basis, Vector3(flat.origin.x, 0.0 if is_nan(y) else y, flat.origin.z)), "half": Vector2(kind.width, kind.length) * 0.5}, 0.95).has(id)
 			if fits and _free(flat, Vector2(kind.width, kind.length) * 0.5, id) and not _touches(flat, kind, out):
 				var at: Transform3D = ground.ride(flat, kind.get("axles", kind.length * 0.6), kind.width)
 				var dice := random.randf()
 				# A kerb that runs in under one wheel, as at a corner.
 				if not on_road or absf(at.basis.x.y) < 0.035: 
-					out.append({"id": "%d/%d" % [id, out.size()], "kind": kind, "flat": flat, "at": at, "pick": dice})
+					out.append({"id": "%d/%d" % [it.place, out.size()], "lane": id, "kind": kind, "flat": flat, "at": at, "pick": dice})
 					_told.append({"pose": at, "half": Vector2(kind.width, kind.length) * 0.5})
 		s += step
 	it.done = true

@@ -79,6 +79,17 @@ func around(town: Town, name: String) -> void:
 	check(some.turned_up > 14, name + ": nobody new came")
 
 
+func renumbered(folder: String) -> RefCounted:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("network.json")))
+	var last: int = data.lanes.size() - 1
+	data.lanes.reverse()
+	for row in data.lanes:
+		for key in ["next", "cross"]: if row.has(key): row[key] = row[key].map(func(id): return last - int(id))
+	var net := preload("res://addons/anka_world/streets/network.gd").new()
+	net.setup(data)
+	return net
+
+
 func parked(town: Town, name: String) -> void:
 	var net = town.network()
 	var kinds := {}
@@ -106,10 +117,17 @@ func parked(town: Town, name: String) -> void:
 		out.sort_custom(func(a, b): return a[0] < b[0])
 		return out
 	check(ids.call(one.cars) == ids.call(two.cars), name + ": other cars after a walk round the block")
+	# The same town with its lanes numbered the other way round has the same cars in the same places.
+	var other = renumbered(town.folder)
+	var three := Parked.new()
+	three.setup(other, town.footing, 4, kinds, [CAR])
+	three.follow(net.point(0, 5.0), true)
+	check(ids.call(three.cars) == ids.call(one.cars), "%s: %d cars where lanes have other numbers, %d before" % [name, three.cars.size(), one.cars.size()])
 	for car in one.cars:
 		check(town.footing.body_clear(car.flat, Vector2(0.9, 2.2)), "%s: a car in a wall at %s" % [name, car.at.origin])
-		var lane := int(String(car.id).get_slice("/", 0))
+		var lane := int(car.lane)
 		var off: float = net.project(lane, car.flat.origin).off
+		check(net.passing({"pose": car.at, "half": Vector2(0.9, 2.2)}, 0.9).get(lane, 1.0) >= 0.9, "%s: a car reaches over the middle of lane %d at %s" % [name, lane, car.at.origin])
 		check(signf(off) == (1.0 if net.side == "right" else -1.0) and absf(off) > 1.8, "%s: %.1f m from the middle of its lane" % [name, off])
 	for i in one.cars.size():
 		for j in i: check(Contact.overlap(one.cars[i].flat, one.cars[j].flat, Vector2(0.9, 2.2), Vector2(0.9, 2.2)).depth <= 0.0, name + ": two cars in one place")
@@ -137,7 +155,7 @@ func past_the_parked(town: Town, name: String) -> void:
 		row.follow(net.point(lanes[0], net.length(lanes[0]) * 0.5), true)
 		traffic.stand(row.news())
 		var shut := lanes.filter(func(id): return not net.takes(id, 2.5, "bus"))
-		var along: int = row.cars.filter(func(c): return int(String(c.id).get_slice("/", 0)) == lanes[0]).size()
+		var along: int = row.cars.filter(func(c): return c.lane == lanes[0]).size()
 		if passes == 0.0: check(not shut.is_empty(), name + ": nobody is in the way of a bus, so this shows nothing")
 		else:
 			check(shut.is_empty() and along > 0 and row.cars.size() > 4, "%s: cars shut lanes %s to a bus, and %d of %d stand along the narrowest" % [name, shut, along, row.cars.size()])
