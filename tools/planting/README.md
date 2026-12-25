@@ -35,6 +35,8 @@ The leaves are cut apart, set on twigs or fronds, and those on boughs. `addons/a
 | `fronds` | `feather` or `fan`, `angle` over the horizon of the youngest and the oldest, `droop` and `hang` by their own weight, `pairs` of leaflets and their size, `rows` that make a leaf full like a brush |
 | `parts` | Of a `fan`: into how many parts the leaf falls beyond what is `joined`, each bending by its own weight, so that sky shows between them. From `old` on (0 to 1 by age) a leaf closes and wears `old_tone`. `slim` is how wide the blades are, `cup` how far the leaf folds, `roll` how far it turns on its stalk |
 
+A kind may bring `ID.leaf_n.bin` beside `ID.leaf.bin`, of the same size and layout, named `leaf_n` in its row of planting.json. Red and green say how far each spot leans to the right and to the top of the picture, 0.5 for not at all, and blue how much light comes through the leaves there, 1 for a single one. Near by and a street away the light then falls on single leaves. Without it a twig is lit as one plate.
+
 **Tall trees come out of a laser survey**: `tools/measuring/crowns.py` tells how high they are, where the crown begins and how far it reaches at each height. A photograph from the ground shows none of that.
 **Grow a kind near the size it will stand in.** A game may stretch it by half. A tree of 24 m that stood in for one of 45 had leaves as long as an arm and boughs down to the ground: take two kinds, a young and a tall one.
 

@@ -1,6 +1,7 @@
 // A plant from afar: one pane that turns to the eye and one that lies flat for whoever looks down. In the shadow pass it turns to the sun.
 #include "sway.gdshaderinc"
 #include "../roadside/lamplight.gdshaderinc"
+#include "../environment/foliage.gdshaderinc"
 
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 // The way each spot faces, and in alpha 1 for a leaf and 0.5 for wood.
@@ -17,6 +18,8 @@ varying vec3 tint;
 varying vec3 right;
 varying vec3 up;
 varying vec3 out_;
+// Sky over the street that it stands in, asked once at its middle.
+varying float street;
 
 // INSTANCE_CUSTOM: number of the plant's picture, its side in metres, how many plants lie beside each other in the picture.
 void vertex() {
@@ -29,6 +32,7 @@ void vertex() {
 	if (PROJECTION_MATRIX[3][3] > 0.5) to = INV_VIEW_MATRIX[2].xyz * 100.0;
 	vec3 ahead = normalize(vec3(to.x, 0.0, to.z) + vec3(1e-4, 0.0, 0.0));
 	float picture = 0.0;
+	street = anka_crown_sky(root + vec3(0.0, side * 0.5, 0.0), 1.0);
 	vec2 at = UV;
 	// A bush is as round from above as from the side: its one pane turns up to the eye and no other is needed. A tree has a stem, which stays upright.
 	float above = level > 0.0 ? clamp(to.y / length(to), 0.0, 1.0) : 0.0;
@@ -78,7 +82,8 @@ void fragment() {
 	BACKLIGHT = ALBEDO * passes;
 	float under = 0.5 - 0.5 * normalize(right * n.x + up * n.y + out_ * (n.z + 1e-3)).y;
 	EMISSION = ALBEDO * (vec3(0.8) + 4.0 * passes) * 0.55 * mix(0.3, 1.0, under) * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
-	EMISSION += ALBEDO * (0.35 + 1.6 * passes) * daylight * 0.22 * mix(0.35, 1.0, under);
+	EMISSION += anka_through_leaves(ALBEDO, passes, daylight * street, under);
+	AO = street;
 	ROUGHNESS = mix(0.6, 1.0, level);
 	SPECULAR = 0.2 * (1.0 - level);
 #ifdef ANKA_AIR_BEFORE

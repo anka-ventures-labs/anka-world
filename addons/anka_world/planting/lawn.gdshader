@@ -3,6 +3,7 @@ render_mode cull_disabled, world_vertex_coords, diffuse_lambert, specular_disabl
 // Mown grass at the eye's feet. A fixed grid of tufts travels with the eye. Each stands for whatever the whole-number cell
 // under it holds, so a cell keeps its tuft whenever the eye comes back. lawn.gd fills in the numbers.
 #include "sway.gdshaderinc"
+#include "../environment/field.gdshaderinc"
 
 // Red: metres into the lawn over 2.55. Green: whether it lies raised by `ground`. Blue: whether it is
 // weeds and long grass. And what the picture covers: corner and size.
@@ -15,6 +16,8 @@ uniform float ground = 0.125;
 uniform vec3 low : source_color = vec3(0.2, 0.28, 0.1);
 uniform vec3 high : source_color = vec3(0.42, 0.5, 0.2);
 varying vec3 colour;
+// Sky that a blade sees between the others, and over the street.
+varying float sees;
 
 void vertex() {
 	vec3 slot = MODEL_MATRIX[3].xyz;
@@ -38,6 +41,7 @@ void vertex() {
 	float gust = sin(anka_cloud_clock * 2.1 + dot(root, vec2(0.7, 0.4)));
 	at.x += blade.y * blade.y * size * 0.25 * gust;
 	VERTEX = at;
+	sees = mix(0.4, 1.0, clamp(blade.y, 0.0, 1.0)) * anka_field(at).x;
 	// Lit as the lawn it stands in.
 	NORMAL = normalize(vec3(blade.x * 0.5, 1.0, blade.z * 0.5));
 	colour = mix(low, high, clamp(blade.y * 0.75 + 0.35 * (k.y - 0.5) + 0.25 * (anka_patch(root, 7.0, 21u) - 0.5), 0.0, 1.0));
@@ -50,4 +54,5 @@ void fragment() {
 	NORMAL = normalize((FRONT_FACING ? NORMAL : -NORMAL) + vec3(0.0, 1e-4, 1e-4));
 	BACKLIGHT = colour * vec3(0.4, 0.45, 0.1);
 	ROUGHNESS = 0.9;
+	AO = sees;
 }

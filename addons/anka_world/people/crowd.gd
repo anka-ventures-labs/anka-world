@@ -31,7 +31,16 @@ var light_shadows := true:
 		for node in _shades: node.visible = value
 
 
+var _looks: Array[ShaderMaterial] = []
+
+
+## The shade of a town, environment/still.gd: whoever walks between houses gets as much of the sky as the street does. After open().
+func stand_in(still: RefCounted) -> void:
+	for look in _looks: still.bind(look)
+
+
 func open(folder: String) -> bool:
+	_looks.clear()
 	var read = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("crowd.json"))) if FileAccess.file_exists(folder.path_join("crowd.json")) else null
 	if not read is Dictionary or read.get("version") != 1.0: return false
 	credit = read.credit
@@ -48,6 +57,7 @@ func open(folder: String) -> bool:
 		var rows := Image.create_from_data(int(one.bones) * 3, int(one.rows), false, Image.FORMAT_RGBAH, FileAccess.get_file_as_bytes(folder.path_join(one.person + ".bones.bin")))
 		var look := ShaderMaterial.new()
 		look.shader = Look
+		_looks.append(look)
 		look.set_shader_parameter("page", page)
 		look.set_shader_parameter("bones", ImageTexture.create_from_image(rows))
 		for i in 2:

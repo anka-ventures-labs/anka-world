@@ -126,6 +126,9 @@ func _open_kind(kind: String) -> Dictionary:
 	for i in 2:
 		var leaves := _material(preload("leaf.gdshader"), ends[i][0], ends[i][1])
 		leaves.set_shader_parameter("map", leaf)
+		if row.has("leaf_n"):
+			leaves.set_shader_parameter("slopes", picture(_folder.path_join(row.leaf_n)))
+			leaves.set_shader_parameter("sloped", true)
 		var stem := _material(preload("stem.gdshader"), ends[i][0], ends[i][1])
 		var tone: Array = row.bark_tone
 		stem.set_shader_parameter("tone", Color(tone[0], tone[1], tone[2]))
