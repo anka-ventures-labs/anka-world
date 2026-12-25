@@ -12,7 +12,7 @@ extends Node3D
 ##       car.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "awake": true, "turn": driver.blink()})   # streets/driver.gd
 ##       car.light(rig)
 
-const Bodywork := preload("bodywork.gd")
+const Bodywork := preload("../dressing/bodywork.gd")
 const Cabin := preload("cabin.gd")
 const Seated := preload("../people/seated.gd")
 const Chassis := preload("chassis.gd")

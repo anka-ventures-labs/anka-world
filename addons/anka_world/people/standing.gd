@@ -12,7 +12,7 @@ extends MeshInstance3D
 ## All motions begin and end in one stance, so any follows any. The same `number` always does the same. Nobody speaks, blinks or walks: for that there is person.gd.
 
 const Painted := preload("standing.gdshader")
-const Bodywork := preload("../vehicles/bodywork.gd")
+const Bodywork := preload("../dressing/bodywork.gd")
 
 # Folder -> mesh, look and sheet. One of each, however many stand there.
 static var _seen := {}

@@ -75,7 +75,7 @@ func fits(by: Vector3) -> bool:
 	return is_zero_approx(fposmod(by.x + 0.5, profile.tile) - 0.5) and is_zero_approx(fposmod(by.z + 0.5, profile.tile) - 0.5)
 
 
-## Everything moves by that much, the function that tells what stands somewhere as well. `origin` as in onward/origin.gdshaderinc.
+## Everything moves by that much, the function that tells what stands somewhere as well. `origin` as in origin.gdshaderinc.
 func carry_over(by: Vector3, origin := Vector2.ZERO) -> void:
 	_wait()
 	for mat in _materials: mat.set_shader_parameter("anka_origin", origin)

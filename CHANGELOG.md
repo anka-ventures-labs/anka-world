@@ -780,3 +780,16 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `streets/footing.gd` `gets_out`: between cliffs it paced off square kilometres of hillside in search of a road, and whoever got out of a car there, or began a game there, waited for minutes. Whoever can walk over a hectare of open country counts as free now; a yard in a town is one however large it is. Tests in `anka_country.gd`: a hillside behind walls on two coasts, a small yard in it, and a large paved one. `standing` looks every half metre close by and wider the farther out it is: from the middle of a bay it had asked of more than a million places.
 - Out of the review of these: houses move into no drive or path either, whose lines nobody corrects (`aside` takes them as `others`); a short bridge over a street keeps it, since its ends are at most a third of it each; older summers are asked also where the newest shows nothing of a road;
   a summer counts as whole by what its sheets show together, not by their sum; the line of two pictures is compared 256 points at a time; and the key to an archive is asked for again if it breaks off. Each with a test.
+## Modules without circles · 25 December 2026
+
+- Nine of 31 modules needed themselves by way of others: water needed the long road for twelve lines, and the long road needs water. Two moves end that, and nothing that is drawn or driven changes.
+  `onward/origin.gdshaderinc` lies at the root as `origin.gdshaderinc`, beside `threads.gd`. `vehicles/bodywork.gd` with its six shaders and `wet.gdshaderinc` is a module, `dressing`, since petrol pumps and charging posts wear those finishes too, and people are read with it.
+- `vehicles/bodywork.gd` still leads to it, for places that load it from there. It extends the new one, so whoever tests or types `car.body` against it loads the new path. The shaders and `origin.gdshaderinc` have no such file at their old path. No place on the fourteen newest branches of Wanderlust names them.
+- `tests/circles.py` names a circle for every module that is in one, with the files that close it, and fails. It also fails when something at the root needs a module, and when a path leads nowhere. `--who` shows who needs whom. On the commit before this it names seven circles. Data files, scenes and `class_name` are not followed; the addon has no scenes and no `class_name`.
+
+## A drape hides its sheer · 25 December 2026
+
+- `handling/drape.gdshader` is opaque. It wrote `ALPHA`, so in the Compatibility renderer on Apple and phone chips the sheer behind it was drawn in front. Forward+ and software renderers looked right.
+- `handling/sheer.gdshader` draws every sheer. One without `daylight: true` looks as before.
+- `tests/anka_curtains_views.gd` paints the sheer red and looks at the drape. It fails on the shader before this, in Compatibility on a Mac.
+- Two lessons: this one, and lamps that a VoxelGI takes although their bake mode says no.

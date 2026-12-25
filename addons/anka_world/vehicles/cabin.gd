@@ -3,7 +3,7 @@ extends RefCounted
 ## its daylight from the panes listed there, and its night light from the car's
 ## own light lines and screen. The body dresses the meshes; this lights them.
 
-const Bodywork := preload("bodywork.gd")
+const Bodywork := preload("../dressing/bodywork.gd")
 const Windows := preload("../interior/windows.gd")
 
 var materials: Array[ShaderMaterial] = []
