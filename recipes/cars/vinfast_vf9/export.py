@@ -29,7 +29,7 @@ if __name__=='__main__':
     used={m for _,m in H}; print('no finish:',used-set(F))
     H['wheel-fl','rubber']; os.makedirs(os.path.dirname(os.environ.get('TMP_BAKE','tmp/bake')) or '.',exist_ok=True)
     n=pack.write(H,str(OUT/'body.glb.bin'),error=dict(paint=.0003,black=.0012,within=.004,rubber=.0032,rim=.0014,machined=.0007,metal=.0015,caliper=.002,trim=.0012,tint=.0006,windscreen=.0006,lens=.0006,chrome=.0004,badge=.0001,satin=.0008,bed=.002),usual=.0006,
-        turn=dict.fromkeys(('paint','tint','windscreen','lens'),.025),tone=dict(paint=.002,black=.0012,satin=.0025,chrome=.0015),rounded=('rubber','metal','caliper','drl','mirror'),
+        turn=dict(lens=.025),mirrors=('paint','tint','windscreen'),tone=dict(paint=.002,black=.0012,satin=.0025,chrome=.0015),rounded=('rubber','metal','caliper','drl','mirror'),
         shade=dict(clear=GL,ground=[-.93,-2.3,.93,2.45],alone=['wheel-fl','wheel-fr','wheel-rl','wheel-rr'],samples=64),kept=kept,tmp=os.environ.get('TMP_BAKE','tmp/bake'))
     by={}; [by.__setitem__(k.split('_')[1],by.get(k.split('_')[1],0)+v) for k,v in n.items()]; print(sorted(by.items(),key=lambda q:-q[1]))
     V=np.vstack([m[0] for l in H.values() for m in l]); lo,hi=V.min(0),V.max(0); body=np.vstack([m[0] for (g,f),l in H.items() if f=='paint' for m in l]); print('bounds',lo.round(3),hi.round(3))
