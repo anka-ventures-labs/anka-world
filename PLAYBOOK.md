@@ -126,6 +126,8 @@ Label each input as local measurement, proxy, inference or reference only. Give 
 
 ## 3. Build from shared systems
 
+The table goes by what a place wants. Every module in one line, and which may need which: `addons/anka_world/README.md`.
+
 Copy the pinned addon as described in the [README](README.md). The stable Godot resource path remains `res://addons/anka_world/` across the repository rename. Run `GODOT=/absolute/path/to/godot tests/run.sh` from the engine root. Keep one geometry definition for the visible surface, contact, interaction and audio boundaries. Check the first playable route before filling out the district.
 
 | System | Reuse | Supply per project |
