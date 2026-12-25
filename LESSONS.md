@@ -132,6 +132,11 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **The end of the survey is a hole.** Past the box lay a brown void, and from a high road one sees it at once. Coarse heights and a satellite's picture fill it in an hour.
 - **Godot turns the normal of a back face round by itself** where a shader has `cull_disabled`. Doing it again (`if (!FRONT_FACING) NORMAL = -NORMAL`) draws hair, leaves and cloth black from behind. Only a closed
   part that a mirror turned inside out wants it. Four squares facing four ways, drawn once, settle which case it is.
+- **A cloth that writes `ALPHA = 1.0` is not solid.** The Compatibility renderer sorts such a shader with the see-through things. Its early depth pass, which would
+  save it, is switched off on Apple, Adreno, Mali and PowerVR chips, so on phones and Macs the white sheer covered the grey drape before it. The software renderer
+  of a cloud machine has the pass and showed nothing wrong. Give solid things a shader without `ALPHA`, and look at pictures from a real chip.
+- **`BAKE_DISABLED` does not keep a lamp out of a VoxelGI.** Its bounces were in the lightmap already, came a second time, and rooms lit by lamps were up to 1.6 times as bright. Set
+  `light_indirect_energy = 0` as well.
 - **Contact shading draws a dotted line round every edge in the Compatibility renderer.** Godot's `ssao_enabled` is fine in Forward+. Turn it off where `RenderingServer.get_current_rendering_method()` is `gl_compatibility`,
   and look at pictures from both: a browser's never had it, so only the desktop's Compatibility pictures looked wrong.
 - **One glaring spot can take the range of a whole picture.** Light in eight bits shares one scale. A few texels beside a lit strip were 51 where a wall is 0.03, and the ceiling kept six codes of 255: grey patches with hard edges, in four homes before
@@ -363,3 +368,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **What stands for a thing from afar has to be made of the same things.** A tree in one picture let the sun through its trunk as through its leaves. One in ten kinds showed it: the first with a long bare trunk.
 - **Beside each other only if all fit.** Three steps of a build at once wanted 12 GB on a computer with 8. Each needed a quarter of a minute alone, and together they had done nothing after four. Look at the memory of one
   before starting three, and let a picture stay in bytes until it is worked on.
+- **Asking again helps only if the wrong answer is forgotten.** A photograph that broke off was read again four times, each time out of the library's own memory. Test a repair of the network with a server that really breaks off.
+- **Look at a thing while it happens, not only at how it ends.** A test asked whether a saved game had built the right place, and it had, after building two others first. Write down what is done in what order, and ask about that.
+- **Read what a tool counts, and drive over what it built.** A town reported one road on another level, among ten other numbers. It was the bridge of the main road, and both lanes turned round before it. A tool should name what it leaves out, not
+  count it, and a new stretch is looked at from the wheel, with every bridge from its side, before anything else is done with it.
+- **Two that meet are measured alike.** A better way to find a road went into the newest stretch alone, and it met its neighbour, traced the old way, with a kink of 1.8 m. Mended there, the next line had one of 2.2. When a measure gets better, whatever touches
+  the new piece is measured again, and one test goes over every line that there is, not only over the new one.
+- **A sign means nothing where it was never tried.** To the infrared, green is what lives. In deep shadow bare rock is as green, since only the blue sky shines there. Before a rule decides over a million points, look at what it says of the ones it is for.

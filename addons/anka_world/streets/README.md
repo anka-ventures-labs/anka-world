@@ -42,7 +42,7 @@ if `assets/people/rocketbox` is there. Without anybody the glass is dark.
 | `lot.gd` | A car park, forecourt or yard made by `tools/streets/lot.py`: its ground and paint, where one can walk and drive, how a car stands there and who is parked |
 | `lot_cars.gd` | The cars in it, or beside a road where a photograph has them (`beside`): whole ones near the eye, light copies beyond, solid for whoever walks or drives. Give `bodies()` to `ride.gd` as `parked`: traffic keeps out of a lane that they leave no room in |
 | `town.gd` | The picture. `came(id, node)` and `left(id)` tell when a section is there, to dress it with fronts, trees and lamps |
-| `footing.gd` | The ground for a walker. `kind(x, z)` says what lies there. A room inside a house is a rectangle in `floors`, and its door an opening in `gaps`. `room(at)` says whether somebody can stand there among walls, blocks and cars |
+| `footing.gd` | The ground for a walker. `kind(x, z)` says what lies there. A room inside a house is a rectangle in `floors`, and its door an opening in `gaps`. `room(at)` says whether somebody can stand there among walls, blocks and cars. What it answers, and what a ground of your own has to for `driver.gd` and `traffic.gd`: [underfoot.gd](../underfoot.gd), `WHEELS` |
 | `network.gd` | Lanes and turns. `nearest(point, heading)` finds the lane somebody is in, `route(from, to, wide)` the quickest way, `pace(lane, s)` how fast one drives there |
 | `traffic.gd` | Who drives. No drawing, no nodes |
 | `driver.gd` | The player's car: by hand, by itself, and out of trouble |
@@ -50,7 +50,7 @@ if `assets/people/rocketbox` is there. Without anybody the glass is dark.
 | `dash.gd` | The car's screen: speed, gear, indicators, the streets around, the time, the music |
 
 The start of a walk comes from `town.footing.standing(near)`: the nearest place from which one can walk to a public street, so not in a house, a pond or a
-closed yard, however large.
+closed yard, however large. In open country, where cliffs cut hillsides off from every road, a hectare of ground to walk on is enough.
 
 ## A car to get into
 

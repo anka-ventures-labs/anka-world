@@ -232,6 +232,7 @@ Review fixes. The last ray stops at range or expiry and catches a crack just bef
 Review correction. An independent review found twelve faults. For anyone who measures: a wall that is 2 cm out of line on 2 m was flattened, thin strips and rods could vanish, a tape could be straightened onto glass, and a slanted wall within 3 cm was not always found. For furniture: somebody could come in through a wall within a metre of the entrance or up a high step there, a door's tip came closer than 1 cm, a piece pushed up a step kept the lower height, a narrow open side depended on the millimetre, a floor's end was read past its edge, a low ceiling was no obstacle, and quarters did not count down. A model hidden as a whole still answered, one below a plain node failed, and the example in the README did not run. All are fixed and have a test, which also runs the example word for word. Doors do not count for the way to a piece, and a table's outer edge is no corner: the README says so.
 
 A second review found seven more, one of them new: a tape could leave a desk for a wall that does not touch it. A high step right beside the entrance still let people up, a narrow open side still depended on the millimetre and the end of a floor was still read past its edge, a thin rail vanished beside another one, a sliver passed for half a rectangle, cloth answered for a hidden model, and a node that had been removed broke the next ray. All are fixed and have a test. The tests now also throw rays at heaps of small and thin things. Nobody but the author has checked this last round. 126 lines were broken one at a time and each was noticed, and random rooms gave another 3,700 verdicts without a fault.
+
 ## Photographed people, checkpoint · 23 December 2026
 
 `tools/people` holds the scripts that turn a full-body scan into a skinned
@@ -285,6 +286,7 @@ turned in, straps make room, and `wear.py` has a new cap, watch and bag.
 In Atum World: all of it, tested on made bodies in `tests/anka_garments.gd` and
 `tests/people_tools.py`. The garments themselves come from scans of people and
 stay private. The chinos have no waistband, because a shirt hid it.
+
 ## Weapon roster, picked and not built · 23 December 2026
 
 `tools/weapons/models.json` lists 44 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: A handoff, since replaced by `tools/weapons/ROSTER.md`, said what came next.
@@ -339,6 +341,7 @@ traffic sees the player's car at any height above the sea, nobody who waits in v
 are left out and named, and several lanes with the same arrow all turn. Each has a test that failed before.
 The author's long runs after that showed two more, which nobody else has checked: a car on a short side branch whose tail still filled the lane behind it was not counted,
 which closed a ring round a block in Amsterdam, and two turns from one lane that part and cross again inside a wide junction did not know of each other.
+
 ## People: 174 motions, and faces that keep their light · 23 December 2026
 
 Clips for talking, listening, waiting, greeting, dancing, telephoning, housework,
@@ -412,6 +415,7 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
 - All of it went into Atum World, with tests on made-up tubes and sheets. The captures and what is made from them stay in the private data. Next use: any striped or patterned garment with a
   second capture, and any trousers under a long shirt.
 - Not solved: the blouse has no relief where its stripes were carried on, and the filling step costs 5 GB at 4096.
+
 ## People at the wheel · 24 December 2026
 
 The cars of the traffic had dark glass and nobody in them. Now ten different people drive them, and one sees them through the windscreen and the front windows.
@@ -435,6 +439,7 @@ The cars of the traffic had dark glass and nobody in them. Now ten different peo
 `LESSONS.md` know about the people, the scans and the body model. The checks on GitHub install libigl, so `people_tools.py` runs there too. Notes for single
 games and the measurements of the persons moved to the private data folder. An independent review by a fresh session asked for these; its findings in the
 running code are fixed separately.
+
 ## Things on the forecourt · 24 December 2026
 
 A charging post and a petrol pump measured from photographs, and the tools that did it, for whatever stands in a street.
@@ -459,6 +464,7 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 - `people.prepare(look)` loads without stopping the game, and `pack.gd` writes compressed pictures. Drawn beside the plain ones a face differs by 0.3 of 255 on average.
 - Not measured: the cost of many people on a real machine. This change was finished by another hand than began it: the builder's session ended before its own last comparison and report.
 - All of it is in Atum World, since any person in any place needs it. The people stay private.
+
 ## How a shot feels · 24 December 2026
 
 The weapons had right numbers and played flat. This is what lies between the trigger and the hit, with a sniper rifle as the first example.
@@ -894,3 +900,61 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - Cost between the redwoods on an Apple M2: 0.4 to 0.6 ms of 14 to 18.
 - Tests in `polyhaven.py`, `planting.py`, `country.py`, `anka_country.gd`, `road.py` and `anka_onward.gd`: two plants unlike each other, two coasts, two roads of which one has nothing below its trees.
 - `onward/road.gd` reads the next stretch, and `streets/town.gd` its next section, through `threads.gd` `loading()`: Godot's stand-in for a renderer lost count of meshes that two threads made at once, and a test failed by chance at its very end. With a screen nothing changes.
+
+## Archives that drop a call, and a sea without photographs · 25 December 2026
+
+- `tools/measuring/network.py`: `ground.py` and `aerial.py` ask again after 2, 4 and 8 seconds when an archive in the network drops a call. Before that they make GDAL forget what it was sent. It keeps an answer that broke off, and asking again
+  without that gave the same wrong bytes. A stretch of road reads some hundred pieces, and one lost call had ended the work.
+- `tools/measuring/aerial.py`: `sea` in a plan. Nobody photographs squares of open sea, and a coast that has one was refused. They take the colour of the water beside them, only where the survey of heights says that all of it lies under water.
+  Land without a photograph is refused as before. `tools/landscape/onward.py` writes it into the plans of a coast.
+- Tests in `ground.py`, with a server that breaks off its answers (`tests/moody.py`), a sea in the east and one in the south, and in `road.py`.
+- `tools/streets/town.py`: a street that joins at the end of a bridge no longer counts as one below it. A drive that crossed the end of Castro Canyon Bridge by 0.3 m had taken the bridge out of Highway 1, and both lanes turned round before it.
+  `other_levels` in the report of a town now names the ways that are left out, and `build.py` prints them. It was a number, and nobody had looked at it.
+
+## A road under trees · 25 December 2026
+
+- `tools/streets/straighten.py`: `older` in `paint` names pictures of other summers. Where trees hide the yellow line in the newest, another one often shows it, since the trees lean and throw their shade another way. What lies beside the newest there,
+  a metre or two, is measured where both show the line, and taken off. On Highway 1 past Nepenthe the line is seen on 83% of the way in place of 77%, and the road lies up to 4.8 m elsewhere than with one summer.
+  `"summers": 2` in the style of `tools/landscape/onward.py` plans them.
+- `houses` in the same plan: outlines that reach into the road that was found move the shortest way out, as one with whatever shares a wall, and by 8 m at most. The map draws houses under trees as roughly as roads: 5 of 103 stood in a road here, one of them
+  on a bridge. Each is printed with how far it went, and one that finds no room stays. The corrections go into OUT.json, so that streets, plants and house fronts all know. `onward.py` asks for it.
+- Tests in `along.py`: a wood over a bend with a map that guesses there, in two unlike settings, and houses in the way at two angles. In `road.py`: which summers are planned.
+- `tools/streets/grade.py`: under a bridge that runs aslant to the grid a corner of the landscape lay in the asphalt, two metres wide, where the deck begins. It stays 20 cm below the road there, and where that leaves a slit beside the asphalt a wall of soil closes it. Tests in `country.py`: bridges at four angles over two grids.
+- `tools/landscape/colour.py` `shade`: a bank in deep shadow came out nearly black, and stayed so at noon. Ground that is darker than this takes the colour and the green of the nearest open ground in the light, where the laser survey (`high`) knows no plant; a dark wood and the sea stay as they are, and it prints how much. Files are named from the folder of the plan. The infrared cannot tell the two apart: to it 85% of the bare ground in shadow was green. Off unless asked for; `onward.py` names the survey. Tested in `country.py` on two coasts.
+- `streets/footing.gd` `gets_out`: between cliffs it paced off square kilometres of hillside in search of a road, and whoever got out of a car there, or began a game there, waited for minutes. Whoever can walk over a hectare of open country counts as free now; a yard in a town is one however large it is. Tests in `anka_country.gd`: a hillside behind walls on two coasts, a small yard in it, and a large paved one. `standing` looks every half metre close by and wider the farther out it is: from the middle of a bay it had asked of more than a million places.
+- Out of the review of these: houses move into no drive or path either, whose lines nobody corrects (`aside` takes them as `others`); a short bridge over a street keeps it, wherever that street has room below it; older summers are asked also where the newest shows nothing of a road;
+  a summer counts as whole by what the outlines of its sheets show together; the line of two pictures is compared 256 points at a time; and the key to an archive is asked for again if it breaks off. Each with a test.
+
+## Modules without circles · 25 December 2026
+
+- Nine of 31 modules needed themselves by way of others: water needed the long road for twelve lines, and the long road needs water. Two moves end that, and nothing that is drawn or driven changes.
+  `onward/origin.gdshaderinc` lies at the root as `origin.gdshaderinc`, beside `threads.gd`. `vehicles/bodywork.gd` with its six shaders and `wet.gdshaderinc` is a module, `dressing`, since petrol pumps and charging posts wear those finishes too, and people are read with it.
+- `vehicles/bodywork.gd` still leads to it, for places that load it from there. It extends the new one, so whoever tests or types `car.body` against it loads the new path. The shaders and `origin.gdshaderinc` have no such file at their old path. No place on the fourteen newest branches of Wanderlust names them.
+- `tests/circles.py` names a circle for every module that is in one, with the files that close it, and fails. It also fails when something at the root needs a module, and when a path leads nowhere. `--who` shows who needs whom. On the commit before this it names seven circles. Data files, scenes and `class_name` are not followed; the addon has no scenes and no `class_name`.
+
+## What may be asked of the ground · 25 December 2026
+
+- `underfoot.gd`, at the root, is the one place that says what plants, sounds, feet and wheels ask of whatever is underfoot, what each question means, and what holds where a ground leaves one out. It was spread over 12 looks for
+  a function in six scripts, and they did not agree: a car that left its lane on a ground without `ride()`, or was left behind on one that `knows()` its end and has no `elsewhere`, broke the script and stood at the zero of the world. No
+  place that we know had such a ground.
+- Whoever keeps a ground looks at it when it is handed over: the driver, the traffic, a walker, `footing.beyond`, `growth.gd`, `coast_sound.gd`, and the wayfinder if it gets a grid. What it cannot do without and does not find is named once,
+  at that moment. What may be left out is asked through functions in `underfoot.gd`. The ground itself stays what was handed over.
+- For the grounds of this repository nothing changes but the cost, measured in turns on the cloud machine: a driver's `stand()` takes 9.1 us instead of 8.9, once a frame, a walker's step 7 as before, and handing a ground over 2 to 3 instead of 0.3.
+- `tests/anka_underfoot.gd` asks 15,000 places of three towns and two coasts, among them walls, decks with land below and ground past the edge of the map, whether what `footing.gd` and `land.gd` say fits together, and tries grounds that
+  leave out one thing or another.
+
+## A drape hides its sheer · 25 December 2026
+
+- `handling/drape.gdshader` is opaque. It wrote `ALPHA`, so in the Compatibility renderer on Apple and phone chips the sheer behind it was drawn in front. Forward+ and software renderers looked right.
+- `handling/sheer.gdshader` draws every sheer. One without `daylight: true` looks as before.
+- `tests/anka_curtains_views.gd` paints the sheer red and looks at the drape. It fails on the shader before this, in Compatibility on a Mac.
+- Two lessons: this one, and lamps that a VoxelGI takes although their bake mode says no.
+
+## A held thing comes all the way back to the hand · 25 December 2026
+
+- `handling/handling.gd`: a thing that had gone out to a surface stopped short of the hand by its last step, 5 to 42 mm in three runs of one check depending on the frame rate, and stayed there while it was tipped or carried on. `tests/anka_handling.gd` fails on the code before this.
+
+## Two changes that met in main · 25 December 2026
+
+- `tests/anka_country.gd`: its yard was its own open country and had no `floor_at`, which `underfoot.gd` asks for since the change before. Each was green by itself; together `country` failed on `main`. The yard lies in a steppe of its own now.
+- `tests/run.sh`: this part of `country` failed without a word. It shows what the engine said.

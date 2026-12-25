@@ -45,7 +45,7 @@ A curtain may also have:
 | Field | Meaning |
 | --- | --- |
 | `tied: true` | The drape is tied back to its side while it is open, with its waist at 0.42 of the height. Hang `curtain_mesh(axis, side, height, material, true)`, which has that outline |
-| `daylight: true` | Light comes through the sheer: its folds, finer than a drape's, show white and the flats between them stay clear. From outside it shows before the drape |
+| `daylight: true` | Light comes through the sheer: its folds, finer than a drape's, show white and the flats between them stay clear. From outside it shows before the drape. Without it a sheer is one even veil |
 | `drapes: false` | Only the sheer draws, and the drape stays gathered. Without a sheer such a curtain does not move and is not offered |
 | `parted: 0.3` | The share of its way that a drawn sheer stops short of. Where two meet, a gap of that share stays in the middle |
 

@@ -4,11 +4,14 @@ extends "../walking/ground.gd"
 
 enum {NOTHING, FLUSH, RAISED, HOUSE, WET}
 const Contact := preload("../vehicles/contact.gd")
+const Underfoot := preload("../underfoot.gd")
 const BLOCK := 8.0
 # Somebody's head, in metres above their feet. What begins higher up does not stop them.
 const HEAD := 2.0
 # Metres between a road and the ground below it from which on somebody may be under it.
 const UNDER := 2.5
+# Whoever can pace off so many square metres of open country is not shut in: a hectare.
+const WIDE := 10000
 
 ## Openings in outer walls: { at: Vector3, width }.
 var gaps: Array = []
@@ -99,8 +102,11 @@ func kind(x: float, z: float) -> int:
 	return _open[key][clampi(int((z - key.y * size) / cell), 0, n - 1) * n + clampi(int((x - key.x * size) / cell), 0, n - 1)]
 
 
-## Who knows the ground where the town has none, such as landscape/land.gd: something with height_at(x, z) and floor_at(x, z), and inside(x, z) if it does not know all.
-var beyond: Object = null
+## Who knows the ground where the town has none, such as landscape/land.gd, or whatever answers to COUNTRY in underfoot.gd.
+var beyond: Object = null:
+	set(on):
+		beyond = on
+		Underfoot.check(on, Underfoot.COUNTRY)
 ## And who knows it beyond even that, such as the next stretch of a road: takes x and z, gives the height of the street or NAN.
 var elsewhere := Callable()
 
@@ -109,7 +115,7 @@ var elsewhere := Callable()
 func knows(x: float, z: float) -> bool:
 	if slope.is_empty(): return true
 	if x >= slope.x and z >= slope.z and x <= slope.x + (slope.columns - 1) * slope.cell and z <= slope.z + (slope.rows - 1) * slope.cell: return true
-	return beyond != null and (not beyond.has_method("inside") or beyond.inside(x, z))
+	return beyond != null and Underfoot.inside(beyond, x, z)
 
 
 ## The ground without its kerbs, also where no one may stand.
@@ -166,18 +172,22 @@ func level(from: Vector3, to: Vector3, step: float) -> bool:
 func standing(near: Vector3, radius := 0.184, step := 0.2) -> Vector3:
 	var known := {}
 	var tried := 0
-	for ring in 800:
-		var count := maxi(1, ring * 6)
+	var away := 0.0
+	while away < 400.0:
+		# Every half metre close by. Far off, as from the middle of a bay, that would be millions of places.
+		var gap := maxf(0.5, away * 0.05)
+		var count := maxi(1, roundi(away * 6.0 / gap))
 		for i in count:
-			var p := near + Vector3(ring * 0.5, 0, 0).rotated(Vector3.UP, i * TAU / count)
+			var p := near + Vector3(away, 0, 0).rotated(Vector3.UP, i * TAU / count)
 			if known.has(Vector2i(roundi(p.x), roundi(p.z))) or not room(p, radius): continue
 			tried += 1
 			if gets_out(p, radius, step, known): return Vector3(p.x, floor_height_at(p), p.z)
 			if tried > 400: return Vector3.INF
+		away += gap
 	return Vector3.INF
 
 
-## Whether somebody gets from there to the nearest public street, in paces of a metre. `known` collects where one does not.
+## Whether somebody gets from there to the nearest public street, in paces of a metre, or over a hectare of open country. `known` collects where one does not.
 func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> bool:
 	if _streets.is_empty(): _find_streets()
 	if _streets.is_empty(): return true
@@ -188,7 +198,10 @@ func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> b
 	# Those nearest to it first, so that a way out is found long before a whole square has been paced off.
 	var ways := {0: [from]}
 	var been := {Vector2i(roundi(from.x), roundi(from.z)): true}
+	var wild := 0
 	while not ways.is_empty():
+		# In open country cliffs may cut a hillside off from every road, and pacing off all of it takes minutes. Nothing but that ground counts: a yard in a town is one however large it is.
+		if wild > WIDE: return true
 		var least: int = ways.keys().min()
 		var at: Vector3 = ways[least].pop_back()
 		if ways[least].is_empty(): ways.erase(least)
@@ -201,6 +214,7 @@ func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> b
 			if _streets.has(key) and not below(to): return true
 			var left := street.distance_to(Vector2(to.x, to.z))
 			been[key] = true
+			if beyond != null and kind(to.x, to.z) == NOTHING: wild += 1
 			if not ways.has(int(left)): ways[int(left)] = []
 			ways[int(left)].append(to)
 	known.merge(been)

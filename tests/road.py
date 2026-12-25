@@ -68,7 +68,8 @@ def ask(collection, box):
     whole = [west - 1, south - 1, east + 1, north + 1]
     if collection == "naip":
         return [{"id": i, "bbox": b, "properties": {"datetime": day + "T00:00:00Z"}, "assets": {"image": {"href": f"https://nowhere.example/{i}.tif?key"}}}
-                for i, b, day in (("old", whole, "2012-05-01"), ("part", [west, south, (west + east) / 2, north], "2022-05-02"), ("new", whole, "2022-05-01"), ("other", [0, 0, 1, 1], "2024-01-01"))]
+                for i, b, day in (("old", whole, "2012-05-01"), ("part", [west, south, (west + east) / 2, north], "2022-05-02"), ("new", whole, "2022-05-01"), ("left", [west, south, west + 0.6 * (east - west), north], "2016-05-01"), ("more", [west + 0.1 * (east - west), south, west + 0.7 * (east - west), north], "2016-05-02"),
+                                  ("other", [0, 0, 1, 1], "2024-01-01"))]
     return [{"id": "SURVEY-hag-1", "bbox": [west - 1, south - 1, 0, east + 1, north + 1, 9], "properties": {"end_datetime": "2018"}, "assets": {"data": {"href": "https://nowhere.example/hag.tif"}}}]
 
 
@@ -78,7 +79,7 @@ def cut(road):
     # Its map knows 64 metres beside that and `over` beyond the end where the road goes on.
     half = (320, 960) if road.along else (960, 320)
     first = {"id": "one", "own": own, "box": [road.plane.lat - half[1] / road.plane.north, road.plane.lon - half[0] / road.plane.east, road.plane.lat + half[1] / road.plane.north, road.plane.lon + half[0] / road.plane.east]}
-    style = {"rules": {"country": True, "side": road.side}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, "shore": {"way": [1, 0]}}
+    style = {"rules": {"country": True, "side": road.side}, "colour": {"shade": 0.04}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, **({"shore": {"way": [1, 0]}, "summers": 3} if road.side == "right" else {})}
     plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": style, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
     made = onward.onward(plan, road.at / "sources/stretches", ask=ask)
     assert [m["id"] for m in made] == ["one", "two", "three"]
@@ -109,6 +110,19 @@ def cut(road):
     read = lambda name: json.loads((folder / name).read_text())
     assert read("aerial.json")["photo"] == ["https://nowhere.example/new.tif", "https://nowhere.example/part.tif"] and "2012" not in read("aerial.json")["about"], "not the newest photographs, or not the widest first"
     assert read("growth.json")["model"] == ["sign:https://nowhere.example/hag.tif"] and "SURVEY" in read("growth.json")["about"]
+    # An older summer serves for the yellow line alone, and only if asked for. The one that shows half of the ground is part of its year.
+    older = read("roads.json")["paint"].get("older", [])
+    assert [Path(p).stem for p in older] == (["aerial_fine_2012"] if road.side == "right" else []) == [p.stem for p in folder.glob("aerial_fine_*.json")], ("which summers", older)
+    if older: assert read("aerial_fine_2012.json")["photo"] == ["https://nowhere.example/old.tif"] and read("aerial_fine_2012.json")["area"] == read("aerial_fine.json")["area"], "the older picture shows another piece"
+    assert read("colour.json")["shade"] == 0.04 and read("colour.json")["high"] == read("growing.json")["high"], "nobody can tell a shadow from a wood"
+    # One whose outline lies aslant in its bounds knows no more than that outline.
+    whole = {"id": "aslant", "bbox": [0, 0, 1, 1], "geometry": {"type": "Polygon", "coordinates": [[[0, 0.2], [0.8, 0], [1, 0.8], [0.2, 1], [0, 0.2]]]}}
+    assert abs(onward.covers([0, 0, 1, 1], whole) - 0.68) < 1e-9 and onward.covers([0, 0, 1, 1], {**whole, "geometry": None}) == 1, "the corners outside of a photograph count as known"
+    # Two sheets of 60% each that lie over one another know 70%, not all.
+    assert "2016" not in "".join(p.name for p in folder.iterdir()), "a summer that shows two thirds counts as whole"
+    # Only the road along a coast has a sea.
+    sea = read("aerial.json").get("sea")
+    assert (sea is not None) == (road.side == "right") and (not sea or (folder / sea["heights"]).resolve() == (folder / "map/heights.npz").resolve() and sea["water"] == read("shore.json")["level"]), "the open sea has no colour"
     assert read("growing.json")["green"] == 0.1 and json.loads((folder.parent / "three/growing.json").read_text())["green"] == 0.0, "what is said of one stretch counts for another"
     assert (folder / "map" / read("map/rules.json")["above"]).resolve() == (folder / read("growing.json")["high"]).resolve(), "houses look for their heights where no survey lies"
     grid, own = read("ground.json")["grid"], made[1]["own"]

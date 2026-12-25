@@ -2,6 +2,7 @@ extends RefCounted
 # A body on foot: keys, sticks and taps become steps that respect walls, doors and floors.
 
 const Ground := preload("ground.gd")
+const Underfoot := preload("../underfoot.gd")
 const Stride := preload("stride.gd")
 const Wayfinder := preload("wayfinder.gd")
 # Longest frame that is walked in one go.
@@ -13,7 +14,11 @@ const BOB := Vector2(0.004, 0.010)
 
 var stride := Stride.new()
 var way := Wayfinder.new()
-var ground
+# ground.gd, or whatever answers to FEET in underfoot.gd.
+var ground:
+	set(on):
+		ground = on
+		Underfoot.check(on, Underfoot.FEET)
 # Where the feet are, in the space of the ground.
 var body := Vector3.ZERO
 # A grid brings its own. Without one, set them after setup().
@@ -124,9 +129,8 @@ func advance(from: Vector3, change: Vector3) -> Vector3:
 	# One axis at a time stops dead on a block that stands at an angle. Slide along it then.
 	if change.length() < 1e-5 or at.distance_to(from) > change.length() * 0.7: return at
 	# Ground with walls that are not boxes knows its own way along them.
-	if ground.has_method("slide"):
-		var beside: Vector3 = ground.slide(from, change, radius, step_height + lift)
-		if beside.distance_to(from) > at.distance_to(from) + 1e-6: at = beside
+	var beside: Vector3 = Underfoot.slide(ground, from, change, radius, step_height + lift)
+	if beside.distance_to(from) > at.distance_to(from) + 1e-6: at = beside
 	for b in ground.blocks.values():
 		if not b.has("rotation") or not Ground.crosses(b, from, from + change, radius): continue
 		for axis in [Vector3.RIGHT, Vector3.BACK]:

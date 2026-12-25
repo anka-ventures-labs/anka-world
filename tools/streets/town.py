@@ -411,6 +411,18 @@ class Road:
         return shapely.ops.substring(self.line, a, max(self.line.length - b, a + 0.05))
 
 
+def beneath(bridge, road):
+    """Does a street pass below a bridge? One that touches its end does not: it joins there, or runs along the bank, however the map's lines happen to cross."""
+    if not bridge.line.crosses(road.line): return False
+    met, end = bridge.line.intersection(road.line), bridge.half + road.half
+    spots = [bridge.line.project(Point(p)) for part in getattr(met, "geoms", [met]) for p in part.coords]
+    # One that goes on beyond both sides of the deck joins nothing there. It passes below as near to the end as it finds room.
+    if all(bridge.line.distance(Point(road.line.coords[k])) > end for k in (0, -1)): end = road.half
+    # Of a short bridge something has to be left between its ends.
+    end = min(end, bridge.line.length / 3)
+    return any(end < s < bridge.line.length - end for s in spots)
+
+
 def lanes(town, rules):
     """Streets and junctions: { roads, junctions }."""
     side = rules["side"]
@@ -440,8 +452,8 @@ def lanes(town, rules):
     # A bridge over water alone lies as high as the streets it joins. One over a street would need a second storey of ground.
     below = [r for r in roads if r.layer == 0]
     for r in roads:
-        if r.layer > 0 and "bridge" in r.tags and not any(r.line.crosses(o.line) for o in below): r.layer = 0
-    skipped = sum(r.layer != 0 for r in roads)
+        if r.layer > 0 and "bridge" in r.tags and not any(beneath(r, o) for o in below): r.layer = 0
+    skipped = sorted({w for r in roads if r.layer != 0 for w in r.ways})
     roads = {r.id: r for r in roads if r.layer == 0 and r.line.length > 0.2}
     junctions = {i: dict(id=i, control=j["control"], movements=j["movements"], roads=[r for r in j["roads"] if r in roads]) for i, j in net["intersections"]}
     for road in roads.values(): road.trim = [0.0, 0.0]

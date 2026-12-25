@@ -10,10 +10,14 @@ Set GODOT to the path of a Godot 4.7.2 executable or have godot on PATH, then ru
 
 Copy the complete `addons/anka_world` tree from one reviewed Git commit into a game's Godot project. Pin the commit and keep the copy reproducible. Load modules by their res:// paths. No editor plugin, singleton, browser or game assets are needed.
 
+Each folder of `addons/anka_world` is a module. It may need others, never in a circle, and what several of them share and is no module itself lies loose at the root and needs none. `python3 tests/circles.py` holds to that, and `--who` shows who needs whom.
+
+`addons/anka_world/underfoot.gd` says what may be asked of ground, by plants, ears, feet and wheels, which of it a ground must answer and what holds where it leaves something out. A place that brings its own begins there.
+
 - `vehicles/chassis.gd` integrates sprung pitch, roll, heave and eye offsets. Supply seconds, signed metres per second, yaw in radians and centre-of-mass lever in metres. Vehicle forward is −Z. The caller owns tyres, contact and body position. Derived from the studio's Wanderlust chassis at fbd168e.
 - `vehicles/drive.gd` is how a car answers pedal, wheel and handbrake. It proposes a pose on flat ground, -Z forward, and `streets/driver.gd` takes it through a town.
 - `vehicles/car.gd` opens a whole car from its folder and `streets/fleet.gd` draws traffic with such cars. See [vehicles](addons/anka_world/vehicles/README.md) and, for rain and wet ground, [weather](addons/anka_world/weather/README.md).
-- `vehicles/bodywork.gd` dresses a car model from a data sheet, `cabin.gd` its interior, `windscreen.gd` its rain and blades, `surroundings.gd` its reflections. `tools/vehicles/` builds such models from photographs and published sizes, see its README.
+- `dressing/bodywork.gd` dresses a car, a petrol pump or a charging post from a data sheet, `vehicles/cabin.gd` the inside of a car, `windscreen.gd` its rain and blades, `surroundings.gd` its reflections. `tools/vehicles/` builds such models from photographs and published sizes, see its README.
 - `vehicles/contact.gd` and `vehicles/way_back.gd` decide what happens when a driven car touches something and how a stranded one gets back to its lane. Metres, seconds, yaw in radians, −Z forward, flat ground. The caller says which poses are clear.
 - `lab/frame.gd` records camera pose, image size, display luma percentiles and clipping. Use the same camera, scale, exposure and time when comparing versions. Display codes cannot establish physical illumination or visual quality.
 

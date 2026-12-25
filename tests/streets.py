@@ -9,15 +9,16 @@ import subprocess
 import sys
 import zlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
-from shapely import STRtree, box
+from shapely import LineString, STRtree, box
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.streets import build as builder
 from tools.streets.fetch import query
 from tools.streets.ground import FLUSH, HOUSE, RAISED, WET, Slope
-from tools.streets.town import Plane, meets_again, swept
+from tools.streets.town import Plane, beneath, meets_again, swept
 
 
 def quarter(folder, lat, lon, turn, yard=0):
@@ -293,6 +294,22 @@ def messy(work):
     wide, plain = [(0, 0), (10, 6), (30, 6), (40, -6)], [(0, 0), (40, 0)]
     assert meets_again(wide, plain, 2.5) and meets_again(plain, wide, 2.5) and not meets_again([(0, 0), (10, 6), (30, 8)], plain, 2.5)
     assert swept(a, b, c, walls) < 1.8 and abs(swept(a[:0], a, a[:0], walls) - 2.6) < 0.01, (swept(a, b, c, walls), swept(a[:0], a, a[:0], walls))
+    # A bridge of 77 m over a canyon, and one of 30 m in a town, each whichever way it was drawn. A drive joins at its end, and the map has the two cross there by a foot. Another street passes below.
+    for long, half, other in ((77, 3.66, 2.6), (30, 4.5, 3.0)):
+        for turned in (False, True):
+            road = lambda half, *points: SimpleNamespace(half=half, line=LineString(points[::-1] if turned else points))
+            over = road(half, (0, 0), (long, 0))
+            assert not beneath(over, road(other, (0.3, -20), (0.3, 1))) and not beneath(over, road(other, (long - 0.3, -1), (long - 0.3, 20))), "a drive at the end of a bridge takes the bridge away"
+            assert beneath(over, road(other, (long / 2, -20), (long / 2, 20))) and not beneath(over, road(other, (0, 30), (long, 30))), "a street below a bridge is not seen"
+            assert beneath(over, road(other, (0.3, 20), (0.3, -5), (long / 2, -5), (long / 2, 20))), "of two crossings only the first counts"
+    # A short one over a street, whose ends would leave nothing between them.
+    road = lambda half, *points: SimpleNamespace(half=half, line=LineString(points))
+    assert beneath(road(3.66, (0, 0), (12, 0)), road(3.0, (6, -20), (6, 20))) and not beneath(road(3.66, (0, 0), (12, 0)), road(3.0, (0.3, -20), (0.3, 1))), "a short bridge has no street below it"
+    for turned in (1, -1):
+        through, drive = [(3.75, -20), (3.75, 20)][::turned], [(3.75, -20), (3.75, 1)][::turned]
+        for long in (12, 40):
+            assert beneath(road(3.66, (0, 0), (long, 0)), road(3.0, *through)) and not beneath(road(3.66, (0, 0), (long, 0)), road(3.0, *([(2.0, -20), (2.0, 20)][::turned]))), "a street that fits below the end of a bridge is lost, or one is seen in its bank"
+        assert not beneath(road(3.66, (0, 0), (40, 0)), road(3.0, *drive)), "a drive that ends on a bridge passes below it"
     # What is not an earlier town stays.
     kept = work / "kept"
     shutil.rmtree(kept, ignore_errors=True)

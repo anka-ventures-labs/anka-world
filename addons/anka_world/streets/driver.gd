@@ -16,6 +16,7 @@ signal stuck
 ## How hard something was touched, in metres a second, and from which side.
 signal bumped(closing: float, normal: Vector3)
 
+const Underfoot := preload("../underfoot.gd")
 const Contact := preload("../vehicles/contact.gd")
 const Drive := preload("../vehicles/drive.gd")
 const Traffic := preload("traffic.gd")
@@ -25,7 +26,11 @@ const HELD := 2.6
 const ACROSS := 6.0
 const QUEUED := 45.0
 
-var ground
+## footing.gd, or whatever answers to WHEELS in underfoot.gd.
+var ground:
+	set(on):
+		ground = on
+		Underfoot.check(on, Underfoot.WHEELS)
 var traffic: Traffic
 var drive: Drive
 var kind := {}
@@ -161,7 +166,7 @@ func release() -> void:
 
 func _on_ground() -> Transform3D:
 	var at := pose
-	if ground.has_method("base"): at.origin.y = ground.base(at.origin.x, at.origin.z)
+	at.origin = Underfoot.set_down(ground, at.origin)
 	return at
 
 
@@ -236,8 +241,7 @@ func _make_way(next: Transform3D) -> bool:
 func _past(next: Transform3D, dt: float) -> Transform3D:
 	var yaw := pose.basis.get_euler().y
 	var aim := yaw
-	var at := pose.origin
-	if ground.has_method("base"): at.y = ground.base(at.x, at.z)
+	var at := Underfoot.set_down(ground, pose.origin)
 	var near := traffic.net.nearest(at, -pose.basis.z, 14.0)
 	if near:
 		var way := traffic.net.way(near.lane, near.s)
@@ -290,7 +294,7 @@ func rescue() -> void:
 	var at := pose.origin
 	# Twice it may try again from where it stands. After that it is set down where it wanted to go, or it could go on for ever.
 	if to != Vector3.INF and tries > 2: at = to
-	elif ground.has_method("base"): at.y = ground.base(at.x, at.z)
+	else: at = Underfoot.set_down(ground, at)
 	var places := []
 	for id in net.lanes.size():
 		if net.is_turn(id) or not traffic.fits(id, kind): continue
@@ -318,11 +322,11 @@ func rescue() -> void:
 ## The pose to draw: on the ground, tilted by slopes, and eased over kerbs.
 func stand(dt: float) -> Transform3D:
 	# Left behind where nobody knows the ground now, it stands as it stood.
-	if ground.has_method("knows") and not ground.knows(pose.origin.x, pose.origin.z):
-		var high: float = ground.elsewhere.call(pose.origin.x, pose.origin.z) if ground.elsewhere.is_valid() else NAN
+	if not Underfoot.knows(ground, pose.origin.x, pose.origin.z):
+		var high := Underfoot.elsewhere(ground, pose.origin.x, pose.origin.z)
 		_drawn = Transform3D(_drawn.basis, Vector3(pose.origin.x, _drawn.origin.y if is_nan(high) else high, pose.origin.z))
 		return _drawn
-	var now: Transform3D = ground.ride(pose, kind.axles, kind.width) if ground.has_method("ride") else pose
+	var now: Transform3D = Underfoot.ride(ground, pose, kind.axles, kind.width)
 	var share := 1.0 if _fresh else 1.0 - exp(-18.0 * dt)
 	_fresh = false
 	var up := _drawn.basis.y.lerp(now.basis.y, share).normalized()
