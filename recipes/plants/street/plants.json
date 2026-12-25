@@ -180,9 +180,9 @@
     "height": 0.22,
     "sprays": 9,
     "tone": [
-     0.21,
-     0.32,
-     0.11
+     0.30,
+     0.40,
+     0.17
     ]
    },
    "bark": "bark_smooth",
@@ -191,7 +191,7 @@
     2,
     3
    ],
-   "from": "estimate, as in data/green.json of Ocean Park"
+   "from": "size: estimate, as in data/green.json of Ocean Park. Colour: Newone - first blue VinFast VF 9 Plus 6 seats 02 (27 March 2023), one bush under a closed sky, linear luminance 0.092 beside a lawn of 0.14 to 0.20, a kerb of 0.26 and a sky of 0.77. Ours had come to 0.02 to 0.03 beside 0.08, 0.22 and 0.53, so 1.6 times the light. The telephone lifts shade, so the lawn beside it is what counts"
   },
   "street_a": {
    "form": "scan",

@@ -965,6 +965,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - `lawn.gd` sets scanned blades with `"turf"`, short, thin and in the colour of the ground below, which is the closed lawn. Dense tufts were tried first and looked like weeds, then like matches. Without the word it is as before.
 - `tools/polyhaven.py get` brings the opacity of a plant's leaves, which its glTF does not name.
 - [assets/plants/street](assets/plants/street): nineteen kinds for a hot wet city, 27 MB, for any place by `engine.py add`. Thirteen come out of CC0 scans, pinned in [recipes/plants/street](recipes/plants/street). None is of the species that stands in Hanoi: height, breadth and colour are of the real one where a photograph gave them, the leaf is not.
+- `ball` has its colour from one clipped bush on a photograph under a closed sky, read beside lawn, kerb and sky. With the guess it had come out near black. A telephone lifts shade, so this is good to a third or so.
 - Slopes and thickness of a scan's leaves lie beside them in `ID.leaf_n.bin`, which the leaf shader has read since the entry above.
 - Palms: `crook` and `vary`, and two CC0 scans of palm bark in place of rings that stood like a ladder.
 - `planting.json` tells the height that a mesh has, twigs and all, where it told the sheet's: a bush of 1.1 m stands 1.3 m high.
