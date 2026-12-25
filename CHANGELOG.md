@@ -1089,3 +1089,11 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - **A sign that names no trade hangs over a bare, painted room.** Goods were drawn by lot there, so a kindergarten could have a baker's shelves. Give such signs a `trade`. Goods by lot stay where no sign has words at all.
 - No geometry and no passes. One more array of pictures: 27 MB on the card as it is read, 7 MB once `tools/play/pack.gd` has packed it, 0.3 MB to download. At most six pictures are asked for at a spot of a café's window where there were two, and four of a shop with shelves in place of two. The first thing that is hit ends it.
   Drawn in software, a picture half full of windows took 206 ms of all threads with cafés, 193 before, and 283 with bakeries, 274 before, of which 100 go to the empty picture. Not timed on a real graphics card. `--cheap` has none of it.
+## Trunks are seen from outside · 25 December 2026
+
+- **Changes every tree of `planting/` without asking.** The corners of all wood lay in the wrong order, in every file that `tools/planting` had written: 162,848 triangles in 43 files. The engine leaves out what it sees from behind, so one looked through the near side of a trunk at the inside of its far one. The foot ended
+  in a light crescent of the ground inside it, its lower edge curved upwards, and light came to the bark from the wrong side. Trunks are round now and stand on the ground.
+- `tools/planting/mesh.py` puts wood the right way round as it writes a file. In the finished files of `assets/plants/street` and of the plants in `tropical_city`, `dry_coast` and `temperate_brick` only the order of corners is another, no byte beside it. Leaves are drawn from both sides and keep their order.
+- Pictures from afar stay as they are: grown plants are painted as strokes, and for scans only the way a corner faces counts, which was right.
+- **Whoever grew plants of their own turns them**: `python3 -m tools.planting.mesh game/assets/plants/*/*.glb.bin`, no scans needed. In Bixby these are the redwoods, alders and cypresses, ten files. A plain model from elsewhere is not touched.
+- `tests/planting.py` looks at the wood of every plant file that is given away.
