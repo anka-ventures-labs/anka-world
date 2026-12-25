@@ -189,10 +189,16 @@ cut(B,'body','piano',blk,gap=.0015,inset=lambda q:.002+.022*ease(np.clip(np.wher
 n=60
 side3=np.vstack([c3(corner),chT]); 
 b0=even(np.vstack([[(.922,.590,1.845)],side3[2:]]),n)
-def ring_(y_side,y_mid,out,zc,xs_=.945,xe=0):
-    q=A([(xs_,y_side,1.83),(xs_-.004,y_side,1.90),(.905,y_side+(y_mid-y_side)*.1,1.985),(.83,y_side+(y_mid-y_side)*.25,2.075),(.70,y_side+(y_mid-y_side)*.45,2.155),(.50,y_side+(y_mid-y_side)*.7,2.222),(.25,y_side+(y_mid-y_side)*.95,zc-.012),(0,y_mid,zc)]); q[:,2]+=out; return even(q,n)
+def ring_(side,y,z):
+    "one row round the lower bumper: the two places beside the wheel, then heights and places along the car at 0.80, 0.70, 0.55, 0.30 and 0 m from the middle"
+    return even(np.vstack([[(side[0],side[1],1.83),(side[0]-.004,side[1],1.90)],np.c_[(.80,.70,.55,.30,0),y,z]]),n)
 b0=even(np.vstack([[(.930,.588,1.83),(.925,.588,1.90)],[(.872,.584,2.0),(.80,.583,2.075)],chT[1:],[(0,.602,2.278)]]),n)
-b1=ring_(.555,.575,-.012,2.276,.940); b2=ring_(.502,.508,-.014,2.273,.940); b3=ring_(.496,.500,-.018,2.268,.936); b4=ring_(.455,.460,-.038,2.250,.930); b5=ring_(.395,.415,-.062,2.226,.920); b6=ring_(.330,.365,-.085,2.200,.903); b8=ring_(.280,.322,-.118,2.165,.882); b7=ring_(.266,.306,-.18,2.09,.84)
+# Rows from the chrome strip down. The seam between black and grey (b2) and the lip (b8) are where g8, g9 and `rear` meet, once their cameras also stand on the tyres' feet: within 6 mm of each
+# other, some 2 cm over the road. b5 goes through the reflectors. The rest is drawn between them. The black band keeps the car's published length: the photographs would have it 1 to 2 cm further back.
+b1=ring_((.940,.540),(.545,.550,.557,.566,.573),(2.083,2.145,2.216,2.275,2.287)); b2=ring_((.940,.480),(.483,.492,.502,.511,.516),(2.058,2.130,2.212,2.264,2.285))
+b3=ring_((.936,.473),(.476,.485,.495,.504,.509),(2.053,2.122,2.203,2.256,2.278)); b4=ring_((.930,.440),(.443,.453,.462,.467,.470),(2.050,2.104,2.166,2.222,2.248))
+b5=ring_((.920,.392),(.402,.418,.436,.425,.418),(2.042,2.080,2.137,2.188,2.212)); b6=ring_((.903,.330),(.325,.335,.345,.345,.345),(2.000,2.045,2.102,2.153,2.180))
+b8=ring_((.882,.272),(.262,.264,.268,.277,.286),(1.945,2.000,2.070,2.130,2.160)); b7=ring_((.845,.262),(.258,.260,.266,.273,.280),(1.890,1.935,2.000,2.060,2.090))
 H.put('body','black',face(skin([b0+[-.01,.0,-.02],b0,b1,b2],[1,3,4]),(6,.5,60)))
 G9=lambda q:[(1150+2*x,1600+2*(y-600)) for x,y in q]          # read from the straight rear view
 def onb_(pts):
@@ -230,7 +236,8 @@ from scipy.interpolate import RBFInterpolator
 RG_=np.vstack([q[::4] for q in(b3,b4,b5,b6,b8)]); zb_=RBFInterpolator(np.vstack([RG_[:,:2],RG_[:,:2]*[-1,1]]),np.r_[RG_[:,2],RG_[:,2]],smoothing=1e-5)
 onb=lambda lift:(lambda p,h:np.c_[p[:,0],p[:,1],zb_(p)+lift+np.reshape(h,-1)])
 RU=np.vstack([lerp(b1,b2,t)[::3] for t in(0,.5,1)]); zu=RBFInterpolator(RU[:,:2],RU[:,2],smoothing=1e-5)
-for q in(X3['qo_l'],X3['qi_l']): H.put('body','trim',plate(sg.Point(-q[0],q[1]).buffer(.0088,quad_segs=10),lambda p,h:np.c_[p[:,0],p[:,1],zu(p)+.0012+np.reshape(h,-1)],.008,.0006,2))
+SENSOR=.0035   # the band bulges a little past the smooth sheet that they are set on
+for q in(X3['qo_l'],X3['qi_l']): H.put('body','trim',plate(sg.Point(-q[0],q[1]).buffer(.0088,quad_segs=10),lambda p,h:np.c_[p[:,0],p[:,1],zu(p)+SENSOR+np.reshape(h,-1)],.008,.0006,2))
 # ------------------------------------------------------------------ bonnet, roof, glass
 full=lambda s,e=0:sg.box(s.F.pu[0],s.F.pv[0],s.F.pu[-1],s.F.pv[-1])
 hl=HD.on(A([(.700,1.09,-1.110),(.735,1.092,-1.105),(.775,1.091,-1.122),(.803,1.088,-1.16),(.812,1.085,-1.21)])); hl=np.vstack([[hl[0,0],HD.F.pv[-1]+.05],hl,[HD.F.pu[-1]+.05,hl[-1,1]-.02]])
@@ -395,7 +402,7 @@ for z in(-AXLE,AXLE):
     t=np.linspace(-.16,np.pi+.16,48); G_=np.stack([np.c_[np.full(48,x),.357+r*np.sin(t),z+r*np.cos(t)] for r,x in((.442,.895),(.452,.88),(.455,.58),(.43,.55),(.10,.545))]); H.put('body','trim',face(grid(G_),(.75,.36,z)))
 FL=[(.845,-.99),(.845,1.0),(.55,1.01),(.55,1.80),(0,1.80),(0,-2.19),(.50,-2.10),(.66,-1.98),(.55,-1.88),(.55,-1.0)]
 H.put('body','trim',face(plate(sg.Polygon(FL),lambda p,h:np.c_[p[:,0],.215-np.reshape(h,-1),p[:,1]],.002,0,1),(0,-300,0)))
-H.put('body','trim',face(plate(sg.Polygon([(0,1.78),(.60,1.78),(.80,1.90),(.70,2.05),(.45,2.12),(0,2.15)]),lambda p,h:np.c_[p[:,0],.225+.10*np.clip((p[:,1]-1.78)/.3,0,1)-np.reshape(h,-1),p[:,1]],.002,0,1,h=.05),(0,-300,0)))
+H.put('body','trim',face(plate(sg.Polygon([(0,1.78),(.60,1.78),(.79,1.88),(.70,1.965),(.45,2.065),(0,2.125)]),lambda p,h:np.c_[p[:,0],.225+.055*np.clip((p[:,1]-1.78)/.35,0,1)-np.reshape(h,-1),p[:,1]],.002,0,1,h=.05),(0,-300,0)))
 # ------------------------------------------------------------------ what the game asks for
 def f_at(z,h=.35): q=SG.at(np.c_[np.linspace(0,SG.F.pu[-1],80),np.full(80,h)]); return np.interp(z,q[:,2],np.linspace(0,SG.F.pu[-1],80))
 def sinking():

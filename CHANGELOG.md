@@ -1059,3 +1059,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - In the sun only the sky's share goes, so a road that the sun reaches beside a car loses little, and lamps give nothing back.
 - One quad as before, but larger: 5.4 x 8 m for a car in place of 2.5 x 5.2 m, lit in place of unlit, and a shallow dish, so that a road with a camber does not come through its rim. Not timed on a real graphics card.
 - `tests/ground_shade.gd` holds the shader's own functions against light traced under a VF 7, a Model Y, a bus and a scooter at 820 spots, and what the camera behind a car sees by itself.
+## The VF 7's rear bumper reaches as far down as the car's · 25 December 2026
+
+- `vinfast_vf7`: the lower edge of the rear bumper stood 4 cm too high in the middle and 3 at 0.7 m, so that a camera behind the car saw road where the car should be. It is traced now, in three photographs, and the seam between
+  black and grey with it. In the two close photographs both lie within 12 mm of it. From the chase camera the car still shows more road below it than the Model Y: the real one does.

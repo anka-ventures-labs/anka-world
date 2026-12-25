@@ -21,11 +21,15 @@ Built from 16 photographs with solved cameras, VinFast's published sizes and its
 
 - **Cameras.** A mark misses by 1 to 3.5 pixels in the middle in most photographs of 3,840, about 1 to 4 mm on the car; 5 in `blue`, a wide lens close by. One
   green car was left out: its lens would not solve.
-- **Finished outline** against 23 traced outlines in five photographs (`check.py`): 5.0 mm in the middle, 21 mm at nine tenths. In the middle of
+- **Finished outline** against 23 traced outlines in five photographs (`check.py`): 5.1 mm in the middle, 22 mm at nine tenths. In the middle of
   each outline the aim of 15 mm is kept by all but two: the front bumper's lower corners seen from ahead (26 mm) and the black blades beside the tail glass (27). Worst single
   places: 45 mm at the tail's upper corner, 36 at the roof's rear end, 33 on the roof from ahead, 29 at the top of the screen.
 - **A lesson about one camera.** The top of the screen stood 62 mm off. No Hanoi photograph was wrong: a guessed middle of its upper edge stood 4 cm too high, and the
   straight-ahead picture `far` seemed to agree. Its camera was solved on marks at the nose alone, so it is not to be trusted 1.6 m further back.
+- **Lower edge of the rear bumper.** It stood 4 cm too high in the middle and 3 at 0.7 m, since its section had been drawn between two marks and not traced, and from a chase camera one saw road below the car where there is none.
+  Traced in `g8`, `g9` and `rear`, with their cameras put on the tyres' feet as well, it lies 0.286 m over the road in the middle, 0.279 at 0.30 m, 0.271 at 0.55 and 0.264 at 0.70. The three meet within 6 mm; the height over the road is good to 2 cm,
+  as the feet miss the ground by up to 28 mm in opposite directions. The model now lies within 7 mm of the edge in `g9` and within 8 in `g8`, but for its far end, 12. The seam between black and grey is within 10 mm in both.
+- **Not known:** which part VinFast's ground clearance of 190 mm means. The flat floor is at 215.
 - **Reflections** (`zeb.py`, `shine.py`): sheets of low order, creases added on top. See "Calm reflections" in `tools/vehicles/README.md`.
 - **Length** 4,555 mm, published 4,545. **Width** 1,890 between the arches, held to the published figure. **Height**: roof 1.58 m, aerial 1.59. VinFast gives 1,635.75
   for Vietnam and 1,596 for India. The photographs agree with the second.
@@ -46,4 +50,4 @@ Built from 16 photographs with solved cameras, VinFast's published sizes and its
   The tail came nearer in the three from behind, by 0.01 each, the bonnet in six of eleven. The gain is in the sharp lines, not in the mean.
 - **Estimated:** the bonnet between its measured points, lamp depth, how deep the diffuser's recesses go, the size of the seats' diamonds, wiper spindles, the height of the driver's eye.
 - **Invented:** underside, wheel wells, brakes, tyre tread, seat shapes behind the front, door jambs, boot, headliner details, belts.
-- **Missing:** washer jets, the door's inner edge, the charge port behind its flap.
+- **Missing:** the small air deflectors ahead of the wheels, washer jets, the door's inner edge, the charge port behind its flap.
