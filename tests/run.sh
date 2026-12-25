@@ -38,7 +38,7 @@ began=$(date +%s)
 work=$(mktemp -d)
 log="$work/smoke.log"
 # A Godot that hangs is ended after four minutes, and says where it was.
-printf '#!/bin/sh\nexec python3 tests/limited.py 240 "%s" "$@"\n' "${GODOT:-godot}" >"$work/godot"
+printf '#!/bin/sh\nexec python3 "%s/tests/limited.py" 240 "%s" "$@"\n' "$PWD" "${GODOT:-godot}" >"$work/godot"
 chmod +x "$work/godot"
 export GODOT="$work/godot"
 light=
