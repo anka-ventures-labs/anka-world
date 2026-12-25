@@ -10,12 +10,16 @@ extends Node3D
 #   wall.broke.connect(func(at, material, energy, pieces): ...)       for dust and sound
 #
 # `parts` are boxes: {"size": Vector3, "place": Transform3D}. What touches is joined, as by mortar, nails or glue. A part may carry a
-# "collar", an AABB of mortar about it in its own space, which is drawn and solid until the part breaks.
+# "collar", an AABB of mortar about it in its own space, which is drawn and solid until the part breaks, and a "face": the only side,
+# as a direction in its own space, that wears the skin, as plaster does on a house. The others wear `inside`.
 const Threads := preload("../threads.gd")
 const Cells := preload("res://addons/anka_world/breaking/cells.gd")
 const Patterns := preload("res://addons/anka_world/breaking/patterns.gd")
 const Chunk := preload("res://addons/anka_world/breaking/chunk.gd")
-const MATERIALS := "res://addons/anka_world/breaking/materials.json"
+const Matter := preload("../matter.gd")
+const Blow := preload("../blow.gd")
+const GIVES := {"cut": 6.0, "thrust": 6.0, "blunt": 6.0, "car": 2.0} # `takes` is for what goes on through. What gives all it has gives so many times more. ESTIMATE
+const BLADE := 0.08 # metres over which a blade or a club is felt
 const TIRES := 0.3 # a blow that is less than this share of what a joint takes leaves no harm: a knife never wears down a wall. ESTIMATE
 const AT_ONCE := 5 # parts that one blow cuts at the most, the nearest: the rest may break by the next
 const TOUCH := 0.004 # metres between two parts that count as joined, with the mortar's width added by `gap`
@@ -42,7 +46,6 @@ class Bond:
 	var tough := 0.0
 	var harm := 0.0 # J it has taken
 
-static var _known := {}
 
 var material := "wood"
 var is_: Dictionary
@@ -71,14 +74,15 @@ var _weigh := {} # chunks to be looked at for what is too heavy
 
 
 func _init(of := "wood", from: Array = [], seed := 0) -> void:
-	if _known.is_empty(): _known = JSON.parse_string(FileAccess.get_file_as_string(MATERIALS))
 	material = of
-	is_ = _known[of]
+	is_ = Matter.row(of).get("breaks", {})
+	if is_.is_empty(): push_error("Nobody knows how %s breaks. See matter.json" % of)
 	parts = from
 	_rng.seed = seed if seed else randi()
 
 
 func _ready() -> void:
+	add_to_group(Blow.BLASTS)
 	# Measured: with Godot's older engine shards sink through the ground and heaps never come to rest.
 	if ProjectSettings.get_setting("physics/3d/physics_engine") != "Jolt Physics": push_warning("Breaking things needs Jolt: set physics/3d/physics_engine to \"Jolt Physics\".")
 	if chunks.is_empty(): build()
@@ -108,6 +112,42 @@ static func _collar(x: float, long: float, end: float, brick: Vector3, mortar: f
 	var from := maxf(x - mortar / 2.0, -end) - x - long / 2.0
 	var to := minf(x + long + mortar / 2.0, end) - x - long / 2.0
 	return AABB(Vector3(from, -(brick.y + mortar) / 2.0, 0.004 - brick.z / 2.0), Vector3(to - from, brick.y + mortar, brick.z - 0.008))
+
+
+# A plain wall of blocks without mortar, each course moved by half of one, whose +Z side alone wears the skin: a stretch of a house from the street. From y = 0 up, so wide about x = 0, its face at z = 0.
+# `without` are openings in it, rectangles from its lower middle on.
+static func blocks(size: Vector3, block := Vector2(0.4, 0.2), without := []) -> Array:
+	var out := []
+	var rows := maxi(roundi(size.y / block.y), 1)
+	var high := size.y / rows
+	var many := maxi(roundi(size.x / block.x), 1)
+	var long := size.x / many
+	for y in rows:
+		var x := -size.x * 0.5
+		var first := long if y % 2 == 0 else long * 0.5
+		while x < size.x * 0.5 - 0.02:
+			var wide := minf(first, size.x * 0.5 - x)
+			for one: Rect2 in _less([Rect2(x, y * high, wide, high)], without):
+				out.append({"size": Vector3(one.size.x, one.size.y, size.z), "place": Transform3D(Basis.IDENTITY, Vector3(one.get_center().x, one.get_center().y, -size.z * 0.5)), "face": Vector3.BACK})
+			x += wide
+			first = long
+	return out
+
+
+# What is left of rectangles without others. Slivers go too.
+static func _less(some: Array, without: Array) -> Array:
+	for hole: Rect2 in without:
+		var next := []
+		for one: Rect2 in some:
+			if not one.intersects(hole):
+				next.append(one)
+				continue
+			var cut := one.intersection(hole)
+			for part in [Rect2(one.position, Vector2(one.size.x, cut.position.y - one.position.y)), Rect2(one.position.x, cut.end.y, one.size.x, one.end.y - cut.end.y),
+					Rect2(one.position.x, cut.position.y, cut.position.x - one.position.x, cut.size.y), Rect2(cut.end.x, cut.position.y, one.end.x - cut.end.x, cut.size.y)]:
+				if part.size.x > 0.03 and part.size.y > 0.03: next.append(part)
+		some = next
+	return some
 
 
 # A crate of boards about the origin: posts in the corners and boards all round.
@@ -140,6 +180,27 @@ func build() -> void:
 
 
 # --- what happens to it
+
+# As blow.gd says.
+func struck(blow: Dictionary) -> Dictionary:
+	var wide: float = maxf(blow.wide, BLADE if blow.kind in ["cut", "thrust", "blunt"] else 0.0)
+	var busy := blow.on != null and _is_busy(blow.on)
+	var came := {"broke": strike(blow.at, blow.way, blow.energy * GIVES.get(blow.kind, 1.0), wide, blow.on)}
+	# Still being cut from the blow before: what this one does is not known yet.
+	if busy: came.busy = true
+	# What a car sets in motion with it.
+	if blow.kind == "car" and came.broke and blow.on in chunks and not busy:
+		var spot: Vector3 = blow.on.global_transform.affine_inverse() * blow.at
+		came.mass = 0.0
+		var dense: float = Matter.row(material).density
+		for i in blow.on.bits:
+			var box: AABB = bits[i].box
+			if spot.distance_to(spot.clamp(box.position, box.end)) > wide: continue
+			# Of a large piece only what is struck.
+			var face := box.size[box.size.max_axis_index()] * box.size[3 - box.size.max_axis_index() - box.size.min_axis_index()]
+			came.mass += bits[i].volume * dense * minf(1.0, PI * wide * wide / maxf(face, 1e-4))
+	return came
+
 
 # A blow at a place, going `way`, with so many joules. `wide`: metres it is spread over at once, for a club or a fist.
 func strike(at: Vector3, way: Vector3, energy: float, wide := 0.0, on: Node = null) -> bool:
@@ -187,6 +248,45 @@ func standing() -> int:
 	_tidy()
 	var out := 0
 	for chunk in chunks: if chunk.held: out += chunk.bits.size()
+	return out
+
+
+# What `which` says of a standing piece (its box, in the thing's own space) has nothing to hold on to any more. True if something came off.
+func loosen(which: Callable) -> bool:
+	_tidy()
+	var any := false
+	for chunk in chunks.duplicate():
+		if not chunk.held or _is_busy(chunk): continue
+		var here := false
+		for i in chunk.bits:
+			if not which.call(bits[i].box): continue
+			here = true
+			bits[i].fixed = false
+			for k in _links.get(i, []): bonds[k].harm = INF
+		if not here: continue
+		any = true
+		if not _blows.has(chunk): _blows[chunk] = []
+	return any
+
+
+# The same for what holds it from outside: pieces stay together, and fall in one lump if nothing else holds them.
+func let_go(which: Callable) -> void:
+	_tidy()
+	for chunk in chunks:
+		if not chunk.held: continue
+		var here := false
+		for i in chunk.bits:
+			if not bits[i].fixed or not which.call(bits[i].box): continue
+			bits[i].fixed = false
+			here = true
+		if here and not _blows.has(chunk): _blows[chunk] = []
+
+
+# The boxes of all pieces that stand, in the thing's own space.
+func stands() -> Array[AABB]:
+	_tidy()
+	var out: Array[AABB] = []
+	for chunk in chunks: if chunk.held: for i in chunk.bits: out.append(bits[i].box)
 	return out
 
 
@@ -432,7 +532,7 @@ func _too_heavy(some: Array) -> bool:
 			steps[other] = steps[one] + 1
 			order.append(other)
 	var load := {}
-	for i in order: load[i] = bits[i].volume * is_.density * 9.81
+	for i in order: load[i] = bits[i].volume * Matter.row(material).density * 9.81
 	var gave := false
 	for m in range(order.size() - 1, -1, -1):
 		var i: int = order[m]
@@ -513,7 +613,8 @@ func _add(part: int, pieces: Array) -> void:
 		bit.shape = ConvexPolygonShape3D.new()
 		bit.shape.points = points
 		bit.shape.margin = 0.001
-		for f in piece.faces: _draw_face(bit.arrays[0 if f.to == -1 else 1], f, place, part)
+		var face = parts[part].get("face")
+		for f in piece.faces: _draw_face(bit.arrays[0 if f.to == -1 and (face == null or f.normal.dot(face) > 0.9) else 1], f, place, part)
 		if is_.has("crack") and pieces.size() > 1: _cracks(bit, piece, place, parts[part].size, is_.crack)
 		bits.append(bit)
 

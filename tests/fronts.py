@@ -1,4 +1,5 @@
 # Fronts from an invented quarter: a row of brick houses on a slope beside a canal, and a glass slab with a yard inside it, turned.
+#   python3 tests/fronts.py WORK TOWN ...   only gives fronts to towns that tests/streets.py has made there
 #   python3 tests/fronts.py WORK   writes WORK/fronts-a, WORK/fronts-b and WORK/fronts-styles.json for tests/anka_fronts.gd
 import json
 import math
@@ -135,4 +136,16 @@ def main(work):
     print("PASS fronts of two quarters")
 
 
-if __name__ == "__main__": main(sys.argv[1])
+def dress(work, towns):
+    """Fronts for towns of tests/streets.py, for tests/anka_ruins.gd and to play in: WORK/dressed/fronts-styles.json and a folder for each town, with its styles."""
+    out = Path(work) / "dressed"
+    out.mkdir(exist_ok=True)
+    (out / "fronts-styles.json").write_text(json.dumps(STYLES))
+    for name in towns:
+        bake(Path(work) / name, STYLES, {}, out / name)
+        (out / name / "styles.json").write_text(json.dumps(STYLES))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 2: dress(sys.argv[1], sys.argv[2:])
+    else: main(sys.argv[1])

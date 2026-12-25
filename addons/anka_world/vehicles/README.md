@@ -47,6 +47,7 @@ By night a cabin gets the town's light from the rig, and the street lamps' if th
 | `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
 | `chassis.gd`, `../surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
+| `wreck.gd`, `crumbs.gd` | What blows have done to a car, and the crumbs of its windows. See below |
 | `drive.gd`, `contact.gd`, `way_back.gd` | How it moves, what a knock does, how it gets back to a lane |
 
 ## What the sheet holds
@@ -98,6 +99,39 @@ A scooter is such a folder too, `assets/bikes/vinfast_evo200` for one, and `car.
 bring other finishes along: `"also": {"seat": "#4b3d37"}`. The wheels stand still in the sheet's frame: whoever moves it gives the lean, as `fleet.gd` does from the bend, and nothing rolls outwards on springs.
 `fleet` rows with `empty` stand on their stand, the bar turned to the left. `tests/anka_bike.gd` writes a scooter in 30 lines. `tools/vehicles/twowheel.py` has the parts to build one from photographs.
 
+## Wrecks
+
+```gdscript
+var wreck := Wreck.new("res://assets/cars/model_y")
+car.wear(wreck)                                                             # whatever happens to it shows from now on
+wreck.press(Vector3(0, 0.5, -2.4), Vector3.BACK, 268000.0)                  # joules, from the front, in the car's own space
+wreck.hit(blow, car.global_transform)                                       # a shot, a club, a blast: ../blow.gd
+wreck.limits()                                                              # {top, drag, pull, dead} for whoever drives it
+wreck.heal()
+```
+
+In a town `../streets/wrecks.gd` does all that. One coarse grid says where each place of the car has gone. The finishes bend the full model by it on the graphics card, and glass, lamps, tyres, wheels and the hull for bullets ask the same grid.
+
+**Against crash tests** (US government, [SOURCES](../../../SOURCES.md)), held by `tests/anka_wrecks.gd`:
+
+| | measured | here |
+| --- | --- | --- |
+| Model Y into a wall at 56.6 km/h, mean depth | 40.9 cm | 41 cm |
+| its corners and its middle | 35 to 38, 42 cm | 31, 44 cm |
+| its front wheels go back | 11 and 8 cm | 7 cm |
+| its glass | whole | whole |
+| another car, 58 cm deep | small cracks from the corners of the bonnet | the same from 57 cm on |
+| Model X struck in its side at 62 km/h: door, window sill, roof | 19, 11, 1 cm, driver's window broken | 20, 15, 0 cm, broken |
+| rear struck at 48 km/h, one car | 12 to 19 cm | 12 to 16 cm |
+
+Nearly all of this was fitted, so it shows that the model can be like the tests and not that it foretells others: the strengths to the first row, the side and the rear, how far the squeezing reaches to the front wheels, how a dent runs out to the side
+test, and when glass breaks to the three rows with glass. Only the shape from corner to middle was not, and there it is up to 7 cm off. The energy left in the car in the side test is an ESTIMATE. A sheet's `crush`
+gives a car its own strength, `{"front": [82200, 1197000]}`. All others share the mean of 2,072 tests, so a Defender and a bus are as strong as a Model Y: STAND-IN.
+
+Compared by eye with photographs of the same car after its test, from three sides: the outline, the bonnet's fold and the untouched cabin agree. The bumper's lip does not hang down, the lamps do not come out of their holes, and in the gap beside the bonnet one sees black and no engine bay. In a crooked crash a front tyre may look out past the corner of the bumper, and heavy blows from both sides can turn the metal between them over itself.
+
+A crash takes 3 to 6 ms once on the cloud machine, a shot 0.02 ms, the first wreck of each folder 50 to 80 ms: call `Wreck.shape_of(folder)` while loading. The hull for bullets follows some 50 ms after a crash, and one frame then takes 15 ms. What the bent paint costs the graphics card is not measured.
+
 ## Costs
 
 On an M2 at 1280 x 720, 24 Model Y in a street of Naples take 5.8 ms of a frame, with their shadows. Further ones use lighter copies by themselves. The first car takes 0.4 to 0.7 s to
@@ -133,5 +167,5 @@ it was 155 to 170 draws and 1.5 to 2.1 million, which the player's own car had c
 
 ## Not here
 
-Drivers in the other cars, a filled boot, tyre smoke, damage. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
+Drivers in the other cars, a filled boot, tyre smoke, a rear camera. Of a wreck: parts that fall off, airbags, steam and leaks, fire, dents in the far copies of `distant.gd`, and whoever sits in it is not hurt. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
 The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.

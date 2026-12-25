@@ -27,3 +27,5 @@ body.light("lamp", 2.0)           # times a white card in the same light
 
 It lay in `vehicles` until 25 December 2026. `vehicles/bodywork.gd` still leads here, as a script that extends this one: whoever tests or types `car.body` or `fixture.body` against it loads the new path. The cost is that of the cars, see [vehicles](../vehicles/README.md). A finish that the
 sheet does not name is told by an `assert`, which an exported game leaves out.
+
+All of them bend: `bent.gdshaderinc` moves a model by a coarse grid, and `broken.gdshaderinc` leaves out panes and lamps and draws cracks. Off unless `vehicles/wreck.gd` turns them on, and then it costs four lookups for each corner.

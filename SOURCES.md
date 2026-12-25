@@ -57,6 +57,14 @@ they change, and one collection can hold several. Record each use in the place's
 | [CMU motion capture](http://mocap.cs.cmu.edu/faqs.php) | Walking, running, sitting, and much that is hard to find elsewhere: getting up from the ground, limping, falling from a pulled rug, stumbling | Free to use and change. They ask for a line of thanks, see `assets/walkers` | Used for walking and running, and for get-ups and hurt walks. [As BVH](https://github.com/una-dinosauria/cmu-mocap) with an index one can search |
 | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and captured clips: sitting down, standing up, turning, opening a door | MIT | Used for the cast, for getting in and out of a car, for the drivers in `assets/people/rocketbox` and for who stands about in `assets/people/lookout`, and for `assets/walkers` |
 
+## Crashes
+
+The US government tests new cars and publishes each report with measurements and photographs: `https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v11200/v11288R001.pdf` is test 11288, a Model Y. Look for *crush profile*, *vehicle profile
+measurements* and *post-test observations*. Used here: 11288 (front, 56.6 km/h), 14439 (front, a car that got deeper), 10083 (side), 5088 (rear). Numbers only. The photographs show dummies, plates and the laboratories' people and
+stay out of Git: reference only. The mean strength of 2,072 cars is from J. S. Held, *Vehicle frontal crush stiffness coefficients trends*, as quoted by a search: the site refuses scripts, so the page itself was not read.
+
+Of cars that hit houses no such series was found that could be read from here. The engineers' rule that brickwork over an opening bridges it but for a triangle of 45 degrees, given wall enough beside and above, is taken from summaries of a search, not from a book.
+
 ## Sound
 
 | Source | Gives | Terms | Experience |
