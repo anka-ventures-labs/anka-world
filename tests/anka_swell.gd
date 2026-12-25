@@ -28,6 +28,13 @@ func _initialize() -> void:
 	file.store_string(JSON.stringify(row))
 	file.close()
 	expect(Sea.bent(other).is_empty(), "a swell with a row too few")
+	for wrong in [{"version": 1}, {"way": [1]}, {"way": ["a", "b"]}, {"cell": 0}, {"bytes": "many"}, {"columns": 0, "bytes": 0}]:
+		var broken: Dictionary = wrong if wrong.has("version") else row.merged(wrong, true).merged({"rows": 76}, not wrong.has("columns"))
+		file = FileAccess.open(other.path_join("swell.json"), FileAccess.WRITE)
+		file.store_string(JSON.stringify(broken))
+		file.close()
+		expect(Sea.bent(other).is_empty(), "a swell out of %s" % wrong)
+	if got: expect(Sea.fits(got, Vector2(2, 1), 110.0) and not Sea.fits(got, Vector2(1, 1), 110.0) and not Sea.fits(got, Vector2(2, 1), 90.0) and not Sea.fits({}, Vector2(2, 1), 110.0), "another swell bends as this one")
 	# Without one the waves run straight.
 	var sea := Sea.new()
 	expect(sea.water.get_shader_parameter("bends") == null, "a sea bends by itself")

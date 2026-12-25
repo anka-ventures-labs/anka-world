@@ -63,13 +63,20 @@ static func bent(folder: String) -> Dictionary:
 	var path := folder.path_join("swell.json")
 	if not FileAccess.file_exists(path): return {}
 	var row: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not row is Dictionary or row.get("version") != 1 or int(row.columns) * int(row.rows) * 2 != int(row.bytes): return {}
+	if not row is Dictionary or row.get("version") != 1: return {}
+	for what in ["x", "z", "cell", "length", "columns", "rows", "bytes"]: if not row.get(what) is float: return {}
+	if not row.get("way") is Array or row.way.size() != 2 or not row.way.all(func(v): return v is float): return {}
+	if row.cell <= 0.0 or minf(row.columns, row.rows) < 1.0 or maxf(row.columns, row.rows) > 16384.0 or int(row.columns) * int(row.rows) * 4 != int(row.bytes) or not FileAccess.file_exists(folder.path_join("swell.bin")): return {}
 	var raw := FileAccess.get_file_as_bytes(folder.path_join("swell.bin")).decompress(int(row.bytes), FileAccess.COMPRESSION_DEFLATE)
 	if raw.size() != int(row.bytes): return {}
-	var image := Image.create_from_data(int(row.columns), int(row.rows), false, Image.FORMAT_RH, raw)
+	var image := Image.create_from_data(int(row.columns), int(row.rows), false, Image.FORMAT_RF, raw)
 	# A point of the grid is the middle of a point of the picture.
 	return {"late": ImageTexture.create_from_image(image), "frame": Rect2(row.x - row.cell * 0.5, row.z - row.cell * 0.5, row.columns * row.cell, row.rows * row.cell),
 		"way": Vector2(row.way[0], row.way[1]).normalized(), "length": float(row.length)}
+
+
+## Whether that was reckoned for this swell.
+static func fits(swell: Dictionary, way: Vector2, long: float) -> bool: return not swell.is_empty() and swell.way.is_equal_approx(way.normalized()) and is_equal_approx(swell.length, long)
 
 
 ## Water only from there to there in the world. INF for as far as one sees.

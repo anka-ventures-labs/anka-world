@@ -151,7 +151,7 @@ func take(got: Dictionary, look: Dictionary) -> bool:
 		sea.blow(water.wind, Vector2(water.way[0], water.way[1]), water.swell, water.length)
 		# Reckoned for another swell it is of no use here.
 		var swell: Dictionary = got.get("swell", {})
-		if swell and swell.way.is_equal_approx(Vector2(water.way[0], water.way[1]).normalized()) and is_equal_approx(swell.length, water.length):
+		if Sea.fits(swell, Vector2(water.way[0], water.way[1]), water.length):
 			sea.bend(swell.late, swell.frame)
 			_swell = swell.frame
 		materials.append(sea.water)

@@ -17,7 +17,7 @@ A stretch of road through hills or along a coast, out of surveys and photographs
 | 9 | `tools/planting/grow.py` | The plants themselves, from scanned leaves |
 | 10 | `far.py` | Hills out to 24 km and their colour from a satellite |
 | 11 | `shore.py` | Where the sea breaks and how open each stretch is to the swell, for `audio/coast_sound.gd` |
-| | `swell.py`, after step 5 | How the swell bends over that bed: how much later its crests come to each place than over deep water. The sea then breaks along a coast and not across it. Half a second for 5 km, and 0.05 to 0.4 MB |
+| | `swell.py`, after step 5 | How the swell bends over that bed: how much later its crests come to each place than over deep water. The sea then breaks along a coast and not across it. Always for the whole road at once, or crests break off at the lines. Half a second for 5 km, and 0.1 to 0.4 MB |
 | 12 | `tools/measuring/along.py` | The road pulled straight with a ruler along it, to read off what stands beside it, such as parked cars |
 
 `heights.py` packs the heights of steps 5 and 10 to a fifth of their size. Files made before 24 December 2026 have to be made again.

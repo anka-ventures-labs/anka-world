@@ -189,6 +189,16 @@ class Map:
             if shape: found.append((name, tags, shape))
         return found
 
+    def over(self, way, ways):
+        """Does it pass over another of these ways that lies on the ground?"""
+        line, ends = LineString([self.at[n] for n in self.ways[way] if n in self.at]), set(self.ways[way])
+        for w in ways:
+            tags = self.tags[w]
+            if w == way or tags.get("tunnel", "no") != "no" or tags.get("layer", "0") != "0" or ends & set(self.ways[w]): continue
+            spots = [self.at[n] for n in self.ways[w] if n in self.at]
+            if len(spots) > 1 and line.crosses(LineString(spots)): return True
+        return False
+
     def moved(self, side, path, country=False):
         """The streets alone at the anchor, corrections included, as a file for lanes.mjs."""
         lat, lon = ANCHOR[side]
@@ -240,8 +250,9 @@ class Map:
         self.part, self.drawn, last = {}, {}, max((int(w[4:]) for w in self.ways), default=0)
         for w, runs in kept.items():
             tags = self.tags[w]
-            # Whoever drew a bridge and forgot its layer: lanes.mjs would make it one road with those before and after it, and the ground would come up to all of it.
-            if country and tags.get("bridge", "no") not in ("no", "abandoned") and "layer" not in tags: tags = {**tags, "layer": "1"}
+            # Whoever drew a bridge and forgot its layer: lanes.mjs would make it one road with those before and after it, and the ground would come up to all of it. Not where another
+            # one passes below, though: a bridge over a road is left out here, and a road on a dam is better than none.
+            if country and tags.get("bridge", "no") not in ("no", "abandoned") and "layer" not in tags and not self.over(w, kept): tags = {**tags, "layer": "1"}
             for k, run in enumerate(runs):
                 last += bool(k)
                 name = str(last) if k else w[4:]

@@ -138,15 +138,18 @@ def walls(folder):
     assert long > 330, ("a pavement ends without a wall", long)
 
 
-def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>'):
+def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>', below=None):
     """A bridge that runs aslant to the grid of the ground: nowhere does the landscape come through the road."""
     plane = Plane(-33.0, 18.0)
     (folder / "map").mkdir(parents=True)
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     degrees = lambda t: (plane.lat - t * s / plane.north, plane.lon + t * c / plane.east)
+    def crossing(kind):
+        spots = [(plane.lat - t * c / plane.north, plane.lon - t * s / plane.east) for t in (-80, 80)]
+        return "".join(f'<node id="{k + 11}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(spots)) + f'<way id="11"><nd ref="11"/><nd ref="12"/><tag k="highway" v="{kind}"/></way>'
     way = lambda i, more="": f'<way id="{i}"><nd ref="{i}"/><nd ref="{i + 1}"/><tag k="highway" v="primary"/><tag k="lanes" v="2"/>{more}</way>'
     (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(f'<node id="{k + 1}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(map(degrees, (-120, -31, 31, 120))))
-        + way(1) + way(2, '<tag k="bridge" v="yes"/>' + layer) + way(3) + "</osm>")
+        + way(1) + way(2, '<tag k="bridge" v="yes"/>' + layer) + way(3) + ("" if below is None else crossing(below)) + "</osm>")
     south, west, north, east = plane.lat - 90 / plane.north, plane.lon - 90 / plane.east, plane.lat + 90 / plane.north, plane.lon + 90 / plane.east
     (folder / "map/map.json").write_text(json.dumps({"box": [south, west, north, east], "credit": "Nobody, it is invented"}))
     v = np.arange(-104, 105, cell)
@@ -156,6 +159,9 @@ def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>'):
     build.build(folder / "map", folder / "town", {"country": True, "side": "right"}, {"heights": {"way/2": [[*degrees(t)[::-1], 50.0] for t in range(-31, 32, 2)]}})
     book = json.loads((folder / "town/town.json").read_text())
     land, own = heights.unpack(book["land"], (folder / "town/land.bin").read_bytes())
+    if below is not None:
+        assert "way/2" not in book["report"]["other_levels"], ("the road ends where another one passes below", below)
+        return
     middle = land[round(-book["land"]["z"] / cell), round(-book["land"]["x"] / cell)]
     assert middle < 38, ("the gorge below a bridge is filled up", turn, layer, middle)
     worst = -math.inf
@@ -629,6 +635,8 @@ if __name__ == "__main__":
     for turn, cell in ((35, 2.0), (128, 4.0), (0, 2.0), (57, 2.0)): aslant(folder / f"aslant{turn}", turn, cell)
     # One whose layer the map forgot.
     aslant(folder / "aslant_bare", 35, 2.0, "")
+    # And one more, with a road or a path below, that has always gone on.
+    for kind in ("secondary", "footway"): aslant(folder / f"aslant_{kind}", 35, 2.0, "", kind)
     facing()
     bays()
     undergrowth()

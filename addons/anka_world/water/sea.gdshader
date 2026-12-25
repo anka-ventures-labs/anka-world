@@ -20,7 +20,7 @@ uniform float swell = 1.2;
 uniform float swell_length = 95.0;
 uniform float clock = 0.0;
 // Seconds by which the swell comes later than over deep water, from tools/landscape/swell.py, and where that picture lies. Without it the waves run straight on.
-uniform sampler2D late : filter_linear, repeat_disable, hint_default_black;
+uniform sampler2D late : filter_nearest, repeat_disable, hint_default_black;
 uniform vec4 late_frame = vec4(0.0, 0.0, 0.001, 0.001);
 uniform float bends = 0.0;
 // Light lost per metre of water, and what deep water sends back.
@@ -44,7 +44,16 @@ float bed_at(vec2 p) {
 	return mix(edge, min(edge - 0.02 * past, level - 30.0), smoothstep(0.0, 100.0, past));
 }
 
-float late_at(vec2 p) { return bends > 0.0 ? textureLod(late, (p - late_frame.xy) * late_frame.zw, 0.0).r * bends : 0.0; }
+// Between its four points by hand: numbers this fine are not blended by every graphics chip, and a tenth of a second is seen.
+float late_at(vec2 p) {
+	if (bends == 0.0) return 0.0;
+	ivec2 most = textureSize(late, 0) - 1;
+	vec2 q = clamp((p - late_frame.xy) * late_frame.zw * vec2(most + 1) - 0.5, vec2(0.0), vec2(most));
+	ivec2 a = ivec2(q);
+	ivec2 b = min(a + 1, most);
+	vec2 f = q - vec2(a);
+	return mix(mix(texelFetch(late, a, 0).r, texelFetch(late, ivec2(b.x, a.y), 0).r, f.x), mix(texelFetch(late, ivec2(a.x, b.y), 0).r, texelFetch(late, b, 0).r, f.x), f.y);
+}
 
 // Radians a second of a wave this many radians to the metre over deep water. A wave keeps its beat wherever it goes: only its length and its way change.
 float beat_of(float k) { return sqrt(9.81 * k); }

@@ -219,8 +219,6 @@ def stretch(road, one):
     if road.along:
         (folder / "shore.json").write_text(json.dumps({"town": str(game / "town"), "level": 0.0, "way": [1, 0]}))
         shore.main(folder / "shore.json", game / "shore.json")
-        # The swell of the first is the one that the road has, that of the second was reckoned for longer waves.
-        swell.swell({"level": 0.0, "way": [1, 0], "length": 90.0 if one["id"] == "one" else 120.0, "swell": 1.0}, game)
         # One fall on either side of the line, and each stretch knows both, as a tool finds them that looks at the whole map. Two on the line itself: each map has them a
         # centimetre further, once so that both would claim it and once so that neither would.
         rows = [{"id": f"fall_{k}", "drop": 20.0, "flow": 0.1, "pool": 2.0, "run": [[p[0] - one["at"][0], 10, p[1] - one["at"][1]]],
@@ -288,6 +286,9 @@ def judge(road):
     street, land = (float(g(np.array([p[0]]), np.array([p[1]]))[0]) for g in grounds[1])
     assert street - land > 8, ("the creek is dammed", street, land)
     (road.at / "road.json").write_text(json.dumps(made))
+    if road.along:
+        told = swell.road({"level": 0.0, "way": [1, 0], "length": 90.0, "swell": 1.0}, made, road.at / "stretches")
+        assert len(told) == 2 and all((road.at / "stretches" / name / "swell.bin").exists() for name in ("one", "two")), told
     # The hills round both, on a grid of the road's own map, nothing open in them.
     v = np.arange(-1920, 1921, 64.0)
     x, z = np.meshgrid(v, v)

@@ -55,13 +55,13 @@ func run() -> void:
 	if wet.call(Vector2(-950, -384)): bad.append("water in the rock")
 	if wet.call(Vector2(0, 1000)): bad.append("water on the beach")
 	if not (wet.call(Vector2.ZERO) and wet.call(Vector2(900, 0))): bad.append("no water in the sea")
-	bad.append_array(await breakers(stage, camera, sea))
+	bad.append_array(await breakers(stage, camera, sea, sea.water.shader))
 	print("ANKA SEA VIEWS OK" if bad.is_empty() else "FAIL: " + ", ".join(bad))
 	quit(0 if bad.is_empty() else 1)
 
 
 # Breakers run in along a beach that the swell meets aslant, if it bends, and across it in stripes if it does not.
-func breakers(stage: SubViewport, camera: Camera3D, sea: Sea) -> Array:
+func breakers(stage: SubViewport, camera: Camera3D, sea: Sea, look: Shader) -> Array:
 	sea.visible = false
 	var sun := DirectionalLight3D.new()
 	sun.rotation.x = -PI / 2
@@ -94,6 +94,7 @@ func breakers(stage: SubViewport, camera: Camera3D, sea: Sea) -> Array:
 		var one := Sea.new()
 		stage.add_child(one)
 		one.setup(0.0, ImageTexture.create_from_image(bed), frame)
+		one.water.shader = look
 		one.blow(3.0, way)
 		if bends: one.bend(ImageTexture.create_from_image(late), frame)
 		# Hours into the game too.

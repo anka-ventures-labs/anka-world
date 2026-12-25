@@ -208,7 +208,7 @@ beside each other in numbers: `tests/anka_onward.gd` shows how.
 
 ### The sea along a coast
 
-Give the swell its way, length and height out at sea, and run `tools/landscape/swell.py` for each stretch after its ground is built. Then look from a height straight down at the coast, not only along the beach from the road: whether breakers lie along the shore or across it
+Give the swell its way, length and height out at sea, and run `tools/landscape/swell.py` over the whole road after the ground of a stretch is built: each takes over the waves of the one before it. Then look from a height straight down at the coast, not only along the beach from the road: whether breakers lie along the shore or across it
 one sees from above at once, and hardly from the sand. After a change of the swell or of the bed run it again.
 
 ### Water that falls
