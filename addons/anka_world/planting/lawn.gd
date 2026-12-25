@@ -3,20 +3,31 @@ extends Node3D
 ##
 ##   lawn.setup(map, Vector4(x, z, width, depth), {"low": Color(...), "high": Color(...)})
 ##   lawn.update(eye)                                        # every frame
+##
+## With `"turf": "res://..."`, a folder of tools/planting/turf.py, the blades are photographs of scanned grass, short and thin over the picture of the ground, in the mean colour of the ground below: `low` and `high` as the ground's row has them.
 
 const Surroundings := preload("../vehicles/surroundings.gd")
-const DEFAULTS := {"spacing": 0.13, "radius": 12.0, "tall": Vector2(0.03, 0.07), "ground": 0.125, "low": Color(0.2, 0.28, 0.1), "high": Color(0.42, 0.5, 0.2), "blades": 7}
+const Grove := preload("grove.gd")
+const DEFAULTS := {"spacing": 0.13, "radius": 12.0, "tall": Vector2(0.03, 0.07), "ground": 0.125, "low": Color(0.2, 0.28, 0.1), "high": Color(0.42, 0.5, 0.2), "blades": 7, "turf": "", "worn": 0.35}
+const TURF := {"spacing": 0.08, "radius": 12.0}
 var material := ShaderMaterial.new()
 var _tiles: Array[MultiMeshInstance3D] = []
 
 
 func setup(map: Texture2D, town: Vector4, more := {}) -> void:
-	var p := DEFAULTS.merged(more, true)
-	material.shader = preload("lawn.gdshader")
+	var scanned: bool = more.get("turf", "") != ""
+	var p := (DEFAULTS.merged(TURF, true) if scanned else DEFAULTS).merged(more, true)
+	material.shader = preload("turf.gdshader") if scanned else preload("lawn.gdshader")
+	var tuft := _card() if scanned else _tuft(p.blades)
+	if scanned:
+		var told: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(p.turf.path_join("turf.json")))
+		material.set_shader_parameter("turf", Grove.picture(p.turf.path_join("turf.bin")))
+		material.set_shader_parameter("strip", Vector4(told.across, told.down, told.wide, told.high))
+		material.set_shader_parameter("means", PackedColorArray(told.means.map(func(m): return Color(m[0], m[1], m[2]))))
+		material.set_shader_parameter("worn", p.worn)
 	material.set_shader_parameter("lawn", map)
 	material.set_shader_parameter("town", town)
 	for key in ["spacing", "radius", "tall", "ground", "low", "high"]: material.set_shader_parameter(key, p[key])
-	var tuft := _tuft(p.blades)
 	var n := ceili(p.radius / p.spacing)
 	# In sixteen parts, so that those behind the eye are not drawn.
 	var part := ceili(n * 2 / 4.0)
@@ -43,6 +54,26 @@ func setup(map: Texture2D, town: Vector4, more := {}) -> void:
 		_tiles.append(node)
 		add_child(node)
 	visible = false
+
+
+# One strip of turf. The shader turns it and leans it over.
+static func _card() -> ArrayMesh:
+	var at := PackedVector3Array()
+	var uv := PackedVector2Array()
+	for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		at.append(Vector3(c.x - 0.5, 1.0 - c.y, 0))
+		uv.append(c)
+	var up := PackedVector3Array()
+	up.resize(at.size())
+	up.fill(Vector3.UP)
+	var data := []
+	data.resize(Mesh.ARRAY_MAX)
+	data[Mesh.ARRAY_VERTEX] = at
+	data[Mesh.ARRAY_NORMAL] = up
+	data[Mesh.ARRAY_TEX_UV] = uv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data)
+	return mesh
 
 
 # A few blades from one spot, each two triangles that narrow to a point.

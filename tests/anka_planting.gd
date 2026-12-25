@@ -22,9 +22,36 @@ func _init() -> void:
 	var folder: String = OS.get_cmdline_user_args()[0].path_join("planting")
 	grove(folder)
 	surfaces(folder)
+	scanned(folder.get_base_dir().path_join("scanned_plants/scanned"))
 	furniture()
 	if failed == 0: print("ANKA PLANTING OK")
 	quit(1 if failed else 0)
+
+
+# What tests/scanned_plants.py made of an invented scan. grove.gd opens it like any other plant, and the lawn wears its turf.
+func scanned(folder: String) -> void:
+	var plants := Grove.new()
+	root.add_child(plants)
+	expect(plants.open(folder), "Plants out of a scan do not open")
+	for kind: String in plants.book.plants: plants.plant(kind, PackedFloat32Array([0, 0, 0, 0.4, 1.0, 60, 0, 0, 1.0, 1.0]))
+	plants.finish()
+	plants.update(Vector3(0, 1.6, 4))
+	var told := plants.counts()
+	expect(told.plants == plants.book.plants.size() * 2 and told.near >= plants.book.plants.size() and told.mid >= 1, "Plants out of a scan do not stand: %s" % told)
+	plants.free()
+	var image := Image.create(2, 2, false, Image.FORMAT_RGB8)
+	image.fill(Color.RED)
+	var many := []
+	for turf in ["", folder]:
+		var lawn := Lawn.new()
+		root.add_child(lawn)
+		lawn.setup(ImageTexture.create_from_image(image), Vector4(-50, -50, 100, 100), {"turf": turf})
+		var count := 0
+		for tile: MultiMeshInstance3D in lawn.get_children(): count += tile.multimesh.instance_count * tile.multimesh.mesh.surface_get_array_len(0) / 3
+		many.append(count)
+		expect(lawn.material.shader.resource_path.get_file() == ("turf.gdshader" if turf else "lawn.gdshader"), "The lawn wears the wrong grass")
+		lawn.free()
+	expect(many[1] < many[0], "Scanned turf costs more than blades: %s" % [many])
 
 
 func grove(folder: String) -> void:
