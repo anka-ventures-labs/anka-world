@@ -755,4 +755,4 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/planting/draw.py`: a bent pane that is seen on its edge no longer smears its picture over the plant.
 - Cost between the redwoods on an Apple M2: 0.4 to 0.6 ms of 14 to 18.
 - Tests in `polyhaven.py`, `planting.py`, `country.py`, `anka_country.gd`, `road.py` and `anka_onward.gd`: two plants unlike each other, two coasts, two roads of which one has nothing below its trees.
-- `onward/road.gd` reads the next stretch through `threads.gd` `loading()`: Godot's stand-in for a renderer lost count of meshes that two threads made at once, and a test failed by chance at its very end. With a screen nothing changes.
+- `onward/road.gd` reads the next stretch, and `streets/town.gd` its next section, through `threads.gd` `loading()`: Godot's stand-in for a renderer lost count of meshes that two threads made at once, and a test failed by chance at its very end. With a screen nothing changes.
