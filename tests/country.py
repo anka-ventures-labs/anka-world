@@ -6,6 +6,7 @@ What went in is known, so what comes out can be told right from wrong. tests/ank
 import json
 import math
 import shutil
+import subprocess
 import sys
 import zlib
 from pathlib import Path
@@ -194,7 +195,10 @@ def judge(coast):
     # The survey has cells of two metres.
     inside = ndimage.binary_erosion(coast.wood, iterations=3)
     near(of(seen, inside) / of(left, inside), 1, 0.05, "a dark wood is taken for a shadow")
-    Image.fromarray(seen).save(at / "ground.webp", quality=88, exact=True)
+    # As a place asks for it, with names from the folder of the plan.
+    (at / "colour.json").write_text(json.dumps({**plan, "photo": "photo.png", "map": "map", "shade": 0.04, "high": "above.npz"}))
+    subprocess.run([sys.executable, "-m", "tools.landscape.colour", str(at / "colour.json"), str(at / "ground.webp")], check=True, cwd=Path(__file__).parents[1], stdout=subprocess.DEVNULL)
+    assert np.abs(np.asarray(Image.open(at / "ground.webp").convert("RGB"), int) - seen[..., :3]).mean() < 4, "the tool makes another picture when it is called by name"
     bare = linear(seen[..., :3] / 255.0)
     v = np.arange(-HALF, HALF) + 0.5
     x, z = np.meshgrid(v, v)

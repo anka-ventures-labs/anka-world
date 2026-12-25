@@ -131,7 +131,7 @@ if __name__ == "__main__":
     from PIL import Image
     if len(sys.argv) != 3: raise SystemExit(__doc__)
     plan = json.loads(Path(sys.argv[1]).read_text())
-    for k in ("map", "photo"): plan[k] = str(Path(sys.argv[1]).parent / plan[k])
+    for k in {"map", "photo", "high"} & set(plan): plan[k] = str(Path(sys.argv[1]).parent / plan[k])
     got = colour(plan)
     # The colours under pixels that are not green count as well.
     Image.fromarray(got).save(sys.argv[2], quality=88, alpha_quality=60, method=3, exact=True)
