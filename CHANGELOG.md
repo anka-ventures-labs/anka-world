@@ -1183,3 +1183,9 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 ## The dark at the foot of booths, benches and shelters · 25 December 2026
 
 - `Foot.block(size)` is something square that stands flat on the ground, within 0.045 of traced rays. `Foot.feet_of(mesh)` measures what a thing stands on: one square for a booth, four feet for a bench or a shelter. Give each to `plant()`. The shader is as it was.
+
+## No ball of light on the horizon · 25 December 2026
+
+- The shore of a lake 900 m off, seen level, made one pixel without a value, and glow made a white ball of it as large as a car's window. At the edge of a sliver the picture asks at a point beside it that has no place in the world. `finite.gdshaderinc` has the guard, `anka_finite(at)`, and `anka_bounded()` for sizes that come from neighbours. Shores, still water, the sea and
+  seams use it now. Paving had one of its own. Whoever writes a shader for something long and flat takes it as well.
+- `tests/anka_finite_views.gd` counts pixels without a value in pictures kept in floats, over water, shores, seams and every vehicle. It needs a renderer and says itself what it does not find.
