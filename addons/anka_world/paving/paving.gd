@@ -62,6 +62,11 @@ static func drift_of(row: Dictionary) -> Vector4:
 	return Vector4(said.tint[0], said.tint[1], said.tint[2], said.metres) if said else Vector4.ZERO
 
 
+## The map of where lawns drift, as planting/lawn.gd takes it. Empty if open() was given none.
+func drifting() -> Dictionary:
+	return {"drifts": _shared.drifts, "drifts_town": _shared.town} if _shared.has("drifts") else {}
+
+
 ## `rows` is {name: {scan, metres, low, high, ...}} in the order that the land map counts in. `maps` holds land, near and town.
 ## `broad` is a scan of many metres, {scan, metres}, for rows that say how strongly it shows (`wide`).
 func open(folder: String, rows: Dictionary, maps := {}, broad := {}) -> bool:

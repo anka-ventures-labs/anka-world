@@ -456,9 +456,7 @@ func _sweep(eye: Vector3) -> void:
 
 
 ## What a lawn.gd of the place's own is told of the drift from place to place. Empty if the folder has no drifts.bin.
-func drifting() -> Dictionary:
-	var town: Array = book.maps.town
-	return {"drifts": paving._shared.drifts, "drifts_town": Vector4(town[0], town[1], town[2], town[3])} if paving._shared.has("drifts") else {}
+func drifting() -> Dictionary: return paving.drifting()
 
 
 static func _drifts(path: String) -> ImageTexture:

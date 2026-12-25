@@ -51,14 +51,11 @@ func small_things() -> void:
 	for told in [{}, {"drifts": share}]:
 		var ground := Paving.new()
 		ground.open("res://assets/finish/common", {"grass": row}, told.merged({"town": Vector4(-4, -4, 8, 8)}))
-		var whole := Finish.new()
-		whole.paving = ground
-		whole.book = {"maps": {"town": [-4, -4, 8, 8]}}
 		var blades := preload("res://addons/anka_world/planting/lawn.gd").new()
-		blades.setup(share, Vector4(0, 0, 8, 8), {"drift": Vector4(1.5, 1, 1, 9)}.merged(whole.drifting()))
+		blades.setup(share, Vector4(0, 0, 8, 8), {"drift": Vector4(1.5, 1, 1, 9)}.merged(ground.drifting()))
 		check(ground.material("grass").get_shader_parameter("drifts") == told.get("drifts") and blades.material.get_shader_parameter("drifts") == told.get("drifts"), "Ground and blades know another drift")
 		check(told.is_empty() or blades.material.get_shader_parameter("drifts_town") == Vector4(-4, -4, 8, 8), "The blades look in the wrong place")
-		for node in [whole, blades]: node.free()
+		blades.free()
 	# Two cracks are two ribbons, as long as they are, and lie face up.
 	var holder := Node3D.new()
 	Seams.lay(holder, PackedFloat32Array([0, 1, 0, 0.05, 3, 1, 1, 0, 0.05, 1, 2, 1, 0.2, 0.05, 1, 5, 1, 5, 0.01, 2, 5, 1, 6, 0.01, 0]))
