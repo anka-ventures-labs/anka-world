@@ -2,38 +2,45 @@ extends RefCounted
 ## What a car runs into that can feel it: people, crates, walls that break, whatever lies loose. blow.gd says how they are told. Houses, posts and other cars are the driver's own affair, vehicles/contact.gd.
 ##
 ##   bumps.space = get_world_3d().direct_space_state
-##   var came := bumps.run("own", before, now, half, high, velocity, mass)       # every physics frame, for each car that moves: poses on the ground
-##   came.speed is what is left of its speed. came.held: something stands in the way and did not give, so it stays where it was
-##   ride.bumps = bumps                                                          # all of that for the player's own car and those that it shoves
+##   ride.bumps = bumps                        # all of it for the player's own car and those that it shoves. Call ride.step() in the physics frame then
 ##
-## Who hits what: both push each other with what two bodies have that go on together, so a car of 1.9 t loses a twentieth of its speed to a man and nearly nothing to a crate. A wall that breaks
-## costs the weight of what was set in motion. ESTIMATE: nothing springs back, and nothing is lost in the metal of the car.
+##   var came := bumps.run("own", before, now, half, high, velocity, mass, dt)       # or for a car of your own, every physics frame that it moves: poses on the ground
+##   car = came.pose; speed = came.speed       # came.held: it stands before something that did not give
+##
+## Who hits what: both push each other with what two bodies have that go on together, so a car of 1.9 t loses 4 % of its speed to a man and nearly nothing to a crate. Only what goes into a wall
+## hurts it and is stopped by it, along it one slides. A wall that breaks costs the weight of what was set in motion. ESTIMATE: nothing springs back, and beyond the bumper nothing is lost in the metal.
+##
+## Limits: one that has mass() and one that has not are told apart by that alone. A thing with a corner is met as the box round those of its pieces that are in the way.
 
 const Blow := preload("../blow.gd")
+const Contact := preload("../vehicles/contact.gd")
 const UNDER := 0.16 # metres of air below a car
-const SLOW := 0.6 # m/s below which nobody is hurt and nothing told: one is pushed along
+const SLOW := 0.6 # m/s below which nobody is hurt: one is pushed along
+const LIGHT := 5.0 # kg below which a loose piece is pushed and not struck: hundreds of bricks fly from a wall
 const BUMPER := 1.1 # m/s that a bumper swallows whole: 2.5 miles an hour into a wall without harm is what the rule for cars asks in the United States, 49 CFR 581, from memory
-const APART := 30 # physics frames without a touch after which it is another blow
-const AGAIN := 3 # frames until a wall that is still in the way is struck again: it takes one or two to come apart
+const APART := 0.5 # s without a touch after which it is another blow
+const PATIENCE := 0.2 # s at most that a car waits for a wall that is being cut in another thread, with all its speed
+const AGAIN := 0.05 # s until a wall that gave and is still in the way is struck again: it takes a frame or two to come apart
 
 signal bumped(id: Variant, blow: Dictionary, came: Dictionary)
 
 var space: PhysicsDirectSpaceState3D
 var mask := 0xFFFFFFFF
-## Hulls of cars and whatever else is not met here.
+## Whatever is not met. Hulls of cars never are, but somebody who feels blows and sits in the car would be struck by it: name their bodies here.
 var exclude: Array[RID] = []
-# car -> who it touched -> when that was struck and when it was last touched: one blow, until they part.
-var _met := {}
+# car -> {time, met: {who: {struck, touched, gave, waited}}}
+var _of := {}
 
 
-func run(id, before: Transform3D, now: Transform3D, half: Vector2, high: float, velocity: Vector3, mass: float) -> Dictionary:
-	var frame := Engine.get_physics_frames()
-	var out := {"speed": velocity.length(), "held": false}
-	var met: Dictionary = _met.get(id, {})
-	var touches := {}
-	for key in met.keys(): if not is_instance_valid(key) or frame - met[key][1] > APART: met.erase(key)
-	_met[id] = met
-	if space == null: return out
+func run(id, before: Transform3D, now: Transform3D, half: Vector2, high: float, velocity: Vector3, mass: float, dt := 1.0 / Engine.physics_ticks_per_second, free := Callable()) -> Dictionary:
+	var out := {"speed": velocity.length(), "held": false, "waits": false, "pose": now}
+	if not _of.has(id): _of[id] = {"time": 0.0, "met": {}}
+	var time: float = _of[id].time + dt
+	var met: Dictionary = _of[id].met
+	_of[id].time = time
+	for key in met.keys(): if time - met[key].touched > APART: met.erase(key)
+	if space == null or velocity.length() < 1e-3: return out
+	var way := velocity.normalized()
 	var box := BoxShape3D.new()
 	# As long as the way it came, so that nobody is jumped over.
 	var went := (now.origin - before.origin).length()
@@ -44,77 +51,167 @@ func run(id, before: Transform3D, now: Transform3D, half: Vector2, high: float, 
 	query.transform.origin -= (now.origin - before.origin) * 0.5
 	query.collision_mask = mask
 	query.exclude = exclude
-	if velocity.length() > 0.0:
-		var way := velocity.normalized()
-		for found in Blow.around(space, query):
-			var body: Object = found.collider
-			var who := Blow.feeler(body)
-			var loose: bool = body is RigidBody3D and not body.freeze
-			if not who and not loose or body.has_meta("car"): continue
-			# A wall is many bodies, somebody only one, however many limbs.
-			var key: Object = body if who == null or who is Node and who.is_in_group(Blow.BLASTS) else who
-			if touches.has(key): continue
-			touches[key] = true
-			if met.has(key): met[key][1] = frame
-			var at := _where(body, query.transform, box.size)
-			# Whoever backs away from it, or has it beside them, does not run into it.
-			if way.dot(at - now.origin) <= 0.0: continue
-			var theirs: Vector3 = body.linear_velocity if body is RigidBody3D else body.velocity if body is CharacterBody3D else Vector3.ZERO
-			var closing := way.dot(velocity - theirs)
-			var weight := INF
-			if who and who.has_method("mass"): weight = who.mass()
-			elif loose: weight = body.mass
-			if met.has(key) and (weight < INF or frame - met[key][0] < AGAIN):
-				if who and who.has_method("carried"): who.carried(way, velocity.length(), box.size, query.transform)
-				continue
-			if closing < SLOW:
-				if weight == INF: out.held = true
-				continue
-			met[key] = [frame, frame]
-			var both := mass if weight == INF else mass * weight / (mass + weight)
-			var hard := closing * closing - (BUMPER * BUMPER if weight == INF else 0.0)
-			var blow := Blow.of(at, way, 0.5 * both * maxf(hard, 0.0), both * closing, "car", {"on": body, "shape": found.shape, "wide": half.x, "normal": -way, "by": id})
-			var came := Blow.land(blow)
-			if who and who.has_method("carried"): who.carried(way, velocity.length(), box.size, query.transform)
-			bumped.emit(id, blow, came)
-			if weight == INF:
-				# What did not give stops it, and what gave takes along what it weighs.
-				if not came.get("broke", false):
-					out.speed = 0.0
-					out.held = true
-				else: out.speed *= mass / (mass + came.get("mass", 0.0))
-			else: out.speed = maxf(out.speed - blow.push / mass, 0.0)
+	var seen := {}
+	var stands := {} # what does not move -> its bodies
+	for found in Blow.around(space, query):
+		var body: Object = found.collider
+		if seen.has(found.rid) or body.has_meta("car"): continue
+		seen[found.rid] = true
+		var who := Blow.feeler(body)
+		var many: bool = who is Node and who.is_in_group(Blow.BLASTS)
+		if body is RigidBody3D and not body.freeze: _loose(id, body, who, met, time, way, velocity, mass, half, query.transform, box.size, out)
+		elif who and who.has_method("mass"): _somebody(id, body, who, met, time, way, velocity, mass, half, query.transform, box.size, out)
+		elif who:
+			if not stands.has(who): stands[who] = []
+			stands[who].append(body)
+	var blocks := []
+	var left: Vector3 = way * out.speed
+	for who in stands:
+		for body in stands[who]:
+			var part := _part(body, query.transform, box.size)
+			if part.is_empty(): continue
+			var touch := Contact.overlap(now, part.place, half, part.half)
+			if touch.depth <= 0.0: continue
+			var into: float = left.dot(touch.normal)
+			if into <= 0.0: continue
+			var last: Dictionary = met.get(who.get_instance_id(), {"struck": -INF, "gave": false, "waited": 0.0})
+			last.touched = time
+			met[who.get_instance_id()] = last
+			if time - last.struck >= AGAIN and into > SLOW:
+				var at := _near(body, query.transform, box.size)
+				var blow := Blow.of(at, way, 0.5 * mass * maxf(into * into - BUMPER * BUMPER, 0.0), mass * into, "car", {"on": body, "wide": half.x, "normal": -touch.normal, "by": id})
+				var came := Blow.land(blow)
+				if came.get("busy", false) and last.waited < PATIENCE:
+					last.waited += dt
+					last.gave = true
+					out.waits = true
+					continue
+				if not came.get("busy", false): last.waited = 0.0
+				last.struck = time
+				bumped.emit(id, blow, came)
+				last.gave = came.get("broke", false)
+				if last.gave: left -= touch.normal * into * (1.0 - mass / (mass + came.get("mass", 0.0)))
+			elif into <= SLOW: last.gave = false
+			if not last.gave: blocks.append([part, touch.normal])
+	out.speed = left.length()
+	if blocks: _slide(out, before, now, half, left, blocks, dt, free)
+	elif out.waits: out.pose = before
 	return out
 
 
+# Along what did not give, as along the wall of a house, or not at all.
+func _slide(out: Dictionary, before: Transform3D, now: Transform3D, half: Vector2, velocity: Vector3, blocks: Array, dt: float, free: Callable) -> void:
+	var along := velocity
+	for block in blocks: along -= block[1] * maxf(along.dot(block[1]), 0.0)
+	along.y = 0.0
+	var yaw := before.basis.get_euler().y
+	var backwards := velocity.dot(-now.basis.z) < 0.0
+	var aim := yaw if along.length() < 0.3 else atan2(-along.x, -along.z) + (PI if backwards else 0.0)
+	var from := Transform3D(Basis(Vector3.UP, yaw), Vector3(before.origin.x, 0, before.origin.z))
+	var motion := Vector3(now.origin.x - before.origin.x, 0, now.origin.z - before.origin.z)
+	var deep := blocks.map(func(block): return Contact.overlap(from, block[0].place, half, block[0].half).depth)
+	var past := {}
+	if along.length() > 0.3: past = Contact.brush(from, motion, aim, dt, func(p):
+		# Coming out of a touch is always allowed.
+		for i in blocks.size(): if Contact.overlap(p, blocks[i][0].place, half, blocks[i][0].half).depth > maxf(deep[i], 0.0): return false
+		return not free.is_valid() or free.call(p))
+	if past.is_empty():
+		out.pose = before
+		out.speed = 0.0
+		out.held = true
+		return
+	out.speed = along.length() * past.share
+	out.pose = Transform3D(Basis(Vector3.UP, past.pose.basis.get_euler().y - now.basis.get_euler().y) * now.basis, Vector3(past.pose.origin.x, now.origin.y, past.pose.origin.z))
+
+
+func _loose(id, body: RigidBody3D, who: Object, met: Dictionary, time: float, way: Vector3, velocity: Vector3, mass: float, half: Vector2, place: Transform3D, size: Vector3, out: Dictionary) -> void:
+	var key := body.get_instance_id()
+	var at := _near(body, place, size)
+	var closing := way.dot(velocity - body.linear_velocity)
+	var fresh := not met.has(key)
+	met[key] = {"struck": time, "touched": time, "gave": true}
+	if not fresh or closing < SLOW or way.dot(at - place.origin) <= 0.0: return
+	var both := mass * body.mass / (mass + body.mass)
+	out.speed = maxf(out.speed - both * closing / mass, 0.0)
+	if who == null or body.mass < LIGHT:
+		body.apply_impulse(way * both * closing, at - body.global_position)
+		return
+	var blow := Blow.of(at, way, 0.5 * both * closing * closing, both * closing, "car", {"on": body, "wide": half.x, "normal": -way, "by": id})
+	bumped.emit(id, blow, Blow.land(blow))
+
+
+func _somebody(id, body: Object, who: Object, met: Dictionary, time: float, way: Vector3, velocity: Vector3, mass: float, half: Vector2, place: Transform3D, size: Vector3, out: Dictionary) -> void:
+	var key := who.get_instance_id()
+	var fresh := not met.has(key)
+	if fresh:
+		var at := _near(body, place, size)
+		# Whoever is backed away from, or stands beside it, is not run into.
+		if way.dot(at - place.origin) <= 0.0: return
+		var weight: float = who.mass()
+		var theirs: Vector3 = body.velocity if body is CharacterBody3D else body.linear_velocity if body is PhysicalBone3D else Vector3.ZERO
+		var closing := way.dot(velocity - theirs)
+		if closing >= SLOW:
+			var both := mass * weight / (mass + weight)
+			var blow := Blow.of(at, way, 0.5 * both * closing * closing, both * closing, "car", {"on": body, "wide": half.x, "normal": -way, "by": id})
+			bumped.emit(id, blow, Blow.land(blow))
+			out.speed = maxf(out.speed - both * closing / mass, 0.0)
+			met[key] = {"struck": time, "touched": time, "gave": true}
+	else: met[key].touched = time
+	if who.has_method("carried"): who.carried(way, velocity.length(), size, place)
+
+
+# What of a body lies in the way, from above: {place, half}, or {} for nothing.
+static func _part(body: Object, place: Transform3D, size: Vector3) -> Dictionary:
+	var box := AABB()
+	if body.has_method("within"): box = body.within(place, size)
+	else:
+		for owner in body.get_shape_owners():
+			for i in body.shape_owner_get_shape_count(owner):
+				var shape: Shape3D = body.shape_owner_get_shape(owner, i)
+				var wide: Vector3 = shape.size if shape is BoxShape3D else Vector3(shape.radius * 2.0, shape.height, shape.radius * 2.0) if shape is CapsuleShape3D or shape is CylinderShape3D else Vector3.ONE * 0.5
+				var one: AABB = body.shape_owner_get_transform(owner) * AABB(-wide * 0.5, wide)
+				box = one if box.size == Vector3.ZERO else box.merge(one)
+	if box.size == Vector3.ZERO: return {}
+	return {"place": body.global_transform * Transform3D(Basis(), box.get_center()), "half": Vector2(box.size.x, box.size.z) * 0.5}
+
+
 # The nearest place of a body to the middle of the car's front, or thereabouts.
-func _where(body: Object, place: Transform3D, size: Vector3) -> Vector3:
+static func _near(body: Object, place: Transform3D, size: Vector3) -> Vector3:
 	var front := place * Vector3(0, 0, -size.z * 0.5)
 	var at: Vector3 = body.nearest(front) if body.has_method("nearest") else body.global_position
 	if at.distance_to(place.origin) > size.length(): at = front
 	return Vector3(at.x, clampf(at.y, place.origin.y - size.y * 0.5, place.origin.y + size.y * 0.5), at.z)
 
 
-## The player's own car, and those of the traffic that were shoved and roll. ride.gd does it by itself once it has `bumps`.
+# The player's own car, by hand or by itself, and those of the traffic that were shoved and roll. ride.gd calls it.
 var _last := Transform3D()
-func drive(ride) -> Dictionary:
+func drive(ride, dt: float) -> Dictionary:
 	var driver = ride.driver
-	var now: Transform3D = ride.car.transform
-	var speed: float = driver.drive.speed
-	var jumped: bool = _last.origin.distance_to(now.origin) > absf(speed) * 0.2 + 1.0
-	var before := now if jumped else _last
-	_last = now
 	for v in ride.traffic.vehicles:
 		if v.away or not v.loose or v.loose.velocity.length() < SLOW: continue
 		var there: Transform3D = ride.traffic.pose(v)
-		var left := run(v.id, there, there, Vector2(v.kind.width, v.kind.length) * 0.5, 1.5, v.loose.velocity, driver.drive.car.mass * 0.85 * v.kind.width / driver.kind.width)
-		v.loose.velocity = v.loose.velocity.normalized() * (0.0 if left.held else left.speed)
+		var left := run(v.id, there, there, Vector2(v.kind.width, v.kind.length) * 0.5, 1.5, v.loose.velocity, driver.drive.car.mass * 0.85 * v.kind.width / driver.kind.width, dt)
+		v.loose.velocity = v.loose.velocity.normalized() * left.speed
+	var now: Transform3D = ride.car.transform
+	var speed: float = driver.drive.speed
+	var before := _last if _last.origin.distance_to(now.origin) < absf(speed) * dt * 2.0 + 0.5 else now
+	_last = now
 	if not ride.seated or absf(speed) < 0.01: return {}
-	var came := run("own", before, now, driver._half, ride.car.sheet.size[2], -now.basis.z * speed, driver.drive.car.mass)
-	if came.held:
-		_last = before
-		ride.car.transform = before
-		driver.pose.origin = Vector3(before.origin.x, driver.pose.origin.y, before.origin.z)
-		driver.drive.stop(driver.pose.basis.get_euler().y)
-	elif came.speed < absf(speed): driver.drive.speed = came.speed * signf(speed)
+	var ground = driver.ground
+	var came := run("own", before, now, driver._half, ride.car.sheet.size[2], -now.basis.z * speed, driver.drive.car.mass, dt, func(p): return ground.body_clear(p, driver._half))
+	if came.pose != now:
+		_last = came.pose
+		ride.car.transform = came.pose
+		driver.pose = Transform3D(Basis(Vector3.UP, came.pose.basis.get_euler().y), Vector3(came.pose.origin.x, driver.pose.origin.y, came.pose.origin.z))
+		driver.drive.heading = driver.pose.basis.get_euler().y
+		driver.drive.slide = 0.0
+	driver.drive.speed = came.speed * signf(speed)
+	if driver.driving_itself():
+		# The traffic has gone on since, so only the share that was lost is taken away.
+		driver.me.v *= came.speed / absf(speed)
+		# It keeps to its lane, so it can only stop there. If that lasts, driver.gd is `stuck` and somebody helps.
+		if came.pose != now:
+			if not came.waits: driver.me.v = 0.0
+			if driver.me.loose: driver.me.loose.pose.origin -= (now.origin - before.origin) * Vector3(1, 0, 1)
+			else: driver.me.s = maxf(driver.me.s - (now.origin - before.origin).length(), 0.0)
 	return came

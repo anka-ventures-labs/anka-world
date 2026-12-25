@@ -24,6 +24,8 @@ body.fall(push); body.die(push); body.rise(); body.reset()
 body.fell.connect(...); body.stood_up.connect(...); body.died.connect(...)
 ```
 
+A blow on the head kills from 60 J on, whatever it comes from. ESTIMATE
+
 `body.struck(blow)` is all of it at once, for whoever speaks as [blow.gd](../blow.gd) says: `weapons/lands.gd` for shots, blades and grenades, `streets/bumps.gd` for cars. A car's front takes the whole body
 along for as long as it touches, so somebody flies as far as measured people do: 15 m at 50 km/h, where a published case has 16.
 

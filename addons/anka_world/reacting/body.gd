@@ -142,9 +142,15 @@ func struck(blow: Dictionary) -> Dictionary:
 
 # The front of a car goes on pushing. A front is stiff and somebody is not, so each limb that lies in it goes as fast as the car, and a little up: it slopes.
 func carried(way: Vector3, speed: float, box: Vector3, place: Transform3D) -> void:
-	if not ragdoll.is_running() or state in [STANDS, RISES]: return
 	var to := place.affine_inverse()
 	var room := AABB(-box * 0.5, box).grow(0.1)
+	if state == RISES: fall()
+	if state == STANDS:
+		# On their feet they are shoved along, and nobody is driven through.
+		var middle := who.global_position + Vector3.UP * (place.origin.y - who.global_position.y)
+		if room.grow(0.2).has_point(to * middle): who.move_and_collide(way * speed * get_physics_process_delta_time())
+		return
+	if not ragdoll.is_running(): return
 	for limb: PhysicalBone3D in ragdoll.bones.values():
 		var lacks := speed - limb.linear_velocity.dot(way)
 		if lacks > 0.0 and room.has_point(to * limb.global_position): limb.linear_velocity += (way + Vector3.UP * SLOPE) * lacks

@@ -34,5 +34,6 @@
 	"sand": {"like": "earth", "density": 1600},
 	"grass": {"like": "earth", "density": 1300},
 	"water": {"density": 1000},
-	"cloth_body": {"density": 1000}
+	"cloth_body": {"density": 1000},
+	"body": {"like": "cloth_body", "density": 1000}
 }

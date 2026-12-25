@@ -16,7 +16,8 @@ extends RefCounted
 ##   struck(blow) -> Dictionary     what came of it. {} is nothing worth telling. Else any of
 ##       broke     true: it came apart there, so no mark is left on it
 ##       part      which limb it was
-##       mass      kg that a car sets in motion with it, if it is made of many bodies
+##       mass      kg that a car sets in motion with it, if it stands fast
+##       busy      true if it is still coming apart from the blow before: a car waits for it
 ## and may have
 ##   mass() -> float                what it weighs, if that is not its body's own mass. Whoever has neither stands fast
 ##   carried(way, speed, box, place)      a car's front goes on pushing: whatever of it lies in that box goes at least so fast. Every physics frame while they touch
@@ -25,7 +26,8 @@ extends RefCounted
 ## A blast reaches many at once. weapons/blast.gd finds bodies. What is made of hundreds of them, such as a wall, joins the group BLASTS instead and has
 ##   blast(at, radius, energy, cover)     `energy` in joules at one metre, `cover` the layers that may stand in the way
 ##
-## A body says what it is made of by its metadata `surface`, a name of matter.json. One of many materials has `surfaces`, a name for each of its shapes.
+## A body says what it is made of by its metadata `surface`, a name of matter.json. One of many materials has `surfaces`, a name for each of its shapes. One made of triangles, which have no size,
+## says by `box`, an AABB in its own space, how large it is, or a blast passes it by.
 
 const FEELS := "feels"
 const BLASTS := "anka_blasts"
@@ -66,15 +68,17 @@ static func land(blow: Dictionary) -> Dictionary:
 
 ## Whatever lies in a shape, as intersect_shape tells it, however much of it there is. Jolt counts each triangle of a mesh, so one street or one car fills any list and hides who stands on it. So long as
 ## the list is full, those found are put aside and it is asked again.
-static func around(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D, most := 64, times := 12) -> Array[Dictionary]:
+static func around(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D, most := 64) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var but := query.exclude
-	for i in times:
+	while true: # each time at least one more is put aside
 		var found := space.intersect_shape(query, most)
 		out.append_array(found)
 		if found.size() < most: break
 		var more := query.exclude
+		var had := more.size()
 		for one in found: if one.rid not in more: more.append(one.rid)
+		if more.size() == had: break
 		query.exclude = more
 	query.exclude = but
 	return out

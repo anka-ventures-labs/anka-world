@@ -148,11 +148,19 @@ func struck(blow: Dictionary) -> Dictionary:
 	var wide: float = maxf(blow.wide, BLADE if blow.kind in ["cut", "thrust", "blunt"] else 0.0)
 	var busy := blow.on != null and _is_busy(blow.on)
 	var came := {"broke": strike(blow.at, blow.way, blow.energy * GIVES.get(blow.kind, 1.0), wide, blow.on)}
+	# Still being cut from the blow before: what this one does is not known yet.
+	if busy: came.busy = true
 	# What a car sets in motion with it.
 	if blow.kind == "car" and came.broke and blow.on in chunks and not busy:
 		var spot: Vector3 = blow.on.global_transform.affine_inverse() * blow.at
 		came.mass = 0.0
-		for i in blow.on.bits: if bits[i].centre.distance_to(spot) < wide: came.mass += bits[i].volume * float(Matter.row(material).density)
+		var dense: float = Matter.row(material).density
+		for i in blow.on.bits:
+			var box: AABB = bits[i].box
+			if spot.distance_to(spot.clamp(box.position, box.end)) > wide: continue
+			# Of a large piece only what is struck.
+			var face := box.size[box.size.max_axis_index()] * box.size[3 - box.size.max_axis_index() - box.size.min_axis_index()]
+			came.mass += bits[i].volume * dense * minf(1.0, PI * wide * wide / maxf(face, 1e-4))
 	return came
 
 

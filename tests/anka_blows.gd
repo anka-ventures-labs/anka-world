@@ -13,6 +13,9 @@ const Bumps := preload("res://addons/anka_world/streets/bumps.gd")
 const Hulls := preload("res://addons/anka_world/streets/hulls.gd")
 const Solid := preload("res://addons/anka_world/streets/solid.gd")
 const Town := preload("res://addons/anka_world/streets/town.gd")
+const Ride := preload("res://addons/anka_world/streets/ride.gd")
+const Fleet := preload("res://addons/anka_world/streets/fleet.gd")
+const Contact := preload("res://addons/anka_world/vehicles/contact.gd")
 const PEOPLE := "res://assets/walkers/rocketbox/"
 const CAR := "res://assets/cars/model_y"
 const HALF := Vector2(0.96, 2.4)
@@ -22,6 +25,14 @@ var failed := 0
 
 
 # Whoever writes down what it feels.
+# Always still coming apart.
+class Slow:
+	var asked := 0
+	func struck(_blow: Dictionary) -> Dictionary:
+		asked += 1
+		return {"broke": true, "busy": true}
+
+
 class Notes:
 	var got := []
 	var say := {}
@@ -61,9 +72,13 @@ func run() -> void:
 	await crowded()
 	await bearing()
 	await driving()
+	await sliding()
 	await hulls()
+	await parked()
 	floor_.free()
-	for folder in OS.get_cmdline_user_args(): await town(folder)
+	for folder in OS.get_cmdline_user_args():
+		await town(folder)
+		await riding(folder)
 	if failed == 0: print("ANKA BLOWS OK")
 	quit(mini(failed, 1))
 
@@ -186,6 +201,7 @@ func landing() -> void:
 	var cut := func(on: Object) -> void: lands.cut(shot_at(on, Vector3(0, 1, 0), 40.0).merged({"kind": "cut", "mass": 1.0}))
 	for b in [post, ball, post]: cut.call(b)
 	check(notes.got.size() == 1 and notes.got[0].kind == "cut", "one swing is felt %d times" % notes.got.size())
+	check(lands.impact.got.slice(-3).all(func(mark): return mark[6] == "cut"), "and seen wherever it goes")
 	lands.swing()
 	cut.call(ball)
 	check(notes.got.size() == 2, "the next swing is not felt")
@@ -213,6 +229,26 @@ func landing() -> void:
 	check(window.bits.size() > 5, "a window beside it stays whole")
 	check(lands.impact.got[-1][3] == 20000.0, "and it leaves a crater")
 	check(lands.bang({"blast": {"core": 0.0, "radius": 0.0}}, Vector3(20, 0.5, 0)) == 0 and lands.bang({"blast": {"core": 1.5, "radius": 15.0, "behind": 0.15}}, Vector3(20, 0.5, 0)) == 0 and there.got.size() == 1, "smoke and flashes hurt nobody")
+	# A can and a cupboard beside it: what shows it more is pushed more, and neither flies like a shell.
+	var can := box(Vector3(0.066, 0.12, 0.066), Vector3(40, 0.5, 1.2), RigidBody3D.new(), "metal")
+	can.mass = 0.3
+	var cupboard := box(Vector3(1, 1.8, 0.5), Vector3(38, 0.95, 1.2), RigidBody3D.new(), "wood")
+	cupboard.mass = 40.0
+	await frames(2)
+	lands.bang(charge, Vector3(40, 0.5, 0))
+	await frames(1)
+	check(can.linear_velocity.length() > 1.0 and can.linear_velocity.length() < 20.0 and cupboard.linear_velocity.length() > 0.5, "a can flies at %.0f m/s and a cupboard at %.1f" % [can.linear_velocity.length(), cupboard.linear_velocity.length()])
+	# A grenade between two walls marks both, and not only the ground it lies on.
+	var frag: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/grenade_frag.json"))
+	box(Vector3(3, 3, 0.2), Vector3(60, 1.5, 2.6), StaticBody3D.new(), "brick")
+	box(Vector3(3, 3, 0.2), Vector3(60, 1.5, -2.6), StaticBody3D.new(), "wood")
+	for i in 5: box(Vector3(1.2, 2, 0.2), Vector3(58.0 if i % 2 else 62.0, 1, -1.2 + i * 0.6), StaticBody3D.new(), "stone")
+	await frames(2)
+	lands.impact.got.clear()
+	lands.bang(frag, Vector3(60, 0.03, 0))
+	var marks := {}
+	for mark in lands.impact.got: marks[mark[4]] = marks.get(mark[4], 0) + 1
+	check(marks.get("brick", 0) >= 2 and marks.get("wood", 0) >= 2 and lands.impact.got.size() <= Lands.MARKS + 1, "marks of a grenade: %s" % marks)
 	# A wall that comes down is one sound, not hundreds.
 	var before: int = lands.report.got.size()
 	for i in 20: lands.broke(Vector3.ZERO, "brick", 500.0, 3)
@@ -313,6 +349,13 @@ func bearing() -> void:
 	await stay([body], 5)
 	body.reset()
 	await stay([body], 20)
+	give.call("thrust", "Head", 8.0)
+	check(body.state != Body.DEAD, "a knife that touches a head kills")
+	give.call("cut", "Head", 200.0)
+	check(body.state == Body.DEAD, "a sword on the head does not")
+	await stay([body], 5)
+	body.reset()
+	await stay([body], 20)
 	# A game that counts its own.
 	body.bears = null
 	give.call("shot", "Head", 3000.0, 3.0)
@@ -330,11 +373,12 @@ func drive(from: Vector3, speed: float, n: int, each := Callable(), wait := 0) -
 	var before := Transform3D(Basis(), from)
 	var held := 0
 	for i in n:
-		var now := before.translated(Vector3(0, 0, -speed / 60.0))
-		var came := bumps.run("it", before, now, HALF, 1.62, Vector3(0, 0, -speed), MASS)
+		# Where its nose points.
+		var way := -before.basis.z * speed
+		var came := bumps.run("it", before, before.translated(way / 60.0), HALF, 1.62, way, MASS)
 		speed = came.speed
 		if came.held: held += 1
-		else: before = now
+		before = came.pose
 		if each.is_valid(): each.call()
 		if wait: OS.delay_msec(wait)
 		await physics_frame
@@ -385,6 +429,36 @@ func driving() -> void:
 	check(through.speed > 3.0 and through.speed < 14.0 * MASS / (MASS + weight * 0.9) and through.at.z < 498.0, "a car that went through a wall has %.1f m/s left at %.1f" % [through.speed, through.at.z - 500.0])
 	check(wall.standing() < 500, "%d bricks still stand" % wall.standing())
 	wall.queue_free()
+	# It waits with all its speed, and not for ever.
+	var gate := box(Vector3(3, 1.6, 0.2), Vector3(0, 0.8, 540))
+	var slow := Slow.new()
+	Blow.feel(gate, slow)
+	await frames(2)
+	var waits := await drive(Vector3(0, 0, 543), 10.0, 14)
+	check(waits.speed == 10.0 and waits.at.z > 542.2 and waits.held == 0 and slow.asked > 5, "nobody waits for what is coming apart: %s" % [waits.at])
+	waits = await drive(Vector3(0, 0, 543), 10.0, 40)
+	check(waits.at.z < 541.0, "a car waits for ever: %s" % [waits.at])
+	gate.queue_free()
+	var twice := Breakable.new("concrete", [{"size": Vector3(3, 1.6, 0.2), "place": Transform3D(Basis(), Vector3(0, 0.8, 0))}], 6)
+	twice.position = Vector3(0, 0, 540)
+	root.add_child(twice)
+	await frames(2)
+	var hits := []
+	for i in 2: hits.append(Blow.land(Blow.of(Vector3(0, 0.8, 540.1), Vector3.FORWARD, 2e5, 2e4, "car", {"on": twice.chunks[0], "wide": 0.9})))
+	check(not hits[0].get("busy", false) and hits[0].get("mass", 0.0) > 100.0 and hits[1].get("busy", false), "what is being cut does not say so: %s" % [hits])
+	twice.queue_free()
+	await frames(2)
+	# With 330 frames a second, quicker than the cutting, and with 125: it waits for what it broke and pays for it.
+	for wait in [3, 8]:
+		var thin := Breakable.new("concrete", [{"size": Vector3(3, 1.6, 0.2), "place": Transform3D(Basis(), Vector3(0, 0.8, 0))}], 6)
+		thin.fixed = func(p): return p.y < 0.01
+		thin.position = Vector3(0, 0, 520)
+		root.add_child(thin)
+		await frames(3)
+		var ran := await drive(Vector3(0, 0, 524), 14.0, 60, Callable(), wait)
+		check(ran.speed < 3.0 and thin.bits.size() > 1, "a slab of 20 cm leaves a car %.1f m/s with frames of %d ms, %.2f m on" % [ran.speed, wait, 520.0 - ran.at.z])
+		thin.queue_free()
+		await frames(2)
 	var slab := Breakable.new("concrete", [{"size": Vector3(3, 1.6, 0.4), "place": Transform3D(Basis(), Vector3(0, 0.8, 0))}], 6)
 	slab.fixed = func(p): return p.y < 0.01
 	slab.position = Vector3(0, 0, 500)
@@ -405,6 +479,58 @@ func driving() -> void:
 	check(crate.linear_velocity.z < -5.0 or crate.position.z < 498.0, "and it does not fly")
 	crate.queue_free()
 	await frames(2)
+
+
+# Nobody stops dead at what they only graze, and nobody is driven through.
+func sliding() -> void:
+	for turn in [3.0, 12.0, -6.0]:
+		# Along the way, and a little across it. It feels blows and never gives.
+		var slab := box(Vector3(16, 1.6, 0.4), Vector3(1.35 if turn > 0.0 else -1.35, 0.8, 700))
+		slab.rotation.y = PI * 0.5 + deg_to_rad(turn)
+		var felt := Notes.new()
+		Blow.feel(slab, felt)
+		await frames(3)
+		var ran := await drive(Vector3(0, 0, 711), 6.0, 200)
+		check((felt.got.size() > 0) == (absf(turn) > 5.8) and ran.held == 0 and ran.speed > 2.5 and ran.speed < 5.99 and ran.at.z < 703.0, "along a wall at %d degrees: %.2f m/s left at %.1f, held %d times" % [turn, ran.speed, ran.at.z - 700.0, ran.held])
+		# Only what goes into it hurts, beyond what the bumper takes.
+		var into := 6.0 * sin(deg_to_rad(absf(turn)))
+		if felt.got.size() > 0:
+			near(felt.got[0].push, MASS * into, MASS * 0.05, "the push into a wall at %d degrees" % turn)
+			near(felt.got[0].energy, 0.5 * MASS * maxf(into * into - 1.21, 0.0), 40.0, "and what it brings")
+		var side: Vector3 = slab.transform.affine_inverse() * ran.at
+		check(absf(side.z) > 1.0, "and is %.2f m from its middle" % side.z)
+		slab.queue_free()
+		await frames(2)
+	var post := box(Vector3(0.6, 1.8, 0.6), Vector3(0, 0.9, 700))
+	var hard := Notes.new()
+	Blow.feel(post, hard)
+	await frames(3)
+	var ran_ := await drive(Vector3(0, 0, 703.5), 5.0, 60)
+	check(ran_.held > 0 and ran_.speed == 0.0 and ran_.at.z > 702.4 and hard.got.size() == 1, "straight into a post: %s, %d blows" % [ran_.at.z - 700.0, hard.got.size()])
+	near(hard.got[0].energy, 0.5 * MASS * (25.0 - 1.21), 40.0, "what it brings to a post")
+	post.queue_free()
+	await frames(2)
+	# Slowly against somebody who stands: they go along in front of it.
+	for v in [0.5, 1.0, 2.4]:
+		var body := person(Vector3(0, 0, 720))
+		await stay([body], 20)
+		var ran := await drive(Vector3(0, 0, 723), v, 240, func(): body.go(Vector3.ZERO, 1.0 / 60.0))
+		var where: Vector3 = body.who.global_position if body.state == Body.STANDS else body.ragdoll.bones["Hips"].global_position
+		check(ran.at.z < 722.0 and where.z < ran.at.z - 1.5, "a car at %.1f m/s stands at %.1f and somebody at %.1f" % [v, ran.at.z - 720.0, where.z - 720.0])
+		body.who.queue_free()
+		await frames(2)
+	# As often whatever the rate, and not again while they touch.
+	for rate in [30, 60, 120]:
+		var notes := Notes.new()
+		var man := box(Vector3(0.5, 1.8, 0.5), Vector3(0, 0.9, 740))
+		Blow.feel(man, notes)
+		await frames(2)
+		var bumps := Bumps.new()
+		bumps.space = space()
+		for i in rate: bumps.run(5, Transform3D(Basis(), Vector3(0, 0, 742.5)), Transform3D(Basis(), Vector3(0, 0, 742.4)), HALF, 1.6, Vector3(0, 0, -0.7), MASS, 1.0 / rate)
+		check(notes.got.size() >= 1 and notes.got.size() in range(14, 24), "a post is struck %d times a second at %d" % [notes.got.size(), rate])
+		man.queue_free()
+		await frames(2)
 
 
 func hulls() -> void:
@@ -431,6 +557,95 @@ func hulls() -> void:
 	await frames(2)
 	check(all.bodies.is_empty() and at.call(on, Vector3(0, 0.6, 0)) == "", "a car that is gone still stops bullets")
 	all.queue_free()
+
+
+# A car feels a blast, and a whole car park hides nobody.
+func parked() -> void:
+	var all := Hulls.new()
+	root.add_child(all)
+	var lot := {"cars": []}
+	for i in 60: lot.cars.append({"folder": CAR, "at": Transform3D(Basis(), Vector3((i % 10) * 2.6 - 12.0, 0, 800 + (i / 10) * 6.0))})
+	var rows := []
+	for i in 60: rows.append({"id": i, "folder": CAR, "at": lot.cars[i].at})
+	all.sync(rows, Vector3(0, 0, 815))
+	var got := []
+	all.struck.connect(func(id, blow, _surface): got.append([id, blow.kind]))
+	var man := box(Vector3(0.4, 1.8, 0.4), Vector3(0, 0.9, 818))
+	var notes := Notes.new()
+	Blow.feel(man, notes)
+	await frames(3)
+	for far in [6.0, 10.0, 20.0]: check(Blast.reach(space(), Vector3(0, 0.6, 815), {"core": 2.0, "radius": far}).any(func(hit): return hit.collider == man), "a car park hides somebody 3 m away from a blast of %d m" % far)
+	var lands := Lands.new()
+	root.add_child(lands)
+	lands.bang({"blast": {"core": 2.0, "radius": 8.0}}, Vector3(0, 0.6, 815))
+	check(notes.got.size() == 1 and got.size() > 3 and got.all(func(one): return one[1] == "blast"), "%d cars feel a blast among them" % got.size())
+	lands.queue_free()
+	man.queue_free()
+	all.queue_free()
+	await frames(2)
+
+
+# The player's own car, by hand and by itself, up to a slab across its lane, and what the traffic and a car park give for bodies.
+func riding(folder: String) -> void:
+	var it := Town.new()
+	root.add_child(it)
+	it.open(folder)
+	seed(4)
+	for by_itself in [false, true]:
+		var ride := Ride.new()
+		root.add_child(ride)
+		check(ride.setup(it, {"own": CAR, "cars": 0 if by_itself else 6, "number": 3, "with": {"probe": false}}), "nobody drives here")
+		ride.bumps = Bumps.new()
+		ride.bumps.space = space()
+		var driver = ride.driver
+		if not by_itself:
+			var rows := Hulls.driving(ride.traffic, Fleet.beside(CAR))
+			check(rows.size() == ride.traffic.vehicles.filter(func(v): return not v.away and v.kind.has("model")).size() and rows.size() > 2, "%d rows for the traffic" % rows.size())
+			for v in ride.traffic.vehicles.duplicate(): ride.traffic.remove(v)
+		check(ride.park(it.footing.standing(driver.traffic.net.point(0, 10.0))), "no place to park")
+		ride.enter()
+		# In its lane at once, the longest there is.
+		var net: Object = ride.traffic.net
+		var longest := 0
+		for id in net.lanes.size(): if not net.is_turn(id) and net.length(id) > net.length(longest): longest = id
+		var along: Vector3 = net.way(longest, 6.0)
+		driver.place(net.point(longest, 6.0), atan2(-along.x, -along.z))
+		check(ride.wander(), "no way leads anywhere")
+		for i in 600:
+			ride.step(1.0 / 60.0)
+			if driver.drive.speed > 5.0: break
+			await physics_frame
+		check(driver.drive.speed > 4.0, "it does not get going: %.1f" % driver.drive.speed)
+		var way: Vector3 = -driver.pose.basis.z
+		# It feels blows and never gives.
+		var slab := box(Vector3(9, 4, 0.8), Vector3.ZERO)
+		var notes := Notes.new()
+		Blow.feel(slab, notes)
+		var at: Vector3 = driver.pose.origin + way * 6.5
+		slab.transform = Transform3D(Basis.looking_at(way), Vector3(at.x, it.footing.base(at.x, at.z), at.z))
+		await frames(3)
+		if not by_itself: driver.release()
+		var worst := INF
+		for i in 240:
+			ride.step(1.0 / 60.0, Vector2.ZERO if by_itself else Vector2(0, 1))
+			await physics_frame
+			worst = minf(worst, (slab.transform.affine_inverse() * driver.pose.origin).z)
+		check(notes.got.size() > 0 and notes.got[0].by == "own", "the slab feels nothing")
+		check(worst > 1.9, "%s: %s it gets to %.1f m from the middle of a slab" % [folder.get_file(), "by itself" if by_itself else "by hand", worst])
+		var apart: Vector3 = (ride.car.transform.origin - driver.pose.origin) * Vector3(1, 0, 1)
+		check(apart.length() < 0.01, "%s: the car and its driver are %.2f m apart" % ["by itself" if by_itself else "by hand", apart.length()])
+		check(not by_itself or absf(driver.me.v) < 0.5, "it goes on against a slab at %.1f m/s" % driver.me.get("v", 0.0))
+		if not by_itself:
+			var from: Vector3 = driver.pose.origin
+			for i in 120:
+				ride.step(1.0 / 60.0, Vector2(0, -1))
+				await physics_frame
+			check(from.distance_to(driver.pose.origin) > 2.0, "whoever backs off is held: %.1f m" % from.distance_to(driver.pose.origin))
+		slab.queue_free()
+		ride.queue_free()
+		await frames(2)
+	it.queue_free()
+	await frames(2)
 
 
 # A bullet meets the ground where feet stand, and what is not there any more stops nobody.

@@ -61,6 +61,7 @@ func _make(id, folder: String) -> void:
 		holder.shape = shape
 		body.add_child(holder)
 	body.set_meta("surfaces", of.surfaces)
+	body.set_meta("box", of.box) # for blasts
 	var feels := Feels.new()
 	feels.id = id
 	feels.hulls = weakref(self)
@@ -92,8 +93,10 @@ static func shapes(folder: String) -> Dictionary:
 			up = up.get_parent()
 		points[matter].append_array(place * part.mesh.get_faces())
 	model.free()
-	var out := {"shapes": [], "surfaces": []}
+	var out := {"shapes": [], "surfaces": [], "box": AABB()}
 	for matter in points:
+		if out.shapes.is_empty(): out.box = AABB(points[matter][0], Vector3.ZERO)
+		for p in points[matter]: out.box = out.box.expand(p)
 		var shape := ConcavePolygonShape3D.new()
 		shape.backface_collision = true
 		shape.set_faces(points[matter])

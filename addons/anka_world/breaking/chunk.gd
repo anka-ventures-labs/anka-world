@@ -116,6 +116,16 @@ func nearest(at: Vector3) -> Vector3:
 	return global_transform * best
 
 
+# The box round those pieces that lie in another box, in its own space.
+func within(place: Transform3D, size: Vector3) -> AABB:
+	var room := (global_transform.affine_inverse() * place) * AABB(-size * 0.5, size)
+	var out := AABB()
+	for i in bits:
+		var box: AABB = thing.bits[i].box
+		if room.intersects(box): out = box if out.size == Vector3.ZERO else out.merge(box)
+	return out
+
+
 func middle() -> Vector3:
 	var out := Vector3.ZERO
 	var all := 0.0

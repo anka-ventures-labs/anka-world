@@ -10,7 +10,7 @@ extends RefCounted
 const WOUNDS := 80.0 # J of a fragment or a bullet that puts somebody out of action: Rohne's criterion, and no more than a rule. https://apps.dtic.mil/sti/tr/pdf/ADA532158.pdf, as quoted by a search, page not opened
 const HEAVY := 2500.0 # J in the trunk that nobody stays up with. ESTIMATE
 const LEG := 1500.0 # J in a leg that takes it away. ESTIMATE
-const BRUISE := 60.0 # J of a club that leaves more than a push. ESTIMATE
+const BRUISE := 60.0 # J of a club that leaves more than a push, and of anything on the head that kills. ESTIMATE
 const TRUNK := ["Hips", "Spine", "Chest", "UpperChest"]
 const MANY := 3 # wounds in the trunk, and then it is over. ESTIMATE
 # Share of adults whom a car kills: about one in ten at 50 km/h, more than five times that of 30 km/h. Rosén and Sander 2009, https://pubmed.ncbi.nlm.nih.gov/22935347/ and others, as quoted
@@ -39,7 +39,8 @@ func felt(body: Node, blow: Dictionary, part: String) -> void:
 		"fragment", "shot": if blow.energy < WOUNDS: return
 	var trunk := part in TRUNK
 	if trunk: wounds += 1
-	if part == "Head" or trunk and (blow.energy > HEAVY or wounds >= MANY):
+	# A blade that only touches a head cuts it and no more.
+	if part == "Head" and blow.energy > BRUISE or trunk and (blow.energy > HEAVY or wounds >= MANY):
 		body.die()
 		return
 	if part.contains("Leg") or part.contains("Foot"):

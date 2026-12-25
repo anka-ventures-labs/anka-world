@@ -51,7 +51,7 @@ func tick(dt: float) -> void:
 		var came := bumps.run("comes", before, now, Vector2(comes.sheet.size[1], comes.sheet.size[0]) * 0.5, comes.sheet.size[2], Vector3(0, 0, -going), MASS)
 		if came.held: told.stopped += 1
 		going = came.speed
-		comes.transform = before if came.held else now
+		comes.transform = came.pose
 		comes.move(dt, going, 0.0)
 		if comes.position.z < TO or going < 0.3:
 			comes.queue_free()

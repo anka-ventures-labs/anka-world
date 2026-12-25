@@ -217,7 +217,7 @@ lands.landed.connect(func(blow, came, surface): ...)   # points, blood, who did 
 It knows neither people nor walls nor cars. [blow.gd](../blow.gd) says how whatever is hit is told, and [matter.json](../matter.json) what it can be made of. Something of your own feels blows with
 `Blow.feel(body, me)` and a function `struck(blow)`. For towns and cars that stop bullets see `solid.gd` and `hulls.gd` in [streets](../streets/README.md).
 
-A fragmentation grenade throws 1,200 pieces, a ray for each: 4.7 ms once on the cloud machine. In twenty throws among standing men nearly all were out of action at 5 m, a quarter at 14 and nobody at 17. Published
+A fragmentation grenade throws 1,200 pieces, a ray for each: 4.7 ms once on the cloud machine, 11 among a hundred parked cars. Of those that land 24 leave a mark, by chance, at most 8 on one body. In twenty throws among standing men nearly all were out of action at 5 m, a quarter at 14 and nobody at 17. Published
 are 5 m lethal and 15 m dangerous, and neither was used to choose the pieces.
 
 ### Thrown and launched

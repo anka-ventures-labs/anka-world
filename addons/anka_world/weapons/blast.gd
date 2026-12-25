@@ -8,8 +8,9 @@ const RAYS := 4 # 4 x 4 over the body as the blast sees it, so half a body behin
 
 # `blast` is a data sheet's: `core`, metres of full effect, and `radius`, where it ends. Between them it falls evenly:
 # a source's "half of those standing there" radius lies half way. Returns {collider, rid, position: its nearest point,
-# distance, share: 0 to 1, open: how much of it is not covered, way: from the blast to its middle, for a push}, the
-# most hurt first. Bodies fully covered are left out. Meshes and height maps of the ground have no size here and are left out too.
+# distance, share: 0 to 1, open: how much of it is not covered, area: m2 of it that the blast sees, way: from the blast to its middle, for a push}, the
+# most hurt first. Bodies fully covered are left out. Meshes and height maps of the ground have no size here and are left out too, unless the
+# body's metadata has a `box`.
 # `most` is how many shapes are asked for at once. Give a `mask` with what can be hurt: a city's walls cost time.
 # With `areas` it also finds hitboxes made of Area3D, one entry for each. Only bodies give cover, and the body that wears the
 # hitboxes would hide them: leave it out by `cover` or `exclude`.
@@ -30,7 +31,12 @@ static func reach(space: PhysicsDirectSpaceState3D, at: Vector3, blast: Dictiona
 	for found in Blow.around(space, query, most):
 		var area := found.collider is Area3D
 		var size := _size(PhysicsServer3D.area_get_shape(found.rid, found.shape) if area else PhysicsServer3D.body_get_shape(found.rid, found.shape))
-		if size.size == Vector3.ZERO: continue
+		if size.size == Vector3.ZERO:
+			# Triangles have no size of their own.
+			if area or not found.collider.has_meta("box"): continue
+			boxes[found.rid] = found.collider.get_meta("box")
+			owners[found.rid] = found.collider
+			continue
 		var box: AABB = (PhysicsServer3D.area_get_shape_transform(found.rid, found.shape) if area
 			else PhysicsServer3D.body_get_shape_transform(found.rid, found.shape)) * size
 		boxes[found.rid] = boxes[found.rid].merge(box) if boxes.has(found.rid) else box
@@ -50,7 +56,7 @@ static func reach(space: PhysicsDirectSpaceState3D, at: Vector3, blast: Dictiona
 		var part := box.intersection(AABB(here - Vector3.ONE * blast.radius, Vector3.ONE * 2.0 * blast.radius))
 		var open := _open(space, at, place, part, rid, exclude, cover)
 		if open <= 0.0: continue
-		reached.append({"collider": owners[rid], "rid": rid, "position": near, "distance": distance, "share": share * open, "open": open,
+		reached.append({"collider": owners[rid], "rid": rid, "position": near, "distance": distance, "share": share * open, "open": open, "area": _seen(place, part, way) * open,
 			"way": way.normalized() if way.length() > 1e-3 else Vector3.UP})
 	reached.sort_custom(func(a, b): return a.share > b.share)
 	return reached
@@ -128,6 +134,12 @@ static func _open(space: PhysicsDirectSpaceState3D, at: Vector3, place: Transfor
 			ray.to = middle + side * wide * ((x + 0.5) * 2.0 / RAYS - 1.0) + up * tall * ((y + 0.5) * 2.0 / RAYS - 1.0)
 			if not space.intersect_ray(ray): clear += 1
 	return float(clear) / (RAYS * RAYS)
+
+
+# Square metres of a box as they are seen along a way.
+static func _seen(place: Transform3D, box: AABB, way: Vector3) -> float:
+	var to := way.normalized() * place.basis.orthonormalized()
+	return absf(to.x) * box.size.y * box.size.z + absf(to.y) * box.size.x * box.size.z + absf(to.z) * box.size.x * box.size.y
 
 
 static func _size(shape: RID) -> AABB:

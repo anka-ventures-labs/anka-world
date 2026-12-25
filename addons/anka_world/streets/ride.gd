@@ -246,7 +246,7 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 		if seated: driver.step(part, clampf(wish.y, -1, 1), clampf(-wish.x, -1, 1), hand, rain)
 		traffic.step(part, all + driver.seen())
 	car.transform = driver.stand(left)
-	if bumps: bumps.drive(self)
+	if bumps: bumps.drive(self, left)
 	car.move(left, driver.speed(), driver.wheel_angle, rain)
 	_door += left
 	# Open, and shut again, while somebody gets in or out.

@@ -463,7 +463,7 @@ func on_landed(blow: Dictionary, came: Dictionary, _surface: String) -> void:
 func on_struck(shot: Dictionary, hit: Dictionary) -> void:
 	count.struck += 1
 	lands.shot(shot, hit)
-	last = "%s at %.0f m after %.2f s" % [Lands.Blow.surface(hit.collider), hit.distance, hit.time]
+	last = "%s at %.0f m after %.2f s" % [Lands.Blow.surface(hit.collider, hit.shape), hit.distance, hit.time]
 	var plate := ground.plate(hit.collider)
 	if plate.is_empty(): return
 	count.steel += 1
@@ -472,7 +472,7 @@ func on_struck(shot: Dictionary, hit: Dictionary) -> void:
 
 func on_cut(hit: Dictionary) -> void:
 	count.struck += 1
-	var surface := Lands.Blow.surface(hit.collider)
+	var surface := Lands.Blow.surface(hit.collider, hit.get("shape", -1))
 	lands.cut(hit)
 	report.near(gun.sound.get("hit", "") if surface != "metal" or gun.sound.get("hit") == "club_hit" else "blade_hit_metal")
 	jolt.blow(hit.energy, head().basis.inverse() * hit.direction)
