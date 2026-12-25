@@ -374,6 +374,41 @@ def judge(coast):
     assert min(np.hypot(left[:, 0] - x, left[:, 1] - z).min() for x, z in some) >= 1.5, "a tree where none may stand"
     u = np.arange(low.shape[0]) * 2 - 400
     gx, gz = np.meshgrid(u, u)
+    # A beach below a wood: the crowns that hang over it stay, and neither scrub nor what they drop lies on it. Water that falls there has nothing in its way.
+    shutil.copytree(at / "map", at / "beach")
+    x0, z0 = (float(v) for v in kept[int(np.argmax([z for _, z in kept]))])
+    corners = [plane.degrees(x0 + a, z0 + b) if hasattr(plane, "degrees") else (plane.lat - (z0 + b) / plane.north, plane.lon + (x0 + a) / plane.east) for a, b in ((-20, -20), (20, -20), (20, 20), (-20, 20))]
+    text = "".join(f'<node id="{7001 + k}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(corners))
+    # On one coast the beach is a way, on the other a relation whose way has no tag.
+    tag = '<tag k="natural" v="beach"/>'
+    text += '<way id="700">' + "".join(f'<nd ref="{7001 + k % 4}"/>' for k in range(5)) + (tag if coast.flip > 0 else "") + "</way>"
+    if coast.flip < 0: text += f'<relation id="701"><member type="way" ref="700" role="outer"/>{tag}<tag k="type" v="multipolygon"/></relation>'
+    # A beach round a rock, whose outline has the tag as well.
+    ring = [(plane.lat - (z0 - 260 + b * r) / plane.north, plane.lon + (x0 + a * r) / plane.east) for r in (12, 5) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    text += "".join(f'<node id="{7101 + k}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(ring))
+    for w, first, t in ((710, 7101, tag), (711, 7105, "")): text += f'<way id="{w}">' + "".join(f'<nd ref="{first + k % 4}"/>' for k in range(5)) + t + "</way>"
+    text += f'<relation id="712"><member type="way" ref="710" role="outer"/><member type="way" ref="711" role="inner"/>{tag}<tag k="type" v="multipolygon"/></relation>'
+    (at / "beach/map.osm").write_text((at / "map/map.osm").read_text().replace("</osm>", text + "</osm>"))
+    litter = [{**kind, "litter": [0.6, 0.3, 0.2]} for kind in plan["trees"]]
+    before, after = (growth.growth({**plan, "trees": litter, "map": str(at / "beach"), "beaches": yes}) for yes in (False, True))
+    rock = ways.under(at / "beach", low.shape, (-400, -400), 2.0, lambda tags: 0, also=lambda tags: 0.0 if tags.get("natural") == "beach" else None)
+    square = lambda r: (np.abs(gx - x0) < r) & (np.abs(gz - z0 + 260) < r)
+    assert rock[square(11) & ~square(6)].all() and not rock[square(4)].any() and square(4).any(), "the rock in a beach is sand"
+    sand = (np.abs(gx - x0) < 19) & (np.abs(gz - z0) < 19)
+    beyond_ = ((np.abs(gx - x0) > 24) | (np.abs(gz - z0) > 24)) & ((np.abs(gx - x0) > 16) | (np.abs(gz - z0 + 260) > 16))
+    assert before[3][sand].max() > 1 and before[4][sand][:, 3].max() > 0.9, "nothing grows there that a beach could be free of"
+    # A bush stands anywhere in its cell.
+    beside_ = np.hypot(np.maximum(np.abs(gx - x0) - 20, 0), np.maximum(np.abs(gz - z0) - 20, 0)) < growth.JITTER * 2 * math.sqrt(2) - 0.02
+    assert (beside_ & ~sand).any() and after[3][beside_].max() == 0 and after[3][~sand & (np.abs(gx - x0) < 26) & (np.abs(gz - z0) < 26)].max() > 0, "a bush may stand on the sand, or none beside it"
+    assert after[3][sand].max() == 0 and after[4][sand][:, 3].max() == 0, "scrub or the floor of a wood on the sand"
+    ferns_ = [np.frombuffer(g[1][-(low.shape[0] // 2) * (low.shape[1] // 2):], "u1").reshape(low.shape[0] // 2, -1) for g in (before, after)]
+    inner = sand[: low.shape[0] // 2 * 2: 2, : low.shape[1] // 2 * 2: 2] & sand[1::2, 1::2][: low.shape[0] // 2, : low.shape[1] // 2]
+    assert ferns_[0][inner].max() > 0 and ferns_[1][inner].max() == 0, "ferns on the sand, or none that could have been"
+    assert len(after[2]) == len(before[2]) and (after[3] == before[3])[beyond_].all() and (after[4] == before[4])[beyond_].all() and (after[2] == before[2]).all(), "a beach fells trees, or changes what lies beyond it"
+    (at / "falls.json").write_text(json.dumps({"falls": [{"path": [[x0 + 3, 40, z0, 0, 1.0, 9], [x0, 5, z0, 2, 2.0, 1]], "pool": 3.0, "run": [[x0 - 0.5 * k, 4, z0] for k in range(40)]}]}))
+    wet = growth.growth({**plan, "falls": str(at / "falls.json")})
+    assert np.hypot(wet[2][:, 0] - x0, wet[2][:, 1] - z0).min() >= 3 and np.hypot(trees[:, 0] - x0, trees[:, 1] - z0).min() < 3, "a tree stands in the fall"
+    assert wet[3][np.hypot(gx - x0, gz - z0) < 3.5].max() == 0 and wet[3][(np.abs(gx - x0 + 9) < 8) & (np.abs(gz - z0) < 2)].max() == 0 and wet[3][beyond_].max() > 1, "bushes stand in the water, or nowhere"
     assert low[np.abs(gx - coast.road(gz)) < 4].max() == 0 and 1.0 < np.median(low[low > 0]) < 1.4, "scrub on the road, or not as high as it is"
 
     # Ferns below the trees that are drawn: none where no rule takes a tree, and no byte for them where the plan names no kind.

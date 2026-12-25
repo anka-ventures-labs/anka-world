@@ -10,9 +10,9 @@ from shapely.geometry import LineString, Polygon
 from ..streets.town import Map
 
 
-def under(folder, size, at, step, wide, houses=False):
-    """True for every cell whose middle lies under a way, or in a house. The middle of the first cell is `at`. `wide(tags)` gives metres to either
-    side of a way's middle, 0 to leave it out."""
+def under(folder, size, at, step, wide, houses=False, also=None):
+    """True for every cell whose middle lies under a way, or in a house, or in an area that `also(tags)` gives metres for. The middle of the first cell is `at`. `wide(tags)`
+    gives metres to either side of a way's middle, 0 to leave it out, and `also` metres around the area, None to leave it out."""
     folder = Path(folder)
     changes = folder / "changes.json"
     town = Map(folder / "map.osm", json.loads(changes.read_text()) if changes.is_file() else None)
@@ -32,6 +32,14 @@ def under(folder, size, at, step, wide, houses=False):
         if "building" in tags and houses and len(line) > 2: fill(shapely.make_valid(Polygon(line)))
         r = wide(tags) if "highway" in tags else 0
         if r > 0 and len(line) > 1: fill(LineString(line).buffer(r))
+    # Areas in several pieces and with holes are relations, and may have no tag on any of their ways.
+    areas = {name: also(tags) for name, tags in town.tags.items() if not name.startswith("node/")} if also else {}
+    # An outline may have the tag as well, and knows nothing of the holes.
+    outlines = {way for name in areas if areas[name] is not None for way, role in town.relations.get(name, []) if role != "inner"}
+    for name, more in areas.items():
+        if name in outlines: continue
+        shape = town.area(name) if more is not None else None
+        if shape is not None: fill(shape.buffer(more) if more else shape)
     return out
 
 
