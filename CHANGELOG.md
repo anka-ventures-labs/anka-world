@@ -1073,3 +1073,12 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   of a mown lawn: red to green goes from 0.42 to 0.62.
 - `assets/plants/street`: the leaves of `fan` give back twice the light and those of `hedge` 1.5 times. Under a closed sky the crowns of three photographs have half the light of the lawn beside them, ours had 0.28 of it. The hedge has the colour of the bush whose leaves are of the same scan, for no
   photograph shows it. Every other file came out as before.
+## Behind shop windows · 25 December 2026
+
+- **Cafés look into a room in every town that has them, without asking**: a counter with somebody behind it, and two rows of tables, chairs and guests at 1.5 and 3.2 m behind the pane, which shift against each other as one goes by. They were bands of colour and table tops without legs. Scanned furniture of Poly Haven and people of
+  `assets/people`, drawn once by `recipes/goods/rooms.py`.
+- **Every shop with 2.9 m or more over its floor has something over its head**: menus, more shelves, pictures or an air conditioner by trade, and lamps, a duct, tubes or a fan that hang. Goods ended at 2.4 m, whatever the height of the window.
+- Asked for: signs may name three more trades, `restaurant`, `salon` and `clinic`. Where the pictures are missing, a café or a pharmacy stands in. The three packs name them, for towns that are dressed from now on.
+- Asked for: `fronts.signs_by_day(0.5)`, or `signs_by_day` in a pack's `walls`, lets lit lettering burn by day.
+- No geometry and no passes. One more array of pictures: 28 MB on the card as it is read, 7 MB once `tools/play/pack.gd` has packed it, 0.3 MB to download. A window of a café asks for up to seven pictures at a spot where it asked for one, of shelves for five in place of three, most of them for fewer, since the first thing that is hit ends it.
+  Four such rooms that fill a tenth of the screen took 305 ms in place of 180 drawn in software, shelves 322 in place of 320. `--cheap` has none of it.

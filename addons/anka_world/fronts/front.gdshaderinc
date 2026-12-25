@@ -481,6 +481,8 @@ vec3 anka_shop(vec2 p, vec3 d, vec3 size, float seed, float share, float shelves
 		float level = log2(max(pixel * sqrt(d.z), 1e-5) * 320.0), aside = log2(max(pixel * d.z / sqrt(max(abs(d.x), 0.02)), 1e-5) * 320.0);
 		vec3 light = anka_front_outside * anka_shop_day(size.xy, at.z) + (on ? anka_shop_lamp(int(kind), seed) * anka_front_lamp * anka_shop_fall(at, size) : vec3(0.0));
 		vec3 lamp_ = on ? anka_shop_lamp(int(kind), seed) * anka_front_lamp : vec3(0.0);
+		// Rooms with dark wood and people in them drink more light than white shelves, and whoever runs one hangs more lamps.
+		if (scene >= 0) { light += lamp_ * anka_shop_fall(at, size) * 0.4; lamp_ *= 1.4; }
 		// What stands at the front, with a way in beside it.
 		float slots = max(floor(size.x / 1.5), 1.0), ts = 0.45 / d.z;
 		vec3 g = vec3(p, 0.0) + d * ts;
