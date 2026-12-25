@@ -23,6 +23,8 @@ func _process(dt):
 ```
 
 A stretch whose folder has `houses/` from [tools/houses/scattered.py](../../../tools/houses/README.md) shows them in place of the town's plain boxes, each house on one side of the line only. The things to bump into stay the town's.
+With a `swell.json` of [tools/landscape/swell.py](../../../tools/landscape/README.md) the sea of a stretch bends over its bed. One that was reckoned for another way or length than `look.sea` has is left alone, and the waves run straight.
+
 A `falls.json` of [tools/landscape/falls.py](../../../tools/landscape/README.md) is drawn as well, each fall by the stretch in which it lands, and `road.falls()` has all of them for `audio/fall_sound.gd`.
 Tell them the light with every change of the hour, `road.light(sky + sun * 0.3, to_sun, share_of_lamps)`: stretches that come later hear it too.
 

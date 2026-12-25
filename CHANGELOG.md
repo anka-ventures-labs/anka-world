@@ -903,3 +903,15 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   Two neighbours could both draw a fall on their line, or neither. Beaches that are relations were not seen, and a bush whose cell ends at one could stand on it. Broad curtains could vanish at the edge of the view. Each has its test.
 - A second look at the repairs found ten more. A narrow band of speeds that hit could slip between two that were tried, so the search closes in on each near miss now; a band under 0.02 m/s could still be missed. Water that never landed was moved to the ground, and a foot could hang far above it: both are refused.
   Shallow water at the foot counted as dry. The surveyed strip could be cut by the edge of what had been fetched, and an old survey was kept when the plan had moved. A hole in a tagged area was filled by its own outline. A stretch that is hidden could still be heard, and a fall twice. On a gentle slope above the edge the clock began too early.
+
+## A swell that bends, and bridges without a layer · 25 December 2026
+
+- `tools/landscape/swell.py`, `water/sea.gd`: waves turn towards a coast, close up where it gets shallow and go round rocks. The tool solves how late a crest comes to each place over the surveyed bed (first arrival, linear waves of one period), and the sea draws its waves and its breakers after it.
+  Until now they were plane waves, and along a coast that the swell met aslant the surf stood across the shore in stripes. A place without the data keeps plane waves.
+- The sea of every place looks a little different: each crest breaks at once and thins out behind, the greatest of the three waves runs the way that `blow` was given (it ran 22 degrees beside it), and waves keep their beat. Their speed had been read from the depth
+  at each point and multiplied by the clock, so that over a sloping bed they crowded together, the more the longer one played.
+- `tools/streets/town.py`: in open country a bridge whose `layer` the map forgot stays a bridge. It became one road with those before and after it, and the ground was filled up below it. Two bridges in Big Sur had stood on such a dam for days.
+- Known from nine stretches of Big Sur. `tests/swell.py` holds the tool against Snell's law on a beach on either side of the sea, a shelf, a rock and deep water, `tests/anka_swell.gd`, `tests/road.py` and `tests/anka_onward.gd` what the engine reads, `tests/country.py` the bridge. `tests/anka_sea_views.gd` needs a
+  graphics chip and looks from above at which way the foam lies.
+- Not there: waves that gather behind a shoal or are thrown back by a cliff, higher breakers on a headland than in a bay, and any change of the sound, which had its own reckoning of how open a shore is.
+- Stays out: the way, length and height of a place's swell.

@@ -385,6 +385,10 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
   "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_falls.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA FALLS OK' "$log"
   if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
+  python3 tests/swell.py "$work"
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_swell.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA SWELL OK' "$log"
+  if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
   python3 tests/kerbside.py
   python3 tests/road.py "$work" >"$work/roads.log" 2>&1 & drive=$!
   python3 tests/country.py "$work"

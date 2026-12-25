@@ -206,6 +206,11 @@ A second place on the same road is not a second game. Make the first with care, 
 The step south from Bixby Creek, 4 km with a bridge of 1953 out of the national inventory, needed no measuring by hand. Then drive over the line both ways, by hand and by itself, on foot, and out of a saved game, and lay the two sides
 beside each other in numbers: `tests/anka_onward.gd` shows how.
 
+### The sea along a coast
+
+Give the swell its way, length and height out at sea, and run `tools/landscape/swell.py` for each stretch after its ground is built. Then look from a height straight down at the coast, not only along the beach from the road: whether breakers lie along the shore or across it
+one sees from above at once, and hardly from the sand. After a change of the swell or of the bed run it again.
+
 ### Water that falls
 
 1. Fetch the laser points around it with `tools/measuring/lidar.py`. The edge, the foot and both heights are in them, and what people write about a fall is often rounded.

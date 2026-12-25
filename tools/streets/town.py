@@ -189,7 +189,7 @@ class Map:
             if shape: found.append((name, tags, shape))
         return found
 
-    def moved(self, side, path):
+    def moved(self, side, path, country=False):
         """The streets alone at the anchor, corrections included, as a file for lanes.mjs."""
         lat, lon = ANCHOR[side]
         turn = math.degrees(1 / SPHERE)
@@ -239,6 +239,9 @@ class Map:
             for k, v in self.tags.get("node/" + n, {}).items(): ET.SubElement(one, "tag", k=k, v=v)
         self.part, self.drawn, last = {}, {}, max((int(w[4:]) for w in self.ways), default=0)
         for w, runs in kept.items():
+            tags = self.tags[w]
+            # Whoever drew a bridge and forgot its layer: lanes.mjs would make it one road with those before and after it, and the ground would come up to all of it.
+            if country and tags.get("bridge", "no") not in ("no", "abandoned") and "layer" not in tags: tags = {**tags, "layer": "1"}
             for k, run in enumerate(runs):
                 last += bool(k)
                 name = str(last) if k else w[4:]
@@ -246,7 +249,7 @@ class Map:
                 self.drawn[name] = [spots[n] for n in run]
                 one = ET.SubElement(osm, "way", id=name, version="1")
                 for n in run: ET.SubElement(one, "nd", ref=n)
-                for t, v in self.tags[w].items(): ET.SubElement(one, "tag", k=t, v=v)
+                for t, v in tags.items(): ET.SubElement(one, "tag", k=t, v=v)
         # osm2streets fails on a map without height or width, so two short paths stand in its corners.
         self.ghosts, (x0, z0, x1, z1) = set(), self.box.buffer(200).bounds
         for x, z in ((x0, z0), (x1, z1)):
@@ -452,7 +455,7 @@ def lanes(town, rules):
     side = rules["side"]
     if side not in ANCHOR: raise SystemExit("Say on which side they drive: \"side\": \"right\" or \"left\" in the rules")
     with tempfile.TemporaryDirectory() as work:
-        town.moved(side, Path(work) / "map.osm")
+        town.moved(side, Path(work) / "map.osm", bool(rules["country"]))
         done = subprocess.run(["node", HERE / "lanes.mjs", Path(work) / "map.osm", Path(work) / "out.json", *([] if rules["guess_pavements"] else ["tagged"])], capture_output=True, text=True)
         if done.returncode: raise SystemExit(done.stderr.strip() or "node failed")
         made = json.loads((Path(work) / "out.json").read_text())

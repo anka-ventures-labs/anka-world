@@ -174,6 +174,10 @@ func over(folder: String, plants: String) -> void:
 	expect(drawn.size() == 1 and one.bridges.size() + two.bridges.size() >= 1, "%d bridges are drawn where one is" % drawn.size())
 	road.follow(DT, gate)
 	expect(one.sea == null or one.sea.clock == two.sea.clock, "Waves break off at the line")
+	if one.sea:
+		var at: Vector4 = one.sea.water.get_shader_parameter("late_frame")
+		expect(one.sea.water.get_shader_parameter("bends") == 1.0 and Vector2(at.x, at.y).distance_to(Vector2(one.land.x + one.position.x, one.land.z + one.position.z)) < 6.0, "The swell bends somewhere else: %s" % at)
+		expect(two.sea.water.get_shader_parameter("bends") == null, "A swell bends as another one does")
 	expect(absf(two.town.footing.base(in_world(known.bridge).x - two.position.x, in_world(known.bridge).z - two.position.z) - known.deck) < 0.5, "Nobody can stand on the bridge")
 
 	# Each house once, whichever of the two knows it, and lit as those were told that came first. Where nobody measured any the town draws its own.

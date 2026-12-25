@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from houses import STYLES  # noqa: E402
 from tools.houses import scattered  # noqa: E402
-from tools.landscape import far, growth, heights, onward, shore  # noqa: E402
+from tools.landscape import far, growth, heights, onward, shore, swell  # noqa: E402
 from tools.streets import bridge, build, crossings, route  # noqa: E402
 from tools.streets.town import Plane  # noqa: E402
 
@@ -219,6 +219,8 @@ def stretch(road, one):
     if road.along:
         (folder / "shore.json").write_text(json.dumps({"town": str(game / "town"), "level": 0.0, "way": [1, 0]}))
         shore.main(folder / "shore.json", game / "shore.json")
+        # The swell of the first is the one that the road has, that of the second was reckoned for longer waves.
+        swell.swell({"level": 0.0, "way": [1, 0], "length": 90.0 if one["id"] == "one" else 120.0, "swell": 1.0}, game)
         # One fall on either side of the line, and each stretch knows both, as a tool finds them that looks at the whole map. Two on the line itself: each map has them a
         # centimetre further, once so that both would claim it and once so that neither would.
         rows = [{"id": f"fall_{k}", "drop": 20.0, "flow": 0.1, "pool": 2.0, "run": [[p[0] - one["at"][0], 10, p[1] - one["at"][1]]],
