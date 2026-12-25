@@ -721,3 +721,18 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/play/stream`: a place was drawn a second time for every other picture, because Godot draws by itself while a picture is being read back. Driving in Malibu went from 17 to between 22 and 25 pictures a second, standing
   from 23 to 28. Bixby had its 30 already and keeps them.
 - Shaders were only told of time by those second draws. In a light place water and wind stood still, in a heavy one they were slow. They now keep the place's own time, to a tenth of a second in fourteen.
+
+## Woods and houses as a laser saw them · 25 December 2026
+
+- `tools/streets`: houses that the map gives no height take it from the laser survey, `above` in the rules, if it covers at least four tenths of the house. Beside the road through Big Sur the guess had been 9 to 13 metres for lodges of 3 to 5. `onward.py` plans it by itself.
+- `tools/measuring/crowns.py`: how the tall trees of a place are built, out of the points of a survey.
+- `tools/planting`: a tree with `tiers` can have a `tip`, a stem its own `sway`, and a plant its scanned bark (`bark_scan`), which `planting/grove.gd` puts on without a word from the game. Plants made before stay byte for byte as they were.
+- `tools/landscape/growth.py`: a crown reaches 1.2 metres at most into what is kept free beside the middle of a road, which `trimmed` says, and a kind that is `lifted` keeps its breadth. `OUT.json` is of version 2, whose breadths are those drawn.
+  Before, `growth.gd` made them broader once more, over whatever had been cut. It still reads version 1 as it did.
+- `tools/streets/straighten.py`: the yellow line comes first and holds the search for asphalt, and is looked for again from where it was found. Through Big Sur 300 m of the road lay up to 6 m beside its line, nothing does now.
+  Of two roads side by side each keeps to its own line, or to its asphalt if only the other has one. It goes no further than halfway to the other, also if that one is told to stay. A carriageway of one way is not laid under the yellow line at its edge.
+- `tools/streets/build.py`: between its junctions a street follows the line of the map to 3 cm, also where it is made of several ways. osm2streets leaves out corners until a bend lies half a metre beside itself, so lanes went to and fro on their road and two stretches that were
+  made apart did not meet: up to 1 m beside each other at their end. The same files also come out 2.5 times as fast, for the ground is asked about all pieces of a section at once.
+- `tools/landscape/colour.py` works on one band at a time: 1.6 GB for a stretch of five kilometres instead of more than a computer with 8 has. One spot in 200,000 differs, by one step of 256.
+- `planting/far.gdshader` with `far_n.bin`: from afar a stem lets no light through, keeps its own tone and stands in the shade of its boughs. Pictures without that alpha look as before.
+- `tests/crowns.py`, and new cases in `tests/streets.py`, `along.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.

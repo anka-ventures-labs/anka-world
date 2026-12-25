@@ -216,6 +216,7 @@ grep '^ANKA LOT OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 if python3 -c 'import numpy, scipy' 2>/dev/null; then
   python3 tests/stones.py
+  python3 tests/crowns.py
   python3 tests/ground.py
 else
   echo 'SKIP stones and ground: numpy or scipy is not installed'

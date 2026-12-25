@@ -213,12 +213,13 @@ class Map:
             x, z = spots[n]
             one = ET.SubElement(osm, "node", id=n, version="1", lat=f"{lat - z * turn:.10f}", lon=f"{lon + x * turn / math.cos(math.radians(lat)):.10f}")
             for k, v in self.tags.get("node/" + n, {}).items(): ET.SubElement(one, "tag", k=k, v=v)
-        self.part, last = {}, max((int(w[4:]) for w in self.ways), default=0)
+        self.part, self.drawn, last = {}, {}, max((int(w[4:]) for w in self.ways), default=0)
         for w, runs in kept.items():
             for k, run in enumerate(runs):
                 last += bool(k)
                 name = str(last) if k else w[4:]
                 self.part[name] = w
+                self.drawn[name] = [spots[n] for n in run]
                 one = ET.SubElement(osm, "way", id=name, version="1")
                 for n in run: ET.SubElement(one, "nd", ref=n)
                 for t, v in self.tags[w].items(): ET.SubElement(one, "tag", k=t, v=v)
@@ -271,14 +272,36 @@ def number(text):
     except ValueError: return None
 
 
-def buildings(town, rules):
-    """Outline, height and where the height came from. What the map does not say is a guess that stays the same."""
+def roof(shape, above, most):
+    """How high a house stands in a laser survey of what is on the ground, or None if it does not tell: a house without cells of its own, one that was not there yet, or one below a wood."""
+    high, (x0, z0), step = above["height"], above["at"], float(above["step"])
+    # Cells at the wall are half ground.
+    inner = shape.buffer(-0.35 * step)
+    a, b, c, d = (inner if inner.area > 3 * step * step else shape).bounds
+    i, j = (np.arange(max(math.ceil((low - o) / step), 0), min(math.floor((top - o) / step) + 1, n)) for low, top, o, n in ((a, c, x0, high.shape[1]), (b, d, z0, high.shape[0])))
+    if not len(i) or not len(j): return None
+    x, z = np.meshgrid(x0 + i * step, z0 + j * step)
+    seen = high[np.ix_(j, i)][shapely.intersects_xy(inner if inner.area > 3 * step * step else shape, x, z)]
+    up = seen[seen >= 2.0]
+    # What the survey does not cover tells nothing, and is no proof of what it does.
+    if len(up) < max(3, 0.4 * max(len(seen), (inner if inner.area > 3 * step * step else shape).area / step ** 2)): return None
+    low, middle, top = np.quantile(up, [0.25, 0.5, 0.75])
+    # A crown hangs over a part of it.
+    said = float(low if top - low > 3 else middle)
+    return said if said <= most else None
+
+
+def buildings(town, rules, above=None):
+    """Outline, height and where the height came from: the map, or else a laser survey, `above`, or else a guess that stays the same."""
     found = []
     for name, tags, shape in town.areas(["building"]):
         if tags["building"] in ("no", "roof") or not shape.intersects(town.box): continue
         if (number(tags.get("min_height")) or 0) > 2 or (number(tags.get("building:min_level")) or 0) >= 1: continue
         high, levels = number(tags.get("height")), number(tags.get("building:levels"))
         said = "height" if high else "levels" if levels else "guess"
+        if above is not None and said == "guess":
+            high = roof(shape, above, rules["storeys"][1] * rules["storey"] + 2.5)
+            if high: said = "laser"
         if not high:
             if not levels:
                 low, top = rules["small_storeys" if shape.area < rules["small_area"] else "storeys"]
@@ -287,6 +310,44 @@ def buildings(town, rules):
         found.append(dict(id=name, name=tags.get("name", ""), use=tags["building"], shape=shape, height=round(high, 2), known=said))
     found.sort(key=lambda b: b["id"])
     return found
+
+
+def one_sided(tags):
+    """Whether one drives there one way only, whichever."""
+    return tags.get("oneway") in ("yes", "true", "1", "-1", "reverse")
+
+
+def chained(parts):
+    """Lines that go on into each other as one, whichever way each is drawn, or None if they do not. The first says which way it runs."""
+    whole, rest = list(parts[0]), [list(p) for p in parts[1:]]
+    while rest:
+        for one in rest:
+            if whole[-1] in (one[0], one[-1]): whole += (one if one[0] == whole[-1] else one[::-1])[1:]
+            elif whole[0] in (one[0], one[-1]): whole = (one if one[-1] == whole[0] else one[::-1])[:-1] + whole
+            else: continue
+            rest.remove(one)
+            break
+        else: return None
+    return whole
+
+
+def exact(line, drawn):
+    """The part of a way that a street between two junctions is made of, as the map has it: osm2streets leaves out corners until a bend lies half a metre beside itself. Whatever it has
+    put together or moved stays as it came."""
+    # Round a ring twice, so that a street may pass the place where its drawing begins.
+    if drawn[0] == drawn[-1]: drawn = [*drawn, *drawn[1:]]
+    whole, corners = LineString(drawn), np.array(drawn)
+    along = np.r_[0, np.cumsum(np.hypot(*np.diff(corners, axis=0).T))]
+    # A road that meets itself is twice at the same spot. What is as long as the street is the street.
+    from_, to = (along[np.hypot(*(corners - line.coords[k]).T) < 0.05] for k in (0, -1))
+    pairs = [(abs(abs(a - b) - line.length), a, b) for a in from_ for b in to if abs(a - b) > 0.05]
+    if not pairs: return line
+    # A ring has the same length either way round. What passes the same places in the same order is it.
+    parts = [shapely.ops.substring(whole, a, b) for _, a, b in sorted(pairs)[:8]]
+    part = min(parts, key=lambda p: abs(p.length - line.length) + sum(p.interpolate(k, True).distance(line.interpolate(k, True)) for k in (0.25, 0.75)))
+    if part.hausdorff_distance(line) > 4 or abs(part.length - line.length) > 1 + 0.05 * line.length: return line
+    # The ends stay to the last bit, where others meet them.
+    return LineString([line.coords[0], *part.simplify(0.03).coords[1:-1], line.coords[-1]])
 
 
 class Road:
@@ -300,6 +361,8 @@ class Road:
         # Neither asphalt nor paint. A town has them only if its rules say so, open country always.
         self.loose = bool(rules["dirt_roads"] or rules["country"]) and tags.get("surface") in ("unpaved", "gravel", "fine_gravel", "compacted", "dirt", "earth", "ground", "grass", "sand", "mud", "pebblestone")
         self.line = LineString([at(p) for p in row["reference_line"]["pts"]])
+        drawn = chained([town.drawn[str(w)] for w in row["osm_ids"]])
+        if drawn: self.line = exact(self.line, drawn)
         said, widths = [(l["lt"] if isinstance(l["lt"], str) else next(iter(l["lt"])), l["dir"] != "Back") for l in row["lane_specs_ltr"]], rules["widths"]
         usual = lambda t: widths.get(self.kind, widths["Driving"]) if t == "Driving" else widths.get(t, 1.0)
         self.foot = all(t in FOOT | {"Sidewalk"} for t, _ in said)

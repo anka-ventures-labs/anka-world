@@ -43,7 +43,10 @@ static func picture(path: String) -> ImageTexture:
 	var kept: ImageTexture = _shared[path].get_ref() if _shared.has(path) else null
 	if kept: return kept
 	var image := Image.new()
-	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+	var data := FileAccess.get_file_as_bytes(path)
+	# Bark is a JPEG: WebP would halve the colours, and two of them are the way its relief faces.
+	var jpeg := data.size() > 2 and data[0] == 0xff and data[1] == 0xd8
+	if (image.load_jpg_from_buffer(data) if jpeg else image.load_webp_from_buffer(data)) != OK: return null
 	image.generate_mipmaps()
 	kept = ImageTexture.create_from_image(image)
 	_shared[path] = weakref(kept)
@@ -119,7 +122,8 @@ func _open_kind(kind: String) -> Dictionary:
 		var stem := _material(preload("stem.gdshader"), ends[i][0], ends[i][1])
 		var tone: Array = row.bark_tone
 		stem.set_shader_parameter("tone", Color(tone[0], tone[1], tone[2]))
-		var scan: Array = _barks.get(row.bark, [null, 1.0, 0.0])
+		var own: Array = [picture(_folder.path_join(row.bark_scan[0])), row.bark_scan[1], 0.0] if row.has("bark_scan") else [null, 1.0, 0.0]
+		var scan: Array = _barks.get(row.bark, own)
 		if scan[0]: stem.set_shader_parameter("scan", scan[0])
 		stem.set_shader_parameter("metres", scan[1])
 		stem.set_shader_parameter("rings", scan[2])

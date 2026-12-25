@@ -11,7 +11,7 @@ The leaves are cut apart, set on twigs or fronds, and those on boughs. `addons/a
 | --- | --- |
 | `ID_K.glb.bin` | Variant K at two distances, `near` and `mid`, each of `leaf` and `wood`. `COLOR_0`: how far a corner leans with the plant, its phase, how much sky it sees, how it trembles |
 | `ID.leaf.bin` | 1024 px of twigs, or of a frond, leaflets and stalks. WebP |
-| `far.bin`, `far_n.bin` | Every variant from two sides and from above, and the way each spot faces |
+| `far.bin`, `far_n.bin` | Every variant from two sides and from above, and the way each spot faces. Alpha of the second is 1 for leaves and 0.5 for wood, which lets no light through and keeps its own tone |
 | `planting.json` | Sizes, triangles, which picture is whose |
 
 ## A sheet
@@ -26,12 +26,18 @@ The leaves are cut apart, set on twigs or fronds, and those on boughs. `addons/a
 | --- | --- |
 | `form` | `tree` (boughs that fill an egg, or `tiers` of them), `palm`, `bush`, `hedge` (one metre of it) |
 | `height` `reach` `clear` `bole` | To the top, from stem to rim, to the first bough, radius of the stem |
+| `tiers` | Boughs in `storeys` of so many `boughs`, each as long as `profile` says between the first bough (0) and the top (1). `crowding` below 1 sets them closer toward the top, `loose` out of line, `rise` up or down. `tip`: twigs grow smaller to that share of their size at the top, which ends in a shoot. Without it a conifer has a flat top |
+| `sway` | How much a stem wanders, 0.25. A redwood has 0.08 |
+| `bark_scan` | `{"scan": "metasequoia_bark", "metres": 1.94}`: a folder beside the leaves with scanned bark, and its height. It comes along in `ID.bark.bin`, by the name in `bark`, and `grove.gd` puts it on. Without it stems are smooth |
 | `leaf.tone` | Mean colour of the leaves on a photograph in even light, sRGB. The scan keeps its veins. `flip`: leaves whose stalk was taken for the tip |
 | `twig` `twigs_like` | Metres that one picture of a twig covers, and how leaves sit on it: `leaves` `leaf` `rosettes` `droop` `forks` |
 | `stem` | Radius along a palm's stem from foot (0) to head (1) |
 | `fronds` | `feather` or `fan`, `angle` over the horizon of the youngest and the oldest, `droop` and `hang` by their own weight, `pairs` of leaflets and their size, `rows` that make a leaf full like a brush |
 
-Take the numbers from a photograph with a person or a door beside the plant. Look at `far.bin` before anything else: it shows at a glance whether a kind is itself.
+**Tall trees come out of a laser survey**: `tools/measuring/crowns.py` tells how high they are, where the crown begins and how far it reaches at each height. A photograph from the ground shows none of that.
+**Grow a kind near the size it will stand in.** A game may stretch it by half. A tree of 24 m that stood in for one of 45 had leaves as long as an arm and boughs down to the ground: take two kinds, a young and a tall one.
+
+Otherwise take the numbers from a photograph with a person or a door beside the plant. Look at `far.bin` before anything else: it shows at a glance whether a kind is itself.
 
 **Considered.** Poly Haven and ambientCG have no palm and no tropical street tree (December 2026), and scanned trees have millions of triangles. Tree generators such as Sapling and ez-tree
 make no palms with real leaflets and no pictures for afar. No picture of a leaf was drawn by hand here.
