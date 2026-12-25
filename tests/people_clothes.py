@@ -20,6 +20,13 @@ P, T = patterns.filled(ring, 1.3)
 size = lambda p, t: (lambda u, v: u[:, 0]*v[:, 1]-u[:, 1]*v[:, 0])(p[t[:, 1]]-p[t[:, 0]], p[t[:, 2]]-p[t[:, 0]])/2
 assert abs(np.abs(size(P, T)).sum()-(600-60)) < 1e-6, np.abs(size(P, T)).sum()             # the notch at the top stays out of it
 assert not patterns.Outline(ring).contains_points([[10, 27], [-1, 5]]).any() and patterns.Outline(ring).contains_points([[10, 20]]).all()
+# --- a leg that follows the leg: two made-up panels, narrow at the knee and broad at the hem, whose sewn sides stay equally long
+line = lambda a, b: np.linspace(a, b, 200); flat_ = lambda x: np.c_[x, np.zeros(len(x))]
+leg = lambda x0, wide: dict(curves=[line([x0, 0.], [x0+wide, 0.]), line([x0+wide, 0.], [x0+wide+6, 70.]), line([x0+wide+6, 70.], [x0+wide, 95.]), line([x0+wide, 95.], [x0, 95.]), line([x0, 95.], [x0, 0.])], room=flat_)
+legs = {'pant_f_r': leg(0., 24.), 'pant_b_r': leg(50., 28.)}; patterns.kneed(legs, dict(narrow=.7, hem=1.2)); broad = lambda q, y: np.ptp(np.concatenate([[np.interp(y, *(lambda c: (c[np.argsort(c[:, 1]), 1], c[np.argsort(c[:, 1]), 0]))(q['curves'][i]))] for i in (1, 4)])); long_ = lambda c: np.linalg.norm(np.diff(c, axis=0), axis=1).sum()
+for n, w in (('pant_f_r', 24.), ('pant_b_r', 28.)): assert abs(broad(legs[n], 70*.48)/(w+6*.48)-.7) < .04 and abs(broad(legs[n], .1)/w-1.2) < .04, (n, 'is not narrow at the knee and broad at the hem', broad(legs[n], 34), broad(legs[n], .1))
+assert np.allclose(legs['pant_f_r']['curves'][3], line([24., 95.], [0., 95.])), 'a knee moves the waist'
+assert max(abs(long_(legs['pant_f_r']['curves'][i])-long_(legs['pant_b_r']['curves'][i])) for i in (1, 4)) < .7, 'sides that are sewn together are no longer alike'
 large = patterns.carried(P, T, len(ring), ring*[1.4, 1.1]); a = size(large, T)/size(P, T)
 assert np.abs(large-P*[1.4, 1.1]).max() < 1e-6 and np.abs(a-1.54).max() < 1e-6, (np.abs(large-P*[1.4, 1.1]).max(), a.min(), a.max())          # a plain stretch comes out as one
 bent = ring+np.c_[1.5*np.sin(ring[:, 1]/6), 0*ring[:, 1]]; a = size(patterns.carried(P, T, len(ring), bent), T)/size(P, T); assert a.min() > .5, a.min()          # nothing turns over

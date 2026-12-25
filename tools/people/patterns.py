@@ -81,6 +81,21 @@ def tailed(ps, tail):
         for c in ps[n]['curves']: p = ps[n]['room'](c); u = np.clip(np.abs(p[:, 0])/wide[n], 0, 1)**tail.get('round', 2.6); g = np.clip(1-(p[:, 1]-low)/reach, 0, 1); c[:, 1] += g*g*(3-2*g)*(tail['sides']*u-(tail.get('back', 0) if 'btorso' in n else 0)*(1-u))
 
 
+def kneed(ps, knee):
+    """Legs that follow the leg: at `at` of the way from the fork to the hem they are `narrow` times as wide as cut, at the hem `hem` times. Skinny .7 and .6, flared .7 and 1.2.
+    All panels of a leg narrow at the same heights by the same share, each about its own middle, so what is sewn together stays equally long."""
+    legs = [n for n in ps if n.startswith('pant')]; ends = {}
+    for n in legs:
+        y = np.vstack([ps[n]['room'](c) for c in ps[n]['curves']])[:, 1]; p = np.vstack(ps[n]['curves']); low = y.min()
+        # the fork is where the panel is broadest: seat curve and inner leg meet there
+        h = np.linspace(low, y.max(), 80); w = np.array([np.ptp(p[np.abs(y-q) < (h[1]-h[0])*1.5, 0]) if (np.abs(y-q) < (h[1]-h[0])*1.5).sum() > 1 else 0 for q in h]); ends[n] = low, h[w.argmax()]
+    low, fork = np.mean(list(ends.values()), 0); at, narrow, hem = knee.get('at', .52), knee['narrow'], knee['hem']; ease = lambda t: np.clip(t, 0, 1)**2*(3-2*np.clip(t, 0, 1))
+    share = lambda t: np.where(t < at, 1+(narrow-1)*ease((t-.04)/(at-.04)), narrow+(hem-narrow)*ease((t-at)/(1-at)*.5)*2)
+    for n in legs:
+        P = np.vstack(ps[n]['curves']); y = np.vstack([ps[n]['room'](c) for c in ps[n]['curves']])[:, 1]; hs = np.linspace(low, fork, 40); mid = np.array([(lambda q: (q.min()+q.max())/2 if len(q) else np.nan)(P[np.abs(y-h) < 1.5, 0]) for h in hs]); mid = np.interp(hs, hs[~np.isnan(mid)], mid[~np.isnan(mid)])
+        for c in ps[n]['curves']: h = ps[n]['room'](c)[:, 1]; m = np.interp(h, hs, mid); c[:, 0] = m+(c[:, 0]-m)*share((fork-h)/(fork-low))
+
+
 def necked(ps, neck, open_=0):
     """A neckline of a given size: `wide` from side to side, `front` and `back` how far it dips below the shoulder's inner end, `apart` how far the two sides of an open front stand from each other at the collar. The band of a collar gets the length of the new line. GarmentCode's own depth depends on how sloped the shoulders are."""
     long = lambda c: float(np.linalg.norm(np.diff(c, axis=0), axis=1).sum()); t = np.linspace(0, np.pi/2, 200)
@@ -95,7 +110,7 @@ def necked(ps, neck, open_=0):
 
 
 def garment(name, how, bodies):
-    specs = {w: cut(name, how, w) for w in bodies}; first = bodies[0]; ps = {w: panels(s) for w, s in specs.items()}; [necked(q, how['neck'], how.get('open', 0)) for q in ps.values() if 'neck' in how]; [tailed(q, how['tail']) for q in ps.values() if 'tail' in how]; base = ps[first]; stitches = specs[first].pattern['stitches']; step = how.get('step', 1.3)
+    specs = {w: cut(name, how, w) for w in bodies}; first = bodies[0]; ps = {w: panels(s) for w, s in specs.items()}; [necked(q, how['neck'], how.get('open', 0)) for q in ps.values() if 'neck' in how]; [tailed(q, how['tail']) for q in ps.values() if 'tail' in how]; [kneed(q, how['knee']) for q in ps.values() if 'knee' in how]; base = ps[first]; stitches = specs[first].pattern['stitches']; step = how.get('step', 1.3)
     for w in bodies: assert set(ps[w]) == set(base) and all(len(ps[w][n]['curves']) == len(base[n]['curves']) for n in base), (name, w, 'is cut into other pieces')
     # how many steps each edge has: what is sewn together has as many
     of = {(n, i): (n, i) for n in base for i in range(len(base[n]['curves']))}; find = lambda a: a if of[a] == a else find(of[a]); long = lambda c: float(np.linalg.norm(np.diff(c, axis=0), axis=1).sum())

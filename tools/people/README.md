@@ -349,6 +349,7 @@ A body whose girths are right can still lean and have a belly: the lines from th
 | Tool | Does |
 | --- | --- |
 | `tress.py` | Loose long hair, lock by lock: bends without corners, lies on temple and shoulder, ends in tufts. With `hangs` |
+| `figure.py` | The figure of the pictures on the fitted body: outline read at every height from three sides, trunk and thighs moved to it, what stands out most moves most. `fit` ends with it; `figure` 0 leaves it out; `figure.py NAME off` takes it back. Needs a body whose posture is right: a leaning back is not straightened but bent |
 | `ear.py` | An ear put where the profile has it: it travels round the head and takes the skin along. Up to 36 mm tried |
 | `combed.py` | Sleek hair from a parting (`parted`), behind the ears (`tucked`), before and behind the shoulders (`shoulders`), and hair tied to a tail with its band, strands and wisps (`tail`) |
 | `unworn.py` | Finds glasses in a picture of a face, takes them off and fills in the skin from pictures without them |
@@ -365,7 +366,7 @@ sewn garment is held against.
 
 1. `python outfit.py NAME` finds how the known body stands in `pictures/NAME/body.png` (dressed, from the front, the side and
    the back), tells top, legs and shoes apart by colour, and prints hems, sleeves and widths in centimetres.
-2. Put the cut into `wardrobe.json`. Beside GarmentCode's own names there are `neck`, `tail`, `open`, `turnup` and `finish`, all in
+2. Put the cut into `wardrobe.json`. Beside GarmentCode's own names there are `neck`, `tail`, `knee` (`narrow` and `hem`, shares of the width as cut: skinny .8 and .7, flared .74 and 1.12), `open`, `turnup` and `finish`, all in
    centimetres, `for` (made for these people only) and `shoe` (what the legs fall over). `finish` says where buttons, pocket,
    yoke and pleat sit: read them off the picture.
 3. `patterns.py`, `drape.py`, then `python outfit.py NAME top=GARMENT legs=GARMENT`: the hung garment in the pose of the picture,

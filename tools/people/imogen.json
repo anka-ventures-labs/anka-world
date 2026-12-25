@@ -28,7 +28,8 @@
   ],
   "freckles": 0.8,
   "even_hair": 0.4,
-  "clean": 1
+  "clean": 1,
+  "fringe": "none"
  },
  "uv_mouth": [
   0.425,

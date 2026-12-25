@@ -402,9 +402,9 @@
     "meta.wb": "StraightWB",
     "waistband.width": 0.17,
     "waistband.waist": 1.0,
-    "pants.length": 0.92,
-    "pants.width": 0.93,
-    "pants.flare": 0.95,
+    "pants.length": 0.9,
+    "pants.width": 0.96,
+    "pants.flare": 0.8,
     "pants.rise": 0.72
    },
    "cloth": "denim",
@@ -425,7 +425,81 @@
    ],
    "for": [
     "cass"
-   ]
+   ],
+   "knee": {
+    "narrow": 0.74,
+    "hem": 1.12
+   }
+  },
+  "skinny_jeans": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.0,
+    "pants.length": 0.86,
+    "pants.width": 0.94,
+    "pants.flare": 0.6,
+    "pants.rise": 0.72
+   },
+   "cloth": "denim",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "jeans",
+   "color": [
+    40,
+    41,
+    46
+   ],
+   "for": [
+    "mina"
+   ],
+   "knee": {
+    "narrow": 0.8,
+    "hem": 0.72
+   }
+  },
+  "navy_jeans": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.0,
+    "pants.length": 0.86,
+    "pants.width": 1.0,
+    "pants.flare": 0.64,
+    "pants.rise": 0.72
+   },
+   "cloth": "denim",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3,
+    "heavy": 300,
+    "held": 1.0
+   },
+   "look": "jeans",
+   "color": [
+    38,
+    48,
+    76
+   ],
+   "for": [
+    "imogen"
+   ],
+   "knee": {
+    "narrow": 0.84,
+    "hem": 0.95
+   }
   }
  }
 }

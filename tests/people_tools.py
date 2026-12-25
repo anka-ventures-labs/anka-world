@@ -371,4 +371,20 @@ def strand_is_no_hairline():
 
 try: strand_is_no_hairline(); print('PASS a loose strand is no hairline, a sideburn is')
 except ImportError as e: print('SKIP loose strands:', e)
+
+
+def flat_figure():
+    """A made-up trunk, an oval 30 by 20 cm all the way up, is given a waist, a bust and a seat, and nothing else happens to it."""
+    from figure import moved
+    hs = np.arange(.8, 1.4, .005); y, a = np.meshgrid(np.linspace(.8, 1.395, 120), np.linspace(0, 2*np.pi, 96, endpoint=False), indexing='ij'); P = np.c_[.15*np.sin(a).ravel(), y.ravel(), .10*np.cos(a).ravel()]; hump = lambda at, wide, much: much*np.exp(-((hs-at)/wide)**2)
+    wide, front, back = hump(.86, .05, .02)-hump(1.05, .05, .02), hump(1.25, .04, .025), hump(.88, .05, .02); Y = moved(P, np.ones(len(P)), hs, wide, front, back); row = lambda h: np.abs(P[:, 1]-h) < .003
+    for h, w, f, b in ((.86, .17, .10, None), (1.05, .13, .10, .10), (1.25, .15, .125, .10), (.88, None, .10, .12)):
+        q = Y[row(h)]; got = np.abs(q[:, 0]).max(), q[:, 2].max(), -q[:, 2].min()
+        for g, t, n in zip(got, (w, f, b), ('broad', 'deep before', 'deep behind')): assert t is None or abs(g-t) < .0025, 'at %.2f m the trunk is %.1f cm %s from its middle, not %.1f' % (h, 100*g, n, 100*t)
+    assert np.abs(Y[:, 1]-P[:, 1]).max() < 1e-12, 'heights change'
+    half = moved(P, np.where(P[:, 1] > 1.1, 0., 1.), hs, wide, front, back); assert np.array_equal(half[P[:, 1] > 1.1], P[P[:, 1] > 1.1]), 'points that take no part are moved'
+    side = Y[row(1.25)]; inner = np.abs(side[:, 0]) > .12; assert np.abs(Y-P)[row(1.25)][inner, 2].max() < .012, 'the flanks go forward with the bust'
+
+
+flat_figure(); print('PASS a trunk is given a waist, a bust and a seat, and keeps its height and its flanks')
 print('PEOPLE TOOLS OK')

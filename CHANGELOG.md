@@ -843,4 +843,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/people/ear.py`: an ear travels round the head to where the profile has it, and the skin follows. Moved in a straight line inside a narrow rim it folded the cheek.
 - `picture.fringe` "none": the skin step no longer cuts the brows of people without a fringe. Lashes do not run into skin that nobody saw.
 - Hair tied back: loose strands narrower than 22 mm are no hairline, locks begin as a few hairs and lie flat, and the strands that frame the face are finer and start at the hairline.
-- One person refitted from the side. `flared_jeans` in the wardrobe is a stand-in: the legs bulge, and it has no flare from the knee yet.
+- `figure.py`: the body model draws everybody towards the average, and five women in a row came out flat. The outline of the pictures is read at every height and the body moved to it. The breadth of hips to waist went from 1.50 to 1.68
+  to 1.60 to 1.84; in the pictures it is 1.61 to 1.86.
+- `snug` beside `tee`: the same shirt close to the skin with a lower neck. The loose one hangs from the bust and hides a waist.
+- `knee` in the wardrobe: legs that are narrow at the knee, for skinny, straight and flared trousers. `flared_jeans`, `skinny_jeans` and `navy_jeans` are cut with it.

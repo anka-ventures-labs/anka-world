@@ -26,7 +26,7 @@ def outline(b, name):
     X, B = b['X'], b['B']; x, y, z = np.abs(X[:, 0]), X[:, 1], X[:, 2]; lead = lambda *w: B[:, [i for i, n in enumerate(NAMES) if any(k in n for k in w)]].sum(1)
     neck, sh, hip = at(b, 'Neck'), at(b, 'LeftUpperArm'), at(b, 'LeftUpperLeg'); front = np.clip((z-neck[2])/.03+.5, 0, 1); size = sh[0]/.17
     trunk = np.clip(lead('Hips', 'Spine', 'Chest', 'Shoulder', 'UpperLeg', 'UpperArm', 'Neck'), 0, 1); f = np.where(trunk > .5, -1., 1.); f = np.maximum(f, hip[1]-.092-y)        # tucked in: well below any waistband, above where the legs part
-    arm = lead('UpperArm'); a, deep, back, top = {'tank': (.076*size, .098, .05, neck[1]+.02), 'tee': (.080*size, .062, .022, neck[1]+.022)}[name]
+    arm = lead('UpperArm'); a, deep, back, top = {'tank': (.076*size, .098, .05, neck[1]+.02), 'tee': (.080*size, .062, .022, neck[1]+.022), 'snug': (.088*size, .088, .034, neck[1]+.018)}[name]
     d = deep*front+back*(1-front); f = np.maximum(f, np.where(y > top, a-x, (1-np.hypot(x/a, np.minimum(y-top, 0)/d))*np.minimum(a, d)))      # the neckline
     if name == 'tank':
         pit = sh[1]-.085; wide = np.interp(y, [pit-.035, pit, pit+.05, sh[1]], [.4, .152*size, .126*size, .122*size]); f = np.maximum(np.maximum(f, x-wide), (arm-.30)*.2)            # the armholes

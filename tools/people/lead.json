@@ -44,7 +44,8 @@
    "calf_cm": 39.0,
    "neck_cm": 34.5
   },
-  "sheet_weight": 4.0
+  "sheet_weight": 4.0,
+  "figure": 0
  },
  "uv_mouth": [
   0.425,

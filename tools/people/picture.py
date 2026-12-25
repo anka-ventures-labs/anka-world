@@ -96,7 +96,8 @@ def body(NAME, how, picture='suit', known=False):
     for i in range(3):
         c = (a*255).astype(np.uint8).copy(); r = rim(s[i])[2]; e = r ^ nd.binary_erosion(r, iterations=1); c[e] = (0, 0, 255); y, x = np.where(masks[i]); show.append(cv2.resize(c[y.min()-5:y.max()+5, int((x.min()+x.max())/2)-230:int((x.min()+x.max())/2)+230], None, fx=1.6, fy=1.6))
     h = min(x.shape[0] for x in show); cv2.imwrite('picture_body.png', np.hstack([x[:h] for x in show]))
-    if known: return p.numpy().astype(float), a, masks, [dict(shift=shift[i].detach().numpy(), size=float(size), far=float(far), eye=float(eye)) for i in range(3)]
+    import figure
+    if known: return p.numpy().astype(float)+figure.of(NAME), a, masks, [dict(shift=shift[i].detach().numpy(), size=float(size), far=float(far), eye=float(eye)) for i in range(3)]
     P = (q*long).detach().numpy(); I = idc.detach().numpy(); state = lambda P_: m(T(I), T(P_), torch.zeros(1, 72), False)
     with torch.no_grad(): rest, st = state(P); posed, ps = state(q.detach().numpy())
     os.makedirs(ROOT+NAME+'/out', exist_ok=True); np.savez(ROOT+NAME+'/person.npz', P=rest[0].numpy()/100, F=like['F'], part=part, pose=P, posture=q.detach().numpy(), idc=I, ex=np.zeros((1, 72), np.float32), state=st[0].numpy(), rstate=st[0].numpy(), rest=rest[0].numpy()/100, size=like['size'], neck=like['neck'], metre=float(size))
@@ -236,7 +237,8 @@ def head(NAME, how):
 
 def whole(NAME, how):
     """The face on the body, eyeballs behind the lids, and rest.npz as shape.py writes it."""
-    import shutil
+    import shutil; import figure
+    if os.path.exists(ROOT+NAME+'/figure.npz'): os.remove(ROOT+NAME+'/figure.npz'); print('the figure is gone with the old body: run figure.py', NAME)
     W = dict(np.load(ROOT+NAME+'/person.npz', allow_pickle=True)); Z = np.load(ROOT+NAME+'/face_fit.npz'); D = dict(np.load(ROOT+how['like']+'/rest.npz', allow_pickle=True)); X, F, part = Z['X'].copy(), W['F'], W['part']; state = W['state'].astype(float); J = state[ON, :3]/100; tips = np.array([state[ix(v), :3]/100 for v in TIPS.values()]); caps = np.load('data/mhr_eyes.npz'); eyes = {k: D[k] for k in D if k.startswith('eye_')}
     from scipy.optimize import least_squares
     c = {}
@@ -287,6 +289,7 @@ def fit(NAME, how, rounds=2, necks=2):
         for n in ('rib_cm', 'hip_cm', 'waist_cm', 'chest_cm', 'inseam_cm', 'neck_cm', 'ankle_cm', 'biceps_cm', 'forearm_cm'):
             if n in off and abs(off[n]) > .4: aim[n] = round(aim.get(n, want[n])+float(np.clip(off[n], -1.5, 1.5)), 2)
         d = json.load(open(f)); d['picture'] = how; json.dump(d, open(f, 'w'), indent=1)
+    if how.get('figure', 1) and how.get('sheet'): import figure; figure.shape(NAME)          # girths are right by now, and the figure is flat
 
 
 def ears(X, part, box, Z):
