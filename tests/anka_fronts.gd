@@ -67,9 +67,13 @@ func _initialize():
 	var dyed: Dictionary = styles.duplicate(true)
 	var first: String = dyed.palettes.keys()[0]
 	dyed.palettes[first].flood_tone = "#0000ff"
+	dyed.palettes[first].curtains = 0.25
 	lamps._tables(dyed, null)
 	var paint: Image = lamps._solid.get_shader_parameter("anka_front_paint").get_image()
 	check(paint.get_pixel(22, 0).is_equal_approx(Color(0, 0, 1, 1)), "the floodlight has another colour: %s" % paint.get_pixel(22, 0))
+	lamps._tables(styles, null)
+	var silent: Image = lamps._solid.get_shader_parameter("anka_front_paint").get_image()
+	check(is_equal_approx(paint.get_pixel(15, 0).a, 0.75) and silent.get_pixel(15, 0).a == 0.0, "windows without curtains: %s where a palette asks for three in four, %s where it says nothing" % [paint.get_pixel(15, 0).a, silent.get_pixel(15, 0).a])
 	# In a town a sign and the room behind it agree, so every sign of a pack names a trade that has been drawn.
 	var drawn := Array(DirAccess.get_files_at("res://assets/goods/shops")).filter(func(file): return file.ends_with(".shelves.bin")).map(func(file): return file.trim_suffix(".shelves.bin"))
 	drawn += JSON.parse_string(FileAccess.get_file_as_string("res://assets/goods/shops/rooms/rooms.json")).kinds

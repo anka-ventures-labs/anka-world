@@ -1141,3 +1141,6 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - `lighting/foot.gd` for whatever else stands: `plant(Foot.upright(radius, high), poses)`, `follow(eye)`. `vehicles/ground_shade.gdshader` has moved to `lighting/foot.gdshader`. `car.under` is a box, with its extent in `custom_aabb`.
 - Costs one draw for all light copies, one for posts and one for trunks, and a copy of the picture's depth if nothing else has asked for one. 300 light copies in view: 13 draws in place of 12, and 3 to 5 % more time in software. Not timed on a real graphics card.
 - Not in the pictures that paint mirrors, which have no depth to read. In the browser's renderer it does not know the sun, and is as dark on sunlit road.
+## Windows without curtains · 25 December 2026
+
+- Asked for: `curtains` in a palette of `fronts`, from 1, as before, to 0. Three rooms in four had something drawn before the window, whatever the house. On two photographs of a row of new shophouses none of some thirty upper windows has any, and they are evenly dark.
