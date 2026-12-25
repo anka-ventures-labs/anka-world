@@ -382,7 +382,7 @@ float anka_room_along(float x, float wide, float dice, out float whole) {
 
 // The room behind the glass at `p`, looking along `d` (z into the wall), in a box `w` by `h` by `deep`.
 // `night` returns the light of its lamps through the curtain, so that a window glows by what is in it.
-vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share) {
+vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share, float bare) {
 	vec2 id = vec2(seed * 917.0, seed * 331.0 + 3.0);
 	float a = anka_dice(id), b = anka_dice(id + 5.1), c = anka_dice(id + 9.7), e = anka_dice(id + 17.3);
 	bool on = a < share;
@@ -390,6 +390,7 @@ vec3 anka_room(vec2 p, vec3 d, vec3 size, float seed, float share) {
 	// Curtains hang a hand behind the glass: open, half drawn or shut, white, grey or coloured.
 	vec2 q = p + d.xy / d.z * 0.15;
 	float open = b < 0.28 ? 0.0 : (b < 0.75 ? mix(0.35, 0.85, c) : 1.0);
+	if (anka_dice(id + 29.3) < bare) open = 2.0;
 	float across = abs(q.x / size.x - 0.5) * 2.0;
 	float fold = 0.82 + 0.18 * sin(q.x * 38.0 + 3.0 * sin(q.x * 5.0 + seed * 40.0));
 	vec3 cloth = mix(vec3(0.62, 0.59, 0.53), mix(vec3(0.42, 0.40, 0.38), vec3(0.55, 0.45, 0.33), step(0.5, c)), step(0.55, e)) * fold;

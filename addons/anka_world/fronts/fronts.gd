@@ -303,8 +303,8 @@ func _tables(styles: Dictionary, scans: RefCounted) -> void:
 			color.a = float(said[1]) if slot in ["glass", "clear", "light", "led", "led b"] else float(names.find(said[1]))
 			if color.a < 0.0: push_error("Palette %s wants the skin %s, which is not there" % [key, said[1]])
 			paint.set_pixel(Cells.SLOTS[slot], row, color)
-		# Column 15 holds numbers: how much of the house is lived in, how old its paint is, and how strongly it is floodlit.
-		paint.set_pixel(15, row, Color(palette.get("lived", 1.0), palette.get("age", 0.15), palette.get("flood", 0.0), 0.0))
+		# Column 15 holds numbers: how much of the house is lived in, how old its paint is, how strongly it is floodlit, and how many of its rooms have nothing to draw before the window.
+		paint.set_pixel(15, row, Color(palette.get("lived", 1.0), palette.get("age", 0.15), palette.get("flood", 0.0), 1.0 - float(palette.get("curtains", 1.0))))
 		# Column 22 is the colour of the floodlight, which is that of the strips unless `flood_tone` says so.
 		var flood := Color(str(palette.get("flood_tone", palette.get("light", ["ffffff"])[0]))).srgb_to_linear()
 		paint.set_pixel(22, row, flood)

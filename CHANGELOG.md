@@ -1131,3 +1131,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - `fronts`: `lights` and `lights_up` for windows with thin bars, `own` for a part of a town, `lie()` for a world that moves. Towns with the same walls share their scans, and scans of two sizes may lie together.
 - `tools/measuring/lidar.py` keeps its connections open: 45 seconds for what took more than six minutes.
 - Known from 358 houses beside Highway 1 in Big Sur. `tests/lone_houses.py` builds a wooded hillside and a plain whose map is wrong.
+
+## Windows without curtains · 25 December 2026
+
+- Asked for: `curtains` in a palette of `fronts`, from 1, as before, to 0. Three rooms in four had something drawn before the window, whatever the house. On two photographs of a row of new shophouses none of some thirty upper windows has any, and they are evenly dark.
