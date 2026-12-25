@@ -142,6 +142,31 @@ func parked(town: Town, name: String) -> void:
 	var few: Array = runs.call(0.7)
 	var usual: Array = runs.call(0.22)
 	check(few[1] * 2 < usual[1] and absf(few[0] - usual[0]) < 0.2 * usual[0], "%s: %d long rows among %d cars, and %d among %d as it was" % [name, few[1], few[0], usual[1], usual[0]])
+	# Whoever stands half on the kerb on two wheels has both of them on the ground, on one side of it.
+	var twos := Parked.new()
+	twos.passes = 0.0
+	twos.setup(net, town.footing, 6, {"a": 0.8}, [BIKE.merged({"two_wheels": true})])
+	for lane in net.lanes: twos.share[lane.get("kind", "")] = 0.8
+	var hang := 0
+	var stood := 0
+	for id in net.lanes.size():
+		if net.is_turn(id) or net.length(id) < 40.0: continue
+		for scooter in twos.row(id):
+			stood += 1
+			for end in [-0.5, 0.5]:
+				var wheel: Vector3 = scooter.at * Vector3(0, 0, BIKE.axles * end)
+				hang += int(absf(wheel.y - town.footing.floor_height_at(wheel)) > 0.02)
+	# One in a hundred has a wheel right on the edge of a kerb.
+	check(stood > 5 and hang * 100 <= stood * 2, "%s: %d wheels of %d scooters hang over the ground or are in it" % [name, hang, stood])
+	# On a slope a car leans as the street does, and not by as much again.
+	var steep := 0.0
+	for id in net.lanes.size():
+		if net.is_turn(id) or net.length(id) < 40.0: continue
+		for car in one.row(id):
+			var tail: Vector3 = car.at * Vector3(0, 0, CAR.axles * 0.5)
+			var nose: Vector3 = car.at * Vector3(0, 0, -CAR.axles * 0.5)
+			steep = maxf(steep, absf((tail.y - nose.y) - (town.footing.base(tail.x, tail.z) - town.footing.base(nose.x, nose.z))))
+	check(steep < 0.09, "%s: a parked car leans %.2f m more from end to end than its street" % [name, steep])
 	# The same town with its lanes numbered the other way round has the same cars in the same places.
 	var other = renumbered(town.folder)
 	var three := Parked.new()

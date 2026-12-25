@@ -197,7 +197,7 @@ func _go_on(it: Dictionary, spots: int) -> int:
 				var y: float = ground.floor_height_at(flat.origin)
 				fits = not net.passing({"pose": Transform3D(flat.basis, Vector3(flat.origin.x, 0.0 if is_nan(y) else y, flat.origin.z)), "half": Vector2(kind.width, kind.length) * 0.5}, 0.95).has(id)
 			if fits and _free(flat, Vector2(kind.width, kind.length) * 0.5, id) and not _touches(flat, kind, out):
-				var at: Transform3D = Underfoot.ride(ground, flat, kind.get("axles", kind.length * 0.6), kind.width)
+				var at: Transform3D = Underfoot.stand(ground, flat, kind)
 				var dice := random.randf()
 				# A kerb that runs in under one wheel, as at a corner.
 				if not on_road or absf(at.basis.x.y) < 0.035: 

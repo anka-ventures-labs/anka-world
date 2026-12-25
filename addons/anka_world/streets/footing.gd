@@ -453,8 +453,9 @@ static func _crosses(a: Vector2, b: Vector2, half: Vector2) -> bool:
 	return low <= high
 
 
-## The same pose on the ground, tilted as its four wheels stand.
+## The same pose on the ground, tilted as its four wheels stand, and only by that: a pose that follows the slope already is laid level first.
 func ride(pose: Transform3D, axles: float, width: float) -> Transform3D:
+	pose = Transform3D(Basis.looking_at(Vector3(-pose.basis.z.x, 0, -pose.basis.z.z)), pose.origin)
 	var y := PackedFloat32Array()
 	for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(-1, 0, 1), Vector3(1, 0, 1)]:
 		var p := pose * (corner * Vector3(width, 0, axles) * 0.5)
@@ -462,5 +463,5 @@ func ride(pose: Transform3D, axles: float, width: float) -> Transform3D:
 		var h := floor_height_at(p)
 		y.append(base(p.x, p.z) if is_nan(h) else h)
 	var ahead := -pose.basis.z * axles + Vector3.UP * (y[0] + y[1] - y[2] - y[3]) * 0.5
-	var right := pose.basis.x * width + Vector3.UP * (y[1] + y[3] - y[0] - y[2]) * 0.5
+	var right := pose.basis.x * maxf(width, 0.01) + Vector3.UP * (y[1] + y[3] - y[0] - y[2]) * 0.5
 	return Transform3D(Basis.looking_at(ahead, right.cross(ahead)), Vector3(pose.origin.x, (y[0] + y[1] + y[2] + y[3]) * 0.25, pose.origin.z))

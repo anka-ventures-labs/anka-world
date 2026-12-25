@@ -1097,3 +1097,10 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Pictures from afar stay as they are: grown plants are painted as strokes, and for scans only the way a corner faces counts, which was right.
 - **Whoever grew plants of their own turns them**: `python3 -m tools.planting.mesh game/assets/plants/*/*.glb.bin`, no scans needed. In Bixby these are the redwoods, alders and cypresses, ten files. A plain model from elsewhere is not touched.
 - `tests/planting.py` looks at the wood of every plant file that is given away.
+
+## Scooters stand on their two wheels · 25 December 2026
+
+- **Changes parked and driven two-wheelers without asking.** The ground was asked for a height under four corners, as for a car. A scooter half on the pavement stood at the mean of both, 6 cm over the road or as deep in the pavement: of 4,820 wheels in Ocean Park 610 hung in the air and 3,494 were sunk by 2 cm or more. Now 11 are, on the
+  very edge of a kerb.
+- `Fleet.kinds()` says `two_wheels` of whatever has all wheels in its middle, by its sheet, and `Underfoot.stand(ground, pose, kind)` goes by that. `Footing.ride()` takes a width of 0.
+- **On a slope parked cars leaned twice as steeply as their street**, up to 20 cm from one end to the other at one in ten. `parked.gd` gave `ride()` a pose that followed the slope already. It lays every pose level first now. Flat towns see no change.

@@ -903,7 +903,7 @@ func along(v: Dictionary, metres: float) -> Vector3:
 
 ## Where it stands and which way it faces, both axles on its lane.
 func pose(v: Dictionary) -> Transform3D:
-	if v.loose: return Underfoot.ride(ground, v.loose.pose, v.kind.axles, v.kind.width) if ground else v.loose.pose
+	if v.loose: return Underfoot.stand(ground, v.loose.pose, v.kind) if ground else v.loose.pose
 	# Asked for four times a frame, by whoever draws it, passes it and walks past it. Many stand.
 	var next: int = v.plan[0] if not v.plan.is_empty() else -1
 	var was: Array = v.get("stood", NOWHERE)

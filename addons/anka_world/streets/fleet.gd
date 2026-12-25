@@ -147,6 +147,8 @@ static func kinds(models: Array) -> Array:
 		var sheet: Dictionary = Car.sheet_of(row.folder)
 		var size: Array = row.get("size", sheet.get("size", [4.5, 1.85, 1.5]))
 		var kind := {"model": i, "length": size[0], "width": size[1], "axles": row.axles if row.has("axles") else Car.axles(sheet) * size[0] / sheet.size[0]}
+		# A scooter that stands half over a kerb has both wheels on one side of it.
+		kind.two_wheels = sheet.get("parts", {}).values().all(func(p): return p.get("role") != "wheel" or absf(p.pivot[0]) < 0.05) if sheet.get("parts") else false
 		for key in row:
 			if key not in NOT_KIND: kind[key] = row[key]
 		out.append(kind)

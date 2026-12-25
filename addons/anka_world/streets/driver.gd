@@ -332,7 +332,7 @@ func stand(dt: float) -> Transform3D:
 		var high := Underfoot.elsewhere(ground, pose.origin.x, pose.origin.z)
 		_drawn = Transform3D(_drawn.basis, Vector3(pose.origin.x, _drawn.origin.y if is_nan(high) else high, pose.origin.z))
 		return _drawn
-	var now: Transform3D = Underfoot.ride(ground, pose, kind.axles, kind.width)
+	var now: Transform3D = Underfoot.stand(ground, pose, kind)
 	var share := 1.0 if _fresh else 1.0 - exp(-18.0 * dt)
 	_fresh = false
 	var up := _drawn.basis.y.lerp(now.basis.y, share).normalized()

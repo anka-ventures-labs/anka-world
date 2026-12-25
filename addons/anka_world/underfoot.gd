@@ -85,3 +85,8 @@ static func elsewhere(ground: Object, x: float, z: float) -> float:
 
 static func ride(ground: Object, pose: Transform3D, axles: float, width: float) -> Transform3D:
 	return ground.ride(pose, axles, width) if ground.has_method("ride") else pose
+
+
+## The same for a kind of vehicle as fleet.gd's kinds() has it: a car on four wheels, whatever has `two_wheels` on the line in its middle.
+static func stand(ground: Object, pose: Transform3D, kind: Dictionary) -> Transform3D:
+	return ride(ground, pose, kind.get("axles", kind.length * 0.6), 0.0 if kind.get("two_wheels", false) else kind.width)

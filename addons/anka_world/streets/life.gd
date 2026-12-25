@@ -15,6 +15,7 @@ extends Node3D
 const Around := preload("around.gd")
 const Fleet := preload("fleet.gd")
 const Parked := preload("parked.gd")
+const Underfoot := preload("../underfoot.gd")
 const Strollers := preload("strollers.gd")
 const Traffic := preload("traffic.gd")
 const Crowd := preload("../people/crowd.gd")
@@ -191,7 +192,7 @@ func _stand(eye: Vector3, at_once: bool) -> void:
 		if not _ways.has(i): _ways[i] = Parked.make_way(traffic.net, town.footing, Transform3D(Basis(Vector3.UP, row[3]), Vector3(at.x, 0, at.z)), Vector2(kind.width, kind.length) * 0.5, parked.passes) if parked.passes > 0.0 else Transform3D(Basis(Vector3.UP, row[3]), Vector3(at.x, 0, at.z))
 		var flat: Transform3D = _ways[i]
 		if not flat.origin.is_finite(): continue
-		_put({"id": "life before %d" % i, "model": kind.model, "at": town.footing.ride(flat, kind.get("axles", kind.length * 0.6), kind.width), "awake": false}, Vector3(kind.width, 1.6, kind.length), eye)
+		_put({"id": "life before %d" % i, "model": kind.model, "at": Underfoot.stand(town.footing, flat, kind), "awake": false}, Vector3(kind.width, 1.6, kind.length), eye)
 	for i in _stands.size():
 		var row: Array = _stands[i]
 		var at := Vector3(row[0], row[1], row[2])
