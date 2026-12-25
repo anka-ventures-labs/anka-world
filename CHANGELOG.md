@@ -774,3 +774,10 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - For the grounds of this repository nothing changes but the cost, measured in turns on the cloud machine: a driver's `stand()` takes 9.1 us instead of 8.9, once a frame, a walker's step 7 as before, and handing a ground over 2 to 3 instead of 0.3.
 - `tests/anka_underfoot.gd` asks 15,000 places of three towns and two coasts, among them walls, decks with land below and ground past the edge of the map, whether what `footing.gd` and `land.gd` say fits together, and tries grounds that
   leave out one thing or another.
+
+## A drape hides its sheer · 25 December 2026
+
+- `handling/drape.gdshader` is opaque. It wrote `ALPHA`, so in the Compatibility renderer on Apple and phone chips the sheer behind it was drawn in front. Forward+ and software renderers looked right.
+- `handling/sheer.gdshader` draws every sheer. One without `daylight: true` looks as before.
+- `tests/anka_curtains_views.gd` paints the sheer red and looks at the drape. It fails on the shader before this, in Compatibility on a Mac.
+- Two lessons: this one, and lamps that a VoxelGI takes although their bake mode says no.
