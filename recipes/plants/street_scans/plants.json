@@ -556,9 +556,9 @@
    ],
    "height": 1.7,
    "reach": 0.95,
-   "sprays": 260,
-   "sprays_mid": 60,
-   "twigs": 30,
+   "sprays": 200,
+   "sprays_mid": 95,
+   "twigs": 18,
    "leaf_size": 1.2,
    "leaf": {
     "tone": [
@@ -581,7 +581,16 @@
      ]
     }
    ],
-   "from": "estimate, as in data/green.json of Ocean Park"
+   "from": "estimate, as in data/green.json of Ocean Park",
+   "wood": [
+    "searsia_lucida"
+   ],
+   "bark_tone": [
+    0.4,
+    0.34,
+    0.28
+   ],
+   "gap": 0.08
   },
   "bloom": {
    "form": "hedge",

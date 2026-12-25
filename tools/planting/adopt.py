@@ -204,6 +204,9 @@ class Tree:
         wanted = sheet.get("nodes")
         parts = set_out(nodes, sheet["together"]) if "together" in sheet else [p for n, ps in nodes.items() if not wanted or n in wanted for p in ps]
         if not parts: raise SystemExit(f"{name} has none of {wanted}. It has {', '.join(nodes)}")
+        # A trunk that shares its picture with leaves is wood all the same: `wood` names its material.
+        for p in parts:
+            if p.name in sheet.get("wood", []): p.leaf, p.skin = False, scan.Skin(p.skin.colour, p.skin.slope, None, p.skin.scale, p.skin.offset)
         if not any(p.leaf for p in parts):
             # Leaves cut out as triangles need no opacity.
             for p in parts: p.leaf = True
@@ -229,6 +232,8 @@ class Tree:
         self.lines = []
         if stem:
             self.lines = follow(stem[1].only(stem[2]), sheet["height"] / 60, np.zeros(3))
+            # A shrub of many stems has none that carries the others: they all begin at its foot.
+            if not self.lines: self.lines = [(np.array([[0, 0, 0], [0, 0.02, 0]]) * sheet["height"], np.full(2, 0.004 * sheet["height"]))]
             # Knots and stubs are not boughs.
             long = lambda l: np.linalg.norm(np.diff(l[0], axis=0), axis=1).sum()
             self.lines = self.lines[:1] + [l for l in self.lines[1:] if long(l) > 0.05 * sheet["height"]]
@@ -249,7 +254,7 @@ class Tree:
                 for one in left:
                     gap = tree.query(one.p)
                     k = gap[0].argmin()
-                    if gap[0][k] > 0.02 * sheet["height"]: later.append(one)
+                    if gap[0][k] > 0.03 * sheet["height"]: later.append(one)
                     else:
                         # A small piece is one twig. A large one is a bough with all that forks from it.
                         grown = follow(one, np.ptp(one.p, 0).max() / (7 if len(one.t) < 3000 else 25), one.p[k], 4)[:1 if len(one.t) < 3000 else 8]
@@ -543,6 +548,7 @@ def spray(plant, air, foot, ahead, face, long, wide, region, near, phase, flutte
 
 def bare(tree, sheet):
     """Boughs that lead to leaves, and those that bear such a bough. What grew below the crown was cut off when the tree was planted."""
+    if not tree.lines: return []
     slack, leaves, lines = 0.025 * sheet["height"], cKDTree(tree.at), tree.lines
     keep = [k == 0 or l[:, 1].max() > 1.2 * sheet.get("clear", 0) and leaves.query(l[-1])[0] < 0.05 * sheet["height"] for k, (l, _) in enumerate(lines)]
     # For each bough the one that it begins on.

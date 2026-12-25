@@ -38,6 +38,7 @@ along its twig and joined to a bough. How much sky a corner sees is counted thro
 | `sprays` `sprays_mid` `full` `full_mid` `twigs` | Cards near by and a street away, how much larger than their leaves, and how many boughs are drawn |
 | `leaf_size` `cover` `dark` | Larger leaves than in the scan, how well filled a card should be, and how dark leaves are behind others |
 | `keep` `together` | For plants of a few large leaves: triangles near and far, each leaf bent as it was scanned. Several plants of the scan as one: `[node, x, z, turn, size]` |
+| `nodes` `wood` | Which plants of a scan that holds several, and the names of materials that are wood although they share a picture with leaves |
 | `leaf.scan` | In a `bush`, `hedge` or `tree` that is grown, a scan's name here dresses it in sprays of that scan (`height` of the scan and into how many `sprays` it falls). `leaf.flower` is the colour of its petals |
 
 A `hedge` with `round` has round shoulders. Its picture shows `wall` metres, and with 2 every seed takes another part, so that a long row does not beat every metre.
