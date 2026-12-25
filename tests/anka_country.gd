@@ -43,12 +43,18 @@ class Bay:
 	func floor_height_at(_p: Vector3) -> float: return 0.0
 
 
+# Level country without an end.
+class Steppe:
+	func height_at(_x: float, _z: float) -> float: return 0.0
+	func floor_at(_x: float, _z: float) -> float: return 0.0
+
+
 # A yard of 144 metres between walls, on soil or on the pavement of a town.
 class Yard:
 	extends "res://addons/anka_world/streets/footing.gd"
 	var paved := false
 	func _init() -> void:
-		beyond = self
+		beyond = Steppe.new()
 		_streets = {Vector2i(500, 0): true}
 	func kind(_x: float, _z: float) -> int: return RAISED if paved else NOTHING
 	func opens(_from: Vector3, to: Vector3, _radius: float, _step: float, _without := []) -> bool: return maxf(absf(to.x), absf(to.z)) < 72.0

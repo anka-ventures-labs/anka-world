@@ -809,3 +809,8 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 ## A held thing comes all the way back to the hand · 25 December 2026
 
 - `handling/handling.gd`: a thing that had gone out to a surface stopped short of the hand by its last step, 5 to 42 mm in three runs of one check depending on the frame rate, and stayed there while it was tipped or carried on. `tests/anka_handling.gd` fails on the code before this.
+
+## Two changes that met in main · 25 December 2026
+
+- `tests/anka_country.gd`: its yard was its own open country and had no `floor_at`, which `underfoot.gd` asks for since the change before. Each was green by itself; together `country` failed on `main`. The yard lies in a steppe of its own now.
+- `tests/run.sh`: this part of `country` failed without a word. It shows what the engine said.
