@@ -128,6 +128,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 
 ## Tests and builds
 
+- **Jolt counts every triangle in `intersect_shape`.** A car asked for 64 shapes around it, got 64 triangles of its own hull and drove past people as if nobody stood there. A street does the same to a blast. `Blow.around()` puts aside what fills the list and asks again.
+- **A test that says OK may have looked at nothing.** The range's `--break` with a grenade had ended in a script error for days and passed. Print what was seen, and count it.
 - **Godot leaves with 0 after a script error.** Look for `ERROR:` in the output and for a line that says it passed. `tools/play/check.py` does.
 - **An awaited test that breaks hangs.** Always bound the time.
 - **Test in a copy with its own user folder.** Or a test writes over a real trip.

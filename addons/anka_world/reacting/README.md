@@ -1,11 +1,12 @@
 # reacting
 
-People who can be hit. They rock, step to catch themselves, fall, get up the way they lie, hold where it hurts, limp and die. Nothing is random,
-and nobody is hurt here: the game says who limps, who dies and who stays down.
+People who can be hit. They rock, step to catch themselves, fall, get up the way they lie, hold where it hurts, limp and die. Nothing is random.
+Who limps, who dies and who stays down says `bears.gd`, or the game.
 
 | File | Does |
 | --- | --- |
 | `body.gd` | One person: walks, takes blows, falls, gets up. This is what a game uses |
+| `bears.gd` | What a wound, a blast or a car does to somebody, where a game has nothing of its own to say. `body.bears = mine` with `felt(body, blow, part)` and `new_life()`, or `null` |
 | `flinch.gd` | Pain for a moment: a hand on the belly, or bent down over the leg |
 | `ragdoll/` | [godot-active-ragdoll](https://github.com/DanilKhmyrov/godot-active-ragdoll) 09c62fd, MIT: the physical body, its muscles, its balance. Not edited by hand, see [tools/reacting](../../../tools/reacting) |
 
@@ -22,6 +23,9 @@ body.limp = "HurtLeg"                                     # or "HurtStomach", "H
 body.fall(push); body.die(push); body.rise(); body.reset()
 body.fell.connect(...); body.stood_up.connect(...); body.died.connect(...)
 ```
+
+`body.struck(blow)` is all of it at once, for whoever speaks as [blow.gd](../blow.gd) says: `weapons/lands.gd` for shots, blades and grenades, `streets/bumps.gd` for cars. A car's front takes the whole body
+along for as long as it touches, so somebody flies as far as measured people do: 15 m at 50 km/h, where a published case has 16.
 
 What a ray or a blade meets carries the person as `reacting`: `hit.collider.get_meta("reacting")`. That is the character while they stand and
 one of 15 limbs while they are physical, so:

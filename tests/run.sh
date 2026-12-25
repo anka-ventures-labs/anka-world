@@ -319,6 +319,9 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   python3 tests/streets.py "$work"
   "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 town_right >"$work/right.log" 2>&1 & drive=$!
   "${GODOT:-godot}" --headless --path . --script tests/anka_ride.gd -- "$work" >"$work/ride.log" 2>&1 & ride=$!
+  "${GODOT:-godot}" --headless --fixed-fps 60 --path . --script tests/anka_blows.gd -- "$work/town_right" "$work/town_left" "$work/town_high" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA BLOWS OK' "$log"
+  if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
   "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_underfoot.gd -- "$work/town_right" "$work/town_left" "$work/town_high" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA UNDERFOOT OK' "$log"
   if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi

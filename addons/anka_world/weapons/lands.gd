@@ -77,6 +77,7 @@ func bang(sheet: Dictionary, at: Vector3, normal := Vector3.UP, exclude: Array[R
 	for hit in met:
 		var who: Object = Blow.feeler(hit.collider)
 		var key: Object = who if who else hit.collider
+		if who == null and not hit.collider is RigidBody3D: continue
 		if felt.has(key) or hit.collider.is_in_group(Blow.BLASTS) or who and who is Node and who.is_in_group(Blow.BLASTS): continue
 		felt[key] = true
 		var strong: float = HEAP if who and not (hit.collider is RigidBody3D or hit.collider is CharacterBody3D or hit.collider is PhysicalBone3D) else PUSH

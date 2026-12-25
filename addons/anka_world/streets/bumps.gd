@@ -12,6 +12,7 @@ extends RefCounted
 const Blow := preload("../blow.gd")
 const UNDER := 0.16 # metres of air below a car
 const SLOW := 0.6 # m/s below which nobody is hurt and nothing told: one is pushed along
+const BUMPER := 1.1 # m/s that a bumper swallows whole: 2.5 miles an hour into a wall without harm is what the rule for cars asks in the United States, 49 CFR 581, from memory
 const APART := 30 # physics frames without a touch after which it is another blow
 const AGAIN := 3 # frames until a wall that is still in the way is struck again: it takes one or two to come apart
 
@@ -71,7 +72,8 @@ func run(id, before: Transform3D, now: Transform3D, half: Vector2, high: float, 
 				continue
 			met[key] = [frame, frame]
 			var both := mass if weight == INF else mass * weight / (mass + weight)
-			var blow := Blow.of(at, way, 0.5 * both * closing * closing, both * closing, "car", {"on": body, "shape": found.shape, "wide": half.x, "normal": -way, "by": id})
+			var hard := closing * closing - (BUMPER * BUMPER if weight == INF else 0.0)
+			var blow := Blow.of(at, way, 0.5 * both * maxf(hard, 0.0), both * closing, "car", {"on": body, "shape": found.shape, "wide": half.x, "normal": -way, "by": id})
 			var came := Blow.land(blow)
 			if who and who.has_method("carried"): who.carried(way, velocity.length(), box.size, query.transform)
 			bumped.emit(id, blow, came)
