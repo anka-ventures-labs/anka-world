@@ -54,6 +54,9 @@ class Yard:
 	func opens(_from: Vector3, to: Vector3, _radius: float, _step: float, _without := []) -> bool: return maxf(absf(to.x), absf(to.z)) < 72.0
 	func floor_height_at(_p: Vector3) -> float: return 0.0
 	func below(_p: Vector3) -> bool: return false
+	# It is its own open country as well.
+	func height_at(_x: float, _z: float) -> float: return 0.0
+	func floor_at(_x: float, _z: float) -> float: return 0.0
 
 
 func expect(ok: bool, what: String) -> void:
