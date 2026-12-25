@@ -53,7 +53,9 @@ def wanted(kind, files, name, size, heights=False):
     if kind == "hdris":
         return {f"{name}.hdr": at(files["hdri"])["hdr"]}
     main = at(files["gltf"])["gltf"]
-    return {f"{name}.gltf": main, **main.get("include", {})}
+    # The glTF of a plant does not name the picture that says where its leaves are.
+    holes = {f"textures/{name}_{key}_{size}.png": files[key][size]["png"] for key in files if "alpha" in key.lower() and "png" in files[key].get(size, {})}
+    return {f"{name}.gltf": main, **main.get("include", {}), **holes}
 
 
 # Without smaller copies a surface glitters from ten metres on, and a large picture fills the graphics card. Godot makes them, and packs it, only when it is told to.

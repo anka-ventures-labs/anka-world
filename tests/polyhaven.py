@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import polyhaven
 
 CDN = "https://dl.polyhaven.org/file/"
-data = {CDN + n: n.encode() * 9 for n in ("w_diff.jpg", "w_nor.jpg", "w_arm.jpg", "w_disp.png", "w_nor.png", "c.gltf", "c.bin", "c_t.jpg", "s.hdr")}
+data = {CDN + n: n.encode() * 9 for n in ("w_diff.jpg", "w_nor.jpg", "w_arm.jpg", "w_disp.png", "w_nor.png", "c.gltf", "c.bin", "c_t.jpg", "s.hdr", "c_alpha.png")}
 
 
 def file(name):
@@ -26,7 +26,7 @@ def answer(url):
         "info/chair": {"type": 2, "name": "Chair", "authors": {"C": "All"}, "dimensions": [500, 500, 900]},
         "info/sky": {"type": 0, "name": "Sky", "authors": {"D": "All"}},
         "files/wall": {"Diffuse": {"2k": {"jpg": file("w_diff.jpg")}}, "nor_gl": {"2k": {"jpg": file("w_nor.jpg"), "png": file("w_nor.png")}}, "Displacement": {"2k": {"png": file("w_disp.png")}}, "arm": {"2k": {"jpg": file("w_arm.jpg")}}},
-        "files/chair": {"gltf": {"2k": {"gltf": {**file("c.gltf"), "include": {"textures/c_t.jpg": file("c_t.jpg"), "c.bin": file("c.bin")}}}}},
+        "files/chair": {"gltf": {"2k": {"gltf": {**file("c.gltf"), "include": {"textures/c_t.jpg": file("c_t.jpg"), "c.bin": file("c.bin")}}}}, "seat_alpha": {"2k": {"png": file("c_alpha.png")}}},
         "files/sky": {"hdri": {"2k": {"hdr": file("s.hdr")}}},
         "info/bad": {"type": 2, "name": "Bad", "authors": {}},
         "files/bad": {"gltf": {"2k": {"gltf": {**file("c.gltf"), "include": {"../../escape": file("c.bin")}}}}},
@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as work:
     lock = json.loads((folder / "polyhaven.json").read_text())
     assert lock["wall"]["metres"] == [2.1004, 2.0] and lock["wall"]["license"] == "CC0-1.0"
     assert set(lock["wall"]["files"]) == {"wall_diff.jpg", "wall_nor_gl.jpg", "wall_arm.jpg"}
-    assert (folder / "chair/textures/c_t.jpg").is_file() and (folder / "sky/sky.hdr").is_file()
+    assert (folder / "chair/textures/c_t.jpg").is_file() and (folder / "chair/textures/chair_seat_alpha_2k.png").is_file() and (folder / "sky/sky.hdr").is_file()
 
     told = (folder / "wall/wall_nor_gl.jpg.import").read_text()
     assert "mipmaps/generate=true" in told and "normal_map=1" in told and "normal_map=0" in (folder / "wall/wall_diff.jpg.import").read_text()
