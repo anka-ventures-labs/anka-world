@@ -9,7 +9,7 @@ For plants that are known by place and kind, such as street trees. `vegetation/`
 | `leaf.gdshader`, `stem.gdshader`, `far.gdshader` | Their looks. `far_air.gdshader` is the last with its own air, for `thicket.gd`: whatever writes FOG loses the haze of its surroundings. `sway.gdshaderinc` holds the wind and the change of form that all share |
 | `thicket.gd` | The same plants by the hundred thousand, such as the scrub on a hillside. They grow round the eye on other threads, each with its own height, breadth and tone. `open()` again begins anew, and the new materials want light and air again |
 | `growth.gd` | Tells `thicket.gd` what `tools/landscape/growth.py` found in a survey, birds where they can sit (`perches`), the wind how many leaves are near (`leafy`), and which picture shows the ground under trees (`below`) |
-| `lawn.gd`, `lawn.gdshader` | A grid of tufts that travels with the eye, wherever a map from above says lawn or weeds |
+| `lawn.gd`, `lawn.gdshader`, `turf.gdshader` | A grid of tufts that travels with the eye, wherever a map from above says lawn or weeds. With `"turf": FOLDER`, made by `tools/planting/turf.py`, they are photographs of scanned grass, green, half dry and worn in patches (`worn`), for two thirds of the triangles |
 
 ```gdscript
 var grove := Grove.new()

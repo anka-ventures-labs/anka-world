@@ -25,6 +25,7 @@ class Skin:
 
     def __init__(self, colour, slope=None, opacity=None, scale=(1, 1), offset=(0, 0)):
         self.colour, self.slope, self.opacity, self.scale, self.offset = colour, slope, opacity, np.array(scale, float), np.array(offset, float)
+        self.petals = None
 
     def at(self, uv):
         """Colour, opacity and slope at places of the pictures, which repeat."""

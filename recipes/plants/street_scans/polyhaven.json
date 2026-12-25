@@ -41,46 +41,45 @@
    0.5067
   ]
  },
- "calathea_orbifolia_01": {
-  "title": "Calathea Orbifolia 01",
+ "grass_bermuda_01": {
+  "title": "Grass Bermuda 01",
   "by": [
-   "Rico Cilliers",
-   "Rob Tuytel"
+   "Rico Cilliers"
   ],
   "license": "CC0-1.0",
-  "page": "https://polyhaven.com/a/calathea_orbifolia_01",
+  "page": "https://polyhaven.com/a/grass_bermuda_01",
   "kind": "models",
   "size": "2k",
   "files": {
-   "calathea_orbifolia_01.gltf": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/calathea_orbifolia_01/calathea_orbifolia_01_2k.gltf",
-    "sha256": "d6584f61dda3140304152cfcab411ffeb2fe53a90eb642d7a6e993d73ebe9a53"
+   "grass_bermuda_01.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/grass_bermuda_01/grass_bermuda_01_2k.gltf",
+    "sha256": "52e20d25fc126ebb59e724b49baff7a38737d33ce2a245a39796647e8d0b9f34"
    },
-   "textures/calathea_orbifolia_01_diff_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_diff_2k.jpg",
-    "sha256": "05d7612420762e5a52a91c6f94ef454fd1d50feb3543d14f85c1b6219845bf39"
+   "textures/grass_bermuda_01_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_bermuda_01/grass_bermuda_01_nor_gl_2k.jpg",
+    "sha256": "d8a16471065a1206e455d0c4128694b56d265d7cb9908718fc83c581fddb1dc8"
    },
-   "textures/calathea_orbifolia_01_arm_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_arm_2k.jpg",
-    "sha256": "f914f9887c7c6a483aa8036ac6c24818f08b9bbea2a3c4ddbde48bfc91a0e610"
+   "textures/grass_bermuda_01_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_bermuda_01/grass_bermuda_01_diff_2k.jpg",
+    "sha256": "30183c203739dee9812b70f21916fcdcd88719dcfe4fa3270d8ce208369ec933"
    },
-   "textures/calathea_orbifolia_01_nor_gl_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/calathea_orbifolia_01/calathea_orbifolia_01_nor_gl_2k.jpg",
-    "sha256": "ff40a3028646fcb41b9264930b1ce681a3f1673651731ad358fb2153b924788f"
+   "textures/grass_bermuda_01_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/grass_bermuda_01/grass_bermuda_01_arm_2k.jpg",
+    "sha256": "ab8f1a577b768906222f52c7e51855408c795e497344b15e337bf87ec0aabd1f"
    },
-   "calathea_orbifolia_01.bin": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/calathea_orbifolia_01/calathea_orbifolia_01.bin",
-    "sha256": "df1668bcb44914abac046217bbdae9867a3702198f7c374135f2b4456df8b038"
+   "grass_bermuda_01.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/grass_bermuda_01/grass_bermuda_01.bin",
+    "sha256": "b98be48b43afb9d57f6c722d918a49996635064b829b16dc14ef4a48c0f04dae"
    },
-   "textures/calathea_orbifolia_01_Alpha_2k.png": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/calathea_orbifolia_01/calathea_orbifolia_01_alpha_2k.png",
-    "sha256": "ce031190b09dbf9e30b77cf063d17bee48301e2b79abe4af3217c18852cabbd4"
+   "textures/grass_bermuda_01_Alpha_2k.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/grass_bermuda_01/grass_bermuda_01_alpha_2k.png",
+    "sha256": "2750b808598d2c4116e494c20065a2dbf7fba5a098c3ed445772ff6d02ec3d3c"
    }
   },
   "metres": [
-   2.4915,
-   1.1936,
-   0.4243
+   3.1359,
+   1.0735,
+   1.0599
   ]
  },
  "island_tree_01": {
@@ -281,60 +280,6 @@
    19.8291
   ]
  },
- "pachira_aquatica_01": {
-  "title": "Pachira Aquatica 01",
-  "by": [
-   "Rico Cilliers",
-   "Rob Tuytel"
-  ],
-  "license": "CC0-1.0",
-  "page": "https://polyhaven.com/a/pachira_aquatica_01",
-  "kind": "models",
-  "size": "2k",
-  "files": {
-   "pachira_aquatica_01.gltf": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/pachira_aquatica_01/pachira_aquatica_01_2k.gltf",
-    "sha256": "2d42515bb30ecbeeebf19049ff7c7c702d9cd1996ad9b60df1ad40de1a725a29"
-   },
-   "textures/pachira_aquatica_01_bark_diff_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pachira_aquatica_01/pachira_aquatica_01_bark_diff_2k.jpg",
-    "sha256": "00edc71207687a8fb1985e5f8f99309ff7e6b2c7a18819949037120126d94223"
-   },
-   "textures/pachira_aquatica_01_bark_arm_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pachira_aquatica_01/pachira_aquatica_01_bark_arm_2k.jpg",
-    "sha256": "74d02f755dcfd87993d236163adb76146088526a2a984be379767cdfce57cda6"
-   },
-   "textures/pachira_aquatica_01_leaves_nor_gl_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pachira_aquatica_01/pachira_aquatica_01_leaves_nor_gl_2k.jpg",
-    "sha256": "d6593780f816dd901d0bf555c417d074067ea3c4a91be8f1171a504d7789e01d"
-   },
-   "textures/pachira_aquatica_01_bark_nor_gl_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pachira_aquatica_01/pachira_aquatica_01_bark_nor_gl_2k.jpg",
-    "sha256": "e4d6ebea2b74ed81ea4feed71a1ead8e0a7955c44d76d03ffcc45bf09e2b1a16"
-   },
-   "pachira_aquatica_01.bin": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/pachira_aquatica_01/pachira_aquatica_01.bin",
-    "sha256": "a803777635a4744cc304bd936806242d8875430cc588295c9fa2792a64747c8e"
-   },
-   "textures/pachira_aquatica_01_leaves_arm_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pachira_aquatica_01/pachira_aquatica_01_leaves_arm_2k.jpg",
-    "sha256": "343639ae2e0f1577d76b9349ff6033454a5db0c1d5b7b9d6a905245105a912a5"
-   },
-   "textures/pachira_aquatica_01_leaves_diff_2k.jpg": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/pachira_aquatica_01/pachira_aquatica_01_leaves_diff_2k.jpg",
-    "sha256": "2aba98e7553d9bb3186750df320b3543ddd4b26d6932e4d452eef64d6d1c7b37"
-   },
-   "textures/pachira_aquatica_01_leaves_alpha_2k.png": {
-    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/pachira_aquatica_01/pachira_aquatica_01_leaves_alpha_2k.png",
-    "sha256": "579a63e9b680d0660ba996c0279f79e7f86f14060da22a4846f49b476fee74b3"
-   }
-  },
-  "metres": [
-   6.869,
-   0.997,
-   1.9041
-  ]
- },
  "periwinkle_plant": {
   "title": "Periwinkle Plant",
   "by": [
@@ -518,6 +463,48 @@
    2.9214,
    4.2929,
    4.6499
+  ]
+ },
+ "weed_plant_02": {
+  "title": "Weed Plant 02",
+  "by": [
+   "Rico Cilliers",
+   "Rob Tuytel"
+  ],
+  "license": "CC0-1.0",
+  "page": "https://polyhaven.com/a/weed_plant_02",
+  "kind": "models",
+  "size": "2k",
+  "files": {
+   "weed_plant_02.gltf": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/weed_plant_02/weed_plant_02_2k.gltf",
+    "sha256": "9e36ab0b1c3b9e5f80a59d86010e7e17452b2d62952f196860e5631745700bdb"
+   },
+   "textures/weed_plant_02_nor_gl_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/weed_plant_02/weed_plant_02_nor_gl_2k.jpg",
+    "sha256": "ff3d8b27e6c5a342c7f6d78175f8a6b664493229ba3f92cdbcec8a6a51c176f9"
+   },
+   "textures/weed_plant_02_arm_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/weed_plant_02/weed_plant_02_arm_2k.jpg",
+    "sha256": "ad6ce396e06b38c646e7da988767786d73e0228ddf0e6292fcb7544b0e6e3947"
+   },
+   "textures/weed_plant_02_diff_2k.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/weed_plant_02/weed_plant_02_diff_2k.jpg",
+    "sha256": "25e4190cddce367d0e161b24de44873425c2179862faf7878aea49cbdc72c0e7"
+   },
+   "weed_plant_02.bin": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/weed_plant_02/weed_plant_02.bin",
+    "sha256": "2b77b91a881055365a56156e8a131277187f72b82c1d55806bb5b0a5053e5e9d"
+   },
+   "textures/weed_plant_02_Alpha_2k.png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Models/png/2k/weed_plant_02/weed_plant_02_alpha_2k.png",
+    "sha256": "8349b29915497305b2e69b45a5f663e37f6c398379514dfb7ffd3003b07827a9"
+   }
+  },
+  "metres": [
+   2.1253,
+   0.2909,
+   0.0751
   ]
  }
 }

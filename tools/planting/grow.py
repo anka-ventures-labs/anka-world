@@ -437,6 +437,10 @@ def hedge(sheet, seed):
     wall = (0.004, 0.004, 0.996, 0.496)
 
     round_ = sheet.get("round", 0.0)
+    # The picture shows `wall` metres of the face. A hedge of one metre takes its own part of it, every other one mirrored, so that a row does not beat.
+    metres = sheet.get("wall", 1.0)
+    first = dice.uniform(0, 1 - 1 / metres) * (wall[2] - wall[0]) + wall[0] if metres > 1 else wall[0]
+    ends = [first, first + (wall[2] - wall[0]) / metres][::-1 if metres > 1 and seed % 2 else 1]
 
     def core(mesh, wide, high, steps):
         # From the foot of one side over the top to the other foot. `round` is how much of the breadth and height its shoulders take.
@@ -449,13 +453,13 @@ def hedge(sheet, seed):
             n = np.array([0, abs(a[0] - b[0]), (b[1] - a[1]) if a[0] + b[0] > 0 else (a[1] - b[1])])
             out = lambda q: unit([0, max(q[1] - high + r, 0) + 0.25 * r, math.copysign(max(abs(q[0]) - wide + r, 0), q[0])]) if r else unit(n + [0, 0.25 * np.linalg.norm(n), 0])
             # The picture stands upright on both sides and ends on the middle of the top.
-            v = [wall[3] - min(s, far[-1] - s) / max(far[-1] / 2, 0.5) * (wall[3] - wall[1]) for s in far[k:k + 2]]
+            v = [wall[3] - min(s, far[-1] - s) / max(far[-1] / 2, 0.5 * metres) * (wall[3] - wall[1]) for s in far[k:k + 2]]
             p = [[-0.5, a[1], a[0]], [0.5, a[1], a[0]], [0.5, b[1], b[0]], [-0.5, b[1], b[0]]]
             open_ = [0.45 + 0.55 * q[1] / high for q in p]
-            mesh.add(p, [out(a), out(a), out(b), out(b)], [[wall[0], v[0]], [wall[2], v[0]], [wall[2], v[1]], [wall[0], v[1]]], plant.data(np.array(p), np.array(open_)) * [0, 1, 1, 1], [[0, 1, 2], [0, 2, 3]])
+            mesh.add(p, [out(a), out(a), out(b), out(b)], [[ends[0], v[0]], [ends[1], v[0]], [ends[1], v[1]], [ends[0], v[1]]], plant.data(np.array(p), np.array(open_)) * [0, 1, 1, 1], [[0, 1, 2], [0, 2, 3]])
         for x in (-0.5, 0.5):
             p = [[x, y, z] for z, y in line]
-            uv = [[wall[0] + (0.5 + z) * (wall[2] - wall[0]), wall[3] - min(y / 0.5, 1) * (wall[3] - wall[1])] for z, y in line]
+            uv = [[ends[0] + (0.5 + z) * (ends[1] - ends[0]), wall[3] - min(y / 0.5 / metres, 1) * (wall[3] - wall[1])] for z, y in line]
             mesh.add(p, [2 * x, 0.25, 0], uv, plant.data(np.array(p), np.array([0.45 + 0.4 * y / high for _, y in line])) * [0, 1, 1, 1], [[0, i, i + 1] for i in range(1, len(line) - 1)])
 
     core(plant.near[LEAF], w * 0.86, h * 0.92, 4)
@@ -493,7 +497,7 @@ def leaves(sheet, folder, scans):
         if sheet["form"] != "hedge": return sprays, relief
         cut = [sprays[y:y + 512, x:x + 512] for y in (0, 512) for x in (0, 512)]
         page[512:] = sprays[:512]
-        page[:512] = draw.wall(cut, (1024, 512), sheet.get("leaf_size", 0.12) * 1024, layers=sheet.get("layers", 7.0))
+        page[:512] = draw.wall(cut, (1024, 512), sheet.get("leaf_size", 0.12) / sheet.get("wall", 1.0) * 1024, layers=sheet.get("layers", 7.0))
         # The clipped face is thick everywhere and even enough.
         relief[512:], relief[:512] = relief[:512].copy(), [0.5, 0.5, 0.1]
         return page, relief
@@ -628,7 +632,8 @@ def main(sheets, folder, out, only=None):
             rows[name] = row
             print(name, [v["triangles"] for v in row["variants"]], flush=True)
     across = 2
-    down = math.ceil(len(pictures) / across)
+    # Hedges alone have no picture from afar, but grove.gd wants a file.
+    down = max(math.ceil(len(pictures) / across), 1)
     whole = np.zeros((2, down * CELL, across * 3 * CELL, 4), np.float32)
     for k, views in enumerate(pictures):
         for i, pair in enumerate(views):
