@@ -26,6 +26,7 @@ var _cover_high := Vector2(0.4, 0.9)
 var _blocks := {}
 
 # Metres to a side of the squares by which trees are found.
+const Underfoot := preload("../underfoot.gd")
 const BLOCK := 64.0
 const TREE := 6
 
@@ -46,8 +47,7 @@ func open(path: String, ground: Object) -> bool:
 	if data.size() != trees_end + (half / 4 if shaded else 0):
 		push_error("%s is not what %s says" % [sheet.file, path])
 		return false
-	var lent = ground.get("heights")
-	_ground = lent if lent is Object and lent.has_method("height_at") else ground
+	_ground = Underfoot.grid(ground)
 	_at = Vector2(sheet.at[0], sheet.at[1])
 	_step = sheet.step
 	_high = data.slice(0, cells)

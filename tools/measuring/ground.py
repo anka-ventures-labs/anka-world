@@ -26,11 +26,16 @@ Needs numpy, scipy and rasterio.
 """
 import argparse
 import json
+import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
+
+if not __package__: sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.measuring.network import NETWORK, patiently  # noqa: E402
 
 
 def points(grid, finer=1):
@@ -113,7 +118,7 @@ def sample(model, frame, x, z, holes=False):
     from rasterio.windows import Window
 
     (lon, lat), (fx, fz), (east, north) = frame["at"], frame["is"], frame["metres"]
-    env = {"GDAL_HTTP_MAX_RETRY": "3", "GDAL_HTTP_TIMEOUT": "60"}
+    env = dict(NETWORK)
     if str(model).startswith(("/vsi", "http")):
         # Do not list a whole bucket to look for a mask beside the file. Asking for it by name still finds it.
         env["GDAL_DISABLE_READDIR_ON_OPEN"] = "TRUE"
@@ -166,11 +171,10 @@ def ground(plan):
     models = plan["model"] if isinstance(plan["model"], list) else [plan["model"]]
     at = points(grid, finer)
     if any(str(m).startswith("sign:") for m in models):
-        with urllib.request.urlopen(plan["sign"], timeout=60) as answer:
-            key = json.load(answer)["token"]
+        key = patiently(lambda: json.load(urllib.request.urlopen(plan["sign"], timeout=60)), plan["sign"])["token"]
         models = ["/vsicurl/" + m[5:] + "?" + key if str(m).startswith("sign:") else m for m in models]
     with ThreadPoolExecutor(4) as pool:
-        read = list(pool.map(lambda m: sample(m, plan["frame"], *at, holes=len(models) > 1 or "else" in plan), models))
+        read = list(pool.map(lambda m: patiently(lambda: sample(m, plan["frame"], *at, holes=len(models) > 1 or "else" in plan), m), models))
     if plan.get("fit", True):
         fine, told = join(read, grid["step"] / finer, plan.get("ease", 60.0), whole="else" not in plan)
     else:

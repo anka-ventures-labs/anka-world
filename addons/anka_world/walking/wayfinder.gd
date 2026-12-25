@@ -8,6 +8,7 @@ signal finished(result: String)
 
 enum { IDLE, SEARCH, WALK, ASK, WAIT }
 const Ground := preload("ground.gd")
+const Underfoot := preload("../underfoot.gd")
 # Paths keep this much more than the body's radius where there is room for it.
 const MARGIN := 0.05
 # Cells of room beyond which more is no better.
@@ -80,6 +81,7 @@ func setup(on, grid: Dictionary, moving := {}) -> void:
 	gone = []
 	ready = false
 	if grid.is_empty(): return
+	Underfoot.check(on, Underfoot.WAY)
 	width = int(grid.dims[0])
 	height = int(grid.dims[1])
 	cell = grid.cell

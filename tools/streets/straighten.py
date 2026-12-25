@@ -12,7 +12,11 @@ under it looks like one road from edge to edge, as smoothly as roads bend. Heigh
            their middle. Asphalt, verge and gravel look alike from above, and an edge is found some 2 metres beside itself. The line is not. Where it is
            worn off or hidden the road goes on smoothly between what was seen, and `known` still counts for more. "reach" beside what was found, 6 metres.
            Where two roads run side by side a line belongs to the one whose place on the map is nearer. A carriageway of one way has its yellow line at the edge, so there only asphalt counts
+           "older": ["2022.png"], pictures of the same size from other summers, the best first. A tree that hides the line in one leans another way in the next, or its shade does. They count
+           only where those before them show nothing, and as far as they lie beside the first where both show the line, that is taken off
   changes  corrections of your own, as build.py takes them, such as {"remove": ["way/1"]}. They count here and go with the rest into OUT.json
+  houses   {"clear": 1.0, "most": 8}: an outline that reaches into a road found here, or within `clear` metres of it, was traced beside itself, mostly under trees. It moves the shortest way
+           out, not onto another road or house, and by no more than `most` metres. What finds no such place stays, and is named. Without this no house moves
   leave    ways that stay as they are, and so do those that end where they begin, such as a roundabout. Whatever meets them comes to them
 
 Files are found from the folder of PLAN.json. Look at the result over the photograph (add PICTURE.png X,Z,WIDTH,DEPTH) before you build with it.
@@ -24,12 +28,15 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+import shapely.affinity
 from scipy import ndimage
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 
 from .build import surveyed
 from .ground import Slope
-from .town import Map, one_sided
+from .town import HERE, Map, number, one_sided
+
+PATHS = ("footway", "path", "steps", "cycleway", "pedestrian", "bridleway")
 
 STEP = 3.0
 SIDE = 0.5
@@ -178,8 +185,8 @@ def between(line, half, others):
     return low, top
 
 
-def painted(line, look, reach, mine=None):
-    """How far to the right of each point the yellow line lies, and NaN where nobody can tell. `mine(points)` says where it can be this road's."""
+def painted(line, look, reach, mine=None, near=0.15):
+    """How far to the right of each point the yellow line lies, and NaN where nobody can tell. `mine(points)` says where it can be this road's, `near` how much each metre counts against a place."""
     fine = 0.25
     offs = np.arange(-reach - 2.5, reach + 2.5 + fine / 2, fine)
     n = across(line)
@@ -197,7 +204,7 @@ def painted(line, look, reach, mine=None):
     inside = np.abs(offs) <= reach
     offs, yellow = offs[inside], yellow[:, inside]
     # Worn paint of a survey picture is still some 0.02 more yellow than the asphalt beside it, fresh paint five times that.
-    gain = np.clip(yellow / 0.02, -2.0, 4.0) - 0.15 * np.abs(offs)
+    gain = np.clip(yellow / 0.02, -2.0, 4.0) - near * np.abs(offs)
     if mine is not None: gain[~mine(line[:, None] + offs[None, :, None] * n[:, None])] = -4.0
     turn = 4.0 * np.abs(offs[:, None] - offs[None]) ** 1.5
     total, back = -gain[0], []
@@ -212,6 +219,19 @@ def painted(line, look, reach, mine=None):
     return np.where(clear & (np.abs(offs[k]) < reach - 0.5), offs[k], np.nan)
 
 
+def beside_it(off, sure, wide=100.0):
+    """How far a second picture lies beside the first along a road, out of where both show its line (`sure`): from what is near, `wide` metres or so, and else from what is nearest."""
+    both = np.flatnonzero(sure & np.isfinite(off))
+    if not len(both): return np.zeros(len(off))
+    out = np.empty(len(off))
+    # Every point with every other one is half a gigabyte on a road of twenty kilometres.
+    for a in range(0, len(off), 256):
+        away = np.abs(np.arange(a, min(a + 256, len(off)))[:, None] - both[None]) * STEP
+        weight = np.exp(-0.5 * (np.maximum(away - away.min(1, keepdims=True), 0) / wide) ** 2)
+        out[a:a + 256] = (weight * off[both]).sum(1) / weight.sum(1)
+    return out
+
+
 def bridged_over(off, gap=150.0, fade=80.0):
     """The way to the line where it was seen. A short stretch without it takes the way from both of its ends. Further from any of the line, as beyond the
     photograph, nothing is known, and the road goes back to where it was within `fade` metres."""
@@ -223,6 +243,52 @@ def bridged_over(off, gap=150.0, fade=80.0):
     k = np.clip(1 - np.minimum(np.abs(at - a), np.abs(at - b)) * STEP / fade, 0, 1)
     way = np.where(np.abs(at - a) <= np.abs(at - b), off[a], off[b])
     return np.where(short, np.interp(at, seen, off[seen]), way * k * k * (3 - 2 * k))
+
+
+def width(tags, known, widths):
+    """How wide the town may draw a way: as somebody measured it, as the plan has it, or as wide as its lanes, of which there is one each way unless the map says otherwise. `widths` as in rules.json."""
+    kind, real = tags["highway"], number(tags.get("width:carriageway") or tags.get("width"))
+    if real or kind in known: return real or known[kind]
+    if kind in PATHS: return widths["Footway"]
+    return (number(tags.get("lanes")) or (1 if one_sided(tags) else 2)) * widths.get(kind, widths["Driving"])
+
+
+def aside(town, roads, clear, most, others=()):
+    """Houses out of the roads: ({node: (x, z)}, [(way, metres or None where there is no room)]). Houses that share a corner move as one. `roads` are shapes, as wide as what is driven on.
+    `others` are those of drives and paths, whose lines nobody corrected: a house may stand in one, as at the end of its own drive, but none moves further into one."""
+    whole = {w: Polygon([town.at[n] for n in nodes]).buffer(0) for w, nodes in town.ways.items()
+             if town.tags.get(w, {}).get("building", "no") != "no" and nodes[0] == nodes[-1] and len(nodes) > 3 and all(n in town.at for n in nodes)}
+    whole = {w: p for w, p in sorted(whole.items()) if p.area > 1}
+    on, home = {}, {w: w for w in whole}
+    def root(w):
+        while home[w] != w: w = home[w]
+        return w
+    for w in whole:
+        for n in town.ways[w]: home[root(w)] = root(on.setdefault(n, w))
+    groups = {}
+    for w in whole: groups.setdefault(root(w), []).append(w)
+    # A corner that a street or a fence shares is held by it.
+    held = {n for w, nodes in town.ways.items() if w not in whole for n in nodes}
+    shapes = {g: shapely.union_all([whole[w] for w in ways]) for g, ways in groups.items()}
+    roads = [r.buffer(clear, cap_style="flat") for r in roads]
+    tree, moved, told, others = shapely.STRtree(roads), {}, [], list(others)
+    ways_by = shapely.STRtree(others)
+    for g, shape in shapes.items():
+        near = [roads[i] for i in tree.query(shape.buffer(most))]
+        if not any(shape.intersection(r).area > 0.1 for r in near): continue
+        # What it touched before, such as a porch drawn on its own, is no obstacle.
+        houses = shapely.union_all([o for k, o in shapes.items() if k != g and o.distance(shape) < most and not o.intersects(shape)])
+        full, paths = shapely.union_all(near), np.array([others[i] for i in ways_by.query(shape.buffer(most))], object)
+        # Of each on its own: out of one drive is no leave to go into another.
+        stood = shapely.area(shapely.intersection(shape, paths)) + 0.05
+        place = None if any(n in held for w in groups[g] for n in town.ways[w]) else next(
+            ((d * math.cos(a), d * math.sin(a)) for d in np.arange(0.5, most + 0.01, 0.25) for a in np.linspace(0, 2 * math.pi, 48, endpoint=False)
+             if not (there := shapely.affinity.translate(shape, d * math.cos(a), d * math.sin(a))).intersects(full) and not there.intersects(houses) and (shapely.area(shapely.intersection(there, paths)) <= stood).all()), None)
+        told += [(w, place and math.hypot(*place)) for w in groups[g]]
+        if place:
+            shapes[g] = shapely.affinity.translate(shape, *place)
+            for w in groups[g]: moved |= {n: np.array(town.at[n]) + place for n in town.ways[w]}
+    return moved, told
 
 
 def straighten(plan):
@@ -242,7 +308,8 @@ def straighten(plan):
         return look
     look = seen(photo, x0, z0, step)
     paint, close = plan.get("paint"), None
-    if paint: close = seen(np.asarray(Image.open(paint["photo"]))[..., :3], *paint["area"]["at"], paint["step"], "constant")
+    sharp = lambda file: seen(np.asarray(Image.open(file))[..., :3], *paint["area"]["at"], paint["step"], "constant")
+    if paint: close = sharp(paint["photo"])
     survey = surveyed(folder)
     ground = Slope(survey) if survey else None
     known, lines, moved, told = plan.get("known", {}), {}, {}, []
@@ -279,8 +346,8 @@ def straighten(plan):
         one_way = [LineString([town.at[n] for n in part]) for w, part in chain if one_sided(town.tags[w])]
         has_line = paint and kind in paint["roads"] and len(one_way) < len(chain)
         mine = nearer(raw, [o for w, k, o in roads if w != chain[0][0] and k in paint["roads"]]) if has_line else None
-        def yellow(line, reach):
-            off = painted(line, close, reach, mine)
+        def yellow(line, reach, close=close, near=0.15):
+            off = painted(line, close, reach, mine, near)
             if one_way:
                 both = shapely.union_all([LineString([town.at[n] for n in part]) for w, part in chain if not one_sided(town.tags[w])])
                 spots = shapely.points(line)
@@ -305,6 +372,22 @@ def straighten(plan):
                 if not sure.any(): break
                 found = found + ndimage.gaussian_filter1d(bridged_over(off), 4.0 / STEP, mode="nearest")[:, None] * across(found)
                 if np.abs(off[sure]).max() < 0.5: break
+            # Where the newest shows nothing at all, there is nothing to lay the others against, and they count as they lie.
+            for file in paint.get("older", []):
+                # One at a time: each is as large as the first.
+                other, first = sharp(file), sure
+                for turn in range(TURNS):
+                    # Where the first shows nothing, the road may have gone far astray. What it does show on both sides holds the search.
+                    off = yellow(found, max(reach, paint.get("reach", 6.0)), other, 0.05)
+                    off = np.where(first, 0.0, off - beside_it(off, first))
+                    for i, p in enumerate(found):
+                        if len(held) and np.hypot(*(held - p).T).min() < STEP: off[i] = 0.0
+                    sure = np.isfinite(off)
+                    if not sure.any(): break
+                    found = found + ndimage.gaussian_filter1d(bridged_over(off), 4.0 / STEP, mode="nearest")[:, None] * across(found)
+                    if np.abs(off[sure]).max() < 0.5: break
+                del other
+                lined = float(sure.mean())
         # Where this road meets another, that one has to follow.
         for i, node in enumerate(nodes):
             near = found[np.hypot(*(found - raw[i]).T).argmin()]
@@ -325,6 +408,15 @@ def straighten(plan):
             begin = last
         told.append((chain[0][0], town.tags[chain[0][0]].get("name", ""), len(line) * STEP, *(float(f(np.hypot(*(found - line).T))) for f in (np.median, np.max)), lined))
     degrees = lambda x, z: [round(town.plane.lon + x / town.plane.east, 8), round(town.plane.lat - z / town.plane.north, 8)]
+    if plan.get("houses"):
+        there = [LineString(whole).buffer(plan["roads"][town.tags[w]["highway"]] / 2, cap_style="flat") for w, (_, whole) in lines.items() if town.tags[w].get("tunnel", "no") == "no" and "covered" not in town.tags[w]]
+        # Every other way as well, where it ends up: those that are not in the plan, too short to be looked for or left alone.
+        rules = json.loads((HERE / "rules.json").read_text())["widths"] | (json.loads((folder / "rules.json").read_text()).get("widths", {}) if (folder / "rules.json").exists() else {})
+        rest = [LineString([moved.get(n, town.at[n]) for n in nodes]).buffer(width(town.tags[w], plan["roads"], rules) / 2, cap_style="flat") for w, nodes in town.ways.items()
+                if "highway" in town.tags.get(w, {}) and w not in lines and town.tags[w].get("tunnel", "no") == "no" and "covered" not in town.tags[w] and len(nodes) > 1 and all(n in town.at for n in nodes)]
+        out_of, houses = aside(town, there, plan["houses"].get("clear", 1.0), plan["houses"].get("most", 8.0), rest)
+        moved |= {n: p for n, p in out_of.items() if n not in fixed}
+        for w, by in houses: print(f"{w} {town.tags[w].get('name') or 'a house'}: " + (f"{by:.1f} m out of the road" if by else "stands in the road, and there is no room beside it"))
     out = {}
     for w, (part, whole) in lines.items():
         # The first and last way of a chain were read backwards where the map draws them so.
@@ -354,6 +446,7 @@ def sheet(town, lines, photo, at, size, out, grow=2):
 if __name__ == "__main__":
     if len(sys.argv) not in (3, 5): raise SystemExit(__doc__)
     plan = json.loads(Path(sys.argv[1]).read_text())
+    if plan.get("paint", {}).get("older"): plan["paint"]["older"] = [str(Path(sys.argv[1]).parent / p) for p in plan["paint"]["older"]]
     for of, k in ((plan, "map"), (plan, "photo"), (plan.get("paint", {}), "photo")):
         if k in of: of[k] = str(Path(sys.argv[1]).parent / of[k])
     town, found, told, photo = straighten(plan)

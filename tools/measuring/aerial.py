@@ -9,6 +9,8 @@ plan.json:
   area    {"at": [x, z], "size": [metres across, metres down]}, z to the south
   step    metres a pixel
   bands   which of the photograph's bands, [1, 2, 3] for its colours. Four of them give the last, infrared in NAIP, as alpha
+  sea     {"heights": "heights.npz", "water": 0.9}: nobody photographs the open sea. What no photograph knows takes the colour of the water that one knows, if all of it lies below `water`
+          in what ground.py made. Land that no photograph knows is refused all the same
 
 NAIP of the United States Department of Agriculture is in the public domain, 0.6 m a pixel, all of the country every two or three years. Addresses:
 https://planetarycomputer.microsoft.com/api/stac/v1/search with {"collections": ["naip"], "bbox": [west, south, east, north]}, and `sign` is
@@ -20,9 +22,13 @@ import math
 import sys
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import numpy as np
 from scipy import ndimage
+
+if not __package__: sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.measuring.network import NETWORK, patiently
 
 
 def photograph(plan):
@@ -37,12 +43,12 @@ def photograph(plan):
     # The middle of every pixel.
     x, z = x0 + (np.arange(round(wide / step)) + 0.5) * step, z0 + (np.arange(round(deep / step)) + 0.5) * step
     out, open_ = np.zeros((len(z), len(x), len(bands)), "u1"), np.ones((len(z), len(x)), bool)
-    key = json.load(urllib.request.urlopen(plan["sign"], timeout=60))["token"] if plan.get("sign") else None
+    key = patiently(lambda: json.load(urllib.request.urlopen(plan["sign"], timeout=60)), plan["sign"])["token"] if plan.get("sign") else None
 
     def read(one):
         """Where every pixel lies in that photograph, and the part of it that is needed. The wait is for the network: all are fetched at once."""
         name = "/vsicurl/" + one if one.startswith("http") else one
-        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="TRUE", GDAL_HTTP_MAX_RETRY="3", GDAL_HTTP_TIMEOUT="60"), rasterio.open(name + ("?" + key if key else "")) as d:
+        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="TRUE", **NETWORK), rasterio.open(name + ("?" + key if key else "")) as d:
             # The way from the grid to the photograph is smooth: every 50th point tells it to a hair.
             kx, kz = (np.unique(np.r_[np.arange(0, len(v), 50), len(v) - 1]) for v in (x, z))
             gx, gz = np.meshgrid(x[kx], z[kz])
@@ -57,7 +63,7 @@ def photograph(plan):
 
     names = plan["photo"] if isinstance(plan["photo"], list) else [plan["photo"]]
     with ThreadPoolExecutor(4) as pool:
-        for found in pool.map(read, names):
+        for found in pool.map(lambda one: patiently(lambda: read(one), one), names):
             if found is None or not open_.any(): continue
             kx, kz, c, r, c0, r0, sx, sy, got = found
             # Black in every band is where the photograph ends.
@@ -71,6 +77,18 @@ def photograph(plan):
                 for b in range(len(bands)):
                     out[part, :, b][take] = np.rint(ndimage.map_coordinates(got[b].astype("f4"), [a[take] for a in at], order=1)).astype("u1")
                 open_[part] &= ~take
+    if open_.any() and plan.get("sea"):
+        sheet = np.load(plan["sea"]["heights"])
+        low, at, grid = sheet["height"] < plan["sea"]["water"], sheet["at"], float(sheet["step"])
+        k, i = (np.rint((v - a) / grid).astype(int) for v, a in ((z, at[1]), (x, at[0])))
+        if min(k.min(), i.min()) >= 0 and k.max() < low.shape[0] and i.max() < low.shape[1]:
+            low = low[np.ix_(k, i)]
+            # A few thousand points of the water tell its colour. The middle one is no wave and no boat.
+            water = out[::8, ::8][(low & ~open_)[::8, ::8]]
+            if low[open_].all() and len(water):
+                print(f"{open_.mean():.1%} of the area is sea that no photograph knows")
+                out[open_] = np.median(water, 0).astype("u1")
+                return out
     if open_.any(): raise SystemExit(f"No photograph knows {open_.mean():.1%} of the area")
     return out
 
@@ -78,6 +96,8 @@ def photograph(plan):
 if __name__ == "__main__":
     from PIL import Image
     if len(sys.argv) != 3: raise SystemExit(__doc__)
-    with open(sys.argv[1]) as f: got = photograph(json.load(f))
+    with open(sys.argv[1]) as f: plan = json.load(f)
+    if plan.get("sea"): plan["sea"]["heights"] = str(Path(sys.argv[1]).parent / plan["sea"]["heights"])
+    got = photograph(plan)
     Image.fromarray(got[..., 0] if got.shape[2] == 1 else got).save(sys.argv[2], quality=90)
     print(sys.argv[2], "x".join(map(str, got.shape[1::-1])))

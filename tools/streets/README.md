@@ -107,7 +107,7 @@ the front on the segment. A real front made for one wall is worth more than a pa
 
 ## Limits
 
-- One level. Bridges over water are flat and have no parapet, other bridges and tunnels are left out and counted as `other_levels`.
+- One level. Bridges over water are flat and have no parapet, a bridge over a street and tunnels are left out and named in `other_levels`. Look at that list: a road that lacks its bridge ends there, and everybody turns round. A street that joins at the end of a bridge is not below it.
 - Flat roofs, no `building:part`, no arcades. Buildings that start above the ground are left out.
 - No overhead wires, street furniture or parked cars. Trees are listed, not planted.
 - A one-way street that riders may use both ways (`oneway:motorcycle=no`) is one-way for all.

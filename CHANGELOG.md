@@ -992,6 +992,30 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Tests in `polyhaven.py`, `planting.py`, `country.py`, `anka_country.gd`, `road.py` and `anka_onward.gd`: two plants unlike each other, two coasts, two roads of which one has nothing below its trees.
 - `onward/road.gd` reads the next stretch, and `streets/town.gd` its next section, through `threads.gd` `loading()`: Godot's stand-in for a renderer lost count of meshes that two threads made at once, and a test failed by chance at its very end. With a screen nothing changes.
 
+## Archives that drop a call, and a sea without photographs · 25 December 2026
+
+- `tools/measuring/network.py`: `ground.py` and `aerial.py` ask again after 2, 4 and 8 seconds when an archive in the network drops a call. Before that they make GDAL forget what it was sent. It keeps an answer that broke off, and asking again
+  without that gave the same wrong bytes. A stretch of road reads some hundred pieces, and one lost call had ended the work.
+- `tools/measuring/aerial.py`: `sea` in a plan. Nobody photographs squares of open sea, and a coast that has one was refused. They take the colour of the water beside them, only where the survey of heights says that all of it lies under water.
+  Land without a photograph is refused as before. `tools/landscape/onward.py` writes it into the plans of a coast.
+- Tests in `ground.py`, with a server that breaks off its answers (`tests/moody.py`), a sea in the east and one in the south, and in `road.py`.
+- `tools/streets/town.py`: a street that joins at the end of a bridge no longer counts as one below it. A drive that crossed the end of Castro Canyon Bridge by 0.3 m had taken the bridge out of Highway 1, and both lanes turned round before it.
+  `other_levels` in the report of a town now names the ways that are left out, and `build.py` prints them. It was a number, and nobody had looked at it.
+
+## A road under trees · 25 December 2026
+
+- `tools/streets/straighten.py`: `older` in `paint` names pictures of other summers. Where trees hide the yellow line in the newest, another one often shows it, since the trees lean and throw their shade another way. What lies beside the newest there,
+  a metre or two, is measured where both show the line, and taken off. On Highway 1 past Nepenthe the line is seen on 83% of the way in place of 77%, and the road lies up to 4.8 m elsewhere than with one summer.
+  `"summers": 2` in the style of `tools/landscape/onward.py` plans them.
+- `houses` in the same plan: outlines that reach into the road that was found move the shortest way out, as one with whatever shares a wall, and by 8 m at most. The map draws houses under trees as roughly as roads: 5 of 103 stood in a road here, one of them
+  on a bridge. Each is printed with how far it went, and one that finds no room stays. The corrections go into OUT.json, so that streets, plants and house fronts all know. `onward.py` asks for it.
+- Tests in `along.py`: a wood over a bend with a map that guesses there, in two unlike settings, and houses in the way at two angles. In `road.py`: which summers are planned.
+- `tools/streets/grade.py`: under a bridge that runs aslant to the grid a corner of the landscape lay in the asphalt, two metres wide, where the deck begins. It stays 20 cm below the road there, and where that leaves a slit beside the asphalt a wall of soil closes it. Tests in `country.py`: bridges at four angles over two grids.
+- `tools/landscape/colour.py` `shade`: a bank in deep shadow came out nearly black, and stayed so at noon. Ground that is darker than this takes the colour and the green of the nearest open ground in the light, where the laser survey (`high`) knows no plant; a dark wood and the sea stay as they are, and it prints how much. Files are named from the folder of the plan. The infrared cannot tell the two apart: to it 85% of the bare ground in shadow was green. Off unless asked for; `onward.py` names the survey. Tested in `country.py` on two coasts.
+- `streets/footing.gd` `gets_out`: between cliffs it paced off square kilometres of hillside in search of a road, and whoever got out of a car there, or began a game there, waited for minutes. Whoever can walk over a hectare of open country counts as free now; a yard in a town is one however large it is. Tests in `anka_country.gd`: a hillside behind walls on two coasts, a small yard in it, and a large paved one. `standing` looks every half metre close by and wider the farther out it is: from the middle of a bay it had asked of more than a million places.
+- Out of the review of these: houses move into no drive or path either, whose lines nobody corrects (`aside` takes them as `others`); a short bridge over a street keeps it, wherever that street has room below it; older summers are asked also where the newest shows nothing of a road;
+  a summer counts as whole by what the outlines of its sheets show together; the line of two pictures is compared 256 points at a time; and the key to an archive is asked for again if it breaks off. Each with a test.
+
 ## Modules without circles · 25 December 2026
 
 - Nine of 31 modules needed themselves by way of others: water needed the long road for twelve lines, and the long road needs water. Two moves end that, and nothing that is drawn or driven changes.
@@ -999,3 +1023,25 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - `vehicles/bodywork.gd` still leads to it, for places that load it from there. It extends the new one, so whoever tests or types `car.body` against it loads the new path. The shaders and `origin.gdshaderinc` have no such file at their old path. No place on the fourteen newest branches of Wanderlust names them.
 - `vehicles/surroundings.gd` and `roadside/lamplight.gdshaderinc` lie at the root for the same reason: passers-by, lawns and goods keep out of what paint mirrors, and leaves, walls and seats feel the street lamps. Both old paths lead there.
 - `tests/circles.py` names a circle for every module that is in one, with the files that close it, and fails. It also fails when something at the root needs a module, and when a path leads nowhere. `--who` shows who needs whom. On the commit before this it names seven circles. Data files, scenes and `class_name` are not followed; the addon has no scenes and no `class_name`.
+
+## What may be asked of the ground · 25 December 2026
+
+- `underfoot.gd`, at the root, is the one place that says what plants, sounds, feet and wheels ask of whatever is underfoot, what each question means, and what holds where a ground leaves one out. It was spread over 12 looks for
+  a function in six scripts, and they did not agree: a car that left its lane on a ground without `ride()`, or was left behind on one that `knows()` its end and has no `elsewhere`, broke the script and stood at the zero of the world. No
+  place that we know had such a ground.
+- Whoever keeps a ground looks at it when it is handed over: the driver, the traffic, a walker, `footing.beyond`, `growth.gd`, `coast_sound.gd`, and the wayfinder if it gets a grid. What it cannot do without and does not find is named once,
+  at that moment. What may be left out is asked through functions in `underfoot.gd`. The ground itself stays what was handed over.
+- For the grounds of this repository nothing changes but the cost, measured in turns on the cloud machine: a driver's `stand()` takes 9.1 us instead of 8.9, once a frame, a walker's step 7 as before, and handing a ground over 2 to 3 instead of 0.3.
+- `tests/anka_underfoot.gd` asks 15,000 places of three towns and two coasts, among them walls, decks with land below and ground past the edge of the map, whether what `footing.gd` and `land.gd` say fits together, and tries grounds that
+  leave out one thing or another.
+
+## A drape hides its sheer · 25 December 2026
+
+- `handling/drape.gdshader` is opaque. It wrote `ALPHA`, so in the Compatibility renderer on Apple and phone chips the sheer behind it was drawn in front. Forward+ and software renderers looked right.
+- `handling/sheer.gdshader` draws every sheer. One without `daylight: true` looks as before.
+- `tests/anka_curtains_views.gd` paints the sheer red and looks at the drape. It fails on the shader before this, in Compatibility on a Mac.
+- Two lessons: this one, and lamps that a VoxelGI takes although their bake mode says no.
+
+## A held thing comes all the way back to the hand · 25 December 2026
+
+- `handling/handling.gd`: a thing that had gone out to a surface stopped short of the hand by its last step, 5 to 42 mm in three runs of one check depending on the frame rate, and stayed there while it was tipped or carried on. `tests/anka_handling.gd` fails on the code before this.

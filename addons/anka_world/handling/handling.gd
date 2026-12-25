@@ -111,7 +111,7 @@ func setup(model, data, blocks, eye):
 			if original==null: original=StandardMaterial3D.new()
 			var fabric=ShaderMaterial.new()
 			var thin: bool=original.resource_name in sheer
-			fabric.shader=preload("sheer.gdshader") if thin and c.get("daylight",false) else preload("drape.gdshader")
+			fabric.shader=preload("sheer.gdshader") if thin else preload("drape.gdshader")
 			fabric.set_shader_parameter("tint",original.albedo_color)
 			fabric.set_shader_parameter("weave",original.albedo_texture if original.albedo_texture else weave)
 			fabric.set_shader_parameter("extent",c.span*(1.-c.get("parted",0.)) if thin else c.span)
@@ -120,11 +120,10 @@ func setup(model, data, blocks, eye):
 			fabric.set_shader_parameter("vertical",c.axis=="z")
 			fabric.set_shader_parameter("height",c.height)
 			fabric.set_shader_parameter("sheer",thin)
-			if not thin:
+			if thin: fabric.set_shader_parameter("daylight",c.get("daylight",false))
+			else:
 				fabric.set_shader_parameter("tied",c.get("tied",false))
 				if not c.get("drapes",true): still.append(fabric)
-				# Opaque, so it may be drawn before all that is see-through. Else it covers its sheer from outside.
-				if c.get("daylight",false): fabric.render_priority=-1
 			moves=moves or fabric not in still
 			panel.set_surface_override_material(i,fabric)
 			panels.append(fabric)
@@ -478,8 +477,10 @@ func carry(step):
 		var was=snap
 		snap=0.
 		for share in [move_toward(was,1. if placement!=null else 0.,step/.18),was]:
+			# Home in the hand. Trying the share before would leave it a little way out for good.
+			if share==0.: break
 			var to=hand(reach).lerp(preview,smoothstep(0.,1.,share))
-			if share>0. and clear_travel(hand(reach),to,0.) and not touches(Transform3D(best[1],to-best[1]*held.point)):
+			if clear_travel(hand(reach),to,0.) and not touches(Transform3D(best[1],to-best[1]*held.point)):
 				snap=share
 				grip=to
 				break

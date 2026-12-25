@@ -10,6 +10,7 @@ extends RefCounted
 ##
 ## Cars that a rule or a list has set beside a road go through make_way(), so that a bus reaches its stop past them as well.
 
+const Underfoot := preload("../underfoot.gd")
 const Contact := preload("../vehicles/contact.gd")
 const REACH := 260.0
 const CELL := 64.0
@@ -181,7 +182,7 @@ func _go_on(it: Dictionary, spots: int) -> int:
 				flat = make_way(net, ground, flat, Vector2(kind.width, kind.length) * 0.5, passes, 0.02 if on_road else 0.6)
 				fits = flat.origin.is_finite()
 			if fits and _free(flat, Vector2(kind.width, kind.length) * 0.5, id) and not _touches(flat, kind, out):
-				var at: Transform3D = ground.ride(flat, kind.get("axles", kind.length * 0.6), kind.width)
+				var at: Transform3D = Underfoot.ride(ground, flat, kind.get("axles", kind.length * 0.6), kind.width)
 				var dice := random.randf()
 				# A kerb that runs in under one wheel, as at a corner.
 				if not on_road or absf(at.basis.x.y) < 0.035: 

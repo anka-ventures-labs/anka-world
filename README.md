@@ -12,6 +12,8 @@ Copy the complete `addons/anka_world` tree from one reviewed Git commit into a g
 
 Each folder of `addons/anka_world` is a module. It may need others, never in a circle, and what several of them share and is no module itself lies loose at the root and needs none. `python3 tests/circles.py` holds to that, and `--who` shows who needs whom.
 
+`addons/anka_world/underfoot.gd` says what may be asked of ground, by plants, ears, feet and wheels, which of it a ground must answer and what holds where it leaves something out. A place that brings its own begins there.
+
 - `vehicles/chassis.gd` integrates sprung pitch, roll, heave and eye offsets. Supply seconds, signed metres per second, yaw in radians and centre-of-mass lever in metres. Vehicle forward is −Z. The caller owns tyres, contact and body position. Derived from the studio's Wanderlust chassis at fbd168e.
 - `vehicles/drive.gd` is how a car answers pedal, wheel and handbrake. It proposes a pose on flat ground, -Z forward, and `streets/driver.gd` takes it through a town.
 - `vehicles/car.gd` opens a whole car from its folder and `streets/fleet.gd` draws traffic with such cars. See [vehicles](addons/anka_world/vehicles/README.md) and, for rain and wet ground, [weather](addons/anka_world/weather/README.md).
