@@ -150,6 +150,7 @@ def main(work):
         names = json.loads((work / "houses-bank/index.json").read_text())["kinds"]
         found = {names[int(r[12])] for r in np.fromfile(work / "houses-bank/records.bin", "<f4").reshape(-1, FIELDS)} & {"door", "low door", "garage", "window"}
         assert found == some, (soil, found)
+        assert any(names[int(r[12])] == "piles" for r in np.fromfile(work / "houses-bank/records.bin", "<f4").reshape(-1, FIELDS)), ("the piles below the floor are walled up", soil)
     # Nor where a style has a door for all of its wall.
     doors = {**STYLES, "styles": {"house": {**STYLES["styles"]["house"], "zones": [{"floors": 1, "rows": {"street": "door", "front": "wall", "party": "wall"}}]}}, "choose": [], "named": {}}
     for soil, some in ((0.0, True), (0.8, False)):

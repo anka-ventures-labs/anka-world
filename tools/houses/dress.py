@@ -249,7 +249,8 @@ class Dress:
                         zones.append((-deeper, deeper, 1, {"front": under["kind"]}, under.get("palette")))
                     else: zones.append((-foot, foot, 1, plain, None))
                 for z in zones:
-                    work.high, work.soil = z[1], soil - z[0]
+                    # What stands below the floor, such as piles, is no storey that anybody would enter.
+                    work.high, work.soil = z[1], soil - z[0] if z[0] >= 0 else 0.0
                     z = (z[0] + base, *z[1:])
                     # What has no row for the street looks at it as any front does.
                     work.wall(section, palette, p, q, [z], "front" if role == "street" and "street" not in z[3] and "front" in z[3] else role, dice)
