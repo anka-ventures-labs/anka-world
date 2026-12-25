@@ -77,6 +77,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   Next the lean of the panel was blamed, 30 degrees where about 50 would give that light. Measured over eight photographs the real panel cannot lean so far, and with its true creases the shoulder was as dull as before.
   What is left is what stands opposite. Three explanations, each with numbers, and two were wrong: change the suspected cause alone and look whether the thing goes away.
 - **Know what you divide by.** The brightest part of a picture's upper third was taken for a white wall. In one picture it was the sky.
+- **What is drawn nearer than it is bends between its corners.** A far road squeezed toward the eye rose above its own cars, and only from far enough up. Give long pieces corners close together, and paint what lies on one plane in order instead of stacking it in steps.
+- **Move the eye before you call a backdrop done.** From where it was made everything fitted. From 8 m aside the painted skyline stood in front of the fields. Put a loud colour in place of the sky, and holes show themselves.
 
 ## Motion and feel
 

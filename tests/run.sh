@@ -331,6 +331,14 @@ fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_pictures.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA PICTURES OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+if python3 -c 'import numpy, PIL' 2>/dev/null; then
+  python3 tests/outlook.py "$work"
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_outlook.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA OUTLOOK OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP outlook: numpy or Pillow is not installed'
+fi
 fi
 if part streets; then
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
