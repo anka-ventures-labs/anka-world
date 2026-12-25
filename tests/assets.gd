@@ -19,7 +19,7 @@ const Seated := preload("res://addons/anka_world/people/seated.gd")
 const Standing := preload("res://addons/anka_world/people/standing.gd")
 
 # What a light copy may differ from its body: see `calm`. A scooter has far more edges for its size than a car.
-const MAY := {"car": {"mid.glb.bin": [2.0, 15.0, 0.08, 0.01], "far.glb.bin": [3.0, 18.0, 0.12, 0.01]}, "bike": {"mid.glb.bin": [5.5, 27.0, 0.08, 0.01], "far.glb.bin": [7.5, 32.0, 0.12, 0.02]}}
+const MAY := {"car": {"mid.glb.bin": [0.9, 15.0, 0.08, 0.01], "far.glb.bin": [2.0, 18.0, 0.12, 0.01]}, "bike": {"mid.glb.bin": [4.5, 27.0, 0.08, 0.01], "far.glb.bin": [7.5, 32.0, 0.12, 0.02]}}
 
 var failed := false
 
@@ -272,7 +272,7 @@ func calm(at: String, sheet: Dictionary, most: Dictionary) -> void:
 	var body := Bodywork.read(Car.Folder.files(at, "body.glb.bin")[0])
 	var more = Car.Folder.files(at, "body.glb.bin")
 	Car.Folder.fit(body, sheet, Bodywork.read(more[1]) if more.size() > 1 else null)
-	var full := spread(body.find_children("*", "MeshInstance3D", true, false), sheet, 0.0004)
+	var full := spread(body.find_children("*", "MeshInstance3D", true, false), sheet, 0.0001 if sheet.has("rider") else 0.0004)     # covers of a scooter are no wider than a hand
 	body.free()
 	var near := {}
 	for finish in full:
@@ -283,6 +283,9 @@ func calm(at: String, sheet: Dictionary, most: Dictionary) -> void:
 		var copy := Bodywork.read(at.path_join(file))
 		var meshes := copy.find_children("*", "MeshInstance3D", true, false)
 		var faces: int = meshes.reduce(func(sum, one): return sum + one.mesh.surface_get_array_index_len(0) / 3, 0)
+		# Whoever wrecks a car has to know its wheels from its body: see tools/vehicles/parts.py.
+		for key in sheet.parts:
+			if sheet.parts[key].get("role") == "wheel": check(meshes.any(func(one): return String(one.name).begins_with(key + "_")), "%s%s does not say which part is %s: python3 -m tools.vehicles.far" % [at, file, key])
 		# Up to three times as many where fewer would tear it, as with a cage of tubes on the roof.
 		check(faces <= most[file] * 3 and faces > most[file] * 0.8, "%s%s has %d triangles" % [at, file, faces])
 		var turned := []

@@ -44,6 +44,14 @@ Nothing has to be set for a vehicle. A car has 12,000 and 2,500 triangles, a sco
 
 How it works: [wrap.py](wrap.py) casts the whole vehicle in one closed skin on a grid of 5 to 12 mm, which shuts its gaps and fills its cabin, and lays that back onto what is seen of the real surface, with its finishes. [thin.c](thin.c) then takes
 out the edges whose loss shows least, in place or in direction. Last, directions and shade are fitted to the full body, so that no dark seam is smeared over a door. Pieces thinned one by one do all of that wrong.
+
+A copy is seen by what its paint mirrors, and there half a degree shows where a millimetre does not. So three things are done for paint, glass and smooth black plastic (`worth()` in [far.py](far.py), numbers in `MIRROR`):
+an error of direction counts twelve times more than on tyres and plain plastic (less on far copies and scooters), which gives them the triangles and lays those along the lines of least curvature; every corner takes the body's own direction, as the best fit over 400,000 places; and
+a corner is split only where the body itself has a crease (12 degrees within 16 mm) or where two triangles meet at some 80 degrees, as at the rim of a thin shell. None of it costs anything when the copy is drawn.
+`far.py` prints the **jump** for each copy: how much the mean error of direction changes from one triangle to the next. That is what looks crumpled; the error alone hardly shows it. A car's `mid` should jump by 0.15 to 0.35 degrees in the middle. Scooters say more, since the insides of their covers are not in the body and count as wrong.
+A copy is no smoother than its body: where the body's own paint wavers, the copy wavers with it.
+Wheels, hubs and doors keep their names, `wheel-fl_rubber`, `door-fl_paint`, all the rest is `far_paint` and so on, and panes that are apart in the body stay apart ([parts.py](parts.py)): `wreck.gd` learns from `far.glb.bin` what a car is made of.
+So does it from `asset.extras.box`, how far the metal of the whole car reaches. A door's edge in a copy is that of its triangles, some centimetres off. Drawn, all of it is one surface as before.
 What it cannot do: things thinner than the grid, such as spokes and cables, come out thicker or go, and shut lines are gone from 10 m on.
 
 `tests/assets.gd` fails if a copy is crumpled, that is if its paint and glass look other ways than the body's or are darker. `CALM=1` in front of it prints the numbers.

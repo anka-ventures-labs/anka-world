@@ -145,7 +145,7 @@ func _make(id, folder: String) -> void:
 ## {shapes, surfaces} of a car's folder, made once, or {} if it has no light copy.
 static func shapes(folder: String) -> Dictionary:
 	if _made.has(folder): return _made[folder]
-	var path := folder.path_join("far.glb.bin")
+	var path := "" if Car.Folder.wrong(folder) else Car.Folder.files(folder, "far.glb.bin")[0]
 	if not FileAccess.file_exists(path):
 		push_error("No light copy of %s, so nothing stops at it" % folder)
 		_made[folder] = {}
@@ -153,6 +153,7 @@ static func shapes(folder: String) -> Dictionary:
 	var sheet := Car.sheet_of(folder)
 	var points := {}
 	var model := Bodywork.read(path)
+	Car.Folder.fit(model, sheet, null)
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var finish := String(part.name).get_slice("_", 1)
 		var matter := matter_of(finish, sheet.finishes.get(finish, {}))

@@ -393,6 +393,56 @@ with tempfile.TemporaryDirectory() as folder:
         turned_ = np.degrees(np.arccos(np.clip((shapes.nrm(left["paint"][3][left["paint"][4]].sum(1)) * shapes.nrm(t.mean(1) - (0, 1, 0))).sum(1), -1, 1)))[shown_]
         assert off < 0.02 and sum(len(r[4]) for r in left.values()) <= most and np.percentile(turned_, 90) < 2, f"{level}: {off:.3f} m off, turned by {np.percentile(turned_, [50, 90])}"
 
+    # What mirrors gets the triangles: of two balls alike the painted one gets most, and is even for it, for the clear coat shows every triangle that leans its own way.
+    pack.glb([lay_("body", "paint", 0.8, (-1, 1, 0)), lay_("body", "trim", 0.8, (1, 1, 0))], str(Path(folder) / "body.glb.bin"))
+    told = []
+    light_copy.main(folder, dict(mid=3000, far=1000), said=lambda line, flush: told.append(line))
+    left = {r[1]: r for r in light_copy.rows(Path(folder) / "mid.glb.bin")}
+    assert len(left["paint"][4]) > 1.5 * len(left["trim"][4]), f"paint {len(left['paint'][4])}, trim {len(left['trim'][4])}"
+    jump = float(told[0].split("jumps by ")[1].split()[0])
+    assert 0.05 < jump < 0.5, told
+    # A block whose top folds by 14 degrees along its middle: thinned, what is drawn a few centimetres beside the fold still looks the way its own side does.
+    def grid(at, way, turned=False, nu=50, nv=50):
+        s, t = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij")
+        k = (np.arange(nu - 1)[:, None] * nv + np.arange(nv - 1)).ravel()
+        f = np.r_[np.c_[k, k + nv, k + nv + 1], np.c_[k, k + nv + 1, k + 1]]
+        return "body", "paint", np.stack(np.broadcast_arrays(*at(s, t)), -1).reshape(-1, 3), np.tile(np.array(way, float), (nu * nv, 1)), f[:, ::-1] if turned else f, None, np.ones(nu * nv, np.float32), None
+
+    lean = np.radians(7)
+    top_ = lambda x: 1 - np.abs(x) * np.tan(lean)
+    block = [grid(lambda s, t, q=q: (q * 0.9 * t, top_(0.9 * t), 3 * s - 1.5), (q * np.sin(lean), np.cos(lean), 0), q < 0) for q in (1, -1)]
+    block += [grid(lambda s, t, q=q: (q * 0.9, t * top_(0.9), 3 * s - 1.5), (q, 0, 0), q > 0) for q in (1, -1)]
+    block += [grid(lambda s, t, q=q: (1.8 * s - 0.9, t * top_(1.8 * s - 0.9), q * 1.5), (0, 0, q), q < 0) for q in (1, -1)]
+    for one in block: assert (np.cross(one[2][one[4][:, 1]] - one[2][one[4][:, 0]], one[2][one[4][:, 2]] - one[2][one[4][:, 0]]) @ one[3][0]).min() > -1e-9
+    pack.glb(block, str(Path(folder) / "body.glb.bin"))
+    light_copy.main(folder, dict(mid=2000, far=1000), said=lambda line, flush: None)
+    _, _, v, n, f, _ = next(light_copy.rows(Path(folder) / "mid.glb.bin"))
+    w = np.random.default_rng(0).dirichlet((1, 1, 1), 40)
+    at, drawn = np.einsum("ki,tij->tkj", w, v[f]).reshape(-1, 3), shapes.nrm(np.einsum("ki,tij->tkj", w, n[f]).reshape(-1, 3))
+    near = (np.abs(at[:, 0]) > 0.03) & (np.abs(at[:, 0]) < 0.15) & (at[:, 1] > 0.95) & (np.abs(at[:, 2]) < 1.4) & (drawn[:, 1] > 0.9)
+    off = np.abs(np.degrees(np.arcsin(drawn[near, 0])) - 7 * np.sign(at[near, 0]))
+    assert near.sum() > 100 and np.percentile(off, 90) < 1.5, f"beside a fold the copy looks {np.percentile(off, [50, 90])} degrees another way"
+
+    # Wheels, doors and panes keep their names, for whoever wrecks it: a block with a door in its side, two panes with a gap of 6 mm between them, and a tyre under it.
+    flat = lambda part, finish, z0, z1, y0, y1, x: (part, finish, *grid(lambda s, t: (x, y0 + (y1 - y0) * t, z0 + (z1 - z0) * s), (1, 0, 0), True, 24, 24)[2:])
+    pack.glb([
+        ("body", "trim", *[np.concatenate(q) if k != 2 else np.concatenate([f + 2500 * i for i, f in enumerate(q)]) for k, q in enumerate(zip(*[one[2:5] for one in block]))], None, np.ones(2500 * len(block), np.float32), None),
+        flat("body", "paint", -1.4, -0.4, 0.2, 0.5, 0.92), flat("door-r", "paint", -0.39, 0.5, 0.2, 0.5, 0.92),
+        flat("body", "tint", -1.2, -0.403, 0.55, 0.8, 0.92), flat("body", "tint", -0.397, 0.5, 0.55, 0.8, 0.92),
+        ("wheel-r", *lay_("", "rubber", 0.3, (1.3, 0.3, 1.0))[1:]),
+    ], str(Path(folder) / "body.glb.bin"))
+    (Path(folder) / "sheet.json").write_text(json.dumps({"finishes": {"trim": {"kind": "trim"}, "paint": {"kind": "paint"}, "tint": {"kind": "glass"}, "rubber": {"kind": "trim"}}, "size": [4, 2, 2], "parts": {"door-r": {"role": "door"}, "wheel-r": {"role": "wheel"}}}))
+    light_copy.main(folder, dict(mid=3000, far=1200), said=lambda line, flush: None)
+    for level in ("mid", "far"):
+        left = {f"{r[0]}_{r[1]}": r for r in light_copy.rows(Path(folder) / f"{level}.glb.bin")}
+        assert set(left) - {"far_rubber"} == {"far_trim", "far_paint", "door-r_paint", "far_tint", "far-2_tint", "wheel-r_rubber"}, f"{level}: {set(left)}"
+        away = left["door-r_paint"][2]
+        tyre = left["wheel-r_rubber"][2]
+        assert away[:, 2].min() > -0.6 and tyre[:, 1].min() < 0.05 and tyre[:, 0].min() > 0.9, f"{level}: a door from {away[:, 2].min():.2f} m on, a tyre from {tyre[:, 0].min():.2f}"
+    raw = (Path(folder) / "far.glb.bin").read_bytes()
+    said = json.loads(raw[20 : 20 + int.from_bytes(raw[12:16], "little")])["asset"]["extras"]["box"]
+    assert np.allclose(said, [[-0.9, 0, -1.5], [0.92, 1, 1.5]], atol=0.01), said
+
     # A box of two panels with a gap of 8 mm between them, dark in the gap and on its walls, a stripe laid on one, and a dark block that fills them. Afterwards it is one flat top in plain
     # light: no gap, no dark spread out from it, the stripe a finish of the skin, and nothing from below.
     def slab(x0, x1, finish="paint", top=1.0, z=1.0, foot=0.4):

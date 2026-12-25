@@ -226,8 +226,8 @@ def mend(v, n, f, i, sharp=0.95):
     return t, near
 
 
-def glb(rows, out):
-    """One file from rows of (part, finish, v, n, f, uv, shade, daylight); the last three may be None.
+def glb(rows, out, extras=None):
+    """One file from rows of (part, finish, v, n, f, uv, shade, daylight); the last three may be None. extras: numbers about the whole of it, for asset.extras.
     Returns its bytes of mesh."""
     data, acc, views, meshes, nodes = bytearray(), [], [], [], []
     mats = sorted({m for _, m, *_ in rows})
@@ -274,7 +274,7 @@ def glb(rows, out):
         )
         nodes.append(dict(name=f"{g}_{m}", mesh=len(meshes) - 1))
     J = dict(
-        asset=dict(version="2.0", generator="Atum World vehicles"),
+        asset=dict(version="2.0", generator="Atum World vehicles", **(dict(extras=extras) if extras else {})),
         scene=0,
         scenes=[dict(nodes=list(range(len(nodes))))],
         nodes=nodes,

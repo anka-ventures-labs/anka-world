@@ -37,17 +37,19 @@ static int folds(int u, int v, const double *p) {
     if (ln / e < .02) { double g = 0; for (int i = 0; i < 3; i++) g += (x[u * 6 + i] - x[a * 6 + i]) * (x[u * 6 + i] - x[a * 6 + i]) + (x[u * 6 + i] - x[b * 6 + i]) * (x[u * 6 + i] - x[b * 6 + i]) + (x[a * 6 + i] - x[b * 6 + i]) * (x[a * 6 + i] - x[b * 6 + i]); if (lo / g > ln / e) return 1; } }
   return 0; }
 /* points: six numbers a corner, directions already multiplied by their weight. weight: what a triangle's loss counts. walls: pairs of corners and the weight of a wall, rows of (u, v, triangle).
+   shine: how many times more a triangle's direction counts than its corners' six numbers say, for what mirrors.
    Stops at `most` triangles of a weight above .1, for lighter ones are seen by nobody and go. It stops sooner, but not above `cap`, where the next edge would cost more than `limit`; returns how many are left, moved to the front. lost: the largest loss taken, as metres. */
-int thin(int nv_, double *points, int nf_, int *faces, int *labels, const double *weight, int nw, const int *walls, const double *hold, int most, int cap, double limit, double *lost) {
+int thin(int nv_, double *points, int nf_, int *faces, int *labels, const double *weight, const double *shine, int nw, const int *walls, const double *hold, int most, int cap, double limit, double *lost) {
   nv = nv_; nf = nf_; f = faces; x = points; q = calloc(nv, sizeof(Q)); next_ = malloc(nf * 3 * sizeof(int)); head = malloc(nv * sizeof(int)); stamp = calloc(nv, sizeof(int)); gone = calloc(nf, 1);
   many = 0; room = (long)nf * 2; heap = malloc(room * sizeof(E)); for (int i = 0; i < nv; i++) head[i] = -1;
   for (int t = 0; t < nf; t++) {
-    double *a = x + f[t * 3] * 6, *b = x + f[t * 3 + 1] * 6, *c = x + f[t * 3 + 2] * 6, n[3], e[6], g[6], l = 0, d = 0; cross(a, b, c, n); double w = weight[t] * sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) / 2;
+    double at[3][6], *a = at[0], *b = at[1], *c = at[2], z[6] = {1, 1, 1, shine[t], shine[t], shine[t]}; for (int k = 0; k < 3; k++) for (int i = 0; i < 6; i++) at[k][i] = x[f[t * 3 + k] * 6 + i] * z[i];
+    double n[3], e[6], g[6], l = 0, d = 0; cross(a, b, c, n); double w = weight[t] * sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) / 2;
     for (int k = 0; k < 3; k++) { next_[t * 3 + k] = head[f[t * 3 + k]]; head[f[t * 3 + k]] = t * 3 + k; }
     for (int i = 0; i < 6; i++) e[i] = b[i] - a[i], l += e[i] * e[i]; if (l < 1e-20) continue; l = sqrt(l); for (int i = 0; i < 6; i++) e[i] /= l, d += e[i] * (c[i] - a[i]);
     l = 0; for (int i = 0; i < 6; i++) g[i] = c[i] - a[i] - d * e[i], l += g[i] * g[i]; if (l < 1e-20) continue; l = sqrt(l); for (int i = 0; i < 6; i++) g[i] /= l;
     double pe = 0, pg = 0, pp = 0; for (int i = 0; i < 6; i++) pe += a[i] * e[i], pg += a[i] * g[i], pp += a[i] * a[i];
-    Q o; for (int i = 0; i < 6; i++) { for (int j = i; j < 6; j++) o.a[I[i][j]] = w * ((i == j) - e[i] * e[j] - g[i] * g[j]); o.b[i] = w * (pe * e[i] + pg * g[i] - a[i]); } o.c = w * (pp - pe * pe - pg * pg);
+    Q o; for (int i = 0; i < 6; i++) { for (int j = i; j < 6; j++) o.a[I[i][j]] = w * ((i == j) - e[i] * e[j] - g[i] * g[j]) * z[i] * z[j]; o.b[i] = w * (pe * e[i] + pg * g[i] - a[i]) * z[i]; } o.c = w * (pp - pe * pe - pg * pg);
     for (int k = 0; k < 3; k++) add(q + f[t * 3 + k], &o); }
   for (int i = 0; i < nw; i++) { int u = walls[i * 3], v = walls[i * 3 + 1], t = walls[i * 3 + 2]; double n[3], m[3], l = 0; cross(x + f[t * 3] * 6, x + f[t * 3 + 1] * 6, x + f[t * 3 + 2] * 6, n);
     double e[3]; for (int k = 0; k < 3; k++) e[k] = x[v * 6 + k] - x[u * 6 + k], l += e[k] * e[k]; m[0] = e[1] * n[2] - e[2] * n[1]; m[1] = e[2] * n[0] - e[0] * n[2]; m[2] = e[0] * n[1] - e[1] * n[0];
