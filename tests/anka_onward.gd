@@ -175,9 +175,12 @@ func over(folder: String, plants: String) -> void:
 	road.follow(DT, gate)
 	expect(one.sea == null or one.sea.clock == two.sea.clock, "Waves break off at the line")
 	if one.sea:
-		for here in [one, two]:
+		for id in ["one", "two"]:
+			var here = road.stretches[id]
 			var at: Vector4 = here.sea.water.get_shader_parameter("late_frame")
-			expect(here.sea.water.get_shader_parameter("bends") == 1.0 and Vector2(at.x, at.y).distance_to(Vector2(here.land.x + here.position.x, here.land.z + here.position.z)) < 6.0, "The swell bends somewhere else: %s" % at)
+			var row: Dictionary = read(folder.path_join("stretches/%s/swell.json" % id))
+			var there: Vector2 = Vector2(row.x + here.position.x, row.z + here.position.z) - Vector2.ONE * row.cell * 0.5
+			expect(here.sea.water.get_shader_parameter("bends") == 1.0 and Vector2(at.x, at.y).distance_to(there) < 0.01 and absf(1.0 / at.z - row.columns * row.cell) < 0.1, "The swell bends somewhere else: %s" % at)
 	expect(absf(two.town.footing.base(in_world(known.bridge).x - two.position.x, in_world(known.bridge).z - two.position.z) - known.deck) < 0.5, "Nobody can stand on the bridge")
 
 	# Each house once, whichever of the two knows it, and lit as those were told that came first. Where nobody measured any the town draws its own.

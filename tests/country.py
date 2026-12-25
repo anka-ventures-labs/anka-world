@@ -138,6 +138,17 @@ def walls(folder):
     assert long > 330, ("a pavement ends without a wall", long)
 
 
+def torn(folder):
+    """A map cut off somewhere has bridges of which only one point is left."""
+    folder.mkdir()
+    (folder / "map.osm").write_text('<osm version="0.6"><node id="1" lat="-33.0" lon="18.0"/><node id="2" lat="-33.0" lon="18.001"/><way id="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="primary"/></way>'
+        '<way id="2"><nd ref="2"/><nd ref="3"/><tag k="highway" v="primary"/><tag k="bridge" v="yes"/></way></osm>')
+    map_ = Map(folder / "map.osm")
+    map_.place([-33.001, 17.999, -32.999, 18.002])
+    assert not map_.over("way/2", ["way/1"])
+    map_.moved("right", folder / "moved.osm", True)
+
+
 def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>', below=None):
     """A bridge that runs aslant to the grid of the ground: nowhere does the landscape come through the road."""
     plane = Plane(-33.0, 18.0)
@@ -145,8 +156,13 @@ def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>', below=None):
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     degrees = lambda t: (plane.lat - t * s / plane.north, plane.lon + t * c / plane.east)
     def crossing(kind):
-        spots = [(plane.lat - t * c / plane.north, plane.lon - t * s / plane.east) for t in (-80, 80)]
-        return "".join(f'<node id="{k + 11}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(spots)) + f'<way id="11"><nd ref="11"/><nd ref="12"/><tag k="highway" v="{kind}"/></way>'
+        # Along the road and across it. In two parts it ends below the middle of the bridge, and "again" also begins at an end of that.
+        kind, _, how = kind.partition(" ")
+        spots = {"": [(0, -80), (0, 80)], "split": [(0, -80), (0, 0), (0, 80)], "again": [(-31, 20), (10, 20), (10, -80)]}[how]
+        spots = [(plane.lat - (t * c + u * s) / plane.north, plane.lon + (u * c - t * s) / plane.east) for u, t in spots]
+        ways = {"": ["11 12"], "split": ["11 12", "12 13"], "again": ["2 11 12 13"]}[how]
+        return "".join(f'<node id="{k + 11}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(spots)) + "".join(
+            f'<way id="{k + 11}">' + "".join(f'<nd ref="{n}"/>' for n in w.split()) + f'<tag k="highway" v="{kind}"/></way>' for k, w in enumerate(ways))
     way = lambda i, more="": f'<way id="{i}"><nd ref="{i}"/><nd ref="{i + 1}"/><tag k="highway" v="primary"/><tag k="lanes" v="2"/>{more}</way>'
     (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(f'<node id="{k + 1}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(map(degrees, (-120, -31, 31, 120))))
         + way(1) + way(2, '<tag k="bridge" v="yes"/>' + layer) + way(3) + ("" if below is None else crossing(below)) + "</osm>")
@@ -161,7 +177,9 @@ def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>', below=None):
     land, own = heights.unpack(book["land"], (folder / "town/land.bin").read_bytes())
     if below is not None:
         assert "way/2" not in book["report"]["other_levels"], ("the road ends where another one passes below", below)
-        return
+        # A road below keeps the bridge on the ground. A path does not: it ends before the bridge.
+        if below not in ("footway", "path"): return
+        assert "way/11" in book["report"]["other_levels"], ("a path climbs over the bridge that it goes below", below)
     middle = land[round(-book["land"]["z"] / cell), round(-book["land"]["x"] / cell)]
     assert middle < 38, ("the gorge below a bridge is filled up", turn, layer, middle)
     worst = -math.inf
@@ -636,7 +654,8 @@ if __name__ == "__main__":
     # One whose layer the map forgot.
     aslant(folder / "aslant_bare", 35, 2.0, "")
     # And one more, with a road or a path below, that has always gone on.
-    for kind in ("secondary", "footway"): aslant(folder / f"aslant_{kind}", 35, 2.0, "", kind)
+    for kind in ("secondary", "footway", "path", "secondary split", "secondary again"): aslant(folder / f"aslant_{kind}", 35, 2.0, "", kind)
+    torn(folder / "torn")
     facing()
     bays()
     undergrowth()

@@ -20,7 +20,7 @@ def speeds(length, depth):
     return beat / swell.numbers(length, depth)
 
 
-def late(*args): return swell.late(*args)[0]
+late = swell.late
 
 
 def dispersion():
@@ -97,6 +97,10 @@ def edges():
     a, b = late(even, 8.0, (1, 0), 95.0, 1.0), late(even, 8.0, (1, 1e-16), 95.0, 1.0)
     assert np.allclose(a, b, atol=0.01), ("a hair off the axis changes everything", a[32, 500], b[32, 500])
     c0, c = float(speeds(95.0, 1e4)), float(speeds(95.0, 5.0))
+    depth = np.full((101, 101), 100.0)
+    depth[:, 50:] = 1.5
+    a2, b2 = late(depth, 8.0, (1, 0), 95.0, 1.0), late(depth, 8.0, (1, 1e-16), 95.0, 1.0)
+    assert np.abs(a2 - b2).max() < 1e-6, ("a hair off the axis, over a shelf", np.abs(a2 - b2).max())
     assert abs(a[32, 500] - 501 * 8 * (1 / c - 1 / c0)) < 1.0, a[32, 500]
     for way in ((0.9, 0.3), (0.9, -0.3), (-0.3, 0.9), (0.3, -0.9)):
         out = late(np.full((300, 300), 5.0), 8.0, way, 95.0, 1.0)
@@ -140,34 +144,94 @@ def fine(folder):
     assert step.mean() > 1 and np.ptp(step) < 0.04, ("crests stand at uneven distances", step.min(), step.max())
 
 
+def look(row, data, at, x, z):
+    """What the sea shows at these points of the road's metres: between the points of the picture, and beyond its edge as there."""
+    i, j = (np.clip((np.asarray(v, float) - at[k] - row[a]) / row["cell"], 0, n - 1) for v, k, a, n in ((z, 1, "z", row["rows"]), (x, 0, "x", row["columns"])))
+    a, b = np.minimum(i.astype(int), row["rows"] - 2), np.minimum(j.astype(int), row["columns"] - 2)
+    u, v = i - a, j - b
+    return (data[a, b] * (1 - v) + data[a, b + 1] * v) * (1 - u) + (data[a + 1, b] * (1 - v) + data[a + 1, b + 1] * v) * u
+
+
+def sea_of(shelf, ground, places, way, owns=None, size=(400, 360), other=None):
+    """Stretches at `places` over one `ground`, each [west, north, east, south] of the road in `owns`, checked for that they are one sea. `other`: the ground as the last of them has it."""
+    rows = []
+    for k, (dx, dz) in enumerate(places):
+        f = other if other and k == len(places) - 1 else ground
+        place(shelf / f"s{k}", lambda x, z: f(x + dx, z + dz), size=size)
+        rows.append({"id": f"s{k}", "at": [dx, dz], **({"own": [v - (dx, dz)[n % 2] for n, v in enumerate(owns[k])]} if owns else {})})
+    told = swell.road({"level": 0.0, "way": way, "length": 95, "swell": 1.0}, rows, shelf)
+    assert len(told) == len(rows) and all("late" in t for t in told), told
+    seas = [read(shelf / r["id"]) for r in rows]
+    w = np.array(way) / math.hypot(*way) / float(speeds(95.0, 1e4))
+    for (row, data), at in zip(seas, places):
+        # No crest jumps from one point to the next: between two of them it takes no longer than over water of half its height.
+        z, x = np.mgrid[0:row["rows"], 0:row["columns"]] * 8.0
+        z, x = z + at[1] + row["z"], x + at[0] + row["x"]
+        there = np.any([(x >= dx) & (x <= dx + size[0] * 2) & (z >= dz) & (z <= dz + size[1] * 2) for dx, dz in places], axis=0) & (ground(x, z) < 0)
+        for axis, k in ((1, 0), (0, 1)):
+            both = there[:, 1:] & there[:, :-1] if axis else there[1:] & there[:-1]
+            most = np.abs(np.diff(data, axis=axis) / 8 + w[k])[both].max()
+            assert most < 1.05 / float(speeds(95.0, 0.5)), ("a crest breaks off within a stretch", shelf.name, at, most)
+    for k in range(len(rows) - 1):
+        # Along their line both show the same, however far out one looks.
+        side = swell.common(owns[k], owns[k + 1])
+        a, b = max(owns[k][1 - side], owns[k + 1][1 - side]), min(owns[k][3 - side], owns[k + 1][3 - side])
+        line = next(v for v in owns[k][side::2] if any(abs(v - o) < 1e-6 for o in owns[k + 1][side::2]))
+        along = np.arange(-3000, 4000, 3.0)
+        x, z = (along, np.full(len(along), line)) if side == 1 else (np.full(len(along), line), along)
+        assert a < b
+        off = np.abs(look(*seas[k], places[k], x, z) - look(*seas[k + 1], places[k + 1], x, z)).max()
+        assert off < 1e-6, ("a crest breaks off at a line", shelf.name, k, off)
+    return lambda k, x, z: float(look(*seas[k], places[k], x, z))
+
+
 def onward(folder):
-    """Over the line between two stretches a crest goes on, whatever each could know by itself. Both ways along the road."""
-    for name, way in (("down", [1, 0.35]), ("up", [1, -0.8])):
-        shelf = folder / name
-        rows = []
-        for k, (dx, dz) in enumerate(((0, 0), (192, 512), (128, 1024))):
-            # A shore that wanders, with a bank before it that is shallow over the edges of all three maps.
-            def ground(x, z, dx=dx, dz=dz):
-                e, s = x + dx, z + dz
-                return np.maximum((e - 620 - 60 * np.sin(s / 170)) / 30, -14) + 9 * np.exp(-((e - 250) / 90) ** 2 - ((s - 700) / 500) ** 2)
-            rows.append({"id": f"s{k}", "at": [dx, dz], "own": [500, 100 if k else 0, 800, 500 if k == 2 else 612]})
-            place(shelf / f"s{k}", ground, size=(400, 360))
-        told = swell.road({"level": 0.0, "way": way, "length": 95, "swell": 1.0}, rows, shelf)
-        assert len(told) == 3, told
-        most = 0
-        for a, b in zip(rows, rows[1:]):
-            (p, one), (q, two) = read(shelf / a["id"]), read(shelf / b["id"])
-            line, x = a["at"][1] + a["own"][3], np.arange(200, 760, 8)
-            # The points on both sides of the line.
-            get = lambda r, row, data: data[[math.floor((line - row["at"][1]) / 8), math.ceil((line - row["at"][1]) / 8)]][:, (x - row["at"][0]) // 8]
-            wet = np.array([v < -0.5 for v in ((x - 620 - 60 * math.sin(line / 170)) / 30)])
-            off = np.abs(get(p, a, one) - get(q, b, two))[:, wet]
-            assert off.max() < 0.05, ("a crest breaks off at the line", name, a["id"], off.max())
-            # The one that takes over would have found something else by itself.
-            later, first, other = (b, p, one) if name == "down" else (a, q, two)
-            alone = swell.late(swell.bed(shelf / later["id"], 0.0, 8.0)[0], 8.0, way, 95, 1.0)[0]
-            most = max(most, np.abs(get(first, a if later is b else b, other) - get(first, later, alone))[:, wet].max())
-        assert most > 0.3, ("it proves nothing: each finds the same by itself", name, most)
+    """A road's stretches are one sea, whatever each could know by itself, along the road and against it."""
+    # A shore that wanders, with a bank before it that is shallow over the edges of all three maps.
+    def wander(x, z): return np.maximum((x - 620 - 60 * np.sin(z / 170)) / 30, -14) + 9 * np.exp(-((x - 250) / 90) ** 2 - ((z - 700) / 500) ** 2)
+    places = [(0, 0), (192, 512), (128, 1024)]
+    owns = [[500, 100, 800, 612], [692, 612, 992, 1124], [628, 1124, 928, 1524]]
+    for name, way in (("down", [1, 0.35]), ("up", [1, -0.8])): sea_of(folder / name, wander, places, way, owns)
+    sea_of(folder / "back", wander, places[::-1], [1, 0.35], owns[::-1])
+
+    def bank(x, z): return np.where((x >= 64) & (x <= 144), -1.5, -100.0)
+    two, lines = [(0, 0), (192, 384)], [[200, 100, 700, 576], [200, 576, 700, 1000]]
+    sea_of(folder / "bank", bank, two, [1, 0.35], lines)
+    # A rock that only one of two maps has.
+    sea_of(folder / "rock", bank, two, [1, 0.35], lines, other=lambda x, z: np.where((x >= 350) & (x <= 354) & (z >= 568) & (z <= 592), 3.0, bank(x, z)))
+    # A wall that shuts the first map ends within the second.
+    get = sea_of(folder / "wall", lambda x, z: np.where((x >= 304) & (x <= 320) & (z < 880), 5.0, -100.0), two, [1, 0], lines)
+    assert all(19.7 < get(k, 352, 576) < 24 for k in (0, 1)), ("a wave came through a wall", get(0, 352, 576), get(1, 352, 576))
+    # One that nothing comes into by itself, with land where the swell runs in.
+    sea_of(folder / "calm", lambda x, z: np.where(x < 64, 5.0, -5.0), two, [1, 0], lines)
+    # A road that turns towards the swell: what lies behind a bank does not come from the stretch before.
+    turn = [(0, 0), (0, 576), (-384, 576)]
+    get = sea_of(folder / "turn", lambda x, z: np.where((x >= -256) & (x <= -192), -1.5, -100.0), turn, [1, 0.8], [[100, 100, 700, 640], [100, 640, 700, 1200], [-300, 640, 100, 1200]])
+    # Nobody has a map west of the first one, so the swell comes in there as over deep water, and from that corner it is this far.
+    w = np.array([1, 0.8]) / math.hypot(1, 0.8)
+    least = (math.hypot(176, 936 - 576) - np.dot(w, (176, 936 - 576))) / float(speeds(95.0, 100.0))
+    assert all(least < get(k, 176, 936) < least * 1.5 for k in (1, 2)), ("a wave runs against itself", least, get(1, 176, 936), get(2, 176, 936))
+
+    # Cut into three, a sea is what it is in one piece.
+    whole = folder / "whole"
+    place(whole / "s", wander, size=(400, 760))
+    swell.swell({"level": 0.0, "way": [1, -0.8], "length": 95, "swell": 1.0}, whole / "s")
+    get = sea_of(folder / "cut", wander, [(0, 0), (0, 400), (0, 800)], [1, -0.8], [[500, 100, 800, 560], [500, 560, 800, 960], [500, 960, 800, 1500]])
+    row, data = read(whole / "s")
+    for k, z in ((0, 300), (1, 700), (2, 1200)):
+        for x in range(40, 560, 40): assert abs(get(k, x, z) - look(row, data, (0, 0), x, z)) < 0.1, ("cut up it is another sea", x, z, get(k, x, z), look(row, data, (0, 0), x, z))
+
+
+def again(folder):
+    """Where the water is gone, its waves go as well."""
+    sea = {"level": 0.0, "way": [1, 0], "length": 95, "swell": 1.0}
+    place(folder / "s", lambda x, z: np.full_like(x, -5.0))
+    swell.swell(sea, folder / "s")
+    assert (folder / "s/swell.json").exists()
+    raw, what = heights.pack(np.full((301, 401), 5.0), np.zeros((300, 400), "u1"))
+    (folder / "s/town/land.bin").write_bytes(raw)
+    (folder / "s/town/town.json").write_text(json.dumps({"land": {"file": "land.bin", "cell": 2.0, "x": 0.0, "z": 0.0, "columns": 401, "rows": 301, **what}}))
+    assert "no water" in swell.swell(sea, folder / "s") and not list((folder / "s").glob("swell.*"))
 
 
 def files(folder):
@@ -195,5 +259,6 @@ if __name__ == "__main__":
     mirrored(folder / "swell_mirror")
     fine(folder / "swell_fine")
     onward(folder / "swell_road")
+    again(folder / "swell_again")
     files(folder / "swell_place")
-    print("PASS a swell over a beach on either side of the sea, a shelf, round a rock and a wall, and along two roads")
+    print("PASS a swell over a beach on either side of the sea, a shelf, round a rock and a wall, and along the stretches of roads")

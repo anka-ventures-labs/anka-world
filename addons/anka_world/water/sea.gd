@@ -66,6 +66,8 @@ static func bent(folder: String) -> Dictionary:
 	if not row is Dictionary or row.get("version") != 1: return {}
 	for what in ["x", "z", "cell", "length", "columns", "rows", "bytes"]: if not row.get(what) is float: return {}
 	if not row.get("way") is Array or row.way.size() != 2 or not row.way.all(func(v): return v is float): return {}
+	# Every number in JSON is a float here. Half a column is none.
+	for what in ["columns", "rows", "bytes"]: if row[what] != floorf(row[what]): return {}
 	if row.cell <= 0.0 or minf(row.columns, row.rows) < 1.0 or maxf(row.columns, row.rows) > 16384.0 or int(row.columns) * int(row.rows) * 4 != int(row.bytes) or not FileAccess.file_exists(folder.path_join("swell.bin")): return {}
 	var raw := FileAccess.get_file_as_bytes(folder.path_join("swell.bin")).decompress(int(row.bytes), FileAccess.COMPRESSION_DEFLATE)
 	if raw.size() != int(row.bytes): return {}

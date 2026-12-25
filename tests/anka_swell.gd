@@ -22,14 +22,16 @@ func _initialize() -> void:
 	expect(Sea.bent(folder.path_join("nowhere")).is_empty(), "a swell out of nothing")
 	var other := folder.path_join("short")
 	DirAccess.make_dir_recursive_absolute(other)
+	# With the picture beside it, so that nothing is refused only for want of that.
+	expect(DirAccess.copy_absolute(folder.path_join("swell.bin"), other.path_join("swell.bin")) == OK and DirAccess.copy_absolute(folder.path_join("swell.json"), other.path_join("swell.json")) == OK and not Sea.bent(other).is_empty(), "the copy is not read")
 	var row: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("swell.json")))
 	row.rows += 1
 	var file := FileAccess.open(other.path_join("swell.json"), FileAccess.WRITE)
 	file.store_string(JSON.stringify(row))
 	file.close()
 	expect(Sea.bent(other).is_empty(), "a swell with a row too few")
-	for wrong in [{"version": 1}, {"way": [1]}, {"way": ["a", "b"]}, {"cell": 0}, {"bytes": "many"}, {"columns": 0, "bytes": 0}]:
-		var broken: Dictionary = wrong if wrong.has("version") else row.merged(wrong, true).merged({"rows": 76}, not wrong.has("columns"))
+	for wrong in [{"version": 1}, {"way": [1]}, {"way": ["a", "b"]}, {"cell": 0}, {"bytes": "many"}, {"columns": 0, "bytes": 0}, {"columns": 101.5}, {"rows": 76.25}, {"bytes": 30704.5}]:
+		var broken: Dictionary = wrong if wrong.has("version") else row.merged(wrong, true).merged({"rows": 76})
 		file = FileAccess.open(other.path_join("swell.json"), FileAccess.WRITE)
 		file.store_string(JSON.stringify(broken))
 		file.close()
