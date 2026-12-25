@@ -10,7 +10,7 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
   free     metres beside the middle of each kind of road where nothing grows, {"primary": 5.0}, and 3 beside others
   bridges  metres beside the middle of a bridge, 14: a laser takes its deck for the tops of trees
   green    how green a place has to be in the photograph for a plant to stand there, 0.12
-  trimmed  metres that crowns may reach into what `free` keeps beside a road, 1.2. A tree that stands there is drawn as narrow as that, since somebody cuts what hangs over the lanes
+  trimmed  metres that crowns and bushes may reach into what `free` keeps beside a road, 1.2. A tree that stands there is drawn as narrow as that, since somebody cuts what hangs over the lanes
   bare     [[x, z, metres], ...]: round places where no plant stands, though the laser says so. It takes a pole for a tree, and a tree may be gone
   fill     metres that plants stand high where the photograph is as green as `lush` (0.3) and the laser saw none: it does not tell a knee-high plant from the ground. 0 for none
   from     the height at which a plant is a tree, 3 metres
@@ -44,6 +44,9 @@ from ..streets.build import surveyed
 from ..streets.ground import Slope
 from .colour import linear, shown
 from .ways import bridged, under
+
+# Half as broad as it is high at most: growth.gd, scrub(), with the highest and the broadest of its dice.
+BUSH = 0.5 * 1.25 * 1.5 * 1.25
 
 
 def crowns(high, step, least):
@@ -195,6 +198,8 @@ def growth(plan):
     # Under crowns stands little, and nobody sees it.
     low = np.where(ndimage.maximum_filter(high, 3) >= least, np.where(high < least, high, 0), high)
     low = np.where(low < 0.3, 0, np.minimum(low, least))
+    # A bush is broader than its cell and stands anywhere in it (growth.gd), so beside a road it is as low as makes it narrow enough.
+    if road.any(): low = np.minimum(low, np.maximum(((ndimage.distance_transform_edt(~road) - 1.0) * step + plan.get("trimmed", 1.2)) / BUSH, 0.3) * (low > 0))
     grey = np.clip(1 - (tone[..., :3].max(-1) - tone[..., :3].min(-1)) / np.maximum(tone[..., :3].max(-1), 1e-3) * 3.6, 0, 1)
     two = np.dstack([tone[..., :3], grey])[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2, 4).mean((1, 3))
     data = np.rint(low * 50).clip(0, 255).astype("u1").tobytes() + np.rint(two * 255).astype("u1").tobytes() + trees.tobytes()

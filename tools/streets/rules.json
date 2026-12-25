@@ -8,6 +8,7 @@
   "slope_cell": 8,
   "country": null,
   "dirt_roads": false,
+  "concrete_roads": false,
   "storey": 3.2,
   "storeys": [2, 4],
   "small_storeys": [1, 1],

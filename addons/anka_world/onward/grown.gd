@@ -20,6 +20,33 @@ func scrub(part: Rect2) -> PackedFloat32Array: return _rows(part, "scrub")
 func under(part: Rect2) -> PackedFloat32Array: return _rows(part, "under")
 
 
+## How the ground climbs under each of those rows: growth.gd.
+func slopes(what: StringName, rows: PackedFloat32Array) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if what == &"trees": return out
+	var from := 0
+	while from < rows.size():
+		var one := _part(rows, from)
+		var to := from + 8
+		while to < rows.size() and _part(rows, to) == one: to += 8
+		if one < 0: out.resize(to / 4)
+		else:
+			var zero: Vector2 = parts[one][1]
+			var mine := rows.slice(from, to)
+			for i in range(0, mine.size(), 8):
+				mine[i + 1] -= zero.x
+				mine[i + 3] -= zero.y
+			out.append_array(parts[one][0].call(&"slopes", what, mine))
+		from = to
+	return out
+
+
+func _part(rows: PackedFloat32Array, i: int) -> int:
+	for one in parts.size():
+		if Rect2(parts[one][2]).grow(0.01).has_point(Vector2(rows[i + 1], rows[i + 3]) - parts[one][1]): return one
+	return -1
+
+
 # Many threads ask at once: see threads.gd about types.
 func _rows(part: Rect2, what: String) -> PackedFloat32Array:
 	var out := PackedFloat32Array()

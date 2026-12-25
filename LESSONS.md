@@ -297,3 +297,5 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Two that meet are measured alike.** A better way to find a road went into the newest stretch alone, and it met its neighbour, traced the old way, with a kink of 1.8 m. Mended there, the next line had one of 2.2. When a measure gets better, whatever touches
   the new piece is measured again, and one test goes over every line that there is, not only over the new one.
 - **A sign means nothing where it was never tried.** To the infrared, green is what lives. In deep shadow bare rock is as green, since only the blue sky shines there. Before a rule decides over a million points, look at what it says of the ones it is for.
+- **Read what the map already says before inventing.** Three circles in an outline were three tanks, and `surface=concrete` stood on the bridges from the first day. Both were thrown away, and what was drawn in their place had been guessed. For each new kind
+  of thing list all that its source says of it, and what of that nobody uses yet.

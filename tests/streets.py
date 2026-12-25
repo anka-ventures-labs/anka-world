@@ -273,6 +273,11 @@ def messy(work):
     assert "dirt" not in before[0] and (layers(), (made / "levels.bin").read_bytes()) == before, "a town changed its looks unasked"
     builder.build(work / "gravel", made, {**right, "dirt_roads": True})
     assert "dirt" in layers()
+    # So is concrete, as long and as broad as its way, and the paint lies on it as on asphalt.
+    with_("slab", (long, long + '<tag k="surface" v="concrete"/>'))
+    assert layers() == before[0], "a town changed its looks unasked"
+    builder.build(work / "slab", made, {**right, "concrete_roads": True})
+    assert layers() - before[0] == {"concrete"}, layers()
     # Of two files with heights heights.json counts, and neither may have holes.
     folder = work / "gravel"
     np.savez(folder / "heights.npz", height=np.full((3, 3), 50.0), at=np.array([-240.0, -240.0]), step=240.0)

@@ -839,3 +839,14 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `fronts`: `lights` and `lights_up` for windows with thin bars, `own` for a part of a town, `lie()` for a world that moves. Towns with the same walls share their scans, and scans of two sizes may lie together.
 - `tools/measuring/lidar.py` keeps its connections open: 45 seconds for what took more than six minutes.
 - Known from 358 houses beside Highway 1 in Big Sur. `tests/lone_houses.py` builds a wooded hillside and a plain whose map is wrong.
+
+## Slopes, circles, concrete · 25 December 2026
+
+- `planting`: bushes and ferns lie along the ground. Each was upright and pressed flat before, so on a steep bank it stood out like a shelf. `growth.gd` and `onward/grown.gd` have `slopes()`, `thicket.gd` and `far.gdshader` shear by it, near and far.
+  Trees and level ground are as before, and so is whoever tells `thicket.gd` nothing about slopes.
+- `tools/landscape/growth.py`: a bush beside a road is as low as keeps it out of the lanes. It was free to stand anywhere in its cell and is broader than that, so some hung over the white line. Build `growth` again.
+- `tools/houses`: `scattered.py` finds circles in the outlines of a map, one or several side by side, measures how high each stands and gives it a flat roof or a cone. `dress.py` puts walls round it, `fronts` has `body: "cone"`, and `round` chooses a style.
+  Nothing changes for houses without one: the 120 of Malibu come out the same to the byte.
+- `tools/streets`: with `"concrete_roads": true` what the map calls concrete gets the finish `concrete`, under the same paint. Off unless a place asks.
+- Known from the road past Partington Ridge: a gallery in three redwood tanks came out as grey blocks, and four bridges whose decks the map calls concrete were paved with asphalt.
+  `tests/lone_houses.py`, `tests/country.py`, `tests/streets.py`, `tests/anka_country.gd` and `tests/anka_onward.gd` hold all of it, each on two slopes or in two places.

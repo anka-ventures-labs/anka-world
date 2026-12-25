@@ -39,7 +39,7 @@ const WORDS := {
 	"rail": {"none": 0, "glass": 1, "bars": 2, "solid": 3, "balusters": 4, "iron": 5},
 	"crown": {"none": 0, "flat": 1, "triangle": 2, "arch": 3},
 	"back": {"glass": 0, "louvre": 1, "shutter": 2, "blind": 3, "open": 4},
-	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5, "mansard": 6, "dormer": 7, "lean": 8}}
+	"body": {"": 0, "box": 1, "hip": 2, "tank": 3, "canopy": 4, "shed": 5, "mansard": 6, "dormer": 7, "lean": 8, "cone": 9}}
 # Metres across a bar between small lights.
 const BAR := 0.024
 const SLOTS := {"wall": 0, "accent": 1, "trim": 2, "frame": 3, "rail": 4, "base": 5, "roof": 6, "sign": 7, "door": 8, "louvre": 9,
@@ -515,6 +515,18 @@ static func _body(s: RefCounted, kind: Dictionary) -> void:
 			s.quad([c, b, q, q], Vector3(1, 1, 0).normalized(), 6 if inset > 0.0 else 0)
 			# The eaves have a thickness and an underside.
 			s.box(o, Vector3(0, -e, 0), Vector3(1, 0, 1), o, 2, "rlbfk")
+		"cone":
+			# Over a round house: from the middle of the box to a circle that fills it.
+			var many := 24
+			var e := 0.16
+			var top := [Vector3(0.5, 1, 0.5), o]
+			for i in many:
+				var at := [i, i + 1].map(func(k: int) -> Vector3: return Vector3(0.5 + 0.5 * cos(TAU * k / many), 0, 0.5 + 0.5 * sin(TAU * k / many)))
+				var out := Vector3(cos(TAU * (i + 0.5) / many), 0, sin(TAU * (i + 0.5) / many))
+				var low := Vector3(0, -e, 0)
+				s.quad([[at[1], o], [at[0], o], top, top], (out + Vector3.UP * 1.25).normalized(), 6)
+				s.quad([[at[1], low], [at[0], low], [at[0], o], [at[1], o]], out, 2)
+				s.quad([[at[0], low], [at[1], low], [Vector3(0.5, 0, 0.5), low], [Vector3(0.5, 0, 0.5), low]], Vector3.DOWN, 2)
 		"shed":
 			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, 1, 0.3).normalized(), slot)
 			s.quad([[Vector3(0, 0, 1), o], [Vector3(1, 0, 1), o], [Vector3(1, 1, 0), o], [Vector3(0, 1, 0), o]], Vector3(0, -1, -0.3).normalized(), slot)

@@ -1,7 +1,8 @@
 # Houses on ground of their own, in two places that have nothing in common, both invented and scanned here: python3 tests/lone_houses.py WORK
 #   hill    one in four, half of it wood: a house above the road and one below, one whose half is hidden by a tree, one under the trees, one with a street door in a bank
 #   plain   level ground under a survey of another datum, outlines that lie beside their houses, a tower that somebody measured by hand and a lantern on it
-# WORK/houses-hill and WORK/houses-plain, with .json beside each, are read by tests/anka_houses.gd.
+#   round   on another slope: three tanks drawn as one outline, a tower with a pointed roof, one that is all leaves, a house that is square
+# WORK/houses-hill, WORK/houses-plain and WORK/houses-round, with .json beside each, are read by tests/anka_houses.gd.
 import json
 import math
 import subprocess
@@ -32,8 +33,7 @@ def survey(rows, high, trees, dice, datum=0.0, half=70, dense=9):
     for one in rows:
         own = (p - np.array(one["at"])) @ massing.basis(one["yaw"]).T
         for q in one["parts"]:
-            a, b, c, d = q["box"]
-            on = (own[:, 0] > a) & (own[:, 0] < c) & (own[:, 1] > b) & (own[:, 1] < d)
+            on = massing.within(q, *own.T)
             y[on] = np.where(kind[on] == 2, one["floor"] + top_at(q, own[on, 0], own[on, 1]), np.maximum(y[on], one["floor"] + top_at(q, own[on, 0], own[on, 1])))
             kind[on] = 1
     under = y.copy()
@@ -96,6 +96,60 @@ def grounded(one, high):
         for side, (a, b) in enumerate(((3, 2), (2, 1), (1, 0), (0, 3))):
             along = np.linspace(c[a], c[b], 9)
             assert one["base"] + p["soil"][side] >= high(*along.T).max() - 0.5, ("soil before a window", one, side)
+
+
+def circle(x, z, r, many, from_=0.0, to=math.tau):
+    """Points on it, the last left out where it goes round."""
+    return [[x + r * math.cos(a), z + r * math.sin(a)] for a in (from_ + (to - from_) * np.arange(many) / (many if to - from_ > 6.2 else many - 1))]
+
+
+def towers(work, dice):
+    high = lambda x, z: 30 + np.asarray(x, float) * 0.2 + 0 * np.asarray(z, float)
+    tower = lambda x, z, r, roof, eave, rise=0.0: {**part([x - r, z - r, x + r, z + r], roof, eave, rise), "round": True}
+    # Two that touch, and a third at the end of a passage of two metres.
+    tanks = [*circle(-9, 0, 5, 14, 0.3, 5.4), *circle(-3, -7.5, 4.6, 12, 2.6, 6.75), *circle(8, -4, 4.4, 16, -math.pi + 0.22, math.pi - 0.22)]
+    row = [dict(id=1, at=[-20, 24], yaw=0.0, floor=float(high(-25, 0)), ring=(np.array(tanks) + [-20, 24]).tolist(), parts=[tower(-9, 0, 5, "flat", 7.0), tower(-3, -7.5, 4.6, "flat", 5.0), tower(8, -4, 4.4, "flat", 3.4)]),
+           dict(id=2, at=[18, 18], yaw=0.0, floor=float(high(18, 0)), ring=circle(18, 18, 4, 12, 0.2, 0.2 + math.tau), parts=[tower(0, 0, 4, "cone", 4.0, 1.8)]),
+           dict(id=3, at=[45, 22], yaw=0.0, floor=float(high(45, 0)), ring=circle(45, 22, 3.8, 8, 0.1, 0.1 + math.tau), parts=[tower(0, 0, 3.8, "flat", 3.0)]),
+           dict(id=4, at=[18, -18], yaw=0.3, floor=float(high(18, 0)), parts=[part([-5, -4, 5, 4], "gable", 3.4, 1.6, 0)])]
+    plan = place(work / "round", row, high, survey(row, high, [(45, 22, 8, 25)], dice), [[-70, 0], [70, 0]], {}, {})
+    said = scattered.make(plan, work / "round")
+    by = {h["id"]: h for h in said["houses"]}
+    assert [len(by[f"way/{i}"]["parts"]) for i in (1, 2, 3)] == [3, 1, 1] and all(p["round"] for i in (1, 2, 3) for p in by[f"way/{i}"]["parts"]) and not any("round" in p for p in by["way/4"]["parts"]), by
+    assert [by[f"way/{i}"]["seen"] for i in (1, 2, 3, 4)] == [True, True, False, True], [(h["id"], h["seen"], h["off"]) for h in said["houses"]]
+    for one in row[:2]:
+        got = by[f"way/{one['id']}"]
+        for p in one["parts"]:
+            middle = np.array(one["at"]) + [(p["box"][0] + p["box"][2]) / 2, (p["box"][1] + p["box"][3]) / 2]
+            q = min(got["parts"], key=lambda q: math.dist(middle, massing.corners(got, q).mean(0)))
+            assert math.dist(middle, massing.corners(got, q).mean(0)) < 0.2 and abs((q["box"][2] - q["box"][0]) - (p["box"][2] - p["box"][0])) < 0.3, (p, q)
+            assert q["roof"] == p["roof"] and abs(got["base"] + q["eave"] - one["floor"] - p["eave"]) < 0.25 and abs(q["rise"] - p["rise"]) < 0.3, (p, q, got["base"])
+    # A corner, a bay window and an ell are no towers, though four points of any rectangle lie on a circle.
+    bay = [[-6, -4], [6, -4], [6, 4], *[[x, 4 + z] for x, z in circle(0, 0, 2.5, 8, 0, math.pi)], [-6, 4]]
+    for ring in (outline(row[3]), [[0, 0], [9, 0], [9, 4], [4, 4], [4, 9], [0, 9]], bay): assert scattered.rounds(ring) == [], ring
+    # Walls all round, but none inside its neighbour, and each looks out.
+    for name in ("houses-round",):
+        dress(said, STYLES, work / name)
+        (work / f"{name}.json").write_text(json.dumps(said))
+        index = json.loads((work / name / "index.json").read_text())
+        r = np.fromfile(work / name / "records.bin", "<f4").reshape(-1, FIELDS)
+        r = np.concatenate([r[s["strips"][0]:s["strips"][0] + s["strips"][1]] for s in index["sections"]])
+        middle = np.c_[r[:, 3] + r[:, 0] * r[:, 16] / 2, r[:, 11] + r[:, 8] * r[:, 16] / 2]
+        for one in said["houses"][:3]:
+            around = 0.0
+            for k, p in enumerate(one["parts"]):
+                c, far = massing.corners(one, p).mean(0), (p["box"][2] - p["box"][0]) / 2
+                off = middle - c
+                here = (np.abs(np.hypot(*off.T) - far) < 0.15) & (np.abs(off @ np.array([1, 0]) * r[:, 0] + off @ np.array([0, 1]) * r[:, 8]) < 0.9)
+                assert here.any() and (r[here, 2] * off[here, 0] + r[here, 10] * off[here, 1] > 0).all(), ("a wall of a tower looks inwards", one["id"])
+                for j, other in enumerate(one["parts"]):
+                    if j == k: continue
+                    low = here & (np.hypot(*(middle - massing.corners(one, other).mean(0)).T) < (other["box"][2] - other["box"][0]) / 2 - 0.4)
+                    assert (r[low, 7] >= one["base"] + other["eave"] - 0.1).all(), ("a wall inside the next tower", one["id"])
+                foot = here & (r[:, 7] < one["base"] - 0.1)
+                around += r[foot, 16].sum() / (math.tau * far)
+            assert around > 0.75 * len(one["parts"]), ("a tower is open", one["id"], around)
+        assert any(index["kinds"][int(n)] == "cone" for s in index["sections"] for n in np.fromfile(work / name / "records.bin", "<f4").reshape(-1, FIELDS)[s["blocks"][0]:s["blocks"][0] + s["blocks"][1], 12]), "no pointed roof"
 
 
 def main(work):
@@ -225,7 +279,8 @@ def main(work):
     try: scattered.make({**plan, "given": {"way/2": {"yaw": 0.0, "parts": []}}}, work / "plain")
     except SystemExit as no: assert "way/2 is given without at" in str(no)
     else: raise AssertionError("a house without a place is taken")
-    print("PASS houses that stand alone, on a hill and on a plain")
+    towers(work, dice)
+    print("PASS houses that stand alone, round ones too, on a hill and on a plain")
 
 
 if __name__ == "__main__": main(Path(sys.argv[1]))

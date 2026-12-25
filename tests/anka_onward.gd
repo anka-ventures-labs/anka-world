@@ -203,6 +203,16 @@ func over(folder: String, plants: String) -> void:
 			var beside := INF
 			for k in range(0, whole.size(), 8): beside = minf(beside, Vector2(ferns[i + 1] - whole[k + 1], ferns[i + 3] - whole[k + 3]).length())
 			expect(ferns[i] == 1.0 and absf(ferns[i + 2] - road.height_at(ferns[i + 1], ferns[i + 3])) < 0.1 and (beside < 12.0 or not box.grow(-12).has_point(Vector2(ferns[i + 1], ferns[i + 3]))), "A fern of another kind, in the air or in the open, %.0f m from a tree" % beside)
+		# Each stretch knows how its own ground climbs, in its own metres.
+		var climbs: PackedFloat32Array = road.grown.slopes("under", ferns)
+		expect(climbs.size() == ferns.size() / 4, "%d slopes for %d ferns" % [climbs.size() / 2, ferns.size() / 8])
+		for i in range(0, ferns.size(), 8):
+			if absf(ferns[i + 3] - gate.z) < 2.0: continue
+			var half: float = maxf(0.4 * maxf(ferns[i + 5], ferns[i + 6]), 0.25)
+			var east: float = (road.height_at(ferns[i + 1] + half, ferns[i + 3]) - road.height_at(ferns[i + 1] - half, ferns[i + 3])) / (2.0 * half)
+			var down: float = (road.height_at(ferns[i + 1], ferns[i + 3] + half) - road.height_at(ferns[i + 1], ferns[i + 3] - half)) / (2.0 * half)
+			var true_ := Vector2(east, down).limit_length(1.8)
+			expect(true_.distance_to(Vector2(climbs[i / 4], climbs[i / 4 + 1])) < 0.1, "A fern lies along other ground: %s, not %s" % [Vector2(climbs[i / 4], climbs[i / 4 + 1]), true_])
 		road.under.fill(gate + Vector3.UP * 2)
 		expect(road.under.counts().plants > 0, "Nobody sees them")
 
