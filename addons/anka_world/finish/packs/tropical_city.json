@@ -33,8 +33,8 @@
    {"say": "TẠP HÓA", "trade": "grocer"},
    {"say": "Nhà thuốc", "trade": "pharmacy"},
    {"say": "Bánh mì", "under": "Giòn nóng mỗi ngày", "trade": "bakery"},
-   {"say": "CƠM TẤM", "under": "Sườn · Bì · Chả", "trade": "cafe"},
-   {"say": "PHỞ BÒ", "under": "Tái · Nạm · Gầu", "trade": "cafe"},
+   {"say": "CƠM TẤM", "under": "Sườn · Bì · Chả", "trade": "restaurant"},
+   {"say": "PHỞ BÒ", "under": "Tái · Nạm · Gầu", "trade": "restaurant"},
    {"say": "SỬA XE MÁY", "under": "Vá ruột · Thay nhớt", "trade": "hardware"},
    {"say": "ĐIỆN THOẠI", "under": "Mua bán · Sửa chữa", "trade": "electronics"},
    {"say": "Thời trang nữ", "trade": "clothes"},
@@ -45,12 +45,14 @@
    {"say": "KIM KHÍ ĐIỆN NƯỚC", "trade": "hardware"},
    {"say": "BÁCH HÓA", "under": "Gạo · Mắm · Dầu ăn", "trade": "grocer"},
    {"say": "Tiệm bánh ngọt", "trade": "bakery"},
-   {"say": "BÚN CHẢ", "trade": "cafe"},
+   {"say": "BÚN CHẢ", "trade": "restaurant"},
    {"say": "TÂN DƯỢC", "trade": "pharmacy"},
    {"say": "Giày dép", "trade": "clothes"},
    {"say": "SIM THẺ", "under": "Nạp tiền", "trade": "electronics"},
    {"say": "CHÈ · SINH TỐ", "trade": "cafe"},
-   {"say": "TRÁI CÂY", "under": "Tươi mỗi ngày", "trade": "grocer"}
+   {"say": "TRÁI CÂY", "under": "Tươi mỗi ngày", "trade": "grocer"},
+   {"say": "CẮT TÓC", "under": "Gội đầu · Uốn · Nhuộm", "trade": "salon"},
+   {"say": "NHA KHOA", "trade": "clinic"}
   ],
   "usual": "tube",
   "palettes": {
@@ -221,7 +223,7 @@
     "talk": {"share": 0.8},
     "noodles": {
      "share": 2.2,
-     "trades": ["cafe"],
+     "trades": ["restaurant", "cafe"],
      "size": [4.0, 2.3],
      "things": [
       ["cart", -1.2, 0.75],

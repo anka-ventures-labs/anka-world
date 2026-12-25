@@ -1,0 +1,1 @@
+{"kinds": ["cafe", "restaurant", "salon", "clinic"], "layers": ["cafe.back", "cafe.near", "cafe.mid", "restaurant.back", "restaurant.near", "restaurant.mid", "salon.back", "salon.near", "salon.mid", "clinic.back", "clinic.near", "clinic.mid", "over.stock", "over.menu", "over.plain", "over.frames", "hang.0", "hang.1"], "size": [4.8, 2.4]}

@@ -44,7 +44,9 @@
    {"say": "Tailor", "trade": "clothes"},
    {"say": "GROCER", "under": "Fruit and vegetables", "trade": "grocer"},
    {"say": "PHONE REPAIRS", "trade": "electronics"},
-   {"say": "Tea Room", "trade": "cafe"}
+   {"say": "Tea Room", "trade": "cafe"},
+   {"say": "Barber", "trade": "salon"},
+   {"say": "Dental Surgery", "trade": "clinic"}
   ],
   "usual": "terrace",
   "palettes": {

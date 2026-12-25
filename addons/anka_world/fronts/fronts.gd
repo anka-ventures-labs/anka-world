@@ -17,7 +17,12 @@ const Pictures := preload("../pictures.gd")
 const Cells := preload("cells.gd")
 const Boards := preload("boards.gd")
 ## How warm the lamps over each trade are, 1 as candles and 0 as daylight.
-const WARMTH := {"cafe": 0.95, "bakery": 1.0, "clothes": 0.6, "books": 0.8, "kitchen": 0.55, "grocer": 0.35, "hardware": 0.2, "electronics": 0.1, "pharmacy": 0.0}
+const WARMTH := {"cafe": 0.95, "bakery": 1.0, "clothes": 0.6, "books": 0.8, "kitchen": 0.55, "grocer": 0.35, "hardware": 0.2, "electronics": 0.1, "pharmacy": 0.0, "restaurant": 0.7, "salon": 0.6, "clinic": 0.05}
+## Over 2.4 m, and what hangs from the ceiling: 0 lamps, 1 a duct with spots, 2 tubes, 3 a fan and globes. See recipes/goods/rooms.py.
+const UPPER := {"cafe": ["menu", 0], "bakery": ["menu", 3], "restaurant": ["frames", 3], "salon": ["plain", 1], "clinic": ["plain", 2], "grocer": ["stock", 2], "hardware": ["stock", 2], "kitchen": ["stock", 0],
+	"pharmacy": ["stock", 2], "books": ["frames", 0], "electronics": ["plain", 1], "clothes": ["frames", 1]}
+## Who stands in where a picture of a trade is missing.
+const ALIKE := {"restaurant": "cafe", "salon": "pharmacy", "clinic": "pharmacy"}
 const FIELDS := 20
 const SKINS := 12
 const HERE := "res://addons/anka_world/fronts/"
@@ -169,6 +174,7 @@ func signs(words: Array, faces := {}, tones := []) -> void:
 	for i in words.size():
 		if words[i] is Dictionary and words[i].has("trade"):
 			trades[i] = _trades.find(words[i].trade)
+			if trades[i] < 0: trades[i] = _trades.find(ALIKE.get(words[i].trade, ""))
 			if trades[i] < 0 and _trades: push_warning("Nobody has drawn what a %s sells" % words[i].trade)
 	tell("anka_front_trade", trades)
 	if DisplayServer.get_name() == "headless": return
@@ -205,6 +211,7 @@ func goods(folder: String) -> void:
 			return image))
 		if layers: tell(pair[0], layers)
 	tell("anka_front_goods_kinds", float(walls.size()))
+	_rooms(folder.path_join("rooms"))
 	var eats := 0
 	var warm := PackedFloat32Array()
 	warm.resize(maxi(16, _trades.size()))
@@ -213,6 +220,36 @@ func goods(folder: String) -> void:
 		warm[i] = WARMTH.get(_trades[i], 0.5)
 	tell("anka_front_eats", eats)
 	tell("anka_front_warm", warm)
+
+
+# Whole rooms for trades that have no shelves, and what is over the heads of all. A plain look does without, and so does whoever has not brought the pictures: then somebody of the same sort stands in.
+func _rooms(folder: String) -> void:
+	var book = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("rooms.json"))) if FileAccess.file_exists(folder.path_join("rooms.json")) else null
+	if plain or book == null: return
+	var paths: Array = book.layers.map(func(name): return folder.path_join(name + ".bin"))
+	var layers := Pictures.layers(paths, func(): return paths.map(func(path):
+		var image := Image.new()
+		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+		image.convert(Image.FORMAT_RGBA8)
+		image.generate_mipmaps()
+		return image))
+	if layers == null: return
+	for kind in book.kinds:
+		if not _trades.has(kind) and _trades.size() < 16: _trades.append(kind)
+	var scenes := PackedInt32Array()
+	var uppers := PackedInt32Array()
+	scenes.resize(16)
+	uppers.resize(16)
+	scenes.fill(-1)
+	var over: Array = book.layers.filter(func(name): return name.begins_with("over.")).map(func(name): return name.trim_prefix("over."))
+	for i in _trades.size():
+		scenes[i] = book.kinds.find(_trades[i])
+		var up: Array = UPPER.get(_trades[i], ["plain", 2])
+		uppers[i] = maxi(over.find(up[0]), 0) + 4 * int(up[1])
+	tell("anka_front_rooms", layers)
+	tell("anka_front_scene", scenes)
+	tell("anka_front_upper", uppers)
+	tell("anka_front_rooms_at", Vector3i(book.kinds.size(), book.kinds.size() * 3, book.kinds.size() * 3 + over.size()))
 
 
 ## How far years and rain show on the walls (0 to 1, a wet city up to 2), by a picture of streaks from an edge above. Dirty feet and streaks under roofs need the

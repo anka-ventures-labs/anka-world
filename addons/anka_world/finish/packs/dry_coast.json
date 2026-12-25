@@ -200,7 +200,7 @@
    {"say": "Panificio", "trade": "bakery"},
    {"say": "TABACCHI", "trade": "books"},
    {"say": "Alimentari", "under": "Salumi e formaggi", "trade": "grocer"},
-   {"say": "Trattoria", "under": "Cucina casalinga", "trade": "cafe"},
+   {"say": "Trattoria", "under": "Cucina casalinga", "trade": "restaurant"},
    {"say": "FERRAMENTA", "under": "Vernici", "trade": "hardware"},
    {"say": "Sartoria", "trade": "clothes"},
    {"say": "EDICOLA", "trade": "books"},
@@ -208,7 +208,9 @@
    {"say": "CASALINGHI", "trade": "kitchen"},
    {"say": "Pasticceria", "trade": "bakery"},
    {"say": "FRUTTA E VERDURA", "trade": "grocer"},
-   {"say": "ELETTRONICA", "trade": "electronics"}
+   {"say": "ELETTRONICA", "trade": "electronics"},
+   {"say": "Parrucchiere", "trade": "salon"},
+   {"say": "AMBULATORIO", "trade": "clinic"}
   ],
   "usual": "house",
   "palettes": {
