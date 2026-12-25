@@ -90,6 +90,11 @@ fronts.open_shops(0.85, 0.3)                         # the share of shutters tha
 - What the years do to a wall is said once, in `architecture/wall.gdshaderinc`, for this module and for buildings of their own.
 - A `shutter` whose `room` is deeper than 7 m has a shop behind it when it is up.
 
+## Walls that break
+
+`breaks = true` before `setup()` is for `streets/ruins.gd`: `open(place, size)` leaves a stretch of wall out of the picture, 64 at the most, `seen(place, size)` says what colour it had and where its windows were, and `raze(outline)` takes a whole house away. The shaders then throw
+pixels away, which costs a graphics card something everywhere, so it is off. What it costs was not measured.
+
 ## Limits
 
 - Flat walls only. A leaning or curved wall needs its own model. `facet` folds panes into flat diamonds by their normals, which mirrors show and outlines do not.

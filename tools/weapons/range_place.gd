@@ -90,8 +90,7 @@ func hills(look: Material) -> void:
 	world.add_child(body)
 
 
-func build(root: Window) -> void:
-	world = root
+func light() -> void:
 	world.msaa_3d = Viewport.MSAA_4X
 	var rig := Rig.new()
 	world.add_child(rig)
@@ -104,6 +103,11 @@ func build(root: Window) -> void:
 	var air := WorldEnvironment.new()
 	air.environment = rig.environment
 	world.add_child(air)
+
+
+func build(root: Window) -> void:
+	world = root
+	light()
 	var field := noise_look(Color(0.19, 0.2, 0.09), Color(0.36, 0.33, 0.18), 9.0)
 	var dirt := noise_look(Color(0.26, 0.19, 0.12), Color(0.42, 0.33, 0.23), 3.0)
 	var stone := noise_look(Color(0.42, 0.41, 0.39), Color(0.58, 0.57, 0.54), 2.0)

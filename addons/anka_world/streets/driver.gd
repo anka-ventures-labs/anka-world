@@ -39,6 +39,8 @@ var drive: Drive
 var kind := {}
 ## True: what goes into a wall or a car is gone at once, by the weights of both, and it bounces back a little. False: it is made for driving on, and loses a quarter at most.
 var hard := false
+## Whoever knows walls that break: is given what `crashed` tells, with `mass` and `half` of the car's width, and says which share of its speed is left behind one, or -1 if it holds. ruins.gd.
+var wall_gives := Callable()
 ## What a wreck.gd leaves of it, from its limits(), or empty.
 var worn := {}
 ## On flat ground. For the drawing, stand().
@@ -67,6 +69,7 @@ var _struck := 1.0
 const AFTER := 1.0 # s without a touch of the same car after which it is another crash
 var _met := {}
 var _clock := 0.0
+const OF_WALL := 0.15 # share of a crash that stays in the car when the wall breaks. By the weights of both a quarter is lost, and the blocks take the most of that. ESTIMATE
 const STRIDE := 0.5 # metres along a wall that show which way it runs
 # Share of the speed with which metal springs back: 56.6 km/h into a wall and 12.8 out of it (NHTSA test 11288).
 const BACK := 0.22
@@ -367,7 +370,17 @@ func _into(next: Transform3D, came: float) -> Transform3D:
 		place = at.origin - at.basis.z * _half.y * ahead + at.basis.x * _half.x * (1.0 if at.basis.x.dot(normal) < 0.0 else -1.0)
 	if _struck < APART: return pose
 	_struck = 0.0
-	crashed.emit({"from": at, "at": place + Vector3.UP * 0.5, "normal": normal, "way": way, "closing": into, "energy": 0.5 * drive.car.mass * _bears(at, place, normal) * into * into * (1.0 - BACK * BACK), "wide": INF if left == right else half.x})
+	var what := {"from": at, "at": place + Vector3.UP * 0.5, "mass": drive.car.mass, "half": _half.x, "normal": normal, "way": way, "closing": into, "energy": 0.5 * drive.car.mass * _bears(at, place, normal) * into * into * (1.0 - BACK * BACK), "wide": INF if left == right else half.x}
+	var keeps: float = wall_gives.call(what) if wall_gives.is_valid() else -1.0
+	if keeps >= 0.0:
+		# What the wall takes the metal does not.
+		what.energy *= OF_WALL
+		what.broke = true
+	crashed.emit(what)
+	if keeps >= 0.0:
+		drive.speed *= keeps
+		_bounced = true
+		return at
 	if not hard: return pose
 	_bounced = bend >= 1.2
 	drive.speed = (-BACK * into if _bounced else came * cos(bend)) * signf(drive.speed)

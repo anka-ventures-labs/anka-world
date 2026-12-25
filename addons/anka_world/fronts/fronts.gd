@@ -36,6 +36,8 @@ var shade := 1e9:
 ## All near cells of one shape in one draw, whichever house they are of, in place of one for each section of the town. Fewer draws, and cells behind one's back
 ## are sent along. Say so before the first fill().
 var together := false
+## For a place whose houses break, streets/ruins.gd. Say so before setup(). It costs the graphics card what every `discard` does, so it is off.
+var breaks := false
 ## Only sections in here are there, in its own metres: where another town goes on, it has the same houses. Before setup().
 var own := Rect2(-1e9, -1e9, 2e9, 2e9)
 ## Without cloths, pots, blinds and bars, for weak hardware. Before setup().
@@ -104,9 +106,10 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 		return false
 	index.sections = index.sections.filter(func(row): return own.has_point(_middle(row)))
 	for pair in [[_solid, "cell"], [_clear, "clear"], [_shell, "shell"], [_deck, "deck"]]:
-		pair[0].shader = load(HERE + pair[1] + ".gdshader")
+		pair[0].shader = load(HERE + pair[1] + ".gdshader") if not breaks or pair[1] == "deck" else _holed(pair[1])
 	_tables(styles, scans)
 	near = near
+	_styles = styles
 	for i in index.kinds.size():
 		var kind: Dictionary = styles.kinds[index.kinds[i]]
 		if kind.has("body"): _bodies[i] = true
@@ -118,6 +121,120 @@ func setup(styles: Dictionary, folder: String, scans: RefCounted = null) -> bool
 	return true
 
 
+var _styles := {}
+var _holes := []
+
+
+# The same shader, which leaves out what `open` was told.
+static func _holed(name: String) -> Shader:
+	var out := Shader.new()
+	out.code = FileAccess.get_file_as_string(HERE + name + ".gdshader").replace("shader_type spatial;", "shader_type spatial;\n#define ANKA_HOLES").replace("#include \"", "#include \"" + HERE)
+	return out
+
+
+## Something else stands in place of a stretch of wall from now on, 64 at the most, the oldest close again. `place`: its lower middle, X along the wall, Z to the street.
+func open(place: Transform3D, size: Vector2) -> void:
+	_holes.append([place, size])
+	if _holes.size() > 64: _holes.pop_front()
+	var at := PackedVector4Array()
+	var way := PackedVector4Array()
+	for one in _holes:
+		var x: Vector3 = one[0].basis.x.normalized()
+		at.append(Vector4(one[0].origin.x, one[0].origin.y, one[0].origin.z, one[1].x * 0.5))
+		way.append(Vector4(x.x, x.z, one[1].y, 0.0))
+	tell("anka_front_hole_at", at)
+	tell("anka_front_hole_way", way)
+	tell("anka_front_holes", _holes.size())
+
+
+## What a stretch of wall looks like: {colour, openings: [{rect: from its lower middle on, in metres, glass, open: nothing in it}]}, or {} where no front is.
+func seen(place: Transform3D, size: Vector2) -> Dictionary:
+	var out := {}
+	var to := place.affine_inverse()
+	var here := Rect2(-size.x * 0.5, 0, size.x, size.y)
+	for row in index.get("sections", []):
+		if not _box(row).grow(1.0).has_point(place.origin + Vector3.UP * 0.5): continue
+		for i in range(int(row.strips[0]), int(row.strips[0] + row.strips[1])):
+			var k := i * FIELDS
+			var p := to * Vector3(_records[k + 3], _records[k + 7], _records[k + 11])
+			if absf(p.z) > 0.6 or p.x > here.end.x or p.x + _records[k + 16] < here.position.x: continue
+			if (to.basis * Vector3(_records[k], _records[k + 4], _records[k + 8])).x < 0.98: continue
+			var n: Dictionary = _styles.kinds[index.kinds[int(_records[k + 12])]]
+			var cell := Vector2(_records[k + 16], _records[k + 17])
+			for storey in int(_records[k + 14]):
+				var one := Rect2(Vector2(p.x, p.y + storey * cell.y), cell)
+				if not one.intersects(here): continue
+				var part := one.intersection(here).get_area()
+				if part > out.get("part", 0.0):
+					out.part = part
+					out.colour = Color(palette_of(_styles.palettes, index.palettes[int(_records[k + 13])]).wall[0])
+				if Cells.said(n, "back") == 3.0: continue # a blind wall
+				var hole := Rect2(one.position + Vector2(Cells.said(n, "left"), Cells.said(n, "sill")), cell - Vector2(Cells.said(n, "left") + Cells.said(n, "right"), Cells.said(n, "sill") + Cells.said(n, "head"))).intersection(here)
+				if hole.size.x > 0.2 and hole.size.y > 0.2: out.get_or_add("openings", []).append({"rect": hole, "glass": Cells.said(n, "back") == 0.0, "open": Cells.said(n, "back") == 4.0})
+	out.erase("part")
+	return out
+
+
+## A house is gone: nothing is drawn within this outline any more, walls, roofs and what stands on them. `stays` says of a place, a Vector2, whether another house stands
+## there, whose eaves are kept, and `yards` are outlines in it that are not the house.
+func raze(ring: PackedVector2Array, stays := Callable(), yards := []) -> void:
+	var wide: Array = Geometry2D.offset_polygon(ring, 0.7)
+	if wide.is_empty(): return
+	# The thread that makes cells reads what is changed here.
+	if _task >= 0: _finish()
+	var mine := func(p: Vector2) -> bool: return Geometry2D.is_point_in_polygon(p, ring) and not yards.any(func(yard): return Geometry2D.is_point_in_polygon(p, yard))
+	var eaves := []
+	for yard in yards: eaves.append_array(Geometry2D.offset_polygon(yard, -0.7))
+	# By a place a little inside of what it stands on, or the wall of a neighbour that it leans on would go as well.
+	var strip := func(rows: PackedFloat32Array, i: int) -> bool:
+		var from := Vector2(rows[i + 3], rows[i + 11])
+		var along := Vector2(rows[i], rows[i + 8]) * rows[i + 16]
+		var out := Vector2(rows[i + 2], rows[i + 10]).normalized()
+		if Cells.said(_styles.kinds[index.kinds[int(rows[i + 12])]], "body") == 0.0: return mine.call(from + along * 0.5 - out * 0.3)
+		# A body such as a roof runs towards the viewer from its far edge, and may hang over a yard: by most of it.
+		return [0.1, 0.5, 0.9].filter(func(share):
+			var p: Vector2 = from + along * share + out * rows[i + 18] * 0.5
+			return Geometry2D.is_point_in_polygon(p, ring) and not (stays.is_valid() and stays.call(p))).size() > 1
+	# Eaves stand out, but not those of the house beside it.
+	var gone := func(p: Vector2) -> bool:
+		if mine.call(p): return true
+		return Geometry2D.is_point_in_polygon(p, wide[0]) and not eaves.any(func(yard): return Geometry2D.is_point_in_polygon(p, yard)) and not (stays.is_valid() and stays.call(p))
+	for i in range(0, _records.size(), FIELDS):
+		# The middle of a strip or a body.
+		if strip.call(_records, i): for k in 12: _records[i + k] = 0.0
+	for node in get_children():
+		if node is MultiMeshInstance3D and node not in _all.values():
+			var rows: PackedFloat32Array = node.multimesh.buffer
+			var any := false
+			for i in range(0, rows.size(), FIELDS):
+				if rows[i] == 0.0 and rows[i + 8] == 0.0 or not strip.call(rows, i): continue
+				any = true
+				for k in 12: rows[i + k] = 0.0
+			if any: node.multimesh.buffer = rows
+		elif node is MeshInstance3D and node.mesh is ArrayMesh and node.mesh.get_surface_count():
+			var arrays: Array = node.mesh.surface_get_arrays(0)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index_ = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
+			var kept := PackedInt32Array()
+			for t in range(0, index_.size(), 3):
+				var middle := (points[index_[t]] + points[index_[t + 1]] + points[index_[t + 2]]) / 3.0
+				if not gone.call(Vector2(middle.x, middle.z)): kept.append_array([index_[t], index_[t + 1], index_[t + 2]])
+			if kept.size() == index_.size(): continue
+			arrays[Mesh.ARRAY_INDEX] = kept
+			var mesh := ArrayMesh.new()
+			if kept.size(): mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			node.mesh = mesh
+	# Near by at once, or its neighbours would be missing for some frames.
+	var there := Rect2(ring[0], Vector2.ZERO)
+	for p in ring: there = there.expand(p)
+	for id in shown.keys():
+		var row: Dictionary = shown[id].row
+		if not there.grow(1.0).intersects(Rect2(row.low[0], row.low[2], row.high[0] - row.low[0], row.high[2] - row.low[2]).grow(0.1)): continue
+		_drop(id)
+		_loading = row
+		_made = cells(row)
+		_show()
+	if _stale: _gather()
 ## Where these houses lie, when a long road has moved the world: tell it what `position` is now.
 func lie() -> void: tell("anka_front_zero", Vector2(global_position.x, global_position.z) if is_inside_tree() else Vector2(position.x, position.z))
 
@@ -575,6 +692,10 @@ func cells(row: Dictionary) -> Dictionary:
 func _finish() -> void:
 	Threads.finish(_task)
 	_task = -1
+	_show()
+
+
+func _show() -> void:
 	if together:
 		var all := 0
 		for mesh in _made: all += _made[mesh].size() / FIELDS * _triangles(mesh % HIGH)

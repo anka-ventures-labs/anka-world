@@ -21,8 +21,8 @@ from tools.streets.ground import FLUSH, HOUSE, RAISED, WET, Slope
 from tools.streets.town import Plane, beneath, meets_again, swept
 
 
-def quarter(folder, lat, lon, turn, yard=0):
-    """A main road crossed by a street with lights, an alley, a one-way street, houses, a yard, a park and a pond."""
+def quarter(folder, lat, lon, turn, yard=0, close=False):
+    """A main road crossed by a street with lights, an alley, a one-way street, houses, a yard, a park and a pond. `close`: houses wall to wall, one like a wedge, one that is turned, and one in the yard of another."""
     plane, c, s = Plane(lat, lon), math.cos(math.radians(turn)), math.sin(math.radians(turn))
     nodes, ways, relations, spot = [], [], [], {}
 
@@ -54,8 +54,14 @@ def quarter(folder, lat, lon, turn, yard=0):
     e, n = 50 + yard, -60 - yard / 2
     way([(10, n), (e, n), (e, -20), (10, -20), (10, n)])                                                     # 10, outer
     way([(20, n + 10), (e - 10, n + 10), (e - 10, -30), (20, -30), (20, n + 10)])                            # 11, inner
-    way([(-90, -80), (-20, -80), (-20, -12), (-90, -12), (-90, -80)], leisure="park")                        # 12
-    way([(-70, -60), (-50, -60), (-50, -40), (-70, -40), (-70, -60)], natural="water")                       # 13
+    if close:
+        house(26, -44, 8, 8, building__levels="2")
+        house(-30, 10, 18, 12, building__levels="2")
+        way([(-90, -14), (-60, -14), (-75, -24), (-90, -14)], building="yes", building__levels="3")
+        way([(-52, -45), (-32, -65), (-12, -45), (-32, -25), (-52, -45)], building="yes", building__levels="3")
+    else:
+        way([(-90, -80), (-20, -80), (-20, -12), (-90, -12), (-90, -80)], leisure="park")                    # 12
+        way([(-70, -60), (-50, -60), (-50, -40), (-70, -40), (-70, -60)], natural="water")                   # 13
     node(-30, -30, natural="tree")
     relations.append(([("way", 10, "outer"), ("way", 11, "inner")], {"type": "multipolygon", "building": "yes", "height": "15"}))
     text = ['<osm version="0.6">']
@@ -383,4 +389,6 @@ if __name__ == "__main__":
     builder.build(high, work / "town_high", dict(side="right"))
     quarter(work / "large", 12.0, 30.0, 0, yard=45)
     builder.build(work / "large", work / "town_yard", dict(side="right"))
+    quarter(work / "close", 12.0, 30.0, 0, close=True)
+    builder.build(work / "close", work / "town_close", dict(side="right"))
     print("PASS streets: one owner for every spot, measured widths, both sides of the road, slopes, corrections, messy maps")

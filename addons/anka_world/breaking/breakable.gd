@@ -10,7 +10,8 @@ extends Node3D
 #   wall.broke.connect(func(at, material, energy, pieces): ...)       for dust and sound
 #
 # `parts` are boxes: {"size": Vector3, "place": Transform3D}. What touches is joined, as by mortar, nails or glue. A part may carry a
-# "collar", an AABB of mortar about it in its own space, which is drawn and solid until the part breaks.
+# "collar", an AABB of mortar about it in its own space, which is drawn and solid until the part breaks, and a "face": the only side,
+# as a direction in its own space, that wears the skin, as plaster does on a house. The others wear `inside`.
 const Cells := preload("res://addons/anka_world/breaking/cells.gd")
 const Patterns := preload("res://addons/anka_world/breaking/patterns.gd")
 const Chunk := preload("res://addons/anka_world/breaking/chunk.gd")
@@ -112,6 +113,42 @@ static func _collar(x: float, long: float, end: float, brick: Vector3, mortar: f
 	return AABB(Vector3(from, -(brick.y + mortar) / 2.0, 0.004 - brick.z / 2.0), Vector3(to - from, brick.y + mortar, brick.z - 0.008))
 
 
+# A plain wall of blocks without mortar, each course moved by half of one, whose +Z side alone wears the skin: a stretch of a house from the street. From y = 0 up, so wide about x = 0, its face at z = 0.
+# `without` are openings in it, rectangles from its lower middle on.
+static func blocks(size: Vector3, block := Vector2(0.4, 0.2), without := []) -> Array:
+	var out := []
+	var rows := maxi(roundi(size.y / block.y), 1)
+	var high := size.y / rows
+	var many := maxi(roundi(size.x / block.x), 1)
+	var long := size.x / many
+	for y in rows:
+		var x := -size.x * 0.5
+		var first := long if y % 2 == 0 else long * 0.5
+		while x < size.x * 0.5 - 0.02:
+			var wide := minf(first, size.x * 0.5 - x)
+			for one: Rect2 in _less([Rect2(x, y * high, wide, high)], without):
+				out.append({"size": Vector3(one.size.x, one.size.y, size.z), "place": Transform3D(Basis.IDENTITY, Vector3(one.get_center().x, one.get_center().y, -size.z * 0.5)), "face": Vector3.BACK})
+			x += wide
+			first = long
+	return out
+
+
+# What is left of rectangles without others. Slivers go too.
+static func _less(some: Array, without: Array) -> Array:
+	for hole: Rect2 in without:
+		var next := []
+		for one: Rect2 in some:
+			if not one.intersects(hole):
+				next.append(one)
+				continue
+			var cut := one.intersection(hole)
+			for part in [Rect2(one.position, Vector2(one.size.x, cut.position.y - one.position.y)), Rect2(one.position.x, cut.end.y, one.size.x, one.end.y - cut.end.y),
+					Rect2(one.position.x, cut.position.y, cut.position.x - one.position.x, cut.size.y), Rect2(cut.end.x, cut.position.y, one.end.x - cut.end.x, cut.size.y)]:
+				if part.size.x > 0.03 and part.size.y > 0.03: next.append(part)
+		some = next
+	return some
+
+
 # A crate of boards about the origin: posts in the corners and boards all round.
 static func crate(size: Vector3, board := 0.018, boards := 4) -> Array:
 	var out := []
@@ -210,6 +247,45 @@ func standing() -> int:
 	_tidy()
 	var out := 0
 	for chunk in chunks: if chunk.held: out += chunk.bits.size()
+	return out
+
+
+# What `which` says of a standing piece (its box, in the thing's own space) has nothing to hold on to any more. True if something came off.
+func loosen(which: Callable) -> bool:
+	_tidy()
+	var any := false
+	for chunk in chunks.duplicate():
+		if not chunk.held or _is_busy(chunk): continue
+		var here := false
+		for i in chunk.bits:
+			if not which.call(bits[i].box): continue
+			here = true
+			bits[i].fixed = false
+			for k in _links.get(i, []): bonds[k].harm = INF
+		if not here: continue
+		any = true
+		if not _blows.has(chunk): _blows[chunk] = []
+	return any
+
+
+# The same for what holds it from outside: pieces stay together, and fall in one lump if nothing else holds them.
+func let_go(which: Callable) -> void:
+	_tidy()
+	for chunk in chunks:
+		if not chunk.held: continue
+		var here := false
+		for i in chunk.bits:
+			if not bits[i].fixed or not which.call(bits[i].box): continue
+			bits[i].fixed = false
+			here = true
+		if here and not _blows.has(chunk): _blows[chunk] = []
+
+
+# The boxes of all pieces that stand, in the thing's own space.
+func stands() -> Array[AABB]:
+	_tidy()
+	var out: Array[AABB] = []
+	for chunk in chunks: if chunk.held: for i in chunk.bits: out.append(bits[i].box)
 	return out
 
 
@@ -536,7 +612,8 @@ func _add(part: int, pieces: Array) -> void:
 		bit.shape = ConvexPolygonShape3D.new()
 		bit.shape.points = points
 		bit.shape.margin = 0.001
-		for f in piece.faces: _draw_face(bit.arrays[0 if f.to == -1 else 1], f, place, part)
+		var face = parts[part].get("face")
+		for f in piece.faces: _draw_face(bit.arrays[0 if f.to == -1 and (face == null or f.normal.dot(face) > 0.9) else 1], f, place, part)
 		if is_.has("crack") and pieces.size() > 1: _cracks(bit, piece, place, parts[part].size, is_.crack)
 		bits.append(bit)
 

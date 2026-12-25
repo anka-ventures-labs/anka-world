@@ -57,12 +57,26 @@ func _came(id: String, section: Node3D) -> void:
 			shape.set_faces(section.transform.affine_inverse() * _within(part, section) * points if part != section else points)
 			var holder := CollisionShape3D.new()
 			holder.shape = shape
+			holder.set_meta("finish", part.mesh.surface_get_material(i).resource_name if part.mesh.surface_get_material(i) else "")
 			body.add_child(holder)
 			names.append(of.get(part.mesh.surface_get_material(i).resource_name if part.mesh.surface_get_material(i) else "", "stone"))
 	body.set_meta("surfaces", names)
 	bodies[id] = body
 	# With the section, so that it moves with the town and never outlives what is seen.
 	section.add_child(body)
+
+
+## The triangles of one finish of a section are others now: ruins.gd.
+func swap(id: String, finish: String, faces: PackedVector3Array) -> void:
+	if not is_instance_valid(bodies.get(id)): return
+	for holder in bodies[id].get_children():
+		if holder.get_meta("finish", "") != finish: continue
+		holder.disabled = faces.is_empty()
+		if faces.is_empty(): continue
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(faces)
+		holder.shape = shape
 
 
 static func _within(part: Node3D, top: Node3D) -> Transform3D:

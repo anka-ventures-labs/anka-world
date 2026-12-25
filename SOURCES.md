@@ -62,6 +62,8 @@ The US government tests new cars and publishes each report with measurements and
 measurements* and *post-test observations*. Used here: 11288 (front, 56.6 km/h), 14439 (front, a car that got deeper), 10083 (side), 5088 (rear). Numbers only. The photographs show dummies, plates and the laboratories' people and
 stay out of Git: reference only. The mean strength of 2,072 cars is from J. S. Held, *Vehicle frontal crush stiffness coefficients trends*, as quoted by a search: the site refuses scripts, so the page itself was not read.
 
+Of cars that hit houses no such series was found that could be read from here. The engineers' rule that brickwork over an opening bridges it but for a triangle of 45 degrees, given wall enough beside and above, is taken from summaries of a search, not from a book.
+
 ## Sound
 
 | Source | Gives | Terms | Experience |
