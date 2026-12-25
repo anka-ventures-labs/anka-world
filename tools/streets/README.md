@@ -75,6 +75,7 @@ the whole block behind it lies as high. This part needs scipy as well. [tools/la
 `landscape/growth.py`). A house without a height or storeys then gets that of its roof, `known: laser`. Where a wood hides it or it was not yet built the guess stays, so set `storeys` to what is usual there: the usual 2 to 4
 are a town's.
 
+**A bridge without a `layer` is one all the same** in open country. Many a map forgets the tag, and the ground would then come up to the road all along it. One with another road below it stays on the ground, because a bridge over a road is left out here. A path below it is left out instead, from the last place where it meets another way.
 **A bridge is often shorter than its line on the map.** `decks` among the corrections, `{"way/1": [[lon, lat], [lon, lat]]}`, says where it begins and ends. Before and after it the road lies on the ground. `crossings.py` finds that
 out by itself: it matches the map's bridges with the [National Bridge Inventory](https://geodata.bts.gov/) of the USA for year, spans and widths, takes the height of the deck from a laser survey, and writes a plan for `bridge.py`.
 

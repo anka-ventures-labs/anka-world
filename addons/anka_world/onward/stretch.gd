@@ -39,6 +39,7 @@ var folder := ""
 var town: Town
 var land: Land
 var sea: Sea
+var _swell := Rect2()
 var growth: Growth
 var net: Network
 ## { level, shore }, for audio/coast_sound.gd, or {}.
@@ -69,6 +70,7 @@ static func read(from: String, row := {}, look := {}) -> Dictionary:
 		var grown := Growth.new()
 		if grown.open(from.path_join("growth.json"), town_.land.heights): out.growth = grown
 		if out.has("growth") and grown.below: out.below = Surface.picture(from.path_join(grown.below))
+	if look.get("sea", {}): out.swell = Sea.bent(from)
 	if FileAccess.file_exists(from.path_join("houses/index.json")): out.houses = JSON.parse_string(FileAccess.get_file_as_string(from.path_join("houses/styles.json")))
 	out.bridges = []
 	var shelf := from.path_join("bridges")
@@ -147,6 +149,11 @@ func take(got: Dictionary, look: Dictionary) -> bool:
 		add_child(sea)
 		sea.setup(water.level, got.bed, Rect2(frame.position - Vector2.ONE * land.cell * 0.5, frame.size + Vector2.ONE * land.cell), got.photo, frame)
 		sea.blow(water.wind, Vector2(water.way[0], water.way[1]), water.swell, water.length)
+		# Reckoned for another swell it is of no use here.
+		var swell: Dictionary = got.get("swell", {})
+		if Sea.fits(swell, Vector2(water.way[0], water.way[1]), water.length):
+			sea.bend(swell.late, swell.frame)
+			_swell = swell.frame
 		materials.append(sea.water)
 	for one in got.get("falls", {}).get("falls", []):
 		var fall := Fall.new()
@@ -246,6 +253,7 @@ func lie(origin: Vector2i) -> void:
 	if sea:
 		sea.water.set_shader_parameter("photo_frame", Vector4(first.x, first.y, 1.0 / size.x, 1.0 / size.y))
 		sea.water.set_shader_parameter("bed_frame", Vector4(first.x - land.cell * 0.5, first.y - land.cell * 0.5, 1.0 / (size.x + land.cell), 1.0 / (size.y + land.cell)))
+		if _swell.has_area(): sea.water.set_shader_parameter("late_frame", Vector4(_swell.position.x + position.x, _swell.position.y + position.z, 1.0 / _swell.size.x, 1.0 / _swell.size.y))
 
 
 ## Its own ground in the world.
