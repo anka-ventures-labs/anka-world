@@ -601,7 +601,14 @@ func one_by_one(folder: String) -> void:
 		ruins.fall(number)
 		await frames(3)
 		for k in ruins.houses.size():
-			if not ruins.houses[k].fallen: near(over.call(ruins.houses[k]).get("position", Vector3.INF).y, roofs[k], 0.01, name + "%d fell, and the roof of %d" % [number, k])
+			if ruins.houses[k].fallen: continue
+			for i in ruins.houses[k].walls:
+				if not ruins._walls.has(i): continue
+				# High up, over all doors, and past whatever stands before it.
+				var place := ruins._place(Vector3i(i, 0, ruins.houses[k].storeys - 1))
+				var hit := past(place[0] * Vector3(0, 1.0, 0.1), place[0] * Vector3(0, 1.0, -0.5))
+				check(hit and absf((place[0].affine_inverse() * hit.position).z) < 0.05, name + "%d fell, and wall %d of %d is gone" % [number, i, k])
+			near(over.call(ruins.houses[k]).get("position", Vector3.INF).y, roofs[k], 0.01, name + "%d fell, and the roof of %d" % [number, k])
 		for key in against:
 			var place := ruins._place(key)
 			var hit := past(place[0] * Vector3(0, 1.0, 1.0), place[0] * Vector3(0, 1.0, -1.0))
