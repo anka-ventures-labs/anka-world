@@ -14,6 +14,7 @@ extends Node3D
 const Bank := preload("bank.gd")
 const Bed := preload("bed.gd")
 const Outdoors := preload("outdoors.gd")
+const Underfoot := preload("../underfoot.gd")
 const NONE := -100.0
 # Metres from the break at which surf was measured, as we take it.
 const HEARD := 30.0
@@ -87,8 +88,7 @@ func along(shore: Dictionary, ground: Object) -> void:
 	_level = shore.level
 	_shore.clear()
 	for row in shore.shore: _shore.append_array([row[0], row[1], row[2], maxf(row[3], LEAST) ** 0.885])
-	var lent = ground.get("heights")
-	_ground = lent if lent is Object and lent.has_method("height_at") else ground
+	_ground = Underfoot.grid(ground)
 	_more.resize(_shore.size() / 4)
 	_forget()
 
@@ -100,8 +100,7 @@ func carry_over(shore: Dictionary, ground: Object, by := Vector3.ZERO) -> void:
 	_level = shore.level
 	_shore.clear()
 	for row in shore.shore: _shore.append_array([row[0], row[1], row[2], maxf(row[3], LEAST) ** 0.885])
-	var lent = ground.get("heights")
-	_ground = lent if lent is Object and lent.has_method("height_at") else ground
+	_ground = Underfoot.grid(ground)
 	_more.resize(_shore.size() / 4)
 	_more.fill(0.0)
 	_begin()

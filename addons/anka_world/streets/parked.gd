@@ -10,6 +10,9 @@ extends RefCounted
 ##
 ## Cars that a rule or a list has set beside a road go through make_way(), so that a bus reaches its stop past them as well.
 
+const Underfoot := preload("../underfoot.gd")
+# From the middle of a lane to the side of whoever parks beside it: half of a car that drives there, and a hand.
+const MOST_CAR := 1.17
 const Contact := preload("../vehicles/contact.gd")
 const REACH := 260.0
 const CELL := 64.0
@@ -24,6 +27,9 @@ var kinds: Array = []
 ## Metres between the side of a car that drives in the middle of its lane and that of a parked one.
 var room := 0.45
 var on_road := false
+## Where they stand, by kind of street: shares of "road", with all wheels on it along the kerb, "half", with their middle over the kerb, and "up", wholly on the pavement. {"residential": {"road": 0.5, "half": 0.35, "up": 0.15}}.
+## They stand on the road only beside lanes that say how much of it is for them: Network.give_way(). Kinds of street without an entry stay as above. Two-wheelers stand on the pavement there.
+var ways := {}
 ## How wide a vehicle still comes past whoever parks here, wherever one as wide could drive before: a bus. Whoever is in its way stands further back, or is not there. 0 for nobody.
 var passes := 2.5
 ## How many of those who park here are in now, 0 to 1, for an hour of the day. Each car has its own patience, so the same ones come and go, and none does before
@@ -35,6 +41,8 @@ var _in := {}
 var _told := []
 ## Points that nothing may cover, such as trees, with a radius.
 var clear: Array = []
+## How likely the kerb changes from taken to free, or back, with each place. With less there are long full rows and long gaps, with 0.6 two or three cars and a gap. The share of the kerb stays.
+var mixed := 0.22
 ## Metres from the ends of a lane that stay free.
 var corner := 9.0
 var _seed := 1
@@ -158,12 +166,18 @@ func _go_on(it: Dictionary, spots: int) -> int:
 	var s: float = it.s
 	var here: bool = it.here
 	var looked := 0
+	var lane: Dictionary = net.lanes[id]
+	var how: Dictionary = ways.get(lane.kind, {})
+	# An alley too narrow for them keeps to the rule that needs no strip.
+	if how.get("road", 0.0) > 0.0 and not lane.has("strip"): how = {}
+	# On a road with cars along one side nobody parks on the other.
+	if how and lane.get("strip", -1.0) == 0.0: s = INF
 	while s < net.length(id) - corner:
 		if looked >= spots:
 			it.s = s
 			it.here = here
 			return looked
-		if random.randf() < 0.22: here = random.randf() < full
+		if random.randf() < mixed: here = random.randf() < full
 		var pick := random.randf() * _total
 		var kind: Dictionary = kinds[-1]
 		for k in kinds:
@@ -179,7 +193,13 @@ func _go_on(it: Dictionary, spots: int) -> int:
 			var off: float = 0.95 + room + kind.width * 0.5 + random.randf_range(0.0, 0.12)
 			var side: Vector3 = way.cross(Vector3.UP) * right
 			var fits := true
-			if on_road:
+			var stands := ""
+			if how: stands = "up" if kind.get("two_wheels", false) else _stand(how, random.randf())
+			if stands:
+				var kerb := _kerb(net.point(id, middle), side)
+				off = kerb + (-0.12 - kind.width * 0.5 if stands == "road" else 0.12 + kind.width * 0.5 if stands == "up" else 0.0)
+				fits = kerb > 0.0 and off - kind.width * 0.5 > MOST_CAR
+			elif on_road:
 				var kerb := _kerb(net.point(id, middle), side)
 				fits = kerb - 0.12 - kind.width > 0.95 + room * 0.5
 				off = kerb - 0.12 - kind.width * 0.5
@@ -187,22 +207,31 @@ func _go_on(it: Dictionary, spots: int) -> int:
 			var flat := Transform3D(Basis.looking_at(way).rotated(Vector3.UP, random.randf_range(-0.02, 0.02)), Vector3(p.x, 0, p.z))
 			if fits and passes > 0.0:
 				# With all wheels on the road there is nowhere to go back to.
-				flat = make_way(net, ground, flat, Vector2(kind.width, kind.length) * 0.5, passes, 0.02 if on_road else 0.6)
+				flat = make_way(net, ground, flat, Vector2(kind.width, kind.length) * 0.5, passes, 0.02 if on_road or stands == "road" else 0.6)
 				fits = flat.origin.is_finite()
 			# Round a bend its nose or tail may reach over the middle of its own lane.
 			if fits:
 				var y: float = ground.floor_height_at(flat.origin)
-				fits = not net.passing({"pose": Transform3D(flat.basis, Vector3(flat.origin.x, 0.0 if is_nan(y) else y, flat.origin.z)), "half": Vector2(kind.width, kind.length) * 0.5}, 0.95).has(id)
+				fits = not net.passing({"pose": Transform3D(flat.basis, Vector3(flat.origin.x, 0.0 if is_nan(y) else y, flat.origin.z)), "half": Vector2(kind.width, kind.length) * 0.5}, MOST_CAR - 0.05 if stands else 0.95).has(id)
 			if fits and _free(flat, Vector2(kind.width, kind.length) * 0.5, id) and not _touches(flat, kind, out):
-				var at: Transform3D = ground.ride(flat, kind.get("axles", kind.length * 0.6), kind.width)
+				var at: Transform3D = Underfoot.stand(ground, flat, kind)
 				var dice := random.randf()
 				# A kerb that runs in under one wheel, as at a corner.
-				if not on_road or absf(at.basis.x.y) < 0.035: 
+				if not (on_road or stands in ["road", "up"]) or absf(at.basis.x.y) < 0.035:
 					out.append({"id": "%d/%d" % [it.place, out.size()], "lane": id, "kind": kind, "flat": flat, "at": at, "pick": dice})
 					_told.append({"pose": at, "half": Vector2(kind.width, kind.length) * 0.5})
 		s += step
 	it.done = true
 	return maxi(looked, 1)
+
+
+static func _stand(how: Dictionary, dice: float) -> String:
+	var all := 0.0
+	for share_ in how.values(): all += share_
+	for name in ["road", "half", "up"]:
+		dice -= how.get(name, 0.0) / maxf(all, 1e-6)
+		if dice <= 0.0: return name
+	return "up"
 
 
 ## Where a car that stands at `at`, half as wide and long as `half`, leaves room in every lane beside it for somebody `wide` metres wide: there, or up to `most` metres back from the lane that it

@@ -293,7 +293,7 @@
    "kinds": {
     "cafe": {
      "share": 3,
-     "trades": ["cafe", "bakery"],
+     "trades": ["cafe", "restaurant", "bakery"],
      "size": [3.4, 1.9],
      "things": [
       ["table", -0.8, 0.95],

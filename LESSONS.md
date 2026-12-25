@@ -68,6 +68,11 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **The end of the survey is a hole.** Past the box lay a brown void, and from a high road one sees it at once. Coarse heights and a satellite's picture fill it in an hour.
 - **Godot turns the normal of a back face round by itself** where a shader has `cull_disabled`. Doing it again (`if (!FRONT_FACING) NORMAL = -NORMAL`) draws hair, leaves and cloth black from behind. Only a closed
   part that a mirror turned inside out wants it. Four squares facing four ways, drawn once, settle which case it is.
+- **A cloth that writes `ALPHA = 1.0` is not solid.** The Compatibility renderer sorts such a shader with the see-through things. Its early depth pass, which would
+  save it, is switched off on Apple, Adreno, Mali and PowerVR chips, so on phones and Macs the white sheer covered the grey drape before it. The software renderer
+  of a cloud machine has the pass and showed nothing wrong. Give solid things a shader without `ALPHA`, and look at pictures from a real chip.
+- **`BAKE_DISABLED` does not keep a lamp out of a VoxelGI.** Its bounces were in the lightmap already, came a second time, and rooms lit by lamps were up to 1.6 times as bright. Set
+  `light_indirect_energy = 0` as well.
 - **Contact shading draws a dotted line round every edge in the Compatibility renderer.** Godot's `ssao_enabled` is fine in Forward+. Turn it off where `RenderingServer.get_current_rendering_method()` is `gl_compatibility`,
   and look at pictures from both: a browser's never had it, so only the desktop's Compatibility pictures looked wrong.
 - **One glaring spot can take the range of a whole picture.** Light in eight bits shares one scale. A few texels beside a lit strip were 51 where a wall is 0.03, and the ceiling kept six codes of 255: grey patches with hard edges, in four homes before
@@ -263,6 +268,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Compare like with like.** That raster first seemed to need a factor of 1.5, fitted on storeys. The buildings with known storeys were lecture halls, whose storeys are half as high again.
   A thousand houses with published storeys gave another factor, and heights in metres gave none. Fit on two unlike groups before believing a factor.
 - **A map of houses is years old.** Along one beach road several houses were gone and seven stood on no map. The laser knows: an outline without height is gone, a height without outline is new.
+- **What stands high lies beside itself on the map.** The outlines of a light station on a rock were 5 to 7 m off, all the same way, since whoever drew them had a picture taken at an angle. The laser saw no roof
+  where the map had the house, and it was nearly written off as hidden by trees. Move the outline before giving up on the survey.
+- **A bare slope fits a shed roof to three centimetres.** How well a shape fits says nothing about whether anything stands there. A house under trees had got its roof from the hillside between them, 9 cm off, which looked better than any real one beside it. Ask first what the survey itself calls soil, and how much of the outline stands over it.
+- **A measure of a whole house condemns it for one tree.** An inn 50 m long was thrown out for a redwood over its end. Judge what is left when the tree is gone.
 - **Look at what was seen beside what was made, the worst first.** Four roofs began under the ground and ten new houses were trees. All tests had passed, and one sheet of pictures showed both in a minute.
 - **Cleaning once may uncover more to clean.** Half a palm stood on a roof because the other half, higher still, was cut off after it had been judged. Repeat until nothing changes.
 - **A pattern that is fine on the ground is a flaw on a wall.** Shade sampled in a small pattern looks soft underfoot. Read for a wall it became dark streaks two metres high, and was first taken for dirt, then for the house's own
@@ -342,3 +351,11 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   before starting three, and let a picture stay in bytes until it is worked on.
 - **Trace the light before you tune the shade.** Whether a corner is too dark cannot be told by looking when three things darken it at once. Eighteen spots in a yard of boxes and two hundred lines that follow rays gave a number for each setting, and showed that the famous one, contact shade, did next to nothing and the other did all.
 - **Ask who never got it.** The map of the sky over the streets lay there for days, and ground and houses read it. Trees, tables and people did not, because nobody had bound them.
+- **Asking again helps only if the wrong answer is forgotten.** A photograph that broke off was read again four times, each time out of the library's own memory. Test a repair of the network with a server that really breaks off.
+- **Look at a thing while it happens, not only at how it ends.** A test asked whether a saved game had built the right place, and it had, after building two others first. Write down what is done in what order, and ask about that.
+- **Read what a tool counts, and drive over what it built.** A town reported one road on another level, among ten other numbers. It was the bridge of the main road, and both lanes turned round before it. A tool should name what it leaves out, not
+  count it, and a new stretch is looked at from the wheel, with every bridge from its side, before anything else is done with it.
+- **Two that meet are measured alike.** A better way to find a road went into the newest stretch alone, and it met its neighbour, traced the old way, with a kink of 1.8 m. Mended there, the next line had one of 2.2. When a measure gets better, whatever touches
+  the new piece is measured again, and one test goes over every line that there is, not only over the new one.
+- **A sign means nothing where it was never tried.** To the infrared, green is what lives. In deep shadow bare rock is as green, since only the blue sky shines there. Before a rule decides over a million points, look at what it says of the ones it is for.
+- **Do not let two effects share one job.** The dark under cars was made lighter because light found on the screen gave the rest, and that was measured from the side, by day. From behind, where a player sits, it gives nothing, by night it is off, and the cars floated. Whatever must be there is whole by itself. What comes on top may be too much.

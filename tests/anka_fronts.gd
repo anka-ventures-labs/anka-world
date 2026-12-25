@@ -51,6 +51,9 @@ func _initialize():
 	for i in range(3, how.size(), 4): slots[int(how[i])] = true
 	check(slots.size() == 2, "a sail of one tone")
 	var recess := {"deep": 2.0, "sill": 0.1, "head": 1.0}
+	# Two lights across and three up are one bar and two, and each is seen from the front only.
+	var bars := Cells.mesh(recess.merged({"lights": 2, "lights_up": 3}))
+	check(bars.surface_get_array_index_len(0) - Cells.mesh(recess).surface_get_array_index_len(0) == 3 * 6, "a window has other bars than it was asked for")
 	var open_ := Cells.mesh(recess.merged({"cheeks": 0}))
 	faces("recess", open_)
 	check(Cells.mesh(recess).surface_get_array_index_len(0) - open_.surface_get_array_index_len(0) == 12, "a recess keeps its cheeks")
@@ -64,9 +67,39 @@ func _initialize():
 	var dyed: Dictionary = styles.duplicate(true)
 	var first: String = dyed.palettes.keys()[0]
 	dyed.palettes[first].flood_tone = "#0000ff"
+	dyed.palettes[first].curtains = 0.25
 	lamps._tables(dyed, null)
 	var paint: Image = lamps._solid.get_shader_parameter("anka_front_paint").get_image()
 	check(paint.get_pixel(22, 0).is_equal_approx(Color(0, 0, 1, 1)), "the floodlight has another colour: %s" % paint.get_pixel(22, 0))
+	lamps._tables(styles, null)
+	var silent: Image = lamps._solid.get_shader_parameter("anka_front_paint").get_image()
+	check(is_equal_approx(paint.get_pixel(15, 0).a, 0.75) and silent.get_pixel(15, 0).a == 0.0, "windows without curtains: %s where a palette asks for three in four, %s where it says nothing" % [paint.get_pixel(15, 0).a, silent.get_pixel(15, 0).a])
+	# In a town a sign and the room behind it agree, so every sign of a pack names a trade that has been drawn.
+	var drawn := Array(DirAccess.get_files_at("res://assets/goods/shops")).filter(func(file): return file.ends_with(".shelves.bin")).map(func(file): return file.trim_suffix(".shelves.bin"))
+	drawn += JSON.parse_string(FileAccess.get_file_as_string("res://assets/goods/shops/rooms/rooms.json")).kinds
+	for file in DirAccess.get_files_at("res://addons/anka_world/finish/packs"):
+		if not file.ends_with(".json"): continue
+		var said: Array = JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/finish/packs/" + file)).get("walls", {}).get("signs", [])
+		for sign in said: check(sign is Dictionary and sign.get("trade", "") in drawn, "%s: nobody knows what this sign sells: %s" % [file, sign])
+	# Trades with whole rooms, and who stands in for them where a plain look has none.
+	for plain in [false, true]:
+		var street := Fronts.new()
+		root.add_child(street)
+		street.plain = plain
+		street._tables(styles, null)
+		street.goods("res://assets/goods/shops")
+		street.signs([{"say": "A", "trade": "restaurant"}, {"say": "B", "trade": "clinic"}, {"say": "C", "trade": "books"}, {"say": "D"}])
+		var trades: PackedInt32Array = street._solid.get_shader_parameter("anka_front_trade")
+		var told = street._solid.get_shader_parameter("anka_front_rooms_at")
+		check((told == null) == plain and trades[2] == street._trades.find("books") and trades[3] == -1, "Rooms %s, trades %s" % [told, trades.slice(0, 4)])
+		check(trades[0] == street._trades.find("cafe" if plain else "restaurant") and trades[1] == street._trades.find("pharmacy" if plain else "clinic") and trades[0] >= 0, "Nobody stands in for a trade: %s of %s" % [trades.slice(0, 2), street._trades])
+		if not plain:
+			var scenes: PackedInt32Array = street._solid.get_shader_parameter("anka_front_scene")
+			check(scenes[trades[0]] == 1 and scenes[trades[2]] == -1 and scenes[street._trades.find("cafe")] == 0, "The wrong rooms: %s" % scenes)
+			check((int(street._solid.get_shader_parameter("anka_front_eats")) >> 15) & 1 == 1 and scenes[15] == -1 and street._trades.size() < 16, "A sign that names no trade has goods behind it")
+			# Where no sign has words, a lot is drawn among those that have shelves.
+			check(int(street._solid.get_shader_parameter("anka_front_goods_kinds")) == street._trades.find("restaurant"), "Rooms among the shelves")
+		street.free()
 	for part in ["a", "b"]:
 		var fronts := Fronts.new()
 		root.add_child(fronts)

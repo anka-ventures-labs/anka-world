@@ -38,6 +38,7 @@ func run(args: PackedStringArray) -> void:
 		past_the_parked(town, name)
 		round_of_stops(town, name)
 		if name == "town_right": crowded(town, args[0])
+		on_the_road(town, name, args[0].path_join(name))
 		town.free()
 	two_colours(args[0])
 	built_on_another(args[0])
@@ -45,6 +46,63 @@ func run(args: PackedStringArray) -> void:
 	mirrored(args[0])
 	if failed == 0: print("ANKA STREET LIFE OK")
 	quit(mini(failed, 1))
+
+
+# People park along one kerb, with all wheels on the road, half up or on the pavement, and traffic of both ways still comes past.
+func on_the_road(town: Town, name: String, folder: String) -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("network.json")))
+	var before = town.network()
+	var roads := {}
+	for id in before.lanes.size():
+		if not before.is_turn(id) and before.length(id) > 50.0: roads[before.lanes[id].road] = roads.get(before.lanes[id].road, []) + [id]
+	var beside := PackedInt32Array()
+	for ids in roads.values():
+		if ids.size() == 2 and before.lanes[ids[0]].width >= 3.4: beside.append(ids[0])
+	var net := Town.Network.new()
+	var many := Town.Network.give_way(data, beside, 2.1)
+	net.setup(data)
+	check(many > 0 and many == beside.size(), "%s: %d of %d roads have room for parked cars" % [name, many, beside.size()])
+	for id in beside:
+		var other: int = roads[before.lanes[id].road].filter(func(k): return k != id)[0]
+		for k in [id, other]:
+			check(net.point(k, 0.0).distance_to(before.point(k, 0.0)) < 0.01 and net.point(k, INF).distance_to(before.point(k, INF)) < 0.01, "%s: lane %d no longer meets its junctions" % [name, k])
+		var s: float = net.length(id) * 0.5
+		var gone: float = before.project(id, net.point(id, s)).away
+		var apart: float = net.project(other, net.point(id, s)).away
+		check(absf(gone - (2.1 + net.lanes[id].width * 0.5 - before.lanes[id].width * 0.5)) < 0.12 and absf(apart - net.lanes[id].width) < 0.3, "%s: lane %d moved by %.2f, and %.2f from the other" % [name, id, gone, apart])
+	var traffic := Traffic.new()
+	traffic.setup(net, 3)
+	traffic.ground = town.footing
+	var cars := Parked.new()
+	var share := {}
+	for lane in net.lanes: share[lane.get("kind", "")] = 0.8
+	for kind in share: cars.ways[kind] = {"road": 0.5, "half": 0.35, "up": 0.15}
+	cars.passes = 0.0
+	cars.setup(net, town.footing, 4, share, [CAR.merged({"width": 1.9}, true)])
+	var stood := [0, 0, 0]
+	var wrong := 0
+	for id in net.lanes.size():
+		if net.is_turn(id) or not net.lanes[id].has("strip"): continue
+		for car in cars.row(id):
+			var up := 0
+			for k in 9: up += int(town.footing.floor_height_at(car.flat * Vector3((k / 8.0 - 0.5) * 1.8, 0, 0)) > town.footing.base(car.flat.origin.x, car.flat.origin.z) + 0.06)
+			stood[0 if up == 0 else 2 if up == 9 else 1] += 1
+			wrong += int(net.lanes[id].strip == 0.0)
+	check(wrong == 0 and stood[0] > stood[1] and stood[1] > stood[2] and stood[2] > 0, "%s: on the road, half up and on the pavement stand %s, %d on the wrong side" % [name, stood, wrong])
+	traffic.stand(cars.news())
+	# Both ways of each such road are open for a car as wide as most.
+	for id in net.lanes.size():
+		if not net.is_turn(id) and net.lanes[id].has("strip"): check(net.takes(id, 1.9, "car"), "%s: nobody comes past the cars in lane %d, %.2f m" % [name, id, net.lanes[id].clear])
+	var going := []
+	for id in beside: going.append(traffic.add(CAR, id, 4.0))
+	for i in 60 * 30:
+		traffic.step(1.0 / 30.0)
+		for v in traffic.vehicles:
+			if i % 15 == 0 and not v.away and v.has("lanes") == v.has("lanes"):
+				var pose: Transform3D = traffic.pose(v)
+				for car in cars._rows.values().reduce(func(a, b): return a + b, []):
+					if pose.origin.distance_to(car.flat.origin) < 6.0 and Parked.Contact.overlap(pose, car.flat, Vector2(CAR.width, CAR.length) * 0.5, Vector2(1.9, CAR.length) * 0.5).depth > 0.02: wrong += 1
+	check(wrong == 0, "%s: %d times somebody drove through a parked car" % [name, wrong])
 
 
 func around(town: Town, name: String) -> void:
@@ -117,6 +175,56 @@ func parked(town: Town, name: String) -> void:
 		out.sort_custom(func(a, b): return a[0] < b[0])
 		return out
 	check(ids.call(one.cars) == ids.call(two.cars), name + ": other cars after a walk round the block")
+	# As many cars in shorter rows.
+	var runs := func(chance: float) -> Array:
+		var all := Parked.new()
+		all.mixed = chance
+		all.passes = 0.0
+		all.setup(net, town.footing, 4, {"a": 0.45}, [CAR])
+		all.share = {}
+		for lane in net.lanes: all.share[lane.get("kind", "")] = 0.45
+		var long := 0
+		var many := 0
+		for turn in 30:
+			all._seed = turn
+			all._rows.clear()
+			for id in net.lanes.size():
+				if net.is_turn(id) or net.length(id) < 40.0: continue
+				var row := 1
+				var cars: Array = all.row(id)
+				many += cars.size()
+				for k in range(1, cars.size()):
+					row = row + 1 if cars[k].flat.origin.distance_to(cars[k - 1].flat.origin) < 8.0 else 1
+					long += int(row == 6)
+		return [many, long]
+	var few: Array = runs.call(0.7)
+	var usual: Array = runs.call(0.22)
+	check(few[1] * 2 < usual[1] and absf(few[0] - usual[0]) < 0.2 * usual[0], "%s: %d long rows among %d cars, and %d among %d as it was" % [name, few[1], few[0], usual[1], usual[0]])
+	# Whoever stands half on the kerb on two wheels has both of them on the ground, on one side of it.
+	var twos := Parked.new()
+	twos.passes = 0.0
+	twos.setup(net, town.footing, 6, {"a": 0.8}, [BIKE.merged({"two_wheels": true})])
+	for lane in net.lanes: twos.share[lane.get("kind", "")] = 0.8
+	var hang := 0
+	var stood := 0
+	for id in net.lanes.size():
+		if net.is_turn(id) or net.length(id) < 40.0: continue
+		for scooter in twos.row(id):
+			stood += 1
+			for end in [-0.5, 0.5]:
+				var wheel: Vector3 = scooter.at * Vector3(0, 0, BIKE.axles * end)
+				hang += int(absf(wheel.y - town.footing.floor_height_at(wheel)) > 0.02)
+	# One in a hundred has a wheel right on the edge of a kerb.
+	check(stood > 5 and hang * 100 <= stood * 2, "%s: %d wheels of %d scooters hang over the ground or are in it" % [name, hang, stood])
+	# On a slope a car leans as the street does, and not by as much again.
+	var steep := 0.0
+	for id in net.lanes.size():
+		if net.is_turn(id) or net.length(id) < 40.0: continue
+		for car in one.row(id):
+			var tail: Vector3 = car.at * Vector3(0, 0, CAR.axles * 0.5)
+			var nose: Vector3 = car.at * Vector3(0, 0, -CAR.axles * 0.5)
+			steep = maxf(steep, absf((tail.y - nose.y) - (town.footing.base(tail.x, tail.z) - town.footing.base(nose.x, nose.z))))
+	check(steep < 0.09, "%s: a parked car leans %.2f m more from end to end than its street" % [name, steep])
 	# The same town with its lanes numbered the other way round has the same cars in the same places.
 	var other = renumbered(town.folder)
 	var three := Parked.new()

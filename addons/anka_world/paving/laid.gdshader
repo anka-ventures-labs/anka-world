@@ -20,7 +20,7 @@ uniform vec4 lay[ROWS];
 // Colour of the scan's dark and light spots, linear.
 uniform vec3 low_tone[ROWS];
 uniform vec3 high_tone[ROWS];
-// The tint of its yellowest stretches against its greenest, and how wide they are, metres. See anka_drift().
+// The tint of its yellowest stretches against its greenest, and how wide they are, metres. See anka_lawn_tint().
 uniform vec4 drift[ROWS];
 // Roughness of dark and light spots, how much patches of some metres differ, whether it is a street.
 uniform vec4 look[ROWS];
@@ -152,7 +152,7 @@ void fragment() {
 		colour = mix(mean, hue, 0.6) * even * anka_grain(light, grain[r].x) * mix(0.93, 1.07, anka_patch(at.xz, 1.3, 23u));
 	}
 	colour *= mix(1.0 - look[r].z, 1.0 + look[r].z, patch_);
-	if (!upright) colour *= anka_drift(at.xz, drift[r]);
+	if (!upright) colour *= anka_lawn_tint(at.xz, drift[r]);
 	float rough = mix(look[r].x, look[r].y, t);
 	slope *= lay[r].w;
 	// Cracks are darker than any stone in the asphalt.

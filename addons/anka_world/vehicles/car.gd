@@ -24,7 +24,7 @@ const Mirrors := preload("mirrors.gd")
 const GlassRain := preload("glass_rain.gd")
 const Surroundings := preload("../surroundings.gd")
 const Wipers := preload("wipers.gd")
-const GroundShade := preload("ground_shade.gdshader")
+const Foot := preload("../lighting/foot.gd")
 const SHADOWLESS := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 var body := Bodywork.new()
@@ -125,33 +125,30 @@ func open(folder: String, with := {}) -> void:
 	if inside: _furnish(folder, with)
 
 
-func _shade_ground() -> void:
-	var two := not _fork().is_empty()
-	var reach := ends(sheet)
-	var wide: float = sheet.size[1] * 0.5 - (0.12 if two else 0.05)
-	var look := ShaderMaterial.new()
-	look.shader = GroundShade
-	# After the road and before the car's own glass, which would come first by its distance.
-	look.render_priority = -100
-	look.set_shader_parameter("half_size", Vector2(wide, (reach.x + reach.y) * 0.5 - 0.08))
-	look.set_shader_parameter("middle", (reach.y - reach.x) * 0.5)
-	look.set_shader_parameter("left", 0.45 if two else 0.03)
+## What the dark below a vehicle is made from, by its sheet: numbers for lighting/foot.gd, fitted to light traced under two cars, a bus and a scooter. See tests/ground_shade.gd.
+static func shaded(of: Dictionary) -> Dictionary:
+	var reach := ends(of)
+	var tall: float = of.size[2]
 	var stands := []
-	var track := 0.0
-	for part in sheet.parts.values():
+	var out := {"middle": (reach.y - reach.x) * 0.5, "half_size": Vector2(of.size[1] * 0.5, (reach.x + reach.y) * 0.5 - 0.1), "track": 0.0}
+	for part in of.parts.values():
 		if part.role != "wheel": continue
 		stands.append(part.pivot[2])
-		track = maxf(track, absf(part.pivot[0]))
-	look.set_shader_parameter("track", track)
-	if stands: look.set_shader_parameter("axles", Vector2(stands.min(), stands.max()))
-	under = MeshInstance3D.new()
+		out.track = maxf(out.track, absf(part.pivot[0]))
+		# Tyres are 0.2 to 0.3 wide, and the wheel keeps its light a little beyond.
+		out.wheel = Vector2(part.radius, 0.11 + part.radius * 0.12)
+	if stands: out.axles = Vector2(stands.min(), stands.max())
+	# One sees through two wheels, and they are narrower than their handlebars.
+	if out.track == 0.0:
+		out.half_size -= Vector2(0.13, 0.04)
+		out.merge({"solid": 0.76, "heights": Vector2(0.1, tall * 0.62), "rim": 1.5})
+	else: out.merge({"solid": 1.0, "heights": Vector2(0.2, tall * (0.8 if tall > 2.2 else 0.55)), "rim": minf(tall * 1.1, 3.2)})
+	return out
+
+
+func _shade_ground() -> void:
+	under = Foot.one(shaded(sheet))
 	under.name = "under"
-	under.mesh = PlaneMesh.new()
-	under.mesh.size = Vector2(wide * 2.0 + 0.7, reach.x + reach.y + 0.7)
-	under.mesh.center_offset = Vector3(0, 0.02, (reach.y - reach.x) * 0.5)
-	under.material_override = look
-	under.cast_shadow = SHADOWLESS
-	under.visibility_range_end = 80.0
 	add_child(under)
 
 

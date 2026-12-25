@@ -24,7 +24,7 @@ void vertex() {
 	v_size = size;
 	vec3 along = normalize(MODEL_MATRIX[0].xyz);
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_along = vec2(dot(v_world, along), v_world.y);
+	v_along = vec2(dot(v_world - vec3(anka_front_zero.x, 0.0, anka_front_zero.y), along), v_world.y);
 	if (last.z < 0.5) {
 		// Cells far from the eye are drawn by the shell.
 		vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
@@ -42,7 +42,8 @@ void fragment() {
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	vec3 n = NORMAL;
 	float level = abs(dot(n, up));
-	vec2 m = level > 0.75 ? v_world.xz : vec2(dot(v_world, normalize(cross((INV_VIEW_MATRIX * vec4(up, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + vec3(1e-5))), v_world.y);
+	vec3 own = v_world - vec3(anka_front_zero.x, 0.0, anka_front_zero.y);
+	vec2 m = level > 0.75 ? own.xz : vec2(dot(own, normalize(cross((INV_VIEW_MATRIX * vec4(up, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + vec3(1e-5))), v_world.y);
 	float pixel = max(length(dFdx(v_world)), length(dFdy(v_world)));
 	vec4 t0 = texelFetch(anka_front_kinds, ivec2(0, v_what.z), 0), t4 = texelFetch(anka_front_kinds, ivec2(4, v_what.z), 0), t6 = texelFetch(anka_front_kinds, ivec2(6, v_what.z), 0), t7 = texelFetch(anka_front_kinds, ivec2(7, v_what.z), 0);
 	// A shutter that is up shows the shop behind it, without a pane.
@@ -104,7 +105,7 @@ void fragment() {
 		vec2 fold = t9.x > 0.0 ? anka_facet(v_along, t9.x, t9.yz) : vec2(0.0);
 		bool dark = v_cell.y < t0.z + t7.x && t7.x > 0.0;
 		float share = anka_front_lit * t6.z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r * anka_floor_in(v_along - v_cell.xy + v_size.xy * 0.5);
-		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share);
+		vec3 room = t4.w > 7.0 ? anka_shop(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, t9.w, pixel) : anka_room(v_cell.xy, d, vec3(v_size.xy, t4.w), v_seed, share, texelFetch(anka_front_paint, ivec2(15, palette), 0).a);
 		// A mirror as strong as the glass and its coating are, seen straight on. What passes comes back from the room.
 		float mirror;
 		vec3 street = anka_pane(d, vec2(v_along.x, v_world.y - (anka_field_far_frame.z > 0.0 ? anka_field(v_world).w : 0.0)), tint.a, v_seed, anka_front_afar > 0.0 ? anka_lamplight(v_world, CAMERA_POSITION_WORLD) : vec3(0.0), mirror);
@@ -136,7 +137,7 @@ void fragment() {
 			vec4 board = anka_board((v_cell.xy - vec2(t0.x, v_size.y - t0.w)) / board_size, board_size, v_seed);
 			board = anka_unsigned(board, v_seed, texelFetch(anka_front_kinds, ivec2(13, v_what.z), 0).x);
 			p.color = board.rgb;
-			EMISSION = board.rgb * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
+			EMISSION = board.rgb * board.a * (anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3 + anka_front_outside * anka_front_sign_day);
 			p.rough = 0.4;
 		}
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {

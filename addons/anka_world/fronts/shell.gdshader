@@ -21,7 +21,7 @@ void vertex() {
 	v_face = UV * vec2(size.x, size.y * floors);
 	VERTEX = vec3(v_face, 0.0);
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_along = vec2(dot(world, normalize(MODEL_MATRIX[0].xyz)), world.y);
+	v_along = vec2(dot(world - vec3(anka_front_zero.x, 0.0, anka_front_zero.y), normalize(MODEL_MATRIX[0].xyz)), world.y);
 	vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
 	// Nearer than `shade` cells throw their own shadows. Past it one quad does for all of them, half a metre inside the wall, or it would darken its openings.
 	bool shade = IN_SHADOW_PASS && anka_front_shade < anka_front_near;
@@ -126,11 +126,14 @@ void fragment() {
 				float bar = min(x, each - x);
 				float frame = f <= 0.0 ? 0.0 : max(1.0 - smoothstep(f - pixel * 0.5, f + pixel * 0.5, edge), 1.0 - smoothstep(f * 0.5 - pixel * 0.5, f * 0.5 + pixel * 0.5, bar) );
 				if (t[3].y > 0.0) frame = max(frame, 1.0 - smoothstep(f * 0.5 - pixel * 0.5, f * 0.5 + pixel * 0.5, abs(b.y - t[3].y)));
+				vec2 lights = texelFetch(anka_front_kinds, ivec2(20, v_what.y), 0).zw;
+				if (lights.x > 1.5) frame = max(frame, anka_stripe(b.x - lo.x + 0.012, each / lights.x, 0.024, pixel));
+				if (lights.y > 1.5) frame = max(frame, anka_stripe(b.y - lo.y + 0.012, (hi.y - lo.y) / lights.y, 0.024, pixel));
 				if (back == 0) {
 					vec4 tint = texelFetch(anka_front_paint, ivec2(10, palette), 0), bars = texelFetch(anka_front_paint, ivec2(3, palette), 0);
 					bool dark = t[7].x > 0.0 && b.y < s + t[7].x;
 					float share = anka_front_lit * t[6].z * texelFetch(anka_front_paint, ivec2(15, palette), 0).r * anka_floor_in(v_along - p + vec2(w, h) * 0.5);
-					vec3 room = t[4].w > 7.0 ? anka_shop(b, d, vec3(w, h, t[4].w), seed, share, t[9].w, pixel) : anka_room(b, d, vec3(w, h, t[4].w), seed, share);
+					vec3 room = t[4].w > 7.0 ? anka_shop(b, d, vec3(w, h, t[4].w), seed, share, t[9].w, pixel) : anka_room(b, d, vec3(w, h, t[4].w), seed, share, texelFetch(anka_front_paint, ivec2(15, palette), 0).a);
 					glass = true;
 					float mirror;
 					vec3 street = anka_pane(d, vec2(v_along.x, world.y - (anka_field_far_frame.z > 0.0 ? anka_field(world).w : 0.0)), tint.a, seed, anka_front_afar > 0.0 ? anka_lamplight(world, CAMERA_POSITION_WORLD) : vec3(0.0), mirror);
@@ -187,7 +190,7 @@ void fragment() {
 			vec4 board = anka_board(vec2(p.x - l, p.y - h + t[0].w) / board_size, board_size, seed);
 			board = anka_unsigned(board, seed, texelFetch(anka_front_kinds, ivec2(13, v_what.y), 0).x);
 			color = board.rgb;
-			glow = color * board.a * anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3;
+			glow = color * board.a * (anka_front_lamp * smoothstep(0.03, 0.2, anka_front_lit) * 1.3 + anka_front_outside * anka_front_sign_day);
 		}
 		if (slot == 0 || slot == 1 || slot == 2 || slot == 5) {
 			float age = texelFetch(anka_front_paint, ivec2(15, palette), 0).g;

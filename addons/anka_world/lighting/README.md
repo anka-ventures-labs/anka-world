@@ -11,6 +11,7 @@ Sun, sky, ambient light and exposure for Godot 4.7 Forward+ from one clear-sky m
 | `sky.gdshader` | Ready-made sky with level ground below the horizon, lit by the rig. The profile's `land` is its reflectance. |
 | `clock.gd` | The time at a latitude and season. It passes faster than in life and slower while the sun is low, and `next()` goes on to the next light worth seeing. |
 | `light_rig.gd` | Node3D that owns the Sky, Environment, DirectionalLight3D and the table's SubViewport. |
+| `foot.gd`, `foot.gdshader` | The dark at the foot of cars, posts and trunks, on whatever ground is there: read from the depth on the screen, one draw for all. Vehicles, planted trees and the posts of `finish/` have it by themselves. |
 
 ## Use
 

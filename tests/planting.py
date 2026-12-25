@@ -261,8 +261,39 @@ def opened(path):
     return out
 
 
+def shown(path):
+    """Shares of the wood in a plant's file that is seen from outside, mesh by mesh. The engine leaves out what it sees from behind, so wood the other way round shows the inside of its far side."""
+    data = path.read_bytes()
+    size = int.from_bytes(data[12:16], "little")
+    head, body = json.loads(data[20:20 + size]), data[28 + size:]
+    if "materials" not in head: return []
+
+    def read(i, kind, wide):
+        a = head["accessors"][i]
+        return np.frombuffer(body, kind, a["count"] * wide, head["bufferViews"][a["bufferView"]]["byteOffset"]).reshape(-1, wide)
+
+    out = []
+    for p in (p for m in head["meshes"] for p in m["primitives"] if head["materials"][p["material"]]["name"] == "wood"):
+        at, n, t = read(p["attributes"]["POSITION"], "<f4", 3).astype(float), read(p["attributes"]["NORMAL"], "<f4", 3).astype(float), read(p["indices"], "<u4", 1).reshape(-1, 3)
+        face = np.cross(at[t[:, 1]] - at[t[:, 0]], at[t[:, 2]] - at[t[:, 0]])
+        out.append(float(((face * n[t].sum(1)).sum(1) >= 0).mean()))
+    return out
+
+
+def outside(folder):
+    """The wood of every plant that was just grown and of every one that is given away. Counts them."""
+    files = [*folder.rglob("*.glb.bin"), *(ROOT / "assets/plants").rglob("*.glb.bin"), *(ROOT / "assets/finish").rglob("plants/*.glb.bin")]
+    count = 0
+    for path in files:
+        share = shown(path)
+        count += len(share) > 0
+        assert all(s == 1 for s in share), f"{path}: only {min(share):.0%} of a piece of its wood is seen from outside"
+    assert count > 20, "Hardly any plant has wood"
+    return count
+
+
 if __name__ == "__main__":
     folder = Path(sys.argv[1]) / "planting"
     folder.mkdir(parents=True, exist_ok=True)
     low(folder)
-    print(f"PASS {plants(folder)} plants and {lakes(folder)} shores on invented data")
+    print(f"PASS {plants(folder)} plants and {lakes(folder)} shores on invented data, and the wood of {outside(folder)} plants seen from outside")

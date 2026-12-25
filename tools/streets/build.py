@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Point, box
 from shapely.strtree import STRtree
 
 from tools.solids.glb import save
@@ -140,7 +140,8 @@ def build(folder, out, more=None, changes=None):
     x0, z0, x1, z1 = town.box.bounds
     for house in houses:
         c = house["shape"].centroid
-        house["section"] = (math.floor(c.x / size), math.floor(c.y / size))
+        # Out of the numbers that buildings.json says, for whoever makes something for the same section.
+        house["section"] = (math.floor(round(c.x, 2) / size), math.floor(round(c.y, 2) / size))
         # It stands in the lowest corner of its ground and is as high as it should be above the middle of it.
         ring = np.array([p for g in polygons(house["shape"]) for p in g.exterior.coords])
         house["foot"], house["top"] = float(slope(*ring.T).min()) - 0.3, float(slope(c.x, c.y)) + rules["kerb"] + house["height"]
@@ -159,6 +160,8 @@ def build(folder, out, more=None, changes=None):
         for a, b in kerbs(ground, slope, tile):
             low = [float(slope(*p)) for p in (a, b)]
             meshes.setdefault("kerb", Mesh()).wall(a, b, low, [y + rules["kerb"] for y in low])
+        for a, b, low, high in getattr(town, "seams", []):
+            if tile.contains(Point((a[0] + b[0]) / 2 + 1e-6, (a[1] + b[1]) / 2 + 1e-6)): meshes.setdefault("ground", Mesh()).wall(a, b, low, high)
         first = len(walls)
         for house in there.get((i, j), []):
             top = max(top, house["top"])
@@ -197,6 +200,7 @@ def build(folder, out, more=None, changes=None):
     report = dict(
         streets=len({r["road"] for r in drive}), lanes=len(drive), turns=len(rows) - len(drive), buildings=len(houses),
         heights_known=sum(h["known"] not in ("guess", "estimate") for h in houses), heights_estimated=sum(h["known"] == "estimate" for h in houses), triangles=sum(s["triangles"] for s in sections),
+        # Bridges over a street and tunnels, which are not there.
         other_levels=made["skipped"], widths_known=sum(r.known for r in made["roads"].values()),
         # The extract lacks a part of these.
         broken=sorted(town.broken),
@@ -262,5 +266,6 @@ if __name__ == "__main__":
     report = build(sys.argv[1], sys.argv[2], rules, *rest)
     print(json.dumps({k: v if not isinstance(v, list) else len(v) for k, v in report.items()}))
     if report["broken"]: print("in parts only:", ", ".join(report["broken"][:12]))
+    if report["other_levels"]: print("left out, on another level:", ", ".join(report["other_levels"][:12]))
     if wanted: print("dressed with stand-ins:", json.dumps(dress.for_place(sys.argv[2]), ensure_ascii=False))
     for one in report["tight"][:12]: print(f"tight: {one['name'] or 'unnamed'} ({', '.join(one['way'])}) leaves {one['clear']} m between buildings")

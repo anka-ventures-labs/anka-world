@@ -65,10 +65,10 @@ float anka_patch(vec2 at, float scale, uint salt) {
 	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// Large lawns are no carpet: some stretches are yellower and lighter, others deep green, and one sees it from afar more than any blade. `drift` holds the tint that the
+// Large lawns are no carpet: some stretches are yellower and lighter, others deep green, and one sees it from afar more than any blade. `stretch` holds the tint that the
 // yellowest stretches have against the greenest, and how many metres they are wide, 0 for none. The mean stays.
-vec3 anka_drift(vec2 at, vec4 drift) {
-	if (drift.w <= 0.0) return vec3(1.0);
-	float n = anka_patch(at, drift.w, 61u) * 0.62 + anka_patch(at + 17.0, drift.w * 0.43, 62u) * 0.38;
-	return pow(drift.rgb, vec3(smoothstep(0.18, 0.82, n) - 0.5));
+vec3 anka_lawn_tint(vec2 at, vec4 stretch) {
+	if (stretch.w <= 0.0) return vec3(1.0);
+	float n = anka_patch(at, stretch.w, 61u) * 0.62 + anka_patch(at + 17.0, stretch.w * 0.43, 62u) * 0.38;
+	return pow(stretch.rgb, vec3(smoothstep(0.18, 0.82, n) - 0.5));
 }

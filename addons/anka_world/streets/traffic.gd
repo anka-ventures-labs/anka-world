@@ -17,6 +17,7 @@ signal lost(vehicle: Dictionary)
 const Network := preload("network.gd")
 const Contact := preload("../vehicles/contact.gd")
 const WayBack := preload("../vehicles/way_back.gd")
+const Underfoot := preload("../underfoot.gd")
 # What a kind may say, and what it is otherwise. `free` is how far it moves sideways within its lane.
 const KIND := {"length": 4.5, "width": 1.85, "axles": 2.8, "pull": 1.8, "brake": 2.4, "pace": 1.0, "gap": 1.6, "headway": 1.3, "share": 1.0, "narrow": 1.0}
 const HARD := 7.0
@@ -48,8 +49,11 @@ var clock := 0.0
 var _frame := 0
 ## Whether nobody would see something appear there.
 var unseen := func(_at: Vector3) -> bool: return true
-## What is solid, for vehicles that have left their lane: footing.gd, or whatever has its body_clear() and ride().
-var ground
+## What is solid, for vehicles that have left their lane: footing.gd, or whatever answers to WHEELS in underfoot.gd. Without any nothing is.
+var ground:
+	set(on):
+		ground = on
+		Underfoot.check(on, Underfoot.WHEELS)
 var _random := RandomNumberGenerator.new()
 var _on := {}
 var _held := {}
@@ -150,7 +154,7 @@ func carry_over(network: Network, by: Vector3) -> void:
 			if lane >= 0: s = v.s / old.length(v.lane) * net.length(lane)
 		else:
 			var at := was.origin
-			if ground and ground.has_method("base"): at.y = ground.base(at.x, at.z)
+			if ground: at = Underfoot.set_down(ground, at)
 			var on := net.nearest(at, kept[v.id].way, 8.0)
 			if not on.is_empty() and Vector2(net.point(on.lane, on.s).x - at.x, net.point(on.lane, on.s).z - at.z).length() < 3.0:
 				lane = on.lane
@@ -899,7 +903,7 @@ func along(v: Dictionary, metres: float) -> Vector3:
 
 ## Where it stands and which way it faces, both axles on its lane.
 func pose(v: Dictionary) -> Transform3D:
-	if v.loose: return ground.ride(v.loose.pose, v.kind.axles, v.kind.width) if ground else v.loose.pose
+	if v.loose: return Underfoot.stand(ground, v.loose.pose, v.kind) if ground else v.loose.pose
 	# Asked for four times a frame, by whoever draws it, passes it and walks past it. Many stand.
 	var next: int = v.plan[0] if not v.plan.is_empty() else -1
 	var was: Array = v.get("stood", NOWHERE)
@@ -1059,7 +1063,7 @@ func _rejoin(v: Dictionary, there: Dictionary, yaw: float) -> void:
 
 func _on_lane(out: Dictionary) -> Vector3:
 	var p: Vector3 = out.pose.origin
-	return Vector3(p.x, ground.base(p.x, p.z), p.z) if ground and ground.has_method("base") else p
+	return Underfoot.set_down(ground, p) if ground else p
 
 
 func _none_there(v: Dictionary, p: Transform3D, half: Vector2) -> bool:

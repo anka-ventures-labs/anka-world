@@ -992,6 +992,30 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Tests in `polyhaven.py`, `planting.py`, `country.py`, `anka_country.gd`, `road.py` and `anka_onward.gd`: two plants unlike each other, two coasts, two roads of which one has nothing below its trees.
 - `onward/road.gd` reads the next stretch, and `streets/town.gd` its next section, through `threads.gd` `loading()`: Godot's stand-in for a renderer lost count of meshes that two threads made at once, and a test failed by chance at its very end. With a screen nothing changes.
 
+## Archives that drop a call, and a sea without photographs · 25 December 2026
+
+- `tools/measuring/network.py`: `ground.py` and `aerial.py` ask again after 2, 4 and 8 seconds when an archive in the network drops a call. Before that they make GDAL forget what it was sent. It keeps an answer that broke off, and asking again
+  without that gave the same wrong bytes. A stretch of road reads some hundred pieces, and one lost call had ended the work.
+- `tools/measuring/aerial.py`: `sea` in a plan. Nobody photographs squares of open sea, and a coast that has one was refused. They take the colour of the water beside them, only where the survey of heights says that all of it lies under water.
+  Land without a photograph is refused as before. `tools/landscape/onward.py` writes it into the plans of a coast.
+- Tests in `ground.py`, with a server that breaks off its answers (`tests/moody.py`), a sea in the east and one in the south, and in `road.py`.
+- `tools/streets/town.py`: a street that joins at the end of a bridge no longer counts as one below it. A drive that crossed the end of Castro Canyon Bridge by 0.3 m had taken the bridge out of Highway 1, and both lanes turned round before it.
+  `other_levels` in the report of a town now names the ways that are left out, and `build.py` prints them. It was a number, and nobody had looked at it.
+
+## A road under trees · 25 December 2026
+
+- `tools/streets/straighten.py`: `older` in `paint` names pictures of other summers. Where trees hide the yellow line in the newest, another one often shows it, since the trees lean and throw their shade another way. What lies beside the newest there,
+  a metre or two, is measured where both show the line, and taken off. On Highway 1 past Nepenthe the line is seen on 83% of the way in place of 77%, and the road lies up to 4.8 m elsewhere than with one summer.
+  `"summers": 2` in the style of `tools/landscape/onward.py` plans them.
+- `houses` in the same plan: outlines that reach into the road that was found move the shortest way out, as one with whatever shares a wall, and by 8 m at most. The map draws houses under trees as roughly as roads: 5 of 103 stood in a road here, one of them
+  on a bridge. Each is printed with how far it went, and one that finds no room stays. The corrections go into OUT.json, so that streets, plants and house fronts all know. `onward.py` asks for it.
+- Tests in `along.py`: a wood over a bend with a map that guesses there, in two unlike settings, and houses in the way at two angles. In `road.py`: which summers are planned.
+- `tools/streets/grade.py`: under a bridge that runs aslant to the grid a corner of the landscape lay in the asphalt, two metres wide, where the deck begins. It stays 20 cm below the road there, and where that leaves a slit beside the asphalt a wall of soil closes it. Tests in `country.py`: bridges at four angles over two grids.
+- `tools/landscape/colour.py` `shade`: a bank in deep shadow came out nearly black, and stayed so at noon. Ground that is darker than this takes the colour and the green of the nearest open ground in the light, where the laser survey (`high`) knows no plant; a dark wood and the sea stay as they are, and it prints how much. Files are named from the folder of the plan. The infrared cannot tell the two apart: to it 85% of the bare ground in shadow was green. Off unless asked for; `onward.py` names the survey. Tested in `country.py` on two coasts.
+- `streets/footing.gd` `gets_out`: between cliffs it paced off square kilometres of hillside in search of a road, and whoever got out of a car there, or began a game there, waited for minutes. Whoever can walk over a hectare of open country counts as free now; a yard in a town is one however large it is. Tests in `anka_country.gd`: a hillside behind walls on two coasts, a small yard in it, and a large paved one. `standing` looks every half metre close by and wider the farther out it is: from the middle of a bay it had asked of more than a million places.
+- Out of the review of these: houses move into no drive or path either, whose lines nobody corrects (`aside` takes them as `others`); a short bridge over a street keeps it, wherever that street has room below it; older summers are asked also where the newest shows nothing of a road;
+  a summer counts as whole by what the outlines of its sheets show together; the line of two pictures is compared 256 points at a time; and the key to an archive is asked for again if it breaks off. Each with a test.
+
 ## Modules without circles · 25 December 2026
 
 - Nine of 31 modules needed themselves by way of others: water needed the long road for twelve lines, and the long road needs water. Two moves end that, and nothing that is drawn or driven changes.
@@ -1000,12 +1024,123 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - `vehicles/surroundings.gd` and `roadside/lamplight.gdshaderinc` lie at the root for the same reason: passers-by, lawns and goods keep out of what paint mirrors, and leaves, walls and seats feel the street lamps. Both old paths lead there.
 - `tests/circles.py` names a circle for every module that is in one, with the files that close it, and fails. It also fails when something at the root needs a module, and when a path leads nowhere. `--who` shows who needs whom. On the commit before this it names seven circles. Data files, scenes and `class_name` are not followed; the addon has no scenes and no `class_name`.
 
+## What may be asked of the ground · 25 December 2026
+
+- `underfoot.gd`, at the root, is the one place that says what plants, sounds, feet and wheels ask of whatever is underfoot, what each question means, and what holds where a ground leaves one out. It was spread over 12 looks for
+  a function in six scripts, and they did not agree: a car that left its lane on a ground without `ride()`, or was left behind on one that `knows()` its end and has no `elsewhere`, broke the script and stood at the zero of the world. No
+  place that we know had such a ground.
+- Whoever keeps a ground looks at it when it is handed over: the driver, the traffic, a walker, `footing.beyond`, `growth.gd`, `coast_sound.gd`, and the wayfinder if it gets a grid. What it cannot do without and does not find is named once,
+  at that moment. What may be left out is asked through functions in `underfoot.gd`. The ground itself stays what was handed over.
+- For the grounds of this repository nothing changes but the cost, measured in turns on the cloud machine: a driver's `stand()` takes 9.1 us instead of 8.9, once a frame, a walker's step 7 as before, and handing a ground over 2 to 3 instead of 0.3.
+- `tests/anka_underfoot.gd` asks 15,000 places of three towns and two coasts, among them walls, decks with land below and ground past the edge of the map, whether what `footing.gd` and `land.gd` say fits together, and tries grounds that
+  leave out one thing or another.
+
+## A drape hides its sheer · 25 December 2026
+
+- `handling/drape.gdshader` is opaque. It wrote `ALPHA`, so in the Compatibility renderer on Apple and phone chips the sheer behind it was drawn in front. Forward+ and software renderers looked right.
+- `handling/sheer.gdshader` draws every sheer. One without `daylight: true` looks as before.
+- `tests/anka_curtains_views.gd` paints the sheer red and looks at the drape. It fails on the shader before this, in Compatibility on a Mac.
+- Two lessons: this one, and lamps that a VoxelGI takes although their bake mode says no.
+
+## A held thing comes all the way back to the hand · 25 December 2026
+
+- `handling/handling.gd`: a thing that had gone out to a surface stopped short of the hand by its last step, 5 to 42 mm in three runs of one check depending on the frame rate, and stayed there while it was tipped or carried on. `tests/anka_handling.gd` fails on the code before this.
+
+## Basics, things, systems · 25 December 2026
+
+- `addons/anka_world/README.md` names every module in one line, in three layers: basics that serve whatever stands there, things, and systems that join several kinds of things and keep them going. A module may need its own layer and earlier ones.
+  All 32 kept to that already, so nothing was moved. Which layer a new one belongs to is said there.
+- `tests/circles.py` reads that page. It fails when a module needs a later layer, when a folder has no row, two of them or a row no folder, when a row or a heading cannot be read, and when something lies loose at the root that the page does not explain. `--who` goes layer by layer.
+
+## Two changes that met in main · 25 December 2026
+
+- `tests/anka_country.gd`: its yard was its own open country and had no `floor_at`, which `underfoot.gd` asks for since the change before. Each was green by itself; together `country` failed on `main`. The yard lies in a steppe of its own now.
+- `tests/run.sh`: this part of `country` failed without a word. It shows what the engine said.
+## Cars stand on the road again · 25 December 2026
+
+- **Changes every car, bus and scooter without asking.** Seen from behind, a car seemed to float: the road under its tail kept 0.70 of its light where it had kept 0.36 before, and by night or in `light` nothing took the rest. On 25 December the dark under a car had been made lighter by what light found on the
+  screen added in a view from the side. That effect does not see an underside that the eye does not see, and it is off by night and in `light`.
+- The dark is right by itself now, wherever one looks from. It is made of what takes the sky from a spot, the body over it and the sides beside it, by the length, width and height in the sheet, in place of one curve for all. Beside the car the road is darker as well, since a side of 1.6 m takes half of the sky at its foot, and a bus reaches three metres.
+  With light found on the screen both together come out darker than traced, by 0.1 to 0.2 close to the body.
+- In the sun only the sky's share goes, so a road that the sun reaches beside a car loses little, and lamps give nothing back.
+- One quad as before, but larger: 5.4 x 8 m for a car in place of 2.5 x 5.2 m, lit in place of unlit, and a shallow dish, so that a road with a camber does not come through its rim. Not timed on a real graphics card.
+- `tests/ground_shade.gd` holds the shader's own functions against light traced under a VF 7, a Model Y, a bus and a scooter at 820 spots, and what the camera behind a car sees by itself.
+## The VF 7's rear bumper reaches as far down as the car's · 25 December 2026
+
+- `vinfast_vf7`: the lower edge of the rear bumper stood 4 cm too high in the middle and 3 at 0.7 m, so that a camera behind the car saw road where the car should be. It is traced now, in three photographs, and the seam between
+  black and grey with it. In the two close photographs both lie within 12 mm of it. From the chase camera the car still shows more road below it than the Model Y: the real one does.
 ## Parked cars belong to their street, and lawns drift between green and yellow · 25 December 2026
 
 - `streets/parked.gd` throws its dice by the name of a street and where a lane begins, not by the number of the lane. After one more street on the map every parked car of Ocean Park had stood elsewhere. **They stand elsewhere once more with this, and then stay.** Each car also says its `lane`,
   since its `id` no longer does.
+- `mixed` says how soon a row of parked cars is broken by a gap. With 0.22, as before, a street that is not half full still has rows of eight cars and more. With 0.7 two or three stand together, and as many in all.
 - Two faults that the new dice showed: round a bend the nose of a parked car could reach over the middle of its own lane, and cars of one row all left for the day together, since two words that differ in their last letter alone have nearly the same number.
 - `paving/`: a row may `drift`, `{"tint": [1.5, 1.05, 0.95], "metres": 11}`, for lawns that are one even green from thirty metres on. Blades wear it as well, and `Paving.drift_of(row)` gives it to a place that draws its land from afar. Off unless a row says so. Measured on one drone photograph
   of a mown lawn: red to green goes from 0.42 to 0.62.
 - `assets/plants/street`: the leaves of `fan` give back twice the light and those of `hedge` 1.5 times. Under a closed sky the crowns of three photographs have half the light of the lawn beside them, ours had 0.28 of it. The hedge has the colour of the bush whose leaves are of the same scan, for no
   photograph shows it. Every other file came out as before.
+## Behind shop windows · 25 December 2026
+
+- **Cafés look into a room in every town that has them, without asking**: a counter with somebody behind it, and two rows of tables, chairs and guests at 1.5 and 3.2 m behind the pane, which shift against each other as one goes by. They were bands of colour and table tops without legs. Scanned furniture of Poly Haven and people of
+  `assets/people`, drawn once by `recipes/goods/rooms.py`.
+- **Every shop with 2.9 m or more over its floor has something over its head**: menus, more shelves, pictures or an air conditioner by trade, and lamps, a duct, tubes or a fan that hang. Goods ended at 2.4 m, whatever the height of the window.
+- Asked for: signs may name three more trades, `restaurant`, `salon` and `clinic`. Where the pictures are missing, a café or a pharmacy stands in. The three packs name them, for towns that are dressed from now on.
+- Asked for: `fronts.signs_by_day(0.5)`, or `signs_by_day` in a pack's `walls`, lets lit lettering burn by day.
+- **A sign that names no trade hangs over a bare, painted room.** Goods were drawn by lot there, so a kindergarten could have a baker's shelves. Give such signs a `trade`. Goods by lot stay where no sign has words at all.
+- No geometry and no passes. One more array of pictures: 27 MB on the card as it is read, 7 MB once `tools/play/pack.gd` has packed it, 0.3 MB to download. At most six pictures are asked for at a spot of a café's window where there were two, and four of a shop with shelves in place of two. The first thing that is hit ends it.
+  Drawn in software, a picture half full of windows took 206 ms of all threads with cafés, 193 before, and 283 with bakeries, 274 before, of which 100 go to the empty picture. Not timed on a real graphics card. `--cheap` has none of it.
+## Trunks are seen from outside · 25 December 2026
+
+- **Changes every tree of `planting/` without asking.** The corners of all wood lay in the wrong order, in every file that `tools/planting` had written: 162,848 triangles in 43 files. The engine leaves out what it sees from behind, so one looked through the near side of a trunk at the inside of its far one. The foot ended
+  in a light crescent of the ground inside it, its lower edge curved upwards, and light came to the bark from the wrong side. Trunks are round now and stand on the ground.
+- `tools/planting/mesh.py` puts wood the right way round as it writes a file. In the finished files of `assets/plants/street` and of the plants in `tropical_city`, `dry_coast` and `temperate_brick` only the order of corners is another, no byte beside it. Leaves are drawn from both sides and keep their order.
+- Pictures from afar stay as they are: grown plants are painted as strokes, and for scans only the way a corner faces counts, which was right.
+- **Whoever grew plants of their own turns them**: `python3 -m tools.planting.mesh game/assets/plants/*/*.glb.bin`, no scans needed. In Bixby these are the redwoods, alders and cypresses, ten files. A plain model from elsewhere is not touched.
+- `tests/planting.py` looks at the wood of every plant file that is given away.
+
+## Scooters stand on their two wheels · 25 December 2026
+
+- **Changes parked and driven two-wheelers without asking.** The ground was asked for a height under four corners, as for a car. A scooter half on the pavement stood at the mean of both, 6 cm over the road or as deep in the pavement: of 4,820 wheels in Ocean Park 610 hung in the air and 3,494 were sunk by 2 cm or more. Now 11 are, on the
+  very edge of a kerb.
+- `Fleet.kinds()` says `two_wheels` of whatever has all wheels in its middle, by its sheet, and `Underfoot.stand(ground, pose, kind)` goes by that. `Footing.ride()` takes a width of 0.
+- **On a slope parked cars leaned twice as steeply as their street**, up to 20 cm from one end to the other at one in ten. `parked.gd` gave `ride()` a pose that followed the slope already. It lays every pose level first now. Flat towns see no change.
+
+## Where people park, by kind of street · 25 December 2026
+
+- Asked for: `parked.ways = {"residential": {"road": 0.5, "half": 0.35, "up": 0.15}}` says for each kind of street which share stands on the road along the kerb, half over the kerb, or on the pavement. Without it cars stand as before: more than three quarters of each on the pavement, so that the lane stays free.
+- For cars on the road the traffic has to go somewhere. A town whose folder holds `parking.json`, `{"strip": 2.1, "lanes": [...]}`, keeps a strip along the kerb of those lanes for them. Both ways of traffic share what is left and drive side by side past the parked cars, as wide as the road allows, and are back on their old lines at every
+  junction. Lines on the road, kerbs and turns stay. `Network.give_way()` does it, for roads with one lane or one each way.
+- Buses do not go where less than their width is left.
+- Counted in Ocean Park on one drone photograph with a solved camera, four villa streets, 34 cars: 18 on the road, 11 half up, 5 on the pavement, 31 of them on the same side of their street.
+
+## Houses that stand alone · 25 December 2026
+
+- `tools/houses/scattered.py`: every house of a town in open country, measured on ground of its own, under trees where need be, coloured and dressed. `--shifts` finds outlines that do not lie where the laser saw their house. `given`
+  takes what somebody measured by hand. `massing.py` stays for rows along a street and makes what it made.
+- `tools/houses/dress.py` knows `base`, `deep` and `soil`, chooses by `use` and `id`, and has `low` for storeys that nobody could stand in. The 120 houses of Malibu come out the same to the byte.
+- `tools/streets/town.py` reads `shift` and `outlines` in the corrections of a map.
+- An independent review found ten faults, each with a test now. Bare slopes passed for roofs. Now soil counts as none, and a third of an outline has to stand 1.5 m high. Of 277 houses five lost a roof that had been read off soil and boughs. A house
+  moved out of a road was shifted once more by whoever read the corrections, and one with a new outline was not moved at all: `straighten.py` writes `aside` for it, in metres. Two shifted houses with one wall went
+  twice as far at their common corners, and a fence at one was pulled along. A house whose middle and whose walls lie in different sections could be drawn twice or never where a stretch with real houses meets one without.
+  Colours were read where a moved house stands and not where the picture shows it. Doors opened into 0.8 m of soil. Of two surveys the first by name was asked first and not the newest. An answer that broke off was
+  taken for whole, a point without a height for a roof, and a rebuild that failed left no houses at all.
+  Its second look found six cases more, among them a corner that an extract lacks and that got a made-up place, and a house pulled out of shape by the road at its corner. Points fetched without the names of their
+  surveys are asked for again, a door that is all of a wall opens into no bank either (what stands below the floor, such as piles, stays open), and `shift` and `aside` refuse roads.
+- `scattered.py`: a low shed at the back of an inn no longer pulls its floor into the ground. The floor follows the eaves of all but the lowest tenth of a house. 48 of 358 had stood up to 0.9 m too low, with soil before their windows.
+- `onward`: a stretch with `houses/` shows them in place of the town's boxes, for its own side of the line, and `road.light()` lights them all. `tools/landscape/onward.py` writes the plan for each stretch.
+- `fronts`: `lights` and `lights_up` for windows with thin bars, `own` for a part of a town, `lie()` for a world that moves. Towns with the same walls share their scans, and scans of two sizes may lie together.
+- `tools/measuring/lidar.py` keeps its connections open: 45 seconds for what took more than six minutes.
+- Known from 358 houses beside Highway 1 in Big Sur. `tests/lone_houses.py` builds a wooded hillside and a plain whose map is wrong.
+
+## The dark at the foot of things falls on whatever ground is there · 25 December 2026
+
+- **Changes every place with vehicles, posts or trees without asking.** The dark under a car was a quad at the height of the road, so a pavement 12 cm higher covered it, and light copies had none at all, which most parked cars are. Now each has a low box, and its shader reads from the depth on the screen what ground was drawn there: road, the
+  face of a kerb, slabs, a slope, a deck. Nobody has to say how high the ground is, and a car that climbs a kerb needs nothing new.
+- **Light copies of cars, buses and scooters have it**, all in one draw, up to 80 m. **Lamp posts, poles, bollards, tubs and the trunks of planted trees** from 3 m up have a round one, up to 45 m, as thick as their mesh is a foot over the ground.
+- It leaves out what rises from the ground past 0.23 m: walls, legs, other cars' wheels as seen from the side. At the rim of a wheel only the samples on the ground get darker, with or without MSAA. Two cars bumper to bumper leave 0.47 of the light between them, traced 0.43.
+- `lighting/foot.gd` for whatever else stands: `plant(Foot.upright(radius, high), poses)`, `follow(eye)`. `vehicles/ground_shade.gdshader` has moved to `lighting/foot.gdshader`. `car.under` is a box, with its extent in `custom_aabb`.
+- Costs one draw for all light copies, one for posts and one for trunks, and a copy of the picture's depth if nothing else has asked for one. 300 light copies in view: 13 draws in place of 12, and 3 to 5 % more time in software. Not timed on a real graphics card.
+- Not in the pictures that paint mirrors, which have no depth to read. In the browser's renderer it does not know the sun, and is as dark on sunlit road.
+## Windows without curtains · 25 December 2026
+
+- Asked for: `curtains` in a palette of `fronts`, from 1, as before, to 0. Three rooms in four had something drawn before the window, whatever the house. On two photographs of a row of new shophouses none of some thirty upper windows has any, and they are evenly dark.

@@ -13,7 +13,7 @@ uniform vec2 tall = vec2(0.03, 0.065);
 uniform float ground = 0.125;
 uniform vec3 low : source_color = vec3(0.2, 0.28, 0.1);
 uniform vec3 high : source_color = vec3(0.42, 0.5, 0.2);
-// As the ground below has it: see anka_drift().
+// As the ground below has it: see anka_lawn_tint().
 uniform vec4 tinge = vec4(0.0);
 varying vec3 colour;
 // Sky that a blade sees between the others, and over the street.
@@ -85,7 +85,7 @@ void vertex() {
 	// Here and there a dry blade, and many among weeds.
 	colour = mix(colour, vec3(0.32, 0.26, 0.12), step(mix(0.965, 0.5, weeds), k.z) * 0.6);
 #endif
-	colour *= anka_drift(root, tinge);
+	colour *= anka_lawn_tint(root, tinge);
 }
 
 void fragment() {

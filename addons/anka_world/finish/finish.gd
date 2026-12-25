@@ -16,6 +16,7 @@ extends Node3D
 
 const Folder := preload("../vehicles/folder.gd")
 const Paving := preload("../paving/paving.gd")
+const Foot := preload("../lighting/foot.gd")
 const Seams := preload("../paving/seams.gd")
 const Threads := preload("../threads.gd")
 const Fronts := preload("../fronts/fronts.gd")
@@ -58,6 +59,8 @@ var counted := {}
 var _folder := ""
 ## Small things near the eye.
 var near := Gather.new()
+## The dark at the foot of posts and tubs. Trunks and vehicles have their own.
+var foot := Foot.new()
 var _spill := ShaderMaterial.new()
 var _glows: Array = []
 var _trays := ShaderMaterial.new()
@@ -204,6 +207,7 @@ func dress(town: Node3D) -> void:
 	fronts.rooms(how.walls.get("daylight", 1.0), Vector3(tones[0], tones[1], tones[2]), how.night.get("floors", 0.0), how.night.get("homes", 1.0))
 	fronts.goods(_assets.get_base_dir().path_join("goods/shops"))
 	fronts.signs(how.walls.signs, Fronts.Boards.fonts(_assets.path_join("common/fonts")), how.walls.get("sign_tones", []))
+	fronts.signs_by_day(float(how.walls.get("signs_by_day", 0.0)))
 	_plant(rule)
 	_stand(rule)
 	# Plants and street furniture stand in the shade of the same houses.
@@ -258,6 +262,8 @@ func _stand(rule: Dictionary) -> void:
 	add_child(near)
 	near.look = ware
 	near.reach = 75.0 * small
+	add_child(foot)
+	for kind in [["lamp", Kit.lamp(_style("lamp"))], ["pole", Kit.cable_pole(_style("pole"))], ["bollard", Kit.bollard(_style("bollard"))], ["tub", Kit.tub(_style("tub"))]]: foot.plant(Foot.upright_as(kind[1]), poses(kind[0]))
 	near.add(Kit.bin(_style("bin")), poses("bin"))
 	near.add(Kit.bollard(_style("bollard")), poses("bollard"))
 	near.add(Kit.tub(_style("tub")), poses("tub"))
@@ -542,6 +548,7 @@ func follow(eye: Vector3) -> void:
 	grove.update(eye)
 	if near.is_inside_tree(): near.follow(eye)
 	lamps.update(eye)
+	foot.follow(eye)
 	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)
 	if mirror: mirror.about(eye, _bright + maxf(_wet, 0.0))
@@ -553,5 +560,6 @@ func fill(eye: Vector3) -> void:
 	grove.update(eye)
 	if near.is_inside_tree(): near.fill(eye)
 	lamps.update(eye)
+	foot.follow(eye)
 	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)

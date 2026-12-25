@@ -17,6 +17,8 @@ const Folder := preload("folder.gd")
 const Look := preload("distant.gdshader")
 const Plate := preload("distant_plate.gdshader")
 const Shade := preload("distant_shade.gdshader")
+const Foot := preload("../lighting/foot.gd")
+const Car := preload("car.gd")
 enum {FINE, PLAIN, SHADE}
 const LIT := {"on": 1, "slow": 2, "left": 4, "right": 8, "beam": 16}
 const KINDS := {"paint": 1, "glass": 2}
@@ -37,6 +39,10 @@ var _cells := {}
 var _task := -1
 var _page: Array[Image] = [null]
 var _signs := []
+# The dark beneath them, whatever the ground there is.
+var _foot := Foot.new()
+var _feet := []
+var _feet_kept := []
 ## Copies, shadows and plates written to the card since the last begin(), for a test: most of a street stands and is not among them.
 var written := 0
 # { id: { folder, rows, mids, thrown, hulls, signs } } of those that stand, whom put() speaks of now, if not of one for this frame alone, of which folders one has come or gone.
@@ -60,6 +66,7 @@ func _init() -> void:
 	_plates.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_plates.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	add_child(_plates)
+	add_child(_foot)
 
 
 ## False if that folder has no far copy. `later`: somebody brings the richer one afterwards, see give().
@@ -103,6 +110,7 @@ func add(folder: String, later := false) -> bool:
 	add_child(plain)
 	models[folder] = {"node": node, "mid": null, "low": null, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
+	models[folder].foot = Color(_foot.kind(Car.shaded(sheet)), 0, 0, 0)
 	# A richer copy for those a few steps away, if the folder has one of its own: a taxi does not borrow that of the plain car.
 	if not later and richer(folder): give(folder, whole(PackedStringArray([richer(folder)]), sheet, slots))
 	return true
@@ -287,6 +295,7 @@ func begin() -> void:
 		models[folder].thrown.clear()
 		models[folder].hulls.clear()
 	_signs.clear()
+	_feet.clear()
 
 
 ## `near`: the richer copy, mid.glb.bin, if the folder has one. `lamps` adds up what is lit, of LIT. `also`: colours of other finishes, or "same" for the paint's. In its place FINE, PLAIN or SHADE.
@@ -295,19 +304,22 @@ func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also = {}, s
 	var how: int = also if also is int else FINE
 	if shadow or how == SHADE: throw(folder, at, plain or how == PLAIN)
 	if how == SHADE: return
+	# A hundred metres off nobody sees it.
+	if how == FINE: (_feet if _now == null else _now.feet).append([at, models[folder].foot])
 	(models[folder] if _now == null else _now)["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also is Dictionary and also else 0])
 
 
 ## Until done(), put() and sign_() speak of one vehicle that stands, and stays as it is.
 func hold(folder: String, id) -> void:
 	let(id)
-	_now = {"folder": folder, "rows": [], "mids": [], "thrown": [], "hulls": [], "signs": []}
+	_now = {"folder": folder, "rows": [], "mids": [], "thrown": [], "hulls": [], "signs": [], "feet": []}
 	_held[id] = _now
 
 
 func done() -> void:
 	for list in LISTS: models[_now.folder].kept[list].append_array(_now[list])
 	_signs_kept.append_array(_now.signs)
+	_feet_kept.append_array(_now.feet)
 	_touched[_now.folder] = true
 	_now = null
 
@@ -319,6 +331,7 @@ func let(id) -> void:
 	_held.erase(id)
 	for list in LISTS: _take(models[one.folder].kept[list], one[list])
 	_take(_signs_kept, one.signs)
+	_take(_feet_kept, one.feet)
 	_touched[one.folder] = true
 
 
@@ -453,6 +466,7 @@ func finish() -> void:
 		if _write(model.shade, model.kept.thrown, model.thrown, changed): _bound(model.shade, model.kept.thrown, model.thrown, model.long, changed)
 		if _write(model.plain, model.kept.hulls, model.hulls, changed): _bound(model.plain, model.kept.hulls, model.hulls, model.long, changed)
 	_write(_plates, _signs_kept, _signs, not _touched.is_empty(), func(row): return row[1])
+	_write(_foot, _feet_kept, _feet, not _touched.is_empty(), func(row): return row[1])
 	_touched.clear()
 
 

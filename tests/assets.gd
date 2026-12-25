@@ -72,6 +72,15 @@ func goods() -> void:
 		var stand := Image.new()
 		check(wall.load_webp_from_buffer(FileAccess.get_file_as_bytes(at + file)) == OK and wall.get_size() == Vector2i(768, 768), "No shelves of " + name)
 		check(stand.load_webp_from_buffer(FileAccess.get_file_as_bytes(at + name + ".stand.bin")) == OK and stand.get_size() == Vector2i(512, 384) and stand.get_pixel(256, 2).a < 0.1, "No stand of " + name)
+	# Whole rooms: a wall that is full, and two rows with clear ground above them.
+	var book: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "rooms/rooms.json"))
+	for name: String in book.layers:
+		var room := Image.new()
+		check(room.load_webp_from_buffer(FileAccess.get_file_as_bytes(at + "rooms/" + name + ".bin")) == OK and room.get_size() == Vector2i(768, 384), "No room " + name)
+		if name.ends_with(".near") or name.ends_with(".mid"): check(room.get_pixel(384, 2).a < 0.1 and range(0, 768, 8).any(func(x): return room.get_pixel(x, 300).a > 0.9), "Nothing stands in " + name)
+	for kind in book.kinds: check(["back", "near", "mid"].all(func(row): return "%s.%s" % [kind, row] in book.layers), "Half a room: " + kind)
+	check(book.layers.filter(func(name): return name.begins_with("over.")).size() == 4 and book.layers[-1] == "hang.1", "Ceilings are missing")
+	trades.append_array(book.kinds.filter(func(kind): return not kind in trades))
 	var trays: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at + "goods.json"))
 	var heaps := Image.new()
 	check(heaps.load_webp_from_buffer(FileAccess.get_file_as_bytes(at + "trays.bin")) == OK and heaps.get_height() == 240 * trays.trays.size(), "Trays that nobody named")

@@ -49,6 +49,11 @@ height raster (needs rasterio and pyproj) and compares them with every height th
 five. Good for a skyline, not for a house that somebody stands in front of. It names what is too tall for the raster, which stops near 100 m. Outlines under 60 m2 that take their height from a taller neighbour, or that would be over three times as high as wide, get 3 m and a `height:why`. `heights_estimated` in the
 report counts them apart from what is known.
 
+Two more correct where a building is: `"shift": {"way/12": [5.0, -1.5]}` moves a whole outline so many metres east and south, and `"outlines": {"way/13": [[lon, lat], ...]}` draws it anew.
+`aside` is the same as `shift`, written by `straighten.py` for a house that it took out of a road. Neighbours that share a wall go together if both are moved by as much, and a fence at a corner stays.
+Both are for outlines, not for roads. An older file that has corners of houses in `move` goes on working; once one of those houses gets a `shift`, run `straighten.py` again. Shift all outlines of a relation, not one.
+[tools/houses](../houses/README.md) finds those that lie beside their houses.
+
 Give it as the fourth word to `build`. A name that the map does not have is an error, so nothing is corrected in vain.
 `corners` names turns that a car cannot make because of a house, though the streets are wide enough. Cars then stay out of them, which can cut off a street:
 correct the outline or the lane if real cars turn there. `overlap` names streets that the map draws closer together than their lanes are wide, as the two halves of an
@@ -107,7 +112,7 @@ the front on the segment. A real front made for one wall is worth more than a pa
 
 ## Limits
 
-- One level. Bridges over water are flat and have no parapet, other bridges and tunnels are left out and counted as `other_levels`.
+- One level. Bridges over water are flat and have no parapet, a bridge over a street and tunnels are left out and named in `other_levels`. Look at that list: a road that lacks its bridge ends there, and everybody turns round. A street that joins at the end of a bridge is not below it.
 - Flat roofs, no `building:part`, no arcades. Buildings that start above the ground are left out.
 - No overhead wires, street furniture or parked cars. Trees are listed, not planted.
 - A one-way street that riders may use both ways (`oneway:motorcycle=no`) is one-way for all.

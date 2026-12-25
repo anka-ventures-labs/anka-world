@@ -10,6 +10,9 @@ road was, since roads are drawn on their own, and brings the colours to what suc
   bridges  metres beside bridges that go, with their shadows: 14
   sun      where the light came from, [height above the horizon, direction from north by east], in degrees. Without it, it is worked out from how slopes differ
   reflects how bright the brightest ground is, 0.42 of all light for dry sand. Photographs of the air are stretched for the eye, and come out twice as bright
+  shade    ground that is darker than this, of all light, and where `high` knows no plant of a metre, lies in a deep shadow, of which a photograph tells nothing.
+           It takes the colour of the nearest ground in the light: 0.04, a third of what dry soil reflects. Without it the shadow stays
+  high     how high plants stand there, as for growth.py. The infrared of a photograph cannot tell: in deep shadow bare rock is green to it
 
 Files are found from the folder of PLAN.json. Prints the sun that it found and how well that explains the picture. Needs numpy, scipy, Pillow and shapely.
 """
@@ -55,12 +58,21 @@ def light(bright, up, land, sun=None):
     return best
 
 
-def nearest(picture, gone):
-    """Whatever is gone takes the colour of what is nearest to it, a little spread."""
-    at = ndimage.distance_transform_edt(gone, return_distances=False, return_indices=True)
+def nearest(picture, gone, useless=None):
+    """Whatever is gone takes the colour of what is nearest to it, a little spread. What is useless stays, and nothing takes its colour. If nothing else is there, all stays as it is."""
+    useless = gone if useless is None else gone | useless
+    if useless.all(): return picture.copy()
+    at = ndimage.distance_transform_edt(useless, return_distances=False, return_indices=True)
     out = picture.copy()
     for c in range(picture.shape[2]): out[gone, c] = ndimage.gaussian_filter(picture[..., c][tuple(at)], 2.0)[gone]
     return out
+
+
+def bare(high, columns, rows):
+    """Where no plant of a metre stands, at the metres `columns` by `rows`."""
+    read = np.load(high)
+    of = lambda v, k: np.clip(np.rint((v - read["at"][k]) / float(read["step"])).astype(int), 0, read["height"].shape[1 - k] - 1)
+    return (read["height"] < 1)[of(rows, 1)][:, of(columns, 0)]
 
 
 def colour(plan):
@@ -86,11 +98,28 @@ def colour(plan):
     out = np.empty((rows, columns, 3), "f4")
     for band in range(3): out[..., band] = table[raw[..., band]] / shade
     del shade
-    # Roads and bridges.
+    brightest = lambda: np.percentile(out[:: k, :: k][:r, :c][y > water + 1], 99.5)
+    # Roads and bridges, and what lies in deep shadow.
+    gone, dark, useless = np.zeros((rows, columns), bool), None, None
     if plan.get("erase") or plan.get("bridges"):
         wide = lambda tags: plan.get("bridges", 0) if bridged(tags) else plan.get("erase", {}).get(tags["highway"], 0)
-        out = nearest(out, under(folder, (rows, columns), (x0 + step / 2, z0 + step / 2), step, wide))
-    top = np.percentile(out[:: k, :: k][:r, :c][y > water + 1], 99.5)
+        gone |= under(folder, (rows, columns), (x0 + step / 2, z0 + step / 2), step, wide)
+    if plan.get("shade"):
+        # The sea is dark by itself.
+        land = ndimage.zoom((y > water + 1).astype("u1"), (rows / r, columns / c), order=0, mode="nearest", grid_mode=True)[:rows, :columns] > 0
+        free = land & bare(plan["high"], x0 + (np.arange(columns) + 0.5) * step, z0 + (np.arange(rows) + 0.5) * step)
+        dark = free & (out.mean(-1) < plan["shade"] * brightest() / plan.get("reflects", 0.42))
+        print(f"{dark.sum() / max(free.sum(), 1):.1%} of the open ground lies in deep shadow")
+        # Its edge is half in the light. A crown beside it says nothing about the ground.
+        useless = ~free | ndimage.binary_dilation(dark, iterations=max(1, round(1 / step)))
+        dark = useless & free
+        gone |= dark
+        # Colour and green come from the same places. Where no open ground lies in the light at all, a crown is better than nothing.
+        useless |= gone
+        if useless.all(): useless = gone.copy()
+        del land, free
+    if gone.any(): out = nearest(out, gone, useless)
+    top = brightest()
     done = np.empty((rows, columns, min(raw.shape[2], 4)), "u1")
     byte = lambda v: np.rint(v * 255).astype("u1")
     for band in range(3): done[..., band] = byte(shown(np.clip(out[..., band] * np.float32(plan.get("reflects", 0.42) / top), 0, 1)))
@@ -98,7 +127,8 @@ def colour(plan):
     if raw.shape[2] > 3:
         red, infra = table[raw[..., 0]], table[raw[..., 3]]
         green = np.clip(((infra - red) / (infra + red + 1e-4) - 0.15) / 0.5, 0, 1)
-        done[..., 3] = byte(green)
+        del red, infra
+        done[..., 3] = byte(green if dark is None else nearest(green[..., None], dark, useless)[..., 0])
     return done
 
 
@@ -106,7 +136,7 @@ if __name__ == "__main__":
     from PIL import Image
     if len(sys.argv) != 3: raise SystemExit(__doc__)
     plan = json.loads(Path(sys.argv[1]).read_text())
-    for k in ("map", "photo"): plan[k] = str(Path(sys.argv[1]).parent / plan[k])
+    for k in {"map", "photo", "high"} & set(plan): plan[k] = str(Path(sys.argv[1]).parent / plan[k])
     got = colour(plan)
     # The colours under pixels that are not green count as well.
     Image.fromarray(got).save(sys.argv[2], quality=88, alpha_quality=60, method=3, exact=True)

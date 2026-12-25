@@ -163,6 +163,10 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 cat "$log"
 grep -q '^anka vehicle passed' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/ground_shade.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+cat "$log"
+grep -q '^GROUND SHADE OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_car.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
 cat "$log"
 grep -q '^ANKA CAR OK' "$log"
@@ -325,6 +329,7 @@ else
 fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
   python3 tests/houses.py "$work" | grep '^PASS'
+  python3 tests/lone_houses.py "$work" | grep '^PASS'
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_houses.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA HOUSES OK' "$log"
   if grep 'ERROR:' "$log" | grep -v 'are not whole'; then exit 1; fi
@@ -354,6 +359,9 @@ if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d to
   if grep -q 'ERROR:' "$log"; then exit 1; fi
   "${GODOT:-godot}" --headless --path . --script tests/anka_driver.gd -- "$work" 2 town_right >"$work/right.log" 2>&1 & drive=$!
   "${GODOT:-godot}" --headless --path . --script tests/anka_ride.gd -- "$work" >"$work/ride.log" 2>&1 & ride=$!
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_underfoot.gd -- "$work/town_right" "$work/town_left" "$work/town_high" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA UNDERFOOT OK' "$log"
+  if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_streets.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA STREETS OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
@@ -425,8 +433,7 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
   grep '^PASS' "$work/plants.log"
   for t in planting country; do
     "${GODOT:-godot}" --headless --path . --quit-after 600 --script "tests/anka_$t.gd" -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
-    grep -E '^ANKA (PLANTING|COUNTRY) OK' "$log"
-    if grep -q 'ERROR:' "$log"; then exit 1; fi
+    if grep -q 'ERROR:' "$log" || ! grep -E '^ANKA (PLANTING|COUNTRY) OK' "$log"; then cat "$log"; exit 1; fi
   done
   "${GODOT:-godot}" --headless --path . --script tests/anka_onward.gd -- "$work" road_south road_east >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep -E '^(PASS|ANKA ONWARD OK)' "$log"
@@ -435,6 +442,9 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
   "${GODOT:-godot}" --headless --path . --script tests/anka_onward.gd -- "$work" broken road_south >"$log" 2>&1 || { sed 's/ERROR:/error/' "$log"; exit 1; }
   grep -E '^ANKA ROAD ENDS OK' "$log"
   if grep -q 'SCRIPT ERROR' "$log"; then cat "$log"; exit 1; fi
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_underfoot.gd -- "$work/coast_right/town" "$work/coast_left/town" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA UNDERFOOT OK' "$log"
+  if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
   "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_coast_sound.gd -- "$work" "$work/coast_right" "$work/coast_left" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep -E '^ANKA COAST SOUND OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi
