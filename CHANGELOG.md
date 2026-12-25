@@ -1139,7 +1139,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - **Light copies of cars, buses and scooters have it**, all in one draw, up to 80 m. **Lamp posts, poles, bollards, tubs and the trunks of planted trees** from 3 m up have a round one, up to 45 m, as thick as their mesh is a foot over the ground.
 - It leaves out what rises from the ground past 0.23 m: walls, legs, other cars' wheels as seen from the side. At the rim of a wheel only the samples on the ground get darker, with or without MSAA. Two cars bumper to bumper leave 0.47 of the light between them, traced 0.43.
 - `lighting/foot.gd` for whatever else stands: `plant(Foot.upright(radius, high), poses)`, `follow(eye)`. `vehicles/ground_shade.gdshader` has moved to `lighting/foot.gdshader`. `car.under` is a box, with its extent in `custom_aabb`.
-- Costs one draw for all light copies, one for posts and one for trunks, and a copy of the picture's depth if nothing else has asked for one. 300 light copies in view: 13 draws in place of 12, and 3 to 5 % more time in software. Not timed on a real graphics card.
+- Costs one draw for all light copies, one for posts and one for trunks, and a copy of the picture's depth if nothing else has asked for one. 300 light copies in view: 13 draws in place of 12, and 7 % more time in software. Not timed on a real graphics card.
 - Not in the pictures that paint mirrors, which have no depth to read. In the browser's renderer it does not know the sun, and is as dark on sunlit road.
 ## Windows without curtains · 25 December 2026
 
