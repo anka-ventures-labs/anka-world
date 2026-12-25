@@ -61,18 +61,20 @@ def trees(x, y, up, over=30.0, apart=0.0):
         for s in range(20):
             here = off[(high >= s / 20) & (high < (s + 1) / 20)]
             if len(here) > 4: rows.append([s / 20 + 0.025, *np.quantile(here, (0.5, 0.85)), len(here) / mine.sum()])
+        if not rows: continue
         out.append((float(tall[k]), float(book.query(tops[k], k=2)[0][1]), np.array(rows)))
     return out
 
 
 def told(found):
     """The middle of all of them, slice by slice from the top: [middle, half within, 0.85 within, share, how many trees]."""
+    if not found: return np.zeros((0, 5))
     rows = np.concatenate([r for _, _, r in found])
     out = []
     for s in np.unique(rows[:, 0].round(3))[::-1]:
         here = rows[np.abs(rows[:, 0] - s) < 0.01]
         if len(here) >= max(3, 0.2 * len(found)): out.append([s, *np.median(here[:, 1:3], axis=0), here[:, 3].sum() / len(found), len(here)])
-    return np.array(out)
+    return np.array(out).reshape(-1, 5)
 
 
 if __name__ == "__main__":

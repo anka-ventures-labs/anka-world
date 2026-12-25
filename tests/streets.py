@@ -198,6 +198,9 @@ def surveyed_roofs(folder, out, rules, at):
     np.savez(folder.parent / "above.npz", height=np.where(of(12, 14, 20, 20, 9), 26.0, 0) + np.where(of(-60, 51.7, 16, 6, 3), 3.4, 0), at=[-240, -240], step=2.0)
     got = tell(None)
     assert got["way/8"][1] == "guess" and got["way/9"] == (3.4, "laser"), got
+    # A survey that ends at the first metres of a house does not know how high it is.
+    np.savez(folder.parent / "above.npz", height=np.where(of(12, 14, 20, 20), np.where(of(12, 14, 20, 4), 5.2, np.nan), 0.1), at=[-240, -240], step=2.0)
+    assert tell(None)["way/8"][1] == "guess", "a corner tells for the whole house"
     (folder.parent / "above.npz").unlink()
     refuses(lambda: tell(None), "above.npz")
 

@@ -283,7 +283,8 @@ def roof(shape, above, most):
     x, z = np.meshgrid(x0 + i * step, z0 + j * step)
     seen = high[np.ix_(j, i)][shapely.intersects_xy(inner if inner.area > 3 * step * step else shape, x, z)]
     up = seen[seen >= 2.0]
-    if len(up) < max(3, 0.4 * len(seen)): return None
+    # What the survey does not cover tells nothing, and is no proof of what it does.
+    if len(up) < max(3, 0.4 * max(len(seen), (inner if inner.area > 3 * step * step else shape).area / step ** 2)): return None
     low, middle, top = np.quantile(up, [0.25, 0.5, 0.75])
     # A crown hangs over a part of it.
     said = float(low if top - low > 3 else middle)
@@ -334,7 +335,9 @@ def exact(line, drawn):
     from_, to = (along[np.hypot(*(corners - line.coords[k]).T) < 0.05] for k in (0, -1))
     pairs = [(abs(abs(a - b) - line.length), a, b) for a in from_ for b in to if abs(a - b) > 0.05]
     if not pairs: return line
-    part = shapely.ops.substring(whole, *min(pairs)[1:])
+    # A ring has the same length either way round. What passes the same places in the same order is it.
+    parts = [shapely.ops.substring(whole, a, b) for _, a, b in sorted(pairs)[:8]]
+    part = min(parts, key=lambda p: abs(p.length - line.length) + sum(p.interpolate(k, True).distance(line.interpolate(k, True)) for k in (0.25, 0.75)))
     if part.hausdorff_distance(line) > 4 or abs(part.length - line.length) > 1 + 0.05 * line.length: return line
     # The ends stay to the last bit, where others meet them.
     return LineString([line.coords[0], *part.simplify(0.03).coords[1:-1], line.coords[-1]])

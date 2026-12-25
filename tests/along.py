@@ -135,6 +135,36 @@ def judge(at, lat, lon, flip, side, dash):
     return before[0], after[0]
 
 
+def side_by_side(at):
+    """Two roads eight metres apart, of which one, the other, both or none has a yellow line. Each stays where it is, two-way or not."""
+    (at / "map").mkdir(parents=True, exist_ok=True)
+    plane = Plane(52.0, 13.0)
+    size = 90
+    bend = lambda z: 6 * np.sin(np.asarray(z, float) / 50)
+    v = np.arange(-size, size, 0.25) + 0.125
+    x, z = np.meshgrid(v, v)
+    x = x - bend(z)
+    apart, area = (0.0, 8.0), {"at": [-size, -size]}
+    zs = list(range(-72, 73, 12))
+    (at / "map/map.json").write_text(json.dumps({"box": [plane.lat - 80 / plane.north, plane.lon - 80 / plane.east, plane.lat + 80 / plane.north, plane.lon + 80 / plane.east], "credit": "Nobody, it is invented"}))
+    for lines, one_way in (((8.0,), ()), ((8.0,), (1,)), ((0.0,), ()), ((0.0, 8.0), ()), ((2.6, 8.0), (1,)), ((), ())):
+        nodes = "".join(f'<node id="{k * 100 + i}" lat="{plane.lat - b / plane.north:.9f}" lon="{plane.lon + (a + bend(b)) / plane.east:.9f}"/>' for k, a in enumerate(apart, 1) for i, b in enumerate(zs))
+        ways = "".join(f'<way id="{k}">' + "".join(f'<nd ref="{k * 100 + i}"/>' for i in range(len(zs))) + f'<tag k="highway" v="primary"/><tag k="oneway" v="{"yes" if k in one_way else "no"}"/></way>' for k in (1, 2))
+        (at / "map/map.osm").write_text(f'<osm version="0.6">{nodes}{ways}</osm>')
+        out = np.where((np.minimum(np.abs(x), np.abs(x - 8)) < 3)[..., None], [104, 106, 108], [150, 128, 96]).astype(float)
+        for a in lines: out[np.abs(x - a) < 0.25] = [196, 160, 70]
+        out += np.random.default_rng(3).normal(0, 4, x.shape)[..., None]
+        fine = ndimage.gaussian_filter(out, (1, 1, 0)).clip(0, 255).astype("u1")
+        Image.fromarray(fine).save(at / "fine.png")
+        Image.fromarray(fine.reshape(size * 2, 4, size * 2, 4, 3).mean((1, 3)).astype("u1")).save(at / "coarse.png")
+        for reach in (2, 6):
+            found = straighten.straighten({"map": str(at / "map"), "photo": str(at / "coarse.png"), "area": area, "step": 1, "roads": {"primary": 6},
+                                           "paint": {"photo": str(at / "fine.png"), "area": area, "step": 0.25, "roads": ["primary"], "reach": reach}})[1]["lines"]
+            for k, a in enumerate(apart, 1):
+                off = [p[0] - bend(p[1]) - a for p in (plane.metres(*q) for q in found[f"way/{k}"])]
+                assert np.abs(off).max() < 1.2, ("a road went over to the one beside it", lines, one_way, reach, k, off)
+
+
 def net_of(at): return json.loads((at / "town/network.json").read_text())["lanes"]
 
 
@@ -148,6 +178,16 @@ def oddities(at):
     # A road that comes back to where it began, and only a part of a way.
     ring = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 0.0), (0.0, -20.0)]
     assert exact(LineString(ring[:5]), ring).length == 40 and exact(LineString([ring[5], ring[4]]), ring).length == 20, "the wrong part of a way"
+    # Round a ring there are two ways, and a street keeps its own.
+    for one in (ring[:5], ring[:5][::-1]):
+        for drawn in (ring, ring[::-1]): assert list(exact(LineString(one), drawn).coords) == one, ("a ring turned round", one, drawn)
+    # A bend that lost its corners gets them back, either way.
+    bend = LineString([(30 * math.cos(a), 30 * math.sin(a)) for a in np.linspace(0, 1.5, 40)])
+    thin = bend.simplify(0.5)
+    assert thin.hausdorff_distance(bend) > 0.3, "nothing was lost: this proves nothing"
+    for one in (thin, thin.reverse()):
+        got = exact(one, list(bend.coords))
+        assert got.hausdorff_distance(bend) < 0.031 and got.coords[0] == one.coords[0] and got.coords[-1] == one.coords[-1], "a bend without its corners"
     (at / "map").mkdir(parents=True, exist_ok=True)
     plane = Plane(41.0, -7.0)
     ways = {1: ([(-300, 0), (-150, 0), (0, 0), (100, 0), (300, 0)], dict(highway="primary", ref="X 1")), 2: ([(-150, -300), (-150, 0), (-150, 300)], dict(highway="primary", ref="X 2")),
@@ -215,5 +255,6 @@ def painted(town):
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     oddities(folder / "odd")
+    side_by_side(folder / "beside")
     for case in ((folder / "right", 41.0, -7.0, 1, "right", 12), (folder / "left", -38.5, 145.0, -1, "left", 4)):
         print("PASS a yellow line, a car and a lane: %.2f m beside the road without the line, %.2f m with it" % judge(*case))

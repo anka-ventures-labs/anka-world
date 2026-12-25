@@ -10,7 +10,8 @@ under it looks like one road from edge to edge, as smoothly as roads bend. Heigh
   known    {"way/1": [[x, z, height], ...]}, the height only if known too: what was measured in a better way, as the deck of a bridge that stands high above the ground and so leans over in a photograph
   paint    {"photo", "area", "step", "roads": ["primary"]}: a picture as sharp as there is, 0.3 metres a pixel of NAIP, of the roads that have a yellow line along
            their middle. Asphalt, verge and gravel look alike from above, and an edge is found some 2 metres beside itself. The line is not. Where it is
-           worn off or hidden the road goes on smoothly between what was seen, and `known` still counts for more. "reach" beside what was found, 6 metres
+           worn off or hidden the road goes on smoothly between what was seen, and `known` still counts for more. "reach" beside what was found, 6 metres.
+           Where two roads run side by side a line belongs to the one whose place on the map is nearer. A carriageway of one way has its yellow line at the edge, so there only asphalt counts
   changes  corrections of your own, as build.py takes them, such as {"remove": ["way/1"]}. They count here and go with the rest into OUT.json
   leave    ways that stay as they are, and so do those that end where they begin, such as a roundabout. Whatever meets them comes to them
 
@@ -22,6 +23,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 from scipy import ndimage
 from shapely.geometry import LineString, Point
 
@@ -144,8 +146,20 @@ def shifted(line, half, look, reach, given=None, ground=None):
     return offs[best]
 
 
-def painted(line, look, reach):
-    """How far to the right of each point the yellow line lies, and NaN where nobody can tell."""
+def nearer(own, others):
+    """Which places are clearly a road's own, much nearer to its line on the map than to any other road's, as a question for `painted`. None where no other road is near.
+    Halfway lies often a strip of sand, which has asphalt on both of its sides like a line."""
+    own, others = LineString(own), [o for o in map(LineString, others) if o.distance(LineString(own)) < 40]
+    if not others: return None
+    others = shapely.union_all(others)
+    def mine(p):
+        spots = shapely.points(p)
+        return shapely.distance(own, spots) < 0.6 * shapely.distance(others, spots)
+    return mine
+
+
+def painted(line, look, reach, mine=None):
+    """How far to the right of each point the yellow line lies, and NaN where nobody can tell. `mine(points)` says where it can be this road's."""
     fine = 0.25
     offs = np.arange(-reach - 2.5, reach + 2.5 + fine / 2, fine)
     n = across(line)
@@ -164,6 +178,7 @@ def painted(line, look, reach):
     offs, yellow = offs[inside], yellow[:, inside]
     # Worn paint of a survey picture is still some 0.02 more yellow than the asphalt beside it, fresh paint five times that.
     gain = np.clip(yellow / 0.02, -2.0, 4.0) - 0.15 * np.abs(offs)
+    if mine is not None: gain[~mine(line[:, None] + offs[None, :, None] * n[:, None])] = -4.0
     turn = 4.0 * np.abs(offs[:, None] - offs[None]) ** 1.5
     total, back = -gain[0], []
     for row in gain[1:]:
@@ -219,6 +234,7 @@ def straighten(plan):
             for n in nodes: moved[n] = np.array(town.at[n])
         else: todo.append((chain, nodes))
     fixed = set(moved)
+    others = lambda way: [[town.at[n] for n in nodes] for chain, nodes in todo if chain[0][0] != way and town.tags[chain[0][0]]["highway"] in (paint or {}).get("roads", [])]
     for chain, nodes in todo:
         kind = town.tags[chain[0][0]]["highway"]
         half = plan["roads"][kind] / 2
@@ -239,8 +255,17 @@ def straighten(plan):
             i = np.hypot(*(line - moved[n]).T).argmin()
             given[i] = (moved[n] - line[i]) @ across(line)[i]
         # Where the yellow line is seen from the map's own line, the search for asphalt has to pass there. In the shade of trees it would go off into the verge.
-        has_line = paint and kind in paint["roads"]
-        holds = np.where(np.isfinite(given), given, painted(line, close, reach)) if has_line else given
+        one_way = [LineString([town.at[n] for n in part]) for w, part in chain if town.tags[w].get("oneway") in ("yes", "1", "-1")]
+        has_line = paint and kind in paint["roads"] and len(one_way) < len(chain)
+        mine = nearer(raw, others(chain[0][0])) if has_line else None
+        def yellow(line, reach):
+            off = painted(line, close, reach, mine)
+            if one_way:
+                both = shapely.union_all([LineString([town.at[n] for n in part]) for w, part in chain if town.tags[w].get("oneway") not in ("yes", "1", "-1")])
+                spots = shapely.points(line)
+                off[shapely.distance(shapely.union_all(one_way), spots) < shapely.distance(both, spots)] = np.nan
+            return off
+        holds = np.where(np.isfinite(given), given, yellow(line, reach)) if has_line else given
         off = shifted(line, half, look, reach, holds if np.isfinite(holds).any() else None, ground and (lambda p: ground(p[..., 0], p[..., 1])))
         found = line + off[:, None] * across(line)
         off = ndimage.gaussian_filter1d(off, 2.0)
@@ -250,7 +275,7 @@ def straighten(plan):
             # From where it was found first the line may be out of reach, or so far off that the white one at the edge looks better. Closer by it is looked for once more.
             held = (line + given[:, None] * across(line))[np.isfinite(given)]
             for turn in range(TURNS):
-                off = painted(found, close, paint.get("reach", 6.0))
+                off = yellow(found, paint.get("reach", 6.0))
                 for i, p in enumerate(found):
                     if len(held) and np.hypot(*(held - p).T).min() < STEP: off[i] = 0.0
                 sure = np.isfinite(off)

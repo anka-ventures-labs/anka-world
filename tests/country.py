@@ -249,6 +249,7 @@ def judge(coast):
     side = lambda rows: rows[:, 3] / 2 - (np.abs(rows[:, 0] - coast.road(rows[:, 1])) - 6)
     coast.grid("beside.npz", 2, 400, lambda x, z: 11 * np.clip(1.3 - (np.hypot(z % 24 - 12, np.abs(x - coast.road(z)) - 7) / 11) ** 2 * 1.3, 0, 1) * (np.abs(z) > coast.gorge + 40))
     by_road = growth.growth({**plan, "high": str(at / "beside.npz")})[2]
+    assert (by_road[:, 3] >= 0.22 * by_road[:, 2] - 0.01).any(), "every tree is a pole"
     assert len(by_road) > 10 and side(by_road).max() < 1.2 + 2.0, ("a crown hangs over the lanes", side(by_road).max())
     lifted = growth.growth({**plan, "high": str(at / "beside.npz"), "trees": [{"kind": "storeys", "lifted": True}]})[2]
     cut = lifted[:, 3] - by_road[:, 3]
@@ -322,7 +323,7 @@ def judge(coast):
     near(line[:, 2].sum(), made["cell"] * (made["rows"] - 1) + 16, 10, "the shore is longer or shorter than it is")
     near(np.median(line[:, 0]) * coast.flip, -218, 8, "the shore is elsewhere")
     assert line[:, 3].min() > 0.95, "nothing lies before this shore"
-    (at / "known.json").write_text(json.dumps({"deck": DECK, "road": [[float(coast.road(z)), z] for z in range(-240, 241, 20)], "gorge": coast.gorge, "sea": [-coast.flip * 300.0, 200.0], "trees": len(trees), "scrub": int((low > 0).sum())}))
+    (at / "known.json").write_text(json.dumps({"deck": DECK, "road": [[float(coast.road(z)), z] for z in range(-240, 241, 20)], "gorge": coast.gorge, "sea": [-coast.flip * 300.0, 200.0], "trees": len(trees), "broad": float(trees[:, 3].sum()), "scrub": int((low > 0).sum())}))
     return len(trees)
 
 

@@ -43,4 +43,9 @@ for seed, lat, tall, clear, reach, apart, slope in ((1, 36.2, 42, 0.35, 5.0, 14,
     assert bare[:, 3].sum() < 0.03, ("leaves on a bare stem", bare)
     # Close together nobody stands alone.
     assert len(crowns.trees(*crowns.heights(points), over=tall * 0.7, apart=apart + 4)) == 0 and len(crowns.trees(*crowns.heights(points), over=tall * 1.5)) == 0
+# Bushes of one height each, whose slices are empty but for one, and a survey with nothing in it.
+assert crowns.told([]).shape == (0, 5)
+flat = [(i * 20 + dx, j * 20 + dy, h) for i in range(3) for j in range(2) for h in (10.0,) for dx in (0, 0.1) for dy in (0, 0.1)]
+x, y, up = (np.array(v) for v in zip(*flat))
+assert crowns.trees(x, y, up, over=5) == [] and crowns.told(crowns.trees(x, y, up, over=5)).shape == (0, 5), "a crown without a profile"
 print("PASS two invented woods: height, distance, reach and the foot of the crown")

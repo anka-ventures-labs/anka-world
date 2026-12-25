@@ -22,7 +22,8 @@ A photograph shows a wood from above: dark crowns, and their shadows beside them
 beside OUT, says what the ground is like there: alpha is how much of it crowns and their shadows hide, and its colour that of the open ground around, for nobody has seen it.
 
 OUT.json names the files and says how to read them. OUT.bin, deflated: one byte a cell for the scrub, in steps of 2 cm, 0 where none is; then for every second cell
-red, green and blue as the photograph has them and the share of the second kind; then the trees as float32 x, z, height, breadth, number of the kind, tone.
+red, green and blue as the photograph has them and the share of the second kind; then the trees as float32 x, z, height, breadth as it is drawn, number of the kind, tone.
+In files of version 1 the breadth was that seen from above, and the game made it broader.
 Needs numpy, scipy, shapely and Pillow.
 """
 import json
@@ -152,9 +153,11 @@ def growth(plan):
             fits = (tall >= rule.get("over", 0)) & (shore[i] <= rule.get("shore", np.inf)) & (dark[i] <= rule.get("dark", 1))
             which[(which < 0) & fits] = k
         room = 2 * ((ndimage.distance_transform_edt(~road)[i] - 0.5) * step + plan.get("trimmed", 1.2)) if road.any() else np.full(len(at), np.inf)
-        broad = np.where(np.array([bool(rule.get("lifted")) for rule in plan["trees"]] + [False])[which], broad, np.minimum(broad, room))
+        # What is counted from above ends where a crown gets lower than its neighbours, and no tree is a pole.
+        wide = np.maximum(1.15 * broad, 0.22 * tall)
+        wide = np.where(np.array([bool(rule.get("lifted")) for rule in plan["trees"]] + [False])[which], wide, np.minimum(wide, room))
         colour = np.rint(np.clip(np.stack([ndimage.uniform_filter(tone[..., b], 3)[i] for b in range(3)], 1), 0, 1) * 255) @ [65536, 256, 1]
-        trees = np.column_stack([x[i], z[i], tall, broad, which, colour]).astype("f4")[which >= 0]
+        trees = np.column_stack([x[i], z[i], tall, wide, which, colour]).astype("f4")[which >= 0]
     # Pillow weighs colours by alpha, which is good for plants and makes sand black.
     drawn = at[which >= 0] if len(at) else at
     below = floor(cells(np.ascontiguousarray(full[..., :3])), high, y > water + 1.0, step, least, drawn, broad[which >= 0] if len(at) else broad)
@@ -164,7 +167,7 @@ def growth(plan):
     grey = np.clip(1 - (tone[..., :3].max(-1) - tone[..., :3].min(-1)) / np.maximum(tone[..., :3].max(-1), 1e-3) * 3.6, 0, 1)
     two = np.dstack([tone[..., :3], grey])[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2, 4).mean((1, 3))
     data = np.rint(low * 50).clip(0, 255).astype("u1").tobytes() + np.rint(two * 255).astype("u1").tobytes() + trees.tobytes()
-    sheet = {"version": 1, "at": [float(x0), float(z0)], "step": step, "columns": columns, "rows": rows, "bytes": len(data), "trees": len(trees), "kinds": kinds, "scrub": [k["kind"] for k in plan["scrub"]]}
+    sheet = {"version": 2, "at": [float(x0), float(z0)], "step": step, "columns": columns, "rows": rows, "bytes": len(data), "trees": len(trees), "kinds": kinds, "scrub": [k["kind"] for k in plan["scrub"]]}
     return sheet, data, trees, low, below
 
 
