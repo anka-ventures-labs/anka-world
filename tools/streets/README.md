@@ -101,7 +101,7 @@ It names arches and trusses and leaves them to you: they are what people come to
 
 | File | Holds |
 | --- | --- |
-| `town.json` | The sections, the slope, trees, the rules and corrections used, the report, and who made the map |
+| `town.json` | The sections, the slope, trees, the rules and corrections used, the report, who made the map, and a mark of the tools that built it (`stamp.py`) |
 | `s_X_Z.glb.bin` | One section of 64 m, one mesh for each finish: `road`, `pavement`, `path`, `kerb`, `line_centre`, `zebra`, `wall`, `roof`, `grass`, `water`, `ground` and so on. The layout is in metres |
 | `levels.bin`, `walls.bin` | What every square decimetre is, and the outer walls, for feet |
 | `network.json` | Lanes and turns with direction, width, speed, right of way, phase of the lights, and which turns cross |

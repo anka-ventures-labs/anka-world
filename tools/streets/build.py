@@ -17,6 +17,7 @@ from shapely.geometry import LineString, Point, box
 from shapely.strtree import STRtree
 
 from tools.solids.glb import save
+from . import stamp
 from .ground import Mesh, Slope, compose, kerb_line, kerbs, paint, picture
 from .town import HERE, Map, buildings, cut, lanes, less, narrow, network, only, polygons, pull_back
 
@@ -213,7 +214,7 @@ def build(folder, out, more=None, changes=None):
         overlap=overlap,
         stuck=[r["id"] for r in drive if not r["next"] and not r["leave"]])
     write(out / "town.json", dict(
-        version=VERSION, made=MADE, latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
+        version=VERSION, made=MADE, tools=stamp.tools(), latitude=town.plane.lat, longitude=town.plane.lon, box=[round(v, 2) for v in town.box.bounds], section=size, kerb=rules["kerb"], cell=rules["level_cell"],
         packed=True, slope=None if slope.flat else dict(cell=slope.cell, x=slope.x, z=slope.z, columns=slope.y.shape[1], rows=slope.y.shape[0], **(over(slope, dict(heights, y=land)) if rules["country"] else dict(y=np.round(slope.y, 3).ravel().tolist()))),
         # The rest of the ground, for addons/anka_world/landscape: a height at every point of its grid, then a one for every cell that is drawn here.
         **(dict(land=dict(file="land.bin", **{k: heights[k] for k in ("cell", "x", "z", "columns", "rows")}, **how)) if rules["country"] else {}),

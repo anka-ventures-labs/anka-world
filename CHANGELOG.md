@@ -1166,3 +1166,8 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Asked for: `"each": "shop"` in `things.company` of a pack asks every shop by itself. Without it each house front has one group at most, and a row of shophouses a hundred metres long is one house on many maps. In Ocean Park no share could make its shop streets lively.
 - `wall` may be a list of distances to try, nearest first. The ground is known in squares of half a metre, so a table 0.3 m before a wall often stood "in the house": of 62 shops on one street that had the trade, 51 had no table for that reason alone.
 - A thing `sunshade` is a parasol, as large and of the colour that `company.sunshade` says.
+
+## A town says which tools built it · 25 December 2026
+
+- `town.json` has `tools`, a mark of `tools/streets` as it was. `tools/play/check.py` fails when a town in `data/` was built by others than those beside it, and says so once of one from before this mark; `python3 -m tools.streets.stamp GAME/data/town` asks for one. A place had taken a newer engine and kept its town: its checks ran on a town that no
+  fresh clone gets. **Whoever pins this builds the town again**, since every town from before lacks the mark.

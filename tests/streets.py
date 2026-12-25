@@ -348,6 +348,19 @@ def messy(work):
         for long in (12, 40):
             assert beneath(road(3.66, (0, 0), (long, 0)), road(3.0, *through)) and not beneath(road(3.66, (0, 0), (long, 0)), road(3.0, *([(2.0, -20), (2.0, 20)][::turned]))), "a street that fits below the end of a bridge is lost, or one is seen in its bank"
         assert not beneath(road(3.66, (0, 0), (40, 0)), road(3.0, *drive)), "a drive that ends on a bridge passes below it"
+    # A town says which tools built it, and the checks of a place say when those are not the ones beside them.
+    from tools.streets import stamp
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools/play"))
+    import check as checks
+    place = work / "stamped"
+    shutil.rmtree(place, ignore_errors=True)
+    shutil.copytree(made, place / "data/town")
+    plan = json.loads((made / "town.json").read_text())
+    assert stamp.older(made) is None and checks.towns(place) == [], "a town just built passes for older than its tools"
+    (place / "data/town/town.json").write_text(json.dumps({**plan, "tools": "0123456789abcdef"}))
+    assert "other tools" in stamp.older(place / "data/town") and checks.towns(place) == ["data/town"], "a town of other tools is not noticed"
+    (place / "data/town/town.json").write_text(json.dumps({k: v for k, v in plan.items() if k != "tools"}))
+    assert "does not say" in stamp.older(place / "data/town") and checks.towns(place) == [], "one from before the mark fails, or nothing is said of it"
     # What is not an earlier town stays.
     kept = work / "kept"
     shutil.rmtree(kept, ignore_errors=True)
