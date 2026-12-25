@@ -15,6 +15,7 @@ const Wrecks := preload("res://addons/anka_world/streets/wrecks.gd")
 const OWN := "res://assets/cars/model_y"
 
 var failed := 0
+var turned_ := 0 # such walls that were tried
 
 
 func check(good: bool, what: String) -> void:
@@ -34,10 +35,17 @@ func run() -> void:
 	await blocks()
 	var args := OS.get_cmdline_user_args()
 	for folder in args.slice(1):
+		if folder.get_file() in ["town_close", "town_high", "town_yard"]:
+			await corners(folder)
+			await saved(folder)
+			await one_by_one(folder)
+			continue
+		await steps(folder)
 		await town(folder)
 		await falling(folder)
 		await driving(folder)
 		if args[0] != "none": await dressed(folder, args[0])
+	check(turned_ > 0 or Array(args.slice(1)).all(func(folder): return folder.get_file() in ["town_close", "town_high", "town_yard"]), "no town has a wall that runs the other way")
 	if failed == 0: print("ANKA RUINS OK")
 	quit(mini(failed, 1))
 
@@ -79,7 +87,7 @@ func carving() -> void:
 	var again := Carve.out(made, turn * Transform3D(Basis(), Vector3(4, 1, 0)), Vector2(3, 2))
 	near(area(Carve.faces(again)), 114.0, 0.001, "cut twice")
 	near(area(Carve.faces(Carve.out(arrays, turn * Transform3D(Basis(), Vector3(5, -1, 0)), Vector2(20, 20)))), 60.0, 0.001, "all of it")
-	near(area(Carve.faces(Carve.without(arrays, func(p): return (to * p).z < -1.0))), 60.0, 0.001, "without the one behind")
+	near(area(Carve.faces(Carve.without(arrays, func(p, _out): return (to * p).z < -1.0))), 60.0, 0.001, "without the one behind")
 
 
 func blocks() -> void:
@@ -128,6 +136,16 @@ func close(all: Array) -> void:
 
 
 func ray(from: Vector3, to: Vector3) -> Dictionary: return root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
+
+
+# Past the rubble that happens to lie in the way.
+func past(from: Vector3, to: Vector3) -> Dictionary:
+	var asks := PhysicsRayQueryParameters3D.create(from, to)
+	for i in 200:
+		var hit := root.world_3d.direct_space_state.intersect_ray(asks)
+		if hit.is_empty() or not (hit.collider is RigidBody3D and not hit.collider.freeze): return hit
+		asks.exclude = asks.exclude + [hit.rid]
+	return {}
 
 
 func sheet(name: String) -> Dictionary: return JSON.parse_string(FileAccess.get_file_as_string("res://addons/anka_world/weapons/sheets/%s.json" % name))
@@ -179,7 +197,7 @@ func town(folder: String) -> void:
 	var row: Dictionary = ruins.bays.get(Vector3i(i, 1, 0), {})
 	if row.is_empty(): return
 	check(row.thing.standing() < row.parts - 12 and row.thing.standing() > row.parts * 0.5, name + "%d of %d blocks stand" % [row.thing.standing(), row.parts])
-	var through := ray(spot + n * 4.0, spot - n * 8.0)
+	var through := past(spot + n * 4.0, spot - n * 8.0)
 	check(through and (spot - through.position).dot(n) > 0.5, name + "the hole stops a bullet at %s" % [through.get("position")])
 	near(ray(spot + n * 4.0 + x * 4.0, spot - n * 4.0 + x * 4.0).get("position", Vector3.INF).distance_to(spot + x * 4.0), 0.0, 0.05, name + "the wall beside it")
 	near(ray(spot + n * 4.0 + Vector3.UP * house.high, spot - n * 4.0 + Vector3.UP * house.high).get("position", Vector3.INF).distance_to(spot + Vector3.UP * house.high), 0.0, 0.05, name + "the wall above it")
@@ -199,18 +217,37 @@ func town(folder: String) -> void:
 	ruins.open(Vector3i(i, 1, 0)).thing.loosen(func(box: AABB): return absf(box.get_center().x) < 0.8 and box.get_center().y < 2.1)
 	ruins._busy[one.house] = 40
 	await frames(60)
+	# Over it a triangle comes down and no more.
+	grid = ruins._grid(i, 0)[0]
+	var column := int(one.long / one.many * 1.5 / Ruins.CELL)
+	check(grid[11][column] == 0 and grid[12][column] == 0 and grid[15][column] == 1, name + "over the door stands %s" % [grid.map(func(line): return line[column])])
 	var at := ground_at(ground, (one.at as Transform3D) * Vector3(one.long / one.many * 1.5, 0, 0.8))
 	check(ground.breaches.has(i) and ground.opens(at, at - n * 2.2, 0.2, 0.3), name + "nobody gets in: %s" % [ground.breaches])
-	near(ground.floor_height_at(at - n * 2.2), house.foot, 0.01, name + "the floor in there")
+	near(ground.floor_height_at(at - n * 2.2), house.foot, 0.02, name + "the floor in there")
 	check(not ground.opens(at - n * 2.2, at - n * (row.deep + 3.0), 0.2, 0.3) and not ground.opens(at - n * 2.2, at - n * 2.2 + x * 4.0, 0.2, 0.3), name + "nor stays in the room")
+	# Along its wall one slides, on any bearing.
+	var beside: Vector3 = at - n * 2.2 + x * (row.size.x * 0.5 - 0.21)
+	check(ground.slide(beside, (x - n) * 0.2, 0.184, 0.2).distance_to(beside) > 0.1, name + "somebody is stuck on the wall of the room")
 	check(not ground.opens(at + x * 4.0, at + x * 4.0 - n * 2.0, 0.2, 0.3), name + "somebody walks through the wall beside it")
+	# Walls whose outline runs the other way open where they broke as well, and not at their other end.
+	for k in ruins._walls:
+		var other_: Dictionary = ruins._walls[k]
+		if not other_.turned or other_.many < 3 or k == i: continue
+		turned_ += 1
+		ruins.open(Vector3i(k, 0, 0)).thing.loosen(func(box: AABB): return box.get_center().y < 2.1 and absf(box.get_center().x) < 0.8)
+		ruins._busy[other_.house] = 40
+		await frames(20)
+		var middle: float = other_.long / other_.many * 0.5
+		var door: Vector3 = other_.at * Vector3(middle, 0, 0)
+		check(ground.hit(door + other_.at.basis.z * 0.5, door - other_.at.basis.z * 0.5, 0.2) < 0, name + "a turned wall opens elsewhere: %s" % [ground.breaches.get(k)])
+		break
 	# The section goes and comes again, and is still open.
 	var id: String = it.shown.keys().filter(func(k): return it.box(k).grow(0.5).has_point(spot))[0]
 	it._drop(id)
 	await frames(2)
 	it.fill(spot)
 	await frames(3)
-	check(not ray(spot + n * 4.0, spot - n * 0.4), name + "a section that came back is whole: %s" % [ray(spot + n * 4.0, spot - n * 0.4)])
+	check(not past(spot + n * 4.0, spot - n * 0.4), name + "a section that came back is whole: %s" % [past(spot + n * 4.0, spot - n * 0.4)])
 	# Kept and read again, in another one.
 	var kept: Dictionary = bytes_to_var(var_to_bytes(ruins.state()))
 	var stood: int = row.thing.bits.size() - row.thing.bits.filter(func(b): return b.loose).size()
@@ -221,7 +258,7 @@ func town(folder: String) -> void:
 	all[2].restore(kept)
 	await frames(40)
 	var other: Dictionary = all[2].bays.get(Vector3i(i, 1, 0), {})
-	check(other and other.thing.standing() > 20 and other.thing.standing() <= stood and not ray(spot + n * 4.0, spot - n * 0.4) and all[0].footing.breaches.has(i), name + "a saved ruin is another one")
+	check(other and other.thing.standing() > 20 and other.thing.standing() <= stood and not past(spot + n * 4.0, spot - n * 0.4) and all[0].footing.breaches.has(i), name + "a saved ruin is another one")
 	await close(all)
 
 
@@ -237,6 +274,7 @@ func falling(folder: String) -> void:
 	await frames(3)
 	for framed in [true, false]:
 		var i := a_wall(ruins, framed, 14.0 if framed else 11.0)
+		check(i >= 0, name + "no wall of a house %s" % ("on columns" if framed else "without columns"))
 		if i < 0: continue
 		var one: Dictionary = ruins._walls[i]
 		var wide: float = one.long / one.many
@@ -272,6 +310,11 @@ func falling(folder: String) -> void:
 		var heavy := ruins.get_children().filter(func(n): return n is RigidBody3D)
 		check(heavy.size() > 60 and heavy.size() <= Ruins.PIECES * 1.4, name + "%d pieces" % heavy.size())
 		for body in heavy: check(body.position.is_finite() and body.position.y > house.foot - 3.0 and body.position.distance_to(house.middle) < 80.0, name + "a piece flew to %s" % body.position)
+		# What is pressed through the ground goes.
+		var lost: Node3D = heavy[0]
+		lost.position.y = -40.0
+		await frames(12)
+		check(not is_instance_valid(lost), name + "a piece falls for ever")
 		# Whoever was in there gets out.
 		var in_it: Vector3 = one.at * Vector3(2.0, 0.1, -2.0)
 		var out_of_it: Vector3 = all[0].footing.standing(in_it)
@@ -392,7 +435,7 @@ func dressed(folder: String, work: String) -> void:
 	ruins.fall(house)
 	var left: int = 0
 	for i in range(0, fronts._records.size(), 20): left += int(fronts._records[i + 5] != 0.0)
-	check(before > 4 and cells.call() == 0 and left >= others - before * 2 and left > 0 and not fronts.shown.is_empty(), name + "%d strips of it, %d after it fell, %d of %d in all" % [before, cells.call(), left, others])
+	check(before > 4 and cells.call() == 0 and left == others - before and left > 0 and not fronts.shown.is_empty(), name + "%d strips of it, %d after it fell, %d of %d in all" % [before, cells.call(), left, others])
 	await frames(5)
 	# Without `breaks` the shaders are the old ones.
 	var plain := Fronts.new()
@@ -400,3 +443,181 @@ func dressed(folder: String, work: String) -> void:
 	plain.setup(JSON.parse_string(FileAccess.get_file_as_string(work.path_join("fronts-styles.json"))), work.path_join(folder.get_file()))
 	check(plain._solid.shader.resource_path.ends_with("cell.gdshader") and fronts._solid.shader.code.contains("#define ANKA_HOLES"), name + "whoever breaks nothing pays for it")
 	await close(all + [fronts, plain])
+
+
+# Whether somebody gets from the ground outside a stretch into the room behind it and back.
+func gets_in(ruins: Ruins, i: int, bay: int) -> bool:
+	var one: Dictionary = ruins._walls[i]
+	var ground := ruins.town.footing
+	var out := ground_at(ground, (one.at as Transform3D) * Vector3((bay + 0.5) * one.long / one.many, 0, 0.9))
+	var in_: Vector3 = (one.at as Transform3D) * Vector3((bay + 0.5) * one.long / one.many, 0, -2.0)
+	in_.y = ruins.houses[one.house].foot + ruins._step(i, bay).get("storey", 0) * ruins.houses[one.house].high
+	in_.y = ground.floor_height_at(in_)
+	return not is_nan(in_.y) and ground.opens(out, in_, 0.18, 0.2) and ground.opens(in_, out, 0.18, 0.2) and ground.room(in_)
+
+
+func door(ruins: Ruins, i: int, bay: int) -> void:
+	ruins.open(Vector3i(i, bay, ruins._step(i, bay).get("storey", 0))).thing.loosen(func(box: AABB): return absf(box.get_center().x) < 0.8 and box.get_center().y < 3.1)
+	ruins._busy[ruins._walls[i].house] = 40
+
+
+# Holes on both sides of a corner, a whole yard, and a car between two stretches.
+func corners(folder: String) -> void:
+	var name := folder.get_file() + ": "
+	var all := opened(folder)
+	var ruins: Ruins = all[2]
+	await frames(3)
+	var tried := 0
+	for house in ruins.houses.size():
+		for i in ruins.houses[house].walls: for j in ruins.houses[house].walls:
+			if i == j or tried > 5 or not ruins._walls.has(i) or not ruins._walls.has(j) or ruins._walls[i].many < 2 or ruins._walls[j].many < 2: continue
+			var a: Transform3D = ruins._walls[i].at
+			var b: Transform3D = ruins._walls[j].at
+			# The right end of one is the left end of the other.
+			if (a * Vector3(ruins._walls[i].long, 0, 0)).distance_to(b.origin) > 0.05 or absf(a.basis.x.dot(b.basis.x)) > 0.3: continue
+			var last: int = ruins._walls[i].many - 1
+			if ruins._step(i, last).is_empty() or ruins._step(j, 0).is_empty() or ruins._shut(Vector3i(i, last, 0)) or ruins._shut(Vector3i(j, 0, 0)): continue
+			tried += 1
+			door(ruins, i, last)
+			await frames(20)
+			check(gets_in(ruins, i, last), name + "nobody gets in at the corner of %d" % i)
+			door(ruins, j, 0)
+			await frames(20)
+			check(gets_in(ruins, i, last) and gets_in(ruins, j, 0), name + "a second hole shuts the corner of %d and %d" % [i, j])
+			for key in [Vector3i(i, last, 0), Vector3i(j, 0, 0)]:
+				var row: Dictionary = ruins.bays[key]
+				var hit := past(row.at * Vector3(0, 1.0, 2.0), row.at * Vector3(0, 1.0, -1.5))
+				check(hit.is_empty(), name + "the room next door stands in the hole %s: %s" % [key, hit])
+	check(tried > 0, name + "no corner was tried")
+	var yards := ruins.houses.filter(func(house): return not house.yards.is_empty())
+	check(yards.size() == 1 and ruins.houses.size() == (8 if folder.ends_with("close") else 5), name + "%d houses, %d with yards" % [ruins.houses.size(), yards.size()])
+	for house in yards:
+		var middle := Vector2.ZERO
+		for p in house.yards[0]: middle += p / house.yards[0].size()
+		check(ruins.inside(Vector3(middle.x, house.foot, middle.y)) == -1 and ruins.inside(Vector3(house.ring[0].x, house.foot + 1.0, house.ring[0].y).lerp(Vector3(middle.x, house.foot + 1.0, middle.y), 0.1)) >= 0, name + "whoever stands in the yard is in the house")
+	await close(all)
+	for off in [0.0, 1.0, 1.5, 2.0]:
+		var there: Array = await driven(folder, 14.0, off)
+		check(there[3] < 0.8, name + "%.1f m beside the middle of a stretch a car stays out, at %.1f m" % [off, there[3]])
+		await close(there[0])
+
+
+# The player's car straight at a wall: [everything, its Ride, the wall, how far in, what was said].
+func driven(folder: String, speed: float, off: float) -> Array:
+	var all := opened(folder)
+	var ruins: Ruins = all[2]
+	var ride := Ride.new()
+	root.add_child(ride)
+	ride.setup(all[0], {"own": OWN, "cars": 0, "with": {"probe": false}})
+	ruins.join(ride)
+	await frames(2)
+	var wall := -1
+	var start := Transform3D()
+	for i in ruins._walls:
+		var one: Dictionary = ruins._walls[i]
+		var at: Transform3D = one.at * Transform3D(Basis(), Vector3((1.5 * one.long / one.many) + off, 0, 4.5))
+		at.origin.y = 0.0
+		if wall < 0 and one.many > 3 and ruins._step(i, 1) and not ruins._shut(Vector3i(i, 1, 0)) and all[0].footing.body_clear(at, ride.driver._half):
+			wall = i
+			start = at
+	ride.enter()
+	ride.driver.place(start.origin, start.basis.get_euler().y)
+	ride.driver.drive.speed = speed
+	var deepest := INF
+	for i in 100:
+		ride.step(1.0 / 60.0, Vector2.ZERO)
+		deepest = minf(deepest, ((ruins._walls[wall].at as Transform3D).affine_inverse() * ride.driver.pose.origin).z)
+		await physics_frame
+	return [all + [ride], ride, wall, deepest]
+
+
+# A game saved with the car in the house: it gets out all the same.
+func saved(folder: String) -> void:
+	var name := folder.get_file() + ": "
+	var there: Array = await driven(folder, 14.0, 0.0)
+	var kept: Dictionary = bytes_to_var(var_to_bytes(there[0][2].state()))
+	var at: Transform3D = there[1].driver.pose
+	await close(there[0])
+	var all := opened(folder)
+	await frames(2)
+	all[2].restore(kept)
+	var ride := Ride.new()
+	root.add_child(ride)
+	ride.setup(all[0], {"own": OWN, "cars": 0, "with": {"probe": false}})
+	await frames(40)
+	ride.enter()
+	ride.driver.place(at.origin, at.basis.get_euler().y)
+	for i in 200: ride.step(1.0 / 60.0, Vector2(0, -1))
+	check(ride.driver.pose.origin.distance_to(at.origin) > 4.0, name + "a car in a saved house is stuck after %.1f m" % ride.driver.pose.origin.distance_to(at.origin))
+	await close(all + [ride])
+
+
+# All houses, one after another. Whoever leans on one that fell stands, and its bare wall can be broken from then on.
+func one_by_one(folder: String) -> void:
+	var name := folder.get_file() + ": "
+	var all := opened(folder)
+	var ruins: Ruins = all[2]
+	await frames(3)
+	var leaning := 0
+	for number in ruins.houses.size():
+		var against := []
+		for i in ruins._walls: for bay in ruins._walls[i].many:
+			if ruins.houses[ruins._walls[i].house].fallen or ruins._walls[i].house == number: continue
+			var key := Vector3i(i, bay, 0)
+			var place := ruins._place(key)
+			if ruins.inside(place[0] * Vector3(0, 1.0, 0.5)) != number: continue
+			against.append(key)
+			leaning += 1
+			check(ruins.open(key).is_empty(), name + "the wall between two houses opens")
+		ruins.fall(number)
+		await frames(3)
+		for key in against:
+			var place := ruins._place(key)
+			var hit := past(place[0] * Vector3(0, 1.0, 1.0), place[0] * Vector3(0, 1.0, -1.0))
+			check(hit and absf((place[0].affine_inverse() * hit.position).z) < 0.05, name + "the neighbour of %d lost its wall: %s" % [number, hit.get("position")])
+			var drawn := 0.0
+			for id in ruins._drawn: for part in ruins._drawn[id].get("wall", []): drawn += area(Carve.faces(part.arrays)) - area(Carve.faces(Carve.out(part.arrays, place[0], place[1], 0.05, true)))
+			near(drawn, place[1].x * place[1].y, 0.3, name + "square metres of it that are drawn")
+	if folder.ends_with("close"):
+		check(leaning > 2, name + "no house leans on another")
+	for body in ruins.get_children(): check(not body is RigidBody3D or body.position.is_finite(), name + "a piece is nowhere")
+	check(all[1].bodies.size() > 0, name + "nothing is solid")
+	# At rest all pieces of a house are one thing.
+	await frames(1000)
+	var loose := ruins.get_children().filter(func(n): return n is RigidBody3D).size()
+	check(loose == 0 and ruins.houses.all(func(house): return not house.has("pieces")), name + "%d pieces lie about one by one" % loose)
+	await close(all)
+
+
+# On a slope: nobody drops into a house or is shut in, and what is open can be walked, down over the rubble as well.
+func steps(folder: String) -> void:
+	var name := folder.get_file() + ": "
+	var all := opened(folder)
+	var ruins: Ruins = all[2]
+	var ground: Object = all[0].footing
+	await frames(3)
+	var tried := 0
+	var steep := 0
+	var shut := 0
+	for i in ruins._walls:
+		var one: Dictionary = ruins._walls[i]
+		if ruins.is_framed(one.house): continue
+		var step := ruins._step(i, 0)
+		var before: Vector3 = (one.at as Transform3D) * Vector3(one.long / one.many * 0.5, 0, 0.4)
+		var was: float = ground.floor_height_at(ground_at(ground, before))
+		if ruins._shut(Vector3i(i, 0, 0)): continue
+		if step.is_empty():
+			shut += 1
+			ruins.open(Vector3i(i, 0, 0)).thing.loosen(func(_box): return true)
+			ruins._busy[one.house] = 40
+		else: door(ruins, i, 0)
+		await frames(14)
+		var now: float = ground.floor_height_at(Vector3(before.x, was, before.z))
+		check(is_nan(was) or absf(now - was) < 0.15, name + "before wall %d the ground went from %.2f to %.2f" % [i, was, now])
+		if step.is_empty(): check(not ground.breaches.has(i), name + "one falls into the cellar at %d" % i)
+		else:
+			tried += 1
+			steep += int(maxf(step.rise.x, step.rise.y) > 0.3)
+			check(gets_in(ruins, i, 0), name + "nobody gets in at %d, %s" % [i, step])
+	check(tried > 5 and (steep > 1 if folder.ends_with("left") else steep == 0), name + "%d ways, %d of them steep, %d shut" % [tried, steep, shut])
+	await close(all)

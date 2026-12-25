@@ -126,12 +126,17 @@ ruins.fell.connect(func(house, at): if ruins.inside(me) == house: ...)    # hurt
 - An explosion of 100 kJ/m² at the wall opens it, by the `breaks` of its sheet: a rocket, a launched grenade or a charge at the wall does, a grenade in the street does not. A rocket leaves a hole of some 1.7 m. A bullet leaves a mark and no hole.
 - The player's car goes through from 7 m/s, straight on, and keeps three quarters of its speed. It gets into the room and out again backwards. Slower, or into `concrete`, it stops as before.
 - Over an opening a triangle of blocks comes down and the rest carries itself. Wider than 5.5 m the wall above comes down too, and with half the walls of a storey gone so does the house. From four storeys on a house stands on columns and only loses walls: say what is true of yours in `ruins.framed`.
-- Feet and wheels follow what still stands. `ruins.state()` goes into a saved game and `restore()` into a town that was opened anew: the same blocks stand, and a house that fell is a heap.
+- One walks in from the ground outside into the storey whose floor lies there. Where that floor is up to 1.2 m farther down, rubble makes a ramp. Farther, as beside a cellar on a hill, the hole is there and nobody gets in, nor a car from 0.4 m on: the wall stops it. Rooms that meet become one.
+- Of houses wall to wall each keeps its own. Nothing opens the wall between two of them until one is gone.
+- Feet and wheels follow what still stands. `ruins.state()` goes into a saved game and `restore()` into a town that was opened anew: the same blocks stand, and a house that fell is a heap. One `Ruins` for each town, for good.
 - With fronts say `fronts.breaks = true` before its `setup()` and `ruins.fronts = fronts`. The wall gets the colour of its front, its windows and doors stay where they were and break, and nothing of a house that fell is drawn any more.
 
 What is measured: nothing. That a wall over an opening carries itself but for a triangle of 45 degrees is what builders reckon with, taken from summaries of a search. What a car, a blast or a missing wall does here is an ESTIMATE by eye, each beside its number in the file. How wide a hole real
 explosives tear was not looked up. Cannot: rooms with furniture or a way on into the house, stairs, roofs with holes, fire, neighbours that are pulled along, rubble one can climb (feet go round it, bullets and cars meet it), traffic that breaks walls, panes of an opened stretch
-after a saved game is read, mouldings and balconies on the blocks. People in the way of falling pieces are not hurt by them: listen to `fell`.
+after a saved game is read, mouldings and balconies on the blocks. Of a very large house 320 pieces fall at the most, so some are missing. People in the way of falling pieces are not hurt by them: listen to `fell`.
+
+Costs on the cloud machine without a graphics card: 3 ms for `take()` in a town of five houses, **23 to 40 ms for each stretch that opens and up to 29 in a frame after it, which can be seen as a hitch**, 14 to 18 ms for the frame in which a house begins to fall and up to 27 for the worst after it. After some 14 s the pieces
+are one thing and cost nothing. Nothing was measured on a Mac.
 
 Traffic does not run into people or walls by itself, only when it was shoved and rolls. A wall of triangles needs the metadata `box`, or a car drives through it. Whoever feels blows and sits in the car is named in `bumps.exclude`.
 

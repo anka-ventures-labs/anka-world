@@ -15,7 +15,8 @@ const WIDE := 10000
 
 ## Openings in outer walls: { at: Vector3, width }.
 var gaps: Array = []
-## Rooms behind walls that broke, on any bearing: {at: Transform3D, the middle of the floor, X along the wall, half: Vector2, along and deep}. Whoever gets through an opening stands on their floor.
+## Rooms behind walls that broke, on any bearing, by ruins.gd: {at: Transform3D, on the floor in the middle of its open side, X along the wall, Z out of it, half: metres to either side, deep, rise: Vector2, how much higher
+## the ground outside lies at its left and right end}. Whoever gets through an opening stands on their floor, and rooms that touch are one.
 var rooms: Array = []
 ## Which stretches of a wall are open at the foot, by its number: pairs of metres from its first end. See ruins.gd.
 var breaches := {}
@@ -102,11 +103,40 @@ func _stretches(i: int) -> Array:
 	return out
 
 
-func _room(x: float, z: float) -> Dictionary:
+const JAMB := 0.35 # metres before a wall that the map still counts as the house
+const RAMP := 1.5 # metres in which rubble leads from the ground outside to the floor
+const ARM := 0.2 # metres that somebody keeps from the walls of a room
+
+# The room somebody is in, that whose floor is nearest to them if they say how high they are.
+func _room(x: float, z: float, y := NAN) -> Dictionary:
+	var best := {}
+	var least := INF
 	for one in rooms:
-		var p: Vector3 = one.at.affine_inverse() * Vector3(x, one.at.origin.y, z)
-		if absf(p.x) <= one.half.x and absf(p.z) <= one.half.y: return one
-	return {}
+		var p := _within(one, x, z)
+		if p == Vector2.INF: continue
+		var free := true
+		for off in [Vector2(-ARM, 0), Vector2(ARM, 0), Vector2(0, -ARM)]:
+			var q: Vector3 = one.at * Vector3(p.x + off.x, 0, minf(p.y + off.y, -0.05))
+			if _within(one, q.x, q.z) == Vector2.INF and not rooms.any(func(other): return absf(other.at.origin.y - one.at.origin.y) < 0.3 and _within(other, q.x, q.z) != Vector2.INF): free = false
+		if not free: continue
+		var away := 0.0 if is_nan(y) else absf(_floor(one, p) - y)
+		if away >= least: continue
+		least = away
+		best = {"room": one, "at": p}
+	return best
+
+
+# Where that is in a room, or INF.
+func _within(one: Dictionary, x: float, z: float) -> Vector2:
+	var d := Vector2(x - one.at.origin.x, z - one.at.origin.z)
+	var p := Vector2(d.x * one.at.basis.x.x + d.y * one.at.basis.x.z, d.x * one.at.basis.z.x + d.y * one.at.basis.z.z)
+	if absf(p.x) > one.half or p.y > JAMB or p.y < -one.deep: return Vector2.INF
+	# Before the wall the ground is as it was, but for the cells that the map gives to the house. And no room sticks out into a street.
+	return Vector2.INF if (p.y > 0.0 or p.y < -0.6) and _drawn(x, z) != HOUSE else p
+
+
+func _floor(one: Dictionary, p: Vector2) -> float:
+	return one.at.origin.y + lerpf(one.rise.x, one.rise.y, p.x / one.half * 0.5 + 0.5) * clampf(1.0 + p.y / RAMP, 0.0, 1.0)
 
 
 func wall(i: int) -> Array:
@@ -169,8 +199,8 @@ func floor_height_at(p: Vector3) -> float:
 	var y := height(floors, p)
 	if not is_nan(y): return y
 	if rooms:
-		var one := _room(p.x, p.z)
-		if one: return one.at.origin.y
+		var one := _room(p.x, p.z, p.y)
+		if one: return _floor(one.room, one.at)
 	var what := kind(p.x, p.z)
 	# Off the road the open ground goes on, and below a bridge it always did.
 	if beyond and (what == NOTHING or below(p)): return beyond.floor_at(p.x, p.z)
@@ -319,7 +349,14 @@ func _beside(p: Vector3) -> Dictionary:
 ## Where a step ends that goes along the wall in its way.
 func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
 	var i := hit(from, from + change, radius)
-	if i < 0: return from
+	if i < 0:
+		# Along the wall of a room that is no wall of the map.
+		var one := _room(from.x, from.z, from.y) if rooms else {}
+		var best := from
+		for axis in [one.room.at.basis.x, one.room.at.basis.z] if one else []:
+			var by: Vector3 = axis * axis.dot(Vector3(change.x, 0, change.z))
+			if by.length() > best.distance_to(from) and opens(from, from + by, radius, step): best = from + by
+		return best
 	var w := wall(i)
 	var along: Vector2 = (w[1] - w[0]).normalized()
 	var way := along * along.dot(Vector2(change.x, change.z))

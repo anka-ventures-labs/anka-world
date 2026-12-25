@@ -37,6 +37,9 @@ const SPAN := 5.5 # metres that what is left above still bridges, by its floors.
 const HALF := 0.5 # of the walls of a storey without which it falls. ESTIMATE
 const FRAMED := 4 # storeys from which on a house stands on columns. STAND-IN: a map does not say
 const WALKS := 1.9 # metres of room that a head needs
+const UNDER := 0.25 # metres that a floor may lie over the ground outside and be stepped on
+const OVER := 1.2 # metres that it may lie below it: rubble makes a ramp. ESTIMATE
+const LEVEL := 0.4 # the same for a car
 const EACH := 6 # physics frames between two looks at what still stands
 
 signal broke(house: int, storey: int, at: Vector3)
@@ -54,7 +57,7 @@ var report
 var fronts
 var town: Town
 var solid
-## {walls: [wall], storeys, foot, top, high: of a storey, middle, ring, fallen}
+## {walls: [wall], storeys, foot, top, high: of a storey, middle, ring, yards: outlines in it that are no house, box, fallen}
 var houses: Array[Dictionary] = []
 ## Vector3i(wall, bay, storey) -> {thing, room, at, size, wall, bay, storey}
 var bays := {}
@@ -70,7 +73,9 @@ var _plain := {}
 func _ready() -> void: add_to_group(Blow.BLASTS)
 
 
+## One for each town. For another town make another one.
 func take(from: Town, bodies = null) -> void:
+	if town: return push_error("These ruins have a town already")
 	town = from
 	solid = bodies
 	_read()
@@ -85,8 +90,12 @@ func join(ride) -> void: ride.driver.wall_gives = _rammed
 ## The house in whose outline somebody is, or -1.
 func inside(at: Vector3) -> int:
 	for i in houses.size():
-		if at.y > houses[i].foot - 1.0 and at.y < houses[i].top and Geometry2D.is_point_in_polygon(Vector2(at.x, at.z), houses[i].ring): return i
+		if houses[i].box.grow(1.0).has_point(at) and at.y < houses[i].top and _in(houses[i], Vector2(at.x, at.z)): return i
 	return -1
+
+
+static func _in(house: Dictionary, p: Vector2) -> bool:
+	return Geometry2D.is_point_in_polygon(p, house.ring) and not house.yards.any(func(yard): return Geometry2D.is_point_in_polygon(p, yard))
 
 
 # --- what stands where
@@ -98,50 +107,92 @@ func _read() -> void:
 	var ground := town.footing
 	var many := ground._walls.size() / 5
 	var ring := []
+	var yards := []
 	for i in many:
 		# What was added later, such as railings, has a foot.
 		if is_finite(ground._feet[i]): break
 		ring.append(i)
 		var first: Vector2 = ground.wall(ring[0])[1]
 		if ground.wall(i)[0].distance_to(first) > 0.02 and i < many - 1 and ground.wall(i + 1)[1].distance_to(ground.wall(i)[0]) < 0.02: continue
-		if ring.size() >= 3: _house(ring)
+		var corners := PackedVector2Array(ring.map(func(k): return ground.wall(k)[0]))
+		if ring.size() >= 3:
+			if _yard(corners): yards.append([ring, corners])
+			else: _house(ring, corners)
 		ring = []
+	# A yard belongs to the house round it, the smallest if there are several.
+	for yard in yards:
+		var round_ := -1
+		for i in houses.size():
+			if Geometry2D.is_point_in_polygon(yard[1][0], houses[i].ring) and (round_ < 0 or houses[i].box.size.x * houses[i].box.size.z < houses[round_].box.size.x * houses[round_].box.size.z): round_ = i
+		if round_ < 0: continue
+		houses[round_].yards.append(yard[1])
+		houses[round_].walls = houses[round_].walls + yard[0]
+		_line(yard[0], yard[1], round_, true)
 
 
-func _house(ring: Array) -> void:
+func _house(ring: Array, corners: PackedVector2Array) -> void:
 	var ground := town.footing
-	var corners := PackedVector2Array()
 	var foot := INF
-	for i in ring: corners.append(ground.wall(i)[0])
 	for p in corners: foot = minf(foot, ground.base(p.x, p.y) + ground.kerb)
 	var top: float = ground._walls[ring[0] * 5 + 4]
 	if top - foot < 2.2: return
 	var storeys := maxi(roundi((top - foot) / STOREY), 1)
 	var middle := Vector2.ZERO
 	for p in corners: middle += p / corners.size()
-	var house := {"walls": ring, "storeys": storeys, "foot": foot, "top": top, "high": (top - foot) / storeys, "middle": Vector3(middle.x, foot, middle.y), "ring": corners, "fallen": false}
-	houses.append(house)
+	var box := AABB(Vector3(corners[0].x, foot, corners[0].y), Vector3.ZERO)
+	for p in corners: box = box.expand(Vector3(p.x, top, p.y))
+	houses.append({"walls": ring, "storeys": storeys, "foot": foot, "top": top, "high": (top - foot) / storeys, "middle": Vector3(middle.x, foot, middle.y), "ring": corners, "yards": [], "box": box, "fallen": false})
+	_line(ring, corners, houses.size() - 1, false)
+
+
+# The walls of one outline. Their frames look out of the house: X along the wall, Y up, Z to the street or the yard.
+func _line(ring: Array, corners: PackedVector2Array, number: int, yard: bool) -> void:
 	for i in ring:
-		var w := ground.wall(i)
+		var w := town.footing.wall(i)
 		var long: float = w[0].distance_to(w[1])
 		if long < 0.8: continue
-		# The frame looks out of the house: X along the wall, Y up, Z to the street.
 		var along := Vector3(w[1].x - w[0].x, 0, w[1].y - w[0].y) / long
 		var from: Vector2 = w[0]
-		if Geometry2D.is_point_in_polygon((w[0] + w[1]) * 0.5 + Vector2(along.cross(Vector3.UP).x, along.cross(Vector3.UP).z) * 0.05, corners) != (_yard(corners, ring)):
+		var out := along.cross(Vector3.UP)
+		if Geometry2D.is_point_in_polygon((w[0] + w[1]) * 0.5 + Vector2(out.x, out.z) * 0.05, corners) != yard:
 			along = -along
 			from = w[1]
-		_walls[i] = {"house": houses.size() - 1, "at": Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), Vector3(from.x, foot, from.y)), "long": long, "many": maxi(roundi(long / BAY), 1), "turned": from != w[0]}
+		_walls[i] = {"house": number, "at": Transform3D(Basis(along, Vector3.UP, along.cross(Vector3.UP)), Vector3(from.x, houses[number].foot, from.y)), "long": long, "many": maxi(roundi(long / BAY), 1), "turned": from != w[0], "steps": {}}
 
 
-# Whether these are the walls round a yard, which look inwards: then the house lies outside of them.
-func _yard(corners: PackedVector2Array, _ring: Array) -> bool:
+# Whether these are the walls round a yard: then no house lies inside of them.
+func _yard(corners: PackedVector2Array) -> bool:
 	var a := corners[0]
 	var b := corners[1]
 	var out := (b - a).orthogonal().normalized() * 0.4
 	var middle := (a + b) * 0.5
-	var inside := middle + out if Geometry2D.is_point_in_polygon(middle + out, corners) else middle - out
-	return town.footing._drawn(inside.x, inside.y) != town.footing.HOUSE
+	var inside_ := middle + out if Geometry2D.is_point_in_polygon(middle + out, corners) else middle - out
+	return town.footing._drawn(inside_.x, inside_.y) != town.footing.HOUSE
+
+
+# Which storey one steps into from the ground outside of a stretch, and how much higher that lies than its floor, at the left and right end. {} where nobody walks, and where the floor is too far down.
+func _step(i: int, bay: int) -> Dictionary:
+	var one: Dictionary = _walls[i]
+	if one.steps.has(bay): return one.steps[bay]
+	one.steps[bay] = {}
+	var house: Dictionary = houses[one.house]
+	var wide: float = one.long / one.many
+	var high := Vector2.ZERO
+	for side in 2:
+		var p: Vector3 = one.at * Vector3((bay + (0.1 if side == 0 else 0.9)) * wide, 0, 0.7)
+		high[side] = town.footing.floor_height_at(p) - house.foot
+		if not is_finite(high[side]): return {}
+	var storey := clampi(floori((minf(high.x, high.y) + UNDER) / house.high), 0, house.storeys - 1)
+	high -= Vector2.ONE * storey * house.high
+	if minf(high.x, high.y) >= -UNDER and maxf(high.x, high.y) <= OVER: one.steps[bay] = {"storey": storey, "rise": high}
+	return one.steps[bay]
+
+
+# Whether another house stands wall to wall there. Nothing gets at such a wall before that one is gone.
+func _shut(key: Vector3i) -> bool:
+	var place := _place(key)
+	var on := inside(place[0] * Vector3(0, place[1].y * 0.5, 0.5))
+	return on >= 0 and not houses[on].fallen
 
 
 func is_framed(house: int) -> bool: return framed.call(house, houses[house].storeys)
@@ -182,13 +233,13 @@ func _place(key: Vector3i) -> Array:
 
 # --- a stretch of wall opens
 
-## Puts blocks where the wall was drawn, whole for now. Returns its row, or {} if there is none. With `falls` nothing holds them.
+## Puts blocks where the wall was drawn, whole for now. Returns its row, or {} if there is none or a neighbour stands against it. With `falls` nothing holds them.
 func open(key: Vector3i, falls := false, stands := PackedInt32Array(), all := true) -> Dictionary:
 	if bays.has(key): return bays[key]
 	if not _walls.has(key.x): return {}
 	var one: Dictionary = _walls[key.x]
 	var house: Dictionary = houses[one.house]
-	if house.fallen or key.z < 0 or key.z >= house.storeys or key.y < 0 or key.y >= one.many: return {}
+	if house.fallen or key.z < 0 or key.z >= house.storeys or key.y < 0 or key.y >= one.many or _shut(key): return {}
 	var place := _place(key)
 	var row := {"at": place[0], "size": place[1], "wall": key.x, "bay": key.y, "storey": key.z, "house": one.house, "falls": falls}
 	bays[key] = row
@@ -227,53 +278,102 @@ func open(key: Vector3i, falls := false, stands := PackedInt32Array(), all := tr
 		add_child(pane)
 		row.panes.append(pane)
 	row.kept = Array(stands) if not all else range(row.parts)
-	row.room = _furnish(row, house)
+	row.deep = _depth(row, house)
+	# Rooms that meet become one.
+	for other: Dictionary in bays.values(): if other.house == one.house and other.storey == key.z and other.at.origin.distance_to(row.at.origin) < 15.0: _furnish(other)
 	_busy[one.house] = 40
 	broke.emit(one.house, key.z, place[0] * Vector3(0, place[1].y * 0.5, 0))
 	return row
 
 
-# Floor, ceiling and three walls, bare.
-func _furnish(row: Dictionary, house: Dictionary) -> Node3D:
-	var deep := _depth(row, house)
+# Floor, ceiling and three walls, bare, and none where another room is.
+func _furnish(row: Dictionary) -> void:
+	if is_instance_valid(row.get("room")): row.room.queue_free()
+	var deep: float = row.deep
 	var wide: float = row.size.x
 	var high: float = row.size.y
 	var room := StaticBody3D.new()
 	room.collision_mask = 0
 	room.set_meta("surface", "concrete")
 	room.transform = row.at
-	row.deep = deep
-	# Where the wall below is gone the floor goes too.
-	for slab in ([] if row.falls else [["floor", Vector3(wide, THICK, deep), Vector3(0, -THICK * 0.5, -THICK - deep * 0.5)]]) + [ ["room", Vector3(wide, THICK, deep), Vector3(0, high - THICK * 0.5, -THICK - deep * 0.5)],
-			["room", Vector3(0.1, high, deep), Vector3(wide * 0.5 - 0.05, high * 0.5, -THICK - deep * 0.5)], ["room", Vector3(0.1, high, deep), Vector3(0.05 - wide * 0.5, high * 0.5, -THICK - deep * 0.5)],
-			["room", Vector3(wide, high, 0.1), Vector3(0, high * 0.5, -THICK - deep)]]:
-		var seen := MeshInstance3D.new()
-		seen.mesh = BoxMesh.new()
-		seen.mesh.size = slab[1]
-		seen.position = slab[2]
-		seen.material_override = _look(slab[0])
-		room.add_child(seen)
-		var holder := CollisionShape3D.new()
-		holder.shape = BoxShape3D.new()
-		holder.shape.size = slab[1]
-		holder.position = slab[2]
-		room.add_child(holder)
+	var others := bays.values().filter(func(other): return other != row and other.house == row.house and other.storey == row.storey and other.at.origin.distance_to(row.at.origin) < 15.0)
+	var slabs := [["room", Vector3(wide, THICK, deep), Vector3(0, high - THICK * 0.5, -THICK - deep * 0.5)]]
+	# Where the wall below is gone the floor goes too. No two lie at quite the same height, or they would flicker where they cross.
+	if not row.falls: slabs.append(["floor", Vector3(wide, THICK, deep), Vector3(0, -THICK * 0.5 - 0.003 * (row.wall % 4), -THICK - deep * 0.5)])
+	var left := Vector2(0.05 - wide * 0.5, -THICK)
+	var back := -THICK - deep
+	for line in [[left, Vector2(left.x, back)], [Vector2(-wide * 0.5, back), Vector2(wide * 0.5, back)], [Vector2(-left.x, back), Vector2(-left.x, -THICK)]]:
+		var long: float = line[0].distance_to(line[1])
+		var parts := maxi(roundi(long / 0.25), 1)
+		var from := -1
+		for k in parts + 1:
+			var stands := false
+			if k < parts:
+				var p: Vector2 = line[0].lerp(line[1], (k + 0.5) / parts)
+				var at: Vector3 = row.at * Vector3(p.x, 0, p.y)
+				stands = not others.any(func(other) -> bool:
+					var q: Vector3 = other.at.affine_inverse() * at
+					return absf(q.x) < other.size.x * 0.5 + 0.1 and q.z < 0.1 and q.z > -THICK - other.deep)
+			if stands and from < 0: from = k
+			elif not stands and from >= 0:
+				var a: Vector2 = line[0].lerp(line[1], float(from) / parts)
+				var b: Vector2 = line[0].lerp(line[1], float(k) / parts)
+				slabs.append(["room", Vector3(maxf(absf(b.x - a.x), 0.1), high, maxf(absf(b.y - a.y), 0.1)), Vector3((a.x + b.x) * 0.5, high * 0.5, (a.y + b.y) * 0.5)])
+				from = -1
+	for slab in slabs:
+		var shape := BoxShape3D.new()
+		shape.size = slab[1]
+		var mesh := BoxMesh.new()
+		mesh.size = slab[1]
+		_stand(room, mesh, shape, slab[0], slab[2])
+	var step := _step(row.wall, row.bay)
+	if step and step.storey == row.storey and maxf(step.rise.x, step.rise.y) > 0.05: _ramp(room, wide, step.rise)
 	add_child(room)
-	return room
+	row.room = room
 
 
-# To the middle of the house, or as deep as a room is.
+func _stand(on: Node3D, mesh: Mesh, shape: Shape3D, look: String, at := Vector3.ZERO) -> void:
+	var seen := MeshInstance3D.new()
+	seen.mesh = mesh
+	seen.position = at
+	seen.material_override = _look(look)
+	on.add_child(seen)
+	var holder := CollisionShape3D.new()
+	holder.shape = shape
+	holder.position = at
+	on.add_child(holder)
+
+
+# Rubble from the ground outside down to the floor, as footing.gd walks on it.
+func _ramp(room: Node3D, wide: float, rise: Vector2) -> void:
+	var half := wide * 0.5 - 0.1
+	var left := maxf(rise.x, 0.0)
+	var right := maxf(rise.y, 0.0)
+	var foot: float = -town.footing.RAMP
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var high := [Vector3(-half, left, 0), Vector3(half, right, 0)]
+	var low := [Vector3(-half, 0, foot), Vector3(half, 0, foot), Vector3(-half, 0, 0), Vector3(half, 0, 0)]
+	for p in [high[0], low[0], low[1], high[0], low[1], high[1], low[2], low[0], high[0], low[3], high[1], low[1]]: tool.add_vertex(p)
+	tool.generate_normals()
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = PackedVector3Array(high + low)
+	_stand(room, tool.commit(), shape, "rubble")
+
+
+# To the middle of the house, or as deep as a room is. In a sharp corner no farther than its shorter side.
 func _depth(row: Dictionary, house: Dictionary) -> float:
-	var from: Vector3 = row.at.origin
 	var into: Vector3 = -row.at.basis.z
-	var a := Vector2(from.x, from.z) + Vector2(into.x, into.z) * 0.1
-	var b := a + Vector2(into.x, into.z) * 60.0
-	var far := 60.0
-	for i in house.walls:
-		var w := town.footing.wall(i)
-		var hit = Geometry2D.segment_intersects_segment(a, b, w[0], w[1])
-		if hit != null: far = minf(far, a.distance_to(hit))
-	return clampf(far * 0.5 - THICK, 0.6, DEEP)
+	var deep := DEEP
+	for x in [-0.5, 0.0, 0.5]:
+		var from: Vector3 = row.at * Vector3(x * (row.size.x - 0.3), 0, -0.05)
+		var a := Vector2(from.x, from.z)
+		var b := a + Vector2(into.x, into.z) * 60.0
+		for i in house.walls:
+			var w := town.footing.wall(i)
+			var hit = Geometry2D.segment_intersects_segment(a, b, w[0], w[1])
+			if hit != null: deep = minf(deep, a.distance_to(hit) * (0.5 if x == 0.0 else 1.0) - THICK * 2.0)
+	return maxf(deep, 0.6)
 
 
 func _painted(colour: Color) -> Material:
@@ -306,14 +406,8 @@ func _came(id: String, node: Node3D) -> void:
 	_drawn.erase(id)
 	var box := town.box(id).grow(0.5)
 	for key in bays: if box.has_point(bays[key].at.origin + Vector3.UP * 0.5): _cut(bays[key], id)
-	for house in houses: if house.fallen and box.intersects(_bounds(house)): _raze(house, id)
+	for house in houses: if house.fallen and box.intersects(house.box): _raze(house, id)
 	# A solid.gd that heard of it first has made its bodies out of the whole walls.
-
-
-func _bounds(house: Dictionary) -> AABB:
-	var out := AABB(Vector3(house.ring[0].x, house.foot, house.ring[0].y), Vector3.ZERO)
-	for p in house.ring: out = out.expand(Vector3(p.x, house.top, p.y))
-	return out
 
 
 func _cut(row: Dictionary, only := "") -> void:
@@ -322,12 +416,13 @@ func _cut(row: Dictionary, only := "") -> void:
 		# The lowest one goes down to the foot of the wall, which may lie under the ground.
 		var down := 1.5 if row.storey == 0 else 0.0
 		var up := 0.05 if row.storey == houses[row.house].storeys - 1 else 0.0
-		_change(id, ["wall"], func(arrays): return Carve.out(arrays, row.at.translated_local(Vector3(0, -down, 0)), row.size + Vector2(0, down + up)))
+		_change(id, ["wall"], func(arrays): return Carve.out(arrays, row.at.translated_local(Vector3(0, -down, 0)), row.size + Vector2(0, down + up), 0.05, true))
 
 
 func _raze(house: Dictionary, id: String) -> void:
-	var ring := Geometry2D.offset_polygon(house.ring, 0.05)
-	_change(id, ["wall", "roof"], func(arrays): return Carve.without(arrays, func(p: Vector3): return p.y > house.foot - 1.5 and p.y < house.top + 6.0 and Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), ring[0])))
+	var ring: PackedVector2Array = Geometry2D.offset_polygon(house.ring, 0.05)[0]
+	# By a place behind it: the wall of a neighbour that leans on this house has that neighbour behind it.
+	_change(id, ["wall", "roof"], func(arrays): return Carve.without(arrays, func(p: Vector3, out: Vector3): return p.y > house.foot - 1.5 and p.y < house.top + 6.0 and Geometry2D.is_point_in_polygon(Vector2(p.x - out.x * 0.1, p.z - out.z * 0.1), ring)))
 
 
 # The finishes of a section that change are drawn by nodes of their own from then on.
@@ -410,13 +505,28 @@ func blast(at: Vector3, radius: float, energy: float, cover := 0) -> void:
 		_busy[row.house] = 40
 
 
+# The outlines of the houses round one.
+func _beside(house: Dictionary) -> Array:
+	return houses.filter(func(other): return other != house and other.box.grow(1.0).intersects(house.box)).map(func(other): return other.ring)
+
+
 # What driver.gd asks when its car meets a wall. The share of its speed that it keeps going through, or -1.
 func _rammed(what: Dictionary) -> float:
 	if what.closing < THROUGH or Matter.row(matter).get("like") == "stone" and matter == "concrete": return -1.0
-	var key := bay_at(what.at + Vector3.UP * 0.2, 1.2)
-	if key.x < 0: return -1.0
-	var one: Dictionary = _walls[key.x]
-	var p: Vector3 = one.at.affine_inverse() * what.at
+	# It drives in the plane and does not know how high.
+	var hit := -1
+	var p := Vector3.ZERO
+	var least := 1.2
+	for i in _near(what.at, least):
+		if not _walls.has(i): continue
+		var q: Vector3 = _walls[i].at.affine_inverse() * what.at
+		var away := Vector2(q.x - clampf(q.x, 0.0, _walls[i].long), q.z).length()
+		if away >= least: continue
+		least = away
+		hit = i
+		p = q
+	if hit < 0 or houses[_walls[hit].house].fallen: return -1.0
+	var one: Dictionary = _walls[hit]
 	var half: float = what.half + 0.15
 	var heavy: float = 2.0 * half * HIGH * THICK * Matter.row(matter).density * HOLLOW
 	var keeps: float = what.mass / (what.mass + heavy)
@@ -424,8 +534,16 @@ func _rammed(what: Dictionary) -> float:
 	var from := clampf(p.x - half, 0.0, one.long)
 	var to := clampf(p.x + half, 0.0, one.long)
 	if to - from < half: return -1.0
+	var keys := []
 	for bay in range(int(from / wide), int(minf(to, one.long - 0.01) / wide) + 1):
-		var row := open(Vector3i(key.x, bay, 0))
+		var step := _step(hit, bay)
+		if step.is_empty() or maxf(absf(step.rise.x), absf(step.rise.y)) > LEVEL: return -1.0
+		var key := Vector3i(hit, bay, step.storey)
+		if not bays.has(key) and _shut(key): return -1.0
+		keys.append(key)
+	for key in keys:
+		var row := open(key)
+		var bay: int = key.y
 		if not row.has("thing"): continue
 		# Those that stand in its way go at once, those beside and above by what they still hang on.
 		var s: float = bay * wide + wide * 0.5
@@ -435,7 +553,7 @@ func _rammed(what: Dictionary) -> float:
 		row.push = [what.at, what.way * what.closing * keeps]
 		for pane in row.panes: if is_instance_valid(pane): pane.strike(pane.global_transform * Vector3(0, 0.5, 0), what.way, 500.0, 0.5)
 		row.wait = 0
-	_breach(key.x, from, to)
+	_breach(hit, from, to)
 	return keeps
 
 
@@ -463,6 +581,8 @@ func _physics_process(_dt: float) -> void:
 	while _falling and _falling[0][1] < _frame:
 		var body = _falling.pop_front()[0]
 		if is_instance_valid(body): body.freeze = true
+	for house in houses if _frame % 60 == 0 else []:
+		if house.has("pieces") and house.pieces.all(func(piece): return not is_instance_valid(piece) or piece.freeze): _merge(house)
 	while _clouds and _clouds[0][0] <= _frame:
 		var one: Array = _clouds.pop_front()
 		_cloud(one[1], one[2])
@@ -486,6 +606,8 @@ func _look_at(number: int) -> void:
 		if not _walls.has(i): continue
 		var one: Dictionary = _walls[i]
 		long += one.long
+		var ways: Array[Vector2] = []
+		var any := false
 		for storey in house.storeys:
 			if not range(one.many).any(func(bay): return bays.has(Vector3i(i, bay, storey))): continue
 			var both := _grid(i, storey)
@@ -497,7 +619,10 @@ func _look_at(number: int) -> void:
 			for run in open_:
 				gone[storey] += run.y - run.x
 				if run.y - run.x > SPAN and not is_framed(number): _drop(i, storey + 1, run)
-			if storey == 0: _ways(i, both[1])
+			any = true
+			ways.append_array(_ways(i, storey, both[1]))
+		# A car went through there, whatever still hangs in it.
+		if any: _open_ways(i, ways + one.get("rammed", []))
 	if is_framed(number): return
 	for storey in house.storeys:
 		if gone[storey] < long * HALF: continue
@@ -596,6 +721,7 @@ func _drop(i: int, from: int, run: Vector2) -> void:
 			var key := Vector3i(i, bay, storey)
 			if bays.has(key) and bays[key].falls: continue
 			var row := open(key)
+			if row.is_empty(): continue
 			row.falls = true
 			if is_instance_valid(row.get("thing")):
 				row.thing.let_go(func(_box): return true)
@@ -604,22 +730,24 @@ func _drop(i: int, from: int, run: Vector2) -> void:
 				row.wait = 0
 			for pane in row.panes: if is_instance_valid(pane): pane.let_go(func(_box): return true)
 			if is_instance_valid(row.room):
-				row.room.queue_free()
-				row.room = _furnish(row, houses[one.house])
+				_furnish(row)
 				_slab(row.at.translated_local(Vector3(0, -THICK * 0.5, -THICK - row.deep * 0.5)), Vector3(row.size.x * 0.96, THICK, row.deep * 0.96), "inside", houses[one.house], 4)
 
 
-# Where somebody gets through at the foot of a wall.
-func _ways(i: int, grid: Array) -> void:
+# Where somebody gets through a wall, from the ground outside into the storey that it leads to.
+func _ways(i: int, storey: int, grid: Array) -> Array[Vector2]:
 	var one: Dictionary = _walls[i]
 	var free := PackedByteArray()
 	free.resize(grid[0].size())
-	for y in range(1, mini(int(WALKS / CELL), grid.size())): for x in free.size(): free[x] |= grid[y][x]
-	var ways: Array[Vector2] = []
-	for run in _runs(free): if run.y - run.x > 0.5: ways.append(run)
-	# A car went through there, whatever still hangs in it.
-	for run in one.get("rammed", []): ways.append(run)
-	_open_ways(i, ways)
+	free.fill(1)
+	for bay in one.many:
+		var step := _step(i, bay)
+		if step.is_empty() or step.storey != storey or bays.get(Vector3i(i, bay, storey), {"falls": true}).falls: continue
+		var low := 1 + ceili(maxf(maxf(step.rise.x, step.rise.y), 0.0) / CELL)
+		for x in range(roundi(free.size() * float(bay) / one.many), roundi(free.size() * (bay + 1.0) / one.many)):
+			free[x] = 0
+			for y in range(low, mini(low + int(WALKS / CELL), grid.size())): free[x] |= grid[y][x]
+	return _runs(free).filter(func(run): return run.y - run.x > 0.5)
 
 
 func _breach(i: int, from: float, to: float) -> void:
@@ -642,20 +770,12 @@ func _open_ways(i: int, ways: Array) -> void:
 	if out.is_empty(): ground.breaches.erase(i)
 	else: ground.breaches[i] = out
 	for bay in one.many:
-		var row: Dictionary = bays.get(Vector3i(i, bay, 0), {})
-		if row.is_empty() or row.has("walked") or out.is_empty(): continue
+		var step := _step(i, bay)
+		if step.is_empty() or out.is_empty(): continue
+		var row: Dictionary = bays.get(Vector3i(i, bay, step.storey), {})
+		if row.is_empty() or row.has("walked") or row.falls: continue
 		row.walked = true
-		var at: Transform3D = row.at
-		var half := Vector2(row.size.x * 0.5, row.deep * 0.5 + 0.35)
-		ground.rooms.append({"at": at.translated_local(Vector3(0, 0, -THICK - row.deep * 0.5 + 0.35)), "half": half, "ruins": Vector3i(i, bay, 0)})
-		var w: float = row.size.x * 0.5
-		var d: float = -THICK - row.deep
-		var rows := []
-		for side in [[Vector3(-w, 0, -THICK), Vector3(-w, 0, d)], [Vector3(-w, 0, d), Vector3(w, 0, d)], [Vector3(w, 0, d), Vector3(w, 0, -THICK)]]:
-			var a: Vector3 = at * side[0]
-			var b: Vector3 = at * side[1]
-			rows.append([a.x, a.z, b.x, b.z, houses[one.house].top, -1e6])
-		ground.add_walls(rows)
+		ground.rooms.append({"at": row.at, "half": row.size.x * 0.5, "deep": row.deep + THICK, "rise": step.rise, "ruins": Vector3i(i, bay, step.storey)})
 
 
 # --- a whole house
@@ -688,11 +808,18 @@ func fall(number: int) -> void:
 		for pane in row.panes: if is_instance_valid(pane): pane.let_go(func(_box): return true)
 		bays.erase(key)
 	town.footing.rooms = town.footing.rooms.filter(func(one): return not one.has("ruins") or _walls[one.ruins.x].house != number)
-	for i in house.walls: town.footing.breaches.erase(i)
-	for id in town.shown: if town.box(id).grow(0.5).intersects(_bounds(house)): _raze(house, id)
-	if fronts: fronts.raze(house.ring)
+	for i in house.walls:
+		town.footing.breaches.erase(i)
+		if _walls.has(i): _walls[i].erase("rammed")
+	for id in town.shown: if town.box(id).grow(0.5).intersects(house.box): _raze(house, id)
+	if fronts: fronts.raze(house.ring, _beside(house))
 	slabs.append_array(_floors(house))
+	# Of a very large house some are missing. The heap has their place.
+	if slabs.size() > PIECES:
+		slabs.shuffle()
+		slabs.resize(PIECES)
 	var each := clampi(PIECES / maxi(slabs.size(), 1), 1, 7)
+	house.pieces = []
 	for slab in slabs: _slab(slab[0], slab[1], slab[2], house, each)
 	_heap(house, true)
 	for wave in 5: _clouds.append([_frame + wave * 0.35 * Engine.physics_ticks_per_second, house, wave])
@@ -716,12 +843,13 @@ func _cloud(house: Dictionary, wave: int) -> void:
 # Squares of floor and roof that lie within its outline.
 func _floors(house: Dictionary) -> Array:
 	var out := []
-	var box := _bounds(house)
-	var many := Vector2i(maxi(roundi(box.size.x / 4.5), 1), maxi(roundi(box.size.z / 4.5), 1))
+	var box: AABB = house.box
+	var wide := maxf(4.5, sqrt(box.size.x * box.size.z * house.storeys / (PIECES * 0.4)))
+	var many := Vector2i(maxi(roundi(box.size.x / wide), 1), maxi(roundi(box.size.z / wide), 1))
 	var size := Vector2(box.size.x / many.x, box.size.z / many.y)
 	for storey in range(1, house.storeys + 1): for x in many.x: for z in many.y:
 		var p := Vector2(box.position.x + (x + 0.5) * size.x, box.position.z + (z + 0.5) * size.y)
-		if Geometry2D.is_point_in_polygon(p, house.ring): out.append([Transform3D(Basis(), Vector3(p.x, house.foot + storey * house.high - THICK * 0.5, p.y)), Vector3(size.x * 0.96, THICK, size.y * 0.96), "inside"])
+		if _in(house, p): out.append([Transform3D(Basis(), Vector3(p.x, house.foot + storey * house.high - THICK * 0.5, p.y)), Vector3(size.x * 0.96, THICK, size.y * 0.96), "inside"])
 	return out
 
 
@@ -776,14 +904,47 @@ func _slab(at: Transform3D, size: Vector3, look: String, house: Dictionary, each
 		body.transform = at.translated_local(piece.at)
 		body.linear_velocity = into * randf_range(-1.5, 3.5) * low + Vector3(randf_range(-1, 1), randf_range(-2.5, -0.5), randf_range(-1, 1))
 		body.angular_velocity = Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * (0.6 + low * 1.5)
+		if house.has("pieces"): house.pieces.append(body)
 		_falling.append([body, _frame + (12.0 + randf() * 2.0) * Engine.physics_ticks_per_second, house.foot - 2.5])
+
+
+# What lies still becomes one thing to draw and one to stand on.
+func _merge(house: Dictionary) -> void:
+	var by := {}
+	var body := StaticBody3D.new()
+	body.set_meta("surface", matter)
+	for piece in house.pieces:
+		if not is_instance_valid(piece): continue
+		var seen: MeshInstance3D = piece.get_child(1)
+		for i in seen.mesh.get_surface_count():
+			var look: Material = seen.mesh.surface_get_material(i)
+			if not by.has(look):
+				by[look] = SurfaceTool.new()
+				by[look].begin(Mesh.PRIMITIVE_TRIANGLES)
+			by[look].append_from(seen.mesh, i, piece.transform)
+		var shape: Node3D = piece.get_child(0)
+		piece.remove_child(shape)
+		shape.transform = piece.transform
+		body.add_child(shape)
+		piece.queue_free()
+	var mesh := ArrayMesh.new()
+	for look in by:
+		mesh = by[look].commit(mesh)
+		mesh.surface_set_material(mesh.get_surface_count() - 1, look)
+	var all := MeshInstance3D.new()
+	all.mesh = mesh
+	body.add_child(all)
+	add_child(body)
+	house.erase("pieces")
 
 
 # What is left of it: a mound as wide as the house, a quarter as high.
 func _heap(house: Dictionary, rises: bool) -> void:
-	var box := _bounds(house)
+	var box: AABB = house.box
 	var high: float = (house.top - house.foot) * 0.22
-	var many := Vector2i(maxi(ceili(box.size.x / 1.2), 4), maxi(ceili(box.size.z / 1.2), 4))
+	var fine := maxf(1.2, sqrt(box.size.x * box.size.z / 900.0))
+	var many := Vector2i(maxi(ceili(box.size.x / fine), 4), maxi(ceili(box.size.z / fine), 4))
+	var rings: Array = [house.ring] + house.yards
 	var noise := FastNoiseLite.new()
 	noise.seed = hash(house.middle)
 	noise.frequency = 0.35
@@ -792,14 +953,16 @@ func _heap(house: Dictionary, rises: bool) -> void:
 	var at := func(x: int, z: int) -> Vector3:
 		var p := Vector2(box.position.x + box.size.x * x / many.x, box.position.z + box.size.z * z / many.y)
 		var edge := INF
-		for i in house.ring.size(): edge = minf(edge, Geometry2D.get_closest_point_to_segment(p, house.ring[i], house.ring[(i + 1) % house.ring.size()]).distance_to(p))
-		if not Geometry2D.is_point_in_polygon(p, house.ring): edge = 0.0
+		for ring in rings: for i in ring.size(): edge = minf(edge, Geometry2D.get_closest_point_to_segment(p, ring[i], ring[(i + 1) % ring.size()]).distance_to(p))
+		if not _in(house, p): edge = 0.0
 		return Vector3(p.x, maxf(high * smoothstep(0.0, 1.0, edge / maxf(high * 1.4, 1.0)) * (0.75 + 0.5 * noise.get_noise_2d(p.x, p.y)) + noise.get_noise_2d(p.x * 5.0, p.y * 5.0) * 0.35, 0.0) - (0.3 if edge <= 0.0 else 0.0), p.y) - Vector3(house.middle.x, 0, house.middle.z)
+	var points := PackedVector3Array()
+	for z in many.y + 1: for x in many.x + 1: points.append(at.call(x, z))
 	for x in many.x: for z in many.y:
-		var a: Vector3 = at.call(x, z)
-		var b: Vector3 = at.call(x + 1, z)
-		var c: Vector3 = at.call(x, z + 1)
-		var d: Vector3 = at.call(x + 1, z + 1)
+		var a := points[z * (many.x + 1) + x]
+		var b := points[z * (many.x + 1) + x + 1]
+		var c := points[(z + 1) * (many.x + 1) + x]
+		var d := points[(z + 1) * (many.x + 1) + x + 1]
 		for p in [a, b, c, b, d, c]:
 			tool.set_smooth_group(-1)
 			tool.add_vertex(p)
@@ -847,21 +1010,27 @@ func _dust(at: Vector3, _what: String, energy: float, pieces: int, row: Dictiona
 ## For a saved game, and back: which stretches are open and which of their blocks stand, and which houses fell. Pieces that lie about are not kept.
 func state() -> Dictionary:
 	var rows := []
+	var rammed := {}
+	for i in _walls: if _walls[i].has("rammed"): rammed[i] = _walls[i].rammed
 	for key in bays:
 		var row: Dictionary = bays[key]
 		if houses[row.house].fallen: continue
 		var stands := PackedInt32Array()
 		if is_instance_valid(row.get("thing")):
 			for chunk in row.thing.chunks: if is_instance_valid(chunk) and chunk.held: for i in chunk.bits: if not row.thing.bits[i].loose: stands.append(row.kept[row.thing.bits[i].part])
-		rows.append([key, stands])
-	return {} if rows.is_empty() and not houses.any(func(h): return h.fallen) else {"bays": rows, "fell": range(houses.size()).filter(func(i): return houses[i].fallen)}
+		rows.append([key, stands, row.falls])
+	return {} if rows.is_empty() and not houses.any(func(h): return h.fallen) else {"bays": rows, "fell": range(houses.size()).filter(func(i): return houses[i].fallen), "rammed": rammed}
 
 
 func restore(from: Dictionary) -> void:
+	if bays or houses.any(func(house): return house.fallen): return push_error("Something is broken already. restore() wants a town opened anew")
 	for number in from.get("fell", []):
 		if number >= houses.size(): continue
 		houses[number].fallen = true
-		for id in town.shown: if town.box(id).grow(0.5).intersects(_bounds(houses[number])): _raze(houses[number], id)
-		if fronts: fronts.raze(houses[number].ring)
+		for id in town.shown: if town.box(id).grow(0.5).intersects(houses[number].box): _raze(houses[number], id)
+		if fronts: fronts.raze(houses[number].ring, _beside(houses[number]))
 		_heap(houses[number], false)
-	for row in from.get("bays", []): open(row[0], false, row[1], false)
+	for row in from.get("bays", []): open(row[0], row[2], row[1], false)
+	for i in from.get("rammed", {}):
+		if not _walls.has(i): continue
+		for run in from.rammed[i]: _breach(i, run.x, run.y)

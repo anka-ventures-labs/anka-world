@@ -3,12 +3,15 @@ extends RefCounted
 ##
 ##   arrays = Carve.out(arrays, place, size)      # a surface's arrays. `place`: the lower middle of the rectangle, X along it, Y up, Z out of the wall
 ##
-## Only what lies within `near` metres of the rectangle's plane is touched. Knows no walls, towns or materials.
+## Only what lies within `near` metres of the rectangle's plane is touched, and with `one_side` only what looks out along Z: of two houses wall to wall the other one keeps its own. Knows no walls, towns or materials.
 
 
-static func out(arrays: Array, place: Transform3D, size: Vector2, near := 0.05) -> Array:
+const SEEN := -1.0 # which way round a triangle's corners run on the side that is drawn: Godot's
+
+
+static func out(arrays: Array, place: Transform3D, size: Vector2, near := 0.05, one_side := false) -> Array:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else PackedInt32Array(range(points.size()))
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
 	var to := place.affine_inverse()
 	var flat := PackedVector2Array()
 	flat.resize(points.size())
@@ -26,7 +29,7 @@ static func out(arrays: Array, place: Transform3D, size: Vector2, near := 0.05) 
 		var a := index[t]
 		var b := index[t + 1]
 		var c := index[t + 2]
-		if not (there[a] and there[b] and there[c]) or _beside(flat[a], flat[b], flat[c], low, high):
+		if not (there[a] and there[b] and there[c]) or _beside(flat[a], flat[b], flat[c], low, high) or one_side and (flat[b] - flat[a]).cross(flat[c] - flat[a]) * SEEN < 0.0:
 			kept.append_array([a, b, c])
 			continue
 		# Side after side: what lies beyond it stays, and the rest goes on to the next.
@@ -46,13 +49,16 @@ static func out(arrays: Array, place: Transform3D, size: Vector2, near := 0.05) 
 	return made
 
 
-## Without all triangles whose middle `gone` takes: a Callable that is given a place.
+## Without all triangles that `gone` takes: a Callable that is given the middle of one and the way it looks.
 static func without(arrays: Array, gone: Callable) -> Array:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else PackedInt32Array(range(points.size()))
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
 	var kept := PackedInt32Array()
 	for t in range(0, index.size(), 3):
-		if not gone.call((points[index[t]] + points[index[t + 1]] + points[index[t + 2]]) / 3.0): kept.append_array([index[t], index[t + 1], index[t + 2]])
+		var a := points[index[t]]
+		var b := points[index[t + 1]]
+		var c := points[index[t + 2]]
+		if not gone.call((a + b + c) / 3.0, (b - a).cross(c - a).normalized() * SEEN): kept.append_array([index[t], index[t + 1], index[t + 2]])
 	var made := arrays.duplicate()
 	made[Mesh.ARRAY_INDEX] = kept
 	return made

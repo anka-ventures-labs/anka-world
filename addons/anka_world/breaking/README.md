@@ -10,7 +10,7 @@ hangs on anything falls, in one lump that may break again where it lands. Knows 
 | `patterns.gd` | Where the pieces lie: a star of cracks in glass, long splinters in wood, small near the hit in stone |
 | [`../matter.json`](../matter.json) | Glass, wood, brick, concrete, plaster, ceramic: weight, and under `breaks` toughness, how much of a blow they take, and what is an estimate |
 | `breakable.gd` | The thing itself: parts, joints, blows, blasts, weight |
-| `carve.gd` | Cuts an upright rectangle out of the triangles of a drawn wall, corners, colours and all |
+| `carve.gd` | Cuts an upright rectangle out of the triangles of a drawn wall, corners, colours and all, and of two walls back to back only the one |
 | `chunk.gd` | A lump of pieces: what still stands, or a body that falls |
 
 ```gdscript

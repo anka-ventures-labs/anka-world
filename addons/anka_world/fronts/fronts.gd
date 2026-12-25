@@ -170,42 +170,51 @@ func seen(place: Transform3D, size: Vector2) -> Dictionary:
 	return out
 
 
-## A house is gone: nothing is drawn within this outline any more, walls, roofs and what stands on them.
-func raze(ring: PackedVector2Array) -> void:
+## A house is gone: nothing is drawn within this outline any more, walls, roofs and what stands on them. `others`: the outlines of its neighbours, which keep theirs.
+func raze(ring: PackedVector2Array, others := []) -> void:
 	var wide: Array = Geometry2D.offset_polygon(ring, 0.7)
 	if wide.is_empty(): return
-	var gone := func(x: float, z: float) -> bool: return Geometry2D.is_point_in_polygon(Vector2(x, z), wide[0])
+	# The thread that makes cells reads what is changed here.
+	if _task >= 0: _finish()
+	# By a place a little inside of what it stands on, or the wall of a neighbour that it leans on would go as well.
+	var strip := func(rows: PackedFloat32Array, i: int) -> bool:
+		var out := Vector2(rows[i + 2], rows[i + 10]).normalized() * 0.3
+		# A body such as a roof runs towards the viewer from its far edge.
+		if Cells.said(_styles.kinds[index.kinds[int(rows[i + 12])]], "body") > 0.0: out *= -rows[i + 18] * 0.5 / 0.3
+		return Geometry2D.is_point_in_polygon(Vector2(rows[i + 3] + rows[i] * rows[i + 16] * 0.5, rows[i + 11] + rows[i + 8] * rows[i + 16] * 0.5) - out, ring)
+	# Eaves stand out, but not those of the house beside it.
+	var gone := func(p: Vector2) -> bool: return Geometry2D.is_point_in_polygon(p, ring) or Geometry2D.is_point_in_polygon(p, wide[0]) and not others.any(func(other): return Geometry2D.is_point_in_polygon(p, other))
 	for i in range(0, _records.size(), FIELDS):
 		# The middle of a strip or a body.
-		if gone.call(_records[i + 3] + _records[i] * _records[i + 16] * 0.5, _records[i + 11] + _records[i + 8] * _records[i + 16] * 0.5): for k in 12: _records[i + k] = 0.0
+		if strip.call(_records, i): for k in 12: _records[i + k] = 0.0
 	for node in get_children():
 		if node is MultiMeshInstance3D and node not in _all.values():
 			var rows: PackedFloat32Array = node.multimesh.buffer
 			var any := false
 			for i in range(0, rows.size(), FIELDS):
-				if rows[i] == 0.0 and rows[i + 8] == 0.0 or not gone.call(rows[i + 3] + rows[i] * rows[i + 16] * 0.5, rows[i + 11] + rows[i + 8] * rows[i + 16] * 0.5): continue
+				if rows[i] == 0.0 and rows[i + 8] == 0.0 or not strip.call(rows, i): continue
 				any = true
 				for k in 12: rows[i + k] = 0.0
 			if any: node.multimesh.buffer = rows
 		elif node is MeshInstance3D and node.mesh is ArrayMesh and node.mesh.get_surface_count():
 			var arrays: Array = node.mesh.surface_get_arrays(0)
 			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var index_ = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] else PackedInt32Array(range(points.size()))
+			var index_ = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
 			var kept := PackedInt32Array()
 			for t in range(0, index_.size(), 3):
 				var middle := (points[index_[t]] + points[index_[t + 1]] + points[index_[t + 2]]) / 3.0
-				if not gone.call(middle.x, middle.z): kept.append_array([index_[t], index_[t + 1], index_[t + 2]])
+				if not gone.call(Vector2(middle.x, middle.z)): kept.append_array([index_[t], index_[t + 1], index_[t + 2]])
 			if kept.size() == index_.size(): continue
 			arrays[Mesh.ARRAY_INDEX] = kept
 			var mesh := ArrayMesh.new()
 			if kept.size(): mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			node.mesh = mesh
 	# Near by at once, or its neighbours would be missing for some frames.
-	var middle := Vector3(ring[0].x, 0, ring[0].y)
-	if _task >= 0: _finish()
+	var there := Rect2(ring[0], Vector2.ZERO)
+	for p in ring: there = there.expand(p)
 	for id in shown.keys():
 		var row: Dictionary = shown[id].row
-		if _away(row, middle) > 1.0 and not ring.has(Vector2(row.low[0], row.low[2])) and not _box(row).grow(1.0).has_point(middle + Vector3.UP * (row.low[1] + 1.0)): continue
+		if not there.grow(1.0).intersects(Rect2(row.low[0], row.low[2], row.high[0] - row.low[0], row.high[2] - row.low[2]).grow(0.1)): continue
 		_drop(id)
 		_loading = row
 		_made = cells(row)
