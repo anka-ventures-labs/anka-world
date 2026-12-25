@@ -1070,3 +1070,5 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Two faults that the new dice showed: round a bend the nose of a parked car could reach over the middle of its own lane, and cars of one row all left for the day together, since two words that differ in their last letter alone have nearly the same number.
 - `paving/`: a row may `drift`, `{"tint": [1.5, 1.05, 0.95], "metres": 11}`, for lawns that are one even green from thirty metres on. Blades wear it as well, and `Paving.drift_of(row)` gives it to a place that draws its land from afar. Off unless a row says so. Measured on one drone photograph
   of a mown lawn: red to green goes from 0.42 to 0.62.
+- `assets/plants/street`: the leaves of `fan` give back twice the light and those of `hedge` 1.5 times. Under a closed sky the crowns of three photographs have half the light of the lawn beside them, ours had 0.28 of it. The hedge has the colour of the bush whose leaves are of the same scan, for no
+  photograph shows it. Every other file came out as before.
