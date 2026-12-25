@@ -206,7 +206,7 @@ def stretch(road, one):
         plan = json.loads((folder / "houses.json").read_text()) if (folder / "houses.json").exists() else {"map": "map", "surveys": ["none"], "points": "houses.npz", "style": "../../styles.json", "photo": {}}
         plan.pop("photo")
         (folder / plan["points"]).parent.mkdir(parents=True, exist_ok=True)
-        np.savez(folder / plan["points"])
+        np.savez(folder / plan["points"], names=np.array(plan["surveys"]))
         (folder / plan["style"]).write_text(json.dumps(STYLES))
         (folder / "houses.json").write_text(json.dumps({**plan, "town": str(game / "town")}))
         scattered.main(folder / "houses.json", game / "houses")

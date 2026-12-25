@@ -105,7 +105,7 @@ def wall_ends(part, side, a, b):
 class Walls(Bake):
     """A Bake that knows what a house has already: `most` of a style, as {"door": 1, "garage": 2}, and how high the storey is. What is left over
     of a wall gets none, and neither does a storey too low for it."""
-    most, spent, high, inside, edges, base, soil = {}, {}, 99.0, False, None, 0.0, 0.0
+    most, spent, high, inside, edges, base, soil, blank = {}, {}, 99.0, False, None, 0.0, 0.0, "blind"
 
     def strip(self, section, name, palette, at, y, along, width, height, floors, seed, deep=0.0):
         # Nobody has a door behind a hedge. The hedge was seen, the door was not.
@@ -133,11 +133,13 @@ class Walls(Bake):
         self.inside = True
         cells = super().layout(row, length, dice)
         self.inside = False
+        # Nothing opens into a bank: `soil` is how high it lies over the foot of this storey.
+        shut = lambda name: self.styles["kinds"][name].get("sill", 0) < self.soil - STAIR
+        if shut(plain): plain = self.blank
         for name, wide in cells:
             # A low door is the door of its house as well: it is counted under the name that was asked for.
             asked, name = name, self.fitting(name, wide) or plain
-            # Nothing opens into a bank: `soil` is how high it lies over the foot of this storey.
-            if name != plain and self.styles["kinds"][name].get("sill", 0) < self.soil - STAIR: name = plain
+            if shut(name): name = plain
             if name != plain and asked in self.most:
                 self.spent[asked] = self.spent.get(asked, 0) + 1
                 if self.spent[asked] > self.most[asked]: name = plain

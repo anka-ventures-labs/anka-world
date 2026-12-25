@@ -11,7 +11,7 @@ plan.json, its files named from where the plan lies:
   style     the styles, as for dress.py. `named` goes by the ids of the map
   photo     {"file", "area": {"at": [x, z]}, "step", "lift", "gain"}: an aerial photograph as tools/measuring/aerial.py makes it, for the colours of the roofs. May be left out
   most      how high a house may stand over its lowest ground, 11 metres: what is higher is a tree beside it
-  given     {ID: {"at": [x, z], "yaw", "parts": [...]}}: what somebody measured by hand, as massing.py would write it, with heights over the floor. It goes before everything.
+  given     {ID: {"at": [x, z], "yaw", "parts": [...]}}: what somebody measured by hand, as massing.py would write it, with heights over the floor. It goes before everything, and stands just there, also where the outline went out of a road.
             An ID that the map has not is one more thing: `use` says what, and `over` how high it begins, such as the lantern on a tower
   unseen    {"eave": 2.7, "rise": 1.3}: the house that is guessed where no survey saw a roof. A height that the map or the town knows goes before it
 
@@ -71,7 +71,7 @@ def fetched(plan, here, plane, rings):
     file = here / plan["points"]
     names = []
     if file.is_file():
-        with np.load(file) as d: names = d["names"].tolist() if "names" in d else plan["surveys"]
+        with np.load(file) as d: names = d["names"].tolist() if "names" in d else []
     # A survey that was asked for and has nothing here is in the list as well.
     if not file.is_file() or set(plan["surveys"]) - set(names):
         names = plan["surveys"]
@@ -305,7 +305,7 @@ def make(plan, here):
         photo = plan["photo"]
         Image.MAX_IMAGE_PIXELS = None
         # Its roof lies in the picture where the laser saw it, and not where the house went out of a road.
-        was = {name: by for _, name, _, by in rows}
+        was = {name: by for _, name, _, by in rows if name not in given}
         there = [{**one, "at": (np.array(one["at"]) - was.get(one["id"], 0)).tolist()} for one in out]
         read(there, np.asarray(Image.open(here / photo["file"]).convert("RGB")), np.array(photo["area"]["at"]), photo["step"], photo.get("lift", 0.0), photo.get("gain", 1.0))
         out = [{**one, "at": own["at"]} for one, own in zip(there, out)]

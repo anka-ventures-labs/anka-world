@@ -74,7 +74,7 @@ def place(folder, rows, high, points, line, changes, plan):
     (folder / "town/town.json").write_text(json.dumps({"land": {"x": -80, "z": -80, "cell": 2, "rows": 81, "columns": 81, "file": "land.bin", **how}}))
     (folder / "town/buildings.json").write_text(json.dumps([{"id": f"way/{one['id']}", "use": "yes", "name": "", "height": 3.2, "known": one.get("known", "guess"), "middle": one.get("middle", one["at"])} for one in rows]))
     (folder / "town/network.json").write_text(json.dumps({"lanes": [{"points": [v for x, z in line for v in (x, 0.0, z)]}]}))
-    np.savez(folder / "points.npz", **points)
+    np.savez(folder / "points.npz", **{"names": np.array(["none"]), **points})
     (folder / "styles.json").write_text(json.dumps(STYLES))
     (folder / "plan.json").write_text(json.dumps({"map": "map", "town": "town", "surveys": ["none"], "points": "points.npz", "style": "styles.json", **plan}))
     return json.loads((folder / "plan.json").read_text())
@@ -150,6 +150,13 @@ def main(work):
         names = json.loads((work / "houses-bank/index.json").read_text())["kinds"]
         found = {names[int(r[12])] for r in np.fromfile(work / "houses-bank/records.bin", "<f4").reshape(-1, FIELDS)} & {"door", "low door", "garage", "window"}
         assert found == some, (soil, found)
+    # Nor where a style has a door for all of its wall.
+    doors = {**STYLES, "styles": {"house": {**STYLES["styles"]["house"], "zones": [{"floors": 1, "rows": {"street": "door", "front": "wall", "party": "wall"}}]}}, "choose": [], "named": {}}
+    for soil, some in ((0.0, True), (0.8, False)):
+        bank["parts"][0]["soil"] = [soil] * 4
+        dress({"houses": [bank]}, doors, work / "houses-bank")
+        names = json.loads((work / "houses-bank/index.json").read_text())["kinds"]
+        assert any("door" in names[int(r[12])] for r in np.fromfile(work / "houses-bank/records.bin", "<f4").reshape(-1, FIELDS)) == some, ("a wall that is a door", soil)
     scattered.main(work / "hill/plan.json", work / "houses-hill")
     (work / "houses-hill.json").write_text(json.dumps(said))
     whole(said, STYLES, work / "houses-hill-whole")
@@ -191,6 +198,11 @@ def main(work):
     plan = place(work / "plain", [beside, row[1]], flat, points, line, aside, {"photo": {"file": "photo.png", "area": {"at": [-100, -100]}, "step": 0.5}})
     red = scattered.make(plan, work / "plain")["houses"][0]
     assert red["roof"][0] > 3 * red["roof"][2] and np.allclose(red["at"], np.add(by["way/1"]["at"], [0, 30]), atol=0.02), red
+    # One that somebody measured stands where they say, and its colour is there.
+    hand_red = {"at": [-30, 20], "yaw": yaw, "parts": row[0]["parts"]}
+    plan = place(work / "plain", [beside, row[1]], flat, points, line, aside, {"given": {"way/1": hand_red}, "photo": {"file": "photo.png", "area": {"at": [-100, -100]}, "step": 0.5}})
+    red = scattered.make(plan, work / "plain")["houses"][0]
+    assert red["roof"][0] > 3 * red["roof"][2] and red["at"] == [-30, 20], red
     plan = place(work / "plain", [beside, {**row[1], "ring": [[24, -11], [26, -11], [26, -9]]}], flat, points, line, changes, {"given": {"way/2": hand, "way/2 lantern": lantern}})
     town = scattered.Map(work / "plain/map/map.osm", changes)
     town.place(json.loads((work / "plain/map/map.json").read_text())["box"])

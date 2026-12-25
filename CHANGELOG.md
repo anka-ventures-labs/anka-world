@@ -826,6 +826,8 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   twice as far at their common corners, and a fence at one was pulled along. A house whose middle and whose walls lie in different sections could be drawn twice or never where a stretch with real houses meets one without.
   Colours were read where a moved house stands and not where the picture shows it. Doors opened into 0.8 m of soil. Of two surveys the first by name was asked first and not the newest. An answer that broke off was
   taken for whole, a point without a height for a roof, and a rebuild that failed left no houses at all.
+  Its second look found six cases more, among them a corner that an extract lacks and that got a made-up place, and a house pulled out of shape by the road at its corner. Points fetched without the names of their
+  surveys are asked for again, a door that is all of a wall opens into no bank either, and `shift` and `aside` refuse roads.
 - `onward`: a stretch with `houses/` shows them in place of the town's boxes, for its own side of the line, and `road.light()` lights them all. `tools/landscape/onward.py` writes the plan for each stretch.
 - `fronts`: `lights` and `lights_up` for windows with thin bars, `own` for a part of a town, `lie()` for a world that moves. Towns with the same walls share their scans, and scans of two sizes may lie together.
 - `tools/measuring/lidar.py` keeps its connections open: 45 seconds for what took more than six minutes.

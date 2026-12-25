@@ -41,6 +41,7 @@ corrections, by the name that the map gives the thing:
 
 Two more correct where a building is: `"shift": {"way/12": [5.0, -1.5]}` moves a whole outline so many metres east and south, and `"outlines": {"way/13": [[lon, lat], ...]}` draws it anew.
 `aside` is the same as `shift`, written by `straighten.py` for a house that it took out of a road. Neighbours that share a wall go together if both are moved by as much, and a fence at a corner stays.
+Both are for outlines, not for roads. An older file that has corners of houses in `move` goes on working; once one of those houses gets a `shift`, run `straighten.py` again. Shift all outlines of a relation, not one.
 [tools/houses](../houses/README.md) finds those that lie beside their houses.
 
 Give it as the fourth word to `build`. A name that the map does not have is an error, so nothing is corrected in vain.

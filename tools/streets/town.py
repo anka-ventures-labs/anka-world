@@ -83,10 +83,11 @@ class Map:
             if one.tag == "node": self.nodes[one.get("id")] = (float(one.get("lon")), float(one.get("lat")))
             elif one.tag == "way": self.ways[name] = [n.get("ref") for n in one.iter("nd")]
             else: self.relations[name] = [(m.get("type") + "/" + m.get("ref"), m.get("role")) for m in one.iter("member")]
+        drawn = dict(self.nodes)
         for name, at in self.changes.get("move", {}).items():
             if name[5:] in self.nodes: self.nodes[name[5:]] = tuple(at)
         # Lines as straighten.py makes them. Whoever joins such a street in its middle still does.
-        shared, last = {}, max(map(int, self.nodes), default=0)
+        shared, last = {}, max(map(int, self.nodes.keys() | {n for nodes in self.ways.values() for n in nodes}), default=0)   # A corner that the extract lacks has a number too
         for name, nodes in self.ways.items():
             if "highway" in self.tags.get(name, {}):
                 for n in set(nodes): shared[n] = shared.get(n, 0) + 1
@@ -117,18 +118,21 @@ class Map:
             new = [str(last + 1 + i) for i in range(len(ring))]
             last += len(ring)
             self.nodes.update(zip(new, map(tuple, ring)))
+            drawn.update(zip(new, map(tuple, ring)))
             self.ways[name] = [*new, new[0]]
         # Whole outlines that go so many metres east and south: `shift` for one drawn from a picture taken at an angle, `aside` for one that straighten.py took out of a road. Each gets
-        # corners of its own, so that a neighbour or a fence that had one with it stays as it is, and two that go the same way stay joined.
+        # corners of its own, so that a neighbour or a fence that had one with it stays as it is, and two that go the same way stay joined. They go from where the map draws them: what `move` says of a corner is about the road there, or an older
+        # way of saying `aside`. A road has no outline, and its joints would come apart.
         both, own, self.by = [self.changes.get(k, {}) for k in ("shift", "aside")], {}, {}
         for name in {**both[0], **both[1]}:
             if name not in self.ways: raise SystemExit("The map has no " + name)
+            if "highway" in self.tags.get(name, {}): raise SystemExit(name + " is a road. `shift` and `aside` are for outlines")
             by = tuple(round(sum(one.get(name, (0, 0))[k] for one in both), 3) for k in (0, 1))
             for n in self.ways[name]:
                 if (n, by) in own: continue
                 last += 1
                 own[n, by], self.by[str(last)] = str(last), by
-                if n in self.nodes: self.nodes[str(last)] = self.nodes[n]
+                if n in drawn: self.nodes[str(last)] = drawn[n]
             self.ways[name] = [own[n, by] for n in self.ways[name]]
         # The query brings whole ways, also where they leave the box. What counts is where streets are.
         self.box = None
