@@ -28,7 +28,7 @@ func read(path: String): return JSON.parse_string(FileAccess.get_file_as_string(
 func _initialize():
 	var work: String = OS.get_cmdline_user_args()[0]
 	var said := []
-	for name in ["houses-a", "houses-b", "houses-hill", "houses-plain"]:
+	for name in ["houses-a", "houses-b", "houses-hill", "houses-plain", "houses-round"]:
 		var folder := work.path_join(name)
 		var fronts := Fronts.new()
 		root.add_child(fronts)
@@ -54,7 +54,8 @@ func _initialize():
 					var c := cos(float(one.yaw)); var s := sin(float(one.yaw))
 					var dx: float = at.x - one.at[0]; var dz: float = at.z - one.at[1]
 					var q := Vector2(dx * c - dz * s, dx * s + dz * c)
-					check(not (q.x > part.box[0] and q.x < part.box[2] and q.y > part.box[1] and q.y < part.box[3]), "a lamp hangs inside a house")
+					if part.get("round", false): check(q.distance_to(Vector2(part.box[0] + part.box[2], part.box[1] + part.box[3]) / 2.0) > (part.box[2] - part.box[0]) / 2.0, "a lamp hangs inside a tower")
+					else: check(not (q.x > part.box[0] and q.x < part.box[2] and q.y > part.box[1] and q.y < part.box[3]), "a lamp hangs inside a house")
 		said.append("%d doors" % doors.size())
 		fronts.queue_free()
 		lights.queue_free()

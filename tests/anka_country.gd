@@ -223,6 +223,9 @@ func coast(folder: String, plants: String) -> void:
 	expect(absf(broad / known.broad - 1.0) < 0.001, "Crowns %.1f m broad in all, and not %.1f: what is trimmed grows again" % [broad, known.broad])
 	# Below the trees each fern once, as well, on the ground, off the road, and in the shade.
 	var ferns := growth.under(Rect2(-450, -450, 900, 900))
+	along(growth, land, "scrub", growth.scrub(Rect2(-450, -450, 900, 900)))
+	along(growth, land, "under", ferns)
+	expect(growth.slopes("trees", growth.trees(Rect2(-90, -90, 180, 180))).is_empty(), "A tree leans with the hill")
 	var parts := 0
 	for i in range(-5, 5):
 		for j in range(-5, 5): parts += growth.under(Rect2(i * 90.0, j * 90.0, 90, 90)).size()
@@ -259,6 +262,8 @@ func coast(folder: String, plants: String) -> void:
 	var lent := Growth.new()
 	lent.open(folder.path_join("growth.json"), own)
 	expect(lent.trees(Rect2(-400, -400, 800, 800)).size() == known.trees * Thicket.ROW, "Nothing grows on them")
+	var level := lent.slopes("scrub", lent.scrub(Rect2(-400, -400, 800, 800)))
+	expect(not level.is_empty() and level.count(0.0) == level.size(), "Level ground climbs")
 	var scrub := Thicket.new()
 	root.add_child(scrub)
 	expect(scrub.open(plants, {"far": 150.0, "mid": 50.0, "near": 15.0}), "The scrub does not open")
@@ -299,7 +304,10 @@ func coast(folder: String, plants: String) -> void:
 		if tile.node == null: continue
 		var laid: PackedFloat32Array = Thicket._grow(Vector2i((Vector2(tile.rows[1], tile.rows[3]) / 48.0).floor()), 48.0, growth, "under", scrub._shapes, 2).far
 		for n in range(0, laid.size(), 16):
-			expect(absf(Vector2(laid[n], laid[n + 2]).length() / laid[n + 5] - 1.0) < 0.001 and laid[n + 15] == 128.0 * 65793.0, "A fern is pressed flat, or painted")
+			# On a slope both ways across it, taken together, are as much narrower as the slope asks.
+			var over := laid[n] * laid[n + 10] - laid[n + 2] * laid[n + 8]
+			var climb := Vector2(laid[n + 4] * laid[n + 10] - laid[n + 6] * laid[n + 8], laid[n + 6] * laid[n] - laid[n + 4] * laid[n + 2]) / over
+			expect(absf(over / laid[n + 5] ** 2 * pow(1.0 + climb.length_squared(), 0.25) - 1.0) < 0.002 and laid[n + 15] == 128.0 * 65793.0, "A fern is pressed flat, or painted")
 	# The same one opened again for something else has nothing left of the first.
 	expect(scrub.open(plants, {"far": 200.0, "mid": 60.0, "near": 20.0}), "It does not open again")
 	scrub.fill(eye)
@@ -324,6 +332,37 @@ func coast(folder: String, plants: String) -> void:
 		short.open(read(folder.path_join("far.json")) if i % 2 else read(folder.path_join("town/town.json")).land, folder if i % 2 else folder.path_join("town"))
 		short.follow(Vector3.ZERO)
 		short.free()
+
+
+# What is low lies along the ground, uphill and downhill, and still grows straight up.
+func along(growth: Growth, land: Land, what: String, rows: PackedFloat32Array) -> void:
+	var climbs := growth.slopes(what, rows)
+	expect(climbs.size() == rows.size() / 4, "%d slopes for %d plants" % [climbs.size() / 2, rows.size() / 8])
+	var gap := 0.0
+	var flat := 0.0
+	var many := 0
+	var row := PackedFloat32Array()
+	row.resize(16)
+	for i in range(0, rows.size(), 8):
+		var climb := Vector2(climbs[i / 4], climbs[i / 4 + 1])
+		if climb.length() < 0.3 or climb.length() > 1.5: continue
+		var root := Vector3(rows[i + 1], land.height_at(rows[i + 1], rows[i + 3]), rows[i + 3])
+		var wide := maxf(rows[i + 5], rows[i + 6])
+		for k in 12: row[k] = 0.0
+		row[0] = wide * cos(rows[i + 4])
+		row[2] = wide * sin(rows[i + 4])
+		row[5] = rows[i + 5]
+		row[8] = -row[2]
+		row[10] = row[0]
+		Thicket._lean(row, 0, climb.x, climb.y)
+		expect(row[1] == 0.0 and row[9] == 0.0 and row[5] == rows[i + 5], "It leans over")
+		for side in [Vector3(0.4, 0, 0), Vector3(-0.4, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0, -0.4)]:
+			var to := Vector3(row[0] * side.x + row[2] * side.z, row[4] * side.x + row[6] * side.z, row[8] * side.x + row[10] * side.z)
+			var ground := land.height_at(root.x + to.x, root.z + to.z) - root.y
+			gap += absf(to.y - ground)
+			flat += absf(ground)
+			many += 1
+	expect(many > 40 and gap < flat * 0.35, "%s: %.2f m off the ground on a slope, and %.2f if it lay level (%d)" % [what, gap / maxi(many, 1), flat / maxi(many, 1), many / 4])
 
 
 # In a small yard one is shut in. Whoever can walk over a hectare is not, though no way leads from there to a road: a hillside between cliffs is no yard, and pacing off all of it takes minutes.
