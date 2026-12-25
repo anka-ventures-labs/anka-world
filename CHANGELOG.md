@@ -756,3 +756,11 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - Cost between the redwoods on an Apple M2: 0.4 to 0.6 ms of 14 to 18.
 - Tests in `polyhaven.py`, `planting.py`, `country.py`, `anka_country.gd`, `road.py` and `anka_onward.gd`: two plants unlike each other, two coasts, two roads of which one has nothing below its trees.
 - `onward/road.gd` reads the next stretch, and `streets/town.gd` its next section, through `threads.gd` `loading()`: Godot's stand-in for a renderer lost count of meshes that two threads made at once, and a test failed by chance at its very end. With a screen nothing changes.
+
+## Archives that drop a call, and a sea without photographs · 25 December 2026
+
+- `tools/measuring/network.py`: `ground.py` and `aerial.py` ask again after 2, 4 and 8 seconds when an archive in the network drops a call. Before that they make GDAL forget what it was sent. It keeps an answer that broke off, and asking again
+  without that gave the same wrong bytes. A stretch of road reads some hundred pieces, and one lost call had ended the work.
+- `tools/measuring/aerial.py`: `sea` in a plan. Nobody photographs squares of open sea, and a coast that has one was refused. They take the colour of the water beside them, only where the survey of heights says that all of it lies under water.
+  Land without a photograph is refused as before. `tools/landscape/onward.py` writes it into the plans of a coast.
+- Tests in `ground.py`, with a server that breaks off its answers (`tests/moody.py`), a sea in the east and one in the south, and in `road.py`.

@@ -134,6 +134,56 @@ with tempfile.TemporaryDirectory() as work:
     seen = aerial.photograph({"photo": str(shot), "frame": frame, "area": {"at": [152, 32], "size": [16, 16]}, "step": 2})
     assert seen.shape == (8, 8, 3) and np.abs(seen[4, :, 0] - (20 + 3 * (np.arange(8) * 2 + 24.5))).max() <= 1, seen[4, :, 0]
 
+    # The open sea has no photograph. It takes the colour of the water beside it, and land without one is refused: with a sea in the east, and in the south.
+    def coast(out_, across, land):
+        """A photograph that ends 32 m from the middle, water from 20 m on, and a heights file that says so, or that what lies outside is land."""
+        far_ = np.arange(-32, 32) + 0.5
+        tone = np.where(far_ > 20, 40, 200) + (np.arange(64) == 58) * 90
+        tone = np.tile(tone, (64, 1)) if across else np.tile(tone[:, None], (1, 64))
+        with rasterio.open(out_ / "coast.tif", "w", driver="GTiff", width=64, height=64, count=3, dtype="uint8", crs="EPSG:4326", transform=from_origin(-118.6 - 32 / 92270, 34.03 + 32 / 110920, 1 / 92270, 1 / 110920)) as d:
+            d.write(np.stack([tone, tone + 5, tone + 10]).astype("u1"))
+        gx, gz = np.meshgrid(np.arange(-40, 81, 2.0), np.arange(-40, 81, 2.0))
+        high = np.where((gx if across else gz) > 20, -3.0, 4.0)
+        if land: high[45:, 45:] = 9
+        np.savez(out_ / "coast.npz", height=high, at=np.array([160.0 - 40, 40.0 - 40]), step=2.0)
+        return {"photo": str(out_ / "coast.tif"), "frame": frame, "area": {"at": [140, 20], "size": [72, 40] if across else [40, 72]}, "step": 1, "sea": {"heights": str(out_ / "coast.npz"), "water": 0.5}}
+
+    def unknown(plan):
+        try: aerial.photograph(plan)
+        except SystemExit as wrong: assert "No photograph knows" in str(wrong)
+        else: raise AssertionError("ground that nobody photographed was made up")
+    for east_ in (True, False):
+        plan = coast(Path(work), east_, False)
+        got_ = aerial.photograph(plan)
+        got_ = got_ if east_ else got_.swapaxes(0, 1)
+        assert (got_[:, 56:] == (40, 45, 50)).all() and (got_[:, 2:36, 0] == 200).all(), "the open sea has another colour than the water beside it"
+        unknown({k: v for k, v in plan.items() if k != "sea"})
+        # Land in one corner outside of the photograph.
+        unknown({**coast(Path(work), east_, True), "area": {"at": [140, 20], "size": [72, 72]}})
+
+    # Archives in the network drop a call now and then. Heights and photographs are asked for again, and where none ever comes the error stands.
+    from shutil import copy
+    from tools.measuring import network
+    network.WAIT, network.NETWORK["GDAL_HTTP_RETRY_DELAY"] = 0.05, "0.05"
+    copy(model, Path(work) / "heights.tif")
+    copy(shot, Path(work) / "never.tif")
+    with subprocess.Popen([sys.executable, ROOT / "tests/moody.py", work, "shot.tif=2", "heights.tif=2", "never.tif=1000"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
+        there = f"http://127.0.0.1:{int(server.stdout.readline())}/"
+        ask = {"photo": there + "shot.tif", "frame": frame, "area": {"at": [152, 32], "size": [16, 16]}, "step": 2}
+        assert np.array_equal(aerial.photograph(ask), seen), "a dropped call changed the photograph"
+        assert np.array_equal(ground.ground({**said, "else": 0, "model": "/vsicurl/" + there + "heights.tif"})["height"], one), "a dropped call changed the heights"
+        try: aerial.photograph({**ask, "photo": there + "never.tif"})
+        except OSError: pass
+        else: raise AssertionError("a photograph that never came was taken")
+        server.stdin.close()
+    tried = []
+
+    def gone():
+        tried.append(1)
+        raise OSError("no such file")
+    try: network.patiently(gone, "/here/gone.tif")
+    except OSError: assert len(tried) == 1, "it waits for a file of this computer"
+
     # What a model says about itself: a scale, a unit, a mask in a file beside it.
     from rasterio.enums import MaskFlags
 

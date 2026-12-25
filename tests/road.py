@@ -78,7 +78,7 @@ def cut(road):
     # Its map knows 64 metres beside that and `over` beyond the end where the road goes on.
     half = (320, 960) if road.along else (960, 320)
     first = {"id": "one", "own": own, "box": [road.plane.lat - half[1] / road.plane.north, road.plane.lon - half[0] / road.plane.east, road.plane.lat + half[1] / road.plane.north, road.plane.lon + half[0] / road.plane.east]}
-    style = {"rules": {"country": True, "side": road.side}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, "shore": {"way": [1, 0]}}
+    style = {"rules": {"country": True, "side": road.side}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, **({"shore": {"way": [1, 0]}} if road.side == "right" else {})}
     plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": style, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
     made = onward.onward(plan, road.at / "sources/stretches", ask=ask)
     assert [m["id"] for m in made] == ["one", "two", "three"]
@@ -109,6 +109,9 @@ def cut(road):
     read = lambda name: json.loads((folder / name).read_text())
     assert read("aerial.json")["photo"] == ["https://nowhere.example/new.tif", "https://nowhere.example/part.tif"] and "2012" not in read("aerial.json")["about"], "not the newest photographs, or not the widest first"
     assert read("growth.json")["model"] == ["sign:https://nowhere.example/hag.tif"] and "SURVEY" in read("growth.json")["about"]
+    # Only the road along a coast has a sea.
+    sea = read("aerial.json").get("sea")
+    assert (sea is not None) == (road.side == "right") and (not sea or (folder / sea["heights"]).resolve() == (folder / "map/heights.npz").resolve() and sea["water"] == read("shore.json")["level"]), "the open sea has no colour"
     assert read("growing.json")["green"] == 0.1 and json.loads((folder.parent / "three/growing.json").read_text())["green"] == 0.0, "what is said of one stretch counts for another"
     assert (folder / "map" / read("map/rules.json")["above"]).resolve() == (folder / read("growing.json")["high"]).resolve(), "houses look for their heights where no survey lies"
     grid, own = read("ground.json")["grid"], made[1]["own"]

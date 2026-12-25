@@ -254,7 +254,9 @@ def plans(one, plane, line, plan, ask=sheets):
     near = here[(here > (ax, az)).all(1) & (here < (bx, bz)).all(1)]
     low, high = np.floor((near.min(0) - 60) / 20) * 20, np.ceil((near.max(0) + 60) / 20) * 20
     low, high = np.maximum(low, (ax, az)).tolist(), np.minimum(high, (bx, bz)).tolist()
-    naip = {"about": f"NAIP, {' and '.join(days)}, United States Department of Agriculture, public domain, from Microsoft's Planetary Computer", "photo": photo, "sign": NAIP, "frame": frame}
+    naip = {"about": f"NAIP, {' and '.join(days)}, United States Department of Agriculture, public domain, from Microsoft's Planetary Computer", "photo": photo, "sign": NAIP, "frame": frame,
+            # Off a coast there are squares of sea that nobody photographs.
+            **({"sea": {"heights": "map/heights.npz", "water": water}} if "shore" in style else {})}
     out = {
         "ground.json": {"model": plan.get("models", []) + coarse(box), "frame": frame, "grid": grid},
         "aerial.json": {**naip, "area": area, "step": 1, "bands": [1, 2, 3, 4]},
