@@ -11,6 +11,7 @@ extends Node3D
 
 const Threads := preload("../threads.gd")
 const Pictures := preload("../pictures.gd")
+const Foot := preload("../lighting/foot.gd")
 const DEFAULTS := {
 	# Metres to which a plant is drawn leaf by leaf, then with a tenth of the triangles, then as a picture on two panes.
 	"near": 34.0, "mid": 115.0, "far": 2600.0, "band": 7.0,
@@ -23,6 +24,8 @@ const DEFAULTS := {
 	"shade": 0.0,
 }
 const STRIDE := 5
+# Lower plants have leaves down to the ground, and no trunk to speak of.
+const TREE := 3.0
 
 var profile := {}
 var book := {}
@@ -42,6 +45,11 @@ var _sorts := -1
 var _found := [{}]
 # What lies on the card.
 var _lies := {}
+## The dark at the foot of each trunk.
+var foot := Foot.new()
+
+
+func _init() -> void: add_child(foot)
 
 
 static func picture(path: String) -> ImageTexture:
@@ -84,6 +92,7 @@ func clear() -> void:
 	_sorted = Vector3.INF
 	_count = 0
 	_lies = {}
+	foot.clear()
 
 
 func bark(name: String, scan: Texture2D, metres := 1.0, rings := 0.0) -> void:
@@ -120,7 +129,7 @@ func _open_kind(kind: String) -> Dictionary:
 	if _kinds.has(kind): return _kinds[kind]
 	var row: Dictionary = book.plants[kind]
 	var leaf := picture(_folder.path_join(row.leaf))
-	var made := {"forms": [], "shades": [], "variants": row.variants, "leaf": leaf, "number": _kinds.size()}
+	var made := {"forms": [], "shades": [], "variants": row.variants, "trunks": [], "leaf": leaf, "number": _kinds.size()}
 	var ends := [[0.0, profile.near], [profile.near, profile.mid]]
 	var looks := []
 	for i in 2:
@@ -147,6 +156,7 @@ func _open_kind(kind: String) -> Dictionary:
 		var scene := doc.generate_scene(state)
 		for i in 2:
 			var mesh: ArrayMesh = (scene.find_child(["near", "mid"][i]) as MeshInstance3D).mesh
+			if i == 0: made.trunks.append(Foot.upright_as(mesh, "wood") if variant.height >= TREE else {})
 			for s in mesh.get_surface_count(): mesh.surface_set_material(s, looks[i][mesh.surface_get_material(s).resource_name])
 			made.forms.append(_many(mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 1 and profile.mid_shadows and profile.shade <= 0.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF))
 			if i == 0: continue
@@ -180,10 +190,12 @@ func plant(kind: String, rows: PackedFloat32Array) -> void:
 		return
 	var made := _open_kind(kind)
 	var variants: Array = made.variants
+	var feet := variants.map(func(_v): return [])
 	for i in range(0, rows.size() - STRIDE + 1, STRIDE):
 		var at := Vector3(rows[i], rows[i + 1], rows[i + 2])
 		var v := posmod(hash(Vector2i(roundi(at.x * 10.0), roundi(at.z * 10.0))), variants.size())
 		var pose := Transform3D(Basis(Vector3.UP, rows[i + 3]).scaled(Vector3.ONE * rows[i + 4]), at)
+		feet[v].append(pose)
 		var key := Vector2i(floori(at.x / profile.cell), floori(at.z / profile.cell))
 		if not _cells.has(key): _cells[key] = [PackedVector3Array(), PackedInt32Array(), PackedFloat32Array()]
 		_cells[key][0].append(at)
@@ -200,6 +212,7 @@ func plant(kind: String, rows: PackedFloat32Array) -> void:
 			if not _far_rows.has(block): _far_rows[block] = []
 			_far_rows[block].append([pose, variants[v].far, variants[v].side])
 		_count += 1
+	for v in variants.size(): foot.plant(made.trunks[v], feet[v])
 
 
 func finish() -> void:
@@ -286,6 +299,7 @@ static func _panes() -> ArrayMesh:
 ## Call every drawn frame. Most calls only tell the shaders where the eye is.
 func update(eye: Vector3) -> void:
 	if profile.is_empty(): return
+	foot.follow(eye)
 	for mat in _materials: mat.set_shader_parameter("eye", eye)
 	if _sorts >= 0 and WorkerThreadPool.is_task_completed(_sorts): _lay()
 	# Begun before the room that it leaves is used up, since the eye goes on meanwhile.

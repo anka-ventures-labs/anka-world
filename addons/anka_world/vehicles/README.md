@@ -41,9 +41,9 @@ By night a cabin gets the town's light from the rig, and the street lamps' if th
 | `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
 | `../dressing/` | Finishes by name, from the sheet: paint, trim, glass, lamps, seats. `bodywork.gd` here only leads there |
 | `cabin.gd` | The light that comes in through the glass, seats, steering wheel, screen |
-| `ground_shade` | The dark under and beside it that no shadow map gives a car in the shade of a house or by night. Whole without any screen effect. `car.under`, by itself |
 | `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
 | `distant.gd`, `distant_plate` | All cars of a folder that are some way off in one draw, with paint, lamps and number. `fleet.gd` uses it |
+| `car.under` | The dark under and beside a whole car, `lighting/foot.gd`, which light copies have too. `Car.shaded(sheet)` has its numbers |
 | `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
 | `chassis.gd`, `../surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |

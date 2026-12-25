@@ -16,6 +16,7 @@ extends Node3D
 
 const Folder := preload("../vehicles/folder.gd")
 const Paving := preload("../paving/paving.gd")
+const Foot := preload("../lighting/foot.gd")
 const Seams := preload("../paving/seams.gd")
 const Threads := preload("../threads.gd")
 const Fronts := preload("../fronts/fronts.gd")
@@ -58,6 +59,8 @@ var counted := {}
 var _folder := ""
 ## Small things near the eye.
 var near := Gather.new()
+## The dark at the foot of posts and tubs. Trunks and vehicles have their own.
+var foot := Foot.new()
 var _spill := ShaderMaterial.new()
 var _glows: Array = []
 var _trays := ShaderMaterial.new()
@@ -259,6 +262,8 @@ func _stand(rule: Dictionary) -> void:
 	add_child(near)
 	near.look = ware
 	near.reach = 75.0 * small
+	add_child(foot)
+	for kind in [["lamp", Kit.lamp(_style("lamp"))], ["pole", Kit.cable_pole(_style("pole"))], ["bollard", Kit.bollard(_style("bollard"))], ["tub", Kit.tub(_style("tub"))]]: foot.plant(Foot.upright_as(kind[1]), poses(kind[0]))
 	near.add(Kit.bin(_style("bin")), poses("bin"))
 	near.add(Kit.bollard(_style("bollard")), poses("bollard"))
 	near.add(Kit.tub(_style("tub")), poses("tub"))
@@ -543,6 +548,7 @@ func follow(eye: Vector3) -> void:
 	grove.update(eye)
 	if near.is_inside_tree(): near.follow(eye)
 	lamps.update(eye)
+	foot.follow(eye)
 	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)
 	if mirror: mirror.about(eye, _bright + maxf(_wet, 0.0))
@@ -554,5 +560,6 @@ func fill(eye: Vector3) -> void:
 	grove.update(eye)
 	if near.is_inside_tree(): near.fill(eye)
 	lamps.update(eye)
+	foot.follow(eye)
 	if lawn.is_inside_tree(): lawn.update(eye)
 	_sweep(eye)

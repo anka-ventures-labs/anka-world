@@ -158,8 +158,8 @@ func stays_down(car: Car, name: String) -> void:
 				return
 	check(low > 0.005, name + "it dives when it brakes, %.4f" % low)
 	# The dark under it stays on the road, though the body dives, and reaches under every tyre but not far beyond the car.
-	var dark := car.under.get_aabb()
-	check(car.under.transform.is_equal_approx(Transform3D()) and absf(dark.position.y - 0.02) < 0.001, name + "its shade lies on the road")
+	var dark := car.under.custom_aabb
+	check(car.under.transform.is_equal_approx(Transform3D()) and dark.has_point(Vector3(0, 0.15, 0)) and dark.has_point(Vector3(0, -0.15, 0)), name + "its shade falls on road and kerb")
 	for part in car.sheet.parts.values():
 		if part.role == "wheel": check(absf(part.pivot[0]) < dark.end.x and part.pivot[2] > dark.position.z and part.pivot[2] < dark.end.z, name + "a tyre stands outside the shade")
 	# A bus takes sky from three metres of road beside it.
