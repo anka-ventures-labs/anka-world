@@ -24,7 +24,7 @@ void vertex() {
 	v_size = size;
 	vec3 along = normalize(MODEL_MATRIX[0].xyz);
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_along = vec2(dot(v_world, along), v_world.y);
+	v_along = vec2(dot(v_world - vec3(anka_front_zero.x, 0.0, anka_front_zero.y), along), v_world.y);
 	if (last.z < 0.5) {
 		// Cells far from the eye are drawn by the shell.
 		vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
@@ -42,7 +42,8 @@ void fragment() {
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 	vec3 n = NORMAL;
 	float level = abs(dot(n, up));
-	vec2 m = level > 0.75 ? v_world.xz : vec2(dot(v_world, normalize(cross((INV_VIEW_MATRIX * vec4(up, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + vec3(1e-5))), v_world.y);
+	vec3 own = v_world - vec3(anka_front_zero.x, 0.0, anka_front_zero.y);
+	vec2 m = level > 0.75 ? own.xz : vec2(dot(own, normalize(cross((INV_VIEW_MATRIX * vec4(up, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(n, 0.0)).xyz) + vec3(1e-5))), v_world.y);
 	float pixel = max(length(dFdx(v_world)), length(dFdy(v_world)));
 	vec4 t0 = texelFetch(anka_front_kinds, ivec2(0, v_what.z), 0), t4 = texelFetch(anka_front_kinds, ivec2(4, v_what.z), 0), t6 = texelFetch(anka_front_kinds, ivec2(6, v_what.z), 0), t7 = texelFetch(anka_front_kinds, ivec2(7, v_what.z), 0);
 	// A shutter that is up shows the shop behind it, without a pane.

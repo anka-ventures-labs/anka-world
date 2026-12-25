@@ -272,4 +272,4 @@ def main(work):
     print("PASS houses from two surveys")
 
 
-main(sys.argv[1])
+if __name__ == "__main__": main(sys.argv[1])
