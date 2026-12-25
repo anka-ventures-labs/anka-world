@@ -157,10 +157,12 @@ def grade(ground, town, made, rules):
     shapely.prepare(beside)
     own |= shapely.intersects(beside, boxes) & shapely.covers(town.box, boxes)
     decks = [(r, line) for r, line, over in parts if over]
+    bridged = np.zeros(boxes.shape, bool)
     for road, line in decks:
         back = min(cell * 1.5, line.length / 3)
         under = substring(line, back, line.length - back).buffer(road.half + how["beside"], cap_style="flat")
-        own &= ~shapely.intersects(under, boxes)
+        bridged |= shapely.intersects(under, boxes)
+    own &= ~bridged
     # Nothing of the ground comes through a bridge.
     free = np.ones(raw.shape, bool)
     for a in (slice(None, -1), slice(1, None)):
@@ -168,5 +170,12 @@ def grade(ground, town, made, rules):
     land = np.where(free & ~np.isnan(deck), np.minimum(np.where(np.isnan(deck), 0, land), deck - how["deck"]), land)
     # Where both draw, both have the height of the road, or there is a step between them at the end of a bridge.
     land = np.where(free, land, street)
+    # The two meet in steps under a bridge that runs aslant, and a cell of the landscape with three corners there would lie in the road. It stays a foot below it, where the road covers that.
+    hides = np.zeros(raw.shape, bool)
+    for a in (slice(None, -1), slice(1, None)):
+        for b in (slice(None, -1), slice(1, None)): hides[a, b] |= bridged
+    hides &= ~free
+    if hides.any(): hides[hides] = shapely.contains(join([r.strip(max(r.half - 0.2, 0.1)) for r in roads.values()]), spots[hides])
+    land = np.where(hides, street - 0.35, land)
     town.own = join([*boxes[own], *(r.strip(r.half) for r in roads.values() if spans(r))]).intersection(town.box)
     return street, land, own, found

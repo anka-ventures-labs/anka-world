@@ -85,8 +85,13 @@ class Coast:
         ground = np.where((np.abs(x - self.road(z)) * np.cos(np.arctan(np.gradient(self.road(v)))[:, None]) < WIDE / 2)[..., None], 0.11, self.tone)
         self.sun = (40, 130)
         light = lit(up, self.sun, 0.35) / (towards(self.sun)[1] + 0.35)
+        # A bank in deep shadow beside the road, and as much of a dark wood.
+        self.deep = np.hypot(x - self.road(z) - 16, z + 200) < 9
+        self.wood = np.hypot(x - self.road(z) - 16, z - 200) < 9
+        light = np.where(self.deep, 0.06, light)
+        ground = np.where(self.wood[..., None], [0.012, 0.02, 0.008], ground)
         out = shown(np.clip(ground * light[..., None], 0, 1))
-        infra = shown(np.clip(np.where(z > 0, 0.5, 0.3) * light, 0, 1))
+        infra = shown(np.clip(np.where(self.wood, 0.1, np.where(z > 0, 0.5, 0.3)) * light, 0, 1))
         Image.fromarray(np.rint(np.dstack([out, infra]) * 255).astype("u1")).save(self.at / "photo.png")
 
 
@@ -127,6 +132,38 @@ def walls(folder):
     assert long > 330, ("a pavement ends without a wall", long)
 
 
+def aslant(folder, turn, cell):
+    """A bridge that runs aslant to the grid of the ground: nowhere does the landscape come through the road."""
+    plane = Plane(-33.0, 18.0)
+    (folder / "map").mkdir(parents=True)
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    degrees = lambda t: (plane.lat - t * s / plane.north, plane.lon + t * c / plane.east)
+    way = lambda i, more="": f'<way id="{i}"><nd ref="{i}"/><nd ref="{i + 1}"/><tag k="highway" v="primary"/><tag k="lanes" v="2"/>{more}</way>'
+    (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(f'<node id="{k + 1}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(map(degrees, (-120, -31, 31, 120))))
+        + way(1) + way(2, '<tag k="bridge" v="yes"/><tag k="layer" v="1"/>') + way(3) + "</osm>")
+    south, west, north, east = plane.lat - 90 / plane.north, plane.lon - 90 / plane.east, plane.lat + 90 / plane.north, plane.lon + 90 / plane.east
+    (folder / "map/map.json").write_text(json.dumps({"box": [south, west, north, east], "credit": "Nobody, it is invented"}))
+    v = np.arange(-104, 105, cell)
+    x, z = np.meshgrid(v, v)
+    # A gorge across the road, 14 metres deep, whose banks are as high as the road.
+    np.savez_compressed(folder / "map/heights.npz", height=(50 - 14 * np.clip(1.4 - np.abs(x * c + z * s) / 24, 0, 1)).astype("f4"), at=np.array([-104.0, -104.0]), step=np.float64(cell))
+    build.build(folder / "map", folder / "town", {"country": True, "side": "right"}, {"heights": {"way/2": [[*degrees(t)[::-1], 50.0] for t in range(-31, 32, 2)]}})
+    book = json.loads((folder / "town/town.json").read_text())
+    land, own = heights.unpack(book["land"], (folder / "town/land.bin").read_bytes())
+    worst = -math.inf
+    for t in np.arange(-60, 60, 0.25):
+        for o in np.linspace(-3.0, 3.0, 13):
+            u, w = ((p - book["land"][k]) / cell for p, k in ((t * c - o * s, "x"), (t * s + o * c, "z")))
+            i, j = int(u), int(w)
+            if own[j, i]: continue
+            u, w, q = u - i, w - j, land[j:j + 2, i:i + 2]
+            # A cell is two triangles, cut one way or the other.
+            one = q[0, 0] + u * (q[0, 1] - q[0, 0]) + w * (q[1, 0] - q[0, 0]) if u + w < 1 else q[1, 1] + (1 - u) * (q[1, 0] - q[1, 1]) + (1 - w) * (q[0, 1] - q[1, 1])
+            two = q[0, 0] + (u * (q[0, 1] - q[0, 0]) + w * (q[1, 1] - q[0, 1]) if u > w else w * (q[1, 0] - q[0, 0]) + u * (q[1, 1] - q[1, 0]))
+            worst = max(worst, one - 50, two - 50)
+    assert -20 < worst < -0.03, ("the landscape comes through the road of a bridge", turn, worst)
+
+
 def judge(coast):
     at, plane = coast.at, coast.plane
     coast.maps()
@@ -143,7 +180,13 @@ def judge(coast):
     (at / "map/changes.json").write_text(json.dumps(found))
 
     plan = {"photo": str(at / "photo.png"), "map": str(at / "map"), "area": {"at": [-HALF, -HALF]}, "step": 1, "erase": {"primary": 6}, "bridges": 8, "water": 0.0, "sun": coast.sun}
-    seen = colour.colour(plan)
+    # Of ground in deep shadow the photograph tells nothing. A dark wood is dark.
+    left, seen = colour.colour(plan), colour.colour({**plan, "shade": 0.03})
+    of = lambda picture, where: linear(picture[..., :3] / 255.0)[where].mean() / coast.tone[where].mean()
+    assert of(left, coast.deep) < 0.2, ("the test has no shadow", of(left, coast.deep))
+    lit_there = of(seen, ndimage.binary_dilation(coast.deep, iterations=12) & ~ndimage.binary_dilation(coast.deep, iterations=4))
+    near(of(seen, coast.deep) / lit_there, 1, 0.15, "ground in deep shadow is black")
+    near(of(seen, coast.wood) / of(left, coast.wood), 1, 0.05, "a dark wood is taken for a shadow")
     Image.fromarray(seen).save(at / "ground.webp", quality=88, exact=True)
     bare = linear(seen[..., :3] / 255.0)
     v = np.arange(-HALF, HALF) + 0.5
@@ -179,7 +222,11 @@ def judge(coast):
         for b in (slice(None, -1), slice(1, None)): corners[a, b] |= own
     j, i = np.nonzero(corners)
     gx, gz = made["x"] + i * made["cell"], made["z"] + j * made["cell"]
-    assert np.abs(street(gx, gz) - land(gx, gz)).max() < 0.002, ("a step between road and ground", np.abs(street(gx, gz) - land(gx, gz)).max())
+    # Only where the bridge begins and the asphalt lies on top may the ground stay below it.
+    step = street(gx, gz) - land(gx, gz)
+    hidden = (np.abs(gx - np.array([coast.road(z) for z in gz])) < 3.5) & (np.abs(np.abs(gz) - coast.gorge) < 16) & (step > 0)
+    assert np.abs(step[~hidden]).max() < 0.002, ("a step between road and ground", np.abs(step[~hidden]).max())
+    assert step.max() < 0.4 and (step > 0.002).sum() < 12, ("the ground lies far below the road", step.max(), (step > 0.002).sum())
     middle = np.array([[coast.road(z), z] for z in np.linspace(-coast.gorge * 0.8, coast.gorge * 0.8, 9)])
     assert np.abs(street(*middle.T) - DECK).max() < 0.4, ("the deck is not as measured", street(*middle.T))
     near(float(land(coast.road(0), 0)), 6, 4, "the gorge is filled under the bridge")
@@ -435,6 +482,7 @@ if __name__ == "__main__":
     folder = Path(sys.argv[1])
     small(folder / "small")
     walls(folder / "walls")
+    for turn, cell in ((35, 2.0), (128, 4.0), (0, 2.0), (57, 2.0)): aslant(folder / f"aslant{turn}", turn, cell)
     bays()
     undergrowth()
     trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]

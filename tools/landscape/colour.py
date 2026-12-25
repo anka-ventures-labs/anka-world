@@ -10,6 +10,8 @@ road was, since roads are drawn on their own, and brings the colours to what suc
   bridges  metres beside bridges that go, with their shadows: 14
   sun      where the light came from, [height above the horizon, direction from north by east], in degrees. Without it, it is worked out from how slopes differ
   reflects how bright the brightest ground is, 0.42 of all light for dry sand. Photographs of the air are stretched for the eye, and come out twice as bright
+  shade    ground without plants that is darker than this, of all light, lies in a deep shadow, of which a photograph tells nothing. It takes the colour of the
+           nearest ground in the light: 0.03, a quarter of what dark soil reflects. Without it the shadow stays
 
 Files are found from the folder of PLAN.json. Prints the sun that it found and how well that explains the picture. Needs numpy, scipy, Pillow and shapely.
 """
@@ -86,19 +88,34 @@ def colour(plan):
     out = np.empty((rows, columns, 3), "f4")
     for band in range(3): out[..., band] = table[raw[..., band]] / shade
     del shade
-    # Roads and bridges.
+    brightest = lambda: np.percentile(out[:: k, :: k][:r, :c][y > water + 1], 99.5)
+    green = None
+    if raw.shape[2] > 3:
+        red, infra = table[raw[..., 0]], table[raw[..., 3]]
+        green = np.clip(((infra - red) / (infra + red + 1e-4) - 0.15) / 0.5, 0, 1)
+        del red, infra
+    # Roads and bridges, and what lies in deep shadow.
+    gone = np.zeros((rows, columns), bool)
     if plan.get("erase") or plan.get("bridges"):
         wide = lambda tags: plan.get("bridges", 0) if bridged(tags) else plan.get("erase", {}).get(tags["highway"], 0)
-        out = nearest(out, under(folder, (rows, columns), (x0 + step / 2, z0 + step / 2), step, wide))
-    top = np.percentile(out[:: k, :: k][:r, :c][y > water + 1], 99.5)
+        gone |= under(folder, (rows, columns), (x0 + step / 2, z0 + step / 2), step, wide)
+    if plan.get("shade"):
+        dark = out.mean(-1) < plan["shade"] * brightest() / plan.get("reflects", 0.42)
+        if green is not None: dark &= green < 0.35
+        # The sea is dark by itself.
+        dark &= ndimage.zoom((y > water + 1).astype("u1"), (rows / r, columns / c), order=0, mode="nearest", grid_mode=True)[:rows, :columns] > 0
+        print(f"{dark.mean():.1%} lies in deep shadow")
+        # Its edge is half in the light.
+        gone |= ndimage.binary_dilation(dark, iterations=max(1, round(1 / step)))
+        del dark
+    if gone.any(): out = nearest(out, gone)
+    del gone
+    top = brightest()
     done = np.empty((rows, columns, min(raw.shape[2], 4)), "u1")
     byte = lambda v: np.rint(v * 255).astype("u1")
     for band in range(3): done[..., band] = byte(shown(np.clip(out[..., band] * np.float32(plan.get("reflects", 0.42) / top), 0, 1)))
     del out
-    if raw.shape[2] > 3:
-        red, infra = table[raw[..., 0]], table[raw[..., 3]]
-        green = np.clip(((infra - red) / (infra + red + 1e-4) - 0.15) / 0.5, 0, 1)
-        done[..., 3] = byte(green)
+    if green is not None: done[..., 3] = byte(green)
     return done
 
 

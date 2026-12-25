@@ -11,7 +11,7 @@ A stretch of road through hills or along a coast, out of surveys and photographs
 | 4 | `tools/streets/straighten.py` | Corrections that lay the map's roads where the photograph has them, under their yellow line if there is one (`paint`). The deck of a bridge goes in as measured |
 | 5 | `tools/streets/build.py` with `"country": true` in the rules | Roads that lie in the ground as roads do, with cuts and banks, and `land.bin`, the ground around them |
 | 6 | `tools/streets/bridge.py` | An arch bridge from its measures, or a deck on beams and columns. `tools/streets/crossings.py`, before step 5, writes the plans of plain ones out of an inventory of bridges and the laser survey |
-| 7 | `colour.py` | The photograph without its sunlight and roads, as the colour of the ground |
+| 7 | `colour.py` | The photograph without its sunlight and roads, as the colour of the ground. With `shade`, what lies in deep shadow takes the colour beside it |
 | 8 | `growth.py` | Trees and scrub where a laser saw them, as high as it saw them. Crowns beside a road are as narrow as somebody would cut them, unless the kind is `lifted` over the lanes. `under` lets ferns and their like stand below the trees, in drifts, more of them on the shady side |
 | 9 | `tools/planting/grow.py` | The plants themselves, from scanned leaves |
 | 10 | `far.py` | Hills out to 24 km and their colour from a satellite |
