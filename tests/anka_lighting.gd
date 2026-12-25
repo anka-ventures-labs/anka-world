@@ -311,6 +311,8 @@ func _even(rig, afternoon: Vector3, label: String) -> void:
 	rig.sun_direction = afternoon
 	check(fills[["sun", true]] == fills[["sun", false]] and fills[["night", true]] == fills[["night", false]] and fills[["cloud", true]].is_equal_approx(Vector2.ONE), "%s: fill by an even sky: %s" % [label, fills])
 	check(rig.environment.sky.process_mode == Sky.PROCESS_MODE_REALTIME, label + " the sky is gathered in another way unasked")
+	rig.cover = 0.0
+	rig.update_light()
 	# Shade and light found on the screen: nobody has them unasked, and in a car, which has light of its own, they rest.
 	var e: Environment = rig.environment
 	check(not e.ssil_enabled and not e.ssao_enabled, label + " has shade from the screen unasked")
@@ -323,7 +325,27 @@ func _even(rig, afternoon: Vector3, label: String) -> void:
 	check(not e.ssil_enabled, label + " light from the screen in a car, asked for there")
 	rig.aboard(false)
 	check(e.ssil_enabled, label + " no light from the screen once one gets out")
+	# It goes with the day, without a step, and is off in the dark.
+	var before: float = e.ssil_intensity
+	var gone := false
+	var steps := 0.0
+	for i in 601:
+		var high := deg_to_rad(12.0 - i * 0.04)
+		rig.sun_direction = Vector3(cos(high), sin(high), 0.0)
+		rig._solved = Vector3.INF
+		rig.update_light()
+		var now: float = e.ssil_intensity if e.ssil_enabled else 0.0
+		steps = maxf(steps, absf(now - before) if i else 0.0)
+		check(now <= before + 1e-6, label + " more light from the screen as it gets darker")
+		gone = gone or now == 0.0
+		before = now
+	check(gone and before == 0.0 and steps < 0.12, "%s light from the screen by night %s, largest step %s" % [label, before, steps])
+	rig.sun_direction = afternoon
+	rig._solved = Vector3.INF
+	rig.update_light()
+	check(e.ssil_enabled, label + " no light from the screen the next day")
 	rig.depth("none")
+	rig.update_light()
 	check(not e.ssil_enabled, label + " light from the screen that nobody wants")
 	var evenly = rig.get_script().new()
 	root.add_child(evenly)

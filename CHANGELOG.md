@@ -944,7 +944,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 
 - `finish.sky(rig)` turns on what the lighting has for depth, `rig.depth("full")`: light and shade that things throw at each other, found on the screen (SSIL). On 18 spots of a yard under a closed sky, against traced light (`tests/yard.json`, `tests/anka_depth_views.gd`),
   a town without any shade was off by 0.36 of the open sky on the mean, with its field shade alone by 0.26, and now by 0.11. `--middle` has it too, `--cheap` has not. A place that sets its own says `finish.depth = "own"` before `sky()`. Asked for: `"both"` adds a second, finer shade (SSAO), which
-  made no difference on those spots. In a car it rests, since the cabin has light of its own.
+  made no difference on those spots. In a car it rests, since the cabin has light of its own. It fades with the day and is off in the dark: a street lit by lamps looked the same without it.
 - It costs 42 MB on the card at 1280 x 720. Drawn in software it was the dearest part of a picture without much in it, 330 ms beside 257 for all else, SSAO half of that. Nobody has measured it on a real card. Drop it first if a place is too slow: `finish.depth = "light"`.
 - Plants, street furniture, lawns and walkers stand in the shade of the houses round them, as ground and fronts do since long: the same map of the town, which nobody had handed them.
 - A wall keeps its own half of the sky. The map says how much of it the ground sees, and at the foot of a wall the wall itself takes half. So wall feet were too dark by a fifth.
