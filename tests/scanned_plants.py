@@ -13,7 +13,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tools.planting import adopt, draw, grow, scan  # noqa: E402
+from tools.planting import adopt, draw, grow, scan, turf  # noqa: E402
 
 LEANS = np.array([0.0, 0.6, 0.8])
 
@@ -164,6 +164,13 @@ def main(folder):
     # A clipped hedge has round shoulders: nothing stands in the corner of its box.
     hedge = grow.hedge(KINDS["clipped"], 1).mid[grow.LEAF].arrays()[0]
     assert not ((np.abs(hedge[:, 2]) > 0.24) & (hedge[:, 1] > 0.49)).any() and hedge[:, 1].max() > 0.49, "a square hedge"
+    # Turf: every strip has grass that stands on its lower edge, and the mean of its green is told.
+    strips = folder / "turf.json"
+    strips.write_text(json.dumps({"wide": 0.3, "high": 0.12, "rows": [{"scan": "oak", "tufts": 5, "size": [0.02, 0.04], "kinds": {"oak": 1}}]}))
+    turf.main(strips, scans, out)
+    told, page = json.loads((out / "turf.json").read_text()), cv2.imdecode(np.fromfile(out / "turf.bin", np.uint8), cv2.IMREAD_UNCHANGED)
+    assert page.shape == (128 * told["down"], 256 * told["across"], 4) and len(told["means"]) == told["down"]
+    for k in range(told["across"]): assert page[100:, k * 256:k * 256 + 256, 3].max() > 128 and page[:40, k * 256:k * 256 + 256, 3].max() < 128, "turf that floats or is as tall as its strip"
     return len(KINDS)
 
 
