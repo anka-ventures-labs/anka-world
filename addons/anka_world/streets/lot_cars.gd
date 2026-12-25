@@ -14,6 +14,7 @@ extends Node3D
 ##
 ## `kinds` are the models that lot.parked chose among: {"folder": of the car, "paint": Color or name, "share": how common}. A folder needs body and far copy.
 
+const Underfoot := preload("../underfoot.gd")
 const Car := preload("../vehicles/car.gd")
 const Distant := preload("../vehicles/distant.gd")
 
@@ -130,7 +131,7 @@ func beside(rows: Array, shelf: String, footing, plates := {}) -> void:
 		var sheet: Dictionary = Car.sheet_of(folder)
 		var size: Array = sheet.size
 		var flat := Transform3D(Basis(Vector3.UP, row.yaw), Vector3(row.at[0], 0.0, row.at[1]))
-		stand.append({"at": footing.ride(flat, Car.axles(sheet), size[1] * 0.84), "model": kinds.size(), "stall": i})
+		stand.append({"at": Underfoot.ride(footing, flat, Car.axles(sheet), size[1] * 0.84), "model": kinds.size(), "stall": i})
 		kinds.append({"folder": folder, "paint": row.get("paint", "#dfe1e2")})
 	setup(stand, kinds, plates)
 	_footing = footing
