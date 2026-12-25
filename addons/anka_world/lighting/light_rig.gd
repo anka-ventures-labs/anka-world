@@ -97,7 +97,20 @@ const DEFAULTS := {
 	"exposure": Vector2(1.22, 1.0),
 }
 
+## See depth(). `thrown`: metres that light and shade reach from one thing to the next on the screen, and how strong. `shade`: metres, how strong, how much of it in fine corners, and how much of the
+## sun it takes too. The numbers were found by eye on a coast road. On 18 spots of a yard under a closed sky, against traced light (tests/yard.json), field shade as towns have it was off by 0.26 of the
+## open sky on the mean, with `thrown` by 0.11, and `shade` besides changed nothing worth its price.
+const DEPTH := {
+	"full": {"thrown": [2.6, 1.25]},
+	"middle": {"thrown": [2.6, 1.25]},
+	"light": {},
+	"both": {"thrown": [2.6, 1.25], "shade": [0.65, 1.65, 0.8, 0.24]},
+	"none": {},
+}
+
 var profile: Dictionary
+var _thrown := false
+var _aboard := false
 var model: Atmosphere
 var sun := DirectionalLight3D.new()
 var environment := Environment.new()
@@ -212,6 +225,31 @@ func setup(overrides: Dictionary = {}, sky_shader: Shader = null) -> void:
 	environment.fog_aerial_perspective = 0.0 if profile.distance > 0.0 else 1.0
 	environment.fog_sky_affect = 0.0
 	environment.fog_enabled = profile.distance > 0.0
+
+
+## Shade where things meet and light that they throw at each other, out of what is on the screen: under cars and tables, in corners, below balconies. Without it a town is flat, however well its
+## walls are lit. "full", "middle", or "light", which has none, and "both" for a second, finer shade besides. Nobody has it unasked: finish.gd asks for its places.
+func depth(level: String) -> void:
+	if not DEPTH.has(level): push_error("No such depth: " + level)
+	var row: Dictionary = DEPTH.get(level, {})
+	environment.ssao_enabled = row.has("shade")
+	if row.has("shade"):
+		environment.ssao_radius = row.shade[0]
+		environment.ssao_intensity = row.shade[1]
+		environment.ssao_detail = row.shade[2]
+		environment.ssao_light_affect = row.shade[3]
+	_thrown = row.has("thrown")
+	environment.ssil_enabled = _thrown and not _aboard
+	if _thrown:
+		environment.ssil_radius = row.thrown[0]
+		environment.ssil_intensity = row.thrown[1]
+
+
+## While the eye sits in a car or a room that has light of its own. Light thrown by what is on the screen leaves dark specks there, where a bright pane meets a dim lining.
+func aboard(sits: bool) -> void:
+	if sits == _aboard: return
+	_aboard = sits
+	if _thrown: environment.ssil_enabled = not sits
 
 
 ## Cloud decks from tools/cloud_deck.py, with mipmaps. Either may be null.

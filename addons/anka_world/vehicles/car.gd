@@ -561,6 +561,7 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 
 ## The cabin's daylight, from the light rig that lights the place. At the wheel the eye opens to it.
 func light(rig, ground := Vector3.ONE * 0.2) -> void:
+	if rig.has_method("aboard"): rig.aboard(_sat)
 	if not cabin: return
 	var toward: Vector3 = global_basis.inverse() * rig.sun.global_basis.z
 	cabin.daylight(rig.sky_light(), rig.sun_light(), toward, rig.sun.visible, ground)

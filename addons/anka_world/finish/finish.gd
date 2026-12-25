@@ -40,6 +40,8 @@ const MIDDLE := {"shade_trees": 55.0, "near": 20.0, "mid": 75.0, "fronts": 62.0,
 var cheap := false
 ## The way between: everything is there, and gives way nearer to the eye. Also before open().
 var middle := false
+## Shade in corners and light thrown from wall to wall, lighting/light_rig.gd depth(): as strong as the two above say, or one of its words, or "own" where a place sees to it itself. Before sky().
+var depth := ""
 var book := {}
 var how := {}
 var paving := Paving.new()
@@ -482,6 +484,8 @@ func sky(rig: Node3D, decks := "res://assets/skies/decks") -> void:
 	rig.profile.night_glow = colour(how.night.glow)
 	rig.profile.bounce_night = Color(how.night.fill[0])
 	rig.profile.bounce_energy = Vector2(how.night.fill[1], rig.profile.bounce_energy.y)
+	# A place that has set its own keeps it.
+	if depth != "own": rig.depth(depth if depth else "light" if cheap else "middle" if middle else "full")
 	if ResourceLoader.exists(decks + "/low.webp"): rig.set_clouds(load(decks + "/low.webp"), load(decks + "/high.webp"))
 
 
