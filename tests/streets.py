@@ -183,6 +183,27 @@ def judge(folder, out, rules, at, sloping):
     return report
 
 
+def surveyed_roofs(folder, out, rules, at):
+    """Houses take their height from a laser where the map says none: past a crown over a corner, and not from a wood above, nor from bare ground where a house is to come."""
+    x, z = np.meshgrid(np.arange(-240.0, 241, 2), np.arange(-240.0, 241, 2))
+    a, b = at(1, 0), at(0, 1)
+    u, v = x * a[0] + z * a[1], x * b[0] + z * b[1]
+    of = lambda x0, z0, w, d, by=0: (u > x0 - by) & (u < x0 + w + by) & (v > z0 - by) & (v < z0 + d + by)
+    roof = np.where(of(12, 14, 20, 20), 5.2, 0.1) + np.where(of(12, 14, 7, 7, 1), 9.0, 0) + np.where(of(-90, 10, 30, 12), 20.0, 0)
+    tell = lambda more: {h["id"]: (h["height"], h["known"]) for h in (builder.build(folder, out, {**rules, "above": "../above.npz"}, more), json.loads((out / "buildings.json").read_text()))[1]}
+    np.savez(folder.parent / "above.npz", height=roof, at=[-240, -240], step=2.0)
+    got = tell(None)
+    assert got["way/8"] == (5.2, "laser") and got["way/6"] == (11, "height") and got["way/7"][1] == "levels" and got["way/9"][1] == "guess", got
+    np.savez(folder.parent / "above.npz", height=np.where(of(12, 14, 20, 20, 9), 26.0, 0) + np.where(of(-60, 51.7, 16, 6, 3), 3.4, 0), at=[-240, -240], step=2.0)
+    got = tell(None)
+    assert got["way/8"][1] == "guess" and got["way/9"] == (3.4, "laser"), got
+    # A survey that ends at the first metres of a house does not know how high it is.
+    np.savez(folder.parent / "above.npz", height=np.where(of(12, 14, 20, 20), np.where(of(12, 14, 20, 4), 5.2, np.nan), 0.1), at=[-240, -240], step=2.0)
+    assert tell(None)["way/8"][1] == "guess", "a corner tells for the whole house"
+    (folder.parent / "above.npz").unlink()
+    refuses(lambda: tell(None), "above.npz")
+
+
 def lanes_of(out): return json.loads((out / "network.json").read_text())["lanes"]
 
 
@@ -321,6 +342,8 @@ if __name__ == "__main__":
     (work / "hill/heights.json").write_text(json.dumps(grid))
     judge(work / "hill", work / "town_left", dict(side="left"), at, True)
 
+    surveyed_roofs(work / "level", work / "town_roofs", dict(side="right"), lambda x, z: (x, z))
+    surveyed_roofs(work / "hill", work / "town_roofs", dict(side="left"), at)
     refuses(lambda: builder.build(work / "level", work / "none"), "which side")
     refuses(lambda: builder.build(work / "level", work / "none", dict(side="right"), dict(remove=["way/77"])), "way/77")
     refuses(lambda: query([10, 10, 11, 11]), "less")

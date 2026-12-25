@@ -3,6 +3,7 @@
 #include "../roadside/lamplight.gdshaderinc"
 
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+// The way each spot faces, and in alpha 1 for a leaf and 0.5 for wood.
 uniform sampler2D faces : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec2 cells = vec2(6.0, 8.0);
 uniform vec3 through = vec3(0.34, 0.42, 0.12);
@@ -65,16 +66,19 @@ void fragment() {
 	if (!anka_mine(share, FRAGCOORD.xy)) discard;
 	vec4 leaf = texture(map, UV);
 	float smaller = max(textureQueryLod(map, UV).x, 0.0);
-	ALBEDO = leaf.rgb * tint;
+	vec4 facing = texture(faces, UV);
+	float green = clamp(facing.a * 2.0 - 1.0, 0.0, 1.0);
+	ALBEDO = leaf.rgb * mix(vec3(1.0), tint, green);
 	ALPHA = clamp(leaf.a * (1.0 + 0.3 * smaller), 0.0, 1.0);
 	// Not ALPHA_ANTIALIASING_EDGE: that would draw all leaves among the transparent things, at twice the price. README.md has the numbers.
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
-	vec3 n = texture(faces, UV).rgb * 2.0 - 1.0;
+	vec3 n = facing.rgb * 2.0 - 1.0;
+	vec3 passes = through * green;
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(normalize(right * n.x + up * n.y + out_ * (n.z + 1e-3)), vec3(0.0, 1.0, 0.0), level), 0.0)).xyz);
-	BACKLIGHT = ALBEDO * through;
+	BACKLIGHT = ALBEDO * passes;
 	float under = 0.5 - 0.5 * normalize(right * n.x + up * n.y + out_ * (n.z + 1e-3)).y;
-	EMISSION = ALBEDO * (vec3(0.8) + 4.0 * through) * 0.55 * mix(0.3, 1.0, under) * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
-	EMISSION += ALBEDO * (0.35 + 1.6 * through) * daylight * 0.22 * mix(0.35, 1.0, under);
+	EMISSION = ALBEDO * (vec3(0.8) + 4.0 * passes) * 0.55 * mix(0.3, 1.0, under) * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
+	EMISSION += ALBEDO * (0.35 + 1.6 * passes) * daylight * 0.22 * mix(0.35, 1.0, under);
 	ROUGHNESS = mix(0.6, 1.0, level);
 	SPECULAR = 0.2 * (1.0 - level);
 #ifdef ANKA_AIR_BEFORE

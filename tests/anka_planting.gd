@@ -42,6 +42,9 @@ func grove(folder: String) -> void:
 		for i in 40: rows.append_array([place[0].x + i * 5.0, place[0].y, place[0].z, i * 0.7, 1.0])
 		for kind in ["round", "feather", "row"]: plants.plant(kind, rows)
 		plants.finish()
+		var stems := plants.materials().filter(func(m): return m.shader.resource_path.ends_with("stem.gdshader") and m.get_shader_parameter("scan") != null)
+		# Near and a street away, and each once more for its shade.
+		expect(stems.size() == 4 and stems.all(func(m): return is_equal_approx(m.get_shader_parameter("metres"), 1.4)), "A plant with bark of its own does not wear it, or another one does")
 		plants.update(place[0])
 		var got := plants.counts()
 		var near: float = plants.profile.near + plants.profile.step

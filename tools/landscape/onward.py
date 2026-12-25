@@ -259,7 +259,7 @@ def plans(one, plane, line, plan, ask=sheets):
         "ground.json": {"model": plan.get("models", []) + coarse(box), "frame": frame, "grid": grid},
         "aerial.json": {**naip, "area": area, "step": 1, "bands": [1, 2, 3, 4]},
         "aerial_fine.json": {**naip, "area": {"at": low, "size": [high[0] - low[0], high[1] - low[1]]}, "step": 0.4, "bands": [1, 2, 3]},
-        "map/rules.json": style.get("rules", {}),
+        "map/rules.json": {**style.get("rules", {}), **({"above": f"../{build}/growth.npz"} if laser and "growing" in style else {})},
         "roads.json": merged({"map": "map", "photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "paint": {"photo": build + "/aerial_fine.png", "area": {"at": low}, "step": 0.4, "roads": ["primary"]}}, style.get("roads", {})),
         "colour.json": merged({"photo": build + "/aerial.png", "area": {"at": area["at"]}, "step": 1, "map": "map", "water": water}, style.get("colour", {})),
     }

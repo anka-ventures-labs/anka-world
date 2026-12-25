@@ -235,7 +235,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   the wrong number. `tests/shader_names.py` looks for such names.
 - **Types are for threads as well.** A test crashed once in some fifty runs, in a function that only reads. Where Godot 4.7.2 does not know the types in `a - b` it notes how to do it the first time the line runs, in the script all threads share,
   and a second thread that comes in that moment calls an address that is not there yet. Three thousand functions of one untyped line, each called by eight threads, failed in 2 of 6 runs, and in none of 6 with types. In whatever `add_group_task` runs,
-  give a type to all that comes out of a Dictionary, an Array or a call on a plain Object. The crash report of macOS named the place: `otool` shows a call through an empty register.
+  give a type to all that comes out of a Dictionary, an Array or a call on a plain Object. The crash report of macOS named the place: `otool` shows a call through an empty register. It is [godotengine/godot#124010](https://github.com/godotengine/godot/issues/124010), and a fix is under way there.
 - **Without a screen, threads may not make meshes.** Godot's stand-in renderer loses count of them, and a test fails once in ten runs. Make the arrays on other threads and the mesh on the first.
 - **Work on other threads may not run in a node's own method.** Godot refuses to free an object while one of its methods runs elsewhere, and what it lent may be gone. Hand a static function copies and things that are counted.
 - **A bridge is two places on one spot.** Whatever asks by x and z alone gets the wrong one: getting out of a car, its handle, railings, other cars. Pass the height, and test each on the deck and below it.
@@ -329,3 +329,11 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   photograph: an edge that stays in its place is metal, one that moves is a mirrored roof. It gives sharp creases. It does not make another car of it.
 - **A switch that says off may not be all of it.** A stream ran at half speed for a day with the engine's drawing loop switched off. Reading a picture back leaves work behind, and the engine draws everything to get it done. Timing
   the parts found nothing. A stack sample of the running game, `sample PID 5` on a Mac, showed the same call at two places in ten seconds.
+- **A guess that suits one place is a mistake in the next.** Two to four storeys are right for a street in a town. Along a road through a wood it put blocks of flats beside the lodges, and nobody noticed, since the number was in no
+  list of the place. Look at the tallest things of every new piece from the road, and ask of each number that nobody measured where it came from.
+- **A thing that is stretched is stretched in all its parts.** A tree of twice its height has leaves of twice their length. When something looks like a toy, look at the size of its smallest part first.
+- **Let the surest sign lead, not correct.** A road was first looked for by its asphalt and then moved under its yellow line. In the shade of trees the first search went 9 m into the verge, and the line was out of reach
+  for the second. But first ask whose sign it is: beside a second road the only yellow line drew both roads onto itself. Ask the sharpest measure first and let the others fill in between. And measure the result again on the picture it came from: how far the finished road lies from the line that is still seen.
+- **What stands for a thing from afar has to be made of the same things.** A tree in one picture let the sun through its trunk as through its leaves. One in ten kinds showed it: the first with a long bare trunk.
+- **Beside each other only if all fit.** Three steps of a build at once wanted 12 GB on a computer with 8. Each needed a quarter of a minute alone, and together they had done nothing after four. Look at the memory of one
+  before starting three, and let a picture stay in bytes until it is worked on.

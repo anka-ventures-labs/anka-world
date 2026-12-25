@@ -110,6 +110,7 @@ def cut(road):
     assert read("aerial.json")["photo"] == ["https://nowhere.example/new.tif", "https://nowhere.example/part.tif"] and "2012" not in read("aerial.json")["about"], "not the newest photographs, or not the widest first"
     assert read("growth.json")["model"] == ["sign:https://nowhere.example/hag.tif"] and "SURVEY" in read("growth.json")["about"]
     assert read("growing.json")["green"] == 0.1 and json.loads((folder.parent / "three/growing.json").read_text())["green"] == 0.0, "what is said of one stretch counts for another"
+    assert (folder / "map" / read("map/rules.json")["above"]).resolve() == (folder / read("growing.json")["high"]).resolve(), "houses look for their heights where no survey lies"
     grid, own = read("ground.json")["grid"], made[1]["own"]
     assert grid["at"][side - 2] <= own[side - 2] - OVER and grid["at"][side - 2] + (grid["size"][side - 2] - 1) * grid["step"] >= own[side] + OVER, "one drives off the edge of what is known"
     assert read("ground.json")["model"] == ["best.tif"], "a sheet of the USGS for somewhere else"

@@ -149,16 +149,28 @@ func coast(folder: String, plants: String) -> void:
 	expect(floor_.get_shader_parameter("below_to") == 80.0 and is_equal_approx(floor_.get_shader_parameter("below_frame").z, 1.0 / growth.ground().size.x), "The ground does not know what is below its trees")
 	# The same squares side by side hold each plant once.
 	var trees := 0
+	var broad := 0.0
 	var bushes := 0
 	for i in range(-5, 5):
 		for j in range(-5, 5):
 			var part := Rect2(i * 90.0, j * 90.0, 90, 90)
 			var rows := growth.trees(part)
 			trees += rows.size() / Thicket.ROW
+			for n in range(6, rows.size(), Thicket.ROW): broad += rows[n]
 			bushes += growth.scrub(part).size() / Thicket.ROW
 			for n in range(0, rows.size(), Thicket.ROW):
 				expect(absf(rows[n + 2] - land.height_at(rows[n + 1], rows[n + 3])) < 0.7, "A tree floats, or is buried")
 	expect(trees == known.trees and bushes == known.scrub, "%d trees and %d bushes out of %d and %d" % [trees, bushes, known.trees, known.scrub])
+	expect(absf(broad / known.broad - 1.0) < 0.001, "Crowns %.1f m broad in all, and not %.1f: what is trimmed grows again" % [broad, known.broad])
+	# A file of version 1 has them as they were counted, and they are made broader here.
+	var old: Dictionary = read(folder.path_join("growth.json"))
+	old.version = 1
+	FileAccess.open(folder.path_join("growth1.json"), FileAccess.WRITE).store_string(JSON.stringify(old))
+	var first_kind := Growth.new()
+	expect(first_kind.open(folder.path_join("growth1.json"), land), "Plants of version 1 are refused")
+	var now := growth.trees(Rect2(-400, -400, 800, 800))
+	var then := first_kind.trees(Rect2(-400, -400, 800, 800))
+	for n in range(0, now.size(), Thicket.ROW): expect(is_equal_approx(then[n + 6], maxf(now[n + 6] * 1.15, now[n + 5] * 0.22)), "A crown of version 1 is not as broad as it was")
 	# Whoever has heights of a kind of their own may lend the ground as well.
 	var own := Plain.new()
 	expect(Growth.new().open(folder.path_join("growth.json"), own) and own.height_at(0, 0) == 3.0, "Heights of another kind are refused")

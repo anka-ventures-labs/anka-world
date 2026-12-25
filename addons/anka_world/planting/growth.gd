@@ -28,8 +28,8 @@ const TREE := 6
 
 func open(path: String, ground: Object) -> bool:
 	var sheet = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not sheet is Dictionary or sheet.get("version") != 1.0:
-		push_error("No growth of version 1 in " + path)
+	if not sheet is Dictionary or sheet.get("version") not in [1.0, 2.0]:
+		push_error("No growth of version 1 or 2 in " + path)
 		return false
 	var data := FileAccess.get_file_as_bytes(path.get_base_dir().path_join(sheet.file)).decompress(int(sheet.bytes), FileAccess.COMPRESSION_DEFLATE)
 	_columns = int(sheet.columns)
@@ -47,6 +47,9 @@ func open(path: String, ground: Object) -> bool:
 	_high = data.slice(0, cells)
 	_tone = data.slice(cells, cells + half)
 	_trees = data.slice(cells + half).to_float32_array()
+	# Version 1 has crowns as broad as they are counted from above. Since 2 the tool makes them ready, so that what it keeps out of the lanes stays out.
+	if sheet.version == 1.0:
+		for i in range(0, _trees.size(), TREE): _trees[i + 3] = maxf(_trees[i + 3] * 1.15, _trees[i + 2] * 0.22)
 	tall = sheet.kinds
 	low = sheet.scrub
 	below = sheet.get("floor", "")
@@ -80,7 +83,7 @@ func trees(part: Rect2) -> PackedFloat32Array:
 				if not part.has_point(Vector2(x, z)): continue
 				# On a slope the foot stands a little in the ground.
 				var y: float = _ground.height_at(x, z)
-				out.append_array([_trees[i + 4], x, y - 0.02 * _trees[i + 2] - 0.1, z, fposmod(x * 1.7 + z * 2.3, TAU), _trees[i + 2], maxf(_trees[i + 3] * 1.15, _trees[i + 2] * 0.22), _trees[i + 5]])
+				out.append_array([_trees[i + 4], x, y - 0.02 * _trees[i + 2] - 0.1, z, fposmod(x * 1.7 + z * 2.3, TAU), _trees[i + 2], _trees[i + 3], _trees[i + 5]])
 	return out
 
 
