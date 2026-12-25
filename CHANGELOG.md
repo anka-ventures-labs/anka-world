@@ -1050,3 +1050,12 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 
 - `tests/anka_country.gd`: its yard was its own open country and had no `floor_at`, which `underfoot.gd` asks for since the change before. Each was green by itself; together `country` failed on `main`. The yard lies in a steppe of its own now.
 - `tests/run.sh`: this part of `country` failed without a word. It shows what the engine said.
+## Cars stand on the road again · 25 December 2026
+
+- **Changes every car, bus and scooter without asking.** Seen from behind, a car seemed to float: the road under its tail kept 0.70 of its light where it had kept 0.36 before, and by night or in `light` nothing took the rest. On 25 December the dark under a car had been made lighter by what light found on the
+  screen added in a view from the side. That effect does not see an underside that the eye does not see, and it is off by night and in `light`.
+- The dark is right by itself now, wherever one looks from. It is made of what takes the sky from a spot, the body over it and the sides beside it, by the length, width and height in the sheet, in place of one curve for all. Beside the car the road is darker as well, since a side of 1.6 m takes half of the sky at its foot, and a bus reaches three metres.
+  With light found on the screen both together come out darker than traced, by 0.1 to 0.2 close to the body.
+- In the sun only the sky's share goes, so a road that the sun reaches beside a car loses little, and lamps give nothing back.
+- One quad as before, but larger: 5.4 x 8 m for a car in place of 2.5 x 5.2 m, lit in place of unlit, and a shallow dish, so that a road with a camber does not come through its rim. Not timed on a real graphics card.
+- `tests/ground_shade.gd` holds the shader's own functions against light traced under a VF 7, a Model Y, a bus and a scooter at 820 spots, and what the camera behind a car sees by itself.
