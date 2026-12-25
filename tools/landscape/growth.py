@@ -43,10 +43,12 @@ from ..polyhaven import told
 from ..streets.build import surveyed
 from ..streets.ground import Slope
 from .colour import linear, shown
-from .ways import bridged, under
+from .ways import beyond, bridged, under
 
 # Half as broad as it is high at most: growth.gd, scrub(), with the highest and the broadest of its dice.
 BUSH = 0.5 * 1.25 * 1.5 * 1.25
+LEAST = 0.5 * 1.25 * 2.1       # metres. No bush is drawn narrower than that to either side, with the broadest of its dice
+JITTER = 0.475                 # of a cell, to either side of its middle
 
 
 def crowns(high, step, least):
@@ -198,8 +200,11 @@ def growth(plan):
     # Under crowns stands little, and nobody sees it.
     low = np.where(ndimage.maximum_filter(high, 3) >= least, np.where(high < least, high, 0), high)
     low = np.where(low < 0.3, 0, np.minimum(low, least))
-    # A bush is broader than its cell and stands anywhere in it (growth.gd), so beside a road it is as low as makes it narrow enough.
-    if road.any(): low = np.minimum(low, np.maximum(((ndimage.distance_transform_edt(~road) - 1.0) * step + plan.get("trimmed", 1.2)) / BUSH, 0.3) * (low > 0))
+    # A bush is broader than its cell and stands anywhere in it (growth.gd), so beside a road it is as low as makes it narrow enough, and where the narrowest has no room there is none.
+    if road.any():
+        room = beyond(folder, high.shape, (x0, z0), step, beside, 12.0) - JITTER * step + plan.get("trimmed", 1.2)
+        low = np.where(room < LEAST, 0, np.where(room < 12.0 - JITTER * step, np.minimum(low, room / BUSH), low))
+        low[low < 0.3] = 0
     grey = np.clip(1 - (tone[..., :3].max(-1) - tone[..., :3].min(-1)) / np.maximum(tone[..., :3].max(-1), 1e-3) * 3.6, 0, 1)
     two = np.dstack([tone[..., :3], grey])[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2, 4).mean((1, 3))
     data = np.rint(low * 50).clip(0, 255).astype("u1").tobytes() + np.rint(two * 255).astype("u1").tobytes() + trees.tobytes()

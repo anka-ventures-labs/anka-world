@@ -12,6 +12,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+import shapely
 from PIL import Image
 from scipy import ndimage
 from shapely.geometry import LineString, Point
@@ -358,9 +359,13 @@ def judge(coast):
     coast.grid("hedge.npz", 2, 400, lambda x, z: np.where(np.abs(z) > coast.gorge + 40, 2.8, 0.0))
     hedge = growth.growth({**plan, "high": str(at / "hedge.npz")})[3]
     j, i = np.nonzero(hedge)
-    gap = np.abs(i * 2.0 - 400 - coast.road(j * 2.0 - 400)) - 6
-    over = np.maximum(hedge[j, i] * growth.BUSH, 1.31) + 1.0 - gap
-    assert over.max() < 1.2 + 1.5 and np.median(hedge[j, i][gap > 8]) > 2.7 and (gap < 3).sum() > 50, ("bushes hang over the lanes, or none is left beside them", over.max())
+    # From the ways as they are drawn, which is up to half a metre beside where the road was invented.
+    town = Map(at / "map/map.osm", json.loads((at / "map/changes.json").read_text()))
+    town.place(json.loads((at / "map/map.json").read_text())["box"])
+    drawn = shapely.union_all([LineString(town.line(w)) for w in town.ways if town.tags[w].get("highway") == "primary"])
+    gap = shapely.distance(drawn, shapely.points(i * 2.0 - 400, j * 2.0 - 400)) - 6
+    over = np.maximum(hedge[j, i] * growth.BUSH, growth.LEAST) + growth.JITTER * 2.0 - gap
+    assert over.max() < 1.2 + 0.15 and np.median(hedge[j, i][gap > 8]) > 2.7 and (gap < 3).sum() > 50, ("bushes hang over the lanes, or none is left beside them", over.max())
     # A spot kept bare in the middle of a crown, where the crown's own middle would come to lie.
     some = kept[:12]
     left = growth.growth({**plan, "bare": [[*p, 1.5] for p in some]})[2]

@@ -60,7 +60,7 @@ def hexed(linear):
 def exposed(parts, k):
     """What of the walls of part k can be seen: [(side, from, to, low, above)]. `side` 0 is +z, 1 +x, 2 -z, 3 -x, and from and to run left to right as seen
     from outside, in metres along x or z. `above` is the height over which nothing of the same house stands before it, and `low` where that begins: a sloping
-    roof before a wall hides more of it at one end than at the other. A round part has none of these: `about` has its walls."""
+    roof before a wall hides more of it at one end than at the other. A house with a round part asks `clear`."""
     x0, z0, x1, z1 = parts[k]["box"]
     out = []
     for side in range(4):
@@ -73,8 +73,7 @@ def exposed(parts, k):
             b = q["box"]
             across = (b[1], b[3]) if side % 2 == 0 else (b[0], b[2])
             if across[0] < line + step < across[1]:
-                from_, to = (b[0], b[2]) if side % 2 == 0 else (b[1], b[3])
-                cuts |= {min(max(v, low), high) for v in (np.linspace(from_, to, 13).tolist() if q.get("round") else (from_, to))}
+                cuts |= {min(max(v, low), high) for v in ((b[0], b[2]) if side % 2 == 0 else (b[1], b[3]))}
         cuts = sorted(cuts)
         run = []
         for a, b in zip(cuts, cuts[1:]):
@@ -104,19 +103,53 @@ def wall_ends(part, side, a, b):
     return (x0, a), (x0, b)
 
 
-def about(parts, k):
-    """The walls of a round part, a side of a metre and a half after the other: (side, from, to, low, above) as `exposed` has them, but with places for from and to."""
-    x0, z0, x1, z1 = parts[k]["box"]
-    middle, r = np.array([(x0 + x1) / 2, (z0 + z1) / 2]), (x1 - x0) / 2
-    many = sides(r)
-    for i in range(many):
-        a, m, b = ((i + t) * math.tau / many for t in (1, 0.5, 0))
-        a, m, b = (np.array([math.cos(t), math.sin(t)]) for t in (a, m, b))
-        x, z = middle + m * (r + 0.1)
-        above = max([float(top_at(q, x, z)) for j, q in enumerate(parts) if j != k and within(q, x, z)], default=0.0)
-        if above > parts[k]["eave"] - 0.1: continue
-        side = (0 if m[1] > 0 else 2) if abs(m[1]) >= abs(m[0]) else 1 if m[0] > 0 else 3
-        yield side, tuple(middle + a * r), tuple(middle + b * r), above, above
+def footprint(part):
+    """The outline of a part in the frame of its house, as its walls are built, the corners of a round one on its circle."""
+    x0, z0, x1, z1 = part["box"]
+    if not part.get("round"): return np.array([[x0, z0], [x1, z0], [x1, z1], [x0, z1]])
+    r, t = (x1 - x0) / 2, np.arange(sides((x1 - x0) / 2)) * math.tau / sides((x1 - x0) / 2)
+    return np.c_[(x0 + x1) / 2 + r * np.cos(t), (z0 + z1) / 2 + r * np.sin(t)]
+
+
+def clear(parts, k):
+    """What `exposed` says, for a house that has a round part: (side, from, to, low, above), with places for from and to. Every wall is cut where the outline of another part crosses it, so that what is drawn as it
+    is built closes as it is built."""
+    ring, tight = footprint(parts[k]), 0.002
+    others = [(q, footprint(q)) for i, q in enumerate(parts) if i != k]
+    for a, b in zip(ring, np.roll(ring, -1, 0)):
+        # Left to right as seen from outside.
+        a, b = b, a
+        long = float(np.hypot(*(b - a)))
+        if long < 0.02: continue
+        along = (b - a) / long
+        out = np.array([-along[1], along[0]])
+        side = (0 if out[1] > 0 else 2) if abs(out[1]) >= abs(out[0]) - 1e-9 else 1 if out[0] > 0 else 3
+        cuts, stands = {0.0, long}, []
+        for q, shape in others:
+            # Two boxes stand a step apart at most and are one house. What touches a circle does so at one point. The outline is convex: a line goes in once and out once.
+            step = tight if q.get("round") or parts[k].get("round") else 0.1
+            start, from_, to = a + out * step, 0.0, long
+            for c, d in zip(shape, np.roll(shape, -1, 0)):
+                e = d - c
+                gap, slope = e[0] * (start - c)[1] - e[1] * (start - c)[0], e[0] * along[1] - e[1] * along[0]
+                if abs(slope) < 1e-12:
+                    if gap <= 0: to = -1.0
+                elif slope > 0: from_ = max(from_, -gap / slope)
+                else: to = min(to, -gap / slope)
+            if to - from_ < 0.02: continue
+            stands.append((q, from_, to))
+            cuts |= {from_, to}
+        cuts, run = sorted(cuts), []
+        for u, v in zip(cuts, cuts[1:]):
+            if v - u < 1e-6: continue
+            here = [q for q, from_, to in stands if from_ <= (u + v) / 2 <= to]
+            tops = [max([float(top_at(q, *(a + along * t))) for q in here], default=0.0) for t in (u, (u + v) / 2, v)]
+            low, above = min(tops), max(tops)
+            if run and abs(run[-1][3] - above) < 0.15 and (low == 0) == (run[-1][2] == 0): run[-1] = [run[-1][0], v, min(run[-1][2], low), max(run[-1][3], above)]
+            else: run.append([u, v, low, above])
+        for u, v, low, above in run:
+            if low > parts[k]["eave"] - 0.1: continue
+            yield side, tuple(a + along * u), tuple(a + along * v), low, min(above, parts[k]["eave"])
 
 
 def sides(r):
@@ -236,7 +269,7 @@ class Dress:
             many = max(1, min(round(eave / storey), int(eave / style.get("low", 0.1))))
             # A garage under a high roof keeps a door of its own size, with blind wall over it.
             each = min(eave / many, storey * 1.08)
-            walls = about(parts, k) if part.get("round") else ((side, *wall_ends(part, side, a, b), low, above) for side, a, b, low, above in exposed(parts, k))
+            walls = clear(parts, k) if any(q.get("round") for q in parts) else ((side, *wall_ends(part, side, a, b), low, above) for side, a, b, low, above in exposed(parts, k))
             for side, a, b, low, above in walls:
                 p, q = place(*a), place(*b)
                 if np.hypot(*(q - p)) < 0.02: continue
@@ -295,9 +328,7 @@ class Dress:
     def roof(self, section, part, place, palette, style, base=0.0):
         x0, z0, x1, z1 = part["box"]
         ring = np.array([place(*c) for c in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))])
-        if part.get("round"):
-            many, r = sides((x1 - x0) / 2), (x1 - x0) / 2
-            ring = np.array([place((x0 + x1) / 2 + r * math.cos(t), (z0 + z1) / 2 + r * math.sin(t)) for t in np.arange(many) * math.tau / many])
+        if part.get("round"): ring = np.array([place(*c) for c in footprint(part)])
         if part["roof"] == "cone" and self.cone:
             over = style.get("over", 0.3)
             slope = part["rise"] / ((x1 - x0) / 2)
@@ -352,7 +383,7 @@ def dress(said, styles, out, source=b""):
     made = Dress(styles)
     shapes, owner = [], []
     for i, one in enumerate(said["houses"]):
-        for part in one["parts"]: shapes.append(Polygon(corners(one, part))), owner.append(i)
+        for part in one["parts"]: shapes.append(Polygon(footprint(part) @ basis(one["yaw"]) + one["at"] if part.get("round") else corners(one, part))), owner.append(i)
     tree, count = STRtree(shapes), {}
     made.work.edges = STRtree([LineString([one["from"], one["to"]]).buffer(0.4) for one in said.get("edges", []) if one["from"] != one["to"]])
     for i, one in enumerate(said["houses"]):

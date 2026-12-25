@@ -42,9 +42,19 @@ func slopes(what: StringName, rows: PackedFloat32Array) -> PackedFloat32Array:
 
 
 func _part(rows: PackedFloat32Array, i: int) -> int:
+	# A bush stands anywhere in a cell whose middle belongs to its stretch, so some stand just over the line or out of all of them: the nearest knows.
+	var best := -1
+	var least := 16.0
 	for one in parts.size():
-		if Rect2(parts[one][2]).grow(0.01).has_point(Vector2(rows[i + 1], rows[i + 3]) - parts[one][1]): return one
-	return -1
+		var zero: Vector2 = parts[one][1]
+		var own: Rect2 = parts[one][2]
+		var at := Vector2(rows[i + 1], rows[i + 3]) - zero
+		if own.has_point(at): return one
+		var off := at.distance_squared_to(at.clamp(own.position, own.end))
+		if off < least:
+			least = off
+			best = one
+	return best
 
 
 # Many threads ask at once: see threads.gd about types.

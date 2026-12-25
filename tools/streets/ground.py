@@ -108,9 +108,15 @@ def compose(town, made, houses, rules):
     dirt = less(cut(join([r.line.buffer(r.half) for r in made["roads"].values() if not r.foot and r.loose]), road), firm)
     # The deck of a bridge, for one, where the map says what it is made of.
     slab = Polygon()
-    if rules["concrete_roads"]:
-        said = [(LineString(town.drawn[p]), max((r.half for r in made["roads"].values() if way in r.ways and not r.foot), default=0)) for p, way in town.part.items() if p in town.drawn and town.tags.get(way, {}).get("surface") == "concrete"]
-        slab = less(cut(join([line.buffer(half + 0.5, cap_style="flat") for line, half in said if half]), road), dirt)
+    if rules.get("concrete_roads"):
+        kinds_, wide = {True: [], False: []}, {}
+        for r in made["roads"].values():
+            for way in r.ways if not r.foot and not r.loose else (): wide[way] = max(wide.get(way, 0), r.half)
+        for part, way in town.part.items():
+            if way in wide and len(town.drawn.get(part, ())) > 1: kinds_[town.tags.get(way, {}).get("surface") == "concrete"].append((LineString(town.drawn[part]), wide[way]))
+        strips = lambda rows, more: join([line.buffer(half + more, cap_style="flat", join_style="mitre", mitre_limit=2.0) for line, half in rows])
+        # A little broader, for where a kerb goes round a corner, but never onto the asphalt beside it.
+        slab = less(less(cut(strips(kinds_[True], 0.5), road), strips(kinds_[False], 0.0)), dirt)
     free = less(less(town.own, solid), road)
     # Nobody leaves a strip of soil between a pavement and the house or the road beside it.
     half = rules["pocket"] / 2
@@ -134,7 +140,7 @@ def compose(town, made, houses, rules):
     layers = dict(road=less(road, dirt), dirt=dirt, pavement=pave, path=path, ground=left, **kinds)
     layers = {k: tidy(less(v, stone)) for k, v in layers.items()}
     if layers["dirt"].is_empty: del layers["dirt"]
-    if not slab.is_empty: layers["concrete"], layers["road"] = tidy(less(slab, stone)), tidy(less(layers["road"], slab))
+    if not slab.is_empty: layers["concrete_road"], layers["road"] = tidy(less(slab, stone)), tidy(less(layers["road"], slab))
     layers["kerb"] = tidy(stone)
     if not wet.is_empty: layers["water"] = tidy(wet)
     return dict(layers=layers, raised=raised, road=road, solid=solid, wet=wet, low=less(raised.buffer(0.5), join([raised, solid])) if rules["country"] else road)

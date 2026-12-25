@@ -5,12 +5,15 @@
 # WORK/houses-hill, WORK/houses-plain and WORK/houses-round, with .json beside each, are read by tests/anka_houses.gd.
 import json
 import math
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from shapely.geometry import LineString, Polygon
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(HERE), str(HERE / "tests")]
@@ -103,6 +106,29 @@ def circle(x, z, r, many, from_=0.0, to=math.tau):
     return [[x + r * math.cos(a), z + r * math.sin(a)] for a in (from_ + (to - from_) * np.arange(many) / (many if to - from_ > 6.2 else many - 1))]
 
 
+def closed(tower):
+    """The outline of all parts together is walled, as long as it is and nowhere else, wherever a round part meets another or a box."""
+    from shapely import union_all
+    from tools.houses.dress import clear, footprint
+    boxed = lambda *b: part(b, "flat", 4.0)
+    for parts in ([tower(0, 0, 4, "flat", 4.0), tower(7.9, 0, 4, "flat", 4.0)], [tower(0, 0, 4, "flat", 4.0), boxed(4, -6, 10, 6)], [tower(0, 0, 4, "flat", 4.0), boxed(3, -1, 10, 1.5)],
+                  [tower(0, 0, 4, "flat", 4.0), tower(6, 0, 4, "flat", 4.0), tower(3, 5, 4, "flat", 4.0)], [tower(0, 0, 4, "flat", 4.0), boxed(-1, 2, 8, 9), boxed(8, 2, 12, 9)]):
+        whole = union_all([Polygon(footprint(p)) for p in parts])
+        rows = [w for k in range(len(parts)) for w in clear(parts, k)]
+        long = sum(math.dist(a, b) for _, a, b, *_ in rows)
+        assert abs(long - whole.length) < 0.1 and all(whole.boundary.distance(LineString([a, b]).centroid) < 0.01 for _, a, b, *_ in rows), (long, whole.length, parts)
+    # A low one before a high one leaves what stands over its roof.
+    rows = [w for w in clear([tower(0, 0, 4, "flat", 7.0), tower(6, 0, 4, "flat", 3.0)], 0)]
+    assert {round(low, 1) for *_, low, _ in rows} == {0.0, 3.0} and abs(sum(math.dist(a, b) for _, a, b, *_ in rows) - Polygon(footprint(tower(0, 0, 4, "flat", 7.0))).length) < 0.01, rows
+    # What stands beside the corner of its square is no party wall.
+    out = Path(tempfile.mkdtemp())
+    dress({"houses": [{"id": "a", "at": [0, 0], "yaw": 0.0, "parts": [tower(0, 0, 5, "flat", 3.0)]}, {"id": "b", "at": [0, 0], "yaw": 0.0, "parts": [part([3.6, -8, 5, -5.15], "flat", 3.0)]}]}, {**STYLES, "styles": {"house": {**STYLES["styles"]["house"], "zones": [{"rows": {"street": "gable", "front": "wall", "party": "wall"}}]}}}, out)
+    kinds = json.loads((out / "index.json").read_text())["kinds"]
+    r = np.fromfile(out / "records.bin", "<f4").reshape(-1, FIELDS)
+    assert any(kinds[int(v[12])] == "gable" and abs(v[11] + 5.15) < 0.01 for v in r), "a tower's square makes a party wall"
+    shutil.rmtree(out)
+
+
 def towers(work, dice):
     high = lambda x, z: 30 + np.asarray(x, float) * 0.2 + 0 * np.asarray(z, float)
     tower = lambda x, z, r, roof, eave, rise=0.0: {**part([x - r, z - r, x + r, z + r], roof, eave, rise), "round": True}
@@ -127,6 +153,20 @@ def towers(work, dice):
     # A corner, a bay window and an ell are no towers, though four points of any rectangle lie on a circle.
     bay = [[-6, -4], [6, -4], [6, 4], *[[x, 4 + z] for x, z in circle(0, 0, 2.5, 8, 0, math.pi)], [-6, 4]]
     for ring in (outline(row[3]), [[0, 0], [9, 0], [9, 4], [4, 4], [4, 9], [0, 9]], bay): assert scattered.rounds(ring) == [], ring
+    # Nor is a square whose corners are cut off, and a circle is one with a point drawn twice.
+    assert scattered.rounds([[-3, -5], [3, -5], [5, -3], [5, 3], [3, 5], [-3, 5], [-5, 3], [-5, -3]]) == []
+    twice = circle(0, 0, 4, 8)
+    assert len(scattered.rounds([*twice[:1], *twice[:5], *twice[4:]])) == 1
+    closed(tower)
+    # Of two towers the laser saw the roof of one and bare ground in the other. One roof seen at a single spot has no slope.
+    x, z = (v.ravel() for v in np.meshgrid(np.arange(-12, 12, 0.5), np.arange(-6, 6, 0.5)))
+    west, east = [-4.0, 0.0, 4.3], [4.0, 0.0, 4.0]
+    roof = np.hypot(x + 4, z) < 4.3
+    pair = scattered.cylinders([west, east], x, z, roof * 3.0, roof)
+    assert [p["eave"] for p in pair["parts"]] == [3, 3] and pair["blind"] == [1], pair
+    assert scattered.cylinders([west, east], x, z, 0 * x, roof & False) is None
+    at_once = scattered.cylinders([[0, 0, 5]], np.zeros(8), np.zeros(8), np.full(8, 4.0), np.ones(8, bool))
+    assert at_once["parts"][0]["eave"] == 4 and at_once["parts"][0]["roof"] == "flat", at_once
     # Walls all round, but none inside its neighbour, and each looks out.
     for name in ("houses-round",):
         dress(said, STYLES, work / name)
@@ -148,7 +188,7 @@ def towers(work, dice):
                     assert (r[low, 7] >= one["base"] + other["eave"] - 0.1).all(), ("a wall inside the next tower", one["id"])
                 foot = here & (r[:, 7] < one["base"] - 0.1)
                 around += r[foot, 16].sum() / (math.tau * far)
-            assert around > 0.75 * len(one["parts"]), ("a tower is open", one["id"], around)
+            assert around > 0.85 * len(one["parts"]), ("a tower is open", one["id"], around)
         assert any(index["kinds"][int(n)] == "cone" for s in index["sections"] for n in np.fromfile(work / name / "records.bin", "<f4").reshape(-1, FIELDS)[s["blocks"][0]:s["blocks"][0] + s["blocks"][1], 12]), "no pointed roof"
 
 

@@ -53,6 +53,7 @@ POOR = 1.5        # metres between a roof and its points. That is a tangle of bo
 ROUND = 0.85      # of an outline: if circles fill so much of it, it is round
 EDGE = 0.5        # metres in from the walls: the laser sees the roof there, and not what lies below
 STANDS = 1.5      # metres over the ground beside it: lower than that is no roof
+LOW = 0.5         # metres, and that is no part of a house that has others
 SMALL = 0.1       # of a house: so much of it may be lower than a room
 LEAST = 1.2       # metres from the floor to the eaves of that
 LOWEST = 2.1      # no floor so high that the eaves come nearer to it
@@ -115,8 +116,10 @@ def fetched(plan, here, plane, rings):
 def rounds(ring):
     """The circles that an outline is made of, [[x, z, radius]], such as tanks, or [] for any other house. Somebody who draws a circle on a map sets a point every few metres along it."""
     p = np.asarray(ring, float)[:, :2]
+    p = p[np.hypot(*(p - np.roll(p, 1, 0)).T) > 0.02]
+    if len(p) < 7: return []
     shape = Polygon(p).buffer(0)
-    if len(p) < 7 or not shape.area: return []
+    if not shape.area: return []
     arcs = []
     for i in range(len(p)):
         for many in range(len(p), 6, -1):
@@ -126,9 +129,9 @@ def rounds(ring):
             r = math.sqrt(max(a[2] + a[0] ** 2 + a[1] ** 2, 0))
             off = q - to - a[:2]
             if not 1.2 < r < 15 or np.abs(np.hypot(*off.T) - r).max() > 0.05 * r: continue
-            # Four corners lie on a circle too, and so do the ends of a bay window.
+            # Four corners lie on a circle too, and so do the eight of a square that has lost them. An arc drawn by points goes round in small turns.
             turn = np.angle(np.exp(1j * np.diff(np.unwrap(np.arctan2(off[:, 1], off[:, 0])))))
-            if np.abs(turn).max() < 1.1 and abs(turn.sum()) > math.radians(150) and (np.sign(turn) == np.sign(turn[0])).all():
+            if np.abs(turn).max() < 0.9 and abs(turn.sum()) > math.radians(150) and (np.sign(turn) == np.sign(turn[0])).all():
                 arcs.append((many, *(to + a[:2]), r))
                 break
     out = []
@@ -137,27 +140,36 @@ def rounds(ring):
     return out if shapely.union_all([Point(x, z).buffer(r) for x, z, r in out]).intersection(shape).area > ROUND * shape.area else []
 
 
-def cylinders(circles, x=None, z=None, high=None, eave=None, rise=0.0):
-    """A house of them, as high as these points lie in each, or as high as it is said, or None where one has too few of them."""
+def cylinders(circles, x=None, z=None, high=None, roof=None, eave=None, rise=0.0):
+    """A house of them, as high as these points lie in each, or as high as it is said. `roof` tells which points are any. One that shows none is as high as the broadest that does, with a flat roof,
+    and where half of the house or more shows none it is None."""
     at = np.mean([[max(c[k] + s * c[2] for c in circles) for k in (0, 1)] if s > 0 else [min(c[k] + s * c[2] for c in circles) for k in (0, 1)] for s in (-1, 1)], 0)
-    parts = []
+    parts, blind = [], []
     for cx, cz, r in circles:
         top, up = eave, min(rise, 0.35 * r)
         if x is not None:
             d = np.hypot(x - cx, z - cz)
-            h, d = high[d < r - EDGE], d[d < r - EDGE]
-            if len(h) < 8: return None
-            good = np.ones(len(h), bool)
-            # A line from the wall to the middle, without boughs and chimneys.
+            here = d < r - EDGE
+            h, d = high[here & roof], d[here & roof]
+            if len(h) < 8 or len(h) < 0.3 * here.sum():
+                blind.append(len(parts))
+                h, d = np.zeros(1), np.zeros(1)
+            good, up, top = np.ones(len(h), bool), 0.0, float(np.median(h))
+            # A line from the wall to the middle, without boughs and chimneys. Points at one spot make none.
             for _ in range(4):
+                if np.ptp(d[good]) < 0.4 * r: break
                 line = np.polyfit(d[good], h[good], 1)
                 left = np.abs(np.polyval(line, d) - h)
                 good = left <= max(2.5 * np.median(left), 0.15)
-            up = -line[0] * r
-            if not 0.35 <= up <= r: up, top = 0.0, float(np.median(h))
-            else: top = float(np.polyval(line, r))
+            else:
+                if 0.35 <= -line[0] * r <= r: up, top = -line[0] * r, float(np.polyval(line, r))
         parts.append({"box": [round(float(v), 2) for v in (cx - r - at[0], cz - r - at[1], cx + r - at[0], cz + r - at[1])], "round": True, "roof": "cone" if up else "flat", "eave": round(top, 2), "rise": round(float(up), 2), "way": 0})
-    return {"at": np.round(at, 2).tolist(), "yaw": 0.0, "parts": parts}
+    if blind:
+        sized = {k: c[2] ** 2 for k, c in enumerate(circles)}
+        if sum(sized[k] for k in blind) >= 0.5 * sum(sized.values()): return None
+        like = max(sized.keys() - set(blind), key=sized.get)
+        for k in blind: parts[k].update(roof="flat", eave=parts[like]["eave"], rise=0.0)
+    return {"at": np.round(at, 2).tolist(), "yaw": 0.0, "parts": parts, "blind": blind}
 
 
 def seen(ring, survey, ground, by, most):
@@ -183,8 +195,9 @@ def seen(ring, survey, ground, by, most):
     if not inner.any() or np.mean(~soil[inner] & (high[inner] - ground(x[inner] + by[0], z[inner] + by[1]) > STANDS)) < 0.3: return None
     high = np.where(soil, 0.0, high - low)
     circles = rounds(edge)
-    one = cylinders(circles, x, z, high) if circles else massing.house(edge, cKDTree(np.c_[x, z]), high)
+    one = cylinders(circles, x, z, high, ~soil & (high + low - ground(x + by[0], z + by[1]) > LOW)) if circles else massing.house(edge, cKDTree(np.c_[x, z]), high)
     if not one: return None
+    unseen = [one["parts"][k] for k in one.pop("blind", [])]
     # What stands higher than any house here is a tree, and what it hides is not known. Where it hides half of a house, neither is the house.
     area = lambda parts: sum((p["box"][2] - p["box"][0]) * (p["box"][3] - p["box"][1]) for p in parts)
     fine = [p for p in one["parts"] if p["eave"] + p["rise"] <= most]
@@ -193,6 +206,7 @@ def seen(ring, survey, ground, by, most):
     own = (np.c_[x, z] - one["at"]) @ massing.basis(one["yaw"]).T
     left = []
     for p in fine:
+        if any(p is q for q in unseen): continue
         here = massing.within(p, *own.T, EDGE)
         left.append(massing.top_at(p, *own[here].T) - high[here])
     left = np.concatenate(left)
@@ -247,7 +261,7 @@ def shift(ring, survey, ground, by, far=8.0, cell=0.5, high=2.0):
 
 def guessed(ring, eave, rise):
     """A house that nobody has seen: the outline cut into boxes, and a roof along the longest of them."""
-    if circles := rounds(ring): return {**cylinders(circles, eave=eave, rise=rise), "off": 0.0}
+    if circles := rounds(ring): return {**{k: v for k, v in cylinders(circles, eave=eave, rise=rise).items() if k != "blind"}, "off": 0.0}
     shape, yaw = Polygon(ring), massing.heading(ring)
     turn = massing.basis(yaw)
     own = np.asarray(ring)[:, :2] @ turn.T
