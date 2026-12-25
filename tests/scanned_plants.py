@@ -154,16 +154,26 @@ def main(folder):
             # From the side it covers about as much sky as the scan's own leaves.
             side = plant.side = max(plant.height, 2 * plant.reach) * 1.04
             page = draw.spread(np.dstack([np.full((8, 8, 3), 0.5), np.ones((8, 8))]).astype(np.float32), 1)
-            true = [cell[0][:, :, 3].mean() for cell in adopt.afar(plant, tree, own, page, 64)[:2]]
+            cells = adopt.afar(plant, tree, own, page, 64)[:2]
+            true = [cell[0][:, :, 3].mean() for cell in cells]
+            # As in the grown ones, a stem lets no light through from afar and a crown does.
+            foot, crown = (np.concatenate([c[1][:, :, 3][rows][c[0][:, :, 3][rows] > 0.6] for c in cells]) for rows in (slice(64 - int(0.8 * own["clear"] / side * 64), 62), slice(4, 30)))
+            assert foot.mean() < 0.55 and np.quantile(crown, 0.8) > 0.8, (name, "the stem is taken for a leaf, or the crown for wood", foot.mean(), np.quantile(crown, 0.8))
             at, n, uv, _, t = plant.near[grow.LEAF].arrays()
             card = scan.Part("leaf", at, n, uv, t, scan.Skin(picture[:, :, :3], None, picture[:, :, 3]))
             at, n, uv, _, t = plant.near[grow.WOOD].arrays()
             bough = scan.Part("wood", at, n, uv, t, scan.Skin(np.ones((1, 1, 3), np.float32)))
             ours = [scan.look([card, bough], r, [0, 1, 0], [0, side / 2, 0], side, side, (64, 64), 2)[0][:, :, 3].mean() for r in ([1, 0, 0], [0, 0, -1])]
             assert (np.array(ours) > 0.55 * np.array(true)).all() and (np.array(ours) < 1.6 * np.array(true)).all(), (name, "another crown than the scan's", ours, true)
+    # What is pruned is missing in every form, or a crown would fill as one drives away.
+    full, bare = (adopt.Tree({**KINDS["whole"], "pruned": share}, scans) for share in (0.0, 0.35))
+    assert 0.45 * len(full.at) < len(bare.at) < 0.85 * len(full.at), ("another share pruned than asked for", len(bare.at) / len(full.at))
     # A clipped hedge has round shoulders: nothing stands in the corner of its box.
     hedge = grow.hedge(KINDS["clipped"], 1).mid[grow.LEAF].arrays()[0]
     assert not ((np.abs(hedge[:, 2]) > 0.24) & (hedge[:, 1] > 0.49)).any() and hedge[:, 1].max() > 0.49, "a square hedge"
+    # Its picture runs up one side and down the other. A triangle on which it does not move at all is a stripe.
+    _, _, uv, _, t = grow.hedge(KINDS["clipped"], 1).mid[grow.LEAF].arrays()
+    assert (np.ptp(uv[t][:, :, 1], axis=1) > 0.01).all(), "a hedge with stripes"
     # Turf: every strip has grass that stands on its lower edge, and the mean of its green is told.
     strips = folder / "turf.json"
     strips.write_text(json.dumps({"wide": 0.3, "high": 0.12, "rows": [{"scan": "oak", "tufts": 5, "size": [0.02, 0.04], "kinds": {"oak": 1}}]}))

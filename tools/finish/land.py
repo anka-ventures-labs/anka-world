@@ -52,6 +52,7 @@ class Land:
         self.lanes = json.loads((folder / "network.json").read_text())["lanes"]
         self.houses = json.loads((folder / "buildings.json").read_text())
         self.box, self.cell = self.plan["box"], cell
+        self._parts, self._levels = None, {}
         x0, z0, x1, z1 = self.box
         self.wide, self.deep = math.ceil((x1 - x0) / cell), math.ceil((z1 - z0) / cell)
         self.what = np.zeros((self.deep, self.wide), np.uint8)
@@ -84,8 +85,26 @@ class Land:
         return np.where(u + v <= 1, a + (b - a) * u + (c - a) * v, d + (c - d) * (1 - u) + (b - d) * (1 - v))
 
     def height(self, x, z):
+        """Of many spots by the squares here, which are a metre wide in a large town. Of one spot as feet know it, to a decimetre: a gate beside a kerb had stood a kerb too low."""
         i, j, _ = self.index(x, z)
-        return self.base(x, z) + self.raised[j, i] * self.plan["kerb"]
+        up = self.raised[j, i]
+        if np.ndim(x) == 0 and (known := self.feet(float(x), float(z))) is not None: up = known
+        return self.base(x, z) + up * self.plan["kerb"]
+
+    def feet(self, x, z):
+        """Whether the ground there is raised by a kerb, for streets/footing.gd: True or False, or None in a house, in water and off the map."""
+        size, cell = self.plan["section"], self.plan["cell"]
+        if self._parts is None: self._parts = {(round(r["at"][0] / size), round(r["at"][1] / size)): r["levels"] for r in self.plan["sections"]}
+        key = (math.floor(x / size), math.floor(z / size))
+        if key not in self._parts: return None
+        n = round(size / cell)
+        if key not in self._levels:
+            at, long = self._parts[key]
+            with (self.folder / "levels.bin").open("rb") as f:
+                f.seek(at)
+                self._levels[key] = np.frombuffer(zlib.decompress(f.read(long)), np.uint8).reshape(n, n)
+        what = self._levels[key][min(int((z - key[1] * size) / cell), n - 1), min(int((x - key[0] * size) / cell), n - 1)]
+        return {1: False, 2: True}.get(int(what))
 
     def tops(self):
         """Metres over the sea of the roof above every square, 0 where there is none."""

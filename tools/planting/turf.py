@@ -2,7 +2,8 @@
 
     python3 -m tools.planting.turf TURF.json SCANS OUT
 
-TURF.json  {"wide": 0.26, "high": 0.1, "rows": [{"scan": "grass_bermuda_01", "kinds": {"small_a": 3, "dead_a": 0.5}, "tufts": 26, "size": [0.7, 1.1]}, ...]}
+TURF.json  {"wide": 0.26, "high": 0.06, "rows": [{"scan": "grass_bermuda_01", "kinds": {"small_a": 3, "dead_a": 0.5}, "tufts": 13, "size": [0.4, 0.75]}, ...]}
+           Few tufts, so that single blades show: the ground's own picture is the closed lawn below them.
            `wide` and `high` are the metres of one strip, `kinds` the ends of the names of the scan's nodes and how often each comes.
 OUT        turf.bin: four strips across, one row for each of `rows`, WebP. turf.json: how many, their metres and the mean colour of each row, by which
            lawn.gd gives them the tone of the place.
@@ -37,7 +38,7 @@ def strip(nodes, row, wide, high, dice):
             one = scan.Part(p.name, q.astype(np.float32), (p.n @ way.T).astype(np.float32), p.uv, p.t, p.skin)
             one.leaf = True
             parts.append(one)
-    return scan.look(parts, [1, 0, 0], [0, 1, 0], [0, high / 2, 0], wide, high, (WIDE, WIDE // 2), 3, 1, lambda p: 0.45 + 0.55 * np.clip(p[:, 1] / (0.6 * high), 0, 1))[0]
+    return scan.look(parts, [1, 0, 0], [0, 1, 0], [0, high / 2, 0], wide, high, (WIDE, WIDE // 2), 3, 1, lambda p: 0.72 + 0.28 * np.clip(p[:, 1] / (0.6 * high), 0, 1))[0]
 
 
 def main(sheet, folder, out):

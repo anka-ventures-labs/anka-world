@@ -146,13 +146,14 @@ def strew(part, density, dice, tilt=True):
 def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, lay=3.0, dark=0.0):
     """What parts look like from far off: `size` (across, down) pixels for `wide` by `high` metres round `middle`. Seen along -(right x up).
 
-    Returns colour with straight opacity, the directions as (right, up, to the eye), and how many layers of leaf lie behind each other. `sky` gives
+    Returns colour with straight opacity, the directions as (right, up, to the eye), how many layers of leaf lie behind each other, and how much of each spot is leaf and not wood. `sky` gives
     each point its share of light from its place: f(places) -> 0 to 1. `dark` darkens what lies behind other leaves or stands aslant, 0 to 1."""
     right, up, middle = np.asarray(right, float), np.asarray(up, float), np.asarray(middle, float)
     ahead, dice = np.cross(right, up), np.random.default_rng(seed)
     w, h = size[0] * fine, size[1] * fine
     density = lay * (w / wide) * (h / high)
     best, rgb, face, layers = np.full(w * h, -np.inf), np.zeros((w * h, 3), np.float32), np.zeros((w * h, 3), np.float32), np.zeros(w * h, np.float32)
+    green = np.zeros(w * h, np.float32)
     for part in parts:
         flat = part.p - middle
         x, y = (flat @ right * 2 / wide)[part.t], (flat @ up * 2 / high)[part.t]
@@ -184,7 +185,7 @@ def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, l
             best[spot] = (q @ ahead)[ok][who]
             shade = c[ok][who]
             if sky is not None: shade = shade * sky(p[ok][who])[:, None]
-            rgb[spot], face[spot] = shade, n[who]
+            rgb[spot], face[spot], green[spot] = shade, n[who], float(part.leaf)
     if dark:
         seen = np.isfinite(best)
         if seen.any():
@@ -201,4 +202,5 @@ def look(parts, right, up, middle, wide, high, size, fine=3, seed=1, sky=None, l
     weight = np.maximum(cover, 1e-4)[:, :, None]
     n = small(n * a[:, :, None])
     n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-6)
-    return np.dstack([small(image * a[:, :, None]) / weight, cover]), n, small(layers.reshape(h, w)), np.where(np.isfinite(best), best, np.nan).reshape(h, w)[::fine, ::fine]
+    leafy = np.where(cover > 1e-3, small(green.reshape(h, w)) / np.maximum(cover, 1e-3), 1.0)
+    return np.dstack([small(image * a[:, :, None]) / weight, cover]), n, small(layers.reshape(h, w)), leafy

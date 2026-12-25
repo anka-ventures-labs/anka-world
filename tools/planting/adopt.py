@@ -117,6 +117,13 @@ def fewer(points, radii, slack):
     return points[keep], radii[keep]
 
 
+def eased(line, times=30):
+    """A line without its knees. Its ends stay."""
+    line = line.copy()
+    for _ in range(times if len(line) > 4 else 0): line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
+    return line
+
+
 def smooth(line, radii):
     for _ in range(2):
         if len(line) > 3:
@@ -264,6 +271,7 @@ class Tree:
             self.lines = self.lines[:1] + sorted(self.lines[1:], key=long, reverse=True)[:sheet.get("twigs", 60)]
         self.shape(sheet)
         self.again(sheet)
+        self.prune(sheet)
         self.pick(sheet, dice)
 
     def stand(self, sheet, parts):
@@ -290,15 +298,15 @@ class Tree:
         top = int(np.argmax(stem[:, 1] > height)) or len(stem) - 1
         t = np.linspace(0, 1, 9)[:-1, None]
         crook = np.sin(t * np.pi) * [0.012 * height, 0, -0.008 * height]
-        self.lines = [(np.vstack([t * stem[top] + crook, stem[top:]]), np.r_[np.linspace(1.35, 1.0, 8) * thick[top], thick[top:]])]
+        self.lines = [(np.vstack([t * stem[top] + crook, eased(stem[top:])]), np.r_[np.linspace(1.35, 1.0, 8) * thick[top], thick[top:]])]
         for l, r in rest:
             above = np.nonzero(l[:, 1] > height)[0]
             if len(above) < 3: continue
             if above[0] > 0:
-                l, r = np.vstack([stem[top], l[above]]), np.r_[r[above[:1]], r[above]]
-                # Boughs that stood apart on the old foot come together in one fork.
-                share = np.clip((l[:, 1:2] - height) / (0.45 * height), 0, 1)
-                l = np.where([True, False, True], stem[top] + (l - stem[top]) * share * (2 - share), l)
+                # Boughs that stood apart on the old foot come together in one fork. Each leaves the stem a little lower, along it, and not in a knee.
+                l, r = np.vstack([stem[top] * [0.85, 0.85, 0.85], stem[top], l[above]]), np.r_[r[above[:1]], r[above[:1]], r[above]]
+                share = np.clip((l[:, 1:2] - height) / (0.6 * height), 0, 1)
+                l = eased(np.where([True, False, True], stem[top] * [1, 0, 1] + (l - stem[top] * [1, 0, 1]) * share * (2 - share), l))
             self.lines.append((l, r))
 
     def tone(self, sheet):
@@ -373,6 +381,18 @@ class Tree:
                 if np.linalg.norm(l[0] - stem[k]) < 0.05 * sheet["height"]: l = np.vstack([stem[k], l[1:]])
                 self.lines.append((l, r * size))
 
+    def prune(self, sheet):
+        """A pruned crown has holes: whole clumps are missing, `pruned` of them, and more on one side. Done to the scan itself, so near, far and from afar it is one tree."""
+        share = sheet.get("pruned", 0.0)
+        if not share: return
+        dice, side = np.random.default_rng(sheet.get("seed", 1)), np.array([math.cos(sheet.get("bare_side", 0.7)), 0, math.sin(sheet.get("bare_side", 0.7))])
+        at = np.concatenate([m for _, _, m, _, _ in self.pieces])
+        clump = gather(at, np.concatenate([a for *_, a, _ in self.pieces]), sheet.get("clumps", 110), dice)
+        middle = np.column_stack([np.bincount(clump, at[:, k]) for k in range(3)]) / np.maximum(np.bincount(clump), 1)[:, None]
+        gone = dice.random(len(middle)) < share * (1 + middle @ side / np.abs(middle @ side).max())
+        cuts = np.cumsum([0] + [len(p[2]) for p in self.pieces])
+        self.pieces = [(p, label, m, a, keep & ~gone[clump[i:j]]) for (p, label, m, a, keep), i, j in zip(self.pieces, cuts, cuts[1:])]
+
     @staticmethod
     def owner(part, label):
         """The piece of every corner: leaves move as a whole and are not stretched."""
@@ -433,7 +453,7 @@ def photograph(tree, sheet, across_=ACROSS, side=1024):
     size = np.array([[np.ptp(s[5]), np.ptp(s[6])] for s in sprays])
     lone = np.array([s[7] for s in sprays]) / size.max(1)
     if len(sprays) <= across_ ** 2: trials = np.arange(len(sprays))
-    else: trials = np.nonzero((np.abs(np.log(size.max(1) / np.median(size.max(1)))) < 0.6) & (lone <= np.quantile(lone, 0.7)))[0]
+    else: trials = np.nonzero((np.abs(np.log(size.max(1) / np.median(size.max(1)))) < sheet.get("even", 0.6)) & (lone <= np.quantile(lone, 0.7)))[0]
     trials = np.random.default_rng(9).permutation(trials)[:sheet.get("trials", 60)]
 
     def view(k, px, wood=(), dark=0.0):
@@ -489,9 +509,6 @@ def dressed(plant, tree, sheet, known, near, count, seed):
     dice, feet, placed = np.random.default_rng(seed), [], []
     air, cell = tree.air, 1 / ACROSS
     for rows, middle, ahead, across, face, u, v, _ in tree.sprays(count, seed):
-        # A pruned crown has holes: whole sprays are missing, more of them on one side.
-        side = middle[[0, 2]] @ [math.cos(sheet.get("bare_side", 0.7)), math.sin(sheet.get("bare_side", 0.7))] / max(plant.reach, 1e-6)
-        if dice.random() < sheet.get("pruned", 0.0) * (1 + side): continue
         wide, high = np.ptp(u), np.ptp(v)
         rank = np.argsort([abs(k[0] - math.log(wide / high)) + dice.uniform(0, 0.35) for k in known])
         k = int(rank[0])
@@ -577,6 +594,14 @@ def boughs(plant, tree, sheet, feet):
         else: radii = np.minimum(radii, np.linspace(radii[0], radii[0] * 0.3, len(radii)))
         thick = radii[: max(len(radii) // 2, 1)].mean()
         a, r = fewer(line, radii, max(thick * 0.3, height * 0.0025))
+        if k == 0:
+            # Rings where the foot spreads and where its shade ends, however straight the stem is.
+            y = np.unique(np.r_[a[:, 1], np.array([0.02, 0.06, 0.15]) * height])
+            y = y[(y >= a[0, 1]) & (y <= a[:, 1].max())]
+            order = np.argsort(line[:, 1], kind="stable")
+            low = y < 0.2 * height
+            a = np.vstack([np.column_stack([np.interp(y[low], line[order, 1], line[order, i]) for i in range(3)]), a[a[:, 1] >= 0.2 * height]])
+            r = np.r_[np.interp(y[low], line[order, 1], radii[order]), r[-(len(a) - low.sum()):]] if len(a) > low.sum() else np.interp(y[low], line[order, 1], radii[order])
         sides = 10 if k == 0 else 6 if thick > height * 0.005 else 4 if thick > height * 0.0025 else 3
         b, q = fewer(line, radii, max(thick * 0.8, height * 0.004))
         for mesh, l, r_, n in ((plant.near, a, r, sides), (plant.mid, b, q, max(sides // 2, 3))):
@@ -584,6 +609,8 @@ def boughs(plant, tree, sheet, feet):
             plant.stem(l, r_, mesh["wood"], n, sheet.get("bark_metres", 1.0))
             c = mesh["wood"].c[-1].copy()
             c[:, 2] = np.repeat(np.clip(tree.air.open(l) * 1.2, 0.2, 1), n + 1)
+            # The ground, and whatever grows there, keep some of the light from the foot of a stem.
+            if k == 0: c[:, 2] *= np.repeat(np.interp(l[:, 1], [0, 0.03 * height, 0.15 * height], [0.5, 0.75, 1]), n + 1)
             mesh["wood"].c[-1] = c
         plant.wood.append((a, r))
     if not tree.lines: return
@@ -612,16 +639,18 @@ def afar(plant, tree, sheet, page, size):
     if plant.near["wood"].count:
         p, n, uv, _, t = plant.near["wood"].arrays()
         shown.append(scan.Part("wood", p, n, uv, t, skin))
+        shown[-1].leaf = False
     out = []
     light = lambda p: 0.35 + 0.65 * np.clip(tree.air.open(p) * 1.25, 0, 1)
     for right, up, middle in (([1, 0, 0], [0, 1, 0], [0, side / 2, 0]), ([0, 0, -1], [0, 1, 0], [0, side / 2, 0]), ([1, 0, 0], [0, 0, -1], [0, 0, 0])):
-        image, normal, _, _ = scan.look(shown, right, up, middle, side, side, (size, size), 3, 1, light)
+        image, normal, _, leafy = scan.look(shown, right, up, middle, side, side, (size, size), 3, 1, light)
         # Leaf by leaf it would glitter. The eye sees the lumps of the crown.
         a = image[:, :, 3:]
         soft = cv2.GaussianBlur(normal * a, (0, 0), 2.5) / np.maximum(cv2.GaussianBlur(np.dstack([a] * 3), (0, 0), 2.5), 1e-3)
         n = lumps(tree, plant, right, up, middle, side, size) * 0.75 + soft * 0.4
         n /= np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-6)
-        out.append((draw.spread(image, 24), np.dstack([n * 0.5 + 0.5, a])))
+        # As grow.afar has it: 1 for leaf, 0.5 for wood, which lets no light through.
+        out.append((draw.spread(image, 24), np.dstack([n * 0.5 + 0.5, 0.5 + 0.5 * leafy])))
     return out
 
 

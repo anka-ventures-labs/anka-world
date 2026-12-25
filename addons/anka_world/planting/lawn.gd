@@ -4,12 +4,12 @@ extends Node3D
 ##   lawn.setup(map, Vector4(x, z, width, depth), {"low": Color(...), "high": Color(...)})
 ##   lawn.update(eye)                                        # every frame
 ##
-## With `"turf": "res://..."`, a folder of tools/planting/turf.py, the blades are photographs of scanned turf: green, dry and worn in patches. They cost less and reach farther.
+## With `"turf": "res://..."`, a folder of tools/planting/turf.py, the blades are photographs of scanned grass, short and thin over the picture of the ground, in the mean colour of the ground below: `low` and `high` as the ground's row has them.
 
 const Surroundings := preload("../vehicles/surroundings.gd")
 const Grove := preload("grove.gd")
 const DEFAULTS := {"spacing": 0.13, "radius": 12.0, "tall": Vector2(0.03, 0.07), "ground": 0.125, "low": Color(0.2, 0.28, 0.1), "high": Color(0.42, 0.5, 0.2), "blades": 7, "turf": "", "worn": 0.35}
-const TURF := {"spacing": 0.115, "radius": 13.0}
+const TURF := {"spacing": 0.08, "radius": 12.0}
 var material := ShaderMaterial.new()
 var _tiles: Array[MultiMeshInstance3D] = []
 
@@ -56,14 +56,13 @@ func setup(map: Texture2D, town: Vector4, more := {}) -> void:
 	visible = false
 
 
-# Two strips of turf that cross.
+# One strip of turf. The shader turns it and leans it over.
 static func _card() -> ArrayMesh:
 	var at := PackedVector3Array()
 	var uv := PackedVector2Array()
-	for way: Vector3 in [Vector3.RIGHT, Vector3(0.17, 0, 0.98)]:
-		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-			at.append(way * (c.x - 0.5) + Vector3(0, 1.0 - c.y, 0))
-			uv.append(c)
+	for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+		at.append(Vector3(c.x - 0.5, 1.0 - c.y, 0))
+		uv.append(c)
 	var up := PackedVector3Array()
 	up.resize(at.size())
 	up.fill(Vector3.UP)

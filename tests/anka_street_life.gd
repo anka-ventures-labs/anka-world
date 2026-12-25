@@ -35,6 +35,7 @@ func run(args: PackedStringArray) -> void:
 		around(town, name)
 		parked(town, name)
 		strollers(town, name)
+		past_the_parked(town, name)
 		round_of_stops(town, name)
 		if name == "town_right": crowded(town, args[0])
 		town.free()
@@ -112,6 +113,60 @@ func parked(town: Town, name: String) -> void:
 		check(signf(off) == (1.0 if net.side == "right" else -1.0) and absf(off) > 1.8, "%s: %.1f m from the middle of its lane" % [name, off])
 	for i in one.cars.size():
 		for j in i: check(Contact.overlap(one.cars[i].flat, one.cars[j].flat, Vector2(0.9, 2.2), Vector2(0.9, 2.2)).depth <= 0.0, name + ": two cars in one place")
+
+
+# A stop at the end of the narrowest lane that a bus can use, and cars along all of it. Whoever sets them down as close as before shuts the lane.
+func past_the_parked(town: Town, name: String) -> void:
+	var bus := {"length": 7.0, "width": 2.5, "axles": 4.0, "as": "bus"}
+	var car := {"length": 4.4, "width": 1.9, "axles": 2.7}
+	for passes in [0.0, 2.5]:
+		var traffic := Traffic.new()
+		traffic.setup(town.network(), 3)
+		traffic.ground = town.footing
+		var net = traffic.net
+		var lanes := range(net.lanes.size()).filter(func(id): return not net.is_turn(id) and net.length(id) > 30.0 and net.takes(id, 2.5, "bus"))
+		lanes.sort_custom(func(a, b): return net.lanes[a].width < net.lanes[b].width)
+		check(lanes.size() > 1, "%s: a bus finds %d lanes" % [name, lanes.size()])
+		if lanes.size() < 2: return
+		var kinds := {}
+		for lane in net.lanes: kinds[lane.get("kind", "")] = 1.0
+		var row := Parked.new()
+		row.passes = passes
+		row.room = 0.3
+		row.setup(net, town.footing, 4, kinds, [car])
+		row.follow(net.point(lanes[0], net.length(lanes[0]) * 0.5), true)
+		traffic.stand(row.news())
+		var shut := lanes.filter(func(id): return not net.takes(id, 2.5, "bus"))
+		var along: int = row.cars.filter(func(c): return int(String(c.id).get_slice("/", 0)) == lanes[0]).size()
+		if passes == 0.0: check(not shut.is_empty(), name + ": nobody is in the way of a bus, so this shows nothing")
+		else:
+			check(shut.is_empty() and along > 0 and row.cars.size() > 4, "%s: cars shut lanes %s to a bus, and %d of %d stand along the narrowest" % [name, shut, along, row.cars.size()])
+			for one in row.cars: check(town.footing.body_clear(one.flat, Vector2(car.width, car.length) * 0.5), "%s: a car in a wall at %s" % [name, one.at.origin])
+			var to: int = lanes[0]
+			var into := lanes.filter(func(id): return id != to and not net.route(id, to, 2.5, "bus").is_empty())
+			check(not into.is_empty(), name + ": no way leads into the narrow lane")
+			# A bus also wants to get back, which not every one of these small towns lets it.
+			var round_ := into.filter(func(id): return not net.route(to, id, 2.5, "bus").is_empty())
+			check(name != "town_right" or not round_.is_empty(), name + ": no round for a bus")
+			if round_:
+				var stops := []
+				for id in [round_[0], to]:
+					var at: Vector3 = net.point(id, net.length(id) * 0.5)
+					stops.append({"lane": id, "s": net.length(id) * 0.5, "at": [at.x, at.z]})
+				var buses := Buses.new()
+				var runs := buses.setup(traffic, bus, stops, 1, 5.0, 4)
+				check(runs and buses.out_of_reach(bus).is_empty(), "%s: a bus %s, out of reach are %s of %s" % [name, "runs" if runs else "finds no round", buses.out_of_reach(bus), stops])
+		# One that a rule set half in the lane is moved back, and one in the middle of it has no place.
+		traffic.stand([])
+		var s: float = net.length(lanes[0]) * 0.5
+		var way: Vector3 = net.way(lanes[0], s)
+		var side: Vector3 = way.cross(Vector3.UP) * (1.0 if net.side == "right" else -1.0)
+		var set_ := Transform3D(Basis.looking_at(way), net.point(lanes[0], s) + side * 2.0)
+		var half := Vector2(car.width, car.length) * 0.5
+		var there := Parked.make_way(net, town.footing, set_, half)
+		check(there.origin.is_finite() and there.origin.distance_to(set_.origin) < 0.6 and net.passing({"pose": there, "half": half})[lanes[0]] >= 1.4, "%s: a car set in the lane now stands at %s, before at %s" % [name, there.origin, set_.origin])
+		check(Parked.make_way(net, town.footing, there, half) == there, name + ": it moves again though nobody is in the way")
+		check(not Parked.make_way(net, town.footing, Transform3D(set_.basis, net.point(lanes[0], s)), half).origin.is_finite(), name + ": a car in the middle of a lane")
 
 
 # Footways here are the pavements: beside every lane, and across the street where two of them end.

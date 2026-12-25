@@ -61,12 +61,18 @@ class Slope:
         if self.flat:
             yield from polygons(shape)
             return
+        if shape.is_empty: return
         x0, z0, x1, z1 = shape.bounds
-        for j in range(math.floor((z0 - self.z) / self.cell), math.ceil((z1 - self.z) / self.cell)):
-            for i in range(math.floor((x0 - self.x) / self.cell), math.ceil((x1 - self.x) / self.cell)):
-                x, z, w = self.x + i * self.cell, self.z + j * self.cell, self.cell
-                for half in ([(x, z), (x + w, z), (x, z + w)], [(x + w, z), (x + w, z + w), (x, z + w)]):
-                    yield from polygons(shape.intersection(Polygon(half)))
+        i = np.arange(math.floor((x0 - self.x) / self.cell), math.ceil((x1 - self.x) / self.cell))
+        j = np.arange(math.floor((z0 - self.z) / self.cell), math.ceil((z1 - self.z) / self.cell))
+        if not len(i) * len(j): return
+        w = self.cell
+        x, z = (v.ravel() for v in np.meshgrid(self.x + i * w, self.z + j * w))
+        corner = lambda *at: np.stack([np.stack([x + a * w, z + b * w], -1) for a, b in at], 1)
+        halves = shapely.polygons(np.stack([corner((0, 0), (1, 0), (0, 1)), corner((1, 0), (1, 1), (0, 1))], 1).reshape(-1, 3, 2))
+        # A long road lies in few of the cells round it.
+        shapely.prepare(shape)
+        for piece in shapely.intersection(shape, halves[shapely.intersects(shape, halves)]): yield from polygons(piece)
 
 
 def compose(town, made, houses, rules):
@@ -224,8 +230,9 @@ class Mesh:
     def piece(self, name): return name, np.concatenate(self.at), np.concatenate(self.normal), np.concatenate(self.uv), np.concatenate(self.index)
 
     def level(self, shape, slope, lift):
+        found = []
         for p in slope.cut(shape):
-            rings = [np.array(r.coords)[:-1] for r in (p.exterior, *p.interiors)]
+            rings = [shapely.get_coordinates(r)[:-1] for r in (p.exterior, *p.interiors)]
             flat = np.concatenate(rings)
             index = np.asarray(mapbox_earcut.triangulate_float64(flat, np.cumsum([len(r) for r in rings]).astype(np.uint32)), int).reshape(-1, 3)
             if not len(index): continue
@@ -234,8 +241,11 @@ class Mesh:
             index, area = index[np.abs(area) > 1e-7], area[np.abs(area) > 1e-7]
             if not len(index): continue
             # Seen from above, in glTF's winding.
-            index = np.where((area > 0)[:, None], index[:, ::-1], index)
-            self.add(np.column_stack([flat[:, 0], slope(flat[:, 0], flat[:, 1]) + lift, flat[:, 1]]), slope.up(flat[:, 0], flat[:, 1]), flat, index)
+            found.append((flat, np.where((area > 0)[:, None], index[:, ::-1], index)))
+        if not found: return
+        # The ground is asked for all pieces at once: one by one that was most of the time that a stretch of road took.
+        flat, first = np.concatenate([f for f, _ in found]), np.cumsum([0] + [len(f) for f, _ in found])
+        self.add(np.column_stack([flat[:, 0], slope(flat[:, 0], flat[:, 1]) + lift, flat[:, 1]]), slope.up(flat[:, 0], flat[:, 1]), flat, np.concatenate([i + k for (_, i), k in zip(found, first)]))
 
     def wall(self, a, b, low, high):
         """Upright from a to b, seen from the right of that way. low and high are heights at a and at b."""

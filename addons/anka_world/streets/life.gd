@@ -54,6 +54,8 @@ var _company := {}
 var _guests: Array[Dictionary] = []
 var _tables: Array[Dictionary] = []
 var _cars_at: Array = []
+# Where each of them stands, so that a bus comes past.
+var _ways := {}
 var _cars: Array = []
 ## Cars that a photograph shows beside a road, as streets/lot_cars.gd takes them for `beside`. Here every car of the town has one owner: fleet.gd draws them, the
 ## footing stops whoever walks or drives into them, and the traffic knows how much room they leave.
@@ -114,11 +116,13 @@ func setup(on, what: Dictionary) -> bool:
 		if cars:
 			parked.clear = what.get("clear", [])
 			_cars_at = what.get("cars_at", [])
+			_ways.clear()
 			_cars = models.filter(func(m): return m.as == "car")
 			parked.unseen = unseen
 			parked.on_road = how.get("park", "half") == "road"
-			# A little more than for a car of one's own, so that a bus gets through as well.
 			parked.room = 0.5
+			# Where all wheels stay on the road most streets would lose their cars for a bus that never comes.
+			parked.passes = how.get("passes", 0.0 if parked.on_road else 2.5)
 			_beside(what.get("stood", []), models, kinds)
 			parked.setup(net, town.footing, int(how.seed), how.parked, kinds.filter(func(k): return k.as == "car"))
 		# Scooters stand in rows before shops, where the finish found room.
@@ -184,7 +188,9 @@ func _stand(eye: Vector3, at_once: bool) -> void:
 		var at := Vector3(row[0], row[1], row[2])
 		if at.distance_to(eye) > 170.0 or not parked.stays("before %d" % i, at): continue
 		var kind: Dictionary = _pick(absi(hash([i, how.seed])))
-		var flat := Transform3D(Basis(Vector3.UP, row[3]), Vector3(at.x, 0, at.z))
+		if not _ways.has(i): _ways[i] = Parked.make_way(traffic.net, town.footing, Transform3D(Basis(Vector3.UP, row[3]), Vector3(at.x, 0, at.z)), Vector2(kind.width, kind.length) * 0.5, parked.passes) if parked.passes > 0.0 else Transform3D(Basis(Vector3.UP, row[3]), Vector3(at.x, 0, at.z))
+		var flat: Transform3D = _ways[i]
+		if not flat.origin.is_finite(): continue
 		_put({"id": "life before %d" % i, "model": kind.model, "at": town.footing.ride(flat, kind.get("axles", kind.length * 0.6), kind.width), "awake": false}, Vector3(kind.width, 1.6, kind.length), eye)
 	for i in _stands.size():
 		var row: Array = _stands[i]

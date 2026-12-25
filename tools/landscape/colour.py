@@ -58,15 +58,17 @@ def light(bright, up, land, sun=None):
 def nearest(picture, gone):
     """Whatever is gone takes the colour of what is nearest to it, a little spread."""
     at = ndimage.distance_transform_edt(gone, return_distances=False, return_indices=True)
-    full = picture[tuple(at)]
-    soft = np.stack([ndimage.gaussian_filter(full[..., c], 2.0) for c in range(full.shape[2])], -1)
-    return np.where(gone[..., None], soft, picture)
+    out = picture.copy()
+    for c in range(picture.shape[2]): out[gone, c] = ndimage.gaussian_filter(picture[..., c][tuple(at)], 2.0)[gone]
+    return out
 
 
 def colour(plan):
     from PIL import Image
     Image.MAX_IMAGE_PIXELS = None
-    raw = np.asarray(Image.open(plan["photo"]), "f4") / 255
+    # A picture of 34 million spots is more than a small computer holds in numbers of eight bytes, three bands at once. It stays in bytes until a band is worked on.
+    raw = np.asarray(Image.open(plan["photo"]))
+    table = linear(np.arange(256, dtype="f4") / 255)
     (x0, z0), step = plan["area"]["at"], plan["step"]
     folder = Path(plan["map"])
     ground, water = Slope(surveyed(folder)), plan.get("water", 0.0)
@@ -74,26 +76,30 @@ def colour(plan):
     # The light, in steps of eight metres or so.
     k = max(1, round(8 / step))
     r, c = rows // k, columns // k
-    small = linear(raw[:r * k, :c * k].reshape(r, k, c, k, -1).mean((1, 3)))
+    small = linear(raw[:r * k, :c * k].reshape(r, k, c, k, -1).mean((1, 3), dtype="f4") / 255)
     x, z = np.meshgrid(x0 + (np.arange(c) + 0.5) * k * step, z0 + (np.arange(r) + 0.5) * k * step)
     y, up = ground(x, z), ground.up(x, z)
     sun, sky, strong, fits = light(small[..., :3].mean(-1), up, y > water + 3, plan.get("sun"))
     print(f"sun {sun[0]} degrees high from {sun[1]}, fits {fits:.2f}, slopes differ to the power {strong:.2f}")
     shade = (lit(up, sun, sky) / (towards(sun)[1] + sky)) ** max(strong, 0)
-    shade = ndimage.zoom(shade, (rows / r, columns / c), order=1, mode="nearest", grid_mode=True)[:rows, :columns]
-    out = linear(raw[..., :3]) / shade[..., None]
+    shade = ndimage.zoom(shade.astype("f4"), (rows / r, columns / c), order=1, mode="nearest", grid_mode=True)[:rows, :columns]
+    out = np.empty((rows, columns, 3), "f4")
+    for band in range(3): out[..., band] = table[raw[..., band]] / shade
+    del shade
     # Roads and bridges.
     if plan.get("erase") or plan.get("bridges"):
         wide = lambda tags: plan.get("bridges", 0) if bridged(tags) else plan.get("erase", {}).get(tags["highway"], 0)
         out = nearest(out, under(folder, (rows, columns), (x0 + step / 2, z0 + step / 2), step, wide))
     top = np.percentile(out[:: k, :: k][:r, :c][y > water + 1], 99.5)
-    out = np.clip(out * plan.get("reflects", 0.42) / top, 0, 1)
-    done = shown(out)
+    done = np.empty((rows, columns, min(raw.shape[2], 4)), "u1")
+    byte = lambda v: np.rint(v * 255).astype("u1")
+    for band in range(3): done[..., band] = byte(shown(np.clip(out[..., band] * np.float32(plan.get("reflects", 0.42) / top), 0, 1)))
+    del out
     if raw.shape[2] > 3:
-        red, infra = linear(raw[..., 0]), linear(raw[..., 3])
+        red, infra = table[raw[..., 0]], table[raw[..., 3]]
         green = np.clip(((infra - red) / (infra + red + 1e-4) - 0.15) / 0.5, 0, 1)
-        done = np.concatenate([done, green[..., None]], -1)
-    return np.rint(done * 255).astype("u1")
+        done[..., 3] = byte(green)
+    return done
 
 
 if __name__ == "__main__":

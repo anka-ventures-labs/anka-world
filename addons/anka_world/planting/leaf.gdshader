@@ -43,7 +43,8 @@ void fragment() {
 	if (!anka_mine(share, FRAGCOORD.xy)) discard;
 	vec4 leaf = texture(map, UV);
 	float smaller = max(textureQueryLod(map, UV).x, 0.0);
-	vec3 colour = leaf.rgb * tint * mix(0.92, 1.1, open);
+	// The tone of a sheet is that of a crown as photographed, with some of its own shade in it already.
+	vec3 colour = leaf.rgb * tint * mix(1.2, 1.1, open);
 	ALBEDO = colour;
 	// A smaller copy of a leafy picture is thinner than the leaves. This gives them their width back.
 	ALPHA = clamp(leaf.a * (1.0 + 0.22 * smaller), 0.0, 1.0);
@@ -72,7 +73,8 @@ void fragment() {
 	float street = anka_crown_sky(at, 1.0);
 	EMISSION += anka_through_leaves(colour, through, daylight * street * thin, under);
 	ROUGHNESS = rough;
-	SPECULAR = shine * open;
+	// What looks up mirrors the sky. What looks to the side or down has its own crown before it, and grey patches in its shade otherwise.
+	SPECULAR = shine * open * open * smoothstep(0.55, 0.2, under);
 	// tools/planting reckons it for each corner. Held against light through a round crown, it is right to 0.06.
 	AO = open * street;
 	AO_LIGHT_AFFECT = 0.15;

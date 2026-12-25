@@ -8,6 +8,8 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
 | `engine.py` | Lives at the root of a place as a copy. `python3 engine.py update ENGINE SHA` |
 | `try.py` | `sh tools/try.sh` in a place, for whoever has only a clone of it: fetches the engine, makes the place, plays it, shows it in a browser. After a pull it makes again what is old. See below |
 | `check.py` | `GODOT=... python3 check.py tests/checks.json --together 4`, or `--shard 1/3` on each of three machines |
+| `checks/water.gd` | `{"name": "water", "passed": "^WATER OK"}` in `tests/checks.json`: does the water of the town lie open, or has a sheet of plain land under the streets covered it |
+| `checks/stands.gd` | `{"name": "stands", "passed": "^STANDS OK"}`: do trees, lamps, tubs and whatever else a place sets down stand on ground, at its height, and not in a house or a pond |
 | `verify_views.py` | `python3 verify_views.py views.json CAPTURES --require trees.drawn` |
 | `compare_views.py` | `python3 compare_views.py BEFORE AFTER --sheet changed.png --expect pier`: how far each fixed view moved, and those that did side by side |
 | `bar.py` | `python3 bar.py game build/views --sheet bar.jpg --photos mine.json --best FOLDER`: what is still measurably bare, and the views beside those of an earlier place and of the real street |
@@ -35,6 +37,13 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
   so it may change with what one wants to show. The place needs `show_view(view)` in its `main.gd`, as the starter has it. A place that is older gets told so.
 
 Made for Ocean Park, where the first start from a fresh clone had failed after 25 seconds, and tried there on Linux. Nobody has run it on a Mac yet. Windows has no `sh`: untried.
+
+## Checks that every town can name
+
+`check.py` looks for `tests/NAME.gd` in the place first and then for `checks/NAME.gd` here. Each says at its head which words it takes. In Ocean Park, a town of 5 square kilometres, `stands` takes 5 seconds and `water` 22.
+
+- **`water`** knows a sheet by its shader: it asks `anka_lies()`, or `--sheet` names it. Without one it fails and says so, because a check that looks at nothing must not pass: leave it out where there is no sheet. It does not see whether the water is drawn.
+- **`stands`** reads what `tools/finish` wrote, and lists of a place's own with `--set`. It looks at the middle of each thing. One in 2,000 may be wrong, so in a small town none.
 
 ## Packing pictures
 

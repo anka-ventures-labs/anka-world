@@ -32,7 +32,9 @@ func setup(among: Traffic, said: Dictionary, along: Array, count: int, stands_: 
 	var kind := Traffic.kind(said.merged({"as": "bus"}))
 	for stop in stops:
 		stop.lane = int(stop.lane)
-		if stop.lane >= traffic.net.lanes.size() or traffic.net.point(stop.lane, stop.s).distance_to(Vector3(stop.at[0], 0, stop.at[1])) > 2.0:
+		# Seen from above: a stop has no height, and streets do.
+		var on: Vector3 = traffic.net.point(stop.lane, stop.s) if stop.lane < traffic.net.lanes.size() else Vector3.INF
+		if not Vector2(on.x, on.z).distance_to(Vector2(stop.at[0], stop.at[1])) <= 2.0:
 			push_error("These stops belong to another town")
 			return false
 	var random := RandomNumberGenerator.new()

@@ -47,6 +47,13 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
             assert here not in ("house", "water", ""), (town, kind, here)
             assert (here == "road") == (kind in ("drain", "manhole")), (town, kind, here)
             assert abs(y - float(L.height(x, z))) < 0.02, (town, kind, y)
+    # In a large town the squares are a metre wide, and what stands beside a kerb still stands as high as the ground there.
+    coarse, dice = type(L)(work / town, 1.0), np.random.default_rng(3)
+    x, z = dice.uniform(L.box[0], L.box[2], 4000), dice.uniform(L.box[1], L.box[3], 4000)
+    i, j, _ = L.index(x, z)
+    alike = np.array([min(a, b) > 1 and (lambda s: s.size == 25 and s.min() == s.max())(L.raised[b - 2:b + 3, a - 2:a + 3]) for a, b in zip(i, j)]) & np.isin(L.what[j, i], [CODE["pavement"], CODE["path"], CODE["ground"], CODE["road"]])
+    wrong = sum(abs(float(coarse.height(a, b)) - float(L.base(a, b)) - L.raised[d, c] * L.plan["kerb"]) > 0.02 for a, b, c, d in zip(x[alike], z[alike], i[alike], j[alike]))
+    assert alike.sum() > 500 and wrong == 0, (town, "spots at another height than the ground", wrong, int(alike.sum()))
     trees = np.frombuffer((out / "plants.bin").read_bytes(), "<f4").reshape(-1, 5)[:report_at["litter_at"][0]]
     assert len(trees) and set(L.at(trees[:, 0], trees[:, 2])) <= {CODE[k] for k in ("pavement", "path", "ground", "grass", "wood", "sand", "kerb")}, town
     for x, _, z, _, reach in d.trunks: assert float(L.off(L.off_house, x, z)) > reach - 0.15, "A crown grows into a house"

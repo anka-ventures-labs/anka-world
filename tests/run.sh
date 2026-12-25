@@ -38,7 +38,7 @@ began=$(date +%s)
 work=$(mktemp -d)
 log="$work/smoke.log"
 # A Godot that hangs is ended after four minutes, and says where it was.
-printf '#!/bin/sh\nexec python3 tests/limited.py 240 "%s" "$@"\n' "${GODOT:-godot}" >"$work/godot"
+printf '#!/bin/sh\nexec python3 "%s/tests/limited.py" 240 "%s" "$@"\n' "$PWD" "${GODOT:-godot}" >"$work/godot"
 chmod +x "$work/godot"
 export GODOT="$work/godot"
 light=
@@ -205,6 +205,7 @@ fi
 if python3 -c 'import numpy, PIL' 2>/dev/null; then
   python3 tests/person_maps.py "$work"
   python3 tests/look.py "$work"
+  python3 tests/light_parts.py "$work"
 else
   echo 'SKIP character maps and the look of photographs: numpy and Pillow are not installed'
 fi
@@ -244,6 +245,7 @@ python3 tests/try_place.py
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 if python3 -c 'import numpy, scipy' 2>/dev/null; then
   python3 tests/stones.py
+  python3 tests/crowns.py
   python3 tests/ground.py
 else
   echo 'SKIP stones and ground: numpy or scipy is not installed'
@@ -332,12 +334,21 @@ fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_pictures.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA PICTURES OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+if python3 -c 'import numpy, PIL' 2>/dev/null; then
+  python3 tests/outlook.py "$work"
+  "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_outlook.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA OUTLOOK OK' "$log"
+  if grep -q 'ERROR:' "$log"; then exit 1; fi
+else
+  echo 'SKIP outlook: numpy or Pillow is not installed'
+fi
 fi
 if part streets; then
 if python3 -c 'import numpy, shapely, mapbox_earcut, PIL' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/streets.py "$work"
   python3 tests/streets_sources.py build
   python3 tests/finish.py "$work"
+  python3 tests/town_checks.py "$work"
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_finish.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA FINISH OK' "$log"
   if grep -q 'ERROR:' "$log"; then exit 1; fi

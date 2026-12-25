@@ -43,13 +43,13 @@ def spread(image, by=12):
 
 
 class Canvas:
-    """A picture painted from back to front. A second one beside it takes other numbers, such as normals."""
+    """A picture painted from back to front. A second one beside it takes other numbers, such as normals, as many as `beside` says."""
 
-    def __init__(self, wide, high, fine=2):
+    def __init__(self, wide, high, fine=2, beside=3):
         self.fine = fine
         self.rgb = np.zeros((high * fine, wide * fine, 3), np.float32)
         self.a = np.zeros((high * fine, wide * fine), np.float32)
-        self.also = np.zeros_like(self.rgb)
+        self.also = np.zeros((high * fine, wide * fine, beside), np.float32)
 
     def quad(self, image, corners, tone=1.0, also=(0.5, 0.5, 1.0)):
         """Lays the whole of `image` onto four corners: upper left, upper right, lower right, lower left, in picture units."""
@@ -91,12 +91,14 @@ class Canvas:
         self.shape(np.vstack([p + side, (p - side)[::-1]]), colour, also)
 
     def picture(self, also=False):
-        """The finished RGBA picture at its own size, colours carried past the edges."""
+        """The finished RGBA picture at its own size, colours carried past the edges. Of the numbers beside it a fourth lies where alpha would."""
         size = (self.a.shape[1] // self.fine, self.a.shape[0] // self.fine)
         rgb = self.also if also else self.rgb
         a = cv2.resize(self.a, size, interpolation=cv2.INTER_AREA)
         flat = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA) / np.maximum(a, 1e-3)[:, :, None]
-        return spread(np.dstack([np.clip(flat, 0, 1), a]), 24)
+        flat = np.clip(flat, 0, 1)
+        if flat.shape[2] == 4: return np.dstack([spread(np.dstack([flat[:, :, :3], a]), 24)[:, :, :3], spread(np.dstack([flat[:, :, 3:]] * 3 + [a]), 24)[:, :, 0]])
+        return spread(np.dstack([flat, a]), 24)
 
 
 def twig(sheet, recipe, size=512, seed=1):

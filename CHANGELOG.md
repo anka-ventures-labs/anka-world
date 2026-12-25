@@ -761,6 +761,17 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - A review by another model found ten faults in this and the two entries above, half of them in the store. All are mended.
 - `planting/thicket.gd`, `growth.gd`, `onward/grown.gd`: everything that several threads reckon with has a type. Without one Godot could crash in the first seconds: `threads.gd` says why.
 
+## The view out of a window · 24 December 2026
+
+- `tools/outlook/`: what one sees from a flat, an office or a hotel room that is high up, drawn from a page of numbers into one atlas and 10,000 to 45,000 triangles: neighbours with their storeys and roofs, trees, courts, roads with cars, and
+  fields or roofs to the horizon. It comes from Mirasa's homes (revision `ed8efe0`), without everything about photographed views and reviews. The move alone changed no byte of three of its views.
+- `addons/anka_world/outlook/` shows it. What is far is drawn near and moves with the eye by the right amount, so a camera needs to see 500 m only. The hour comes from four settings, from numbers of your own or from the light rig.
+- What differs from country to country, such as the side people drive on, car paints, house widths, shops and roof colours, is under `local`. Its defaults are invented, and the tool names those that a place left as they were.
+- `tools/outlook/nearby.py` finds how far neighbours stand from the storeys that a photograph shows, through cameras that `tools/solids/measured.py` solved.
+- Mended on the way, seen from two invented places: a ring of haze where the near ground ended, the skyline in front of the land for an eye 8 m aside, cars sunk into long roads by up to their roofs, seams and two greens in the grass, four lanes on a
+  street of two, crowns without trunks from a low floor, a band of nothing between houses and skyline from 150 m up, sides of cars missing for an eye aside, and houses without a light at night.
+- The ground is painted in order and leaves no depth. Before, its patches lay on each other in steps of 0.12 m, and the last of 25 stood 3 m above the street.
+- `tests/outlook.py` casts rays at patches and cars from three eyes and spoils 1,000 plans. `tests/anka_outlook_views.gd` counts holes and flicker from 18 eyes on a real renderer. Both renderers were looked at by software rendering only, by day, evening and night.
 ## People at the beach · 24 December 2026
 
 - `tools/measuring/scattered.py` finds what lies and stands about on plain ground in an aerial photograph: parasols by their round shadow, towels, boards, people by theirs, with place, size, turn and colour.
@@ -889,19 +900,73 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `sh tools/try.sh numbers` and `pictures`, from Ocean Park: `tools/play/numbers.gd` stands in each view of `data/drive.json` while the game goes on, and `cpu.gd` counts processor time there without a screen. New places have three views to begin with.
 - The starter's `main.gd` has `show_view(view)`: on foot or at the wheel, and one goes on from there. `--capture` uses it, takes another list with `--views FILE`, a leaning camera with `up`, and views from the car.
 - Tried without a screen in the starter's empty place and in an invented town with a car. The numbers of a graphics card have been seen only with the software renderer and the version in Ocean Park.
+
+## Is the water open, and does everything stand on the ground · 25 December 2026
+
+- `tools/play/checks/water.gd` and `stands.gd`, which any place names in its `tests/checks.json`. Both come from Ocean Park, whose 47 lakes lay under a sheet of grass for a day because the map that the sheet read had changed, and no test, only a look at the lake,
+  could tell. The shared one finds the sheet by its shader and asks the feet of the town where it is wet, not a list of lakes.
+- `check.py` runs a shared check of a name that the place has no test for.
+- `tests/town_checks.py`: two invented towns with a pond, covered by the wrong map, by no map and by a sheet that asks nobody. In Ocean Park the shared checks agree with its own: 175 of 544,480 square metres of water lie under the land, along the banks (its own, which
+  asks the drawn lakes: 122 of 530,594), and 24 of 57,328 things stand wrong (its own: 11 of 55,345). Ten of the others are gates of `tools/finish` that its own never looked at.
+
+## Parked cars leave a bus its way · 25 December 2026
+
+- `streets/parked.gd` has `passes`, 2.5 m, and `make_way()` for cars set by a rule or a list: whoever would shut a lane to a bus stands further back or is left out. **Cars at the kerb may stand some centimetres from where they were, and a few are gone.** From Ocean Park, which had
+  both a wider `room` and a function of its own for it. With the shared one and the usual `room` it has 41 parked cars more and all 39 stops in reach. Working them out took 1.9 s for 7,400 cars, as before.
+- `network.gd` has `passing(body)`, which lanes lie beside a body and how near, and `takes(..., empty)`, whether a lane would do with nobody parked in it.
+- `buses.gd` refused every stop that lies more than 2 m above or below zero, as those of another town. It looks from above now. Found by the test for the above, in a town on a slope.
+
+## Road, wall and sky on photographs · 25 December 2026
+
+- `tools/measuring/light.py`: how bright the parts of a street are beside each other, on anybody's list of photographs and on a picture of one's own, and what more light or another white point would make of that picture before it is drawn again. From Ocean Park, and gives the same numbers there.
+
+## What stands beside a kerb stands on the ground · 25 December 2026
+
+- `tools/finish` asks the levels that feet walk on for the height of a gate, a lamp or a tree. It had read them off its own map, whose squares are a metre wide in a large town: ten gates of Ocean Park stood 12.5 cm too low, sunk into the pavement. `checks/stands.gd` found them.
+  A town that is dressed again has the same things in the same places, some of them a kerb higher or lower.
+## Woods and houses as a laser saw them · 25 December 2026
+
+- `tools/streets`: houses that the map gives no height take it from the laser survey, `above` in the rules, if it covers at least four tenths of the house. Beside the road through Big Sur the guess had been 9 to 13 metres for lodges of 3 to 5. `onward.py` plans it by itself.
+- `tools/measuring/crowns.py`: how the tall trees of a place are built, out of the points of a survey.
+- `tools/planting`: a tree with `tiers` can have a `tip`, a stem its own `sway`, and a plant its scanned bark (`bark_scan`), which `planting/grove.gd` puts on without a word from the game. Plants made before stay byte for byte as they were.
+- `tools/landscape/growth.py`: a crown reaches 1.2 metres at most into what is kept free beside the middle of a road, which `trimmed` says, and a kind that is `lifted` keeps its breadth. `OUT.json` is of version 2, whose breadths are those drawn.
+  Before, `growth.gd` made them broader once more, over whatever had been cut. It still reads version 1 as it did.
+- `tools/streets/straighten.py`: the yellow line comes first and holds the search for asphalt, and is looked for again from where it was found. Through Big Sur 300 m of the road lay up to 6 m beside its line, nothing does now.
+  Of two roads side by side each keeps to its own line, or to its asphalt if only the other has one. It goes no further than halfway to the other, also if that one is told to stay. A carriageway of one way is not laid under the yellow line at its edge.
+- `tools/streets/build.py`: between its junctions a street follows the line of the map to 3 cm, also where it is made of several ways. osm2streets leaves out corners until a bend lies half a metre beside itself, so lanes went to and fro on their road and two stretches that were
+  made apart did not meet: up to 1 m beside each other at their end. The same files also come out 2.5 times as fast, for the ground is asked about all pieces of a section at once.
+- `tools/landscape/colour.py` works on one band at a time: 1.6 GB for a stretch of five kilometres instead of more than a computer with 8 has. One spot in 200,000 differs, by one step of 256.
+- `planting/far.gdshader` with `far_n.bin`: from afar a stem lets no light through, keeps its own tone and stands in the shade of its boughs. Pictures without that alpha look as before.
+- `tests/crowns.py`, and new cases in `tests/streets.py`, `along.py`, `country.py`, `planting.py`, `road.py` and `anka_planting.gd`, each in two unlike places.
 ## Depth: shade where things meet, light from wall to wall, leaves inside a crown · 25 December 2026
 
-**Every town that wears a finish looks different with this, and every place with plants of `tools/planting`.** What a place asks for itself is marked. Plants of `vegetation/` are as they were.
+**Every town that wears a finish looks different with this, and every place with plants of `tools/planting`, without asking for it.** What a place has to ask for is marked so. Plants of `vegetation/` are as they were. A place that never calls `finish.sky()` gets no light from the screen.
 
 - `finish.sky(rig)` turns on what the lighting has for depth, `rig.depth("full")`: light and shade that things throw at each other, found on the screen (SSIL). On 18 spots of a yard under a closed sky, against traced light (`tests/yard.json`, `tests/anka_depth_views.gd`),
-  a town without any shade was off by 0.36 of the open sky on the mean, with its field shade alone by 0.26, and now by 0.11. `--middle` has it too, `--cheap` has not. A place that sets its own says `finish.depth = "own"` before `sky()`. `"both"` adds a second, finer shade (SSAO), which
+  a town without any shade was off by 0.36 of the open sky on the mean, with its field shade alone by 0.26, and now by 0.11. `--middle` has it too, `--cheap` has not. A place that sets its own says `finish.depth = "own"` before `sky()`. Asked for: `"both"` adds a second, finer shade (SSAO), which
   made no difference on those spots. In a car it rests, since the cabin has light of its own.
 - It costs 42 MB on the card at 1280 x 720. Drawn in software it was the dearest part of a picture without much in it, 330 ms beside 257 for all else, SSAO half of that. Nobody has measured it on a real card. Drop it first if a place is too slow: `finish.depth = "light"`.
 - Plants, street furniture, lawns and walkers stand in the shade of the houses round them, as ground and fronts do since long: the same map of the town, which nobody had handed them.
 - A wall keeps its own half of the sky. The map says how much of it the ground sees, and at the foot of a wall the wall itself takes half. So wall feet were too dark by a fifth.
-- Leaves deep in a crown get as much of the sky as `tools/planting` reckons for them. The shader had made 0.62 out of 0.34. Leaves that look up no longer have five times too much light coming through them, and all have a sheen of the sky.
-- A kind of plant may bring the slopes of its leaves, `leaf_n` in planting.json: see `tools/planting/README.md`.
+- Leaves deep in a crown get as much of the sky as `tools/planting` reckons for them. The shader had made 0.62 out of 0.34. Leaves that look up no longer have five times too much light coming through them, and have a sheen of the sky.
+- Asked for: a kind of plant may bring the slopes of its leaves, `leaf_n` in planting.json. See `tools/planting/README.md`.
 - Right under a car 0.03 of the light is left, not 0.16, and it falls off to the edge as traced light does.
 - By day a room behind dark glass is as dark as the glass says. A share meant for lamps at night had made it twice too light.
 - Filled cracks in a road are grey, not black. By eye: no photograph of one was at hand.
 - `tests/anka_scripts.gd` compiles all shaders as well, without a screen. Two faults of this change would have gone out as white trees.
+
+## Trees, shrubs and grass out of scans · 25 December 2026
+
+Crowns that a tool had grown out of one leaf looked like green balls, and the owner asked why we do not use free scans. Now we do.
+
+- `tools/planting` takes a scanned plant of millions of triangles (`"form": "scan"`): it follows the boughs, photographs nine sprays of the scan and sets them where the leaves grew. 4,000 to 7,800 triangles near by, 600 to 1,300 a street away, and the pictures from afar are of the
+  scan itself. `grove.gd` is as it was. No graphics card and no Blender. A tree of 3.9 million triangles takes up to 2 GB for some minutes.
+- Hedges, bushes and grown trees may wear sprays of a scan. Hedges have round shoulders with `round`, and no longer beat every metre with `wall` 2.
+- `lawn.gd` sets scanned blades with `"turf"`, short, thin and in the colour of the ground below, which is the closed lawn. Dense tufts were tried first and looked like weeds, then like matches. Without the word it is as before.
+- `tools/polyhaven.py get` brings the opacity of a plant's leaves, which its glTF does not name.
+- [assets/plants/street](assets/plants/street): nineteen kinds for a hot wet city, 27 MB, for any place by `engine.py add`. Thirteen come out of CC0 scans, pinned in [recipes/plants/street](recipes/plants/street). None is of the species that stands in Hanoi: height, breadth and colour are of the real one where a photograph gave them, the leaf is not.
+- Slopes and thickness of a scan's leaves lie beside them in `ID.leaf_n.bin`, which the leaf shader has read since the entry above.
+- Palms: `crook` and `vary`, and two CC0 scans of palm bark in place of rings that stood like a ladder.
+- `planting.json` tells the height that a mesh has, twigs and all, where it told the sheet's: a bush of 1.1 m stands 1.3 m high.
+- Checked by `tests/scanned_plants.py` on an invented tree, by `tests/anka_planting.gd` and `tests/assets.gd`. Seen by software rendering only.
+- `sh tools/try.sh pictures` gave 1280 by 720 and not the 1920 by 1080 that it says, because a capture has a size of its own. It now asks for it with `--size`, which the starter knows. A place that has its own `capture()` has to read that word.
