@@ -3,13 +3,13 @@
  "id": "kia_morning",
  "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
  "size": [
-  3.598,
-  1.595,
+  3.597,
+  1.592,
   1.498
  ],
  "ends": [
-  1.877,
-  1.721
+  1.882,
+  1.715
  ],
  "parts": {
   "wheel-fl": {
@@ -273,7 +273,7 @@
    "center": [
     0,
     0.448,
-    -1.875
+    -1.88
    ],
    "size": [
     0.52,
@@ -286,7 +286,7 @@
    "center": [
     0,
     0.51,
-    1.669
+    1.671
    ],
    "size": [
     0.33,
