@@ -1234,3 +1234,9 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 
 - **Changes `tropical_city` without asking.** Before walls whose pavement is 0.85 to 2.5 m deep no row of scooters fits, so alleys stood empty. `things.lane` of a pack puts one lengthwise by the wall here and there, and plants in tubs. A place says `"lane": null` for none. Where the road touches the wall nothing stands, for traffic would drive through it.
 - `Dress.poles(only)` sets poles and cables along chosen streets, for a place whose estate has none and whose villages do.
+
+## `sh tools/try.sh update` · 25 December 2026
+
+- A build that writes files Git holds left them changed, and the next `git pull` refused. `tools/try.sh update` puts back what only the build had changed, pulls, and makes the place again. It knows them by `build/left`, which each build writes: a file that anybody has touched since counts as his own. Then, or with anything laid out for a commit, it names the
+  files and stops. It never throws anything of his away. The first build with this version has to be made before it can tell.
+- Best is a build that writes nothing Git holds: `git status --short` empty after `sh tools/try.sh build`.

@@ -125,6 +125,60 @@ esac
     town.unlink()
     assert "built" in go(ENGINE=str(work / "own"))[0] and cars.exists() and town.read_text() == "engine 2map 4"
 
+    # What is new comes with `update`. This build writes a file that Git holds: only that is put back, and only as the build left it.
+    (work / "own").rename(place / "build/atum-world")
+    new("tools/all.sh", (place / "tools/all.sh").read_text() + "cat sources/map.txt >game/data/kept.json\n")
+    far = work / "far/place"
+    git(work, "clone", "-q", "--bare", str(place), str(far))
+    git(place, "remote", "add", "origin", str(far))
+    git(place, "fetch", "-q")
+    git(place, "branch", "-q", "--set-upstream-to=origin/" + git(place, "branch", "--show-current"))
+    other = work / "other"
+    git(work, "clone", "-q", str(far), str(other))
+
+    def published(name, text):
+        (other / name).write_text(text)
+        git(other, "add", "-A")
+        git(other, "commit", "-qm", "new")
+        git(other, "push", "-q")
+
+    kept, dirty = place / "game/data/kept.json", lambda: git(place, "status", "--porcelain", "--untracked-files=no")
+    go("build")
+    assert kept.read_text() == "map 4" and dirty() == "M game/data/kept.json", dirty()
+    published("sources/map.txt", "map 5")
+    published("game/data/kept.json", "map 0")
+    did, said = go("update")
+    assert "Putting back 1 files" in said and "Fetched" in said and did.count("built") == 1 and town.read_text() == "engine 2map 5" and kept.read_text() == "map 5", (did, said)
+    assert "nothing new" in go("update")[1] and "built" not in log.read_text()
+    # Touched since: it is somebody's own now. So is what he changed anywhere else, also if the build wrote over it. All of it stays, and nothing is fetched.
+    published("sources/map.txt", "map 6")
+    kept.write_text("mine")
+    head = git(place, "rev-parse", "HEAD")
+    go("update", bad="game/data/kept.json")
+    assert kept.read_text() == "mine" and git(place, "rev-parse", "HEAD") == head
+    town.unlink()
+    go("build")
+    go("update", bad="game/data/kept.json")
+    git(place, "checkout", "-q", "--", "game/data/kept.json")
+    (place / "sources/map.txt").write_text("my map")
+    go("update", bad="sources/map.txt")
+    assert (place / "sources/map.txt").read_text() == "my map"
+    git(place, "add", "sources/map.txt")
+    go("update", bad="sources/map.txt")
+    git(place, "reset", "-q", "--hard")
+    # Whoever has laid something out for a commit is in the middle of something, even with what the build wrote.
+    town.unlink()
+    go("build")
+    git(place, "add", "game/data/kept.json")
+    go("update", bad="game/data/kept.json")
+    git(place, "reset", "-q", "--hard")
+    # Two histories that have parted are for a person.
+    new("sources/own.txt", "mine")
+    go("update", bad="could not fetch")
+    git(place, "reset", "-q", "--hard", "HEAD~1")
+    go("update")
+    assert town.read_text() == "engine 2map 6" and dirty() == "M game/data/kept.json"
+
     did, said = go("browser")
     assert "https://mini.net.ts.net:8457" in said and "never" in said.lower() and "http://localhost:8123" in said, said
     assert "--port 8123" in did and "--host mini.net.ts.net" in did and "--touch E:Use -- --middle" in did and "--name Doi Gio" in did, did

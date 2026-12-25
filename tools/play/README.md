@@ -6,7 +6,7 @@ Everything around a place: its pin, its tests, its pictures and its app. Python 
 | File | Use |
 | --- | --- |
 | `engine.py` | Lives at the root of a place as a copy. `python3 engine.py update ENGINE SHA` |
-| `try.py` | `sh tools/try.sh` in a place, for whoever has only a clone of it: fetches the engine, makes the place, plays it, shows it in a browser. After a pull it makes again what is old. See below |
+| `try.py` | `sh tools/try.sh` in a place, for whoever has only a clone of it: fetches the engine, makes the place, plays it, brings what is new (`update`), shows it in a browser. After a pull it makes again what is old. See below |
 | `check.py` | `GODOT=... python3 check.py tests/checks.json --together 4`, or `--shard 1/3` on each of three machines |
 | `checks/water.gd` | `{"name": "water", "passed": "^WATER OK"}` in `tests/checks.json`: does the water of the town lie open, or has a sheet of plain land under the streets covered it |
 | `checks/stands.gd` | `{"name": "stands", "passed": "^STANDS OK"}`: do trees, lamps, tubs and whatever else a place sets down stand on ground, at its height, and not in a house or a pond |
