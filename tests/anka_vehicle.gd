@@ -1,7 +1,8 @@
 extends SceneTree
 ## A made-up right-hand-drive van: the vehicle modules know no other car.
 
-const Bodywork := preload("res://addons/anka_world/vehicles/bodywork.gd")
+const Bodywork := preload("res://addons/anka_world/dressing/bodywork.gd")
+const Before := preload("res://addons/anka_world/vehicles/bodywork.gd")
 const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Windscreen := preload("res://addons/anka_world/vehicles/windscreen.gd")
 const Surroundings := preload("res://addons/anka_world/vehicles/surroundings.gd")
@@ -26,6 +27,8 @@ func model(names: Array) -> Node3D:
 
 
 func _initialize() -> void:
+	# Places load it from where it lay before.
+	check(Before.new() is Bodywork and Before.Paint == Bodywork.Paint and Before.read == Bodywork.read, "The old path of bodywork.gd leads elsewhere")
 	var sheet := {
 		"parts": {"door-fr": {"role": "door", "pivot": [0.9, 0.5, -1.2], "angle": 1.1},
 			"steer": {"role": "steering", "pivot": [0.4, 1.3, -0.9], "axis": [0, 0.5, 0.866]}},

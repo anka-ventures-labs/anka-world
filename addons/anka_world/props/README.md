@@ -13,7 +13,7 @@ Things built from published dimensions, in metres. Each takes a style dictionary
 | `carry.gd` | A half-litre bottle and a snack pouch, with the origin in the hand | Packaging sizes, PCO 1881 neck |
 
 `fixture.gd` stands a finished thing from `assets/` in its place, such as a charging post or a petrol pump: parts that come and go, a brand's own colours and
-pictures, lamps that follow the night, and points where a cable or a hand belongs. Copies share their meshes. Its materials are the cars' (`vehicles/bodywork.gd`).
+pictures, lamps that follow the night, and points where a cable or a hand belongs. Copies share their meshes. Its materials are the cars' ([dressing](../dressing/README.md)).
 
 `finish.gdshader` is paint over timber or casting, worn where `COLOR.a` says hands go. `gelcoat`, `sailcloth` and `lamp_glass` are for the others. Drawn in one game so far.
 
