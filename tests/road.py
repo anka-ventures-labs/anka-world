@@ -18,7 +18,7 @@ from houses import STYLES  # noqa: E402
 from tools.houses import scattered  # noqa: E402
 from tools.landscape import far, growth, heights, onward, shore, swell  # noqa: E402
 from tools.streets import bridge, build, crossings, route  # noqa: E402
-from tools.streets.town import Plane  # noqa: E402
+from tools.streets.town import Map, Plane  # noqa: E402
 
 LONG, OVER = 512, 704
 # Where the bridge is, seen along the road: its line on the map, and the deck that really spans something.
@@ -265,6 +265,42 @@ def bridged(road, one, folder, given, told, plane):
     assert (folder / "way_2_bridge.json").read_text() == text
 
 
+def rims(folder, back, side=False):
+    """A bridge that the map begins and ends over the slope below its banks goes from bank to bank, and the road stays level. `back`: its ways run the other way. `side`: a drive joins before the bank."""
+    folder.mkdir(parents=True)
+    (folder / "map").mkdir()
+    plane = Plane(-20.0, 30.0)
+    lonlat = lambda x, z: (plane.lon + x / plane.east, plane.lat - z / plane.north)
+    # Both rims lie 30 m from the middle, and the slopes run down from there. After the second one the map begins a new way 14 m on, where a track joins.
+    ground = lambda x: 50 - 0.02 * x - np.clip((30 - np.abs(x)) * 0.6, 0, 12)
+    spots = {1: -200, 2: -22, 3: 18, 4: 44, 5: 200, 6: 24}
+    nodes = "".join('<node id="%d" lat="%.10f" lon="%.10f"/>' % (n, *lonlat(x, 0)[::-1]) for n, x in spots.items()) + '<node id="7" lat="%.10f" lon="%.10f"/>' % lonlat(24 if side else 44, 80)[::-1]
+    def way(i, refs, kind="primary", more=""): return f'<way id="{i}">' + "".join(f'<nd ref="{n}"/>' for n in (refs[::-1] if back else refs)) + f'<tag k="highway" v="{kind}"/>{more}</way>'
+    (folder / "map/map.osm").write_text('<osm version="0.6">' + nodes + way(1, [1, 2]) + way(2, [2, 3], more='<tag k="bridge" v="yes"/><tag k="layer" v="1"/>') + way(3, [3, 6, 4]) + way(4, [4, 5]) + way(5, [6 if side else 4, 7], "track") + "</osm>")
+    (folder / "map/map.json").write_text(json.dumps({"box": [plane.lat - 100 / plane.north, plane.lon - 250 / plane.east, plane.lat + 100 / plane.north, plane.lon + 250 / plane.east], "credit": "Nobody, it is invented"}))
+    (folder / "map/changes.json").write_text("{}")
+    (folder / "map/bridges.json").write_text("[]")
+    x, z = np.meshgrid(np.arange(-250, 251, 2.0), np.arange(-100, 101, 2.0))
+    np.savez_compressed(folder / "map/heights.npz", height=ground(x).astype("f4"), at=np.array([-250.0, -100.0]), step=np.float64(2))
+    given = {"map": "map", "changes": "map/changes.json", "heights": "map/heights.npz"}
+    told = crossings.crossings(given, folder, folder)
+    changes = json.loads((folder / "map/changes.json").read_text())
+    town = Map(folder / "map/map.osm", changes)
+    town.place(json.loads((folder / "map/map.json").read_text())["box"])
+    ends = sorted(p[0] for p in (town.line("way/2")[0], town.line("way/2")[-1]))
+    assert abs(ends[0] + 30) < 2.5 and (abs(ends[1] - 18) < 0.1 if side else abs(ends[1] - 30) < 2.5), ("the bridge does not reach its banks", back, side, ends)
+    assert any("another road joins" in t for t in told) == side, told
+    # The others begin where it ends, and none turns back.
+    for w in ("way/1", "way/3"):
+        line = [p[0] for p in town.line(w)]
+        assert min(abs(line[k] - e) for k in (0, -1) for e in ends) < 0.01 and (np.diff(line) * (-1 if back else 1) > 0).all(), ("a road beside a bridge is torn", w, line, ends)
+    if not side:
+        high = np.array([[plane.metres(*h[:2])[0], h[2]] for h in changes["heights"]["way/2"]])
+        assert np.abs(high[:, 1] - (50 - 0.02 * high[:, 0])).max() < 0.25, ("the road dives below its banks", high)
+    crossings.crossings(given, folder, folder)
+    assert json.loads((folder / "map/changes.json").read_text()) == changes, "a second run makes it longer still"
+
+
 def judge(road):
     made = cut(road)
     known = {}
@@ -402,6 +438,8 @@ if __name__ == "__main__":
     routes()
     bends()
     surveys()
+    for back in (False, True):
+        for side in (False, True): rims(folder / f"rims{back:d}{side:d}", back, side)
     judge(Road(folder / "road_south", 1, 41.0, -7.0, 40.0, "right"))
     judge(Road(folder / "road_east", 0, -23.0, 133.0, 1200.0, "left"))
     print("PASS two invented roads in stretches, with their bridges out of an inventory")
