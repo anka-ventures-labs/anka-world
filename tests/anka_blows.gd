@@ -41,6 +41,15 @@ class Notes:
 		return say
 
 
+# Somebody of 600 kg, who takes a good part of a car's speed.
+class Heavy:
+	var got := []
+	func mass() -> float: return 600.0
+	func struck(blow: Dictionary) -> Dictionary:
+		got.append(blow)
+		return {}
+
+
 # In place of impact.gd and report.gd.
 class Marks extends Node:
 	var got := []
@@ -666,6 +675,27 @@ func riding(folder: String) -> void:
 			for v in ride.traffic.vehicles.duplicate(): ride.traffic.remove(v)
 		check(ride.park(it.footing.standing(driver.traffic.net.point(0, 10.0))), "no place to park")
 		ride.enter()
+		if by_itself:
+			# Boxed in at the kerb, by what feels blows and never gives.
+			var told := [0]
+			var tell := func(): told[0] += 1
+			ride.stuck.connect(tell)
+			check(ride.wander(), "no way leads anywhere from the kerb")
+			var ends := []
+			for end in [1.0, -1.0]:
+				var stop := box(Vector3(9, 4, 0.8), Vector3.ZERO)
+				stop.transform = Transform3D(driver.pose.basis, driver.pose.origin - driver.pose.basis.z * end * (HALF.y + 0.7))
+				stop.position.y = it.footing.base(stop.position.x, stop.position.z)
+				Blow.feel(stop, Notes.new())
+				ends.append(stop)
+			await frames(2)
+			for i in 60 * 53:
+				ride.step(1.0 / 60.0)
+				if i % 20 == 0: await physics_frame
+			check(told[0] == 1, "boxed in at the kerb it is stuck %d times" % told[0])
+			ride.stuck.disconnect(tell)
+			driver.release()
+			for stop in ends: stop.free()
 		# In its lane at once, the longest there is.
 		var net: Object = ride.traffic.net
 		var longest := 0
@@ -679,6 +709,21 @@ func riding(folder: String) -> void:
 			await physics_frame
 		check(driver.drive.speed > 4.0, "it does not get going: %.1f" % driver.drive.speed)
 		var way: Vector3 = -driver.pose.basis.z
+		if by_itself:
+			var heavy := Heavy.new()
+			var stands := box(Vector3(0.5, 1.8, 0.5), driver.pose.origin + way * (HALF.y + 0.8) + Vector3.UP, RigidBody3D.new())
+			stands.position.y += it.footing.base(stands.position.x, stands.position.z)
+			stands.freeze = true
+			Blow.feel(stands, heavy)
+			await frames(2)
+			var fast: float = driver.drive.speed
+			for i in 30:
+				ride.step(1.0 / 60.0)
+				await physics_frame
+				if heavy.got: break
+			ride.step(1.0 / 60.0)
+			check(heavy.got.size() == 1 and driver.drive.speed < fast * 0.85, "a car that drives itself has %.1f of %.1f m/s left after 600 kg" % [driver.drive.speed, fast])
+			stands.free()
 		# It feels blows and never gives.
 		var slab := box(Vector3(9, 4, 0.8), Vector3.ZERO)
 		var notes := Notes.new()
