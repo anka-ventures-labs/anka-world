@@ -147,22 +147,27 @@ def side_by_side(at):
     apart, area = (0.0, 8.0), {"at": [-size, -size]}
     zs = list(range(-72, 73, 12))
     (at / "map/map.json").write_text(json.dumps({"box": [plane.lat - 80 / plane.north, plane.lon - 80 / plane.east, plane.lat + 80 / plane.north, plane.lon + 80 / plane.east], "credit": "Nobody, it is invented"}))
-    for lines, one_way in (((8.0,), ()), ((8.0,), (1,)), ((0.0,), ()), ((0.0, 8.0), ()), ((2.6, 8.0), (1,)), ((), ())):
+    # What is painted, which has one way, how patchy the first road's asphalt is, how much wider the asphalt than the road, what stays.
+    for lines, one_way, patchy, shoulder, leave in (((8.0,), {}, 0, 0, []), ((8.0,), {1: "yes"}, 0, 0, []), ((0.0,), {}, 0, 0, []), ((0.0, 8.0), {}, 0, 0, []), ((2.6, 8.0), {1: "yes"}, 0, 0, []), ((), {}, 0, 0, []),
+                                                    ((8.0,), {}, 0, 0, ["way/2"]), ((8.0,), {}, 40, 0, []), ((), {}, 40, 0, ["way/2"]), ((-3.4, 8.0), {1: "reverse"}, 0, 1.5, []), ((-3.4, 8.0), {1: "-1"}, 0, 1.5, [])):
         nodes = "".join(f'<node id="{k * 100 + i}" lat="{plane.lat - b / plane.north:.9f}" lon="{plane.lon + (a + bend(b)) / plane.east:.9f}"/>' for k, a in enumerate(apart, 1) for i, b in enumerate(zs))
-        ways = "".join(f'<way id="{k}">' + "".join(f'<nd ref="{k * 100 + i}"/>' for i in range(len(zs))) + f'<tag k="highway" v="primary"/><tag k="oneway" v="{"yes" if k in one_way else "no"}"/></way>' for k in (1, 2))
+        ways = "".join(f'<way id="{k}">' + "".join(f'<nd ref="{k * 100 + i}"/>' for i in range(len(zs))) + f'<tag k="highway" v="primary"/><tag k="oneway" v="{one_way.get(k, "no")}"/></way>' for k in (1, 2))
         (at / "map/map.osm").write_text(f'<osm version="0.6">{nodes}{ways}</osm>')
-        out = np.where((np.minimum(np.abs(x), np.abs(x - 8)) < 3)[..., None], [104, 106, 108], [150, 128, 96]).astype(float)
+        first = (x > -3 - 2 * shoulder) & (x < 3)
+        out = np.where((first | (np.abs(x - 8) < 3))[..., None], [104, 106, 108], [150, 128, 96]).astype(float)
+        out[first] += patchy * np.where((z[first] // 4 + x[first] // 2) % 2, 1, -1)[:, None]
         for a in lines: out[np.abs(x - a) < 0.25] = [196, 160, 70]
         out += np.random.default_rng(3).normal(0, 4, x.shape)[..., None]
         fine = ndimage.gaussian_filter(out, (1, 1, 0)).clip(0, 255).astype("u1")
         Image.fromarray(fine).save(at / "fine.png")
         Image.fromarray(fine.reshape(size * 2, 4, size * 2, 4, 3).mean((1, 3)).astype("u1")).save(at / "coarse.png")
         for reach in (2, 6):
-            found = straighten.straighten({"map": str(at / "map"), "photo": str(at / "coarse.png"), "area": area, "step": 1, "roads": {"primary": 6},
+            found = straighten.straighten({"map": str(at / "map"), "photo": str(at / "coarse.png"), "area": area, "step": 1, "roads": {"primary": 6}, "leave": leave,
                                            "paint": {"photo": str(at / "fine.png"), "area": area, "step": 0.25, "roads": ["primary"], "reach": reach}})[1]["lines"]
             for k, a in enumerate(apart, 1):
+                if f"way/{k}" in leave: continue
                 off = [p[0] - bend(p[1]) - a for p in (plane.metres(*q) for q in found[f"way/{k}"])]
-                assert np.abs(off).max() < 1.2, ("a road went over to the one beside it", lines, one_way, reach, k, off)
+                assert np.abs(off).max() < 1.2 + shoulder, ("a road went over to the one beside it", lines, one_way, patchy, leave, reach, k, off)
 
 
 def net_of(at): return json.loads((at / "town/network.json").read_text())["lanes"]
@@ -181,6 +186,11 @@ def oddities(at):
     # Round a ring there are two ways, and a street keeps its own.
     for one in (ring[:5], ring[:5][::-1]):
         for drawn in (ring, ring[::-1]): assert list(exact(LineString(one), drawn).coords) == one, ("a ring turned round", one, drawn)
+    # A street that passes the place where the drawing of its ring begins.
+    circle = [(20 * math.cos(a), 20 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 64, endpoint=False)]
+    for piece in (circle[48:] + circle[:17], (circle[48:] + circle[:17])[::-1]):
+        got = exact(LineString(piece).simplify(0.5), circle + circle[:1])
+        assert LineString(piece).simplify(0.5).hausdorff_distance(LineString(piece)) > 0.3 and got.hausdorff_distance(LineString(piece)) < 0.031, "a ring is cut where its drawing begins"
     # A bend that lost its corners gets them back, either way.
     bend = LineString([(30 * math.cos(a), 30 * math.sin(a)) for a in np.linspace(0, 1.5, 40)])
     thin = bend.simplify(0.5)

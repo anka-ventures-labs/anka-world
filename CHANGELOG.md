@@ -730,7 +730,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/landscape/growth.py`: a crown reaches 1.2 metres at most into what is kept free beside the middle of a road, which `trimmed` says, and a kind that is `lifted` keeps its breadth. `OUT.json` is of version 2, whose breadths are those drawn.
   Before, `growth.gd` made them broader once more, over whatever had been cut. It still reads version 1 as it did.
 - `tools/streets/straighten.py`: the yellow line comes first and holds the search for asphalt, and is looked for again from where it was found. Through Big Sur 300 m of the road lay up to 6 m beside its line, nothing does now.
-  Of two roads side by side each keeps to its own line, or to its asphalt if only the other has one, and a carriageway of one way is not laid under the yellow line at its edge.
+  Of two roads side by side each keeps to its own line, or to its asphalt if only the other has one. It goes no further than halfway to the other, also if that one is told to stay. A carriageway of one way is not laid under the yellow line at its edge.
 - `tools/streets/build.py`: between its junctions a street follows the line of the map to 3 cm, also where it is made of several ways. osm2streets leaves out corners until a bend lies half a metre beside itself, so lanes went to and fro on their road and two stretches that were
   made apart did not meet: up to 1 m beside each other at their end. The same files also come out 2.5 times as fast, for the ground is asked about all pieces of a section at once.
 - `tools/landscape/colour.py` works on one band at a time: 1.6 GB for a stretch of five kilometres instead of more than a computer with 8 has. One spot in 200,000 differs, by one step of 256.

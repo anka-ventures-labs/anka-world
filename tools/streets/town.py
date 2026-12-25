@@ -312,6 +312,11 @@ def buildings(town, rules, above=None):
     return found
 
 
+def one_sided(tags):
+    """Whether one drives there one way only, whichever."""
+    return tags.get("oneway") in ("yes", "true", "1", "-1", "reverse")
+
+
 def chained(parts):
     """Lines that go on into each other as one, whichever way each is drawn, or None if they do not. The first says which way it runs."""
     whole, rest = list(parts[0]), [list(p) for p in parts[1:]]
@@ -329,6 +334,8 @@ def chained(parts):
 def exact(line, drawn):
     """The part of a way that a street between two junctions is made of, as the map has it: osm2streets leaves out corners until a bend lies half a metre beside itself. Whatever it has
     put together or moved stays as it came."""
+    # Round a ring twice, so that a street may pass the place where its drawing begins.
+    if drawn[0] == drawn[-1]: drawn = [*drawn, *drawn[1:]]
     whole, corners = LineString(drawn), np.array(drawn)
     along = np.r_[0, np.cumsum(np.hypot(*np.diff(corners, axis=0).T))]
     # A road that meets itself is twice at the same spot. What is as long as the street is the street.

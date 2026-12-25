@@ -29,7 +29,7 @@ from shapely.geometry import LineString, Point
 
 from .build import surveyed
 from .ground import Slope
-from .town import Map
+from .town import Map, one_sided
 
 STEP = 3.0
 SIDE = 0.5
@@ -107,8 +107,8 @@ def chains(town, kinds):
     return out
 
 
-def shifted(line, half, look, reach, given=None, ground=None):
-    """How far to the right each point has to go. `look(points)` gives colours there."""
+def shifted(line, half, look, reach, given=None, ground=None, room=None):
+    """How far to the right each point has to go. `look(points)` gives colours there, `room` how far it may go to the left and to the right."""
     side = np.arange(-reach - half - 2, reach + half + 2 + SIDE / 2, SIDE)
     n = across(line)
     strip = look(line[:, None] + side[None, :, None] * n[:, None])           # along, across, colour
@@ -132,6 +132,7 @@ def shifted(line, half, look, reach, given=None, ground=None):
         own = ndimage.median_filter(mean[np.arange(len(line)), best], size=(min(41, len(line) | 1), 1), mode="nearest")[:, None]
         cost = np.abs(mean - own).sum(2) + 0.8 * varied - 0.5 * np.abs(beside - own).sum(2)
         cost = cost / (np.std(cost) + 1e-9) + 0.02 * np.abs(offs)[None] + tilt
+        if room is not None: cost[(offs[None] < room[0][:, None]) | (offs[None] > room[1][:, None])] += 1000
         if fixed is not None: cost[fixed] = 50 * np.abs(offs[None] - given[fixed][:, None])
         # The cheapest way along, where every change of side costs.
         turn_ = 1.5 * np.abs(offs[:, None] - offs[None]) ** 1.5
@@ -156,6 +157,25 @@ def nearer(own, others):
         spots = shapely.points(p)
         return shapely.distance(own, spots) < 0.6 * shapely.distance(others, spots)
     return mine
+
+
+def between(line, half, others):
+    """How far to the left (below 0) and to the right each point may go before the asphalt there is more likely that of a road beside this one: halfway. `others` are lines and half their
+    widths. What crosses this road, or meets it here, does not run beside it."""
+    low, top = np.full(len(line), -np.inf), np.full(len(line), np.inf)
+    n = across(line)
+    way = np.column_stack([n[:, 1], -n[:, 0]])
+    spots = shapely.points(line)
+    for points, wide in others:
+        other = LineString(points)
+        s = shapely.line_locate_point(other, spots)
+        at = lambda s: shapely.get_coordinates(shapely.line_interpolate_point(other, np.clip(s, 0, other.length)))
+        to, along = at(s) - line, at(s + 1) - at(s - 1)
+        side = (to * n).sum(1)
+        beside = (np.abs((along * way).sum(1)) > 0.9 * np.hypot(*along.T)) & (np.abs((to * way).sum(1)) < 1.5) & (np.abs(side) > 0.75 * (half + wide))
+        top = np.where(beside & (side > 0), np.minimum(top, side / 2), top)
+        low = np.where(beside & (side < 0), np.maximum(low, side / 2), low)
+    return low, top
 
 
 def painted(line, look, reach, mine=None):
@@ -234,7 +254,8 @@ def straighten(plan):
             for n in nodes: moved[n] = np.array(town.at[n])
         else: todo.append((chain, nodes))
     fixed = set(moved)
-    others = lambda way: [[town.at[n] for n in nodes] for chain, nodes in todo if chain[0][0] != way and town.tags[chain[0][0]]["highway"] in (paint or {}).get("roads", [])]
+    # Every road there is, those that stay where they are as well.
+    roads = [(chain[0][0], town.tags[chain[0][0]]["highway"], [town.at[n] for k, (_, part) in enumerate(chain) for n in part[1 if k else 0:]]) for chain in chains(town, plan["roads"])]
     for chain, nodes in todo:
         kind = town.tags[chain[0][0]]["highway"]
         half = plan["roads"][kind] / 2
@@ -255,18 +276,19 @@ def straighten(plan):
             i = np.hypot(*(line - moved[n]).T).argmin()
             given[i] = (moved[n] - line[i]) @ across(line)[i]
         # Where the yellow line is seen from the map's own line, the search for asphalt has to pass there. In the shade of trees it would go off into the verge.
-        one_way = [LineString([town.at[n] for n in part]) for w, part in chain if town.tags[w].get("oneway") in ("yes", "1", "-1")]
+        one_way = [LineString([town.at[n] for n in part]) for w, part in chain if one_sided(town.tags[w])]
         has_line = paint and kind in paint["roads"] and len(one_way) < len(chain)
-        mine = nearer(raw, others(chain[0][0])) if has_line else None
+        mine = nearer(raw, [o for w, k, o in roads if w != chain[0][0] and k in paint["roads"]]) if has_line else None
         def yellow(line, reach):
             off = painted(line, close, reach, mine)
             if one_way:
-                both = shapely.union_all([LineString([town.at[n] for n in part]) for w, part in chain if town.tags[w].get("oneway") not in ("yes", "1", "-1")])
+                both = shapely.union_all([LineString([town.at[n] for n in part]) for w, part in chain if not one_sided(town.tags[w])])
                 spots = shapely.points(line)
                 off[shapely.distance(shapely.union_all(one_way), spots) < shapely.distance(both, spots)] = np.nan
             return off
         holds = np.where(np.isfinite(given), given, yellow(line, reach)) if has_line else given
-        off = shifted(line, half, look, reach, holds if np.isfinite(holds).any() else None, ground and (lambda p: ground(p[..., 0], p[..., 1])))
+        off = shifted(line, half, look, reach, holds if np.isfinite(holds).any() else None, ground and (lambda p: ground(p[..., 0], p[..., 1])),
+                      between(line, half, [(o, plan["roads"][k] / 2) for w, k, o in roads if w != chain[0][0]]))
         found = line + off[:, None] * across(line)
         off = ndimage.gaussian_filter1d(off, 2.0)
         found = smooth(line + off[:, None] * across(line), 7.0)
