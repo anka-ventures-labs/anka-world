@@ -165,7 +165,7 @@ func furniture() -> void:
 	var kit := Kit.new()
 	# What it is, a style unlike its own, and how high it may be.
 	for row in [["lamp", {"height": 5.0, "arms": 2}, 5.6], ["lamp", {"height": 3.0, "globe": 0.2}, 3.5], ["signal_post", {"arm": 3.0}, 6.6], ["shelter", {"long": 5.0}, 2.8], ["bin", {"tones": ["777777"]}, 1.1],
-			["charger", {"high": 1.4}, 1.7], ["bollard", {}, 0.8], ["planter", {}, 0.6], ["booth", {}, 2.7], ["lift_gate", {"up": 1.2}, 4.6], ["lounger", {}, 0.9], ["parasol", {"thatch": true}, 2.6], ["railing", {"rails": 3}, 1.1],
+			["charger", {"high": 1.4}, 1.7], ["bollard", {}, 0.8], ["planter", {}, 0.6], ["booth", {}, 2.7], ["lift_gate", {"up": 1.2}, 4.6], ["lounger", {}, 0.9], ["lounger", {"slats": true}, 0.9], ["parasol", {}, 2.6], ["parasol", {"thatch": true}, 3.6], ["railing", {"rails": 3}, 1.1],
 			["fence", {"high": 3.0}, 3.1], ["hoop", null, 4.1], ["goal", null, 2.1], ["play_tower", null, 3.4], ["swings", null, 2.5], ["cable_pole", {}, 8.8], ["manhole", {}, 0.02], ["drain", {}, 0.02],
 			["open_roof", {"long": 40.0, "deep": 9.0, "high": 4.0}, 4.6], ["crane", {"high": 30.0, "jib": 24.0}, 37.0], ["hoarding", {"high": 2.0}, 2.1], ["cabin", {"storeys": 3}, 8.0]]:
 		var mesh: ArrayMesh = kit.call(row[0]) if row[1] == null else kit.call(row[0], row[1])

@@ -1294,3 +1294,7 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Known and left: the swell comes in through one side of the survey, and at 45 degrees that becomes another side. Where a stretch's edge towards the swell is shallow the two give different times. It is one way for a whole place, so nothing jumps.
 - Not there: waves that gather behind a shoal or are thrown back by a cliff, higher breakers on a headland than in a bay, and any change of the sound, which had its own reckoning of how open a shore is.
 - Stays out: the way, length and height of a place's swell.
+## Huts of palm leaf, and loungers of wood · 25 December 2026
+
+- **Changes whoever has a `parasol` with `thatch`:** it is a hut now, 3 m across and 3.5 m high on a thick post, a steep cone in four tiers with ragged hems, after a photograph of a beach in Ocean Park. `high` is its tip and `drop` the height of the roof. 508 triangles, where it had some 80.
+- `lounger` takes `"slats": true`: bars of wood in place of cushions, 656 triangles.
