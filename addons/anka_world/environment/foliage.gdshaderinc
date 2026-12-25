@@ -27,9 +27,9 @@ float anka_crown_sky(vec3 world, float open) {
 	return open * anka_field_surface(world, vec3(0.0, 1.0, 0.0)).x;
 }
 
-// Light that has come through a leaf from its other side, for EMISSION: all plants use this one. A leaf lets through about as much as it throws back, yellower. `daylight` is the light on level
+// Light that has come through a leaf from its other side, for EMISSION: all plants use this one. A leaf lets through about as much as it throws back, yellower. `day` is the light on level
 // ground outside, `under` 0 for a leaf that looks up and 1 for one that looks down. What looks up has the whole crown and the ground behind it, so next to nothing comes through. Reckoned
 // for a round crown that lets 5 to 12 % of the sky through: 0.03 above, 0.12 at the side, 0.3 below, in its middle and at its rim alike.
-vec3 anka_through_leaves(vec3 colour, vec3 through, vec3 daylight, float under) {
-	return colour * (0.35 + 1.6 * through) * daylight * (0.025 + 0.07 * under + 0.2 * under * under);
+vec3 anka_through_leaves(vec3 colour, vec3 leafy, vec3 day, float under) {
+	return colour * (0.35 + 1.6 * leafy) * day * (0.025 + 0.07 * under + 0.2 * under * under);
 }
