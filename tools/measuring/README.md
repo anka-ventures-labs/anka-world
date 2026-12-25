@@ -11,6 +11,7 @@
 | `scattered.py` | An aerial photograph of 0.3 m a pixel or finer, and outlines of plain ground on it | What lies and stands about there: parasols, towels, boards, people, with place, size, turn and colour |
 | `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
 | `look.py` | Photographs, and pictures of the built place from the same cameras | The exposure and white balance that the photographs have |
+| `light.py` | Photographs of streets from any camera, and boxes on them | How bright road, wall and sky are beside each other, the same on your own picture, and what another exposure would do to it |
 | `surfaces.py` | A finished model | The surfaces that [measuring](../../addons/anka_world/measuring/README.md) points at |
 
 ## The ground and the seabed
@@ -96,6 +97,17 @@ photographs are lifted beyond what a room looks like (`--trust`). The display ge
 Do it last, when finishes and lamps are right, and then look: it cannot tell a dark wall from a dark picture. It was tried on one real home and on invented pictures.
 
 Needs numpy and Pillow. For Mirasa: it takes `--exposure` and `--warmth` in place of `--unit`.
+
+## Is the wall too dark, or the picture
+
+```sh
+python3 tools/measuring/light.py research/light.json photos/ --picture build/views/street.png --gain 1.15 --white 2.5
+```
+
+`look.py` wants pairs from one camera and says how to expose. This one takes any photographs in the same weather and asks how many times as bright a white wall is as the road before it, which no exposure explains away. In Ocean Park under a closed sky
+the middle of five photographs is 3.1 and the picture had 2.5: the light on upright surfaces was at fault, not the paint and not the camera. The head of the file has the layout of the list, which names pages and boxes and holds no photograph.
+
+Read the box of a wall where it is one colour, name it in `plain` if windows or leaves are before it, and take several photographs: the five go from 2.8 to 3.7. A telephone bends bright parts by a curve of its own that nobody undoes here.
 
 ## The relief of a scanned surface
 

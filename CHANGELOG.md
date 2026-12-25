@@ -915,3 +915,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   both a wider `room` and a function of its own for it. With the shared one and the usual `room` it has 41 parked cars more and all 39 stops in reach. Working them out took 1.9 s for 7,400 cars, as before.
 - `network.gd` has `passing(body)`, which lanes lie beside a body and how near, and `takes(..., empty)`, whether a lane would do with nobody parked in it.
 - `buses.gd` refused every stop that lies more than 2 m above or below zero, as those of another town. It looks from above now. Found by the test for the above, in a town on a slope.
+
+## Road, wall and sky on photographs · 25 December 2026
+
+- `tools/measuring/light.py`: how bright the parts of a street are beside each other, on anybody's list of photographs and on a picture of one's own, and what more light or another white point would make of that picture before it is drawn again. From Ocean Park, and gives the same numbers there.

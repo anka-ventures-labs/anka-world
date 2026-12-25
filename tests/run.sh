@@ -205,6 +205,7 @@ fi
 if python3 -c 'import numpy, PIL' 2>/dev/null; then
   python3 tests/person_maps.py "$work"
   python3 tests/look.py "$work"
+  python3 tests/light_parts.py "$work"
 else
   echo 'SKIP character maps and the look of photographs: numpy and Pillow are not installed'
 fi
