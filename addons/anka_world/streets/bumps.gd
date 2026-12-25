@@ -7,10 +7,10 @@ extends RefCounted
 ##   var came := bumps.run("own", before, now, half, high, velocity, mass, dt)       # or for a car of your own, every physics frame that it moves: poses on the ground
 ##   car = came.pose; speed = came.speed       # came.held: it stands before something that did not give
 ##
-## Who hits what: both push each other with what two bodies have that go on together, so a car of 1.9 t loses 4 % of its speed to a man and nearly nothing to a crate. Only what goes into a wall
+## Who hits what: both push each other with what two bodies have that go on together, so a car of 1.9 t loses 4 % of its speed to a man and nearly nothing to a crate, which it then shoves along. Only what goes into a wall
 ## hurts it and is stopped by it, along it one slides. A wall that breaks costs the weight of what was set in motion. ESTIMATE: nothing springs back, and beyond the bumper nothing is lost in the metal.
 ##
-## Limits: one that has mass() and one that has not are told apart by that alone. A thing with a corner is met as the box round those of its pieces that are in the way.
+## Limits: a wall of triangles needs the metadata `box` of blow.gd, or a car drives through it. One that has mass() and one that has not are told apart by that alone. A thing with a corner is met as the box round those of its pieces that are in the way.
 
 const Blow := preload("../blow.gd")
 const Contact := preload("../vehicles/contact.gd")
@@ -72,6 +72,9 @@ func run(id, before: Transform3D, now: Transform3D, half: Vector2, high: float, 
 			if part.is_empty(): continue
 			var touch := Contact.overlap(now, part.place, half, part.half)
 			if touch.depth <= 0.0: continue
+			# A fast car's nose is in deeper than its side after one frame. What it came through first is the side that it met.
+			var was := Contact.overlap(before, part.place, half, part.half)
+			if was.depth < 0.0: touch.normal = was.normal
 			var into: float = left.dot(touch.normal)
 			if into <= 0.0: continue
 			var last: Dictionary = met.get(who.get_instance_id(), {"struck": -INF, "gave": false, "waited": 0.0})
@@ -106,12 +109,13 @@ func _slide(out: Dictionary, before: Transform3D, now: Transform3D, half: Vector
 	along.y = 0.0
 	var yaw := before.basis.get_euler().y
 	var backwards := velocity.dot(-now.basis.z) < 0.0
-	var aim := yaw if along.length() < 0.3 else atan2(-along.x, -along.z) + (PI if backwards else 0.0)
+	var stops := along.length() < 0.3
+	# Straight into it: past its nearer end, as past a post or a house.
+	var aim := yaw + (0.001 if (blocks[0][0].place.origin - before.origin).dot(before.basis.x) * (-1.0 if backwards else 1.0) > 0.0 else -0.001) if stops else atan2(-along.x, -along.z) + (PI if backwards else 0.0)
 	var from := Transform3D(Basis(Vector3.UP, yaw), Vector3(before.origin.x, 0, before.origin.z))
 	var motion := Vector3(now.origin.x - before.origin.x, 0, now.origin.z - before.origin.z)
 	var deep := blocks.map(func(block): return Contact.overlap(from, block[0].place, half, block[0].half).depth)
-	var past := {}
-	if along.length() > 0.3: past = Contact.brush(from, motion, aim, dt, func(p):
+	var past := Contact.brush(from, motion, aim, dt, func(p):
 		# Coming out of a touch is always allowed.
 		for i in blocks.size(): if Contact.overlap(p, blocks[i][0].place, half, blocks[i][0].half).depth > maxf(deep[i], 0.0): return false
 		return not free.is_valid() or free.call(p))
@@ -120,7 +124,8 @@ func _slide(out: Dictionary, before: Transform3D, now: Transform3D, half: Vector
 		out.speed = 0.0
 		out.held = true
 		return
-	out.speed = along.length() * past.share
+	out.held = stops
+	out.speed = 0.0 if stops else along.length() * past.share
 	out.pose = Transform3D(Basis(Vector3.UP, past.pose.basis.get_euler().y - now.basis.get_euler().y) * now.basis, Vector3(past.pose.origin.x, now.origin.y, past.pose.origin.z))
 
 
@@ -129,11 +134,18 @@ func _loose(id, body: RigidBody3D, who: Object, met: Dictionary, time: float, wa
 	var at := _near(body, place, size)
 	var closing := way.dot(velocity - body.linear_velocity)
 	var fresh := not met.has(key)
+	if not fresh and body.mass >= LIGHT:
+		# The road holds it back, so it would sink into the car.
+		var part := _part(body, place, size)
+		if part: closing += clampf(Contact.overlap(place, part.place, Vector2(size.x, size.z) * 0.5, part.half).depth, 0.0, 0.2) * 10.0
+	if closing <= 0.0 or way.dot(at - place.origin) <= 0.0:
+		if not fresh: met[key].touched = time
+		return
 	met[key] = {"struck": time, "touched": time, "gave": true}
-	if not fresh or closing < SLOW or way.dot(at - place.origin) <= 0.0: return
 	var both := mass * body.mass / (mass + body.mass)
 	out.speed = maxf(out.speed - both * closing / mass, 0.0)
-	if who == null or body.mass < LIGHT:
+	# It is struck once, and from then on goes along before the car.
+	if who == null or body.mass < LIGHT or not fresh or closing < SLOW:
 		body.apply_impulse(way * both * closing, at - body.global_position)
 		return
 	var blow := Blow.of(at, way, 0.5 * both * closing * closing, both * closing, "car", {"on": body, "wide": half.x, "normal": -way, "by": id})
@@ -164,12 +176,14 @@ func _somebody(id, body: Object, who: Object, met: Dictionary, time: float, way:
 static func _part(body: Object, place: Transform3D, size: Vector3) -> Dictionary:
 	var box := AABB()
 	if body.has_method("within"): box = body.within(place, size)
+	elif body.has_meta("box"): box = body.get_meta("box")
 	else:
 		for owner in body.get_shape_owners():
 			for i in body.shape_owner_get_shape_count(owner):
 				var shape: Shape3D = body.shape_owner_get_shape(owner, i)
-				var wide: Vector3 = shape.size if shape is BoxShape3D else Vector3(shape.radius * 2.0, shape.height, shape.radius * 2.0) if shape is CapsuleShape3D or shape is CylinderShape3D else Vector3.ONE * 0.5
-				var one: AABB = body.shape_owner_get_transform(owner) * AABB(-wide * 0.5, wide)
+				var one := Blow.bounds(shape.get_rid())
+				if one.size == Vector3.ZERO: continue
+				one = body.shape_owner_get_transform(owner) * one
 				box = one if box.size == Vector3.ZERO else box.merge(one)
 	if box.size == Vector3.ZERO: return {}
 	return {"place": body.global_transform * Transform3D(Basis(), box.get_center()), "half": Vector2(box.size.x, box.size.z) * 0.5}
@@ -194,21 +208,25 @@ func drive(ride, dt: float) -> Dictionary:
 		v.loose.velocity = v.loose.velocity.normalized() * left.speed
 	var now: Transform3D = ride.car.transform
 	var speed: float = driver.drive.speed
+	var velocity := -now.basis.z * speed
 	var before := _last if _last.origin.distance_to(now.origin) < absf(speed) * dt * 2.0 + 0.5 else now
 	_last = now
-	if not ride.seated or absf(speed) < 0.01: return {}
+	# The traffic moves it before it says how fast, so what counts is how far it came.
+	if driver.driving_itself(): velocity = ((now.origin - before.origin) * Vector3(1, 0, 1) / dt).limit_length(absf(speed) + 1.0)
+	var fast := velocity.length()
+	if not ride.seated or fast < 0.001: return {}
 	var ground = driver.ground
-	var came := run("own", before, now, driver._half, ride.car.sheet.size[2], -now.basis.z * speed, driver.drive.car.mass, dt, func(p): return ground.body_clear(p, driver._half))
+	var came := run("own", before, now, driver._half, ride.car.sheet.size[2], velocity, driver.drive.car.mass, dt, func(p): return not driver.driving_itself() and ground.body_clear(p, driver._half))
 	if came.pose != now:
 		_last = came.pose
 		ride.car.transform = came.pose
 		driver.pose = Transform3D(Basis(Vector3.UP, came.pose.basis.get_euler().y), Vector3(came.pose.origin.x, driver.pose.origin.y, came.pose.origin.z))
 		driver.drive.heading = driver.pose.basis.get_euler().y
 		driver.drive.slide = 0.0
-	driver.drive.speed = came.speed * signf(speed)
+	driver.drive.speed = minf(came.speed, absf(speed)) * signf(speed) if driver.driving_itself() else came.speed * signf(speed)
 	if driver.driving_itself():
 		# The traffic has gone on since, so only the share that was lost is taken away.
-		driver.me.v *= came.speed / absf(speed)
+		driver.me.v *= came.speed / fast
 		# It keeps to its lane, so it can only stop there. If that lasts, driver.gd is `stuck` and somebody helps.
 		if came.pose != now:
 			if not came.waits: driver.me.v = 0.0

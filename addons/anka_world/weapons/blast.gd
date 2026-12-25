@@ -30,7 +30,7 @@ static func reach(space: PhysicsDirectSpaceState3D, at: Vector3, blast: Dictiona
 	var owners := {}
 	for found in Blow.around(space, query, most):
 		var area := found.collider is Area3D
-		var size := _size(PhysicsServer3D.area_get_shape(found.rid, found.shape) if area else PhysicsServer3D.body_get_shape(found.rid, found.shape))
+		var size := Blow.bounds(PhysicsServer3D.area_get_shape(found.rid, found.shape) if area else PhysicsServer3D.body_get_shape(found.rid, found.shape))
 		if size.size == Vector3.ZERO:
 			# Triangles have no size of their own.
 			if area or not found.collider.has_meta("box"): continue
@@ -140,18 +140,3 @@ static func _open(space: PhysicsDirectSpaceState3D, at: Vector3, place: Transfor
 static func _seen(place: Transform3D, box: AABB, way: Vector3) -> float:
 	var to := way.normalized() * place.basis.orthonormalized()
 	return absf(to.x) * box.size.y * box.size.z + absf(to.y) * box.size.x * box.size.z + absf(to.z) * box.size.x * box.size.y
-
-
-static func _size(shape: RID) -> AABB:
-	var data = PhysicsServer3D.shape_get_data(shape)
-	var half := Vector3.ZERO
-	match PhysicsServer3D.shape_get_type(shape):
-		PhysicsServer3D.SHAPE_SPHERE: half = Vector3.ONE * data
-		PhysicsServer3D.SHAPE_BOX: half = data
-		PhysicsServer3D.SHAPE_CAPSULE, PhysicsServer3D.SHAPE_CYLINDER: half = Vector3(data.radius, data.height * 0.5, data.radius)
-		PhysicsServer3D.SHAPE_CONVEX_POLYGON:
-			if data.is_empty(): return AABB()
-			var box := AABB(data[0], Vector3.ZERO)
-			for point in data: box = box.expand(point)
-			return box
-	return AABB(-half, half * 2.0)

@@ -148,7 +148,13 @@ func carried(way: Vector3, speed: float, box: Vector3, place: Transform3D) -> vo
 	if state == STANDS:
 		# On their feet they are shoved along, and nobody is driven through.
 		var middle := who.global_position + Vector3.UP * (place.origin.y - who.global_position.y)
-		if room.grow(0.2).has_point(to * middle): who.move_and_collide(way * speed * get_physics_process_delta_time())
+		if room.grow(0.2).has_point(to * middle):
+			var dt := get_physics_process_delta_time()
+			if who.move_and_collide(way * speed * dt):
+				# Something is behind them: out to the nearer side, or down.
+				var side := way.cross(Vector3.UP).normalized()
+				if side.dot(middle - place.origin) < 0.0: side = -side
+				if who.move_and_collide(side * maxf(speed, 1.0) * 2.0 * dt): fall()
 		return
 	if not ragdoll.is_running(): return
 	for limb: PhysicalBone3D in ragdoll.bones.values():

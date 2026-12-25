@@ -27,7 +27,7 @@ extends RefCounted
 ##   blast(at, radius, energy, cover)     `energy` in joules at one metre, `cover` the layers that may stand in the way
 ##
 ## A body says what it is made of by its metadata `surface`, a name of matter.json. One of many materials has `surfaces`, a name for each of its shapes. One made of triangles, which have no size,
-## says by `box`, an AABB in its own space, how large it is, or a blast passes it by.
+## says by `box`, an AABB in its own space, how large it is, or a blast passes it by and a car drives through.
 
 const FEELS := "feels"
 const BLASTS := "anka_blasts"
@@ -82,6 +82,22 @@ static func around(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryPar
 		query.exclude = more
 	query.exclude = but
 	return out
+
+
+## How large a shape is, in its own space. Triangles and heights of the ground have no size here.
+static func bounds(shape: RID) -> AABB:
+	var data = PhysicsServer3D.shape_get_data(shape)
+	var half := Vector3.ZERO
+	match PhysicsServer3D.shape_get_type(shape):
+		PhysicsServer3D.SHAPE_SPHERE: half = Vector3.ONE * data
+		PhysicsServer3D.SHAPE_BOX: half = data
+		PhysicsServer3D.SHAPE_CAPSULE, PhysicsServer3D.SHAPE_CYLINDER: half = Vector3(data.radius, data.height * 0.5, data.radius)
+		PhysicsServer3D.SHAPE_CONVEX_POLYGON:
+			if data.is_empty(): return AABB()
+			var box := AABB(data[0], Vector3.ZERO)
+			for point in data: box = box.expand(point)
+			return box
+	return AABB(-half, half * 2.0)
 
 
 ## What a body is made of there.

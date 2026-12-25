@@ -365,7 +365,8 @@ func bearing() -> void:
 
 
 # Drives on at that speed, sixty times a second. Returns what is left of it and where the car ends.
-func drive(from: Vector3, speed: float, n: int, each := Callable(), wait := 0) -> Dictionary:
+# `wants`: with the pedal down, up to so many m/s.
+func drive(from: Vector3, speed: float, n: int, each := Callable(), wait := 0, wants := 0.0) -> Dictionary:
 	var bumps := Bumps.new()
 	bumps.space = space()
 	var got := []
@@ -377,6 +378,7 @@ func drive(from: Vector3, speed: float, n: int, each := Callable(), wait := 0) -
 		var way := -before.basis.z * speed
 		var came := bumps.run("it", before, before.translated(way / 60.0), HALF, 1.62, way, MASS)
 		speed = came.speed
+		if speed < wants: speed = minf(speed + 3.0 / 60.0, wants)
 		if came.held: held += 1
 		before = came.pose
 		if each.is_valid(): each.call()
@@ -475,7 +477,7 @@ func driving() -> void:
 	crate.mass = 20.0
 	await frames(3)
 	var past := await drive(Vector3(0, 0, 504), 10.0, 20)
-	near(past.speed, 10.0 * (1.0 - 20.0 / 2000.0), 0.01, "what a crate costs")
+	near(past.speed, 10.0 * (1.0 - 20.0 / 2000.0), 0.04, "what a crate costs")
 	check(crate.linear_velocity.z < -5.0 or crate.position.z < 498.0, "and it does not fly")
 	crate.queue_free()
 	await frames(2)
@@ -518,6 +520,66 @@ func sliding() -> void:
 		var where: Vector3 = body.who.global_position if body.state == Body.STANDS else body.ragdoll.bones["Hips"].global_position
 		check(ran.at.z < 722.0 and where.z < ran.at.z - 1.5, "a car at %.1f m/s stands at %.1f and somebody at %.1f" % [v, ran.at.z - 720.0, where.z - 720.0])
 		body.who.queue_free()
+		await frames(2)
+	# Off the middle and fast: whatever its nose came through first is what it met, box, triangles or a hull.
+	for v in [8.0, 14.0, 25.0, 40.0]:
+		for over in [0.1, 0.3, 0.6]:
+			for i in 5:
+				var wall := StaticBody3D.new()
+				var shape := CollisionShape3D.new()
+				var mesh := BoxMesh.new()
+				mesh.size = Vector3(5, 3, 0.2)
+				if i % 3 == 0:
+					shape.shape = BoxShape3D.new()
+					shape.shape.size = mesh.size
+				else: shape.shape = mesh.create_convex_shape() if i % 3 == 1 else mesh.create_trimesh_shape()
+				if i % 3 == 2: wall.set_meta("box", AABB(mesh.size * -0.5, mesh.size))
+				wall.add_child(shape)
+				var notes := Notes.new()
+				Blow.feel(wall, notes)
+				wall.position = Vector3(2.5 + HALF.x - over, 1.5, 760)
+				root.add_child(wall)
+				await frames(1)
+				var bumps := Bumps.new()
+				bumps.space = space()
+				var at := Transform3D(Basis(), Vector3(0, 0, 764.0 + v / 60.0 * i / 5.0))
+				var went: float = v
+				for k in 40:
+					var came := bumps.run(7, at, at.translated(Vector3(0, 0, -went / 60.0)), HALF, 1.6, Vector3(0, 0, -went), MASS)
+					at = came.pose
+					went = came.speed
+					if went == 0.0: break
+				check(went == 0.0 and (at.origin.z > 762.0 or at.origin.x < 0.01 - over) and notes.got.size() == 1, "%.1f m of a wall at %.0f m/s: %.1f m/s left at %.1f" % [over, v, went, at.origin.z - 760.0])
+				wall.free()
+	# With the pedal down past a post that it only clips.
+	for side in [-1.0, 1.0]:
+		var clip := box(Vector3(0.3, 1.8, 0.3), Vector3(side * (HALF.x + 0.05), 0.9, 780))
+		Blow.feel(clip, Notes.new())
+		await frames(2)
+		var past := await drive(Vector3(0, 0, 784), 5.0, 240, Callable(), 0, 5.0)
+		check(past.held > 0 and past.at.z < 775.0 and absf(past.at.x) < 0.6, "whoever clips a post hangs on it: %s" % past.at)
+		clip.queue_free()
+		await frames(2)
+	# A crate goes along before a slow car, a heavy one too.
+	for weight in [20.0, 300.0]:
+		var crate := box(Vector3.ONE * 0.7, Vector3(0, 0.36, 800), RigidBody3D.new(), "wood")
+		crate.mass = weight
+		await frames(3)
+		var push := await drive(Vector3(0, 0, 800.4 + HALF.y), 0.3, 200, Callable(), 0, 1.5)
+		check(push.at.z < 800.4 and crate.position.z < push.at.z - HALF.y and crate.position.y > 0.2, "a crate of %.0f kg is at %s and the car at %.1f" % [weight, crate.position - Vector3(0, 0, 800), push.at.z - 800.0])
+		crate.queue_free()
+		await frames(2)
+	# Somebody between a slow car and a wall gets out of there.
+	for v in [0.5, 1.5, 2.4]:
+		var behind := box(Vector3(5, 3, 0.2), Vector3(0, 1.5, 819))
+		Blow.feel(behind, Notes.new())
+		var body := person(Vector3(0.1, 0, 820))
+		await stay([body], 20)
+		var ran := await drive(Vector3(0, 0, 823), v, int(180.0 / minf(v, 1.0)), func(): body.go(Vector3.ZERO, 1.0 / 60.0), 0, v)
+		var where: Vector3 = body.who.global_position - ran.at
+		check(body.state != Body.STANDS or absf(where.x) > HALF.x or absf(where.z) > HALF.y, "at %.1f m/s somebody stands in a car: %s" % [v, where])
+		body.who.queue_free()
+		behind.queue_free()
 		await frames(2)
 	# As often whatever the rate, and not again while they touch.
 	for rate in [30, 60, 120]:
@@ -635,6 +697,15 @@ func riding(folder: String) -> void:
 		var apart: Vector3 = (ride.car.transform.origin - driver.pose.origin) * Vector3(1, 0, 1)
 		check(apart.length() < 0.01, "%s: the car and its driver are %.2f m apart" % ["by itself" if by_itself else "by hand", apart.length()])
 		check(not by_itself or absf(driver.me.v) < 0.5, "it goes on against a slab at %.1f m/s" % driver.me.get("v", 0.0))
+		if by_itself:
+			# For good, and somebody is told.
+			var told := [0]
+			ride.stuck.connect(func(): told[0] += 1)
+			var there: Vector3 = driver.pose.origin
+			for i in 60 * 47:
+				ride.step(1.0 / 60.0)
+				if i % 20 == 0: await physics_frame
+			check(there.distance_to(driver.pose.origin) < 0.3 and told[0] == 1, "it creeps %.2f m into a slab, and is stuck %d times" % [there.distance_to(driver.pose.origin), told[0]])
 		if not by_itself:
 			var from: Vector3 = driver.pose.origin
 			for i in 120:

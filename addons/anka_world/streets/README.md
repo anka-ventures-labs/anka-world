@@ -98,13 +98,13 @@ and on the maps of Naples, London, Amsterdam and Saigon it always arrived.
 
 ## What gives and what does not
 
-`solid.gd`, `hulls.gd` and `bumps.gd` join a town and its cars to [blow.gd](../blow.gd). A car slides along what does not give, as along a house, and stops when it runs straight into it. A wall that breaks costs it the
-weight of what it set in motion, a person 4 % of its speed. At a walking pace nobody is hurt: they are shoved along. The car that drives itself cannot leave its lane, so it stops, and `ride.stuck` says so if that lasts.
+`solid.gd`, `hulls.gd` and `bumps.gd` join a town and its cars to [blow.gd](../blow.gd). A car slides along what does not give, as along a house, and stops when it runs straight into it. With the pedal down it then eases past the nearer end. A wall that breaks costs it the
+weight of what it set in motion, a person 4 % of its speed. At a walking pace nobody is hurt: they are shoved along, a crate too, and between a car and a wall one steps aside. The car that drives itself cannot leave its lane, so it stops, and `ride.stuck` says so if that lasts.
 
 Costs on the cloud machine, nothing measured on a Mac: 0.006 ms a frame for a car on an empty road, 60 to 100 hulls 0.1 to 0.2 ms, 0.2 ms to make one. **These can be seen as a hitch:** the first car of each folder takes
 25 to 60 ms, so call `Hulls.shapes(folder)` while loading, and the frame in which a car breaks a wall of 650 bricks takes 20 to 50 ms.
 
-Not here: dents, broken lamps and flat tyres. Traffic does not run into people or walls by itself, only when it was shoved and rolls. Whoever feels blows and sits in the car is named in `bumps.exclude`.
+Not here: dents, broken lamps and flat tyres. Traffic does not run into people or walls by itself, only when it was shoved and rolls. A wall of triangles needs the metadata `box`, or a car drives through it. Whoever feels blows and sits in the car is named in `bumps.exclude`.
 
 ## Traffic
 
