@@ -1104,3 +1104,11 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   very edge of a kerb.
 - `Fleet.kinds()` says `two_wheels` of whatever has all wheels in its middle, by its sheet, and `Underfoot.stand(ground, pose, kind)` goes by that. `Footing.ride()` takes a width of 0.
 - **On a slope parked cars leaned twice as steeply as their street**, up to 20 cm from one end to the other at one in ten. `parked.gd` gave `ride()` a pose that followed the slope already. It lays every pose level first now. Flat towns see no change.
+
+## Where people park, by kind of street · 25 December 2026
+
+- Asked for: `parked.ways = {"residential": {"road": 0.5, "half": 0.35, "up": 0.15}}` says for each kind of street which share stands on the road along the kerb, half over the kerb, or on the pavement. Without it cars stand as before: more than three quarters of each on the pavement, so that the lane stays free.
+- For cars on the road the traffic has to go somewhere. A town whose folder holds `parking.json`, `{"strip": 2.1, "lanes": [...]}`, keeps a strip along the kerb of those lanes for them. Both ways of traffic share what is left and drive side by side past the parked cars, as wide as the road allows, and are back on their old lines at every
+  junction. Lines on the road, kerbs and turns stay. `Network.give_way()` does it, for roads with one lane or one each way.
+- Buses do not go where less than their width is left.
+- Counted in Ocean Park on one drone photograph with a solved camera, four villa streets, 34 cars: 18 on the road, 11 half up, 5 on the pavement, 31 of them on the same side of their street.

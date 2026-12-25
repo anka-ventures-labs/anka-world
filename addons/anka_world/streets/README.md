@@ -190,6 +190,7 @@ budget of whole cars, the footing stops people and wheels, and the traffic learn
 - **A bus comes past whoever is parked.** Wherever one `passes` metres wide (2.5) could drive before, it still can: a car in its way stands up to 0.6 m further back, or is not there. It is reckoned as the traffic reckons it, round bends and from the lane next door as well.
   Cars that a rule or a list of your own sets beside a road go through `Parked.make_way(net, footing, at, half)`. In Ocean Park 23 of 39 stops were out of reach without it, and none is with it. In `life.gd` it is off where cars park with all wheels on the road
   (`"park": "road"`), since many streets would lose their cars for a bus that never comes: `"passes": 2.5` turns it on. Cars that a photograph shows (`stood`) are never moved.
+- **Along the kerb on the road**, as in most towns: `parked.ways` gives the shares by kind of street, and `parking.json` beside `network.json` names the lanes along which a strip of the road is theirs, `{"strip": 2.1, "lanes": [12, 40]}`. Traffic of both ways moves over there. A road of 7 m takes cars on one side. See `Network.give_way()`.
 - A parked car stands half on the pavement, `room` metres clear of a car that drives in the middle of the lane, and wholly nearer to its own lane than to any
   other. `clear` is for trees and lamps. Tell the walker's ground about the near ones as `blocks`.
 - Footways come from the map, split where they meet. Those that lead through a house or a pond are not walked. Where a map has no footways this

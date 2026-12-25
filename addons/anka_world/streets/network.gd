@@ -2,6 +2,8 @@ extends RefCounted
 ## Lanes, and the turns between them. Both are lines with a direction, called lanes here.
 
 const LATERAL := 2.2     # metres a second squared that people accept in a bend
+# Metres over which a lane goes over to its place beside parked cars, and back.
+const TAPER := 12.0
 const EASE := 1.4        # and with which they slow down for one
 const STEP := 2.0        # metres between two places of a lane that have a pace of their own, or a little less
 
@@ -28,8 +30,73 @@ func open(folder: String) -> bool:
 	if not got is Dictionary or not got.get("lanes") is Array:
 		push_error("No lanes in " + folder)
 		return false
+	# Where people park on the road, if anybody has said so.
+	var parking := folder.path_join("parking.json")
+	if FileAccess.file_exists(parking):
+		var said: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(parking))
+		give_way(got, PackedInt32Array(said.lanes), said.strip)
 	setup(got)
 	return true
+
+
+## Before setup(): people park along the kerb of these lanes on a strip that many metres wide. Whoever drives there keeps to what is left of the road: all lanes of it share that evenly and lie side by side
+## between the parked cars, and go back to their old line over the last metres before each junction. A lane then says `strip`: how wide the cars stand beside it, 0 on the other side of such a road.
+## For roads with one lane or one each way. The kerb, the markings and the turns stay where they are. Returns how many roads were changed: those too short, or left with less than `least` a lane, stay.
+static func give_way(data: Dictionary, beside_: PackedInt32Array, strip: float, least := 2.4) -> int:
+	var roads := {}
+	for id in data.lanes.size():
+		var row: Dictionary = data.lanes[id]
+		if row.has("junction") or not row.has("road"): continue
+		if not roads.has(row.road): roads[row.road] = PackedInt32Array()
+		roads[row.road].append(id)
+	var done := {}
+	for id in beside_:
+		var road = data.lanes[id].get("road")
+		if road == null or done.has(road) or roads[road].size() > 2: continue
+		var whole := 0.0
+		var strips := 0.0
+		var short := INF
+		for other in roads[road]:
+			whole += data.lanes[other].width
+			strips += strip * float(beside_.has(other))
+			var long := 0.0
+			var p: Array = data.lanes[other].points
+			for i in range(3, p.size(), 3): long += Vector3(p[i] - p[i - 3], p[i + 1] - p[i - 2], p[i + 2] - p[i - 1]).length()
+			short = minf(short, long)
+		var each: float = (whole - strips) / roads[road].size()
+		if each < least or short < TAPER * 2.0 + 8.0: continue
+		done[road] = true
+		for other in roads[road]:
+			var row: Dictionary = data.lanes[other]
+			var own := strip * float(beside_.has(other))
+			# From its own kerb: before, and then.
+			_aside(row, row.width * 0.5 - own - each * 0.5, 1.0 if data.side == "right" else -1.0)
+			row.width = each
+			row.strip = own
+	return done.size()
+
+
+# Moves a lane so many metres to the kerb it drives along, away from it if less than nothing, but not where it begins and ends.
+static func _aside(row: Dictionary, by: float, right: float) -> void:
+	var line := PackedVector3Array()
+	for i in range(0, row.points.size(), 3): line.append(Vector3(row.points[i], row.points[i + 1], row.points[i + 2]))
+	var long := 0.0
+	for i in range(1, line.size()): long += line[i - 1].distance_to(line[i])
+	var out := PackedFloat32Array()
+	var gone := 0.0
+	for i in range(1, line.size()):
+		var a := line[i - 1]
+		var b := line[i]
+		var piece := a.distance_to(b)
+		if piece < 0.01: continue
+		var to := Vector3(b.x - a.x, 0, b.z - a.z).normalized().cross(Vector3.UP) * right
+		var many := ceili(piece / 3.0)
+		for k in many + int(i == line.size() - 1):
+			var s := gone + piece * k / many
+			var p := a.lerp(b, float(k) / many) + to * by * smoothstep(0.0, TAPER, minf(s, long - s))
+			out.append_array([p.x, p.y, p.z])
+		gone += piece
+	row.points = Array(out)
 
 
 func setup(data: Dictionary) -> void:
