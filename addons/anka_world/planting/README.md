@@ -36,6 +36,10 @@ mattered. Half of it was one line: `ALPHA_ANTIALIASING_EDGE` makes Godot draw le
 In still pictures nobody could tell, and between frames that move by 3 cm the leaves flicker no more than before (7.0 against 7.2 of 255, trees 4.8 against 4.8). **So a game needs SMAA or the like over the whole picture**: the
 edges of leaves are no longer smoothed by the leaves themselves.
 
+In a wood the shade is the price. Between tall redwoods in Big Sur a frame took 38 ms and 11 without any shade. A map of 4096 for the sun is painted over by every bough on the way to it, and with
+`lights_and_shadows/directional_shadow/size=2048` the same frame takes 17, and 15.6 with `near` at 24 m. The spots of light on the road become a little softer. Fewer triangles in the shade, by letting the pictures of far trees throw it, saved 0.3 ms
+more and was not kept: from 40 m on it turned spots of light into patches. Godot goes to the next power of two, so 3072 is 4096.
+
 `shade` is how far plants throw shade, for `thicket.gd`. Bushes need 50 m. It ends at `mid` at the latest, and nothing beyond throws any, `far_shadows` or not. Trees need it as far as they are drawn, which is what happens without the setting.
 
 **Limits.** Level ground for the lawn. Nobody pushes a branch aside. The wind is one clock, `anka_cloud_clock` of `lighting/`, and `breeze` is a setting, not the
