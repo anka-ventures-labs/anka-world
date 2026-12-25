@@ -276,3 +276,5 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Let the surest sign lead, not correct.** A road was first looked for by its asphalt and then moved under its yellow line. In the shade of trees the first search went 9 m into the verge, and the line was out of reach
   for the second. Ask the sharpest measure first and let the others fill in between. And measure the result again on the picture it came from: how far the finished road lies from the line that is still seen.
 - **What stands for a thing from afar has to be made of the same things.** A tree in one picture let the sun through its trunk as through its leaves. One in ten kinds showed it: the first with a long bare trunk.
+- **Beside each other only if all fit.** Three steps of a build at once wanted 12 GB on a computer with 8. Each needed a quarter of a minute alone, and together they had done nothing after four. Look at the memory of one
+  before starting three, and let a picture stay in bytes until it is worked on.
