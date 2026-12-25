@@ -1240,3 +1240,16 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - A build that writes files Git holds left them changed, and the next `git pull` refused. `tools/try.sh update` puts back what only the build had changed, pulls, and makes the place again. It knows them by `build/left`, which each build writes: a file that anybody has touched since counts as his own. Then, or with anything laid out for a commit, it names the
   files and stops. It never throws anything of his away. The first build with this version has to be made before it can tell.
 - Best is a build that writes nothing Git holds: `git status --short` empty after `sh tools/try.sh build`.
+## Water that falls · 25 December 2026
+
+- `tools/landscape/falls.py`, `water/fall.gd`: a waterfall out of a survey and a photograph, thin or broad, free or sliding on rock, onto ground or into water. It leaves its edge as fast as takes it to the foot that was measured.
+- `audio/fall_sound.gd` with `assets/sounds/falling_water` (CC0): as loud as the power of the water, hidden by edges as the sea is. The share of a millionth comes from two papers named in the file.
+- `onward`: a stretch with `falls.json` draws those that land in its ground, and `road.falls()` tells whoever listens. Nothing changes without that file.
+- `tools/landscape/growth.py`: `falls` keeps plants out of the water, `beaches` keeps scrub, ferns and the floor of a wood off what the map calls a beach. Both are off unless a plan asks. `ways.under()` can fill any area of the map, with `also`.
+- Known from McWay Falls in Big Sur. `tests/falls.py`, `tests/anka_falls.gd`, `tests/country.py`, `tests/road.py` and `tests/anka_onward.gd` hold it, on a thread onto a beach, a curtain into a lake, two coasts and two roads.
+- What stays with the game: where the edge and the foot are, how broad it is, how much water, and which bank its ears open.
+- A review found fourteen things that the first version got wrong. The speed at the edge was looked for as if faster always meant farther, and a ledge breaks that: all speeds are tried now, and of those that hit, the slowest is taken. Rock was a bent sheet to the
+  tool and planes to the eye, so water could run inside it. A fall that cannot get to its foot is refused and no longer drawn somewhere else. The ring lay under the water of a lake. Another fall that came broke off the sound of the one that was heard.
+  Two neighbours could both draw a fall on their line, or neither. Beaches that are relations were not seen, and a bush whose cell ends at one could stand on it. Broad curtains could vanish at the edge of the view. Each has its test.
+- A second look at the repairs found ten more. A narrow band of speeds that hit could slip between two that were tried, so the search closes in on each near miss now; a band under 0.02 m/s could still be missed. Water that never landed was moved to the ground, and a foot could hang far above it: both are refused.
+  Shallow water at the foot counted as dry. The surveyed strip could be cut by the edge of what had been fetched, and an old survey was kept when the plan had moved. A hole in a tagged area was filled by its own outline. A stretch that is hidden could still be heard, and a fall twice. On a gentle slope above the edge the clock began too early.

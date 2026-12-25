@@ -119,6 +119,7 @@ func ending(folder: String) -> void:
 	expect(one.houses != null and one.houses.index.sections.any(func(row): return row.low[2] > gate.z if known.side == 3 else row.low[0] > gate.x), "The houses beyond the line are gone with the road")
 	expect(one.houses.materials()[0].get_shader_parameter("anka_front_outside") == Vector3(3, 2, 1), "Whoever is built again forgets the sun")
 	expect(road.list.size() == 1 and one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 600.0) and one.complete(gate), "The road does not end where it does")
+	if known.side == 3: expect(road.falls().size() == 4 and one.falls.all(func(f): return f.visible), "%d falls are left where the road ends, of 4" % road.falls().size())
 	var to := road.onward()
 	expect(to.is_finite() and one.box().has_point(Vector2(to.x, to.z)) and not road.cross(gate + on * 100.0), "One is sent off the end of the world")
 	# Houses that cannot be read a second time give way to the plain ones of the town.
@@ -184,6 +185,8 @@ func over(folder: String, plants: String) -> void:
 	while seen.size() < 2 and frames < 3000:
 		road.follow(DT, gate + back * 60.0 + Vector3.UP * 3)
 		frames += 1
+		var told := road.falls().map(func(row): return row.id)
+		expect(told.size() == (0 if not south else 3 if seen.size() < 2 else 4), "%s fall while the next stretch comes" % [told])
 		await process_frame
 	expect(seen == ["one", "two"] and road.stretches.two.visible, "The next stretch does not come")
 	road.fill(gate)
@@ -218,6 +221,17 @@ func over(folder: String, plants: String) -> void:
 	for stretch in [one, two] if south else []:
 		expect(stretch.houses.materials()[0].get_shader_parameter("anka_front_outside") == Vector3(3, 2, 1), "The houses of %s stay dark" % stretch.id)
 		expect(stretch.houses.materials()[0].get_shader_parameter("anka_front_zero") == Vector2(stretch.position.x, stretch.position.z), "The houses of %s are drawn by other dice" % stretch.id)
+
+	# So is each fall, and whoever listens has it where it is.
+	var falls: Array = road.falls()
+	var ids := falls.map(func(row): return row.id)
+	ids.sort()
+	expect(ids == (["fall_0", "fall_1", "fall_2", "fall_3"] if south else []), "The falls that are there: %s" % [ids])
+	for id in ids: expect([one, two].filter(func(stretch): return stretch.falls.any(func(f): return f.id == id and f.visible)).size() == 1, "%s is drawn twice or not at all" % id)
+	for row in falls:
+		var foot := Vector3(row.path[-1][0], row.path[-1][1], row.path[-1][2])
+		expect([one, two].any(func(stretch): return stretch.falls.any(func(f): return f.visible and f.id == row.id and f.global_position.distance_to(foot) < 0.01)), "A fall is heard where none is")
+		expect(Vector2(row.run[0][0], row.run[0][2]).distance_to(Vector2(foot.x, foot.z)) < 0.01, "What runs off is elsewhere than its fall")
 
 	# Each plant once: a box over the line has as many as its two halves, and none stands where it does not belong.
 	var box := Rect2(Vector2(gate.x, gate.z) - Vector2.ONE * 150.0, Vector2.ONE * 300.0)

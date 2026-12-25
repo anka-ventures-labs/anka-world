@@ -13,6 +13,7 @@ A stretch of road through hills or along a coast, out of surveys and photographs
 | 6 | `tools/streets/bridge.py` | An arch bridge from its measures, or a deck on beams and columns. `tools/streets/crossings.py`, before step 5, writes the plans of plain ones out of an inventory of bridges and the laser survey |
 | 7 | `colour.py` | The photograph without its sunlight and roads, as the colour of the ground. With `shade`, what lies in deep shadow takes the colour beside it |
 | 8 | `growth.py` | Trees and scrub where a laser saw them, as high as it saw them. Crowns beside a road are as narrow as somebody would cut them, unless the kind is `lifted` over the lanes. `under` lets ferns and their like stand below the trees, in drifts, more of them on the shady side |
+| | `falls.py`, before step 8 | The way of falling water, from the edge and the foot that a survey has: free fall or sliding on the drawn rock, its density, and where it runs off. `growth.py` keeps plants out of it with `falls`, and scrub and the floor of a wood off the beaches of the map with `beaches` |
 | 9 | `tools/planting/grow.py` | The plants themselves, from scanned leaves |
 | 10 | `far.py` | Hills out to 24 km and their colour from a satellite |
 | 11 | `shore.py` | Where the sea breaks and how open each stretch is to the swell, for `audio/coast_sound.gd` |
