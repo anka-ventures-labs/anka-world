@@ -17,13 +17,15 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
   trees    kinds, the first whose rule holds: [{"kind": "redwood", "over": 15}, {"kind": "cypress", "shore": 300, "dark": 0.3}, {"kind": "alder"}]
            `over` metres high, `shore` metres from the water at most, `dark` in the photograph. `lifted`: its boughs begin so high that it may hang over a road
   scrub    [{"kind": "coyote"}, {"kind": "sage"}]: the second where the photograph is grey
+  under    {"kinds": ["fern"], "share": 0.4, "high": [0.4, 0.9]}: what grows below the trees, on that share of the ground there, in drifts, and more of it where a slope looks north
+           (`south`: true turns that round). Neither laser nor photograph sees through a wood, so where they stand is a guess. Which plants do is known to whoever counts them: SOURCES.md
 
 A photograph shows a wood from above: dark crowns, and their shadows beside them. A game that draws the trees would have both twice, and the ground beneath would be black. So `floor.webp`,
 beside OUT, says what the ground is like there: alpha is how much of it crowns and their shadows hide, and its colour that of the open ground around, for nobody has seen it.
 
 OUT.json names the files and says how to read them. OUT.bin, deflated: one byte a cell for the scrub, in steps of 2 cm, 0 where none is; then for every second cell
 red, green and blue as the photograph has them and the share of the second kind; then the trees as float32 x, z, height, breadth as it is drawn, number of the kind, tone.
-In files of version 1 the breadth was that seen from above, and the game made it broader.
+With `under` one byte for every second cell follows: how much of it is covered. In files of version 1 the breadth was that seen from above, and the game made it broader.
 Needs numpy, scipy, shapely and Pillow.
 """
 import json
@@ -106,6 +108,23 @@ def floor(tone, high, dry, step, least, at, broad):
     return np.dstack([shown(out), ndimage.gaussian_filter(hidden.astype("f4"), 0.7)])
 
 
+def below_trees(high, shut, up, step, least, under):
+    """How much of every second cell is covered by what grows below trees, 0 to 255."""
+    dice = np.random.default_rng(11).normal(size=high.shape)
+    # Drifts of some metres within larger ones.
+    drift = sum(share * v / v.std() for share, v in ((0.6, ndimage.gaussian_filter(dice, 1.6 / step)), (0.8, ndimage.gaussian_filter(dice[::-1], 9 / step))))
+    # z points south.
+    drift += (1 if under.get("south") else -1) * 1.6 * up[..., 2]
+    r = max(1, round(1.5 / step))
+    wood = (ndimage.maximum_filter(high, 2 * r + 1) >= least) & ~shut
+    if not wood.any(): cover = np.zeros(high.shape)
+    else: cover = np.where(wood, np.clip((drift - np.quantile(drift[wood], 1 - under.get("share", 0.4))) / 0.5 + 0.5, 0, 1), 0)
+    rows, columns = high.shape
+    four = cover[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2)
+    # Not where one of the four is a road. In sixteen steps: a file is half as large for it.
+    return np.rint(np.where(four.min((1, 3)) > 0, four.mean((1, 3)), 0) * 15).astype("u1") * 17
+
+
 def growth(plan):
     read = np.load(plan["high"])
     high, (x0, z0), step = read["height"].astype(float), read["at"], float(read["step"])
@@ -136,7 +155,8 @@ def growth(plan):
     high[(y < water + 1.0) | (green < plan.get("green", 0.12))] = 0
     wide = lambda tags: plan.get("free", {}).get(tags["highway"], 3.0) if not bridged(tags) else plan.get("bridges", 14.0)
     road = under(folder, high.shape, (x0, z0), step, wide)
-    high[road | under(folder, high.shape, (x0, z0), step, lambda tags: 0, houses=True)] = 0
+    houses = under(folder, high.shape, (x0, z0), step, lambda tags: 0, houses=True)
+    high[road | houses] = 0
     for bx, bz, far in plan.get("bare", []): high[np.hypot(x - bx, z - bz) < far] = 0
     at, broad, tall = crowns(high, step, least)
     # A crown beside a bare spot may have its middle in it.
@@ -167,7 +187,13 @@ def growth(plan):
     grey = np.clip(1 - (tone[..., :3].max(-1) - tone[..., :3].min(-1)) / np.maximum(tone[..., :3].max(-1), 1e-3) * 3.6, 0, 1)
     two = np.dstack([tone[..., :3], grey])[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2, 4).mean((1, 3))
     data = np.rint(low * 50).clip(0, 255).astype("u1").tobytes() + np.rint(two * 255).astype("u1").tobytes() + trees.tobytes()
-    sheet = {"version": 2, "at": [float(x0), float(z0)], "step": step, "columns": columns, "rows": rows, "bytes": len(data), "trees": len(trees), "kinds": kinds, "scrub": [k["kind"] for k in plan["scrub"]]}
+    more = {}
+    if plan.get("under"):
+        shut = road | houses | (y < water + 1.0) | (steep > 1.0)
+        for bx, bz, far in plan.get("bare", []): shut |= np.hypot(x - bx, z - bz) < far
+        data += below_trees(high, shut, up, step, least, plan["under"]).tobytes()
+        more = {"under": plan["under"]["kinds"], "under_high": plan["under"].get("high", [0.4, 0.9])}
+    sheet = {"version": 2, "at": [float(x0), float(z0)], "step": step, "columns": columns, "rows": rows, "bytes": len(data), "trees": len(trees), "kinds": kinds, "scrub": [k["kind"] for k in plan["scrub"]], **more}
     return sheet, data, trees, low, below
 
 

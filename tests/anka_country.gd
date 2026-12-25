@@ -14,6 +14,18 @@ const Thicket := preload("res://addons/anka_world/planting/thicket.gd")
 var failed := 0
 
 
+## Scans that need no pictures from the net.
+class Scans:
+	extends RefCounted
+	var rows := {}
+	func surface(name: String) -> StandardMaterial3D:
+		rows[name] = {"metres": [3.0, 3.0]}
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = ImageTexture.create_from_image(Image.create(4, 4, false, Image.FORMAT_RGB8))
+		mat.normal_texture = mat.albedo_texture
+		return mat
+
+
 class Plain:
 	var heights := PackedFloat32Array([3.0])
 	func height_at(_x: float, _z: float) -> float: return heights[0]
@@ -136,6 +148,10 @@ func coast(folder: String, plants: String) -> void:
 	# The ground below the trees lies where they stand: a pixel for each cell, whose middles the survey names.
 	var under := Surface.picture(folder.path_join(growth.below))
 	expect(growth.below == "floor.webp" and under and Vector2(under.get_size()) * 2.0 == growth.ground().size and growth.ground().position == Vector2(-401, -401), "Below the trees: %s" % growth.ground())
+	# What lies there is a scan of its own, or the ground is as it was.
+	for litter in [{}, {"litter": "e"}]:
+		var ground_ := Surface.surface(Scans.new(), under, growth.ground(), {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}.merged(litter))
+		expect(ground_.get_shader_parameter("litter_size") == (3.0 if litter else null) and (ground_.get_shader_parameter("litter") != null) == not litter.is_empty(), "Litter %s" % litter)
 	# In a copy out of Git the word beside it names a file that nobody has made.
 	var copy: String = folder.path_join("copied.webp")
 	DirAccess.copy_absolute(folder.path_join(growth.below), copy)
@@ -162,6 +178,21 @@ func coast(folder: String, plants: String) -> void:
 				expect(absf(rows[n + 2] - land.height_at(rows[n + 1], rows[n + 3])) < 0.7, "A tree floats, or is buried")
 	expect(trees == known.trees and bushes == known.scrub, "%d trees and %d bushes out of %d and %d" % [trees, bushes, known.trees, known.scrub])
 	expect(absf(broad / known.broad - 1.0) < 0.001, "Crowns %.1f m broad in all, and not %.1f: what is trimmed grows again" % [broad, known.broad])
+	# Below the trees each fern once, as well, on the ground, off the road, and in the shade.
+	var ferns := growth.under(Rect2(-450, -450, 900, 900))
+	var parts := 0
+	for i in range(-5, 5):
+		for j in range(-5, 5): parts += growth.under(Rect2(i * 90.0, j * 90.0, 90, 90)).size()
+	expect(growth.shaded == ["ball", "storeys"] and ferns.size() / Thicket.ROW > 200 and parts == ferns.size(), "%d ferns, and %d in all parts" % [ferns.size() / Thicket.ROW, parts / Thicket.ROW])
+	var all := growth.trees(Rect2(-450, -450, 900, 900))
+	var kinds := {}
+	for n in range(0, ferns.size(), Thicket.ROW):
+		var beside := INF
+		for k in range(0, all.size(), Thicket.ROW): beside = minf(beside, Vector2(ferns[n + 1] - all[k + 1], ferns[n + 3] - all[k + 3]).length_squared())
+		expect(beside < 144.0 and absf(ferns[n + 2] - land.height_at(ferns[n + 1], ferns[n + 3])) < 0.1, "A fern in the open, %.0f m from a tree, or in the air" % sqrt(beside))
+		expect(ferns[n + 5] > 0.299 and ferns[n + 5] < 0.801 and ferns[n + 6] == 0.0 and ferns[n + 7] == -1.0, "A fern %.2f m high" % ferns[n + 5])
+		kinds[ferns[n]] = true
+	expect(kinds.size() == 2, "One kind for all")
 	# A file of version 1 has them as they were counted, and they are made broader here.
 	var old: Dictionary = read(folder.path_join("growth.json"))
 	old.version = 1
@@ -208,6 +239,16 @@ func coast(folder: String, plants: String) -> void:
 		expect(scrub.profile.shade == ask[1] and throwing.call() == 0, "Shade for %s m" % ask[0])
 		expect(shades.call() == first.near if ask[0] < 50.0 else shades.call() >= first.mid, "%d plants throw it, %s stand there" % [shades.call(), first])
 		for tile in scrub._tiles.values(): expect(tile.node == null or tile.node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "Panes throw shade beyond it")
+	# Those that are as broad as they are made keep their shape and their green.
+	scrub.open(plants, {"far": 150.0, "mid": 50.0, "near": 15.0})
+	scrub.take(growth, "under", growth.shaded)
+	scrub.fill(Vector3(ferns[1], ferns[2], ferns[3]))
+	expect(scrub.counts().plants > 0 and scrub.counts().near > 0, "No fern grows: %s" % scrub.counts())
+	for tile in scrub._tiles.values():
+		if tile.node == null: continue
+		var laid: PackedFloat32Array = Thicket._grow(Vector2i((Vector2(tile.rows[1], tile.rows[3]) / 48.0).floor()), 48.0, growth, "under", scrub._shapes, 2).far
+		for n in range(0, laid.size(), 16):
+			expect(absf(Vector2(laid[n], laid[n + 2]).length() / laid[n + 5] - 1.0) < 0.001 and laid[n + 15] == 128.0 * 65793.0, "A fern is pressed flat, or painted")
 	# The same one opened again for something else has nothing left of the first.
 	expect(scrub.open(plants, {"far": 200.0, "mid": 60.0, "near": 20.0}), "It does not open again")
 	scrub.fill(eye)

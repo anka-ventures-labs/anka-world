@@ -233,7 +233,8 @@ def judge(coast):
         return out
     coast.grid("plants.npz", 2, 400, plants)
     plan = {"high": str(at / "plants.npz"), "colour": str(at / "ground.webp"), "area": {"at": [-HALF, -HALF]}, "pixel": 1, "map": str(at / "map"), "water": 0.0, "free": {"primary": 6}, "bridges": 16, "green": 0.0,
-            "trees": [{"kind": "round", "over": 12}, {"kind": "storeys"}], "scrub": [{"kind": "ball"}, {"kind": "round"}]}
+            "trees": [{"kind": "round", "over": 12}, {"kind": "storeys"}], "scrub": [{"kind": "ball"}, {"kind": "round"}],
+            "under": {"kinds": ["ball", "storeys"], "share": 0.8 if coast.flip > 0 else 0.5, "high": [0.3, 0.8], "south": coast.flip < 0}}
     (at / "growing.json").write_text(json.dumps(plan))
     growth.main(at / "growing.json", at / "growth")
     trees, low = growth.growth(plan)[2:4]
@@ -327,6 +328,28 @@ def judge(coast):
     return len(trees)
 
 
+def undergrowth():
+    """A wood over a ridge from west to east, with a clearing and a road through it."""
+    for step in (1.0, 2.0):
+        n = 201
+        x, z = np.meshgrid(np.arange(n) * step, np.arange(n) * step)
+        high, shut = np.where(x < 150 * step, 22.0, 0.0), np.abs(x - 60 * step) < 5
+        lean = np.where(z < 100 * step, -0.35, 0.35)
+        up = np.dstack([np.zeros_like(x), np.sqrt(1 - lean ** 2), lean])
+        for share in (0.2, 0.6):
+            got = growth.below_trees(high, shut, up, step, 3.0, {"share": share})
+            assert got.shape == (n // 2, n // 2) and (got == growth.below_trees(high, shut, up, step, 3.0, {"share": share})).all(), "other drifts every time"
+            i = np.arange(n // 2) * 2
+            wood = (i < 146) & (np.abs(i * step - 60 * step) > 5 + 2 * step)
+            near((got[:, wood] / 255).mean(), share, 0.08, "ferns on another share of the wood than asked")
+            assert got[:, (np.abs(i * step - 60 * step) < 4) | (i > 154)].max() == 0, "ferns on the road or in the open"
+            north, south = got[:45, wood].mean(), got[55:, wood].mean()
+            assert north > 1.5 * south, ("as many on the sunny side", north, south)
+            other = growth.below_trees(high, shut, up, step, 3.0, {"share": share, "south": True})
+            assert other[55:, wood].mean() > 1.5 * other[:45, wood].mean(), "south of the equator the shade lies on the other side"
+    assert growth.below_trees(np.zeros((40, 40)), np.zeros((40, 40), bool), np.ones((40, 40, 3)), 2.0, 3.0, {}).max() == 0, "ferns without a tree"
+
+
 def bays():
     """A round island and a pond on a shore that a swell reaches from one side."""
     v = np.arange(-600, 601, 4.0)
@@ -398,5 +421,6 @@ if __name__ == "__main__":
     small(folder / "small")
     walls(folder / "walls")
     bays()
+    undergrowth()
     trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]
     print(f"PASS two invented coasts with roads, bridges and {sum(trees)} trees")

@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 
 from ..scan_pack import pack
-from . import draw
+from . import draw, scanned
 from .mesh import Mesh, save
 
 GOLDEN = math.pi * (3 - math.sqrt(5))
@@ -401,11 +401,12 @@ def hedge(sheet, seed):
     return plant
 
 
-MAKE = {"tree": tree, "palm": palm, "bush": bush, "hedge": hedge}
+MAKE = {"tree": tree, "palm": palm, "bush": bush, "hedge": hedge, "scanned": lambda sheet, seed: scanned.scanned(sheet, seed, Plant)}
 
 
 def leaves(sheet, folder, scans):
     """The picture that both meshes of a plant wear, 1024 x 1024."""
+    if sheet["form"] == "scanned": return scanned.page(sheet)
     page = np.zeros((1024, 1024, 4), np.float32)
     pick = sheet["leaf"]
     kind = pick["scan"]
@@ -520,6 +521,7 @@ def bark(sheet, folder, path):
 
 def one(name, sheet, folder, out):
     """The files of one kind, its row of the book, and its pictures from afar."""
+    if "model" in sheet: sheet = {**sheet, "model": str(next((folder / sheet["model"]).glob("*.gltf")))}
     page, row, pictures = leaves(sheet, folder, {}), {"variants": []}, []
     draw.write(out / f"{name}.leaf.bin", page)
     for k, seed in enumerate(sheet.get("seeds", [1, 2])):

@@ -38,6 +38,11 @@ uniform vec2 scrub = vec2(0.0, 2.4);
 uniform sampler2D below : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 below_frame = vec4(0.0, 0.0, 0.001, 0.001);
 uniform float below_to = 0.0;
+// Needles and dead leaves that lie there, a scan `litter_size` metres wide, in its own colour. 0 for none.
+uniform sampler2D litter : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D litter_relief : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec3 litter_mean = vec3(0.1);
+uniform float litter_size = 0.0;
 
 // Hills far off give way to finer ground: boxes from x, y to z, w in the world. There they lie lower, and one cell further in nothing is left of them.
 uniform vec4 gives_way[4];
@@ -113,6 +118,30 @@ vec3 domes(vec2 p, ivec2 first) {
 	return best;
 }
 
+float dice(ivec2 c) {
+	uint h = uint(c.x) * 1597334677u ^ uint(c.y) * 3812015801u;
+	h = (h ^ (h >> 15u)) * 2246822519u;
+	return float((h >> 9u) & 65535u) / 65535.0;
+}
+
+// Litter from above. One tile after another would show its darkest spot in rows as far as one sees, so from place to place another part of the scan lies there, and
+// two parts melt into each other in between. Colour, and the relief added to `lean`.
+vec3 strewn(float strength, inout vec3 lean) {
+	const float PLACE = 1.7;
+	vec2 p = anka_tile(at.xz, PLACE);
+	ivec2 cell = ivec2(floor(p)), first = cell + anka_cells(PLACE);
+	vec2 f = smoothstep(0.0, 1.0, fract(p));
+	float part = 7.0 * mix(mix(dice(first), dice(first + ivec2(1, 0)), f.x), mix(dice(first + ivec2(0, 1)), dice(first + ivec2(1, 1)), f.x), f.y);
+	vec2 uv = anka_tile(at.xz, litter_size), dx = dFdx(at.xz) / litter_size, dy = dFdy(at.xz) / litter_size;
+	vec2 a = uv + fract(floor(part) * vec2(0.754877, 0.569840)), b = uv + fract((floor(part) + 1.0) * vec2(0.754877, 0.569840));
+	vec3 one = textureGrad(litter, a, dx, dy).rgb, two = textureGrad(litter, b, dx, dy).rgb;
+	// Whichever is brighter lies on top: leaves melt into nothing.
+	float over = smoothstep(0.3, 0.7, fract(part) + 0.6 * dot(two - one, vec3(1.0)));
+	vec2 n = mix(textureGrad(litter_relief, a, dx, dy).xy, textureGrad(litter_relief, b, dx, dy).xy, over) * 2.0 - 1.0;
+	lean += strength * vec3(n.x, 0.0, -n.y);
+	return mix(one, two, over);
+}
+
 void fragment() {
 	if (gives > 0 && finer(at.xz, gives_cell)) discard;
 	vec3 up = normalize(out_);
@@ -161,6 +190,15 @@ void fragment() {
 			colour *= mix(1.0, mix(0.80, mix(0.45, 1.05, smoothstep(0.0, 0.65, d.x)), seen_), cover);
 			lean += vec3(d.y, 0.0, d.z) * 0.8 * cover * seen_;
 		}
+	}
+	if (litter_size > 0.0 && hidden > 0.01 && bare < 0.99) {
+		// Thick below the crowns and thin at their edge, in patches. No tile repeats before the eye.
+		vec3 wide = texture(litter, anka_tile(at.xz, litter_size * 8.7)).rgb / litter_mean;
+		float lies = smoothstep(0.45, 0.8, hidden + 0.3 * (wide.g - 1.0)) * (1.0 - bare);
+		vec3 fallen = vec3(0.0);
+		vec3 leaf = strewn(0.9 * near, fallen);
+		colour = mix(colour, leaf * mix(vec3(1.0), wide, 0.4), lies);
+		lean = mix(lean, fallen, lies);
 	}
 	if (bare > 0.01) {
 		vec3 lie = vec3(0.0);

@@ -54,6 +54,11 @@ class Canvas:
     def quad(self, image, corners, tone=1.0, also=(0.5, 0.5, 1.0)):
         """Lays the whole of `image` onto four corners: upper left, upper right, lower right, lower left, in picture units."""
         c = np.asarray(corners, np.float32) * self.fine
+        # A pane of a bent leaf that is seen on its edge crosses itself, and a picture laid on that is smeared all over. A straight one of its size is drawn instead.
+        turns = [float((c[k] - c[k - 1])[0] * (c[(k + 1) % 4] - c[k])[1] - (c[k] - c[k - 1])[1] * (c[(k + 1) % 4] - c[k])[0]) for k in range(4)]
+        if min(turns) * max(turns) <= 0 or min(np.abs(turns)) < 0.1 * max(np.abs(turns)):
+            a, b = (c[1] - c[0] + c[2] - c[3]) / 4, (c[3] - c[0] + c[2] - c[1]) / 4
+            c = np.float32([c.mean(0) - a - b, c.mean(0) + a - b, c.mean(0) + a + b, c.mean(0) - a + b])
         low, high = np.floor(c.min(0)).astype(int) - 1, np.ceil(c.max(0)).astype(int) + 2
         low, high = np.maximum(low, 0), np.minimum(high, [self.a.shape[1], self.a.shape[0]])
         if np.any(high - low < 1) or cv2.contourArea(c) < 0.3: return

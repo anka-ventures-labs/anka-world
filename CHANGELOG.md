@@ -742,3 +742,15 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `onward/road.gd`: `start(id, at, within)` and `fill(at, within)` wait only for stretches of the road that near. The others come while one plays, whole, as they do on the way. Without `within` all is as before.
 - `landscape/land.gd`: `fill()` gives all pieces to the threads at once and no longer sorts what is left for every eight of them: a sixth faster.
 - `onward/README.md`: read a saved game before anything is built. Bixby Creek had built its first stretch and then the one where somebody had stopped.
+
+## The floor of a wood · 25 December 2026
+
+- `landscape/ground.gdshader`: a fifth scan, `litter`, lies under trees in its own colour, from place to place another part of it, so that no tile shows. Without it nothing changes.
+- `tools/landscape/growth.py`: `under` says which plants stand below the trees, on what share of the ground and how high. They stand in drifts, off roads and houses, and more of them on slopes that face away from the sun. Where they stand is a
+  guess, and the tool says so: no survey sees through a wood. It takes one byte for every second cell, 200 KB for a stretch of six by five kilometres. Files without it are read as before.
+- `planting/growth.gd` `under()`, `onward/road.gd` a third thicket, `planting/thicket.gd` plants as broad as they are made: a breadth of 0.
+- `tools/planting/scanned.py`: low plants that somebody modelled from life, near as they came, farther off a tenth of the triangles, afar a picture. First used for the sword ferns of Big Sur, from Poly Haven's `fern_02`.
+- `tools/polyhaven.py` brings the picture that cuts leaves out, which a model does not name. Without it a fern is a bunch of green ribbons.
+- `tools/planting/draw.py`: a bent pane that is seen on its edge no longer smears its picture over the plant.
+- Cost between the redwoods on an Apple M2: 0.4 to 0.6 ms of 14 to 18.
+- Tests in `polyhaven.py`, `planting.py`, `country.py`, `anka_country.gd`, `road.py` and `anka_onward.gd`: two plants unlike each other, two coasts, two roads of which one has nothing below its trees.

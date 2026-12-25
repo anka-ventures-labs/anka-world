@@ -12,7 +12,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tools.planting import grow  # noqa: E402
+from tools.planting import draw, grow, scanned  # noqa: E402
 
 
 def scan(folder):
@@ -44,6 +44,74 @@ PLANTS = {
     "ball": {"form": "bush", "height": 1.0, "reach": 0.5, "bole": 0.02, "twig": 0.25, "twigs": 90, "leaf": LEAF, "bark": "bark", "seeds": [1]},
     "row": {"form": "hedge", "height": 0.8, "reach": 0.25, "bole": 0, "twig": 0.2, "twigs": 40, "leaf": LEAF, "bark": "bark", "seeds": [1]},
 }
+
+
+def model(folder, name, leaves, along, bend):
+    """An invented plant as Poly Haven would give it: leaves of 2 x 12 panes that rise and bend, all with one picture that lies along u or v."""
+    at = folder / name
+    (at / "textures").mkdir(parents=True, exist_ok=True)
+    s, t = np.meshgrid(np.linspace(0, 1, 13), np.linspace(-0.5, 0.5, 3), indexing="ij")
+    p, uv, faces = [], [], []
+    for k in range(leaves):
+        a = 2 * np.pi * k / leaves
+        out, side = np.array([np.cos(a), 0, np.sin(a)]), np.array([-np.sin(a), 0, np.cos(a)])
+        far, up = 0.5 * s, bend * np.sin(s * 2.2)
+        faces += [[k * 39 + i for i in pane] for r in range(12) for c in (0, 1) for pane in ((r * 3 + c, r * 3 + c + 1, r * 3 + c + 4), (r * 3 + c, r * 3 + c + 4, r * 3 + c + 3))]
+        p.append((far.ravel()[:, None] * out + up.ravel()[:, None] * [0, 1, 0] + (0.12 * t * (1 - 0.8 * s)).ravel()[:, None] * side))
+        uv.append(np.column_stack([0.3 + 0.2 * (t.ravel() + 0.5), 0.9 - 0.8 * s.ravel()])[:, ::1 if along == "v" else -1])
+    p, uv, faces = np.concatenate(p).astype("<f4"), np.concatenate(uv).astype("<f4"), np.array(faces, "<u2")
+    n = np.tile(np.float32([0, 1, 0]), (len(p), 1))
+    body = b"".join(v.tobytes() for v in (p, n, uv, faces))
+    views, at_ = [], 0
+    for v in (p, n, uv, faces):
+        views.append({"buffer": 0, "byteOffset": at_, "byteLength": v.nbytes})
+        at_ += v.nbytes
+    rows = [{"bufferView": i, "componentType": 5123 if i == 3 else 5126, "count": v.size if i == 3 else len(v), "type": kind} for i, (v, kind) in enumerate(((p, "VEC3"), (n, "VEC3"), (uv, "VEC2"), (faces, "SCALAR")))]
+    (at / f"{name}.bin").write_bytes(body)
+    (at / f"{name}.gltf").write_text(json.dumps({"asset": {"version": "2.0"}, "buffers": [{"uri": f"{name}.bin", "byteLength": len(body)}], "bufferViews": views, "accessors": rows,
+                                                 "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2}, "indices": 3}]}]}))
+    colour, alpha = np.full((256, 256, 3), (40, 120, 60), np.uint8), np.zeros((256, 256), np.uint8)
+    cv2.ellipse(alpha, (102, 128), (22, 100), 0, 0, 360, 255, -1)
+    # A hair on the scanner.
+    cv2.line(alpha, (180, 40), (240, 44), 255, 1)
+    if along == "u": alpha = alpha.T
+    cv2.imwrite(str(at / f"textures/{name}_diff_1k.png"), colour)
+    cv2.imwrite(str(at / f"textures/{name}_alpha_1k.png"), alpha)
+
+
+def low(folder):
+    """Plants that came as models, one with many narrow leaves and one with few that stand up: the same plant farther off, and in its picture."""
+    leaves, sheets = folder / "models", {}
+    for name, many, along, bend in (("many", 16, "v", 0.2), ("few", 5, "u", 0.6)):
+        model(leaves, name, many, along, bend)
+        sheets[name] = {"form": "scanned", "model": name, "height": 0.8, "seeds": [0]}
+    (folder / "low.json").write_text(json.dumps({"plants": sheets}))
+    grow.main(folder / "low.json", leaves, folder / "low")
+    book = json.loads((folder / "low/planting.json").read_text())
+    seen = cv2.imread(str(folder / "low/far.bin"), cv2.IMREAD_UNCHANGED)
+    for name, many in (("many", 16), ("few", 5)):
+        row = book["plants"][name]["variants"][0]
+        assert row["triangles"] == [many * 48, many * 12] and row["height"] == 0.8, (name, row)
+        plant = grow.MAKE["scanned"]({**sheets[name], "model": str(leaves / name / f"{name}.gltf")}, 0)
+        near, mid = (part["leaf"].arrays() for part in (plant.near, plant.mid))
+        assert abs(near[0][:, 1].max() - 0.8) < 1e-6 and near[1][:, 1].min() > 0, (name, "is not as high as asked, or lit from below")
+        # Each corner farther off lies on the leaf it stands for, with the same spot of the picture on it.
+        for p, uv in zip(mid[0], mid[2]):
+            d = np.linalg.norm(near[0] - p, axis=1)
+            k = d.argmin()
+            assert d[k] < 0.05 and np.abs(near[2][np.flatnonzero(d < d[k] + 0.02)] - uv).sum(1).min() < 0.12, (name, "another leaf farther off", d[k])
+        page = scanned.page({**sheets[name], "model": str(leaves / name / f"{name}.gltf")})
+        solid = page[..., 3] > 0.3
+        assert abs(solid.mean() - np.pi * 22 * 100 / 256 ** 2) < 0.01 and not (solid[900:] if name == "few" else solid[:, 700:]).any(), (name, "the hair is a leaf")
+        # From above it covers no more than its leaves do.
+        cell, k = book["far"]["cell"], row["far"]
+        top = seen[k // 2 * cell:k // 2 * cell + cell, k % 2 * 3 * cell + 2 * cell:k % 2 * 3 * cell + 3 * cell, 3] > 128
+        side = row["side"]
+        assert 0.1 < top.mean() * side ** 2 / (many * 0.5 * 0.12 * 0.6 * (row["reach"] / 0.5) ** 2) < 1.6, (name, "is smeared", top.mean())
+    # A pane on its edge crosses itself. It is thin, whatever a picture laid on it would do.
+    canvas = draw.Canvas(64, 64)
+    canvas.quad(np.ones((64, 64, 4), np.float32), [[10, 10], [50, 12], [12, 11], [48, 13]])
+    assert (canvas.picture()[..., 3] > 0.1).mean() < 0.05, "a pane that crosses itself fills the picture"
 
 
 def plants(folder):
@@ -103,4 +171,5 @@ def plants(folder):
 if __name__ == "__main__":
     folder = Path(sys.argv[1]) / "planting"
     folder.mkdir(parents=True, exist_ok=True)
+    low(folder)
     print(f"PASS {plants(folder)} plants on invented leaves")

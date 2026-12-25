@@ -17,7 +17,8 @@ extends Node3D
 ##
 ## road.here is the stretch where somebody is: its town, footing and lanes are those to walk and drive on. ride.carry_over(road.here.town, by, ...) takes a car and all traffic along.
 ##
-## In `look` besides: plants {"folder", "scrub": [kinds], "trees": [kinds], "near": {} and "far": {} as profiles of thicket.gd for the two}
+## In `look` besides: plants {"folder", "scrub": [kinds], "trees": [kinds], "near": {} and "far": {} as profiles of thicket.gd for the two}, and
+##                    for a wood with something below its trees "under": [kinds], "close": {} its profile
 ##                    hills [{"file": "res://data/far", "at": [x, z]}], made by tools/landscape/far.py without `frame`, on a grid that ends at whole 64 metres of the road's map
 
 signal moved(by: Vector3)
@@ -48,6 +49,9 @@ var origin := Vector2i.ZERO
 var grown := Grown.new()
 var scrub: Thicket
 var trees: Thicket
+## Ferns and their like, or null.
+var under: Thicket
+var _planted: Array[Thicket] = []
 var hills: Land
 ## Whatever shows a pattern that lies still in the world and is not a stretch's own: finishes, bridges and what the game adds.
 var materials: Array[ShaderMaterial] = []
@@ -81,16 +85,19 @@ func open(path: String, from: String) -> bool:
 		for mat in some.values():
 			if mat is ShaderMaterial: materials.append(mat)
 	if look.has("plants"):
-		scrub = _planted("scrub", "near", {"shade": 50.0})
-		trees = _planted("trees", "far", {"near": 40.0, "mid": 150.0, "far": 4500.0, "band": 12.0, "tile": 192.0, "step": 8.0, "breeze": 0.08, "far_shadows": true})
+		scrub = _plant("scrub", "near", {"shade": 50.0})
+		trees = _plant("trees", "far", {"near": 40.0, "mid": 150.0, "far": 4500.0, "band": 12.0, "tile": 192.0, "step": 8.0, "breeze": 0.08, "far_shadows": true})
+		# Small things: beyond some dozen metres the ground itself has their green.
+		if look.plants.has("under"): under = _plant("under", "close", {"near": 9.0, "mid": 26.0, "far": 80.0, "band": 4.0, "tile": 24.0, "step": 2.0, "breeze": 0.02, "shade": 16.0})
 		look.scrub = scrub.profile.far
 	return true
 
 
-func _planted(what: String, how: String, usual: Dictionary) -> Thicket:
+func _plant(what: String, how: String, usual: Dictionary) -> Thicket:
 	var out := Thicket.new()
 	add_child(out)
 	out.open(look.plants.folder, usual.merged(look.plants.get(how, {}), true))
+	_planted.append(out)
 	grown.kinds[what] = look.plants[what]
 	out.take(grown, what, look.plants[what])
 	var mat := out.afar()
@@ -132,9 +139,7 @@ func fill(at: Vector3, within := INF) -> void:
 	_hidden.clear()
 	_lay_hills(at)
 	if hills: hills.fill(at)
-	if scrub:
-		scrub.fill(at)
-		trees.fill(at)
+	for thicket in _planted: thicket.fill(at)
 
 
 ## Every frame, with the eye's place in the world.
@@ -155,9 +160,7 @@ func follow(dt: float, eye: Vector3) -> void:
 	if hills:
 		_lay_hills(eye)
 		hills.follow(eye)
-	if scrub:
-		scrub.follow(eye)
-		trees.follow(eye)
+	for thicket in _planted: thicket.follow(eye)
 
 
 ## Whether somebody has gone over an end by now, into the next stretch. If so, everything has moved, and `moved` has told by how much.
@@ -302,8 +305,7 @@ func _join(got: Dictionary) -> bool:
 func _show(one: Stretch) -> void:
 	one.visible = true
 	_share_out()
-	if scrub:
-		for thicket in [scrub, trees]: thicket.forget(one.box())
+	for thicket in _planted: thicket.forget(one.box())
 	came.emit(one)
 
 
@@ -313,8 +315,7 @@ func _leave(id: String) -> void:
 	stretches.erase(id)
 	_hidden.erase(id)
 	_share_out()
-	if scrub:
-		for thicket in [scrub, trees]: thicket.forget(box)
+	for thicket in _planted: thicket.forget(box)
 	left.emit(id)
 
 
@@ -342,9 +343,7 @@ func _share_out() -> void:
 	for one: Stretch in seen:
 		if one.growth: next.parts.append([one.growth, Vector2(one.position.x, one.position.z), one.own])
 	grown = next
-	if scrub:
-		scrub.ask(grown)
-		trees.ask(grown)
+	for thicket in _planted: thicket.ask(grown)
 
 
 static func _meet(a: Rect2, b: Rect2, side: int) -> bool:
@@ -407,6 +406,5 @@ func _move_to(to: Vector2i) -> void:
 	if hills:
 		_put_hills()
 		_give_way()
-	if scrub:
-		for thicket in [scrub, trees]: thicket.carry_over(by, Vector2(origin))
+	for thicket in _planted: thicket.carry_over(by, Vector2(origin))
 	_share_out()
