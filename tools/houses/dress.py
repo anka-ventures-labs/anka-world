@@ -8,6 +8,7 @@ houses.json comes from `massing.py`: every house as boxes with their own height 
   away from it, `side` to a neighbour at some distance, `party` at one within `near` metres (1.6). A missing role takes `side`, then `front`.
 - `under`: what stands below the ground floor, on piles over a beach or a slope: {"kind", "deep": metres, "roles": [...]}
 - `foot`: how far every other wall goes on below the ground, 0.6. Give it more where the ground falls away beside the houses
+- `low`: no storey is lower than this. Without it a wall of a storey and a half becomes two that nobody can stand in
 - `most`: {"door": 1}: how many of a kind one house has. The widest part at the street comes first
 - `room`: {"door": [0.8, 1.95, "low door"]}: the least width and height of an opening, and what stands there where it has less. Without a third
   word, behind a wall or a hedge that was measured, or where that does not fit either, the wall stays blind
@@ -44,7 +45,7 @@ from tools.houses.massing import basis, corners, top_at
 TILE = 64.0
 SLOTS = {"wall": 0, "accent": 1, "trim": 2, "base": 5, "roof": 6, "deck": 12}
 SLIVER = 0.3        # metres. Less of a wall than this stays blind
-SOIL = 0.7          # metres. Lower ground than this before a wall reaches no window
+SOIL = 1.0       # metres of soil before a wall: up to the sill of an ordinary window it hides nothing
 TUCK = 0.03         # metres. So far a wall goes on down into the roof before it, or light would show in the seam
 
 
@@ -202,7 +203,7 @@ class Dress:
         # What a house has only once goes where there is most room for it.
         for k, part in sorted(enumerate(parts), key=lambda p: (round(line - p[1]["box"][3], 0) > 1, p[1]["box"][0] - p[1]["box"][2])):
             eave, flat = part["eave"], part["roof"] == "flat"
-            many = max(1, round(eave / storey))
+            many = max(1, min(round(eave / storey), int(eave / style.get("low", 0.1))))
             # A garage under a high roof keeps a door of its own size, with blind wall over it.
             each = min(eave / many, storey * 1.08)
             for side, a, b, low, above in exposed(parts, k):

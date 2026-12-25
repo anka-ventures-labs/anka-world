@@ -819,7 +819,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 
 - `tools/houses/scattered.py`: every house of a town in open country, measured on ground of its own, under trees where need be, coloured and dressed. `--shifts` finds outlines that do not lie where the laser saw their house. `given`
   takes what somebody measured by hand. `massing.py` stays for rows along a street and makes what it made.
-- `tools/houses/dress.py` knows `base`, `deep` and `soil`, and chooses by `use` and `id`. The 120 houses of Malibu come out the same to the byte.
+- `tools/houses/dress.py` knows `base`, `deep` and `soil`, chooses by `use` and `id`, and has `low` for storeys that nobody could stand in. The 120 houses of Malibu come out the same to the byte.
 - `tools/streets/town.py` reads `shift` and `outlines` in the corrections of a map.
 - `onward`: a stretch with `houses/` shows them in place of the town's boxes, for its own side of the line, and `road.light()` lights them all. `tools/landscape/onward.py` writes the plan for each stretch.
 - `fronts`: `lights` and `lights_up` for windows with thin bars, `own` for a part of a town, `lie()` for a world that moves. Towns with the same walls share their scans, and scans of two sizes may lie together.

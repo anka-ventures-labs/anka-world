@@ -14,6 +14,8 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(HERE), str(HERE / "tests")]
 from houses import STYLES, agree, outline, part, whole
 from tools.houses import massing, scattered
+from tools.fronts.bake import FIELDS
+from tools.houses.dress import dress
 from tools.houses.massing import top_at
 from tools.landscape.heights import pack
 from tools.streets.town import Plane
@@ -118,6 +120,15 @@ def main(work):
         assert look[1] * h["at"][1] < 0, ("it turns its back on the road", h)
     # Above the road the hill lies against the back, below it against nothing, and there the wall goes down.
     assert by["way/1"]["parts"][0]["soil"][2] > 1.0 and by["way/1"]["parts"][0]["soil"][0] < 0.2 and by["way/2"]["deep"] > 1.0, (by["way/1"], by["way/2"])
+    # A wall of a storey and a half is one storey if somebody says how low one may be.
+    tall = {"houses": [{"id": "t", "at": [0, 0], "yaw": 0.0, "parts": [part([-5, -4, 5, 4], "flat", 4.6)]}]}
+    counts = []
+    for low in ({}, {"low": 2.4}):
+        dress(tall, {**STYLES, "styles": {**STYLES["styles"], "house": {**STYLES["styles"]["house"], **low}}}, work / "houses-tall")
+        rows = np.fromfile(work / "houses-tall/records.bin", "<f4").reshape(-1, FIELDS)
+        window = json.loads((work / "houses-tall/index.json").read_text())["kinds"].index("window")
+        counts.append(sorted({round(float(r[7]), 2) for r in rows if int(r[12]) == window}))
+    assert counts == [[0.0, 2.3], [0.0]], counts
     # Nobody knows the one under the tree. It is as high as was asked for, and where the map knows better as high as that, whatever its ground does.
     assert abs(max(p["eave"] for p in by["way/4"]["parts"]) - 2.7) < 0.01 and abs(max(p["eave"] for p in by["way/5"]["parts"]) - (3.2 - 0.65)) < 0.01, (by["way/4"], by["way/5"])
     scattered.main(work / "hill/plan.json", work / "houses-hill")

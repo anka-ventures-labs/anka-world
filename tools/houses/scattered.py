@@ -16,7 +16,7 @@ plan.json, its files named from where the plan lies:
   unseen    {"eave": 2.7, "rise": 1.3}: the house that is guessed where no survey saw a roof. A height that the map or the town knows goes before it
 
 What comes out is OUT, for addons/anka_world/fronts, with houses.json in it: besides what massing.py says, `base` is how high the floor of a house stands, `deep` how far the ground
-falls away below that, `soil` for each part how high the ground stands at each of its walls, in the order of dress.py, and `seen` whether a survey knows its roof.
+falls away below that, `soil` for each part how high the ground stands at each of its walls, but for the highest quarter,, in the order of dress.py, and `seen` whether a survey knows its roof.
 
 `--shifts` says instead which outlines do not lie where the laser saw their house. Who draws a map from a picture taken at an angle draws what stands on a rock beside itself.
 Look at them, and what is right goes into changes.json of the map, where the town and everything after it find it too: "shift": {"way/ID": [metres east, metres south]}.
@@ -236,7 +236,7 @@ def settled(one, ground):
     by = one.get("from", base) - base
     # On top of another one there is no soil.
     if "over" in one: return {**{k: v for k, v in one.items() if k != "over"}, "base": round(base + one["over"], 2), "deep": 0.0}
-    parts = [{**p, "eave": round(p["eave"] + by, 2), "soil": [round(max(float(s.max()) - base, 0.0), 2) for s in sides]} for p, sides in zip(one["parts"], walls)]
+    parts = [{**p, "eave": round(p["eave"] + by, 2), "soil": [round(max(float(np.quantile(s, 0.75)) - base, 0.0), 2) for s in sides]} for p, sides in zip(one["parts"], walls)]
     return {**{k: v for k, v in one.items() if k != "from"}, "parts": parts, "base": round(base, 2), "deep": round(max(base - float(every.min()), 0.0), 2)}
 
 
