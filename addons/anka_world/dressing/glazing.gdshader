@@ -3,6 +3,8 @@ shader_type spatial;
 // the world at full strength, so the shine does not thin out with the tint.
 render_mode cull_disabled, depth_draw_never, blend_premul_alpha, shadows_disabled;
 #include "wet.gdshaderinc"
+#include "bent.gdshaderinc"
+#include "broken.gdshaderinc"
 // Visible light passed, as printed on the pane.
 uniform float passes : hint_range(0, 1) = .7;
 // Ahead of ahead.x the panes pass ahead.y instead, where one finish covers clear front windows and dark rear ones.
@@ -19,18 +21,24 @@ uniform vec2 belt = vec2(-10., 0.);
 // As in paint.gdshader. The far windows of an empty car would be drawn over the near one from inside.
 uniform bool lined;
 varying vec3 at;
+varying vec3 whole;
+varying vec3 stood;
 
 void vertex() {
+	whole = VERTEX;
+	stood = NORMAL;
 	float a = travel * open;
 	float s = sin(a), c = cos(a);
 	vec2 d = VERTEX.xy - axis;
 	VERTEX.xy = axis + vec2(c * d.x - s * d.y, s * d.x + c * d.y);
 	NORMAL.xy = vec2(c * NORMAL.x - s * NORMAL.y, s * NORMAL.x + c * NORMAL.y);
 	at = VERTEX;
+	bend(VERTEX, NORMAL);
 }
 
 void fragment() {
-	if (at.y < belt.x + belt.y * at.z || (lined && !FRONT_FACING)) discard;
+	if (at.y < belt.x + belt.y * at.z || (lined && !FRONT_FACING) || is_gone(whole)) discard;
+	float split = cracks > 0 ? cracked(whole, normalize(stood)) : 0.;
 	float passed = max(at.z < ahead.x ? ahead.y : passes, .001);
 	vec3 water = beads(at, wet);
 	vec3 n = normalize(NORMAL);
@@ -54,4 +62,10 @@ void fragment() {
 	ROUGHNESS = within ? .3 : mix(.035, .06, wet);
 	ALPHA = clamp(1. - through + .15 * water.z, 0., 1.);
 	PREMUL_ALPHA_FACTOR = 1.;
+	if (split > 0.) {
+		// Glass dust and torn film: white in the light.
+		ALBEDO = mix(ALBEDO, vec3(.62, .66, .66), split);
+		ROUGHNESS = mix(ROUGHNESS, .5, split);
+		ALPHA = mix(ALPHA, 1., split * .85);
+	}
 }

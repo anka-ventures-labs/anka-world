@@ -2,6 +2,7 @@ shader_type spatial;
 // Car paint: a pigment coat with metal or mica flake in it, under a clear coat.
 render_mode cull_disabled;
 #include "wet.gdshaderinc"
+#include "bent.gdshaderinc"
 uniform vec3 pigment : source_color = vec3(.8);
 // 0 is a solid colour, about .8 a silver.
 uniform float metal : hint_range(0, 1) = .1;
@@ -12,9 +13,13 @@ uniform bool lined;
 uniform float wet : hint_range(0, 1);
 varying vec3 at;
 
-void vertex() { at = VERTEX; }
+void vertex() {
+	at = VERTEX;
+	bend(VERTEX, NORMAL);
+}
 
 void fragment() {
+	if (torn(at)) discard;
 	// What share of the sky a point sees: the car's own gaps and hollows are dark.
 	float open = clamp(COLOR.r, 0., 1.);
 	// Flakes are about 0.4 mm here, finer than any pixel past arm's length,
@@ -26,6 +31,8 @@ void fragment() {
 	vec3 water = beads(at, wet);
 	vec3 n = normalize(NORMAL);
 	if (!FRONT_FACING) n = -n;
+	// Between two corners a bent sheet may turn its back on the eye, which would then see nothing but mirror.
+	if (bends) n = normalize(n + VIEW * max(.12 - dot(n, VIEW), 0.));
 	NORMAL = normalize(n + vec3(lean * seen * .35 + water.xy * water.z * 1.4, 0.));
 	ALBEDO = pigment * (1. - .25 * water.z);
 	METALLIC = metal;
@@ -36,6 +43,14 @@ void fragment() {
 	AO_LIGHT_AFFECT = 1. - smoothstep(.3, .7, open);
 	CLEARCOAT = smoothstep(.1, .5, open);
 	CLEARCOAT_ROUGHNESS = mix(.03, .015, wet);
+	float bare = scraped(at);
+	if (bare > 0.) {
+		// Grey filler first, then metal.
+		ALBEDO = mix(ALBEDO, mix(vec3(.21), vec3(.42), smoothstep(.6, 1., bare)), min(1., bare * 1.6));
+		METALLIC = mix(METALLIC, .8, smoothstep(.6, 1., bare));
+		ROUGHNESS = mix(ROUGHNESS, .55, bare);
+		CLEARCOAT *= 1. - bare;
+	}
 	if (lined && !FRONT_FACING) {
 		ALBEDO = vec3(.004);
 		METALLIC = 0.;

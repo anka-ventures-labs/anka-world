@@ -15,6 +15,9 @@ signal arrived
 signal stuck
 ## How hard something was touched, in metres a second, and from which side.
 signal bumped(closing: float, normal: Vector3)
+## The same in full, for what it leaves in the metal: {at, normal: from what was met to this car, way: where this car went, closing, energy: joules for this car, wide: half the width that touches} and, if it was one of the
+## traffic, {id, vehicle, velocity: how that moved}.
+signal crashed(what: Dictionary)
 
 const Underfoot := preload("../underfoot.gd")
 const Contact := preload("../vehicles/contact.gd")
@@ -34,6 +37,10 @@ var ground:
 var traffic: Traffic
 var drive: Drive
 var kind := {}
+## True: what goes into a wall or a car is gone at once, by the weights of both, and it bounces back a little. False: it is made for driving on, and loses a quarter at most.
+var hard := false
+## What a wreck.gd leaves of it, from its limits(), or empty.
+var worn := {}
 ## On flat ground. For the drawing, stand().
 var pose := Transform3D()
 ## Its vehicle in the traffic while it drives itself, or empty.
@@ -52,6 +59,11 @@ var _rescues := 0
 var _told := false
 var _drawn := Transform3D()
 var _fresh := true
+# Seconds since somebody wanted a car to go that does not, and TOLD once it was said.
+var _dead := 0.0
+const TOLD := 1e9
+# Share of the speed with which metal springs back: 56.6 km/h into a wall and 12.8 out of it (NHTSA test 11288).
+const BACK := 0.22
 
 
 ## `sheet` is for drive.gd, `size` for the traffic: length, width, axles.
@@ -139,6 +151,10 @@ func blink() -> int:
 	return me.blink if driving_itself() else 0
 
 
+## Metres a second, over the ground.
+func velocity() -> Vector3: return Drive.forward(drive.heading) * drive.speed
+
+
 func driving_itself() -> bool:
 	return not me.is_empty() and not me.has("gone")
 
@@ -178,13 +194,24 @@ func seen() -> Array:
 func step(dt: float, pedal := 0.0, wheel := 0.0, hand := false, wet := 0.0) -> void:
 	if dt <= 0.0: return
 	if me and me.has("gone"): me = {}
+	if worn:
+		if worn.dead:
+			# It rolls out, and somebody has to help.
+			if me or pedal != 0.0 or _dead > 0.0: _dead += dt
+			if me: release()
+			pedal = 0.0
+			if _dead > HELD + 1.0 and _dead < TOLD:
+				_dead = TOLD
+				stuck.emit()
+		wheel = clampf(wheel + worn.pull * clampf(absf(drive.speed) * 0.2, 0.0, 1.0), -1.0, 1.0) if not me else wheel
+		drive.speed = move_toward(drive.speed, 0.0, worn.drag * dt)
 	if me:
 		if pedal == 0.0 and wheel == 0.0 and not hand:
 			_ride_along(dt)
 			return
 		release()
 		_calm()
-	var next := drive.step(pose, pedal, wheel, hand, dt, wet)
+	var next := drive.step(pose, pedal, wheel, hand, dt, wet, worn.get("top", INF))
 	if not _make_way(next) or not ground.body_clear(next, _half): next = _past(next, dt)
 	else: _rubs = false
 	pose = next
@@ -195,6 +222,7 @@ func step(dt: float, pedal := 0.0, wheel := 0.0, hand := false, wet := 0.0) -> v
 func _ride_along(dt: float) -> void:
 	var was := pose
 	pose = Traffic.flat(traffic.pose(me))
+	if worn: me.v = minf(me.v, worn.top)
 	drive.speed = me.v
 	drive.heading = pose.basis.get_euler().y
 	drive.slide = 0.0
@@ -233,8 +261,16 @@ func _make_way(next: Transform3D) -> bool:
 		# Only the first blow costs speed. Pushing on is a steady drag.
 		if _hit.has(v.id): drive.speed *= 0.99
 		else:
-			drive.speed = blow.speed
 			bumped.emit(blow.closing, touch.normal)
+			var weight: float = mass * 0.85 * v.kind.width / kind.width
+			var both := mass * weight / (mass + weight)
+			var lands := _touching(next, _half, body, other)
+			# Both give way alike, so each keeps half.
+			var mine := mass * _bears(next, lands.at, touch.normal)
+			var theirs := weight * _bears(body, lands.at, touch.normal)
+			crashed.emit({"at": lands.at, "normal": -touch.normal, "way": way * signf(drive.speed), "closing": blow.closing, "energy": 0.25 * mine * theirs / (mine + theirs) * blow.closing * blow.closing * (1.0 - BACK * BACK), "wide": lands.wide,
+				"id": v.id, "vehicle": v, "velocity": going})
+			drive.speed = blow.speed if not hard else drive.speed - signf(drive.speed) * minf((1.0 + BACK) * both * blow.closing / mass * absf(way.dot(touch.normal)), absf(drive.speed) * 1.2)
 	_hit = still
 	return true
 
@@ -249,8 +285,15 @@ func _past(next: Transform3D, dt: float) -> Transform3D:
 		var way := traffic.net.way(near.lane, near.s)
 		aim = atan2(-way.x, -way.z)
 	var rubs := _rubs
+	var came := absf(drive.speed)
 	_rubs = true
 	var past := Contact.brush(pose, next.origin - pose.origin, aim, dt, func(p): return ground.body_clear(p, _half) and traffic.touched(p, _half).is_empty())
+	if not rubs and came > 1.0:
+		if past: past.bend = past.get("bend", 0.0)
+		next = _into(next, past, came)
+	if _bounced:
+		_bounced = false
+		return next
 	if past.is_empty():
 		drive.stop(yaw)
 		return pose
@@ -261,7 +304,69 @@ func _past(next: Transform3D, dt: float) -> Transform3D:
 	return past.pose
 
 
+# What a wall does to it. Returns how far it gets: up to the wall.
+var _bounced := false
+func _into(next: Transform3D, past: Dictionary, came: float) -> Transform3D:
+	var motion := next.origin - pose.origin
+	var way := motion.normalized()
+	var bend: float = past.get("bend", PI * 0.5)
+	var into := came * sin(minf(bend, PI * 0.5))
+	if into < 1.0: return pose
+	var line: Vector3 = (past.pose.origin - pose.origin) if past else Vector3.ZERO
+	var normal := -way
+	if bend < 1.2 and line.length() > 1e-4: normal = -(way - line.normalized() * way.dot(line.normalized())).normalized()
+	# As near as it gets.
+	var least := 0.0
+	var most := 1.0
+	for i in 5:
+		var mid := (least + most) * 0.5
+		if ground.body_clear(Transform3D(pose.basis, pose.origin + motion * mid), _half): least = mid
+		else: most = mid
+	var at := Transform3D(pose.basis, pose.origin + motion * least)
+	# Which half of its front it met.
+	var further := Transform3D(pose.basis, pose.origin + motion * minf(least + 0.35 / maxf(motion.length(), 0.01), 1.0 + 0.35 / maxf(motion.length(), 0.01)))
+	var side := at.basis.x * _half.x * 0.5
+	var half := Vector2(_half.x * 0.5, _half.y)
+	var left: bool = not ground.body_clear(Transform3D(at.basis, further.origin - side), half)
+	var right: bool = not ground.body_clear(Transform3D(at.basis, further.origin + side), half)
+	var off := Vector3.ZERO if left == right else side if right else -side
+	var place := at.origin + way * _half.y + off
+	if normal.dot(way) > -0.94:
+		# Askew it is the corner that goes in, whichever is nearest to the wall.
+		var ahead := signf(way.dot(-at.basis.z))
+		place = at.origin - at.basis.z * _half.y * ahead + at.basis.x * _half.x * (1.0 if at.basis.x.dot(normal) < 0.0 else -1.0)
+	crashed.emit({"at": place + Vector3.UP * 0.5, "normal": normal, "way": way, "closing": into, "energy": 0.5 * drive.car.mass * _bears(at, place, normal) * into * into * (1.0 - BACK * BACK), "wide": INF if left == right else half.x})
+	if not hard: return pose
+	_bounced = bend >= 1.2
+	drive.speed = (-BACK * into if _bounced else came * cos(bend)) * signf(drive.speed)
+	return at if _bounced else pose
+
+
+# Share of a car's mass that stands behind a blow which does not go through its middle: the rest turns it. Its weight lies about 1.3 m from its middle. From memory, for cars of 1.5 to 2 t.
+static func _bears(car: Transform3D, at: Vector3, normal: Vector3) -> float:
+	var arm := at - car.origin
+	var off := arm.x * normal.z - arm.z * normal.x
+	return 1.69 / (1.69 + off * off)
+
+
+# The middle of where two cars touch and half the width of it, from this one.
+static func _touching(a: Transform3D, half: Vector2, b: Transform3D, other: Vector2) -> Dictionary:
+	var to := a.affine_inverse()
+	var least := Vector2.ONE * INF
+	var most := -least
+	for x in [-1.0, 1.0]:
+		for z in [-1.0, 1.0]:
+			var p := to * (b * Vector3(x * other.x, 0, z * other.y))
+			least = least.min(Vector2(p.x, p.z))
+			most = most.max(Vector2(p.x, p.z))
+	least = least.clamp(-half, half)
+	most = most.clamp(-half, half)
+	var middle := (least + most) * 0.5
+	return {"at": a * Vector3(middle.x, 0.5, middle.y), "wide": maxf(minf(most.x - least.x, most.y - least.y) if absf(middle.x) > half.x * 0.98 else most.x - least.x, 0.3) * 0.5}
+
+
 func _calm() -> void:
+	_dead = 0.0
 	_still = 0.0
 	_anchor = Vector3.INF
 	_told = false

@@ -82,7 +82,7 @@ func run(id, before: Transform3D, now: Transform3D, half: Vector2, high: float, 
 			met[who.get_instance_id()] = last
 			if time - last.struck >= AGAIN and into > SLOW:
 				var at := _near(body, query.transform, box.size)
-				var blow := Blow.of(at, way, 0.5 * mass * maxf(into * into - BUMPER * BUMPER, 0.0), mass * into, "car", {"on": body, "wide": half.x, "normal": -touch.normal, "by": id})
+				var blow := Blow.of(at, way, 0.5 * mass * maxf(into * into - BUMPER * BUMPER, 0.0), mass * into, "car", {"on": body, "wide": half.x, "normal": -touch.normal, "by": id, "broad": _broad(part, now)})
 				var came := Blow.land(blow)
 				if came.get("busy", false) and last.waited < PATIENCE:
 					last.waited += dt
@@ -189,6 +189,11 @@ static func _part(body: Object, place: Transform3D, size: Vector3) -> Dictionary
 	return {"place": body.global_transform * Transform3D(Basis(), box.get_center()), "half": Vector2(box.size.x, box.size.z) * 0.5}
 
 
+# Half of its width, seen from the car.
+static func _broad(part: Dictionary, car: Transform3D) -> float:
+	return absf(part.place.basis.x.dot(car.basis.x)) * part.half.x + absf(part.place.basis.z.dot(car.basis.x)) * part.half.y
+
+
 # The nearest place of a body to the middle of the car's front, or thereabouts.
 static func _near(body: Object, place: Transform3D, size: Vector3) -> Vector3:
 	var front := place * Vector3(0, 0, -size.z * 0.5)
@@ -223,6 +228,9 @@ func drive(ride, dt: float) -> Dictionary:
 		driver.pose = Transform3D(Basis(Vector3.UP, came.pose.basis.get_euler().y), Vector3(came.pose.origin.x, driver.pose.origin.y, came.pose.origin.z))
 		driver.drive.heading = driver.pose.basis.get_euler().y
 		driver.drive.slide = 0.0
+	if driver.hard and came.held and fast > 2.0 and came.speed == 0.0 and not driver.driving_itself():
+		driver.drive.speed = -driver.BACK * fast * signf(speed)
+		return came
 	driver.drive.speed = minf(came.speed, absf(speed)) * signf(speed) if driver.driving_itself() else came.speed * signf(speed)
 	if driver.driving_itself():
 		# The traffic has gone on since, so only the share that was lost is taken away.
