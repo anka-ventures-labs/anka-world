@@ -329,6 +329,7 @@ else
 fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
   python3 tests/houses.py "$work" | grep '^PASS'
+  python3 tests/lone_houses.py "$work" | grep '^PASS'
   "${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_houses.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA HOUSES OK' "$log"
   if grep 'ERROR:' "$log" | grep -v 'are not whole'; then exit 1; fi

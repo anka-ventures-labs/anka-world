@@ -140,7 +140,8 @@ def build(folder, out, more=None, changes=None):
     x0, z0, x1, z1 = town.box.bounds
     for house in houses:
         c = house["shape"].centroid
-        house["section"] = (math.floor(c.x / size), math.floor(c.y / size))
+        # Out of the numbers that buildings.json says, for whoever makes something for the same section.
+        house["section"] = (math.floor(round(c.x, 2) / size), math.floor(round(c.y, 2) / size))
         # It stands in the lowest corner of its ground and is as high as it should be above the middle of it.
         ring = np.array([p for g in polygons(house["shape"]) for p in g.exterior.coords])
         house["foot"], house["top"] = float(slope(*ring.T).min()) - 0.3, float(slope(c.x, c.y)) + rules["kerb"] + house["height"]

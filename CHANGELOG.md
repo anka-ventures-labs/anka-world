@@ -1112,3 +1112,22 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   junction. Lines on the road, kerbs and turns stay. `Network.give_way()` does it, for roads with one lane or one each way.
 - Buses do not go where less than their width is left.
 - Counted in Ocean Park on one drone photograph with a solved camera, four villa streets, 34 cars: 18 on the road, 11 half up, 5 on the pavement, 31 of them on the same side of their street.
+
+## Houses that stand alone · 25 December 2026
+
+- `tools/houses/scattered.py`: every house of a town in open country, measured on ground of its own, under trees where need be, coloured and dressed. `--shifts` finds outlines that do not lie where the laser saw their house. `given`
+  takes what somebody measured by hand. `massing.py` stays for rows along a street and makes what it made.
+- `tools/houses/dress.py` knows `base`, `deep` and `soil`, chooses by `use` and `id`, and has `low` for storeys that nobody could stand in. The 120 houses of Malibu come out the same to the byte.
+- `tools/streets/town.py` reads `shift` and `outlines` in the corrections of a map.
+- An independent review found ten faults, each with a test now. Bare slopes passed for roofs. Now soil counts as none, and a third of an outline has to stand 1.5 m high. Of 277 houses five lost a roof that had been read off soil and boughs. A house
+  moved out of a road was shifted once more by whoever read the corrections, and one with a new outline was not moved at all: `straighten.py` writes `aside` for it, in metres. Two shifted houses with one wall went
+  twice as far at their common corners, and a fence at one was pulled along. A house whose middle and whose walls lie in different sections could be drawn twice or never where a stretch with real houses meets one without.
+  Colours were read where a moved house stands and not where the picture shows it. Doors opened into 0.8 m of soil. Of two surveys the first by name was asked first and not the newest. An answer that broke off was
+  taken for whole, a point without a height for a roof, and a rebuild that failed left no houses at all.
+  Its second look found six cases more, among them a corner that an extract lacks and that got a made-up place, and a house pulled out of shape by the road at its corner. Points fetched without the names of their
+  surveys are asked for again, a door that is all of a wall opens into no bank either (what stands below the floor, such as piles, stays open), and `shift` and `aside` refuse roads.
+- `scattered.py`: a low shed at the back of an inn no longer pulls its floor into the ground. The floor follows the eaves of all but the lowest tenth of a house. 48 of 358 had stood up to 0.9 m too low, with soil before their windows.
+- `onward`: a stretch with `houses/` shows them in place of the town's boxes, for its own side of the line, and `road.light()` lights them all. `tools/landscape/onward.py` writes the plan for each stretch.
+- `fronts`: `lights` and `lights_up` for windows with thin bars, `own` for a part of a town, `lie()` for a world that moves. Towns with the same walls share their scans, and scans of two sizes may lie together.
+- `tools/measuring/lidar.py` keeps its connections open: 45 seconds for what took more than six minutes.
+- Known from 358 houses beside Highway 1 in Big Sur. `tests/lone_houses.py` builds a wooded hillside and a plain whose map is wrong.

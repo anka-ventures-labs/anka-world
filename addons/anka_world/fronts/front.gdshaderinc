@@ -4,6 +4,7 @@
 #include "../architecture/wall.gdshaderinc"
 #include "../environment/field.gdshaderinc"
 uniform sampler2D anka_front_paint : filter_nearest, repeat_disable;      // slots across, palettes down. rgb linear, a the skin
+uniform vec2 anka_front_zero = vec2(0.0);      // where the zero of these houses lies in the world, east and south: boards and lit floors stay with them when a long road moves
 uniform sampler2D anka_front_kinds : filter_nearest, repeat_disable;      // eight numbers rows across, kinds down
 uniform sampler2DArray anka_front_skin : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 uniform sampler2DArray anka_front_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_normal;

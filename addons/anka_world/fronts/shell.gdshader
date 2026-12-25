@@ -21,7 +21,7 @@ void vertex() {
 	v_face = UV * vec2(size.x, size.y * floors);
 	VERTEX = vec3(v_face, 0.0);
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_along = vec2(dot(world, normalize(MODEL_MATRIX[0].xyz)), world.y);
+	v_along = vec2(dot(world - vec3(anka_front_zero.x, 0.0, anka_front_zero.y), normalize(MODEL_MATRIX[0].xyz)), world.y);
 	vec3 foot = (MODEL_MATRIX * vec4(size.x * 0.5, 0.0, 0.0, 1.0)).xyz;
 	// Nearer than `shade` cells throw their own shadows. Past it one quad does for all of them, half a metre inside the wall, or it would darken its openings.
 	bool shade = IN_SHADOW_PASS && anka_front_shade < anka_front_near;
@@ -126,6 +126,9 @@ void fragment() {
 				float bar = min(x, each - x);
 				float frame = f <= 0.0 ? 0.0 : max(1.0 - smoothstep(f - pixel * 0.5, f + pixel * 0.5, edge), 1.0 - smoothstep(f * 0.5 - pixel * 0.5, f * 0.5 + pixel * 0.5, bar) );
 				if (t[3].y > 0.0) frame = max(frame, 1.0 - smoothstep(f * 0.5 - pixel * 0.5, f * 0.5 + pixel * 0.5, abs(b.y - t[3].y)));
+				vec2 lights = texelFetch(anka_front_kinds, ivec2(20, v_what.y), 0).zw;
+				if (lights.x > 1.5) frame = max(frame, anka_stripe(b.x - lo.x + 0.012, each / lights.x, 0.024, pixel));
+				if (lights.y > 1.5) frame = max(frame, anka_stripe(b.y - lo.y + 0.012, (hi.y - lo.y) / lights.y, 0.024, pixel));
 				if (back == 0) {
 					vec4 tint = texelFetch(anka_front_paint, ivec2(10, palette), 0), bars = texelFetch(anka_front_paint, ivec2(3, palette), 0);
 					bool dark = t[7].x > 0.0 && b.y < s + t[7].x;

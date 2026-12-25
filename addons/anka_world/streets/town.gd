@@ -33,7 +33,7 @@ var together := {}
 ## Finishes among those that throw a shadow, and to how many metres. Level ground throws none on itself.
 var throws := ["kerb"]
 var throws_to := 90.0
-## Finishes that the place draws itself, and nobody reads here.
+## Finishes that somebody else draws, the place itself, or fronts/ where it has the houses: "wall" and "roof" then.
 var without := []
 ## Only sections that begin in here are drawn, in its own metres. Wheels and feet know the rest as well.
 var own := Rect2(-1e9, -1e9, 2e9, 2e9)
@@ -291,6 +291,8 @@ func _show(id: String, node: Node3D) -> void:
 				# Measured to the middle of the square.
 				mesh.visibility_range_end = throws_to + block * 0.71
 			continue
+		for i in range(mesh.mesh.get_surface_count() - 1, -1, -1):
+			if mesh.mesh.surface_get_material(i).resource_name in without: mesh.mesh.surface_remove(i)
 		for i in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(i, material(mesh.mesh.surface_get_material(i).resource_name))
 	node.name = id

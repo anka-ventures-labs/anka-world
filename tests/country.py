@@ -527,6 +527,47 @@ def small(folder):
     after = Map(folder / "map.osm", again)
     after.place(json.loads((folder / "map.json").read_text())["box"])
     assert math.dist(after.at["25"], (0.0, 90.2)) < 0.02 and math.dist(after.at["1"], ring[0]) < 0.02, ("what stays was moved", after.at["25"])
+    # Houses that somebody has put right already, and that then stand in the road: two with one wall, one drawn anew, and a fence at a corner of theirs.
+    boxes = {"way/6": (100, -3), "way/7": (110, -3), "way/8": (60, 40), "way/9": (90, -3)}
+    corner = lambda x, z: f'<node id="{int(1000 + x * 100 + z)}" lat="{plane.lat - z / plane.north:.10f}" lon="{plane.lon + x / plane.east:.10f}"/>'
+    around = lambda x, z, w=10, d=8: [(x, z), (x + w, z), (x + w, z + d), (x, z + d)]
+    refs = lambda points: "".join(f'<nd ref="{int(1000 + x * 100 + z)}"/>' for x, z in points)
+    nodes = "".join(corner(*p) for p in {p for b in boxes.values() for p in around(*b)} | {(120, -30)})
+    houses = "".join(f'<way id="{w[4:]}">{refs([*around(*b), b])}<tag k="building" v="yes"/></way>' for w, b in boxes.items())
+    (folder / "map.osm").write_text((folder / "map.osm").read_text().replace("<way", nodes + "<way", 1).replace("</osm>", houses + f'<way id="10">{refs([(120, -3), (120, -30)])}<tag k="barrier" v="fence"/></way></osm>'))
+    lonlat = lambda x, z: [plane.lon + x / plane.east, plane.lat - z / plane.north]
+    box_ = json.loads((folder / "map.json").read_text())["box"]
+    plan |= {"changes": {"shift": {"way/6": [0, 6], "way/7": [0, 6]}, "outlines": {"way/8": [lonlat(*p) for p in around(60, 2)]}}, "houses": {"clear": 1.0, "most": 8}}
+    def stands(changes):
+        one = Map(folder / "map.osm", changes)
+        one.place(box_)
+        return one, {w: one.area(w) for w in boxes}
+    asked, first = stands(plan["changes"])
+    assert first["way/9"].bounds == (90, -3, 100, 5) or np.allclose(first["way/9"].bounds, (90, -3, 100, 5), atol=0.01), "a house that shares a corner is pulled along"
+    assert abs(asked.at[asked.ways["way/10"][0]][1] + 3) < 0.01, "so is a fence"
+    assert np.allclose(first["way/6"].bounds, (100, 3, 110, 11), atol=0.01) and np.allclose(first["way/7"].bounds, (110, 3, 120, 11), atol=0.01), ("two houses with one wall go twice as far", first)
+    _, clear, _, _ = straighten.straighten(plan)
+    after, then = stands(clear)
+    road = LineString(after.line("way/2")).buffer(3.5, cap_style="flat")
+    assert {"way/6", "way/7", "way/8"} <= set(clear["aside"]) and clear["shift"] == plan["changes"]["shift"], clear.get("aside")
+    for w in ("way/6", "way/7", "way/8"):
+        by = np.array(then[w].centroid.coords[0]) - first[w].centroid.coords[0]
+        assert then[w].distance(road) > 0.9 and np.allclose(by, clear["aside"][w], atol=0.02) and np.hypot(*by) < 7 and abs(then[w].area - first[w].area) < 0.05, ("a house does not stand where it was put", w, by, clear["aside"])
+    assert then["way/6"].distance(then["way/7"]) < 0.01 and then["way/6"].intersection(then["way/7"]).area < 0.1, "two houses with one wall come apart"
+    # The road under a corner of theirs goes its own way, a map that lacks a corner still lacks it, and corners in an older file have gone out of the road by themselves already.
+    end = str(int(1000 + 120 * 100 - 3))
+    text = (folder / "map.osm").read_text()
+    (folder / "map.osm").write_text(text.replace("</osm>", f'<way id="11"><nd ref="{end}"/><nd ref="13001"/><tag k="highway" v="service"/></way><way id="12">{refs(around(60, 40)[:3])}<nd ref="13001"/>{refs([(60, 40)])}<tag k="building" v="yes"/></way></osm>'))
+    pulled, there = stands({"shift": {"way/7": [0, 6], "way/12": [1, 0]}, "move": {"node/" + end: lonlat(120, -1)}})
+    assert abs(there["way/7"].area - 80) < 0.01 and np.allclose(there["way/7"].bounds, (110, 3, 120, 11), atol=0.01), ("a road pulls a house out of shape", there["way/7"].bounds)
+    assert abs(pulled.at[end][1] + 1) < 0.01 and len(pulled.line("way/11")) == 1 and "way/11" in pulled.broken and pulled.area("way/12") is None, "a corner that nobody knows was made up"
+    try: Map(folder / "map.osm", {"shift": {"way/2": [1, 0]}})
+    except SystemExit as no: assert "way/2 is a road" in str(no)
+    else: raise AssertionError("a road is shifted off its joints")
+    (folder / "map.osm").write_text(text)
+    # Once more, from what came out: nothing is left to do, and nothing goes any further.
+    _, twice, _, _ = straighten.straighten({**plan, "changes": clear})
+    assert twice["aside"] == clear["aside"], (twice["aside"], clear["aside"])
     assert math.dist(a, ring[0]) < 0.05 and abs(plane.metres(*found["lines"]["way/2"][-2])[1] - 4) < 1.5, "what meets the roundabout does not come to it"
 
 
