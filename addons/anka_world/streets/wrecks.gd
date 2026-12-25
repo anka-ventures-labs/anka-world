@@ -15,6 +15,7 @@ extends Node3D
 const Blow := preload("../blow.gd")
 const Car := preload("../vehicles/car.gd")
 const Crumbs := preload("../vehicles/crumbs.gd")
+const Fleet := preload("fleet.gd")
 const Hulls := preload("hulls.gd")
 const Wreck := preload("../vehicles/wreck.gd")
 const OF_WALL := 0.35 # share of the energy that stays in the car when a wall breaks. ESTIMATE
@@ -126,7 +127,7 @@ func _crashed(what: Dictionary, ride) -> void:
 	else:
 		# All along it, from the corner on.
 		var back: Vector3 = car.transform.origin - what.at
-		press("own", own, what.at + back.slide(what.normal).limit_length(GRAZES), what.normal, what.energy, low.merged({"wide": GRAZES}), what.closing)
+		press("own", own, what.at + back.slide(what.normal.normalized()).limit_length(GRAZES), what.normal, what.energy, low.merged({"wide": GRAZES}), what.closing)
 	if not what.has("id"): return
 	var v: Dictionary = what.vehicle
 	if not v.kind.has("model"): return

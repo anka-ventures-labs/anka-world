@@ -62,6 +62,7 @@ var _fresh := true
 # Seconds since somebody wanted a car to go that does not, and TOLD once it was said.
 var _dead := 0.0
 const TOLD := 1e9
+const STRIDE := 0.5 # metres along a wall that show which way it runs
 # Share of the speed with which metal springs back: 56.6 km/h into a wall and 12.8 out of it (NHTSA test 11288).
 const BACK := 0.22
 
@@ -288,9 +289,7 @@ func _past(next: Transform3D, dt: float) -> Transform3D:
 	var came := absf(drive.speed)
 	_rubs = true
 	var past := Contact.brush(pose, next.origin - pose.origin, aim, dt, func(p): return ground.body_clear(p, _half) and traffic.touched(p, _half).is_empty())
-	if not rubs and came > 1.0:
-		if past: past.bend = past.get("bend", 0.0)
-		next = _into(next, past, came)
+	if not rubs and came > 1.0: next = _into(next, came)
 	if _bounced:
 		_bounced = false
 		return next
@@ -306,15 +305,10 @@ func _past(next: Transform3D, dt: float) -> Transform3D:
 
 # What a wall does to it. Returns how far it gets: up to the wall.
 var _bounced := false
-func _into(next: Transform3D, past: Dictionary, came: float) -> Transform3D:
+func _into(next: Transform3D, came: float) -> Transform3D:
 	var motion := next.origin - pose.origin
+	if motion.length() < 1e-4: return pose
 	var way := motion.normalized()
-	var bend: float = past.get("bend", PI * 0.5)
-	var into := came * sin(minf(bend, PI * 0.5))
-	if into < 1.0: return pose
-	var line: Vector3 = (past.pose.origin - pose.origin) if past else Vector3.ZERO
-	var normal := -way
-	if bend < 1.2 and line.length() > 1e-4: normal = -(way - line.normalized() * way.dot(line.normalized())).normalized()
 	# As near as it gets.
 	var least := 0.0
 	var most := 1.0
@@ -323,6 +317,20 @@ func _into(next: Transform3D, past: Dictionary, came: float) -> Transform3D:
 		if ground.body_clear(Transform3D(pose.basis, pose.origin + motion * mid), _half): least = mid
 		else: most = mid
 	var at := Transform3D(pose.basis, pose.origin + motion * least)
+	# How square it stands to the wall: the least turn from its way that is open for a good step.
+	var bend := PI * 0.5
+	var line := Vector3.ZERO
+	for turn: float in [0.12, 0.27, 0.46, 0.69, 0.92, 1.2, 1.4]:
+		for side in [1.0, -1.0]:
+			var off := way.rotated(Vector3.UP, side * turn)
+			if line == Vector3.ZERO and ground.body_clear(Transform3D(at.basis, at.origin + off * STRIDE), _half):
+				bend = turn
+				line = off
+		if line != Vector3.ZERO: break
+	var into := came * sin(bend)
+	if into < 1.0: return pose
+	var normal := -way
+	if bend < 1.2: normal = -(way - line * way.dot(line)).normalized()
 	# Which half of its front it met.
 	var further := Transform3D(pose.basis, pose.origin + motion * minf(least + 0.35 / maxf(motion.length(), 0.01), 1.0 + 0.35 / maxf(motion.length(), 0.01)))
 	var side := at.basis.x * _half.x * 0.5

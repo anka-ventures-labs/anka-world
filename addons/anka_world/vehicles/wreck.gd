@@ -37,12 +37,14 @@ const RAILS := Vector2(0.25, 0.75) # metres above the road between which nearly 
 const BEHIND := 0.25 # metres. ESTIMATE
 const LIFT := 0.8 # of the height that a bonnet would fold up to if it had one crease. From the photographs of test 11288
 const LID := 0.76 # of the car's half width that the bonnet reaches. From the photographs
-const SPLITS := 0.045 # metres by which the frame of a pane has to be bent before it cracks. None did at 41 cm, small cracks came at 58 cm (tests 11288 and 14439)
+const SPLITS := 0.015 # metres by which the frame of a pane has to be bent before it cracks. None did with the nose 41 cm in, small cracks came with 58 cm, in another car (tests 11288 and 14439)
 const BURSTS := 0.06 # the same for a side window: that of the driver broke with its sill 10.7 cm in and its top 1 cm
 const LAMP := 0.05 # ESTIMATE
 const TAP := 5.0 # J on a pane of a side window. ESTIMATE
 const SAG := 0.075 # metres that a wheel without air stands lower. ESTIMATE
 const TYRE := 0.3 # metres of bending across a wheel that tear its tyre. ESTIMATE
+const SKIN := 190e3 # N/m of a door's skin pressed in at one place: 4 cm for 150 J. ESTIMATE
+const POPS := 8.0 # J after which it springs back into its shape. ESTIMATE
 const PANEL := 12.0 # kg of a door's skin that a blast sets in motion. ESTIMATE
 const ENDS := 0.3 # metres into the front after which it drives no more. ESTIMATE: airbags fire far below that, and an electric car then cuts its battery off
 
@@ -144,7 +146,8 @@ func _point(at: Vector3, way: Vector3, energy: float, came: Dictionary, pierces 
 			return 0.0
 	for i in form.panes.size():
 		var pane: Dictionary = form.panes[i]
-		if gone.has(i) or not pane.box.grow(0.03).has_point(at): continue
+		if not pane.box.grow(0.03).has_point(at): continue
+		if gone.has(i): return 0.0
 		if energy < (0.5 if pierces else TAP): return 0.0
 		if pane.what == "laminated":
 			crack(at, clampf(0.05 + 0.012 * sqrt(energy), 0.08, 0.6) if not pierces else clampf(0.07 + 0.0012 * sqrt(energy), 0.08, 0.16))
@@ -167,13 +170,11 @@ func press(at: Vector3, way: Vector3, energy: float, patch := {}, came := {"brok
 	var wide: float = patch.get("wide", INF)
 	var low: float = patch.get("low", 0.0) if h == 1 else at.z - wide
 	var high: float = patch.get("high", INF) if h == 1 else at.z + wide
-	# A thin skin gives way long before what carries it.
-	var stiff: float = 0.02 if patch.get("skin", false) else 1.0
 	var step: Vector3 = form.step
 	# How much further back each place of a crooked wall begins.
 	var into: Vector3 = patch.normal if patch.has("normal") else way
 	var tilt := 0.0
-	if wide > 0.3 and absf(into[a]) > 0.2: tilt = clampf(into[u] / absf(into[a]), -1.5, 1.5)
+	if wide > 0.3 and absf(into[a]) > 0.2: tilt = clampf(-into[u] / absf(into[a]), -1.5, 1.5)
 	var rows := [] # column, how far its metal is from the face, share of the strength, how much later it is met, its depth now
 	var lead := -INF
 	for i in many.x:
@@ -194,24 +195,35 @@ func press(at: Vector3, way: Vector3, energy: float, patch := {}, came := {"brok
 			rows.append([col, near, (_strength(j, h) / strong if near < first + BEHIND else 0.0) * step[u], tilt * there, k * _share(near, k, face)])
 			lead = maxf(lead, tilt * there - near)
 	if rows.is_empty(): return 0.0
+	var least := 0.0
+	if patch.get("skin", false):
+		# Between what carries it a panel is only a millimetre of steel.
+		var was := 0.0
+		for row in rows: if lead - row[3] + row[1] < 0.03: was = maxf(was, row[4])
+		if energy <= POPS: return 0.0
+		least = sqrt(was * was + 2.0 * (energy - POPS) / SKIN)
+		return _pushed(face, rows, least, lead, came)
 	# What springs back again.
 	var width := {}
 	for row in rows: if row[1] < 0.35: width[row[0] % many.x] = row[2]
-	var left: float = energy - 0.5 * law[0] * law[0] / law[1] * step[u] * width.size() * stiff * (0.2 if wide < 0.3 else 1.0)
+	var left: float = energy - 0.5 * law[0] * law[0] / law[1] * step[u] * width.size() * (0.2 if wide < 0.3 else 1.0)
 	if left <= 0.0: return 0.0
-	var least := 0.0
 	var most: float = form.size[a] * (0.42 if a == 2 else 0.6 if a == 0 else 0.5)
 	for i in 18:
 		var mid := (least + most) * 0.5
 		var work := 0.0
 		for row in rows:
 			var c: float = mid + row[3] - lead - row[1]
-			if c > row[4]: work += row[2] * stiff * (law[0] * (c - row[4]) + 0.5 * law[1] * (c * c - row[4] * row[4]))
+			if c > row[4]: work += row[2] * (law[0] * (c - row[4]) + 0.5 * law[1] * (c * c - row[4] * row[4]))
 		if work < left: least = mid
 		else: most = mid
+	return _pushed(face, rows, least, lead, came)
+
+
+func _pushed(face: int, rows: Array, deep: float, lead: float, came: Dictionary) -> float:
 	var further := 0.0
 	for row in rows:
-		var c: float = least + row[3] - lead - row[1]
+		var c: float = deep + row[3] - lead - row[1]
 		if c <= row[4] + 1e-4: continue
 		further = maxf(further, c - row[4])
 		_k[face][row[0]] = maxf(_k[face][row[0]], _deep(c, row[1], face))
@@ -502,15 +514,22 @@ func dress(finishes: Dictionary) -> void:
 			mat.set_shader_parameter("bent_grid", _picture)
 			mat.set_shader_parameter("bent_from", form.from)
 			mat.set_shader_parameter("bent_step", form.step)
-		if mat.shader.resource_path.get_file() not in ["glazing.gdshader", "lamp.gdshader"]: continue
+		if mat.shader not in [Bodywork.Glazing, Bodywork.Lamp]: continue
 		mat.set_shader_parameter("gones", at_.size())
 		if at_: mat.set_shader_parameter("gone_at", at_)
 		if at_: mat.set_shader_parameter("gone_half", half)
-		mat.set_shader_parameter("cracks", 0 if finish not in form.holds else runs.size())
+		mat.set_shader_parameter("cracks", 0 if finish not in form.get("holds", []) else runs.size())
 		if runs: mat.set_shader_parameter("crack", runs)
 
 
 func _draw() -> void:
+	var n: Vector3i = form.many
+	# A new one each time: cars that copy each other's look would share a changed one.
+	_picture = ImageTexture3D.new()
+	_picture.create(Image.FORMAT_RGBAH, n.x, n.y, n.z, false, _pages())
+
+
+func _pages() -> Array[Image]:
 	var n: Vector3i = form.many
 	var bytes := _field.to_byte_array()
 	var layer := n.x * n.y * 16
@@ -519,9 +538,7 @@ func _draw() -> void:
 		var page := Image.create_from_data(n.x, n.y, false, Image.FORMAT_RGBAF, bytes.slice(z * layer, (z + 1) * layer))
 		page.convert(Image.FORMAT_RGBAH)
 		pages.append(page)
-	# A new one each time: cars that copy each other's look would share a changed one.
-	_picture = ImageTexture3D.new()
-	_picture.create(Image.FORMAT_RGBAH, n.x, n.y, n.z, false, pages)
+	return pages
 
 
 # --- what a car is made of, once for each folder
@@ -595,6 +612,7 @@ static func shape_of(folder: String) -> Dictionary:
 		elif middle.z > 0.0 and (behind.is_empty() or pane.box.size.y > behind.box.size.y): behind = pane
 	for pane in out.panes: if ahead and pane.what == "tempered" and absf(pane.box.position.z - ahead.box.position.z) < 0.1 and pane.finish == ahead.finish and absf(pane.normal.z) > 0.3: pane.what = "laminated"
 	if ahead:
+		ahead.what = "laminated"
 		out.room[FRONT] = maxf(ahead.box.position.z - box.position.z + 0.1, 0.1)
 	if behind: out.room[REAR] = maxf(box.end.z - behind.box.end.z + 0.1, 0.1)
 	for pane in out.panes: if pane.what == "laminated" and pane.finish not in out.holds: out.holds.append(pane.finish)

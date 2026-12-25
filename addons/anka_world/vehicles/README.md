@@ -42,6 +42,7 @@ func _process(dt):
 | `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
 | `chassis.gd`, `surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
+| `wreck.gd`, `crumbs.gd` | What blows have done to a car, and the crumbs of its windows. See below |
 | `drive.gd`, `contact.gd`, `way_back.gd` | How it moves, what a knock does, how it gets back to a lane |
 
 ## What the sheet holds
@@ -52,6 +53,38 @@ a game must show, and `cabin`: `seats`, `eye`, `openings`, `mirrors`, `display`,
 A glass finish that covers a lamp says `"lamp": true`, or it goes dark with the windows of an empty car. A car made for the other side has an `arc` that starts on the left and a
 stroke below zero. `body.glb.bin`, `sheet.json` with wheels, `size`, `cabin.eye` for whoever sits in it: a car needs these. Leave out whatever else it lacks. `tests/anka_car.gd` writes a van with the wheel on the right in 40 lines: read it before making a second car.
 
+## Wrecks
+
+```gdscript
+var wreck := Wreck.new("res://assets/cars/model_y")
+car.wear(wreck)                                                             # whatever happens to it shows from now on
+wreck.press(Vector3(0, 0.5, -2.4), Vector3.BACK, 268000.0)                  # joules, from the front, in the car's own space
+wreck.hit(blow, car.global_transform)                                       # a shot, a club, a blast: ../blow.gd
+wreck.limits()                                                              # {top, drag, pull, dead} for whoever drives it
+wreck.heal()
+```
+
+In a town `../streets/wrecks.gd` does all that. One coarse grid says where each place of the car has gone. The finishes bend the full model by it on the graphics card, and glass, lamps, tyres, wheels and the hull for bullets ask the same grid.
+
+**Against crash tests** (US government, [SOURCES](../../../SOURCES.md)), held by `tests/anka_wrecks.gd`:
+
+| | measured | here |
+| --- | --- | --- |
+| Model Y into a wall at 56.6 km/h, mean depth | 40.9 cm | 41 cm |
+| its corners and its middle | 35 to 38, 42 cm | 31, 45 cm |
+| its front wheels go back | 11 and 8 cm | 8 cm |
+| its glass | whole | whole |
+| another car, 58 cm deep | small cracks from the corners of the bonnet | the same from 58 cm on |
+| Model X struck in its side at 62 km/h: door, window sill, roof | 19, 11, 1 cm, driver's window broken | 19, 14, 0 cm, broken |
+| rear struck at 48 km/h, one car | 12 to 19 cm | 13 to 18 cm |
+
+The front, side and rear strengths were fitted to the first, the fifth and the last of these, so those rows show that it fits and not that it foretells. The energy left in the car in the side test is an ESTIMATE. A sheet's `crush`
+gives a car its own strength, `{"front": [82200, 1197000]}`. All others share the mean of 2,072 tests, so a Defender and a bus are as strong as a Model Y: STAND-IN.
+
+Compared by eye with photographs of the same car after its test, from three sides: the outline, the bonnet's fold and the untouched cabin agree. The bumper's lip does not hang down, the lamps do not come out of their holes, and the gap beside the bonnet is black where one would see the engine bay.
+
+A crash takes 3 to 6 ms once on the cloud machine, a shot 0.02 ms, the first wreck of each folder 30 to 50 ms: call `Wreck.shape_of(folder)` while loading. The hull for bullets follows some 50 ms after a crash, and one frame then takes 15 ms. What the bent paint costs the graphics card is not measured.
+
 ## Costs
 
 On an M2 at 1280 x 720, 24 Model Y in a street of Naples take 5.8 ms of a frame, with their shadows. Further ones use lighter copies by themselves. The first car takes 0.4 to 0.7 s to
@@ -59,5 +92,5 @@ read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
 
 ## Not here
 
-Drivers in the other cars, a filled boot, tyre smoke, damage, a rear camera. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
+Drivers in the other cars, a filled boot, tyre smoke, a rear camera. Of a wreck: parts that fall off, airbags, steam and leaks, fire, dents in the far copies of `distant.gd`, and whoever sits in it is not hurt. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
 The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.

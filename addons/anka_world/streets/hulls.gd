@@ -83,23 +83,27 @@ func _wear(id, all: Array) -> void:
 
 func _physics_process(_dt: float) -> void:
 	for job in _waits.duplicate():
-		if not WorkerThreadPool.is_task_completed(job.task): continue
-		WorkerThreadPool.wait_for_task_completion(job.task)
+		if not job.has("made"):
+			if not WorkerThreadPool.is_task_completed(job.task): continue
+			WorkerThreadPool.wait_for_task_completion(job.task)
+			job.made = []
+		var ids := _bends.keys().filter(func(id): return is_same(_bends[id], job) and is_same(bodies.get(id), job.body))
+		if ids and job.made.size() < job.out.size():
+			# One shape a frame: the engine sorts its triangles while everybody waits.
+			var shape := ConcavePolygonShape3D.new()
+			shape.backface_collision = true
+			shape.set_faces(job.out[job.made.size()])
+			job.made.append(shape)
+			return
 		_waits.erase(job)
-		for id in _bends.keys():
-			if not is_same(_bends[id], job): continue
+		for id in ids:
 			_bends.erase(id)
-			if not is_same(bodies.get(id), job.body): continue
-			_wear(id, job.out.map(func(points):
-				var shape := ConcavePolygonShape3D.new()
-				shape.backface_collision = true
-				shape.set_faces(points)
-				return shape))
-		break # one a frame
+			_wear(id, job.made)
+		return
 
 
 func _exit_tree() -> void:
-	for job in _waits: WorkerThreadPool.wait_for_task_completion(job.task)
+	for job in _waits: if not job.has("made"): WorkerThreadPool.wait_for_task_completion(job.task)
 	_waits.clear()
 	_bends.clear()
 
