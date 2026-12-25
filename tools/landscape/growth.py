@@ -201,10 +201,11 @@ def growth(plan):
     low = np.where(ndimage.maximum_filter(high, 3) >= least, np.where(high < least, high, 0), high)
     low = np.where(low < 0.3, 0, np.minimum(low, least))
     # A bush is broader than its cell and stands anywhere in it (growth.gd), so beside a road it is as low as makes it narrow enough, and where the narrowest has no room there is none.
-    if road.any():
-        room = beyond(folder, high.shape, (x0, z0), step, beside, 12.0) - JITTER * step + plan.get("trimmed", 1.2)
-        low = np.where(room < LEAST, 0, np.where(room < 12.0 - JITTER * step, np.minimum(low, room / BUSH), low))
-        low[low < 0.3] = 0
+    # A narrow road may pass between the middles of all cells.
+    far = beyond(folder, high.shape, (x0, z0), step, beside, 12.0)
+    room = far - JITTER * step + plan.get("trimmed", 1.2)
+    low = np.where(far >= 12.0, low, np.where(room < LEAST, 0, np.minimum(low, room / BUSH)))
+    low[low < 0.3] = 0
     grey = np.clip(1 - (tone[..., :3].max(-1) - tone[..., :3].min(-1)) / np.maximum(tone[..., :3].max(-1), 1e-3) * 3.6, 0, 1)
     two = np.dstack([tone[..., :3], grey])[: rows // 2 * 2, : columns // 2 * 2].reshape(rows // 2, 2, columns // 2, 2, 4).mean((1, 3))
     data = np.rint(low * 50).clip(0, 255).astype("u1").tobytes() + np.rint(two * 255).astype("u1").tobytes() + trees.tobytes()

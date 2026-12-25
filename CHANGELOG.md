@@ -854,3 +854,5 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   meets them: every one is cut now exactly where the outline of the other crosses it, `footprint()` and `clear()` in `dress.py`. A round part in a box was taken for a party wall as wide as its square. Bushes were measured from the cells of a road and not from
   its line, up to a cell too near, and the least size overruled the room there was. A concrete way had round ends that lay on the asphalt beside it, and the finish had the name of the one for bridges. A square without corners counted as a circle, a point drawn
   twice hid one. A tank whose roof no laser saw became as low as its ground: it takes the height of the broadest beside it, or is a guess where that is half of the house.
+  Its second look found more of them. A road narrower than a cell kept no bush away. Points on a bough over bare ground made a cone with its eaves in the soil. A tower half seen was judged by the soil in it as well. Towers a finger's breadth apart lost
+  the walls between them, two in one place had each wall twice, and seven or eight points set by hand were too uneven for a circle.

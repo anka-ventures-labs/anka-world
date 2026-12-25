@@ -114,8 +114,8 @@ def footprint(part):
 def clear(parts, k):
     """What `exposed` says, for a house that has a round part: (side, from, to, low, above), with places for from and to. Every wall is cut where the outline of another part crosses it, so that what is drawn as it
     is built closes as it is built."""
-    ring, tight = footprint(parts[k]), 0.002
-    others = [(q, footprint(q)) for i, q in enumerate(parts) if i != k]
+    ring, tight = footprint(parts[k]), 1e-5
+    others = [(q, footprint(q), i < k) for i, q in enumerate(parts) if i != k]
     for a, b in zip(ring, np.roll(ring, -1, 0)):
         # Left to right as seen from outside.
         a, b = b, a
@@ -125,20 +125,22 @@ def clear(parts, k):
         out = np.array([-along[1], along[0]])
         side = (0 if out[1] > 0 else 2) if abs(out[1]) >= abs(out[0]) - 1e-9 else 1 if out[0] > 0 else 3
         cuts, stands = {0.0, long}, []
-        for q, shape in others:
+        for q, shape, before in others:
             # Two boxes stand a step apart at most and are one house. What touches a circle does so at one point. The outline is convex: a line goes in once and out once.
             step = tight if q.get("round") or parts[k].get("round") else 0.1
-            start, from_, to = a + out * step, 0.0, long
-            for c, d in zip(shape, np.roll(shape, -1, 0)):
-                e = d - c
-                gap, slope = e[0] * (start - c)[1] - e[1] * (start - c)[0], e[0] * along[1] - e[1] * along[0]
-                if abs(slope) < 1e-12:
-                    if gap <= 0: to = -1.0
-                elif slope > 0: from_ = max(from_, -gap / slope)
-                else: to = min(to, -gap / slope)
-            if to - from_ < 0.02: continue
-            stands.append((q, from_, to))
-            cuts |= {from_, to}
+            # Where the walls of two parts are one, the first has it.
+            for start in (a + out * step, a - out * tight)[: 1 + before]:
+                from_, to = 0.0, long
+                for c, d in zip(shape, np.roll(shape, -1, 0)):
+                    e = d - c
+                    gap, slope = e[0] * (start - c)[1] - e[1] * (start - c)[0], e[0] * along[1] - e[1] * along[0]
+                    if abs(slope) < 1e-12:
+                        if gap <= 0: to = -1.0
+                    elif slope > 0: from_ = max(from_, -gap / slope)
+                    else: to = min(to, -gap / slope)
+                if to - from_ < 1e-3: continue
+                stands.append((q, from_, to))
+                cuts |= {from_, to}
         cuts, run = sorted(cuts), []
         for u, v in zip(cuts, cuts[1:]):
             if v - u < 1e-6: continue

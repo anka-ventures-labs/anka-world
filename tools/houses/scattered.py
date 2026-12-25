@@ -131,7 +131,7 @@ def rounds(ring):
             if not 1.2 < r < 15 or np.abs(np.hypot(*off.T) - r).max() > 0.05 * r: continue
             # Four corners lie on a circle too, and so do the eight of a square that has lost them. An arc drawn by points goes round in small turns.
             turn = np.angle(np.exp(1j * np.diff(np.unwrap(np.arctan2(off[:, 1], off[:, 0])))))
-            if np.abs(turn).max() < 0.9 and abs(turn.sum()) > math.radians(150) and (np.sign(turn) == np.sign(turn[0])).all():
+            if np.abs(turn).max() < 0.95 and abs(turn.sum()) > math.radians(150) and (np.sign(turn) == np.sign(turn[0])).all():
                 arcs.append((many, *(to + a[:2]), r))
                 break
     out = []
@@ -151,7 +151,7 @@ def cylinders(circles, x=None, z=None, high=None, roof=None, eave=None, rise=0.0
             d = np.hypot(x - cx, z - cz)
             here = d < r - EDGE
             h, d = high[here & roof], d[here & roof]
-            if len(h) < 8 or len(h) < 0.3 * here.sum():
+            if len(h) < 8 or len(h) < 0.5 * here.sum():
                 blind.append(len(parts))
                 h, d = np.zeros(1), np.zeros(1)
             good, up, top = np.ones(len(h), bool), 0.0, float(np.median(h))
@@ -162,7 +162,8 @@ def cylinders(circles, x=None, z=None, high=None, roof=None, eave=None, rise=0.0
                 left = np.abs(np.polyval(line, d) - h)
                 good = left <= max(2.5 * np.median(left), 0.15)
             else:
-                if 0.35 <= -line[0] * r <= r: up, top = -line[0] * r, float(np.polyval(line, r))
+                # Eaves in the ground are none: such points lie on a bough and not on a roof.
+                if 0.35 <= -line[0] * r <= r and np.polyval(line, r) >= LEAST: up, top = -line[0] * r, float(np.polyval(line, r))
         parts.append({"box": [round(float(v), 2) for v in (cx - r - at[0], cz - r - at[1], cx + r - at[0], cz + r - at[1])], "round": True, "roof": "cone" if up else "flat", "eave": round(top, 2), "rise": round(float(up), 2), "way": 0})
     if blind:
         sized = {k: c[2] ** 2 for k, c in enumerate(circles)}
@@ -195,7 +196,8 @@ def seen(ring, survey, ground, by, most):
     if not inner.any() or np.mean(~soil[inner] & (high[inner] - ground(x[inner] + by[0], z[inner] + by[1]) > STANDS)) < 0.3: return None
     high = np.where(soil, 0.0, high - low)
     circles = rounds(edge)
-    one = cylinders(circles, x, z, high, ~soil & (high + low - ground(x + by[0], z + by[1]) > LOW)) if circles else massing.house(edge, cKDTree(np.c_[x, z]), high)
+    roof = ~soil & (high + low - ground(x + by[0], z + by[1]) > LOW)
+    one = cylinders(circles, x, z, high, roof) if circles else massing.house(edge, cKDTree(np.c_[x, z]), high)
     if not one: return None
     unseen = [one["parts"][k] for k in one.pop("blind", [])]
     # What stands higher than any house here is a tree, and what it hides is not known. Where it hides half of a house, neither is the house.
@@ -207,7 +209,8 @@ def seen(ring, survey, ground, by, most):
     left = []
     for p in fine:
         if any(p is q for q in unseen): continue
-        here = massing.within(p, *own.T, EDGE)
+        # Half of a tower's points may be soil beside its true wall. `cylinders` has weighed that.
+        here = massing.within(p, *own.T, EDGE) & (roof | (not circles))
         left.append(massing.top_at(p, *own[here].T) - high[here])
     left = np.concatenate(left)
     one["off"] = round(math.sqrt(np.mean(left ** 2)), 2) if len(left) else 0.0

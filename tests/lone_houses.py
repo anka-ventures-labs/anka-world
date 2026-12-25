@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Polygon
 
 HERE = Path(__file__).resolve().parent.parent
@@ -112,7 +113,9 @@ def closed(tower):
     from tools.houses.dress import clear, footprint
     boxed = lambda *b: part(b, "flat", 4.0)
     for parts in ([tower(0, 0, 4, "flat", 4.0), tower(7.9, 0, 4, "flat", 4.0)], [tower(0, 0, 4, "flat", 4.0), boxed(4, -6, 10, 6)], [tower(0, 0, 4, "flat", 4.0), boxed(3, -1, 10, 1.5)],
-                  [tower(0, 0, 4, "flat", 4.0), tower(6, 0, 4, "flat", 4.0), tower(3, 5, 4, "flat", 4.0)], [tower(0, 0, 4, "flat", 4.0), boxed(-1, 2, 8, 9), boxed(8, 2, 12, 9)]):
+                  [tower(0, 0, 4, "flat", 4.0), tower(6, 0, 4, "flat", 4.0), tower(3, 5, 4, "flat", 4.0)], [tower(0, 0, 4, "flat", 4.0), boxed(-1, 2, 8, 9), boxed(8, 2, 12, 9)],
+                  # A finger's breadth apart, side by side and one in the other's place.
+                  [tower(0, 0, 6, "flat", 4.0), tower(11.8, 1.53, 6, "flat", 4.0)], [tower(0, 0, 6, "flat", 4.0), boxed(6, -4, 10, 4)], [tower(0, 0, 4, "flat", 4.0), tower(0, 0, 4, "flat", 4.0)]):
         whole = union_all([Polygon(footprint(p)) for p in parts])
         rows = [w for k in range(len(parts)) for w in clear(parts, k)]
         long = sum(math.dist(a, b) for _, a, b, *_ in rows)
@@ -157,6 +160,7 @@ def towers(work, dice):
     assert scattered.rounds([[-3, -5], [3, -5], [5, -3], [5, 3], [3, 5], [-3, 5], [-5, 3], [-5, -3]]) == []
     twice = circle(0, 0, 4, 8)
     assert len(scattered.rounds([*twice[:1], *twice[:5], *twice[4:]])) == 1
+    for turns in ([0, 52, 103, 155, 206, 258, 309], [0, 52, 90, 142, 180, 232, 270, 322]): assert len(scattered.rounds([[4 * math.cos(math.radians(t)), 4 * math.sin(math.radians(t))] for t in turns])) == 1, turns
     closed(tower)
     # Of two towers the laser saw the roof of one and bare ground in the other. One roof seen at a single spot has no slope.
     x, z = (v.ravel() for v in np.meshgrid(np.arange(-12, 12, 0.5), np.arange(-6, 6, 0.5)))
@@ -167,6 +171,18 @@ def towers(work, dice):
     assert scattered.cylinders([west, east], x, z, 0 * x, roof & False) is None
     at_once = scattered.cylinders([[0, 0, 5]], np.zeros(8), np.zeros(8), np.full(8, 4.0), np.ones(8, bool))
     assert at_once["parts"][0]["eave"] == 4 and at_once["parts"][0]["roof"] == "flat", at_once
+    # A bough over bare ground is no steep cone with its eaves in the soil, and a tower half seen is judged by what stands in it.
+    rows = [(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n), h) for r, h, n in ((0.2, 3.5, 8), (2.2, 1.6, 24), (3.4, 0.0, 12)) for k in range(n)]
+    x, z, y = np.array(rows).T
+    bough = scattered.cylinders([[0, 0, 4]], x, z, y, y > 0.5)["parts"][0]
+    assert bough["roof"] == "flat" and abs(bough["eave"] - 1.6) < 0.1, bough
+    bed = np.array([(x, z) for x in np.arange(-20, 28, 1.0) for z in np.arange(-14, 14, 1.0)])
+    in_, there = np.hypot(bed[:, 0], bed[:, 1]) < 6, np.hypot(bed[:, 0] - 11, bed[:, 1]) < 5
+    for share in (0.3, 0.6):
+        y = np.where(in_, 4.0, np.where(there & (dice.random(len(bed)) < share), 5.0, 0.0))
+        cloud = {"x": bed[:, 0], "z": bed[:, 1], "y": y, "kind": np.where(y > 0, 1, 2), "nth": np.ones(len(bed), int), "tree": cKDTree(bed)}
+        both = scattered.seen([*circle(0, 0, 6, 16, 0.12, math.tau - 0.12), *circle(11, 0, 5.02, 14, -math.pi + 0.14, math.pi - 0.14)], cloud, lambda x, z: 0 * np.asarray(x, float), (0, 0), 9)
+        assert both and sorted(p["eave"] for p in both["parts"]) == [4, 4 if share < 0.5 else 5], (share, both)
     # Walls all round, but none inside its neighbour, and each looks out.
     for name in ("houses-round",):
         dress(said, STYLES, work / name)
