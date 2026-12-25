@@ -954,3 +954,18 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - By day a room behind dark glass is as dark as the glass says. A share meant for lamps at night had made it twice too light.
 - Filled cracks in a road are grey, not black. By eye: no photograph of one was at hand.
 - `tests/anka_scripts.gd` compiles all shaders as well, without a screen. Two faults of this change would have gone out as white trees.
+
+## Trees, shrubs and grass out of scans · 25 December 2026
+
+Crowns that a tool had grown out of one leaf looked like green balls, and the owner asked why we do not use free scans. Now we do.
+
+- `tools/planting` takes a scanned plant of millions of triangles (`"form": "scan"`): it follows the boughs, photographs nine sprays of the scan and sets them where the leaves grew. 4,000 to 7,800 triangles near by, 600 to 1,300 a street away, and the pictures from afar are of the
+  scan itself. `grove.gd` is as it was. No graphics card and no Blender. A tree of 3.9 million triangles takes up to 2 GB for some minutes.
+- Hedges, bushes and grown trees may wear sprays of a scan. Hedges have round shoulders with `round`, and no longer beat every metre with `wall` 2.
+- `lawn.gd` sets scanned blades with `"turf"`, short, thin and in the colour of the ground below, which is the closed lawn. Dense tufts were tried first and looked like weeds, then like matches. Without the word it is as before.
+- `tools/polyhaven.py get` brings the opacity of a plant's leaves, which its glTF does not name.
+- [assets/plants/street](assets/plants/street): nineteen kinds for a hot wet city, 27 MB, for any place by `engine.py add`. Thirteen come out of CC0 scans, pinned in [recipes/plants/street](recipes/plants/street). None is of the species that stands in Hanoi: height, breadth and colour are of the real one where a photograph gave them, the leaf is not.
+- Slopes and thickness of a scan's leaves lie beside them in `ID.leaf_n.bin`, which the leaf shader has read since the entry above.
+- Palms: `crook` and `vary`, and two CC0 scans of palm bark in place of rings that stood like a ladder.
+- `planting.json` tells the height that a mesh has, twigs and all, where it told the sheet's: a bush of 1.1 m stands 1.3 m high.
+- Checked by `tests/scanned_plants.py` on an invented tree, by `tests/anka_planting.gd` and `tests/assets.gd`. Seen by software rendering only.

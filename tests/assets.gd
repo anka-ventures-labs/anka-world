@@ -486,8 +486,42 @@ func decks(at: String) -> void:
 		check(covered > spots * 0.03 and covered < spots * 0.9, at + name + " is all cloud or none")
 
 
+# What tools/planting has made: every kind of the recipe stands, as high as the book says, and light enough for a street of them.
+func planted(at: String) -> void:
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recipes/plants/%s/plants.json" % at.get_file())).plants
+	var credits := FileAccess.get_file_as_string(at.path_join("CREDITS.md"))
+	for scan in JSON.parse_string(FileAccess.get_file_as_string("res://recipes/plants/%s/polyhaven.json" % at.get_file())).values():
+		check(scan.license == "CC0-1.0" and credits.contains(scan.page), "%s does not say that it has %s" % [at, scan.title])
+	var grove := Grove.new()
+	root.add_child(grove)
+	check(grove.open(at), at + " does not open")
+	var kinds: Array = grove.book.plants.keys()
+	var wanted: Array = recipe.keys()
+	kinds.sort()
+	wanted.sort()
+	check(kinds == wanted, "%s has not the kinds of its recipe" % at)
+	for kind: String in kinds:
+		var row: Dictionary = grove.book.plants[kind]
+		# The nearest of its kind decides: one at the eye, one a street away.
+		grove.plant(kind, PackedFloat32Array([0, 0, 0, 0, 1, 60, 0, 0, 0, 1]))
+		var forms: Array = grove._kinds[kind].forms
+		for v in row.variants.size():
+			var box: AABB = forms[v * 2].multimesh.mesh.get_aabb()
+			check(absf(box.end.y - row.variants[v].height) < 0.02 and box.position.y > -0.5, "%s stands %.2f high and says %.2f" % [kind, box.end.y, row.variants[v].height])
+			check(row.variants[v].triangles[0] < 13000 and row.variants[v].triangles[1] < 1500, "%s is too heavy: %s" % [kind, row.variants[v].triangles])
+		if row.has("leaf_n"): check(Grove.picture(at.path_join(row.leaf_n)).get_size() == Grove.picture(at.path_join(row.leaf)).get_size(), "The slopes of %s are laid out for another picture" % kind)
+	grove.finish()
+	grove.update(Vector3(0, 1.6, 6))
+	check(grove.counts().plants == kinds.size() * 2, "Not every plant of %s stands" % at)
+	grove.free()
+	if FileAccess.file_exists(at.path_join("turf.json")):
+		var turf: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(at.path_join("turf.json")))
+		check(turf.means.size() == turf.down and Grove.picture(at.path_join("turf.bin")).get_width() == int(turf.across) * 256, at + " has grass that is laid out in another way")
+
+
 # Leaves from tools/sprigs.py and the kits made of them.
 func plants(at: String) -> void:
+	if FileAccess.file_exists(at.path_join("planting.json")): return planted(at)
 	var shelf := Shelf.new(at)
 	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://recipes/plants/%s/sprigs.json" % at.get_file()))
 	var credits := FileAccess.get_file_as_string(at.path_join("CREDITS.md"))
