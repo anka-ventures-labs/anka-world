@@ -400,7 +400,7 @@ class Dress:
         """Spots along the kerbs, on both sides of every street: (x, z), the way to the road, whether it is the left one, metres of pavement there."""
         L = self.land
         for road, lanes in sorted(L.streets().items()):
-            if only is not None and road != only: continue
+            if only is not None and road != only and not (isinstance(only, (set, frozenset)) and road in only): continue
             for left in (0, 1):
                 # The lane that lies furthest out on this side, or the only one from its other side.
                 lane = lanes[0]
@@ -429,17 +429,20 @@ class Dress:
         self.things.setdefault(kind, []).append([round(x, 3), round(float(self.land.height(x, z)) + lift, 3), round(z, 3), round(float(turn), 3), round(float(size), 3)])
         if gap: self.take(x, z, gap)
 
+    def poles(self, only=None):
+        """Poles with their cables along every street, or along those in `only`, a set of the names that land.streets() has."""
+        L, how, last = self.land, self.how["things"]["pole"], {}
+        for spot, way, left, _, road in self.sides(how["every"], how["kerb"], 0.0, 0.25, only):
+            if left or not self.clear(*spot, 1.5) or L.off(L.off_house, *spot) < 0.35: continue
+            self.put("pole", spot, math.atan2(way[0], way[1]), 1.2)
+            row = len(self.things["pole"]) - 1
+            if road in last and np.hypot(*(spot - last[road][1])) < how["every"] * 1.4: self.things.setdefault("wires", []).append([last[road][0], row])
+            last[road] = (row, spot)
+
     def furniture(self):
         L, how = self.land, self.how["things"]
         facing = lambda way: math.atan2(way[0], way[1])
-        if "pole" in how:
-            last = {}
-            for spot, way, left, _, road in self.sides(how["pole"]["every"], how["pole"]["kerb"], 0.0, 0.25):
-                if left or not self.clear(*spot, 1.5) or L.off(L.off_house, *spot) < 0.35: continue
-                self.put("pole", spot, facing(way), 1.2)
-                row = len(self.things["pole"]) - 1
-                if road in last and np.hypot(*(spot - last[road][1])) < how["pole"]["every"] * 1.4: self.things.setdefault("wires", []).append([last[road][0], row])
-                last[road] = (row, spot)
+        if "pole" in how: self.poles()
         if "lamp" in how:
             for spot, way, left, _, _ in self.sides(how["lamp"]["every"], how["lamp"]["kerb"], 0.0, 0.0):
                 if self.clear(*spot, how["lamp"]["every"] * 0.45) and L.off(L.off_house, *spot) > 0.35: self.put("lamp", spot, facing(way), 1.0)
@@ -630,6 +633,41 @@ class Dress:
                     foot = p + np.outer(np.linspace(-0.95, how["room"] - 1.1, 8), out)
                     if not np.isin(L.at(foot[:, 0], foot[:, 1]), [CODE[k] for k in ("pavement", "path", "kerb", "ground")]).all() or not all(self.clear(*(p + out * u), 0.5) for u in (-0.7, 0, 0.7)): continue
                     self.put("scooter", p, math.atan2(out[0], out[1]) + self.dice.normal(0, how.get("disorder", 0.07)), 0.5)
+
+    def lanes(self):
+        """Where the pavement is too narrow for a row of scooters: one lengthwise by the wall here and there, and plants in tubs. `lane` of the pack's things."""
+        L, how = self.land, self.how["things"].get("lane")
+        if not how: return
+        free = [CODE[k] for k in ("pavement", "path", "kerb", "ground")]
+        # The squares of the ground take up to half a metre before a wall for the house.
+        steps = np.arange(0.5, how["walk"][1] + 0.3, 0.1)
+        for house in L.houses:
+            for f in house["fronts"]:
+                a, b = np.array(f[:2]), np.array(f[2:4])
+                long = np.hypot(*(b - a))
+                if long < 2.5: continue
+                along = (b - a) / long
+                out = np.array([-along[1], along[0]])
+                if L.at(*((a + b) / 2 + out * 0.7)) == CODE["house"]: out = -out
+                s = self.dice.uniform(0.4, 1.6)
+                while s < long - 0.4:
+                    what, here = self.pick({"nothing": max(1.0 - how["scooter"] - how["tub"], 0.0), "scooter": how["scooter"], "tub": how["tub"]}), s
+                    s += self.dice.uniform(*how["every"])
+                    if what == "nothing": continue
+                    # As wide as the pavement is all along the thing.
+                    half = 0.9 if what == "scooter" else 0.25
+                    if here < half or here > long - half: continue
+                    line = [L.at(*(a + along * (here + u) + np.outer(steps, out)).T) for u in (-half, 0, half)]
+                    wide = min(float(steps[np.flatnonzero(~np.isin(w, free))[0]]) if (~np.isin(w, free)).any() else float(steps[-1]) for w in line)
+                    if not how["walk"][0] <= wide <= how["walk"][1]: continue
+                    size = self.dice.uniform(*how["size"])
+                    p = a + along * here + out * (0.42 if what == "scooter" else 0.12 + 0.3 * size)
+                    if not self.clear(*p, 1.0 if what == "scooter" else 0.6): continue
+                    if what == "scooter": self.put("scooter", p, math.atan2(along[0], along[1]) + math.pi * int(self.dice.integers(2)) + self.dice.normal(0, 0.05), 0.9)
+                    else:
+                        self.put("tub", p, math.atan2(out[0], out[1]), 0.5, size)
+                        self.tree(how["kind"], *p, size)
+                        self.plants[how["kind"]][-1][1] += 0.42 * size
 
     def openings(self):
         """What the ground floor of every front has: shops with what they sell, doors and windows. Out of what tools/fronts has just baked."""
@@ -914,6 +952,7 @@ def dress(town, out, name="by latitude", over=None, plants=None, seed=7):
     d.gates()
     d.cars()
     d.scooters()
+    d.lanes()
     if plants: d.green(plants)
     d.litter()
     sky = d.sky()

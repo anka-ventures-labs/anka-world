@@ -84,6 +84,13 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
             tables = np.array([r[:3:2] for k in ("table", "low_table", "coffee_table") for r in d.things.get(k, [])]).reshape(-1, 2) - [x, z]
             to = tables[np.hypot(*tables.T).argmin()]
             assert to @ [-math.sin(turn), -math.cos(turn)] > 0.2 * np.hypot(*to), (town, clip, "looks away from the table")
+    # Where the pavement is too narrow for a row, a scooter stands lengthwise by the wall, on the pavement with both wheels. These quarters have wide ones only, so here six metres count as narrow.
+    if name == "tropical_city":
+        bare, slim = (dress.dress(work / town, work / f"finish_{k}", name, over={"things": {"scooter": None, "lane": row}})[1].things for k, row in (("no_lane", None), ("lane", {"walk": [0.85, 6.2], "scooter": 0.6, "tub": 0.4})))
+        assert "scooter" not in bare and len(slim["scooter"]) >= 3 and len(slim["tub"]) > len(bare.get("tub", [])), {k: len(v) for k, v in slim.items()}
+        for x, _, z, turn, _ in slim["scooter"]:
+            for u in (-0.65, 0.65): assert L.at(x + math.sin(turn) * u, z + math.cos(turn) * u) != CODE["road"] and L.off(L.off_house, x + math.sin(turn) * u, z + math.cos(turn) * u) < 0.8, (x, z, "not along the wall")
+        assert not d.things.get("tub") or all(L.at(r[0], r[2]) != CODE["road"] for r in d.things["tub"])
     # Whoever drinks coffee outside does so before a shop that sells it, and no pipe or meter hangs across a window.
     wants = {k: v["trades"] for k, v in d.how["things"]["company"]["kinds"].items() if "trades" in v}
     for kind in ("table", "low_table"):

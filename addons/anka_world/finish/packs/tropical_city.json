@@ -271,6 +271,7 @@
    }
   },
   "scooter": {"share": 0.5, "row": [2, 7], "room": 2.5, "disorder": 0.2},
+  "lane": {"walk": [0.85, 2.5], "every": [2.2, 4.5], "scooter": 0.4, "tub": 0.3, "size": [0.45, 0.7], "kind": "shrub", "from": "estimate: alleys of old quarters, where nobody can park across the pavement"},
   "pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}
  }
 }

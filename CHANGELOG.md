@@ -1229,3 +1229,8 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 ## A small lawn need not drift · 25 December 2026
 
 - A place may write `drifts.bin` beside `land.bin`, as large: how much of a row's `drift` a lawn has there, 0 to 255. Stretches of colour some metres wide are right on a meadow and read as stains on a lawn of twenty metres. Ground and blades follow it, and `finish.drifting()` gives it to a `lawn.gd` of the place's own. Without the file all is as before.
+
+## Lanes with scooters by the wall and plants in tubs · 25 December 2026
+
+- **Changes `tropical_city` without asking.** Before walls whose pavement is 0.85 to 2.5 m deep no row of scooters fits, so alleys stood empty. `things.lane` of a pack puts one lengthwise by the wall here and there, and plants in tubs. A place says `"lane": null` for none. Where the road touches the wall nothing stands, for traffic would drive through it.
+- `Dress.poles(only)` sets poles and cables along chosen streets, for a place whose estate has none and whose villages do.
