@@ -809,3 +809,9 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 ## A held thing comes all the way back to the hand · 25 December 2026
 
 - `handling/handling.gd`: a thing that had gone out to a surface stopped short of the hand by its last step, 5 to 42 mm in three runs of one check depending on the frame rate, and stayed there while it was tipped or carried on. `tests/anka_handling.gd` fails on the code before this.
+
+## Basics, things, systems · 25 December 2026
+
+- `addons/anka_world/README.md` names every module in one line, in three layers: basics that serve whatever stands there, things, and systems that join several kinds of things and keep them going. A module may need its own layer and earlier ones.
+  All 32 kept to that already, so nothing was moved. Which layer a new one belongs to is said there.
+- `tests/circles.py` reads that page. It fails when a module needs a later layer, when a folder has no row, two of them or a row no folder, when a row or a heading cannot be read, and when something lies loose at the root that the page does not explain. `--who` goes layer by layer.
