@@ -45,7 +45,7 @@ PLANTS = {
                 "fronds": {"kind": "feather", "count": 12, "length": 2.8, "angle": [80, -20], "droop": 1.0, "stalk": 0.2, "pairs": 20, "leaflet": 0.5, "blade": 0.05}},
     "fan": {"form": "palm", "height": 3.0, "reach": 2.2, "stem": [[0, 0.2], [1, 0.12]], "leaf": LEAF, "bark": "bark", "seeds": [3],
             "fronds": {"kind": "fan", "count": 14, "length": 1.1, "angle": [80, -30], "droop": 0.4, "blade_length": 0.8, "blades": 20, "stalk": 0.1, "leaflet": 1, "blade": 0.03}},
-    "parted": {"form": "palm", "height": 3.0, "reach": 2.4, "stem": [[0, 0.2], [1, 0.12]], "leaf": LEAF, "bark": "bark", "seeds": [3, 5],
+    "parted": {"form": "palm", "height": 3.0, "vary": 0.06, "crook": 0.03, "reach": 2.4, "stem": [[0, 0.2], [1, 0.12]], "leaf": LEAF, "bark": "bark", "seeds": [3, 5],
                "fronds": {"kind": "fan", "parts": 10, "old": 0.7, "old_tone": [0.3, 0.3, 0.1], "count": 14, "length": 1.1, "angle": [80, -80], "droop": 0.4, "blade_length": 0.8, "blades": 20, "joined": 0.3, "stalk": 0.1, "leaflet": 1, "blade": 0.03}},
     "ball": {"form": "bush", "height": 1.0, "reach": 0.5, "bole": 0.02, "twig": 0.25, "twigs": 90, "leaf": LEAF, "bark": "bark", "seeds": [1]},
     "row": {"form": "hedge", "height": 0.8, "reach": 0.25, "bole": 0, "twig": 0.2, "twigs": 40, "leaf": LEAF, "bark": "bark", "seeds": [1]},
@@ -76,6 +76,8 @@ def plants(folder):
         for k, seed in enumerate(row["seeds"]):
             plant = grow.MAKE[row["form"]](row, seed)
             tris = book["plants"][name]["variants"][k]["triangles"]
+            top = max(m.arrays()[0][:, 1].max() for m in plant.near.values() if m.count)
+            assert abs(book["plants"][name]["variants"][k]["height"] - top) < 0.006, (name, "the book tells another height than the mesh has", book["plants"][name]["variants"][k]["height"], top)
             assert tris[0] > 4 * tris[1] or row["form"] == "palm" and tris[0] > 2 * tris[1], (name, tris)
             for part in (plant.near, plant.mid):
                 p = np.concatenate([m.arrays()[0] for m in part.values() if m.count])
@@ -101,6 +103,9 @@ def plants(folder):
                 feet = np.array([(q[0][2] + q[0][3]) / 2 for q in plant.quads])
                 gap = np.sqrt(((feet[:, None] - wood[None]) ** 2).sum(-1)).min(1)
                 assert gap.max() < 1.0, (name, "a twig hangs", gap.max())
+    # Of palms in a row none is as high or as straight as the next, and their feet stay where they were set.
+    stems = [grow.MAKE["palm"](PLANTS["parted"], seed).wood[0][0] for seed in PLANTS["parted"]["seeds"]]
+    assert abs(stems[0][-1, 1] - stems[1][-1, 1]) > 0.01 and all(np.allclose(s[0], 0) and 0.005 < np.abs(s[1:-1, [0, 2]]).max() < 0.4 for s in stems), "palms like posts"
     # With a tip the top is a point and not a plate, and below the first bough is nothing but stem.
     wide = {}
     for tip in (0.4, None):

@@ -16,7 +16,7 @@ import cv2
 import numpy as np
 
 from ..scan_pack import pack
-from . import draw
+from . import adopt, draw
 from .mesh import Mesh, save
 
 GOLDEN = math.pi * (3 - math.sqrt(5))
@@ -196,11 +196,16 @@ def tree(sheet, seed):
 def palm(sheet, seed):
     """A palm: one stem and a head of leaves, feathers or fans, each from its own angle and hanging by its own weight."""
     plant = Plant(sheet, seed)
-    dice, h = plant.dice, sheet["height"]
+    dice = plant.dice
+    # No two of a row are as high or as straight as each other. Only where the sheet asks for it are the dice thrown.
+    h = plant.height = sheet["height"] * (dice.uniform(1 - sheet["vary"], 1 + sheet["vary"]) if sheet.get("vary") else 1.0)
     lean, f = sheet.get("lean", 0.0) * dice.uniform(0.4, 1.0), sheet["fronds"]
     way = np.array([math.cos(seed * 1.7), 0, math.sin(seed * 1.7)])
     steps = np.linspace(0, 1, 15)
     trunk = np.array([[0, h * t, 0] + way * lean * h * (t - 0.35 * t * t - 0.65 * t ** 3 * 0.4) for t in steps])
+    if sheet.get("crook"):
+        aside, first = np.array([-way[2], 0, way[0]]), dice.uniform(0, 1)
+        trunk = trunk + aside * (np.sin((steps * dice.uniform(0.9, 1.5) + first) * np.pi) - math.sin(first * np.pi) * (1 - steps))[:, None] * steps[:, None] ** 0.7 * sheet["crook"] * h
     thick = np.interp(steps, *zip(*sheet["stem"]))
     plant.bough(trunk, thick, 14, 7, metres=sheet.get("bark_metres", 1.0))
     head, up = trunk[-1], unit(trunk[-1] - trunk[-2])
@@ -445,23 +450,45 @@ def hedge(sheet, seed):
     dice, h, w, size = plant.dice, sheet["height"], sheet["reach"], sheet["twig"]
     wall = (0.004, 0.004, 0.996, 0.496)
 
-    def core(mesh, wide, high, low=0.0):
-        for face, right, up, at, long, tall in (((0, 0, 1), (1, 0, 0), (0, 1, 0), (0, 0, wide), 1.0, high), ((0, 0, -1), (-1, 0, 0), (0, 1, 0), (0, 0, -wide), 1.0, high),
-                                                ((0, 1, 0), (1, 0, 0), (0, 0, -1), (0, high, wide), 1.0, 2 * wide), ((1, 0, 0), (0, 0, -1), (0, 1, 0), (0.5, 0, 0), 2 * wide, high), ((-1, 0, 0), (0, 0, 1), (0, 1, 0), (-0.5, 0, 0), 2 * wide, high)):
-            right, up, at = np.array(right, float), np.array(up, float), np.array(at, float)
-            p = [at + right * long * (u - 0.5) + up * tall * v for u, v in ((0, 1), (1, 1), (1, 0), (0, 0))]
-            span = tall / 0.5 * (wall[3] - wall[1])
-            uv = [[wall[0], wall[3] - min(span, wall[3] - wall[1])], [wall[0] + long * (wall[2] - wall[0]), wall[3] - min(span, wall[3] - wall[1])], [wall[0] + long * (wall[2] - wall[0]), wall[3]], [wall[0], wall[3]]]
-            open_ = [1.0, 1.0, 0.95, 0.95] if face[1] else [0.85, 0.85, 0.45, 0.45]
-            mesh.add(p, np.array(face, float) + [0, 0.25, 0], uv, plant.data(np.array(p), np.array(open_)) * [0, 1, 1, 1], [[0, 1, 2], [0, 2, 3]])
+    round_ = sheet.get("round", 0.0)
+    # The picture shows `wall` metres of the face. A hedge of one metre takes its own part of it, every other one mirrored, so that a row does not beat.
+    metres = sheet.get("wall", 1.0)
+    first = dice.uniform(0, 1 - 1 / metres) * (wall[2] - wall[0]) + wall[0] if metres > 1 else wall[0]
+    ends = [first, first + (wall[2] - wall[0]) / metres][::-1 if metres > 1 and seed % 2 else 1]
 
-    core(plant.near[LEAF], w * 0.86, h * 0.92)
-    core(plant.mid[LEAF], w, h)
+    def core(mesh, wide, high, steps):
+        # From the foot of one side over the top to the other foot. `round` is how much of the breadth and height its shoulders take.
+        r = round_ * min(wide, high)
+        turn = np.linspace(0, math.pi / 2, steps if r else 1)
+        line = [(wide, 0.0)] + [(wide - r + r * math.cos(a), high - r + r * math.sin(a)) for a in turn]
+        # With a corner in the middle of the top, or the picture would be drawn out over it in stripes.
+        line = np.array([*(line if r else [(wide, 0.0), (wide, high)]), (0.0, high)] + [(-z, y) for z, y in (line if r else [(wide, 0.0), (wide, high)])[::-1]])
+        far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+        for k, (a, b) in enumerate(zip(line, line[1:])):
+            n = np.array([0, abs(a[0] - b[0]), (b[1] - a[1]) if a[0] + b[0] > 0 else (a[1] - b[1])])
+            out = lambda q: unit([0, max(q[1] - high + r, 0) + 0.25 * r, math.copysign(max(abs(q[0]) - wide + r, 0), q[0])]) if r else unit(n + [0, 0.25 * np.linalg.norm(n), 0])
+            # The picture stands upright on both sides and ends on the middle of the top.
+            v = [wall[3] - min(s, far[-1] - s) / max(far[-1] / 2, 0.5 * metres) * (wall[3] - wall[1]) for s in far[k:k + 2]]
+            p = [[-0.5, a[1], a[0]], [0.5, a[1], a[0]], [0.5, b[1], b[0]], [-0.5, b[1], b[0]]]
+            open_ = [0.45 + 0.55 * q[1] / high for q in p]
+            mesh.add(p, [out(a), out(a), out(b), out(b)], [[ends[0], v[0]], [ends[1], v[0]], [ends[1], v[1]], [ends[0], v[1]]], plant.data(np.array(p), np.array(open_)) * [0, 1, 1, 1], [[0, 1, 2], [0, 2, 3]])
+        for x in (-0.5, 0.5):
+            p = [[x, y, z] for z, y in line]
+            uv = [[ends[0] + (0.5 + z) * (ends[1] - ends[0]), wall[3] - min(y / 0.5 / metres, 1) * (wall[3] - wall[1])] for z, y in line]
+            mesh.add(p, [2 * x, 0.25, 0], uv, plant.data(np.array(p), np.array([0.45 + 0.4 * y / high for _, y in line])) * [0, 1, 1, 1], [[0, i, i + 1] for i in range(1, len(line) - 1)])
+
+    core(plant.near[LEAF], w * 0.86, h * 0.92, 4)
+    core(plant.mid[LEAF], w, h, 2)
     for k in range(sheet["twigs"]):
         s = dice.uniform(0, 2 * h + 2 * w)
         x = dice.uniform(-0.5, 0.5)
         if s < 2 * h: at, n = np.array([x, s % h, w * (1 if s < h else -1)]), np.array([0, 0.1, 1.0 if s < h else -1.0])
         else: at, n = np.array([x, h, s - 2 * h - w]), np.array([0, 1.0, 0])
+        if round_:
+            # On the round of the shoulder and not out in the corner.
+            r = round_ * min(w, h)
+            off = np.array([0, max(at[1] - h + r, 0), math.copysign(max(abs(at[2]) - w + r, 0), at[2])])
+            if off[1] and off[2]: n = unit(off); at = at - off + n * r
         way = unit(np.cross(n, dice.normal(0, 1, 3)) + n * 0.45 + [0, 0.5, 0])
         c = dice.integers(2)
         region = (c / 2 + 0.004, 0.504, c / 2 + 0.496, 0.996)
@@ -475,10 +502,20 @@ MAKE = {"tree": tree, "palm": palm, "bush": bush, "hedge": hedge}
 
 
 def leaves(sheet, folder, scans):
-    """The picture that both meshes of a plant wear, 1024 x 1024."""
+    """The picture that both meshes of a plant wear, 1024 x 1024, and the slopes and thickness of the same leaves where a scan tells them."""
     page = np.zeros((1024, 1024, 4), np.float32)
     pick = sheet["leaf"]
     kind = pick["scan"]
+    if (folder / kind / f"{kind}.gltf").exists():
+        # Whole sprays of a scanned plant. On a clipped face they lie over each other as they would on the bush.
+        sprays, relief, _ = adopt.sprays_of(pick, folder, 2)
+        if sheet["form"] != "hedge": return sprays, relief
+        cut = [sprays[y:y + 512, x:x + 512] for y in (0, 512) for x in (0, 512)]
+        page[512:] = sprays[:512]
+        page[:512] = draw.wall(cut, (1024, 512), sheet.get("leaf_size", 0.12) / sheet.get("wall", 1.0) * 1024, layers=sheet.get("layers", 7.0))
+        # The clipped face is thick everywhere and even enough.
+        relief[512:], relief[:512] = relief[:512].copy(), [0.5, 0.5, 0.1]
+        return page, relief
     if kind not in scans:
         found = {p.name.rsplit("_", 1)[1].split(".")[0]: p for p in (folder / kind).iterdir() if "_" in p.name}
         scans[kind] = draw.leaves(found["Color"], found["Opacity"])
@@ -490,10 +527,10 @@ def leaves(sheet, folder, scans):
     if sheet["form"] == "hedge":
         for k in range(2): page[512:, k * 512:k * 512 + 512] = draw.twig(cut, sheet.get("twigs_like", {}), 512, 11 + k)
         page[:512] = draw.wall(cut, (1024, 512), sheet.get("leaf_size", 0.035) * 1024)
-        return page
+        return page, None
     if sheet["form"] != "palm":
         for k in range(4): page[k // 2 * 512:k // 2 * 512 + 512, k % 2 * 512:k % 2 * 512 + 512] = draw.twig(cut, sheet.get("twigs_like", {}), 512, 11 + k)
-        return page
+        return page, None
     f = sheet["fronds"]
     flat = np.concatenate([np.zeros((512, 1024, 3)) + pick["tone"], np.zeros((512, 1024, 1))], axis=2)
     if f["kind"] == "feather":
@@ -514,7 +551,7 @@ def leaves(sheet, folder, scans):
         a, b = int(u0 * 1024), int(u1 * 1024)
         shade = np.linspace(1.12, 0.88, 512)[:, None, None] * (1 + 0.05 * np.random.default_rng(3).normal(0, 1, (512, b - a, 1)))
         page[512:, a:b] = np.concatenate([np.clip(np.array(tone) * shade, 0, 1), np.ones((512, b - a, 1))], axis=2)
-    return page
+    return page, None
 
 
 def fan_picture(cut, f, size=512, seed=5, tone=None, torn=0.0):
@@ -595,18 +632,24 @@ def bark(sheet, folder, path):
 
 def one(name, sheet, folder, out):
     """The files of one kind, its row of the book, and its pictures from afar."""
-    page, row, pictures = leaves(sheet, folder, {}), {"variants": []}, []
+    row, pictures = {"variants": []}, []
+    if sheet["form"] == "scan":
+        page, relief, plants = adopt.one(sheet, folder, Plant)
+    else: (page, relief), plants = leaves(sheet, folder, {}), [(MAKE[sheet["form"]](sheet, seed), None, sheet) for seed in sheet.get("seeds", [1, 2])]
     draw.write(out / f"{name}.leaf.bin", page)
-    for k, seed in enumerate(sheet.get("seeds", [1, 2])):
-        plant = MAKE[sheet["form"]](sheet, seed)
+    # Beside the leaves of a scan: which way each spot is tilted, and how thin it is.
+    if relief is not None: draw.write(out / f"{name}.leaf_n.bin", relief, 95)
+    for k, (plant, tree, own) in enumerate(plants):
         save(out / f"{name}_{k}.glb.bin", {"near": plant.near, "mid": plant.mid})
+        # What stands there, not what the sheet asked for: twigs of a small bush reach well over it.
+        plant.height = max(float(m.arrays()[0][:, 1].max()) for m in plant.near.values() if m.count)
         plant.side = max(plant.height, 2 * plant.reach) * 1.04
         # A hedge is a body, not a picture, however far it is.
         flat = sheet["form"] != "hedge"
-        if flat: pictures.append(afar(plant, page, sheet.get("bark_tone", [0.42, 0.38, 0.32])))
-        row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": plant.reach,
+        if flat: pictures.append(adopt.afar(plant, tree, own, page, CELL) if tree else afar(plant, page, sheet.get("bark_tone", [0.42, 0.38, 0.32])))
+        row["variants"].append({"mesh": f"{name}_{k}.glb.bin", "far": len(pictures) - 1 if flat else -1, "side": round(plant.side, 3), "height": round(plant.height, 2), "reach": round(plant.reach, 3),
                                 "triangles": [sum(m.triangles for m in part.values()) for part in (plant.near, plant.mid)]})
-    row.update(leaf=f"{name}.leaf.bin", bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
+    row.update(leaf=f"{name}.leaf.bin", **({} if relief is None else {"leaf_n": f"{name}.leaf_n.bin"}), bark=sheet.get("bark"), bark_tone=sheet.get("bark_tone", [0.42, 0.38, 0.32]), form=sheet["form"])
     if "bark_scan" in sheet:
         # Plants with the same bark share it.
         file = f"{sheet.get('bark') or name}.bark.bin"
@@ -620,15 +663,18 @@ def main(sheets, folder, out, only=None):
     out.mkdir(parents=True, exist_ok=True)
     rows, pictures = {}, []
     names = [n for n in sheets["plants"] if not only or n in only]
-    # Each kind on a processor of its own.
-    with ProcessPoolExecutor(max(1, min(4, len(names)))) as pool:
+    # Each kind on a processor of its own. A scan of a tree takes up to 2 GB while it is read, so only two of those at a time.
+    scan = lambda sheet: sheet.get("scan") or sheet.get("leaf", {}).get("scan", "")
+    scans = any((folder / scan(sheets["plants"][n]) / f"{scan(sheets['plants'][n])}.gltf").exists() for n in names)
+    with ProcessPoolExecutor(max(1, min(2 if scans else 4, len(names)))) as pool:
         for name, (row, seen) in zip(names, pool.map(one, names, [sheets["plants"][n] for n in names], [folder] * len(names), [out] * len(names))):
             for v in row["variants"]: v["far"] = v["far"] + len(pictures) if v["far"] >= 0 else -1
             pictures += seen
             rows[name] = row
             print(name, [v["triangles"] for v in row["variants"]], flush=True)
     across = 2
-    down = math.ceil(len(pictures) / across)
+    # Hedges alone have no picture from afar, but grove.gd wants a file.
+    down = max(math.ceil(len(pictures) / across), 1)
     whole = np.zeros((2, down * CELL, across * 3 * CELL, 4), np.float32)
     for k, views in enumerate(pictures):
         for i, pair in enumerate(views):

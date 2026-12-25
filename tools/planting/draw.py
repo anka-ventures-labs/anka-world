@@ -169,12 +169,12 @@ def frond(blades, recipe, size=(1024, 384), seed=1):
     return canvas.picture()
 
 
-def wall(sheet, size, long, seed=3):
+def wall(sheet, size, long, seed=3, layers=5.0):
     """A face of a clipped hedge: leaf over leaf over the dark inside. It repeats from left to right."""
     dice, canvas = np.random.default_rng(seed), Canvas(*size)
     w, h = size
     canvas.shape([[0, 0], [w, 0], [w, h], [0, h]], sheet[0][:, :, :3][sheet[0][:, :, 3] > 0.5].mean(0) * 0.28)
-    many = int(5.0 * w * h / (long * long * 0.5))
+    many = int(layers * w * h / (long * long * 0.5))
     for k in range(many):
         one, turn, at = sheet[dice.integers(len(sheet))], dice.uniform(-1.9, 1.9), np.array([dice.uniform(0, w), dice.uniform(-0.02, 1.02) * h])
         ahead, side = np.array([np.sin(turn), -np.cos(turn)]), np.array([np.cos(turn), np.sin(turn)])
