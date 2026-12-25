@@ -147,6 +147,24 @@ assert said["how"]["ground"]["rows"]["road"]["low"] == [0.1] * 3 and said["how"]
 # Trees that are asked for three times as large still grow into nobody's rooms.
 assert d.trunks and all(float(d.land.off(d.land.off_house, x, z)) > reach - 0.15 for x, _, z, _, reach in d.trunks), "A crown grows into a house"
 assert said["over"]["from"] == "photograph 3" and "stand-in" in said["stand_in"]
+# A row of shops that is one house on the map: one group before all of it, or one before each shop that has the trade. Parasols come along, and nobody stands in anybody's way.
+rows = {}
+for each in ("front", "shop"):
+    report, d = dress.dress(work / "town_left", work / "row", "tropical_city", {
+        "things": {"scooter": {"share": 0.0}, "company": {"share": 1.0, "each": each, "wall": [0.3, 0.6, 0.9], "quiet": 0.0,
+                   "kinds": {**{k: {"share": 0.0} for k in ("greengrocer", "talk", "noodles", "coffee", "bread")}, "cafe": {"share": 1.0, "things": [["table", 0.0, 0.95], ["chair", 0.0, 0.3, 180], ["sunshade", 0.1, 0.95]], "people": [["sit_eat", 0.0, 0.3, 0]]}}}},
+        "walls": {"signs": [{"say": "CAFE", "trade": "cafe"}]}})
+    fronts = [(np.array(f[:2]), np.array(f[2:4])) for h in d.land.houses for f in h["fronts"]]
+    shops = [len(d.shops(a, b)) for a, b in fronts]
+    rows[each] = [sum(np.hypot(*(a + (b - a) * np.clip((g[:1] + g[2:3] - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1) - (g[:1] + g[2:3]))) < 2.6 for g in d.groups) for a, b in fronts]
+    assert len(d.things.get("sunshade", [])) == report["company"].get("cafe", 0) > 0, report["company"]
+    g = np.array(d.groups)[:, [0, 2]]
+    assert min(np.hypot(*(p - q)) for i, p in enumerate(g) for q in g[:i]) > 1.0, "Two groups in one place"
+    for a, b in fronts:
+        for p, q in d.shops(a, b): assert (q - p) @ (b - a) > 0 and abs((p - a)[0] * (b - a)[1] - (p - a)[1] * (b - a)[0]) / np.hypot(*(b - a)) < 0.51, "A shop off its wall"
+assert max(shops) > 2 and sum(rows["shop"]) > sum(rows["front"]) and max(rows["front"]) <= 2, (max(shops), sum(rows["front"]), sum(rows["shop"]))
+print("PASS groups before each shop:", sum(rows["shop"]), "in place of", sum(rows["front"]))
+
 # A place that knows its streets: trees by name and by kind, a row down the middle, flowers along a kerb, ground by area, and what people add to one style of house.
 class Known(dress.Dress):
     def mended(self):

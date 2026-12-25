@@ -572,47 +572,62 @@ class Dress:
         if not how: return count
         kinds = {k: v["share"] for k, v in how["kinds"].items() if v["share"] > 0}
         free = [CODE[k] for k in ("pavement", "path", "kerb", "ground")]
-        for house in L.houses:
-            for f in house["fronts"]:
-                a, b = np.array(f[:2]), np.array(f[2:4])
-                long = np.hypot(*(b - a))
-                if not kinds or long < 2.5 or self.dice.random() > how["share"]: continue
-                along = (b - a) / long
-                out = np.array([-along[1], along[0]])
-                if L.at(*((a + b) / 2 + out * 0.7)) == CODE["house"]: out = -out
-                # Coffee is drunk before the shop that sells it. Who needs no shop stands anywhere.
-                shops = [o for o in self.along(a, b) if o[3] is not None]
-                shop = shops[int(self.dice.integers(len(shops)))] if shops else None
-                fit = {k: v for k, v in kinds.items() if "trades" not in how["kinds"][k] or shop and (shop[3] in how["kinds"][k]["trades"] or shop[3] == "")}
-                if shop and any("trades" in how["kinds"][k] for k in fit): fit = {k: v for k, v in fit.items() if "trades" in how["kinds"][k]}
-                if not fit or not any("trades" in how["kinds"][k] for k in fit) and self.dice.random() > how.get("quiet", 0.3): continue
-                name = self.pick(fit)
-                kind = how["kinds"][name]
-                wide, deep = kind["size"]
-                if wide > long + 0.8: continue
-                side = np.array([out[1], -out[0]])                    # +x of whoever has the wall behind
-                at = (shop[0] + shop[1]) / 2 if shop and "trades" in kind else long * self.dice.uniform(0.2, 0.8)
-                foot = a + along * min(max(at, wide / 2 - 0.4), max(long - wide / 2 + 0.4, wide / 2 - 0.4)) + out * how["wall"]
-                x, z = (g.ravel() for g in np.meshgrid(np.linspace(-wide / 2, wide / 2, 7), np.linspace(0, deep, 6)))
+        walls = how["wall"] if isinstance(how["wall"], list) else [how["wall"]]
+        # A row of shops is one house on many maps, and one group before a hundred metres of them looks forsaken: `each` "shop" asks every shop.
+        fronts = [(np.array(f[:2]), np.array(f[2:4])) for house in L.houses for f in house["fronts"]]
+        if how.get("each") == "shop": fronts = [one for a, b in fronts for one in self.shops(a, b) or [(a, b)]]
+        for a, b in fronts:
+            long = np.hypot(*(b - a))
+            if not kinds or long < 2.5 or self.dice.random() > how["share"]: continue
+            along = (b - a) / long
+            out = np.array([-along[1], along[0]])
+            if L.at(*((a + b) / 2 + out * 0.7)) == CODE["house"]: out = -out
+            # Coffee is drunk before the shop that sells it. Who needs no shop stands anywhere.
+            shops = [o for o in self.along(a, b) if o[3] is not None]
+            shop = shops[int(self.dice.integers(len(shops)))] if shops else None
+            fit = {k: v for k, v in kinds.items() if "trades" not in how["kinds"][k] or shop and (shop[3] in how["kinds"][k]["trades"] or shop[3] == "")}
+            if shop and any("trades" in how["kinds"][k] for k in fit): fit = {k: v for k, v in fit.items() if "trades" in how["kinds"][k]}
+            if not fit or not any("trades" in how["kinds"][k] for k in fit) and self.dice.random() > how.get("quiet", 0.3): continue
+            name = self.pick(fit)
+            kind = how["kinds"][name]
+            wide, deep = kind["size"]
+            if wide > long + 0.8: continue
+            side = np.array([out[1], -out[0]])                    # +x of whoever has the wall behind
+            at = (shop[0] + shop[1]) / 2 if shop and "trades" in kind else long * self.dice.uniform(0.2, 0.8)
+            x, z = (g.ravel() for g in np.meshgrid(np.linspace(-wide / 2, wide / 2, 7), np.linspace(0, deep, 6)))
+            for off in walls:
+                foot = a + along * min(max(at, wide / 2 - 0.4), max(long - wide / 2 + 0.4, wide / 2 - 0.4)) + out * off
                 spots = foot + np.outer(x, side) + np.outer(z, out)
-                if not np.isin(L.at(spots[:, 0], spots[:, 1]), free).all() or L.off(L.off_house, spots[:, 0], spots[:, 1]).min() < 0.1: continue
-                near = [(foot + side * u + out * v) for u in np.arange(-wide / 2 + 0.4, wide / 2, 0.8) for v in np.arange(0.3, deep, 0.8)]
-                if not all(self.clear(*p, 0.55) for p in near): continue
-                turn = math.atan2(out[0], out[1])
-                place = lambda u, v, loose: foot + side * (u + self.dice.normal(0, loose)) + out * (v + self.dice.normal(0, loose))
-                for row in kind["things"]:
-                    what, u, v = row[:3]
-                    self.put(what, place(u, v, 0.04), turn + math.radians(row[3] if len(row) > 3 else 0) + self.dice.normal(0, 0.09), 0)
-                for clip, u, v, faces in kind["people"]:
-                    if self.dice.random() > how["there"]: continue
-                    p = place(u, v, 0.03)
-                    # 0 looks to the street, 90 along the wall to its right as one leaves it, 180 at the wall. People look along -Z of their own.
-                    self.guests.append([clip, round(float(p[0]), 2), round(float(L.height(*p)), 3), round(float(p[1]), 2), round(turn + math.pi + math.radians(faces) + float(self.dice.normal(0, 0.12)), 3)])
-                for p in near: self.take(*p, 0.55)
-                middle = foot + out * deep / 2
-                self.groups.append([round(float(v), 2) for v in (middle[0], L.height(*middle), middle[1], turn, wide, deep)])
-                count[name] = count.get(name, 0) + 1
+                if np.isin(L.at(spots[:, 0], spots[:, 1]), free).all() and L.off(L.off_house, spots[:, 0], spots[:, 1]).min() >= 0.1: break
+            else: continue
+            near = [(foot + side * u + out * v) for u in np.arange(-wide / 2 + 0.4, wide / 2, 0.8) for v in np.arange(0.3, deep, 0.8)]
+            if not all(self.clear(*p, 0.55) for p in near): continue
+            turn = math.atan2(out[0], out[1])
+            place = lambda u, v, loose: foot + side * (u + self.dice.normal(0, loose)) + out * (v + self.dice.normal(0, loose))
+            for row in kind["things"]:
+                what, u, v = row[:3]
+                self.put(what, place(u, v, 0.04), turn + math.radians(row[3] if len(row) > 3 else 0) + self.dice.normal(0, 0.09), 0)
+            for clip, u, v, faces in kind["people"]:
+                if self.dice.random() > how["there"]: continue
+                p = place(u, v, 0.03)
+                # 0 looks to the street, 90 along the wall to its right as one leaves it, 180 at the wall. People look along -Z of their own.
+                self.guests.append([clip, round(float(p[0]), 2), round(float(L.height(*p)), 3), round(float(p[1]), 2), round(turn + math.pi + math.radians(faces) + float(self.dice.normal(0, 0.12)), 3)])
+            for p in near: self.take(*p, 0.55)
+            middle = foot + out * deep / 2
+            self.groups.append([round(float(v), 2) for v in (middle[0], L.height(*middle), middle[1], turn, wide, deep)])
+            count[name] = count.get(name, 0) + 1
         return count
+
+    def shops(self, a, b):
+        """Each shop in the wall from a to b as a wall of its own, in the direction from a to b."""
+        long = np.hypot(*(b - a))
+        way, out = (b - a) / long, []
+        squares = {tuple(np.floor((a + way * s + [i * 8, j * 8]) / 8).astype(int)) for s in np.arange(0, long + 4, 4) for i in (-1, 0, 1) for j in (-1, 0, 1)}
+        for k in sorted({k for q in squares for k in self.near_cells.get(q, [])}):
+            p, q, trade = self.cells[k][0], self.cells[k][1], self.cells[k][5]
+            if trade is None or any(abs((x - a) @ [-way[1], way[0]]) > 0.5 or not -0.4 <= (x - a) @ way <= long + 0.4 for x in (p, q)): continue
+            out.append((p, q) if (q - p) @ way > 0 else (q, p))
+        return out
 
     def trim(self):
         """Pipes, gutters, meters, steps and gates on the houses. A thing here has a size of its own along each axis."""

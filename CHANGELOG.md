@@ -1160,3 +1160,9 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   twice hid one. A tank whose roof no laser saw became as low as its ground: it takes the height of the broadest beside it, or is a guess where that is half of the house.
   Its second look found more of them. A road narrower than a cell kept no bush away. Points on a bough over bare ground made a cone with its eaves in the soil. A tower half seen was judged by the soil in it as well. Towers a finger's breadth apart lost
   the walls between them, two in one place had each wall twice, and seven or eight points set by hand were too uneven for a circle.
+
+## Tables before every café of a row, not before one · 25 December 2026
+
+- Asked for: `"each": "shop"` in `things.company` of a pack asks every shop by itself. Without it each house front has one group at most, and a row of shophouses a hundred metres long is one house on many maps. In Ocean Park no share could make its shop streets lively.
+- `wall` may be a list of distances to try, nearest first. The ground is known in squares of half a metre, so a table 0.3 m before a wall often stood "in the house": of 62 shops on one street that had the trade, 51 had no table for that reason alone.
+- A thing `sunshade` is a parasol, as large and of the colour that `company.sunshade` says.

@@ -302,6 +302,8 @@ func _trade(small: float) -> void:
 	for row in [["stool", Trade.stool()], ["high_stool", Trade.stool({"high": 0.46, "wide": 0.32})], ["chair", Trade.chair(_style("chair"))], ["low_table", Trade.table(_style("low_table"))],
 			["coffee_table", Trade.table({"high": 0.44, "wide": 0.5, "deep": 0.42, "drinks": true})], ["table", Trade.table({"high": 0.74, "wide": 0.72, "round": true, "tone": "4b4d4f", "top": "d8d3c6", "drinks": true}.merged(_style("table"), true))],
 			["cart", Trade.cart(_style("cart"))], ["stand", Trade.stand()], ["crates", Trade.crates()], ["easel", Trade.easel()]]: near.add(row[1], poses(row[0]), true, _tints(row[0], plastic))
+	# Large cloths over the tables of cafés are seen from further than the chairs below them.
+	if _things.has("sunshade"): Spread.lay(self, Kit.parasol(how.things.get("company", {}).get("sunshade", {})), poses("sunshade"), ware, 160.0 * small, true, PackedColorArray(), "sunshades")
 	for row in [["downpipe", Trade.downpipe()], ["spout", Trade.spout()], ["gutter", Trade.gutter()], ["step", Trade.step()], ["gate", Trade.gate(_style("gate"))]]:
 		near.add(row[1], poses(row[0]), row[0] == "gate", _tints(row[0], how.things.get(row[0], {}).get("tones", on_walls)))
 	near.add(Trade.creeper(), poses("creeper"))
