@@ -14,6 +14,7 @@ signal left(id: String)
 
 const Footing := preload("footing.gd")
 const Network := preload("network.gd")
+const Threads := preload("../threads.gd")
 const Heights := preload("../landscape/heights.gd")
 # Plain and honest, until a place brings its own surfaces.
 const PLAIN := {
@@ -138,7 +139,7 @@ func _start(id: String) -> void:
 	_loading = id
 	var path := folder.path_join(id + ".glb.bin")
 	var packed: bool = plan.get("packed", false)
-	_task = WorkerThreadPool.add_task(func(): _made = _read(path, packed))
+	_task = Threads.loading(func(): _made = _read(path, packed))
 
 
 static func _read(path: String, packed: bool) -> Node3D:
@@ -155,7 +156,7 @@ func _wait() -> void:
 
 
 func _finish() -> void:
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Threads.finish(_task)
 	_task = -1
 	var node := _made
 	_made = null

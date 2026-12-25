@@ -130,6 +130,7 @@ var _mood := {}
 var _dart := Vector2.ZERO
 var _dart_in := 1.0
 var _talk := 0.0
+var _bearing := {}
 static var _grips := {}
 static var _people := 0
 static var _lock := Mutex.new()
@@ -166,6 +167,7 @@ func setup(from: Dictionary, clips: Resource) -> void:
 	rig.add_child(_solver)
 	for node in rig.get_children():
 		if node is MeshInstance3D and node.mesh.get_blend_shape_count() > 0: _face.append(node)
+	_bearing = _own_bearing()
 	seeded(_people)
 	_people += 1
 
@@ -701,6 +703,66 @@ func _hips(clip: Animation, time: float) -> Transform3D:
 	return Transform3D(Basis(clip.rotation_track_interpolate(clip.find_track(NodePath("Skeleton3D:Hips"), Animation.TYPE_ROTATION_3D), time)), spot)
 
 
+# --- bearing ----------------------------------------------------------------
+
+## Clips come from a few people, and everybody else would stand with their round back and
+## raised shoulders. A body whose library says how its owner stands (`measures.bearing`:
+## which way trunk, neck and collarbones point) is held so, and the clip moves about that:
+## what is turned is the difference between the owner and the middle of the Idle clip.
+const TIPS := {"Spine": "Chest", "Chest": "UpperChest", "UpperChest": "Neck", "Neck": "Head", "LeftShoulder": "LeftUpperArm", "RightShoulder": "RightUpperArm"}
+## No bearing is further from a clip than this. More is a mistake in the measures.
+const BEARS := 0.24
+
+
+func _own_bearing(standing := "Idle") -> Dictionary:
+	if not about.measures.has("bearing") or not player.has_animation(standing): return {}
+	var clip := player.get_animation(standing)
+	var tracks := {}
+	var sum := {}
+	for name in ["Hips", "Spine", "Chest", "UpperChest", "Neck", "LeftShoulder", "RightShoulder"]:
+		if not _bone.has(name): continue
+		tracks[name] = clip.find_track(NodePath("Skeleton3D:" + name), Animation.TYPE_ROTATION_3D)
+	for i in 16:
+		var held := {}
+		for name in tracks:
+			var bone: int = _bone[name]
+			var turn: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+			if tracks[name] >= 0: turn = clip.rotation_track_interpolate(tracks[name], clip.length * (i + 0.5) / 16.0)
+			var up := rig.get_bone_parent(bone)
+			var over: Basis = held.get(rig.get_bone_name(up) if up >= 0 else "", Basis.IDENTITY)
+			held[name] = over * Basis(turn)
+		var level := Basis(Vector3.UP, atan2(held.Hips.z.x, held.Hips.z.z)).inverse()
+		for name in TIPS:
+			if not held.has(name) or not _bone.has(TIPS[name]): continue
+			var tip := rig.get_bone_rest(_bone[TIPS[name]]).origin
+			sum[name] = sum.get(name, Vector3.ZERO) + (level * held[name] * tip).normalized()
+	var out := {}
+	for name in TIPS:
+		if not sum.has(name) or not about.measures.bearing.has(name): continue
+		var now: Vector3 = sum[name]
+		var own := _vector(about.measures.bearing[name])
+		if not name.ends_with("Shoulder"):          # to the side a trunk sways as the clip has it
+			now.x = 0.0
+			own.x = 0.0
+		var turn := Quaternion(now.normalized(), own.normalized())
+		out[name] = Quaternion.IDENTITY.slerp(turn, minf(BEARS / maxf(turn.get_angle(), 1e-4), 1.0))
+	return out
+
+
+func _bear() -> void:
+	if _bearing.is_empty() or not _board.is_empty(): return
+	var hips := _global(_bone.Hips)
+	var share := smoothstep(0.80, 0.95, (_global(_bone.UpperChest).origin - hips.origin).normalized().y) * (1.0 - _seated)
+	if share <= 0.0: return
+	var ahead := Basis(Vector3.UP, atan2(hips.basis.z.x, hips.basis.z.z))
+	var held := {}
+	for name in ["Spine", "Chest", "UpperChest", "Neck", "Head", "LeftShoulder", "RightShoulder", "LeftUpperArm", "RightUpperArm"]:
+		if _bone.has(name): held[name] = _global(_bone[name]).basis
+	for name in held:          # head and arms keep the way they point, and go along
+		var turn: Quaternion = _bearing.get(name, Quaternion.IDENTITY)
+		_turn(name, ahead * Basis(Quaternion.IDENTITY.slerp(turn, share)) * ahead.inverse() * held[name])
+
+
 # From the clip's space to the space of `place`, seated ends together, level.
 func _laid(place: Transform3D, action: String, size := Vector3.ONE) -> Transform3D:
 	var clip := player.get_animation(action)
@@ -864,6 +926,7 @@ func _solve(dt: float) -> void:
 		for bone in ["Spine", "Chest", "UpperChest"]:
 			var up := _global(rig.get_bone_parent(_bone[bone])).basis
 			_turn(bone, up * Basis.from_euler(lean / 3.0) * up.inverse() * _global(_bone[bone]).basis)
+	_bear()
 	_lower(into, dt)
 	_remember()
 	if _level == HIPS:

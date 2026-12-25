@@ -89,6 +89,11 @@ def lashes(X, eyes, caps, moves, size=1.):
     src = np.concatenate(src); return np.vstack(V), np.array(F), np.vstack(N), np.vstack(U), {k: m[src] for k, m in moves.items()}
 
 
+def bearing_of(key):
+    """How that person holds themselves, out of bearing.py, or nothing: then they stand as whoever was captured."""
+    p = ROOT+key+'/bearing.json'; return {'bearing': json.load(open(p))} if os.path.exists(p) else {}
+
+
 def iris_of(key):
     """Radius of the iris on that person's eye_albedo, metres."""
     p = ROOT+key+'/face_fit.npz'
@@ -135,7 +140,7 @@ def bodies():
                 for k in SHAPES: arrays[f'{s}/shape/{k}'] = {'head': move, 'lashes': lm, 'mouth': mm}[s][k][src].astype(np.float32)
             print(' ', name, s, 'tris', len(a['index']), 'weight left out by four bones: mean %.4f, worst %.2f' % (lost.mean(), lost.max()))
         head = dict(kind='body', name=name, bones=NAMES, parents=PARENT.tolist(), at=J.round(6).tolist(), tips=dict(zip([str(t) for t in r['tip_names']], r['tips'].round(6).tolist())), height=float(X[:, 1].max()),
-                    vertices=len(X), surfaces=list(surf), textures={**{s: f'{name}_{s}' for s in ('head', 'body', 'eyes', 'mouth')}, 'lashes': 'lashes'}, measures={**measures(X, F, N, part, B, J, uv, uf, Z, settings(key)), **sitting(X, part, B, J)}, iris=[.5, .5, 1/.027, iris_of(key)])
+                    vertices=len(X), surfaces=list(surf), textures={**{s: f'{name}_{s}' for s in ('head', 'body', 'eyes', 'mouth')}, 'lashes': 'lashes'}, measures={**measures(X, F, N, part, B, J, uv, uf, Z, settings(key)), **sitting(X, part, B, J), **bearing_of(key)}, iris=[.5, .5, 1/.027, iris_of(key)])
         print(' ', head['measures']); write('body.'+name, head, arrays)
 
 

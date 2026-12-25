@@ -26,9 +26,14 @@ def worn(other, points, least=.35, grown=13, shade=6):
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 
 
+EYES = ([33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246], [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466])
+
+
 def strands(hair, points, grown=11):
     """Hair that hangs over the face, inside its outline and above the nose: for the skin under it another picture is asked."""
-    m = np.zeros(hair.shape, np.uint8); q = points[OVAL]; q = q.mean(0)+(q-q.mean(0))*[.97, .99]; cv2.fillPoly(m, [q.round().astype(np.int32)], 1); m[int(points[4, 1]):] = 0; on = ((hair > .35) & (m > 0)).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(on); on = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 4e-5*hair.size]).astype(np.uint8)
+    m = np.zeros(hair.shape, np.uint8); q = points[OVAL]; q = q.mean(0)+(q-q.mean(0))*[.97, .99]; cv2.fillPoly(m, [q.round().astype(np.int32)], 1); m[int(points[4, 1]):] = 0
+    for e in EYES: cv2.fillConvexPoly(m, cv2.convexHull((points[e].mean(0)+(points[e]-points[e].mean(0))*[1.12, 1.7]).round().astype(np.int32)), 0)          # lashes are no strands
+    on = ((hair > .35) & (m > 0)).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(on); on = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 4e-5*hair.size]).astype(np.uint8)
     return cv2.dilate(on, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (grown, grown))) > 0
 
 
@@ -45,7 +50,8 @@ def filled(img, mask, pictures, soft=3.):
     """`img` with `mask` filled from `pictures`, a list of (picture, where it may be used), first come first served, each in the light of its surroundings, and painted over where none has anything. RGB or BGR, 0 to 255."""
     img = img.astype(np.float32); out, todo = img.copy(), mask.copy(); blur = lambda x, s: cv2.GaussianBlur(x.astype(np.float32), (0, 0), s); s = max(np.sqrt(mask.sum())/18, 4.); share = []
     for pic, may in pictures:
-        both = (may & ~mask).astype(np.float32); d = np.log((pic+6)/(img+6)); both *= (np.abs(d).max(2) < .55); near_ = lambda x: blur(x, s)+.02*blur(x, 5*s); w = near_(both)+1e-5; tone = np.dstack([near_(d[..., c]*both) for c in range(3)])/w[..., None]          # hair in one and skin in the other says nothing about light
+        pic = np.clip(pic, 0, 255)          # drawn over a sharp edge a picture goes below black, and has no logarithm
+        both = (may & ~mask).astype(np.float32); d = np.log((pic+6)/(img+6)); both *= (np.abs(d).max(2) < .55); near_ = lambda x: blur(x, s)+.02*blur(x, 5*s); w = near_(both)+1e-5; tone = np.dstack([near_(d[..., c]*both) for c in range(3)])/w[..., None]; tone = np.clip(tone, tone.mean(2, keepdims=True)-.12, tone.mean(2, keepdims=True)+.12)          # hair in one and skin in the other says nothing about light
         here = todo & may; out[here] = ((pic+6)*np.exp(-tone)-6)[here]; todo &= ~here; share.append(here.sum()/max(mask.sum(), 1))
     if todo.any(): out = np.where(todo[..., None], cv2.inpaint(np.clip(out, 0, 255).astype(np.uint8), cv2.dilate(todo.astype(np.uint8), np.ones((3, 3))), 5, cv2.INPAINT_TELEA).astype(np.float32), out)
     k = np.clip(blur(mask, soft)*2, 0, 1)*mask; k = np.maximum(k, cv2.erode(mask.astype(np.uint8), np.ones((5, 5))))[..., None]; return np.clip(out*k+img*(1-k), 0, 255), share

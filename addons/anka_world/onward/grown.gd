@@ -1,11 +1,13 @@
 extends RefCounted
 ## What grows on several stretches of a road, told as one ground in the world: each knows its own part, and nobody tells of another's. Never changed once it is asked on other threads.
 ##
-##   for thicket.gd, which asks scrub(Rect2) and trees(Rect2), and for whoever hears birds and wind: perches() and leafy()
+##   for thicket.gd, which asks scrub(Rect2), trees(Rect2) and under(Rect2), and for whoever hears birds and wind: perches() and leafy()
 
 ## [growth.gd, where its zero lies in the world, its own ground in its own metres], for each.
+const NAMES := {"trees": "tall", "scrub": "low", "under": "shaded"}
+
 var parts: Array = []
-## The kinds that a row counts, {"scrub": [...], "trees": [...]}: every stretch counts its own.
+## The kinds that a row counts, {"scrub": [...], "trees": [...], "under": [...]}: every stretch counts its own.
 var kinds := {}
 
 
@@ -13,6 +15,9 @@ func trees(part: Rect2) -> PackedFloat32Array: return _rows(part, "trees")
 
 
 func scrub(part: Rect2) -> PackedFloat32Array: return _rows(part, "scrub")
+
+
+func under(part: Rect2) -> PackedFloat32Array: return _rows(part, "under")
 
 
 # Many threads ask at once: see threads.gd about types.
@@ -23,8 +28,8 @@ func _rows(part: Rect2, what: String) -> PackedFloat32Array:
 		var own: Rect2 = one[2]
 		var there := Rect2(part.position - zero, part.size).intersection(own)
 		if not there.has_area(): continue
-		var rows: PackedFloat32Array = one[0].trees(there) if what == "trees" else one[0].scrub(there)
-		var names: Array = one[0].tall if what == "trees" else one[0].low
+		var rows: PackedFloat32Array = one[0].call(what, there)
+		var names: Array = one[0].get(NAMES[what])
 		var number := PackedFloat32Array()
 		for name in names: number.append(maxi(kinds[what].find(name), 0))
 		for i in range(0, rows.size(), 8):

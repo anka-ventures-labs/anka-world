@@ -290,6 +290,7 @@ def fit(NAME, how, rounds=2, necks=2):
             if n in off and abs(off[n]) > .4: aim[n] = round(aim.get(n, want[n])+float(np.clip(off[n], -1.5, 1.5)), 2)
         d = json.load(open(f)); d['picture'] = how; json.dump(d, open(f, 'w'), indent=1)
     if how.get('figure', 1) and how.get('sheet'): import figure; figure.shape(NAME)          # girths are right by now, and the figure is flat
+    import subprocess; subprocess.run([sys.executable, '-W', 'ignore', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bearing.py'), NAME], check=True)
 
 
 def ears(X, part, box, Z):
@@ -425,7 +426,8 @@ def skin(NAME, how):
     if os.path.exists(ROOT+NAME+'/roots.npz'):          # best known since groom.py traced the hairline: how thick it grows, place by place
         from groom import Head; k__ = Head(NAME); import combed; k__.M = combed.without_strands(k__) if settings(NAME).get('groom', {}).get('tail') else k__.M; half = X_[::2, ::2].astype(np.float32)-k__.mid.astype(np.float32); h = k__.at(k__.M, half/(np.linalg.norm(half, axis=2, keepdims=True)+1e-9)); off_ = np.linalg.norm(half, axis=2)-k__.at(k__.skull, half/(np.linalg.norm(half, axis=2, keepdims=True)+1e-9)); h = h*np.clip((.009-np.abs(off_))/.003, 0, 1); h = cv2.resize(h.astype(np.float32), (S, S))*m; h = np.clip((h-.30)/.6, 0, 1)          # on the skull, not on an ear before it
     else: h = cv2.erode((h > .5).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (41, 41))).astype(np.float32); h = cv2.GaussianBlur(h, (0, 0), 11); h = cv2.resize(h, (S, S));
-    no = pores(S, 5); no /= no.std(); roots = np.clip((h+no*.10*np.clip(4*h*(1-h), 0, 1)-.35)/.3, 0, 1); hairc = np.array(how.get('hair_color', np.quantile(a[:, cut[0]:cut[1], ::-1][hairmask.hair(a[:, cut[0]:cut[1], ::-1].astype(np.float32)) > .9], .25, axis=0)), np.float32)          # roots are as dark as the depth of the hair
+    no = pores(S, 5); no /= no.std(); metre_ = float(np.median(np.linalg.norm(np.diff(P[S//2, :], axis=0), axis=1)[m[S//2, 1:] & m[S//2, :-1]])); h = np.minimum(h, cv2.GaussianBlur(h, (0, 0), float(np.clip(.0045/max(metre_, 1e-6), 8, 90)))**1.3*1.15); roots = np.clip((h+no*.16*np.clip(4*h*(1-h), 0, 1)-.18)/.72, 0, 1);          # hair gets denser over a centimetre: roots painted up to a line are a rim
+    hairc = np.array(how.get('hair_color', np.quantile(a[:, cut[0]:cut[1], ::-1][hairmask.hair(a[:, cut[0]:cut[1], ::-1].astype(np.float32)) > .9], .25, axis=0)), np.float32)          # roots are as dark as the depth of the hair
     lit = np.clip(K, 0, 255)*(1+pores(S)[..., None]/255*.55*(1-g*.6)); deep_ = how.get('roots', .86); out = lit*(1-roots[..., None]*deep_)+hairc*roots[..., None]*deep_;          # `roots`: how much of the skin roots hide, less for fair and fine hair
     out = np.where(m[..., None], out, fill(cv2.resize(out, (2048, 2048), interpolation=cv2.INTER_AREA).astype(np.float32), cv2.resize(m.astype(np.float32), (2048, 2048), interpolation=cv2.INTER_AREA) >= 1).repeat(2, 0).repeat(2, 1)); O = ROOT+NAME+'/out/'; os.makedirs(O, exist_ok=True)
     n, h1 = relief(out.astype(np.float32), m, 9); n[..., :2] *= (1-roots[..., None]*.7); front = base[part == 'head'][:, 2].max(); mk = Z['marks'][0]; lips = np.clip((out[..., 0]-out[..., 1]-58)/22, 0, 1)*(np.abs(P[..., 1]-top[1]-(-(mk[[13, 14], 1].mean()-Z['t0'][1])/Z['s0'])) < .016)*(np.abs(P[..., 0]) < .034)*(P[..., 2] > X[part == 'head'][:, 2].max()-.06)

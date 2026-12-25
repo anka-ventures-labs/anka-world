@@ -233,7 +233,8 @@ def judge(coast):
         return out
     coast.grid("plants.npz", 2, 400, plants)
     plan = {"high": str(at / "plants.npz"), "colour": str(at / "ground.webp"), "area": {"at": [-HALF, -HALF]}, "pixel": 1, "map": str(at / "map"), "water": 0.0, "free": {"primary": 6}, "bridges": 16, "green": 0.0,
-            "trees": [{"kind": "round", "over": 12}, {"kind": "storeys"}], "scrub": [{"kind": "ball"}, {"kind": "round"}]}
+            "trees": [{"kind": "round", "over": 12}, {"kind": "storeys"}], "scrub": [{"kind": "ball"}, {"kind": "round"}],
+            "under": {"kinds": ["ball", "storeys"], "share": 0.8 if coast.flip > 0 else 0.5, "high": [0.3, 0.8], "south": coast.flip < 0}}
     (at / "growing.json").write_text(json.dumps(plan))
     growth.main(at / "growing.json", at / "growth")
     trees, low = growth.growth(plan)[2:4]
@@ -262,6 +263,13 @@ def judge(coast):
     gx, gz = np.meshgrid(u, u)
     assert low[np.abs(gx - coast.road(gz)) < 4].max() == 0 and 1.0 < np.median(low[low > 0]) < 1.4, "scrub on the road, or not as high as it is"
 
+    # Ferns below the trees that are drawn: none where no rule takes a tree, and no byte for them where the plan names no kind.
+    half = (low.shape[0] // 2) * (low.shape[1] // 2)
+    ferns = lambda plan: growth.growth(plan)[1][-half:]
+    assert max(ferns(plan)) == 255 and max(ferns({**plan, "trees": [{"kind": "round", "over": 60}]})) == 0, "ferns below trees that nobody draws"
+    empty = growth.growth({**plan, "under": {"kinds": []}})
+    assert len(empty[1]) == len(growth.growth({k: v for k, v in plan.items() if k != "under"})[1]) == empty[0]["bytes"] and "under" not in empty[0], "room for ferns of no kind"
+
     # A photograph with crowns and their shadows on it, of ground that is not green, which has no alpha: what lies below is the ground beside them.
     with Image.open(at / "ground.webp") as whole: clean = np.asarray(whole.convert("RGB"), "f4") / 255
     v = np.arange(clean.shape[0]) - HALF + 0.5
@@ -281,6 +289,14 @@ def judge(coast):
         assert cell(x, z)[3] > 0.95 and cell(x + 8, z)[3] > 0.6, ("a crown or its shadow stays on the ground", (x, z), cell(x, z), cell(x + 8, z))
         assert np.abs(cell(x, z)[:3] - real(x, z)).max() < 0.08, ("the ground below a tree has another colour than beside it", (x, z), cell(x, z), real(x, z))
     lone = [below[j, i, 3] for j in range(60, 160, 5) for i in range(60, 340, 5) if min(math.dist((i * 2 - 400, j * 2 - 400), p) for p in high) > 20 and abs(i * 2 - 400 - coast.road(j * 2 - 400)) > 14]
+    # What a tree has dropped lies below it in its own colour. Another kind that says nothing of it stands on the ground around, and the open ground stays as it is.
+    red = [0.6, 0.3, 0.2]
+    strewn = growth.growth({**plan, "colour": str(at / "seen.png"), "trees": [{**plan["trees"][0], "litter": red}, plan["trees"][1]]})[4]
+    alone = [(x, z) for x, z in open_ if min(math.dist((x, z), q) for q in kept if q != (x, z)) > 18]
+    ask = {k: [strewn[round((z + 400) / 2), round((x + 400) / 2)] for x, z in alone if (high[x, z] > 12.6) == k and abs(high[x, z] - 12) > 0.6] for k in (True, False)}
+    assert min(map(len, ask.values())) > 1, ("too few trees alone", {k: len(v) for k, v in ask.items()})
+    assert np.abs(np.array(ask[True])[:, :3] - red).max() < 0.09, ("not the colour of what fell", np.array(ask[True]).round(2))
+    assert np.abs(strewn - below)[..., 3].max() == 0 and np.abs(np.array(ask[False])[:, :3] - red).max() > 0.12 and np.abs(strewn - below)[..., :3][below[..., 3] == 0].mean() < 0.01, "litter in the open, or below the wrong tree"
     # Where nothing is a tree nothing is hidden, neither by scrub as high as a man can reach nor by a dark spot.
     flat = np.full((60, 60, 3), 0.5)
     flat[20:24, 20:24] = 0.1
@@ -325,6 +341,28 @@ def judge(coast):
     assert line[:, 3].min() > 0.95, "nothing lies before this shore"
     (at / "known.json").write_text(json.dumps({"deck": DECK, "road": [[float(coast.road(z)), z] for z in range(-240, 241, 20)], "gorge": coast.gorge, "sea": [-coast.flip * 300.0, 200.0], "trees": len(trees), "broad": float(trees[:, 3].sum()), "scrub": int((low > 0).sum())}))
     return len(trees)
+
+
+def undergrowth():
+    """A wood over a ridge from west to east, with a clearing and a road through it."""
+    for step in (1.0, 2.0):
+        n = 201
+        x, z = np.meshgrid(np.arange(n) * step, np.arange(n) * step)
+        wood = (x < 150 * step) & (np.abs(x - 60 * step) >= 5)
+        lean = np.where(z < 100 * step, -0.35, 0.35)
+        up = np.dstack([np.zeros_like(x), np.sqrt(1 - lean ** 2), lean])
+        for share in (0.2, 0.6):
+            got = growth.below_trees(wood, up, step, {"share": share})
+            assert got.shape == (n // 2, n // 2) and (got == growth.below_trees(wood, up, step, {"share": share})).all(), "other drifts every time"
+            i = np.arange(n // 2) * 2
+            among = (i < 146) & (np.abs(i * step - 60 * step) > 5 + 2 * step)
+            near((got[:, among] / 255).mean(), share, 0.08, "ferns on another share of the wood than asked")
+            assert got[:, (np.abs(i * step - 60 * step) < 4) | (i > 154)].max() == 0, "ferns on the road or in the open"
+            north, south = got[:45, among].mean(), got[55:, among].mean()
+            assert north > 1.5 * south, ("as many on the sunny side", north, south)
+            other = growth.below_trees(wood, up, step, {"share": share, "south": True})
+            assert other[55:, among].mean() > 1.5 * other[:45, among].mean(), "south of the equator the shade lies on the other side"
+    assert growth.below_trees(np.zeros((40, 40), bool), np.ones((40, 40, 3)), 2.0, {}).max() == 0, "ferns without a tree"
 
 
 def bays():
@@ -398,5 +436,6 @@ if __name__ == "__main__":
     small(folder / "small")
     walls(folder / "walls")
     bays()
+    undergrowth()
     trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]
     print(f"PASS two invented coasts with roads, bridges and {sum(trees)} trees")

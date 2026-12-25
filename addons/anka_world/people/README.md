@@ -143,7 +143,7 @@ await people.change(theo, {hair = "long", hair_color = Color("5a3a22")})
 
 Only what is named changes, `null` takes a thing off, dyes are changed one by one, and `wear`
 is the whole new list. Clip, gaze, mood, held things and a seat or wheel go on. The new
-things are made in a thread, then all of them change in one frame. It returns true when they have it on, false
+things are made in a thread (without a screen on the main one, as Godot's stand-in renderer is not made for two), then all of them change in one frame. It returns true when they have it on, false
 when a later change overtook it or the person has left. Bind the place's light to the new
 `materials()` when the actor says `dressed`. Render layers, visibility range and what a game
 hung on the skeleton itself stay. The body, its moves and its seed belong to the person.
@@ -188,6 +188,7 @@ coat the first 14 mm keep their place, so a collar beside a lapel has one line.
   or on the hand bone.
 - Eating, home work and a few greetings were mimed standing. Their upper body
   sits on the legs of Seat or Idle. No swimming, cycling or hugging.
+- A body with `measures.bearing` stands and walks as its owner does: trunk, neck and collarbones are turned by the difference between them and the middle of the `Idle` clip, at most 14 degrees, while head, arms and feet keep the way they point. It fades out as somebody bends down or sits. Bodies without it hold themselves as whoever was captured. Ten turns of a bone for each actor and frame.
 - `speaking` moves the mouth without listening to any sound.
 
 | File | What it does |

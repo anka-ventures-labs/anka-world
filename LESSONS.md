@@ -97,6 +97,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Look at which points of an outline a fit really uses before tuning it.** Hair before the far cheek was taken for the cheek, and a head was turned 14 degrees instead of 30.
 - **When two people change the same function, prove the merge by its results.** Seven heads grown again, compared array by array and texture by texture, said more than reading the conflict did.
 - **Look at a body from the side as well.** Every girth and every front width was right, and he had a belly: the trunk leaned back and the hips came forward. Giving the outlines, and the side above all, more say than the girths brought nearly everything within a centimetre at once.
+- **A test that fails one time in ten has found something.** Dressing somebody on a thread is safe with a renderer and not with the stand-in that Godot has without a screen. And a script that stops on an error should say which: `grep -q` kept it to itself.
+- **A clip brings its owner's back along.** Ten people stood with the same raised shoulders and the same back that fell behind their hips: those of whoever was captured. The body of each was right to a centimetre, and still "her posture seems off".
+  How somebody stands belongs to them (`bearing.py`, `measures.bearing`); a clip only moves about it.
+- **Look at a hairline from thirty centimetres.** From two metres it was fine. Close by there was a rim of painted roots, a comb of bristles and a black hole at the corner of an eye.
 - **A stare is made of light, not of lids.** Eyes looked startled on everybody. The lids were right to half a millimetre; the white glowed evenly, the iris was one size for all, and one looked past the ball into the corners. A shadow under the upper lid,
   whites two thirds as light, irises as large as in the picture and tissue in the corners, and the same face looks at you.
 - **A cold run is the only test of one command.** Three people nobody had tuned found in an hour what seven tuned ones had hidden: a kind of hair that was missing, a fringe baked into a forehead, a body as dark as the shadow of a chin, a list in which
@@ -294,6 +298,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **A map carries the names of those who drew it.** Ask for it without them (`out;`, not `out meta;`), before it goes into a public repository.
 - **What a survey sees is not always what it says.** It called a bridge a row of tall trees and a cliff a forest. Look at the tallest things first.
 - **A bird 80 m up is a tree to a laser.** One echo on a bare ridge became a redwood that could be seen for miles. `growth.py` drops columns that no tree could be.
+- **What no instrument has seen is still a decision.** Neither laser nor photograph sees the floor of a wood, so for months it was the grey of the open ground beside it, and the most beautiful stretch of the road looked unfinished.
+  Say that it is a guess, take from others who counted what grows there, and put it there.
+- **A scan with one dark spot is a grid.** The spot marched up the hill in rows as soon as nothing covered it. Look at a new ground bare, from a walker's height, along a slope.
 - **What lies past the edge of a map is a decision.** A texture repeats its last value there, and a rock at the edge became five kilometres without sea. Say what is beyond, and look at a survey that ends in the worst place.
 - **A rule of towns is wrong in the open.** "All that touches a pavement is as high as it" holds for a block. In the country everything touches.
 - **What is let go is still held by somebody.** A rig kept every material it had ever lit, and a ride stood in a town that was gone. Hold loosely, and test the jump to a far place, not only the drive to the next.

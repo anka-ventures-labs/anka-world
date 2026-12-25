@@ -425,5 +425,24 @@ def rules_of_hair():
         one, two = (np.stack([l['p'][:104] for l in locks[a:a+30]]).mean(0)[:, 0] for a in (0, 30)); off = (one-two)[70:100]; assert off.max() > .006 and off.min() < -.006, 'the bundles do not go round one another'
 
 
-one_command(); rules_of_hair(); print('PASS the kind of hair, the cut of trousers, the steps and the verdicts of a person made in one go')
+def patches():
+    """Skin laid over a strand: no hole where the other picture was drawn below black, and no lash is taken for a strand."""
+    import unworn
+    img = np.full((120, 120, 3), 150., np.float32); mask = np.zeros((120, 120), bool); mask[40:80, 40:80] = 1; other = np.full((120, 120, 3), 120., np.float32); other[55:60, 55:60] = -9.; out, _ = unworn.filled(img, mask, [(other, np.ones((120, 120), bool))])
+    assert np.isfinite(out).all() and abs(out[45:52, 45:52].mean()-150) < 8 and out[mask].min() >= 0, 'a patch has holes or another light'
+    pts = np.zeros((468, 2)); a = np.linspace(0, 2*np.pi, len(unworn.OVAL), endpoint=False); pts[unworn.OVAL] = np.c_[200+100*np.sin(a), 200-140*np.cos(a)]; pts[4] = [200, 230]
+    for e, x in zip(unworn.EYES, (160, 240)): b = np.linspace(0, 2*np.pi, len(e), endpoint=False); pts[e] = np.c_[x+22*np.cos(b), 180+9*np.sin(b)]
+    hair = np.zeros((400, 400), np.float32); hair[90:170, 150:160] = 1; hair[172:176, 140:182] = 1; m = unworn.strands(hair, pts); assert m[120, 155] and not m[180, 160] and not m[174, 178], 'a strand is missed or an eye is painted over'
+
+
+def own_bearing():
+    """What bearing.py says of a made-up body: directions of length one, the same on both sides, the trunk upright from the front."""
+    import bearing
+    at = {'Spine': [0, 1., 0], 'Chest': [.01, 1.1, -.02], 'UpperChest': [0, 1.25, -.01], 'Neck': [0, 1.4, .02], 'Head': [0, 1.5, .04], 'LeftShoulder': [.02, 1.35, .01], 'RightShoulder': [-.02, 1.35, .01], 'LeftUpperArm': [.16, 1.36, -.01], 'RightUpperArm': [-.15, 1.33, -.01]}
+    q = bearing.ways(at); assert all(abs(np.linalg.norm(v)-1) < 1e-3 for v in q.values()) and q['Chest'][0] == 0 and np.allclose(np.array(q['LeftShoulder'])*[-1, 1, 1], q['RightShoulder'], atol=1e-4), q
+    b = bearing.likely({'Neck': [0, np.cos(-.4), np.sin(-.4)], 'Chest': [0, 1, 0]}); assert abs(np.degrees(np.arctan2(b['Neck'][2], b['Neck'][1]))-(3-np.degrees(.2))) < .1 and b['Chest'] == [0, 1, 0], 'a neck counts whole'
+    X = np.random.default_rng(2).normal(size=(600, 3))*.05; a = .3; R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); assert np.linalg.norm(bearing.carried(X, X@R.T+[.1, .2, .3], np.array([.01, .02, 0]))-(R@[.01, .02, 0]+[.1, .2, .3])) < 1e-6, 'a joint does not go with the skin round it'
+
+
+one_command(); rules_of_hair(); patches(); own_bearing(); print('PASS the kind of hair, the cut of trousers, the steps and the verdicts of a person made in one go')
 print('PEOPLE TOOLS OK')

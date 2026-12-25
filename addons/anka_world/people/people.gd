@@ -89,6 +89,12 @@ func _notification(what: int) -> void:
 func prepare(look: Dictionary, grips: Array = []) -> void:
 	look = _full(look)
 	var job := Job.new()
+	# Without a screen Godot draws with a stand-in that keeps its materials in lists no two threads
+	# may touch at once: one run in ten ended in "wrong RID". There it is done here and now.
+	if DisplayServer.get_name() == "headless":
+		_prepare.call_deferred(look.duplicate(true), grips, job)
+		await job.done
+		return
 	# A thread of its own: loading from one of the pool's hung now and then.
 	var thread := Thread.new()
 	thread.start(_prepare.bind(look.duplicate(true), grips, job), Thread.PRIORITY_LOW)

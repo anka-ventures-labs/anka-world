@@ -362,6 +362,7 @@ A body whose girths are right can still lean and have a belly: the lines from th
 | `figure.py` | The figure of the pictures on the fitted body: outline read at every height from three sides, trunk and thighs moved to it, what stands out most moves most. `fit` ends with it; `figure` 0 leaves it out; `figure.py NAME off` takes it back. Needs a body whose posture is right: a leaning back is not straightened but bent |
 | `make.py` | A pack in, a dressed person and a report out |
 | `style.py`, `dress.py`, `report.py` | What it decides about hair and clothes, and what it says at the end |
+| `bearing.py` | How somebody holds themselves, off the picture of their whole body. `fit` ends with it. How far a neck leans is the least sure of it: the outline of a head says little |
 | `ear.py` | An ear put where the profile has it: it travels round the head and takes the skin along. Up to 36 mm tried |
 | `combed.py` | Sleek hair from a parting (`parted`), behind the ears (`tucked`), before and behind the shoulders (`shoulders`), and hair tied to a tail with its band, strands and wisps (`tail`) |
 | `unworn.py` | Finds glasses in a picture of a face, takes them off and fills in the skin from pictures without them |

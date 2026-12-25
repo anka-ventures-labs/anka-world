@@ -207,7 +207,7 @@ beside each other in numbers: `tests/anka_onward.gd` shows how.
 1. Look at the beach from above, over several years: where feet and cars go, where nobody walks, where plants stand.
 2. `assets/sand/beach` has scanned footprints, ruts and wind ripples in metres, and `shore/sand_relief.gd` lays them along the shore. Footprints belong where people walk, ripples
    to the quiet stretches. Another surface: `tools/measuring/relief.py`.
-3. Ask iNaturalist what grows there. In Malibu nobody has ever seen the tall dune grass that stood on its dunes in the first version. Beach bur and sea rocket are in `assets/plants/beach`.
+3. Ask iNaturalist what grows there, below the trees as well: within 2.5 km of Pfeiffer Big Sur people had recorded 404 redwoods, 214 redwood sorrels, 100 brackens and 67 western sword ferns. In Malibu nobody has ever seen the tall dune grass that stood on its dunes in the first version. Beach bur and sea rocket are in `assets/plants/beach`.
 4. A plant that is missing: two or three CC0 or CC BY photographs in even light with bare ground beside the leaves, and `tools/sprigs.py`.
 
 ### The width of a road

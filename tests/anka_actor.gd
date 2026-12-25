@@ -398,6 +398,7 @@ func run() -> void:
 		await turning(people, name)
 		await idling(people, name)
 		await stepping(people, name)
+		await bearing(people, name)
 		await seating(people, name)
 		await resting(people, name)
 		await feeling(people, name)
@@ -648,6 +649,32 @@ func idling(people: RefCounted, name: String) -> void:
 	played.clear()
 	await seconds(0.3)
 	check(played.filter(func(n): return n.begins_with("Fidget")).is_empty(), "Idling went on after something else was asked for")
+	who.free()
+
+
+## Everybody holds themselves their own way, whoever the clip was captured from.
+func bearing(people: RefCounted, name: String) -> void:
+	var who := make(people, name)
+	who.play("Rest", 0.0)
+	await settle(6)
+	var way := func(from: String, to: String) -> Vector3: return (poses[who._bone[to]].origin - poses[who._bone[from]].origin).normalized()
+	var was: Vector3 = way.call("Chest", "UpperChest")
+	var head: Basis = poses[who._bone.Head].basis.orthonormalized()
+	var stood := sole(who, "Left", "heel")
+	who.about = who.about.duplicate(true)
+	who.about.measures.bearing = {}
+	for bone in who.TIPS:
+		if who.rig.find_bone(bone) >= 0: who.about.measures.bearing[bone] = plain([way.call(bone, who.TIPS[bone])])[0]
+	var own := was.rotated(Vector3.RIGHT, 0.12)
+	who.about.measures.bearing.Chest = plain([own])[0]
+	who._bearing = who._own_bearing("Rest")
+	await settle(6)
+	check(rad_to_deg(way.call("Chest", "UpperChest").angle_to(own)) < 1.5, "The trunk of %s is %.1f degrees off its own bearing" % [name, rad_to_deg(way.call("Chest", "UpperChest").angle_to(own))])
+	check(rad_to_deg(poses[who._bone.Head].basis.orthonormalized().get_rotation_quaternion().angle_to(head.get_rotation_quaternion())) < 1.0, "A bearing turned the head away")
+	check(sole(who, "Left", "heel").distance_to(stood) < 0.002, "A bearing moved a foot")
+	who.about.measures.bearing.Chest = plain([was.rotated(Vector3.RIGHT, 1.2)])[0]
+	var most: Dictionary = who._own_bearing("Rest")
+	check(most.Chest.get_angle() < who.BEARS + 0.01, "A mistake in the measures bends somebody double")
 	who.free()
 
 

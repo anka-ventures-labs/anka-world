@@ -166,6 +166,8 @@ def stretch(road, one):
     for plan in folder.glob("*_bridge.json"): bridge.build(json.loads(plan.read_text()), folder / "map", game / "town", game / "bridges" / plan.name.split("_bridge")[0])
     plan = {"high": str(folder / "above.npz"), "colour": str(game / "ground.webp"), "area": {"at": [-half[0], -half[1]]}, "pixel": 2, "map": str(folder / "map"), "water": 0.0 if road.along else -100.0, "free": {"primary": 6}, "bridges": 16, "green": 0.0,
             "trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}]}
+    # One road through a wood with something below its trees, and one through a bare one.
+    if road.along: plan["under"] = {"kinds": ["ball"], "share": 0.9}
     (folder / "growing.json").write_text(json.dumps(plan))
     growth.main(folder / "growing.json", game / "growth")
     if road.along:
