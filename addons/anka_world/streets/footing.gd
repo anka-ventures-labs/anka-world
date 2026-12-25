@@ -9,6 +9,8 @@ const BLOCK := 8.0
 const HEAD := 2.0
 # Metres between a road and the ground below it from which on somebody may be under it.
 const UNDER := 2.5
+# Whoever can pace off so many square metres is not shut in: a hectare, more than the yard of any block.
+const WIDE := 10000
 
 ## Openings in outer walls: { at: Vector3, width }.
 var gaps: Array = []
@@ -177,7 +179,7 @@ func standing(near: Vector3, radius := 0.184, step := 0.2) -> Vector3:
 	return Vector3.INF
 
 
-## Whether somebody gets from there to the nearest public street, in paces of a metre. `known` collects where one does not.
+## Whether somebody gets from there to the nearest public street, in paces of a metre, or at least so far around that nobody is shut in. `known` collects where one does not.
 func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> bool:
 	if _streets.is_empty(): _find_streets()
 	if _streets.is_empty(): return true
@@ -189,6 +191,8 @@ func gets_out(from: Vector3, radius: float, step: float, known: Dictionary) -> b
 	var ways := {0: [from]}
 	var been := {Vector2i(roundi(from.x), roundi(from.z)): true}
 	while not ways.is_empty():
+		# In open country cliffs may cut a hillside off from every road, and pacing off all of it takes minutes.
+		if been.size() > WIDE: return true
 		var least: int = ways.keys().min()
 		var at: Vector3 = ways[least].pop_back()
 		if ways[least].is_empty(): ways.erase(least)

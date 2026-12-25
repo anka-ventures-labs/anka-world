@@ -14,7 +14,7 @@ asked of anybody: a place in the list is enough. `sh rebuild.sh ID` of a place t
   models   height models for all of them, the best first, as in tools/measuring/ground.py. Sheets of the USGS at 10 metres are added for what these leave open
   style    {"rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
            "summers": 2 reads the yellow line out of so many summers of photographs, and not of the newest alone: trees that hide it in one may show it in the next, `older` in
-           tools/streets/straighten.py. Each takes a minute or two to fetch
+           tools/streets/straighten.py. Each takes a minute or two to fetch. Give neighbours the same number, or they meet with a kink
   water    height of still water
   build, game   where the steps leave their work and what the game reads, seen from OUT/ID: "../../../build/ID" and "../../../game/data/stretches/ID"
   each     {"ID": {"growing": {...}, ...}}: what differs in one stretch, laid over the style

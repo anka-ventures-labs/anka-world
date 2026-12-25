@@ -123,6 +123,7 @@ func coast(folder: String, plants: String) -> void:
 	ride.step(1 / 60.0, Vector2.ZERO, false, 0.0, out)
 	expect(not town.footing.room(ride.car.position), "One walks through the car on the bridge")
 	ride.free()
+	shut_in(town, land)
 	expect(is_nan(land.floor_at(known.sea[0], known.sea[1])) and land.height_at(known.sea[0], known.sea[1]) < -5.0, "One walks on the bed of the sea")
 	expect(is_nan(land.floor_at(9999, 0)) and not land.inside(9999, 0), "There is ground where none was measured")
 
@@ -281,3 +282,26 @@ func coast(folder: String, plants: String) -> void:
 		short.open(read(folder.path_join("far.json")) if i % 2 else read(folder.path_join("town/town.json")).land, folder if i % 2 else folder.path_join("town"))
 		short.follow(Vector3.ZERO)
 		short.free()
+
+
+# In a small yard one is shut in. Whoever can walk over a hectare is not, though no way leads from there to a road: a hillside between cliffs is no yard, and pacing off all of it takes minutes.
+func shut_in(town: Town, land: Land) -> void:
+	var middle := Vector3.INF
+	for x in range(-320, 321, 40):
+		for z in range(-320, 321, 40):
+			var good := true
+			for i in 49: good = good and is_finite(land.floor_at(x + (i % 7 - 3) * 24.0, z + (i / 7 - 3) * 24.0)) and town.footing.kind(x + (i % 7 - 3) * 24.0, z + (i / 7 - 3) * 24.0) == 0
+			if good and not middle.is_finite(): middle = Vector3(x, land.height_at(x, z), z)
+	expect(middle.is_finite(), "The coast has no wild place")
+	var yard := func(half: float) -> Array:
+		var a := middle.x - half
+		var b := middle.z - half
+		var c := middle.x + half
+		var d := middle.z + half
+		return [[a, b, c, b, 999.0], [c, b, c, d, 999.0], [c, d, a, d, 999.0], [a, d, a, b, 999.0]]
+	town.footing.add_walls(yard.call(72.0))
+	var shut := {}
+	expect(town.footing.gets_out(middle, 0.184, 0.2, shut) and shut.is_empty(), "On a wide hillside one is shut in")
+	shut = {}
+	town.footing.add_walls(yard.call(12.0))
+	expect(not town.footing.gets_out(middle, 0.184, 0.2, shut) and shut.size() > 400 and shut.size() < 700, "In a small yard one is not shut in: %d" % shut.size())
