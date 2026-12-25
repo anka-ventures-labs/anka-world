@@ -100,8 +100,8 @@ y = 0 on the ground. A mesh is `(vertices, normals, triangles)`, with an optiona
 | Shade and one file | `pack.write` | `{(part, finish): [mesh, ...]}` | A GLB with nodes named `<part>_<finish>` |
 
 Name the finishes that mirror, paint and glass, as `mirrors=` of `pack.write`. Thinning spreads what it loses over the area, and the narrow triangles beside a fold have hardly any, so they went first and large ones reached across it: tails mirrored in
-shards. Named finishes keep every corner beside a fold (`pack.folds`, more than 2 degrees a centimetre) and count a direction as 0.2 m. The panels have to be cut along the folds for it, `along=` of `panels.cut`. The VF 8's tail came within 0.7 degrees of the surface it is
-cut from in nine tenths of all places instead of 2.6, for a third to two fifths more triangles in the whole car. A recipe that thins before the light is traced has to hold `pack.folds` there too.
+shards. Named finishes keep every corner beside a fold (`pack.folds`, more than 6 degrees a centimetre) and count a direction as 0.2 m. The panels have to be cut along the folds for it, `along=` of `panels.cut`. The VF 8's tail came within 0.8 degrees of the surface it is
+cut from in nine tenths of all places instead of 2, for a fifth more triangles in the whole car. All of them are in outer paint: rolled edges and what lies in the dark get none. With fewer the sides mirror worse than without `mirrors`. A recipe that thins before the light is traced has to hold `pack.folds` there too.
 
 `pack.write` calls `occlude.py` (how much each point sees) and `skylit.py` (daylight
 through the car's own windows) in Blender. Pass `kept=True` to reuse the last result

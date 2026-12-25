@@ -40,7 +40,7 @@ if __name__ == "__main__":
     # Thinned a little before the light is traced, which takes as long as there are corners.
     for (part, finish), M in H.items():
         v, n, f, _ = pack.join(M)
-        keep = pack.folds(v, n, f) if finish in MIRRORS else None
+        keep = pack.folds(v, n, f, 2.0) if finish in MIRRORS else None  # generous here: what is lost now is lost for good
         i = pack.thin(v, n, f, np.ones(len(v), np.float32), {"paint": 0.00003, "silver": 0.00004, "rubber": 0.0008}.get(finish, 0.0002), 0.03 if finish in MIRRORS else 0.006, lock=keep).reshape(-1, 3)
         k, q = np.unique(i, return_inverse=True)
         H[part, finish] = [(v[k].astype(float), n[k].astype(float), q.reshape(-1, 3))]

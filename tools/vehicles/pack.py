@@ -187,22 +187,31 @@ def thin(v, n, f, shade, error, turn=0.004, tone=0.0005, flags=0, lock=None):
     return dst[:r]
 
 
-# For finishes that mirror: how far they may move, in metres, how much a direction counts, and from how many degrees a centimetre on a bend is a fold.
-MIRROR = dict(error=0.0004, turn=0.2, fold=2.0)
+# For finishes that mirror: how far they may move, in metres, how much a direction counts, and from how many degrees a centimetre on a bend is a fold. A wheel arch or the corner of a bumper has 2.
+# edge: the share of that direction on the rolled edge of a panel and in the dark, which nobody looks at for a reflection. dark: how open a place has to be not to count as that.
+MIRROR = dict(error=0.00045, turn=0.2, fold=6.0, edge=0.25, dark=0.25)
 
 
-def folds(v, n, f, least=2.0, most=15.0, long=0.014):
-    """True for each corner beside a fold: where the surface turns by more than `least` degrees a centimetre along some edge no longer than `long`.
-    Thinning spreads what it loses over the area, and the rows of narrow triangles beside a fold have hardly any. So they went first, and large triangles reached across from
-    one side to the other: every shoulder and shelf of a tail mirrored in shards. The rolled edge of a panel, which turns by more than `most` from one row to the next, is no fold."""
+def bends(v, n, f):
+    """Each edge once, its length, how many degrees the surface turns along it, and the most that it does so at each corner."""
     e = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).astype(np.int64), 1), axis=0)
     a, b = e.T
-    far = np.linalg.norm(v[a] - v[b], axis=1)
-    bend = np.degrees(np.arccos(np.clip((n[a] * n[b]).sum(1), -1, 1)))
+    turn = np.degrees(np.arccos(np.clip((n[a] * n[b]).sum(1), -1, 1)))
     top = np.zeros(len(v))
-    np.maximum.at(top, a, bend)
-    np.maximum.at(top, b, bend)
-    on = (far < long) & (bend / np.maximum(far, 1e-4) * 0.01 > least) & (top[a] < most) & (top[b] < most)
+    np.maximum.at(top, a, turn)
+    np.maximum.at(top, b, turn)
+    return e, np.linalg.norm(v[a] - v[b], axis=1), turn, top
+
+
+ROLLED = 15.0      # degrees from one row of corners to the next: no fold, but the rolled edge of a panel
+
+
+def folds(v, n, f, least=6.0, long=0.014):
+    """True for each corner beside a fold: where the surface turns by more than `least` degrees a centimetre along some edge no longer than `long`.
+    Thinning spreads what it loses over the area, and the rows of narrow triangles beside a fold have hardly any. So they went first, and large triangles reached across from
+    one side to the other: every shoulder and shelf of a tail mirrored in shards. The rolled edge of a panel is no fold."""
+    e, far, turn, top = bends(v, n, f)
+    on = (far < long) & (turn / np.maximum(far, 1e-4) * 0.01 > least) & (top[e] < ROLLED).all(1)
     out = np.zeros(len(v), bool)
     out[e[on].ravel()] = True
     return out
@@ -370,12 +379,15 @@ def write(
     for (g, m), (v, n, f, t) in raw.items():
         seen = shades.get((g, m))
         lock = cKDTree(held[m]).query(v)[0] < 1e-5 if m in held else None
+        way = n
         if m in mirrors:
-            bent = folds(v, n, f, MIRROR["fold"])
+            open_ = np.ones(len(v), bool) if seen is None else seen > MIRROR["dark"]
+            bent = folds(v, n, f, MIRROR["fold"]) & open_
             lock = bent if lock is None else lock | bent
+            way = (n * np.where((bends(v, n, f)[3] < ROLLED) & open_, 1, MIRROR["edge"])[:, None]).astype(np.float32)
         i = thin(
             v,
-            n,
+            way,
             f,
             seen if seen is not None else np.ones(len(v), np.float32),
             MIRROR["error"] if m in mirrors else error.get(m, usual),
