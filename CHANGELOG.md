@@ -1255,11 +1255,11 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   Shallow water at the foot counted as dry. The surveyed strip could be cut by the edge of what had been fetched, and an old survey was kept when the plan had moved. A hole in a tagged area was filled by its own outline. A stretch that is hidden could still be heard, and a fall twice. On a gentle slope above the edge the clock began too early.
 ## Light copies that mirror like their bodies, and know their parts · 25 December 2026
 
-- **Every car, bus and scooter: `mid.glb.bin` and `far.glb.bin` are new, with the same number of triangles.** In a mirrored street a copy looked crumpled. Its directions were off by a degree only, but each triangle by its own. That jump from one triangle
+- **Every car, bus and scooter: `mid.glb.bin` and `far.glb.bin` are new, with the same number of triangles** (a few far copies have up to 500 more). In a mirrored street a copy looked crumpled. Its directions were off by a degree only, but each triangle by its own. That jump from one triangle
   to the next is measured now, and `far.py` prints it. Three things brought it down, and none costs anything when a copy is drawn: a direction on paint and glass counts up to twelve times more than elsewhere, so tyres and plain plastic give up
   triangles for them; corners take the body's direction at 400,000 places instead of 80,000; and they are split where the body has a crease, not where two thinned triangles meet at an angle. `tools/vehicles/README.md` has the rest.
 - **Wheels, hubs and doors have their names in light copies too**, and windows that are apart in the body stay apart (`tools/vehicles/parts.py`). `wreck.gd` had taken wheels for body and two windows for one. It also reads a car that builds on another now, such as a taxi,
-  and how far the metal of the whole car reaches, for a bull bar is too thin for a copy. Lamps are kept on far copies, so that a wreck knows which are out.
+  and how far the metal of the whole car reaches, for a bull bar is too thin for a copy. Lamps are kept on far copies, so that a wreck knows which are out. The first blow to a car takes some 20 ms to learn it, 48 for a bus.
 - A blast that says where it went off (`from`, as `lands.gd` does) takes the panes that face that place. Seen from where it met the car, hardly any did.
 - `tests/anka_wrecks.gd` lets a front wheel go back 0.21 m instead of 0.20: the whole body of the Defender says 0.192, and a light copy is a centimetre off.
-- Where the body's own paint wavers, as at some tails, the copy wavers with it. `tests/assets.gd` allows a car's copies less than half of what it did.
+- Where the body's own paint wavers, as at some tails, the copy wavers with it. `tests/assets.gd` allows the `mid` of a car less than half the error that it did.

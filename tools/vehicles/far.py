@@ -87,6 +87,8 @@ def reduce(v, n, f, kind, seen, loud, shine, most, ends=1, turn=0.03, hold=0.1, 
     # What nobody sees must stay inside, so it costs a little; and the floor, below a weight of .1, is not kept at all.
     floor = (side[:, 1] < -0.6) & (v[f].mean(1)[:, 1] < 0.25 * v[:, 1].max())
     weight = np.where(seen > 0.004, np.clip(seen * 4, 0.3, 1) * loud[kind], np.where(floor, 0.06, 0.11)).astype(np.float64)
+    # The underside of a bumper mirrors as well, but hardly anybody sees it do so.
+    much = 1 + (shine[kind].astype(np.float64) - 1) * np.clip(seen * 2, 0, 1)
     # What stands out in front and behind meets things first, and a bull bar is only tubes.
     along = v[f].mean(1)[:, 2]
     weight = np.where((along < v[:, 2].min() + 0.08) | (along > v[:, 2].max() - 0.08), weight * ends, weight)
@@ -104,7 +106,7 @@ def reduce(v, n, f, kind, seen, loud, shine, most, ends=1, turn=0.03, hold=0.1, 
     sharp = np.r_[a[sharp], b[sharp]]
     at = np.r_[border, sharp]
     walls, holds = np.ascontiguousarray(np.c_[e[at], of[at]].astype(np.int32)), np.ascontiguousarray(weight[of[at]] * hold * np.r_[np.ones(len(border)), np.full(len(sharp), 0.3)])
-    shines = np.ascontiguousarray(shine[kind].astype(np.float64))
+    shines = np.ascontiguousarray(much)
     lost = ctypes.c_double()
     left = C().thin(len(v), ptr(x), len(f), ptr(f), ptr(kind), ptr(weight), ptr(shines), len(walls), ptr(walls), ptr(holds), int(most), int(3 * most), ctypes.c_double(limit), ctypes.byref(lost))
     used, f = np.unique(f[:left], return_inverse=True)

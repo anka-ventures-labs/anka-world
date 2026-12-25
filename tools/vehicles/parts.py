@@ -4,6 +4,8 @@ wheels, hubs and doors. All the rest is `far`. Panes that are apart in the body 
 
 panes() runs before the skin is cast, for two panes with a gap of a few millimetres would be cast in one. Wheels, hubs and doors are told apart in the finished copy (whose()), where they
 cost nothing: a door's edge there is that of the triangles that lie on it, as fine as they are, and nothing that mirrors has a line drawn through it."""
+from fnmatch import fnmatchcase
+
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -115,10 +117,11 @@ def whose(v, f, kind, names, rows, sheet, back, reach, gap=0.012):
         c = np.concatenate([np.asarray(r[2], float)[r[4]] for r in there])
         of, w = spread(c, max(int(np.linalg.norm(np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]), axis=1).sum() / 2 / gap**2), 50), 5)
         lost[mine] = cKDTree((c[of] * w[:, :, None]).sum(1)).query(middle[mine])[0] > 0.03
-    if lost.any():
-        parts = [c[1] for c in clouds]
-        near = cKDTree(np.concatenate([c[0] for c in clouds])).query(middle[lost])[1]
-        node[lost] = np.array(parts, object)[np.repeat(np.arange(len(clouds)), [len(c[0]) for c in clouds])][near]
+    for q in np.unique(kind[lost]):
+        # Never by a name that the car does without: it builds on another, whose rims it does not wear.
+        may = [c for c in clouds if not any(fnmatchcase(f"{c[1]}_{names[q]}", w) for w in sheet.get("without", []))]
+        near = cKDTree(np.concatenate([c[0] for c in may])).query(middle[lost & (kind == q)])[1]
+        node[lost & (kind == q)] = np.array([c[1] for c in may], object)[np.repeat(np.arange(len(may)), [len(c[0]) for c in may])][near]
     # Panes of one finish in one node that touch would be one pane again.
     place = np.unique(np.round(np.asarray(v, float) * 500).astype(np.int64), axis=0, return_inverse=True)[1].ravel()[f]
     taken = {}

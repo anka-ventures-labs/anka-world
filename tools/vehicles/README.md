@@ -46,7 +46,7 @@ How it works: [wrap.py](wrap.py) casts the whole vehicle in one closed skin on a
 out the edges whose loss shows least, in place or in direction. Last, directions and shade are fitted to the full body, so that no dark seam is smeared over a door. Pieces thinned one by one do all of that wrong.
 
 A copy is seen by what its paint mirrors, and there half a degree shows where a millimetre does not. So three things are done for paint, glass and smooth black plastic (`worth()` in [far.py](far.py), numbers in `MIRROR`):
-an error of direction counts twelve times more than on tyres and plain plastic (less on far copies and scooters), which gives them the triangles and lays those along the lines of least curvature; every corner takes the body's own direction, as the best fit over 400,000 places; and
+an error of direction counts twelve times more than on tyres and plain plastic (less on far copies and scooters, and where hardly anybody sees it), which gives them the triangles and lays those along the lines of least curvature; every corner takes the body's own direction, as the best fit over 400,000 places; and
 a corner is split only where the body itself has a crease (12 degrees within 16 mm) or where two triangles meet at some 80 degrees, as at the rim of a thin shell. None of it costs anything when the copy is drawn.
 `far.py` prints the **jump** for each copy: how much the mean error of direction changes from one triangle to the next. That is what looks crumpled; the error alone hardly shows it. A car's `mid` should jump by 0.15 to 0.35 degrees in the middle. Scooters say more, since the insides of their covers are not in the body and count as wrong.
 A copy is no smoother than its body: where the body's own paint wavers, the copy wavers with it.
