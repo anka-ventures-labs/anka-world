@@ -90,6 +90,7 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
         assert "scooter" not in bare and len(slim["scooter"]) >= 3 and len(slim["tub"]) > len(bare.get("tub", [])), {k: len(v) for k, v in slim.items()}
         for x, _, z, turn, _ in slim["scooter"]:
             for u in (-0.65, 0.65): assert L.at(x + math.sin(turn) * u, z + math.cos(turn) * u) != CODE["road"] and L.off(L.off_house, x + math.sin(turn) * u, z + math.cos(turn) * u) < 0.8, (x, z, "not along the wall")
+        assert all(L.off(L.off_house, r[0], r[2]) > 0 for kind in ("scooter", "tub") for r in slim[kind]), "one stands in a house"
         assert not d.things.get("tub") or all(L.at(r[0], r[2]) != CODE["road"] for r in d.things["tub"])
     # Whoever drinks coffee outside does so before a shop that sells it, and no pipe or meter hangs across a window.
     wants = {k: v["trades"] for k, v in d.how["things"]["company"]["kinds"].items() if "trades" in v}

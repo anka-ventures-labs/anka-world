@@ -663,6 +663,8 @@ class Dress:
                     size = self.dice.uniform(*how["size"])
                     p = a + along * here + out * (0.42 if what == "scooter" else 0.12 + 0.3 * size)
                     if not self.clear(*p, 1.0 if what == "scooter" else 0.6): continue
+                    # Not in the next house, where a wall ends or turns.
+                    if any(L.off(L.off_house, *(p + along * u + out * v)) < 0.02 for u in (-half, 0, half) for v in (0, 0.2)): continue
                     if what == "scooter": self.put("scooter", p, math.atan2(along[0], along[1]) + math.pi * int(self.dice.integers(2)) + self.dice.normal(0, 0.05), 0.9)
                     else:
                         self.put("tub", p, math.atan2(out[0], out[1]), 0.5, size)
