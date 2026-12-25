@@ -14,7 +14,7 @@ from shapely.geometry import LineString, Point
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.measuring import along  # noqa: E402
 from tools.streets import build, straighten  # noqa: E402
-from tools.streets.town import Plane  # noqa: E402
+from tools.streets.town import chained, exact, Plane  # noqa: E402
 
 HALF = 200
 
@@ -140,6 +140,14 @@ def net_of(at): return json.loads((at / "town/network.json").read_text())["lanes
 
 def oddities(at):
     """Two big roads that cross, a lane that turns back beside one of them, a street of the same name far away, and lines that double back."""
+    # Lines that go on into each other, whichever way each is drawn.
+    a, b, c = [(0.0, 0.0), (1.0, 0.0)], [(3.0, 1.0), (2.0, 0.0), (1.0, 0.0)], [(-2.0, 1.0), (0.0, 0.0)]
+    whole = [(-2.0, 1.0), (0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 1.0)]
+    assert chained([a, b, c]) == whole and chained([a, c, b]) == whole and chained([a[::-1], b, c]) == whole[::-1], "a road of three lines"
+    assert chained([a, [(5.0, 5.0), (6.0, 6.0)]]) is None, "lines that do not meet are no road"
+    # A road that comes back to where it began, and only a part of a way.
+    ring = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0), (0.0, 0.0), (0.0, -20.0)]
+    assert exact(LineString(ring[:5]), ring).length == 40 and exact(LineString([ring[5], ring[4]]), ring).length == 20, "the wrong part of a way"
     (at / "map").mkdir(parents=True, exist_ok=True)
     plane = Plane(41.0, -7.0)
     ways = {1: ([(-300, 0), (-150, 0), (0, 0), (100, 0), (300, 0)], dict(highway="primary", ref="X 1")), 2: ([(-150, -300), (-150, 0), (-150, 300)], dict(highway="primary", ref="X 2")),

@@ -311,6 +311,20 @@ def buildings(town, rules, above=None):
     return found
 
 
+def chained(parts):
+    """Lines that go on into each other as one, whichever way each is drawn, or None if they do not. The first says which way it runs."""
+    whole, rest = list(parts[0]), [list(p) for p in parts[1:]]
+    while rest:
+        for one in rest:
+            if whole[-1] in (one[0], one[-1]): whole += (one if one[0] == whole[-1] else one[::-1])[1:]
+            elif whole[0] in (one[0], one[-1]): whole = (one if one[-1] == whole[0] else one[::-1])[:-1] + whole
+            else: continue
+            rest.remove(one)
+            break
+        else: return None
+    return whole
+
+
 def exact(line, drawn):
     """The part of a way that a street between two junctions is made of, as the map has it: osm2streets leaves out corners until a bend lies half a metre beside itself. Whatever it has
     put together or moved stays as it came."""
@@ -337,7 +351,8 @@ class Road:
         # Neither asphalt nor paint. A town has them only if its rules say so, open country always.
         self.loose = bool(rules["dirt_roads"] or rules["country"]) and tags.get("surface") in ("unpaved", "gravel", "fine_gravel", "compacted", "dirt", "earth", "ground", "grass", "sand", "mud", "pebblestone")
         self.line = LineString([at(p) for p in row["reference_line"]["pts"]])
-        if len(row["osm_ids"]) == 1: self.line = exact(self.line, town.drawn[str(row["osm_ids"][0])])
+        drawn = chained([town.drawn[str(w)] for w in row["osm_ids"]])
+        if drawn: self.line = exact(self.line, drawn)
         said, widths = [(l["lt"] if isinstance(l["lt"], str) else next(iter(l["lt"])), l["dir"] != "Back") for l in row["lane_specs_ltr"]], rules["widths"]
         usual = lambda t: widths.get(self.kind, widths["Driving"]) if t == "Driving" else widths.get(t, 1.0)
         self.foot = all(t in FOOT | {"Sidewalk"} for t, _ in said)
