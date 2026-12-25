@@ -4,6 +4,7 @@ extends "../walking/ground.gd"
 
 enum {NOTHING, FLUSH, RAISED, HOUSE, WET}
 const Contact := preload("../vehicles/contact.gd")
+const Underfoot := preload("../underfoot.gd")
 const BLOCK := 8.0
 # Somebody's head, in metres above their feet. What begins higher up does not stop them.
 const HEAD := 2.0
@@ -99,8 +100,11 @@ func kind(x: float, z: float) -> int:
 	return _open[key][clampi(int((z - key.y * size) / cell), 0, n - 1) * n + clampi(int((x - key.x * size) / cell), 0, n - 1)]
 
 
-## Who knows the ground where the town has none, such as landscape/land.gd: something with height_at(x, z) and floor_at(x, z), and inside(x, z) if it does not know all.
-var beyond: Object = null
+## Who knows the ground where the town has none, such as landscape/land.gd, or whatever answers to COUNTRY in underfoot.gd.
+var beyond: Object = null:
+	set(on):
+		beyond = on
+		Underfoot.check(on, Underfoot.COUNTRY)
 ## And who knows it beyond even that, such as the next stretch of a road: takes x and z, gives the height of the street or NAN.
 var elsewhere := Callable()
 
@@ -109,7 +113,7 @@ var elsewhere := Callable()
 func knows(x: float, z: float) -> bool:
 	if slope.is_empty(): return true
 	if x >= slope.x and z >= slope.z and x <= slope.x + (slope.columns - 1) * slope.cell and z <= slope.z + (slope.rows - 1) * slope.cell: return true
-	return beyond != null and (not beyond.has_method("inside") or beyond.inside(x, z))
+	return beyond != null and Underfoot.inside(beyond, x, z)
 
 
 ## The ground without its kerbs, also where no one may stand.
