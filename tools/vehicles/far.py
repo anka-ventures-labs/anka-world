@@ -38,7 +38,7 @@ LEVELS = {"bike": (0.005, dict(mid=6000, far=1500)), "car": (0.0075, dict(mid=12
 MIRROR = {"bike": dict(mid=3, far=2), "car": dict(mid=12, far=6), "bus": dict(mid=12, far=6)}
 # Square metres of lamps of one kind that count no more than any other surface of that size. Smaller ones count more, so that a headlamp is still one from afar.
 LAMP = dict(mid=0.12, far=0.5)
-# How much more the foremost and rearmost 8 cm of a car count on its far copy, which wrecks and hulls are made from.
+# How much more the outermost 8 cm count on a far copy, in front, behind and on either side. Wrecks and hulls are made from it, and its outline has the mirrors.
 ENDS = 20
 # In looking for the body's direction beside a place on a copy: metres that a point may lie further off if it looks the right way and another does not. On a scooter unlike surfaces lie close.
 REACH = {"bike": 0.01, "car": 0.03, "bus": 0.048}
@@ -89,9 +89,9 @@ def reduce(v, n, f, kind, seen, loud, shine, most, ends=1, turn=0.03, hold=0.1, 
     weight = np.where(seen > 0.004, np.clip(seen * 4, 0.3, 1) * loud[kind], np.where(floor, 0.06, 0.11)).astype(np.float64)
     # The underside of a bumper mirrors as well, but hardly anybody sees it do so.
     much = 1 + (shine[kind].astype(np.float64) - 1) * np.clip(seen * 2, 0, 1)
-    # What stands out in front and behind meets things first, and a bull bar is only tubes.
-    along = v[f].mean(1)[:, 2]
-    weight = np.where((along < v[:, 2].min() + 0.08) | (along > v[:, 2].max() - 0.08), weight * ends, weight)
+    # What stands out farthest meets things first and makes the outline, and a bull bar is only tubes, a mirror a small box on a thin arm: they went before anything else.
+    middle, low, high = v[f].mean(1), v.min(0) + 0.08, v.max(0) - 0.08
+    weight = np.where((middle[:, 0] < low[0]) | (middle[:, 0] > high[0]) | (middle[:, 2] < low[2]) | (middle[:, 2] > high[2]), weight * ends, weight)
     x, f, kind = np.ascontiguousarray(np.c_[v, n * turn].astype(np.float64)), np.ascontiguousarray(f.astype(np.int32)).copy(), kind.astype(np.int32).copy()
     e = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).astype(np.int64)
     of, key = np.tile(np.arange(len(f)), 3), np.sort(e, 1) @ [len(v), 1]
@@ -255,7 +255,7 @@ def main(path, levels={}, kept=None, said=print):
     line = f"{path.name}: {sum(len(r[4]) for r in whole)} triangles"
     for level, most in {**usual, **levels}.items():
         loud, shine = worth(skin, sheet, MIRROR[group][level], LAMP[level])
-        a, b, t, k, lost = reduce(v, n, f, kind, seen, loud, shine, most, ENDS if level == "far" and group != "bike" else 1)
+        a, b, t, k, lost = reduce(v, n, f, kind, seen, loud, shine, most, ENDS if level == "far" else 1)
         a, b, t, k = corners(a, b, t, k, points, cell)
         b, s = fitted(a, b, t, k, points, cell, REACH[group])
         jump = crumpled(a, b, t, k, points, REACH[group], shine)[1]

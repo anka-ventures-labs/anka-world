@@ -1268,3 +1268,8 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - The shore of a lake 900 m off, seen level, made one pixel without a value, and glow made a white ball of it as large as a car's window. At the edge of a sliver the picture asks at a point beside it that has no place in the world. `finite.gdshaderinc` has the guard, `anka_finite(at)`, and `anka_bounded()` for sizes that come from neighbours. Shores, still water, the sea and
   seams use it now. Paving had one of its own. Whoever writes a shader for something long and flat takes it as well.
 - `tests/anka_finite_views.gd` counts pixels without a value in pictures kept in floats, over water, shores, seams and every vehicle. It needs a renderer and says itself what it does not find. The suite, which has none, reads the words instead: `tests/shader_places.py`.
+
+## Far copies keep their mirrors · 25 December 2026
+
+- The far copies of the Defender and the VW Transporter had lost outside mirrors, that of the Theon S a grip, and six cars ended 25 to 35 mm short on one side. `far.py` now gives the outermost 8 cm the same weight on both sides as in front and behind. The nine and the Porsche are made anew.
+- `tests/assets.gd` holds each copy to its body on the left and on the right, each side for itself: 11 mm for `mid`, 22 for `far`. That is a pixel at 10 m and half a pixel at 40 m, where they begin.
