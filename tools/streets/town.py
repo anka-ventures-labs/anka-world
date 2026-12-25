@@ -109,7 +109,11 @@ class Map:
                 t = np.clip((((x, y) - a) * scale * d * scale).sum(1) / np.maximum(((d * scale) ** 2).sum(1), 1e-18), 0, 1)
                 k = int(np.hypot(*(((a + t[:, None] * d) - (x, y)) * scale).T).argmin())
                 self.nodes[n] = tuple((a[k] + t[k] * d[k]).tolist())
-                new.insert(k, n)
+                # Where the line has a point there already, this is that point. Two in one place would end the road between them.
+                same = np.hypot(*((whole[k:k + 2] - self.nodes[n]) * scale).T) < 2e-7
+                if same[0] and k > 0 and new[k - 1] not in joins: new[k - 1] = n
+                elif same[1] and k < len(new) and new[k] not in joins: new[k] = n
+                else: new.insert(k, n)
             self.ways[name] = [nodes[0], *new, nodes[-1]]
         # A correction that hits nothing is a typing mistake or an older map.
         if unused: raise SystemExit("The map has no " + ", ".join(sorted(unused)))
@@ -227,6 +231,10 @@ class Map:
                     self.broken.add(w)
                     if len(run) > 1: runs.append(run)
                     run = []
+                    continue
+                if run and inside(one) and math.dist(self.at[one], self.at[two]) < 0.05:
+                    # Two points in one place are one. The later one stays if the way ends there.
+                    if two == nodes[-1] and len(run) > 1: run[-1] = two
                     continue
                 both = LineString([self.at[one], self.at[two]]).intersection(self.box)
                 if both.is_empty or both.geom_type != "LineString" or both.length < 0.05:
