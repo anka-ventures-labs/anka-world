@@ -12,7 +12,7 @@ asked of anybody: a place in the list is enough. `sh rebuild.sh ID` of a place t
   beside   [on the sea's side or the right hand of one who drives from the first, on the other]: metres of ground beside the road, [1152, 1408]
   more     {"ID": {"west": 1152}}: ground that a stretch draws beyond that on a side, in steps of 64, for a landmark that stands off the road. Not on a side through which the road goes on
   models   height models for all of them, the best first, as in tools/measuring/ground.py. Sheets of the USGS at 10 metres are added for what these leave open
-  style    {"rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
+  style    {"rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}, "houses": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
            "summers": 2 reads the yellow line out of so many summers of photographs, and not of the newest alone: trees that hide it in one may show it in the next, `older` in
            tools/streets/straighten.py. Each takes a minute or two to fetch. Give neighbours the same number, or they meet with a kink
   water    height of still water
@@ -46,6 +46,7 @@ APART = 192
 ON = 500
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 NAIP = "https://planetarycomputer.microsoft.com/api/sas/v1/token/naip"
+POINTS = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
 LASER = "https://planetarycomputer.microsoft.com/api/sas/v1/token/usgslidareuwest/usgs-3dep-cogs"
 
 
@@ -291,6 +292,10 @@ def plans(one, plane, line, plan, ask=sheets):
         out["growing.json"] = merged({"high": build + "/growth.npz", "colour": game + "/ground.webp", "area": {"at": area["at"]}, "pixel": 1, "map": "map", "water": water}, style["growing"])
     # Without a survey of the plants nobody knows a dark wood from a shadow.
     elif "shade" in out["colour.json"]: del out["colour.json"]["shade"]
+    # The same surveys as points, which tell a gable from a flat roof.
+    if laser and "houses" in style:
+        out["houses.json"] = merged({"map": "map", "town": game + "/town", "surveys": [POINTS + name for name in surveys], "points": build + "/houses.npz",
+                                     "photo": {"file": build + "/aerial_fine.png", "area": {"at": low}, "step": 0.4}}, style["houses"])
     if "shore" in style: out["shore.json"] = merged({"town": game + "/town", "level": water}, style["shore"])
     return out
 

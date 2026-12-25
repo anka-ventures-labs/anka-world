@@ -11,9 +11,13 @@ Needs numpy, laspy and lazrs.
 """
 import argparse
 import concurrent.futures
+import functools
+import http.client
 import io
 import json
 import math
+import threading
+import urllib.parse
 import urllib.request
 
 import numpy as np
@@ -36,13 +40,40 @@ def check(url):
         raise SystemExit(f"Refused {url}")
 
 
+_open = threading.local()
+
+
+def _kept(url):
+    """The bytes behind an address over a connection that stays open, or None: a new one for every small piece took most of the time. Whatever is not a plain answer is left to _read()."""
+    at = urllib.parse.urlsplit(url)
+    lines = _open.__dict__.setdefault("lines", {})
+    for _ in range(2):
+        line = lines.get(at.netloc) or lines.setdefault(at.netloc, http.client.HTTPSConnection(at.netloc, timeout=60))
+        try:
+            line.request("GET", at.path + ("?" + at.query if at.query else ""), headers={"User-Agent": "Atum World map tool"})
+            answer = line.getresponse()
+            data = answer.read(LARGEST + 1)
+            if answer.status == 200 and len(data) <= LARGEST: return data
+        except (OSError, http.client.HTTPException): pass
+        # The other side may have hung up meanwhile. Once more on a new one.
+        line.close()
+        lines.pop(at.netloc, None)
+    return None
+
+
 def _read(url):
     check(url)
+    data = _kept(url)
+    if data is not None: return data
     with urllib.request.build_opener(Safe).open(url, timeout=60) as answer:
         data = answer.read(LARGEST + 1)
     if len(data) > LARGEST:
         raise SystemExit(f"{url} is larger than {LARGEST >> 20} MB")
     return data
+
+
+@functools.lru_cache(512)
+def _page(url): return json.loads(_read(url))
 
 
 def mercator(lon, lat):
@@ -85,17 +116,17 @@ def nodes(bounds, listing, boxes, workers=12):
     return found
 
 
-def fetch(survey, boxes, workers=12):
+def fetch(survey, boxes, workers=24):
     """Every point inside the boxes, each [west, south, east, north] in degrees."""
     import laspy
 
     survey = survey.removesuffix("/ept.json").rstrip("/")
-    meta = json.loads(_read(survey + "/ept.json"))
+    meta = _page(survey + "/ept.json")
     srs = meta.get("srs", {}).get("horizontal")
     if str(srs) != "3857" or meta["dataType"] != "laszip":
         raise SystemExit(f"Only web-mercator surveys in laszip are read, this one is {srs} in {meta['dataType']}")
     flat = [(*mercator(w, s), *mercator(e, n)) for w, s, e, n in boxes]
-    keys = nodes(meta["bounds"], lambda k: json.loads(_read(f"{survey}/ept-hierarchy/{k}.json")), flat, workers)
+    keys = nodes(meta["bounds"], lambda k: _page(f"{survey}/ept-hierarchy/{k}.json"), flat, workers)
 
     def points(key):
         las = laspy.read(io.BytesIO(_read(f"{survey}/ept-data/{key}.laz")))

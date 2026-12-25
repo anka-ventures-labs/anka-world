@@ -814,3 +814,14 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 
 - `tests/anka_country.gd`: its yard was its own open country and had no `floor_at`, which `underfoot.gd` asks for since the change before. Each was green by itself; together `country` failed on `main`. The yard lies in a steppe of its own now.
 - `tests/run.sh`: this part of `country` failed without a word. It shows what the engine said.
+
+## Houses that stand alone · 25 December 2026
+
+- `tools/houses/scattered.py`: every house of a town in open country, measured on ground of its own, under trees where need be, coloured and dressed. `--shifts` finds outlines that do not lie where the laser saw their house. `given`
+  takes what somebody measured by hand. `massing.py` stays for rows along a street and makes what it made.
+- `tools/houses/dress.py` knows `base`, `deep` and `soil`, and chooses by `use` and `id`. The 120 houses of Malibu come out the same to the byte.
+- `tools/streets/town.py` reads `shift` and `outlines` in the corrections of a map.
+- `onward`: a stretch with `houses/` shows them in place of the town's boxes, for its own side of the line, and `road.light()` lights them all. `tools/landscape/onward.py` writes the plan for each stretch.
+- `fronts`: `lights` and `lights_up` for windows with thin bars, `own` for a part of a town, `lie()` for a world that moves. Towns with the same walls share their scans, and scans of two sizes may lie together.
+- `tools/measuring/lidar.py` keeps its connections open: 45 seconds for what took more than six minutes.
+- Known from 358 houses beside Highway 1 in Big Sur. `tests/lone_houses.py` builds a wooded hillside and a plain whose map is wrong.

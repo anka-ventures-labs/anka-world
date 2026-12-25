@@ -1,0 +1,170 @@
+# Houses on ground of their own, in two places that have nothing in common, both invented and scanned here: python3 tests/lone_houses.py WORK
+#   hill    one in four, half of it wood: a house above the road and one below, one whose half is hidden by a tree, one under the trees, one with a street door in a bank
+#   plain   level ground under a survey of another datum, outlines that lie beside their houses, a tower that somebody measured by hand and a lantern on it
+# WORK/houses-hill and WORK/houses-plain, with .json beside each, are read by tests/anka_houses.gd.
+import json
+import math
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(HERE), str(HERE / "tests")]
+from houses import STYLES, agree, outline, part, whole
+from tools.houses import massing, scattered
+from tools.houses.massing import top_at
+from tools.landscape.heights import pack
+from tools.streets.town import Plane
+
+AT = (36.2, -121.7)
+
+
+def survey(rows, high, trees, dice, datum=0.0, half=70, dense=9):
+    """What a laser would have sent back: the ground, the roofs, and of a tree its leaves and something of the ground below."""
+    n = int((2 * half) ** 2 * dense)
+    p = dice.uniform(-half, half, (n, 2))
+    y, kind, nth = high(p[:, 0], p[:, 1]), np.full(n, 2), np.ones(n, int)
+    for one in rows:
+        own = (p - np.array(one["at"])) @ massing.basis(one["yaw"]).T
+        for q in one["parts"]:
+            a, b, c, d = q["box"]
+            on = (own[:, 0] > a) & (own[:, 0] < c) & (own[:, 1] > b) & (own[:, 1] < d)
+            y[on] = np.where(kind[on] == 2, one["floor"] + top_at(q, own[on, 0], own[on, 1]), np.maximum(y[on], one["floor"] + top_at(q, own[on, 0], own[on, 1])))
+            kind[on] = 1
+    under = y.copy()
+    more = []
+    for x, z, r, top in trees:
+        on = np.hypot(p[:, 0] - x, p[:, 1] - z) < r
+        y[on] = high(p[on, 0], p[on, 1]) + top - dice.uniform(0, 6, on.sum())
+        kind[on] = 1
+        # Three of four pulses go on through the leaves and come back from between them, few from the bottom.
+        some = np.flatnonzero(on & (dice.random(n) < 0.75))
+        more.append(np.c_[p[some], y[some] - dice.uniform(1, 5, len(some)), np.ones(len(some)), np.full(len(some), 2)])
+        few = np.flatnonzero(on & (dice.random(n) < 0.08))
+        more.append(np.c_[p[few], under[few], np.where(under[few] - high(p[few, 0], p[few, 1]) < 0.1, 2, 1), np.full(len(few), 3)])
+    all_ = np.vstack([np.c_[p, y, kind, nth], *more])
+    return dict(x0=all_[:, 0], z0=all_[:, 1], y0=(all_[:, 2] + datum + dice.normal(0, 0.02, len(all_))).astype("f4"), kind0=all_[:, 3].astype("u1"), nth0=all_[:, 4].astype("u1"))
+
+
+def place(folder, rows, high, points, line, changes, plan):
+    """The files that tools/streets leaves of a town, as far as houses need them."""
+    plane = Plane(*AT)
+    (folder / "map").mkdir(parents=True, exist_ok=True)
+    (folder / "town").mkdir(exist_ok=True)
+    osm, n = ['<osm version="0.6">'], 0
+    for one in rows:
+        ring, refs = one.get("ring") or outline(one), []
+        for x, z in ring:
+            n += 1
+            refs.append(n)
+            osm.append(f'<node id="{n}" lon="{plane.lon + x / plane.east:.9f}" lat="{plane.lat - z / plane.north:.9f}"/>')
+        osm.append(f'<way id="{one["id"]}">' + "".join(f'<nd ref="{r}"/>' for r in [*refs, refs[0]]) + '<tag k="building" v="yes"/></way>')
+    (folder / "map/map.osm").write_text("\n".join([*osm, "</osm>"]))
+    far = 0.002
+    (folder / "map/map.json").write_text(json.dumps({"box": [AT[0] - far, AT[1] - far, AT[0] + far, AT[1] + far]}))
+    (folder / "map/changes.json").write_text(json.dumps(changes))
+    g = np.arange(-80, 81, 2.0)
+    data, how = pack(high(*np.meshgrid(g, g)), np.zeros((80, 80)))
+    (folder / "town/land.bin").write_bytes(data)
+    (folder / "town/town.json").write_text(json.dumps({"land": {"x": -80, "z": -80, "cell": 2, "rows": 81, "columns": 81, "file": "land.bin", **how}}))
+    (folder / "town/buildings.json").write_text(json.dumps([{"id": f"way/{one['id']}", "use": "yes", "name": "", "height": 3.2, "known": one.get("known", "guess")} for one in rows]))
+    (folder / "town/network.json").write_text(json.dumps({"lanes": [{"points": [v for x, z in line for v in (x, 0.0, z)]}]}))
+    np.savez(folder / "points.npz", **points)
+    (folder / "styles.json").write_text(json.dumps(STYLES))
+    (folder / "plan.json").write_text(json.dumps({"map": "map", "town": "town", "surveys": ["none"], "points": "points.npz", "style": "styles.json", **plan}))
+    return json.loads((folder / "plan.json").read_text())
+
+
+def close(true, found, dice, most=0.3):
+    """The roof that came out over the sea is the one that went in."""
+    lift = lambda one, floor: {**one, "parts": [{**p, "eave": p["eave"] + floor} for p in one["parts"]]}
+    off, wrong = agree(lift(true, true["floor"]), lift(found, found["base"]), dice)
+    assert off < most and wrong < 0.25, (true["id"], off, wrong, true, found)
+
+
+def grounded(one, high):
+    """No window below the soil, no wall that ends in the air."""
+    turn = massing.basis(one["yaw"])
+    for p in one["parts"]:
+        c = massing.corners(one, p)
+        assert (one["base"] - one["deep"] <= high(c[:, 0], c[:, 1]) + 0.35).all(), ("a wall ends over its ground", one)
+        for side, (a, b) in enumerate(((3, 2), (2, 1), (1, 0), (0, 3))):
+            along = np.linspace(c[a], c[b], 9)
+            assert one["base"] + p["soil"][side] >= high(*along.T).max() - 0.5, ("soil before a window", one, side)
+
+
+def main(work):
+    dice = np.random.default_rng(11)
+    # The ground climbs to the north, where z is negative. The road runs along z = 0.
+    high = lambda x, z: 60 - np.asarray(z, float) * 0.25 + 0 * np.asarray(x, float)
+    row = [dict(id=1, at=[-45, -16], yaw=0.0, floor=float(high(0, -11)) + 0.4, parts=[part([-6, -4, 6, 4], "gable", 3.0, 2.0, 0)]),
+           dict(id=2, at=[-20, 15], yaw=math.pi, floor=float(high(0, 10)), parts=[part([-5, -4, 5, 4], "gable", 2.8, 1.8, 0)]),
+           dict(id=3, at=[8, -18], yaw=0.0, floor=float(high(0, -13)), parts=[part([-8, -4, 8, 4], "flat", 3.4)]),
+           dict(id=4, at=[35, -15], yaw=0.0, floor=float(high(0, -11)), parts=[part([-4, -3, 4, 3], "flat", 2.9)]),
+           dict(id=5, at=[55, 14], yaw=math.pi, floor=float(high(0, 10)), parts=[part([-4, -3, 4, 3], "flat", 2.9)], known="map")]
+    trees = [(15, -18, 5, 24), (35, -15, 9, 30), (55, 14, 9, 28)]
+    plan = place(work / "hill", row, high, survey(row, high, trees, dice), [[-70, 0], [70, 0]], {}, {})
+    said = scattered.make(plan, work / "hill")
+    by = {h["id"]: h for h in said["houses"]}
+    assert [by[f"way/{i}"]["seen"] for i in range(1, 6)] == [True, True, True, False, False], [(h["id"], h["seen"], h["off"]) for h in said["houses"]]
+    for one in row[:2]: close(one, by[f"way/{one['id']}"], dice)
+    for h in said["houses"]:
+        grounded(h, high)
+        assert max(p["eave"] + p["rise"] for p in h["parts"]) < 8, ("a tree became a house", h)
+        # It looks at the road, on whichever side of that it stands.
+        look = np.array([0.0, 1.0]) @ massing.basis(h["yaw"])
+        assert look[1] * h["at"][1] < 0, ("it turns its back on the road", h)
+    # Above the road the hill lies against the back, below it against nothing, and there the wall goes down.
+    assert by["way/1"]["parts"][0]["soil"][2] > 1.0 and by["way/1"]["parts"][0]["soil"][0] < 0.2 and by["way/2"]["deep"] > 1.0, (by["way/1"], by["way/2"])
+    # Nobody knows the one under the tree. It is as high as was asked for, and where the map knows better as high as that, whatever its ground does.
+    assert abs(max(p["eave"] for p in by["way/4"]["parts"]) - 2.7) < 0.01 and abs(max(p["eave"] for p in by["way/5"]["parts"]) - (3.2 - 0.65)) < 0.01, (by["way/4"], by["way/5"])
+    scattered.main(work / "hill/plan.json", work / "houses-hill")
+    (work / "houses-hill.json").write_text(json.dumps(said))
+    whole(said, STYLES, work / "houses-hill-whole")
+    assert not scattered.shifts(plan, work / "hill"), "outlines that lie right are said to lie wrong"
+
+    # A plain by the sea. The survey counts from somewhere else, and whoever drew the map saw one house five metres east of itself.
+    flat = lambda x, z: 12.0 + 0 * np.asarray(x, float) + 0 * np.asarray(z, float)
+    yaw = 0.6
+    row = [dict(id=1, at=[-30, 20], yaw=yaw, floor=12.0, parts=[part([-6, -4, 6, 4], "gable", 3.0, 2.0, 0)]),
+           dict(id=2, at=[25, -10], yaw=yaw, floor=12.0, parts=[part([-4, -4, 4, 4], "flat", 8.0), part([4, -4, 14, 4], "gable", 3.5, 2.0, 0)])]
+    points = survey(row, flat, [], dice, datum=33.0)
+    beside = {**row[0], "ring": (np.array(outline(row[0])) + [5.0, -2.0]).tolist()}
+    line = [[-70, 60], [70, 60]]
+    plan = place(work / "plain", [beside, row[1]], flat, points, line, {}, {})
+    found = scattered.shifts(plan, work / "plain")
+    assert list(found) == ["way/1"] and np.hypot(*(np.array(found["way/1"][0]) - [-5.0, 2.0])) < 0.8, found
+    said = subprocess.run([sys.executable, "-m", "tools.houses.scattered", str(work / "plain/plan.json"), "--shifts"], cwd=HERE, capture_output=True, text=True, check=True).stdout
+    assert said.startswith('"way/1" [') and len(said.splitlines()) == 1, said
+    # What it says goes into the corrections of the map, and then the house is where it stands.
+    plane = Plane(*AT)
+    lantern = {"at": row[1]["at"], "yaw": yaw, "parts": [part([-1.5, -1.5, 1.5, 1.5], "flat", 3.0)], "use": "lantern", "over": 8.0}
+    hand = {"at": row[1]["at"], "yaw": yaw, "parts": row[1]["parts"]}
+    ring = [[plane.lon + x / plane.east, plane.lat - z / plane.north] for x, z in outline(row[1])]
+    changes = {"shift": {"way/1": found["way/1"][0]}, "outlines": {"way/2": ring}}
+    plan = place(work / "plain", [beside, {**row[1], "ring": [[24, -11], [26, -11], [26, -9]]}], flat, points, line, changes, {"given": {"way/2": hand, "way/2 lantern": lantern}})
+    said = scattered.make(plan, work / "plain")
+    by = {h["id"]: h for h in said["houses"]}
+    assert all(h["seen"] for h in said["houses"]) and len(said["houses"]) == 3, said
+    close(row[0], by["way/1"], dice)
+    close(row[1], by["way/2"], dice, 0.05)
+    assert by["way/1"]["deep"] < 0.02 and abs(by["way/1"]["base"] - 12) < 0.02 and not any(sum(p["soil"]) for p in by["way/1"]["parts"]), ("level ground is a hill", by["way/1"])
+    assert abs(by["way/2 lantern"]["base"] - 20) < 0.02 and by["way/2 lantern"]["deep"] == 0, by["way/2 lantern"]
+    town = scattered.Map(work / "plain/map/map.osm", changes)
+    town.place(json.loads((work / "plain/map/map.json").read_text())["box"])
+    assert abs(town.area("way/2").area - 144) < 2, "a house drawn anew has its old outline"
+    scattered.main(work / "plain/plan.json", work / "houses-plain")
+    (work / "houses-plain.json").write_text(json.dumps(said))
+    for wrong, words in (({"shift": {"way/9": [1, 1]}}, "way/9"), ({"outlines": {"way/9": ring}}, "way/9")):
+        try: scattered.Map(work / "plain/map/map.osm", wrong).place([AT[0] - 0.002, AT[1] - 0.002, AT[0] + 0.002, AT[1] + 0.002])
+        except SystemExit as no: assert words in str(no)
+        else: raise AssertionError("a correction that hits nothing is taken")
+    try: scattered.make({**plan, "given": {"way/7": hand}}, work / "plain")
+    except SystemExit as no: assert "way/7" in str(no)
+    else: raise AssertionError("a house that is on no map is taken")
+    print("PASS houses that stand alone, on a hill and on a plain")
+
+
+if __name__ == "__main__": main(Path(sys.argv[1]))

@@ -19,8 +19,11 @@ houses.json comes from `massing.py`: every house as boxes with their own height 
 
     "roofs": {"roof": [{"warm": [1.7, 99], "skin": "tile"}, {"skin": "shingle"}], "deck": [{"skin": "felt"}]}
                                                                                               the skin over the colour that tones.py read, by red over blue
-    "choose": [{"style": {"low": 1, "boards": 2}, "high": [0, 4.5], "pitched": true, "warm": [1.7, 99], "area": [0, 300]}, ...]    the first that fits, by dice
+    "choose": [{"style": {"low": 1, "boards": 2}, "high": [0, 4.5], "pitched": true, "warm": [1.7, 99], "area": [0, 300], "use": ["shed"], "id": [...]}, ...]    the first that fits, by dice
     "named": {"ID": {"style": "boards", "palette": "grey"}}                                    what somebody has seen goes before all rules
+
+A house of `scattered.py` stands on ground of its own: `base` is the height of its floor, `deep` how far its lowest wall goes down below that, and `soil` of a part how high the ground
+stands before each of its walls: a window is never below the grass.
 
 Needs numpy, shapely and mapbox_earcut.
 """
@@ -41,6 +44,7 @@ from tools.houses.massing import basis, corners, top_at
 TILE = 64.0
 SLOTS = {"wall": 0, "accent": 1, "trim": 2, "base": 5, "roof": 6, "deck": 12}
 SLIVER = 0.3        # metres. Less of a wall than this stays blind
+SOIL = 0.7          # metres. Lower ground than this before a wall reaches no window
 TUCK = 0.03         # metres. So far a wall goes on down into the roof before it, or light would show in the seam
 
 
@@ -99,11 +103,11 @@ def wall_ends(part, side, a, b):
 class Walls(Bake):
     """A Bake that knows what a house has already: `most` of a style, as {"door": 1, "garage": 2}, and how high the storey is. What is left over
     of a wall gets none, and neither does a storey too low for it."""
-    most, spent, high, inside, edges = {}, {}, 99.0, False, None
+    most, spent, high, inside, edges, base = {}, {}, 99.0, False, None, 0.0
 
     def strip(self, section, name, palette, at, y, along, width, height, floors, seed, deep=0.0):
         # Nobody has a door behind a hedge. The hedge was seen, the door was not.
-        if y < 0.5 and name in self.styles.get("room", {}) and self.edges is not None:
+        if y < 0.5 + self.base and name in self.styles.get("room", {}) and self.edges is not None:
             along, middle = np.asarray(along), np.asarray(at) + np.asarray(along) * width / 2
             out, half = np.array([-along[1], along[0]]), along * max(width / 2 - 0.4, 0.2)
             if len(self.edges.query(Polygon([middle - half + out * 0.1, middle + half + out * 0.1, middle + half + out * 3, middle - half + out * 3]), "intersects")): name = self.blank
@@ -171,6 +175,8 @@ class Dress:
         high = sum(area(p) * (p["eave"] + p["rise"] / 2) for p in one["parts"]) / whole
         pitched = sum(area(p) for p in one["parts"] if p["roof"] != "flat") > 0.5 * whole
         for rule in self.styles.get("choose", []):
+            if "id" in rule and one["id"] not in rule["id"]: continue
+            if "use" in rule and one.get("use") not in rule["use"]: continue
             if "high" in rule and not rule["high"][0] <= high < rule["high"][1]: continue
             if "pitched" in rule and rule["pitched"] != pitched: continue
             if "warm" in rule and (warm is None or not rule["warm"][0] <= warm < rule["warm"][1]): continue
@@ -187,6 +193,8 @@ class Dress:
         section = "h_%d_%d" % tuple(math.floor(v / TILE) for v in one["at"])
         place = lambda x, z: np.array([x, z]) @ turn + at
         line = max(p["box"][3] for p in parts)
+        base, foot = one.get("base", 0.0), max(style.get("foot", 0.6), one.get("deep", 0.0) + 0.3)
+        work.base = base
         storey, parapet = style["storey"], style.get("parapet", 0.0)
         ground, upper = style["zones"][0], style["zones"][-1]
         work.blank = style.get("plain", "blind")
@@ -201,9 +209,12 @@ class Dress:
                 p, q = (place(*v) for v in wall_ends(part, side, a, b))
                 if np.hypot(*(q - p)) < 0.02: continue
                 low = max(low - TUCK, 0.0)
+                soil = part.get("soil", (0, 0, 0, 0))[side]
+                buried = above == 0 and soil > SOIL
+                if soil > SOIL: above = min(max(above, soil), eave)
                 deep = line - part["box"][3]
                 role = "side"
-                if side == 0: role = "street" if deep < style.get("reach", 1.5) and above == 0 else "front"
+                if side == 0: role = "street" if deep < style.get("reach", 1.5) and (above == 0 or buried) else "front"
                 elif side == 2: role = "back"
                 out = np.array([-(q - p)[1], (q - p)[0]]) / np.hypot(*(q - p))
                 near = style.get("near", 1.6)
@@ -225,16 +236,19 @@ class Dress:
                 crown = parapet if flat else 0.0
                 if crown: zones.append((eave, crown, 1, style.get("crown", plain), None))
                 under = style.get("under")
-                if above == 0:
-                    if under and role in under.get("roles", ["back", "side", "party", "front"]): zones.append((-under["deep"], under["deep"], 1, {"front": under["kind"]}, under.get("palette")))
-                    else: zones.append((-style.get("foot", 0.6), style.get("foot", 0.6), 1, plain, None))
+                if above == 0 or buried:
+                    if under and role in under.get("roles", ["back", "side", "party", "front"]):
+                        deeper = max(under["deep"], one.get("deep", 0.0) + 0.3)
+                        zones.append((-deeper, deeper, 1, {"front": under["kind"]}, under.get("palette")))
+                    else: zones.append((-foot, foot, 1, plain, None))
                 for z in zones:
                     work.high = z[1]
+                    z = (z[0] + base, *z[1:])
                     # What has no row for the street looks at it as any front does.
                     work.wall(section, palette, p, q, [z], "front" if role == "street" and "street" not in z[3] and "front" in z[3] else role, dice)
                 if role == "street": self.yard(section, part, a, b, place)
-                work.boxes.append((*q, *p, eave + crown, low))
-            self.roof(section, part, place, palette, style)
+                work.boxes.append((*q, *p, base + eave + crown, base + low))
+            self.roof(section, part, place, palette, style, base)
         return choice["style"]
 
     def yard(self, section, part, a, b, place):
@@ -243,13 +257,13 @@ class Dress:
         if not said or not free or max(free) + said.get("beyond", 0.1) < 0.1 or max(free) > said.get("most", 12): return
         x0, _, x1, z = part["box"]
         far = lambda x: z + free[0] + (free[1] - free[0]) * (x - x0) / (x1 - x0) + said.get("beyond", 0.1)
-        self.work.flat(section, [np.array([place(a, z), place(b, z), place(b, far(b)), place(a, far(a))])], said.get("high", 0.05), said["palette"], SLOTS[said.get("slot", "base")])
+        self.work.flat(section, [np.array([place(a, z), place(b, z), place(b, far(b)), place(a, far(a))])], self.work.base + said.get("high", 0.05), said["palette"], SLOTS[said.get("slot", "base")])
 
-    def roof(self, section, part, place, palette, style):
+    def roof(self, section, part, place, palette, style, base=0.0):
         x0, z0, x1, z1 = part["box"]
         ring = np.array([place(*c) for c in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))])
         if part["roof"] == "flat":
-            self.work.flat(section, [ring], part["eave"], palette, style.get("deck", 12))
+            self.work.flat(section, [ring], base + part["eave"], palette, style.get("deck", 12))
             return
         over, w, d = style.get("over", 0.3), x1 - x0, z1 - z0
         way, rise = part["way"], part["rise"]
@@ -257,7 +271,7 @@ class Dress:
             # It rises towards `way`, and the body rises away from its own front.
             quarter = {3: 0, 0: 1, 1: 2, 2: 3}[way]
             start, along, long, deep = self.frame(x0, z0, x1, z1, quarter)
-            self.body(section, self.lean, palette, place, start, along, (long, rise, deep), part["eave"])
+            self.body(section, self.lean, palette, place, start, along, (long, rise, deep), base + part["eave"])
             return
         # The ridge lies along the body's x. The roof goes on over the walls at its own slope.
         if part["roof"] == "hip": way = 0 if w >= d else 1
@@ -265,7 +279,7 @@ class Dress:
         slope = rise / ((d if way == 0 else w) / 2)
         inset = min(0.5, deep / 2 / long) if part["roof"] == "hip" else 0.0
         name = min(self.hips, key=lambda k: abs(self.hips[k] - inset))
-        self.body(section, name, palette, place, start, along, (long, rise + slope * over, deep), part["eave"] - slope * over + 0.05)
+        self.body(section, name, palette, place, start, along, (long, rise + slope * over, deep), base + part["eave"] - slope * over + 0.05)
 
     @staticmethod
     def frame(x0, z0, x1, z1, quarter):

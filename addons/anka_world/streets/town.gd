@@ -26,6 +26,8 @@ const PLAIN := {
 var materials := {}
 ## Only sections that begin in here are drawn, in its own metres. Wheels and feet know the rest as well.
 var own := Rect2(-1e9, -1e9, 2e9, 2e9)
+## Finishes that somebody else draws, such as "wall" and "roof" where fronts/ has the houses.
+var without := []
 ## Metres around the point that follow() gets, to the edge of a section.
 var reach := 320.0
 var folder := ""
@@ -165,6 +167,8 @@ func _finish() -> void:
 		_rows.erase(_loading)
 		return
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		for i in range(mesh.mesh.get_surface_count() - 1, -1, -1):
+			if mesh.mesh.surface_get_material(i).resource_name in without: mesh.mesh.surface_remove(i)
 		for i in mesh.mesh.get_surface_count():
 			mesh.set_surface_override_material(i, material(mesh.mesh.surface_get_material(i).resource_name))
 	node.name = _loading

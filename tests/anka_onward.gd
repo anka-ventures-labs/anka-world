@@ -80,8 +80,11 @@ func ending(folder: String) -> void:
 	expect(road.start("one", gate - on * 300.0), "The first is whole")
 	var one = road.here
 	expect(not road.start("two", Vector3.ZERO) and road.here == one and road.origin == Vector2i.ZERO and one.position == Vector3.ZERO, "What cannot be read has moved the world")
+	road.light(Vector3(3, 2, 1), Vector3.UP, 0.5)
 	expect(not one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 300.0), "It ends at the line at first")
 	road.fill(gate)
+	expect(one.houses != null and one.houses.index.sections.any(func(row): return row.low[2] > gate.z if known.side == 3 else row.low[0] > gate.x), "The houses beyond the line are gone with the road")
+	expect(one.houses.materials()[0].get_shader_parameter("anka_front_outside") == Vector3(3, 2, 1), "Whoever is built again forgets the sun")
 	expect(road.list.size() == 1 and one.box().has_point(Vector2(gate.x, gate.z) + Vector2(on.x, on.z) * 600.0) and one.complete(gate), "The road does not end where it does")
 	var to := road.onward()
 	expect(to.is_finite() and one.box().has_point(Vector2(to.x, to.z)) and not road.cross(gate + on * 100.0), "One is sent off the end of the world")
@@ -165,6 +168,19 @@ func over(folder: String, plants: String) -> void:
 	road.follow(DT, gate)
 	expect(one.sea == null or one.sea.clock == two.sea.clock, "Waves break off at the line")
 	expect(absf(two.town.footing.base(in_world(known.bridge).x - two.position.x, in_world(known.bridge).z - two.position.z) - known.deck) < 0.5, "Nobody can stand on the bridge")
+
+	# Each house once, whichever of the two knows it, and lit as those were told that came first. Where nobody measured any the town draws its own.
+	expect((one.houses != null) == south and (two.houses != null) == south, "Houses where none are, or none where some are")
+	for at in known.houses if south else []:
+		var spot := in_world(at)
+		var by := 0
+		for stretch in [one, two]:
+			by += stretch.houses.index.sections.filter(func(row): return spot.x > row.low[0] + stretch.position.x and spot.x < row.high[0] + stretch.position.x and spot.z > row.low[2] + stretch.position.z and spot.z < row.high[2] + stretch.position.z).size()
+		expect(by == 1, "%d stretches draw the house at %s" % [by, at])
+	road.light(Vector3(3, 2, 1), Vector3.UP, 0.5)
+	for stretch in [one, two] if south else []:
+		expect(stretch.houses.materials()[0].get_shader_parameter("anka_front_outside") == Vector3(3, 2, 1), "The houses of %s stay dark" % stretch.id)
+		expect(stretch.houses.materials()[0].get_shader_parameter("anka_front_zero") == Vector2(stretch.position.x, stretch.position.z), "The houses of %s are drawn by other dice" % stretch.id)
 
 	# Each plant once: a box over the line has as many as its two halves, and none stands where it does not belong.
 	var box := Rect2(Vector2(gate.x, gate.z) - Vector2.ONE * 150.0, Vector2.ONE * 300.0)

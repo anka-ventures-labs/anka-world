@@ -13,7 +13,9 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
+from houses import STYLES  # noqa: E402
+from tools.houses import scattered  # noqa: E402
 from tools.landscape import far, growth, heights, onward, shore  # noqa: E402
 from tools.streets import bridge, build, crossings, route  # noqa: E402
 from tools.streets.town import Plane  # noqa: E402
@@ -21,6 +23,8 @@ from tools.streets.town import Plane  # noqa: E402
 LONG, OVER = 512, 704
 # Where the bridge is, seen along the road: its line on the map, and the deck that really spans something.
 MAP, DECK = (640, 700), (652, 688)
+# The first stretch ends at 256.
+HOUSES = (186, 246, 330)
 
 
 class Road:
@@ -79,7 +83,7 @@ def cut(road):
     # Its map knows 64 metres beside that and `over` beyond the end where the road goes on.
     half = (320, 960) if road.along else (960, 320)
     first = {"id": "one", "own": own, "box": [road.plane.lat - half[1] / road.plane.north, road.plane.lon - half[0] / road.plane.east, road.plane.lat + half[1] / road.plane.north, road.plane.lon + half[0] / road.plane.east]}
-    style = {"rules": {"country": True, "side": road.side}, "colour": {"shade": 0.04}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, **({"shore": {"way": [1, 0]}, "summers": 3} if road.side == "right" else {})}
+    style = {"rules": {"country": True, "side": road.side}, "colour": {"shade": 0.04}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, **({"shore": {"way": [1, 0]}, "summers": 3, "houses": {"style": "../../styles.json"}} if road.side == "right" else {})}
     plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": style, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
     made = onward.onward(plan, road.at / "sources/stretches", ask=ask)
     assert [m["id"] for m in made] == ["one", "two", "three"]
@@ -125,6 +129,8 @@ def cut(road):
     assert (sea is not None) == (road.side == "right") and (not sea or (folder / sea["heights"]).resolve() == (folder / "map/heights.npz").resolve() and sea["water"] == read("shore.json")["level"]), "the open sea has no colour"
     assert read("growing.json")["green"] == 0.1 and json.loads((folder.parent / "three/growing.json").read_text())["green"] == 0.0, "what is said of one stretch counts for another"
     assert (folder / "map" / read("map/rules.json")["above"]).resolve() == (folder / read("growing.json")["high"]).resolve(), "houses look for their heights where no survey lies"
+    # Houses are measured if somebody says how they look, from the same survey as points.
+    assert (folder / "houses.json").exists() == (road.side == "right") and (road.side == "left" or read("houses.json")["surveys"][0].endswith("/usgs-lidar-public/SURVEY")), "a plan for houses that nobody asked for, or none"
     grid, own = read("ground.json")["grid"], made[1]["own"]
     assert grid["at"][side - 2] <= own[side - 2] - OVER and grid["at"][side - 2] + (grid["size"][side - 2] - 1) * grid["step"] >= own[side] + OVER, "one drives off the edge of what is known"
     assert read("ground.json")["model"] == ["best.tif"], "a sheet of the USGS for somewhere else"
@@ -144,6 +150,11 @@ def maps(road, one, folder):
             nodes.append(f'<node id="{spot[t]}" lat="{lat:.10f}" lon="{lon:.10f}"/>')
         tags = {"highway": "primary", "name": "Long Road", "lanes": "2", **more}
         ways.append(f'<way id="{i + 1}">' + "".join(f'<nd ref="{spot[t]}"/>' for t in range(a, b + 1, 10)) + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items()) + "</way>")
+    # Three houses beside it, on both sides of the line between the first two stretches and hard by it.
+    for i, t in enumerate(HOUSES):
+        corners = [road.degrees(np.add(road.spot(t, -30), p)) for p in ((-5, -4), (5, -4), (5, 4), (-5, 4))]
+        nodes += [f'<node id="{9001 + i * 4 + k}" lat="{lat:.10f}" lon="{lon:.10f}"/>' for k, (lon, lat) in enumerate(corners)]
+        ways.append(f'<way id="{90 + i}">' + "".join(f'<nd ref="{9001 + i * 4 + k % 4}"/>' for k in range(5)) + '<tag k="building" v="yes"/></way>')
     (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(nodes + ways) + "</osm>")
     (folder / "map/map.json").write_text(json.dumps({"box": one["box"], "credit": "Nobody, it is invented"}))
     (folder / "map/changes.json").write_text("{}")
@@ -184,6 +195,15 @@ def stretch(road, one):
     if road.along: plan["under"] = {"kinds": ["ball"], "share": 0.9}
     (folder / "growing.json").write_text(json.dumps(plan))
     growth.main(folder / "growing.json", game / "growth")
+    # Nobody flew over this land: each house is a guess, but stands where the map has it. The plan of the first stretch is written by hand.
+    if road.along:
+        plan = json.loads((folder / "houses.json").read_text()) if (folder / "houses.json").exists() else {"map": "map", "surveys": ["none"], "points": "houses.npz", "style": "../../styles.json", "photo": {}}
+        plan.pop("photo")
+        (folder / plan["points"]).parent.mkdir(parents=True, exist_ok=True)
+        np.savez(folder / plan["points"])
+        (folder / plan["style"]).write_text(json.dumps(STYLES))
+        (folder / "houses.json").write_text(json.dumps({**plan, "town": str(game / "town")}))
+        scattered.main(folder / "houses.json", game / "houses")
     if road.along:
         (folder / "shore.json").write_text(json.dumps({"town": str(game / "town"), "level": 0.0, "way": [1, 0]}))
         shore.main(folder / "shore.json", game / "shore.json")
@@ -264,7 +284,7 @@ def judge(road):
     # The same road with a second stretch that lacks its lanes.
     for name, less in (("one", None), ("two", "network.json")):
         shutil.copytree(road.at / "stretches" / name, road.at / "broken" / name, ignore=shutil.ignore_patterns(less or "none"))
-    known = {"side": 2 + side, "line": line, "gate": list(road.spot(line)), "bridge": list(road.spot(sum(DECK) / 2)), "deck": float(road.bank(sum(DECK) / 2)), "sea": side == 1}
+    known = {"side": 2 + side, "line": line, "gate": list(road.spot(line)), "bridge": list(road.spot(sum(DECK) / 2)), "houses": [list(road.spot(t, -30)) for t in HOUSES], "deck": float(road.bank(sum(DECK) / 2)), "sea": side == 1}
     (road.at / "known.json").write_text(json.dumps(known))
 
 

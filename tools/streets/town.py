@@ -111,6 +111,13 @@ class Map:
             self.ways[name] = [nodes[0], *new, nodes[-1]]
         # A correction that hits nothing is a typing mistake or an older map.
         if unused: raise SystemExit("The map has no " + ", ".join(sorted(unused)))
+        # A house whose outline somebody drew anew, corner by corner.
+        for name, ring in self.changes.get("outlines", {}).items():
+            if name not in self.ways: raise SystemExit("The map has no " + name)
+            new = [str(last + 1 + i) for i in range(len(ring))]
+            last += len(ring)
+            self.nodes.update(zip(new, map(tuple, ring)))
+            self.ways[name] = [*new, new[0]]
         # The query brings whole ways, also where they leave the box. What counts is where streets are.
         self.box = None
         # What the extract has only in part.
@@ -120,6 +127,10 @@ class Map:
         south, west, north, east = box
         self.plane = Plane((south + north) / 2, (west + east) / 2)
         self.at = {k: self.plane.metres(*v) for k, v in self.nodes.items()}
+        # A whole outline that was drawn from a picture taken at an angle, by so many metres east and south.
+        for name, by in self.changes.get("shift", {}).items():
+            if name not in self.ways: raise SystemExit("The map has no " + name)
+            for n in set(self.ways[name]) & self.at.keys(): self.at[n] = (self.at[n][0] + by[0], self.at[n][1] + by[1])
         a, b = self.plane.metres(west, north), self.plane.metres(east, south)
         self.box = shapely.box(a[0], a[1], b[0], b[1])
         # Where the town draws the ground. In open country that is less than the whole map.

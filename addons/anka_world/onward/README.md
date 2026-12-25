@@ -22,6 +22,9 @@ func _process(dt):
 	road.follow(dt, camera.position)
 ```
 
+A stretch whose folder has `houses/` from [tools/houses/scattered.py](../../../tools/houses/README.md) shows them in place of the town's plain boxes, each house on one side of the line only. The things to bump into stay the town's.
+Tell them the light with every change of the hour, `road.light(sky + sun * 0.3, to_sun, share_of_lamps)`: stretches that come later hear it too.
+
 ## Why the world moves
 
 Numbers of 32 bits place a thing to a millimetre within some 8 km, and to 3 cm after 400. So every stretch counts metres from its own middle. Whoever goes 16 m over an end is in the next, and in that frame everything
