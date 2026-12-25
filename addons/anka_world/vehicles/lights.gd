@@ -7,7 +7,7 @@ extends Node3D
 ##   saloon ["floor", "seat"]      a bus by night: its finish `saloon` is a lamp then, which lights these finishes
 ##   day false                     a car from before daytime lamps: drl, and by day the tail lamps, are off
 
-const Surroundings := preload("surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const LOW_BEAM := 506.0 / PI
 const IN_RAIN := 32.0 / PI
 const AMBER := Color(1.0, 0.36, 0.02)

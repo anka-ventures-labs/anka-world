@@ -11,7 +11,7 @@ town.materials["ground"] = paving.material("")                                  
 ```
 
 A row: `scan`, `metres` it covers, `low` and `high` (sRGB of its dark and light spots), and if wanted `rough` [dark, light], `contrast`, `relief`, `patches` (how much
-stretches of some metres differ), `joint` [length, width, gap, shift of each course], `stone` [colour of the gap against the stone, difference between stones], `street`, `bands` [[from, to, colour, how much], ...]: pavers of another colour along the road, metres from its edge, four in a table.
+stretches of some metres differ), `drift` {"tint": [1.5, 1.05, 0.95], "metres": 11}: how much more red, green and blue the yellowest stretches of a lawn give back than the greenest, `joint` [length, width, gap, shift of each course], `stone` [colour of the gap against the stone, difference between stones], `street`, `bands` [[from, to, colour, how much], ...]: pavers of another colour along the road, metres from its edge, four in a table.
 
 Ground that has been in use, all of it off unless a row says so:
 

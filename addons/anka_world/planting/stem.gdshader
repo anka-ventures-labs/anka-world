@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode world_vertex_coords;
 // Bark: a scan packed by tools/scan_pack.py in the colour of the real stem, with rings for a palm.
 #include "sway.gdshaderinc"
-#include "../roadside/lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 #include "../environment/foliage.gdshaderinc"
 
 // Without a scan it is smooth.

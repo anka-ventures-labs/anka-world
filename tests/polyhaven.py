@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import polyhaven
 
 CDN = "https://dl.polyhaven.org/file/"
-data = {CDN + n: n.encode() * 9 for n in ("w_diff.jpg", "w_nor.jpg", "w_arm.jpg", "w_disp.png", "w_nor.png", "c.gltf", "c.bin", "c_t.jpg", "s.hdr", "c_alpha.png")}
+data = {CDN + n: n.encode() * 9 for n in ("w_diff.jpg", "w_nor.jpg", "w_arm.jpg", "w_disp.png", "w_nor.png", "c.gltf", "c.bin", "c_t.jpg", "s.hdr", "c_alpha.png", "f.gltf", "f_a.jpg")}
 
 
 def file(name):
@@ -24,6 +24,8 @@ def answer(url):
     return json.dumps({
         "info/wall": {"type": 1, "name": "Wall", "authors": {"B": "All", "A": "All"}, "dimensions": [2100.4, 1999.96]},
         "info/chair": {"type": 2, "name": "Chair", "authors": {"C": "All"}, "dimensions": [500, 500, 900]},
+        "info/fern": {"type": 2, "name": "Fern", "authors": {"C": "All"}},
+        "files/fern": {"gltf": {"2k": {"gltf": file("f.gltf")}}, "Alpha": {"2k": {"jpg": file("f_a.jpg"), "png": file("f_a.jpg")}}},
         "info/sky": {"type": 0, "name": "Sky", "authors": {"D": "All"}},
         "files/wall": {"Diffuse": {"2k": {"jpg": file("w_diff.jpg")}}, "nor_gl": {"2k": {"jpg": file("w_nor.jpg"), "png": file("w_nor.png")}}, "Displacement": {"2k": {"png": file("w_disp.png")}}, "arm": {"2k": {"jpg": file("w_arm.jpg")}}},
         "files/chair": {"gltf": {"2k": {"gltf": {**file("c.gltf"), "include": {"textures/c_t.jpg": file("c_t.jpg"), "c.bin": file("c.bin")}}}}, "seat_alpha": {"2k": {"png": file("c_alpha.png")}}},
@@ -64,6 +66,12 @@ with tempfile.TemporaryDirectory() as work:
     with redirect_stdout(said): polyhaven.restore(folder)
     assert "2 files" in said.getvalue()
     assert (folder / "chair/c.bin").read_bytes() == data[CDN + "c.bin"]
+
+    # Leaves come with the picture that cuts them out, of which the model says nothing.
+    leaves = Path(work) / "leaves"
+    leaves.mkdir()
+    with redirect_stdout(io.StringIO()): polyhaven.get(leaves, ["fern"], "2k")
+    assert (leaves / "fern/textures/fern_alpha_2k.jpg").read_bytes() == data[CDN + "f_a.jpg"] and "textures/fern_alpha_2k.jpg" in json.loads((leaves / "polyhaven.json").read_text())["fern"]["files"]
 
     refuses(lambda: polyhaven.get(folder, ["wall"], "8k"), "no 8k")
     refuses(lambda: polyhaven.get(folder, ["../wall"], "2k"), "not an id")

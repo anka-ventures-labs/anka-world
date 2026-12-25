@@ -1,7 +1,7 @@
 // Rain on ground, walls and stone. A wet surface is darker, because light that enters the film comes back less, and it mirrors at a
 // low angle. Water first fills the pores, then stands in the low places.
 #include "res://addons/anka_world/weather/shelter.gdshaderinc"
-#include "res://addons/anka_world/onward/origin.gdshaderinc"
+#include "res://addons/anka_world/origin.gdshaderinc"
 uniform float wet = 0.0;         // how much water lies, 0 to 1
 uniform float falling = 0.0;     // how hard it rains now
 uniform float seconds = 0.0;

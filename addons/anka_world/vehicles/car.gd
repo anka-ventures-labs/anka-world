@@ -13,7 +13,7 @@ extends Node3D
 ##       car.show_at(dt, camera, {"daylight": rig.day, "rain": rain, "awake": true, "turn": driver.blink()})   # streets/driver.gd
 ##       car.light(rig)
 
-const Bodywork := preload("bodywork.gd")
+const Bodywork := preload("../dressing/bodywork.gd")
 const Folder := preload("folder.gd")
 const Cabin := preload("cabin.gd")
 const Threads := preload("../threads.gd")
@@ -22,7 +22,7 @@ const Chassis := preload("chassis.gd")
 const Lights := preload("lights.gd")
 const Mirrors := preload("mirrors.gd")
 const GlassRain := preload("glass_rain.gd")
-const Surroundings := preload("surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const Wipers := preload("wipers.gd")
 const GroundShade := preload("ground_shade.gdshader")
 const SHADOWLESS := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

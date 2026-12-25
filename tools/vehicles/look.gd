@@ -7,7 +7,7 @@ extends SceneTree
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Bodywork := preload("res://addons/anka_world/vehicles/bodywork.gd")
 const Rig := preload("res://addons/anka_world/lighting/light_rig.gd")
-const Surroundings := preload("res://addons/anka_world/vehicles/surroundings.gd")
+const Surroundings := preload("res://addons/anka_world/surroundings.gd")
 const STREET := 1 << 11     # seen by the paint, not by the camera
 
 

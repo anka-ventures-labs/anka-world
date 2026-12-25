@@ -1,7 +1,7 @@
 // How a plant grown by tools/planting moves, and which of its three forms draws a pixel.
 // COLOR of a corner: how far it leans with the plant, its own phase, how much sky it sees, how it trembles.
 #include "../vegetation/vegetation.gdshaderinc"
-#include "../onward/origin.gdshaderinc"
+#include "../origin.gdshaderinc"
 
 uniform vec3 eye = vec3(0.0);
 // This form is drawn from x to y metres from the eye. Over the last `band` metres before each it trades pixels with the next form.

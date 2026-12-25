@@ -3,7 +3,7 @@ extends Node
 ## A row of the sheet's cabin.mirrors: {part, center, span, yaw, tilt, fov, toe} with angles in degrees and `toe` in radians, 0 for the
 ## one in the middle. The glass itself is the body's <part>_mirror.
 
-const Surroundings := preload("surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const Glass := preload("mirror.gdshader")
 # How far the outer ones look down at the kerb while reversing, radians.
 const DIP := 0.215

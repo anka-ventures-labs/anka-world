@@ -4,11 +4,11 @@ extends Node3D
 ##   lawn.setup(map, Vector4(x, z, width, depth), {"low": Color(...), "high": Color(...)})
 ##   lawn.update(eye)                                        # every frame
 ##
-## With `"turf": "res://..."`, a folder of tools/planting/turf.py, the blades are photographs of scanned grass, short and thin over the picture of the ground, in the mean colour of the ground below: `low` and `high` as the ground's row has them.
+## With `"turf": "res://..."`, a folder of tools/planting/turf.py, the blades are photographs of scanned grass, short and thin over the picture of the ground, in the mean colour of the ground below: `low` and `high` as the ground's row has them, and `drift` as Paving.drift_of() of that row.
 
-const Surroundings := preload("../vehicles/surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const Grove := preload("grove.gd")
-const DEFAULTS := {"spacing": 0.13, "radius": 12.0, "tall": Vector2(0.03, 0.07), "ground": 0.125, "low": Color(0.2, 0.28, 0.1), "high": Color(0.42, 0.5, 0.2), "blades": 7, "turf": "", "worn": 0.35}
+const DEFAULTS := {"spacing": 0.13, "radius": 12.0, "tall": Vector2(0.03, 0.07), "ground": 0.125, "low": Color(0.2, 0.28, 0.1), "high": Color(0.42, 0.5, 0.2), "blades": 7, "turf": "", "worn": 0.35, "drift": Vector4.ZERO}
 const TURF := {"spacing": 0.08, "radius": 12.0}
 var material := ShaderMaterial.new()
 var _tiles: Array[MultiMeshInstance3D] = []
@@ -28,6 +28,7 @@ func setup(map: Texture2D, town: Vector4, more := {}) -> void:
 	material.set_shader_parameter("lawn", map)
 	material.set_shader_parameter("town", town)
 	for key in ["spacing", "radius", "tall", "ground", "low", "high"]: material.set_shader_parameter(key, p[key])
+	material.set_shader_parameter("tinge", p.drift)
 	var n := ceili(p.radius / p.spacing)
 	# In sixteen parts, so that those behind the eye are not drawn.
 	var part := ceili(n * 2 / 4.0)

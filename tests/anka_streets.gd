@@ -250,6 +250,8 @@ func driving(town: Town, name: String, count: int, more: Array) -> void:
 
 
 # Far more than fit. Somebody always gets on.
+# Four minutes with forty-five cars. That not all of them stand at once says little: where cars may drive into a junction that they cannot leave, one or two of them always find a way. So those are counted that have stood for
+# half a minute at the end. With that fault there are 8, without it none.
 func crowded(town: Town, name: String) -> void:
 	var net := town.network()
 	var last := []
@@ -265,12 +267,14 @@ func crowded(town: Town, name: String) -> void:
 		traffic.fill(45, [{}])
 		var jam := 0.0
 		var worst := 0.0
-		for i in 20 * (600 if go == 0 else 20):
+		for i in 20 * (240 if go == 0 else 20):
 			traffic.step(0.05)
 			jam = jam + 0.05 if traffic.vehicles.all(func(v): return v.away or v.v < 0.1) else 0.0
 			worst = maxf(worst, jam)
 			if i == 399: last.append(traffic.vehicles.map(func(v): return [v.lane, v.s, v.v]))
 		check(worst < 45.0, name + ": %d cars all stand for %.0f s" % [traffic.vehicles.size(), worst])
+		var stuck := traffic.vehicles.filter(func(v): return not v.away and v.get("still", 0.0) > 30.0).size()
+		check(stuck <= 4, "%s: %d of %d cars have stood for half a minute" % [name, stuck, traffic.vehicles.size()])
 	check(last[0] == last[1], name + ": the same traffic again")
 
 

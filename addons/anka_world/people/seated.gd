@@ -11,7 +11,7 @@ extends MeshInstance3D
 ## Somebody who walks, or is seen from close by, needs person.gd.
 
 const Painted := preload("seated.gdshader")
-const Bodywork := preload("../vehicles/bodywork.gd")
+const Bodywork := preload("../dressing/bodywork.gd")
 
 # Folder -> mesh, look and seat. One of each, however many drive.
 static var _seen := {}

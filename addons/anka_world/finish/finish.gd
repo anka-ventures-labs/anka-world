@@ -30,7 +30,7 @@ const Lamps := preload("../roadside/lamps.gd")
 const Spread := preload("../roadside/spread.gd")
 const Debris := preload("../vegetation/debris.gd")
 const Still := preload("../environment/still.gd")
-const Surroundings := preload("../vehicles/surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const SWEPT := 16.0
 const LIGHT := {"shade_trees": 35.0, "near": 14.0, "mid": 60.0, "fronts": 45.0, "shade": 18.0, "lamps": 5, "small": 0.5, "mirror": []}
 const FULL := {"shade_trees": 80.0, "near": 28.0, "mid": 100.0, "fronts": 90.0, "shade": 40.0, "lamps": 14, "small": 1.0, "mirror": [22.0, 200.0, 1.2]}
@@ -434,7 +434,7 @@ func furnish(footing: RefCounted) -> void:
 		var row: Dictionary = how.ground.rows.grass
 		var at: Array = book.maps.town_near
 		add_child(lawn)
-		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high)})
+		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high), "drift": Paving.drift_of(row)})
 
 
 ## Who is in the streets, for streets/life.gd: what the pack says of it, with the cars, bikes and people that lie in the place's assets. `without`: a car

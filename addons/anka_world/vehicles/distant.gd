@@ -11,7 +11,7 @@ extends Node3D
 ##
 ## Whoever stands need not be put again each frame: what is said between hold(folder, id) and done() stays, until let(id) or the next hold.
 
-const Surroundings := preload("surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const Threads := preload("../threads.gd")
 const Folder := preload("folder.gd")
 const Look := preload("distant.gdshader")

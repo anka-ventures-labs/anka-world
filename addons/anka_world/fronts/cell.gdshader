@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
 // A cell of a front as geometry. Vertices are shares of the cell's size plus metres: see cells.gd.
 #include "front.gdshaderinc"
-#include "../roadside/lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 
 varying vec3 v_cell;          // where in the cell, metres
 varying vec3 v_size;

@@ -407,6 +407,7 @@ fi
 fi
 if part country; then
 python3 tests/shader_names.py
+python3 tests/circles.py
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/null && [ -d tools/streets/node_modules ]; then
   python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
   python3 tests/scanned_plants.py "$work" >"$work/scanned.log" 2>&1 || { cat "$work/scanned.log"; exit 1; }

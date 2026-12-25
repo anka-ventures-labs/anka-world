@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, world_vertex_coords, diffuse_lambert;
 // Leaves of a plant grown by tools/planting: pictures of twigs or fronds, lit through and shaded by their depth in the crown.
 #include "sway.gdshaderinc"
-#include "../roadside/lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 #include "../environment/foliage.gdshaderinc"
 
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;

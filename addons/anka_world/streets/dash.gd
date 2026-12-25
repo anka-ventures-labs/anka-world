@@ -6,7 +6,7 @@ extends Node2D
 ##   dash.show_now({"hour": clock.hour, "music": radio.line()})  # every frame. Draws only when something has changed
 ##   ride.show_at(dt, camera, {"page": dash.page()})             # so that the picture lights the cabin
 
-const Surroundings := preload("../vehicles/surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const LIT := Color("25c26b")
 const ACCENT := Color("2d82f2")
 

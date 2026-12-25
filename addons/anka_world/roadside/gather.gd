@@ -9,7 +9,7 @@ extends Node3D
 ##   gather.follow(eye)          # every frame. Squares are put together on another thread, one at a time
 ##   gather.fill(eye)            # or all at once, behind a curtain
 
-const Surroundings := preload("../vehicles/surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const Threads := preload("../threads.gd")
 const SIDE := 32.0
 

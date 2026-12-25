@@ -52,7 +52,7 @@ On a processor that draws in software the whole of it took a third of the quick 
 `land` is what the ground around sends back. `finish.land()` reckons it from the tones and the room of what lies in a town.
 
 `rig.depth("full")` adds shade where things meet and light that they throw at each other, out of what is on the screen. Nobody has it unasked, but `finish.sky()` asks for its places. `"both"` adds a finer second shade, `"light"` and `"none"` have nothing. Call `rig.aboard(true)` while
-the eye sits where light is worked out in another way, as car.gd does. What is behind the eye or hidden throws nothing, so shade changes a little at the rim of the picture. Glass and other clear things get none.
+the eye sits where light is worked out in another way, as car.gd does. It fades with `rig.day` and is off by night. What is behind the eye or hidden throws nothing, so shade changes a little at the rim of the picture. Glass and other clear things get none.
 
 `bounce_day` is the light that sunlit surroundings send back into the shade. Under cloud the rig dims it and turns it grey.
 

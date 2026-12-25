@@ -8,7 +8,7 @@ shader_type spatial;
 // and at night by the car's own light lines and screen. All in body metres.
 render_mode cull_disabled;
 #include "../interior/windows.gdshaderinc"
-#include "../roadside/lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 uniform vec3 pigment : source_color = vec3(.1);
 uniform float metal : hint_range(0, 1);
 uniform float rough : hint_range(0, 1) = .6;

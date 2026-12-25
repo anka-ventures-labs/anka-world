@@ -5,13 +5,13 @@ A road longer than one place, driven without a stop and without a curtain. `tool
 - `road.gd`: which stretches are there. It reads the next one on another thread when somebody comes within 3 km, lets one go that lies 4.2 km behind, and moves the whole world back when somebody drives over an end.
 - `stretch.gd`: one of them, out of its folder: ground, streets, bridges, sea, plants, those who stand there. A place of one stretch can use it alone.
 - `grown.gd`: what grows on all that are there, told as one ground, so that one pair of thickets does for the whole road.
-- `origin.gdshaderinc`: patterns that stay where they are while the numbers change under them.
+- `../origin.gdshaderinc`: patterns that stay where they are while the numbers change under them.
 
 ```gdscript
 road.look = {"scans": scans, "ground": {...}, "sea": {...}, "plants": {...}, "hills": [...], "finishes": {...}, "bridges": {...}, "bind": rig.bind}
 add_child(road)
 road.open("res://data/road.json", "res://data/stretches")
-road.start("bixby", at)                                  # behind a curtain
+road.start("bixby", at, 1200.0)                          # behind a curtain. What lies further off than that comes while one plays
 road.moved.connect(func(by):                             # everything of your own that has a place
 	walker.ground = road.here.town.footing
 	walker.carry_over(by)
@@ -28,7 +28,8 @@ Numbers of 32 bits place a thing to a millimetre within some 8 km, and to 3 cm a
 moves by `moved(by)`: cars, walkers, rain, sounds, plants. `by` is a whole number of metres and of 192, so tiles, sections and dice for plants fall where they fell before. Whatever keeps a place of its own has a
 `carry_over(by)`: `streets/ride.gd`, `traffic.gd`, `driver.gd`, `fleet.gd`, `walking/walker.gd`, `weather/rain.gd`, `audio/voices.gd`, `passes.gd`, `calls.gd`, `coast_sound.gd`, `planting/thicket.gd`. A new system needs one too.
 
-A saved game names the stretch beside the place. `start()` in a running game, to load one or to look at another place, may let go of the town that a ride still stands in. Carry the ride over afterwards, as in
+A saved game names the stretch beside the place. Read it before anything is built and start there at once: a place that is built where the game begins and then where it was saved takes twice as long.
+`start()` in a running game, to load one or to look at another place, may let go of the town that a ride still stands in. Carry the ride over afterwards, as in
 `moved`, with `by` from the old `origin` to the new one. If `start()` returns false, nothing has changed: tell `keep.refuse(slot, why)`, or the next save overwrites a game that only lacks its stretch.
 
 ## What was measured
