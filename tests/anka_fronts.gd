@@ -51,6 +51,9 @@ func _initialize():
 	for i in range(3, how.size(), 4): slots[int(how[i])] = true
 	check(slots.size() == 2, "a sail of one tone")
 	var recess := {"deep": 2.0, "sill": 0.1, "head": 1.0}
+	# Two lights across and three up are one bar and two, and each is seen from the front only.
+	var bars := Cells.mesh(recess.merged({"lights": 2, "lights_up": 3}))
+	check(bars.surface_get_array_index_len(0) - Cells.mesh(recess).surface_get_array_index_len(0) == 3 * 6, "a window has other bars than it was asked for")
 	var open_ := Cells.mesh(recess.merged({"cheeks": 0}))
 	faces("recess", open_)
 	check(Cells.mesh(recess).surface_get_array_index_len(0) - open_.surface_get_array_index_len(0) == 12, "a recess keeps its cheeks")

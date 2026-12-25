@@ -44,6 +44,7 @@ var folder := ""
 var here: Stretch
 ## All that are there, by id.
 var stretches := {}
+var _lit := []
 ## Where the world's zero lies on the road's map.
 var origin := Vector2i.ZERO
 var grown := Grown.new()
@@ -235,6 +236,12 @@ func onward(step := 1) -> Vector3:
 	return Vector3(at.x, here.land.height_at(at.x, at.z), at.z)
 
 
+## How the houses of all stretches are lit, also of those that come later: stretch.gd, light().
+func light(outside: Vector3, sun: Vector3, lit: float) -> void:
+	_lit = [outside, sun, lit]
+	for one: Stretch in stretches.values(): one.light(outside, sun, lit)
+
+
 func _exit_tree() -> void:
 	if _task >= 0:
 		Threads.finish(_task)
@@ -295,6 +302,7 @@ func _join(got: Dictionary) -> bool:
 		return false
 	one.lie(origin)
 	stretches[one.id] = one
+	if _lit: one.light(_lit[0], _lit[1], _lit[2])
 	one.town.footing.elsewhere = _street
 	# Nobody sees it before its ground is whole.
 	one.visible = false
