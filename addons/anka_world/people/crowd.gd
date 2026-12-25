@@ -9,7 +9,7 @@ extends Node3D
 ## `phase` is the share of the clip that has gone by. For a walk, add metres walked / travel("walk", who), and the soles do not
 ## slide. People look along -Z and stand on their origin. Nobody casts a shadow past `shade` metres.
 
-const Surroundings := preload("../vehicles/surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const Pictures := preload("../pictures.gd")
 const Look := preload("crowd.gdshader")
 const FAR := 26.0

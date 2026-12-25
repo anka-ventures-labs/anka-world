@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_lambert, specular_schlick_ggx;
 // A strip of a front from afar: one quad on which each cell is worked out, with the depth of its opening.
 #include "front.gdshaderinc"
-#include "../roadside/lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 
 varying vec3 v_size;
 varying flat ivec2 v_what;    // palette, kind

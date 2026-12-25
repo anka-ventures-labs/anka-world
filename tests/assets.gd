@@ -1,6 +1,6 @@
 extends SceneTree
 # Opens every shared asset the way a place would, and checks that each carries its credits.
-const Bodywork := preload("res://addons/anka_world/vehicles/bodywork.gd")
+const Bodywork := preload("res://addons/anka_world/dressing/bodywork.gd")
 const Cabin := preload("res://addons/anka_world/vehicles/cabin.gd")
 const Car := preload("res://addons/anka_world/vehicles/car.gd")
 const Distant := preload("res://addons/anka_world/vehicles/distant.gd")

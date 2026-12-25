@@ -8,7 +8,7 @@ extends Node3D
 ##   post.part("lead", not charging)      # a part of it that comes and goes
 ##   post.light(rig.night)
 
-const Bodywork := preload("../vehicles/bodywork.gd")
+const Bodywork := preload("../dressing/bodywork.gd")
 
 var body := Bodywork.new()
 var sheet: Dictionary

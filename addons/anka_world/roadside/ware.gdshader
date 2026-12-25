@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_back;
-#include "lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 #include "../environment/field.gdshaderinc"
 // Painted and bare metal, plastic, concrete and timber of street furniture, in the colour of each corner.
 // COLOR.a is roughness. Below 0.02 it is the glass of a lamp and shines by `lit`. Below 0.3 it is bare metal.

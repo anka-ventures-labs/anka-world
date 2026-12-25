@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_schlick_ggx;
 #include "../lighting/air.gdshaderinc"
 #include "surface.gdshaderinc"
-#include "../onward/origin.gdshaderinc"
+#include "../origin.gdshaderinc"
 
 // Slopes of one square of wind sea in red and green, its height in blue. Made by sea.gd.
 uniform sampler2D ripples : filter_linear_mipmap_anisotropic, repeat_enable;

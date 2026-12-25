@@ -1,5 +1,5 @@
 shader_type spatial;
-#include "lamplight.gdshaderinc"
+#include "../lamplight.gdshaderinc"
 // Pictures of things on trays, or menus on boards: `count` of them below each other, and INSTANCE_CUSTOM.x says which one a copy shows.
 uniform sampler2D picture : source_color, filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;
 uniform float count = 1.0;

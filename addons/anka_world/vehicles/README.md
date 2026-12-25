@@ -39,14 +39,14 @@ By night a cabin gets the town's light from the rig, and the street lamps' if th
 | `folder.gd` | What a folder holds, and what it takes from another car's |
 | `distant.gd` | Any number of vehicles some way off at one draw a folder, each with its own paint, lamps and number, from the light copies that `tools/vehicles/far.py` makes |
 | `../streets/fleet.gd` | Such cars for everything that `streets/traffic.gd` moves |
-| `bodywork.gd`, `paint`, `trim`, `glazing`, `lamp` | Finishes by name, from the sheet |
-| `cabin.gd`, `upholstery` | The light that comes in through the glass, seats, steering wheel, screen |
+| `../dressing/` | Finishes by name, from the sheet: paint, trim, glass, lamps, seats. `bodywork.gd` here only leads there |
+| `cabin.gd` | The light that comes in through the glass, seats, steering wheel, screen |
 | `ground_shade` | The dark under it that no shadow map gives a car in the shade of a house. `car.under`, by itself |
 | `lights.gd` | Daytime lamps, low beam with its cut-off, brake lamps, indicators and their light on the road |
 | `distant.gd`, `distant_plate` | All cars of a folder that are some way off in one draw, with paint, lamps and number. `fleet.gd` uses it |
 | `mirrors.gd` | Live mirrors for whoever sits inside, one drawn each frame |
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
-| `chassis.gd`, `surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
+| `chassis.gd`, `../surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
 | `drive.gd`, `contact.gd`, `way_back.gd` | How it moves, what a knock does, how it gets back to a lane |
 
 ## What the sheet holds

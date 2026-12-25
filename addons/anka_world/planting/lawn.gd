@@ -6,7 +6,7 @@ extends Node3D
 ##
 ## With `"turf": "res://..."`, a folder of tools/planting/turf.py, the blades are photographs of scanned grass, short and thin over the picture of the ground, in the mean colour of the ground below: `low` and `high` as the ground's row has them.
 
-const Surroundings := preload("../vehicles/surroundings.gd")
+const Surroundings := preload("../surroundings.gd")
 const Grove := preload("grove.gd")
 const DEFAULTS := {"spacing": 0.13, "radius": 12.0, "tall": Vector2(0.03, 0.07), "ground": 0.125, "low": Color(0.2, 0.28, 0.1), "high": Color(0.42, 0.5, 0.2), "blades": 7, "turf": "", "worn": 0.35}
 const TURF := {"spacing": 0.08, "radius": 12.0}
