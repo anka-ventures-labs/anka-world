@@ -72,7 +72,10 @@ def side(top):
 def tail(top):
     """The gate's upper half: the glass and its black frame, from the lid's edge up to the spoiler's underside."""
     lo = top[:int(np.argmax(top[:, 2] < 1.70))]; hi = A([(0, 1.440, 1.668), (.2, 1.438, 1.662), (.4, 1.428, 1.640), (.50, 1.424, 1.636), (.545, 1.416, 1.632)])
-    a, b = resample(lo, 40), resample(hi, 40); rows = [a * (1 - t) + b * t + np.outer(np.full(40, 4 * t * (1 - t)), [0, .010, .014]) for t in np.linspace(0, 1, 7)]
+    a, b = resample(lo, 40), resample(hi, 40)
+    # Glass mirrors every wobble of the edges it is hung between: both as one even bow across the car.
+    for q in (a, b): x = q[:, 0] / q[-1, 0]; m = np.stack([x ** 0, x ** 2, x ** 4], 1); q[:, 1:] = m @ np.linalg.lstsq(m, q[:, 1:], rcond=None)[0]
+    rows = [a * (1 - t) + b * t + np.outer(np.full(40, 4 * t * (1 - t)), [0, .010, .014]) for t in np.linspace(0, 1, 7)]
     return outward_from(table(rows, np.linspace(0, 1, 5), np.linspace(0, 1, 9), 50, 90), A([0, 1.1, .8]))
 
 

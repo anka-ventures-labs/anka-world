@@ -1305,3 +1305,5 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   is all folds, has 163,000 instead of 135,000.
 - **The Limo Green and its taxi have calmer doors and tails.** The hull went through every traced line and mirrored what each was off by, and had a soft ridge down the middle of the car. Its `shape.py` says how stiff doors and ends are now.
 - **The Kia Morning, the Hyundai Grand i10 and the Minio Green with its taxi likewise.** 100,000 triangles instead of 93,000, 112,000 instead of 97,000 and 87,000 instead of 92,000. The Minio is 15 mm shorter, nearer to its published length.
+- **The VF 6 has a new tail.** Its outline from the side had been taken for the middle of the car though it shows the corner. It is up to 5 cm different, its worst miss in that photograph is 17 mm instead of 42, and it mirrors evenly. 146,000
+  triangles instead of 170,000. Its recipe can be built again: `Creased` broke every class derived from it that had heights of its own.

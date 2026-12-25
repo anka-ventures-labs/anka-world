@@ -385,6 +385,20 @@ print("PASS a sheet that touches outlines")
 door = Sheet(np.linspace(0, 1, 6), np.linspace(0, 0.6, 5), lambda u, v: np.c_[0.9 - 0.1 * (v - 0.3) ** 2, v + 0.4, u], 160, 90)
 lay_ = panels.Flat(door)
 fold = crease.Creased(door, [dict(line=lay_.to(np.linspace(0.1, 0.9, 9), np.full(9, 0.3)), high=[0.008] * 7 + [0.004, 0], wide=(0.1, 0.2), sharp=0.002)])
+
+
+class Bulged(crease.Creased):
+    """As some recipes do: heights of its own, and its parent's __init__ never called."""
+
+    def __init__(self, sheet):
+        self.base, self.flat0 = sheet, crease.Flat(sheet)
+        self.grid()
+
+    def rise(self, p):
+        return np.full(len(p), 0.005)
+
+
+assert np.allclose(np.linalg.norm(Bulged(door).P - door.P, axis=-1), 0.005, atol=1e-6), "a surface derived from Creased stands where its own heights put it"
 u, v = np.full(5, 0.4), np.array([0.05, 0.295, 0.3, 0.305, 0.45])
 up = np.linalg.norm(fold.eval(u, v) - door.eval(u, v), axis=1)
 assert np.allclose(up[[0, 2, 4]], [0, 0.008, 0], atol=2e-4), up

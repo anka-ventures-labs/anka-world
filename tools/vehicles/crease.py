@@ -25,6 +25,8 @@ from .panels import Flat
 
 
 class Creased:
+    table = None  # a recipe may derive from this with heights of its own and never call __init__
+
     def __init__(self, sheet, folds, table=None):
         self.base, self.flat0, self.folds, self.table = sheet, Flat(sheet), [], None
         for q in folds:

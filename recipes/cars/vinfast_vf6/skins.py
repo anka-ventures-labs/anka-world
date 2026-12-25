@@ -28,10 +28,19 @@ def from_wall(s, y, r):
 soft = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 # The tail's middle section, as distance behind z = 2.035: marks (badge, plate, sensors, reflector) and the outline in the side view.
 # Smooth between two folds, sharp at them.
-TAIL_PARTS = [[(.25, -.06), (.295, -.012), (.318, .000), (.336, .003)], [(.336, .003), (.349, -.039), (.352, -.041), (.40, -.037), (.436, -.029)], [(.436, -.029), (.456, .034)], [(.456, .034), (.50, .048), (.565, .055)], [(.565, .055), (.62, .040), (.668, .021)],
-    [(.668, .021), (.70, .008), (.76, -.003), (.83, -.008), (.897, -.008)], [(.897, -.008), (.905, .034)], [(.905, .034), (.913, .043), (.928, .046), (.948, .038), (.985, .009), (1.022, -.020)], [(1.022, -.020), (1.066, -.006)], [(1.066, -.006), (1.112, -.012)],
-    [(1.112, -.012), (1.128, -.032), (1.146, -.062), (1.166, -.102), (1.190, -.158), (1.215, -.225)]]
-_t = [(y, float(PchipInterpolator(*A(q).T)(y))) for q in TAIL_PARTS for y in np.arange(q[0][0], q[-1][0], .002)] + [TAIL_PARTS[-1][-1]]
+TAIL_PARTS = [[(.25, -.06), (.295, -.012), (.318, .000), (.336, .003)], [(.336, .003), (.350, -.040)], [(.350, -.040), (.40, -.037), (.436, -.029)], [(.436, -.029), (.456, .034)],
+    [(.456, .034), (.50, .048), (.565, .055)], [(.565, .055), (.62, .040), (.668, .021)], [(.668, .021), (.70, .008), (.76, -.003), (.83, -.008), (.897, -.008)], [(.897, -.008), (.905, .034)],
+    [(.905, .034), (.913, .043), (.928, .046), (.948, .038)], [(.948, .038), (.985, .009), (1.022, -.020)], [(1.022, -.020), (1.066, -.006)], [(1.066, -.006), (1.112, -.012)],
+    [(1.112, -.012), (1.138, -.020), (1.158, -.042), (1.182, -.080), (1.209, -.135), (1.224, -.165), (1.250, -.225)]]      # this last one from the outline, 6 to 10 cm behind where it touches the corner
+
+
+def bow(part):
+    """One even bend from fold to fold, as near as it gets to the marks between them. A curve through all of them changes its bend every few centimetres, and paint shows that before it shows 4 mm."""
+    q = A(part); (a, p), (b, r) = q[0], q[-1]; straight = lambda y: p + (r - p) * (y - a) / (b - a); k = (q[:, 0] - a) * (q[:, 0] - b); c = k @ (q[:, 1] - straight(q[:, 0])) / max(k @ k, 1e-12)
+    return lambda y: straight(y) + c * (y - a) * (y - b)
+
+
+_t = [(y, float(bow(q)(y))) for q in TAIL_PARTS for y in np.arange(q[0][0], q[-1][0], .002)] + [TAIL_PARTS[-1][-1]]
 TAIL = A(_t)
 NOSE = A([(.20, -.04), (.245, .004), (.258, .020), (.273, .024), (.300, .008), (.36, -.008), (.50, .000), (.65, .006), (.72, .000), (.78, -.03), (.90, -.10)])
 
@@ -52,7 +61,8 @@ FLANK = PchipInterpolator([.10, .25, .295, .336, .40, .456, .50], [-.06, -.06, -
 
 def pressed(s, y, sharp=False, vee=False):
     tail = VEE(y) if vee else np.interp(y, *TAIL.T) if sharp else np.interp(y, _y, BLUNT); nose = np.interp(y, _y, NOSE_BLUNT); a = s / TURN; b = (S3 - s) / TURN; tail = np.where(y < .50, tail + (FLANK(np.clip(y, .10, .50)) - tail) * soft(np.radians(37), np.radians(45), a), tail)
-    up = 1 - (lambda t: soft(np.radians(44), np.radians(66), a) * t + soft(np.radians(40), np.radians(58), a) * (1 - t))(soft(.90, 1.02, y)); low = 1 - soft(np.radians(54), np.radians(78), a); k = np.where(y < .60, low, np.where(y > .68, up, low + (up - low) * (y - .60) / .08))
+    up = 1 - (lambda t: soft(np.radians(44), np.radians(66), a) * t + soft(np.radians(40), np.radians(58), a) * (1 - t))(soft(.90, 1.02, y)); t = soft(1.11, 1.16, y); up = up * (1 - t) + (1 - soft(np.radians(56), np.radians(84), a)) * t      # beside the glass the tail leans forward as far as its corner
+    low = 1 - soft(np.radians(54), np.radians(78), a); k = np.where(y < .60, low, np.where(y > .68, up, low + (up - low) * (y - .60) / .08))
     shelf = soft(.625, .57, y) * .060 * soft(np.radians(25), np.radians(42), a) * (1 - soft(np.radians(54), np.radians(76), a)) * soft(.25, .4, y) * soft(.80, .72, y)     # the bumper stands out further from the lamp's corner than in the middle
     return (tail * k + shelf) * (s < S1) + nose * (1 - soft(np.radians(35), np.radians(70), b)) * (s > S2)
 
@@ -101,12 +111,37 @@ def rough(s, y):
 # only their ends and marks count. The others count along their whole length.
 WHOLE = dict(belt=.5, clad=.25, sill=.2, arch_f=.25, arch_r=.4, door_a=.4, door_b=.4, door_c=.4, gap_q=.5, gap_f=.3, hood_s=.7, gate=1, tail_low=2, facet=1, lamp_o=1, lamp_b=.6, lamp_s=1, lampP_b=.4, bar_bq=1, bar_lv=.5, grille=.1)
 MORE = dict(brR=1, brb=1, rfR=1, siR=1, soR=1, vf0=1, vf1=1, gcR=4, gbR=1, sfR=1, hpR=0, blkR=1, bfb=1, fpR=0, hf0R=.1, hf1R=.1, hr0R=.1, hr1R=.1, bar_rR=1, bar_fR=1)
-# Places read off the outline in the side view, where the sight line grazes the tail's corner near x = .62 and the nose near x = .35: (x, y, z).
-Z0 = [(.62, y, z) for y, z in ((1.10, 2.155), (1.061, 2.162), (1.014, 2.128), (.959, 2.181), (.924, 2.218), (.890, 2.224))]
-Z0 += [(.68, y, z) for y, z in ((.508, 2.250), (.445, 2.250), (.361, 2.205), (.304, 2.170), (.259, 2.140))]
-Z0 += [(.35, y, z) for y, z in ((.731, -2.133), (.689, -2.14), (.547, -2.142), (.427, -2.161), (.371, -2.162), (.30, -2.153), (.23, -2.192), (.201, -2.179))]
+# The tail's outline in the side view, as pixels of right.jpg from the glass down to the bumper's lower edge, and how far from the middle of the car the sight line touches it there. It is
+# never the middle: the camera stood level with the rear doors, so the corner hides the middle. `python3 skins.py touch` says where it is on the finished wall and what is missed.
+TOUCH = [(388, 895, .60), (371, 904, .59), (340, 920, .57), (314, 934, .56), (297, 946, .55), (288, 956, .55), (281, 959, .54), (273, 970, .55), (272, 976, .55), (275, 983, .55), (282, 996, .56), (289, 1012, .57), (289, 1016, .57), (275, 1032, .58),
+    (262, 1043, .60), (243, 1062, .62), (240, 1071, .64), (239, 1084, .66), (251, 1110, .68), (260, 1124, .68), (264, 1144, .67), (271, 1163, .66), (271, 1172, .63), (268, 1182, .62), (253, 1207, .62), (247, 1224, .62), (247, 1242, .62), (248, 1248, .62),
+    (238, 1268, .62), (224, 1292, .64), (223, 1316, .65), (225, 1344, .65), (242, 1379, .68)]
 _c = CAMS["right"].place
-GRAZE = [tuple(_c + (A([0, y, z]) - _c) * (1 - x / _c[0])) for x, y, z in Z0]      # y, z: where the sight line meets the middle of the car
+
+
+def met(clicks):
+    """The places in space of rows (pixel, pixel, distance from the middle of the car) on the outline in the side view."""
+    q = A(clicks, float); d = CAMS["right"].sight(q[:, :2]); return _c + d * ((q[:, 2] - _c[0]) / d[:, 0])[:, None]
+
+
+GRAZE = [tuple(q) for q in met(TOUCH)]
+# Lower down and at the nose near x = .35 the same, noted as (x, y, z) with y, z where the sight line meets the middle of the car.
+Z0 = [(.68, y, z) for y, z in ((.445, 2.250), (.361, 2.205), (.304, 2.170), (.259, 2.140))]
+Z0 += [(.35, y, z) for y, z in ((.731, -2.133), (.689, -2.14), (.547, -2.142), (.427, -2.161), (.371, -2.162), (.30, -2.153), (.23, -2.192), (.201, -2.179))]
+GRAZE += [tuple(_c + (A([0, y, z]) - _c) * (1 - x / _c[0])) for x, y, z in Z0]
+
+
+def seen_right(q, edge, till, one=1):
+    """A line that runs level, or up beside the glass, is measured badly in depth by the views from behind. The side view tells it: each place slides along the rear view's sight line until it lies on `edge` there.
+    Places from `till`[1] on stay, those up to `till`[0] go all the way; the two are x, or with `one` = 2 heights from above."""
+    edge = A(edge, float); edge = edge[np.argsort(edge[:, 1])]; c = CAMS["rear"].place; way = (q - c) / np.abs(q - c)[:, 2:]; t = np.linspace(-.02, .09, 111)
+    far = np.stack([np.abs((lambda a: a[:, 0] - np.interp(a[:, 1], edge[:, 1], edge[:, 0]))(CAMS["right"].project(q - way * u)[0])) for u in t], 1)
+    t = t[far.argmin(1)] * (soft(till[1], till[0], q[:, 0]) if one == 1 else soft(till[1], till[0], q[:, 1])); i = np.argsort(q[:, one - 1]); t[i] = gaussian_filter(t[i], 6, mode="nearest"); return q - way * t[:, None]
+
+
+LINES["tail_low"] = seen_right(LINES["tail_low"], [(247, 1224), (248.2, 1246.5), (251.2, 1261.2), (258.5, 1272.9), (268.8, 1283.2), (280.6, 1290), (293.8, 1295.9), (304.1, 1297.1)], (.74, .80))
+LINES["gate"] = seen_right(LINES["gate"], [(281, 959), (297, 946), (314, 934), (339, 920), (366, 907), (389, 897), (393, 895)], (1.16, 1.12), 2)
+
 
 def places():
     P, w = [], []
@@ -114,7 +149,9 @@ def places():
         q = LINES[n]; q = q[q[:, 2] > -1.79] if n == "arch_f" else q; P.append(q[::4]); w += [k] * len(q[::4])
     for n, k in MORE.items():
         if k: P.append(MARKS[n][None]); w.append(k)
-    P.append(A(GRAZE)); w += [4] * len(GRAZE)
+    P.append(A(GRAZE)); w += [30] * len(GRAZE)      # the outline is read to a pixel, 1.6 mm; most lines here are 10 to 40 mm unsure in depth
+    # Under the glass nothing is measured between the middle and the corner, and a thin plate bulges where it is left alone. Inferred: one even bow.
+    q = A([(x, y, 2.035 + np.interp(y, *TAIL.T) * (1 - (x / X) ** 2) + (Z - 2.035) * (x / X) ** 2) for X, y, Z in GRAZE[:6] for x in (.15, .3, .45)]); P.append(q); w += [2] * len(q)
     # The quarter panel's upper edge beside the black panel, and its shoulder and the bumper's flank as the rear view shows them against the background.
     q = A([(.678, 1.238, 1.32), (.660, 1.234, 1.46), (.640, 1.228, 1.62)]); P.append(q); w += [2] * 3
     for p, z in (([(1020, 750), (1100, 800), (1170, 845)], 1.52), ([(1215, 960), (1240, 1030), (1270, 1130), (1285, 1250)], 1.40), ([(1290, 1660), (1270, 1820), (1230, 1950), (1180, 2060)], 1.80)):
@@ -133,7 +170,7 @@ def places():
 
 
 hold2 = lambda w: np.sqrt(w)[:, None]
-SMOOTH = float(os.environ.get('SMOOTH', .05))
+SMOOTH = float(os.environ.get('SMOOTH', .12))      # more misses the lines by more, less shows each of their errors in the paint: .05 gives 4.5 mm in the median, .15 5.5, 1 gives 8
 
 
 def wall():
@@ -199,9 +236,19 @@ def band():
     reach = wall(); return Wall(reach), reach
 
 
+def touch(S):
+    """For each place of TOUCH where its sight line comes nearest to the wall, and how many millimetres it passes outside it there (less than 0: it runs through the wall)."""
+    x = np.linspace(.15, .86, 143)
+    for px, py, _ in TOUCH:
+        p = met(np.c_[np.full(143, px), np.full(143, py), x]); q = to_wall(p); r = map_coordinates(S.field, [(q[:, 0] - S.at[0]) / S.d[0], (np.clip(q[:, 1], .17, 1.29) - S.at[1]) / S.d[1]], order=3, mode="nearest", prefilter=False)
+        j = int(np.argmin(q[:, 2] - r)); print((px, py, round(float(x[j]), 2)), "height", round(float(p[j, 1]), 3), "off", round(float(q[j, 2] - r[j]) * 1e3, 1), "mm")
+
+
 if __name__ == "__main__":
     import pickle
-    S, reach = band(); pickle.dump(S, open(WORK / "band.pkl", "wb"))
+    S, reach = band()
+    if "touch" in sys.argv: touch(S); raise SystemExit
+    pickle.dump(S, open(WORK / "band.pkl", "wb"))
     P, w = places(); d = S.foot(P)[2]; print("places", len(P), "median mm", round(np.median(d) * 1e3, 1), "95%", round(np.percentile(d, 95) * 1e3, 1), "max", round(d.max() * 1e3, 1))
     i = np.argsort(-d)[:12]; print(np.c_[P[i], d[i] * 1e3].round(3).tolist())
     print("width", S.P[:, 0].max() * 2, "length", S.P[:, 2].min(), S.P[:, 2].max(), S.P[:, 2].max() - S.P[:, 2].min())
