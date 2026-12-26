@@ -27,6 +27,7 @@ class Place:
         self.at, self.size = ((-120, -90), (241, 181)) if self.bluff else ((1000, 400), (221, 201))       # across, down
         self.lon, self.lat = (-118.7, 34.04) if self.bluff else (20.1, -33.9)
         self.metres = [111320 * math.cos(math.radians(self.lat)), 110900]
+        self.cloud = None
         self.dense = 14 if self.bluff else 7
         x, z = self.at
         self.road = [(x - 40, z + 150), (x + 300, z + 150)] if self.bluff else [(x + 40, z - 40), (x + 40, z + 300)]
@@ -66,9 +67,15 @@ class Place:
         """What lidar.fetch would bring of it."""
         assert address == "invented"
         (w, s, e, n), (east, north) = boxes[0], self.metres
-        x0, x1 = (self.at[0] + (v - self.lon) * east for v in (w, e))
-        z1, z0 = (self.at[1] - (v - self.lat) * north for v in (s, n))
-        dice = np.random.default_rng(abs(int(x0 * 7 + z0 * 13)) + 1)
+        if self.cloud is None: self.cloud = self.flown()
+        x, z, y, kind = self.cloud
+        near = (x >= self.at[0] + (w - self.lon) * east) & (x <= self.at[0] + (e - self.lon) * east) & (z >= self.at[1] - (n - self.lat) * north) & (z <= self.at[1] - (s - self.lat) * north)
+        return {"lon": self.lon + (x[near] - self.at[0]) / east, "lat": self.lat - (z[near] - self.at[1]) / north, "z": y[near], "kind": kind[near]}
+
+    def flown(self):
+        """Every echo of the place and of 40 m around it."""
+        x0, z0, x1, z1 = self.at[0] - 40, self.at[1] - 40, self.at[0] + self.size[0] + 40, self.at[1] + self.size[1] + 40
+        dice = np.random.default_rng(3)
         many = int((x1 - x0) * (z1 - z0) * self.dense)
         x, z = dice.uniform(x0, x1, many), dice.uniform(z0, z1, many)
         up, foot = self.grown(x, z)
@@ -80,8 +87,8 @@ class Place:
         y[roof], through[roof] = self.ground(self.house[0][0], self.house[0][1]) + 6, False
         kind = np.where(through, 2, 1)
         # A bird, and noise that the survey itself calls so.
-        x, z, y, kind = np.append(x, [x0 + 5, x0 + 9]), np.append(z, [z0 + 5, z0 + 9]), np.append(y, [y.max() + 300, y.max() + 40]), np.append(kind, [1, 18])
-        return {"lon": self.lon + (x - self.at[0]) / east, "lat": self.lat - (z - self.at[1]) / north, "z": y, "kind": kind}
+        x, z, y, kind = np.append(x, [x0 + 55, x0 + 59]), np.append(z, [z0 + 55, z0 + 59]), np.append(y, [y.max() + 300, y.max() + 40]), np.append(kind, [1, 18])
+        return x, z, y, kind
 
     def photograph(self, file):
         """From above, through air that is grey-blue and stretched for the eye: crowns, one of them much paler than the rest, on dry ground."""
@@ -181,7 +188,44 @@ def check(name, work):
     print(f"{name}: {len(trees)} trees where they stand, {len(hedge)} of them a hedge")
 
 
+def seams():
+    """Two squares know the same of the ground between them as one that holds both, however few echoes came from it."""
+    dice = np.random.default_rng(4)
+    # Ground was seen in patches up to 30 m apart, on a slope, with a wood over all of it.
+    x, z = dice.uniform(-60, 460, 90000), dice.uniform(-60, 260, 90000)
+    seen = (np.sin(x / 4.7) + np.sin(z / 5.3 + 1) > 1.35)
+    y = 0.4 * x + np.where(seen, 0, 9 + 3 * np.sin(x / 7) * np.cos(z / 9))
+    plan = lambda at, size: {"survey": "", "frame": {"at": [0, 0], "is": [0, 0], "metres": [1e5, 1e5]}, "grid": {"at": at, "step": 1, "size": size}}
+    def fetch(_, boxes):
+        w, s, e, n = (v * 1e5 for v in boxes[0])
+        near = (x >= w) & (x <= e) & (-z >= s) & (-z <= n)
+        return {"lon": x[near] / 1e5, "lat": -z[near] / 1e5, "z": y[near], "kind": np.where(seen[near], 2, 1)}
+    whole, square = canopy.measure(plan([0, 0], [400, 200]), fetch), canopy.SQUARE
+    canopy.SQUARE = 400.0
+    try: one = canopy.measure(plan([0, 0], [400, 200]), fetch)
+    finally: canopy.SQUARE = square
+    assert len(canopy.squares(plan([0, 0], [400, 200]))) == 2 and (~np.isfinite(one[1])).mean() < 0.5
+    assert all(np.array_equal(a, b, equal_nan=True) for a, b in zip(whole, one)), ("a seam", np.nanmax(np.abs(whole[0] - one[0])))
+
+
+def shapes():
+    """One broad crown is one tree, whichever its size, and a hedge that is as high everywhere is a row of them."""
+    j, i = np.mgrid[0:120, 0:120]
+    d = np.hypot(j - 60, i - 60)
+    for tall, wide, rim in ((10, 8, 0.6), (10, 8, 0.9), (6, 5, 0.6), (18, 9, 0.6), (5, 4, 0.4), (25, 12, 0.7)):
+        dome = np.where(d < wide, tall * (1 - rim * (d / wide) ** 2), 0)
+        assert len(growth.crowns(dome, 1.0, 3.2, True)[0]) == 1, ("one tree is several", tall, wide, len(growth.crowns(dome, 1.0, 3.2, True)[0]))
+    for tall, broad in ((5, 3), (8, 4), (12, 5)):
+        hedge = np.where((np.abs(j - 60) <= broad // 2) & (np.abs(i - 60) <= 30), float(tall), 0)
+        at = growth.crowns(hedge, 1.0, 3.2, True)[0]
+        gaps = np.diff(np.sort(np.concatenate([[30], at[:, 1], [90]])))
+        assert len(at) >= 5 and gaps.max() < 12 and gaps[1:-1].min() >= 3 and (hedge[tuple(at.T)] > 0).all(), ("holes in a level hedge", tall, at[:, 1])
+        assert len(growth.crowns(hedge, 1.0, 3.2)[0]) == 1, "without the word the old answer is another"
+
+
 if __name__ == "__main__":
+    seams()
+    shapes()
     with tempfile.TemporaryDirectory() as own:
         for name in ("bluff", "park"):
             work = Path(sys.argv[1] if len(sys.argv) > 1 else own) / name

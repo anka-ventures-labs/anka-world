@@ -84,14 +84,24 @@ REACH = ((0, 6, 2.0), (6, 12, 2.8), (12, 20, 3.6), (20, 1e9, 4.6))     # metres 
 def between(smooth, found, step, least):
     """More tops where crowns stand closed and none of them is the highest: along a hedge that climbs, or on the flank of a wood. Well outside the crown of any that is found, or the rim of
     a single tree would grow others."""
+    # All of a level hedge is its top. One cell of it stands for a tree, and the rest is still to be filled.
+    names, many = ndimage.label(found, np.ones((3, 3)))
+    if many:
+        rows, columns = np.nonzero(found)
+        mine = names[rows, columns]
+        middle = np.array(ndimage.center_of_mass(found, names, range(1, many + 1)))[mine - 1]
+        order = np.lexsort((np.hypot(rows - middle[:, 0], columns - middle[:, 1]), mine))
+        first = order[np.unique(mine[order], return_index=True)[1]]
+        found = np.zeros(found.shape, bool)
+        found[rows[first], columns[first]] = True
     reach = np.select([(smooth >= low) & (smooth < top) for low, top, _ in REACH], [r for _, _, r in REACH], 0.0)
     for _ in range(12):
         left = smooth >= least
         if found.any():
             off, near = ndimage.distance_transform_edt(~found, return_indices=True)
             left &= off * step > np.maximum(1.8 * reach, 0.45 * smooth[tuple(near)])
-            # What is much lower than that top is its rim, unless it is farther off than a crown is broad.
-            left &= (smooth > 0.75 * smooth[tuple(near)]) | (off * step > 0.8 * smooth[tuple(near)])
+            # What is lower than that top is its rim, unless it is farther off than a crown is broad.
+            left &= (smooth > 0.9 * smooth[tuple(near)]) | (off * step > smooth[tuple(near)])
         if not left.any(): break
         # A step of nothing by place, or two that are as high would both stand there.
         rows, columns = np.indices(smooth.shape)

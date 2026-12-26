@@ -25,8 +25,8 @@ if not __package__: sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.measuring import lidar  # noqa: E402
 
 SQUARE = 200.0
-SEAM = 6.0      # metres that a square looks beyond its edge, so that its ground goes on there
 HOLE = 25.0     # metres. Ground is carried on below a wood or a house this far from where some was seen
+SOFT = 4        # times that carried-on ground is smoothed, over two cells to each side
 LOW = 1.5       # metres from which on an echo is counted as a plant's
 MOST = 90.0     # metres. What is higher is a bird, a cloud or a cable
 
@@ -50,7 +50,7 @@ def surface(x, z, y, at, step, size):
     far, near = ndimage.distance_transform_edt(hole, return_indices=True)
     whole = out[tuple(near)]
     soft = whole
-    for _ in range(4):
+    for _ in range(SOFT):
         soft = np.where(hole, ndimage.uniform_filter(soft, 5), whole)
     out = np.where(hole, soft, out)
     out[far * step > HOLE] = np.nan
@@ -102,7 +102,8 @@ def measure(plan, fetch=lidar.fetch, say=None):
     (x0, z0), step, (across, down) = plan["grid"]["at"], plan["grid"]["step"], plan["grid"]["size"]
     height, ground, echoes = np.zeros((down, across), "f4"), np.full((down, across), np.nan, "f4"), np.zeros((down, across), "u2")
     todo = squares(plan)
-    seam = round(SEAM / step)
+    # A square looks as far beyond its edge as its ground may come from: twice what the smoothing reaches, since what is smoothed was carried on as well. Then it knows there what its neighbour knows.
+    seam = int(np.ceil(HOLE / step)) + 4 * SOFT + 1
 
     def one(square):
         i, j, wide, deep = square
