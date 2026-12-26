@@ -16,7 +16,7 @@ Lengths in metres. `s` runs along the road from `zero`, `o` across it, y in the 
   column   {"at": 2.65, "along": 0.65, "across": 1.2, "tie": 9.5}        a tie across every so many metres
   arch     {"top": [[s, y], ...], "deep": [1.52, 2.74], "at": 2.6, "across": 1.37}     the upper side as measured, depth at the crown and at the springing.
            `struts`: [s, ...] where its ribs are tied, otherwise below each pair of columns, and `strut`: [0.6, 0.85] how long and deep those are.
-           A list of them for several in a row. One whose highest place is an end is half an arch, and is closed there
+           A list of them for several in a row. `half`: true for one that springs from its lower end only, and is closed at the other
   towers   [{"s": [s, s], "steps": [[y, out], ...], "in": 3.0, "over": 1.3, "wall": 0.8}]   how far out it reaches below each height, over the rail
   piers    [{"s": [s, s], "out": 3.2, "in": 0.65, "panel": [0.65, 0.4], "ties": 2.8, "plinth": {"s": [s, s], "out": 3.6, "top": y}}]   two walls below the beams from `in` to
            `out`, with a panel so far from their edges and so deep, tied every so many metres
@@ -232,9 +232,10 @@ class Bridge:
         mid, half = (p[0, 0] + p[-1, 0]) / 2, (p[-1, 0] - p[0, 0]) / 2
         y = np.polyval(np.polyfit((p[:, 0] - mid) / half, p[:, 1], 4), (s - mid) / half)
         crown = s[y.argmax()]
-        # Half an arch springs from one end only, and its highest place is the other one.
-        free = [k for k, near in ((0, y.argmax() <= 1), (-1, y.argmax() >= len(s) - 2)) if near]
-        return {**r, "s": s, "y": y, "crown": crown, "half": half * (2 if free else 1), "free": free}
+        # Half an arch springs from its lower end, and hangs in the air at the other.
+        free = [0 if y[0] > y[-1] else -1] if r.get("half") else []
+        if free: crown = s[free[0]]
+        return {**r, "s": s, "y": y, "crown": crown, "reach": half * (2 if free else 1), "free": free}
 
     def arch_below(self, s):
         """The arch that carries what stands there, also at the very end of a half one."""
@@ -264,7 +265,7 @@ class Bridge:
         rise = np.gradient(y, s)
         across = np.column_stack([rise, -np.ones_like(s)]) / np.hypot(rise, 1)[:, None]        # from the upper side into the rib
         crown, foot = r["deep"]
-        u = np.abs((s - r["crown"]) / r["half"]).clip(0, 1)
+        u = np.abs((s - r["crown"]) / r["reach"]).clip(0, 1)
         under = np.column_stack([s, y]) + across * (crown + (foot - crown) * u ** 1.6)[:, None]
         long = np.r_[0, np.cumsum(np.hypot(np.diff(s), np.diff(y)))]
         cuts = sorted({0, len(s) - 1, *(i for i in range(1, len(s)) if math.floor(s[i] / PIECE) != math.floor(s[i - 1] / PIECE))})

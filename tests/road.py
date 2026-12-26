@@ -88,6 +88,11 @@ def cut(road):
     first = {"id": "one", "own": own, "box": [road.plane.lat - half[1] / road.plane.north, road.plane.lon - half[0] / road.plane.east, road.plane.lat + half[1] / road.plane.north, road.plane.lon + half[0] / road.plane.east]}
     style = {"rules": {"country": True, "side": road.side}, "colour": {"shade": 0.04}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, **({"shore": {"way": [1, 0]}, "summers": 3, "houses": {"style": "../../styles.json"}} if road.side == "right" else {})}
     plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": style, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
+    # The surface of an earlier run, of which nobody knows the year.
+    (road.at / "sources/stretches/two").mkdir(parents=True, exist_ok=True)
+    (road.at / "sources/stretches/two/tops.json").write_text("{}")
+    onward.onward(plan, road.at / "sources/stretches", ask=lambda kind, box: [] if kind.endswith("dsm") else ask(kind, box))
+    assert not (road.at / "sources/stretches/two/tops.json").exists(), "the surface of an earlier run is taken for that of the new survey"
     made = onward.onward(plan, road.at / "sources/stretches", ask=ask)
     assert [m["id"] for m in made] == ["one", "two", "three"]
     side = 3 if road.along else 2

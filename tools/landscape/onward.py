@@ -312,7 +312,10 @@ def onward(plan, out, count=None, ask=sheets):
     made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in more.items() if k in names})
     for one, plane in zip(made[1:], planes[1:]):
         folder = out / one["id"]
-        for name, what in plans(one, plane, plan["line"], plan, ask).items():
+        files = plans(one, plane, plan["line"], plan, ask)
+        # Left from an earlier run it would be the surface of another survey.
+        if "tops.json" not in files: (folder / "tops.json").unlink(missing_ok=True)
+        for name, what in files.items():
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text(json.dumps(what, ensure_ascii=False, indent=1) + "\n")
     return made

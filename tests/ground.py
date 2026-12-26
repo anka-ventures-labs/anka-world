@@ -113,7 +113,10 @@ with tempfile.TemporaryDirectory() as work:
     model = first_model
     two = {**said, "model": [str(model), str(far)], "else": 0}
     refuses("off at the seam", lambda: ground.ground(two))
-    laid = ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False, "else": 0})["height"]
+    laid = ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False, "else": 0})
+    # Who saw what: a hole in the first is filled by the second, and beyond both nobody knows.
+    assert set(np.unique(laid["source"])) == {-1, 0, 1} and (laid["height"][laid["source"] < 0] == 0).all(), np.unique(laid["source"])
+    laid = laid["height"]
     assert laid[20, 15] == 0 and abs(laid[19, 13] - got["height"][19, 13] - 18) < 0.4 and abs(laid[5, 5] - got["height"][5, 5]) < 0.01, (laid[20, 15], laid[19, 13])
     # A sheet that knows nothing here changes nothing, first or last.
     write(np.full((400, 400), -9999.0))

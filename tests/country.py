@@ -158,12 +158,14 @@ def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>', below=None):
     def crossing(kind):
         # Along the road and across it. In two parts it ends below the middle of the bridge, and "again" also begins at an end of that.
         kind, _, how = kind.partition(" ")
+        more = how.partition("-")[2]
         spots = {"": [(0, -80), (0, 80)], "split": [(0, -80), (0, 0), (0, 80)], "again": [(-31, 20), (10, 20), (10, -80)],
-                 "fork": [(0, -80), (0, 0), (0, 80), (50, 60)], "oneway": [(0, 80), (0, 35), (0, -80), (-80, 35)]}[how]
+                 "fork": [(0, -80), (0, 0), (0, 80), (50, 60)], "oneway": [(0, 80), (0, 35), (0, -80), (-80, 35), (80, 35)], "loop": [(0, -80), (0, 0.02), (0, 80), (20, 10), (36, -10)]}[how.split("-")[0]]
         spots = [(plane.lat - (t * c + u * s) / plane.north, plane.lon + (u * c - t * s) / plane.east) for u, t in spots]
-        ways = {"": ["11 12"], "split": ["11 12", "12 13"], "again": ["2 11 12 13"], "fork": ["11 12", "12 13", "12 14"], "oneway": ["11 12 13", "14 12"]}[how]
+        ways = {"": ["11 12"], "split": ["11 12", "12 13"], "again": ["2 11 12 13"], "fork": ["11 12", "12 13", "12 14"], "oneway": ["11 12 13", "14 12"] + ["12 15"] * (more == "private"), "loop": ["11 12", "12 13", "12 14 15"]}[how.split("-")[0]]
         return "".join(f'<node id="{k + 11}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(spots)) + "".join(
-            f'<way id="{k + 11}">' + "".join(f'<nd ref="{n}"/>' for n in w.split()) + f'<tag k="highway" v="{kind}"/>' + '<tag k="oneway" v="yes"/>' * (how == "oneway") + "</way>" for k, w in enumerate(ways))
+            f'<way id="{k + 11}">' + "".join(f'<nd ref="{n}"/>' for n in w.split()) + f'<tag k="highway" v="{"residential" if more == "street" and k == 1 else kind}"/>'
+            + ('<tag k="access" v="private"/>' if k == 2 else '<tag k="oneway" v="yes"/>' + '<tag k="cycleway" v="opposite_lane"/>' * (more == "cycle")) * how.startswith("oneway") + "</way>" for k, w in enumerate(ways))
     way = lambda i, more="": f'<way id="{i}"><nd ref="{i}"/><nd ref="{i + 1}"/><tag k="highway" v="primary"/><tag k="lanes" v="2"/>{more}</way>'
     (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(f'<node id="{k + 1}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(map(degrees, (-120, -31, 31, 120))))
         + way(1) + way(2, '<tag k="bridge" v="yes"/>' + layer) + way(3) + ("" if below is None else crossing(below)) + "</osm>")
@@ -188,7 +190,7 @@ def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>', below=None):
             run = np.hypot(np.diff(p[:, 0]), np.diff(p[:, 2]))
             # The gorge itself is steep.
             assert not r.get("road") or (np.abs(np.diff(p[:, 1]))[run > 0.5] / run[run > 0.5]).max(initial=0) < 1.2, ("a drive falls off the deck", below)
-        if below.endswith("fork"): assert {"way/11", "way/12", "way/13"} <= set(book["report"]["other_levels"]), "what forks right below a bridge climbs over it"
+        if below.endswith(("fork", "loop")): assert {"way/11", "way/12", "way/13"} <= set(book["report"]["other_levels"]), "what forks right below a bridge climbs over it"
         assert "way/11" in book["report"]["other_levels"], ("a path climbs over the bridge that it goes below", below)
     middle = land[round(-book["land"]["z"] / cell), round(-book["land"]["x"] / cell)]
     assert middle < 38, ("the gorge below a bridge is filled up", turn, layer, middle)
@@ -251,7 +253,7 @@ def several(at, one, street, length):
     rib = {k: v for k, v in one["arch"].items() if k != "top"}
     bents = sorted({9.0, length - 9, *np.linspace(a + 5, b - 5, 7).tolist(), *(v for s in (0.4, 0.8) for v in (s * a + 4, length - s * a - 4))})
     piers = [{"s": [m - 1.5, m + 1.5], "out": 3.2, "in": 0.7, "panel": [0.6, 0.4], "ties": 3.0, "plinth": {"s": [m - 3, m + 3], "out": 3.7, "top": low - 1}} for m in (a, b)]
-    plan = {**one, "deck": {**one["deck"], "arched": 0.5}, "bents": bents, "piers": piers, "arch": [{**rib, "top": left, "struts": []}, {**rib, "top": whole, "struts": [length / 2], "strut": [0.9, 0.7]}, {**rib, "top": right, "struts": []}]}
+    plan = {**one, "deck": {**one["deck"], "arched": 0.5}, "bents": bents, "piers": piers, "arch": [{**rib, "top": left, "half": True, "struts": []}, {**rib, "top": whole, "struts": [length / 2], "strut": [0.9, 0.7]}, {**rib, "top": right, "half": True, "struts": []}]}
     streets = Map(at / "map/map.osm", json.loads((at / "map/changes.json").read_text()) if (at / "map/changes.json").exists() else None)
     streets.place(json.loads((at / "map/map.json").read_text())["box"])
     grids = bridge.grids(at / "town")
@@ -316,9 +318,9 @@ def several(at, one, street, length):
     assert abs(float(single.beams(length / 2)) - deep) < 1e-9, "a single pair of columns does not reach its beams"
     same = bridge.Bridge({**plan, "bents": [6.0, a - 1.5, length - 6]}, made.line, *grids)
     assert np.isfinite(same.beams(np.linspace(0, length, 999))).all() and abs(float(same.beams(6.0)) - deep) < 1e-9, "two supports in one place break the beams"
-    meet = bridge.Bridge({**plan, **odd, "arch": [{**rib, "top": half}, {**rib, "top": [[length - s, y] for s, y in reversed(half)]}]}, made.line, *grids)
+    meet = bridge.Bridge({**plan, **odd, "arch": [{**rib, "half": True, "top": half}, {**rib, "half": True, "top": [[length - s, y] for s, y in reversed(half)]}]}, made.line, *grids)
     assert [r["free"] for r in meet.arches] == [[-1], [0]] and meet.arch_below(length / 2), "a column between two halves misses both"
-    skew = bridge.Bridge({**plan, "arch": {**rib, "top": [[s, 24 - 0.015 * (s - 3) ** 2] for s in np.linspace(0, 30, 16)]}}, made.line, *grids)
+    skew = bridge.Bridge({**plan, "arch": {**rib, "top": [[s, 24 - 0.015 * (s - 0.5) ** 2] for s in np.linspace(0, 30, 16)]}}, made.line, *grids)
     assert skew.arches[0]["free"] == [], "a whole arch passes for half of one"
 
 
@@ -334,6 +336,9 @@ def needle(coast, plants):
     unknown = lambda x: x * coast.flip > 300
     # Two surveys never lie in quite the same place, and over one wooded half of the land the surface runs three metres too low.
     coast.grid("needle/tops.npz", 2, 400, lambda x, z: np.where(unknown(x), 9999.0, ground(x + 1.0, z - 1.0) + plants(x, z) - 3.0 * ((z > 0) & (plants(x, z) > 1))))
+    for name in ("high", "tops"):
+        with np.load(at / f"{name}.npz") as got: one = {k: got[k] for k in got.files}
+        np.savez_compressed(at / f"{name}.npz", **one, source=np.zeros(one["height"].shape, "i2"))
     before = np.load(at / "high.npz")["height"].astype(float)
     crags.main(at / "high.npz", at / "tops.npz", at / "map")
     after = np.load(at / "high.npz")["height"].astype(float)
@@ -349,6 +354,16 @@ def needle(coast, plants):
     ground, high = np.broadcast_to(v * 2, (41, 41)), np.zeros((41, 41))
     high[20, 20] = 5
     for shift in (-4.0, 4.0): assert (crags.crags(high, ground + shift + high, ground, 2.0)[0] == high).all(), "a tree on a steep slope is gone"
+    # A rock, a new tree on another one, and an old survey that saw neither the tree nor more than half of any. Each point is judged by who saw it, and where the sheets are of two years by nobody.
+    x, z = np.meshgrid(v, v)
+    cone = lambda a, b: 12 * np.clip(1 - np.hypot(x - a, z - b) / 12, 0, 1)
+    ground, trees = cone(26, 26) + cone(66, 66), 8.0 * ((x % 10 < 3) & (z % 10 < 3))
+    high = np.maximum(trees, np.where(cone(26, 26) + cone(66, 66) > 3, 14.0, 0))
+    year = np.where(x + z < 80, 0, 1)
+    tops = ground + trees * np.where(year == 0, 1.0, 0.45)
+    got, rock = crags.crags(high, tops, ground, 2.0, year)
+    assert rock[13, 13] and rock[33, 33] and (got[(trees > 0) & (ground == 0)] == 8).all(), "a tree that an old survey shows at half its height is gone"
+    assert not crags.crags(high, tops, ground, 2.0, np.where(year == 1, -1, 0))[1][year == 1].any(), "a new tree is judged by the survey before it"
     crags.main(at / "high.npz", at / "tops.npz", at / "map")
     assert np.abs(np.load(at / "high.npz")["height"] - after).max() < 1e-6, "a second time changes more"
 
@@ -782,8 +797,8 @@ if __name__ == "__main__":
     # On the map as high as it is. The whole bridge went, and the highway with it.
     aslant(folder / "aslant_track", 125, 2.0, below="track")
     # One that forks right below the deck, and two that lead one way only into what is cut.
-    for how in ("fork", "oneway"):
-        for layer in ("", '<tag k="layer" v="1"/>'): aslant(folder / f"aslant_{how}{len(layer)}", 35, 2.0, layer, f"service {how}")
+    for how in ("fork", "loop", "oneway", "oneway-private", "oneway-cycle", "oneway-street"):
+        for layer in ("", '<tag k="layer" v="1"/>') if how != "oneway-cycle" else ("",): aslant(folder / f"aslant_{how}{len(layer)}", 35, 2.0, layer, f"service {how}")
     torn(folder / "torn")
     facing()
     bays()

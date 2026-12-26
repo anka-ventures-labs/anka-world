@@ -473,11 +473,10 @@ def yields(low, high):
 
 def beneath(bridge, road):
     """Does a street pass below a bridge? One that touches its end does not: it joins there, or runs along the bank, however the map's lines happen to cross."""
-    if not bridge.line.crosses(road.line):
-        # Or it is one of several that meet right below the deck, and none of them gets to the other side.
-        far = min(bridge.half + road.half, bridge.line.length / 3)
-        at = [Point(road.line.coords[k]) for k in (0, -1)]
-        return any(bridge.line.distance(p) < 0.05 and far < bridge.line.project(p) < bridge.line.length - far for p in at)
+    # Or it is one of several that meet right below the deck, and need not get to the other side.
+    far = min(bridge.half + road.half, bridge.line.length / 3)
+    if any(bridge.line.distance(p) < 0.05 and far < bridge.line.project(p) < bridge.line.length - far for p in (Point(road.line.coords[k]) for k in (0, -1))): return True
+    if not bridge.line.crosses(road.line): return False
     met, end = bridge.line.intersection(road.line), bridge.half + road.half
     spots = [bridge.line.project(Point(p)) for part in getattr(met, "geoms", [met]) for p in part.coords]
     # One that goes on beyond both sides of the deck joins nothing there. It passes below as near to the end as it finds room.
@@ -488,13 +487,15 @@ def beneath(bridge, road):
 
 
 def stranded(roads):
-    """Where a way was cut below a bridge, one-way drives may lead to its end and nowhere on. They go as well, until everybody who gets to a junction gets away again."""
-    # A road lets one leave a junction at its end `k` if a lane begins there.
-    leaves = lambda r, k: any(on == (k == 0) for _, on, _ in r.lanes)
+    """Where a way was cut below a bridge, one-way roads may lead to its end and nowhere on. They go as well, until everybody who gets to a junction gets away again."""
+    # Only lanes for cars, and only where they may drive: neither a cycle lane against the traffic nor a private drive leads anybody out.
+    ways = lambda r: {on for kind, on, _ in r.lanes if kind in ("Driving", "Bus") and allowed(r.tags, kind)}
+    # A road lets one leave a junction at its end `k` if a lane begins there, and brings one there if a lane ends there.
+    leaves, comes = lambda r, k: (k == 0) in ways(r), lambda r, k: (k == 1) in ways(r)
     cut = {i for r in roads if r.layer < 0 and "bridge" not in r.tags for i in r.ends}
     while True:
         here = [r for r in roads if r.layer == 0 and not r.foot]
-        lost = [r for r in here if r.kind in DRIVES for k in (0, 1) if r.ends[k] in cut and not leaves(r, k) and not any(leaves(o, q) for o in here for q in (0, 1) if o.ends[q] == r.ends[k])]
+        lost = [r for r in here if "bridge" not in r.tags for k in (0, 1) if r.ends[k] in cut and comes(r, k) and not any(leaves(o, q) for o in here for q in (0, 1) if o.ends[q] == r.ends[k])]
         if not lost: return
         for r in lost:
             r.layer = -1
