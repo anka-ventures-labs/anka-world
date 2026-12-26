@@ -16,7 +16,7 @@ plan.json, its files named from where the plan lies:
   given     {ID: {"at": [x, z], "yaw", "parts": [...]}}: what somebody measured by hand, as massing.py would write it, with heights over the floor. It goes before everything, and stands just there, also where the outline went out of a road.
             An ID that the map has not is one more thing: `use` says what, and `over` how high it begins, such as the lantern on a tower
   roofs     what roofs may be here, as in massing.py
-  wings     true: a house that bends is cut where it does, and each wing measured in its own frame. The others are named ID and a letter
+  wings     true: a house that bends is cut where it does, and each wing measured in its own frame. The others are named ID and a letter, which no other house may have
   unseen    {"eave": 2.7, "rise": 1.3}: the house that is guessed where no survey saw a roof. A height that the map or the town knows goes before it
 
 What comes out is OUT, for addons/anka_world/fronts, with houses.json in it: besides what massing.py says, `base` is how high the floor of a house stands, `deep` how far the ground
@@ -289,7 +289,7 @@ def shift(ring, survey, ground, by, far=8.0, cell=0.5, high=2.0):
     return [round(j * cell, 1), round(i * cell, 1)], round(here, 2), round(now[1], 2)
 
 
-def guessed(ring, eave, rise):
+def guessed(ring, eave, rise, steep=0.7):
     """A house that nobody has seen: the outline cut into boxes, and a roof along the longest of them."""
     if circles := rounds(ring): return {**{k: v for k, v in cylinders(circles, eave=eave, rise=rise).items() if k != "blind"}, "off": 0.0}
     shape, yaw = Polygon(ring), massing.heading(ring)
@@ -309,7 +309,7 @@ def guessed(ring, eave, rise):
         w, d = box[2] - box[0], box[3] - box[1]
         if min(w, d) < massing.NARROW - 0.01: continue
         # A small part beside the house has a flat roof, for ours would run into the wall.
-        parts.append({"box": [round(float(v), 2) for v in box], "roof": "gable", "eave": round(eave, 2), "rise": round(min(rise, 0.35 * min(w, d)), 2), "way": 0 if w >= d else 1})
+        parts.append({"box": [round(float(v), 2) for v in box], "roof": "gable", "eave": round(eave, 2), "rise": round(min(rise, min(steep, 0.7) * min(w, d) / 2), 2), "way": 0 if w >= d else 1})
     if not parts:
         w, d = (np.maximum(top - low, 1.0) / 2).tolist()
         parts = [{"box": [round(-w, 2), round(-d, 2), round(w, 2), round(d, 2)], "roof": "flat", "eave": round(eave, 2), "rise": 0.0, "way": 0}]
@@ -365,8 +365,9 @@ def opened(plan, here):
         rows = plan["outlines"] if isinstance(plan["outlines"], list) else json.loads((here / plan["outlines"]).read_text())
         out = []
         for one in rows:
-            shape = max(polygons(Polygon(one["ring"]).buffer(0)), key=lambda p: p.area, default=None)
-            if shape is None: raise SystemExit(f"{one['id']} has no area")
+            shape = Polygon(one["ring"])
+            # Whoever mends it here would lose half of a house, or build over a courtyard.
+            if not shape.is_valid or shape.is_empty: raise SystemExit(f"The outline of {one['id']} is no simple ring: {shapely.is_valid_reason(shape)}. Give each piece of it on its own")
             high = one.get("height")
             row = {"use": one.get("use", "yes"), "name": one.get("name", ""), "middle": np.round(shape.centroid.coords[0], 2).tolist(), "height": high, "known": "guess" if high is None else "height"}
             out.append((row, str(one["id"]), np.array(shape.exterior.coords[:-1]), np.zeros(2)))
@@ -400,8 +401,16 @@ def shifts(plan, here):
 def make(plan, here):
     surveys, ground, lanes, rows = opened(plan, here)
     if plan.get("wings"):
-        # The largest keeps the name, and what is known about it.
-        rows = [(row, name + "abcdefghijklmnop"[k - 1] * (k > 0), piece, by) for row, name, ring, by in rows for k, piece in enumerate([ring] if name in plan.get("given", {}) or rounds(np.asarray(ring)[:, :2]) else massing.wings(ring))]
+        by_hand, cut = plan.get("given", {}), []
+        taken = {r[1] for r in rows} | by_hand.keys()
+        for row, name, ring, by in rows:
+            pieces = [ring] if name in by_hand or rounds(np.asarray(ring)[:, :2]) else massing.wings(ring)
+            # The largest keeps the name, and what is known about it.
+            for k, piece in enumerate(pieces):
+                own = name + "abcdefghijklmnop"[k - 1] if k else name
+                if k and own in taken: raise SystemExit(f"{own} would be a wing of {name}, and is another house")
+                cut.append((row, own, piece, by))
+        rows = cut
     streets = shapely.STRtree(lanes)
     out, blind, given, roofs = [], plan.get("unseen", {}), plan.get("given", {}), massing.usual(plan)
     for name, one in given.items():
@@ -413,7 +422,7 @@ def make(plan, here):
             # Heights of the town are those of a flat roof: half of ours lies under its eaves.
             rise = blind.get("rise", 1.3)
             eave = max(row["height"] - rise / 2, 2.2) if row["known"] != "guess" else blind.get("eave", 2.7)
-            one = guessed(ring, eave, rise)
+            one = guessed(ring, eave, rise, roofs["steep"])
         if name not in given: one = {**one, "at": np.round(np.array(one["at"]) + by, 2).tolist()}
         if lanes and name not in given: one = massing.face(one, lanes[streets.nearest(Point(one["at"]))])
         out.append({"id": name, "use": row["use"], **({"name": row["name"]} if row["name"] else {}), "home": row["middle"], "seen": known, **settled(one, ground)})

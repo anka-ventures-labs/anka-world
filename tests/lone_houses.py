@@ -242,6 +242,20 @@ def bent(work, dice):
     wrong = [built(h).symmetric_difference(both).area / both.area for h in (said, whole)]
     assert wrong[0] < 0.12 and wrong[0] < 0.7 * wrong[1] and sum(len(h["parts"]) for h in said) < len(whole[0]["parts"]), (wrong, [len(h["parts"]) for h in said + whole])
 
+    # A wing never takes the name of another house, of the map or by hand.
+    other = {"id": "inna", "ring": [[40, 40], [50, 40], [50, 48], [40, 48]]}
+    hand = {"at": [45, 44], "yaw": 0.0, "parts": [part([-5, -4, 5, 4], "flat", 3.0)], "use": "yes"}
+    # Nor is half of an outline lost that is no simple ring: two squares that touch in a corner, and one around a yard.
+    for wrong, word in (({"outlines": [*plan["outlines"], other]}, "inna"), ({"given": {"inna": hand}}, "inna"),
+                        ({"outlines": [{"id": "eight", "ring": [[0, 0], [10, 0], [10, 10], [20, 10], [20, 20], [10, 20], [10, 10], [0, 10]]}]}, "eight"),
+                        ({"outlines": [{"id": "bow", "ring": [[0, 0], [10, 10], [10, 0], [0, 10]]}]}, "bow")):
+        try: scattered.make({**plan, **wrong}, work / "bent")
+        except SystemExit as no: assert word in str(no), no
+        else: raise AssertionError(("taken without a word", word))
+    # A house that nobody saw has no steeper roof than the place allows.
+    pitch = lambda steep: max(p["rise"] / (min(p["box"][2] - p["box"][0], p["box"][3] - p["box"][1]) / 2) for p in scattered.guessed(other["ring"], 2.7, 9.0, steep)["parts"])
+    assert abs(pitch(0.4) - 0.4) < 0.01 and abs(pitch(1.2) - 0.7) < 0.01, (pitch(0.4), pitch(1.2))
+
     # What rises a metre in a metre is a roof in the Alps and a bough in a town of flat ones.
     x, z = (v.ravel() for v in np.meshgrid(np.arange(-3.75, 4, 0.5), np.arange(-3.75, 4, 0.5)))
     steep = 3.0 + (4 - np.abs(z))

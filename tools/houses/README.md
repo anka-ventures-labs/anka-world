@@ -52,7 +52,8 @@ the lines that houses look at. An outline may say its `use`, for `choose`.
 **Where the country has large houses, shops and inns**, say three things more:
 
 - `wings`: true. A house that bends is cut where it does, and each wing measured in its own frame. In one frame the second wing of an inn becomes a staircase of twenty boxes, each with a roof of its own. Look for it wherever a house has far more parts than its picture has roofs.
-- `roofs`: {"steep": 0.6, "lean": 0.25, "eave": 2.3} for a coast of flat and low roofs. Without it a crown over an edge passes for a gable that rises a metre in a metre, with eaves at the knee and no room for a window.
+- `roofs`: {"steep": 0.6, "lean": 0.25, "eave": 2.3} for a coast of flat and low roofs. Without it a crown over an edge passes for a gable that rises a metre in a metre, with eaves at the knee and no room for a window. `eave` counts from the lowest ground that the house touches, where the survey is fitted:
+  over a floor that stands higher up the slope the eaves come out lower.
 - `most`: the height of the tallest house. A house of four storeys has shafts and machines on its roof, a few points of which are far off. It is taken all the same if the nearest nine tenths of them lie within 0.9 m, which boughs never do.
 
 ## What is measured and what is not
