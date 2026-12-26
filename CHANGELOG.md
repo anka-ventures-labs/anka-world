@@ -952,7 +952,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   It writes what `bridge.py` writes, so a game draws it and stops at its railings without a new line. The streets below it stay as the map and the ground give them.
 - `tools/landscape/growth.py`: `galleries` keeps plants off such roofs, which a laser takes for a wood of 12 metres.
 - `tools/streets/bridge.py`: `deck.box`, one hollow girder that is deepest over its piers, as most long bridges since 1970 have, and `rail.bars` with `pipe`, a railing one looks through.
-- `tools/measuring/ground.py`: `moved` takes earth away that is gone since the survey: a road built anew above a landslide, with the slope cut above it. `onward.py` passes it on from the style of a road, once for all stretches. Highway 1 at Paul's Slide has such a new line since 2024, and on the
+- `tools/measuring/ground.py`: `moved` takes earth away that is gone since the survey: a road built anew above a landslide, with the slope cut above it. It is said once in the style of a road, and `onward.py` hands it to the stretches it touches. Highway 1 at Paul's Slide has such a new line since 2024, and on the
   ground of 2018 it climbed 35 m in 100. `profile.py` found it.
 - `tools/streets/town.py`: a road that begins with two points in one place lost its joint, and with it the way on. Highway 1 ended for cars at Prewitt Creek, a centimetre from its bridge. The rule for such points knew every pair but the first.
 - `scanned.gd`: `surface(..., larger)` draws a scan at so many times its true size, for a stand-in. Two tints brighter than white were one and the same surface, because the name of a colour ends at white.

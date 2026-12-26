@@ -265,6 +265,11 @@ def plans(one, plane, line, plan, ask=sheets):
     grid = {"at": [ax, az], "step": 2, "size": [(bx - ax) // 2 + 1, (bz - az) // 2 + 1]}
     area = {"at": [ax, az], "size": [bx - ax, bz - az]}
     style = merged(plan.get("style", {}), plan.get("each", {}).get(one["id"], {}))
+    if moved := style.get("ground", {}).get("moved"):
+        # Only what was moved in this stretch, or so near that its slope reaches in.
+        near = lambda one: any(ax - 300 < x < bx + 300 and az - 300 < z < bz + 300 for x, z in (plane.metres(*p[:2]) for p in one["line"]))
+        if here_ := [one for one in moved if near(one)]: style["ground"] = {**style["ground"], "moved": here_}
+        else: style["ground"] = {k: v for k, v in style["ground"].items() if k != "moved"}
     summers = photographs(box, ask, style.get("summers", 1))
     laser, surveys, sheet = plants(box, ask)
     # The surface as each of those sheets saw it, in the same order. With one of another survey a tree that is new would pass for rock, so it is all or none.

@@ -88,7 +88,7 @@ def cut(road):
     half = (320, 960) if road.along else (960, 320)
     first = {"id": "one", "own": own, "box": [road.plane.lat - half[1] / road.plane.north, road.plane.lon - half[0] / road.plane.east, road.plane.lat + half[1] / road.plane.north, road.plane.lon + half[0] / road.plane.east]}
     style = {"rules": {"country": True, "side": road.side}, "colour": {"shade": 0.04}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, **({"shore": {"way": [1, 0]}, "summers": 3, "houses": {"style": "../../styles.json"}} if road.side == "right" else {})}
-    plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": style, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
+    plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": {**style, "ground": {"moved": [{"line": [[*road.degrees(road.spot(t)), 9.0] for t in (at, at + 40)], "cut": 1.0} for at in (-600, 2200)]}}, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
     # The surface of an earlier run, of which nobody knows the year.
     (road.at / "sources/stretches/two").mkdir(parents=True, exist_ok=True)
     (road.at / "sources/stretches/two/tops.json").write_text("{}")
@@ -119,6 +119,9 @@ def cut(road):
             edge = m["own"][k]
             # Measured along a road that bends.
             assert 440 < (on[k % 2] - edge) * (1 if k > 1 else -1) <= onward.ON, ("the way on ends elsewhere", on, edge)
+    # Earth that was moved is known where it was, and nowhere else.
+    moved = [json.loads((road.at / f"sources/stretches/{name}/ground.json").read_text()).get("moved", []) for name in ("two", "three")]
+    assert [[round(road.plane.metres(*m["line"][0][:2])[road.along]) for m in some] for some in moved] == [[-600], [2200]], moved
     folder = road.at / "sources/stretches/two"
     read = lambda name: json.loads((folder / name).read_text())
     assert read("aerial.json")["photo"] == ["https://nowhere.example/new.tif", "https://nowhere.example/part.tif"] and "2012" not in read("aerial.json")["about"], "not the newest photographs, or not the widest first"
