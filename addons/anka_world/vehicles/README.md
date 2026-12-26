@@ -108,3 +108,13 @@ Set `LIT.on` for running lights, `LIT.beam` for headlights and `LIT.slow` for br
 Set `LIT.left` and/or `LIT.right` during the illuminated half of a flash. As on the full car,
 `lights.own_turns` lists the ends with separate indicators. At other ends the same strip
 returns to its white front or red rear function between flashes. Parked cars pass zero.
+
+### Tyre detail
+
+For wheel parts with a pivot and radius, a trim finish can specify `"sidewall": [0.84, 0.94]`.
+These are the two mould-line radii divided by the rolling radius. Each equipped wheel gets its own
+material with the axle in body coordinates. Other parts sharing that trim keep their ordinary finish.
+The normal relief follows wheel motion, fades with pixel footprint and adds no surfaces or textures.
+The optional path assumes the axle is parallel to X in the source model. Only the Model Y is calibrated.
+On Compatibility the traffic shader converts the linear instance paint to display space and keeps the
+source colour bytes of other finishes. Mobile still uses linear paint.

@@ -9,6 +9,9 @@ uniform float rough : hint_range(0, 1) = .6;
 uniform float stipple : hint_range(0, 1);
 // As in paint.gdshader.
 uniform bool lined;
+// Optional mould lines as fractions of tyre radius, and centre Y, Z, radius.
+uniform vec2 sidewall;
+uniform vec3 axle;
 varying vec3 at;
 
 float height(vec2 p) {
@@ -31,6 +34,19 @@ void fragment() {
 		vec2 st = (at.yz + at.x * vec2(.71, .53)) * 1100.;
 		float seen = stipple * (1. - smoothstep(.3, .9, length(fwidth(st))));
 		if (seen > .01) n = normalize(n + seen * .5 * vec3(height(st) - height(st + vec2(.6, 0.)), height(st + 9.) - height(st + vec2(9., 9.6)), 0.));
+	}
+	if (axle.z > 0.) {
+		vec2 offset = at.yz - axle.xy;
+		float r = length(offset);
+		vec2 gap = r - sidewall * axle.z;
+		float d = abs(gap.x) < abs(gap.y) ? gap.x : gap.y;
+		// Estimated 2.4 mm half-width. Fade before a line fits inside a pixel.
+		float relief = 1. - smoothstep(.0012, .0038, fwidth(r));
+		if (abs(d) < .0024 && relief > 0.) {
+			vec3 radial = mat3(VIEW_MATRIX * MODEL_MATRIX) * vec3(0., offset / max(r, .001));
+			float u = d / .0024;
+			n = normalize(n + radial * (.72 * u * (1. - u * u) * relief));
+		}
 	}
 	NORMAL = n;
 	// Bare metal has only its mirror image to darken.

@@ -5,16 +5,23 @@ varying flat vec4 look;     // rough, metal, what it is, flake
 varying flat vec3 coat;
 varying flat float lamps;
 
+// Mesh colours are stored as sRGB bytes. Instance paints and secondary
+// colours arrive in linear space. Match source_color on a whole vehicle.
+vec3 paint_space(vec3 linear) {
+	if (!OUTPUT_IS_SRGB) return linear;
+	return mix(12.92 * linear, 1.055 * pow(max(linear, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, linear));
+}
+
 void vertex() {
 	look = CUSTOM0;
 	// INSTANCE_CUSTOM: the paint, and which lamps are lit: 1 lights, 2 brakes, 4 left, 8 right, 16 low beam.
-	coat = INSTANCE_CUSTOM.rgb;
+	coat = paint_space(INSTANCE_CUSTOM.rgb);
 	lamps = INSTANCE_CUSTOM.a;
 }
 
 void fragment() {
 	int kind = int(look.z * 255. + .5), lit = int(lamps + .5);
-	vec3 own = pow(COLOR.rgb, vec3(2.2));
+	vec3 own = OUTPUT_IS_SRGB ? COLOR.rgb : pow(COLOR.rgb, vec3(2.2));
 	float open = COLOR.a;
 	ALBEDO = kind == 1 ? coat : own;
 	ROUGHNESS = look.x;

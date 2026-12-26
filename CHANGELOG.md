@@ -959,3 +959,9 @@ OpenGL now gets the vehicle colour and material channels explicitly. A window fa
 the source of an impact wave even when the contact point is on the door.
 The smallest copy retains raised roof bars. The full car glass shader also compiles on GLES3
 without a write to the missing premultiplied alpha factor.
+
+## Close vehicle views and wheel finishes
+
+Atum World gained a matched-camera render, wheel measurement and alternating benchmark for the
+Model Y, optional mould lines on tyres and corrected Compatibility colour handling for traffic.
+The measured sidewall and spoke bands, approximate inputs and timing limits are in the Model Y recipe.
