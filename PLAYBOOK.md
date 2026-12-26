@@ -240,6 +240,8 @@ A second place on the same road is not a second game. Make the first with care, 
 The step south from Bixby Creek, 4 km with a bridge of 1953 out of the national inventory, needed no measuring by hand. Then drive over the line both ways, by hand and by itself, on foot, and out of a saved game, and lay the two sides
 beside each other in numbers: `tests/anka_onward.gd` shows how.
 
+After every build lay a ruler down the whole road: `python3 -m tools.streets.profile` names each piece that is missing and each place steeper than a road can be. No picture from beside a bridge shows that its last metres dive.
+
 ### The sea along a coast
 
 Give the swell its way, length and height out at sea, and run `tools/landscape/swell.py` over the whole road after the ground of a stretch is built: all of them are one sea. Then look from a height straight down at the coast, not only along the beach from the road: whether breakers lie along the shore or across it
