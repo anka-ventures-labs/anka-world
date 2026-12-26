@@ -216,7 +216,7 @@ def lakes(folder):
     bay = Polygon([(0, 0), (60, 0), (60, 25), (30, 25), (30, 60), (0, 60)], [[(8, 8), (8, 14), (15, 14), (15, 8)]])
     turned = shapely.affinity.rotate(shapely.affinity.scale(bay, -1, 1, origin=(0, 0)), 17, origin=(0, 0))
     ditch = shapely.LineString([(100, 0), (130, 20), (170, 22)]).buffer(1.6)
-    for made, kind, top in ((bay, "deep", 0.1), (turned, "deep", 0.1), (ditch, "ditch", 0.0), (bay, "ledge", 0.1)):
+    for made, kind, top in ((bay, "deep", 0.1), (turned, "deep", 0.1), (bay, "ledge", 0.1), (ditch, "ditch", 0.0)):
         path = folder / "shores.glb.bin"
         shores(path, [(made, kind, lambda x, z, top=top: np.full(len(np.atleast_1d(x)), top))], KINDS)
         parts = opened(path)
