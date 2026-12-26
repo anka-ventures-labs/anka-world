@@ -24,7 +24,7 @@ const PIECE := 144.0            # metres of street in one mesh
 const STEP := 3.0
 enum {GUTTER, STONE, WALK, BUMPS, SIDE}
 
-## `colour` of clean concrete, `scan` {"grain", "metres"}, `strength` as for lot.gd.
+## `colour` of the pavement, `tones` how light gutter, kerb and pavement are against that, `scan` {"grain", "metres"}, `strength` as for lot.gd.
 var finish := {"colour": Color("b4b0a6")}
 ## How far away it is drawn.
 var reach := 900.0
@@ -92,7 +92,7 @@ func setup(words: Dictionary) -> bool:
 	return _ground.create_from_faces(soil)
 
 
-## The height of kerb and pavement, NAN beside them. The gutter counts as road.
+## The height of gutter, kerb and pavement, NAN beside them.
 func height(x: float, z: float) -> float:
 	if _ground == null: return NAN
 	for aside in [Vector3.ZERO, Vector3(0.007, 0, 0.004), Vector3(-0.004, 0, 0.007), Vector3(-0.007, 0, -0.004), Vector3(0.004, 0, -0.007)]:
@@ -108,6 +108,7 @@ func draw() -> void:
 	material.shader = Look
 	material.set_shader_parameter("colour", finish.get("colour", Color("b4b0a6")))
 	material.set_shader_parameter("strength", finish.get("strength", 0.6))
+	material.set_shader_parameter("tones", finish.get("tones", Vector3(0.7, 0.92, 1.0)))
 	material.set_shader_parameter("joints", Vector3(style.slab, style.stone, style.batter + style.top))
 	var scan: Dictionary = finish.get("scan", {})
 	if scan.has("grain"):
@@ -122,6 +123,13 @@ func draw() -> void:
 		node.visibility_range_end = reach
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+
+
+## Every drawn frame, 0 to 1. `wetness` for what lies there after a shower.
+func weather(rain: float, wetness := rain) -> void:
+	material.set_shader_parameter("wet", wetness)
+	material.set_shader_parameter("falling", rain)
+	if rain > 0.0: material.set_shader_parameter("seconds", fmod(Time.get_ticks_msec() * 0.001, 600.0))
 
 
 ## Where a place along the street and `out` metres from its middle lies, to the left counting up.
@@ -211,6 +219,8 @@ func _lay(row: Dictionary, sign_: float, from: float, to: float, soil: PackedVec
 		piece.quad(road, foot, ends, -style.gutter, 0.0, none, GUTTER, near, sign_)
 		piece.quad(foot, edge, ends, 0.0, edge[0].y + style.dip, dye, SIDE, near, sign_)
 		piece.quad(edge, crown, ends, edge[0].y + style.dip, edge[0].y + style.dip + 0.02, dye, SIDE, near, sign_, true)
+		_soil(soil, road, foot)
+		_soil(soil, foot, edge)
 		_soil(soil, edge, crown)
 		var last: Array = crown
 		var at_: float = style.batter + style.round

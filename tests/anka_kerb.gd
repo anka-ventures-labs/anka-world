@@ -35,7 +35,7 @@ func looks(kerb: Node3D, name_: String) -> Dictionary:
 			check(front.normalized().dot((out[i] + out[i + 1] + out[i + 2]).normalized()) > 0.5, "%s: a face is seen from behind at %v" % [name_, at[i]])
 			var kind := int(what[i].x)
 			count[kind] = count.get(kind, 0.0) + front.length() * 0.5
-			if kind in [Kerb.STONE, Kerb.WALK, Kerb.BUMPS] and front.normalized().y > 0.5:
+			if kind in [Kerb.GUTTER, Kerb.STONE, Kerb.WALK, Kerb.BUMPS] and front.normalized().y > 0.5:
 				var middle := (at[i] + at[i + 1] + at[i + 2]) / 3.0
 				check(absf(kerb.height(middle.x, middle.z) - middle.y) < 0.004, "%s: one stands %.3f above what is drawn at %v" % [name_, kerb.height(middle.x, middle.z) - middle.y, middle])
 			if front.normalized().y < -0.01: steep += 1
@@ -60,7 +60,7 @@ func highway() -> void:
 	# The standard: six inches from the pan to the top, half an inch where one drives in, one in ten behind it.
 	for side in [1.0, -1.0]:
 		check(absf(h.call(1015.0, side * 7.1) - (0.1524 - 0.0508)) < 0.002, "the kerb is %.3f high" % h.call(1015.0, side * 7.1))
-		check(is_nan(h.call(1015.0, side * 6.8)) and is_nan(h.call(1015.0, side * 9.8)), "there is a pavement on the road")
+		check(is_nan(h.call(1015.0, side * 6.3)) and absf(h.call(1015.0, side * 6.99) + 0.05) < 0.002 and is_nan(h.call(1015.0, side * 9.8)), "there is a pavement on the road")
 	check(absf(h.call(1033.0, 7.05) - (0.0127 - 0.0508 + 0.0012)) < 0.003, "the lowered kerb is %.3f high" % h.call(1033.0, 7.05))
 	check(absf(h.call(1033.0, 7.54) - (0.0127 - 0.0508 + 0.05)) < 0.004, "the ramp is %.3f high half a metre in" % h.call(1033.0, 7.54))
 	check(absf(h.call(1033.0, 9.2) - h.call(1015.0, 9.2)) < 0.003, "the ramp does not reach the pavement")
