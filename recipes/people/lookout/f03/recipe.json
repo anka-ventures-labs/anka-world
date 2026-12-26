@@ -47,5 +47,19 @@
    "path": "Assets/Animations/all_animations_max_motextr_static/f_gestic_listen_relaxed_01.max.fbx",
    "sha256": "df0a16f6db2f0ba3fdae9742923c870efd257d324016b8fa7ce4ad34f2cf36b8"
   }
+ },
+ "walk": {
+  "start": {
+   "path": "Assets/Animations/all_animations_max_motextr_xy/f_walk_start.max.fbx",
+   "sha256": "509cb6486c0938bdc8ed000041c6c6be82bc7324b8b2ab68515a6bc143b3e24b"
+  },
+  "on": {
+   "path": "Assets/Animations/all_animations_max_motextr_xy/f_walk_neutral.max.fbx",
+   "sha256": "e210c9e34949a4eacad0a85021d4d1a59aab177ca1737e6038309896147ebae2"
+  },
+  "stop": {
+   "path": "Assets/Animations/all_animations_max_motextr_xy/f_walk_stop.max.fbx",
+   "sha256": "e2f7d8dd7b08f53e33befb5515095af54f87effc6491b0774e401c99f497256b"
+  }
  }
 }

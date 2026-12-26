@@ -11,6 +11,12 @@ The recipe names the person's files and the recorded motions (each with its SHA-
 `holds` is a thing that both hands hold up in the middle of the motion `in`: wide from hand to hand, high and thick. It stays in `hand` from then on, whose
 fingers keep the grip that this motion begins with.
 
+    "walk": {"start": {...}, "on": {...}, "stop": {...}}                         # for who also walks, or leave it out
+
+These three are recorded with the way that they go: `start` begins in the stance and ends where `on` begins, `on` ends as it began, one step with each foot
+or more, and `stop` goes on from there to the stance. The motions keep that way, so the feet stay where they are set down, and the sheet says for every
+frame how far it has gone. `people/walking.gd` puts them together.
+
 `seat`, 0.45 say, is how high somebody is to sit whose motions were recorded on another chair: the hips go there and the knees bend, the feet stay.
 
 The first motion's first frame is the stance. All must begin and end in it, as Rocketbox's do, or nearly: then any may follow any. The tool says
@@ -35,6 +41,10 @@ from people import seat
 from vehicles import pack
 
 RATE = 12
+# Steps are quicker than gestures.
+STEPS = 15
+# How far apart two motions of a walk may be where one follows the other.
+JOIN = np.radians(12)
 # Seconds in which a motion that begins or ends a little off the stance comes from it and goes back to it.
 EASE = 0.5
 # Bones that are too small to be seen moving from three metres hand their corners to the next one up.
@@ -132,8 +142,8 @@ def pose(v, n, home, turn, where, most, share):
     return there, way / np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-9)
 
 
-def stand(z, clips, order, holds=None, down=0.0):
-    """The stance and every motion as turns and ways from it, in the drawn frame: -Z ahead, the ground at 0. `order` names the clips."""
+def stand(z, clips, order, holds=None, down=0.0, walk=()):
+    """The stance and every motion as turns and ways from it, in the drawn frame: -Z ahead, the ground at 0. `order` names the clips, and those that are in `walk` go somewhere."""
     short = lambda row: [str(n).removeprefix("Bip01 ") for n in row]
     names, said, parent = short(z["names"]), short(clips["names"]), z["parent"]
     at, rest = z["at"][:, :3, 3], z["at"][:, :3, :3]
@@ -161,6 +171,15 @@ def stand(z, clips, order, holds=None, down=0.0):
             for i, how in grip.items():
                 turn[:, i] = turn[:, names.index(f"{side} Hand")] @ how
         hips = (clips[f"at_{k}"][:, said.index("Pelvis")] - start[said.index("Pelvis")]) * grown + at[top]
+        if name in walk:
+            # From where the last one stopped, straight ahead. What it drifts aside or up over the whole is taken out.
+            t = np.linspace(0, 1, len(hips))[:, None]
+            hips = hips - (hips[0] - at[top]) * [1, 0, 1] - t * (hips[-1] - hips[0]) * [1, 0, 0]
+            by, there = carry(rest, at, parent, turn, hips, top)
+            long = (len(turn) - 1) / rate
+            frames = np.linspace(0, len(turn) - 1, max(round(long * STEPS), 1) + 1).round().astype(int)
+            moves.append((name, by[frames][:, kept], there[frames][:, kept], (len(frames) - 1) / long, hips[frames, 2] - hips[0, 2]))
+            continue
         # Weights of the motion itself, 0 at both ends where it is off the stance.
         t = np.arange(len(turn)) / rate
         s = np.clip(np.minimum(t, t[-1] - t) / EASE, 0, 1)
@@ -178,15 +197,15 @@ def stand(z, clips, order, holds=None, down=0.0):
         # Fewer frames, both ends kept.
         long = (len(turn) - 1) / rate
         frames = np.linspace(0, len(turn) - 1, max(round(long * RATE), 1) + 1).round().astype(int)
-        moves.append((name, by[frames][:, kept], there[frames][:, kept], (len(frames) - 1) / long))
-    _, by, there, _ = moves[0]
+        moves.append((name, by[frames][:, kept], there[frames][:, kept], (len(frames) - 1) / long, None))
+    _, by, there, *_ = moves[0]
     v, n = pose(z["v"], z["n"], at[kept], by[0], there[0], most, share)
     # The soles on the ground, a little less than the lowest corner: a seam may hang out.
     down = np.array([0, np.quantile(v[:, 1], 0.0005), 0])
     home = there[0] - down
     flip = np.diag(seat.FLIP)
     rows, places, first = [], {}, 0
-    for name, b, t, pace in moves:
+    for name, b, t, pace, gone in moves:
         turn = np.einsum("fbij,bkj->fbik", b, by[0])
         way = t - down - np.einsum("fbij,bj->fbi", turn, home)
         q = Rotation.from_matrix((flip @ turn @ flip).reshape(-1, 3, 3)).as_quat().reshape(turn.shape[:2] + (4,))
@@ -195,9 +214,17 @@ def stand(z, clips, order, holds=None, down=0.0):
         for f in range(1, len(q)):
             q[f] *= np.where((q[f] * q[f - 1]).sum(1, keepdims=True) < 0, -1, 1)
         rows.append(np.stack([q, np.concatenate([way @ flip, np.zeros(way.shape[:2] + (1,))], 2)], 2))
-        places[name] = dict(first=first, frames=len(q), rate=round(pace, 4))
+        places[name] = dict(first=first, frames=len(q), rate=round(pace, 4)) | ({} if gone is None else dict(gone=[round(float(g), 3) for g in gone]))
         first += len(q)
     return dict(v=(v - down) @ flip, n=n @ flip, most=most, share=share, home=home @ flip, bones=[names[i] for i in kept]), np.vstack(rows), places, apart
+
+
+def joined(rows, places, walk):
+    """The largest turn of a bone where one motion of a walk follows another: stance, start, on, on, stop, stance."""
+    start, on, stop = (places[k] for k in walk)
+    first, last = (lambda p: p["first"]), (lambda p: p["first"] + p["frames"] - 1)
+    pairs = [(0, first(start)), (last(start), first(on)), (last(on), first(on)), (last(on), first(stop)), (last(stop), 0)]
+    return max(float((2 * np.arccos(np.clip(np.abs((rows[a][:, 0] * rows[b][:, 0]).sum(1)), 0, 1))).max()) for a, b in pairs)
 
 
 def slab(size):
@@ -236,6 +263,8 @@ def main(recipe_path, sources, out, tmp=None):
     tmp = Path(tmp or f"/tmp/stand-{recipe['id']}")
     tmp.mkdir(parents=True, exist_ok=True)
     find = {}
+    recipe["motions"] |= {f"walk {k}": recipe["walk"][k] for k in ("start", "on", "stop")} if "walk" in recipe else {}
+    walk = [k for k in recipe["motions"] if k.startswith("walk ")]
     for kind in ("files", "motions"):
         for k, row in recipe[kind].items():
             find[kind, k] = path = Path(sources) / Path(row["path"]).name
@@ -245,12 +274,14 @@ def main(recipe_path, sources, out, tmp=None):
     files = {k: p for (kind, k), p in find.items() if kind == "files"}
     z = seat.read(files["model"], recipe["id"], tmp)
     clips = motions([p for (kind, _), p in find.items() if kind == "motions"], tmp)
-    body, rows, places, apart = stand(z, clips, recipe["motions"], recipe.get("holds"))
+    body, rows, places, apart = stand(z, clips, recipe["motions"], recipe.get("holds"), walk=walk)
     if "seat" in recipe:
         if not (sits := seat_of(body)): raise SystemExit("a seat is named, and in these motions nobody sits")
         body, rows, places, apart = stand(z, clips, recipe["motions"], recipe.get("holds"), sits[0] - recipe["seat"])
     if apart > 1.6:
         raise SystemExit(f"the motions do not begin and end in one stance: a bone is {np.degrees(apart):.0f} degrees off")
+    if walk and (off := joined(rows, places, walk)) > JOIN:
+        raise SystemExit(f"these are not three parts of one walk: a bone is {np.degrees(off):.0f} degrees off where they meet")
     texels = recipe.get("texels", 768)
     pictures = [k for k in ("body", "head", "hair") if k in files]
     wide, high = texels * len(pictures), texels + 16
@@ -273,12 +304,15 @@ def main(recipe_path, sources, out, tmp=None):
         shade=dict(reach=0.5, clear=[], ground=[-0.6, -0.6, 0.6, 0.6]), tmp=str(tmp / "pack"))  # fmt: skip
     seat.picture([files[k] for k in pictures], texels, pad=True).save(out / "standing.webp.bin", "WEBP", quality=86, method=6, exact=True)
     rows.astype("<f2").tofile(out / "standing.motion.bin")
+    steps = {k.removeprefix("walk "): places.pop(k) for k in walk}
     # Room for every motion: how far the bones go, and flesh round them.
     where = np.einsum("fbij,bj->fbi", Rotation.from_quat(rows[:, :, 0].reshape(-1, 4)).as_matrix().reshape(rows.shape[:2] + (3, 3)), body["home"]) + rows[:, :, 1, :3]
     low, high_ = np.minimum(where.min((0, 1)), body["v"].min(0)) - 0.15, np.maximum(where.max((0, 1)), body["v"].max(0)) + 0.15
     feet = [body["bones"].index(s + " Foot") for s in "LR"]
-    slide = float(np.linalg.norm((where[:, feet] - where[0, feet])[:, :, [0, 2]], axis=2).max())
+    stands = where[: sum(p["frames"] for p in places.values())]
+    slide = float(np.linalg.norm((stands[:, feet] - where[0, feet])[:, :, [0, 2]], axis=2).max())
     about = dict(id=recipe["id"], tall=round(float(body["v"][:, 1].max()), 3), room=[low.round(3).tolist(), high_.round(3).tolist()], bones=body["bones"], motions=places)
+    if steps: about["walk"] = steps
     if sits := seat_of(body): about["seat"] = sits
     if pictures[-1] == "hair":
         about["hair"] = round(2 / 3, 5)

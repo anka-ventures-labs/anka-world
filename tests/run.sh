@@ -221,6 +221,12 @@ fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_lot.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA LOT OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_signals.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA SIGNALS OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_crossers.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA CROSSERS OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_worn.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA WORN OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi

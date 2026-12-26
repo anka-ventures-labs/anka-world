@@ -29,6 +29,7 @@ func run():
 	drivers()
 	masts()
 	town()
+	warns()
 	if OS.get_cmdline_user_args().has("screen"): await screen()
 	if not failed: print("ANKA SIGNALS OK")
 	quit(int(failed))
@@ -177,6 +178,25 @@ func _points(line: Array) -> Array:
 	return out
 
 
+# A road that only warns: lamps that burn alone, and signs with a walker.
+const WARNS := {"at": Transform3D(Basis(), Vector3(20, 0, 7)), "id": "warns", "arm": 9.14, "beacons": [8.7, 4.6], "warns": [6.6], "button": 90.0}
+
+
+func warns() -> void:
+	var faces := Signals.faces(WARNS)
+	check(faces.size() == 3 and faces.filter(func(row): return row.has("one")).size() == 2, "%d faces" % faces.size())
+	var node := Signals.new()
+	root.add_child(node)
+	node.setup([WARNS])
+	var lenses: MultiMesh = node._many
+	check(lenses.instance_count == 3, "%d lenses" % lenses.instance_count)
+	node.show_as("warns", "amber")
+	check(lenses.get_instance_custom_data(0).is_equal_approx(Color(1, 1, 0, 0)), "it does not burn")
+	node.show_as("warns", "")
+	check(lenses.get_instance_custom_data(1).is_equal_approx(Color(1, 0, 0, 0)) and lenses.get_instance_custom_data(2).r == 4.0, "it does not go out")
+	node.free()
+
+
 func screen() -> void:
 	var args := OS.get_cmdline_user_args()
 	var view := SubViewport.new()
@@ -204,13 +224,14 @@ func screen() -> void:
 	var node := Signals.new()
 	view.add_child(node)
 	var face := {"at": Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-6, 0, 3)), "id": "face", "walk": [90.0], "by": "plain", "beside": []}
-	node.setup([WIDE.merged({"at": Transform3D(Basis(Vector3.UP, 0), Vector3(0, 0, 7))}), POST.merged({"at": Transform3D(Basis(), Vector3(-3, 0, -9))}), WIDE.merged({"at": Transform3D(Basis(Vector3.UP, PI), Vector3(-14, 0, -7)), "id": "over"}, true)])
+	node.setup([WIDE.merged({"at": Transform3D(Basis(Vector3.UP, 0), Vector3(0, 0, 7))}), POST.merged({"at": Transform3D(Basis(), Vector3(-3, 0, -9))}), WIDE.merged({"at": Transform3D(Basis(Vector3.UP, PI), Vector3(-14, 0, -7)), "id": "over"}, true), WARNS])
 	node.show_as("coast", "red", "walk", false)
 	node.show_as("lane", "amber")
+	node.show_as("warns", "amber")
 	node.show_as("over", "green", "hurry", true, 17.0)
 	var camera := Camera3D.new()
 	view.add_child(camera)
-	var shots := [[Vector3(-26, 1.6, 3), Vector3(0, 4.0, 0), 50.0], [Vector3(-5.5, 5.4, -4.2), Vector3(0, 6.6, -6.5), 40.0], [Vector3(-3.0, 1.7, 1.5), Vector3(0.2, 2.2, 7), 38.0], [Vector3(-11.0, 1.7, -2), Vector3(-14, 2.2, -7), 38.0]]
+	var shots := [[Vector3(-26, 1.6, 3), Vector3(0, 4.0, 0), 50.0], [Vector3(9, 1.6, 1), Vector3(20, 5.0, 1.5), 45.0], [Vector3(-3.0, 1.7, 1.5), Vector3(0.2, 2.2, 7), 38.0], [Vector3(-11.0, 1.7, -2), Vector3(-14, 2.2, -7), 38.0]]
 	var sheet := Image.create(1500, 1640, false, Image.FORMAT_RGB8)
 	for k in shots.size():
 		camera.fov = shots[k][2]

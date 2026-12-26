@@ -1046,4 +1046,8 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `streets/traffic.gd` tells what a crossing shows (`light`).
 - `props/street_lamp.gd`: the arm can be had by itself (`reach_out`).
 - `roadside/lamps.gd`, `pool.gdshader` and `star.gdshader` are taken unchanged from draft #26: light of many street lamps for the price of a few.
-- `tests/anka_signals.gd`.
+- `beacons` and `warns` on a mast: amber lamps that blink and the sign with a walker, where a road warns and does not stop.
+- `tools/people/stand.py` takes `walk`: recorded steps out of the stance and back into it, kept with the way that they go. Six of `assets/people/lookout` can walk now, with Rocketbox's own steps. Meshes and pictures are the same bytes as before.
+- `people/walking.gd`: somebody who goes along a path. The foot that carries them slides 4 to 8 % of the way. `standing.gdshader` leads from one motion over into another.
+- `people/crossers.gd`: people who come along the pavement, press the button, wait, cross and go their way, and who do not step before a car that can no longer stop.
+- `tests/anka_signals.gd`, `tests/anka_crossers.gd`.

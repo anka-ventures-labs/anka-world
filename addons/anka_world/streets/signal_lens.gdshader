@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
-// What a traffic light shows. One quad each. INSTANCE_CUSTOM.x: 0 red, 1 amber, 2 green, 3 what people see. y: how brightly it burns, 0 to 1. For people z is 1 for the hand and
+// What a traffic light shows. One quad each. INSTANCE_CUSTOM.x: 0 red, 1 amber, 2 green, 3 what people see, 4 no lamp but the yellow sign that warns of them. y: how brightly it burns, 0 to 1. For people z is 1 for the hand and
 // 2 for the one who walks, and w the number of seconds beside it, or -1.
 // Times a white card in the same light.
 uniform float power = 3.0;
@@ -68,7 +68,15 @@ float digit(vec2 p, int n) {
 void fragment() {
 	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y);
 	ROUGHNESS = 0.2;
-	if (says.x > 2.5) {
+	if (says.x > 3.5) {
+		// A square on its corner, with a black line round it, in the yellow-green that American roads keep for people.
+		float edge = 0.5 - abs(p.x) - abs(p.y);
+		if (edge < 0.0) discard;
+		float soft = fwidth(p.y);
+		float black = min(person(p * 1.55), abs(edge - 0.045) - 0.011);
+		ALBEDO = mix(vec3(0.42, 0.66, 0.02), vec3(0.01), smoothstep(soft, -soft, black));
+		ROUGHNESS = 0.5;
+	} else if (says.x > 2.5) {
 		float soft = fwidth(p.y);
 		vec2 q = vec2(p.x * 1.15 + 0.27, p.y);
 		float shape = says.z > 1.5 ? person(q) : says.z > 0.5 ? hand(q) : 1.0;

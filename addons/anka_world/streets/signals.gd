@@ -9,6 +9,8 @@ extends Node3D
 ## to whoever comes from over there. Without `arm` it is a post with its heads on it. `lamp` is a street lamp's arm on top. Everything of one `id` shows the same, but {"group": 1} on a
 ## row is the other road of a crossing, and has a name of its own: "pier/1".
 ##
+## Where a road has a warning and no lights: `beacons`, single amber lamps on the arm that somebody else lets blink with show_as(id, "amber") and "", and `warns`, signs with a walker.
+##
 ## One mesh a mast, and all lamps together are one draw. `lamps` are the places where street light comes out, looking down.
 
 const Shapes := preload("../props/shapes.gd")
@@ -16,6 +18,8 @@ const StreetLamp := preload("../props/street_lamp.gd")
 const Lens := preload("signal_lens.gdshader")
 const STEEL := Color("9a9fa0")
 const BLACK := Color("17181a")
+# A side of the sign with the walker, 36 inches.
+const SIGN := 0.914
 const TONES := ["red", "amber", "green"]
 
 ## By name, as in signal_standards.json, or a table of your own that looks like one of its rows.
@@ -76,6 +80,8 @@ static func faces(row: Dictionary) -> Array:
 	var out := []
 	var ahead := Basis(Vector3.UP, PI / 2)
 	for far in row.get("heads", []): out.append({"at": Transform3D(ahead, Vector3(-0.26, high_at(row, far), -far)), "people": false})
+	for far in row.get("beacons", []): out.append({"at": Transform3D(ahead, Vector3(-0.26, high_at(row, far), -far)), "people": false, "one": true})
+	for far in row.get("warns", []): out.append({"at": Transform3D(ahead, Vector3(-0.2, high_at(row, far), -far)), "people": false, "warns": true})
 	var tall: float = by.head.section * 3.0
 	for k in row.get("beside", []).size():
 		# On its side of the mast, away from the traffic it is for.
@@ -156,10 +162,16 @@ static func _head(solid: Shapes, face: Dictionary, size: Dictionary) -> void:
 		solid.bar(at * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-6)), Vector3(0, 0.2, -0.08)), Vector3(0.46, 0.008, 0.2), BLACK, 0.002)
 		for up in [-0.14, 0.14]: solid.tube(PackedVector3Array([at * Vector3(-0.2, up, 0.12), at * Vector3(-0.42, up, 0.12)]), PackedFloat32Array([0.02, 0.02]), 8, BLACK)
 		return
-	var tall: float = size.section * 3.0
+	if face.has("warns"):
+		var half := SIGN * 0.7071
+		solid.plate(at * Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0, 0.012)), PackedVector2Array([Vector2(half, 0), Vector2(0, half), Vector2(-half, 0), Vector2(0, -half)]), 0.004, STEEL, 0.0)
+		solid.bar(at * Transform3D(Basis(), Vector3(0, 0, 0.07)), Vector3(0.09, 0.6, 0.1), STEEL, 0.01)
+		return
+	var many := 1 if face.has("one") else 3
+	var tall: float = size.section * many
 	solid.bar(at * Transform3D(Basis(), Vector3(0, 0, size.deep * 0.5)), Vector3(size.section, tall, size.deep), BLACK, 0.015)
 	if size.backplate > 0.0: _plate(solid, at * Transform3D(Basis(), Vector3(0, 0, 0.03)), Vector2(size.section, tall) + Vector2.ONE * size.backplate * 2.0, size.round)
-	for k in 3: _visor(solid, at * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-size.tilt)), Vector3(0, size.section * (1 - k), 0)), size.lens * 0.5 + 0.012, size.visor)
+	for k in many: _visor(solid, at * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-size.tilt)), Vector3(0, size.section * ((many - 1) / 2 - k), 0)), size.lens * 0.5 + 0.012, size.visor)
 	# What it hangs on.
 	solid.bar(at * Transform3D(Basis(), Vector3(0, 0, size.deep + 0.04)), Vector3(0.09, tall * 0.5, 0.1), BLACK, 0.01)
 
@@ -210,6 +222,14 @@ func setup(rows: Array) -> void:
 			if face.people:
 				_of[id].append([lenses.size(), 3])
 				lenses.append(front.scaled_local(Vector3(0.4, 0.35, 1.0)))
+				continue
+			if face.has("warns"):
+				_of[id].append([lenses.size(), 4])
+				lenses.append(front.scaled_local(Vector3(SIGN, SIGN, 1.0) * 1.4142))
+				continue
+			if face.has("one"):
+				_of[id].append([lenses.size(), 1])
+				lenses.append(front.scaled_local(Vector3(by.head.lens, by.head.lens, 1.0)))
 				continue
 			for k in 3:
 				_of[id].append([lenses.size(), k])
@@ -276,6 +296,7 @@ func show_as(id: String, lamp: String, walk := "wait", hand := true, left := 0.0
 	_shown[id] = now
 	for row in _of[id]:
 		if row[1] < 3: _many.set_instance_custom_data(row[0], Color(row[1], 1.0 if TONES[row[1]] == lamp else 0.0, 0, 0))
+		elif row[1] == 4: _many.set_instance_custom_data(row[0], Color(4, 0, 0, 0))
 		else: _many.set_instance_custom_data(row[0], Color(3, 1.0, 2.0 if walk == "walk" else (1.0 if hand else 0.0), seconds))
 
 

@@ -41,7 +41,8 @@ func _initialize() -> void:
 		check(one.custom_aabb.encloses(box), name + " leaves its room")
 		var motion: Texture2D = one.material_override.get_shader_parameter("motion")
 		var last := 0
-		for key in one.sheet.motions: last = maxi(last, int(one.sheet.motions[key].first + one.sheet.motions[key].frames))
+		var all: Dictionary = one.sheet.motions.merged(one.sheet.get("walk", {}))
+		for key in all: last = maxi(last, int(all[key].first + all[key].frames))
 		check(motion.get_size() == Vector2(bones * 2, last), name + ": motions and sheet disagree")
 		one.free()
 
