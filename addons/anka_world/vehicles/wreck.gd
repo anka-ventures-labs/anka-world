@@ -344,6 +344,10 @@ func _bend() -> void:
 					# The plastic of a bumper springs back, and the bonnet has its one great fold. The wings take the rest.
 					var up: float = form.from.y + j * form.step.y
 					var side: float = absf(form.from.x + i * form.step.x) / (form.size.x * 0.5)
+					# Torn lower clips leave the skirt hanging below the impact.
+					# Keep it attached at the belt line and clear of the road.
+					var loose := smoothstep(.14, .35, deep) * (1. - smoothstep(.08, .48, d))
+					_field[at_ + 1] -= .125 * loose * (1. - smoothstep(.29, .61, up))
 					var soft := lerpf(0.22, 1.0, smoothstep(0.15, 0.4, d)) if up < 0.8 else lerpf(0.65, 1.0, smoothstep(0.6, 0.85, side))
 					_field[at_ + 3] = maxf(_field[at_ + 3], minf(deep / reach, 1.0) * smoothstep(0.0, 0.1, deep) * soft)
 				elif struck and d < form.near[face][col] + form.step[a] * 1.5: _field[at_ + 3] = minf(_field[at_ + 3], -minf(deep * 6.0, 1.0))
@@ -486,6 +490,15 @@ func wheel(key: String) -> Vector3:
 	if ahead: by.z = maxf(by.z, face + ROOM - tyre)
 	else: by.z = minf(by.z, face - ROOM - tyre)
 	return by
+
+
+## Toe and camber, radians. Estimate tie rod and arm damage from measured
+## wheel setback and intrusion. The first 8 cm are taken up by the bushes.
+static func alignment(by: Vector3, side: float) -> Vector2:
+	var strain := smoothstep(.08, .18, by.length())
+	if strain == 0.: return Vector2.ZERO
+	return Vector2(-signf(side) * clampf(by.z * 2.2, -.42, .42) - by.x * .65,
+			signf(side) * .25) * strain
 
 
 ## The body leans to where the air is out: a transform to put under it.

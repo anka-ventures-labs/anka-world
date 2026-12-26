@@ -61,6 +61,7 @@ var _crumple := 1.
 var _last_grid: Texture3D
 var _last_depth := PackedFloat32Array()
 var _repairs := {}
+var _lost_mirrors := {}
 
 # Parsing a model takes a while, so a second car of the same kind copies the first. Meshes are shared, finishes are not.
 static var _read := {}
@@ -232,6 +233,16 @@ func _repair_doors() -> void:
 		body.parts[key] = item.pieces
 		for mesh in item.pieces: mesh.visible = true
 	_repairs.clear()
+	# A door may have left after its mirror. Restore its meshes last.
+	for key in _lost_mirrors:
+		var mirror: Dictionary = _lost_mirrors[key]
+		if is_instance_valid(mirror.panel): mirror.panel.queue_free()
+		for finish in mirror.originals:
+			var node := body.node(key, finish)
+			if not node: continue
+			node.mesh = mirror.originals[finish]
+			node.visible = true
+	_lost_mirrors.clear()
 
 
 func _bent(live := true) -> void:
@@ -358,12 +369,20 @@ func _place(dt: float) -> void:
 		var part: Dictionary = sheet.parts[key]
 		var at := Cabin.vector(part.pivot) if part.has("pivot") else Vector3.ZERO
 		var turned := Basis()
+		var shift := Vector3.ZERO
 		match part.role:
 			"wheel", "hub":
 				# Every wheel stands at right angles to the one point that the car turns round, on the line of the rear axle.
 				var along: float = 1.0 + at.x * tangent / axle
 				var across := tangent if at.z < 0.0 else 0.0
-				turned = Basis(Vector3.UP, atan2(across, along))
+				var angle := Vector2.ZERO
+				if wreck:
+					var wheel: String = key.replace("hub", "wheel")
+					shift = wreck.wheel(wheel)
+					angle = Wreck.alignment(shift, at.x)
+					if wreck.flat.has(wheel): shift.y -= Wreck.SAG
+				var steer := atan2(across, along) * (1. - .75 * absf(angle.y) / .25)
+				turned = Basis(Vector3.UP, steer + angle.x) * Basis(Vector3.BACK, angle.y)
 				if part.role == "wheel":
 					_spin[key] = fmod(_spin.get(key, 0.0) - speed * dt * Vector2(along, across).length() / part.radius, TAU)
 					turned *= Basis(Vector3.RIGHT, _spin[key])
@@ -372,10 +391,7 @@ func _place(dt: float) -> void:
 			_: continue
 		var there := Transform3D(turned, at - turned * at)
 		if part.role in ["wheel", "hub"]:
-			if wreck and not wreck.whole():
-				var wheel: String = key.replace("hub", "wheel")
-				there.origin += wreck.wheel(wheel)
-				if wreck.flat.has(wheel): there.origin.y -= Wreck.SAG
+			there.origin += shift
 			there = planted * there
 		for node in body.parts.get(key, []): node.transform = there
 

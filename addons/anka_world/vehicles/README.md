@@ -43,7 +43,7 @@ func _process(dt):
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
 | `chassis.gd`, `surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
 | `wreck.gd`, `crumbs.gd` | What blows have done to a car, and the crumbs of its windows. See below |
-| `free_chassis.gd`, `released.gd` | Optional Jolt body and detachable door for nearby wrecks |
+| `free_chassis.gd`, `released.gd` | Optional Jolt body, detachable front doors and wing mirrors for nearby wrecks |
 | `drive.gd`, `contact.gd`, `way_back.gd` | How it moves, what a knock does, how it gets back to a lane |
 
 ## What the sheet holds
@@ -69,6 +69,14 @@ In a town `../streets/wrecks.gd` does all that. One coarse grid says where each 
 
 For a free 3D wreck, add a `free_chassis.gd` body beside a loaded car and call `take(car, velocity, kilograms)` once. Remove the road hull and stop updating that car through Ride first. Four rays provide suspension. Set `road_mask` for the ground and `breakable_mask` to sweep the bumper against breakables. The hull, spring rates and friction are estimates. For automatic handoff and recovery use [street wrecks](../streets/README.md) over a Solid road.
 
+The bumper sweeps five lines in the direction of travel. The 180 ms rebound interval belongs to the object struck, so separate windows and props can break in succession. A pane spends only the vehicle and sheet's reduced-mass energy. A pane cut running on a worker leaves a temporary exception for the striking car until the cut completes. A physical collision below 480 J leaves the bodywork alone. These thresholds are estimates. The sweep samples bumper height and can miss narrow objects between lines.
+
+A wheel displaced by more than 8 cm begins to tilt and toe out. Steering, scrub and grip at that wheel change with intrusion. The lower bumper lip can sag up to 12.5 cm under local crush while the bonnet folds up. Both stay on the deformation grid. These are visual and handling estimates.
+
+Set `latch_failure = true` before `take()` to enable door and mirror release. A mirror strike can occur outside the hull, including when passing another car. The Model Y cap and face come from its door meshes. The first preparation took 11 to 14 ms per side on this cloud machine in headless Godot 4.7.2. Cached separation took under 1 ms per side. Other models need a matching mirror finish and housing geometry. The small debris hull and launch speeds are estimates.
+
+`panel_lost(key, panel)` reports newly released rigid bodies. Store `panels()` alongside the wreck and call `restore_panels(keys)` after restoring its state to preserve missing panels. Loose debris poses are transient. Healing the wreck replaces the panels. `tests/anka_panel_damage.gd` covers a narrow post, a parked car, consecutive panes, one-sided steering damage and repair at 90 km/h.
+
 A live dent updates the drive limits immediately. The renderer blends from the previous deformation grid for an estimated 115 ms. Loading an existing wreck shows the final shape straight away. Two contacts at opposite edges of the same static barrier share a footprint. A 56 km/h full-width rigid-body run produced a peak front displacement of about 42 cm. The crash-test table below uses a different measure, the average across the nose. The rigid collision hull stays approximate. This is a deformation grid on a rigid body, with extra suspension heave on the road model.
 
 In street motion severe lateral loads can tear off a front door. The model estimates hinge strength from the contact position, speed change and damage around the hinge. The cabin is not a deformable safety cage. The separated panel has its own collision hull and inherits velocity. Repair replaces the door and frees that panel. Despawning the car also retires it. Loose panels and their motion do not persist in a save. `tests/anka_repair.gd` checks repeated detachment, rescue, despawn and spring settling.
@@ -91,7 +99,7 @@ Nearly all of this was fitted, so it shows that the model can be like the tests 
 test, and when glass breaks to the three rows with glass. Only the shape from corner to middle was not, and there it is up to 7 cm off. The energy left in the car in the side test is an ESTIMATE. A sheet's `crush`
 gives a car its own strength, `{"front": [82200, 1197000]}`. All others share the mean of 2,072 tests, so a Defender and a bus are as strong as a Model Y: STAND-IN.
 
-Compared by eye with photographs of the same car after its test, from three sides: the outline, the bonnet's fold and the untouched cabin agree. The bumper's lip does not hang down, the lamps do not come out of their holes, and in the gap beside the bonnet one sees black and no engine bay. In a crooked crash a front tyre may look out past the corner of the bumper, and heavy blows from both sides can turn the metal between them over itself.
+Compared by eye with photographs of the same car after its test, from three sides: the outline, the bonnet's fold and the untouched cabin agree. The lamps remain in their housings, and the gap beside the bonnet shows a dark space without an engine bay. In a crooked crash a front tyre may look out past the corner of the bumper, and heavy blows from both sides can turn the metal between them over itself.
 
 A crash takes 3 to 6 ms once on the cloud machine, a shot 0.02 ms, the first wreck of each folder 50 to 80 ms: call `Wreck.shape_of(folder)` while loading. The hull for bullets follows some 50 ms after a crash, and one frame then takes 15 ms. What the bent paint costs the graphics card is not measured.
 

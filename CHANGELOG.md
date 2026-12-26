@@ -959,3 +959,9 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - Fracture can split wood on contact with moving props and divide unsupported masonry along weaker joints. The town releases upper slabs progressively. Direct hits on registered windows crack the glass before releasing physical shards. A held sheet continues blocking a ray across every crack. A six-window check bounds worker completions to one sheet per physics tick.
 - The [impact lab](tools/impact/README.md) records seven more shots in two reels. It includes synchronous capture and a worker timing check. Large simultaneous fractures can still hitch. Individual pane damage, loose doors and debris are outside the saved state.
 - Into Atum World go these engine changes, the starter wiring, generated-town checks and reproducible review scenes.
+
+## Mercado collision and destruction block
+
+- FreeChassis tracks impacts by target, sweeps mirrors against other vehicles and scenery, and accounts for steering and grip loss from wheel displacement. Detached panel names can be saved. Roadside lamps, signs, bins and fences have breakaway mounts with saved debris poses.
+- Added a [playable test street](tools/impact/README.md) with a two-storey market, six panes, stock, an impulse-triggered drum and a central bay that can lose support. The lab tests controlled approaches and settled saves, including a five-minute run. The two cameras record the same simulation. The starter and existing towns retain their layouts.
+- Into Atum World go the shared vehicle and roadside changes, fixtures, tests, recorder and example scene. The fictional street and its gameplay settings stay in the lab.

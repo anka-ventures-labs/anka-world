@@ -1,8 +1,46 @@
 # Atum impact review
 
-The four review reels use the Model Y in `assets/cars/model_y`. Each shot runs for four seconds followed by a half-speed replay, except for the six-second building shot and its eight-second replay. The yard, paint, cameras, lighting, speeds and blast settings are test inputs. The yard has no traffic AI routes or save data. The sound mix is original synthesized Foley, shared across the comparison and added offline. The game's optional spatial sounds have a separate test.
+The four earlier review reels use the Model Y in `assets/cars/model_y`. Each shot runs for four seconds followed by a half-speed replay, except for the six-second building shot and its eight-second replay. The yard, paint, cameras, lighting, speeds and blast settings are test inputs. The yard has no traffic AI routes or save data. The sound mix is original synthesized Foley, shared across the comparison and added offline. The game's optional spatial sounds have a separate test.
 
-## Reproduce the reels
+## Mercado · a playable block
+
+Open `tools/impact/mercado.tscn` and run the current scene in Godot 4.7.2. From the repository root, `godot --rendering-method gl_compatibility --script tools/impact/block.gd` launches it directly. Jolt runs at 60 physics ticks per second. The lab is separate from the starter and existing town saves.
+
+| Input | Result |
+| --- | --- |
+| W / S, A / D, Space | Accelerate or reverse, steer, brake |
+| Shift + D | Restart at 90 km/h and coast straight. W or Space takes control. |
+| C | Cycle chase, street and raised corner views |
+| R, Esc | Restart from rest, exit |
+| F5 / F9 while playing | Save / reload the block in `user://mercado-1.save` |
+
+A hard stop can disable the motor. R always gives a fresh car. Let the scene settle before saving. A return visit restores car poses, crush and missing panel names, fixture pieces, stock, broken panes, structural groups, the sign and the spent drum. Individual glass fragments, small chips, airborne panels, fires, exact ragdoll poses and pending contacts expire. A mid-crash load can settle differently.
+
+### What to try
+
+* Hold W from rest. Try braking as you pass the blue car, then drive the same line without braking. The other car brakes on a nearby disturbance. The two pedestrians can flinch, move, fall and get up. A simple box tests direct car contact.
+* The demo starts 54 m from the glass. Both mirrors can detach while the main hulls clear. A lamp stands on a painted refuge. Contact transfers momentum before it shears. Shelves and loose stock can move. Glass is independent of its supports.
+* The drum measures contact impulse. Reaching the store alone does not set it off. Its burst can sever pier courses, dislodge floor and facade sections, blow out more windows, throw street furniture and ignite local debris. Loss of overhead support releases the sign. Vent flames, glints and smoke are effects, with one physical blast.
+
+### Reproduce and verify
+
+```sh
+godot --headless --fixed-fps 60 --script tools/impact/block.gd -- test
+godot --headless --fixed-fps 60 --script tools/impact/block.gd -- test soak
+tools/impact/block_capture.sh ../mercado-review
+```
+
+The additional test arguments `slow`, `brake`, `driver` and `contact` cover a 27 km/h start 17 m away, stopping early from 90 km/h, a W key press from rest and contact with a pedestrian. The soak test runs 18,420 ticks, saves to a separate test slot, builds a fresh scene and checks the main damage again. The suite in `tests/run.sh things` also exercises isolated panels, rotated fixtures, a translated blast, the shop at an angle and a localized burst.
+
+The capture script uses an OpenGL display with the software and fonts listed below. It writes two simultaneous views, event times and speeds for each run. The separate editor adds the readouts and synthesized sound. The chase recording uses 30 captured frames per second. Street plays every frame at half speed. The half-speed comparison keeps both clocks, uses different launch distances and plays the fast run's audio. The live demo uses its own spatial impact sounds. No damage is triggered by the playback clock.
+
+### Cost, scope and sources
+
+Three alternating 13 s fast runs on the Linux cloud CPU with rendering disabled measured 3.90–5.13 ms median, 6.97–11.12 ms p95 and 23.07–103.55 ms worst interval between physics callbacks. The slow and early-braking controls measured 4.52 and 3.78 ms p95. Startup and save reload are outside those samples. Scheduling and fracture work vary. Fixed-step video does not measure live frame rate. Target hardware, two graphics tiers and a matched real camera are unverified.
+
+The block, shop, brands, paint and palms are fictional stand-ins. The shop uses the Ruins floor spacing and Pane glass, and the street uses the [coast textures](../../assets/walls/coast/CREDITS.md). The [Model Y](../../assets/cars/model_y/CREDITS.md), [people and clips](../../assets/walkers/rocketbox/CREDITS.md) and [roadside fixtures](../../addons/anka_world/roadside/README.md) have their own source notes. Force and fire parameters are game estimates. The effects have no thermal spread model. Neighbouring buildings, the shop's sides and rear, cold cabinets and distant scenery stay fixed. Traffic and pedestrian logic are local to this test. The project has no citywide destruction budget or streaming integration.
+
+## Reproduce the earlier reels
 
 Run from the candidate project root. Tested on Linux using Godot 4.7.2, Jolt, a working OpenGL display, Python 3 with Pillow, NumPy and SciPy, FFmpeg with libx264 and AAC, Liberation Sans and DejaVu Sans Mono. Set `GODOT` to an absolute executable path if necessary. Use a fresh output directory outside the repository.
 
