@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from tools.landscape import colour, crags, far, growth, heights, shore, ways  # noqa: E402
 from tools.landscape.colour import linear, lit, shown, towards  # noqa: E402
-from tools.streets import bridge, build, straighten  # noqa: E402
+from tools.streets import bridge, build, gallery, straighten  # noqa: E402
 from tools.streets.grade import grade, seams  # noqa: E402,F401
 from tools.streets.ground import RAISED, Slope  # noqa: E402
 from tools.streets.town import Map, Plane  # noqa: E402
@@ -324,6 +324,148 @@ def several(at, one, street, length):
     assert skew.arches[0]["free"] == [], "a whole arch passes for half of one"
 
 
+def seen(made, eyes, street, land, rays=1500):
+    """Look all around from some places. Whatever one sees there has to turn its face to who looks: a hole, or a wall that is inside out, shows the back of something."""
+    tri = np.concatenate([at[k] for rows in made.faces.values() for at, _, _, k in rows])
+    a, e, f = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+    normal = np.cross(e, f)      # The way round its corners says whether it is drawn, not the normals that shade it.
+    i = np.arange(rays) + 0.5
+    y, turn = 1 - 2 * i / rays, math.pi * (1 + 5 ** 0.5) * i
+    ways = np.column_stack([np.sqrt(1 - y * y) * np.cos(turn), y, np.sqrt(1 - y * y) * np.sin(turn)])
+    out = {}
+    for name, (s, o, up) in eyes.items():
+        x, z = made.spot(np.array([float(s)]), float(o))[0]
+        eye = np.array([x, float(street(x, z)) + up, z])
+        q, hits, back = np.cross(eye - a, e), 0, []
+        for d in ways:
+            p = np.cross(d, f)
+            det = (e * p).sum(1)
+            det = np.where(np.abs(det) < 1e-9, np.inf, det)
+            u, w, t = ((eye - a) * p).sum(1) / det, (q @ d) / det, (f * q).sum(1) / det
+            ok = np.flatnonzero((u >= 0) & (w >= 0) & (u + w <= 1) & (t > 1e-3))
+            if not len(ok): continue
+            k = ok[t[ok].argmin()]
+            at = eye + d * t[k]
+            # What the ground hides is not seen, nor what the asphalt does.
+            on = eye + d * np.linspace(0, t[k], 1200)[:, None]
+            road = (np.diff(np.sign(on[:, 1] - street(on[:, 0], on[:, 2]))) != 0) & (shapely.distance(shapely.points(on[1:, 0], on[1:, 2]), made.line) < 3.7)
+            if (on[:, 1] < land(on[:, 0], on[:, 2]) - 0.02).any() or road.any(): continue
+            hits += 1
+            if normal[k] @ d > 1e-9: back.append(at.round(2).tolist())
+        assert not back, ("one sees the back of a face", name, len(back), back[:3])
+        out[name] = hits / rays
+    return out
+
+
+def roofed():
+    """Two galleries that have nothing in common but their maker, and a box girder with a railing one looks through. What a car needs is free, and nothing is inside out."""
+    share = []
+    for side, half, long, bays, bend, climb in ((-1, 3.66, 74.0, 5, 30, 0.05), (1, 3.0, 46.0, 7, -18, -0.03)):
+        line = LineString([(bend * math.sin(z / 90), z) for z in range(-60, 141, 4)])
+        level = lambda x, z: 54.0 + climb * line.project(shapely.points(x, z))
+        def land(x, z):
+            # Up the hill on one side and down to the water on the other. More of o is less of x here.
+            o = -(np.asarray(x, float) - bend * np.sin(np.asarray(z, float) / 90)) * side
+            return level(x, z) - 0.05 - np.where(o > 6, (o - 6) * 0.6, 0) + np.where(o < -6, (-o - 6) * 0.8, 0)
+        wide = half + 5
+        top = [[0, 54 + climb * 60 + 12], [long, 54 + climb * (60 + long) + 12]]
+        steps = lambda y: ([[-wide, y], [-wide + 4, y + 1.5], [2, y + 3], [wide + 6, 0]] if side < 0 else [[-wide - 6, y + 3], [-2, y + 1.5], [wide - 4, y], [wide, 0]])
+        plan = {"way": "way/1", "zero": line.interpolate(60).coords[0], "towards": line.interpolate(120).coords[0], "ends": [1, long - 1], "half": half, "open": side, "walls": {"open": wide, "hill": wide - 0.8, "thick": 1.6},
+                "bays": bays, "pillar": 2.0, "arcade": [4.2, 5.8], "ceiling": {"side": 6.4, "middle": 7.4, "rib": [0.9, 0.5]}, "roof": {"edge": top, "slope": 0.05, "to": wide + 8, "band": 2.0},
+                **({"stones": {"kinds": {"slate": 0.6, "slate_red": 0.4}, "high": 0.9, "long": [0.8, 1.8], "ring": 1.4, "band": "sandstone"}} if side < 0 else {}),
+                "heads": [{"s": [0, 1.1], "gate": [half + 1.2, 4.3, 5.9], "steps": steps(top[0][1]), "band": [8.4, 10.8]}, {"s": [long - 1.1, long], "gate": [half + 1.2, 4.3, 5.9], "steps": steps(top[1][1])}],
+                "rail": {"in": half + 1.2, "out": half + 1.5, "high": 1.0, "pitch": 2.4, "bars": [[0, 0.2], [0.4, 0.75]], "pipe": 1.0, "posts": []}}
+        kept = json.dumps(plan)
+        made = gallery.Gallery(plan, line, level, land).make()
+        assert json.dumps(plan) == kept
+        got = seen(made, {"drives in": (-14, 0, 1.5), "inside": (long * 0.4, 1, 1.5), "looks out": (long * 0.7, side * 3, 1.7), "leaves": (long + 16, 1, 1.5), "from the water": (long / 2, side * 40, -6), "from the air": (long / 2, side * 12, 45)}, level, land)
+        # Inside there is a roof over the whole road, on both sides of it a wall, and light comes in on the open one only.
+        points = np.concatenate([row[0] for rows in made.faces.values() for row in rows])
+        s = np.array([made.turn * (line.project(Point(x, z)) - made.zero) for x, _, z in points])
+        o = ((points[:, ::2] - made.spot(s)) * (made.spot(s, 1.0) - made.spot(s))).sum(1)
+        over = points[:, 1] - level(points[:, 0], points[:, 2])
+        assert s.min() > -0.3 and s.max() < long + 0.3, ("a gallery is longer than its plan", s.min(), s.max())
+        assert not ((np.abs(o) < half + 0.9) & (over > 0.3) & (over < 4.2)).any(), "something stands on the road"
+        assert abs(o.min() + (wide if side < 0 else wide + 8)) < 0.4 and abs(o.max() - (wide if side > 0 else wide + 8)) < 0.4, ("it is open on the wrong side", o.min(), o.max())
+        if side < 0:
+            # Its end walls are laid of single stones: they cover the wall but for the joints, none lies over another, and the shares are about as asked.
+            found, alone = {}, gallery.Gallery(plan, line, level, land)
+            for h, way in zip(plan["heads"], (-1, 1)): alone.lay(h, h["s"][0 if way < 0 else 1], way, np.random.default_rng(1))
+            for (finish, _), rows in alone.faces.items():
+                if finish in ("slate", "slate_red", "sandstone"):
+                    for at, n, _, k in rows:
+                        if abs(n[0, ::2] @ (made.spot(np.array([5.0])) - made.spot(np.array([4.0])))[0]) < 0.7: continue        # the side of one
+                        q = at[k]
+                        found[finish] = found.get(finish, 0) + np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1).sum() / 2
+            walls = 0
+            for h in plan["heads"]:
+                m = sum(h["s"]) / 2
+                foot = min(made.bottom(*h["s"], o, o) for o in np.linspace(h["steps"][0][0], h["steps"][-1][0], 12))
+                walls += sum((o1 - o0) * (top - foot) for (o0, top), (o1, _) in zip(h["steps"], h["steps"][1:])) - 2 * h["gate"][0] * (float(made.deck(m)) + 5.55 - foot)
+            assert set(found) == {"slate", "slate_red", "sandstone"} and 0.45 < found["slate"] / (found["slate"] + found["slate_red"]) < 0.75, found
+            assert 0.8 * walls < sum(found.values()) < 1.05 * walls, ("the stones do not cover the wall, or cover it twice", sum(found.values()), walls)
+        # A ray from a driver's eye to that side leaves between two pillars, and does not on the other.
+        middle = (made.pillars[1] + made.pillars[2]) / 2
+        tri = np.concatenate([row[0][row[3]] for rows in made.faces.values() for row in rows])
+        def free(at, to, rise=0.0):
+            a, b = (np.array([*made.spot(np.array([at]), v)[0], 0])[[0, 2, 1]] for v in (0.0, to))
+            if rise: a[[0, 2]] = b[[0, 2]]
+            a[1], b[1] = (float(level(a[0], a[2])) + v for v in (2.0, 2.0 + rise))
+            p = np.cross(b - a, tri[:, 2] - tri[:, 0]); det = ((tri[:, 1] - tri[:, 0]) * p).sum(1); det = np.where(np.abs(det) < 1e-9, np.inf, det)
+            u = ((a - tri[:, 0]) * p).sum(1) / det; q = np.cross(a - tri[:, 0], tri[:, 1] - tri[:, 0]); w = q @ (b - a) / det; t = ((tri[:, 2] - tri[:, 0]) * q).sum(1) / det
+            return not ((u >= 0) & (w >= 0) & (u + w <= 1) & (t > 0) & (t < 1)).any()
+        assert free(middle, side * (wide + 7)) and not free(middle, -side * (wide + 7)), "it is not open to the valley alone"
+        assert not any(free(at, to, 30.0) for at in np.linspace(1.7, long - 1.7, 25) for to in np.linspace(-half, half, 5)), "one sees the sky through its roof"
+        share.append(got["inside"])
+    # In a tight bend no plant finds a hole in its roof either, on the outer side or the inner.
+    for side in (-1, 1):
+        for wide in (60, 90):
+            line = LineString([(wide * (1 - math.cos(a / wide)), wide * math.sin(a / wide)) for a in np.arange(0, 121, 2.0)])
+            made = gallery.Gallery({**plan, "zero": line.interpolate(20).coords[0], "towards": line.interpolate(70).coords[0], "ends": [0, 60], "heads": [{"s": [0, 1]}, {"s": [59, 60]}], "open": side, "roof": {"to": 21}}, line, None, None)
+            spots = np.array(gallery.roof(made))
+            s, o = np.meshgrid(np.arange(0.5, 60, 0.5), np.arange(-20.5, made.plan["walls"]["open"] - 0.4, 0.5) * side)
+            points = np.concatenate([made.spot(s[k], o[k, 0]) for k in range(len(s))])
+            away = np.hypot(points[:, None, 0] - spots[:, 0], points[:, None, 1] - spots[:, 1]).min(1)
+            assert away.max() <= 2.2, ("a hole in the roof for a bush", side, wide, away.max())
+    line = LineString([(40 * math.sin(z / 150), z) for z in range(-60, 301, 4)])
+    level = lambda x, z: 60 + 0.05 * line.project(shapely.points(x, z))
+    land = lambda x, z: level(x, z) - 0.1 - 30 * np.clip(1 - np.abs((np.asarray(z, float) - 85) / 85), 0, 1)
+    plan = {"way": "way/1", "zero": line.interpolate(60).coords[0], "towards": line.interpolate(200).coords[0], "ends": [0, 180.0], "kerb": 4.8, "finishes": {"concrete": "pale"}, "deck": {"edge": 5.4, "slab": 0.3, "box": {"half": [3.2, 2.6], "deep": [2.2, 5.6], "on": [45, 135]}},
+            "rail": {"in": 4.9, "out": 5.2, "high": 1.05, "pitch": 2.4, "bars": [[0, 0.2], [0.42, 0.78]], "pipe": 1.05, "posts": []}, "piers": [{"s": [m - 2, m + 2], "out": 2.7, "in": 0} for m in (45, 135)], "abutments": [[-3, 0.3], [179.7, 183]]}
+    made = bridge.Bridge(plan, line, level, land).make()
+    seen(made, {"drives": (60, -2, 1.5), "leans on the railing": (60, 4.5, 1.3), "beside": (90, 7, 0.4), "beside, left": (90, -7, 0.4), "below": (45, 12, -12), "under its middle": (90, 1, -6), "from an end": (-15, -8, -0.5)}, level, land, 900)
+    assert {f for f, _ in made.faces} == {"pale", "masonry", "steel"}, "a finish keeps its old name"
+    # Its walls go up into the slab, and its columns up into its underside.
+    level_ = lambda x, z: np.full(np.shape(z), 60.0)
+    straight = LineString([(0, z) for z in range(-60, 301, 4)])
+    flat = {**plan, "zero": [0, 0], "towards": [0, 60], "piers": [], "bents": [45, 135], "column": {"at": 1.8, "across": 1.0, "along": 1.2, "tie": 6.0}}
+    alone = bridge.Bridge(flat, straight, level_, lambda x, z: level_(x, z) - 25)
+    alone.bents()
+    tops = np.concatenate([row[0] for rows in alone.faces.values() for row in rows])
+    assert 0.03 < tops[:, 1].max() - (60 - 5.6) < 0.3 and set(np.round(np.sign(tops[:, 0]))) == {-1, 1}, "columns end beside the girder that they carry"
+    girder = bridge.Bridge(flat, straight, level_, lambda x, z: level_(x, z) - 25).make()
+    # Wherever its columns stand along it, the girder as it is drawn comes down into them.
+    for on in ([45, 135], [45.75, 135.75], [44.3, 134.9], [46.45, 135.05]):
+        odd = {**flat, "bents": on, "deck": {**flat["deck"], "box": {**flat["deck"]["box"], "on": on}}}
+        drawn, stands = (bridge.Bridge(odd, straight, level_, lambda x, z: level_(x, z) - 25) for _ in range(2))
+        drawn.slab(); stands.bents()
+        under = np.concatenate([row[0] for rows in drawn.faces.values() for row in rows if np.abs(np.abs(row[0][:, 0]) - flat["deck"]["box"]["half"][1]).max() < 0.01])
+        z, k = np.unique(under[:, 2].round(4), return_index=True)
+        for m in on:
+            top = np.concatenate([row[0] for rows in stands.faces.values() for row in rows])
+            top = top[np.abs(top[:, 2] - m) < 1]
+            v = np.linspace(m - 0.6, m + 0.6, 25)
+            gap = np.interp(v, z, under[k, 1]) - top[:, 1].max()
+            assert gap.max() < -0.02 and abs(np.interp(m, z, under[k, 1]) - 54.4) < 0.01, ("a column ends below the girder", on, gap.max())
+    walls = np.concatenate([row[0] for rows in girder.faces.values() for row in rows])
+    assert walls[(np.abs(np.abs(walls[:, 0]) - 3.2) < 0.01) & (walls[:, 1] > 59)][:, 1].min() > 59.67, "one sees through between slab and girder"
+    try: bridge.Bridge({**flat, "column": {**flat["column"], "at": 4.0}}, straight, level_, level_).bents()
+    except ValueError as said: assert "beside its girder" in str(said)
+    else: raise AssertionError("columns stand beside the girder")
+    assert np.allclose(made.beams([45, 90, 135, 0, 180]), [5.6, 2.2, 5.6, 2.2, 2.2]) and np.diff(made.beams(np.linspace(45, 90, 20))).max() < 0, "the girder is not deepest at its piers"
+    return share
+
+
 def needle(coast, plants):
     """A needle of bare rock on the coast, which the survey's own ground cuts off: a wood on it for its sheet of plants. Beside it stands a real tree. Beyond the survey nothing is known."""
     at, spot = coast.at / "needle", (-150.0 * coast.flip, 40.0)
@@ -533,6 +675,17 @@ def judge(coast):
         gap = shapely.distance(drawn, shapely.points(i * 2.0 - 400, j * 2.0 - 400)) - free
         over = np.maximum(hedge[j, i] * growth.BUSH, growth.LEAST) + growth.JITTER * 2.0 - gap
         assert over.max() < 1.2 + 0.05 and np.median(hedge[j, i][gap > 8]) > 2.7 and (gap < 3).sum() > 50, ("bushes hang over the lanes, or none is left beside them", free, over.max())
+    # A roof over the road, with earth on it: a laser takes that for a hedge. Out to where it lies in the ground nothing grows, and everything does beside it.
+    shed = {"way": "way/1", "zero": [coast.road(-300), -300], "towards": [coast.road(-250), -250], "ends": [1, 39], "open": -1, "walls": {"open": 9, "hill": 8, "thick": 1.5}, "pillar": 2, "bays": 4, "roof": {"to": 20}, "heads": [{"s": [0, 1]}, {"s": [39, 40]}]}
+    (at / "a_gallery.json").write_text(json.dumps(shed))
+    hedges = {**plan, "high": str(at / "hedge.npz"), "free": {"primary": 0.001}}
+    open_, below = (growth.growth({**hedges, **more})[3] for more in ({}, {"galleries": [str(at / "a_gallery.json")]}))
+    gone = np.argwhere((open_ > 0) & (below == 0)) * 2.0 - 400
+    # More of o is less of x for who goes towards more z, and its roof lies on that side.
+    o = np.array([(coast.road(z) - x) for z, x in gone]) * math.cos(math.atan(float(coast.road(-279) - coast.road(-281)) / 2))
+    assert len(gone) > 120 and o.min() > -9 - 3 and o.max() < 20 + 3 and o.max() > 15 and o.min() < -5 and all(-311 < z < -252 for z, _ in gone), ("plants keep off the wrong ground", len(gone), o.min(), o.max(), gone[:, 0].min(), gone[:, 0].max())
+    inside = [(z, x) for z in np.arange(-296, -266, 4.0) for x in coast.road(z) - np.arange(-6, 18, 3.0)]
+    assert all(below[round((z + 400) / 2), round((x + 400) / 2)] == 0 for z, x in inside), "a bush on the roof"
     # A spot kept bare in the middle of a crown, where the crown's own middle would come to lie.
     some = kept[:12]
     left = growth.growth({**plan, "bare": [[*p, 1.5] for p in some]})[2]
@@ -801,6 +954,7 @@ if __name__ == "__main__":
         for layer in ("", '<tag k="layer" v="1"/>') if how != "oneway-cycle" else ("",): aslant(folder / f"aslant_{how}{len(layer)}", 35, 2.0, layer, f"service {how}")
     torn(folder / "torn")
     facing()
+    roofed()
     bays()
     undergrowth()
     trees = [judge(Coast(folder / "coast_right", 41.0, -7.0, 1, "right", 60)), judge(Coast(folder / "coast_left", -38.5, 145.0, -1, "left", 90))]

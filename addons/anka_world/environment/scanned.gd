@@ -20,10 +20,11 @@ static func open(at: String) -> RefCounted:
 	return scans
 
 
-## `tint` multiplies the scan's own colour, for paint.
+## `tint` multiplies the scan's own colour, for paint. More than 1 makes it brighter.
+## `larger`: drawn at so many times its true size, 1 for that: a wall of cast blocks out of a scan of small ones. A surface at another size than it has is a stand-in, so write it down.
 ## The same words give the same material, so surfaces that match are drawn together.
-func surface(name: String, tint := Color.WHITE, laid := false) -> StandardMaterial3D:
-	var key := "%s %s %s" % [name, tint.to_html(), laid]
+func surface(name: String, tint := Color.WHITE, laid := false, larger := 1.0) -> StandardMaterial3D:
+	var key := "%s %s %s %s" % [name, var_to_str(tint), laid, larger]      # to_html() ends at 1, and two bright tints would share one
 	if _made.has(key): return _made[key]
 	if not rows.has(name) or not rows[name].has("metres"):
 		push_error("No scanned surface %s in %s" % [name, folder])
@@ -49,7 +50,7 @@ func surface(name: String, tint := Color.WHITE, laid := false) -> StandardMateri
 		mat.metallic_texture = arm
 		mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 	var size: Array = rows[name].metres
-	mat.uv1_scale = Vector3(1.0 / size[0], 1.0 / size[1], 1.0 / size[0])
+	mat.uv1_scale = Vector3(1.0 / size[0], 1.0 / size[1], 1.0 / size[0]) / larger
 	if not laid:
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true

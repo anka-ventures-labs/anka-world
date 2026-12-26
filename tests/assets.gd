@@ -357,4 +357,8 @@ func surfaces() -> void:
 	check(wall.uv1_scale.is_equal_approx(Vector3(0.5, 0.25, 0.5)) and wall.uv1_world_triplanar, "A scan is not laid at its true size")
 	check(scans.surface("wall") == wall and scans.surface("wall", Color.RED) != wall, "Equal surfaces are not shared")
 	check(not scans.surface("wall", Color.WHITE, true).uv1_triplanar, "A layout of its own is ignored")
+	var bright: StandardMaterial3D = scans.surface("wall", Color(1.4, 1.2, 1.0))
+	check(bright != scans.surface("wall", Color(1.9, 1.2, 1.0)) and bright.albedo_color.r > 1.3, "Two tints brighter than white share one surface")
+	var large: StandardMaterial3D = scans.surface("wall", Color.WHITE, false, 2.0)
+	check(large != wall and large.uv1_scale.is_equal_approx(Vector3(0.25, 0.125, 0.25)) and wall.uv1_scale.is_equal_approx(Vector3(0.5, 0.25, 0.5)), "A scan is not drawn larger")
 	check(Scanned.open("res://nowhere").rows.is_empty(), "A missing folder")

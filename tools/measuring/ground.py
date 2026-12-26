@@ -11,6 +11,9 @@ plan.json, all in the place's own metres, z to the south:
   grid    {"at": [x, z], "step": 4, "size": [across, down]}   its first point lies at `at`
   sign    an address that hands out { "token": ... } for the models that want one, those with "sign": in front, as in aerial.py
   fit     false for what is no ground, such as how high plants stand: the models then lie side by side as they are, and nothing is bent or refused where they meet
+  moved   [{"line": [[lon, lat, height], ...], "half": 8, "cut": 0.75, "reach": 200}, ...]: earth that was taken away since the survey, such as for a road that was built anew above a landslide. Along the
+          line and `half` metres to either side the ground is no higher than told, and rises from there by `cut` metres in each at most, as a fresh slope does, until it meets the old hill. What lies lower stays.
+          Farther than `reach` nothing is touched. Lines outside the grid do no harm, so a whole coast can share one list
   else    the height where no model knows any, such as 0 for plants. Without it, such a place is refused
   water   the height of still water in the model's own datum, or leave it out
 
@@ -164,6 +167,37 @@ def sample(model, frame, x, z, holes=False):
     return np.where(missing, np.nan, (ndimage.map_coordinates(mean, at, order=1, mode="nearest") * scale + offset) * unit)
 
 
+def dug(height, x, z, frame, moved):
+    """The ground after earth was taken away along these lines."""
+    out = np.array(height, float)
+    (lon, lat), (x0, z0), (east, north) = frame["at"], frame["is"], frame["metres"]
+    for one in moved:
+        line = np.array([[x0 + (a - lon) * east, z0 - (b - lat) * north, y] for a, b, y in one["line"]])
+        half, reach = one.get("half", 8.0), one.get("reach", 200.0)
+        i0, i1 = np.searchsorted(x, (line[:, 0].min() - reach, line[:, 0].max() + reach))
+        j0, j1 = np.searchsorted(z, (line[:, 1].min() - reach, line[:, 1].max() + reach))
+        if i0 >= i1 or j0 >= j1: continue
+        gx, gz = np.meshgrid(x[i0:i1], z[j0:j1])
+        most, bed, off = (np.full(gx.shape, np.inf) for _ in range(3))
+        for a, b in zip(line, line[1:]):
+            d = b[:2] - a[:2]
+            t = np.clip(((gx - a[0]) * d[0] + (gz - a[1]) * d[1]) / max(d @ d, 1e-9), 0, 1)
+            far = np.hypot(gx - a[0] - t * d[0], gz - a[1] - t * d[1])
+            high = a[2] + t * (b[2] - a[2])
+            # The new ground itself is that of the nearest piece. The slope above it is the lowest that any piece asks for: a road may turn back above itself.
+            # A millionth of a metre is rounding, which must not say whose turn it is.
+            bed = np.where(far < off - 1e-6, high, np.where(far <= off + 1e-6, np.minimum(bed, high), bed))
+            most = np.minimum(most, high + one["cut"] * np.maximum(far - half, 0))
+            off = np.minimum(off, far)
+        most = np.where(off <= half + 1e-6, bed, most)
+        part = out[j0:j1, i0:i1]
+        gone = np.where(off <= reach, np.maximum(part - most, 0), 0)
+        if gone[off > reach - 2 * (x[1] - x[0])].max(initial=0) > 1: raise ValueError(f"a new slope of {one['cut']} does not meet the old hill within {reach:.0f} m")
+        out[j0:j1, i0:i1] = part - gone
+        if gone.max() > 0: print(f"up to {gone.max():.0f} m of earth taken away on {(gone > 0.5).sum() * (x[1] - x[0]) ** 2 / 1e4:.1f} hectares")
+    return out
+
+
 def ground(plan):
     grid, water = plan["grid"], plan.get("water")
     # The water's edge wants to be known better than a coarse grid says.
@@ -188,6 +222,7 @@ def ground(plan):
         fine = np.where(np.isnan(fine), float(plan["else"]), fine)
     if np.isnan(fine).any():
         raise ValueError(f"{np.isnan(fine).mean():.1%} of the grid has no data in the models")
+    if plan.get("moved"): fine = dug(fine, *at, plan["frame"], plan["moved"])
     for one in told:
         print("model {model} fills {filled:.1%}, at most {seam:.2f} m off at the seam".format(**one))
     out = {"height": fine[::finer, ::finer].astype("f4"), "at": np.array(grid["at"], "f8"), "step": np.float64(grid["step"])}
