@@ -275,6 +275,14 @@ Beside a road, a car park is most of what one sees, and an invented one looks wr
 4. Read how light things are **beside each other**, pavement to tar, and set only one of them by eye.
 5. Drive through it with pedals and wheel in a test, in at one end and out at the other. It finds the kerb that was not dropped and the railing that nobody took away.
 
+A street of shops has a yard before every second one, and without them its houses stand in the bushes. For thirty at once use [`yards.py`](tools/streets/README.md#the-yards-of-a-whole-street):
+
+1. Straighten the photograph along the road, with outlines of the measured houses on it, and read off corners in metres along and out. Three or four a yard are enough: the tool cuts out what stands there.
+2. **Look at the kerb for the entrances.** If cars were surveyed along it, an entrance can only be where none stands: of 33 guessed from above, a third would have been parked over.
+3. Lay the result over the photograph, and go on until it lies there.
+4. Ask the photograph how light each finish and each yard is against the lanes: `tone`. By eye the tar came out half as light again as it is.
+5. Take the game's own plants, fences and boxes out of the yards, but not the poles that carry wires. Then drive in at every entrance and walk in over the pavement, in a test.
+
 ### The height of the road over the sea
 
 A plan can be right in every line and the place still look wrong, because its heights were guessed. In Malibu the outline of the coast was surveyed and the road stood 2.3 m

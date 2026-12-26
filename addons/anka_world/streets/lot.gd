@@ -19,6 +19,9 @@ const PLAIN := {
 	"yellow": {"colour": Color("d0a33a"), "worn": 0.45},
 }
 
+# Metres.
+const PIECE := 250.0
+
 ## By finish: `colour`, `scan` {"grain", "relief": Texture2D, "metres"}, `depth`, `rough`, `strength`, `worn` for paint, `joints`. Or a Material.
 var finishes := {}
 ## How far away it is drawn.
@@ -33,6 +36,10 @@ var _meshes: Array = []
 var _drawn: Array[Node] = []
 var _rings := {}
 var _boxes := {}
+var _round := {}
+# Which outlines come near a square of ten metres. Beside a whole street there are many, and a point lies near one or two.
+var _cells := {}
+const CELL := 10.0
 
 
 ## False if there is nothing to read. Whatever lay here before goes.
@@ -62,12 +69,20 @@ func read(path: String) -> bool:
 	_ground.create_from_faces(soil)
 	for which in ["walk", "drive", "ground"]:
 		_rings[which] = []
+		_round[which] = []
+		_cells[which] = {}
 		var box := Rect2()
 		for ring in plan[which]:
 			var points := PackedVector2Array()
 			for p in ring: points.append(Vector2(p[0], p[1]))
 			_rings[which].append(points)
-			for p in points: box = Rect2(p, Vector2.ZERO) if box == Rect2() else box.expand(p)
+			var own := Rect2(points[0], Vector2.ZERO)
+			for p in points: own = own.expand(p)
+			own = own.grow(0.01)
+			for i in range(floori(own.position.x / CELL), floori(own.end.x / CELL) + 1):
+				for j in range(floori(own.position.y / CELL), floori(own.end.y / CELL) + 1): _cells[which].get_or_add(Vector2i(i, j), []).append(_round[which].size())
+			_round[which].append(own)
+			box = own if box == Rect2() else box.merge(own)
 		_boxes[which] = box
 	stalls = plan.stalls
 	things = plan.get("things", [])
@@ -83,37 +98,52 @@ func draw() -> void:
 	_drawn.clear()
 	materials.clear()
 	for row in _meshes:
-		var at := PackedVector3Array()
-		var out := PackedVector3Array()
-		var lay := PackedVector2Array()
-		var shade := PackedColorArray()
-		for i in row.at.size():
-			at.append(Vector3(row.at[i][0], row.at[i][1], row.at[i][2]))
-			out.append(Vector3(row.normal[i][0], row.normal[i][1], row.normal[i][2]))
-			lay.append(Vector2(row.lay[i][0], row.lay[i][1]))
-			# Halved, or a light patch would not fit into a colour.
-			shade.append(Color(row.tone[i] * 0.5, 0, 0))
+		var look := _finish(row.finish, row.kind == "paint")
+		var parts := _parts(row)
+		for i in parts.size():
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = parts[i].at
+			arrays[Mesh.ARRAY_NORMAL] = parts[i].out
+			arrays[Mesh.ARRAY_TEX_UV] = parts[i].lay
+			arrays[Mesh.ARRAY_COLOR] = parts[i].shade
+			arrays[Mesh.ARRAY_INDEX] = parts[i].index
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			var node := MeshInstance3D.new()
+			node.name = "%s_%s%s" % [row.kind, row.finish.replace(" ", "_"), "" if i == 0 else "_%d" % i]
+			node.mesh = mesh
+			node.material_override = look
+			node.visibility_range_end = reach
+			# Flat ground throws no shadow worth its price.
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(node)
+			_drawn.append(node)
+
+
+# A mesh as it is drawn. What is longer than a piece comes in squares of one: how far away something is counts from its middle, and the yards of a whole street would go out while one stands in the first.
+func _parts(row: Dictionary) -> Array:
+	var box := Rect2(row.at[0][0], row.at[0][2], 0, 0)
+	for p in row.at: box = box.expand(Vector2(p[0], p[2]))
+	var whole := maxf(box.size.x, box.size.y) <= PIECE
+	var parts := {}
+	for i in range(0, row.index.size(), 3):
 		# Counter-clockwise there, clockwise here.
-		var index := PackedInt32Array()
-		for i in range(0, row.index.size(), 3): index.append_array([int(row.index[i]), int(row.index[i + 2]), int(row.index[i + 1])])
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = at
-		arrays[Mesh.ARRAY_NORMAL] = out
-		arrays[Mesh.ARRAY_TEX_UV] = lay
-		arrays[Mesh.ARRAY_COLOR] = shade
-		arrays[Mesh.ARRAY_INDEX] = index
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var node := MeshInstance3D.new()
-		node.name = "%s_%s" % [row.kind, row.finish.replace(" ", "_")]
-		node.mesh = mesh
-		node.material_override = _finish(row.finish, row.kind == "paint")
-		node.visibility_range_end = reach
-		# Flat ground throws no shadow worth its price.
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(node)
-		_drawn.append(node)
+		var corners := [int(row.index[i]), int(row.index[i + 2]), int(row.index[i + 1])]
+		var first: Array = row.at[corners[0]]
+		var key := Vector2i.ZERO if whole else Vector2i(floori(first[0] / PIECE), floori(first[2] / PIECE))
+		if not parts.has(key): parts[key] = {"at": PackedVector3Array(), "out": PackedVector3Array(), "lay": PackedVector2Array(), "shade": PackedColorArray(), "index": PackedInt32Array(), "known": {}}
+		var part: Dictionary = parts[key]
+		for k in corners:
+			if not part.known.has(k):
+				part.known[k] = part.known.size()
+				part.at.append(Vector3(row.at[k][0], row.at[k][1], row.at[k][2]))
+				part.out.append(Vector3(row.normal[k][0], row.normal[k][1], row.normal[k][2]))
+				part.lay.append(Vector2(row.lay[k][0], row.lay[k][1]))
+				# Halved, or a light patch would not fit into a colour.
+				part.shade.append(Color(row.tone[k] * 0.5, 0, 0))
+			part.index.append(part.known[k])
+	return parts.values()
 
 
 func _finish(name: String, paint: bool) -> Material:
@@ -161,7 +191,7 @@ static func place(thing: Dictionary) -> Transform3D:
 
 ## Height of the ground in this node's own frame, NAN beside it.
 func height(x: float, z: float) -> float:
-	if _ground == null or not _boxes.ground.grow(0.01).has_point(Vector2(x, z)): return NAN
+	if _ground == null or not _cells.ground.has(Vector2i(floori(x / CELL), floori(z / CELL))): return NAN
 	# Between two triangles a ray may slip through. One a centimetre beside it does not.
 	for aside in [Vector3.ZERO, Vector3(0.007, 0, 0.004), Vector3(-0.004, 0, 0.007), Vector3(-0.007, 0, -0.004), Vector3(0.004, 0, -0.007)]:
 		var hit := _ground.intersect_ray(Vector3(x, bounds.end.y + 1.0, z) + aside, Vector3.DOWN)
@@ -181,16 +211,20 @@ func drives(x: float, z: float, radius := 0.0) -> bool:
 func _inside(which: String, at: Vector2, radius: float) -> bool:
 	if not _boxes.has(which) or not _boxes[which].has_point(at): return false
 	var odd := false
-	for ring: PackedVector2Array in _rings[which]:
-		if Geometry2D.is_point_in_polygon(at, ring): odd = not odd
+	for k in _cells[which].get(Vector2i(floori(at.x / CELL), floori(at.y / CELL)), []):
+		if _round[which][k].has_point(at) and Geometry2D.is_point_in_polygon(at, _rings[which][k]): odd = not odd
 	# The outline is a little wider than what is drawn, and rounder.
 	if not odd or is_nan(height(at.x, at.y)): return false
 	if radius <= 0.0: return true
-	for ring: PackedVector2Array in _rings[which]:
-		var from := ring[ring.size() - 1]
-		for to in ring:
-			if Geometry2D.get_closest_point_to_segment(at, from, to).distance_squared_to(at) < radius * radius: return false
-			from = to
+	for i in range(floori((at.x - radius) / CELL), floori((at.x + radius) / CELL) + 1):
+		for j in range(floori((at.y - radius) / CELL), floori((at.y + radius) / CELL) + 1):
+			for k in _cells[which].get(Vector2i(i, j), []):
+				if not _round[which][k].grow(radius).has_point(at): continue
+				var ring: PackedVector2Array = _rings[which][k]
+				var from := ring[ring.size() - 1]
+				for to in ring:
+					if Geometry2D.get_closest_point_to_segment(at, from, to).distance_squared_to(at) < radius * radius: return false
+					from = to
 	return true
 
 

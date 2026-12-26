@@ -213,6 +213,7 @@ else
 fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; then
   python3 tests/lot.py
+  python3 tests/yards.py
 else
   echo 'SKIP car parks: numpy, scipy, shapely, mapbox_earcut or Pillow is not installed'
 fi

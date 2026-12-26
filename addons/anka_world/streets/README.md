@@ -186,5 +186,8 @@ standing.sync(eye)                                              # every drawn fr
 model. Up close such a copy looks crumpled. `blocked` keeps walkers and other cars out of them, and `hits` does the same for any box that stands in the way. `Lot.place(thing)` puts a lamp, a bin or a
 bench of the plan where it belongs: `props/street_lamp.gd` and `props/bench.gd` build two of them.
 
+One file may hold the yards of a whole street (`tools/streets/yards.py`). What is longer than 250 m is drawn in squares, so `reach` counts from each, and `walks` and `drives` only ask the outlines that are near.
+On an upright face, a kerb or a low wall, the scan lies in the face.
+
 Hundreds of cars along a road are the same: `place(rows, models)` makes them solid without a picture, `draw(plates)` shows them. With `reach` those further off are not drawn, and beyond `plain` (90 m) a car has a tenth of
 its triangles and no shadow. Beside a wide road in Malibu 341 cars cost 1.5 to 3.5 ms a frame on an M2 at 1280 x 720, half of it for the three or four whole ones: with `near` at 14 m on foot and 9 m at the wheel nobody saw a difference to 30. `blocked` looks only at the cars in its own square of the ground, so it costs the same for ten and for a thousand.

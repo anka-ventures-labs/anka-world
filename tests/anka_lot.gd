@@ -79,8 +79,41 @@ func _initialize():
 	beside()
 	highway()
 	again()
+	street()
 	if not failed: print("ANKA LOT OK")
 	quit(1 if failed else 0)
+
+
+# Nine yards along two kilometres: all of their ground is drawn, in pieces none of which is so long that its middle is out of sight from its end, and one may go wherever one of them is.
+func street() -> void:
+	var yards := range(9).map(func(i): return Rect2(-1000 + i * 240, i * 7, 60, 12))
+	var file := FileAccess.open(spare, FileAccess.WRITE)
+	var one := {"kind": "ground", "finish": "asphalt", "at": [], "normal": [], "lay": [], "tone": [], "index": []}
+	for box in yards:
+		var piece := slab("ground", "asphalt", box, 0.0)
+		for i in piece.index: one.index.append(i + one.at.size())
+		for key in ["at", "normal", "lay", "tone"]: one[key].append_array(piece[key])
+	var rings := yards.map(func(box): return ring(box))
+	# A pit in the fourth.
+	rings.append(ring(Rect2(-275, 25, 2, 2)))
+	file.store_string(JSON.stringify({"meshes": [one], "stalls": [], "walk": rings, "drive": rings, "ground": rings}))
+	file.close()
+	var lot := Lot.new()
+	root.add_child(lot)
+	check(lot.open(spare), "a street is not read")
+	DirAccess.remove_absolute(spare)
+	var area := 0.0
+	for node in lot.get_children():
+		check(String(node.name).begins_with("ground_asphalt") and maxf(node.get_aabb().size.x, node.get_aabb().size.z) <= Lot.PIECE + 60.0, "%s is too long" % node.name)
+		var arrays: Array = node.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in range(0, index.size(), 3): area -= (at[index[i + 1]] - at[index[i]]).cross(at[index[i + 2]] - at[index[i]]).y * 0.5
+		check(node.material_override == lot.get_child(0).material_override, "one look for all pieces")
+	check(lot.get_child_count() >= 6 and absf(area - 9 * 60 * 12) < 0.5, "%d pieces, %.1f square metres" % [lot.get_child_count(), area])
+	for box in yards: check(lot.drives(box.get_center().x, box.get_center().y, 1.0) and not lot.drives(box.end.x + 30, box.get_center().y), "driving in the yard at %.0f" % box.position.x)
+	check(not lot.walks(-274, 26) and not lot.walks(-275.2, 26, 0.3) and lot.walks(-276, 26, 0.3), "the pit")
+	lot.free()
 
 
 # Every car of the shelf has a copy of the same size and its wheels on the ground.
