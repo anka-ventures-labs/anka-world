@@ -1037,3 +1037,18 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `planting/grove.gd` and `thicket.gd` take `"scene_fog": true`: far plants then stand in the fog of the scene's `Environment` (`far_fogged.gdshader`). Without it nothing changes. A place that uses that fog and does not say so has far trees without any haze.
 - `lot.gdshaderinc` looks as before unless `LOT_WORN` is defined.
 - Stays out: which photograph, and how light asphalt is in a place's own light.
+
+## Traffic lights and street lamps · 27 December 2026
+
+- `streets/signals.gd`: masts with arms, heads, street lamps, walk signs and push buttons, set up from rows or for the crossings of a `town.gd` network. Sizes come from `streets/signal_standards.json`: Caltrans' Standard Plans, and a plain post for places without one of their own.
+- `streets/signal_clock.gd`: one set of lights with a button. Times follow from the speed, the width and the slope of the road. `must_stop` says whether a driver can still stop, and never lets one through at red who can. A driver who has begun to stop goes on stopping. `held` keeps all at red while somebody is on the road.
+- `streets/signal_lens.gdshader` draws every lens of a place in one go and keeps lit ones at least 1.5 pixels wide.
+- `streets/traffic.gd` tells what a crossing shows (`light`).
+- `props/street_lamp.gd`: the arm can be had by itself (`reach_out`).
+- `roadside/lamps.gd`, `pool.gdshader` and `star.gdshader` are taken unchanged from draft #26: light of many street lamps for the price of a few.
+- `beacons` and `warns` on a mast: amber lamps that blink and the sign with a walker, where a road warns and does not stop.
+- `tools/people/stand.py` takes `walk`: recorded steps out of the stance and back into it, kept with the way that they go. Six of `assets/people/lookout` can walk now, with Rocketbox's own steps. Meshes and pictures are the same bytes as before.
+- `people/walking.gd`: somebody who goes along a path. The foot that carries them slides 4 to 8 % of the way. `standing.gdshader` leads from one motion over into another.
+- `people/crossers.gd`: people who come along the pavement, press the button, wait, cross and go their way, and who do not step before a car that can no longer stop. They keep right on the pavement, go round no car that stands on the stripes but wait for it, and go round whoever stands in it on the road. A car that stands across it sends them back, a light that never comes sends them home, whoever is watched at the end of their way strolls back, `prepare()` does what takes long while the game loads, and `open` keeps their lines clear of masts.
+- `tools/measuring/shadow.py`: how high something is, from its shadow on an aerial photograph of a known day.
+- `tests/anka_signals.gd`, `tests/anka_crossers.gd`, `tests/shadow.py`: each repair of the review was taken out once to see that they notice, the kept decision of a braking driver among them.

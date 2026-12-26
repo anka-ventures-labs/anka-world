@@ -37,6 +37,8 @@ several down.
 3. **Look at every motion from the front and from behind.** Hands, hair and feet show mistakes first.
 
 4. **Who sits** wants `"seat": 0.46` in the recipe, the height of the seat they are to have. The recorded actors sat on one of 0.54 m. The hips come down, the knees bend, the feet stay.
+5. **Who walks** wants `walk` in the recipe: the names of three motions, `{"start": ..., "on": ..., "stop": ...}`, which follow on from each other and carry their way in them (Rocketbox's `motextr_xy`). The sheet then holds how far each frame goes, and
+   `people/walking.gd` moves the body by just that, so that a foot on the ground stays there. A walk on the spot, pushed along at an even speed, slides.
 
 | File | Is |
 | --- | --- |

@@ -18,6 +18,19 @@ static func build(style := {}, steel: Material = null, glass: Material = null) -
 	var bend: float = row.height - row.rise
 	solid.bar(Transform3D(Basis.IDENTITY, Vector3(0, row.base.y * 0.5, 0)), Vector3(row.base.x, row.base.y, row.base.x), row.tint, 0.006)
 	solid.tube(PackedVector3Array([Vector3(0, row.base.y, 0), Vector3(0, bend, 0)]), PackedFloat32Array([row.foot, row.top]), 14, row.tint)
+	reach_out(solid, row)
+	var mesh := ArrayMesh.new()
+	solid.add_to(mesh, steel)
+	var pane := Shapes.new()
+	pane.bar(Transform3D(Basis.IDENTITY, lens(style).origin + Vector3(0, 0.004, 0)), Vector3(row.head.x * 0.8, 0.012, row.head.z * 0.7), Color.WHITE, 0.003)
+	pane.add_to(mesh, glass)
+	return mesh
+
+
+## Only the arm and its head, for a lamp on a mast that carries other things too, such as the lights of streets/signals.gd.
+static func reach_out(solid: Shapes, style := {}) -> void:
+	var row: Dictionary = STYLE.merged(style, true)
+	var bend: float = row.height - row.rise
 	var path := PackedVector3Array()
 	var radii := PackedFloat32Array()
 	for i in 9:
@@ -28,12 +41,6 @@ static func build(style := {}, steel: Material = null, glass: Material = null) -
 	solid.tube(path, radii, 10, row.tint)
 	var head: Vector3 = row.head
 	solid.bar(Transform3D(Basis.IDENTITY, Vector3(0, row.height, -row.arm - head.z * 0.5 + 0.1)), head, row.tint, 0.02)
-	var mesh := ArrayMesh.new()
-	solid.add_to(mesh, steel)
-	var pane := Shapes.new()
-	pane.bar(Transform3D(Basis.IDENTITY, lens(style).origin + Vector3(0, 0.004, 0)), Vector3(head.x * 0.8, 0.012, head.z * 0.7), Color.WHITE, 0.003)
-	pane.add_to(mesh, glass)
-	return mesh
 
 
 ## Where the light comes out, looking down.

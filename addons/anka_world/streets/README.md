@@ -47,6 +47,9 @@ if `assets/people/rocketbox` is there. Without anybody the glass is dark.
 | `footing.gd` | The ground for a walker. `kind(x, z)` says what lies there. A room inside a house is a rectangle in `floors`, and its door an opening in `gaps`. `room(at)` says whether somebody can stand there among walls, blocks and cars. What it answers, and what a ground of your own has to for `driver.gd` and `traffic.gd`: [underfoot.gd](../underfoot.gd), `WHEELS` |
 | `network.gd` | Lanes and turns. `nearest(point, heading)` finds the lane somebody is in, `route(from, to, wide)` the quickest way, `pace(lane, s)` how fast one drives there |
 | `traffic.gd` | Who drives. No drawing, no nodes |
+| `signals.gd` | Traffic lights: masts with arms, heads, walk signs, buttons and street lamps, from rows, or for every crossing of a town that has lights: `signals.setup(Signals.of_town(town.network()))`, then `follow(traffic)`. Also amber lamps that blink and signs with a walker |
+| `signal_clock.gd` | When a light with a button shows what, from the speed, width and slope of the road, and `must_stop` for who drives. No drawing |
+| `signal_standards.json` | The sizes: `caltrans` for California, and a plain post where a place has no drawing of its own yet. Add your road authority's as another entry |
 | `driver.gd` | The player's car: by hand, by itself, and out of trouble |
 | `ride.gd` | All of it as one thing, with the cars drawn: parked at a kerb, walked up to, entered, driven, left again, saved. Start with this one |
 | `solid.gd` | Bodies for the town out of what is drawn, each finish of its matter, so that bullets, grenades and rubble meet it. `solid.of.wall = "brick"` for what your place is built of |

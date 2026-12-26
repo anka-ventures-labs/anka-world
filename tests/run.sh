@@ -205,6 +205,7 @@ else
   echo 'SKIP character maps and the look of photographs: numpy and Pillow are not installed'
 fi
 python3 tests/polyhaven.py
+python3 tests/shadow.py
 if python3 -c 'import numpy, scipy, PIL' 2>/dev/null; then
   python3 tests/relief.py
   python3 tests/sprigs.py
@@ -220,6 +221,12 @@ else
 fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_lot.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA LOT OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_signals.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA SIGNALS OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
+"${GODOT:-godot}" --headless --path . --quit-after 3000 --script tests/anka_crossers.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^ANKA CROSSERS OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_worn.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA WORN OK' "$log"

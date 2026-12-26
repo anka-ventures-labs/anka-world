@@ -41,6 +41,9 @@ visitors.set_down(rows, "res://assets/people/lookout", town.footing)     # [{"at
 visitors.step(delta, camera_position)
 ```
 
+Six of the ten can walk. `walking.gd` takes one along a path with recorded steps, out of the stance and back into it. `crossers.gd` lets such people come along the pavement, press the button of a
+light, wait and cross, only where somebody is near enough to see it. It needs to know what the light shows and which cars come, from whoever has them, such as `streets/signals.gd` and `streets/traffic.gd`. Both say at the top how they are used.
+
 Six who sit are in [assets/people/chairs](../../../assets/people/chairs): `visitors.gd` takes them too. Their hips are over the origin and their seat is 0.46 m high.
 
 ## A place that fills and empties
