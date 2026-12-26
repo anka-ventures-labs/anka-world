@@ -113,7 +113,10 @@ with tempfile.TemporaryDirectory() as work:
     model = first_model
     two = {**said, "model": [str(model), str(far)], "else": 0}
     refuses("off at the seam", lambda: ground.ground(two))
-    laid = ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False, "else": 0})["height"]
+    laid = ground.ground({"model": two["model"], "frame": frame, "grid": grid, "fit": False, "else": 0})
+    # Who saw what: a hole in the first is filled by the second, and beyond both nobody knows.
+    assert set(np.unique(laid["source"])) == {-1, 0, 1} and (laid["height"][laid["source"] < 0] == 0).all(), np.unique(laid["source"])
+    laid = laid["height"]
     assert laid[20, 15] == 0 and abs(laid[19, 13] - got["height"][19, 13] - 18) < 0.4 and abs(laid[5, 5] - got["height"][5, 5]) < 0.01, (laid[20, 15], laid[19, 13])
     # A sheet that knows nothing here changes nothing, first or last.
     write(np.full((400, 400), -9999.0))
@@ -260,4 +263,34 @@ with tempfile.TemporaryDirectory() as work:
     first = 160 - 199 - (min(first) - e + 200) + 0.1  # a tenth of a metre inside the model, nearer than the middle of its first cell
     assert abs(ground.sample(model_of(7), frame, first + np.arange(3), rows) - 7).max() < 1e-6
     refuses("out of the model", lambda: ground.sample(model_of(7), frame, first - 0.5 + np.arange(3), rows))
+# A road built anew since the survey, cut into a hill that rises by one in two. North and south of it, on another scale of degrees, and drawn either way.
+for at, (east, north), turn in (((-121.5, 36.0), (90164.0, 110959.0), 1), ((9.0, 61.2), (53700.0, 111400.0), -1)):
+    frame = {"at": list(at), "is": [40, -20], "metres": [east, north]}
+    x, z = np.arange(-200, 201, 2.0), np.arange(-200, 201, 2.0)
+    hill = lambda x, z: 100 + 0.5 * np.maximum(z, 0) - 0.8 * np.maximum(-z, 0) + 0.05 * x
+    gx, gz = np.meshgrid(x, z)
+    # Its middle lies 30 m up the old hill, at the height the old road has beside it.
+    line = [[at[0] + (v - 40) / east, at[1] - (30 + 20) / north, 100 + 0.05 * v] for v in (-100, 0, 100)][::turn]
+    far_off = {"line": [[a + 1, b, y] for a, b, y in line], "cut": 1.0}
+    new = ground.dug(hill(gx, gz), x, z, frame, [{"line": line, "half": 8, "cut": 0.75, "reach": 150}, far_off])
+    on = lambda v, w: float(new[np.searchsorted(z, w), np.searchsorted(x, v)])
+    for v in (-80, 0, 80):
+        assert abs(on(v, 30) - 100 - 0.05 * v) < 0.01 and abs(on(v, 24) - 100 - 0.05 * v) < 0.01, "the new road is not as low as told"
+        assert abs(on(v, 48) - (100 + 0.05 * v + 0.75 * 10)) < 0.01, "its slope is not as steep as told"
+        assert on(v, -40) == hill(v, -40) and on(v, 160) == hill(v, 160) and on(v, 0) == hill(v, 0), "ground is gone that nobody touched"
+    assert (new <= hill(gx, gz)).all() and new[0, 0] == hill(-200, -200) and np.abs(np.diff(new, axis=0)).max() < 4, "a step where the new slope ends"
+    refuses("does not meet the old hill", lambda: ground.dug(hill(gx, gz), x, z, frame, [{"line": line, "half": 8, "cut": 0.4, "reach": 60}]))
+# A road that turns back 40 m above itself: its lower arm cuts into the slope of the upper one, whichever comes first in the line, and both lie as told.
+frame, (gx, gz) = {"at": [0.0, 0.0], "is": [0, 0], "metres": [100000.0, 100000.0]}, np.meshgrid(x, z)
+bend = [[u / 1e5, -v / 1e5, y] for u, v, y in ((-100, 0, 100), (100, 0, 112), (100, 40, 114), (-100, 40, 124))]
+low, high = (ground.dug(np.full(gx.shape, 130.0), x, z, frame, [{"line": line, "half": 8, "cut": 0.75}]) for line in (bend, bend[::-1]))
+assert np.abs(low - high).max() < 1e-6, "which arm is dug first makes another hill"
+# Nor does rounding, where a point of the grid lies just at the edge of the bed.
+edge = [[a / 1e5, -b / 1e5, y] for a, b, y in ((-98, -36, 100), (62, 84, 115), (80, 60, 117), (-80, -60, 132))]
+u, v = np.arange(-160.0, 161, 2), np.arange(-160.0, 161, 2)
+one, two = (ground.dug(np.full((len(v), len(u)), 140.0), u, v, frame, [{"line": some, "half": 8, "cut": 0.75}]) for some in (edge, edge[::-1]))
+assert np.abs(one - two).max() < 1e-6, ("rounding makes another hill", np.abs(one - two).max())
+on = lambda v, w: float(low[np.searchsorted(z, w), np.searchsorted(x, v)])
+for v in (-60, 0, 60): assert abs(on(v, 0) - 106 - 0.06 * v) < 0.01 and abs(on(v, 40) - 119 + 0.05 * v) < 0.01, ("a road above another one is gone", v, on(v, 0), on(v, 40))
+assert np.abs(np.diff(low[(z > 8) & (z < 32)], axis=0)).max() < 1.6 and abs(on(0, 20) - (106 + 0.75 * 12)) < 0.1, "a cliff between two arms of one road"
 print("GROUND OK, a height model")

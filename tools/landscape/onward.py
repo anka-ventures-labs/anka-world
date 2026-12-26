@@ -12,9 +12,11 @@ asked of anybody: a place in the list is enough. `sh rebuild.sh ID` of a place t
   beside   [on the sea's side or the right hand of one who drives from the first, on the other]: metres of ground beside the road, [1152, 1408]
   more     {"ID": {"west": 1152}}: ground that a stretch draws beyond that on a side, in steps of 64, for a landmark that stands off the road. Not on a side through which the road goes on
   models   height models for all of them, the best first, as in tools/measuring/ground.py. Sheets of the USGS at 10 metres are added for what these leave open
-  style    {"rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}, "houses": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
+  style    {"ground": {}, "rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}, "houses": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
            "summers": 2 reads the yellow line out of so many summers of photographs, and not of the newest alone: trees that hide it in one may show it in the next, `older` in
            tools/streets/straighten.py. Each takes a minute or two to fetch. Give neighbours the same number, or they meet with a kink
+  hills    {"day": "2024-05-03"}: hills beyond the ground of the stretches, tools/landscape/far.py, in the colours that Sentinel-2 saw on a day with a clear sky. They end 24 km from their
+           middle, so wherever the road has come that far another sheet begins: far_ground.json, far_photo.json and far.json in that stretch's folder. The first stretch has its own
   water    height of still water
   build, game   where the steps leave their work and what the game reads, seen from OUT/ID: "../../../build/ID" and "../../../game/data/stretches/ID"
   each     {"ID": {"growing": {...}, ...}}: what differs in one stretch, laid over the style
@@ -47,6 +49,10 @@ ON = 500
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 NAIP = "https://planetarycomputer.microsoft.com/api/sas/v1/token/naip"
 POINTS = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
+SPACE = "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-2-l2a"
+# Hills reach so far from their middle, a whole number of their cells, and the picture a cell less.
+REACH = 24064
+BEYOND = 8000
 LASER = "https://planetarycomputer.microsoft.com/api/sas/v1/token/usgslidareuwest/usgs-3dep-cogs"
 
 
@@ -135,12 +141,27 @@ def ahead(line, i, start, side, long, beside, before):
     return box, out
 
 
-def cut(line, first, long, beside, names, more={}):
+def outer(own, came, leaves, over, others):
+    """Where a road comes in through one side and leaves round a corner, the outer side of that bend lies right at the road, for `beside` counts across the way out. Its map reaches as far as
+    beyond the end, since the middle of a map is where its metres begin. So all of that is drawn, but for the edge that something leans over and what `others` draw."""
+    k = (leaves + 2) % 4
+    if k == came: return own
+    known, step = (abs(own[leaves]) + over - GRID) // GRID * GRID, GRID if k > 1 else -GRID
+    out = list(own)
+    while abs(out[k]) + GRID <= known:
+        out[k] += step
+        if any(min(out[2], o[2]) > max(out[0], o[0]) and min(out[3], o[3]) > max(out[1], o[1]) for o in others):
+            out[k] -= step
+            break
+    return out
+
+
+def cut(line, first, long, beside, names, more={}, over=704):
     """The stretches, and for each the line of the road in its own metres."""
     south, west, north, east = first["box"]
     plane = Plane((south + north) / 2, (west + east) / 2)
     out = [{"id": first["id"], "at": [0, 0], "own": list(first["own"]), "box": list(first["box"]), "ends": [], "on": []}]
-    own, at, begin, planes = first["own"], (0, 0), 0, [plane]
+    own, at, begin, planes, turns = first["own"], (0, 0), 0, [plane], []
     for name in names:
         here = np.array([plane.metres(*p) for p in line])
         inside = (here[:, 0] >= own[0]) & (here[:, 0] <= own[2]) & (here[:, 1] >= own[1]) & (here[:, 1] <= own[3])
@@ -168,7 +189,9 @@ def cut(line, first, long, beside, names, more={}):
         new = Plane(lat + z / plane.north, lon)
         for _ in range(4): new = Plane(lat + z / new.north, lon - x / new.east)
         before = [v - middle[k % 2] for k, v in enumerate(own)]
-        plane, own, at, begin = new, [v - middle[k % 2] for k, v in enumerate(box)], (at[0] + middle[0], at[1] + middle[1]), i
+        plane, at, begin = new, (at[0] + middle[0], at[1] + middle[1]), i
+        own = [v - middle[k % 2] for k, v in enumerate(box)]
+        turns.append((len(out), (side + 2) % 4, leaves))
         planes.append(plane)
         # Half a kilometre on, each way: where whoever drives by itself is going, and so comes over the end.
         out[-1]["ends"].append(side)
@@ -176,6 +199,10 @@ def cut(line, first, long, beside, names, more={}):
         there = np.array([plane.metres(*p) for p in line])
         entry = np.array(plane.metres(lon, lat))
         out.append({"id": name, "at": [int(v) for v in at], "own": [int(v) for v in own], "ends": [(side + 2) % 4], "on": [beyond(there[::-1], len(line) - 2 - i, entry, before)], "box": None})
+    # Not before all have theirs: a road may come back along itself, and whoever crosses the ground first keeps it.
+    for n, came, leaves_ in turns:
+        others = [[v + m["at"][k % 2] - out[n]["at"][k % 2] for k, v in enumerate(m["own"])] for m in out if m is not out[n]]
+        out[n]["own"] = [int(v) for v in outer(out[n]["own"], came, leaves_, over, others)]
     # Two that own one ground would both draw it, with all that grows there.
     edges = [[v + m["at"][k % 2] for k, v in enumerate(m["own"])] for m in out]
     for k, a in enumerate(edges):
@@ -190,9 +217,9 @@ def cut(line, first, long, beside, names, more={}):
     return out, planes
 
 
-def sheets(collection, box, server=STAC):
+def sheets(collection, box, day=None, server=STAC):
     south, west, north, east = box
-    found, body = [], {"collections": [collection], "bbox": [west, south, east, north], "limit": 250}
+    found, body = [], {"collections": [collection], "bbox": [west, south, east, north], "limit": 250, **({"datetime": f"{day}T00:00:00Z/{day}T23:59:59Z"} if day else {})}
     request = urllib.request.Request(server, json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "Atum World map tool"})
     with urllib.request.urlopen(request, timeout=90) as answer: found = json.load(answer)["features"]
     return found
@@ -229,11 +256,11 @@ def photographs(box, ask=sheets, summers=1):
 
 
 def plants(box, ask=sheets):
-    """How high plants stand, by the newest laser first."""
+    """How high plants stand, by the newest laser first: addresses, names of the surveys, names of the sheets."""
     found = [f for f in ask("3dep-lidar-hag", box) if covers(box, f) > 0]
     when = lambda f: f["properties"].get("end_datetime") or f["properties"].get("datetime") or ""
     found.sort(key=lambda f: (when(f), covers(box, f), f["id"]), reverse=True)
-    return ["sign:" + f["assets"]["data"]["href"].split("?")[0] for f in found], list(dict.fromkeys(f["id"].split("-hag")[0] for f in found))
+    return ["sign:" + f["assets"]["data"]["href"].split("?")[0] for f in found], list(dict.fromkeys(f["id"].split("-hag")[0] for f in found)), [f["id"] for f in found]
 
 
 def coarse(box):
@@ -265,8 +292,18 @@ def plans(one, plane, line, plan, ask=sheets):
     grid = {"at": [ax, az], "step": 2, "size": [(bx - ax) // 2 + 1, (bz - az) // 2 + 1]}
     area = {"at": [ax, az], "size": [bx - ax, bz - az]}
     style = merged(plan.get("style", {}), plan.get("each", {}).get(one["id"], {}))
+    if moved := style.get("ground", {}).get("moved"):
+        # Only what was moved in this stretch, or so near that its slope reaches in.
+        from shapely.geometry import LineString, box as square
+        near = lambda one: LineString([plane.metres(*p[:2]) for p in one["line"]]).distance(square(ax, az, bx, bz)) <= one.get("reach", 200)
+        if here_ := [one for one in moved if near(one)]: style["ground"] = {**style["ground"], "moved": here_}
+        else: style["ground"] = {k: v for k, v in style["ground"].items() if k != "moved"}
     summers = photographs(box, ask, style.get("summers", 1))
-    laser, surveys = plants(box, ask)
+    laser, surveys, sheet = plants(box, ask)
+    # The surface as each of those sheets saw it, in the same order. With one of another survey a tree that is new would pass for rock, so it is all or none.
+    twin = {f["id"]: "sign:" + f["assets"]["data"]["href"].split("?")[0] for f in ask("3dep-lidar-dsm", box)} if laser else {}
+    tops = [twin.get(i.replace("-hag", "-dsm")) for i in sheet]
+    if not all(tops): tops = []
     if not summers: raise SystemExit(f"{one['id']}: no photograph knows it")
     near = here[(here > (ax, az)).all(1) & (here < (bx, bz)).all(1)]
     low, high = np.floor((near.min(0) - 60) / 20) * 20, np.ceil((near.max(0) + 60) / 20) * 20
@@ -277,7 +314,7 @@ def plans(one, plane, line, plan, ask=sheets):
     fine = {"area": {"at": low, "size": [high[0] - low[0], high[1] - low[1]]}, "step": 0.4, "bands": [1, 2, 3]}
     older = {f"aerial_fine_{days[0][:4]}": one for one, (_, days) in zip(naip[1:], summers[1:])}
     out = {
-        "ground.json": {"model": plan.get("models", []) + coarse(box), "frame": frame, "grid": grid},
+        "ground.json": merged({"model": plan.get("models", []) + coarse(box), "frame": frame, "grid": grid}, style.get("ground", {})),
         "aerial.json": {**naip[0], "area": area, "step": 1, "bands": [1, 2, 3, 4]},
         "aerial_fine.json": {**naip[0], **fine},
         **{name + ".json": {**one, **fine} for name, one in older.items()},
@@ -289,6 +326,8 @@ def plans(one, plane, line, plan, ask=sheets):
     if laser and "growing" in style:
         out["growth.json"] = {"about": f"How high plants and houses stand on the ground: USGS 3DEP, {', '.join(sorted(surveys))}, public domain, worked out by Microsoft's Planetary Computer",
                               "model": laser, "sign": LASER, "frame": frame, "grid": grid, "fit": False, "else": 0}
+        if tops: out["tops.json"] = {"about": f"The highest that lasers saw, plants, roofs and rock alike, for tools/landscape/crags.py: USGS 3DEP, {', '.join(sorted(surveys))}, public domain, worked out by Microsoft's Planetary Computer",
+                                     "model": tops, "sign": LASER, "frame": frame, "grid": grid, "fit": False, "else": 9999}
         out["growing.json"] = merged({"high": build + "/growth.npz", "colour": game + "/ground.webp", "area": {"at": area["at"]}, "pixel": 1, "map": "map", "water": water}, style["growing"])
     # Without a survey of the plants nobody knows a dark wood from a shadow.
     elif "shade" in out["colour.json"]: del out["colour.json"]["shade"]
@@ -300,13 +339,52 @@ def plans(one, plane, line, plan, ask=sheets):
     return out
 
 
+def with_hills(made):
+    """The ids of those that bring a sheet of hills, beside the first, which has its own: whichever has ground that the last sheet does not reach, and where the road ends for now the last one,
+    if there are less than BEYOND metres of hills left behind it."""
+    def left(one, sheet):
+        by = [a - b for a, b in zip(one["at"], sheet["at"])]
+        return REACH - GRID - max(abs(v + by[k % 2]) for k, v in enumerate(one["own"]))
+    sheets_ = [made[0]]
+    for one in made[1:]:
+        if left(one, sheets_[-1]) < (BEYOND if one is made[-1] else 0): sheets_.append(one)
+    return [one["id"] for one in sheets_[1:]]
+
+
+def hills(one, plane, plan, ask=sheets):
+    build, game = (plan.get(k, usual).replace("ID", one["id"]) for k, usual in (("build", "../../../build/ID"), ("game", "../../../game/data/stretches/ID")))
+    inner, day = REACH - GRID, plan["hills"]["day"]
+    box = [plane.lat - REACH / plane.north, plane.lon - REACH / plane.east, plane.lat + REACH / plane.north, plane.lon + REACH / plane.east]
+    frame = {"at": [plane.lon, plane.lat], "is": [0, 0], "metres": [plane.east, plane.north]}
+    found = sorted((f for f in ask("sentinel-2-l2a", box, day) if covers(box, f) > 0), key=lambda f: (-covers(box, f), f["id"]))
+    if not found: raise SystemExit(f"{one['id']}: Sentinel-2 took no picture of its hills on {day}")
+    photo = {"about": f"Sentinel-2, {day}, contains modified Copernicus Sentinel data {day[:4]}", "photo": [f["assets"]["visual"]["href"].split("?")[0] for f in found], "sign": SPACE,
+             "frame": frame, "area": {"at": [-inner, -inner], "size": [2 * inner, 2 * inner]}, "step": 20, "bands": [1, 2, 3]}
+    # The ground that is walked on, whose colours are the measure for the satellite's.
+    south, west, north, east = one["box"]
+    ax, az = round((west - plane.lon) * plane.east), round((plane.lat - north) * plane.north)
+    return {
+        "far_ground.json": {"about": "Hills out to 24 km, USGS 3DEP 1/3 arc second, public domain", "model": coarse(box), "frame": frame,
+                            "grid": {"at": [-REACH, -REACH], "step": GRID, "size": [2 * REACH // GRID + 1] * 2}, "else": -30},
+        "far_photo.json": photo,
+        "far.json": {"heights": build + "/far_ground.npz", "photo": build + "/far.png", "area": {"at": photo["area"]["at"]}, "step": photo["step"],
+                     "near": {"picture": game + "/ground.webp", "area": [ax, az, -2 * ax, -2 * az]}},
+    }
+
+
 def onward(plan, out, count=None, ask=sheets):
     names, more = plan["names"][:count], plan.get("more", {})
     if lost := set(more) - set(plan["names"]): raise SystemExit(f"`more` names {', '.join(sorted(lost))}, which is no stretch after the first")
-    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in more.items() if k in names})
+    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in more.items() if k in names}, plan.get("over", 704))
+    far = with_hills(made) if "hills" in plan else []
     for one, plane in zip(made[1:], planes[1:]):
         folder = out / one["id"]
-        for name, what in plans(one, plane, plan["line"], plan, ask).items():
+        files = plans(one, plane, plan["line"], plan, ask)
+        if one["id"] in far: files.update(hills(one, plane, plan, ask))
+        # Left from an earlier run it would be the surface of another survey.
+        for name in ("tops.json", "far_ground.json", "far_photo.json", "far.json"):
+            if name not in files: (folder / name).unlink(missing_ok=True)
+        for name, what in files.items():
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text(json.dumps(what, ensure_ascii=False, indent=1) + "\n")
     return made

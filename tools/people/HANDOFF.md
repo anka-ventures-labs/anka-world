@@ -1,66 +1,57 @@
 # Handoff: people seen close
 
-State on 24 December 2026, for whoever takes over. The addon's
-[README](../../addons/anka_world/people/README.md) says how a game uses the people,
-the [README here](README.md) how they are made. Delete this file when the list
-under "Open" is empty.
+State on 26 December 2026, for whoever takes over. The addon's [README](../../addons/anka_world/people/README.md) says how a game uses
+the people, the [README here](README.md) how they are made, the skill `person-from-pictures` how to make another one. Delete this file
+when the list under "Open" is empty.
 
-The people themselves are made from scans of real persons. They live in a private
-data folder, `$ATUM_HUMANS`, and never in this repository: no photographs,
-textures, meshes or pictures. Notes for single games, and the persons' own
-measurements, are in that folder too.
+The people live in a private data folder, `$ATUM_HUMANS`, and never in this repository: no pictures, textures or meshes of them.
+
+## Where to begin
+
+1. Clone this repository and the private one with the people, both on the branch of their open pull requests. They merge together.
+2. "Setting up" below. The quickest proof that all is there: `python proof.py lucia` ends with `44 rules hold`.
+3. Look at `review/line-up.png` and `review/faces.png` in the private folder, then at "Open".
 
 ## What is there
 
 | | |
 | --- | --- |
-| People | `mara` and `owen`, each measured from two captures, compared with photographs of the same person. `theo` and `zuri`, mixed from four scans by `mix.py`. `theo` is the man by default |
-| People out of pictures | `lead`, `grant`, `bea` and `nell`, by `picture.sh`. Nothing on them comes from a scan of a person. `grant`, `bea` and `nell` have no fitted clothes yet: enter them in `wardrobe.json` and run the clothes part of `new.sh`. Their straps and earrings: the swimwear on the skin is torn at the shoulders, studs and hoops are still to be made as things |
-| Clothes | 16 garments from scans and 7 clean ones cut and sewn here, which a game should take first, cap, glasses, watch and bag, any of them on anybody |
-| Hair | Two styles on any head, any colour, long hair trails |
-| Motion | 174 clips for each set, and driving, boarding, sitting, carrying, sipping, reaching, gaze, moods |
+| People | Ten, each made by `make.py` from a pack of pictures of somebody who does not exist: `lead`, `grant`, `nell`, `bea`, `mina`, `imogen`, `cass`, `rory`, `vera`, `lucia`. All pass the 44 rules of `proof.py` and were looked at from all sides beside their pictures |
+| Clothes | `lead` wears his own: shirt, jeans, boots, watch. The others a plain shirt, trousers in the colour of theirs, trainers: stand-ins |
+| Hair | Straight, waved, long, ringlets, parted bob, swept, a tail and a plait with a fringe |
+| Motion | 174 recorded clips for each of two sets, 138 of Rocketbox and 36 of CMU, and driving, boarding, sitting, carrying, sipping, reaching, gaze, moods |
 
-Everything was judged on a software renderer (lavapipe), in stills and short films.
+Everything was judged on a software renderer (lavapipe), in stills.
+
+## What the owner has decided
+
+- Everybody is made from pictures. The older people made from scans (`mara`, `owen`, `theo`, `zuri`) are out. Movement stays recorded from real people.
+- Pictures win over the sheet of measures. Figures are not flattened: a build that is curvy in the picture is curvy.
+- Clean and even: nobody inherits a crooked shoulder or somebody else's stoop.
+- Look from every side, the bare body too, before saying that something is done.
+- **Every fault that is mended gets a rule in `proof.py` or a test, seen failing first.** Tools are mended before persons, so that the next pack works in one go.
+- Whatever is learned goes back into this repository.
 
 ## Open
 
-1. **May they ship?** Written confirmation from Digital Reality Lab that the
-   releases cover an altered, animated likeness in a game. Not obtained. Nothing
-   made from these scans ships before that.
-2. **A review by a different model family** than the builder, which is the owner's
-   rule. One review by a fresh session of the same family was done, and its
-   findings are in the change log.
-3. **A real GPU:** frame time in a game for 1, 10 and 30 people at 1280 x 720, on
-   the target. The look at the close version, which was never packed.
-   Pack the pictures first: `pack.gd -- $ATUM_HUMANS/library game texture.` writes 164 MB
-   that the private repository leaves out.
-4. **A real game:** `materials()` bound to a place's light, outdoors and indoors.
-5. Made, not captured: the upper part of the chinos, the white of the shirt, the
-   blue of the blazer, 36 % of the blouse, the waistband of `worn_jeans`, and skin that
-   no capture showed bare: both trunks and her legs. Teeth, gums and tongue: sizes from
-   Wheeler's table, of which only the first incisors were checked against a quotation,
-   the rest are from memory. Check them, or measure a real set. No white shirt with buttons exists in the captures.
-6. Pairs to avoid: `blouse` on owen, and `t_shirt` with `shorts` on him, bare his belly.
-7. Things in hand for the mimed clips. Sweep, Vacuum, Stir and Eat do not agree with
-   a real broom, hose, bowl or spoon. CarryWalk holds one arm out.
-8. Cloth does not move by itself. [NeDO](https://github.com/zhojyu/nedo) (Apache 2.0,
-   looked at 23 December 2026) is a small learned cloth solver. It needs CUDA and
-   PyTorch, has no Godot version, and its weights were trained on SMPL bodies,
-   whose licence must be cleared first, or the weights trained again on MHR bodies.
-   Best first use: baking a loose garment, not solving it in the game.
-9. No swimming, cycling or hugging.
-10. `theo` wears owen's haircut. A young man's own is the next thing to make.
-11. The clean clothes: the cloth is photographed, but stitches, buttons, pockets and colours are from memory and no garment was laid beside a photograph of a real one, and the blazer is still the scanned one, with uneven edges.
-    `Not measured`: how long the one frame of a change takes on a real machine.
-12. Mixed people: more faces to mix from (six persons of HSRD-100 are untouched), young men's and curly
-    hair, their own way of standing and walking, and `t_shirt`, whose hem and sleeves are ragged on men.
+1. **May they ship?** The pictures are computer-generated by the owner's word. With which tool, and whether its terms allow a game, is not written down. Nothing ships before that.
+2. **Hair**, the weakest part. Hard hairlines: `imogen` (heavy tufts over the forehead), `mina`, `bea` (starts too high). `rory`: a dark lock that hangs on
+   her chest, the scalp showing at the back parting. `lucia` and `lead`: less volume than in the picture. `imogen` has 100,000 triangles on her head.
+   There is no rule yet for a ragged hairline. Changing hair needs `make.py NAME from grow` only.
+3. **Their own clothes** for nine: Grant's polo and chinos, Bea's jacket, Nell's cowl top, Imogen's cardigan and glasses, Lucia's cardigan, skirt and glasses,
+   Cass's top and wedges (her jeans flare too little), Rory, Mina and Vera. Measure them with `outfit.py`, see step 5 of the skill.
+4. **In motion:** the new bodies were measured standing. Nobody has looked at all clips on them.
+5. **A real GPU and a real game:** frame time for 1, 10 and 30 people, `materials()` bound to a place's light.
+6. **A review by a different model family**, the owner's rule.
+7. `lead` as the man by default, in place of what the addon's README still names.
+8. **Left over from the scans:** `HSR*.json`, `mara.json`, `owen.json`, `theo.json`, `zuri.json`, `seg*.py`, `wrap.py`, `mix.py`, `new.sh`, `run.sh`, `fetch_scans.py`,
+   `scans.tsv`, `godot/touch.gd`. Take them out in a change of its own, and see what still imports them. The parts of README.md on captures go with them.
+9. Smaller: noses and lips a little soft; a small gap in the back of Lead's collar; hands are empty in mimed clips; no swimming, cycling or hugging.
 
 ## Clips
 
-174 clips for each set. `stands` in `library.json` names the captures whose upright
-stance a set takes. Set `m` had the stoop of one man, who pushed his head some 17
-degrees further forward than she did, and everybody who moved by it had it too. It now
-stands as two young people did. `level` in `clips.json` levels the shoulders of the
+174 clips for each set, `f` and `m`, cut to the neutral bodies `base_f` and `base_m`. How somebody holds themselves is their own (`bearing.py`) and laid over every clip by
+`actor.gd`. `level` in `clips.json` levels the shoulders of the
 standing clips, which the performers held about 10 mm apart. `clips.json` says where each comes from and how it is cut:
 
 | Key | Means |
@@ -88,7 +79,7 @@ $P $T/seeclips.py film OUT/NAME 8 12
 
 The same `film.json` without `--headless` gives an MP4. See the top of `stage.gd`.
 
-**Contacts, `touch.gd` on the real bodies, 23 December 2026, mm.**
+**Contacts, `touch.gd`, 23 December 2026, mm.** On the two older bodies; not measured again on the ten.
 
 | | mara | owen |
 | --- | --- | --- |
@@ -180,6 +171,17 @@ cp -R $R/tools/people/stage/. $H/work/stage/
 ln -sfn $R/addons $H/work/stage/addons
 ```
 
+Clothes and drawings need four more, and `make.py` says which is missing:
+
+```sh
+export GODOT=/path/to/godot STAGE=$H/work/stage          # draws and packs
+export GARMENTCODE=/path/to/GarmentCode PATTERNS=/path/to/gc/bin/python          # cuts; README.md, "Clothes", has the three lines that install it
+cd $H/work; xvfb-run -a m/bin/python -W ignore $R/tools/people/proof.py lucia          # is all there? 44 rules hold
+```
+
+`sh $H/fetch.sh` gets the body model first (0.7 GB), and `fetch_cloth.py` the fabrics, for new clothes only.
+`ATUM_HUMANS_PYTHON=$H/work/m/bin/python tests/run.sh things` runs the tests of these tools. Not as root: one test of saves cannot hold there.
+
 On Linux add
 `--torch-backend cpu` to the install, or it pulls several GB of CUDA. The list
 pins both `opencv-contrib-python` (from mediapipe) and `opencv-python-headless`.
@@ -236,15 +238,3 @@ Tried on 23 December 2026 on Ubuntu 24.04 with four cores and no GPU:
 `tools/people/motion.tsv` lists every capture that is used, Rocketbox (MIT) and
 CMU (free for any use), with address and SHA-256. `fetch_motion.py` gets and
 checks them (840 MB), then `godot/clips.gd` reads the FBX into `motion/raw`.
-
-## Under way: people made from pictures, 24 December 2026
-
-`lead` is whole: body, face, eyes, ears, skin and hair out of the owner's pictures, nothing from a scan. The owner said they are computer-generated; the tool and its terms are not written down yet.
-Next: `nell`, `bea` and `grant` from the same set, then clothes cut to the pictures. `lead` is 178 cm by the owner's word. His body changed with that: only `crew`, `straight_jeans` and `plimsoll` are fitted to it again, everything else he can wear is stale. His body follows the design targets in `pictures/cast.json` since. `picture.py` and `targets.py` have no test yet, `groom.py` has for its cameras, hairline and hairs. Neck 1.4 cm thinner than the sheet. The sleeve hems of his `crew` came out ragged when it was fitted to 178 cm: sew it again.
-
-## Paused: the clean clothes, 24 December 2026
-
-Stopped on the owner's word to try people made from pictures first. Sleeves are now laid along the arms before sewing
-(`drape.along_arms`) and cuffs are checked at the wrist. Sewn with that: T-shirts, trousers and trainers on everybody, `oxford` and `bomber` on `theo`.
-To sew again: `drape.py oxford mara owen zuri` and `drape.py bomber mara owen zuri`. On `zuri` the first tries for the bomber fail at the upper arm.
-Then `library.py garments`, `pack.gd`, and look at cuffs, hems and all poses. The packed library still has the version before.

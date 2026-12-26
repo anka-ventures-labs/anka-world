@@ -79,7 +79,7 @@ are a town's.
 
 `python3 -m tools.streets.profile ROAD.json SOURCES STRETCHES "ref=CA 1"` then goes down the road that was built and names what is missing of it or too steep.
 
-**A bridge without a `layer` is one all the same** in open country. Many a map forgets the tag, and the ground would then come up to the road all along it. One with another road below it stays on the ground, because a bridge over a road is left out here. A path below it is left out instead, from the last place where it meets another way.
+**A bridge without a `layer` is one all the same** in open country. Many a map forgets the tag, and the ground would then come up to the road all along it. One with another road below it stays on the ground, because a bridge over a road is left out here. A path below it, or a drive or a track below a road that leads somewhere, is left out instead, from the last place where it meets another way.
 **A bridge is often shorter than its line on the map.** `decks` among the corrections, `{"way/1": [[lon, lat], [lon, lat]]}`, says where it begins and ends. Before and after it the road lies on the ground. `crossings.py` finds that
 out by itself: it matches the map's bridges with the [National Bridge Inventory](https://geodata.bts.gov/) of the USA for year, spans and widths, takes the height of the deck from a laser survey, and writes a plan for `bridge.py`.
 
@@ -87,7 +87,14 @@ out by itself: it matches the map's bridges with the [National Bridge Inventory]
 python3 -m tools.streets.crossings crossings.json FOLDER        # after straighten.py, before build.py
 ```
 
-It names arches and trusses and leaves them to you: they are what people come to see.
+It names arches and trusses and leaves them to you: they are what people come to see. An old bridge has often been drawn in the journal of its builders: lay that drawing over the laser points, and what the deck hides from above is known as well.
+
+**A road below a roof**, for the stones or the snow that slide over it, is `gallery.py`. It takes a plan much like a bridge's and writes the same files. Read the roof, its edge and the steps of its end walls off laser points: the ground model below it is often older than the roof, or
+has the roof as a hill. Give `growth.py` the same plan as `galleries`, or it plants a wood on it.
+
+```sh
+python3 -m tools.streets.gallery PLAN.json MAP_FOLDER TOWN OUT      # OUT is one more folder beside the bridges
+```
 
 `route.py` gives the line of a long road by its numbers, `{"CA 1": 1.0}`, for `tools/landscape/onward.py` to cut into stretches.
 
