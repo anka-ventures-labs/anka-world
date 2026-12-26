@@ -44,6 +44,7 @@ const LAMP := 0.05 # ESTIMATE
 const TAP := 5.0 # J on a pane of a side window. ESTIMATE
 const ROOM := 0.05 # metres between a tyre and what has been pushed against it. ESTIMATE
 const SAG := 0.075 # metres that a wheel without air stands lower. ESTIMATE
+const FAILURE := .18 # m displaced at the hub before suspension collapse. Estimate.
 const TYRE := 0.3 # metres of bending across a wheel that tear its tyre. ESTIMATE
 const SKIN := 190e3 # N/m of a door's skin pressed in at one place: 4 cm for 150 J. ESTIMATE
 const DOOR := 0.16 # metres that a panel can go in before it lies on what is behind it. ESTIMATE
@@ -370,12 +371,18 @@ func _fold(face: int, k: PackedFloat32Array) -> void:
 		var short := long - deep * (_share(0.15, deep, face) - _share(room, deep, face))
 		var high := 0.5 * sqrt(maxf(long * long - short * short, 0.0)) * LIFT
 		var x: float = form.from.x + i * form.step.x
+		# A hard, local impact folds up a second diagonal ridge under
+		# the hood skin. Its position follows the compressed columns.
+		var severe := smoothstep(.36, .83, deep) if face == FRONT else 0.
+		var crest := .55 + severe * (.12 * x / half + .045 * sin(7. * x))
+		high *= 1. + .44 * severe
 		# The wings beside it stay down.
 		if absf(x) > half * LID: high *= 0.12
 		for q in n.z:
 			var t: float = (q * form.step.z - 0.15) / long
 			if t <= 0.0 or t >= 1.0: continue
-			var rise := high * minf(t / 0.55, (1.0 - t) / 0.45)
+			var rise := high * minf(t / crest, (1. - t) / (1. - crest))
+			rise += severe * high * .24 * maxf(0., 1. - absf(t - .27 + x * .09) * 7.)
 			var slice := q if face == FRONT else n.z - 1 - q
 			var top: float = form.top[i + slice * n.x]
 			for j in n.y: _field[(i + (j + slice * n.y) * n.x) * 4 + 1] += rise * smoothstep(top - 0.32, top - 0.1, form.from.y + j * form.step.y)
@@ -440,7 +447,10 @@ func _judge(came: Dictionary) -> void:
 			_: if far > LAMP: _lose(i, came)
 	for key in form.wheels:
 		var wheel: Dictionary = form.wheels[key]
-		if not flat.has(key) and at(wheel.at + Vector3(0, 0, wheel.radius)).distance_to(at(wheel.at - Vector3(0, 0, wheel.radius))) > TYRE: _let_out(key, came)
+		if flat.has(key): continue
+		var edge := Vector3(0, 0, wheel.radius)
+		if wheel(key).length() >= FAILURE or at(wheel.at + edge).distance_to(at(wheel.at - edge)) > TYRE:
+			_let_out(key, came)
 
 
 ## A crack in glass that holds together, or one that runs further. False if it was there already.

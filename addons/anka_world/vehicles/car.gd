@@ -257,6 +257,13 @@ func _bent(live := true) -> void:
 	var dent := live and not it._field.is_empty() and it.depth != _last_depth
 	var clear := it._field.is_empty() or not live
 	if it.whole(): _repair_doors()
+	if it.whole() or not live:
+		# Reset private tyre materials when changing between saved wrecks.
+		for key in sheet.parts:
+			if sheet.parts[key].role != "wheel": continue
+			for finish in ["rubber", "whitewall"]:
+				var tyre := body.node(key, finish)
+				if tyre: tyre.material_override.set_shader_parameter("tyre_plane", Vector4.ZERO)
 	it.dress(body.finishes)
 	if dent or clear:
 		_crumple = 0. if dent else 1.
@@ -354,14 +361,16 @@ func move(dt: float, to_speed: float, wheels: float, rain := 0.0, lever := 0.56)
 	_place(dt)
 
 
-func _place(dt: float) -> void:
+func _place(dt: float, sprung := true) -> void:
 	if _crumple < 1. and dt > 0.:
 		_crumple = minf(1., _crumple + dt / CRUMPLE_SECONDS)
 		var progress := 1. - (1. - _crumple) * (1. - _crumple)
 		for mat in body.finishes.values():
 			mat.set_shader_parameter("bent_fraction", progress)
 			if _crumple == 1.: mat.set_shader_parameter("bent_before", null)
-	_model.transform = springs.body() if wreck == null else springs.body() * wreck.lean()
+	# On a free chassis the tyre and suspension already change the pose.
+	_model.transform = springs.body() if sprung else Transform3D.IDENTITY
+	if sprung and wreck: _model.transform *= wreck.lean()
 	# The body rides its springs, and the wheels stay on the ground.
 	var planted := _model.transform.affine_inverse()
 	var tangent := tan(wheel_angle)
@@ -386,8 +395,23 @@ func _place(dt: float) -> void:
 				if part.role == "wheel":
 					_spin[key] = fmod(_spin.get(key, 0.0) - speed * dt * Vector2(along, across).length() / part.radius, TAU)
 					turned *= Basis(Vector3.RIGHT, _spin[key])
+					if wreck and wreck.flat.has(key):
+						# Move the contact plane into the rotating wheel's space.
+						# Keep the rigid hub and rim round.
+						var down := turned.transposed() * Vector3.DOWN
+						var plane := Vector4(down.x, down.y, down.z, down.dot(at) + part.radius - Wreck.SAG)
+						for finish in ["rubber", "whitewall"]:
+							var tyre := body.node(key, finish)
+							if tyre: tyre.material_override.set_shader_parameter("tyre_plane", plane)
 			"steering": turned = Basis(Cabin.vector(part.axis).normalized(), rim_angle(wheel_angle))
-			"door": turned = Basis(Vector3.UP, part.angle * doors.get(key, 0.0))
+			"door":
+				var open_angle: float = part.angle * doors.get(key, 0.0)
+				turned = Basis(Vector3.UP, open_angle)
+				if open_angle != 0. and wreck:
+					# A loose door swings about the displaced hinge.
+					var bend := wreck.at(at)
+					at += bend
+					turned *= Basis(Vector3.RIGHT, minf(bend.length(), .18) * absf(open_angle))
 			_: continue
 		var there := Transform3D(turned, at - turned * at)
 		if part.role in ["wheel", "hub"]:

@@ -7,6 +7,8 @@ extends Node3D
 
 const NAMES := ["contact", "buckle", "glass", "rubble", "panel", "slide", "scrape", "blast", "approach"]
 const LIMIT := 20
+## Set before adding to the tree for silent tests and offline mixing.
+var enabled := true
 var bus := &"Master"
 var gain_db := -4.0
 var _voices: Array[AudioStreamPlayer3D] = []
@@ -15,6 +17,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	if not enabled: return
 	var folder: String = get_script().resource_path.get_base_dir()
 	for id in NAMES:
 		var path := folder.path_join(id + ".wav.bin")

@@ -85,6 +85,13 @@ func heal(id) -> void:
 
 ## The player's car and the traffic of a ride.gd.
 func join(ride) -> void:
+	# The player's model is already loaded. Build its panel index buffers
+	# and deformation lookup during setup, before a collision needs them.
+	# Traffic sharing this model reuses the same meshes.
+	if is_instance_valid(ride.car) and not ride.car.body.parts.is_empty():
+		Flight.prepare_panels(ride.car)
+		if FileAccess.file_exists(ride.folder.path_join("far.glb.bin")):
+			Wreck.shape_of(ride.folder)
 	_ride = weakref(ride)
 	ride.wrecks = self
 	ride.driver.hard = true

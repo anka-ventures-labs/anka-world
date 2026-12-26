@@ -965,3 +965,10 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - FreeChassis tracks impacts by target, sweeps mirrors against other vehicles and scenery, and accounts for steering and grip loss from wheel displacement. Detached panel names can be saved. Roadside lamps, signs, bins and fences have breakaway mounts with saved debris poses.
 - Added a [playable test street](tools/impact/README.md) with a two-storey market, six panes, stock, an impulse-triggered drum and a central bay that can lose support. The lab tests controlled approaches and settled saves, including a five-minute run. The two cameras record the same simulation. The starter and existing towns retain their layouts.
 - Into Atum World go the shared vehicle and roadside changes, fixtures, tests, recorder and example scene. The fictional street and its gameplay settings stay in the lab.
+
+## Crash Lab 4.0
+
+- Added [six playable collision trials](tools/impact/README.md) and a chaptered recorder. A second view inside the shop is accepted only when its recorded state matches the street run through the replay.
+- Cars can lose a latch before a hinge, drag a torn bumper, burst a tyre and drive on a displaced suspension. A higher contact limit on breakable streets preserves the next heavy collision through loose glass. The street handoff prepares the player's damage meshes while joining the ride.
+- The market can shed smaller masonry, lose fixtures on one side, expose steel and break the rear lining behind displaced cases. The revised Mercado layout uses a separate save name. Heat, directional shielding, a secondary drum, tyre marks and reduced debris settings are exercised in the lab.
+- Into Atum World go the shared vehicle response, street preparation, silent recording option, playable examples and tests. The fictional sites, trial drivers, blast settings and camera cues stay in the lab.

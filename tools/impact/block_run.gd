@@ -6,8 +6,10 @@ const Prop := preload("res://addons/anka_world/roadside/furniture.gd")
 const FX := preload("res://addons/anka_world/weapons/eruption.gd")
 const MODEL := "res://assets/cars/model_y"
 const PEOPLE := "res://assets/walkers/rocketbox/"
-var street := preload("block_set.gd").new()
-var shop := preload("store.gd").new()
+const Street := preload("block_set.gd")
+const Shop := preload("store.gd")
+var street: Street
+var shop: Shop
 var drum := preload("drum.gd").new()
 var sounds := preload("res://addons/anka_world/audio/impact_kit/impacts.gd").new()
 var player: Chassis
@@ -23,6 +25,7 @@ var alarm := false
 var spent := false
 var ignition := Vector3.ZERO
 var blast_time := -1.
+var blast_ranges := []
 var clock := 0.
 var last_crash := -1.
 var start := Vector3(0,0,54.)
@@ -32,6 +35,8 @@ var stop_early := false
 var saved := {}
 
 func _ready() -> void:
+	street=Street.new()
+	shop=Shop.new()
 	add_child(street)
 	add_child(shop)
 	add_child(sounds)
@@ -72,28 +77,28 @@ func prop(kind:String,at:Vector3,yaw:=0.) -> void:
 	fixtures.append(obj)
 	obj.fracture.connect(fracture.bind(kind))
 
-func vehicle(tint:String,p:Vector3,yaw:float,speed:float) -> Chassis:
+func vehicle(tint:String,p:Vector3,yaw:float,speed:float,model:=MODEL,kg:=1980.) -> Chassis:
 	var car:=Chassis.Car.new()
 	add_child(car)
-	car.open(MODEL,{"pigment":tint,"throws":false})
-	car.wear(Chassis.Car.Wreck.new(MODEL))
+	car.open(model,{"pigment":tint,"throws":false})
+	car.wear(Chassis.Car.Wreck.new(model))
 	car.position=p
 	car.rotation.y=yaw
 	var shell:=Chassis.new()
 	shell.breakable_mask=4
 	shell.collision_layer=2
 	shell.collision_mask=31
-	shell.latch_failure=true
+	shell.latch_failure=model==MODEL
 	add_child(shell)
 	if saved:
 		var row:Dictionary=saved.cars[cars.size()]
 		car.transform=row.pose
 		car.wreck.restore(row.wreck)
-		shell.take(car,row.velocity,1980.)
+		shell.take(car,row.velocity,kg)
 		shell.angular_velocity=row.spin
 		shell.restore_panels(row.missing)
 	else:
-		shell.take(car,-car.global_basis.z*speed,1980.)
+		shell.take(car,-car.global_basis.z*speed,kg)
 	shell.collision.connect(crash.bind(shell))
 	shell.panel_lost.connect(detach)
 	cars.append(shell)
@@ -202,6 +207,7 @@ func detonate(at:Vector3) -> void:
 		var point:=shell.to_global(shell.center_of_mass)-gap.normalized()*1.84
 		shell.struck(Chassis.Blow.of(point,normal,2000.*strength,165.*strength,"blast",
 			{"vehicle_push":21500.*strength,"share":strength}))
+	blast_ranges=crowd.map(func(body): return at.distance_to(body.who.position+Vector3.UP))
 	for body in crowd:
 		var gap:=body.who.position+Vector3.UP-at
 		if gap.length()<7.4:
@@ -239,19 +245,23 @@ func step(dt:float,camera:Camera3D) -> void:
 		player.drive_force=0.
 		player.brake=1. if spent or stop_early else 0.
 	else:
-		var power:=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))*.56
-		var turn:=float(Input.is_physical_key_pressed(KEY_A))-float(Input.is_physical_key_pressed(KEY_D))
-		var speed:=player.linear_velocity.length()
-		player.drive_force=power*13200. if speed<35. and not player.car.wreck.limits().dead else 0.
-		player.steering=move_toward(player.steering,turn*clampf(4.7/(speed+2.),.13,.55),dt*1.6)
-		player.brake=1. if Input.is_physical_key_pressed(KEY_SPACE) else 0.
+		drive(dt)
+	update_world(dt,camera)
+
+func drive(dt:float) -> void:
+	var power:=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))*.56
+	var turn:=float(Input.is_physical_key_pressed(KEY_A))-float(Input.is_physical_key_pressed(KEY_D))
+	var speed:=player.linear_velocity.length()
+	player.drive_force=power*13200. if speed<35. and not player.car.wreck.limits().dead else 0.
+	player.steering=move_toward(player.steering,turn*clampf(4.7/(speed+2.),.13,.55),dt*1.6)
+	player.brake=1. if Input.is_physical_key_pressed(KEY_SPACE) else 0.
+
+func update_world(dt:float,camera:Camera3D) -> void:
 	for body in crowd:
 		for shell in cars: meet(shell,body)
-		var side:=signf(body.who.position.x)
-		var run:=alarm and absf(body.who.position.x)<12.
-		body.go(Vector3(side*1.74,0,.08) if run else Vector3.ZERO,dt)
+		body.go(escape_velocity(body),dt)
 	for car in cars:
-		car.car.show_at(dt,camera,{"awake":car!=cars[1],"slowing":car.brake>.1})
+		car.car.show_at(dt,camera,{"awake":car==player or car==traffic or car.linear_velocity.length()>1.,"slowing":car.brake>.1})
 	for follow in shadows: follow.call()
 	for i in range(effects.size()-1,-1,-1):
 		var fx=effects[i]
@@ -268,3 +278,9 @@ func snapshot() -> Dictionary:
 	return {"cars":items,"fixtures":fixtures.map(func(obj): return obj.state()),"shop":shop.state(),
 		"drum":Transform3D.IDENTITY if spent else drum.transform,"spent":spent,"alarm":alarm,"emergency":emergency,
 		"people":crowd.map(func(body): return body.who.position)}
+
+
+func escape_velocity(body: Body) -> Vector3:
+	var side:=signf(body.who.position.x)
+	var run:=alarm and absf(body.who.position.x)<12.
+	return Vector3(side*1.74,0,.08) if run else Vector3.ZERO

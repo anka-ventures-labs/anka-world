@@ -2,6 +2,59 @@
 
 The four earlier review reels use the Model Y in `assets/cars/model_y`. Each shot runs for four seconds followed by a half-speed replay, except for the six-second building shot and its eight-second replay. The yard, paint, cameras, lighting, speeds and blast settings are test inputs. The yard has no traffic AI routes or save data. The sound mix is original synthesized Foley, shared across the comparison and added offline. The game's optional spatial sounds have a separate test.
 
+## Crash Lab 4.0
+
+Run `godot --rendering-method gl_compatibility --path . tools/impact/crash_lab.tscn` in Godot 4.7.2. Each key starts a fresh experiment. Speeds are initial conditions. Rolling resistance and braking change the speed before contact.
+
+| Key | Start | Look for |
+| --- | --- | --- |
+| 1 | 30 km/h, parked car | Offset contact, modest permanent crush, tyres still inflated |
+| 2 | 100 km/h, pillar | Folded bonnet, wheel displacement, a swinging front door, torn bumper and drag marks |
+| 3 | 80 km/h, crossing | The moving target takes the side hit and travels through the shop window |
+| 4 | 90 km/h, storefront | A window, a shelf, its contents, a cold case and the rear lining react in sequence |
+| 5 | 67 km/h, fuel drums | The first drum ruptures on contact. The second needs sustained heat. Watch the sign and support piers. |
+| 6 | 115 km/h, motorway | Three drivers react to closing speed. Five cars exchange momentum. |
+
+**WASD** takes control and **Space** brakes. **R** restarts. **C** cycles the automatic view, chase and overhead cameras, plus an interior angle in run 4. **I** selects a detail view near the expected crash. **L** toggles reduced effects. **F1** shows model credits. **Esc** exits. A manual detour can leave the fixed cameras behind. Use the chase view to follow it. The six trials reset between runs. For a saved street use Mercado below.
+
+### Record or test
+
+Use a fresh output directory. The capture uses an OpenGL display, FFmpeg, Python 3, Pillow, NumPy, SciPy, Liberation Sans and DejaVu Sans Mono. To change the executable set `GODOT` in the environment.
+
+```sh
+tools/impact/trial_capture.sh ../crash-review
+godot --headless --fixed-fps 60 --path . tools/impact/crash_lab.tscn -- shop check
+godot --headless --fixed-fps 60 --path . tools/impact/crash_lab.tscn -- fuel check low
+```
+
+The names are `parking`, `pillar`, `crossing`, `shop`, `fuel` and `queue`. Each recording includes an uninterrupted run, the contact at half speed, then the physical aftermath at half speed. The inspection camera cuts to the scene as it continues to settle. The shop uses a second take from inside only if its frame readings and event history match the exterior take through the replay. The editor reuses every original frame twice for slow motion. It never interpolates damage. Under `videos/` it writes six MP4s, a chaptered review and a 40-second cut at normal speed with all overlays removed.
+
+The speed readout follows the player's body. Max crush reports the deepest displacement recorded by any car's damage model. Panes lost counts shattered sheets. The 60 Hz simulation is sampled at 30 fps. The review mix uses event timing and original synthesized sounds in `block_audio.py`. Playable mode uses the spatial impact kit. Sound propagation, levels and material responses are estimates.
+
+### Implementation and limits
+
+* The [chassis](../../addons/anka_world/vehicles/README.md) uses rigid collision shapes, a deforming rendered shell and four suspension rays. A sideways hit can release the latch, then a further hit or strong lifting impulse can tear the door off. The [Model Y](../../assets/cars/model_y/CREDITS.md) is the only pack here with a separately cut fascia. The motorway also uses the [S90](../../assets/cars/volvo_s90/CREDITS.md) and [Defender](../../assets/cars/defender_110/CREDITS.md). The vehicle mass settings are estimates.
+* The shop has six panes, bonded piers, staggered floor sections, an independently supported sign and a sacrificial rear concrete lining over a solid wall. Steel ends and settling dust are visual. Ceiling lights can hang from one pin. The shop's outer shell and neighbouring buildings remain fixed. This is a destructible bay in a fictional test street. It has no city streaming or widespread structural simulation.
+* Local traffic reacts after a short delay. Pedestrians use flinches, short escape targets and a ragdoll impulse for close escapes. These are simple local decisions. The spill, tyre marks, electrical sparks and steam are visual cues. Vehicles have no fluid solver. Heat is accumulated in 100 ms steps with three shielding rays against layer 8. The thresholds, spread distances and blast energies are gameplay estimates.
+* Each trial has a ring of 440 road marks, up to 90 sparks at once in the vehicle residue pool, 36 heat sites, 5 rendered flame sources and 20 scorch marks. Full and reduced modes respectively limit simultaneous impact bursts to 5 and 2. Once over 32 or 10 loose pieces of glass, up to four small sleeping shards per quarter second can be retired beyond 20 or 7 m from **both** player and camera. Large, fixed, moving and nearby pieces stay. See `tests/anka_debris_budget.gd`.
+* The [Mercado sources](#cost-scope-and-sources) apply here. Parking bays, buildings, highway signs, lighting, response delays, camera placement and launch speeds are test inputs. The nominal 3.6 m motorway lanes and 2.6 m parking bays are stand-ins. No real crash reconstruction or matched real-world camera was available.
+* Running `tests/run.sh things` exercises the trials, the separate impact and building examples, heat shielding, severe vehicle damage, shard retirement and the rear impact through broken glass. The contact test distinguishes low-resistance glass from a hard stop even when shards occupy multiple contact slots.
+
+### Physics intervals
+
+Two passes on the shared four-core Linux cloud instance with Godot 4.7.2, Jolt and rendering disabled. Full and reduced runs alternated. The second pass reversed their order. These are milliseconds between physics callbacks, including scheduling delays. Startup is outside the sample. Other checks shared the machine, including Blender in the first pass. Treat the variation as noise when comparing settings.
+
+| Trial | Full p95, both passes | Reduced p95, both passes | Worst interval on the second pass, full / reduced |
+| --- | ---: | ---: | ---: |
+| Parking | 2.91–6.00 | 2.71–10.80 | 51.64 / 15.17 |
+| Pillar | 1.72–8.30 | 1.80–3.42 | 6.78 / 6.86 |
+| Crossing | 9.37–9.64 | 4.55–5.36 | 21.99 / 16.62 |
+| Storefront | 6.17–21.39 | 4.04–16.80 | 14.36 / 16.39 |
+| Fuel | 13.69–36.06 | 9.82–21.23 | 76.38 / 58.61 |
+| Motorway | 5.10–16.34 | 3.95–5.35 | 53.01 / 13.78 |
+
+The 60 Hz budget is 16.67 ms. The second pass stayed within it at the 95th percentile across all trials. Individual delays exceeded it, especially after the fuel blast. The worst interval across both passes was 172.49 ms during the loaded run. These numbers cannot establish the rendered frame rate on a player's GPU.
+
 ## Mercado · a playable block
 
 Open `tools/impact/mercado.tscn` and run the current scene in Godot 4.7.2. From the repository root, `godot --rendering-method gl_compatibility --script tools/impact/block.gd` launches it directly. Jolt runs at 60 physics ticks per second. The lab is separate from the starter and existing town saves.
@@ -12,9 +65,9 @@ Open `tools/impact/mercado.tscn` and run the current scene in Godot 4.7.2. From 
 | Shift + D | Restart at 90 km/h and coast straight. W or Space takes control. |
 | C | Cycle chase, street and raised corner views |
 | R, Esc | Restart from rest, exit |
-| F5 / F9 while playing | Save / reload the block in `user://mercado-1.save` |
+| F5 / F9 while playing | Save / reload the block in `user://mercado-2.save` |
 
-A hard stop can disable the motor. R always gives a fresh car. Let the scene settle before saving. A return visit restores car poses, crush and missing panel names, fixture pieces, stock, broken panes, structural groups, the sign and the spent drum. Individual glass fragments, small chips, airborne panels, fires, exact ragdoll poses and pending contacts expire. A mid-crash load can settle differently.
+The revised wall has a different set of piece IDs. The previous `user://mercado-1.save` is left untouched and can still be opened by the earlier build. A hard stop can disable the motor. R always gives a fresh car. Let the scene settle before saving. A return visit restores car poses, crush and missing panel names, fixture pieces, stock, broken panes, structural groups, the sign and the spent drum. Individual glass fragments, small chips, airborne panels, fires, exact ragdoll poses and pending contacts expire. A mid-crash load can settle differently.
 
 ### What to try
 
@@ -36,9 +89,9 @@ The capture script uses an OpenGL display with the software and fonts listed bel
 
 ### Cost, scope and sources
 
-Three alternating 13 s fast runs on the Linux cloud CPU with rendering disabled measured 3.90–5.13 ms median, 6.97–11.12 ms p95 and 23.07–103.55 ms worst interval between physics callbacks. The slow and early-braking controls measured 4.52 and 3.78 ms p95. Startup and save reload are outside those samples. Scheduling and fracture work vary. Fixed-step video does not measure live frame rate. Target hardware, two graphics tiers and a matched real camera are unverified.
+Before the 4.0 wall and panel changes, three alternating 13 s fast runs on the Linux cloud CPU with rendering disabled measured 3.90–5.13 ms median, 6.97–11.12 ms p95 and 23.07–103.55 ms worst interval between physics callbacks. The slow and early-braking controls measured 4.52 and 3.78 ms p95. Startup and save reload are outside those samples. Scheduling and fracture work vary. Fixed-step video does not measure live frame rate. Target hardware, two graphics tiers and a matched real camera are unverified.
 
-The block, shop, brands, paint and palms are fictional stand-ins. The shop uses the Ruins floor spacing and Pane glass, and the street uses the [coast textures](../../assets/walls/coast/CREDITS.md). The [Model Y](../../assets/cars/model_y/CREDITS.md), [people and clips](../../assets/walkers/rocketbox/CREDITS.md) and [roadside fixtures](../../addons/anka_world/roadside/README.md) have their own source notes. Force and fire parameters are game estimates. The effects have no thermal spread model. Neighbouring buildings, the shop's sides and rear, cold cabinets and distant scenery stay fixed. Traffic and pedestrian logic are local to this test. The project has no citywide destruction budget or streaming integration.
+The block, shop, brands, paint and palms are fictional stand-ins. The shop uses the Ruins floor spacing and Pane glass, and the street uses the [coast textures](../../assets/walls/coast/CREDITS.md). The [Model Y](../../assets/cars/model_y/CREDITS.md), [people and clips](../../assets/walkers/rocketbox/CREDITS.md) and [roadside fixtures](../../addons/anka_world/roadside/README.md) have their own source notes. Force and fire parameters are game estimates. The original Mercado scenario uses one drum with local burning debris. The heat transfer experiment runs in Crash Lab. Neighbouring buildings, the shop's sides, rear party wall, outer cold cabinets and distant scenery stay fixed. Traffic and pedestrian logic are local to this test. The project has no citywide destruction budget or streaming integration.
 
 ## Reproduce the earlier reels
 

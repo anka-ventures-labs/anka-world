@@ -171,7 +171,7 @@ if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 300 --script tests/anka_cable.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA CABLE OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi
-for case_id in impact_response impact_audio bending released eruption landing panes fragments repair street_flight panel_damage furniture store; do
+for case_id in impact_response impact_audio bending released eruption landing panes fragments repair street_flight panel_damage furniture store heat severe_damage debris_budget vehicle_store; do
   "${GODOT:-godot}" --headless --fixed-fps 60 --path . --quit-after 1600 --script "tests/anka_$case_id.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
   cat "$log"
   grep -q '^ANKA .* OK' "$log"
@@ -180,6 +180,11 @@ done
 for run in full slow brake driver contact; do
   "${GODOT:-godot}" --headless --fixed-fps 60 --path . --quit-after 1100 --script tools/impact/block.gd -- test "$run" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA BLOCK OK' "$log"
+  if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
+done
+for trial in parking pillar crossing shop fuel queue; do
+  "${GODOT:-godot}" --headless --fixed-fps 60 --path . --quit-after 760 tools/impact/crash_lab.tscn -- "$trial" check >"$log" 2>&1 || { cat "$log"; exit 1; }
+  grep '^ANKA TRIAL OK' "$log" || { cat "$log"; exit 1; }
   if grep -q 'ERROR:' "$log"; then cat "$log"; exit 1; fi
 done
 for shot in blast wall roll; do

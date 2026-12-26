@@ -6,6 +6,8 @@ Time zero and duration follow data.json. SPEED=0.5 plays back the entire
 sound field at half speed. Event times, levels and road speed come from the
 run. Listener position, propagation, reflections and secondary sounds are
 estimates for this recording. The live game uses impact_kit/impacts.gd.
+Skid and scrape events use speed at contact. Tyre, electrical short and
+leak layers are synthesized here from noise and damped resonances.
 """
 import argparse
 import json
@@ -79,11 +81,67 @@ def render(data):
     clips["wood"] = wood
     clips["hollow"] = (.36*np.sin(2*np.pi*u*171) + .26*noise(210, 530, len(u)))*np.exp(-u*27)
 
-    for event in data["events"]:
+    # Generate these layers only when requested. Stand-ins for a tyre
+    # pressure release, intermittent arcing and a spray losing pressure.
+    events = data["events"]
+    used = {e["id"] for e in events}
+    if "tyre" in used:
+        u = np.arange(round(SR*.94))/SR
+        burst = (.38*noise(65, 820, u.size) + .22*noise(1160, 6600, u.size))*np.exp(-56*u)
+        burst += .37*np.sin(2*np.pi*u*(103 - 35*u))*np.exp(-24*u)
+        hiss = noise(2450, 9600, u.size)*(1 - np.exp(-78*u))*np.exp(-6*u)
+        clips["tyre"] = burst + .076*hiss
+    if "short" in used:
+        spark = np.zeros(round(SR*.23))
+        for delay in np.r_[0., np.sort(rng.exponential(.06, 15))]:
+            i = round(delay*SR)
+            segment = spark[i:i+round(SR*.027)]
+            if segment.size < 16:
+                continue
+            u = np.arange(segment.size)/SR
+            snap = noise(1900, 14600, u.size) + .31*noise(520, 1200, u.size)
+            segment += snap*np.exp(-u*rng.uniform(225., 940.))*rng.uniform(.055,.19)
+        clips["short"] = np.tanh(spark)
+    if {"leak", "smoke"} & used:
+        u = np.arange(round(SR*2.27))/SR
+        bubble = noise(350, 1530, u.size)
+        spray = .024*noise(2500, 9100, u.size) + .014*bubble
+        spray *= (1 - np.exp(-40*u))*np.exp(-2.1*u)
+        for delay in rng.uniform(.24, 2.2, 19):
+            i = round(delay*SR)
+            du = u[i:i+round(.055*SR)]-delay
+            drops = np.sin(2*np.pi*du*(rng.uniform(415., 930.) + 8500*du))
+            spray[i:i+du.size] += drops*np.exp(-du*129.)*rng.uniform(.019,.055)
+        clips["leak"] = spray
+        clips["smoke"] = .023*noise(1020, 6600, u.size) * (1-np.exp(-u*7))*np.exp(-u*1.38)
+
+    # A sustained action can send one event per tick. Space repeated
+    # sound onsets per type and side while accepting simultaneous cars.
+    previous = {}
+    interval = {"skid":.48, "scrape":.32, "short":.093, "leak":1.6, "tyre":.05, "smoke":1.5}
+    for event in events:
         at, name = event["t"] - start_time, event["id"]
         level = np.clip(event["level"], 0., 1.)
         pan = .85*np.tanh(event["x"]/5)
-        if name == "impact":
+        if name in interval:
+            key = (name, round(event["x"]/2.))
+            if level <= 0 or at - previous.get(key, -10.) < interval[name]:
+                continue
+            previous[key] = at
+            travel = roll[np.clip(round(at*SR), 0, n-1)]
+            if name == "skid":
+                place("slide", at, .79*level, pan, .84 + .28*travel)
+            elif name == "scrape":
+                place("scrape", at, .95*level, pan, .73 + .41*travel)
+                place("panel", at+.06, .22*level, pan, 1.17)
+            elif name == "tyre":
+                place(name, at, .98*level, pan)
+                place("contact", at+.13, .23*level, pan, .73)
+            elif name == "short":
+                place(name, at, .83*level, pan, rng.uniform(.76,1.29))
+            else:
+                place(name, at, .87*level, pan)
+        elif name == "impact":
             place("contact", at, .96*np.sqrt(level), pan, 1.16-.29*level)
             place("buckle", at+.008, .90*level, pan)
             place("scrape", at+.028, .41*level, pan, 1.46)
@@ -93,6 +151,8 @@ def render(data):
             place("contact", at, .21*level, pan, 1.71)
         elif name == "glass":
             place("glass", at, 1.15*level, pan, rng.uniform(.83, 1.14))
+        elif name == "swerve":
+            place("slide", at, .49*level, pan, 1.23)
         elif name == "brake":
             place("slide", at, .53*level, pan, 1.45)
         elif name in ("lamp", "sign"):
@@ -107,6 +167,9 @@ def render(data):
         elif name in ("fence", "wood"):
             place("wood", at, .81*level, pan)
             place("wood", at+.39, .29*level, pan, .68)
+        elif name == "dive":
+            place("contact", at+.35, .13*level, pan, .85)
+            place("scrape", at+.39, .075*level, pan, .62)
         elif name == "fall":
             place("contact", at+.44, .14*level, pan, .77)
         elif name == "collapse":
@@ -123,7 +186,7 @@ def render(data):
         elif name == "blast":
             place("blast", at, 1.45*level, pan)
         elif name == "fire":
-            # Match the two secondary ignitions to the envelope in burn.gd.
+            # Match each secondary ignition to the envelope in burn.gd.
             heat = np.interp(t-at, [0., .12, 1.7, 8.5, 12.], [0., .2, 1., 1., 0.])
             flare = .014*noise(118, 506) + .008*noise(760, 5190)
             flame = heat*flare*(1 + .31*variation(14))*level
@@ -132,7 +195,9 @@ def render(data):
             for delay in rng.uniform(.18, 11.7, 94):
                 place("wood", at+delay, rng.uniform(.013, .060)*level,
                       pan+rng.uniform(-.08,.08), rng.uniform(1.2,2.1))
-        elif name not in ("flinch", "recovered"):
+        elif name == "contact":
+            place("contact", at, .47*level, pan)
+        elif name.startswith(("door", "bumper", "panel", "bonnet", "fascia")):
             place("panel", at, .84*level, pan, rng.uniform(.83, 1.24))
 
     # Short opposite-side reflections and diffuse decay down the block.

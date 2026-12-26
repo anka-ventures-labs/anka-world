@@ -9,6 +9,9 @@ uniform float rough : hint_range(0, 1) = .6;
 uniform float stipple : hint_range(0, 1);
 // As in paint.gdshader.
 uniform bool lined;
+// Ground-facing contact plane in the spinning tyre's own space.
+// Only the rubber on a deflated wheel receives a nonzero normal.
+uniform vec4 tyre_plane = vec4(0.);
 varying vec3 at;
 
 float height(vec2 p) {
@@ -21,6 +24,11 @@ float height(vec2 p) {
 void vertex() {
 	at = VERTEX;
 	bend(VERTEX, NORMAL, 1.);
+	float crush = dot(tyre_plane.xyz, VERTEX) - tyre_plane.w;
+	if (crush > 0.) {
+		VERTEX -= tyre_plane.xyz * crush;
+		VERTEX.x += NORMAL.x * min(.017, .38 * crush);
+	}
 }
 
 void fragment() {

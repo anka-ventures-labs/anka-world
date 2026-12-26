@@ -46,7 +46,7 @@ What stands, grows, moves or is met, each for itself.
 | [planting](planting/README.md) | Trees, shrubs and lawn known by place and kind |
 | [props](props/README.md) | Benches, lamps, boats, cables and beach things from their dimensions |
 | [reacting](reacting/README.md) | People who feel it when they are hit |
-| roadside | What stands along a street. Only its lamplight so far |
+| [roadside](roadside/README.md) | Street lamps, bins, fences and signs that can break loose |
 | [shore](shore/README.md) | Sand that was walked on, and what the tide left |
 | [stones](stones/README.md) | Scanned stones laid where a place has them |
 | [vegetation](vegetation/README.md) | Wild plants and litter near the eye, from a map of cover |
