@@ -290,7 +290,39 @@ def feather(plant, line, f, open_, up, out):
             shine = unit(face + 0.5 * level_ * side * 0.6)
             m.add(p, shine, uv, col, [[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]])
             plant.quads.append((np.array([p[4] - across * 0.5, p[5] + across * 0.5, p[1], p[0]]), (u0, 0.505, u1, 0.995), shine, open_))
-    # The same leaf as a picture on five pairs of panes.
+    if f.get("comb", 24): comb(plant, line, f, open_, spot, whole, far, ways, faces, levels)
+    else: panes(plant, line, f, open_, whole, far, faces, levels)
+
+
+def comb(plant, line, f, open_, spot, whole, far, ways, faces, levels):
+    """The same leaf from some thirty metres on: a rib, and fewer, wider leaflets of one triangle each with air between them. A picture of the leaf on panes closes to a banana's blade there,
+    for what is cut out of it is either there or not, however thin the leaflets are."""
+    dice, m = np.random.default_rng(int(whole * 1e6) % 2 ** 31), plant.mid[LEAF]
+    many, stalk, r = min(f.get("comb", 24), f["pairs"] // 2), f["stalk"], f.get("rib", 0.022)
+    plant.stem(line[::3], np.interp(far[::3] / whole, [0, stalk, 1], [r * 1.7, r * 1.2, r * 0.5]), m, 3, tone=open_)
+    m.uv[-1] = np.column_stack([np.full(len(m.uv[-1]), 0.98), np.interp(m.uv[-1][:, 1], [0, whole], [0.98, 0.52])])
+    step = whole * (1 - stalk) / many
+    for k in range(many):
+        t = (k + 0.5) / many
+        s = whole * (stalk + (1 - stalk) * t * 0.985)
+        at, i = spot(s), min(int(np.searchsorted(far, s)), len(line) - 1)
+        long = f["leaflet"] * draw.feather(t)
+        for side in (-1, 1):
+            sweep = math.radians(f.get("lean", 38) + 34 * t + dice.normal(0, 5))
+            lift = math.radians(f.get("vee", 15) + dice.choice(f.get("rows", [0])) + dice.normal(0, 6))
+            way = ways[i] * math.sin(sweep) + (levels[i] * side * math.cos(lift) + faces[i] * math.sin(lift)) * math.cos(sweep)
+            # Bent by their own weight, near leaflets reach less far out than they are long.
+            tip = at + unit(way + np.array([0, -f.get("hang", 0.5) * 0.75, 0])) * long * dice.uniform(0.86, 1.0)
+            # Their feet overlap a little, for each tapers to a point: so the crown covers as much of the sky as the near one.
+            half = ways[i] * step * 0.68
+            c = dice.integers(6)
+            u0, u1 = c * 0.125 + 0.03, c * 0.125 + 0.095
+            col = np.concatenate([plant.data(np.array([at - half, at + half]), open_, 0.1 + 0.5 * t, 0.37), plant.data(np.array([tip]), open_, 0.5 + 0.5 * t, 0.37)])
+            m.add([at - half, at + half, tip], unit(faces[i] + 0.3 * levels[i] * side), [[u0, 0.97], [u1, 0.97], [(u0 + u1) / 2, 0.62]], col, [[0, 1, 2]])
+
+
+def panes(plant, line, f, open_, whole, far, faces, levels):
+    """The leaf as a picture on five pairs of panes: `comb` 0, for leaves that are full like a brush."""
     cuts = np.linspace(0, len(line) - 1, 6).round().astype(int)
     wide = f["leaflet"] * 0.93
     p, uv, n, col = [], [], [], []
