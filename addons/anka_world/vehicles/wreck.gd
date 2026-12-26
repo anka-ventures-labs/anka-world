@@ -129,11 +129,13 @@ func hit(blow: Dictionary, place: Transform3D) -> Dictionary:
 	match blow.kind:
 		"car": came.crush = _press(at, way, energy, blow.get("press", {"wide": maxf(blow.wide, 0.1)}), came)
 		"blast":
-			# The wave pushes a whole side, and takes every pane that sees it.
+			# The metal moves at the contact point. A pane faces the source of
+			# the wave, which can be metres away from that point.
+			var source: Vector3 = to * (blow.get("from", blow.at) as Vector3)
 			came.crush = _press(at, way, blow.push * blow.push / (2.0 * PANEL), {"wide": 0.5, "low": at.y - 0.4, "high": at.y + 0.4, "skin": true}, came)
 			for i in form.panes.size():
 				var pane: Dictionary = form.panes[i]
-				if (pane.box.get_center() - at).normalized().dot(pane.normal) < 0.0 and blow.get("share", 0.0) > (0.12 if pane.what == "tempered" else 0.4): _lose(i, came)
+				if (pane.box.get_center() - source).dot(pane.normal) < 0.0 and blow.get("share", 0.0) > (0.12 if pane.what == "tempered" else 0.4): _lose(i, came)
 		"blunt": came.crush = _point(at, way, energy, came)
 		_: _point(at, way, energy, came, true)
 	if came.crush > 0.0 or came.broke or came.flat: changed.emit()

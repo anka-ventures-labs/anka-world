@@ -42,6 +42,13 @@ func setup(root: Node3D, plan: Dictionary) -> void:
 		if not finishes.has(finish): finishes[finish] = _finish(finish, sheet.finishes[finish])
 		node.material_override = finishes[finish]
 		var kind: String = sheet.finishes[finish].kind
+		if kind == "trim" and sheet.finishes[finish].has("sidewall"):
+			var wheel: Dictionary = sheet.get("parts", {}).get(part, {})
+			if wheel.get("role") == "wheel" and wheel.get("radius", 0.0) > 0.0:
+				# Coordinates are in the car frame, before the wheel turns.
+				var tyre: ShaderMaterial = finishes[finish].duplicate()
+				tyre.set_shader_parameter("axle", Vector3(wheel.pivot[1], wheel.pivot[2], wheel.radius))
+				node.material_override = tyre
 		if kind == "glass":
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

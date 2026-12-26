@@ -27,6 +27,17 @@ func model(names: Array) -> Node3D:
 
 
 func _initialize() -> void:
+	# A mould mark follows the axle, even when the two tyres are different sizes.
+	var rims := Bodywork.new()
+	var tyres := model(["front_tread", "rear_tread", "body_tread"])
+	rims.setup(tyres, {"parts": {
+		"front": {"role": "wheel", "pivot": [1, 0.3, -1], "radius": 0.31},
+		"rear": {"role": "wheel", "pivot": [1, 0.4, 2], "radius": 0.41}},
+		"finishes": {"tread": {"kind": "trim", "sidewall": [0.8, 0.9]}}})
+	check(rims.node("front", "tread").material_override.get_shader_parameter("axle") == Vector3(0.3, -1, 0.31), "Front tyre centre")
+	check(rims.node("rear", "tread").material_override.get_shader_parameter("axle") == Vector3(0.4, 2, 0.41), "Rear tyre centre")
+	check(rims.node("body", "tread").material_override == rims.finishes.tread, "Ordinary rubber got a tyre pattern")
+	tyres.queue_free()
 	# Places load it from where it lay before.
 	check(Before.new() is Bodywork and Before.Paint == Bodywork.Paint and Before.read == Bodywork.read, "The old path of bodywork.gd leads elsewhere")
 	var sheet := {

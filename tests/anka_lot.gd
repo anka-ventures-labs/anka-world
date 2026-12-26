@@ -85,6 +85,8 @@ func _initialize():
 
 # Every car of the shelf has a copy of the same size and its wheels on the ground.
 func light_copies() -> void:
+	check(Distant.lamp_kind("turn-rl", ["r"]) == 5 and Distant.lamp_kind("turn-rr", ["r"]) == 6, "separate rear indicators")
+	check(Distant.lamp_kind("turn-rl-strip", []) == 14 and Distant.lamp_kind("turn-fr", []) == 13, "shared corner lamps")
 	var distant := Distant.new()
 	root.add_child(distant)
 	var folders := Array(DirAccess.get_directories_at("res://assets/cars")).map(func(name): return "res://assets/cars/" + name)
@@ -96,6 +98,17 @@ func light_copies() -> void:
 		var size: Array = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("sheet.json"))).get("size", [box.size.x, box.size.y, box.size.z])
 		check(box.size.z > 3.0 and box.size.z < 6.0 and absf(box.position.y) < 0.06, "%s stands wrong: %s" % [folder, box])
 		check(size.size() == 3 and mesh.surface_get_array_index_len(0) / 3 < 16000, "%s is no light copy: %d triangles" % [folder, mesh.surface_get_array_index_len(0) / 3])
+		distant.put(folder, Transform3D.IDENTITY, Color.WHITE, Distant.LIT.left, Distant.PLAIN)
+		var plain: Mesh = distant.models[folder + " plain"].node.multimesh.mesh
+		for model in [mesh, plain]:
+			var attributes: Array = model.surface_get_arrays(0)
+			var kinds = attributes[Mesh.ARRAY_CUSTOM0]
+			var found := {}
+			for i in attributes[Mesh.ARRAY_INDEX]:
+				var kind = kinds[4 * i + 2]
+				found[roundi(kind * 255) if kinds is PackedFloat32Array else kind] = true
+			check(found.has(1) and found.has(2) and found.has(8), folder + " lost paint, windows or headlamps")
+			check(found.has(4) or (found.has(14) and found.has(15)), folder + " lost its tail lamps")
 	for turn in 2:
 		distant.begin()
 		for i in 30 - turn * 20: distant.put(folders[0], Transform3D(Basis.IDENTITY, Vector3(i * 3.0, 0, 0)), Color("#804020"))

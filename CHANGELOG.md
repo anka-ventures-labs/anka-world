@@ -944,3 +944,24 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - A second review found five more. A fork whose arm crosses below the deck twice climbed over it. One-way streets, cycle lanes and private drives counted as ways out for cars, so what was cut could still trap them. A sheet that was no longer planned stayed there and was used, and holes of one year were filled with the surface of another. Half an arch was guessed from its shape, and is now said in the plan.
 - `tools/polyhaven.py`: the packed picture of `gravel_road` is published without any roughness, and every track in Big Sur shone like glass. The tool looks for that now and puts in the roughness that is published beside it. Both are pinned. Fetch the surface again with `get` to have it.
 - Stays out: the measures of a bridge, and where a survey has its sheets.
+
+## Car bodies, distance models and lamps · 26 December 2026
+
+Returned to Atum World for all places. Cleaned the six current bodies and Model Y cabin
+from the existing meshes and their bakes. Rebuilt both distance levels with the shared
+[vehicle tools](tools/vehicles/README.md). The second replaces the runtime reduction that
+took windows and whole wheels away. At one of each car, the far level went from 68,812
+to 66,740 triangles and the smallest from 12,263 to 12,205 on Godot 4.7.2. The combined
+mesh files grew by 1,019,668 bytes. The underlying measurements and credits are unchanged.
+
+Corrected rear-left indicator matching and shared running, brake and turn lamps.
+OpenGL now gets the vehicle colour and material channels explicitly. A window faces
+the source of an impact wave even when the contact point is on the door.
+The smallest copy retains raised roof bars. The full car glass shader also compiles on GLES3
+without a write to the missing premultiplied alpha factor.
+
+## Close vehicle views and wheel finishes
+
+Atum World gained a matched-camera render, wheel measurement and alternating benchmark for the
+Model Y, optional mould lines on tyres and corrected Compatibility colour handling for traffic.
+The measured sidewall and spoke bands, approximate inputs and timing limits are in the Model Y recipe.

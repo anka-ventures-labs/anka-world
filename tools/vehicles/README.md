@@ -81,3 +81,47 @@ that gives each finish its paint, cloth or glass and each part its pivot.
   `gap` is the slot that is seen. Ask `panels.panel` for its `walls` to finish them dark.
 
 `tests/vehicle_tools.py` checks every step on invented shapes with known answers.
+
+## Two distance models
+
+After a body build, run from the engine root with the Python packages above.
+
+```sh
+python3 -m tools.vehicles.far assets/cars/model_y
+python3 tests/vehicle_meshes.py
+godot --headless --script tests/anka_lot.gd
+godot --rendering-method mobile --resolution 640x400 --audio-driver Dummy --script tests/anka_distant_views.gd -- "$PWD/../vehicle-views"
+```
+
+The last command needs a display. Repeat with `gl_compatibility` in a separate folder.
+Inspect the two daylight views from the same point, then check headlamps, braking and both indicators.
+The test deliberately brings distant shapes close to the eye. Append `--approach` after the
+output path with `--resolution 960x384` for a six-second run from 102 m to 6 m at 24 frames/s.
+Check the log for shader errors as the glass of the full cars comes in. Check motion in the game too.
+
+* `pack.glb` discards collapsed faces after conversion to float32 (area at most 10 square micrometres).
+  It compacts all channels together, including cabin UVs and baked light. A part with no faces left
+  or invalid remaining normals stops the export.
+* `far.glb.bin` also supplies the shape for contact and damage. The generator tests the maximum
+  permitted error first. It searches for more detail only when there is room. The triangle target
+  is soft. Lamp finishes have the paint tolerance. Normals follow the face winding and the bake
+  is sampled up to 25 mm inside a paint or glass panel to avoid carrying dark bevels across it.
+* `plain.glb.bin` is for the far end of a car park. Ordinary trim can move more. The generator
+  keeps lamps, small windows and explicit `--keep` parts from the first copy. If reducing a paint
+  or glass surface loses over a quarter of its area, or raises a ground contact above the 30 mm
+  band, it keeps that surface too. When trim projects more than the 75 mm reduction tolerance
+  above the paint and glass, the faces above that line keep their original shape. These are estimates for the default 90 m switch. The area
+  check cannot guarantee an accurate silhouette, and fine trim can still disappear.
+
+Ship both copies from the same run alongside the body and sheet. The six original cars use the
+default options with meshoptimizer 0.2.30a0. Triangle counts from the GLB indices follow.
+The cabin is separate. No source licence, fit, pivot or dimension changed.
+
+| Car | Body | Far | Plain |
+| --- | ---: | ---: | ---: |
+| Defender 110 | 118295 | 12224 | 2823 |
+| Model Y | 397946 | 10267 | 1740 |
+| Porsche 930 | 113957 | 14639 | 1956 |
+| Volvo S90 | 240340 | 12790 | 2471 |
+| VW T1 | 75713 | 6522 | 1376 |
+| Wrangler JK | 90135 | 10298 | 1839 |

@@ -166,15 +166,16 @@
   },
   "rubber": {
    "kind": "trim",
-   "pigment": "#232221",
+   "pigment": "#484643",
+   "sidewall": [0.84, 0.94],
    "rough": 0.86,
    "metal": 0.0
   },
   "rim": {
    "kind": "trim",
-   "pigment": "#55575b",
-   "rough": 0.36,
-   "metal": 0.85
+   "pigment": "#818182",
+   "rough": 0.32,
+   "metal": 0.76
   },
   "metal": {
    "kind": "trim",
