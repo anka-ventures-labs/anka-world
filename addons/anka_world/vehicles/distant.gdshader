@@ -34,13 +34,13 @@ void fragment() {
 		bool on = (lit & 1) != 0, slow = (lit & 2) != 0;
 		vec3 glow = vec3(0.);
 		// As bright as lights.gd has them on a whole car.
-		if (kind == 3 && on) glow = vec3(.92, .96, 1.) * 2.2;
+		if ((kind == 3 || kind == 12 || kind == 13) && on) glow = vec3(.92, .96, 1.) * 2.2;
 		if (kind == 8 && (lit & 16) != 0) glow = vec3(.92, .96, 1.) * 5.;
-		if (kind == 4) glow = vec3(1., .02, .01) * (slow ? 2.4 : on ? .8 : 0.);
-		if (kind == 5 || kind == 6) {
+		if (kind == 4 || kind == 14 || kind == 15) glow = vec3(1., .02, .01) * (slow ? 2.4 : on ? .8 : 0.);
+		if (kind == 5 || kind == 6 || (kind >= 12 && kind <= 15)) {
 			// A lamp at the front is white and one at the back is red until it blinks.
-			bool blinks = (lit & (kind == 5 ? 4 : 8)) != 0;
-			glow = blinks ? vec3(1., .1, .002) * 3. : vec3(0.);
+			bool left = kind == 5 || kind == 12 || kind == 14;
+			if ((lit & (left ? 4 : 8)) != 0) glow = vec3(1., .1, .002) * 3.;
 		}
 		if (kind == 7) glow = slow ? vec3(1., .02, .01) * 2.6 : vec3(0.);
 		EMISSION = glow;

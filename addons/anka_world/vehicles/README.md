@@ -95,3 +95,16 @@ read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
 
 Drivers in the other cars, a filled boot, tyre smoke, a rear camera. Of a wreck: parts that fall off, airbags, steam and leaks, fire, dents in the far copies of `distant.gd`, and whoever sits in it is not hurt. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
 The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.
+
+## Distance and signals
+
+Supply `far.glb.bin` and optionally `plain.glb.bin` from the [vehicle tools](../../../tools/vehicles/README.md).
+`Distant.PLAIN` opens the smaller mesh once on demand. Without it, Godot simplifies the far mesh
+as before, which may leave gaps. Both modes keep one surface per model. Compatibility uses
+an explicit white instance tint and four floats for the material (12 extra bytes per vertex)
+because packed channels and vertex colour were lost on OpenGL with Mesa.
+
+Set `LIT.on` for running lights, `LIT.beam` for headlights and `LIT.slow` for brakes.
+Set `LIT.left` and/or `LIT.right` during the illuminated half of a flash. As on the full car,
+`lights.own_turns` lists the ends with separate indicators. At other ends the same strip
+returns to its white front or red rear function between flashes. Parked cars pass zero.

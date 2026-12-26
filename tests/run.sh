@@ -186,6 +186,7 @@ else
 fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, meshoptimizer' 2>/dev/null; then
   python3 tests/vehicle_tools.py
+  python3 tests/vehicle_meshes.py
   python3 tests/adopt_car.py
   python3 tests/plates.py
   python3 tests/seat_person.py
