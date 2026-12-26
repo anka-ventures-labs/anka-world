@@ -49,7 +49,7 @@ func bind(material: ShaderMaterial, strength := 1.0) -> void:
 	material.set_shader_parameter("anka_worn_strength", strength)
 
 
-## The same number that the shader has at a place. For sounds, for tyres, and to match a colour beside the road.
+## The same number that the shader has at a place seen from near by; from far off it takes the mean of more. For sounds, for tyres, and to match a colour beside the road.
 func light(along: float, left: float) -> float:
 	if sheet == null: return 1.0
 	var long: float = facts.long
@@ -58,9 +58,14 @@ func light(along: float, left: float) -> float:
 	var each: float = _own() * facts.step
 	var layer := mini(int(on / each), int(facts.layers) - 1)
 	var one := _light[layer]
-	var x := int(facts.pad + (on - layer * each) / facts.step)
-	var y := int((facts.wide - left) / facts.step)
-	return one.get_pixel(clampi(x, 0, one.get_width() - 1), clampi(y, 0, one.get_height() - 1)).r * 255.0 / HALF
+	# Between the middles of four pixels, as a texture is read.
+	var spot := Vector2(facts.pad + (on - layer * each) / facts.step - 0.5, (facts.wide - left) / facts.step - 0.5)
+	spot = spot.clamp(Vector2.ZERO, Vector2(one.get_width() - 1, one.get_height() - 1))
+	var x := mini(int(spot.x), one.get_width() - 2)
+	var y := mini(int(spot.y), one.get_height() - 2)
+	var above := lerpf(one.get_pixel(x, y).r, one.get_pixel(x + 1, y).r, spot.x - x)
+	var below := lerpf(one.get_pixel(x, y + 1).r, one.get_pixel(x + 1, y + 1).r, spot.x - x)
+	return lerpf(above, below, spot.y - y) * 255.0 / HALF
 
 
 func _own() -> float: return sheet.get_width() - 2.0 * facts.pad

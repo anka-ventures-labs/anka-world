@@ -90,10 +90,10 @@ def photograph(plan):
                 out[open_] = np.median(water, 0).astype("u1")
                 return out
     if open_.any():
-        # Sheets that lie edge to edge leave a hair between them, for the last half pixel of each has no neighbour. It takes the colour beside it. A gap of three pixels is a gap.
-        hair = open_ & ~ndimage.binary_opening(np.pad(open_, 2, mode="edge"), np.ones((3, 3)))[2:-2, 2:-2]
-        if hair.any() and not (open_ & ~hair).any():
-            near = ndimage.distance_transform_edt(open_, return_distances=False, return_indices=True)
+        # Sheets that lie edge to edge leave a hair between them, for the last half pixel of each has no neighbour. It takes the colour beside it. Where
+        # one pixel of what is missing does not touch what is known, whichever way the gap runs, it is a gap.
+        far, near = ndimage.distance_transform_edt(open_, return_indices=True)
+        if far.max() <= 1:
             out[open_] = out[near[0][open_], near[1][open_]]
             return out
     if open_.any(): raise SystemExit(f"No photograph knows {open_.mean():.1%} of the area")

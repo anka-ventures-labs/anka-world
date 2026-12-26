@@ -100,14 +100,19 @@ def smooth(field, known, sigma):
 
 
 def straightened(colour, plan, step, wide):
-    """Moved sideways until the painted lines lie where the plan has them. An orthophoto bends a little where its sheets meet, and a map's line where it was drawn."""
+    """Moved sideways until the painted lines lie where the plan has them, by how much, and what of it still is photograph and not its repeated edge. An orthophoto bends a little where its sheets meet, and a map's line where it was drawn."""
     wanted = plan.get("paint")
-    if not wanted: return colour, np.zeros(colour.shape[1])
+    if not wanted: return colour, np.zeros(colour.shape[1]), np.ones(colour.shape[:2], bool)
     light = linear(colour) @ WEIGHTS
     # A line is lighter than the road a foot to either side of it. Yellow is less so than white, and counts by its colour as well.
     yellow = np.clip(colour[..., 0].astype("f4") - colour[..., 2] - 30, 0, 80) / 80
     beside = max(2, round(0.35 / step))
+    # A road that is yellowish all over has no line in it either. A pair of yellow lines is half a metre broad.
+    apart = max(2, round(0.7 / step))
+    yellow = np.clip(yellow - np.maximum(np.roll(yellow, apart, 0), np.roll(yellow, -apart, 0)), 0, 1)
     ridge = np.clip(light - np.maximum(np.roll(light, beside, 0), np.roll(light, -beside, 0)), 0, 0.25) * 4 + yellow
+    # What a roll brings in from the other edge is beside nothing.
+    ridge[:apart] = ridge[-apart:] = 0
     # By the half metre along the road, every shift within reach. A line of dashes or a car on one of the lines says little, so the way of least change through all of them is taken.
     every, reach = max(1, round(0.5 / step)), round(plan.get("reach", 1.8) / step)
     cells = colour.shape[1] // every
@@ -131,7 +136,7 @@ def straightened(colour, plan, step, wide):
     moved = ndimage.gaussian_filter1d(np.interp(k, (np.arange(cells) + 0.5) * every, best - reach), 1.5 / step, mode="nearest")
     v = np.arange(colour.shape[0])[:, None] + moved[None]
     u = np.broadcast_to(k[None], v.shape)
-    return np.stack([ndimage.map_coordinates(colour[..., b], [v, u], order=1, mode="nearest") for b in range(3)], -1), moved * step
+    return np.stack([ndimage.map_coordinates(colour[..., b], [v, u], order=1, mode="nearest") for b in range(3)], -1), moved * step, (v >= 0) & (v <= colour.shape[0] - 1)
 
 
 def disc(metres, step):
@@ -140,8 +145,8 @@ def disc(metres, step):
     return x * x + y * y <= r * r + 0.5
 
 
-def bare(colour, plan, step, wide, first):
-    """Light of the road against its own lanes, and where the road can be seen."""
+def bare(colour, inside, plan, step, wide, first):
+    """Light of the road against its own lanes, and where the road can be seen. Only `inside` is photograph."""
     red, green, blue = np.moveaxis(linear(colour), -1, 0)
     light = red * 0.2126 + green * 0.7152 + blue * 0.0722
     off = wide - (np.arange(light.shape[0]) + 0.5) * step
@@ -150,6 +155,7 @@ def bare(colour, plan, step, wide, first):
     # How light the lanes are, by the stretch: a flight has more than one exposure.
     some = light[lanes][:, ::max(1, round(0.5 / step))]
     neutral = np.abs(np.log(np.maximum(red, 1e-4) / np.maximum(blue, 1e-4)))[lanes][:, ::max(1, round(0.5 / step))] < 0.45
+    if (neutral & (some > 0.08)).mean() < 0.05: raise SystemExit("There is no road in the light between these `lanes`: the photograph is too dark, or it shows something else")
     middle = np.median(some[neutral & (some > 0.08)])
     held = np.where(neutral & (some > 0.45 * middle) & (some < 1.7 * middle), some, np.nan)
     wide_of = round(20 / 0.5)
@@ -190,7 +196,7 @@ def bare(colour, plan, step, wide, first):
         i, j = (max(0, round((v - first) / step)) for v in (a, b))
         for what in (seen, deep): what[(off > right) & (off < left), i:j] = False
     right, left = gutters(plan, wide)
-    for what in (seen, deep): what[(off < -right) | (off > left)] = False
+    for what in (seen, deep): what[(off < -right) | (off > left)] = False; what &= inside
     return tone, seen, deep
 
 
@@ -283,13 +289,15 @@ def sheet(tone):
 def read(plan, here, folder=None):
     step, wide = plan.get("step", 0.1), plan.get("wide", 12.8)
     colour, first = kept(plan, here, folder)
-    colour, moved = straightened(colour, plan, step, wide)
-    tone, seen, deep = bare(colour, plan, step, wide, first)
+    colour, moved, inside = straightened(colour, plan, step, wide)
+    tone, seen, deep = bare(colour, inside, plan, step, wide, first)
     whole, told = filled(tone, seen, deep, step)
     off = wide - (np.arange(len(whole)) + 0.5) * step
     right, left = gutters(plan, wide)
     whole = whole[np.clip(np.arange(len(whole)), np.flatnonzero(off <= left)[0], np.flatnonzero(off >= -right)[-1])]
-    return colour, seen, told, whole / np.median(whole[:, ::7]), first, moved
+    whole = whole / np.median(whole[:, ::7])
+    if not np.isfinite(whole).all(): raise SystemExit("This photograph gives no surface")
+    return colour, seen, told, whole, first, moved
 
 
 if __name__ == "__main__":

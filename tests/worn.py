@@ -148,7 +148,29 @@ with tempfile.TemporaryDirectory() as spare:
     assert "along the road" in run(plan | {"photo": {"photo": str(work / "east.tif"), "frame": frame}}, work, False), "a photograph that ends too early is taken"
     (work / "west.tif.away").rename(work / "west.tif")
     assert "11.2" in run(plan | {"paint": [6.9, -4.1, 11.2]}, work, False), "lines that are not there are found"
+    # A road without a line in it, however yellow, and one that nobody can see.
+    strip = np.full((256, 1200, 3), (250, 220, 207), "u1")
+    for colour, words in (((250, 220, 207), {"paint": [3, -3]}), ((40, 40, 40), {})):
+        try: worn.bare(*(lambda c, m, i: (c, i))(*worn.straightened(np.full_like(strip, colour), words, 0.1, 12.8)), words, 0.1, 12.8, 0)
+        except SystemExit as why: assert "not in this photograph" in str(why) or "no road in the light" in str(why), why
+        else: raise AssertionError(f"a sheet of {colour} is taken for a road with {words}")
+    # What the shift brings in from beyond the photograph has not been seen.
+    lined = np.full((256, 1200, 3), 120, "u1")
+    for at in (3, -3): lined[round((12.8 - at + 1) / 0.1) - 1:round((12.8 - at + 1) / 0.1) + 1] = 250
+    _, moved, inside = worn.straightened(lined, {"paint": [3, -3]}, 0.1, 12.8)
+    assert abs(abs(moved[600]) - 1) < 0.11 and (~inside[:, 600]).sum() in (9, 10, 11), (moved[600], (~inside[:, 600]).sum())
     assert "The line is" in run(plan | {"span": [5, 900]}, work, False), "a span longer than the line"
+
+    # Sheets that meet leave a hair, straight or aslant. A gap is a gap whichever way it runs.
+    from tools.measuring.aerial import photograph
+    here = {"at": [-118.6, 34.0], "is": [0, 0], "metres": [92300, 110900]}
+    for wide_, aslant, good in ((1, 0, True), (2, 0, True), (3, 0, False), (1, 1, True), (4, 1, False)):
+        ground = np.full((3, 64, 64), 90, "u1")
+        for row in range(64): ground[:, row, 20 + aslant * row // 2:20 + aslant * row // 2 + wide_] = 0
+        with rasterio.open(work / "gap.tif", "w", driver="GTiff", width=64, height=64, count=3, dtype="uint8", crs="EPSG:4326", transform=from_origin(-118.6, 34.0, 1 / 92300, 1 / 110900)) as d: d.write(ground)
+        try: got = photograph({"photo": str(work / "gap.tif"), "frame": here, "area": {"at": [4, 4], "size": [52, 52]}, "step": 1, "bands": [1, 2, 3]})
+        except SystemExit: got = None
+        assert (got is not None) == good and (got is None or (got == 90).all()), f"a gap {wide_} wide, aslant {aslant}: {'taken' if got is not None else 'refused'}"
 
     south = {"at": [146.8, -41.4], "is": [500, 500], "metres": [83500, 111000]}
     straight = [[400, 520], [560, 450]]

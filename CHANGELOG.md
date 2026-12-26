@@ -1031,7 +1031,8 @@ also about an echo right between two cells. A wood is filled to its end, however
   under the painted lines, fills what was hidden from the same lane elsewhere, and says how much was seen. 2.7 km at 0.1 m a pixel are 0.5 MB and take 8 seconds once the photograph is there.
 - `streets/worn.gd` and `streets/worn.gdshaderinc` give it to any road shader; `streets/worn_road.gdshader` is one that is ready. Beyond the photograph the road goes on as its mirror image.
 - `streets/letters.json`: the letters that American roads are painted with, as strokes.
-- `tools/measuring/aerial.py` no longer refuses an area for the hair between two sheets that lie edge to edge. A gap of three pixels is still a gap.
+- `tools/measuring/aerial.py` no longer refuses an area for the hair between two sheets that lie edge to edge. Whatever leaves a pixel without a known neighbour is still a gap, straight or aslant.
+- A photograph in which the plan's lines or a road in the light cannot be found is refused, and what the sideways shift brings in from beyond the photograph does not count as seen.
 - `tests/worn.py`, two invented roads. `tests/anka_worn.gd`; with `-- screen` it holds the shader to the same numbers.
 - `planting/grove.gd` and `thicket.gd` take `"scene_fog": true`: far plants then stand in the fog of the scene's `Environment` (`far_fogged.gdshader`). Without it nothing changes. A place that uses that fog and does not say so has far trees without any haze.
 - `lot.gdshaderinc` looks as before unless `LOT_WORN` is defined.
