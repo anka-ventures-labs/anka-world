@@ -187,6 +187,13 @@ func breaks() -> void:
 
 
 func others() -> void:
+	# Each car knows its windscreen from a glass roof however its light copy is thinned: well above the 0.15 where one ends and the other begins.
+	for name in DirAccess.get_directories_at("res://assets/cars"):
+		if not FileAccess.file_exists("res://assets/cars/%s/far.glb.bin" % name): continue
+		var panes: Array = Wreck.new("res://assets/cars/" + name).form.panes
+		var ahead := panes.filter(func(p): return p.what == "laminated" and p.box.get_center().z < 0.1 and absf(p.normal.z) >= 0.25)
+		check(ahead.size() == (2 if name == "vw_t1" else 1), "%s has %d panes that look ahead" % [name, ahead.size()])
+		check(panes.all(func(p): return p.finish != "rearscreen" or p.what == "tempered"), name + " has a rear window that holds like a windscreen")
 	for name in CARS:
 		var w := Wreck.new("res://assets/cars/" + name)
 		var screens: Array = w.form.panes.filter(func(p): return p.what == "laminated" and p.box.get_center().z < 0.1 and absf(p.normal.z) >= 0.15)

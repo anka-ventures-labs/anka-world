@@ -703,7 +703,12 @@ static func _panes(all: Array, finish: String, row: Dictionary, points: PackedVe
 		var key := Vector3i((points[i] * 500.0).round())
 		of[i] = place.get_or_add(key, i)
 	var root := of.duplicate()
+	# How much a corner says about where its pane looks: the area of the triangles at it. Counted one by one, many small triangles along a rim outvoted the glass.
+	var weigh := PackedFloat32Array()
+	weigh.resize(points.size())
 	for t in range(0, index.size(), 3):
+		var area := (points[index[t + 1]] - points[index[t]]).cross(points[index[t + 2]] - points[index[t]]).length()
+		for k in 3: weigh[index[t + k]] += area
 		var a := _root(root, of[index[t]])
 		for other in [index[t + 1], index[t + 2]]:
 			var b := _root(root, of[other])
@@ -713,7 +718,7 @@ static func _panes(all: Array, finish: String, row: Dictionary, points: PackedVe
 		var r := _root(root, of[i])
 		if not found.has(r): found[r] = {"finish": finish, "box": AABB(points[i], Vector3.ZERO), "normal": Vector3.ZERO, "what": "lamp" if row.kind == "lamp" else "lens" if row.get("lamp", false) else "tempered"}
 		found[r].box = found[r].box.expand(points[i])
-		found[r].normal += normals[i]
+		found[r].normal += normals[i] * weigh[i]
 	var own := []
 	for one in found.values():
 		var kept := false

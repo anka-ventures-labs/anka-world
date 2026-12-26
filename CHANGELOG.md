@@ -1325,4 +1325,5 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 ## A suite that ends in time · 26 December 2026
 
 - The suite has a sixth part, `copies`: the cases for light copies took seven minutes behind everything else in `things`, and GitHub ended the whole run after fifteen. `far.main` takes `fine`, a share of the points that a vehicle is asked at, and the made-up shapes there use a tenth. Vehicles are made as before.
-- **All light copies are cast by one build of the tool**, so that no two cars are thinned by different rules. The Volvo keeps its old ones.
+- **All light copies are cast by one build of the tool**, so that no two cars are thinned by different rules.
+- **A windscreen is told from a glass roof by the area of its triangles**, no longer by counting corners. The Volvo's new copy would have had none. The Vios's rear window, which had counted as a roof, breaks into crumbs now as a rear window does.
