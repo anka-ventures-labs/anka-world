@@ -140,7 +140,22 @@ def ahead(line, i, start, side, long, beside, before):
     return box, out
 
 
-def cut(line, first, long, beside, names, more={}):
+def outer(own, came, leaves, over, others):
+    """Where a road comes in through one side and leaves round a corner, the outer side of that bend lies right at the road, for `beside` counts across the way out. Its map reaches as far as
+    beyond the end, since the middle of a map is where its metres begin. So all of that is drawn, but for the edge that something leans over and what `others` draw."""
+    k = (leaves + 2) % 4
+    if k == came: return own
+    known, step = (abs(own[leaves]) + over - GRID) // GRID * GRID, GRID if k > 1 else -GRID
+    out = list(own)
+    while abs(out[k]) + GRID <= known:
+        out[k] += step
+        if any(min(out[2], o[2]) > max(out[0], o[0]) and min(out[3], o[3]) > max(out[1], o[1]) for o in others):
+            out[k] -= step
+            break
+    return out
+
+
+def cut(line, first, long, beside, names, more={}, over=704):
     """The stretches, and for each the line of the road in its own metres."""
     south, west, north, east = first["box"]
     plane = Plane((south + north) / 2, (west + east) / 2)
@@ -173,7 +188,9 @@ def cut(line, first, long, beside, names, more={}):
         new = Plane(lat + z / plane.north, lon)
         for _ in range(4): new = Plane(lat + z / new.north, lon - x / new.east)
         before = [v - middle[k % 2] for k, v in enumerate(own)]
-        plane, own, at, begin = new, [v - middle[k % 2] for k, v in enumerate(box)], (at[0] + middle[0], at[1] + middle[1]), i
+        plane, at, begin = new, (at[0] + middle[0], at[1] + middle[1]), i
+        others = [[v + m["at"][k % 2] - at[k % 2] for k, v in enumerate(m["own"])] for m in out]
+        own = outer([v - middle[k % 2] for k, v in enumerate(box)], (side + 2) % 4, leaves, over, others)
         planes.append(plane)
         # Half a kilometre on, each way: where whoever drives by itself is going, and so comes over the end.
         out[-1]["ends"].append(side)
@@ -350,7 +367,7 @@ def hills(one, plane, plan, ask=sheets):
 def onward(plan, out, count=None, ask=sheets):
     names, more = plan["names"][:count], plan.get("more", {})
     if lost := set(more) - set(plan["names"]): raise SystemExit(f"`more` names {', '.join(sorted(lost))}, which is no stretch after the first")
-    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in more.items() if k in names})
+    made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in more.items() if k in names}, plan.get("over", 704))
     far = with_hills(made) if "hills" in plan else []
     for one, plane in zip(made[1:], planes[1:]):
         folder = out / one["id"]

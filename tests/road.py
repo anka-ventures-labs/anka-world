@@ -450,7 +450,7 @@ def bends():
         s = np.r_[0, np.cumsum(np.hypot(*np.diff(spots, axis=0).T))]
         way = np.column_stack([np.interp(np.arange(0, s[-1], 10), s, spots[:, k]) for k in (0, 1)])
         box = [plane.lat - 960 / plane.north, plane.lon - 320 / plane.east, plane.lat + 960 / plane.north, plane.lon + 320 / plane.east]
-        return onward.cut([degrees(p) for p in way], {"id": "one", "box": box, "own": [-192, -512, east, 256]}, LONG, [192, 256], names, more)[0]
+        return onward.cut([degrees(p) for p in way], {"id": "one", "box": box, "own": [-192, -512, east, 256]}, LONG, [192, 256], names, more, OVER)[0]
     made = cut([(0, -900), (0, 420), (100, 420), (100, 100), (200, 100), (200, 2400)])
     assert [m["id"] for m in made] == ["one", "two"] and made[0]["on"][0][1] == 756 and abs(made[0]["on"][0][0] - 200) < 1, ("whoever goes on is sent back", made[0])
     x, z = (a + b for a, b in zip(made[1]["on"][0], made[1]["at"]))
@@ -478,7 +478,14 @@ def bends():
     else: raise AssertionError("a slip of the pen goes unnoticed")
     # South, east and with ground added in the north once more over that of the first.
     turn = [(0, -900), (0, 700), (2400, 700)]
-    assert len(cut(turn, ["two", "three"], 768)) == 3
+    made = cut(turn, ["two", "three"], 768)
+    assert len(made) == 3 and made[1]["ends"] == [1, 2], made
+    # Round a corner there is ground on the outer side of the bend as well, as far as a map knows it that is no larger for it.
+    mine, known = made[1]["own"], (made[1]["own"][2] + OVER - onward.GRID) // onward.GRID * onward.GRID
+    assert -known <= mine[0] < -known + onward.GRID and made[1]["at"][0] + mine[0] < -256, mine
+    # Not over that of another.
+    assert onward.outer([-512, -512, 512, 512], 3, 2, 600, []) == [-1024, -512, 512, 512] and onward.outer([-512, -512, 512, 512], 3, 2, 600, [[-900, -900, -700, 900]]) == [-640, -512, 512, 512]
+    assert onward.outer([-512, -512, 512, 512], 0, 2, 600, []) == [-512, -512, 512, 512], "straight on there is no outer side"
     try: cut(turn, ["two", "three"], 768, three={"north": 448})
     except SystemExit as said: assert "same ground" in str(said)
     else: raise AssertionError("two stretches draw one ground")

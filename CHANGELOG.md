@@ -961,5 +961,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   face. That found stones laid inside out in the first minute. It also asks for daylight on the open side alone, a whole roof, a free road, and stones that cover their wall once.
 - `onward.py`: `hills` plans a sheet of far hills for every stretch where the last one ends, and `onward/road.gd` finds it in the stretch's folder. The next sheet is read on another thread while one drives, drawn where nobody sees it, and shown once it is whole. The one sheet around Bixby Creek ended
   24 km further south: from McWay Falls on the hills had an edge, and at Paul's Slide, where the road goes from one stretch to the next right at a corner, one looked through a hole in the mountain at the sea. `far.py` said in its first line how far it reaches, and nobody had asked.
+- `onward.py`: a stretch that a road enters on one side and leaves round a corner now draws the outer side of that bend as well. `beside` counts across the way out, so nobody drew it, and in six of fifteen stretches in Big Sur the fine ground ended 32 to 96 m from the road, with coarse hills or
+  nothing beyond. The maps knew some 600 m more all the time, so no map, model or photograph changes.
 - `profile.py` looks for lanes within 12 m of the map's line and not 8: photographs move a road further than that, and it said that no way led through Lucia.
 - Stays out: the measures of a shed, the colours of its stone.
