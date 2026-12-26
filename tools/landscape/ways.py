@@ -7,7 +7,7 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon
 
-from ..streets.town import Map
+from ..streets.town import Map, Plane
 
 
 def under(folder, size, at, step, wide, houses=False, also=None):
@@ -65,6 +65,29 @@ def beyond(folder, size, at, step, wide, most):
             t = np.clip((x * u + z * v) / max(u * u + v * v, 1e-12), 0, 1)
             out[j0:j1, i0:i1] = np.minimum(out[j0:j1, i0:i1], np.maximum(np.hypot(x - t * u, z - t * v) - r, 0))
     return out
+
+
+def drawn(folder, ground, houses=(), lines=()):
+    """Writes a map folder for a place that has no map of its own, out of what it does have, so that growth.py and its like can work there. `ground` is an .npz with `height`, `at` and `step`,
+    `houses` rings and `lines` (kind of road, points), all in the place's metres, z to the south."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    box = [-0.05, -0.05, 0.05, 0.05]
+    plane = Plane(0.0, 0.0)
+    nodes, ways = [], []
+    def way(points, tags):
+        first = len(nodes) + 1
+        for x, z in points:
+            nodes.append(f'<node id="{len(nodes) + 1}" lat="{plane.lat - z / plane.north:.9f}" lon="{plane.lon + x / plane.east:.9f}"/>')
+        refs = list(range(first, len(nodes) + 1)) + ([first] if "building" in tags else [])
+        ways.append(f'<way id="{len(ways) + 1}">' + "".join(f'<nd ref="{n}"/>' for n in refs) + "".join(f'<tag k="{k}" v="{v}"/>' for k, v in tags.items()) + "</way>")
+    for ring in houses:
+        ring = [tuple(p[:2]) for p in ring]
+        way(ring[:-1] if ring[0] == ring[-1] else ring, {"building": "yes"})
+    for kind, points in lines: way(points, {"highway": kind})
+    (folder / "map.osm").write_text("<osm>\n" + "\n".join(nodes + ways) + "\n</osm>\n")
+    (folder / "map.json").write_text(json.dumps({"source": "tools/landscape/ways.py, drawn()", "box": box}) + "\n")
+    with np.load(ground) as got: np.savez_compressed(folder / "heights.npz", height=got["height"], at=got["at"], step=got["step"])
 
 
 def bridged(tags): return tags.get("bridge", "no") != "no"

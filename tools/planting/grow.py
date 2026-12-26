@@ -174,6 +174,8 @@ def tree(sheet, seed):
             way = unit([np.cos(turn), steep, np.sin(turn)])
             # As long as it takes to come out of the egg.
             long = next((s for s in np.arange(0.4, 2 * h, 0.1) if (y0 + way[1] * s - middle) ** 2 / half ** 2 + (way[0] ** 2 + way[2] ** 2) * s * s / reach ** 2 > 0.86), 1.0)
+            # One that sets out below the egg is out of it at once, and would be a tuft on the bare stem.
+            if long < size: continue
             line = curve(on(y0), way, long * dice.uniform(0.85, 1.05), sheet.get("bend", 0.25), 7, 0.35, dice)
             plant.bough(line, np.linspace(wide(y0) * 0.55, 0.012, 8), 6, 3)
             dress(line, 0.45, size * 0.5, False)
@@ -227,6 +229,20 @@ def palm(sheet, seed):
         line = curve(foot, out * math.cos(rise) + np.array([0, math.sin(rise), 0]), long, -f["droop"] * math.cos(rise * 0.8), 10)
         open_ = np.interp(t, [0, 0.75, 1], [1.0, 0.85, 0.62])
         (feather if f["kind"] == "feather" else fan)(plant, line, f, open_, up, out)
+    if "skirt" in sheet:
+        # Old fans that nobody cut hang down round the stem, the lowest ones oldest.
+        skirt = sheet["skirt"]
+        if f["kind"] != "fan": raise SystemExit("Only a palm with fans wears a skirt")
+        for k in range(skirt["count"]):
+            t = (k + 0.5) / skirt["count"]
+            turn = k * GOLDEN + dice.normal(0, 0.2)
+            out = np.array([math.cos(turn), 0, math.sin(turn)])
+            y = trunk[-1, 1] - skirt["length"] * t
+            at = np.array([np.interp(y, trunk[:, 1], trunk[:, i]) for i in range(3)])
+            r = np.interp(y, trunk[:, 1], thick)
+            # The upper ones still stand off a little.
+            line = np.array([at + out * r, at + out * (r + np.interp(t, [0, 1], [0.55, 0.22]) * f["length"] * 0.5) - [0, 0.45 * f["length"], 0]])
+            fan(plant, line, {**f, "hang": 0.9, "tilt": 2.5, "cup": -0.2, "spread": 150, "blade_length": f["blade_length"] * skirt.get("size", 0.9)}, np.interp(t, [0, 1], [0.6, 0.85]), up, out, DEAD)
     for k in range(sheet.get("nuts", 0)):
         turn = k * GOLDEN
         at = head + np.array([math.cos(turn), 0, math.sin(turn)]) * (thick[-1] + 0.16) - up * (0.35 + 0.12 * (k % 3))
@@ -299,17 +315,22 @@ def feather(plant, line, f, open_, up, out):
     plant.mid[LEAF].add(p, n, uv, col, t)
 
 
-def fan(plant, line, f, open_, up, out):
+# Where the picture of a palm has its fan, and where the dead one of the skirt: the middle and the radius.
+GREEN, DEAD = (0.25, 0.75, 0.246), (0.695, 0.75, 0.186)
+
+
+def fan(plant, line, f, open_, up, out, spot=GREEN):
     """A fan leaf on its stalk: a half-folded disc that hangs at the rim."""
+    mu, mv, mr = spot
     dice = plant.dice
     foot, ahead = line[-1], unit(line[-1] - line[-2])
     level = unit(np.cross([0, 1, 0], out))
     r = f.get("rib", 0.015)
-    for part, k in ((plant.near, 1), (plant.mid, 3)):
+    for part, k in ((plant.near, 1), (plant.mid, 3)) if spot == GREEN else ():
         m = part[LEAF]
         plant.stem(line[::k], np.linspace(r * 1.4, r * 0.7, len(line[::k])), m, 3, tone=open_)
         m.uv[-1] = np.column_stack([np.full(len(m.uv[-1]), 0.98), np.interp(m.uv[-1][:, 1], [0, f["length"]], [0.98, 0.52])])
-    plant.ribs.append((line, np.linspace(r * 1.4, r * 0.7, len(line)), f.get("rib_tone", [0.5, 0.52, 0.25])))
+    if spot == GREEN: plant.ribs.append((line, np.linspace(r * 1.4, r * 0.7, len(line)), f.get("rib_tone", [0.5, 0.52, 0.25])))
     # No two are held alike: each is rolled about its stalk.
     roll = dice.normal(0, f.get("roll", 0.35))
     level = level * math.cos(roll) + np.cross(ahead, level) * math.sin(roll)
@@ -319,7 +340,7 @@ def fan(plant, line, f, open_, up, out):
     ahead = unit(ahead - np.array([0, tilt * 0.4, 0]))
     size, phase = f["blade_length"] * dice.uniform(0.88, 1.08), dice.random()
     for part, rings, spokes in ((plant.near, 3, 14), (plant.mid, 1, 6)):
-        p, uv, n, col, t = [foot], [[0.25, 0.75]], [unit(face + ahead * 0.2)], [plant.data(foot, open_, 0.2, phase)[0]], []
+        p, uv, n, col, t = [foot], [[mu, mv]], [unit(face + ahead * 0.2)], [plant.data(foot, open_, 0.2, phase)[0]], []
         for i in range(1, rings + 1):
             s = i / rings
             for j in range(spokes + 1):
@@ -327,7 +348,7 @@ def fan(plant, line, f, open_, up, out):
                 q = foot + (ahead * math.cos(a) + level * math.sin(a)) * size * s
                 q = q + face * size * s * f.get("cup", 0.25) * abs(math.sin(a / 2)) - np.array([0, 1, 0]) * size * f.get("hang", 0.35) * s ** 3
                 p.append(q)
-                uv.append([0.25 + 0.246 * s * math.sin(a), 0.75 - 0.246 * s * math.cos(a)])
+                uv.append([mu + mr * s * math.sin(a), mv - mr * s * math.cos(a)])
                 n.append(unit(face + (ahead * math.cos(a) + level * math.sin(a)) * 0.4))
                 col.append(plant.data(q, open_ * (0.75 + 0.25 * s), 0.2 + 0.6 * s, phase)[0])
         w = spokes + 1
@@ -339,7 +360,7 @@ def fan(plant, line, f, open_, up, out):
         part[LEAF].add(p, n, uv, col, t)
     top = foot + ahead * size - np.array([0, size * f.get("hang", 0.35) * 0.6, 0])
     low = foot - ahead * size
-    plant.quads.append((np.array([top - level * size, top + level * size, low + level * size, low - level * size]), (0.004, 0.504, 0.496, 0.996), unit(face), open_))
+    plant.quads.append((np.array([top - level * size, top + level * size, low + level * size, low - level * size]), (mu - mr, mv - mr, mu + mr, mv + mr), unit(face), open_))
 
 
 def bush(sheet, seed):
@@ -439,6 +460,12 @@ def leaves(sheet, folder, scans):
             page[512:, c * 128:c * 128 + 128] = canvas.picture()
     else:
         page[512:, :512] = fan_picture(cut, f)
+        if "skirt" in sheet:
+            size, dry = round(DEAD[2] / 0.246 * 512), np.array(sheet["skirt"]["tone"])
+            grey = lambda c: c[:, :, :3] @ [0.3, 0.6, 0.1]
+            dead = [np.dstack([np.clip(dry * (grey(c) / max((grey(c) * c[:, :, 3]).sum() / c[:, :, 3].sum(), 1e-3))[:, :, None], 0, 1), c[:, :, 3]]) for c in cut]
+            left, top = round(DEAD[0] * 1024) - size // 2, 768 - size // 2
+            page[top:top + size, left:left + size] = fan_picture(dead, {**f, "joined": 0.3}, size)
     # Shaft, nuts and ribs: plain, but shaded along their length.
     for u0, u1, tone in ((0.89, 0.965, sheet.get("shaft", {}).get("tone", [0.36, 0.45, 0.16])), (0.97, 1.0, f.get("rib_tone", [0.5, 0.52, 0.25]))):
         a, b = int(u0 * 1024), int(u1 * 1024)

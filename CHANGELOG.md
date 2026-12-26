@@ -984,3 +984,15 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - A review held this back. A wing took the name of another house and pushed it out, half of an outline that touches itself was lost without a word, and a guessed roof could be steeper than `roofs` allows. The first two stop now and say which house it is. A second look found the same roof too steep over a round house, and lines of two points that nobody named. Each has its test.
 - `tests/lone_houses.py`: the wooded hill once more without a map, a tower with a shaft and one of boughs, an inn that bends, turned and drawn backwards, four outlines that do not, a steep gable in a country without, and walls of five lengths.
 - Stays out: the outlines, the rules of which house looks like what, and what had to go from the older game to make room.
+
+## Trees out of laser points · 26 December 2026
+
+`tools/measuring/canopy.py` measures how high plants stand from the points of a survey themselves, a metre a cell, each echo from the ground right below it. The ready-made 2 m sheet of Malibu had trees of
+twenty metres all along the foot of the bluff, where there is only earth. Four kilometres of coast take two and a half minutes and leave 6 MB.
+
+`tools/landscape/growth.py` reads it and knows more rules for kinds: `slender` for palms and narrow cypresses, `below`, `share` for kinds that nothing tells apart, `keeps` for those whose breadth and green are their own.
+`closed` finds trees along a hedge or in a wood where none is the highest, `walls` keeps crowns out of houses, `cliff` says from where on a height is rock. Without `scrub` only trees are written. None of these
+words, nothing changes. `tools/landscape/ways.py` can write a map folder for a place that has none (`drawn()`).
+
+`tools/planting/grow.py`: a fan palm may wear a `skirt` of dead leaves. A bough that would leave the crown at once is left out: it stood as a tuft on the bare stem of every broad tree. **Trees grown again
+lose that tuft**; those already grown stay as they are.
