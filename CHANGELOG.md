@@ -1022,4 +1022,5 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `lot.py`: stalls that lie along the road (`across`), areas with `holes`, a number for `tone`. A needle of a triangle that turns over on a bend is left out instead of refusing the whole ground. A plan that says none of it gives the same ground, but for a needle turned over by less than 2 mm, which used to be drawn from below; the car park of Malibu comes out byte for byte.
 - `lot.gd` draws ground that is longer than 250 m in squares, since a drawing distance counts from the middle, and stays quick with many yards. Their nodes are named `ground_asphalt`, `ground_asphalt_1` and so on; shorter ground is one node as before. `lot.gdshader` lays its scan into upright faces: **kerbs no longer show streaks**.
 - `tests/yards.py`, two unlike streets. `tests/anka_lot.gd`, nine yards along two kilometres.
+- `lot.gd` finds the outlines near a point by a grid: `height` beside every yard and `walks` or `drives` cost the same for one yard and for a hundred.
 - Stays out: which yards there are and what they are paved with.
