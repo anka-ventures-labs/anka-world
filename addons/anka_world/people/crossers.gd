@@ -30,6 +30,8 @@ const DEFAULTS := {
 	"keep": 0.3, "right": 1.0,
 	# Seconds before a car that stands in the way, before the player on the road, and at a light that does not come.
 	"turns": 2.5, "rounds": 1.0, "waits": 110.0,
+	# So long somebody stands at the end of their way who cannot go because one looks at them. Then they come back.
+	"lingers": 9.0,
 }
 var profile := {}
 var shows := Callable()
@@ -217,7 +219,8 @@ func _over_and_on(one: Dictionary, place: Dictionary, first := PackedVector3Arra
 	if ways.is_empty(): return false
 	var points := PackedVector3Array([one.body.at()])
 	points.append_array(first)
-	points.append_array(_way(place, 1 - one.side, place.sides[1 - one.side].ways[ways[_dice.randi() % ways.size()]], one.lane))
+	one.end = [1 - one.side, ways[_dice.randi() % ways.size()]]
+	points.append_array(_way(place, one.end[0], place.sides[one.end[0]].ways[one.end[1]], one.lane))
 	return one.body.go(points)
 
 
@@ -292,10 +295,12 @@ func _live(one: Dictionary, dt: float, camera: Camera3D) -> void:
 		"leave":
 			body.pace = one.brisk
 			if met: _halt(one)
-			elif not body.walks() and not _on(one) and not _seen(body.position, camera):
-				one.doing = "gone"
-				_away(one)
-				return
+			elif not body.walks() and not _on(one):
+				if not _seen(body.position, camera):
+					one.doing = "gone"
+					_away(one)
+					return
+				if one.stood > profile.lingers: _again(one, place)
 	body.step(dt)
 
 
@@ -313,9 +318,20 @@ func _on(one: Dictionary) -> bool:
 func _home(one: Dictionary, place: Dictionary) -> void:
 	var ways := _open(place, one.side, one.lane, false)
 	if ways.is_empty(): return
-	var points := _way(place, one.side, place.sides[one.side].ways[ways[_dice.randi() % ways.size()]], one.lane)
+	one.end = [one.side, ways[_dice.randi() % ways.size()]]
+	var points := _way(place, one.side, place.sides[one.side].ways[one.end[1]], one.lane)
 	points[0] = one.body.at()
 	if one.body.go(points): one.doing = "leave"
+
+
+func _again(one: Dictionary, place: Dictionary) -> void:
+	one.stood = 0.0
+	if not one.end[1] in _open(place, one.end[0], one.lane, true): return
+	var points := _arrival(place, one.end[0], place.sides[one.end[0]].ways[one.end[1]], one.lane)
+	points[0] = one.body.at()
+	if not one.body.go(points): return
+	one.side = one.end[0]
+	one.doing = "come"
 
 
 # Where somebody stands before them, or INF.

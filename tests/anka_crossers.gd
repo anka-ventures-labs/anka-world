@@ -245,6 +245,20 @@ func _trouble(all: Crossers, by: Transform3D, eye: Camera3D) -> void:
 		all.step(1 / 30.0, eye)
 		if all.people.any(func(one): return one.doing == "leave"): home += 1
 	check(home > 30, "they wait for ever")
+	# Watched all the time, nobody can disappear. They stroll back instead of standing there for good.
+	all.clear()
+	all.shows = func(_id): return ["walk", 99.0]
+	var from := eye.transform
+	eye.look_at_from_position(by * Vector3(75, 25, 0), by * Vector3.ZERO)
+	var begun := 0
+	var was := {}
+	for i in 30 * 400:
+		all.step(1 / 30.0, eye)
+		for one in all.people:
+			if one.doing == "cross" and was.get(one.who) != "cross": begun += 1
+			was[one.who] = one.doing
+	check(begun > 8, "only %d crossed while one looked on" % begun)
+	eye.transform = from
 	# A mast on one of their lines: nobody takes that line.
 	all.clear()
 	all.shows = func(_id): return ["walk", 99.0]
