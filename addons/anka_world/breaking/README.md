@@ -35,6 +35,12 @@ A thing hears of bullets, blades and cars by itself, as [blow.gd](../blow.gd) sa
 Give breakables a **layer of their own**, `layer` and `mask`, and tell it `lands.walls`. A brick wall has hundreds of shapes, and a blast that looks for people looks at each of them. Ask who is hurt before
 the wall is blown up, or the wall gives no cover: `lands.gd` does.
 
+## Overhangs
+
+Set `wall.bending = true` on a Breakable, or set `ruins.bending = true` before opening bays. After a support is lost the remaining joints bear both the weight and the bending moment from the displaced load. The most overloaded joint group yields each physics tick. A released section starts turning around its last support before Jolt takes over. With this option off, the default, only weight counts.
+
+This is an estimate. It uses the area and spacing of contact patches, the existing estimated joint capacity, and a brief assumed 0.12 s yield interval. It does not model elastic flex, steel reinforcement or connections across separate Breakables. A single pass on an intact 648-brick wall took about 15–16 ms by weight and 16–20 ms with bending in four alternating headless cloud runs. These times vary with load. The check runs after a change in support, then again if more joints break. `godot --headless --script tests/anka_bending.gd` checks long, short, mirrored and rotated spans and two beams failing on successive ticks.
+
 ## Needs
 
 **Jolt**: set `physics/3d/physics_engine` to `"Jolt Physics"`, which Godot sets by itself in projects made with 4.6 or later. With the older
@@ -70,6 +76,6 @@ in 40 pieces it left 2 % or less of a 10 cm tile, 12 to 31 % of a bottle-sized b
 - Be worn down where nothing gave: a slab forgets every shot that did not crack it.
 - Shapes other than boxes. `cells.gd` cuts any convex solid, but nothing builds a breakable from a drawn model yet.
 - Give half a cover: a blast looks at the nearest place and the middle of a lump, no more.
-- Lean: weight is counted, levers are not, so a long arm holds as well as a short one, and a wall falls straight down and does not topple first.
+- Sag while joints are still intact.
 - Laminated and tempered glass, bent metal, bullets that go on through what they broke, and pieces kept in a saved game.
 - Hurt anybody. The game listens for that.

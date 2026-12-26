@@ -227,8 +227,12 @@ func step(dt: float, pedal := 0.0, wheel := 0.0, hand := false, wet := 0.0) -> v
 			return
 		release()
 		_calm()
-	var next := drive.step(pose, pedal, wheel, hand, dt, wet, worn.get("top", INF))
-	if not _make_way(next) or not ground.body_clear(next, _half): next = _past(next, dt)
+	var next := _skid(dt, pedal, hand, wet) if hard and drive.skidding else drive.step(pose, pedal, wheel, hand, dt, wet, worn.get("top", INF))
+	if hard: next = _collide(next, dt)
+	if (not hard and not _make_way(next)) or not ground.body_clear(next, _half):
+		drive.skidding = false
+		drive.spin = 0.0
+		next = _past(next, dt)
 	else: _rubs = false
 	pose = next
 	wheel_angle = drive.wheel_angle
@@ -259,6 +263,78 @@ func _ride_along(dt: float) -> void:
 	_watch(dt, true, QUEUED)
 
 
+## Apply an external change in velocity in world space and a yaw kick.
+func shunt(delta_velocity: Vector3, delta_spin: float) -> void:
+	if me: release()
+	var v := velocity() + delta_velocity * Vector3(1, 0, 1)
+	drive.spin += delta_spin
+	drive.skidding = hard
+	_take_velocity(v)
+
+
+func _take_velocity(v: Vector3) -> void:
+	var gear := 1.0 if v.dot(-pose.basis.z) >= 0.0 else -1.0
+	drive.speed = gear * v.length()
+	drive.heading = atan2(-v.x * gear, -v.z * gear) if absf(drive.speed) > 0.001 else pose.basis.get_euler().y
+
+
+# Keep drift independent of chassis heading until the tyres have caught up.
+func _skid(dt: float, pedal: float, hand: bool, wet: float) -> Transform3D:
+	var braking := hand or pedal * drive.speed < 0.0
+	var drag := 7.0 if braking else (2.1 if pedal == 0.0 else 0.2)
+	var slide := Contact.scrub(pose, velocity(), drive.spin, kind.axles, _half, dt, drag, 1.0 - wet * 0.24)
+	drive.spin = slide.spin
+	_take_velocity(slide.velocity)
+	if absf(drive.spin) < 0.025 and absf(pose.basis.x.dot(slide.velocity)) < 0.04:
+		drive.spin = 0.0
+		drive.skidding = false
+	return Contact.advance(pose, slide.velocity, drive.spin, dt)
+
+
+func _collide(next: Transform3D, dt: float) -> Transform3D:
+	var first := {}
+	var target := {}
+	var going := Vector3.ZERO
+	var spin := 0.0
+	var other := Vector2.ZERO
+	for v in traffic.vehicles:
+		if v.away: continue
+		var body := Traffic.flat(traffic.pose(v))
+		var half := Traffic._half(v)
+		var speed: Vector3 = v.loose.velocity if v.loose else -body.basis.z * v.v
+		var reach := _half.length() + half.length() + speed.length() * dt
+		if next.origin.distance_squared_to(body.origin) > reach * reach: continue
+		var rate: float = v.loose.spin if v.loose else 0.0
+		var hit := Contact.meet(pose, next, _half, body, Contact.advance(body, speed, rate, dt), half)
+		if not hit or first and first.fraction <= hit.fraction: continue
+		first = hit
+		target = v
+		going = speed
+		spin = rate
+		other = half
+	if not first: return next
+	var mass: float = drive.car.mass
+	var weight: float = target.kind.get("mass", mass * 0.85 * target.kind.width / kind.width)
+	var incoming := velocity()
+	var result := Contact.exchange(first, incoming, drive.spin, mass, _half, going, spin, weight, other, BACK)
+	if not result: return next
+	# Time before contact has already been integrated for both vehicles.
+	var left: float = dt * (1.0 - first.fraction)
+	traffic.struck_car(target, first.b, result.vb, result.wb, left, weight)
+	drive.skidding = true
+	drive.spin = result.wa
+	_take_velocity(result.va)
+	var again: bool = _clock - _met.get(target.id, -INF) < AFTER
+	_met[target.id] = _clock
+	if not again and result.closing > 0.6:
+		bumped.emit(result.closing, first.n)
+		crashed.emit({"from": first.a, "other": first.b, "at": first.at + 0.5 * Vector3.UP,
+			"normal": -first.n, "way": incoming.normalized() if incoming.length() > 0.1 else first.n,
+			"closing": result.closing, "energy": result.energy, "wide": first.wide,
+			"id": target.id, "vehicle": target, "velocity": going, "kick": result.kick_a, "other_kick": result.kick_b})
+	return Contact.advance(first.a, result.va, result.wa, left)
+
+
 # Whoever is in the way goes out of it. False if somebody is pinned.
 func _make_way(next: Transform3D) -> bool:
 	var still := {}
@@ -274,22 +350,12 @@ func _make_way(next: Transform3D) -> bool:
 		var mass: float = drive.car.mass
 		var blow := Contact.impact(next, way, drive.speed, mass, body, going, mass * 0.85 * v.kind.width / kind.width, touch.normal)
 		var weight: float = mass * 0.85 * v.kind.width / kind.width
-		var both := mass * weight / (mass + weight)
-		var ahead := absf(way.dot(touch.normal))
-		if hard and not _hit.has(v.id):
-			# What this one loses the other one gets.
-			blow.velocity = going + touch.normal * (1.0 + BACK) * both * blow.closing / weight
-			blow.exact = true
 		if not traffic.shove(v, next, _half, way * signf(drive.speed), absf(drive.speed), blow): return false
 		still[v.id] = true
 		# Only the first blow costs speed. Pushing on is a steady drag.
 		if _hit.has(v.id): drive.speed *= 0.99
 		else:
-			var again: bool = hard and _clock - _met.get(v.id, -INF) < AFTER
-			_met[v.id] = _clock
-			drive.speed = blow.speed if not hard else drive.speed - signf(drive.speed) * minf((1.0 + BACK) * both * blow.closing / mass * ahead, absf(drive.speed) * 1.2)
-			# It leaves slower than this one came and is caught up with. That is still the same crash.
-			if again: continue
+			drive.speed = blow.speed
 			bumped.emit(blow.closing, touch.normal)
 			var lands := _touching(next, _half, body, other)
 			# Both give way alike, so each keeps half.

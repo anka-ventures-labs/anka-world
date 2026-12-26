@@ -944,3 +944,10 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - A second review found five more. A fork whose arm crosses below the deck twice climbed over it. One-way streets, cycle lanes and private drives counted as ways out for cars, so what was cut could still trap them. A sheet that was no longer planned stayed there and was used, and holes of one year were filled with the surface of another. Half an arch was guessed from its shape, and is now said in the plan.
 - `tools/polyhaven.py`: the packed picture of `gravel_road` is published without any roughness, and every track in Big Sur shone like glass. The tool looks for that now and puts in the roughness that is published beside it. Both are pinned. Fetch the surface again with `get` to have it.
 - Stays out: the measures of a bridge, and where a survey has its sheets.
+
+## Vehicle impacts and destruction experiments
+
+- Street cars in hard mode exchange momentum and spin at first contact. The same collision can move loose traffic into a third car. A centred 14 m/s rear hit with a 5 cm gap now produces zero sideways displacement on the first 60 Hz tick, previously 40 cm.
+- Added an optional Jolt chassis, independent door release, vehicle blast impulse, bending supports, impact effects and synthesized sounds. An upright drop and a light fragment have regression tests. Automatic transitions between lane and free-body motion remain open.
+- The [impact lab](tools/impact/README.md) records matched collisions and three free-body experiments. Capture and target-device limitations are listed there.
+- Into Atum World go the reusable vehicle, street, breaking, weapons and audio changes, their tests and the capture tools.

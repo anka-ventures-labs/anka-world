@@ -43,6 +43,7 @@ func _process(dt):
 | `glass_rain.gd`, `windscreen.gd`, `wipers.gd` | Water that runs with the wind, and blades that clear it |
 | `chassis.gd`, `surroundings.gd`, `lens.gd` | Springs, what the paint mirrors, the sight through lamp lenses |
 | `wreck.gd`, `crumbs.gd` | What blows have done to a car, and the crumbs of its windows. See below |
+| `free_chassis.gd`, `released.gd` | Optional Jolt body and detachable door for nearby wrecks |
 | `drive.gd`, `contact.gd`, `way_back.gd` | How it moves, what a knock does, how it gets back to a lane |
 
 ## What the sheet holds
@@ -65,6 +66,10 @@ wreck.heal()
 ```
 
 In a town `../streets/wrecks.gd` does all that. One coarse grid says where each place of the car has gone. The finishes bend the full model by it on the graphics card, and glass, lamps, tyres, wheels and the hull for bullets ask the same grid.
+
+For a free 3D wreck, add a `free_chassis.gd` body beside a loaded car and call `take(car, velocity, kilograms)` once. Remove the road hull and stop updating that car through Ride first. Four rays provide suspension. Set `road_mask` for the ground and `breakable_mask` to sweep the bumper against breakables. The hull, spring rates and friction are estimates. There is no automatic swap back to lane driving.
+
+Call `Released.door(car, key, inherited_velocity, kick)` after the dent to release a door. The caller owns the new rigid body and decides its lifetime. See the [impact lab](../../../tools/impact/README.md) for examples, costs and limits.
 
 **Against crash tests** (US government, [SOURCES](../../../SOURCES.md)), held by `tests/anka_wrecks.gd`:
 
@@ -93,5 +98,5 @@ read, the cabin included. A cabin adds 1 to 2 ms at the wheel.
 
 ## Not here
 
-Drivers in the other cars, a filled boot, tyre smoke, a rear camera. Of a wreck: parts that fall off, airbags, steam and leaks, fire, dents in the far copies of `distant.gd`, and whoever sits in it is not hurt. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
+Drivers in the other cars, a filled boot, tyre smoke, a rear camera. Of a wreck: automatic part separation, airbags, steam and leaks, fire, dents in the far copies of `distant.gd`, and whoever sits in it is not hurt. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
 The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.

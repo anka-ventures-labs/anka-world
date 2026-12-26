@@ -356,6 +356,15 @@ func riding(folder: String) -> void:
 	wrecks.join(ride)
 	var driver := ride.driver
 	check(ride.park(town.footing.standing(ride.traffic.net.point(0, 10.0))), name + "no place to park")
+	# A parked car hit from the rear must move before the driver enters.
+	var parked := ride.car.transform
+	wrecks.place("own", parked)
+	var push := Blow.of(parked * Vector3(0, .55, 2.4), -parked.basis.z, 0., 50., "blast", {"vehicle_push":3500., "share":.6})
+	wrecks.hit("own", OWN, push)
+	for i in 25: ride.step(1./60., Vector2.ZERO)
+	check(parked.origin.distance_to(ride.car.position)>.03, name+"a parked car ignored a blast")
+	wrecks.heal("own")
+	ride.set_down(parked)
 	ride.enter()
 	var stuck := [0]
 	ride.stuck.connect(func(): stuck[0] += 1)

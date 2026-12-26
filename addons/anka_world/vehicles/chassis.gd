@@ -67,3 +67,11 @@ func update(dt: float, speed: float, yaw: float, lever: float, parked := false):
 func body() -> Transform3D:
 	var tilt := Basis(Vector3.RIGHT, pitch + heave * 0.15) * Basis(Vector3.BACK, roll)
 	return Transform3D(tilt, Vector3(0, heave, 0))
+
+
+## A short hit below the sprung mass. Delta-v in car axes, m/s. The normal
+## acceleration filter only sees one limited tick of this impulse. Estimated
+## low bumper moment arm and rates, with stops at the existing travel limits.
+func shock(delta_v: Vector3) -> void:
+	pitch_rate = clampf(pitch_rate - delta_v.z * 0.095, -1.35, 1.35)
+	roll_rate = clampf(roll_rate + delta_v.x * 0.17, -1.8, 1.8)

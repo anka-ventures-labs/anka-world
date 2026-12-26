@@ -26,6 +26,7 @@ const Thrown := preload("res://addons/anka_world/weapons/thrown.gd")
 const Blast := preload("res://addons/anka_world/weapons/blast.gd")
 const Lands := preload("res://addons/anka_world/weapons/lands.gd")
 const Burst := preload("res://addons/anka_world/weapons/burst.gd")
+const Eruption := preload("res://addons/anka_world/weapons/eruption.gd")
 const Blade := preload("res://addons/anka_world/weapons/blade.gd")
 const Belt := preload("res://addons/anka_world/weapons/belt.gd")
 const Hands := preload("res://addons/anka_world/weapons/hands.gd")
@@ -103,6 +104,8 @@ var hands := Hands.new()
 var arms := 0 # which of ARMS
 var flying: Array[Dictionary] = [] # {item, sheet, seen}
 var bursts: Array[Node] = []
+var impact_fx := false
+var eruptions: Array[Eruption] = []
 var loops: Array = [] # [seconds, name, place, until]
 var cooking := -1.0 # seconds since the pin was pulled
 var next_one := 0.0 # seconds until the hand has another
@@ -131,6 +134,7 @@ func _initialize() -> void:
 
 func start() -> void:
 	var args := OS.get_cmdline_user_args()
+	impact_fx = args.has("--impact-fx")
 	filming = args.has("--film") or args.has("--break") or args.has("--people") or args.has("--cars")
 	if args.is_empty() or not DirAccess.dir_exists_absolute(args[0]): return fail("Give the folder with the built models.")
 	folder = args[0]
@@ -145,6 +149,7 @@ func start() -> void:
 	if there > 0:
 		if args.size() < there + 2: return fail("Give the folder of a town after --street.")
 		street = Street.new()
+		street.ruins.bending = impact_fx
 		street.open(args[there + 1], args[there + 2] if args.size() > there + 2 and not args[there + 2].begins_with("--") else "")
 		ground = street
 	ground.build(root)
@@ -222,6 +227,20 @@ func set_up() -> void:
 	if street:
 		street.ruins.impact = impact
 		street.ruins.report = report
+		street.wrecks.impact = impact
+		street.wrecks.report = report
+		if impact_fx:
+			var impacts := preload("res://addons/anka_world/audio/impact_kit/impacts.gd").new()
+			root.add_child(impacts)
+			street.ride.driver.crashed.connect(func(hit):
+				var point: Vector3 = hit.at + Vector3.UP * street.ride.car.global_position.y
+				impacts.crash(hit.merged({"at": point}, true))
+				if hit.closing < 3.: return
+				var fx := Eruption.new()
+				root.add_child(fx)
+				fx.floor_y = street.ride.car.global_position.y
+				fx.crash(point, street.ride.driver.velocity(), clampf(hit.energy / 91000., .1, 1.))
+				eruptions.append(fx))
 	lands.walls = ground.BREAKS
 	root.add_child(lands)
 	lands.landed.connect(on_landed)
@@ -236,6 +255,7 @@ func set_up() -> void:
 	thrown.bounced.connect(func(_item, at, speed): if speed > 0.8: report.at("grenade_bounce", at))
 	thrown.stuck.connect(func(_item, hit): report.at("grenade_bounce", hit.position))
 	Burst.prepare()
+	if impact_fx: Eruption.prepare()
 	line.mesh = ImmediateMesh.new()
 	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(line)
@@ -439,10 +459,24 @@ func forget(item: Dictionary) -> void:
 		flying.erase(f)
 
 
-func show_burst(settings: Dictionary, at: Vector3, normal: Vector3) -> void:
+func show_burst(settings: Dictionary, at: Vector3, normal: Vector3, explosion := false) -> void:
+	if impact_fx and explosion and settings.has("fireball"):
+		var fx := Eruption.new()
+		fx.wind = flight.wind
+		fx.fireball = settings.fireball
+		if street:
+			var y: float = street.town.footing.floor_height_at(at)
+			fx.floor_y = y if is_finite(y) else at.y
+		root.add_child(fx)
+		fx.go(at, normal, count.bangs + 561)
+		eruptions.append(fx)
+		# Retain the original dust, smoke and veil. Never alter the shared sheet.
+		settings = settings.duplicate()
+		settings.erase("fireball")
 	var burst := Burst.new(settings)
 	burst.keep = true # let go of in `frame`
 	burst.wind = flight.wind
+	if impact_fx: burst.walls = 1 | ground.BREAKS
 	root.add_child(burst)
 	burst.go(at, normal)
 	burst.set_process(false)
@@ -454,7 +488,7 @@ func on_bang(item: Dictionary, at: Vector3, normal: Vector3) -> void:
 	for f in flying: if f.item == item: sheet = f.sheet
 	if sheet.is_empty(): return
 	count.bangs += 1
-	show_burst(sheet.burst, at, normal)
+	show_burst(sheet.burst, at, normal, sheet.has("breaks"))
 	report.at(sheet.sound, at)
 	if sheet.has("loop"): loops.append([clock, sheet.loop, at, clock + sheet.burst.smoke.pour])
 	var far := camera.global_position.distance_to(at)
@@ -715,12 +749,7 @@ func frame() -> void:
 		if f.item.state == "gone": forget(f.item)
 	trail.wind = flight.wind
 	trail.tick(dt)
-	for burst in bursts.duplicate():
-		if burst.has_meta("drawn"): burst.tick(dt)
-		else: burst.set_meta("drawn", true) # its first frame holds the flash
-		if burst.visible: continue
-		bursts.erase(burst)
-		burst.queue_free()
+	step_bursts(dt)
 	for l in loops.duplicate():
 		if clock >= l[3]: loops.erase(l)
 		elif clock >= l[0]:
@@ -739,6 +768,20 @@ func frame() -> void:
 	white.color = Color(1, 1, 1, smoothstep(0.0, 0.7, blind))
 	white.visible = blind > 0.0
 	if not filming: tell()
+
+
+func step_bursts(dt: float) -> void:
+	for fx in eruptions.duplicate():
+		fx.tick(dt)
+		if fx.finished:
+			eruptions.erase(fx)
+			fx.queue_free()
+	for burst in bursts.duplicate():
+		if burst.has_meta("drawn"): burst.tick(dt)
+		else: burst.set_meta("drawn", true) # its first frame holds the flash
+		if burst.visible: continue
+		bursts.erase(burst)
+		burst.queue_free()
 
 
 # The feet and the look. Returns how fast one goes.
@@ -1082,6 +1125,7 @@ func leave() -> void:
 	for child in root.get_children(): child.queue_free()
 	flying.clear()
 	bursts.clear()
+	eruptions.clear()
 	kept.clear()
 	gun = null
 	quit()

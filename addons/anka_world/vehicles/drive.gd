@@ -20,6 +20,9 @@ var speed := 0.0
 var heading := 0.0
 var steer := 0.0
 var slide := 0.0
+# Independent yaw and slip following a collision, managed by driver.gd.
+var spin := 0.0
+var skidding := false
 ## Of the front wheels, for the drawing.
 var wheel_angle := 0.0
 
@@ -40,6 +43,8 @@ static func parking(at: float) -> float:
 func stop(yaw := heading) -> void:
 	speed = 0.0
 	slide = 0.0
+	spin = 0.0
+	skidding = false
 	heading = yaw
 
 

@@ -5,6 +5,7 @@ extends Node3D
 ##   sound.setup(bank, voices, car)                 # audio/bank.gd with the names below, audio/voices.gd
 ##   sound.sync(dt, ear, {"inside": seated, "rain": rain, "awake": seated})
 ##   ride.bumped.connect(sound.knock)
+##   var kit := sound.enable_impacts(ride.driver)    # optional spatial kit in place of the door slam
 ##
 ## Levels are dB(A) at the ear. Rolling noise grows 9 dB for each doubling of speed, wind noise about 15. A quiet electric car holds about 67 dB(A)
 ## at 70 mph with the windows shut. That is taken 3 dB lower here, so the radio still carries. The motor is a faint whine that is only plain when
@@ -13,6 +14,7 @@ extends Node3D
 const Bank := preload("bank.gd")
 const Bed := preload("bed.gd")
 const Outdoors := preload("outdoors.gd")
+const Impacts := preload("impact_kit/impacts.gd")
 const NONE := -100.0
 
 ## What shut glass takes from the sounds outside, for whoever mixes those. 0 outside.
@@ -21,6 +23,8 @@ var beds := {}
 var _voices
 var _car
 var _was := {}
+var _impacts: Impacts
+var _driver
 
 
 func setup(bank: Bank, voices, car) -> void:
@@ -46,6 +50,28 @@ func _level(name: String, loudness: float, dt: float, rate := 7.0, pitch := 1.0)
 
 func stop() -> void:
 	for name in beds: beds[name].stop()
+	if _impacts: _impacts.stop()
+
+
+## Once after setup(), during loading. A driver may be replaced on a new road.
+func enable_impacts(driver) -> Impacts:
+	if not _impacts:
+		_impacts = Impacts.new()
+		_impacts.bus = Outdoors.setup()
+		_impacts.top_level = true
+		add_child(_impacts)
+	if _driver != driver:
+		if _driver: _driver.crashed.disconnect(_crash)
+		_driver = driver
+		_driver.crashed.connect(_crash)
+	return _impacts
+
+
+func _crash(hit: Dictionary) -> void:
+	# The driver lives in a flat plane. The player's car stands on the road.
+	var at: Vector3 = hit.at
+	at.y += _car.global_position.y
+	_impacts.crash(hit.merged({"at": at}, true))
 
 
 ## Every frame. `now`: `inside`, `awake`, `rain` from 0 to 1, `load` from 0 to 1 for the pedal, `horn`.
@@ -119,6 +145,7 @@ func _events(dt: float, inside: bool, awake: bool) -> void:
 
 ## Something was touched, at so many metres a second. Sheet metal on sheet metal is a hard slam, lower the harder it is.
 func knock(closing: float, inside := true) -> void:
+	if _impacts and _impacts.available(): return  # The detailed crash signal now supplies the sound.
 	var share := clampf(closing / 8.0, 0.0, 1.0)
 	if share < 0.04: return
 	var hit := _say("door_shut_in" if inside else "door_shut", 66.0 + 18.0 * share, Vector3(0, 0.6, -2.0), inside)

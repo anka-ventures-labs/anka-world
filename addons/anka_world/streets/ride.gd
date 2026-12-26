@@ -254,6 +254,11 @@ func step(dt: float, wish := Vector2.ZERO, hand := false, rain := 0.0, walker :=
 	for i in parts:
 		var part := left / parts
 		if seated: driver.step(part, clampf(wish.y, -1, 1), clampf(-wish.x, -1, 1), hand, rain)
+		elif driver.hard and (driver.drive.skidding or absf(driver.speed()) > .01):
+			# A blast can reach an empty car. The parking brake remains on.
+			driver.step(part, 0., 0., true, rain)
+			if absf(driver.speed()) <= .01 and absf(driver.drive.spin) < .025:
+				driver.drive.stop(driver.pose.basis.get_euler().y)
 		traffic.step(part, all + driver.seen())
 	car.transform = driver.stand(left)
 	if bumps: bumps.drive(self, left)

@@ -106,10 +106,13 @@ weight of what it set in motion, a person 4 % of its speed. At a walking pace no
 Costs on the cloud machine, nothing measured on a Mac: 0.006 ms a frame for a car on an empty road, 60 to 100 hulls 0.1 to 0.2 ms, 0.2 ms to make one. **These can be seen as a hitch:** the first car of each folder takes
 25 to 60 ms, so call `Hulls.shapes(folder)` while loading, and the frame in which a car breaks a wall of 650 bricks takes 20 to 50 ms.
 
-**Wrecks.** `wrecks.join(ride)` once, and `wrecks.sync(ride)` after each `ride.step()`. Without it nothing changes and no car is ever dented. With it a car also drives as real ones do: what goes into a wall or another car is gone at
-once, by the weights of both, and it bounces back with a fifth. At an angle the corner is hit and the car turns, which leaves less in its metal, but it is not turned by the blow here. From about 40 km/h into a wall it is dead: `ride.stuck`
+**Wrecks.** `wrecks.join(ride)` once, and `wrecks.sync(ride)` after each `ride.step()`. Without it nothing changes and no car is ever dented.
+
+With wrecks enabled the driver and other car exchange momentum at their first contact. A centred hit pushes straight ahead. Off-centre hits can spin both vehicles. The tyres slow the resulting slide. A shunted vehicle can hit a third one, and blasts can move parked cars. Street motion stays on the road plane. See the [impact lab](../../../tools/impact/README.md) for a separate Jolt rollover experiment.
+
+From about 40 km/h into a wall it is dead: `ride.stuck`
 says so after 3.6 s, again whenever somebody gets in, and `ride.rescue()` gives a whole one. `wreck.mortal = false` for a game in which it limps on. A dead one of the traffic stands with its hazard lights on, in everybody's way: for `wrecks.wait` seconds and until nobody looks, at most four times as long.
-Traffic never crashes by itself. House walls are asked at a few places only, so how square a car meets them is known to some 15 degrees.
+Lane traffic tries to avoid a crash. Loose traffic can cause a secondary impact. House walls are asked at a few places only, so how square a car meets them is known to some 15 degrees.
 
 **Houses.** Nothing is made until something hits. Then a stretch of wall, about 4 m of one storey, is cut out of what is drawn and of what stops a body, and blocks take its place, with a bare room behind:
 

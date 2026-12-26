@@ -48,6 +48,8 @@ signal fell(house: int, at: Vector3)
 
 ## wall, inside (of a wall, where it broke), room, floor, rubble.
 var looks := {}
+## Enable eccentric loading and toppling for newly opened masonry bays.
+var bending := false
 ## What its walls are, a name of matter.json with `breaks`.
 var matter := "brick"
 ## Whether a house stands on columns: is given its number and how many storeys it has.
@@ -254,6 +256,7 @@ func open(key: Vector3i, falls := false, stands := PackedInt32Array(), all := tr
 	if not all: parts = Array(stands).map(func(i): return parts[i])
 	if parts:
 		var thing := Breakable.new(matter, parts, hash(key))
+		thing.bending = bending
 		thing.skin = _painted(seen.colour) if seen.has("colour") else _look("wall")
 		thing.inside = _look("inside")
 		# Mortar and plaster on both sides hold its ends, and the floor its foot. What lies on top holds nothing.

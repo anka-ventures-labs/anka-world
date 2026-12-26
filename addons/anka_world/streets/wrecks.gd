@@ -38,6 +38,7 @@ var all := {}
 var crumbs := Crumbs.new()
 var _places := {} # id -> its transform, and how it moves
 var _hulls: Hulls
+var _ride: WeakRef
 var _was := {}
 
 
@@ -65,9 +66,11 @@ func heal(id) -> void:
 
 ## The player's car and the traffic of a ride.gd.
 func join(ride) -> void:
+	_ride = weakref(ride)
 	ride.wrecks = self
 	ride.driver.hard = true
 	ride.driver.crashed.connect(_crashed.bind(ride))
+	ride.traffic.secondary.connect(_secondary.bind(ride))
 	ride.traffic.turned_up.connect(func(v): _forget(v.id, ride))
 	if ride.bumps: ride.bumps.bumped.connect(_bumped.bind(ride))
 	ground = func(at: Vector3) -> float: return ride.town.footing.floor_height_at(at)
@@ -92,7 +95,26 @@ func _place(id) -> Array: return _places.get(id, [Transform3D(), Vector3.ZERO])
 ## A blow of blow.gd on a car.
 func hit(id, folder: String, blow: Dictionary, closing := 0.0) -> Dictionary:
 	var it := of(id, folder)
+	if blow.kind == "blast" and _ride and _ride.get_ref():
+		_shove(id, blow, _ride.get_ref())
 	return _done(id, it, it.hit(blow, _place(id)[0]), closing)
+
+
+func _shove(id, blow: Dictionary, ride) -> void:
+	var impulse: Vector3 = blow.way * blow.get("vehicle_push", blow.push)
+	if impulse.is_zero_approx(): return
+	var turn: float = (blow.at - _place(id)[0].origin).cross(impulse).y
+	var mass: float = ride.driver.drive.car.mass
+	if id == "own":
+		ride.driver.shunt(impulse/mass, turn/(mass*1.69))
+		_shock(ride.car, ride.car.global_basis.inverse() * impulse/mass)
+	elif id is int:
+		for v in ride.traffic.vehicles:
+			if v.id != id or v.away: continue
+			mass = v.kind.get("mass",mass*.85*v.kind.width/ride.driver.kind.width)
+			ride.traffic.shunt(v,impulse/mass,turn/(mass*1.69))
+			_shock(ride.fleet.cars.get(id),_place(id)[0].basis.inverse()*impulse/mass)
+			break
 
 
 ## So many joules left in a car by something at `at` that goes into it along `way`, both in the world. `patch` as in wreck.gd.
@@ -133,7 +155,12 @@ func _crashed(what: Dictionary, ride) -> void:
 	var to: Transform3D = what.from.affine_inverse()
 	var hill := car.transform.basis * to.basis
 	var at: Vector3 = to * what.at
-	if what.normal.dot(-what.way) > 0.4: press("own", own, car.transform * at, hill * -what.way, what.energy, low.merged({"wide": what.wide, "normal": hill * what.normal}), what.closing)
+	_shock(car, to.basis * what.get("kick", what.normal * what.closing))
+	if what.has("kick"):
+		# A car can be struck from behind while travelling forward.
+		press("own", own, car.transform * at, hill * what.normal, what.energy,
+			low.merged({"wide": what.wide, "normal": hill * what.normal}), what.closing)
+	elif what.normal.dot(-what.way) > 0.4: press("own", own, car.transform * at, hill * -what.way, what.energy, low.merged({"wide": what.wide, "normal": hill * what.normal}), what.closing)
 	else:
 		# All along it, from the corner on: it comes to lie flat against it.
 		at.z = move_toward(at.z, 0.0, GRAZES)
@@ -144,9 +171,33 @@ func _crashed(what: Dictionary, ride) -> void:
 	var folder: String = ride.models[v.kind.model].folder
 	var stands: Transform3D = ride.traffic.pose(v)
 	to = what.other.affine_inverse()
+	_shock(ride.fleet.cars.get(v.id), to.basis * what.get("other_kick", -what.normal * what.closing))
 	hill = stands.basis * to.basis
 	place(v.id, Hulls.axles_of(folder, stands), what.velocity)
 	press(v.id, folder, stands * (to * what.at), hill * -what.normal, what.energy, {"wide": what.wide, "low": 0.25, "high": 0.75, "normal": hill * -what.normal}, what.closing)
+
+
+# A collision farther down a line of traffic uses the very same contact
+# patch as its yaw response. Keep the contact in each car's own coordinates
+# until the transform on the road has been recovered.
+func _secondary(a: Dictionary, b: Dictionary, contact: Dictionary, result: Dictionary, ride) -> void:
+	for first in [true, false]:
+		var v: Dictionary = a if first else b
+		if not v.kind.has("model"): continue
+		var folder: String = ride.models[v.kind.model].folder
+		var stands: Transform3D = ride.traffic.pose(v)
+		var to: Transform3D = (contact.a if first else contact.b).affine_inverse()
+		var normal: Vector3 = stands.basis * (to.basis * (-contact.n if first else contact.n))
+		var spot: Vector3 = stands * (to * (contact.at + 0.5 * Vector3.UP))
+		place(v.id, Hulls.axles_of(folder, stands), v.loose.velocity)
+		_shock(ride.fleet.cars.get(v.id), to.basis * (result.kick_a if first else result.kick_b))
+		press(v.id, folder, spot, normal, result.energy, {"wide": contact.wide,
+			"low": 0.25, "high": 0.75, "normal": normal}, result.closing)
+
+
+# A car beyond the draw distance may have a wreck but no chassis yet.
+func _shock(car: Car, local_kick: Vector3) -> void:
+	if car: car.springs.shock(local_kick)
 
 
 # With what breaks, flies or falls: bumps.gd.
@@ -160,6 +211,9 @@ func _bumped(id, blow: Dictionary, came: Dictionary, ride) -> void:
 		folder = ride.models[found[0].kind.model].folder
 		at = Hulls.axles_of(folder, ride.traffic.pose(found[0]))
 		speed = found[0].loose.velocity if found[0].loose else Vector3.ZERO
+	var car: Car = ride.car if id is String else ride.fleet.cars.get(id)
+	var mass: float = ride.driver.drive.car.mass if id is String else 1650.0
+	_shock(car, at.basis.inverse() * (-blow.way * blow.push / mass))
 	place(id, at, speed)
 	run_into(id, folder, blow, came)
 

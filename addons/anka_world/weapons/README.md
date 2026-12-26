@@ -316,3 +316,9 @@ About 6 µs per bullet and frame on an M2, and 2 ms to zero a sight at 800 m, so
   All but the size of holes in stone is an ESTIMATE by eye. Bits know one ground and fly through other walls, wood is taken to be grained upwards, and a mark sinks in where the drawn mesh stands proud of its collider.
 
 First used in Veil of the Mandate, where it replaced an instant ray.
+
+### Eruption
+
+`eruption.gd` draws rolling flame, soot, dust and bouncing flecks. Set `floor_y` to road height, add the node to the tree, call `go(point, normal)` for a blast or `crash(point, velocity, severity)` for a crash (m/s, severity 0 to 1), then `tick(dt)` each frame until `finished`. One instance per simultaneous event. Prepare the shared FastNoiseLite field once with `Eruption.prepare()`. In a cloud headless run it took 31–36 ms to prepare and 54–63 ms for 370 ticks in total. Drawing costs have not been timed on target hardware.
+
+All art and timing are estimates by eye. Flecks bounce on a horizontal plane only. The additional effects do not affect gameplay, visibility calculations or cover. In the range, `--impact-fx` replaces only the explosive fireball and adds flecks. The regular Burst keeps its smoke, dust, light and flash. Run `godot --headless --script tests/anka_eruption.gd` without built weapon models to check both paths.

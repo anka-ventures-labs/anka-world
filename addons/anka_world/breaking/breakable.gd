@@ -55,6 +55,8 @@ var skin: Material
 var inside: Material
 var mortar: Material # of the collars. Without it `inside`
 var lies := false # lies about from the start, as a crate does, and is held by nothing
+## Allow an overhang to wrench its supports loose, one overloaded joint group per physics tick.
+var bending := false
 var layer := 1
 var mask := 1
 var most := 60 # pieces of one part
@@ -373,8 +375,9 @@ func _physics_process(_dt: float) -> void:
 	for chunk in _weigh.keys():
 		if chunks.has(chunk) and _is_busy(chunk): continue
 		_weigh.erase(chunk)
-		if not chunks.has(chunk) or not chunk.held or not _too_heavy(chunk.bits): continue
-		_part(chunk, [])
+		var failure := {}
+		if not chunks.has(chunk) or not chunk.held or not _too_heavy(chunk.bits, failure): continue
+		_part(chunk, [], failure)
 		_weigh_all() # what gave way leaves its load to others
 		break
 
@@ -439,7 +442,7 @@ func _shake(plans: Array, chunk: Node, spot: Vector3, into: float, reach: float,
 
 
 # Which pieces of a chunk still hang together, and what falls.
-func _part(chunk: Node, blows: Array) -> void:
+func _part(chunk: Node, blows: Array, failure := {}) -> void:
 	var groups := _groups(chunk.bits)
 	# The one that stays, or the largest, keeps the body.
 	groups.sort_custom(func(a, b): return a.size() > b.size())
@@ -464,9 +467,29 @@ func _part(chunk: Node, blows: Array) -> void:
 	var stood: bool = chunk.held
 	for one in out: one.settle(stood and _is_held(one.bits))
 	for one in out: _push(one, blows)
+	if failure:
+		for one in out:
+			if not one.held and failure.bit in one.bits: _tip(one, failure.at)
 	# A blast that waits is meant for all that came off, a shot for what is there now.
 	for w in _waiting.duplicate(): if w[6] != null and is_same(w[0], chunk):
 		for one in out.slice(1): _waiting.append([one] + w.slice(1))
+
+
+# Approximate the short interval while the last joint yields. The lump rotates
+# about that joint before it goes into free fall. Estimate its inertia from
+# the box enclosing the lump, then let Jolt take over. Units m, s and radians.
+func _tip(chunk: Chunk, pivot: Vector3) -> void:
+	var arm: Vector3 = chunk.middle() - chunk.global_transform * pivot
+	var axis := arm.cross(Vector3.DOWN)
+	if axis.length_squared() < 1e-6: return
+	var box := bits[chunk.bits[0]].box
+	for i in chunk.bits: box = box.merge(bits[i].box)
+	var local := chunk.global_basis.inverse() * axis.normalized()
+	var radius_sq := (box.size.length_squared() - (box.size * local).length_squared()) / 12.
+	# 0.12 s of rotation while the joint tears, capped for tiny shards. ESTIMATE
+	var omega := (axis * (9.81 * .12 / maxf(.001, radius_sq + arm.length_squared()))).limit_length(2.5)
+	chunk.angular_velocity += omega
+	chunk.linear_velocity += omega.cross(arm)
 
 
 func _push(chunk: Node, blows: Array) -> void:
@@ -513,8 +536,8 @@ func _groups(some: Array) -> Array:
 
 
 # Every piece hands its weight on to all neighbours that are nearer to what holds it, by the area they share. Breaks the bonds that
-# bear more than they can. True if there were any. Weight only: it knows no levers, so a long arm holds as well as a short one.
-func _too_heavy(some: Array) -> bool:
+# bear more than they can. With bending, transfer each load's first moment as well.
+func _too_heavy(some: Array, failure := {}) -> bool:
 	var order := some.filter(func(i): return bits[i].fixed)
 	if order.is_empty(): return false
 	var steps := {} # bit -> how many pieces it is away from what holds it
@@ -531,7 +554,15 @@ func _too_heavy(some: Array) -> bool:
 			steps[other] = steps[one] + 1
 			order.append(other)
 	var load := {}
-	for i in order: load[i] = bits[i].volume * Matter.row(material).density * 9.81
+	var density: float = Matter.row(material).density
+	for i in order: load[i] = bits[i].volume * density * 9.81
+	var moment := {}
+	var down := Vector3.DOWN
+	var worst := 1.0
+	var joints := []
+	if bending:
+		down = global_basis.orthonormalized().inverse() * Vector3.DOWN
+		for i in order: moment[i] = bits[i].centre * load[i]
 	var gave := false
 	for m in range(order.size() - 1, -1, -1):
 		var i: int = order[m]
@@ -545,11 +576,38 @@ func _too_heavy(some: Array) -> bool:
 			if steps[other] >= steps[i]: continue
 			by.append([bond, other])
 			area += bond.area
+		if area <= 0.: continue
 		for row in by: load[row[1]] += load[i] * row[0].area / area
+		if bending:
+			var pivot := Vector3.ZERO
+			for row in by:
+				var share: float = row[0].area / area
+				pivot += row[0].at * share
+				moment[row[1]] += moment[i] * share
+			# Section modulus A*d/6 for a rectangular section. Estimate contact
+			# depth d as that of a square patch plus the spread of the supports.
+			var arm: Vector3 = moment[i] / maxf(load[i], 1e-7) - pivot
+			var eccentric := arm.slide(down)
+			var direction := eccentric.normalized()
+			var depth := sqrt(area)
+			var spread := 0.
+			for row in by:
+				var offset: Vector3 = row[0].at - pivot
+				spread = maxf(spread, absf(offset.dot(direction)))
+			depth += 2. * spread
+			var stress: float = load[i] / area * (1. + 6. * eccentric.length() / depth)
+			var ratio: float = stress / maxf(1., is_.bears)
+			if ratio > worst:
+				worst = ratio
+				joints = by
+				failure.bit = i
+				failure.at = pivot
+			continue
 		if load[i] <= area * is_.bears: continue
 		for row in by: row[0].harm = INF
 		gave = true
-	return gave
+	for row in joints: row[0].harm = INF
+	return gave or not joints.is_empty()
 
 
 # --- pieces

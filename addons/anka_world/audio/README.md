@@ -1,7 +1,8 @@
 # Audio
 
 Real recordings, played where and when the thing happens. The game supplies
-the recordings, the recipe and the events. Nothing here is synthesised.
+the recordings, the recipe and the events. The optional [impact kit](impact_kit/)
+uses synthesized stand-ins for collisions, breaking materials and blasts.
 
 | File | Does |
 | --- | --- |

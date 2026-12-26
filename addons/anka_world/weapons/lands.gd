@@ -90,6 +90,11 @@ func bang(sheet: Dictionary, at: Vector3, normal := Vector3.UP, exclude: Array[R
 		felt[key] = true
 		var strong: float = minf(hit.area / MAN, 3.0) * PUSH if hit.collider is RigidBody3D and who == null else HEAP if who and not (hit.collider is RigidBody3D or hit.collider is CharacterBody3D or hit.collider is PhysicalBone3D) else PUSH
 		var blow := Blow.of(hit.position, hit.way + Vector3.UP * 0.33, 0.0, hit.share * strong, "blast", {"on": hit.collider, "by": by, "share": hit.share, "open": hit.open, "from": at})
+		# The sheet can tune vehicle motion independently of the force on a
+		# single panel. Both receive the same cover and distance attenuation.
+		if hit.collider.has_meta("car"):
+			var scale: float = sheet.blast.get("vehicle_impulse", 1400.0)
+			blow.vehicle_push = maxf(0., scale) * hit.share
 		landed.emit(blow, Blow.land(blow), Blow.surface(hit.collider))
 	_scatter(flying, felt)
 	if impact: impact.strike(at, out, -out, 20000.0, Blow.surface(below.get("collider"), below.get("shape", -1), "earth"))
