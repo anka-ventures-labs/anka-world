@@ -136,13 +136,14 @@ void vertex() {
 
 void fragment() {
 	vec4 texel = texture(map, UV);
-	ALBEDO = pow(texel.rgb, vec3(leaf_power)) * tint;
+	ALBEDO = pow(texel.rgb, vec3(leaf_power)) * clamp(tint, vec3(0.0), vec3(4.0));
 	ALPHA = texel.a;
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	NORMAL = normalize(lit_normal);
 	BACKLIGHT = ALBEDO * backlight;
 	ROUGHNESS = 0.94;
-	vec2 cover = anka_field_occlusion(light.x, light.y);
+	// What the corners of a sliver bring may lie far beyond them.
+	vec2 cover = anka_field_occlusion(clamp(light.x, 0.0, 1.0), clamp(light.y, 0.0, 1.0));
 	AO = cover.x;
 	AO_LIGHT_AFFECT = cover.y;
 }

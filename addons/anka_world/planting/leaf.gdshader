@@ -14,13 +14,13 @@ uniform vec3 daylight = vec3(0.0);
 // Each plant brings its own tone in INSTANCE_CUSTOM.rgb, as thicket.gd reads it from a photograph.
 uniform bool toned = false;
 varying vec2 share;
-varying float open;
+varying float sky;
 varying vec3 tint;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	share = anka_share(root);
-	open = COLOR.b;
+	sky = COLOR.b;
 	VERTEX = anka_bend(VERTEX, root, COLOR, length(MODEL_MATRIX[1].xyz) * 10.0, anka_cloud_clock);
 	// No two plants are the same green.
 	vec4 dice = anka_plant_dice(root);
@@ -30,6 +30,8 @@ void vertex() {
 
 void fragment() {
 	if (!anka_mine(share, FRAGCOORD.xy)) discard;
+	// Where a leaf covers a sliver of a pixel, what its corners bring is carried on far beyond them: one such pixel lights up the picture.
+	float open = clamp(sky, 0.0, 1.0);
 	vec4 leaf = texture(map, UV);
 	float smaller = max(textureQueryLod(map, UV).x, 0.0);
 	vec3 colour = leaf.rgb * tint * mix(0.72, 1.1, open);

@@ -7,6 +7,8 @@
 // tip when the mesh knows, otherwise 1. deep: the sky share at the foot of
 // a plant beyond the field. Returns sky share and sun share.
 vec2 anka_foliage_light(vec3 world, float crown, float deep) {
+	// Where a card covers a sliver of a pixel, what its corners bring is carried on far beyond them.
+	crown = clamp(crown, 0.0, 1.0);
 	vec4 field = anka_field(world);
 	vec2 reach = anka_field_reach(world);
 	float known = max(reach.x, reach.y);

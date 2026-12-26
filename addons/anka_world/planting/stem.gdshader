@@ -39,5 +39,5 @@ void fragment() {
 	EMISSION = colour * 0.55 * anka_lamplight((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, CAMERA_POSITION_WORLD);
 	ROUGHNESS = 0.88;
 	SPECULAR = 0.25;
-	AO = mix(0.4, 1.0, open);
+	AO = mix(0.4, 1.0, clamp(open, 0.0, 1.0));
 }
