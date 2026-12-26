@@ -31,7 +31,7 @@ soft = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a)
 TAIL_PARTS = [[(.25, -.06), (.295, -.012), (.318, .000), (.336, .003)], [(.336, .003), (.350, -.040)], [(.350, -.040), (.40, -.037), (.436, -.029)], [(.436, -.029), (.456, .034)],
     [(.456, .034), (.50, .048), (.565, .055)], [(.565, .055), (.62, .040), (.668, .021)], [(.668, .021), (.70, .008), (.76, -.003), (.83, -.008), (.897, -.008)], [(.897, -.008), (.905, .034)],
     [(.905, .034), (.913, .043), (.928, .046), (.948, .038)], [(.948, .038), (.985, .009), (1.022, -.020)], [(1.022, -.020), (1.066, -.006)], [(1.066, -.006), (1.112, -.012)],
-    [(1.112, -.012), (1.138, -.020), (1.158, -.042), (1.182, -.080), (1.209, -.135), (1.224, -.165), (1.250, -.225)]]      # this last one from the outline, 6 to 10 cm behind where it touches the corner
+    [(1.112, -.012), (1.138, -.020), (1.158, -.042), (1.182, -.080), (1.209, -.135), (1.224, -.165), (1.250, -.225)]]      # this last one from the outline, 3 to 5 cm behind where it touches the corner
 
 
 def bow(part):
@@ -113,7 +113,7 @@ WHOLE = dict(belt=.5, clad=.25, sill=.2, arch_f=.25, arch_r=.4, door_a=.4, door_
 MORE = dict(brR=1, brb=1, rfR=1, siR=1, soR=1, vf0=1, vf1=1, gcR=4, gbR=1, sfR=1, hpR=0, blkR=1, bfb=1, fpR=0, hf0R=.1, hf1R=.1, hr0R=.1, hr1R=.1, bar_rR=1, bar_fR=1)
 # The tail's outline in the side view, as pixels of right.jpg from the glass down to the bumper's lower edge, and how far from the middle of the car the sight line touches it there. It is
 # never the middle: the camera stood level with the rear doors, so the corner hides the middle. `python3 skins.py touch` says where it is on the finished wall and what is missed.
-TOUCH = [(388, 895, .60), (371, 904, .59), (340, 920, .57), (314, 934, .56), (297, 946, .55), (288, 956, .55), (281, 959, .54), (273, 970, .55), (272, 976, .55), (275, 983, .55), (282, 996, .56), (289, 1012, .57), (289, 1016, .57), (275, 1032, .58),
+TOUCH = [(388, 895, .42), (371, 904, .44), (340, 920, .47), (314, 934, .50), (297, 946, .51), (288, 956, .52), (281, 959, .54), (273, 970, .55), (272, 976, .55), (275, 983, .55), (282, 996, .56), (289, 1012, .57), (289, 1016, .57), (275, 1032, .58),
     (262, 1043, .60), (243, 1062, .62), (240, 1071, .64), (239, 1084, .66), (251, 1110, .68), (260, 1124, .68), (264, 1144, .67), (271, 1163, .66), (271, 1172, .63), (268, 1182, .62), (253, 1207, .62), (247, 1224, .62), (247, 1242, .62), (248, 1248, .62),
     (238, 1268, .62), (224, 1292, .64), (223, 1316, .65), (225, 1344, .65), (242, 1379, .68)]
 _c = CAMS["right"].place
@@ -131,18 +131,6 @@ Z0 += [(.35, y, z) for y, z in ((.731, -2.133), (.689, -2.14), (.547, -2.142), (
 GRAZE += [tuple(_c + (A([0, y, z]) - _c) * (1 - x / _c[0])) for x, y, z in Z0]
 
 
-def seen_right(q, edge, till, one=1):
-    """A line that runs level, or up beside the glass, is measured badly in depth by the views from behind. The side view tells it: each place slides along the rear view's sight line until it lies on `edge` there.
-    Places from `till`[1] on stay, those up to `till`[0] go all the way; the two are x, or with `one` = 2 heights from above."""
-    edge = A(edge, float); edge = edge[np.argsort(edge[:, 1])]; c = CAMS["rear"].place; way = (q - c) / np.abs(q - c)[:, 2:]; t = np.linspace(-.02, .09, 111)
-    far = np.stack([np.abs((lambda a: a[:, 0] - np.interp(a[:, 1], edge[:, 1], edge[:, 0]))(CAMS["right"].project(q - way * u)[0])) for u in t], 1)
-    t = t[far.argmin(1)] * (soft(till[1], till[0], q[:, 0]) if one == 1 else soft(till[1], till[0], q[:, 1])); i = np.argsort(q[:, one - 1]); t[i] = gaussian_filter(t[i], 6, mode="nearest"); return q - way * t[:, None]
-
-
-LINES["tail_low"] = seen_right(LINES["tail_low"], [(247, 1224), (248.2, 1246.5), (251.2, 1261.2), (258.5, 1272.9), (268.8, 1283.2), (280.6, 1290), (293.8, 1295.9), (304.1, 1297.1)], (.74, .80))
-LINES["gate"] = seen_right(LINES["gate"], [(281, 959), (297, 946), (314, 934), (339, 920), (366, 907), (389, 897), (393, 895)], (1.16, 1.12), 2)
-
-
 def places():
     P, w = [], []
     for n, k in WHOLE.items():
@@ -150,8 +138,13 @@ def places():
     for n, k in MORE.items():
         if k: P.append(MARKS[n][None]); w.append(k)
     P.append(A(GRAZE)); w += [30] * len(GRAZE)      # the outline is read to a pixel, 1.6 mm; most lines here are 10 to 40 mm unsure in depth
-    # Under the glass nothing is measured between the middle and the corner, and a thin plate bulges where it is left alone. Inferred: one even bow.
-    q = A([(x, y, 2.035 + np.interp(y, *TAIL.T) * (1 - (x / X) ** 2) + (Z - 2.035) * (x / X) ** 2) for X, y, Z in GRAZE[:6] for x in (.15, .3, .45)]); P.append(q); w += [2] * len(q)
+    # Under the glass nothing is measured between the middle and the gap beside the gate, and a thin plate bulges where it is left alone. Inferred: a plan that rounds more and more strongly towards the
+    # corner, as the light bar's does, through the middle, the place where the side view's sight line touches, and the gap.
+    g = L["gate"][np.argsort(L["gate"][:, 1])]; q = []
+    for X, y, Z in GRAZE[:6]:
+        m = 2.035 + np.interp(y, *TAIL.T); x, z = (np.interp(y, g[:, 1], g[:, k]) for k in (0, 2)); a, b = np.linalg.solve([[X**2, X**4], [x**2, x**4]], [Z - m, z - m]); q += [(t, y, m + a * t**2 + b * t**4) for t in (.15, .3, .42, .53)]
+    P.append(A(q)); w += [2] * len(q)
+    q = g[g[:, 1] > 1.12][::4]; P.append(q); w += [4] * len(q)      # and the gap itself once more, or the wall curls in before it reaches it
     # The quarter panel's upper edge beside the black panel, and its shoulder and the bumper's flank as the rear view shows them against the background.
     q = A([(.678, 1.238, 1.32), (.660, 1.234, 1.46), (.640, 1.228, 1.62)]); P.append(q); w += [2] * 3
     for p, z in (([(1020, 750), (1100, 800), (1170, 845)], 1.52), ([(1215, 960), (1240, 1030), (1270, 1130), (1285, 1250)], 1.40), ([(1290, 1660), (1270, 1820), (1230, 1950), (1180, 2060)], 1.80)):

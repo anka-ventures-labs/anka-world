@@ -366,7 +366,7 @@ def write(
     more than this are inside another part, and take their shade from their neighbours.
     seams: finishes whose gaps stay narrow however wide the triangles beside them, and how far in their shade is read, as 0.006.
     held: {finish: places}. Corners at these places stay, with the directions they have: for a gently curved panel that was drawn evenly on purpose, whose light thinning would break into shards.
-    mirrors: finishes whose reflections somebody looks at, paint and glass. They get MIRROR's error and turn in place of those above, and keep every corner beside a fold.
+    mirrors: finishes whose reflections somebody looks at, paint and glass. They get MIRROR's error and turn in place of those above, and keep every corner beside a fold. Where a car needs other figures, {finish: dict(edge=1)}.
     """
     raw = {k: join(L) for k, L in sorted(groups.items())}
     shades = openness(raw, tmp, shade, kept, covered)
@@ -381,17 +381,18 @@ def write(
         lock = cKDTree(held[m]).query(v)[0] < 1e-5 if m in held else None
         way = n
         if m in mirrors:
-            open_ = np.ones(len(v), bool) if seen is None else seen > MIRROR["dark"]
-            bent = folds(v, n, f, MIRROR["fold"]) & open_
+            rule = {**MIRROR, **(mirrors[m] if isinstance(mirrors, dict) else {})}
+            open_ = np.ones(len(v), bool) if seen is None else seen > rule["dark"]
+            bent = folds(v, n, f, rule["fold"]) & open_
             lock = bent if lock is None else lock | bent
-            way = (n * np.where((bends(v, n, f)[3] < ROLLED) & open_, 1, MIRROR["edge"])[:, None]).astype(np.float32)
+            way = (n * np.where((bends(v, n, f)[3] < ROLLED) & open_, 1, rule["edge"])[:, None]).astype(np.float32)
         i = thin(
             v,
             way,
             f,
             seen if seen is not None else np.ones(len(v), np.float32),
-            MIRROR["error"] if m in mirrors else error.get(m, usual),
-            MIRROR["turn"] if m in mirrors else turn.get(m, 0.004),
+            rule["error"] if m in mirrors else error.get(m, usual),
+            rule["turn"] if m in mirrors else turn.get(m, 0.004),
             tone.get(m, 0.0005),
             lock=lock,
         )
