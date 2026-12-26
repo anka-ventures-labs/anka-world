@@ -95,7 +95,9 @@ godot --rendering-method mobile --resolution 640x400 --audio-driver Dummy --scri
 
 The last command needs a display. Repeat with `gl_compatibility` in a separate folder.
 Inspect the two daylight views from the same point, then check headlamps, braking and both indicators.
-The test deliberately brings distant shapes close to the eye. Check them in motion in the game too.
+The test deliberately brings distant shapes close to the eye. Append `--approach` after the
+output path with `--resolution 960x384` for a six-second run from 102 m to 6 m at 24 frames/s.
+Check the log for shader errors as the glass of the full cars comes in. Check motion in the game too.
 
 * `pack.glb` discards collapsed faces after conversion to float32 (area at most 10 square micrometres).
   It compacts all channels together, including cabin UVs and baked light. A part with no faces left
@@ -107,7 +109,8 @@ The test deliberately brings distant shapes close to the eye. Check them in moti
 * `plain.glb.bin` is for the far end of a car park. Ordinary trim can move more. The generator
   keeps lamps, small windows and explicit `--keep` parts from the first copy. If reducing a paint
   or glass surface loses over a quarter of its area, or raises a ground contact above the 30 mm
-  band, it keeps that surface too. These are estimates for the default 90 m switch. The area
+  band, it keeps that surface too. When trim projects more than the 75 mm reduction tolerance
+  above the paint and glass, the faces above that line keep their original shape. These are estimates for the default 90 m switch. The area
   check cannot guarantee an accurate silhouette, and fine trim can still disappear.
 
 Ship both copies from the same run alongside the body and sheet. The six original cars use the
@@ -116,7 +119,7 @@ The cabin is separate. No source licence, fit, pivot or dimension changed.
 
 | Car | Body | Far | Plain |
 | --- | ---: | ---: | ---: |
-| Defender 110 | 118295 | 12224 | 2234 |
+| Defender 110 | 118295 | 12224 | 2823 |
 | Model Y | 397946 | 10267 | 1740 |
 | Porsche 930 | 113957 | 14639 | 1956 |
 | Volvo S90 | 240340 | 12790 | 2471 |

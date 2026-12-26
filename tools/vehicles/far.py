@@ -167,6 +167,9 @@ def area(v, f):
 def plain(source, sheet, keep=()):
     """At 90 m, a few centimetres are about a pixel. Simplify each surface
     separately, keeping lamp outlines and the small panes between pillars."""
+    source = list(source)
+    roof = max((v[:, 1].max() for _, m, v, *_ in source
+                if sheet["finishes"][m]["kind"] in ("paint", "glass")), default=np.inf)
     out = []
     for row in source:
         p, m, v, n, f, seen = row
@@ -177,8 +180,27 @@ def plain(source, sheet, keep=()):
             continue
         panel = kind in ("paint", "glass")
         contact = v[:, 1].min() < 0.03
+        trim_error = 0.075
+        raised = kind == "trim" and v[:, 1].max() > roof + trim_error
+        if raised and contact:
+            # The same finish on a tyre and a rack must satisfy both constraints.
+            out.append(original)
+            continue
         if not panel and not contact:
-            out.extend(slim([row], 0.075, loose=True))
+            # Thin bars against the sky can turn into disconnected sheets.
+            # Keep just the raised trim and its supports, even when it shares
+            # a finish with the grille. pack.compact drops the unused vertices.
+            if raised:
+                above = v[f, 1].max(axis=1) > roof
+                below = slim([(p, m, v, n, f[~above], seen)], trim_error, loose=True) if not above.all() else []
+                if below:
+                    _, _, w, normals, t, _, shade, _ = below[0]
+                    out.append((p, m, np.vstack((w, v)), np.vstack((normals, n)),
+                                np.vstack((t, f[above] + len(w))), None, np.r_[shade, seen], None))
+                else:
+                    out.append((p, m, v, n, f[above], None, seen, None))
+            else:
+                out.extend(slim([row], trim_error, loose=True))
             continue
         error = {"paint": 0.036, "glass": 0.014}.get(kind, 0.032)
         reduced = slim([row], error, fine={m} if panel else (), paint=error, prune=False)

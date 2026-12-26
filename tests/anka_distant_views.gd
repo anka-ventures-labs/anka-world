@@ -34,6 +34,10 @@ func run() -> void:
 	ground.material_override = StandardMaterial3D.new()
 	ground.material_override.albedo_color = Color("696765")
 	root.add_child(ground)
+	if "--approach" in OS.get_cmdline_user_args():
+		ground.mesh.size = Vector2(360, 360)
+		await approach(folder, camera, env, sun)
+		return
 	var cars := Distant.new()
 	root.add_child(cars)
 	var night: int = LIT.on | LIT.beam
@@ -62,4 +66,35 @@ func run() -> void:
 				push_error(path)
 				quit(1)
 				return
+	quit()
+
+
+# Show the handoff to whole cars, including their glass. A synthetic row at 3.1 m spacing.
+func approach(folder: String, camera: Camera3D, env: Environment, sun: DirectionalLight3D) -> void:
+	var lot := preload("res://addons/anka_world/streets/lot_cars.gd").new()
+	root.add_child(lot)
+	var rows := []
+	var kinds := []
+	var names := ["vw_t1", "volvo_s90", "porsche_930", "model_y", "defender_110", "wrangler_jk"]
+	var paints := ["2f8f96", "c9cbcc", "9d140e", "dfe1e2", "46523f", "e4e5e3"]
+	for i in names.size():
+		var pose := Transform3D(Basis(Vector3.UP, -0.32), Vector3((i - 2.5) * 3.1, 0, 0))
+		rows.append({"model": i, "at": pose})
+		kinds.append({"folder": "res://assets/cars/" + names[i], "paint": Color(paints[i])})
+	lot.setup(rows, kinds)
+	camera.fov = 24
+	env.ambient_light_energy = 0.72
+	sun.light_energy = 1.6
+	for i in 145:
+		var eye := Vector3(0, 1.61, -102.0 + 16.0 * i / 24.0)
+		camera.look_at_from_position(eye, Vector3(0, 0.87, 0))
+		lot.sync(eye)
+		if i == 0:
+			for j in 4: await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var path := folder.path_join("%03d.png" % i)
+		if root.get_texture().get_image().save_png(path) != OK:
+			push_error(path)
+			quit(1)
+			return
 	quit()

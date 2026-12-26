@@ -58,6 +58,12 @@ def fixtures():
     assert [r[1] for r in far.large(source, .1, {"signal"})] == ["signal"]
     assert [r[1] for r in far.large(source, .1, {"signal"}, ["gate_rod"])] == ["rod", "signal"]
     assert np.all(far.slim(source, .001)[0][3][:, 2] > .99), "back of a seam lit as front"
+    # One finish for a tyre touching the ground and a bar above the van.
+    both = np.vstack(((v - [0, 1, 0]) * 9, v + [0, .13, 0])).astype(np.float32)
+    joined = ("gate", "rod", both, np.tile(source[1][3], (2, 1)), np.vstack((f, f + 4)), np.ones(8))
+    made = far.plain([source[0], joined], sheet)
+    bars = next(r for r in made if r[1] == "rod")
+    assert bars[2][bars[4], 1].max() > 1.12, "lost a roof bar sharing the tyre finish"
 
 
 fixtures()
@@ -70,8 +76,12 @@ for folder in sorted((root / "assets/cars").iterdir()):
     plain = read(folder / "plain.glb.bin")
     count = lambda meshes: sum(len(f) for v, f in meshes.values())
     assert count(plain) < count(medium) * 0.32, folder
+    roof = max(v[:, 1].max() for (_, finish), (v, _) in medium.items() if looks[finish]["kind"] in ("paint", "glass"))
     for key, (v, f) in medium.items():
         kind = looks[key[1]]["kind"]
+        if kind == "trim" and v[:, 1].max() > roof + 0.075:
+            w, t = plain[key]
+            assert (w[t, 1].max(axis=1) > roof).sum() >= (v[f, 1].max(axis=1) > roof).sum(), (folder, key, "lost roof bars")
         if kind in ("paint", "glass", "lamp"):
             w, t = plain[key]
             assert area(w, t).sum() >= area(v, f).sum() * 0.75, (folder, key, "missing panel")

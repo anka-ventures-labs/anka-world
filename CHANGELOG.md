@@ -951,9 +951,11 @@ Returned to Atum World for all places. Cleaned the six current bodies and Model 
 from the existing meshes and their bakes. Rebuilt both distance levels with the shared
 [vehicle tools](tools/vehicles/README.md). The second replaces the runtime reduction that
 took windows and whole wheels away. At one of each car, the far level went from 68,812
-to 66,740 triangles and the smallest from 12,263 to 11,616 on Godot 4.7.2. The combined
-mesh files grew by 982,008 bytes. The underlying measurements and credits are unchanged.
+to 66,740 triangles and the smallest from 12,263 to 12,205 on Godot 4.7.2. The combined
+mesh files grew by 1,019,668 bytes. The underlying measurements and credits are unchanged.
 
 Corrected rear-left indicator matching and shared running, brake and turn lamps.
 OpenGL now gets the vehicle colour and material channels explicitly. A window faces
 the source of an impact wave even when the contact point is on the door.
+The smallest copy retains raised roof bars. The full car glass shader also compiles on GLES3
+without a write to the missing premultiplied alpha factor.

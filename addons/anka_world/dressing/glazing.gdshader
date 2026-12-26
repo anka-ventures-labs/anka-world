@@ -61,7 +61,10 @@ void fragment() {
 	// Rough enough that the sun's highlight fits in a picture.
 	ROUGHNESS = within ? .3 : mix(.035, .06, wet);
 	ALPHA = clamp(1. - through + .15 * water.z, 0., 1.);
+	// Godot 4.7 GLES3 omits the factor's declaration. Its unscaled output already gives us 1.
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
 	PREMUL_ALPHA_FACTOR = 1.;
+#endif
 	if (split > 0.) {
 		// Glass dust and torn film: white in the light.
 		ALBEDO = mix(ALBEDO, vec3(.62, .66, .66), split);
