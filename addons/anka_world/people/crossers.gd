@@ -8,6 +8,7 @@ extends Node3D
 ##       or [metres from the first side, 0, metres a second, its Transform3D with -Z where it drives to, half its breadth and length as Vector2], which holds for any angle
 ##   crossers.open = func(a, b): return whether one can walk straight from a to b                     # masts and walls: each keeps to their own line beside the way
 ##   crossers.asked.connect(func(id): clocks[id].call_())
+##   crossers.prepare()                                        # while the game loads
 ##   crossers.step(delta, camera, busy)                         # every drawn frame. `busy` from 0 at night to 1
 ##
 ## Nobody walks before a car that can no longer stop: they wait at the kerb, stop before its lane, or make haste out of it. Where there is no light, `shows` says ["walk", 99.0].
@@ -62,6 +63,15 @@ func setup(places: Array, folder: String, who: Array, floor_ := Callable(), more
 		var a: Vector3 = place.sides[0].wait
 		var b: Vector3 = place.sides[1].wait
 		_places[place.id] = {"id": place.id, "sides": place.sides, "middle": (a + b) * 0.5, "wide": Vector2(a.x - b.x, a.z - b.z).length(), "next": 0.0, "awake": false}
+
+
+## Reads everybody and asks for every way, some 25 ms for each of them, which would be seen as a jerk when somebody first comes. After `open` is set.
+func prepare() -> void:
+	for who in _who:
+		var body := _body(who)
+		if body: _spare.append(body)
+	for id in _places:
+		for side in 2: for lane in LANES: for coming in [true, false]: _open(_places[id], side, lane, coming)
 
 
 ## Everybody goes at once: after a jump to another place, or on a new day.
@@ -149,18 +159,8 @@ func _come(place: Dictionary, camera: Camera3D, begun: bool) -> void:
 	var free: Array = _who.filter(func(name): return not name in taken)
 	if free.is_empty(): return
 	var who: String = free[_dice.randi() % free.size()]
-	var body: Walking = null
-	for old in _spare: if old.name.begins_with(who): body = old
-	if body: _spare.erase(body)
-	else:
-		body = Walking.new()
-		body.name = who
-		if not body.open(_folder.path_join(who), _dice.randi()) or not body.can_walk():
-			body.free()
-			return
-		body.floor_ = _floor
-		body.habits = {"stand": 3, "look": 2, "look2": 1}
-		body.visibility_range_end = profile.near + 40.0
+	var body := _body(who)
+	if body == null: return
 	add_child(body)
 	var one := {"id": place.id, "who": who, "body": body, "side": side, "lane": choice[0], "doing": "come", "delay": 0.0, "stood": 0.0, "brisk": _dice.randf_range(0.95, 1.08)}
 	var points := _arrival(place, side, way, one.lane)
@@ -171,6 +171,23 @@ func _come(place: Dictionary, camera: Camera3D, begun: bool) -> void:
 		return
 	if begun: body.skip(_dice.randf_range(0.3, 1.3) * body.left())
 	people.append(one)
+
+
+func _body(who: String) -> Walking:
+	for old in _spare:
+		if old.get_meta("who") == who:
+			_spare.erase(old)
+			return old
+	var body := Walking.new()
+	body.name = who
+	body.set_meta("who", who)
+	if not body.open(_folder.path_join(who), _dice.randi()) or not body.can_walk():
+		body.free()
+		return null
+	body.floor_ = _floor
+	body.habits = {"stand": 3, "look": 2, "look2": 1}
+	body.visibility_range_end = profile.near + 40.0
+	return body
 
 
 ## The way over from that side, one metre long.

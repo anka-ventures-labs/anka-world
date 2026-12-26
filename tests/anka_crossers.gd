@@ -128,6 +128,8 @@ func crosses(turned: float) -> void:
 		presses[0] += 1
 		clock.call_())
 	all.shows = func(_id): return [clock.walk(), clock.left()]
+	all.prepare()
+	check(all._spare.size() == WHO.size() and all._known.size() == 40, "%d are ready, %d ways" % [all._spare.size(), all._known.size()])
 	var eye := Camera3D.new()
 	root.add_child(eye)
 	eye.look_at_from_position(by * Vector3(20, 2, 0), by * Vector3(60, 2, 0))
