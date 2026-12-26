@@ -23,7 +23,7 @@ Lengths in metres. `s` runs along the road from `zero`, `o` across it, more of i
   stones   {"kinds": {"slate": 0.5, "slate_red": 0.5}, "high": 0.9, "long": [0.8, 1.8], "ring": 1.5, "band": "sandstone"}: the outer sides of those walls laid stone by stone, for stones
            that are as large as one sees them and not all of one colour, which no picture that repeats can show. Which finishes, and each one's share, how high a course is, from and
            to which length a stone, how far those over the gate reach out like a fan, 0 for none, and the finish of `band`. Without it they are of `ashlar` like the rest
-  rail     as for a bridge, on both sides
+  rail, finishes   as for a bridge, the railing on both sides
 
 Its finishes are `ashlar`, `concrete`, `cover` for what lies on the roof, `steel`, and those that `stones` names.
 """
@@ -135,11 +135,11 @@ class Gallery(Bridge):
             for y in (band, band * 0.45): self.beam("concrete", a, b, *o, lambda v, y=y: self.roof(v) - y - 0.12, lambda v, y=y: self.roof(v) - y + 0.12)
 
     def floor(self):
-        """Concrete from the road to the walls, a hand below the road's own level where that is drawn."""
+        """Concrete from the road to the walls, a finger above the ground that the town has beside its lanes."""
         half, (a, b) = self.plan.get("half", 3.66), self.plan["ends"]
         s = np.linspace(a, b, max(2, math.ceil((b - a) / 3)) + 1)
         for o0, o1 in ((half - 0.03, max(self.near, self.far)), (min(self.near, self.far), 0.03 - half)):
-            for i in range(len(s) - 1): self.flat("concrete", s[i:i + 2], self.deck(s[i:i + 2]) - 0.01, o0, o1, 1)
+            for i in range(len(s) - 1): self.flat("concrete", s[i:i + 2], self.deck(s[i:i + 2]) + 0.015, o0, o1, 1)
 
     def cover(self):
         """The ceiling, its ribs, and what lies on the roof."""
@@ -174,6 +174,8 @@ class Gallery(Bridge):
             arch = lambda o: road + np.interp(o, x, y)
             edges = [o for o, _ in steps]
             outer = -1 if (a + b) / 2 < middle else 1
+            # What one sees between stones is dark.
+            behind = next(iter(self.plan["stones"]["kinds"])) if "stones" in self.plan else "ashlar"
             for (o0, top), (o1, _) in zip(steps, steps[1:]):
                 marks = [o0, *(v for v in x if o0 < v < o1), o1]
                 for c, d in zip(marks, marks[1:]):
@@ -182,7 +184,7 @@ class Gallery(Bridge):
                     for at, sees in ((a, -1), (b, 1)):
                         O, L = (np.array([c, d]), low) if sees > 0 else (np.array([d, c]), low[::-1])
                         rows = np.stack([O, O]), np.stack([L, np.full(2, top)])
-                        self.sheet("ashlar" if sees == outer else h.get("back", "ashlar"), np.full((2, 2), at), *rows, rows)
+                        self.sheet(behind if sees == outer else h.get("back", "ashlar"), np.full((2, 2), at), *rows, rows)
                     if gate: self.sheet("ashlar", np.array([[a, b]] * 2), np.array([[d, d], [c, c]]), np.stack([low[::-1]] * 2).T, (np.array([[a, b]] * 2), np.array([[d, d], [c, c]])))
                 self.sheet("ashlar", np.array([[a, b]] * 2), np.array([[o0] * 2, [o1] * 2]), top, (np.array([[a, b]] * 2), np.array([[o0] * 2, [o1] * 2])))
             # The risers, the two ends, and the sides of the gate.

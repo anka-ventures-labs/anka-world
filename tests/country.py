@@ -389,8 +389,9 @@ def roofed():
         assert abs(o.min() + (wide if side < 0 else wide + 8)) < 0.4 and abs(o.max() - (wide if side > 0 else wide + 8)) < 0.4, ("it is open on the wrong side", o.min(), o.max())
         if side < 0:
             # Its end walls are laid of single stones: they cover the wall but for the joints, none lies over another, and the shares are about as asked.
-            found = {}
-            for (finish, _), rows in made.faces.items():
+            found, alone = {}, gallery.Gallery(plan, line, level, land)
+            for h, way in zip(plan["heads"], (-1, 1)): alone.lay(h, h["s"][0 if way < 0 else 1], way, np.random.default_rng(1))
+            for (finish, _), rows in alone.faces.items():
                 if finish in ("slate", "slate_red", "sandstone"):
                     for at, n, _, k in rows:
                         if abs(n[0, ::2] @ (made.spot(np.array([5.0])) - made.spot(np.array([4.0])))[0]) < 0.7: continue        # the side of one
@@ -419,10 +420,11 @@ def roofed():
     line = LineString([(40 * math.sin(z / 150), z) for z in range(-60, 301, 4)])
     level = lambda x, z: 60 + 0.05 * line.project(shapely.points(x, z))
     land = lambda x, z: level(x, z) - 0.1 - 30 * np.clip(1 - np.abs((np.asarray(z, float) - 85) / 85), 0, 1)
-    plan = {"way": "way/1", "zero": line.interpolate(60).coords[0], "towards": line.interpolate(200).coords[0], "ends": [0, 180.0], "kerb": 4.8, "deck": {"edge": 5.4, "slab": 0.3, "box": {"half": [3.2, 2.6], "deep": [2.2, 5.6], "on": [45, 135]}},
+    plan = {"way": "way/1", "zero": line.interpolate(60).coords[0], "towards": line.interpolate(200).coords[0], "ends": [0, 180.0], "kerb": 4.8, "finishes": {"concrete": "pale"}, "deck": {"edge": 5.4, "slab": 0.3, "box": {"half": [3.2, 2.6], "deep": [2.2, 5.6], "on": [45, 135]}},
             "rail": {"in": 4.9, "out": 5.2, "high": 1.05, "pitch": 2.4, "bars": [[0, 0.2], [0.42, 0.78]], "pipe": 1.05, "posts": []}, "piers": [{"s": [m - 2, m + 2], "out": 2.7, "in": 0} for m in (45, 135)], "abutments": [[-3, 0.3], [179.7, 183]]}
     made = bridge.Bridge(plan, line, level, land).make()
     seen(made, {"drives": (60, -2, 1.5), "leans on the railing": (60, 4.5, 1.3), "beside": (90, 7, 0.4), "beside, left": (90, -7, 0.4), "below": (45, 12, -12), "under its middle": (90, 1, -6), "from an end": (-15, -8, -0.5)}, level, land, 900)
+    assert {f for f, _ in made.faces} == {"pale", "masonry", "steel"}, "a finish keeps its old name"
     assert np.allclose(made.beams([45, 90, 135, 0, 180]), [5.6, 2.2, 5.6, 2.2, 2.2]) and np.diff(made.beams(np.linspace(45, 90, 20))).max() < 0, "the girder is not deepest at its piers"
     return share
 

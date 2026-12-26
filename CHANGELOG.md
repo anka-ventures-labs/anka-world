@@ -951,7 +951,7 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   wall across each end that climbs in steps, with a gate. Its end walls can be laid stone by stone in several finishes, with a fan of stones over the gate, for walls whose stones are too large and too different for a picture that repeats.
   It writes what `bridge.py` writes, so a game draws it and stops at its railings without a new line. The streets below it stay as the map and the ground give them.
 - `tools/landscape/growth.py`: `galleries` keeps plants off such roofs, which a laser takes for a wood of 12 metres.
-- `tools/streets/bridge.py`: `deck.box`, one hollow girder that is deepest over its piers, as most long bridges since 1970 have, and `rail.bars` with `pipe`, a railing one looks through.
+- `tools/streets/bridge.py`: `deck.box`, one hollow girder that is deepest over its piers, as most long bridges since 1970 have, `rail.bars` with `pipe`, a railing one looks through, and `finishes` for a bridge that is newer or darker than the others.
 - `tools/measuring/ground.py`: `moved` takes earth away that is gone since the survey: a road built anew above a landslide, with the slope cut above it. It is said once in the style of a road, and `onward.py` hands it to the stretches it touches. Highway 1 at Paul's Slide has such a new line since 2024, and on the
   ground of 2018 it climbed 35 m in 100. `profile.py` found it.
 - `tools/streets/town.py`: a road that begins with two points in one place lost its joint, and with it the way on. Highway 1 ended for cars at Prewitt Creek, a centimetre from its bridge. The rule for such points knew every pair but the first.

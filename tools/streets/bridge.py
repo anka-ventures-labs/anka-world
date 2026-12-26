@@ -15,6 +15,7 @@ Lengths in metres. `s` runs along the road from `zero`, `o` across it, y in the 
            piers, and where those are. Its underside is curved between them, and on towards the banks as far as half way to the next pier
   rail     {"in": 3.95, "out": 4.3, "high": 1.15, "foot": 0.3, "cap": 0.2, "pitch": 0.6, "open": 0.3, "posts": [s, ...]}   `open` 0 for a solid barrier.
            `bars`: [[0.45, 0.8], ...] for one to look through: beams from and to those heights on a post every `pitch`, and `pipe`: 1.05 the height of a handrail of steel, 0 for none
+  finishes {"concrete": "pale_concrete"}: another name for one of its finishes, for a bridge that is newer or darker than others of the same game
   bents    [s, ...]   pairs of columns. Over an arch they stand on it
   column   {"at": 2.65, "along": 0.65, "across": 1.2, "tie": 9.5}        a tie across every so many metres
   arch     {"top": [[s, y], ...], "deep": [1.52, 2.74], "at": 2.6, "across": 1.37}     the upper side as measured, depth at the crown and at the springing.
@@ -89,6 +90,7 @@ class Bridge:
     def put(self, finish, s, o, y, uv, index):
         """Triangles by their places. Each face gets its own points, so that edges stay sharp."""
         s, o, y, uv = (np.asarray(v, float) for v in (s, o, y, uv))
+        finish = self.plan.get("finishes", {}).get(finish, finish)
         xz = self.spot(s, o)
         at, index = np.column_stack([xz[:, 0], y, xz[:, 1]]), np.asarray(index, int).reshape(-1, 3)
         key = (finish, math.floor(s.mean() / PIECE))
