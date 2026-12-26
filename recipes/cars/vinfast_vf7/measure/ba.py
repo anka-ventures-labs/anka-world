@@ -4,7 +4,8 @@ import json,sys
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.sparse import lil_matrix
-sys.path.insert(0,'/home/user/atum-world/tools')
+import os; from pathlib import Path
+sys.path.insert(0,os.path.join(os.environ.get('ATUM') or next((str(p) for p in Path(__file__).resolve().parents if (p/'tools/vehicles').is_dir()),'.'),'tools'))
 from vehicles.photos import Camera,_calm,meet
 SIZE=dict(g1=(3840,2880),g2=(3840,2880),g3=(3840,2880),g4=(3840,2880),g5=(3840,2880),g6=(3840,2880),g7=(3840,2880),g8=(3840,2880),g9=(3840,2880),blue=(3840,2469),green=(3840,2880),mias=(3840,2880),high=(3840,2880),van=(3840,2560),red=(3840,2469),rear=(1920,926),black=(3840,2880),siam=(1920,1411),cab=(3840,2560),far=(4405,3304))
 CROPPED={'blue','mias','red','rear','high','siam','far'}
