@@ -19,12 +19,12 @@ def finishes():
     lamp = lambda c, g, **k: dict(kind="lamp", pigment=c, glow=g, **k)
     white, red, amber = "#f4f8ff", "#ff1c10", "#ff7a10"
     first = next(iter(PAINTS.values()))
-    F = dict(paint=dict(kind="paint", rough=0.38, coat_roughness=0.105, gap=0.26, **first), windscreen=glass(0.75), rearscreen=glass(0.12), roof=glass(0.05, outside_specular=0.54), tint=glass(0.16), lens=glass(0.94, outside_specular=0.27, tint="#ffffff", lamp=True), smoke=glass(0.64, outside_specular=0.40, tint="#ffffff", lamp=True))
+    F = dict(paint=dict(kind="paint", rough=0.38, coat_roughness=0.20, gap=0.26, **first), windscreen=glass(0.75, outside_specular=0.55), rearscreen=glass(0.12, outside_specular=0.43), roof=glass(0.05, outside_specular=0.46), tint=glass(0.16, outside_specular=0.5), lens=glass(0.94, outside_specular=0.27, tint="#ffffff", lamp=True), smoke=glass(0.64, outside_specular=0.40, tint="#ffffff", lamp=True))
     F.update(liner=trim("#242527", 0.85), trim=trim("#27282b", 0.48, stipple=0.6), black=trim("#111214", 0.21), piano=trim("#060607", 0.10), rubber=trim("#2a2928", 0.78), rim=trim("#55575b", 0.36, 0.85), metal=trim("#8d8f92", 0.38, 1.0), chrome=trim("#c9ccd0", 0.14, 1.0), alloy=trim("#dededb", 0.25, 0.82), mirror=trim("#f2f4f5", 0.02, 1.0), caliper=trim("#3a3b3d", 0.45), reflector=trim("#6a0906", 0.12), aero=trim("#1d1e20", 0.42))
     F.update(drl=lamp("#a9adb2", white), beam=lamp("#243442", white, rough=0.10, metal=0.55), tail=lamp("#4a0504", red, rough=0.2), brake=lamp("#4a0504", red, rough=0.2), reverse=lamp("#eceef0", white))
     F.update({"turn-fl": lamp("#a9adb2", white), "turn-fr": lamp("#a9adb2", white), "turn-rl": lamp("#a6a6a6", amber, metal=0.35), "turn-rr": lamp("#a6a6a6", amber, metal=0.35)})
     for side, s in (("l", 1), ("r", -1)):
-        F["pane-" + side] = glass(0.69, axis=r4([s * PANE["axis"][0], PANE["axis"][1]]), travel=round(s * PANE["travel"], 4), belt=r4(PANE["belt"]))
+        F["pane-" + side] = glass(0.69, outside_specular=0.55, axis=r4([s * PANE["axis"][0], PANE["axis"][1]]), travel=round(s * PANE["travel"], 4), belt=r4(PANE["belt"]))
     return F
 
 

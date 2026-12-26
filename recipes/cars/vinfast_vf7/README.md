@@ -52,8 +52,12 @@ to compare a packed export against exactly the same photo traces.
    `godot --headless --path . --script tests/vf7.gd` also checks the running car at 13 steering inputs.
    It measures actual tyre vertices against the inner walls at normal ride height. The box swept in step 2
    includes the empty space at the rounded shoulder, so its prediction is conservative.
-6. At the default loss limit the far copy took 3,097 triangles. The recipe uses `--far-limit .00065` for
-   this car, bringing that copy to 2,499 triangles. The middle copy stayed byte-identical. Individual facets
+   The shoulder check compares neighbouring heights in 51 cross sections a side at 1 mm spacing across
+   the bonnet and wing. A stiffer early fit left a visible dark step of 35 mm. Keep it below 15 mm.
+   The packed version measures 9.4 and 9.5 mm. The original measured 8.9 and 9.2 mm.
+   Thin creases and panel boundaries are included. A reflected stripe is still worth checking.
+6. The first prototype went to 3,097 triangles in the distance. Its middle copy stayed byte-identical
+   when `--far-limit .00065` brought its far copy down to 2,499. This recipe keeps that limit. Individual facets
    move slightly more at the far distance. Keep checking coverage of both lamps at each distance.
    Repeat the roof, lamp, front, side and rear views in the place before changing another model.
 
@@ -61,9 +65,9 @@ to compare a packed export against exactly the same photo traces.
 
 - **Cameras.** A mark misses by 1 to 3.5 pixels in the middle in most photographs of 3,840, about 1 to 4 mm on the car; 5 in `blue`, a wide lens close by. One
   green car was left out: its lens would not solve.
-- **Finished outline** against 23 traced outlines in five photographs (`check.py`): 5.1 mm median, 21.7 mm at the 90th percentile in the packed body. The old packed body measured 4.8 and 21.1 mm with the same sampling. The aggregate uses 660 samples across 22 traces, excluding the uncertain roof edge in `far`. In the middle of
-  each outline the aim of 15 mm is kept by all but two: the front bumper's lower corners seen from ahead (27 mm) and the black blades beside the tail glass (25 mm). Worst single
-  places: 53 mm near the rear lamp (previous packed body 47 mm), 36 mm at the rear end of the roof.
+- **Finished outline** against 23 traced outlines in five photographs (`check.py`): 4.9 mm median, 21.5 mm at the 90th percentile in the packed body. The old packed body measured 4.8 and 21.1 mm with the same sampling. The aggregate uses 660 samples across 22 traces, excluding the uncertain roof edge in `far`. In the middle of
+  each outline the aim of 15 mm is kept by all but two: the front bumper's lower corners seen from ahead (26 mm) and the black blades beside the tail glass (26 mm). Worst single
+  places: 47 mm near the rear lamp (also 47 mm on the previous packed body), 36 mm at the rear end of the roof.
 - **A lesson about one camera.** The top of the screen stood 62 mm off. No Hanoi photograph was wrong: a guessed middle of its upper edge stood 4 cm too high, and the
   straight-ahead picture `far` seemed to agree. Its camera was solved on marks at the nose alone, so it is not to be trusted 1.6 m further back.
 - **Lower edge of the rear bumper.** It stood 4 cm too high in the middle and 3 at 0.7 m, since its section had been drawn between two marks and not traced, and from a chase camera one saw road below the car where there is none.
@@ -96,10 +100,10 @@ to compare a packed export against exactly the same photo traces.
 
 | Mesh | Previous triangles | Rebuilt triangles | Previous bytes | Rebuilt bytes |
 | --- | ---: | ---: | ---: | ---: |
-| Body | 320,263 | 318,255 | 12,362,004 | 12,297,408 |
-| Cabin | 184,532 | 185,278 | 4,689,544 | 4,704,472 |
-| Middle distance | 12,000 | 11,999 | 562,176 | 576,504 |
-| Far distance | 2,551 | 2,499 | 168,196 | 175,412 |
+| Body | 320,263 | 313,458 | 12,362,004 | 12,041,072 |
+| Cabin | 184,532 | 185,147 | 4,689,544 | 4,702,256 |
+| Middle distance | 12,000 | 11,998 | 562,176 | 565,420 |
+| Far distance | 2,551 | 2,499 | 168,196 | 172,844 |
 
-The extra finish and split vertices cost some space in traffic. File size and triangle counts do not predict
+File size and triangle counts do not predict
 frame time. The comparison needs an on-device run before applying the recipe to other vehicles.

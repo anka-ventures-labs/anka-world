@@ -54,6 +54,22 @@ for side in (-1, 1):
     print(f"VF 7 steering clearance {side:+d}: {gap * 1000:.1f} mm")
     assert gap >= .010, "Liner intersects tyre at full lock"
 
+# Between the charge flap and the bonnet the two fitted sheets must meet.
+# Inspect transverse profiles every 5 mm, across both shoulders. The
+# forward tip and the split at the base of the screen are separate cuts.
+for side in [-1, 1]:
+    across = np.linspace(.655, .97, 316) * side
+    across.sort()
+    surface = depth(*body["body", "paint"], across, np.linspace(-1.50, -1.25, 51))
+    steps = []
+    for row in surface:
+        above = np.flatnonzero(row > 1.)
+        assert len(above) > 100, "Missing upper wing"
+        steps.append(np.max(np.abs(np.diff(row[above]))))
+    print(f"VF 7 bonnet shoulder {side:+d}: {max(steps) * 1000:.1f} mm")
+    assert max(steps) < .015, "Bonnet and wing diverge"
+
+
 # Check that the projector is visible through each housing on axis.
 y = np.arange(.51, .81, .002)
 for side in [-1, 1]:

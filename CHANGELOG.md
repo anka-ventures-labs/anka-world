@@ -1359,3 +1359,4 @@ Atum World gained wheel and steering clearance calculations, checks for distinct
 sampler for exported meshes. Paint and glazing take per-finish settings with unchanged defaults.
 The VF 7 uses these tools for a fresh build from the photo measurements, with an undertray, wheel liners,
 an open panoramic roof, revised lamps and wheel details. Other vehicles retain their existing assets.
+The VF 7 also checks the height step along both bonnet shoulders and softens the glass reflections.

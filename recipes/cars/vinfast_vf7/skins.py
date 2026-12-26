@@ -88,6 +88,6 @@ if __name__=='__main__':
     from kit import GEAR, measured
     marks = measured("points")
     GEAR.check_marks({a + b: marks["w" + a + "_" + b] for a in "fr" for b in "lr"}, .005)
-    # Let the long flank carry the broad curvature. The measured creases
-    # are fitted separately in flatmap, after the shell has settled.
-    B_=build(stiff=.016, verbose=False); D_=dict(band=B_,bonnet=bonnet(B_),screen=screen(),roof=roof(),side=side()); keep(D_)
+    # Keep the fit flexible at the bonnet shoulder. Doubling the wall
+    # stiffness moved the meeting line clear of the wing in the side view.
+    B_=build(verbose=False); D_=dict(band=B_,bonnet=bonnet(B_),screen=screen(),roof=roof(),side=side()); keep(D_)

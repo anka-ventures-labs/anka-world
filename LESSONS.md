@@ -90,6 +90,10 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   same region. Require distinct regions, form the full inset before splitting at the centre, then cast rays
   through the finished opening. Check just below the glass too. A black backing strip can hide there.
 
+- A smoother body fit moved a narrow bonnet return and left a black wedge in side view. The silhouette
+  barely changed. Inspect transverse sections over the shared edge as well as the outline. Check both
+  sides again after mesh reduction, where a long triangle can span several stations.
+
 ## Motion and feel
 
 - **Between two frames blend points, not a turn and a way.** Where a bone's turn is told about the feet, half a turn with half a way throws the hand aside: 22 cm here, unseen in still pictures of whole frames. Look between the frames too.

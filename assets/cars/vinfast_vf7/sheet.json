@@ -94,7 +94,7 @@
   "paint": {
    "kind": "paint",
    "rough": 0.38,
-   "coat_roughness": 0.105,
+   "coat_roughness": 0.2,
    "gap": 0.26,
    "pigment": "#5a5f66",
    "metal": 0.55,
@@ -102,20 +102,23 @@
   },
   "windscreen": {
    "kind": "glass",
-   "passes": 0.75
+   "passes": 0.75,
+   "outside_specular": 0.55
   },
   "rearscreen": {
    "kind": "glass",
-   "passes": 0.12
+   "passes": 0.12,
+   "outside_specular": 0.43
   },
   "roof": {
    "kind": "glass",
    "passes": 0.05,
-   "outside_specular": 0.54
+   "outside_specular": 0.46
   },
   "tint": {
    "kind": "glass",
-   "passes": 0.16
+   "passes": 0.16,
+   "outside_specular": 0.5
   },
   "lens": {
    "kind": "glass",
@@ -264,6 +267,7 @@
   "pane-l": {
    "kind": "glass",
    "passes": 0.69,
+   "outside_specular": 0.55,
    "axis": [
     -3.3995,
     2.8105
@@ -277,6 +281,7 @@
   "pane-r": {
    "kind": "glass",
    "passes": 0.69,
+   "outside_specular": 0.55,
    "axis": [
     3.3995,
     2.8105
@@ -537,7 +542,7 @@
  ],
  "ends": [
   2.262,
-  2.292
+  2.293
  ],
  "lights": {
   "own_turns": [
