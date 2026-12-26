@@ -3,7 +3,7 @@
 A laser that flew over a hill saw the tops of its plants as well as the ground between them. Every crown that stands out becomes a tree of its real height in its
 real place. Scrub, too fine for that, becomes a map of how high it stands, and planting/thicket.gd grows a bush in each cell of it. Both take their tone from the photograph.
 
-  high     how high plants stand, made by tools/measuring/ground.py from a "3dep-lidar-hag" sheet: the .npz with its `at` and `step`
+  high     how high plants stand, made by tools/measuring/ground.py from a "3dep-lidar-hag" sheet: the .npz with its `at` and `step`. Put right by crags.py, or the tips of rocks bear trees
   colour   the picture made by tools/landscape/colour.py, with `area` and `pixel` metres
   map      the folder of the streets, with heights.npz and changes.json. Nothing grows on a road, a bridge or in a house
   water    height of still water

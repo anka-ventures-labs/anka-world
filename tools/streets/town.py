@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 FOOT = {"Footway", "SharedUse"}
 RANK = ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service", "track"]
 TRODDEN = ("footway", "path", "steps")
+DRIVES = ("service", "track")
 # Only its side of the road matters: the streets are laid out here while lanes are made.
 ANCHOR = {"right": (47.0, 2.4), "left": (52.2, -1.2)}
 SPHERE = 6371000.0
@@ -195,14 +196,14 @@ class Map:
         return found
 
     def over(self, way, ways):
-        """Does it meet another of these ways that lies on the ground anywhere but at a point of the map that both have? That may be cut in two just below. Of a path that a road passes over nobody asks: see lanes."""
+        """Does it meet another of these ways that lies on the ground anywhere but at a point of the map that both have? That may be cut in two just below. Of what gives way to it nobody asks: see yields."""
         line = [self.at[n] for n in self.ways[way] if n in self.at]
         if len(line) < 2: return False
         line = LineString(line)
         for w in ways:
             tags = self.tags[w]
             if w == way or tags.get("tunnel", "no") != "no" or tags.get("layer", "0") != "0": continue
-            if tags.get("highway") in TRODDEN and self.tags[way].get("highway", "").removesuffix("_link") in RANK: continue
+            if yields(tags.get("highway", "").removesuffix("_link"), self.tags[way].get("highway", "").removesuffix("_link")): continue
             spots = [self.at[n] for n in self.ways[w] if n in self.at]
             if len(spots) < 2: continue
             both = [self.at[n] for n in set(self.ways[way]) & set(self.ways[w]) if n in self.at]
@@ -465,8 +466,16 @@ class Road:
         return shapely.ops.substring(self.line, a, max(self.line.length - b, a + 0.05))
 
 
+def yields(low, high):
+    """In open country a road goes on over its bridge, and what leads below it ends there: a path below any road, a drive or a track below one that leads somewhere."""
+    return high in RANK and (low in TRODDEN or low in DRIVES and high not in DRIVES)
+
+
 def beneath(bridge, road):
     """Does a street pass below a bridge? One that touches its end does not: it joins there, or runs along the bank, however the map's lines happen to cross."""
+    # Or it is one of several that meet right below the deck, and need not get to the other side.
+    far = min(bridge.half + road.half, bridge.line.length / 3)
+    if any(bridge.line.distance(p) < 0.05 and far < bridge.line.project(p) < bridge.line.length - far for p in (Point(road.line.coords[k]) for k in (0, -1))): return True
     if not bridge.line.crosses(road.line): return False
     met, end = bridge.line.intersection(road.line), bridge.half + road.half
     spots = [bridge.line.project(Point(p)) for part in getattr(met, "geoms", [met]) for p in part.coords]
@@ -475,6 +484,22 @@ def beneath(bridge, road):
     # Of a short bridge something has to be left between its ends.
     end = min(end, bridge.line.length / 3)
     return any(end < s < bridge.line.length - end for s in spots)
+
+
+def stranded(roads):
+    """Where a way was cut below a bridge, one-way roads may lead to its end and nowhere on. They go as well, until everybody who gets to a junction gets away again."""
+    # Only lanes for cars, and only where they may drive: neither a cycle lane against the traffic nor a private drive leads anybody out.
+    ways = lambda r: {on for kind, on, _ in r.lanes if kind in ("Driving", "Bus") and allowed(r.tags, kind)}
+    # A road lets one leave a junction at its end `k` if a lane begins there, and brings one there if a lane ends there.
+    leaves, comes = lambda r, k: (k == 0) in ways(r), lambda r, k: (k == 1) in ways(r)
+    cut = {i for r in roads if r.layer < 0 and "bridge" not in r.tags for i in r.ends}
+    while True:
+        here = [r for r in roads if r.layer == 0 and not r.foot]
+        lost = [r for r in here if "bridge" not in r.tags for k in (0, 1) if r.ends[k] in cut and comes(r, k) and not any(leaves(o, q) for o in here for q in (0, 1) if o.ends[q] == r.ends[k])]
+        if not lost: return
+        for r in lost:
+            r.layer = -1
+            cut |= set(r.ends)
 
 
 def lanes(town, rules):
@@ -508,10 +533,11 @@ def lanes(town, rules):
     for r in roads:
         if r.layer <= 0 or "bridge" not in r.tags: continue
         under = [o for o in below if beneath(r, o)]
-        # In open country a road goes on, and a path below its bridge ends at the last place where it meets another one.
-        if not under or rules["country"] and r.kind in RANK and all(o.kind in TRODDEN for o in under):
+        # What gives way to it ends at the last place where it meets another one.
+        if not under or rules["country"] and all(yields(o.kind, r.kind) for o in under):
             r.layer = 0
             for o in under: o.layer = -1
+    if rules["country"]: stranded(roads)
     skipped = sorted({w for r in roads if r.layer != 0 for w in r.ways})
     roads = {r.id: r for r in roads if r.layer == 0 and r.line.length > 0.2}
     junctions = {i: dict(id=i, control=j["control"], movements=j["movements"], roads=[r for r in j["roads"] if r in roads]) for i, j in net["intersections"]}
