@@ -46,6 +46,16 @@ or the roof stays flat. `"choose": [{"round": true, "style": {"tank": 1}}]` is f
 The floor lies on the ground before the front, or a few steps higher. Uphill the wall is blind as far as the soil goes, downhill it goes on to the ground.
 What is over 11 m (`most`) is taken for a tree.
 
+**Without a street map** it needs three things instead of `map` and `town`: `outlines`, a list of rings with an id, `ground`, a grid of heights from [ground.py](../measuring/ground.py) or read off what a game already draws, and `streets`,
+the lines that houses look at. An outline may say its `use`, for `choose`.
+
+**Where the country has large houses, shops and inns**, say three things more:
+
+- `wings`: true. A house that bends is cut where it does, and each wing measured in its own frame. In one frame the second wing of an inn becomes a staircase of twenty boxes, each with a roof of its own. Look for it wherever a house has far more parts than its picture has roofs.
+- `roofs`: {"steep": 0.6, "lean": 0.25, "eave": 2.3} for a coast of flat and low roofs. Without it a crown over an edge passes for a gable that rises a metre in a metre, with eaves at the knee and no room for a window. `eave` counts from the lowest ground that the house touches, where the survey is fitted:
+  over a floor that stands higher up the slope the eaves come out lower.
+- `most`: the height of the tallest house. A house of four storeys has shafts and machines on its roof, a few points of which are far off. It is taken all the same if the nearest nine tenths of them lie within 0.9 m, which boughs never do.
+
 ## What is measured and what is not
 
 Outline, height, roof and its colour, a low part before a high one, walls and hedges between houses are measured. **Storeys are counted from the height. What is a garage, windows, doors, finishes and the colour of walls are
@@ -62,4 +72,4 @@ guesses in the manner of the place.** Say so where the game says where things co
 - `scattered.py` puts the floor of a house on one level. One built in steps down a slope stands on a high foot, and there are no piles, stairs or terraces.
 
 `tests/houses.py` and `tests/anka_houses.gd` build two invented settings: a level row on a beach, and a village askew on a slope with steep roofs and a house on no map.
-`tests/lone_houses.py` builds two more for `scattered.py`: a wooded hillside, and a plain whose map is wrong, and three round towers with a passage between them on another slope.
+`tests/lone_houses.py` builds two more for `scattered.py`: a wooded hillside, and a plain whose map is wrong, and three round towers with a passage between them on another slope, and an inn that bends.

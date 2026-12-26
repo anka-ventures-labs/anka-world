@@ -429,3 +429,7 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Everything ends somewhere, also the background.** One sheet of hills did for the first eight places and ended below the ninth, where fog, sea and near slopes hid the edge from every picture that was looked at. What is made once for a whole world needs a number for how far it goes, and a tool that adds the
   next before one gets there. A list kept by hand is the place where it will be forgotten.
 - **Two points in one place are a question for everybody.** Which of them stays cannot be decided by one road looking at itself: the other road that joins there has to get the same answer. Whenever one thing is dropped for another, ask who else holds on to it.
+- **A frame that fits one half.** A house was measured in squares along its walls, and where it bent the other half became a staircase. Nothing was wrong with the points, the outline or the numbers for how far it was off, which looked good. Count the parts: when a thing needs far more of them than a person
+  would draw, it is looked at from the wrong side.
+- **Take out what belonged to what you take out.** With the invented houses went their walls, but bushes from their balconies hung in the air, a fence stood before every shop, and palms lost their crowns or their trunks because one of the two reached into a new wall. Whatever goes, ask what stood on it, before it and half in it, and walk
+  past all of it once.

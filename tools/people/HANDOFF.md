@@ -179,7 +179,7 @@ export GARMENTCODE=/path/to/GarmentCode PATTERNS=/path/to/gc/bin/python         
 cd $H/work; xvfb-run -a m/bin/python -W ignore $R/tools/people/proof.py lucia          # is all there? 44 rules hold
 ```
 
-`sh $H/fetch.sh` gets the body model first (0.7 GB), and `fetch_cloth.py` the fabrics, for new clothes only.
+`sh $H/fetch.sh` gets the body model first (0.7 GB). The fabrics are in the private repository; `fetch_cloth.py` says where they come from.
 `ATUM_HUMANS_PYTHON=$H/work/m/bin/python tests/run.sh things` runs the tests of these tools. Not as root: one test of saves cannot hold there.
 
 On Linux add
