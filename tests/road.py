@@ -5,6 +5,7 @@ few formulas, so what the tools find can be told right from wrong, and two neigh
 """
 import json
 import math
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -301,6 +302,24 @@ def rims(folder, back, side=False):
     # A drive joins the road before it, where whoever drew the map set two points in one place. No road falls into pieces there.
     town.moved("right", folder / "moved.osm", True)
     assert sorted(town.part.values()) == sorted(town.ways), ("a road is cut in two", back, side, town.part)
+    # Nor where a road begins or ends with two points a centimetre apart.
+    double = json.loads(json.dumps(changes))
+    for name, line in double["lines"].items():
+        for k, way in ((0, 1), (-1, -1)):
+            (lon, lat), (to, up) = line[k][:2], line[k + way][:2]
+            long = math.hypot((to - lon) * plane.east, (up - lat) * plane.north)
+            line.insert(1 if k == 0 else len(line) - 1, [lon + (to - lon) * 0.01 / long, lat + (up - lat) * 0.01 / long])
+    if double["lines"]:
+        pairs = Map(folder / "map/map.osm", double)
+        pairs.place(json.loads((folder / "map/map.json").read_text())["box"])
+        near = [sum(math.dist(a, b) < 0.03 for a, b in zip(line, line[1:])) for line in map(pairs.line, double["lines"])]
+        assert min(near) >= 2, ("the test doubles nothing", near)
+        pairs.moved("right", folder / "double.osm", True)
+        assert sorted(pairs.part.values()) == sorted(pairs.ways), ("two points in one place end a road", back, side, pairs.part)
+        def alone(file):
+            roads = {re.search(r'<way id="(\d+)"', w)[1]: set(re.findall(r'<nd ref="(\d+)"', w)) for w in re.findall(r"<way .*?</way>", file.read_text(), re.S)}
+            return sorted(k for k, one in roads.items() if not any(one & other for j, other in roads.items() if j != k))
+        assert alone(folder / "double.osm") == alone(folder / "moved.osm"), ("a road has lost its neighbour", back, side, alone(folder / "double.osm"))
     # The others begin where it ends, and none turns back.
     for w in ("way/1", "way/3"):
         line = [p[0] for p in town.line(w)]

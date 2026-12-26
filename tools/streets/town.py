@@ -233,9 +233,10 @@ class Map:
                     if len(run) > 1: runs.append(run)
                     run = []
                     continue
-                if run and inside(one) and math.dist(self.at[one], self.at[two]) < 0.05:
-                    # Two points in one place are one. The later one stays if the way ends there.
-                    if two == nodes[-1] and len(run) > 1: run[-1] = two
+                if inside(one) and math.dist(self.at[one], self.at[two]) < 0.05:
+                    # Two points in one place are one. The later one stays if the way ends there, and the first where it begins: other roads join it there.
+                    if not run: run = [one]
+                    elif two == nodes[-1] and len(run) > 1: run[-1] = two
                     continue
                 both = LineString([self.at[one], self.at[two]]).intersection(self.box)
                 if both.is_empty or both.geom_type != "LineString" or both.length < 0.05:
