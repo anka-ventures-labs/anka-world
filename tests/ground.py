@@ -263,4 +263,21 @@ with tempfile.TemporaryDirectory() as work:
     first = 160 - 199 - (min(first) - e + 200) + 0.1  # a tenth of a metre inside the model, nearer than the middle of its first cell
     assert abs(ground.sample(model_of(7), frame, first + np.arange(3), rows) - 7).max() < 1e-6
     refuses("out of the model", lambda: ground.sample(model_of(7), frame, first - 0.5 + np.arange(3), rows))
+# A road built anew since the survey, cut into a hill that rises by one in two. North and south of it, on another scale of degrees, and drawn either way.
+for at, (east, north), turn in (((-121.5, 36.0), (90164.0, 110959.0), 1), ((9.0, 61.2), (53700.0, 111400.0), -1)):
+    frame = {"at": list(at), "is": [40, -20], "metres": [east, north]}
+    x, z = np.arange(-200, 201, 2.0), np.arange(-200, 201, 2.0)
+    hill = lambda x, z: 100 + 0.5 * np.maximum(z, 0) - 0.8 * np.maximum(-z, 0) + 0.05 * x
+    gx, gz = np.meshgrid(x, z)
+    # Its middle lies 30 m up the old hill, at the height the old road has beside it.
+    line = [[at[0] + (v - 40) / east, at[1] - (30 + 20) / north, 100 + 0.05 * v] for v in (-100, 0, 100)][::turn]
+    far_off = {"line": [[a + 1, b, y] for a, b, y in line], "cut": 1.0}
+    new = ground.dug(hill(gx, gz), x, z, frame, [{"line": line, "half": 8, "cut": 0.75, "reach": 150}, far_off])
+    on = lambda v, w: float(new[np.searchsorted(z, w), np.searchsorted(x, v)])
+    for v in (-80, 0, 80):
+        assert abs(on(v, 30) - 100 - 0.05 * v) < 0.01 and abs(on(v, 24) - 100 - 0.05 * v) < 0.01, "the new road is not as low as told"
+        assert abs(on(v, 48) - (100 + 0.05 * v + 0.75 * 10)) < 0.01, "its slope is not as steep as told"
+        assert on(v, -40) == hill(v, -40) and on(v, 160) == hill(v, 160) and on(v, 0) == hill(v, 0), "ground is gone that nobody touched"
+    assert (new <= hill(gx, gz)).all() and new[0, 0] == hill(-200, -200) and np.abs(np.diff(new, axis=0)).max() < 4, "a step where the new slope ends"
+    refuses("does not meet the old hill", lambda: ground.dug(hill(gx, gz), x, z, frame, [{"line": line, "half": 8, "cut": 0.4, "reach": 60}]))
 print("GROUND OK, a height model")

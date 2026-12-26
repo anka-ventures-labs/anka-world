@@ -952,6 +952,8 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   It writes what `bridge.py` writes, so a game draws it and stops at its railings without a new line. The streets below it stay as the map and the ground give them.
 - `tools/landscape/growth.py`: `galleries` keeps plants off such roofs, which a laser takes for a wood of 12 metres.
 - `tools/streets/bridge.py`: `deck.box`, one hollow girder that is deepest over its piers, as most long bridges since 1970 have, and `rail.bars` with `pipe`, a railing one looks through.
+- `tools/measuring/ground.py`: `moved` takes earth away that is gone since the survey: a road built anew above a landslide, with the slope cut above it. `onward.py` passes it on from the style of a road, once for all stretches. Highway 1 at Paul's Slide has such a new line since 2024, and on the
+  ground of 2018 it climbed 35 m in 100. `profile.py` found it.
 - `scanned.gd`: `surface(..., larger)` draws a scan at so many times its true size, for a stand-in. Two tints brighter than white were one and the same surface, because the name of a colour ends at white.
 - Known from the shed at Rain Rocks and Pitkins Curve Bridge on Highway 1 in Big Sur: roof, every step of both end walls, and the line, height and parapets of the bridge are off two laser surveys to about 0.1 m. What the roof hides comes from drawings' numbers and photographs.
 - `tests/country.py` builds two galleries that share nothing but their maker, open to the left and to the right, uphill and downhill, and a girder. It stands in them, beside, below and above, looks all around, and asks of the first thing on every line of sight whether it shows its

@@ -12,7 +12,7 @@ asked of anybody: a place in the list is enough. `sh rebuild.sh ID` of a place t
   beside   [on the sea's side or the right hand of one who drives from the first, on the other]: metres of ground beside the road, [1152, 1408]
   more     {"ID": {"west": 1152}}: ground that a stretch draws beyond that on a side, in steps of 64, for a landmark that stands off the road. Not on a side through which the road goes on
   models   height models for all of them, the best first, as in tools/measuring/ground.py. Sheets of the USGS at 10 metres are added for what these leave open
-  style    {"rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}, "houses": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
+  style    {"ground": {}, "rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}, "houses": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
            "summers": 2 reads the yellow line out of so many summers of photographs, and not of the newest alone: trees that hide it in one may show it in the next, `older` in
            tools/streets/straighten.py. Each takes a minute or two to fetch. Give neighbours the same number, or they meet with a kink
   water    height of still water
@@ -281,7 +281,7 @@ def plans(one, plane, line, plan, ask=sheets):
     fine = {"area": {"at": low, "size": [high[0] - low[0], high[1] - low[1]]}, "step": 0.4, "bands": [1, 2, 3]}
     older = {f"aerial_fine_{days[0][:4]}": one for one, (_, days) in zip(naip[1:], summers[1:])}
     out = {
-        "ground.json": {"model": plan.get("models", []) + coarse(box), "frame": frame, "grid": grid},
+        "ground.json": merged({"model": plan.get("models", []) + coarse(box), "frame": frame, "grid": grid}, style.get("ground", {})),
         "aerial.json": {**naip[0], "area": area, "step": 1, "bands": [1, 2, 3, 4]},
         "aerial_fine.json": {**naip[0], **fine},
         **{name + ".json": {**one, **fine} for name, one in older.items()},
