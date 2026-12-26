@@ -1006,3 +1006,11 @@ also about an echo right between two cells. A wood is filled to its end, however
   **A shader of your own that draws leaves on cards and multiplies what its corners bring needs the same.** `anka_foliage_light()` clamps `crown` by itself.
 - `lab/flashes.gd` counts such moments. In Malibu, whose own bushes had the fault worst: 5 in 360 moments at six places, up to 102 of 255 steps bright, and none in 660 afterwards, with trees of the engine in sight.
 - `tests/anka_slivers_views.gd` needs a screen: 60,000 cards smaller than a pixel. The former leaves were up to four times as bright as the same leaves in the open, 15 pixels of them, and are not any more. The kits had no such pixel before either; their clamp is a precaution. `tests/anka_flashes.gd` needs none.
+
+## Lit shops · 26 December 2026
+
+- `fronts/glow.gd`: lit windows of `fronts` throw light on the street, a lamp without a shadow behind each lit pane near the ground and the eye. It works out in the script which rooms the shaders draw lit. With 60 to 113 lamps burning a frame of 1280 × 720 takes 0.4 to 0.8 ms more on an M2 (about 17 to 20 ms without), and a section that comes
+  into reach 3.3 ms at the most, once. Off until a place asks.
+- `signs_sight` in the styles: how far a name over a shop is read, for `signs`. 40 m as before without it. Looking for another name goes on longer now where there are many, so a place that has `signs` in its styles **may hang other names when its records are made again**. None on this branch does.
+- `tests/fronts.py` hangs names along an invented road; `tests/anka_fronts.gd` has the lamps of a brick row and a glass block; `tests/anka_glow_views.gd` needs a screen and compares lamps with panes: 282 of 284 agree, with homes at 0.8 and shops at 1.0 of the brightness that the lamps are given.
+- Stays out: the names and styles of a place. `architecture/window_light.gd` goes on for buildings with windows of their own.

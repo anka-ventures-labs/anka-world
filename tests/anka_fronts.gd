@@ -5,6 +5,7 @@ extends SceneTree
 const DIR := "res://addons/anka_world/fronts/"
 const Fronts := preload("res://addons/anka_world/fronts/fronts.gd")
 const Cells := preload("res://addons/anka_world/fronts/cells.gd")
+const Glow := preload("res://addons/anka_world/fronts/glow.gd")
 var failed := false
 
 
@@ -32,6 +33,60 @@ func faces(name: String, mesh: ArrayMesh) -> void:
 				for k in 3:
 					var p := real[index[i + k]]
 					check(p.is_finite() and p.x > -0.5 and p.x < size.x + 0.5 and p.y > -0.5 and p.y < size.y + 0.9, "%s leaves its cell: %s" % [name, p])
+
+
+# Lamps behind the lit panes: which rooms, where, how strong, and that they come and go.
+func glows(part: String, fronts) -> void:
+	var glow := Glow.new()
+	root.add_child(glow)
+	glow.setup(fronts)
+	var row: Dictionary = {}
+	var most := 0
+	for one in fronts.index.sections:
+		var panes := glow.panes(one)
+		if panes.size() > most:
+			most = panes.size()
+			row = one
+		for pane in panes:
+			check(absf(pane.out.length() - 1.0) < 1e-3 and pane.out.y == 0.0 and pane.area >= glow.least and pane.dice >= 0.0 and pane.dice < 1.0, "%s: a strange pane %s" % [part, pane])
+			check(pane.at.y > row.low[1] and pane.at.y < row.low[1] + 2.0 + 3.0 + glow.high + 3.0, "%s: a pane up at %.1f over %.1f" % [part, pane.at.y, row.low[1]])
+	check(most > 3, "%s has %d panes near the ground" % [part, most])
+	var there := Vector3((row.low[0] + row.high[0]) / 2.0, row.low[1], (row.low[2] + row.high[2]) / 2.0)
+	fronts.light(Vector3.ZERO, Vector3.UP, 0.0)
+	glow.follow(there, true)
+	check(glow.burning == 0 and glow.get_child_count() == 0, "lamps by day")
+	var before := 0
+	for lit in [0.3, 0.6, 2.0]:
+		fronts.light(Vector3.ZERO, Vector3.UP, lit)
+		glow.follow(there, true)
+		check(glow.burning >= before, "%s: fewer lamps when more rooms are lit" % part)
+		before = glow.burning
+	var lamps := 0
+	for one in glow._shown.values():
+		lamps += one.lamps.size()
+		for lamp in one.lamps:
+			var light: SpotLight3D = lamp[1]
+			var ahead: Vector3 = -light.transform.basis.z
+			check(ahead.dot(lamp[0].out) > 0.999 and (light.position - lamp[0].at).dot(lamp[0].out) < 0.0 and not light.shadow_enabled, "a lamp that looks into its room")
+			var tone := glow.shine(lamp[0])
+			check(absf(light.light_energy * PI / lamp[0].area - maxf(tone.x, maxf(tone.y, tone.z))) < 1e-3, "a lamp of another strength than its pane")
+	check(before == lamps and lamps >= most, "%d lamps of %d burn when every room is lit" % [before, lamps])
+	# One section each frame, unless it was a cut.
+	var step := Glow.new()
+	root.add_child(step)
+	step.setup(fronts)
+	var turns := 0
+	while step._shown.size() < glow._shown.size() and turns < 200:
+		step.follow(there)
+		turns += 1
+		check(step._shown.size() == turns, "more than a section in one frame")
+	step.follow(there)
+	check(step.burning == glow.burning, "%d lamps one by one, %d at once" % [step.burning, glow.burning])
+	glow.follow(there + Vector3(5000, 0, 0), true)
+	check(glow._shown.is_empty() and glow.burning == 0, "lamps stay")
+	fronts.light(Vector3.ONE, Vector3.UP, 0.0)
+	step.free()
+	glow.free()
 
 
 func _initialize():
@@ -85,6 +140,7 @@ func _initialize():
 				for i in range(0, made[kind].size(), 20):
 					check(fronts._worn[int(made[kind][i + 12])] == kind and made[kind][i + 7] + made[kind][i + 17] < row.high[1], "a cell of another kind, or over the roof")
 		check(all == cells and cells > 20, "%d cells of %d" % [cells, all])
+		glows(part, fronts)
 		var there := Vector3(fronts.index.sections[0].low[0], 0, fronts.index.sections[0].low[2])
 		fronts.fill(there)
 		var due: Array = fronts.index.sections.filter(func(row): return fronts._away(row, there) < fronts.near)
