@@ -374,8 +374,17 @@ def surveys():
     """Of two surveys of the same ground the newest comes first, whatever it is called."""
     box = [0.0, 0.0, 1.0, 1.0]
     sheet = lambda name, day: {"id": name + "-hag-2m-1-1", "geometry": {"type": "Polygon", "coordinates": [[[-1, -1], [2, -1], [2, 2], [-1, 2], [-1, -1]]]}, "bbox": [-1, -1, 2, 2], "properties": {"end_datetime": day}, "assets": {"data": {"href": f"https://it/{name}.tif?x"}}}
-    laser, names = onward.plants(box, lambda kind, box: [sheet("A_2010", "2010-05-01T00:00:00Z"), sheet("Z_2025", "2025-05-01T00:00:00Z"), sheet("Z_2025", "2025-04-01T00:00:00Z")])
+    laser, names, _ = onward.plants(box, lambda kind, box: [sheet("A_2010", "2010-05-01T00:00:00Z"), sheet("Z_2025", "2025-05-01T00:00:00Z"), sheet("Z_2025", "2025-04-01T00:00:00Z")])
     assert names == ["Z_2025", "A_2010"] and "Z_2025" in laser[0], names
+    # The surface comes from the same sheets in the same order, or not at all: with one of another year a young tree would pass for rock.
+    one = dict(id="one", at=[0.0, 0.0], own=[-100, -100, 100, 100], box=box, ends=[1])
+    def made(*tops):
+        def ask(kind, box):
+            if kind == "3dep-lidar-hag": return [sheet("A_2010", "2010-05-01T00:00:00Z"), sheet("Z_2025", "2025-05-01T00:00:00Z")]
+            if kind == "3dep-lidar-dsm": return [{**f, "id": f["id"].replace("-hag", "-dsm"), "assets": {"data": {"href": f["assets"]["data"]["href"].replace(".tif", "_top.tif")}}} for f in (sheet(n, "2020") for n in tops)]
+            return [{"id": "photo", "bbox": [-1, -1, 2, 2], "properties": {"datetime": "2022-05-01T00:00:00Z"}, "assets": {"image": {"href": "https://it/photo.tif"}}}]
+        return onward.plans(one, Plane(0.5, 0.5), [[0.5, 0.5 + t / 1e5] for t in range(-200, 201, 5)], {"style": {"growing": {}}, "water": 0.0}, ask).get("tops.json", {}).get("model")
+    assert made("A_2010", "Z_2025") == ["sign:https://it/Z_2025_top.tif", "sign:https://it/A_2010_top.tif"] and made("A_2010") is None and made() is None, "rock is told by another survey than the plants"
 
 
 def bends():

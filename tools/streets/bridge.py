@@ -136,11 +136,15 @@ class Bridge:
         p, s = self.plan["deck"], np.asarray(s, float)
         deep, rise = p["beams"][2], p.get("arched", 0)
         if not rise: return np.full(s.shape, float(deep))
-        marks = np.array(sorted([*self.plan["bents"], *(v for q in self.plan.get("piers", []) for v in q["s"])]))
-        if len(marks) < 2: return np.full(s.shape, float(deep - rise))
+        marks = np.array(sorted([*self.plan["bents"], *(v for q in self.plan.get("piers", []) for v in q["s"])]), float)
+        # Two in one place carry the same end of an arch.
+        marks = marks[np.r_[True, np.diff(marks) > 0.1]] if len(marks) else marks
+        if len(marks) < 2: return np.full(s.shape, float(deep))
         i = np.searchsorted(marks, s).clip(1, len(marks) - 1)
         u = 2 * (s - marks[i - 1]) / (marks[i] - marks[i - 1]) - 1
-        return deep - rise * np.where(np.abs(u) > 1, 1.0, 1 - u ** 2)
+        # Past the last one they stay deep until its column ends.
+        past = np.maximum(marks[0] - s, s - marks[-1])
+        return deep - rise * np.where(past > 0, np.clip(past - self.plan["column"]["along"], 0, 1), 1 - np.minimum(u ** 2, 1))
 
     def slab(self):
         p, (a, b) = self.plan["deck"], self.plan["ends"]
@@ -228,11 +232,13 @@ class Bridge:
         mid, half = (p[0, 0] + p[-1, 0]) / 2, (p[-1, 0] - p[0, 0]) / 2
         y = np.polyval(np.polyfit((p[:, 0] - mid) / half, p[:, 1], 4), (s - mid) / half)
         crown = s[y.argmax()]
-        # Half an arch springs from one end only.
-        free = [k for k, end in ((0, s[0]), (-1, s[-1])) if abs(crown - end) < half / 4]
+        # Half an arch springs from one end only, and its highest place is the other one.
+        free = [k for k, near in ((0, y.argmax() <= 1), (-1, y.argmax() >= len(s) - 2)) if near]
         return {**r, "s": s, "y": y, "crown": crown, "half": half * (2 if free else 1), "free": free}
 
-    def arch_below(self, s): return next((r for r in self.arches if r["s"][0] < s < r["s"][-1]), None)
+    def arch_below(self, s):
+        """The arch that carries what stands there, also at the very end of a half one."""
+        return next((r for r in self.arches if r["s"][0] < s < r["s"][-1] or any(abs(s - r["s"][k]) < 0.01 for k in r["free"])), None)
 
     def bents(self):
         c, d = self.plan["column"], self.plan["deck"]

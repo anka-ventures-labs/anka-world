@@ -473,7 +473,11 @@ def yields(low, high):
 
 def beneath(bridge, road):
     """Does a street pass below a bridge? One that touches its end does not: it joins there, or runs along the bank, however the map's lines happen to cross."""
-    if not bridge.line.crosses(road.line): return False
+    if not bridge.line.crosses(road.line):
+        # Or it is one of several that meet right below the deck, and none of them gets to the other side.
+        far = min(bridge.half + road.half, bridge.line.length / 3)
+        at = [Point(road.line.coords[k]) for k in (0, -1)]
+        return any(bridge.line.distance(p) < 0.05 and far < bridge.line.project(p) < bridge.line.length - far for p in at)
     met, end = bridge.line.intersection(road.line), bridge.half + road.half
     spots = [bridge.line.project(Point(p)) for part in getattr(met, "geoms", [met]) for p in part.coords]
     # One that goes on beyond both sides of the deck joins nothing there. It passes below as near to the end as it finds room.
@@ -481,6 +485,20 @@ def beneath(bridge, road):
     # Of a short bridge something has to be left between its ends.
     end = min(end, bridge.line.length / 3)
     return any(end < s < bridge.line.length - end for s in spots)
+
+
+def stranded(roads):
+    """Where a way was cut below a bridge, one-way drives may lead to its end and nowhere on. They go as well, until everybody who gets to a junction gets away again."""
+    # A road lets one leave a junction at its end `k` if a lane begins there.
+    leaves = lambda r, k: any(on == (k == 0) for _, on, _ in r.lanes)
+    cut = {i for r in roads if r.layer < 0 and "bridge" not in r.tags for i in r.ends}
+    while True:
+        here = [r for r in roads if r.layer == 0 and not r.foot]
+        lost = [r for r in here if r.kind in DRIVES for k in (0, 1) if r.ends[k] in cut and not leaves(r, k) and not any(leaves(o, q) for o in here for q in (0, 1) if o.ends[q] == r.ends[k])]
+        if not lost: return
+        for r in lost:
+            r.layer = -1
+            cut |= set(r.ends)
 
 
 def lanes(town, rules):
@@ -518,6 +536,7 @@ def lanes(town, rules):
         if not under or rules["country"] and all(yields(o.kind, r.kind) for o in under):
             r.layer = 0
             for o in under: o.layer = -1
+    if rules["country"]: stranded(roads)
     skipped = sorted({w for r in roads if r.layer != 0 for w in r.ways})
     roads = {r.id: r for r in roads if r.layer == 0 and r.line.length > 0.2}
     junctions = {i: dict(id=i, control=j["control"], movements=j["movements"], roads=[r for r in j["roads"] if r in roads]) for i, j in net["intersections"]}
