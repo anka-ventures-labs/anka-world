@@ -169,3 +169,15 @@ it was 155 to 170 draws and 1.5 to 2.1 million, which the player's own car had c
 
 Drivers in the other cars, a filled boot, tyre smoke, a rear camera. Of a wreck: parts that fall off, airbags, steam and leaks, fire, dents in the far copies of `distant.gd`, and whoever sits in it is not hurt. Parking in a bay and turning round are still in Wanderlust: see PLAYBOOK.md.
 The screen's picture is `../streets/dash.gd`, the sound `../audio/car_sound.gd`.
+
+### Inspecting mid and far traffic
+
+Run Godot with `--resolution 960x600 --script tests/anka_fleet_views.gd -- /absolute/output` from the engine root.
+The views magnify two distances under the same camera and exercise paired and shared lamps, a taxi,
+a bike, a bus and a full VF 7. A separate brake keeps the tail at running power. The left rear lamp
+has priority over the shorter right-side name. A reversing light has geometry but no reverse bit
+in the distant traffic protocol.
+
+Compatibility uses four float channels for the finish instead of four bytes and a white instance
+colour. This costs twelve more bytes per vertex and one colour per instance. The paint is converted
+to display space on that renderer. Mobile keeps the packed surface and linear instance paint.

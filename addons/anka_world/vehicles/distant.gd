@@ -23,7 +23,9 @@ enum {FINE, PLAIN, SHADE}
 const LIT := {"on": 1, "slow": 2, "left": 4, "right": 8, "beam": 16}
 const KINDS := {"paint": 1, "glass": 2}
 # Finishes of kind "lamp", by the start of their names.
-const LAMPS := {"drl": 3, "beam": 8, "reverse": 9, "tail": 4, "turn-l": 5, "turn-fl": 5, "turn-rl": 5, "turn-r": 6, "turn-fr": 6, "turn-rr": 6, "brake": 7}
+const LAMPS := {"drl": 3, "beam": 8, "reverse": 9, "tail": 4, "turn-l": 5, "turn-r": 6, "brake": 7}
+# Combined indicator and running/tail lamp. Test the corner before the shorter turn-r prefix.
+const COMBINED := {"turn-fl": 12, "turn-fr": 13, "turn-rl": 14, "turn-rr": 15}
 # Finishes of one car that may take another colour than the file has, and how many sets of such colours a folder may be seen in.
 const SLOTS := 4
 const SETS := 16
@@ -84,6 +86,7 @@ func add(folder: String, later := false) -> bool:
 	node.multimesh = MultiMesh.new()
 	node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	node.multimesh.use_custom_data = true
+	node.multimesh.use_colors = RenderingServer.get_current_rendering_method() == "gl_compatibility"
 	var slots := changing(sheet)
 	node.multimesh.mesh = whole(files, sheet, slots)
 	node.material_override = ShaderMaterial.new()
@@ -144,6 +147,7 @@ func _twin(node: MultiMeshInstance3D, mesh: ArrayMesh) -> MultiMeshInstance3D:
 	out.multimesh = MultiMesh.new()
 	out.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	out.multimesh.use_custom_data = true
+	out.multimesh.use_colors = node.multimesh.use_colors
 	out.multimesh.mesh = mesh
 	add_child(out)
 	return out
@@ -239,6 +243,19 @@ static func _read(path: String) -> Node:
 	return doc.generate_scene(state)
 
 
+static func lamp_kind(finish: String, own_turns: Array, separate_stop := false) -> int:
+	for corner in COMBINED:
+		if finish.begins_with(corner):
+			if corner[5] in own_turns: return 5 if corner[6] == "l" else 6
+			# A separate brake leaves the red running light at its usual power (lights.gd).
+			if separate_stop and corner[5] == "r": return 17 if corner[6] == "l" else 18
+			return COMBINED[corner]
+	if separate_stop and finish.begins_with("tail"): return 16
+	for name in LAMPS:
+		if finish.begins_with(name): return LAMPS[name]
+	return 0
+
+
 ## Every part and finish of a light copy in one surface, for distant.gdshader: of one file, or of a car's and what another adds to it.
 static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> ArrayMesh:
 	var root := _read(files[0])
@@ -256,8 +273,7 @@ static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> A
 		# Only the finish called paint takes the car's own colour. A white roof stays white, unless `also` says otherwise.
 		if row.kind == "paint" and finish != "paint": kind = 10
 		if row.kind == "lamp":
-			for name in LAMPS:
-				if finish.begins_with(name): kind = LAMPS[name]
+			kind = lamp_kind(finish, sheet.get("lights", {}).get("own_turns", []), sheet.finishes.has("brake"))
 		if row.kind == "glass" and finish != "windscreen" and sheet.get("lights", {}).has("saloon"): kind = 11
 		# Clear covers of lamps would hide them.
 		if row.kind == "glass" and (row.get("lamp", false) or row.get("passes", 0.0) > 0.8): continue
@@ -285,8 +301,21 @@ static func whole(files: PackedStringArray, sheet: Dictionary, slots := []) -> A
 	arrays[Mesh.ARRAY_COLOR] = shade
 	arrays[Mesh.ARRAY_CUSTOM0] = looks
 	arrays[Mesh.ARRAY_INDEX] = index
+	return _surface(arrays)
+
+
+# On Compatibility the packed material lost its lamp and paint channels in a
+# MultiMesh. Expand only there, keeping the compact layout on Vulkan and Metal.
+static func _surface(arrays: Array) -> ArrayMesh:
+	var format := Mesh.ARRAY_CUSTOM_RGBA8_UNORM
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		format = Mesh.ARRAY_CUSTOM_RGBA_FLOAT
+		if arrays[Mesh.ARRAY_CUSTOM0] is PackedByteArray:
+			var values := PackedFloat32Array()
+			for byte in arrays[Mesh.ARRAY_CUSTOM0]: values.append(byte / 255.0)
+			arrays[Mesh.ARRAY_CUSTOM0] = values
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, format << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	return mesh
 
 
@@ -502,6 +531,7 @@ func _tell(many: MultiMesh, i: int, row, say: Callable) -> void:
 	if say.is_null(): many.set_instance_transform(i, row)
 	else:
 		many.set_instance_transform(i, row[0])
+		if many.use_colors: many.set_instance_color(i, Color.WHITE)
 		many.set_instance_custom_data(i, say.call(row))
 
 

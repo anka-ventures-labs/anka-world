@@ -1343,3 +1343,12 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - A second review found five more. A fork whose arm crosses below the deck twice climbed over it. One-way streets, cycle lanes and private drives counted as ways out for cars, so what was cut could still trap them. A sheet that was no longer planned stayed there and was used, and holes of one year were filled with the surface of another. Half an arch was guessed from its shape, and is now said in the plan.
 - `tools/polyhaven.py`: the packed picture of `gravel_road` is published without any roughness, and every track in Big Sur shone like glass. The tool looks for that now and puts in the roughness that is published beside it. Both are pinned. Fetch the surface again with `get` to have it.
 - Stays out: the measures of a bridge, and where a survey has its sheets.
+
+## Vehicle geometry and traffic lights on the Hanoi branch
+
+Atum World gained a float32 mesh cleanup, a check across 104 vehicle files, and recovery of missing
+lamp surfaces on distance copies. Removed 4,538 collapsed triangles and 8,977 unused corners. Restored
+27 missing finishes and four missing halves of pairs without increasing the triangle count.
+Shared lamps now keep their running colour between flashes. The renderer distinguishes a dedicated
+stop lamp from a combined one and keeps secondary paint slots on Compatibility. See the vehicle READMEs
+for costs, limits and fixed views.
