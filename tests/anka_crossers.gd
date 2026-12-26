@@ -171,6 +171,21 @@ func crosses(turned: float) -> void:
 			for row in all.cars.call(""):
 				if absf(gone - row[0]) < 0.9 and absf(row[1]) < 2.4: hits += 1
 	check(hits == 0 and waited > 10 and over > 1000, "%d frames under a car, %d waited of %d" % [hits, waited, over])
+	# Somebody stands on the pavement: they stop before them, and go on when the way is free.
+	all.cars = Callable()
+	all.clear()
+	var met := 9.0
+	var stood := 0
+	for i in 30 * 120:
+		all.step(1 / 30.0, eye)
+		for one in all.people:
+			if one.doing == "leave" and one.body.left() > 6.0 and one.body.left() < 20.0 and all.others.is_empty(): all.others = PackedVector3Array([one.body.at() - one.body.basis.z * 3.0])
+			if one.get("met", false): stood += 1
+			for p in all.others: met = minf(met, p.distance_to(one.body.at()))
+	check(met > 0.45 and stood > 30, "somebody walks into another, %.2f m, and %d waited" % [met, stood])
+	all.others = PackedVector3Array()
+	for i in 30 * 5: all.step(1 / 30.0, eye)
+	check(all.people.all(func(one): return not one.get("met", false)), "they never go on")
 	eye.position += Vector3(0, 5000, 0)
 	all.step(0.1, eye)
 	check(all.people.is_empty() and all.get_child_count() == 0, "they stay when nobody is near")

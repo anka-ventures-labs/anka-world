@@ -19,10 +19,14 @@ const DEFAULTS := {
 	"most": 3, "every": 22.0,
 	# A car that would have to brake harder than this does not stop, metres a second squared.
 	"brakes": 3.0,
+	# On a pavement everybody keeps this far from its middle, on their own right (-1: on their left), so that two who meet pass each other.
+	"keep": 0.3, "right": 1.0,
 }
 var profile := {}
 var shows := Callable()
 var cars := Callable()
+## Who else is about, as points: nobody walks into the player.
+var others := PackedVector3Array()
 var people: Array[Dictionary] = []
 var _places := {}
 var _folder := ""
@@ -61,11 +65,19 @@ func waits(id: String) -> bool:
 	return people.any(func(one): return one.id == id and one.doing == "wait")
 
 
-## Whether a walker of radius r would walk into one of them.
-func blocked(at: Vector3, r: float) -> bool:
+## Whether a walker of radius r would walk into one of them. Who is in one already may go away from them.
+func blocked(at: Vector3, r: float, before := Vector3.INF) -> bool:
 	return people.any(func(one):
 		var p: Vector3 = one.body.at()
-		return absf(p.y - at.y) < 1.5 and Vector2(p.x - at.x, p.z - at.z).length() < r + 0.22)
+		var gap := Vector2(p.x - at.x, p.z - at.z).length()
+		return absf(p.y - at.y) < 1.5 and gap < r + 0.22 and gap <= Vector2(p.x - before.x, p.z - before.z).length())
+
+
+## Whether one of them is within a body that long and wide about its middle, a car's.
+func under(body: Transform3D, half: Vector2) -> bool:
+	return people.any(func(one):
+		var p: Vector3 = one.body.at() * body
+		return absf(p.x) < half.x + 0.2 and absf(p.z) < half.y + 0.2)
 
 
 func step(dt: float, camera: Camera3D, busy := 1.0) -> void:
@@ -127,7 +139,7 @@ func _come(place: Dictionary, camera: Camera3D, begun: bool) -> void:
 	var used: Array = people.filter(func(one): return one.id == place.id).map(func(one): return one.lane)
 	var lanes: Array = [0.0, 0.8, -0.8, 1.3, -1.3].filter(func(lane): return not lane in used)
 	var one := {"id": place.id, "who": who, "body": body, "side": side, "lane": lanes[0] if lanes else 0.0, "doing": "come", "delay": 0.0, "brisk": _dice.randf_range(0.95, 1.08)}
-	var points := _way(place, side, way, one.lane)
+	var points := _way(place, side, way, one.lane, true)
 	points.reverse()
 	# The last step is towards the road, so that they face it.
 	var wait := points[-1]
@@ -148,11 +160,13 @@ func _over(place: Dictionary, side: int) -> Vector3:
 
 
 # Everybody keeps their own line beside the middle one. At a kerb that is along it.
-func _way(place: Dictionary, side: int, way: Array, lane: float) -> PackedVector3Array:
+func _way(place: Dictionary, side: int, way: Array, lane: float, coming := false) -> PackedVector3Array:
 	var aside := _over(place, 0).cross(Vector3.UP) * lane
+	var last: Vector3 = ((way[-1] - way[-2]) * Vector3(1, 0, 1)).normalized() * (-1.0 if coming else 1.0)
+	var right: Vector3 = last.cross(Vector3.UP) * float(profile.keep) * float(profile.right)
 	var out := PackedVector3Array()
-	# Along the pavement the lane is a quarter as wide.
-	for i in way.size(): out.append(way[i] + (aside if i == 0 else _over(place, side) * lane * 0.25))
+	for i in way.size(): out.append(way[i] + (aside if i == 0 else right))
+	# Who waits further along turns off there and does not go back.
 	return out
 
 
@@ -166,7 +180,7 @@ func _live(one: Dictionary, dt: float, camera: Camera3D) -> void:
 	var place: Dictionary = _places[one.id]
 	match one.doing:
 		"come":
-			if not body.walks():
+			if not body.walks() and not one.get("met", false):
 				one.doing = "wait"
 				one.delay = _dice.randf_range(0.4, 1.5)
 				asked.emit(one.id)
@@ -194,11 +208,28 @@ func _live(one: Dictionary, dt: float, camera: Camera3D) -> void:
 			elif danger != 1: body.go(body.rest())
 		"leave":
 			body.pace = one.brisk
-			if not body.walks() and not _seen(body.position, camera):
+			if not body.walks() and not one.get("met", false) and not _seen(body.position, camera):
 				one.doing = "gone"
 				_away(one)
 				return
+	if one.doing != "cross" and others and _met(body):
+		if body.walks():
+			one.met = true
+			body.halt()
+	elif one.get("met", false) and not body.walks():
+		one.met = false
+		body.go(body.rest())
 	body.step(dt)
+
+
+# Somebody stands before them.
+func _met(body: Walking) -> bool:
+	var here := body.at()
+	var ahead := -body.basis.z
+	for p in others:
+		var to := (p - here) * Vector3(1, 0, 1)
+		if to.length() < 1.1 and to.dot(ahead) > 0.2 and absf(to.dot(body.basis.x)) < 0.5 and absf(p.y - here.y) < 1.5: return true
+	return false
 
 
 # Nobody sets out in the same instant as the sign changes, and nobody like the next one.
