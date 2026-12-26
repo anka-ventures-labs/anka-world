@@ -84,7 +84,9 @@ def shores(path, lakes, kinds):
         pond = outline.buffer(-begin, quad_segs=4) if begin > 0 else outline
         deepest, far = row["depth"], row.get("reach", 14.0)
         floor_ = lambda d: np.where(d < run[-1], np.interp(d, run, high), high[-1] - (deepest + high[-1] - level) * (1 - np.exp(-(d - run[-1]) / far * 2.2)))
-        rings = [0, first - begin + 0.02, run[-1] - begin, run[-1] - begin + 2, run[-1] - begin + 5, run[-1] - begin + 10, run[-1] - begin + 18, run[-1] - begin + 30, 1e9]
+        # A shelf that breaks off keeps its edge: a ring lies wherever the bed would be 20 cm off the straight line between its ends.
+        breaks = [r - begin for r, y in zip(run, high) if first < r < run[-1] and abs(y - np.interp(r, [first, run[-1]], [level, high[-1]])) > 0.2]
+        rings = [*breaks, 0, first - begin + 0.02, run[-1] - begin, run[-1] - begin + 2, run[-1] - begin + 5, run[-1] - begin + 10, run[-1] - begin + 18, run[-1] - begin + 30, 1e9]
         for q in _parts(pond):
             for belt, a, b in _belts(q, sorted({round(max(r, 0), 3) for r in rings})):
                 for p in _parts(belt):
