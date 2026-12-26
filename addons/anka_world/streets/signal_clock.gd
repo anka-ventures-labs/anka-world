@@ -18,6 +18,8 @@ var now := RESTS
 var since := 0.0
 ## Somebody has pressed and waits.
 var called := false
+## Somebody is still on the road, says whoever watches it: all stay at red until they are off.
+var held := false
 
 
 func _init(plan_ := {}) -> void:
@@ -31,8 +33,9 @@ static func times(speed: float, wide: float, grade := 0.0, pace := 1.07) -> Dict
 	return {"amber": snappedf(clampf(1.0 + speed / (2.0 * 3.05 + 2.0 * 9.81 * grade), 3.0, 6.0), 0.1), "hurry": ceilf(wide / pace)}
 
 
+## Pressed. Once it has said that it will change, pressing again changes nothing, and at "walk" one may go.
 func call_() -> void:
-	if now != "walk": called = true
+	if not now in ["amber", "clear", "walk"]: called = true
 
 
 func step(dt: float) -> void:
@@ -43,6 +46,9 @@ func step(dt: float) -> void:
 		if now == RESTS:
 			if not called: return
 			called = false
+		if now == ORDER[-1] and held:
+			since = plan[now]
+			return
 		since -= plan[now]
 		now = ORDER[(ORDER.find(now) + 1) % ORDER.size()]
 
@@ -90,10 +96,11 @@ func restore(kept: Array) -> void:
 		called = bool(kept[2])
 
 
-## Whether somebody who drives at `v` stops for this lamp with `gap` metres to the line. Who could only stop hard goes on through amber, as they should, and nobody changes their mind:
-## hand back the last answer as `did`. At red everybody stops who can at all.
-static func must_stop(lamp_: String, gap: float, v: float, wet := 0.0, did := false) -> bool:
+## Whether somebody who drives at `v` stops for this lamp with `gap` metres to the line. Who could only stop hard goes on through amber if they get over the line in the `seconds` that
+## are left() of it, and nobody changes their mind: hand back the last answer as `did`. At red everybody stops who can at all.
+static func must_stop(lamp_: String, gap: float, v: float, wet := 0.0, did := false, seconds := INF) -> bool:
 	if lamp_ == "green" or gap < -0.5: return false
+	if v < 1.0: return true
 	var hard := v * v / (2.0 * maxf(gap, 0.01))
-	if lamp_ == "amber": return hard < (4.6 if did else 3.05) * (1.0 - 0.25 * wet) or v < 1.0
-	return hard < 8.0 * (1.0 - 0.3 * wet) or v < 1.0
+	if hard > 8.0 * (1.0 - 0.3 * wet): return false
+	return lamp_ == "red" or did or hard < 3.05 * (1.0 - 0.25 * wet) or v * (seconds - 0.3) < gap

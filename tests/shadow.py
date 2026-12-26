@@ -3,8 +3,9 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tools.measuring.shadow import height, sun  # noqa: E402
+# By itself, for the others beside it need numpy.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools" / "measuring"))
+from shadow import height, sun  # noqa: E402
 
 for latitude, month, day, want in ((34.0, 12, 21, 32.6), (34.0, 6, 21, 79.4), (21.0, 3, 20, 69.0), (-33.9, 12, 21, 79.5)):
     way, high = sun(latitude, month, day, 12)

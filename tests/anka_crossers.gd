@@ -165,11 +165,13 @@ func crosses(turned: float) -> void:
 		car[0] = car[0] - 18.0 / 30.0 if car[0] > -100.0 - (i % 5) * 20.0 else 45.0 + (i % 7) * 9.0
 		all.step(1 / 30.0, eye)
 		for one in all.people:
-			var gone: float = 12.0 - (by.affine_inverse() * one.body.at()).z
+			var here: Vector3 = by.affine_inverse() * one.body.at()
+			var gone: float = 12.0 - here.z
 			if one.doing == "cross": over += 1
 			if one.doing == "cross" and not one.body.walks(): waited += 1
 			for row in all.cars.call(""):
-				if absf(gone - row[0]) < 0.9 and absf(row[1]) < 2.4: hits += 1
+				# Its nose is at -row[1] and its tail 4.8 m behind.
+				if absf(gone - row[0]) < 1.0 and here.x < -row[1] and here.x > -row[1] - 4.8: hits += 1
 	check(hits == 0 and waited > 10 and over > 1000, "%d frames under a car, %d waited of %d" % [hits, waited, over])
 	# Somebody stands on the pavement: they stop before them, and go on when the way is free.
 	all.cars = Callable()
@@ -180,17 +182,84 @@ func crosses(turned: float) -> void:
 		all.step(1 / 30.0, eye)
 		for one in all.people:
 			if one.doing == "leave" and one.body.left() > 6.0 and one.body.left() < 20.0 and all.others.is_empty(): all.others = PackedVector3Array([one.body.at() - one.body.basis.z * 3.0])
-			if one.get("met", false): stood += 1
+			if one.has("halted"): stood += 1
 			for p in all.others: met = minf(met, p.distance_to(one.body.at()))
 	check(met > 0.45 and stood > 30, "somebody walks into another, %.2f m, and %d waited" % [met, stood])
 	all.others = PackedVector3Array()
 	for i in 30 * 5: all.step(1 / 30.0, eye)
-	check(all.people.all(func(one): return not one.get("met", false)), "they never go on")
+	_trouble(all, by, eye)
+	check(all.people.all(func(one): return not one.has("halted")), "they never go on")
 	eye.position += Vector3(0, 5000, 0)
 	all.step(0.1, eye)
 	check(all.people.is_empty() and all.get_child_count() == 0, "they stay when nobody is near")
 	all.free()
 	eye.free()
+
+
+# What a player does to them: parks across the way, stands in the middle of it, and masts and a light that never comes.
+func _trouble(all: Crossers, by: Transform3D, eye: Camera3D) -> void:
+	all.clear()
+	all.shows = func(_id): return ["walk", 99.0]
+	# A car that stands there keeps everybody at the kerb.
+	all.cars = func(_id): return [[16.0, -1.0, 0.0]]
+	for i in 30 * 40:
+		all.step(1 / 30.0, eye)
+		check(all.on("one").is_empty(), "somebody walks towards a car that stands in the way")
+	# One that comes to stand there when they are on their way sends them back.
+	for wide in [[1.0, 4.8], [2.4, 2.0]]:
+		all.clear()
+		all.cars = Callable()
+		for i in 30 * 120:
+			all.step(1 / 30.0, eye)
+			if all.on("one").any(func(row): return row[0] > 4.0 and row[0] < 11.0 and row[1]): break
+		all.cars = func(_id): return [[14.5, -1.0, 0.0] + wide]
+		var inside := 0
+		for i in 30 * 25:
+			all.step(1 / 30.0, eye)
+			inside += all.on("one").filter(func(row): return absf(row[0] - 14.5) < wide[0]).size()
+		check(all.on("one").is_empty() and inside == 0, "%d stay on the road before a car, %d frames in it" % [all.on("one").size(), inside])
+	# Somebody stands in the middle of the road: they go round and get over.
+	all.clear()
+	all.cars = Callable()
+	all.others = PackedVector3Array([by * Vector3(0.1, 0, 0.5)])
+	var close := 9.0
+	var over := 0
+	var longest := {}
+	for i in 30 * 240:
+		all.step(1 / 30.0, eye)
+		for one in all.people:
+			var p: Vector3 = one.body.at()
+			close = minf(close, Vector2(p.x - all.others[0].x, p.z - all.others[0].z).length())
+			if one.doing == "cross": longest[one.who] = longest.get(one.who, 0) + 1
+			elif longest.has(one.who):
+				check(longest[one.who] < 30 * 45, "%s was on the road for %d s" % [one.who, longest[one.who] / 30])
+				longest.erase(one.who)
+				over += 1
+	check(close > 0.45 and over > 6, "%d got past the player, as near as %.2f m" % [over, close])
+	all.others = PackedVector3Array()
+	# No light for them, ever: they give up.
+	all.clear()
+	all.shows = func(_id): return ["wait", 0.0]
+	var home := 0
+	for i in 30 * 200:
+		all.step(1 / 30.0, eye)
+		if all.people.any(func(one): return one.doing == "leave"): home += 1
+	check(home > 30, "they wait for ever")
+	# A mast on one of their lines: nobody takes that line.
+	all.clear()
+	all.shows = func(_id): return ["walk", 99.0]
+	all._known.clear()
+	var mast: Vector3 = by * Vector3(0.75, 0, 12.4)
+	all.open = func(a: Vector3, b: Vector3): return Geometry3D.get_closest_point_to_segment(mast, a, b).distance_to(mast) > 0.45
+	var near := 9.0
+	var came := {}
+	for i in 30 * 240:
+		all.step(1 / 30.0, eye)
+		for one in all.people:
+			came[one.body.get_instance_id()] = true
+			near = minf(near, Vector2(one.body.at().x - mast.x, one.body.at().z - mast.z).length())
+	check(near > 0.4 and came.size() > 3, "%d came, as near as %.2f m to a mast" % [came.size(), near])
+	all.open = Callable()
 
 
 func screen(to: String) -> void:

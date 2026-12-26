@@ -71,6 +71,19 @@ func clock() -> void:
 		var kept := Clock.new(plan)
 		kept.restore(JSON.parse_string(JSON.stringify(c.state())))
 		check(kept.now == c.now and is_equal_approx(kept.since, c.since) and kept.called, "a save forgets")
+	# Pressing again while it changes is no wish for another turn, and nobody drives before the road is clear.
+	var twice := Clock.new()
+	twice.call_()
+	for i in 3:
+		twice.step(2.0)
+		twice.call_()
+	check(twice.now == "walk" and not twice.called, "one press too many: " + twice.now)
+	twice.held = true
+	twice.step(500.0)
+	check(twice.lamp() == "red" and twice.walk() == "wait", "it lets cars go while somebody is on the road")
+	twice.held = false
+	twice.step(0.1)
+	check(twice.lamp() == "green", "and does not come back")
 	var long := Clock.new()
 	long.call_()
 	long.step(1000.0)
@@ -89,13 +102,12 @@ func drivers() -> void:
 				var stops := false
 				for i in 2400:
 					c.step(1 / 60.0)
-					stops = Clock.must_stop(c.lamp(), gap, v, wet, stops)
+					stops = Clock.must_stop(c.lamp(), gap, v, wet, stops, c.left())
 					if stops: v = maxf(0.0, v - minf(v * v / (2.0 * maxf(gap - 0.5, 0.05)), 8.0) / 60.0) if gap < v * v / 5.0 + 4.0 else v
 					gap -= v / 60.0
 					if gap <= 0.0: break
 				var late := c.lamp() == "red"
-				# In the rain a second of red may be gone: that is why everybody waits a second longer.
-				check(gap > 0.0 or not late or (c.now == "clear" and c.since < 0.9 + wet * 0.2), "%.0f m/s from %d m, wet %.0f: over the line at %s %.1f" % [speed, from, wet, c.now, c.since])
+				check(gap > 0.0 or not late, "%.0f m/s from %d m, wet %.0f: over the line at %s %.1f" % [speed, from, wet, c.now, c.since])
 	check(not Clock.must_stop("red", -2.0, 10.0) and Clock.must_stop("red", 3.0, 0.0), "who is past the line goes on, and who stands stays")
 
 
@@ -191,9 +203,12 @@ func warns() -> void:
 	var lenses: MultiMesh = node._many
 	check(lenses.instance_count == 3, "%d lenses" % lenses.instance_count)
 	node.show_as("warns", "amber")
-	check(lenses.get_instance_custom_data(0).is_equal_approx(Color(1, 1, 0, 0)), "it does not burn")
+	check(node.shown("warns")[0] == "amber", "it is not told to burn")
+	# Without a screen Godot forgets what a lens is told.
+	var seen := DisplayServer.get_name() != "headless"
+	check(not seen or lenses.get_instance_custom_data(0).is_equal_approx(Color(1, 1, 0, 0)), "it does not burn")
 	node.show_as("warns", "")
-	check(lenses.get_instance_custom_data(1).is_equal_approx(Color(1, 0, 0, 0)) and lenses.get_instance_custom_data(2).r == 4.0, "it does not go out")
+	check(not seen or lenses.get_instance_custom_data(1).is_equal_approx(Color(1, 0, 0, 0)) and lenses.get_instance_custom_data(2).r == 4.0, "it does not go out")
 	node.free()
 
 
