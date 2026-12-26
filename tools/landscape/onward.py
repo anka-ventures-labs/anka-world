@@ -228,12 +228,12 @@ def photographs(box, ask=sheets, summers=1):
     return out
 
 
-def plants(box, ask=sheets):
-    """How high plants stand, by the newest laser first."""
-    found = [f for f in ask("3dep-lidar-hag", box) if covers(box, f) > 0]
+def plants(box, ask=sheets, kind="hag"):
+    """How high plants stand, by the newest laser first. "dsm" for the surface that it saw, of plants, roofs and rock alike."""
+    found = [f for f in ask("3dep-lidar-" + kind, box) if covers(box, f) > 0]
     when = lambda f: f["properties"].get("end_datetime") or f["properties"].get("datetime") or ""
     found.sort(key=lambda f: (when(f), covers(box, f), f["id"]), reverse=True)
-    return ["sign:" + f["assets"]["data"]["href"].split("?")[0] for f in found], list(dict.fromkeys(f["id"].split("-hag")[0] for f in found))
+    return ["sign:" + f["assets"]["data"]["href"].split("?")[0] for f in found], list(dict.fromkeys(f["id"].split("-" + kind)[0] for f in found))
 
 
 def coarse(box):
@@ -267,6 +267,7 @@ def plans(one, plane, line, plan, ask=sheets):
     style = merged(plan.get("style", {}), plan.get("each", {}).get(one["id"], {}))
     summers = photographs(box, ask, style.get("summers", 1))
     laser, surveys = plants(box, ask)
+    tops, seen = plants(box, ask, "dsm")
     if not summers: raise SystemExit(f"{one['id']}: no photograph knows it")
     near = here[(here > (ax, az)).all(1) & (here < (bx, bz)).all(1)]
     low, high = np.floor((near.min(0) - 60) / 20) * 20, np.ceil((near.max(0) + 60) / 20) * 20
@@ -289,6 +290,8 @@ def plans(one, plane, line, plan, ask=sheets):
     if laser and "growing" in style:
         out["growth.json"] = {"about": f"How high plants and houses stand on the ground: USGS 3DEP, {', '.join(sorted(surveys))}, public domain, worked out by Microsoft's Planetary Computer",
                               "model": laser, "sign": LASER, "frame": frame, "grid": grid, "fit": False, "else": 0}
+        if tops: out["tops.json"] = {"about": f"The highest that lasers saw, plants, roofs and rock alike, for tools/landscape/crags.py: USGS 3DEP, {', '.join(sorted(seen))}, public domain, worked out by Microsoft's Planetary Computer",
+                                     "model": tops, "sign": LASER, "frame": frame, "grid": grid, "fit": False, "else": 9999}
         out["growing.json"] = merged({"high": build + "/growth.npz", "colour": game + "/ground.webp", "area": {"at": area["at"]}, "pixel": 1, "map": "map", "water": water}, style["growing"])
     # Without a survey of the plants nobody knows a dark wood from a shadow.
     elif "shade" in out["colour.json"]: del out["colour.json"]["shade"]

@@ -932,3 +932,11 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - `tools/streets/profile.py`: a ruler down a whole road that was built. It names what is missing and where it rises more than 15% over eight metres, and ends with 1. In an earlier build of one stretch of Big Sur it finds a bridge that had been left out and slopes of 21% and 24% at two bridges, on all nine as they are now nothing over 13.4%.
   It also asks whether the lanes lead from one line to the next. The first bridges made longer had cut the road beside them in two: where a drive joins, its new line had two points in one place, and the piece of no length between them counted as the end of the map. All looked right, and a car that drove itself stopped at the line.
 - `tools/streets/town.py`: two points in one place are one, and never end a road.
+
+## Arches in a row, and rock that is no wood · 26 December 2026
+
+- `tools/streets/bridge.py`: `arch` may be a list, and one of them half an arch, closed where it ends in the air. `deck.arched` curves the beams between their columns, `piers` are pairs of walls with a panel, ties and a plinth, `struts` and `strut` say where ribs are tied and how. Plans without them come out as before, byte for byte.
+- `tools/landscape/crags.py`: the USGS sheet of how high plants stand counts from a smoothed ground, which cuts off the tip of a crag, and a bare rock of 25 m bore trees of 14. The surface that the same laser saw tells rock from plants. `onward.py` plans the second sheet as `tops.json`. Run it before `growth.py`.
+- `tools/streets/town.py`: in open country a road goes on over its bridge where a drive or a track passes below, as it did over a path. Until now the bridge was left out, and Highway 1 had a gap of 178 m at Big Creek. `profile.py` said so at once.
+- Known from Big Creek Bridge of 1938 in Big Sur: two whole arches between two halves. The drawing its engineer published in 1939 and the laser survey of 2016 lie within 0.3 m of one another, the ribs fit the points within 0.08 m. `tests/country.py` builds such a row over two invented gorges, a needle of rock on two coasts, and a track and a drive below a bridge.
+- Stays out: the measures of a bridge, and where a survey has its sheets.

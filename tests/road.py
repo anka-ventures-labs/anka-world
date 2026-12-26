@@ -76,7 +76,8 @@ def ask(collection, box):
         return [{"id": i, "bbox": b, "properties": {"datetime": day + "T00:00:00Z"}, "assets": {"image": {"href": f"https://nowhere.example/{i}.tif?key"}}}
                 for i, b, day in (("old", whole, "2012-05-01"), ("part", [west, south, (west + east) / 2, north], "2022-05-02"), ("new", whole, "2022-05-01"), ("left", [west, south, west + 0.6 * (east - west), north], "2016-05-01"), ("more", [west + 0.1 * (east - west), south, west + 0.7 * (east - west), north], "2016-05-02"),
                                   ("other", [0, 0, 1, 1], "2024-01-01"))]
-    return [{"id": "SURVEY-hag-1", "bbox": [west - 1, south - 1, 0, east + 1, north + 1, 9], "properties": {"end_datetime": "2018"}, "assets": {"data": {"href": "https://nowhere.example/hag.tif"}}}]
+    kind = collection.rsplit("-", 1)[1]
+    return [{"id": f"SURVEY-{kind}-1", "bbox": [west - 1, south - 1, 0, east + 1, north + 1, 9], "properties": {"end_datetime": "2018"}, "assets": {"data": {"href": f"https://nowhere.example/{kind}.tif"}}}]
 
 
 def cut(road):
@@ -116,6 +117,8 @@ def cut(road):
     read = lambda name: json.loads((folder / name).read_text())
     assert read("aerial.json")["photo"] == ["https://nowhere.example/new.tif", "https://nowhere.example/part.tif"] and "2012" not in read("aerial.json")["about"], "not the newest photographs, or not the widest first"
     assert read("growth.json")["model"] == ["sign:https://nowhere.example/hag.tif"] and "SURVEY" in read("growth.json")["about"]
+    tops = read("tops.json")
+    assert tops["model"] == ["sign:https://nowhere.example/dsm.tif"] and tops["grid"] == read("growth.json")["grid"] and tops["else"] > 9000 and "SURVEY" in tops["about"], "nobody can tell a crag from a tree"
     # An older summer serves for the yellow line alone, and only if asked for. The one that shows half of the ground is part of its year.
     older = read("roads.json")["paint"].get("older", [])
     assert [Path(p).stem for p in older] == (["aerial_fine_2012"] if road.side == "right" else []) == [p.stem for p in folder.glob("aerial_fine_*.json")], ("which summers", older)
