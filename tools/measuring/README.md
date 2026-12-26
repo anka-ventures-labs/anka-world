@@ -9,6 +9,7 @@
 | `ground.py` | A published height model, over the network | Heights of land and seabed on the place's own grid, and the distance to the water's edge |
 | `aerial.py` | Aerial and satellite photographs, over the network | One picture on the place's own metres. Open sea that nobody photographed takes the colour of the water beside it |
 | `along.py` | An aerial photograph and the line of a road | The road pulled straight with a ruler, and what you mark on it as places: parked cars, posts, gates |
+| `shadow.py` | Where something stands and where its shadow ends, and the day of the flight | How high it is: lamps, masts, walls, poles |
 | `kerbside.py` | The same of 0.3 m a pixel or finer, and how far out the kerbs are | Every car parked along them: place, length, colour |
 | `scattered.py` | An aerial photograph of 0.3 m a pixel or finer, and outlines of plain ground on it | What lies and stands about there: parasols, towels, boards, people, with place, size, turn and colour |
 | `relief.py` | The height and normal pictures of one scanned surface | Its relief in metres, for [sand](../../addons/anka_world/shore/README.md) or any ground |
@@ -53,6 +54,16 @@ python3 -m tools.measuring.along plan.json parked.json         # as places: {"at
 4. Leave out who is driving, and what stood there only that day, such as a queue at roadworks.
 
 `addons/anka_world/streets/lot_cars.gd` sets such cars down with `beside(rows, "res://assets/cars", town.footing)`. The starter does it when `game/data/parked.json` is there.
+
+## How high what stands there is
+
+```sh
+python3 -m tools.measuring.shadow 34.036 01-28 0,0 -5.6,11.5       # latitude, day, foot and end of the shadow in metres east and north
+```
+
+A photograph from above shows a mast as a dot and its shadow as a drawing of it: how many arms, how far out the lamp hangs, how high. The way that the shadow points tells the hour, so only the day has to be known.
+On 28 January 2025 seven shadows along four kilometres of road agreed on the hour within 40 minutes, and the lamps came out 6.8 to 9 m high. The road authority's own drawing then said which of its lamps that is: take the drawing's size, and
+the shadow for which drawing it is.
 
 ## Hundreds of cars along a kerb
 

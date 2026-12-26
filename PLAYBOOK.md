@@ -111,6 +111,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | People | Skin, hair, eyes and cloth shading, maps from a character's own textures, baked shade and garments cut to the body | Licensed characters, a map spec per character, clothing measurements and colours, animation and behaviour |
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
+| Lights and crossings | Masts, heads, walk signs and buttons in the sizes of a road authority, their timing, hundreds of street lamps, people who press the button and cross with recorded steps. See [streets](addons/anka_world/streets/README.md) | Where they stand and how far their arms reach, the speed of the road, the ways that people come |
 | Houses and their fronts | Walls of cells with windows, garages, balconies, roofs and rooms behind the glass, thousands at once, names over the shops, light from lit windows on the street (`fronts/glow.gd`), and bodies with roofs out of a laser survey. See [fronts](addons/anka_world/fronts/README.md) and [tools/houses](tools/houses/README.md) | Outlines, points, an aerial photograph, a style for the place |
 | Open country | Hills, coast, sea and roads graded into surveyed ground, an arch bridge and a rock shed from their measures, trees and scrub where a laser saw them, ranges as far as one sees, waterfalls, and the air before them. See [tools/landscape](tools/landscape/README.md) | The box, addresses of the surveys, which plants grow there, measures of the bridge, the sea's level and swell |
 | Long roads | A road cut into stretches with all their plans written by a tool, read while one drives, and a world whose zero moves along so that nothing shakes. See [onward](addons/anka_world/onward/README.md) | The numbers of the road, the first stretch made with care, the ids of the others |
@@ -260,6 +261,14 @@ After fires and storms NOAA flies such photographs and gives them away. Look the
 3. Bind the sheet with `addons/anka_world/streets/worn.gd`. The stones come from a scan **without** cracks; whatever is dark in the sheet is there once.
 4. Set the tone of lanes, paint, pavement and yards by their ratios in that photograph, all of them together. Lighten the lanes alone and the car park beside them is wrong.
 5. Look at it in rain and by night as well, and at both ends, where the sheet is mirrored.
+
+### Lights, lamps and who crosses
+
+1. Find every mast, lamp and signal head on the same straightened picture. Each is a dot with a shadow that draws it: arms, heads, height ([shadow.py](tools/measuring/README.md#how-high-what-stands-there-is)).
+2. Take the sizes from the road authority's standard drawings, which most publish, into `streets/signal_standards.json`. The shadow tells which drawing applies. Copy numbers, not drawings.
+3. `streets/signals.gd` draws them, `streets/signal_clock.gd` times them, `roadside/lamps.gd` lights the road with hundreds of lamps, `people/crossers.gd` brings the people who make the light change.
+4. Tell everything that drives: traffic, the car that drives by itself, and whatever frees a car that is stuck. A red light looks like being stuck.
+5. Write down what the picture does not show: the symbol on a sign, the timing, whether a post without an arm has a button.
 
 ### Ordinary houses
 

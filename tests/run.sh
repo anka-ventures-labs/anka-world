@@ -205,6 +205,7 @@ else
   echo 'SKIP character maps and the look of photographs: numpy and Pillow are not installed'
 fi
 python3 tests/polyhaven.py
+python3 tests/shadow.py
 if python3 -c 'import numpy, scipy, PIL' 2>/dev/null; then
   python3 tests/relief.py
   python3 tests/sprigs.py

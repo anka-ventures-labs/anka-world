@@ -70,7 +70,13 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Metres along a bend are not metres.** Laid out along the road, stalls 2.7 m apart are 1.7 m apart on the inside of a sharp curve, and every check that was done on the plan said they were free. Lay out along the road, but measure what has to fit in the world.
 - **Who opens a gate meets what was behind it.** Poles without a body had stood at the back of the pavement since the beginning, and nobody could get there. With yards behind it one walks through them. When ground becomes open, ask of everything on it whether it is solid.
 
+- **Two things oddly close together: ask the photograph again.** A lamp on a sign's mast stood two metres from a lamp post. The picture had one lamp there, on the post. A list that was read once has mistakes that show only when it is built.
+
 ## Motion and feel
+
+- **Take the way from the recording as well.** A walk on the spot, moved at an even speed, slides: a body goes faster and slower within each step. With the metres of every frame kept, the foot on the ground stays within a few centimetres.
+- **A new rule for traffic is a new kind of standing still.** The car that drives by itself crept through its first red light: what frees a stuck car took waiting for being stuck. Look for everything that watches for a car that does not move.
+- **Work out braking from the line, not from the car before.** A light treated as a standing car made drivers crawl up to it from a hundred metres away. An even braking to the line, begun half a second early, looks like a person.
 
 - **Between two frames blend points, not a turn and a way.** Where a bone's turn is told about the feet, half a turn with half a way throws the hand aside: 22 cm here, unseen in still pictures of whole frames. Look between the frames too.
 - **Look at how a recorded motion begins and ends.** Motions of one set are said to share a stance, and one of them held a hand 79 degrees off it. Measure that for every bone, and lead over the ends.
