@@ -11,6 +11,9 @@ that build.py leaves the ground below as it is. Do this after straighten.py and 
   roads      which `highway` values, ["primary"]
   inventory  a file with the inventory's rows. It is fetched if it is not there
 
+Where the map has a bridge end over the slope below its bank, as many a line drawn from the air does, it is made longer along the road, up to 25 m, and the road shorter: that goes into the corrections as well,
+as `lines` and `move`. Otherwise the road would dive down that slope and come up again.
+
 A bridge with a plan of its own that names its way stays with that one: *_bridge.json in FOLDER without "made". So do arches, trusses and hanging bridges, which are named for you to
 measure: nobody would know Bixby Creek Bridge by its number of spans. What is reckoned and not known says every plan in `about`: the depth of beams from their span, which span is the
 long one (over the lowest ground), columns and railings from the year.
@@ -23,6 +26,7 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
+import shapely.ops
 from shapely.geometry import LineString, Point
 
 from .town import Map
@@ -35,6 +39,8 @@ MADE = "atum-world tools/streets/crossings"
 # The kinds of its item 43B that are a deck on beams, and how deep one is for its span. A slab has none.
 KINDS = {"01": ("slab", 1 / 22), "02": ("beams", 1 / 20), "03": ("beams", 1 / 20), "04": ("tee beams", 1 / 15), "05": ("a box of beams", 1 / 22), "06": ("a box of beams", 1 / 22), "22": ("tee beams", 1 / 18)}
 STEP = 1.0
+# How far from the end that the map gives it a bridge may have its bank, and how steep no road is.
+REACH, STEEP = 25, 0.2
 
 
 def inventory(box):
@@ -59,12 +65,70 @@ def along(line):
     return s, np.array([line.interpolate(v).coords[0][:2] for v in s])
 
 
+def short(line, ground):
+    """How many metres of a road, from the end of a bridge on, still hang over the slope below the bank. 0 if it ends on one, None if there is none as far as it is looked for."""
+    long = min(int(line.length), REACH + 8)
+    g = ground(np.array([line.interpolate(t).coords[0][:2] for t in range(long + 1)]))
+    for t in range(long - 7):
+        # Eight metres like a road, and the first of them as high as the others say. At the rim of a bank the ground of a survey is already rounded off.
+        bend = np.polyfit(np.arange(2, 9), g[t + 2:t + 9], 1)
+        if abs(bend[0]) < STEEP and np.abs(g[t + 2:t + 9] - g[t:t + 7]).max() / 2 < STEEP + 0.05 and bend[1] - g[t] < 0.12: return t
+    return None
+
+
+def reaching(town, ways, ground):
+    """The lines of these bridges and of the roads that they join, from bank to bank: what goes into `lines` and `move` of the corrections, and what there is to say."""
+    joined = {}
+    for w, nodes in town.ways.items():
+        if "highway" in town.tags.get(w, {}):
+            for n in set(nodes): joined.setdefault(n, set()).add(w)
+    lines, moved, told = {}, {}, []
+    spots = lambda w: lines.get(w) or [tuple(town.at[n]) for n in town.ways[w]]
+    def plain(w, node):
+        """On the ground, and with this end."""
+        nodes, tags = town.ways[w], town.tags[w]
+        return nodes[0] != nodes[-1] and node in (nodes[0], nodes[-1]) and tags.get("bridge", "no") == "no" and tags.get("tunnel", "no") == "no" and all(n in town.at for n in nodes)
+    for way in ways:
+        for k in (0, -1):
+            node = town.ways[way][k]
+            others = joined[node] - {way}
+            if len(others) != 1: continue
+            other = others.pop()
+            nodes = town.ways[other]
+            if not plain(other, node) or any(n not in town.at for n in town.ways[way]): continue
+            line = LineString(spots(other) if node == nodes[0] else spots(other)[::-1])
+            # Maps cut roads into short pieces, and a bank is known by the road beyond it.
+            ahead, last, far = list(line.coords), other, nodes[-1] if node == nodes[0] else nodes[0]
+            while LineString(ahead).length < REACH + 8:
+                # Past a side road as well.
+                more = [w for w in joined[far] - {last, way} if town.tags[w]["highway"] == town.tags[other]["highway"] and plain(w, far)]
+                if len(more) != 1: break
+                more = more[0]
+                on = town.ways[more]
+                ahead += (spots(more) if on[0] == far else spots(more)[::-1])[1:]
+                last, far = more, on[-1] if on[0] == far else on[0]
+            by = short(LineString(ahead), ground)
+            if by is None: told.append(f"{way}: no bank within {REACH} m of its {'first' if k == 0 else 'last'} end")
+            if not by: continue
+            # Another road that joins there would have to join the bridge.
+            if by > line.length - 1 or any(len(joined[n]) > 1 and line.project(Point(town.at[n])) < by + 1 for n in nodes if n != node) or other in town.changes.get("heights", {}):
+                told.append(f"{way}: its bank is {by} m further, but another road joins before that")
+                continue
+            part, rest = (list(shapely.ops.substring(line, *span).coords) for span in ((0, by), (by, line.length)))
+            lines[other] = rest if node == nodes[0] else rest[::-1]
+            lines[way] = part[::-1] + spots(way)[1:] if k == 0 else spots(way)[:-1] + part
+            moved[node] = part[-1]
+            told.append(f"{way}: {by} m longer, up to its bank")
+    degrees = lambda q: [round(town.plane.lon + q[0] / town.plane.east, 8), round(town.plane.lat - q[1] / town.plane.north, 8)]
+    return {w: [degrees(q) for q in line] for w, line in lines.items()}, {"node/" + n: degrees(q) for n, q in moved.items()}, told
+
+
 def deck(line, ground, above, long):
     """Where a bridge begins and ends on its line, and the height of its road at every metre of it. None if nothing is below."""
     s, p = along(line)
     low = ground(p)
     # As high as whatever lies on the ground there, seen from the air: the road, if it is the same for a while.
-    a, b = low[:3].mean(), low[-3:].mean()
+    a, b = low[0], low[-1]
     high = np.interp(s, [0, line.length], [a, b])
     if above:
         side = np.column_stack([-np.gradient(p[:, 1]), np.gradient(p[:, 0])])
@@ -88,11 +152,14 @@ def deck(line, ground, above, long):
     else:
         open_ = np.flatnonzero(gap > 0.6)
         ends = (s[max(open_[0] - 1, 0)], s[min(open_[-1] + 1, len(s) - 1)])
+    # Where it begins at the end of its line the road before it lies on the ground, and they meet.
+    for end, at, way in ((ends[0], 0, 1), (ends[1], -1, -1)):
+        if abs(end - s[at]) < 3: high = high + (low[at] - high[at]) * np.clip(1 - (s - s[at]) * way / 12, 0, 1)
     # On the banks the road lies on the ground.
-    out = np.where(s < ends[0], low, np.where(s > ends[1], low, high))
+    out = np.where(((s >= ends[0]) & (s <= ends[1])) | (gap > 0.6), high, low)
     for end, way in ((ends[0], -1), (ends[1], 1)):
         d = (s - end) * way
-        near = (d >= 0) & (d < 12)
+        near = (d >= 0) & (d < 12) & (gap <= 0.6)
         out[near] = high[near] + (low[near] - high[near]) * d[near] / 12
     return ends, s, p, out, gap
 
@@ -166,11 +233,16 @@ def crossings(given, home, out):
     # What an earlier run found goes first.
     heights, decks = ({w: v for w, v in changes.get(k, {}).items() if w not in changes.get("crossings", [])} for k in ("heights", "decks"))
     told, made = [], []
+    kinds = given.get("roads", ["primary"])
+    ways = [w for w, tags in sorted(town.tags.items()) if w.startswith("way/") and tags.get("highway") in kinds and tags.get("bridge", "no") != "no" and w not in own and len(town.line(w)) > 1 and LineString(town.line(w)).length >= 6]
+    lines, moved, longer = reaching(town, ways, ground)
+    if lines:
+        changes["lines"], changes["move"] = changes.get("lines", {}) | lines, changes.get("move", {}) | moved
+        town = Map(folder / "map.osm", changes)
+        town.place(json.loads((folder / "map.json").read_text())["box"])
     halves = json.loads((folder / "rules.json").read_text()).get("widths", {}) if (folder / "rules.json").exists() else {}
-    for way, tags in sorted(town.tags.items()):
-        if not way.startswith("way/") or tags.get("highway") not in given.get("roads", ["primary"]) or tags.get("bridge", "no") == "no" or way in own: continue
-        line = LineString(town.line(way))
-        if line.length < 6: continue
+    for way in ways:
+        tags, line = town.tags[way], LineString(town.line(way))
         name = way.replace("/", "_")
         def off(row): return line.distance(Point(town.plane.metres(*row["at"])))
         # Less than 4 metres wide is for feet.
@@ -194,7 +266,7 @@ def crossings(given, home, out):
         told.append(f"{way}: number {row['number'] or '?'} over {row['over'] or '?'}, {row['year'] or '?'}, {ends[1] - ends[0]:.0f} m long, up to {gap.max():.1f} m over the ground")
     changes["heights"], changes["decks"], changes["crossings"] = heights, decks, made
     (home / given["changes"]).write_text(json.dumps(changes) + "\n")
-    return told
+    return told + longer
 
 
 if __name__ == "__main__":

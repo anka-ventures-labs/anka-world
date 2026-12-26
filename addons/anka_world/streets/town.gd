@@ -18,7 +18,7 @@ const Threads := preload("../threads.gd")
 const Heights := preload("../landscape/heights.gd")
 # Plain and honest, until a place brings its own surfaces.
 const PLAIN := {
-	"road": Color(0.16, 0.16, 0.165), "pavement": Color(0.42, 0.41, 0.39), "path": Color(0.45, 0.42, 0.37), "kerb": Color(0.5, 0.49, 0.47),
+	"road": Color(0.16, 0.16, 0.165), "concrete_road": Color(0.4, 0.39, 0.36), "pavement": Color(0.42, 0.41, 0.39), "path": Color(0.45, 0.42, 0.37), "kerb": Color(0.5, 0.49, 0.47),
 	"ground": Color(0.36, 0.33, 0.28), "grass": Color(0.17, 0.23, 0.09), "wood": Color(0.13, 0.17, 0.07), "sand": Color(0.62, 0.54, 0.4),
 	"water": Color(0.05, 0.09, 0.1), "wall": Color(0.62, 0.57, 0.49), "roof": Color(0.36, 0.3, 0.27), "zebra": Color(0.72, 0.72, 0.7),
 	"line_centre": Color(0.72, 0.72, 0.7), "line_lane": Color(0.72, 0.72, 0.7), "line_stop": Color(0.72, 0.72, 0.7)}

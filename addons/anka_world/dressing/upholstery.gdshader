@@ -7,6 +7,7 @@ shader_type spatial;
 // mirror. The sun comes from the scene, with its shadows,
 // and at night by the car's own light lines and screen. All in body metres.
 render_mode cull_disabled;
+#include "bent.gdshaderinc"
 #include "../interior/windows.gdshaderinc"
 #include "../lamplight.gdshaderinc"
 uniform vec3 pigment : source_color = vec3(.1);
@@ -55,6 +56,11 @@ varying vec3 facing;
 void vertex() {
 	at = VERTEX + place;
 	facing = NORMAL;
+	if (bends) {
+		vec3 there = at;
+		bend(there, NORMAL, 1.);
+		VERTEX = there - place;
+	}
 }
 
 void fragment() {

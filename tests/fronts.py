@@ -1,4 +1,5 @@
 # Fronts from an invented quarter: a row of brick houses on a slope beside a canal, and a glass slab with a yard inside it, turned.
+#   python3 tests/fronts.py WORK TOWN ...   only gives fronts to towns that tests/streets.py has made there
 #   python3 tests/fronts.py WORK   writes WORK/fronts-a, WORK/fronts-b and WORK/fronts-styles.json for tests/anka_fronts.gd
 import json
 import math
@@ -29,7 +30,7 @@ STYLES = {
         "ribbed": {"back": "blind", "ribs": 3, "rib": 0.3, "rib_wide": 1.7, "capital": 0.3, "cornice": 0.3},
         "stall": {"left": 0.2, "right": 0.2, "head": 1.0, "deep": 0.2, "awning": 1.2, "hood": 0.14, "hood_out": 1.2, "arms": 0.35},
         "sheet": {"left": 0.2, "right": 0.2, "head": 1.2, "deep": 0.2, "course_at": 2.4, "course_high": 0.15, "course_out": 1.2, "course_slot": "frame", "arms": 0.35},
-        "lean to": {"body": "lean"}, "panels": {"left": 0.2, "right": 0.2, "head": 0.4, "deep": 0.1, "back": "shutter", "slats": 0.5}, "attic": {"body": "mansard"}, "eye": {"body": "dormer"}},
+        "lean to": {"body": "lean"}, "panels": {"left": 0.2, "right": 0.2, "head": 0.4, "deep": 0.1, "back": "shutter", "slats": 0.5}, "attic": {"body": "mansard"}, "eye": {"body": "dormer"}, "tent": {"body": "cone"}},
     "usual": "terrace",
     "styles": {
         "terrace": {"storey": 2.9, "palettes": ["red"], "unit": 5.0, "face": "wide",
@@ -135,4 +136,16 @@ def main(work):
     print("PASS fronts of two quarters")
 
 
-if __name__ == "__main__": main(sys.argv[1])
+def dress(work, towns):
+    """Fronts for towns of tests/streets.py, for tests/anka_ruins.gd and to play in: WORK/dressed/fronts-styles.json and a folder for each town, with its styles."""
+    out = Path(work) / "dressed"
+    out.mkdir(exist_ok=True)
+    (out / "fronts-styles.json").write_text(json.dumps(STYLES))
+    for name in towns:
+        bake(Path(work) / name, STYLES, {}, out / name)
+        (out / name / "styles.json").write_text(json.dumps(STYLES))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 2: dress(sys.argv[1], sys.argv[2:])
+    else: main(sys.argv[1])

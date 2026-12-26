@@ -60,6 +60,7 @@ One dictionary, usually a JSON file:
 | `quoin` | Corner stones, long and short by turns |
 | `awning`, `awning_drop` | Cloth over a shop in the stripes of slot 27, on arms |
 | `rail: "iron"`, `bracket` | Bellied bars every 0.13 m, and stones under the slab |
+| `body: "cone"` | The pointed roof of a round house, from the middle of its square to a circle that fills it |
 | `body: "mansard"`, `"dormer"` | A steep roof with `inset` below and `inset_deep` above, and a window in it. In `roof` of a style `"every": 3.0` sets one for each three metres of the front |
 
   Near by these are geometry with a shadow. As a strip far off they are drawn into the quad, with the shade below them, at no cost in triangles. `dry_coast` has `palazzo` as an example.
@@ -91,6 +92,11 @@ fronts.open_shops(0.85, 0.3)                         # the share of shutters tha
   without being linear. It stays off for places that chose their paint by eye with it. Turn it on in new ones.
 - What the years do to a wall is said once, in `architecture/wall.gdshaderinc`, for this module and for buildings of their own.
 - A `shutter` whose `room` is deeper than 7 m has a shop behind it when it is up.
+
+## Walls that break
+
+`breaks = true` before `setup()` is for `streets/ruins.gd`: `open(place, size)` leaves a stretch of wall out of the picture, 64 at the most, `seen(place, size)` says what colour it had and where its windows were, and `raze(outline)` takes a whole house away. The shaders then throw
+pixels away, which costs a graphics card something everywhere, so it is off. What it costs was not measured.
 
 ## Limits
 

@@ -4,6 +4,7 @@ extends MultiMeshInstance3D
 ##   var foot := Foot.new()
 ##   foot.plant(Foot.upright(0.08, 4.0), poses)                      # radius and height, metres. Origins where they meet the ground, their own up away from it
 ##   foot.plant(Foot.upright_as(mesh), poses)                        # or measured on what stands there
+##   for one in Foot.feet_of(mesh): foot.plant(one[0], poses.map(func(p): return p * one[1]))   # or whatever it stands on, square or thin
 ##   foot.follow(eye)                                                # every frame: a town has thousands, and only those a few steps away are drawn
 ##
 ## Vehicles have theirs already: one alone is Foot.one(numbers), and vehicles/distant.gd writes its own rows with kind().
@@ -97,6 +98,47 @@ static func upright_as(mesh: Mesh, part := "") -> Dictionary:
 	var thick := 0.0
 	for p in ring: thick += middle.distance_to(p) / ring.size()
 	return upright(thick, high)
+
+
+## Something square that stands flat on the ground, such as a booth or a cabinet: width, height and depth.
+static func block(size: Vector3) -> Dictionary:
+	return {"half_size": Vector2(size.x, size.z) * 0.5, "heights": Vector2(0.0, size.y), "rim": clampf(size.y * 0.7, 0.25, 1.6), "axles": Vector2.ONE * 1e3}
+
+
+## Whatever a thing stands on, measured where it leaves the ground: [numbers, where that is], one for a booth, two for a bench on two feet, four for a shelter on four posts.
+static func feet_of(mesh: Mesh) -> Array:
+	var high := mesh.get_aabb().end.y
+	var cut := minf(0.08, high * 0.5)
+	var parts: Array[Rect2] = []
+	for s in mesh.get_surface_count():
+		var data := mesh.surface_get_arrays(s)
+		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var order: PackedInt32Array = data[Mesh.ARRAY_INDEX] if data[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
+		for i in range(0, order.size(), 3):
+			var line := PackedVector2Array()
+			for k in 3:
+				var a := points[order[i + k]]
+				var b := points[order[i + (k + 1) % 3]]
+				if (a.y < cut) == (b.y < cut): continue
+				var p := a.lerp(b, (cut - a.y) / (b.y - a.y))
+				line.append(Vector2(p.x, p.z))
+			if line.size() < 2: continue
+			var one := Rect2(line[0], Vector2.ZERO).expand(line[1])
+			# With all that it touches it is one foot.
+			var k := 0
+			while k < parts.size():
+				if not parts[k].grow(0.03).intersects(one, true):
+					k += 1
+					continue
+				one = one.merge(parts[k])
+				parts.remove_at(k)
+				k = 0
+			parts.append(one)
+	var out := []
+	for one in parts:
+		var thin := maxf(one.size.x, one.size.y) < 0.14
+		out.append([upright(maxf(one.size.x, one.size.y) * 0.5, high) if thin else block(Vector3(maxf(one.size.x, 0.02), high, maxf(one.size.y, 0.02))), Transform3D(Basis(), Vector3(one.get_center().x, 0, one.get_center().y))])
+	return out
 
 
 ## The dark of one thing alone, for whoever moves by itself.

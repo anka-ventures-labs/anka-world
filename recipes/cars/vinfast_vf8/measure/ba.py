@@ -8,7 +8,8 @@ from scipy.optimize import least_squares
 from scipy.sparse import csr_matrix
 from scipy.optimize._numdiff import group_columns
 from scipy.spatial.transform import Rotation
-sys.path.insert(0,'/home/user/atum-world/tools')
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[4]/'tools'))
 from vehicles.photos import Camera,_calm
 SIZE=dict(g1=(1920,1080),g2=(1920,1080),g3=(1920,1080),g5=(1920,1080),g7=(1920,1080),n1=(1920,1283),n2=(1920,1284),n3=(1920,1132),n4=(1920,1081),ofq=(2259,1226),os=(1240,506),of=(679,558),cs=(1491,565),ct=(2021,1134))
 SIZE['or']=(590,506)

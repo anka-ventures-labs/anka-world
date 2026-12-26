@@ -74,14 +74,15 @@ float open_sky(vec2 p) {
 	return open;
 }
 
-// How much of it counts at this height over the level where it stands, and not on its own wheels.
-float counts(vec3 p) {
-	float much = smoothstep(LEVELS.x, LEVELS.y, p.y) * (1. - smoothstep(LEVELS.z, LEVELS.w, p.y));
+// How much of it counts at this height over the level where it stands.
+float counts(vec3 p) { return smoothstep(LEVELS.x, LEVELS.y, p.y) * (1. - smoothstep(LEVELS.z, LEVELS.w, p.y)); }
+
+bool own_wheel(vec3 p) {
 	for (int i = 0; i < 2; i++) {
 		vec2 to = vec2(p.z - axles[i], p.y - wheel.x);
-		if (p.y > .02 && abs(abs(p.x) - track) < wheel.y && dot(to, to) < wheel.x * wheel.x * 1.06) much = 0.;
+		if (p.y > .02 && abs(abs(p.x) - track) < wheel.y && dot(to, to) < wheel.x * wheel.x * 1.06) return true;
 	}
-	return much;
+	return false;
 }
 
 void vertex() {
@@ -135,7 +136,9 @@ void fragment() {
 	slope *= sign(dot(slope, there)) * -1.;
 	bool steep = dot(slope, level) < .6 * length(slope);
 	// The underside of a deck is no ground.
-	if (dot(slope, level) < -.6 * length(slope)) discard;
+	if (dot(slope, level) < -.6 * length(slope) || (dot(slope, level) < .95 * length(slope) && own_wheel(own(there)))) much = 0.;
+	// Level ground is as high in the next pixel, however flat one looks along it.
+	bool uneven = steep || abs(dot(dFdx(there), level)) + abs(dot(dFdy(there), level)) > .01;
 	if (much > 0. && steep) {
 		// The face of a kerb has air over it. Anything that goes on upwards is no ground.
 		vec4 over = PROJECTION_MATRIX * vec4(there + level * .27, 1.);
@@ -145,27 +148,35 @@ void fragment() {
 	}
 	// Where several samples make a pixel, their depth is the mean of a wheel and the road far behind it, or of a kerb and the road, which is neither: at such a rim the pixels next to it say more.
 	float ahead = there.z;
-	if (steep || much <= 0.) {
+	if (uneven || much <= 0.) {
 		vec3 way = normalize(VERTEX), found = vec3(-1e6);
+		float best = 0.;
 		vec2 texel = 1. / vec2(textureSize(depth, 0));
 		for (int k = 0; k < 8; k++) {
 			if (k == 4 && (much > .99 || found.z > -1e5)) break;
 			int i = k & 3;
 			vec2 aside = vec2(float(i & 1) * float(i - 2), float(1 - (i & 1)) * float(i - 1)), uv = SCREEN_UV + texel * aside * (k < 4 ? 1. : 2.);
 			vec3 next = drawn(uv, INV_PROJECTION_MATRIX);
-			if (counts(own(next)) <= 0.) continue;
+			float here = counts(own(next));
+			if (here <= 0.) continue;
+			// What rises from one pixel to the next is no ground, and by the car's own wheel only what is level is none of it.
+			vec3 on = drawn(uv + texel * vec2(0., aside.y == 0. ? 1. : aside.y), INV_PROJECTION_MATRIX) - next;
+			float rises = abs(dot(on, level)) / max(length(on), 1e-6);
+			if (rises > .3 && own_wheel(own(next))) continue;
 			if (much > .99) {
 				// Ground itself, and of two grounds the one in front has to pass.
 				ahead = max(ahead, next.z);
 				continue;
 			}
-			if (next.z < found.z) continue;
-			// What rises from one pixel to the next is no ground.
-			vec3 on = drawn(uv + texel * vec2(0., aside.y == 0. ? 1. : aside.y), INV_PROJECTION_MATRIX) - next;
-			if (abs(dot(on, level)) < .5 * length(on)) found = next;
+			// The road under a sill, not the sill, and of two grounds the one in front.
+			if (here < best - .01 || (here < best + .01 && next.z < found.z)) continue;
+			if (rises < .5) {
+				found = next;
+				best = here;
+			}
 		}
 		float down = dot(way, level);
-		if (found.z > -1e5 && down < -.004) {
+		if (best > much && down < -.004) {
 			there = way * dot(found, level) / down;
 			ahead = max(there.z, found.z);
 			much = counts(own(there));

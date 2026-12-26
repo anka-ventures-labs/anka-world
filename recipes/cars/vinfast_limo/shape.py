@@ -17,7 +17,9 @@ WORK = Path(os.environ.get("WORK", ".")); A = np.array
 measured = lambda n: json.loads((HERE / "measured" / (n + ".json")).read_text())
 L = {k: A(r["at"]) for k, r in measured("lines").items()}; M = {k[:-2]: A(p) for k, p in measured("points").items() if k.endswith("_r")}; K = survey.load(HERE / "measured/cameras.json"); T = measured("traces")
 def put(name, n=60, lo=0., hi=1., move=(0, 0, 0)): p = resample(L[name], 240); return p[np.linspace(lo * 239, hi * 239, n).astype(int)] + A(move)
-def ring(p, a, b): p = A(p, float); return CubicSpline(np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))] / np.linalg.norm(np.diff(p, axis=0), axis=1).sum(), p, bc_type=((1, a), (1, b)))
+def ring(p, a, b):
+    """By its true length at the ends too. Where it ran slower, at nose and tail, the grid was closer and gave way sooner: a soft ridge down the middle of the car."""
+    p = A(p, float); d = np.linalg.norm(np.diff(p, axis=0), axis=1); whole = d.sum(); way = lambda q: A(q, float) / np.linalg.norm(q) * whole; return CubicSpline(np.r_[0, np.cumsum(d)] / whole, p, bc_type=((1, way(a)), (1, way(b))))
 # from the middle of the nose round the corner, along the side and round to the middle of the tail, below the windows and at the roof
 LOW = ring([(0, -2.30), (.30, -2.27), (.55, -2.19), (.74, -2.05), (.85, -1.82), (.895, -1.45), (.90, -.9), (.89, 0), (.90, .9), (.90, 1.45), (.875, 1.85), (.80, 2.11), (.62, 2.29), (.32, 2.38), (0, 2.41)], (3, 0), (-3, 0))
 HIGH = ring([(0, -2.16), (.22, -2.12), (.38, -2.02), (.49, -1.85), (.55, -1.6), (.57, -1.3), (.575, -.8), (.575, 0), (.575, .8), (.575, 1.35), (.57, 1.70), (.545, 1.93), (.44, 2.06), (.24, 2.12), (0, 2.14)], (3, 0), (-3, 0))
@@ -58,7 +60,7 @@ def hull(fit=True):
     L["lb_low"] = L["lb_low"][L["lb_low"][:, 0] > .24]      # nearer to the middle it dips round the badge, and the paint does not
     f.add(L["lb_low"][::4], 2)
     for n in ("arch_f", "arch_r"): f.add(put(n, 80), 2)
-    f.add(put("belt", 90), 2); f.add(put("dlo_top", 100), 1.5); f.add(put("ditch", 60), 1.5); f.add(put("ws_side"), 1.5); f.add(put("gate_hi"), 2); f.add(put("bonnet", 80), 1.5)
+    f.add(put("belt", 90), 2); f.add(put("dlo_top", 100), 1.5); f.add(put("ditch", 60), 8); f.add(put("ws_side"), 8); f.add(put("gate_hi"), 8); f.add(put("bonnet", 80), 8); f.add(put("rg_low", 60), 6)      # another surface begins there: a gap that is off makes a step
     f.add(put("fold_lo", 50), .5); f.add(put("rg_low", 40), 2)
     for k in ("hl_t", "hl_b", "rv_hi", "rv_lo", "fh_f", "fh_r", "rh_f"): f.add(M[k] - ([.012, 0, 0] if k[1] == "h" else 0), .5)
     # Between the lines that cross nose and tail the paint runs nearly straight: left alone, the folds beside it would bulge it out by a hand's width.
@@ -76,7 +78,9 @@ def hull(fit=True):
     for x, y, z in ((0, .46, 2.392), (.17, .54, 2.383), (.16, .38, 2.380), (.40, .45, 2.350), (0, .34, 2.366), (.40, .335, 2.309), (.40, .56, 2.360), (0, .60, -2.318), (0, .45, -2.312), (0, .30, -2.306), (.40, .30, -2.268), (.40, .45, -2.268), (.62, .30, -2.175), (.62, .42, -2.190), (.76, .30, -2.06)): f.add((x, y, z), 1)
     on = lambda p: np.stack(s.drop(p)[:2], 1)
     # The ends turn within a hand's width, the doors in a metre; the frames over the windows follow their lines more freely than the doors.
-    def soft(u, y): z = LOW(np.clip(u.ravel() / LONG, 0, 1))[:, 1].reshape(u.shape); return (.02 + .98 * np.clip((np.where(z > 0, 2.05, 1.72) - np.abs(z)) / .30, 0, 1)) * np.where(y > 1.20, .3, 1) * np.where((y > .98) & (z < -.35), .15, 1)
+    # An end may bend some seven times as easily as a side, no more: at fifty times it went through every line exactly and mirrored each millimetre that those are off. The doors are ten times
+    # stiffer yet. Their gaps, handles and mouldings disagree by some millimetres, and in the photographs the paint above the folds mirrors in even bands.
+    def soft(u, y): z = LOW(np.clip(u.ravel() / LONG, 0, 1))[:, 1].reshape(u.shape); return (.15 + .85 * np.clip((np.where(z > 0, 2.05, 1.72) - np.abs(z)) / .30, 0, 1)) * np.where(y > 1.20, .3, 1) * np.where((y > .98) & (z < -.35), .15, 1) * (1 + 9 * np.clip((1.25 - np.abs(z)) / .35, 0, 1) * np.clip((1.02 - y) / .12, 0, 1))
     folds = [(on(put("lb_top")), .05, .014), (on(put("belt")), .15, .014)]; how = dict(folds=folds, centre=("u0", "u1"), stiff=STIFF, soft=soft)
     f.run("hull", s, FORCE, **how); s.F0 = Flat(s); c = press(s); P = np.concatenate(f.P); u, v = s.drop(P)[:2]; f.P = [P - s.frame(u, v)[2] * c.rise(s.F0.to(u, v))[:, None]]; f.W = [np.concatenate(f.W)]      # what was measured has the folds in it, the sheet under them has not
     return f.run("hull without its folds", s, FORCE, **how)
@@ -103,9 +107,11 @@ def hatch(fit=True):
     s = Relief(lambda u, v: (np.c_[u, v, 2.31 - .55 * (v - 1.19)], np.tile([0., .48, .877], (len(u), 1))), np.linspace(0, .72, 60), np.linspace(1.14, 1.62, 50), (0, 1.3, 0)); f = Fit()
     if not fit: return s
     e = put("gate_hi", 60, .18, .75); low = resample(L["rg_low"][np.argsort(L["rg_low"][:, 0])], 60); f.add(e, 2); f.add(low, 2)
-    e = e[np.argsort(e[:, 1])]; run = lambda y: np.interp(y, e[:, 1], e[:, 2]) - e[0, 2]   # its rows keep the bend of the lower edge
-    for y in np.linspace(1.25, 1.55, 7): f.add(np.c_[low[:, 0] * np.interp(y, e[:, 1], e[:, 0]) / low[-1, 0], low[:, 1] + (y - low[-1, 1]), low[:, 2] + run(y)], .3)
-    return f.run("hatch", s, stiff=(1e-2, 2e-2), centre=("u0",))
+    e = e[np.argsort(e[:, 1])]; run = lambda y: np.interp(y, e[:, 1], e[:, 2]) - e[0, 2]
+    # Its rows keep the bend of the lower edge, as one even bow: glass mirrors every wobble of a traced line.
+    q = np.stack([low[:, 0] ** 0, low[:, 0] ** 2, low[:, 0] ** 4], 1); even_ = q @ np.linalg.lstsq(q, low[:, 1:], rcond=None)[0]
+    for y in np.linspace(1.25, 1.55, 7): f.add(np.c_[low[:, 0] * np.interp(y, e[:, 1], e[:, 0]) / low[-1, 0], even_[:, 0] + (y - even_[-1, 0]), even_[:, 1] + run(y)], .3)
+    return f.run("hatch", s, stiff=(.1, .1), centre=("u0",))
 def load(only=None):
     """The surfaces as they were fitted last time."""
     z = np.load(WORK / "shape.npz"); out = {}

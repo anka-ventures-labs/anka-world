@@ -1,0 +1,3 @@
+"""seams_compare.py OLD.json NEW.json: what seams_seen.py wrote for two shapes, side by side, and which seams moved most."""
+import sys,json,numpy as np
+A,B=(json.load(open(f)) for f in sys.argv[1:3]); k=[q for q in A if q in B]; a,b=(np.array([X[q] for q in k]) for X in(A,B)); print(len(k),'seams in photographs, mm: middle',np.median(a[:,0]).round(1),'>',np.median(b[:,0]).round(1),'| nine tenths below',np.percentile(a[:,0],90).round(1),'>',np.percentile(b[:,0],90).round(1),'| most',a[:,0].max().round(1),'>',b[:,0].max().round(1)); j=np.argsort(-(b[:,0]-a[:,0]))[:8]; print('   moved most:',[(k[i],float(a[i,0].round(1)),float(b[i,0].round(1))) for i in j])

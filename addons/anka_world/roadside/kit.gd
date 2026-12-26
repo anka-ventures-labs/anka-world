@@ -233,34 +233,45 @@ static func lift_gate(style := {}) -> ArrayMesh:
 	return _done(s)
 
 
+# One bar of wood, 62 by 7 by 2 cm, without its ends: eight triangles, where a beach has hundreds of loungers.
+static func _slat(s: Shapes, at: Transform3D, colour: Color) -> void:
+	var c := [Vector2(-0.035, 0.011), Vector2(0.035, 0.011), Vector2(0.035, -0.011), Vector2(-0.035, -0.011)]
+	for k in 4:
+		var a: Vector2 = c[k]
+		var b: Vector2 = c[(k + 1) % 4]
+		s.skin([PackedVector3Array([at * Vector3(-0.31, a.y, a.x), at * Vector3(0.31, a.y, a.x)]), PackedVector3Array([at * Vector3(-0.31, b.y, b.x), at * Vector3(0.31, b.y, b.x)])], colour, false, [], -1.0)
+
+
 ## A lounger, its head at -Z.
 static func lounger(style := {}) -> ArrayMesh:
-	var p := {"tone": "f2f0ea", "frame": "8a6a48"}.merged(style, true)
+	var p := {"tone": "f2f0ea", "frame": "8a6a48", "slats": false}.merged(style, true)
 	var s := Shapes.new()
 	for x in [-1.0, 1.0]:
 		_box(s, Vector3(x * 0.3, 0.26, 0.15), Vector3(0.05, 0.07, 1.85), tone(p.frame, 0.7))
 		for z in [-0.6, 0.9]: _box(s, Vector3(x * 0.3, 0.12, z), Vector3(0.05, 0.24, 0.05), tone(p.frame, 0.7))
-	_box(s, Vector3(0, 0.33, 0.42), Vector3(0.62, 0.08, 1.3), tone(p.tone, 0.9), Basis.IDENTITY, 0.03)
-	_box(s, Vector3(0, 0.53, -0.48), Vector3(0.62, 0.08, 0.72), tone(p.tone, 0.9), Basis(Vector3.RIGHT, 0.65), 0.03)
+	var back := Transform3D(Basis(Vector3.RIGHT, 0.65), Vector3(0, 0.53, -0.48))
+	if p.slats:
+		# Bars of wood across, a finger apart, and two that carry those of the back.
+		for i in 14: _slat(s, Transform3D(Basis.IDENTITY, Vector3(0, 0.31, -0.18 + i * 0.094)), tone(p.tone, 0.8).darkened(0.09 * (i * 7 % 3)))
+		for i in 8: _slat(s, back * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.33 + i * 0.094)), tone(p.tone, 0.8).darkened(0.09 * (i * 5 % 3)))
+		for x in [-0.24, 0.24]: _box(s, back * Vector3(x, -0.03, 0), Vector3(0.035, 0.035, 0.74), tone(p.frame, 0.7), back.basis, 0.004)
+	else:
+		_box(s, Vector3(0, 0.33, 0.42), Vector3(0.62, 0.08, 1.3), tone(p.tone, 0.9), Basis.IDENTITY, 0.03)
+		_box(s, back.origin, Vector3(0.62, 0.08, 0.72), tone(p.tone, 0.9), back.basis, 0.03)
 	return _done(s)
 
 
-## A parasol of cloth, or of palm leaf with a steeper and ragged cone.
+## A parasol of cloth, or a hut of palm leaf: a steep cone laid in tiers on a thick post, ragged at the hem of each.
 static func parasol(style := {}) -> ArrayMesh:
 	var p := {"radius": 1.35, "high": 2.35, "drop": 0.5, "tone": "f4f1e8", "thatch": false}.merged(style, true)
+	if p.thatch: return _hut({"radius": 1.5, "high": 3.5, "drop": 1.5, "tone": "86664e", "post": 0.1, "tiers": 4}.merged(style, true))
 	var s := Shapes.new()
-	_pole(s, Vector3.ZERO, p.high, 0.025 if not p.thatch else 0.06, 0.022 if not p.thatch else 0.05, tone("e4e2dc" if not p.thatch else "7a5c3d", 0.6), 8)
+	_pole(s, Vector3.ZERO, p.high, 0.025, 0.022, tone("e4e2dc", 0.6), 8)
 	var c := tone(p.tone, 0.95)
 	var rows := []
-	var n := 8 if not p.thatch else 20
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 4
-	for r in [[0.0, 0.0], [0.5, 0.42], [1.0, 1.0], [0.985, 1.22 if not p.thatch else 1.18]]:
+	for r in [[0.0, 0.0], [0.5, 0.42], [1.0, 1.0], [0.985, 1.22]]:
 		var ring := PackedVector3Array()
-		for k in n + 1:
-			var a := TAU * k / n
-			var out: float = p.radius * r[0] * (1.0 if not p.thatch else 1.0 + 0.05 * sin(k * 7.0) * r[0])
-			ring.append(Vector3(cos(a) * out, p.high + 0.08 - p.drop * r[1], sin(a) * out))
+		for k in 9: ring.append(Vector3(cos(TAU * k / 8) * p.radius * r[0], p.high + 0.08 - p.drop * r[1], sin(TAU * k / 8) * p.radius * r[0]))
 		rows.append(ring)
 	s.skin(rows, c, true, [], -1.0)
 	var under := []
@@ -269,6 +280,50 @@ static func parasol(style := {}) -> ArrayMesh:
 		for v in row: ring.append(v - Vector3(0, 0.012, 0))
 		under.append(ring)
 	s.skin(under, c.darkened(0.25), true, [], 1.0)
+	return _done(s)
+
+
+# `high` is the tip, `drop` from there to the hem.
+static func _hut(p: Dictionary) -> ArrayMesh:
+	var s := Shapes.new()
+	_pole(s, Vector3.ZERO, p.high - 0.06, p.post, p.post * 0.9, tone("7a5c3d", 0.8), 9)
+	var c := tone(p.tone, 0.97)
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 4
+	const SIDES := 72
+	var tiers := int(p.tiers)
+	for t in tiers:
+		# Each tier hangs over the next one below it, which begins a little under its hem.
+		var top := maxf(float(t) / tiers - 0.07, 0.0)
+		var hem := float(t + 1) / tiers
+		var rows: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
+		var tints: Array[PackedColorArray] = [PackedColorArray(), PackedColorArray()]
+		for k in SIDES + 1:
+			var a := TAU * k / SIDES
+			var way := Vector3(cos(a), 0, sin(a))
+			# The last is the first again.
+			# Every second one hangs lower: the hem frays.
+			var long := 0.0 if k == SIDES else dice.randf_range(0.02, 0.085) if k % 2 else dice.randf_range(-0.035, 0.01)
+			var shade := 0.0 if k == SIDES else dice.randf()
+			if k == SIDES:
+				rows[0].append(rows[0][0])
+				rows[1].append(rows[1][0])
+				tints[0].append(tints[0][0])
+				tints[1].append(tints[1][0])
+				continue
+			rows[0].append(way * (p.radius * top + 0.02) + Vector3.UP * (p.high - p.drop * top - 0.02 * t))
+			rows[1].append(way * p.radius * (hem + long * 0.6) + Vector3.UP * (p.high - p.drop * (hem + long)))
+			# Bundles are lighter and darker, and dark where the tier above covers them.
+			tints[0].append(c.darkened(0.42 if t else 0.12))
+			tints[1].append(c.darkened(0.30 * shade).lightened(0.10 * (1.0 - shade)))
+		s.skin(rows, c, true, tints, 1.0)
+	# From below: rafters in the dark.
+	var under := []
+	for r in [[0.03, 0.03], [0.97, 1.0]]:
+		var ring := PackedVector3Array()
+		for k in 13: ring.append(Vector3(cos(TAU * k / 12) * p.radius * r[0], p.high - 0.05 - p.drop * r[1], sin(TAU * k / 12) * p.radius * r[0]))
+		under.append(ring)
+	s.skin(under, c.darkened(0.55), true, [], -1.0)
 	return _done(s)
 
 

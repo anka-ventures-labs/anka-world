@@ -30,15 +30,25 @@ python3 tools/weapons/build.py WORK OUT
 godot --path . --script tools/weapons/range.gd -- "$PWD/OUT" bolt_300wm
 ```
 
-Steel from 25 to 800 m, a wall of each surface, posts to strike, crates, windows, a brick wall, a slab and a plaster board that break, five people who feel it, wind, slow motion, and all 47 weapons on Q and E. The keys are on the screen. It makes them all ready first, 18 s on a cloud machine
+Steel from 25 to 800 m, a wall of each surface, posts to strike, crates, windows, a brick wall, a slab and a plaster board that break, five people who feel it, a car to shoot at and one that comes through (K), wind, slow motion, and all 47 weapons on Q and E. The keys are on the screen. It makes them all ready first, 18 s on a cloud machine
 and some 2.2 GB of memory; `--quick` skips that and stops for a moment at each new weapon instead. The brackets make the kick stronger or weaker: that number belongs into the
-sheet as `hold.feel`. `--break` shoots at the things that break by itself, `--people` at the people, and both fail if nothing comes of it. What a shot feels like can only be judged here, with a mouse and ears:
+sheet as `hold.feel`. `--break` shoots at the things that break by itself, `--people` at the people, `--cars` at a car and sends one through, and each fails if nothing comes of it. What a shot feels like can only be judged here, with a mouse and ears:
 
 - the kick of each gun by the brackets, the wander and the breath behind the scope (aim lying down, hold Shift),
 - the sound: one's own shot, the hit coming back from far steel, stand-ins such as the bolt and the magazine,
 - hands in motion: a bolt, a magazine, shells one by one, a row of sword blows, a thrust,
 - the stop when a blade bites, the shock of a grenade near and far, a flash,
 - skin, sleeves (G) and marks on the walls on a real graphics card, and how many frames a second.
+
+### A street whose houses break
+
+```sh
+python3 tests/streets.py WORK && python3 tests/fronts.py WORK town_right      # an invented quarter, and fronts for it
+godot --path . --script tools/weapons/range.gd -- "$PWD/OUT" launcher_rocket --quick --street WORK/town_right WORK/dressed/town_right
+```
+
+Any town by `tools/streets` will do, and without the last folder its walls are plain plaster. W A S D walks, into opened rooms too, K gets into the car beside you and out again when it stands, Space is the handbrake. Shoot rockets, throw charges, drive into walls. With `--film` it plays by itself and fails
+if no wall gives, the car stays outside, or the house stands. To be judged by eye and ear: how large holes are, how fast a house comes down, dust and noise, and how long the picture stops when it does.
 
 ## What it does
 

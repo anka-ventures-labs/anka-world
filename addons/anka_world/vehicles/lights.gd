@@ -31,6 +31,8 @@ var lit := {}
 var ticking := false
 ## Whether it goes backwards. Set it before sync().
 var back := false
+## Corners whose lamps are broken: "fl", "fr", "rl", "rr".
+var out := {}
 var _clock := 0.0
 var _own := []
 var _saloon := []
@@ -131,7 +133,7 @@ func sync(body, dt: float, awake: bool, slowing: bool, turn: int, daylight: floa
 		lit["turn-r" + side] = [3.0, AMBER] if on else ([0.0, AMBER] if "r" in _own else lit.tail)
 		lit["turn-" + side] = [3.0 if on else 0.0, AMBER]
 		for end in ["f", "r"]:
-			if glows.has(end + side): glows[end + side].visible = on
+			if glows.has(end + side): glows[end + side].visible = on and not out.has(end + side)
 	lit["in-strip"] = [0.9 if awake else 0.0, LINE]
 	if _saloon:
 		var over := smoothstep(0.05, 0.6, night) if awake else 0.0
@@ -139,8 +141,9 @@ func sync(body, dt: float, awake: bool, slowing: bool, turn: int, daylight: floa
 		body.lamplight(_saloon, Vector3(0.93, 0.97, 1.0) * SALOON.card * over)
 	for lamp in lit: body.light(lamp, lit[lamp][0], lit[lamp][1])
 	if not beam: return
-	beam.visible = burns
-	if burns: beam.light_energy = power
+	var left := (0.0 if out.has("fl") else 0.5) + (0.0 if out.has("fr") else 0.5)
+	beam.visible = burns and left > 0.0
+	if burns: beam.light_energy = power * left
 	# The cabin lights itself, by its line and screen. This is what leaves it.
 	bounce.visible = awake and not inside and night > 0.001
 	if bounce.visible:

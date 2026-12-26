@@ -51,9 +51,11 @@ if __name__ == "__main__":
     clear = ("paint", "black", "within", "net", "tint", "trim", "lens", "smoke", "windscreen", "rearscreen", "mirror")
     # A first thinning, finer than the last one, or tracing the shade takes most of an hour.
     for k in H:
-        v, n, f, _ = pack.join(H[k]); f = np.asarray(pack.thin(v, n, f, np.ones(len(v), np.float32), TOL.get(k[1], .0006) * .3, .3 if k[1] == "paint" else .05)).reshape(-1, 3); H[k] = [(v, n, f)]
+        v, n, f, _ = pack.join(H[k]); keep = pack.folds(v, n, f, 2.0) if k[1] in ("paint", "tint", "windscreen", "rearscreen") else None
+        f = np.asarray(pack.thin(v, n, f, np.ones(len(v), np.float32), TOL.get(k[1], .0006) * .3, .3 if k[1] == "paint" else .05, lock=keep)).reshape(-1, 3); H[k] = [(v, n, f)]
     print("traced from", sum(len(m[0][2]) for m in H.values()), "triangles")
-    pack.write(H, str(out), error=TOL, usual=.0006, turn=dict(dict.fromkeys(clear, .05), paint=.3, trim=.08, black=.08, within=.004, rubber=.01, net=.01), tone={"paint": .003, "black": .0008, "trim": .0008, "rubber": .0004, "rimdark": .0004}, rounded=CURVED,
+    pack.write(H, str(out), error=TOL, usual=.0006, turn=dict(dict.fromkeys(clear, .05), trim=.08, black=.08, within=.004, rubber=.01, net=.01), tone={"paint": .003, "black": .0008, "trim": .0008, "rubber": .0004, "rimdark": .0004}, rounded=CURVED, mirrors={"paint": dict(edge=1), "tint": {}, "windscreen": {}, "rearscreen": {}},      # its rims turn in few big steps: thinned lightly they would drag their directions 2 cm into the face
+       
         shade=dict(clear=GLASS, ground=[-.93, -2.2, .93, 2.15], alone=["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"], samples=int(os.environ.get("SAMPLES", 64))), kept=kept, tmp=str(WORK / "bake-body"))  # fmt: skip
     V = np.vstack([m[0] for ms in H.values() for m in ms]); lo, hi = V.min(0), V.max(0); body = np.vstack([m[0] for (p, f), ms in H.items() for m in ms if p == "body" and f in ("trim", "paint")]); wide = body[(np.abs(body[:, 2] + .6) > .35) | (body[:, 1] < 1.05)]
     S = dict(version=1, id="vinfast_vf6", units="metres, X right, Y up, -Z forward, origin on the ground between the axles", size=[round(float(hi[2] - lo[2]), 3), round(float(2 * wide[:, 0].max()), 3), round(float(hi[1]), 3)], ends=[round(float(-lo[2]), 3), round(float(hi[2]), 3)])

@@ -3,13 +3,13 @@
  "id": "vinfast_minio",
  "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
  "size": [
-  3.139,
+  3.124,
   1.546,
   1.623
  ],
  "ends": [
-  1.578,
-  1.561
+  1.567,
+  1.557
  ],
  "parts": {
   "wheel-fl": {
@@ -237,7 +237,7 @@
    "center": [
     0,
     0.47,
-    -1.566
+    -1.561
    ],
    "size": [
     0.52,
@@ -250,7 +250,7 @@
    "center": [
     0,
     0.43,
-    1.558
+    1.536
    ],
    "size": [
     0.33,

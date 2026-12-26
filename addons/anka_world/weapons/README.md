@@ -20,7 +20,8 @@ data sheet, 47 of them in `sheets/`. Models are made with [tools/weapons](../../
 | `trail.gd` | The smoke a rocket leaves behind |
 | `moves.gd` | Every working part of a model, moved to match the action, by tracks in the sheet |
 | `thrown.gd` | Grenades, launched rounds and rockets: arcs, bounces, rolling, sticking, fuses, thrust, and the arc for an aiming line |
-| `blast.gd` | Who is reached by a blast and how much cover helps, and whom a flash blinds |
+| `lands.gd` | What comes of a shot, a blade or a grenade: whoever is hit feels it, a mark is left, it is heard. Connect your weapons to this |
+| `blast.gd` | Who is reached by a blast and how much cover helps, the pieces that a grenade throws, and whom a flash blinds |
 | `burst.gd`, `burst.gdshader` | How it looks: flash, fireball, dust, smoke that hides |
 | `blade.gd`, `swings.json` | Swings of knives, swords, clubs, poles and pairs: rows that chain, what they strike, guard and parry |
 | `flash.gd`, `flash.gdshader` | The flash at the muzzle and its light, for one frame |
@@ -201,6 +202,24 @@ What a gun is follows from `feed`: `tube` (one round after the other, broken off
 To reload by itself, listen to `ran_dry`. While `fired` goes out a self-loading gun, a revolver or a launcher is still busy and refuses. For a saved game `gun.saved()` and `gun.restore(data)` keep rounds, spent cases,
 the selector and a bolt that stayed back. Connect methods, not lambdas that hold the gun or the blade: those would never be freed.
 
+### Where it lands
+
+```gdscript
+var lands := Lands.new()
+add_child(lands)
+lands.impact = impact; lands.report = report; lands.walls = layer_of_what_breaks
+flight.struck.connect(lands.shot)
+blade.struck.connect(lands.cut); blade.began.connect(func(_kind, _index): lands.swing())
+window.broke.connect(lands.broke)
+lands.landed.connect(func(blow, came, surface): ...)   # points, blood, who did it
+```
+
+It knows neither people nor walls nor cars. [blow.gd](../blow.gd) says how whatever is hit is told, and [matter.json](../matter.json) what it can be made of. Something of your own feels blows with
+`Blow.feel(body, me)` and a function `struck(blow)`. For towns and cars that stop bullets see `solid.gd` and `hulls.gd` in [streets](../streets/README.md).
+
+A fragmentation grenade throws 1,200 pieces, a ray for each: 4.7 ms once on the cloud machine, 11 among a hundred parked cars. Of those that land 24 leave a mark, by chance, at most 8 on one body. In twenty throws among standing men nearly all were out of action at 5 m, a quarter at 14 and nobody at 17. Published
+are 5 m lethal and 15 m dangerous, and neither was used to choose the pieces.
+
 ### Thrown and launched
 
 ```gdscript
@@ -211,11 +230,12 @@ thrown.lost.connect(func(item): free_the_model_of(item))
 model.global_transform = item.place                                                             # each frame
 thrown.went_off.connect(func(item, at, normal):
 	var look := Burst.new(sheet.burst); add_child(look); look.go(at, normal)
-	for hit in Blast.reach(space, at + normal * 0.05, sheet.blast, bodies_mask): hurt(hit.collider, hit.share))
+	lands.bang(sheet, at, normal))                     # or Blast.reach() and Blast.fragments() for whoever wants to say themselves who is hurt
 var arc := thrown.path(hand.global_transform, aim, sheet.throw, 2.0, space, [me.get_rid()], my_velocity, eye.global_position)   # an aiming line, not every frame
 ```
 
-`throw` fields: `speed`, `up`, `radius`, `bounce`, `grip`, `roll`, `fuse`, `impact {arm}`, `sticks`, `thrust {push, delay, time}`, `drag`, `nose`, `axis`, `stays`. `blast`: `core`, `radius`, `behind`.
+`throw` fields: `speed`, `up`, `radius`, `bounce`, `grip`, `roll`, `fuse`, `impact {arm}`, `sticks`, `thrust {push, delay, time}`, `drag`, `nose`, `axis`, `stays`. `blast`: `core`, `radius`, `behind`. `breaks` is what a wall feels: J at one
+metre. What bursts has `fragments` {many, mass, speed, slows} and `pressure`, the wave without them: `blast` is then for a game that wants one radius for all of it.
 Each script's head explains them. A launcher has `feed` and `throw`: its `Round` flies as a thrown item. Sheets also name sounds: `sound` (the shot or the bang),
 `shot` (a launcher's), `loop` (while smoke pours), and `behind` is a rocket's burst `away` metres behind the node `Vent`. What lies or sticks rides lifts and trucks. `thrown.drop(item)` when one is picked up or its smoke is over; above
 `thrown.most`, 64, the oldest dud or can that went off goes by itself, even if a can still smokes, but never one that can still go off, and `lost` says so. For a flash call `Blast.dazzle` and not `reach`. `burst.veil(eye, target)` says how much smoke hides.

@@ -25,7 +25,7 @@ if __name__ == "__main__":
     if fast: np.savez(WORK / "bake-none-open.npz", none=np.zeros(1))
     H = pickle.load(open(WORK / "body.pkl", "rb")); info = json.loads((WORK / "body.json").read_text())
     tol = dict(paint=.00025, roof=.00025, rubber=.0009, metal=.0006, rimdark=.0005, trim=.0005, black=.0006, within=.003, chrome=.0004, gloss=.0004, tint=.0005, windscreen=.0004, rearscreen=.0004, lens=.0006, tail=.0004, brake=.0004, silver=.0004, drl=.0004, reflector=.0004)
-    count = pack.write(H, str(WORK / "body.glb"), error=tol, turn=dict.fromkeys(("paint", "roof", "gloss", "tint", "windscreen", "rearscreen", "black"), .02), tone=dict(paint=.003, roof=.003, black=.0015, trim=.001), rounded=CURVED,
+    count = pack.write(H, str(WORK / "body.glb"), error=tol, turn=dict.fromkeys(("gloss", "black",), .02), mirrors=("paint", "roof", "tint", "windscreen", "rearscreen",), tone=dict(paint=.003, roof=.003, black=.0015, trim=.001), rounded=CURVED,
         shade=dict(clear=["windscreen", "tint", "rearscreen", "lens"], ground=[-.72, -1.5, .72, 1.5], alone=["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"], samples=int(os.environ.get("SAMPLES", 96))), kept=kept or fast, tmp=str(WORK / ("bake-none" if fast else "bake-body")), covered=.02)
     c = {}
     for n, k in count.items(): c[n.split("_")[1]] = c.get(n.split("_")[1], 0) + k

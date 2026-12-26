@@ -172,7 +172,8 @@ split = lambda area, lines: [f for f in panels.faces([*[r.coords for g in polys(
 GAP = dict(gap=.004)
 # Paint: everything above the trim, less what is black or lit, cut at the shut lines.
 door_c = np.vstack([on("door_c", .03)])
-cuts = [on("door_a", .04), on("door_b", .04), door_c, on("gap_q", .03), on("gap_f", .03), on("gate", .04), R["ledge"][R["ledge"][:, 0] > -1]]
+# The gap beside the gate comes in flat under the glass, so it needs a longer end to reach the edge.
+cuts = [on("door_a", .04), on("door_b", .04), door_c, on("gap_q", .03), on("gap_f", .03), on("gate", .08), R["ledge"][R["ledge"][:, 0] > -1]]
 black = so.unary_union([BAR, R["bar"], R["lamp"], F["lamp"], R["pocket"]]).intersection(B0.full())
 painted = HIGH.difference(black)
 def one_side(k, left, finish, polys_, **o):

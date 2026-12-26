@@ -269,6 +269,7 @@ class Net:
         P = gaussian_filter1d(P, soft / (v[1] - v[0]), axis=1, mode="nearest")
         P[0, :, 0] = 0
         s.gu, s.gv, s.shape, s.rail = u, v, (nu, nv), w
+        s.creases = [w[k] for k in folds if 0 < k < len(rails) - 1]  # heights of the folds, for the cut to follow them
         s.tu, s.tv = u, v
         s.f = [RectBivariateSpline(u, v, P[..., i]) for i in range(3)]
         U, V = np.meshgrid(u, v, indexing="ij")

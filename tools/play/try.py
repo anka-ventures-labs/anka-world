@@ -5,6 +5,7 @@
     sh tools/try.sh pictures           the same views as pictures, 1920 x 1080, into pictures/
     sh tools/try.sh browser [NAME]     plays it here and shows it in a browser elsewhere, on a private network of your own. Ctrl+C ends it
     sh tools/try.sh build              only makes it ready
+    sh tools/try.sh update             fetches what is new and makes it ready. Stops and names them if there are changes of your own, and never throws one away
 
 `tools/try.sh` in the place finds a Python and starts this one. `try.json` beside atum.lock.json says what is different here. All of it may be left out:
 
@@ -17,6 +18,7 @@
 `run` gets PYTHON with the packages of `python`, GODOT, and ENGINE, a clone of Atum World that has the pinned commit, for `engine.py fill`. It is fetched into build/, with no
 files laid out, unless ENGINE names one. `makes` is a file that is there
 afterwards. When Git has something new in `from`, in the pin or in try.json, whatever Git ignores in `clean` is thrown away and made again: an old piece beside a new one is worse than waiting.
+Best is a build that writes nothing Git holds. If yours does, build/left says what it changed, and `update` puts exactly that back, as long as nobody has touched it since.
 That happens only where this script fetched the engine itself. Any other folder is somebody's workshop and is left as it is.
 """
 import hashlib
@@ -84,6 +86,36 @@ class Place:
         made = self.work / "made"
         return (self.work / "atum-world").is_dir() and self.state() is not None and (made.read_text().strip() if made.exists() else None) != self.state()
 
+    def changed(self):
+        """What Git holds and finds changed, in the whole clone: {name from its top: hash of what lies there, or "" for nothing}, and whether something is laid out for a commit already."""
+        said = git(self.at, "status", "--porcelain", "-z", "--untracked-files=no", "--ignore-submodules")
+        top = Path(git(self.at, "rev-parse", "--show-toplevel").stdout.strip() or self.at)
+        # Two letters, a space and the name. After a renamed one its old name follows, but that is laid out and ends the matter.
+        rows = [r for r in said.stdout.split("\0") if r] if said.returncode == 0 else []
+        staged = any(r[0] not in " ?" for r in rows)
+        print_ = lambda p: hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() and not p.is_symlink() else ""
+        return {r[3:]: print_(top / r[3:]) for r in rows if len(r) > 3}, staged, top
+
+    def left(self):
+        file = self.work / "left"
+        return json.loads(file.read_text()) if file.exists() else {}
+
+    def update(self):
+        now, staged, top = self.changed()
+        left = self.left()
+        own = sorted(k for k, v in now.items() if staged or left.get(k) != v)
+        if own:
+            raise Missing("Nothing was updated. These files are not as the last commit has them, and the build did not write them so:\n  " + "\n  ".join(own[:20]) + (f"\n  and {len(own) - 20} more" if len(own) > 20 else "")
+                          + "\nKeep what is yours, with git commit or git stash. What is not: git checkout -- FILE. Then ask again")
+        was = git(self.at, "rev-parse", "HEAD").stdout
+        if now:
+            print(f"Putting back {len(now)} files that only the build had changed", flush=True)
+            subprocess.run(["git", "-C", str(top), "checkout", "-q", "--", *sorted(now)], check=True)
+            (self.work / "left").unlink()
+        done = git(self.at, "pull", "-q", "--ff-only")
+        if done.returncode: raise Missing("Git could not fetch what is new, and nothing was thrown away:\n" + done.stderr.strip())
+        print("There was nothing new" if git(self.at, "rev-parse", "HEAD").stdout == was else "Fetched what is new", flush=True)
+
     def engine(self):
         if os.environ.get("ENGINE"): return os.environ["ENGINE"]
         clone, lock = self.work / "atum-world", json.loads((self.at / "atum.lock.json").read_text())
@@ -123,7 +155,12 @@ class Place:
             if self.build.get("clean"): subprocess.run(["git", "-C", str(self.at), "clean", "-fdXq", "--", *self.build["clean"]], check=True)
             shutil.rmtree(self.at / "game/.godot", ignore_errors=True)
         print(f"Making the place, once, about {self.build.get('minutes', 5)} minutes", flush=True)
-        subprocess.run(["sh", self.build["run"]], cwd=self.at, env=env, check=True)
+        # What somebody has changed before is his own, whatever the build then does to it.
+        left, before = self.left(), self.changed()[0]
+        own = {k for k, v in before.items() if left.get(k) != v}
+        self.work.mkdir(exist_ok=True)
+        try: subprocess.run(["sh", self.build["run"]], cwd=self.at, env=env, check=True)
+        finally: (self.work / "left").write_text(json.dumps({k: v for k, v in self.changed()[0].items() if k not in own}, indent=1) + "\n")
         if not makes.exists(): raise Missing(f"{self.build['run']} ended well and did not make {self.build['makes']}")
         self.work.mkdir(exist_ok=True)
         (self.work / "made").write_text((self.state() or "") + "\n")
@@ -162,10 +199,14 @@ class Place:
 def main(folder, words):
     place = Place(folder)
     word, rest = (words[0] if words else place.level), words[1:]
-    if word in ("-h", "--help") or word not in (*place.levels, "numbers", "pictures", "browser", "build") or len(rest) > (word in ("numbers", "browser")):
+    if word in ("-h", "--help") or word not in (*place.levels, "numbers", "pictures", "browser", "build", "update") or len(rest) > (word in ("numbers", "browser")):
         raise SystemExit(__doc__)
     level = rest[0] if word == "numbers" and rest else place.level
     if level not in place.levels: raise Missing(f"No quality called {level}. There are: {', '.join(place.levels)}")
+    if word == "update":
+        place.update()
+        # What was fetched may have another try.py.
+        os.execvp("sh", ["sh", str(place.at / "tools/try.sh"), "build"])
     program = godot()
     place.ready(program)
     game = [program, "--path", str(place.at / "game")]

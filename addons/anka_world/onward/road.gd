@@ -225,6 +225,33 @@ func shore() -> Dictionary:
 	return out
 
 
+## The waterfalls of all that is there, each once, for audio/fall_sound.gd, in the metres of the world.
+func falls() -> Array:
+	var out := []
+	for one: Stretch in stretches.values():
+		# What nobody sees yet is told with `came`.
+		if not one.visible: continue
+		var there := func(p: Array) -> Array: return [p[0] + one.position.x, p[1], p[2] + one.position.z] + p.slice(3)
+		for fall in one.falls:
+			if not fall.visible: continue
+			var row: Dictionary = fall.row.duplicate()
+			row.path = row.path.map(there)
+			row.run = row.get("run", []).map(there)
+			out.append(row)
+	return out
+
+
+# Of two that claim one fall the first on the road has it, and before both of them whoever is seen already.
+func _once() -> void:
+	var seen := {}
+	var there := list.filter(func(row): return stretches.has(row.id)).map(func(row): return stretches[row.id])
+	for one: Stretch in there.filter(func(o): return o.visible) + there.filter(func(o): return not o.visible):
+		one.claim()
+		for fall in one.falls:
+			if seen.has(fall.id): fall.visible = false
+			elif fall.visible: seen[fall.id] = true
+
+
 ## The place to drive to for whoever goes on: a little way into the stretch after this one, or with -1 before it. In the last one it is where the road ends for now, and INF before the first.
 func onward(step := 1) -> Vector3:
 	var i := list.find_custom(func(one): return one.id == here.id)
@@ -329,6 +356,7 @@ func _leave(id: String) -> void:
 
 # Who draws which water, where hills give way, and who tells what grows.
 func _share_out() -> void:
+	_once()
 	var seen := stretches.values().filter(func(one): return one.visible)
 	for one: Stretch in seen:
 		if one.sea == null: continue

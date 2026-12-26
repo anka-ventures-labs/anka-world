@@ -8,6 +8,8 @@ varying flat vec4 other;
 varying float tall;
 // Four for each set of colours: linear, and w 0 as the file has it, 1 this colour, 2 the car's paint. Set 0 is always the file's.
 uniform vec4 others[64];
+// How rough the clear coat of a copy is. Its normals are right to a degree, but turn at each edge of its triangles, and a coat as sharp as a real one mirrors that as crumpled foil.
+uniform float coat_rough = .35;
 
 void vertex() {
 	look = CUSTOM0;
@@ -30,7 +32,7 @@ void fragment() {
 	AO = open;
 	if (kind == 1 || kind == 10) {
 		CLEARCOAT = 1.;
-		CLEARCOAT_ROUGHNESS = .05;
+		CLEARCOAT_ROUGHNESS = coat_rough;
 	} else if (kind == 2) {
 		// Dark glass. What is inside is not seen from here.
 		ALBEDO = vec3(.012, .014, .015);

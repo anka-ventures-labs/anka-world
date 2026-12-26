@@ -1052,6 +1052,20 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
   All 32 kept to that already, so nothing was moved. Which layer a new one belongs to is said there.
 - `tests/circles.py` reads that page. It fails when a module needs a later layer, when a folder has no row, two of them or a row no folder, when a row or a heading cannot be read, and when something lies loose at the root that the page does not explain. `--who` goes layer by layer.
 
+## Anything can hit anything · 25 December 2026
+
+- `blow.gd`, at the root, says what a blow is and how whatever is hit answers, for bullets, blades, fragments, blasts and cars. Things that break and people who react answer it, and so can anything of a place's own.
+- `matter.json` and `matter.gd` are the one list of what things are made of. It takes in `breaking/materials.json`, which is gone, and the names that `report.gd` had of its own. `asphalt` and `rubber` are new, rubber a STAND-IN.
+- `weapons/lands.gd` joins shots, blades and grenades with marks, sounds, things that break and people. That had lain in `tools/weapons/range.gd`, so every place would have written it again.
+- `Blast.fragments()`: a fragmentation grenade throws 1,200 pieces of 0.17 g at 2,050 m/s, from its filling and its metal. They put standing men out of action to 15 m, which is the published radius and was not used. `blast` in its sheet stays
+  for games that want one radius, `pressure` is the wave alone, and `breaks` is what walls feel, for all that explodes.
+- `reacting/bears.gd` says what a wound, a blast or a car does to somebody, and a game may put its own in its place. `body.reset()` ends a limp as well.
+- `streets/solid.gd` makes a town solid for bullets and rubble, `streets/hulls.gd` cars. `streets/bumps.gd` is what a car runs into: people are thrown 4 m at 20 and 15 m at 50 km/h, where sliding with 0.6 gives 3 and 16, a wall of bricks takes
+  half the speed of a car at 50, a slab of 20 cm stops it, and along what does not give a car slides. `ride.bumps` for the player's own, by hand and by itself.
+- `Blast.reach()` found nobody who stood on a street or beside a car made of triangles, since Jolt counts each. `Blow.around()` asks again until all are found.
+- Changed for whoever used the range's rules: a blade that only touches a head no longer kills, below 60 J, and a blast pushes loose things by the size they show it. It had pushed a can as hard as a man.
+- The range has a car to shoot at and one that comes through (K), and `--cars`. `--break` and `--people` now try grenades and charges too: `--break` had passed with a script error and without a look.
+- `tests/anka_blows.gd`. Not here: dents, broken lamps and flat tyres of cars, houses that break, bullets that go on through what they hit, and open country that stops them.
 ## Two changes that met in main · 25 December 2026
 
 - `tests/anka_country.gd`: its yard was its own open country and had no `floor_at`, which `underfoot.gd` asks for since the change before. Each was green by itself; together `country` failed on `main`. The yard lies in a steppe of its own now.
@@ -1113,6 +1127,25 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - Buses do not go where less than their width is left.
 - Counted in Ocean Park on one drone photograph with a solved camera, four villa streets, 34 cars: 18 on the road, 11 half up, 5 on the pavement, 31 of them on the same side of their street.
 
+## Cars are wrecked · 25 December 2026
+
+- `vehicles/wreck.gd`: metal goes in by the rule with which crashes are reconstructed, fitted to three tests of the US government, one of them of the car we have. One coarse grid bends the full model in the shaders of `dressing/`, and says where
+  glass, lamps, tyres, wheels and the hull for bullets are now. Side windows burst into crumbs, windscreens crack and stay.
+- `streets/wrecks.gd` joins it to walls, other cars, people, shots and blasts. `driver.gd` tells what a crash leaves in the metal (`crashed`), and with `hard` it drives as a real car does against a wall. Off unless a place asks for it.
+- The range has a block of concrete for its fourth car (K), and a wreck stays to be looked at.
+- Looked at and not used: [carcrashsimulator](https://github.com/lightcodegit/carcrashsimulator) (MIT) pushes each corner of a light model on the processor by a round dent. Ours have 320,000 corners, and a round dent is not what a wall
+  leaves. `RoniSaroniemi/car-sim-lowpoly` (MIT), which bends a skeleton of nodes, could not be opened from here and was not read.
+- Stays out: nothing. It is all shared. Not here: parts that fall off, airbags, steam, fire, traffic that crashes by itself, and nothing was seen on a Mac.
+
+## Houses break · 25 December 2026
+
+- `streets/ruins.gd`: explosions and the player's car open the walls of any town by `tools/streets`, with a bare room behind. Blocks over an opening bridge it but for a triangle, over a wide one the wall above falls, and with half of a storey gone the
+  house. Feet and wheels go where nothing stands any more. Nothing is made before it is hit, and without it nothing changes.
+- `breaking/`: `carve.gd` cuts a rectangle out of a drawn wall. `breakable.gd` has `blocks()`, `loosen()`, `let_go()` and `stands()`.
+- `fronts.gd`: `breaks`, `open()`, `seen()` and `raze()`. `streets/solid.gd` changes one finish of a section, `footing.gd` knows openings and rooms, and `driver.gd` asks `wall_gives` before it crashes.
+- The range has a street: `--street TOWN [FRONTS]`.
+- Known by their descriptions only, and not used: [shattergrid](https://github.com/JulianDr14/shattergrid) (Apache-2.0) breaks a world of voxels that it draws itself, and ours are triangles and shaders. `godot-destruction-core-lite` (MIT) is for 2D.
+- `tests/anka_ruins.gd`. Stays out: nothing. How large a hole is, and when a house falls, are estimates by eye, and nothing was seen on a Mac.
 ## Houses that stand alone · 25 December 2026
 
 - `tools/houses/scattered.py`: every house of a town in open country, measured on ground of its own, under trees where need be, coloured and dressed. `--shifts` finds outlines that do not lie where the laser saw their house. `given`
@@ -1139,8 +1172,163 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - **Light copies of cars, buses and scooters have it**, all in one draw, up to 80 m. **Lamp posts, poles, bollards, tubs and the trunks of planted trees** from 3 m up have a round one, up to 45 m, as thick as their mesh is a foot over the ground.
 - It leaves out what rises from the ground past 0.23 m: walls, legs, other cars' wheels as seen from the side. At the rim of a wheel only the samples on the ground get darker, with or without MSAA. Two cars bumper to bumper leave 0.47 of the light between them, traced 0.43.
 - `lighting/foot.gd` for whatever else stands: `plant(Foot.upright(radius, high), poses)`, `follow(eye)`. `vehicles/ground_shade.gdshader` has moved to `lighting/foot.gdshader`. `car.under` is a box, with its extent in `custom_aabb`.
-- Costs one draw for all light copies, one for posts and one for trunks, and a copy of the picture's depth if nothing else has asked for one. 300 light copies in view: 13 draws in place of 12, and 3 to 5 % more time in software. Not timed on a real graphics card.
+- Costs one draw for all light copies, one for posts and one for trunks, and a copy of the picture's depth if nothing else has asked for one. 300 light copies in view: 13 draws in place of 12, and 7 % more time in software. Not timed on a real graphics card.
 - Not in the pictures that paint mirrors, which have no depth to read. In the browser's renderer it does not know the sun, and is as dark on sunlit road.
 ## Windows without curtains · 25 December 2026
 
 - Asked for: `curtains` in a palette of `fronts`, from 1, as before, to 0. Three rooms in four had something drawn before the window, whatever the house. On two photographs of a row of new shophouses none of some thirty upper windows has any, and they are evenly dark.
+## Slopes, circles, concrete · 25 December 2026
+
+- `planting`: bushes and ferns lie along the ground. Each was upright and pressed flat before, so on a steep bank it stood out like a shelf. `growth.gd` and `onward/grown.gd` have `slopes()`, `thicket.gd` and `far.gdshader` shear by it, near and far.
+  Trees and level ground are as before, and so is whoever tells `thicket.gd` nothing about slopes.
+- `tools/landscape/growth.py`: a bush beside a road is as low as keeps it out of the lanes. It was free to stand anywhere in its cell and is broader than that, so some hung over the white line. Build `growth` again.
+- `tools/houses`: `scattered.py` finds circles in the outlines of a map, one or several side by side, measures how high each stands and gives it a flat roof or a cone. `dress.py` puts walls round it, `fronts` has `body: "cone"`, and `round` chooses a style.
+  Nothing changes for houses without one: the 120 of Malibu come out the same to the byte.
+- `tools/streets`: with `"concrete_roads": true` what the map calls concrete gets the finish `concrete_road`, under the same paint. Off unless a place asks.
+- Known from the road past Partington Ridge: a gallery in three redwood tanks came out as grey blocks, and four bridges whose decks the map calls concrete were paved with asphalt.
+  `tests/lone_houses.py`, `tests/country.py`, `tests/streets.py`, `tests/anka_country.gd` and `tests/anka_onward.gd` hold all of it, each on two slopes or in two places.
+- A review found twelve cases that the first version got wrong. A bush on the line between two stretches lay flat, and stretches whose origin is a whole number stopped the script. Walls of round parts ended too early or too late where another part
+  meets them: every one is cut now exactly where the outline of the other crosses it, `footprint()` and `clear()` in `dress.py`. A round part in a box was taken for a party wall as wide as its square. Bushes were measured from the cells of a road and not from
+  its line, up to a cell too near, and the least size overruled the room there was. A concrete way had round ends that lay on the asphalt beside it, and the finish had the name of the one for bridges. A square without corners counted as a circle, a point drawn
+  twice hid one. A tank whose roof no laser saw became as low as its ground: it takes the height of the broadest beside it, or is a guess where that is half of the house.
+  Its second look found more of them. A road narrower than a cell kept no bush away. Points on a bough over bare ground made a cone with its eaves in the soil. A tower half seen was judged by the soil in it as well. Towers a finger's breadth apart lost
+  the walls between them, two in one place had each wall twice, and seven or eight points set by hand were too uneven for a circle.
+
+## Tables before every café of a row, not before one · 25 December 2026
+
+- Asked for: `"each": "shop"` in `things.company` of a pack asks every shop by itself. Without it each house front has one group at most, and a row of shophouses a hundred metres long is one house on many maps. In Ocean Park no share could make its shop streets lively.
+- `wall` may be a list of distances to try, nearest first. The ground is known in squares of half a metre, so a table 0.3 m before a wall often stood "in the house": of 62 shops on one street that had the trade, 51 had no table for that reason alone.
+- A thing `sunshade` is a parasol, as large and of the colour that `company.sunshade` says.
+
+## A town says which tools built it · 25 December 2026
+
+- `town.json` has `tools`, a mark of `tools/streets` as it was. `tools/play/check.py` fails when a town in `data/` was built by others than those beside it, and says so once of one from before this mark; `python3 -m tools.streets.stamp GAME/data/town` asks for one. A place had taken a newer engine and kept its town: its checks ran on a town that no
+  fresh clone gets. **Whoever pins this builds the town again**, since every town from before lacks the mark.
+
+## Whole cars are those one looks at, and light copies no longer look like foil · 25 December 2026
+
+- **Changes every place with traffic without asking.** Light copies had a clear coat as sharp as a real one, roughness 0.05. Their normals are right to about one degree, but turn at every edge of their triangles, and each door mirrored the street as crumpled foil. The coat has 0.35 now: `coat_rough` of `Fleet` and `Distant`.
+- `fleet.most` places for whole cars went to the nearest, also behind the eye: in six of seven views of a drive one of two stood where nobody saw it. They go to those that are largest in the picture now. Who has just gone out of sight keeps his place for a second, so a glance over the shoulder swaps nobody, and one that nobody sees is
+  never made whole. `fleet.eyes` takes further cameras, such as those of the mirrors: `mirrors.eyes()`.
+- At least `pause` (5) frames lie between one car made whole and the next.
+- `fleet.waits` counts those that are still to come. For a picture `fleet.complete(camera)` and `life.complete(camera)` read all bodies and make whole who should be, or it shows light copies that a player sees for a moment only. The starter's `--capture` does that now.
+
+## The dark at the foot of booths, benches and shelters · 25 December 2026
+
+- `Foot.block(size)` is something square that stands flat on the ground, within 0.045 of traced rays. `Foot.feet_of(mesh)` measures what a thing stands on: one square for a booth, four feet for a bench or a shelter. Give each to `plant()`. The shader is as it was.
+
+## Grounds of schools, temples and estates · 25 December 2026
+
+- **Changes a town with a school, a kindergarten, a hospital, a temple, a town hall or a police station once it is built and dressed again.** Those stood on open meadow, with shops in their ground floors and people walking across. Each now has a wall or bars along its outline, a gate towards the street with its
+  name, a paved court, walks to its doors, trees, hedges and benches, and a school a flag and racks. A town that is not built again stays as it was. `"grounds": {"kinds": {"school": null}}` in the finish of a place switches a kind off.
+- [tools/grounds](tools/grounds/README.md) plans them out of the outline alone, so all of it is a stand-in. A place that has a photograph says what it knows of one of them under `named`: where the name stands and in which colours, the stones of the court, the edge.
+- The edge is in the footing, for people and cars. Footways end at it, and lead through the gates to the doors. Whoever lives, sells, sits or parks before houses does so before none of a closed ground.
+- Walks cross drives, service roads and parking lanes squarely and never lie along them. A drive's gate has a small one beside it for those on foot.
+- `campus` and `estate` have no edge: walks, beds, benches and groups of trees. Estates are never taken from the map by themselves; name them in `rules.json`.
+- `tools/streets/fetch.py` asks for the outlines of these places as well. Maps that it brought before today lack them: fetch again. Those from `overture.py` have them.
+- `tests/grounds.py`: a plot with a bend, a hole and a street through it, with a pond on its corner and a temple in it. `tests/finish.py`, `tests/anka_finish.gd`: a school in a town.
+## A small lawn need not drift · 25 December 2026
+
+- A place may write `drifts.bin` beside `land.bin`, as large: how much of a row's `drift` a lawn has there, 0 to 255. Stretches of colour some metres wide are right on a meadow and read as stains on a lawn of twenty metres. Ground and blades follow it, and `finish.drifting()` gives it to a `lawn.gd` of the place's own. Without the file all is as before.
+
+## Lanes with scooters by the wall and plants in tubs · 25 December 2026
+
+- **Changes `tropical_city` without asking.** Before walls whose pavement is 0.85 to 2.5 m deep no row of scooters fits, so alleys stood empty. `things.lane` of a pack puts one lengthwise by the wall here and there, and plants in tubs. A place says `"lane": null` for none. Where the road touches the wall nothing stands, for traffic would drive through it.
+- `Dress.poles(only)` sets poles and cables along chosen streets, for a place whose estate has none and whose villages do.
+
+## `sh tools/try.sh update` · 25 December 2026
+
+- A build that writes files Git holds left them changed, and the next `git pull` refused. `tools/try.sh update` puts back what only the build had changed, pulls, and makes the place again. It knows them by `build/left`, which each build writes: a file that anybody has touched since counts as his own. Then, or with anything laid out for a commit, it names the
+  files and stops. It never throws anything of his away. The first build with this version has to be made before it can tell.
+- Best is a build that writes nothing Git holds: `git status --short` empty after `sh tools/try.sh build`.
+## Water that falls · 25 December 2026
+
+- `tools/landscape/falls.py`, `water/fall.gd`: a waterfall out of a survey and a photograph, thin or broad, free or sliding on rock, onto ground or into water. It leaves its edge as fast as takes it to the foot that was measured.
+- `audio/fall_sound.gd` with `assets/sounds/falling_water` (CC0): as loud as the power of the water, hidden by edges as the sea is. The share of a millionth comes from two papers named in the file.
+- `onward`: a stretch with `falls.json` draws those that land in its ground, and `road.falls()` tells whoever listens. Nothing changes without that file.
+- `tools/landscape/growth.py`: `falls` keeps plants out of the water, `beaches` keeps scrub, ferns and the floor of a wood off what the map calls a beach. Both are off unless a plan asks. `ways.under()` can fill any area of the map, with `also`.
+- Known from McWay Falls in Big Sur. `tests/falls.py`, `tests/anka_falls.gd`, `tests/country.py`, `tests/road.py` and `tests/anka_onward.gd` hold it, on a thread onto a beach, a curtain into a lake, two coasts and two roads.
+- What stays with the game: where the edge and the foot are, how broad it is, how much water, and which bank its ears open.
+- A review found fourteen things that the first version got wrong. The speed at the edge was looked for as if faster always meant farther, and a ledge breaks that: all speeds are tried now, and of those that hit, the slowest is taken. Rock was a bent sheet to the
+  tool and planes to the eye, so water could run inside it. A fall that cannot get to its foot is refused and no longer drawn somewhere else. The ring lay under the water of a lake. Another fall that came broke off the sound of the one that was heard.
+  Two neighbours could both draw a fall on their line, or neither. Beaches that are relations were not seen, and a bush whose cell ends at one could stand on it. Broad curtains could vanish at the edge of the view. Each has its test.
+- A second look at the repairs found ten more. A narrow band of speeds that hit could slip between two that were tried, so the search closes in on each near miss now; a band under 0.02 m/s could still be missed. Water that never landed was moved to the ground, and a foot could hang far above it: both are refused.
+  Shallow water at the foot counted as dry. The surveyed strip could be cut by the edge of what had been fetched, and an old survey was kept when the plan had moved. A hole in a tagged area was filled by its own outline. A stretch that is hidden could still be heard, and a fall twice. On a gentle slope above the edge the clock began too early.
+## Light copies that mirror like their bodies, and know their parts · 25 December 2026
+
+- **Every car, bus and scooter: `mid.glb.bin` and `far.glb.bin` are new, with the same number of triangles** (a few far copies have up to 500 more). In a mirrored street a copy looked crumpled. Its directions were off by a degree only, but each triangle by its own. That jump from one triangle
+  to the next is measured now, and `far.py` prints it. Three things brought it down, and none costs anything when a copy is drawn: a direction on paint and glass counts up to twelve times more than elsewhere, so tyres and plain plastic give up
+  triangles for them; corners take the body's direction at 400,000 places instead of 80,000; and they are split where the body has a crease, not where two thinned triangles meet at an angle. `tools/vehicles/README.md` has the rest.
+- **Wheels, hubs and doors have their names in light copies too**, and windows that are apart in the body stay apart (`tools/vehicles/parts.py`). `wreck.gd` had taken wheels for body and two windows for one. It also reads a car that builds on another now, such as a taxi,
+  and how far the metal of the whole car reaches, for a bull bar is too thin for a copy. Lamps are kept on far copies, so that a wreck knows which are out. The first blow to a car takes some 20 ms to learn it, 48 for a bus.
+- A blast that says where it went off (`from`, as `lands.gd` does) takes the panes that face that place. Seen from where it met the car, hardly any did.
+- `tests/anka_wrecks.gd` lets a front wheel go back 0.21 m instead of 0.20: the whole body of the Defender says 0.192, and a light copy is a centimetre off.
+- Where the body's own paint wavers, as at some tails, the copy wavers with it. `tests/assets.gd` allows the `mid` of a car less than half the error that it did.
+## No ball of light on the horizon · 25 December 2026
+
+- The shore of a lake 900 m off, seen level, made one pixel without a value, and glow made a white ball of it as large as a car's window. At the edge of a sliver the picture asks at a point beside it that has no place in the world. `finite.gdshaderinc` has the guard, `anka_finite(at)`, and `anka_bounded()` for sizes that come from neighbours. Shores, still water, the sea and
+  seams use it now. Paving had one of its own. Whoever writes a shader for something long and flat takes it as well.
+- `tests/anka_finite_views.gd` counts pixels without a value in pictures kept in floats, over water, shores, seams and every vehicle. It needs a renderer and says itself what it does not find. The suite, which has none, reads the words instead: `tests/shader_places.py`.
+
+## Far copies keep their mirrors · 25 December 2026
+
+- The far copies of the Defender and the VW Transporter had lost outside mirrors, that of the Theon S a grip, and six cars ended 25 to 35 mm short on one side. `far.py` now gives the outermost 8 cm the same weight on both sides as in front and behind. The nine and the Porsche are made anew.
+- `tests/assets.gd` holds each copy to its body on the left and on the right, each side for itself: 11 mm for `mid`, 22 for `far`. That is a pixel at 10 m and half a pixel at 40 m, where they begin.
+
+## A swell that bends, and bridges without a layer · 25 December 2026
+
+- `tools/landscape/swell.py`, `water/sea.gd`: waves turn towards a coast, close up where it gets shallow and go round rocks. The tool solves how late a crest comes to each place over the surveyed bed (first arrival, linear waves of one period), and the sea draws its waves and its breakers after it.
+  Until now they were plane waves, and along a coast that the swell met aslant the surf stood across the shore in stripes. A place without the data keeps plane waves.
+- The sea of every place looks a little different: each crest breaks at once and thins out behind, the greatest of the three waves runs the way that `blow` was given (it ran 22 degrees beside it), and waves keep their beat. Their speed had been read from the depth
+  at each point and multiplied by the clock, so that over a sloping bed they crowded together, the more the longer one played.
+- `tools/streets/town.py`: in open country a bridge whose `layer` the map forgot stays a bridge, unless another road passes below it. It became one road with those before and after it, and the ground was filled up below it. Two bridges in Big Sur had stood on such a dam for days.
+  Where only a path passes below a road's bridge, the path ends there and the road goes on. Until now such a bridge was left out, with or without a `layer`.
+- Known from nine stretches of Big Sur. `tests/swell.py` holds the tool against Snell's law on a beach on either side of the sea, a shelf, a rock, a wall, deep water and nine roads cut in two or three, `tests/anka_swell.gd`, `tests/road.py` and `tests/anka_onward.gd` what the engine reads, `tests/country.py` the bridge. `tests/anka_sea_views.gd` needs a
+  graphics chip and looks from above at which way the foam lies.
+- A review found eight things. Each stretch had reckoned its swell by itself, so crests jumped at the line between two. Waves had run
+  through dry land as through shallow water. At the edge of a survey that is shallow, a way a hair off an axis had changed everything: beside the swell the bed is now taken to go on as it is. The mean around a point lay a metre beside it, seconds were written too coarsely for crests far over a
+  shelf, a broken file could end in a script error, and a road with another one below its bridge was left out, which had been there before. The test from above did not try the shader it was given.
+- A second look held the repairs. Each stretch had taken over the waves of the one before it, which only moved the jumps: a stretch that already had an answer could not learn from the next one, numbers filled in behind a wall counted as waves, and on a road that turns they came from the wrong side.
+  All stretches are one sea now. Each is solved again with what its neighbours have found until nowhere anything comes earlier, so it does not matter where a sea is cut, and `tests/swell.py` compares three pieces with one whole. Along the line between two the pictures reach equally far, since the sea is drawn beyond them as at their edge.
+  Nine stretches of Big Sur take a quarter of a minute, and along all eight lines both sides are the same. It also found that a bridge over a road drawn in two parts was still lost, that a bridge of which the map has one point broke the tool, that half a column passed for a number, and that old waves stayed when the water was gone.
+- Known and left: the swell comes in through one side of the survey, and at 45 degrees that becomes another side. Where a stretch's edge towards the swell is shallow the two give different times. It is one way for a whole place, so nothing jumps.
+- Not there: waves that gather behind a shoal or are thrown back by a cliff, higher breakers on a headland than in a bay, and any change of the sound, which had its own reckoning of how open a shore is.
+- Stays out: the way, length and height of a place's swell.
+## Huts of palm leaf, and loungers of wood · 25 December 2026
+
+- **Changes whoever has a `parasol` with `thatch`:** it is a hut now, 3 m across and 3.5 m high on a thick post, a steep cone in four tiers with ragged hems, after a photograph of a beach in Ocean Park. `high` is its tip and `drop` the height of the roof. some 650 triangles, where it had some 80.
+- `lounger` takes `"slats": true`: bars of wood in place of cushions, 656 triangles.
+## Folds that mirror as folds · 25 December 2026
+
+- `pack.write` has `mirrors`, the finishes whose reflections somebody looks at. Thinning took the narrow triangles beside a fold first and reached across it with large ones, so shoulders and shelves mirrored in shards, whatever the shape was. Now every corner beside a fold stays.
+- A recipe that does not name any gets what it got before. **VF 9 and VF 8 are made anew with it**, their shape is as it was. Rolled edges and paint in the dark get no more than before, so the VF 9 has 134,000 triangles instead of 139,000. The VF 8, whose tail
+  is all folds, has 163,000 instead of 135,000.
+- **The Limo Green and its taxi have calmer doors and tails.** The hull went through every traced line and mirrored what each was off by, and had a soft ridge down the middle of the car. Its `shape.py` says how stiff doors and ends are now.
+- **The Kia Morning, the Hyundai Grand i10 and the Minio Green with its taxi likewise.** 100,000 triangles instead of 93,000, 112,000 instead of 97,000 and 87,000 instead of 92,000. The Minio is 15 mm shorter, nearer to its published length.
+- **The VF 6 has a new tail.** Its outline from the side had been taken for the middle of the car though it shows the corner. It is up to 5 cm different, its worst miss in that photograph is 17 mm instead of 42, and it mirrors evenly. 148,000
+  triangles instead of 170,000. Its recipe can be built again: `Creased` broke every class derived from it that had heights of its own.
+
+## Bridges from bank to bank · 25 December 2026
+
+- `tools/streets/crossings.py`: a bridge that the map ends over the slope below its bank is made longer along the road, up to 25 m, until the ground is a road again. Its height came from that slope, and the road dived 2 to 5 m at its end and climbed out again. It shows in `lines` and `move` of the corrections.
+  Where a side road joins before the bank it stays as it is, and the tool says so. A deck meets the road before it and after it at their height, and nowhere does a road follow the ground down a slope between the two.
+- Known from five of eleven bridges in Big Sur. Buck Creek was 69 m long on the map and is 80 m now, which is what the national inventory says, and two maps that both have it give it the same height within a centimetre. `tests/road.py` builds one that is too short at both ends, drawn either way, with and without a side road.
+- `tools/streets/profile.py`: a ruler down a whole road that was built. It names what is missing and where it rises more than 15% over eight metres, and ends with 1. In an earlier build of one stretch of Big Sur it finds a bridge that had been left out and slopes of 21% and 24% at two bridges, on all nine as they are now nothing over 13.4%.
+  It also asks whether the lanes lead from one line to the next. The first bridges made longer had cut the road beside them in two: where a drive joins, its new line had two points in one place, and the piece of no length between them counted as the end of the map. All looked right, and a car that drove itself stopped at the line.
+- `tools/streets/town.py`: two points in one place are one, and never end a road.
+
+## School grounds keep their trees where a place plants its own streets · 26 December 2026
+
+- `Dress.green_grounds(sheet)` plants what stands on the grounds of schools and the like. The engine's `green()` calls it first, as before: nine dressings of the test towns come out the same to the byte. A place with a `green()` of its own had courts with empty edgings, and calls it now. Kinds of the pack that the place's plants do not have are passed over there, and with none left no tree is
+  set: name some in `plants.street.kinds` or in the ground's `trees.kinds`.
+
+## A suite that ends in time · 26 December 2026
+
+- The suite has a sixth part, `copies`: the cases for light copies took seven minutes behind everything else in `things`, and GitHub ended the whole run after fifteen. `far.main` takes `fine`, a share of the points that a vehicle is asked at, and the made-up shapes there use a tenth. Vehicles are made as before.
+- **All light copies are cast by one build of the tool**, so that no two cars are thinned by different rules.
+- **A windscreen is told from a glass roof by the area of its triangles**, no longer by counting corners. The Volvo's new copy would have had none. The Vios's rear window, which had counted as a roof, breaks into crumbs now as a rear window does.
+
+## Palms with air in them from a street away · 26 December 2026
+
+- From some 30 m a leaf of the coconut and the royal palm was a picture on panes, which closed to a blade like a banana's. It is a rib with 20 pairs of single leaflets now (`comb`). The near form is unchanged. The simple coconut has 1,490 triangles instead of 578, the royal palm 1,074 instead of 466.
+- A lagoon's `shelf` may break off: the bed keeps its edge, and the water shows two colours there.

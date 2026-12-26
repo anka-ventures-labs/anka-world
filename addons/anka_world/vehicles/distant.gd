@@ -32,6 +32,8 @@ const CELL := Vector2i(128, 64)
 const ACROSS := 8
 
 var models := {}
+## How rough the clear coat of a copy is, 0.05 as on a whole car to 1. Set it before add(). See distant.gdshader.
+var coat_rough := 0.35
 ## Whether somebody takes a picture of the street for paint to mirror (surroundings.gd), in which near vehicles are light copies too.
 var for_paint := false
 var _plates := MultiMeshInstance3D.new()
@@ -86,6 +88,7 @@ func add(folder: String, later := false) -> bool:
 	node.multimesh.mesh = whole(files, sheet, slots)
 	node.material_override = ShaderMaterial.new()
 	node.material_override.shader = Look
+	node.material_override.set_shader_parameter("coat_rough", coat_rough)
 	# They are where their transforms say, which the engine would have to add up each frame.
 	node.custom_aabb = AABB(Vector3.ONE * -1e5, Vector3.ONE * 2e5)
 	# Shadows have a copy of their own: it also stands where a whole vehicle does, and only as far off as somebody sees a shadow.
@@ -110,7 +113,8 @@ func add(folder: String, later := false) -> bool:
 	add_child(plain)
 	models[folder] = {"node": node, "mid": null, "low": null, "mids": [], "shade": shade, "plain": plain, "thrown": [], "hulls": [], "long": node.multimesh.mesh.get_aabb().size.length() * 1.5, "rows": [], "kept": {"rows": [], "mids": [], "thrown": [], "hulls": []}, "slots": slots, "sets": {({}).hash(): 0}, "others": PackedVector4Array()}
 	models[folder].others.resize(SLOTS * SETS)
-	models[folder].foot = Color(_foot.kind(Car.shaded(sheet)), 0, 0, 0)
+	var numbers := Car.shaded(sheet)
+	models[folder].foot = null if numbers.is_empty() else Color(_foot.kind(numbers), 0, 0, 0)
 	# A richer copy for those a few steps away, if the folder has one of its own: a taxi does not borrow that of the plain car.
 	if not later and richer(folder): give(folder, whole(PackedStringArray([richer(folder)]), sheet, slots))
 	return true
@@ -305,7 +309,7 @@ func put(folder: String, at: Transform3D, paint: Color, lamps := 0, also = {}, s
 	if shadow or how == SHADE: throw(folder, at, plain or how == PLAIN)
 	if how == SHADE: return
 	# A hundred metres off nobody sees it.
-	if how == FINE: (_feet if _now == null else _now.feet).append([at, models[folder].foot])
+	if how == FINE and models[folder].foot != null: (_feet if _now == null else _now.feet).append([at, models[folder].foot])
 	(models[folder] if _now == null else _now)["mids" if near and models[folder].mid else "rows"].append([at, paint, lamps, _coats(folder, also) if also is Dictionary and also else 0])
 
 

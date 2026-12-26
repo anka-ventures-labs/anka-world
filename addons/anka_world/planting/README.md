@@ -21,6 +21,9 @@ grove.finish()
 grove.update(camera.position)                             # every frame
 ```
 
+**On a slope** a tree stands upright, but a bush or a fern lies along the ground: its rows and panes are sheared, so that its stems stay upright and its lower side touches the soil. Up and down the slope it also gets narrower
+on the map, by the fourth root of 1 + the climb squared, or its leaves would be drawn out like threads. `growth.gd` says how the ground climbs under each (`slopes()`), over the breadth of the plant and to 1.8 at most. Another source of rows may do so as well, or not.
+
 One plant of the far form is four triangles, and it turns to whatever looks at it: the eye, or the sun in the shadow pass. So the shade of a whole
 avenue costs little. A hedge (`far` below zero in `planting.json`) keeps its plain body instead.
 

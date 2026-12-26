@@ -1,0 +1,172 @@
+{
+ "ground": {
+  "rows": {
+   "slabs_sand": {
+    "scan": "concrete",
+    "metres": 2.1,
+    "grain": 1.0,
+    "low": [
+     0.52,
+     0.44,
+     0.31
+    ],
+    "high": [
+     0.76,
+     0.65,
+     0.48
+    ],
+    "contrast": 0.8,
+    "rough": [
+     0.8,
+     0.94
+    ],
+    "patches": 0.18,
+    "relief": 0.8,
+    "wide": 0.4,
+    "dirt": 0.7,
+    "joint": [
+     0.6,
+     0.6,
+     0.008,
+     0.5
+    ],
+    "stone": [
+     0.42,
+     0.4,
+     0.36,
+     0.2
+    ]
+   },
+   "slabs_grey": {
+    "scan": "concrete",
+    "metres": 2.1,
+    "grain": 1.0,
+    "low": [
+     0.4,
+     0.42,
+     0.44
+    ],
+    "high": [
+     0.6,
+     0.62,
+     0.64
+    ],
+    "contrast": 0.8,
+    "rough": [
+     0.8,
+     0.94
+    ],
+    "patches": 0.18,
+    "relief": 0.8,
+    "wide": 0.4,
+    "dirt": 0.7,
+    "joint": [
+     0.6,
+     0.6,
+     0.008,
+     0.5
+    ],
+    "stone": [
+     0.42,
+     0.42,
+     0.4,
+     0.2
+    ]
+   }
+  }
+ },
+ "grounds": {
+  "named": {
+   "Trường Mầm non Vinschool": {
+    "from": "https://onehousing.vn/blog/diem-mat-cac-truong-vinschool-tai-vinhomes-ocean-park-gia-lam-n17t (front and forecourt). Edge, gate and trees: a guess",
+    "name": {
+     "on": "roof",
+     "size": 1.0,
+     "lines": [
+      [
+       [
+        "TRƯỜNG MẦM NON VINSCHOOL",
+        "#233a8c"
+       ]
+      ]
+     ]
+    },
+    "court": {
+     "row": "slabs_sand",
+     "bands": {
+      "row": "slabs_grey",
+      "every": 7.0,
+      "across": 9.0,
+      "wide": 1.8
+     }
+    },
+    "flag": false
+   },
+   "Trường Tiểu học Vinschool": {
+    "from": "https://onehousing.vn/blog/diem-mat-cac-truong-vinschool-tai-vinhomes-ocean-park-gia-lam-n17t (court and portico), masterisehomes.com (gate: wall, name, lattice, pillars). Which of the two schools they show is not known",
+    "name": {
+     "on": "wall",
+     "lines": [
+      [
+       [
+        "TRƯỜNG TIỂU HỌC",
+        "#233a8c",
+        0.5
+       ]
+      ],
+      [
+       [
+        "VINSCHOOL",
+        "#c5222a",
+        1.0
+       ]
+      ]
+     ]
+    },
+    "edge": "vinschool",
+    "court": {
+     "row": "slabs_sand",
+     "border": 1.0,
+     "bands": {
+      "row": "slabs_grey",
+      "every": 11.0,
+      "across": 14.0,
+      "wide": 3.0
+     }
+    },
+    "trees": {
+     "court": {
+      "every": 8.0,
+      "round": 0.9,
+      "stakes": true
+     }
+    },
+    "beds": {
+     "every": 0.6,
+     "share": 1.0,
+     "off": 0.6
+    }
+   }
+  },
+  "looks": {
+   "vinschool": {
+    "base": 0.6,
+    "tone": "#f1f0ec",
+    "cap": "#e6e4de",
+    "bar": "#8d9298",
+    "pier": 0.6,
+    "pier_high": 2.4,
+    "gate": {
+     "leaf": "lattice",
+     "high": 1.75,
+     "tone": "#b9bdc0",
+     "pier_high": 3.0,
+     "deep": 0.9
+    },
+    "panel": {
+     "high": 3.2
+    }
+   }
+  }
+ }
+}

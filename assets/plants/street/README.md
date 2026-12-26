@@ -29,8 +29,8 @@ That is for a town that `finish/` dresses. By hand: `grove.open("res://assets/pl
 | `bloom` | Red flowers, one metre | 0.5 m | 2 | 334 | 14 | grown out of leaves, LeafSet024 |
 | `bloom_white` | White flowers, one metre | 0.5 m | 2 | 334 | 14 | grown out of leaves, LeafSet024 |
 | `fan_low` | Fan palm without a stem | 2.1 m | 2 | 2,192 | 530 | grown out of leaves, Foliage006 |
-| `coconut` | Coconut palm | 11.1 to 11.2 m | 2 | 12,640 | 578 | grown out of leaves, Foliage006 |
-| `royal` | Royal palm | 12.7 to 12.9 m | 2 | 9,144 | 466 | grown out of leaves, Foliage006 |
+| `coconut` | Coconut palm | 11.1 to 11.2 m | 2 | 12,640 | 1,490 | grown out of leaves, Foliage006 |
+| `royal` | Royal palm | 12.7 to 12.9 m | 2 | 9,144 | 1,074 | grown out of leaves, Foliage006 |
 | `fan` | Fan palm with a skirt of old leaves | 8.8 to 9.0 m | 3 | 3,792 | 914 | grown out of leaves, Foliage006 |
 
 - **No scan is of the species that stands in Hanoi.** Height, breadth and colour are of the real plant where a photograph gave them and estimated elsewhere, the leaf is not. What is which stands in `from` of the recipe.

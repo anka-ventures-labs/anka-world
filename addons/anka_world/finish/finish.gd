@@ -17,6 +17,8 @@ extends Node3D
 const Folder := preload("../vehicles/folder.gd")
 const Paving := preload("../paving/paving.gd")
 const Foot := preload("../lighting/foot.gd")
+const Grounds := preload("../roadside/grounds.gd")
+const Bench := preload("../props/bench.gd")
 const Seams := preload("../paving/seams.gd")
 const Threads := preload("../threads.gd")
 const Fronts := preload("../fronts/fronts.gd")
@@ -61,6 +63,8 @@ var _folder := ""
 var near := Gather.new()
 ## The dark at the foot of posts and tubs. Trunks and vehicles have their own.
 var foot := Foot.new()
+## Walls, gates and courts of schools and the like, if the town has any.
+var grounds := Grounds.new()
 var _spill := ShaderMaterial.new()
 var _glows: Array = []
 var _trays := ShaderMaterial.new()
@@ -94,7 +98,7 @@ class Packed extends RefCounted:
 # What was never put into the scene goes with it.
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE: return
-	for node in [fronts, grove, lamps, lawn, near]:
+	for node in [fronts, grove, lamps, lawn, near, grounds]:
 		if is_instance_valid(node) and not node.get_parent(): node.free()
 
 
@@ -166,6 +170,9 @@ func dress(town: Node3D) -> void:
 	var maps := {}
 	for key in book.maps: maps[key] = Vector4(book.maps[key][0], book.maps[key][1], book.maps[key][2], book.maps[key][3])
 	for pair in [["land", "land"], ["near_", "near"], ["mend", "mend"]]: maps[pair[0]] = Paving.map(_folder.path_join(pair[1] + ".bin"), pair[0] != "near_")
+	# Where a lawn is large enough to drift, if the place says so.
+	var drifts := _folder.path_join("drifts.bin")
+	if FileAccess.file_exists(drifts): maps.drifts = _drifts(drifts)
 	maps.pools = true
 	maps.lean = cheap
 	if not paving.open(_assets.path_join("common"), how.ground.rows, maps, how.ground.broad): return
@@ -210,10 +217,32 @@ func dress(town: Node3D) -> void:
 	fronts.signs_by_day(float(how.walls.get("signs_by_day", 0.0)))
 	_plant(rule)
 	_stand(rule)
+	_grounds(rule)
 	# Plants and street furniture stand in the shade of the same houses.
 	for mat in grove.materials() + [ware, _trays, _menus]: still.bind(mat)
 	# Houses past the reach of their own balconies throw the shadow of a box, whoever stands the furniture there.
 	if town.footing: fronts.boxes(town.footing.outlines)
+
+
+func _grounds(rule: Dictionary) -> void:
+	if not grounds.open(_folder): return
+	add_child(grounds)
+	var looks: Dictionary = how.get("grounds", {}).get("looks", {})
+	for kind: String in _things:
+		if not kind.begins_with("edge "): continue
+		var said: Dictionary = looks.get(kind.trim_prefix("edge "), {})
+		Spread.lay(self, Grounds.bay(said, how.grounds.get("bay", 3.0)), poses(kind), ware, 420.0 * rule.small, true, [], kind)
+		Spread.lay(self, Grounds.pier(said), poses("pier " + kind.trim_prefix("edge ")), ware, 420.0 * rule.small, true, [], "piers")
+	var bench := Bench.build(_style("bench"))
+	for i in bench.get_surface_count(): bench.surface_set_material(i, ware)
+	near.add(Grounds.rack(_style("rack")), poses("rack"))
+	near.add(Grounds.stakes(_style("stakes")), poses("stakes"))
+	Spread.lay(self, bench, poses("bench"), ware, 160.0 * rule.small, true, [], "benches")
+	Spread.lay(self, Grounds.porch(_style("porch")), poses("porch"), ware, 420.0 * rule.small, true, [], "porches")
+	Spread.lay(self, Grounds.flagpole(_style("flagpole")), poses("flagpole"), ware, 420.0 * rule.small, true, [], "flags")
+	var known := paving.materials().size()
+	grounds.build(looks, ware, paving, Fronts.Boards.fonts(_assets.path_join("common/fonts")), 520.0 * rule.small, how.get("grounds", {}).get("together", []))
+	for mat in paving.materials().slice(known): still.bind(mat)
 
 
 func _plant(rule: Dictionary) -> void:
@@ -302,6 +331,8 @@ func _trade(small: float) -> void:
 	for row in [["stool", Trade.stool()], ["high_stool", Trade.stool({"high": 0.46, "wide": 0.32})], ["chair", Trade.chair(_style("chair"))], ["low_table", Trade.table(_style("low_table"))],
 			["coffee_table", Trade.table({"high": 0.44, "wide": 0.5, "deep": 0.42, "drinks": true})], ["table", Trade.table({"high": 0.74, "wide": 0.72, "round": true, "tone": "4b4d4f", "top": "d8d3c6", "drinks": true}.merged(_style("table"), true))],
 			["cart", Trade.cart(_style("cart"))], ["stand", Trade.stand()], ["crates", Trade.crates()], ["easel", Trade.easel()]]: near.add(row[1], poses(row[0]), true, _tints(row[0], plastic))
+	# Large cloths over the tables of cafés are seen from further than the chairs below them.
+	if _things.has("sunshade"): Spread.lay(self, Kit.parasol(how.things.get("company", {}).get("sunshade", {})), poses("sunshade"), ware, 160.0 * small, true, PackedColorArray(), "sunshades")
 	for row in [["downpipe", Trade.downpipe()], ["spout", Trade.spout()], ["gutter", Trade.gutter()], ["step", Trade.step()], ["gate", Trade.gate(_style("gate"))]]:
 		near.add(row[1], poses(row[0]), row[0] == "gate", _tints(row[0], how.things.get(row[0], {}).get("tones", on_walls)))
 	near.add(Trade.creeper(), poses("creeper"))
@@ -424,10 +455,21 @@ func _sweep(eye: Vector3) -> void:
 		for k in by[i].size(): _heaps[i].multimesh.set_instance_transform(k, by[i][k])
 
 
+## What a lawn.gd of the place's own is told of the drift from place to place. Empty if the folder has no drifts.bin.
+func drifting() -> Dictionary: return paving.drifting()
+
+
+static func _drifts(path: String) -> ImageTexture:
+	var image := Image.new()
+	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK: return null
+	image.convert(Image.FORMAT_R8)
+	return ImageTexture.create_from_image(image)
+
+
 ## Whatever stands on the ground, for feet and wheels: streets/footing.gd.
 func furnish(footing: RefCounted) -> void:
 	var rounds := []
-	for kind in [["lamp", 0.12], ["pole", 0.2], ["bin", 0.3], ["bollard", 0.12], ["tub", 0.3], ["low_table", 0.3], ["coffee_table", 0.27], ["table", 0.36], ["cart", 0.6], ["stand", 0.7], ["crates", 0.22], ["easel", 0.25], ["gate", 0.4]]:
+	for kind in [["lamp", 0.12], ["pole", 0.2], ["bin", 0.3], ["bollard", 0.12], ["tub", 0.3], ["low_table", 0.3], ["coffee_table", 0.27], ["table", 0.36], ["cart", 0.6], ["stand", 0.7], ["crates", 0.22], ["easel", 0.25], ["flagpole", 0.5], ["rack", 0.6], ["bench", 0.5], ["gate", 0.4]]:
 		for row in _things.get(kind[0], []): rounds.append([row[0], row[2], kind[1] * row[4]])
 	var rows := FileAccess.get_file_as_bytes(_folder.path_join("plants.bin")).to_float32_array()
 	for kind in book.plants_at:
@@ -435,12 +477,13 @@ func furnish(footing: RefCounted) -> void:
 		if grove.book.is_empty() or grove.book.plants[kind].variants[0].height < 3.0: continue
 		for i in range(int(part[0]), int(part[0] + part[1])): rounds.append([rows[i * 5], rows[i * 5 + 2], 0.18 * rows[i * 5 + 4]])
 	footing.furnish([], rounds)
+	if not grounds.book.is_empty(): grounds.furnish(footing, how.get("grounds", {}).get("looks", {}))
 	# Blades at one's feet, on level ground.
 	if book.get("lawns", false) and not cheap and footing.slope.is_empty():
 		var row: Dictionary = how.ground.rows.grass
 		var at: Array = book.maps.town_near
 		add_child(lawn)
-		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high), "drift": Paving.drift_of(row)})
+		lawn.setup(Paving.map(_folder.path_join("lawn.bin")), Vector4(at[0], at[1], at[2], at[3]), {"ground": footing.kerb, "low": colour(row.low), "high": colour(row.high), "drift": Paving.drift_of(row)}.merged(drifting()))
 
 
 ## Who is in the streets, for streets/life.gd: what the pack says of it, with the cars, bikes and people that lie in the place's assets. `without`: a car
@@ -459,6 +502,9 @@ func life(camera: Camera3D, assets := "res://assets", without := "") -> Dictiona
 		var eye := Vector3(view.at[0], 0, view.at[2])
 		var way := (Vector3(view.look[0], 0, view.look[2]) - eye).normalized()
 		for step in [[0.0, 2.2], [2.5, 1.8], [5.0, 1.3]]: out.clear.append([eye + way * step[0], step[1]])
+	# Nor before the gate of a school.
+	for row in grounds.book.get("gates", []):
+		for step in [1.0, 4.5, 8.0]: out.clear.append([Vector3(row.at[0], 0, row.at[2]) + Vector3(sin(row.turn), 0, cos(row.turn)) * step, row.wide * 0.5 + 0.5])
 	if FileAccess.file_exists(_folder.path_join("company.json")): out.company = JSON.parse_string(FileAccess.get_file_as_string(_folder.path_join("company.json")))
 	# A new place carries what every pack wants until its latitude is known. What only others want stays in the garage.
 	var strange := []

@@ -187,6 +187,36 @@ def thin(v, n, f, shade, error, turn=0.004, tone=0.0005, flags=0, lock=None):
     return dst[:r]
 
 
+# For finishes that mirror: how far they may move, in metres, how much a direction counts, and from how many degrees a centimetre on a bend is a fold. A wheel arch or the corner of a bumper has 2.
+# edge: the share of that direction on the rolled edge of a panel and in the dark, which nobody looks at for a reflection. dark: how open a place has to be not to count as that.
+MIRROR = dict(error=0.00045, turn=0.2, fold=6.0, edge=0.25, dark=0.25)
+
+
+def bends(v, n, f):
+    """Each edge once, its length, how many degrees the surface turns along it, and the most that it does so at each corner."""
+    e = np.unique(np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]).astype(np.int64), 1), axis=0)
+    a, b = e.T
+    turn = np.degrees(np.arccos(np.clip((n[a] * n[b]).sum(1), -1, 1)))
+    top = np.zeros(len(v))
+    np.maximum.at(top, a, turn)
+    np.maximum.at(top, b, turn)
+    return e, np.linalg.norm(v[a] - v[b], axis=1), turn, top
+
+
+ROLLED = 15.0      # degrees from one row of corners to the next: no fold, but the rolled edge of a panel
+
+
+def folds(v, n, f, least=6.0, long=0.014):
+    """True for each corner beside a fold: where the surface turns by more than `least` degrees a centimetre along some edge no longer than `long`.
+    Thinning spreads what it loses over the area, and the rows of narrow triangles beside a fold have hardly any. So they went first, and large triangles reached across from
+    one side to the other: every shoulder and shelf of a tail mirrored in shards. The rolled edge of a panel is no fold."""
+    e, far, turn, top = bends(v, n, f)
+    on = (far < long) & (turn / np.maximum(far, 1e-4) * 0.01 > least) & (top[e] < ROLLED).all(1)
+    out = np.zeros(len(v), bool)
+    out[e[on].ravel()] = True
+    return out
+
+
 def mend(v, n, f, i, sharp=0.95):
     """Give corners back their own direction. Thinning can leave a face with
     the direction of the hem or wall beside it, which mirrors as a black
@@ -226,8 +256,8 @@ def mend(v, n, f, i, sharp=0.95):
     return t, near
 
 
-def glb(rows, out):
-    """One file from rows of (part, finish, v, n, f, uv, shade, daylight); the last three may be None.
+def glb(rows, out, extras=None):
+    """One file from rows of (part, finish, v, n, f, uv, shade, daylight); the last three may be None. extras: numbers about the whole of it, for asset.extras.
     Returns its bytes of mesh."""
     data, acc, views, meshes, nodes = bytearray(), [], [], [], []
     mats = sorted({m for _, m, *_ in rows})
@@ -274,7 +304,7 @@ def glb(rows, out):
         )
         nodes.append(dict(name=f"{g}_{m}", mesh=len(meshes) - 1))
     J = dict(
-        asset=dict(version="2.0", generator="Atum World vehicles"),
+        asset=dict(version="2.0", generator="Atum World vehicles", **(dict(extras=extras) if extras else {})),
         scene=0,
         scenes=[dict(nodes=list(range(len(nodes))))],
         nodes=nodes,
@@ -323,6 +353,7 @@ def write(
     covered=0.0,
     seams={},
     held={},
+    mirrors=(),
     tmp="/tmp/pack",
 ):
     """One GLB. Returns the triangle count of each node.
@@ -335,6 +366,7 @@ def write(
     more than this are inside another part, and take their shade from their neighbours.
     seams: finishes whose gaps stay narrow however wide the triangles beside them, and how far in their shade is read, as 0.006.
     held: {finish: places}. Corners at these places stay, with the directions they have: for a gently curved panel that was drawn evenly on purpose, whose light thinning would break into shards.
+    mirrors: finishes whose reflections somebody looks at, paint and glass. They get MIRROR's error and turn in place of those above, and keep every corner beside a fold. Where a car needs other figures, {finish: dict(edge=1)}.
     """
     raw = {k: join(L) for k, L in sorted(groups.items())}
     shades = openness(raw, tmp, shade, kept, covered)
@@ -347,13 +379,20 @@ def write(
     for (g, m), (v, n, f, t) in raw.items():
         seen = shades.get((g, m))
         lock = cKDTree(held[m]).query(v)[0] < 1e-5 if m in held else None
+        way = n
+        if m in mirrors:
+            rule = {**MIRROR, **(mirrors[m] if isinstance(mirrors, dict) else {})}
+            open_ = np.ones(len(v), bool) if seen is None else seen > rule["dark"]
+            bent = folds(v, n, f, rule["fold"]) & open_
+            lock = bent if lock is None else lock | bent
+            way = (n * np.where((bends(v, n, f)[3] < ROLLED) & open_, 1, rule["edge"])[:, None]).astype(np.float32)
         i = thin(
             v,
-            n,
+            way,
             f,
             seen if seen is not None else np.ones(len(v), np.float32),
-            error.get(m, usual),
-            turn.get(m, 0.004),
+            rule["error"] if m in mirrors else error.get(m, usual),
+            rule["turn"] if m in mirrors else turn.get(m, 0.004),
             tone.get(m, 0.0005),
             lock=lock,
         )

@@ -334,7 +334,9 @@ func _process(dt: float) -> void:
 	if finish:
 		finish.follow(camera.position)
 		finish.weather(wet)
-	if life: life.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
+	if life:
+		life.fleet.eyes = ride.car.mirrors.eyes() if ride and ride.car.mirrors else []
+		life.show_at(dt, camera, {"daylight": rig.day, "rain": rain})
 	if parked: parked.sync(camera.global_position)
 	if visitors: visitors.step(dt, camera.global_position)
 	if gathering: gathering.step(dt, camera, Gathering.full(clock.hour, rain))
@@ -430,6 +432,7 @@ func capture(folder: String) -> void:
 		# The sky's light on surfaces and the shadows need a few frames after a jump in time. The first of them need no town, which takes long to draw.
 		# What paint mirrors takes a face a frame, and then its blurred copies.
 		var mirror: ReflectionProbe = finish.mirror if finish else null
+		if life: life.complete(camera, {"daylight": rig.day, "rain": rain})
 		var i := -1
 		while i < 11 or mirror and i < 60 and (i < 13 or not mirror.whole()):
 			i += 1

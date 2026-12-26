@@ -140,7 +140,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Finish | A mapped town that looks lived in at once, from a pack of stand-ins for its kind of city: ground, fronts, sky, trees, lamps, litter, people. See [finish](addons/anka_world/finish/README.md) | Which pack, and then your own measurements over it |
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
 | Houses and their fronts | Walls of cells with windows, garages, balconies, roofs and rooms behind the glass, thousands at once, and bodies with roofs out of a laser survey. See [fronts](addons/anka_world/fronts/README.md) and [tools/houses](tools/houses/README.md) | Outlines, points, an aerial photograph, a style for the place |
-| Open country | Hills, coast, sea and roads graded into surveyed ground, an arch bridge from its measures, trees and scrub where a laser saw them, ranges as far as one sees, and the air before them. See [tools/landscape](tools/landscape/README.md) | The box, addresses of the surveys, which plants grow there, measures of the bridge, the sea's level and swell |
+| Open country | Hills, coast, sea and roads graded into surveyed ground, an arch bridge from its measures, trees and scrub where a laser saw them, ranges as far as one sees, waterfalls, and the air before them. See [tools/landscape](tools/landscape/README.md) | The box, addresses of the surveys, which plants grow there, measures of the bridge, the sea's level and swell |
 | Long roads | A road cut into stretches with all their plans written by a tool, read while one drives, and a world whose zero moves along so that nothing shakes. See [onward](addons/anka_world/onward/README.md) | The numbers of the road, the first stretch made with care, the ids of the others |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
 | Coast and vegetation | Shore shading, scanned sand, two beach plants, plant kits and cover recipes | Tides, surveyed shore, species, density and season |
@@ -159,6 +159,9 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | Weapons | 47 weapons and what they need: bullets, pellets, rockets and grenades with travel time, blasts lessened by cover, smoke that hides, single to automatic fire, every kind of action and reload, recoil, moving parts, flash and cases, how a gun is held, breathes and kicks, the picture through a scope, what a hit looks like on each surface, how a shot is heard near and far, swings of hand weapons that chain, strike and are parried, and two arms that hold and work all of it. Tools that dress open models | What a hit does, the stance, whose arms, keys, and the credit of every model shipped. [ROSTER.md](tools/weapons/ROSTER.md) says which are weak |
 | Things that break | Panes, crates, brick walls, slabs and boards that come apart where they are hit, by blow, blast, fall or their own weight: `breaking`. Needs Jolt | What a thing is made of and where it is held, the materials of face and break, dust, sound and who gets hurt |
 | People who are hit | They rock, step to catch themselves, fall, get up the way they lie, hold where it hurts, limp and die: `reacting`, with recorded get-ups and limps in `assets/walkers`. Needs Jolt | What a blow does to whom, a skeleton with humanoid bone names, clips if the shared ones do not suit, sound |
+| Wrecks | Cars that are pushed in as crash tests measured it, with broken glass, lamps and tyres, and how they drive after that: `vehicles/wreck.gd`, `streets/wrecks.gd` | How strong each of your cars is, whether a car can die |
+| Ruins | Houses of a town that lose walls, storeys or all of themselves to explosions and cars, with rooms behind the holes, walked and driven into: `streets/ruins.gd` | What the walls are, which houses stand on columns, who gets hurt |
+| Blows | One way to tell whatever is hit, for bullets, blades, grenades and cars, one list of what things are made of, bodies for towns and cars, and what a car does to people and walls: `blow.gd`, `matter.json`, `weapons/lands.gd`, `streets/solid.gd`, `hulls.gd` and `bumps.gd` | What your houses are built of, how much somebody bears, what a hit counts for |
 | Finishes | Paint, glass, trim, lamps, printed faces and seats, put on a model by the names of its parts. See [dressing](addons/anka_world/dressing/README.md) | A sheet that says what each finish is |
 | Fixtures | A charging post and a petrol pump, and one script that stands such things in a place, with parts that come and go, pictures of the place's own and lamps that follow the night. See [assets](assets/README.md) | Where they stand, prices and names, who uses them |
 | Closed solids | Cups, vases, basins, boards and handles as watertight meshes with a real inside, and a check that finds the ones without | Profiles, wall thickness and finishes |
@@ -236,6 +239,20 @@ place beside photographs after every step, and drive through it as soon as there
 A second place on the same road is not a second game. Make the first with care, write its line and style into `onward.json`, and let [onward.py](tools/landscape/README.md) write the plans of the next ones.
 The step south from Bixby Creek, 4 km with a bridge of 1953 out of the national inventory, needed no measuring by hand. Then drive over the line both ways, by hand and by itself, on foot, and out of a saved game, and lay the two sides
 beside each other in numbers: `tests/anka_onward.gd` shows how.
+
+After every build lay a ruler down the whole road: `python3 -m tools.streets.profile` names each piece that is missing and each place steeper than a road can be. No picture from beside a bridge shows that its last metres dive.
+
+### The sea along a coast
+
+Give the swell its way, length and height out at sea, and run `tools/landscape/swell.py` over the whole road after the ground of a stretch is built: all of them are one sea. Then look from a height straight down at the coast, not only along the beach from the road: whether breakers lie along the shore or across it
+one sees from above at once, and hardly from the sand. After a change of the swell or of the bed run it again.
+
+### Water that falls
+
+1. Fetch the laser points around it with `tools/measuring/lidar.py`. The edge, the foot and both heights are in them, and what people write about a fall is often rounded.
+2. Measure how broad it is on a photograph from in front, with its height as the ruler, at five or six places from top to bottom. A photograph without a free licence may be looked at and measured, never packed.
+3. Choose the flow so that the density comes out as on that photograph: white where nothing is seen through it, half clear at the foot of a thin one. Say in the plan that it is a guess, unless there is a gauge.
+4. Run `falls.py` before `growth.py`, or bushes stand in the water. Then look from in front, from where visitors look, and from three steps away. The last one shows what the others hide.
 
 ### Sand, and what grows on it
 

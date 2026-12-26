@@ -15,6 +15,9 @@ uniform vec3 low : source_color = vec3(0.2, 0.28, 0.1);
 uniform vec3 high : source_color = vec3(0.42, 0.5, 0.2);
 // As the ground below has it: see anka_lawn_tint().
 uniform vec4 tinge = vec4(0.0);
+// The share of it from place to place, and what that map covers: laid.gdshader's `drifts`.
+uniform sampler2D drifts : hint_default_white, filter_linear, repeat_disable;
+uniform vec4 drifts_town = vec4(0.0, 0.0, 1.0, 1.0);
 varying vec3 colour;
 // Sky that a blade sees between the others, and over the street.
 varying float sees;
@@ -85,7 +88,7 @@ void vertex() {
 	// Here and there a dry blade, and many among weeds.
 	colour = mix(colour, vec3(0.32, 0.26, 0.12), step(mix(0.965, 0.5, weeds), k.z) * 0.6);
 #endif
-	colour *= anka_lawn_tint(root, tinge);
+	colour *= anka_lawn_tint(root, tinge, textureLod(drifts, (root - drifts_town.xy) / drifts_town.zw, 0.0).r);
 }
 
 void fragment() {

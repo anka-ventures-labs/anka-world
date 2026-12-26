@@ -9,6 +9,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+from shapely.geometry import Point
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
@@ -42,7 +43,11 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
             for x, y, z, _, _, wide, high, _, *_ in rows:
                 assert float(L.off(L.off_house, x, z)) < (0.8 if kind == "spill" else 0.4) and 0 < high < 60 and wide < 90 and y > float(L.base(x, z)) - 0.4, (town, kind, x, y, z, float(L.off(L.off_house, x, z)), wide, high)
             continue
-        for x, y, z, _, size in rows:
+        # A way in stands with its back at a wall.
+        if kind == "porch":
+            assert all(float(L.off(L.off_house, r[0], r[2])) < 0.4 for r in rows)
+            continue
+        for x, y, z, _, size, *_ in rows:
             here = FINISH[int(L.at(x, z))]
             assert here not in ("house", "water", ""), (town, kind, here)
             assert (here == "road") == (kind in ("drain", "manhole")), (town, kind, here)
@@ -80,6 +85,14 @@ for town, name in (("town_left", "tropical_city"), ("town_high", "temperate_bric
             tables = np.array([r[:3:2] for k in ("table", "low_table", "coffee_table") for r in d.things.get(k, [])]).reshape(-1, 2) - [x, z]
             to = tables[np.hypot(*tables.T).argmin()]
             assert to @ [-math.sin(turn), -math.cos(turn)] > 0.2 * np.hypot(*to), (town, clip, "looks away from the table")
+    # Where the pavement is too narrow for a row, a scooter stands lengthwise by the wall, on the pavement with both wheels. These quarters have wide ones only, so here six metres count as narrow.
+    if name == "tropical_city":
+        bare, slim = (dress.dress(work / town, work / f"finish_{k}", name, over={"things": {"scooter": None, "lane": row}})[1].things for k, row in (("no_lane", None), ("lane", {"walk": [0.85, 6.2], "scooter": 0.6, "tub": 0.4})))
+        assert "scooter" not in bare and len(slim["scooter"]) >= 3 and len(slim["tub"]) > len(bare.get("tub", [])), {k: len(v) for k, v in slim.items()}
+        for x, _, z, turn, _ in slim["scooter"]:
+            for u in (-0.65, 0.65): assert L.at(x + math.sin(turn) * u, z + math.cos(turn) * u) != CODE["road"] and L.off(L.off_house, x + math.sin(turn) * u, z + math.cos(turn) * u) < 0.8, (x, z, "not along the wall")
+        assert all(L.off(L.off_house, r[0], r[2]) > 0 for kind in ("scooter", "tub") for r in slim[kind]), "one stands in a house"
+        assert not d.things.get("tub") or all(L.at(r[0], r[2]) != CODE["road"] for r in d.things["tub"])
     # Whoever drinks coffee outside does so before a shop that sells it, and no pipe or meter hangs across a window.
     wants = {k: v["trades"] for k, v in d.how["things"]["company"]["kinds"].items() if "trades" in v}
     for kind in ("table", "low_table"):
@@ -147,6 +160,24 @@ assert said["how"]["ground"]["rows"]["road"]["low"] == [0.1] * 3 and said["how"]
 # Trees that are asked for three times as large still grow into nobody's rooms.
 assert d.trunks and all(float(d.land.off(d.land.off_house, x, z)) > reach - 0.15 for x, _, z, _, reach in d.trunks), "A crown grows into a house"
 assert said["over"]["from"] == "photograph 3" and "stand-in" in said["stand_in"]
+# A row of shops that is one house on the map: one group before all of it, or one before each shop that has the trade. Parasols come along, and nobody stands in anybody's way.
+rows = {}
+for each in ("front", "shop"):
+    report, d = dress.dress(work / "town_left", work / "row", "tropical_city", {
+        "things": {"scooter": {"share": 0.0}, "company": {"share": 1.0, "each": each, "wall": [0.3, 0.6, 0.9], "quiet": 0.0,
+                   "kinds": {**{k: {"share": 0.0} for k in ("greengrocer", "talk", "noodles", "coffee", "bread")}, "cafe": {"share": 1.0, "things": [["table", 0.0, 0.95], ["chair", 0.0, 0.3, 180], ["sunshade", 0.1, 0.95]], "people": [["sit_eat", 0.0, 0.3, 0]]}}}},
+        "walls": {"signs": [{"say": "CAFE", "trade": "cafe"}]}})
+    fronts = [(np.array(f[:2]), np.array(f[2:4])) for h in d.land.houses for f in h["fronts"]]
+    shops = [len(d.shops(a, b)) for a, b in fronts]
+    rows[each] = [sum(np.hypot(*(a + (b - a) * np.clip((g[:1] + g[2:3] - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1) - (g[:1] + g[2:3]))) < 2.6 for g in d.groups) for a, b in fronts]
+    assert len(d.things.get("sunshade", [])) == report["company"].get("cafe", 0) > 0, report["company"]
+    g = np.array(d.groups)[:, [0, 2]]
+    assert min(np.hypot(*(p - q)) for i, p in enumerate(g) for q in g[:i]) > 1.0, "Two groups in one place"
+    for a, b in fronts:
+        for p, q in d.shops(a, b): assert (q - p) @ (b - a) > 0 and abs((p - a)[0] * (b - a)[1] - (p - a)[1] * (b - a)[0]) / np.hypot(*(b - a)) < 0.51, "A shop off its wall"
+assert max(shops) > 2 and sum(rows["shop"]) > sum(rows["front"]) and max(rows["front"]) <= 2, (max(shops), sum(rows["front"]), sum(rows["shop"]))
+print("PASS groups before each shop:", sum(rows["shop"]), "in place of", sum(rows["front"]))
+
 # A place that knows its streets: trees by name and by kind, a row down the middle, flowers along a kerb, ground by area, and what people add to one style of house.
 class Known(dress.Dress):
     def mended(self):
@@ -177,6 +208,49 @@ assert (land == dress.SPLIT).any() and (land == d.rows.index("sand")).any()
 lies = cv2.imdecode(np.fromfile(work / "known/lies.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2]
 step = round(1 / d.land.cell)
 assert (lies == d.land.what[step // 2::step, step // 2::step]).all() and len(np.unique(lies)) > 4, np.unique(lies)
+# The school of one of them: its edge is shut but for the gates, its walks lead out of them and onto a footway, and nobody parks or sells inside.
+report, there = dress.dress(work / "town_high", again, "temperate_brick")
+book = json.loads((again / "grounds.json").read_text())
+said, = report["grounds"]
+assert said["name"] == "Invented School" and said["houses"] == 3 and said["gates"] >= 1 and said["edge_metres"] > 150 and said["trees"] > 4 and said["benches"] and not (work / "finish_town_left/grounds.json").exists(), said
+assert [(g["drive"], g["wide"] < 2) for g in book["gates"]] == [(True, False), (False, True)], book["gates"]
+assert [g["name"] for g in [*book["gates"], *book["boards"]] if g["name"]] == ["Invented School"], (book["gates"], book["boards"])
+# A place with streets and yards planted by itself calls green_grounds() alone, and its school has the trees and shrubs that the engine's own green() gives it.
+class Own(dress.Dress):
+    def green(self, sheet): self.green_grounds(sheet)
+
+
+theirs = dress.Dress
+dress.Dress = Own
+try: alone = dress.dress(work / "town_high", work / "finish_own_green", "temperate_brick")[1]
+finally: dress.Dress = theirs
+spots = lambda d: {k: [r[:3] + r[4:] for r in rows if there.plots[0].shape.buffer(0.5).contains(Point(r[0], r[2]))] for k, rows in d.plants.items()}
+mine = {k: v for k, v in spots(alone).items() if v}
+assert sum(map(len, alone.plants.values())) == sum(map(len, mine.values())) >= len(there.plots[0].trees) + len(there.plots[0].beds) > 10, {k: len(v) for k, v in alone.plants.items()}
+assert {(round(x, 2), round(z, 2)) for x, z, _ in there.plots[0].trees} <= {(round(r[0], 2), round(r[2], 2)) for rows in mine.values() for r in rows}, "a tree of the school is missing"
+# Whoever plants before the town is dressed gets the same plots.
+before, = dress.plots(work / "town_high", "temperate_brick")
+assert before.said == there.plots[0].said and before.trees == there.plots[0].trees and before.shape.equals(there.plots[0].shape)
+walls = [np.array(w[:4]).reshape(2, 2) for w in book["walls"]]
+paths = [np.array(p["points"]).reshape(-1, 2) for p in json.loads((again / "paths.json").read_text())["lines"]]
+cross = lambda a, b, p, q: np.linalg.det([b - a, p - a]) * np.linalg.det([b - a, q - a]) < 0 and np.linalg.det([q - p, a - p]) * np.linalg.det([q - p, b - p]) < 0
+assert not any(cross(a, b, p, q) for c in paths for p, q in zip(c, c[1:]) for a, b in walls), "A footway through a wall"
+for g in book["gates"]:
+    if g["drive"]: continue
+    at, out = np.array(g["at"])[::2], np.array([math.sin(g["turn"]), math.cos(g["turn"])])
+    way = next(c for c in paths if any(cross(p, q, at - out[::-1] * [1, -1] * g["wide"] / 2, at + out[::-1] * [1, -1] * g["wide"] / 2) for p, q in zip(c, c[1:])))
+    assert sum(min(np.hypot(*(way[0] - c[k])) for k in (0, -1)) < 0.5 for c in paths if c is not way) >= 1, "The walk through a gate ends on no footway"
+# Nor does anybody walk along the drive in it: whatever lies in the ground is off the road, but for the few steps over it.
+road = lambda p, q: int((there.land.at(*np.linspace(p, q, 9).T) == CODE["road"]).sum())
+grounds = there.plots[0].shape
+for c in paths:
+    run = 0.0
+    for p, q in zip(c, c[1:]):
+        within = grounds.contains(Point(*p)) and grounds.contains(Point(*q))
+        run = run + np.hypot(*(q - p)) if within and road(p, q) == 9 else 0.0
+        assert run < 9, ("Somebody walks along a drive", c[0], c[-1])
+assert not any(there.shut[tuple(np.array(there.land.index(r[0], r[2])[:2])[::-1])] for k in ("scooter", "stool", "cart") for r in there.things.get(k, []))
+print("PASS a school with", said["edge_metres"], "m of edge and", said["gates"], "gates")
 for town in ("town_left", "town_high", "town_right"):
     wet = cv2.imdecode(np.fromfile(work / f"finish_{town}/lies.bin", np.uint8), cv2.IMREAD_COLOR)[:, :, 2] == CODE["water"]
     assert abs(int(wet.sum()) - 400) < 45, f"The pond of {town} has {wet.sum()} square metres"

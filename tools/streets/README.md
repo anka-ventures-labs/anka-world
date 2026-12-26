@@ -70,7 +70,7 @@ everybody is better corrected in OpenStreetMap itself.
 | `lanes`, `oneway`, `turn:lanes`, `maxspeed`, `parking:both`, `motorcar`, `motorcycle`, `access`, turn restrictions | As [described](https://wiki.openstreetmap.org/wiki/Key:highway) |
 
 `rules.json` holds what is usual in a region: the driving side, which has no default, kerb height, storey, usual widths and speeds, paint, how
-round a corner is. A place gives only what differs. Look the numbers up in the country's road standard and write down which one it was.
+round a corner is, and `plots`: tags of outlines that are the ground of a school, a temple and so on, for [tools/grounds](../grounds/README.md). A place gives only what differs. Look the numbers up in the country's road standard and write down which one it was.
 
 ## Ground that is not level
 
@@ -79,13 +79,18 @@ middle of the box, rows from north to south, and the grid covers the box. Take b
 no street level in a dense town: level ground is then the better guess.
 
 With `"country": true` in the rules the ground around the roads comes along, as `land.bin`, and the roads are graded into it: level across, smooth along, with cuts and banks. Bridges in the open keep the
-height that was measured for them. Gravel and earth are then drawn as such and without paint. A town does that with `"dirt_roads": true`. A pavement is raised by itself there, while in a town
+height that was measured for them. Gravel and earth are then drawn as such and without paint. A town does that with `"dirt_roads": true`. With `"concrete_roads": true` what the map calls `surface=concrete`, often the deck of a bridge, gets the finish `concrete_road`. A pavement is raised by itself there, while in a town
 the whole block behind it lies as high. This part needs scipy as well. [tools/landscape](../landscape/README.md) has the order of work, `straighten.py` for roads that the map draws beside themselves, and `bridge.py`.
 
 **Few houses in the country have a height on the map.** `"above": "../growth.npz"` in the rules, from the folder of the map, names a laser survey of how high things stand on the ground (`tools/measuring/ground.py`, as for
 `landscape/growth.py`). A house without a height or storeys then gets that of its roof, `known: laser`. Where a wood hides it or it was not yet built the guess stays, so set `storeys` to what is usual there: the usual 2 to 4
 are a town's.
 
+**Or longer.** Many a line ends over the slope below the bank. `crossings.py` then makes the bridge longer along the road, up to 25 m, and the road beside it shorter, and says by how much. Run it again after straighten.py, which writes the lines anew.
+
+`python3 -m tools.streets.profile ROAD.json SOURCES STRETCHES "ref=CA 1"` then goes down the road that was built and names what is missing of it or too steep.
+
+**A bridge without a `layer` is one all the same** in open country. Many a map forgets the tag, and the ground would then come up to the road all along it. One with another road below it stays on the ground, because a bridge over a road is left out here. A path below it is left out instead, from the last place where it meets another way.
 **A bridge is often shorter than its line on the map.** `decks` among the corrections, `{"way/1": [[lon, lat], [lon, lat]]}`, says where it begins and ends. Before and after it the road lies on the ground. `crossings.py` finds that
 out by itself: it matches the map's bridges with the [National Bridge Inventory](https://geodata.bts.gov/) of the USA for year, spans and widths, takes the height of the deck from a laser survey, and writes a plan for `bridge.py`.
 
@@ -101,7 +106,7 @@ It names arches and trusses and leaves them to you: they are what people come to
 
 | File | Holds |
 | --- | --- |
-| `town.json` | The sections, the slope, trees, the rules and corrections used, the report, and who made the map |
+| `town.json` | The sections, the slope, trees, the rules and corrections used, the report, who made the map, and a mark of the tools that built it (`stamp.py`) |
 | `s_X_Z.glb.bin` | One section of 64 m, one mesh for each finish: `road`, `pavement`, `path`, `kerb`, `line_centre`, `zebra`, `wall`, `roof`, `grass`, `water`, `ground` and so on. The layout is in metres |
 | `levels.bin`, `walls.bin` | What every square decimetre is, and the outer walls, for feet |
 | `network.json` | Lanes and turns with direction, width, speed, right of way, phase of the lights, and which turns cross |

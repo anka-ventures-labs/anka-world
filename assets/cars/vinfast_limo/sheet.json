@@ -3,13 +3,13 @@
  "id": "vinfast_limo",
  "units": "metres, X right, Y up, -Z forward, origin on the ground between the axles",
  "size": [
-  4.747,
+  4.746,
   1.901,
   1.711
  ],
  "ends": [
-  2.346,
-  2.401
+  2.348,
+  2.397
  ],
  "parts": {
   "wheel-fl": {
@@ -261,7 +261,7 @@
    "center": [
     0,
     0.507,
-    -2.342
+    -2.326
    ],
    "size": [
     0.52,
@@ -274,7 +274,7 @@
    "center": [
     0,
     0.455,
-    2.388
+    2.381
    ],
    "size": [
     0.33,

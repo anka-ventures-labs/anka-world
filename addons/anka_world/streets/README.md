@@ -35,7 +35,7 @@ if `assets/people/rocketbox` is there. Without anybody the glass is dark.
 
 `Fleet.plates(folder)` reads the number plates that `tools/vehicles/plates.py` drew for your country. `ride.gd` takes the folder as `plates`.
 
-A street with more than some thirty of them: `fleet.near = 34.0` before `setup`. Then the `most` nearest, eight if you do not say, are whole cars, and all others of a
+A street with more than some thirty of them: `fleet.near = 34.0` before `setup`. Then the `most` that are largest in the picture, eight if you do not say, are whole cars (none behind the eye, see `eyes` for mirrors, and `waits` for whoever takes a picture), and all others of a
 folder that has a `far.glb.bin` are **one draw**, with paint, lamps, blinkers and number. Bodies are read on another thread. `fleet.prepare()` waits for them, for a picture. `fleet.standing` are
 rows for cars at the kerb. A model may borrow another's shape at its own `size`, and one whose sheet has a `rider` leans into bends and is ridden:
 `crowd.show_people(eye, strollers.people + fleet.riders)`. A folder may even have a far copy and no body.
@@ -52,6 +52,11 @@ rows for cars at the kerb. A model may borrow another's shape at its own `size`,
 | `traffic.gd` | Who drives. No drawing, no nodes |
 | `driver.gd` | The player's car: by hand, by itself, and out of trouble |
 | `ride.gd` | All of it as one thing, with the cars drawn: parked at a kerb, walked up to, entered, driven, left again, saved. Start with this one |
+| `solid.gd` | Bodies for the town out of what is drawn, each finish of its matter, so that bullets, grenades and rubble meet it. `solid.of.wall = "brick"` for what your place is built of |
+| `hulls.gd` | The same for cars that drive or stand: glass is glass, a tyre is rubber. `struck` tells which car was hit, where and how hard |
+| `bumps.gd` | What a car runs into that can feel it: people, crates, walls that break. `ride.bumps = bumps`, or `run()` for a car of your own |
+| `wrecks.gd` | Cars that are wrecked: the player's own and the traffic, by walls, each other, shots and blasts. `wrecks.join(ride)` |
+| `ruins.gd` | Houses that break: walls that a car or an explosion opens, bare rooms behind them, storeys and whole houses that come down. `ruins.take(town, solid)` |
 | `dash.gd` | The car's screen: speed, gear, indicators, the streets around, the time, the music |
 | `around.gd` | Keeps the traffic near whoever looks, in a town far larger than anybody sees |
 | `parked.gd` | Cars along the kerb, the same ones at every visit |
@@ -135,6 +140,48 @@ does not go round corners where its body would touch a house, which can leave na
 
 In `tests/anka_driver.gd` a careless player holds random keys for half a minute, asks to be driven somewhere, and does so six times in a row. In the two invented quarters
 and on the maps of Naples, London, Amsterdam and Saigon it always arrived.
+
+## What gives and what does not
+
+`solid.gd`, `hulls.gd` and `bumps.gd` join a town and its cars to [blow.gd](../blow.gd). A car slides along what does not give, as along a house, and stops when it runs straight into it. With the pedal down it then eases past the nearer end. A wall that breaks costs it the
+weight of what it set in motion, a person 4 % of its speed. At a walking pace nobody is hurt: they are shoved along, a crate too, and between a car and a wall one steps aside. The car that drives itself cannot leave its lane, so it stops, and `ride.stuck` says so if that lasts.
+
+Costs on the cloud machine, nothing measured on a Mac: 0.006 ms a frame for a car on an empty road, 60 to 100 hulls 0.1 to 0.2 ms, 0.2 ms to make one. **These can be seen as a hitch:** the first car of each folder takes
+25 to 60 ms, so call `Hulls.shapes(folder)` while loading, and the frame in which a car breaks a wall of 650 bricks takes 20 to 50 ms.
+
+**Wrecks.** `wrecks.join(ride)` once, and `wrecks.sync(ride)` after each `ride.step()`. Without it nothing changes and no car is ever dented. With it a car also drives as real ones do: what goes into a wall or another car is gone at
+once, by the weights of both, and it bounces back with a fifth. At an angle the corner is hit and the car turns, which leaves less in its metal, but it is not turned by the blow here. From about 40 km/h into a wall it is dead: `ride.stuck`
+says so after 3.6 s, again whenever somebody gets in, and `ride.rescue()` gives a whole one. `wreck.mortal = false` for a game in which it limps on. A dead one of the traffic stands with its hazard lights on, in everybody's way: for `wrecks.wait` seconds and until nobody looks, at most four times as long.
+Traffic never crashes by itself. House walls are asked at a few places only, so how square a car meets them is known to some 15 degrees.
+
+**Houses.** Nothing is made until something hits. Then a stretch of wall, about 4 m of one storey, is cut out of what is drawn and of what stops a body, and blocks take its place, with a bare room behind:
+
+```gdscript
+var ruins := Ruins.new()
+ruins.looks.wall = plaster; ruins.looks.inside = brick       # the rest is plain
+add_child(ruins)
+ruins.take(town, solid)                                      # the solid.gd of the town, or bullets still meet the whole wall
+ruins.join(ride)                                             # before wrecks.join(ride)
+ruins.impact = lands.impact; ruins.report = lands.report     # dust and noise
+ruins.fell.connect(func(house, at): if ruins.inside(me) == house: ...)    # hurt me, or town.footing.standing(me)
+```
+
+- An explosion of 100 kJ/m² at the wall opens it, by the `breaks` of its sheet: a rocket, a launched grenade or a charge at the wall does, a grenade in the street does not. A rocket leaves a hole of some 1.7 m. A bullet leaves a mark and no hole.
+- The player's car goes through from 7 m/s, straight on, and keeps three quarters of its speed. It gets into the room and out again backwards. Slower, or into `concrete`, it stops as before.
+- Over an opening a triangle of blocks comes down and the rest carries itself. Wider than 5.5 m the wall above comes down too, and with half the walls of a storey gone so does the house. From four storeys on a house stands on columns and only loses walls: say what is true of yours in `ruins.framed`.
+- One walks in from the ground outside into the storey whose floor lies there. Where that floor is up to 1 m farther down, rubble makes a ramp. Farther, as beside a cellar on a hill, the hole is there and nobody gets in. A car breaks no wall whose floor lies more than 0.4 m off the street, but it drives through a hole that an explosion left there. Rooms that meet become one.
+- Of houses wall to wall each keeps its own. Nothing opens the wall between two of them until one is gone. Such a wall carries its share of both, so a narrow house in a row does not fall for losing its front.
+- Feet and wheels follow what still stands. `ruins.state()` goes into a saved game and `restore()` into a town that was opened anew: the same blocks stand, and a house that fell is a heap. One `Ruins` for each town, for good, and only where the town lies at its own zero, not on a long road that moves the world.
+- With fronts do not name `wall` and `roof` in `town.without`, or nothing stops a bullet and nothing breaks: `town.materials = {"wall": Ruins.nothing(), "roof": Ruins.nothing()}` keeps them, not drawn. Say `fronts.breaks = true` before its `setup()` and `ruins.fronts = fronts`. The wall gets the colour of its front, its windows and doors stay where they were and break, and nothing of a house that fell is drawn any more.
+
+What is measured: nothing. That a wall over an opening carries itself but for a triangle of 45 degrees is what builders reckon with, taken from summaries of a search. What a car, a blast or a missing wall does here is an ESTIMATE by eye, each beside its number in the file. How wide a hole real
+explosives tear was not looked up. Cannot: rooms with furniture or a way on into the house, stairs, roofs with holes, fire, neighbours that are pulled along, rubble one can climb (feet go round it, bullets and cars meet it), traffic that breaks walls, panes of an opened stretch
+after a saved game is read, mouldings and balconies on the blocks. Of a very large house 320 pieces fall at the most, so some are missing. People in the way of falling pieces are not hurt by them: listen to `fell`.
+
+Costs on the cloud machine without a graphics card: 3 ms for `take()` in a town of five houses, **23 to 40 ms for each stretch that opens and up to 29 in a frame after it, which can be seen as a hitch**, 14 to 18 ms for the frame in which a house begins to fall and up to 27 for the worst after it. After some 14 s the pieces
+are one thing and cost nothing. Nothing was measured on a Mac.
+
+Traffic does not run into people or walls by itself, only when it was shoved and rolls. A wall of triangles needs the metadata `box`, or a car drives through it. Whoever feels blows and sits in the car is named in `bumps.exclude`.
 
 ## Traffic
 

@@ -12,7 +12,10 @@ extends Node
 const Ragdoll := preload("res://addons/anka_world/reacting/ragdoll/active_ragdoll.gd")
 const Profile := preload("res://addons/anka_world/reacting/ragdoll/ragdoll_profile.gd")
 const Flinch := preload("res://addons/anka_world/reacting/flinch.gd")
+const Bears := preload("res://addons/anka_world/reacting/bears.gd")
+const Blow := preload("res://addons/anka_world/blow.gd")
 const HEAD := 0.75 # how firmly the head keeps its place over the chest, 0 to 1. ESTIMATE, by eye
+const SLOPE := 0.15 # how much of a car's push goes up. ESTIMATE
 const CALM := 2.0 # seconds after the last blow until the body is only drawn again. ESTIMATE
 
 signal stumbled(way: Vector3)
@@ -31,6 +34,7 @@ var player := AnimationPlayer.new()
 var flinch := Flinch.new()
 var _shown := Flinch.Shown.new()
 var drama := 1.0 # what a blow is multiplied by. 1 is physics, and no bullet pushes anybody over. Films take 5 and more
+var bears: Object = Bears.new() # says what a wound does: bears.gd, or a game's own. null: nothing but the push
 var limp := "" # clip to walk with instead of "Walk": "HurtLeg", "HurtBadly" (bent down over the leg), "HurtStomach"
 var lie_for := 1.2 # seconds on the ground before somebody unhurt gets up. Below 0: only when `rise` is called
 var writhes := false # moves about while lying. Made up, not recorded
@@ -69,8 +73,10 @@ func _init(of: CharacterBody3D, on: Skeleton3D, clips: AnimationLibrary, radii :
 	ragdoll.lateral_steps = true
 	# A first step starts 0.25 s after a push on average and 0.16 s at the earliest, as a study of a moved floor found.
 	ragdoll.stumble_reflex = 0.2
-	for limb: PhysicalBone3D in ragdoll.bones.values(): limb.set_meta("reacting", self)
-	who.set_meta("reacting", self)
+	for body in ragdoll.bones.values() + [who]:
+		body.set_meta("reacting", self)
+		Blow.feel(body, self)
+		if not body.has_meta("surface"): body.set_meta("surface", "cloth_body")
 	skeleton.add_child(flinch)
 	skeleton.move_child(flinch, 0)
 	_shown.of = flinch
@@ -115,6 +121,46 @@ static func fitted(clips: AnimationLibrary, name: String) -> AnimationLibrary:
 
 
 # --- what happens to them
+
+# As blow.gd says. What it does to somebody beyond a push, `bears` decides.
+func struck(blow: Dictionary) -> Dictionary:
+	var part := ""
+	match blow.kind:
+		"blast":
+			part = "UpperChest"
+			if state == DEAD or not bears: hit(blow.at, blow.way, blow.push)
+		"car":
+			# The front takes the whole body along, from the hips.
+			part = "Hips"
+			var fast: float = blow.push / maxf(mass(), 1.0)
+			if state in [STANDS, RISES]: who.velocity = blow.way * fast
+		_: part = hit(blow.at, blow.way, blow.push)
+	if part and state != DEAD and bears: bears.felt(self, blow, part)
+	if blow.kind == "blast" and state == STANDS and bears: hit(blow.at, blow.way, blow.push)
+	return {"part": part} if part else {}
+
+
+# The front of a car goes on pushing. A front is stiff and somebody is not, so each limb that lies in it goes as fast as the car, and a little up: it slopes.
+func carried(way: Vector3, speed: float, box: Vector3, place: Transform3D) -> void:
+	var to := place.affine_inverse()
+	var room := AABB(-box * 0.5, box).grow(0.1)
+	if state == RISES: fall()
+	if state == STANDS:
+		# On their feet they are shoved along, and nobody is driven through.
+		var middle := who.global_position + Vector3.UP * (place.origin.y - who.global_position.y)
+		if room.grow(0.2).has_point(to * middle):
+			var dt := get_physics_process_delta_time()
+			if who.move_and_collide(way * speed * dt):
+				# Something is behind them: out to the nearer side, or down.
+				var side := way.cross(Vector3.UP).normalized()
+				if side.dot(middle - place.origin) < 0.0: side = -side
+				if who.move_and_collide(side * maxf(speed, 1.0) * 2.0 * dt): fall()
+		return
+	if not ragdoll.is_running(): return
+	for limb: PhysicalBone3D in ragdoll.bones.values():
+		var lacks := speed - limb.linear_velocity.dot(way)
+		if lacks > 0.0 and room.has_point(to * limb.global_position): limb.linear_velocity += (way + Vector3.UP * SLOPE) * lacks
+
 
 # A blow at a place in the world, going `way`, in newton seconds: mass times speed of what hits, and up to twice that if it bounces off.
 # Says which part was hit.
@@ -376,6 +422,8 @@ func reset() -> void:
 	_step = Vector3.ZERO
 	state = STANDS
 	_clip = ""
+	limp = ""
+	if bears: bears.new_life()
 	play("Idle", 0.0)
 
 

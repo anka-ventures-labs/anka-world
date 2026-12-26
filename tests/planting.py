@@ -181,6 +181,15 @@ def plants(folder):
                 feet = np.array([(q[0][2] + q[0][3]) / 2 for q in plant.quads])
                 gap = np.sqrt(((feet[:, None] - wood[None]) ** 2).sum(-1)).min(1)
                 assert gap.max() < 1.0, (name, "a twig hangs", gap.max())
+    # From a street away a feather leaf still has air between its leaflets: the simple crown covers about what the near one does, and no picture of a whole leaf lies on a pane.
+    palm, cover = grow.MAKE["palm"](PLANTS["feather"], 2), []
+    for part in (palm.near, palm.mid):
+        p, uv, t = part["leaf"].arrays()[0], np.concatenate(part["leaf"].uv), np.asarray(part["leaf"].arrays()[-1]).reshape(-1, 3)
+        sheet = np.zeros((900, 900), np.uint8)
+        for one in np.column_stack([p[:, 0] * 100 + 450, 850 - p[:, 1] * 100])[t]: cv2.fillConvexPoly(sheet, one.round().astype(np.int32), 1)
+        cover.append(sheet.mean())
+        assert uv[:, 1].min() > 0.5, "a leaf of a palm is a pane"
+    assert 0.6 < cover[1] / cover[0] < 1.15, cover
     # Of palms in a row none is as high or as straight as the next, and their feet stay where they were set.
     stems = [grow.MAKE["palm"](PLANTS["parted"], seed).wood[0][0] for seed in PLANTS["parted"]["seeds"]]
     assert abs(stems[0][-1, 1] - stems[1][-1, 1]) > 0.01 and all(np.allclose(s[0], 0) and 0.005 < np.abs(s[1:-1, [0, 2]]).max() < 0.4 for s in stems), "palms like posts"
@@ -199,6 +208,7 @@ def plants(folder):
 KINDS = {
     "deep": {"level": -0.2, "soft": 5, "depth": 3.0, "reach": 10, "shelf": [[0, 0.1], [1.5, 0.0], [3, -0.4], [6, -0.9]]},
     "ditch": {"level": -0.8, "depth": 1.0, "reach": 4, "shelf": [[0, 0.0], [0.5, -0.1], [3, -1.1]]},
+    "ledge": {"level": -0.2, "soft": 5, "depth": 3.2, "reach": 10, "shelf": [[0, 0.1], [1.5, 0.0], [3, -0.4], [7, -0.7], [9, -2.5]]},
 }
 
 
@@ -206,7 +216,7 @@ def lakes(folder):
     bay = Polygon([(0, 0), (60, 0), (60, 25), (30, 25), (30, 60), (0, 60)], [[(8, 8), (8, 14), (15, 14), (15, 8)]])
     turned = shapely.affinity.rotate(shapely.affinity.scale(bay, -1, 1, origin=(0, 0)), 17, origin=(0, 0))
     ditch = shapely.LineString([(100, 0), (130, 20), (170, 22)]).buffer(1.6)
-    for made, kind, top in ((bay, "deep", 0.1), (turned, "deep", 0.1), (ditch, "ditch", 0.0)):
+    for made, kind, top in ((bay, "deep", 0.1), (turned, "deep", 0.1), (bay, "ledge", 0.1), (ditch, "ditch", 0.0)):
         path = folder / "shores.glb.bin"
         shores(path, [(made, kind, lambda x, z, top=top: np.full(len(np.atleast_1d(x)), top))], KINDS)
         parts = opened(path)
@@ -228,6 +238,10 @@ def lakes(folder):
             assert height(sand, p.x, p.y) > level - 1e-3, ("the water ends in the air", kind, p.x, p.y, height(sand, p.x, p.y))
         depth, off = water[1][:, 1], water[1][:, 0]
         assert depth[off < 0.02].max() < 0.35 and depth.max() <= KINDS[kind]["depth"] + 0.05 and depth[off > 8].min(initial=9) > depth[off < 1].min()
+        if kind == "ledge":
+            # Its shelf is shallow to the edge and deep two metres on, although the bend lies between two rings.
+            shallow, deep = depth[off < 4.8], depth[off > 6.7]
+            assert 0.4 < shallow.max() < 0.6 and deep.min() > 2.0, ("the shelf has no edge", shallow.max(), deep.min())
     return 3
 
 

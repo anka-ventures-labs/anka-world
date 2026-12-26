@@ -5,6 +5,7 @@ render_mode world_vertex_coords, diffuse_lambert;
 // UV.x is metres from the shore, UV.y metres to the bed below.
 #include "../vegetation/vegetation.gdshaderinc"
 #include "../water/surface.gdshaderinc"
+#include "../finite.gdshaderinc"
 
 // A packed scan of the bed (tools/scan_pack.py), its size in metres, and the bed's colour, linear.
 uniform sampler2D bed : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -53,17 +54,20 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 eye = normalize(CAMERA_POSITION_WORLD - at);
-	float span = max(length(dFdx(at.xz)), length(dFdy(at.xz)));
-	vec3 wave = ripples(at.xz, anka_cloud_clock, span);
+	vec3 here = anka_finite(at);
+	// Metres from the shore and to the bed, which have no value where the place has none.
+	vec2 shore = anka_somewhere(at) ? UV : vec2(10.0, 1.0);
+	vec3 eye = normalize(CAMERA_POSITION_WORLD - here);
+	float span = anka_bounded(max(length(dFdx(here.xz)), length(dFdy(here.xz))));
+	vec3 wave = ripples(here.xz, anka_cloud_clock, span);
 	// The shore stills them.
-	wave *= smoothstep(-0.2, 1.6, UV.x) * 0.8 + 0.2;
+	wave *= smoothstep(-0.2, 1.6, shore.x) * 0.8 + 0.2;
 	vec3 n = normalize(vec3(-wave.x, 1.0, -wave.y));
 	n = anka_water_visible(n, eye, wave.z);
-	float deep = max(UV.y, 0.0);
+	float deep = max(shore.y, 0.0);
 	// Where the bent ray meets the bed.
 	vec3 down = refract(-eye, n, 0.75);
-	vec2 spot = at.xz + down.xz / max(-down.y, 0.3) * deep;
+	vec2 spot = here.xz + down.xz / max(-down.y, 0.3) * deep;
 	vec3 got = texture(bed, spot / bed_metres).rgb;
 	vec3 floor_ = bed_tone * (0.55 + 0.9 * got.b) * mix(0.86, 1.1, anka_patch(spot, 5.0, 90u));
 	if (tiles > 0.0) {

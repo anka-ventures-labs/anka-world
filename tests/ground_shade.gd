@@ -52,6 +52,24 @@ func posts(shade: Object) -> void:
 		check(shade.open_sky(Vector2(row[0] + numbers.rim, 0)) > 0.9999, "Its shade ends at the side of its box")
 
 
+# The same for what stands there square: a booth 1.6 m wide, 2.56 m high, off the middle of a side, and at a corner.
+func blocks(shade: Object) -> void:
+	var numbers: Dictionary = Foot.SAYS.merged(Foot.block(Vector3(1.6, 2.56, 1.6)), true)
+	for key in numbers: shade.set(key, numbers[key])
+	for row in [[Vector2(0.82, 0), 0.492], [Vector2(0.9, 0), 0.457], [Vector2(0, -1.0), 0.415], [Vector2(1.2, 0), 0.338], [Vector2(0.9, 0.9), 0.224]]:
+		check(absf(1.0 - shade.open_sky(row[0]) - row[1]) < 0.045, "A booth at %s: %.3f" % [row[0], 1.0 - shade.open_sky(row[0])])
+	# A table on four thin legs with a cabinet beside it, all in one mesh, stands on five feet.
+	var made := SurfaceTool.new()
+	for part in [[Vector3(0.05, 0.7, 0.05), Vector3(-0.5, 0.35, -0.3)], [Vector3(0.05, 0.7, 0.05), Vector3(0.5, 0.35, -0.3)], [Vector3(0.05, 0.7, 0.05), Vector3(-0.5, 0.35, 0.3)], [Vector3(0.05, 0.7, 0.05), Vector3(0.5, 0.35, 0.3)], [Vector3(1.2, 0.04, 0.8), Vector3(0, 0.72, 0)], [Vector3(0.6, 1.1, 0.4), Vector3(2.0, 0.55, 0.1)]]:
+		var bar := BoxMesh.new()
+		bar.size = part[0]
+		made.append_from(bar, 0, Transform3D(Basis(), part[1]))
+	var feet := Foot.feet_of(made.commit())
+	check(feet.size() == 5 and feet.filter(func(one): return one[0].get("solid", 1.0) < 0.0).size() == 4, "%d feet" % feet.size())
+	for one in feet:
+		if one[0].get("solid", 1.0) > 0.0: check(one[0].half_size.is_equal_approx(Vector2(0.3, 0.2)) and one[1].origin.is_equal_approx(Vector3(2.0, 0, 0.1)), "the cabinet's: %s" % [one])
+
+
 # Of a town's posts only those near the eye are drawn, each once.
 func planted() -> void:
 	var pipe := CylinderMesh.new()
@@ -78,6 +96,9 @@ func planted() -> void:
 
 # Light copies have it, all in one draw. The shadow of a whole car and one a hundred metres off have none.
 func vehicles() -> void:
+	# A light copy may say its size and nothing else, or not even that.
+	var plain := Car.shaded({"size": [4.5, 1.85, 1.5]})
+	check(plain.track > 0.5 and plain.axles.x > 100.0 and not plain.has("wheel") and Car.shaded({"size": [1.9, 0.7, 1.1]}).solid < 1.0 and Car.shaded({}).is_empty(), "A sheet with a size alone: %s" % plain)
 	var far := Distant.new()
 	root.add_child(far)
 	for name in ["cars/vinfast_vf3", "bikes/honda_vision"]: far.add("res://assets/" + name)
@@ -124,7 +145,9 @@ func _initialize() -> void:
 		check(off < 0.01 and off > -0.06 and light < 0.05, "%s: the road beneath is %.3f lighter than traced on average, and at %.0f %% of the spots by more than 0.1" % [folder, off, light * 100])
 		check(behind < 0.12, "%s: behind it the road is %.2f lighter than traced" % [folder, behind])
 		told.append("%s %+.3f, behind %+.2f" % [folder.get_file(), off, behind])
-	if shade: posts(shade)
+	if shade:
+		posts(shade)
+		blocks(shade)
 	planted()
 	vehicles()
 	if not failed: print("GROUND SHADE OK: ", ", ".join(told))

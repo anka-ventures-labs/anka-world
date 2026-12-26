@@ -1,6 +1,7 @@
 """The wall round the car, right half: one smooth sheet from the middle of the nose round to the middle of the tail."""
 import sys,json,numpy as np
-sys.path.insert(0,'/home/user/atum-world/tools'); sys.path.insert(0,'/home/user/atum-world/recipes/cars/vinfast_vf7')
+import os; from pathlib import Path
+sys.path.insert(0,os.path.join(os.environ.get('ATUM') or next((str(p) for p in Path(__file__).resolve().parents if (p/'tools/vehicles').is_dir()),'.'),'tools'))
 from sheets import lofted,outside
 from vehicles import skim
 from trace import K,resamp

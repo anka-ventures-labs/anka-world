@@ -52,8 +52,20 @@ var mirror: ReflectionProbe
 ## Metres past which a car is one of many in a single draw, if its folder has a far copy. Whole ones go back a little farther out, so
 ## that none flickers. INF, and all are whole, as far as `reach`.
 var near := INF
-## Whole cars at once where `near` is set, the nearest ones.
+## Whole cars at once where `near` is set: those that are largest in the picture. Behind the eye a light copy does.
 var most := 8
+## Cameras besides the player's whose pictures he sees, such as those of the mirrors in his car: mirrors.gd's eyes().
+var eyes := []
+## How rough the clear coat of light copies is, see vehicles/distant.gd. Set it before setup() or dress().
+var coat_rough := 0.35
+## How many frames lie between one car that is made whole and the next. Until its turn comes, its copy stands there.
+var pause := 5
+# Seconds for which one that has gone out of sight still counts as seen, and when each was last.
+const LINGER := 1.0
+var _seen := {}
+var _rests := 0
+## Whole ones that are still to come: their bodies are being read, or their turn has not come. A picture waits until there are none, or it shows what a player sees for a moment only.
+var waits := 0
 ## Metres past which far ones are not drawn, and past which they have no number.
 var far_reach := 900.0
 var sign_reach := 60.0
@@ -245,6 +257,7 @@ func dress(models: Array, rows := []) -> void:
 	_models = models
 	if near < INF and not distant:
 		distant = Distant.new()
+		distant.coat_rough = coat_rough
 		add_child(distant)
 	var signs := []
 	for model in models:
@@ -424,6 +437,17 @@ func show_at(dt: float, camera: Camera3D, now := {}) -> void:
 	_show(rows, step, dt, camera, now, light)
 
 
+## For a picture: every body is read and everybody who should be whole is, before it returns. In play their copies stand there until their turn comes.
+func complete(camera: Camera3D, now := {}) -> void:
+	prepare()
+	# Nobody has been looked at from here before.
+	_seen.clear()
+	for i in most * 2 + 2:
+		_rests = 0
+		show_at(0.0, camera, now)
+		if waits == 0: return
+
+
 ## After a saved game was read: every car stands where it is put next, and drives on from there. A jump that is too far to drive is told by
 ## itself, a short one is not.
 func settle() -> void:
@@ -474,7 +498,9 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 	var whole := {}
 	if distant:
 		_read_on()
-		whole = _nearest(rows, eye)
+		_rests = maxi(_rests - 1, 0)
+		waits = int(not _tasks.is_empty()) + int(not _richer.is_empty())
+		whole = _chosen(rows, camera)
 		distant.begin()
 	_beat += dt
 	riders.clear()
@@ -504,11 +530,14 @@ func _show(rows: Array, step: float, dt: float, camera: Camera3D, now: Dictionar
 			_put_far(row, model, sheet, at, size, away, now)
 			continue
 		if _model_of.get(id, -1) != row.model:
-			if made:
+			# Only whoever has a copy that stands there meanwhile can wait for the others.
+			if made or far and _rests > 0:
+				waits += 1
 				if cars.has(id): cars[id].visible = false
 				if far: _put_far(row, model, sheet, at, size, away, now)
 				continue
 			made = true
+			_rests = pause
 		var car := _car(id, row.model)
 		var speed: float = row.get("v", 0.0)
 		var drove: bool = _was.has(id) and at.origin.distance_to(_was[id].origin) < (absf(speed) + 15.0) * step + 0.3
@@ -633,17 +662,44 @@ func _look(row: Dictionary, eye: Vector3, now: Dictionary) -> float:
 	return maxf(room, 0.05)
 
 
-# Which of those that have a far copy are drawn whole.
-func _nearest(rows: Array, eye: Vector3) -> Dictionary:
-	var close := []
+# Which of those that have a far copy are drawn whole: whoever is largest in the picture. What nobody sees stays whole only while there is room to spare, and is never made so. Turning the head and back
+# again swaps none, and one that has just gone out of sight still counts as seen for a while.
+func _chosen(rows: Array, camera: Camera3D) -> Dictionary:
+	var eye := camera.global_position
+	var views := [_sight(camera)]
+	for other: Camera3D in eyes: views.append(_sight(other))
+	var some := []
 	for row in rows:
 		if row.get("away", false) or _ready.get(_models[row.model].folder) == null: continue
-		var away: float = row.at.origin.distance_squared_to(eye)
-		if away < pow(near * (1.25 if cars.has(row.id) else 1.0), 2): close.append([away, row.id])
-	close.sort_custom(func(a, b): return a[0] < b[0])
+		var have := cars.has(row.id)
+		var away: float = row.at.origin.distance_to(eye)
+		if away > near * (1.25 if have else 1.0): continue
+		var long: float = 4.5 if not _sorts[row.model].sheet.has("size") else _sorts[row.model].sheet.size[0] * _sorts[row.model].size.z
+		var middle: Vector3 = row.at.origin + Vector3.UP * 0.7
+		var now_: bool = views.any(func(view): return _in_sight(view, middle, long * 0.5))
+		if now_: _seen[row.id] = _beat
+		if not now_ and not have: continue
+		var seen: bool = now_ or _beat - _seen.get(row.id, -INF) < LINGER
+		# A whole one that has just gone out of sight keeps its place against all others: a glance over the shoulder costs nothing.
+		some.append([long / maxf(away, 1.0) * (1.4 if have else 1.0) + (2000.0 if seen and have and not now_ else 1000.0 if seen else 0.0), row.id])
+	some.sort_custom(func(a, b): return a[0] > b[0])
 	var out := {}
-	for i in mini(most, close.size()): out[close[i][1]] = true
+	for i in mini(most, some.size()): out[some[i][1]] = true
+	for id in _seen.keys(): if _beat - _seen[id] > LINGER: _seen.erase(id)
 	return out
+
+
+# Where a camera looks and how far to the side of that it sees, corners and a little more.
+static func _sight(camera: Camera3D) -> Array:
+	var size := camera.get_viewport().get_visible_rect().size if camera.is_inside_tree() else Vector2(16, 9)
+	var up := tan(deg_to_rad(camera.fov) * 0.5)
+	return [camera.global_position, -camera.global_basis.z, atan(up * Vector2(size.x / maxf(size.y, 1.0), 1.0).length()) + 0.1]
+
+
+static func _in_sight(view: Array, at: Vector3, half: float) -> bool:
+	var to: Vector3 = at - view[0]
+	var away := to.length()
+	return away < half * 1.5 or to.angle_to(view[1]) < view[2] + asin(minf(half / away, 1.0))
 
 
 # One of the traffic so far off that it has neither number nor lean.

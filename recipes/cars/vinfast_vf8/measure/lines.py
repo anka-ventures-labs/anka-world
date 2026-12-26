@@ -1,7 +1,8 @@
 import json,sys
 import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from ba import load
 import numpy as np
-sys.path.insert(0,'/home/user/atum-world/tools')
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[4]/'tools'))
 from vehicles.photos import line
 R='../measured/'
 K=load(R+'cameras.json');X={k:np.array(v) for k,v in json.load(open(R+'points.json')).items()};T=json.load(open(R+'traces.json'))

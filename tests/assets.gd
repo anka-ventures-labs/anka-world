@@ -19,7 +19,7 @@ const Seated := preload("res://addons/anka_world/people/seated.gd")
 const Standing := preload("res://addons/anka_world/people/standing.gd")
 
 # What a light copy may differ from its body: see `calm`. A scooter has far more edges for its size than a car.
-const MAY := {"car": {"mid.glb.bin": [2.0, 15.0, 0.08, 0.01], "far.glb.bin": [3.0, 18.0, 0.12, 0.01]}, "bike": {"mid.glb.bin": [5.5, 27.0, 0.08, 0.01], "far.glb.bin": [7.5, 32.0, 0.12, 0.02]}}
+const MAY := {"car": {"mid.glb.bin": [0.9, 15.0, 0.08, 0.01], "far.glb.bin": [2.0, 18.0, 0.12, 0.01]}, "bike": {"mid.glb.bin": [4.5, 27.0, 0.08, 0.01], "far.glb.bin": [7.5, 32.0, 0.12, 0.02]}}
 
 var failed := false
 
@@ -266,13 +266,23 @@ func spread(meshes: Array, sheet: Dictionary, step: float) -> Dictionary:
 	return out
 
 
+# How far its meshes reach to the left and to the right.
+func sides(meshes: Array) -> Vector2:
+	var out := Vector2(INF, -INF)
+	for one: MeshInstance3D in meshes:
+		var box: AABB = one.transform * one.mesh.get_aabb()
+		out = Vector2(minf(out.x, box.position.x), maxf(out.y, box.end.x))
+	return out
+
+
 # A light copy that was thinned badly is crumpled: its paint and glass look other ways than the body's, or are dark where that is light. In degrees and in shares of the light,
 # for the middle one of all places and for nine tenths of them. And the share that lies 5 cm off the body, as torn triangles do.
 func calm(at: String, sheet: Dictionary, most: Dictionary) -> void:
 	var body := Bodywork.read(Car.Folder.files(at, "body.glb.bin")[0])
 	var more = Car.Folder.files(at, "body.glb.bin")
 	Car.Folder.fit(body, sheet, Bodywork.read(more[1]) if more.size() > 1 else null)
-	var full := spread(body.find_children("*", "MeshInstance3D", true, false), sheet, 0.0004)
+	var full := spread(body.find_children("*", "MeshInstance3D", true, false), sheet, 0.0001 if sheet.has("rider") else 0.0004)     # covers of a scooter are no wider than a hand
+	var wide := sides(body.find_children("*", "MeshInstance3D", true, false))
 	body.free()
 	var near := {}
 	for finish in full:
@@ -283,6 +293,14 @@ func calm(at: String, sheet: Dictionary, most: Dictionary) -> void:
 		var copy := Bodywork.read(at.path_join(file))
 		var meshes := copy.find_children("*", "MeshInstance3D", true, false)
 		var faces: int = meshes.reduce(func(sum, one): return sum + one.mesh.surface_get_array_index_len(0) / 3, 0)
+		# Outside mirrors and grips make the outline. A pixel of a picture 1080 high that shows 60 degrees is 11 mm wide at 10 m, where the first copy may begin, and 43 mm at 40 m, where the second does:
+		# the one may be a pixel off on each side, the other half a pixel. A mirror that was thinned away is some 100.
+		var reach := sides(meshes)
+		var may_lack := 0.011 if file == "mid.glb.bin" else 0.022
+		check(absf(reach.x - wide.x) < may_lack and absf(reach.y - wide.y) < may_lack, "%s%s ends %.0f mm off its body on the left and %.0f on the right: is a mirror gone?" % [at, file, absf(reach.x - wide.x) * 1000.0, absf(reach.y - wide.y) * 1000.0])
+		# Whoever wrecks a car has to know its wheels from its body: see tools/vehicles/parts.py.
+		for key in sheet.parts:
+			if sheet.parts[key].get("role") == "wheel": check(meshes.any(func(one): return String(one.name).begins_with(key + "_")), "%s%s does not say which part is %s: python3 -m tools.vehicles.far" % [at, file, key])
 		# Up to three times as many where fewer would tear it, as with a cage of tubes on the roof.
 		check(faces <= most[file] * 3 and faces > most[file] * 0.8, "%s%s has %d triangles" % [at, file, faces])
 		var turned := []

@@ -28,6 +28,8 @@ def finishes():
     return F
 
 
+MIRRORS = ("paint", "windscreen", "rearscreen", "tint", "pane-l", "pane-r", "roof")
+
 if __name__ == "__main__":
     kept = "kept" in sys.argv
     H = pickle.load(open(WORK / "body.pkl", "rb"))
@@ -38,7 +40,8 @@ if __name__ == "__main__":
     # Thinned a little before the light is traced, which takes as long as there are corners.
     for (part, finish), M in H.items():
         v, n, f, _ = pack.join(M)
-        i = pack.thin(v, n, f, np.ones(len(v), np.float32), {"paint": 0.00003, "silver": 0.00004, "rubber": 0.0008}.get(finish, 0.0002), 0.006).reshape(-1, 3)
+        keep = pack.folds(v, n, f, 2.0) if finish in MIRRORS else None  # generous here: what is lost now is lost for good
+        i = pack.thin(v, n, f, np.ones(len(v), np.float32), {"paint": 0.00003, "silver": 0.00004, "rubber": 0.0008}.get(finish, 0.0002), 0.03 if finish in MIRRORS else 0.006, lock=keep).reshape(-1, 3)
         k, q = np.unique(i, return_inverse=True)
         H[part, finish] = [(v[k].astype(float), n[k].astype(float), q.reshape(-1, 3))]
     print("triangles to be shaded", sum(len(M[0][2]) for M in H.values()), flush=True)
@@ -46,7 +49,7 @@ if __name__ == "__main__":
         pack.openness = lambda raw, *a, **k: {key: np.ones(len(m[0]), np.float32) for key, m in raw.items()}
     count = pack.write(
         H, str(out), error=TOL, usual=0.0005, turn=dict.fromkeys(clear, 0.015) | dict(paint=0.03, silver=0.04, trim=0.025, black=0.012, chrome=0.012), tone={"paint": 0.002, "black": 0.001, "trim": 0.001}, rounded=CURVED, seams={"paint": 0.004},
-        shade=dict(clear=GLASS, ground=[-0.95, -2.35, 0.95, 2.45], alone=["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"], samples=int(os.environ.get("SAMPLES", 96))), kept=kept, covered=0.02, tmp=str(WORK / "bake-body"),
+        shade=dict(clear=GLASS, ground=[-0.95, -2.35, 0.95, 2.45], alone=["wheel-fl", "wheel-fr", "wheel-rl", "wheel-rr"], samples=int(os.environ.get("SAMPLES", 96))), kept=kept, covered=0.02, mirrors=MIRRORS, tmp=str(WORK / "bake-body"),
     )  # fmt: skip
     print({k: v for k, v in sorted(count.items(), key=lambda a: -a[1])[:14]})
     v = np.vstack([m[0][np.unique(m[2])] for M in H.values() for m in M])

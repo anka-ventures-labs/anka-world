@@ -51,6 +51,36 @@ func blow(wind: float, way: Vector2, high := 1.2, long := 95.0) -> void:
 	water.set_shader_parameter("swell_length", long)
 
 
+## How the swell bends over this bed, from tools/landscape/swell.py: its picture of seconds and where that lies. `blow` has to say the same way and length as there.
+func bend(late: Texture2D, frame: Rect2) -> void:
+	water.set_shader_parameter("late", late)
+	water.set_shader_parameter("late_frame", _corner(frame))
+	water.set_shader_parameter("bends", 1.0)
+
+
+## What tools/landscape/swell.py wrote into a folder: {"late", "frame", "way", "length"}, or {} if there is none or it is broken.
+static func bent(folder: String) -> Dictionary:
+	var path := folder.path_join("swell.json")
+	if not FileAccess.file_exists(path): return {}
+	var row: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not row is Dictionary or row.get("version") != 1: return {}
+	for what in ["x", "z", "cell", "length", "columns", "rows", "bytes"]: if not row.get(what) is float: return {}
+	if not row.get("way") is Array or row.way.size() != 2 or not row.way.all(func(v): return v is float): return {}
+	# Every number in JSON is a float here. Half a column is none.
+	for what in ["columns", "rows", "bytes"]: if row[what] != floorf(row[what]): return {}
+	if row.cell <= 0.0 or minf(row.columns, row.rows) < 1.0 or maxf(row.columns, row.rows) > 16384.0 or int(row.columns) * int(row.rows) * 4 != int(row.bytes) or not FileAccess.file_exists(folder.path_join("swell.bin")): return {}
+	var raw := FileAccess.get_file_as_bytes(folder.path_join("swell.bin")).decompress(int(row.bytes), FileAccess.COMPRESSION_DEFLATE)
+	if raw.size() != int(row.bytes): return {}
+	var image := Image.create_from_data(int(row.columns), int(row.rows), false, Image.FORMAT_RF, raw)
+	# A point of the grid is the middle of a point of the picture.
+	return {"late": ImageTexture.create_from_image(image), "frame": Rect2(row.x - row.cell * 0.5, row.z - row.cell * 0.5, row.columns * row.cell, row.rows * row.cell),
+		"way": Vector2(row.way[0], row.way[1]).normalized(), "length": float(row.length)}
+
+
+## Whether that was reckoned for this swell.
+static func fits(swell: Dictionary, way: Vector2, long: float) -> bool: return not swell.is_empty() and swell.way.is_equal_approx(way.normalized()) and is_equal_approx(swell.length, long)
+
+
 ## Water only from there to there in the world. INF for as far as one sees.
 func keep_to(low: Vector2, high: Vector2) -> void:
 	low = low.max(-Vector2.ONE * 1e9)

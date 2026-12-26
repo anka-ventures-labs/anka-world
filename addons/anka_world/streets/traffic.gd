@@ -963,7 +963,7 @@ func shove(v: Dictionary, by: Transform3D, half: Vector2, way: Vector3, pace: fl
 	v.loose.velocity = room.velocity
 	v.loose.spin = room.spin
 	if blow:
-		v.loose.velocity = room.velocity * 0.4 + blow.velocity
+		v.loose.velocity = blow.velocity if blow.get("exact", false) else room.velocity * 0.4 + blow.velocity
 		if absf(blow.spin) > absf(room.spin): v.loose.spin = blow.spin
 	return true
 
@@ -994,7 +994,9 @@ func _stray(v: Dictionary, dt: float) -> void:
 		return
 	out.velocity = Vector3.ZERO
 	out.rest += dt
-	if out.rest < REST: return
+	# `wait`: seconds more, for a wreck. It is over once.
+	if out.rest < REST + out.get("wait", 0.0): return
+	if out.get("wait", 0.0) > 0.0: out.wait = 0.0
 	if out.back == null:
 		if _thinks: return
 		out.lane = _lane_for(v)

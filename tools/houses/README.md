@@ -40,6 +40,9 @@ python3 -m tools.houses.scattered houses.json OUT                     # points, 
 3. **`given`** for the few that people know by sight and the points show well, but no rule makes right: a tower, a lantern on it. Measure them by hand in the points, not in a photograph.
 4. **`choose` by `id`** where a group of houses has a look of its own: a station of white boards, a camp of concrete block.
 
+An outline that is a circle, or several side by side, becomes as many towers with a flat roof or a cone (`rounds()` in `scattered.py`): tanks for water, and houses made of such tanks. The styles need a kind with `"body": "cone"`,
+or the roof stays flat. `"choose": [{"round": true, "style": {"tank": 1}}]` is for those that are nothing but round. Corners of a house and a bay window lie on a circle as well, and are none: it takes seven points and half a turn.
+
 The floor lies on the ground before the front, or a few steps higher. Uphill the wall is blind as far as the soil goes, downhill it goes on to the ground.
 What is over 11 m (`most`) is taken for a tree.
 
@@ -51,7 +54,7 @@ guesses in the manner of the place.** Say so where the game says where things co
 
 ## Limits
 
-- Boxes along the walls of the house. A round or a skewed one becomes a few boxes.
+- Boxes along the walls of the house. A skewed one becomes a few boxes, and so does a round one that is not `scattered.py`'s.
 - A tree over a roof hides it. Such a house keeps the height that was seen around the tree, and one that is all under leaves is left out. What the laser finds on no map must show more roof than
   leaves, or it is a tree: of 17 such finds in Malibu ten were.
 - A hedge thinner than about 1.5 m reads as a wall: the laser cannot tell. `edges` carry `green` from how much of the light went through.
@@ -59,4 +62,4 @@ guesses in the manner of the place.** Say so where the game says where things co
 - `scattered.py` puts the floor of a house on one level. One built in steps down a slope stands on a high foot, and there are no piles, stairs or terraces.
 
 `tests/houses.py` and `tests/anka_houses.gd` build two invented settings: a level row on a beach, and a village askew on a slope with steep roofs and a house on no map.
-`tests/lone_houses.py` builds two more for `scattered.py`: a wooded hillside, and a plain whose map is wrong.
+`tests/lone_houses.py` builds two more for `scattered.py`: a wooded hillside, and a plain whose map is wrong, and three round towers with a passage between them on another slope.

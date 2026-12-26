@@ -10,6 +10,7 @@
 	"shot": "shot_12ga",
 	"throw": { "speed": 76.0, "radius": 0.02, "nose": true, "bounce": 0.2, "grip": 0.5, "impact": { "arm": 14.0 }, "drag": 0.00114 },
 	"blast": { "core": 2.0, "radius": 8.0 },
+	"breaks": { "radius": 4.60, "energy": 45000.0 },
 	"burst": {
 		"flash": 1.6,
 		"light": { "energy": 16.0, "range": 18.0, "time": 0.12 },
@@ -49,6 +50,7 @@
 		"throw.bounce, throw.grip": "ESTIMATE, for one that met something too soon",
 		"throw.drag": "Fitted so that the best shot goes 400 m, its published range, same page as load.speed",
 		"blast": "ESTIMATE. The effect falls evenly and is half at 5 m, the published radius, same page as throw.impact",
+		"breaks": "ESTIMATE, by eye, what a wall feels: J at one metre. What carries a shaped charge breaks more than its blast says",
 		"burst": "BY EYE. No photograph or film has been compared yet",
 		"moves": "For the model of tools/weapons/recipes/launcher_grenade.json. The barrel's rear end tips up, https://modernfirearms.net/en/grenade-launchers/switzerland-grenade-launchers/bt-gl-06-eng/. How far is ESTIMATE"
 	}

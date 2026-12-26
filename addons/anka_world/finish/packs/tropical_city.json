@@ -197,6 +197,10 @@
   "parked": {"residential": 0.06, "tertiary": 0.05, "service": 0.03},
   "assets": ["assets/people/walkers_summer", "assets/goods/shops", "assets/bikes/vinfast_evo200", "assets/cars/vinfast_vf3", "assets/cars/vinfast_vfe34"]
  },
+ "grounds": {
+  "together": ["Mầm non", "Tiểu học", "Trung học", "cơ sở", "phổ thông", "Đại học", "Cao đẳng", "Học viện", "Bệnh viện", "Phòng khám", "Đa khoa", "Uỷ ban", "Nhân dân"],
+  "looks": {"wall": {"tone": "e6c878"}}
+ },
  "things": {
   "trim": {
    "pipes": {"share": 0.7, "tones": ["8f9189", "5c86a0", "9a9a94", "7d7a70"]},
@@ -267,6 +271,7 @@
    }
   },
   "scooter": {"share": 0.5, "row": [2, 7], "room": 2.5, "disorder": 0.2},
+  "lane": {"walk": [0.85, 2.5], "every": [2.2, 4.5], "scooter": 0.4, "tub": 0.3, "size": [0.45, 0.7], "kind": "shrub", "from": "estimate: alleys of old quarters, where nobody can park across the pavement"},
   "pole": {"every": 31.0, "kerb": 0.4, "cables": 7, "style": {}, "lamp": {"height": 6.4, "arm": 1.3}}
  }
 }

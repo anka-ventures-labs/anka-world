@@ -11,7 +11,7 @@ Sun, sky, ambient light and exposure for Godot 4.7 Forward+ from one clear-sky m
 | `sky.gdshader` | Ready-made sky with level ground below the horizon, lit by the rig. The profile's `land` is its reflectance. |
 | `clock.gd` | The time at a latitude and season. It passes faster than in life and slower while the sun is low, and `next()` goes on to the next light worth seeing. |
 | `light_rig.gd` | Node3D that owns the Sky, Environment, DirectionalLight3D and the table's SubViewport. |
-| `foot.gd`, `foot.gdshader` | The dark at the foot of cars, posts and trunks, on whatever ground is there: read from the depth on the screen, one draw for all. Vehicles, planted trees and the posts of `finish/` have it by themselves. |
+| `foot.gd`, `foot.gdshader` | The dark at the foot of cars, posts, trunks, booths and benches, on whatever ground is there: read from the depth on the screen, one draw for all. Vehicles, planted trees and the posts of `finish/` have it by themselves. |
 
 ## Use
 
@@ -122,3 +122,9 @@ The optional profile setting `twilight: 2` blends sky and fill energy separately
 ## Indoors
 
 `local_level` is daylight where the eye is as a share of daylight outside, one by default. Below one, exposure opens by the same adaptation rule that follows the hour, and fades out at night when the lamps set the level everywhere. `environment/room.gd` supplies it. `sun_light()` and `sky_light()` report the light after `update_light()` for anything that solves its own bounce.
+
+## The dark at the foot of things
+
+`foot.gdshader` reads the depth on the screen. Drawn and compared: MSAA off and 4x, 4x at 0.67 of the size, a mirror's own small picture, a wet road with screen reflections, and the browser's renderer, where it does not know the sun.
+
+**Not proven: MSAA 2x.** The driver that draws in software showed no dark at all there, and its edges were as without MSAA, so it may have no 2x. Before a place ships 2x, look at a parked car on a real card, by day under a closed sky. The road under it has to be nearly black, as with 4x, and no light line one pixel wide may run along its sills, its tyres or the kerb. If the dark is missing, take 4x or none.

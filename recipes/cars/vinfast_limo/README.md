@@ -31,7 +31,7 @@ The cyan taxi is made by [vinfast_limo_taxi](../vinfast_limo_taxi) after every n
 
 ## How true it is
 
-- Marks: median miss 2 to 5 mm in each photograph. Seams and edges mostly 1 to 3 mm in the median, the surfaces 2 mm off them in the median and 12 mm in the worst twentieth.
+- Marks: median miss 2 to 5 mm in each photograph. Seams and edges mostly 1 to 3 mm in the median, the surfaces 3 mm off them in the median and 14 mm in the worst twentieth. That was 2 and 12 while the hull went through every line, and mirrored what each was off. Seen in the photographs, the 127 traced seams miss by 1.8 mm in the median instead of 1.5.
 - **Weak:** the windscreen's upper corner (6 cm off one line there), the ends of nose and tail to about 2 cm, the middle of the roof, which nobody photographed.
 - **By eye:** how high the folds stand (where they run is measured), depth of lamps, grille, scoop and vent, ribs in the wheel. The five blades were traced in a photograph turned square to the wheel.
 - **Colours:** Solar Ruby, Infinity Blanc, Jet Black and Summer Yellow have pigments measured on this maker's other cars. The silver is by eye.

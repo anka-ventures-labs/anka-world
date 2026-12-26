@@ -57,11 +57,19 @@ they change, and one collection can hold several. Record each use in the place's
 | [CMU motion capture](http://mocap.cs.cmu.edu/faqs.php) | Walking, running, sitting, and much that is hard to find elsewhere: getting up from the ground, limping, falling from a pulled rug, stumbling | Free to use and change. They ask for a line of thanks, see `assets/walkers` | Used for walking and running, and for get-ups and hurt walks. [As BVH](https://github.com/una-dinosauria/cmu-mocap) with an index one can search |
 | [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) | Adult bodies with skeletons, and captured clips: sitting down, standing up, turning, opening a door | MIT | Used for the cast, for getting in and out of a car, for the drivers in `assets/people/rocketbox` and for who stands about in `assets/people/lookout`, and for `assets/walkers` |
 
+## Crashes
+
+The US government tests new cars and publishes each report with measurements and photographs: `https://nrd-static.nhtsa.dot.gov/reports/vehdb/v10000/v11200/v11288R001.pdf` is test 11288, a Model Y. Look for *crush profile*, *vehicle profile
+measurements* and *post-test observations*. Used here: 11288 (front, 56.6 km/h), 14439 (front, a car that got deeper), 10083 (side), 5088 (rear). Numbers only. The photographs show dummies, plates and the laboratories' people and
+stay out of Git: reference only. The mean strength of 2,072 cars is from J. S. Held, *Vehicle frontal crush stiffness coefficients trends*, as quoted by a search: the site refuses scripts, so the page itself was not read.
+
+Of cars that hit houses no such series was found that could be read from here. The engineers' rule that brickwork over an opening bridges it but for a triangle of 45 degrees, given wall enough beside and above, is taken from summaries of a search, not from a book.
+
 ## Sound
 
 | Source | Gives | Terms | Experience |
 | --- | --- | --- | --- |
-| [FSD50K](https://zenodo.org/records/4060432) | 51,000 labelled recordings | **Per clip**. Take the CC0 ones | Used for 51 sounds, shared in `assets/sounds/everyday`. Freesound itself refuses scripted downloads, this set is made for reuse |
+| [FSD50K](https://zenodo.org/records/4060432) | 51,000 labelled recordings | **Per clip**. Take the CC0 ones | Used for 51 sounds, shared in `assets/sounds/everyday`, and for the waterfall in `assets/sounds/falling_water`. Freesound itself refuses scripted downloads, this set is made for reuse |
 | [iNaturalist](https://www.inaturalist.org) | Animals recorded by whoever saw them, with place and day, checked by others ("research grade") | **Per sound**. Take the CC0 ones | Used for the nine birds in `assets/sounds/central_california`. The API filters by licence, kind and distance: `observations?sounds=true&sound_license=cc0&lat=..&lng=..&radius=..`. Take .wav only. Phones hiss: compare a call with what is around it before taking it. Its counts of sightings near a place say roughly how common a kind is, less so for one that hides |
 | [Gunshot/Gunfire Audio Dataset](https://zenodo.org/records/7004819) | Pistol, revolver, pump shotgun and .223 rifle, 2,100 clips from many microphones | CC BY 4.0 | Used for all four, in `assets/sounds/guns`. The phones are clipped, the MiniDSP array mostly not, but many of its takes cut to silence 20 to 200 ms after the shot. 1.6 GB in one archive, from which `tools/sound_bank.py` takes single files |
 | Your own recordings | The place's real voice | Yours | Not used yet. Nothing else has the right street in it |
