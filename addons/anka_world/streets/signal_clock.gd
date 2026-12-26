@@ -100,7 +100,7 @@ func restore(kept: Array) -> void:
 ## are left() of it, and nobody changes their mind: hand back the last answer as `did`. At red everybody stops who can at all.
 static func must_stop(lamp_: String, gap: float, v: float, wet := 0.0, did := false, seconds := INF) -> bool:
 	if lamp_ == "green" or gap < -0.5: return false
-	if v < 1.0: return true
+	if v < 1.0 or did: return true
 	var hard := v * v / (2.0 * maxf(gap, 0.01))
-	if hard > 8.0 * (1.0 - 0.3 * wet): return false
-	return lamp_ == "red" or did or hard < 3.05 * (1.0 - 0.25 * wet) or v * (seconds - 0.3) < gap
+	if hard > 8.0 * (1.0 - 0.2 * wet): return false
+	return lamp_ == "red" or hard < 3.05 * (1.0 - 0.25 * wet) or v * (seconds - 0.3) < gap

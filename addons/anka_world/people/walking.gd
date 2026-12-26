@@ -99,13 +99,20 @@ func halt() -> void:
 	super.step(0.0)
 
 
-## The rest of a way that somebody stopped on.
-func rest() -> PackedVector3Array:
+## The way that they go, which their body follows a moment later. One metre long.
+func ahead() -> Vector3:
+	var way := (_at(minf(_gone + REACH, _long)) - _at(_gone)) * Vector3(1, 0, 1) if walks() else Vector3.ZERO
+	return way.normalized() if way.length() > 0.05 else -basis.z
+
+
+## The rest of a way that somebody stopped on, or walks. Without so many metres of it, if they take another way for those: then it begins with where they are all the same.
+func rest(without := 0.0) -> PackedVector3Array:
 	var out := PackedVector3Array([_at(_gone)])
 	var way := 0.0
 	for i in range(1, _path.size()):
 		way += _flat(_path[i - 1], _path[i])
-		if way > _gone + 0.05: out.append(_path[i])
+		if way > _gone + maxf(without, 0.05): out.append(_path[i])
+	if out.size() == 1 and without > 0.0: out.append(_path[-1])
 	return out
 
 

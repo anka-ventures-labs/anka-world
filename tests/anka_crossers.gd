@@ -206,36 +206,26 @@ func _trouble(all: Crossers, by: Transform3D, eye: Camera3D) -> void:
 		all.step(1 / 30.0, eye)
 		check(all.on("one").is_empty(), "somebody walks towards a car that stands in the way")
 	# One that comes to stand there when they are on their way sends them back.
-	for wide in [[1.0, 4.8], [2.4, 2.0]]:
+	for turn in [0.0, PI / 2, 0.6]:
 		all.clear()
 		all.cars = Callable()
 		for i in 30 * 120:
 			all.step(1 / 30.0, eye)
 			if all.on("one").any(func(row): return row[0] > 4.0 and row[0] < 11.0 and row[1]): break
-		all.cars = func(_id): return [[14.5, -1.0, 0.0] + wide]
+		var stands := by * Transform3D(Basis(Vector3.UP, turn - PI / 2), Vector3(-1.0, 0, -2.5))
+		all.cars = func(_id): return [[14.5, 0.0, 0.0, stands, Vector2(1.0, 2.4)]]
 		var inside := 0
-		for i in 30 * 25:
+		var on := {}
+		for i in 30 * 80:
 			all.step(1 / 30.0, eye)
-			inside += all.on("one").filter(func(row): return absf(row[0] - 14.5) < wide[0]).size()
-		check(all.on("one").is_empty() and inside == 0, "%d stay on the road before a car, %d frames in it" % [all.on("one").size(), inside])
-	# Somebody stands in the middle of the road: they go round and get over.
-	all.clear()
+			inside += int(all.under(stands, Vector2(0.8, 2.2)))
+			for one in all.people:
+				on[one.who] = on.get(one.who, 0) + 1 if one.doing == "cross" else 0
+				check(on[one.who] < 30 * 45, "%s stays on the road before a car" % one.who)
+		check(inside == 0, "%d frames in a car" % inside)
+	# Somebody stands in the middle of the road, or just before a kerb: they go round and get over.
 	all.cars = Callable()
-	all.others = PackedVector3Array([by * Vector3(0.1, 0, 0.5)])
-	var close := 9.0
-	var over := 0
-	var longest := {}
-	for i in 30 * 240:
-		all.step(1 / 30.0, eye)
-		for one in all.people:
-			var p: Vector3 = one.body.at()
-			close = minf(close, Vector2(p.x - all.others[0].x, p.z - all.others[0].z).length())
-			if one.doing == "cross": longest[one.who] = longest.get(one.who, 0) + 1
-			elif longest.has(one.who):
-				check(longest[one.who] < 30 * 45, "%s was on the road for %d s" % [one.who, longest[one.who] / 30])
-				longest.erase(one.who)
-				over += 1
-	check(close > 0.45 and over > 6, "%d got past the player, as near as %.2f m" % [over, close])
+	for spot in [Vector3(0.1, 0, 0.5), Vector3(0, 0, -11.7), Vector3(0.6, 0, 11.6)]: _stands(all, by * spot, eye)
 	all.others = PackedVector3Array()
 	# No light for them, ever: they give up.
 	all.clear()
@@ -263,17 +253,79 @@ func _trouble(all: Crossers, by: Transform3D, eye: Camera3D) -> void:
 	all.clear()
 	all.shows = func(_id): return ["walk", 99.0]
 	all._known.clear()
-	var mast: Vector3 = by * Vector3(0.75, 0, 12.4)
-	all.open = func(a: Vector3, b: Vector3): return Geometry3D.get_closest_point_to_segment(mast, a, b).distance_to(mast) > 0.45
-	var near := 9.0
-	var came := {}
+	for spot in [Vector3(0.75, 0, 12.4), Vector3(-0.8, 0, 1.0)]:
+		all.clear()
+		all._known.clear()
+		var mast: Vector3 = by * spot
+		all.open = func(a: Vector3, b: Vector3): return Geometry3D.get_closest_point_to_segment(mast, a, b).distance_to(mast) > 0.45
+		var near := 9.0
+		var came := {}
+		for i in 30 * 240:
+			all.step(1 / 30.0, eye)
+			for one in all.people:
+				came[one.body.get_instance_id()] = true
+				near = minf(near, Vector2(one.body.at().x - mast.x, one.body.at().z - mast.z).length())
+		check(near > 0.4 and came.size() > 3, "%d came, as near as %.2f m to a mast" % [came.size(), near])
+	# A line that one can leave by and not come back by: they take another.
+	all.clear()
+	all._known.clear()
+	var shut := []
+	for side in 1: for lane in [0.0, -0.8]: shut.append(all._way(all._places["one"], side, all._places["one"].sides[side].ways[0], lane)[0])
+	all.open = func(a: Vector3, b: Vector3): return not shut.any(func(p): return b.distance_to(p) < 0.01 and a.distance_to(p) < 0.75)
+	eye.look_at_from_position(by * Vector3(75, 25, 0), by * Vector3.ZERO)
+	var idle := 0.0
+	for i in 30 * 300:
+		all.step(1 / 30.0, eye)
+		for one in all.people: idle = maxf(idle, one.stood if one.doing == "leave" else 0.0)
+	check(idle < 12.0, "somebody stands at the end of their way for %.0f s" % idle)
+	eye.transform = from
+	all.open = Callable()
+
+
+func _stands(all: Crossers, at: Vector3, eye: Camera3D) -> void:
+	all.clear()
+	all.others = PackedVector3Array([at])
+	var close := 9.0
+	var over := 0
+	var longest := {}
 	for i in 30 * 240:
 		all.step(1 / 30.0, eye)
 		for one in all.people:
-			came[one.body.get_instance_id()] = true
-			near = minf(near, Vector2(one.body.at().x - mast.x, one.body.at().z - mast.z).length())
-	check(near > 0.4 and came.size() > 3, "%d came, as near as %.2f m to a mast" % [came.size(), near])
-	all.open = Callable()
+			var p: Vector3 = one.body.at()
+			close = minf(close, Vector2(p.x - all.others[0].x, p.z - all.others[0].z).length())
+			if one.doing == "cross": longest[one.who] = longest.get(one.who, 0) + 1
+			elif longest.has(one.who):
+				check(longest[one.who] < 30 * 45, "%s was on the road for %d s" % [one.who, longest[one.who] / 30])
+				longest.erase(one.who)
+				over += 1
+	check(close > 0.45 and over > 6, "%d got past the player, as near as %.2f m" % [over, close])
+	all.others = PackedVector3Array()
+
+
+# A road that is crossed at an angle, and a car that stands on it here and there: nobody gets into it.
+func skewed() -> void:
+	var all := Crossers.new()
+	root.add_child(all)
+	var side := func(x: float, z: float) -> Dictionary:
+		var out := signf(z)
+		return {"wait": Vector3(x, 0, z), "ways": [[Vector3(x, 0, z), Vector3(x + 1, 0, z + out), Vector3(x + 26, 0, z + out)], [Vector3(x, 0, z), Vector3(x - 1, 0, z + out), Vector3(x - 26, 0, z + out)]]}
+	all.setup([{"id": "one", "sides": [side.call(-3.0, 12.0), side.call(3.0, -12.0)]}], SHELF, WHO, Callable(), {"every": 5.0})
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	eye.look_at_from_position(Vector3(20, 2, 0), Vector3(60, 2, 0))
+	var over := 0
+	for z in [7.0, -7.0]:
+		for x in range(-9, 10, 2):
+			all.clear()
+			var stands := Transform3D(Basis(Vector3.UP, -PI / 2), Vector3(x, 0, z))
+			all.cars = func(_id): return [[12.0 - z, 0.0, 0.0, stands, Vector2(1.0, 2.4)]]
+			for i in 30 * 60:
+				all.step(1 / 30.0, eye)
+				check(not all.under(stands, Vector2(0.85, 2.25)), "somebody is in the car at %d, %d" % [x, z])
+				over = maxi(over, i * int(all.people.any(func(one): return one.doing == "leave")))
+	check(over > 0, "nobody gets over")
+	all.free()
+	eye.free()
 
 
 func screen(to: String) -> void:
@@ -312,6 +364,7 @@ func _initialize() -> void:
 	await process_frame
 	walks()
 	for turned in [0.0, 1.1]: crosses(turned)
+	skewed()
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 1 and args[0] == "screen": await screen(args[1])
 	print("ANKA CROSSERS FAILED" if failed else "ANKA CROSSERS OK")

@@ -4,8 +4,8 @@ extends Node3D
 ##   crossers.setup([{"id": "pier", "sides": [side, side]}], "res://assets/people/lookout", ["f03", "m04"], floor_)
 ##       side: {"wait": point at the kerb, "ways": [[wait, corner, ..., where they come from], ...]}
 ##   crossers.shows = func(id): return [clock.walk(), clock.left()]
-##   crossers.cars = func(id): return [[metres from the first side, metres until its nose is there, metres a second], ...]     # and for who stands across: half of what it takes up of
-##                                                                                                   the way over, and how long it is along the road
+##   crossers.cars = func(id): return [[metres from the first side, metres until its nose is there, metres a second], ...]
+##       or [metres from the first side, 0, metres a second, its Transform3D with -Z where it drives to, half its breadth and length as Vector2], which holds for any angle
 ##   crossers.open = func(a, b): return whether one can walk straight from a to b                     # masts and walls: each keeps to their own line beside the way
 ##   crossers.asked.connect(func(id): clocks[id].call_())
 ##   crossers.step(delta, camera, busy)                         # every drawn frame. `busy` from 0 at night to 1
@@ -19,6 +19,8 @@ const Walking := preload("walking.gd")
 # From a car's nose, which `cars` gives, to its tail.
 const LONG := 4.8
 const BROAD := 1.0
+# Beside each other and not in each other: metres from the middle of a crossing.
+const LANES := [0.0, 0.8, -0.8, 1.3, -1.3]
 const DEFAULTS := {
 	# How near the eye has to be to a crossing for somebody to be there, and from where on nobody sees anybody come or go.
 	"near": 170.0, "unseen": 110.0,
@@ -124,7 +126,7 @@ func step(dt: float, camera: Camera3D, busy := 1.0) -> void:
 
 
 func _of(id: String) -> int:
-	return people.reduce(func(n, one): return n + int(one.id == id), 0)
+	return people.reduce(func(n, one): return n + int(one.id == id and not (one.doing == "leave" and one.stood > profile.lingers)), 0)
 
 
 func _seen(at: Vector3, camera: Camera3D) -> bool:
@@ -132,11 +134,10 @@ func _seen(at: Vector3, camera: Camera3D) -> bool:
 
 
 func _come(place: Dictionary, camera: Camera3D, begun: bool) -> void:
-	# Beside each other and not in each other, and where no mast stands in the way.
 	var used: Array = people.filter(func(one): return one.id == place.id).map(func(one): return one.lane)
 	var side := _dice.randi() % 2
 	var found := []
-	for lane in [0.0, 0.8, -0.8, 1.3, -1.3]:
+	for lane in LANES:
 		if lane in used or _open(place, 1 - side, lane, false).is_empty(): continue
 		found = _open(place, side, lane, true).map(func(k): return [lane, k])
 		if found: break
@@ -198,12 +199,15 @@ func _arrival(place: Dictionary, side: int, way: Array, lane: float) -> PackedVe
 	return points
 
 
-# Which of a side's ways somebody can take who keeps to that line, by number.
+# Which of a side's ways somebody can take who keeps to that line, by number: from there to the kerb, or over the road and away.
 func _open(place: Dictionary, side: int, lane: float, coming: bool) -> Array:
 	var key := [place.id, side, lane, coming]
 	if not _known.has(key):
 		var ways: Array = place.sides[side].ways
-		_known[key] = range(ways.size()).filter(func(k): return _free(_arrival(place, side, ways[k], lane) if coming else _way(place, side, ways[k], lane)))
+		_known[key] = range(ways.size()).filter(func(k):
+			if coming: return _free(_arrival(place, side, ways[k], lane))
+			# From over there.
+			return _free(PackedVector3Array([_way(place, 1 - side, place.sides[1 - side].ways[0], lane)[0]]) + _way(place, side, ways[k], lane)))
 	return _known[key]
 
 
@@ -236,17 +240,14 @@ func _back(one: Dictionary, place: Dictionary) -> void:
 func _round(one: Dictionary) -> void:
 	var body: Walking = one.body
 	var here := body.at()
-	var ahead := -body.basis.z
-	var to: Vector3 = _met(body) - here
-	var side := -1.0 if to.dot(body.basis.x) > 0.0 else 1.0
+	var ahead := body.ahead()
+	var right := ahead.cross(Vector3.UP)
+	var side := -1.0 if (_met(body) - here).dot(right) > 0.0 else 1.0
 	for k in [side, -side]:
-		var aside: Vector3 = body.basis.x * k
-		var points := PackedVector3Array([here, here + ahead * 0.15 + aside * 0.6, here + ahead * 1.0 + aside * 0.95, here + ahead * 2.1 + aside * 0.95])
-		for p in body.rest().slice(1): if (p - here).dot(ahead) > 2.8: points.append(p)
-		if points.size() < 5 or not _free(points): continue
-		if body.go(points):
+		var points := PackedVector3Array([here, here + ahead * 0.15 + right * k * 0.6, here + ahead + right * k * 0.95, here + ahead * 2.1 + right * k * 0.95])
+		points.append_array(body.rest(2.3).slice(1))
+		if _free(points) and body.go(points):
 			one.stood = 0.0
-			one.met = false
 			return
 
 
@@ -325,22 +326,26 @@ func _home(one: Dictionary, place: Dictionary) -> void:
 
 
 func _again(one: Dictionary, place: Dictionary) -> void:
-	one.stood = 0.0
-	if not one.end[1] in _open(place, one.end[0], one.lane, true): return
-	var points := _arrival(place, one.end[0], place.sides[one.end[0]].ways[one.end[1]], one.lane)
-	points[0] = one.body.at()
-	if not one.body.go(points): return
-	one.side = one.end[0]
-	one.doing = "come"
+	var used: Array = people.filter(func(other): return other.id == one.id and other != one).map(func(other): return other.lane)
+	for lane in [one.lane] + LANES:
+		if lane in used or not one.end[1] in _open(place, one.end[0], lane, true) or _open(place, 1 - one.end[0], lane, false).is_empty(): continue
+		var points := _arrival(place, one.end[0], place.sides[one.end[0]].ways[one.end[1]], lane)
+		points[0] = one.body.at()
+		if not one.body.go(points): continue
+		one.lane = lane
+		one.side = one.end[0]
+		one.stood = 0.0
+		one.doing = "come"
+		return
 
 
 # Where somebody stands before them, or INF.
 func _met(body: Walking) -> Vector3:
 	var here := body.at()
-	var ahead := -body.basis.z
+	var ahead := body.ahead()
 	for p in others:
 		var to := (p - here) * Vector3(1, 0, 1)
-		if to.length() < 1.1 and to.dot(ahead) > 0.2 and absf(to.dot(body.basis.x)) < 0.5 and absf(p.y - here.y) < 1.5: return p
+		if to.length() < 1.1 and to.dot(ahead) > 0.2 and absf(to.dot(ahead.cross(Vector3.UP))) < 0.5 and absf(p.y - here.y) < 1.5: return p
 	return Vector3.INF
 
 
@@ -356,21 +361,44 @@ func _danger(one: Dictionary, place: Dictionary, gone: float) -> int:
 	var out := 0
 	for car in cars.call(one.id):
 		var lane: float = car[0] if one.side == 0 else place.wide - car[0]
-		var half: float = car[3] if car.size() > 3 else BROAD
-		var tail: float = car[4] if car.size() > 4 else LONG
-		if lane + half + 0.4 < gone or car[1] < -tail - 1.7: continue
+		var nose: float = car[1]
+		var tail := LONG
+		if car.size() > 4:
+			# To where this one crosses its lane, for not every road is crossed at a right angle.
+			tail = car[4].y * 2.0
+			nose = (one.body.at() + _over(place, one.side) * (lane - gone) - car[3].origin).dot(-car[3].basis.z) - car[4].y
 		if car[2] < 0.3:
-			# It stands. Across the stripes nobody can go through it, and nobody sets out towards it either.
-			var ahead: float = lane - half - gone
-			if car[1] < 1.7 and ahead > 0.0 and (gone < 0.5 or ahead < 1.6): return 1
+			# It stands. Nobody can go through it, and nobody sets out towards it either.
+			if car.size() > 4:
+				if _through(one, place, gone, car[3], car[4]): return 1
+				continue
+			var ahead: float = lane - BROAD - gone
+			if nose < 1.7 and nose > -tail - 1.7 and ahead > 0.0 and (gone < 0.5 or ahead < 1.6): return 1
 			continue
-		if car[2] * car[2] / (2.0 * maxf(car[1] - 3.0, 0.1)) < profile.brakes: continue
-		var begins: float = (lane - half - 0.6 - gone) / pace
-		var ends: float = (lane + half + 0.4 - gone) / pace
-		if (car[1] - 4.0) / car[2] > ends + 0.5 or (car[1] + tail + 0.8) / car[2] < begins: continue
+		if lane + BROAD + 0.4 < gone or nose < -tail - 0.8: continue
+		if car[2] * car[2] / (2.0 * maxf(nose - 3.0, 0.1)) < profile.brakes: continue
+		var begins: float = (lane - BROAD - 0.6 - gone) / pace
+		var ends: float = (lane + BROAD + 0.4 - gone) / pace
+		if (nose - 4.0) / car[2] > ends + 0.5 or (nose + tail + 0.8) / car[2] < begins: continue
 		if begins > -0.1: return 1
 		out = 2
 	return out
+
+
+# Whether their way leads into a body that stands there: all of it while they are at the kerb, and the next steps later.
+func _through(one: Dictionary, place: Dictionary, gone: float, body: Transform3D, half: Vector2) -> bool:
+	var here: Vector3 = one.body.at()
+	var points: PackedVector3Array = PackedVector3Array([here, here + _over(place, one.side) * place.wide]) if gone < 0.5 else one.body.rest()
+	var left := 99.0 if gone < 0.5 else 1.8
+	var now := _deep(here, body, half)
+	for i in points.size() - 1:
+		var long: float = points[i].distance_to(points[i + 1])
+		for k in ceili(minf(long, left) / 0.25) + 1:
+			var deep := _deep(points[i].move_toward(points[i + 1], minf(k * 0.25, left)), body, half)
+			if deep > -0.1 and deep > now + 0.01: return true
+		left -= long
+		if left <= 0.0: break
+	return false
 
 
 func _away(one: Dictionary) -> void:

@@ -1041,7 +1041,7 @@ also about an echo right between two cells. A wood is filled to its end, however
 ## Traffic lights and street lamps · 27 December 2026
 
 - `streets/signals.gd`: masts with arms, heads, street lamps, walk signs and push buttons, set up from rows or for the crossings of a `town.gd` network. Sizes come from `streets/signal_standards.json`: Caltrans' Standard Plans, and a plain post for places without one of their own.
-- `streets/signal_clock.gd`: one set of lights with a button. Times follow from the speed, the width and the slope of the road. `must_stop` says whether a driver can still stop, and never lets one through at red who can. `held` keeps all at red while somebody is on the road.
+- `streets/signal_clock.gd`: one set of lights with a button. Times follow from the speed, the width and the slope of the road. `must_stop` says whether a driver can still stop, and never lets one through at red who can. A driver who has begun to stop goes on stopping. `held` keeps all at red while somebody is on the road.
 - `streets/signal_lens.gdshader` draws every lens of a place in one go and keeps lit ones at least 1.5 pixels wide.
 - `streets/traffic.gd` tells what a crossing shows (`light`).
 - `props/street_lamp.gd`: the arm can be had by itself (`reach_out`).
