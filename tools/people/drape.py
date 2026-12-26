@@ -17,6 +17,16 @@ import scipy.sparse as sp
 from scipy.sparse.csgraph import connected_components
 
 
+TORN = .45          # cloth that hangs well has one edge in a hundred that is longer than it was cut by 14 to 28 hundredths, over a seam or a hip; at 86 the back of a pair of trousers was gone
+
+
+def torn(longer, what):
+    """Stops when cloth is pulled out of its shape. `longer`: how much longer each edge hangs than it was cut, as a share."""
+    q = float(np.quantile(longer, .99))
+    if not q < TORN: raise SystemExit('%s is torn: one edge in a hundred is %.0f %% longer than it was cut' % (what, 100*q))
+    return q
+
+
 @wp.kernel
 def solve(x: wp.array(dtype=wp.vec3), was: wp.array(dtype=wp.vec3), v: wp.array(dtype=wp.vec3), w: wp.array(dtype=float),
           e: wp.array(dtype=wp.vec2i), rest: wp.array(dtype=float), soft: wp.array(dtype=float), push: wp.array(dtype=float), held: wp.array(dtype=wp.vec4), body: wp.uint64,
@@ -172,8 +182,8 @@ def astray(x, T, J, names, how):
         if has('pant'): look += [(S+' thigh', S+'UpperLeg', S+'LowerLeg', k) for k in (.45, .8)]+[(S+' shin', S+'LowerLeg', S+'Foot', k) for k in (.3, .7)]
     if has('torso'): look += [('trunk', 'Hips', 'Spine', .2), ('trunk', 'Spine', 'Chest', .5), ('trunk', 'Chest', 'UpperChest', .5)]          # a back that hangs before the spine is pushed up by the growing body
     m = wp.Mesh(points=wp.array(x.astype(np.float32), dtype=wp.vec3), indices=wp.array(T.ravel().astype(np.int32), dtype=int)); out = []
-    def ends(p):          # how high the hem is where it is highest, round the trunk
-        q = x[np.abs(x[:, 0]) < 20]; t = np.arctan2(q[:, 0]-p[0], q[:, 2]-p[2]); low = [q[k, 1].min() for k in (np.abs(np.angle(np.exp(1j*(t-c)))) < .4 for c in np.linspace(-np.pi, np.pi, 8, endpoint=False)) if k.any()]; return max(low)
+    def ends(p):          # how high the hem is where it is highest, round the trunk. Points that were sewn into others lie about on the floor and are no hem
+        q = x[np.unique(T)]; q = q[np.abs(q[:, 0]) < 20]; t = np.arctan2(q[:, 0]-p[0], q[:, 2]-p[2]); low = [q[k, 1].min() for k in (np.abs(np.angle(np.exp(1j*(t-c)))) < .4 for c in np.linspace(-np.pi, np.pi, 8, endpoint=False)) if k.any()]; return max(low)
     for what, a, b, k in look:
         if what == 'trunk' and a == 'Hips' and ends(at(a)*(1-k)+at(b)*k) > (at(a)*(1-k)+at(b)*k)[1]-4: continue          # a short top does not come down this far
         w = at(b)-at(a); w /= np.linalg.norm(w); u = np.cross(w, [0, .3, 1.]); u /= np.linalg.norm(u); v = np.cross(w, u); p = at(a)*(1-k)+at(b)*k; way = np.stack([np.cos(t)*u+np.sin(t)*v for t in np.linspace(0, 2*np.pi, 16, endpoint=False)]).astype(np.float32); hit = wp.zeros(16, dtype=int)
@@ -258,7 +268,7 @@ def hang(name, who, how, say=True):
         if not out: break
         print('  ', name, who, 'does not go round the', ', '.join(out)+': once more')
     else: raise SystemExit(f'{name} cannot be put on {who}')
-    long = np.linalg.norm(x[e[:, 0]]-x[e[:, 1]], axis=1); k = soft == tight
+    long = np.linalg.norm(x[e[:, 0]]-x[e[:, 1]], axis=1); k = soft == tight; q_ = torn(long[k]/l[k]-1, f'{name} on {who}'); noted(who, **{f'stretch of {name}': 100*q_})
     if say: print('   hangs after %.0f s, still moving %.1f cm/s; cloth longer than cut, median %.1f %%, 99 of 100 below %.1f %%' % (time.time()-t0, v2, 100*np.median(long[k]/l[k]-1), 100*np.quantile(long[k]/l[k]-1, .99)))
     where = x[group]
     if 'collar' in how: B_ = [F[~np.isin(r['part'], ['hand', 'foot'])[F].any(1)], J-[0, 0, z]]; where, *rest_ = collars(d, how['collar'], who, x, group, X, *B_); first, back = np.unique(group, return_index=True)[1], group; V_ = where[first]; where = leaf(d, how['collar'], who, where, *rest_, V_, S) if 'fall' in how['collar'] else where

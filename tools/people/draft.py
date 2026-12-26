@@ -8,9 +8,9 @@ from the measures, the ear and the kind of hair from the pictures. So nobody has
 What it cannot see it says and leaves out. It never changes a value that is there already, and never a sheet that differs from
 the one on file. Then: picture.sh NAME.
 """
+from dress import moves_as
 import hashlib, io, json, os, sys, zipfile
 import numpy as np
-from dress import built_like
 from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(os.environ.get('ATUM_HUMANS') or os.path.expanduser('~/.local/share/atum-world/humans'), '')
 FACE, HAIR = 3, 1          # of hairmask.classes
@@ -52,7 +52,7 @@ def filed(pack, person, to):
 
 def start(person, seen):
     """A first NAME.json: what the measures say, and what was `seen` in the pictures."""
-    t = person['targets']; d = json.loads(json.dumps(START)); d['picture'] = {'sheet': person['id'], 'stature': t['height_cm']/100, 'like': person.get('like') or built_like(t), 'hair': .035, 'head': 1.1, 'views': [3, 5, 3], 'sheet_weight': 1.5, 'pupils': round(t['ipd_mm']/1000, 4)}
+    t = person['targets']; d = json.loads(json.dumps(START)); d['picture'] = {'sheet': person['id'], 'stature': t['height_cm']/100, 'moves': person.get('moves') or moves_as(t), 'hair': .035, 'head': 1.1, 'views': [3, 5, 3], 'sheet_weight': 1.5, 'pupils': round(t['ipd_mm']/1000, 4)}
     if seen.get('eyes') and abs(seen['eyes']/t['ipd_mm']-1) > .04: k = seen['eyes']/t['ipd_mm']; d['picture'].update(instead={'ipd_mm': round(seen['eyes'], 1), 'head_cm': round(t['head_cm']*k, 1)}, pupils=round(seen['eyes']/1000, 4))
     if seen.get('ear'): d['picture']['ear'] = [round(v) for v in seen['ear']]
     return d

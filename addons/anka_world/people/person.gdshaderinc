@@ -173,8 +173,9 @@ void fragment() {
 	METALLIC = 0.0;
 	// Reflectance at normal incidence: skin 0.028, tears 0.025. Hair and cloth
 	// reflect the sky less than a smooth surface would, because fibres hide
-	// one another. Lamps and the sun use the fibre's own 0.046 in light().
-	SPECULAR = 0.418 * skin + (grown ? 0.5 * clamp(1.0 + 0.9 * strand, 0.3, 1.9) : 0.2) * hair + 0.395 * eye + 0.3 * cloth;
+	// one another. A head of hair does so by less than half: with more, dark brown
+	// hair turned grey, whose darkest colour in photographs leaves no room for it. Lamps and the sun use the fibre's own 0.046 in light().
+	SPECULAR = 0.418 * skin + (grown ? 0.2 * clamp(1.0 + 0.9 * strand, 0.3, 1.9) : 0.2) * hair + 0.395 * eye + 0.3 * cloth;
 	// Where no light finds its way in, as at the back of a mouth, there is no sky to mirror.
 	if (!grown) SPECULAR *= smoothstep(0.0, 0.25, COLOR.r);
 	// Hair seen from inside, as behind a neck: the light of its outer side does not

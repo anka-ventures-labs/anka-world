@@ -297,6 +297,7 @@ def as_wide():
 def in_the_way(turn, wide):
     """Houses traced onto a road: one moves out, two that share a wall go together, one with another house right behind it stays, and one far off is left alone."""
     from types import SimpleNamespace
+    from shapely.affinity import translate
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     at, ways, tags = {}, {}, {}
 
@@ -317,7 +318,7 @@ def in_the_way(turn, wide):
     road = LineString([(-50 * c, -50 * s), (150 * c, 150 * s)]).buffer(wide, cap_style="flat")
     before = {w: Polygon([at[n] for n in ways[w]]) for w in ways}
     moved, told = straighten.aside(town, [road], 1.0, 8.0)
-    after = {w: Polygon([moved.get(n, at[n]) for n in ways[w]]) for w in ways}
+    after = {w: translate(before[w], *moved.get(w, (0, 0))) for w in ways}
     told = dict(told)
     assert after["cabin"].distance(road) >= 0.99 and 2.9 <= told["cabin"] <= 3.3, ("a house stays in the road, or goes too far", told)
     assert told["left"] == told["right"] and after["left"].distance(road) >= 0.99 and after["left"].touches(after["right"]), "two houses with one wall come apart"
@@ -329,7 +330,7 @@ def in_the_way(turn, wide):
     behind, own = turned((-30, wide + 6), (30, wide + 6)).buffer(1.5, cap_style="flat"), turned((4, wide + 30), (4, wide + 2)).buffer(1.5, cap_style="flat")
     for drives in ([behind], [behind, own], [own]):
         moved, told = straighten.aside(town, [road], 1.0, 8.0, drives)
-        there = Polygon([moved.get(n, at[n]) for n in ways["cabin"]])
+        there = translate(before["cabin"], *moved.get("cabin", (0, 0)))
         stood, stands = (sum(p.intersection(d).area for d in drives) for p in (before["cabin"], there))
         assert stands <= stood + 0.06, ("a house moves into a drive", turn, stood, stands)
         for drive in drives: assert there.intersection(drive).area <= before["cabin"].intersection(drive).area + 0.06, ("out of one drive a house moves into another", turn)

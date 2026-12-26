@@ -12,6 +12,7 @@ import zlib
 from pathlib import Path
 
 import numpy as np
+import shapely
 from PIL import Image
 from scipy import ndimage
 from shapely.geometry import LineString, Point
@@ -137,15 +138,34 @@ def walls(folder):
     assert long > 330, ("a pavement ends without a wall", long)
 
 
-def aslant(folder, turn, cell):
+def torn(folder):
+    """A map cut off somewhere has bridges of which only one point is left."""
+    folder.mkdir()
+    (folder / "map.osm").write_text('<osm version="0.6"><node id="1" lat="-33.0" lon="18.0"/><node id="2" lat="-33.0" lon="18.001"/><way id="1"><nd ref="1"/><nd ref="2"/><tag k="highway" v="primary"/></way>'
+        '<way id="2"><nd ref="2"/><nd ref="3"/><tag k="highway" v="primary"/><tag k="bridge" v="yes"/></way></osm>')
+    map_ = Map(folder / "map.osm")
+    map_.place([-33.001, 17.999, -32.999, 18.002])
+    assert not map_.over("way/2", ["way/1"])
+    map_.moved("right", folder / "moved.osm", True)
+
+
+def aslant(folder, turn, cell, layer='<tag k="layer" v="1"/>', below=None):
     """A bridge that runs aslant to the grid of the ground: nowhere does the landscape come through the road."""
     plane = Plane(-33.0, 18.0)
     (folder / "map").mkdir(parents=True)
     c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
     degrees = lambda t: (plane.lat - t * s / plane.north, plane.lon + t * c / plane.east)
+    def crossing(kind):
+        # Along the road and across it. In two parts it ends below the middle of the bridge, and "again" also begins at an end of that.
+        kind, _, how = kind.partition(" ")
+        spots = {"": [(0, -80), (0, 80)], "split": [(0, -80), (0, 0), (0, 80)], "again": [(-31, 20), (10, 20), (10, -80)]}[how]
+        spots = [(plane.lat - (t * c + u * s) / plane.north, plane.lon + (u * c - t * s) / plane.east) for u, t in spots]
+        ways = {"": ["11 12"], "split": ["11 12", "12 13"], "again": ["2 11 12 13"]}[how]
+        return "".join(f'<node id="{k + 11}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(spots)) + "".join(
+            f'<way id="{k + 11}">' + "".join(f'<nd ref="{n}"/>' for n in w.split()) + f'<tag k="highway" v="{kind}"/></way>' for k, w in enumerate(ways))
     way = lambda i, more="": f'<way id="{i}"><nd ref="{i}"/><nd ref="{i + 1}"/><tag k="highway" v="primary"/><tag k="lanes" v="2"/>{more}</way>'
     (folder / "map/map.osm").write_text('<osm version="0.6">' + "".join(f'<node id="{k + 1}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(map(degrees, (-120, -31, 31, 120))))
-        + way(1) + way(2, '<tag k="bridge" v="yes"/><tag k="layer" v="1"/>') + way(3) + "</osm>")
+        + way(1) + way(2, '<tag k="bridge" v="yes"/>' + layer) + way(3) + ("" if below is None else crossing(below)) + "</osm>")
     south, west, north, east = plane.lat - 90 / plane.north, plane.lon - 90 / plane.east, plane.lat + 90 / plane.north, plane.lon + 90 / plane.east
     (folder / "map/map.json").write_text(json.dumps({"box": [south, west, north, east], "credit": "Nobody, it is invented"}))
     v = np.arange(-104, 105, cell)
@@ -155,6 +175,13 @@ def aslant(folder, turn, cell):
     build.build(folder / "map", folder / "town", {"country": True, "side": "right"}, {"heights": {"way/2": [[*degrees(t)[::-1], 50.0] for t in range(-31, 32, 2)]}})
     book = json.loads((folder / "town/town.json").read_text())
     land, own = heights.unpack(book["land"], (folder / "town/land.bin").read_bytes())
+    if below is not None:
+        assert "way/2" not in book["report"]["other_levels"], ("the road ends where another one passes below", below)
+        # A road below keeps the bridge on the ground. A path does not: it ends before the bridge.
+        if below not in ("footway", "path"): return
+        assert "way/11" in book["report"]["other_levels"], ("a path climbs over the bridge that it goes below", below)
+    middle = land[round(-book["land"]["z"] / cell), round(-book["land"]["x"] / cell)]
+    assert middle < 38, ("the gorge below a bridge is filled up", turn, layer, middle)
     worst = -math.inf
     for t in np.arange(-60, 60, 0.25):
         for o in np.linspace(-3.0, 3.0, 13):
@@ -354,12 +381,60 @@ def judge(coast):
     lifted = growth.growth({**plan, "high": str(at / "beside.npz"), "trees": [{"kind": "storeys", "lifted": True}]})[2]
     cut = lifted[:, 3] - by_road[:, 3]
     assert len(lifted) == len(by_road) and cut.min() > -0.01 and (cut > 1.5).sum() >= 10, ("a tall tree is cut as well, or none is", np.sort(cut))
+    # So do bushes, at their broadest and wherever in their cell they stand.
+    coast.grid("hedge.npz", 2, 400, lambda x, z: np.where(np.abs(z) > coast.gorge + 40, 2.8, 0.0))
+    # From the ways as they are drawn, which is up to half a metre beside where the road was invented.
+    town = Map(at / "map/map.osm", json.loads((at / "map/changes.json").read_text()))
+    town.place(json.loads((at / "map/map.json").read_text())["box"])
+    drawn = shapely.union_all([LineString(town.line(w)) for w in town.ways if town.tags[w].get("highway") == "primary"])
+    # A road so narrow that it passes between the middles of all cells keeps them off as well.
+    for free in (6, 0.001):
+        hedge = growth.growth({**plan, "high": str(at / "hedge.npz"), "free": {"primary": free}})[3]
+        j, i = np.nonzero(hedge)
+        gap = shapely.distance(drawn, shapely.points(i * 2.0 - 400, j * 2.0 - 400)) - free
+        over = np.maximum(hedge[j, i] * growth.BUSH, growth.LEAST) + growth.JITTER * 2.0 - gap
+        assert over.max() < 1.2 + 0.05 and np.median(hedge[j, i][gap > 8]) > 2.7 and (gap < 3).sum() > 50, ("bushes hang over the lanes, or none is left beside them", free, over.max())
     # A spot kept bare in the middle of a crown, where the crown's own middle would come to lie.
     some = kept[:12]
     left = growth.growth({**plan, "bare": [[*p, 1.5] for p in some]})[2]
     assert min(np.hypot(left[:, 0] - x, left[:, 1] - z).min() for x, z in some) >= 1.5, "a tree where none may stand"
     u = np.arange(low.shape[0]) * 2 - 400
     gx, gz = np.meshgrid(u, u)
+    # A beach below a wood: the crowns that hang over it stay, and neither scrub nor what they drop lies on it. Water that falls there has nothing in its way.
+    shutil.copytree(at / "map", at / "beach")
+    x0, z0 = (float(v) for v in kept[int(np.argmax([z for _, z in kept]))])
+    corners = [plane.degrees(x0 + a, z0 + b) if hasattr(plane, "degrees") else (plane.lat - (z0 + b) / plane.north, plane.lon + (x0 + a) / plane.east) for a, b in ((-20, -20), (20, -20), (20, 20), (-20, 20))]
+    text = "".join(f'<node id="{7001 + k}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(corners))
+    # On one coast the beach is a way, on the other a relation whose way has no tag.
+    tag = '<tag k="natural" v="beach"/>'
+    text += '<way id="700">' + "".join(f'<nd ref="{7001 + k % 4}"/>' for k in range(5)) + (tag if coast.flip > 0 else "") + "</way>"
+    if coast.flip < 0: text += f'<relation id="701"><member type="way" ref="700" role="outer"/>{tag}<tag k="type" v="multipolygon"/></relation>'
+    # A beach round a rock, whose outline has the tag as well.
+    ring = [(plane.lat - (z0 - 260 + b * r) / plane.north, plane.lon + (x0 + a * r) / plane.east) for r in (12, 5) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    text += "".join(f'<node id="{7101 + k}" lat="{a:.9f}" lon="{o:.9f}"/>' for k, (a, o) in enumerate(ring))
+    for w, first, t in ((710, 7101, tag), (711, 7105, "")): text += f'<way id="{w}">' + "".join(f'<nd ref="{first + k % 4}"/>' for k in range(5)) + t + "</way>"
+    text += f'<relation id="712"><member type="way" ref="710" role="outer"/><member type="way" ref="711" role="inner"/>{tag}<tag k="type" v="multipolygon"/></relation>'
+    (at / "beach/map.osm").write_text((at / "map/map.osm").read_text().replace("</osm>", text + "</osm>"))
+    litter = [{**kind, "litter": [0.6, 0.3, 0.2]} for kind in plan["trees"]]
+    before, after = (growth.growth({**plan, "trees": litter, "map": str(at / "beach"), "beaches": yes}) for yes in (False, True))
+    rock = ways.under(at / "beach", low.shape, (-400, -400), 2.0, lambda tags: 0, also=lambda tags: 0.0 if tags.get("natural") == "beach" else None)
+    square = lambda r: (np.abs(gx - x0) < r) & (np.abs(gz - z0 + 260) < r)
+    assert rock[square(11) & ~square(6)].all() and not rock[square(4)].any() and square(4).any(), "the rock in a beach is sand"
+    sand = (np.abs(gx - x0) < 19) & (np.abs(gz - z0) < 19)
+    beyond_ = ((np.abs(gx - x0) > 24) | (np.abs(gz - z0) > 24)) & ((np.abs(gx - x0) > 16) | (np.abs(gz - z0 + 260) > 16))
+    assert before[3][sand].max() > 1 and before[4][sand][:, 3].max() > 0.9, "nothing grows there that a beach could be free of"
+    # A bush stands anywhere in its cell.
+    beside_ = np.hypot(np.maximum(np.abs(gx - x0) - 20, 0), np.maximum(np.abs(gz - z0) - 20, 0)) < growth.JITTER * 2 * math.sqrt(2) - 0.02
+    assert (beside_ & ~sand).any() and after[3][beside_].max() == 0 and after[3][~sand & (np.abs(gx - x0) < 26) & (np.abs(gz - z0) < 26)].max() > 0, "a bush may stand on the sand, or none beside it"
+    assert after[3][sand].max() == 0 and after[4][sand][:, 3].max() == 0, "scrub or the floor of a wood on the sand"
+    ferns_ = [np.frombuffer(g[1][-(low.shape[0] // 2) * (low.shape[1] // 2):], "u1").reshape(low.shape[0] // 2, -1) for g in (before, after)]
+    inner = sand[: low.shape[0] // 2 * 2: 2, : low.shape[1] // 2 * 2: 2] & sand[1::2, 1::2][: low.shape[0] // 2, : low.shape[1] // 2]
+    assert ferns_[0][inner].max() > 0 and ferns_[1][inner].max() == 0, "ferns on the sand, or none that could have been"
+    assert len(after[2]) == len(before[2]) and (after[3] == before[3])[beyond_].all() and (after[4] == before[4])[beyond_].all() and (after[2] == before[2]).all(), "a beach fells trees, or changes what lies beyond it"
+    (at / "falls.json").write_text(json.dumps({"falls": [{"path": [[x0 + 3, 40, z0, 0, 1.0, 9], [x0, 5, z0, 2, 2.0, 1]], "pool": 3.0, "run": [[x0 - 0.5 * k, 4, z0] for k in range(40)]}]}))
+    wet = growth.growth({**plan, "falls": str(at / "falls.json")})
+    assert np.hypot(wet[2][:, 0] - x0, wet[2][:, 1] - z0).min() >= 3 and np.hypot(trees[:, 0] - x0, trees[:, 1] - z0).min() < 3, "a tree stands in the fall"
+    assert wet[3][np.hypot(gx - x0, gz - z0) < 3.5].max() == 0 and wet[3][(np.abs(gx - x0 + 9) < 8) & (np.abs(gz - z0) < 2)].max() == 0 and wet[3][beyond_].max() > 1, "bushes stand in the water, or nowhere"
     assert low[np.abs(gx - coast.road(gz)) < 4].max() == 0 and 1.0 < np.median(low[low > 0]) < 1.4, "scrub on the road, or not as high as it is"
 
     # Ferns below the trees that are drawn: none where no rule takes a tree, and no byte for them where the plan names no kind.
@@ -527,6 +602,47 @@ def small(folder):
     after = Map(folder / "map.osm", again)
     after.place(json.loads((folder / "map.json").read_text())["box"])
     assert math.dist(after.at["25"], (0.0, 90.2)) < 0.02 and math.dist(after.at["1"], ring[0]) < 0.02, ("what stays was moved", after.at["25"])
+    # Houses that somebody has put right already, and that then stand in the road: two with one wall, one drawn anew, and a fence at a corner of theirs.
+    boxes = {"way/6": (100, -3), "way/7": (110, -3), "way/8": (60, 40), "way/9": (90, -3)}
+    corner = lambda x, z: f'<node id="{int(1000 + x * 100 + z)}" lat="{plane.lat - z / plane.north:.10f}" lon="{plane.lon + x / plane.east:.10f}"/>'
+    around = lambda x, z, w=10, d=8: [(x, z), (x + w, z), (x + w, z + d), (x, z + d)]
+    refs = lambda points: "".join(f'<nd ref="{int(1000 + x * 100 + z)}"/>' for x, z in points)
+    nodes = "".join(corner(*p) for p in {p for b in boxes.values() for p in around(*b)} | {(120, -30)})
+    houses = "".join(f'<way id="{w[4:]}">{refs([*around(*b), b])}<tag k="building" v="yes"/></way>' for w, b in boxes.items())
+    (folder / "map.osm").write_text((folder / "map.osm").read_text().replace("<way", nodes + "<way", 1).replace("</osm>", houses + f'<way id="10">{refs([(120, -3), (120, -30)])}<tag k="barrier" v="fence"/></way></osm>'))
+    lonlat = lambda x, z: [plane.lon + x / plane.east, plane.lat - z / plane.north]
+    box_ = json.loads((folder / "map.json").read_text())["box"]
+    plan |= {"changes": {"shift": {"way/6": [0, 6], "way/7": [0, 6]}, "outlines": {"way/8": [lonlat(*p) for p in around(60, 2)]}}, "houses": {"clear": 1.0, "most": 8}}
+    def stands(changes):
+        one = Map(folder / "map.osm", changes)
+        one.place(box_)
+        return one, {w: one.area(w) for w in boxes}
+    asked, first = stands(plan["changes"])
+    assert first["way/9"].bounds == (90, -3, 100, 5) or np.allclose(first["way/9"].bounds, (90, -3, 100, 5), atol=0.01), "a house that shares a corner is pulled along"
+    assert abs(asked.at[asked.ways["way/10"][0]][1] + 3) < 0.01, "so is a fence"
+    assert np.allclose(first["way/6"].bounds, (100, 3, 110, 11), atol=0.01) and np.allclose(first["way/7"].bounds, (110, 3, 120, 11), atol=0.01), ("two houses with one wall go twice as far", first)
+    _, clear, _, _ = straighten.straighten(plan)
+    after, then = stands(clear)
+    road = LineString(after.line("way/2")).buffer(3.5, cap_style="flat")
+    assert {"way/6", "way/7", "way/8"} <= set(clear["aside"]) and clear["shift"] == plan["changes"]["shift"], clear.get("aside")
+    for w in ("way/6", "way/7", "way/8"):
+        by = np.array(then[w].centroid.coords[0]) - first[w].centroid.coords[0]
+        assert then[w].distance(road) > 0.9 and np.allclose(by, clear["aside"][w], atol=0.02) and np.hypot(*by) < 7 and abs(then[w].area - first[w].area) < 0.05, ("a house does not stand where it was put", w, by, clear["aside"])
+    assert then["way/6"].distance(then["way/7"]) < 0.01 and then["way/6"].intersection(then["way/7"]).area < 0.1, "two houses with one wall come apart"
+    # The road under a corner of theirs goes its own way, a map that lacks a corner still lacks it, and corners in an older file have gone out of the road by themselves already.
+    end = str(int(1000 + 120 * 100 - 3))
+    text = (folder / "map.osm").read_text()
+    (folder / "map.osm").write_text(text.replace("</osm>", f'<way id="11"><nd ref="{end}"/><nd ref="13001"/><tag k="highway" v="service"/></way><way id="12">{refs(around(60, 40)[:3])}<nd ref="13001"/>{refs([(60, 40)])}<tag k="building" v="yes"/></way></osm>'))
+    pulled, there = stands({"shift": {"way/7": [0, 6], "way/12": [1, 0]}, "move": {"node/" + end: lonlat(120, -1)}})
+    assert abs(there["way/7"].area - 80) < 0.01 and np.allclose(there["way/7"].bounds, (110, 3, 120, 11), atol=0.01), ("a road pulls a house out of shape", there["way/7"].bounds)
+    assert abs(pulled.at[end][1] + 1) < 0.01 and len(pulled.line("way/11")) == 1 and "way/11" in pulled.broken and pulled.area("way/12") is None, "a corner that nobody knows was made up"
+    try: Map(folder / "map.osm", {"shift": {"way/2": [1, 0]}})
+    except SystemExit as no: assert "way/2 is a road" in str(no)
+    else: raise AssertionError("a road is shifted off its joints")
+    (folder / "map.osm").write_text(text)
+    # Once more, from what came out: nothing is left to do, and nothing goes any further.
+    _, twice, _, _ = straighten.straighten({**plan, "changes": clear})
+    assert twice["aside"] == clear["aside"], (twice["aside"], clear["aside"])
     assert math.dist(a, ring[0]) < 0.05 and abs(plane.metres(*found["lines"]["way/2"][-2])[1] - 4) < 1.5, "what meets the roundabout does not come to it"
 
 
@@ -535,6 +651,11 @@ if __name__ == "__main__":
     small(folder / "small")
     walls(folder / "walls")
     for turn, cell in ((35, 2.0), (128, 4.0), (0, 2.0), (57, 2.0)): aslant(folder / f"aslant{turn}", turn, cell)
+    # One whose layer the map forgot.
+    aslant(folder / "aslant_bare", 35, 2.0, "")
+    # And one more, with a road or a path below, that has always gone on.
+    for kind in ("secondary", "footway", "path", "secondary split", "secondary again"): aslant(folder / f"aslant_{kind}", 35, 2.0, "", kind)
+    torn(folder / "torn")
     facing()
     bays()
     undergrowth()

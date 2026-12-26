@@ -2,23 +2,10 @@
  "picture": {
   "sheet": "04-Grant",
   "stature": 1.88,
-  "like": "theo",
   "hair": 0.035,
   "head": 1.1,
-  "pupils": 0.0666,
-  "crown": 0.0162,
-  "aim": {
-   "biceps_cm": 43.5,
-   "forearm_cm": 37.0,
-   "rib_cm": 93.55,
-   "hip_cm": 98.97,
-   "waist_cm": 83.9,
-   "chest_cm": 109.5,
-   "inseam_cm": 88.62,
-   "neck_cm": 40.3,
-   "ankle_cm": 24.64
-  },
-  "neck": 1.314,
+  "pupils": 0.0654,
+  "crown": 0.0275,
   "ear": [
    1399,
    353,
@@ -40,12 +27,25 @@
    "calf_cm": 42.0,
    "hip_cm": 100.0
   },
-  "sheet_weight": 1.5,
   "views": [
    3,
    5,
    3
-  ]
+  ],
+  "moves": "m",
+  "aim": {
+   "rib_cm": 92.0,
+   "hip_cm": 97.0,
+   "waist_cm": 80.29,
+   "chest_cm": 109.35,
+   "inseam_cm": 90.23,
+   "neck_cm": 39.07,
+   "ankle_cm": 26.26,
+   "biceps_cm": 42.5,
+   "forearm_cm": 37.0,
+   "shoulder_joints_cm": 36.32
+  },
+  "neck": 1.04
  },
  "uv_mouth": [
   0.425,
@@ -93,10 +93,16 @@
    0.052,
    0.35
   ],
-  "rows": 17,
+  "rows": 26,
   "together": 0.02,
   "broad": 1.1,
-  "sides_flat": 0
+  "sides_flat": 0,
+  "contrast": 1.0,
+  "warm": [
+   1.125,
+   1.161,
+   1.152
+  ]
  },
  "teeth": {
   "show": 2.3,

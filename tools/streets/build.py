@@ -126,7 +126,8 @@ def build(folder, out, more=None, changes=None):
     for row in rows: row.pop("on", None)
     overlap = narrow(rows)
     lines = paint(town, made, rules, ground["road"])
-    for finish, shape in lines.items(): ground["layers"]["road"] = less(ground["layers"]["road"], shape)
+    for finish, shape in lines.items():
+        for below in {"road", "concrete_road"} & ground["layers"].keys(): ground["layers"][below] = less(ground["layers"][below], shape)
     ground["layers"].update(lines)
     streets = [(r.line, r.name, r.half) for r in made["roads"].values() if r.line.length > 1]
     for h in houses:
@@ -139,7 +140,8 @@ def build(folder, out, more=None, changes=None):
     x0, z0, x1, z1 = town.box.bounds
     for house in houses:
         c = house["shape"].centroid
-        house["section"] = (math.floor(c.x / size), math.floor(c.y / size))
+        # Out of the numbers that buildings.json says, for whoever makes something for the same section.
+        house["section"] = (math.floor(round(c.x, 2) / size), math.floor(round(c.y, 2) / size))
         # It stands in the lowest corner of its ground and is as high as it should be above the middle of it.
         ring = np.array([p for g in polygons(house["shape"]) for p in g.exterior.coords])
         house["foot"], house["top"] = float(slope(*ring.T).min()) - 0.3, float(slope(c.x, c.y)) + rules["kerb"] + house["height"]
@@ -148,7 +150,7 @@ def build(folder, out, more=None, changes=None):
         tile, meshes, top = box(i * size, j * size, (i + 1) * size, (j + 1) * size), {}, 0.0
         for finish, shape in sorted(ground["layers"].items()):
             part = cut(shape, tile)
-            up = cut(part, ground["raised"]) if finish not in ("road", "water", *lines) else None
+            up = cut(part, ground["raised"]) if finish not in ("road", "concrete_road", "water", *lines) else None
             for piece, lift in ((part, 0.0),) if up is None else ((up, rules["kerb"]), (less(part, ground["raised"]), 0.0)):
                 if piece.area > 1e-3: meshes.setdefault(finish, Mesh()).level(piece, slope, lift)
         for a, b in kerbs(ground, slope, tile):

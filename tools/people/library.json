@@ -1,23 +1,18 @@
 {
- "bodies": {"mara": "mara", "owen": "owen", "theo": "theo", "zuri": "zuri", "lead": "lead", "grant": "grant", "bea": "bea", "nell": "nell", "mina": "mina", "imogen": "imogen", "cass": "cass", "rory": "rory", "vera": "vera", "lucia": "lucia"}, "looks": {
-  "man": {"body": "theo", "moves": "m", "hair": "short", "hair_color": "2e2018", "top": "crew", "legs": "slim_chinos", "feet": "plimsoll"},
-  "woman": {"body": "zuri", "moves": "f", "hair": "long", "hair_color": "1a1310", "top": "crew", "legs": "straight_jeans", "feet": "plimsoll"},
-  "older_man": {"body": "owen", "moves": "m", "hair": "short", "under": "oxford_in", "over": "blazer", "legs": "slim_chinos", "feet": "plimsoll"},
-  "older_woman": {"body": "mara", "moves": "f", "hair": "long", "top": "oxford", "legs": "straight_jeans", "feet": "plimsoll"}
- },
- "sets": {"f": "mara", "m": "owen"}, "stands": {"f": ["HSR0028-058"], "m": ["HSR0028-058", "HSR0081-074"]},
- "hair": {"long": "HSR0028-058", "short": "HSR0040-037", "swept": "lead", "waved": "grant", "coils": "bea", "lob": "nell", "bob": "mina", "waves": "imogen", "ponytail": "cass", "rory_hair": "rory", "vera_hair": "vera", "lucia_hair": "lucia"},
+ "bodies": {"lead": "lead", "grant": "grant", "bea": "bea", "nell": "nell", "mina": "mina", "imogen": "imogen", "cass": "cass", "rory": "rory", "vera": "vera", "lucia": "lucia"}, "looks": {
+  "lead": {"body": "lead", "moves": "m", "hair": "swept", "top": "button_down", "legs": "selvedge_jeans", "feet": "lace_boots", "wear": ["watch"]},
+  "grant": {"body": "grant", "moves": "m", "hair": "waved", "under": "snug", "legs": "tan_chinos", "feet": "plimsoll", "dye": {"under": "b8605f"}},
+  "nell": {"body": "nell", "moves": "f", "hair": "lob", "under": "snug", "legs": "black_trousers", "feet": "plimsoll", "dye": {"under": "27402f"}},
+  "bea": {"body": "bea", "moves": "f", "hair": "coils", "under": "snug", "legs": "dark_jeans", "feet": "plimsoll", "dye": {"under": "d8cdb8"}},
+  "mina": {"body": "mina", "moves": "f", "hair": "bob", "under": "snug", "legs": "skinny_jeans", "feet": "plimsoll", "dye": {"under": "5a2f4a"}},
+  "imogen": {"body": "imogen", "moves": "f", "hair": "waves", "under": "snug", "legs": "navy_jeans", "feet": "plimsoll", "dye": {"under": "c08a1e"}},
+  "cass": {"body": "cass", "moves": "f", "hair": "ponytail", "under": "snug", "legs": "flared_jeans", "feet": "plimsoll", "dye": {"under": "2438a0"}},
+  "rory": {"body": "rory", "moves": "f", "hair": "rory_hair", "under": "snug", "legs": "rory_trousers", "feet": "plimsoll", "dye": {"under": "21333b"}},
+  "vera": {"body": "vera", "moves": "f", "hair": "vera_hair", "under": "snug", "legs": "vera_trousers", "feet": "plimsoll", "dye": {"under": "1a191e"}},
+  "lucia": {"body": "lucia", "moves": "f", "hair": "lucia_hair", "under": "snug", "legs": "lucia_trousers", "feet": "plimsoll", "dye": {"under": "694540"}}},
+ "sets": {"f": "base", "m": "base"},
+ "hair": {"swept": "lead", "waved": "grant", "coils": "bea", "lob": "nell", "bob": "mina", "waves": "imogen", "ponytail": "cass", "rory_hair": "rory", "vera_hair": "vera", "lucia_hair": "lucia"},
  "garments": {
-  "blouse": {"from": "HSR0028-058", "name": "top", "slot": "top"},
-  "blue_jeans": {"from": "HSR0028-058", "name": "legs", "slot": "legs", "rough": 0.82, "plain": {}},
-  "trainers": {"from": "HSR0028-058", "name": "shoe", "slot": "feet", "rough": 0.7},
-  "sweater": {"from": "HSR0040-037", "name": "top", "slot": "top", "rough": 0.9, "plain": {"grain": 0.5}},
-  "worn_jeans": {"from": "HSR0040-037", "name": "legs", "slot": "legs", "rough": 0.82, "plain": {}},
-  "boots": {"from": "HSR0040-037", "name": "shoe", "slot": "feet", "rough": 0.7},
-  "blazer": {"from": "HSR0112-062", "name": "top", "slot": "over", "rough": 0.8, "on": ["shirt", "shirt_in", "crew", "oxford", "oxford_in", "tank", "tee", "chinos", "blue_jeans", "worn_jeans"], "room": 0.05, "plain": {"window": 0.02, "grain": 0.45}},
-  "shirt": {"from": "HSR0023-060", "name": "top", "slot": "top", "rough": 0.9, "color": [0.93, 0.93, 0.92], "plain": {"stripes": true, "window": 0.03, "grain": 0.6}},
-  "shirt_in": {"from": "HSR0023-060", "name": "top", "slot": "under", "rough": 0.9, "color": [0.93, 0.93, 0.92], "looks": "shirt", "tucked": [0.095, -0.02], "rise": {"mara": 0.055, "theo": 0.035, "zuri": 0.055}, "budget": 7000, "parts": ["trunk", "arm", "neck", "leg"]},
-  "chinos": {"from": "HSR0023-060", "name": "legs", "slot": "legs", "rough": 0.85, "rise": {"mara": 0.125, "theo": 0.035, "zuri": 0.125}, "plain": {}},
   "crew": {"from": "hung", "name": "crew", "slot": "top", "room": 0.013, "rough": 0.92, "hem": 2, "parts": ["trunk", "leg", "arm", "neck"]},
   "oxford": {"from": "hung", "name": "oxford", "slot": "top", "rough": 0.85, "hem": 2, "parts": ["trunk", "leg", "arm", "neck"]},
   "oxford_in": {"from": "hung", "name": "oxford", "slot": "under", "rough": 0.85, "looks": "oxford", "hem": 2, "tucked": [0.055, -0.06], "parts": ["trunk", "leg", "arm", "neck"]},
@@ -37,12 +32,9 @@
   "vera_trousers": {"from": "hung", "name": "vera_trousers", "slot": "legs", "rough": 0.87, "hem": 2, "for": ["vera"], "parts": ["trunk", "leg"]},
   "lucia_trousers": {"from": "hung", "name": "lucia_trousers", "slot": "legs", "rough": 0.87, "hem": 2, "for": ["lucia"], "parts": ["trunk", "leg"]},
   "plimsoll": {"from": "shod", "name": "plimsoll", "slot": "feet", "rough": 0.75, "hem": 0, "parts": ["foot", "leg"]},
-  "tank": {"thick": 0, "from": "sewn", "name": "tank", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.003, "taut": 3, "ease": 1.4, "most": 0.02, "folds": {"mara": "HSR0028-093_top", "owen": "HSR0040-086_top", "theo": "HSR0040-086_top", "lead": "HSR0040-086_top", "zuri": "HSR0028-093_top", "grant": "HSR0040-086_top", "bea": "HSR0028-093_top", "nell": "HSR0028-093_top", "rory": "HSR0028-093_top", "vera": "HSR0028-093_top", "lucia": "HSR0028-093_top"}, "ribs": 330, "deep": 0.55, "band": 9, "color": [1.0, 0.985, 0.95]},
-  "tee": {"thick": 0, "from": "sewn", "name": "tee", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.004, "taut": 2, "ease": 1.25, "folds": {"mara": "HSR0028-093_top", "owen": "HSR0040-086_top", "theo": "HSR0040-086_top", "lead": "HSR0040-086_top", "zuri": "HSR0028-093_top", "cass": "HSR0028-093_top", "mina": "HSR0028-093_top", "imogen": "HSR0028-093_top", "grant": "HSR0040-086_top", "bea": "HSR0028-093_top", "nell": "HSR0028-093_top", "rory": "HSR0028-093_top", "vera": "HSR0028-093_top", "lucia": "HSR0028-093_top"}, "ribs": 0, "deep": 0.0, "band": 16, "color": [1.0, 0.99, 0.965]},
-  "snug": {"thick": 0, "from": "sewn", "name": "snug", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.003, "taut": 2, "ease": 0.25, "most": 0.006, "folds": {"mara": "HSR0028-093_top", "owen": "HSR0040-086_top", "theo": "HSR0040-086_top", "lead": "HSR0040-086_top", "zuri": "HSR0028-093_top", "cass": "HSR0028-093_top", "mina": "HSR0028-093_top", "imogen": "HSR0028-093_top", "grant": "HSR0040-086_top", "bea": "HSR0028-093_top", "nell": "HSR0028-093_top", "rory": "HSR0028-093_top", "vera": "HSR0028-093_top", "lucia": "HSR0028-093_top"}, "ribs": 0, "deep": 0.0, "band": 16, "color": [1.0, 0.99, 0.965]},
-  "t_shirt": {"thick": 0, "room": 0.02, "from": "HSR0028-093", "name": "top", "slot": "top", "rough": 0.9},
-  "polo": {"thick": 0, "room": 0.018, "from": "HSR0040-086", "name": "top", "slot": "top", "rough": 0.9},
-  "shorts": {"from": "HSR0040-086", "name": "legs", "slot": "legs", "rough": 0.82},
+  "tank": {"thick": 0, "from": "sewn", "name": "tank", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.003, "taut": 3, "ease": 1.4, "most": 0.02, "ribs": 330, "deep": 0.55, "band": 9, "color": [1.0, 0.985, 0.95]},
+  "tee": {"thick": 0, "from": "sewn", "name": "tee", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.004, "taut": 2, "ease": 1.25, "ribs": 0, "deep": 0.0, "band": 16, "color": [1.0, 0.99, 0.965]},
+  "snug": {"thick": 0, "from": "sewn", "name": "snug", "slot": "under", "rough": 0.9, "parts": ["trunk", "leg", "arm", "neck"], "off": 0.003, "taut": 2, "ease": 0.25, "most": 0.006, "ribs": 0, "deep": 0.0, "band": 16, "color": [1.0, 0.99, 0.965]},
   "bag": {"from": "sewn", "name": "bag", "slot": "bag", "rough": 0.55, "parts": ["trunk", "leg", "arm", "neck"], "color": [0.62, 0.38, 0.22]}
  }
 }

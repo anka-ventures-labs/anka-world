@@ -111,6 +111,9 @@ flat_ = np.vstack([tube, tube*[-1, 1, 1]])*[1, 1, 0]; laid = drape.along_arms(fl
 assert np.linalg.norm((end.max(0)+end.min(0))/2-low[NAMES.index('LeftHand'), :2]) < 1.2 and abs(laid[:24, 1].mean()-3.5) < .1 and np.abs(laid[:len(tube)]*[-1, 1]-laid[len(tube):]).max() < 1e-6, end.mean(0)
 mirror = tube*[-1, 1, 1]; assert astray(np.vstack([tube, mirror]), both, J, names, {}) == [], astray(np.vstack([tube, mirror]), both, J, names, {})
 assert astray(np.vstack([tube+[0, 0, 9], mirror]), both, J, names, {}, ) and sorted({q.split(' at ')[0] for q in astray(np.vstack([tube+[0, 0, 9], mirror]), both, J, names, {})}) == ['Left forearm', 'Left upper arm', 'Left wrist'], astray(np.vstack([tube+[0, 0, 9], mirror]), both, J, names, {})
+# a short shirt ends above the hips, wherever the points lie that were sewn into others
+Jt = J.copy(); Jt[[NAMES.index(q) for q in ('Hips', 'Spine', 'Chest', 'UpperChest')]] = [[0, 94, 0], [0, 107, 0], [0, 120, 0], [0, 135, 0]]; shirt_ = np.stack([np.tile(16*np.cos(w), (13, 1)), np.repeat(100+50*s[:, None], 24, 1), np.tile(12*np.sin(w), (13, 1))], 2).reshape(-1, 3); left_ = np.c_[4*np.cos(w), 0*w, 4*np.sin(w)]
+assert astray(np.vstack([shirt_, left_]), S, Jt, ['left_ftorso'], {}) == [], astray(np.vstack([shirt_, left_]), S, Jt, ['left_ftorso'], {}); assert astray(np.vstack([shirt_+[0, 0, 40], left_]), S, Jt, ['left_ftorso'], {}), 'a shirt beside the body passes'
 # --- a shoe out of an outline: as long, as high and as broad as asked, closed below, with a heel; and a trouser leg read off a picture in centimetres
 try: import cv2, outfit, cobbler
 except ImportError as e: print('SKIP shoes and measures from pictures:', e)

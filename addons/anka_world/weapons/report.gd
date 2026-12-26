@@ -13,6 +13,7 @@ extends Node3D
 const Bank := preload("../audio/bank.gd")
 const Outdoors := preload("../audio/outdoors.gd")
 const Flight := preload("flight.gd")
+const Matter := preload("../matter.gd")
 
 # A sound starts now: its name, where, and its playback level in dB. For subtitles, for creatures that hear, for tests.
 signal played(name: String, place: Vector3, volume: float)
@@ -44,7 +45,6 @@ const STRIKES := {
 	"earth": [["hit_earth", "club_hit"], 77.0], "water": [["hit_water", "blade_hit_soft"], 79.0], "glass": [["hit_glass", "hit_stone"], 82.0],
 	"cloth_body": [["hit_body", "blade_hit_soft"], 72.0],
 }
-const LIKE := {"concrete": "stone", "brick": "stone", "plaster": "stone", "soil": "earth", "sand": "earth", "grass": "earth", "body": "cloth_body"}
 const FADE := 0.15 # s. A shot of a burst gives way to the next in this time, only the last keeps its tail
 const LONE := 0.2 # s without another shot until the land answers. As the trees did where `shot_roll` was recorded
 const NEAR := 12 # players without a place, for what is at the ear
@@ -189,7 +189,7 @@ func crack(shot: Dictionary, place: Vector3, wait: float) -> void:
 # whines away, if it is stone or metal.
 func strike(surface: String, at: Vector3, energy: float, glance := 0.0) -> void:
 	if not bank: return
-	var row: Array = STRIKES[LIKE.get(surface, surface)] if STRIKES.has(LIKE.get(surface, surface)) else STRIKES.stone
+	var row: Array = STRIKES.get(Matter.among(surface, STRIKES), STRIKES.stone)
 	var due: float = time + at.distance_to(ear.origin) / air.sound
 	# A load of shot is not nine sounds.
 	var same := _waiting.filter(func(e): return e.kind == "hit" and absf(e.due - due) < 0.03 and e.at.distance_to(at) < 2.0)

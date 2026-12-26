@@ -8,7 +8,7 @@ extends SceneTree
 # MODELS is the folder that tools/weapons/build.py filled. The keys are shown on the screen. Every weapon is made ready at the start, or with
 # `--quick` only when it is drawn, which stops the picture for a moment. `--film` plays by itself and ends; it
 # fails if nothing is hit. `--break` does the same with the things that break,
-# `--people` with people. Steel hangs from 25 to 800 m, a wall of each surface stands
+# `--people` with people, `--cars` with cars. `--street TOWN [FRONTS]` is another place, a street whose houses break: see range_street.gd. With `--film` it plays by itself there. Steel hangs from 25 to 800 m, a wall of each surface stands
 # to the left, posts to strike and things that break to the right. The land is in range_place.gd.
 const Action := preload("res://addons/anka_world/weapons/action.gd")
 const Aim := preload("res://addons/anka_world/weapons/aim.gd")
@@ -24,6 +24,7 @@ const Jolt := preload("res://addons/anka_world/weapons/jolt.gd")
 const Trail := preload("res://addons/anka_world/weapons/trail.gd")
 const Thrown := preload("res://addons/anka_world/weapons/thrown.gd")
 const Blast := preload("res://addons/anka_world/weapons/blast.gd")
+const Lands := preload("res://addons/anka_world/weapons/lands.gd")
 const Burst := preload("res://addons/anka_world/weapons/burst.gd")
 const Blade := preload("res://addons/anka_world/weapons/blade.gd")
 const Belt := preload("res://addons/anka_world/weapons/belt.gd")
@@ -31,7 +32,9 @@ const Hands := preload("res://addons/anka_world/weapons/hands.gd")
 const ARMS := ["field", "denim", "gloves"]
 const Bank := preload("res://addons/anka_world/audio/bank.gd")
 const Place := preload("res://tools/weapons/range_place.gd")
+const Street := preload("res://tools/weapons/range_street.gd")
 const People := preload("res://tools/weapons/range_people.gd")
+const Cars := preload("res://tools/weapons/range_cars.gd")
 const SHEETS := "res://addons/anka_world/weapons/sheets/"
 const WIDE := 72.0
 const KINDS := ["gun", "launcher", "thrown", "blade"]
@@ -42,7 +45,7 @@ Guns        right button: aim      left button: fire. A bolt is worked when you 
 Scope      Shift: hold the breath      wheel: power      V: dial the distance under the cross      Up Down Left Right: turrets
 Grenades  left button: pin out, let go: throw      right button: set off a charge that sticks
 Blades      left button: strike, again and again: a row      F: heavy blow      right button: guard      X: fold a folding knife
-C stand, kneel, lie      G other sleeves      [ ] weaker or stronger kick      T wind      M slow motion      H this      Esc end"""
+C stand, kneel, lie      G other sleeves      [ ] weaker or stronger kick      T wind      M slow motion      K a car comes through, or in a street: get in and out      H this      Esc end"""
 
 class Held:
 	var kind: String # gun, launcher, thrown or blade
@@ -77,6 +80,7 @@ var yaw := 0.0
 var pitch := 0.0
 var turned := Vector2.ZERO
 var stance := 0
+var high: float = TALL[0] # of the eye over the feet, in a street
 var held := false
 var by_hand := -1.0
 var camera := Camera3D.new()
@@ -86,9 +90,12 @@ var help := Label.new()
 var flight := Flight.new()
 var wake := Wake.new()
 var impact: Node
+var lands := Lands.new()
 var report: Node
 var ground := Place.new()
+var street: Street # the ground, if it is one
 var people := People.new()
+var cars: Cars # not in a street
 var thrown := Thrown.new()
 var trail := Trail.new()
 var jolt := Jolt.new()
@@ -124,7 +131,7 @@ func _initialize() -> void:
 
 func start() -> void:
 	var args := OS.get_cmdline_user_args()
-	filming = args.has("--film") or args.has("--break") or args.has("--people")
+	filming = args.has("--film") or args.has("--break") or args.has("--people") or args.has("--cars")
 	if args.is_empty() or not DirAccess.dir_exists_absolute(args[0]): return fail("Give the folder with the built models.")
 	folder = args[0]
 	for file in DirAccess.get_files_at(folder):
@@ -134,9 +141,25 @@ func start() -> void:
 		if kind_of(sheet) != "": guns.append(id)
 	guns.sort_custom(func(a, b): return KINDS.find(kind_of(read(a))) < KINDS.find(kind_of(read(b))) if kind_of(read(a)) != kind_of(read(b)) else a < b)
 	if guns.is_empty(): return fail("No gun in there that has a sheet.")
+	var there := args.find("--street")
+	if there > 0:
+		if args.size() < there + 2: return fail("Give the folder of a town after --street.")
+		street = Street.new()
+		street.open(args[there + 1], args[there + 2] if args.size() > there + 2 and not args[there + 2].begins_with("--") else "")
+		ground = street
 	ground.build(root)
-	people.build(root)
-	physics_frame.connect(func(): if not ended: people.tick(1.0 / Engine.physics_ticks_per_second))
+	if street and not street.ride.driver.drive: return fail("No street to stand in.")
+	if not street: people.build(root)
+	physics_frame.connect(func(): if not ended:
+		if street:
+			street.drive(1.0 / Engine.physics_ticks_per_second)
+			return
+		people.tick(1.0 / Engine.physics_ticks_per_second)
+		cars.tick(1.0 / Engine.physics_ticks_per_second))
+	if not street:
+		cars = Cars.new()
+		root.add_child(cars)
+		cars.build()
 	set_up()
 	var first: String = args[1] if args.size() > 1 and guns.has(args[1]) else guns[0]
 	root.window_input.connect(on_input)
@@ -145,8 +168,10 @@ func start() -> void:
 	if all_ready: await get_ready()
 	if ended: return
 	take(first)
-	if args.has("--break") and gun.kind != "blade": plan_break()
-	elif args.has("--people") and gun.kind not in ["blade", "thrown"]: plan_people()
+	if street and filming: plan_street()
+	elif args.has("--break") and gun.kind != "blade": plan_break()
+	elif args.has("--people") and gun.kind != "blade": plan_people()
+	elif args.has("--cars"): plan_cars()
 	elif filming: plan()
 	else: catch()
 
@@ -192,8 +217,16 @@ func set_up() -> void:
 	report.set_process(false) # slow motion slows the sound too
 	report.air = flight.air
 	report.room = 0.15
+	lands.impact = impact
+	lands.report = report
+	if street:
+		street.ruins.impact = impact
+		street.ruins.report = report
+	lands.walls = ground.BREAKS
+	root.add_child(lands)
+	lands.landed.connect(on_landed)
 	flight.struck.connect(on_struck)
-	for thing in ground.things: thing.broke.connect(on_broke)
+	for thing in ground.things: thing.broke.connect(lands.broke)
 	root.add_child(trail)
 	root.add_child(hands)
 	hands.wear("res://assets/hands/" + ARMS[arms])
@@ -251,7 +284,7 @@ func swap(g: Held, blade: RefCounted) -> void:
 	g.blade = blade
 	blade.swung.connect(func(_speed, _hand): report.near(g.sound.get("air", "")))
 	blade.struck.connect(on_cut)
-	blade.began.connect(func(_kind, _index): people.swing())
+	blade.began.connect(func(_kind, _index): lands.swing())
 
 
 func folds() -> bool:
@@ -432,62 +465,36 @@ func on_bang(item: Dictionary, at: Vector3, normal: Vector3) -> void:
 	if flash:
 		blind = maxf(blind, Blast.dazzle(space, at, camera.global_transform, sheet.blast))
 		return
-	# Who is reached is seen before anything breaks: a wall that falls has done its work.
-	var reached := Blast.reach(space, at + normal * 0.05, sheet.blast, ~ground.BREAKS)
-	# Walls feel the core of a blast. What carries a shaped charge breaks more than its core says. ESTIMATE
-	for thing in ground.things:
-		var before: int = thing.bits.size()
-		thing.blast(at + normal * 0.1, sheet.blast.core * 1.3 + 2.0, maxf(sheet.blast.core * 9000.0, 45000.0 if sheet.has("feed") else 0.0), 1 | ground.BREAKS)
-		if thing.bits.size() != before or not thing._late.is_empty() or not thing._blows.is_empty(): count.broken += 1
-	people.blasted(reached)
-	for hit in reached:
-		var on: Object = hit.collider
-		if on.has_meta("reacting"): continue
-		if on is RigidBody3D or ground.plate(on):
-			count.pushed += 1
-			ground.push(on, hit.position, (hit.way + Vector3.UP * 0.35) * hit.share * (110.0 if on is RigidBody3D else 60.0))
-	impact.strike(at, normal if normal else Vector3.UP, Vector3.DOWN, 20000.0, "earth")
+	var before: Array = ground.things.map(func(thing): return thing.bits.size())
+	lands.bang(sheet, at, normal)
+	for i in before.size():
+		var thing: Node = ground.things[i]
+		if thing.bits.size() != before[i] or not thing._late.is_empty() or not thing._blows.is_empty(): count.broken += 1
 
 
-func on_struck(_shot: Dictionary, hit: Dictionary) -> void:
+# Every blow, whoever gave it.
+func on_landed(blow: Dictionary, came: Dictionary, _surface: String) -> void:
+	if came.get("broke", false): count.broken += 1
+	if came.has("part"): people.counts.hit += 1
+	if blow.kind == "blast" and not came.has("part"): count.pushed += 1
+
+
+func on_struck(shot: Dictionary, hit: Dictionary) -> void:
 	count.struck += 1
-	var surface: String = hit.collider.get_meta("surface", "stone")
-	# What breaks away takes no mark along.
-	var breaks: bool = hit.collider.has_meta("breakable") and hit.collider.get_meta("breakable").strike(hit.position, hit.direction, hit.energy, 0.0, hit.collider)
-	if breaks: count.broken += 1
-	impact.strike(hit.position, hit.normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else "shot")
-	report.strike(surface, hit.position, hit.energy)
-	last = "%s at %.0f m after %.2f s" % [surface, hit.distance, hit.time]
-	people.struck(hit.collider, hit.position, hit.direction, 2.0 * hit.energy / maxf(hit.speed, 1.0), hit.energy)
-	ground.push(hit.collider, hit.position, hit.direction * 2.0 * hit.energy / maxf(hit.speed, 1.0))
+	lands.shot(shot, hit)
+	last = "%s at %.0f m after %.2f s" % [Lands.Blow.surface(hit.collider, hit.shape), hit.distance, hit.time]
 	var plate := ground.plate(hit.collider)
 	if plate.is_empty(): return
 	count.steel += 1
 	last = "STEEL at %d m after %.2f s, %.0f cm from the middle" % [plate.far, hit.time, 100.0 * hit.position.distance_to(plate.body.global_position)]
 
 
-# Something came apart, by a blow or where it landed.
-func on_broke(at: Vector3, material: String, energy: float, _pieces: int) -> void:
-	if clock < _dusty + 0.05: return # a wall that comes down says it often
-	_dusty = clock
-	var surface: String = {"brick": "brick", "ceramic": "stone"}.get(material, material)
-	impact.strike(at, Vector3.UP, Vector3.DOWN, clampf(energy, 100.0, 6000.0), surface, null, "blunt")
-	report.strike(surface, at, clampf(energy, 60.0, 4000.0))
-
-
 func on_cut(hit: Dictionary) -> void:
 	count.struck += 1
-	var surface: String = hit.collider.get_meta("surface", "stone")
-	var normal: Vector3 = hit.get("normal", -hit.direction)
-	if normal == Vector3.ZERO: normal = -hit.direction
-	# A blade gives all it has, where a bullet goes through.
-	var breaks: bool = hit.collider.has_meta("breakable") and hit.collider.get_meta("breakable").strike(hit.position, hit.direction, hit.energy * 6.0, 0.08, hit.collider)
-	if breaks: count.broken += 1
-	impact.strike(hit.position, normal, hit.direction, hit.energy, surface, hit.collider, "blunt" if breaks else hit.kind)
+	var surface := Lands.Blow.surface(hit.collider, hit.get("shape", -1))
+	lands.cut(hit)
 	report.near(gun.sound.get("hit", "") if surface != "metal" or gun.sound.get("hit") == "club_hit" else "blade_hit_metal")
 	jolt.blow(hit.energy, head().basis.inverse() * hit.direction)
-	people.cut(hit.collider, hit.position, hit.direction, sqrt(2.0 * hit.energy * hit.mass), hit.energy, hit.kind == "blunt")
-	ground.push(hit.collider, hit.position, hit.direction * sqrt(2.0 * hit.energy * hit.mass))
 	last = "%s, %s, %.0f J at %.0f m/s" % [surface, hit.kind, hit.energy, hit.speed]
 	# Wood and steel stop a weapon, a stuffed man lets it through.
 	if surface != "cloth_body": gun.blade.stop()
@@ -496,6 +503,7 @@ func on_cut(hit: Dictionary) -> void:
 # --- what the player does
 
 func trigger(on: bool) -> void:
+	if street and street.ride.seated: return
 	held = on
 	match gun.kind:
 		"blade": if on:
@@ -586,6 +594,9 @@ func on_input(event: InputEvent) -> void:
 				dress_arms()
 			KEY_T: flight.wind = Vector3.ZERO if flight.wind.x else Vector3(4, 0, 0)
 			KEY_M: slow = not slow
+			KEY_K:
+				if street: street.seat(camera)
+				else: cars.send()
 			KEY_H: help.visible = not help.visible
 			KEY_ESCAPE: leave()
 
@@ -688,6 +699,12 @@ func frame() -> void:
 		"blade": hold_blade(dt, h)
 		"thrown": hold_thrown(dt, h)
 		_: hold_gun(dt, speed)
+	if street and street.ride.seated:
+		camera.global_transform = street.ride.eye(dt, 0.0, pitch)
+		gun.model.visible = false
+		if gun.twin: gun.twin.visible = false
+		hands.visible = false
+		line.visible = false
 	jolt.tick(dt)
 	if jolt.busy(): camera.global_transform = camera.global_transform * jolt.view()
 	var space := root.world_3d.direct_space_state
@@ -735,6 +752,13 @@ func move(dt: float) -> float:
 		run = shift and not aiming and stance == 0
 		if gun.aim: gun.aim.steady = shift and aiming
 	var speed: float = [4.5 if run else 1.5, 1.0, 0.4][stance] * walk.limit_length().length()
+	if street:
+		yaw -= turned.x
+		pitch = clampf(pitch + turned.y, -1.4, 1.4)
+		high = lerpf(high, TALL[stance], 1.0 - exp(-dt * 9.0))
+		if not street.ride.seated: street.walk(dt, walk, yaw, speed / maxf(walk.limit_length().length(), 0.01))
+		eye = street.walker.body + Vector3.UP * (high - street.walker.rise)
+		return 0.0 if street.ride.seated else speed
 	var step := Basis(Vector3.UP, yaw) * Vector3(walk.x, 0, -walk.y).limit_length() * speed * dt
 	eye.x = clampf(eye.x + step.x, -28.0, 28.0)
 	eye.z = clampf(eye.z + step.z, -9.0, 3.0)
@@ -860,6 +884,14 @@ func plan() -> void:
 		_: plan_shots()
 
 
+# What is thrown by hand is laid down beside its goal and set off there: nobody is meant to find out here how well this script throws.
+func lay(at: Vector3) -> void:
+	send(gun.sheet, Transform3D(Basis.IDENTITY, at), Vector3.DOWN, gun.model)
+	var item: Dictionary = flying[-1].item
+	item.velocity = Vector3.ZERO
+	waits.push_front([clock + 0.5, func(): thrown.set_off(item)])
+
+
 # `--break`: up to the things that break, one shot at each, and says which gave way. Glass and plaster break for whatever hits hard, a
 # wall, a slab and a crate only for some. Launchers must break the wall and a crate.
 func plan_break() -> void:
@@ -873,6 +905,10 @@ func plan_break() -> void:
 	var t := 0.6
 	waits.append([t, func(): if goals.any(gave): end("Something broke by itself.", false)])
 	for goal in goals:
+		if gun.kind == "thrown":
+			waits.append([t, func(): lay(goal[0].global_transform * goal[1] + Vector3(0, -0.4, 1.2))])
+			t += 4.0
+			continue
 		waits.append([t, func():
 			aim_at(goal[0].global_transform * goal[1])
 			gun.wanted = true])
@@ -884,7 +920,7 @@ func plan_break() -> void:
 	waits.append([t, func():
 		print("broken: ", ", ".join(goals.filter(gave).map(func(goal): return goal[0].material)))
 		# What reaches a few metres only, such as a stun gun, must leave all of it whole.
-		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else false
+		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else not gun.sheet.has("breaks")
 		end("Not what should break.", not goals.any(gave) if short else goals.slice(0, 2).all(gave))])
 
 
@@ -896,6 +932,10 @@ func plan_people() -> void:
 	var spins: bool = not bangs and gun.sheet.feed.has("spin_up")
 	for goal in ([[2, "LeftFoot"]] if bangs else [[0, "LeftLowerLeg"], [1, "Spine"], [2, "Head"]]):
 		var body: Node = people.all[goal[0]]
+		if gun.kind == "thrown":
+			waits.append([t, func(): lay(body.who.global_position + Vector3(0, 0.3, 3.0))])
+			t += 6.0
+			continue
 		waits.append([t, func():
 			aim_at(body.skeleton.global_transform * body.skeleton.get_bone_global_pose(body.skeleton.find_bone(goal[1])).origin + (Vector3.UP * 0.1 if goal[1] == "Head" else Vector3.ZERO))
 			gun.wanted = true])
@@ -907,8 +947,21 @@ func plan_people() -> void:
 	waits.append([t, func():
 		print("people: ", people.counts, " ", people.all.map(func(body): return [body.state, body.limp]))
 		# What reaches a few metres only must leave them alone.
-		var short: bool = not bangs and gun.sheet.load.get("reach", INF) < 6.0
+		var short: bool = gun.sheet.load.get("reach", INF) < 6.0 if gun.sheet.has("load") else not gun.sheet.has("breaks")
 		end("Not what should happen to them.", people.counts.hit == 0 if short else people.counts.hit >= (1 if bangs else 3) and people.counts.died + people.counts.fell >= 1)])
+
+
+# `--cars`: at the one that stands there, and then one through the people, the wall, the crates and into concrete.
+func plan_cars() -> void:
+	waits.append([0.5, func():
+		aim_at(cars.stands.global_position + Vector3.UP * 0.7)
+		if gun.kind == "thrown": lay(cars.stands.global_position + Vector3(0, 0.3, 3.0))
+		else: trigger(true)])
+	waits.append([1.2, func(): if gun.kind != "thrown": trigger(false)])
+	for i in 4: waits.append([2.0 + i * 5.5, func(): cars.send()])
+	waits.append([25.0, func():
+		print("cars: ", cars.told, "  people: ", people.counts)
+		end("Not what a car should do.", not cars.told.shot.is_empty() and cars.told.crush > 0.35 and cars.told.stopped > 0 and cars.told.broken and cars.told.hit >= 2 and cars.told.broke >= 2 and people.counts.died + people.counts.fell >= 2 and not people.all.any(func(body): return body.skeleton.global_position.length() > 200.0))])
 
 
 func plan_shots() -> void:
@@ -933,6 +986,41 @@ func plan_shots() -> void:
 	var near: float = gun.sheet.load.get("reach", INF) # some only reach a few metres
 	var many: bool = gun.sheet.feed.rounds > 1 and not gun.sheet.load.has("pellets")
 	waits.append([t + 0.6, func(): end("The steel was missed.", count.steel >= (2 if many else 1) if near > 60.0 else count.struck >= 1)])
+
+
+# In a street: at a wall, then through the next one by car, out again, and last the first house comes down.
+func plan_street() -> void:
+	var bangs: bool = gun.sheet.has("blast") and gun.sheet.has("breaks")
+	var goal := street.target(18.0 if gun.kind == "launcher" else 7.0)
+	if goal.is_empty(): return end("No wall to shoot at.", false)
+	street.walker.place(goal.from)
+	waits.append([0.6, func():
+		if street.told.broke: end("Something broke by itself.", false)
+		aim_at(goal.at)
+		gun.wanted = true])
+	waits.append([1.4, func(): if gun.kind == "launcher": range_it()])
+	waits.append([1.8, func():
+		if gun.kind == "thrown": lay(goal.at + goal.out * 0.15)
+		else: trigger(true)])
+	waits.append([2.4, func(): if gun.kind != "thrown": trigger(false)])
+	waits.append([6.0, func():
+		if (street.ruins.bays.size() > 0) != bangs: end("A wall %s." % ("stands" if bangs else "breaks for what breaks none"), false)
+		if not street.start_at(goal.wall): end("No room for a car.", false)
+		street.ride.enter(camera)
+		street.wish = Vector2(0, 1)])
+	waits.append([8.5, func(): street.wish = Vector2(0, -1)])
+	waits.append([12.0, func():
+		street.wish = Vector2.ZERO
+		if street.told.broke == 0: end("The car broke no wall.", false)
+		street.ride.driver.drive.stop()
+		street.seat(camera)])
+	waits.append([13.0, func():
+		aim_at(goal.at + Vector3.UP * 3.0)
+		if street.ride.seated: end("Nobody gets out.", false)
+		street.ruins.fall(goal.house)])
+	waits.append([20.0, func():
+		print("street: ", street.told)
+		end("The house stands.", street.told.fell == 1)])
 
 
 func plan_launch() -> void:

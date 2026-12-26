@@ -254,7 +254,7 @@ def width(tags, known, widths):
 
 
 def aside(town, roads, clear, most, others=()):
-    """Houses out of the roads: ({node: (x, z)}, [(way, metres or None where there is no room)]). Houses that share a corner move as one. `roads` are shapes, as wide as what is driven on.
+    """Houses out of the roads: ({way: (metres east, metres south)}, [(way, metres or None where there is no room)]). Houses that share a corner move as one. `roads` are shapes, as wide as what is driven on.
     `others` are those of drives and paths, whose lines nobody corrected: a house may stand in one, as at the end of its own drive, but none moves further into one."""
     whole = {w: Polygon([town.at[n] for n in nodes]).buffer(0) for w, nodes in town.ways.items()
              if town.tags.get(w, {}).get("building", "no") != "no" and nodes[0] == nodes[-1] and len(nodes) > 3 and all(n in town.at for n in nodes)}
@@ -287,7 +287,7 @@ def aside(town, roads, clear, most, others=()):
         told += [(w, place and math.hypot(*place)) for w in groups[g]]
         if place:
             shapes[g] = shapely.affinity.translate(shape, *place)
-            for w in groups[g]: moved |= {n: np.array(town.at[n]) + place for n in town.ways[w]}
+            moved |= {w: place for w in groups[g]}
     return moved, told
 
 
@@ -408,6 +408,7 @@ def straighten(plan):
             begin = last
         told.append((chain[0][0], town.tags[chain[0][0]].get("name", ""), len(line) * STEP, *(float(f(np.hypot(*(found - line).T))) for f in (np.median, np.max)), lined))
     degrees = lambda x, z: [round(town.plane.lon + x / town.plane.east, 8), round(town.plane.lat - z / town.plane.north, 8)]
+    clear = dict(own.get("aside", {}))
     if plan.get("houses"):
         there = [LineString(whole).buffer(plan["roads"][town.tags[w]["highway"]] / 2, cap_style="flat") for w, (_, whole) in lines.items() if town.tags[w].get("tunnel", "no") == "no" and "covered" not in town.tags[w]]
         # Every other way as well, where it ends up: those that are not in the plan, too short to be looked for or left alone.
@@ -415,7 +416,8 @@ def straighten(plan):
         rest = [LineString([moved.get(n, town.at[n]) for n in nodes]).buffer(width(town.tags[w], plan["roads"], rules) / 2, cap_style="flat") for w, nodes in town.ways.items()
                 if "highway" in town.tags.get(w, {}) and w not in lines and town.tags[w].get("tunnel", "no") == "no" and "covered" not in town.tags[w] and len(nodes) > 1 and all(n in town.at for n in nodes)]
         out_of, houses = aside(town, there, plan["houses"].get("clear", 1.0), plan["houses"].get("most", 8.0), rest)
-        moved |= {n: p for n, p in out_of.items() if n not in fixed}
+        # Kept beside `shift`, which has been counted already: corners in degrees would be shifted once more by whoever reads them.
+        clear |= {w: [round(a + b, 2) for a, b in zip(clear.get(w, (0, 0)), by)] for w, by in out_of.items()}
         for w, by in houses: print(f"{w} {town.tags[w].get('name') or 'a house'}: " + (f"{by:.1f} m out of the road" if by else "stands in the road, and there is no room beside it"))
     out = {}
     for w, (part, whole) in lines.items():
@@ -426,7 +428,7 @@ def straighten(plan):
         whole = np.concatenate([whole[:1], *(np.array(LineString(whole[a:b + 1]).simplify(0.06).coords)[1:] for a, b in zip(stay, stay[1:]))])
         out[w] = [degrees(x, z) for x, z in whole]
     high = {w: [[*degrees(*p[:2]), p[2]] for p in line] for w, line in known.items() if len(line[0]) > 2}
-    return town, own | dict(lines=own.get("lines", {}) | out, heights=own.get("heights", {}) | high, move=own.get("move", {}) | {"node/" + n: degrees(*p) for n, p in moved.items() if n not in fixed}), told, (photo, x0, z0, step)
+    return town, own | dict(lines=own.get("lines", {}) | out, heights=own.get("heights", {}) | high, move=own.get("move", {}) | {"node/" + n: degrees(*p) for n, p in moved.items() if n not in fixed}, **({"aside": clear} if clear else {})), told, (photo, x0, z0, step)
 
 
 def sheet(town, lines, photo, at, size, out, grow=2):

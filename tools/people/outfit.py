@@ -30,7 +30,7 @@ class Scene:
         W = np.load(ROOT+NAME+'/person.npz', allow_pickle=True); q = ROOT+NAME+'/wrap.npz'
         if 'rest' in W and os.path.exists(q):          # head and neck were made after the body: what stands in the picture is the finished person
             import figure; Q = np.load(q); on = np.isin(W['part'], ['head', 'neck'])
-            if 'low' in Q: s.P = s.P.copy(); s.P[on] += (Q['X']-figure.of(NAME)+[0, float(Q['low']), 0]-W['rest'])[on]
+            if 'low' in Q: hd = W['part'] == 'head'; p, x = s.P[hd], W['rest'][hd]; U, _, Vt = np.linalg.svd((p-p.mean(0)).T@(x-x.mean(0))); R = U@np.diag([1, 1, np.sign(np.linalg.det(U@Vt))])@Vt; s.P = s.P.copy(); s.P[on] += (Q['X']-figure.of(NAME)+[0, float(Q['low']), 0]-W['rest'])[on]@R.T          # it nods with them
         s.rgb = np.clip(a[..., ::-1]*255, 0, 255).astype(np.float32); s.lab = cv2.cvtColor(cv2.GaussianBlur(a, (0, 0), 1.2), cv2.COLOR_BGR2LAB); s.part = np.load(ROOT+NAME+'/person.npz', allow_pickle=True)['part']; s.px = s.cams[0]['size']/100
         r = np.load(ROOT+NAME+'/rest.npz', allow_pickle=True); s.B, s.X = r['B'], r['X']
         # a joint in this pose: the mean of the skin round it, moved as that skin moved
@@ -40,6 +40,12 @@ class Scene:
     def at(s, p, i):
         """A point of the posed body, metres, as a pixel of view i."""
         c = s.cams[i]; p = np.asarray(p, float); X, Z = {'front': (p[..., 0], p[..., 2]), 'back': (-p[..., 0], -p[..., 2]), 'side': (p[..., 2], -p[..., 0])}[VIEW[i]]; k = c['far']/(c['far']-Z); return np.stack([c['shift'][0]+X*k*c['size'], c['shift'][1]-((p[..., 1]-c['eye'])*k+c['eye'])*c['size']], -1)
+    def face_off(s):
+        """How far the marks of the finished face are from where the picture of the body has them, centimetres: right and up from the front, ahead and up from the side; or None."""
+        from picture import marks_on, face_seen, FROM
+        want = face_seen(s.rgb[..., ::-1]/255, s.masks)
+        if want is None: return None
+        t, w = marks_on(np.load(ROOT+s.name+'/person.npz', allow_pickle=True)['F'].astype(int)); q = (s.P[t]*w[..., None]).sum(1); return [(s.at(q[k], i)-want[i])/s.px*[1, -1] for i, k in enumerate(FROM)]
     def height(s, y, i): return (s.cams[i]['shift'][1]-np.asarray(y, float))/s.cams[i]['size']*100          # cm over the soles, near the middle of the body
     def bare(s, i):
         """The body itself, filled in."""

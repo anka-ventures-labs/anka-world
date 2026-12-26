@@ -1,5 +1,7 @@
 """tools/measuring/lidar.py finds its way in a survey's store, stones.py measures invented stones on a slope and on a flat, and
 tools/scan_model.py packs a scan whose corners are split along every edge."""
+import http.client
+import io
 import json
 import subprocess
 import sys
@@ -38,6 +40,19 @@ for url in ("http://example.org/a", "ftp://example.org/a", "file:///etc/hosts"):
         raise AssertionError("went on to " + url)
     except SystemExit:
         pass
+# An answer that breaks off is none, one of unknown length is taken, and nobody waits for one that is too large.
+class Wire:
+    def __init__(self, text): self.text = text
+    def makefile(self, *_): return io.BytesIO(self.text)
+def answer(head, body):
+    one = http.client.HTTPResponse(Wire(b"HTTP/1.1 200 OK\r\n" + head + b"\r\n\r\n" + body))
+    one.begin()
+    return one
+assert lidar._whole("it", answer(b"Content-Length: 2", b"{}")) == b"{}" and lidar._whole("it", answer(b"Content-Length: 10", b"{}")) is None
+assert lidar._whole("it", answer(b"Transfer-Encoding: chunked", b"2\r\n{}\r\n0\r\n\r\n")) == b"{}"
+try: lidar._whole("it", answer(b"Content-Length: %d" % (lidar.LARGEST + 1), b""))
+except SystemExit as no: assert "larger" in str(no)
+else: raise AssertionError("an answer without end is waited for")
 lon, lat = lidar.degrees(*lidar.mercator(-118.66, 34.037))
 assert abs(lon + 118.66) < 1e-9 and abs(lat - 34.037) < 1e-9
 

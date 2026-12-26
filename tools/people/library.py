@@ -42,8 +42,13 @@ def surface(V, Fv, N, uv, Fu, W, extra=None, limit=4):
     return out, a, lost
 
 
-def picture(src, name, size=4096, quality=92):
-    im = Image.open(src); im = im.convert('RGBA' if im.mode == 'RGBA' else 'RGB'); os.makedirs(OUT+'textures', exist_ok=True)
+SKIN = (1.055, .968, .925)          # what a film-like tone curve (AgX) takes out of the colour of skin, given back: drawn beside their pictures light and dark people came out alike 4 % short of red, with 6 % too much green and 11 % too much blue
+
+
+def picture(src, name, size=4096, quality=92, times=None):
+    im = Image.open(src); im = im.convert('RGBA' if im.mode == 'RGBA' else 'RGB')
+    if times: im = Image.merge('RGB', [c.point([min(255, round(i*k)) for i in range(256)]) for c, k in zip(im.convert('RGB').split(), times)])
+    os.makedirs(OUT+'textures', exist_ok=True)
     if max(im.size) > size: im = im.resize((size, size), Image.LANCZOS)
     im.save(OUT+f'textures/{name}.webp', quality=quality, method=4)
     if name.endswith('_albedo'):          # mean luminance in linear light, for dyeing
@@ -94,6 +99,11 @@ def bearing_of(key):
     p = ROOT+key+'/bearing.json'; return {'bearing': json.load(open(p))} if os.path.exists(p) else {}
 
 
+def lids_of(key):
+    """How far down that person's lids rest, 0 to 1 of a blink, as features.py found it on the finished face."""
+    p = ROOT+key+'/lids.json'; return {'lids': json.load(open(p))} if os.path.exists(p) else {}
+
+
 def iris_of(key):
     """Radius of the iris on that person's eye_albedo, metres."""
     p = ROOT+key+'/face_fit.npz'
@@ -140,7 +150,7 @@ def bodies():
                 for k in SHAPES: arrays[f'{s}/shape/{k}'] = {'head': move, 'lashes': lm, 'mouth': mm}[s][k][src].astype(np.float32)
             print(' ', name, s, 'tris', len(a['index']), 'weight left out by four bones: mean %.4f, worst %.2f' % (lost.mean(), lost.max()))
         head = dict(kind='body', name=name, bones=NAMES, parents=PARENT.tolist(), at=J.round(6).tolist(), tips=dict(zip([str(t) for t in r['tip_names']], r['tips'].round(6).tolist())), height=float(X[:, 1].max()),
-                    vertices=len(X), surfaces=list(surf), textures={**{s: f'{name}_{s}' for s in ('head', 'body', 'eyes', 'mouth')}, 'lashes': 'lashes'}, measures={**measures(X, F, N, part, B, J, uv, uf, Z, settings(key)), **sitting(X, part, B, J), **bearing_of(key)}, iris=[.5, .5, 1/.027, iris_of(key)])
+                    vertices=len(X), surfaces=list(surf), textures={**{s: f'{name}_{s}' for s in ('head', 'body', 'eyes', 'mouth')}, 'lashes': 'lashes'}, measures={**measures(X, F, N, part, B, J, uv, uf, Z, settings(key)), **sitting(X, part, B, J), **bearing_of(key), **lids_of(key)}, iris=[.5, .5, 1/.027, iris_of(key)])
         print(' ', head['measures']); write('body.'+name, head, arrays)
 
 
@@ -332,7 +342,7 @@ def skins():
     """The pictures of the people themselves: all a new one needs."""
     for name, key in whom(LIST['bodies']).items():
         for s, maps in (('head', ('albedo', 'normal', 'surface')), ('body', ('albedo', 'normal', 'surface'))):
-            for m in maps: picture(ROOT+key+f'/out/{s}_{m}.png', f'{name}_{s}_{m}')
+            for m in maps: picture(ROOT+key+f'/out/{s}_{m}.png', f'{name}_{s}_{m}', times=SKIN if m == 'albedo' else None)
         picture(ROOT+key+'/out/eye_albedo.png', name+'_eyes_albedo')
         mouths(name, key)
 

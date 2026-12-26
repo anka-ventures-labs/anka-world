@@ -470,6 +470,13 @@ def newer(rows, x, z, high, plan):
     return out
 
 
+def within(part, x, z, edge=0.0):
+    """Which places in the frame of its house lie in a part, so many metres in from its walls."""
+    x0, z0, x1, z1 = part["box"]
+    if part.get("round"): return np.hypot(np.asarray(x) - (x0 + x1) / 2, np.asarray(z) - (z0 + z1) / 2) < (x1 - x0) / 2 - edge
+    return (x > x0 + edge) & (x < x1 - edge) & (z > z0 + edge) & (z < z1 - edge)
+
+
 def top_at(part, x, z):
     """How high the roof of a part is over places in the frame of its house."""
     x0, z0, x1, z1 = part["box"]
@@ -477,6 +484,7 @@ def top_at(part, x, z):
     a, b = (x1 - x0) / 2, (z1 - z0) / 2
     if part["roof"] == "flat": f = 0 * u
     elif part["roof"] == "shed": f = (u, v, 1 - u, 1 - v)[part["way"]]
+    elif part["roof"] == "cone": f = 1 - np.minimum(np.hypot(2 * u - 1, 2 * v - 1), 1)
     elif part["roof"] == "gable": f = 1 - np.abs(2 * v - 1) if part["way"] == 0 else 1 - np.abs(2 * u - 1)
     else: f = np.minimum(np.minimum(u, 1 - u) * 2 * a, np.minimum(v, 1 - v) * 2 * b) / min(a, b)
     return part["eave"] + part["rise"] * f

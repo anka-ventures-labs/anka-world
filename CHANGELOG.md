@@ -232,7 +232,6 @@ Review fixes. The last ray stops at range or expiry and catches a crack just bef
 Review correction. An independent review found twelve faults. For anyone who measures: a wall that is 2 cm out of line on 2 m was flattened, thin strips and rods could vanish, a tape could be straightened onto glass, and a slanted wall within 3 cm was not always found. For furniture: somebody could come in through a wall within a metre of the entrance or up a high step there, a door's tip came closer than 1 cm, a piece pushed up a step kept the lower height, a narrow open side depended on the millimetre, a floor's end was read past its edge, a low ceiling was no obstacle, and quarters did not count down. A model hidden as a whole still answered, one below a plain node failed, and the example in the README did not run. All are fixed and have a test, which also runs the example word for word. Doors do not count for the way to a piece, and a table's outer edge is no corner: the README says so.
 
 A second review found seven more, one of them new: a tape could leave a desk for a wall that does not touch it. A high step right beside the entrance still let people up, a narrow open side still depended on the millimetre and the end of a floor was still read past its edge, a thin rail vanished beside another one, a sliver passed for half a rectangle, cloth answered for a hidden model, and a node that had been removed broke the next ray. All are fixed and have a test. The tests now also throw rays at heaps of small and thin things. Nobody but the author has checked this last round. 126 lines were broken one at a time and each was noticed, and random rooms gave another 3,700 verdicts without a fault.
-
 ## Photographed people, checkpoint · 23 December 2026
 
 `tools/people` holds the scripts that turn a full-body scan into a skinned
@@ -286,7 +285,6 @@ turned in, straps make room, and `wear.py` has a new cap, watch and bag.
 In Atum World: all of it, tested on made bodies in `tests/anka_garments.gd` and
 `tests/people_tools.py`. The garments themselves come from scans of people and
 stay private. The chinos have no waistband, because a shirt hid it.
-
 ## Weapon roster, picked and not built · 23 December 2026
 
 `tools/weapons/models.json` lists 44 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: A handoff, since replaced by `tools/weapons/ROSTER.md`, said what came next.
@@ -341,7 +339,6 @@ traffic sees the player's car at any height above the sea, nobody who waits in v
 are left out and named, and several lanes with the same arrow all turn. Each has a test that failed before.
 The author's long runs after that showed two more, which nobody else has checked: a car on a short side branch whose tail still filled the lane behind it was not counted,
 which closed a ring round a block in Amsterdam, and two turns from one lane that part and cross again inside a wide junction did not know of each other.
-
 ## People: 174 motions, and faces that keep their light · 23 December 2026
 
 Clips for talking, listening, waiting, greeting, dancing, telephoning, housework,
@@ -415,7 +412,6 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
 - All of it went into Atum World, with tests on made-up tubes and sheets. The captures and what is made from them stay in the private data. Next use: any striped or patterned garment with a
   second capture, and any trousers under a long shirt.
 - Not solved: the blouse has no relief where its stripes were carried on, and the filling step costs 5 GB at 4096.
-
 ## People at the wheel · 24 December 2026
 
 The cars of the traffic had dark glass and nobody in them. Now ten different people drive them, and one sees them through the windscreen and the front windows.
@@ -439,7 +435,6 @@ The cars of the traffic had dark glass and nobody in them. Now ten different peo
 `LESSONS.md` know about the people, the scans and the body model. The checks on GitHub install libigl, so `people_tools.py` runs there too. Notes for single
 games and the measurements of the persons moved to the private data folder. An independent review by a fresh session asked for these; its findings in the
 running code are fixed separately.
-
 ## Things on the forecourt · 24 December 2026
 
 A charging post and a petrol pump measured from photographs, and the tools that did it, for whatever stands in a street.
@@ -464,7 +459,6 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 - `people.prepare(look)` loads without stopping the game, and `pack.gd` writes compressed pictures. Drawn beside the plain ones a face differs by 0.3 of 255 on average.
 - Not measured: the cost of many people on a real machine. This change was finished by another hand than began it: the builder's session ended before its own last comparison and report.
 - All of it is in Atum World, since any person in any place needs it. The people stay private.
-
 ## How a shot feels · 24 December 2026
 
 The weapons had right numbers and played flat. This is what lies between the trigger and the hit, with a sniper rifle as the first example.
@@ -862,7 +856,29 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - A skill for agents, `.claude/skills/person-from-pictures`.
 - Tried cold on three people nobody had worked on. What was missing went into the makers: `curly` hair and a `braid` over the shoulder, blunt bobs, no lock across the throat and no root beside an eye; `unworn.py` lays free the skin under a fringe
   out of the sheet with the hair moved aside; throat and body take their tone from the one picture that shows them beside the face, not from the shadow of the chin; brows keep their inner ends.
+- Scanned people are out, by the owner's decision: the library, its clothes, hair and looks hold only people made from pictures, who begin from the likeliest woman or man of the body model (`neutral.py`) and no longer from a scan. Their looks are made, their
+  movement is real: 174 clips recorded from people, 138 by Microsoft Rocketbox and 36 in the CMU archive, all made anew on the plain body, so that no clip leans the way a scanned person stood. `gaze` in `clips.json` lifts
+  the head of somebody who was recorded staring at their feet, as on the stairs.
+- `fit` holds the head to the jaw as seen from the front, so nothing sags under a chin; lets the jaw reach as far to each side as it is seen to (heads were 3 to 7 mm narrow there); forgets the corrections of an earlier body; and keeps a woman a woman: lengths and shoulders are held to the sheet, girths only loosely, and the outline in the pictures has the last word. It stops if the body is still far from its picture. `report` says when a chin hangs or a trunk has a second ridge.
+- Features: `features.py` measures a finished face beside its picture. Lids rest where that person's do (`measures.lids`), and the shadow at the corners of a mouth is no longer there twice.
+- Foreheads and temples: strands of a fringe, and what glasses left on the lids, are cleared from the skin; its light, pores and freckles stay. Legs that do not go over a calf are let out and cut again (`make.py`).
+- `figure.py` also brings shoulders and upper arms to the outline of the pictures (women had a man's shoulder muscle, a centimetre on each side), and no longer takes a hand that hangs against a hip for hip.
+- Posture: the body is fitted with the face in it, eyes, nose and chin from the front and nose and chin from the side, and with the person's own face once there is one. Necks were short and leaned forward.
+- Faces: the front of a chin is pinned to the chin of the profile. On one face the mesh had slid two centimetres under it, which no still shows and every word would have.
+- Faces: who is taken from the front looks ahead (`level`). One was solved eleven degrees down and got a chin five millimetres short.
+- Bearing: a head has a tilt of its own too, off the picture of the face (`bearing.Head`). Somebody who holds their head low looked as if they had a shorter nose.
+- Actor: a bearing is worked out along every bone of the skeleton. A bone between hips and spine was passed over, and everybody stooped by some four degrees with one shoulder a centimetre and a half up.
+- Proof: `proof.py` is the last step of a build. It holds every finished person to a rule for each fault that was ever found, and a rule that could not be measured counts as broken.
+- Skin: the shadow under the jaw and the loose hair of the pictures no longer stay on neck and cheek as brown stains (`one_light`).
+- Dark hair keeps its brown: the engine's gleam made it grey, and eight of 255 passed for right.
+- Long wavy hair has a point every few millimetres. With forty to a lock it kinked by thirty degrees at each and looked like stacked ribbons.
+- Cloth that is pulled out of its shape while it is hung stops the build. A pair of trousers came out open at the back, with the number that said so in the log.
+- The close shirt goes up to the nape: the undersuit showed behind its collar. `proof.py` counts what shows.
+- The colour of hair keeps the best of its tries.
+- The locks of a plait are of one brightness (`even`): one that took its colour from a gleam ran through it as an orange stripe.
+- Tied hair may have a fringe that parts in the middle (`curtain`: how many locks), and no lock is combed back over a bare cheek or neck any more.
 - Bearing: `bearing.py` reads how somebody holds trunk, neck and shoulders off the picture of their whole body, `library.py` packs it as `measures.bearing`, and `actor.gd` holds them so under every clip in which they are upright. Bodies without it stand as before.
+- Hair that is tied back and darker at the roots: the `tone` step also brings its dark and light parts as far apart as in the pictures (`contrast`). Not for loose hair, where dark and light are strands and shadow and look like paint when made stronger.
 - Hairlines: roots painted on the skin get denser over a centimetre and no longer end in a rim, and tied and short hair begins as softly as long hair did.
 - Eyes, for everybody: `person.gdshaderinc` shades what lies under the upper lid and in the corners, `library.py` closes the corners with tissue, and irises have the size they have in the picture. Same cost, no new texture.
 
@@ -954,7 +970,125 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 
 - `handling/handling.gd`: a thing that had gone out to a surface stopped short of the hand by its last step, 5 to 42 mm in three runs of one check depending on the frame rate, and stayed there while it was tipped or carried on. `tests/anka_handling.gd` fails on the code before this.
 
+## Basics, things, systems · 25 December 2026
+
+- `addons/anka_world/README.md` names every module in one line, in three layers: basics that serve whatever stands there, things, and systems that join several kinds of things and keep them going. A module may need its own layer and earlier ones.
+  All 32 kept to that already, so nothing was moved. Which layer a new one belongs to is said there.
+- `tests/circles.py` reads that page. It fails when a module needs a later layer, when a folder has no row, two of them or a row no folder, when a row or a heading cannot be read, and when something lies loose at the root that the page does not explain. `--who` goes layer by layer.
+
+## Anything can hit anything · 25 December 2026
+
+- `blow.gd`, at the root, says what a blow is and how whatever is hit answers, for bullets, blades, fragments, blasts and cars. Things that break and people who react answer it, and so can anything of a place's own.
+- `matter.json` and `matter.gd` are the one list of what things are made of. It takes in `breaking/materials.json`, which is gone, and the names that `report.gd` had of its own. `asphalt` and `rubber` are new, rubber a STAND-IN.
+- `weapons/lands.gd` joins shots, blades and grenades with marks, sounds, things that break and people. That had lain in `tools/weapons/range.gd`, so every place would have written it again.
+- `Blast.fragments()`: a fragmentation grenade throws 1,200 pieces of 0.17 g at 2,050 m/s, from its filling and its metal. They put standing men out of action to 15 m, which is the published radius and was not used. `blast` in its sheet stays
+  for games that want one radius, `pressure` is the wave alone, and `breaks` is what walls feel, for all that explodes.
+- `reacting/bears.gd` says what a wound, a blast or a car does to somebody, and a game may put its own in its place. `body.reset()` ends a limp as well.
+- `streets/solid.gd` makes a town solid for bullets and rubble, `streets/hulls.gd` cars. `streets/bumps.gd` is what a car runs into: people are thrown 4 m at 20 and 15 m at 50 km/h, where sliding with 0.6 gives 3 and 16, a wall of bricks takes
+  half the speed of a car at 50, a slab of 20 cm stops it, and along what does not give a car slides. `ride.bumps` for the player's own, by hand and by itself.
+- `Blast.reach()` found nobody who stood on a street or beside a car made of triangles, since Jolt counts each. `Blow.around()` asks again until all are found.
+- Changed for whoever used the range's rules: a blade that only touches a head no longer kills, below 60 J, and a blast pushes loose things by the size they show it. It had pushed a can as hard as a man.
+- The range has a car to shoot at and one that comes through (K), and `--cars`. `--break` and `--people` now try grenades and charges too: `--break` had passed with a script error and without a look.
+- `tests/anka_blows.gd`. Not here: dents, broken lamps and flat tyres of cars, houses that break, bullets that go on through what they hit, and open country that stops them.
 ## Two changes that met in main · 25 December 2026
 
 - `tests/anka_country.gd`: its yard was its own open country and had no `floor_at`, which `underfoot.gd` asks for since the change before. Each was green by itself; together `country` failed on `main`. The yard lies in a steppe of its own now.
 - `tests/run.sh`: this part of `country` failed without a word. It shows what the engine said.
+
+## Cars are wrecked · 25 December 2026
+
+- `vehicles/wreck.gd`: metal goes in by the rule with which crashes are reconstructed, fitted to three tests of the US government, one of them of the car we have. One coarse grid bends the full model in the shaders of `dressing/`, and says where
+  glass, lamps, tyres, wheels and the hull for bullets are now. Side windows burst into crumbs, windscreens crack and stay.
+- `streets/wrecks.gd` joins it to walls, other cars, people, shots and blasts. `driver.gd` tells what a crash leaves in the metal (`crashed`), and with `hard` it drives as a real car does against a wall. Off unless a place asks for it.
+- The range has a block of concrete for its fourth car (K), and a wreck stays to be looked at.
+- Looked at and not used: [carcrashsimulator](https://github.com/lightcodegit/carcrashsimulator) (MIT) pushes each corner of a light model on the processor by a round dent. Ours have 320,000 corners, and a round dent is not what a wall
+  leaves. `RoniSaroniemi/car-sim-lowpoly` (MIT), which bends a skeleton of nodes, could not be opened from here and was not read.
+- Stays out: nothing. It is all shared. Not here: parts that fall off, airbags, steam, fire, traffic that crashes by itself, and nothing was seen on a Mac.
+
+## Houses break · 25 December 2026
+
+- `streets/ruins.gd`: explosions and the player's car open the walls of any town by `tools/streets`, with a bare room behind. Blocks over an opening bridge it but for a triangle, over a wide one the wall above falls, and with half of a storey gone the
+  house. Feet and wheels go where nothing stands any more. Nothing is made before it is hit, and without it nothing changes.
+- `breaking/`: `carve.gd` cuts a rectangle out of a drawn wall. `breakable.gd` has `blocks()`, `loosen()`, `let_go()` and `stands()`.
+- `fronts.gd`: `breaks`, `open()`, `seen()` and `raze()`. `streets/solid.gd` changes one finish of a section, `footing.gd` knows openings and rooms, and `driver.gd` asks `wall_gives` before it crashes.
+- The range has a street: `--street TOWN [FRONTS]`.
+- Known by their descriptions only, and not used: [shattergrid](https://github.com/JulianDr14/shattergrid) (Apache-2.0) breaks a world of voxels that it draws itself, and ours are triangles and shaders. `godot-destruction-core-lite` (MIT) is for 2D.
+- `tests/anka_ruins.gd`. Stays out: nothing. How large a hole is, and when a house falls, are estimates by eye, and nothing was seen on a Mac.
+## Houses that stand alone · 25 December 2026
+
+- `tools/houses/scattered.py`: every house of a town in open country, measured on ground of its own, under trees where need be, coloured and dressed. `--shifts` finds outlines that do not lie where the laser saw their house. `given`
+  takes what somebody measured by hand. `massing.py` stays for rows along a street and makes what it made.
+- `tools/houses/dress.py` knows `base`, `deep` and `soil`, chooses by `use` and `id`, and has `low` for storeys that nobody could stand in. The 120 houses of Malibu come out the same to the byte.
+- `tools/streets/town.py` reads `shift` and `outlines` in the corrections of a map.
+- An independent review found ten faults, each with a test now. Bare slopes passed for roofs. Now soil counts as none, and a third of an outline has to stand 1.5 m high. Of 277 houses five lost a roof that had been read off soil and boughs. A house
+  moved out of a road was shifted once more by whoever read the corrections, and one with a new outline was not moved at all: `straighten.py` writes `aside` for it, in metres. Two shifted houses with one wall went
+  twice as far at their common corners, and a fence at one was pulled along. A house whose middle and whose walls lie in different sections could be drawn twice or never where a stretch with real houses meets one without.
+  Colours were read where a moved house stands and not where the picture shows it. Doors opened into 0.8 m of soil. Of two surveys the first by name was asked first and not the newest. An answer that broke off was
+  taken for whole, a point without a height for a roof, and a rebuild that failed left no houses at all.
+  Its second look found six cases more, among them a corner that an extract lacks and that got a made-up place, and a house pulled out of shape by the road at its corner. Points fetched without the names of their
+  surveys are asked for again, a door that is all of a wall opens into no bank either (what stands below the floor, such as piles, stays open), and `shift` and `aside` refuse roads.
+- `scattered.py`: a low shed at the back of an inn no longer pulls its floor into the ground. The floor follows the eaves of all but the lowest tenth of a house. 48 of 358 had stood up to 0.9 m too low, with soil before their windows.
+- `onward`: a stretch with `houses/` shows them in place of the town's boxes, for its own side of the line, and `road.light()` lights them all. `tools/landscape/onward.py` writes the plan for each stretch.
+- `fronts`: `lights` and `lights_up` for windows with thin bars, `own` for a part of a town, `lie()` for a world that moves. Towns with the same walls share their scans, and scans of two sizes may lie together.
+- `tools/measuring/lidar.py` keeps its connections open: 45 seconds for what took more than six minutes.
+- Known from 358 houses beside Highway 1 in Big Sur. `tests/lone_houses.py` builds a wooded hillside and a plain whose map is wrong.
+
+## Slopes, circles, concrete · 25 December 2026
+
+- `planting`: bushes and ferns lie along the ground. Each was upright and pressed flat before, so on a steep bank it stood out like a shelf. `growth.gd` and `onward/grown.gd` have `slopes()`, `thicket.gd` and `far.gdshader` shear by it, near and far.
+  Trees and level ground are as before, and so is whoever tells `thicket.gd` nothing about slopes.
+- `tools/landscape/growth.py`: a bush beside a road is as low as keeps it out of the lanes. It was free to stand anywhere in its cell and is broader than that, so some hung over the white line. Build `growth` again.
+- `tools/houses`: `scattered.py` finds circles in the outlines of a map, one or several side by side, measures how high each stands and gives it a flat roof or a cone. `dress.py` puts walls round it, `fronts` has `body: "cone"`, and `round` chooses a style.
+  Nothing changes for houses without one: the 120 of Malibu come out the same to the byte.
+- `tools/streets`: with `"concrete_roads": true` what the map calls concrete gets the finish `concrete_road`, under the same paint. Off unless a place asks.
+- Known from the road past Partington Ridge: a gallery in three redwood tanks came out as grey blocks, and four bridges whose decks the map calls concrete were paved with asphalt.
+  `tests/lone_houses.py`, `tests/country.py`, `tests/streets.py`, `tests/anka_country.gd` and `tests/anka_onward.gd` hold all of it, each on two slopes or in two places.
+- A review found twelve cases that the first version got wrong. A bush on the line between two stretches lay flat, and stretches whose origin is a whole number stopped the script. Walls of round parts ended too early or too late where another part
+  meets them: every one is cut now exactly where the outline of the other crosses it, `footprint()` and `clear()` in `dress.py`. A round part in a box was taken for a party wall as wide as its square. Bushes were measured from the cells of a road and not from
+  its line, up to a cell too near, and the least size overruled the room there was. A concrete way had round ends that lay on the asphalt beside it, and the finish had the name of the one for bridges. A square without corners counted as a circle, a point drawn
+  twice hid one. A tank whose roof no laser saw became as low as its ground: it takes the height of the broadest beside it, or is a guess where that is half of the house.
+  Its second look found more of them. A road narrower than a cell kept no bush away. Points on a bough over bare ground made a cone with its eaves in the soil. A tower half seen was judged by the soil in it as well. Towers a finger's breadth apart lost
+  the walls between them, two in one place had each wall twice, and seven or eight points set by hand were too uneven for a circle.
+
+## Water that falls · 25 December 2026
+
+- `tools/landscape/falls.py`, `water/fall.gd`: a waterfall out of a survey and a photograph, thin or broad, free or sliding on rock, onto ground or into water. It leaves its edge as fast as takes it to the foot that was measured.
+- `audio/fall_sound.gd` with `assets/sounds/falling_water` (CC0): as loud as the power of the water, hidden by edges as the sea is. The share of a millionth comes from two papers named in the file.
+- `onward`: a stretch with `falls.json` draws those that land in its ground, and `road.falls()` tells whoever listens. Nothing changes without that file.
+- `tools/landscape/growth.py`: `falls` keeps plants out of the water, `beaches` keeps scrub, ferns and the floor of a wood off what the map calls a beach. Both are off unless a plan asks. `ways.under()` can fill any area of the map, with `also`.
+- Known from McWay Falls in Big Sur. `tests/falls.py`, `tests/anka_falls.gd`, `tests/country.py`, `tests/road.py` and `tests/anka_onward.gd` hold it, on a thread onto a beach, a curtain into a lake, two coasts and two roads.
+- What stays with the game: where the edge and the foot are, how broad it is, how much water, and which bank its ears open.
+- A review found fourteen things that the first version got wrong. The speed at the edge was looked for as if faster always meant farther, and a ledge breaks that: all speeds are tried now, and of those that hit, the slowest is taken. Rock was a bent sheet to the
+  tool and planes to the eye, so water could run inside it. A fall that cannot get to its foot is refused and no longer drawn somewhere else. The ring lay under the water of a lake. Another fall that came broke off the sound of the one that was heard.
+  Two neighbours could both draw a fall on their line, or neither. Beaches that are relations were not seen, and a bush whose cell ends at one could stand on it. Broad curtains could vanish at the edge of the view. Each has its test.
+- A second look at the repairs found ten more. A narrow band of speeds that hit could slip between two that were tried, so the search closes in on each near miss now; a band under 0.02 m/s could still be missed. Water that never landed was moved to the ground, and a foot could hang far above it: both are refused.
+  Shallow water at the foot counted as dry. The surveyed strip could be cut by the edge of what had been fetched, and an old survey was kept when the plan had moved. A hole in a tagged area was filled by its own outline. A stretch that is hidden could still be heard, and a fall twice. On a gentle slope above the edge the clock began too early.
+
+## A swell that bends, and bridges without a layer · 25 December 2026
+
+- `tools/landscape/swell.py`, `water/sea.gd`: waves turn towards a coast, close up where it gets shallow and go round rocks. The tool solves how late a crest comes to each place over the surveyed bed (first arrival, linear waves of one period), and the sea draws its waves and its breakers after it.
+  Until now they were plane waves, and along a coast that the swell met aslant the surf stood across the shore in stripes. A place without the data keeps plane waves.
+- The sea of every place looks a little different: each crest breaks at once and thins out behind, the greatest of the three waves runs the way that `blow` was given (it ran 22 degrees beside it), and waves keep their beat. Their speed had been read from the depth
+  at each point and multiplied by the clock, so that over a sloping bed they crowded together, the more the longer one played.
+- `tools/streets/town.py`: in open country a bridge whose `layer` the map forgot stays a bridge, unless another road passes below it. It became one road with those before and after it, and the ground was filled up below it. Two bridges in Big Sur had stood on such a dam for days.
+  Where only a path passes below a road's bridge, the path ends there and the road goes on. Until now such a bridge was left out, with or without a `layer`.
+- Known from nine stretches of Big Sur. `tests/swell.py` holds the tool against Snell's law on a beach on either side of the sea, a shelf, a rock, a wall, deep water and nine roads cut in two or three, `tests/anka_swell.gd`, `tests/road.py` and `tests/anka_onward.gd` what the engine reads, `tests/country.py` the bridge. `tests/anka_sea_views.gd` needs a
+  graphics chip and looks from above at which way the foam lies.
+- A review found eight things. Each stretch had reckoned its swell by itself, so crests jumped at the line between two. Waves had run
+  through dry land as through shallow water. At the edge of a survey that is shallow, a way a hair off an axis had changed everything: beside the swell the bed is now taken to go on as it is. The mean around a point lay a metre beside it, seconds were written too coarsely for crests far over a
+  shelf, a broken file could end in a script error, and a road with another one below its bridge was left out, which had been there before. The test from above did not try the shader it was given.
+- A second look held the repairs. Each stretch had taken over the waves of the one before it, which only moved the jumps: a stretch that already had an answer could not learn from the next one, numbers filled in behind a wall counted as waves, and on a road that turns they came from the wrong side.
+  All stretches are one sea now. Each is solved again with what its neighbours have found until nowhere anything comes earlier, so it does not matter where a sea is cut, and `tests/swell.py` compares three pieces with one whole. Along the line between two the pictures reach equally far, since the sea is drawn beyond them as at their edge.
+  Nine stretches of Big Sur take a quarter of a minute, and along all eight lines both sides are the same. It also found that a bridge over a road drawn in two parts was still lost, that a bridge of which the map has one point broke the tool, that half a column passed for a number, and that old waves stayed when the water was gone.
+- Known and left: the swell comes in through one side of the survey, and at 45 degrees that becomes another side. Where a stretch's edge towards the swell is shallow the two give different times. It is one way for a whole place, so nothing jumps.
+- Not there: waves that gather behind a shoal or are thrown back by a cliff, higher breakers on a headland than in a bay, and any change of the sound, which had its own reckoning of how open a shore is.
+- Stays out: the way, length and height of a place's swell.
+
+## Bridges from bank to bank · 25 December 2026
+
+- `tools/streets/crossings.py`: a bridge that the map ends over the slope below its bank is made longer along the road, up to 25 m, until the ground is a road again. Its height came from that slope, and the road dived 2 to 5 m at its end and climbed out again. It shows in `lines` and `move` of the corrections.
+  Where a side road joins before the bank it stays as it is, and the tool says so. A deck meets the road before it and after it at their height, and nowhere does a road follow the ground down a slope between the two.
+- Known from five of eleven bridges in Big Sur. Buck Creek was 69 m long on the map and is 80 m now, which is what the national inventory says, and two maps that both have it give it the same height within a centimetre. `tests/road.py` builds one that is too short at both ends, drawn either way, with and without a side road.
+- `tools/streets/profile.py`: a ruler down a whole road that was built. It names what is missing and where it rises more than 15% over eight metres, and ends with 1. In an earlier build of one stretch of Big Sur it finds a bridge that had been left out and slopes of 21% and 24% at two bridges, on all nine as they are now nothing over 13.4%.
+  It also asks whether the lanes lead from one line to the next. The first bridges made longer had cut the road beside them in two: where a drive joins, its new line had two points in one place, and the piece of no length between them counted as the end of the map. All looked right, and a car that drove itself stopped at the line.
+- `tools/streets/town.py`: two points in one place are one, and never end a road.

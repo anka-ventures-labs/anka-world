@@ -12,6 +12,7 @@ extends Node3D
 # nearer than it lies, along the line of sight, so it never flickers at any angle, and what has nothing behind it is cut off.
 
 const Burst := preload("res://addons/anka_world/weapons/burst.gd")
+const Matter := preload("../matter.gd")
 const SURFACES := "res://addons/anka_world/weapons/surfaces.json"
 const GRAVITY := 9.81 # as in impact.gdshader
 const USUAL := 1000.0 # joules the numbers of surfaces.json are for
@@ -151,6 +152,7 @@ func _init(most_marks := 160, seed := 0) -> void:
 # leave a slit, "blunt" no mark. Call it from `struck` in the physics frame. Returns what a game needs for the sound:
 # {"surface": the name whose look it had, "level": dB(A) at a metre for voices.gd}.
 func strike(at: Vector3, normal: Vector3, way: Vector3, energy: float, surface := "stone", on: Node3D = null, how := "shot") -> Dictionary:
+	surface = Matter.among(surface, surfaces)
 	if not surfaces.has(surface):
 		if not strange.has(surface): push_warning("No surface called %s in surfaces.json, it looks like stone." % surface)
 		strange[surface] = true

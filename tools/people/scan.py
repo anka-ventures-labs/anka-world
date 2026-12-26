@@ -6,6 +6,9 @@ Image.MAX_IMAGE_PIXELS=None
 ROOT=os.path.join(os.environ.get('ATUM_HUMANS') or os.path.expanduser('~/.local/share/atum-world/humans'),'')
 HERE=os.path.dirname(os.path.abspath(__file__)); WORK=ROOT+'work/'
 if os.path.isdir(WORK): os.chdir(WORK)          # models, pictures of progress and downloaded files live here
+def noted(key, **what):
+    """Keeps in KEY/fitted.json how close a step came: proof.py holds everybody to it."""
+    p=ROOT+key+'/fitted.json'; d=json.load(open(p)) if os.path.exists(p) else {}; d.update({k.replace('__',', ').replace('_',' '):round(float(v),3) for k,v in what.items()}); json.dump(d,open(p,'w'),indent=1)
 def settings(key): return json.load(open(f'{HERE}/{key}.json'))
 def load(key,stem):
     c=ROOT+key+'/scan.npz'

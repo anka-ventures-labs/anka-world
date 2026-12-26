@@ -400,8 +400,8 @@ def one_command():
     assert b['groom']['wave'][1] < a['groom']['wave'][1], 'tighter waves are not shorter'; assert a['hair']['low'] < 1.70-.117-.18, 'hair is cut off above its end'
     _, c = style.suggest(m(falls=.2, falls_left=.04, falls_right=.2, on_the_chest=.35, ends_at=1.1, x_right=-.08, wide_right=.04, x_left=.07, wide_left=.03), 1.55); assert c['groom']['braid'] == {'side': -1, 'x': .08, 'wide': .04, 'end': 1.1}, 'a plait hangs over the other shoulder'
     kept = style.merged({'groom': {'warm': [1, 2, 3]}}, a); assert kept['groom']['warm'] == [1, 2, 3] and kept['groom']['wave'] == a['groom']['wave'], 'what somebody set by hand is lost'
-    assert [dress.trousers(*q)[0] for q in ((1.25, 2.1), (1.05, 1.10), (1.25, 1.35))] == ['flared', 'skinny', 'straight']; assert dress.built_like({'hip_cm': 98, 'waist_cm': 70}) != dress.built_like({'hip_cm': 97, 'waist_cm': 82})
-    assert make.span(['a.zip', 'from', 'fit', 'to', 'grow']) == ('a.zip', ('fit', 'shell', 'strands', 'hairline', 'grow')) and make.span([]) == (None, make.STEPS); assert set(make.lacking({})) == {'sew', 'pack', 'draw', 'tone', 'report'} and not make.lacking(dict.fromkeys(('GODOT', 'STAGE', 'PATTERNS', 'GARMENTCODE'), 'x'))
+    assert [dress.trousers(*q)[0] for q in ((1.25, 2.1), (1.05, 1.10), (1.25, 1.35))] == ['flared', 'skinny', 'straight']; assert dress.moves_as({'hip_cm': 98, 'waist_cm': 70}) != dress.moves_as({'hip_cm': 97, 'waist_cm': 82})
+    assert make.span(['a.zip', 'from', 'fit', 'to', 'grow']) == ('a.zip', ('fit', 'shell', 'strands', 'hairline', 'grow')) and make.span([]) == (None, make.STEPS); assert set(make.lacking({})) == {'sew', 'pack', 'draw', 'face', 'tone', 'report', 'proof'} and not make.lacking(dict.fromkeys(('GODOT', 'STAGE', 'PATTERNS', 'GARMENTCODE'), 'x'))
     t = '{"bodies": {"a": "a", "b": "b"},\n "x": 1}'; t = dress.last(t, t.index('"bodies": {'), 'c', 'c'); assert list(json.loads(t)['bodies']) == ['a', 'b', 'c'], 'somebody new is not the last: shared clothes are cut on the first'
     lines = make.judged({'height': .4, 'waist': -3., 'seat': float('nan'), 'unknown': 9.}); assert lines[0].startswith('LOOK  waist') and lines[1].startswith('fine  height') and len(lines) == 2, lines
 
@@ -411,6 +411,7 @@ def rules_of_hair():
     import types; import combed
     t = np.linspace(0, 1, 30); fall = lambda x0, x1, z=.08: np.c_[x0+(x1-x0)*t, 1.6-.3*t, np.full(30, z)]
     assert combed.over_the_throat(fall(.08, -.08), 1.6, 0.) and combed.over_the_throat(fall(.06, .0), 1.6, 0.) and not combed.over_the_throat(fall(.08, .07), 1.6, 0.) and not combed.over_the_throat(fall(.08, -.08, -.08), 1.6, 0.), 'a lock over the throat stays, or one beside it goes'
+    assert not combed.over_skin(np.r_[.1, .3, np.ones(28)]) and combed.over_skin(np.r_[1, 1, np.zeros(9), np.ones(19)]), 'a lock runs over a bare cheek'
     m = combed.beside_eyes(np.array([[.060, 1.6, .06], [.075, 1.63, .0], [0, 1.72, .07]]), [np.array([.032, 1.6, .07]), np.array([-.032, 1.6, .07])]); assert m[0] == 0 and m[1] == 1 and m[2] == 1, 'hair grows beside an eye'
     m = combed.at_the_nape(np.array([[.05, 1.50, .02], [0, 1.50, -.08], [.07, 1.60, .02]]), 1.6, np.array([0, 1.6, 0.])); assert m[0] == 0 and m[1] == 1 and m[2] == 1, 'hair grows on the side of a neck'
     # a made-up body: trunk 40 by 24 cm, neck and head
@@ -441,8 +442,184 @@ def own_bearing():
     at = {'Spine': [0, 1., 0], 'Chest': [.01, 1.1, -.02], 'UpperChest': [0, 1.25, -.01], 'Neck': [0, 1.4, .02], 'Head': [0, 1.5, .04], 'LeftShoulder': [.02, 1.35, .01], 'RightShoulder': [-.02, 1.35, .01], 'LeftUpperArm': [.16, 1.36, -.01], 'RightUpperArm': [-.15, 1.33, -.01]}
     q = bearing.ways(at); assert all(abs(np.linalg.norm(v)-1) < 1e-3 for v in q.values()) and q['Chest'][0] == 0 and np.allclose(np.array(q['LeftShoulder'])*[-1, 1, 1], q['RightShoulder'], atol=1e-4), q
     b = bearing.likely({'Neck': [0, np.cos(-.4), np.sin(-.4)], 'Chest': [0, 1, 0]}); assert abs(np.degrees(np.arctan2(b['Neck'][2], b['Neck'][1]))-(3-np.degrees(.2))) < .1 and b['Chest'] == [0, 1, 0], 'a neck counts whole'
+    down = .2; v = bearing.looks(np.array([[1, 0, 0], [0, np.cos(down), -np.sin(down)], [0, np.sin(down), np.cos(down)]])); assert v[0] == 0 and abs(np.arctan2(v[1], v[2])+down) < 1e-4, 'a face that looks down is taken for one that looks up'
     X = np.random.default_rng(2).normal(size=(600, 3))*.05; a = .3; R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); assert np.linalg.norm(bearing.carried(X, X@R.T+[.1, .2, .3], np.array([.01, .02, 0]))-(R@[.01, .02, 0]+[.1, .2, .3])) < 1e-6, 'a joint does not go with the skin round it'
 
 
-one_command(); rules_of_hair(); patches(); own_bearing(); print('PASS the kind of hair, the cut of trousers, the steps and the verdicts of a person made in one go')
+def a_profile():
+    """Where nose and chin are is read off a mask although hair lies behind and above them. And strands that are painted on a forehead are counted."""
+    import picture
+    m = np.zeros((300, 200), bool); m[20:140, 40:120] = True; m[140:300, 60:110] = True; m[80:84, 120:134] = True; m[118:126, 120:127] = True; m[20:40, 120:150] = True          # head, neck, nose, chin, and a fringe that stands out further than both
+    q = picture.profile_of(m, 60, 126); assert np.abs(q-[[133, 81.5], [126, 121.5]]).max() < 1.1, q
+    y, x = np.mgrid[0:600, 0:600]; P = np.stack([(x-300)*.00025, (300-y)*.00025+.03, np.full(x.shape, .1)], -1).astype(np.float32); on = np.ones(x.shape, bool); skin = np.full((600, 600, 3), 170, np.float32); assert picture.strands_on(skin, P, on, 0.) < .05
+    hairy = skin.copy()
+    for c in (200, 260, 340, 400): hairy[250:360, c:c+3] = 90
+    spot = skin.copy(); spot[300:306, 300:306] = 90; assert picture.strands_on(hairy, P, on, 0.) > .6 > .05 > picture.strands_on(spot, P, on, 0.), 'strands are missed, or a mole counts as hair'
+
+
+def one_point_of_a_chin():
+    """What is laid on a profile is the point that stands out furthest there. A mark that lies elsewhere, such as the lowest of a chin, is found by proof.py."""
+    import picture, proof
+    y = np.linspace(1.36, 1.50, 141); z = .09-.012*((y-1.374)/.014)**2*(y < 1.40)-.008*(y >= 1.40)+.02*np.exp(-((y-1.455)/.008)**2); X = np.c_[0*y, y, z]; at = lambda h: X[np.abs(y-h).argmin()]
+    good, bad = proof.off_profile(X, 1.49, 1.363, at(1.455), at(1.374)), proof.off_profile(X, 1.49, 1.363, at(1.455), at(1.363)); assert good < .5 < 3 < bad, (good, bad)
+    line = np.c_[1000*X[::-1, 2], 1000*(1.49-X[::-1, 1])]; long_ = 1000*(1.49-1.363)
+    for down in (0, 9, -9): c = picture.chin_of(line+[0, down], 3.4, 3.4+long_*.97); assert abs(c[1]-down-116) < 2.5, ('the chin of a profile that lies higher or lower is missed', down, c)
+    assert picture.FROM[0] == [0, 1, 2, 3] and [picture.MARKS[k] for k in picture.FROM[1]] == [4, 199]
+
+
+def a_nape():
+    """A strap that goes up to the neck is taken off the nape and nowhere else."""
+    import picture
+    y, x = np.mgrid[0:300, 0:300]; P = np.stack([(x-150)*.001, 1.5-y*.001, np.full(x.shape, -.07)], -1); strap = np.abs(P[..., 0]) < .03; off = picture.on_the_nape(P, strap, np.array([0, 1.4, 0]))
+    assert off[strap & (P[..., 1] > 1.375)].all() and not off[P[..., 1] < 1.371].any() and not off[np.abs(P[..., 0]) > .045].any() and not picture.on_the_nape(P+[0, 0, .2], strap, np.array([0, 1.4, 0])).any(), 'the undersuit goes where it should stay, or stays on the nape'
+
+
+def torn_cloth():
+    """Cloth that hangs passes, cloth that is pulled out of its shape stops the build, and so does what cannot be measured. And what is worn below and shows is counted."""
+    import ast, proof
+    src = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'people', 'drape.py')).read()); w = {'np': np}; exec(compile(ast.Module([n for n in src.body if isinstance(n, ast.FunctionDef) and n.name == 'torn' or isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'TORN'], []), 'drape.py', 'exec'), w)          # the solver itself needs a library that this test has not
+    long = np.r_[np.zeros(980), np.full(20, .27)]; assert abs(w['torn'](long, 'x')-.27) < .01 and 100*w['TORN'] == proof.RULES['cloth longer than cut'][0]
+    for bad in (np.r_[np.zeros(980), np.full(20, .86)], np.full(1000, np.nan)):
+        try: w['torn'](bad, 'x'); raise AssertionError('torn trousers pass')
+        except SystemExit: pass
+    X = np.array([[0, y, 0.] for y in np.linspace(1, 1.4, 41)]); suit = X[:, 1] > 1.2; assert proof.uncovered(X, suit, X[X[:, 1] < 1.355]) == 4 and proof.uncovered(X, suit, X) == 0
+
+
+def a_nodding_head():
+    """A face is stood with the head it belongs to: turned by the head's own turn, about its joint, as SciPy would. Taken along without the turn, a chin was nine centimetres off."""
+    import picture, torch
+    from scipy.spatial.transform import Rotation
+    v = np.random.default_rng(4).normal(size=(5, 3)); r = Rotation.from_euler('xyz', [.3, -.2, .1]); q = torch.tensor(r.as_quat()); w = picture.turned(q, torch.tensor(v)).numpy(); assert np.abs(w-r.apply(v)).max() < 1e-9, 'a head is turned the wrong way'
+    assert np.abs(picture.turned(q*torch.tensor([-1., -1, -1, 1]), torch.tensor(w)).numpy()-v).max() < 1e-9 and np.abs(w-v).max() > .1
+
+
+def finished_people():
+    """proof.py: each of its rules is broken here once and found; what is not measured does not pass; a known fault may not get worse; and every fault that was ever found has something that guards it."""
+    import proof
+    import make; assert 6 < make.STALE < proof.RULES['hair, light'][0], 'a colour is found wrong that nothing mends'
+    fine = {k: 0. for k in proof.RULES}; assert all(q == 'holds' for *_, q in proof.judged(fine)) and not proof.missing(fine)
+    for k, (most, _, _) in proof.RULES.items():
+        for side in ((1,) if k in proof.ONLY_OVER else (1, -1)): bad = [n for n, _, q in proof.judged({**fine, k: side*most*1.01}) if q == 'BROKEN']; assert bad == [k], (k, bad)
+        assert k == 'neck' or proof.missing({**fine, k: float('nan')}) == [k] == proof.missing({n: v for n, v in fine.items() if n != k}), k+' passes without being measured'
+        v = lambda far, k=k, most=most: dict((n, q) for n, _, q in proof.judged({**fine, k: far*most}, {k: 1.5*most}))[k]; assert (v(1.6), v(1.7), v(.9)) == ('known', 'BROKEN', 'holds'), k
+    here_ = set(globals())
+    for fault, guards in proof.LEDGER.items(): assert guards and all(g in proof.RULES or g in here_ or g.endswith('.gd') and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), g)) for g in guards), fault+' has no guard: '+str(guards)
+    unused = set(proof.RULES)-{g for q in proof.LEDGER.values() for g in q}; print('  rules without a fault of their own:', ', '.join(sorted(unused)))
+    at = {'Head': [0, 1.45, .0], 'Neck': [0, 1.37, .0], 'LeftEye': [.03, 1.53, .08], 'RightEye': [-.03, 1.53, .08], 'LeftUpperArm': [.16, 1.33, 0], 'RightUpperArm': [-.16, 1.33, 0], 'LeftUpperLeg': [.09, .85, 0], 'RightUpperLeg': [-.09, .85, 0], 'Spine': [0, 1., 0], 'UpperChest': [0, 1.2, 0]}
+    craned = {**at, **{k: [at[k][0], at[k][1]-.02, at[k][2]+.03] for k in ('Head', 'LeftEye', 'RightEye')}}; a, b = proof.held(at), proof.held(craned); off = {**fine, **{k: b[k]-a[k] for k in a}}; assert {k for k, _, q in proof.judged(off) if q == 'BROKEN'} == {'head before the shoulders', 'eyes over the shoulders', 'neck leans'}, off
+    slouch = {**at, **{k: [v[0], v[1], v[2]+.03] for k, v in at.items() if 'Leg' not in k and k != 'Spine'}}; b = proof.held(slouch); assert {k for k, _, q in proof.judged({k: b[k]-a[k] for k in a}) if q == 'BROKEN'} == {'shoulders before the hips', 'back leans'}
+    h, u = [q.ravel() for q in np.meshgrid(np.linspace(.4, 1.1, 281), np.linspace(-1, 1, 21))]; wide = .16+.05*np.sin((h-.4)*3); X = np.c_[u*wide, h, 0*h]; part = np.array(['trunk']*len(h)); pinch = X.copy(); pinch[:, 0] *= 1-.18*np.exp(-((h-.75)/.02)**2)
+    assert proof.leg_steps(X, part, .45, 1.05) < .4 < 1.2 < proof.leg_steps(pinch, part, .45, 1.05), (proof.leg_steps(X, part, .45, 1.05), proof.leg_steps(pinch, part, .45, 1.05))
+    y, x = [q.ravel() for q in np.meshgrid(np.linspace(.9, 1.4, 101), np.linspace(-.1, .1, 9))]; P = np.c_[x, y, -.1-.02*np.sin((y-.9)*6)]; on = np.ones(len(P), bool); bent = P-np.c_[0*x, 0*x, .05*np.exp(-((y-1.25)/.05)**2)]
+    assert proof.back_line(P, P+[0, 0, .07], on, .95, 1.35) < .01 and proof.back_line(P, bent, on, .95, 1.35) > 1. and not np.isfinite(proof.back_line(P, P+[0, 2, 0], on, .95, 1.35)), 'a round back goes unseen'
+    a = .2; R = [1, 0, 0, .1, 0, np.cos(a), -np.sin(a), 0, 0, np.sin(a), np.cos(a), 0]; one = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; got = proof.carried_along(P, np.repeat([[0., 2.]], len(P), 0), ['a', 'b'], {'a': one, 'b': R}); assert np.abs(got-(P@np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]).T+[.1, 0, 0])).max() < 1e-9
+    wave = lambda n: (lambda s: np.vstack([np.c_[.010*np.sin(2*np.pi*s/.09)+e, -s, 0*s] for e in (-.004, .004)]))(np.linspace(0, .45, n)); assert proof.bends(np.vstack([wave(110), wave(110)]), [110, 110]) < 15 < 28 < proof.bends(wave(28), [28]), 'waves with too few points pass'
+    V = np.random.default_rng(1).uniform([-.05, 1.5, .02], [.05, 1.6, .10], (4000, 3)); assert proof.before_brow(V, 1.55, .09) < 1.1 and proof.before_brow(V+[0, 0, .04], 1.55, .09) > 3.2 and proof.before_brow(V, 1.8, .09) == 0
+
+
+def one_ridge():
+    """A chest is one ridge down the front of a trunk; a second one below it is found, and only that. And what sags under a jaw is measured against the jaw."""
+    import ast, figure, make
+    from pathlib import Path
+    h, a = [q.ravel() for q in np.meshgrid(np.linspace(1., 1.5, 120), np.linspace(-1.4, 1.4, 61))]; swell = .05*np.exp(-((h-1.36)/.04)**2); part = np.array(['trunk']*len(h))
+    trunk = lambda more: np.c_[.15*np.sin(a), h, (.10+swell+more)*np.cos(a)]
+    n = [figure.ridges(trunk(q), part) for q in (0, .035*np.exp(-((h-1.28)/.012)**2))]; assert n == [1, 2], ('a ridge under the chest goes unseen, or a chest counts as two', n)
+    assert make.judged({'ridges down the front, too many': 1})[0].startswith('LOOK') and make.judged({'ridges down the front, too many': 0})[0].startswith('fine')
+    text = (Path(__file__).resolve().parents[1]/'tools/people/picture.py').read_text(); own = {'np': np}; exec(next(ast.get_source_segment(text, f) for f in ast.parse(text).body if isinstance(f, ast.FunctionDef) and f.name == 'hanging_under'), own)
+    jaw = np.array([[90., 60], [50, 100], [10, 60]]); d = own['hanging_under'](np.array([[50., 108], [50, 95], [30, 85], [200, 300]]), jaw); assert np.allclose(d[:3], [8, -5, 5]) and d[3] < 0, ('what hangs under a chin', d)
+
+
+def corners_of_a_mouth():
+    """The dark beside a mouth goes, the lips and a mole further off stay. picture.py wants the body model on import, so the function is taken out of it."""
+    import ast, cv2
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1]/'tools/people/picture.py').read_text(); own = {'np': np, 'cv2': cv2}; exec(next(ast.get_source_segment(text, f) for f in ast.parse(text).body if isinstance(f, ast.FunctionDef) and f.name == 'eased'), own)
+    y, x = np.mgrid[.03:-.03:300j, -.05:.05:500j]; P = np.dstack([x, y, x*0+.1]); skin = np.full(x.shape+(3,), (180., 140, 115), np.float32); skin[(np.abs(x) < .025) & (np.abs(y) < .006)] = (170, 90, 90); dark = np.hypot(np.abs(x)-.030, y) < .003; skin[dark] *= .55; mole = np.hypot(x-.046, y-.02) < .0015; skin[mole] = (60, 40, 30)
+    out = own['eased'](skin, P, np.ones(x.shape, bool), [[-.025, 0], [.025, 0]]); assert out[dark].mean() > 1.25*skin[dark].mean() and np.allclose(out[mole], skin[mole]) and np.abs(out-skin)[(np.abs(x) < .022) & (np.abs(y) < .005)].max() < 1, 'a mouth runs on into the cheek, or its lips changed'
+
+
+def a_jaw():
+    """How far a jaw reaches is taken at the height of each mark, on its own side."""
+    import ast
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1]/'tools/people/picture.py').read_text(); own = {'np': np}; exec(next(ast.get_source_segment(text, f) for f in ast.parse(text).body if isinstance(f, ast.FunctionDef) and f.name == 'reaching'), own)
+    y = np.repeat(np.arange(0, 100, 2.), 5); wide = 60-.3*y; q = np.c_[100+wide*np.tile([-1, -.5, 0, .5, 1], 50), y]; d = own['reaching'](q, np.array([[100-54., 20], [100+58., 20], [100+36., 80]]), 100., 1.5); assert np.allclose(d, [0, -4, 0], atol=.7), d
+
+
+def arms_and_hands():
+    """The flesh over a shoulder comes in on its outer side and nowhere else; and a hand against a hip is not taken for hip."""
+    import figure as figure_; back_ = np.zeros((60, 2)); elbow = back_.copy(); elbow[30:40, 0] = -.02; hit = figure_.by_an_arm(elbow, back_); assert hit[27:43].all() and hit.sum() == 16 and not figure_.by_an_arm(back_, back_).any(), 'an elbow is taken for the back'
+    import figure
+    hs = np.arange(1.0, 1.4, .005); a = np.linspace(0, 2*np.pi, 24, endpoint=False); h, w = [q.ravel() for q in np.meshgrid(np.linspace(1.0, 1.39, 60), a)]; P = np.c_[.18+.045*np.cos(w), h, .045*np.sin(w)]; Q = figure.outside(P, np.ones(len(P)), hs, np.full(len(hs), .18), np.full(len(hs), .225), np.full(len(hs), -.01)); d = Q-P
+    assert np.allclose(d[np.cos(w) > .999, 0], -.01) and np.abs(d[np.cos(w) < .001]).max() < 1e-9 and np.abs(d[:, 1:]).max() == 0, 'an arm got thinner all round, or did not come in'
+    hs = np.arange(.6, 1.4, .005); body = .34+.0*hs; seen = body+.005; seen[(hs > .72) & (hs < .86)] += .09; m = figure.beside_hands(hs, [seen, seen], [body, body], 1.38); assert m[(hs > .73) & (hs < .85)].all() and not m[(hs < .69) | (hs > .89)].any() and not figure.beside_hands(hs, [body+.012*np.sin(9*hs)], [body], 1.38).any(), 'a hand is taken for hip, or a hip for a hand'
+
+
+def a_forehead():
+    """Strands and a patch of another light go from a forehead, its colour, its slow shading and a freckle stay, and nothing below the brows is touched."""
+    import ast, cv2, make
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1]/'tools/people/picture.py').read_text(); own = {'np': np, 'cv2': cv2}; exec(next(ast.get_source_segment(text, f) for f in ast.parse(text).body if isinstance(f, ast.FunctionDef) and f.name == 'plain_forehead'), own)
+    y, x = np.mgrid[.09:-.03:480j, -.07:.07:560j]; P = np.dstack([x, y, .1-x*x*6]); skin = np.array([200., 155, 128])*(1-.0008*(np.abs(x)*1000))[..., None]; img = skin.copy(); strand = (np.abs(x-.012-.2*(y-.03)) < .0007) & (y > .012) & (y < .078); img[strand] *= .4; patch = (x < -.02) & (x > -.045) & (y > .03) & (y < .055); img[patch] *= .82; freckle = np.hypot(x-.03, y-.02) < .0007; img[freckle] *= .85; low = y < 0; img[low & (np.abs(y+.01) < .003)] *= .3
+    out = own['plain_forehead'](img, P, np.ones(x.shape, bool), 0.); e = lambda q: np.abs(out-skin)[q].mean(); band = (np.abs(y+.01) < .003) & (np.abs(x) < .05) & (np.abs(x) > .012); assert e(strand) < 9 and e(patch) < 23 and np.abs(img-skin)[strand].mean() > 60 and np.abs(img-skin)[patch].mean() > 26, ('a forehead', e(strand), e(patch)); assert np.allclose(out[band], img[band]) and out[freckle].mean() < .93*skin[freckle].mean(), 'a brow or a freckle was wiped away'
+    assert make.let_out({'narrow': .8, 'hem': .72}) == {'narrow': .87, 'hem': .84} and make.let_out({'narrow': .98, 'hem': .95}) == {'narrow': 1., 'hem': 1.}
+
+
+def features_of_a_face():
+    """The same face measures the same however large, turned or moved it is; a lid that is drawn too high comes down, and one that is right stays."""
+    import features
+    rng = np.random.default_rng(4); p = rng.uniform(100, 400, (478, 2)); p[[33, 133, 362, 263]] = [[150, 200], [190, 202], [260, 202], [300, 200]]; c, s = np.cos(.2), np.sin(.2); a, b = features.measured(p), features.measured(p@np.array([[c, s], [-s, c]])*2.3+[40, 9])
+    assert all(abs(a[k]-b[k]) < 1e-6 for k in a) and set(a) == set(features.FINE), 'a face measures otherwise when it is turned'
+    b = {**a, 'eyes, open': a['eyes, open']+.9}; r = features.judged(a, b); assert r[0][0] == 'eyes, open' and not r[0][4] and all(x[4] for x in r[1:]), r
+    assert features.lids(0., 9., 9.) == 0 and .08 < features.lids(0., 9., 10.) < .10 and features.lids(.09, 9., 9.) == .09 and features.lids(0., 3., 12.) == .35
+
+
+def light_and_dark_hair():
+    """Hair with dark roots and light streaks is not brought to one colour in the middle."""
+    import make, groom
+    Y = np.array([[90., 110.], [100., 100.]]); assert abs(groom.evened(Y, 30., 1.2).mean()-36) < 1e-6 and abs(groom.evened(Y, 300., 1.2).mean()-250) < 1e-6 and np.allclose(groom.evened(Y, 100., 1.2), Y) and np.allclose(groom.evened(Y, 30., 1.2)/36, Y/100), 'a stripe runs through a plait, or its hairs are gone'
+    said = "front hair [104. 85. 72.], picture [122. 96. 76.]; from dark to light [ 64. 117.], picture [ 54. 150.]; skin [1. 1. 1.], picture [1. 1. 1.]\nwarm times [1.1 1.1 1.0]"
+    at, off_, fov = make.portrait([1, 0, 0, .01, 0, 1, 0, -.02, 0, 0, 1, .05], (0, 1.6, .02)); assert np.allclose(at, [0, 1.58+make.SOLE, .07]) and off_[1] == at[1] and abs(off_[2]-at[2]-2.2) < 1e-9 and abs(2*2.2*np.tan(np.radians(fov)/2)-.58) < 1e-3, 'a portrait is not taken with the camera of the picture'
+    import ast; src = ast.parse(open(os.path.join(os.path.dirname(os.path.abspath(make.__file__)), 'beside.py')).read()); w_ = {'np': np}; exec(compile(ast.Module([n for n in src.body if isinstance(n, ast.FunctionDef) and n.name == 'under'], []), 'beside.py', 'exec'), w_); assert abs(w_['under']([152, 122, 111], [170, 143, 135])-.87) < .02 and w_['under']([10, 10, 10], [200, 200, 200]) == .75, 'hair is held against its picture in another light'
+    grey = make.compared("front hair [41. 35. 34.], picture [37. 27. 22.]; from dark to light [27. 52.], picture [16. 48.]; skin [1. 1. 1.], picture [1. 1. 1.]\nwarm times [.9 .8 .6]")[1]; assert grey > make.STALE+5, 'dark hair that is grey passes for brown'
+    k, far, wide = make.compared(said); assert np.allclose(k, [1.1, 1.1, 1.]) and abs(far-11) < .1 and abs(wide-np.log(150/54)/np.log(117/64)) < 1e-6, (k, far, wide)
+    q = np.array([[60., 50, 40], [90, 75, 60], [130, 108, 86]]); y = lambda c: c@np.array([.3, .59, .11]); out = np.vstack([groom.contrasted(c[None], wide, float(y(q)[1])) for c in q]); streaky = np.vstack([q[0]*.8, q[0]*1.2]); one = groom.contrasted(streaky, wide, float(y(q)[1])); assert np.allclose(one[1]/one[0], 1.5), 'streaks within a lock are blown up'; assert abs(np.log(y(out)[2]/y(out)[0])/np.log(y(q)[2]/y(q)[0])-wide) < .06 and np.allclose(out[1], q[1]) and np.allclose(out/out[:, :1], q/q[:, :1]), 'its dark and light are not further apart, or it has another hue'
+
+
+def one_light_on_a_neck():
+    """The shadow of a jaw goes out of the skin of a neck, a spot on it and the face above it stay."""
+    import picture
+    y, x = np.mgrid[0:512, 0:512]; y3, a = 1.55-y*.0005, (x-256)/512*2*np.pi; P = np.stack([.065*np.sin(a), y3, .02+.065*np.cos(a)], -1); N = np.stack([np.sin(a), 0*a, np.cos(a)], -1); m = np.ones(a.shape, bool); eyes, chin = 1.50, 1.39; w = picture.neck_and_behind(P, N, m, eyes, chin, (1.47, .02))
+    assert w[(y3 > chin+.04) & (np.abs(a) < .6)].max() < .01 and w[y3 < chin-.02].min() > .99 and w[(np.abs(y3-1.47) < .01) & (np.abs(np.abs(a)-np.pi/2) < .1)].max() < .05, 'a face or an ear counts as neck'
+    rgb = np.full((512, 512, 3), (190., 140, 110), np.float32); rgb *= (1-.45*np.exp(-((y3-1.36)/.012)**2))[..., None]; rgb[(np.hypot(y-440, x-256) < 2.2)] *= .7; out = picture.one_light(rgb, P, w); assert picture.shade_on(rgb, w) > 12 > 6 > picture.shade_on(out, w), (picture.shade_on(rgb, w), picture.shade_on(out, w))
+    assert out[440, 256, 0] < .95*out[440, 276, 0] and np.abs(out-rgb)[w < .001].max() < 1e-3, 'a mole or the face is painted over'
+
+
+def a_gaze():
+    """Who was recorded looking at their feet looks up again, and still nods as they did. clips.py wants the people's data on import, so the two functions are taken out of it."""
+    import ast
+    from pathlib import Path
+    from scipy.spatial.transform import Rotation as Ro
+    text = (Path(__file__).resolve().parents[1]/'tools/people/clips.py').read_text(); own = {'np': np, 'Ro': Ro}
+    for f in ast.parse(text).body:
+        if isinstance(f, ast.FunctionDef) and f.name in ('tilt', 'gaze'): exec(ast.get_source_segment(text, f), own)
+    nod = 60+8*np.sin(np.linspace(0, 6*np.pi, 90, endpoint=False)); yaw = Ro.from_euler('Y', np.full((90, 1), 70.), degrees=True); G = {'Hips': yaw, 'Neck': yaw*Ro.from_euler('X', nod[:, None]/2, degrees=True), 'Head': yaw*Ro.from_euler('X', nod[:, None], degrees=True)}
+    down = lambda q: np.degrees(own['tilt'](q['Head'], q['Hips'])); out = own['gaze'](G, 25.); assert abs(down(out).mean()-25) < .5 and np.abs(down(out)-down(out).mean()-(nod-60)).max() < .5, 'the head is not lifted, or its nods are gone'
+    assert np.allclose(down(own['gaze'](G, 70.)), nod), 'a head that is not that low was moved'
+
+
+def only_our_own():
+    """Nobody in the library, nothing they wear and no way they move comes from a scanned person or from a source that was dropped."""
+    import re
+    from pathlib import Path
+    here = Path(__file__).resolve().parents[1]/'tools/people'; L = json.loads((here/'library.json').read_text())
+    assert not re.search('HSR[0-9]', (here/'library.json').read_text()+(here/'wardrobe.json').read_text()), 'a scan is back in the library'
+    assert all('picture' in json.loads((here/(n+'.json')).read_text()) and 'like' not in json.loads((here/(n+'.json')).read_text())['picture'] for n in L['bodies']), 'somebody begins from somebody else'
+    assert all(json.loads((here/(n+'.json')).read_text())['picture'].get('moves') == L['looks'][n]['moves'] for n in L['bodies']), 'a woman that begins from the body of a man, or the other way round'
+    clips = json.loads((here/'clips.json').read_text()); assert all(f.startswith(('box:', 'cmu:')) for c in clips.values() for f in (c['from'].values() if isinstance(c['from'], dict) else [c['from']])), 'a clip from a source that nobody chose'
+    for n, look in L['looks'].items(): assert look['body'] in L['bodies'] and look['hair'] in L['hair'] and all(look[k] in L['garments'] for k in ('under', 'top', 'over', 'legs', 'feet') if k in look), n+' wears what is not there'
+    print('PASS everybody, their clothes and their movements are from the sources that were chosen')
+
+
+one_command(); rules_of_hair(); patches(); own_bearing(); a_profile(); one_point_of_a_chin(); a_nape(); torn_cloth(); a_nodding_head(); finished_people(); one_ridge(); corners_of_a_mouth(); a_jaw(); arms_and_hands(); a_forehead(); features_of_a_face(); light_and_dark_hair(); one_light_on_a_neck(); a_gaze(); only_our_own(); print('PASS the kind of hair, the cut of trousers, the steps and the verdicts of a person made in one go')
 print('PEOPLE TOOLS OK')

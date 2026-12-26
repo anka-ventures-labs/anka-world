@@ -2,8 +2,8 @@
 
 A tank top or a tucked T-shirt is a piece of the shared body mesh: cut along
 curves once, on one body, then the same corners and shares of edges on every
-other. How far it stands off the skin, with its folds, is measured: it is the
-stand-off of the shirt that person really wore in a capture (`folds`). The
+other. It lies `off` the skin and spans the hollows. What is loose enough to
+fold is cut from a pattern and hung instead (patterns.py, drape.py). The
 knit is a made texture. Glasses, cap, watch and bag are in wear.py.
 
 Writes KEY/worn_sewn_NAME.npz, sewn/NAME.jpg and _relief.png.
@@ -26,7 +26,7 @@ def outline(b, name):
     X, B = b['X'], b['B']; x, y, z = np.abs(X[:, 0]), X[:, 1], X[:, 2]; lead = lambda *w: B[:, [i for i, n in enumerate(NAMES) if any(k in n for k in w)]].sum(1)
     neck, sh, hip = at(b, 'Neck'), at(b, 'LeftUpperArm'), at(b, 'LeftUpperLeg'); front = np.clip((z-neck[2])/.03+.5, 0, 1); size = sh[0]/.17
     trunk = np.clip(lead('Hips', 'Spine', 'Chest', 'Shoulder', 'UpperLeg', 'UpperArm', 'Neck'), 0, 1); f = np.where(trunk > .5, -1., 1.); f = np.maximum(f, hip[1]-.092-y)        # tucked in: well below any waistband, above where the legs part
-    arm = lead('UpperArm'); a, deep, back, top = {'tank': (.076*size, .098, .05, neck[1]+.02), 'tee': (.080*size, .062, .022, neck[1]+.022), 'snug': (.074*size, .080, .030, neck[1]+.020)}[name]
+    arm = lead('UpperArm'); a, deep, back, top = {'tank': (.076*size, .098, .05, neck[1]+.02), 'tee': (.080*size, .062, .022, neck[1]+.022), 'snug': (.074*size, .080, .006, neck[1]+.020)}[name]
     d = deep*front+back*(1-front); f = np.maximum(f, np.where(y > top, a-x, (1-np.hypot(x/a, np.minimum(y-top, 0)/d))*np.minimum(a, d)))      # the neckline
     if name == 'tank':
         pit = sh[1]-.085; wide = np.interp(y, [pit-.035, pit, pit+.05, sh[1]], [.4, .152*size, .126*size, .122*size]); f = np.maximum(np.maximum(f, x-wide), (arm-.30)*.2)            # the armholes
@@ -36,7 +36,7 @@ def outline(b, name):
 
 
 def sew(name, how):
-    owner = LIST['bodies'][next(iter(LIST['bodies']))]; b = body(owner); F = b['F']; f = outline(b, name); A = adjacency(F, len(f)); D = np.asarray(A.sum(1)).ravel()
+    b = body('base'); F = b['F']; f = outline(b, name); A = adjacency(F, len(f)); D = np.asarray(A.sum(1)).ravel()
     for _ in range(4): f = .5*f+.5*(A@f)/D
     # keep which edges were cut and where, so that every body gets the same pattern
     V, T = cut(b['X'], F, f)
@@ -44,7 +44,7 @@ def sew(name, how):
     halves = lambda a, u: np.vstack([a, (a[u[:, 0]]+a[u[:, 1]])/2]); V, T, U = finer(V, T)
     vm, ix, uv = xatlas.parametrize(V.astype(np.float32), T.astype(np.uint32)); T2 = ix.astype(np.int64); first = True
     for who, key in whom(LIST['bodies']).items():
-        b = body(key); X, N = b['X'], normals(b['X'], F); at_ = lambda a: halves(np.einsum('vkj,vk->vj', a[corner], w), U); S_, n_ = at_(X), at_(N); n_ /= np.linalg.norm(n_, axis=1, keepdims=True); h, seen = clearance(S_, n_, *(lambda d: (d['V'], d['F']))(np.load(ROOT+key+f"/worn_{how['folds'][who]}.npz")))
+        b = body(key); X, N = b['X'], normals(b['X'], F); at_ = lambda a: halves(np.einsum('vkj,vk->vj', a[corner], w), U); S_, n_ = at_(X), at_(N); n_ /= np.linalg.norm(n_, axis=1, keepdims=True); h, seen = np.full(len(S_), how['off']), np.ones(len(S_), bool)
         # close at the neck and the arms, as worn elsewhere, and flat again inside the trousers
         hem = at(b, 'LeftUpperLeg')[1]; A0 = adjacency(T, len(S_)); h = harmonic(A0, np.where(seen, h, how['off']), seen); open_ = np.unique(rims(T)); up = open_[S_[open_, 1] > hem+.05]; close = np.clip(cKDTree(S_[up]).query(S_)[0]/.045, 0, 1); close = close*close*(3-2*close); low = np.clip((S_[:, 1]-hem+.03)/.07, 0, 1)
         h = how['off']+(np.maximum(h-how['off'], 0)*how.get('ease', 1.)).clip(0, how.get('most', .03))*close*low

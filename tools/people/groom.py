@@ -17,7 +17,7 @@ centimetres turn in, over which length, and how far apart their tufts are, `rows
 wave, 1 a corkscrew), `ringlets` how many short curls instead of long locks and `turns` how
 often each turns, `ramp` over how many metres from its line hair gets thick, `fill` how far the closed layer
 fills the hair, `triangles` how many a game draws close up (24,000 unless said; loose hair that hangs has no more than these), `streaks` how much of its own hue each place of the picture keeps (0 all of one
-hue, for black hair with skin shining through; more for highlights), `broad` how wide locks are, `ends` between which shares of a hanging lock its hairs end and `taper` over which share they thin out (a blunt cut: [0.97, 1] and 0.05), `together` over how far they swing as one, `warm` a factor for red, green and blue, set with stage.gd's light "studio" beside the photograph.
+hue, for black hair with skin shining through; more for highlights), `broad` how wide locks are, `ends` between which shares of a hanging lock its hairs end and `taper` over which share they thin out (a blunt cut: [0.97, 1] and 0.05), `together` over how far they swing as one, `contrast` how much further than in the pictures' average dark and light hair lie apart (1), `warm` a factor for red, green and blue, set with stage.gd's light "studio" beside the photograph.
 
 combed.py has more: `parted` and `tucked` for sleek hair that falls from a parting and goes behind the ears, `tail` for hair tied at the back.
 tress.py lays the locks of loose hair that hangs; `tips` is how its ends turn in: how far, over how much, and how broad a tuft.
@@ -176,6 +176,19 @@ class Head:
     def even(k, field, metres):
         """Evened out over that length on the skull, across the seam."""
         s = metres/(.09*(k.E[1]-k.E[0])); n = len(k.A)//4; f = np.concatenate([field[:, -n:], field, field[:, :n]], 1).astype(np.float32); return cv2.GaussianBlur(f, (0, 0), s)[:, n:-n]
+
+
+def evened(Y, light, span):
+    """The brightness of one lock, as a whole no further from that of the hair than `span` times, its own streaks kept. In a plait every lock lies in the open: one that took its
+    brightness from a gleam or a bit of cheek in the picture ran through it as an orange stripe."""
+    m = float(Y.mean()); return Y*np.clip(m/light, 1/span, span)*light/max(m, 1e-3)
+
+
+def contrasted(rgb, much, middle, soft=0):
+    """Dark parts of a head of hair darker and light parts lighter about the brightness `middle`, each in its own hue: roots and ends of another colour. By parts, not by
+    streaks, or it gets blotches: `soft` is how many pixels of a picture make a part, and 0 takes all that is given for one, such as a lock."""
+    if much == 1: return rgb
+    y = np.maximum(rgb@LUM, 1.); y = cv2.GaussianBlur(y.astype(np.float32), (0, 0), soft) if soft else np.full(y.shape, y.mean()); return rgb*np.clip((y/max(middle, 1.))**(much-1), .4, 2.2)[..., None]
 
 
 def flow(k, NAME):
@@ -398,8 +411,9 @@ def grow(NAME):
         t = np.linspace(0, 1, TALL); look_ = c.get('look', u); uu = unit(np.stack([np.interp(t, x, look_[:, j]) for j in range(3)], 1)); across_ = np.stack([np.interp(t, x, side[:, j]*wide/r1) for j in range(3)], 1); C = cv2.GaussianBlur(photo(unit(uu[:, None]+across_[:, None]*np.linspace(-1, 1, WIDE)[None, :, None])).astype(np.float32) if 'paint' not in c else c['paint'](np.stack([np.interp(t, x, p[:, j]) for j in range(3)], 1)[:, None]+np.stack([np.interp(t, x, side[:, j]*wide) for j in range(3)], 1)[:, None]*np.linspace(-1, 1, WIDE)[None, :, None]).astype(np.float32), (0, 0), sigmaX=2.5, sigmaY=9);          # streaks of the picture run through a lock, not only from lock to lock
         Y = C@LUM; Y = light*np.clip(Y/light, least, 3.4)**vivid*np.exp(rng.normal(0, .16*(.5+.5*shade)))
         if hangs: C = .5*cv2.GaussianBlur(C, (0, 0), sigmaX=2, sigmaY=TALL*.07)+.5*cv2.GaussianBlur(C, (0, 0), sigmaX=6, sigmaY=TALL*.28); Y = light*np.clip(C@LUM/light, least*.7, 2.1)**(vivid*1.3)*np.exp(rng.normal(0, .16*(.5+.5*shade)))          # a lighter lock is lighter for a long way
+        if 'even' in c: Y = evened(Y, light, c['even'])
         keep_ = c.get('streaks', own_); C = C*keep_*(Y/np.maximum(C@LUM, 1))[..., None]+Y[..., None]*(mean/light)*(1-keep_)
-        al, tone = tress.strands(rng, WIDE, TALL, 44, 1.8, root=.16, last=.30 if c['kind'] == 5 else .45, tufts=rng.integers(2, 5)) if hangs and c['kind'] in (0, 3, 5) else threads(rng, WIDE, TALL, 13 if line_ or curl else 5 if loose else int(23*max(how.get('broad', 1.), 1)), c.get('ends', how.get('ends', (.86, 1.))) if c['kind'] == 5 else (.6, 1.) if line_ or curl else (.4, .97) if loose else (.62, 1.), 1.9 if line_ else 2.2/max(how.get('broad', 1.), 1)**.8, heads=rng.integers(1, 4), root=c.get('root', .16 if line_ else .10), uneven=.14+.16*shade, taper=c.get('taper', how.get('taper', .40)) if c['kind'] == 5 else .40); C, al, tone = (C*0+np.array(c['solid'], np.float32)/warm, al*0+1, tone*0+1) if 'solid' in c else (C*c.get('light', 1.), al, tone); x0, y0 = a % across*WIDE, a//across*TALL; atlas[y0:y0+TALL, x0:x0+WIDE, :3] = C*tone[..., None]*warm; atlas[y0:y0+TALL, x0:x0+WIDE, 3] = al*255
+        al, tone = tress.strands(rng, WIDE, TALL, 44, 1.8, root=.16, last=.30 if c['kind'] == 5 else .45, tufts=rng.integers(2, 5)) if hangs and c['kind'] in (0, 3, 5) else threads(rng, WIDE, TALL, 13 if line_ or curl else 5 if loose else int(23*max(how.get('broad', 1.), 1)), c.get('ends', how.get('ends', (.86, 1.))) if c['kind'] == 5 else (.6, 1.) if line_ or curl else (.4, .97) if loose else (.62, 1.), 1.9 if line_ else 2.2/max(how.get('broad', 1.), 1)**.8, heads=rng.integers(1, 4), root=c.get('root', .16 if line_ else .10), uneven=.14+.16*shade, taper=c.get('taper', how.get('taper', .40)) if c['kind'] == 5 else .40); C, al, tone = (C*0+np.array(c['solid'], np.float32)/warm, al*0+1, tone*0+1) if 'solid' in c else (C*c.get('light', 1.), al, tone); x0, y0 = a % across*WIDE, a//across*TALL; atlas[y0:y0+TALL, x0:x0+WIDE, :3] = (contrasted(C*warm, how.get('contrast', 1.) if 'even' not in c else 1., light*float(np.dot(np.broadcast_to(warm, 3), LUM))) if 'solid' not in c and 'paint' not in c else C*warm)*tone[..., None]; atlas[y0:y0+TALL, x0:x0+WIDE, 3] = al*255
         e = np.array([x0+1, x0+WIDE-1])/SIDE; v = 1-(y0+1+x*(TALL-2))/SIDE; dark = 1-shade*(1-np.clip(.38+.62*f/np.maximum(l, .3), 0, 1)*(.55+.45*l)) if 'shade' not in c else np.full(m, 1-shade*(1-c['shade']))
         edge_ = np.vstack([p-s2*wide[:, None], p+s2*wide[:, None]])
         if hangs and not loose: d_ = edge_-k.mid; l_ = np.linalg.norm(d_, axis=1); most = k.at(k.hair, d_/l_[:, None])+.003; edge_ = np.where(((l_ > most) & (edge_[:, 1] > eyes+.03))[:, None], k.mid+d_/l_[:, None]*most[:, None], edge_)          # a ribbon does not stick out sideways over a parting
@@ -414,7 +428,7 @@ def grow(NAME):
     Hc, Wc = 1024, 2048; e, a = np.meshgrid(np.linspace(k.E[-1], k.E[0], Hc), np.linspace(-np.pi, np.pi, Wc), indexing='ij'); U = np.stack([np.sin(a)*np.cos(e), np.sin(e), np.cos(a)*np.cos(e)], -1); C = photo(U); Y = C@LUM; wideY = cv2.GaussianBlur(Y, (0, 0), 40); Y2 = np.clip(Y*(light/np.maximum(wideY, 4))**.35, 0, 2.2*light); C = C*.3*(Y2/np.maximum(Y, 1))[..., None]+Y2[..., None]*(mean/light)*.7; deep = k.at(depth, U); Mu = k.at(k.M, U)
     fw = flat(k.at(way, U), U); b_ = np.stack([np.cos(a), 0*a, -np.sin(a)], -1); up_ = np.cross(U, b_); ax, ay = (fw*b_).sum(-1)/np.maximum(np.cos(e), .1), -(fw*up_).sum(-1)*(1 if (up_[Hc//2, Wc//2, 1] > 0) else -1); q = np.hypot(ax, ay)+1e-6; ax, ay = ax/q, ay/q; yy, xx = np.mgrid[0:Hc, 0:Wc].astype(np.float32); lic = rng.normal(size=(Hc, Wc)).astype(np.float32)
     for s in (1, 2, 4, 8): lic = (lic+cv2.remap(lic, (xx+ax*s).astype(np.float32), (yy+ay*s).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)+cv2.remap(lic, (xx-ax*s).astype(np.float32), (yy-ay*s).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP))/3
-    lic /= lic.std(); alpha = np.clip((deep-.0050+.0042*lic)/.0050 if not how.get('ringlets', 0) else (deep-.0035+.0022*lic)/.0015, 0, 1); C = C*(1+.10*lic[..., None])*(1-shade*.55*(1-ease(deep/.03)))[..., None]; Image.fromarray(np.dstack([C*warm, alpha*255]).clip(0, 255).astype(np.uint8)).save(R+'out/hairbase_albedo.png'); big = cv2.GaussianBlur(lin(C*warm).astype(np.float32), (0, 0), 16)
+    lic /= lic.std(); alpha = np.clip((deep-.0050+.0042*lic)/.0050 if not how.get('ringlets', 0) else (deep-.0035+.0022*lic)/.0015, 0, 1); C = C*(1+.10*lic[..., None])*(1-shade*.55*(1-ease(deep/.03)))[..., None]; Image.fromarray(np.dstack([contrasted(C*warm, how.get('contrast', 1.), light*float(np.dot(np.broadcast_to(warm, 3), LUM)), C.shape[0]/45), alpha*255]).clip(0, 255).astype(np.uint8)).save(R+'out/hairbase_albedo.png'); big = cv2.GaussianBlur(lin(C*warm).astype(np.float32), (0, 0), 16)
     Image.fromarray(np.dstack([np.sqrt(big)*255, big*0, big*0+255]).clip(0, 255).round().astype(np.uint8)).resize((512, 256), Image.BOX).save(R+'out/hairbase_surface.png')
     h_ = np.clip((Y-cv2.GaussianBlur(Y, (0, 0), 3))/np.maximum(cv2.GaussianBlur(Y, (0, 0), 12), 6), -.6, .6); gx, gy = cv2.Sobel(h_, cv2.CV_32F, 1, 0)/8, cv2.Sobel(h_, cv2.CV_32F, 0, 1)/8; ac = -ay*gx+ax*gy; nm = np.dstack([ac*0, np.clip(ac*1.6, -.6, .6)]); nz = np.dstack([nm, np.sqrt(1-(nm**2).sum(-1))]); Image.fromarray(((nz*.5+.5)*255).round().clip(0, 255).astype(np.uint8)).save(R+'out/hairbase_normal.png')
     Image.fromarray(atlas.clip(0, 255).astype(np.uint8)).save(R+'out/hair_albedo.png'); Image.fromarray(np.full((8, 8, 3), (round(np.sqrt(ref)*255), 0, 255), np.uint8)).save(R+'out/hair_surface.png'); Image.fromarray(np.full((8, 8, 3), (255, 128, 255), np.uint8)).save(R+'out/hair_flow.png')
@@ -430,7 +444,7 @@ def grow(NAME):
         if tail and not how.get('braid'): w[:] = 0; w[:, names.index('c_head')] = 1          # all of it goes with the head, and trails
         if how.get('braid'): t = ease((q['V'][:, 1]-y0+.12)/(y1-y0+.13)); low_ = np.interp(q['V'][:, 1], [y0-.24, y0-.10], [.5, 0]); w[:] = 0; w[:, names.index('c_head')] = t; w[:, names.index('c_neck')] = (1-t)*.25; w[:, names.index('c_spine3')] = (1-t)*.75*(1-low_); w[:, names.index('c_spine2')] = (1-t)*.75*low_          # a plait lies on the chest
         w = w@FOLD; V_, inv = unpose(q['V'], w, rest['M']); fin.update({n+'/V': V_, n+'/N': turned(q['N'], inv), n+'/D': turned(q['D'], inv), n+'/W': w, n+'/F': q['F'], n+'/uv': q['uv'], n+'/C': q['C']})
-    fin['rows'] = np.array([c['rows'] for c in made]); fin.update({'hair/trail': J_('trail')} if tail else {}); np.savez(R+'hair_rest.npz', **fin); print('triangles: closed layer', len(Fc), 'locks', len(parts['hair']['F']))
+    fin['rows'] = np.array([c['rows'] for c in made]); fin.update({'hair/trail': J_('trail')} if tail else {}); np.savez_compressed(R+'hair_rest.npz', **fin); print('triangles: closed layer', len(Fc), 'locks', len(parts['hair']['F']))
 
 
 if __name__ == '__main__':

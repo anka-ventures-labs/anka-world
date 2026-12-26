@@ -2,25 +2,16 @@
  "picture": {
   "sheet": "05-Mina",
   "stature": 1.6,
-  "like": "zuri",
   "hair": 0.02,
   "head": 1.1,
-  "pupils": 0.062,
-  "crown": 0.018,
+  "pupils": 0.0612,
+  "crown": 0.0121,
   "ear": [
    1435,
    310,
    1504,
    428
   ],
-  "aim": {
-   "rib_cm": 74.36,
-   "hip_cm": 98.59,
-   "waist_cm": 69.48,
-   "neck_cm": 30.0,
-   "ankle_cm": 21.53
-  },
-  "neck": 0.909,
   "reach": 0.8,
   "off": 0.13,
   "apart": [
@@ -32,7 +23,20 @@
    414,
    357
   ],
-  "clean": 1
+  "clean": 1,
+  "moves": "f",
+  "aim": {
+   "rib_cm": 72.0,
+   "hip_cm": 96.71,
+   "waist_cm": 72.0,
+   "chest_cm": 94.02,
+   "inseam_cm": 73.66,
+   "neck_cm": 29.44,
+   "ankle_cm": 22.39,
+   "biceps_cm": 24.0,
+   "shoulder_joints_cm": 32.68
+  },
+  "neck": 0.902
  },
  "uv_mouth": [
   0.425,
@@ -75,9 +79,9 @@
  "groom": {
   "long": 1.0,
   "warm": [
-   0.84,
-   0.78,
-   0.8
+   1.49,
+   1.377,
+   1.365
   ],
   "locks": 0,
   "wave": [
@@ -109,7 +113,8 @@
   "beside": 0.8,
   "before": 1.2,
   "rise": 0.009,
-  "lower": 0.018
+  "lower": 0.018,
+  "contrast": 1.0
  },
  "teeth": {
   "show": 2.3,

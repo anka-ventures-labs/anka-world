@@ -274,7 +274,8 @@ or `LOOK`. Nothing is asked in between. It stops at the first step that fails, s
 | Whose body the fit begins at, eyes, head, ear | measures, profile | `draft.py` |
 | Kind of hair, one of eight (short, ringlets, curly, loose, long, sleek, tied, braid), and its thirty numbers: how far it falls, waves, parting, side of the fringe, light roots, freckles | `face` | `style.py` |
 | Whether anything is worn on the face, and the skin under a fringe | `face` against `hairline` and `angles` | `unworn.py` |
-| Figure | `suit`, at every height | `figure.py` |
+| Figure | `suit`, at every height | `features.py` | The finished face beside its picture, feature by feature in millimetres: eyes, brows, nose, lips, jaw. `make.py` runs it after the first drawing and lets lids that are drawn too far open rest lower (`lids.json`, `measures.lids`) |
+| `figure.py` |
 | Skinny, straight or flared, and the colours | `body` | `dress.py` |
 
 The eight kinds of hair in `style.py` are what the first seven people ended with after days by eye. Somebody new gets the nearest and their own numbers in it.
@@ -351,7 +352,8 @@ stiff and laid, not hung. `tests/people_clothes.py` sews a skirt round an invent
 neck, upper arms, forearms, wrists and calves, in the same pose and through the same camera. Look at both. A body can meet every girth and still
 look slight, because a sheet says nothing about the shoulders or the forearms.
 Where they disagree the pictures win: put what they show under `picture.instead` in NAME.json (`ipd_mm`, `head_cm`, `biceps_cm`, `forearm_cm`,
-`shoulder_joints_cm` and so on. The neck is made broader by `neck`, a factor), let the pictures outweigh the sheet with `views` [3, 5, 3] and `sheet_weight` 1.5 and run `picture.py NAME fit` again.
+`shoulder_joints_cm` and so on. The neck is made broader by `neck`, a factor), let the pictures weigh more with `views` [3, 5, 3] and run `picture.py NAME fit` again.
+Lengths are held to the sheet (`lengths`, 1.5), girths loosely (`sheet_weight`, .3): asked for all nine tapes at once the body model meets them with a shape that nobody has.
 A body whose girths are right can still lean and have a belly: the lines from the side say so. Not measured: anything below loose hair.
 
 ### Hair that is combed, tied or under glasses
@@ -362,7 +364,9 @@ A body whose girths are right can still lean and have a belly: the lines from th
 | `figure.py` | The figure of the pictures on the fitted body: outline read at every height from three sides, trunk and thighs moved to it, what stands out most moves most. `fit` ends with it; `figure` 0 leaves it out; `figure.py NAME off` takes it back. Needs a body whose posture is right: a leaning back is not straightened but bent |
 | `make.py` | A pack in, a dressed person and a report out |
 | `style.py`, `dress.py`, `report.py` | What it decides about hair and clothes, and what it says at the end |
-| `bearing.py` | How somebody holds themselves, off the picture of their whole body. `fit` ends with it. How far a neck leans is the least sure of it: the outline of a head says little |
+| `neutral.py` | The body everybody begins from: the open body model with its mean shape, standing as our own people do on average. Needed once, before the first `fit` |
+| `bearing.py` | How somebody holds themselves, off the picture of their whole body. `fit` ends with it. Where no face is found in that picture, how far a neck leans is half a guess |
+| `proof.py`, `godot/stance.gd` | What has to hold of everybody who is finished, measured on the body, on the drawing and, for how they hold themselves, in the engine after every correction. `make.py` ends with it and stops when a rule is broken or could not be measured. `debts.json` holds faults that are known and accepted by hand (`python proof.py NAME accept`): they may not get worse. `LEDGER` names each fault that was ever found and what guards it. These are checks of the people that were made, not a proof about those to come |
 | `ear.py` | An ear put where the profile has it: it travels round the head and takes the skin along. Up to 36 mm tried |
 | `combed.py` | Sleek hair from a parting (`parted`), behind the ears (`tucked`), before and behind the shoulders (`shoulders`), and hair tied to a tail with its band, strands and wisps (`tail`) |
 | `unworn.py` | Finds glasses in a picture of a face, takes them off and fills in the skin from pictures without them |

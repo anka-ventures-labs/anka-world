@@ -15,6 +15,12 @@ const WIDE := 10000
 
 ## Openings in outer walls: { at: Vector3, width }.
 var gaps: Array = []
+## Rooms behind walls that broke, on any bearing, by ruins.gd: {at: Transform3D, on the floor in the middle of its open side, X along the wall, Z out of it, half: metres to either side, deep, rise: Vector2, how much higher
+## the ground outside lies at its left and right end}. Whoever gets through an opening stands on their floor, and rooms that touch are one.
+var rooms: Array = []
+var _rooms_in := {} # block -> those that reach into it
+## Which stretches of a wall are open at the foot, by its number: pairs of metres from its first end. See ruins.gd.
+var breaches := {}
 ## What moves and stops only those who walk, such as cars: name -> { at, size, rotation }, as in `blocks`.
 var bodies := {}
 var kerb := 0.0
@@ -85,12 +91,84 @@ func add_walls(rows: Array) -> void:
 	_sort_walls(first)
 
 
+# What still stands of a wall that broke, or all of it.
+func _stretches(i: int) -> Array:
+	var w := wall(i)
+	if not breaches.has(i): return [w]
+	var out := []
+	var long: float = w[0].distance_to(w[1])
+	var from := 0.0
+	for open_ in breaches[i] + [Vector2(long, long)]:
+		if open_.x - from > 0.01: out.append([w[0].lerp(w[1], from / long), w[0].lerp(w[1], open_.x / long)])
+		from = open_.y
+	return out
+
+
+const JAMB := 0.35 # metres before a wall that the map still counts as the house
+const RAMP := 1.5 # metres in which rubble leads from the ground outside to the floor
+const ARM := 0.2 # metres that somebody keeps from the walls of a room
+
+func add_room(one: Dictionary) -> void:
+	rooms.append(one)
+	var box := AABB(one.at.origin, Vector3.ZERO)
+	for x in [-one.half, one.half]: for z in [JAMB, -one.deep]: box = box.expand(one.at * Vector3(x, 0, z))
+	for x in range(floori(box.position.x / BLOCK), floori(box.end.x / BLOCK) + 1):
+		for z in range(floori(box.position.z / BLOCK), floori(box.end.z / BLOCK) + 1): _rooms_in.get_or_add(Vector2i(x, z), []).append(one)
+
+
+func drop_rooms(which: Callable) -> void:
+	var left := rooms.filter(func(one): return not which.call(one))
+	rooms.clear()
+	_rooms_in.clear()
+	for one in left: add_room(one)
+
+
+func _rooms_at(x: float, z: float) -> Array: return _rooms_in.get(Vector2i(floori(x / BLOCK), floori(z / BLOCK)), [])
+
+
+# The room somebody is in, that whose floor is nearest to them if they say how high they are.
+func _room(x: float, z: float, y := NAN) -> Dictionary:
+	var best := {}
+	var least := INF
+	for one in _rooms_at(x, z):
+		var p := _within(one, x, z)
+		if p == Vector2.INF: continue
+		var free := true
+		for off in [Vector2(-ARM, 0), Vector2(ARM, 0), Vector2(0, -ARM)]:
+			var q: Vector3 = one.at * Vector3(p.x + off.x, 0, minf(p.y + off.y, -0.05))
+			if _within(one, q.x, q.z) == Vector2.INF and not _rooms_at(q.x, q.z).any(func(other): return absf(other.at.origin.y - one.at.origin.y) < 0.3 and _within(other, q.x, q.z) != Vector2.INF): free = false
+		if not free: continue
+		var away := 0.0 if is_nan(y) else absf(_floor(one, p) - y)
+		if away >= least: continue
+		least = away
+		best = {"room": one, "at": p}
+	return best
+
+
+# Where that is in a room, or INF.
+func _within(one: Dictionary, x: float, z: float) -> Vector2:
+	var d := Vector2(x - one.at.origin.x, z - one.at.origin.z)
+	var p := Vector2(d.x * one.at.basis.x.x + d.y * one.at.basis.x.z, d.x * one.at.basis.z.x + d.y * one.at.basis.z.z)
+	if absf(p.x) > one.half or p.y > JAMB or p.y < -one.deep: return Vector2.INF
+	# Before the wall the ground is as it was, but for the cells that the map gives to the house. And no room sticks out into a street.
+	return Vector2.INF if (p.y > 0.0 or p.y < -0.6) and _drawn(x, z) != HOUSE else p
+
+
+func _floor(one: Dictionary, p: Vector2) -> float:
+	return one.at.origin.y + lerpf(one.rise.x, one.rise.y, p.x / one.half * 0.5 + 0.5) * clampf(1.0 + p.y / RAMP, 0.0, 1.0)
+
+
 func wall(i: int) -> Array:
 	return [Vector2(_walls[i * 5], _walls[i * 5 + 1]), Vector2(_walls[i * 5 + 2], _walls[i * 5 + 3])]
 
 
 ## What lies there: one of the words above.
 func kind(x: float, z: float) -> int:
+	if rooms and _room(x, z): return FLUSH
+	return _drawn(x, z)
+
+
+func _drawn(x: float, z: float) -> int:
 	var key := Vector2i(floori(x / size), floori(z / size))
 	if not _rows.has(key): return NOTHING
 	var n := roundi(size / cell)
@@ -139,6 +217,9 @@ func base(x: float, z: float) -> float:
 func floor_height_at(p: Vector3) -> float:
 	var y := height(floors, p)
 	if not is_nan(y): return y
+	if rooms:
+		var one := _room(p.x, p.z, p.y)
+		if one: return _floor(one.room, one.at)
 	var what := kind(p.x, p.z)
 	# Off the road the open ground goes on, and below a bridge it always did.
 	if beyond and (what == NOTHING or below(p)): return beyond.floor_at(p.x, p.z)
@@ -251,16 +332,16 @@ func hit(from: Vector3, to: Vector3, radius: float) -> int:
 				if seen.has(i): continue
 				seen[i] = true
 				if _feet[i] > from.y + HEAD: continue
-				var w := wall(i)
-				var pair := Geometry2D.get_closest_points_between_segments(a, b, w[0], w[1])
-				var d := pair[0].distance_to(pair[1])
-				if d >= least: continue
-				# On the way out of it. Who only stands there is not.
-				var now := Geometry2D.get_closest_point_to_segment(a, w[0], w[1]).distance_to(a)
-				if a != b and d >= now - HAIR and Geometry2D.get_closest_point_to_segment(b, w[0], w[1]).distance_to(b) >= now - HAIR and d > 0.0: continue
-				if gaps.any(func(g): return Vector2(g.at.x, g.at.z).distance_to(pair[1]) < g.width * 0.5 - radius): continue
-				least = d
-				best = i
+				for w in _stretches(i):
+					var pair := Geometry2D.get_closest_points_between_segments(a, b, w[0], w[1])
+					var d := pair[0].distance_to(pair[1])
+					if d >= least: continue
+					# On the way out of it. Who only stands there is not.
+					var now := Geometry2D.get_closest_point_to_segment(a, w[0], w[1]).distance_to(a)
+					if a != b and d >= now - HAIR and Geometry2D.get_closest_point_to_segment(b, w[0], w[1]).distance_to(b) >= now - HAIR and d > 0.0: continue
+					if gaps.any(func(g): return Vector2(g.at.x, g.at.z).distance_to(pair[1]) < g.width * 0.5 - radius): continue
+					least = d
+					best = i
 	return best
 
 
@@ -287,7 +368,14 @@ func _beside(p: Vector3) -> Dictionary:
 ## Where a step ends that goes along the wall in its way.
 func slide(from: Vector3, change: Vector3, radius: float, step: float) -> Vector3:
 	var i := hit(from, from + change, radius)
-	if i < 0: return from
+	if i < 0:
+		# Along the wall of a room that is no wall of the map.
+		var one := _room(from.x, from.z, from.y) if rooms else {}
+		var best := from
+		for axis in [one.room.at.basis.x, one.room.at.basis.z] if one else []:
+			var by: Vector3 = axis * axis.dot(Vector3(change.x, 0, change.z))
+			if by.length() > best.distance_to(from) and opens(from, from + by, radius, step): best = from + by
+		return best
 	var w := wall(i)
 	var along: Vector2 = (w[1] - w[0]).normalized()
 	var way := along * along.dot(Vector2(change.x, change.z))
@@ -315,10 +403,10 @@ func body_clear(pose: Transform3D, half: Vector2) -> bool:
 			for n in _near.get(Vector2i(i, j), PackedInt32Array()):
 				if seen.has(n): continue
 				seen[n] = true
-				var w := wall(n)
-				var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
-				var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
-				if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
+				for w in _stretches(n):
+					var a := back * Vector3(w[0].x, pose.origin.y, w[0].y)
+					var b := back * Vector3(w[1].x, pose.origin.y, w[1].y)
+					if _crosses(Vector2(a.x, a.z), Vector2(b.x, b.z), half): return false
 	for b in blocks.values():
 		var size_: Vector3 = b.size
 		if Vector2(b.at.x - pose.origin.x, b.at.z - pose.origin.z).length() > reach + Vector2(size_.x, size_.z).length() * 0.5: continue

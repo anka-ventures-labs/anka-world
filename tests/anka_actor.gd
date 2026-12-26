@@ -57,7 +57,8 @@ func body(name: String, k: float) -> Resource:
 	parents.clear()
 	places.clear()
 	bone("Hips", "", Vector3(0, 0.9, 0) * k)
-	bone("Spine", "Hips", Vector3(0, 1.02, 0) * k)
+	bone("Spine0", "Hips", Vector3(0, 0.96, 0) * k)          # bones between those that an actor knows by name, as real skeletons have them
+	bone("Spine", "Spine0", Vector3(0, 1.02, 0) * k)
 	bone("Chest", "Spine", Vector3(0, 1.14, 0) * k)
 	bone("UpperChest", "Chest", Vector3(0, 1.26, 0) * k)
 	bone("Neck", "UpperChest", Vector3(0, 1.42, 0) * k)
@@ -675,6 +676,32 @@ func bearing(people: RefCounted, name: String) -> void:
 	who.about.measures.bearing.Chest = plain([was.rotated(Vector3.RIGHT, 1.2)])[0]
 	var most: Dictionary = who._own_bearing("Rest")
 	check(most.Chest.get_angle() < who.BEARS + 0.01, "A mistake in the measures bends somebody double")
+	# somebody recorded with crooked hips: what is corrected is how the clip really stands
+	var crooked: Animation = who.player.get_animation("Rest").duplicate(true)
+	var hips := crooked.find_track(NodePath("Skeleton3D:Hips"), Animation.TYPE_ROTATION_3D)
+	if hips < 0:
+		hips = crooked.add_track(Animation.TYPE_ROTATION_3D)
+		crooked.track_set_path(hips, NodePath("Skeleton3D:Hips"))
+		crooked.rotation_track_insert_key(hips, 0.0, Quaternion.IDENTITY)
+	for key in crooked.track_get_key_count(hips): crooked.track_set_key_value(hips, key, Quaternion(Vector3.BACK, 0.07) * Quaternion(Vector3.RIGHT, 0.09) * crooked.track_get_key_value(hips, key))
+	var extra := AnimationLibrary.new()
+	extra.add_animation("Crooked", crooked)
+	who.player.add_animation_library("test", extra)
+	who.moves = who.moves.duplicate()
+	who.moves["test/Crooked"] = who.moves.Rest
+	who.about.measures.bearing.Chest = plain([was])[0]
+	who.about.measures.bearing.Head = [0.0, sin(0.1), cos(0.1)]
+	who._bearing = who._own_bearing("test/Crooked")
+	who.play("test/Crooked", 0.0)
+	await settle(6)
+	var faces := rad_to_deg(atan2(poses[who._bone.Head].basis.z.y, poses[who._bone.Head].basis.z.z))
+	check(absf(faces - rad_to_deg(0.1)) < 1.5, "%s looks up by %.1f degrees and not by their own 5.7" % [name, faces])
+	for from in who.TIPS:
+		var now: Vector3 = way.call(from, who.TIPS[from])
+		if not from.ends_with("Shoulder"): now.x = 0.0          # to the side a trunk leans as it was recorded
+		var off := rad_to_deg(now.angle_to(Vector3(who.about.measures.bearing[from][0], who.about.measures.bearing[from][1], who.about.measures.bearing[from][2])))
+		check(off < 1.5, "On crooked hips the %s of %s is %.1f degrees off its own bearing" % [from, name, off])
+	check(absf(poses[who._bone.LeftUpperArm].origin.y - poses[who._bone.RightUpperArm].origin.y) < 0.008, "On crooked hips one shoulder is %.0f mm higher" % (1000.0 * absf(poses[who._bone.LeftUpperArm].origin.y - poses[who._bone.RightUpperArm].origin.y)))
 	who.free()
 
 
@@ -963,6 +990,15 @@ func moving(people: RefCounted, name: String) -> void:
 		await process_frame
 		most = maxf(most, face.get_blend_shape_value(lid))
 	check(most > 0.6 and face.get_blend_shape_value(lid) == 0.0, "A blink shut the lids to %.2f and left them at %.2f" % [most, face.get_blend_shape_value(lid)])
+	who.about = who.about.duplicate(true)
+	who.about.measures.lids = 0.2
+	who._blink = 0.1
+	most = 0.0
+	until = clock + 0.4
+	while clock < until:
+		await process_frame
+		most = maxf(most, face.get_blend_shape_value(lid))
+	check(most > 0.6 and most <= 1.0 and is_equal_approx(face.get_blend_shape_value(lid), 0.2), "Lids that rest at 0.2 shut to %.2f and came back to %.2f" % [most, face.get_blend_shape_value(lid)])
 	for stage in [["gather", 0.5, 0.2], ["fly", 0.5, 0.5], ["land", 0.5, 0.8]]:
 		who.leap(stage[0], stage[1])
 		check(who._action == "Jump" and absf(who.player.current_animation_position - stage[2]) < 0.01, "Half way through \"%s\" the jump is at %.2f" % [stage[0], who.player.current_animation_position])

@@ -20,6 +20,7 @@ from shapely.ops import polygonize_full, unary_union
 HERE = Path(__file__).resolve().parent
 FOOT = {"Footway", "SharedUse"}
 RANK = ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service", "track"]
+TRODDEN = ("footway", "path", "steps")
 # Only its side of the road matters: the streets are laid out here while lanes are made.
 ANCHOR = {"right": (47.0, 2.4), "left": (52.2, -1.2)}
 SPHERE = 6371000.0
@@ -83,10 +84,11 @@ class Map:
             if one.tag == "node": self.nodes[one.get("id")] = (float(one.get("lon")), float(one.get("lat")))
             elif one.tag == "way": self.ways[name] = [n.get("ref") for n in one.iter("nd")]
             else: self.relations[name] = [(m.get("type") + "/" + m.get("ref"), m.get("role")) for m in one.iter("member")]
+        drawn = dict(self.nodes)
         for name, at in self.changes.get("move", {}).items():
             if name[5:] in self.nodes: self.nodes[name[5:]] = tuple(at)
         # Lines as straighten.py makes them. Whoever joins such a street in its middle still does.
-        shared, last = {}, max(map(int, self.nodes), default=0)
+        shared, last = {}, max(map(int, self.nodes.keys() | {n for nodes in self.ways.values() for n in nodes}), default=0)   # A corner that the extract lacks has a number too
         for name, nodes in self.ways.items():
             if "highway" in self.tags.get(name, {}):
                 for n in set(nodes): shared[n] = shared.get(n, 0) + 1
@@ -107,10 +109,36 @@ class Map:
                 t = np.clip((((x, y) - a) * scale * d * scale).sum(1) / np.maximum(((d * scale) ** 2).sum(1), 1e-18), 0, 1)
                 k = int(np.hypot(*(((a + t[:, None] * d) - (x, y)) * scale).T).argmin())
                 self.nodes[n] = tuple((a[k] + t[k] * d[k]).tolist())
-                new.insert(k, n)
+                # Where the line has a point there already, this is that point. Two in one place would end the road between them.
+                same = np.hypot(*((whole[k:k + 2] - self.nodes[n]) * scale).T) < 2e-7
+                if same[0] and k > 0 and new[k - 1] not in joins: new[k - 1] = n
+                elif same[1] and k < len(new) and new[k] not in joins: new[k] = n
+                else: new.insert(k, n)
             self.ways[name] = [nodes[0], *new, nodes[-1]]
         # A correction that hits nothing is a typing mistake or an older map.
         if unused: raise SystemExit("The map has no " + ", ".join(sorted(unused)))
+        # A house whose outline somebody drew anew, corner by corner.
+        for name, ring in self.changes.get("outlines", {}).items():
+            if name not in self.ways: raise SystemExit("The map has no " + name)
+            new = [str(last + 1 + i) for i in range(len(ring))]
+            last += len(ring)
+            self.nodes.update(zip(new, map(tuple, ring)))
+            drawn.update(zip(new, map(tuple, ring)))
+            self.ways[name] = [*new, new[0]]
+        # Whole outlines that go so many metres east and south: `shift` for one drawn from a picture taken at an angle, `aside` for one that straighten.py took out of a road. Each gets
+        # corners of its own, so that a neighbour or a fence that had one with it stays as it is, and two that go the same way stay joined. They go from where the map draws them: what `move` says of a corner is about the road there, or an older
+        # way of saying `aside`. A road has no outline, and its joints would come apart.
+        both, own, self.by = [self.changes.get(k, {}) for k in ("shift", "aside")], {}, {}
+        for name in {**both[0], **both[1]}:
+            if name not in self.ways: raise SystemExit("The map has no " + name)
+            if "highway" in self.tags.get(name, {}): raise SystemExit(name + " is a road. `shift` and `aside` are for outlines")
+            by = tuple(round(sum(one.get(name, (0, 0))[k] for one in both), 3) for k in (0, 1))
+            for n in self.ways[name]:
+                if (n, by) in own: continue
+                last += 1
+                own[n, by], self.by[str(last)] = str(last), by
+                if n in drawn: self.nodes[str(last)] = drawn[n]
+            self.ways[name] = [own[n, by] for n in self.ways[name]]
         # The query brings whole ways, also where they leave the box. What counts is where streets are.
         self.box = None
         # What the extract has only in part.
@@ -120,6 +148,7 @@ class Map:
         south, west, north, east = box
         self.plane = Plane((south + north) / 2, (west + east) / 2)
         self.at = {k: self.plane.metres(*v) for k, v in self.nodes.items()}
+        for n in self.by.keys() & self.at.keys(): self.at[n] = (self.at[n][0] + self.by[n][0], self.at[n][1] + self.by[n][1])
         a, b = self.plane.metres(west, north), self.plane.metres(east, south)
         self.box = shapely.box(a[0], a[1], b[0], b[1])
         # Where the town draws the ground. In open country that is less than the whole map.
@@ -165,7 +194,24 @@ class Map:
             if shape: found.append((name, tags, shape))
         return found
 
-    def moved(self, side, path):
+    def over(self, way, ways):
+        """Does it meet another of these ways that lies on the ground anywhere but at a point of the map that both have? That may be cut in two just below. Of a path that a road passes over nobody asks: see lanes."""
+        line = [self.at[n] for n in self.ways[way] if n in self.at]
+        if len(line) < 2: return False
+        line = LineString(line)
+        for w in ways:
+            tags = self.tags[w]
+            if w == way or tags.get("tunnel", "no") != "no" or tags.get("layer", "0") != "0": continue
+            if tags.get("highway") in TRODDEN and self.tags[way].get("highway", "").removesuffix("_link") in RANK: continue
+            spots = [self.at[n] for n in self.ways[w] if n in self.at]
+            if len(spots) < 2: continue
+            both = [self.at[n] for n in set(self.ways[way]) & set(self.ways[w]) if n in self.at]
+            meet = line.intersection(LineString(spots))
+            if both: meet = meet.difference(shapely.MultiPoint(both).buffer(0.01))
+            if not meet.is_empty: return True
+        return False
+
+    def moved(self, side, path, country=False):
         """The streets alone at the anchor, corrections included, as a file for lanes.mjs."""
         lat, lon = ANCHOR[side]
         turn = math.degrees(1 / SPHERE)
@@ -185,6 +231,10 @@ class Map:
                     self.broken.add(w)
                     if len(run) > 1: runs.append(run)
                     run = []
+                    continue
+                if run and inside(one) and math.dist(self.at[one], self.at[two]) < 0.05:
+                    # Two points in one place are one. The later one stays if the way ends there.
+                    if two == nodes[-1] and len(run) > 1: run[-1] = two
                     continue
                 both = LineString([self.at[one], self.at[two]]).intersection(self.box)
                 if both.is_empty or both.geom_type != "LineString" or both.length < 0.05:
@@ -215,6 +265,10 @@ class Map:
             for k, v in self.tags.get("node/" + n, {}).items(): ET.SubElement(one, "tag", k=k, v=v)
         self.part, self.drawn, last = {}, {}, max((int(w[4:]) for w in self.ways), default=0)
         for w, runs in kept.items():
+            tags = self.tags[w]
+            # Whoever drew a bridge and forgot its layer: lanes.mjs would make it one road with those before and after it, and the ground would come up to all of it. Not where another
+            # one passes below, though: a bridge over a road is left out here, and a road on a dam is better than none.
+            if country and tags.get("bridge", "no") not in ("no", "abandoned") and "layer" not in tags and not self.over(w, kept): tags = {**tags, "layer": "1"}
             for k, run in enumerate(runs):
                 last += bool(k)
                 name = str(last) if k else w[4:]
@@ -222,7 +276,7 @@ class Map:
                 self.drawn[name] = [spots[n] for n in run]
                 one = ET.SubElement(osm, "way", id=name, version="1")
                 for n in run: ET.SubElement(one, "nd", ref=n)
-                for t, v in self.tags[w].items(): ET.SubElement(one, "tag", k=t, v=v)
+                for t, v in tags.items(): ET.SubElement(one, "tag", k=t, v=v)
         # osm2streets fails on a map without height or width, so two short paths stand in its corners.
         self.ghosts, (x0, z0, x1, z1) = set(), self.box.buffer(200).bounds
         for x, z in ((x0, z0), (x1, z1)):
@@ -428,7 +482,7 @@ def lanes(town, rules):
     side = rules["side"]
     if side not in ANCHOR: raise SystemExit("Say on which side they drive: \"side\": \"right\" or \"left\" in the rules")
     with tempfile.TemporaryDirectory() as work:
-        town.moved(side, Path(work) / "map.osm")
+        town.moved(side, Path(work) / "map.osm", bool(rules["country"]))
         done = subprocess.run(["node", HERE / "lanes.mjs", Path(work) / "map.osm", Path(work) / "out.json", *([] if rules["guess_pavements"] else ["tagged"])], capture_output=True, text=True)
         if done.returncode: raise SystemExit(done.stderr.strip() or "node failed")
         made = json.loads((Path(work) / "out.json").read_text())
@@ -452,7 +506,12 @@ def lanes(town, rules):
     # A bridge over water alone lies as high as the streets it joins. One over a street would need a second storey of ground.
     below = [r for r in roads if r.layer == 0]
     for r in roads:
-        if r.layer > 0 and "bridge" in r.tags and not any(beneath(r, o) for o in below): r.layer = 0
+        if r.layer <= 0 or "bridge" not in r.tags: continue
+        under = [o for o in below if beneath(r, o)]
+        # In open country a road goes on, and a path below its bridge ends at the last place where it meets another one.
+        if not under or rules["country"] and r.kind in RANK and all(o.kind in TRODDEN for o in under):
+            r.layer = 0
+            for o in under: o.layer = -1
     skipped = sorted({w for r in roads if r.layer != 0 for w in r.ways})
     roads = {r.id: r for r in roads if r.layer == 0 and r.line.length > 0.2}
     junctions = {i: dict(id=i, control=j["control"], movements=j["movements"], roads=[r for r in j["roads"] if r in roads]) for i, j in net["intersections"]}

@@ -76,7 +76,7 @@ class Bvh:
 
 
 def rest():
-    r = np.load(ROOT+json.load(open(os.path.join(HERE, 'library.json')))['bodies']['mara']+'/rest.npz', allow_pickle=True); return r['J'], dict(zip([str(t) for t in r['tip_names']], r['tips']))
+    r = np.load(ROOT+'base/rest.npz', allow_pickle=True); return r['J'], dict(zip([str(t) for t in r['tip_names']], r['tips']))
 
 
 J, TIP = rest(); at = lambda n: J[NAMES.index(n)]
@@ -99,14 +99,13 @@ def bearing(source, box, _known={}):
     A clip hung on the two rests alone makes everybody stand like the avatar on
     whatever slouch the body model happens to rest in: her neck came out 16
     degrees and her chest 5 further forward than in her own capture. So
-    standing is matched to standing: the wearer's upright captures, as fitted,
-    against the mean of the performer's neutral idle. `stands` in library.json names
-    the captures: a set that many people move by must not carry one man's stoop. The head's own direction is
+    standing is matched to standing: the middle of how the people made from pictures
+    stand (neutral.py), against the mean of the performer's neutral idle: a set that many people move by must not carry one man's stoop. The head's own direction is
     left as captured, so gaze and nods stay. Another rig has no neutral of the
     same person, so only the neck, the same in all of them, is taken from it."""
     if (source, box) not in _known:
-        LISTED = json.load(open(os.path.join(HERE, 'library.json'))); key = LISTED['bodies'][LISTED['sets'][box]]; stands = []
-        for k in LISTED.get('stands', {}).get(box) or settings(key)['captures']:
+        stands = []
+        for k in ('base_'+box,):
             p = ROOT+k+'/person.npz'; w = np.load(p if os.path.exists(p) else ROOT+k+'/body3.npz', allow_pickle=True); q = Ro.from_matrix(moves(w['rstate'], w['state'])[ON][:, :3, :3]); v = {n: float(tilt(q[[NAMES.index(n)]], q[[0]])[0]) for n in ('Hips',)+TRUNK}
             s = w['state'][ON][:, :3]/100; x = s[NAMES.index('LeftUpperLeg')]-s[NAMES.index('RightUpperLeg')]; v['line'] = line(s, x)
             if abs(v['UpperChest']) < np.radians(12): stands.append(v)
@@ -161,6 +160,14 @@ def level(G, hips):
     P = forward(out, hips); d = P['LeftUpperArm']-P['RightUpperArm']; print('shoulders %.0f mm apart in height, now %.0f' % (np.linalg.norm(d, axis=1).mean()*np.sin(up)*1000, d[:, 1].mean()*1000), end='; '); return out
 
 
+def gaze(G, most):
+    """The head no further down than `most` degrees on average: somebody recorded on a stair looked at their feet all the way. The neck takes
+    a third of it. Every nod and glance about that average stays, and what is below the neck is not touched."""
+    down = float(np.degrees(tilt(G['Head'], G['Hips']).mean())); up = np.radians(max(down-most, 0.)); out = dict(G); x = G['Hips'].apply([1., 0, 0]); x[:, 1] = 0; x /= np.linalg.norm(x, axis=1, keepdims=True)
+    for n, much in (('Neck', 1/3), ('Head', 1.)): out[n] = Ro.from_rotvec(-x*up*much)*G[n]
+    return out
+
+
 def forward(G, hips):
     P = {'Hips': hips}
     for i, n in enumerate(NAMES[1:], 1): p = NAMES[PARENT[i]]; P[n] = P[p]+G[p].apply(J[i]-J[PARENT[i]])
@@ -189,7 +196,7 @@ def carried(G, hips, fps, how, whole=False):
 
 def grounded(G, hips):
     """How far to lower each frame so that whoever sits or lies on the ground does so with the skin, not the skeleton."""
-    r = np.load(ROOT+json.load(open(os.path.join(HERE, 'library.json')))['bodies']['mara']+'/rest.npz', allow_pickle=True); k = np.where(r['part'] == 'trunk')[0][::8]; P = forward(G, hips); y = np.zeros((len(hips), len(k)))
+    r = np.load(ROOT+'base/rest.npz', allow_pickle=True); k = np.where(r['part'] == 'trunk')[0][::8]; P = forward(G, hips); y = np.zeros((len(hips), len(k)))
     for i, n in enumerate(NAMES):
         w = r['B'][k, i]
         if w.max() > .01: at_ = r['X'][k]-J[i]; y += w*(P[n][:, 1][:, None]+(G[n].as_matrix()[:, 1]@at_.T))
@@ -234,6 +241,7 @@ def make(name, how, box):
     if how.get('on'):
         G, hips = seated(G, how['on'], box)
     if how.get('level'): G = level(G, hips)
+    if 'gaze' in how: G = gaze(G, how['gaze'])
     P = forward(G, hips); s = soles(G, P)
     if how.get('climb'): slope = (hips[-1]-hips[0])[1]*np.linspace(0, 1, T); hips[:, 1] -= slope; s[..., 1] -= slope[:, None]
     low = s[..., 1].min(1); v0 = np.linalg.norm(np.gradient(s, axis=0)*c.fps, axis=2)

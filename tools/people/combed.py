@@ -175,7 +175,7 @@ class Braid:
             a = turn+2*np.pi*b/3; mid = o.path+r*(w*.27*np.sin(a)*thin)[:, None]+n*(w*.17*np.sin(2*a)*thin)[:, None]; along = unit(np.gradient(mid, axis=0)); e1 = unit(n-along*(n*along).sum(1, keepdims=True)); e2 = np.cross(along, e1); fat = w*.265*thin
             for i in range(around*2):
                 deep = 1. if i < around else .8; ph = 2*np.pi*(i+.5*(i >= around))/around+rng.normal(0, .08)+.9*o.s/w*.25; out = e1*np.cos(ph)[:, None]+e2*np.sin(ph)[:, None]; at = np.linspace(rng.integers(0, 6), stop-1, rows*4).round().astype(int); q = (mid+out*(fat*deep*rng.uniform(.93, 1.04))[:, None])[at]
-                made.append(dict(p=q, u=unit(q-k.mid), s=o.s[at]-o.s[at[0]], layer=deep, up=0., kind=5, calm=0., n=out[at], look=np.tile(unit(np.array([o.how['side']*.75, .35, -.45+rng.normal(0, .25)])), (len(at), 1)), root=0., ends=(1., 1.03), taper=.03, slim=.62*w/.045, shade=.45+.55*max(float((out[at]*n[at]).sum(1).mean()), 0)+.15*(deep == 1.), trail=np.zeros(len(at))))
+                made.append(dict(p=q, u=unit(q-k.mid), s=o.s[at]-o.s[at[0]], layer=deep, up=0., kind=5, calm=0., even=1.18, n=out[at], look=np.tile(unit(np.array([o.how['side']*.75, .35, -.45+rng.normal(0, .25)])), (len(at), 1)), root=0., ends=(1., 1.03), taper=.03, slim=.62*w/.045, shade=.45+.55*max(float((out[at]*n[at]).sum(1).mean()), 0)+.15*(deep == 1.), trail=np.zeros(len(at))))
         for i in range(46):          # under the tie it opens
             g = rng.normal(0, 1, 2); t = np.linspace(0, 1, 14)[:, None]; q = o.path[stop]+(o.path[-1]-o.path[stop])*t*rng.uniform(.6, 1.1)+(r[stop]*g[0]+n[stop]*abs(g[1]))*w*(.10+.16*np.sin(np.pi*np.minimum(t, .7))); made.append(dict(p=q, u=unit(q-k.mid), s=np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))], layer=1., up=0., kind=5, calm=0., n=np.tile(unit(n[stop]*.8+r[stop]*g[0]*.4), (14, 1)), look=np.tile(unit(np.array([o.how['side']*.75, .35, -.45])), (14, 1)), slim=.42, trail=np.zeros(14)))
         for h in (-.003, .002): t = np.linspace(0, 2*np.pi, rows); ring = o.path[stop]+fw[stop]*h+(r[stop]*np.cos(t)[:, None]+n[stop]*np.sin(t)[:, None])*w*.24; made.append(dict(p=ring, u=unit(ring-k.mid), s=t*w*.24, layer=1., up=0., kind=5, calm=0., n=unit(ring-o.path[stop]-fw[stop]*h), side=np.repeat(fw[stop][None], rows, 0), solid=(24, 23, 25), broad=.0034, trail=np.zeros(rows)))
@@ -204,6 +204,11 @@ def at_the_nape(P, eyes, mid):
     round_ = np.abs(np.arctan2(P[..., 0]-mid[0], P[..., 2]-mid[2])); return np.maximum(ease((P[..., 1]-eyes+.058)/.012), ease((round_-2.15)/.25)).astype(np.float32)
 
 
+def over_skin(grown, share=.27):
+    """Whether a lock combed over the head runs over places where nothing grows for more than its first bit. `grown`: 0 to 1 along it, from the root on."""
+    g = np.asarray(grown)[2:]; return bool((g < .4).mean() > share)
+
+
 def over_the_throat(p, eyes, middle):
     """Whether a lock goes from one side to the other in front, below the chin."""
     on = (p[:, 1] < eyes-.075) & (p[:, 2] > middle+.005); x = p[on, 0]; return bool(on.any() and (np.abs(x).min() < .012 or x.min()*x.max() < 0))
@@ -219,7 +224,9 @@ def tailed(k, rng, how, tail, X, F, eyes):
     for i in range(n):
         a = roots[i]; far = np.arccos(np.clip(a@goal, -1, 1))
         if far < .25: continue
-        layer = rng.uniform(.6, 1.) if outer[i] else rng.uniform(.1, .95); end = goal+rng.normal(0, .10, 3); u = unit(slerp(a, unit(end), np.linspace(0, 1, 30))); r0, r1 = k.at(k.skull, u), k.at(k.hair, u); m = np.linspace(0, far, 30)*r0; f = layer*(1-np.exp(-m/how.get('rise', .020))); r = r0+.0018+np.maximum(np.minimum(r1-r0, how.get('tight', .02))-.002, .003)*f; near = ease((m-m[-1]+.045)/.045); r = r*(1-near)+near*(reach+rng.normal(-.002, .003)); q, x = evenly(k.mid+u*r[:, None], rows); look = unit(q-k.mid); look = unit(np.c_[np.where(look[:, 0] < 0, -1, 1)*np.maximum(np.abs(look[:, 0]), how.get('top_from', .5)), look[:, 1:]]); made.append(dict(p=q, u=unit(q-k.mid), s=x, layer=layer, up=.3, kind=5, calm=.25, root=.35 if outer[i] else .1, look=look, fine=.022 if outer[i] else 0., trail=np.zeros(rows)))          # nobody took the crown from above: its colours come from beside it
+        layer = rng.uniform(.6, 1.) if outer[i] else rng.uniform(.1, .95); end = goal+rng.normal(0, .10, 3); u = unit(slerp(a, unit(end), np.linspace(0, 1, 30)))
+        if over_skin(k.at(k.M, u)): continue          # combed back over a cheek or round a bare neck
+        r0, r1 = k.at(k.skull, u), k.at(k.hair, u); m = np.linspace(0, far, 30)*r0; f = layer*(1-np.exp(-m/how.get('rise', .020))); r = r0+.0018+np.maximum(np.minimum(r1-r0, how.get('tight', .02))-.002, .003)*f; near = ease((m-m[-1]+.045)/.045); r = r*(1-near)+near*(reach+rng.normal(-.002, .003)); q, x = evenly(k.mid+u*r[:, None], rows); look = unit(q-k.mid); look = unit(np.c_[np.where(look[:, 0] < 0, -1, 1)*np.maximum(np.abs(look[:, 0]), how.get('top_from', .5)), look[:, 1:]]); made.append(dict(p=q, u=unit(q-k.mid), s=x, layer=layer, up=.3, kind=5, calm=.25, root=.35 if outer[i] else .1, look=look, fine=.022 if outer[i] else 0., trail=np.zeros(rows)))          # nobody took the crown from above: its colours come from beside it
     if isinstance(tail, Braid): made += tail.locks(rng, k, rows); n = 0
     else:
         # 2. the tail: every lock has its place in an oval that goes down with it
@@ -239,6 +246,12 @@ def tailed(k, rng, how, tail, X, F, eyes):
         t = np.linspace(0, len(way)-1, 40); th, y = (nd.gaussian_filter1d(np.interp(t, np.arange(len(way)), way[:, j]), 3.5, mode='nearest') for j in (0, 1)); u = np.stack([np.sin(th), (y-k.mid[1])/.088, np.cos(th)], 1); u = unit(np.c_[s*u[:, 0], u[:, 1:]]); hold = k.at(k.skull, u); stop = max(int(np.argmax(y < eyes-.075)), 1) if (y < eyes-.075).any() else 40; q = k.mid+u*(hold+.0015+.007*np.sin(np.pi*np.clip(t/t[-1]*1.6, 0, 1)))[:, None]
         if stop < 40: q[stop:, [0, 2]] = q[stop-1, [0, 2]]+(q[stop:, [0, 2]]-q[stop-1, [0, 2]])*.25; q[stop:, 1] = y[stop:]
         q[:, 2] += .004*np.sin(t*2.1+own[0])*np.clip(t/t[-1]*2-.6, 0, 1); q, x = evenly(q, rows); q = outside(q[None], X, F, np.array([.003]), eyes+.06)[0]; made.append(dict(p=q, u=unit(q-k.mid), s=x, layer=1., up=1., kind=5 if frames else 2, calm=.7, slim=rng.uniform(.18, .42) if frames else .3, light=how.get('fair', 1.25), look=np.tile(unit(np.array([s*.8, .45, .5])), (rows, 1)), trail=.6*np.clip(x/.25, 0, 1)**1.5))
+    # 3b. a fringe that parts in the middle: thin locks out of the hairline, over the forehead and out to the side, to the brows or past the eyes
+    for i in range(how.get('curtain', 0)):
+        s, r = (1 if i % 2 else -1), rng.random(4); t0 = .02+.50*r[0]; t1 = t0+.26+.40*r[1]*(1-.4*r[0]);          # beside each other from the parting outwards, none across another
+        top = begins(s*t0)+.004+.012*r[2]; low_ = eyes+how.get('curtain_to', .012)-.030*max(t1-.62, 0)/.4-.020*r[3]*(t1 > .7); y0 = top-low_
+        t = np.linspace(0, 1, 40); th = t0+(t1-t0)*(t**1.35)+.05*np.sin(np.pi*t)*(r[2]-.3); y = top-y0*(.10*t+.90*t**1.25); u = unit(np.stack([s*np.sin(th), (y-k.mid[1])/.088, np.cos(th)], 1)); hold = k.at(k.skull, u); stand = .0035+how.get('curtain_off', .010)*np.sin(np.pi*np.clip(t*1.15, 0, 1))**.8*(.6+.6*r[2]); q = k.mid+u*(hold+stand)[:, None]
+        q, x = evenly(q, rows); q = outside(q[None], X, F, np.array([.0025]), top+.02)[0]; made.append(dict(p=q, u=unit(q-k.mid), s=x, layer=1., up=1., kind=5, calm=.7, slim=rng.uniform(*how.get('curtain_slim', (.12, .34))), fine=.25, light=how.get('curtain_light', 1.), look=np.tile(unit(np.array([s*.80, .60, .0])), (rows, 1)), trail=.35*np.clip(x/.10, 0, 1)**1.5))
     # 4. the band: a ring of short straps that nothing shines through
     t = np.linspace(0, 2*np.pi, rows)
     for w in () if isinstance(tail, Braid) else (-.0045, 0., .0045): ring = tail.at+tail.out*(w+.002)+(ax*np.cos(t)[:, None]+tail.up*np.sin(t)[:, None])*(tail.half*(1.03 if w == 0 else .97)); made.append(dict(p=ring, u=unit(ring-k.mid), s=t*tail.half, layer=1., up=0., kind=5, calm=0., n=unit(ring-tail.at-tail.out*(w+.002)), side=np.repeat(tail.out[None], rows, 0), solid=(24, 23, 25), broad=.0034, trail=np.zeros(rows)))

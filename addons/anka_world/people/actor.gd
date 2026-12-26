@@ -707,38 +707,43 @@ func _hips(clip: Animation, time: float) -> Transform3D:
 
 ## Clips come from a few people, and everybody else would stand with their round back and
 ## raised shoulders. A body whose library says how its owner stands (`measures.bearing`:
-## which way trunk, neck and collarbones point) is held so, and the clip moves about that:
+## which way trunk, neck and collarbones point, and which way the face looks) is held so, and the clip moves about that:
 ## what is turned is the difference between the owner and the middle of the Idle clip.
 const TIPS := {"Spine": "Chest", "Chest": "UpperChest", "UpperChest": "Neck", "Neck": "Head", "LeftShoulder": "LeftUpperArm", "RightShoulder": "RightUpperArm"}
 ## No bearing is further from a clip than this. More is a mistake in the measures.
-const BEARS := 0.24
+const BEARS := 0.30
 
 
 func _own_bearing(standing := "Idle") -> Dictionary:
 	if not about.measures.has("bearing") or not player.has_animation(standing): return {}
 	var clip := player.get_animation(standing)
-	var tracks := {}
 	var sum := {}
-	for name in ["Hips", "Spine", "Chest", "UpperChest", "Neck", "LeftShoulder", "RightShoulder"]:
-		if not _bone.has(name): continue
-		tracks[name] = clip.find_track(NodePath("Skeleton3D:" + name), Animation.TYPE_ROTATION_3D)
+	# every bone from the root to the tips, those between the named ones too: one that was
+	# passed over lost the tilt of the hips, and people stooped with one shoulder up
+	var chain := []
+	for name in TIPS:
+		var bone: int = _bone.get(TIPS[name], -1)
+		while bone >= 0:
+			if not bone in chain: chain.append(bone)
+			bone = rig.get_bone_parent(bone)
+	chain.sort()          # a parent comes before its children
+	var tracks := {}
+	for bone in chain: tracks[bone] = clip.find_track(NodePath("Skeleton3D:" + rig.get_bone_name(bone)), Animation.TYPE_ROTATION_3D)
 	for i in 16:
 		var held := {}
-		for name in tracks:
-			var bone: int = _bone[name]
-			var turn: Quaternion = rig.get_bone_rest(bone).basis.get_rotation_quaternion()
-			if tracks[name] >= 0: turn = clip.rotation_track_interpolate(tracks[name], clip.length * (i + 0.5) / 16.0)
-			var up := rig.get_bone_parent(bone)
-			var over: Basis = held.get(rig.get_bone_name(up) if up >= 0 else "", Basis.IDENTITY)
-			held[name] = over * Basis(turn)
-		var level := Basis(Vector3.UP, atan2(held.Hips.z.x, held.Hips.z.z)).inverse()
+		for bone in chain:
+			var rest := rig.get_bone_rest(bone)
+			if tracks[bone] >= 0: rest.basis = Basis(clip.rotation_track_interpolate(tracks[bone], clip.length * (i + 0.5) / 16.0))
+			held[bone] = held.get(rig.get_bone_parent(bone), Transform3D.IDENTITY) * rest
+		var hips: Basis = held[_bone.Hips].basis
+		var level := Basis(Vector3.UP, atan2(hips.z.x, hips.z.z)).inverse()
 		for name in TIPS:
-			if not held.has(name) or not _bone.has(TIPS[name]): continue
-			var tip := rig.get_bone_rest(_bone[TIPS[name]]).origin
-			sum[name] = sum.get(name, Vector3.ZERO) + (level * held[name] * tip).normalized()
+			if not _bone.has(name) or not _bone.has(TIPS[name]): continue
+			sum[name] = sum.get(name, Vector3.ZERO) + (level * (held[_bone[TIPS[name]]].origin - held[_bone[name]].origin)).normalized()
+		if held.has(_bone.get("Head", -1)): sum["Head"] = sum.get("Head", Vector3.ZERO) + level * held[_bone.Head].basis.z          # not where it ends but where it faces
 	var out := {}
-	for name in TIPS:
-		if not sum.has(name) or not about.measures.bearing.has(name): continue
+	for name in sum:
+		if not about.measures.bearing.has(name): continue
 		var now: Vector3 = sum[name]
 		var own := _vector(about.measures.bearing[name])
 		if not name.ends_with("Shoulder"):          # to the side a trunk sways as the clip has it
@@ -758,7 +763,7 @@ func _bear() -> void:
 	var held := {}
 	for name in ["Spine", "Chest", "UpperChest", "Neck", "Head", "LeftShoulder", "RightShoulder", "LeftUpperArm", "RightUpperArm"]:
 		if _bone.has(name): held[name] = _global(_bone[name]).basis
-	for name in held:          # head and arms keep the way they point, and go along
+	for name in held:          # arms keep the way they point, and so does a head whose own tilt nobody measured, and go along
 		var turn: Quaternion = _bearing.get(name, Quaternion.IDENTITY)
 		_turn(name, ahead * Basis(Quaternion.IDENTITY.slerp(turn, share)) * ahead.inverse() * held[name])
 
@@ -1712,6 +1717,9 @@ func _eyes(dt: float) -> void:
 	if _blink > 0.08: shut = 0.0
 	if _blink < -0.16: _blink = maxf(-log(1.0 - _random.randf()) * 45.0 / BLINKS, 0.4) + 0.6
 	if _level < FULL: shut = 0.0
+	# Nobody's lids rest as wide as they can open. How far down they are belongs to the person.
+	var low := clampf(about.measures.get("lids", 0.0), -0.15, 0.5)
+	shut = low + (1.0 - low) * shut
 	if shut != _lids:
 		_lids = shut
 		_show("blink_l", shut)

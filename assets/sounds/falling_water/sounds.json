@@ -1,0 +1,26 @@
+{
+ "clips": {
+  "fall": [
+   {
+    "at": 0,
+    "bytes": 290928,
+    "frames": 718830.0,
+    "from": "395105",
+    "loop": true,
+    "peak": 0.0,
+    "rate": 44100.0,
+    "stereo": false
+   }
+  ]
+ },
+ "credits": {
+  "395105": {
+   "by": "AGC66",
+   "license": "CC0-1.0",
+   "page": "https://freesound.org/s/395105/",
+   "title": "torrential1.wav"
+  }
+ },
+ "name": "sounds",
+ "recipe": "0f70af7d08043de0d2e941e6778259a44038aaf32d650438f844ef978b9c9a64"
+}

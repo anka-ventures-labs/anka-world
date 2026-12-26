@@ -189,6 +189,7 @@ coat the first 14 mm keep their place, so a collar beside a lapel has one line.
 - Eating, home work and a few greetings were mimed standing. Their upper body
   sits on the legs of Seat or Idle. No swimming, cycling or hugging.
 - A body with `measures.bearing` stands and walks as its owner does: trunk, neck and collarbones are turned by the difference between them and the middle of the `Idle` clip, at most 14 degrees, while head, arms and feet keep the way they point. It fades out as somebody bends down or sits. Bodies without it hold themselves as whoever was captured. Ten turns of a bone for each actor and frame.
+- `measures.lids` is how far down somebody's lids rest, in shares of a blink; blinks go on from there. Without it they rest open.
 - `speaking` moves the mouth without listening to any sound.
 
 | File | What it does |

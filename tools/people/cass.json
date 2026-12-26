@@ -2,29 +2,16 @@
  "picture": {
   "sheet": "07-Cass",
   "stature": 1.74,
-  "like": "zuri",
   "hair": 0.045,
   "head": 1.1,
-  "pupils": 0.066,
-  "crown": 0.0201,
+  "pupils": 0.0644,
+  "crown": 0.0136,
   "ear": [
    1449,
    276,
    1509,
    386
   ],
-  "aim": {
-   "rib_cm": 81.5,
-   "hip_cm": 116.54,
-   "waist_cm": 79.5,
-   "chest_cm": 104.68,
-   "inseam_cm": 81.5,
-   "neck_cm": 35.5,
-   "ankle_cm": 23.75,
-   "biceps_cm": 29.5,
-   "forearm_cm": 30.5
-  },
-  "neck": 0.9,
   "apart": [
    "back",
    "back, turned",
@@ -46,7 +33,6 @@
    5,
    3
   ],
-  "sheet_weight": 1.0,
   "instead": {
    "hip_cm": 118.0,
    "waist_cm": 78.0,
@@ -54,7 +40,21 @@
    "calf_cm": 42.0,
    "forearm_cm": 29.0
   },
-  "fringe": "none"
+  "fringe": "none",
+  "moves": "f",
+  "aim": {
+   "rib_cm": 80.0,
+   "hip_cm": 115.5,
+   "waist_cm": 81.0,
+   "inseam_cm": 83.0,
+   "neck_cm": 32.5,
+   "ankle_cm": 25.41,
+   "biceps_cm": 28.0,
+   "forearm_cm": 32.0,
+   "shoulder_joints_cm": 37.3,
+   "chest_cm": 104.42
+  },
+  "neck": 0.808
  },
  "uv_mouth": [
   0.425,
@@ -115,8 +115,15 @@
   "combed": 460,
   "wide": 1.0,
   "rise": 0.02,
-  "framing": 16,
-  "wisps": 12
+  "framing": 44,
+  "wisps": 12,
+  "fair": 1.4,
+  "warm": [
+   1.298,
+   1.272,
+   1.225
+  ],
+  "contrast": 1.61
  },
  "teeth": {
   "show": 2.3,

@@ -2,19 +2,28 @@
  "picture": {
   "sheet": "03-Bea",
   "stature": 1.65,
-  "like": "zuri",
   "hair": 0.04,
   "head": 1.1,
-  "pupils": 0.0652,
-  "crown": 0.0152,
-  "aim": {},
-  "neck": 1.006,
+  "pupils": 0.064,
+  "crown": 0.0145,
   "ear": [
    1383,
    380,
    1475,
    500
-  ]
+  ],
+  "moves": "f",
+  "aim": {
+   "rib_cm": 73.44,
+   "hip_cm": 97.24,
+   "waist_cm": 72.0,
+   "chest_cm": 89.13,
+   "neck_cm": 31.24,
+   "ankle_cm": 22.3,
+   "biceps_cm": 27.53,
+   "shoulder_joints_cm": 34.45
+  },
+  "neck": 0.942
  },
  "uv_mouth": [
   0.425,
@@ -56,9 +65,9 @@
  ],
  "groom": {
   "warm": [
-   0.82,
-   0.68,
-   0.6
+   1.519,
+   1.369,
+   1.243
   ],
   "wave": [
    0.0052,
@@ -70,7 +79,8 @@
   "turns": 2.1,
   "fill": 0.9,
   "ramp": 0.012,
-  "broad": 1.0
+  "broad": 1.0,
+  "contrast": 1.0
  },
  "teeth": {
   "show": 2.3,

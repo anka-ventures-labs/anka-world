@@ -1,9 +1,5 @@
 {
  "bodies": [
-  "theo",
-  "mara",
-  "owen",
-  "zuri",
   "lead"
  ],
  "cloth": {
@@ -124,38 +120,6 @@
     52
    ]
   },
-  "straight_jeans": {
-   "cut": {
-    "meta.bottom": "Pants",
-    "meta.wb": "StraightWB",
-    "waistband.width": 0.17,
-    "waistband.waist": 1.03,
-    "pants.length": 0.755,
-    "pants.width": 1.05,
-    "pants.flare": 0.74,
-    "pants.rise": 0.8
-   },
-   "cloth": "denim",
-   "hang": {
-    "waist": [
-     "waist",
-     -4.0
-    ],
-    "foot": 0.3
-   },
-   "look": "jeans",
-   "color": [
-    33,
-    43,
-    64
-   ],
-   "for": [
-    "theo",
-    "mara",
-    "owen",
-    "zuri"
-   ]
-  },
   "slim_chinos": {
    "cut": {
     "meta.bottom": "Pants",
@@ -189,7 +153,7 @@
     "collar.fc_depth": 0.12,
     "sleeve.sleeveless": false,
     "sleeve.sleeve_angle": 20,
-    "shirt.length": 1.335,
+    "shirt.length": 1.43,
     "shirt.width": 1.1,
     "sleeve.length": 0.468,
     "sleeve.connecting_width": 0.25,
@@ -536,8 +500,8 @@
     "rory"
    ],
    "knee": {
-    "narrow": 0.8,
-    "hem": 0.72
+    "narrow": 0.87,
+    "hem": 0.84
    }
   },
   "vera_trousers": {
@@ -571,8 +535,8 @@
     "vera"
    ],
    "knee": {
-    "narrow": 0.8,
-    "hem": 0.72
+    "narrow": 0.9,
+    "hem": 0.9
    }
   },
   "lucia_trousers": {
@@ -609,6 +573,35 @@
     "narrow": 0.8,
     "hem": 0.72
    }
+  },
+  "straight_jeans": {
+   "cut": {
+    "meta.bottom": "Pants",
+    "meta.wb": "StraightWB",
+    "waistband.width": 0.17,
+    "waistband.waist": 1.03,
+    "pants.length": 0.755,
+    "pants.width": 1.05,
+    "pants.flare": 0.74,
+    "pants.rise": 0.8
+   },
+   "cloth": "denim",
+   "hang": {
+    "waist": [
+     "waist",
+     -4.0
+    ],
+    "foot": 0.3
+   },
+   "look": "jeans",
+   "color": [
+    33,
+    43,
+    64
+   ],
+   "for": [
+    "lead"
+   ]
   }
  }
 }

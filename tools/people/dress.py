@@ -41,25 +41,23 @@ def last(s, at, key, value):
     end = s.index('}', at); return s[:end].rstrip()+', "%s": "%s"' % (key, value)+s[end:]
 
 
-def enlist(NAME, legs, how, man):
+def enlist(NAME, legs, how):
     """Into the lists: only what is missing. The files are written as they were, one garment a line in library.json."""
     p = os.path.join(HERE, 'wardrobe.json'); w = json.load(open(p)); w['garments'][legs] = how; json.dump(w, open(p, 'w'), indent=1); p = os.path.join(HERE, 'library.json'); s = open(p).read(); L = json.loads(s)
     if legs not in L['garments']: a = '  "plimsoll": {"from"'; assert s.count(a) == 1; s = s.replace(a, '  "%s": {"from": "hung", "name": "%s", "slot": "legs", "rough": 0.87, "hem": 2, "for": ["%s"], "parts": ["trunk", "leg"]},\n' % (legs, legs, NAME)+a)
-    for g, q in L['garments'].items():
-        if q.get('folds') and NAME not in q['folds']: s = last(s, s.index('"folds": {', s.index('  "%s": {' % g)), NAME, 'HSR0040-086_top' if man else 'HSR0028-093_top')
     for part, k in (('bodies', NAME), ('hair', NAME+'_hair')):
         if NAME not in L[part].values(): s = last(s, s.index('"%s": {' % part), k, NAME)
     json.loads(s); open(p, 'w').write(s)
 
 
-def built_like(t):
-    """Whose body the fit begins at: a hip much broader than the waist begins at the one, else at the other."""
-    return 'theo' if t.get('hip_cm', 1.4)/t.get('waist_cm', 1.) < 1.3 else 'zuri'
+def moves_as(t):
+    """Whose set of movements somebody has whose cast list does not say: with a hip much broader than the waist the women's."""
+    return 'm' if t.get('hip_cm', 1.4)/t.get('waist_cm', 1.) < 1.3 else 'f'
 
 
 if __name__ == '__main__':
     from scan import ROOT, settings
-    NAME = sys.argv[1]; os.chdir(ROOT+'work'); q = seen(NAME); k, cut, knee = trousers(q['knee'], q['shin']); denim = q['legs'][2] >= q['legs'][0]; print(NAME, 'wears a skirt: trousers instead' if q['skirt'] else 'wears shorts: trousers instead' if q['short'] else f'wears {k} trousers', {a: round(b, 2) if isinstance(b, float) else b for a, b in q.items()}); legs = NAME+'_trousers'; man = settings(NAME)['picture']['like'] == 'theo'
+    NAME = sys.argv[1]; os.chdir(ROOT+'work'); q = seen(NAME); k, cut, knee = trousers(q['knee'], q['shin']); denim = q['legs'][2] >= q['legs'][0]; print(NAME, 'wears a skirt: trousers instead' if q['skirt'] else 'wears shorts: trousers instead' if q['short'] else f'wears {k} trousers', {a: round(b, 2) if isinstance(b, float) else b for a, b in q.items()}); legs = NAME+'_trousers'; moves = settings(NAME)['picture']['moves']
     if 'show' in sys.argv[2:]: raise SystemExit
-    enlist(NAME, legs, {'cut': cut, 'cloth': 'denim' if denim else 'twill', 'hang': {'waist': ['waist', -4.], 'foot': .3, 'heavy': 300, 'held': 1.}, 'look': 'jeans' if denim else 'chinos', 'color': q['legs'], 'for': [NAME], 'knee': knee}, man); L = json.load(open(os.path.join(HERE, 'library.json')))
-    json.dump({'body': NAME, 'moves': 'm' if man else 'f', 'hair': next(h for h, n in L['hair'].items() if n == NAME), 'under': 'snug', 'legs': legs, 'feet': 'plimsoll', 'dye': {'under': '%02x%02x%02x' % tuple(q['top'])}}, open(ROOT+NAME+'/look.json', 'w'))
+    enlist(NAME, legs, {'cut': cut, 'cloth': 'denim' if denim else 'twill', 'hang': {'waist': ['waist', -4.], 'foot': .3, 'heavy': 300, 'held': 1.}, 'look': 'jeans' if denim else 'chinos', 'color': q['legs'], 'for': [NAME], 'knee': knee}); L = json.load(open(os.path.join(HERE, 'library.json')))
+    json.dump({'body': NAME, 'moves': moves, 'hair': next(h for h, n in L['hair'].items() if n == NAME), 'under': 'snug', 'legs': legs, 'feet': 'plimsoll', 'dye': {'under': '%02x%02x%02x' % tuple(q['top'])}}, open(ROOT+NAME+'/look.json', 'w'))

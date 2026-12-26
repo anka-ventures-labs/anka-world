@@ -11,7 +11,7 @@ Read `tools/people/README.md`, "A person out of pictures", for what each step do
    Pictures of people and everything made from them stay in the private repository, never in this one. Settings (`NAME.json`) may be public.
 2. **Run it.** `python tools/people/make.py NAME PACK`, about 25 minutes on four cores, in the background. One person at a time below 16 GB.
    It needs `ATUM_HUMANS`, and `GODOT`, `STAGE`, `PATTERNS`, `GARMENTCODE` for clothes and drawings; it says what is missing.
-3. **Look at `NAME/report.png` yourself**, from every side, beside the pictures, before anybody else does. Then at each `LOOK` line.
+3. **Look at `NAME/report.png` yourself**, from every side, beside the pictures, before anybody else does. Then at each `LOOK` and `BROKEN` line. A fault that anybody finds by eye and `proof.py` did not is a missing rule: add it to `RULES` and `LEDGER`, and break it once in `tests/people_tools.py`, in the same change as the mending.
    Numbers that are fine do not make a likeness: ask whether head, neck, shoulders, figure, hairline, brows and ears are theirs.
 4. **Put right what is off, in the tool and not in the person.** A value in `NAME.json` helps one; a better `style.py`, `fit` or `figure.py` helps all who come after.
    Only when a picture truly cannot say it, set it by hand and write down why. Then `make.py NAME from STEP`.

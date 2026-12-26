@@ -150,6 +150,7 @@ func sheet(s: Dictionary, path: String) -> void:
 			elif s.has("leap"): who.leap(s.leap[steps.find(step)], step)
 			else: who.player.seek(step, true)
 		for i in int(s.get("wait", 8)):
+			who._blink = 9.0          # nobody is photographed with their eyes shut
 			who.snap()
 			await process_frame
 			for face in who._face if s.has("shut") else []:

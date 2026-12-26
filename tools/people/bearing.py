@@ -17,7 +17,7 @@ def carried(X, P, j, wide=.06, n=160):
 
 
 def likely(q, middle=6., share=.5):
-    """The neck counts half: a picture of a body shows little of how it leans. The other half is what is usual, in degrees forward."""
+    """Where no face was found the neck counts half: an outline alone shows little of how it leans. The other half is what is usual, in degrees forward. With a face it counts whole."""
     a = np.radians(share*np.degrees(np.arctan2(q['Neck'][2], q['Neck'][1]))+(1-share)*middle); return {**q, 'Neck': [0., round(float(np.cos(a)), 5), round(float(np.sin(a)), 5)]}
 
 
@@ -32,7 +32,12 @@ def ways(at):
     return out
 
 
+def looks(r):
+    """Which way a face looks up or down: `r` turns the resting head as the picture of the face has it."""
+    v = np.asarray(r, float)@[0, 0, 1.]; v = v*[0, 1, 1]; return (v/np.linalg.norm(v)).round(5).tolist()
+
+
 if __name__ == '__main__':
     from outfit import Scene, ROOT, NAMES
-    NAME = sys.argv[1]; s = Scene(NAME, 'suit'); J = np.load(ROOT+NAME+'/rest.npz', allow_pickle=True)['J']; at = {n: carried(s.X, s.P, J[NAMES.index(n)]) for n in {*TIPS, *TIPS.values()}}; q = likely(ways(at)); json.dump(q, open(ROOT+NAME+'/bearing.json', 'w')); rest = ways({n: J[NAMES.index(n)] for n in at})
+    NAME = sys.argv[1]; s = Scene(NAME, 'suit'); J = np.load(ROOT+NAME+'/rest.npz', allow_pickle=True)['J']; at = {n: carried(s.X, s.P, J[NAMES.index(n)]) for n in {*TIPS, *TIPS.values()}}; from picture import face_in; seen = face_in(s.rgb[..., ::-1]/255, s.masks[0]) is not None; q = likely(ways(at), share=1. if seen else .5); q['Head'] = looks(np.load(ROOT+NAME+'/face_fit.npz')['r0']); json.dump(q, open(ROOT+NAME+'/bearing.json', 'w')); rest = ways({n: J[NAMES.index(n)] for n in at})
     lean = lambda v: np.degrees(np.arctan2(v[2], v[1])); print(NAME, 'bearing, degrees forward (at rest):', ', '.join('%s %.0f (%.0f)' % (b, lean(q[b]), lean(rest[b])) for b in ('Spine', 'Chest', 'UpperChest', 'Neck')), '; collarbones rise %.0f (%.0f)' % tuple(np.degrees(np.arcsin(v['LeftShoulder'][1])) for v in (q, rest)))

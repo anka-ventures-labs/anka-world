@@ -266,4 +266,4 @@ from rig import unpose, turn
 r_ = np.load(R+'rest.npz', allow_pickle=True); fin = {}
 for k, q in out.items():
     w = weights(q['V']); V_, inv = unpose(q['V'], w, r_['M']); fin.update({k+'/V': V_, k+'/N': turn(q['N'], inv), k+'/D': turn(q['D'], inv), k+'/W': w, k+'/F': q['F'], k+'/uv': q['uv'], k+'/C': q['C']})
-fin['rows'] = np.array([c['rows'] for c in cards]); np.savez(R+'hair_rest.npz', **fin)
+fin['rows'] = np.array([c['rows'] for c in cards]); np.savez_compressed(R+'hair_rest.npz', **fin)
