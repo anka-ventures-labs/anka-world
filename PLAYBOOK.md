@@ -111,7 +111,7 @@ Copy the pinned addon as described in the [README](README.md). The stable Godot 
 | People | Skin, hair, eyes and cloth shading, maps from a character's own textures, baked shade and garments cut to the body | Licensed characters, a map spec per character, clothing measurements and colours, animation and behaviour |
 | Display | The whole panel on a Retina screen, with 3D drawn at one pixel a point and rebuilt by an upscaler | The window size in points and `allow_hidpi` in the project |
 | Streets | Plan, kerbs, paint, crossings, building outlines, footing and lanes from the map, shown in sections, traffic that gives way, and the player's car by hand and by itself | The box, the driving side, regional rules, measured widths and heights, finishes, house fronts, a count of who drives |
-| Houses and their fronts | Walls of cells with windows, garages, balconies, roofs and rooms behind the glass, thousands at once, and bodies with roofs out of a laser survey. See [fronts](addons/anka_world/fronts/README.md) and [tools/houses](tools/houses/README.md) | Outlines, points, an aerial photograph, a style for the place |
+| Houses and their fronts | Walls of cells with windows, garages, balconies, roofs and rooms behind the glass, thousands at once, names over the shops, light from lit windows on the street (`fronts/glow.gd`), and bodies with roofs out of a laser survey. See [fronts](addons/anka_world/fronts/README.md) and [tools/houses](tools/houses/README.md) | Outlines, points, an aerial photograph, a style for the place |
 | Open country | Hills, coast, sea and roads graded into surveyed ground, an arch bridge and a rock shed from their measures, trees and scrub where a laser saw them, ranges as far as one sees, waterfalls, and the air before them. See [tools/landscape](tools/landscape/README.md) | The box, addresses of the surveys, which plants grow there, measures of the bridge, the sea's level and swell |
 | Long roads | A road cut into stretches with all their plans written by a tool, read while one drives, and a world whose zero moves along so that nothing shakes. See [onward](addons/anka_world/onward/README.md) | The numbers of the road, the first stretch made with care, the ids of the others |
 | Architecture | Frames, panes, entrance shadows and window emission | Footprints, storeys, occupancy and period details |
@@ -263,6 +263,7 @@ an aerial photograph, and dresses them in styles of the place. Along Malibu's be
    In open country [`scattered.py`](tools/houses/README.md#houses-that-stand-alone-each-on-ground-of-its-own) does it for every house of a stretch, and the town's own boxes go by themselves.
    A game that already has its hills and its road needs no street map for it: a list of outlines will do. Along the hill side of Malibu that made 202 shops, inns and villas in 20 seconds.
 4. Drive past in both directions, walk behind the houses, and look again at night.
+   Shops want names, and a list of two dozen invented ones in six free fonts does for a town: give it to `fronts.signs()` and to the styles as `signs`, with `signs_sight` as far as one reads along the road. For the evening `fronts/glow.gd`, and `lit` over 1 for shops.
 
 ### Car parks and yards
 

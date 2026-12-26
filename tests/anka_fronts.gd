@@ -5,6 +5,7 @@ extends SceneTree
 const DIR := "res://addons/anka_world/fronts/"
 const Fronts := preload("res://addons/anka_world/fronts/fronts.gd")
 const Cells := preload("res://addons/anka_world/fronts/cells.gd")
+const Glow := preload("res://addons/anka_world/fronts/glow.gd")
 var failed := false
 
 
@@ -34,7 +35,107 @@ func faces(name: String, mesh: ArrayMesh) -> void:
 					check(p.is_finite() and p.x > -0.5 and p.x < size.x + 0.5 and p.y > -0.5 and p.y < size.y + 0.9, "%s leaves its cell: %s" % [name, p])
 
 
+# Lamps behind the lit panes: which rooms, where, how strong, and that they come and go.
+func glows(part: String, fronts) -> void:
+	var glow := Glow.new()
+	root.add_child(glow)
+	glow.setup(fronts)
+	var row: Dictionary = {}
+	var most := 0
+	for one in fronts.index.sections:
+		var panes := glow.panes(one)
+		if panes.size() > most:
+			most = panes.size()
+			row = one
+		for pane in panes:
+			check(absf(pane.out.length() - 1.0) < 1e-3 and pane.out.y == 0.0 and pane.area >= glow.least and pane.dice >= 0.0 and pane.dice < 1.0, "%s: a strange pane %s" % [part, pane])
+			check(pane.at.y > row.low[1] and pane.at.y < row.low[1] + 2.0 + 3.0 + glow.high + 3.0, "%s: a pane up at %.1f over %.1f" % [part, pane.at.y, row.low[1]])
+	check(most > 3, "%s has %d panes near the ground" % [part, most])
+	var there := Vector3((row.low[0] + row.high[0]) / 2.0, row.low[1], (row.low[2] + row.high[2]) / 2.0)
+	fronts.light(Vector3.ZERO, Vector3.UP, 0.0)
+	glow.follow(there, true)
+	check(glow.burning == 0 and glow.get_child_count() == 0, "lamps by day")
+	var before := 0
+	for lit in [0.3, 0.6, 2.0]:
+		fronts.light(Vector3.ZERO, Vector3.UP, lit)
+		glow.follow(there, true)
+		check(glow.burning >= before, "%s: fewer lamps when more rooms are lit" % part)
+		before = glow.burning
+	var lamps := 0
+	for one in glow._shown.values():
+		lamps += one.lamps.size()
+		for lamp in one.lamps:
+			var light: SpotLight3D = lamp[1]
+			var ahead: Vector3 = -light.transform.basis.z
+			check(ahead.dot(lamp[0].out) > 0.999 and (light.position - lamp[0].at).dot(lamp[0].out) < 0.0 and not light.shadow_enabled, "a lamp that looks into its room")
+			var tone := glow.shine(lamp[0])
+			check(absf(light.light_energy * PI / lamp[0].area - maxf(tone.x, maxf(tone.y, tone.z))) < 1e-3, "a lamp of another strength than its pane")
+	check(before == lamps and lamps >= most, "%d lamps of %d burn when every room is lit" % [before, lamps])
+	# One section each frame, unless it was a cut.
+	var step := Glow.new()
+	root.add_child(step)
+	step.setup(fronts)
+	var turns := 0
+	while step._shown.size() < glow._shown.size() and turns < 200:
+		step.follow(there)
+		turns += 1
+		check(step._shown.size() == turns, "more than a section in one frame")
+	step.follow(there)
+	check(step.burning == glow.burning, "%d lamps one by one, %d at once" % [step.burning, glow.burning])
+	glow.follow(there + Vector3(5000, 0, 0), true)
+	check(glow._shown.is_empty() and glow.burning == 0, "lamps stay")
+	# After a night comes a day, in which one drives on, and another night.
+	glow.follow(there, true)
+	fronts.light(Vector3.ONE, Vector3.UP, 0.0)
+	for turn in 3: glow.follow(there + Vector3(turn * 5.0, 0, 0))
+	check(glow._shown.is_empty() and glow.get_child_count() == 0 and glow.burning == 0, "lamps are made by day")
+	fronts.light(Vector3.ZERO, Vector3.UP, 2.0)
+	for turn in turns + 1: glow.follow(there)
+	check(glow.burning == before, "%d lamps in the second night, %d in the first" % [glow.burning, before])
+	# Whoever changes the rooms while they are lit changes the lamps.
+	fronts.rooms(1.0, Vector3(0.5, 0.36, 0.14), 0.0, 0.5)
+	glow.follow(there)
+	for one in glow._shown.values():
+		for lamp in one.lamps:
+			var tone := glow.shine(lamp[0])
+			check(absf(lamp[1].light_energy * PI / lamp[0].area - maxf(tone.x, maxf(tone.y, tone.z))) < 1e-3, "a lamp keeps the strength it had")
+	fronts.rooms(1.0, Vector3(0.5, 0.36, 0.14), 0.0, 1.0)
+	# None is forgotten: every cell with glass in it, however high.
+	glow.high = 1000.0
+	var glass := 0
+	for one in fronts.index.sections:
+		for i in range(int(one.strips[0]), int(one.strips[0] + one.strips[1])):
+			var kind: Dictionary = fronts._styles.kinds[fronts.index.kinds[int(fronts._records[i * 20 + 12])]]
+			if kind.get("back", "glass") == "glass" and not kind.has("body") and fronts._records[i * 20 + 16] > 1.7 and fronts._records[i * 20 + 17] > 2.5: glass += int(fronts._records[i * 20 + 14])
+	var got: int = fronts.index.sections.reduce(func(sum, one): return sum + glow.panes(one).size(), 0)
+	check(glass > 20 and got >= glass, "%s: %d panes of %d" % [part, got, glass])
+	fronts.light(Vector3.ONE, Vector3.UP, 0.0)
+	step.free()
+	glow.free()
+
+
+# Three shops in one wall that climbs, each with a room above its own: the higher ones have their ground floor as well. And glass that does not fill its opening.
+func climbs() -> void:
+	var fronts := Fronts.new()
+	fronts._styles = {"palettes": {"red": {"glass": ["#ffffff", 0.1]}}, "kinds": {"shop": {"left": 0.1, "right": 0.3, "sill": 0.4, "head": 0.6, "deep": 0.5, "door_left": 0.2, "door_right": 0.4, "door_sill": 0.1, "door_head": 0.2, "spandrel": 0.5, "proud": 0.2, "room": 9.0}, "blank": {"back": "blind"}}}
+	var records := PackedFloat32Array()
+	for k in 3:
+		records.append_array([1, 0, 0, k * 5.0, 0, 1, 0, k * 3.0, 0, 0, 1, 7.0, 0, 0, 2, 0, 5.0, 3.5, 0, 0.3 + k * 0.1])
+		records.append_array([1, 0, 0, k * 5.0, 0, 1, 0, k * 3.0 - 4.0, 0, 0, 1, 7.0, 1, 0, 1, 0, 5.0, 4.0, 0, 0.5])
+	fronts._records = records
+	fronts.index = {"kinds": ["shop", "blank"], "palettes": ["red"], "sections": []}
+	var glow := Glow.new()
+	glow.setup(fronts)
+	var panes := glow.panes({"strips": [0, 6]})
+	check(panes.size() == 3, "%d ground floors of 3 on a slope" % panes.size())
+	for k in panes.size():
+		check(panes[k].at.distance_to(Vector3(k * 5.0 + 0.3 + 2.0, k * 3.0 + 0.9 + 0.9, 7.0 + 0.2 - 0.54)) < 1e-4 and absf(panes[k].area - 4.0 * 1.8) < 1e-4, "glass at %s, of %.2f square metres" % [panes[k].at, panes[k].area])
+	glow.free()
+	fronts.free()
+
+
 func _initialize():
+	climbs()
 	var work: String = OS.get_cmdline_user_args()[0]
 	var styles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(work.path_join("fronts-styles.json")))
 	for name in styles.kinds: faces(name, Cells.mesh(styles.kinds[name]))
@@ -85,6 +186,7 @@ func _initialize():
 				for i in range(0, made[kind].size(), 20):
 					check(fronts._worn[int(made[kind][i + 12])] == kind and made[kind][i + 7] + made[kind][i + 17] < row.high[1], "a cell of another kind, or over the roof")
 		check(all == cells and cells > 20, "%d cells of %d" % [cells, all])
+		glows(part, fronts)
 		var there := Vector3(fronts.index.sections[0].low[0], 0, fronts.index.sections[0].low[2])
 		fronts.fill(there)
 		var due: Array = fronts.index.sections.filter(func(row): return fronts._away(row, there) < fronts.near)

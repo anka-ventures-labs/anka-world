@@ -11,7 +11,7 @@ from shapely.geometry import Point, Polygon
 
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
-from tools.fronts.bake import FIELDS, bake, outlines, tidy
+from tools.fronts.bake import FIELDS, Bake, bake, outlines, tidy
 
 STYLES = {
     "skins": {"brick": {"metres": 1.0, "rough": 0.9}, "bright": {"rough": 0.3}},
@@ -95,7 +95,26 @@ def check(folder, houses, out, chosen):
     return len(strips)
 
 
+def names():
+    """Two rows of shops along a road, which draw their names by chance: none twice within sight, as far as the road lets one see."""
+    styles = {"palettes": {"red": {}}, "kinds": {"shop": {"hood": 0.6, "hood_slot": "sign", "room": 9.0}}}
+    signs = [{"say": f"name {k}"} for k in range(24)]
+    said = lambda seed: min(int(seed * 3 % 1 * len(signs) * 0.9999), len(signs) - 1)
+    def nearest(sight):
+        dice, work = np.random.default_rng(3), Bake(styles, styles["kinds"])
+        for k in range(60):
+            for z in (0, 30): work.strip(f"s_{k // 12}_{z // 30}", "shop", "red", (k * 11.0, z), 0.0, (1.0, 0.0), 5.0, 3.0, 1, float(dice.random()))
+        if sight: work.neighbours(signs, sight)
+        hung = [(r[3], r[11], said(r[19])) for rows in work.strips.values() for r in rows]
+        return min(math.dist(p[:2], q[:2]) for i, p in enumerate(hung) for q in hung[:i] if p[2] == q[2])
+    try: nearest(-1)
+    except SystemExit as wrong: assert "metres" in str(wrong)
+    else: raise AssertionError("a sight of less than nothing")
+    assert nearest(None) < 40 <= nearest(40) and nearest(100) >= 100, [nearest(s) for s in (None, 40, 100)]
+
+
 def main(work):
+    names()
     work = Path(work)
     row = []
     for k in range(18):

@@ -278,10 +278,11 @@ class Bake:
         self.flat(section, [ring, *r["holes"]], deck, base, style.get("deck", 12))
         self.crown(section, style, base, ring, deck, top, dice, roles, edges, r["holes"])
 
-    def neighbours(self, signs):
-        """No two shops of one trade side by side, and none of one name in sight of each other: a board that would repeat a near one takes another. `signs` as
-        fronts.gd has them, chosen by the seed as anka_row() does in front.gdshaderinc."""
+    def neighbours(self, signs, sight=40):
+        """No two shops of one trade side by side, and none of one name in sight of each other: a board that would repeat a near one takes another, as far as the list goes round. `signs` as
+        fronts.gd has them, chosen by the seed as anka_row() does in front.gdshaderinc. `sight`: metres that a name is read across, more on an open road than in a lane."""
         if len(signs) < 4: return
+        if not sight > 0: raise SystemExit(f"signs_sight is {sight}, and wants metres")
         own = {i for name, i in self.kinds.items() if (lambda k: k.get("hood") and k.get("hood_slot") == "sign" and k.get("room", 4.5) > 7)(taken(self.styles["kinds"], name))}
         trade = [s.get("trade", s["say"]) if isinstance(s, dict) else s for s in signs]
         hung = {}
@@ -290,13 +291,13 @@ class Bake:
             for n, row in enumerate(rows):
                 if row[12] not in own: continue
                 p = (row[3] + row[0] * row[16] / 2, row[11] + row[8] * row[16] / 2)
-                cell = [int(v // 40) for v in p]
+                cell = [int(v // sight) for v in p]
                 seen = [(math.dist(p, q), r) for i in (-1, 0, 1) for j in (-1, 0, 1) for q, r in hung.get((cell[0] + i, cell[1] + j), [])]
                 best = None
-                for k in range(14):
+                for k in range(max(14, 2 * len(signs))):
                     seed = round((row[19] + k * 0.2137) % 1, 4)
                     r = min(int(seed * 3 % 1 * len(signs) * 0.9999), len(signs) - 1)
-                    bad = sum(20 if d < 8 else 4 for d, o in seen if d < 16 and trade[o] == trade[r]) + sum(1 for d, o in seen if d < 40 and o == r)
+                    bad = sum(20 if d < 8 else 4 for d, o in seen if d < 16 and trade[o] == trade[r]) + sum(1 for d, o in seen if d < sight and o == r)
                     if best is None or bad < best[0]: best = (bad, seed, r)
                     if not bad: break
                 rows[n] = (*row[:19], best[1])
@@ -412,7 +413,7 @@ def bake(town, styles, choice, out):
 def save(work, styles, out, count, made_from):
     """What a Bake holds as the files of fronts.gd. `count` says how many houses wear each style."""
     kinds = list(styles["kinds"])
-    work.neighbours(styles.get("signs", []))
+    work.neighbours(styles.get("signs", []), styles.get("signs_sight", 40))
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     names = lambda s: tuple(int(v) for v in s.split("_")[1:])

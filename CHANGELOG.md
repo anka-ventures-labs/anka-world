@@ -1006,3 +1006,12 @@ also about an echo right between two cells. A wood is filled to its end, however
   **A shader of your own that draws leaves on cards and multiplies what its corners bring needs the same.** `anka_foliage_light()` clamps `crown` by itself.
 - `lab/flashes.gd` counts such moments. In Malibu, whose own bushes had the fault worst: 5 in 360 moments at six places, up to 102 of 255 steps bright, and none in 660 afterwards, with trees of the engine in sight.
 - `tests/anka_slivers_views.gd` needs a screen: 60,000 cards smaller than a pixel. The former leaves were up to four times as bright as the same leaves in the open, 15 pixels of them, and are not any more. The kits had no such pixel before either; their clamp is a precaution. `tests/anka_flashes.gd` needs none.
+
+## Lit shops · 26 December 2026
+
+- `fronts/glow.gd`: lit windows of `fronts` throw light on the street, a lamp without a shadow behind each lit pane near the ground and the eye. It works out in the script which rooms the shaders draw lit. With 64 to 118 lamps burning a frame of 1280 × 720 takes 0.2 to 0.8 ms more on an M2 (about 17 to 20 ms without), and a section that comes
+  into reach 5.5 ms at the most, once. Off until a place asks.
+- `signs_sight` in the styles: how far a name over a shop is read, for `signs`. 40 m as before without it. Looking for another name goes on longer now where there are many, so a place that has `signs` in its styles **may hang other names when its records are made again**. None on this branch does.
+- `tests/fronts.py` hangs names along an invented road; `tests/anka_fronts.gd` has the lamps of a brick row and a glass block; `tests/anka_glow_views.gd` needs a screen and compares lamps with panes, of homes, shops and houses with dark storeys: 422 of 426 agree, and on the whole panes show 0.96 to 1.07 of what the lamps are given.
+- A review found what the first tests had not: shops on a slope beside a lower house had no lamp, storeys that are dark from end to end had theirs, lamps stood before glass that is set back, and new ones were made all day after the first night. Each has its test now. Asking the wider test showed homes with one lamp under the ceiling at 2.7 times their brightness.
+- Stays out: the names and styles of a place. `architecture/window_light.gd` goes on for buildings with windows of their own.
