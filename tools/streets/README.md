@@ -141,3 +141,18 @@ python3 -m tools.streets.lot make plan.json sheets.json lot.json
 ```
 
 The head of the file lists all that a plan can say. `python3 tests/lot.py` holds it to an invented yard on a slope beside a bend.
+
+### The yards of a whole street
+
+`yards.py` writes such a plan from a rough one. Draw each yard as a few corners over the photograph, over its houses and into the hill, with its finish, its rows and where one drives in:
+
+```sh
+python3 -m tools.streets.yards yards.json plan.json             # `{"sheets": {}}` in none.json: these yards need no survey
+python3 -m tools.streets.lot make plan.json none.json lot.json
+```
+
+It takes the houses out, the hill that is drawn higher than the yard, and a pit round every trunk. Where the hill was cut stands a low wall. Entrances cross the pavement and come down to the road, into a
+lowered kerb or, with `apron`, before one that runs through. Of a row those stalls stay in which a car has room, and it says when somebody who turns in stands before a tree or a parked car after less than 5 m.
+What it needs to know is outlines of houses, the ground **as it is drawn**, and trunks, all in the world's metres. The yards are flat: one with a slope of its own is a plan for `lot.py fit`.
+`python3 tests/yards.py` holds it to shops on the left of a bend under a hill and to a works yard on the right of a straight road without one. In Malibu 31 yards along 2.7 km take
+7 seconds to make.

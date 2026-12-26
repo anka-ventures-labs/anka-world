@@ -1018,7 +1018,8 @@ also about an echo right between two cells. A wood is filled to its end, however
 
 ## Yards along a street · 26 December 2026
 
-`tools/streets/yards.py` turns yards that were sketched over an aerial photograph into a plan for `lot.py`: it takes the houses, the hill and the trees out of them, leads their entrances down to the
-road, sets a low wall where a yard was dug into the hill, and keeps only the stalls in which a car has room. `lot.py` also lays stalls along the road (`across`) and areas with holes. `lot.gd` stays quick
-when its ground is many yards in a row.
-- `lot.gd` draws long ground in squares of 250 m: the distance at which something goes out counts from its middle. `tone` of an area may be a number
+- `tools/streets/yards.py` turns yards that were sketched over an aerial photograph into a plan for `lot.py`: it takes the houses, the hill and the trees out of them, leads their entrances down to the road, sets a low wall where a yard was dug into the hill, and keeps only the stalls in which a car has room.
+- `lot.py`: stalls that lie along the road (`across`), areas with `holes`, a number for `tone`. A needle of a triangle that turns over on a bend is left out instead of refusing the whole ground. A plan that says none of it gives the same file as before.
+- `lot.gd` draws ground that is longer than 250 m in squares, since a drawing distance counts from the middle, and stays quick with many yards. Their nodes are named `ground_asphalt`, `ground_asphalt_1` and so on; shorter ground is one node as before. `lot.gdshader` lays its scan into upright faces: **kerbs no longer show streaks**.
+- `tests/yards.py`, two unlike streets. `tests/anka_lot.gd`, nine yards along two kilometres.
+- Stays out: which yards there are and what they are paved with.

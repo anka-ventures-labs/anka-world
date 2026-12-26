@@ -37,6 +37,7 @@ from tools.streets.lot import Line, polygons, stalls
 LEAST = 6.0     # square metres of a yard, and
 NARROW = 1.2    # metres: what is smaller or narrower is a sliver between a house and its neighbour
 CAR = (2.35, 1.0)   # half of a car
+DEEP = 5.0      # metres that somebody who turns in should have before them
 
 
 def flat(line, points):
@@ -85,12 +86,17 @@ def rings(shape):
     return {"outline": np.round(shape.exterior.coords[:-1], 3).tolist(), "holes": [np.round(r.coords[:-1], 3).tolist() for r in shape.interiors]}
 
 
-def runs(row, room):
-    """The row in pieces of stalls that a car has room in, whole ones only."""
+def bodies(row):
+    """What a car takes up in each stall of a row."""
     middles, nose, _ = stalls(row)
     way = np.array(nose, float) / np.hypot(*nose)
     aside = np.array([-way[1], way[0]])
-    fits = [room.covers(Polygon([np.array(m) + way * a * CAR[0] + aside * b * CAR[1] for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))])) for m in middles]
+    return [[np.array(m) + way * a * CAR[0] + aside * b * CAR[1] for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))] for m in middles]
+
+
+def runs(row, room):
+    """The row in pieces of stalls that a car has room in, whole ones only."""
+    fits = [room.covers(Polygon(ring)) for ring in bodies(row)]
     first, out = "across" if "across" in row else "along", []
     for k, good in enumerate(fits):
         if not good: continue
@@ -98,6 +104,17 @@ def runs(row, room):
         else: out.append({**{a: b for a, b in row.items() if a != "closed"}, first: round(row[first] + k * row["pitch"], 3), "count": 1})
         if k in row.get("closed", []): out[-1].setdefault("closed", []).append(out[-1]["count"] - 1)
     return out, len(fits)
+
+
+def depth(gate, room, stood):
+    """How far a car comes straight in at the best place of an entrance, past everything that stands there."""
+    a, _, b, back = gate.bounds
+    best = 0.0
+    for s in np.arange(a + CAR[1] + 0.2, b - CAR[1] - 0.1, 0.25):
+        lane = box(s - CAR[1], back, s + CAR[1], back + 30)
+        held = [lane.difference(room.buffer(0.02))] + [lane.intersection(one) for one in stood]
+        best = max(best, min([one.bounds[1] for one in held if one.area > 0.01], default=back + 30) - back)
+    return best
 
 
 def lay(plan):
@@ -137,7 +154,8 @@ def lay(plan):
         if high["wall"] > 0 and not hill.is_empty:
             wall = tidy_wall(shape.difference(shape.buffer(-0.22, join_style="mitre")).intersection(hill.buffer(0.45, join_style="mitre")))
             room = room.difference(wall)
-        ways = [box(a, foot, b, back) for a, b in one.get("entrances", []) if shape.buffer(0.1).intersects(box(a, back, b, back + 1))]
+        gates = [(a, b) for a, b in one.get("entrances", []) if shape.buffer(0.1).intersects(box(a, back, b, back + 1))]
+        ways = [box(a, foot, b, back) for a, b in gates]
         for piece in whole(room):
             if piece.area < 0.5: continue
             # Only what a car comes to from an entrance is driven on.
@@ -154,10 +172,15 @@ def lay(plan):
             piece = shapely.geometry.polygon.orient(piece, -1)
             for ring in (piece.exterior, *piece.interiors): out["faces"].append({"finish": "wall", "line": np.round(ring.coords, 3).tolist(), "top": "wall", "bottom": high["wall"] + 0.3})
         many = of = 0
+        first = len(out["rows"])
         for row in one.get("rows", []):
             some, all_ = runs({"paint": "white", **row, "sheet": "yard"}, room)
             out["rows"] += some
             many, of = many + sum(r["count"] for r in some), of + all_
+        stood = [Polygon(ring) for row in out["rows"][first:] for ring in bodies(row)]
+        for (a, b), way in zip(gates, ways):
+            deep = depth(way, room, stood)
+            if one.get("drive", True) and deep < DEEP: print(f"{one.get('name')}: who turns in between {a} and {b} comes {deep:.1f} m far", file=sys.stderr)
         told.append((one.get("name"), round(shape.area), many, of))
     far = float(line.along[-1])
     sheets = {"road": {"level": high["road"]}, "yard": {"level": high["yard"]}, "wall": {"level": high["yard"] + high["wall"]},

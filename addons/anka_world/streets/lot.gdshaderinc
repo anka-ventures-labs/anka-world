@@ -38,13 +38,16 @@ float joint(float at, float every) {
 
 void fragment() {
 	// Two layings of the scan, so that it does not repeat across a wide yard.
-	vec2 a = place.xz / metres;
-	vec2 b = mat2(vec2(0.79, 0.61), vec2(-0.61, 0.79)) * place.xz / (metres * 1.37) + 0.31;
-	float which = smoothstep(0.35, 0.65, anka_wet_noise(place.xz * 0.45));
+	vec3 up = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	// On an upright face, a kerb or a low wall, it lies in the face: seen from above it would run down in streaks.
+	vec2 lie = up.y > 0.5 ? place.xz : UV;
+	vec2 a = lie / metres;
+	vec2 b = mat2(vec2(0.79, 0.61), vec2(-0.61, 0.79)) * lie / (metres * 1.37) + 0.31;
+	float which = smoothstep(0.35, 0.65, anka_wet_noise(lie * 0.45));
 	vec3 scan = mix(texture(grain, a).rgb, texture(grain, b).rgb, which) / mean;
 	float light = dot(scan, vec3(0.3333));
 	vec3 base = colour * mix(vec3(1.0), scan, strength);
-	base *= stain * mix(0.93, 1.07, anka_wet_noise(place.xz * 1.9));
+	base *= stain * mix(0.93, 1.07, anka_wet_noise(lie * 1.9));
 	float gap = max(joint(UV.x, joints.x), joint(UV.y, joints.y));
 	base *= 1.0 - 0.55 * gap;
 #ifdef LOT_PAINT
@@ -56,7 +59,6 @@ void fragment() {
 #endif
 	float roughness = rough;
 	float specular = 0.4;
-	vec3 up = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec2 water = anka_wet_water(place, up, clamp(light * 0.5, 0.0, 1.0));
 	anka_wet_look(water, base, roughness, specular);
 	ALBEDO = base;

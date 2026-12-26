@@ -65,6 +65,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Baked shade is too deep under cards.** Rays that start under a layer of hair hit it at once, and the head turns black in spots. Give shade a floor there.
 - **What is drawn nearer than it is bends between its corners.** A far road squeezed toward the eye rose above its own cars, and only from far enough up. Give long pieces corners close together, and paint what lies on one plane in order instead of stacking it in steps.
 - **Move the eye before you call a backdrop done.** From where it was made everything fitted. From 8 m aside the painted skyline stood in front of the fields. Put a loud colour in place of the sky, and holes show themselves.
+- **How far away something is counts from its middle.** Tar for the yards of a whole street was one mesh, 1.8 km long, and with a drawing distance of 700 m the first and the last of them lay bare while one stood in them. The paint on it, another mesh with another middle, was there. Cut what follows a road into pieces.
+- **What stood there tells what did not.** Entrances to thirty yards were guessed from straight above, where a dropped kerb cannot be seen. The cars that had been surveyed along the same kerb for another purpose showed in a second which of them were wrong. Before guessing, ask what is known already about the same place.
 
 ## Motion and feel
 
