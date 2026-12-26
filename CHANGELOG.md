@@ -1327,3 +1327,8 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 - The suite has a sixth part, `copies`: the cases for light copies took seven minutes behind everything else in `things`, and GitHub ended the whole run after fifteen. `far.main` takes `fine`, a share of the points that a vehicle is asked at, and the made-up shapes there use a tenth. Vehicles are made as before.
 - **All light copies are cast by one build of the tool**, so that no two cars are thinned by different rules.
 - **A windscreen is told from a glass roof by the area of its triangles**, no longer by counting corners. The Volvo's new copy would have had none. The Vios's rear window, which had counted as a roof, breaks into crumbs now as a rear window does.
+
+## Palms with air in them from a street away · 26 December 2026
+
+- From some 30 m a leaf of the coconut and the royal palm was a picture on panes, which closed to a blade like a banana's. It is a rib with 20 pairs of single leaflets now (`comb`). The near form is unchanged. The simple coconut has 1,490 triangles instead of 578, the royal palm 1,074 instead of 466.
+- A lagoon's `shelf` may break off: the bed keeps its edge, and the water shows two colours there.

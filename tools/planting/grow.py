@@ -290,7 +290,7 @@ def feather(plant, line, f, open_, up, out):
             shine = unit(face + 0.5 * level_ * side * 0.6)
             m.add(p, shine, uv, col, [[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]])
             plant.quads.append((np.array([p[4] - across * 0.5, p[5] + across * 0.5, p[1], p[0]]), (u0, 0.505, u1, 0.995), shine, open_))
-    if f.get("comb", 24): comb(plant, line, f, open_, spot, whole, far, ways, faces, levels)
+    if f.get("comb", 20): comb(plant, line, f, open_, spot, whole, far, ways, faces, levels)
     else: panes(plant, line, f, open_, whole, far, faces, levels)
 
 
@@ -298,7 +298,7 @@ def comb(plant, line, f, open_, spot, whole, far, ways, faces, levels):
     """The same leaf from some thirty metres on: a rib, and fewer, wider leaflets of one triangle each with air between them. A picture of the leaf on panes closes to a banana's blade there,
     for what is cut out of it is either there or not, however thin the leaflets are."""
     dice, m = np.random.default_rng(int(whole * 1e6) % 2 ** 31), plant.mid[LEAF]
-    many, stalk, r = min(f.get("comb", 24), f["pairs"] // 2), f["stalk"], f.get("rib", 0.022)
+    many, stalk, r = min(f.get("comb", 20), f["pairs"] // 2), f["stalk"], f.get("rib", 0.022)
     plant.stem(line[::3], np.interp(far[::3] / whole, [0, stalk, 1], [r * 1.7, r * 1.2, r * 0.5]), m, 3, tone=open_)
     m.uv[-1] = np.column_stack([np.full(len(m.uv[-1]), 0.98), np.interp(m.uv[-1][:, 1], [0, whole], [0.98, 0.52])])
     step = whole * (1 - stalk) / many
