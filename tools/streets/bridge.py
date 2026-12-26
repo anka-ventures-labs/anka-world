@@ -11,7 +11,11 @@ Lengths in metres. `s` runs along the road from `zero`, `o` across it, y in the 
   half     where the road that the town draws ends, 3.66, and `kerb` where the kerb begins, if there is a strip of concrete between
   deck     {"edge": 4.45, "slab": 0.35, "beams": [2.6, 0.5, 1.5]}        to its edge, thickness, and the beams' place, breadth and depth. `row`: how many beams from side to side, 2. `arched`: how much
            higher their underside is halfway between two columns, 0. Beyond the last column they are as thin as that all along
-  rail     {"in": 3.95, "out": 4.3, "high": 1.15, "foot": 0.3, "cap": 0.2, "pitch": 0.6, "open": 0.3, "posts": [s, ...]}   `open` 0 for a solid barrier
+           Or one hollow girder instead of beams: `box`: {"half": [3.3, 2.7], "deep": [2.3, 5.6], "on": [s, ...]}, half its breadth above and below, its depth halfway and over its
+           piers, and where those are. Its underside is curved between them, and on towards the banks as far as half way to the next pier
+  rail     {"in": 3.95, "out": 4.3, "high": 1.15, "foot": 0.3, "cap": 0.2, "pitch": 0.6, "open": 0.3, "posts": [s, ...]}   `open` 0 for a solid barrier.
+           `bars`: [[0.45, 0.8], ...] for one to look through: beams from and to those heights on a post every `pitch`, and `pipe`: 1.05 the height of a handrail of steel, 0 for none
+  finishes {"concrete": "pale_concrete"}: another name for one of its finishes, for a bridge that is newer or darker than others of the same game
   bents    [s, ...]   pairs of columns. Over an arch they stand on it
   column   {"at": 2.65, "along": 0.65, "across": 1.2, "tie": 9.5}        a tie across every so many metres
   arch     {"top": [[s, y], ...], "deep": [1.52, 2.74], "at": 2.6, "across": 1.37}     the upper side as measured, depth at the crown and at the springing.
@@ -86,6 +90,7 @@ class Bridge:
     def put(self, finish, s, o, y, uv, index):
         """Triangles by their places. Each face gets its own points, so that edges stay sharp."""
         s, o, y, uv = (np.asarray(v, float) for v in (s, o, y, uv))
+        finish = self.plan.get("finishes", {}).get(finish, finish)
         xz = self.spot(s, o)
         at, index = np.column_stack([xz[:, 0], y, xz[:, 1]]), np.asarray(index, int).reshape(-1, 3)
         key = (finish, math.floor(s.mean() / PIECE))
@@ -134,6 +139,11 @@ class Bridge:
     def beams(self, s):
         """How far the beams reach below the road."""
         p, s = self.plan["deck"], np.asarray(s, float)
+        if box := p.get("box"):
+            on = np.array(sorted(box["on"]), float)
+            reach = np.diff(on).min() / 2 if len(on) > 1 else (self.plan["ends"][1] - self.plan["ends"][0]) / 2
+            u = np.abs(s[..., None] - on).min(-1) / reach
+            return box["deep"][0] + (box["deep"][1] - box["deep"][0]) * (1 - np.minimum(u, 1)) ** 2
         deep, rise = p["beams"][2], p.get("arched", 0)
         if not rise: return np.full(s.shape, float(deep))
         marks = np.array(sorted([*self.plan["bents"], *(v for q in self.plan.get("piers", []) for v in q["s"])]), float)
@@ -168,6 +178,24 @@ class Bridge:
                 rows = np.stack([near, mid, far]) if side > 0 else np.stack([far, mid, near])
                 lift = np.array([-0.03, 0.2, 0.22] if side > 0 else [0.22, 0.2, -0.03])[:, None]
                 self.sheet("concrete", np.stack([t] * 3), rows, y[None] + lift, (np.stack([t] * 3), rows))
+        if box := p.get("box"):
+            (top, low), s = box["half"], np.arange(a, b + 1.5, 1.5).clip(a, b)
+            # A point of it where it is deepest, above its columns, and none close beside that.
+            on = np.array([v for v in box["on"] if a < v < b], float)
+            s = np.unique(np.concatenate([[a, b], on, *([v] for v in s if a < v < b and np.abs(v - on).min(initial=9) > 0.1)]))
+            for i in range(len(s) - 1):
+                t = s[i:i + 2]
+                # Its walls end inside the slab, however the two are cut into pieces.
+                up, down = road(t) + 0.06 - p["slab"], road(t) - self.beams(t)
+                along = np.stack([t, t])
+                self.sheet("concrete", along, np.array([[-low], [-top]]), np.stack([down, up]), (along, np.stack([down, up])))
+                self.sheet("concrete", along[:, ::-1], np.array([[low], [top]]), np.stack([down, up])[:, ::-1], (along[:, ::-1], np.stack([down, up])[:, ::-1]))
+                self.sheet("concrete", along, np.array([[low], [-low]]), np.stack([down, down]), (along, np.array([[low], [-low]])))
+            for v, way in ((a, 1), (b, -1)):
+                up, down = float(road(v)) + 0.06 - p["slab"], float(road(v) - self.beams(v))
+                o = np.array([[low, -low], [top, -top]]) * way
+                self.sheet("concrete", np.full((2, 2), v), o, np.array([[down] * 2, [up] * 2]), (o, np.array([[down] * 2, [up] * 2])))
+            return
         at, wide, deep = p["beams"]
         many = p.get("row", 2)
         arched = p.get("arched", 0)
@@ -193,6 +221,16 @@ class Bridge:
 
     def panel(self, s0, s1, o0, o1, r):
         """One length of railing, pierced by narrow openings with round heads."""
+        if "bars" in r:
+            road, posts = self.deck, max(1, round((s1 - s0) / r["pitch"]))
+            for low, high in r["bars"]: self.beam("concrete", s0, s1, o0, o1, lambda s: road(s) + low, lambda s: road(s) + high, step=3)
+            tall = max(high for _, high in r["bars"])
+            for s in s0 + (np.arange(posts) + 0.5) * (s1 - s0) / posts: self.beam("concrete", s - 0.15, s + 0.15, o0 + 0.04, o1 - 0.04, lambda v: road(v) - 0.05, lambda v: road(v) + tall - 0.02, step=9, faces="lr")
+            if r.get("pipe"):
+                m = (o0 + o1) / 2
+                self.beam("steel", s0, s1, m - 0.03, m + 0.03, lambda s: road(s) + r["pipe"] - 0.06, lambda s: road(s) + r["pipe"], step=3)
+                for s in s0 + (np.arange(posts) + 0.5) * (s1 - s0) / posts: self.beam("steel", s - 0.02, s + 0.02, m - 0.02, m + 0.02, lambda v: road(v) + tall - 0.02, lambda v: road(v) + r["pipe"] - 0.05, step=9, faces="lr")
+            return
         if not r["open"]:
             road = self.deck
             self.beam("concrete", s0, s1, o0, o1, lambda s: road(s), lambda s: road(s) + r["high"], step=3)
@@ -241,12 +279,20 @@ class Bridge:
         """The arch that carries what stands there, also at the very end of a half one."""
         return next((r for r in self.arches if r["s"][0] < s < r["s"][-1] or any(abs(s - r["s"][k]) < 0.01 for k in r["free"])), None)
 
+    def hangs(self, s):
+        """Metres from the road down to the lower side of what carries it, where a column takes it."""
+        d = self.plan["deck"]
+        return float(self.beams(s)) if d.get("box") else d["beams"][2]
+
     def bents(self):
-        c, d = self.plan["column"], self.plan["deck"]
-        for s in self.plan["bents"]:
+        c = self.plan.get("column")
+        if self.plan.get("bents") and (box := self.plan["deck"].get("box")) and c["at"] + c["across"] / 2 > box["half"][1] + 0.05: raise ValueError("its columns stand beside its girder and not below it")
+        for s in self.plan.get("bents", []):
             on = self.arch_below(s)
             a, b = s - c["along"] / 2, s + c["along"] / 2
-            high = float(self.deck(s)) - d["beams"][2] + 0.05
+            # A girder that is deepest there is higher over the edges of the column, which goes up into it.
+            under = np.linspace(a - 0.22, b + 0.22, 9) if self.plan["deck"].get("box") else [s]
+            high = max(float(self.deck(v)) - self.hangs(v) for v in under) + 0.05
             foot = float(np.interp([a, b], on["s"], on["y"]).min()) - 0.3 if on else min(self.bottom(a, b, k - 0.6, k + 0.6) for k in (-c["at"], c["at"]))
             if high - foot < 0.4: continue
             for side in (-1, 1):
@@ -294,14 +340,15 @@ class Bridge:
             edge, back = p.get("panel", (0, 0))
             low, m = self.bottom(a, b, -out, out), (a + b) / 2
             # Up into the beams, however high those are arched there.
-            top = lambda s: self.deck(s) - self.plan["deck"]["beams"][2] + self.plan["deck"].get("arched", 0) + 0.02
+            box = "box" in self.plan["deck"]
+            top = (lambda s: self.deck(s) - self.beams(s) + 0.05) if box else lambda s: self.deck(s) - self.plan["deck"]["beams"][2] + self.plan["deck"].get("arched", 0) + 0.02
             for side in (-1, 1):
                 o0, o1 = sorted((side * inner, side * (out - back)))
-                self.beam("concrete", a, b, o0, o1, low, top, step=99)
+                self.beam("concrete", a, b, o0, o1, low, top, step=1.0 if box else 99)
                 o0, o1 = sorted((side * (out - back - 0.02), side * out))
                 for s0, s1 in ((a, a + edge), (b - edge, b)) if back else ():
                     self.beam("concrete", s0, s1, o0, o1, low, top, step=99)
-            y = float(self.deck(m)) - self.plan["deck"]["beams"][2]
+            y = float(top(m)) if box else float(self.deck(m)) - self.plan["deck"]["beams"][2]
             while p.get("ties") and y > low + 1:
                 self.beam("concrete", m - (b - a) / 4, m + (b - a) / 4, -inner, inner, y - 0.5, y, ends=True, faces="tb")
                 y -= p["ties"]
@@ -330,8 +377,8 @@ class Bridge:
                 self.post("concrete", a - 0.1, b + 0.1, o0, o1, top - 0.25, top + 0.05)
             # The wall between, set back, with an opening under the road.
             m, w = (a + b) / 2, t["wall"]
-            self.beam("concrete", m - w, m + w, -t["in"] - 0.1, t["in"] + 0.1, low, float(self.deck(m)) - self.plan["deck"]["beams"][2] - 3.2, faces="t")
-            self.beam("concrete", m - w, m + w, -t["in"] - 0.1, t["in"] + 0.1, float(self.deck(m)) - self.plan["deck"]["beams"][2] - 0.9, float(self.deck(m)) - 0.4, faces="b")
+            self.beam("concrete", m - w, m + w, -t["in"] - 0.1, t["in"] + 0.1, low, float(self.deck(m)) - self.hangs(m) - 3.2, faces="t")
+            self.beam("concrete", m - w, m + w, -t["in"] - 0.1, t["in"] + 0.1, float(self.deck(m)) - self.hangs(m) - 0.9, float(self.deck(m)) - 0.4, faces="b")
 
     def abutments(self):
         edge = self.plan["deck"]["edge"]
@@ -375,12 +422,12 @@ def made_here(out):
     return [p for name in ("bridge.json", *(n for n in book["pieces"] if re.fullmatch(r"piece_\d+\.glb\.bin", str(n)))) if (p := out / name).is_file()]
 
 
-def build(plan, folder, town, out):
+def build(plan, folder, town, out, kind=None):
     folder, town, out = Path(folder), Path(town), Path(out)
     changes = folder / "changes.json"
     streets = Map(folder / "map.osm", json.loads(changes.read_text()) if changes.exists() else None)
     streets.place(json.loads((folder / "map.json").read_text())["box"])
-    made = Bridge(plan, LineString(streets.line(plan["way"])), *grids(town)).make()
+    made = (kind or Bridge)(plan, LineString(streets.line(plan["way"])), *grids(town)).make()
     out.parent.mkdir(parents=True, exist_ok=True)
     # Beside its place until it is whole. Nothing goes but what an earlier bridge there says is its own.
     target, out = out, Path(tempfile.mkdtemp(prefix="bridge", dir=out.parent))

@@ -63,6 +63,7 @@ func run() -> void:
 		quit(1 if failed else 0)
 		return
 	for name in OS.get_cmdline_user_args().slice(1): soon(work.path_join(name))
+	await ranges(work.path_join("road_south"))
 	for name in OS.get_cmdline_user_args().slice(1): await over(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA ONWARD OK")
 	quit(1 if failed else 0)
@@ -127,6 +128,38 @@ func ending(folder: String) -> void:
 	one.end_at(int(known.side))
 	expect(one.houses == null and one.town.without.is_empty(), "Neither the houses nor those of the town are there")
 	road.free()
+	# Hills that cannot be read: the next nearest have to do, and later on others still come.
+	road = _with_hills(folder, "broken_far")
+	expect(road.start("one", Vector3.ZERO) and road.hills != null and road.hills.position != Vector3.ZERO, "One bad sheet, and there are no hills")
+	road.free()
+	# So do those whose frame is none, or that lack one.
+	var whole: Dictionary = read(folder.path_join("far.json"))
+	DirAccess.copy_absolute(folder.path_join("far.webp"), folder.path_join("odd_far.webp"))
+	for frame in [[], [0, 0, 0, 100], [0, 0, "wide", 100], null, {}]:
+		var odd := whole.duplicate()
+		odd.frame = frame
+		if frame == null: odd.erase("frame")
+		FileAccess.open(folder.path_join("odd_far.json"), FileAccess.WRITE).store_string(JSON.stringify(odd))
+		road = _with_hills(folder, "odd_far")
+		expect(road.start("one", Vector3.ZERO) and road.hills != null and road._all_hills.size() == 1, "Hills lie in a frame that is none: %s" % [frame])
+		road.free()
+	for less in ["columns", "file", "cell", "first"]:
+		var odd := whole.duplicate()
+		odd.erase(less)
+		FileAccess.open(folder.path_join("odd_far.json"), FileAccess.WRITE).store_string(JSON.stringify(odd))
+		road = _with_hills(folder, "odd_far")
+		expect(road.start("one", Vector3.ZERO) and road.hills != null and road._all_hills.size() == 1, "Hills without their %s" % less)
+		road.free()
+	road = _with_hills(folder, "broken_far")
+	road._all_hills = road._all_hills.slice(0, 1)
+	expect(road.start("one", Vector3.ZERO) and road.hills == null, "Hills out of nothing")
+	road._all_hills = [{"file": folder.path_join("far"), "at": [0, 0]}]
+	for i in 600:
+		road.follow(DT, Vector3.ZERO)
+		if road.hills: break
+		OS.delay_msec(1)
+	expect(road.hills != null and road.hills.visible, "They never come back")
+	road.free()
 
 
 # Whoever does not want to wait for the stretch after this one begins without it. It comes by itself, and not before it is whole.
@@ -154,6 +187,71 @@ func soon(folder: String) -> void:
 	road.fetch = 500.0
 	expect(road.start("one", at, 400.0) and road.stretches.size() == 2 and road.stretches.two.visible, "What is near is not there from the start")
 	road.free()
+
+
+# Hills end somewhere. The next ones come while one goes on, and until they are whole the old ones stay. A sheet that cannot be read is left out.
+func ranges(folder: String) -> void:
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "hills": [{"file": folder.path_join("far"), "at": [0, 0]}]}
+	root.add_child(road)
+	road.open(folder.path_join("road.json"), folder.path_join("stretches"))
+	road.hold = 50.0
+	expect(road.start("one", Vector3.ZERO) and road.hills.complete(), "It does not start")
+	var first = road.hills
+	var middle := Vector3(road.row("two").at[0], 0, road.row("two").at[1])
+	var frames := 0
+	var hidden := 0
+	while road.hills == first and frames < 3000:
+		road.follow(DT, middle)
+		if road._hills_new:
+			hidden += 1
+			expect(first.visible and not road._hills_new.visible, "Two sheets of hills in one place, or none")
+		frames += 1
+		await process_frame
+	expect(road.hills != first and hidden > 0 and road.hills.visible and road.hills.complete(), "The next hills do not come")
+	expect(road.hills.position == middle and road.hills.material.get_shader_parameter("gives") == 2 and road.hills.material.get_shader_parameter("photo_frame").x == middle.x - 1920.0, "They lie elsewhere: %s" % road.hills.position)
+	expect(not is_instance_valid(first) or first.is_queued_for_deletion(), "The old hills stay in memory")
+	# On the way to the next the world's zero may move.
+	road.follow(DT, Vector3.ZERO)
+	expect(road._hills_task >= 0, "Nobody fetches the first again")
+	expect(road.cross(middle), "Not into the second")
+	first = road.hills
+	for i in 3000:
+		road.follow(DT, -middle)
+		if road.hills != first: break
+		await process_frame
+	expect(road.hills != first and road.hills.position == -middle, "Hills that came while the zero moved lie at %s" % road.hills.position)
+	road.free()
+	# Whoever turns back, or begins anew, keeps the hills that are there, however far the others have come.
+	for go in 4:
+		road = _with_hills(folder, "far")
+		road.start("one", Vector3.ZERO)
+		first = road.hills
+		road.follow(DT, middle)
+		if go % 2: while road._hills_new == null: road.follow(DT, middle)
+		if go < 2: expect(road.start("one", Vector3.ZERO) and road._hills_task < 0, "What nobody wants is read on")
+		for i in 60:
+			road.follow(DT, Vector3.ZERO)
+			OS.delay_msec(1)
+		expect(road.hills == first and road._hills_new == null and road.hills.position == Vector3.ZERO, "Hills of elsewhere come after somebody has turned back (%d)" % go)
+		road.free()
+	# Freed at any moment while another thread reads them.
+	for go in 12:
+		road = _with_hills(folder, "far")
+		road.start("one", Vector3.ZERO)
+		road.follow(DT, middle)
+		expect(road._hills_task >= 0, "Nobody reads them")
+		OS.delay_usec(go * 400)
+		road.free()
+
+
+func _with_hills(folder: String, name: String) -> Node3D:
+	var out := Road.new()
+	out.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "hills": [{"file": folder.path_join(name), "at": [0, 0]}]}
+	root.add_child(out)
+	out.open(folder.path_join("road.json"), folder.path_join("stretches"))
+	out.hold = 50.0
+	return out
 
 
 func over(folder: String, plants: String) -> void:

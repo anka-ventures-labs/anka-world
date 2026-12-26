@@ -100,6 +100,13 @@ python3 -m tools.streets.crossings crossings.json FOLDER        # after straight
 
 It names arches and trusses and leaves them to you: they are what people come to see. An old bridge has often been drawn in the journal of its builders: lay that drawing over the laser points, and what the deck hides from above is known as well.
 
+**A road below a roof**, for the stones or the snow that slide over it, is `gallery.py`. It takes a plan much like a bridge's and writes the same files. Read the roof, its edge and the steps of its end walls off laser points: the ground model below it is often older than the roof, or
+has the roof as a hill. Give `growth.py` the same plan as `galleries`, or it plants a wood on it.
+
+```sh
+python3 -m tools.streets.gallery PLAN.json MAP_FOLDER TOWN OUT      # OUT is one more folder beside the bridges
+```
+
 `route.py` gives the line of a long road by its numbers, `{"CA 1": 1.0}`, for `tools/landscape/onward.py` to cut into stretches.
 
 ## What comes out
