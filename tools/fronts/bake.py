@@ -160,6 +160,8 @@ class Bake:
         if room < row.get("least", 0.6) * long:
             for one in row.get("short", []):
                 if length >= one["from"]: return self.layout(one, length, dice)
+            # What does not fit whole may fit in part: a shop window, where two of them and a door do not.
+            if len(turn) > 1 and self.styles.get("fewer"): return self.layout({**row, "repeat": turn[:-1]}, length, dice)
             return [(row.get("plain", "wall"), length)]
         count = max(1, round(room / long))
         by = room / (count * long)

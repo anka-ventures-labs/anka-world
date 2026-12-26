@@ -6,6 +6,8 @@ and half of them stand under trees. This takes every house of a map that tools/s
 plan.json, its files named from where the plan lies:
   map       the folder with map.osm, map.json and changes.json, as for tools/streets
   town      the folder that tools/streets made of it: its ground, its lanes and its buildings
+  outlines  instead of `map` and `town`, for a place that was not built by tools/streets: [{"id", "ring": [[x, z], ...]}] or a file of that, with `use`, `name` and `height` in metres where somebody
+            knows them. With it go `ground`, an .npz as tools/measuring/ground.py writes it, `frame`, as in its plan, and `streets`, [[[x, z], ...]], the lines that a house may face
   surveys   addresses of laser surveys as for tools/measuring/lidar.py, the best first. A house takes the first that has seen it
   points    where to keep what was fetched, a .npz. It is asked for once
   style     the styles, as for dress.py. `named` goes by the ids of the map
@@ -13,6 +15,8 @@ plan.json, its files named from where the plan lies:
   most      how high a house may stand over its lowest ground, 11 metres: what is higher is a tree beside it
   given     {ID: {"at": [x, z], "yaw", "parts": [...]}}: what somebody measured by hand, as massing.py would write it, with heights over the floor. It goes before everything, and stands just there, also where the outline went out of a road.
             An ID that the map has not is one more thing: `use` says what, and `over` how high it begins, such as the lantern on a tower
+  roofs     what roofs may be here, as in massing.py
+  wings     true: a house that bends is cut where it does, and each wing measured in its own frame. The others are named ID and a letter
   unseen    {"eave": 2.7, "rise": 1.3}: the house that is guessed where no survey saw a roof. A height that the map or the town knows goes before it
 
 What comes out is OUT, for addons/anka_world/fronts, with houses.json in it: besides what massing.py says, `base` is how high the floor of a house stands, `deep` how far the ground
@@ -50,6 +54,7 @@ ENOUGH = 30       # points of ground that say how a survey lies to our heights
 STEP = 1.1        # metres that a front may stand over its ground, for a few steps
 MOST = 11.0       # metres. Three storeys and a roof on a slope
 POOR = 1.5        # metres between a roof and its points. That is a tangle of boughs
+CLEAN = 0.9       # metres, for the nearest nine tenths of them. A tall house with a machine on its roof and a court is far off in a few places and right everywhere else, which boughs never are
 ROUND = 0.85      # of an outline: if circles fill so much of it, it is round
 EDGE = 0.5        # metres in from the walls: the laser sees the roof there, and not what lies below
 STANDS = 1.5      # metres over the ground beside it: lower than that is no roof
@@ -70,6 +75,26 @@ class Ground:
         w = self.what
         spots = [(np.asarray(z, float) - w["z"]) / w["cell"], (np.asarray(x, float) - w["x"]) / w["cell"]]
         return ndimage.map_coordinates(self.y, spots, order=1, mode="nearest")
+
+
+class Grid:
+    """The heights that tools/measuring/ground.py wrote, or anybody else on such a grid."""
+
+    def __init__(self, file):
+        with np.load(file) as d: self.y, self.at, self.step = d["height"].astype(float), d["at"].astype(float), float(d["step"])
+        if not np.isfinite(self.y).all(): raise SystemExit(f"{file} has holes")
+
+    def __call__(self, x, z): return ndimage.map_coordinates(self.y, [(np.asarray(z, float) - self.at[1]) / self.step, (np.asarray(x, float) - self.at[0]) / self.step], order=1, mode="nearest")
+
+
+class Frame:
+    """The degrees of a plan's `frame`, as streets.town.Plane has those of a map."""
+
+    def __init__(self, frame):
+        (lon, lat), (x, z), (self.east, self.north) = frame["at"], frame["is"], frame["metres"]
+        self.lon, self.lat = lon - x / self.east, lat + z / self.north
+
+    def metres(self, lon, lat): return ((lon - self.lon) * self.east, (self.lat - lat) * self.north)
 
 
 def fetched(plan, here, plane, rings):
@@ -173,7 +198,7 @@ def cylinders(circles, x=None, z=None, high=None, roof=None, eave=None, rise=0.0
     return {"at": np.round(at, 2).tolist(), "yaw": 0.0, "parts": parts, "blind": blind}
 
 
-def seen(ring, survey, ground, by, most):
+def seen(ring, survey, ground, by, most, roofs=massing.USUAL):
     """The house as this survey has it, its heights those of our own ground, or None. `by` is how far the house was moved since."""
     shape = Polygon(ring)
     middle = np.array(shape.centroid.coords[0])
@@ -197,7 +222,7 @@ def seen(ring, survey, ground, by, most):
     high = np.where(soil, 0.0, high - low)
     circles = rounds(edge)
     roof = ~soil & (high + low - ground(x + by[0], z + by[1]) > LOW)
-    one = cylinders(circles, x, z, high, roof) if circles else massing.house(edge, cKDTree(np.c_[x, z]), high)
+    one = cylinders(circles, x, z, high, roof) if circles else massing.house(edge, cKDTree(np.c_[x, z]), high, roofs=roofs)
     if not one: return None
     unseen = [one["parts"][k] for k in one.pop("blind", [])]
     # What stands higher than any house here is a tree, and what it hides is not known. Where it hides half of a house, neither is the house.
@@ -214,7 +239,9 @@ def seen(ring, survey, ground, by, most):
         left.append(massing.top_at(p, *own[here].T) - high[here])
     left = np.concatenate(left)
     one["off"] = round(math.sqrt(np.mean(left ** 2)), 2) if len(left) else 0.0
-    if not one["off"] <= POOR: return None
+    if not one["off"] <= POOR:
+        one["off"] = round(math.sqrt(np.mean(np.sort(left ** 2)[:math.ceil(0.9 * len(left))])), 2)
+        if not one["off"] <= CLEAN: return None
     under = max(fine, key=lambda p: area([p]))
     return {**one, "parts": [p if p in fine else {**p, "roof": "flat", "eave": under["eave"], "rise": 0.0, "way": 0} for p in one["parts"]], "from": low}
 
@@ -334,6 +361,16 @@ def settled(one, ground):
 
 def opened(plan, here):
     """What both ways of looking at it need: the surveys, the ground, the lanes, and every house as it stands on the map and as the laser saw it."""
+    if "outlines" in plan:
+        rows = plan["outlines"] if isinstance(plan["outlines"], list) else json.loads((here / plan["outlines"]).read_text())
+        out = []
+        for one in rows:
+            shape = max(polygons(Polygon(one["ring"]).buffer(0)), key=lambda p: p.area, default=None)
+            if shape is None: raise SystemExit(f"{one['id']} has no area")
+            high = one.get("height")
+            row = {"use": one.get("use", "yes"), "name": one.get("name", ""), "middle": np.round(shape.centroid.coords[0], 2).tolist(), "height": high, "known": "guess" if high is None else "height"}
+            out.append((row, str(one["id"]), np.array(shape.exterior.coords[:-1]), np.zeros(2)))
+        return fetched(plan, here, Frame(plan["frame"]), [r[2] for r in out]), Grid(here / plan["ground"]), [LineString(line) for line in plan.get("streets", [])], out
     source = json.loads((here / plan["map"] / "map.json").read_text())
     changes = here / plan["map"] / "changes.json"
     changes = json.loads(changes.read_text()) if changes.is_file() else {}
@@ -362,12 +399,15 @@ def shifts(plan, here):
 
 def make(plan, here):
     surveys, ground, lanes, rows = opened(plan, here)
+    if plan.get("wings"):
+        # The largest keeps the name, and what is known about it.
+        rows = [(row, name + "abcdefghijklmnop"[k - 1] * (k > 0), piece, by) for row, name, ring, by in rows for k, piece in enumerate([ring] if name in plan.get("given", {}) or rounds(np.asarray(ring)[:, :2]) else massing.wings(ring))]
     streets = shapely.STRtree(lanes)
-    out, blind, given = [], plan.get("unseen", {}), plan.get("given", {})
+    out, blind, given, roofs = [], plan.get("unseen", {}), plan.get("given", {}), massing.usual(plan)
     for name, one in given.items():
         if lost := {"at", "yaw", "parts"} - one.keys(): raise SystemExit(f"{name} is given without {', '.join(sorted(lost))}")
     for row, name, ring, by in rows:
-        one = given.get(name) and {**given[name], "off": 0.0} or next((o for o in (seen(ring, s, ground, by, plan.get("most", MOST)) for s in surveys) if o), None)
+        one = given.get(name) and {**given[name], "off": 0.0} or next((o for o in (seen(ring, s, ground, by, plan.get("most", MOST), roofs) for s in surveys) if o), None)
         known = one is not None or name in given
         if not known:
             # Heights of the town are those of a flat roof: half of ours lies under its eaves.
