@@ -397,6 +397,12 @@ func green_before(id: int, seconds: float) -> bool:
 	return t >= 0.0 and t < GREEN
 
 
+## What the light of that turn shows now, "green", "amber" or "red", for signals.gd. "" where there is none.
+func light(id: int) -> String:
+	if int(net.lanes[id].get("phase", -1)) < 0: return ""
+	return "green" if green(id) else ("amber" if green_before(id, AMBER) else "red")
+
+
 # May v go into the turn ahead? It asks for the whole way to the next place where it can stand, and holds
 # that until its tail is out. So nobody ever stops in the middle of a junction.
 func _grant(v: Dictionary, room: float) -> bool:
