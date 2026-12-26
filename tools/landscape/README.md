@@ -16,7 +16,7 @@ A stretch of road through hills or along a coast, out of surveys and photographs
 | | `crags.py`, after step 2 | The sheet of how high plants stand, without the bare tips of rock that it takes for trees |
 | | `falls.py`, before step 8 | The way of falling water, from the edge and the foot that a survey has: free fall or sliding on the drawn rock, its density, and where it runs off. `growth.py` keeps plants out of it with `falls`, and scrub and the floor of a wood off the beaches of the map with `beaches` |
 | 9 | `tools/planting/grow.py` | The plants themselves, from scanned leaves |
-| 10 | `far.py` | Hills out to 24 km and their colour from a satellite |
+| 10 | `far.py` | Hills out to 24 km and their colour from a satellite. Along a road `hills` in the plan of `onward.py` gives every fifth stretch or so a sheet of its own |
 | 11 | `shore.py` | Where the sea breaks and how open each stretch is to the swell, for `audio/coast_sound.gd` |
 | | `swell.py`, after step 5 | How the swell bends over that bed: how much later its crests come to each place than over deep water. The sea then breaks along a coast and not across it. Always for the whole road at once, or crests break off at the lines. Two seconds for 5 km, and 0.1 to 0.5 MB |
 | 12 | `tools/measuring/along.py` | The road pulled straight with a ruler along it, to read off what stands beside it, such as parked cars |

@@ -395,6 +395,9 @@ def judge(road):
         shutil.copytree(road.at / "stretches" / name, road.at / "broken" / name, ignore=shutil.ignore_patterns(less or "none"))
     known = {"side": 2 + side, "line": line, "gate": list(road.spot(line)), "bridge": list(road.spot(sum(DECK) / 2)), "houses": [list(road.spot(t, -30)) for t in HOUSES] + [list(road.spot(LONE - 5, 32))], "deck": float(road.bank(sum(DECK) / 2)), "sea": side == 1}
     (road.at / "known.json").write_text(json.dumps(known))
+    # The second of one road brings hills of its own.
+    if side == 1:
+        for name in ("far.bin", "far.json", "far.webp"): shutil.copy(road.at / name, road.at / "stretches/two" / name)
 
 
 def surveys():
@@ -412,6 +415,30 @@ def surveys():
             return [{"id": "photo", "bbox": [-1, -1, 2, 2], "properties": {"datetime": "2022-05-01T00:00:00Z"}, "assets": {"image": {"href": "https://it/photo.tif"}}}]
         return onward.plans(one, Plane(0.5, 0.5), [[0.5, 0.5 + t / 1e5] for t in range(-200, 201, 5)], {"style": {"growing": {}}, "water": 0.0}, ask).get("tops.json", {}).get("model")
     assert made("A_2010", "Z_2025") == ["sign:https://it/Z_2025_top.tif", "sign:https://it/A_2010_top.tif"] and made("A_2010") is None and made() is None, "rock is told by another survey than the plants"
+
+
+def ranges(folder):
+    """Hills that go on where the last ones end: which stretch brings a sheet of them, and its plans."""
+    rows = [{"id": f"s{k}", "at": [9984 * k, 1920 * k]} for k in range(8)]
+    assert onward.with_hills(rows) == ["s3", "s6"], onward.with_hills(rows)
+    assert onward.with_hills([{**r, "at": r["at"][::-1]} for r in rows]) == ["s3", "s6"] and onward.with_hills(rows[:3]) == [], "a road southwards is cut otherwise"
+    plane, asked = Plane(36.15, -121.66), []
+    one = {"id": "s3", "box": [plane.lat - 2600 / plane.north, plane.lon - 2944 / plane.east, plane.lat + 2600 / plane.north, plane.lon + 2944 / plane.east]}
+    def ask(kind, box, day):
+        asked.append((kind, day))
+        south, west, north, east = box
+        return [{"id": i, "bbox": b, "assets": {"visual": {"href": f"https://it/{i}.tif?key"}}} for i, b in
+                (("less", [west, south, west + 0.3 * (east - west), north]), ("most", [west + 0.2 * (east - west), south, east, north]), ("none", [0, 0, 1, 1]))]
+    out = onward.hills(one, plane, {"hills": {"day": "2024-05-03"}}, ask)
+    assert asked == [("sentinel-2-l2a", "2024-05-03")] and out["far_photo.json"]["photo"] == ["https://it/most.tif", "https://it/less.tif"], (asked, out["far_photo.json"])
+    assert [m[-8:-4] for m in out["far_ground.json"]["model"]] == ["w122"] * 2 and len(out["far_ground.json"]["model"]) == 2, out["far_ground.json"]["model"]
+    grid, area, near = out["far_ground.json"]["grid"], out["far_photo.json"]["area"], out["far.json"]["near"]["area"]
+    assert grid["at"][0] + (grid["size"][0] - 1) * grid["step"] == -grid["at"][0] and grid["at"][0] % onward.GRID == 0 and area["at"][0] == grid["at"][0] + 64 and near == [-2944, -2600, 5888, 5200], (grid, area, near)
+    try: onward.hills(one, plane, {"hills": {"day": "2024-05-04"}}, lambda *_: [])
+    except SystemExit as said: assert "no picture" in str(said)
+    else: raise AssertionError("hills without a colour")
+    # Whoever plans a road without them finds none of an earlier run.
+    assert not list(Path(folder).glob("*/sources/stretches/*/far*.json"))
 
 
 def bends():
@@ -504,4 +531,5 @@ if __name__ == "__main__":
         for side in (False, True): rims(folder / f"rims{back:d}{side:d}", back, side)
     judge(Road(folder / "road_south", 1, 41.0, -7.0, 40.0, "right"))
     judge(Road(folder / "road_east", 0, -23.0, 133.0, 1200.0, "left"))
+    ranges(folder)
     print("PASS two invented roads in stretches, with their bridges out of an inventory")

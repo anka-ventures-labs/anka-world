@@ -325,3 +325,5 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **Some walls are not a surface.** Stones a metre long, each of another colour, are things, and no picture that repeats looks like them. Lay them one by one, and let the scan be only the skin of each.
 - **A map can be younger than the ground.** A road that was moved after a landslide lies on the map where it is now, and in the survey where it was. Both are right, for their day. Ask of each source from when it is, look for the old road beside the new one, whose height is measured, and say what was
   moved since instead of bending the road to an old hill.
+- **Everything ends somewhere, also the background.** One sheet of hills did for the first eight places and ended below the ninth, where fog, sea and near slopes hid the edge from every picture that was looked at. What is made once for a whole world needs a number for how far it goes, and a tool that adds the
+  next before one gets there. A list kept by hand is the place where it will be forgotten.

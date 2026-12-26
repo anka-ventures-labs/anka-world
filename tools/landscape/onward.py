@@ -15,6 +15,8 @@ asked of anybody: a place in the list is enough. `sh rebuild.sh ID` of a place t
   style    {"ground": {}, "rules": {}, "roads": {}, "colour": {}, "growing": {}, "shore": {}, "houses": {}}: what goes into the plans of those tools for every stretch. A part that is missing is not planned
            "summers": 2 reads the yellow line out of so many summers of photographs, and not of the newest alone: trees that hide it in one may show it in the next, `older` in
            tools/streets/straighten.py. Each takes a minute or two to fetch. Give neighbours the same number, or they meet with a kink
+  hills    {"day": "2024-05-03"}: hills beyond the ground of the stretches, tools/landscape/far.py, in the colours that Sentinel-2 saw on a day with a clear sky. They end 24 km from their
+           middle, so wherever the road has come that far another sheet begins: far_ground.json, far_photo.json and far.json in that stretch's folder. The first stretch has its own
   water    height of still water
   build, game   where the steps leave their work and what the game reads, seen from OUT/ID: "../../../build/ID" and "../../../game/data/stretches/ID"
   each     {"ID": {"growing": {...}, ...}}: what differs in one stretch, laid over the style
@@ -47,6 +49,9 @@ ON = 500
 STAC = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 NAIP = "https://planetarycomputer.microsoft.com/api/sas/v1/token/naip"
 POINTS = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
+SPACE = "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-2-l2a"
+# Hills reach so far from their middle, a whole number of their cells, and the picture a cell less.
+REACH = 24064
 LASER = "https://planetarycomputer.microsoft.com/api/sas/v1/token/usgslidareuwest/usgs-3dep-cogs"
 
 
@@ -190,9 +195,9 @@ def cut(line, first, long, beside, names, more={}):
     return out, planes
 
 
-def sheets(collection, box, server=STAC):
+def sheets(collection, box, day=None, server=STAC):
     south, west, north, east = box
-    found, body = [], {"collections": [collection], "bbox": [west, south, east, north], "limit": 250}
+    found, body = [], {"collections": [collection], "bbox": [west, south, east, north], "limit": 250, **({"datetime": f"{day}T00:00:00Z/{day}T23:59:59Z"} if day else {})}
     request = urllib.request.Request(server, json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "Atum World map tool"})
     with urllib.request.urlopen(request, timeout=90) as answer: found = json.load(answer)["features"]
     return found
@@ -311,15 +316,49 @@ def plans(one, plane, line, plan, ask=sheets):
     return out
 
 
+def with_hills(made):
+    """The ids of those that bring a sheet of hills: the first, and whichever lies as far from the last such as that reaches."""
+    last, out = made[0], []
+    for one in made[1:]:
+        if max(abs(a - b) for a, b in zip(one["at"], last["at"])) >= REACH - GRID:
+            last = one
+            out.append(one["id"])
+    return out
+
+
+def hills(one, plane, plan, ask=sheets):
+    build, game = (plan.get(k, usual).replace("ID", one["id"]) for k, usual in (("build", "../../../build/ID"), ("game", "../../../game/data/stretches/ID")))
+    inner, day = REACH - GRID, plan["hills"]["day"]
+    box = [plane.lat - REACH / plane.north, plane.lon - REACH / plane.east, plane.lat + REACH / plane.north, plane.lon + REACH / plane.east]
+    frame = {"at": [plane.lon, plane.lat], "is": [0, 0], "metres": [plane.east, plane.north]}
+    found = sorted((f for f in ask("sentinel-2-l2a", box, day) if covers(box, f) > 0), key=lambda f: (-covers(box, f), f["id"]))
+    if not found: raise SystemExit(f"{one['id']}: Sentinel-2 took no picture of its hills on {day}")
+    photo = {"about": f"Sentinel-2, {day}, contains modified Copernicus Sentinel data {day[:4]}", "photo": [f["assets"]["visual"]["href"].split("?")[0] for f in found], "sign": SPACE,
+             "frame": frame, "area": {"at": [-inner, -inner], "size": [2 * inner, 2 * inner]}, "step": 20, "bands": [1, 2, 3]}
+    # The ground that is walked on, whose colours are the measure for the satellite's.
+    south, west, north, east = one["box"]
+    ax, az = round((west - plane.lon) * plane.east), round((plane.lat - north) * plane.north)
+    return {
+        "far_ground.json": {"about": "Hills out to 24 km, USGS 3DEP 1/3 arc second, public domain", "model": coarse(box), "frame": frame,
+                            "grid": {"at": [-REACH, -REACH], "step": GRID, "size": [2 * REACH // GRID + 1] * 2}, "else": -30},
+        "far_photo.json": photo,
+        "far.json": {"heights": build + "/far_ground.npz", "photo": build + "/far.png", "area": {"at": photo["area"]["at"]}, "step": photo["step"],
+                     "near": {"picture": game + "/ground.webp", "area": [ax, az, -2 * ax, -2 * az]}},
+    }
+
+
 def onward(plan, out, count=None, ask=sheets):
     names, more = plan["names"][:count], plan.get("more", {})
     if lost := set(more) - set(plan["names"]): raise SystemExit(f"`more` names {', '.join(sorted(lost))}, which is no stretch after the first")
     made, planes = cut([tuple(p) for p in plan["line"]], plan["first"], plan.get("long", 3840), plan.get("beside", [1152, 1408]), names, {k: v for k, v in more.items() if k in names})
+    far = with_hills(made) if "hills" in plan else []
     for one, plane in zip(made[1:], planes[1:]):
         folder = out / one["id"]
         files = plans(one, plane, plan["line"], plan, ask)
+        if one["id"] in far: files.update(hills(one, plane, plan, ask))
         # Left from an earlier run it would be the surface of another survey.
-        if "tops.json" not in files: (folder / "tops.json").unlink(missing_ok=True)
+        for name in ("tops.json", "far_ground.json", "far_photo.json", "far.json"):
+            if name not in files: (folder / name).unlink(missing_ok=True)
         for name, what in files.items():
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             (folder / name).write_text(json.dumps(what, ensure_ascii=False, indent=1) + "\n")

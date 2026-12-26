@@ -62,6 +62,7 @@ func run() -> void:
 		quit(1 if failed else 0)
 		return
 	for name in OS.get_cmdline_user_args().slice(1): soon(work.path_join(name))
+	await ranges(work.path_join("road_south"))
 	for name in OS.get_cmdline_user_args().slice(1): await over(work.path_join(name), work.path_join("planting/plants"))
 	if failed == 0: print("ANKA ONWARD OK")
 	quit(1 if failed else 0)
@@ -120,6 +121,51 @@ func soon(folder: String) -> void:
 	road.open(folder.path_join("road.json"), folder.path_join("stretches"))
 	road.fetch = 500.0
 	expect(road.start("one", at, 400.0) and road.stretches.size() == 2 and road.stretches.two.visible, "What is near is not there from the start")
+	road.free()
+
+
+# Hills end somewhere. The next ones come while one goes on, and until they are whole the old ones stay. A sheet that cannot be read is left out.
+func ranges(folder: String) -> void:
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "hills": [{"file": folder.path_join("far"), "at": [0, 0]}]}
+	root.add_child(road)
+	road.open(folder.path_join("road.json"), folder.path_join("stretches"))
+	road.hold = 50.0
+	expect(road.start("one", Vector3.ZERO) and road.hills.complete(), "It does not start")
+	var first = road.hills
+	var middle := Vector3(road.row("two").at[0], 0, road.row("two").at[1])
+	var frames := 0
+	var hidden := 0
+	while road.hills == first and frames < 3000:
+		road.follow(DT, middle)
+		if road._hills_new:
+			hidden += 1
+			expect(first.visible and not road._hills_new.visible, "Two sheets of hills in one place, or none")
+		frames += 1
+		await process_frame
+	expect(road.hills != first and hidden > 0 and road.hills.visible and road.hills.complete(), "The next hills do not come")
+	expect(road.hills.position == middle and road.hills.material.get_shader_parameter("gives") == 2 and road.hills.material.get_shader_parameter("photo_frame").x == middle.x - 1920.0, "They lie elsewhere: %s" % road.hills.position)
+	expect(first.is_queued_for_deletion() or not is_instance_valid(first), "The old hills stay in memory")
+	# On the way to the next the world's zero may move.
+	road.follow(DT, Vector3.ZERO)
+	expect(road._hills_task >= 0, "Nobody fetches the first again")
+	expect(road.cross(middle), "Not into the second")
+	first = road.hills
+	for i in 3000:
+		road.follow(DT, -middle)
+		if road.hills != first: break
+		await process_frame
+	expect(road.hills != first and road.hills.position == -middle, "Hills that came while the zero moved lie at %s" % road.hills.position)
+	road.free()
+	# Freed while they are read.
+	road = Road.new()
+	road.look = {"scans": Scans.new(), "ground": {"plants": "a", "soil": "b", "rock": "c", "cliff": "d"}, "hills": [{"file": folder.path_join("far"), "at": [0, 0]}]}
+	root.add_child(road)
+	road.open(folder.path_join("road.json"), folder.path_join("stretches"))
+	road.hold = 50.0
+	road.start("one", Vector3.ZERO)
+	road.follow(DT, middle)
+	expect(road._hills_task >= 0, "Nobody reads them")
 	road.free()
 
 
