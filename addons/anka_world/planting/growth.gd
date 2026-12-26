@@ -75,6 +75,14 @@ func open(path: String, ground: Object) -> bool:
 func ground() -> Rect2: return Rect2(_at - Vector2.ONE * _step * 0.5, Vector2(_columns, _rows) * _step)
 
 
+## From the first tree to the last, whether or not there is any scrub.
+func span() -> Rect2:
+	if _blocks.is_empty(): return Rect2()
+	var out := Rect2(Vector2(_blocks.keys()[0]) * BLOCK, Vector2.ONE * BLOCK)
+	for key: Vector2i in _blocks: out = out.merge(Rect2(Vector2(key) * BLOCK, Vector2.ONE * BLOCK))
+	return out
+
+
 ## How high the scrub stands there, in metres.
 func height(x: float, z: float) -> float:
 	var i := floori((x - _at.x) / _step + 0.5)
