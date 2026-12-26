@@ -16,9 +16,10 @@ plan.json:
            "meets": [{"sheet": other, "along": [a, b], "out": [a, b], "taper": 1}]   comes down to another one there: a dropped kerb. It is wholly the other at the first `out`
            "copies": other, "by": 0.12   another one, higher by so much, instead of a fit
            "level": 0   as high as the line all over, or by so much more
-  areas    [{"finish", "sheet", "outline": [[along, out], ...], "drive": true, "walk": true}]
+  areas    [{"finish", "sheet", "outline": [[along, out], ...], "holes": [[[along, out], ...], ...], "drive": true, "walk": true}]
   faces    [{"finish", "line": [[along, out], ...], "top": sheet, "bottom": sheet or metres below}]   upright, seen from the left of its line on a plan with along to the right and out up
   rows     [{"along": first line, "pitch", "count", "out": [a, b], "lean": metres along per metre out, "nose": "in" or "out", "sheet", "paint": "white", "closed": [stalls that nobody parks in]}]
+           or {"across": first line out, "pitch", "count", "along": [a, b], "lean": metres out per metre along, "nose": "on" or "back" along the line, ...} for stalls that lie along the road.
            Its lines are painted, and each stall stands in lot.json with the slope of its ground
   marks    [{"paint", "sheet", and one of
             "line": [[along, out], ...], "width": 0.1, "dash": [on, off]
@@ -336,6 +337,15 @@ def painted(mark):
 
 def stalls(row):
     """(middle, way of the nose) of each stall and the lines between them."""
+    if "across" in row:
+        # The same row with the two ways exchanged.
+        if row.get("nose", "on") not in ("on", "back"):
+            raise SystemExit("A row across has its noses on or back")
+        turned_ = {k: v for k, v in row.items() if k != "across"} | {"along": row["across"], "out": row["along"], "nose": "out" if row.get("nose", "on") == "on" else "in"}
+        middles, nose, lines = stalls(turned_)
+        return [(s, d) for d, s in middles], nose[::-1], [[point[::-1] for point in line] for line in lines]
+    if row.get("nose", "out") not in ("in", "out"):
+        raise SystemExit("A row has its noses in or out")
     (a, b), lean = row["out"], row.get("lean", 0.0)
     nose = 1 if row.get("nose", "out") == "out" else -1
     lines = [[[row["along"] + i * row["pitch"], a], [row["along"] + i * row["pitch"] + lean * (b - a), b]] for i in range(row["count"] + 1)]
@@ -419,7 +429,7 @@ def make(plan, fitted, folder=Path(".")):
     sheets = Sheets(plan, fitted)
     stains = Tone(plan["tone"], folder) if "tone" in plan else None
     grain = plan.get("grain", [1.0, 0.7])
-    shapes = [Polygon(a["outline"]) for a in plan["areas"]]
+    shapes = [Polygon(a["outline"], a.get("holes", [])) for a in plan["areas"]]
     for area, shape in zip(plan["areas"], shapes):
         if not shape.is_valid or shape.area < 0.01:
             raise SystemExit(f"The outline of an area of {area['finish']} crosses itself")
@@ -446,8 +456,13 @@ def make(plan, fitted, folder=Path(".")):
         turn = np.cross(at[faces[:, 1]] - at[faces[:, 0]], at[faces[:, 2]] - at[faces[:, 0]])
         if not np.isfinite(at).all():
             raise SystemExit(f"{finish} has no height or place somewhere")
-        if kind != "face" and turn[:, 1].min() < -1e-6:
-            raise SystemExit(f"{finish} reaches past the middle of a bend, where the ground would fold over")
+        if kind != "face":
+            # Corners in one line on the plan are not quite in one line round a bend: such a needle may come out turned over, and is left out. Anything wider is a fold.
+            over = turn[:, 1] < 0
+            longest = np.max([np.linalg.norm(at[faces[:, i]] - at[faces[:, i - 1]], axis=1) for i in range(3)], axis=0)
+            if (turn[over, 1] < -0.002 * longest[over]).any():
+                raise SystemExit(f"{finish} reaches past the middle of a bend, where the ground would fold over")
+            faces, turn = faces[~over], turn[~over]
         normal = np.zeros_like(at)
         for i in range(3):
             np.add.at(normal, faces[:, i], turn)

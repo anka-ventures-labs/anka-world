@@ -1015,3 +1015,9 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `tests/fronts.py` hangs names along an invented road; `tests/anka_fronts.gd` has the lamps of a brick row and a glass block; `tests/anka_glow_views.gd` needs a screen and compares lamps with panes, of homes, shops and houses with dark storeys: 422 of 426 agree, and on the whole panes show 0.96 to 1.07 of what the lamps are given.
 - A review found what the first tests had not: shops on a slope beside a lower house had no lamp, storeys that are dark from end to end had theirs, lamps stood before glass that is set back, and new ones were made all day after the first night. Each has its test now. Asking the wider test showed homes with one lamp under the ceiling at 2.7 times their brightness.
 - Stays out: the names and styles of a place. `architecture/window_light.gd` goes on for buildings with windows of their own.
+
+## Yards along a street · 26 December 2026
+
+`tools/streets/yards.py` turns yards that were sketched over an aerial photograph into a plan for `lot.py`: it takes the houses, the hill and the trees out of them, leads their entrances down to the
+road, sets a low wall where a yard was dug into the hill, and keeps only the stalls in which a car has room. `lot.py` also lays stalls along the road (`across`) and areas with holes. `lot.gd` stays quick
+when its ground is many yards in a row.

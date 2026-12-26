@@ -33,6 +33,7 @@ var _meshes: Array = []
 var _drawn: Array[Node] = []
 var _rings := {}
 var _boxes := {}
+var _round := {}
 
 
 ## False if there is nothing to read. Whatever lay here before goes.
@@ -62,12 +63,16 @@ func read(path: String) -> bool:
 	_ground.create_from_faces(soil)
 	for which in ["walk", "drive", "ground"]:
 		_rings[which] = []
+		_round[which] = []
 		var box := Rect2()
 		for ring in plan[which]:
 			var points := PackedVector2Array()
 			for p in ring: points.append(Vector2(p[0], p[1]))
 			_rings[which].append(points)
-			for p in points: box = Rect2(p, Vector2.ZERO) if box == Rect2() else box.expand(p)
+			var own := Rect2(points[0], Vector2.ZERO)
+			for p in points: own = own.expand(p)
+			_round[which].append(own.grow(0.01))
+			box = own if box == Rect2() else box.merge(own)
 		_boxes[which] = box
 	stalls = plan.stalls
 	things = plan.get("things", [])
@@ -181,12 +186,15 @@ func drives(x: float, z: float, radius := 0.0) -> bool:
 func _inside(which: String, at: Vector2, radius: float) -> bool:
 	if not _boxes.has(which) or not _boxes[which].has_point(at): return false
 	var odd := false
-	for ring: PackedVector2Array in _rings[which]:
-		if Geometry2D.is_point_in_polygon(at, ring): odd = not odd
+	# Along a whole street there are many yards, and a point lies near one of them at most.
+	for k in _rings[which].size():
+		if _round[which][k].has_point(at) and Geometry2D.is_point_in_polygon(at, _rings[which][k]): odd = not odd
 	# The outline is a little wider than what is drawn, and rounder.
 	if not odd or is_nan(height(at.x, at.y)): return false
 	if radius <= 0.0: return true
-	for ring: PackedVector2Array in _rings[which]:
+	for k in _rings[which].size():
+		if not _round[which][k].grow(radius).has_point(at): continue
+		var ring: PackedVector2Array = _rings[which][k]
 		var from := ring[ring.size() - 1]
 		for to in ring:
 			if Geometry2D.get_closest_point_to_segment(at, from, to).distance_squared_to(at) < radius * radius: return false
