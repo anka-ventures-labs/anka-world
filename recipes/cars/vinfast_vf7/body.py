@@ -7,8 +7,11 @@ from shapely.ops import unary_union
 from shapely import affinity
 from flatmap import *
 from vehicles import wheels
+import assembly
 from vehicles.shapes import ease,even,face,grid,join,lerp,nrm,oval,skin,arc
-H=Heap(); folds()
+H=Heap()
+assembly.platform(H)
+folds()
 B,HD,WS,RF,SG=[Skin(SK[n]) for n in('band','bonnet','screen','roof','side')]
 UB,VB=B.F.pu[-1],B.F.pv[-1]
 def cut(s,part,fin,poly,mirror=True,dark='black',**k):
@@ -25,7 +28,7 @@ clean=lambda q,lo=.004:q[q[:,0]>lo]
 poly=lambda q:panels.big(sg.Polygon(q).buffer(0))
 loop=lambda q,sh=30:poly(panels.curve(q,sh,closed=True))
 line=lambda q,sh=40:panels.curve(q,sh)
-CAP=dict(gap=.0040,cell=.010); SIDE=dict(CAP,along=(FOLD['shoulder'],FOLD['handle line']))  # finer than the folds: a fold narrower than the triangles on it comes out ragged
+CAP=dict(gap=.0035,cell=.010,radius=.0018,depth=.011); SIDE=dict(CAP,along=(FOLD['shoulder'],FOLD['handle line']))  # finer than the folds: a fold narrower than the triangles on it comes out ragged
 # ------------------------------------------------------------------ lines on the wall
 tip=f3(B,X3['sl_l']*[-1,1,1]); tail=f3(B,X3['tl_l']*[-1,1,1])
 sb=clean(B.tr('stripB','far',40)); sb=np.vstack([[0,sb[0,1]-.001],sb,tip])
@@ -78,9 +81,12 @@ xf=float(bon[len(bon)//2,0]); flank=between(xf,bon,VB,.6); print('flank',round(f
 def handle(v,o,q): return loop(B.lay(v,[(o[0]+x,o[1]+y) for x,y in q]),25).buffer(.0005)
 hF=handle('g7',(1600,980),[(222,545),(235,522),(345,517),(375,502),(396,502),(410,522),(400,539),(300,542)])
 hR=handle('g7',(2500,980),[(180,512),(192,490),(305,485),(335,468),(355,470),(375,490),(362,508),(270,511)])
-dF=pick(R(.905,.8,-.3)); dR=pick(R(.905,.8,.7))
+doors = panels.regions(LN, {"front": f3(B, (.905,.8,-.3)), "rear": f3(B, (.905,.8,.7))})
+dF, dR = doors["front"], doors["rear"]
 for part,d,h in(('door-fr',dF,hF),('body',dR,hR)):
-    cut(B,part,'paint',d.difference(h),**SIDE); cut(B,part,'paint',h,gap=.0030,inset=.0005); back(B,part,d)
+    cut(B,part,'paint',d.difference(h),**SIDE)
+    cut(B,part,'paint',h,gap=.0024,inset=.0008,radius=.0011,depth=.006,step=.003)
+    back(B,part,d)
 quart=pick(R(.80,1.12,1.70)); cut(B,'body','paint',quart,**SIDE); back(B,'body',quart)
 corn=pick(R(.70,.95,2.09)); lampC=loop(clampO,50); cut(B,'body','paint',corn.difference(lampC),**SIDE); back(B,'body',corn.difference(lampC.buffer(-.004)))
 gate=between(UB-.35,panelT,sRC); cut(B,'body','paint',gate,**SIDE); back(B,'body',gate)
@@ -101,8 +107,8 @@ s8=B.lay('g8',[(1400+x/.85,850+y/.85) for x,y in[(70,503),(120,520),(170,530),(1
 bowl=lambda deep,edge=.02:(lambda q,g=opening:deep*ease(np.clip(shapely.distance(shapely.points(q),g.boundary)/edge,0,1))+.004)
 low=B.lay('far',[(900+x/.6,850+y/.6) for x,y in[(1235,834),(1430,777),(1440,777),(1440,990),(1200,990),(1200,834)]]); lowP=poly(low)
 upP=opening.difference(lowP); loP=opening.intersection(lowP)
-cut(B,'body','black',upP,gap=.001,inset=lambda q:.045*ease(np.clip(shapely.distance(shapely.points(q),upP.boundary)/.03,0,1))+.006,cell=.005,step=.004)
-cut(B,'body','black',loP,gap=.001,inset=lambda q:.030*ease(np.clip(shapely.distance(shapely.points(q),loP.boundary)/.035,0,1))+.004,cell=.005,step=.004)
+cut(B,'body','piano',upP,gap=.001,inset=lambda q:.045*ease(np.clip(shapely.distance(shapely.points(q),upP.boundary)/.03,0,1))+.006,cell=.005,step=.004)
+cut(B,'body','piano',loP,gap=.001,inset=lambda q:.030*ease(np.clip(shapely.distance(shapely.points(q),loP.boundary)/.035,0,1))+.004,cell=.005,step=.004)
 cut(B,'body','lens',upP,gap=.002,inset=.002,radius=.002,depth=.004)
 G=lambda q:B.lay("far'",resamp(A(Vf(q)),10))
 guide=poly(np.vstack([G([(112,536),(200,578),(300,622),(400,662),(440,686),(466,713),(468,745),(452,782),(418,842)]),G([(400,835),(434,775),(449,745),(446,722),(428,703),(390,683),(300,644),(200,600),(118,560)])]))
@@ -111,8 +117,18 @@ pc=np.array(poly(G([(190,640),(320,635),(330,700),(312,748),(196,744),(182,690)]
 pq=B.at(pc,-.030)[0]; n_=nrm(A([.18,.02,-1.])); xa=nrm(np.cross([0,1,0],-n_)); ya=np.cross(-n_,xa)
 def lampbox(q,h): return pq+q[:,:1]*(-xa)+q[:,1:2]*ya*1.+np.reshape(h,(-1,1))*n_
 rr=lambda a,b,r:sg.box(-a+r,-b+r,a-r,b-r).buffer(r,quad_segs=8)
-H.put('body','chrome',plate(rr(.053,.038,.026).difference(rr(.044,.030,.022)),lambda p,h:lampbox(p,h+.012),.030,.002,2))
-H.put('body','beam',plate(rr(.044,.030,.022),lambda p,h:lampbox(p,h+.004-1.2*(p**2).sum(1)),.004,.001,1,h=.008))
+assembly.projector(H, lampbox)
+# The lower recess has a gloss rim and a narrow bright return in g4/g5.
+# Work in the same unrolled coordinates as the lamp cut.
+lower = loP.buffer(-.004)
+rim = lower.difference(lower.buffer(-.004))
+cut(B, 'body', 'black', rim, gap=0, inset=.004, radius=.0007, depth=.006, step=.003)
+base_strip = rim.intersection(sg.box(0, 0, UB, lower.bounds[1]+.014))
+cut(B, 'body', 'alloy', base_strip, gap=0, inset=.002, radius=.0005, depth=.002, step=.002)
+# Short vertical vanes at the back of the opening, as seen head on in g4.
+for u in np.linspace(lower.bounds[0], lower.bounds[2], 7)[1:-1]:
+    vane = lower.buffer(-.015).intersection(sg.box(u-.002, 0, u+.002, VB))
+    cut(B, 'body', 'aero', vane, gap=0, inset=.020, radius=.0006, depth=.016, step=.003)
 # clear lamps of the tail: two bent light guides and two reversing fields behind one smoked cover
 cut(B,'body','black',lampC,gap=.001,inset=lambda q:.004+.026*ease(np.clip(shapely.distance(shapely.points(q),lampC.boundary)/.02,0,1)),cell=.008)
 cut(B,'body','smoke',lampC,gap=.002,inset=.002,radius=.002,depth=.004)
@@ -155,15 +171,15 @@ rb=even(A([(0,.292,-2.12),(.30,.291,-2.10),(.55,.302,-2.04),(.655,.316,-2.04),(.
 H.put('body','trim',face(skin([rb,r0,r1,r2,r3],[3,6,5,4]),(0,.3,-60)))
 # ------------------------------------------------------------------ black arches and the door's lower band
 def archlip(flat,zc,n=70):
-    P3=B.at(even(flat,n)); a=np.arctan2(P3[:,1]-.357,P3[:,2]-zc); top=np.clip(P3[:,0]+.012,.90,.945)
-    pol=lambda rad,x:np.stack([np.broadcast_to(x,n),.357+rad*np.sin(a),zc+rad*np.cos(a)],1)
+    P3=B.at(even(flat,n)); a=np.arctan2(P3[:,1]-GEAR.axle_height,P3[:,2]-zc); top=np.clip(P3[:,0]+.012,.90,.945)
+    pol=lambda rad,x:np.stack([np.broadcast_to(x,n),GEAR.axle_height+rad*np.sin(a),zc+rad*np.cos(a)],1)
     N=B.S.frame(*B.F.back(even(flat,n)))[2]
-    s0=P3+N*(-.0015); ri=np.full(n,.440)
+    s0=P3+N*(-.0015); ri=np.full(n,GEAR.arch_radius)
     m1=lerp(P3,pol(ri,top),.10)+N*.008; m2=lerp(P3,pol(ri,top),.45); m2[:,0]=np.maximum(m2[:,0]+.004,.6*P3[:,0]+.4*top+.004)
     e1=pol(ri+.012,top); e2=pol(ri,top-.006); e3=pol(ri+.002,top-.055)
     return [P3-N*.012,s0,m1,m2,e1,e2,e3]
 AF=np.vstack([archF,doorF[-1:]]) if archF[-1,1]>doorF[-1,1] else archF
-for fl_,zc in((archF,-1.42),(archR,1.42)):
+for fl_,zc in zip((archF, archR), GEAR.stations.values()):
     RL=archlip(ext(fl_,.0,.0),zc); H.put('body','black',face(skin(RL,[1,2,7,7,2,3]),(60,.9,zc)))
 dl=lambda q:B.at(q)
 cl=dl(ext(clad,.012,.01)); cl=resamp(cl,.005); cl=cl[np.linspace(0,len(cl)-1,120).astype(int)]
@@ -259,15 +275,12 @@ ur=lambda x,y,z:f3(RF,(x,y,z))
 ditch=RF.on(resamp(A([(.600,1.489,-.338),(.592,1.512,-.12),(.575,1.525,.2),(.552,1.531,.6),(.524,1.524,1.0),(.496,1.512,1.35),(.476,1.503,1.57)]),.05))
 seam=RF.on(np.vstack([[(0,1.517,1.535),(.25,1.513,1.545),(.45,1.505,1.568)],L3['hatchT'][np.argsort(-L3['hatchT'][:,1])]]))
 rfull=full(RF); UR,VR=RF.F.pu[-1],RF.F.pv[-1]
-RFc=panels.faces([A(rfull.exterior.coords),ext(ditch,.05,.0),ext(np.vstack([[0,seam[0,1]],seam]),0,.05)])
-from shapely.ops import unary_union
-spl=lambda *p:panels.face(RFc,ur(*p))
-lid=spl(.2,1.48,1.75); outer=spl(.62,1.50,.4); mid_=spl(.2,1.56,.4)
-gz0,gz1=ur(.2,1.55,-.24)[1],ur(.2,1.52,1.42)[1]
-pano=mid_.intersection(sg.box(-1,gz0,UR+1,gz1)).buffer(-.02).intersection(sg.box(-1,0,UR,VR)); pano=pano.union(affinity.scale(pano,-1,1,origin=(0,0))).buffer(0).buffer(-.03).buffer(.03).intersection(sg.box(0,0,UR,VR)); pano=panels.big(pano.union(sg.box(0,pano.bounds[1]+.0,.05,pano.bounds[3])))
-SP=clean(RF.tr('spoil','g9',30)); SP=SP[np.argsort(SP[:,0])]; lid=panels.big(lid.intersection(sg.Polygon(np.vstack([[0,0],[0,SP[0,1]],SP,[SP[-1,0]+.3,SP[-1,1]-.02],[3,0]])).buffer(0))); cut(RF,'body','paint',lid,**CAP); cut(RF,'body','paint',outer,gap=.004); cut(RF,'body','paint',mid_.difference(pano),gap=.004)
-cut(RF,'body','roof',pano,gap=.004,inset=.001,radius=.002,depth=.006)
-back(RF,'body',mid_.difference(pano.buffer(-.02)),inset=.014); back(RF,'body',lid.buffer(-.01),inset=.012); back(RF,'body',outer,inset=.016)
+SP = clean(RF.tr('spoil', 'g9', 30))
+SP = SP[np.argsort(SP[:,0])]
+hatch = sg.Polygon(np.vstack([[0,0], [0,SP[0,1]], SP, [SP[-1,0]+.3,SP[-1,1]-.02], [3,0]])).buffer(0)
+probes = dict(lid=ur(.2,1.48,1.75), side=ur(.62,1.50,.4), center=ur(.2,1.56,.4))
+assembly.canopy(H, RF, hatch, ext(ditch,.05), ext(np.vstack([[0,seam[0,1]],seam]),0,.05),
+                rfull, probes, (ur(.2,1.55,-.24)[1], ur(.2,1.52,1.42)[1]), cut, back, CAP)
 dc=RF.at(ext(ditch,.0,-.0),-.001); dc=resamp(dc,.02); H.put('body','trim',tube(dc,oval(.0085,.0035,10,3),up=(0,1,0)))
 fr=RF.at(np.c_[np.full(20,0),np.linspace(0,1,20)])
 
@@ -360,7 +373,7 @@ H.put('door-fr','black',plate(gp.buffer(.006),lambda p,h:MG(p,h-.001),.03,.003,3
 leg=even(A([(.915,1.135,-.625),(.900,1.110,-.655),(.872,1.075,-.705),(.848,1.045,-.742),(.836,1.030,-.758)]),24); H.put('door-fr','trim',tube(leg,np.stack([oval(.036+.010*k_,.017+.004*k_,28,3.4) for k_ in np.linspace(0,1,24)]),up=(1,.6,0)))
 MIR=[dict(part='door-f'+s,center=[k*.945,1.190,-.456],span=[.172,.086],yaw=k*11.3,tilt=-1.7,fov=26,toe=round(-k*.197,4)) for s,k in(('l',-1),('r',1))]
 # ------------------------------------------------------------------ wheels: traced from the rectified face of the left rear one; one casting for both sides
-Rr=.254+.0075; kp=Rr/.2662/1900; px=lambda q:A([((x-532.5)*kp,(532-y)*kp) for x,y in q])
+Rr=GEAR.rim_radius+.0075; kp=Rr/.2662/1900; px=lambda q:A([((x-532.5)*kp,(532-y)*kp) for x,y in q])
 rot=lambda p,i:affinity.rotate(p,72*i,origin=(0,0))
 annul=sg.Point(0,0).buffer(Rr-.0015,160).difference(sg.Point(0,0).buffer(Rr-.0135,160))
 barp=sg.Polygon(px([(463,620),(450,655),(466,780),(478,880),(490,985),(486,1015),(470,1030),(430,1040),(440,1062),(513,1066),(503,950),(492,850),(480,750),(470,650)])).buffer(0)
@@ -374,7 +387,7 @@ body_=body_.difference(unary_union(lug)); sdb=wheels.inside_by(body_)
 dish=lambda r:-np.interp(r,[0,.05,.10,.17,.22,.262],[.010,.012,.013,.009,.004,.0])
 web=sg.Point(0,0).buffer(Rr-.010,120).difference(sg.Point(0,0).buffer(.045,48)); sl=sg.Polygon(px([(566,130),(621,130),(592,236),(537,300),(530,266)])).buffer(-.002).buffer(.002)
 web=web.difference(unary_union([rot(sl,i) for i in range(5)]))
-FACEX=TRACK/2+.2032/2+.0085; YW=.358
+FACEX=TRACK/2+GEAR.rim_width/2+.0085; YW=GEAR.axle_height
 def wheel(part,s,z):
     turn=(lambda V:V*[1,1,-1]) if s>0 else (lambda V:V*[-1,1,1])     # outboard, up, to the right as seen from outside
     def put(fin,m,raw=False,p=part):
@@ -382,27 +395,22 @@ def wheel(part,s,z):
         if not raw: v,n_=v[:,[0,2,1]],n_[:,[0,2,1]]; f=f[:,::-1]
         v,n_=turn(v),turn(n_); f=f[:,::-1]
         H.put(p,fin,outw((v+[s*FACEX,YW,z],n_,f)),mirror=False)
+    assembly.fasteners(put, lug)
     put('black',wheels.relief(body_,lambda q:dish(np.hypot(*q.T))+.003*(1-np.exp(-np.maximum(sdb(q),-.001)/.003)),wall=.030,cell=.006))
     for g in getattr(bright,'geoms',[bright]): put('alloy',wheels.relief(g,lambda q:dish(np.hypot(*q.T))+.0042,wall=.0035,cell=.006,step=.005))
     put('aero',wheels.relief(web,lambda q:dish(np.hypot(*q.T))-.020-.006*np.sin(np.arctan2(q[:,1],q[:,0])*5+.6),wall=.012,cell=.008,step=.006))
     put('black',wheels.relief(sg.Point(0,0).buffer(.0305,40),lambda q:np.full(len(q),-.0055),wall=.010))
     vq=affinity.rotate(sg.Polygon(vR+[0,.049]),0,origin=(0,0)); vq=affinity.scale(vq,.42,.42,origin=(0,0)); put('chrome',wheels.relief(poly(A(vq.exterior.coords)),lambda q:np.full(len(q),-.004),wall=.002,cell=.004,step=.003))
     ax=lambda m:(m[0][:,[0,1,2]],m[1],m[2])
-    put('rim',wheels.barrel(Rr,.2032+.017),True); put('rubber',wheels.tyre(245,45,20,.2032,-(.2032/2+.0085)),True)
-    put('metal',wheels.disc(.170),True)
+    put('rim',wheels.barrel(Rr,GEAR.rim_width+.017),True); put('rubber',wheels.tyre(GEAR.section_mm,GEAR.aspect,GEAR.rim_inches,GEAR.rim_width,-(GEAR.rim_width/2+.0085)),True)
+    put('metal',wheels.disc(.170 if part.startswith('wheel-f') else .153),True)
 def outw(m):
     v,n,f=m; g=np.cross(v[f[:,1]]-v[f[:,0]],v[f[:,2]]-v[f[:,0]]); return (v,n,f) if np.einsum('ij,ij->',g,n[f[:,0]])>0 else (v,n,f[:,::-1])
 PIV={}
-for n_,z in(('f',-AXLE),('r',AXLE)):
+for n_,z in GEAR.stations.items():
     for sd_,s in(('r',1),('l',-1)): wheel(f'wheel-{n_}{sd_}',s,z)
-    PIV[n_]=(TRACK/2,YW,z)
+    PIV[n_]=GEAR.pivot(n_, 'r')
 H.put('hub-fr','caliper',(lambda m:(m[0]+[FACEX-.0,YW,-AXLE],m[1],m[2]))(wheels.caliper(mid=0.0)))
-# ------------------------------------------------------------------ wells and floor, plain and dark: invented
-for z in(-AXLE,AXLE):
-    t=np.linspace(-.16,np.pi+.16,48); G_=np.stack([np.c_[np.full(48,x),.357+r*np.sin(t),z+r*np.cos(t)] for r,x in((.442,.895),(.452,.88),(.455,.58),(.43,.55),(.10,.545))]); H.put('body','trim',face(grid(G_),(.75,.36,z)))
-FL=[(.845,-.99),(.845,1.0),(.55,1.01),(.55,1.80),(0,1.80),(0,-2.19),(.50,-2.10),(.66,-1.98),(.55,-1.88),(.55,-1.0)]
-H.put('body','trim',face(plate(sg.Polygon(FL),lambda p,h:np.c_[p[:,0],.215-np.reshape(h,-1),p[:,1]],.002,0,1),(0,-300,0)))
-H.put('body','trim',face(plate(sg.Polygon([(0,1.78),(.60,1.78),(.79,1.88),(.70,1.965),(.45,2.065),(0,2.125)]),lambda p,h:np.c_[p[:,0],.225+.055*np.clip((p[:,1]-1.78)/.35,0,1)-np.reshape(h,-1),p[:,1]],.002,0,1,h=.05),(0,-300,0)))
 # ------------------------------------------------------------------ what the game asks for
 def f_at(z,h=.35): q=SG.at(np.c_[np.linspace(0,SG.F.pu[-1],80),np.full(80,h)]); return np.interp(z,q[:,2],np.linspace(0,SG.F.pu[-1],80))
 def sinking():

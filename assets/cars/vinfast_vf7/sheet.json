@@ -93,7 +93,9 @@
  "finishes": {
   "paint": {
    "kind": "paint",
-   "rough": 0.42,
+   "rough": 0.38,
+   "coat_roughness": 0.105,
+   "gap": 0.26,
    "pigment": "#5a5f66",
    "metal": 0.55,
    "flake": 0.5
@@ -108,7 +110,8 @@
   },
   "roof": {
    "kind": "glass",
-   "passes": 0.05
+   "passes": 0.05,
+   "outside_specular": 0.54
   },
   "tint": {
    "kind": "glass",
@@ -116,27 +119,35 @@
   },
   "lens": {
    "kind": "glass",
-   "passes": 0.9,
+   "passes": 0.94,
+   "outside_specular": 0.27,
    "tint": "#ffffff",
    "lamp": true
   },
   "smoke": {
    "kind": "glass",
-   "passes": 0.74,
+   "passes": 0.64,
+   "outside_specular": 0.4,
    "tint": "#ffffff",
    "lamp": true
   },
+  "liner": {
+   "kind": "trim",
+   "pigment": "#242527",
+   "rough": 0.85,
+   "metal": 0.0
+  },
   "trim": {
    "kind": "trim",
-   "pigment": "#34373a",
-   "rough": 0.55,
+   "pigment": "#27282b",
+   "rough": 0.48,
    "metal": 0.0,
    "stipple": 0.6
   },
   "black": {
    "kind": "trim",
-   "pigment": "#060607",
-   "rough": 0.1,
+   "pigment": "#111214",
+   "rough": 0.21,
    "metal": 0.0
   },
   "piano": {
@@ -147,8 +158,8 @@
   },
   "rubber": {
    "kind": "trim",
-   "pigment": "#232221",
-   "rough": 0.86,
+   "pigment": "#2a2928",
+   "rough": 0.78,
    "metal": 0.0
   },
   "rim": {
@@ -171,9 +182,9 @@
   },
   "alloy": {
    "kind": "trim",
-   "pigment": "#b9b8b5",
-   "rough": 0.3,
-   "metal": 0.95
+   "pigment": "#dededb",
+   "rough": 0.25,
+   "metal": 0.82
   },
   "mirror": {
    "kind": "trim",
@@ -206,8 +217,10 @@
   },
   "beam": {
    "kind": "lamp",
-   "pigment": "#54575b",
-   "glow": "#f4f8ff"
+   "pigment": "#243442",
+   "glow": "#f4f8ff",
+   "rough": 0.1,
+   "metal": 0.55
   },
   "tail": {
    "kind": "lamp",
@@ -238,13 +251,15 @@
   },
   "turn-rl": {
    "kind": "lamp",
-   "pigment": "#e6e8ea",
-   "glow": "#ff7a10"
+   "pigment": "#a6a6a6",
+   "glow": "#ff7a10",
+   "metal": 0.35
   },
   "turn-rr": {
    "kind": "lamp",
-   "pigment": "#e6e8ea",
-   "glow": "#ff7a10"
+   "pigment": "#a6a6a6",
+   "glow": "#ff7a10",
+   "metal": 0.35
   },
   "pane-l": {
    "kind": "glass",
@@ -487,6 +502,77 @@
    "flake": 0.55
   }
  },
+ "plates": [
+  {
+   "center": [
+    0,
+    0.496,
+    -2.24
+   ],
+   "size": [
+    0.52,
+    0.11
+   ],
+   "tilt": 0.051,
+   "front": true
+  },
+  {
+   "center": [
+    0,
+    0.762,
+    2.2
+   ],
+   "size": [
+    0.52,
+    0.11
+   ],
+   "tilt": -0.175,
+   "front": false
+  }
+ ],
+ "size": [
+  4.545,
+  1.89,
+  1.6
+ ],
+ "ends": [
+  2.262,
+  2.292
+ ],
+ "lights": {
+  "own_turns": [
+   "f",
+   "r"
+  ],
+  "beam": {
+   "at": [
+    0,
+    0.66,
+    -2.32
+   ],
+   "reach": 26.0,
+   "low": 0.21
+  },
+  "glow": {
+   "front": [
+    0.74,
+    0.66,
+    -1.98
+   ],
+   "rear": [
+    0.8,
+    1.045,
+    2.02
+   ]
+  }
+ },
+ "driver": [
+  -0.375,
+  1.235,
+  0.16
+ ],
+ "share": 1.0,
+ "credit": "VinFast VF 7 Plus, measured in photographs by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_vf7. The name and the shape are VinFast's",
  "cabin": {
   "seats": [
    [
@@ -2217,76 +2303,5 @@
     }
    ]
   }
- },
- "plates": [
-  {
-   "center": [
-    0,
-    0.496,
-    -2.24
-   ],
-   "size": [
-    0.52,
-    0.11
-   ],
-   "tilt": 0.051,
-   "front": true
-  },
-  {
-   "center": [
-    0,
-    0.762,
-    2.2
-   ],
-   "size": [
-    0.52,
-    0.11
-   ],
-   "tilt": -0.175,
-   "front": false
-  }
- ],
- "size": [
-  4.545,
-  1.89,
-  1.6
- ],
- "ends": [
-  2.262,
-  2.293
- ],
- "lights": {
-  "own_turns": [
-   "f",
-   "r"
-  ],
-  "beam": {
-   "at": [
-    0,
-    0.66,
-    -2.32
-   ],
-   "reach": 26.0,
-   "low": 0.21
-  },
-  "glow": {
-   "front": [
-    0.74,
-    0.66,
-    -1.98
-   ],
-   "rear": [
-    0.8,
-    1.045,
-    2.02
-   ]
-  }
- },
- "driver": [
-  -0.375,
-  1.235,
-  0.16
- ],
- "share": 1.0,
- "credit": "VinFast VF 7 Plus, measured in photographs by Atum World, github.com/anka-ventures-labs/atum-world/tree/main/recipes/cars/vinfast_vf7. The name and the shape are VinFast's"
+ }
 }

@@ -13,6 +13,8 @@ uniform bool lined;
 uniform float wet : hint_range(0, 1);
 // How dark: as a gap of so many times 15 mm would be, half of it to each side. 0 draws nothing from afar but the dark lip.
 uniform float gap = .35;
+// Dry topcoat. Existing finishes retain the original sharp highlight.
+uniform float coat_roughness : hint_range(0, 1) = .03;
 varying vec3 at;
 
 void vertex() {
@@ -51,7 +53,7 @@ void fragment() {
 	// A shadow map cannot find a gap a few millimetres wide.
 	AO_LIGHT_AFFECT = 1. - smoothstep(.3, .7, open);
 	CLEARCOAT = smoothstep(.1, .5, open);
-	CLEARCOAT_ROUGHNESS = mix(.03, .015, wet);
+	CLEARCOAT_ROUGHNESS = mix(coat_roughness, .015, wet);
 	float bare = scraped(at);
 	if (bare > 0.) {
 		// Grey filler first, then metal.

@@ -11,6 +11,8 @@ uniform float passes : hint_range(0, 1) = .7;
 uniform vec2 ahead = vec2(-1000., 1.);
 uniform vec3 tint : source_color = vec3(.80, .90, .86);
 uniform float wet : hint_range(0, 1);
+// An outer lamp cover needs a different highlight from the windshield.
+uniform float outside_specular : hint_range(0, 1) = .72;
 // A side window sinks by `open` along its own curve: about this axis, which
 // runs along the car, in body metres (x, y), by `travel` radians.
 uniform float open : hint_range(0, 1);
@@ -57,7 +59,7 @@ void fragment() {
 	}
 	ALBEDO = tint * .004;
 	METALLIC = 0.;
-	SPECULAR = within ? .06 : .72;
+	SPECULAR = within ? .06 : outside_specular;
 	// Rough enough that the sun's highlight fits in a picture.
 	ROUGHNESS = within ? .3 : mix(.035, .06, wet);
 	ALPHA = clamp(1. - through + .15 * water.z, 0., 1.);

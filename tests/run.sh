@@ -206,6 +206,8 @@ fi
 if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, meshoptimizer' 2>/dev/null; then
   python3 tests/vehicle_tools.py
   python3 tests/vehicle_meshes.py
+  python3 tests/body_panels.py
+  python3 tests/vf7.py
   python3 tests/two_wheels.py "$work"
   python3 tests/adopt_car.py
   python3 tests/plates.py
@@ -248,6 +250,9 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL' 2>/dev/null; th
 else
   echo 'SKIP car parks: numpy, scipy, shapely, mapbox_earcut or Pillow is not installed'
 fi
+"${GODOT:-godot}" --headless --path . --quit-after 100 --script tests/vf7.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
+grep '^VF 7 RIG OK' "$log"
+if grep -q 'ERROR:' "$log"; then exit 1; fi
 "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_lot.gd >"$log" 2>&1 || { cat "$log"; exit 1; }
 grep '^ANKA LOT OK' "$log"
 if grep -q 'ERROR:' "$log"; then exit 1; fi

@@ -6,6 +6,7 @@ from vehicles import look
 from vehicles.photos import Camera
 R_=ctypes.CDLL('./ras.so').ras
 FIN=dict(piano=((.006,.006,.007),0,.0,1),paint=((.105,.115,.13),.55,.30,1),black=((.006,.006,.007),0,.0,1),trim=((.012,.012,.013),0,.6,.35),aero=((.010,.010,.011),0,.4,.5),rubber=((.017,.016,.016),0,.8,.2),alloy=((.55,.55,.53),1,.35,0),chrome=((.62,.63,.65),1,.05,0),rim=((.1,.1,.11),1,.4,0),metal=((.3,.3,.3),1,.4,0),caliper=((.05,.05,.05),0,.5,.4),mirror=((.9,.9,.9),1,0,0),drl=((.62,.64,.68),0,.2,1),beam=((.35,.37,.4),0,.1,1),tail=((.22,.01,.008),0,.1,1),brake=((.22,.01,.008),0,.1,1),reflector=((.2,.01,.008),0,.1,1),reverse=((.55,.56,.58),0,.2,1))
+FIN["liner"] = ((.015,.016,.018), 0., .85, .08)
 for k in('turn-fl','turn-fr','turn-rl','turn-rr'): FIN[k]=((.5,.5,.52),0,.2,1)
 GL=dict(windscreen=.75,rearscreen=.24,roof=.05,tint=.24,lens=.9,smoke=.45); GL['pane-l']=GL['pane-r']=.69
 def env(R,rough):

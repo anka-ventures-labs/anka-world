@@ -1352,3 +1352,10 @@ lamp surfaces on distance copies. Removed 4,538 collapsed triangles and 8,977 un
 Shared lamps now keep their running colour between flashes. The renderer distinguishes a dedicated
 stop lamp from a combined one and keeps secondary paint slots on Compatibility. See the vehicle READMEs
 for costs, limits and fixed views.
+
+## VF 7 benchmark · 26 December 2026
+
+Atum World gained wheel and steering clearance calculations, checks for distinct panel cuts and a depth
+sampler for exported meshes. Paint and glazing take per-finish settings with unchanged defaults.
+The VF 7 uses these tools for a fresh build from the photo measurements, with an undertray, wheel liners,
+an open panoramic roof, revised lamps and wheel details. Other vehicles retain their existing assets.

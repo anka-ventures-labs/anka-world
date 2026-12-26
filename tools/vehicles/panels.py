@@ -196,6 +196,47 @@ def faces(lines):
     return list(so.polygonize(so.unary_union([sg.LineString(l) for l in lines])))
 
 
+def crossing(guide, boundary, reach):
+    """Finish a measured cut at a specified seam in flat metres.
+
+    Only the last tangent can grow, and only to the first crossing. Go
+    slightly through the seam so polygonize sees a node even after rounding.
+    """
+    p = np.asarray(guide, float)
+    if len(p) < 2 or not np.isfinite(p).all() or not np.isfinite(reach) or reach <= 0:
+        raise ValueError("Expected a finite guide and positive extension limit")
+    delta = p[-1] - p[-min(4, len(p))]
+    length = np.linalg.norm(delta)
+    if length < 1e-8:
+        raise ValueError("Cut has no end tangent")
+    target = sg.LineString(boundary)
+    if sg.LineString(p).crosses(target):
+        return p
+    direction = delta / length
+    ray = sg.LineString([p[-1], p[-1] + reach * direction])
+    hit = ray.intersection(target)
+    if hit.is_empty or hit.geom_type not in ("Point", "MultiPoint"):
+        raise ValueError(f"No crossing within {reach:g} m")
+    distance = hit.distance(sg.Point(p[-1]))
+    extended = np.vstack([p, p[-1] + min(distance + 1e-5, reach) * direction])
+    if not sg.LineString(extended).crosses(target):
+        raise ValueError("Cut only touches the boundary")
+    return extended
+
+
+def regions(lines, seeds):
+    """Find one distinct region for each named probe on a divided sheet."""
+    pieces = faces(lines)
+    selected = {}
+    for name, point in seeds.items():
+        piece = face(pieces, point)
+        for other, previous in selected.items():
+            if piece is previous:
+                raise ValueError(f"{name} and {other} occupy the same panel. Check the seam endpoints.")
+        selected[name] = piece
+    return selected
+
+
 def face(F, *pts):
     """The face, or joined faces, holding the given points."""
     r = []

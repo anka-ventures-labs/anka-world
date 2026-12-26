@@ -3,6 +3,7 @@
     python3 -m tools.vehicles.far                          every vehicle in assets/, from the root of this repository. Some three minutes each
     python3 -m tools.vehicles.far assets/cars/model_y      one of them
         --mid 12000 --far 2500                             how many triangles, if not as LEVELS says
+        --far-limit 0.0003                               allowed simplification loss at the far distance only
         --kept FOLDER                                      keeps the skins there, and takes them from there while the vehicle has not changed
 
 Nothing has to be said for one vehicle or another. wrap.py casts it in one closed skin that wears what is seen of its finishes, and thin.c takes the edges out of that whose loss
@@ -329,8 +330,10 @@ def keep_lamps(made, whole, sheet):
     return out
 
 
-def main(path, levels={}, kept=None, said=print, fine=1):
+def main(path, levels={}, kept=None, said=print, fine=1, far_limit=None):
     """Writes the copies of the vehicle in that folder. levels: {"mid": triangles}, for others than LEVELS says. fine: a share of the points that a vehicle is asked at, enough for a small shape."""
+    if far_limit is not None and (not np.isfinite(far_limit) or far_limit <= 0):
+        raise ValueError("The far loss limit must be positive and finite")
     path = Path(path)
     whole, sheet, own = folder(path)
     size = sheet.get("size", [4])[0]
@@ -351,7 +354,8 @@ def main(path, levels={}, kept=None, said=print, fine=1):
     line = f"{path.name}: {sum(len(r[4]) for r in whole)} triangles"
     for level, most in {**usual, **levels}.items():
         loud, shine = worth(skin, sheet, MIRROR[group][level], LAMP[level])
-        a, b, t, k, lost = reduce(v, n, f, kind, seen, loud, shine, most, ENDS if level == "far" else 1)
+        opts = {"limit": far_limit} if level == "far" and far_limit is not None else {}
+        a, b, t, k, lost = reduce(v, n, f, kind, seen, loud, shine, most, ENDS if level == "far" else 1, **opts)
         a, b, t, k = corners(a, b, t, k, points, cell)
         b, s = fitted(a, b, t, k, points, cell, REACH[group], int(400000 * fine))
         jump = crumpled(a, b, t, k, points, REACH[group], shine)[1]
@@ -372,6 +376,7 @@ if __name__ == "__main__":
     a.add_argument("folders", nargs="*")
     a.add_argument("--mid", type=int)
     a.add_argument("--far", type=int)
+    a.add_argument("--far-limit", type=float)
     a.add_argument("--kept")
     a, old = a.parse_known_args()
     # It used to take a number and a dozen options for each vehicle.
@@ -379,4 +384,4 @@ if __name__ == "__main__":
     folders = [q for q in a.folders if Path(q, "sheet.json").exists()]
     if a.folders and not folders: raise SystemExit(f"No sheet.json in {a.folders[0]}")
     for one in folders or sorted(str(p.parent) for kind in ("cars", "bikes") for p in Path("assets", kind).glob("*/sheet.json")):
-        main(one, {k: q for k, q in (("mid", a.mid), ("far", a.far)) if q}, a.kept)
+        main(one, {k: q for k, q in (("mid", a.mid), ("far", a.far)) if q}, a.kept, far_limit=a.far_limit)

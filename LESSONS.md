@@ -85,6 +85,11 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
 - **What is drawn nearer than it is bends between its corners.** A far road squeezed toward the eye rose above its own cars, and only from far enough up. Give long pieces corners close together, and paint what lies on one plane in order instead of stacking it in steps.
 - **Move the eye before you call a backdrop done.** From where it was made everything fitted. From 8 m aside the painted skyline stood in front of the fields. Put a loud colour in place of the sky, and holes show themselves.
 
+- A painted roof covered the entire panoramic glass even though the glass node existed and the silhouette
+  matched the photographs. A roof channel stopped short of the hatch seam, so two probes selected the
+  same region. Require distinct regions, form the full inset before splitting at the centre, then cast rays
+  through the finished opening. Check just below the glass too. A black backing strip can hide there.
+
 ## Motion and feel
 
 - **Between two frames blend points, not a turn and a way.** Where a bone's turn is told about the feet, half a turn with half a way throws the hand aside: 22 cm here, unseen in still pictures of whole frames. Look between the frames too.

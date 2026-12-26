@@ -7,6 +7,31 @@ Two ways to a car folder that `addons/anka_world/vehicles/car.gd` opens:
 | The player's own: to sit in and look at from 30 cm | Measured from photographs, below | Days |
 | The others on the road | Somebody's openly licensed model, by `adopt.py` | A recipe of 40 lines, about an hour with choosing and looking |
 
+## Set out a body before fitting panels
+
+`datum.RunningGear` gives the axle stations, wheel pivots, rim and unloaded tyre radii in the car's frame.
+Use metres for dimensions except the tyre section (mm), aspect ratio (percent) and rim diameter (inches).
+Supply the height under load separately. Check measured hub marks with `check_marks` before fitting the shell.
+A mark on the outward wheel face fixes its height and station. Use an independent track measurement or estimate
+for its lateral position. `inner_wall(lock, margin)` gives the largest safe positive X at the inner wall of the
+right wheel housing. It sweeps the section and radius through the inside wheel's angle in radians about the hub.
+This is a static clearance check. Suspension travel, caster, steering offset and damage need separate checks.
+
+`panels.crossing(guide, boundary, reach)` extends a cut along its last tangent to the first crossing of the
+specified boundary, up to a distance in flat metres. Leave room for a 10 µm overrun. Use
+`panels.regions(lines, seeds)` to require distinct named pieces on the sheet. Two probes that pick the same
+piece fail the build. These checks work on flat guides such as a roof channel or door waist trim.
+They cannot detect an opaque piece added after cutting.
+
+Use `visibility.depth(vertices, faces, across, along, axis, sign)` to inspect exported geometry. It returns
+the largest signed depth at each grid point, negative infinity in empty space. Coordinates are the remaining
+axes in XYZ order. Rows follow the second coordinate. Both windings count. Work scales with triangle bounds
+overlapping samples, in tiles of 32 rows and up to 1,024 triangles. Use a local grid near the opening.
+Geometry between rays, material transparency and specular highlights still need a rendered check.
+Run `python3 tests/body_panels.py` for invented cases and `python3 tests/vf7.py` for the exported example.
+These checks run offline and add no draw calls. The shared paint and glazing shaders accept optional
+`coat_roughness` and `outside_specular` respectively. The defaults stay 0.03 and 0.72.
+
 ## Taking in somebody's model
 
 ```sh
@@ -112,6 +137,11 @@ the drawing's edges laid over the photograph. `GODOT` names the program.
 
 At run time `addons/anka_world/vehicles/bodywork.gd` reads the file and a data sheet
 that gives each finish its paint, cloth or glass and each part its pivot.
+
+The optional `--far-limit` sets how much simplification loss the most distant mesh can take
+before the reducer stops above its target. Default 0.0003 in the reducer's weighted error metric.
+It leaves the middle distance alone. A higher limit can remove thin trim or shift a lamp facet.
+Compare silhouettes and run `tests/vehicle_meshes.py` after changing it. The triangle budget remains a target.
 
 ## A cabin
 

@@ -25,8 +25,15 @@ with tempfile.TemporaryDirectory() as folder:
     pack.glb([lay_("body", "paint", 0.8, (0, 1, 0)), lay_("body", "engine", 0.4, (0, 1, 0)), lay_("body", "cover", 0.95, (0, 1, 0)), lay_("ball", "trim", 0.1, (0, 0.1, 1.5))], str(Path(folder) / "body.glb.bin"))
     looks = {"paint": {"kind": "paint"}, "engine": {"kind": "trim"}, "cover": {"kind": "glass", "lamp": True}, "trim": {"kind": "trim"}}
     (Path(folder) / "sheet.json").write_text(json.dumps({"finishes": looks, "size": [10, 2, 2]}))      # as large as a bus, for its grid is the coarsest
+    for bad in (0., -1., np.nan, np.inf):
+        try:
+            light_copy.main(folder, far_limit=bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid distant loss limit")
     with contextlib.redirect_stdout(io.StringIO()):
-        light_copy.main(folder, dict(mid=9000, far=2000), fine=0.1)
+        light_copy.main(folder, dict(mid=9000, far=2000), fine=0.1, far_limit=.00065)
     for level, most in (("mid", 9000), ("far", 2000)):
         left = {r[1]: r for r in light_copy.rows(Path(folder) / f"{level}.glb.bin")}
         assert set(left) == {"paint", "trim"} and {r[0] for r in left.values()} == {"far"}, f"what nobody sees is gone, and the clear cover: {set(left)}"

@@ -12,14 +12,20 @@ import numpy as np
 ASSET = Path(os.environ.get("ASSET", ATUM / "assets/cars/vinfast_vf7"))
 WORK = Path(os.environ.get("WORK", "."))
 A = np.array
-AXLE = 2.840 / 2
-TYRE = 0.5080 + 2 * 0.245 * 0.45
-TRACK = 1.604
 MEASURED = Path(os.environ.get("MEASURED", HERE / "measured"))
 
 
 def measured(name):
     return json.loads((MEASURED / (name + ".json")).read_text())
+
+
+from vehicles.datum import RunningGear
+
+# Published wheelbase and 245/45 R20. Track, loaded height and arch radius
+# are estimates from the four hub marks and the rectified side view (g7).
+SPEC = json.loads((MEASURED.parent / "recipe.json").read_text())
+GEAR = RunningGear(SPEC["wheelbase"], 1.604, 245, 45, 20, 8 * .0254, .358, SPEC["size"][1], .440)
+AXLE, TYRE, TRACK = GEAR.wheelbase / 2, 2 * GEAR.radius, GEAR.track
 
 
 def save(name, what):

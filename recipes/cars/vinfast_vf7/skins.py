@@ -85,4 +85,9 @@ def keep(D,path='skins.pkl'):
     pickle.dump(D,open(path,'wb'))
 if __name__=='__main__':
     import pickle
-    B_=build(verbose=False); D_=dict(band=B_,bonnet=bonnet(B_),screen=screen(),roof=roof(),side=side()); keep(D_)
+    from kit import GEAR, measured
+    marks = measured("points")
+    GEAR.check_marks({a + b: marks["w" + a + "_" + b] for a in "fr" for b in "lr"}, .005)
+    # Let the long flank carry the broad curvature. The measured creases
+    # are fitted separately in flatmap, after the shell has settled.
+    B_=build(stiff=.016, verbose=False); D_=dict(band=B_,bonnet=bonnet(B_),screen=screen(),roof=roof(),side=side()); keep(D_)
