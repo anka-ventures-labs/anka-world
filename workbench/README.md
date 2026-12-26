@@ -11,4 +11,6 @@ What was worked with and is no part of the engine: measuring scenes, comparisons
 
 Commits on this branch before 26 December 2026 are the unfinished work of 24 and 25 December. All of it has landed in the engine in one form or another, or was given up: `foundation/notes/unfinished_branch.md` says which.
 
+Beside this folder lies [masters/cars](../masters/cars/README.md): the five models of other people that the Defender, Porsche 930, Volvo S90, VW T1 and Wrangler were made from.
+
 No photographs of others are here. Their addresses stand in the recipes and in the places' own notes.
