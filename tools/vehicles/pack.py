@@ -256,7 +256,30 @@ def mend(v, n, f, i, sharp=0.95):
     return t, near
 
 
-def glb(rows, out, extras=None):
+def compact(row):
+    """Remove collapsed triangles after rounding to GLB precision. Keep seams and every attribute in step."""
+    g, m, v, n, f, uv, seen, day = row
+    v = np.asarray(v, np.float32)
+    if not len(f):
+        raise ValueError(f"{g}_{m}: no triangles")
+    if not np.isfinite(v).all() or f.min() < 0 or f.max() >= len(v):
+        raise ValueError(f"{g}_{m}: invalid position or index")
+    a, b, c = v[f].transpose(1, 0, 2)
+    # 10 square micrometres in the metre frame. A collapsed face can also carry a zero normal.
+    f = f[np.linalg.norm(np.cross(b - a, c - a), axis=1) > 2e-11]
+    if not len(f):
+        raise ValueError(f"{g}_{m}: no triangles with area")
+    used = np.zeros(len(v), bool)
+    used[f] = True
+    if not used.all():
+        f = (used.cumsum() - 1)[f]
+        v, n, uv, seen, day = (x[used] if x is not None else None for x in (v, n, uv, seen, day))
+    if not np.allclose(np.linalg.norm(n, axis=1), 1, atol=1e-4):
+        raise ValueError(f"{g}_{m}: invalid normal on a visible triangle")
+    return g, m, v, n, f, uv, seen, day
+
+
+def glb(rows, out, extras=None, *, counts=None):
     """One file from rows of (part, finish, v, n, f, uv, shade, daylight); the last three may be None. extras: numbers about the whole of it, for asset.extras.
     Returns its bytes of mesh."""
     data, acc, views, meshes, nodes = bytearray(), [], [], [], []
@@ -277,7 +300,8 @@ def glb(rows, out, extras=None):
         acc.append(d)
         return len(acc) - 1
 
-    for g, m, v, n, f, t, seen, day in rows:
+    for g, m, v, n, f, t, seen, day in map(compact, rows):
+        if counts is not None: counts[g + "_" + m] = len(f)
         at = dict(
             POSITION=put(v.astype("<f4"), 34962, "VEC3", 5126, True),
             NORMAL=put(n.astype("<f4"), 34962, "VEC3", 5126),
@@ -417,8 +441,7 @@ def write(
                 lit[g, m][used] if (g, m) in lit else None,
             )
         )
-        count[g + "_" + m] = len(i) // 3
-    size = glb(rows, out)
+    size = glb(rows, out, counts=count)
     cut = along_gaps(out)  # where paint is beside a gap, for the line that the shader draws there
     print(out, sum(count.values()), "triangles", *(["and", cut[1] - cut[0], "along the gaps"] if cut else []), len(rows), "nodes", round(size / 1e6, 1), "MB")
     return count

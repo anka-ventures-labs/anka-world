@@ -29,6 +29,11 @@ func ring(box: Rect2) -> Array:
 
 
 func _initialize():
+	check(Distant.lamp_kind("turn-rl", ["r"]) == 5 and Distant.lamp_kind("turn-rr", ["r"]) == 6, "rear indicators have changed sides")
+	check(Distant.lamp_kind("turn-fl", []) == 12 and Distant.lamp_kind("turn-fr", []) == 13, "combined daytime lights")
+	check(Distant.lamp_kind("turn-rl", []) == 14 and Distant.lamp_kind("turn-rr", []) == 15, "combined tail lights")
+	check(Distant.lamp_kind("tail", [], true) == 16 and Distant.lamp_kind("turn-rl", [], true) == 17, "tail also brakes beside its own stop lamp")
+	check(Distant.lamp_kind("brake", []) == 7 and Distant.lamp_kind("turn-r", []) == 6, "separate stop and side lamps")
 	var yard := Rect2(0, 0, 40, 20)
 	var walk := Rect2(0, -3, 40, 3)
 	var stalls := []

@@ -192,3 +192,16 @@ draw the light copy, they are darker but not even. Edges against glass and black
   `gap` is the slot that is seen. Ask `panels.panel` for its `walls` to finish them dark.
 
 `tests/vehicle_tools.py` checks every step on invented shapes with known answers.
+
+### Lamp coverage and mesh checks
+
+Run `python3 tests/vehicle_meshes.py` at the repository root. The writer discards faces that collapse at
+float32 precision, keeps seam coordinates, normals, shade and daylight indexed together, and counts
+the retained triangles. The check covers bodies, cabins, extras and both distance copies.
+
+After thinning, `far.keep_lamps` matches missing exterior finishes to nearby facets on the same side of
+the body. It samples across the full emitter, including the interior of flat lenses. The 60 mm search
+limit and 50 mm centre allowance are estimates. No faces are added. Vertex attributes are split along
+the new finish boundaries. A large facet can still approximate a much smaller bulb. The audit checks
+both halves of paired sources, including inherited taxi lamps. It cannot establish visibility from every
+angle, exact luminous area or whether an indicator is bright enough in motion. Inspect a build as well.
