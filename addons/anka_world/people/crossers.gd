@@ -4,7 +4,7 @@ extends Node3D
 ##   crossers.setup([{"id": "pier", "sides": [side, side]}], "res://assets/people/lookout", ["f03", "m04"], floor_)
 ##       side: {"wait": point at the kerb, "ways": [[wait, corner, ..., where they come from], ...]}
 ##   crossers.shows = func(id): return [clock.walk(), clock.left()]
-##   crossers.cars = func(id): return [[metres from the first side, metres until it is there, metres a second], ...]
+##   crossers.cars = func(id): return [[metres from the first side, metres until its nose is there, metres a second], ...]
 ##   crossers.asked.connect(func(id): clocks[id].call_())
 ##   crossers.step(delta, camera, busy)                         # every drawn frame. `busy` from 0 at night to 1
 ##
@@ -12,6 +12,8 @@ extends Node3D
 
 signal asked(id: String)
 const Walking := preload("walking.gd")
+# From a car's nose, which `cars` gives, to its tail.
+const LONG := 4.8
 const DEFAULTS := {
 	# How near the eye has to be to a crossing for somebody to be there, and from where on nobody sees anybody come or go.
 	"near": 170.0, "unseen": 110.0,
@@ -244,11 +246,15 @@ func _danger(one: Dictionary, place: Dictionary, gone: float) -> int:
 	var out := 0
 	for car in cars.call(one.id):
 		var lane: float = car[0] if one.side == 0 else place.wide - car[0]
-		if lane + 1.4 < gone or car[1] < -3.0 or car[2] < 0.3: continue
+		if lane + 1.4 < gone or car[1] < -LONG - 0.8: continue
+		if car[2] < 0.3:
+			# It stands. Across the stripes nobody can go through it.
+			if car[1] < 0.8 and lane - 1.2 > gone and lane - gone < 2.6: return 1
+			continue
 		if car[2] * car[2] / (2.0 * maxf(car[1] - 3.0, 0.1)) < profile.brakes: continue
 		var begins: float = (lane - 1.6 - gone) / pace
 		var ends: float = (lane + 1.4 - gone) / pace
-		if (car[1] - 4.0) / car[2] > ends + 0.5 or (car[1] + 4.0) / car[2] < begins: continue
+		if (car[1] - 4.0) / car[2] > ends + 0.5 or (car[1] + LONG + 0.8) / car[2] < begins: continue
 		if begins > -0.1: return 1
 		out = 2
 	return out

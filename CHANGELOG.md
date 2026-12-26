@@ -1049,5 +1049,5 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `beacons` and `warns` on a mast: amber lamps that blink and the sign with a walker, where a road warns and does not stop.
 - `tools/people/stand.py` takes `walk`: recorded steps out of the stance and back into it, kept with the way that they go. Six of `assets/people/lookout` can walk now, with Rocketbox's own steps. Meshes and pictures are the same bytes as before.
 - `people/walking.gd`: somebody who goes along a path. The foot that carries them slides 4 to 8 % of the way. `standing.gdshader` leads from one motion over into another.
-- `people/crossers.gd`: people who come along the pavement, press the button, wait, cross and go their way, and who do not step before a car that can no longer stop. They keep right on the pavement and wait behind whoever stands in their way.
+- `people/crossers.gd`: people who come along the pavement, press the button, wait, cross and go their way, and who do not step before a car that can no longer stop. They keep right on the pavement, go round no car that stands on the stripes but wait for it, and wait behind whoever stands in their way.
 - `tests/anka_signals.gd`, `tests/anka_crossers.gd`.
