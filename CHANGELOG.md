@@ -1321,3 +1321,4 @@ Crowns that a tool had grown out of one leaf looked like green balls, and the ow
 
 - `Dress.green_grounds(sheet)` plants what stands on the grounds of schools and the like. The engine's `green()` calls it first, as before: nine dressings of the test towns come out the same to the byte. A place with a `green()` of its own had courts with empty edgings, and calls it now. Kinds of the pack that the place's plants do not have are passed over there, and with none left no tree is
   set: name some in `plants.street.kinds` or in the ground's `trees.kinds`.
+- The suite has a sixth part, `copies`: the cases for light copies took seven minutes behind everything else in `things`, and GitHub ended the whole run after fifteen. `far.main` takes `fine`, a share of the points that a vehicle is asked at, and the made-up shapes there use a tenth. Vehicles are made as before.

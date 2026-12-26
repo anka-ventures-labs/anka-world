@@ -233,8 +233,8 @@ def crumpled(v, n, f, kind, points, reach, shine, many=12):
     return share(np.linalg.norm(off, axis=1), np.repeat(size, many)), share(np.linalg.norm(mean[a] - mean[b], axis=1), np.minimum(size[a], size[b]))
 
 
-def main(path, levels={}, kept=None, said=print):
-    """Writes the copies of the vehicle in that folder. levels: {"mid": triangles}, for others than LEVELS says."""
+def main(path, levels={}, kept=None, said=print, fine=1):
+    """Writes the copies of the vehicle in that folder. levels: {"mid": triangles}, for others than LEVELS says. fine: a share of the points that a vehicle is asked at, enough for a small shape."""
     path = Path(path)
     whole, sheet, own = folder(path)
     size = sheet.get("size", [4])[0]
@@ -246,7 +246,7 @@ def main(path, levels={}, kept=None, said=print):
     outside, sheet, back = panes([r for r in whole if sheet["finishes"].get(r[1], {}).get("kind") != "inside"], sheet)
     if keep and keep.exists() and all(q.stat().st_mtime < keep.stat().st_mtime for q in files): skin = pickle.loads(keep.read_bytes())
     else:
-        skin = wrapped(outside, sheet, cell)
+        skin = wrapped(outside, sheet, cell, fine=fine)
         if keep: keep.write_bytes(pickle.dumps(skin))
     v, n, f, kind, points, seen = skin
     # How far its metal reaches, for whoever wrecks it: a bull bar or a rack on the roof is too thin for a copy, but a wall meets it first.
@@ -257,7 +257,7 @@ def main(path, levels={}, kept=None, said=print):
         loud, shine = worth(skin, sheet, MIRROR[group][level], LAMP[level])
         a, b, t, k, lost = reduce(v, n, f, kind, seen, loud, shine, most, ENDS if level == "far" else 1)
         a, b, t, k = corners(a, b, t, k, points, cell)
-        b, s = fitted(a, b, t, k, points, cell, REACH[group])
+        b, s = fitted(a, b, t, k, points, cell, REACH[group], int(400000 * fine))
         jump = crumpled(a, b, t, k, points, REACH[group], shine)[1]
         made, kinds, node = [], k[t[:, 0]], whose(a, t, k[t[:, 0]], points[5], outside, sheet, back, REACH[group])
         finish = np.array([back.get(q, ("", q))[1] for q in points[5]], object)[kinds]

@@ -231,13 +231,13 @@ def patches(f, v, kind, least, many):
     return kind
 
 
-def wrapped(rows, sheet, cell, need=0.10):
-    """(places, directions, triangles, finish of each triangle, the cloud)"""
-    share = bare(rows, sheet, cell)
+def wrapped(rows, sheet, cell, need=0.10, fine=1):
+    """(places, directions, triangles, finish of each triangle, the cloud). fine: how many of the points that a vehicle is asked at, as a share."""
+    share = bare(rows, sheet, cell, int(5_000_000 * fine))
     P, N, S, K, O, kinds = seen_ = uncovered(cloud(rows, share, need, cell * 0.5), cell)
     v, f = skin(cloud(rows, [None if s is None else s * 0 + 1 for s in share], 0, cell * 0.45)[0], cell)      # whatever is opaque makes the solid, seen or not
     n = unit(np.stack([np.bincount(f.ravel(), np.repeat(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])[:, k], 3), len(v)) for k in range(3)], 1))
-    seen = bare([("x", "x", v, n, f, np.ones(len(v)))], {"finishes": {"x": {"kind": "trim"}}}, cell * 1.5, 3_000_000)[0]
+    seen = bare([("x", "x", v, n, f, np.ones(len(v)))], {"finishes": {"x": {"kind": "trim"}}}, cell * 1.5, int(3_000_000 * fine))[0]
     for _ in range(3): n = unit(n + neighbours(f, len(v)) @ n * 0.2)
     # Onto the real surface, along its own direction, so that corners stay evenly spread.
     top = O > 0.25

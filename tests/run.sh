@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-# Five parts that share nothing run beside each other, each in a folder of its own. `tests/run.sh streets` runs one.
-parts='picture things streets country light'
+# Six parts that share nothing run beside each other, each in a folder of its own. `tests/run.sh streets` runs one.
+parts='picture things streets country light copies'
 if [ -z "${ANKA_PART:-}" ]; then
   for p in "$@"; do
     case " $parts " in *" $p "*) ;; *) echo "No part called $p. There are: $parts"; exit 1;; esac
@@ -52,6 +52,13 @@ trap 'exit 143' INT TERM HUP
 if part light && python3 -c 'import numpy, PIL, embreex' 2>/dev/null; then
   mkdir "$work/light"
   python3 tests/roomlight.py "$work/light" >"$work/light.log" 2>&1 & light=$!
+fi
+if part copies; then
+if python3 -c 'import numpy, scipy, shapely, meshoptimizer' 2>/dev/null; then
+  python3 tests/light_copies.py
+else
+  echo 'SKIP light copies: numpy, scipy, shapely or meshoptimizer is not installed'
+fi
 fi
 if part picture; then
 if ! "${GODOT:-godot}" --headless --path . --quit-after 30 --script res://tests/smoke.gd -- "$work" >"$log" 2>&1; then
