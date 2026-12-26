@@ -476,7 +476,14 @@ func _follow_hills(eye: Vector3) -> void:
 
 static func _read_hills(file: String) -> Dictionary:
 	var sheet = JSON.parse_string(FileAccess.get_file_as_string(file + ".json"))
-	if not sheet is Dictionary: return {}
+	if not sheet is Dictionary or not sheet.get("file") is String: return {}
+	var number := func(v) -> bool: return (v is float or v is int) and is_finite(v)
+	for key in ["cell", "x", "z", "columns", "rows", "unit", "first"]:
+		if not number.call(sheet.get(key)): return {}
+	if sheet.cell <= 0 or sheet.columns < 2 or sheet.rows < 2: return {}
+	# Where its photograph lies: from where, and how far.
+	var frame = sheet.get("frame")
+	if not frame is Array or frame.size() != 4 or not frame.all(number) or frame[2] <= 0 or frame[3] <= 0: return {}
 	var read := Land.Heights.read(sheet, file.get_base_dir())
 	if read.is_empty(): return {}
 	var photo := Surface.picture(file + ".webp")

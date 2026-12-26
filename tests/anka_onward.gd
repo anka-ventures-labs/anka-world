@@ -99,6 +99,24 @@ func ending(folder: String) -> void:
 	road = _with_hills(folder, "broken_far")
 	expect(road.start("one", Vector3.ZERO) and road.hills != null and road.hills.position != Vector3.ZERO, "One bad sheet, and there are no hills")
 	road.free()
+	# So do those whose frame is none, or that lack one.
+	var whole: Dictionary = read(folder.path_join("far.json"))
+	DirAccess.copy_absolute(folder.path_join("far.webp"), folder.path_join("odd_far.webp"))
+	for frame in [[], [0, 0, 0, 100], [0, 0, "wide", 100], null, {}]:
+		var odd := whole.duplicate()
+		odd.frame = frame
+		if frame == null: odd.erase("frame")
+		FileAccess.open(folder.path_join("odd_far.json"), FileAccess.WRITE).store_string(JSON.stringify(odd))
+		road = _with_hills(folder, "odd_far")
+		expect(road.start("one", Vector3.ZERO) and road.hills != null and road._all_hills.size() == 1, "Hills lie in a frame that is none: %s" % [frame])
+		road.free()
+	for less in ["columns", "file", "cell", "first"]:
+		var odd := whole.duplicate()
+		odd.erase(less)
+		FileAccess.open(folder.path_join("odd_far.json"), FileAccess.WRITE).store_string(JSON.stringify(odd))
+		road = _with_hills(folder, "odd_far")
+		expect(road.start("one", Vector3.ZERO) and road.hills != null and road._all_hills.size() == 1, "Hills without their %s" % less)
+		road.free()
 	road = _with_hills(folder, "broken_far")
 	road._all_hills = road._all_hills.slice(0, 1)
 	expect(road.start("one", Vector3.ZERO) and road.hills == null, "Hills out of nothing")

@@ -185,10 +185,11 @@ def dug(height, x, z, frame, moved):
             far = np.hypot(gx - a[0] - t * d[0], gz - a[1] - t * d[1])
             high = a[2] + t * (b[2] - a[2])
             # The new ground itself is that of the nearest piece. The slope above it is the lowest that any piece asks for: a road may turn back above itself.
-            bed = np.where(far < off, high, np.where(far == off, np.minimum(bed, high), bed))
+            # A millionth of a metre is rounding, which must not say whose turn it is.
+            bed = np.where(far < off - 1e-6, high, np.where(far <= off + 1e-6, np.minimum(bed, high), bed))
             most = np.minimum(most, high + one["cut"] * np.maximum(far - half, 0))
             off = np.minimum(off, far)
-        most = np.where(off <= half, bed, most)
+        most = np.where(off <= half + 1e-6, bed, most)
         part = out[j0:j1, i0:i1]
         gone = np.where(off <= reach, np.maximum(part - most, 0), 0)
         if gone[off > reach - 2 * (x[1] - x[0])].max(initial=0) > 1: raise ValueError(f"a new slope of {one['cut']} does not meet the old hill within {reach:.0f} m")

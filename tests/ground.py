@@ -285,6 +285,11 @@ frame, (gx, gz) = {"at": [0.0, 0.0], "is": [0, 0], "metres": [100000.0, 100000.0
 bend = [[u / 1e5, -v / 1e5, y] for u, v, y in ((-100, 0, 100), (100, 0, 112), (100, 40, 114), (-100, 40, 124))]
 low, high = (ground.dug(np.full(gx.shape, 130.0), x, z, frame, [{"line": line, "half": 8, "cut": 0.75}]) for line in (bend, bend[::-1]))
 assert np.abs(low - high).max() < 1e-6, "which arm is dug first makes another hill"
+# Nor does rounding, where a point of the grid lies just at the edge of the bed.
+edge = [[a / 1e5, -b / 1e5, y] for a, b, y in ((-98, -36, 100), (62, 84, 115), (80, 60, 117), (-80, -60, 132))]
+u, v = np.arange(-160.0, 161, 2), np.arange(-160.0, 161, 2)
+one, two = (ground.dug(np.full((len(v), len(u)), 140.0), u, v, frame, [{"line": some, "half": 8, "cut": 0.75}]) for some in (edge, edge[::-1]))
+assert np.abs(one - two).max() < 1e-6, ("rounding makes another hill", np.abs(one - two).max())
 on = lambda v, w: float(low[np.searchsorted(z, w), np.searchsorted(x, v)])
 for v in (-60, 0, 60): assert abs(on(v, 0) - 106 - 0.06 * v) < 0.01 and abs(on(v, 40) - 119 + 0.05 * v) < 0.01, ("a road above another one is gone", v, on(v, 0), on(v, 40))
 assert np.abs(np.diff(low[(z > 8) & (z < 32)], axis=0)).max() < 1.6 and abs(on(0, 20) - (106 + 0.75 * 12)) < 0.1, "a cliff between two arms of one road"

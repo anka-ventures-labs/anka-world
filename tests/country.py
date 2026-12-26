@@ -442,8 +442,21 @@ def roofed():
     alone = bridge.Bridge(flat, straight, level_, lambda x, z: level_(x, z) - 25)
     alone.bents()
     tops = np.concatenate([row[0] for rows in alone.faces.values() for row in rows])
-    assert abs(tops[:, 1].max() - (60 - 5.6 + 0.05)) < 0.01 and set(np.round(np.sign(tops[:, 0]))) == {-1, 1}, "columns end beside the girder that they carry"
+    assert 0.03 < tops[:, 1].max() - (60 - 5.6) < 0.3 and set(np.round(np.sign(tops[:, 0]))) == {-1, 1}, "columns end beside the girder that they carry"
     girder = bridge.Bridge(flat, straight, level_, lambda x, z: level_(x, z) - 25).make()
+    # Wherever its columns stand along it, the girder as it is drawn comes down into them.
+    for on in ([45, 135], [45.75, 135.75], [44.3, 134.9], [46.45, 135.05]):
+        odd = {**flat, "bents": on, "deck": {**flat["deck"], "box": {**flat["deck"]["box"], "on": on}}}
+        drawn, stands = (bridge.Bridge(odd, straight, level_, lambda x, z: level_(x, z) - 25) for _ in range(2))
+        drawn.slab(); stands.bents()
+        under = np.concatenate([row[0] for rows in drawn.faces.values() for row in rows if np.abs(np.abs(row[0][:, 0]) - flat["deck"]["box"]["half"][1]).max() < 0.01])
+        z, k = np.unique(under[:, 2].round(4), return_index=True)
+        for m in on:
+            top = np.concatenate([row[0] for rows in stands.faces.values() for row in rows])
+            top = top[np.abs(top[:, 2] - m) < 1]
+            v = np.linspace(m - 0.6, m + 0.6, 25)
+            gap = np.interp(v, z, under[k, 1]) - top[:, 1].max()
+            assert gap.max() < -0.02 and abs(np.interp(m, z, under[k, 1]) - 54.4) < 0.01, ("a column ends below the girder", on, gap.max())
     walls = np.concatenate([row[0] for rows in girder.faces.values() for row in rows])
     assert walls[(np.abs(np.abs(walls[:, 0]) - 3.2) < 0.01) & (walls[:, 1] > 59)][:, 1].min() > 59.67, "one sees through between slab and girder"
     try: bridge.Bridge({**flat, "column": {**flat["column"], "at": 4.0}}, straight, level_, level_).bents()

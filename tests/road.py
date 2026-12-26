@@ -379,10 +379,16 @@ def judge(road):
     assert sum("no lane leads" in w for w in profile.profile(one, road.at / "sources/stretches" / one["id"], lost, ("name", "Long Road"))[2]) == 2, "nobody notices that a road leads nowhere"
     # Nor does another road beside it that goes all the way lead there.
     a, b = (np.array(p, float) for p in one["on"])
-    aside = 10 * np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a))
-    net["lanes"].append({**net["lanes"][0], "id": 9999, "next": [], "points": [v for p in (a + aside, b + aside) for v in (float(p[0]), 0.0, float(p[1]))]})
-    (lost / "network.json").write_text(json.dumps(net))
-    assert sum("no lane leads" in w for w in profile.profile(one, road.at / "sources/stretches" / one["id"], lost, ("name", "Long Road"))[2]) == 2, "another road beside it passes for the road"
+    whole = net["lanes"]
+    for wide in (-10, -6, 6, 10):
+        aside = wide * np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a))
+        # Both its ways, or a single lane where there is room for no more.
+        right = 1.8 * np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a))
+        rows = [[v for p in some for v in (float(p[0]), 0.0, float(p[1]))] for some in ((a + aside + right, b + aside + right), (b + aside - right, a + aside - right), (a + aside, b + aside))]
+        for some in (rows[:2], rows[2:])[abs(wide) < 8:]:
+            net["lanes"] = whole + [{**whole[0], "id": 9990 + k, "next": [], "points": points} for k, points in enumerate(some)]
+            (lost / "network.json").write_text(json.dumps(net))
+            assert sum("no lane leads" in w for w in profile.profile(one, road.at / "sources/stretches" / one["id"], lost, ("name", "Long Road"))[2]) == 2, ("another road beside it passes for the road", wide, len(some))
     if road.along:
         told = swell.road({"level": 0.0, "way": [1, 0], "length": 90.0, "swell": 1.0}, made, road.at / "stretches")
         assert len(told) == 2 and all((road.at / "stretches" / name / "swell.bin").exists() for name in ("one", "two")), told
@@ -454,6 +460,23 @@ def pairs():
         # Beside these the file has streets at its anchor.
         out = [one for one in out if one & {"3", "4", "5"}]
         assert len(out) == len(ways) and len(set.intersection(*out)) == 1, ("a junction fell apart", joined, out)
+    # Three in a row: the one that most roads join stays, also when a pair of them was settled before. What stood at another stands there, and a ban on turning is about it.
+    many = lambda n, ways, more="": ('<osm version="0.6">' + "".join('<node id="%d" lat="%.10f" lon="%.10f">%s</node>' % (k, plane.lat - z / plane.north, plane.lon + x / plane.east, t) for k, (x, z, t) in n.items())
+                                     + "".join(f'<way id="{k}">' + "".join(f'<nd ref="{m}"/>' for m in v) + '<tag k="highway" v="residential"/></way>' for k, v in ways.items()) + more + "</osm>")
+    ban = '<relation id="9"><member type="way" ref="1" role="from"/><member type="node" ref="%d" role="via"/><member type="way" ref="2" role="to"/><tag k="type" v="restriction"/><tag k="restriction" v="no_left_turn"/></relation>'
+    light = '<tag k="highway" v="traffic_signals"/>'
+    for via in (1, 2, 3):
+        spots = {1: (0, 0, light if via != 1 else ""), 2: (0.01, 0, ""), 3: (0.02, 0, light if via == 1 else ""), 4: (60, 0, ""), 5: (0, 70, ""), 6: (0, -70, ""), 7: (-60, 0, ""), 8: (-50, -50, "")}
+        # Three roads join the first point, one the second and two the third.
+        ways = {1: [7, 1, 2, 3, 4], 2: [1, 5], 3: [1, 6], 4: [3, 8]}
+        file.write_text(many(spots, ways, ban % via))
+        town = Map(file)
+        town.place([plane.lat - 100 / plane.north, plane.lon - 100 / plane.east, plane.lat + 100 / plane.north, plane.lon + 100 / plane.east])
+        assert {town.doubled()(n) for n in "123"} == {"1"}, "one that fewer roads join stays"
+        town.moved("right", Path(sys.argv[1]) / "pairs_out.osm", True)
+        text = (Path(sys.argv[1]) / "pairs_out.osm").read_text()
+        assert re.findall(r'type="node" ref="(\d+)" role="via"', text) == ["1"], ("a ban on turning is about a point that is gone", via)
+        assert re.search(r'<node id="1"[^>]*><tag k="highway" v="traffic_signals"', text), ("a traffic light is gone", via)
 
 
 def ranges(folder):

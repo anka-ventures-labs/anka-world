@@ -180,6 +180,9 @@ class Bridge:
                 self.sheet("concrete", np.stack([t] * 3), rows, y[None] + lift, (np.stack([t] * 3), rows))
         if box := p.get("box"):
             (top, low), s = box["half"], np.arange(a, b + 1.5, 1.5).clip(a, b)
+            # A point of it where it is deepest, above its columns, and none close beside that.
+            on = np.array([v for v in box["on"] if a < v < b], float)
+            s = np.unique(np.concatenate([[a, b], on, *([v] for v in s if a < v < b and np.abs(v - on).min(initial=9) > 0.1)]))
             for i in range(len(s) - 1):
                 t = s[i:i + 2]
                 # Its walls end inside the slab, however the two are cut into pieces.
@@ -287,7 +290,9 @@ class Bridge:
         for s in self.plan.get("bents", []):
             on = self.arch_below(s)
             a, b = s - c["along"] / 2, s + c["along"] / 2
-            high = float(self.deck(s)) - self.hangs(s) + 0.05
+            # A girder that is deepest there is higher over the edges of the column, which goes up into it.
+            under = np.linspace(a - 0.22, b + 0.22, 9) if self.plan["deck"].get("box") else [s]
+            high = max(float(self.deck(v)) - self.hangs(v) for v in under) + 0.05
             foot = float(np.interp([a, b], on["s"], on["y"]).min()) - 0.3 if on else min(self.bottom(a, b, k - 0.6, k + 0.6) for k in (-c["at"], c["at"]))
             if high - foot < 0.4: continue
             for side in (-1, 1):

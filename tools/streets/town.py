@@ -225,7 +225,7 @@ class Map:
                 if one not in self.at or two not in self.at or math.dist(self.at[one], self.at[two]) >= 0.05: continue
                 # The one that others join stays, or else the first, but for the last one of a street.
                 stays, goes = root(one), root(two)
-                if joins[two] > joins[one] or joins[two] == joins[one] and two == nodes[-1]: stays, goes = goes, stays
+                if joins[goes] > joins[stays] or joins[goes] == joins[stays] and two == nodes[-1]: stays, goes = goes, stays
                 if stays != goes: same[goes] = stays
         return root
 
@@ -239,6 +239,9 @@ class Map:
         spots, kept, extra = dict(self.at), {}, max(map(int, self.at), default=0)
         inside = lambda n: self.box.covers(Point(self.at[n]))
         one_ = self.doubled()
+        # What stood at the other point of a pair stands at the one that is left.
+        signs = {}
+        for n in sorted(self.at, key=lambda n: one_(n) != n): signs[one_(n)] = {**self.tags.get("node/" + n, {}), **signs.get(one_(n), {})}
         for w in self.ways:
             if "highway" not in self.tags.get(w, {}) or self.tags[w].get("area") == "yes": continue
             runs, run, nodes = [], [], [one_(n) for n in self.ways[w]]
@@ -278,7 +281,7 @@ class Map:
         for n in sorted(used, key=int):
             x, z = spots[n]
             one = ET.SubElement(osm, "node", id=n, version="1", lat=f"{lat - z * turn:.10f}", lon=f"{lon + x * turn / math.cos(math.radians(lat)):.10f}")
-            for k, v in self.tags.get("node/" + n, {}).items(): ET.SubElement(one, "tag", k=k, v=v)
+            for k, v in signs.get(n, {}).items(): ET.SubElement(one, "tag", k=k, v=v)
         self.part, self.drawn, last = {}, {}, max((int(w[4:]) for w in self.ways), default=0)
         for w, runs in kept.items():
             tags = self.tags[w]
@@ -308,7 +311,9 @@ class Map:
         for r, members in self.relations.items():
             if self.tags.get(r, {}).get("type") != "restriction": continue
             one = ET.SubElement(osm, "relation", id=r[9:], version="1")
-            for m, role in members: ET.SubElement(one, "member", type=m.split("/")[0], ref=m.split("/")[1], role=role)
+            for m, role in members:
+                kind, ref = m.split("/")
+                ET.SubElement(one, "member", type=kind, ref=one_(ref) if kind == "node" else ref, role=role)
             for k, v in self.tags[r].items(): ET.SubElement(one, "tag", k=k, v=v)
         ET.ElementTree(osm).write(path, encoding="utf-8", xml_declaration=True)
 
