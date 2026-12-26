@@ -944,3 +944,16 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - A second review found five more. A fork whose arm crosses below the deck twice climbed over it. One-way streets, cycle lanes and private drives counted as ways out for cars, so what was cut could still trap them. A sheet that was no longer planned stayed there and was used, and holes of one year were filled with the surface of another. Half an arch was guessed from its shape, and is now said in the plan.
 - `tools/polyhaven.py`: the packed picture of `gravel_road` is published without any roughness, and every track in Big Sur shone like glass. The tool looks for that now and puts in the roughness that is published beside it. Both are pinned. Fetch the surface again with `get` to have it.
 - Stays out: the measures of a bridge, and where a survey has its sheets.
+
+## A road below a roof of stone, and a girder one looks under · 26 December 2026
+
+- `tools/streets/gallery.py`: rock sheds and avalanche galleries, which stand wherever a road runs below a face that keeps falling, from California to the Alps, Norway and Japan. Open between pillars on one side, closed on the other, a roof with earth on it, and a
+  wall across each end that climbs in steps, with a gate. Its end walls can be laid stone by stone in several finishes, with a fan of stones over the gate, for walls whose stones are too large and too different for a picture that repeats.
+  It writes what `bridge.py` writes, so a game draws it and stops at its railings without a new line. The streets below it stay as the map and the ground give them.
+- `tools/landscape/growth.py`: `galleries` keeps plants off such roofs, which a laser takes for a wood of 12 metres.
+- `tools/streets/bridge.py`: `deck.box`, one hollow girder that is deepest over its piers, as most long bridges since 1970 have, and `rail.bars` with `pipe`, a railing one looks through.
+- `scanned.gd`: `surface(..., larger)` draws a scan at so many times its true size, for a stand-in. Two tints brighter than white were one and the same surface, because the name of a colour ends at white.
+- Known from the shed at Rain Rocks and Pitkins Curve Bridge on Highway 1 in Big Sur: roof, every step of both end walls, and the line, height and parapets of the bridge are off two laser surveys to about 0.1 m. What the roof hides comes from drawings' numbers and photographs.
+- `tests/country.py` builds two galleries that share nothing but their maker, open to the left and to the right, uphill and downhill, and a girder. It stands in them, beside, below and above, looks all around, and asks of the first thing on every line of sight whether it shows its
+  face. That found stones laid inside out in the first minute. It also asks for daylight on the open side alone, a whole roof, a free road, and stones that cover their wall once.
+- Stays out: the measures of a shed, the colours of its stone.
