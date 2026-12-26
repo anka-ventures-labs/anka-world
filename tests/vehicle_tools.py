@@ -18,6 +18,8 @@ from vehicles import blend, carve, crease, pack, panels, photos, shapes, skim, t
 from vehicles import far as light_copy
 from vehicles.sheet import Sheet
 
+from made import ball as ball_of
+
 rng = np.random.default_rng(7)
 
 
@@ -425,7 +427,7 @@ line = cabin.across([(-0.6, 1.0, -0.4), (0, 1.1, -0.5), (0.6, 1.0, -0.4)], np.li
 assert np.allclose(line[9], (0, 1.1, -0.5)) and np.allclose(line[0, 1:], (1.0, -0.4)) and line[:, 1].max() <= 1.1 + 1e-9, "a line across the car does not swing past its places"
 with tempfile.TemporaryDirectory() as folder:
     file = Path(folder) / "cabin.glb"
-    pack.glb([("seat", "cloth", *ball(0.2, (-0.3, 0.6, 0.3), 12), None, None, None), ("cabin", "dash", *ball(0.2, (0, 1, -0.5), 12), None, None, None)], str(file))
+    pack.glb([("seat", "cloth", *ball_of(0.2, (-0.3, 0.6, 0.3), 12), None, None, None), ("cabin", "dash", *ball_of(0.2, (0, 1, -0.5), 12), None, None, None)], str(file))
     file.write_bytes(cabin._to_origin(file.read_bytes(), "seat", (-0.3, 0, 0.3)))
     middles = {r[0]: (r[2].min(0) + r[2].max(0)) / 2 for r in light_copy.rows(file)}
 assert np.allclose(middles["seat"], (0, 0.6, 0), atol=0.01) and np.allclose(middles["cabin"], (0, 1, -0.5), atol=0.01), f"only the seat is counted from its own place: {middles}"
