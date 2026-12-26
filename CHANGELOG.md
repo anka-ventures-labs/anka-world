@@ -972,3 +972,15 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
   three points in one place the wrong one could stay. A lane six metres beside the road still passed for it: `profile.py` now follows the nearest lane, its other side and what touches them. A girder was drawn every 1.5 m and missed its own deepest place, so that columns
   ended 4 to 6 cm below it. A sheet of hills with an odd frame broke the script instead of giving way. Each has its test, and the old code fails them. Nobody has read these last repairs a third time.
 - Stays out: the measures of a shed, the colours of its stone.
+
+## Shops, inns and villas up a hill · 26 December 2026
+
+- `tools/houses/scattered.py` works without a street map: `outlines`, `ground` as a grid of heights, and the `streets` that houses look at. A game that has its hills and its road already needs nothing else to get the true houses beside them.
+- `wings`: an outline whose walls run two ways is cut where it bends, and each piece measured in its own frame (`massing.wings`). A motel with two wings had been 29 boxes in steps with a roof each, and is now two houses with one long roof each.
+- `roofs` in a plan says how steep a roof can be where this is, and how low its eaves. `most` and the nearest nine tenths of the points decide about tall houses with shafts and machines on the roof, instead of all of them.
+- `tools/fronts`: `"fewer": true` fills a wall that is too short for its whole pattern with the beginning of that. Such walls stood blind, and nobody knew why some shops had no window.
+- Nothing changes for a place that says none of these words, but for one: houses that were refused for a few far points are now measured.
+- Known from 183 outlines on the hill side of Pacific Coast Highway in Malibu, 202 houses once those that bend are cut: a survey knows the roof of 191, half of them within 0.54 m.
+- A review held this back. A wing took the name of another house and pushed it out, half of an outline that touches itself was lost without a word, and a guessed roof could be steeper than `roofs` allows. The first two stop now and say which house it is. A second look found the same roof too steep over a round house, and lines of two points that nobody named. Each has its test.
+- `tests/lone_houses.py`: the wooded hill once more without a map, a tower with a shaft and one of boughs, an inn that bends, turned and drawn backwards, four outlines that do not, a steep gable in a country without, and walls of five lengths.
+- Stays out: the outlines, the rules of which house looks like what, and what had to go from the older game to make room.
