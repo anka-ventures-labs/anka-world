@@ -76,7 +76,8 @@ def ask(collection, box):
         return [{"id": i, "bbox": b, "properties": {"datetime": day + "T00:00:00Z"}, "assets": {"image": {"href": f"https://nowhere.example/{i}.tif?key"}}}
                 for i, b, day in (("old", whole, "2012-05-01"), ("part", [west, south, (west + east) / 2, north], "2022-05-02"), ("new", whole, "2022-05-01"), ("left", [west, south, west + 0.6 * (east - west), north], "2016-05-01"), ("more", [west + 0.1 * (east - west), south, west + 0.7 * (east - west), north], "2016-05-02"),
                                   ("other", [0, 0, 1, 1], "2024-01-01"))]
-    return [{"id": "SURVEY-hag-1", "bbox": [west - 1, south - 1, 0, east + 1, north + 1, 9], "properties": {"end_datetime": "2018"}, "assets": {"data": {"href": "https://nowhere.example/hag.tif"}}}]
+    kind = collection.rsplit("-", 1)[1]
+    return [{"id": f"SURVEY-{kind}-1", "bbox": [west - 1, south - 1, 0, east + 1, north + 1, 9], "properties": {"end_datetime": "2018"}, "assets": {"data": {"href": f"https://nowhere.example/{kind}.tif"}}}]
 
 
 def cut(road):
@@ -87,6 +88,11 @@ def cut(road):
     first = {"id": "one", "own": own, "box": [road.plane.lat - half[1] / road.plane.north, road.plane.lon - half[0] / road.plane.east, road.plane.lat + half[1] / road.plane.north, road.plane.lon + half[0] / road.plane.east]}
     style = {"rules": {"country": True, "side": road.side}, "colour": {"shade": 0.04}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, **({"shore": {"way": [1, 0]}, "summers": 3, "houses": {"style": "../../styles.json"}} if road.side == "right" else {})}
     plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": style, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
+    # The surface of an earlier run, of which nobody knows the year.
+    (road.at / "sources/stretches/two").mkdir(parents=True, exist_ok=True)
+    (road.at / "sources/stretches/two/tops.json").write_text("{}")
+    onward.onward(plan, road.at / "sources/stretches", ask=lambda kind, box: [] if kind.endswith("dsm") else ask(kind, box))
+    assert not (road.at / "sources/stretches/two/tops.json").exists(), "the surface of an earlier run is taken for that of the new survey"
     made = onward.onward(plan, road.at / "sources/stretches", ask=ask)
     assert [m["id"] for m in made] == ["one", "two", "three"]
     side = 3 if road.along else 2
@@ -116,6 +122,8 @@ def cut(road):
     read = lambda name: json.loads((folder / name).read_text())
     assert read("aerial.json")["photo"] == ["https://nowhere.example/new.tif", "https://nowhere.example/part.tif"] and "2012" not in read("aerial.json")["about"], "not the newest photographs, or not the widest first"
     assert read("growth.json")["model"] == ["sign:https://nowhere.example/hag.tif"] and "SURVEY" in read("growth.json")["about"]
+    tops = read("tops.json")
+    assert tops["model"] == ["sign:https://nowhere.example/dsm.tif"] and tops["grid"] == read("growth.json")["grid"] and tops["else"] > 9000 and "SURVEY" in tops["about"], "nobody can tell a crag from a tree"
     # An older summer serves for the yellow line alone, and only if asked for. The one that shows half of the ground is part of its year.
     older = read("roads.json")["paint"].get("older", [])
     assert [Path(p).stem for p in older] == (["aerial_fine_2012"] if road.side == "right" else []) == [p.stem for p in folder.glob("aerial_fine_*.json")], ("which summers", older)
@@ -371,8 +379,17 @@ def surveys():
     """Of two surveys of the same ground the newest comes first, whatever it is called."""
     box = [0.0, 0.0, 1.0, 1.0]
     sheet = lambda name, day: {"id": name + "-hag-2m-1-1", "geometry": {"type": "Polygon", "coordinates": [[[-1, -1], [2, -1], [2, 2], [-1, 2], [-1, -1]]]}, "bbox": [-1, -1, 2, 2], "properties": {"end_datetime": day}, "assets": {"data": {"href": f"https://it/{name}.tif?x"}}}
-    laser, names = onward.plants(box, lambda kind, box: [sheet("A_2010", "2010-05-01T00:00:00Z"), sheet("Z_2025", "2025-05-01T00:00:00Z"), sheet("Z_2025", "2025-04-01T00:00:00Z")])
+    laser, names, _ = onward.plants(box, lambda kind, box: [sheet("A_2010", "2010-05-01T00:00:00Z"), sheet("Z_2025", "2025-05-01T00:00:00Z"), sheet("Z_2025", "2025-04-01T00:00:00Z")])
     assert names == ["Z_2025", "A_2010"] and "Z_2025" in laser[0], names
+    # The surface comes from the same sheets in the same order, or not at all: with one of another year a young tree would pass for rock.
+    one = dict(id="one", at=[0.0, 0.0], own=[-100, -100, 100, 100], box=box, ends=[1])
+    def made(*tops):
+        def ask(kind, box):
+            if kind == "3dep-lidar-hag": return [sheet("A_2010", "2010-05-01T00:00:00Z"), sheet("Z_2025", "2025-05-01T00:00:00Z")]
+            if kind == "3dep-lidar-dsm": return [{**f, "id": f["id"].replace("-hag", "-dsm"), "assets": {"data": {"href": f["assets"]["data"]["href"].replace(".tif", "_top.tif")}}} for f in (sheet(n, "2020") for n in tops)]
+            return [{"id": "photo", "bbox": [-1, -1, 2, 2], "properties": {"datetime": "2022-05-01T00:00:00Z"}, "assets": {"image": {"href": "https://it/photo.tif"}}}]
+        return onward.plans(one, Plane(0.5, 0.5), [[0.5, 0.5 + t / 1e5] for t in range(-200, 201, 5)], {"style": {"growing": {}}, "water": 0.0}, ask).get("tops.json", {}).get("model")
+    assert made("A_2010", "Z_2025") == ["sign:https://it/Z_2025_top.tif", "sign:https://it/A_2010_top.tif"] and made("A_2010") is None and made() is None, "rock is told by another survey than the plants"
 
 
 def bends():

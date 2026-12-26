@@ -10,10 +10,13 @@ another machine, so the pictures may stay out of Git. `--heights` takes the loss
 pictures of a surface instead, for tools/measuring/relief.py. Give FOLDER a place inside the game, such as
 game/assets/scans, then let Godot import it once: `godot --headless --path game --import`.
 `addons/anka_world/environment/scanned.gd` makes a material of a surface at its true size.
+Where the packed picture of a surface has no roughness in it, the one published beside it is put in
+(needs Pillow), and both are pinned.
 Content comes from https://polyhaven.com through its public API, whose terms ask for a name in each call.
 """
 import argparse
 import hashlib
+import io
 import json
 import sys
 import urllib.request
@@ -59,6 +62,21 @@ def wanted(kind, files, name, size, heights=False):
     return {f"{name}.gltf": main, **main.get("include", {}), **holes}
 
 
+def mirror(data):
+    """Whether a packed picture of occlusion, roughness and metal has no roughness in it. gravel_road is published so, and lies there like glass."""
+    from PIL import Image
+    return Image.open(io.BytesIO(data)).convert("RGB").getchannel("G").getextrema()[1] < 26
+
+
+def roughened(data, rough):
+    """The packed picture with the roughness that is published beside it."""
+    from PIL import Image
+    red, _, blue = Image.open(io.BytesIO(data)).convert("RGB").split()
+    out = io.BytesIO()
+    Image.merge("RGB", (red, Image.open(io.BytesIO(rough)).convert("L").resize(red.size), blue)).save(out, "JPEG", quality=92, subsampling=0)
+    return out.getvalue()
+
+
 # Without smaller copies a surface glitters from ten metres on, and a large picture fills the graphics card. Godot makes them, and packs it, only when it is told to.
 IMPORT = """[remap]
 
@@ -102,12 +120,21 @@ def get(folder, ids, size, heights=False):
                "kind": kind, "size": size, "files": {}}
         if info.get("dimensions"):
             row["metres"] = [round(v / 1000, 4) for v in info["dimensions"]]
-        for file, source in wanted(kind, ask("files/" + name), name, size, heights).items():
+        files = ask("files/" + name)
+
+        def bring(file, source):
             data = fetch(source["url"])
             if hashlib.md5(data).hexdigest() != source["md5"]:
                 raise SystemExit(f"{file} arrived damaged")
+            return data, {"url": source["url"], "sha256": hashlib.sha256(data).hexdigest()}
+        for file, source in wanted(kind, files, name, size, heights).items():
+            data, held_as = bring(file, source)
+            if file == f"{name}_arm.jpg" and "Rough" in files and mirror(data):
+                rough, held_as["rough"] = bring(f"{name}_rough.jpg", files["Rough"][size]["jpg"])
+                data = roughened(data, rough)
+                held_as["made"] = hashlib.sha256(data).hexdigest()
             save(folder / name, file, data)
-            row["files"][file] = {"url": source["url"], "sha256": hashlib.sha256(data).hexdigest()}
+            row["files"][file] = held_as
         held[name] = row
         # After each one, so that a break in the line loses nothing.
         lock.write_text(json.dumps(dict(sorted(held.items())), indent=1, ensure_ascii=False) + "\n")
@@ -119,11 +146,16 @@ def restore(folder):
     for name, row in json.loads((folder / "polyhaven.json").read_text()).items():
         for file, source in row["files"].items():
             path = folder / name / file
-            if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == source["sha256"]:
+            if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == source.get("made", source["sha256"]):
                 continue
-            data = fetch(source["url"])
-            if hashlib.sha256(data).hexdigest() != source["sha256"]:
-                raise SystemExit(f"{name}/{file} is no longer what was pinned")
+
+            def pinned(one):
+                data = fetch(one["url"])
+                if hashlib.sha256(data).hexdigest() != one["sha256"]:
+                    raise SystemExit(f"{name}/{file} is no longer what was pinned")
+                return data
+            data = pinned(source)
+            if "rough" in source: data = roughened(data, pinned(source["rough"]))
             save(folder / name, file, data)
             brought += 1
     print(f"{brought} files brought back")
