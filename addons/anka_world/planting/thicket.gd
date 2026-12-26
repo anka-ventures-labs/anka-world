@@ -137,7 +137,7 @@ func afar() -> ShaderMaterial:
 
 func _begin() -> void:
 	_pane = _panes()
-	_look = _material(preload("far.gdshader"), profile.mid, profile.far)
+	_look = _material(_afar(), profile.mid, profile.far)
 	var seen := picture(_folder.path_join("far.bin"))
 	_look.set_shader_parameter("map", seen)
 	_look.set_shader_parameter("faces", picture(_folder.path_join("far_n.bin")))

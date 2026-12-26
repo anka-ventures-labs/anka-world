@@ -250,6 +250,17 @@ Measure it on an aerial photograph before building what stands beside it: `tools
 `tools/measuring/kerbside.py` then reads the cars parked along it. [How](tools/measuring/README.md#hundreds-of-cars-along-a-kerb). Where a game that is played already has the wrong width, write its rules in terms of the
 road's own lanes and kerb first. Then only data changes. Its tests should not know numbers either.
 
+### The surface of a road
+
+A scanned square of asphalt repeats, and its one crack comes back every two metres. Patches, wheel lanes, tar over cracks and worn paint are what makes one road unlike another, and a photograph of 7 to 10 cm a pixel shows them.
+After fires and storms NOAA flies such photographs and gives them away. Look there before settling for a national survey at 30 or 60 cm.
+
+1. [`tools/streets/worn.py`](tools/streets/README.md) pulls the photograph straight, finds the road's real course by its painted lines, takes cars, their shade and the paint out, and writes how light the tar is as one grey sheet.
+2. Read the markings again off the same straightened picture: where each dash begins, crossings, words, stop bars. A plan a few years old is wrong in more places than one would think.
+3. Bind the sheet with `addons/anka_world/streets/worn.gd`. The stones come from a scan **without** cracks; whatever is dark in the sheet is there once.
+4. Set the tone of lanes, paint, pavement and yards by their ratios in that photograph, all of them together. Lighten the lanes alone and the car park beside them is wrong.
+5. Look at it in rain and by night as well, and at both ends, where the sheet is mirrored.
+
 ### Ordinary houses
 
 A row of houses is what one drives past for most of a road, and copies of three models show at once. Nobody has to model them: a laser survey that anybody may use has seen

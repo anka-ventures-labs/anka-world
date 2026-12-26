@@ -1033,5 +1033,6 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `streets/letters.json`: the letters that American roads are painted with, as strokes.
 - `tools/measuring/aerial.py` no longer refuses an area for the hair between two sheets that lie edge to edge. A gap of three pixels is still a gap.
 - `tests/worn.py`, two invented roads. `tests/anka_worn.gd`; with `-- screen` it holds the shader to the same numbers.
+- `planting/grove.gd` and `thicket.gd` take `"scene_fog": true`: far plants then stand in the fog of the scene's `Environment` (`far_fogged.gdshader`). Without it nothing changes. A place that uses that fog and does not say so has far trees without any haze.
 - `lot.gdshaderinc` looks as before unless `LOT_WORN` is defined.
 - Stays out: which photograph, and how light asphalt is in a place's own light.
