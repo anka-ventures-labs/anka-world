@@ -17,6 +17,8 @@ const DEFAULTS := {
 	"bodies": 900.0, "cell": 48.0, "block": 320.0, "breeze": 0.1,
 	# Whether plants in the second form throw shade.
 	"mid_shadows": true,
+	# Whether far plants stand in the fog of the scene's Environment. Else in lighting/air.gdshaderinc, for which their materials have to be bound.
+	"scene_fog": false,
 }
 const STRIDE := 5
 
@@ -92,6 +94,10 @@ func _material(shader: Shader, from: float, to: float) -> ShaderMaterial:
 	mat.set_shader_parameter("breeze", profile.breeze)
 	_materials.append(mat)
 	return mat
+
+
+# A place whose air is its Environment's fog says so, or its far plants stand clear and dark in the haze.
+func _afar() -> Shader: return preload("far_fogged.gdshader") if profile.scene_fog else preload("far.gdshader")
 
 
 ## Light that falls on level ground in display units, lighting/light_rig.gd: some of it comes through the leaves, so that a crown is green from below
@@ -190,7 +196,7 @@ func plant(kind: String, rows: PackedFloat32Array) -> void:
 
 func finish() -> void:
 	var panes := _panes()
-	var look := _material(preload("far.gdshader"), profile.mid, 1e7)
+	var look := _material(_afar(), profile.mid, 1e7)
 	look.set_shader_parameter("map", picture(_folder.path_join("far.bin")))
 	look.set_shader_parameter("faces", picture(_folder.path_join("far_n.bin")))
 	look.set_shader_parameter("cells", Vector2(book.far.across * 3, book.far.down))

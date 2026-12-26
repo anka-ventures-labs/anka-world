@@ -156,3 +156,15 @@ lowered kerb or, with `apron`, before one that runs through. Of a row those stal
 What it needs to know is outlines of houses, the ground **as it is drawn**, and trunks, all in the world's metres. The yards are flat: one with a slope of its own is a plan for `lot.py fit`.
 `python3 tests/yards.py` holds it to shops on the left of a bend under a hill and to a works yard on the right of a straight road without one. In Malibu 31 yards along 2.7 km take
 7 seconds to make.
+
+## The surface of a road
+
+A scan of asphalt repeats every two metres, and so does its crack. `worn.py` takes what a road looks like from a photograph of that road:
+
+```sh
+python3 -m tools.streets.worn plan.json OUT --look      # OUT/worn.webp, OUT/worn.json, and pictures of the photograph above what was read
+```
+
+The head of the file lists what a plan can say. Look at the pictures: what has the colour of a road and is none, the bed of a lorry above all, goes into `hide`. Name in `paint` where your place paints its unbroken lines, and the
+photograph is moved sideways until its own lie there. Best is a photograph of 0.1 m a pixel. At 0.4 only lanes and large patches are left. What was hidden is a guess, and `seen` in worn.json says how much was not.
+`streets/worn.gd` of the addon shows it. `python3 tests/worn.py` holds it to a highway on a bend and to a lane without paint.
