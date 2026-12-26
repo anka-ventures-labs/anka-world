@@ -179,7 +179,10 @@ def ground(plan):
         fine, told = join(read, grid["step"] / finer, plan.get("ease", 60.0), whole="else" not in plan)
     else:
         fine, told = read[0], []
-        for more in read[1:]:
+        # Which model each point is from, -1 for none.
+        source = np.where(np.isnan(fine), -1, 0)
+        for k, more in enumerate(read[1:], 1):
+            source = np.where(np.isnan(fine) & ~np.isnan(more), k, source)
             fine = np.where(np.isnan(fine), more, fine)
     if "else" in plan:
         fine = np.where(np.isnan(fine), float(plan["else"]), fine)
@@ -188,6 +191,7 @@ def ground(plan):
     for one in told:
         print("model {model} fills {filled:.1%}, at most {seam:.2f} m off at the seam".format(**one))
     out = {"height": fine[::finer, ::finer].astype("f4"), "at": np.array(grid["at"], "f8"), "step": np.float64(grid["step"])}
+    if not plan.get("fit", True): out["source"] = source[::finer, ::finer].astype("i2")
     if water is not None:
         out["shore"] = shore(fine, water, grid["step"] / finer)[::finer, ::finer].astype("f4")
     return out
