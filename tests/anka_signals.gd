@@ -109,6 +109,7 @@ func drivers() -> void:
 				var late := c.lamp() == "red"
 				check(gap > 0.0 or not late, "%.0f m/s from %d m, wet %.0f: over the line at %s %.1f" % [speed, from, wet, c.now, c.since])
 	check(not Clock.must_stop("red", -2.0, 10.0) and Clock.must_stop("red", 3.0, 0.0), "who is past the line goes on, and who stands stays")
+	check(Clock.must_stop("amber", 9.0, 20.0, 0.0, true, 2.0) and not Clock.must_stop("amber", 9.0, 20.0, 0.0, false, 2.0), "somebody changes their mind")
 
 
 func masts() -> void:
