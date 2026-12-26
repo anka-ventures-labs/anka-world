@@ -12,11 +12,11 @@ const Refine := preload("res://addons/anka_world/people/refine.gd")
 static var _shaders := {}
 
 
-## kind is "surface", "card" or "fringe".
+## kind is "surface", "cloth" (seen from both sides), "card" or "fringe".
 static func shader(kind: String) -> Shader:
 	if not _shaders.has(kind):
-		var mode: String = {"surface": "cull_back", "card": "cull_disabled", "fringe": "cull_disabled, depth_draw_never"}[kind]
-		var define: String = {"surface": "", "card": "#define ANKA_HAIR_CARD\n", "fringe": "#define ANKA_HAIR_FRINGE\n"}[kind]
+		var mode: String = {"surface": "cull_back", "cloth": "cull_disabled", "card": "cull_disabled", "fringe": "cull_disabled, depth_draw_never"}[kind]
+		var define: String = {"surface": "", "cloth": "", "card": "#define ANKA_HAIR_CARD\n", "fringe": "#define ANKA_HAIR_FRINGE\n"}[kind]
 		var out := Shader.new()
 		out.code = "shader_type spatial;\nrender_mode %s;\n%s#include \"%s\"\n" % [mode, define, BODY]
 		_shaders[kind] = out

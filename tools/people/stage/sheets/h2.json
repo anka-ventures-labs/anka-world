@@ -1,0 +1,4 @@
+{"h_him_cap": {"who": {"body": "owen", "hair": "short", "top": "sweater", "moves": "m", "hair_color": "2a1d16"}, "turns": [20, 90, 200], "hide": ["Ribbons"], "at": [0,1.75,0], "from": [0,1.8,1.0], "fov": 20, "size": [900,900]},
+ "h_him_both": {"who": {"body": "owen", "hair": "short", "top": "sweater", "moves": "m", "hair_color": "2a1d16"}, "turns": [20, 90, 200], "at": [0,1.75,0], "from": [0,1.8,1.0], "fov": 20, "size": [900,900]},
+ "h_her_cap": {"who": {"body": "mara", "hair": "long", "top": "blouse"}, "turns": [20, 90, 200], "hide": ["Ribbons"], "at": [0,1.58,0], "from": [0,1.8,1.0], "fov": 20, "size": [900,900]},
+ "h_her_both": {"who": {"body": "mara", "hair": "long", "top": "blouse"}, "turns": [20, 90, 200], "at": [0,1.58,0], "from": [0,1.8,1.0], "fov": 20, "size": [900,900]}}

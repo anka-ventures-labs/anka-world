@@ -1,0 +1,118 @@
+{
+ "picture": {
+  "sheet": "04-Grant",
+  "stature": 1.88,
+  "hair": 0.035,
+  "head": 1.1,
+  "pupils": 0.0654,
+  "crown": 0.0275,
+  "ear": [
+   1399,
+   353,
+   1482,
+   482
+  ],
+  "instead": {
+   "ipd_mm": 63.5,
+   "head_cm": 57.0,
+   "neck_cm": 38.8,
+   "shoulder_joints_cm": 35.5,
+   "chest_cm": 111.0,
+   "rib_cm": 95.0,
+   "waist_cm": 83.0,
+   "biceps_cm": 39.5,
+   "forearm_cm": 34.0,
+   "wrist_cm": 19.5,
+   "thigh_cm": 61.0,
+   "calf_cm": 42.0,
+   "hip_cm": 100.0
+  },
+  "views": [
+   3,
+   5,
+   3
+  ],
+  "moves": "m",
+  "aim": {
+   "rib_cm": 92.0,
+   "hip_cm": 97.0,
+   "waist_cm": 80.29,
+   "chest_cm": 109.35,
+   "inseam_cm": 90.23,
+   "neck_cm": 39.07,
+   "ankle_cm": 26.26,
+   "biceps_cm": 42.5,
+   "forearm_cm": 37.0,
+   "shoulder_joints_cm": 36.32
+  },
+  "neck": 1.04
+ },
+ "uv_mouth": [
+  0.425,
+  0.335,
+  0.575,
+  0.445
+ ],
+ "lash": 0.8,
+ "stem": "pictures",
+ "hair": {
+  "width": 0.009,
+  "guides": 900,
+  "tone": [
+   1,
+   1,
+   1
+  ],
+  "least": 0.018,
+  "smooth": 3,
+  "whole": 1,
+  "low": 1.62,
+  "scalp": [
+   70,
+   52,
+   36
+  ]
+ },
+ "parting": [
+  [
+   0.02,
+   1.9,
+   0.085
+  ],
+  [
+   0.015,
+   1.93,
+   0.0
+  ]
+ ],
+ "groom": {
+  "long": 1.3,
+  "locks": 700,
+  "wave": [
+   0.008,
+   0.052,
+   0.35
+  ],
+  "rows": 26,
+  "together": 0.02,
+  "broad": 1.1,
+  "sides_flat": 0,
+  "contrast": 1.0,
+  "warm": [
+   1.125,
+   1.161,
+   1.152
+  ]
+ },
+ "teeth": {
+  "show": 2.3,
+  "shade": [
+   77,
+   0.8,
+   14
+  ]
+ },
+ "drape": {
+  "top": 0.012
+ }
+}

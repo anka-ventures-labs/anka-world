@@ -1,0 +1,131 @@
+{
+ "picture": {
+  "fringe": "none",
+  "clean": 1,
+  "reach": 0.73,
+  "off": 0.09,
+  "apart": [
+   "back"
+  ],
+  "even_hair": 0.4,
+  "roots": 0.5,
+  "sheet": "09-Vera",
+  "stature": 1.8,
+  "hair": 0.035,
+  "head": 1.1,
+  "views": [
+   3,
+   5,
+   3
+  ],
+  "pupils": 0.0658,
+  "ear": [
+   1368,
+   277,
+   1471,
+   423
+  ],
+  "crown": 0.0178,
+  "moves": "f",
+  "aim": {
+   "rib_cm": 71.0,
+   "hip_cm": 90.08,
+   "waist_cm": 69.0,
+   "chest_cm": 85.5,
+   "inseam_cm": 89.0,
+   "neck_cm": 32.67,
+   "ankle_cm": 24.5,
+   "shoulder_joints_cm": 34.44
+  },
+  "neck": 1.035
+ },
+ "uv_mouth": [
+  0.425,
+  0.335,
+  0.575,
+  0.445
+ ],
+ "lash": 0.8,
+ "stem": "pictures",
+ "teeth": {
+  "show": 2.3,
+  "shade": [
+   77,
+   0.8,
+   14
+  ]
+ },
+ "drape": {
+  "top": 0.012
+ },
+ "hair": {
+  "width": 0.009,
+  "guides": 900,
+  "tone": [
+   1,
+   1,
+   1
+  ],
+  "least": 0.018,
+  "smooth": 3,
+  "whole": 1,
+  "low": 1.51,
+  "scalp": [
+   144,
+   124,
+   111
+  ]
+ },
+ "groom": {
+  "hangs": 1,
+  "sides_flat": 0,
+  "together": 0.024,
+  "triangles": 46000,
+  "long": 1.0,
+  "locks": 0,
+  "rows": 36,
+  "single": 0,
+  "line": 150,
+  "broad": 1.35,
+  "thick": 0.03,
+  "hanging": 460,
+  "layered": 0.06,
+  "streaks": 0.1,
+  "parted": 1,
+  "tucked": 1,
+  "cut": 0.0015,
+  "turned": 0.0,
+  "ends": [
+   0.975,
+   1.0
+  ],
+  "taper": 0.05,
+  "beside": 1.2,
+  "before": 0.2,
+  "rise": 0.009,
+  "lower": 0.004,
+  "wave": [
+   0.0001,
+   0.09,
+   0
+  ],
+  "contrast": 1.0,
+  "warm": [
+   1.15,
+   1.149,
+   1.119
+  ]
+ },
+ "parting": [
+  [
+   0.0,
+   1.806,
+   0.08
+  ],
+  [
+   0.0,
+   1.824,
+   -0.02
+  ]
+ ]
+}

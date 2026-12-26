@@ -47,6 +47,104 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   not straight across to the shore.
 - **A scan has ruts too.** The first try drew tyre tracks on top of a scan that already had them.
 - **Seen from behind.** Signs read backwards and lettering showed through. Walk round every flat thing once.
+- **The nearest point smears past every edge.** Where clean cloth ended, its last colour ran on for a centimetre as rays. Take a colour only from straight underneath.
+- **Choose pieces together, not texel by texel.** Picking the best of five captures for each point gave confetti. A graph cut that charges for visible seams gave cloth.
+- **Continue a pattern, do not paste it.** Stripes are one number, how far through the pattern. Read it round a gap and solve for it inside, and they meet on all sides.
+- **A body under loose clothes is a guess.** Two people looked muscular and wasp-waisted for a day. Shoulders were not the fault, the unseen trunk was too thin. Fit one identity to several
+  captures, one with bare arms, and check the volume against the stated weight.
+- **Cloth that is not drawn must hide nothing.** A shirt ended in a torn edge above the trousers because the trousers still hid it with a part that was left out.
+
+- **A third body finds what two hid.** Trousers hung 6 to 15 cm low between the legs of both captured people, in every picture shown and
+  through one review, because nobody else was there to compare with. A generated person of another build showed it, and a search
+  window for the bridge of the nose that only fitted two noses, in the first hour. Try a tool on somebody it was not made for.
+- **A scan keeps the bad posture with the good cloth.** The bodies were even to a tenth of a millimetre at the joints, and people still
+  looked crooked: the unevenness sat in shirts and trousers scanned on people who stood with one shoulder up, and in a stance
+  copied from one man. The owner saw it, no test did. Measure every asset against its own mirror image, not only the skeleton.
+- **For a clean asset start from the pattern, not from a scan.** A day went into evening out scanned shirts and they still looked
+  worn. A sewing pattern hung on the body by a small solver was even, whole and dyeable on the first afternoon, and fits any body.
+- **Sew round a thin body, then let it grow.** Panels closed round the real body catch on hands and hips. Round its bones they close
+  in seconds, and the body fills them as an arm fills a sleeve. Then ask of each limb whether the cloth goes all the way round
+  it: two jackets hung beside their arms with every seam perfectly shut.
+- **Judge a garment when it hangs, not when it is sewn.** The first check for a limb in its sleeve looked at flat, folded sleeves and refused five good shirts in a row.
+- **Ask of each clean asset what is real in it.** The first clean clothes had cloth, sizes and stitches from memory and looked good, and the
+  owner had to ask. The shirt was 10 cm too short and as much too narrow against published sizes, and photographed denim made the drawn one look like paint.
+- **Know inside from outside before you push.** Two women's shirts were trapped in the small of the back, because the body drawn in on its bones is so folded that a face's normal lies.
+  The winding number knows. It costs five times as much and is needed only until the body is full.
+- **A drawn person can be measured like a scan.** Three generated pictures of one person agreed to half a percent, and a body model fitted to their outlines in twenty seconds. What a single
+  picture cannot give is size: a height and the scale of a second picture gave it.
+- **Ask for the picture that is missing.** Two hours went into guessing the back of a haircut. One more picture from four sides made it real in ten minutes.
+- **Judge beside the photograph, in its light, from its angle.** Under a hard sun every fault looked like the light's. In studio light a hair colour was off by a fifth in red, and that could be read off.
+- **Hair needs hairs that run through.** Locks carrying cut-outs of a photograph looked chopped however they were tuned, for the cut-out's hairs end wherever the lock bends off them. Drawn hairs from root
+  to tip with only colour and shine from the photograph read as hair at once.
+- **"Same" can mean that nothing ran.** Two crashed runs left the old files behind, and comparing them found no difference. Check that a run ended well and wrote something before comparing.
+- **Let hair grow, do not cut it out.** A shell round the hair with a hairline cut into it had a ragged edge through every tuning. Roots on the skull inside a traced line, and a closed layer that
+  comes down to the skin there, had a natural one at the first try.
+- **Proportion before surface.** A drawn head was a tenth too small for its body and nobody saw it for hours: it only looked "not quite him". One sheet of girths and the distance of the eyes said so at once.
+- **Match the light before the colour.** Hair had been tuned beside a photograph in a light half as bright. Set the lamp by something whose colour is known, skin or a wall, and only then touch a colour.
+- **The second person is the test.** Tools that fitted the first one held five habits of his: dark hair, a wall of one shade, a face found from the side, points set by hand, shadows made for black.
+  Every one broke on the second, third or fourth, and none could be seen on the first.
+- **Ask a model where, and the colours exactly where.** A segmenter at 256 pixels knows hair from skin in any colour, but not its edge. How often each colour occurs in what it is sure of gives the edge.
+- **Measure a colour before changing it.** Fair hair looked a third too dark beside its picture. The middle colour was right to 5 %: it was too grey and too even. Brightening it would have been wrong.
+- **A curl is not a small wave.** Waves wound tighter blur into straight hair. A thousand short ringlets of two turns on a dense base read as curls at once.
+- **Long hair is not short hair made longer.** Locks spread evenly over a head and cut at a length end anywhere: a heap on top and threads below. Begin at the ears, evenly round, and follow each lock up to its root and down to the cut.
+- **Put the sewn thing into the picture's pose and measure both alike.** By eye a shirt looked right that was 11 cm too long, and the collar was 69 cm round a neck of 37.
+- **Springs stretch, denim does not.** Trousers hung 5 cm low and 28 % too long at the seat. Hold the band where a belt does and let the cloth weigh less: the folds stay, the length becomes true.
+- **A check that expects cloth everywhere fails the first short shirt.** Look only where the garment is meant to be.
+- **When somebody looks weak, measure the head.** A sheet asked for a head a tenth larger than the pictures showed. The shoulders were right to a centimetre and still looked narrow. `draft.py` now measures the eyes in the pictures of the whole body, and the pictures win.
+- **What the check calls `not measured` is what will be wrong.** The tapes were all right, and the complaint was about the one line that had none.
+- **Compare the textures too, not only the shapes,** and delete the old output first, or a step that failed counts as `the same`.
+- **Colour every kind of lock differently once.** It shows at a glance which one makes the stubs.
+- **Look at which points of an outline a fit really uses before tuning it.** Hair before the far cheek was taken for the cheek, and a head was turned 14 degrees instead of 30.
+- **When two people change the same function, prove the merge by its results.** Seven heads grown again, compared array by array and texture by texture, said more than reading the conflict did.
+- **Look at a body from the side as well.** Every girth and every front width was right, and he had a belly: the trunk leaned back and the hips came forward. Giving the outlines, and the side above all, more say than the girths brought nearly everything within a centimetre at once.
+- **A test that fails one time in ten has found something.** Dressing somebody on a thread is safe with a renderer and not with the stand-in that Godot has without a screen. And a script that stops on an error should say which: `grep -q` kept it to itself.
+- **A starting point is an ingredient.** New people were fitted from a scanned person's body and held near it, so they came out with some of that person's shoulders and bone lengths, and the faults were blamed on the pictures. The clips were bent towards two scanned people's backs as well.
+  Start from nobody (`neutral.py`), hold loosely, and measure how much of the start is still in the result.
+- **The average of everybody is nobody's body.** Begun from the model's mean, a curvy woman kept a man's chest, and every tape on her was right to a millimetre. Tapes do not say whose body it is. The model has a number for that: give it, start women from a woman, and look at the bare body before anything is put on it.
+- **Look at the body, not at its report.** A check of my own said "one ridge, fine" about a chest that was flat, and it was passed on as good news. Bare, from three sides, beside the last good one: ten seconds, before anything is dressed.
+- **Nine tapes on twenty numbers buy a shape that nobody has.** Every girth right to a centimetre, and a man's chest on a woman. Hold lengths to the sheet, girths loosely, keep the shape likely, and let the outline in the pictures do the rest: twice as close to them, and a figure again.
+- **Hair that begins before the cheekbones is a cap.** Seen from the front it was hair beside a face; from the side a peak stood out over the brows. Look at hair from the side first.
+- **What no mark lies on is free.** Every mark of a face was within two millimetres, and the flesh behind the chin hung seven below it: a long face from the front, in every version. Outlines have to hold where marks do not, and in each view that shows them.
+- **A correction belongs to the body it was measured on.** Kept in the settings and used again on another start, it was asked for twice and bent a good body.
+- **A clip brings its owner's back along.** Ten people stood with the same raised shoulders and the same back that fell behind their hips: those of whoever was captured. The body of each was right to a centimetre, and still "her posture seems off".
+  How somebody stands belongs to them (`bearing.py`, `measures.bearing`); a clip only moves about it.
+- **A body that is fitted without its head bows it.** Hair hides the outline of a head, so it was left out of the fit, and the rest was right to a few
+  millimetres while the neck came out short and leaning, with the eyes centimetres low. Marks of the face are in the same picture: use them. And stand the
+  body with the finished face, not with the model's: the two reach differently far from the joint, and the fit reported 3 mm for a face that ended 25 mm off.
+- **An outline that fits says nothing about which skin lies on it.** A profile was matched to half a millimetre by skin from under the chin. Pin some points by
+  name, and check them by name.
+- **A made-up skeleton has to be as awkward as a real one.** The test body had no bones between hips and spine and stood level, so a correction that
+  lost the tilt of the hips passed. Give a fixture the odd bone, the crooked hip and the empty track of the real data.
+- **A test that needs more than the check has is no test there.** Eight new ones passed here and stopped the build on GitHub, which has no PyTorch. Keep what can be
+  measured with numbers in a module that needs nothing else, and run it once with the big libraries hidden before a push.
+- **Measure the finished thing, not the step that made it.** That a number was good in the step before said nothing about what the next one did to it.
+  Each fault that somebody finds by eye becomes a rule in `proof.py`, measured at the very end, and a test that breaks the rule on purpose.
+- **Look at a hairline from thirty centimetres.** From two metres it was fine. Close by there was a rim of painted roots, a comb of bristles and a black hole at the corner of an eye.
+- **A stare is made of light, not of lids.** Eyes looked startled on everybody. The lids were right to half a millimetre; the white glowed evenly, the iris was one size for all, and one looked past the ball into the corners. A shadow under the upper lid,
+  whites two thirds as light, irises as large as in the picture and tissue in the corners, and the same face looks at you.
+- **A cold run is the only test of one command.** Three people nobody had tuned found in an hour what seven tuned ones had hidden: a kind of hair that was missing, a fringe baked into a forehead, a body as dark as the shadow of a chin, a list in which
+  somebody new came first. Keep some input that nobody has worked on.
+- **What a picture hides, another sheet shows.** Skin under a fringe was made up from the other half of the face. The sheet with the hair moved aside had it all along.
+- **What was set by eye seven times can be read off.** Thirty numbers for a head of hair took days a person. Seven people settled by hand were enough to sort hair into six kinds by six measures, and to see which of the numbers follow
+  from the picture. Do it by hand until the values repeat, then write the reader and check it on the ones done by hand before somebody new.
+- **Judge a difference as an eye sees it.** Black hair at 42 instead of 35 of 255 is "20 % too light" and nobody can see it. A step that corrects by ratios would have changed a colour that was already right.
+- **`print(...) or work()` does the work.** A line that said clothes were kept went on to overwrite them, as `print` returns nothing. What keeps something needs an `if`, and a look at the file afterwards.
+- **A body model makes everybody average.** Five women in a row had waists one to two centimetres too broad and hips too narrow, though every girth was within one. The owner saw it at once: "flattened". Measure the outline at every height, not girths at five of them, and move the fitted body to it (`figure.py`). A table that says "within a centimetre" is no proof against an eye that says no.
+- **Straight legs flatten a figure again.** Trousers cut in a line from hip to hem hang off the hip like a sack. A knee in the pattern (`knee`) shows the leg. The loose tee did the same above: judge a figure in clothes that lie close.
+- **A thing that moves takes its surroundings along.** An ear was moved 36 mm inside a rim of 9 mm, and the cheek folded. It now travels round the head and the skin follows over two and a half times the way. Ask what the largest move is before choosing how soft its edge is.
+- **A default for one person is a fault for the next.** The skin step took a fringe over the left brow for granted, as the first man has one. On a woman without a fringe it cut both brows in half, and that was put down to her pictures. Say `fringe` "none".
+- **A loose strand is not a hairline.** Seen as hair, it made whole locks grow out of the cheek. What is narrower than 22 mm is left out before locks are rooted.
+- **Hair at the nape is not neck.** A silhouette showed a neck of 15 cm, and the neck was 12.5. Three ways of forcing it wider each made a ridge before anybody asked whether the number was right. The one that was kept passed from the front and gave another man a goitre from the side. Look at a changed part bare, and from every side.
+- **A chain of steps must stop at the first that fails.** One was killed for lack of memory and the next went on with yesterday's file, which looks like success.
+- **Smoothing eats waves.** Four gentle passes over 26 points left a third of a wave of six points. Smooth the correction, not the lock.
+- **Hair seen from inside is not hair seen at its rim.** A normal turned away reads as a grazing view, and the strand mirrors the whole sky in grey.
+- **A cut edge is no outline.** Where hair runs out of the picture, a fit takes the border for its shape and grows horns.
+- **Points everybody has beat outlines.** A round nape says nothing about distance. Two ears do.
+- **Give a running job its own copy of the code.** Editing beside it broke three runs and left a half-written picture that failed much later, somewhere else.
+- **Look whether a setting's name is taken.** A new setting `even` met an old one of 60 in one garment's file and blew the blazer up.
+  A share is now refused above 1, and a garment that moves further than a correction can is left as it was.
+- **Take proportions from a survey, not from a person or by eye.** A blend of four faces kept a heavy man's cheeks and a small woman's
+  skull. Six head measures of people of the wanted build put that right where turning the shares did not.
 
 - **Far things need the air before them.** Hills without it stood like cut card, however good their colour. With the sky's own scattering they were ten kilometres away.
 - **A thousand balls are not a hillside.** Bushes drawn as single lit balls looked like pebbles from afar. Scrub closes: light it nearly as level ground, and darken the ground under it.
@@ -95,6 +193,9 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   count everybody who was let in before, from every side. Count those too whose front has gone on and whose tail has not: one car on a side branch of 3 m closed a ring
   round a whole block.
 - **Give a recovery a run-up.** A reset beside the goal counted as an arrival on the wrong side of the road.
+- **Blend shapes need whole normals.** Godot cannot store a normal of zero length, so a shape stored as a difference darkens the whole face at every blink.
+- **Closing a loop by drawing the end toward the start brakes every walk once a cycle.** Look for the best loop and share the gap out over all of it.
+- **Measure a contact after it has settled.** A hand read as 80 mm inside a thigh was a hand still on its way.
 
 ## Sound
 

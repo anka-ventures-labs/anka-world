@@ -1,0 +1,9 @@
+{
+ "stem": "HSR0040-Body-086_LOD0",
+ "labels": "polo",
+ "joints": {"l_eye": [-0.032, 1.705, 0.13], "r_eye": [-0.1, 1.705, 0.13], "l_uparm": [0.134, 1.5, -0.031], "r_uparm": [-0.246, 1.5, -0.022], "l_lowarm": [0.206, 1.198, 0.022], "r_lowarm": [-0.33, 1.213, -0.149], "l_wrist": [0.17, 0.93, 0.138], "r_wrist": [-0.427, 0.939, -0.233], "l_lowleg": [0.065, 0.466, -0.115], "r_lowleg": [-0.172, 0.466, -0.01], "l_foot": [0.065, 0.153, -0.297], "r_foot": [-0.174, 0.147, -0.027]},
+ "chest": 1.5,
+ "face": {"low": 1.6, "back": 0.07},
+ "cloth": {"top": [0.25, 0.5], "legs": [0.4, 0.15]},
+ "garments": {"top": {"label": 2, "parts": ["trunk", "arm", "neck"], "gap": 0.012, "depth": 9, "tris": 14000, "size": 4096, "reach": 0.015, "span": {"arm": [-9, 0.36], "leg": [-9, 0.05]}, "trunk": [-0.1, 1.02], "dark": 0.6, "spread": 60, "cool": 0.99, "level": 0.55, "carry": false, "sure": 0.005, "dots": 13, "unfray": 0.008, "facing": [[-0.14, 1.38, -0.01, 0.14, 1.62, 0.3]], "open": [{"axis": ["LeftUpperArm", "LeftLowerArm"], "from": 0.3, "to": 0.95, "wide": 0.11, "in": 0.002}, {"axis": ["UpperChest", "Head"], "from": -0.2, "to": 0.75, "wide": 0.12, "order": 9, "in": 0.006}, {"axis": ["Chest", "Hips"], "from": 0.4, "to": 2, "wide": 0.4, "order": 3}], "skin": 0.02}, "legs": {"label": 3, "parts": ["trunk", "leg"], "gap": 0.01, "depth": 9, "tris": 10000, "size": 4096, "reach": 0.03, "span": {"arm": [2, 3], "leg": [-9, 0.5]}, "trunk": [-9, 0.12], "open": [{"axis": ["LeftUpperLeg", "LeftLowerLeg"], "from": 0.6, "to": 1.3, "wide": 0.16}, {"axis": ["Hips", "Chest"], "from": -0.6, "to": 1.4, "wide": 0.4, "order": 3, "in": -0.02}], "dark": 0.5}}
+}
