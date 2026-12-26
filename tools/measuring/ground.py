@@ -178,15 +178,17 @@ def dug(height, x, z, frame, moved):
         j0, j1 = np.searchsorted(z, (line[:, 1].min() - reach, line[:, 1].max() + reach))
         if i0 >= i1 or j0 >= j1: continue
         gx, gz = np.meshgrid(x[i0:i1], z[j0:j1])
-        most = np.full(gx.shape, np.inf)
-        off = np.full(gx.shape, np.inf)
+        most, bed, off = (np.full(gx.shape, np.inf) for _ in range(3))
         for a, b in zip(line, line[1:]):
             d = b[:2] - a[:2]
             t = np.clip(((gx - a[0]) * d[0] + (gz - a[1]) * d[1]) / max(d @ d, 1e-9), 0, 1)
             far = np.hypot(gx - a[0] - t * d[0], gz - a[1] - t * d[1])
-            nearer = far < off
-            most = np.where(nearer, a[2] + t * (b[2] - a[2]) + one["cut"] * np.maximum(far - half, 0), most)
+            high = a[2] + t * (b[2] - a[2])
+            # The new ground itself is that of the nearest piece. The slope above it is the lowest that any piece asks for: a road may turn back above itself.
+            bed = np.where(far < off, high, np.where(far == off, np.minimum(bed, high), bed))
+            most = np.minimum(most, high + one["cut"] * np.maximum(far - half, 0))
             off = np.minimum(off, far)
+        most = np.where(off <= half, bed, most)
         part = out[j0:j1, i0:i1]
         gone = np.where(off <= reach, np.maximum(part - most, 0), 0)
         if gone[off > reach - 2 * (x[1] - x[0])].max(initial=0) > 1: raise ValueError(f"a new slope of {one['cut']} does not meet the old hill within {reach:.0f} m")

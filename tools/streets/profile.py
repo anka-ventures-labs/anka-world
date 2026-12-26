@@ -49,8 +49,9 @@ def profile(row, source, town, tag, steep=0.15):
     if len(row.get("on", [])) == 2:
         lanes = json.loads((town / "network.json").read_text())["lanes"]
         drawn = [np.array(l["points"]).reshape(-1, 3)[:, [0, 2]] for l in lanes]
-        # Photographs move a road some metres off its line on the map.
-        near = [{l["id"] for l, p in zip(lanes, drawn) if LineString(p).distance(Point(at)) < 12} for at in row["on"]]
+        # Photographs move a road some metres off its line on the map. It is the nearest one with its other lane, and not another road beside it.
+        off = [[LineString(p).distance(Point(at)) for p in drawn] for at in row["on"]]
+        near = [{l["id"] for l, v in zip(lanes, some) if v < min(12, min(some) + 5)} for some in off]
         after = {l["id"]: l["next"] for l in lanes}
         for a, b, name in ((0, 1, "first to the last"), (1, 0, "last to the first")):
             seen, todo = set(near[a]), list(near[a])

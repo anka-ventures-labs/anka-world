@@ -171,7 +171,7 @@ func follow(dt: float, eye: Vector3) -> void:
 			break
 	_clock += dt
 	if _task < 0: _next(eye)
-	if hills: _follow_hills(eye)
+	if _all_hills: _follow_hills(eye)
 	for thicket in _planted: thicket.follow(eye)
 
 
@@ -430,19 +430,26 @@ func _nearest_hills(eye: Vector3) -> Dictionary:
 
 # At once, behind a curtain.
 func _lay_hills(eye: Vector3) -> void:
-	var best := _nearest_hills(eye)
-	if best.is_empty() or best == _hills_at: return
+	# Others may be on their way to where somebody was a moment ago.
 	_forget_hills()
-	var one := _build_hills(best, _read_hills(best.file))
-	if one == null: return
-	one.fill(eye)
-	_show_hills(one, best)
+	while true:
+		var best := _nearest_hills(eye)
+		if best.is_empty() or best == _hills_at: return
+		var one := _build_hills(best, _read_hills(best.file))
+		if one == null: continue
+		one.fill(eye)
+		_show_hills(one, best)
+		return
 
 
 # While somebody drives. The old ones stay until the new ones are whole.
 func _follow_hills(eye: Vector3) -> void:
-	hills.follow(eye)
+	if hills: hills.follow(eye)
 	if _hills_new:
+		# Whoever turned back meanwhile keeps what is there.
+		if _nearest_hills(eye) != _hills_next:
+			_forget_hills()
+			return
 		_hills_new.follow(eye)
 		if not _hills_new.complete(): return
 		var whole := _hills_new
@@ -455,8 +462,6 @@ func _follow_hills(eye: Vector3) -> void:
 		_hills_new = _build_hills(_hills_next, _hills_box[0])
 		_hills_box = [{}]
 		if _hills_new: _hills_new.visible = false
-		# Nobody asks for them again and again. Those that are there have to do.
-		else: _all_hills = _all_hills.filter(func(one): return one != _hills_next)
 	# One thing at a time: a stretch is wanted sooner.
 	elif _task < 0:
 		var best := _nearest_hills(eye)
@@ -465,7 +470,8 @@ func _follow_hills(eye: Vector3) -> void:
 		var box := [{}]
 		_hills_box = box
 		var file: String = best.file
-		_hills_task = Threads.loading(func(): box[0] = _read_hills(file))
+		# No mesh is made there, so it may run beside others without a screen, too.
+		_hills_task = WorkerThreadPool.add_task(func(): box[0] = _read_hills(file))
 
 
 static func _read_hills(file: String) -> Dictionary:
@@ -480,6 +486,8 @@ static func _read_hills(file: String) -> Dictionary:
 func _build_hills(which: Dictionary, got: Dictionary) -> Land:
 	if got.is_empty():
 		push_error("The hills %s cannot be read" % which.file)
+		# Nobody asks for them again and again. Those that are there have to do, or the next nearest.
+		_all_hills = _all_hills.filter(func(one): return one != which)
 		return null
 	var one := Land.new()
 	add_child(one)

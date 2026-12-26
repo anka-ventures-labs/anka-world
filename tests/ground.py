@@ -280,4 +280,12 @@ for at, (east, north), turn in (((-121.5, 36.0), (90164.0, 110959.0), 1), ((9.0,
         assert on(v, -40) == hill(v, -40) and on(v, 160) == hill(v, 160) and on(v, 0) == hill(v, 0), "ground is gone that nobody touched"
     assert (new <= hill(gx, gz)).all() and new[0, 0] == hill(-200, -200) and np.abs(np.diff(new, axis=0)).max() < 4, "a step where the new slope ends"
     refuses("does not meet the old hill", lambda: ground.dug(hill(gx, gz), x, z, frame, [{"line": line, "half": 8, "cut": 0.4, "reach": 60}]))
+# A road that turns back 40 m above itself: its lower arm cuts into the slope of the upper one, whichever comes first in the line, and both lie as told.
+frame, (gx, gz) = {"at": [0.0, 0.0], "is": [0, 0], "metres": [100000.0, 100000.0]}, np.meshgrid(x, z)
+bend = [[u / 1e5, -v / 1e5, y] for u, v, y in ((-100, 0, 100), (100, 0, 112), (100, 40, 114), (-100, 40, 124))]
+low, high = (ground.dug(np.full(gx.shape, 130.0), x, z, frame, [{"line": line, "half": 8, "cut": 0.75}]) for line in (bend, bend[::-1]))
+assert np.abs(low - high).max() < 1e-6, "which arm is dug first makes another hill"
+on = lambda v, w: float(low[np.searchsorted(z, w), np.searchsorted(x, v)])
+for v in (-60, 0, 60): assert abs(on(v, 0) - 106 - 0.06 * v) < 0.01 and abs(on(v, 40) - 119 + 0.05 * v) < 0.01, ("a road above another one is gone", v, on(v, 0), on(v, 40))
+assert np.abs(np.diff(low[(z > 8) & (z < 32)], axis=0)).max() < 1.6 and abs(on(0, 20) - (106 + 0.75 * 12)) < 0.1, "a cliff between two arms of one road"
 print("GROUND OK, a height model")

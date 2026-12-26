@@ -182,13 +182,14 @@ class Bridge:
             (top, low), s = box["half"], np.arange(a, b + 1.5, 1.5).clip(a, b)
             for i in range(len(s) - 1):
                 t = s[i:i + 2]
-                up, down = road(t) - 0.05 - p["slab"], road(t) - self.beams(t)
+                # Its walls end inside the slab, however the two are cut into pieces.
+                up, down = road(t) + 0.06 - p["slab"], road(t) - self.beams(t)
                 along = np.stack([t, t])
                 self.sheet("concrete", along, np.array([[-low], [-top]]), np.stack([down, up]), (along, np.stack([down, up])))
                 self.sheet("concrete", along[:, ::-1], np.array([[low], [top]]), np.stack([down, up])[:, ::-1], (along[:, ::-1], np.stack([down, up])[:, ::-1]))
                 self.sheet("concrete", along, np.array([[low], [-low]]), np.stack([down, down]), (along, np.array([[low], [-low]])))
             for v, way in ((a, 1), (b, -1)):
-                up, down = float(road(v)) - 0.05 - p["slab"], float(road(v) - self.beams(v))
+                up, down = float(road(v)) + 0.06 - p["slab"], float(road(v) - self.beams(v))
                 o = np.array([[low, -low], [top, -top]]) * way
                 self.sheet("concrete", np.full((2, 2), v), o, np.array([[down] * 2, [up] * 2]), (o, np.array([[down] * 2, [up] * 2])))
             return
@@ -275,12 +276,18 @@ class Bridge:
         """The arch that carries what stands there, also at the very end of a half one."""
         return next((r for r in self.arches if r["s"][0] < s < r["s"][-1] or any(abs(s - r["s"][k]) < 0.01 for k in r["free"])), None)
 
+    def hangs(self, s):
+        """Metres from the road down to the lower side of what carries it, where a column takes it."""
+        d = self.plan["deck"]
+        return float(self.beams(s)) if d.get("box") else d["beams"][2]
+
     def bents(self):
-        c, d = self.plan.get("column"), self.plan["deck"]
+        c = self.plan.get("column")
+        if self.plan.get("bents") and (box := self.plan["deck"].get("box")) and c["at"] + c["across"] / 2 > box["half"][1] + 0.05: raise ValueError("its columns stand beside its girder and not below it")
         for s in self.plan.get("bents", []):
             on = self.arch_below(s)
             a, b = s - c["along"] / 2, s + c["along"] / 2
-            high = float(self.deck(s)) - d["beams"][2] + 0.05
+            high = float(self.deck(s)) - self.hangs(s) + 0.05
             foot = float(np.interp([a, b], on["s"], on["y"]).min()) - 0.3 if on else min(self.bottom(a, b, k - 0.6, k + 0.6) for k in (-c["at"], c["at"]))
             if high - foot < 0.4: continue
             for side in (-1, 1):
@@ -365,8 +372,8 @@ class Bridge:
                 self.post("concrete", a - 0.1, b + 0.1, o0, o1, top - 0.25, top + 0.05)
             # The wall between, set back, with an opening under the road.
             m, w = (a + b) / 2, t["wall"]
-            self.beam("concrete", m - w, m + w, -t["in"] - 0.1, t["in"] + 0.1, low, float(self.deck(m)) - self.plan["deck"]["beams"][2] - 3.2, faces="t")
-            self.beam("concrete", m - w, m + w, -t["in"] - 0.1, t["in"] + 0.1, float(self.deck(m)) - self.plan["deck"]["beams"][2] - 0.9, float(self.deck(m)) - 0.4, faces="b")
+            self.beam("concrete", m - w, m + w, -t["in"] - 0.1, t["in"] + 0.1, low, float(self.deck(m)) - self.hangs(m) - 3.2, faces="t")
+            self.beam("concrete", m - w, m + w, -t["in"] - 0.1, t["in"] + 0.1, float(self.deck(m)) - self.hangs(m) - 0.9, float(self.deck(m)) - 0.4, faces="b")
 
     def abutments(self):
         edge = self.plan["deck"]["edge"]

@@ -52,6 +52,7 @@ POINTS = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/"
 SPACE = "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-2-l2a"
 # Hills reach so far from their middle, a whole number of their cells, and the picture a cell less.
 REACH = 24064
+BEYOND = 8000
 LASER = "https://planetarycomputer.microsoft.com/api/sas/v1/token/usgslidareuwest/usgs-3dep-cogs"
 
 
@@ -160,7 +161,7 @@ def cut(line, first, long, beside, names, more={}, over=704):
     south, west, north, east = first["box"]
     plane = Plane((south + north) / 2, (west + east) / 2)
     out = [{"id": first["id"], "at": [0, 0], "own": list(first["own"]), "box": list(first["box"]), "ends": [], "on": []}]
-    own, at, begin, planes = first["own"], (0, 0), 0, [plane]
+    own, at, begin, planes, turns = first["own"], (0, 0), 0, [plane], []
     for name in names:
         here = np.array([plane.metres(*p) for p in line])
         inside = (here[:, 0] >= own[0]) & (here[:, 0] <= own[2]) & (here[:, 1] >= own[1]) & (here[:, 1] <= own[3])
@@ -189,8 +190,8 @@ def cut(line, first, long, beside, names, more={}, over=704):
         for _ in range(4): new = Plane(lat + z / new.north, lon - x / new.east)
         before = [v - middle[k % 2] for k, v in enumerate(own)]
         plane, at, begin = new, (at[0] + middle[0], at[1] + middle[1]), i
-        others = [[v + m["at"][k % 2] - at[k % 2] for k, v in enumerate(m["own"])] for m in out]
-        own = outer([v - middle[k % 2] for k, v in enumerate(box)], (side + 2) % 4, leaves, over, others)
+        own = [v - middle[k % 2] for k, v in enumerate(box)]
+        turns.append((len(out), (side + 2) % 4, leaves))
         planes.append(plane)
         # Half a kilometre on, each way: where whoever drives by itself is going, and so comes over the end.
         out[-1]["ends"].append(side)
@@ -198,6 +199,10 @@ def cut(line, first, long, beside, names, more={}, over=704):
         there = np.array([plane.metres(*p) for p in line])
         entry = np.array(plane.metres(lon, lat))
         out.append({"id": name, "at": [int(v) for v in at], "own": [int(v) for v in own], "ends": [(side + 2) % 4], "on": [beyond(there[::-1], len(line) - 2 - i, entry, before)], "box": None})
+    # Not before all have theirs: a road may come back along itself, and whoever crosses the ground first keeps it.
+    for n, came, leaves_ in turns:
+        others = [[v + m["at"][k % 2] - out[n]["at"][k % 2] for k, v in enumerate(m["own"])] for m in out if m is not out[n]]
+        out[n]["own"] = [int(v) for v in outer(out[n]["own"], came, leaves_, over, others)]
     # Two that own one ground would both draw it, with all that grows there.
     edges = [[v + m["at"][k % 2] for k, v in enumerate(m["own"])] for m in out]
     for k, a in enumerate(edges):
@@ -289,7 +294,8 @@ def plans(one, plane, line, plan, ask=sheets):
     style = merged(plan.get("style", {}), plan.get("each", {}).get(one["id"], {}))
     if moved := style.get("ground", {}).get("moved"):
         # Only what was moved in this stretch, or so near that its slope reaches in.
-        near = lambda one: any(ax - 300 < x < bx + 300 and az - 300 < z < bz + 300 for x, z in (plane.metres(*p[:2]) for p in one["line"]))
+        from shapely.geometry import LineString, box as square
+        near = lambda one: LineString([plane.metres(*p[:2]) for p in one["line"]]).distance(square(ax, az, bx, bz)) <= one.get("reach", 200)
         if here_ := [one for one in moved if near(one)]: style["ground"] = {**style["ground"], "moved": here_}
         else: style["ground"] = {k: v for k, v in style["ground"].items() if k != "moved"}
     summers = photographs(box, ask, style.get("summers", 1))
@@ -334,13 +340,15 @@ def plans(one, plane, line, plan, ask=sheets):
 
 
 def with_hills(made):
-    """The ids of those that bring a sheet of hills: the first, and whichever lies as far from the last such as that reaches."""
-    last, out = made[0], []
+    """The ids of those that bring a sheet of hills, beside the first, which has its own: whichever has ground that the last sheet does not reach, and where the road ends for now the last one,
+    if there are less than BEYOND metres of hills left behind it."""
+    def left(one, sheet):
+        by = [a - b for a, b in zip(one["at"], sheet["at"])]
+        return REACH - GRID - max(abs(v + by[k % 2]) for k, v in enumerate(one["own"]))
+    sheets_ = [made[0]]
     for one in made[1:]:
-        if max(abs(a - b) for a, b in zip(one["at"], last["at"])) >= REACH - GRID:
-            last = one
-            out.append(one["id"])
-    return out
+        if left(one, sheets_[-1]) < (BEYOND if one is made[-1] else 0): sheets_.append(one)
+    return [one["id"] for one in sheets_[1:]]
 
 
 def hills(one, plane, plan, ask=sheets):

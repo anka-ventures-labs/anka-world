@@ -276,11 +276,20 @@ def stands(plan, folder):
     changes = folder / "changes.json"
     streets = Map(folder / "map.osm", json.loads(changes.read_text()) if changes.exists() else None)
     streets.place(json.loads((folder / "map.json").read_text())["box"])
-    made = Gallery(plan, LineString(streets.line(plan["way"])), None, None)
+    return roof(Gallery(plan, LineString(streets.line(plan["way"])), None, None))
+
+
+def roof(made):
+    plan = made.plan
     a, b = min(plan["ends"][0], *(h["s"][0] for h in plan["heads"])), max(plan["ends"][1], *(h["s"][1] for h in plan["heads"]))
     o0, o1 = sorted((made.valley, -made.side * plan["roof"]["to"]))
-    s, o = (np.linspace(lo, hi, math.ceil((hi - lo) / 3) + 1) for lo, hi in ((a, b), (o0, o1)))
-    return [[*spot, 2.2] for v in o for spot in made.spot(s, v).round(2).tolist()]
+    out = []
+    for v in np.linspace(o0, o1, math.ceil((o1 - o0) / 3) + 1):
+        # In a bend its outer side is longer than its road.
+        many = math.ceil((b - a) / 3) + 1
+        while (np.hypot(*np.diff(spots := made.spot(np.linspace(a, b, many), v), axis=0).T) > 3).any(): many += 1
+        out += [[*spot, 2.2] for spot in spots.round(2).tolist()]
+    return out
 
 
 if __name__ == "__main__":

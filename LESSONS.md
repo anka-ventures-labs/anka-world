@@ -327,3 +327,4 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   moved since instead of bending the road to an old hill.
 - **Everything ends somewhere, also the background.** One sheet of hills did for the first eight places and ended below the ninth, where fog, sea and near slopes hid the edge from every picture that was looked at. What is made once for a whole world needs a number for how far it goes, and a tool that adds the
   next before one gets there. A list kept by hand is the place where it will be forgotten.
+- **Two points in one place are a question for everybody.** Which of them stays cannot be decided by one road looking at itself: the other road that joins there has to get the same answer. Whenever one thing is dropped for another, ask who else holds on to it.

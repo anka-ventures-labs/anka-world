@@ -88,10 +88,10 @@ def cut(road):
     half = (320, 960) if road.along else (960, 320)
     first = {"id": "one", "own": own, "box": [road.plane.lat - half[1] / road.plane.north, road.plane.lon - half[0] / road.plane.east, road.plane.lat + half[1] / road.plane.north, road.plane.lon + half[0] / road.plane.east]}
     style = {"rules": {"country": True, "side": road.side}, "colour": {"shade": 0.04}, "growing": {"trees": [{"kind": "round"}], "scrub": [{"kind": "ball"}], "green": 0.0, "free": {"primary": 6}}, **({"shore": {"way": [1, 0]}, "summers": 3, "houses": {"style": "../../styles.json"}} if road.side == "right" else {})}
-    plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": {**style, "ground": {"moved": [{"line": [[*road.degrees(road.spot(t)), 9.0] for t in (at, at + 40)], "cut": 1.0} for at in (-600, 2200)]}}, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
+    plan = {"line": line, "first": first, "names": ["two", "three"], "long": LONG, "over": OVER, "beside": [192, 256], "models": ["best.tif"], "style": {**style, "ground": {"moved": [{"line": [[*road.degrees(road.spot(t)), 9.0] for t in (at, at + 40)], "cut": 1.0, "reach": 300} for at in (-600, 2200)]}}, "each": {"two": {"growing": {"green": 0.1}}}, "water": 0.0}
     # The surface of an earlier run, of which nobody knows the year.
     (road.at / "sources/stretches/two").mkdir(parents=True, exist_ok=True)
-    (road.at / "sources/stretches/two/tops.json").write_text("{}")
+    for name in ("tops", "far", "far_ground", "far_photo"): (road.at / f"sources/stretches/two/{name}.json").write_text("{}")
     onward.onward(plan, road.at / "sources/stretches", ask=lambda kind, box: [] if kind.endswith("dsm") else ask(kind, box))
     assert not (road.at / "sources/stretches/two/tops.json").exists(), "the surface of an earlier run is taken for that of the new survey"
     made = onward.onward(plan, road.at / "sources/stretches", ask=ask)
@@ -119,6 +119,8 @@ def cut(road):
             edge = m["own"][k]
             # Measured along a road that bends.
             assert 440 < (on[k % 2] - edge) * (1 if k > 1 else -1) <= onward.ON, ("the way on ends elsewhere", on, edge)
+    # Plans of an earlier run that had hills are gone.
+    assert not list((road.at / "sources/stretches/two").glob("far*.json")), "the hills of an earlier run stay planned"
     # Earth that was moved is known where it was, and nowhere else.
     moved = [json.loads((road.at / f"sources/stretches/{name}/ground.json").read_text()).get("moved", []) for name in ("two", "three")]
     assert [[round(road.plane.metres(*m["line"][0][:2])[road.along]) for m in some] for some in moved] == [[-600], [2200]], moved
@@ -375,6 +377,12 @@ def judge(road):
     for lane in net["lanes"]: lane["next"] = []
     (lost / "network.json").write_text(json.dumps(net))
     assert sum("no lane leads" in w for w in profile.profile(one, road.at / "sources/stretches" / one["id"], lost, ("name", "Long Road"))[2]) == 2, "nobody notices that a road leads nowhere"
+    # Nor does another road beside it that goes all the way lead there.
+    a, b = (np.array(p, float) for p in one["on"])
+    aside = 10 * np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a))
+    net["lanes"].append({**net["lanes"][0], "id": 9999, "next": [], "points": [v for p in (a + aside, b + aside) for v in (float(p[0]), 0.0, float(p[1]))]})
+    (lost / "network.json").write_text(json.dumps(net))
+    assert sum("no lane leads" in w for w in profile.profile(one, road.at / "sources/stretches" / one["id"], lost, ("name", "Long Road"))[2]) == 2, "another road beside it passes for the road"
     if road.along:
         told = swell.road({"level": 0.0, "way": [1, 0], "length": 90.0, "swell": 1.0}, made, road.at / "stretches")
         assert len(told) == 2 and all((road.at / "stretches" / name / "swell.bin").exists() for name in ("one", "two")), told
@@ -398,6 +406,7 @@ def judge(road):
     # The second of one road brings hills of its own.
     if side == 1:
         for name in ("far.bin", "far.json", "far.webp"): shutil.copy(road.at / name, road.at / "stretches/two" / name)
+        (road.at / "broken_far.json").write_text("no hills")
 
 
 def surveys():
@@ -417,11 +426,47 @@ def surveys():
     assert made("A_2010", "Z_2025") == ["sign:https://it/Z_2025_top.tif", "sign:https://it/A_2010_top.tif"] and made("A_2010") is None and made() is None, "rock is told by another survey than the plants"
 
 
+def dug():
+    """What was dug away is planned for every stretch that it reaches: also one that its line only crosses, and one as far off as its slope goes."""
+    plane = Plane(0.5, 0.5)
+    one = dict(id="one", at=[0, 0], own=[-192, -192, 192, 192], box=[0.0, 0.0, 1.0, 1.0], ends=[1])
+    ask = lambda kind, box: [{"id": "photo", "bbox": [-1, -1, 2, 2], "properties": {"datetime": "2022-05-01T00:00:00Z"}, "assets": {"image": {"href": "https://it/photo.tif"}}}] if kind == "naip" else []
+    spot = lambda x, z: [plane.lon + x / plane.east, plane.lat - z / plane.north, 5.0]
+    def known(line, **more):
+        out = onward.plans(one, plane, [[0.5, 0.5 + t / 1e5] for t in range(-200, 201, 5)], {"over": 64, "style": {"ground": {"moved": [{"line": [spot(*p) for p in line], "cut": 1.0, **more}]}}, "water": 0.0}, ask)
+        return "moved" in out["ground.json"]
+    assert known([(-600, 0), (600, 0)]) and known([(600, -600), (600, 600)], reach=400) and not known([(600, -600), (600, 600)], reach=300) and not known([(-600, 900), (600, 900)]), "a cut is forgotten, or known where it is not"
+
+
+def pairs():
+    """Two points in one place are one, whichever of them other roads join."""
+    file = Path(sys.argv[1]) / "pairs.osm"
+    plane = Plane(-20.0, 30.0)
+    for joined in ([1], [2], [1, 2]):
+        spots = {1: (-60, 0), 2: (-59.99, 0), 3: (60, 0), 4: (-60, 70), 5: (-60, -70)}
+        ways = {1: [1, 2, 3], **{k: [k, n] for k, n in zip((4, 5), joined)}}
+        file.write_text('<osm version="0.6">' + "".join('<node id="%d" lat="%.10f" lon="%.10f"/>' % (n, plane.lat - z / plane.north, plane.lon + x / plane.east) for n, (x, z) in spots.items())
+                        + "".join(f'<way id="{k}">' + "".join(f'<nd ref="{n}"/>' for n in v) + '<tag k="highway" v="residential"/></way>' for k, v in ways.items()) + "</osm>")
+        town = Map(file)
+        town.place([plane.lat - 100 / plane.north, plane.lon - 100 / plane.east, plane.lat + 100 / plane.north, plane.lon + 100 / plane.east])
+        town.moved("right", Path(sys.argv[1]) / "pairs_out.osm", True)
+        out = [set(re.findall(r'<nd ref="(\d+)"', w)) for w in re.findall(r"<way .*?</way>", (Path(sys.argv[1]) / "pairs_out.osm").read_text(), re.S)]
+        # Beside these the file has streets at its anchor.
+        out = [one for one in out if one & {"3", "4", "5"}]
+        assert len(out) == len(ways) and len(set.intersection(*out)) == 1, ("a junction fell apart", joined, out)
+
+
 def ranges(folder):
     """Hills that go on where the last ones end: which stretch brings a sheet of them, and its plans."""
-    rows = [{"id": f"s{k}", "at": [9984 * k, 1920 * k]} for k in range(8)]
-    assert onward.with_hills(rows) == ["s3", "s6"], onward.with_hills(rows)
-    assert onward.with_hills([{**r, "at": r["at"][::-1]} for r in rows]) == ["s3", "s6"] and onward.with_hills(rows[:3]) == [], "a road southwards is cut otherwise"
+    rows = [{"id": f"s{k}", "at": [3840 * k, 1920 * k], "own": [-1920, -1920, 1920, 1920]} for k in range(16)]
+    assert onward.with_hills(rows) == ["s6", "s12"], onward.with_hills(rows)
+    assert onward.with_hills([{**r, "at": r["at"][::-1]} for r in rows]) == ["s6", "s12"] and onward.with_hills(rows[:3]) == [], "a road southwards is cut otherwise"
+    # Nobody looks over the edge: every stretch has some sheet that goes on well beyond it, also the last one, wherever the road ends for now.
+    for long in range(1, 17):
+        some = [r for r in rows[:long] if r["id"] in ["s0", *onward.with_hills(rows[:long])]]
+        for r in rows[:long]:
+            near = min(some, key=lambda o: math.dist(o["at"], r["at"]))
+            assert 24000 - max(abs(r["at"][k] - near["at"][k]) + 1920 for k in (0, 1)) >= 8000, (long, r["id"], near["id"])
     plane, asked = Plane(36.15, -121.66), []
     one = {"id": "s3", "box": [plane.lat - 2600 / plane.north, plane.lon - 2944 / plane.east, plane.lat + 2600 / plane.north, plane.lon + 2944 / plane.east]}
     def ask(kind, box, day):
@@ -437,8 +482,6 @@ def ranges(folder):
     try: onward.hills(one, plane, {"hills": {"day": "2024-05-04"}}, lambda *_: [])
     except SystemExit as said: assert "no picture" in str(said)
     else: raise AssertionError("hills without a colour")
-    # Whoever plans a road without them finds none of an earlier run.
-    assert not list(Path(folder).glob("*/sources/stretches/*/far*.json"))
 
 
 def bends():
@@ -485,6 +528,13 @@ def bends():
     assert -known <= mine[0] < -known + onward.GRID and made[1]["at"][0] + mine[0] < -256, mine
     # Not over that of another.
     assert onward.outer([-512, -512, 512, 512], 3, 2, 600, []) == [-1024, -512, 512, 512] and onward.outer([-512, -512, 512, 512], 3, 2, 600, [[-900, -900, -700, 900]]) == [-640, -512, 512, 512]
+    # Nor where the road comes back along itself later: nobody had been told of that ground yet.
+    back = [(0, -900), (0, 600), (700, 600), (700, 1300), (-400, 1300), (-400, -1000)]
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(np.array(back, float), axis=0).T))]
+    way = [degrees(tuple(np.interp(t, s, [p[k] for p in back]) for k in (0, 1))) for t in np.arange(0, s[-1], 10)]
+    box = [plane.lat - 960 / plane.north, plane.lon - 320 / plane.east, plane.lat + 960 / plane.north, plane.lon + 320 / plane.east]
+    many = onward.cut(way, {"id": "one", "box": box, "own": [-192, -512, 256, 256]}, 512, [128, 128], [str(k) for k in range(8)], {}, OVER)[0]
+    assert len(many) == 9, len(many)
     assert onward.outer([-512, -512, 512, 512], 0, 2, 600, []) == [-512, -512, 512, 512], "straight on there is no outer side"
     try: cut(turn, ["two", "three"], 768, three={"north": 448})
     except SystemExit as said: assert "same ground" in str(said)
@@ -534,6 +584,8 @@ if __name__ == "__main__":
     routes()
     bends()
     surveys()
+    dug()
+    pairs()
     for back in (False, True):
         for side in (False, True): rims(folder / f"rims{back:d}{side:d}", back, side)
     judge(Road(folder / "road_south", 1, 41.0, -7.0, 40.0, "right"))

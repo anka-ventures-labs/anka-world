@@ -417,6 +417,16 @@ def roofed():
         assert free(middle, side * (wide + 7)) and not free(middle, -side * (wide + 7)), "it is not open to the valley alone"
         assert not any(free(at, to, 30.0) for at in np.linspace(1.7, long - 1.7, 25) for to in np.linspace(-half, half, 5)), "one sees the sky through its roof"
         share.append(got["inside"])
+    # In a tight bend no plant finds a hole in its roof either, on the outer side or the inner.
+    for side in (-1, 1):
+        for wide in (60, 90):
+            line = LineString([(wide * (1 - math.cos(a / wide)), wide * math.sin(a / wide)) for a in np.arange(0, 121, 2.0)])
+            made = gallery.Gallery({**plan, "zero": line.interpolate(20).coords[0], "towards": line.interpolate(70).coords[0], "ends": [0, 60], "heads": [{"s": [0, 1]}, {"s": [59, 60]}], "open": side, "roof": {"to": 21}}, line, None, None)
+            spots = np.array(gallery.roof(made))
+            s, o = np.meshgrid(np.arange(0.5, 60, 0.5), np.arange(-20.5, made.plan["walls"]["open"] - 0.4, 0.5) * side)
+            points = np.concatenate([made.spot(s[k], o[k, 0]) for k in range(len(s))])
+            away = np.hypot(points[:, None, 0] - spots[:, 0], points[:, None, 1] - spots[:, 1]).min(1)
+            assert away.max() <= 2.2, ("a hole in the roof for a bush", side, wide, away.max())
     line = LineString([(40 * math.sin(z / 150), z) for z in range(-60, 301, 4)])
     level = lambda x, z: 60 + 0.05 * line.project(shapely.points(x, z))
     land = lambda x, z: level(x, z) - 0.1 - 30 * np.clip(1 - np.abs((np.asarray(z, float) - 85) / 85), 0, 1)
@@ -425,6 +435,20 @@ def roofed():
     made = bridge.Bridge(plan, line, level, land).make()
     seen(made, {"drives": (60, -2, 1.5), "leans on the railing": (60, 4.5, 1.3), "beside": (90, 7, 0.4), "beside, left": (90, -7, 0.4), "below": (45, 12, -12), "under its middle": (90, 1, -6), "from an end": (-15, -8, -0.5)}, level, land, 900)
     assert {f for f, _ in made.faces} == {"pale", "masonry", "steel"}, "a finish keeps its old name"
+    # Its walls go up into the slab, and its columns up into its underside.
+    level_ = lambda x, z: np.full(np.shape(z), 60.0)
+    straight = LineString([(0, z) for z in range(-60, 301, 4)])
+    flat = {**plan, "zero": [0, 0], "towards": [0, 60], "piers": [], "bents": [45, 135], "column": {"at": 1.8, "across": 1.0, "along": 1.2, "tie": 6.0}}
+    alone = bridge.Bridge(flat, straight, level_, lambda x, z: level_(x, z) - 25)
+    alone.bents()
+    tops = np.concatenate([row[0] for rows in alone.faces.values() for row in rows])
+    assert abs(tops[:, 1].max() - (60 - 5.6 + 0.05)) < 0.01 and set(np.round(np.sign(tops[:, 0]))) == {-1, 1}, "columns end beside the girder that they carry"
+    girder = bridge.Bridge(flat, straight, level_, lambda x, z: level_(x, z) - 25).make()
+    walls = np.concatenate([row[0] for rows in girder.faces.values() for row in rows])
+    assert walls[(np.abs(np.abs(walls[:, 0]) - 3.2) < 0.01) & (walls[:, 1] > 59)][:, 1].min() > 59.67, "one sees through between slab and girder"
+    try: bridge.Bridge({**flat, "column": {**flat["column"], "at": 4.0}}, straight, level_, level_).bents()
+    except ValueError as said: assert "beside its girder" in str(said)
+    else: raise AssertionError("columns stand beside the girder")
     assert np.allclose(made.beams([45, 90, 135, 0, 180]), [5.6, 2.2, 5.6, 2.2, 2.2]) and np.diff(made.beams(np.linspace(45, 90, 20))).max() < 0, "the girder is not deepest at its piers"
     return share
 

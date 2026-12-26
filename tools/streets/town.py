@@ -8,6 +8,7 @@ import random
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -212,6 +213,22 @@ class Map:
             if not meet.is_empty: return True
         return False
 
+    def doubled(self):
+        """Two points of a street in one place are one: a function that says which. All streets have to agree on it, or a junction falls apart."""
+        streets = [nodes for w, nodes in self.ways.items() if "highway" in self.tags.get(w, {}) and self.tags[w].get("area") != "yes"]
+        same, joins = {}, Counter(n for nodes in streets for n in set(nodes))
+        def root(n):
+            while n in same: n = same[n]
+            return n
+        for nodes in streets:
+            for one, two in zip(nodes, nodes[1:]):
+                if one not in self.at or two not in self.at or math.dist(self.at[one], self.at[two]) >= 0.05: continue
+                # The one that others join stays, or else the first, but for the last one of a street.
+                stays, goes = root(one), root(two)
+                if joins[two] > joins[one] or joins[two] == joins[one] and two == nodes[-1]: stays, goes = goes, stays
+                if stays != goes: same[goes] = stays
+        return root
+
     def moved(self, side, path, country=False):
         """The streets alone at the anchor, corrections included, as a file for lanes.mjs."""
         lat, lon = ANCHOR[side]
@@ -221,22 +238,19 @@ class Map:
         self.edge = set()
         spots, kept, extra = dict(self.at), {}, max(map(int, self.at), default=0)
         inside = lambda n: self.box.covers(Point(self.at[n]))
+        one_ = self.doubled()
         for w in self.ways:
             if "highway" not in self.tags.get(w, {}) or self.tags[w].get("area") == "yes": continue
-            runs, run, nodes = [], [], self.ways[w]
+            runs, run, nodes = [], [], [one_(n) for n in self.ways[w]]
             if self.tags[w].get("oneway") in ("-1", "reverse"):
                 nodes, self.tags[w] = nodes[::-1], turned(self.tags[w])
+            nodes = [n for k, n in enumerate(nodes) if k == 0 or n != nodes[k - 1]]
             for one, two in zip(nodes, nodes[1:]):
                 if one not in self.at or two not in self.at:
                     # No street where nobody knows how it goes on.
                     self.broken.add(w)
                     if len(run) > 1: runs.append(run)
                     run = []
-                    continue
-                if inside(one) and math.dist(self.at[one], self.at[two]) < 0.05:
-                    # Two points in one place are one. The later one stays if the way ends there, and the first where it begins: other roads join it there.
-                    if not run: run = [one]
-                    elif two == nodes[-1] and len(run) > 1: run[-1] = two
                     continue
                 both = LineString([self.at[one], self.at[two]]).intersection(self.box)
                 if both.is_empty or both.geom_type != "LineString" or both.length < 0.05:
