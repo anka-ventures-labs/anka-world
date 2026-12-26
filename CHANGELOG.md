@@ -1021,3 +1021,4 @@ also about an echo right between two cells. A wood is filled to its end, however
 `tools/streets/yards.py` turns yards that were sketched over an aerial photograph into a plan for `lot.py`: it takes the houses, the hill and the trees out of them, leads their entrances down to the
 road, sets a low wall where a yard was dug into the hill, and keeps only the stalls in which a car has room. `lot.py` also lays stalls along the road (`across`) and areas with holes. `lot.gd` stays quick
 when its ground is many yards in a row.
+- `lot.gd` draws long ground in squares of 250 m: the distance at which something goes out counts from its middle. `tone` of an area may be a number

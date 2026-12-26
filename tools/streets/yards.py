@@ -11,8 +11,9 @@ yards.json:
   pavement       [kerb, back]   metres out. Yards begin at its back
   apron          [-0.25, 0.45]   metres from the kerb between which an entrance comes down to the road: into a pavement that is drawn with its kerb lowered. [-0.45, 0] for one whose kerb runs through
   high           {"yard": 0.085, "road": 0.004, "wall": 0.5}   over the line. The wall over the yard, 0 for none
-  yards          [{"name", "finish", "outline": [[along, out], ...], "entrances": [[a, b], ...], "rows": as in lot.py without a sheet, "drive": true}]
-                 An entrance is 5 m wide or more. A yard without one is walked on and not driven into. Of two that lie on each other the first keeps the place
+  yards          [{"name", "finish", "outline": [[along, out], ...], "entrances": [[a, b], ...], "rows": as in lot.py without a sheet, "drive": true, "tone"}]
+                 An entrance is 5 m wide or more. A yard without one is walked on and not driven into. Of two that lie on each other the first keeps the place.
+                 `tone`: how light it is against its finish, 1 as it is
   fronts         {"finish", "deep": 5, "of": [[x, z, x, z], ...]}   shop fronts in the world, feet of their two ends: the ground from the pavement to each is paved, if it is no deeper
   rings          [[[x, z], ...], ...]   outlines of what stands there, in the world
   ground         {"height": [[...]], "at": [x, z], "step"} or the name of an .npz with these   the ground that is drawn, rows to the south. Without it the yards end where they were drawn
@@ -141,7 +142,7 @@ def lay(plan):
             if piece.area < 0.5: continue
             # Only what a car comes to from an entrance is driven on.
             reached = bool(one.get("drive", True)) and any(piece.buffer(0.05).intersection(way).length > 1 for way in ways)
-            out["areas"].append({"finish": one["finish"], "sheet": "yard", **rings(piece), "drive": reached, "walk": True})
+            out["areas"].append({"finish": one["finish"], "sheet": "yard", **rings(piece), "drive": reached, "walk": True, **({"tone": float(one["tone"])} if "tone" in one else {})})
         # In two pieces, or the ramp would run on to the next line of the grain.
         for way in ways:
             for near, far_ in ((foot, crown), (crown, back)):

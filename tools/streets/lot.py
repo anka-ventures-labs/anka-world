@@ -482,7 +482,7 @@ def make(plan, fitted, folder=Path(".")):
             if line.side < 0:
                 index = index.reshape(-1, 3)[:, ::-1].ravel()
             s, d = at.T
-            add(kind, finish, world(s, d, sheets.at(sheet, s, d)), at, index, stains.at(s, d) if shaded and stains else None)
+            add(kind, finish, world(s, d, sheets.at(sheet, s, d)), at, index, np.full(len(s), float(shaded)) if not isinstance(shaded, bool) else stains.at(s, d) if shaded and stains else None)
 
     for area, shape in zip(plan["areas"], shapes):
         flat("ground", area["finish"], area["sheet"], shape, area.get("tone", True))
