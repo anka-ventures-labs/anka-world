@@ -19,7 +19,8 @@ extends Node3D
 ##
 ## In `look` besides: plants {"folder", "scrub": [kinds], "trees": [kinds], "near": {} and "far": {} as profiles of thicket.gd for the two}, and
 ##                    for a wood with something below its trees "under": [kinds], "close": {} its profile
-##                    hills [{"file": "res://data/far", "at": [x, z]}], made by tools/landscape/far.py without `frame`, on a grid that ends at whole 64 metres of the road's map
+##                    hills [{"file": "res://data/far", "at": [x, z]}], made by tools/landscape/far.py without `frame`, on a grid that ends at whole 64 metres of the road's map,
+##                    and those that stretches bring as far.json in their folder. The nearest is drawn. The next is read while one drives and takes its place once it is whole
 
 signal moved(by: Vector3)
 signal came(stretch: Node3D)
@@ -37,6 +38,8 @@ const PAST := 16.0
 ## Metres to a stretch from which on it is fetched, and let go.
 var fetch := 3000.0
 var drop := 4200.0
+## Metres by which other hills have to be nearer than those that are there.
+var hold := 1500.0
 var look := {}
 ## What tools/landscape/onward.py listed.
 var list: Array = []
@@ -56,7 +59,13 @@ var _planted: Array[Thicket] = []
 var hills: Land
 ## Whatever shows a pattern that lies still in the world and is not a stretch's own: finishes, bridges and what the game adds.
 var materials: Array[ShaderMaterial] = []
+var _all_hills := []
 var _hills_at := {}
+# Those that come next: read on another thread, then drawn piece by piece where nobody sees them.
+var _hills_next := {}
+var _hills_task := -1
+var _hills_box := [{}]
+var _hills_new: Land
 var _task := -1
 var _coming := {}
 var _box := [{}]
@@ -82,6 +91,10 @@ func open(path: String, from: String) -> bool:
 	# It goes on from there, but not yet.
 	if list[-1].get("ends", []).size() > mini(list.size() - 1, 1): list[-1].open = list[-1].ends[-1]
 	folder = from
+	# Beside those of the game a stretch may bring some, with its own middle.
+	_all_hills = look.get("hills", []).duplicate()
+	for one in list:
+		if FileAccess.file_exists(from.path_join(one.id + "/far.json")): _all_hills.append({"file": from.path_join(one.id + "/far"), "at": one.at})
 	for some in [look.get("finishes", {}), look.get("bridges", {})]:
 		for mat in some.values():
 			if mat is ShaderMaterial: materials.append(mat)
@@ -158,9 +171,7 @@ func follow(dt: float, eye: Vector3) -> void:
 			break
 	_clock += dt
 	if _task < 0: _next(eye)
-	if hills:
-		_lay_hills(eye)
-		hills.follow(eye)
+	if _all_hills: _follow_hills(eye)
 	for thicket in _planted: thicket.follow(eye)
 
 
@@ -274,6 +285,9 @@ func _exit_tree() -> void:
 		Threads.finish(_task)
 		_task = -1
 		for bridge in _box[0].get("bridges", []): bridge.free()
+	if _hills_task >= 0:
+		Threads.finish(_hills_task)
+		_hills_task = -1
 	Threads.settle()
 
 
@@ -400,38 +414,121 @@ func _give_way() -> void:
 	hills.material.set_shader_parameter("gives_way", boxes)
 
 
-# The hills whose middle is nearest. They reach out 24 km, so one lot does for a dozen stretches.
-func _lay_hills(eye: Vector3) -> void:
+# The hills whose middle is nearest. They reach out 24 km, so one lot does for half a dozen stretches.
+func _nearest_hills(eye: Vector3) -> Dictionary:
 	var best := {}
 	var near := INF
-	for one in look.get("hills", []):
+	for one in _all_hills:
 		var away := Vector2(one.at[0] - origin.x - eye.x, one.at[1] - origin.y - eye.z).length()
 		# Those that are there stay until others are a good deal nearer.
-		if one == _hills_at: away -= 1500.0
+		if one == _hills_at: away -= hold
 		if away < near:
 			near = away
 			best = one
-	if best.is_empty() or best == _hills_at: return
-	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(best.file + ".json"))
+	return best
+
+
+# At once, behind a curtain.
+func _lay_hills(eye: Vector3) -> void:
+	# Others may be on their way to where somebody was a moment ago.
+	_forget_hills()
+	while true:
+		var best := _nearest_hills(eye)
+		if best.is_empty() or best == _hills_at: return
+		var one := _build_hills(best, _read_hills(best.file))
+		if one == null: continue
+		one.fill(eye)
+		_show_hills(one, best)
+		return
+
+
+# While somebody drives. The old ones stay until the new ones are whole.
+func _follow_hills(eye: Vector3) -> void:
+	if hills: hills.follow(eye)
+	if _hills_new:
+		# Whoever turned back meanwhile keeps what is there.
+		if _nearest_hills(eye) != _hills_next:
+			_forget_hills()
+			return
+		_hills_new.follow(eye)
+		if not _hills_new.complete(): return
+		var whole := _hills_new
+		_hills_new = null
+		_show_hills(whole, _hills_next)
+	elif _hills_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_hills_task): return
+		Threads.finish(_hills_task)
+		_hills_task = -1
+		_hills_new = _build_hills(_hills_next, _hills_box[0])
+		_hills_box = [{}]
+		if _hills_new: _hills_new.visible = false
+	# One thing at a time: a stretch is wanted sooner.
+	elif _task < 0:
+		var best := _nearest_hills(eye)
+		if best.is_empty() or best == _hills_at: return
+		_hills_next = best
+		var box := [{}]
+		_hills_box = box
+		var file: String = best.file
+		# No mesh is made there, so it may run beside others without a screen, too.
+		_hills_task = WorkerThreadPool.add_task(func(): box[0] = _read_hills(file))
+
+
+static func _read_hills(file: String) -> Dictionary:
+	var sheet = JSON.parse_string(FileAccess.get_file_as_string(file + ".json"))
+	if not sheet is Dictionary or not sheet.get("file") is String: return {}
+	var number := func(v) -> bool: return (v is float or v is int) and is_finite(v)
+	for key in ["cell", "x", "z", "columns", "rows", "unit", "first"]:
+		if not number.call(sheet.get(key)): return {}
+	if sheet.cell <= 0 or sheet.columns < 2 or sheet.rows < 2: return {}
+	# Where its photograph lies: from where, and how far.
+	var frame = sheet.get("frame")
+	if not frame is Array or frame.size() != 4 or not frame.all(number) or frame[2] <= 0 or frame[3] <= 0: return {}
+	var read := Land.Heights.read(sheet, file.get_base_dir())
+	if read.is_empty(): return {}
+	var photo := Surface.picture(file + ".webp")
+	return {"frame": sheet.frame, "read": read, "photo": photo} if photo else {}
+
+
+func _build_hills(which: Dictionary, got: Dictionary) -> Land:
+	if got.is_empty():
+		push_error("The hills %s cannot be read" % which.file)
+		# Nobody asks for them again and again. Those that are there have to do, or the next nearest.
+		_all_hills = _all_hills.filter(func(one): return one != which)
+		return null
+	var one := Land.new()
+	add_child(one)
+	one.material = Surface.surface(look.scans, got.photo, Rect2(0, 0, 1, 1), look.ground)
+	one.material.set_shader_parameter("scrub", Vector2(1.0, 2.4))
+	if look.has("bind"): look.bind.call(one.material)
+	one.material.set_shader_parameter("anka_air_share", 1.0)
+	one.set_meta("frame", got.frame)
+	_put_hills(one, which)
+	one.take(got.read)
+	return one
+
+
+func _show_hills(one: Land, which: Dictionary) -> void:
 	if hills: hills.queue_free()
-	hills = Land.new()
-	add_child(hills)
-	hills.material = Surface.surface(look.scans, Surface.picture(best.file + ".webp"), Rect2(0, 0, 1, 1), look.ground)
-	hills.material.set_shader_parameter("scrub", Vector2(1.0, 2.4))
-	if look.has("bind"): look.bind.call(hills.material)
-	hills.material.set_shader_parameter("anka_air_share", 1.0)
-	hills.open(sheet, best.file.get_base_dir())
-	hills.set_meta("frame", sheet.frame)
-	_hills_at = best
-	_put_hills()
+	hills = one
+	_hills_at = which
+	hills.visible = true
 	_give_way()
 
 
-func _put_hills() -> void:
-	hills.position = Vector3(_hills_at.at[0] - origin.x, 0, _hills_at.at[1] - origin.y)
-	var frame: Array = hills.get_meta("frame")
-	hills.material.set_shader_parameter("photo_frame", Vector4(frame[0] + hills.position.x, frame[1] + hills.position.z, 1.0 / frame[2], 1.0 / frame[3]))
-	hills.material.set_shader_parameter("anka_origin", Vector2(origin))
+func _forget_hills() -> void:
+	if _hills_task >= 0: Threads.finish(_hills_task)
+	_hills_task = -1
+	_hills_box = [{}]
+	if _hills_new: _hills_new.queue_free()
+	_hills_new = null
+
+
+func _put_hills(one: Land, which: Dictionary) -> void:
+	one.position = Vector3(which.at[0] - origin.x, 0, which.at[1] - origin.y)
+	var frame: Array = one.get_meta("frame")
+	one.material.set_shader_parameter("photo_frame", Vector4(frame[0] + one.position.x, frame[1] + one.position.z, 1.0 / frame[2], 1.0 / frame[3]))
+	one.material.set_shader_parameter("anka_origin", Vector2(origin))
 
 
 func _move_to(to: Vector2i) -> void:
@@ -440,7 +537,8 @@ func _move_to(to: Vector2i) -> void:
 	for one in stretches.values(): one.lie(origin)
 	for mat in materials: mat.set_shader_parameter("anka_origin", Vector2(origin))
 	if hills:
-		_put_hills()
+		_put_hills(hills, _hills_at)
 		_give_way()
+	if _hills_new: _put_hills(_hills_new, _hills_next)
 	for thicket in _planted: thicket.carry_over(by, Vector2(origin))
 	_share_out()

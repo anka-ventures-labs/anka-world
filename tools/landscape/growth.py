@@ -14,6 +14,7 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
   falls    a file of falls.py. No plant stands in the water, nor where it lands and runs off
   beaches  true: what the map calls a beach has no scrub and no floor of a wood, though crowns may hang over it. false
   bare     [[x, z, metres], ...]: round places where no plant stands, though the laser says so. It takes a pole for a tree, and a tree may be gone
+  galleries  files of streets/gallery.py. No plant stands on such a roof or in what is below it, which a laser takes for a wood
   fill     metres that plants stand high where the photograph is as green as `lush` (0.3) and the laser saw none: it does not tell a knee-high plant from the ground. 0 for none
   from     the height at which a plant is a tree, 3 metres
   trees    kinds, the first whose rule holds: [{"kind": "redwood", "over": 15}, {"kind": "cypress", "shore": 300, "dark": 0.3}, {"kind": "alder"}]
@@ -43,6 +44,7 @@ from scipy import ndimage
 
 from ..polyhaven import told
 from ..streets.build import surveyed
+from ..streets.gallery import stands
 from ..streets.ground import Slope
 from .colour import linear, shown
 from .ways import beyond, bridged, under
@@ -202,6 +204,7 @@ def growth(plan):
     reach = JITTER * step * math.sqrt(2)
     bare = list(plan.get("bare", []))
     if plan.get("falls"): bare += wet(json.loads(Path(plan["falls"]).read_text())["falls"], reach)
+    for one in plan.get("galleries", []): bare += stands(json.loads(Path(one).read_text()), folder)
     high[around(bare, (x0, z0), step, high.shape)] = 0
     sandy = lambda more: under(folder, high.shape, (x0, z0), step, lambda tags: 0, also=lambda tags: more if tags.get("natural") == "beach" else None) if plan.get("beaches") else np.zeros(high.shape, bool)
     at, broad, tall = crowns(high, step, least)
@@ -263,6 +266,7 @@ def main(plan, out):
     plan = json.loads(Path(plan).read_text())
     for k in ("high", "colour", "map", "falls"):
         if k in plan: plan[k] = str(home / plan[k])
+    if "galleries" in plan: plan["galleries"] = [str(home / one) for one in plan["galleries"]]
     sheet, data, trees, low, below = growth(plan)
     out = Path(out)
     sheet["file"] = out.name + ".bin"

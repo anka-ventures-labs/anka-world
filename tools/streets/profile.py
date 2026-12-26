@@ -17,6 +17,26 @@ from .bridge import grids
 from .town import Map
 
 
+def beside(lanes, drawn, at):
+    """The lanes of the road at a place. Photographs move it some metres off its line on the map: it is the nearest one, with its other side and the lanes that touch it, and not another road beside it."""
+    lines, sides = [LineString(p) for p in drawn], {}
+    off = [line.distance(at) for line in lines]
+    for k in sorted(range(len(lines)), key=off.__getitem__):
+        if off[k] >= min(12, min(off) + 5): break
+        s = lines[k].project(at)
+        a, b = (np.array(lines[k].interpolate(max(v, 0)).coords[0][:2]) for v in (s - 1, s + 1))
+        way = (b - a) / max(np.hypot(*(b - a)), 1e-9)
+        if not sides: ahead = way
+        # What crosses it there is neither side of it.
+        if abs(way @ ahead) < 0.7: continue
+        same = sides.setdefault(bool(way @ ahead > 0), [])
+        if same:
+            own = lines[same[0]]
+            if own.interpolate(own.project(at)).distance(lines[k]) > (lanes[k]["width"] + lanes[same[0]]["width"]) / 2 + 0.3: continue
+        same.append(k)
+    return {lanes[k]["id"] for some in sides.values() for k in some}
+
+
 def profile(row, source, town, tag, steep=0.15):
     """One stretch: metres of road on its own ground, the steepest place as (rise, way, [x, z]), and what is wrong."""
     key, value = tag
@@ -49,7 +69,7 @@ def profile(row, source, town, tag, steep=0.15):
     if len(row.get("on", [])) == 2:
         lanes = json.loads((town / "network.json").read_text())["lanes"]
         drawn = [np.array(l["points"]).reshape(-1, 3)[:, [0, 2]] for l in lanes]
-        near = [{l["id"] for l, p in zip(lanes, drawn) if LineString(p).distance(Point(at)) < 8} for at in row["on"]]
+        near = [beside(lanes, drawn, Point(at)) for at in row["on"]]
         after = {l["id"]: l["next"] for l in lanes}
         for a, b, name in ((0, 1, "first to the last"), (1, 0, "last to the first")):
             seen, todo = set(near[a]), list(near[a])
