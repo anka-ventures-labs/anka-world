@@ -2,7 +2,7 @@
 
 The four earlier review reels use the Model Y in `assets/cars/model_y`. Each shot runs for four seconds followed by a half-speed replay, except for the six-second building shot and its eight-second replay. The yard, paint, cameras, lighting, speeds and blast settings are test inputs. The yard has no traffic AI routes or save data. The sound mix is original synthesized Foley, shared across the comparison and added offline. The game's optional spatial sounds have a separate test.
 
-## Crash Lab 4.0
+## Crash Lab 5.0
 
 Run `godot --rendering-method gl_compatibility --path . tools/impact/crash_lab.tscn` in Godot 4.7.2. Each key starts a fresh experiment. Speeds are initial conditions. Rolling resistance and braking change the speed before contact.
 
@@ -14,10 +14,48 @@ Run `godot --rendering-method gl_compatibility --path . tools/impact/crash_lab.t
 | 4 | 90 km/h, storefront | A window, a shelf, its contents, a cold case and the rear lining react in sequence |
 | 5 | 67 km/h, fuel drums | The first drum ruptures on contact. The second needs sustained heat. Watch the sign and support piers. |
 | 6 | 115 km/h, motorway | Three drivers react to closing speed. Five cars exchange momentum. |
+| 7 | 45 km/h, repeated impact | The same car hits a post, backs up under power and hits it again. This is the opening run. |
 
-**WASD** takes control and **Space** brakes. **R** restarts. **C** cycles the automatic view, chase and overhead cameras, plus an interior angle in run 4. **I** selects a detail view near the expected crash. **L** toggles reduced effects. **F1** shows model credits. **Esc** exits. A manual detour can leave the fixed cameras behind. Use the chase view to follow it. The six trials reset between runs. For a saved street use Mercado below.
+Let run 7 play for eight seconds. **V** restarts the current trial with the other physics version. **R** starts fresh. **WASD** takes control and **Space** brakes. **C** cycles through automatic, chase and overhead views, plus a shop interior in run 4. **B** shows the driver in 5.0. **I** inspects damage. **L** toggles reduced effects. **F1** shows vehicle credits. **Esc** exits. The chase view follows a manual detour outside the fixed cameras.
 
-### Record or test
+**F5** replaces one local 5.0 snapshot in `user://crash-lab-5.save`. **F9** loads it and gives you manual control. Wait for objects to settle. Vehicles resume at rest. Damaged contact shapes, broken panels, loose wheels, street furniture, scorch and tyre marks, spent drums, shop supports, window states and displaced cases survive. A bounded set of fine fragments returns as visual debris. Lost door and mirror props, fire, heat, smoke, reactions and velocities are transient. Walkers stand at their saved controller positions. Saving in midair can leave objects free to fall. The lab keeps its data separate from Mercado and town saves.
+
+### What to compare
+
+- **Two impacts.** Both versions bypass the optional 30 cm automatic drive cut-off for this test. All other runs retain it. The car coasts, reverses at 1.58 s, applies forward drive at 3.22 s and brakes at 6.30 s. No teleport or second launch impulse occurs. The first collision speed is 43.5 km/h. A ray at 55 cm above the local road datum measures the centre of the collision surface. After the first impact the 4.0 collision surface stayed in place and the 5.0 one moved in 34.5 cm. The 5.0 surface moved in 40.7 cm after the second impact. The second contact itself was 30.8 cm farther back in car space than the first. The maximum reverse distance along the road from first contact fell from 7.24 m to 5.15 m. The second impact speeds differ because the car responds to the same inputs.
+- **Offset post.** Watch the front-right wheel separate, then the chassis settle on the remaining supports. The new [chassis option](../../addons/anka_world/vehicles/README.md#adaptive-collisions) estimates loss of steering authority, suspension travel, grip and drive. The dashboard power figure is the available drive fraction before individual wheel losses.
+- **People.** The [seated m08 mesh](../../assets/people/rocketbox/CREDITS.md) uses a belt and damped torso and neck motion driven by changes in velocity. Hands stay near the rim. The pose contributes no forces or injury prediction. Pedestrians estimate time to the car's path, wait an estimated 220 ms and move away or dive. They have no occlusion or full navigation model.
+- **Market.** One pane breaks on the storefront run. A shelf and a cold case transmit a second load into the car as the case strikes the lining. In the fuel run all six panes break. The two brick piers track accumulated pressure independently. The sign panels can split, and a bent metal shade can swing from its surviving bracket. In the recorded fuel runs the first blast preceded the support-loss event by 33 ms in 4.0 and 150 ms in 5.0. This is the beginning of a local collapse. It does not measure the fall time of an entire building. The material thresholds are estimates.
+
+### Reproduce the comparison
+
+From a full checkout containing commit `1e2d342`, provide a fresh destination and an OpenGL display. The recorder extracts that revision, adds just the shared inputs and recorder, then runs both versions. A standalone playable zip can run the trials and tests without the Git archive.
+
+```sh
+tools/impact/proof_capture.sh ../comparison
+godot --headless --fixed-fps 60 --path . tools/impact/crash_lab.tscn -- return check five
+godot --headless --fixed-fps 60 --path . tools/impact/crash_lab.tscn -- fuel check five low
+```
+
+The comparison uses 30 source frames per second at a fixed 60 Hz physics rate. The 4.0 post, shop and fuel shots reuse the original 896 × 504 takes through their shared camera interval. New takes are 768 × 432. The repeat test uses fresh takes in both versions. The interior replays check frame times, speed and damage against the exterior pass. The passenger view pairs two 5.0 angles. Slowed segments repeat frames and stretch the physics sound mix from the 5.0 event log. The normal-speed 5.0 cut has no overlays. The lab uses in-engine sound during play.
+
+### 5.0 timing checks
+
+Two alternating passes per trial with full effects, reversing the order on pass two. The table reports the range of 95th-percentile intervals between physics callbacks in milliseconds. The 4.0 column uses the legacy settings in the same executable. Godot 4.7.2, Jolt, four shared cloud CPUs, headless. Other tasks used the host. There was no target GPU test.
+
+| Trial | 4.0 p95 | 5.0 p95 |
+| --- | ---: | ---: |
+| return | 1.77–2.56 | 4.19–4.45 |
+| pillar | 3.04–5.04 | 2.73–6.95 |
+| shop | 6.38–7.38 | 9.37–10.79 |
+| fuel | 6.53–13.72 | 10.18–10.46 |
+| crossing | 11.88–12.40 | 9.10–17.28 |
+| queue | 5.68–7.66 | 6.42–19.01 |
+| parking | 3.42–3.58 | 3.26–4.50 |
+
+The 60 Hz budget is 16.67 ms. Crossing and queue each missed it at p95 on one pass. The worst single 5.0 interval reached 100.51 ms. Some spikes also occur on the reference runs. Launch overhead is excluded. This test includes scheduling noise and cannot establish a stable rendered frame rate.
+
+### Original 4.0 capture workflow
 
 Use a fresh output directory. The capture uses an OpenGL display, FFmpeg, Python 3, Pillow, NumPy, SciPy, Liberation Sans and DejaVu Sans Mono. To change the executable set `GODOT` in the environment.
 
@@ -40,7 +78,7 @@ The speed readout follows the player's body. Max crush reports the deepest displ
 * The [Mercado sources](#cost-scope-and-sources) apply here. Parking bays, buildings, highway signs, lighting, response delays, camera placement and launch speeds are test inputs. The nominal 3.6 m motorway lanes and 2.6 m parking bays are stand-ins. No real crash reconstruction or matched real-world camera was available.
 * Running `tests/run.sh things` exercises the trials, the separate impact and building examples, heat shielding, severe vehicle damage, shard retirement and the rear impact through broken glass. The contact test distinguishes low-resistance glass from a hard stop even when shards occupy multiple contact slots.
 
-### Physics intervals
+### Earlier 4.0 physics intervals
 
 Two passes on the shared four-core Linux cloud instance with Godot 4.7.2, Jolt and rendering disabled. Full and reduced runs alternated. The second pass reversed their order. These are milliseconds between physics callbacks, including scheduling delays. Startup is outside the sample. Other checks shared the machine, including Blender in the first pass. Treat the variation as noise when comparing settings.
 

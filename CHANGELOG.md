@@ -972,3 +972,10 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 - Cars can lose a latch before a hinge, drag a torn bumper, burst a tyre and drive on a displaced suspension. A higher contact limit on breakable streets preserves the next heavy collision through loose glass. The street handoff prepares the player's damage meshes while joining the ride.
 - The market can shed smaller masonry, lose fixtures on one side, expose steel and break the rear lining behind displaced cases. The revised Mercado layout uses a separate save name. Heat, directional shielding, a secondary drum, tyre marks and reduced debris settings are exercised in the lab.
 - Into Atum World go the shared vehicle response, street preparation, silent recording option, playable examples and tests. The fictional sites, trial drivers, blast settings and camera cues stay in the lab.
+
+## Crash Lab 5.0
+
+- Added a seventh trial with a second powered approach to the same post, a live version switch, driver camera and local save slot. The [comparison recorder](tools/impact/README.md#reproduce-the-comparison) checks the timing of alternate camera takes.
+- Nearby cars can use damage-shaped contacts, reduced wheel and drive response, a detachable wheel and load transferred through trapped objects. New tests probe the contact geometry and verify repair, mass and saved damage.
+- Added a restrained driver pose, earlier pedestrian reactions, separate pier fatigue, folding shades and breakable sign panels. The shop can retain cracked windows, damaged supports and a bounded scatter of fragments after reload.
+- Into Atum World go the opt-in vehicle behavior, playable examples, recorder and tests. The market layout, estimated loads, response timings and scripted driver inputs stay in the lab.

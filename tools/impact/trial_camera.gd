@@ -7,6 +7,11 @@ var view:=0
 
 func compose(run,inspect:bool,t:float) -> void:
 	var car=run.player
+	if view==4:
+		position=car.to_global(Vector3(.44,1.27,-.55))
+		look_at(car.to_global(Vector3(-.39,1.18,.01)),car.global_basis.y)
+		fov=58.
+		return
 	var p:Vector3=car.global_position
 	var pivot:=Vector3.ZERO
 	var eye:=Vector3.ZERO

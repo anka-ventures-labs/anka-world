@@ -109,6 +109,16 @@ Compared by eye with photographs of the same car after its test, from three side
 
 A crash takes 3 to 6 ms once on the cloud machine, a shot 0.02 ms, the first wreck of each folder 50 to 80 ms: call `Wreck.shape_of(folder)` while loading. The hull for bullets follows some 50 ms after a crash, and one frame then takes 15 ms. What the bent paint costs the graphics card is not measured.
 
+## Adaptive collisions
+
+For a nearby free vehicle, attach its `Wreck` and set `shell.adaptive = true` **before** `shell.take(...)`. This is opt-in. Keep that same wreck object until the controller retires. Use `wreck.heal()` or `wreck.restore(state)` in place. Save `shell.mechanical_state()` along with the wreck, pose and panel list. After a fresh handoff restore the pose, damage grid, panels and `shell.restore_mechanical(data)` in that order. Call `shell.skin.update()` if you need the rebuilt shapes before the next physics tick. Detached wheel transforms use world space. A controller releases its extra wheel bodies when retired.
+
+A changed grid marks the contact skin dirty. The next tick replaces the lower box with convex strips sampled from the rendered displacement field. An end hit normally needs seven strips. Damage on both axes can use 42 lower cells plus up to 12 cab cells with a roof dent. Repair reuses the original boxes. Fine folds, overhangs and underbody impacts remain approximate. The car is one rigid body with individual wheel supports. Its chassis mass distribution does not follow each folded sheet.
+
+Steering, drag, drive, damping and tyre grip depend on cumulative wheel damage. A separated wheel removes its mass and suspension support and emits `panel_lost` with a wheel key. The hub and drive budgets, recoil, cylinder dimensions and response curves are gameplay estimates. A sustained impulse through a trapped movable object can add crush even while repeat contact sounds are suppressed. It uses a fraction of the loss of normal kinetic energy, selecting one strongest estimate per tick. Multiple simultaneous obstacles can make the attribution approximate.
+
+`tests/anka_skin.gd` probes rotated side, frontal, roof and narrow door damage, repair and the legacy path. `tests/anka_mechanical.gd` drives damaged and healthy cars, releases a wheel, checks mass and restores a saved state. See the [timed lab trials](../../../tools/impact/README.md#50-timing-checks) for CPU ranges in several settings. These features are enabled by the 5.0 crash lab. Existing street controllers keep their current defaults.
+
 ## Costs
 
 On an M2 at 1280 x 720, 24 Model Y in a street of Naples take 5.8 ms of a frame, with their shadows. Further ones use lighter copies by themselves. The first car takes 0.4 to 0.7 s to

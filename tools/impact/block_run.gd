@@ -8,6 +8,7 @@ const MODEL := "res://assets/cars/model_y"
 const PEOPLE := "res://assets/walkers/rocketbox/"
 const Street := preload("block_set.gd")
 const Shop := preload("store.gd")
+var generation5 := false
 var street: Street
 var shop: Shop
 var drum := preload("drum.gd").new()
@@ -37,6 +38,7 @@ var saved := {}
 func _ready() -> void:
 	street=Street.new()
 	shop=Shop.new()
+	shop.progressive=generation5
 	add_child(street)
 	add_child(shop)
 	add_child(sounds)
@@ -80,11 +82,14 @@ func prop(kind:String,at:Vector3,yaw:=0.) -> void:
 func vehicle(tint:String,p:Vector3,yaw:float,speed:float,model:=MODEL,kg:=1980.) -> Chassis:
 	var car:=Chassis.Car.new()
 	add_child(car)
-	car.open(model,{"pigment":tint,"throws":false})
+	var options:={"pigment":tint,"throws":false}
+	if generation5 and cars.is_empty() and model==MODEL: options.driver="res://assets/people/rocketbox/m08"
+	car.open(model,options)
 	car.wear(Chassis.Car.Wreck.new(model))
 	car.position=p
 	car.rotation.y=yaw
 	var shell:=Chassis.new()
+	shell.adaptive=generation5
 	shell.breakable_mask=4
 	shell.collision_layer=2
 	shell.collision_mask=31
@@ -226,6 +231,7 @@ func meet(shell:Chassis,person_body:Body) -> void:
 	var local:=hull.to_local(point)
 	var room:=AABB(-size*.5,size).grow(.22)
 	if not room.has_point(local): return
+	if shell.skin and shell.skin.active and not shell.skin.includes(shell.to_local(point),.22): return
 	var forward:=shell.linear_velocity.slide(Vector3.UP)
 	var way:=forward.normalized()
 	if (point-hull.global_position).dot(way)<0.: return

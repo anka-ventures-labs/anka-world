@@ -3,6 +3,8 @@ extends "res://addons/anka_world/weapons/eruption.gd"
 ## FreeChassis provides velocity, actual contact damage and panel position.
 const TRACKS:=440
 var marks:=MultiMesh.new()
+# Small CPU copy of the ring. Saves must not depend on GPU readback.
+var tracks:=[]
 var used:=0
 var due:=0.
 var old:={}
@@ -32,9 +34,14 @@ func mark(p:Vector3,span:Vector3,width:float,wet:bool) -> void:
 	p.y=.013+.0002*(slot%19)
 	var scale:=Vector3(width,1.,maxf(.03,span.length()+.035))
 	var basis:=Basis(Vector3.UP,atan2(span.x,span.z)).scaled_local(scale)
-	marks.set_instance_transform(slot,Transform3D(basis,p))
-	marks.set_instance_color(slot,Color(float(wet),_rng.randf(),0.,1.))
+	set_mark(slot,[Transform3D(basis,p),Color(float(wet),_rng.randf(),0.,1.)])
 	marks.visible_instance_count=mini(TRACKS,used)
+
+func set_mark(slot:int,row:Array) -> void:
+	if slot==tracks.size(): tracks.append(row)
+	else: tracks[slot]=row
+	marks.set_instance_transform(slot,row[0])
+	marks.set_instance_color(slot,row[1])
 
 func report(run,id:String,p:Vector3,level:float) -> void:
 	if noises.get(id,-10.)>clock: return
@@ -83,6 +90,7 @@ func advance(run,dt:float,camera:Camera3D) -> void:
 		if not car.grounded: continue
 		var slip:float=absf(v.dot(car.global_basis.x))
 		for key in car.wheels:
+			if car.mechanics and car.mechanics.loose.has(key): continue
 			var wheel:Dictionary=car.wheels[key]
 			if wheel.travel<-.11: continue
 			var q:Vector3=car.to_global(wheel.at+wreck.wheel(key))

@@ -10,6 +10,8 @@ const INK := "192d31"
 const STONE := "e5cc9e"
 const RED := "c74825"
 const GOLD := "ffb53e"
+const PIER_LIMIT := 1.65e5 # incident J/m² per pier, estimated
+const SCATTER_LIMIT := 9000 # vertices per material
 signal fracture(at: Vector3, material: String, energy: float, pieces: int)
 signal fell(at: Vector3)
 var wall: Breakable
@@ -32,6 +34,14 @@ var _wave := {}
 var _bars: MultiMeshInstance3D
 var _pressure_side := 1.
 
+## Enable before entering the tree. All resistance values below are lab estimates.
+var progressive := false
+var stress := Vector2.ZERO
+var folds := Vector2.ZERO
+var shades: Array[RigidBody3D] = []
+var boards: Array[RigidBody3D] = []
+var _debris := {}
+
 func _ready() -> void:
 	preload("shop_dust.gd").prepare()
 	_casing.collision_layer=8
@@ -41,6 +51,7 @@ func _ready() -> void:
 	_face()
 	_interior()
 	_backroom()
+	if progressive: _frontage()
 	_batch()
 
 func _mat(tint: String) -> Material:
@@ -126,12 +137,13 @@ func _shell() -> void:
 		_block(Vector3(s*4.27,.15,-.075),Vector3(1.82,.30,.24),JADE,true)
 		_block(Vector3(s*4.29,6.98,-.032),Vector3(3.25,.24,.42),STONE)
 		_block(Vector3(s*4.29,6.69,.041),Vector3(3.25,.097,.21),STONE)
-		# Ribbed shade with a recessed amber strip.
-		_block(Vector3(s*4.30,2.98,.285),Vector3(3.14,.36,.62),JADE)
-		for i in 9:
-			_block(Vector3(s*(2.90+.35*i),2.83,.592),Vector3(.176,.18,.045),GOLD if i%2 else STONE)
-		_block(Vector3(s*4.27,3.44,.11),Vector3(3.14,.58,.25),RED)
-		_word(self,Vector3(s*4.27,3.43,.25),"FRESH  •  DAILY" if s<0 else "OPEN  24  HRS",.194,"fff1c9")
+		if not progressive:
+			# Ribbed shade with a recessed amber strip.
+			_block(Vector3(s*4.30,2.98,.285),Vector3(3.14,.36,.62),JADE)
+			for i in 9:
+				_block(Vector3(s*(2.90+.35*i),2.83,.592),Vector3(.176,.18,.045),GOLD if i%2 else STONE)
+			_block(Vector3(s*4.27,3.44,.11),Vector3(3.14,.58,.25),RED)
+			_word(self,Vector3(s*4.27,3.43,.25),"FRESH  •  DAILY" if s<0 else "OPEN  24  HRS",.194,"fff1c9")
 		_block(Vector3(s*4.26,3.84,.11),Vector3(3.13,.092,.26),STONE)
 		# A shadowed apartment behind the upper opening.
 		_block(Vector3(s*4.29,5.,-1.6),Vector3(2.29,2.04,.1),"392e2b")
@@ -162,9 +174,13 @@ func _pane(x: float, bottom: float, width: float, high: float, z: float) -> Pane
 		g.skin=ShaderMaterial.new()
 		g.skin.shader=preload("shop_glass.gdshader")
 	g.broke.connect(_broke)
+	if progressive: g.broke.connect(_remember_crack.bind(g),CONNECT_ONE_SHOT)
 	panes.append(g)
 	add_child(g)
 	return g
+
+func _remember_crack(at:Vector3, _kind:String, _energy:float, _count:int, pane:Pane) -> void:
+	pane.set_meta("first_crack",pane.to_local(at))
 
 func _face() -> void:
 	var parts: Array=[]
@@ -341,6 +357,7 @@ func blast(at:Vector3,radius:float,energy:float,attenuation:=Callable()) -> void
 		var push:=_pressure(energy,radius,ray)*_exposure(attenuation,at+ray)*.00004
 		if push<=0.: continue
 		body.apply_impulse((ray.normalized()+Vector3.UP*.25)*minf(body.mass*9.5,push*4.), Vector3(.18,.19,.05))
+	if progressive: _hit_frontage(at,radius,energy,attenuation)
 	# Overpressure on the underside of the floor tears out the exposed
 	# courses closest to the source. The outer returns can stay attached.
 	var hit_floor:=wall.loosen(func(box:AABB):
@@ -359,7 +376,16 @@ func blast(at:Vector3,radius:float,energy:float,attenuation:=Callable()) -> void
 		var point:=to_global(Vector3(side*2.55,1.25,-.18))
 		var strength:=_pressure(energy,radius,point-at)*_exposure(attenuation,point)
 		if strength<1.: continue
-		if strength>=1.65e5:
+		if progressive:
+			# Allow large subcritical pulses to add up. A weak far-field
+			# pulse is elastic and never wears the pier down.
+			var index:=0 if side<0. else 1
+			if strength<.16*PIER_LIMIT or stress[index]>=1.: continue
+			stress[index]=minf(1.,stress[index]+strength/PIER_LIMIT)
+			wall.skin.set_shader_parameter("fatigue",stress)
+			if stress[index]<1.: continue
+			# Open the course. Only the current pulse adds momentum.
+		if progressive or strength>=PIER_LIMIT:
 			_monitor=true
 			wall.loosen(func(b): return b.get_center().x*side>2.3 and b.get_center().y>1. and b.get_center().y<1.5)
 		wall.strike(point,(point-at).normalized(),strength*.17,.18)
@@ -368,12 +394,22 @@ func _pressure(energy:float,radius:float,ray:Vector3) -> float:
 	return energy*maxf(0.,1.-ray.length()/radius)/maxf(.35,ray.length_squared())
 
 ## Settled damage for a return visit. Keep the surviving masonry groups
-## and prop poses. Ephemeral glass shards, loose chips and velocities expire.
+## and prop poses. The progressive version also stores surface fragments
+## and the centre and energy of each partly cracked pane. Velocities expire.
 func state() -> Dictionary:
 	var saved := {"glass":[],"items":[],"structure":_groups(wall),"collapsed":collapsed,
 		"lining":_groups(rear),"pushed":_pushed.duplicate(),"side":_pressure_side}
 	for pane in panes: saved.glass.append(2 if pane.shattered else (1 if pane.cracked else 0))
 	for body in _loose: saved.items.append([body.transform,body.freeze])
+	if progressive:
+		saved.cracks={}
+		for i in panes.size():
+			var pane:Pane=panes[i]
+			if saved.glass[i]==1:
+				saved.cracks[i]=[pane.get_meta("first_crack",Vector3.UP),pane._damage]
+		saved.stress=stress
+		saved.folds=folds
+		saved.debris=_collect_debris()
 	return saved
 
 func _groups(fabric: Breakable) -> Array:
@@ -391,6 +427,12 @@ func _groups(fabric: Breakable) -> Array:
 func restore(data: Dictionary) -> void:
 	if data.is_empty(): return
 	_restoring=true
+	if progressive:
+		stress=data.get("stress",Vector2.ZERO)
+		wall.skin.set_shader_parameter("fatigue",stress)
+		var angles:Vector2=data.get("folds",Vector2.ZERO)
+		for i in shades.size(): _fold(i,angles[i])
+		_lay_debris(data.get("debris",{}))
 	for i in mini(data.glass.size(),panes.size()):
 		var glass:Pane=panes[i]
 		if data.glass[i]==2:
@@ -398,7 +440,13 @@ func restore(data: Dictionary) -> void:
 			glass.cracked=true
 			for body in glass.chunks: body.free()
 			glass.chunks.clear()
-		elif data.glass[i]==1: glass.strike(glass.to_global(Vector3.UP),-global_basis.z,24.)
+		elif data.glass[i]==1:
+			var crack:Array=data.get("cracks",{}).get(i,[Vector3.UP,24.])
+			# Finish reconstruction before the first live hit can arrive.
+			var background:=glass.threaded
+			if progressive: glass.threaded=false
+			glass.strike(glass.to_global(crack[0]),-global_basis.z,crack[1])
+			glass.threaded=background
 	for i in mini(data.items.size(),_loose.size()):
 		_loose[i].transform=data.items[i][0]
 		_loose[i].freeze=data.items[i][1]
@@ -519,3 +567,114 @@ func _tear() -> void:
 	_bars=MultiMeshInstance3D.new()
 	_bars.multimesh=rods
 	add_child(_bars)
+
+func _frontage() -> void:
+	# Each sheet folds about its middle purlin. The outer bracket stays
+	# bolted to the return. Keep both collision boxes on the same body.
+	for side in [-1.,1.]:
+		var half:=Vector3(1.49,.24,.56)
+		var sheet:=_body(Vector3(side*4.29,2.96,.50),half,JADE,43.,true)
+		for piece in sheet.get_children(): piece.position.x=side*.745
+		_shape(sheet,Vector3(-side*.745,0,0),half)
+		_mesh(sheet,Vector3(-side*.745,0,0),half,JADE)
+		for i in 10:
+			var x:=.30*i-1.35
+			_mesh(sheet,Vector3(x,-.096,.286),Vector3(.17,.185,.034),GOLD if i%2 else STONE)
+			_mesh(sheet,Vector3(x,.13,0),Vector3(.046,.033,.56),"38726a")
+		sheet.set_meta("surface","metal")
+		sheet.angular_damp=1.6
+		shades.append(sheet)
+		var hinge:=HingeJoint3D.new()
+		hinge.position=sheet.position+Vector3(side*1.40,0,0)
+		add_child(hinge)
+		hinge.node_a=hinge.get_path_to(_casing)
+		hinge.node_b=hinge.get_path_to(sheet)
+		hinge.set_flag(HingeJoint3D.FLAG_USE_LIMIT,true)
+		hinge.set_param(HingeJoint3D.PARAM_LIMIT_LOWER,-1.21 if side>0. else -.04)
+		hinge.set_param(HingeJoint3D.PARAM_LIMIT_UPPER,.04 if side>0. else 1.21)
+		# Separate painted timber boards expose the raw wood at torn seams.
+		var labels:=["FRESH","•","DAILY"] if side<0. else ["OPEN","24","HRS"]
+		for j in 3:
+			var width:=.60 if j==1 else 1.17
+			var at:=Vector3(side*4.29+(j-1)*.91,3.44,.21)
+			var board:=_body(at,Vector3(width,.56,.124),"ce9959",width*16.,true)
+			_mesh(board,Vector3(0,0,.065),Vector3(width,.56,.012),RED)
+			_word(board,Vector3(0,0,.08),labels[j],.19,"fff1c9")
+			board.set_meta("surface","wood")
+			boards.append(board)
+
+func _fold(i:int, angle:float) -> void:
+	if angle<=0. or folds[i]>0.: return
+	folds[i]=angle
+	var side:float=2.*i-1.
+	var kink:=Transform3D(Basis(Vector3.BACK,side*angle),Vector3.ZERO)
+	for piece in shades[i].get_children():
+		if piece.position.x*side<0.: piece.transform=kink*piece.transform
+
+func _hit_frontage(at:Vector3, radius:float, energy:float, attenuation:Callable) -> void:
+	for i in shades.size():
+		var sheet:=shades[i]
+		if not sheet.freeze: continue
+		# Sample the unsupported end. A pulled fastener frees the hinge.
+		var point:=sheet.to_global(Vector3((1.-2.*i)*1.32,0,0))
+		var load_at_tip:=_pressure(energy,radius,point-at)*_exposure(attenuation,point)
+		if load_at_tip<62000.: continue
+		_fold(i,clampf(.16+(load_at_tip-62000.)/1.5e6,.16,.62))
+		sheet.freeze=false
+		_broke(point,"metal",load_at_tip*.015,1)
+	for board in boards:
+		if not board.freeze: continue
+		var point:=board.global_position
+		var ray:=point-at
+		var load_at_face:=_pressure(energy,radius,ray)*_exposure(attenuation,point)
+		if load_at_face<38000.: continue
+		board.freeze=false
+		var speed:=minf(6.,sqrt(.001*load_at_face/board.mass))
+		board.apply_impulse(ray.normalized()*speed*board.mass,global_basis*Vector3(.13,-.16,0))
+		_broke(point,"wood",load_at_face*.012,1)
+	# A concentrated burst inside the shop can spall the concrete lining
+	# without throwing a case against it.
+	var local:=rear.to_local(at)
+	var point:=rear.to_global(Vector3(clampf(local.x,-1.65,1.65),clampf(local.y,.08,3.1),.085))
+	var work:=_pressure(energy,radius,point-at)*_exposure(attenuation,point)
+	if work>96000.: rear.strike(point,(point-at).normalized(),work*.049,.36)
+
+## Keep a bounded, inert scatter of actual fragment triangles on a return
+## visit. Intact blocks already have physical records in _groups.
+func _collect_debris() -> Dictionary:
+	var result:=_debris.duplicate(true)
+	for fabric in panes+[wall,rear]:
+		if fabric is Pane and not fabric.shattered: continue
+		var tint:String=fabric.material
+		var triangles:PackedVector3Array=result.get(tint,PackedVector3Array())
+		for chunk in fabric.chunks:
+			if triangles.size()>=SCATTER_LIMIT: break
+			if not is_instance_valid(chunk) or chunk.is_queued_for_deletion(): continue
+			if chunk.held or chunk.linear_velocity.length_squared()>.09: continue
+			var pose:Transform3D=fabric.transform*chunk.transform
+			for idx in chunk.bits:
+				var bit:Breakable.Bit=fabric.bits[idx]
+				if not bit.loose and not fabric is Pane: continue
+				if (pose*bit.centre).y<-.1: continue
+				var count:int=0
+				for face in bit.arrays: count+=face[0].size()
+				if triangles.size()+count>SCATTER_LIMIT: break
+				for face in bit.arrays: triangles.append_array(pose*face[0])
+				if triangles.size()>=SCATTER_LIMIT: break
+		if triangles.size(): result[tint]=triangles
+	return result
+
+func _lay_debris(data:Dictionary) -> void:
+	_debris=data
+	for tint in data:
+		var surface:=SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for vertex in data[tint]: surface.add_vertex(vertex)
+		surface.generate_normals()
+		var scatter:=MeshInstance3D.new()
+		scatter.mesh=surface.commit()
+		match tint:
+			"glass": scatter.material_override=panes[1].skin
+			"concrete": scatter.material_override=rear.inside
+			"brick": scatter.material_override=wall.inside
+		add_child(scatter)

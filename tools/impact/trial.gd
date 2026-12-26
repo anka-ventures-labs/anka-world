@@ -1,5 +1,5 @@
 extends "block_run.gd"
-## 4.0. Only initial positions, drive inputs and scenery differ across trials.
+## Shared trial layout. Set generation5 before entering the scene tree.
 const Heat := preload("heat.gd")
 const Site := preload("trial_set.gd")
 const VOLVO := "res://assets/cars/volvo_s90"
@@ -8,6 +8,7 @@ const TYPES := ["parking","pillar","crossing","shop","fuel","queue"]
 const SECONDS := [4.4,4.8,5.6,5.5,8.6,6.3]
 const RED := "b6311b"
 var mode: String
+var reactions:=preload("response5.gd").new()
 var heat := Heat.new()
 var residue := preload("residue.gd").new()
 var debris := preload("debris_budget.gd").new()
@@ -17,6 +18,7 @@ var alerted := {}
 var evasive := {}
 var detail := true
 var secondary := false
+var second
 var peak := 0.
 var swerving := false
 
@@ -33,6 +35,7 @@ func _ready() -> void:
 	FX.prepare()
 	if mode in ["shop","fuel","crossing"]:
 		shop=Shop.new()
+		shop.progressive=generation5
 		add_child(shop)
 		shop.fracture.connect(fracture)
 		shop.fell.connect(func(p): record("collapse",p))
@@ -67,7 +70,7 @@ func _ready() -> void:
 			drum.position=Vector3(-1.8,.575,1.25)
 			add_child(drum)
 			drum.ruptured.connect(detonate)
-			var second:=preload("drum.gd").new()
+			second=preload("drum.gd").new()
 			second.position=Vector3(-5.7,.575,1.18)
 			second.freeze=true
 			add_child(second)
@@ -82,6 +85,7 @@ func _ready() -> void:
 			vehicle("dae5eb",Vector3(-.36,0.,0.),0.,0.).brake=1.
 	for shell in cars:
 		heat.register(shell,"vehicle")
+	if generation5: reactions.attach(player)
 
 func detonate(at:Vector3) -> void:
 	if spent: return
@@ -195,6 +199,7 @@ func step(dt:float,camera:Camera3D) -> void:
 	else: drive(dt)
 	if traffic and traffic.position.x>18.: traffic.brake=1.
 	respond(dt)
+	if generation5: reactions.tick(self,dt)
 	update_world(dt,camera)
 	heat.tick(dt)
 	residue.advance(self,dt,camera)

@@ -4,6 +4,9 @@ extends RigidBody3D
 ## call take() once. Do not also drive the Car through ride.step().
 ## Wheel attachment points and radii come from the pack. Rates, friction,
 ## hull proportions and centre height are estimates for passenger vehicles.
+const ContactSkin := preload("contact_skin.gd")
+var skin: ContactSkin
+const Mechanical := preload("mechanical.gd")
 const Car := preload("car.gd")
 const Fascia := preload("fascia.gd")
 const Released := preload("released.gd")
@@ -12,6 +15,8 @@ const Blow := preload("../blow.gd")
 signal collision(at: Vector3, speed: float, energy: float)
 signal panel_lost(key: String, panel: RigidBody3D)
 var car: Car
+var adaptive := false # set before take() for persistent mechanical damage
+var mechanics: Mechanical
 var road_mask := 1
 var breakable_mask := 0 # opt in to bumper sweeps against Breakable layers
 var brake := 0.0
@@ -56,8 +61,8 @@ func take(view: Car, velocity: Vector3, kilograms: float, centre_height := .56) 
 	var size: Array = car.sheet.size
 	var ends := Car.ends(car.sheet)
 	var mid := (ends.y - ends.x)*.5
-	_box(Vector3(size[1]*.965, size[2]*.41, size[0]*.98),Vector3(0,.16+size[2]*.205,mid))
-	_box(Vector3(size[1]*.83,size[2]*.45,size[0]*.57),Vector3(0,size[2]*.737,mid+.22))
+	var lower := _box(Vector3(size[1]*.965, size[2]*.41, size[0]*.98),Vector3(0,.16+size[2]*.205,mid))
+	var upper := _box(Vector3(size[1]*.83,size[2]*.45,size[0]*.57),Vector3(0,size[2]*.737,mid+.22))
 	physics_material_override = PhysicsMaterial.new()
 	physics_material_override.friction = .65
 	physics_material_override.bounce = .085
@@ -74,6 +79,12 @@ func take(view: Car, velocity: Vector3, kilograms: float, centre_height := .56) 
 		# edge inside the measured body width on narrow passes.
 		stop.position.x = signf(stop.position.x) * minf(absf(stop.position.x), size[1] * .5 - stop.shape.radius)
 		add_child(stop)
+		if adaptive:
+			wheels[key].stop = stop
+			wheels[key].center = stop.position
+	if adaptive:
+		mechanics = Mechanical.new()
+		mechanics.setup(self)
 	car.put(-car.global_basis.z.dot(velocity))
 	global_transform = car.global_transform
 	linear_velocity = velocity
@@ -84,6 +95,9 @@ func take(view: Car, velocity: Vector3, kilograms: float, centre_height := .56) 
 	add_to_group(CARS)
 	_last_velocity = velocity
 	if car.wreck: car.wreck.changed.connect(_service)
+	if adaptive and car.wreck:
+		skin = ContactSkin.new()
+		skin.bind(lower, upper, car.wreck)
 	if latch_failure: prepare_panels(car)
 
 
@@ -93,11 +107,22 @@ static func prepare_panels(view: Car) -> void:
 	Fascia.prepare(view)
 
 
+## Save alongside the deformation grid and loose panels. Restore after
+## take(), once the chassis is in place, in the same world coordinates.
+func mechanical_state() -> Dictionary:
+	return mechanics.state() if mechanics else {}
+
+
+func restore_mechanical(data: Dictionary) -> void:
+	if mechanics: mechanics.restore(self, data)
+
+
 # Streets retires the free body when a car returns to the lane solver.
 # The car can outlive this controller. Restore its unsplit cover and rest
 # angle while retaining the persistent crush grid and any detached parts.
 func _exit_tree() -> void:
 	if not is_instance_valid(car) or car.is_queued_for_deletion(): return
+	if mechanics: mechanics.reset(self)
 	if dangling.is_empty() and not _bumper_cover.side: return
 	_reset_panels()
 	if is_instance_valid(car._model): car._place(0.)
@@ -106,6 +131,7 @@ func _exit_tree() -> void:
 func _service() -> void:
 	if not is_instance_valid(car): return
 	if car.wreck and not car.wreck.whole(): return
+	if mechanics: mechanics.reset(self)
 	_reset_panels()
 	for key in wheels: wheels[key].failed = false
 
@@ -147,12 +173,13 @@ func restore_panels(missing: Array) -> void:
 			car.doors.erase(key)
 			car._repairs[key] = {"panel":null, "pieces":pieces}
 
-func _box(size: Vector3, at: Vector3) -> void:
+func _box(size: Vector3, at: Vector3) -> CollisionShape3D:
 	var piece := CollisionShape3D.new()
 	piece.shape = BoxShape3D.new()
 	piece.shape.size = size
 	piece.position = at
 	add_child(piece)
+	return piece
 
 func load_panels(point: Vector3, impulse: Vector3) -> void:
 	if latch_failure:
@@ -161,6 +188,9 @@ func load_panels(point: Vector3, impulse: Vector3) -> void:
 
 func struck(blow: Dictionary) -> Dictionary:
 	if blow.kind=="blast":
+		if mechanics:
+			var impulse: float = blow.get("vehicle_push", blow.push)
+			mechanics.impact(self, to_local(blow.at), global_basis.inverse() * blow.way, .5 * impulse * impulse / mass)
 		load_panels(blow.at, blow.way * blow.get("vehicle_push", blow.push))
 		apply_impulse(blow.way * blow.get("vehicle_push", blow.push), blow.at - global_position)
 	else:
@@ -177,29 +207,39 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	grounded = 0
 	for key in wheels:
 		var wheel: Dictionary = wheels[key]
+		if mechanics and mechanics.loose.has(key):
+			wheel.travel = 0.
+			continue
+		var wear: float = mechanics.damage[key] if mechanics else 0.
 		var mount: Vector3 = wheel.at
 		var shift := car.wreck.wheel(key) if car.wreck else Vector3.ZERO
 		mount += shift
 		var flat: bool = car.wreck != null and car.wreck.flat.has(key)
-		wheel.failed = shift.length() >= Car.Wreck.FAILURE
+		wheel.failed = shift.length() >= Car.Wreck.FAILURE or wear > .68
 		var rest := mount.y - (.075 if flat else 0.) - (.057 if wheel.failed else 0.)
+		if mechanics: rest -= .055 * wear
 		query.from = t * mount
 		query.to = query.from - up * (rest+DROOP)
 		var hit := state.get_space_state().intersect_ray(query)
 		wheel.travel = -DROOP
 		if not hit or up.dot(hit.normal)<.4: continue
 		var x := clampf(rest-query.from.distance_to(hit.position),-DROOP,TRAVEL)
-		wheel.travel = x + (.057 if wheel.failed else 0.)
+		wheel.travel = x + (.057 if wheel.failed else 0.) + .055 * wear
 		var arm: Vector3 = hit.position - t.origin
 		var v := state.linear_velocity + state.angular_velocity.cross(arm-t.basis*center_of_mass)
 		var n:Vector3 = hit.normal
 		var damper := 4.2 if wheel.failed else 12.5
+		if mechanics: damper *= 1. - .60 * wear
 		var load := mass * .25 * clampf(9.81 + 100.*x - damper*v.dot(n),0.,48.)
 		if load<=0.: continue
 		grounded += 1
 		var angle := Car.Wreck.alignment(shift, mount.x)
 		var jam := absf(angle.y) / .25
 		var steer := steering * (1. - .75 * jam) if mount.z < 0. else 0.
+		if mechanics:
+			var bias := -signf(mount.x) * .24 * wear
+			wheel.deflect = bias - steer * wear
+			steer += wheel.deflect
 		var fwd := (-t.basis.z).rotated(up, steer + angle.x).slide(n).normalized()
 		var side := fwd.cross(n)
 		var grip := load * friction * (.54 if flat else 1.) * (1. - .45 * jam)
@@ -207,6 +247,10 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		var braking := clampf(along*mass*.25/state.step,-load,load)
 		var drag := (.16 if flat else .017) + brake + .24 * jam
 		var drive := 0. if wheel.failed else drive_force * .25
+		if mechanics:
+			grip *= 1. - .62 * wear
+			drag += .29 * wear
+			drive *= mechanics.power * (1. - wear)
 		var tyre := side*(-v.dot(side)*mass*3.5) + fwd*(drive - braking*drag)
 		state.apply_force(n * load + tyre.limit_length(grip),arm)
 	if dragging:
@@ -224,14 +268,34 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var width := .65
 	var pillar := 0.
 	var vehicle := false
+	# A prop pinned between the car and a wall can transmit much more
+	# work than its free mass suggests. Look for a sustained push on a
+	# recent prop during abrupt deceleration, including its rebound lock.
+	var blocked := 0.
+	var pin := -1
+	var lost := _before - state.linear_velocity
+	var braking_hard := mechanics != null and lost.length_squared() > 2.25
 	for i in state.get_contact_count():
 		var p := state.get_contact_local_position(i)
 		var normal := state.get_contact_local_normal(i)
 		var collider := state.get_contact_collider_object(i)
 		if not is_instance_valid(collider): continue
 		var id := _target(collider)
-		if _recent.has(id): continue
 		var other := collider as RigidBody3D
+		if _recent.has(id):
+			if braking_hard and other and not other.freeze and other.mass > mass*.015 and other.mass < mass*.25:
+				var push := state.get_contact_impulse(i).dot(normal)
+				var closing := -normal.dot(_before)
+				var drop := -normal.dot(lost)
+				if push > 100. and closing > 3. and drop > 1.5 and absf(normal.dot(up)) < .4:
+					# Estimate 40% of lost normal translation as crush.
+					# The rest drives the prop, turns the car or breaks the stop.
+					var after := maxf(0.,closing-drop)
+					var transmitted := .2*mass*(closing*closing-after*after)
+					if transmitted > blocked:
+						blocked = transmitted
+						pin = i
+			continue
 		var velocity := state.get_contact_collider_velocity_at_position(i)
 		if other and other.get_script() == get_script():
 			# Both cars need the incoming velocities, including a parked
@@ -265,6 +329,14 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 				if shape is CollisionShape3D:
 					var size := Blow.bounds(shape.shape.get_rid()).size
 					if size.y > .85 and maxf(size.x, size.z) < .72: pillar = maxf(size.x, size.z) * .5
+	# Use one estimate per step. Never add this to a direct wall hit.
+	if pin >= 0 and blocked > work and not surface.is_valid():
+		target = _target(state.get_contact_collider_object(pin))
+		point = state.get_contact_local_position(pin)
+		direction = state.get_contact_local_normal(pin)
+		work = blocked
+		best = -direction.dot(_before)
+		width = .42 # estimated half-width of load through a trapped object
 	if direction!=Vector3.ZERO:
 		_recent[target] = REBOUND
 		var local_push := t.basis.inverse() * direction
@@ -300,6 +372,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 		# suspension still sounds a hit without folding the roof inward.
 		if car.wreck and work > 480. and local_push.y <= maxf(absf(local_push.x), absf(local_push.z)):
 			car.wreck.press(t.affine_inverse()*point,local_push,work,patch)
+		if mechanics: mechanics.impact(self, t.affine_inverse()*point, local_push, work)
 		load_panels(point,direction*(2.*work / best))
 		collision.emit(point,best,work)
 
@@ -310,6 +383,8 @@ func _target(collider: Object) -> int:
 
 func _physics_process(dt:float) -> void:
 	if not is_instance_valid(car): return
+	if skin: skin.update()
+	if mechanics: mechanics.step(self)
 	_before = linear_velocity
 	_spin = angular_velocity
 	car.global_transform = global_transform
@@ -342,6 +417,10 @@ func _physics_process(dt:float) -> void:
 		for part in [key, key.replace("wheel","hub")]:
 			for mesh in car.body.parts.get(part,[]):
 				mesh.position.y += wheels[key].travel
+				if mechanics and wheels[key].has("deflect"):
+					var hub: Vector3 = mesh.transform * wheels[key].at
+					var angle := Basis(Vector3.UP, wheels[key].deflect)
+					mesh.transform = Transform3D(angle, hub - angle * hub) * mesh.transform
 
 
 # A torn latch lets the door swing on its hinge. A second hard hit
@@ -456,7 +535,9 @@ func _bumper(dt: float) -> void:
 	var z := -ends.x + .1 if speed > 0. else ends.y - .1
 	var space := get_world_3d().direct_space_state
 	for offset in [0., -.45, .45, -.9, .9]:
-		var front := global_transform * Vector3(span * offset, .58, z)
+		var sample := Vector3(span * offset, .58, z)
+		if skin and skin.active: sample = skin.point(sample)
+		var front := global_transform * sample
 		var velocity := linear_velocity + angular_velocity.cross(front - to_global(center_of_mass))
 		var query := PhysicsRayQueryParameters3D.create(front, front + velocity * (dt * 2.1) - global_basis.z * signf(speed) * .1, breakable_mask, [get_rid()])
 		# Skip flying chips and look through an already-broken sheet
@@ -497,5 +578,6 @@ func _strike(chunk: RigidBody3D, hit: Dictionary, relative: Vector3, span: float
 	var work := energy * .5 if light else energy * .5 * moving / (mass + moving)
 	if car.wreck and work > 480. and not thing is Pane:
 		car.wreck.press(to_local(hit.position), global_basis.inverse() * hit.normal, work, {"wide":span})
+		if mechanics: mechanics.impact(self, to_local(hit.position), global_basis.inverse() * hit.normal, work)
 	collision.emit(hit.position, closing, work)
 	return true
