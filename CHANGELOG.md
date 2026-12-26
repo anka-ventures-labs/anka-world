@@ -1024,3 +1024,14 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `tests/yards.py`, two unlike streets. `tests/anka_lot.gd`, nine yards along two kilometres.
 - `lot.gd` finds the outlines near a point by a grid: `height` beside every yard and `walks` or `drives` cost the same for one yard and for a hundred.
 - Stays out: which yards there are and what they are paved with.
+
+## The real surface of a road · 26 December 2026
+
+- `tools/streets/worn.py` reads the surface of one road off an aerial photograph: patches, trenches, oil, tyre marks, lids, dark lanes and light shoulders. It takes out cars, shadows, cones and paint, reads on in the shade where it can, moves the photograph
+  under the painted lines, fills what was hidden from the same lane elsewhere, and says how much was seen. 2.7 km at 0.1 m a pixel are 0.5 MB and take 8 seconds once the photograph is there.
+- `streets/worn.gd` and `streets/worn.gdshaderinc` give it to any road shader; `streets/worn_road.gdshader` is one that is ready. Beyond the photograph the road goes on as its mirror image.
+- `streets/letters.json`: the letters that American roads are painted with, as strokes.
+- `tools/measuring/aerial.py` no longer refuses an area for the hair between two sheets that lie edge to edge. A gap of three pixels is still a gap.
+- `tests/worn.py`, two invented roads. `tests/anka_worn.gd`; with `-- screen` it holds the shader to the same numbers.
+- `lot.gdshaderinc` looks as before unless `LOT_WORN` is defined.
+- Stays out: which photograph, and how light asphalt is in a place's own light.
