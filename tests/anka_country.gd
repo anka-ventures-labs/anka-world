@@ -231,6 +231,8 @@ func coast(folder: String, plants: String) -> void:
 		for j in range(-5, 5): parts += growth.under(Rect2(i * 90.0, j * 90.0, 90, 90)).size()
 	expect(growth.shaded == ["ball", "storeys"] and ferns.size() / Thicket.ROW > 200 and parts == ferns.size(), "%d ferns, and %d in all parts" % [ferns.size() / Thicket.ROW, parts / Thicket.ROW])
 	var all := growth.trees(Rect2(-450, -450, 900, 900))
+	expect(growth.trees(growth.span()).size() == all.size() and growth.span().get_area() < 1.3 * 800.0 * 800.0, "Trees outside of all that there is, or much of nothing: %s" % growth.span())
+	expect(Growth.new().span() == Rect2(), "Nothing covers ground")
 	var kinds := {}
 	for n in range(0, ferns.size(), Thicket.ROW):
 		var beside := INF

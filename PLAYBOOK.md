@@ -231,6 +231,19 @@ one sees from above at once, and hardly from the sand. After a change of the swe
 3. Ask iNaturalist what grows there, below the trees as well: within 2.5 km of Pfeiffer Big Sur people had recorded 404 redwoods, 214 redwood sorrels, 100 brackens and 67 western sword ferns. In Malibu nobody has ever seen the tall dune grass that stood on its dunes in the first version. Beach bur and sea rocket are in `assets/plants/beach`.
 4. A plant that is missing: two or three CC0 or CC BY photographs in even light with bare ground beside the leaves, and `tools/sprigs.py`.
 
+### Trees of a town
+
+Palms, street trees and hedges make a place as much as its houses do, and a laser has seen every one of them.
+
+1. `tools/measuring/canopy.py` with a step of one metre along the road. Ready-made sheets of heights are older and coarser, and at the foot of a bluff they bear trees that are earth.
+2. Ask iNaturalist for the kinds, with `captive=any`, or it leaves out all that somebody has planted. Six to eight kinds do for a town. Look at photographs of each beside a door, and grow them with `tools/planting/grow.py` near the height that they have there.
+3. `tools/landscape/growth.py` with `closed`, `cliff` 3 or more, `slender` for palms, `walls`, and `asphalt` for the photograph as it came. A place without a map folder gets one from `ways.drawn()`. Heights, places and greens are then measured. Which kind stands where is not, except
+   that a palm is a palm and a tall tree a tall one: `share` deals the rest out by lot. Say so.
+4. Take out the trees that were there before, all of them, and whatever belonged to them: collisions, shadows, crowns on another list. Let trunks beside the road stop a car.
+5. Lay the found trees over the photograph as circles before building anything. Then look from the pavement: whether one stands in a wall, over a lane, in the air on a slope, and whether they are as bright as the scrub beside them.
+
+It cannot tell a narrow tree under eight metres and less than two metres broad from nothing. What was felled or planted since the flight is as it was then.
+
 ### The width of a road
 
 Measure it on an aerial photograph before building what stands beside it: `tools/measuring/along.py` pulls the road straight, and lines, lanes, kerbs, arrows and crossings can be read off with a ruler.

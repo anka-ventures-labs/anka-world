@@ -32,6 +32,7 @@ The leaves are cut apart, set on twigs or fronds, and those on boughs. `addons/a
 | `leaf.tone` | Mean colour of the leaves on a photograph in even light, sRGB. The scan keeps its veins. `flip`: leaves whose stalk was taken for the tip |
 | `twig` `twigs_like` | Metres that one picture of a twig covers, and how leaves sit on it: `leaves` `leaf` `rosettes` `droop` `forks` |
 | `stem` | Radius along a palm's stem from foot (0) to head (1) |
+| `skirt` | `{"count": 34, "length": 1.9, "tone": [0.45, 0.36, 0.24]}`: the dead fans that hang round the stem below the crown of a palm that nobody trims, so many over so many metres. For `fan` only |
 | `fronds` | `feather` or `fan`, `angle` over the horizon of the youngest and the oldest, `droop` and `hang` by their own weight, `pairs` of leaflets and their size, `rows` that make a leaf full like a brush |
 
 **A plant that somebody has modelled from life is better than any made here.** `{"form": "scanned", "model": "fern_02", "height": 0.7, "seeds": [0, 1, 2, 3]}` takes the glTF in that folder beside the leaves, as
@@ -46,5 +47,8 @@ Otherwise take the numbers from a photograph with a person or a door beside the 
 
 **Considered.** Poly Haven and ambientCG have no palm and no tropical street tree (December 2026), and scanned trees have millions of triangles. Tree generators such as Sapling and ez-tree
 make no palms with real leaflets and no pictures for afar. No picture of a leaf was drawn by hand here.
+
+**A sheet's green is that of a leaf.** On photographs that people take, sunlit leaves are up to twice as bright as they are. In the light of a game such a tree glows yellow. A single leaf reflects 0.05 to 0.10 of green light, half of that of red and blue
+(sRGB about 0.24, 0.29, 0.18 for an oak), and a whole crown seen from above some 0.045. `asphalt` in `tools/landscape/growth.py` measures the crowns of a place.
 
 **Limits.** Boughs do not fork more than twice. No blossoms or roots. Twigs are flat pictures with one fold: from a hand's width they show it.

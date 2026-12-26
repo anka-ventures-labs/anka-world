@@ -41,6 +41,8 @@ PLANTS = {
                 "fronds": {"kind": "feather", "count": 12, "length": 2.8, "angle": [80, -20], "droop": 1.0, "stalk": 0.2, "pairs": 20, "leaflet": 0.5, "blade": 0.05}},
     "fan": {"form": "palm", "height": 3.0, "reach": 2.2, "stem": [[0, 0.2], [1, 0.12]], "leaf": LEAF, "bark": "bark", "seeds": [3],
             "fronds": {"kind": "fan", "count": 14, "length": 1.1, "angle": [80, -30], "droop": 0.4, "blade_length": 0.8, "blades": 20, "stalk": 0.1, "leaflet": 1, "blade": 0.03}},
+    "skirted": {"form": "palm", "height": 9.0, "reach": 1.8, "stem": [[0, 0.3], [1, 0.15]], "leaf": LEAF, "bark": "bark", "seeds": [6], "skirt": {"count": 16, "length": 1.6, "tone": [0.5, 0.36, 0.2]},
+                "fronds": {"kind": "fan", "count": 14, "length": 1.0, "angle": [80, -30], "droop": 0.4, "blade_length": 0.8, "blades": 20, "stalk": 0.1, "leaflet": 1, "blade": 0.03}},
     "ball": {"form": "bush", "height": 1.0, "reach": 0.5, "bole": 0.02, "twig": 0.25, "twigs": 90, "leaf": LEAF, "bark": "bark", "seeds": [1]},
     "row": {"form": "hedge", "height": 0.8, "reach": 0.25, "bole": 0, "twig": 0.2, "twigs": 40, "leaf": LEAF, "bark": "bark", "seeds": [1]},
 }
@@ -175,6 +177,27 @@ def plants(folder):
         wide[tip] = np.linalg.norm(top - top.mean(0), axis=1).max()
         assert p[:, 1].min() > 8.0, ("leaves below the crown", p[:, 1].min())
     assert wide[0.4] < 0.6 * wide[None], ("the top is as broad as without a tip", wide)
+    # Dead fans hang round the stem below the crown as far as the sheet says and no farther, and only they are brown. Without the word there are none.
+    row = PLANTS["skirted"]
+    bare = {k: v for k, v in row.items() if k != "skirt"}
+    down = [min(q[0][:, 1].min() for q in grow.MAKE["palm"](one, 6).quads) for one in (row, bare)]
+    assert down[1] - down[0] > 0.6 and row["height"] - row["skirt"]["length"] - 1.8 < down[0] < row["height"] - row["skirt"]["length"], ("the skirt hangs elsewhere", down)
+    page = cv2.imread(str(folder / "plants/skirted.leaf.bin"), cv2.IMREAD_UNCHANGED)[..., [2, 1, 0, 3]].astype(float)
+    def mean(spot):
+        u, v, r = (round(1024 * k) for k in spot)
+        part = page[v - r:v + r, u - r:u + r].reshape(-1, 4)
+        return part[part[:, 3] > 200][:, :3].mean(0)
+    green, dead = mean(grow.GREEN), mean(grow.DEAD)
+    assert green[1] > green[0] * 1.1 and dead[0] > dead[1] * 1.15, ("a dead fan is green, or a green one brown", green, dead)
+    try: grow.MAKE["palm"]({**PLANTS["feather"], "skirt": row["skirt"]}, 1)
+    except SystemExit as no: assert "fans" in str(no)
+    else: raise AssertionError("a feather palm wears a skirt of fans")
+    # Of a tall tree with a high crown no bough is so short that it is a tuft on the bare stem.
+    gum = {"form": "tree", "height": 20.0, "reach": 5.6, "clear": 5.0, "bole": 0.42, "twig": 1.5, "boughs": 13, "steep": [0.7, 1.1, 2.0], "leaf": LEAF, "bark": "bark"}
+    for seed in (1, 2, 3):
+        plant = grow.MAKE["tree"](gum, seed)
+        boughs = [np.linalg.norm(np.diff(line, axis=0), axis=1).sum() for line, _ in plant.wood[1:]]
+        assert len(boughs) > 5 and min(boughs) > gum["twig"] * 0.8, ("a tuft on the stem", seed, np.sort(boughs)[:4])
     return sum(len(r["seeds"]) for r in PLANTS.values())
 
 
