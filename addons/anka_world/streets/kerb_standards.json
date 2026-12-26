@@ -1,0 +1,5 @@
+{
+	"about": "Kerbs by the drawings of those who lay them, in metres. rise: from the bottom of the gutter to the top. batter: how far the face leans back. round: the edge at the top. top: the kerb's own breadth. gutter and dip: how broad the concrete before it is, and how much deeper at the face than at the road. A lowered kerb leaves a lip, rises to the pavement by ramp metres a metre, and comes back up to either side within wing metres.",
+	"caltrans A2-6": {"rise": 0.1524, "batter": 0.0381, "round": 0.0127, "top": 0.1524, "gutter": 0.6096, "dip": 0.0508, "lip": 0.0127, "ramp": 0.10, "wing": 0.9144,
+		"source": "Caltrans, Standard Plans 2024, A87A: curb type A2-6 and driveway case A. dot.ca.gov. Facts were taken, no drawing."}
+}

@@ -1052,3 +1052,10 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `people/crossers.gd`: people who come along the pavement, press the button, wait, cross and go their way, and who do not step before a car that can no longer stop. They keep right on the pavement, go round no car that stands on the stripes but wait for it, and go round whoever stands in it on the road. A car that stands across it sends them back, a light that never comes sends them home, whoever is watched at the end of their way strolls back, `prepare()` does what takes long while the game loads, and `open` keeps their lines clear of masts.
 - `tools/measuring/shadow.py`: how high something is, from its shadow on an aerial photograph of a known day.
 - `tests/anka_signals.gd`, `tests/anka_crossers.gd`, `tests/shadow.py`: each repair of the review was taken out once to see that they notice, the kept decision of a braking driver among them.
+
+## Kerbs · 27 December 2026
+
+- `streets/kerb.gd`, `kerb.gdshader`: gutter, kerb and pavement along a line, lowered where one drives in and where people cross, with the bumps that a foot can feel, and painted with as much paint as is left. `height` says what one stands on. Sizes come from `streets/kerb_standards.json`: Caltrans' type A2-6 with its driveway.
+- `tools/streets/kerbs.py` reads both off an aerial photograph: a person marks the runs on straightened sheets, the tool finds their ends, measures the paint against the freshest on that road and names what it cannot find.
+- `tests/anka_kerb.gd`: a highway's kerb on a bend and a low granite edge without a gutter. `tests/kerbs.py`: two invented roads. `tests/invented_road.py` holds what draws those, for this test and for `tests/worn.py`.
+- Stays out: which kerbs a real road has. `town.gd` keeps its own pavements, whose corners this does not do.

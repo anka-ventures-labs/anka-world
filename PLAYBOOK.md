@@ -262,6 +262,15 @@ After fires and storms NOAA flies such photographs and gives them away. Look the
 4. Set the tone of lanes, paint, pavement and yards by their ratios in that photograph, all of them together. Lighten the lanes alone and the car park beside them is wrong.
 5. Look at it in rain and by night as well, and at both ends, where the sheet is mirrored.
 
+### Kerbs
+
+What a driver sees beside the road for most of the way: the gutter, red paint where nobody may stop, and a dip before every drive.
+
+1. [`tools/streets/kerbs.py`](tools/streets/README.md#its-kerbs) `--look` pulls both kerbs of the straightened photograph out into long sheets. Mark painted and lowered runs by eye. A lowered kerb steps back between two slanting wings.
+2. Without `--look` it measures the ends and how much paint is left, and names what it cannot find. Leave those out instead of painting them.
+3. `streets/kerb.gd` draws it from the road authority's own section ([kerb_standards.json](addons/anka_world/streets/kerb_standards.json)). Ask `height` for whoever walks and for whatever rolls on.
+4. Then hold everything else against it: a yard whose way in is not where the kerb is lowered, a garage without a drop, a car parked at a red kerb. One of the two was a guess.
+
 ### Lights, lamps and who crosses
 
 1. Find every mast, lamp and signal head on the same straightened picture. Each is a dot with a shadow that draws it: arms, heads, height ([shadow.py](tools/measuring/README.md#how-high-what-stands-there-is)).

@@ -168,3 +168,16 @@ python3 -m tools.streets.worn plan.json OUT --look      # OUT/worn.webp, OUT/wor
 The head of the file lists what a plan can say. Look at the pictures: what has the colour of a road and is none, the bed of a lorry above all, goes into `hide`. Name in `paint` where your place paints its unbroken lines, and the
 photograph is moved sideways until its own lie there. Best is a photograph of 0.1 m a pixel. At 0.4 only lanes and large patches are left. What was hidden is a guess, and `seen` in worn.json says how much was not.
 `streets/worn.gd` of the addon shows it. `python3 tests/worn.py` holds it to a highway on a bend and to a lane without paint.
+
+### Its kerbs
+
+Where one may not stop, where one drives in and where the pavement begins gives a street its order, and none of it is on a map. `kerbs.py` reads it off the same photograph:
+
+```sh
+python3 -m tools.streets.kerbs plan.json OUT --look     # OUT/kerbs-N.jpg: both kerbs pulled straight, with a ruler and the places that are red or yellow
+python3 -m tools.streets.kerbs plan.json OUT            # OUT/kerbs.json
+```
+
+A person looks and writes into the plan where a kerb is painted and where it is lowered. The tool then finds the ends to a hand's breadth, says how much of the paint is left, and names every run in which it cannot find the colour.
+It compares colours and not light, so shade does not matter. The photograph wants 10 cm a pixel or finer. `streets/kerb.gd` of the addon draws the result, with the sizes of the road authority's own drawing.
+`python3 tests/kerbs.py` holds it to a bend with fresh, worn, shaded and missing paint beside a red roof, and to a straight lane with a blue run.
