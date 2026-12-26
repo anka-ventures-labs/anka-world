@@ -999,3 +999,10 @@ lose that tuft**; those already grown stay as they are.
 
 `tests/laser_trees.py` invents the echoes of two places, a bluff and a park on the other half of the earth, and finds each palm, cypress, hedge and lone tree again. Two squares of a survey agree with one that holds both,
 also about an echo right between two cells. A wood is filled to its end, however large. A crown far broader than high whose top is flat still passes for several trees. `growth.gd` tells how far its trees reach (`span()`).
+
+## Leaves that flashed · 26 December 2026
+
+- Now and then one pixel at the rim of a far leaf was many times brighter than anything around, and bloom made a disc of green light of it. `planting/leaf`, `planting/stem`, `vegetation/plant`, `vegetation/cover` and `environment/foliage.gdshaderinc` now clamp what the corners of a card bring. Nothing else changes.
+  **A shader of your own that draws leaves on cards and multiplies what its corners bring needs the same.** `anka_foliage_light()` clamps `crown` by itself.
+- `lab/flashes.gd` counts such moments. In Malibu, whose own bushes had the fault worst: 5 in 360 moments at six places, up to 102 of 255 steps bright, and none in 660 afterwards, with trees of the engine in sight.
+- `tests/anka_slivers_views.gd` needs a screen: 60,000 cards smaller than a pixel. The former leaves were up to four times as bright as the same leaves in the open, 15 pixels of them, and are not any more. The kits had no such pixel before either; their clamp is a precaution. `tests/anka_flashes.gd` needs none.

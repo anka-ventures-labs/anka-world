@@ -20,6 +20,7 @@ Each folder of `addons/anka_world` is a module. [Its page](addons/anka_world/REA
 - `dressing/bodywork.gd` dresses a car, a petrol pump or a charging post from a data sheet, `vehicles/cabin.gd` the inside of a car, `windscreen.gd` its rain and blades, `surroundings.gd` its reflections. `tools/vehicles/` builds such models from photographs and published sizes, see its README.
 - `vehicles/contact.gd` and `vehicles/way_back.gd` decide what happens when a driven car touches something and how a stranded one gets back to its lane. Metres, seconds, yaw in radians, −Z forward, flat ground. The caller says which poses are clear.
 - `lab/frame.gd` records camera pose, image size, display luma percentiles and clipping. Use the same camera, scale, exposure and time when comparing versions. Display codes cannot establish physical illumination or visual quality.
+- `lab/flashes.gd` finds spots that light up for one moment, from a row of pictures of an eye that stands still while wind and leaves go on.
 
 ## Contributing from a game
 

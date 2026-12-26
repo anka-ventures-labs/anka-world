@@ -113,7 +113,8 @@ void fragment() {
 		discard;
 	}
 	vec4 leaf = texture(atlas, UV, -0.5);
-	float crown = detail.w;
+	// Where a card covers a sliver of a pixel, what its corners bring is carried on far beyond them: one such pixel lights up the picture.
+	float crown = clamp(detail.w, 0.0, 1.0);
 	vec3 tint = pow(leaf.rgb * COLOR.rgb, vec3(leaf_power));
 	tint *= mix(leaf_filter, cured_filter, cure) * mix(leaf_tone.x, leaf_tone.y, crown);
 	ALBEDO = tint;
