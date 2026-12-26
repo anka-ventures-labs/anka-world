@@ -366,6 +366,7 @@ A body whose girths are right can still lean and have a belly: the lines from th
 | `style.py`, `dress.py`, `report.py` | What it decides about hair and clothes, and what it says at the end |
 | `neutral.py` | The body everybody begins from: the open body model with its mean shape, standing as our own people do on average. Needed once, before the first `fit` |
 | `bearing.py` | How somebody holds themselves, off the picture of their whole body. `fit` ends with it. Where no face is found in that picture, how far a neck leans is half a guess |
+| `seen.py` | What is read off a picture or a skin with numbers alone. Kept apart from `picture.py`, which needs PyTorch, so that it is tested everywhere |
 | `proof.py`, `godot/stance.gd` | What has to hold of everybody who is finished, measured on the body, on the drawing and, for how they hold themselves, in the engine after every correction. `make.py` ends with it and stops when a rule is broken or could not be measured. `debts.json` holds faults that are known and accepted by hand (`python proof.py NAME accept`): they may not get worse. `LEDGER` names each fault that was ever found and what guards it. These are checks of the people that were made, not a proof about those to come |
 | `ear.py` | An ear put where the profile has it: it travels round the head and takes the skin along. Up to 36 mm tried |
 | `combed.py` | Sleek hair from a parting (`parted`), behind the ears (`tucked`), before and behind the shoulders (`shoulders`), and hair tied to a tail with its band, strands and wisps (`tail`) |

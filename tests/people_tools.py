@@ -448,7 +448,7 @@ def own_bearing():
 
 def a_profile():
     """Where nose and chin are is read off a mask although hair lies behind and above them. And strands that are painted on a forehead are counted."""
-    import picture
+    import seen as picture
     m = np.zeros((300, 200), bool); m[20:140, 40:120] = True; m[140:300, 60:110] = True; m[80:84, 120:134] = True; m[118:126, 120:127] = True; m[20:40, 120:150] = True          # head, neck, nose, chin, and a fringe that stands out further than both
     q = picture.profile_of(m, 60, 126); assert np.abs(q-[[133, 81.5], [126, 121.5]]).max() < 1.1, q
     y, x = np.mgrid[0:600, 0:600]; P = np.stack([(x-300)*.00025, (300-y)*.00025+.03, np.full(x.shape, .1)], -1).astype(np.float32); on = np.ones(x.shape, bool); skin = np.full((600, 600, 3), 170, np.float32); assert picture.strands_on(skin, P, on, 0.) < .05
@@ -459,7 +459,8 @@ def a_profile():
 
 def one_point_of_a_chin():
     """What is laid on a profile is the point that stands out furthest there. A mark that lies elsewhere, such as the lowest of a chin, is found by proof.py."""
-    import picture, proof
+    import proof
+    import seen as picture
     y = np.linspace(1.36, 1.50, 141); z = .09-.012*((y-1.374)/.014)**2*(y < 1.40)-.008*(y >= 1.40)+.02*np.exp(-((y-1.455)/.008)**2); X = np.c_[0*y, y, z]; at = lambda h: X[np.abs(y-h).argmin()]
     good, bad = proof.off_profile(X, 1.49, 1.363, at(1.455), at(1.374)), proof.off_profile(X, 1.49, 1.363, at(1.455), at(1.363)); assert good < .5 < 3 < bad, (good, bad)
     line = np.c_[1000*X[::-1, 2], 1000*(1.49-X[::-1, 1])]; long_ = 1000*(1.49-1.363)
@@ -469,7 +470,7 @@ def one_point_of_a_chin():
 
 def a_nape():
     """A strap that goes up to the neck is taken off the nape and nowhere else."""
-    import picture
+    import seen as picture
     y, x = np.mgrid[0:300, 0:300]; P = np.stack([(x-150)*.001, 1.5-y*.001, np.full(x.shape, -.07)], -1); strap = np.abs(P[..., 0]) < .03; off = picture.on_the_nape(P, strap, np.array([0, 1.4, 0]))
     assert off[strap & (P[..., 1] > 1.375)].all() and not off[P[..., 1] < 1.371].any() and not off[np.abs(P[..., 0]) > .045].any() and not picture.on_the_nape(P+[0, 0, .2], strap, np.array([0, 1.4, 0])).any(), 'the undersuit goes where it should stay, or stays on the nape'
 
@@ -487,10 +488,10 @@ def torn_cloth():
 
 def a_nodding_head():
     """A face is stood with the head it belongs to: turned by the head's own turn, about its joint, as SciPy would. Taken along without the turn, a chin was nine centimetres off."""
-    import picture, torch
+    import seen as picture
     from scipy.spatial.transform import Rotation
-    v = np.random.default_rng(4).normal(size=(5, 3)); r = Rotation.from_euler('xyz', [.3, -.2, .1]); q = torch.tensor(r.as_quat()); w = picture.turned(q, torch.tensor(v)).numpy(); assert np.abs(w-r.apply(v)).max() < 1e-9, 'a head is turned the wrong way'
-    assert np.abs(picture.turned(q*torch.tensor([-1., -1, -1, 1]), torch.tensor(w)).numpy()-v).max() < 1e-9 and np.abs(w-v).max() > .1
+    v = np.random.default_rng(4).normal(size=(5, 3)); r = Rotation.from_euler('xyz', [.3, -.2, .1]); q = r.as_quat(); w = picture.turned(q, v); assert np.abs(w-r.apply(v)).max() < 1e-9, 'a head is turned the wrong way'
+    assert np.abs(picture.turned(q*[-1., -1, -1, 1], w)-v).max() < 1e-9 and np.abs(w-v).max() > .1
 
 
 def finished_people():
@@ -588,7 +589,7 @@ def light_and_dark_hair():
 
 def one_light_on_a_neck():
     """The shadow of a jaw goes out of the skin of a neck, a spot on it and the face above it stay."""
-    import picture
+    import seen as picture
     y, x = np.mgrid[0:512, 0:512]; y3, a = 1.55-y*.0005, (x-256)/512*2*np.pi; P = np.stack([.065*np.sin(a), y3, .02+.065*np.cos(a)], -1); N = np.stack([np.sin(a), 0*a, np.cos(a)], -1); m = np.ones(a.shape, bool); eyes, chin = 1.50, 1.39; w = picture.neck_and_behind(P, N, m, eyes, chin, (1.47, .02))
     assert w[(y3 > chin+.04) & (np.abs(a) < .6)].max() < .01 and w[y3 < chin-.02].min() > .99 and w[(np.abs(y3-1.47) < .01) & (np.abs(np.abs(a)-np.pi/2) < .1)].max() < .05, 'a face or an ear counts as neck'
     rgb = np.full((512, 512, 3), (190., 140, 110), np.float32); rgb *= (1-.45*np.exp(-((y3-1.36)/.012)**2))[..., None]; rgb[(np.hypot(y-440, x-256) < 2.2)] *= .7; out = picture.one_light(rgb, P, w); assert picture.shade_on(rgb, w) > 12 > 6 > picture.shade_on(out, w), (picture.shade_on(rgb, w), picture.shade_on(out, w))

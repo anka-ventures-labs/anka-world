@@ -232,6 +232,7 @@ Review fixes. The last ray stops at range or expiry and catches a crack just bef
 Review correction. An independent review found twelve faults. For anyone who measures: a wall that is 2 cm out of line on 2 m was flattened, thin strips and rods could vanish, a tape could be straightened onto glass, and a slanted wall within 3 cm was not always found. For furniture: somebody could come in through a wall within a metre of the entrance or up a high step there, a door's tip came closer than 1 cm, a piece pushed up a step kept the lower height, a narrow open side depended on the millimetre, a floor's end was read past its edge, a low ceiling was no obstacle, and quarters did not count down. A model hidden as a whole still answered, one below a plain node failed, and the example in the README did not run. All are fixed and have a test, which also runs the example word for word. Doors do not count for the way to a piece, and a table's outer edge is no corner: the README says so.
 
 A second review found seven more, one of them new: a tape could leave a desk for a wall that does not touch it. A high step right beside the entrance still let people up, a narrow open side still depended on the millimetre and the end of a floor was still read past its edge, a thin rail vanished beside another one, a sliver passed for half a rectangle, cloth answered for a hidden model, and a node that had been removed broke the next ray. All are fixed and have a test. The tests now also throw rays at heaps of small and thin things. Nobody but the author has checked this last round. 126 lines were broken one at a time and each was noticed, and random rooms gave another 3,700 verdicts without a fault.
+
 ## Photographed people, checkpoint · 23 December 2026
 
 `tools/people` holds the scripts that turn a full-body scan into a skinned
@@ -285,6 +286,7 @@ turned in, straps make room, and `wear.py` has a new cap, watch and bag.
 In Atum World: all of it, tested on made bodies in `tests/anka_garments.gd` and
 `tests/people_tools.py`. The garments themselves come from scans of people and
 stay private. The chinos have no waistband, because a shirt hid it.
+
 ## Weapon roster, picked and not built · 23 December 2026
 
 `tools/weapons/models.json` lists 44 openly licensed models for a roster of modern and Chinese weapons; six were downloaded, hashed and drawn. `tools/weapons/look.py` fetches one, lists its parts and shows makers' names, some of which exist only in the normal map. Tried on four guns, no automatic test. No new weapon can be used yet: A handoff, since replaced by `tools/weapons/ROSTER.md`, said what came next.
@@ -339,6 +341,7 @@ traffic sees the player's car at any height above the sea, nobody who waits in v
 are left out and named, and several lanes with the same arrow all turn. Each has a test that failed before.
 The author's long runs after that showed two more, which nobody else has checked: a car on a short side branch whose tail still filled the lane behind it was not counted,
 which closed a ring round a block in Amsterdam, and two turns from one lane that part and cross again inside a wide junction did not know of each other.
+
 ## People: 174 motions, and faces that keep their light · 23 December 2026
 
 Clips for talking, listening, waiting, greeting, dancing, telephoning, housework,
@@ -412,6 +415,7 @@ The other cars on the road were copies of the player's, or shapes made by hand. 
 - All of it went into Atum World, with tests on made-up tubes and sheets. The captures and what is made from them stay in the private data. Next use: any striped or patterned garment with a
   second capture, and any trousers under a long shirt.
 - Not solved: the blouse has no relief where its stripes were carried on, and the filling step costs 5 GB at 4096.
+
 ## People at the wheel · 24 December 2026
 
 The cars of the traffic had dark glass and nobody in them. Now ten different people drive them, and one sees them through the windscreen and the front windows.
@@ -435,6 +439,7 @@ The cars of the traffic had dark glass and nobody in them. Now ten different peo
 `LESSONS.md` know about the people, the scans and the body model. The checks on GitHub install libigl, so `people_tools.py` runs there too. Notes for single
 games and the measurements of the persons moved to the private data folder. An independent review by a fresh session asked for these; its findings in the
 running code are fixed separately.
+
 ## Things on the forecourt · 24 December 2026
 
 A charging post and a petrol pump measured from photographs, and the tools that did it, for whatever stands in a street.
@@ -459,6 +464,7 @@ A charging post and a petrol pump measured from photographs, and the tools that 
 - `people.prepare(look)` loads without stopping the game, and `pack.gd` writes compressed pictures. Drawn beside the plain ones a face differs by 0.3 of 255 on average.
 - Not measured: the cost of many people on a real machine. This change was finished by another hand than began it: the builder's session ended before its own last comparison and report.
 - All of it is in Atum World, since any person in any place needs it. The people stay private.
+
 ## How a shot feels · 24 December 2026
 
 The weapons had right numbers and played flat. This is what lies between the trigger and the hit, with a sniper rifle as the first example.

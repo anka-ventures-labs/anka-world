@@ -115,6 +115,8 @@ car and a café). Mirasa (homes to walk through) and Veil of the Mandate also bu
   name, and check them by name.
 - **A made-up skeleton has to be as awkward as a real one.** The test body had no bones between hips and spine and stood level, so a correction that
   lost the tilt of the hips passed. Give a fixture the odd bone, the crooked hip and the empty track of the real data.
+- **A test that needs more than the check has is no test there.** Eight new ones passed here and stopped the build on GitHub, which has no PyTorch. Keep what can be
+  measured with numbers in a module that needs nothing else, and run it once with the big libraries hidden before a push.
 - **Measure the finished thing, not the step that made it.** That a number was good in the step before said nothing about what the next one did to it.
   Each fault that somebody finds by eye becomes a rule in `proof.py`, measured at the very end, and a test that breaks the rule on purpose.
 - **Look at a hairline from thirty centimetres.** From two metres it was fine. Close by there was a rim of painted roots, a comb of bristles and a black hole at the corner of an eye.
