@@ -26,6 +26,9 @@ real place. Scrub, too fine for that, becomes a map of how high it stands, and p
            `share`: that much of all that the rule holds for, by lot, but always the same ones. For kinds that nothing here tells apart: how many of each there are is known to whoever counts them.
            `keeps`: true for a kind whose breadth and green are its own. A palm is as broad as palms are, and from above a photograph shows the ground through it
            `litter`: [0.53, 0.40, 0.27], the colour in even light of what lies below it, from a photograph of such a wood. Without it the ground there is like that around
+  asphalt  {"primary": 0.12}: how much of all light the lanes of such roads reflect, 0.10 to 0.15 for old asphalt. A photograph was taken through kilometres of air and stretched for the eye: crowns are twice
+           as bright in it as they are, and grey. The darkest that is in it is the air, and the road says how bright the rest is. Of what crowns still differ, half is light and shade, which a game has of its
+           own. For photographs as they come. What colour.py made is right already. Only trees take it
   scrub    [{"kind": "coyote"}, {"kind": "sage"}]: the second where the photograph is grey. Without this word only the trees are written, for a place whose scrub comes from elsewhere
   under    {"kinds": ["fern"], "share": 0.4, "high": [0.4, 0.9]}: what grows below the trees, on that share of the ground there, in drifts, and more of it where a slope looks north
            (`south`: true turns that round). Neither laser nor photograph sees through a wood, so where they stand is a guess. Which plants do is known to whoever counts them: SOURCES.md
@@ -61,6 +64,20 @@ LEAST = 0.5 * 1.25 * 2.1       # metres. No bush is drawn narrower than that to 
 JITTER = 0.475                 # of a cell, to either side of its middle
 
 
+def greens(picture, colour, lanes, reflects):
+    """Colours of crowns, as bytes of one number, as bright as they are: beside lanes that reflect so much of all light, in a photograph (red, green, blue, 0 to 1) with air in it."""
+    if not len(colour): return colour
+    if lanes.sum() < 20: raise SystemExit("`asphalt` names roads that the picture does not show")
+    seen = linear(np.stack([colour // 65536, colour // 256 % 256, colour % 256], 1) / 255)
+    air = np.percentile(linear(picture[::3, ::3].reshape(-1, 3)), 0.5, axis=0)
+    road = np.median(linear(picture[lanes]), axis=0) - air
+    if road.min() < 0.02: raise SystemExit("Those roads are as dark as the darkest there is: no asphalt, or in the shade")
+    if (np.median(seen, axis=0) - air < 0.05 * road).any(): raise SystemExit("The photograph has no shadow in it that is darker than the trees, so nothing says how much of it is air")
+    seen = np.maximum(seen - air, 1e-4) * reflects / road
+    seen = np.sqrt(seen * np.median(seen, axis=0))
+    return np.rint(np.clip(shown(seen), 0, 1) * 255) @ [65536, 256, 1]
+
+
 REACH = ((0, 6, 2.0), (6, 12, 2.8), (12, 20, 3.6), (20, 1e9, 4.6))     # metres from a top of such a height to such a one in which no other counts
 
 
@@ -73,6 +90,8 @@ def between(smooth, found, step, least):
         if found.any():
             off, near = ndimage.distance_transform_edt(~found, return_indices=True)
             left &= off * step > np.maximum(1.8 * reach, 0.45 * smooth[tuple(near)])
+            # What is much lower than that top is its rim, unless it is farther off than a crown is broad.
+            left &= (smooth > 0.75 * smooth[tuple(near)]) | (off * step > 0.8 * smooth[tuple(near)])
         if not left.any(): break
         # A step of nothing by place, or two that are as high would both stand there.
         rows, columns = np.indices(smooth.shape)
@@ -278,6 +297,10 @@ def growth(plan):
         wide = np.where(np.array([bool(rule.get("lifted")) for rule in plan["trees"]] + [False])[which], wide, np.minimum(wide, room))
         if "walls" in plan and built.any(): wide = np.minimum(wide, np.maximum(2 * ((ndimage.distance_transform_edt(~built)[i] - 0.5) * step + plan["walls"]), 0.12 * tall))
         colour = np.rint(np.clip(np.stack([ndimage.uniform_filter(tone[..., b], 3)[i] for b in range(3)], 1), 0, 1) * 255) @ [65536, 256, 1]
+        if plan.get("asphalt"):
+            (kind, reflects), = plan["asphalt"].items()
+            # Pillow weighs colours by alpha, so without it: a road is not green at all.
+            colour = greens(cells(np.ascontiguousarray(full[..., :3])), colour, under(folder, high.shape, (x0, z0), step, lambda tags: 2.0 if tags["highway"] == kind and not bridged(tags) else 0), reflects)
         # 0 and -1 are "as it is made", for growth.gd.
         keeps = np.array([bool(rule.get("keeps")) for rule in plan["trees"]] + [False])[which]
         wide, colour = np.where(keeps, 0, wide), np.where(keeps, -1, colour)

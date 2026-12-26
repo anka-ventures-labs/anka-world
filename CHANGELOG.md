@@ -991,8 +991,10 @@ From Mirasa's homes, where a flat with hidden light showed what baked rooms lack
 twenty metres all along the foot of the bluff, where there is only earth. Four kilometres of coast take two and a half minutes and leave 6 MB.
 
 `tools/landscape/growth.py` reads it and knows more rules for kinds: `slender` for palms and narrow cypresses, `below`, `share` for kinds that nothing tells apart, `keeps` for those whose breadth and green are their own.
-`closed` finds trees along a hedge or in a wood where none is the highest, `walls` keeps crowns out of houses, `cliff` says from where on a height is rock. Without `scrub` only trees are written. None of these
-words, nothing changes. `tools/landscape/ways.py` can write a map folder for a place that has none (`drawn()`).
+`closed` finds trees along a hedge or in a wood where none is the highest, `walls` keeps crowns out of houses, `cliff` says from where on a height is rock. Without `scrub` only trees are written. `asphalt`
+measures how much light the crowns reflect by the lanes and the deepest shadows of the same photograph: in Malibu half as much as it shows. None of these words, nothing changes. `tools/landscape/ways.py` can write a map folder for a place that has none (`drawn()`).
 
 `tools/planting/grow.py`: a fan palm may wear a `skirt` of dead leaves. A bough that would leave the crown at once is left out: it stood as a tuft on the bare stem of every broad tree. **Trees grown again
 lose that tuft**; those already grown stay as they are.
+
+`tests/laser_trees.py` invents the echoes of two places, a bluff and a park on another half of the earth, and finds each palm, cypress, hedge and lone tree again. `growth.gd` tells how far its trees reach (`span()`).

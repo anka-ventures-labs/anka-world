@@ -381,6 +381,7 @@ if python3 -c 'import numpy, scipy, shapely, mapbox_earcut, PIL, cv2' 2>/dev/nul
   python3 tests/planting.py "$work" >"$work/plants.log" 2>&1 & light=$!
   python3 tests/along.py "$work/along"
   python3 tests/scattered.py
+  python3 tests/laser_trees.py | grep '^LASER TREES OK'
   python3 tests/falls.py "$work"
   "${GODOT:-godot}" --headless --path . --quit-after 600 --script tests/anka_falls.gd -- "$work" >"$log" 2>&1 || { cat "$log"; exit 1; }
   grep '^ANKA FALLS OK' "$log"
