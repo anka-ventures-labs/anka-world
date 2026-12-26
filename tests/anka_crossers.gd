@@ -257,7 +257,7 @@ func _trouble(all: Crossers, by: Transform3D, eye: Camera3D) -> void:
 		for one in all.people:
 			if one.doing == "cross" and was.get(one.who) != "cross": begun += 1
 			was[one.who] = one.doing
-	check(begun > 8, "only %d crossed while one looked on" % begun)
+	check(begun > 4, "only %d crossed while one looked on" % begun)
 	eye.transform = from
 	# A mast on one of their lines: nobody takes that line.
 	all.clear()

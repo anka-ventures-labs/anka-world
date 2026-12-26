@@ -1051,4 +1051,4 @@ also about an echo right between two cells. A wood is filled to its end, however
 - `people/walking.gd`: somebody who goes along a path. The foot that carries them slides 4 to 8 % of the way. `standing.gdshader` leads from one motion over into another.
 - `people/crossers.gd`: people who come along the pavement, press the button, wait, cross and go their way, and who do not step before a car that can no longer stop. They keep right on the pavement, go round no car that stands on the stripes but wait for it, and go round whoever stands in it on the road. A car that stands across it sends them back, a light that never comes sends them home, whoever is watched at the end of their way strolls back, and `open` keeps their lines clear of masts.
 - `tools/measuring/shadow.py`: how high something is, from its shadow on an aerial photograph of a known day.
-- `tests/anka_signals.gd`, `tests/anka_crossers.gd`, `tests/shadow.py`.
+- `tests/anka_signals.gd`, `tests/anka_crossers.gd`, `tests/shadow.py`: each repair of the review was taken out once to see that they notice.
