@@ -1,6 +1,6 @@
 extends SceneTree
 # What the lamps of fronts/glow.gd stand for: the very windows that the graphics card draws lit, and about as bright. A camera looks straight at every pane of the
-# two quarters of tests/fronts.py, as homes and once more as shops, by night, half of the rooms lit. Needs a screen:
+# two quarters of tests/fronts.py, as homes, as shops and with storeys that are dark from end to end, by night, half of the rooms lit. Needs a screen:
 #   python3 tests/fronts.py WORK && godot --path . --script tests/anka_glow_views.gd -- WORK
 const Fronts := preload("res://addons/anka_world/fronts/fronts.gd")
 const Glow := preload("res://addons/anka_world/fronts/glow.gd")
@@ -30,7 +30,8 @@ func run():
 	air.environment.background_color = Color.BLACK
 	stage.add_child(air)
 	for part in ["a", "b"]:
-		for shop in [false, true]:
+		for way in ["homes", "shops", "dark storeys"]:
+			var shop: bool = way == "shops"
 			var styles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(work.path_join("fronts-styles.json")))
 			for name in ["sash", "pane", "bay"]:
 				if shop: styles.kinds[name].room = 9.0
@@ -40,6 +41,7 @@ func run():
 			stage.add_child(fronts)
 			fronts.setup(styles, work.path_join("fronts-" + part))
 			fronts.light(Vector3.ZERO, Vector3.UP, 0.5)
+			if way == "dark storeys": fronts.rooms(1.0, Vector3(0.72, 0.24, 0.04), 0.5, 1.0, true)
 			var glow := Glow.new()
 			stage.add_child(glow)
 			glow.setup(fronts)
@@ -69,9 +71,9 @@ func run():
 						for y in range(8, 88, 4): sum += picture.get_pixel(x, y).get_luminance()
 					sum /= 400.0
 					var on: bool = lamps[k][1].visible
-					if (sum > 0.02) != on:
+					if (sum > 0.005) != on:
 						strange += 1
-						print("%s, shop %s: a pane at %s shows %.3f and its lamp is %s" % [part, shop, pane.at, sum, "on" if on else "off"])
+						print("%s, %s: a pane at %s shows %.3f and its lamp is %s" % [part, way, pane.at, sum, "on" if on else "off"])
 					if on:
 						var tone := glow.shine(pane)
 						shown.append(sum)
@@ -80,8 +82,8 @@ func run():
 					asked += 1
 					lit += int(on)
 			var share: float = shown.reduce(func(a, b): return a + b, 0.0) / maxf(told.reduce(func(a, b): return a + b, 0.0), 1e-6)
-			print("%s, %s: %d panes, %d lit, they show %.2f of what the lamps are given" % [part, "shops" if shop else "homes", seen, lit, share])
-			if seen < 12 or lit < 3 or lit == seen or share < 0.5 or share > 2.0:
+			print("%s, %s: %d panes, %d lit, they show %.2f of what the lamps are given" % [part, way, seen, lit, share])
+			if seen < 12 or lit < 3 or lit == seen or share < 0.8 or share > 1.25:
 				wrong += 1
 				push_error("not enough was seen, or the lamps are not as bright as the panes")
 			fronts.queue_free()

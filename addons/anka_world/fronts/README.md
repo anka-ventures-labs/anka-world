@@ -84,7 +84,7 @@ glow = Glow.new(); add_child(glow); glow.setup(fronts)   # fronts/glow.gd: lit w
 
 - `glow.gd` puts a lamp without a shadow behind each lit pane near the ground within `near` metres (55) of the eye, as strong and in the colour of what the pane shows. It throws light on cars, people and hedges as well as on the pavement.
   A picture shows a window far darker than it is beside a road by night, or it would be a white hole. `strength` makes up for that: 6 in the first place that has it. A shop is a kind whose `room` is deeper than 7 m; `lit` above 1 leaves more of its rooms lit than of the homes around.
-- `"signs"` in the styles, the same list as `fronts.signs()` gets, keeps the baker from hanging one name twice within `signs_sight` metres (40; more on an open road), and two shops of one trade side by side.
+- `"signs"` in the styles, the same list as `fronts.signs()` gets, has the baker look for another name where one would hang twice within `signs_sight` metres (40; more on an open road), or two shops of one trade side by side. With few names, or many shops, some still do.
 
 - `fronts.rooms(daylight, tones, floors, homes, afar)`: how light rooms are by day, which share of lamps is warm, middling and white, which share of whole storeys is dark, how many lamps of a home burn beside those of `light()`, and how much a lit window
   gives beyond the size of a pixel. A window a kilometre off is smaller than one, so its light went missing and towers were black. A pack says all of it in `night` and `walls.daylight`.
@@ -106,7 +106,7 @@ pixels away, which costs a graphics card something everywhere, so it is off. Wha
 - Beyond `near` a balcony that hangs out is drawn as if it were set in, and cornices and pilasters are light and shade on a flat wall: against the sky they have no outline.
 - Signs are drawn once at the start, and without a list they are plain boards. The same word may hang twice in a street whose styles do not have the list.
 - Goods, bills, mended render and the street in the panes are invented.
-- A room behind glass is one cell wide, and its lamps throw light on the street with `glow.gd` only. They have no shadow, so a wall or a hedge does not stop it. About one room in three hundred is lit without its lamp, or the other way round, as compilers round the dice differently.
+- A room behind glass is one cell wide, and its lamps throw light on the street with `glow.gd` only. They have no shadow, so a wall or a hedge does not stop it. A shop behind a shutter that is up throws none. About one room in three hundred is lit without its lamp, or the other way round, as compilers round the dice differently.
 - Glass mirrors the sky, not the house across the street.
 - A new set of kinds or palettes needs the records made again. `setup` says so.
 
@@ -114,4 +114,4 @@ pixels away, which costs a graphics card something everywhere, so it is off. Wha
 
 `tests/fronts.py` and `tests/anka_fronts.gd`: a terrace on a slope and a turned glass block with a yard, both invented. Strips cover the walls to a thousandth, look away
 from their house, repeat byte for byte, have no window against a neighbour, every triangle of every kind shows its face at three sizes, and far sections go.
-`glow.gd`: `tests/anka_fronts.gd` without a screen, and `tests/anka_glow_views.gd` with one, which looks straight at 284 panes and asks whether those that are drawn lit are those with a lamp, and as bright.
+`glow.gd`: `tests/anka_fronts.gd` without a screen, and `tests/anka_glow_views.gd` with one, which looks straight at 426 panes of homes, shops and houses with dark storeys, and asks whether those that are drawn lit are those with a lamp, and as bright.

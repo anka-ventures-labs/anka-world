@@ -279,9 +279,10 @@ class Bake:
         self.crown(section, style, base, ring, deck, top, dice, roles, edges, r["holes"])
 
     def neighbours(self, signs, sight=40):
-        """No two shops of one trade side by side, and none of one name in sight of each other: a board that would repeat a near one takes another. `signs` as
+        """No two shops of one trade side by side, and none of one name in sight of each other: a board that would repeat a near one takes another, as far as the list goes round. `signs` as
         fronts.gd has them, chosen by the seed as anka_row() does in front.gdshaderinc. `sight`: metres that a name is read across, more on an open road than in a lane."""
         if len(signs) < 4: return
+        if not sight > 0: raise SystemExit(f"signs_sight is {sight}, and wants metres")
         own = {i for name, i in self.kinds.items() if (lambda k: k.get("hood") and k.get("hood_slot") == "sign" and k.get("room", 4.5) > 7)(taken(self.styles["kinds"], name))}
         trade = [s.get("trade", s["say"]) if isinstance(s, dict) else s for s in signs]
         hung = {}

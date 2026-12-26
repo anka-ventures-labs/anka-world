@@ -84,12 +84,58 @@ func glows(part: String, fronts) -> void:
 	check(step.burning == glow.burning, "%d lamps one by one, %d at once" % [step.burning, glow.burning])
 	glow.follow(there + Vector3(5000, 0, 0), true)
 	check(glow._shown.is_empty() and glow.burning == 0, "lamps stay")
+	# After a night comes a day, in which one drives on, and another night.
+	glow.follow(there, true)
+	fronts.light(Vector3.ONE, Vector3.UP, 0.0)
+	for turn in 3: glow.follow(there + Vector3(turn * 5.0, 0, 0))
+	check(glow._shown.is_empty() and glow.get_child_count() == 0 and glow.burning == 0, "lamps are made by day")
+	fronts.light(Vector3.ZERO, Vector3.UP, 2.0)
+	for turn in turns + 1: glow.follow(there)
+	check(glow.burning == before, "%d lamps in the second night, %d in the first" % [glow.burning, before])
+	# Whoever changes the rooms while they are lit changes the lamps.
+	fronts.rooms(1.0, Vector3(0.5, 0.36, 0.14), 0.0, 0.5)
+	glow.follow(there)
+	for one in glow._shown.values():
+		for lamp in one.lamps:
+			var tone := glow.shine(lamp[0])
+			check(absf(lamp[1].light_energy * PI / lamp[0].area - maxf(tone.x, maxf(tone.y, tone.z))) < 1e-3, "a lamp keeps the strength it had")
+	fronts.rooms(1.0, Vector3(0.5, 0.36, 0.14), 0.0, 1.0)
+	# None is forgotten: every cell with glass in it, however high.
+	glow.high = 1000.0
+	var glass := 0
+	for one in fronts.index.sections:
+		for i in range(int(one.strips[0]), int(one.strips[0] + one.strips[1])):
+			var kind: Dictionary = fronts._styles.kinds[fronts.index.kinds[int(fronts._records[i * 20 + 12])]]
+			if kind.get("back", "glass") == "glass" and not kind.has("body") and fronts._records[i * 20 + 16] > 1.7 and fronts._records[i * 20 + 17] > 2.5: glass += int(fronts._records[i * 20 + 14])
+	var got: int = fronts.index.sections.reduce(func(sum, one): return sum + glow.panes(one).size(), 0)
+	check(glass > 20 and got >= glass, "%s: %d panes of %d" % [part, got, glass])
 	fronts.light(Vector3.ONE, Vector3.UP, 0.0)
 	step.free()
 	glow.free()
 
 
+# Three shops in one wall that climbs, each with a room above its own: the higher ones have their ground floor as well. And glass that does not fill its opening.
+func climbs() -> void:
+	var fronts := Fronts.new()
+	fronts._styles = {"palettes": {"red": {"glass": ["#ffffff", 0.1]}}, "kinds": {"shop": {"left": 0.1, "right": 0.3, "sill": 0.4, "head": 0.6, "deep": 0.5, "door_left": 0.2, "door_right": 0.4, "door_sill": 0.1, "door_head": 0.2, "spandrel": 0.5, "proud": 0.2, "room": 9.0}, "blank": {"back": "blind"}}}
+	var records := PackedFloat32Array()
+	for k in 3:
+		records.append_array([1, 0, 0, k * 5.0, 0, 1, 0, k * 3.0, 0, 0, 1, 7.0, 0, 0, 2, 0, 5.0, 3.5, 0, 0.3 + k * 0.1])
+		records.append_array([1, 0, 0, k * 5.0, 0, 1, 0, k * 3.0 - 4.0, 0, 0, 1, 7.0, 1, 0, 1, 0, 5.0, 4.0, 0, 0.5])
+	fronts._records = records
+	fronts.index = {"kinds": ["shop", "blank"], "palettes": ["red"], "sections": []}
+	var glow := Glow.new()
+	glow.setup(fronts)
+	var panes := glow.panes({"strips": [0, 6]})
+	check(panes.size() == 3, "%d ground floors of 3 on a slope" % panes.size())
+	for k in panes.size():
+		check(panes[k].at.distance_to(Vector3(k * 5.0 + 0.3 + 2.0, k * 3.0 + 0.9 + 0.9, 7.0 + 0.2 - 0.54)) < 1e-4 and absf(panes[k].area - 4.0 * 1.8) < 1e-4, "glass at %s, of %.2f square metres" % [panes[k].at, panes[k].area])
+	glow.free()
+	fronts.free()
+
+
 func _initialize():
+	climbs()
 	var work: String = OS.get_cmdline_user_args()[0]
 	var styles: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(work.path_join("fronts-styles.json")))
 	for name in styles.kinds: faces(name, Cells.mesh(styles.kinds[name]))

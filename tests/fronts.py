@@ -107,6 +107,9 @@ def names():
         if sight: work.neighbours(signs, sight)
         hung = [(r[3], r[11], said(r[19])) for rows in work.strips.values() for r in rows]
         return min(math.dist(p[:2], q[:2]) for i, p in enumerate(hung) for q in hung[:i] if p[2] == q[2])
+    try: nearest(-1)
+    except SystemExit as wrong: assert "metres" in str(wrong)
+    else: raise AssertionError("a sight of less than nothing")
     assert nearest(None) < 40 <= nearest(40) and nearest(100) >= 100, [nearest(s) for s in (None, 40, 100)]
 
 
